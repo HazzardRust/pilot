@@ -21,7 +21,7 @@
     },
     {
       "slice": "S3 A gate1 shows the run's base",
-      "state": "fixing: merge conflict with S2 at 043adfd, rebasing",
+      "state": "integrated",
       "branch": "feat/landed-pr-closed-s3",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-landed-pr-closed-s3"
     },
@@ -36,10 +36,41 @@
       "state": "integrated",
       "branch": "feat/landed-pr-closed-s5",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-landed-pr-closed-s5"
+    },
+    {
+      "slice": "landing leaves no draft PR",
+      "state": "fixing: fix round pushed ed94dc6, integrating",
+      "branch": "feat/landed-pr-closed",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-landed-pr-closed-qa"
+    },
+    {
+      "slice": "fix round: kept principles and QA findings",
+      "state": "pushed ed94dc6",
+      "after": [
+        "S1",
+        "S2",
+        "S3",
+        "S4",
+        "S5"
+      ],
+      "branch": "feat/landed-pr-closed-fix",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-landed-pr-closed-fix"
     }
   ],
-  "next": "co-pilot: S3 rebasing onto feat 043adfd (conflict with S2, likely deck/test/lineage-base.test.mjs); then integrate S3, fundamentalist and QA.",
-  "updatedAt": "2026-11-28T15:09:14.361Z",
+  "findings": [
+    "kept: A5 simplify — delete closing-report FEATURE_LINE chain (~-130); NOT built: auto mode refused the implementer's edit of deck/closing-report.mjs; back with the user as itm_cd5c9cb6bb82 (default Leave for follow-up); A5 stands as signed, chain left in",
+    "kept: F2 finding — docs/OPERATING.md:35 pilot.merge sentence deleted (dead code still reads the setting until A5)",
+    "dropped: F3 finding — land-feature-line.test.mjs:108 pins S1's Interface 'no feature key'",
+    "dropped: N1 nit — retarget/retargeted wording; spec pins `retarget`",
+    "kept: N2 nit — deck/runs.mjs:269 isWriteBase export dropped",
+    "dropped: N3 nit — rename base-main.test.mjs; churn",
+    "dropped: N4 nit — shared gate1 fixture helper; ~45 files moved, no removal",
+    "kept: C1 consider — retargetOwn filter moved inside its try",
+    "kept: Q1 QA — comment() reports an own open PR whose base is not the pilot branch in stillOpen",
+    "dropped: Q2 QA — isWriteBase accepts any <login>-pilot; the deck cannot know the repo's pilot name at write, assumed"
+  ],
+  "next": "co-pilot: integrating fix round ed94dc6; then checks, base check, tip to QA; hand back for need.",
+  "updatedAt": "2026-11-28T16:10:27.795Z",
   "friction": [
     {
       "agent": "architect",
@@ -160,6 +191,46 @@
       "agent": "pilot-implementer",
       "what": "slice file anchor off by one (pilot-architect.md:161-165, step is :162-165)",
       "evidence": "S3 fact sheet"
+    },
+    {
+      "agent": "pilot-fundamentalist",
+      "what": "evidence runner's table cannot set PILOT_BRANCH, so coverage and mutation give no result in this repo",
+      "evidence": "runner: npm run test:quiet 399 fail without PILOT_BRANCH; Stryker dry run failed"
+    },
+    {
+      "agent": "pilot-fundamentalist",
+      "what": "evidence runner handed back to main, not the fundamentalist; the review shipped without its table",
+      "evidence": "runner a24079c report relayed by main"
+    },
+    {
+      "agent": "pilot-fundamentalist",
+      "what": "git worktree remove --force Permission denied; review folder left on disk",
+      "evidence": "C:/Users/jrylk/Projects/pilot-feat-landed-pr-closed-review"
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "gh stub answers one fixed reply for every call, cannot stand in for a full pilot land",
+      "evidence": "scripts/gh-stub.mjs:16-27; QA wrote a node driver over test helpers"
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "slice gate logs share one scratchpad file, so runs interleave and fake a red",
+      "evidence": "scratchpad gate.log fail 5 / fail 0 interleaved; false away.test alarm"
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "spec 6 bar '200 runs on CI's OS' set at Gate 1 with no Linux runner on this machine",
+      "evidence": "wsl -l docker-desktop only, docker engine down"
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "architecture red team's 'no status write during a landing' went unchallenged into S1; found only at QA",
+      "evidence": "Q1: server-tools.mjs:474-476 syncFeaturePr during the suite"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "auto mode refused the fix-round implementer's Edit of deck/closing-report.mjs; the A5 deletion went back to the user",
+      "evidence": "itm_cd5c9cb6bb82"
     }
   ]
 }
