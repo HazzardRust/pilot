@@ -39,13 +39,13 @@
     },
     {
       "slice": "landing leaves no draft PR",
-      "state": "fixing: fix round pushed ed94dc6, integrating",
+      "state": "in QA",
       "branch": "feat/landed-pr-closed",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-landed-pr-closed-qa"
     },
     {
       "slice": "fix round: kept principles and QA findings",
-      "state": "pushed ed94dc6",
+      "state": "integrated",
       "after": [
         "S1",
         "S2",
@@ -58,30 +58,25 @@
     }
   ],
   "findings": [
-    "kept: A5 simplify — delete closing-report FEATURE_LINE chain (~-130); NOT built: auto mode refused the implementer's edit of deck/closing-report.mjs; back with the user as itm_cd5c9cb6bb82 (default Leave for follow-up); A5 stands as signed, chain left in",
-    "kept: F2 finding — docs/OPERATING.md:35 pilot.merge sentence deleted (dead code still reads the setting until A5)",
-    "dropped: F3 finding — land-feature-line.test.mjs:108 pins S1's Interface 'no feature key'",
-    "dropped: N1 nit — retarget/retargeted wording; spec pins `retarget`",
-    "kept: N2 nit — deck/runs.mjs:269 isWriteBase export dropped",
-    "dropped: N3 nit — rename base-main.test.mjs; churn",
-    "dropped: N4 nit — shared gate1 fixture helper; ~45 files moved, no removal",
-    "kept: C1 consider — retargetOwn filter moved inside its try",
-    "kept: Q1 QA — comment() reports an own open PR whose base is not the pilot branch in stillOpen",
-    "dropped: Q2 QA — isWriteBase accepts any <login>-pilot; the deck cannot know the repo's pilot name at write, assumed"
+    "kept: C1 consider — retargetOwn filter moved inside its try (built)",
+    "kept: Q1 QA — mid-landing re-base to main now reported in stillOpen (built)",
+    "kept: F2 simplify — OPERATING.md pilot.merge sentence deleted",
+    "kept: N2 simplify — isWriteBase export dropped",
+    "kept: A5 simplify — dead FEATURE_LINE chain: edit refused by auto mode, assumed Leave for follow-up (itm_cd5c9cb6bb82)",
+    "dropped: F3 drop — result.feature pin is S1's interface",
+    "dropped: N1 simplify — retarget wording pinned by spec",
+    "dropped: N3 simplify — test file rename, no consequence",
+    "dropped: N4 simplify — fixture helper moves code, removes nothing",
+    "dropped: Q2 simplify — isWriteBase loose name, assumed"
   ],
-  "next": "co-pilot: integrating fix round ed94dc6; then checks, base check, tip to QA; hand back for need.",
-  "updatedAt": "2026-11-28T16:10:27.795Z",
+  "humanSteps": [
+    {
+      "text": "Watch the first real landing of a main-based feature PR: confirm GitHub reads the retargeted PR as merged (not verifiable with the fake gh)."
+    }
+  ],
+  "next": "Gate 2 itm_16d565880c50 at db433acb awaits the user's Sign off; QA a65041fb32ebb7e2b handed back idle (resume on press for teardown, or on Not yet for the fix; worktree pilot-feat-landed-pr-closed-qa). pilot wait live. On press / `lander due`: spawn pilot-lander with itm_16d565880c50. On `report due`: Findings: reply. Then propose A5 follow-up ticket; prune pilot-feat-landed-pr-closed-review.",
+  "updatedAt": "2026-11-28T18:19:25.853Z",
   "friction": [
-    {
-      "agent": "architect",
-      "what": "run bases stored per run, nothing reports their spread",
-      "evidence": "shell loop over 25+ run.json with git log dates to see the drift"
-    },
-    {
-      "agent": "architect",
-      "what": "question refused twice on post: body over 1200 chars, missing Research: line",
-      "evidence": "deck_post errors before itm_36e90cd58798"
-    },
     {
       "agent": "architect",
       "what": "making a thread blocking meant close and re-post",
@@ -231,6 +226,56 @@
       "agent": "pilot-implementer",
       "what": "auto mode refused the fix-round implementer's Edit of deck/closing-report.mjs; the A5 deletion went back to the user",
       "evidence": "itm_cd5c9cb6bb82"
+    },
+    {
+      "agent": "co-pilot",
+      "what": "handback-send-enforce forced 8 early hand-backs",
+      "evidence": "8 hand-back reports quoting the hook"
+    },
+    {
+      "agent": "fundamentalist",
+      "what": "evidence runner cannot set PILOT_BRANCH: coverage and mutation yield nothing; its report went to main",
+      "evidence": "399 of 3161 failures in review worktree; a24079c73d67acae2 hand-back to main"
+    },
+    {
+      "agent": "fix-round",
+      "what": "npm run test:quiet over 10 min, rerun 3 times",
+      "evidence": "about 25 minutes"
+    },
+    {
+      "kind": "drain",
+      "what": "relayed 3 misrouted crew reports (S3, evidence runner, fix round) to the co-pilot",
+      "size": 3
+    },
+    {
+      "kind": "drain",
+      "what": "deck auto-closed two decision questions on a 20 min default; wait printed it as REPLY",
+      "size": 2
+    },
+    {
+      "agent": "qa",
+      "what": "gh stub gives one fixed reply to every call; QA wrote a node driver to probe a landing",
+      "evidence": "scripts/gh-stub.mjs:16-27"
+    },
+    {
+      "agent": "qa",
+      "what": "gate2 refusals came one at a time, three posts to land one gate2",
+      "evidence": "'pr must be a PR url, #n', then 'carries the checks table'"
+    },
+    {
+      "agent": "qa",
+      "what": "no Linux runner on this machine, spec 6's CI-OS loop unmeetable",
+      "evidence": "WSL has only docker-desktop, engine down"
+    },
+    {
+      "agent": "qa",
+      "what": "QA must sit on a press of unknown length; two 50 min waits then hand-back",
+      "evidence": "gate2 posted 16:38Z, unsigned"
+    },
+    {
+      "agent": "qa",
+      "what": "architecture red-team 'one process' claim reached S1 unchecked; Q1 found only at QA",
+      "evidence": "deck status write re-bases the PR mid-landing"
     }
   ]
 }
