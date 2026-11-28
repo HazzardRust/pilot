@@ -108,6 +108,14 @@ test('a refused edit does not fail the landing', (t) => {
   assert.equal(result.feature, undefined);
 });
 
+test('retargetOwn answers a non-list reviews reply with a failed line, not a throw', () => {
+  const host = { reviews: () => ({ message: 'not a list' }), edit: () => {} };
+  let lines;
+  assert.doesNotThrow(() => { lines = retargetOwn({ host, head: 'feat/a', name: 'pilot' }); });
+  assert.equal(lines.length, 1);
+  assert.match(lines[0], /^retarget failed/);
+});
+
 test('retargetOwn moves only an open own-repo PR of head, and never throws', () => {
   const host = (reviews, edit = () => {}) => ({ reviews: () => reviews, edit });
   const own = { number: 12, head: 'feat/a', base: 'main', crossRepo: false, state: 'open' };
