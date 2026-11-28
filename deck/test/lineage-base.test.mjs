@@ -88,6 +88,6 @@ test("the deck accepts a gate1 cut from main when the ticket's record names base
   const deck = JSON.parse(fs.readFileSync(storeFile(), 'utf8'));
   deck.records.find((entry) => entry.record.slug === 'x').record.base = 'main';
   fs.writeFileSync(storeFile(), JSON.stringify(deck), 'utf8');
-  callTool('deck_post', { kind: KIND_GATE1, title: 'Gate 1', body: 'The design.', repo: work, ...evidence, branch: 'design/x' }, { prWrite: () => {}, lineageTimeout: GIT_SLOW_MS });
+  callTool('deck_post', { kind: KIND_GATE1, title: 'Gate 1', body: 'The design.\nBase: main', repo: work, ...evidence, branch: 'design/x' }, { prWrite: () => {}, lineageTimeout: GIT_SLOW_MS });
   assert.equal(listItems().filter((item) => item.kind === KIND_GATE1).length, 1);
 });
