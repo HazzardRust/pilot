@@ -41,6 +41,15 @@ test('a PR still open after the wait is commented and named', (t) => {
   assert.ok(slept.reduce((sum, ms) => sum + ms, 0) >= 5000, 'it waited the whole wait');
 });
 
+test('an open PR whose base flipped back to main is named, not left silent', () => {
+  const { host, calls } = fakeGh([{ number: 7, headRefName: 'feat/a', baseRefName: 'main', state: 'OPEN' }], undefined, { views: ['OPEN'] });
+
+  const stillOpen = comment({ host, head: 'feat/a', sha: 'abc1234', counts: null, name: 'pilot', sleep: () => {} });
+
+  assert.deepEqual(stillOpen, [7]);
+  assert.equal(called(calls, 'close').length, 0);
+});
+
 test('already landed comments on nothing', () => {
   const { host, calls } = fakeGh(open7, undefined, { views: ['OPEN'] });
 

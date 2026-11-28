@@ -32,7 +32,7 @@ A run needs only `pilot start`; the rest is what the agents call under it. Who r
 | `pilot handoff` | the pilot | when its context is full |
 | `pilot landing <gate2-id>` | whoever wants to watch it, in the background | after your Gate 2 Sign off; waits for the deck's landing and prints how it went |
 
-One line (ADR NNNN): every run is cut from your pilot branch and lands on it, and main gets the features only through the one release PR, which you merge whenever you like. A merge commit is the default; if you squash, run `git config pilot.merge squash` once, so the human step says so.
+One line (ADR NNNN): every run is cut from your pilot branch and lands on it, and main gets the features only through the one release PR, which you merge whenever you like.
 
 For looking under a run: `pilot budget` sets how many agents each lane holds, `pilot analytics <slug>`
 prints a run's tokens, tool calls and time per agent, `pilot ps` and `pilot gc` list and stop

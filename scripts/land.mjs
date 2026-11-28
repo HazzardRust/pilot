@@ -336,14 +336,14 @@ function recordBase(cwd, head) {
  * `retarget failed` line, and the landing goes on.
  */
 export function retargetOwn({ host, head, name }) {
-  let reviews;
+  let moves;
   try {
-    reviews = host.reviews({ head, state: 'open' });
+    moves = host.reviews({ head, state: 'open' })
+      .filter((review) => review.head === head && review.crossRepo === false && review.base !== name && Number.isSafeInteger(review.number) && review.number > 0);
   } catch (err) {
     return [`retarget failed: ${firstLine(err)}`];
   }
-  return reviews
-    .filter((review) => review.head === head && review.crossRepo === false && review.base !== name && Number.isSafeInteger(review.number) && review.number > 0)
+  return moves
     .map(({ number }) => {
       try {
         host.edit(number, { base: name });
@@ -449,7 +449,8 @@ export function comment({ host, head, sha, counts, proved, already = false, name
   const body = `landed on ${name} at ${sha}${counts ? `; ${proved ? `${proved}, then` : 'full suite'} ${counts}` : ''}`;
   const stillOpen = [];
   for (const { number, state, base } of ours) {
-    if (state === 'open' && base === name && !readsMerged({ host, number, wait, sleep })) stillOpen.push(number);
+    // An open PR off `name` (its base put back by a later sync) was not merged by the push: named, not polled.
+    if (state === 'open' && (base !== name || !readsMerged({ host, number, wait, sleep }))) stillOpen.push(number);
     host.comment(number, body);
   }
   return stillOpen;

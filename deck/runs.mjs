@@ -266,7 +266,7 @@ export const RUN_BASE = new RegExp(`^(?:feat/${SLUG.source.slice(1, -1)}|(?!HEAD
  * `pilot`, or a chained `feat/<slug>`. Checked at the write only, so a record already holding another `RUN_BASE`
  * such as `main` reads as written (L3).
  */
-export const isWriteBase = (base) => RUN_BASE.test(base) && (isPilotName(base) || base.startsWith('feat/'));
+const isWriteBase = (base) => RUN_BASE.test(base) && (isPilotName(base) || base.startsWith('feat/'));
 
 const TICKET_ID = /^itm_[0-9a-f]+$/;
 
