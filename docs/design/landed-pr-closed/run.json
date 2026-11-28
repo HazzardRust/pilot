@@ -15,13 +15,13 @@
     },
     {
       "slice": "S2 Every run is cut from the pilot branch",
-      "state": "pushed 4809005",
+      "state": "integrated",
       "branch": "feat/landed-pr-closed-s2",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-landed-pr-closed-s2"
     },
     {
       "slice": "S3 A gate1 shows the run's base",
-      "state": "pushed 9f99218",
+      "state": "fixing: merge conflict with S2 at 043adfd, rebasing",
       "branch": "feat/landed-pr-closed-s3",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-landed-pr-closed-s3"
     },
@@ -38,8 +38,8 @@
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-landed-pr-closed-s5"
     }
   ],
-  "next": "co-pilot: S5 integrated e5a4c0b, checks waiting; then S2 4809005, then S3 9f99218; then fundamentalist and QA.",
-  "updatedAt": "2026-11-28T14:22:30.940Z",
+  "next": "co-pilot: S3 rebasing onto feat 043adfd (conflict with S2, likely deck/test/lineage-base.test.mjs); then integrate S3, fundamentalist and QA.",
+  "updatedAt": "2026-11-28T15:09:14.361Z",
   "friction": [
     {
       "agent": "architect",
