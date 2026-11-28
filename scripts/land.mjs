@@ -439,7 +439,8 @@ const conflict = (head, name, paths, dir, why) => fail(conflictLine({ head, onto
  * is `head`. An open one against `name` is first polled, every `POLL_MS` up to `wait` ms, for
  * GitHub to read it merged from the push (A1); no PR is ever closed. Throws when there is no
  * such PR. `already`, the feature on pilot before this landing, comments on nothing (spec 2).
- * Answers the numbers still reading open after the wait, commented all the same.
+ * Answers the numbers still reading open after the wait, commented all the same; an open one on any other
+ * base is named unpolled, since the push did not merge it.
  */
 export function comment({ host, head, sha, counts, proved, already = false, name, wait = 30_000, sleep = pause }) {
   if (already) return [];

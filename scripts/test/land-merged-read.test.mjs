@@ -48,6 +48,8 @@ test('an open PR whose base flipped back to main is named, not left silent', () 
 
   assert.deepEqual(stillOpen, [7]);
   assert.equal(called(calls, 'close').length, 0);
+  assert.equal(called(calls, 'comment').length, 1);
+  assert.equal(called(calls, 'view').length, 0, 'a PR off the pilot branch is not polled');
 });
 
 test('already landed comments on nothing', () => {
