@@ -185,12 +185,31 @@ export function syncFeaturePr({ host, git, record }) {
   } catch (err) {
     throw new StepError(`base: ${firstLine(err)}`);
   }
+  // A branch already in its base gets no new PR; an open one is still kept level (no-main-cut spec 4). A base that
+  // will not fetch is not a landing.
+  if (open.length === 0 && landedOn(git, tip, prOn)) return { line: `no PR: ${head} already on ${prOn}`, wrote: 'none' };
   const done = writePr(host, open, { base: prOn, head, body, title: quiet(`feat(${slug}): ${feature}`) });
   const qa = typeof record.qaComment === 'string' && record.qaComment.trim() !== '' ? record.qaComment : null;
   if (qa === null) return done;
   // QA's one comment (spec 3; L3, A2): the host finds this account's comment carrying the marker every time.
   const comment = step(host, 'upsertComment', () => host.upsertComment(done.number, QA_MARKER, `${quiet(qa.trimEnd())}\n`));
   return comment === 'none' ? done : { ...done, line: `${done.line}; QA comment ${comment}` };
+}
+
+/** True when `tip` is an ancestor of origin's `base`; false when the base is not on origin or the branch is ahead. */
+function landedOn(git, tip, base) {
+  try {
+    git(['fetch', '-q', 'origin', `+refs/heads/${base}:refs/remotes/origin/${base}`]);
+  } catch {
+    return false;
+  }
+  try {
+    git(['merge-base', '--is-ancestor', tip, `refs/remotes/origin/${base}`]);
+    return true;
+  } catch (err) {
+    if (err.status === 1) return false;
+    throw new StepError(`git merge-base: ${firstLine(err)}`);
+  }
 }
 
 /** Opens the feature PR when none is `open`, or edits the open one where it differs from `body` and `base`. */
