@@ -48,7 +48,7 @@
     },
     {
       "slice": "S7",
-      "state": "pushed 508cefe",
+      "state": "integrated",
       "branch": "feat/no-main-cut-s7",
       "worktree": "C:/Users/jrylk/Projects/pilot-feat-no-main-cut-s7"
     },
@@ -59,8 +59,8 @@
       "worktree": "C:/Users/jrylk/Projects/pilot-feat-no-main-cut-s8"
     }
   ],
-  "next": "S7 integrating; then S8 9b69c6f; then base check and the fundamentalist.",
-  "updatedAt": "2026-11-29T03:35:55.406Z",
+  "next": "S7 integrated da53e400; integrate S8 9b69c6f; then base check and the fundamentalist.",
+  "updatedAt": "2026-11-29T03:42:01.580Z",
   "friction": [
     {
       "agent": "architect",
