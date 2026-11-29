@@ -87,6 +87,9 @@ for (const [name, idle] of [
   ['a live run', { idle: false, since: null, letGoAt: null, limitMinutes: 2 }],
   ['an unreadable let-go time', { idle: true, since: null, letGoAt: 'soon', limitMinutes: 2 }],
   ['a limit that is not a positive integer', { ...idleIn(-1000), limitMinutes: '2\nREPLY itm_x' }],
+  ['a limit of zero minutes', { ...idleIn(-1000), limitMinutes: 0 }],
+  ['a negative limit', { ...idleIn(-1000), limitMinutes: -2 }],
+  ['a fractional limit', { ...idleIn(-1000), limitMinutes: 1.5 }],
 ]) {
   test(`${name} never lets go`, async (t) => {
     await stubDeck(t, () => ({ idle }));
