@@ -9,23 +9,27 @@
   "slices": [
     {
       "slice": "S1",
-      "state": "pushed f81f494 (integrating)",
+      "state": "integrated, checks green at 0c8bd8d",
       "branch": "feat/idle-listen-s1",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-idle-listen-s1"
     },
     {
       "slice": "S2",
-      "state": "planned",
+      "state": "implementing: wip fbcde07, 12 Stop-gate tests red",
       "after": [
         "S1"
-      ]
+      ],
+      "branch": "feat/idle-listen-s2",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-idle-listen-s2"
     },
     {
       "slice": "S3",
-      "state": "planned",
+      "state": "pushed b67ec9f",
       "after": [
         "S1"
-      ]
+      ],
+      "branch": "feat/idle-listen-s3",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-idle-listen-s3"
     },
     {
       "slice": "S4",
@@ -43,8 +47,8 @@
       ]
     }
   ],
-  "next": "co-pilot: pilot integrate S1 running on feat/idle-listen at 87c00934; then pilot checks, pilot ready, S2 beside S3",
-  "updatedAt": "2026-11-29T08:31:29.830Z",
+  "next": "S3 pushed b67ec9ff, co-pilot a510a5a690a17d00f integrating (verify on origin/feat/idle-listen), then S4. S2 (a8f941f013006a53c) wip fbcde072: main assumed option A, inbox + held-handoff tests park a qa wait in setup, no hook opt-out; answer QUEUED to it, check it landed; needs full gate + fresh reviews. Amend slices/S2.md evidence line + owned files on feat. ADR needs a number.",
+  "updatedAt": "2026-11-29T09:14:16.594Z",
   "friction": [
     {
       "agent": "architect",
@@ -105,6 +109,61 @@
       "agent": "pilot-implementer",
       "what": "the guard test lives at scripts/test/vocabulary-guard.test.mjs, not test/ as my fix brief named",
       "evidence": "first run: Could not find; one wasted call"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "agents/pilot.md prompt share had 0 headroom; three measure-and-trim passes",
+      "evidence": "measure-prompt 12163 vs 12165.5 pin"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "noteIdle already exists in deck/store-tickets.mjs with another meaning; invites a wrong import",
+      "evidence": "S3 kept the Interface's name"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "node --test IPC frames share stdout with a main() stdout mock",
+      "evidence": "mock filters for the command's own chunk"
+    },
+    {
+      "agent": "implementer S3",
+      "what": "agents/pilot.md prompt share had 0 headroom, so adding one rule took three measure-and-trim passes",
+      "evidence": "12163 against a 12165.5 pin"
+    },
+    {
+      "agent": "implementer S3",
+      "what": "under node --test the runner's frames share stdout, so a stdout mock of main() saw binary framing",
+      "evidence": "handoff-idle.test.mjs"
+    },
+    {
+      "agent": "implementer S3",
+      "what": "lost its context once with only the worktree created and re-read brief and slice file",
+      "evidence": "S3 report"
+    },
+    {
+      "agent": "implementer S3",
+      "what": "noteIdle now exported by two modules with different meanings",
+      "evidence": "deck/run-claim.mjs and deck/store-tickets.mjs"
+    },
+    {
+      "kind": "drain",
+      "what": "S3's full report delivered to main twice (hand-back, then again after the co-pilot asked for it)",
+      "size": 2
+    },
+    {
+      "agent": "co-pilot idle-listen",
+      "what": "forced hand-backs while children live; child reports reach main, not the co-pilot, so main relays every slice report",
+      "evidence": "5 paused hand-backs; S1 and S3 reports relayed"
+    },
+    {
+      "agent": "implementer S2",
+      "what": "12 existing hook tests set up an idle pilot with no wait, so the new idle hold reddens them; the slice's verification named only stop-gate.test.js",
+      "evidence": "full gate 17 red on dee9fd85; inbox.test.js 11, held-handoff.test.js 1"
+    },
+    {
+      "agent": "implementer S2",
+      "what": "a compaction right after the worktree was created cost a re-read of brief and code",
+      "evidence": "S2 report"
     }
   ]
 }
