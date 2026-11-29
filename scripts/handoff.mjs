@@ -153,7 +153,8 @@ const firstLine = (err) => (err.stderr?.toString().trim() || err.message).split(
  * The idle hand-off (idle-listen spec 3, L9), from `/api/record` `idle` as served: refused while a run is live, before
  * the let-go time, and on a deck that sends no idle state this can read, so no hand-off lets go unvouched. The let-go
  * time is printed as parsed, never as the deck's text. A let-go time is required, as the wait requires one to print
- * `LET GO`: an idle state with none (a repository with no activity) names no moment to have passed.
+ * `LET GO`: an idle state with none (a repository with no activity) names no moment to have passed. Answers the
+ * item's builder, called once the owed threads are read.
  */
 function idleItem(idle) {
   if (typeof idle?.idle !== 'boolean') throw new Refusal('the deck sent no idle state this handoff can read');
@@ -161,8 +162,14 @@ function idleItem(idle) {
   const at = typeof idle.letGoAt === 'string' ? Date.parse(idle.letGoAt) : NaN;
   if (!Number.isFinite(at)) throw new Refusal('the deck sent no let-go time this handoff can read');
   if (at > Date.now()) throw new Refusal(`idle until ${new Date(at).toISOString()}`);
-  return { title: 'Handoff: idle let-go', body: 'The pilot let go idle: no run is live.' };
+  return idleItemFor;
 }
+
+/** The idle hand-off's item given the `owed` threads listed below it: every one is listed, an unanswered one refused. */
+const idleItemFor = (owed) => ({
+  title: 'Handoff: idle let-go',
+  body: `The pilot let go idle: no run is live. ${owed.length > 0 ? 'Start from the deck and the threads below.' : 'Start from the deck.'}`,
+});
 
 /** The mod's state; `claude --version` runs only for a session that did not report in and was given no version. */
 function modState(env, version) {
@@ -198,14 +205,12 @@ export async function handoff({ cwd = process.cwd(), env = process.env, trailers
     // An idle hand-off has no live run, so no record to land (idle-listen spec 3).
     if (idleHandoff) landed = 'idle, so no run record committed';
     else landed = record ? landRecord(record, trailers) : "no run of this session's own, so nothing committed";
-    const item = idleHandoff ?? (record
+    const item = idleHandoff ? idleHandoff(owed) : (record
       ? { title: `Handoff: ${record.feature || record.slug || 'the run'}`, body: record.next || 'Resume from the run record.' }
       : {
           title: `Handoff: co-pilot on ${ticket.title}`,
           body: `The main session holds no run of its own. A co-pilot may be live on ticket ${ticket.id}.`,
         });
-    // Every owed thread left is listed below (an unanswered one refused above), so only a list promises threads.
-    if (idleHandoff) item.body += owed.length > 0 ? ' Start from the deck and the threads below.' : ' Start from the deck.';
     for (const thread of owed.filter(({ why }) => why !== 'unanswered')) item.body += `\nOwed: ${thread.id} ${thread.why}: ${thread.line}`;
     // The deck spells the lanes (idle-main-lane L2); a deck that sends none leaves the body as it was.
     const lines = [lanes?.planning, lanes?.concluding, lanes?.coPilot];
