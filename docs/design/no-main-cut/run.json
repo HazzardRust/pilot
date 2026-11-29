@@ -36,13 +36,13 @@
     },
     {
       "slice": "S5",
-      "state": "integrated",
+      "state": "integrated (checks e7c25aa: macos/windows cancelled by the next PR push; covered by later checks)",
       "branch": "feat/no-main-cut-s5",
       "worktree": "C:/Users/jrylk/Projects/pilot-feat-no-main-cut-s5"
     },
     {
       "slice": "S6",
-      "state": "pushed 24d377f",
+      "state": "integrated",
       "branch": "feat/no-main-cut-s6",
       "worktree": "C:/Users/jrylk/Projects/pilot-feat-no-main-cut-s6"
     },
@@ -54,13 +54,13 @@
     },
     {
       "slice": "S8",
-      "state": "implementing (added: concurrent gates race on the shared Rune build)",
+      "state": "pushed 9b69c6f",
       "branch": "feat/no-main-cut-s8",
       "worktree": "C:/Users/jrylk/Projects/pilot-feat-no-main-cut-s8"
     }
   ],
-  "next": "S3 integrated 7dd9d959 (checks pending, e7c25aa's too); integrate S6 24d377f, then S7 508cefe; S8 implementing; then the fundamentalist.",
-  "updatedAt": "2026-11-29T03:25:48.976Z",
+  "next": "S7 integrating; then S8 9b69c6f; then base check and the fundamentalist.",
+  "updatedAt": "2026-11-29T03:35:55.406Z",
   "friction": [
     {
       "agent": "architect",
@@ -216,6 +216,26 @@
       "agent": "pilot-implementer",
       "what": "always-loaded rule budget had 3 tokens of headroom; adding a rule line needed a cut elsewhere",
       "evidence": "base 3497 of 3500"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "a detached twin worktree needs its own npm ci before its Rust tests run",
+      "evidence": "77 FAILED from ERR_MODULE_NOT_FOUND support/mod.rs:91, ~4 min"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "a foreground pilot wait-for --timeout 9 was moved to the background after 180 s",
+      "evidence": "task bvl3q0xah"
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "pilot integrate rejects an evidence kind with a qualifier ('B3 run, replaced by substitute evidence'); verbatim row cannot be passed",
+      "evidence": "NOT integrated feat/no-main-cut-s7: S7: B3 has no --trailer \"Evidence: B3 run: ...\""
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "pilot checks reads PR-synchronize cancellations as red: every integration push cancels the previous sha's macos/windows jobs",
+      "evidence": "checks red at 35917a9, e7c25aa, 7dd9d95: all cancelled, gate.yml cancel-in-progress on pull_request"
     }
   ]
 }
