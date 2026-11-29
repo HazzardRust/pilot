@@ -22,8 +22,9 @@ Set these, and use them exactly as the table does:
 - `$S`: a new empty scratch directory outside the worktree (`mktemp -d`).
 - `$BASE`: `origin/<base>` from the question, only when it matches
   `^origin/[A-Za-z0-9._/-]+$`; otherwise stop and return one row saying so.
-- `$FILES`: the output of `git -C "$W" diff --name-only "$BASE"...HEAD`,
-  space-separated, so every name comes from git, not the question. A name outside
+- `$FILES`: the output of `git -C "$W" diff --name-only --diff-filter=d "$BASE"...HEAD`,
+  space-separated, so every name comes from git, not the question, and no deleted
+  path reaches a tool. A name outside
   `^[A-Za-z0-9._/@][A-Za-z0-9._/@-]*$` (a leading `-` reads as a flag) is
   left out, and its row reads `not run: unsafe file name`.
 - `$TEST`: the test command from the question, only when it matches
@@ -86,8 +87,13 @@ The Node mutation cell's runner is a bare `node --test`, not the project's gate,
 it hands Stryker the pilot branch name the gate gives the suite: yours, else `pilot`.
 
 Either coverage or mutation can outrun the Bash tool's ten-minute foreground
-cap, so run both cells with `run_in_background` and read each when its
-completion arrives, never polling it or looking for it with `pgrep` or `ps`.
+cap, so run both cells with `run_in_background` and wait on each in-turn with
+repeated foreground `pilot wait-for --file <its output file> --match "exited with code" --timeout 2`
+calls, each under 3 minutes (exit 2: wait again), at most ten per cell; past
+ten, its row reads `not run: still running after 20 minutes`.
+That wait is the one command outside the table you run. Never end your turn while
+your own run is live, since that hands you back to the fundamentalist with no
+rows, and never look for a run with `pgrep` or `ps`.
 Mutation stops at its `timeout 900`; exit 124 means it stopped there, and its
 output is what finished: its last `tested (… survived …)` progress line is the count. Every report a tool writes goes under `$S`, outside
 the worktree.

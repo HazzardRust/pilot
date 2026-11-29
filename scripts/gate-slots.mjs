@@ -75,9 +75,14 @@ function takeOver(file, alive, mkdir, refusals) {
   }
 }
 
+/** A holder as one line: its integer pid and its dir in printable ASCII, so a slot file writes nothing raw to a terminal. */
+const nameOf = (holder) => (holder === 'unreadable' ? 'an unreadable holder' : `pid ${holder.pid} in ${String(holder.dir).replace(/[^\x20-\x7e]/g, '?')}`);
+
 /**
  * Takes a gate slot, waiting for one if every slot is held. Synchronous. With
- * `env.PILOT_GATE_SLOT` set it takes nothing and returns at once (re-entry).
+ * `env.PILOT_GATE_SLOT` set it takes nothing and returns at once (re-entry). The wait is said
+ * once as `gate: <label>: <holders>`; past `wait` ms of sleep it throws naming the holders and
+ * the slot files a user may delete, and leaves them alone.
  */
 export function takeSlot({
   dir = path.join(os.tmpdir(), 'pilot-gate-slots'),
@@ -88,15 +93,19 @@ export function takeSlot({
   sleep = sleepFor,
   say = sayOnStderr,
   mkdir = fs.mkdirSync,
+  wait = Infinity,
+  label = 'waiting for a slot',
 }) {
   // Passed on as inherited: under a selected gate it is `selected`, which a Number() made NaN.
   if (env.PILOT_GATE_SLOT) return { release: noop, slot: env.PILOT_GATE_SLOT, waited: false };
   fs.mkdirSync(dir, { recursive: true });
   const mine = { pid: process.pid, dir: cwd, since: new Date().toISOString() };
   let waited = false;
+  let slept = 0;
   const refusals = new Map();
   for (;;) {
     const holders = [];
+    const files = [];
     for (let slot = 0; slot < slots; slot++) {
       const file = path.join(dir, `slot-${slot}.json`);
       try {
@@ -107,13 +116,16 @@ export function takeSlot({
       }
       takeOver(file, alive, mkdir, refusals);
       holders.push(holderOf(file));
+      files.push(file);
     }
     if (holders.includes(null)) continue; // a slot freed or was taken over while we looked
+    const named = holders.map(nameOf).join(', ');
+    if (slept >= wait) throw new Error(`still held after ${Math.round(wait / 1000)} s by ${named}; if no gate holds it, delete ${files.join(', ')}`);
     if (!waited) {
-      const named = holders.map((h) => (h === 'unreadable' ? 'an unreadable holder' : `pid ${h.pid} in ${h.dir}`));
-      say(`gate: waiting for a slot: ${named.join(', ')}`);
+      say(`gate: ${label}: ${named}`);
       waited = true;
     }
+    slept += POLL_MS;
     sleep(POLL_MS);
   }
 }
