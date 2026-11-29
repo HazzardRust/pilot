@@ -88,7 +88,29 @@ async function deckWithHandoff(t) {
     return /Posted (itm_[0-9a-f]+)/.exec(await tool('deck_post', { kind: kind || 'question', title: title, body: 'Stash at docs/x.md.', repo: home }))[1];
   };
   const id = await post('Handoff', 'handoff');
-  return { home: home, id: id, post: post, resolve: function () { return tool('deck_resolve', { id: id, resolution: 'holding it' }); } };
+  return {
+    home: home, id: id, post: post, resolve: function () { return tool('deck_resolve', { id: id, resolution: 'holding it' }); },
+    parkWait: function () { return parkWait(t, base, dir, home); },
+  };
+}
+
+/**
+ * A wait parked on `repo` until the test ends (idle-listen S2): an idle pilot with none is held at its stop, which
+ * is not what these tests are about. QA-authored, so it takes none of the pilot's replies; resolved once parked.
+ */
+async function parkWait(t, base, dir, repo) {
+  const parked = new AbortController();
+  t.after(function () { parked.abort(); });
+  fetch(base + '/api/tool', {
+    method: 'POST', signal: parked.signal, headers: Object.assign({ 'content-type': 'application/json' }, bearer(dir)),
+    body: JSON.stringify({ name: 'deck_wait', arguments: { repo: repo, author: 'qa', timeout: 120000 } }),
+  }).catch(function () { /* aborted at the test's end */ });
+  for (const deadline = Date.now() + 5000; ;) {
+    const answer = await (await fetch(base + '/api/record?repo=' + encodeURIComponent(repo), { headers: bearer(dir) })).json();
+    if (answer.listening === true) return;
+    if (Date.now() > deadline) throw new Error('the wait never parked');
+    await new Promise(function (resolve) { setTimeout(resolve, 20); });
+  }
 }
 
 /** The hand-off as delivered: both markers, as `session-handoff.js` writes them. */
@@ -156,6 +178,7 @@ test('a resolved hand-off lets the turn end and drops the marker', async functio
   judgedPilot();
   await s.post('Another open item');
   await s.resolve();
+  await s.parkWait();
 
   assert.strictEqual(await stopGate.run(stopping(s)), null);
   assert.strictEqual(deck.heldHandoff(HANDED), null, 'the marker is gone');

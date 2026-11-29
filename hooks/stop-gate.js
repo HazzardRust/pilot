@@ -47,6 +47,9 @@
  *
  * Since idle-main-lane (ADR 0123) it also refuses, once per stop, a turn ending with the main
  * lane idle and a red or green ticket queued, in the daemon's words (`/api/record` `lanes.refusal`).
+ *
+ * Since idle-listen it holds, once per stop, an idle pilot with no wait parked before its let-go time
+ * (`/api/record` `idle` and `listening`), re-reading once after 3 s so a wait started in the same turn has parked.
  */
 
 'use strict';
@@ -228,17 +231,54 @@ async function heldItem(id) {
   }
 }
 
-/**
- * `GET /api/record`'s `lanes.refusal` for `dir` (idle-main-lane L2, ADR 0123): the line, or ''.
- * A read that fails, or an answer without the line, refuses nothing (L6).
- */
-async function laneRefusal(dir) {
+/** `GET /api/record` for `dir`, or null when there is no directory or the read fails. */
+async function recordOf(dir) {
   try {
-    const refusal = typeof dir === 'string' && dir !== '' && (await deck.record(dir)).lanes.refusal;
-    return typeof refusal === 'string' ? refusal : '';
+    return typeof dir === 'string' && dir !== '' ? (await deck.record(dir)) || null : null;
   } catch (err) {
-    return ''; // a deck that does not answer, or answers without lanes, never traps the pilot
+    return null; // a deck that does not answer never traps the pilot
   }
+}
+
+/**
+ * `answer`'s `lanes.refusal` (idle-main-lane L2, ADR 0123): the line, or ''.
+ * A read that failed, or an answer without the line, refuses nothing (L6).
+ */
+function laneRefusal(answer) {
+  const refusal = answer && answer.lanes && answer.lanes.refusal;
+  return typeof refusal === 'string' ? refusal : '';
+}
+
+/** The idle hold's refusal (idle-listen spec 2). */
+const IDLE_REASON = 'idle: no pilot wait is listening; start one background `pilot wait`';
+
+/**
+ * How long the idle hold waits before its one re-read (idle-listen L8): a background `pilot wait` started in the
+ * same turn has not parked yet when the turn ends, and without the re-read every correct idle turn end blocks.
+ */
+const IDLE_REREAD_MS = 3000;
+
+/**
+ * Whether `answer` (`/api/record`) says the pilot is idle, before its let-go time, with no wait parked. Only an
+ * explicit `listening: false` counts, so a failed read or a daemon that does not serve it holds nothing.
+ */
+function idleUnheard(answer) {
+  const idle = answer && answer.idle;
+  const letGoAt = idle && typeof idle.letGoAt === 'string' ? Date.parse(idle.letGoAt) : NaN;
+  return Boolean(idle && idle.idle === true && Date.now() < letGoAt && answer.listening === false);
+}
+
+/**
+ * The idle hold (idle-listen spec 2, L8): its block, or null when a wait parks inside the re-read, the deck fails,
+ * or the pilot is handing off, which needs no wait. `first` is a record read just now, or undefined to read one.
+ */
+async function idleHold(dir, first, items) {
+  const handingOff = items.some(function (item) {
+    return item && item.kind === 'handoff' && !deck.isClosed(item) && deck.isForThisRepo(item, dir);
+  });
+  if (handingOff || !idleUnheard(first === undefined ? await recordOf(dir) : first)) return null;
+  await sleep(IDLE_REREAD_MS);
+  return idleUnheard(await recordOf(dir)) ? { decision: 'block', reason: IDLE_REASON } : null;
 }
 
 /**
@@ -290,6 +330,7 @@ async function run(input) {
 
   const deadline = Date.now() + HOLD_MS;
   let laneRead = false;
+  let first; // the lane's `/api/record` read, null if it failed, which the idle hold reuses until a poll sleeps
   for (;;) {
     let read;
     let fell;
@@ -336,7 +377,8 @@ async function run(input) {
     // hand-off, before the hold, read once. The rule and its line are the daemon's (L2).
     if (!laneRead) {
       laneRead = true;
-      const refusal = await laneRefusal(dir);
+      first = await recordOf(dir);
+      const refusal = laneRefusal(first);
       if (refusal) return { decision: 'block', reason: clip(refusal, MAX_REASON_CHARS) };
     }
 
@@ -346,7 +388,9 @@ async function run(input) {
     const waitingOnUser = items.filter(function (item) {
       return awaitsUser(item, posted, tickets) && !deck.claimed(waitedClaim(sessionId, item.id));
     });
-    if (waitingOnUser.length === 0) return null; // nothing of the pilot's is open and unsaid
+    // Nothing of the pilot's is open and unsaid: an idle pilot with no wait parked before its let-go time is
+    // still held (idle-listen spec 2), after the lane refusal and after any hold that hears an answer itself.
+    if (waitingOnUser.length === 0) return idleHold(dir, first, items);
 
     if (Date.now() >= deadline) {
       const saying = waitingOnUser.filter(function (item) {
@@ -356,6 +400,7 @@ async function run(input) {
       return { decision: 'block', reason: stillWaitingFor(saying) };
     }
 
+    first = undefined; // a poll later, the lane's read is stale for the idle hold
     await sleep(Math.min(POLL_MS, Math.max(1, deadline - Date.now())));
   }
 }

@@ -198,6 +198,24 @@ const api = async function (port, name, args) {
   return payload.content[0].text;
 };
 
+/**
+ * A wait parked on `repo` until the test ends (idle-listen S2): an idle pilot with none is held at its stop, which
+ * is not what these tests are about. QA-authored, so it takes none of the pilot's replies; resolved once parked.
+ */
+async function parkWait(t, deck, repo) {
+  const base = 'http://127.0.0.1:' + deck.port;
+  const parked = new AbortController();
+  t.after(function () { parked.abort(); });
+  fetch(base + '/api/tool', {
+    method: 'POST', signal: parked.signal, headers: Object.assign({ 'content-type': 'application/json' }, bearer()),
+    body: JSON.stringify({ name: 'deck_wait', arguments: { repo: repo, author: 'qa', timeout: 120000 } }),
+  }).catch(function () { /* aborted at the test's end */ });
+  await until(async function () {
+    const answer = await (await fetch(base + '/api/record?repo=' + encodeURIComponent(repo), { headers: bearer() })).json();
+    return answer.listening === true;
+  }, { what: 'the wait parking' });
+}
+
 /** Put this test's "session" on the deck, the way the stdio client does. */
 const registerRun = async function (port, repo) {
   const response = await fetch('http://127.0.0.1:' + port + '/api/runs', {
@@ -875,6 +893,7 @@ test('a stop is released once the pilot resolves the thread', async function (t)
   const deck = await deckFor(t);
   const id = await postItem(deck.port);
   await establish(home, deck);
+  await parkWait(t, deck, home);
   await replyInBrowser(deck.port, id, 'use 4322');
   assert.equal((await stopping(home, deck.port)).json.decision, 'block');
 
@@ -889,6 +908,7 @@ test('a thread the pilot has pushed back on is the user\'s turn, not the pilot\'
   const deck = await deckFor(t);
   const id = await postItem(deck.port);
   await establish(home, deck);
+  await parkWait(t, deck, home);
   await replyInBrowser(deck.port, id, 'use 4322');
   await api(deck.port, 'deck_reply', { id: id, text: '4322 collides with the debugger. Still 4321?' });
 
@@ -932,6 +952,7 @@ test('an answer that predates the session does not block its stop', async functi
   const id = await postItem(deck.port);
   await replyInBrowser(deck.port, id, 'answered last week, never resolved');
   await establish(home, deck);
+  await parkWait(t, deck, home);
 
   const released = await stopping(home, deck.port);
   assert.equal(released.out, '', 'a stale thread must not hold every later session hostage');
@@ -975,6 +996,7 @@ test('an item another repository posted does not block this session\'s stop', as
   const elsewhere = path.join(os.tmpdir(), 'some-other-repository');
   const theirs = await postItem(deck.port, { repo: elsewhere, title: 'Their thread' });
   await establish(home, deck);
+  await parkWait(t, deck, home);
   await replyInBrowser(deck.port, theirs, 'answered, in another repository');
 
   const released = await stopping(home, deck.port);
@@ -1013,6 +1035,7 @@ test('a chat the pilot has answered does not hold its turn end', async function 
   const home = makeHome(t);
   const deck = await deckFor(t);
   await establish(home, deck);
+  await parkWait(t, deck, home);
   const id = await seedChat(deck, home);
   await replyInBrowser(deck.port, id, 'are you there?');
   await api(deck.port, 'deck_reply', { id: id, text: 'yes, here.' });
@@ -1041,6 +1064,7 @@ test('a user thread holds the stop until the pilot answers it with deck_reply', 
   const home = makeHome(t);
   const deck = await deckFor(t);
   await establish(home, deck);
+  await parkWait(t, deck, home);
   const thread = await seedUserThread(deck, home);
   await replyInBrowser(deck.port, thread.id, 'are you there?');
   const blocked = await stopping(home, deck.port);
@@ -1225,6 +1249,7 @@ test('a question the pilot has closed never holds its stop', async function (t) 
   const home = makeHome(t);
   const deck = await deckFor(t);
   await establish(home, deck);
+  await parkWait(t, deck, home);
   const id = await postedHere(home, deck);
   await api(deck.port, 'deck_resolve', { id: id, resolution: 'settled on 4321' });
 
@@ -1272,6 +1297,7 @@ test('the same unanswered question is waited on once, not at the end of every tu
   const home = makeHome(t);
   const deck = await deckFor(t);
   await establish(home, deck);
+  await parkWait(t, deck, home);
   const id = await postedHere(home, deck, { title: 'Which port for the deck?' });
 
   const told = await stopping(home, deck.port, {}, { PILOT_STOP_HOLD_MS: '200' });
@@ -1343,6 +1369,7 @@ test('a question closed while the gate is waiting lets the turn end', async func
   const home = makeHome(t);
   const deck = await deckFor(t);
   await establish(home, deck);
+  await parkWait(t, deck, home);
   const id = await postedHere(home, deck);
 
   const held = stopping(home, deck.port, {}, { PILOT_STOP_HOLD_MS: '30000' });
@@ -1378,6 +1405,7 @@ test('an unanswered question this session never posted is not its to wait on', a
   const home = makeHome(t);
   const deck = await deckFor(t);
   await establish(home, deck);
+  await parkWait(t, deck, home);
   // Its repository matches this session's cwd, which is the only join the older
   // gate had. That is not enough to make the pilot wait on somebody else's
   // argument: a second session in the same repository posted this one.
@@ -1394,6 +1422,7 @@ test('a question a crew agent posted is not the pilot\'s to wait on', async func
   const home = makeHome(t);
   const deck = await deckFor(t);
   await establish(home, deck);
+  await parkWait(t, deck, home);
   const id = await postItem(deck.port, { repo: home, title: 'The QA agent\'s walkthrough' });
   await toolCall(home, deck.port, {
     agent_id: 'agent-qa',
