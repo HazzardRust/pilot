@@ -198,7 +198,19 @@ async function recordFor(repo, timeoutMs) {
   };
   // The blocked list is ids only, the shape `lanesFrom` spells and the session-start hook echoes; any other text is dropped.
   const blocked = typeof lanes?.blocked === 'string' && BLOCKED_LIST.test(lanes.blocked) ? lanes.blocked : null;
-  return { refusal: oneLine(lanes?.refusal), blocked, runnable: runnableText(lanes, record?.owed) };
+  return { refusal: oneLine(lanes?.refusal), blocked, runnable: runnableText(lanes, record?.owed), letGo: letGoOf(record?.idle) };
+}
+
+/**
+ * When an idle pilot lets go (idle-listen spec 1, 3; L2), from the record's `idle`: `{ at, minutes }` only while it
+ * says idle with a let-go time it can read and a limit that is a positive whole number of minutes, else null, so a
+ * deck it cannot vouch for can shorten no wait with any other shape and print nothing of its own in the line.
+ */
+function letGoOf(idle) {
+  if (idle?.idle !== true || typeof idle.letGoAt !== 'string') return null;
+  const at = Date.parse(idle.letGoAt);
+  const minutes = idle.limitMinutes;
+  return Number.isFinite(at) && Number.isSafeInteger(minutes) && minutes > 0 ? { at, minutes } : null;
 }
 
 const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -254,6 +266,8 @@ export async function wait({
   let saidBlocked = null;
   let saidRefusal = null;
   let runnable = '';
+  // The let-go time, re-read with the lanes (idle-listen L2): a pilot's deadline is the sooner of its timeout and this.
+  let idleLetGo = null;
   const readLanes = async () => {
     if (kind !== 'pilot') return;
     const record = await recordFor(repo, REQUEST_SLACK_MS);
@@ -262,6 +276,7 @@ export async function wait({
     if (record.refusal !== null && record.refusal !== saidRefusal) say(`${record.refusal}\n`);
     saidRefusal = record.refusal;
     runnable = record.runnable;
+    idleLetGo = record.letGo;
   };
 
   // The session's leash (L1, L3): its pid exiting hangs up the parked request, so the deck takes nothing for it.
@@ -280,7 +295,12 @@ export async function wait({
       } catch (err) {
         return unreachable(err);
       }
-      const left = deadline - Date.now();
+      const lettingGo = idleLetGo !== null && idleLetGo.at <= deadline;
+      const left = (lettingGo ? idleLetGo.at : deadline) - Date.now();
+      if (left <= 0 && lettingGo) {
+        say(`LET GO after ${idleLetGo.minutes} idle minutes: run pilot handoff --idle\n`);
+        return 0;
+      }
       if (left <= 0) {
         // What could run, as read a moment ago (spec 11): a quiet timeout is never a bare exit.
         say(`NO REPLY after ${timeoutMinutes} minutes\n${runnable}`);
