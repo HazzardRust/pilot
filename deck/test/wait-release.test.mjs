@@ -27,7 +27,8 @@ const { wait, listeningRepo } = await import('../wait.mjs');
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const HERE = listeningRepo(process.cwd());
-const HOOK = path.resolve('hooks', 'release-wait.js');
+// The one PostToolUse process, which runs the release lane among the others.
+const HOOK = path.resolve('hooks', 'post-tool.js');
 
 async function liveDeck(t, options) {
   const base = await deckOnAPort(t, options);
@@ -54,8 +55,9 @@ function runHook(payload, env = process.env) {
 }
 
 const stopped = (command) => ({
-  hook_event_name: 'PostToolUse', tool_name: 'TaskStop', cwd: HERE, tool_input: { task_id: 'b1' },
-  tool_response: { message: 'Successfully stopped task', task_id: 'b1', task_type: 'local_bash', command },
+  // The live payload's id fields are left out: the lane reads only `tool_name` and `tool_response.command`.
+  hook_event_name: 'PostToolUse', tool_name: 'TaskStop', cwd: HERE, tool_input: {},
+  tool_response: { command },
 });
 
 const question = () => postItem({ kind: 'question', title: 'A question from the deck', body: 'A or B', repo: HERE, author: '' });
