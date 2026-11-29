@@ -12,8 +12,7 @@ import path from 'node:path';
 import { KIND_GATE2, KIND_QUESTION, KIND_TICKET, NOT_YET, SIGN_OFF } from '../items.mjs';
 import { closeItem, listItems, listStoredRuns, postItem, postSteps } from '../store.mjs';
 import { deckOnAPort, postStored, shapedTicketBody, tempDeck } from '../testUtils.mjs';
-import { renderCard, OVERVIEW_HREF } from '../ui/render-cards.mjs';
-import { renderCardDone } from '../ui/render-cards.mjs';
+import { renderCard, renderCardDone } from '../ui/render-cards.mjs';
 import { renderHomePage } from '../ui/render.mjs';
 
 const REPO = path.join('D:', 'work', 'pilot');
@@ -63,7 +62,6 @@ test('the home page draws a Done on each open steps card', (t) => {
   postItem({ kind: KIND_QUESTION, title: 'Which port?', body: '4321?', repo: REPO });
 
   assert.equal(count(home()), 2);
-  assert.ok(OVERVIEW_HREF.length > 0);
 });
 
 test('one press of a card Done closes the thread and its ticket, back to the page', async (t) => {
