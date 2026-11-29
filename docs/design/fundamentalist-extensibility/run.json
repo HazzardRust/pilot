@@ -9,13 +9,13 @@
   "slices": [
     {
       "slice": "S1",
-      "state": "integrated",
+      "state": "integrated 345c5d51 (typescript + security approve; 5619 pass, 0 fail; checks green)",
       "branch": "feat/fundamentalist-extensibility-s1",
       "worktree": "C:/Users/jrylk/Projects/pilot-feat-fundamentalist-extensibility-s1"
     }
   ],
-  "next": "Short path, PR #172. S1 pushed fa9fb07d (typescript + security approve, gate 5647/0 fail); pilot integrate running in the feat worktree. Then pilot checks <sha7> --wait, pilot integrate --trial, post gate2 myself (surface false, no walkthrough). itm_02b157d11b64 is green: QA a8cc5316ff481c47a holds walkthrough itm_bda77cf02883.",
-  "updatedAt": "2026-11-29T14:12:12.430Z",
+  "next": "Green. gate2 itm_7b3277ee07a1 posted for PR #172 at 345c5d51 (checks green, trial clean); waiting on the user's Sign off press. On the press: spawn pilot-lander with the gate2 id, then Findings: reply on its report. Cleanup: worktree pilot-feat-fundamentalist-extensibility-s1. Other green ticket itm_02b157d11b64: QA a8cc5316ff481c47a holds walkthrough itm_bda77cf02883.",
+  "updatedAt": "2026-11-29T14:41:26.013Z",
   "friction": [
     {
       "agent": "pilot-implementer",
