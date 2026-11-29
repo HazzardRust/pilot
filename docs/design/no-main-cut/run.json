@@ -9,7 +9,7 @@
   "slices": [
     {
       "slice": "S1",
-      "state": "pushed e7898f3",
+      "state": "integrated",
       "branch": "feat/no-main-cut-s1",
       "worktree": "C:/Users/jrylk/Projects/pilot-feat-no-main-cut-s1"
     },
@@ -21,7 +21,7 @@
     },
     {
       "slice": "S3",
-      "state": "implementing",
+      "state": "pushed 1006643",
       "after": [
         "S2"
       ],
@@ -48,11 +48,13 @@
     },
     {
       "slice": "S7",
-      "state": "planned"
+      "state": "implementing",
+      "branch": "feat/no-main-cut-s7",
+      "worktree": "C:/Users/jrylk/Projects/pilot-feat-no-main-cut-s7"
     }
   ],
-  "next": "S4 integrated 5fd33a8b (checks pending); integrate S1 e7898f3, S2 492e6ed; S3 (from S2 tip), S5, S6 implementing; S7 when a slot frees.",
-  "updatedAt": "2026-11-29T01:54:30.087Z",
+  "next": "Co-pilot a4576f0cdee8b80dd live on itm_d3744f4b33c5: S1, S4 integrated; S2 integrating; S3 pushed 1006643 (after S2, may conflict with S4 in scripts/feature-pr.mjs); S5-S7 implementing. itm_2de40e68a480 closed moot. On hand-back: deck_ticket need, or post gate2 if no walkthrough/question names it.",
+  "updatedAt": "2026-11-29T02:28:38.848Z",
   "friction": [
     {
       "agent": "architect",
@@ -127,6 +129,36 @@
     {
       "kind": "drain",
       "what": "pilot wait printed 'yellow lane idle, no crew for 20 min' while the co-pilot was live with 6 slice worktrees and S4 integrated; pilot had to probe git to disprove it",
+      "size": 1
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "Rust deck build folder shared across worktrees makes concurrent gates fail at link time",
+      "evidence": "LNK1104 cannot open rune-target deck-*.exe; rerun alone green"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "context compacted mid-slice, earlier state lost, slice rebuilt from scratch",
+      "evidence": "S3 and S5 reports"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "unknown second npm run test:quiet appeared in the S3 worktree; Stop-Process by PID refused by auto mode",
+      "evidence": "pid 2212 started 12:06"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "full gate ~30 min with several gates queued for slots",
+      "evidence": "S3 report"
+    },
+    {
+      "agent": "implementer S3",
+      "what": "a second npm run test:quiet of unknown origin ran in the S3 worktree, writing to the same log as the slice's gate; stopping it was denied by auto mode and raised a blocking question",
+      "evidence": "pid 2212, Stop-Process -Id 2212 denied; itm_2de40e68a480"
+    },
+    {
+      "kind": "drain",
+      "what": "Blocked item carries no command text; pilot had to ask the co-pilot what was denied before answering the user",
       "size": 1
     }
   ]
