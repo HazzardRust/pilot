@@ -10,9 +10,25 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { hostPlatform } from '../hooks/lib/platform.js';
+import { takeSlot } from './gate-slots.mjs';
 
 /** A3: about 50 worktree builds' worth of fingerprint units before the shared target is wiped. */
 export const RUNE_TARGET_MAX = 400;
+
+/** no-main-cut S8: the longest a gate waits on another's hold of the shared build, past a cold `cargo test`. */
+export const RUNE_HOLD_WAIT_MS = 30 * 60_000;
+
+/**
+ * Holds the shared build `dir` for one gate's Rune step (no-main-cut S8), so two gates never link the same deck
+ * exe at once (LNK1104): a one-slot gate-slots lock beside it, `<dir>-lock/slot-0.json`, never inside the dir
+ * `boundTarget` wipes. A dead holder is taken over; a live one is said once and waited on for at most `wait` ms,
+ * then this throws naming it and leaves its hold alone, for the caller to name and stop on. `{ release }`.
+ * `sleep`, `say` and `alive` pass to `takeSlot`.
+ */
+export function holdBuild(dir, { cwd, wait = RUNE_HOLD_WAIT_MS, ...seams } = {}) {
+  // `env: {}`: the gate's own PILOT_GATE_SLOT is its suite slot, which must not read as this lock already held.
+  return takeSlot({ ...seams, dir: `${dir}-lock`, slots: 1, cwd, env: {}, wait, label: 'rune deck: waiting for the shared build' });
+}
 
 /**
  * The shared target directory: `<LOCALAPPDATA>\pilot\rune-target` on Windows, `<XDG_CACHE_HOME or

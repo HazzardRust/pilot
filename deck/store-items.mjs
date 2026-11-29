@@ -54,7 +54,7 @@ import { ticketShapeGaps } from './ticket-shape.mjs';
 import { walkthroughShapeGaps } from './walkthrough-shape.mjs';
 import { placeSteps } from './step-shell.mjs';
 import { concludeOn, deckLine, enterStage } from './store-stage.mjs';
-import { gate2EvidenceGaps, namedWalkthroughGaps, ownBranchGaps, recutGate1Gaps, surfaceGate1Gaps, walkthroughPlanGaps } from './gate2-evidence.mjs';
+import { baseGate1Gaps, gate2EvidenceGaps, namedWalkthroughGaps, ownBranchGaps, recutGate1Gaps, surfaceGate1Gaps, walkthroughPlanGaps } from './gate2-evidence.mjs';
 import { MAX_QUESTION_CHARS, POSTABLE_KINDS, andList } from './tools.mjs';
 import {
   DeckRefusal,
@@ -164,7 +164,7 @@ export function postItem({ kind, title, body, author, longer, ...given }) {
   if (kind === KIND_GATE1 && ticket) refuseUnmerged(deck.items, ticket);
   // QA's walkthrough on a plan marked with no surface is refused naming it (L3), on one with a surface without its Differences: line (ui-design-workflow L3); a walkthrough's ticket is optional. A re-cut's gate1 says what changed (never-stuck L5), a surface gate1 its look lines.
   const walked = kind === KIND_WALKTHROUGH ? deck.items.find((each) => each.id === item.ticket) : undefined;
-  const unproven = kind === KIND_GATE2 ? [...namedWalkthroughGaps(deck.items, item), ...gate2EvidenceGaps(ticket, item)] : kind === KIND_GATE1 ? [...recutGate1Gaps(ticket, body), ...surfaceGate1Gaps(item.surface, body)] : walkthroughPlanGaps(walked, authorKind(author), body, deck.items);
+  const unproven = kind === KIND_GATE2 ? [...namedWalkthroughGaps(deck.items, item), ...gate2EvidenceGaps(ticket, item)] : kind === KIND_GATE1 ? [...recutGate1Gaps(ticket, body), ...surfaceGate1Gaps(item.surface, body), ...baseGate1Gaps(deck.records, ticket, body)] : walkthroughPlanGaps(walked, authorKind(author), body, deck.items);
   if (unproven.length > 0) throw new DeckRefusal(unproven.join('; ')); // every gap at once, so one retry can fix them all
   // Posting a gate2, or a concluding walkthrough on its open yellow ticket here (yellow-never-idle L2, L3; never refused for a lane, L8), turns its ticket green, and posting the closing report closes and resolves it, in this same write (ticket-states spec 1, L3, A1); signing the gate2 moves nothing.
   if (kind === KIND_GATE2) concludeOn(deck, ticket);
@@ -396,11 +396,11 @@ export function addPilotMessage(id, text, author, to, promise) {
 
 /**
  * A landing that ends short (three-lanes spec 15, L7): refused, or its main PR unknown (`mainLine`'s
- * `main gets pilot: unknown (<why>)`, one-integration-line spec 3; `featureLine`'s `feature PR: unknown (<why>)`). Its line is the pilot's to act on,
+ * `main gets pilot: unknown (<why>)`, one-integration-line spec 3). Its line is the pilot's to act on,
  * whoever owns the gate2.
  */
 export function isShortLanding({ ok, line }) {
-  return !ok || /^(?:main gets pilot|feature PR): unknown \(.*\)$/m.test(String(line ?? ''));
+  return !ok || /^main gets pilot: unknown \(.*\)$/m.test(String(line ?? ''));
 }
 
 /** A landing's state and its thread line, set on the item in hand. A short landing's line is `from: 'deck'` with a `seq`, which wakes the pilot and never reads as the user (L7). */
@@ -732,6 +732,7 @@ export function dismissItem(id) {
 function settledLanding(landing) {
   if (landing?.state === 'landed') return `landed ${landing.sha?.slice(0, 7) ?? 'at an unknown SHA'}`;
   if (landing?.state === 'refused') return 'landing refused';
+  if (landing?.state === 'interrupted') return 'landing interrupted'; // an imported store's (portable-store S6)
   return undefined;
 }
 

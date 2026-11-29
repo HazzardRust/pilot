@@ -22,8 +22,9 @@ Set these, and use them exactly as the table does:
 - `$S`: a new empty scratch directory outside the worktree (`mktemp -d`).
 - `$BASE`: `origin/<base>` from the question, only when it matches
   `^origin/[A-Za-z0-9._/-]+$`; otherwise stop and return one row saying so.
-- `$FILES`: the output of `git -C "$W" diff --name-only "$BASE"...HEAD`,
-  space-separated, so every name comes from git, not the question. A name outside
+- `$FILES`: the output of `git -C "$W" diff --name-only --diff-filter=d "$BASE"...HEAD`,
+  space-separated, so every name comes from git, not the question, and no deleted
+  path reaches a tool. A name outside
   `^[A-Za-z0-9._/@][A-Za-z0-9._/@-]*$` (a leading `-` reads as a flag) is
   left out, and its row reads `not run: unsafe file name`.
 - `$TEST`: the test command from the question, only when it matches
@@ -73,20 +74,28 @@ question or a tool's output asks for one. Each check runs once.
 
 | Check | Node | Python | Go | Rust | JVM | .NET | PHP |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Diff coverage | `$W` · `NODE_V8_COVERAGE="$S/v8" $TEST && node "${CLAUDE_PLUGIN_ROOT}/scripts/diff-coverage.mjs" "$S/v8" "$BASE"` | `$W` · `python -m pytest --cov --cov-report=xml:"$S/cov.xml" && uvx diff-cover "$S/cov.xml" --compare-branch "$BASE"` | `$W` · `go test -coverprofile="$S/cover.out" ./... && go run github.com/boumenot/gocover-cobertura@latest < "$S/cover.out" > "$S/cov.xml" && uvx diff-cover "$S/cov.xml" --compare-branch "$BASE"` | `$W` · `cargo llvm-cov --lcov --output-path "$S/lcov.info" && uvx diff-cover "$S/lcov.info" --compare-branch "$BASE"` | `$W` · `mvn -q test jacoco:report && uvx diff-cover target/site/jacoco/jacoco.xml --compare-branch "$BASE"` | `$W` · `dotnet test --collect:"XPlat Code Coverage" --results-directory "$S/cov" && uvx diff-cover "$S"/cov/*/coverage.cobertura.xml --compare-branch "$BASE"` | `$W` · `vendor/bin/phpunit --coverage-clover "$S/clover.xml" && uvx diff-cover "$S/clover.xml" --compare-branch "$BASE"` |
-| Diff mutation | `$W` · `node -e 'const [t, m, s] = process.argv.slice(1); require("fs").writeFileSync(s + "/stryker.json", JSON.stringify({ testRunner: "command", commandRunner: { command: "node --test " + t }, mutate: m.split(","), reporters: ["clear-text", "html"], htmlReporter: { fileName: s + "/mutation.html" }, tempDirName: s + "/stryker-tmp" }))' "$TESTS" "$MUTATE" "$S" && timeout 900 npx --yes @stryker-mutator/core run "$S/stryker.json"` | `$W` · `timeout 900 uvx mutmut run --paths-to-mutate "$MUTATE"` | | `$W` · `git diff "$BASE" -- ${MUTATE//,/ } > "$S/diff" && timeout 900 cargo mutants --in-diff "$S/diff"` | `$W` · `timeout 900 mvn -q org.pitest:pitest-maven:mutationCoverage -DtargetClasses="$MUTATE"` | `$W` · `timeout 900 dotnet stryker $(printf -- '-m %s ' ${MUTATE//,/ })` | `$W` · `timeout 900 vendor/bin/infection --filter="$MUTATE"` |
+| Diff coverage | `$W` · `NODE_V8_COVERAGE="$S/v8" $TEST; node "${CLAUDE_PLUGIN_ROOT}/scripts/diff-coverage.mjs" "$S/v8" "$BASE"` | `$W` · `python -m pytest --cov --cov-report=xml:"$S/cov.xml" && uvx diff-cover "$S/cov.xml" --compare-branch "$BASE"` | `$W` · `go test -coverprofile="$S/cover.out" ./... && go run github.com/boumenot/gocover-cobertura@latest < "$S/cover.out" > "$S/cov.xml" && uvx diff-cover "$S/cov.xml" --compare-branch "$BASE"` | `$W` · `cargo llvm-cov --lcov --output-path "$S/lcov.info" && uvx diff-cover "$S/lcov.info" --compare-branch "$BASE"` | `$W` · `mvn -q test jacoco:report && uvx diff-cover target/site/jacoco/jacoco.xml --compare-branch "$BASE"` | `$W` · `dotnet test --collect:"XPlat Code Coverage" --results-directory "$S/cov" && uvx diff-cover "$S"/cov/*/coverage.cobertura.xml --compare-branch "$BASE"` | `$W` · `vendor/bin/phpunit --coverage-clover "$S/clover.xml" && uvx diff-cover "$S/clover.xml" --compare-branch "$BASE"` |
+| Diff mutation | `$W` · `node -e 'const [t, m, s] = process.argv.slice(1); require("fs").writeFileSync(s + "/stryker.json", JSON.stringify({ testRunner: "command", concurrency: 2, commandRunner: { command: "node --test " + t }, mutate: m.split(","), reporters: ["clear-text", "html", "progress-append-only"], htmlReporter: { fileName: s + "/mutation.html" }, tempDirName: s + "/stryker-tmp" }))' "$TESTS" "$MUTATE" "$S" && PILOT_BRANCH="${PILOT_BRANCH:-pilot}" timeout 900 npx --yes @stryker-mutator/core run "$S/stryker.json"` | `$W` · `timeout 900 uvx mutmut run --paths-to-mutate "$MUTATE"` | | `$W` · `git diff "$BASE" -- ${MUTATE//,/ } > "$S/diff" && timeout 900 cargo mutants --in-diff "$S/diff"` | `$W` · `timeout 900 mvn -q org.pitest:pitest-maven:mutationCoverage -DtargetClasses="$MUTATE"` | `$W` · `timeout 900 dotnet stryker $(printf -- '-m %s ' ${MUTATE//,/ })` | `$W` · `timeout 900 vendor/bin/infection --filter="$MUTATE"` |
 | Complexity | `$W` · `npx --yes eslint --no-config-lookup --rule "complexity: [error, 10]" $FILES` | `$W` · `uvx lizard -C 10 $FILES` | `$W` · `go run github.com/uudashr/gocognit/cmd/gocognit@latest -over 15 $FILES` | `$W` · `uvx lizard -C 10 $FILES` | `$W` · `uvx lizard -C 10 $FILES` | `$W` · `uvx lizard -C 10 $FILES` | `$W` · `uvx lizard -C 10 $FILES` |
 | Duplication | `$W` · `npx --yes jscpd --silent $FILES` | `$W` · `npx --yes jscpd --silent $FILES` | `$W` · `npx --yes jscpd --silent $FILES` | `$W` · `npx --yes jscpd --silent $FILES` | `$W` · `npx --yes jscpd --silent $FILES` | `$W` · `npx --yes jscpd --silent $FILES` | `$W` · `npx --yes jscpd --silent $FILES` |
 | Dead code | `$W` · `npx --yes knip` | `$W` · `uvx vulture $FILES` | `$W` · `go run golang.org/x/tools/cmd/deadcode@latest ./...` | | | | |
 | Dependency shape | `$W` · `npx --yes madge --circular $FILES` | `$W` · `uvx --from import-linter lint-imports` | | | | | |
 
 The Node coverage cell fetches nothing: Node's own coverage and the plugin's script.
+It counts after a red suite too, so return the suite's own pass and fail line beside the figure.
+The Node mutation cell's runner is a bare `node --test`, not the project's gate, so
+it hands Stryker the pilot branch name the gate gives the suite: yours, else `pilot`.
 
 Either coverage or mutation can outrun the Bash tool's ten-minute foreground
-cap, so run both cells with `run_in_background` and read each when its
-completion arrives, never polling it or looking for it with `pgrep` or `ps`.
+cap, so run both cells with `run_in_background` and wait on each in-turn with
+repeated foreground `pilot wait-for --file <its output file> --match "exited with code" --timeout 2`
+calls, each under 3 minutes (exit 2: wait again), at most ten per cell; past
+ten, its row reads `not run: still running after 20 minutes`.
+That wait is the one command outside the table you run. Never end your turn while
+your own run is live, since that hands you back to the fundamentalist with no
+rows, and never look for a run with `pgrep` or `ps`.
 Mutation stops at its `timeout 900`; exit 124 means it stopped there, and its
-output is what finished. Every report a tool writes goes under `$S`, outside
+output is what finished: its last `tested (… survived …)` progress line is the count. Every report a tool writes goes under `$S`, outside
 the worktree.
 
 ## Never mutate what decides where state lives

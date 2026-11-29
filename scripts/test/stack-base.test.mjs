@@ -1,8 +1,8 @@
 /**
  * audit-f14 S3 (spec 4; L5, L6): a feature PR's base is `prBase`'s, worked out from the run record's base on every
- * write. A main-cut run targets the default branch; a stacked run targets its lower `feat/<N>` until N's PR reads
- * merged on the host, then the default branch, and a later status write leaves that retarget alone. The default
- * branch is what a scratch bare origin's HEAD names; the host is a stub answering `reviews` only by its query.
+ * write. A main-cut record targets the pilot branch (no-main-cut A3); a stacked run targets its lower `feat/<N>`
+ * until N's PR reads merged on the host, then the pilot branch, and a later status write leaves that retarget alone.
+ * prBase never asks origin for its default branch; the host is a stub answering `reviews` only by its query.
  */
 
 import { gitFixture } from './lib/git-fixture.mjs';
@@ -53,39 +53,38 @@ function stubHost(prs) {
 
 const pr = (over) => ({ number: 1, state: 'open', base: 'trunk', head: 'feat/a', headSha: 'a'.repeat(40), body: '', crossRepo: false, ...over });
 
-test('a main-cut run\'s PR targets main', (t) => {
-  const cwd = repo(t);
+test('a main-cut record\'s PR goes to the pilot branch', () => {
   const { host } = stubHost([]);
-  assert.equal(prBase({ git: gitIn(cwd), host, base: 'trunk' }), 'trunk');
-  // The legacy base is unchanged (A3).
-  assert.equal(prBase({ git: gitIn(cwd), host, base: 'pilot', name: 'pilot' }), 'pilot');
-  // A plain branch name that is not the default branch is no run base.
-  assert.throws(() => prBase({ git: gitIn(cwd), host, base: 'main' }), /record base "main"/);
+  assert.equal(prBase({ host, base: 'main', name: 'hazzardrust-pilot' }), 'hazzardrust-pilot');
+  // The legacy base is unchanged (user-pilot-branch L8).
+  assert.equal(prBase({ host, base: 'pilot', name: 'pilot' }), 'pilot');
+  // Any other plain branch name is no run base.
+  assert.throws(() => prBase({ host, base: 'trunk', name: 'hazzardrust-pilot' }), /record base "trunk" is not hazzardrust-pilot or feat\/<slug>/);
 });
 
-test('a stacked PR targets its lower branch until that merges', (t) => {
-  const cwd = repo(t);
-  const open = stubHost([pr({ number: 5, head: 'feat/a', state: 'open' })]);
-  assert.equal(prBase({ git: gitIn(cwd), host: open.host, base: 'feat/a' }), 'feat/a');
+test('a merged lower run\'s chain goes to the pilot branch', () => {
+  const merged = stubHost([pr({ number: 5, head: 'feat/a', state: 'merged' })]);
+  assert.equal(prBase({ host: merged.host, base: 'feat/a', name: 'hazzardrust-pilot' }), 'hazzardrust-pilot');
+});
 
+test('a live chain stays put', () => {
+  const open = stubHost([pr({ number: 5, head: 'feat/a', state: 'open' })]);
+  assert.equal(prBase({ host: open.host, base: 'feat/a', name: 'hazzardrust-pilot' }), 'feat/a');
   // A fork's merged PR from a branch of the same name is not a's.
   const fork = stubHost([pr({ number: 6, head: 'feat/a', state: 'merged', crossRepo: true })]);
-  assert.equal(prBase({ git: gitIn(cwd), host: fork.host, base: 'feat/a' }), 'feat/a');
-
-  const merged = stubHost([pr({ number: 5, head: 'feat/a', state: 'merged' })]);
-  assert.equal(prBase({ git: gitIn(cwd), host: merged.host, base: 'feat/a' }), 'trunk');
+  assert.equal(prBase({ host: fork.host, base: 'feat/a', name: 'hazzardrust-pilot' }), 'feat/a');
 });
 
 test('a status write does not undo a retarget', (t) => {
   const cwd = repo(t);
   const record = { slug: SLUG, feature: 'b does a thing', base: 'feat/a', slices: [] };
   const body = featureBody(SPEC, record, '');
-  // a's PR has merged and b's PR was retargeted to the default branch: the record still says feat/a (L6).
+  // a's PR has merged and b's PR was retargeted to the pilot branch: the record still says feat/a (L6).
   const { host, writes } = stubHost([
     pr({ number: 5, head: 'feat/a', state: 'merged' }),
-    pr({ number: 7, head: `feat/${SLUG}`, state: 'open', base: 'trunk', body }),
+    pr({ number: 7, head: `feat/${SLUG}`, state: 'open', base: 'pilot', body }),
   ]);
-  assert.equal(prBase({ git: gitIn(cwd), host, base: 'feat/a' }), 'trunk');
+  assert.equal(prBase({ host, base: 'feat/a', name: 'pilot' }), 'pilot');
 
   const out = syncFeaturePr({ host, git: gitIn(cwd), record });
 

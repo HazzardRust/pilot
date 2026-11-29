@@ -9,7 +9,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-const { RUNE_TARGET_MAX, boundTarget, runeTargetDir, staleRoot } = await import('../rune-target.mjs');
+const { RUNE_HOLD_WAIT_MS, RUNE_TARGET_MAX, boundTarget, holdBuild, runeTargetDir, staleRoot } = await import('../rune-target.mjs');
 
 /** A scratch target dir with `units` entries under `debug/.fingerprint`, removed when the test ends. */
 function target(t, units) {
@@ -72,6 +72,47 @@ test('staleRoot dates the crate\'s own sources now and nothing else, so cargo re
   const dated = (rel) => fs.statSync(path.join(crate, rel)).mtime.toISOString();
   for (const rel of files.slice(0, 5)) assert.equal(dated(rel), now.toISOString(), rel);
   for (const rel of files.slice(5)) assert.equal(dated(rel), old.toISOString(), rel);
+});
+
+/** A scratch shared build, held by another gate in `C:\other-worktree` when `other`; removed when the test ends. */
+function held(t, other) {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'pilot-rune-hold-'));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const dir = path.join(root, 'rune-target');
+  const lock = path.join(`${dir}-lock`, 'slot-0.json');
+  if (other) holdBuild(dir, { cwd: 'C:\\other-worktree', sleep: () => assert.fail('the first hold waits on none') });
+  return { dir, lock, holder: other ? fs.readFileSync(lock, 'utf8') : null };
+}
+
+test('holdBuild holds a free build at once, beside it and never in it, and frees it on release (no-main-cut S8)', (t) => {
+  const { dir, lock } = held(t);
+  const hold = holdBuild(dir, { cwd: 'C:\\mine', sleep: () => assert.fail('a free build is not waited on') });
+  assert.equal(JSON.parse(fs.readFileSync(lock, 'utf8')).pid, process.pid);
+  // boundTarget's wipe removes the target dir whole; the lock is its sibling and survives it.
+  assert.equal(fs.existsSync(dir), false);
+  hold.release();
+  assert.equal(fs.existsSync(lock), false);
+});
+
+test('holdBuild takes over a dead gate\'s hold without waiting (no-main-cut S8)', (t) => {
+  const { dir, lock } = held(t, true);
+  const hold = holdBuild(dir, { cwd: 'C:\\mine', alive: () => false, sleep: () => assert.fail('a dead holder is not waited on') });
+  assert.equal(JSON.parse(fs.readFileSync(lock, 'utf8')).dir, 'C:\\mine');
+  hold.release();
+});
+
+test('holdBuild waits a live hold for at most `wait`, then throws naming the holder and its lock file and leaves its hold alone (no-main-cut S8)', (t) => {
+  const { dir, lock, holder } = held(t, true);
+  let slept = 0;
+  const said = [];
+  assert.throws(
+    () => holdBuild(dir, { cwd: 'C:\\mine', alive: () => true, wait: 3000, say: (line) => said.push(line), sleep: (ms) => (slept += ms) }),
+    (err) => err.message === `still held after 3 s by pid ${process.pid} in C:\\other-worktree; if no gate holds it, delete ${lock}`,
+  );
+  assert.equal(slept, 3000);
+  assert.deepEqual(said, [`gate: rune deck: waiting for the shared build: pid ${process.pid} in C:\\other-worktree`]);
+  assert.equal(fs.readFileSync(lock, 'utf8'), holder);
+  assert.ok(RUNE_HOLD_WAIT_MS >= 10 * 60_000, 'long enough for a cold cargo test build');
 });
 
 test('staleRoot throws on a crate with no build.rs, for the gate to name', (t) => {
