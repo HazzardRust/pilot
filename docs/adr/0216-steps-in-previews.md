@@ -50,3 +50,4 @@ lines of the design base (`origin/pilot` 307e236):
 ## Amends
 
 - ADR 0202 A4: a steps thread is in the user's queue; its row reads `waiting on your steps`.
+- A Done on the home card, which this ADR left out of scope: amended by ADR 0233, which draws it on the HTML card.

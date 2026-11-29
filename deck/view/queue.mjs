@@ -4,7 +4,7 @@ import { pilotStateOf } from '../pilot-state.mjs';
 import { queueOf, shownOf } from '../status.mjs';
 import { landingFor, tabFor, tabsOf } from '../tabs.mjs';
 import {
-  BLOCKING_BADGE, PREVIEW_CHARS, PREVIEW_LINES, STATE_BUCKETS, hrefFor, renderKind,
+  BLOCKING_BADGE, PREVIEW_CHARS, PREVIEW_LINES, STATE_BUCKETS, hrefFor, renderCardDone, renderKind,
 } from '../ui/render-cards.mjs';
 import { renderByline, renderCardClose } from '../ui/render-parts.mjs';
 import { ENDED_NOTE } from '../ui/render-rail.mjs';
@@ -48,6 +48,8 @@ export function cardOf(item, { items, lanes, tab, back, all }) {
     ...(tab ? { tab: { code: tabCode(tab), href: hrefFor(tab, all) } } : {}),
     options: isOpen(item) ? cardOptions(item) : [],
     closable: renderCardClose(item, back) !== '',
+    // An open steps thread: the card's Done, one press closing it and its ticket (steps-done-prune).
+    done: renderCardDone(item, back) !== '',
   };
 }
 
