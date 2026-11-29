@@ -30,9 +30,10 @@ import path from 'node:path';
 import { readAlertSwitch, setAlertSwitch } from './alert-switch.mjs';
 import { AgentRefusal, heldWaits, isAgentType, listAgents, noteAgent } from './agents.mjs';
 import { fillLanes } from './chain.mjs';
-import { HANDOFF_FAILED, KIND_CREW_HANDOFF, KIND_GATE2, KIND_HANDOFF, SIGN_OFF, chosenOf, isGate, ownerOf } from './items.mjs';
+import { HANDOFF_FAILED, KIND_CREW_HANDOFF, KIND_GATE2, KIND_HANDOFF, SIGN_OFF, chosenOf, isGate, liveTicketOf, ownerOf } from './items.mjs';
 import { startLanding } from './landing.mjs';
 import { lanesOf } from './lanes.mjs';
+import { idleLimitMinutesOf, listenIdleOf } from './listen-idle.mjs';
 import { owedThreadsOf } from './owed.mjs';
 import { workSince } from './work.mjs';
 import { answerOpen } from './launch.mjs';
@@ -603,11 +604,14 @@ async function route(request, response, open, start, land, exit, guard) {
     // And the directory's lanes (idle-main-lane L3): the refusal and lane lines every client prints as spelled.
     // And the threads the pilot still owes it (yellow-lane L6), so the hooks need not compute them,
     // and the gates it has signed since its last hand-off (yellow-lane A5), for the guard's work lane.
+    // And whether its pilot is idle and when it lets go (idle-listen L2): idle is no live ticket and no live co-pilot.
     const items = listItems();
     const coPilot = coPilotFor(query.get('repo'));
+    const live = liveTicketOf(items, query.get('repo')) !== undefined || coPilot?.live === true;
+    const idle = listenIdleOf(items, query.get('repo'), Date.now(), { limitMs: idleLimitMinutesOf() * 60_000, live });
     return sendJson(response, 200, {
       ...found, budget: budgetFor(query.get('repo')).main, coPilot, lanes: lanesOf(query.get('repo')),
-      owed: owedThreadsOf(items, query.get('repo'), coPilot), work: workSince(items, query.get('repo')),
+      owed: owedThreadsOf(items, query.get('repo'), coPilot), work: workSince(items, query.get('repo')), idle,
     });
   }
 

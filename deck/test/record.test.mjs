@@ -238,7 +238,7 @@ test('a directory with no record is served none, and one run is not served anoth
   const run = registerRun({ repo: MINE, pid: process.pid });
   callTool('deck_status', handoffStatus(run));
 
-  assert.deepEqual(await served(base, THEIRS), { record: null, yellow: null, budget: 5, coPilot: null, lanes: { planning: 'planning: empty', concluding: 'concluding: empty', coPilot: 'co-pilot: none', stageClause: 'Planning: empty. Concluding: empty', yellowClause: 'Yellow: empty', refusal: null, blocked: null }, owed: [], work: { landings: 0, designs: 0, since: null } });
+  assert.deepEqual(await served(base, THEIRS), { record: null, yellow: null, budget: 5, coPilot: null, lanes: { planning: 'planning: empty', concluding: 'concluding: empty', coPilot: 'co-pilot: none', stageClause: 'Planning: empty. Concluding: empty', yellowClause: 'Yellow: empty', refusal: null, blocked: null }, owed: [], work: { landings: 0, designs: 0, since: null }, idle: { idle: true, since: null, letGoAt: null, limitMinutes: 60 } });
   const missing = await fetch(`${base}/api/record`);
   assert.equal(missing.status, 400, 'a request naming no directory is refused');
 });
