@@ -154,7 +154,7 @@ rests on one. So S4, the earlier slice, carries a live probe of it (S4 behaviour
 QA environment (`itm_7d1b504d03df`, "Scratch repo + one real session"): a scratch repository, the deck on a spare port, `PILOT_IDLE_MINUTES=3`, one real pilot session:
 
 1. After a landing, the pilot's wait is up and the tab reads `listening`. A chat message is answered within 2 min (spec 1).
-2. Kill the wait by its task id: the next turn end is held with "start one background `pilot wait`" (spec 2).
+2. Kill the wait by its id: the next turn end is held with "start one background `pilot wait`" (spec 2).
 3. At minute 3 the wait prints `LET GO`, the idle hand-off appears listing the open threads, and the status line's ctx drops under 5% with no new prompt (spec 3, 4).
 4. A chat message is answered by a fresh context within 90 s with no terminal input. `pilot trace <id>` shows `letgo`, `woken` and `submitted` (spec 5).
 5. Inside the limit, a chat message reaches the live wait and the trace shows no `woken` (spec 6).
