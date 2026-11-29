@@ -21,7 +21,7 @@
     },
     {
       "slice": "S3",
-      "state": "pushed 132c655",
+      "state": "integrated",
       "after": [
         "S2"
       ],
@@ -59,8 +59,8 @@
       "worktree": "C:/Users/jrylk/Projects/pilot-feat-no-main-cut-s8"
     }
   ],
-  "next": "S3 integrating; then S6 24d377f, S7 508cefe; S8 implementing; then the fundamentalist (fix-round candidate: evidence-runner Monitor grant + its pin).",
-  "updatedAt": "2026-11-29T03:23:08.967Z",
+  "next": "S3 integrated 7dd9d959 (checks pending, e7c25aa's too); integrate S6 24d377f, then S7 508cefe; S8 implementing; then the fundamentalist.",
+  "updatedAt": "2026-11-29T03:25:48.976Z",
   "friction": [
     {
       "agent": "architect",
