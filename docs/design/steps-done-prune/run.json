@@ -1,0 +1,95 @@
+{
+  "slug": "steps-done-prune",
+  "feature": "Human steps: Done on the card",
+  "ticket": "itm_ccff2a87bd94",
+  "branch": "feat/steps-done-prune",
+  "base": "hazzardrust-pilot",
+  "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-steps-done-prune",
+  "artefact": "docs/design/steps-done-prune/architecture.md",
+  "slices": [
+    {
+      "slice": "S1",
+      "state": "integrated",
+      "branch": "feat/steps-done-prune-s1",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-steps-done-prune-s1"
+    },
+    {
+      "slice": "S2",
+      "state": "integrated",
+      "after": [
+        "S1"
+      ],
+      "branch": "feat/steps-done-prune-s2",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-steps-done-prune-s2"
+    }
+  ],
+  "next": "Gate2 itm_3cd505957101 posted (#170, 5944b29, checks green, trial clean), walkthrough itm_cfc38eef704f open. Wait on the press; on it spawn pilot-lander with the gate2 id, stop scratch deck (pilot deck --stop 4368), reply Findings: on the report. Gate1 itm_51b158efab9e open on itm_455ef96e9084. Then co-pilot the next implementing head.",
+  "updatedAt": "2026-11-29T08:04:14.100Z",
+  "friction": [
+    {
+      "agent": "architect",
+      "what": "deck refused worktree in the architect's deck_status, so run.json was not written until the pilot repeated the call",
+      "evidence": "refusal: ticket, slices and feature only"
+    },
+    {
+      "agent": "architect",
+      "what": "no TaskStop in architect toolset; its background wait bi4b9jxan left to expire",
+      "evidence": "second run in a row"
+    },
+    {
+      "kind": "drain",
+      "what": "installed plugin cache 0.9.11 is stale against the pilot branch with the same version string: a user ticket was cut for a step already removed in source",
+      "size": 1
+    },
+    {
+      "agent": "architect",
+      "what": "pilot base prints a stale base",
+      "evidence": "base main e13f2364; brief had to override it"
+    },
+    {
+      "agent": "architect",
+      "what": "two deck renderers with different card-close paths",
+      "evidence": "HTML renderCardClose vs Rune cardOf.closable, which Rune never reads (view/queue.mjs:50)"
+    },
+    {
+      "agent": "implementer S1",
+      "what": "deck/testUtils.mjs redirects HOME on import, so a seed script must set PILOT_DECK_DIR after importing it",
+      "evidence": "three tries lost"
+    },
+    {
+      "agent": "implementer S1",
+      "what": "Chrome DevTools MCP tools not discoverable through ToolSearch, so the browser look could not be done",
+      "evidence": "B5 done over HTTP only"
+    },
+    {
+      "agent": "implementer S1",
+      "what": "brief.md names slice/<slug>-s<n> while the dispatch names feat/<slug>-s<n>",
+      "evidence": "pushed feat/steps-done-prune-s1"
+    },
+    {
+      "agent": "implementer S2",
+      "what": "cargo test about 4 minutes cold; first run compiled the whole Rune dependency tree",
+      "evidence": "S2 report"
+    },
+    {
+      "agent": "implementer S2",
+      "what": "Pending.sent is private, so a test cannot assert press-once",
+      "evidence": "B3 renamed, 'once' dropped"
+    },
+    {
+      "kind": "drain",
+      "what": "pilot integrate ran the full suite twice (~15 min each) on a 2-slice short path because the selection overflowed argv (38310 and 35569 characters, over 24000)",
+      "size": 2
+    },
+    {
+      "kind": "drain",
+      "what": "foreground integrate at a permission prompt left the pilot deaf to deck replies for 5 min; user asked why the deck was stuck",
+      "size": 1
+    },
+    {
+      "agent": "architect fundamentalist-extensibility",
+      "what": "no way to wait for main's verdict lines: pilot wait needs an item id, so it ended its run and was resumed by the queued message",
+      "evidence": "partial hand-back before gate1"
+    }
+  ]
+}
