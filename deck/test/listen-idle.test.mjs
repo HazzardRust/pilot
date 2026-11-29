@@ -25,7 +25,7 @@ const items = [
 
 test('the let-go time follows the newest activity', () => {
   const idle = listenIdleOf(items, REPO, NOW, { limitMs: LIMIT, live: false });
-  assert.deepEqual(idle, { idle: true, since: '2026-11-29T10:30:00.000Z', letGoAt: '2026-11-29T11:30:00.000Z', limitMinutes: 60 });
+  assert.deepEqual(idle, { idle: true, since: '2026-11-29T10:30:00.000Z', letGoAt: '2026-11-29T11:30:00.000Z', limitMinutes: 60, wakes: [] });
 
   const resolved = items.map((item) => (item.id === 'itm_b' ? { ...item, resolvedAt: '2026-11-29T11:15:00.000Z' } : item));
   const moved = listenIdleOf(resolved, REPO, NOW, { limitMs: 2 * 60_000, live: false });
@@ -36,13 +36,13 @@ test('the let-go time follows the newest activity', () => {
 
 test('a repository with no readable activity has no let-go time', () => {
   const unreadable = [{ id: 'itm_x', repo: REPO, postedAt: 'not a time', replies: [null, { repliedAt: 42 }] }];
-  assert.deepEqual(listenIdleOf(unreadable, REPO, NOW, { limitMs: LIMIT, live: false }), { idle: true, since: null, letGoAt: null, limitMinutes: 60 });
-  assert.deepEqual(listenIdleOf([], REPO, NOW, { limitMs: LIMIT, live: false }), { idle: true, since: null, letGoAt: null, limitMinutes: 60 });
+  assert.deepEqual(listenIdleOf(unreadable, REPO, NOW, { limitMs: LIMIT, live: false }), { idle: true, since: null, letGoAt: null, limitMinutes: 60, wakes: [] });
+  assert.deepEqual(listenIdleOf([], REPO, NOW, { limitMs: LIMIT, live: false }), { idle: true, since: null, letGoAt: null, limitMinutes: 60, wakes: [] });
 });
 
 test('a live run is not idle', () => {
   assert.deepEqual(listenIdleOf(items, REPO, NOW, { limitMs: LIMIT, live: true }), {
-    idle: false, since: '2026-11-29T10:30:00.000Z', letGoAt: null, limitMinutes: 60,
+    idle: false, since: '2026-11-29T10:30:00.000Z', letGoAt: null, limitMinutes: 60, wakes: [],
   });
 });
 
