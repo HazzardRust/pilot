@@ -397,7 +397,12 @@ function runeDeck(rune, { spawn, cwd, env, bound, stale, hold }) {
   try {
     return heldDeck(rune, { spawn, cwd, env, bound, stale }, dir);
   } finally {
-    held.release();
+    // A release Windows refuses (EPERM, EBUSY) keeps the steps' status; the dead-holder takeover frees it later.
+    try {
+      held.release();
+    } catch (err) {
+      process.stderr.write(`gate: rune deck: could not release ${dir}: ${firstLine(err)}\n`);
+    }
   }
 }
 

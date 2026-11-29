@@ -219,6 +219,25 @@ test('a shared build that cannot be held is red, named, and neither bounds nor s
   assert.match(errors.join(''), /gate: rune deck: could not hold .*rune-target: still held after 30 min by pid 4242 in C:\\other-worktree/);
 });
 
+test('a hold that cannot be released is named and keeps cargo\'s status (no-main-cut S8)', (t) => {
+  const errors = [];
+  const err = t.mock.method(process.stderr, 'write', (chunk) => errors.push(String(chunk)) > 0);
+  const results = [];
+  try {
+    for (const status of [0, 101]) {
+      results.push(gate(t, {
+        which: () => CARGO,
+        hold: () => ({ release() { throw new Error('EPERM: operation not permitted, unlink slot-0.json'); } }),
+        answer: (command, options, args) => ({ status: command === CARGO && args[0] === 'test' ? status : 0 }),
+      }).code);
+    }
+  } finally {
+    err.mock.restore();
+  }
+  assert.deepEqual(results, [0, 1]);
+  assert.match(errors.join(''), /gate: rune deck: could not release .*rune-target: EPERM: operation not permitted, unlink slot-0.json/);
+});
+
 test('a shared target that cannot be bounded is named, and cargo still runs', (t) => {
   const errors = [];
   const err = t.mock.method(process.stderr, 'write', (chunk) => errors.push(String(chunk)) > 0);
