@@ -15,7 +15,7 @@ import os from 'node:os';
 import path from 'node:path';
 
 import './no-open.mjs';
-import { noteIdle, sessionPid } from '../run-claim.mjs';
+import { markIdleHandoff, sessionPid } from '../run-claim.mjs';
 import { look, main } from '../run-look.mjs';
 import { isAuthorized } from '../server-wait.mjs';
 import { ensureSecret, readSecret } from '../../hooks/lib/deck-secret.js';
@@ -193,7 +193,7 @@ test('cleared lets go without a marker', async (t) => {
   const claims = scratchHome(t);
   const handoff = handoffItem();
   stampPosted(claims, handoff.id);
-  noteIdle(handoff.id); // what `pilot handoff --idle` leaves
+  markIdleHandoff(handoff.id); // what `pilot handoff --idle` leaves
   // No lane marker: a look that waited for one would answer `said` after the settle.
 
   const outcome = await look('cleared', { repo: OURS, id: handoff.id }, { ...session, settleMs: 50, read: async () => [handoff] });

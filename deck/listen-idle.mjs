@@ -8,11 +8,12 @@
  * would never reach the hour.
  */
 
-import { KIND_HANDOFF, isOpen, messagesOf, sameRepo } from './items.mjs';
+import { holdsWait } from './agents.mjs';
+import { KIND_HANDOFF, isOpen, liveTicketOf, messagesOf, sameRepo } from './items.mjs';
 import { ownerFilter, repliesSince } from './store-runs.mjs';
 
 /** The idle limit (§4): the one-hour prompt cache, past which a context is read uncached anyway. In minutes. */
-export const IDLE_LIMIT_MINUTES = 60;
+const IDLE_LIMIT_MINUTES = 60;
 
 /** The longest limit honoured, a year: past it `since + limit` can leave the Date range and the record would throw. */
 const MAX_IDLE_MINUTES = 365 * 24 * 60;
@@ -34,13 +35,13 @@ function newestOf(item) {
  * `repo`'s listener state, pure. `live` is the caller's: a live main-lane ticket or a live co-pilot (`lanesOf`,
  * `isLiveCoPilot`), and `idle` is its negation. `since` is the newest `postedAt`, `repliedAt` or `resolvedAt` over
  * `repo`'s items, or null with none readable; `letGoAt` is `since + limitMs` while idle, and null while live or with no
- * `since`. `now` is the moment asked at, accepted so every caller asks the same question.
+ * `since`.
  *
  * `wakes` (idle-listen spec 5, 6) are the item ids of the replies a let-go session is woken by: of the caller's
  * pilot-owned `replies`, those on `repo` still untaken and written after its newest open hand-off, the idle one the
  * session let go at. None while live, so a live context, whose own wait takes its replies, starts no second one.
  */
-export function listenIdleOf(items, repo, now, { limitMs, live, wakes: replies }) {
+export function listenIdleOf(items, repo, { limitMs, live, wakes: replies }) {
   const mine = (Array.isArray(items) ? items : []).filter((item) => sameRepo(item?.repo, repo));
   // A fold, not a spread: a store's items are not bounded by an argument list's length.
   const newest = mine.reduce((at, item) => Math.max(at, newestOf(item)), -Infinity);
@@ -59,8 +60,16 @@ function wakesOf(mine, repo, replies) {
   return [...new Set(replies.filter(waking).map((reply) => reply.itemId))].filter((id) => typeof id === 'string');
 }
 
-/** `repo`'s listener state as `/api/record` serves it: the daemon's limit, and the replies the pilot's wait would hear. */
-export function idleRecordOf(items, repo, live) {
-  const wakes = repliesSince(0, Infinity).replies.filter(ownerFilter('pilot'));
-  return listenIdleOf(items, repo, Date.now(), { limitMs: idleLimitMinutesOf() * 60_000, live, wakes });
+/**
+ * `repo`'s `idle` and `listening` as `/api/record` serves them. Live is a live main-lane ticket or `coPilot` live;
+ * `idle` carries the daemon's limit and, only while idle, the replies on `repo` the pilot's wait would hear, so a live
+ * record reads no reply. `listening` is a parked **pilot** wait (spec 2): another kind's wait hears none of its replies.
+ */
+export function idleRecordOf(items, repo, coPilot) {
+  const live = liveTicketOf(items, repo) !== undefined || coPilot?.live === true;
+  const wakes = live ? [] : repliesSince(0, Infinity).replies.filter((reply) => sameRepo(reply?.repo, repo)).filter(ownerFilter('pilot'));
+  return {
+    idle: listenIdleOf(items, repo, { limitMs: idleLimitMinutesOf() * 60_000, live, wakes }),
+    listening: typeof repo === 'string' && holdsWait(repo, 'pilot'),
+  };
 }

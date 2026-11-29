@@ -28,9 +28,9 @@ import http from 'node:http';
 import path from 'node:path';
 
 import { readAlertSwitch, setAlertSwitch } from './alert-switch.mjs';
-import { AgentRefusal, heldWaits, holdsWait, isAgentType, listAgents, noteAgent } from './agents.mjs';
+import { AgentRefusal, heldWaits, isAgentType, listAgents, noteAgent } from './agents.mjs';
 import { fillLanes } from './chain.mjs';
-import { HANDOFF_FAILED, KIND_CREW_HANDOFF, KIND_GATE2, KIND_HANDOFF, SIGN_OFF, chosenOf, isGate, liveTicketOf, ownerOf, repoKey } from './items.mjs';
+import { HANDOFF_FAILED, KIND_CREW_HANDOFF, KIND_GATE2, KIND_HANDOFF, SIGN_OFF, chosenOf, isGate, ownerOf } from './items.mjs';
 import { startLanding } from './landing.mjs';
 import { lanesOf } from './lanes.mjs';
 import { idleRecordOf } from './listen-idle.mjs';
@@ -607,12 +607,10 @@ async function route(request, response, open, start, land, exit, guard) {
     // And whether its pilot is idle and when it lets go (idle-listen L2), and whether a wait is parked for it (`listening`).
     const items = listItems();
     const coPilot = coPilotFor(query.get('repo'));
-    const live = liveTicketOf(items, query.get('repo')) !== undefined || coPilot?.live === true;
-    const idle = idleRecordOf(items, query.get('repo'), live); // its `wakes` are left untaken: nothing here marks a reply
     return sendJson(response, 200, {
       ...found, budget: budgetFor(query.get('repo')).main, coPilot, lanes: lanesOf(query.get('repo')),
-      owed: owedThreadsOf(items, query.get('repo'), coPilot), work: workSince(items, query.get('repo')), idle,
-      listening: typeof query.get('repo') === 'string' && holdsWait(query.get('repo'), 'pilot'),
+      owed: owedThreadsOf(items, query.get('repo'), coPilot), work: workSince(items, query.get('repo')),
+      ...idleRecordOf(items, query.get('repo'), coPilot), // its `wakes` are left untaken: nothing here marks a reply
     });
   }
 

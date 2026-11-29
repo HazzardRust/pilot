@@ -15,7 +15,7 @@ import path from 'node:path';
 
 import './no-open.mjs';
 import { listenIdleOf } from '../listen-idle.mjs';
-import { idleOf, noteIdle } from '../run-claim.mjs';
+import { isIdleHandoff, markIdleHandoff } from '../run-claim.mjs';
 import { look, main } from '../run-look.mjs';
 import { isAuthorized } from '../server-wait.mjs';
 import { ensureSecret, readSecret } from '../../hooks/lib/deck-secret.js';
@@ -49,7 +49,7 @@ function letGo(claims) {
   const handoff = { id: anId(), kind: 'handoff', title: 'Handoff: idle', repo: OURS, postedAt: new Date().toISOString(), replies: [] };
   fs.mkdirSync(claims, { recursive: true });
   fs.writeFileSync(path.join(claims, `posted-${PID}.stamp`), handoff.id);
-  noteIdle(handoff.id);
+  markIdleHandoff(handoff.id);
   return handoff;
 }
 
@@ -110,7 +110,7 @@ test('a reply wakes once', async (t) => {
   assert.deepEqual(first, { act: 'clear', id: handoff.id });
   assert.equal(second.act, 'none', 'two polls over one reply make one wake');
   assert.ok(fs.existsSync(path.join(claims, `wake-${handoff.id}.claim`)), 'the wake is claimed');
-  assert.equal(idleOf(handoff.id), false, 'the idle mark is dropped, so the lane picks the hand-off up');
+  assert.equal(isIdleHandoff(handoff.id), false, 'the idle mark is dropped, so the lane picks the hand-off up');
   assert.deepEqual(traceRows().map((row) => [row.step, row.item]), [['woken', handoff.id]]);
   assert.equal(calls.some(({ name, args }) => name === 'deck_read' && args?.repo !== undefined), false, 'no read names a repo, so nothing is marked delivered');
 });
@@ -125,7 +125,7 @@ test('no waking reply, another session or a closed hand-off clears nothing', asy
   handoff.resolvedAt = new Date().toISOString();
   assert.equal((await look('wake', { repo: OURS, id: handoff.id }, session)).act, 'gone', 'the hand-off was closed');
   assert.equal(fs.existsSync(path.join(claims, `wake-${handoff.id}.claim`)), false, 'no wake claimed');
-  assert.equal(idleOf(handoff.id), true, 'still let go');
+  assert.equal(isIdleHandoff(handoff.id), true, 'still let go');
 });
 
 test('a typed prompt resolves the idle hand-off', async (t) => {
@@ -138,7 +138,7 @@ test('a typed prompt resolves the idle hand-off', async (t) => {
   assert.deepEqual(outcome, { act: 'gone', why: `${handoff.id} was taken by a typed prompt` });
   const resolve = calls.find(({ name }) => name === 'deck_resolve');
   assert.deepEqual(resolve?.args, { id: handoff.id, resolution: 'taken by a typed prompt' });
-  assert.equal(idleOf(handoff.id), false, 'the idle mark is dropped');
+  assert.equal(isIdleHandoff(handoff.id), false, 'the idle mark is dropped');
   assert.equal((await look('wake', { repo: OURS, id: handoff.id }, session)).act, 'gone', 'a later poll finds it closed');
 });
 
@@ -167,7 +167,7 @@ test('the CLI takes wake --id and wake --id --typed, and nothing else', async ()
 test('a live context starts none: a reply already taken is no wake', () => {
   const handoff = { id: anId(), kind: 'handoff', repo: OURS, postedAt: '2026-11-29T10:00:00.000Z' };
   const reply = (over) => ({ itemId: 'itm_chat', repo: OURS, from: 'user', open: true, repliedAt: '2026-11-29T10:05:00.000Z', ...over });
-  const asked = (wakes, items = [handoff]) => listenIdleOf(items, OURS, Date.parse('2026-11-29T10:06:00.000Z'), { limitMs: 60_000, live: false, wakes }).wakes;
+  const asked = (wakes, items = [handoff]) => listenIdleOf(items, OURS, { limitMs: 60_000, live: false, wakes }).wakes;
 
   assert.deepEqual(asked([reply()]), ['itm_chat'], 'an untaken reply after the idle hand-off wakes');
   assert.deepEqual(asked([reply({ deliveredAt: '2026-11-29T10:05:01.000Z' })]), [], 'a reply the live wait took');
@@ -175,5 +175,5 @@ test('a live context starts none: a reply already taken is no wake', () => {
   assert.deepEqual(asked([reply({ repo: path.join(os.tmpdir(), 'elsewhere') })]), [], "another repository's reply");
   assert.deepEqual(asked([reply()], []), [], 'no open hand-off, no let-go');
   assert.deepEqual(asked(undefined), [], 'no replies given');
-  assert.deepEqual(listenIdleOf([handoff], OURS, 0, { limitMs: 60_000, live: true, wakes: [reply()] }).wakes, [], 'a live repository wakes nothing');
+  assert.deepEqual(listenIdleOf([handoff], OURS, { limitMs: 60_000, live: true, wakes: [reply()] }).wakes, [], 'a live repository wakes nothing');
 });

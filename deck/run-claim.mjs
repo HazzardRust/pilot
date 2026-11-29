@@ -95,26 +95,26 @@ export function notePosted(pid, id, home) {
 // --- the idle mark (idle-listen L4) ------------------------------------------
 
 /** Idle: hand-off `id` was posted by `pilot handoff --idle`, so the session lets go rather than being re-prompted. */
-export const idleFile = (id) => path.join(claimDir(), `idle-${safeName(id)}.stamp`);
+const idleHandoffFile = (id) => path.join(claimDir(), `idle-${safeName(id)}.stamp`);
 
 /** Mark hand-off `id` idle. A mark that cannot be written leaves it an ordinary hand-off, and says so on stderr. */
-export function noteIdle(id) {
+export function markIdleHandoff(id) {
   try {
     privateDir(path.dirname(claimDir()));
     privateDir(claimDir());
-    fs.writeFileSync(idleFile(id), new Date().toISOString());
+    fs.writeFileSync(idleHandoffFile(id), new Date().toISOString());
   } catch (err) {
     console.error('[pilot] the idle stamp was not written:', err.message);
   }
 }
 
 /** Whether hand-off `id` is marked idle. */
-export const idleOf = (id) => fs.existsSync(idleFile(id));
+export const isIdleHandoff = (id) => fs.existsSync(idleHandoffFile(id));
 
 /** Drop hand-off `id`'s idle mark; one already gone is not an error. */
-export function clearIdle(id) {
+export function unmarkIdleHandoff(id) {
   try {
-    fs.rmSync(idleFile(id), { force: true });
+    fs.rmSync(idleHandoffFile(id), { force: true });
   } catch (err) {
     console.error('[pilot] the idle stamp was not removed:', err.message);
   }

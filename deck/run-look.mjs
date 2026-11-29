@@ -27,7 +27,7 @@ import { pathToFileURL } from 'node:url';
 
 import { isOpen, repoKey, sameRepo } from './items.mjs';
 import { landerDue } from './landing-replies.mjs';
-import { claimDir, claimNameFor, clearIdle, idleOf, laneMarked, postedFile, reportedFile, takeClaim } from './run-claim.mjs';
+import { claimDir, claimNameFor, isIdleHandoff, laneMarked, postedFile, reportedFile, takeClaim, unmarkIdleHandoff } from './run-claim.mjs';
 import { deckUrl } from './tools.mjs';
 import { listeningRepo } from './wait.mjs';
 import { privateDir } from '../hooks/lib/atomic-write.js';
@@ -245,7 +245,7 @@ async function markedWithin(id, settleMs) {
 async function cleared(repo, pid, id, read, settleMs) {
   // An idle hand-off lets the session go (idle-listen L1, L4): the lane leaves it unmarked, and the posted
   // stamp stays so the wake knows this session posted it.
-  if (idleOf(id)) {
+  if (isIdleHandoff(id)) {
     log(`mod: let go ${id}`);
     step({ step: 'letgo', kind: HANDOFF_KIND, item: id });
     return { act: 'letgo', id };
@@ -294,14 +294,14 @@ async function wake(repo, pid, id, typed, { read, wakes }) {
   // the mod, its let-go already ended, runs none of that wake's clear, so the hand-off is still to resolve.
   if (typed) {
     await resolve(id, 'taken by a typed prompt');
-    clearIdle(id);
+    unmarkIdleHandoff(id);
     log(`mod: typed ${id}`);
     return gone(`${id} was taken by a typed prompt`);
   }
-  if (!idleOf(id)) return none(`${id} is not let go`);
+  if (!isIdleHandoff(id)) return none(`${id} is not let go`);
   if ((await wakes(repo)).length === 0) return none('no reply wakes it');
   if (!takeClaim(`wake-${id}`)) return none(`${id} is already woken`);
-  clearIdle(id);
+  unmarkIdleHandoff(id);
   log(`mod: woken ${id}`);
   step({ step: 'woken', kind: HANDOFF_KIND, item: id });
   return { act: 'clear', id };

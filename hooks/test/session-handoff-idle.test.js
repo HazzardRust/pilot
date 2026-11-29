@@ -66,15 +66,15 @@ function starting(repo) {
 
 test('the lane leaves an idle hand-off', async function (t) {
   const h = await aHandoff(t);
-  h.claims.noteIdle(h.id); // what `pilot handoff --idle` leaves
+  h.claims.markIdleHandoff(h.id); // what `pilot handoff --idle` leaves
 
   const answer = await lane.run(starting(h.repo));
 
   assert.strictEqual(answer?.payload?.hookSpecificOutput?.additionalContext, undefined, 'no notice');
   assert.strictEqual(h.claims.laneMarked(h.id), false, 'no lane marker');
 
-  // The same hand-off once its stamp is gone (the wake's `clearIdle`) is handed as any other.
-  h.claims.clearIdle(h.id);
+  // The same hand-off once its stamp is gone (the wake's `unmarkIdleHandoff`) is handed as any other.
+  h.claims.unmarkIdleHandoff(h.id);
   const woken = await lane.run(starting(h.repo));
   assert.ok(woken.payload.hookSpecificOutput.additionalContext.includes('--- end ' + h.id + ' ---'), 'handed once not idle');
   assert.strictEqual(h.claims.laneMarked(h.id), true, 'marked once handed');

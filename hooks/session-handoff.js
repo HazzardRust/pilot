@@ -78,7 +78,7 @@ async function countAndDue(cwd, id) {
 const RUN_CLAIM_URL = pathToFileURL(path.join(__dirname, '..', 'deck', 'run-claim.mjs')).href;
 async function idle(id) {
   try {
-    return (await import(RUN_CLAIM_URL)).idleOf(id);
+    return (await import(RUN_CLAIM_URL)).isIdleHandoff(id);
   } catch (err) {
     deck.log('lane: idle stamp not read (' + (err && err.message ? err.message : String(err)) + ')');
     return false;
