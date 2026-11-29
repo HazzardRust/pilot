@@ -36,6 +36,21 @@ test('a card names its ticket', (t) => {
   assert.equal(aCard(reads, loose.id).ticket, undefined, 'a thread on no ticket has none');
 });
 
+test('the view marks a steps card done', (t) => {
+  tempDeck(t);
+  const steps = postSteps({ ticket: aTicket('Land it').id, repo: REPO, title: 'Human steps: land it', steps: STEPS });
+  const question = postItem({ kind: 'question', title: 'Which?', body: 'A or B', repo: REPO, author: '' });
+  const user = postStored({ kind: 'user', title: 'Mine', body: 'a note', repo: REPO });
+
+  const reads = readDeck();
+  assert.equal(aCard(reads, steps.id).done, true, 'an open steps thread');
+  assert.equal(aCard(reads, question.id).done, false, 'a question');
+  assert.equal(aCard(reads, user.id).done, false, 'a user thread');
+
+  closeItem(steps.id);
+  assert.equal(aCard(readDeck(), steps.id).done, false, 'a closed steps thread');
+});
+
 test('the steps view carries its steps', (t) => {
   tempDeck(t);
   const steps = postSteps({ ticket: aTicket('Land it').id, repo: REPO, title: 'Human steps: land it', steps: STEPS });

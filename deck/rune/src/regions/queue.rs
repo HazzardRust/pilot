@@ -63,6 +63,8 @@ pub struct Card {
     pub excerpt: String,
     pub tab: Option<TabRef>,
     pub options: Vec<Opt>,
+    /// An open steps thread: the card draws a Done that closes it and its ticket.
+    pub done: bool,
     #[serde(skip)]
     pub sent: Option<String>,
     #[serde(skip)]
@@ -129,6 +131,13 @@ fn press(s: &mut State, id: &str, label: &str) {
         choice: Some(label.into()),
     };
     act::send(&mut s.pending, &format!("{SENT}{id}"), reply);
+}
+
+/// Done on a steps card: the thread closed at once, no confirm, as the thread page's Done posts; the
+/// deck closes its ticket in the same write. One press in flight per card.
+fn done(s: &mut State, id: &str) {
+    let close = Action::Close { id: id.into() };
+    act::send(&mut s.pending, &format!("{SENT}{id}"), close);
 }
 
 /// One card, reused by the history region (S18).
@@ -242,6 +251,14 @@ pub fn card(c: &Card, cx: &mut Cx<State>) -> El {
                     options.child(button)
                 });
         body = body.child(options);
+    }
+    if c.done {
+        let id = c.id.clone();
+        let press = button("done".into(), "Done", false)
+            .role("button")
+            .label("Done")
+            .on_press(move |s: &mut State| done(s, &id));
+        body = body.child(row().child(press));
     }
     if let Some(reason) = &c.refused {
         body = body.child(theme::content(
