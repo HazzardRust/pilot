@@ -28,7 +28,7 @@ import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 
 import { OWED_WHY } from '../deck/owed.mjs';
-import { noteIdle, notePosted, reportedFile, sessionPid } from '../deck/run-claim.mjs';
+import { markIdleHandoff, notePosted, reportedFile, sessionPid } from '../deck/run-claim.mjs';
 import { deckUrl } from '../deck/tools.mjs';
 import { isOlder, isVersion } from '../deck/version.mjs';
 import { listeningRepo } from '../deck/wait.mjs';
@@ -161,7 +161,7 @@ function idleItem(idle) {
   const at = typeof idle.letGoAt === 'string' ? Date.parse(idle.letGoAt) : NaN;
   if (!Number.isFinite(at)) throw new Refusal('the deck sent no let-go time this handoff can read');
   if (at > Date.now()) throw new Refusal(`idle until ${new Date(at).toISOString()}`);
-  return { title: 'Handoff: idle let-go', body: 'The pilot let go idle: no run is live. Start from the deck and the threads below.' };
+  return { title: 'Handoff: idle let-go', body: 'The pilot let go idle: no run is live.' };
 }
 
 /** The mod's state; `claude --version` runs only for a session that did not report in and was given no version. */
@@ -204,6 +204,8 @@ export async function handoff({ cwd = process.cwd(), env = process.env, trailers
           title: `Handoff: co-pilot on ${ticket.title}`,
           body: `The main session holds no run of its own. A co-pilot may be live on ticket ${ticket.id}.`,
         });
+    // Every owed thread left is listed below (an unanswered one refused above), so only a list promises threads.
+    if (idleHandoff) item.body += owed.length > 0 ? ' Start from the deck and the threads below.' : ' Start from the deck.';
     for (const thread of owed.filter(({ why }) => why !== 'unanswered')) item.body += `\nOwed: ${thread.id} ${thread.why}: ${thread.line}`;
     // The deck spells the lanes (idle-main-lane L2); a deck that sends none leaves the body as it was.
     const lines = [lanes?.planning, lanes?.concluding, lanes?.coPilot];
@@ -216,7 +218,7 @@ export async function handoff({ cwd = process.cwd(), env = process.env, trailers
     const id = /\bitm_[0-9a-f]+\b/.exec(posted?.content?.[0]?.text ?? '')?.[0];
     if (!id) throw new Refusal('the deck took the handoff item but named no id');
     notePosted(sessionPid(env, process.ppid), id);
-    if (idleHandoff) noteIdle(id);
+    if (idleHandoff) markIdleHandoff(id);
     // A live co-pilot survives the clear and is sent nothing (handoff-no-wait L2). The hand-off is posted
     // either way; only who clears differs (spec 8: no refusal to hand off).
     const mod = modState(env, version);

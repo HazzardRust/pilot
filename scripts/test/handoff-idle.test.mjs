@@ -17,7 +17,7 @@ import os from 'node:os';
 import path from 'node:path';
 
 import { isAuthorized } from '../../deck/server-wait.mjs';
-import { clearIdle, idleOf, noteIdle, postedFile } from '../../deck/run-claim.mjs';
+import { isIdleHandoff, markIdleHandoff, postedFile, unmarkIdleHandoff } from '../../deck/run-claim.mjs';
 import { ensureSecret, readSecret } from '../../hooks/lib/deck-secret.js';
 
 ensureSecret();
@@ -94,9 +94,18 @@ test('an idle hand-off carries the open threads (spec 3)', async (t) => {
   assert.equal(args.title, 'Handoff: idle let-go');
   for (const thread of OWED) assert.ok(args.body.includes(`Owed: ${thread.id} ${thread.why}: ${thread.line}`), `${thread.id} rides the body`);
   for (const line of Object.values(LANES)) assert.ok(args.body.includes(line), `the lane line ${line} rides the body`);
-  assert.equal(idleOf(ITEM), true, 'the hand-off is marked idle');
+  assert.equal(isIdleHandoff(ITEM), true, 'the hand-off is marked idle');
   assert.equal(fs.readFileSync(postedFile(6161), 'utf8'), ITEM, 'the posted stamp is written as today');
   assert.match(result.line, new RegExp(`posted ${ITEM}`));
+});
+
+test('an idle hand-off with no owed threads promises none', async (t) => {
+  const deck = await stubDeck(t, { record: null, owed: [], lanes: LANES, idle: { idle: true, since: past(61 * 60_000), letGoAt: past(60_000), limitMinutes: 60 } });
+
+  const result = await handoff({ cwd: scratchDir(t), env, idle: true, version: '2.1.326' });
+
+  assert.equal(result.ok, true, result.line);
+  assert.doesNotMatch(deck.posts[0].arguments.body, /threads below/);
 });
 
 test('a live run refuses, and nothing is posted (L9)', async (t) => {
@@ -142,11 +151,11 @@ test('an idle state with no let-go time refuses, as the wait prints no LET GO wi
 
 test('an idle mark is cleared, and clearing a gone one is no error', () => {
   const id = 'itm_feedfeedfeed';
-  noteIdle(id);
-  assert.equal(idleOf(id), true);
-  clearIdle(id);
-  assert.equal(idleOf(id), false);
-  assert.doesNotThrow(() => clearIdle(id));
+  markIdleHandoff(id);
+  assert.equal(isIdleHandoff(id), true);
+  unmarkIdleHandoff(id);
+  assert.equal(isIdleHandoff(id), false);
+  assert.doesNotThrow(() => unmarkIdleHandoff(id));
 });
 
 test('an unanswered thread still refuses an idle hand-off (the refusal stands)', async (t) => {
