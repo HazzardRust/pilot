@@ -1114,6 +1114,12 @@ test('the runner names six checks per stack and runs nothing outside the table',
       if (row[0] === 'Diff mutation') assert.match(cell, /\$\{?MUTATE\b/, `${where} mutates only $MUTATE`);
     });
   }
+  // no-main-cut fix F9: a path the diff deletes is not handed to ESLint, jscpd, madge or Stryker.
+  const files = agentSource('pilot-evidence-runner').split('\n').find((line) => line.startsWith('- `$FILES`:'));
+  assert.match(files ?? '', /git -C "\$W" diff --name-only --diff-filter=d "\$BASE"\.\.\.HEAD/, '$FILES leaves deleted paths out');
+  // no-main-cut fix F10: 15 Stryker runners each running node --test timed every mutant out; a capped pool measures.
+  const [, nodeMutation] = rows.find((row) => row[0] === 'Diff mutation');
+  assert.match(nodeMutation, /concurrency: [1-4],/, 'the Node mutation cell caps Stryker at a few runners');
   // lint: the mutation-safety section exists and names the four state modules
   const never = agentSection('pilot-evidence-runner', 'Never mutate[^\\n]*');
   for (const module of ['store', 'client', 'daemon', 'server']) {

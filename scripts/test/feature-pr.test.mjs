@@ -206,6 +206,17 @@ test('an unlanded branch still opens one', (t) => {
   assert.equal(out.wrote, 'created');
 });
 
+test('a merge-base that fails, not answers no, is named and opens nothing', (t) => {
+  // no-main-cut fix F7: real git asked about an object it does not have exits 128, which is no "not landed".
+  const cwd = repo(t);
+  pushBase(cwd, 'pilot', `feat/${SLUG}`);
+  const missing = 'f'.repeat(40);
+  const git = (args) => gitAt(cwd, ...(args[0] === 'merge-base' ? ['merge-base', '--is-ancestor', missing, args[3]] : args));
+  const fake = fakeGh({ open: [] });
+  assert.throws(() => syncFeaturePr({ host: fake.host, git, record: record() }), (err) => err.status === undefined && /^git merge-base: fatal: /.test(err.message));
+  assert.deepEqual(fake.writes(), []);
+});
+
 test('an open PR on a landed branch is still edited', (t) => {
   const cwd = repo(t);
   pushBase(cwd, 'pilot', `feat/${SLUG}`);

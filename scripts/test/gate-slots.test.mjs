@@ -136,6 +136,22 @@ test('an unreadable slot older than 10 s is taken over', (t) => {
   slot.release();
 });
 
+test('past its deadline a waiter throws naming each holder, an unreadable one too, in printable ASCII, and the files to delete', (t) => {
+  // no-main-cut fix F4, F8: a fresh unreadable slot is not taken over, so it is a holder the timeout names.
+  const dir = scratch(t, 'locks');
+  const [corrupt, held] = [path.join(dir, 'slot-0.json'), path.join(dir, 'slot-1.json')];
+  fs.writeFileSync(corrupt, '{"pid": 4');
+  const other = takeSlot({ dir, cwd: 'C:/repo/\x1b[31mred\n', env: {}, alive: () => true, sleep: never });
+  let slept = 0;
+  assert.throws(
+    () => takeSlot({ dir, cwd: 'C:/repo/x', env: {}, alive: () => true, wait: 2000, sleep: (ms) => (slept += ms), say: () => {} }),
+    (err) => err.message === `still held after 2 s by an unreadable holder, pid ${process.pid} in C:/repo/?[31mred?; if no gate holds it, delete ${corrupt}, ${held}`,
+  );
+  assert.equal(slept, 2000);
+  assert.equal(fs.readFileSync(corrupt, 'utf8'), '{"pid": 4', 'it leaves the holders alone');
+  other.release();
+});
+
 test('a gate inside a gate takes no slot', (t) => {
   const dir = path.join(scratch(t, 'locks'), 'slots');
   const slot = takeSlot({ dir, cwd: 'C:/repo/inner', env: { PILOT_GATE_SLOT: '1' }, alive: () => true, sleep: never, say: never });

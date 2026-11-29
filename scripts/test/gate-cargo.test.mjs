@@ -168,34 +168,36 @@ test('a crate whose sources cannot be dated is red, named, and starts no cargo',
   assert.match(errors.join(''), /gate: rune deck: could not date .*rune: ENOENT: no such file, utime build.rs/);
 });
 
-/** A scratch shared build whose lock another gate, pid 4242 in its own worktree, holds now; removed when the test ends. */
+/** A scratch shared build whose lock another gate, in its own worktree, holds now; removed when the test ends. */
 function heldBuild(t) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'pilot-rune-hold-'));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
   const target = path.join(root, 'rune-target');
   const lock = path.join(`${target}-lock`, 'slot-0.json');
-  fs.mkdirSync(path.dirname(lock), { recursive: true });
-  fs.writeFileSync(lock, JSON.stringify({ pid: 4242, dir: 'C:\\other-worktree', since: '2026-11-29T00:00:00.000Z' }));
-  return { target, lock };
+  const other = rune.holdBuild(target, { cwd: 'C:\\other-worktree', sleep: () => assert.fail('the first hold waits on none') });
+  return { target, lock, other };
 }
 
 test('a gate waits while another gate holds the shared build, so two never link the deck exe at once (no-main-cut S8)', (t) => {
-  const { target, lock } = heldBuild(t);
+  const { target, lock, other } = heldBuild(t);
   const order = [];
   const said = [];
-  const holderNow = () => (fs.existsSync(lock) ? JSON.parse(fs.readFileSync(lock, 'utf8')).pid : 'none');
+  // Both holders are this process, so the hold is told apart by its worktree, not its pid.
+  const holderNow = () => (fs.existsSync(lock) ? JSON.parse(fs.readFileSync(lock, 'utf8')).dir : 'none');
   const asked = [];
+  let mine;
   const { code } = gate(t, {
     which: () => CARGO,
     // The real hold on the scratch build: the other gate is alive and frees it at the first look.
-    hold: (dir, opts) => (asked.push(dir), rune.holdBuild(target, { ...opts, alive: () => true, say: (line) => said.push(line), sleep: () => (order.push('waited'), fs.rmSync(lock)) })),
+    hold: (dir, opts) => (asked.push(dir), (mine = opts.cwd), rune.holdBuild(target, { ...opts, alive: () => true, say: (line) => said.push(line), sleep: () => (order.push('waited'), other.release()) })),
     bound: () => (order.push(`bound under ${holderNow()}`), { wiped: false, units: 0 }),
     answer: (command) => (command === CARGO && order.push(`cargo under ${holderNow()}`), { status: 0 }),
   });
   assert.equal(code, 0);
-  assert.deepEqual(order, ['waited', `bound under ${process.pid}`, `cargo under ${process.pid}`, `cargo under ${process.pid}`]);
+  assert.notEqual(mine, 'C:\\other-worktree');
+  assert.deepEqual(order, ['waited', `bound under ${mine}`, `cargo under ${mine}`, `cargo under ${mine}`]);
   assert.deepEqual(asked, [runeTargetDir(process.env, 'win32')]);
-  assert.deepEqual(said, ['gate: rune deck: waiting for the shared build: pid 4242 in C:\\other-worktree']);
+  assert.deepEqual(said, [`gate: rune deck: waiting for the shared build: pid ${process.pid} in C:\\other-worktree`]);
   assert.equal(fs.existsSync(lock), false, 'released when the step ends');
 });
 

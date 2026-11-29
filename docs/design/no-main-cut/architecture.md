@@ -23,7 +23,7 @@ Run landed-pr-closed (ADR 0231) made the release PR main's only path. It left th
 | 4 | A status write after a landing does not open a feature PR for a branch already in its base. practitioner: a release engineer, who trusts git's ancestry over a record field | `feature-pr.test.mjs`: `feat/<slug>` merged into the base on a scratch origin, no open PR: 0 `pr create` calls, line `no PR: feat/<slug> already on <base>`, exit 0; no "No commits between" notice |
 | 5 | `pilot worktrees prune --run <slug>` removes or names every slice and fix tree of the run, the real names `feat/<slug>-s<n>` and `feat/<slug>-fix` included, untagged. practitioner: an SRE doing disk hygiene, who wants every tree accounted for | After a landing with 2 slice trees and 1 fix tree registered: `git worktree list` names 0 trees of the run that prune did not print as `removed` or `kept <state>` |
 | 6 | The evidence runner's Node test commands run with the pilot branch name the suite needs, so diff coverage and diff mutation give results here. practitioner: a test engineer, who reads a mutant count, not an exit code | An evidence run on a feature branch of this repo in a detached review worktree: coverage row carries a figure, mutation row a mutant count above 0, 0 `no pilot branch name` failures |
-| 7 | A crew agent never ends a turn while its own background run is live; it waits in-turn with `TaskOutput`, bounded. So its co-pilot is never left with no live child and forced to hand back, and the crew's reports reach the co-pilot. (A2) | A real short co-pilot run with one implementer in a background gate: 0 `handback-send-enforce` hand-backs before the implementer reports; its report reaches the co-pilot, not main |
+| 7 | A crew agent never ends a turn while its own background run is live; it waits in-turn with repeated foreground `pilot wait-for --timeout 2` calls, each under 3 minutes. So its co-pilot is never left with no live child and forced to hand back, and the crew's reports reach the co-pilot. (A2) | A real short co-pilot run with one implementer in a background gate: 0 `handback-send-enforce` hand-backs before the implementer reports; its report reaches the co-pilot, not main |
 | 8 | (added) Two gates that run at once on this machine (two worktrees) both finish their Rune `cargo test` step without `LNK1104 cannot open file ...rune-target\...\deck-*.exe`: the rune step holds the shared build (cheap-suite L5, kept) one gate at a time, with a bounded wait and dead-holder takeover. | A test that reproduces the collision red, then green; one real run of two concurrent rune steps, both exit 0, one printing the wait line |
 
 ## 3. Findings
@@ -43,17 +43,17 @@ Run landed-pr-closed (ADR 0231) made the release PR main's only path. It left th
 | Seam | Interface | Folded behind it | Category |
 | --- | --- | --- | --- |
 | closing report steps | `stepsOf(record, gate)` | the first step from `MAIN_LINE` only; `humanStep`, `methodAt` deleted (deletion test: complexity vanishes) | in-process |
-| PR base | `prBase({ git, host, base, name })` | the pilot and `feat/` arms; `remoteDefaultBranch` leaves it | remote but owned (host adapters: GitHub, GitLab) |
+| PR base | `prBase({ host, base, name })` | the pilot and `feat/` arms; `remoteDefaultBranch` leaves it | remote but owned (host adapters: GitHub, GitLab) |
 | feature PR write | `syncFeaturePr({ host, git, record })` | the already-in-base check before create | local-substitutable (scratch origin) + fake host |
 | run trees | `runTrees(repo, slug, view)` | the `feat/<slug>-*` names; `knownRuns` stem rule | local-substitutable (real git in a temp repo) |
 | evidence table | the runner's Node cells, read by `runnerTable` (`scripts/test/pilot-agents.test.mjs:1065`) | the branch name the suite needs | in-process (prompt text) |
-| crew wait | the crew's `tools:` lines and wait rule, read by `fieldOf(agentSource(name), 'tools')` | `TaskOutput` for the implementer | in-process (prompt text) |
+| crew wait | the crew's `tools:` lines and wait rule, read by `fieldOf(agentSource(name), 'tools')` | Bash and the `pilot wait-for --timeout 2` wait for the implementer and the evidence runner | in-process (prompt text) |
 
 ## 4. Ubiquitous language
 
 - **main-cut record**: a stored run record whose `base` is `main`, written before ADR 0231; read, never written.
 - **chained run**: a run whose base is another run's unlanded `feat/<N>`.
-- **in-turn wait**: a bounded `TaskOutput` call on one's own background run, made instead of ending the turn.
+- **in-turn wait**: repeated foreground `pilot wait-for --timeout 2` calls on one's own background run, each under 3 minutes, made instead of ending the turn.
 - **already in base**: `feat/<slug>`'s tip is an ancestor of the PR base on origin.
 
 ## 5. Locked decisions
@@ -69,7 +69,7 @@ Run landed-pr-closed (ADR 0231) made the release PR main's only path. It left th
 
 - **A1** Keep chained runs: prBase keeps its pilot and `feat/` arms (ticket job 2 named the `feat/` arm). Rejected: drop chains (prBase, baseOf, chainGuard, isWriteBase). Posted itm_524fe8e1dad2; the user answered "Keep chained runs".
   Verdict: stands — user's answer
-- **A2** Job 6 is met on the crew side, since the hook is Claude Code's: crew agents wait in-turn with `TaskOutput`, and `rules/orchestration.md:146` says so for subagents. Tradeoff: a waiting agent holds its context open through a 10+ minute gate, one call per ~10 minutes. Rejected: the co-pilot re-waits after an enforce notice (ignores a harness instruction). Posted itm_7618b1cae722; the user answered "Crew waits in-turn".
+- **A2** Job 6 is met on the crew side, since the hook is Claude Code's: crew agents wait in-turn with repeated foreground `pilot wait-for --timeout 2` calls, each under 3 minutes, and `rules/orchestration.md:146` says so for subagents. Tradeoff: a waiting agent holds its context open through a 10+ minute gate, one call per ~2 minutes. Rejected: the co-pilot re-waits after an enforce notice (ignores a harness instruction). Posted itm_7618b1cae722; the user answered "Crew waits in-turn". Verdict: stands; mechanism reworded to pilot wait-for (TaskOutput absent in Claude Code 2.1.332), user answered itm_2443f300c74d.
   Verdict: stands — user's answer
 - **A3** prBase maps a `main` record, and a `feat/<N>` whose lower run merged, to the pilot branch; an old main-cut PR still open moves to the pilot branch at its next status write. Rejected: keep the main arm for stored records. Posted itm_2b408f8d80e2; the user answered "Map main to the pilot branch".
   Verdict: stands — user chose Map main to the pilot branch

@@ -139,11 +139,12 @@ report contradicts the code, the code wins.
 ## Waits end by themselves
 
 - A file: `pilot wait-for --file F --match RE --timeout M` (minutes), the
-  marker a plain literal checked against what the writer prints.
-- A subagent: it runs in the background; never wait on it, act on its completion
-  notification, never its output file.
+  marker a literal the writer prints.
+- A subagent: never wait on it; act on its completion notice, never its output
+  file.
 - A test run: `run_in_background`; the main session ends the turn, a subagent
-  waits in-turn (`TaskOutput`, else `pilot wait-for`).
+  repeats a foreground `pilot wait-for --timeout 2` (each under 3 minutes),
+  never ending its turn while its own run is live.
 - Exit 2 is a wake-up call: wait again, carry on or hand back. Each wait is a
   numbered report row, `wait <n> on <marker>: …`.
 - Before handing back, `TaskStop` each background wait you started, by id.

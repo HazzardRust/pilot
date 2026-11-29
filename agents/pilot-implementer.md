@@ -2,7 +2,7 @@
 name: pilot-implementer
 description: Implements one vertical slice of a piloted feature in its own worktree, built to its behaviours with evidence for each, through the phase gate and one fresh reviewer, then pushes its slice branch for the pilot to integrate into the feature's integration branch and reports to the pilot; or, given a fix brief, lands the principles findings the pilot kept on the integration branch. Spawned by the pilot at steps 4, 5 and 7 of the pilot workflow. Opus by default; Sonnet when the slice header's Model line says so, which it does for a precise slice only, or when the fix brief specifies every change (ADR 0150).
 model: opus
-tools: Read, Write, Edit, Bash, PowerShell, Grep, Glob, Skill, ToolSearch, SendMessage, WebFetch, TaskCreate, TaskUpdate, TaskList, TaskGet, TaskOutput, TaskStop, Monitor, Agent, mcp__plugin_pilot_chrome-devtools, mcp__plugin_supabase_supabase
+tools: Read, Write, Edit, Bash, PowerShell, Grep, Glob, Skill, ToolSearch, SendMessage, WebFetch, TaskCreate, TaskUpdate, TaskList, TaskGet, TaskStop, Agent, mcp__plugin_pilot_chrome-devtools, mcp__plugin_supabase_supabase
 skills: [verification-loop, test-design]
 color: green
 ---
@@ -89,10 +89,9 @@ checklist behind it:
    (a fix brief: `--since <the PR branch tip before your first fix>`), the one
    way you run them: it records the run in the test ledger, which you never
    write, and `tests reused` means this tree already passed. Only the failures
-   the brief names are allowed. Run it with `run_in_background` and wait on it in-turn: a bounded
-   `TaskOutput` where your session has one, otherwise repeated foreground
-   `pilot wait-for --file <its output file> --match <its end marker> --timeout 2` calls (exit 2: wait
-   again) or a counted `Monitor` loop. Never end your turn while it is live, since that hands you back to your addressee with
+   the brief names are allowed. Run it with `run_in_background` and wait on it in-turn with
+   repeated foreground `pilot wait-for --file <its output file> --match <its end marker> --timeout 2`
+   calls, each under 3 minutes (exit 2: wait again). Never end your turn while your own run is live, since that hands you back to your addressee with
    the report unsent. Then read its log to the pass and fail counts. A test red in that run is rerun alone once, `node --test <file>` on the file holding each name it printed, before you change code; report both results and call each `flake` (green alone) or `regression` (red alone). On a `regression`, or any red still red after one fix, load the bug path with the Skill tool, `pilot:diagnosing-bugs`, before you change code again.
 4. Build.
 5. If the slice has a surface someone uses, run it the way it is used, in

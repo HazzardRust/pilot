@@ -82,7 +82,7 @@ const MAIN_LINE = /^main gets pilot: (?:#(\d+)(?: \(opened\))?|open a PR from (\
 /** Land's main line and the PR or by-hand branch it names: `[line, number, byHand, merged]`, the last one land printed. */
 const mainLineOf = (gate) => [...String(gate?.landing?.line ?? '').matchAll(MAIN_LINE)].at(-1) ?? [];
 
-/** A landing's first human step, from land's main line (spec 3): the one PR the user merges for main. */
+/** A landing's first human step, from land's main line: the one PR the user merges for main. */
 function mainStep(number, byHand, merged) {
   // No branch named: the PR's base is the host's default branch, which land does not print (QA F3).
   if (number !== undefined) return `Merge #${number} with a merge commit, when you want main to have it.`;
@@ -105,14 +105,8 @@ const stepText = (text) => {
   return findCredential(line) ? STEP_WITHHELD : line.length > MAX_HUMAN_STEP_CHARS ? `${line.slice(0, MAX_HUMAN_STEP_CHARS - 1)}…` : line;
 };
 
-/** A landing's first human step: the main PR land's `main gets pilot:` line names. */
-function firstStepOf(gate) {
-  const [, number, byHand, merged] = mainLineOf(gate);
-  return mainStep(number, byHand, merged);
-}
-
 /**
- * A landing's human steps (human-steps spec 1, A5): the main-PR step, then the record's recorded
+ * A landing's human steps: the main-PR step land's `main gets pilot:` line names, then the record's recorded
  * steps. A worktree left is the report's to name, never a step. Past 20 the recorded steps' overflow folds into
  * a pointer to the record. Each one line of at most 300 characters; one naming a credential-shaped value is a
  * neutral pointer, since `postSteps` would refuse the thread.
@@ -121,7 +115,8 @@ export function stepsOf(record, gate) {
   const recorded = (Array.isArray(record?.humanSteps) ? record.humanSteps : []).map((step) => String(step?.text ?? '').trim()).filter(Boolean);
   const room = MAX_HUMAN_STEPS - 1;
   const kept = recorded.length > room ? [...recorded.slice(0, room - 1), `${recorded.length - room + 1} more steps are in the run record's humanSteps.`] : recorded;
-  return [firstStepOf(gate), ...kept].map((text) => ({ text: stepText(text) }));
+  const [, number, byHand, merged] = mainLineOf(gate);
+  return [mainStep(number, byHand, merged), ...kept].map((text) => ({ text: stepText(text) }));
 }
 
 /** The `left` line of a git that could not list: the cause's first line when there is one. */
