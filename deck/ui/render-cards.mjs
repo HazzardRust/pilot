@@ -346,8 +346,23 @@ function renderCard(item, { tab = null, back = OVERVIEW_HREF, all = false, items
     renderAsked(item, items),
     renderCardAnswers(item, back),
     renderCardClose(item, back),
+    renderCardDone(item, back),
     '</article>',
   ].join('');
+}
+
+/**
+ * An open steps thread's card closes it without opening it (steps-done-prune, ADR 0233): the thread
+ * page's own Done, a plain post to `/close` with the card's page as `back`. No confirm: Done is a
+ * statement that the steps are done, and the ticket it closes has no Reopen to undo it.
+ */
+function renderCardDone(item, back) {
+  if (item.kind !== KIND_STEPS || !isOpen(item)) return '';
+  return (
+    '<form class="close" method="post" action="/close" data-in-place>' +
+    `<input type="hidden" name="id" value="${escapeHtml(item.id)}" /><input type="hidden" name="back" value="${escapeHtml(back)}" />` +
+    '<button type="submit">Done</button></form>'
+  );
 }
 
 /**
@@ -408,6 +423,6 @@ function renderRuns(runs) {
 
 export {
   BLOCKING_BADGE, GATE_NAMES, STATE_BUCKETS, renderReplySlot, renderResolution, hrefFor, renderThreadState, renderKind, renderChainNote, renderTypeNote,
-  renderCard, renderRuns,
+  renderCard, renderCardDone, renderRuns,
 };
 export { PREVIEW_LINES, PREVIEW_CHARS, renderCardAnswers };
