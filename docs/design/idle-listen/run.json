@@ -15,7 +15,7 @@
     },
     {
       "slice": "S2",
-      "state": "integrated, checks green at cdad473",
+      "state": "integrated",
       "after": [
         "S1"
       ],
@@ -33,7 +33,7 @@
     },
     {
       "slice": "S4",
-      "state": "pushed af05837 (integrate refused: B4 kind look vs run; seam fix to S4.md in flight)",
+      "state": "integrated",
       "after": [
         "S3"
       ],
@@ -42,15 +42,17 @@
     },
     {
       "slice": "S5",
-      "state": "planned",
+      "state": "pushed c2dfb35 (integrating)",
       "after": [
         "S1",
         "S4"
-      ]
+      ],
+      "branch": "feat/idle-listen-s5",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-idle-listen-s5"
     }
   ],
-  "next": "co-pilot: S4.md B4 recast look->run (seam, no spec line moved; TUI look goes to QA); then re-integrate S4 af05837, checks, S5",
-  "updatedAt": "2026-11-29T10:07:06.786Z",
+  "next": "co-pilot: pilot integrate S5 (c2dfb35) running; then checks, base check, fundamentalist + QA",
+  "updatedAt": "2026-11-29T10:44:41.977Z",
   "friction": [
     {
       "agent": "architect",
@@ -201,6 +203,41 @@
       "agent": "pilot-co-pilot",
       "what": "pilot integrate refuses an evidence row whose kind differs from the slice file's; S4 B4 was a look the implementer could not do",
       "evidence": "NOT integrated feat/idle-listen-s4: S4: B4 has no --trailer \"Evidence: B4 look: ...\""
+    },
+    {
+      "agent": "co-pilot idle-listen",
+      "what": "pilot integrate refused S4 because its slice file named B4 a look while the report's row was a run; the slice file was recast to pass",
+      "evidence": "a8e9c00c"
+    },
+    {
+      "agent": "implementer S5",
+      "what": "no recipe for a real pilot session on a scratch deck: --strict-mcp-config drops the plugin's deck MCP, a hand-written one gives other tool names, and without --agent pilot:pilot the hand-off is released",
+      "evidence": "three headless runs, B5 partly met"
+    },
+    {
+      "agent": "implementer S5",
+      "what": "context compacted right after the worktree was made; state rebuilt from files",
+      "evidence": "third slice in a row"
+    },
+    {
+      "agent": "implementer S5",
+      "what": "a whole-shape compare of the record's idle field reddened on a new key, found only by the 15 min full gate",
+      "evidence": "deck/test/wait-idle-listen.test.mjs"
+    },
+    {
+      "agent": "implementer S5",
+      "what": "the full gate exits 1 on 'home store changed' when the user's live deck moves during the run",
+      "evidence": "live deck 7288 up; seen in S3 and S5"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "S5 B5 run could not show the chat answered: a headless claude -p session is not the pilot agent",
+      "evidence": "trace posted, letgo, woken, handed, cleared, submitted; no answer"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "deck/test/wait-idle-listen.test.mjs whole-shape compare missed wakes: []; one red in the full gate",
+      "evidence": "fixed in c2dfb356"
     }
   ]
 }
