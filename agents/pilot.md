@@ -56,15 +56,15 @@ A ticket proposal is a `question` of its own with `proposal: true` and no `ticke
 **A thread QA owns** is QA's to answer: send QA your point, or take the
 thread with `to: "pilot"`.
 
-**While an item you posted is unanswered or a run is live, you keep listening
-on the deck**, its chat included, with nothing of
-your own open: a turn that ends hears no reply. Start a background `pilot wait` (Bash, `run_in_background`) the
-moment that is true, and restart it on any exit, one live at most: it exits
+**While an item you posted is unanswered, a run is live or the repository is idle, you keep listening
+on the deck**, chat included, with nothing of
+your own open: a turn that ends hears no reply. Start a background `pilot wait` (Bash, `run_in_background`) then,
+and restart it on any exit, one live at most: it exits
 the instant a reply lands, or after 50 minutes with none (`NO REPLY after 50
-minutes`), inside the one-hour prompt cache: act on the lanes and owed rows it
+minutes`): act on the lanes and owed rows it
 prints, then restart it. Read its output before any exit label the harness
-gives. A user's reply is answered first with one line on its
-thread saying what happens next, before any other work. Set
+gives; on `LET GO`, run `pilot handoff --idle` and stop. Answer a user's reply first, with one line on its
+thread saying what happens next. Set
 `deck_status`'s `finished` field to `"abandoned by the user"` when they
 abandon the run; the lander sets `"closing report posted"`. A `Stop`
 hook holds the turn open and hands you the answer when you forget.

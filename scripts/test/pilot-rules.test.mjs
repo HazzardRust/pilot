@@ -225,6 +225,13 @@ test('the pilot never waits for the user to restart `pilot wait` (ticket-states 
   assert.doesNotMatch(flat, /restart it when the user says/, 'no exception that waits for the user');
 });
 
+// lint: the wait's `LET GO` line has its command in pilot.md (idle-listen S3, spec 3): the two literals the code prints
+// and takes, `LET GO` from `pilot wait` and `pilot handoff --idle`, stand in one sentence, whatever its wording.
+test('pilot.md answers the wait\'s LET GO with `pilot handoff --idle` (idle-listen spec 3)', () => {
+  const hits = sentences(read('agents/pilot.md')).filter((s) => s.includes('`LET GO`') && s.includes('`pilot handoff --idle`'));
+  assert.equal(hits.length, 1, 'one sentence names `LET GO` and its command');
+});
+
 /**
  * deck-press-feedback S9 (spec 18, 19): a walkthrough is what QA posts when something
  * is left that only the user can step through, not a browser procedure every run
