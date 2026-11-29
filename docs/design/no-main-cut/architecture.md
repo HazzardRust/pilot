@@ -24,6 +24,7 @@ Run landed-pr-closed (ADR 0231) made the release PR main's only path. It left th
 | 5 | `pilot worktrees prune --run <slug>` removes or names every slice and fix tree of the run, the real names `feat/<slug>-s<n>` and `feat/<slug>-fix` included, untagged. practitioner: an SRE doing disk hygiene, who wants every tree accounted for | After a landing with 2 slice trees and 1 fix tree registered: `git worktree list` names 0 trees of the run that prune did not print as `removed` or `kept <state>` |
 | 6 | The evidence runner's Node test commands run with the pilot branch name the suite needs, so diff coverage and diff mutation give results here. practitioner: a test engineer, who reads a mutant count, not an exit code | An evidence run on a feature branch of this repo in a detached review worktree: coverage row carries a figure, mutation row a mutant count above 0, 0 `no pilot branch name` failures |
 | 7 | A crew agent never ends a turn while its own background run is live; it waits in-turn with `TaskOutput`, bounded. So its co-pilot is never left with no live child and forced to hand back, and the crew's reports reach the co-pilot. (A2) | A real short co-pilot run with one implementer in a background gate: 0 `handback-send-enforce` hand-backs before the implementer reports; its report reaches the co-pilot, not main |
+| 8 | (added) Two gates that run at once on this machine (two worktrees) both finish their Rune `cargo test` step without `LNK1104 cannot open file ...rune-target\...\deck-*.exe`: the rune step holds the shared build (cheap-suite L5, kept) one gate at a time, with a bounded wait and dead-holder takeover. | A test that reproduces the collision red, then green; one real run of two concurrent rune steps, both exit 0, one printing the wait line |
 
 ## 3. Findings
 
@@ -93,6 +94,7 @@ Width 6; longest stem 2
 | S5 | Prune names every slice and fix tree | 5 | `scripts/worktrees.mjs`, `scripts/test/worktrees-run-trees.test.mjs` | – | `pilot:typescript-reviewer` | [S5](slices/S5.md) |
 | S6 | The evidence checks run with the branch name | 6 | `agents/pilot-evidence-runner.md`, `scripts/test/pilot-agents.test.mjs` | – | `pilot:typescript-reviewer`, `pilot:security-reviewer` | [S6](slices/S6.md) |
 | S7 | Crew agents wait in-turn | 7 | `agents/pilot-implementer.md`, `rules/orchestration.md`, `scripts/shipped-rules.json`, `scripts/test/crew-wait.test.mjs` (new) | – | `pilot:typescript-reviewer`, `pilot:security-reviewer` | [S7](slices/S7.md) |
+| S8 | Concurrent gates do not race on the shared Rune build (added) | 8 | `scripts/gate.mjs` (rune step only), `scripts/rune-target.mjs`, `scripts/test/gate-cargo.test.mjs`, `scripts/test/rune-target.test.mjs` | – | `pilot:typescript-reviewer`, `pilot:silent-failure-hunter` | [S8](slices/S8.md) |
 
 S1 is the walking skeleton: the smallest deletion, and the one auto mode refused last run, so it proves first that a signed plan lets a deletion through.
 
@@ -120,4 +122,5 @@ red team: S3 half-builds with S2 on `stack.mjs` (prBase sits beside restack), so
 | S5 | planned | | | | – | 5 |
 | S6 | planned | | | | – | 6 |
 | S7 | planned | | | | – | 7 |
+| S8 | added | `feat/no-main-cut-s8` | | | – | 8 |
 | no-main-cut | planned | `feat/no-main-cut` | | | S1-S7 | 1-7 |

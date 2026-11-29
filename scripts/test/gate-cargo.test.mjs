@@ -12,7 +12,8 @@ import os from 'node:os';
 import path from 'node:path';
 
 const { cargoStep, runGate } = await import('../gate.mjs');
-const { runeTargetDir } = await import('../rune-target.mjs');
+const rune = await import('../rune-target.mjs');
+const { runeTargetDir } = rune;
 
 const slot = () => ({ slot: 1, waited: false, release: () => {} });
 const SKIP = 'rune deck: cargo not on PATH, skipped';
@@ -34,7 +35,7 @@ function store(t) {
  * Runs `runGate` with stdout captured; every spawn is recorded and answered by `answer(command)`. `select`
  * given, the gate runs `--since=main` on its answer. `bound` answers for the shared target, never the real one.
  */
-function gate(t, { which, answer = () => ({ status: 0 }), platform = 'win32', select, bound = () => ({ wiped: false, units: 0 }), stale = () => 0 }) {
+function gate(t, { which, answer = () => ({ status: 0 }), platform = 'win32', select, bound = () => ({ wiped: false, units: 0 }), stale = () => 0, hold = () => ({ release() {} }) }) {
   const { dir, file } = store(t);
   // Under the gate this process inherits its guard, which reads as a gate inside the gate: this gate is the outer one.
   const inherited = process.env.PILOT_GATE_HOME_STORE;
@@ -50,6 +51,7 @@ function gate(t, { which, answer = () => ({ status: 0 }), platform = 'win32', se
       ...(select ? { select } : {}),
       bound,
       stale,
+      hold,
       read: () => [],
       spawn: (command, args, options) => {
         calls.push({ command, args, options });
@@ -164,6 +166,57 @@ test('a crate whose sources cannot be dated is red, named, and starts no cargo',
   assert.equal(result.code, 1);
   assert.ok(!result.calls.some((call) => call.command === CARGO));
   assert.match(errors.join(''), /gate: rune deck: could not date .*rune: ENOENT: no such file, utime build.rs/);
+});
+
+/** A scratch shared build whose lock another gate, pid 4242 in its own worktree, holds now; removed when the test ends. */
+function heldBuild(t) {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'pilot-rune-hold-'));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const target = path.join(root, 'rune-target');
+  const lock = path.join(`${target}-lock`, 'slot-0.json');
+  fs.mkdirSync(path.dirname(lock), { recursive: true });
+  fs.writeFileSync(lock, JSON.stringify({ pid: 4242, dir: 'C:\\other-worktree', since: '2026-11-29T00:00:00.000Z' }));
+  return { target, lock };
+}
+
+test('a gate waits while another gate holds the shared build, so two never link the deck exe at once (no-main-cut S8)', (t) => {
+  const { target, lock } = heldBuild(t);
+  const order = [];
+  const said = [];
+  const holderNow = () => (fs.existsSync(lock) ? JSON.parse(fs.readFileSync(lock, 'utf8')).pid : 'none');
+  const asked = [];
+  const { code } = gate(t, {
+    which: () => CARGO,
+    // The real hold on the scratch build: the other gate is alive and frees it at the first look.
+    hold: (dir, opts) => (asked.push(dir), rune.holdBuild(target, { ...opts, alive: () => true, say: (line) => said.push(line), sleep: () => (order.push('waited'), fs.rmSync(lock)) })),
+    bound: () => (order.push(`bound under ${holderNow()}`), { wiped: false, units: 0 }),
+    answer: (command) => (command === CARGO && order.push(`cargo under ${holderNow()}`), { status: 0 }),
+  });
+  assert.equal(code, 0);
+  assert.deepEqual(order, ['waited', `bound under ${process.pid}`, `cargo under ${process.pid}`, `cargo under ${process.pid}`]);
+  assert.deepEqual(asked, [runeTargetDir(process.env, 'win32')]);
+  assert.deepEqual(said, ['gate: rune deck: waiting for the shared build: pid 4242 in C:\\other-worktree']);
+  assert.equal(fs.existsSync(lock), false, 'released when the step ends');
+});
+
+test('a shared build that cannot be held is red, named, and neither bounds nor starts cargo (no-main-cut S8)', (t) => {
+  const errors = [];
+  const err = t.mock.method(process.stderr, 'write', (chunk) => errors.push(String(chunk)) > 0);
+  const bounds = [];
+  let result;
+  try {
+    result = gate(t, {
+      which: () => CARGO,
+      hold: () => { throw new Error('still held after 30 min by pid 4242 in C:\\other-worktree'); },
+      bound: () => (bounds.push('bound'), { wiped: false, units: 0 }),
+    });
+  } finally {
+    err.mock.restore();
+  }
+  assert.equal(result.code, 1);
+  assert.ok(!result.calls.some((call) => call.command === CARGO));
+  assert.deepEqual(bounds, []);
+  assert.match(errors.join(''), /gate: rune deck: could not hold .*rune-target: still held after 30 min by pid 4242 in C:\\other-worktree/);
 });
 
 test('a shared target that cannot be bounded is named, and cargo still runs', (t) => {
