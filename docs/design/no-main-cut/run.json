@@ -36,7 +36,7 @@
     },
     {
       "slice": "S5",
-      "state": "pushed f3aac03",
+      "state": "integrated",
       "branch": "feat/no-main-cut-s5",
       "worktree": "C:/Users/jrylk/Projects/pilot-feat-no-main-cut-s5"
     },
@@ -48,7 +48,7 @@
     },
     {
       "slice": "S7",
-      "state": "implementing",
+      "state": "pushed 508cefe",
       "branch": "feat/no-main-cut-s7",
       "worktree": "C:/Users/jrylk/Projects/pilot-feat-no-main-cut-s7"
     },
@@ -59,8 +59,8 @@
       "worktree": "C:/Users/jrylk/Projects/pilot-feat-no-main-cut-s8"
     }
   ],
-  "next": "S5 integrating; then S3 132c655, S6 24d377f; S7, S8 (added) implementing; then the fundamentalist.",
-  "updatedAt": "2026-11-29T03:02:33.845Z",
+  "next": "S3 integrating; then S6 24d377f, S7 508cefe; S8 implementing; then the fundamentalist (fix-round candidate: evidence-runner Monitor grant + its pin).",
+  "updatedAt": "2026-11-29T03:23:08.967Z",
   "friction": [
     {
       "agent": "architect",
@@ -201,6 +201,21 @@
       "agent": "pilot-implementer",
       "what": "S6 premise wrong: 399 failures did not reproduce; the coverage cell already named the branch",
       "evidence": "tests 5652 pass 5620 fail 0, 0 no pilot branch name"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "A2 named TaskOutput, which this Claude Code (2.1.332) does not ship; the working in-turn wait is repeated pilot wait-for --timeout 2",
+      "evidence": "ToolSearch select:TaskOutput: No matching deferred tools found; probe-clear-survival.mjs:87"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "exact tool-list pins spread across three test files; only the full gate showed them",
+      "evidence": "pilot-agents.test.mjs:709,1078; audit-agent.test.mjs:35"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "always-loaded rule budget had 3 tokens of headroom; adding a rule line needed a cut elsewhere",
+      "evidence": "base 3497 of 3500"
     }
   ]
 }
