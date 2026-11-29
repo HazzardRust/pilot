@@ -56,6 +56,11 @@ async function decide($, mod, due) {
 async function handOff($, mod, id) {
   await $.command.run({ command: 'clear' });
   const taken = await look($, 'cleared', '--id', id);
+  // An idle hand-off lets the session go (idle-listen L1): cleared and empty, nothing submitted or watched.
+  if (taken?.act === 'letgo' && taken.id === id) {
+    mod.letGo = { id };
+    return;
+  }
   if (taken?.act !== 'submit' || taken.id !== id || !PROMPT.test(taken.prompt ?? '')) return;
   endSubmitted(mod);
   mod.submitted = { id };
@@ -83,7 +88,7 @@ async function unstarted($, mod, id, why) {
 export function register(on) {
   if (LOOK === null) return;
   // One session's state: `register` runs once per session (and again on a reload, which drops the timers too).
-  const mod = { busy: false, submitted: null, started: false, due: null, noTurn: null };
+  const mod = { busy: false, submitted: null, started: false, due: null, noTurn: null, letGo: null };
 
   on('session.start', async ($, e, next) => {
     const result = await next(e);
