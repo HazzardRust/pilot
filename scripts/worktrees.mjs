@@ -211,7 +211,9 @@ export function tagOf(repo, dir) {
 /**
  * The known runs of `repo` (prune-run-trees glossary): each slug with a `feat/<s>` or `design/<s>` ref,
  * local or on any remote, a `design/` one not ending `-recut` (a re-cut is its run's, never a run), and
- * each slug a tree is tagged to. Read from `view`'s branch snapshot when given (`tips`), so a landing asks nothing more.
+ * each slug a tree is tagged to. A `feat/<s>-s<n>` or `feat/<s>-fix` ref is run `<s>`'s slice or fix
+ * branch when `feat/<s>` is a ref, never a run of its own (no-main-cut F6). Returns `known` and `feats`,
+ * the slugs with a `feat/` ref. Read from `view`'s branch snapshot when given (`tips`), so a landing asks nothing more.
  */
 function knownRuns(repo, tagged, view) {
   let names;
@@ -222,25 +224,36 @@ function knownRuns(repo, tagged, view) {
     if (!refs.ok) throw new Error(`git for-each-ref failed in ${repo}: ${refs.err}`);
     names = refs.out.split('\n').filter(Boolean);
   }
-  const known = new Set(tagged.values());
+  const runs = [];
   for (const ref of names) {
     const name = ref.startsWith('refs/remotes/') ? ref.split('/').slice(3).join('/') : ref.slice('refs/heads/'.length);
     const run = /^(feat|design)\/(.+)$/.exec(name);
     if (!run || !SLUG.test(run[2]) || (run[1] === 'design' && run[2].endsWith('-recut'))) continue;
-    known.add(run[2]);
+    runs.push(run);
   }
-  return known;
+  const feats = new Set(runs.filter(([, kind]) => kind === 'feat').map(([, , slug]) => slug));
+  const known = new Set(tagged.values());
+  for (const [, , slug] of runs) if (!sliceOf(slug, feats)) known.add(slug);
+  return { known, feats };
+}
+
+/** Whether `slug` reads `<s>-s<n>` or `<s>-fix` for a run `<s>` in `feats`: that run's slice or fix name (F6). */
+function sliceOf(slug, feats) {
+  const parent = /^(.+)-(?:s\d+|fix)$/.exec(slug)?.[1];
+  return parent !== undefined && feats.has(parent);
 }
 
 /**
  * Whether untagged `tree` is run `slug`'s by name alone (A1): on `fix/<slug>-<any>` but not a run
- * branch, on `design/<slug>-recut`, or detached at `<home>-fund-<slug>`.
+ * branch, on `design/<slug>-recut`, on a slice or fix branch `feat/<slug>-s<n>` or `feat/<slug>-fix`
+ * (no-main-cut L5: by name, so `isRunBranch` stays narrow, ADR 0225), or detached at `<home>-fund-<slug>`.
  */
 function namedFor(tree, slug, home) {
   const { branch } = tree;
   if (typeof branch === 'string') {
     return (branch.startsWith(`fix/${slug}-`) && branch.length > `fix/${slug}-`.length && !isRunBranch(branch, slug)) ||
-      branch === `design/${slug}-recut`;
+      branch === `design/${slug}-recut` ||
+      (branch.startsWith(`feat/${slug}-`) && /^(?:s\d+|fix)$/.test(branch.slice(`feat/${slug}-`.length)));
   }
   return norm(tree.path) === norm(`${home}-fund-${slug}`);
 }
@@ -249,23 +262,28 @@ function namedFor(tree, slug, home) {
  * Run `slug`'s worktrees, each with how it was reached (prune-run-trees L1, L3): the land dir beside
  * the main checkout (`land`), a tree tagged to it (`tag`), one on its run branches (`branch`), and an
  * untagged tree its name gives it (`name`) unless a longer known run's name or branch claims it too, so
- * the longest known slug wins. Never the main checkout. Listed through `view` when given (`worktrees`).
+ * the longest known slug wins; a slug that is only a known run's slice or fix name claims neither.
+ * Never the main checkout. Listed through `view` when given (`worktrees`).
  */
 export function runTrees(repo, slug, view) {
   const [home, ...rest] = worktrees(repo, view);
   const land = norm(keptDir(home.path, `feat/${slug}`));
   const tagged = tags(repo, home.path);
-  let known;
+  let runs;
+  // `run-s1` beside a `feat/run` ref is that run's slice name, not a run (F6): it claims no tree by branch or name.
+  if (/-(?:s\d+|fix)$/.test(slug)) runs = knownRuns(repo, tagged, view);
+  const phantom = runs !== undefined && !runs.known.has(slug) && sliceOf(slug, runs.feats);
   const found = [];
   for (const tree of rest) {
     const tag = tagged.get(norm(tree.path));
     let by = null;
     if (norm(tree.path) === land) by = 'land';
     else if (tag === slug) by = 'tag';
+    else if (phantom) continue;
     else if (isRunBranch(tree.branch, slug)) by = 'branch';
     else if (tag === undefined && namedFor(tree, slug, home.path)) {
-      known ??= knownRuns(repo, tagged, view);
-      const longer = [...known].some((other) => other.length > slug.length &&
+      runs ??= knownRuns(repo, tagged, view);
+      const longer = [...runs.known].some((other) => other.length > slug.length &&
         (isRunBranch(tree.branch, other) || namedFor(tree, other, home.path)));
       if (!longer) by = 'name';
     }
