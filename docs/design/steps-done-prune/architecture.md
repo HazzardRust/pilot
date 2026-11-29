@@ -87,8 +87,13 @@ so it stays. `closeItem` already holds the steps close; nothing is folded. No fo
 - **A1** *assumed* — Spec scope (main's question `itm_781ba4c38d73`): default "Card Done only"; ADR 0228 L10 stands and
   no landing sweeps other runs' branches. Trades: 26 merged leftovers stay on origin until swept by hand. Rejected:
   "Also build the sweep" (§7), which overrides L10.
+  User, 2026-11-29: "Card Done only".
+  Verdict: stands — user chose Card Done only
 - **A2** *assumed* — Grilling depth (main's question `itm_1ebaa452d8ff`): the user pressed "No grilling"; a pushback
   is out. Default taken: forks only, so the sweep's reach is posted only if A1 opens it.
+  User, 2026-11-29: "No grilling", then after one pushback "no grilling". Overridden: the architect alone would pick
+  the prune's reach; moot under A1, no reach fork posted.
+  Verdict: stands — user chose No grilling
 
 ## 7. Out of scope
 
