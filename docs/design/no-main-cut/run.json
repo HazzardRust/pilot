@@ -15,20 +15,22 @@
     },
     {
       "slice": "S2",
-      "state": "implementing",
+      "state": "pushed 492e6ed",
       "branch": "feat/no-main-cut-s2",
       "worktree": "C:/Users/jrylk/Projects/pilot-feat-no-main-cut-s2"
     },
     {
       "slice": "S3",
-      "state": "planned",
+      "state": "implementing",
       "after": [
         "S2"
-      ]
+      ],
+      "branch": "feat/no-main-cut-s3",
+      "worktree": "C:/Users/jrylk/Projects/pilot-feat-no-main-cut-s3"
     },
     {
       "slice": "S4",
-      "state": "pushed 20df622",
+      "state": "integrated",
       "branch": "feat/no-main-cut-s4",
       "worktree": "C:/Users/jrylk/Projects/pilot-feat-no-main-cut-s4"
     },
@@ -40,15 +42,17 @@
     },
     {
       "slice": "S6",
-      "state": "planned"
+      "state": "implementing",
+      "branch": "feat/no-main-cut-s6",
+      "worktree": "C:/Users/jrylk/Projects/pilot-feat-no-main-cut-s6"
     },
     {
       "slice": "S7",
       "state": "planned"
     }
   ],
-  "next": "S4 integrating; then integrate S1 (e7898f3); S2, S5 implementing; S6, S7 wait for slots; S3 after S2.",
-  "updatedAt": "2026-11-29T01:23:10.174Z",
+  "next": "S4 integrated 5fd33a8b (checks pending); integrate S1 e7898f3, S2 492e6ed; S3 (from S2 tip), S5, S6 implementing; S7 when a slot frees.",
+  "updatedAt": "2026-11-29T01:54:30.087Z",
   "friction": [
     {
       "agent": "architect",
@@ -104,6 +108,26 @@
       "agent": "pilot-implementer",
       "what": "8-minute changed-files gate moved to background; sleep poll blocked",
       "evidence": "S1 report"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "new slice worktree needs npm ci before the first CLI run",
+      "evidence": "ERR_MODULE_NOT_FOUND @modelcontextprotocol/sdk from deck/client.mjs"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "agents/pilot.md has zero headroom at its prompt pin; any added sentence must be paid for by a cut",
+      "evidence": "measure-prompt 12182 vs pin 12165.5 on first draft"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "S2.md's agents/pilot.md:511 description did not match the line",
+      "evidence": "line had neither restack nor git merge"
+    },
+    {
+      "kind": "drain",
+      "what": "pilot wait printed 'yellow lane idle, no crew for 20 min' while the co-pilot was live with 6 slice worktrees and S4 integrated; pilot had to probe git to disprove it",
+      "size": 1
     }
   ]
 }
