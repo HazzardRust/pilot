@@ -1,0 +1,109 @@
+{
+  "slug": "no-main-cut",
+  "feature": "No main-cut leftovers",
+  "ticket": "itm_d3744f4b33c5",
+  "branch": "feat/no-main-cut",
+  "base": "hazzardrust-pilot",
+  "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-no-main-cut",
+  "artefact": "docs/design/no-main-cut/architecture.md",
+  "slices": [
+    {
+      "slice": "S1",
+      "state": "pushed e7898f3",
+      "branch": "feat/no-main-cut-s1",
+      "worktree": "C:/Users/jrylk/Projects/pilot-feat-no-main-cut-s1"
+    },
+    {
+      "slice": "S2",
+      "state": "implementing",
+      "branch": "feat/no-main-cut-s2",
+      "worktree": "C:/Users/jrylk/Projects/pilot-feat-no-main-cut-s2"
+    },
+    {
+      "slice": "S3",
+      "state": "planned",
+      "after": [
+        "S2"
+      ]
+    },
+    {
+      "slice": "S4",
+      "state": "pushed 20df622",
+      "branch": "feat/no-main-cut-s4",
+      "worktree": "C:/Users/jrylk/Projects/pilot-feat-no-main-cut-s4"
+    },
+    {
+      "slice": "S5",
+      "state": "implementing",
+      "branch": "feat/no-main-cut-s5",
+      "worktree": "C:/Users/jrylk/Projects/pilot-feat-no-main-cut-s5"
+    },
+    {
+      "slice": "S6",
+      "state": "planned"
+    },
+    {
+      "slice": "S7",
+      "state": "planned"
+    }
+  ],
+  "next": "S4 integrating; then integrate S1 (e7898f3); S2, S5 implementing; S6, S7 wait for slots; S3 after S2.",
+  "updatedAt": "2026-11-29T01:23:10.174Z",
+  "friction": [
+    {
+      "agent": "architect",
+      "what": "deck_post refused for missing Research: line; architect prompt does not name the rule",
+      "evidence": "first post of A1 and A2 refused"
+    },
+    {
+      "agent": "architect",
+      "what": "installed plugin cache pilot base still prints main after ADR 0231 landed",
+      "evidence": "base main 71a98d64"
+    },
+    {
+      "agent": "architect",
+      "what": "no TaskStop in architect toolset, cannot stop its own background wait",
+      "evidence": "wait on itm_2b408f8d80e2 left to expire"
+    },
+    {
+      "kind": "drain",
+      "what": "landing prune left 6 merged slice/fix worktrees; pilot removed them",
+      "size": 6
+    },
+    {
+      "agent": "architect",
+      "what": "hand-backs after the first SubagentHandback were refused silently, so the pilot never heard the handover stopped",
+      "evidence": "verdict message answered by nothing; gate1 came only after a SendMessage asking"
+    },
+    {
+      "kind": "drain",
+      "what": "deck idle notice fired on the ticket seconds after the co-pilot grant, before any co-pilot could be spawned",
+      "size": 1
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "suite not installed in a new slice worktree; npm ci check cost a step",
+      "evidence": "S4 report"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "harness blocked a foreground sleep while waiting for the reviewer",
+      "evidence": "S4 report"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "S1 Done line says spec-1 grep prints nothing, but B1/B2 fixtures must contain the matched strings",
+      "evidence": "deck/test/closing-main-pr.test.mjs:42,49"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "Edit after a sed view failed with File has not been read yet",
+      "evidence": "S1 report, 3 extra calls"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "8-minute changed-files gate moved to background; sleep poll blocked",
+      "evidence": "S1 report"
+    }
+  ]
+}
