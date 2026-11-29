@@ -68,7 +68,7 @@ Run landed-pr-closed (ADR 0231) made the release PR main's only path. It left th
 
 - **A1** Keep chained runs: prBase keeps its pilot and `feat/` arms (ticket job 2 named the `feat/` arm). Rejected: drop chains (prBase, baseOf, chainGuard, isWriteBase). Posted itm_524fe8e1dad2; the user answered "Keep chained runs".
 - **A2** Job 6 is met on the crew side, since the hook is Claude Code's: crew agents wait in-turn with `TaskOutput`, and `rules/orchestration.md:146` says so for subagents. Tradeoff: a waiting agent holds its context open through a 10+ minute gate, one call per ~10 minutes. Rejected: the co-pilot re-waits after an enforce notice (ignores a harness instruction). Posted itm_7618b1cae722; the user answered "Crew waits in-turn".
-- **A3** prBase maps a `main` record, and a `feat/<N>` whose lower run merged, to the pilot branch; an old main-cut PR still open moves to the pilot branch at its next status write. Rejected: keep the main arm for stored records. Posted itm_2b408f8d80e2.
+- **A3** prBase maps a `main` record, and a `feat/<N>` whose lower run merged, to the pilot branch; an old main-cut PR still open moves to the pilot branch at its next status write. Rejected: keep the main arm for stored records. Posted itm_2b408f8d80e2; the user answered "Map main to the pilot branch".
 
 ## 7. Out of scope
 
