@@ -182,17 +182,20 @@ test('a gate waits while another gate holds the shared build, so two never link 
   const { target, lock, other } = heldBuild(t);
   const order = [];
   const said = [];
-  const holderNow = () => (fs.existsSync(lock) ? JSON.parse(fs.readFileSync(lock, 'utf8')).pid : 'none');
+  // Both holders are this process, so the hold is told apart by its worktree, not its pid.
+  const holderNow = () => (fs.existsSync(lock) ? JSON.parse(fs.readFileSync(lock, 'utf8')).dir : 'none');
   const asked = [];
+  let mine;
   const { code } = gate(t, {
     which: () => CARGO,
     // The real hold on the scratch build: the other gate is alive and frees it at the first look.
-    hold: (dir, opts) => (asked.push(dir), rune.holdBuild(target, { ...opts, alive: () => true, say: (line) => said.push(line), sleep: () => (order.push('waited'), other.release()) })),
+    hold: (dir, opts) => (asked.push(dir), (mine = opts.cwd), rune.holdBuild(target, { ...opts, alive: () => true, say: (line) => said.push(line), sleep: () => (order.push('waited'), other.release()) })),
     bound: () => (order.push(`bound under ${holderNow()}`), { wiped: false, units: 0 }),
     answer: (command) => (command === CARGO && order.push(`cargo under ${holderNow()}`), { status: 0 }),
   });
   assert.equal(code, 0);
-  assert.deepEqual(order, ['waited', `bound under ${process.pid}`, `cargo under ${process.pid}`, `cargo under ${process.pid}`]);
+  assert.notEqual(mine, 'C:\\other-worktree');
+  assert.deepEqual(order, ['waited', `bound under ${mine}`, `cargo under ${mine}`, `cargo under ${mine}`]);
   assert.deepEqual(asked, [runeTargetDir(process.env, 'win32')]);
   assert.deepEqual(said, [`gate: rune deck: waiting for the shared build: pid ${process.pid} in C:\\other-worktree`]);
   assert.equal(fs.existsSync(lock), false, 'released when the step ends');

@@ -75,8 +75,8 @@ function takeOver(file, alive, mkdir, refusals) {
   }
 }
 
-/** A holder as one line: its integer pid and its dir in printable ASCII, so a slot file writes nothing raw to a terminal. */
-const nameOf = (holder) => (holder === 'unreadable' ? 'an unreadable holder' : `pid ${holder.pid} in ${String(holder.dir).replace(/[^\x20-\x7e]/g, '?')}`);
+/** A holder as one line: its integer pid and at most 300 characters of its dir in printable ASCII, so a slot file writes nothing raw to a terminal. */
+const nameOf = (holder) => (holder === 'unreadable' ? 'an unreadable holder' : `pid ${holder.pid} in ${String(holder.dir).slice(0, 300).replace(/[^\x20-\x7e]/g, '?')}`);
 
 /**
  * Takes a gate slot, waiting for one if every slot is held. Synchronous. With
