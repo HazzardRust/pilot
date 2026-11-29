@@ -13,11 +13,14 @@ import { messagesOf, sameRepo } from './items.mjs';
 /** The idle limit (§4): the one-hour prompt cache, past which a context is read uncached anyway. In minutes. */
 export const IDLE_LIMIT_MINUTES = 60;
 
-/** `PILOT_IDLE_MINUTES` from the daemon's environment as a limit in minutes: a positive integer, anything else 60. */
+/** The longest limit honoured, a year: past it `since + limit` can leave the Date range and the record would throw. */
+const MAX_IDLE_MINUTES = 365 * 24 * 60;
+
+/** `PILOT_IDLE_MINUTES` from the daemon's environment as a limit in minutes: a positive integer up to a year, anything else 60. */
 export function idleLimitMinutesOf(env = process.env) {
   const text = env?.PILOT_IDLE_MINUTES;
   const minutes = typeof text === 'string' && /^\d+$/.test(text.trim()) ? Number(text.trim()) : NaN;
-  return Number.isSafeInteger(minutes) && minutes > 0 ? minutes : IDLE_LIMIT_MINUTES;
+  return Number.isSafeInteger(minutes) && minutes > 0 && minutes <= MAX_IDLE_MINUTES ? minutes : IDLE_LIMIT_MINUTES;
 }
 
 /** The newest readable moment of activity on one item: its posting, any message, its resolve. */

@@ -11,12 +11,34 @@ import path from 'node:path';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
+import './no-open.mjs';
+
 // The suite's own home and deck secret, so the wait under test never reads the user's store.
-import '../testUtils.mjs';
+import { aTicket, deckOnAPort, takeLive } from '../testUtils.mjs';
 
 const { wait } = await import('../wait.mjs');
 
 const REPO = path.resolve('D:/work/pilot');
+
+/** `/api/record`'s `idle` for this test's repository off the real daemon on its own store. */
+async function idleServed(base) {
+  const answer = await fetch(`${base}/api/record?repo=${encodeURIComponent(REPO)}`);
+  assert.equal(answer.status, 200);
+  return (await answer.json()).idle;
+}
+
+test('the record serves idle: its let-go time while nothing is live, none once a ticket is live', async (t) => {
+  const base = await deckOnAPort(t);
+  const ticket = aTicket('Waiting', 'red');
+  const idle = await idleServed(base);
+  assert.equal(idle.idle, true);
+  assert.equal(idle.limitMinutes, 60);
+  assert.equal(Date.parse(idle.letGoAt) - Date.parse(idle.since), 60 * 60_000);
+  assert.ok(Date.parse(idle.since) >= Date.parse(ticket.postedAt), 'the clock starts at the newest activity');
+
+  takeLive(ticket.id);
+  assert.deepEqual({ ...(await idleServed(base)), since: null }, { idle: false, since: null, letGoAt: null, limitMinutes: 60 });
+});
 
 /** A stand-in deck answering the start-up check, `/api/record` with `record()`, and every park with nothing. */
 async function stubDeck(t, record) {

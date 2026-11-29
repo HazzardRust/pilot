@@ -9,7 +9,7 @@ import path from 'node:path';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { listenIdleOf } from '../listen-idle.mjs';
+import { idleLimitMinutesOf, listenIdleOf } from '../listen-idle.mjs';
 
 const REPO = path.resolve('D:/work/pilot');
 const OTHER = path.resolve('D:/work/other');
@@ -45,3 +45,9 @@ test('a live run is not idle', () => {
     idle: false, since: '2026-11-29T10:30:00.000Z', letGoAt: null, limitMinutes: 60,
   });
 });
+
+for (const [text, minutes] of [['2', 2], [' 5 ', 5], [undefined, 60], ['', 60], ['0', 60], ['-3', 60], ['1.5', 60], ['abc', 60], ['0x10', 60], ['9007199254740991', 60]]) {
+  test(`PILOT_IDLE_MINUTES ${JSON.stringify(text)} is a limit of ${minutes} minutes`, () => {
+    assert.equal(idleLimitMinutesOf(text === undefined ? {} : { PILOT_IDLE_MINUTES: text }), minutes);
+  });
+}
