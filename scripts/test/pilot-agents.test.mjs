@@ -1141,6 +1141,8 @@ test('the Node mutation cell runs its tests with the branch name the gate gives 
   const [, node] = rows.find((row) => row[0] === 'Diff mutation');
   assert.match(node, /PILOT_BRANCH="\$\{PILOT_BRANCH:-pilot\}" /, "it sets PILOT_BRANCH as gateEnv does: the caller's, else pilot");
   assert.doesNotMatch(node, /HOME=|USERPROFILE=|PILOT_DECK_DIR=/, 'and sets no home or store of its own');
+  // A run stopped at its `timeout 900` writes no report; the append-only progress lines are its count.
+  assert.match(node, /"progress-append-only"/, 'a stopped run still leaves a mutant count');
 });
 
 // --- coverage-install S1 (spec 1-3; L1-L3, A1): the runner is the one installer ---
