@@ -1,0 +1,70 @@
+{
+  "slug": "steps-done-prune",
+  "feature": "Human steps: Done on the card",
+  "ticket": "itm_ccff2a87bd94",
+  "branch": "feat/steps-done-prune",
+  "base": "hazzardrust-pilot",
+  "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-steps-done-prune",
+  "artefact": "docs/design/steps-done-prune/architecture.md",
+  "slices": [
+    {
+      "slice": "S1",
+      "state": "integrated",
+      "branch": "feat/steps-done-prune-s1",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-steps-done-prune-s1"
+    },
+    {
+      "slice": "S2",
+      "state": "implementing",
+      "after": [
+        "S1"
+      ],
+      "branch": "feat/steps-done-prune-s2",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-steps-done-prune-s2"
+    }
+  ],
+  "next": "S1 integrate running in background (b78xyvasl) into feat/steps-done-prune; on pass pilot checks, send S2's implementer (ad30441064f542711, branched from S1 tip 83759387) the new tip to rebase. Then integrate S2, post walkthrough + gate2 with integrate --trial sha. Idle-listen gate1 itm_21a30d62cbd5 waits on Sign off; yellow lane held by steps-done-prune.",
+  "updatedAt": "2026-11-29T07:15:53.271Z",
+  "friction": [
+    {
+      "agent": "architect",
+      "what": "deck refused worktree in the architect's deck_status, so run.json was not written until the pilot repeated the call",
+      "evidence": "refusal: ticket, slices and feature only"
+    },
+    {
+      "agent": "architect",
+      "what": "no TaskStop in architect toolset; its background wait bi4b9jxan left to expire",
+      "evidence": "second run in a row"
+    },
+    {
+      "kind": "drain",
+      "what": "installed plugin cache 0.9.11 is stale against the pilot branch with the same version string: a user ticket was cut for a step already removed in source",
+      "size": 1
+    },
+    {
+      "agent": "architect",
+      "what": "pilot base prints a stale base",
+      "evidence": "base main e13f2364; brief had to override it"
+    },
+    {
+      "agent": "architect",
+      "what": "two deck renderers with different card-close paths",
+      "evidence": "HTML renderCardClose vs Rune cardOf.closable, which Rune never reads (view/queue.mjs:50)"
+    },
+    {
+      "agent": "implementer S1",
+      "what": "deck/testUtils.mjs redirects HOME on import, so a seed script must set PILOT_DECK_DIR after importing it",
+      "evidence": "three tries lost"
+    },
+    {
+      "agent": "implementer S1",
+      "what": "Chrome DevTools MCP tools not discoverable through ToolSearch, so the browser look could not be done",
+      "evidence": "B5 done over HTTP only"
+    },
+    {
+      "agent": "implementer S1",
+      "what": "brief.md names slice/<slug>-s<n> while the dispatch names feat/<slug>-s<n>",
+      "evidence": "pushed feat/steps-done-prune-s1"
+    }
+  ]
+}
