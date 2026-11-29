@@ -141,15 +141,15 @@ export function syncFeaturePr({ host, git, record }) {
   const head = `feat/${slug}`;
   if (host === null) return { line: 'no PR: host none', wrote: 'none' };
   // The user's pilot branch (user-pilot-branch L5), derived from `host` and stored when neither the env nor the config
-  // names it; a `feat/` base never needs it.
-  let name = null;
-  if (recorded === null || !recorded.startsWith('feat/')) {
+  // names it; a `feat/` base needs it only once its lower run has merged (no-main-cut A3), so a live chain never asks.
+  const pilotName = () => {
     try {
-      ({ name } = namePilotBranch({ git, host }));
+      return namePilotBranch({ git, host }).name;
     } catch (err) {
       throw new StepError(`pilot branch: ${firstLine(err)}`);
     }
-  }
+  };
+  const name = recorded === null || !recorded.startsWith('feat/') ? pilotName() : null;
   const base = recorded ?? name;
 
   let runs;
@@ -181,10 +181,12 @@ export function syncFeaturePr({ host, git, record }) {
   // The PR's base is worked out on every write, so a write never undoes a retarget (audit-f14 L6).
   let prOn;
   try {
-    prOn = prBase({ git, host, base, name });
+    prOn = prBase({ host, base, name });
   } catch (err) {
     throw new StepError(`base: ${firstLine(err)}`);
   }
+  // A `feat/` base whose lower run merged answers the pilot branch, named only now.
+  prOn ??= pilotName();
   // A branch already in its base gets no new PR; an open one is still kept level (no-main-cut spec 4). A base that
   // will not fetch is not a landing.
   if (open.length === 0 && landedOn(git, tip, prOn)) return { line: `no PR: ${head} already on ${prOn}`, wrote: 'none' };
