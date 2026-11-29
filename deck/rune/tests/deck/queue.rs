@@ -204,7 +204,7 @@ fn a_steps_card_draws_one_done_and_a_question_none() {
 }
 
 #[test]
-fn a_done_press_closes_the_thread_and_its_ticket_once() {
+fn a_done_press_closes_the_thread_and_its_ticket() {
     let deck = Scratch::start();
     let id = support::seed_steps(&deck, "C:/work/alpha", 2);
     let mut rt = drawn(&deck);
