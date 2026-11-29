@@ -93,7 +93,7 @@ Width 6; longest stem 2
 
 S1 is the walking skeleton: the smallest deletion, and the one auto mode refused last run, so it proves first that a signed plan lets a deletion through.
 
-S2 removes more than the 400-line small-diff limit (589 lines of three test files deleted whole); its hand-edited lines are about 250. Splitting it would leave a slice whose tests import deleted code.
+S2 removes more than the 400-line small-diff limit (589 lines of three test files deleted whole); its hand-edited lines are about 250. Splitting it would leave a slice whose tests import deleted code. The pilot allowed the exception: whole-file deletions of tests for deleted code do not count against the limit.
 
 red team: S3 half-builds with S2 on `stack.mjs` (prBase sits beside restack), so S3 comes after S2. S4's guard also skips a freshly pushed `feat/<slug>` with 0 commits ahead; that branch has nothing to review and `gh` would refuse it the same way, so it is meant. Without its `knownRuns` stem rule, S5's `namedFor` change would still lose the tree to a phantom `<slug>-s1` run (F6), so S5's second behaviour pins it. S6 and S7 both read crew prompts, but S7's pins go in a new test file so `pilot-agents.test.mjs` stays S6's. F7 leaves the 399 unexplained, so S6 reproduces before fixing.
 
