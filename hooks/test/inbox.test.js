@@ -200,7 +200,8 @@ const api = async function (port, name, args) {
 
 /**
  * A wait parked on `repo` until the test ends (idle-listen S2): an idle pilot with none is held at its stop, which
- * is not what these tests are about. QA-authored, so it takes none of the pilot's replies; resolved once parked.
+ * is not what these tests are about. The pilot's own `deck_wait`, on an item no reply is on, so it takes none of the
+ * replies these tests are about; resolved once parked.
  */
 async function parkWait(t, deck, repo) {
   const base = 'http://127.0.0.1:' + deck.port;
@@ -208,7 +209,7 @@ async function parkWait(t, deck, repo) {
   t.after(function () { parked.abort(); });
   fetch(base + '/api/tool', {
     method: 'POST', signal: parked.signal, headers: Object.assign({ 'content-type': 'application/json' }, bearer()),
-    body: JSON.stringify({ name: 'deck_wait', arguments: { repo: repo, author: 'qa', timeout: 120000 } }),
+    body: JSON.stringify({ name: 'deck_wait', arguments: { repo: repo, item: 'itm_parked', timeout: 120000 } }),
   }).catch(function () { /* aborted at the test's end */ });
   await until(async function () {
     const answer = await (await fetch(base + '/api/record?repo=' + encodeURIComponent(repo), { headers: bearer() })).json();

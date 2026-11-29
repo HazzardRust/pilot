@@ -28,7 +28,7 @@ import http from 'node:http';
 import path from 'node:path';
 
 import { readAlertSwitch, setAlertSwitch } from './alert-switch.mjs';
-import { AgentRefusal, heldWaits, isAgentType, listAgents, noteAgent } from './agents.mjs';
+import { AgentRefusal, heldWaits, holdsWait, isAgentType, listAgents, noteAgent } from './agents.mjs';
 import { fillLanes } from './chain.mjs';
 import { HANDOFF_FAILED, KIND_CREW_HANDOFF, KIND_GATE2, KIND_HANDOFF, SIGN_OFF, chosenOf, isGate, liveTicketOf, ownerOf, repoKey } from './items.mjs';
 import { startLanding } from './landing.mjs';
@@ -612,7 +612,7 @@ async function route(request, response, open, start, land, exit, guard) {
     return sendJson(response, 200, {
       ...found, budget: budgetFor(query.get('repo')).main, coPilot, lanes: lanesOf(query.get('repo')),
       owed: owedThreadsOf(items, query.get('repo'), coPilot), work: workSince(items, query.get('repo')), idle,
-      listening: typeof query.get('repo') === 'string' && Object.hasOwn(heldWaits(), repoKey(query.get('repo'))),
+      listening: typeof query.get('repo') === 'string' && holdsWait(query.get('repo'), 'pilot'),
     });
   }
 

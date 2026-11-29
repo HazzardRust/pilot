@@ -243,6 +243,17 @@ test('a directory with no record is served none, and one run is not served anoth
   assert.equal(missing.status, 400, 'a request naming no directory is refused');
 });
 
+test('listening is a parked pilot wait: a qa wait alone is not one (idle-listen spec 2)', async (t) => {
+  const base = await deckOnAPort(t);
+  const { holdWait } = await import('../agents.mjs');
+  const qa = holdWait(MINE, 'qa');
+  t.after(qa);
+  assert.equal((await served(base, MINE)).listening, false, 'a qa wait leaves the pilot unheard');
+  const pilot = holdWait(MINE, 'pilot');
+  t.after(pilot);
+  assert.equal((await served(base, MINE)).listening, true);
+});
+
 test('the newest record in a directory is the one served', async (t) => {
   const base = await deckOnAPort(t);
   const run = registerRun({ repo: MINE, pid: process.pid });
