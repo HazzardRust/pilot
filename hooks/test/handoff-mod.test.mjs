@@ -119,6 +119,18 @@ test('a look that fails, a malformed id or a prompt that is not the literal clea
   }
 });
 
+// idle-listen S4 (L1): an idle hand-off's clear lets the session go, empty, with nothing submitted or watched.
+test('an idle clear submits nothing', async () => {
+  const { $, calls, advance, looks } = host({ turn: { act: 'clear', id: ID }, cleared: { act: 'letgo', id: ID }, unstarted: { act: 'said', id: ID, why: 'no turn' } });
+
+  assert.equal(await hookOf()($, turnEnd, next), 'the rest');
+  await advance(120_000);
+
+  assert.equal(calls.filter(({ call }) => call === 'command.run').length, 1, 'one clear');
+  assert.equal(calls.filter(({ call }) => call === 'prompt.submit').length, 0, 'nothing submitted');
+  assert.equal(looks('unstarted').length, 0, 'a let-go is not a hand-off that did not start');
+});
+
 test("a refused clear (the Stop hold) submits nothing and the turn's result stands", async () => {
   const { $, calls } = host({ turn: { act: 'clear', id: ID }, cleared: { act: 'submit', id: ID, prompt: PROMPT } });
   $.command.run = async () => { calls.push({ call: 'command.run' }); throw new Error('refused until the user types'); };

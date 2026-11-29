@@ -187,6 +187,22 @@ test('cleared waits for a lane marker that lands just after the clear', async (t
   assert.equal(late.act, 'submit', 'the marker 150 ms late is waited for');
 });
 
+// idle-listen S4 (L1, L4): an idle hand-off's clear lets the session go, waiting for no lane marker.
+test('cleared lets go without a marker', async (t) => {
+  const claims = scratchHome(t);
+  const handoff = handoffItem();
+  stampPosted(claims, handoff.id);
+  fs.writeFileSync(path.join(claims, `idle-${handoff.id}.stamp`), new Date().toISOString()); // `pilot handoff --idle`
+  // No lane marker: a look that waited for one would answer `said` after the settle.
+
+  const outcome = await look('cleared', { repo: OURS, id: handoff.id }, { ...session, settleMs: 50, read: async () => [handoff] });
+
+  assert.deepEqual(outcome, { act: 'letgo', id: handoff.id });
+  assert.equal(fs.readFileSync(path.join(claims, `posted-${PID}.stamp`), 'utf8'), handoff.id, 'the posted stamp is kept');
+  const trace = fs.readFileSync(path.join(claims, '..', '..', 'pilot', 'handoff-trace.jsonl'), 'utf8').split('\n').filter(Boolean).map((line) => JSON.parse(line));
+  assert.deepEqual(trace.map((row) => [row.step, row.item]), [['letgo', handoff.id]], 'one letgo row, no cleared or submitted row');
+});
+
 // --- S2: the look carries the whole watch -----------------------------------------------------------------
 
 // handoff-mod S4 (L12, L13): the start releases this directory's co-pilot once and asks the deck for nothing else.

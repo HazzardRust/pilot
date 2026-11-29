@@ -74,6 +74,17 @@ async function countAndDue(cwd, id) {
   }
 }
 
+/** idle-listen L4: S3's idle stamp, an ES module like the audit record. A stamp that cannot be read is not idle. */
+const RUN_CLAIM_URL = pathToFileURL(path.join(__dirname, '..', 'deck', 'run-claim.mjs')).href;
+async function idle(id) {
+  try {
+    return (await import(RUN_CLAIM_URL)).idleOf(id);
+  } catch (err) {
+    deck.log('lane: idle stamp not read (' + (err && err.message ? err.message : String(err)) + ')');
+    return false;
+  }
+}
+
 /** The pilot's own hand-off kind: known to the deck, never in `KINDS` (thread-types-phase L4). */
 const HANDOFF_KIND = 'handoff';
 
@@ -538,6 +549,11 @@ async function run(input) {
     return withLanes(withOwed(withLane(recovered, await yellowLane(yellow, cwd, source, false, coPilot)), owed), lanes);
   }
 
+  // idle-listen L1, L4: an idle hand-off's clear lets the session go empty; no notice, no marker, until the wake.
+  if (await idle(item.id)) {
+    deck.log('lane: left ' + item.id + ' (idle)');
+    return null;
+  }
   const name = claimFor(item.id);
   if (!deck.claim(name)) {
     deck.log('lane: skipped ' + item.id + ' (already claimed)');

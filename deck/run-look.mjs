@@ -11,7 +11,8 @@
  * `turn` answers `clear` only in the session that posted the newest open hand-off (A6, its
  * `claims/posted-<session pid>.stamp`) and only once, by the `wx` claim `clear-typed-<id>` (L2). `cleared`
  * answers the fresh session's first prompt once the SessionStart lane has marked it (L3), drops the posted
- * stamp, and is the one place that logs the hand-off taken (L9). `start` writes the session's reported-in stamp
+ * stamp, and is the one place that logs the hand-off taken (L9); for an idle hand-off it answers `letgo` at once,
+ * keeping the posted stamp (idle-listen L1, L4). `start` writes the session's reported-in stamp
  * and releases the directory's co-pilot, chaining nothing (L12, L13). A live co-pilot never holds the clear (handoff-no-wait L2), and a
  * clear starts the directory's 5-minute cooldown (L6). A hand-off that did not start is said aloud once per id.
  */
@@ -24,7 +25,7 @@ import { pathToFileURL } from 'node:url';
 
 import { isOpen, repoKey, sameRepo } from './items.mjs';
 import { landerDue } from './landing-replies.mjs';
-import { claimDir, claimNameFor, laneMarked, postedFile, reportedFile, takeClaim } from './run-claim.mjs';
+import { claimDir, claimNameFor, idleOf, laneMarked, postedFile, reportedFile, takeClaim } from './run-claim.mjs';
 import { deckUrl } from './tools.mjs';
 import { listeningRepo } from './wait.mjs';
 import { privateDir } from '../hooks/lib/atomic-write.js';
@@ -240,6 +241,13 @@ async function markedWithin(id, settleMs) {
 }
 
 async function cleared(repo, pid, id, read, settleMs) {
+  // An idle hand-off lets the session go (idle-listen L1, L4): the lane leaves it unmarked, and the posted
+  // stamp stays so the wake knows this session posted it.
+  if (idleOf(id)) {
+    log(`mod: let go ${id}`);
+    step({ step: 'letgo', kind: HANDOFF_KIND, item: id });
+    return { act: 'letgo', id };
+  }
   if (postedBy(pid) === id) fs.rmSync(postedFile(pid), { force: true });
   // A clear no lane answered is said in the chat too (S17, A8 option B): the thread may be the body nobody got.
   if (!(await markedWithin(id, settleMs))) return unstarted(repo, id, 'no marker', read, { both: true });
