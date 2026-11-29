@@ -16,6 +16,10 @@ Remote: origin
 
 `npm run test:quiet` (the full suite, quiet reporter; over 10 minutes), plus each slice's own verification line. A single test file needs `PILOT_BRANCH=pilot` set (the gate sets it for the suite, `scripts/gate.mjs:162`).
 
+## Small-diff limit
+
+400 changed lines per slice. Whole-file deletions of tests for deleted code do not count (S2's three restack test files); hand-edited lines do.
+
 ## Known flaky
 
 None named.
