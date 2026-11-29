@@ -38,6 +38,18 @@ test("the landing's first step is the main PR", () => {
   assert.doesNotMatch(stepsFor('landed feat/x on pilot at 1a2b3c4\nmain gets pilot: #9x'), /Merge #9/, 'no looser match than mainLine');
 });
 
+test('the first step is the release PR step, whatever a feature line says', () => {
+  const line = 'landed feat/a on pilot at 1a2b3c4\nfeature PR: #13 into feat/a\nmain gets pilot: #9';
+  const [first] = stepsOf(record, landed(line));
+  assert.equal(first.text, 'Merge #9 with a merge commit, when you want main to have it.');
+  assert.doesNotMatch(reportFor(line), /^feature PR:/m, 'the report shows land\'s main line only');
+});
+
+test('a feature line is not a short landing', () => {
+  assert.equal(isShortLanding({ ok: true, line: 'feature PR: unknown (gh failed)' }), false);
+  assert.equal(isShortLanding({ ok: true, line: 'main gets pilot: unknown (gh failed)' }), true);
+});
+
 /** A repository and a linked worktree of it, removed when the test ends. */
 function aCheckout(t) {
   const dir = (name) => {

@@ -26,7 +26,7 @@ import { isClaude, pilotProcesses, processTable } from '../deck/procs.mjs';
 import { takeSlot } from './gate-slots.mjs';
 import { LEGACY_PILOT } from './pilot-branch.mjs';
 import { rebuildLedgers } from './ledgers.mjs';
-import { RUNE_TARGET_MAX, boundTarget, runeTargetDir, staleRoot } from './rune-target.mjs';
+import { RUNE_TARGET_MAX, boundTarget, holdBuild, runeTargetDir, staleRoot } from './rune-target.mjs';
 import { CARGO_DEFERRED, FULL_TRIGGERS, TEST_GLOB, scopeLine, selectTests } from './select-tests.mjs';
 import { costTable } from './test-cost.mjs';
 
@@ -98,10 +98,11 @@ const POLL_MS = 1_000;
  * 2026-11-28, tested-once S4 on 2d1c7c8: 12222 (node 845, git 11067, other 310) locally + Windows-CI delta 9/6, 12231 / 11073; S4's CI-reuse tests (test-cli-reuse) on S1, S3, S5, S6 and three base drift merges; S4's pins, superseded by S2's below.
  * 2026-11-28, tested-once S2 on a0b2e86: 12666 (node 845, git 11472, other 349) locally + Windows-CI delta 9/6, 12675 / 11478; S2's integrate-reuse (nine scratch-origin integrates, 390), the cargo-mark tests and QA's cargo-only reuse on S4's pins; S2's pins, superseded by the fix round's below.
  * 2026-11-28, tested-once fix round on 3c7734b: 12664 (node 844, git 11471, other 349) locally + Windows-CI delta 9/6, 12673 / 11477; QA's cargo-only reuse and its test gone, one tree read on integrate's miss path, one overflow test.
+ * 2026-11-29, no-main-cut S5 on 8918750: 12674 (node 845, git 11484, other 345) locally + Windows-CI delta 9/6, 12683 / 11490; S5's real-name and edges fixtures in worktrees-run-trees (two scratch origins, eight trees).
  */
-export const SPAWN_CEILING = 12673;
+export const SPAWN_CEILING = 12683;
 /** The most git processes a full suite may start (land-batching S7, S6, test-body-git S13, prune-worktrees, prune-run-trees, remote-run-branches); see the dated lines above. */
-export const GIT_CEILING = 11477;
+export const GIT_CEILING = 11490;
 /** The preload every node of the suite loads, so a grandchild's spawns count too. */
 const COUNTER = pathToFileURL(fileURLToPath(new URL('./count-spawns.mjs', import.meta.url))).href;
 
@@ -373,17 +374,41 @@ export function cargoStep(env, which = (cmd) => onSearchPath(`${cmd}.exe`, env, 
 
 /**
  * Runs `rune`'s steps in order, or prints its skip line; the first non-zero exit status, 1 when a step could
- * not start or was killed, and no step after it starts. Before them `bound` keeps the shared target bounded
+ * not start or was killed, and no step after it starts. All of it runs under `hold` on the shared build
+ * (no-main-cut S8), red and named when the hold cannot be had. Before the steps `bound` keeps the shared target bounded
  * (A3), one line when it wiped it; a wipe that fails is named and the steps run on what is left. Then `stale`
  * dates `deck/rune`'s own sources, so the build is this worktree's and never another's from the shared target;
  * one that fails is named and red.
  */
-function runeDeck(rune, { spawn, cwd, env, bound, stale }) {
+function runeDeck(rune, { spawn, cwd, env, bound, stale, hold }) {
   if (rune.skip) {
     process.stdout.write(`${rune.skip}\n`);
     return 0;
   }
   const dir = rune.env.CARGO_TARGET_DIR;
+  // no-main-cut S8: one gate at a time in the shared build, from the bound to the last cargo step; one that
+  // cannot hold it is red and builds nothing, since building beside a live holder is the LNK1104 race.
+  let held;
+  try {
+    held = hold(dir, { cwd });
+  } catch (err) {
+    process.stderr.write(`gate: rune deck: could not hold ${dir}: ${firstLine(err)}\n`);
+    return 1;
+  }
+  try {
+    return heldDeck(rune, { spawn, cwd, env, bound, stale }, dir);
+  } finally {
+    // A release Windows refuses (EPERM, EBUSY) keeps the steps' status; the dead-holder takeover frees it later.
+    try {
+      held.release();
+    } catch (err) {
+      process.stderr.write(`gate: rune deck: could not release ${dir}: ${firstLine(err)}\n`);
+    }
+  }
+}
+
+/** `runeDeck`'s steps under the hold on the shared build `dir`. */
+function heldDeck(rune, { spawn, cwd, env, bound, stale }, dir) {
   try {
     const { wiped, units } = bound(dir);
     if (wiped) process.stdout.write(`rune deck: shared build held ${units} units, over ${RUNE_TARGET_MAX}, wiped ${dir}\n`);
@@ -434,10 +459,10 @@ function writerLines(log) {
  * selection, the flag kept from `node`; an empty selection runs no node, only the cargo step, a null one runs full.
  * With `homeStore` it is red too when that file's stat changed and `deckPid()` names no deck.
  * With `homeStore` and `which` it runs `cargoStep`'s steps after the suite, in that window, red when one fails,
- * given the selection and bounding the shared target with `bound` first.
+ * given the selection, holding the shared target with `hold` and bounding it with `bound` first.
  * With `--cost` (cheap-suite S1; L4) it adds the cost reporter and prints the cost table last, its status unchanged.
  */
-export function runGate(args, { syntax = () => undefined, ledgers = () => [], cwd = ROOT, spawn = spawnSync, slot = takeSlot, read = processTable, spawns, ceiling = SPAWN_CEILING, gitCeiling = GIT_CEILING, select = selectTests, homeStore, deckPid = deckPidNow, which, platform = hostPlatform(), bound = boundTarget, stale = staleRoot, ...rest } = {}) {
+export function runGate(args, { syntax = () => undefined, ledgers = () => [], cwd = ROOT, spawn = spawnSync, slot = takeSlot, read = processTable, spawns, ceiling = SPAWN_CEILING, gitCeiling = GIT_CEILING, select = selectTests, homeStore, deckPid = deckPidNow, which, platform = hostPlatform(), bound = boundTarget, stale = staleRoot, hold = holdBuild, ...rest } = {}) {
   if (!syntaxClean(syntax, cwd)) return 1;
   const cost = args.includes('--cost');
   args = args.filter((arg) => arg !== '--cost');
@@ -495,7 +520,7 @@ export function runGate(args, { syntax = () => undefined, ledgers = () => [], cw
     if (run.error) process.stderr.write(`gate: node --test did not start: ${run.error.message}\n`);
     // rune-deck-ui S19: inside the home-store window and under its guard env, so a Rust test's scratch daemon
     // that writes the home store is caught, and before the census, so one left running is too.
-    const rune = guard && cargo ? runeDeck(cargo, { spawn, cwd, env: gateEnv(process.env, held.slot, file, guard), bound, stale }) : 0;
+    const rune = guard && cargo ? runeDeck(cargo, { spawn, cwd, env: gateEnv(process.env, held.slot, file, guard), bound, stale, hold }) : 0;
     let after;
     try {
       if (before instanceof Error) throw before;

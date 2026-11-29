@@ -1,0 +1,293 @@
+{
+  "slug": "no-main-cut",
+  "feature": "No main-cut leftovers",
+  "ticket": "itm_d3744f4b33c5",
+  "branch": "feat/no-main-cut",
+  "base": "hazzardrust-pilot",
+  "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-no-main-cut",
+  "artefact": "docs/design/no-main-cut/architecture.md",
+  "slices": [
+    {
+      "slice": "S1",
+      "state": "integrated (checks 35917a9: windows job cancelled by the next PR push; covered by ed53072's checks)",
+      "branch": "feat/no-main-cut-s1",
+      "worktree": "C:/Users/jrylk/Projects/pilot-feat-no-main-cut-s1"
+    },
+    {
+      "slice": "S2",
+      "state": "integrated",
+      "branch": "feat/no-main-cut-s2",
+      "worktree": "C:/Users/jrylk/Projects/pilot-feat-no-main-cut-s2"
+    },
+    {
+      "slice": "S3",
+      "state": "integrated",
+      "after": [
+        "S2"
+      ],
+      "branch": "feat/no-main-cut-s3",
+      "worktree": "C:/Users/jrylk/Projects/pilot-feat-no-main-cut-s3"
+    },
+    {
+      "slice": "S4",
+      "state": "integrated",
+      "branch": "feat/no-main-cut-s4",
+      "worktree": "C:/Users/jrylk/Projects/pilot-feat-no-main-cut-s4"
+    },
+    {
+      "slice": "S5",
+      "state": "integrated (checks e7c25aa: macos/windows cancelled by the next PR push; covered by later checks)",
+      "branch": "feat/no-main-cut-s5",
+      "worktree": "C:/Users/jrylk/Projects/pilot-feat-no-main-cut-s5"
+    },
+    {
+      "slice": "S6",
+      "state": "integrated",
+      "branch": "feat/no-main-cut-s6",
+      "worktree": "C:/Users/jrylk/Projects/pilot-feat-no-main-cut-s6"
+    },
+    {
+      "slice": "S7",
+      "state": "integrated",
+      "branch": "feat/no-main-cut-s7",
+      "worktree": "C:/Users/jrylk/Projects/pilot-feat-no-main-cut-s7"
+    },
+    {
+      "slice": "S8",
+      "state": "integrated",
+      "branch": "feat/no-main-cut-s8",
+      "worktree": "C:/Users/jrylk/Projects/pilot-feat-no-main-cut-s8"
+    },
+    {
+      "slice": "no-main-cut",
+      "state": "gate2 posted itm_699f8e35f8d6 at 9d218d8a; ready for concluding",
+      "branch": "feat/no-main-cut",
+      "pr": 169
+    },
+    {
+      "slice": "fix",
+      "state": "integrated",
+      "after": [
+        "S1",
+        "S2",
+        "S3",
+        "S4",
+        "S5",
+        "S6",
+        "S7",
+        "S8"
+      ],
+      "branch": "feat/no-main-cut-fix",
+      "worktree": "C:/Users/jrylk/Projects/pilot-feat-no-main-cut-fix"
+    }
+  ],
+  "findings": [
+    "kept: F1, F1b, F2, F3, F4, F5, F7, F8, F9, F10, N1, N2, N3, C1 — fixed in the fix round (+130 -117), C1 security-reviewer APPROVE",
+    "dropped: F6 — would bring back S3 reviewer's MEDIUM",
+    "dropped: N4, C1a, C1b, C1c — co-pilot's triage, reasons in run.json"
+  ],
+  "next": "Co-pilot handed back; ticket green. QA's gate2 itm_699f8e35f8d6 at 9d218d8a (PR #169, surface false) waits on user's Sign off. On press: resume pilot-qa from the ticket's qa refs (worktree pilot-qa-no-main-cut), spawn pilot-lander with the gate2 id, then reply Findings: on the closing report. Four follow-ups not built are in friction.",
+  "updatedAt": "2026-11-29T05:41:46.395Z",
+  "friction": [
+    {
+      "agent": "pilot-implementer",
+      "what": "Edit after a sed view failed with File has not been read yet",
+      "evidence": "S1 report, 3 extra calls"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "8-minute changed-files gate moved to background; sleep poll blocked",
+      "evidence": "S1 report"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "new slice worktree needs npm ci before the first CLI run",
+      "evidence": "ERR_MODULE_NOT_FOUND @modelcontextprotocol/sdk from deck/client.mjs"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "agents/pilot.md has zero headroom at its prompt pin; any added sentence must be paid for by a cut",
+      "evidence": "measure-prompt 12182 vs pin 12165.5 on first draft"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "S2.md's agents/pilot.md:511 description did not match the line",
+      "evidence": "line had neither restack nor git merge"
+    },
+    {
+      "kind": "drain",
+      "what": "pilot wait printed 'yellow lane idle, no crew for 20 min' while the co-pilot was live with 6 slice worktrees and S4 integrated; pilot had to probe git to disprove it",
+      "size": 1
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "Rust deck build folder shared across worktrees makes concurrent gates fail at link time",
+      "evidence": "LNK1104 cannot open rune-target deck-*.exe; rerun alone green"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "context compacted mid-slice, earlier state lost, slice rebuilt from scratch",
+      "evidence": "S3 and S5 reports"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "unknown second npm run test:quiet appeared in the S3 worktree; Stop-Process by PID refused by auto mode",
+      "evidence": "pid 2212 started 12:06"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "full gate ~30 min with several gates queued for slots",
+      "evidence": "S3 report"
+    },
+    {
+      "agent": "implementer S3",
+      "what": "a second npm run test:quiet of unknown origin ran in the S3 worktree, writing to the same log as the slice's gate; stopping it was denied by auto mode and raised a blocking question",
+      "evidence": "pid 2212, Stop-Process -Id 2212 denied; itm_2de40e68a480"
+    },
+    {
+      "kind": "drain",
+      "what": "Blocked item carries no command text; pilot had to ask the co-pilot what was denied before answering the user",
+      "size": 1
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "spawn and git ceilings pinned 0 above the count; any fixture-adding slice goes red and costs a second full suite",
+      "evidence": "spawns over 12673, git over 11477, exit 1 (S5)"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "test:quiet prints no exit code and its summary differs from node:test lines",
+      "evidence": "S5 read tests 5657 · pass 5625 · fail 0 from task output"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "context summary dropped the slice state; S5 rebuilt from nothing",
+      "evidence": "no S5 worktree or branch existed at the hello"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "every concurrent gate shares %LOCALAPPDATA%/pilot/rune-target; rune cargo test fails LNK1104 whenever another gate holds the deck exe",
+      "evidence": "S3 and S6 gates; it also hid the coverage figure behind &&"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "TaskStop on a background npm run test:quiet ended the shell but left node scripts/gate.mjs running; two gates interleaved in one log",
+      "evidence": "PID 16316 (S6)"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "in-turn wait took ~20 foreground waits capped at 170 s; longer foreground waits are moved to the background",
+      "evidence": "S6 report"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "S6 premise wrong: 399 failures did not reproduce; the coverage cell already named the branch",
+      "evidence": "tests 5652 pass 5620 fail 0, 0 no pilot branch name"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "A2 named TaskOutput, which this Claude Code (2.1.332) does not ship; the working in-turn wait is repeated pilot wait-for --timeout 2",
+      "evidence": "ToolSearch select:TaskOutput: No matching deferred tools found; probe-clear-survival.mjs:87"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "exact tool-list pins spread across three test files; only the full gate showed them",
+      "evidence": "pilot-agents.test.mjs:709,1078; audit-agent.test.mjs:35"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "always-loaded rule budget had 3 tokens of headroom; adding a rule line needed a cut elsewhere",
+      "evidence": "base 3497 of 3500"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "a detached twin worktree needs its own npm ci before its Rust tests run",
+      "evidence": "77 FAILED from ERR_MODULE_NOT_FOUND support/mod.rs:91, ~4 min"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "a foreground pilot wait-for --timeout 9 was moved to the background after 180 s",
+      "evidence": "task bvl3q0xah"
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "pilot integrate rejects an evidence kind with a qualifier ('B3 run, replaced by substitute evidence'); verbatim row cannot be passed",
+      "evidence": "NOT integrated feat/no-main-cut-s7: S7: B3 has no --trailer \"Evidence: B3 run: ...\""
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "pilot checks reads PR-synchronize cancellations as red: every integration push cancels the previous sha's macos/windows jobs",
+      "evidence": "checks red at 35917a9, e7c25aa, 7dd9d95: all cancelled, gate.yml cancel-in-progress on pull_request"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "rules/orchestration.md had 4 tokens of headroom; a one-line rewording took five measure-and-edit rounds",
+      "evidence": "3516 -> 3499 of 3500"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "eslint installed with no config, so lint is a no-op",
+      "evidence": "fix-round report"
+    },
+    {
+      "agent": "pilot-fundamentalist",
+      "what": "evidence-runner handed back before its background runs ended; rows came after two asks and ~20 min of waits",
+      "evidence": "principles review friction"
+    },
+    {
+      "agent": "pilot-fundamentalist",
+      "what": "the runner reads its table from the installed plugin, so a feature's runner fix cannot be exercised before install",
+      "evidence": "mutation cell ran 0.9.11's table: no pilot branch name"
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "mutation cell all timeouts under 15 Stryker runners",
+      "evidence": "300/3534 tested (0 survived, 300 timed out)"
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "runGate's cargo step runs only when `which` is passed; the default prints no skip line",
+      "evidence": "rune-pair probe printed only selected 0 of 0, exit 0"
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "deck_post gate2 wants the spec-line table in body, not only comment",
+      "evidence": "2 refused posts"
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "gh-stub gives one reply.txt for every call",
+      "evidence": "pr create cannot get a URL while pr list gets []"
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "mutation cell mutates whole files: 3689 mutants, ~1% covered in 900 s",
+      "evidence": "48/3689 tested at 9d218d8"
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "no TaskOutput: waiting in-turn on children cost ~100 foreground pilot wait-for calls and context past the guard's advisory mark",
+      "evidence": "advisory at 261k tokens"
+    },
+    {
+      "agent": "co-pilot",
+      "what": "mutation cell mutates whole files, not changed lines",
+      "evidence": "3689 mutants, about 1% covered in 900 s"
+    },
+    {
+      "agent": "co-pilot",
+      "what": "pilot checks reads PR-push cancelled macos/windows jobs as red",
+      "evidence": "each later sha green: ed53072, 79e8c3e, 9d218d8"
+    },
+    {
+      "agent": "co-pilot",
+      "what": "pilot integrate rejects an evidence kind that carries a qualifier",
+      "evidence": "co-pilot hand-back"
+    },
+    {
+      "agent": "co-pilot",
+      "what": "runGate's cargo step stays silent when which is absent",
+      "evidence": "co-pilot hand-back"
+    }
+  ]
+}

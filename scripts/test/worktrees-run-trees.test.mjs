@@ -69,7 +69,55 @@ function slugsFixture(root) {
   return { collision: clone('work-collision', 'fix/x-y-drift', 'drift'), recut: clone('work-recut', 'design/x-recut', 'recut') };
 }
 
+/**
+ * A landed run `run` with its trees under the names a piloted run gives them (no-main-cut S5, spec 5):
+ * untagged slice trees on `feat/run-s1` and `feat/run-s2` and a fix tree on `feat/run-fix`, all at the
+ * base, beside the `feat/run` ref the clone has from origin.
+ */
+function realFixture(root) {
+  const { origin } = seed(root, [
+    { branch: 'main', files: { 'a.txt': 'a' }, message: 'a.txt' },
+    { branch: `feat/${SLUG}`, files: { 'feature.txt': 'feature' }, message: 'feature.txt' },
+    { branch: 'main', files: {}, message: `merge feat/${SLUG}`, merge: [`feat/${SLUG}`] },
+  ]);
+  const work = path.join(root, 'work');
+  git(root, 'clone', '-q', origin, work);
+  const trees = {};
+  for (const name of ['s1', 's2', 'fix']) {
+    trees[name] = path.join(root, `work-${SLUG}-${name}`);
+    git(work, 'worktree', 'add', '-q', '-b', `feat/${SLUG}-${name}`, trees[name], BASE);
+  }
+  return { work, trees };
+}
+
+/**
+ * The boundaries of S5's rule: beside `feat/run`, untagged trees on near-miss names (`feat/run-s1x`,
+ * `feat/run-sx`, `feat/run-fixes`), a tree on `feat/run-s1` tagged to run `other`, and a run `solo-s1`
+ * whose own branch `feat/solo-s1` has no `feat/solo` beside it.
+ */
+function edgesFixture(root) {
+  const { origin } = seed(root, [
+    { branch: 'main', files: { 'a.txt': 'a' }, message: 'a.txt' },
+    { branch: `feat/${SLUG}`, files: { 'feature.txt': 'feature' }, message: 'feature.txt' },
+    { branch: 'feat/solo-s1', from: 'main', files: { 'solo.txt': 'solo' }, message: 'solo.txt' },
+  ]);
+  const work = path.join(root, 'work');
+  git(root, 'clone', '-q', origin, work);
+  const add = (name, branch) => {
+    const dir = path.join(root, name);
+    git(work, 'worktree', 'add', '-q', '-b', branch, dir, BASE);
+    return dir;
+  };
+  for (const tail of ['s1x', 'sx', 'fixes']) add(`near-${tail}`, `feat/${SLUG}-${tail}`);
+  const tagged = add('tagged', `feat/${SLUG}-s1`);
+  fs.writeFileSync(path.join(git(tagged, 'rev-parse', '--absolute-git-dir'), 'pilot-run'), 'other\n');
+  git(work, 'worktree', 'add', '-q', path.join(root, 'solo'), 'feat/solo-s1');
+  return { work };
+}
+
 const kinds = (t) => gitFixture(t, 'worktrees-run-trees:kinds', kindsFixture);
+const real = (t) => gitFixture(t, 'worktrees-run-trees:real', realFixture);
+const edges = (t) => gitFixture(t, 'worktrees-run-trees:edges', edgesFixture);
 const slugs = (t) => gitFixture(t, 'worktrees-run-trees:slugs', slugsFixture);
 const base = (p) => path.basename(p);
 const sorted = (paths) => paths.map(base).sort();
@@ -137,4 +185,41 @@ test('the longest known slug wins', (t) => {
 test('a recut ref is not a known run', (t) => {
   const { recut: work } = slugs(t);
   assert.deepEqual(runTrees(work, 'x').map(({ path: p, by }) => [base(p), by]), [['recut', 'name']]);
+});
+
+// no-main-cut S5 (spec 5, F6, L5): the names a piloted run's slices and fix round really carry.
+test("the real slice and fix names are the run's", (t) => {
+  const { work, trees } = real(t);
+  const found = runTrees(work, SLUG).map(({ path: p, by }) => [base(p), by]).sort();
+  assert.deepEqual(found, ['fix', 's1', 's2'].map((name) => [base(trees[name]), 'name']));
+});
+
+test('a phantom slice slug does not take the tree', (t) => {
+  const { work } = real(t);
+  assert.deepEqual(runTrees(work, `${SLUG}-s1`), []);
+  assert.deepEqual(runTrees(work, `${SLUG}-fix`), []);
+  assert.equal(runTrees(work, SLUG).length, 3, `run ${SLUG} keeps all three`);
+});
+
+test('a landed prune accounts for every tree', (t) => {
+  const { work, trees } = real(t);
+  fs.writeFileSync(path.join(trees.s2, 'scratch.txt'), 'work in progress');
+  const result = prune(work, BASE, { run: SLUG, landed: true, fetched: true });
+  assert.deepEqual(result.failed, []);
+  assert.deepEqual(sorted(result.removed), sorted([trees.s1, trees.fix]));
+  assert.deepEqual(result.kept.map(({ path: p, state }) => [base(p), state]), [[base(trees.s2), 'dirty']], 'a name-claimed tree with work in it is named, not forced');
+  const left = listed(work).filter((name) => name.startsWith(`work-${SLUG}-`));
+  assert.deepEqual(left, [base(trees.s2)], 'git worktree list names no tree prune did not print');
+});
+
+test("near-miss names and another run's tag are not the run's", (t) => {
+  const { work } = edges(t);
+  assert.deepEqual(runTrees(work, SLUG), []);
+  assert.deepEqual(runTrees(work, 'other').map(({ path: p, by }) => [base(p), by]), [['tagged', 'tag']]);
+});
+
+test('a run named like a slice keeps its tree when no parent ref stands', (t) => {
+  const { work } = edges(t);
+  assert.deepEqual(runTrees(work, 'solo-s1').map(({ path: p, by }) => [base(p), by]), [['solo', 'branch']]);
+  assert.deepEqual(runTrees(work, 'solo'), []);
 });
