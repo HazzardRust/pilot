@@ -49,7 +49,6 @@ import { main as land } from '../scripts/land.mjs';
 import { main as landing } from '../deck/landing-wait.mjs';
 import { main as checks } from '../scripts/checks-cli.mjs';
 import { main as sync } from '../scripts/sync.mjs';
-import { main as restack } from '../scripts/stack.mjs';
 import { searchPathOnly } from '../scripts/pilot-branch.mjs';
 import { main as worktrees } from '../scripts/worktrees.mjs';
 import { main as liveRoot } from '../scripts/live-root.mjs';
@@ -129,10 +128,6 @@ const usage = () => `pilot — the deck for piloted runs
                  (retarget #<n> to <pilot branch>), merge only it into your pilot branch
                  in a temporary worktree (no sync), run the full suite (the only full run), push it (merged again once if it moved),
                  and print the release PR last, main gets pilot: #<n> or why not; exit 3 a conflict
-  pilot restack
-                 after a feature PR merges, or by hand: retarget each open feat/ PR whose lower feature merged,
-                 merge a lower branch or a clashing default branch into it, push never forced; one line per PR;
-                 exit 1 failed, 3 a conflict (naming each path)
   pilot landing <gate2-id>
                  run in the background after a gate2's Sign off: wait for the landing the
                  deck runs, print its line; exit 0 landed, 1 not, 2 no deck or no such gate2
@@ -458,11 +453,6 @@ export async function run(argv, deps) {
     // The deck's pid is read at the sweep, not before the landing: a deck restarted meanwhile is not an orphan.
     // `read` is the one table read clear's holder and the sweep share (landing-keeps-worktrees L4).
     process.exitCode = land(argv.slice(1), { read: processTable, gc: (read) => landSweep({ userDeckPid: deckPidNow(), read }) });
-    return undefined;
-  }
-
-  if (command === 'restack') {
-    process.exitCode = restack(argv.slice(1));
     return undefined;
   }
 
