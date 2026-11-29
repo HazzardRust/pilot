@@ -144,7 +144,8 @@ Width 2; longest stem 4
 The ticket estimated 4 slices. It is 5 because the let-go is cut from its record (S3/S4) to keep each diff under 400
 lines and one risk per slice. *red team:* S2 and S3 first shared `agents/pilot.md`. S2 gave its rule up so that the
 two run side by side. S4's `cleared` first deleted the posted stamp on a let-go, which left S5 with no owner to wake,
-so S4 keeps it.
+so S4 keeps it. Every clear and submit proven so far ran inside `turn.complete`, never from an idle timer, and S5
+rests on one. So S4, the earlier slice, carries a live probe of it (S4 behaviour 5).
 
 ## 9. Acceptance evidence
 
