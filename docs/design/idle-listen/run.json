@@ -42,78 +42,47 @@
     },
     {
       "slice": "S5",
-      "state": "pushed c2dfb35 (integrating)",
+      "state": "integrated",
       "after": [
         "S1",
         "S4"
       ],
       "branch": "feat/idle-listen-s5",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-idle-listen-s5"
+    },
+    {
+      "slice": "idle-listen",
+      "state": "fix round pushed 9395a54 (F1-F8, approve x2); in QA read-only; S6 gate running"
+    },
+    {
+      "slice": "S6",
+      "state": "pushed 4bdb2a1 (integrating)",
+      "after": [
+        "S5"
+      ],
+      "branch": "feat/idle-listen-s6",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-idle-listen-s6"
     }
   ],
-  "next": "co-pilot: pilot integrate S5 (c2dfb35) running; then checks, base check, fundamentalist + QA",
-  "updatedAt": "2026-11-29T10:44:41.977Z",
+  "findings": [
+    "kept: F1 simplify — listening counts only a parked pilot wait (782d43ce)",
+    "kept: F2 simplify — wakes computed only when not live (84f787b8)",
+    "kept: F3 drop — unused now parameter (84f787b8)",
+    "kept: F4 simplify — run-claim idle helpers renamed, one noteIdle (84f787b8)",
+    "kept: F5 simplify — trace shows letgo and woken (3d962f58)",
+    "kept: F6 simplify — tests for the hold's fail-open paths (949d3a7e)",
+    "kept: F7 simplify — L2 rationale corrected, glossary entries; ADR numbered at the landing",
+    "kept: F8 simplify — idle hand-off with no owed threads says Start from the deck (9395a54d)",
+    "dropped: N3 simplify — stop-gate's one-read cache is S2's deliberate choice"
+  ],
+  "humanSteps": [
+    {
+      "text": "Remove the evidence run's leftover scratch dir by hand (Git Bash /tmp/tmp.lk2jvR8hOT, a Stryker sandbox that was busy at cleanup)"
+    }
+  ],
+  "next": "co-pilot: checks green at 9395a54; pilot integrate S6 running; then checks, base check, QA the tip",
+  "updatedAt": "2026-11-29T12:32:34.640Z",
   "friction": [
-    {
-      "agent": "architect",
-      "what": "deck/idle.mjs already exists as the deck's own idle exit; the new module nearly collided",
-      "evidence": "renamed deck/listen-idle.mjs"
-    },
-    {
-      "agent": "architect",
-      "what": "no recorded output shows mod timers fire while idle",
-      "evidence": "commits 9bdb885c, c3b4f06a, b6473a30 required the live check"
-    },
-    {
-      "agent": "co-pilot idle-listen",
-      "what": "handback-send-enforce hook forces a co-pilot hand-back each time its turn ends with a child live, so it cannot wait on an implementer",
-      "evidence": "two paused hand-backs in 15 min, S1 still building"
-    },
-    {
-      "agent": "implementer S1",
-      "what": "two tests compare the whole /api/record shape and deck/README.md lists every module; the slice named neither, so the first 15 min full gate was spent finding them",
-      "evidence": "mode-gone.test, record.test, deck-readme.test"
-    },
-    {
-      "agent": "implementer S1",
-      "what": "a stub-deck wait test exits 1 unless it imports ../testUtils.mjs; nothing says so",
-      "evidence": "about 4 probe runs"
-    },
-    {
-      "agent": "architect idle-listen",
-      "what": "the artefact shipped a retired word, so vocabulary-guard reds every slice's gate",
-      "evidence": "architecture.md:157 'task id', from f938ff5a"
-    },
-    {
-      "agent": "implementer S1",
-      "what": "its report went to main while the co-pilot it works for waited on it",
-      "evidence": "pilot relayed the whole report by SendMessage"
-    },
-    {
-      "agent": "implementer S1",
-      "what": "plan-drift.test fails when run alone, on base too",
-      "evidence": "no pilot branch name: run gh auth login"
-    },
-    {
-      "agent": "pilot-implementer",
-      "what": "a stub-deck wait test must import ../testUtils.mjs or bearer() refuses the real store; undocumented",
-      "evidence": "4 probes to find"
-    },
-    {
-      "agent": "pilot-implementer",
-      "what": "two whole-/api/record-shape tests (mode-gone, record) and deck/README.md were not named by the slice or fact sheet",
-      "evidence": "one wasted 15-min full gate on 3445daaf"
-    },
-    {
-      "agent": "pilot-implementer",
-      "what": "retired word 'task' in architecture.md:157 from base reds vocabulary-guard for every slice",
-      "evidence": "vocabulary-guard.test red alone on f938ff5a"
-    },
-    {
-      "agent": "pilot-implementer",
-      "what": "the guard test lives at scripts/test/vocabulary-guard.test.mjs, not test/ as my fix brief named",
-      "evidence": "first run: Could not find; one wasted call"
-    },
     {
       "agent": "pilot-implementer",
       "what": "agents/pilot.md prompt share had 0 headroom; three measure-and-trim passes",
@@ -238,6 +207,81 @@
       "agent": "pilot-implementer",
       "what": "deck/test/wait-idle-listen.test.mjs whole-shape compare missed wakes: []; one red in the full gate",
       "evidence": "fixed in c2dfb356"
+    },
+    {
+      "agent": "pilot-fundamentalist",
+      "what": "evidence runner had not reported when the fundamentalist's hand-back was enforced; no coverage or mutation evidence",
+      "evidence": "tools table: not run"
+    },
+    {
+      "agent": "pilot-fundamentalist",
+      "what": "TaskStop unreachable from the fundamentalist, so it could not stop its runner",
+      "evidence": "No matching deferred tools found"
+    },
+    {
+      "agent": "evidence-runner",
+      "what": "diff coverage chains on the full suite, so one timing-test red under load left no coverage figure after 15 min",
+      "evidence": "findCredential under 50 ms red while QA's cargo build ran"
+    },
+    {
+      "agent": "evidence-runner",
+      "what": "stryker over 7 files and 3225 mutants cannot finish inside timeout 900; no report written and its sandbox dir stayed busy",
+      "evidence": "exit 124 after the dry run; rm -rf refused"
+    },
+    {
+      "agent": "evidence-runner",
+      "what": "its report reached main 40 min after the fundamentalist had reported, so the triage ran without it",
+      "evidence": "co-pilot: evidence runner never reported"
+    },
+    {
+      "agent": "evidence-runner",
+      "what": "knip has no config here: 789 'unused files', 1085 lines of noise",
+      "evidence": "knip exit 1"
+    },
+    {
+      "kind": "drain",
+      "what": "pilot wait exited 1 three times in a row: the live deck daemon (pid 7288, 5.9 MB store, about half a core busy) answered /api/runs and /api/record in 5.6-7 s in bursts, over wait's 5 s pre-flight; 0.7 s between bursts. Pilot deaf to the deck for those windows",
+      "size": 3
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "harness lost file-read state mid-run; several Edits failed 'not read yet'",
+      "evidence": "fix round report"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "handoff-lineage-remote and gate2-base red outside the gate without gh auth or PILOT_BRANCH",
+      "evidence": "green under the gate's PILOT_BRANCH"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "findCredential 'under 50 ms' timing test red in the full suite twice (evidence runner, fix round), green alone",
+      "evidence": "classifier-log 143/0 alone"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "a scratch deck refuses with 401 until PILOT_DECK_DIR is set; pilot deck --scratch prints the dir but not that clients need it",
+      "evidence": "S6 B2 run"
+    },
+    {
+      "agent": "fix round",
+      "what": "findCredential 'under 50 ms' timing test reds when two suites run side by side, green alone",
+      "evidence": "evidence run and fix-round gate, both under load"
+    },
+    {
+      "agent": "fix round",
+      "what": "Edit refused 'file has not been read yet' several times after the harness lost track of reads",
+      "evidence": "fix-round report"
+    },
+    {
+      "agent": "fix round",
+      "what": "handoff-lineage-remote and gate2-base fail outside the gate: only the gate sets PILOT_BRANCH",
+      "evidence": "no pilot branch name: run gh auth login"
+    },
+    {
+      "agent": "fix round",
+      "what": "a glossary test pins the term count, seen red only after the commit",
+      "evidence": "5224f3b8 follow-up commit"
     }
   ]
 }
