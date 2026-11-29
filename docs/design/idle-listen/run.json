@@ -15,7 +15,7 @@
     },
     {
       "slice": "S2",
-      "state": "pushed e69e94b (integrating)",
+      "state": "integrated, checks green at cdad473",
       "after": [
         "S1"
       ],
@@ -33,7 +33,7 @@
     },
     {
       "slice": "S4",
-      "state": "pushed af05837",
+      "state": "pushed af05837 (integrate refused: B4 kind look vs run; seam fix to S4.md in flight)",
       "after": [
         "S3"
       ],
@@ -49,8 +49,8 @@
       ]
     }
   ],
-  "next": "co-pilot: S2 integrating; S4 pushed af05837 (approve x2) integrates after S2's checks; then S5",
-  "updatedAt": "2026-11-29T09:48:00.309Z",
+  "next": "co-pilot: S4.md B4 recast look->run (seam, no spec line moved; TUI look goes to QA); then re-integrate S4 af05837, checks, S5",
+  "updatedAt": "2026-11-29T10:07:06.786Z",
   "friction": [
     {
       "agent": "architect",
@@ -196,6 +196,11 @@
       "agent": "pilot-implementer",
       "what": "S4's B1 can never be red (old guard already drops letgo) and B4 as a look needs a TUI the implementer cannot see",
       "evidence": "S4 pushback"
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "pilot integrate refuses an evidence row whose kind differs from the slice file's; S4 B4 was a look the implementer could not do",
+      "evidence": "NOT integrated feat/idle-listen-s4: S4: B4 has no --trailer \"Evidence: B4 look: ...\""
     }
   ]
 }
