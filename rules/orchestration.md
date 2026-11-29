@@ -71,10 +71,9 @@ Parallelism is welcome. The middle ground is a ceiling on count and a rule about
   implementer up to five children; a QA agent up to three; an explorer none and
   a fundamentalist one, its evidence runner. A co-pilot holds the implementer, the fundamentalist, QA and
   the reviewers, all within the `yellow` half of `pilot budget`, itself
-  included. Helpers do not spawn. The type list inside the main
-  session's `Agent(...)` is inherited by every agent it spawns, so a type that list
-  omits cannot be reached by any child; the main session lists every agent the crew
-  names, and a crew agent's own permitted children are named in its prose.
+  included. Helpers do not spawn. The main session's `Agent(...)` type list is
+  inherited by every agent it spawns, so it lists every agent the crew names; a
+  crew agent's own permitted children are named in its prose.
 - **Nesting is two levels below the main session, three on the yellow lane: main,
   co-pilot, role agent, helper** at most; elsewhere orchestrator, role agent,
   helper.
@@ -143,7 +142,8 @@ report contradicts the code, the code wins.
   marker a plain literal checked against what the writer prints.
 - A subagent: it runs in the background; never wait on it, act on its completion
   notification, never its output file.
-- A test run: `run_in_background` and end the turn.
+- A test run: `run_in_background`; the main session ends the turn, a subagent
+  waits in-turn (`TaskOutput`, else `pilot wait-for`).
 - Exit 2 is a wake-up call: wait again, carry on or hand back. Each wait is a
   numbered report row, `wait <n> on <marker>: …`.
 - Before handing back, `TaskStop` each background wait you started, by id.
