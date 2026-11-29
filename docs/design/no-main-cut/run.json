@@ -9,19 +9,19 @@
   "slices": [
     {
       "slice": "S1",
-      "state": "integrated",
+      "state": "integrated (checks 35917a9: windows job cancelled by the next PR push; covered by ed53072's checks)",
       "branch": "feat/no-main-cut-s1",
       "worktree": "C:/Users/jrylk/Projects/pilot-feat-no-main-cut-s1"
     },
     {
       "slice": "S2",
-      "state": "pushed 492e6ed",
+      "state": "integrated",
       "branch": "feat/no-main-cut-s2",
       "worktree": "C:/Users/jrylk/Projects/pilot-feat-no-main-cut-s2"
     },
     {
       "slice": "S3",
-      "state": "pushed 1006643",
+      "state": "pushed 132c655",
       "after": [
         "S2"
       ],
@@ -36,13 +36,13 @@
     },
     {
       "slice": "S5",
-      "state": "implementing",
+      "state": "pushed f3aac03",
       "branch": "feat/no-main-cut-s5",
       "worktree": "C:/Users/jrylk/Projects/pilot-feat-no-main-cut-s5"
     },
     {
       "slice": "S6",
-      "state": "implementing",
+      "state": "pushed 24d377f",
       "branch": "feat/no-main-cut-s6",
       "worktree": "C:/Users/jrylk/Projects/pilot-feat-no-main-cut-s6"
     },
@@ -51,10 +51,16 @@
       "state": "implementing",
       "branch": "feat/no-main-cut-s7",
       "worktree": "C:/Users/jrylk/Projects/pilot-feat-no-main-cut-s7"
+    },
+    {
+      "slice": "S8",
+      "state": "implementing (added: concurrent gates race on the shared Rune build)",
+      "branch": "feat/no-main-cut-s8",
+      "worktree": "C:/Users/jrylk/Projects/pilot-feat-no-main-cut-s8"
     }
   ],
-  "next": "Co-pilot a4576f0cdee8b80dd live on itm_d3744f4b33c5: S1, S4 integrated; S2 integrating; S3 pushed 1006643 (after S2, may conflict with S4 in scripts/feature-pr.mjs); S5-S7 implementing. itm_2de40e68a480 closed moot. On hand-back: deck_ticket need, or post gate2 if no walkthrough/question names it.",
-  "updatedAt": "2026-11-29T02:28:38.848Z",
+  "next": "S5 integrating; then S3 132c655, S6 24d377f; S7, S8 (added) implementing; then the fundamentalist.",
+  "updatedAt": "2026-11-29T03:02:33.845Z",
   "friction": [
     {
       "agent": "architect",
@@ -160,6 +166,41 @@
       "kind": "drain",
       "what": "Blocked item carries no command text; pilot had to ask the co-pilot what was denied before answering the user",
       "size": 1
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "spawn and git ceilings pinned 0 above the count; any fixture-adding slice goes red and costs a second full suite",
+      "evidence": "spawns over 12673, git over 11477, exit 1 (S5)"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "test:quiet prints no exit code and its summary differs from node:test lines",
+      "evidence": "S5 read tests 5657 · pass 5625 · fail 0 from task output"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "context summary dropped the slice state; S5 rebuilt from nothing",
+      "evidence": "no S5 worktree or branch existed at the hello"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "every concurrent gate shares %LOCALAPPDATA%/pilot/rune-target; rune cargo test fails LNK1104 whenever another gate holds the deck exe",
+      "evidence": "S3 and S6 gates; it also hid the coverage figure behind &&"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "TaskStop on a background npm run test:quiet ended the shell but left node scripts/gate.mjs running; two gates interleaved in one log",
+      "evidence": "PID 16316 (S6)"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "in-turn wait took ~20 foreground waits capped at 170 s; longer foreground waits are moved to the background",
+      "evidence": "S6 report"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "S6 premise wrong: 399 failures did not reproduce; the coverage cell already named the branch",
+      "evidence": "tests 5652 pass 5620 fail 0, 0 no pilot branch name"
     }
   ]
 }
