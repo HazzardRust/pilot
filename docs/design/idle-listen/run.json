@@ -15,7 +15,7 @@
     },
     {
       "slice": "S2",
-      "state": "implementing: wip fbcde07, 12 Stop-gate tests red",
+      "state": "pushed e69e94b (integrating)",
       "after": [
         "S1"
       ],
@@ -24,7 +24,7 @@
     },
     {
       "slice": "S3",
-      "state": "pushed b67ec9f",
+      "state": "integrated, checks green at ebba8dd",
       "after": [
         "S1"
       ],
@@ -33,10 +33,12 @@
     },
     {
       "slice": "S4",
-      "state": "planned",
+      "state": "pushed af05837",
       "after": [
         "S3"
-      ]
+      ],
+      "branch": "feat/idle-listen-s4",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-idle-listen-s4"
     },
     {
       "slice": "S5",
@@ -47,8 +49,8 @@
       ]
     }
   ],
-  "next": "S3 pushed b67ec9ff, co-pilot a510a5a690a17d00f integrating (verify on origin/feat/idle-listen), then S4. S2 (a8f941f013006a53c) wip fbcde072: main assumed option A, inbox + held-handoff tests park a qa wait in setup, no hook opt-out; answer QUEUED to it, check it landed; needs full gate + fresh reviews. Amend slices/S2.md evidence line + owned files on feat. ADR needs a number.",
-  "updatedAt": "2026-11-29T09:14:16.594Z",
+  "next": "co-pilot: S2 integrating; S4 pushed af05837 (approve x2) integrates after S2's checks; then S5",
+  "updatedAt": "2026-11-29T09:48:00.309Z",
   "friction": [
     {
       "agent": "architect",
@@ -164,6 +166,36 @@
       "agent": "implementer S2",
       "what": "a compaction right after the worktree was created cost a re-read of brief and code",
       "evidence": "S2 report"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "S2's verification line ran only stop-gate.test.js (live-ticket repos); inbox and held-handoff idle setups went red only in the 15-min full gate",
+      "evidence": "12 regressions on dee9fd85"
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "main's and the co-pilot's answers to S2's question crossed; one round trip",
+      "evidence": "S2 asked both; co-pilot retracted"
+    },
+    {
+      "agent": "implementer S2",
+      "what": "main's answer and the co-pilot's crossed on the same question",
+      "evidence": "one retracted answer, one round trip"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "fact sheet took ~110 s and arrived after the implementer had read the files",
+      "evidence": "S4 report"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "the mod API has no headless probe script; S4 built one in the scratchpad",
+      "evidence": "B5 run"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "S4's B1 can never be red (old guard already drops letgo) and B4 as a look needs a TUI the implementer cannot see",
+      "evidence": "S4 pushback"
     }
   ]
 }
