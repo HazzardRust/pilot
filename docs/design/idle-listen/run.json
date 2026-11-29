@@ -1,0 +1,110 @@
+{
+  "slug": "idle-listen",
+  "feature": "idle-listen",
+  "ticket": "itm_02b157d11b64",
+  "branch": "feat/idle-listen",
+  "base": "hazzardrust-pilot",
+  "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-idle-listen",
+  "artefact": "docs/design/idle-listen/architecture.md",
+  "slices": [
+    {
+      "slice": "S1",
+      "state": "pushed f81f494 (integrating)",
+      "branch": "feat/idle-listen-s1",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-idle-listen-s1"
+    },
+    {
+      "slice": "S2",
+      "state": "planned",
+      "after": [
+        "S1"
+      ]
+    },
+    {
+      "slice": "S3",
+      "state": "planned",
+      "after": [
+        "S1"
+      ]
+    },
+    {
+      "slice": "S4",
+      "state": "planned",
+      "after": [
+        "S3"
+      ]
+    },
+    {
+      "slice": "S5",
+      "state": "planned",
+      "after": [
+        "S1",
+        "S4"
+      ]
+    }
+  ],
+  "next": "co-pilot: pilot integrate S1 running on feat/idle-listen at 87c00934; then pilot checks, pilot ready, S2 beside S3",
+  "updatedAt": "2026-11-29T08:31:29.830Z",
+  "friction": [
+    {
+      "agent": "architect",
+      "what": "deck/idle.mjs already exists as the deck's own idle exit; the new module nearly collided",
+      "evidence": "renamed deck/listen-idle.mjs"
+    },
+    {
+      "agent": "architect",
+      "what": "no recorded output shows mod timers fire while idle",
+      "evidence": "commits 9bdb885c, c3b4f06a, b6473a30 required the live check"
+    },
+    {
+      "agent": "co-pilot idle-listen",
+      "what": "handback-send-enforce hook forces a co-pilot hand-back each time its turn ends with a child live, so it cannot wait on an implementer",
+      "evidence": "two paused hand-backs in 15 min, S1 still building"
+    },
+    {
+      "agent": "implementer S1",
+      "what": "two tests compare the whole /api/record shape and deck/README.md lists every module; the slice named neither, so the first 15 min full gate was spent finding them",
+      "evidence": "mode-gone.test, record.test, deck-readme.test"
+    },
+    {
+      "agent": "implementer S1",
+      "what": "a stub-deck wait test exits 1 unless it imports ../testUtils.mjs; nothing says so",
+      "evidence": "about 4 probe runs"
+    },
+    {
+      "agent": "architect idle-listen",
+      "what": "the artefact shipped a retired word, so vocabulary-guard reds every slice's gate",
+      "evidence": "architecture.md:157 'task id', from f938ff5a"
+    },
+    {
+      "agent": "implementer S1",
+      "what": "its report went to main while the co-pilot it works for waited on it",
+      "evidence": "pilot relayed the whole report by SendMessage"
+    },
+    {
+      "agent": "implementer S1",
+      "what": "plan-drift.test fails when run alone, on base too",
+      "evidence": "no pilot branch name: run gh auth login"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "a stub-deck wait test must import ../testUtils.mjs or bearer() refuses the real store; undocumented",
+      "evidence": "4 probes to find"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "two whole-/api/record-shape tests (mode-gone, record) and deck/README.md were not named by the slice or fact sheet",
+      "evidence": "one wasted 15-min full gate on 3445daaf"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "retired word 'task' in architecture.md:157 from base reds vocabulary-guard for every slice",
+      "evidence": "vocabulary-guard.test red alone on f938ff5a"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "the guard test lives at scripts/test/vocabulary-guard.test.mjs, not test/ as my fix brief named",
+      "evidence": "first run: Could not find; one wasted call"
+    }
+  ]
+}
