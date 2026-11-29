@@ -23,8 +23,8 @@
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-steps-done-prune-s2"
     }
   ],
-  "next": "Checks green at 3c63355. S2 (993ec529) pilot integrate running in background. Then pilot checks, walkthrough (HTML deck port 4377 per S1 report; Rune per S2 report) + gate2 by pilot with integrate --trial sha, Verdict line per slice and a Gate line. Idle-listen signed, queued behind this ticket for the co-pilot lane.",
-  "updatedAt": "2026-11-29T07:36:35.739Z",
+  "next": "Gate2 itm_3cd505957101 posted (#170, 5944b29, checks green, trial clean), walkthrough itm_cfc38eef704f open. Wait on the press; on it spawn pilot-lander with the gate2 id, stop scratch deck (pilot deck --stop 4368), reply Findings: on the report. Gate1 itm_51b158efab9e open on itm_455ef96e9084. Then co-pilot the next implementing head.",
+  "updatedAt": "2026-11-29T08:04:14.100Z",
   "friction": [
     {
       "agent": "architect",
@@ -75,6 +75,21 @@
       "agent": "implementer S2",
       "what": "Pending.sent is private, so a test cannot assert press-once",
       "evidence": "B3 renamed, 'once' dropped"
+    },
+    {
+      "kind": "drain",
+      "what": "pilot integrate ran the full suite twice (~15 min each) on a 2-slice short path because the selection overflowed argv (38310 and 35569 characters, over 24000)",
+      "size": 2
+    },
+    {
+      "kind": "drain",
+      "what": "foreground integrate at a permission prompt left the pilot deaf to deck replies for 5 min; user asked why the deck was stuck",
+      "size": 1
+    },
+    {
+      "agent": "architect fundamentalist-extensibility",
+      "what": "no way to wait for main's verdict lines: pilot wait needs an item id, so it ended its run and was resumed by the queued message",
+      "evidence": "partial hand-back before gate1"
     }
   ]
 }
