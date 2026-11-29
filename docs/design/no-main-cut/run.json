@@ -54,13 +54,56 @@
     },
     {
       "slice": "S8",
-      "state": "pushed 9b69c6f",
+      "state": "integrated",
       "branch": "feat/no-main-cut-s8",
       "worktree": "C:/Users/jrylk/Projects/pilot-feat-no-main-cut-s8"
+    },
+    {
+      "slice": "no-main-cut",
+      "state": "fixing: principles fix round",
+      "branch": "feat/no-main-cut",
+      "pr": 169
+    },
+    {
+      "slice": "fix",
+      "state": "pushed 4f5c7cd",
+      "after": [
+        "S1",
+        "S2",
+        "S3",
+        "S4",
+        "S5",
+        "S6",
+        "S7",
+        "S8"
+      ],
+      "branch": "feat/no-main-cut-fix",
+      "worktree": "C:/Users/jrylk/Projects/pilot-feat-no-main-cut-fix"
     }
   ],
-  "next": "S7 integrated da53e400; integrate S8 9b69c6f; then base check and the fundamentalist.",
-  "updatedAt": "2026-11-29T03:42:01.580Z",
+  "findings": [
+    "kept: F1 simplify — drop the TaskOutput grant and its pins (absent in this Claude Code); the rule and the implementer name `pilot wait-for --timeout 2` (user answered itm_2443f300c74d)",
+    "kept: F1b needed — the evidence-runner gets the same in-turn wait in prose",
+    "kept: F2 simplify — revert the architect's unlisted Monitor grant",
+    "kept: F3 simplify — delete silentGit and the dead git args in stack-base.test.mjs",
+    "kept: F4 simplify — takeSlot gains a deadline and a label; holdBuild becomes its call",
+    "kept: F5 simplify — the copied sleepFor/sayOnStderr go with F4",
+    "dropped: F6 simplify — an eager pilotName brings back S3's reviewer MEDIUM: a live feat/ chain on a signed-out host with no env or config would throw",
+    "kept: F7 needed — test the merge-base refusal in landedOn",
+    "kept: F8 needed — test the holder naming after F4",
+    "kept: F9 needed — $FILES gets --diff-filter=d (spec 6)",
+    "kept: F10 needed — QA: mutation cell all timeouts under 15 Stryker runners; cap concurrency",
+    "kept: N1 simplify — inline firstStepOf",
+    "kept: N2 simplify — drop other features' spec references in closing-report.mjs",
+    "kept: N3 needed — S8.md lines 23-24 name their Interface symbols",
+    "dropped: N4 needed — glossary entries: the ADR carries the terms",
+    "kept: C1 consider — security-reviewer APPROVE; its timeout-message LOW folded into F4",
+    "dropped: C1a LOW — landedOn's swallowed fetch failure opens a draft PR at worst",
+    "dropped: C1b LOW — reused pid fails closed; F4's message names the lock file",
+    "dropped: C1c LOW — orphaned cargo after a hard-killed gate: rare, accepted"
+  ],
+  "next": "Integrate fix 4f5c7cd on feat/no-main-cut; then base check and send QA the tip.",
+  "updatedAt": "2026-11-29T04:56:49.726Z",
   "friction": [
     {
       "agent": "architect",
@@ -236,6 +279,31 @@
       "agent": "pilot-co-pilot",
       "what": "pilot checks reads PR-synchronize cancellations as red: every integration push cancels the previous sha's macos/windows jobs",
       "evidence": "checks red at 35917a9, e7c25aa, 7dd9d95: all cancelled, gate.yml cancel-in-progress on pull_request"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "rules/orchestration.md had 4 tokens of headroom; a one-line rewording took five measure-and-edit rounds",
+      "evidence": "3516 -> 3499 of 3500"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "eslint installed with no config, so lint is a no-op",
+      "evidence": "fix-round report"
+    },
+    {
+      "agent": "pilot-fundamentalist",
+      "what": "evidence-runner handed back before its background runs ended; rows came after two asks and ~20 min of waits",
+      "evidence": "principles review friction"
+    },
+    {
+      "agent": "pilot-fundamentalist",
+      "what": "the runner reads its table from the installed plugin, so a feature's runner fix cannot be exercised before install",
+      "evidence": "mutation cell ran 0.9.11's table: no pilot branch name"
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "mutation cell all timeouts under 15 Stryker runners",
+      "evidence": "300/3534 tested (0 survived, 300 timed out)"
     }
   ]
 }
