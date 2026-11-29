@@ -47,6 +47,9 @@
  *
  * Since idle-main-lane (ADR 0123) it also refuses, once per stop, a turn ending with the main
  * lane idle and a red or green ticket queued, in the daemon's words (`/api/record` `lanes.refusal`).
+ *
+ * Since idle-listen it holds, once per stop, an idle pilot with no wait parked before its let-go time
+ * (`/api/record` `idle` and `listening`), re-reading once after 3 s so a wait started in the same turn has parked.
  */
 
 'use strict';
@@ -241,6 +244,37 @@ async function laneRefusal(dir) {
   }
 }
 
+/** The idle hold's refusal (idle-listen spec 2). */
+const IDLE_REASON = 'idle: no pilot wait is listening; start one background `pilot wait`';
+
+/**
+ * How long the idle hold waits before its one re-read (idle-listen L8): a background `pilot wait` started in the
+ * same turn has not parked yet when the turn ends, and without the re-read every correct idle turn end blocks.
+ */
+const IDLE_REREAD_MS = 3000;
+
+/**
+ * Whether `dir`'s pilot is idle, before its let-go time, with no wait parked: `/api/record`'s `idle` and
+ * `listening`. Only an explicit `listening: false` counts, so a daemon that does not serve it holds nothing.
+ */
+async function idleUnheard(dir) {
+  const answer = await deck.record(dir);
+  const idle = answer && answer.idle;
+  const letGoAt = idle && typeof idle.letGoAt === 'string' ? Date.parse(idle.letGoAt) : NaN;
+  return Boolean(idle && idle.idle === true && Date.now() < letGoAt && answer.listening === false);
+}
+
+/** The idle hold (idle-listen spec 2, L8): its reason, or '' when a wait parks inside the re-read or the deck fails. */
+async function idleHold(dir) {
+  try {
+    if (typeof dir !== 'string' || dir === '' || !(await idleUnheard(dir))) return '';
+    await sleep(IDLE_REREAD_MS);
+    return (await idleUnheard(dir)) ? IDLE_REASON : '';
+  } catch (err) {
+    return ''; // a deck that does not answer never traps the pilot
+  }
+}
+
 /**
  * The claim that makes "you are still waiting on this" something said once per
  * thread rather than once per turn.
@@ -338,6 +372,9 @@ async function run(input) {
       laneRead = true;
       const refusal = await laneRefusal(dir);
       if (refusal) return { decision: 'block', reason: clip(refusal, MAX_REASON_CHARS) };
+      // An idle pilot with no wait parked before its let-go time (idle-listen spec 2): after the lane refusal, once.
+      const unheard = await idleHold(dir);
+      if (unheard) return { decision: 'block', reason: unheard };
     }
 
     // Only threads the pilot has not already been told about are worth waiting
