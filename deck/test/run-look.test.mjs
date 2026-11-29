@@ -15,10 +15,11 @@ import os from 'node:os';
 import path from 'node:path';
 
 import './no-open.mjs';
-import { sessionPid } from '../run-claim.mjs';
+import { noteIdle, sessionPid } from '../run-claim.mjs';
 import { look, main } from '../run-look.mjs';
 import { isAuthorized } from '../server-wait.mjs';
 import { ensureSecret, readSecret } from '../../hooks/lib/deck-secret.js';
+import { traceFile } from '../../hooks/lib/wrapper-log.js';
 
 const OURS = path.join(os.tmpdir(), 'pilot-look-repo');
 const PID = 4242;
@@ -192,14 +193,14 @@ test('cleared lets go without a marker', async (t) => {
   const claims = scratchHome(t);
   const handoff = handoffItem();
   stampPosted(claims, handoff.id);
-  fs.writeFileSync(path.join(claims, `idle-${handoff.id}.stamp`), new Date().toISOString()); // `pilot handoff --idle`
+  noteIdle(handoff.id); // what `pilot handoff --idle` leaves
   // No lane marker: a look that waited for one would answer `said` after the settle.
 
   const outcome = await look('cleared', { repo: OURS, id: handoff.id }, { ...session, settleMs: 50, read: async () => [handoff] });
 
   assert.deepEqual(outcome, { act: 'letgo', id: handoff.id });
   assert.equal(fs.readFileSync(path.join(claims, `posted-${PID}.stamp`), 'utf8'), handoff.id, 'the posted stamp is kept');
-  const trace = fs.readFileSync(path.join(claims, '..', '..', 'pilot', 'handoff-trace.jsonl'), 'utf8').split('\n').filter(Boolean).map((line) => JSON.parse(line));
+  const trace = fs.readFileSync(traceFile(), 'utf8').split('\n').filter(Boolean).map((line) => JSON.parse(line));
   assert.deepEqual(trace.map((row) => [row.step, row.item]), [['letgo', handoff.id]], 'one letgo row, no cleared or submitted row');
 });
 
