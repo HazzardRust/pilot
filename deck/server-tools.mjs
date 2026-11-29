@@ -646,7 +646,8 @@ function stoppableWait(repo) {
 function releaseWaits(body) {
   const repo = body?.repo;
   if (typeof repo !== 'string' || repo.trim() === '') throw new DeckRefusal('repo must be the path of the repository whose pilot wait was stopped');
-  const parked = [...(stoppable.get(repoKey(repo)) ?? [])];  for (const controller of parked) controller.abort();
+  const parked = [...(stoppable.get(repoKey(repo)) ?? [])];
+  for (const controller of parked) controller.abort();
   return { released: parked.length };
 }
 
@@ -685,7 +686,8 @@ async function runTool(name, args, signal) {
     if (markDelivered(replies, kind)) queueMicrotask(announceChange);
   };
   const stopper = kind === 'pilot' && repo !== null ? stoppableWait(repo) : null;
-  const ended = stopper === null ? signal : AbortSignal.any([signal, stopper.signal].filter(Boolean));  let waited;
+  const ended = stopper === null ? signal : AbortSignal.any([signal, stopper.signal].filter(Boolean));
+  let waited;
   try {
     waited = await waitForReplies({ since, timeoutMs, signal: ended, heard, take, untaken, fallback, parked: { kind, repo, item: only } });
   } finally {
