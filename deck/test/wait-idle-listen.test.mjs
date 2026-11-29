@@ -37,7 +37,7 @@ test('the record serves idle: its let-go time while nothing is live, none once a
   assert.ok(Date.parse(idle.since) >= Date.parse(ticket.postedAt), 'the clock starts at the newest activity');
 
   takeLive(ticket.id);
-  assert.deepEqual({ ...(await idleServed(base)), since: null }, { idle: false, since: null, letGoAt: null, limitMinutes: 60 });
+  assert.deepEqual({ ...(await idleServed(base)), since: null }, { idle: false, since: null, letGoAt: null, limitMinutes: 60, wakes: [] });
 });
 
 /** A stand-in deck answering the start-up check, `/api/record` with `record()`, and every park with nothing. */
