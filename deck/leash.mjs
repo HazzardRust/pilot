@@ -50,31 +50,7 @@ export function holdLeash(leash, onGone, { intervalMs = DEFAULT_INTERVAL_MS, ali
   return () => clearInterval(timer);
 }
 
-/**
- * One leash per `[pid, line]` whose pid is not null, all on one poll each; `onGone(line)` is called once, with the line
- * of the first to break (idle-listen S6). Returns stop(), which lets go of every one.
- */
-export function holdLeashes(held, onGone, options) {
-  let broke = false;
-  const once = (line) => () => {
-    if (broke) return;
-    broke = true;
-    onGone(line);
-  };
-  const stops = held.filter(([pid]) => pid !== null).map(([pid, line]) => holdLeash({ pid, paths: [] }, once(line), options));
-  return () => stops.forEach((stop) => stop());
-}
-
 /** The session's pid from `CLAUDE_PID` (L3), or null when it is not a positive integer. */
 export function sessionPid(env) {
   return positiveInt(env.CLAUDE_PID);
-}
-
-/**
- * The pid a process was started by, to leash on (idle-listen S6), or null when it is no such pid: 1 is init, which a
- * POSIX orphan is already handed to and which never exits, so a leash on it would hold nothing.
- */
-export function parentPid(ppid) {
-  const pid = positiveInt(ppid);
-  return pid === 1 ? null : pid;
 }

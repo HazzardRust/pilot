@@ -40,7 +40,7 @@ import { answerOpen } from './launch.mjs';
 import { openDeck } from './open.mjs';
 import { selectItems } from './read.mjs';
 import { sameRepo } from './runs.mjs';
-import { WRITING_TOOLS, readLimit, runTool } from './server-tools.mjs';
+import { WRITING_TOOLS, readLimit, releaseWaits, runTool } from './server-tools.mjs';
 import {
   THREAD_PATH, UI_ASSETS, UnsupportedMediaType, announceChange, armHandoffs, backPath, browserCount,
   deckGuard, isAuthorized, isOwnHost, isTrustedOrigin, landRefusal, landRefusedPress, readFormBody, readJsonBody,
@@ -721,6 +721,8 @@ async function route(request, response, open, start, land, exit, guard) {
     announceChange();
     return sendJson(response, 200, { released });
   }
+  // The TaskStop hook's let-go of a stopped `pilot wait` (idle-listen S6): its body is `releaseWaits`, behind the bearer.
+  if (isWrite && pathname === '/api/release-wait') return sendJson(response, 200, releaseWaits(await readJsonBody(request)));
 
   if (isWrite && pathname === '/api/tool') {
     const { name, arguments: args } = await readJsonBody(request);

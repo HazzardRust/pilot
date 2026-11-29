@@ -96,6 +96,18 @@
         ],
         "description": "One process after every tool call: a reply waiting on the deck, and a plan usage limit about to be spent",
         "id": "post:any:post-tool"
+      },
+      {
+        "matcher": "^TaskStop$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/release-wait.js\"",
+            "timeout": 5
+          }
+        ],
+        "description": "A background pilot wait stopped by TaskStop lets go of its parked request: posts the release for this repository, so listening reads false; prints nothing, fails open (idle-listen S6)",
+        "id": "post:taskstop:release-wait"
       }
     ],
     "PermissionRequest": [

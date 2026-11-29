@@ -12,7 +12,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import './no-open.mjs';
-import { holdLeash, holdLeashes, leashFrom, parentPid, sessionPid } from '../leash.mjs';
+import { holdLeash, leashFrom, sessionPid } from '../leash.mjs';
 
 const DAEMON_FILE = path.join('deck', 'daemon.mjs');
 
@@ -54,22 +54,6 @@ test('a gone pid or path calls onGone once', async () => {
 test('sessionPid reads CLAUDE_PID when it is a positive integer', () => {
   assert.equal(sessionPid({ CLAUDE_PID: '1234' }), 1234);
   for (const CLAUDE_PID of [undefined, '', '0', '-3', '1.5', 'abc']) assert.equal(sessionPid({ CLAUDE_PID }), null);
-});
-
-test('parentPid leashes a positive pid other than init', () => {
-  assert.equal(parentPid(4242), 4242);
-  for (const ppid of [undefined, 0, 1, -3, 1.5]) assert.equal(parentPid(ppid), null);
-});
-
-test('holdLeashes skips a null pid and calls onGone once, with the first line', async () => {
-  const calls = [];
-  const asked = [];
-  const alive = (pid) => { asked.push(pid); return false; };
-  const stop = holdLeashes([[null, 'none'], [7, 'seven'], [8, 'eight']], (line) => calls.push(line), { intervalMs: 5, alive });
-  await new Promise((resolve) => setTimeout(resolve, 100));
-  stop();
-  assert.deepEqual(calls, ['seven']);
-  assert.ok(!asked.includes(null), 'a null pid is never polled');
 });
 
 const DAEMON = path.resolve('deck', 'daemon.mjs');

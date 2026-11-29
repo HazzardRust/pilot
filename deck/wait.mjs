@@ -19,9 +19,9 @@
  *
  * A wait started by a session holds a leash on it (`CLAUDE_PID`, process-gc L1, L3): when the
  * session exits, the parked request is hung up, so the deck takes nothing for it, and the wait
- * says `NO SESSION: <pid> has exited` and exits 0 rather than living out its timeout. It holds one
- * on its parent too (idle-listen S6), since stopping a background wait ends its shell and not this
- * process: the parent gone, it says `NO PARENT: <pid> has exited` and goes the same way.
+ * says `NO SESSION: <pid> has exited` and exits 0 rather than living out its timeout. A pilot wait
+ * stopped by TaskStop, whose node a Windows shell orphans, is released by the TaskStop hook
+ * (idle-listen S6): the deck answers it `stopped`, and it says `STOPPED: released by TaskStop`.
  *
  * Never a silent hang: a deck that will not answer is one line on stderr and
  * exit 1, and a timeout with nobody replying is exit 0 with a line saying so —
@@ -35,7 +35,7 @@ import path from 'node:path';
 import { bearer } from '../hooks/lib/deck-secret.js';
 import { OWNER_KINDS, sameRepo } from './items.mjs';
 import { BLOCKED_LIST, LANE_LINES } from './lanes.mjs';
-import { holdLeashes, parentPid, sessionPid } from './leash.mjs';
+import { holdLeash, sessionPid } from './leash.mjs';
 import { startMemoryLog } from './memory.mjs';
 import { OWED_WHY } from './owed.mjs';
 import { MAX_POLL_MS, deckUrl } from './tools.mjs';
@@ -221,7 +221,7 @@ const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
  * The subcommand: block this process (never the user's terminal — it is
  * started with `run_in_background`) until a reply `kind` owns lands for this
  * repository, the timeout passes, the deck stops answering, or the `session`
- * or `parent` pid exits (null: no leash on it). Answers the exit code.
+ * pid exits (null: no session, no leash). Answers the exit code.
  */
 export async function wait({
   cwd = process.cwd(),
@@ -231,7 +231,6 @@ export async function wait({
   timeoutMinutes = DEFAULT_TIMEOUT_MINUTES,
   pollMs = POLL_MS,
   session = null,
-  parent = null,
   alive,
   say = (line) => process.stdout.write(line),
   warn = (line) => process.stderr.write(line),
@@ -282,15 +281,11 @@ export async function wait({
     idleLetGo = record.letGo;
   };
 
-  // The leashes (L1, L3; idle-listen S6): the session's pid or the parent's exiting hangs up the parked request, so the
-  // deck takes nothing for it. The parent is the shell a background wait runs under: stopping the wait ends that shell,
-  // not this process, and the session lives on.
+  // The session's leash (L1, L3): its pid exiting hangs up the parked request, so the deck takes nothing for it.
   const gone = new AbortController();
-  let why = '';
-  const held = [[session, `NO SESSION: ${session} has exited\n`], [parent, `NO PARENT: ${parent} has exited\n`]];
-  const letGo = holdLeashes(held, (line) => { why = line; gone.abort(); }, { alive });
+  const letGo = session === null ? () => {} : holdLeash({ pid: session, paths: [] }, () => gone.abort(), { alive });
   const noSession = () => {
-    say(why);
+    say(`NO SESSION: ${session} has exited\n`);
     return 0;
   };
   try {
@@ -324,6 +319,10 @@ export async function wait({
       const replies = Array.isArray(waited?.replies) ? waited.replies : [];
       for (const reply of replies) say(printed(reply));
       if (replies.length) return 0;
+      if (waited?.stopped === true) {
+        say('STOPPED: released by TaskStop\n');
+        return 0;
+      }
       // A wait the deck answered early with nothing (its socket closed) is asked again, not spun on.
       if (Date.now() < deadline) await pause(Math.min(10, Math.max(0, deadline - Date.now())));
     }
@@ -362,10 +361,9 @@ export function parseArgs(argv) {
 
 /**
  * `pilot wait`'s entry point from `bin/pilot.mjs`. Answers the exit code. A test passes its own
- * `env`, `parent` and `alive` probe; the leash is on `CLAUDE_PID` when it is a pid, and on the parent
- * pid this process was started by (`process.ppid`, read once here, since an orphan's is re-pointed on POSIX).
+ * `env` and `alive` probe; the leash is on `CLAUDE_PID` when it is a pid, and there is none otherwise.
  */
-export async function main(argv, { env = process.env, parent = process.ppid, alive } = {}) {
+export async function main(argv, { env = process.env, alive } = {}) {
   const parsed = parseArgs(argv);
   if (parsed.error) {
     process.stderr.write(`pilot wait: ${parsed.error}\n${USAGE}`);
@@ -373,5 +371,5 @@ export async function main(argv, { env = process.env, parent = process.ppid, ali
   }
   // Here and not in `wait()`, which the suite calls: a test wait writes no reading (L10).
   startMemoryLog('wait');
-  return wait({ ...parsed, session: sessionPid(env), parent: parentPid(parent), alive });
+  return wait({ ...parsed, session: sessionPid(env), alive });
 }

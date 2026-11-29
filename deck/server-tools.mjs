@@ -621,6 +621,35 @@ function holdsALane(repo, startedAt) {
   return [...stages, coPilot?.live === true ? coPilot.ticket : undefined].some((hand) => hand !== undefined && !handedOn.has(hand));
 }
 
+/**
+ * The pilot waits parked now, per repository, each by the controller a release aborts (idle-listen S6, rebuilt after
+ * QA): on Windows a background `pilot wait` stopped by TaskStop orphans its node, so the TaskStop hook asks for this.
+ */
+const stoppable = new Map();
+
+function stoppableWait(repo) {
+  const key = repoKey(repo);
+  const controller = new AbortController();
+  const waits = stoppable.get(key) ?? new Set();
+  stoppable.set(key, waits.add(controller));
+  const done = () => {
+    waits.delete(controller);
+    if (waits.size === 0 && stoppable.get(key) === waits) stoppable.delete(key);
+  };
+  return { signal: controller.signal, done };
+}
+
+/**
+ * `POST /api/release-wait {repo}`: every pilot wait parked for `repo` is answered `stopped`, through the abort a
+ * client hang-up uses, so a reply is taken in the same pass that answers it or left for the next wait. Logs nothing.
+ */
+function releaseWaits(body) {
+  const repo = body?.repo;
+  if (typeof repo !== 'string' || repo.trim() === '') throw new DeckRefusal('repo must be the path of the repository whose pilot wait was stopped');
+  const parked = [...(stoppable.get(repoKey(repo)) ?? [])];  for (const controller of parked) controller.abort();
+  return { released: parked.length };
+}
+
 /** Every tool, including the one that parks. `signal` is the client hanging up. */
 async function runTool(name, args, signal) {
   if (name !== 'deck_wait') return callTool(name, args);
@@ -655,13 +684,17 @@ async function runTool(name, args, signal) {
   const take = (replies) => {
     if (markDelivered(replies, kind)) queueMicrotask(announceChange);
   };
-  let waited;
+  const stopper = kind === 'pilot' && repo !== null ? stoppableWait(repo) : null;
+  const ended = stopper === null ? signal : AbortSignal.any([signal, stopper.signal].filter(Boolean));  let waited;
   try {
-    waited = await waitForReplies({ since, timeoutMs, signal, heard, take, untaken, fallback, parked: { kind, repo, item: only } });
+    waited = await waitForReplies({ since, timeoutMs, signal: ended, heard, take, untaken, fallback, parked: { kind, repo, item: only } });
   } finally {
+    stopper?.done();
     release();
     if (repo !== null) noteActive({ cwd: repo, kind });
   }
+  // A released wait says so beside nothing taken (S6): never a reply, never LET GO.
+  if (stopper?.signal.aborted && waited.replies.length === 0) waited = { ...waited, stopped: true };
   // A reply on a parked green ticket's walkthrough names the ticket, whose record's qa refs say where to resume.
   const items = listItems();
   waited = { ...waited, replies: waited.replies.map((reply) => {
@@ -671,4 +704,4 @@ async function runTool(name, args, signal) {
   return asText(JSON.stringify(waited, null, 2));
 }
 
-export { WRITING_TOOLS, readLimit, runTool };
+export { WRITING_TOOLS, readLimit, releaseWaits, runTool };

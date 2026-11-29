@@ -163,6 +163,9 @@ const health = function () { return request('GET', '/api/health'); };
  */
 const agents = function (heartbeat) { return request('POST', '/api/agents', heartbeat); };
 
+/** `POST /api/release-wait`: a stopped `pilot wait`'s parked pilot waits in `repo` let go (idle-listen S6). */
+const releaseWait = function (repo) { return request('POST', '/api/release-wait', { repo: repo }); };
+
 /**
  * `GET /api/runs?live=1`: which sessions the deck believes are pilot sessions,
  * for `isOnDeck` below to ask its identity question against. The plain
@@ -760,6 +763,7 @@ module.exports = {
   readState: readState,
   record: record,
   recordPosted: recordPosted,
+  releaseWait: releaseWait,
   release: release,
   repoKey: repoKey,
   post: post,
