@@ -15,7 +15,7 @@
     },
     {
       "slice": "S2",
-      "state": "implementing",
+      "state": "integrated",
       "after": [
         "S1"
       ],
@@ -23,8 +23,8 @@
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-steps-done-prune-s2"
     }
   ],
-  "next": "S1 integrate running in background (b78xyvasl) into feat/steps-done-prune; on pass pilot checks, send S2's implementer (ad30441064f542711, branched from S1 tip 83759387) the new tip to rebase. Then integrate S2, post walkthrough + gate2 with integrate --trial sha. Idle-listen gate1 itm_21a30d62cbd5 waits on Sign off; yellow lane held by steps-done-prune.",
-  "updatedAt": "2026-11-29T07:15:53.271Z",
+  "next": "Checks green at 3c63355. S2 (993ec529) pilot integrate running in background. Then pilot checks, walkthrough (HTML deck port 4377 per S1 report; Rune per S2 report) + gate2 by pilot with integrate --trial sha, Verdict line per slice and a Gate line. Idle-listen signed, queued behind this ticket for the co-pilot lane.",
+  "updatedAt": "2026-11-29T07:36:35.739Z",
   "friction": [
     {
       "agent": "architect",
@@ -65,6 +65,16 @@
       "agent": "implementer S1",
       "what": "brief.md names slice/<slug>-s<n> while the dispatch names feat/<slug>-s<n>",
       "evidence": "pushed feat/steps-done-prune-s1"
+    },
+    {
+      "agent": "implementer S2",
+      "what": "cargo test about 4 minutes cold; first run compiled the whole Rune dependency tree",
+      "evidence": "S2 report"
+    },
+    {
+      "agent": "implementer S2",
+      "what": "Pending.sent is private, so a test cannot assert press-once",
+      "evidence": "B3 renamed, 'once' dropped"
     }
   ]
 }
