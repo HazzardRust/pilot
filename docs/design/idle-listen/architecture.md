@@ -119,7 +119,7 @@ The run's ADR is `docs/adr/NNNN-idle-listen.md` (S1).
   Tradeoff: a terminal closed by hand stays down until Start is pressed. Rejected: on a wake, the deck opens a
   visible window through `/start-session`. That works with the terminal closed, but it is a process start on a deck
   event rather than a press, which ADR 0050 rules out, and it opens a second window if the first still lives.
-  *assumed*, posted as `itm_4e14911edbc7`.
+  *assumed*, posted as `itm_4e14911edbc7`. Answer: "Same terminal's mod (default)", the default as written.
 - **A2 Open pilot-posted items do not extend listening past the hour.** Their threads ride in the idle hand-off,
   and a reply on one wakes a fresh context. Tradeoff: a reply after the hour costs a fresh context of about 90 s.
   Rejected: listening while any item awaits, which never lets go overnight. *assumed*, not posted (main).
