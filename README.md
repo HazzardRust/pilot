@@ -89,7 +89,7 @@ Model and harness agnosticity is the intent for later; today Pilot is built on C
 
 - **Day and night**: red planning and green concluding need you, yellow implementing does not, so a burst of planning feeds a long stretch away from the keyboard.
 - **Chain of command**: the pilot keeps the big picture; the co-pilot, the role agents and their helpers each work a level of detail below it and report back up the chain.
-- **Principles review**: once per feature an Opus fundamentalist argues against the finished design, subtraction first, judging modularity, minimalism, readability, maintainability and scalability by the literature (Parnas, Ousterhout, Beck, Fowler, Lehman), on measured coverage, mutation, complexity and duplication.
+- **Principles review**: once per feature an Opus fundamentalist argues against the finished design, subtraction first, judging modularity, minimalism, readability, maintainability, scalability and extensibility by the literature (Parnas, Ousterhout, Beck, Fowler, Lehman), on measured coverage, mutation, complexity and duplication.
 - **Three lanes**: a planning, an implementing and a concluding ticket run at once, so the next feature is planned while this one is built.
 - **Walkthroughs**: Where ever a user only step is needed - reviewing user facing features, configuring cloud environments, permission blocked steps - the pilot presents a step by step walkthrough on how to do it.
 - **Co-pilot**: builds a signed ticket in the background, slice by slice, while the pilot plans the next.
