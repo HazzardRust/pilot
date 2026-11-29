@@ -28,7 +28,6 @@ A run needs only `pilot start`; the rest is what the agents call under it. Who r
 | `pilot pr --ticket <itm_id>` | the deck | after a gate1, each `deck_status` of its ticket, and QA's walkthrough or gate2 comment, to open or update the feature PR and QA's one comment on it |
 | `pilot land` | the deck | after your Gate 2 Sign off, to merge only the feature into your pilot branch (no sync) and keep one open release PR from your pilot branch to main: `main gets pilot: #<n>`; a run cut from main before ADR 0231 has its open PR moved onto your pilot branch first (`retarget #<n> to <pilot>`), so the landing push merges it |
 | `pilot sync` | the pilot | at a ticket's take (or by hand), never inside a landing, to take the default branch into your pilot branch |
-| `pilot restack` | the pilot, and you | at a ticket's take after `pilot sync`, and by hand after you merge a feature PR, to retarget each open feature PR to its base and merge that base forward; after a squash, a leased rebase of a landed feature. Exit 3 names a conflict for the lander |
 | `pilot handoff` | the pilot | when its context is full |
 | `pilot landing <gate2-id>` | whoever wants to watch it, in the background | after your Gate 2 Sign off; waits for the deck's landing and prints how it went |
 
@@ -71,9 +70,9 @@ A repository with no `test:changed` script, or one tested by `git config pilot.t
 ## Your pilot branch
 
 Gate 2 lands on your pilot branch, `<login>-pilot`, never on a branch shared with another user, so two people on
-one remote each land on their own line and `pilot restack` retargets only your own PRs.
+one remote each land on their own line.
 
-- **Derivation.** The first `pilot base`, `pilot sync`, `pilot land`, `pilot restack` or `pilot doctor` in a
+- **Derivation.** The first `pilot base`, `pilot sync`, `pilot land` or `pilot doctor` in a
   repository reads your login from the host CLI (`gh api user`, or `glab api user` under `gitlab`), lower-cases it
   and appends `-pilot`: `HazzardRust` becomes `hazzardrust-pilot`. A login git would not take as a branch name as it
   stands is refused, never cleaned into one.
@@ -85,8 +84,8 @@ one remote each land on their own line and `pilot restack` retargets only your o
   `git config pilot.branch <name>-pilot`. `pilot doctor` shows the name and where it came from, and warns, never
   switches, when the signed-in account's `<login>-pilot` is not the stored name.
 - **The move.** In a repository that has the legacy branch `pilot` and no `*-pilot` branch on `origin`, the first
-  `pilot base` creates your pilot branch at `pilot`'s tip. `pilot restack` then retargets your open feature PRs
-  whose base is `pilot` to it. Run records with that base, and landings made before the move, read as yours. A second
+  `pilot base` creates your pilot branch at `pilot`'s tip. Each feature PR whose base is `pilot` is
+  retargeted to it on its run's next status write. Run records with that base, and landings made before the move, read as yours. A second
   user joining after the move starts from the default branch's tip, never from the stale `pilot`.
 - **Deleting `pilot`.** Nothing writes, moves or deletes `pilot`: it is left for you to delete, on the host and in
   each clone, once your open PRs show their new base. Until then it is read only.

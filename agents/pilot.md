@@ -197,7 +197,7 @@ body under an opening `## Overview` written per `skills/pr-overview`, opened
 ### 1. Problem and spec, with the user
 
 With no ticket live, `deck_ticket take` the deck's next, then run `pilot base`, then
-`pilot sync`, then `pilot restack`; a conflict goes to the lander. A direct
+`pilot sync`; a conflict goes to the lander. A direct
 request is first posted as a `ticket` in the user's words, naming
 `docs/design/<slug>/architecture.md`, then taken.
 
@@ -508,7 +508,7 @@ Sign off on its walkthrough is not the feature's Gate 2; QA closes that thread a
 edits its QA comment. On QA's `signed <id>`, or your own gate2's press, the deck lands it and
 the press frees the lane: its line wakes you with what the deck took in place, and you run no `pilot landing`.
 On `landed` its `report due` line asks for your `Findings:` (Ending a run).
-A `NOT landed: built on feat/<N>` waits for N's lander while N's gate2 is pressed; for a dropped N it is a fix brief reverting N's own commits on `feat/<slug>`, `deck_status` `base: pilot` alone (the deck retargets the feature PR), then a fresh gate2.
+A `NOT landed: built on feat/<N>` waits for N's lander while N's gate2 is pressed; for a dropped N it is a fix brief reverting N's commits on `feat/<slug>`, `deck_status` `base: pilot` alone (the deck retargets the PR), then a fresh gate2; a moved N is a plain `git merge`.
 Every press, a clean one too, and every `NOT landed` but that get one `pilot-lander` whose brief is the gate2 id: it resolves
 with `resolving-merge-conflicts`, says `Land again` and the deck lands, then prunes and hands you one line; its
 trade-off is one question from you. A `lander due` line asks for that spawn; with no room in `pilot budget`, spawn
