@@ -181,6 +181,40 @@ test('no branch on origin is quiet', async (t) => {
   assert.deepEqual(said, [`no PR yet: origin has no feat/${SLUG}\n`]);
 });
 
+/** Pushes `branch` of the clone's origin as a base, holding `from`'s tip. */
+function pushBase(cwd, branch, from) {
+  gitAt(cwd, 'push', '-q', 'origin', `${from}:refs/heads/${branch}`);
+}
+
+test('a landed branch opens no PR', (t) => {
+  const cwd = repo(t);
+  pushBase(cwd, 'pilot', `feat/${SLUG}`); // feat/<slug> is merged into the base
+  const fake = fakeGh({ open: [] });
+  const out = syncFeaturePr({ host: fake.host, git: gitIn(cwd), record: record() });
+  assert.equal(fake.writes().filter((c) => c[1] === 'create').length, 0);
+  assert.deepEqual(out, { line: `no PR: feat/${SLUG} already on pilot`, wrote: 'none' });
+});
+
+test('an unlanded branch still opens one', (t) => {
+  const cwd = repo(t);
+  pushBase(cwd, 'pilot', `feat/${SLUG}`);
+  gitAt(cwd, 'commit', '-q', '--allow-empty', '-m', 'ahead');
+  gitAt(cwd, 'push', '-q', 'origin', `feat/${SLUG}`);
+  const fake = fakeGh({ open: [] });
+  const out = syncFeaturePr({ host: fake.host, git: gitIn(cwd), record: record() });
+  assert.equal(fake.writes().filter((c) => c[1] === 'create').length, 1);
+  assert.equal(out.wrote, 'created');
+});
+
+test('an open PR on a landed branch is still edited', (t) => {
+  const cwd = repo(t);
+  pushBase(cwd, 'pilot', `feat/${SLUG}`);
+  const fake = fakeGh({ open: [{ number: 7, body: 'stale', baseRefName: 'pilot' }] });
+  const out = syncFeaturePr({ host: fake.host, git: gitIn(cwd), record: record() });
+  assert.deepEqual(out, { line: 'feature PR #7 updated', number: 7, wrote: 'edited' });
+  assert.equal(fake.bodies[0], bodyOf());
+});
+
 test('a run remote other than origin opens nothing', (t) => {
   const cwd = repo(t);
   gitAt(cwd, 'remote', 'add', 'fork', gitAt(cwd, 'remote', 'get-url', 'origin'));
