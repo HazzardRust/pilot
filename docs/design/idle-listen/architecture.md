@@ -1,7 +1,7 @@
 # idle-listen: an idle pilot keeps listening an hour, then lets go and is woken by the deck
 
 Feature `idle-listen` · ticket `itm_02b157d11b64` · branch `design/idle-listen` from `origin/hazzardrust-pilot` 67bcc807 ·
-merge: none (`itm_9bcbb2b10648`) · builds on ADR 0183 (the hand-off mod), 0144 (owed threads), 0208 (hand-off trace)
+merge: none (`itm_9bcbb2b10648`) · grilling depth: forks (`itm_3907729852f1`) · spec 1-6 confirmed by main · builds on ADR 0183 (the hand-off mod), 0144 (owed threads), 0208 (hand-off trace)
 
 ## Overview
 
@@ -119,10 +119,10 @@ The run's ADR is `docs/adr/NNNN-idle-listen.md` (S1).
   Tradeoff: a terminal closed by hand stays down until Start is pressed. Rejected: on a wake, the deck opens a
   visible window through `/start-session`. That works with the terminal closed, but it is a process start on a deck
   event rather than a press, which ADR 0050 rules out, and it opens a second window if the first still lives.
-  *assumed*, posted.
+  *assumed*, posted as `itm_4e14911edbc7`.
 - **A2 Open pilot-posted items do not extend listening past the hour.** Their threads ride in the idle hand-off,
   and a reply on one wakes a fresh context. Tradeoff: a reply after the hour costs a fresh context of about 90 s.
-  Rejected: listening while any item awaits, which never lets go overnight. *assumed*, posted.
+  Rejected: listening while any item awaits, which never lets go overnight. *assumed*, not posted (main).
 
 ## 7. Out of scope
 
@@ -149,7 +149,7 @@ rests on one. So S4, the earlier slice, carries a live probe of it (S4 behaviour
 
 ## 9. Acceptance evidence
 
-In a scratch repository with the deck on a spare port and `PILOT_IDLE_MINUTES=3`, in one real session:
+QA environment (`itm_7d1b504d03df`, "Scratch repo + one real session"): a scratch repository, the deck on a spare port, `PILOT_IDLE_MINUTES=3`, one real pilot session:
 
 1. After a landing, the pilot's wait is up and the tab reads `listening`. A chat message is answered within 2 min (spec 1).
 2. Kill the wait by its task id: the next turn end is held with "start one background `pilot wait`" (spec 2).
