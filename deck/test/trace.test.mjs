@@ -89,6 +89,18 @@ test('the 11-19 sequence reads as released with no grant', () => {
   assert.equal(seen.tail, 'waiting: granted, 1h05m');
 });
 
+test('an idle hand-off let go waits on woken, and once woken on handed (idle-listen S5)', () => {
+  const IDLE = 'itm_1d1e1d1e1d1e';
+  // As `deck/run-look.mjs` writes them: `step({ step, kind: HANDOFF_KIND, item })`.
+  const rows = [
+    { at: at('10:00:00'), step: 'posted', kind: 'handoff', item: IDLE },
+    { at: at('10:00:02'), step: 'letgo', kind: 'handoff', item: IDLE },
+  ];
+  assert.equal(timeline(rows, IDLE, Date.parse(at('10:05:02'))).tail, 'waiting: woken, 5m');
+  rows.push({ at: at('11:00:00'), step: 'woken', kind: 'handoff', item: IDLE });
+  assert.equal(timeline(rows, IDLE, Date.parse(at('11:01:00'))).tail, 'waiting: handed, 1m');
+});
+
 test('a resolved or failed hand-off is done', () => {
   const posted = { at: '2026-11-21T10:00:00.000Z', step: 'posted', kind: 'handoff', item: 'itm_bb' };
   for (const last of ['resolved', 'failed']) {
