@@ -1,0 +1,31 @@
+{
+  "slug": "fundamentalist-extensibility",
+  "feature": "Fundamentalist judges extensibility",
+  "ticket": "itm_455ef96e9084",
+  "branch": "feat/fundamentalist-extensibility",
+  "base": "hazzardrust-pilot",
+  "worktree": "C:/Users/jrylk/Projects/pilot-feat-fundamentalist-extensibility",
+  "artefact": "docs/design/fundamentalist-extensibility/architecture.md",
+  "slices": [
+    {
+      "slice": "S1",
+      "state": "integrated",
+      "branch": "feat/fundamentalist-extensibility-s1",
+      "worktree": "C:/Users/jrylk/Projects/pilot-feat-fundamentalist-extensibility-s1"
+    }
+  ],
+  "next": "Short path, PR #172. S1 pushed fa9fb07d (typescript + security approve, gate 5647/0 fail); pilot integrate running in the feat worktree. Then pilot checks <sha7> --wait, pilot integrate --trial, post gate2 myself (surface false, no walkthrough). itm_02b157d11b64 is green: QA a8cc5316ff481c47a holds walkthrough itm_bda77cf02883.",
+  "updatedAt": "2026-11-29T14:12:12.430Z",
+  "friction": [
+    {
+      "agent": "pilot-implementer",
+      "what": "node --test prints the spec reporter, not TAP; a ^ok/^not ok filter returned nothing",
+      "evidence": "one rerun of the red run"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "brief.md gate list names no separate type check, lint or build; had to infer npm test (gate.mjs) is all of them",
+      "evidence": "implementer report, S1"
+    }
+  ]
+}
