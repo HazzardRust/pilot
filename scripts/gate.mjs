@@ -98,10 +98,11 @@ const POLL_MS = 1_000;
  * 2026-11-28, tested-once S4 on 2d1c7c8: 12222 (node 845, git 11067, other 310) locally + Windows-CI delta 9/6, 12231 / 11073; S4's CI-reuse tests (test-cli-reuse) on S1, S3, S5, S6 and three base drift merges; S4's pins, superseded by S2's below.
  * 2026-11-28, tested-once S2 on a0b2e86: 12666 (node 845, git 11472, other 349) locally + Windows-CI delta 9/6, 12675 / 11478; S2's integrate-reuse (nine scratch-origin integrates, 390), the cargo-mark tests and QA's cargo-only reuse on S4's pins; S2's pins, superseded by the fix round's below.
  * 2026-11-28, tested-once fix round on 3c7734b: 12664 (node 844, git 11471, other 349) locally + Windows-CI delta 9/6, 12673 / 11477; QA's cargo-only reuse and its test gone, one tree read on integrate's miss path, one overflow test.
+ * 2026-11-29, no-main-cut S5 on 8918750: 12674 (node 845, git 11484, other 345) locally + Windows-CI delta 9/6, 12683 / 11490; S5's real-name and edges fixtures in worktrees-run-trees (two scratch origins, eight trees).
  */
-export const SPAWN_CEILING = 12673;
+export const SPAWN_CEILING = 12683;
 /** The most git processes a full suite may start (land-batching S7, S6, test-body-git S13, prune-worktrees, prune-run-trees, remote-run-branches); see the dated lines above. */
-export const GIT_CEILING = 11477;
+export const GIT_CEILING = 11490;
 /** The preload every node of the suite loads, so a grandchild's spawns count too. */
 const COUNTER = pathToFileURL(fileURLToPath(new URL('./count-spawns.mjs', import.meta.url))).href;
 
