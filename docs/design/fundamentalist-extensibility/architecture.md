@@ -47,10 +47,13 @@ None beyond the agreed spec.
 ## 6. Assumed decisions
 
 - **A1** Principle 6 wording grounds in the literature (Open-Closed, Meyer; Parnas on design for change; ISO/IEC 25010 modifiability) in the file's style. Tradeoff: citations add ~3 lines; rejected: no citation (breaks the file's "grounded in the literature" rule).
+  Verdict: stands — matches the file's cited style
 - **A2** The README and `description` are updated (spec 4), not left saying five. Tradeoff: two more files owned; rejected: leave them stale.
+  Verdict: stands — a found issue is built in the run
 - **A3** Slice model Opus, not Sonnet: `agents/` hits the security trigger, so `vertical-slicing` makes it Opus.
 
 red team: walked S1 behaviour 1 against the file; the weighing section's "symptom" rule already covers an extensibility finding (change amplification), so no edit there. Attacked: a second slice for README (shares no seam, 3 lines, rejected as a slice that tidies); the test colliding with `fundamentalist-terms.test.mjs` (disjoint file).
+  Verdict: stands — the repo's own rule for agents/ decides the model and the second reviewer
 
 ## 7. Out of scope
 
