@@ -60,13 +60,13 @@
     },
     {
       "slice": "no-main-cut",
-      "state": "fixing: principles fix round",
+      "state": "gate2 posted itm_699f8e35f8d6 at 9d218d8a; ready for concluding",
       "branch": "feat/no-main-cut",
       "pr": 169
     },
     {
       "slice": "fix",
-      "state": "pushed 4f5c7cd",
+      "state": "integrated",
       "after": [
         "S1",
         "S2",
@@ -82,74 +82,13 @@
     }
   ],
   "findings": [
-    "kept: F1 simplify — drop the TaskOutput grant and its pins (absent in this Claude Code); the rule and the implementer name `pilot wait-for --timeout 2` (user answered itm_2443f300c74d)",
-    "kept: F1b needed — the evidence-runner gets the same in-turn wait in prose",
-    "kept: F2 simplify — revert the architect's unlisted Monitor grant",
-    "kept: F3 simplify — delete silentGit and the dead git args in stack-base.test.mjs",
-    "kept: F4 simplify — takeSlot gains a deadline and a label; holdBuild becomes its call",
-    "kept: F5 simplify — the copied sleepFor/sayOnStderr go with F4",
-    "dropped: F6 simplify — an eager pilotName brings back S3's reviewer MEDIUM: a live feat/ chain on a signed-out host with no env or config would throw",
-    "kept: F7 needed — test the merge-base refusal in landedOn",
-    "kept: F8 needed — test the holder naming after F4",
-    "kept: F9 needed — $FILES gets --diff-filter=d (spec 6)",
-    "kept: F10 needed — QA: mutation cell all timeouts under 15 Stryker runners; cap concurrency",
-    "kept: N1 simplify — inline firstStepOf",
-    "kept: N2 simplify — drop other features' spec references in closing-report.mjs",
-    "kept: N3 needed — S8.md lines 23-24 name their Interface symbols",
-    "dropped: N4 needed — glossary entries: the ADR carries the terms",
-    "kept: C1 consider — security-reviewer APPROVE; its timeout-message LOW folded into F4",
-    "dropped: C1a LOW — landedOn's swallowed fetch failure opens a draft PR at worst",
-    "dropped: C1b LOW — reused pid fails closed; F4's message names the lock file",
-    "dropped: C1c LOW — orphaned cargo after a hard-killed gate: rare, accepted"
+    "kept: F1, F1b, F2, F3, F4, F5, F7, F8, F9, F10, N1, N2, N3, C1 — fixed in the fix round (+130 -117), C1 security-reviewer APPROVE",
+    "dropped: F6 — would bring back S3 reviewer's MEDIUM",
+    "dropped: N4, C1a, C1b, C1c — co-pilot's triage, reasons in run.json"
   ],
-  "next": "Integrate fix 4f5c7cd on feat/no-main-cut; then base check and send QA the tip.",
-  "updatedAt": "2026-11-29T04:56:49.726Z",
+  "next": "Co-pilot handed back; ticket green. QA's gate2 itm_699f8e35f8d6 at 9d218d8a (PR #169, surface false) waits on user's Sign off. On press: resume pilot-qa from the ticket's qa refs (worktree pilot-qa-no-main-cut), spawn pilot-lander with the gate2 id, then reply Findings: on the closing report. Four follow-ups not built are in friction.",
+  "updatedAt": "2026-11-29T05:41:46.395Z",
   "friction": [
-    {
-      "agent": "architect",
-      "what": "deck_post refused for missing Research: line; architect prompt does not name the rule",
-      "evidence": "first post of A1 and A2 refused"
-    },
-    {
-      "agent": "architect",
-      "what": "installed plugin cache pilot base still prints main after ADR 0231 landed",
-      "evidence": "base main 71a98d64"
-    },
-    {
-      "agent": "architect",
-      "what": "no TaskStop in architect toolset, cannot stop its own background wait",
-      "evidence": "wait on itm_2b408f8d80e2 left to expire"
-    },
-    {
-      "kind": "drain",
-      "what": "landing prune left 6 merged slice/fix worktrees; pilot removed them",
-      "size": 6
-    },
-    {
-      "agent": "architect",
-      "what": "hand-backs after the first SubagentHandback were refused silently, so the pilot never heard the handover stopped",
-      "evidence": "verdict message answered by nothing; gate1 came only after a SendMessage asking"
-    },
-    {
-      "kind": "drain",
-      "what": "deck idle notice fired on the ticket seconds after the co-pilot grant, before any co-pilot could be spawned",
-      "size": 1
-    },
-    {
-      "agent": "pilot-implementer",
-      "what": "suite not installed in a new slice worktree; npm ci check cost a step",
-      "evidence": "S4 report"
-    },
-    {
-      "agent": "pilot-implementer",
-      "what": "harness blocked a foreground sleep while waiting for the reviewer",
-      "evidence": "S4 report"
-    },
-    {
-      "agent": "pilot-implementer",
-      "what": "S1 Done line says spec-1 grep prints nothing, but B1/B2 fixtures must contain the matched strings",
-      "evidence": "deck/test/closing-main-pr.test.mjs:42,49"
-    },
     {
       "agent": "pilot-implementer",
       "what": "Edit after a sed view failed with File has not been read yet",
@@ -304,6 +243,51 @@
       "agent": "pilot-qa",
       "what": "mutation cell all timeouts under 15 Stryker runners",
       "evidence": "300/3534 tested (0 survived, 300 timed out)"
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "runGate's cargo step runs only when `which` is passed; the default prints no skip line",
+      "evidence": "rune-pair probe printed only selected 0 of 0, exit 0"
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "deck_post gate2 wants the spec-line table in body, not only comment",
+      "evidence": "2 refused posts"
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "gh-stub gives one reply.txt for every call",
+      "evidence": "pr create cannot get a URL while pr list gets []"
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "mutation cell mutates whole files: 3689 mutants, ~1% covered in 900 s",
+      "evidence": "48/3689 tested at 9d218d8"
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "no TaskOutput: waiting in-turn on children cost ~100 foreground pilot wait-for calls and context past the guard's advisory mark",
+      "evidence": "advisory at 261k tokens"
+    },
+    {
+      "agent": "co-pilot",
+      "what": "mutation cell mutates whole files, not changed lines",
+      "evidence": "3689 mutants, about 1% covered in 900 s"
+    },
+    {
+      "agent": "co-pilot",
+      "what": "pilot checks reads PR-push cancelled macos/windows jobs as red",
+      "evidence": "each later sha green: ed53072, 79e8c3e, 9d218d8"
+    },
+    {
+      "agent": "co-pilot",
+      "what": "pilot integrate rejects an evidence kind that carries a qualifier",
+      "evidence": "co-pilot hand-back"
+    },
+    {
+      "agent": "co-pilot",
+      "what": "runGate's cargo step stays silent when which is absent",
+      "evidence": "co-pilot hand-back"
     }
   ]
 }
