@@ -1099,7 +1099,7 @@ test('the fundamentalist spawns the runner and runs no tool itself', () => {
 
 test('the runner names six checks per stack and runs nothing outside the table', () => {
   // cheaper-crew S2 (L3 as amended on itm_16a6e9ba75e4): one command per check per stack,
-  // each with its cwd and no environment override (crew-refusals spec 1: the store's guard
+  // each with its cwd and no home or store override (crew-refusals spec 1: the store's guard
   // replaced the scratch home), and mutation never on the four modules that decide where state lives.
   const { header, rows } = runnerTable();
   assert.deepEqual(header, ['Check', ...RUNNER_STACKS], 'a column per stack');
@@ -1129,7 +1129,20 @@ test('the Node coverage cell fetches nothing', () => {
   assert.doesNotMatch(node, /\b(npx|uvx)\b/, 'the Node cell fetches nothing');
   assert.match(node, /NODE_V8_COVERAGE=/, "it measures with Node's own coverage");
   assert.match(node, /scripts\/diff-coverage\.mjs/, "it counts with the plugin's script");
+  // no-main-cut S6: a suite red on one step (a locked rune build) left no figure behind `&&`.
+  assert.match(node, /\$TEST; node /, 'it counts whatever the suite exits');
   others.forEach((cell, i) => assert.match(cell, /diff-cover\b/, `${RUNNER_STACKS[i + 1]} keeps its cell`));
+});
+
+test('the Node mutation cell runs its tests with the branch name the gate gives the suite', () => {
+  // no-main-cut S6 (spec 6, F7): Stryker's command runner is a bare `node --test`, never the gate, so
+  // without the name every test that resolves the pilot branch dies on `no pilot branch name`.
+  const { rows } = runnerTable();
+  const [, node] = rows.find((row) => row[0] === 'Diff mutation');
+  assert.match(node, /PILOT_BRANCH="\$\{PILOT_BRANCH:-pilot\}" /, "it sets PILOT_BRANCH as gateEnv does: the caller's, else pilot");
+  assert.doesNotMatch(node, /HOME=|USERPROFILE=|PILOT_DECK_DIR=/, 'and sets no home or store of its own');
+  // A run stopped at its `timeout 900` writes no report; the append-only progress lines are its count.
+  assert.match(node, /"progress-append-only"/, 'a stopped run still leaves a mutant count');
 });
 
 // --- coverage-install S1 (spec 1-3; L1-L3, A1): the runner is the one installer ---
