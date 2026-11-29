@@ -33,7 +33,7 @@ import { fillLanes } from './chain.mjs';
 import { HANDOFF_FAILED, KIND_CREW_HANDOFF, KIND_GATE2, KIND_HANDOFF, SIGN_OFF, chosenOf, isGate, liveTicketOf, ownerOf, repoKey } from './items.mjs';
 import { startLanding } from './landing.mjs';
 import { lanesOf } from './lanes.mjs';
-import { idleLimitMinutesOf, listenIdleOf } from './listen-idle.mjs';
+import { idleRecordOf } from './listen-idle.mjs';
 import { owedThreadsOf } from './owed.mjs';
 import { workSince } from './work.mjs';
 import { answerOpen } from './launch.mjs';
@@ -608,7 +608,7 @@ async function route(request, response, open, start, land, exit, guard) {
     const items = listItems();
     const coPilot = coPilotFor(query.get('repo'));
     const live = liveTicketOf(items, query.get('repo')) !== undefined || coPilot?.live === true;
-    const idle = listenIdleOf(items, query.get('repo'), Date.now(), { limitMs: idleLimitMinutesOf() * 60_000, live });
+    const idle = idleRecordOf(items, query.get('repo'), live); // its `wakes` are left untaken: nothing here marks a reply
     return sendJson(response, 200, {
       ...found, budget: budgetFor(query.get('repo')).main, coPilot, lanes: lanesOf(query.get('repo')),
       owed: owedThreadsOf(items, query.get('repo'), coPilot), work: workSince(items, query.get('repo')), idle,

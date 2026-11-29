@@ -8,7 +8,8 @@
  * would never reach the hour.
  */
 
-import { messagesOf, sameRepo } from './items.mjs';
+import { KIND_HANDOFF, isOpen, messagesOf, sameRepo } from './items.mjs';
+import { ownerFilter, repliesSince } from './store-runs.mjs';
 
 /** The idle limit (§4): the one-hour prompt cache, past which a context is read uncached anyway. In minutes. */
 export const IDLE_LIMIT_MINUTES = 60;
@@ -34,12 +35,32 @@ function newestOf(item) {
  * `isLiveCoPilot`), and `idle` is its negation. `since` is the newest `postedAt`, `repliedAt` or `resolvedAt` over
  * `repo`'s items, or null with none readable; `letGoAt` is `since + limitMs` while idle, and null while live or with no
  * `since`. `now` is the moment asked at, accepted so every caller asks the same question.
+ *
+ * `wakes` (idle-listen spec 5, 6) are the item ids of the replies a let-go session is woken by: of the caller's
+ * pilot-owned `replies`, those on `repo` still untaken and written after its newest open hand-off, the idle one the
+ * session let go at. None while live, so a live context, whose own wait takes its replies, starts no second one.
  */
-export function listenIdleOf(items, repo, now, { limitMs, live }) {
+export function listenIdleOf(items, repo, now, { limitMs, live, wakes: replies }) {
+  const mine = (Array.isArray(items) ? items : []).filter((item) => sameRepo(item?.repo, repo));
   // A fold, not a spread: a store's items are not bounded by an argument list's length.
-  const newest = (Array.isArray(items) ? items : []).reduce((at, item) => (sameRepo(item?.repo, repo) ? Math.max(at, newestOf(item)) : at), -Infinity);
+  const newest = mine.reduce((at, item) => Math.max(at, newestOf(item)), -Infinity);
   const since = Number.isFinite(newest) ? new Date(newest).toISOString() : null;
   const idle = live !== true;
   const letGoAt = idle && since !== null ? new Date(newest + limitMs).toISOString() : null;
-  return { idle, since, letGoAt, limitMinutes: limitMs / 60_000 };
+  return { idle, since, letGoAt, limitMinutes: limitMs / 60_000, wakes: idle ? wakesOf(mine, repo, replies) : [] };
+}
+
+/** The ids, once each, of `replies` untaken on `repo` since its newest open hand-off was posted. */
+function wakesOf(mine, repo, replies) {
+  const handoff = mine.filter((item) => item?.kind === KIND_HANDOFF && isOpen(item)).reduce((at, item) => Math.max(at, Date.parse(item.postedAt) || -Infinity), -Infinity);
+  if (!Number.isFinite(handoff) || !Array.isArray(replies)) return [];
+  // Untaken as `deck_wait --untaken` reads it: never handed over, on an open thread or a taken default.
+  const waking = (reply) => sameRepo(reply?.repo, repo) && !reply.deliveredAt && (reply.open === true || reply.default === true) && Date.parse(reply.repliedAt) > handoff;
+  return [...new Set(replies.filter(waking).map((reply) => reply.itemId))].filter((id) => typeof id === 'string');
+}
+
+/** `repo`'s listener state as `/api/record` serves it: the daemon's limit, and the replies the pilot's wait would hear. */
+export function idleRecordOf(items, repo, live) {
+  const wakes = repliesSince(0, Infinity).replies.filter(ownerFilter('pilot'));
+  return listenIdleOf(items, repo, Date.now(), { limitMs: idleLimitMinutesOf() * 60_000, live, wakes });
 }
