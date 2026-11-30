@@ -1,7 +1,7 @@
 # deck-view-worker: the deck builds its view in a worker, so a ping answers while views build
 
 Feature `deck-view-worker` · ticket `itm_8c7c61aa0bd5` · branch `design/deck-view-worker` from `origin/feat/deck-ui-keyboard-speed` 029dbeff ·
-merge: none (`itm_9fa427b84f51`, other surface; thread `itm_b03207a4237b`) · originating thread `itm_8362121c0a59` · builds on the Deck UI run's store snapshot (`docs/design/deck-ui-keyboard-speed/` A3), ADR 0024 (roster in daemon memory)
+merge: none (`itm_9fa427b84f51`, other surface; thread `itm_b03207a4237b`) · grilling depth: forks, *assumed* (`itm_6a0e8987d067` closed by the deck with no answer after 20 min) · originating thread `itm_8362121c0a59` · builds on the Deck UI run's store snapshot (`docs/design/deck-ui-keyboard-speed/` A3), ADR 0024 (roster in daemon memory)
 
 ## Overview
 
@@ -26,7 +26,7 @@ The daemon builds each view on its main thread, so while views are being built e
 | 6 | The worker reads the store directory the daemon is using right now, not the one it had when the worker started. | A test: two temp decks, one after the other in one process, each view shows only its own items. | 2 / 2 |
 | 7 | The worker never keeps a process alive. | `npm run test:quiet` exits by itself. A test closes the server after a view and the process ends. | exit 0, no timeout |
 
-*Assumed, held by main*: whether to build at all, now that the gap is 0.5 s → 100 ms rather than 10 s (`itm_146ec39e877b`); the QA environment (`itm_3c997ab71273`); grilling depth (`itm_6a0e8987d067`).
+*Assumed, held by main*: whether to build at all, now that the gap is 0.5 s → 100 ms rather than 10 s (`itm_146ec39e877b`); the QA environment (`itm_3c997ab71273`).
 
 ## 3. Findings
 
