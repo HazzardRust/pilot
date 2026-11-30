@@ -198,6 +198,7 @@ jobs:
     timeout-minutes: 15
     permissions:
       contents: write
+      actions: write
     env:
       GH_REPO: ${{ github.repository }}
       PRERELEASE: ${{ needs.plan.outputs.prerelease }}
@@ -253,6 +254,7 @@ jobs:
       # A push rejected because the branch moved is made once more on the new tip, only while that tip still
       # names this version (L4); never forced.
       - name: Commit the pin to the branch
+        id: pin
         if: needs.plan.outputs.commitPin == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
@@ -262,7 +264,8 @@ jobs:
           pin() {
             cp release.json deck/rune/release.json
             git add deck/rune/release.json
-            git diff --cached --quiet || git commit -m "chore(rune): pin the Rune deck for $TAG"
+            committed=false
+            git diff --cached --quiet || { git commit -m "chore(rune): pin the Rune deck for $TAG"; committed=true; }
           }
           pin
           if ! git push origin "HEAD:refs/heads/$BRANCH"; then
@@ -278,6 +281,15 @@ jobs:
           fi
           # A draft's tag is made at publish, on its target: the pin commit, so the tagged tree carries its pin.
           gh release edit "$TAG" --target "$(git rev-parse HEAD)"
+          echo "pushed=$committed" >> "$GITHUB_OUTPUT"
+
+      # A push by GITHUB_TOKEN starts no workflow, so the pin commit is gated by a dispatch (L5), and only a
+      # pin commit this run pushed: a run that committed nothing leaves the branch as its own push gated it.
+      - name: Run the gate on the pin commit
+        if: steps.pin.outputs.pushed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run gate.yml --ref "$BRANCH"
 
       - name: Publish the release
         env:
