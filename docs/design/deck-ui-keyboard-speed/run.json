@@ -38,7 +38,7 @@
     },
     {
       "slice": "S6 Hide all closing reports in the HTML deck",
-      "state": "pushed ac3b9f3 (fix: reports pin allows Hide all; 60/60); queued behind S8",
+      "state": "integrating ac3b9f3",
       "branch": "feat/deck-ui-keyboard-speed-s6",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-deck-ui-keyboard-speed-s6"
     },
@@ -53,24 +53,23 @@
     },
     {
       "slice": "S8 The launch test and the CLI agree on the Rune deck (added)",
-      "state": "integrating 76eade4 (typescript-reviewer approve with nits)",
+      "state": "integrated",
       "branch": "feat/deck-ui-keyboard-speed-s8",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-deck-ui-keyboard-speed-s8"
+    },
+    {
+      "slice": "S9 Tests fetch no Rune binary (added)",
+      "state": "pushed a1c3061; re-review APPROVE; queued behind S6, S3",
+      "after": [
+        "S8 The launch test and the CLI agree on the Rune deck (added)"
+      ],
+      "branch": "feat/deck-ui-keyboard-speed-s9",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-deck-ui-keyboard-speed-s9"
     }
   ],
-  "next": "integrate S8, then S6 (ac3b9f3), then S3 (ff90ea3); base check; fundamentalist",
-  "updatedAt": "2026-11-30T09:42:01.940Z",
+  "next": "S6 integrating; then S3 (ff90ea3), S9 (a1c3061); base check; fundamentalist",
+  "updatedAt": "2026-11-30T10:15:35.509Z",
   "friction": [
-    {
-      "agent": "pilot-architect",
-      "what": "deck files sit at the 800-line bar, so S1 can only make line-neutral swaps",
-      "evidence": "store-runs.mjs, server-wait.mjs, server-routes.mjs each 799 lines (deck/test/facades.test.mjs)"
-    },
-    {
-      "agent": "pilot-architect",
-      "what": "nothing in the repo times the view endpoint",
-      "evidence": "a 270 s measurement child with a scratch daemon was needed to find the cause"
-    },
     {
       "agent": "pilot-architect",
       "what": "pilot deck --help opened a deck window instead of printing help",
@@ -260,6 +259,16 @@
       "agent": "pilot:pilot-implementer",
       "what": "S8: npm run test:quiet printed nothing for about 8 minutes until the end",
       "evidence": "implementer report"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "S9: the reviewer ran beside the full gate, not before it, so its HIGH finding cost a second ~10 min gate",
+      "evidence": "first gate left deck/rune/target/fetched/pilot-deck-win32-x64.exe via secret-unprinted.test.mjs"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "S9: deck/rune/target/fetched is git-ignored, so a test's download leak shows only in ls, not git status",
+      "evidence": "implementer report"
     }
   ],
   "tests": [
@@ -307,6 +316,15 @@
       "exit": 1,
       "minutes": 8.91,
       "at": "2026-11-30T09:25:45.123Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/deck-ui-keyboard-speed",
+      "sha": "05d308566dca8c04047c267b0ef2a05f23d04941",
+      "scope": "full suite: selection is 34808 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 8.37,
+      "at": "2026-11-30T09:50:36.595Z"
     }
   ]
 }
