@@ -26,23 +26,25 @@
     },
     {
       "slice": "S4 Long lines end in \"…\", by a written rule",
-      "state": "pushed a7f23a0",
+      "state": "integrated",
       "branch": "feat/deck-ui-keyboard-speed-s4",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-deck-ui-keyboard-speed-s4"
     },
     {
       "slice": "S5 Hide all closing reports in the Rune deck",
-      "state": "implementing",
+      "state": "pushed 793faa6",
       "branch": "feat/deck-ui-keyboard-speed-s5",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-deck-ui-keyboard-speed-s5"
     },
     {
       "slice": "S6 Hide all closing reports in the HTML deck",
-      "state": "planned"
+      "state": "implementing",
+      "branch": "feat/deck-ui-keyboard-speed-s6",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-deck-ui-keyboard-speed-s6"
     },
     {
       "slice": "S7 A reply writes in one read (added)",
-      "state": "implementing",
+      "state": "pushed d43b793",
       "after": [
         "S1"
       ],
@@ -50,8 +52,8 @@
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-deck-ui-keyboard-speed-s7"
     }
   ],
-  "next": "S1, S2 integrated; S4 integrating (a7f23a0); S3, S5, S7 implementing; S6 next as a slot frees; then fundamentalist and QA.",
-  "updatedAt": "2026-11-30T08:14:00.788Z",
+  "next": "S1, S2, S4 integrated; S7 integrating (d43b793), then S5 (793faa6); S3, S6 implementing; then fundamentalist and QA. Note for QA: S5's B2 asserts notices present, not their count.",
+  "updatedAt": "2026-11-30T08:41:59.673Z",
   "friction": [
     {
       "agent": "pilot-architect",
@@ -162,6 +164,41 @@
       "agent": "pilot:pilot-implementer",
       "what": "S4: heredoc-append hook blocked first test edits",
       "evidence": "Edit/Write required"
+    },
+    {
+      "kind": "drain",
+      "what": "hand-off mod did not clear after pilot handoff; no log line in wrapper.log; pilot traced run-look.mjs by hand past the context mark",
+      "size": 8
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "S7: S1's claim that writeDeck dominated was untested; the profile put ~1.17 s/reply in announceChange (armHandoffs 8 reads ~790 ms, waits' uncached realpath of removed worktrees ~440 ms)",
+      "evidence": "--cpu-prof of the daemon under the bench, base fc3ca455"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "S7: the bench kills the daemon on Windows, so --cpu-prof writes nothing; a scratchpad copy stopping via a stop file was needed",
+      "evidence": "scratchpad/s7/bench-prof.mjs"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "S7: full gate 15 min with an empty log until the end; selection over argv limit",
+      "evidence": "'selection is 40473 characters of argv, over 24000; 15.08 min'"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "S7: bar (b) is wall-clock on a shared machine; timings swung 3-5x with other sessions at 100% CPU",
+      "evidence": "press-to-refetch 210 quiet vs 541-1116 loaded"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "S5: a live Rune shot of the reports pane took ~8 snap runs: each script run saves rail toggles and folds into the scratch prefs, and the reports panel is off by default under Chat and Status",
+      "evidence": "fixed by editing scratch rune-deck.json open_panels/folded_panels; ~15 min"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "S5: release build 7.7 min, first cargo test compile 3-4 min; 2-minute wait loops cost 4-5 calls per cargo run",
+      "evidence": "timings from the slice gate"
     }
   ],
   "tests": [
@@ -173,6 +210,15 @@
       "exit": 0,
       "minutes": 10.38,
       "at": "2026-11-30T08:00:52.703Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/deck-ui-keyboard-speed",
+      "sha": "5bc8ed32b396eec2de8bc7c25a4e7a1b9f778770",
+      "scope": "selected 73 of 708 test files since 5bc8ed3",
+      "exit": 0,
+      "minutes": 5.38,
+      "at": "2026-11-30T08:19:07.990Z"
     }
   ]
 }
