@@ -93,6 +93,7 @@ const usage = () => `pilot — the deck for piloted runs
                  temp directory, never the user's, showing that run record if named;
                  --seed-store starts it on a copy of a \`pilot store export\` bundle's store,
                  checked as an import checks it, its landings in flight read interrupted;
+                 its items still name the real repos, so a press there acts on them;
                  prints its url, pid, dir and open file
   pilot deck --stop <pid>
                  stop a scratch deck by the pid --scratch printed and remove its dir;

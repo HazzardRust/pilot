@@ -199,7 +199,10 @@ const MAX_BUNDLE_BYTES = 256 * 1024 * 1024;
  */
 function readStoreBundle(file) {
   try {
-    const size = fs.statSync(file).size;
+    const stat = fs.statSync(file);
+    // A pipe or device reports size 0 and could be read without end.
+    if (!stat.isFile()) throw new Error(`file: ${file} is not a regular file`);
+    const { size } = stat;
     if (size > MAX_BUNDLE_BYTES) throw new Error(`size: ${file} is ${size} bytes, over the bound of ${MAX_BUNDLE_BYTES}`);
     return unpackBundle(fs.readFileSync(file), { maxBytes: MAX_BUNDLE_BYTES });
   } catch (err) {
@@ -209,16 +212,19 @@ function readStoreBundle(file) {
 
 /**
  * The checked bundle's entries written into the fresh scratch `dir`, each refused unless it resolves under it. A
- * landing the source left running or queued reads interrupted, as `pilot store import` leaves it, so the scratch
- * deck never starts or adopts the user's landing.
+ * landing the source left running or queued reads interrupted, as `pilot store import` leaves it, and no run keeps a
+ * process (a pre-split `deck.json` may still name one, which the deck reads), so the scratch deck never starts or
+ * adopts the user's landing and never reaps the user's waits.
  */
 function writeStore(dir, { manifest, entries }) {
-  const deck = markGone(JSON.parse(entries.get('deck.json').toString('utf8')), manifest.host, new Date().toISOString());
+  const opened = markGone(JSON.parse(entries.get('deck.json').toString('utf8')), manifest.host, new Date().toISOString());
+  const unowned = ({ pid, session, lastSeenAt, ...run }) => run;
+  const deck = Array.isArray(opened.runs) ? { ...opened, runs: opened.runs.map((run) => (run && typeof run === 'object' ? unowned(run) : run)) } : opened;
   const seeded = new Map(entries).set('deck.json', Buffer.from(`${JSON.stringify(deck, null, 2)}\n`, 'utf8'));
   const root = path.resolve(dir);
   for (const [name, bytes] of seeded) {
     const to = path.resolve(root, ...name.split('/'));
-    if (!to.startsWith(`${root}${path.sep}`)) throw new Error(`--seed-store entry: ${JSON.stringify(name)} falls outside the scratch dir`);
+    if (!to.startsWith(`${root}${path.sep}`)) throw new Error(`--seed-store entry: ${printable(JSON.stringify(name))} falls outside the scratch dir`);
     fs.mkdirSync(path.dirname(to), { recursive: true });
     fs.writeFileSync(to, bytes, { flag: 'wx' });
   }

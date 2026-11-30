@@ -101,7 +101,7 @@ test('a record the deck refuses leaves no deck running', (t) => {
  * `--seed-store <bundle>` (debugging-workflow S3): a store with three items, made by a scratch deck's own API, copied
  * whole into `store` (which outlives that deck), and packed by `packBundle`, the writer `pilot store export` uses.
  */
-async function exportedStore(t) {
+async function exportedStore(t, { withRun = false } = {}) {
   const source = await startScratch();
   const titles = ['First', 'Second', 'Third'];
   try {
@@ -113,6 +113,15 @@ async function exportedStore(t) {
         signal: AbortSignal.timeout(5000),
       });
       assert.equal(response.status, 200, await response.text());
+    }
+    if (withRun) {
+      const registered = await fetch(`${source.url}/api/runs`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', ...bearer(source.dir) },
+        body: JSON.stringify({ repo: tempDir(t, 'pilot-seed-repo-'), pid: source.pid }),
+        signal: AbortSignal.timeout(5000),
+      });
+      assert.equal(registered.status, 200, await registered.text());
     }
     const store = tempDir(t, 'pilot-seed-store-');
     fs.cpSync(source.dir, store, { recursive: true });
@@ -157,6 +166,8 @@ test('the live store is never read or written', async (t) => {
   const { store, file } = await exportedStore(t);
   const live = path.join(store, 'deck.json');
   const before = { sha: sha256(live), mtime: fs.statSync(live).mtimeMs };
+  // The spy sees a read of the store when there is one.
+  assert.notDeepEqual((await pathsTouched(store, () => fs.readFileSync(live))).touched, []);
   const was = process.env.PILOT_DECK_DIR;
   process.env.PILOT_DECK_DIR = store;
   t.after(() => (was === undefined ? delete process.env.PILOT_DECK_DIR : (process.env.PILOT_DECK_DIR = was)));
@@ -190,13 +201,37 @@ test('a corrupt bundle starts nothing', (t) => {
   assert.deepEqual(left, []);
 });
 
+/** The bundle at `file` with `edit` applied to its opened document and every entry hashed again, as a hostile one would be. */
+function rewritten(file, edit) {
+  const doc = JSON.parse(zlib.gunzipSync(fs.readFileSync(file)).toString('utf8'));
+  edit(doc);
+  for (const [name, text] of Object.entries(doc.entries)) doc.manifest.entries[name] = crypto.createHash('sha256').update(text, 'utf8').digest('hex');
+  return zlib.gzipSync(JSON.stringify(doc));
+}
+
+// `deck.json` from before the machine split may still name a run's pid, and the deck reads it (store-codec fromStored).
+test("a bundle naming a live pid gives the scratch deck no live run, so it never reaps the user's waits", async (t) => {
+  const { file } = await exportedStore(t, { withRun: true });
+  const bytes = rewritten(file, (doc) => {
+    const deck = JSON.parse(doc.entries['deck.json']);
+    assert.equal(deck.runs.length, 1);
+    deck.runs =deck.runs.map((run) => ({ ...run, pid: process.pid, session: 'planted', lastSeenAt: new Date().toISOString() }));
+    doc.entries['deck.json'] = JSON.stringify(deck);
+  });
+  const planted = path.join(tempDir(t, 'pilot-seed-planted-'), 'store.pilot-store');
+  fs.writeFileSync(planted, bytes);
+  const deck = await startScratch({ seedStore: planted });
+  t.after(() => stopScratch(deck.pid));
+  const { runs } = await getJson(deck, '/api/runs?live=1');
+  assert.equal(runs.length, 0, JSON.stringify(runs));
+});
+
 test('a bundle with a path-escaping entry starts nothing', async (t) => {
   const { file } = await exportedStore(t);
-  const doc = JSON.parse(zlib.gunzipSync(fs.readFileSync(file)).toString('utf8'));
-  const text = '{}';
-  doc.entries['../escaped.json'] = text;
-  doc.manifest.entries['../escaped.json'] = crypto.createHash('sha256').update(text, 'utf8').digest('hex');
-  const { run, left } = seedStoreCli(t, zlib.gzipSync(JSON.stringify(doc)));
+  const bytes = rewritten(file, (doc) => {
+    doc.entries['../escaped.json'] = '{}';
+  });
+  const { run, left } = seedStoreCli(t, bytes);
   assert.equal(run.status, 1, run.stdout);
   assert.match(run.stderr, /\bentry: "\.\.\/escaped\.json" is not one a bundle may carry/);
   assert.equal(run.stdout, '');
