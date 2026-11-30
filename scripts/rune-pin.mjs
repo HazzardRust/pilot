@@ -96,6 +96,7 @@ const NOTHING = { build: false, publish: false, prerelease: false, commitPin: fa
  */
 export function releasePlan({ event, refType, ref, sha, owner, version, packageVersion, released }) {
   const problems = [];
+  if (typeof version !== 'string' || !SEMVER.test(version)) problems.push(`version must be x.y.z, got ${JSON.stringify(version)}`);
   if (version !== packageVersion) problems.push(`plugin.json says ${version}, package.json says ${packageVersion}`);
   const scratch = event === 'push' && refType === 'tag';
   const tag = scratch ? ref : `v${version}`;
