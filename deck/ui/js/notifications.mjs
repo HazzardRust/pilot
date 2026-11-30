@@ -102,12 +102,19 @@ export function install(env) {
     return [];
   };
 
-  var hideReport = function (id) {
+  // Hide all is the × pressed on every listed row at once: one write, ids not yet kept.
+  var hideReports = function (ids) {
     var hidden = hiddenReports();
-    hidden.push(id);
+    forEach(ids, function (id) {
+      if (hidden.indexOf(id) === -1) hidden.push(id);
+    });
     try {
       localStorage.setItem(HIDDEN_REPORTS, JSON.stringify(hidden));
     } catch (e) {}
+  };
+
+  var hideReport = function (id) {
+    hideReports([id]);
   };
 
   var hideReportsIn = function (root) {
@@ -121,6 +128,9 @@ export function install(env) {
     // Here and not in the recount, so a live swap's fresh copy arrives matching.
     var allHidden = root.querySelector('[data-all-hidden]');
     if (allHidden) allHidden.hidden = shown > 0;
+    // Hide all has nothing to act on once no row is left to show.
+    var hideAll = root.querySelector('[data-hide-reports]');
+    if (hideAll) hideAll.hidden = shown === 0;
   };
 
   /**
@@ -377,6 +387,16 @@ export function install(env) {
       var dropped = event.target.closest('[data-report] .drop');
       if (dropped) {
         hideReport(dropped.closest('[data-report]').dataset.report);
+        recount();
+        return;
+      }
+      // Hide all takes every listed report off the panel, in this browser only (A1).
+      if (event.target.closest('[data-hide-reports]')) {
+        var ids = [];
+        forEach(reports.querySelectorAll('[data-report]'), function (row) {
+          ids.push(row.dataset.report);
+        });
+        hideReports(ids);
         recount();
         return;
       }
