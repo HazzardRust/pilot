@@ -78,6 +78,30 @@ test('a pinned download is fetched once and then reused', async (t) => {
   assert.equal(net.calls.length, 1, 'the second open downloads nothing');
 });
 
+// The test-only switch PILOT_RUNE_NO_FETCH reaches ensureRune as `host.noFetch` (S9): lookup still works, the download does not.
+test('with the no-fetch switch a pinned release is not downloaded', async (t) => {
+  const root = packageRoot(t);
+  const net = stubGet(BINARY);
+
+  const state = await ensureRune(root, { ...HOST, noFetch: true }, net.get);
+  assert.equal(state.source, null);
+  assert.equal(state.file, undefined, 'no binary to open');
+  assert.deepEqual(net.calls, [], 'the fetch is never called');
+  assert.deepEqual(fetchedFiles(root), [], 'nothing stored');
+  assert.match(state.line, /^Rune deck: .*opening the page$/);
+});
+
+test('with the no-fetch switch an already fetched binary still opens', async (t) => {
+  const root = packageRoot(t);
+  const net = stubGet(BINARY);
+  const { file } = await ensureRune(root, HOST, net.get);
+  assert.equal(net.calls.length, 1, 'without the switch the pin is fetched');
+
+  const again = await ensureRune(root, { ...HOST, noFetch: true }, net.get);
+  assert.deepEqual({ source: again.source, file: again.file }, { source: 'fetched', file });
+  assert.equal(net.calls.length, 1);
+});
+
 test('a tampered download is never stored', async (t) => {
   const root = packageRoot(t);
   const tampered = Buffer.from('MZ something else entirely');
@@ -174,6 +198,19 @@ test('pilot deck names the fetched copy', ON_TARGET, async (t) => {
   assert.match(lines[1], /^open .+[\\/]pilot-deck-\d+(\.exe)?$/);
   assert.equal(path.dirname(lines[1].slice('open '.length)), path.join(root, 'deck', 'rune', 'target', 'run'));
   assert.equal(net.calls.length, 1);
+});
+
+test('PILOT_RUNE_NO_FETCH=1 keeps pilot deck from downloading and opens the page', ON_TARGET, async (t) => {
+  const root = packageRoot(t, { host: THIS_HOST, asset: THIS_ASSET });
+  const net = stubGet(BINARY);
+  const previous = process.env.PILOT_RUNE_NO_FETCH;
+  process.env.PILOT_RUNE_NO_FETCH = '1';
+  t.after(() => (previous === undefined ? delete process.env.PILOT_RUNE_NO_FETCH : (process.env.PILOT_RUNE_NO_FETCH = previous)));
+  const lines = await pilotDeck(t, root, net.get);
+  assert.deepEqual(net.calls, [], 'nothing downloaded');
+  assert.equal(lines[1].startsWith('open '), true);
+  assert.doesNotMatch(lines[1], /target[\\/]run[\\/]/, `the page opens, not a Rune deck: ${lines[1]}`);
+  assert.deepEqual(fetchedFiles(root), []);
 });
 
 /** A `get` for which every URL is missing: nothing can be fetched. */
