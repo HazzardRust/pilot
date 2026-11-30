@@ -121,6 +121,7 @@ S2 reads the `partly` rows' text where it can. A rule whose source stays `partly
 
 - **A1 Skill + agent split, skill adapted in place** (deck `itm_b0b03647003f`). Default: skill + debugger agent. Cost: the
   vendored skill drifts from upstream. Rejected: agent only, skill only, a new skill.
+  User's answer (2026-11-30): "Skill + agent (default)". The default is taken as written, and L1 stands.
 
 ## 7. Out of scope
 
