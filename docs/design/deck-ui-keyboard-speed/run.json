@@ -8,13 +8,13 @@
   "slices": [
     {
       "slice": "S1 The view and the waits read one parsed store",
-      "state": "implementing",
+      "state": "pushed 8bafbbc",
       "branch": "feat/deck-ui-keyboard-speed-s1",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-deck-ui-keyboard-speed-s1"
     },
     {
       "slice": "S2 A sent reply shows at once",
-      "state": "pushed 0092362",
+      "state": "integrated",
       "branch": "feat/deck-ui-keyboard-speed-s2",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-deck-ui-keyboard-speed-s2"
     },
@@ -26,7 +26,9 @@
     },
     {
       "slice": "S4 Long lines end in \"…\", by a written rule",
-      "state": "planned"
+      "state": "implementing",
+      "branch": "feat/deck-ui-keyboard-speed-s4",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-deck-ui-keyboard-speed-s4"
     },
     {
       "slice": "S5 Hide all closing reports in the Rune deck",
@@ -44,8 +46,8 @@
       ]
     }
   ],
-  "next": "S1 implementing (reviewer running); S2 pushed 0092362, re-review of its fix running, then integrate; S3 implementing; S4-S6 as slots free; S7 added after S1.",
-  "updatedAt": "2026-11-30T07:49:18.825Z",
+  "next": "S2 integrated f405bc46; S1 integrating (pilot integrate running); S3, S4 implementing; S5, S6 next as slots free; S7 added (writers' path, owns bar 4b) after S1.",
+  "updatedAt": "2026-11-30T07:53:45.810Z",
   "friction": [
     {
       "agent": "pilot-architect",
@@ -111,6 +113,31 @@
       "agent": "pilot:pilot-implementer",
       "what": "S2: background cargo test holds the test exe; a second run fails to link",
       "evidence": "LNK1104"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "S1: pilot worktrees add printed 'found 2 new trees, not one; the tree, if added, is untagged' and exited 1, yet created the worktree",
+      "evidence": "worktree untagged for the run"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "S1: pilot worktrees remove exited 1, then 'kept dirty' over a copied bench file",
+      "evidence": "removed after deleting the file"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "S1: bar (b) press-to-refetch was set before the writer was measured; not reachable in S1",
+      "evidence": "bench: reply 1488 ms, press-to-refetch 1865 ms after S1; moved to S7"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "S1: notes.md points at the architect's scratchpad bench.mjs, absent for the implementer",
+      "evidence": "file not found"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "S1: npm run test:quiet had 2 timing flakes under parallel load",
+      "evidence": "classifier-log 'under 50 ms' and doctor-deck 'our deck on the port' pass alone"
     }
   ]
 }
