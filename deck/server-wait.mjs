@@ -19,7 +19,7 @@ import { idleYellowOf, yieldsDue } from './lanes.mjs';
 import { PICKED_UP_MS, WORKING_MS } from './pilot-state.mjs';
 import {
   DeckRefusal, MAX_TEXT_BYTES, MAX_WAIT_REPLIES, deckLanes, fallBack, fallbackDue, listItems, listRuns, markDelivered, postItem,
-  repliesSince, yieldTicket,
+  deckSnapshot, repliesSince, yieldTicket,
 } from './store.mjs';
 import { CONFLICT_TURN_MS } from './store-items.mjs';
 import { crewWaitsDue, noteCrewWait, noteIdle } from './store-tickets.mjs';
@@ -378,8 +378,8 @@ function armHandoffs() {
   let items;
   let runs;
   try {
-    items = listItems();
-    runs = listRuns();
+    items = deckSnapshot().items; // the arming reads only: the shared parse (deck-ui-keyboard-speed S7, A3)
+    runs = listRuns(deckSnapshot());
   } catch (err) {
     console.error('[deck] the hand-off timers could not read the store:', err.message);
     return;
@@ -428,7 +428,7 @@ function conflictWaits(gate, items) {
 export function armConflicts() {
   let items;
   try {
-    items = listItems();
+    items = deckSnapshot().items;
   } catch (err) {
     console.error('[deck] the conflict timers could not read the store:', err.message);
     return;
@@ -493,7 +493,7 @@ export function armYields() {
   let items;
   let coPilots;
   try {
-    items = listItems();
+    items = deckSnapshot().items;
     ({ coPilots } = deckLanes());
   } catch (err) {
     console.error('[deck] the yield timers could not read the store:', err.message);
@@ -522,7 +522,7 @@ export function armIdle() {
   let items;
   let coPilots;
   try {
-    items = listItems();
+    items = deckSnapshot().items;
     ({ coPilots } = deckLanes());
   } catch (err) {
     console.error('[deck] the idle timers could not read the store:', err.message);
@@ -565,7 +565,7 @@ const defaultTimers = new Map();
 export function armDefaults() {
   let due;
   try {
-    due = new Map(defaultsDue(listItems(), Infinity).map(({ id, dueAt }) => [id, { key: dueAt, at: dueAt }]));
+    due = new Map(defaultsDue(deckSnapshot().items, Infinity).map(({ id, dueAt }) => [id, { key: dueAt, at: dueAt }]));
   } catch (err) {
     console.error('[deck] the default timers could not read the store:', err.message);
     return;
