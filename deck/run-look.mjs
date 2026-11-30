@@ -48,6 +48,12 @@ const MAX_ITEMS = 20;
 /** A loopback socket answers in single-digit milliseconds or not at all. */
 const REQUEST_TIMEOUT_MS = 1500;
 
+/**
+ * `turn`'s one deck read, which decides the clear: a busy deck answers it in seconds (handoff-mod-reasons spec 9,
+ * A2), and a read given up on is a hand-off left uncleared. Every other request keeps `REQUEST_TIMEOUT_MS`.
+ */
+const TURN_READ_TIMEOUT_MS = 5000;
+
 /** What this is willing to read from a deck it cannot vouch for. */
 const MAX_RESPONSE_CHARS = 2 * 1024 * 1024;
 
@@ -103,7 +109,7 @@ function pickup(items, cwd) {
 }
 
 /** A request's own deadline. */
-const deadline = () => AbortSignal.timeout(REQUEST_TIMEOUT_MS);
+const deadline = (timeoutMs = REQUEST_TIMEOUT_MS) => AbortSignal.timeout(timeoutMs);
 
 /** A whole JSON body, or a refusal past `MAX_RESPONSE_CHARS`: the deck's port trusts any loopback caller. */
 async function bodyOf(response, what) {
@@ -126,12 +132,12 @@ function deckFetch(route, { headers, ...init }) {
  * The open threads, asked for **without** a `repo`: a read naming one marks the user's replies delivered
  * (`deck/server.mjs`) and would switch off the Stop gate. The join is made on the item's own `repo`.
  */
-async function openItems() {
+async function openItems({ timeoutMs = REQUEST_TIMEOUT_MS } = {}) {
   const response = await deckFetch('/api/tool', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ name: 'deck_read', arguments: { open: true, limit: MAX_ITEMS, messages: 'all' } }),
-    signal: deadline(),
+    signal: deadline(timeoutMs),
   });
   if (!response.ok) throw new Error(`the deck answered deck_read with ${response.status}`);
   const read = JSON.parse((await bodyOf(response, 'deck_read'))?.content?.[0]?.text ?? 'null');
@@ -396,7 +402,8 @@ export async function look(op, args = {}, deps = {}) {
   const repo = args.repo ?? listeningRepo(process.cwd());
   const pid = ppid;
   if (op === 'start') return start(repo, pid);
-  if (op === 'turn') return turn(repo, pid, { read, now });
+  const turnRead = deps.read ?? (() => openItems({ timeoutMs: TURN_READ_TIMEOUT_MS }));
+  if (op === 'turn') return turn(repo, pid, { read: turnRead, now });
   if (op === 'failed') return failed(args.op, args.why);
   if (!ITEM_ID.test(args.id ?? '')) return none(`${op} needs an item id`);
   if (op === 'cleared') return cleared(repo, pid, args.id, read, settleMs);

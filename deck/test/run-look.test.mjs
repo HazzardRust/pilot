@@ -18,6 +18,7 @@ import './no-open.mjs';
 import { markIdleHandoff, sessionPid } from '../run-claim.mjs';
 import { look, main } from '../run-look.mjs';
 import { isAuthorized } from '../server-wait.mjs';
+import { listeningRepo } from '../wait.mjs';
 import { ensureSecret, readSecret } from '../../hooks/lib/deck-secret.js';
 import { traceFile } from '../../hooks/lib/wrapper-log.js';
 
@@ -418,17 +419,58 @@ test('each no-clear reason leaves one line', async (t) => {
   }
 });
 
-test('a slow deck read names the timeout and its ms', async (t) => {
-  const claims = scratchHome(t);
-  stampPosted(claims, handoffItem().id, process.ppid); // `main` is the session's child, as the mod's look is
+// --- handoff-mod-reasons S3: a hand-off clears on a deck that takes 3 s ---------------------------------------
+
+/** A guarded deck that answers `deck_read` with `items` only after `holdMs`. */
+async function deckSlow(t, items, holdMs) {
   const holds = new Set();
   const server = http.createServer((request, response) => {
+    if (!isAuthorized(request, readSecret())) {
+      response.writeHead(401);
+      return response.end();
+    }
     request.resume();
-    holds.add(setTimeout(() => response.end('{}'), 3000)); // past the read's deadline
+    const body = JSON.stringify({ content: [{ type: 'text', text: JSON.stringify({ items }) }] });
+    holds.add(setTimeout(() => response.end(body), holdMs));
   });
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
   t.after(() => new Promise((resolve) => { holds.forEach(clearTimeout); server.closeAllConnections(); server.close(resolve); }));
   process.env.PILOT_DECK_PORT = String(server.address().port);
+}
+
+test('a 3 s deck still clears', async (t) => {
+  const claims = scratchHome(t);
+  const handoff = { ...handoffItem(), repo: listeningRepo(process.cwd()) }; // `main` looks from its cwd
+  stampPosted(claims, handoff.id, process.ppid); // `main` is the session's child, as the mod's look is
+  await deckSlow(t, [handoff], 3000);
+
+  const { code, lines } = await cli(['turn']);
+
+  assert.equal(code, 0);
+  assert.deepEqual(JSON.parse(lines[0]), { act: 'clear', id: handoff.id });
+  assert.ok(claimed(claims, handoff.id), 'the claim is taken');
+});
+
+test('other looks keep 1.5 s', async (t) => {
+  const claims = scratchHome(t);
+  const handoff = handoffItem();
+  stampPosted(claims, handoff.id);
+  fs.writeFileSync(path.join(claims, `handoff-${handoff.id}.claim`), ''); // the lane has marked it
+  // A due lander, named in the prompt had the read answered in time.
+  const lander = { id: 'itm_0123456789ab', kind: 'gate2', title: 'Gate 2', repo: OURS, options: ['Sign off'], postedAt: new Date().toISOString(), replies: [{ from: 'user', text: 'Sign off', repliedAt: new Date().toISOString() }] };
+  await deckSlow(t, [handoff, lander], 3000);
+
+  const started = Date.now();
+  const outcome = await look('cleared', { repo: OURS, id: handoff.id }, { ppid: PID, settleMs: 0 });
+
+  assert.ok(Date.now() - started < 2000, `${Date.now() - started} ms`);
+  assert.deepEqual(outcome, { act: 'submit', id: handoff.id, prompt: 'Pick up the hand-off on the deck.' });
+});
+
+test('a 6 s deck still says why', async (t) => {
+  const claims = scratchHome(t);
+  stampPosted(claims, handoffItem().id, process.ppid); // `main` is the session's child, as the mod's look is
+  await deckSlow(t, [], 6000); // past the turn read's deadline
 
   const { code, lines } = await cli(['turn']);
 
@@ -439,7 +481,7 @@ test('a slow deck read names the timeout and its ms', async (t) => {
   const [, pid, name, ms] = logged[0].match(/^mod: no clear (\d+) \(the deck did not answer: (\S+) after (\d+) ms\)$/) ?? [];
   assert.equal(Number(pid), process.ppid, logged[0]);
   assert.equal(name, 'TimeoutError', "the abort's name, never DOMException's legacy numeric code");
-  assert.ok(Number(ms) >= 1500, `${ms} ms`);
+  assert.ok(Number(ms) >= 5000, `${ms} ms`);
 });
 
 test('posted no hand-off is logged only beside a fresh foreign stamp', async (t) => {
