@@ -223,7 +223,7 @@ function foreignPost(pid, at) {
       const other = /^posted-(\d+)\.stamp$/.exec(name)?.[1];
       if (other === undefined || Number(other) === pid) continue;
       const mtimeMs = fs.statSync(path.join(claimDir(), name)).mtimeMs;
-      if (at - mtimeMs < FOREIGN_POST_MS && (newest === null || mtimeMs > newest.mtimeMs)) newest = { pid: other, mtimeMs };
+      if (mtimeMs <= at && at - mtimeMs < FOREIGN_POST_MS &&(newest === null || mtimeMs > newest.mtimeMs)) newest = { pid: other, mtimeMs };
     }
   } catch {
     // a claim directory that cannot be read is no evidence of a mismatch

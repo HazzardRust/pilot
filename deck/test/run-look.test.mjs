@@ -459,6 +459,11 @@ test('posted no hand-off is logged only beside a fresh foreign stamp', async (t)
   await look('turn', { repo: OURS }, deps);
   assert.deepEqual(noClears(claims), [], 'a foreign stamp over 60 min old: 0 lines');
 
+  const future = new Date(now + 10 * MINUTE);
+  fs.utimesSync(path.join(claims, `posted-${other}.stamp`), future, future);
+  await look('turn', { repo: OURS }, deps);
+  assert.deepEqual(noClears(claims), [], 'a foreign stamp dated ahead of the clock: 0 lines');
+
   const fresh = new Date(now - 10 * MINUTE);
   fs.utimesSync(path.join(claims, `posted-${other}.stamp`), fresh, fresh);
   await look('turn', { repo: OURS }, deps);
