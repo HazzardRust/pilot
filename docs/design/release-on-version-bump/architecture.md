@@ -111,11 +111,12 @@ ADR: `docs/adr/0235-release-on-version-bump.md` (ADR 0235; the landing numbers i
   the pin there; main gets it with the release PR. Trades main lacking the prebuilt deck until the user merges.
   Rejected: fire on main with GitHub Actions as a bypass actor on ruleset 25518896 (human step; a workflow token
   could push to main without PR or gate).
+  User answered: "Pilot branch (default)".
 - **A2** QA environment (itm_7bee721e0e1f). Default: before Gate 2, `releasePlan` tests and the PR's build+pin run
   (no public write); the first real release, v0.9.12, fires at landing on `hazzardrust-pilot` and QA reads that
   run, spec 6-7, and the next push for spec 4. Trades a publish-path bug surfacing after sign-off, fixed by a fix
   run. Rejected: dispatching the feat branch before Gate 2 (public v0.9.12 from an unsigned branch, pin on a feat
-  branch).
+  branch). User answered: "At landing (default)".
 
 - **A3** Grill depth (itm_930e2e64a8b9): *forks*. Assumed: the deck closed the thread itself after 20 minutes with
   no answer from the user. Trades fewer questions for more defaults the user never confirmed. Rejected: grilling
