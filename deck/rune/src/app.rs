@@ -363,6 +363,9 @@ pub fn poll(s: &mut State, _: f64, tx: &mut Tx) -> bool {
 pub fn view(s: &State, cx: &mut Cx<State>) -> El {
     // Text and fields given no colour draw in the page's ink, not Rune's white.
     cx.foreground(theme::tokens(cx.system_dark()).text);
+    // Keyboard focus as a web page has it: every pressable control is a Tab stop, and Enter or
+    // Space on the focused one presses it, as an HTML `<button>` does.
+    cx.web_focus();
     layout::strips(s, cx)
 }
 
@@ -430,6 +433,9 @@ pub fn center(s: &State, cx: &mut Cx<State>) -> El {
         .w_full()
         .grow(1.0)
         .min_h(space::s0)
+        // The scroll viewport clips its content: inset by the ring's reach (3 px: 2 wide at 1 px offset),
+        // so a control at the left edge draws its focus ring whole.
+        .px(space::s2)
         .gap(space::between)
         .scroll(ScrollSpec {
             stick_bottom: s.query.screen == "thread",

@@ -100,7 +100,13 @@ fn a_rule_sets_the_bar_apart() {
         rect(&rt, "archive-list"),
         rect(&rt, "archive"),
     );
-    assert_eq!(rule[2], region[2], "the rule runs the region's full width");
+    // The bar and its rule sit above the scroll viewport; the viewport's content is inset by the
+    // focus ring's reach (deck-ui-keyboard-speed S3), so the region is that much narrower.
+    assert_eq!(
+        rule[2],
+        region[2] + 2.0 * pilot_deck::theme::space::s2,
+        "the rule runs the full width above the region"
+    );
     assert!(rule[3] > 0.0 && rule[3] <= 2.0, "a hairline: {rule:?}");
     assert!(
         bar[1] + bar[3] <= rule[1] && rule[1] + rule[3] <= list[1],
