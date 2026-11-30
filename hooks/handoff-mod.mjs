@@ -4,8 +4,9 @@
  * is due, clears, asks the look again once the clear has run (`cleared`, which confirms the lane's marker), and
  * submits the prompt that answered. A subagent's turn end does nothing. `session.start` runs the look's `start`
  * once. A clear the look answers while a turn has started (`turn.start` busy, `turn.complete` idle) waits for that
- * turn's end. The mod arms no timer but one (handoff-no-wait L3): a submit refused, or one whose turn never starts
- * within 60 s, is handed to the look's `unstarted` to say aloud.
+ * turn's end. The mod arms no timer but two (handoff-no-wait L3): a submit refused, or one whose turn never starts
+ * within 60 s, is handed to the look's `unstarted` to say aloud; and a let-go session's 30 s wake poll, which a
+ * wake, a closed hand-off or a typed turn ends (idle-listen L6, L7).
  *
  * It reads no environment, fetches nothing and puts no deck text in an argv (A4): the argv is fixed, the look's
  * path is the module's own, and the one id passed on is shape-checked first. The submitted text is the fixed
@@ -30,6 +31,9 @@ const LOOK = lookPath(import.meta.url);
 
 /** How long the submitted prompt has to start its turn before the hand-off is said not to have started. */
 const STARTED_MS = 60_000;
+
+/** How often a let-go session asks whether a reply wakes it (idle-listen L6). */
+const WAKE_POLL_MS = 30_000;
 
 /** The look's one `Outcome` line, or null for a look that failed. Every flag is a literal or a checked id. */
 async function look($, op, ...flags) {
@@ -56,6 +60,14 @@ async function decide($, mod, due) {
 async function handOff($, mod, id) {
   await $.command.run({ command: 'clear' });
   const taken = await look($, 'cleared', '--id', id);
+  // An idle hand-off lets the session go (idle-listen L1): cleared and empty, nothing submitted or watched.
+  // It then asks the look every 30 s whether a reply wakes it (L6); the main session's next turn ends that first.
+  if (taken?.act === 'letgo' && taken.id === id) {
+    endLetGo(mod); // never two polls
+    mod.letGo = { id };
+    mod.poll = $.clock.every(WAKE_POLL_MS, () => poll($, mod));
+    return;
+  }
   if (taken?.act !== 'submit' || taken.id !== id || !PROMPT.test(taken.prompt ?? '')) return;
   endSubmitted(mod);
   mod.submitted = { id };
@@ -64,6 +76,31 @@ async function handOff($, mod, id) {
     await $.prompt.submit({ text: taken.prompt });
   } catch {
     await unstarted($, mod, id, 'refused');
+  }
+}
+
+/** The let-go is over, by a wake, a typed turn or a closed hand-off: its poll is cancelled. */
+function endLetGo(mod) {
+  mod.poll?.cancel();
+  mod.poll = mod.letGo = null;
+}
+
+/** One wake poll: `clear` runs the hand-off, `gone` ends the let-go, anything else, a failed look among them, waits. */
+async function poll($, mod) {
+  const id = mod.letGo?.id;
+  if (mod.busy || mod.polling || !ITEM_ID.test(id ?? '')) return;
+  mod.polling = true;
+  try {
+    const woken = await look($, 'wake', '--id', id);
+    if (mod.letGo?.id !== id) return; // a typed turn ended it while the look ran
+    if (woken?.act === 'gone') endLetGo(mod);
+    if (woken?.act !== 'clear' || woken.id !== id) return;
+    endLetGo(mod);
+    await handOff($, mod, id);
+  } catch {
+    // A refused clear leaves the wake claimed: it fails closed, never twice.
+  } finally {
+    mod.polling = false;
   }
 }
 
@@ -83,7 +120,7 @@ async function unstarted($, mod, id, why) {
 export function register(on) {
   if (LOOK === null) return;
   // One session's state: `register` runs once per session (and again on a reload, which drops the timers too).
-  const mod = { busy: false, submitted: null, started: false, due: null, noTurn: null };
+  const mod = { busy: false, submitted: null, started: false, due: null, noTurn: null, letGo: null, poll: null, polling: false };
 
   on('session.start', async ($, e, next) => {
     const result = await next(e);
@@ -99,6 +136,12 @@ export function register(on) {
     if (e.agentId === undefined) {
       mod.busy = true;
       if (mod.submitted) endSubmitted(mod);
+      // A prompt typed into a let-go session ends the let-go (idle-listen L7); the turn does not wait on the look.
+      const id = mod.letGo?.id;
+      if (id !== undefined) {
+        endLetGo(mod);
+        look($, 'wake', '--id', id, '--typed');
+      }
     }
     return next(e);
   });

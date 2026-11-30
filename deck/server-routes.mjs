@@ -33,13 +33,14 @@ import { fillLanes } from './chain.mjs';
 import { HANDOFF_FAILED, KIND_CREW_HANDOFF, KIND_GATE2, KIND_HANDOFF, SIGN_OFF, chosenOf, isGate, ownerOf } from './items.mjs';
 import { startLanding } from './landing.mjs';
 import { lanesOf } from './lanes.mjs';
+import { idleRecordOf } from './listen-idle.mjs';
 import { owedThreadsOf } from './owed.mjs';
 import { workSince } from './work.mjs';
 import { answerOpen } from './launch.mjs';
 import { openDeck } from './open.mjs';
 import { selectItems } from './read.mjs';
 import { sameRepo } from './runs.mjs';
-import { WRITING_TOOLS, readLimit, runTool } from './server-tools.mjs';
+import { WRITING_TOOLS, readLimit, releaseWaits, runTool } from './server-tools.mjs';
 import {
   THREAD_PATH, UI_ASSETS, UnsupportedMediaType, announceChange, armHandoffs, backPath, browserCount,
   deckGuard, isAuthorized, isOwnHost, isTrustedOrigin, landRefusal, landRefusedPress, readFormBody, readJsonBody,
@@ -603,11 +604,13 @@ async function route(request, response, open, start, land, exit, guard) {
     // And the directory's lanes (idle-main-lane L3): the refusal and lane lines every client prints as spelled.
     // And the threads the pilot still owes it (yellow-lane L6), so the hooks need not compute them,
     // and the gates it has signed since its last hand-off (yellow-lane A5), for the guard's work lane.
+    // And whether its pilot is idle and when it lets go (idle-listen L2), and whether a wait is parked for it (`listening`).
     const items = listItems();
     const coPilot = coPilotFor(query.get('repo'));
     return sendJson(response, 200, {
       ...found, budget: budgetFor(query.get('repo')).main, coPilot, lanes: lanesOf(query.get('repo')),
       owed: owedThreadsOf(items, query.get('repo'), coPilot), work: workSince(items, query.get('repo')),
+      ...idleRecordOf(items, query.get('repo'), coPilot), // its `wakes` are left untaken: nothing here marks a reply
     });
   }
 
@@ -718,6 +721,8 @@ async function route(request, response, open, start, land, exit, guard) {
     announceChange();
     return sendJson(response, 200, { released });
   }
+  // The TaskStop hook's let-go of a stopped `pilot wait` (idle-listen S6): its body is `releaseWaits`, behind the bearer.
+  if (isWrite && pathname === '/api/release-wait') return sendJson(response, 200, releaseWaits(await readJsonBody(request)));
 
   if (isWrite && pathname === '/api/tool') {
     const { name, arguments: args } = await readJsonBody(request);

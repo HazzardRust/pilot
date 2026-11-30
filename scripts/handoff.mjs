@@ -28,7 +28,7 @@ import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 
 import { OWED_WHY } from '../deck/owed.mjs';
-import { notePosted, reportedFile, sessionPid } from '../deck/run-claim.mjs';
+import { markIdleHandoff, notePosted, reportedFile, sessionPid } from '../deck/run-claim.mjs';
 import { deckUrl } from '../deck/tools.mjs';
 import { isOlder, isVersion } from '../deck/version.mjs';
 import { listeningRepo } from '../deck/wait.mjs';
@@ -149,6 +149,28 @@ const owedAs = (owed, why) => owed.filter((thread) => thread.why === why);
 
 const firstLine = (err) => (err.stderr?.toString().trim() || err.message).split('\n')[0];
 
+/**
+ * The idle hand-off (idle-listen spec 3, L9), from `/api/record` `idle` as served: refused while a run is live, before
+ * the let-go time, and on a deck that sends no idle state this can read, so no hand-off lets go unvouched. The let-go
+ * time is printed as parsed, never as the deck's text. A let-go time is required, as the wait requires one to print
+ * `LET GO`: an idle state with none (a repository with no activity) names no moment to have passed. Answers the
+ * item's builder, called once the owed threads are read.
+ */
+function idleItem(idle) {
+  if (typeof idle?.idle !== 'boolean') throw new Refusal('the deck sent no idle state this handoff can read');
+  if (!idle.idle) throw new Refusal('a run is live');
+  const at = typeof idle.letGoAt === 'string' ? Date.parse(idle.letGoAt) : NaN;
+  if (!Number.isFinite(at)) throw new Refusal('the deck sent no let-go time this handoff can read');
+  if (at > Date.now()) throw new Refusal(`idle until ${new Date(at).toISOString()}`);
+  return idleItemFor;
+}
+
+/** The idle hand-off's item given the `owed` threads listed below it: every one is listed, an unanswered one refused. */
+const idleItemFor = (owed) => ({
+  title: 'Handoff: idle let-go',
+  body: `The pilot let go idle: no run is live. ${owed.length > 0 ? 'Start from the deck and the threads below.' : 'Start from the deck.'}`,
+});
+
 /** The mod's state; `claude --version` runs only for a session that did not report in and was given no version. */
 function modState(env, version) {
   const mod = reportedIn(env, { version });
@@ -159,7 +181,7 @@ function modState(env, version) {
  * Hand off. `env` is where the session's pid is read, `trailers` are `Key: value` lines for the
  * record's commit, `version` stands in for `claude --version`. Answers `{ ok, line }`; never throws.
  */
-export async function handoff({ cwd = process.cwd(), env = process.env, trailers = [], version } = {}) {
+export async function handoff({ cwd = process.cwd(), env = process.env, trailers = [], version, idle = false } = {}) {
   // A trailer reaches `git commit --trailer`: one with a newline would forge a second line.
   const forged = trailers.find((trailer) => !TRAILER.test(String(trailer)));
   if (forged !== undefined) return { ok: false, line: `NOT handed off: trailer ${JSON.stringify(String(forged))} is not one "Key: value" line; no handoff item posted` };
@@ -167,24 +189,28 @@ export async function handoff({ cwd = process.cwd(), env = process.env, trailers
   const repo = listeningRepo(cwd);
   let landed = null;
   try {
-    const { record, yellow, lanes, owed: served } = await ask(`/api/record?repo=${encodeURIComponent(repo)}`);
+    const { record, yellow, lanes, owed: served, idle: idleState } = await ask(`/api/record?repo=${encodeURIComponent(repo)}`);
+    // Idle refusals first: a live run or an early let-go is the stronger reason (L9).
+    const idleHandoff = idle ? idleItem(idleState) : null;
     // Refused before anything lands: a hand-off never leaves the user's question behind (spec 9).
     const owed = owedOf(served);
     const unanswered = owedAs(owed, 'unanswered');
     if (unanswered.length > 0) {
       throw new Refusal(`user thread(s) unanswered: ${unanswered.map((thread) => thread.id).join(', ')}; reply first`);
     }
-    const ticket = record ? null : yellowTicket(yellow);
-    if (!record && !ticket) throw new Refusal(`no run record for ${repo}; call deck_status first`);
+    const ticket = record || idleHandoff ? null : yellowTicket(yellow);
+    if (!record && !ticket && !idleHandoff) throw new Refusal(`no run record for ${repo}; call deck_status first`);
     // A main session holding only a co-pilot has no run of its own to land: the yellow ticket's record
     // is the co-pilot's (yellow-agent S6), and the fresh session's SessionStart lane re-briefs it.
-    landed = record ? landRecord(record, trailers) : "no run of this session's own, so nothing committed";
-    const item = record
+    // An idle hand-off has no live run, so no record to land (idle-listen spec 3).
+    if (idleHandoff) landed = 'idle, so no run record committed';
+    else landed = record ? landRecord(record, trailers) : "no run of this session's own, so nothing committed";
+    const item = idleHandoff ? idleHandoff(owed) : (record
       ? { title: `Handoff: ${record.feature || record.slug || 'the run'}`, body: record.next || 'Resume from the run record.' }
       : {
           title: `Handoff: co-pilot on ${ticket.title}`,
           body: `The main session holds no run of its own. A co-pilot may be live on ticket ${ticket.id}.`,
-        };
+        });
     for (const thread of owed.filter(({ why }) => why !== 'unanswered')) item.body += `\nOwed: ${thread.id} ${thread.why}: ${thread.line}`;
     // The deck spells the lanes (idle-main-lane L2); a deck that sends none leaves the body as it was.
     const lines = [lanes?.planning, lanes?.concluding, lanes?.coPilot];
@@ -197,6 +223,7 @@ export async function handoff({ cwd = process.cwd(), env = process.env, trailers
     const id = /\bitm_[0-9a-f]+\b/.exec(posted?.content?.[0]?.text ?? '')?.[0];
     if (!id) throw new Refusal('the deck took the handoff item but named no id');
     notePosted(sessionPid(env, process.ppid), id);
+    if (idleHandoff) markIdleHandoff(id);
     // A live co-pilot survives the clear and is sent nothing (handoff-no-wait L2). The hand-off is posted
     // either way; only who clears differs (spec 8: no refusal to hand off).
     const mod = modState(env, version);
@@ -212,17 +239,19 @@ export async function handoff({ cwd = process.cwd(), env = process.env, trailers
   }
 }
 
-/** `pilot handoff [--trailer "<line>"]...` */
+/** `pilot handoff [--idle] [--trailer "<line>"]...` */
 export async function main(argv) {
   const trailers = [];
+  let idle = false;
   for (let i = 0; i < argv.length; i += 1) {
-    if (argv[i] === '--trailer' && typeof argv[i + 1] === 'string') trailers.push(argv[++i]);
+    if (argv[i] === '--idle') idle = true;
+    else if (argv[i] === '--trailer' && typeof argv[i + 1] === 'string') trailers.push(argv[++i]);
     else {
-      process.stderr.write('usage: pilot handoff [--trailer "<line>"]...\n');
+      process.stderr.write('usage: pilot handoff [--idle] [--trailer "<line>"]...\n');
       return 1;
     }
   }
-  const result = await handoff({ trailers });
+  const result = await handoff({ trailers, idle });
   process.stdout.write(`${result.line}\n`);
   return result.ok ? 0 : 1;
 }

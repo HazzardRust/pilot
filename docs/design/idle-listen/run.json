@@ -1,0 +1,287 @@
+{
+  "slug": "idle-listen",
+  "feature": "idle-listen",
+  "ticket": "itm_02b157d11b64",
+  "branch": "feat/idle-listen",
+  "base": "hazzardrust-pilot",
+  "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-idle-listen",
+  "artefact": "docs/design/idle-listen/architecture.md",
+  "slices": [
+    {
+      "slice": "S1",
+      "state": "integrated, checks green at 0c8bd8d",
+      "branch": "feat/idle-listen-s1",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-idle-listen-s1"
+    },
+    {
+      "slice": "S2",
+      "state": "integrated",
+      "after": [
+        "S1"
+      ],
+      "branch": "feat/idle-listen-s2",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-idle-listen-s2"
+    },
+    {
+      "slice": "S3",
+      "state": "integrated, checks green at ebba8dd",
+      "after": [
+        "S1"
+      ],
+      "branch": "feat/idle-listen-s3",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-idle-listen-s3"
+    },
+    {
+      "slice": "S4",
+      "state": "integrated",
+      "after": [
+        "S3"
+      ],
+      "branch": "feat/idle-listen-s4",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-idle-listen-s4"
+    },
+    {
+      "slice": "S5",
+      "state": "integrated",
+      "after": [
+        "S1",
+        "S4"
+      ],
+      "branch": "feat/idle-listen-s5",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-idle-listen-s5"
+    },
+    {
+      "slice": "idle-listen",
+      "state": "fix round pushed 9395a54 (F1-F8, approve x2); in QA read-only; S6 gate running"
+    },
+    {
+      "slice": "S6",
+      "state": "pushed 4bdb2a1 (integrating)",
+      "after": [
+        "S5"
+      ],
+      "branch": "feat/idle-listen-s6",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-idle-listen-s6"
+    }
+  ],
+  "findings": [
+    "kept: F1 simplify — listening counts only a parked pilot wait (782d43ce)",
+    "kept: F2 simplify — wakes computed only when not live (84f787b8)",
+    "kept: F3 drop — unused now parameter (84f787b8)",
+    "kept: F4 simplify — run-claim idle helpers renamed, one noteIdle (84f787b8)",
+    "kept: F5 simplify — trace shows letgo and woken (3d962f58)",
+    "kept: F6 simplify — tests for the hold's fail-open paths (949d3a7e)",
+    "kept: F7 simplify — L2 rationale corrected, glossary entries; ADR numbered at the landing",
+    "kept: F8 simplify — idle hand-off with no owed threads says Start from the deck (9395a54d)",
+    "dropped: N3 simplify — stop-gate's one-read cache is S2's deliberate choice"
+  ],
+  "humanSteps": [
+    {
+      "text": "Remove the evidence run's leftover scratch dir by hand (Git Bash /tmp/tmp.lk2jvR8hOT, a Stryker sandbox that was busy at cleanup)"
+    }
+  ],
+  "next": "co-pilot: checks green at 9395a54; pilot integrate S6 running; then checks, base check, QA the tip",
+  "updatedAt": "2026-11-29T12:32:34.640Z",
+  "friction": [
+    {
+      "agent": "pilot-implementer",
+      "what": "agents/pilot.md prompt share had 0 headroom; three measure-and-trim passes",
+      "evidence": "measure-prompt 12163 vs 12165.5 pin"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "noteIdle already exists in deck/store-tickets.mjs with another meaning; invites a wrong import",
+      "evidence": "S3 kept the Interface's name"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "node --test IPC frames share stdout with a main() stdout mock",
+      "evidence": "mock filters for the command's own chunk"
+    },
+    {
+      "agent": "implementer S3",
+      "what": "agents/pilot.md prompt share had 0 headroom, so adding one rule took three measure-and-trim passes",
+      "evidence": "12163 against a 12165.5 pin"
+    },
+    {
+      "agent": "implementer S3",
+      "what": "under node --test the runner's frames share stdout, so a stdout mock of main() saw binary framing",
+      "evidence": "handoff-idle.test.mjs"
+    },
+    {
+      "agent": "implementer S3",
+      "what": "lost its context once with only the worktree created and re-read brief and slice file",
+      "evidence": "S3 report"
+    },
+    {
+      "agent": "implementer S3",
+      "what": "noteIdle now exported by two modules with different meanings",
+      "evidence": "deck/run-claim.mjs and deck/store-tickets.mjs"
+    },
+    {
+      "kind": "drain",
+      "what": "S3's full report delivered to main twice (hand-back, then again after the co-pilot asked for it)",
+      "size": 2
+    },
+    {
+      "agent": "co-pilot idle-listen",
+      "what": "forced hand-backs while children live; child reports reach main, not the co-pilot, so main relays every slice report",
+      "evidence": "5 paused hand-backs; S1 and S3 reports relayed"
+    },
+    {
+      "agent": "implementer S2",
+      "what": "12 existing hook tests set up an idle pilot with no wait, so the new idle hold reddens them; the slice's verification named only stop-gate.test.js",
+      "evidence": "full gate 17 red on dee9fd85; inbox.test.js 11, held-handoff.test.js 1"
+    },
+    {
+      "agent": "implementer S2",
+      "what": "a compaction right after the worktree was created cost a re-read of brief and code",
+      "evidence": "S2 report"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "S2's verification line ran only stop-gate.test.js (live-ticket repos); inbox and held-handoff idle setups went red only in the 15-min full gate",
+      "evidence": "12 regressions on dee9fd85"
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "main's and the co-pilot's answers to S2's question crossed; one round trip",
+      "evidence": "S2 asked both; co-pilot retracted"
+    },
+    {
+      "agent": "implementer S2",
+      "what": "main's answer and the co-pilot's crossed on the same question",
+      "evidence": "one retracted answer, one round trip"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "fact sheet took ~110 s and arrived after the implementer had read the files",
+      "evidence": "S4 report"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "the mod API has no headless probe script; S4 built one in the scratchpad",
+      "evidence": "B5 run"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "S4's B1 can never be red (old guard already drops letgo) and B4 as a look needs a TUI the implementer cannot see",
+      "evidence": "S4 pushback"
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "pilot integrate refuses an evidence row whose kind differs from the slice file's; S4 B4 was a look the implementer could not do",
+      "evidence": "NOT integrated feat/idle-listen-s4: S4: B4 has no --trailer \"Evidence: B4 look: ...\""
+    },
+    {
+      "agent": "co-pilot idle-listen",
+      "what": "pilot integrate refused S4 because its slice file named B4 a look while the report's row was a run; the slice file was recast to pass",
+      "evidence": "a8e9c00c"
+    },
+    {
+      "agent": "implementer S5",
+      "what": "no recipe for a real pilot session on a scratch deck: --strict-mcp-config drops the plugin's deck MCP, a hand-written one gives other tool names, and without --agent pilot:pilot the hand-off is released",
+      "evidence": "three headless runs, B5 partly met"
+    },
+    {
+      "agent": "implementer S5",
+      "what": "context compacted right after the worktree was made; state rebuilt from files",
+      "evidence": "third slice in a row"
+    },
+    {
+      "agent": "implementer S5",
+      "what": "a whole-shape compare of the record's idle field reddened on a new key, found only by the 15 min full gate",
+      "evidence": "deck/test/wait-idle-listen.test.mjs"
+    },
+    {
+      "agent": "implementer S5",
+      "what": "the full gate exits 1 on 'home store changed' when the user's live deck moves during the run",
+      "evidence": "live deck 7288 up; seen in S3 and S5"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "S5 B5 run could not show the chat answered: a headless claude -p session is not the pilot agent",
+      "evidence": "trace posted, letgo, woken, handed, cleared, submitted; no answer"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "deck/test/wait-idle-listen.test.mjs whole-shape compare missed wakes: []; one red in the full gate",
+      "evidence": "fixed in c2dfb356"
+    },
+    {
+      "agent": "pilot-fundamentalist",
+      "what": "evidence runner had not reported when the fundamentalist's hand-back was enforced; no coverage or mutation evidence",
+      "evidence": "tools table: not run"
+    },
+    {
+      "agent": "pilot-fundamentalist",
+      "what": "TaskStop unreachable from the fundamentalist, so it could not stop its runner",
+      "evidence": "No matching deferred tools found"
+    },
+    {
+      "agent": "evidence-runner",
+      "what": "diff coverage chains on the full suite, so one timing-test red under load left no coverage figure after 15 min",
+      "evidence": "findCredential under 50 ms red while QA's cargo build ran"
+    },
+    {
+      "agent": "evidence-runner",
+      "what": "stryker over 7 files and 3225 mutants cannot finish inside timeout 900; no report written and its sandbox dir stayed busy",
+      "evidence": "exit 124 after the dry run; rm -rf refused"
+    },
+    {
+      "agent": "evidence-runner",
+      "what": "its report reached main 40 min after the fundamentalist had reported, so the triage ran without it",
+      "evidence": "co-pilot: evidence runner never reported"
+    },
+    {
+      "agent": "evidence-runner",
+      "what": "knip has no config here: 789 'unused files', 1085 lines of noise",
+      "evidence": "knip exit 1"
+    },
+    {
+      "kind": "drain",
+      "what": "pilot wait exited 1 three times in a row: the live deck daemon (pid 7288, 5.9 MB store, about half a core busy) answered /api/runs and /api/record in 5.6-7 s in bursts, over wait's 5 s pre-flight; 0.7 s between bursts. Pilot deaf to the deck for those windows",
+      "size": 3
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "harness lost file-read state mid-run; several Edits failed 'not read yet'",
+      "evidence": "fix round report"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "handoff-lineage-remote and gate2-base red outside the gate without gh auth or PILOT_BRANCH",
+      "evidence": "green under the gate's PILOT_BRANCH"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "findCredential 'under 50 ms' timing test red in the full suite twice (evidence runner, fix round), green alone",
+      "evidence": "classifier-log 143/0 alone"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "a scratch deck refuses with 401 until PILOT_DECK_DIR is set; pilot deck --scratch prints the dir but not that clients need it",
+      "evidence": "S6 B2 run"
+    },
+    {
+      "agent": "fix round",
+      "what": "findCredential 'under 50 ms' timing test reds when two suites run side by side, green alone",
+      "evidence": "evidence run and fix-round gate, both under load"
+    },
+    {
+      "agent": "fix round",
+      "what": "Edit refused 'file has not been read yet' several times after the harness lost track of reads",
+      "evidence": "fix-round report"
+    },
+    {
+      "agent": "fix round",
+      "what": "handoff-lineage-remote and gate2-base fail outside the gate: only the gate sets PILOT_BRANCH",
+      "evidence": "no pilot branch name: run gh auth login"
+    },
+    {
+      "agent": "fix round",
+      "what": "a glossary test pins the term count, seen red only after the commit",
+      "evidence": "5224f3b8 follow-up commit"
+    }
+  ]
+}

@@ -205,6 +205,30 @@ _Avoid_: Hand-off (that is the context sense)
 A crew agent stashing its work and returning at the context guard's hard threshold so a fresh agent finishes the slice; never the deck's delivery of a reply.
 _Avoid_: Delivery, handover, checkpoint
 
+**Idle**:
+A repository's pilot with no live main-lane ticket and no live co-pilot, as `/api/record` serves it in `idle`; its clock is the repository's newest posting, reply or resolve, never the session's turns.
+_Avoid_: Quiet (that is a crew kind's live window), asleep, inactive
+
+**Idle limit**:
+How long an idle pilot keeps listening before it lets go: 60 minutes, the prompt-cache hour, or `PILOT_IDLE_MINUTES` in the daemon's environment.
+_Avoid_: Timeout, idle timeout
+
+**Let-go time**:
+The moment an idle pilot lets go, its newest activity plus the idle limit, served as `idle.letGoAt`; a pilot wait's deadline is the sooner of its timeout and this.
+_Avoid_: Deadline, expiry
+
+**Idle hand-off**:
+The `handoff` item `pilot handoff --idle` posts at the let-go time, carrying the owed threads and the lanes and marked by an idle stamp, so the session lets go instead of being re-prompted.
+_Avoid_: Idle handoff record, sleep item
+
+**Let go**:
+An idle session's end at the let-go time: the hand-off mod clears the context with no prompt submitted, and nothing listens until a wake.
+_Avoid_: Exit, shutdown, sleep
+
+**Wake**:
+A reply on a let-go repository that the hand-off mod's look claims once: it clears the idle stamp and the lane hands the idle hand-off to a fresh context, whose own wait takes the reply.
+_Avoid_: Restart, resume, ping
+
 **Ticket**:
 A deck item of kind `ticket`: a spec-shaped text (title and body) the user has agreed to, stored on a directory's deck until a run takes it as its argument. Read-only on the tab, oldest first, the head marked next.
 _Avoid_: Queue entry, job, backlog item
