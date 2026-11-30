@@ -87,9 +87,13 @@ The run's ADR is `docs/adr/NNNN-deck-ui-keyboard-speed.md` (S1). The landing num
 ## 6. Assumed decisions
 
 - **A1 "Hide all" is local to each client** (spec 5), like today's ×. Tradeoff: hiding in Rune leaves the HTML deck's list as it was. Rejected: a store-side hidden mark (a route and a write, about 2 slices more). Posted `itm_e65a6fa1a486`; answer "This window only (default)", the default as written.
+  Verdict: stands — the user's answer on itm_e65a6fa1a486
 - **A2 QA runs the feat-branch Rune build against a scratch deck seeded with a copy of the user's store.** Tradeoff: a second window, not the everyday one. Rejected: the live deck on 4321, which QA would write into. Posted `itm_30caa2b532e6`; answer "Scratch deck, copy of my store (default)", the default as written.
+  Verdict: stands — the user's answer on itm_30caa2b532e6
 - **A3 The speed fix is a stat-keyed, deep-frozen shared snapshot**, read by the view and the waits. Tradeoff: a reader that mutates what it reads now throws (strict mode), so the view's regions and `repliesSince` must stay pure. The suite exercises them. Rejected: a clone per read (saves under half, since a clone is 24 ms against a 53 ms read) and screen-scoped view regions (the build is only 33 ms). The architect's, by main's word.
+  Verdict: stands — measured cause; files disjoint from the release run
 - **A4 Reply shows at once through a local echo in Rune**, rather than relying on a faster server alone. Tradeoff: an echo that the deck later refuses is withdrawn on screen. Rejected: server speed only, which still leaves about 300 ms. The architect's, by main's word.
+  Verdict: stands — the user's own example, text at once on Reply
 
 ## 7. Out of scope
 
