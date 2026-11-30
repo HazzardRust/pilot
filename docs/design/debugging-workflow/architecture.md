@@ -40,6 +40,9 @@ cleans up after itself. it will present it's findings and propose a ticket." The
 | 7 | The analyst ends with one `question` with `proposal: true`, options Yes and Change, in ticket-making's table (Found from `pilot tickets --open`). It has one row per concern with a confirmed cause, each giving the cause, an IS/IS NOT summary, the chosen fix, the rejected fixes, a risk with its trigger, and an estimate *(A2)*. | Seeded two-concern problem: 1 proposal with 2 rows, byline `problem-analyst`. |
 | 8 | A concern with no confirmed cause gets no row. The ranked hypotheses and what was tried go to `main`. | Seeded non-reproducible symptom: 0 rows and 1 message naming what was tried. |
 | 9 | `fixtures/debug-repo/` seeds a bug, a slowness, a non-reproducible symptom and a two-concern problem, each a line in `PLANTED.md` (practitioner: Zeller's seeded defects; `fixtures/audit-repo`). | `npm test` goes red on the bug. The slow path's median is at least 10x the fast path's. `PLANTED.md` has 4 lines. |
+| 11 | At most one analyst runs at a time, on the whole deck. The analyst opens one state thread (kind per A4) before any work, gives a reply at each step's end and closes it when it ends. The deck refuses a second open state thread and names the open one. The pilot checks before spawning and tells the user the open thread's id. | Deck test: the second post is refused with the first's id, and posts once that is resolved. Seeded run: the thread is open throughout the analysis and 0 analyst threads are open after it. |
+| 12 | The analyst posts and owns `question` threads (grilling the user mid-analysis) and `walkthrough` threads (human-only steps), and waits on them as `problem-analyst`. It owns its proposal too, and on Yes it posts the tickets itself per ticket-making. It reports to the deck through its threads and to `main` as the pilot's subagent. | Test: `ownerOf` gives `problem-analyst` and `pilot wait --as problem-analyst` is accepted. Seeded run: 1 walkthrough answered, 1 ticket posted on Yes, 1 hand-back to main. |
+| 13 | The analyst may spawn at most 3 children at once, from `Explore`, `pilot:pilot-explorer`, `pilot:code-explorer` and `pilot:docs-lookup`, none of which spawns. That is two levels below main. | `Agent(...)` pin names exactly those 4. `rules/orchestration.md` budgets the analyst 3. |
 | 10 | `diagnosing-bugs`, the debugging case, cites every rule and requires a measured cause. | 0 rules without a citation on a read, and `checkProvenance` reports 0 failures. |
 
 Cannot mean here: "seen in the run record". An analysis has no run, so the logbook is its record (L6).
@@ -102,11 +105,13 @@ the Performance System (organisational). A rule with no source does not ship.
 - **L2 `pilot-problem-analyst` is a crew agent on Opus** *(re-cut: renamed from debugger)*. It preloads `problem-analysis` and loads `diagnosing-bugs` on demand. Tools: Read, Grep, Glob, Bash, PowerShell, Edit, Write, SendMessage, ToolSearch, `deck_post`, `deck_reply`, and `Agent(pilot:pilot-explorer)` for at most 2 fact sweeps. Rejected: Sonnet, because a wrong cause costs a whole run.
 - **L3 The fix and the after belong to the ticket's run**. The analyst fixes nothing on any branch, and its rows carry the after bar.
 - **L4 Freedom bounded by cleanup** *(re-cut: was scratch-worktree only)*. The analyst may do anything locally in worktrees (`pilot worktrees add --run analysis-<stamp>`) and temp dirs it creates, and removes them. Cleanup is evidenced by identical opening and closing snapshots (spec 4). It never touches the shared checkout (global CLAUDE.md), another session's tree, a remote, or the live deck store. Rejected: read-only, since the user asked for freedom; and unbounded, since a push reaches a shared remote.
-- **L5 The proposal is the pilot's after posting** (`ownerOf`), with no new owner kind. On Yes the pilot posts the tickets per ticket-making.
+- **L5 The analyst owns what it posts** *(re-cut 2: overturns "the pilot's after posting")*. `problem-analyst` joins `OWNER_KINDS` and `AUTHOR_KINDS` (`deck/items.mjs`), and the wait usage follows from `deck/wait.mjs:61`. On Yes it posts the tickets itself, as the auditor does. Rejected: the pilot owning them, since the user asked for the analyst to grill and hand off mid-analysis.
 - **L6 The logbook is a file at the brief's path**; its text goes into each ticket body on Yes. Rejected: a `report` item.
 - **L7 `--seed-store <bundle>` reuses `unpackBundle`'s checks** and writes only into the scratch dir.
 - **L8 Prose is pinned structurally only** (ADR 0180).
 - **L9 Grilling depth: forks** *(assumed)*. The deck took the default; the user never pressed it.
+- **L10 One analyst per deck, enforced in `postItem`** (`deck/store-items.mjs`): a second open state thread from a problem analyst is refused, naming the open one. Rejected: prose in `pilot.md` alone, which enforces nothing; and a limit per repository, since the user said one at a time.
+- **L11 A state thread left open is the pilot's to close**: on the analyst's completion notice, if its thread is still open, the pilot takes it and resolves it `abandoned: <why>`. Rejected: deck liveness code, since the pilot always gets the notice.
 
 ## 6. Assumed decisions
 
@@ -118,6 +123,7 @@ the Performance System (organisational). A rule with no source does not ship.
   Re-cut: superseded by A3 for the skill question; the agent half stands as L2.
 - **A2 One problem, several tickets** (deck `itm_89281223ec20`). Default: one proposal with a row per confirmed concern.
   Cost: one report may yield 2-3 tickets. Rejected: always one ticket per problem.
+- **A4 The state thread is a `report` from the analyst** (deck question posted with this re-cut). Default: an existing standing kind, so it sits outside Yours and holds no Stop turn, with no new renderers. Rejected: a new `analysis` kind, which touches `items.mjs`, `render-parts.mjs`, `view/reply.mjs`, `tools.mjs` and the Rune deck. The logbook stays a file whose path is in the thread body; the step milestones are replies (L6).
 - **A3 A new `problem-analysis` skill, with `diagnosing-bugs` as its bug case** (deck `itm_f0ce376a1767`). Default: yes.
   Cost: two skills to keep consistent and one more slice. Rejected: folding KT into `diagnosing-bugs`.
 
@@ -137,17 +143,20 @@ Width 3; longest stem 3
 | --- | --- | --- | --- | --- | --- | --- |
 | S1 | A problem handed to problem-analysis comes out specified, confirmed and proposed | 2, 3, 4 | `skills/problem-analysis/SKILL.md` (new) | – | typescript, security | [S1](slices/S1.md) |
 | S2 | The bug case's every rule cites its source | 5, 6, 10 | `skills/diagnosing-bugs/SKILL.md`, `vendor/methodology.md` | – | typescript, security | [S2](slices/S2.md) |
-| S3 | A scratch deck seeded from a store export | 5 | `deck/scratch.mjs`, `bin/pilot.mjs`, `deck/test/scratch-seed.test.mjs` | – | typescript, security | [S3](slices/S3.md) |
-| S4 | A seeded bug reported to the pilot ends in the analyst's proposal | 1, 4, 7 | `agents/pilot-problem-analyst.md` (new), `agents/pilot.md`, `deck/items.mjs`, `deck/ui/deck.css`, `deck/test/author.test.mjs`, `scripts/test/pilot-agents.test.mjs`, `scripts/test/crew-voice.test.mjs`, `scripts/test/cd-shape-wording.test.mjs`, `scripts/test/fixtures/init-enabled.json`, `README.md`, `GLOSSARY.md`, `fixtures/debug-repo/` (new: bug, `PLANTED.md`) | S1 (`problem-analysis` skill name and headings) | typescript, security | [S4](slices/S4.md) |
-| S5 | Seeded slowness, non-reproducible and two-concern problems, and the ADR | 5, 7, 8, 9 | `fixtures/debug-repo/` (slow path, flaky symptom, two-concern, `PLANTED.md` lines), `docs/adr/NNNN-debugging-workflow.md` (new), `docs/adr/README.md` | S4 (`fixtures/debug-repo/PLANTED.md`) | typescript | [S5](slices/S5.md) |
+| S3 | A scratch deck seeded from a store export | 5 | `deck/scratch.mjs`, `bin/pilot.mjs` (also the `wait --as` help line), `deck/test/scratch-seed.test.mjs` | – | typescript, security | [S3](slices/S3.md) |
+| S4 | One analyst at a time, owning the threads it posts | 11, 12 | `deck/items.mjs`, `deck/store-items.mjs`, `deck/ui/deck.css`, `deck/rune/src/theme.rs`, `deck/test/author.test.mjs`, `deck/test/analyst-one-open.test.mjs` (new), `hooks/test/owner-hooks.test.js` | – | typescript, security | [S4](slices/S4.md) |
+| S5 | A seeded bug reported to the pilot ends in the analyst's proposal | 1, 4, 7, 12, 13 | `agents/pilot-problem-analyst.md` (new), `agents/pilot.md`, `rules/orchestration.md`, `scripts/test/pilot-agents.test.mjs`, `crew-voice.test.mjs`, `cd-shape-wording.test.mjs`, `crew-wait.test.mjs`, `fixtures/init-enabled.json`, `README.md`, `GLOSSARY.md`, `fixtures/debug-repo/` (new) | S1 (`problem-analysis` skill), S4 (`problem-analyst` owner kind) | typescript, security | [S5](slices/S5.md) |
+| S6 | Seeded slowness, non-reproducible and two-concern problems, and the ADR | 5, 7, 8, 9 | `fixtures/debug-repo/` (seeds, `PLANTED.md`), `docs/adr/NNNN-debugging-workflow.md` (new), `docs/adr/README.md` | S5 (`fixtures/debug-repo/PLANTED.md`) | typescript | [S6](slices/S6.md) |
 
-The walking skeleton is S1 then S4: the method, then a real problem carried through it to a proposal.
+The walking skeleton is S1 and S4, then S5: the method, then a real problem carried through it to a proposal.
 
 red team:
 - S4's agent preloads S1's skill, so S4 after S1 (it was S1 standalone before; it would have half-built the seam).
 - S1's Specify step and S2's Reproduce step could each grow their own loop rules, two halves of one seam. S1 defers reproduce and measure to `diagnosing-bugs` for a bug or slowness, and S2 owns them.
 - L4's freedom could leak into the shared checkout through a relative path. S4's agent names the snapshot commands and its tree paths are absolute.
-- Size: S4 is about 150 agent lines, 60 roster and test lines, 80 fixture lines, which fits under 400.
+- S3 writes the `--as problem-analyst` help line before S4 adds the kind; both land before the feature PR, so it is never shipped wrong (red team 2).
+- Overlap: the live itm_5af1c841b6bc also writes `bin/pilot.mjs` (S3) and `deck/store-items.mjs` (S4). The landing order decides who rebases. The queued itm_8c7c61aa0bd5 has no plan on the base, and its spec names view building only.
+- Size: S5 is about 150 agent lines, 60 roster and test lines, 80 fixture lines, which fits under 400.
 
 ## 9. Acceptance evidence
 
@@ -167,6 +176,7 @@ On a scratch deck with `fixtures/debug-repo` cloned to a scratch dir:
 | S1 | planned | `slice/debugging-workflow-s1` | – | – | – | 2, 3, 4 |
 | S2 | planned | `slice/debugging-workflow-s2` | – | – | – | 5, 6, 10 |
 | S3 | planned | `slice/debugging-workflow-s3` | – | – | – | 5 |
-| S4 | planned | `slice/debugging-workflow-s4` | – | – | S1 | 1, 4, 7 |
-| S5 | planned | `slice/debugging-workflow-s5` | – | – | S4 | 5, 7, 8, 9 |
-| feature | planned | `feat/debugging-workflow` | #178 | – | S1-S5 | 1-10 |
+| S4 | planned | `slice/debugging-workflow-s4` | – | – | – | 11, 12 |
+| S5 | planned | `slice/debugging-workflow-s5` | – | – | S1, S4 | 1, 4, 7, 12, 13 |
+| S6 | planned | `slice/debugging-workflow-s6` | – | – | S5 | 5, 7, 8, 9 |
+| feature | planned | `feat/debugging-workflow` | #178 | – | S1-S6 | 1-13 |
