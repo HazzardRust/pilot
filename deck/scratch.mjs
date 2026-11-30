@@ -15,10 +15,14 @@ import { bearer } from '../hooks/lib/deck-secret.js';
 import { openFile } from './launch.mjs';
 import { sessionPid } from './leash.mjs';
 import { recordFields, recordTicket } from './runs.mjs';
+import { unpackBundle } from './store-bundle.mjs';
+import { markGone, printable } from './store-gone.mjs';
 import { DECK_HOST, DECK_PORT } from './tools.mjs';
 
 const DAEMON = fileURLToPath(new URL('./daemon.mjs', import.meta.url));
 const START_TIMEOUT_MS = 10_000;
+// A real store (1464 items) took 6 s to answer on an idle machine and over 10 s under a test run (S3's live check).
+const SEEDED_START_TIMEOUT_MS = 30_000;
 const START_INTERVAL_MS = 100;
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -67,11 +71,14 @@ async function end(pid, dir) {
  * Starts a scratch deck on `port` (any free one when unset) and, given `seedRun`, a run.json
  * path, shows that run on it. The record is read and checked before any deck starts, so a bad
  * one leaves nothing running (S8); a deck that started but could not be seeded is ended by L7's
- * own stop, or its pid is named in the error.
+ * own stop, or its pid is named in the error. Given `seedStore`, a `pilot store export` bundle,
+ * its store is the deck's from the start (debugging-workflow S3): opened and held to
+ * `unpackBundle`'s checks before any deck starts, and written only into the scratch dir.
  */
-export async function startScratch({ port, seedRun: file } = {}) {
+export async function startScratch({ port, seedRun: file, seedStore } = {}) {
   const record = file === undefined ? null : readRunRecord(file);
-  const deck = await launch(port);
+  const store = seedStore === undefined ? null : readStoreBundle(seedStore);
+  const deck = await launch(port, store && ((dir) => writeStore(dir, store)));
   if (record) {
     try {
       await seedRun(deck, record);
@@ -97,11 +104,17 @@ export function leashArgs(env, ppid, cwd) {
 /** A `pilot deck --from` daemon's leash: none on DECK_PORT, the user's deck; elsewhere a scratch deck's, since it would hold the exited CLI. */
 export const fromLeash = (port, env, ppid, cwd) => (port === DECK_PORT ? [] : leashArgs(env, ppid, cwd));
 
-async function launch(port) {
+async function launch(port, seed) {
   if (port === DECK_PORT) throw new Error(`port ${port} is the user's deck; a scratch deck never takes it`);
   const chosen = await freePort(port ?? 0);
   const url = `http://${DECK_HOST}:${chosen}`;
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pilot-scratch-'));
+  try {
+    seed?.(dir);
+  } catch (err) {
+    fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+    throw err;
+  }
 
   const daemon = spawn(process.execPath, [DAEMON, ...leashArgs(process.env, process.ppid, process.cwd())], {
     cwd: os.tmpdir(),
@@ -115,7 +128,8 @@ async function launch(port) {
   daemon.on('exit', (code) => (exited = `it exited with code ${code}`));
   daemon.unref();
 
-  const deadline = Date.now() + START_TIMEOUT_MS;
+  const timeout = seed ? SEEDED_START_TIMEOUT_MS : START_TIMEOUT_MS;
+  const deadline = Date.now() + timeout;
   while (exited === null && Date.now() < deadline) {
     await sleep(START_INTERVAL_MS);
     // Up once it answers as our pid and has written its open file, which it does just after (deck-token A2).
@@ -138,7 +152,7 @@ async function launch(port) {
 
   if (exited === null) daemon.kill();
   fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
-  throw new Error(`no scratch deck answered ${url}: ${exited ?? `none after ${START_TIMEOUT_MS}ms`}`);
+  throw new Error(`no scratch deck answered ${url}: ${exited ?? `none after ${timeout}ms`}`);
 }
 
 /**
@@ -174,6 +188,46 @@ function readRunRecord(file) {
   if (recordFields(record) === null) throw new Error('slug: a run record names its slug');
   if (typeof record.worktree !== 'string') throw new Error('worktree: a run record names its worktree');
   return record;
+}
+
+/** The most a seed bundle may weigh or open to: `pilot store import`'s own bound (portable-store L4). */
+const MAX_BUNDLE_BYTES = 256 * 1024 * 1024;
+
+/**
+ * The bundle at `file` opened and held to `unpackBundle`'s checks, before any deck starts: a bad one throws naming
+ * the check, its text made printable, since a parse error quotes the bundle's own bytes. Never `storeDir()`.
+ */
+function readStoreBundle(file) {
+  try {
+    const stat = fs.statSync(file);
+    // A pipe or device reports size 0 and could be read without end.
+    if (!stat.isFile()) throw new Error(`file: ${file} is not a regular file`);
+    const { size } = stat;
+    if (size > MAX_BUNDLE_BYTES) throw new Error(`size: ${file} is ${size} bytes, over the bound of ${MAX_BUNDLE_BYTES}`);
+    return unpackBundle(fs.readFileSync(file), { maxBytes: MAX_BUNDLE_BYTES });
+  } catch (err) {
+    throw new Error(`--seed-store ${printable(err.message)}`);
+  }
+}
+
+/**
+ * The checked bundle's entries written into the fresh scratch `dir`, each refused unless it resolves under it. A
+ * landing the source left running or queued reads interrupted, as `pilot store import` leaves it, and no run keeps a
+ * process (a pre-split `deck.json` may still name one, which the deck reads), so the scratch deck never starts or
+ * adopts the user's landing and never reaps the user's waits.
+ */
+function writeStore(dir, { manifest, entries }) {
+  const opened = markGone(JSON.parse(entries.get('deck.json').toString('utf8')), manifest.host, new Date().toISOString());
+  const unowned = ({ pid, session, lastSeenAt, ...run }) => run;
+  const deck = Array.isArray(opened.runs) ? { ...opened, runs: opened.runs.map((run) => (run && typeof run === 'object' ? unowned(run) : run)) } : opened;
+  const seeded = new Map(entries).set('deck.json', Buffer.from(`${JSON.stringify(deck, null, 2)}\n`, 'utf8'));
+  const root = path.resolve(dir);
+  for (const [name, bytes] of seeded) {
+    const to = path.resolve(root, ...name.split('/'));
+    if (!to.startsWith(`${root}${path.sep}`)) throw new Error(`--seed-store entry: ${printable(JSON.stringify(name))} falls outside the scratch dir`);
+    fs.mkdirSync(path.dirname(to), { recursive: true });
+    fs.writeFileSync(to, bytes, { flag: 'wx' });
+  }
 }
 
 /** A POST to the scratch deck at `url`, with the secret from its own `dir` (deck-token spec 4). */
