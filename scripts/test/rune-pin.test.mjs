@@ -217,6 +217,13 @@ test('a version mismatch stops the run', () => {
   assert.equal(got.publish, false);
 });
 
+test('a version carrying a newline is a problem and publishes nothing', () => {
+  const version = '0.9.12\npublish=true';
+  const got = plan({ event: 'push', refType: 'branch', ref: 'hazzardrust-pilot', version, packageVersion: version });
+  assert.equal(got.problems.length, 1);
+  assert.equal(got.publish, false);
+});
+
 test('the plan job prints its outputs and fails on a problem', () => {
   const version = JSON.parse(fs.readFileSync(path.join(path.dirname(SCRIPT), '..', '.claude-plugin', 'plugin.json'), 'utf8')).version;
   const run = (env) =>
