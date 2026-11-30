@@ -19,7 +19,7 @@
     },
     {
       "slice": "S3 --seed-store scratch deck",
-      "state": "pushed 74f7996",
+      "state": "integrated",
       "branch": "slice/debugging-workflow-s3",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-debugging-workflow-s3"
     },
@@ -31,13 +31,13 @@
     },
     {
       "slice": "S5 analyst carries a seeded bug to a proposal",
-      "state": "pushed 02399b2",
+      "state": "fixing",
       "after": [
         "S1 problem-analysis skill, every rule cited",
         "S4 deck: analyst owner kind, one-open refusal, byline"
       ],
       "branch": "slice/debugging-workflow-s5",
-      "worktree": "C:/Users/jrylk/Projects/pilot-debugging-workflow-s5"
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-debugging-workflow-s5"
     },
     {
       "slice": "S6 slowness, non-reproducible, two-concern seeds, ADR",
@@ -52,8 +52,8 @@
       "branch": "feat/debugging-workflow"
     }
   ],
-  "next": "co-pilot: S5 pushed 02399b2 (B2-B4 live runs deferred to QA in a trusted root); S4 checks at fd4f2bd running; then integrate S3, S5; then S6.",
-  "updatedAt": "2026-11-30T15:25:48.884Z",
+  "next": "co-pilot: S5 merged red at integrate (shell-rule pins: pilot-problem-analyst lacks the two verbatim shell rules); fix round on slice/debugging-workflow-s5, then integrate S5, then S6.",
+  "updatedAt": "2026-11-30T15:56:24.560Z",
   "friction": [
     {
       "agent": "pilot-architect",
@@ -311,6 +311,24 @@
       "exit": 0,
       "minutes": 2.29,
       "at": "2026-11-30T15:22:50.984Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/debugging-workflow",
+      "sha": "fd4f2bdfe7e452763b9de71df3cf89af0e8f5b33",
+      "scope": "selected 123 of 708 test files since fd4f2bd",
+      "exit": 0,
+      "minutes": 4.3,
+      "at": "2026-11-30T15:31:24.335Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/debugging-workflow",
+      "sha": "7c8240320562a3774943a7e0dee2e591cca6a671",
+      "scope": "full suite: fixtures/debug-repo/spec/cart.spec.js reaches no test",
+      "exit": 1,
+      "minutes": 8.62,
+      "at": "2026-11-30T15:56:03.172Z"
     }
   ]
 }
