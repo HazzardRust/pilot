@@ -1,0 +1,71 @@
+{
+  "slug": "deck-view-worker",
+  "feature": "Deck view in a worker",
+  "ticket": "itm_8c7c61aa0bd5",
+  "branch": "feat/deck-view-worker",
+  "base": "feat/deck-ui-keyboard-speed",
+  "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-deck-view-worker",
+  "artefact": "docs/design/deck-view-worker/architecture.md",
+  "slices": [
+    {
+      "slice": "S1",
+      "state": "pushed 6dc5147",
+      "branch": "feat/deck-view-worker-s1",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-deck-view-worker-s1"
+    },
+    {
+      "slice": "S2",
+      "state": "planned",
+      "after": [
+        "S1"
+      ]
+    },
+    {
+      "slice": "S3",
+      "state": "planned",
+      "after": [
+        "S1"
+      ]
+    }
+  ],
+  "next": "Integrate S1 (6dc5147); then S2 and S3 from the new tip.",
+  "updatedAt": "2026-11-30T18:54:29.631Z",
+  "friction": [
+    {
+      "agent": "pilot-architect",
+      "what": "Prototype measured main, not the snapshot branch, so the ticket's 10 s figure was stale",
+      "evidence": "wk-common.mjs R = Projects/pilot; re-measure on 029dbeff gave ~0.5 s"
+    },
+    {
+      "agent": "pilot-architect",
+      "what": "Deck UI never measured views/s at 20 clients, so spec 4 had no baseline",
+      "evidence": "its notes.md has sequential medians only"
+    },
+    {
+      "agent": "pilot-architect",
+      "what": "Recommended question refused without a Research: line",
+      "evidence": "3 deck_post refusals, then reposted; pilot hit 1 more"
+    },
+    {
+      "agent": "pilot-architect",
+      "what": "Deck auto-closed every question at 20 min, so no answer was a user decision",
+      "evidence": "6 threads closed Assumed (no answer 20 min)"
+    },
+    {
+      "kind": "drain",
+      "what": "Auto-close replies arrive under a 'landing ended short' notice; needed a deck_read to tell a default from a user press",
+      "size": 2
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "slice selection deferred part of the suite (argv 38224 chars over 24000), so the archive-page regression only showed in the 9-min full test:quiet",
+      "evidence": "S1 report: 'deck/view-worker.mjs reaches no test, selection is 38224 characters of argv, over 24000'",
+      "size": 9
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "vocabulary guard red on the base: architecture.md:9 quoted the user's retired word",
+      "evidence": "scripts/test/vocabulary-guard.test.mjs 'the whole repository is clean' failed on docs/design/deck-view-worker/architecture.md:9"
+    }
+  ]
+}
