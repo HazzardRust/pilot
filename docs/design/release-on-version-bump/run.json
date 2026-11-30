@@ -1,0 +1,100 @@
+{
+  "slug": "release-on-version-bump",
+  "feature": "Release on version bump",
+  "ticket": "itm_868ea02342c5",
+  "branch": "feat/release-on-version-bump",
+  "base": "hazzardrust-pilot",
+  "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-release-on-version-bump",
+  "artefact": "docs/design/release-on-version-bump/architecture.md",
+  "slices": [
+    {
+      "slice": "S1 Every release decision comes from one tested plan",
+      "state": "pushed 7238d87",
+      "branch": "slice/release-on-version-bump-s1",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-release-on-version-bump-s1"
+    },
+    {
+      "slice": "S2 A bump pushed to the pilot branch publishes its release",
+      "state": "planned",
+      "after": [
+        "S1"
+      ]
+    },
+    {
+      "slice": "S3 The pin commit gets its gate",
+      "state": "planned",
+      "after": [
+        "S2"
+      ]
+    }
+  ],
+  "next": "co-pilot: integrate S1 7238d87, checks, then spawn S2 from the new feat tip.",
+  "updatedAt": "2026-11-30T06:04:31.670Z",
+  "friction": [
+    {
+      "kind": "drain",
+      "what": "pilot wait exited 5 times on daemon stalls (timeout / fetch failed); each restart plus diagnosis read in the pilot",
+      "size": 5
+    },
+    {
+      "agent": "pilot-explorer",
+      "what": "recursive listing of the deck store ran past the 2-minute tool timeout",
+      "evidence": "background task bmy5o7bgh"
+    },
+    {
+      "agent": "pilot-architect",
+      "what": "a threshold-closed thread reads like a user answer in pilot wait",
+      "evidence": "pilot wait printed REPLY ... forks / Pilot branch (default); only deck_resolve revealed 'Assumed ... no answer 20 min'; architect committed a76fca9c as 'User answered' then corrected in 00245ff2"
+    },
+    {
+      "agent": "pilot-architect",
+      "what": "question post refused for a missing Research: line",
+      "evidence": "first two deck_post calls refused (ADR 0119); pilot hit it once too"
+    },
+    {
+      "agent": "pilot-architect",
+      "what": "auto-mode classifier dropped a SendMessage batched with other calls",
+      "evidence": "no verdict; re-sent alone; pilot hit it twice"
+    },
+    {
+      "agent": "pilot-architect",
+      "what": "deck_status refused short slice names",
+      "evidence": "'S1 ... and S1 are both S1'; accepted only the artefact's full slice names"
+    },
+    {
+      "agent": "pilot-architect",
+      "what": "gate1 refused once for a body missing A2",
+      "evidence": "accepted on second post"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "no YAML parser or actionlint locally; installed yaml@2 in scratchpad to check the job graph; workflow expressions only proven by the PR run",
+      "evidence": "S1 report, Friction"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "slice file named ADR 0235 while the allocator convention requires NNNN for a new ADR",
+      "evidence": "S1 report, Pushback on the brief"
+    }
+  ],
+  "tests": [
+    {
+      "where": "implementer",
+      "branch": "slice/release-on-version-bump-s1",
+      "sha": "3033524aa89463f945ca28db764c317e14fb970f",
+      "scope": "selected 39 of 707 test files since 3033524",
+      "exit": 0,
+      "minutes": 0.76,
+      "at": "2026-11-30T05:59:35.063Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/release-on-version-bump-s1",
+      "sha": "92d2fbc8e4600ae46f892b59d1672b21dde78a3f",
+      "scope": "selected 39 of 707 test files since 3033524",
+      "exit": 0,
+      "minutes": 0.76,
+      "at": "2026-11-30T06:01:58.496Z"
+    }
+  ]
+}
