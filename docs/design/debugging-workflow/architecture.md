@@ -123,6 +123,7 @@ S2 reads the `partly` rows' text where it can. A rule whose source stays `partly
   vendored skill drifts from upstream. Rejected: agent only, skill only, a new skill.
   Deck (2026-11-30): "Assumed: Skill + agent (default) (no answer 20 min)". The deck took the default, not the user's
   press, so A1 stays assumed for the verdict, and L1 stands on it.
+  Verdict: stands — matches the user's own lean on the ticket thread (debugging agent ending in a ticket proposal); no queued ticket touches skills/diagnosing-bugs
 
 ## 7. Out of scope
 
