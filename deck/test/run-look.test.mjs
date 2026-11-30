@@ -378,6 +378,131 @@ test('an id that is not itm_<hex> is refused before any read', async (t) => {
   assert.equal(fs.existsSync(claims), false, 'no claim, nothing written');
 });
 
+// --- handoff-mod-reasons S1: a hand-off that does not clear leaves a line saying why -----------------------
+
+/** This home's `mod: no clear` lines, the timestamp dropped. */
+const noClears = (claims) => logLines(claims).filter((line) => line.includes('mod: no clear ')).map((line) => line.slice(line.indexOf(' ') + 1));
+
+test('each no-clear reason leaves one line', async (t) => {
+  const marked = (claims, id) => fs.writeFileSync(path.join(claims, `handoff-${id}.claim`), '');
+  const cleared = (claims, id) => fs.writeFileSync(path.join(claims, `clear-typed-${id}.claim`), '');
+  const reasons = [
+    ['cooldown', /cleared less than 5 minutes ago/, async (claims, ours, deps) => {
+      const first = handoffItem();
+      stampPosted(claims, first.id);
+      assert.equal((await look('turn', { repo: OURS }, deps([first]))).act, 'clear');
+      stampPosted(claims, ours.id);
+      return deps([ours]);
+    }],
+    ['closed', /was closed before the turn ended/, async (claims, ours, deps) => deps([{ ...ours, resolvedAt: new Date().toISOString() }])],
+    ['superseded', /is superseded/, async (claims, ours, deps) => deps([ours, handoffItem()])],
+    ['picked up', /is already picked up/, async (claims, ours, deps) => { marked(claims, ours.id); return deps([ours]); }],
+    ['already cleared', /is already cleared/, async (claims, ours, deps) => { cleared(claims, ours.id); return deps([ours]); }],
+  ];
+  for (const [name, why, arrange] of reasons) {
+    await t.test(name, async (st) => {
+      const claims = scratchHome(st);
+      const ours = handoffItem();
+      stampPosted(claims, ours.id);
+      const deps = (items) => ({ ...session, read: async () => items });
+
+      const outcome = await look('turn', { repo: OURS }, await arrange(claims, ours, deps));
+
+      assert.equal(outcome.act, 'none');
+      const lines = noClears(claims);
+      assert.equal(lines.length, 1, `${name}: exactly one line`);
+      assert.ok(lines[0].startsWith(`mod: no clear ${PID} (`), lines[0]);
+      assert.match(lines[0], why);
+      assert.equal(lines[0], `mod: no clear ${PID} (${outcome.why})`, 'the line says what the look answered');
+    });
+  }
+});
+
+test('a slow deck read names the timeout and its ms', async (t) => {
+  const claims = scratchHome(t);
+  stampPosted(claims, handoffItem().id, process.ppid); // `main` is the session's child, as the mod's look is
+  const holds = new Set();
+  const server = http.createServer((request, response) => {
+    request.resume();
+    holds.add(setTimeout(() => response.end('{}'), 3000)); // past the read's deadline
+  });
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  t.after(() => new Promise((resolve) => { holds.forEach(clearTimeout); server.closeAllConnections(); server.close(resolve); }));
+  process.env.PILOT_DECK_PORT = String(server.address().port);
+
+  const { code, lines } = await cli(['turn']);
+
+  assert.equal(code, 0);
+  assert.equal(JSON.parse(lines[0]).act, 'none');
+  const logged = noClears(claims);
+  assert.equal(logged.length, 1, logged.join('\n'));
+  const [, pid, name, ms] = logged[0].match(/^mod: no clear (\d+) \(the deck did not answer: (\S+) after (\d+) ms\)$/) ?? [];
+  assert.equal(Number(pid), process.ppid, logged[0]);
+  assert.equal(name, 'TimeoutError', "the abort's name, never DOMException's legacy numeric code");
+  assert.ok(Number(ms) >= 1500, `${ms} ms`);
+});
+
+test('posted no hand-off is logged only beside a fresh foreign stamp', async (t) => {
+  const claims = scratchHome(t);
+  const other = PID + 7;
+  const now = Date.now();
+  const deps = { ...session, now: () => now, read: async () => { throw new Error('a session that posted nothing reads nothing'); } };
+  fs.mkdirSync(claims, { recursive: true });
+
+  assert.equal((await look('turn', { repo: OURS }, deps)).act, 'none');
+  assert.deepEqual(noClears(claims), [], 'no stamp at all: 0 lines');
+
+  const foreign = handoffItem();
+  stampPosted(claims, foreign.id, other);
+  const stale = new Date(now - 61 * MINUTE);
+  fs.utimesSync(path.join(claims, `posted-${other}.stamp`), stale, stale);
+  await look('turn', { repo: OURS }, deps);
+  assert.deepEqual(noClears(claims), [], 'a foreign stamp over 60 min old: 0 lines');
+
+  const fresh = new Date(now - 10 * MINUTE);
+  fs.utimesSync(path.join(claims, `posted-${other}.stamp`), fresh, fresh);
+  await look('turn', { repo: OURS }, deps);
+  const lines = noClears(claims);
+  assert.equal(lines.length, 1, 'a foreign stamp under 60 min old: 1 line');
+  assert.ok(lines[0].startsWith(`mod: no clear ${PID} (`), lines[0]);
+  assert.match(lines[0], new RegExp(`\\b${other}\\b`), 'the line names the other pid');
+});
+
+test('the failed op takes only its literals', async (t) => {
+  const claims = scratchHome(t);
+  process.env.PILOT_DECK_PORT = '1'; // the op reads nothing
+  for (const argv of [
+    ['failed'],
+    ['failed', '--op', 'turn'],
+    ['failed', '--why', 'threw'],
+    ['failed', '--op', 'wake', '--why', 'exited'],
+    ['failed', '--op', 'failed', '--why', 'exited'],
+    ['failed', '--op', 'turn', '--why', 'refused'],
+    ['failed', '--op', 'turn', '--why', 'x\nmod: cleared itm_0bad'],
+    ['failed', '--op', 'turn', '--why', 'threw', '--id', 'itm_0123456789ab'],
+    ['turn', '--op', 'turn'],
+    ['unstarted', '--id', 'itm_0123456789ab', '--why', 'exited'],
+  ]) {
+    const { code, lines } = await cli(argv);
+    assert.equal(code, 2, `${JSON.stringify(argv)} is refused`);
+    assert.deepEqual(lines, []);
+  }
+  const failedLines = () => logLines(claims).filter((line) => line.includes('mod: look failed')).map((line) => line.slice(line.indexOf(' ') + 1));
+  assert.deepEqual(failedLines(), [], 'a refusal logs nothing');
+
+  let count = 0;
+  for (const op of ['turn', 'cleared']) {
+    for (const why of ['exited', 'unparsed', 'threw']) {
+      const { code, lines } = await cli(['failed', '--op', op, '--why', why]);
+      count += 1;
+      assert.equal(code, 0);
+      assert.deepEqual(lines.map((line) => JSON.parse(line)), [{ act: 'none', why }]);
+      assert.equal(failedLines().length, count, `${op} ${why}: one line`);
+      assert.equal(failedLines().at(-1), `mod: look failed ${op} (${why})`);
+    }
+  }
+});
+
 test('the session pid is CLAUDE_PID, else the parent', () => {
   assert.equal(sessionPid({ CLAUDE_PID: '4242' }, 7), 4242);
   assert.equal(sessionPid({}, 7), 7);

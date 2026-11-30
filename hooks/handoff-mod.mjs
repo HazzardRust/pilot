@@ -35,16 +35,33 @@ const STARTED_MS = 60_000;
 /** How often a let-go session asks whether a reply wakes it (idle-listen L6). */
 const WAKE_POLL_MS = 30_000;
 
-/** The look's one `Outcome` line, or null for a look that failed. Every flag is a literal or a checked id. */
-async function look($, op, ...flags) {
+/** One run of the look: `{ outcome }`, or `{ why }` naming how it failed as one of the `failed` op's literals. */
+async function attempt($, op, flags) {
+  let ran;
   try {
-    const { exitCode, stdout } = await $.process.run(['node', LOOK, op, ...flags]);
-    if (exitCode !== 0) return null;
-    const outcome = JSON.parse(stdout.trim().split('\n').pop());
-    return outcome !== null && typeof outcome === 'object' ? outcome : null;
+    ran = await $.process.run(['node', LOOK, op, ...flags]);
   } catch {
-    return null;
+    return { why: 'threw' };
   }
+  if (ran?.exitCode !== 0) return { why: 'exited' };
+  try {
+    const outcome = JSON.parse(String(ran.stdout).trim().split('\n').pop());
+    if (outcome !== null && typeof outcome === 'object') return { outcome };
+  } catch {
+    // not a JSON line: said below
+  }
+  return { why: 'unparsed' };
+}
+
+/**
+ * The look's one `Outcome` line, or null for a look that failed. Every flag is a literal or a checked id. A failed
+ * `turn` or `cleared` is said by one `failed` look (handoff-mod-reasons L1, L2), whose own failure is left: the mod
+ * writes no file, and `wake` polls too often to say each one.
+ */
+async function look($, op, ...flags) {
+  const { outcome, why } = await attempt($, op, flags);
+  if (why !== undefined && (op === 'turn' || op === 'cleared')) await attempt($, 'failed', ['--op', op, '--why', why]);
+  return outcome ?? null;
 }
 
 /** Act on a `turn` outcome: a well-formed `clear` hands off; anything else, a failed look among them, does nothing. */
