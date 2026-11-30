@@ -117,6 +117,10 @@ ADR: `docs/adr/0235-release-on-version-bump.md` (ADR 0235; the landing numbers i
   run. Rejected: dispatching the feat branch before Gate 2 (public v0.9.12 from an unsigned branch, pin on a feat
   branch).
 
+- **A3** Grill depth (itm_930e2e64a8b9): *forks*. Assumed: the deck closed the thread itself after 20 minutes with
+  no answer from the user. Trades fewer questions for more defaults the user never confirmed. Rejected: grilling
+  every branch.
+
 red team: attacked S2's first behaviour against `rune-release.yml`. (1) Drafts are invisible to a
 `contents: read` token, so a plan-job lookup cannot see a leftover draft and the publish job would create a
 duplicate: moved the draft check into the publish job (L6). (2) The landing push and the run record commit race
