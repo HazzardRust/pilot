@@ -91,11 +91,13 @@ const NOTHING = { build: false, publish: false, prerelease: false, commitPin: fa
  * What one run of the release workflow does (release-on-version-bump L1): the workflow only executes this.
  * A pull_request builds and pins and never writes (prebuilt-rune L7); a `rune-scratch-<sha>` tag push naming its
  * commit publishes a prerelease and commits nothing (A9); a dispatch on a branch publishes `v<version>` and commits
- * its pin there; a dispatch on a tag only builds. `owner`, `packageVersion` and `released` are S2's.
+ * its pin there; a dispatch on a tag only builds. A push to the owner's pilot branch releases like a dispatch on it
+ * (L3), any other branch push does nothing, and a version already `released` builds nothing on push or dispatch (L2).
  */
-export function releasePlan({ event, refType, ref, sha, version }) {
+export function releasePlan({ event, refType, ref, sha, owner, version, packageVersion, released }) {
   const problems = [];
   if (typeof version !== 'string' || !SEMVER.test(version)) problems.push(`version must be x.y.z, got ${JSON.stringify(version)}`);
+  if (version !== packageVersion) problems.push(`plugin.json says ${version}, package.json says ${packageVersion}`);
   const scratch = event === 'push' && refType === 'tag';
   const tag = scratch ? ref : `v${version}`;
   if (scratch && !(ref?.startsWith(SCRATCH) && TAG.test(ref) && sha?.startsWith(ref.slice(SCRATCH.length)))) {
@@ -103,9 +105,11 @@ export function releasePlan({ event, refType, ref, sha, version }) {
   }
   if (!['pull_request', 'push', 'workflow_dispatch'].includes(event)) problems.push(`event ${JSON.stringify(event)} is not a release trigger`);
   if (problems.length) return { ...NOTHING, tag, problems };
-  if (event === 'push' && !scratch) return { ...NOTHING, tag, problems };
-  const dispatchOnBranch = event === 'workflow_dispatch' && refType === 'branch';
-  return { build: true, publish: scratch || dispatchOnBranch, prerelease: scratch, commitPin: dispatchOnBranch, tag, problems };
+  if (released && event !== 'pull_request' && !scratch) return { ...NOTHING, tag, problems };
+  const pilotBranch = event === 'push' && refType === 'branch' && typeof owner === 'string' && ref === `${owner.toLowerCase()}-pilot`;
+  if (event === 'push' && !scratch && !pilotBranch) return { ...NOTHING, tag, problems };
+  const onBranch = pilotBranch || (event === 'workflow_dispatch' && refType === 'branch');
+  return { build: true, publish: scratch || onBranch, prerelease: scratch, commitPin: onBranch, tag, problems };
 }
 
 /** The plan for the run the environment names, as `key=value` lines for `$GITHUB_OUTPUT`; a problem exits 1. */
