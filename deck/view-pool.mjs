@@ -93,6 +93,7 @@ export function createViewPool({ entry = WORKER_ENTRY, timeoutMs = 10_000 } = {}
       worker.postMessage({ asked: job.asked, roster: job.roster });
     } catch (err) {
       // A job that cannot be cloned fails alone; it never reached the worker, so no answer is owed for it.
+      if (sent.length === 0) worker.unref(); // a worker started for this job alone holds no process
       return job.reject(err);
     }
     sent.push(job);
