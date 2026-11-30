@@ -261,6 +261,9 @@ const renderStandingPanel = (rows, none, listClass, after = '') =>
 /** What the Closing reports panel says once this browser has hidden every row (`notifications.mjs`). */
 const ALL_HIDDEN = '<p class="nobody" data-all-hidden hidden>all hidden</p>';
 
+/** Hide all: every listed report off this browser's panel, as × is for one (`notifications.mjs`, A1). */
+const HIDE_ALL = '<button type="button" class="mark-all" data-hide-reports>Hide all</button>';
+
 /** The name every ticket-making thread carries (ticket-making spec 1, 2; A6). */
 export const TICKET_MAKING_TITLE = 'Add';
 
@@ -589,7 +592,7 @@ function renderStrips(tab, tabs = [], items = [], { ticket: chosenId } = {}) {
         '</div>'
       : '',
     REPORTS_SUMMARY: renderTabSummary('Closing reports', openReports),
-    REPORTS: tab ? renderStandingPanel(reports.map(renderReportRow), 'no reports', 'reports-list', ALL_HIDDEN) : '',
+    REPORTS: tab ? renderStandingPanel(reports.map(renderReportRow), 'no reports', 'reports-list', ALL_HIDDEN + HIDE_ALL) : '',
     STATUS: panel('status'),
     AGENTS: panel('agents'),
   });
