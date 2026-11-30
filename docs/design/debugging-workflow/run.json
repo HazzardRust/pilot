@@ -25,17 +25,19 @@
     },
     {
       "slice": "S4 deck: analyst owner kind, one-open refusal, byline",
-      "state": "pushed 6ccf4d2",
+      "state": "integrated",
       "branch": "slice/debugging-workflow-s4",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-debugging-workflow-s4"
     },
     {
       "slice": "S5 analyst carries a seeded bug to a proposal",
-      "state": "planned",
+      "state": "pushed 02399b2",
       "after": [
         "S1 problem-analysis skill, every rule cited",
         "S4 deck: analyst owner kind, one-open refusal, byline"
-      ]
+      ],
+      "branch": "slice/debugging-workflow-s5",
+      "worktree": "C:/Users/jrylk/Projects/pilot-debugging-workflow-s5"
     },
     {
       "slice": "S6 slowness, non-reproducible, two-concern seeds, ADR",
@@ -50,8 +52,8 @@
       "branch": "feat/debugging-workflow"
     }
   ],
-  "next": "co-pilot: S1 integrated at f030295, checks running; then integrate S4 (6ccf4d2), S3 (74f7996), each after green; then S5.",
-  "updatedAt": "2026-11-30T14:43:55.545Z",
+  "next": "co-pilot: S5 pushed 02399b2 (B2-B4 live runs deferred to QA in a trusted root); S4 checks at fd4f2bd running; then integrate S3, S5; then S6.",
+  "updatedAt": "2026-11-30T15:25:48.884Z",
   "friction": [
     {
       "agent": "pilot-architect",
@@ -143,6 +145,26 @@
       "agent": "pilot-implementer",
       "what": "pilot checks --wait took about 18 minutes, nine 2-minute waits",
       "evidence": "S7 report, e682c50"
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "pilot integrate fell back to the full suite at S4: 'selection is 49084 characters of argv, over 24000'; about 12 minutes per integration",
+      "evidence": "integrated slice/debugging-workflow-s4 at fd4f2bdf"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "S5's run behaviours B2-B4 need a headless session on a trusted live root; the live root is untrusted, so the implementer cannot meet Done and QA must run them",
+      "evidence": "pilot live-root: 'C:\\Users\\jrylk\\.claude\\pilot\\live untrusted'"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "four count/size pins (agent count x2, glossary terms, 3500-token always-loaded cap) and the shipped-rules.json ledger were outside S5's owned files; a gate round each",
+      "evidence": "S5 report"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "implementer's context reset right after worktree creation; it re-derived state from the repository",
+      "evidence": "S5 message"
     }
   ],
   "tests": [
@@ -235,6 +257,60 @@
       "exit": 0,
       "minutes": 5.59,
       "at": "2026-11-30T14:43:35.105Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/debugging-workflow",
+      "sha": "f030295d2e9de42a4bc1bc75c1ff9b855052805c",
+      "scope": "full suite: selection is 49084 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 9.26,
+      "at": "2026-11-30T15:07:54.492Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/debugging-workflow-s5",
+      "sha": "fd4f2bdfe7e452763b9de71df3cf89af0e8f5b33",
+      "scope": "selected 132 of 708 test files since fd4f2bd; deferred: fixtures/debug-repo/spec/cart.spec.js reaches no test",
+      "exit": 1,
+      "minutes": 0.16,
+      "at": "2026-11-30T15:14:13.561Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/debugging-workflow-s5",
+      "sha": "fd4f2bdfe7e452763b9de71df3cf89af0e8f5b33",
+      "scope": "selected 135 of 708 test files since fd4f2bd; deferred: fixtures/debug-repo/spec/cart.spec.js reaches no test",
+      "exit": 1,
+      "minutes": 2.02,
+      "at": "2026-11-30T15:16:32.407Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/debugging-workflow-s5",
+      "sha": "fd4f2bdfe7e452763b9de71df3cf89af0e8f5b33",
+      "scope": "selected 137 of 708 test files since fd4f2bd; deferred: fixtures/debug-repo/spec/cart.spec.js reaches no test",
+      "exit": 1,
+      "minutes": 0.15,
+      "at": "2026-11-30T15:17:50.858Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/debugging-workflow-s5",
+      "sha": "fd4f2bdfe7e452763b9de71df3cf89af0e8f5b33",
+      "scope": "selected 137 of 708 test files since fd4f2bd; deferred: fixtures/debug-repo/spec/cart.spec.js reaches no test",
+      "exit": 0,
+      "minutes": 2.17,
+      "at": "2026-11-30T15:20:07.625Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/debugging-workflow-s5",
+      "sha": "02399b22c3ffa308299f4f55ed0c50c237cac721",
+      "scope": "selected 137 of 708 test files since fd4f2bd; deferred: fixtures/debug-repo/spec/cart.spec.js reaches no test",
+      "exit": 0,
+      "minutes": 2.29,
+      "at": "2026-11-30T15:22:50.984Z"
     }
   ]
 }
