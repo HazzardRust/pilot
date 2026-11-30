@@ -96,17 +96,15 @@ const NOTHING = { build: false, publish: false, prerelease: false, commitPin: fa
  */
 export function releasePlan({ event, refType, ref, sha, owner, version, packageVersion, released }) {
   const problems = [];
-  if (typeof version !== 'string' || !SEMVER.test(version)) problems.push(`version must be x.y.z, got ${JSON.stringify(version)}`);
   if (version !== packageVersion) problems.push(`plugin.json says ${version}, package.json says ${packageVersion}`);
   const scratch = event === 'push' && refType === 'tag';
   const tag = scratch ? ref : `v${version}`;
   if (scratch && !(ref?.startsWith(SCRATCH) && TAG.test(ref) && sha?.startsWith(ref.slice(SCRATCH.length)))) {
     problems.push(`tag ${JSON.stringify(ref)} is not a rune-scratch-<sha> tag naming ${sha}`);
   }
-  if (!['pull_request', 'push', 'workflow_dispatch'].includes(event)) problems.push(`event ${JSON.stringify(event)} is not a release trigger`);
   if (problems.length) return { ...NOTHING, tag, problems };
   if (released && event !== 'pull_request' && !scratch) return { ...NOTHING, tag, problems };
-  const pilotBranch = event === 'push' && refType === 'branch' && typeof owner === 'string' && ref === `${owner.toLowerCase()}-pilot`;
+  const pilotBranch = event === 'push' && refType === 'branch' && ref === `${owner.toLowerCase()}-pilot`;
   if (event === 'push' && !scratch && !pilotBranch) return { ...NOTHING, tag, problems };
   const onBranch = pilotBranch || (event === 'workflow_dispatch' && refType === 'branch');
   return { build: true, publish: scratch || onBranch, prerelease: scratch, commitPin: onBranch, tag, problems };
