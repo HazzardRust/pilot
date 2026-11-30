@@ -12,7 +12,8 @@ metadata:
 A problem is specified before anyone guesses at it, a cause is confirmed by experiment before
 anyone proposes a fix for it, and the fix is decided over alternatives before it becomes a
 ticket. The steps run in the order of their headings below. Every rule names its source in
-brackets, and each source is a line of `## Sources`.
+brackets, and each source is a line of `## Sources`; `(pilot)` marks a bound of this package's
+own, which no method source grounds.
 
 ## Scope
 
@@ -31,6 +32,8 @@ brackets, and each source is a line of `## Sources`.
   reconstructed afterwards (Zeller 2009 ch. 6 §6.5; Agans rule 6).
 - One entry per line: `<ISO time> · <step> · <command or change> · <output or verdict>`. The
   output is quoted as it came back, not summarised (Agans rule 6; Agans rule 3).
+- A value that looks like a key, token or password is written `<redacted>` and the entry says
+  so; no credential reaches the logbook or a ticket body (pilot).
 - Each hypothesis, its prediction and the experiment's outcome are entries of their own, so the
   order of reasoning can be read back (Zeller 2009 ch. 6 §6.2-6.3; The Debugging Book).
 - The first entry is the opening snapshot of `## Cleanup` and the last is the closing one
@@ -70,6 +73,7 @@ brackets, and each source is a line of `## Sources`.
   the When row (KT; Zeller 2009 ch. 12 §12.1-12.2).
 - Where a known good and a known bad version exist, split the history between them,
   `git bisect` when the loop is scripted, halving until one change is left (Agans rule 4).
+  Bisect and any checkout run only in a worktree you made; `git log` reads anywhere (pilot).
 - Where the failing input is large, minimise it to the smallest that still fails before you
   reason about it (Zeller & Hildebrandt 2002; Zeller 2009 App. A.1).
 
@@ -93,16 +97,18 @@ brackets, and each source is a line of `## Sources`.
   runs (Zeller 2009 ch. 6 §6.2-6.3).
 - Change one thing per experiment, and back out a change that did not move the outcome before
   the next (Agans rule 5).
-- Run every experiment in a worktree or temp dir you made for it, named in the logbook so
-  `## Cleanup` can remove it (Agans rule 6).
+- Run every experiment in a worktree (`pilot worktrees add --run analysis-<stamp>`) or a temp
+  dir you made for it, named in the logbook so `## Cleanup` can remove it (pilot; Agans rule 6).
 - A bug or a slowness: load `diagnosing-bugs` with the Skill tool and run its `Reproduce` or
   its `Measure` as the experiment's loop; its rules are not repeated here (Zeller 2009 ch. 12).
-- Any other deviation: reproduce it in the environment it happens in before the change, then
-  run the change there (Zeller 2009 ch. 4 §4.1-4.2; Agans rule 2).
+- Any other deviation: reproduce it in a copy of its environment before the change, then run
+  the change in that copy (Zeller 2009 ch. 4 §4.1-4.2; Agans rule 2). Where the environment
+  cannot be copied, only read it, and send the case to your addressee (pilot).
 - The before value of a confirmed cause is the loop's verdict or measurement with the cause
   present; record it, quoted, with the experiment's diff (Agans rule 9).
 - A concern with no confirmed cause stops here: its ranked causes and what was tried go to
-  your addressee, and it gets no proposal row (Zeller 2009 ch. 12; Agans rule 3).
+  your addressee, and it gets no proposal row (KT, which acts only on a verified true cause;
+  Agans rule 3).
 
 ## Decide
 
@@ -118,7 +124,8 @@ brackets, and each source is a line of `## Sources`.
 - For each proposed ticket, name at least one risk and the trigger that would set it off, and
   the action that prevents it or the action ready if it happens (KT potential problem analysis).
 - The ticket carries the after bar: the before's command green, or its measurement past a
-  stated bar; its fixer builds it red then green (Agans rule 9; Beck 2002).
+  stated bar; its fixer builds it red then green with `diagnosing-bugs` (Agans rule 9; Beck
+  2002).
 
 ## Propose
 
@@ -129,7 +136,8 @@ brackets, and each source is a line of `## Sources`.
 - Each row gives the cause, an IS / IS NOT summary, the chosen fix, the rejected fixes, a risk
   with its trigger, the before value, the after bar and an estimate (KT; Agans rule 9).
 - The proposal's form, its Found column and what happens on Yes are `ticket-making`'s; follow
-  its `## Check first` and `## The proposal`, and the logbook's text goes into each ticket body.
+  its `## Check first` and `## The proposal`, and the logbook's text goes into each ticket body
+  (pilot).
 
 ## Cleanup
 
@@ -140,12 +148,14 @@ brackets, and each source is a line of `## Sources`.
   - `git stash list`
   - `git -C <shared checkout> status --porcelain`
   - `pilot ps`
-- Before the closing snapshot, remove every worktree, branch, temp dir and process you made,
-  each by the name or id the logbook gave it; never by a pattern (Agans rule 5; Agans rule 6).
+- Before the closing snapshot, remove everything you made, each by the name or id the logbook
+  gave it: a worktree with `pilot worktrees remove`, a temp dir by its path, a process by its
+  PID; never by a name or a pattern such as `pkill -f` (pilot).
 - The closing snapshot must match the opening one line for line; a difference is named in the
   report with why it stays, and 0 of the temp dirs you named are left (Agans rule 6).
 - Freedom stops at what you made: never the shared checkout, another session's tree, a remote
-  or the live deck store (the user's ask, architecture §1 and L4).
+  or the live deck store, so no push, and no stash, reset or checkout outside your own trees
+  (pilot).
 
 ## Sources
 
@@ -163,5 +173,3 @@ brackets, and each source is a line of `## Sources`.
 - **Chamberlin 1890**: Chamberlin, "The Method of Multiple Working Hypotheses", *Science* 15
   (1890), repr. *Science* 148 (1965).
 - **Beck 2002**: Beck, *Test-Driven Development: By Example*, Addison-Wesley 2002.
-- **The user's ask**: the bounds on freedom, quoted in this feature's architecture §1 and
-  locked as its L4.
