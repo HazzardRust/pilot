@@ -47,6 +47,7 @@ pub struct By {
     pub teacher: Color,
     pub explorer: Color,
     pub auditor: Color,
+    pub problem_analyst: Color,
     pub other: Color,
 }
 
@@ -66,6 +67,7 @@ impl By {
             "teacher" => ("teacher", self.teacher),
             "explorer" => ("explorer", self.explorer),
             "auditor" => ("auditor", self.auditor),
+            "problem-analyst" => ("problem-analyst", self.problem_analyst),
             "lander" => ("lander", self.other),
             _ => ("other", self.other),
         }
@@ -153,6 +155,8 @@ struct ByHue {
     teacher: Hex,
     explorer: Hex,
     auditor: Hex,
+    #[serde(rename = "problem-analyst")]
+    problem_analyst: Hex,
 }
 
 #[derive(Deserialize)]
@@ -249,6 +253,7 @@ pub fn tokens(dark: bool) -> Tokens {
             teacher: over(&raw.by.teacher),
             explorer: over(&raw.by.explorer),
             auditor: over(&raw.by.auditor),
+            problem_analyst: over(&raw.by.problem_analyst),
             other: quiet,
         },
         state: States {

@@ -117,7 +117,7 @@ test("a wait with no author is the pilot's", async (t) => {
   // No `any`-shaped default: a kind that owns nothing is not made the pilot.
   const refused = await callApi(base, 'deck_wait', { since: 0, timeout: 50, repo: ALPHA, author: 'pilot:pilot-implementer' });
   assert.equal(refused.status, 400);
-  assert.match((await refused.json()).error, /pilot, qa, teacher, auditor and architect/);
+  assert.match((await refused.json()).error, /pilot, qa, teacher, auditor, architect and problem-analyst/);
 });
 
 let sessions = 0;

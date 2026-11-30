@@ -27,6 +27,7 @@
   --by-teacher: color-mix(in srgb, currentColor 35%, #0891b2);
   --by-explorer: color-mix(in srgb, currentColor 35%, #65a30d);
   --by-auditor: color-mix(in srgb, currentColor 35%, #c026d3);
+  --by-problem-analyst: color-mix(in srgb, currentColor 35%, #ea580c);
   --by-other: var(--quiet);
   /*
    * One colour per bucket `renderThreadState` (render.mjs) sorts the five
@@ -514,6 +515,7 @@ pre { margin: 0 0 1rem; white-space: pre-wrap; word-wrap: break-word; }
 .who.by-teacher { color: var(--by-teacher); }
 .who.by-explorer { color: var(--by-explorer); }
 .who.by-auditor { color: var(--by-auditor); }
+.who.by-problem-analyst { color: var(--by-problem-analyst); }
 .who.by-other { color: var(--by-other); }
 
 /*

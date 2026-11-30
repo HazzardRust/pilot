@@ -79,6 +79,17 @@ fn light_dark(expr: &str, dark: bool) -> [f32; 3] {
     hex3(if dark { night } else { light })
 }
 
+/// debugging-workflow S4: the analyst's byline is its own kind in its own colour, as `authorKind` reads it.
+#[test]
+fn a_problem_analyst_byline_is_its_own_kind() {
+    let t: Tokens = theme::tokens(false);
+    for author in ["pilot:pilot-problem-analyst", "problem-analyst"] {
+        let (kind, ink) = t.by.of(author);
+        assert_eq!(kind, "problem-analyst", "{author}");
+        assert_eq!(ink, t.by.problem_analyst, "{author}");
+    }
+}
+
 #[test]
 fn every_colour_is_deck_css() {
     let css = deck_css();
@@ -96,6 +107,7 @@ fn every_colour_is_deck_css() {
             ("teacher", t.by.teacher),
             ("explorer", t.by.explorer),
             ("auditor", t.by.auditor),
+            ("problem-analyst", t.by.problem_analyst),
         ] {
             close(got, by(name), &format!("by.{name} dark={dark}"));
         }
@@ -516,6 +528,7 @@ fn contrast() {
             ("by.teacher", t.by.teacher),
             ("by.explorer", t.by.explorer),
             ("by.auditor", t.by.auditor),
+            ("by.problem-analyst", t.by.problem_analyst),
             ("state.waiting", t.state.waiting),
             ("state.pilot", t.state.pilot),
             ("state.unacknowledged", t.state.unacknowledged),
