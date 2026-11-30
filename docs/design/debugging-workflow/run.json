@@ -1,0 +1,212 @@
+{
+  "slug": "debugging-workflow",
+  "feature": "Problem analysis",
+  "ticket": "itm_775967260915",
+  "branch": "feat/debugging-workflow",
+  "base": "hazzardrust-pilot",
+  "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-debugging-workflow",
+  "artefact": "docs/design/debugging-workflow/architecture.md",
+  "slices": [
+    {
+      "slice": "S1 problem-analysis skill, every rule cited",
+      "state": "pushed 0ccf081",
+      "branch": "slice/debugging-workflow-s1"
+    },
+    {
+      "slice": "S2 diagnosing-bugs cited, the bug case",
+      "state": "failed gate: NOT integrated: checks red at b6dd020 (feat tip, inherited); waits on S7",
+      "branch": "slice/debugging-workflow-s2"
+    },
+    {
+      "slice": "S3 --seed-store scratch deck",
+      "state": "pushed 74f7996",
+      "branch": "slice/debugging-workflow-s3",
+      "worktree": "C:/Users/jrylk/Projects/pilot-debugging-workflow-s3"
+    },
+    {
+      "slice": "S4 deck: analyst owner kind, one-open refusal, byline",
+      "state": "pushed 6ccf4d2",
+      "branch": "slice/debugging-workflow-s4",
+      "worktree": "C:/Users/jrylk/Projects/pilot-debugging-workflow-s4"
+    },
+    {
+      "slice": "S5 analyst carries a seeded bug to a proposal",
+      "state": "planned",
+      "after": [
+        "S1 problem-analysis skill, every rule cited",
+        "S4 deck: analyst owner kind, one-open refusal, byline"
+      ]
+    },
+    {
+      "slice": "S6 slowness, non-reproducible, two-concern seeds, ADR",
+      "state": "planned",
+      "after": [
+        "S5 analyst carries a seeded bug to a proposal"
+      ]
+    },
+    {
+      "slice": "S7 added: the feature tip's checks go green",
+      "state": "fixing",
+      "branch": "feat/debugging-workflow"
+    }
+  ],
+  "next": "co-pilot: S1-S4 pushed; S7 fixing the inherited red on feat; S3 security re-review running; on feat green integrate S2, S1, S4, S3, then S5.",
+  "updatedAt": "2026-11-30T14:04:50.402Z",
+  "friction": [
+    {
+      "agent": "pilot-architect",
+      "what": "gh run view --log-failed printed nothing; needed gh api jobs logs with --allow-escape-sequences to find the 1 failing test",
+      "evidence": "run 46385898537"
+    },
+    {
+      "agent": "pilot-architect",
+      "what": "deck refused a recommended question without a Research: line; one repost",
+      "evidence": "ADR 0119"
+    },
+    {
+      "agent": "pilot-architect",
+      "what": "WebFetch cannot read FlateDecode PDFs; Zeller TSE, Knuth, Mytkowicz texts unread",
+      "evidence": "architect report"
+    },
+    {
+      "kind": "drain",
+      "what": "pilot's own depth question refused for missing Research: line; reposted",
+      "size": 1
+    },
+    {
+      "kind": "drain",
+      "what": "auto mode classifier gave no verdict on calls batched with others; reissued",
+      "size": 3
+    },
+    {
+      "agent": "pilot-architect",
+      "what": "deck refuses a second gate1 while an unsigned one is open; a re-cut after Not yet has no way to replace the gate, and the user signed the stale one",
+      "evidence": "itm_861aef3be50d signed at eef74ef8 while re-cut was at 5dc64d44"
+    },
+    {
+      "kind": "drain",
+      "what": "resolving a pressed stale gate1 moved the ticket to yellow; needed recut + take to return to red",
+      "size": 3
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "pilot worktrees add --run exits 1 'found 2 new trees, not one; the tree, if added, is untagged' when parallel slices add trees at the same moment; S3 and S4 trees untagged to the run, teardown needs them by path",
+      "evidence": "S3 and S4 hellos, pilot-debugging-workflow-s3/-s4"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "pilot worktrees remove printed 'kept dirty' for a tree it had removed",
+      "evidence": "S2 report, pilot-s2-red"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "first gate run failed only on a stale generated VENDOR.md ledger; any ledger edit needs a second gate run, and no slice names VENDOR.md",
+      "evidence": "S2 report: 'ledger stale: VENDOR.md, rebuilt; commit it'"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "spec 4 snapshot reads machine-wide git worktree list / branch -a, so parallel sessions make honest cleanup look like a mismatch",
+      "evidence": "S1 report, 73 worktrees"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "cannot check /pilot:problem-analysis loads in a session: sessions load the cached 0.9.12 plugin, not the worktree",
+      "evidence": "S1 report B3"
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "pilot integrate refuses every slice because the feat tip inherits base CI red (launch.test.mjs:171 on all three platforms); no slice can integrate until a fix lands on feat directly",
+      "evidence": "run 46414073531; 'NOT integrated slice/debugging-workflow-s2: checks red at b6dd020'",
+      "size": 1
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "pilot store export writes its bundle into the cwd by default; landed inside the slice worktree",
+      "evidence": "S3 report"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "S4 slice file missed theme.json/Rune pins and the owner.test/wait-as.test prose pins that a new OWNER_KINDS entry breaks; an extra round each",
+      "evidence": "S4 report"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "pilot worktrees remove keeps a dirty throwaway tree; red proof needed manual cleanup",
+      "evidence": "S4 report"
+    }
+  ],
+  "tests": [
+    {
+      "where": "implementer",
+      "branch": "slice/debugging-workflow-s1",
+      "sha": "ff8de0f32841a72a1692fb4b6fea800604970fc4",
+      "scope": "selected 54 of 707 test files since b6dd020",
+      "exit": 0,
+      "minutes": 1.56,
+      "at": "2026-11-30T13:51:31.139Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/debugging-workflow-s3",
+      "sha": "b6dd020f9bb4cc68130a1133f4e79fca3323b6ed",
+      "scope": "selected 90 of 707 test files since b6dd020",
+      "exit": 1,
+      "minutes": 2.72,
+      "at": "2026-11-30T13:52:37.754Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/debugging-workflow-s1",
+      "sha": "0ccf08140e76d0940bc25b136ac5c6aa2edd2fb9",
+      "scope": "selected 54 of 707 test files since b6dd020",
+      "exit": 0,
+      "minutes": 0.68,
+      "at": "2026-11-30T13:53:07.364Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/debugging-workflow-s4",
+      "sha": "b6dd020f9bb4cc68130a1133f4e79fca3323b6ed",
+      "scope": "selected 243 of 708 test files since b6dd020; deferred: selection is 47786 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 1.77,
+      "at": "2026-11-30T13:55:23.384Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/debugging-workflow-s3",
+      "sha": "7b84acdf4c452ac9310c72392c0bd597f0afbe06",
+      "scope": "selected 90 of 707 test files since b6dd020",
+      "exit": 1,
+      "minutes": 2.02,
+      "at": "2026-11-30T13:56:32.790Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/debugging-workflow-s4",
+      "sha": "b6dd020f9bb4cc68130a1133f4e79fca3323b6ed",
+      "scope": "selected 243 of 708 test files since b6dd020; deferred: selection is 47786 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 1.6,
+      "at": "2026-11-30T13:57:35.323Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/debugging-workflow-s3",
+      "sha": "74f799626dc008f4bb81b7b3dc8d56c2fe540b55",
+      "scope": "selected 90 of 707 test files since b6dd020",
+      "exit": 1,
+      "minutes": 2.59,
+      "at": "2026-11-30T14:01:09.133Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/debugging-workflow-s4",
+      "sha": "6ccf4d2f297426836990f71eff7983fdf14a928e",
+      "scope": "selected 243 of 708 test files since b6dd020; deferred: selection is 47786 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 2.42,
+      "at": "2026-11-30T14:02:04.627Z"
+    }
+  ]
+}
