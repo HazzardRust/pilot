@@ -61,12 +61,8 @@ import {
   touchRuns,
   writeDeck,
 } from './store-core.mjs';
-import {
-  clearSwitch,
-  finishYieldIn,
-  parkedTicketOf,
-  refuseCoPilotSwitch,
-} from './store-tickets.mjs';
+import { deckSnapshot } from './store-snapshot.mjs';
+import { clearSwitch, finishYieldIn, parkedTicketOf, refuseCoPilotSwitch } from './store-tickets.mjs';
 
 export function listItems() {
   return readDeck().items;
@@ -90,7 +86,7 @@ export function currentSeq() {
  * A record's own `deck` line, its report due (gate2-frees-lane spec 4), is that kind of line too.
  */
 export function repliesSince(since = 0, limit = MAX_WAIT_REPLIES) {
-  const deck = readDeck();
+  const deck = deckSnapshot(); // every parked wait shares one parse per change (deck-ui-keyboard-speed A3)
   const fresh = [];
   for (const item of deck.items) {
     for (const reply of messagesOf(item)) {
@@ -351,7 +347,7 @@ export function coPilotFor(dir) {
  * rule, `{ [repoKey]: ticketId }`; `switches` as stored, judged where read; `records` the stored `{ repo, record }` (S5 A-f6).
  */
 export function deckLanes() {
-  const deck = readDeck();
+  const deck = deckSnapshot(); // read-only, so the view's one parse serves it (A3)
   const coPilots = {};
   for (const [key, entry] of Object.entries(deck.coPilots ?? {})) {
     if (typeof entry?.ticket === 'string' && typeof entry.at === 'string' && isLiveCoPilot(deck, entry)) coPilots[key] = entry.ticket;
