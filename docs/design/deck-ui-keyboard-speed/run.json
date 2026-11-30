@@ -8,7 +8,7 @@
   "slices": [
     {
       "slice": "S1 The view and the waits read one parsed store",
-      "state": "pushed 8bafbbc",
+      "state": "integrated",
       "branch": "feat/deck-ui-keyboard-speed-s1",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-deck-ui-keyboard-speed-s1"
     },
@@ -26,13 +26,15 @@
     },
     {
       "slice": "S4 Long lines end in \"…\", by a written rule",
-      "state": "implementing",
+      "state": "pushed a7f23a0",
       "branch": "feat/deck-ui-keyboard-speed-s4",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-deck-ui-keyboard-speed-s4"
     },
     {
       "slice": "S5 Hide all closing reports in the Rune deck",
-      "state": "planned"
+      "state": "implementing",
+      "branch": "feat/deck-ui-keyboard-speed-s5",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-deck-ui-keyboard-speed-s5"
     },
     {
       "slice": "S6 Hide all closing reports in the HTML deck",
@@ -40,14 +42,16 @@
     },
     {
       "slice": "S7 A reply writes in one read (added)",
-      "state": "planned",
+      "state": "implementing",
       "after": [
         "S1"
-      ]
+      ],
+      "branch": "feat/deck-ui-keyboard-speed-s7",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-deck-ui-keyboard-speed-s7"
     }
   ],
-  "next": "S2 integrated f405bc46; S1 integrating (pilot integrate running); S3, S4 implementing; S5, S6 next as slots free; S7 added (writers' path, owns bar 4b) after S1.",
-  "updatedAt": "2026-11-30T07:53:45.810Z",
+  "next": "S1, S2 integrated; S4 integrating (a7f23a0); S3, S5, S7 implementing; S6 next as a slot frees; then fundamentalist and QA.",
+  "updatedAt": "2026-11-30T08:14:00.788Z",
   "friction": [
     {
       "agent": "pilot-architect",
@@ -138,6 +142,37 @@
       "agent": "pilot:pilot-implementer",
       "what": "S1: npm run test:quiet had 2 timing flakes under parallel load",
       "evidence": "classifier-log 'under 50 ms' and doctor-deck 'our deck on the port' pass alone"
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "pilot checks reported 'checks red at f405bc4: gate (windows-latest)' for a Gate run that was cancelled by the next push (concurrency), not failed",
+      "evidence": "gh run 46376773965 conclusion cancelled after 11m2s"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "S4: rune exposes no public API for elided text (Node.elided is pub(crate)), so no test can prove the ellipsis; --snap look used",
+      "evidence": "rust-reviewer M1"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "S4: --snap --script format documented only in rune tooling/script.rs; pilot deck --scratch --stop does not exist (pilot deck --stop <pid> does)",
+      "evidence": "several probes to set up the shot"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "S4: heredoc-append hook blocked first test edits",
+      "evidence": "Edit/Write required"
+    }
+  ],
+  "tests": [
+    {
+      "where": "integrate",
+      "branch": "feat/deck-ui-keyboard-speed",
+      "sha": "f405bc4634e39c413dbe65a4c9b1c88f90461e07",
+      "scope": "full suite: scripts/bench-deck.mjs reaches no test",
+      "exit": 0,
+      "minutes": 10.38,
+      "at": "2026-11-30T08:00:52.703Z"
     }
   ]
 }
