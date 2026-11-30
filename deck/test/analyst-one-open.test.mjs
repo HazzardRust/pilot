@@ -73,6 +73,16 @@ test('once the open analysis is resolved, a new one posts', (t) => {
   assert.equal(stored(second.id).author, 'problem-analyst');
 });
 
+test('an analysis its analyst left open is the pilot to take and close, which frees the deck (L11)', (t) => {
+  tempDeck(t);
+  const stale = analysis('Analysis: login loops');
+  assert.throws(() => resolveItem(stale.id, 'abandoned: the analyst ended', undefined), /owned by problem-analyst/);
+
+  callTool('deck_reply', { id: stale.id, text: 'Taking this: the analyst ended with it open.', author: '', to: 'pilot' });
+  resolveItem(stale.id, 'abandoned: the analyst ended', undefined);
+  assert.ok(stored(analysis('Analysis: slow export').id), 'a new analysis posts');
+});
+
 test('other authors are not limited while an analysis is open', (t) => {
   tempDeck(t);
   analysis('Analysis: login loops');
