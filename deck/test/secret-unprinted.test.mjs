@@ -24,7 +24,7 @@ function cli(t, args, env = {}) {
   t.after(() => fs.rmSync(home, { recursive: true, force: true }));
   return spawnSync(process.execPath, [CLI, ...args], {
     encoding: 'utf8',
-    env: { ...process.env, PILOT_DECK_DIR: home, CLAUDE_PID: String(process.pid), ...env },
+    env: { ...process.env, PILOT_DECK_DIR: home, CLAUDE_PID: String(process.pid), PILOT_RUNE_NO_FETCH: '1', ...env },
     timeout: 20_000,
     windowsHide: true,
   });

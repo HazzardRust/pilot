@@ -1,10 +1,13 @@
 //! rune-deck-ui S39: back and forward through the screens the window has been on, by the mouse's
 //! side buttons and Alt+Left / Alt+Right (spec 25).
 
+use crate::support;
+
 use pilot_deck::app::{self, State};
-use pilot_deck::client::Query;
+use pilot_deck::client::{Query, View};
 use pilot_deck::regions;
 use rune::{Cx, El, Env, Key, KeyEvent, Mods, PointerButton, Runtime, col, el, text_input};
+use serde_json::json;
 
 fn at(id: &str) -> Query {
     Query {
@@ -158,4 +161,182 @@ fn a_side_button_pressed_over_a_child_still_goes_back() {
         rt.frame(0.0);
         assert_eq!(rt.state.query, Query::default(), "over the child at y {y}");
     }
+}
+
+// deck-ui-keyboard-speed S3: Enter presses the focused control, and its ring draws whole.
+
+const THREAD: &str = "itm_0000000000e1";
+
+/// A home view holding every control the pins press: two deck tabs, a steps card's Done, the reply
+/// box, the strip's Create and a notice's Mark all seen.
+fn every_control() -> State {
+    let regions = [
+        (
+            "tabs",
+            json!({ "tabs": [
+                { "code": "D1", "name": "D1", "count": 1, "selected": true },
+                { "code": "D2", "name": "D2", "repo": "C:/work/two", "count": 0 },
+            ] }),
+        ),
+        (
+            "queue",
+            json!({ "cards": [{ "id": THREAD, "title": "Steps", "done": true }] }),
+        ),
+        (
+            "reply",
+            json!({ "mode": "reply", "id": THREAD, "options": [] }),
+        ),
+        (
+            "strip",
+            json!({ "all": false, "tab": { "repo": "C:/work/two", "code": "D2" },
+                "create": {}, "start": "start", "close": true, "alerts": { "weekly": true } }),
+        ),
+        (
+            "notifications",
+            json!({ "notices": [{ "id": "itm_0000000000e2", "title": "Closed" }], "open": [] }),
+        ),
+    ];
+    let mut state = State {
+        view: View {
+            screen: "home".into(),
+            seq: 1,
+            regions: regions
+                .into_iter()
+                .map(|(name, region)| (name.to_string(), region))
+                .collect(),
+        },
+        ..State::default()
+    };
+    state.prefs.open_panels.insert("notifications".into());
+    state
+}
+
+fn drawn(state: State) -> Runtime<State> {
+    let mut rt = Runtime::new(state, app::view, (1280.0, 800.0), Env::new(true, 1.0));
+    rt.frame(0.0);
+    rt.frame(1.0);
+    rt
+}
+
+fn key_down(rt: &mut Runtime<State>, key: Key) {
+    rt.key(KeyEvent {
+        key,
+        mods: Mods::default(),
+    });
+    rt.frame(0.0);
+}
+
+fn focus(rt: &mut Runtime<State>, key: &str) {
+    rt.update(|_, tx| tx.focus(key, true));
+    rt.frame(0.0);
+}
+
+fn rect_of(rt: &Runtime<State>, key: &str) -> [f32; 4] {
+    rt.elements()
+        .into_iter()
+        .find(|e| e.key.as_deref() == Some(key) && !e.exiting)
+        .unwrap_or_else(|| panic!("no {key} drawn"))
+        .rect
+}
+
+#[test]
+fn enter_presses_each_focused_control() {
+    // Every post goes to a scratch deck, never the user's on 4321; the prefs Mark all seen keeps go
+    // to its directory too.
+    let deck = support::Scratch::start();
+    let client = support::client_for(&deck);
+    let held = support::ENV
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner());
+    // SAFETY: every test that touches the environment holds `support::ENV`.
+    unsafe { std::env::set_var("PILOT_DECK_DIR", &deck.dir) };
+
+    let mut state = every_control();
+    state.pending.deck = Some(std::sync::Arc::new(client));
+    state.regions.reply.draft = rune::TextEdit::new("a reply");
+    let mut rt = drawn(state);
+    let done_key = format!("card-{THREAD}-done");
+
+    let mut pressed = Vec::new();
+    for key in [
+        "send",
+        &done_key,
+        "tab-1",
+        "strip-create",
+        "notifications-mark-all",
+    ] {
+        focus(&mut rt, key);
+        key_down(&mut rt, Key::Enter);
+        let s = &rt.state;
+        let ran = match key {
+            "send" => s.regions.reply.sent.as_deref() == Some("Reply"),
+            "tab-1" => s.query.run.as_deref() == Some("C:/work/two"),
+            "strip-create" => s.regions.strip.naming.is_some(),
+            "notifications-mark-all" => s.pending.is_sent("clear-notices"),
+            _ => s.pending.is_sent(&format!("reply-card-{THREAD}")),
+        };
+        if ran {
+            pressed.push(key.to_string());
+        }
+    }
+    // SAFETY: still holding `support::ENV`.
+    unsafe { std::env::remove_var("PILOT_DECK_DIR") };
+    drop(held);
+    assert_eq!(pressed.len(), 5, "Return pressed only {pressed:?}");
+}
+
+#[test]
+fn enter_in_the_reply_box_adds_a_line() {
+    let mut state = every_control();
+    state.regions.reply.draft = rune::TextEdit::new("one");
+    let mut rt = drawn(state);
+    focus(&mut rt, "reply-text");
+    key_down(&mut rt, Key::Enter);
+
+    assert!(
+        rt.state.regions.reply.draft.text.contains('\n'),
+        "{:?}",
+        rt.state.regions.reply.draft.text
+    );
+    assert_eq!(rt.state.regions.reply.sent, None, "no post is pending");
+}
+
+#[test]
+fn focus_after_a_press_stays_usable() {
+    let deck = support::Scratch::start();
+    let mut state = every_control();
+    state.pending.deck = Some(std::sync::Arc::new(support::client_for(&deck)));
+    state.regions.reply.draft = rune::TextEdit::new("a reply");
+    let mut rt = drawn(state);
+    focus(&mut rt, "send");
+    key_down(&mut rt, Key::Enter);
+    key_down(&mut rt, Key::Tab);
+
+    let focused = rt.elements().into_iter().find(|e| e.focused);
+    assert!(focused.is_some(), "Tab after a press lands on a control");
+    assert_ne!(
+        focused.and_then(|e| e.key).as_deref(),
+        Some("tab-0"),
+        "not the window's start"
+    );
+}
+
+#[test]
+fn replys_ring_is_inside_the_bodys_clip() {
+    let rt = drawn(every_control());
+    let body = rt
+        .elements()
+        .into_iter()
+        .find(|e| e.key.as_deref().is_some_and(|k| k.starts_with(app::CENTRE)))
+        .expect("the centre body")
+        .rect;
+    let reply = rect_of(&rt, "send");
+    let ring = 3.0;
+    assert!(
+        reply[0] - ring >= body[0]
+            && reply[1] - ring >= body[1]
+            && reply[0] + reply[2] + ring <= body[0] + body[2]
+            && reply[1] + reply[3] + ring <= body[1] + body[3],
+        "Reply {reply:?} grown by {ring} leaves the body {body:?}"
+    );
 }
