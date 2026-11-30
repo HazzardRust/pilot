@@ -707,3 +707,188 @@ fn the_kind_line_is_dotted_and_the_pager_centred() {
         middle(line.rect)
     );
 }
+
+/// A thread with `you` messages saying `said`, each, as `deck/view/thread.mjs` shapes the region.
+fn thread_saying(said: &[&str]) -> serde_json::Value {
+    let messages: Vec<_> = said
+        .iter()
+        .map(|text| serde_json::json!({ "by": "you", "at": "2026-11-30T10:00:00Z", "text": text }))
+        .collect();
+    serde_json::json!({
+        "title": "Which port?",
+        "kindLine": { "accent": "", "state": "", "tone": "", "kind": "question", "at": "", "owner": "" },
+        "nav": {},
+        "body": "",
+        "messages": messages,
+    })
+}
+
+/// A thread with one earlier `you` message and its box holding `words`, Reply pressed against a deck
+/// that takes the post and never answers (`holding`), and the frame after the press drawn.
+fn replied(
+    words: &str,
+    deck: &support::Scratch,
+    holding: &std::net::TcpListener,
+) -> rune::Runtime<pilot_deck::app::State> {
+    use pilot_deck::app::{self, State};
+    use pilot_deck::client::View;
+
+    let reply = serde_json::json!({ "mode": "reply", "id": ID, "options": [] });
+    let mut state = State {
+        view: View {
+            screen: "thread".into(),
+            seq: 1,
+            regions: [
+                ("thread".to_string(), thread_saying(&["earlier"])),
+                ("reply".to_string(), reply),
+            ]
+            .into_iter()
+            .collect(),
+        },
+        ..State::default()
+    };
+    let port = holding.local_addr().expect("an address").port();
+    state.pending.deck = Some(std::sync::Arc::new(support::client_on(deck, port)));
+    state.regions.reply = typed(words);
+    let mut rt = rune::Runtime::new(
+        state,
+        app::view,
+        (1280.0, 2000.0),
+        rune::Env::new(true, 1.0),
+    );
+    rt.frame(1.0);
+    click(&mut rt, |element| element.key.as_deref() == Some("send"));
+    rt
+}
+
+/// How many drawn elements of the thread, the box aside, hold exactly `words`.
+fn shown(rt: &rune::Runtime<pilot_deck::app::State>, words: &str) -> usize {
+    rt.elements()
+        .iter()
+        .filter(|e| !e.exiting && e.text.as_deref() == Some(words))
+        .filter(|e| e.key.as_deref() != Some("reply-text"))
+        .count()
+}
+
+/// Whether an element keyed `echo` is drawn.
+fn echo_drawn(rt: &rune::Runtime<pilot_deck::app::State>) -> bool {
+    rt.elements()
+        .iter()
+        .any(|e| !e.exiting && e.key.as_deref() == Some("echo"))
+}
+
+#[test]
+fn the_sent_text_is_in_the_first_frame_after_the_press() {
+    let deck = support::Scratch::start();
+    let holding = std::net::TcpListener::bind("127.0.0.1:0").expect("a socket");
+    let rt = replied("port 4400", &deck, &holding);
+
+    assert!(
+        rt.state.pending.is_sent("reply-press"),
+        "the post is out, unanswered"
+    );
+    assert_eq!(rt.state.regions.reply.echo(), Some("port 4400"));
+    assert_eq!(at(&rt, "echo").text.as_deref(), Some("port 4400"));
+    assert!(
+        at(&rt, "echo-sending")
+            .text
+            .as_deref()
+            .is_some_and(|mark| mark.contains("sending")),
+        "the echo is marked sending"
+    );
+    let (echo, earlier) = (at(&rt, "echo-message"), at(&rt, "message-0"));
+    assert!(
+        echo.rect[1] > earlier.rect[1],
+        "the echo is the thread's last message"
+    );
+}
+
+#[test]
+fn the_decks_copy_replaces_the_echo() {
+    let deck = support::Scratch::start();
+    let holding = std::net::TcpListener::bind("127.0.0.1:0").expect("a socket");
+    let mut rt = replied("port 4400", &deck, &holding);
+
+    // A feed whose thread does not list the reply yet keeps the echo.
+    rt.update(|s, _| {
+        s.view
+            .regions
+            .insert("thread".into(), thread_saying(&["earlier"]));
+    });
+    rt.frame(2.0);
+    assert_eq!(rt.state.regions.reply.echo(), Some("port 4400"));
+
+    // The deck's copy arrives: the echo goes, and the words show once, as the deck's message.
+    rt.update(|s, _| {
+        s.view
+            .regions
+            .insert("thread".into(), thread_saying(&["earlier", "port 4400"]));
+    });
+    rt.frame(3.0);
+    assert_eq!(rt.state.regions.reply.echo(), None);
+    assert!(!echo_drawn(&rt), "no echo drawn beside the deck's copy");
+    assert_eq!(
+        shown(&rt, "port 4400"),
+        1,
+        "the reply shows once, not twice"
+    );
+}
+
+#[test]
+fn only_reply_echoes() {
+    let yes = Opt {
+        label: "Yes".into(),
+        confirm: false,
+        locked: false,
+        recommended: false,
+    };
+    let mut local = typed("with an option");
+    assert!(local.press(ID, &yes).is_some());
+    assert_eq!(local.echo(), None, "a one-click option");
+    let mut local = typed("beside a Close");
+    assert!(local.close(ID, false).is_some());
+    assert_eq!(local.echo(), None, "Close");
+}
+
+#[test]
+fn a_refused_close_keeps_a_taken_replys_echo() {
+    let mut local = typed("port 4400");
+    assert!(local.send(ID).is_some());
+    local.acted(Acted::Taken {
+        location: format!("/thread/{ID}"),
+    });
+    // The deck took the Reply; its copy is not in the thread's view yet when a Close is refused.
+    assert!(local.close(ID, false).is_some());
+    local.acted(Acted::Refused {
+        reason: "the thread is closed".into(),
+    });
+    assert_eq!(local.echo(), Some("port 4400"));
+}
+
+#[test]
+fn a_refused_send_withdraws_the_echo() {
+    let deck = support::Scratch::start();
+    let holding = std::net::TcpListener::bind("127.0.0.1:0").expect("a socket");
+    let mut rt = replied("port 4400", &deck, &holding);
+    assert_eq!(rt.state.regions.reply.echo(), Some("port 4400"));
+
+    rt.update(|s, _| {
+        s.regions.reply.acted(Acted::Refused {
+            reason: "the thread is closed".into(),
+        })
+    });
+    rt.frame(2.0);
+    assert_eq!(rt.state.regions.reply.echo(), None);
+    assert!(
+        !echo_drawn(&rt),
+        "the refused reply is withdrawn from the thread"
+    );
+    assert_eq!(
+        rt.state.regions.reply.draft.text, "port 4400",
+        "the words stay in the box"
+    );
+    assert_eq!(
+        at(&rt, "refused").text.as_deref(),
+        Some("the thread is closed")
+    );
+}
