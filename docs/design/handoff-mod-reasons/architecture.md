@@ -84,13 +84,16 @@ Deletion test: removing `deckDown` would put the slow count back into both hooks
   naming both pids. Tradeoff: a pid mismatch over 60 min after posting stays silent. Rejected: always (one line per
   turn in every session), never (hides the pid-mismatch candidate). Asked on `itm_e2c47591a503`; unanswered, the
   deck closed it on the default after 20 min. Still assumed, not the user's word.
+  Verdict: stands — logging it on every turn would bury the one line the ticket wants; the foreign-stamp case is the only one that explains a missed clear
 - **A2 Also fix the probable cause** (`itm_0596a322d4a8`, held by the pilot). Default: "Fix it too", slice S3. `turn`'s
   deck read gets a 5 s deadline in place of 1.5 s. Tradeoff: on a dead or stalled deck, a turn end can keep a
   `node` look alive up to 5 s (the host's `process.run` timeout is unproven, ADR 0234). Rejected: a retry loop,
   which doubles the requests to a stalled deck. If the answer is "log only", S3 and spec 9 are dropped.
+  Verdict: stands — deck default, not the user's word, and it widens the ticket's line 3; S3 is droppable at Gate 1 without touching S1 or S2
 - **A3 QA environment** (`itm_4b05d630fe6d`, held by the pilot). Default: node tests plus CLI runs against a scratch
   HOME and a stub deck on a scratch `PILOT_DECK_PORT`; no live hand-off on the user's session. Tradeoff: the real
   host's `$.process.run` is never exercised. Rejected: a live hand-off, which clears a real session.
+  Verdict: stands — no migrations; a stub deck reproduces slow and refused reads without firing a hand-off on the live session
 - red team: attacked S1's first behaviour against `main()`. The catch has no op-agnostic elapsed time, so S1 times
   the call in `main`. Attacked `handoff-mod.test.mjs:60`, which asserts `['process.run']` for a non-zero exit; S1 owns
   that file and updates the row to two calls. Attacked S2 against `deck-client.test.js`'s "never answers" stop case:
