@@ -303,6 +303,14 @@ test('an answer between slow reads resets the count', async function (t) {
   assert.equal(deck.deckDown('session-s', err), false, 'slow, an answer, slow is never two in a row');
 });
 
+test('a slow read with no claim to count it in is down, never silent for good', async function (t) {
+  const home = scratchHome(t);
+  const err = await slowRead(t);
+  // `.claude` is a file, so no claim can be written (ENOTDIR): a slow count that cannot be kept.
+  fs.writeFileSync(path.join(home, STATE_DIR[0]), 'not a directory');
+  assert.equal(deck.deckDown('session-u', err), true);
+});
+
 test('a refused port is down at once, and once', async function (t) {
   scratchHome(t);
   const err = await refusedRead();

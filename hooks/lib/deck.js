@@ -487,7 +487,10 @@ const deckDownClaim = function (sessionId) {
  * is a claim file rather than memory because each tool call is its own hook process.
  */
 function deckDown(sessionId, err) {
-  if (err && err.code === 'ETIMEDOUT' && claim(sessionKey(sessionId) + '-deck-slow')) return false;
+  const slow = sessionKey(sessionId) + '-deck-slow';
+  // `claimed` after `claim`: a claims directory that cannot be written would otherwise read every
+  // timeout as the first, and a deck that hangs for good would never be said down at all.
+  if (err && err.code === 'ETIMEDOUT' && claim(slow) && claimed(slow)) return false;
   return claim(deckDownClaim(sessionId));
 }
 
