@@ -1,0 +1,145 @@
+/**
+ * deck-view-worker S2: a sick view worker costs one 503, never the deck (spec 5; L6, L7).
+ *
+ * Every test takes its own store directory; nothing here touches port 4321 or the real store.
+ */
+
+import './no-open.mjs';
+
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { SHARE_ENV, Worker } from 'node:worker_threads';
+
+import { bearer } from '../../hooks/lib/deck-secret.js';
+import { deckOnAPort, tempDeck } from '../testUtils.mjs';
+
+const { heldWaits, listAgents } = await import('../agents.mjs');
+const { storeFile } = await import('../store-core.mjs');
+const { createViewPool, useViewPool, viewJson, ViewUnavailable } = await import('../view-pool.mjs');
+
+const EXIT_ENTRY = new URL('./fixtures/view-worker-exit.mjs', import.meta.url);
+const HANG_ENTRY = new URL('./fixtures/view-worker-hang.mjs', import.meta.url);
+const STORE_CORE = new URL('../store-core.mjs', import.meta.url).href;
+const HOME = { screen: 'home', run: null, all: false, ticket: null, id: null };
+const roster = () => ({ agents: listAgents(), held: heldWaits() });
+
+/** How long `promise` took to settle, in ms, and the error it rejected with. */
+async function timedRejection(promise) {
+  const started = performance.now();
+  try {
+    await promise;
+  } catch (err) {
+    return { ms: performance.now() - started, err };
+  }
+  assert.fail('the job resolved');
+}
+
+test('a worker that dies mid-build costs one 503', async (t) => {
+  tempDeck(t);
+  const pool = createViewPool({ entry: EXIT_ENTRY });
+  t.after(() => pool.close());
+
+  const { ms, err } = await timedRejection(pool.build({ ...HOME, id: 'crash' }, roster()));
+  assert.ok(err instanceof ViewUnavailable, `the job answers ViewUnavailable, not ${err}`);
+  assert.ok(ms < 1000, `within 1 s, not ${Math.round(ms)} ms`);
+
+  const view = JSON.parse(await pool.build(HOME, roster()));
+  assert.equal(view.screen, 'home', 'the next job is built on a fresh worker');
+});
+
+test('a hung worker is cut off at the timeout', async (t) => {
+  const dir = tempDeck(t);
+  const mark = path.join(dir, 'hang-beat');
+  process.env.VIEW_HANG_MARK = mark;
+  t.after(() => delete process.env.VIEW_HANG_MARK);
+  const pool = createViewPool({ entry: HANG_ENTRY, timeoutMs: 200 });
+  t.after(() => pool.close());
+
+  const { ms, err } = await timedRejection(pool.build({ ...HOME, id: 'hang' }, roster()));
+  assert.ok(err instanceof ViewUnavailable, `the job answers ViewUnavailable, not ${err}`);
+  assert.ok(ms >= 200 && ms < 1000, `at the 200 ms timeout and by 1 s, not ${Math.round(ms)} ms`);
+
+  const view = JSON.parse(await pool.build(HOME, roster()));
+  assert.equal(view.screen, 'home', 'the next job is built on a fresh worker');
+
+  // The loop beats every 5 ms; a count unchanged over 100 ms, seen within 1 s, is a loop that has stopped.
+  let stopped = false;
+  for (let look = 0; look < 10 && !stopped; look += 1) {
+    const beat = fs.readFileSync(mark, 'utf8');
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    stopped = fs.readFileSync(mark, 'utf8') === beat;
+  }
+  assert.ok(stopped, 'the hung worker was terminated: its loop beats no more');
+});
+
+test('the route answers 503 JSON', async (t) => {
+  const base = await deckOnAPort(t, { secret: undefined });
+  const pool = createViewPool({ entry: EXIT_ENTRY });
+  const previous = useViewPool(pool);
+  t.after(async () => {
+    useViewPool(previous);
+    await pool.close();
+  });
+
+  const sick = await fetch(`${base}/api/view?screen=home&id=crash`, { headers: bearer() });
+  assert.equal(sick.status, 503);
+  assert.match(sick.headers.get('content-type'), /^application\/json/);
+  const { error } = await sick.json();
+  assert.equal(typeof error, 'string');
+  assert.ok(error.length > 0, 'the 503 says why');
+
+  const well = await fetch(`${base}/api/view?screen=home`, { headers: bearer() });
+  assert.equal(well.status, 200);
+  assert.equal((await well.json()).screen, 'home');
+});
+
+/** What `readDeck` does on this store from a thread under `readOnlyStore`: the error's class name, or 'read'. */
+function readOnlyRead() {
+  const code = `
+    const { parentPort } = require('node:worker_threads');
+    import(${JSON.stringify(STORE_CORE)}).then((core) => {
+      core.readOnlyStore();
+      try {
+        core.readDeck();
+        parentPort.postMessage('read');
+      } catch (err) {
+        parentPort.postMessage(err instanceof core.StoreNeedsWriter ? 'StoreNeedsWriter' : String(err));
+      }
+    });
+  `;
+  const worker = new Worker(code, { eval: true, env: SHARE_ENV });
+  return new Promise((resolve, reject) => {
+    worker.once('message', resolve);
+    worker.once('error', reject);
+  }).finally(() => worker.terminate());
+}
+
+test('the worker never writes the store', async (t) => {
+  await t.test('a store that needs its migration', async (inner) => {
+    tempDeck(inner);
+    const v3 = `${JSON.stringify({ version: 3, items: [], runs: [], seq: 0 }, null, 2)}\n`;
+    fs.writeFileSync(storeFile(), v3);
+
+    assert.equal(await readOnlyRead(), 'StoreNeedsWriter');
+    assert.equal(fs.readFileSync(storeFile(), 'utf8'), v3, 'the store is byte-identical');
+    assert.deepEqual(fs.readdirSync(path.dirname(storeFile())).filter((name) => name.startsWith('deck.v3')), [], 'no backup was written');
+
+    const view = JSON.parse(await viewJson(HOME));
+    assert.equal(view.screen, 'home', 'the view answers once main has migrated');
+    assert.equal(JSON.parse(fs.readFileSync(storeFile(), 'utf8')).version, 4, 'main did the migration');
+  });
+
+  await t.test('a corrupt store with a backup to recover from', async (inner) => {
+    tempDeck(inner);
+    fs.writeFileSync(`${storeFile()}.bak`, `${JSON.stringify({ version: 4, items: [], runs: [], seq: 0 })}\n`);
+    fs.writeFileSync(storeFile(), '{ not json');
+
+    assert.equal(await readOnlyRead(), 'StoreNeedsWriter');
+    assert.equal(fs.readFileSync(storeFile(), 'utf8'), '{ not json', 'the store is byte-identical');
+
+    const view = JSON.parse(await viewJson(HOME));
+    assert.equal(view.screen, 'home', 'the view answers once main has recovered');
+  });
+});
