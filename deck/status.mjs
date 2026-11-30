@@ -505,8 +505,10 @@ const isFolded = (item, items) => !OWED_KINDS.includes(item.kind) && isBehind(it
  * above the fold and the thread arrows walk them first; `queueOf` stays whole, and the strip counts it.
  */
 export function shownOf(queue, items) {
-  const rank = (item) => (item.kind === KIND_USER ? 2 : 0) + (isBehind(item, items) ? 1 : 0);
-  return queue.filter((item) => !isFolded(item, items)).sort((a, b) => rank(a) - rank(b));
+  // Whether each card is behind, asked once per call (deck-view-worker S4): the sort asks per comparison, and each ask scans the deck.
+  const behind = new Map(queue.map((item) => [item, isBehind(item, items)]));
+  const rank = (item) => (item.kind === KIND_USER ? 2 : 0) + (behind.get(item) ? 1 : 0);
+  return queue.filter((item) => OWED_KINDS.includes(item.kind) || !behind.get(item)).sort((a, b) => rank(a) - rank(b));
 }
 
 /** The fold (nothing-hidden L1; ADR 0204): the rest of the queue, behind and not an owed press, in queue order. */
