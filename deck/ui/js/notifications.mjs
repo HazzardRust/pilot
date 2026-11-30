@@ -387,7 +387,7 @@ export function install(env) {
         return;
       }
       // Hide all takes every listed report off the panel, in this browser only (A1).
-      if (event.target.closest('[data-hide-reports]')) {
+      if (event.target.closest('[data-hide-reports] .mark-all')) {
         var ids = [];
         forEach(reports.querySelectorAll('[data-report]'), function (row) {
           ids.push(row.dataset.report);

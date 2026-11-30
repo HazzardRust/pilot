@@ -231,7 +231,8 @@ fn crowded() -> Value {
     json!({ "tabs": [
         { "code": "Overview", "name": "Overview", "count": 0, "selected": true },
         { "code": "D1", "name": "one", "repo": "C:/elsewhere/one", "count": 1 },
-        { "code": "D2", "name": "A second deck with a rather long name", "repo": "C:/elsewhere/two", "count": 2 },
+        // Longer than a whole line of the strip at 800 px, so even wrapped onto a line of its own it is cut.
+        { "code": "D2", "name": "A second deck whose name is far too long for any single line of the tab strip at a window eight hundred pixels wide", "repo": "C:/elsewhere/two", "count": 2 },
         { "code": "D3", "name": "Fundamentalist", "repo": "C:/elsewhere/three", "count": 3, "ended": true },
         { "code": "D4", "name": "Extensibility of the whole deck", "repo": "C:/elsewhere/four", "count": 4 },
     ] })
@@ -252,20 +253,35 @@ fn no_tab_covers_the_next() {
     for width in [1280.0, 800.0] {
         let rt = crowded_at(width);
         let keys = ["tab-0", "tab-1", "tab-2", "tab-3", "tab-4", "tab-add"];
-        for pair in keys.windows(2) {
-            let (a, b) = (rect(&rt, pair[0]), rect(&rt, pair[1]));
+        // A tab may wrap to the strip's next line, so two tabs overlap only if both axes do.
+        let apart = |a: [f32; 4], b: [f32; 4]| {
+            a[0] + a[2] <= b[0] + 0.5
+                || b[0] + b[2] <= a[0] + 0.5
+                || a[1] + a[3] <= b[1] + 0.5
+                || b[1] + b[3] <= a[1] + 0.5
+        };
+        for (i, one) in keys.iter().enumerate() {
+            for other in &keys[i + 1..] {
+                let (a, b) = (rect(&rt, one), rect(&rt, other));
+                assert!(apart(a, b), "{one} covers {other} at {width}: {a:?} {b:?}");
+            }
+        }
+        // QA at 800 px, 2026-11-30: the tab's own box fit, but its name ran on over the next tab.
+        let strip = rect(&rt, "tabs");
+        for i in 1..5 {
+            let (tab, name) = (
+                rect(&rt, &format!("tab-{i}")),
+                rect(&rt, &format!("tab-{i}-name")),
+            );
             assert!(
-                a[0] + a[2] <= b[0] + 0.5,
-                "{} covers {} at {width}: {a:?} {b:?}",
-                pair[0],
-                pair[1]
+                name[0] + name[2] <= tab[0] + tab[2] + 0.5,
+                "tab-{i}'s name runs past its tab at {width}: {name:?} {tab:?}"
+            );
+            assert!(
+                tab[0] + tab[2] <= strip[0] + strip[2] + 0.5,
+                "tab-{i} runs past the strip at {width}: {tab:?} {strip:?}"
             );
         }
-        let last = rect(&rt, "tab-add");
-        assert!(
-            last[0] + last[2] <= width,
-            "the strip stays in the window at {width}: {last:?}"
-        );
     }
 }
 

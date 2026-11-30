@@ -1224,8 +1224,8 @@ form.session p { overflow-wrap: anywhere; }
   right: 0;
   top: 0.55rem;
 }
-/* Mark all seen heads the Notifications panel (notifications-seen L1): a quiet row of its own, like the ×. */
-.mark-all-form { border-bottom: 1px solid var(--rule); padding: 0.55rem 0; text-align: right; }
+/* Mark all seen heads the Notifications panel (notifications-seen L1), Hide all the Closing reports: a quiet row of its own, like the ×. */
+.mark-all-form, .hide-all-bar { border-bottom: 1px solid var(--rule); padding: 0.55rem 0; text-align: right; }
 .mark-all { background: none; border: 0; color: var(--quiet); cursor: pointer; font: inherit; padding: 0; text-decoration: underline; }
 
 /*

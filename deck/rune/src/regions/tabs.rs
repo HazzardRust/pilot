@@ -131,12 +131,16 @@ pub fn draw(v: &serde_json::Value, local: &Local, pending: &Pending, cx: &mut Cx
     // deck.css's `.runs-strip a`: a line of words, uppercase, in the body size of the mono family,
     // quiet but for the chosen tab, its count in the tab's own ink (the user's target, 2026-11-21).
     let face = type_::BODY.mono();
+    // A strip too narrow for every tab at its least (code, kept name, count) wraps onto a next line
+    // rather than run a name over its neighbour (QA at 800 px, 2026-11-30). A tab moves down only
+    // whole, so a tab alone on a line too short for it is the one that cuts its name.
     let strip = row()
         .key("tabs")
         .w_full()
         .role("navigation")
         .items_center()
-        .gap(space::between);
+        .flex_wrap()
+        .gaps(space::within, space::between);
     let strip = tabs.into_iter().enumerate().fold(strip, |strip, (i, tab)| {
         let ink = if tab.selected {
             t.text

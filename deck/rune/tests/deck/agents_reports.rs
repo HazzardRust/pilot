@@ -313,6 +313,22 @@ fn one_press_hides_every_listed_report() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
+/// QA, 2026-11-30: under a long list Hide all sat past the pane's end; it heads the list, as Mark all
+/// seen heads the notifications.
+#[test]
+fn hide_all_heads_the_list() {
+    let rt = window(json!({ "reports": three_reports() }), Prefs::default());
+
+    let (_, button) = rt.find("reports-hide-all").expect("Hide all is drawn");
+    let (_, first) = rt
+        .find("report-itm_0000000000r1")
+        .expect("the first report");
+    assert!(
+        button < first,
+        "Hide all {button} is above the first report {first}"
+    );
+}
+
 #[test]
 fn hide_all_is_not_drawn_while_no_report_is_listed() {
     let rt = window(json!({ "reports": { "reports": [] } }), Prefs::default());

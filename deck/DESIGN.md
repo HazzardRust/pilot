@@ -48,7 +48,8 @@ the only place a value may be defined. Section 5 lists where the current decks b
 - **One line, cut with an ellipsis.** Text that does not wrap takes `.truncate()` inside a
   bounded width (`.grow(1.0).min_w(0.0)` in a row, or `.max_w`), so a line too long for its room
   ends in "…" and never sits over its neighbour. Never a hard clip (`clip_soft`) and never a
-  hand-sliced string. A name short enough to fit keeps its room.
+  hand-sliced string. A name short enough to fit keeps its room. The tab strip wraps between
+  tabs when they do not fit on one line, and each tab still truncates its name within its bound.
 - **Accessibility by default.** Every interactive element has a visible focus ring, works
   from the keyboard, and has an accessible label.
 
