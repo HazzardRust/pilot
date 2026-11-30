@@ -61,4 +61,4 @@ C:\Users\jrylk\.claude\pilot\live untrusted
 
 - A slice: `feat(debugging-workflow): S<n> <title as in the artefact, lower-case first>`
 - A fix round: `fix(debugging-workflow): <what>`
-- The feature PR: `feat(debugging-workflow): Debugging workflow`
+- The feature PR: `feat(debugging-workflow): Problem analysis` (PR #178)
