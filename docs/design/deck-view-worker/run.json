@@ -15,7 +15,7 @@
     },
     {
       "slice": "S2",
-      "state": "pushed a41779a",
+      "state": "integrated",
       "after": [
         "S1"
       ],
@@ -33,15 +33,17 @@
     },
     {
       "slice": "S4",
-      "state": "added: pool throughput and RSS to meet spec 4 within A1 (found by S3's bench)",
+      "state": "pushed ecad3b8",
       "after": [
         "S2",
         "S3"
-      ]
+      ],
+      "branch": "feat/deck-view-worker-s4",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-deck-view-worker-s4"
     }
   ],
-  "next": "S2 pushed a41779a; integrate once S3's checks are green; then S4.",
-  "updatedAt": "2026-11-30T19:40:08.424Z",
+  "next": "S4 pushed ecad3b8 (views/s and spec 2 pass, RSS 256-338 vs A3 300 fails: question to main); integrate S4, then fundamentalist and QA.",
+  "updatedAt": "2026-11-30T20:31:33.898Z",
   "friction": [
     {
       "agent": "pilot-architect",
@@ -114,6 +116,21 @@
       "agent": "pilot:pilot-implementer",
       "what": "S2's B3 needed a test seam on a module-level singleton the Interface lacked; one seam round trip",
       "evidence": "useViewPool added to S2.md Interface"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "machine load variance: one bench round in five spikes; A/B needed 4-5 alternated rounds",
+      "evidence": "S4 B1 round 4 base 19.5 views/s, health 1066 ms"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "the bench kills its daemon outright, so --cpu-prof never writes; profiled via an inspector preload in NODE_OPTIONS",
+      "evidence": "S4 report Friction"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "S3's handed-over cost guesses (large string, worker GC) were both wrong; real causes were /api/health re-parsing the store and shownOf's O(n^2) sort",
+      "evidence": "S4 causes table: readDeck under currentSeq 2215 ms profiled; isBehind ~35% worker CPU"
     }
   ],
   "tests": [
@@ -143,6 +160,15 @@
       "exit": 0,
       "minutes": 11.41,
       "at": "2026-11-30T19:35:17.574Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/deck-view-worker",
+      "sha": "fef5bcf2b94400d75c4f32bca0056d436576b052",
+      "scope": "full suite: selection is 42316 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 8.58,
+      "at": "2026-11-30T19:50:12.203Z"
     }
   ]
 }
