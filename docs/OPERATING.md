@@ -216,12 +216,17 @@ rewrites them.
 ## Releasing the Rune deck
 
 A plugin install fetches the Rune deck CI built for its version, checked against the pin it ships in
-`deck/rune/release.json`. To release: run `npm run bump <x.y.z>` on a branch and push it; then
-`gh workflow run rune-release.yml --ref <branch>` (Actions, Rune release, Run workflow); then merge the
-branch once the run is green. The run builds the three binaries, publishes release `v<x.y.z>` holding
-them, and commits the pin to that branch before it publishes, so a version without its pin commit has no
-prebuilt deck and opens the page. Merge only after that commit lands. A run that fails before publishing,
-a branch that moved under the pin's push among them, deletes its draft: dispatch it again.
+`deck/rune/release.json`. To release: run `npm run bump <x.y.z>` and land it on your pilot branch
+(`<owner>-pilot`). The push runs Rune release, which builds the three binaries, publishes release
+`v<x.y.z>` holding them, and commits the pin to the pilot branch before it publishes; main gets the pin
+with the release PR. A version already published builds nothing, a push to any other branch releases
+nothing, and a `plugin.json` and `package.json` that disagree fail the run. If the pilot branch moved
+under the pin's push, the run pins the new tip once more while it still names the version.
+
+The fallback is a dispatch: `gh workflow run rune-release.yml --ref <branch>` (Actions, Rune release, Run
+workflow) releases from any branch, for a run that failed or a version that never landed on the pilot
+branch. A failed run deletes its draft, and the next run deletes any draft left behind, so dispatching
+again is always safe.
 
 ## Slow gates on Windows
 
