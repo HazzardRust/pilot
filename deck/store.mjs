@@ -32,6 +32,7 @@ export {
   interruptLandings, noteLaneFilled, postItem, refusePoster, reopenItem, resolveItem, settleLanding,
 } from './store-items.mjs';
 export { postSteps } from './store-steps.mjs';
+export { deckSnapshot } from './store-snapshot.mjs';
 export { archiveOld, archivedItem } from './store-archive.mjs';
 export {
   cancelSwitch, mergeTicket, moveTicket, needTicket, parkTicket, parkedTicketOf, pivotTicket, recordVerdicts, refuseLaneSwitch, requestSwitch,

@@ -104,14 +104,29 @@ function readRepo(args) {
  * repository belongs to whoever is waiting, because refusing it to every run would lose
  * it altogether.
  */
-function forRun(reply, repo) {
+function forRun(reply, repo, keyOf = repoKey) {
   const theirs = reply?.repo;
   if (typeof theirs !== 'string' || theirs.trim() === '') return true;
-  return sameRepo(theirs, repo);
+  return typeof repo === 'string' && keyOf(theirs) === keyOf(repo);
 }
 
-/** Which replies a wait hears by where they were posted: its repository's, or every one when it names none. */
-const waiterFilter = (repo) => (reply) => repo === null || forRun(reply, repo);
+/**
+ * Which replies a wait hears by where they were posted: its repository's, or every one when it names none. A page of
+ * thousands of replies names a few dozen repositories, and a gone worktree's key asks the disk on every call, so each
+ * path is keyed once per synchronous pass, as `ownerFilter` reads once per pass (deck-ui-keyboard-speed S7).
+ */
+const waiterFilter = (repo) => {
+  let keys = null;
+  const keyOf = (dir) => {
+    if (keys === null) {
+      keys = new Map();
+      queueMicrotask(() => (keys = null));
+    }
+    if (!keys.has(dir)) keys.set(dir, repoKey(dir));
+    return keys.get(dir);
+  };
+  return (reply) => repo === null || forRun(reply, repo, keyOf);
+};
 
 /** A boolean argument, false when absent; anything else is a refusal. */
 function readFlag(args, name) {

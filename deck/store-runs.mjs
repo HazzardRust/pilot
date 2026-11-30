@@ -119,7 +119,7 @@ export function ownerFilter(kind) {
   let items = null;
   return (reply) => {
     if (items === null) {
-      items = readDeck().items;
+      items = deckSnapshot().items;
       queueMicrotask(() => (items = null));
     }
     const item = items.find((candidate) => candidate.id === reply?.itemId);
@@ -277,8 +277,8 @@ export function fallBack(id, replySeqs) {
 }
 
 /** The runs whose sessions are still up. Dead ones leave the file on the next write. */
-export function listRuns() {
-  return liveRuns(listStoredRuns());
+export function listRuns(deck) {
+  return liveRuns(listStoredRuns(deck));
 }
 
 /**
@@ -299,8 +299,8 @@ export function listRuns() {
  * always has (`deck/tabs.mjs`), and the run itself is back on the page the moment it
  * writes anything.
  */
-export function listStoredRuns() {
-  return freshRuns(runsOf(readDeck()));
+export function listStoredRuns(deck = readDeck()) {
+  return freshRuns(runsOf(deck));
 }
 
 /**
