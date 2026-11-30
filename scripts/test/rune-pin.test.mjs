@@ -184,6 +184,39 @@ test('a dispatch on a branch releases v<version> with its pin', () => {
   assert.deepEqual(onTag, { build: true, publish: false, prerelease: false, commitPin: false, tag: 'v0.9.12', problems: [] });
 });
 
+// release-on-version-bump S2: a push to the owner's pilot branch releases an unreleased version (L2, L3).
+test('an unreleased version on the pilot branch is released', () => {
+  const got = plan({ event: 'push', refType: 'branch', ref: 'hazzardrust-pilot' });
+  assert.deepEqual(got, { build: true, publish: true, prerelease: false, commitPin: true, tag: 'v0.9.12', problems: [] });
+});
+
+test('a released version builds nothing', () => {
+  for (const event of ['push', 'workflow_dispatch']) {
+    const got = plan({ event, refType: 'branch', ref: 'hazzardrust-pilot', released: true });
+    assert.equal(got.build, false, event);
+    assert.equal(got.publish, false, event);
+    assert.equal(got.commitPin, false, event);
+  }
+  assert.equal(plan({ event: 'pull_request', refType: 'branch', ref: '175/merge', released: true }).build, true);
+  const scratch = plan({ event: 'push', refType: 'tag', ref: 'rune-scratch-0a1b2c3', released: true });
+  assert.equal(scratch.publish && scratch.prerelease, true);
+});
+
+test('another branch never publishes', () => {
+  for (const ref of ['feat-pilot', 'main', 'hazzardrust-pilot-x']) {
+    const got = plan({ event: 'push', refType: 'branch', ref });
+    assert.equal(got.build, false, ref);
+    assert.equal(got.publish, false, ref);
+    assert.equal(got.commitPin, false, ref);
+  }
+});
+
+test('a version mismatch stops the run', () => {
+  const got = plan({ event: 'push', refType: 'branch', ref: 'hazzardrust-pilot', packageVersion: '0.9.13' });
+  assert.deepEqual(got.problems, ['plugin.json says 0.9.12, package.json says 0.9.13']);
+  assert.equal(got.publish, false);
+});
+
 test('the plan job prints its outputs and fails on a problem', () => {
   const version = JSON.parse(fs.readFileSync(path.join(path.dirname(SCRIPT), '..', '.claude-plugin', 'plugin.json'), 'utf8')).version;
   const run = (env) =>
