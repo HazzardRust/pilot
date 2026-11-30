@@ -16,7 +16,7 @@
  * view is the median `GET /api/view?screen=home`; reply the median `POST /reply`; press-to-refetch
  * the median from the press to the refetched view; parses/change the median count of `deck.json`
  * reads the view and the waits made per change (a preload counts reads whose stack runs through the
- * view's reads, `repliesSince` or the shared snapshot; every other read is counted on a line of its
+ * view's reads, `repliesSince` or the shared store snapshot; every other read is counted on a line of its
  * own, and `BENCH_DECK_TRACE=1` prints each read's callers). The daemon is stopped by its pid and the
  * copy removed.
  */

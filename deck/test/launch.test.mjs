@@ -161,7 +161,7 @@ test('pilot deck prints the open line, not the secret', async (t) => {
 
   // A deck older than its open file: the line says how to get one, not a path to nothing.
   // Where this checkout has the Rune deck built, or fetched to its pin, that is what opens instead (rune-deck-ui S3;
-  // prebuilt-rune). Asked after the first `pilot deck`, which is the one that may fetch it (S8).
+  // prebuilt-rune). Asked after the first `pilot deck` (S8).
   // It names the copy under target/run, never the release exe a rebuild must replace (ui-design-workflow S3).
   const runCopy = /^open .+[\\/]target[\\/]run[\\/]pilot-deck-\d+(\.exe)?$/;
   const older = (await pilot(['deck'], dir, port)).stdout.trim().split(/\r?\n/);

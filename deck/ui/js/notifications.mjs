@@ -113,10 +113,6 @@ export function install(env) {
     } catch (e) {}
   };
 
-  var hideReport = function (id) {
-    hideReports([id]);
-  };
-
   var hideReportsIn = function (root) {
     var hidden = hiddenReports();
     var shown = 0;
@@ -386,7 +382,7 @@ export function install(env) {
       // A report's × goes into its own key and nowhere else (A4).
       var dropped = event.target.closest('[data-report] .drop');
       if (dropped) {
-        hideReport(dropped.closest('[data-report]').dataset.report);
+        hideReports([dropped.closest('[data-report]').dataset.report]);
         recount();
         return;
       }
@@ -402,7 +398,7 @@ export function install(env) {
       }
       // Mark all seen marks the open threads here; its form then posts the notices' clearing,
       // and their rows go with the swap that follows, not before (notifications-seen L1, L5).
-      if (event.target.closest('.mark-all')) {
+      if (event.target.closest('.mark-all-form .mark-all')) {
         markAllSeen();
         recount();
         return;
