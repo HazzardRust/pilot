@@ -3,7 +3,8 @@
  * `node:worker_threads` worker, so the main thread runs no `viewOf` and parses no store for a view, and a
  * health ping or a 401 never waits behind one.
  *
- * One worker (A1), started on the first view job and run one job at a time, first in, first out. The
+ * One worker (A1), started on the first view job; each job is posted to it as it comes and built in turn,
+ * first in, first out, so the worker never waits on a busy main for its next one (S4). The
  * roster lives in main's memory (ADR 0024), so it is taken here, at request time, and travels with the
  * job (L3). The worker shares main's environment (L4), so it reads the store directory in use now, even
  * after a test swaps `PILOT_DECK_DIR`. It is ref'd only while a job is in flight, so an idle worker never
@@ -32,44 +33,48 @@ export class ViewUnavailable extends Error {}
  * and `timeoutMs` how long one job may go unanswered before its worker is terminated (L7).
  */
 export function createViewPool({ entry = WORKER_ENTRY, timeoutMs = 10_000 } = {}) {
-  const queue = [];
+  // Every job is handed to the worker as it comes, so the worker never idles while main is busy elsewhere
+  // (S4); it builds them in order, so the oldest job here is the one its next answer is for.
+  const sent = [];
   let worker = null;
-  let running = null;
   let timer = null;
+
+  // The oldest job has `timeoutMs` from when the worker could start it; an empty worker holds no process.
+  const watch = () => {
+    clearTimeout(timer);
+    if (sent.length > 0) timer = setTimeout(hung, timeoutMs, worker);
+    else worker?.unref();
+  };
 
   // The worker in use is gone: every pending job answers, and the next job starts a fresh worker.
   const fail = (gone, reason) => {
     if (worker !== gone) return; // a dropped worker's last word: its jobs were answered when it was dropped
     worker = null;
     clearTimeout(timer);
-    const pending = [running, ...queue.splice(0)].filter(Boolean);
-    running = null;
-    for (const job of pending) job.reject(new ViewUnavailable(`the view worker stopped (${reason})`));
+    for (const job of sent.splice(0)) job.reject(new ViewUnavailable(`the view worker stopped (${reason})`));
   };
 
-  // A store the worker may not write: main writes it once, and the job goes again once, first in line (L6).
+  // A store the worker may not write: main writes it once, and the job goes again once (L6).
   const retryAfterWrite = (job) => {
     try {
       readDeck();
     } catch (err) {
       return job.reject(err);
     }
-    queue.unshift({ ...job, retried: true });
+    dispatch({ ...job, retried: true });
   };
 
   const start = () => {
     const started = new Worker(entry, { env: SHARE_ENV });
     let failure = null;
     started.on('message', ({ text, error, needsWriter }) => {
-      const job = running;
-      if (worker !== started || job === null) return; // only the worker in use answers, one answer per job
-      clearTimeout(timer);
-      running = null;
+      if (worker !== started || sent.length === 0) return; // only the worker in use answers, one answer per job
+      const job = sent.shift();
       if (error === undefined) job.resolve(text);
       else if (needsWriter && !job.retried) retryAfterWrite(job);
       else if (needsWriter) job.reject(new ViewUnavailable(`the store still needed a writer after main read it: ${error}`));
       else job.reject(new Error(`the view worker could not build the view: ${error}`));
-      next();
+      watch();
     });
     // An uncaught throw in the worker arrives here before its exit; unheard, it would throw on main.
     started.on('error', (err) => (failure = err));
@@ -82,30 +87,21 @@ export function createViewPool({ entry = WORKER_ENTRY, timeoutMs = 10_000 } = {}
     stuck.terminate().catch((err) => console.error(`[deck] a hung view worker did not terminate: ${err.message}`));
   };
 
-  const next = () => {
-    if (running !== null) return;
-    if (queue.length === 0) return worker?.unref();
+  const dispatch = (job) => {
     worker ??= start();
-    running = queue.shift();
-    worker.ref();
     try {
-      worker.postMessage({ asked: running.asked, roster: running.roster });
+      worker.postMessage({ asked: job.asked, roster: job.roster });
     } catch (err) {
-      // A job that cannot be cloned fails alone, and the queue behind it moves on.
-      const job = running;
-      running = null;
-      job.reject(err);
-      return next();
+      // A job that cannot be cloned fails alone; it never reached the worker, so no answer is owed for it.
+      return job.reject(err);
     }
-    timer = setTimeout(hung, timeoutMs, worker);
+    sent.push(job);
+    worker.ref();
+    if (sent.length === 1) watch();
   };
 
   return {
-    build: (asked, roster) =>
-      new Promise((resolve, reject) => {
-        queue.push({ asked, roster, resolve, reject });
-        next();
-      }),
+    build: (asked, roster) => new Promise((resolve, reject) => dispatch({ asked, roster, resolve, reject })),
     close: async () => {
       await worker?.terminate();
     },

@@ -149,7 +149,7 @@ async function underLoad(base, headers, clients) {
     const [worstHealth, worstUnauthorised] = settled.map((each) => each.value);
     health = Math.max(health, worstHealth);
     unauthorised = Math.max(unauthorised, worstUnauthorised);
-    const reading = await (await fetch(`${base}/api/health`)).json();
+    const reading = await (await fetch(`${base}/api/health`, { signal: AbortSignal.timeout(30_000) })).json();
     if (!Number.isInteger(reading.rss)) throw new Error(`/api/health carried no rss: ${JSON.stringify(reading)}`);
     rss = Math.max(rss, reading.rss);
   }
