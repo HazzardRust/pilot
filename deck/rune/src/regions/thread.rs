@@ -7,7 +7,6 @@ use crate::theme::type_;
 use rune::tok;
 use rune::{Color, Cx, El, Key, col, el, row, text};
 use serde::Deserialize;
-use std::rc::{Rc, Weak};
 
 use crate::act::{self, Action};
 use crate::app::{self, State, go};
@@ -19,26 +18,10 @@ use crate::theme::{self, space};
 /// A message's left rule and its dashes: a stroke's width, not a spacing (so off the 4 grid, like the graph's).
 const RULE: f32 = 2.0;
 
-#[derive(Debug, Default)]
-pub struct Local {
-    /// The reply box's sent Reply, drawn as this thread's last message until the deck's copy is
-    /// listed (A4). Weak: the box owns it, and a refusal or another thread's box ends it.
-    echo: Weak<Echo>,
-}
-
-/// A Reply just pressed: the thread draws its text at once, past the messages it lists now.
-pub fn sending(s: &mut State) {
-    let Some(echo) = s.regions.reply.sending() else {
-        return;
-    };
-    let listed = s
-        .view
-        .regions
-        .get("thread")
-        .and_then(|v| Thread::deserialize(v).ok())
-        .map_or(0, |th| th.messages.len());
-    echo.after.set(listed);
-    s.regions.thread.echo = Rc::downgrade(echo);
+/// How many messages the thread's view lists: a Reply sent now lands as a `you` message past them.
+pub fn listed(v: Option<&serde_json::Value>) -> usize {
+    v.and_then(|v| Thread::deserialize(v).ok())
+        .map_or(0, |th| th.messages.len())
 }
 
 #[derive(Debug, Default, Deserialize)]
@@ -181,7 +164,7 @@ fn dashes(text: &str, ink: Color) -> El {
     )
 }
 
-pub fn draw(v: &serde_json::Value, local: &Local, cx: &mut Cx<State>) -> El {
+pub fn draw(v: &serde_json::Value, echo: Option<&Echo>, cx: &mut Cx<State>) -> El {
     // No thread on this screen, or one the view cannot be read as: nothing, never a dead window.
     let Ok(th) = Thread::deserialize(v) else {
         return el();
@@ -344,16 +327,11 @@ pub fn draw(v: &serde_json::Value, local: &Local, cx: &mut Cx<State>) -> El {
     }
     // The sent Reply, until a `you` message past those listed when it was sent is the deck's copy:
     // from that view on it is drawn once, as the deck's.
-    let echo = local.echo.upgrade().filter(|echo| {
-        let copied = th
-            .messages
+    let echo = echo.filter(|echo| {
+        !th.messages
             .iter()
-            .skip(echo.after.get())
-            .any(|message| message.by == "you");
-        if copied {
-            echo.landed.set(true);
-        }
-        !echo.landed.get()
+            .skip(echo.after)
+            .any(|message| message.by == "you")
     });
     for (i, message) in th.messages.into_iter().enumerate() {
         // deck.css's `.who`: the crew kind that wrote it in that kind's colour, `you` and the deck's
