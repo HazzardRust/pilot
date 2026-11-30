@@ -144,6 +144,60 @@ fn the_table_is_headed_by_its_name_and_the_hour_it_started() {
     );
 }
 
+/// The pane alone, as wide as the window is, as the left rail holds it.
+fn pane_at(width: f32, status: Value) -> Runtime<State> {
+    fn view(s: &State, cx: &mut rune::Cx<State>) -> rune::El {
+        rune::col().w_full().child(status::draw(
+            s.view.regions.get("status").unwrap_or(&Value::Null),
+            &s.regions.status,
+            cx,
+        ))
+    }
+    let state = State {
+        view: view_with(status),
+        ..State::default()
+    };
+    let mut rt = Runtime::new(state, view, (width, 600.0), Env::new(true, 1.0));
+    rt.frame(0.0);
+    rt
+}
+
+fn rect_of(rt: &Runtime<State>, key: &str) -> [f32; 4] {
+    rt.elements()
+        .into_iter()
+        .find(|e| e.key.as_deref() == Some(key) && !e.exiting)
+        .unwrap_or_else(|| panic!("no {key} drawn"))
+        .rect
+}
+
+/// The named line is whole at 400 px and shorter, inside the pane, at 170.
+fn assert_cut_when_narrow(status: Value, key: &str) {
+    let whole = rect_of(&pane_at(400.0, status.clone()), key);
+    let narrow = rect_of(&pane_at(170.0, status), key);
+    assert!(
+        narrow[2] < whole[2] - 1.0,
+        "{key} cut at 170 px: {narrow:?} against whole {whole:?}"
+    );
+    assert!(
+        narrow[0] + narrow[2] <= 170.5,
+        "{key} inside the pane: {narrow:?}"
+    );
+}
+
+#[test]
+fn the_feature_line_is_cut_in_a_narrow_pane_and_whole_in_a_wide_one() {
+    let mut status = two_lanes("yellow");
+    status["heading"] = json!("Fundamentalist judges extensibility");
+    assert_cut_when_narrow(status, "status-heading-name");
+}
+
+#[test]
+fn a_ticket_line_is_cut_in_a_narrow_pane_and_whole_in_a_wide_one() {
+    let mut status = two_lanes("yellow");
+    status["tickets"][0]["name"] = json!("Fundamentalist judges extensibility");
+    assert_cut_when_narrow(status, "status-ticket-0-label");
+}
+
 #[test]
 fn each_table_is_drawn_under_its_tabs_name() {
     // The overview's view (S22): no single table, one group per tab.

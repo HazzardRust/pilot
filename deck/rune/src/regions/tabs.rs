@@ -15,6 +15,11 @@ use crate::app::{State, go};
 use crate::client::{Query, Result};
 use crate::theme::{self, space};
 
+/// A tab name of this many characters or fewer is never cut by a crowded strip.
+const KEPT_CH: usize = 8;
+/// A glyph's advance as a share of the mono face's size, rounded up so a kept name is never short.
+const KEPT_ADVANCE: f32 = 0.7;
+
 /// The `act::send` key of the add-deck box's Add, which is also its button's.
 const ADD: &str = "add-deck-add";
 
@@ -128,6 +133,7 @@ pub fn draw(v: &serde_json::Value, local: &Local, pending: &Pending, cx: &mut Cx
     let face = type_::BODY.mono();
     let strip = row()
         .key("tabs")
+        .w_full()
         .role("navigation")
         .items_center()
         .gap(space::between);
@@ -139,12 +145,23 @@ pub fn draw(v: &serde_json::Value, local: &Local, pending: &Pending, cx: &mut Cx
         };
         let mut one = theme::control(row(), dark)
             .key(format!("tab-{i}"))
+            .shrink()
             .role("button")
             .items_center()
             .gap(space::within)
             .child(text(tab.code.to_uppercase()).font(face).color(ink));
         if tab.name != tab.code {
-            one = one.child(text(tab.name.to_uppercase()).font(face).color(ink));
+            // The strip shrinks a tab by its share; a short name keeps its room, a long one gives up
+            // the rest of its width as "…" (DESIGN.md §3 "One line, cut with an ellipsis").
+            let kept = tab.name.chars().count().min(KEPT_CH) as f32 * face.size * KEPT_ADVANCE;
+            one = one.child(
+                text(tab.name.to_uppercase())
+                    .key(format!("tab-{i}-name"))
+                    .truncate()
+                    .min_w(kept)
+                    .font(face)
+                    .color(ink),
+            );
         }
         // `.ended` keeps its case: a word about the deck, not a second name for it.
         if tab.ended {
