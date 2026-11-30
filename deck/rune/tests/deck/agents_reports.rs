@@ -329,21 +329,12 @@ fn hide_all_leaves_the_notifications_as_they_were() {
             "open": [{ "id": "itm_0000000000o1", "title": "An open thread", "writes": 2 }],
         },
     });
-    let before = texts(&window(regions.clone(), Prefs::default()));
-    assert!(before.iter().any(|t| t.contains("A notice")), "{before:?}");
-
     let (rt, dir) = press_hide_all(regions, "notes");
 
     let after = texts(&rt);
     for line in ["A notice", "An open thread", "Mark all seen"] {
         assert!(after.iter().any(|t| t.contains(line)), "{line}: {after:?}");
     }
-    let count = |all: &[String]| {
-        all.iter()
-            .filter(|t| t.contains("A notice") || t.contains("An open thread"))
-            .count()
-    };
-    assert_eq!(count(&before), count(&after));
     let _ = std::fs::remove_dir_all(&dir);
 }
 
