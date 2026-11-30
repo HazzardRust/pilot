@@ -15,7 +15,7 @@
     },
     {
       "slice": "S2",
-      "state": "implementing",
+      "state": "pushed a41779a",
       "after": [
         "S1"
       ],
@@ -24,7 +24,7 @@
     },
     {
       "slice": "S3",
-      "state": "pushed 42a3f79",
+      "state": "integrated",
       "after": [
         "S1"
       ],
@@ -40,8 +40,8 @@
       ]
     }
   ],
-  "next": "S3 pushed 42a3f79; TS re-review running (first verdict BLOCK on pre-fix diff). S2 implementing. S4 added after S2.",
-  "updatedAt": "2026-11-30T19:21:32.639Z",
+  "next": "S2 pushed a41779a; integrate once S3's checks are green; then S4.",
+  "updatedAt": "2026-11-30T19:40:08.424Z",
   "friction": [
     {
       "agent": "pilot-architect",
@@ -94,6 +94,26 @@
       "agent": "pilot:pilot-implementer",
       "what": "the repo has no lint or type-check script; the gate is tests plus node --check",
       "evidence": "S3 report Friction"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "test runner pattern runs every file under deck/test/fixtures as a test, so worker-only fixtures crashed on the main thread; one red gate run",
+      "evidence": "scripts/select-tests.mjs:25 'test/!(lib)/**/*'"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "the 800-line bar counts one more line than wc -l (800 vs 801)",
+      "evidence": "S2 report: wc -l read 800, deck/test/facades.test.mjs read 801 for store-core.mjs"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "scratch port 4391 already held by another run's scratch deck; three read-only GETs went to it by mistake",
+      "evidence": "S2 report: pid 2596 on 4391"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "S2's B3 needed a test seam on a module-level singleton the Interface lacked; one seam round trip",
+      "evidence": "useViewPool added to S2.md Interface"
     }
   ],
   "tests": [
@@ -114,6 +134,15 @@
       "exit": 0,
       "minutes": 8.51,
       "at": "2026-11-30T19:12:28.016Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/deck-view-worker",
+      "sha": "48045c7749478d35b49597c014c56df3c9d6bb2f",
+      "scope": "full suite: scripts/bench-deck.mjs reaches no test",
+      "exit": 0,
+      "minutes": 11.41,
+      "at": "2026-11-30T19:35:17.574Z"
     }
   ]
 }
