@@ -77,7 +77,7 @@
     },
     {
       "slice": "fix JS findings",
-      "state": "integrating eabd418",
+      "state": "integrated",
       "after": [
         "fundamentalist"
       ],
@@ -86,7 +86,7 @@
     },
     {
       "slice": "fix F3 echo",
-      "state": "fixing: b0c0baa pushed (reply owns Echo, -37 lines, rust-reviewer approve with nits); S2.md behaviour wording",
+      "state": "integrating 2543c6a",
       "after": [
         "fundamentalist"
       ],
@@ -117,8 +117,8 @@
     "dropped: sec 1-2 open.mjs:44-52 run copy reused without re-hash, and hash-then-copy gap; pre-existing, need local write to the plugin dir, outside this ticket",
     "dropped: sec 3-5 built-beats-fetched, no cross-process deck.json lock, absent Origin passes; pre-existing and by design"
   ],
-  "next": "fix-js integrating; fix-rs S2.md wording, then integrate; then QA",
-  "updatedAt": "2026-11-30T11:55:43.725Z",
+  "next": "fix-rs integrating; checks; base check; QA",
+  "updatedAt": "2026-11-30T12:18:21.056Z",
   "friction": [
     {
       "agent": "pilot:pilot-implementer",
@@ -402,6 +402,15 @@
       "exit": 0,
       "minutes": 3.12,
       "at": "2026-11-30T11:08:54.328Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/deck-ui-keyboard-speed",
+      "sha": "7a46de8dc7694696bb30f2df51af1140411fb028",
+      "scope": "full suite: scripts/bench-deck.mjs reaches no test",
+      "exit": 0,
+      "minutes": 9.88,
+      "at": "2026-11-30T12:00:57.861Z"
     }
   ]
 }
