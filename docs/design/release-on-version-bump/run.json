@@ -24,16 +24,34 @@
     },
     {
       "slice": "S3 The pin commit gets its gate",
-      "state": "pushed ecf1098",
+      "state": "integrated",
       "after": [
         "S2 A bump pushed to the pilot branch publishes its release"
       ],
       "branch": "slice/release-on-version-bump-s3",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-release-on-version-bump-s3"
+    },
+    {
+      "slice": "Release on version bump",
+      "state": "fixing",
+      "branch": "feat/release-on-version-bump",
+      "pr": 175
+    },
+    {
+      "slice": "Fix round F1 F3",
+      "state": "fixing",
+      "after": [
+        "S3 The pin commit gets its gate"
+      ],
+      "branch": "slice/release-on-version-bump-fix",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-release-on-version-bump-fix"
     }
   ],
-  "next": "co-pilot: S2 integrated at 876f60ec, checks running; then rebase/integrate S3 ecf1098.",
-  "updatedAt": "2026-11-30T06:20:06.629Z",
+  "findings": [
+    "kept: F3 simplify (amended) — drop the unknown-event problem and typeof owner clause; the SEMVER problem line stays, since security review found it guards $GITHUB_OUTPUT against a newline in plugin.json's version"
+  ],
+  "next": "co-pilot: fixer restoring SEMVER guard on slice/release-on-version-bump-fix; then integrate after S3 checks green, send QA the tip.",
+  "updatedAt": "2026-11-30T06:48:09.782Z",
   "friction": [
     {
       "kind": "drain",
@@ -99,6 +117,26 @@
       "agent": "pilot:pilot-implementer",
       "what": "no yaml package or actionlint; workflow structure checked via uvx --with pyyaml (third slice to hit it)",
       "evidence": "S3 report, Friction"
+    },
+    {
+      "agent": "pilot:pilot-fundamentalist",
+      "what": "evidence runner's coverage row accepts only npm test/npm run forms, so node --test per-file got no coverage",
+      "evidence": "fundamentalist report §5"
+    },
+    {
+      "agent": "pilot:pilot-fundamentalist",
+      "what": "diff mutation (stryker via npx) refused by auto-mode classifier; a pure-function feature got no mutation evidence",
+      "evidence": "fundamentalist report §3"
+    },
+    {
+      "agent": "pilot:pilot-fundamentalist",
+      "what": "pilot worktrees add printed 'found 2 new trees, not one; the tree, if added, is untagged' on a single add",
+      "evidence": "fundamentalist report §5"
+    },
+    {
+      "agent": "pilot:pilot-qa",
+      "what": "plan outputs go to GITHUB_OUTPUT and step summary, not readable through the API; plan-in-summary evidenced by job results plus local CLI",
+      "evidence": "QA read-only report"
     }
   ],
   "tests": [
@@ -146,6 +184,24 @@
       "exit": 0,
       "minutes": 0.55,
       "at": "2026-11-30T06:16:35.793Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/release-on-version-bump",
+      "sha": "876f60ec0ee0c9e22ea913fb164cd22f58d5674f",
+      "scope": "selected 72 of 707 test files since 876f60e",
+      "exit": 0,
+      "minutes": 1.89,
+      "at": "2026-11-30T06:40:09.057Z"
+    },
+    {
+      "where": "qa",
+      "branch": "qa/release-on-version-bump",
+      "sha": "0fbdb92137e244c1aff35cfbe67147740358fba0",
+      "scope": "selected 152 of 707 test files since be3c77e",
+      "exit": 0,
+      "minutes": 2.9,
+      "at": "2026-11-30T06:44:44.249Z"
     }
   ]
 }
