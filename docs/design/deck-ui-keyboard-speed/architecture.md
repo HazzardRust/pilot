@@ -5,7 +5,7 @@ merge: none (no other red ticket) · grilling depth: forks (`itm_d771ff654192`, 
 
 ## Overview
 
-- **What changes**: In Rune, Enter presses the focused button and focus rings draw whole. Long tab names and card lines end in "…". The daemon parses its 6 MB store once per change, not once per caller. A sent reply shows at once. "Hide all" clears closing reports in either deck.
+- **What changes**: In Rune, Enter presses the focused button and focus rings draw whole. Long tab names and card lines end in "…", and a crowded tab strip wraps onto a second line. The daemon parses its 6 MB store once per change, not once per caller. A sent reply shows at once. "Hide all", at the top of the list, clears closing reports in either deck.
 - **Why**: "pressing enter does nothing", "bad stuff is happening when lines get too long", "why is the deck acting so slow", "when i press the reply button, it takes a solid second for the text to appear".
 - **What you'll notice**: Tab then Enter works. A reply appears the moment you press. The deck refreshes in well under half a second with five agents waiting, where today it takes about 3 s.
 - **Can it be undone**: Yes, by reverting the feature PR. No stored record changes shape. Hidden report ids stay in each client's own prefs.
