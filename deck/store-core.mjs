@@ -132,6 +132,14 @@ function unreadableStore(file, what) {
   );
 }
 
+/** Thrown by a read-only thread's `readDeck` where it would migrate or recover the store (deck-view-worker L6). */
+export class StoreNeedsWriter extends Error {}
+let readOnly = false;
+/** This thread's `readDeck` refuses to write: the view worker's, so only main migrates or recovers (L6). */
+export function readOnlyStore() {
+  readOnly = true;
+}
+
 /**
  * A corrupt store, one that does not parse or is not a deck, is recovered from `deck.json.bak` once and read
  * again (store-durability A4); with no readable backup it keeps its refusal. A version this deck does not read
@@ -139,6 +147,9 @@ function unreadableStore(file, what) {
  */
 function readDeck(recovered = false) {
   const file = storeFile();
+  const writer = (what) => {
+    if (readOnly) throw new StoreNeedsWriter(`deck store ${file} ${what}, which only the deck's main thread writes`);
+  };
   let raw;
   let stat;
   try {
@@ -155,6 +166,7 @@ function readDeck(recovered = false) {
   }
 
   const corrupt = (what) => {
+    if (!recovered) writer(`${what}, so it needs recovering`);
     if (!recovered && recoverStore(file, what) !== null) return readDeck(true);
     throw unreadableStore(file, what);
   };
@@ -175,6 +187,7 @@ function readDeck(recovered = false) {
   noteParsed(file, stat);
 
   const old = deck.version !== STORE_VERSION;
+  if (old) writer(`is version ${deck.version}, so it needs migrating`);
   if (old) backUp(file, raw, deck.version);
   const machine = readMachine(path.dirname(file));
   try {
