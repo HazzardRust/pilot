@@ -20,7 +20,7 @@
     },
     {
       "slice": "S3 Enter presses the focused control, and its ring draws whole",
-      "state": "implementing",
+      "state": "pushed ff90ea3",
       "branch": "feat/deck-ui-keyboard-speed-s3",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-deck-ui-keyboard-speed-s3"
     },
@@ -38,13 +38,13 @@
     },
     {
       "slice": "S6 Hide all closing reports in the HTML deck",
-      "state": "implementing",
+      "state": "pushed b39e879",
       "branch": "feat/deck-ui-keyboard-speed-s6",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-deck-ui-keyboard-speed-s6"
     },
     {
       "slice": "S7 A reply writes in one read (added)",
-      "state": "pushed d43b793",
+      "state": "integrated",
       "after": [
         "S1"
       ],
@@ -52,8 +52,8 @@
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-deck-ui-keyboard-speed-s7"
     }
   ],
-  "next": "S1, S2, S4 integrated; S7 integrating (d43b793), then S5 (793faa6); S3, S6 implementing; then fundamentalist and QA. Note for QA: S5's B2 asserts notices present, not their count.",
-  "updatedAt": "2026-11-30T08:41:59.673Z",
+  "next": "S1, S2, S4, S7 integrated (abddf80b, CI running); S5 integrating, then S6 b39e879, S3 ff90ea3; then fundamentalist and QA.",
+  "updatedAt": "2026-11-30T08:48:58.874Z",
   "friction": [
     {
       "agent": "pilot-architect",
@@ -199,6 +199,36 @@
       "agent": "pilot:pilot-implementer",
       "what": "S5: release build 7.7 min, first cargo test compile 3-4 min; 2-minute wait loops cost 4-5 calls per cargo run",
       "evidence": "timings from the slice gate"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "S3: support::client_for takes support::ENV itself; locking first deadlocked and hung the test exe ~15 min",
+      "evidence": "fixed by building the client before locking"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "S3: cold cargo test >10 min; piping through tail leaves the output file empty until the end",
+      "evidence": "redirect to a file instead"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "S3: npm run test:quiet sat on 'gate: waiting for a slot' behind two other runs and was stopped",
+      "evidence": "slice touches no JS"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "S3: Rune --open takes screen=thread&id=..., Git Bash rewrites /thread/ without MSYS_NO_PATHCONV=1; --tree needs an output file",
+      "evidence": "probes during the look"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "S6: pilot deck and scratch.mjs daemons die with the launching shell under the Bash tool; node deck/daemon.mjs with PILOT_DECK_* as a background task stays up",
+      "evidence": "daemons died within seconds"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "S6: a tab's ?run= takes the Windows repo path, not the @home/ form stored in deck.json",
+      "evidence": "zero rows until the Windows path was used"
     }
   ],
   "tests": [
@@ -219,6 +249,15 @@
       "exit": 0,
       "minutes": 5.38,
       "at": "2026-11-30T08:19:07.990Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/deck-ui-keyboard-speed",
+      "sha": "3fc698d5f1c377bc9097e9af489d48464db6e8c5",
+      "scope": "full suite: selection is 40871 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 12.66,
+      "at": "2026-11-30T08:48:28.619Z"
     }
   ]
 }
