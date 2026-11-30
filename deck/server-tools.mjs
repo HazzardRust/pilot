@@ -107,7 +107,7 @@ function readRepo(args) {
 function forRun(reply, repo, keyOf = repoKey) {
   const theirs = reply?.repo;
   if (typeof theirs !== 'string' || theirs.trim() === '') return true;
-  return typeof repo === 'string' && keyOf(theirs) === keyOf(repo);
+  return sameRepo(theirs, repo, keyOf);
 }
 
 /**
