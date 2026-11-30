@@ -279,7 +279,7 @@ function aPage({
     },
     /** The panel's Mark all seen, pressed: its click, before its form posts in place (notifications-seen L1). */
     markAll() {
-      const button = { closest: (selector) => (selector === '.mark-all' ? button : null) };
+      const button = { closest: (selector) => (selector === '.mark-all-form .mark-all' ? button : null) };
       for (const handler of listeners.click ?? []) handler({ target: button });
     },
     /** The deck announces a change and answers the read with this panel. */
@@ -775,7 +775,7 @@ function aReportsPage({ reports = [], notices = [], store = new Map() } = {}) {
     allHidden: () => !allHidden.hidden,
     showing: () => rows.filter((row) => !row.hidden).map((row) => row.dataset.report),
     drop: (row) => clicks.forEach((handler) => handler({ target: row.drop })),
-    /** The panel's Hide all, pressed: the one button, which is also a `.mark-all`. */
+    /** The panel's Hide all, pressed: the one button, which carries `class="mark-all"` but sits in no `.mark-all-form`. */
     hideAll() {
       const button = { closest: (selector) => (selector === '[data-hide-reports]' || selector === '.mark-all' ? button : null) };
       clicks.forEach((handler) => handler({ target: button }));
