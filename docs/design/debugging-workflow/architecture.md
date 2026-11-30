@@ -2,6 +2,8 @@
 
 Ticket `itm_775967260915` · base `hazzardrust-pilot` (7906c32b) · ADR NNNN (the landing numbers it) · re-cut of eef74ef8 on Gate 1 `itm_861aef3be50d` (Not yet)
 
+Gate history: the user's Sign off press on `itm_861aef3be50d` was on the first design (eef74ef8, 4 slices), not this re-cut; that gate is closed as superseded, and this design is unsigned.
+
 ## Overview
 
 - **What changes**: A deep problem you report, such as a bug or a slowness, goes to a problem analyst. It specifies the problem, proves its causes and proposes one ticket per cause for your yes. Its method follows Kepner-Tregoe and the debugging literature, and cites a source for every rule.
@@ -102,7 +104,7 @@ the Performance System (organisational). A rule with no source does not ship.
 ## 5. Locked decisions
 
 - **L1 Two skills**: `problem-analysis` is new and pilot-own; `diagnosing-bugs` is adapted in place as the bug case *(re-cut: A3)*. Fixers keep loading `diagnosing-bugs` alone.
-- **L2 `pilot-problem-analyst` is a crew agent on Opus** *(re-cut: renamed from debugger)*. It preloads `problem-analysis` and loads `diagnosing-bugs` on demand. Tools: Read, Grep, Glob, Bash, PowerShell, Edit, Write, SendMessage, ToolSearch, `deck_post`, `deck_reply`, and `Agent(pilot:pilot-explorer)` for at most 2 fact sweeps. Rejected: Sonnet, because a wrong cause costs a whole run.
+- **L2 `pilot-problem-analyst` is a crew agent on Opus** *(re-cut: renamed from debugger)*. It preloads `problem-analysis` and loads `diagnosing-bugs` on demand. Tools: Read, Grep, Glob, Bash, PowerShell, Edit, Write, SendMessage, ToolSearch, `deck_post`, `deck_reply`, and `Agent(Explore, pilot:pilot-explorer, pilot:code-explorer, pilot:docs-lookup)`, at most 3 children at once, none of which spawns (spec 13). Rejected: Sonnet, because a wrong cause costs a whole run.
 - **L3 The fix and the after belong to the ticket's run**. The analyst fixes nothing on any branch, and its rows carry the after bar.
 - **L4 Freedom bounded by cleanup** *(re-cut: was scratch-worktree only)*. The analyst may do anything locally in worktrees (`pilot worktrees add --run analysis-<stamp>`) and temp dirs it creates, and removes them. Cleanup is evidenced by identical opening and closing snapshots (spec 4). It never touches the shared checkout (global CLAUDE.md), another session's tree, a remote, or the live deck store. Rejected: read-only, since the user asked for freedom; and unbounded, since a push reaches a shared remote.
 - **L5 The analyst owns what it posts** *(re-cut 2: overturns "the pilot's after posting")*. `problem-analyst` joins `OWNER_KINDS` and `AUTHOR_KINDS` (`deck/items.mjs`), and the wait usage follows from `deck/wait.mjs:61`. On Yes it posts the tickets itself, as the auditor does. Rejected: the pilot owning them, since the user asked for the analyst to grill and hand off mid-analysis.
@@ -161,9 +163,9 @@ Width 3; longest stem 3
 The walking skeleton is S1 and S4, then S5: the method, then a real problem carried through it to a proposal.
 
 red team:
-- S4's agent preloads S1's skill, so S4 after S1 (it was S1 standalone before; it would have half-built the seam).
+- S5's agent preloads S1's skill, so S5 after S1 (it was S1 standalone before; it would have half-built the seam).
 - S1's Specify step and S2's Reproduce step could each grow their own loop rules, two halves of one seam. S1 defers reproduce and measure to `diagnosing-bugs` for a bug or slowness, and S2 owns them.
-- L4's freedom could leak into the shared checkout through a relative path. S4's agent names the snapshot commands and its tree paths are absolute.
+- L4's freedom could leak into the shared checkout through a relative path. S5's agent names the snapshot commands and its tree paths are absolute.
 - S3 writes the `--as problem-analyst` help line before S4 adds the kind; both land before the feature PR, so it is never shipped wrong (red team 2).
 - Overlap: the live itm_5af1c841b6bc also writes `bin/pilot.mjs` (S3) and `deck/store-items.mjs` (S4). The landing order decides who rebases. The queued itm_8c7c61aa0bd5 has no plan on the base, and its spec names view building only.
 - Size: S5 is about 150 agent lines, 60 roster and test lines, 80 fixture lines, which fits under 400.
