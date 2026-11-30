@@ -1,121 +1,112 @@
-# debugging-workflow: a bug or a slowness is hunted to a measured cause, then proposed as a ticket
+# debugging-workflow: Problem analysis, from a deep problem to measured causes and proposed tickets
 
-Ticket `itm_775967260915` · base `hazzardrust-pilot` (7906c32b) · ADR NNNN (the landing numbers it)
+Ticket `itm_775967260915` · base `hazzardrust-pilot` (7906c32b) · ADR NNNN (the landing numbers it) · re-cut of eef74ef8 on Gate 1 `itm_861aef3be50d` (Not yet)
 
 ## Overview
 
-- **What changes**: A reported bug or slowness goes to a dedicated hunter that reproduces it, measures it and proves its cause, then proposes a ticket for your yes. The debugging method it follows cites a published source for every rule.
-- **Why**: Bugs were hunted ad hoc in the pilot's own context, and a plausible cause was fixed before anyone measured it.
-- **What you'll notice**: A proposal on the deck naming the cause, the measurement that shows it, the fix and its size. Slowness is measured on a copy of your deck, never the live one.
-- **Can it be undone**: Two-way door; it adds an agent, a scratch-deck option and a test fixture, and rewrites one skill.
+- **What changes**: A deep problem you report, such as a bug or a slowness, goes to a problem analyst. It specifies the problem, proves its causes and proposes one ticket per cause for your yes. Its method follows Kepner-Tregoe and the debugging literature, and cites a source for every rule.
+- **Why**: Problems were hunted ad hoc in the pilot's own context, and a plausible cause was fixed before anyone measured it.
+- **What you'll notice**: A proposal on the deck naming each cause, the evidence that confirms it, the fix chosen and the fixes rejected, and each ticket's size. Slowness is measured on a copy of your deck.
+- **Can it be undone**: Two-way door; it adds an agent, two cited skills, a scratch-deck option and a test fixture.
 
 ## 1. Problem
 
-"pilot doesnt exactly have a debugging workflow yet ... a debugging workflow should be by the literature." The user
-wants a method grounded in the debugging literature. Later: "can it just go find the bug and write a ticket? or a
-ticket proposal rather". Today the pilot hunts in its own context, a plausible cause is fixed before it is measured,
-and the hunt's reads crowd out the run it is meant to be directing.
+"pilot doesnt exactly have a debugging workflow yet ... by the literature." At Gate 1 the user widened it: "it should
+be 'problem analysis' ... called in during instances where there is a deep problem at hand that needs a solution. this
+includes debugging. this isnt general information gathering - that is for the explorer. this is instead for taking a
+problem and turning it into tickets ... it should run tests, and have complete freedom, build things, as long as it
+cleans up after itself. it will present it's findings and propose a ticket." They also pointed to the Kepner-Tregoe page.
+
+**Scope (rigid).**
+- **In**: a deviation from expected behaviour whose cause is unknown and that the user wants solved, such as a bug, a
+  slowness, a recurring failure or a process that keeps going wrong (KT: "a deviation ... where the cause is unknown").
+- **Out**, each to its owner:
+  - a fact lookup → explorer
+  - a new feature with no deviation → grilling and the architect
+  - a fix whose cause is already known → straight to a ticket
+  - a repository health sweep → auditor
+  - the fix itself → the ticket's run
 
 ## 2. Spec
 
 | # | Behaviour | Evidence and bar |
 | --- | --- | --- |
-| 1 | The pilot gives a bug or slowness the user reports to `pilot:pilot-debugger`, which preloads `diagnosing-bugs`. The pilot hunts none itself. | The rule is in `agents/pilot.md`, and its `Agent(...)` list and Models table name the debugger (roster pins green). On the seeded bug, the pilot's own transcript opens 0 files under `fixtures/debug-repo/src/`. |
-| 2 | `diagnosing-bugs` names its steps in order: reproduce, measure, cause, then propose for a hunter or fix for a fixer, then before and after. Each rule cites author, title and chapter or section. | 0 uncited rules on a read (fundamentalist and QA). Every source is in §3's table with its URL and status. 0 sources marked `not found`. |
-| 3 | No proposal and no fix is made before a measured cause. The logbook records, in order: the loop command and its output, at least 3 ranked falsifiable hypotheses, and the cause as a counterfactual experiment (the one change that turns the loop green), made only in a detached scratch worktree that is removed afterwards. | Seeded bug: the logbook's measurement entry is timestamped before its first experiment edit. The experiment's diff is quoted. `pilot worktrees` lists no debug tree afterwards. |
-| 4 | A slowness is measured on a copy. For the deck, `pilot deck --scratch --seed-store <bundle>` runs on a bundle from `pilot store export`. For another repository, a scratch worktree or a seeded fixture is used. The skill asks for at least 10 runs, reports the median and spread, and records the environment. | Seeded slowness: live `~/.claude/pilot/deck.json` has the same sha256 before and after. The logbook names the scratch setup and holds 10 or more timings. Test: a seeded scratch deck serves the bundle's items, and the live store is unread. |
-| 5 | The proposal carries the before: the red loop command, or the median timing. The ticket it becomes carries the after as its spec evidence: the same command green, or a median under a stated bar. The fixer's `diagnosing-bugs` fix step builds it red then green. | Seeded bug and slowness: each proposal shows a before value and the ticket body names the after bar. |
-| 6 | The debugger ends with one `question` with `proposal: true`, options Yes and Change, in ticket-making's table shape (Found from `pilot tickets --open`): cause, evidence, fix and estimate. It changes nothing in any checkout or branch of the repository. | Seeded bug: 1 proposal item, byline `debugger`. `git status --porcelain` and `git branch -a` are identical before and after. |
-| 7 | A hunt that cannot build a red-capable loop, or reaches no cause within its budget, posts no proposal. It sends the ranked hypotheses and what it tried to `main`. | Seeded non-reproducible symptom: 0 proposals and 1 message naming what was tried. |
-| 8 | `fixtures/debug-repo/` seeds one bug, one slowness and one non-reproducible symptom, each listed in `PLANTED.md` (practitioner: Zeller's seeded-defect exercises; this repository's `fixtures/audit-repo` pattern). | `npm test` in the fixture goes red on the bug. The slow path's timing is at least 10x the fast path's. The fixture reads clean under `PLANTED.md`'s 3 lines. |
+| 1 | The pilot sends an in-scope problem to `pilot:pilot-problem-analyst`, and neither the explorer nor the pilot analyses it. The scope line above is in `agents/pilot.md` and in the analyst's description. | Roster pins are green. On the seeded bug, the pilot's transcript opens 0 files under `fixtures/debug-repo/src/`. |
+| 2 | The `problem-analysis` skill runs these steps in order: appraise (concerns, priority by impact) → specify IS/IS NOT (what, where, when, extent) → distinctions and changes → possible causes tested against the specification → confirm the true cause by experiment → decide the fix (MUSTs and WANTs over at least 2 alternatives) → potential problems of the fix (risk and trigger) → propose. Every rule cites its source. | 0 uncited rules on a read. Every source is in §3 with its status, and 0 are `not found`. |
+| 3 | No cause is proposed before it is confirmed. The logbook holds the IS/IS NOT table before the first hypothesis, and the confirming experiment (the change that turns the loop green or moves the timing) before the proposal. | Seeded bug: 0 timestamps out of that order in the logbook, and 1 quoted experiment diff per confirmed cause. |
+| 4 | The analyst has freedom with cleanup. It may run tests, build, write files and start processes in worktrees and temp dirs it creates. It never touches the shared checkout, another session's tree, a remote, or the live deck store. Cleanup is shown by an opening and a closing snapshot in the logbook (`git worktree list`, `git branch -a`, `git stash list`, the shared checkout's `git status --porcelain`, `pilot ps`). | On each seeded hunt the two snapshots are identical, and 0 of the temp dirs it named are left. |
+| 5 | A slowness is measured on a copy. For the deck that is `pilot deck --scratch --seed-store <bundle>` from `pilot store export`; elsewhere a worktree or a seeded fixture. It takes at least 10 runs, gives the median and spread, and notes the environment. | Seeded slowness: the live `deck.json` sha256 is unchanged and the logbook has 10 or more timings. A test shows a seeded scratch deck serving the bundle's items. |
+| 6 | The proposal carries the before (a red loop or a median). The ticket it becomes carries the after as its spec evidence (the same command green, or a median under a bar). The fixer builds it red then green with `diagnosing-bugs`. | Seeded bug and slowness: each row has a before value, and its ticket names the after bar. |
+| 7 | The analyst ends with one `question` with `proposal: true`, options Yes and Change, in ticket-making's table (Found from `pilot tickets --open`). It has one row per concern with a confirmed cause, each giving the cause, an IS/IS NOT summary, the chosen fix, the rejected fixes, a risk with its trigger, and an estimate *(A2)*. | Seeded two-concern problem: 1 proposal with 2 rows, byline `problem-analyst`. |
+| 8 | A concern with no confirmed cause gets no row. The ranked hypotheses and what was tried go to `main`. | Seeded non-reproducible symptom: 0 rows and 1 message naming what was tried. |
+| 9 | `fixtures/debug-repo/` seeds a bug, a slowness, a non-reproducible symptom and a two-concern problem, each a line in `PLANTED.md` (practitioner: Zeller's seeded defects; `fixtures/audit-repo`). | `npm test` goes red on the bug. The slow path's median is at least 10x the fast path's. `PLANTED.md` has 4 lines. |
+| 10 | `diagnosing-bugs`, the debugging case, cites every rule and requires a measured cause. | 0 rules without a citation on a read, and `checkProvenance` reports 0 failures. |
 
-Cannot mean here: "seen in the run record". A hunt has no run, so its record is the logbook (L6). "Fix" by the
-debugger is also out: the ticket the proposal becomes owns the fix and the after-measurement (L3).
+Cannot mean here: "seen in the run record". An analysis has no run, so the logbook is its record (L6).
 
 ## 3. Findings
 
 **What exists**
-- `skills/diagnosing-bugs/SKILL.md` (147 lines) is vendored from Pocock (`vendor/methodology.md:75`). It has phases 1 to 6:
-  loop, reproduce and minimise, 3 to 5 hypotheses, instrument, fix and regression test, cleanup. Perf gets one line, at :121. It cites nothing.
-- It is loaded on demand by the implementer (`agents/pilot-implementer.md:95,172`), QA (`agents/pilot-qa.md:178`) and the lander
-  (`agents/pilot-lander.md:41`), and named in a co-pilot fix brief (`agents/pilot-co-pilot.md:61`): ADR 0175 L6/L7, ADR 0180 L3.
-- `agents/pilot-auditor.md` is the closest feature. It measures read-only in a detached scratch worktree
-  (`pilot worktrees add --detach`, removed after), keeps a command and its output per row, and ends in deck items.
-- A proposal is a `question` with `proposal: true`, no `ticket`, and options Yes / Change (`agents/pilot.md:54`,
-  `skills/ticket-making/SKILL.md:76`). `deck/store-core.mjs:516` enforces the shape. Any author may post one, and a
-  non-owner author's item belongs to the pilot (`ownerOf`, `deck/items.mjs:412`).
-- `AUTHOR_KINDS` (`deck/items.mjs:350`) names bylines. An unlisted agent reads `other`. A byline has a colour in `deck/ui/deck.css:29,516`
-  and is pinned by `deck/test/author.test.mjs:30`.
-- `pilot deck --scratch [--seed-run]` (`bin/pilot.mjs:350`, `deck/scratch.mjs:72`) starts a deck under a temp dir, seeded
-  only with a run record. `packBundle`/`unpackBundle` (`deck/store-bundle.mjs:65,166`) are the export's checked format.
-- The crew roster is pinned in `scripts/test/pilot-agents.test.mjs:29` (CREW), `crew-voice.test.mjs:18`,
-  `cd-shape-wording.test.mjs:13` and `fixtures/init-enabled.json:116`, with a diagram in `README.md:153`.
-- ADR 0180: no test asserts a phrase in prose, so prose behaviours here are `read` or `run`.
-- Base CI is red before this run: `deck/test/launch.test.mjs:159` "pilot deck prints the open line, not the secret"
-  (run 46385898537, ubuntu: 5692 pass, 1 fail). Not designed around.
+- `skills/diagnosing-bugs/SKILL.md` (147 lines) is Pocock's skill, vendored (`vendor/methodology.md:75`). Its six phases are: loop, reproduce and minimise, hypotheses, instrument, fix, cleanup. Perf gets one line (:121) and nothing is cited. It is loaded on demand by the implementer (`agents/pilot-implementer.md:95,172`), QA (`pilot-qa.md:178`) and the lander (`pilot-lander.md:41`), and named in a co-pilot fix brief (`pilot-co-pilot.md:61`); see ADR 0175 and ADR 0180 L3.
+- `agents/pilot-auditor.md` is the nearest existing feature. It measures in a detached worktree and removes it, logs one command and its output per row, and ends in deck items.
+- A proposal is a `question` with `proposal: true`, no `ticket`, and options Yes / Change (`agents/pilot.md:54`, `skills/ticket-making/SKILL.md:76`), enforced at `deck/store-core.mjs:516`. Any author may post one, and `ownerOf` gives a non-owner's item to the pilot (`deck/items.mjs:412`).
+- Bylines come from `AUTHOR_KINDS` (`deck/items.mjs:350`; an unlisted kind reads `other`), with colours in `deck/ui/deck.css:29,516`, pinned by `deck/test/author.test.mjs:30`.
+- `pilot deck --scratch [--seed-run]` is at `bin/pilot.mjs:350` and `deck/scratch.mjs:72`. `packBundle` and `unpackBundle` (`deck/store-bundle.mjs:65,166`) are the store export's checked format.
+- The roster is pinned at `scripts/test/pilot-agents.test.mjs:29`, `crew-voice.test.mjs:18`, `cd-shape-wording.test.mjs:13` and `fixtures/init-enabled.json:116`, with a diagram in `README.md:153`.
+- ADR 0180 forbids phrase tests, so prose behaviours are `read` or `run`.
+- Base CI was red before this run: `deck/test/launch.test.mjs:159` (run 46385898537, 1 fail).
 
-**Sources** (checked 2026-11-30 by a research brief; "headings" means the table of contents was read, not the text)
+**Sources** (checked 2026-11-30; "headings" means the table of contents was read, not the text)
 
 | Rule it grounds | Source | Status |
 | --- | --- | --- |
-| Reproduce first; reproduce the environment | Zeller, *Why Programs Fail*, 2nd ed., Morgan Kaufmann 2009, ch. 4 §4.1-4.2 (whyprogramsfail.com/toc.php); Agans, *Debugging: The 9 Indispensable Rules*, AMACOM 2002, rule 2 "Make It Fail" | verified (headings; Agans via secondary lists) |
-| Look, don't guess; measure before judging what is critical | Agans rule 3 "Quit Thinking and Look"; Knuth, "Structured Programming with go to Statements", *ACM Computing Surveys* 6(4), 1974 ("their intuitive guesses fail") | verified |
-| Scientific method and a logbook | Zeller 2009 ch. 6 §6.2-6.3, §6.5 "Keeping a Logbook"; *The Debugging Book*, "Introduction to Debugging" (debuggingbook.org); Agans rule 6 "Keep an Audit Trail" | verified (headings + free text) |
-| Several hypotheses at once | Chamberlin, "The Method of Multiple Working Hypotheses", *Science* 15 (1890), repr. *Science* 148 (1965) | verified |
-| Change one thing at a time; divide and conquer | Agans rules 5 and 4 | verified (secondary) |
-| Minimise the failing input | Zeller & Hildebrandt, "Simplifying and Isolating Failure-Inducing Input", *IEEE TSE* 28(2), 2002; Zeller 2009 App. A.1 | verified (via Debugging Book) |
-| A cause is the difference whose change makes the failure go away | Zeller 2009 ch. 12 §12.1 "Causes and Alternate Worlds", §12.2 "Verifying Causes" | partly: headings fit, text unread |
-| Verify the fix removed the failure | Agans rule 9 "If You Didn't Fix It, It Ain't Fixed"; Zeller 2009 ch. 15 §15.3-15.4 | partly for Zeller |
-| Regression test red, then green | Beck, *Test-Driven Development: By Example*, Addison-Wesley 2002 (red/green) | partly: red/green, not regression per se |
-| Perf: no streetlight, no random change; a baseline before a change; USE | Gregg, *Systems Performance*, 2nd ed., Addison-Wesley 2020, ch. 2 §2.5.1, §2.5.9; brendangregg.com/methodology.html | partly: §2.5.2-2.5.3 numbers unconfirmed |
-| Perf: repeat runs, report spread, not one number | Georges, Buytaert, Eeckhout, "Statistically Rigorous Java Performance Evaluation", OOPSLA 2007 | verified |
-| Perf: the environment biases a measurement | Mytkowicz, Diwan, Hauswirth, Sweeney, "Producing Wrong Data Without Doing Anything Obviously Wrong!", ASPLOS 2009 | verified |
+| Problem = deviation with unknown cause; appraise concerns by impact; specify IS/IS NOT; distinctions and changes; test causes against the spec; confirm; decide (MUST/WANT); potential problems | Kepner-Tregoe, "The Kepner-Tregoe Method" (kepner-tregoe.com, read 2026-11-30); Kepner & Tregoe, *The New Rational Manager*, Princeton Research Press 1981, ch. 2 (publisher PDF excerpt) | verified (page text; book via excerpt and search) |
+| Reproduce first, in its environment | Zeller, *Why Programs Fail*, 2nd ed., Morgan Kaufmann 2009, ch. 4 §4.1-4.2; Agans, *Debugging: The 9 Indispensable Rules*, AMACOM 2002, rule 2 | verified (headings; Agans secondary) |
+| Look, don't guess; measure | Agans rule 3; Knuth, "Structured Programming with go to Statements", *ACM Computing Surveys* 6(4), 1974 | verified |
+| Scientific method and a logbook | Zeller 2009 ch. 6 §6.2-6.3, §6.5; *The Debugging Book*, "Introduction to Debugging"; Agans rule 6 | verified (headings + free text) |
+| Several hypotheses at once | Chamberlin, "The Method of Multiple Working Hypotheses", *Science* 15 (1890), repr. 148 (1965) | verified |
+| One change at a time; divide and conquer | Agans rules 5 and 4 | verified (secondary) |
+| Minimise the failing input | Zeller & Hildebrandt, *IEEE TSE* 28(2), 2002; Zeller 2009 App. A.1 | verified (via Debugging Book) |
+| A cause is the difference whose change removes the failure | Zeller 2009 ch. 12 §12.1-12.2 | partly: headings only |
+| Verify the fix | Agans rule 9; Zeller 2009 ch. 15 §15.3-15.4 | partly for Zeller |
+| Regression test red then green | Beck, *Test-Driven Development: By Example*, 2002 | partly |
+| Perf: no streetlight or random change; a baseline first; USE | Gregg, *Systems Performance*, 2nd ed., 2020, ch. 2 §2.5.1, §2.5.9; brendangregg.com/methodology.html | partly |
+| Perf: repeat runs and report the spread | Georges, Buytaert, Eeckhout, OOPSLA 2007 | verified |
+| Perf: the environment biases a measurement | Mytkowicz et al., ASPLOS 2009 | verified |
 
-S2 reads the `partly` rows' text where it can. A rule whose source stays `partly` cites the section and says
-`(headings)`. A rule with no source does not go in the skill.
+KT left out: potential opportunity analysis (not a problem); implementing and validating the fix (the ticket's run, L3);
+the Performance System (organisational). A rule with no source does not ship.
 
-**Seams** (deepening pass: every module survives the deletion test; no fold slice)
+**Seams** (deepening pass: every module survives the deletion test, so there is no fold slice)
 
 | Seam | Interface | Folded behind it | Category |
 | --- | --- | --- | --- |
-| `diagnosing-bugs` skill | its step headings: Reproduce, Measure, Cause, Propose \| Fix, Before and after; the logbook's entry fields | nothing new; Pocock's phases renamed into the cited steps | prose, loaded by 5 agents |
-| `pilot-debugger` agent | brief in (symptom, repository, logbook path, scratchpad); out: 1 proposal id or a no-cause message to `main` | the hunt | prose agent |
-| `startScratch` | `startScratch({ port, seedRun, seedStore }) -> { url, pid, dir, open }` | unpacking a bundle into the scratch dir before launch | local-substitutable (fs, child process) |
-| `authorKind` | `authorKind(type) -> AUTHOR_KINDS member` | `debugger` added | in-process |
+| `problem-analysis` skill | step headings: Appraise, Specify, Distinctions and changes, Causes, Confirm, Decide, Potential problems, Propose, Logbook, Cleanup, Sources | the general method; it loads `diagnosing-bugs` for a bug or slowness | prose, loaded by the analyst |
+| `diagnosing-bugs` skill | Reproduce, Measure, Cause, Propose \| Fix, Before and after, Performance, Logbook, Sources | Pocock's phases, cited | prose, loaded by 4 agents |
+| `pilot-problem-analyst` agent | brief in (problem in the user's words, repository, logbook path, scratchpad); out: 1 proposal id or a no-cause message | the analysis | prose agent |
+| `startScratch` | `startScratch({ port, seedRun, seedStore }) -> { url, pid, dir, open }` | unpacking a bundle into the scratch dir | local-substitutable |
+| `authorKind` | `authorKind(type) -> AUTHOR_KINDS member` | `problem-analyst` | in-process |
 
 ## 4. Ubiquitous language
 
-- **Hunt**: the debugger's run from symptom to measured cause; it ends in a proposal or a no-cause message.
-- **Loop**: the one command that goes red on the user's symptom (the skill's existing term).
-- **Measured cause**: a counterfactual experiment, the one change that turns the loop green or moves the timing past the bar.
-- **Logbook**: the hunt's ordered, timestamped record of commands, outputs, hypotheses and experiments.
-- **Before / after**: the loop's verdict or median timing before and after the fix. The proposal holds the before, the ticket the after.
+- **Problem**: a deviation from expected behaviour whose cause is unknown (KT). Not a question, a feature or a known fix.
+- **Concern**: one separable part of a problem after appraisal; each confirmed concern becomes one proposal row.
+- **Specification**: the IS/IS NOT table (what, where, when, extent), written before any hypothesis.
+- **Confirmed cause**: the change whose experiment turns the loop green or moves the timing past the bar.
+- **Logbook**: the analysis's ordered, timestamped record, opened and closed with the cleanup snapshot.
+- **Before / after**: the loop's verdict or median before and after the fix. The proposal holds the before, the ticket the after.
 
 ## 5. Locked decisions
 
-- **L1 The method stays in `diagnosing-bugs`, adapted in place** *(pending A1)*. Every loader keeps working, and the
-  `adapted` line and ledger row grow. Rejected: a new pilot-own skill, which re-points 4 agents and leaves two bug paths.
-- **L2 `pilot-debugger` is a crew agent on Opus** that preloads the skill in `skills:`, because every spawn is a hunt
-  (ADR 0175 L6 kept it on demand for fixers, since most of their spawns are not). Tools: Read, Grep, Glob, Bash,
-  PowerShell, Edit, Write, SendMessage, ToolSearch, `deck_post`, `deck_reply`. It spawns nothing. Rejected: Sonnet,
-  because a wrong cause costs a whole run.
-- **L3 The fix and the after belong to the ticket's run**: the debugger fixes nothing. Its proposal's spec lines carry the
-  after bar. This resolves draft lines 1 and 5 against 6.
-- **L4 The experiment edits happen only in a scratch worktree**: `pilot worktrees add --run debug-<stamp> --detach
-  <scratchpad>/debug-<stamp> <sha>`, removed with `pilot worktrees remove`, as the auditor does. Rejected: no
-  experiment at all, which leaves the cause a correlation and not a measurement (Zeller ch. 12).
-- **L5 The proposal is the pilot's after posting**: it reaches `ownerOf` as the pilot, with no new owner kind. On Yes the
-  pilot posts the ticket per ticket-making. Rejected: an auditor-style owner wait, which needs deck code in
-  `OWNER_KINDS` and `pilot wait --as` and holds an agent slot while the user is away.
-- **L6 The logbook is a file at the path the brief names** (the pilot's scratchpad). Its text goes into the ticket body
-  on Yes, and the proposal body (1200 chars at most) names its path. Rejected: a `report` deck item, which adds a
-  second thread to close.
-- **L7 `--seed-store <bundle>` reuses `unpackBundle`'s checks** and writes only into the scratch dir. It never reads the
-  live store, because the bundle comes from the user's own `pilot store export`.
-- **L8 Prose is pinned structurally only** (ADR 0180): roster arrays, frontmatter and grants, never phrases.
-- **L9 Grilling depth: forks** *(assumed)*. The deck took the default after 20 min with no answer, so the user never
-  pressed it. Only real forks went to the user as questions (A1); every other branch is decided here with its
-  tradeoff. Rejected: a full grilling of every branch.
+- **L1 Two skills**: `problem-analysis` is new and pilot-own; `diagnosing-bugs` is adapted in place as the bug case *(re-cut: A3)*. Fixers keep loading `diagnosing-bugs` alone.
+- **L2 `pilot-problem-analyst` is a crew agent on Opus** *(re-cut: renamed from debugger)*. It preloads `problem-analysis` and loads `diagnosing-bugs` on demand. Tools: Read, Grep, Glob, Bash, PowerShell, Edit, Write, SendMessage, ToolSearch, `deck_post`, `deck_reply`, and `Agent(pilot:pilot-explorer)` for at most 2 fact sweeps. Rejected: Sonnet, because a wrong cause costs a whole run.
+- **L3 The fix and the after belong to the ticket's run**. The analyst fixes nothing on any branch, and its rows carry the after bar.
+- **L4 Freedom bounded by cleanup** *(re-cut: was scratch-worktree only)*. The analyst may do anything locally in worktrees (`pilot worktrees add --run analysis-<stamp>`) and temp dirs it creates, and removes them. Cleanup is evidenced by identical opening and closing snapshots (spec 4). It never touches the shared checkout (global CLAUDE.md), another session's tree, a remote, or the live deck store. Rejected: read-only, since the user asked for freedom; and unbounded, since a push reaches a shared remote.
+- **L5 The proposal is the pilot's after posting** (`ownerOf`), with no new owner kind. On Yes the pilot posts the tickets per ticket-making.
+- **L6 The logbook is a file at the brief's path**; its text goes into each ticket body on Yes. Rejected: a `report` item.
+- **L7 `--seed-store <bundle>` reuses `unpackBundle`'s checks** and writes only into the scratch dir.
+- **L8 Prose is pinned structurally only** (ADR 0180).
+- **L9 Grilling depth: forks** *(assumed)*. The deck took the default; the user never pressed it.
 
 ## 6. Assumed decisions
 
@@ -124,47 +115,58 @@ S2 reads the `partly` rows' text where it can. A rule whose source stays `partly
   Deck (2026-11-30): "Assumed: Skill + agent (default) (no answer 20 min)". The deck took the default, not the user's
   press, so A1 stays assumed for the verdict, and L1 stands on it.
   Verdict: stands — matches the user's own lean on the ticket thread (debugging agent ending in a ticket proposal); no queued ticket touches skills/diagnosing-bugs
+  Re-cut: superseded by A3 for the skill question; the agent half stands as L2.
+- **A2 One problem, several tickets** (deck `itm_89281223ec20`). Default: one proposal with a row per confirmed concern.
+  Cost: one report may yield 2-3 tickets. Rejected: always one ticket per problem.
+- **A3 A new `problem-analysis` skill, with `diagnosing-bugs` as its bug case** (deck `itm_f0ce376a1767`). Default: yes.
+  Cost: two skills to keep consistent and one more slice. Rejected: folding KT into `diagnosing-bugs`.
 
 ## 7. Out of scope
 
-- A CI-log reader or a host poller (ADR 0175 L11; the user rejected host-centred designs).
-- The debugger fixing, branching or pushing anything.
-- Changing when fixers load the skill (ADR 0175 L6/L7 stand).
+- A CI-log reader or host poller (ADR 0175 L11).
+- The analyst fixing, pushing or opening a PR.
+- KT decision analysis for anything but choosing a proposed fix, and potential opportunity analysis.
+- Changing when fixers load `diagnosing-bugs`.
 - The base's red `launch.test.mjs:159`.
 
 ## 8. Slices
 
-Width 3; longest stem 2
+Width 3; longest stem 3
 
 | Slice | Title | Spec | Files owned | After | Reviewers | File |
 | --- | --- | --- | --- | --- | --- | --- |
-| S1 | A seeded bug reported to the pilot ends in a debugger's proposal | 1, 6, 7, 8 | `agents/pilot-debugger.md` (new), `agents/pilot.md`, `deck/items.mjs`, `deck/ui/deck.css`, `deck/test/author.test.mjs`, `scripts/test/pilot-agents.test.mjs`, `scripts/test/crew-voice.test.mjs`, `scripts/test/cd-shape-wording.test.mjs`, `scripts/test/fixtures/init-enabled.json`, `README.md`, `GLOSSARY.md`, `fixtures/debug-repo/` (new: bug, `PLANTED.md`) | – | typescript, security | [S1](slices/S1.md) |
-| S2 | The skill's every rule cites its source, and a cause is measured | 2, 3, 5 | `skills/diagnosing-bugs/SKILL.md`, `vendor/methodology.md` | – | typescript, security | [S2](slices/S2.md) |
-| S3 | A scratch deck seeded from a store export | 4 | `deck/scratch.mjs`, `bin/pilot.mjs`, `deck/test/scratch-seed.test.mjs` | – | typescript, security | [S3](slices/S3.md) |
-| S4 | A seeded slowness and a non-reproducible symptom, and the ADR | 4, 7, 8 | `fixtures/debug-repo/` (slow path, flaky symptom, `PLANTED.md` lines), `docs/adr/NNNN-debugging-workflow.md` (new), `docs/adr/README.md` | S1 (`fixtures/debug-repo/PLANTED.md`) | typescript | [S4](slices/S4.md) |
+| S1 | A problem handed to problem-analysis comes out specified, confirmed and proposed | 2, 3, 4 | `skills/problem-analysis/SKILL.md` (new) | – | typescript, security | [S1](slices/S1.md) |
+| S2 | The bug case's every rule cites its source | 5, 6, 10 | `skills/diagnosing-bugs/SKILL.md`, `vendor/methodology.md` | – | typescript, security | [S2](slices/S2.md) |
+| S3 | A scratch deck seeded from a store export | 5 | `deck/scratch.mjs`, `bin/pilot.mjs`, `deck/test/scratch-seed.test.mjs` | – | typescript, security | [S3](slices/S3.md) |
+| S4 | A seeded bug reported to the pilot ends in the analyst's proposal | 1, 4, 7 | `agents/pilot-problem-analyst.md` (new), `agents/pilot.md`, `deck/items.mjs`, `deck/ui/deck.css`, `deck/test/author.test.mjs`, `scripts/test/pilot-agents.test.mjs`, `scripts/test/crew-voice.test.mjs`, `scripts/test/cd-shape-wording.test.mjs`, `scripts/test/fixtures/init-enabled.json`, `README.md`, `GLOSSARY.md`, `fixtures/debug-repo/` (new: bug, `PLANTED.md`) | S1 (`problem-analysis` skill name and headings) | typescript, security | [S4](slices/S4.md) |
+| S5 | Seeded slowness, non-reproducible and two-concern problems, and the ADR | 5, 7, 8, 9 | `fixtures/debug-repo/` (slow path, flaky symptom, two-concern, `PLANTED.md` lines), `docs/adr/NNNN-debugging-workflow.md` (new), `docs/adr/README.md` | S4 (`fixtures/debug-repo/PLANTED.md`) | typescript | [S5](slices/S5.md) |
 
-red team: S2's skill names S3's `--seed-store` flag and S1's agent names S2's step headings, so each would half-build
-a seam if the names drifted. Both names are fixed here (§3 Seams, L7), and each slice names the other's by reference.
-S1 and S4 both wrote `PLANTED.md`, so S4 now comes after S1. Also attacked: whether S1 hits 400 lines (the agent file
-is about 120, the tests and roster about 60, the fixture about 80), and whether a `skills:` preload breaks the
-`fieldOf(... 'skills')` pins (they name only QA and the implementer). Nothing else found.
+The walking skeleton is S1 then S4: the method, then a real problem carried through it to a proposal.
+
+red team:
+- S4's agent preloads S1's skill, so S4 after S1 (it was S1 standalone before; it would have half-built the seam).
+- S1's Specify step and S2's Reproduce step could each grow their own loop rules, two halves of one seam. S1 defers reproduce and measure to `diagnosing-bugs` for a bug or slowness, and S2 owns them.
+- L4's freedom could leak into the shared checkout through a relative path. S4's agent names the snapshot commands and its tree paths are absolute.
+- Size: S4 is about 150 agent lines, 60 roster and test lines, 80 fixture lines, which fits under 400.
 
 ## 9. Acceptance evidence
 
-In the order a user meets it, on a scratch deck with `fixtures/debug-repo` copied to a scratch clone:
-1. The user reports the seeded bug in the chat. The pilot spawns the debugger and opens no fixture source (spec 1).
-2. The proposal appears with byline `debugger`: cause, the red loop command, the experiment's diff, fix and estimate (spec 3, 5, 6).
-3. The logbook shows measurement before experiment, the hypotheses ranked, and every rule's citation in the skill (spec 2, 3).
-4. The seeded slowness gives a proposal with 10 or more timings from a `--seed-store` scratch deck, and the live store's sha256 is unchanged (spec 4).
-5. The non-reproducible symptom gives no proposal and one message naming what was tried (spec 7).
-6. `git status` and the branch list of the clone are unchanged after all three hunts (spec 6).
+On a scratch deck with `fixtures/debug-repo` cloned to a scratch dir:
+1. The user reports the seeded bug. The pilot spawns the analyst and opens no fixture source (spec 1).
+2. The logbook shows the snapshot, then IS/IS NOT, then the ranked causes tested against it, then the confirming experiment, then the decision, then the closing snapshot (spec 2, 3, 4).
+3. The proposal shows a row with the cause, the before and the fixes rejected, under byline `problem-analyst` (spec 6, 7).
+4. The two-concern problem gives 1 proposal with 2 rows (spec 7).
+5. The slowness gives 10 or more timings from a `--seed-store` deck, and the live store's sha256 is unchanged (spec 5).
+6. The non-reproducible symptom gives 0 rows and 1 message (spec 8).
+7. After all four, the opening and closing snapshots match (spec 4).
 
 ## 10. Status
 
 | Slice | State | Branch | PR | Worktree | After | Spec |
 | --- | --- | --- | --- | --- | --- | --- |
-| S1 | planned | `slice/debugging-workflow-s1` | – | – | – | 1, 6, 7, 8 |
-| S2 | planned | `slice/debugging-workflow-s2` | – | – | – | 2, 3, 5 |
-| S3 | planned | `slice/debugging-workflow-s3` | – | – | – | 4 |
-| S4 | planned | `slice/debugging-workflow-s4` | – | – | S1 | 4, 7, 8 |
-| feature | planned | `feat/debugging-workflow` | – | – | S1-S4 | 1-8 |
+| S1 | planned | `slice/debugging-workflow-s1` | – | – | – | 2, 3, 4 |
+| S2 | planned | `slice/debugging-workflow-s2` | – | – | – | 5, 6, 10 |
+| S3 | planned | `slice/debugging-workflow-s3` | – | – | – | 5 |
+| S4 | planned | `slice/debugging-workflow-s4` | – | – | S1 | 1, 4, 7 |
+| S5 | planned | `slice/debugging-workflow-s5` | – | – | S4 | 5, 7, 8, 9 |
+| feature | planned | `feat/debugging-workflow` | #178 | – | S1-S5 | 1-10 |
