@@ -67,9 +67,9 @@ Parallelism is welcome. The middle ground is a ceiling on count and a rule about
   reviewers on one diff, or a reviewer per file: never. One reviewer per slice,
   chosen by language, with a second only
   when the slice touches auth, user input or SQL.
-- **Per-agent child budgets.** An architect holds up to six researchers; an
-  implementer up to five children; a QA agent up to three; an explorer none and
-  a fundamentalist one, its evidence runner. A co-pilot holds the implementer, the fundamentalist, QA and
+- **Per-agent child budgets.** Up to: an architect six researchers, an
+  implementer five, QA three, a problem analyst three explorers, a
+  fundamentalist one (its evidence runner), an explorer none. A co-pilot holds the implementer, the fundamentalist, QA and
   the reviewers, all within the `yellow` half of `pilot budget`, itself
   included. Helpers do not spawn. The main session's `Agent(...)` type list is
   inherited by every agent it spawns, so it lists every agent the crew names; a

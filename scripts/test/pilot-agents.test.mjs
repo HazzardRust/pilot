@@ -37,6 +37,7 @@ const CREW = [
   'pilot-fundamentalist',
   'pilot-qa',
   'pilot-teacher',
+  'pilot-problem-analyst',
 ];
 
 /** Slice 8's toolbox: the children a crew agent is allowed to spawn. */
@@ -227,6 +228,18 @@ test("the pilot's tools field grants deck_ticket", () => {
   for (const name of CREW.filter((agent) => agent !== 'pilot' && agent !== 'pilot-architect')) {
     assert.ok(!grantsMcp(tools(name), 'mcp__plugin_pilot_deck__deck_ticket'), `agents/${name}.md is granted deck_ticket`);
   }
+});
+
+// debugging-workflow S5 (spec 13, L2): the analyst preloads its method, and its children are
+// four read-only kinds, none of which spawns.
+test('the problem analyst preloads problem-analysis and spawns only its four read-only children', () => {
+  const analyst = agentSource('pilot-problem-analyst');
+  assert.equal(fieldOf(analyst, 'model'), 'opus');
+  assert.match(fieldOf(analyst, 'skills') ?? '', /\bproblem-analysis\b/);
+  assert.deepEqual(
+    spawnableTypes('pilot-problem-analyst').sort(),
+    ['Explore', 'pilot:code-explorer', 'pilot:docs-lookup', 'pilot:pilot-explorer'],
+  );
 });
 
 /**
