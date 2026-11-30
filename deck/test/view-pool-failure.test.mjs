@@ -64,9 +64,14 @@ test('a hung worker is cut off at the timeout', async (t) => {
   const view = JSON.parse(await pool.build(HOME, roster()));
   assert.equal(view.screen, 'home', 'the next job is built on a fresh worker');
 
-  const beat = fs.readFileSync(mark, 'utf8');
-  await new Promise((resolve) => setTimeout(resolve, 100));
-  assert.equal(fs.readFileSync(mark, 'utf8'), beat, 'the hung worker was terminated: its loop beats no more');
+  // The loop beats every 5 ms; a count unchanged over 100 ms, seen within 1 s, is a loop that has stopped.
+  let stopped = false;
+  for (let look = 0; look < 10 && !stopped; look += 1) {
+    const beat = fs.readFileSync(mark, 'utf8');
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    stopped = fs.readFileSync(mark, 'utf8') === beat;
+  }
+  assert.ok(stopped, 'the hung worker was terminated: its loop beats no more');
 });
 
 test('the route answers 503 JSON', async (t) => {

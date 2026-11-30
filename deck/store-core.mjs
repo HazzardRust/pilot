@@ -132,10 +132,9 @@ function unreadableStore(file, what) {
   );
 }
 
-/** Thrown by a read-only thread's `readDeck` where it would migrate or recover the store (deck-view-worker L6). */
+/** After `readOnlyStore()`, the view worker's, this thread's `readDeck` throws this where it would migrate or recover (L6). */
 export class StoreNeedsWriter extends Error {}
 let readOnly = false;
-/** This thread's `readDeck` refuses to write: the view worker's, so only main migrates or recovers (L6). */
 export function readOnlyStore() {
   readOnly = true;
 }
