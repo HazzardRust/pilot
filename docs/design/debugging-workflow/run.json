@@ -31,7 +31,7 @@
     },
     {
       "slice": "S5 analyst carries a seeded bug to a proposal",
-      "state": "fixing",
+      "state": "integrated",
       "after": [
         "S1 problem-analysis skill, every rule cited",
         "S4 deck: analyst owner kind, one-open refusal, byline"
@@ -41,10 +41,12 @@
     },
     {
       "slice": "S6 slowness, non-reproducible, two-concern seeds, ADR",
-      "state": "planned",
+      "state": "pushed 2d29cc0",
       "after": [
         "S5 analyst carries a seeded bug to a proposal"
-      ]
+      ],
+      "branch": "slice/debugging-workflow-s6",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-debugging-workflow-s6"
     },
     {
       "slice": "S7 added: the feature tip's checks go green",
@@ -52,8 +54,8 @@
       "branch": "feat/debugging-workflow"
     }
   ],
-  "next": "co-pilot: S5 merged red at integrate (shell-rule pins: pilot-problem-analyst lacks the two verbatim shell rules); fix round on slice/debugging-workflow-s5, then integrate S5, then S6.",
-  "updatedAt": "2026-11-30T15:56:24.560Z",
+  "next": "co-pilot: c69e2b8 checks green after macOS re-run; integrating S6 (2d29cc0); then base check, fundamentalist and QA.",
+  "updatedAt": "2026-11-30T16:42:06.603Z",
   "friction": [
     {
       "agent": "pilot-architect",
@@ -165,6 +167,37 @@
       "agent": "pilot-implementer",
       "what": "implementer's context reset right after worktree creation; it re-derived state from the repository",
       "evidence": "S5 message"
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "S5's slice gate selection missed the shell-rule pins (agents-worktrees, shell-rules tests) that the integration's full suite caught; a fix round",
+      "evidence": "NOT integrated slice/debugging-workflow-s5: merged red: 5700 pass, 2 fail"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "a gate piped through tail and auto-backgrounded lost its scope line; wait-for timed out three times",
+      "evidence": "S5 fix report"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "a fixture file the selector cannot map (fixtures/debug-repo/bench.js) widens the slice gate to the full suite, about 8 minutes",
+      "evidence": "scope line 'full suite: fixtures/debug-repo/bench.js reaches no test'"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "S6 slice file named fixtures test/ and 'four things' with three bullets",
+      "evidence": "S6 report"
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "macOS CI job cancelled after 15 min with no steps (runner), read as checks red; one gh run rerun --failed turned it green",
+      "evidence": "run 46459665181 job 141992162044"
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "auto mode classifier gave no verdict on calls batched with a deck_status; reissued alone; one scratch-file write got two no-verdicts and was done inline instead",
+      "evidence": "int-s6.sh heredoc",
+      "size": 4
     }
   ],
   "tests": [
@@ -329,6 +362,15 @@
       "exit": 1,
       "minutes": 8.62,
       "at": "2026-11-30T15:56:03.172Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/debugging-workflow",
+      "sha": "7c8240320562a3774943a7e0dee2e591cca6a671",
+      "scope": "full suite: fixtures/debug-repo/spec/cart.spec.js reaches no test",
+      "exit": 0,
+      "minutes": 8.42,
+      "at": "2026-11-30T16:14:49.483Z"
     }
   ]
 }
