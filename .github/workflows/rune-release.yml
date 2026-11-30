@@ -6,6 +6,8 @@ name: Rune release
 # push also publishes a prerelease on that tag (A9), and commits nothing. A dispatch on a branch releases
 # v<version> from .claude-plugin/plugin.json and commits the pin to that branch (A7). Only GITHUB_TOKEN, only
 # first-party actions (L5); only the publish job can write, and it uploads everything before it publishes.
+# Every one of those decisions is the plan job's, `rune-pin.mjs plan` (release-on-version-bump L1, ADR NNNN): the
+# jobs below only read its outputs.
 on:
   pull_request:
     paths:
@@ -25,7 +27,52 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      build: ${{ steps.plan.outputs.build }}
+      publish: ${{ steps.plan.outputs.publish }}
+      prerelease: ${{ steps.plan.outputs.prerelease }}
+      commitPin: ${{ steps.plan.outputs.commitPin }}
+      tag: ${{ steps.plan.outputs.tag }}
+      version: ${{ steps.plan.outputs.version }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 26
+
+      # A problem (a scratch tag that does not name this commit, a bad version) fails the run before any build.
+      - name: Plan the run
+        id: plan
+        env:
+          EVENT: ${{ github.event_name }}
+          REF_TYPE: ${{ github.ref_type }}
+          REF: ${{ github.ref_name }}
+          SHA: ${{ github.sha }}
+          OWNER: ${{ github.repository_owner }}
+        run: |
+          node scripts/rune-pin.mjs plan > plan.txt
+          cat plan.txt >> "$GITHUB_OUTPUT"
+          {
+            echo "### Release plan"
+            echo
+            echo '```'
+            cat plan.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
   build:
+    needs: plan
+    if: needs.plan.outputs.build == 'true'
     strategy:
       fail-fast: true
       matrix:
@@ -83,14 +130,11 @@ jobs:
           retention-days: 14
 
   pin:
-    needs: build
+    needs: [plan, build]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
       contents: read
-    outputs:
-      version: ${{ steps.pin.outputs.version }}
-      tag: ${{ steps.pin.outputs.tag }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -109,20 +153,13 @@ jobs:
           path: dist
           merge-multiple: true
 
-      # The tag of a scratch push is the pushed ref; everything else pins v<version>. rune-pin.mjs refuses a tag
-      # that is neither, and a binary without its target's header, so a problem fails the job here.
+      # rune-pin.mjs refuses a binary without its target's header, so a problem fails the job here.
       - name: Pin the binaries
-        id: pin
         env:
-          EVENT: ${{ github.event_name }}
-          REF_NAME: ${{ github.ref_name }}
+          VERSION: ${{ needs.plan.outputs.version }}
+          TAG: ${{ needs.plan.outputs.tag }}
         run: |
-          version=$(node -p "require('./.claude-plugin/plugin.json').version")
-          if [ "$EVENT" = push ]; then tag="$REF_NAME"; else tag="v$version"; fi
-          case "$tag" in
-            rune-scratch-*) [[ "$GITHUB_SHA" == "${tag#rune-scratch-}"* ]] || { echo "::error::$tag does not name $GITHUB_SHA"; exit 1; } ;;
-          esac
-          node scripts/rune-pin.mjs "$version" "$tag" dist > release.json
+          node scripts/rune-pin.mjs "$VERSION" "$TAG" dist > release.json
           {
             echo "### deck/rune/release.json"
             echo
@@ -130,8 +167,6 @@ jobs:
             cat release.json
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
-          echo "version=$version" >> "$GITHUB_OUTPUT"
-          echo "tag=$tag" >> "$GITHUB_OUTPUT"
 
       - name: Upload the pin
         uses: actions/upload-artifact@v4
@@ -142,23 +177,23 @@ jobs:
           retention-days: 14
 
   publish:
-    needs: pin
-    if: (github.event_name == 'workflow_dispatch' && startsWith(github.ref, 'refs/heads/')) || (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/rune-scratch-'))
+    needs: [plan, pin]
+    if: needs.plan.outputs.publish == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
       contents: write
     env:
       GH_REPO: ${{ github.repository }}
-      EVENT: ${{ github.event_name }}
-      VERSION: ${{ needs.pin.outputs.version }}
-      TAG: ${{ needs.pin.outputs.tag }}
+      PRERELEASE: ${{ needs.plan.outputs.prerelease }}
+      VERSION: ${{ needs.plan.outputs.version }}
+      TAG: ${{ needs.plan.outputs.tag }}
       BRANCH: ${{ github.ref_name }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
-          persist-credentials: ${{ github.event_name == 'workflow_dispatch' }}
+          persist-credentials: ${{ needs.plan.outputs.commitPin == 'true' }}
 
       - name: Set up Node
         uses: actions/setup-node@v4
@@ -191,13 +226,13 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           prerelease=()
-          if [ "$EVENT" = push ]; then prerelease=(--prerelease); fi
+          if [ "$PRERELEASE" = true ]; then prerelease=(--prerelease); fi
           gh release create "$TAG" --draft "${prerelease[@]}" --target "$GITHUB_SHA" --title "Rune deck $TAG" \
             --notes "The Rune deck for pilot $VERSION, built from $GITHUB_SHA. Its sha256 pins are in deck/rune/release.json."
           gh release upload "$TAG" dist/pilot-deck-win32-x64.exe dist/pilot-deck-darwin-arm64 dist/pilot-deck-linux-x64
 
       - name: Commit the pin to the dispatched branch
-        if: github.event_name == 'workflow_dispatch'
+        if: needs.plan.outputs.commitPin == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
