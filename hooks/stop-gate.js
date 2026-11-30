@@ -301,8 +301,8 @@ const waitedClaim = function (sessionId, id) {
 };
 
 /** Said once per session, and never as a refusal: a deck that is down is not a reason to stay up. */
-function deckIsDown(sessionId) {
-  if (!deck.claim(deck.deckDownClaim(sessionId))) return null;
+function deckIsDown(sessionId, err) {
+  if (!deck.deckDown(sessionId, err)) return null; // one slow read is not a deck that is down (L3, L4)
   return {
     systemMessage:
       '⚠ The deck at http://127.0.0.1:' + deck.deckPort() + ' is not answering, so nothing is ' +
@@ -340,8 +340,9 @@ async function run(input) {
       fell = await deck.tool('deck_wait', { since: FALLBACK_ONLY, timeout: 1, repo: dir });
       read = await deck.tool('deck_read', { open: true, limit: deck.OPEN_READ_LIMIT, messages: 'all' });
     } catch (err) {
-      return deckIsDown(sessionId); // and never a block: a dead deck must not trap the pilot
+      return deckIsDown(sessionId, err); // and never a block: a dead deck must not trap the pilot
     }
+    deck.deckAnswered(sessionId);
     const handed = Array.isArray(fell && fell.replies) ? fell.replies : [];
     if (handed.length) {
       return {

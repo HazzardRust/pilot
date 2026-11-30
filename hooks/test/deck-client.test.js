@@ -101,6 +101,7 @@ const stopping = function (sessionId) {
 const NOT_A_DECK = [
   {
     what: 'never answers at all',
+    slow: true,
     // Parked and never replied to. The hook is the one that has to give up:
     // this runs after every tool call, and a tool call the user waits on is the
     // cost of getting that wrong.
@@ -160,12 +161,17 @@ for (const kind of NOT_A_DECK) {
     await stubDeck(t, kind.answer);
     onTheDeck(home, 'session-g');
 
+    // A deck that never answers times out, and one slow read is not a deck that is down (L3, L4): the
+    // first stop is quiet, the second in a row says so, and once is still once after that.
+    if (kind.slow) assert.equal(await stopping('session-g'), null, 'one slow read says nothing');
+
     const first = await stopping('session-g');
     assert.ok(
       first === null || first.decision !== 'block',
       'a deck nobody can reach must never be able to stop the pilot stopping'
     );
     if (first) assert.match(first.systemMessage, /not answering/, 'the pilot is told why, once');
+    if (kind.slow) assert.ok(first, 'a second slow read in a row is a deck that is down');
 
     const again = await stopping('session-g');
     assert.equal(again, null, 'and once is once, not at every attempt to end a turn');
@@ -244,4 +250,77 @@ test('a session with no state file at all leaves the directory as it found it', 
 
   assert.equal(deck.readState('session-absent'), null);
   assert.ok(!fs.existsSync(path.join(home, STATE_DIR[0], STATE_DIR[1])), 'nothing is created by looking');
+});
+
+// --- slow is not down (handoff-mod-reasons L3, L4) ---------------------------
+
+/** What a read of a deck that never answers rejects with: the real error, not one typed by hand. */
+async function slowRead(t) {
+  await stubDeck(t, function () { /* nothing, ever */ });
+  return deck.health().then(
+    function () { assert.fail('a deck that never answers cannot have answered'); },
+    function (err) { return err; }
+  );
+}
+
+/** What a read of a port nobody listens on rejects with. */
+async function refusedRead() {
+  const server = http.createServer();
+  await new Promise(function (resolve) { server.listen(0, '127.0.0.1', resolve); });
+  process.env.PILOT_DECK_PORT = String(server.address().port);
+  await new Promise(function (resolve) { server.close(resolve); });
+  return deck.health().then(
+    function () { assert.fail('a closed port cannot have answered'); },
+    function (err) { return err; }
+  );
+}
+
+test('a read that times out says so in its code, the one Node uses', async function (t) {
+  scratchHome(t);
+  const err = await slowRead(t);
+  assert.equal(err.code, 'ETIMEDOUT');
+});
+
+test('one slow read says nothing', async function (t) {
+  scratchHome(t);
+  const err = await slowRead(t);
+  assert.equal(deck.deckDown('session-s', err), false);
+});
+
+test('two slow reads in a row say down once', async function (t) {
+  scratchHome(t);
+  const err = await slowRead(t);
+  assert.equal(deck.deckDown('session-s', err), false, 'the first is only slow');
+  assert.equal(deck.deckDown('session-s', err), true, 'the second in a row is down');
+  assert.equal(deck.deckDown('session-s', err), false, 'and down is said once');
+});
+
+test('an answer between slow reads resets the count', async function (t) {
+  scratchHome(t);
+  const err = await slowRead(t);
+  assert.equal(deck.deckDown('session-s', err), false);
+  deck.deckAnswered('session-s');
+  assert.equal(deck.deckDown('session-s', err), false, 'slow, an answer, slow is never two in a row');
+});
+
+test('a refused port is down at once, and once', async function (t) {
+  scratchHome(t);
+  const err = await refusedRead();
+  assert.equal(err.code, 'ECONNREFUSED');
+  assert.equal(deck.deckDown('session-r', err), true);
+  assert.equal(deck.deckDown('session-r', err), false);
+});
+
+test('the Stop gate stays quiet on one slow read', async function (t) {
+  const home = scratchHome(t);
+  // Slower than a hook waits (REQUEST_TIMEOUT_MS), and then it answers: a deck that stalled, not one that died.
+  await stubDeck(t, function (request, response) {
+    setTimeout(function () {
+      response.writeHead(200, { 'content-type': 'application/json' });
+      response.end(JSON.stringify({ content: [{ type: 'text', text: '{"items":[],"replies":[]}' }] }));
+    }, 2000);
+  });
+  onTheDeck(home, 'session-q');
+
+  assert.equal(await stopping('session-q'), null, 'one slow read is not a deck that is down');
 });
