@@ -9,27 +9,39 @@
   "slices": [
     {
       "slice": "S1",
-      "state": "pushed 6dc5147",
+      "state": "integrated",
       "branch": "feat/deck-view-worker-s1",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-deck-view-worker-s1"
     },
     {
       "slice": "S2",
-      "state": "planned",
+      "state": "implementing",
       "after": [
         "S1"
-      ]
+      ],
+      "branch": "feat/deck-view-worker-s2",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-deck-view-worker-s2"
     },
     {
       "slice": "S3",
-      "state": "planned",
+      "state": "pushed 42a3f79",
       "after": [
         "S1"
+      ],
+      "branch": "feat/deck-view-worker-s3",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-deck-view-worker-s3"
+    },
+    {
+      "slice": "S4",
+      "state": "added: pool throughput and RSS to meet spec 4 within A1 (found by S3's bench)",
+      "after": [
+        "S2",
+        "S3"
       ]
     }
   ],
-  "next": "Integrate S1 (6dc5147); then S2 and S3 from the new tip.",
-  "updatedAt": "2026-11-30T18:54:29.631Z",
+  "next": "S3 pushed 42a3f79; TS re-review running (first verdict BLOCK on pre-fix diff). S2 implementing. S4 added after S2.",
+  "updatedAt": "2026-11-30T19:21:32.639Z",
   "friction": [
     {
       "agent": "pilot-architect",
@@ -66,6 +78,42 @@
       "agent": "pilot:pilot-implementer",
       "what": "vocabulary guard red on the base: architecture.md:9 quoted the user's retired word",
       "evidence": "scripts/test/vocabulary-guard.test.mjs 'the whole repository is clean' failed on docs/design/deck-view-worker/architecture.md:9"
+    },
+    {
+      "agent": "pilot:pilot-co-pilot",
+      "what": "first S1 integrate red on Rune live::a_stopped_daemon_is_said_and_a_restarted_one_comes_back, 'port 52045 is already held' on scratch restart; green on rerun (port collision with concurrent runs' suites)",
+      "evidence": "C:/Users/jrylk/.claude/pilot/logs/20261130T185443316Z-feat-deck-view-worker-s1.log:6427",
+      "size": 12
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "S3 reported a typescript-reviewer BLOCK verdict on the pre-fix diff with no second review, so integration waited on a re-review",
+      "evidence": "S3 report: 'Verdict: BLOCK. That verdict is on the pre-fix diff... no second review ran.'"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "the repo has no lint or type-check script; the gate is tests plus node --check",
+      "evidence": "S3 report Friction"
+    }
+  ],
+  "tests": [
+    {
+      "where": "integrate",
+      "branch": "feat/deck-view-worker",
+      "sha": "d1b4918cb1f7dbd0dcd0523c8eac00d884333663",
+      "scope": "full suite: deck/view-worker.mjs reaches no test",
+      "exit": 1,
+      "minutes": 8.58,
+      "at": "2026-11-30T19:03:17.914Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/deck-view-worker",
+      "sha": "d1b4918cb1f7dbd0dcd0523c8eac00d884333663",
+      "scope": "full suite: deck/view-worker.mjs reaches no test",
+      "exit": 0,
+      "minutes": 8.51,
+      "at": "2026-11-30T19:12:28.016Z"
     }
   ]
 }
