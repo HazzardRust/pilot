@@ -278,6 +278,11 @@ fn a_cut_tab_name_is_shorter_than_its_text_and_a_whole_one_is_not() {
         long_cut[2] < long_whole[2] - 1.0,
         "the long name is cut at 800 px: {long_cut:?} against its whole {long_whole:?}"
     );
+    let (overview_whole, overview_cut) = (rect(&whole, "tab-0"), rect(&narrow, "tab-0"));
+    assert!(
+        (overview_cut[2] - overview_whole[2]).abs() < 0.5,
+        "the overview has no name to cut, so it keeps its width: {overview_cut:?} {overview_whole:?}"
+    );
     let (short_whole, short_cut) = (rect(&whole, "tab-1-name"), rect(&narrow, "tab-1-name"));
     assert!(
         (short_cut[2] - short_whole[2]).abs() < 0.5,

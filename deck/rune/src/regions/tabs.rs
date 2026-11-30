@@ -145,7 +145,6 @@ pub fn draw(v: &serde_json::Value, local: &Local, pending: &Pending, cx: &mut Cx
         };
         let mut one = theme::control(row(), dark)
             .key(format!("tab-{i}"))
-            .shrink()
             .role("button")
             .items_center()
             .gap(space::within)
@@ -154,7 +153,8 @@ pub fn draw(v: &serde_json::Value, local: &Local, pending: &Pending, cx: &mut Cx
             // The strip shrinks a tab by its share; a short name keeps its room, a long one gives up
             // the rest of its width as "…" (DESIGN.md §3 "One line, cut with an ellipsis").
             let kept = tab.name.chars().count().min(KEPT_CH) as f32 * face.size * KEPT_ADVANCE;
-            one = one.child(
+            // A tab with no name to cut (the overview) keeps its whole width.
+            one = one.shrink().child(
                 text(tab.name.to_uppercase())
                     .key(format!("tab-{i}-name"))
                     .truncate()
