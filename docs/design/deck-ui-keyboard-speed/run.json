@@ -20,7 +20,7 @@
     },
     {
       "slice": "S3 Enter presses the focused control, and its ring draws whole",
-      "state": "integrating ff90ea3",
+      "state": "integrated",
       "branch": "feat/deck-ui-keyboard-speed-s3",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-deck-ui-keyboard-speed-s3"
     },
@@ -65,51 +65,61 @@
       ],
       "branch": "feat/deck-ui-keyboard-speed-s9",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-deck-ui-keyboard-speed-s9"
+    },
+    {
+      "slice": "fundamentalist",
+      "state": "done: 6 findings, 5 nits, 1 consider; 11 kept, 1 dropped",
+      "after": [
+        "S3 Enter presses the focused control, and its ring draws whole",
+        "S6 Hide all closing reports in the HTML deck",
+        "S9 Tests fetch no Rune binary (added)"
+      ]
+    },
+    {
+      "slice": "fix JS findings",
+      "state": "integrating eabd418",
+      "after": [
+        "fundamentalist"
+      ],
+      "branch": "feat/deck-ui-keyboard-speed-fix-js",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-deck-ui-keyboard-speed-fix-js"
+    },
+    {
+      "slice": "fix F3 echo",
+      "state": "fixing: b0c0baa pushed (reply owns Echo, -37 lines, rust-reviewer approve with nits); S2.md behaviour wording",
+      "after": [
+        "fundamentalist"
+      ],
+      "branch": "feat/deck-ui-keyboard-speed-fix-rs",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-deck-ui-keyboard-speed-fix-rs"
+    },
+    {
+      "slice": "security review",
+      "state": "APPROVE; no finding introduced by this diff",
+      "after": [
+        "fundamentalist"
+      ]
     }
   ],
-  "next": "S3 integrating (last slice); checks; base check; fundamentalist",
-  "updatedAt": "2026-11-30T11:05:45.830Z",
+  "findings": [
+    "kept: F1 reads.mjs:15-21 use listStoredRuns(deck), drop freshRuns/runsOf (-1)",
+    "kept: F2 notifications.mjs:405 Mark all seen matches .mark-all-form .mark-all so Hide all can never mark threads seen (latent defect)",
+    "kept: F3 S2 echo: reply owns Echo{text,after}, thread::draw takes it, drop Rc/Weak/Cell and landed-in-draw (~-20)",
+    "kept: F4 server-tools.mjs:107-111 call sameRepo instead of re-spelling it",
+    "kept: F5 GLOSSARY: Store snapshot, Echo, Hide all entries + log rows; say store snapshot in prose",
+    "kept: F6 store-one-read.test timers case asserts snapshotParses() delta, openSync count kept only for addReply",
+    "kept: N1 inline hideReport",
+    "kept: N2 S1.md:34,45 drop the press-to-refetch pin moved to S7",
+    "kept: N3 launch.test.mjs:163-164 drop the stale may-fetch clause",
+    "kept: N4 server-wait.mjs:381-382 one deckSnapshot() read, not two that may straddle a write",
+    "dropped: N5 tabs.rs KEPT_ADVANCE 0.7, a tuned constant, no consequence",
+    "kept: consider security: security-reviewer run, APPROVE",
+    "dropped: sec 1-2 open.mjs:44-52 run copy reused without re-hash, and hash-then-copy gap; pre-existing, need local write to the plugin dir, outside this ticket",
+    "dropped: sec 3-5 built-beats-fetched, no cross-process deck.json lock, absent Origin passes; pre-existing and by design"
+  ],
+  "next": "fix-js integrating; fix-rs S2.md wording, then integrate; then QA",
+  "updatedAt": "2026-11-30T11:55:43.725Z",
   "friction": [
-    {
-      "agent": "pilot-explorer",
-      "what": "Git Bash /c/... paths inside node code fail",
-      "evidence": "ENOENT and ERR_UNSUPPORTED_ESM_URL_SCHEME, two retries"
-    },
-    {
-      "kind": "drain",
-      "what": "pilot wait timed out on daemon stalls about 12 times; wrapped in a counted retry loop",
-      "size": 12
-    },
-    {
-      "agent": "pilot-explorer",
-      "what": "Git Bash backslash and /c/ path mangling when writing .cmd files",
-      "evidence": "three retries; printf and node -e lost backslashes"
-    },
-    {
-      "agent": "pilot-explorer",
-      "what": "TaskStop not available to the explorer",
-      "evidence": "a background run it wanted to cancel had to run to its end"
-    },
-    {
-      "kind": "drain",
-      "what": "user replies delivered late and batched behind daemon stalls (07:22 message seen ~07:50)",
-      "size": 8
-    },
-    {
-      "kind": "drain",
-      "what": "deck auto-closed questions after 20 min as Assumed, printed by pilot wait as a REPLY; each needed a deck_read to tell from a user press",
-      "size": 5
-    },
-    {
-      "agent": "pilot:pilot-implementer",
-      "what": "S2: red proof's stub build left in the worktree target; next cargo test ran it (3 false reds, one extra ~8 min gate)",
-      "evidence": "CARGO_TARGET_DIR pointed at worktree target; touch forced rebuild"
-    },
-    {
-      "agent": "pilot:pilot-implementer",
-      "what": "S2: cargo test needs npm ci in the worktree first, else every Scratch test fails",
-      "evidence": "8 false reds at deck/rune/tests support/mod.rs:91"
-    },
     {
       "agent": "pilot:pilot-implementer",
       "what": "S2: background cargo test holds the test exe; a second run fails to link",
@@ -269,6 +279,46 @@
       "agent": "pilot:pilot-implementer",
       "what": "S3 look: no named focus target, so reaching Reply took 15 Tabs found by trial (3 extra snap rounds), and --crop takes only an element key",
       "evidence": "snap-n10..n16.png in the co-pilot scratchpad"
+    },
+    {
+      "agent": "pilot:pilot-fundamentalist",
+      "what": "context compacted mid-pass; the evidence runner's table was lost and the one-spawn rule left diff coverage and mutation not run",
+      "evidence": "fundamentalist report, Tools table"
+    },
+    {
+      "agent": "pilot:pilot-fundamentalist",
+      "what": "check-slices exits 0 while printing format defects, so S7-S9 lacking Rewrite check/Misses lines passed unnoticed",
+      "evidence": "node check-slices.mjs docs/design/deck-ui-keyboard-speed/slices: exit 0"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "fix-js: a new worktree has no node_modules; the reviewer hit ERR_MODULE_NOT_FOUND for @modelcontextprotocol/sdk until npm ci",
+      "evidence": "fix-js report"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "fix-js: the 800-line facade bar and the glossary term count are tests in other files, found only by the 9-minute full gate",
+      "evidence": "facades.test.mjs (server-wait.mjs 801 lines), scripts/test/glossary.test.mjs 92 to 95"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "fix-js: pilot worktrees remove kept the red-then-green proof worktree as dirty; reverted and removed again",
+      "evidence": "fix-js report"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "fix-rs: a fresh worktree's cargo test fails 83 scratch-deck tests until npm ci, and each panic only says pilot deck --scratch failed",
+      "evidence": "ERR_MODULE_NOT_FOUND ... deck\\client.mjs in the gate log"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "fix-rs: Rune --snap Tabs sent during the home-to-thread crossfade land on the wrong control; starting them at t=3.0 worked",
+      "evidence": "first snap showed focus on the + tab"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "fix-rs: a context compaction mid-task left no record of progress; recovered from git status",
+      "evidence": "fix-rs report"
     }
   ],
   "tests": [
@@ -343,6 +393,15 @@
       "exit": 0,
       "minutes": 8.91,
       "at": "2026-11-30T10:46:20.276Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/deck-ui-keyboard-speed",
+      "sha": "3802750d04737c1737729497579e29fba326ea47",
+      "scope": "selected 73 of 709 test files since 3802750",
+      "exit": 0,
+      "minutes": 3.12,
+      "at": "2026-11-30T11:08:54.328Z"
     }
   ]
 }
