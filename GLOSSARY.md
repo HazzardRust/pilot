@@ -343,7 +343,7 @@ The half-open interval `[from, to)` a line's tokens were counted over.
 _Avoid_: Period, bucket, tick
 
 **Store snapshot**:
-The deck's parsed store, deep-frozen and shared by the view and every parked wait (`deck/store-snapshot.mjs`); parsed again only when the file's identity changes.
+The deck's parsed store, deep-frozen and shared by the view and every parked wait; parsed again only when the file's identity changes.
 _Avoid_: Snapshot (the status line's usage state), cache
 
 **Echo**:

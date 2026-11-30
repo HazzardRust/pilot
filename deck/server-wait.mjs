@@ -379,8 +379,7 @@ function armHandoffs() {
   let runs;
   try {
     const deck = deckSnapshot(); // the arming reads only: the shared parse (deck-ui-keyboard-speed S7, A3)
-    items = deck.items;
-    runs = listRuns(deck);
+    [items, runs] = [deck.items, listRuns(deck)];
   } catch (err) {
     console.error('[deck] the hand-off timers could not read the store:', err.message);
     return;
