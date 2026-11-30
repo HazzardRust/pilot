@@ -183,3 +183,18 @@ test('a dispatch on a branch releases v<version> with its pin', () => {
   const onTag = plan({ event: 'workflow_dispatch', refType: 'tag', ref: 'v0.9.11' });
   assert.deepEqual(onTag, { build: true, publish: false, prerelease: false, commitPin: false, tag: 'v0.9.12', problems: [] });
 });
+
+test('the plan job prints its outputs and fails on a problem', () => {
+  const version = JSON.parse(fs.readFileSync(path.join(path.dirname(SCRIPT), '..', '.claude-plugin', 'plugin.json'), 'utf8')).version;
+  const run = (env) =>
+    spawnSync(process.execPath, [SCRIPT, 'plan'], { encoding: 'utf8', windowsHide: true, env: { ...process.env, SHA, OWNER: 'HazzardRust', ...env } });
+
+  const pr = run({ EVENT: 'pull_request', REF_TYPE: 'branch', REF: '175/merge' });
+  assert.equal(pr.status, 0, pr.stderr);
+  assert.equal(pr.stdout, `build=true\npublish=false\nprerelease=false\ncommitPin=false\ntag=v${version}\nversion=${version}\n`);
+
+  const bad = run({ EVENT: 'push', REF_TYPE: 'tag', REF: 'rune-scratch-fffffff' });
+  assert.equal(bad.status, 1);
+  assert.equal(bad.stdout, '');
+  assert.match(bad.stderr, /rune-scratch-fffffff/);
+});
