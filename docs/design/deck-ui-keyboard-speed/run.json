@@ -20,7 +20,7 @@
     },
     {
       "slice": "S3 Enter presses the focused control, and its ring draws whole",
-      "state": "pushed ff90ea3; re-review WARN (8 px inset, kind line at 1320 px), accepted; queued behind S6",
+      "state": "pushed ff90ea3; B5 look retaken (ring whole, kind line one row at 1280 px); queued behind S9",
       "branch": "feat/deck-ui-keyboard-speed-s3",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-deck-ui-keyboard-speed-s3"
     },
@@ -38,7 +38,7 @@
     },
     {
       "slice": "S6 Hide all closing reports in the HTML deck",
-      "state": "integrating ac3b9f3",
+      "state": "integrated",
       "branch": "feat/deck-ui-keyboard-speed-s6",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-deck-ui-keyboard-speed-s6"
     },
@@ -59,7 +59,7 @@
     },
     {
       "slice": "S9 Tests fetch no Rune binary (added)",
-      "state": "pushed a1c3061; re-review APPROVE; queued behind S6, S3",
+      "state": "integrating a1c3061",
       "after": [
         "S8 The launch test and the CLI agree on the Rune deck (added)"
       ],
@@ -67,19 +67,9 @@
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-deck-ui-keyboard-speed-s9"
     }
   ],
-  "next": "S6 integrating; then S3 (ff90ea3), S9 (a1c3061); base check; fundamentalist",
-  "updatedAt": "2026-11-30T10:15:35.509Z",
+  "next": "S9 integrating; then S3 with B5 look; base check; fundamentalist",
+  "updatedAt": "2026-11-30T10:41:49.212Z",
   "friction": [
-    {
-      "agent": "pilot-architect",
-      "what": "pilot deck --help opened a deck window instead of printing help",
-      "evidence": "printed open ...pilot-deck-1796012634822.exe"
-    },
-    {
-      "agent": "pilot-architect",
-      "what": "/api/exit refuses a plain POST, so flushing a profile needs a newer version in the body",
-      "evidence": "measurement child's note"
-    },
     {
       "agent": "pilot-explorer",
       "what": "Git Bash /c/... paths inside node code fail",
@@ -269,6 +259,16 @@
       "agent": "pilot:pilot-implementer",
       "what": "S9: deck/rune/target/fetched is git-ignored, so a test's download leak shows only in ls, not git status",
       "evidence": "implementer report"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "S3 look: the Rune --script key schema ({\"type\":\"key\",\"name\":\"Tab\"}) is documented only in the Rune crate README, not in this repo; \"key\" failed with unknown key",
+      "evidence": "rune README.md:2517; docs/OPERATING.md has no --snap/--script text"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "S3 look: no named focus target, so reaching Reply took 15 Tabs found by trial (3 extra snap rounds), and --crop takes only an element key",
+      "evidence": "snap-n10..n16.png in the co-pilot scratchpad"
     }
   ],
   "tests": [
@@ -325,6 +325,15 @@
       "exit": 0,
       "minutes": 8.37,
       "at": "2026-11-30T09:50:36.595Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/deck-ui-keyboard-speed",
+      "sha": "d1d17d8b6a248381730cb621c6eef0568f89d852",
+      "scope": "full suite: selection is 40732 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 9.08,
+      "at": "2026-11-30T10:17:52.386Z"
     }
   ]
 }
