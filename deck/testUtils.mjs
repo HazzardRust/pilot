@@ -18,6 +18,8 @@ import { createDeckHttpServer } from './server.mjs';
 import { liveTicketOf } from './items.mjs';
 import { deckLanes, listItems, parkTicket, postItem, registerRun, storeFile } from './store.mjs';
 import { readMachine, rootsOf } from './machine.mjs';
+import { defaultRun, findRune } from './rune-bin.mjs';
+import { PLUGIN_VERSION } from './version.mjs';
 import { fromStored } from './store-codec.mjs';
 import { install } from './ui/js/page.mjs';
 import { renderHomePage } from './ui/render.mjs';
@@ -289,3 +291,12 @@ export const snapshotAt = (t, repo, tokens) => {
   fs.mkdirSync(path.join(home, '.claude'));
   fs.writeFileSync(path.join(home, '.claude', 'context-usage-state.json'), JSON.stringify({ decks: { [repo]: { ctx } } }));
 };
+
+/**
+ * Whether `pilot deck` opens the Rune deck from `root`, asked as the CLI asks it, on the host it builds: a release
+ * build, else a fetched binary that matches its pin, and Smart App Control read through `run` (S8). Disk alone, so a
+ * test asks it after its `pilot deck` has had its one chance to download.
+ */
+export function runeOpens(root, { run = defaultRun } = {}) {
+  return Boolean(findRune(root, { platform: hostPlatform(), arch: process.arch, version: PLUGIN_VERSION, run }).file);
+}
