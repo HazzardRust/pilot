@@ -119,13 +119,23 @@ the Performance System (organisational). A rule with no source does not ship.
   vendored skill drifts from upstream. Rejected: agent only, skill only, a new skill.
   Deck (2026-11-30): "Assumed: Skill + agent (default) (no answer 20 min)". The deck took the default, not the user's
   press, so A1 stays assumed for the verdict, and L1 stands on it.
-  Verdict: stands — matches the user's own lean on the ticket thread (debugging agent ending in a ticket proposal); no queued ticket touches skills/diagnosing-bugs
   Re-cut: superseded by A3 for the skill question; the agent half stands as L2.
+  Verdict: stands — its agent half is L2; its skill half is superseded by A3
 - **A2 One problem, several tickets** (deck `itm_89281223ec20`). Default: one proposal with a row per confirmed concern.
   Cost: one report may yield 2-3 tickets. Rejected: always one ticket per problem.
+  Verdict: stands — the user's words on itm_89281223ec20: rows can be arbitrary, tickets merge later
+  Settled by the user's typed words: "it can be arbitrary because we are able to merge tickets later".
 - **A4 The state thread is a `report` from the analyst** (deck question posted with this re-cut). Default: an existing standing kind, so it sits outside Yours and holds no Stop turn, with no new renderers. Rejected: a new `analysis` kind, which touches `items.mjs`, `render-parts.mjs`, `view/reply.mjs`, `tools.mjs` and the Rune deck. The logbook stays a file whose path is in the thread body; the step milestones are replies (L6).
+  Verdict: stands — the user pressed it on itm_89601e18ff90
+  Settled by the user's option press.
 - **A3 A new `problem-analysis` skill, with `diagnosing-bugs` as its bug case** (deck `itm_f0ce376a1767`). Default: yes.
   Cost: two skills to keep consistent and one more slice. Rejected: folding KT into `diagnosing-bugs`.
+  Verdict: stands — the user pressed it on itm_f0ce376a1767
+  Settled by the user's option press.
+- **Revised spec (§2)** (deck `itm_1a7daf723025`): settled by the deck's 20-minute default, not the user's press, so
+  §2 stands *assumed*. The user's one line since the re-cut, "take the light bits as well": KT decision analysis
+  (MUSTs and WANTs over 2+ candidate fixes, the rejected shown) and potential problem analysis (risk and trigger per
+  ticket) are steps of spec 2 and of S1's skill, checked by S1 behaviour 5.
 
 ## 7. Out of scope
 
