@@ -90,10 +90,11 @@ The run's ADR is `docs/adr/NNNN-deck-view-worker.md` (L1-L7), written by S1.
 ## 6. Assumed decisions
 
 - **A1 One worker, started on the first view** (`itm_52f7856c2056`). Tradeoff: views/s at 20 clients stays near today's 37, with no gain from a second core, for about 85 MB rather than 170. Rejected: 2 workers, which roughly double views/s (prototype 4.9 → 10.8).
-  Answer: "1 worker" (the default).
+  Closed by the deck as "Assumed: 1 worker (no answer 20 min)"; not the user's word.
 - **A2 Only `/api/view` moves** (`itm_31963d8ce0d4`). The HTML deck's `/` and `/items` keep building on main. Tradeoff: an open HTML deck page can still hold a ping up for about 30-50 ms per build. Rejected: moving the HTML pages too, about one more slice in the render path and a 799-line file.
-  Answer: "Rune view only" (the default).
+  Closed by the deck as "Assumed: Rune view only (no answer 20 min)"; not the user's word.
 - **A3 RSS cap of 300 MB** after 20 views (`itm_a2c4315a655d`). The measured in-process figure is 179 MB. Tradeoff: a loose bar. Rejected: 250 MB, which could fail on V8 heap sizing alone.
+  Closed by the deck as "Assumed: <= 300 MB (no answer 20 min)"; not the user's word.
 
 ## 7. Out of scope
 
