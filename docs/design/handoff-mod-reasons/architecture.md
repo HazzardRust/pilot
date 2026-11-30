@@ -82,7 +82,8 @@ Deletion test: removing `deckDown` would put the slow count back into both hooks
 
 - **A1 When "posted no hand-off" is logged.** Default: only when a foreign `posted-*.stamp` under 60 min old exists,
   naming both pids. Tradeoff: a pid mismatch over 60 min after posting stays silent. Rejected: always (one line per
-  turn in every session), never (hides the pid-mismatch candidate). Asked on `itm_e2c47591a503`.
+  turn in every session), never (hides the pid-mismatch candidate). Asked on `itm_e2c47591a503`; unanswered, the
+  deck closed it on the default after 20 min. Still assumed, not the user's word.
 - **A2 Also fix the probable cause** (`itm_0596a322d4a8`, held by the pilot). Default: "Fix it too", slice S3. `turn`'s
   deck read gets a 5 s deadline in place of 1.5 s. Tradeoff: on a dead or stalled deck, a turn end can keep a
   `node` look alive up to 5 s (the host's `process.run` timeout is unproven, ADR 0234). Rejected: a retry loop,
