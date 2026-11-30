@@ -777,7 +777,7 @@ function aReportsPage({ reports = [], notices = [], store = new Map() } = {}) {
     drop: (row) => clicks.forEach((handler) => handler({ target: row.drop })),
     /** The panel's Hide all, pressed: the one button, which carries `class="mark-all"` but sits in no `.mark-all-form`. */
     hideAll() {
-      const button = { closest: (selector) => (selector === '[data-hide-reports]' || selector === '.mark-all' ? button : null) };
+      const button = { closest: (selector) => (selector === '[data-hide-reports] .mark-all' || selector === '.mark-all' ? button : null) };
       clicks.forEach((handler) => handler({ target: button }));
     },
     noticesShowing: () => noticeLines.filter((line) => !line.hidden).map((line) => line.dataset.thread),
@@ -807,11 +807,15 @@ test('Hide all is kept: a reload holds every id, once each', () => {
   assert.deepEqual(reloaded.showing(), [], 'a reload draws them all hidden');
 });
 
-test('the Closing reports panel draws a Hide all button beside its rows, and none when there are no rows', () => {
+test('the Closing reports panel draws a Hide all button above its rows, and none when there are no rows', () => {
   const report = { id: 'r1', kind: 'report', title: 'A report', body: 'x', repo: A, replies: [] };
   const runs = [{ id: 'run_1', repo: A, name: 'alpha', pid: process.pid }];
 
-  assert.match(renderHomePage([report], runs, A), /<button type="button" class="mark-all" data-hide-reports>Hide all<\/button>/);
+  // QA, 2026-11-30: under a long list Hide all sat past the pane's end; it heads the list.
+  assert.match(
+    renderHomePage([report], runs, A),
+    /<div class="hide-all-bar" data-hide-reports><button type="button" class="mark-all">Hide all<\/button><\/div><ol class="reports-list">/,
+  );
   assert.doesNotMatch(renderHomePage([], runs, A), /data-hide-reports/);
 });
 
