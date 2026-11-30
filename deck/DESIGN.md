@@ -45,6 +45,10 @@ the only place a value may be defined. Section 5 lists where the current decks b
   markdown take `.selectable(true)` with a selection colour (primary at about 30%). Control
   labels (tabs, buttons, icons) stay unselectable, so a click is never a selection. (The
   user's feedback 11.)
+- **One line, cut with an ellipsis.** Text that does not wrap takes `.truncate()` inside a
+  bounded width (`.grow(1.0).min_w(0.0)` in a row, or `.max_w`), so a line too long for its room
+  ends in "…" and never sits over its neighbour. Never a hard clip (`clip_soft`) and never a
+  hand-sliced string. A name short enough to fit keeps its room.
 - **Accessibility by default.** Every interactive element has a visible focus ring, works
   from the keyboard, and has an accessible label.
 
@@ -131,6 +135,7 @@ fetched on 2026-11-20 from microsoft/vscode.
 | Thread kind line | `regions/thread.rs:151-181`: the `‹ ›` arrows are `type_::TITLE` while the rest is `LABEL`, so baselines differ; the rows set no cross-axis centring; the accent bar is `s2 x s4` (2x16), taller than the text; `at` is the raw ISO time with ms; gaps are 4 inside and 16 to the pager, so the pager floats. Fix: one size, a centred row, the time as `HH:MM` (full time on hover), the pager pushed to the right edge |
 | Reply box | `regions/reply.rs:344-360`: the input (filled with the rule colour), then the options row, then Reply/Close/Dismiss, all stacked on the left with equal weight. Proposed: the one-click options above the box; Reply as the single primary button at the box's bottom right; Close and Dismiss as quiet buttons on the left; confirms inline beside the button they confirm |
 | Message left rule | deck.css:495-502 draws a 2 px rule on each message's left, dashed for agent messages (`.from-pilot`) and solid for the user's; Rune's messages (`regions/thread.rs:192-199`) draw none. Restore it in Rune |
+| One line, cut with an ellipsis | Closed for the tab names (`regions/tabs.rs`) and the status selector and feature line (`regions/status.rs`): each ends in "…" when it does not fit. Other long lines follow the rule when next touched |
 | Tab and Shift+Tab | A bug: from the reply box, Tab goes nowhere. Two causes: the deck's buttons (`regions/reply.rs:213`, and the same pattern elsewhere) set `role("button")` but not `.focusable(true)`; and the app never calls Rune's `tab_visits_controls(true)` (rune 7cba77c app.rs:247), so by default Tab visits only text fields and lists (runtime/input/focus.rs:579-584). Fix: every control focusable, and `tab_visits_controls(true)` in app.rs. Unverified live |
 | Separator rules | The HTML page separates things with 1 px `--rule` hairlines; Rune relies on headers and spacing alone. Copy each one 1:1 from deck.css: header bottom :90, the reply box top :225, between cards `article` :445 (none after the thread :446), runs and run status :695/:701, table headers and rows `.slices` :709/:718, run-section summaries :1081-1091 (none after the last unless open), tickets/reports list items :1113-1114 (none after the last), trees :1143-1144, notices :1194, mark-all :1223, markdown tables :1231, and boxed code and panels :540/:602/:612/:775/:843/:979 |
 

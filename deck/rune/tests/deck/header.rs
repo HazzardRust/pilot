@@ -225,3 +225,67 @@ fn the_daemons_refusal_of_a_typed_path_reaches_the_box() {
     assert_eq!(typed, Some(missing.as_str()), "the typed path stays");
     assert_eq!(state.query.run, None, "no deck is selected");
 }
+
+/// The strip's tabs as the daemon's view names them: long names among short ones.
+fn crowded() -> Value {
+    json!({ "tabs": [
+        { "code": "Overview", "name": "Overview", "count": 0, "selected": true },
+        { "code": "D1", "name": "one", "repo": "C:/elsewhere/one", "count": 1 },
+        { "code": "D2", "name": "A second deck with a rather long name", "repo": "C:/elsewhere/two", "count": 2 },
+        { "code": "D3", "name": "Fundamentalist", "repo": "C:/elsewhere/three", "count": 3, "ended": true },
+        { "code": "D4", "name": "Extensibility of the whole deck", "repo": "C:/elsewhere/four", "count": 4 },
+    ] })
+}
+
+fn crowded_at(width: f32) -> Runtime<State> {
+    let state = State {
+        view: view_with(&[("tabs", crowded())]),
+        ..State::default()
+    };
+    let mut rt = Runtime::new(state, app::view, (width, 800.0), Env::new(true, 1.0));
+    rt.frame(0.0);
+    rt
+}
+
+#[test]
+fn no_tab_covers_the_next() {
+    for width in [1280.0, 800.0] {
+        let rt = crowded_at(width);
+        let keys = ["tab-0", "tab-1", "tab-2", "tab-3", "tab-4", "tab-add"];
+        for pair in keys.windows(2) {
+            let (a, b) = (rect(&rt, pair[0]), rect(&rt, pair[1]));
+            assert!(
+                a[0] + a[2] <= b[0] + 0.5,
+                "{} covers {} at {width}: {a:?} {b:?}",
+                pair[0],
+                pair[1]
+            );
+        }
+        let last = rect(&rt, "tab-add");
+        assert!(
+            last[0] + last[2] <= width,
+            "the strip stays in the window at {width}: {last:?}"
+        );
+    }
+}
+
+#[test]
+fn a_cut_tab_name_is_shorter_than_its_text_and_a_whole_one_is_not() {
+    let whole = crowded_at(4000.0);
+    let narrow = crowded_at(800.0);
+    let (long_whole, long_cut) = (rect(&whole, "tab-2-name"), rect(&narrow, "tab-2-name"));
+    assert!(
+        long_cut[2] < long_whole[2] - 1.0,
+        "the long name is cut at 800 px: {long_cut:?} against its whole {long_whole:?}"
+    );
+    let (overview_whole, overview_cut) = (rect(&whole, "tab-0"), rect(&narrow, "tab-0"));
+    assert!(
+        (overview_cut[2] - overview_whole[2]).abs() < 0.5,
+        "the overview has no name to cut, so it keeps its width: {overview_cut:?} {overview_whole:?}"
+    );
+    let (short_whole, short_cut) = (rect(&whole, "tab-1-name"), rect(&narrow, "tab-1-name"));
+    assert!(
+        (short_cut[2] - short_whole[2]).abs() < 0.5,
+        "a short name keeps its room: {short_cut:?} {short_whole:?}"
+    );
+}
