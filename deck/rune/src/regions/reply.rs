@@ -4,9 +4,6 @@
 //! touches (spec 4), and which only a reply the deck took empties (ADR 0096). The draft lives in
 //! memory alone: nothing here writes it to disk.
 
-use std::cell::Cell;
-use std::rc::Rc;
-
 use crate::theme::type_;
 use rune::tok;
 use rune::{Color, Cx, El, Key, TextEdit, Tx, col, el, row, text, text_input};
@@ -83,9 +80,9 @@ pub struct Local {
     posted: Option<String>,
     /// Where an edit to a grid removed since its frame lands: in no part of the reply.
     spare: TextEdit,
-    /// The last Reply's text, drawn in the thread until the deck's copy is listed there (A4). The
-    /// thread holds it weakly, so a refusal or a box of another thread drops it from the screen too.
-    sending: Option<Rc<Echo>>,
+    /// The last Reply, drawn in the thread until the deck's copy is listed there (A4). A refusal
+    /// or a box of another thread drops it from the screen too.
+    sending: Option<Echo>,
 }
 
 /// A sent Reply as the thread draws it at once, before the deck answers (spec 4a, A4).
@@ -93,9 +90,7 @@ pub struct Local {
 pub struct Echo {
     pub text: String,
     /// How many messages the thread listed when it was sent: the deck's copy is a `you` one past them.
-    pub after: Cell<usize>,
-    /// The thread's view has listed the deck's copy: the echo is drawn no more.
-    pub landed: Cell<bool>,
+    pub after: usize,
 }
 
 /// What a right-click on a cell offers, acting at that cell (S5, Obsidian's way).
@@ -398,11 +393,10 @@ impl Local {
             return None;
         }
         let text = self.text();
-        self.sending = Some(Rc::new(Echo {
+        self.sending = Some(Echo {
             text: text.clone(),
-            after: Cell::new(0),
-            landed: Cell::new(false),
-        }));
+            after: 0,
+        });
         let action = Action::Reply {
             id: id.to_string(),
             text,
@@ -411,17 +405,9 @@ impl Local {
         self.out("Reply", action)
     }
 
-    /// The sent Reply's text while it is not yet in the thread's view (spec 4a).
-    pub fn echo(&self) -> Option<&str> {
-        self.sending
-            .as_deref()
-            .filter(|echo| !echo.landed.get())
-            .map(|echo| echo.text.as_str())
-    }
-
-    /// The echo the thread draws, while there is one.
-    pub fn sending(&self) -> Option<&Rc<Echo>> {
-        self.sending.as_ref().filter(|echo| !echo.landed.get())
+    /// The sent Reply the thread draws until its view lists the deck's copy (spec 4a).
+    pub fn echo(&self) -> Option<&Echo> {
+        self.sending.as_ref()
     }
 
     /// A one-press write with no text of its own: Reopen, Dismiss.
@@ -616,8 +602,9 @@ pub fn draw(v: &serde_json::Value, local: &Local, cx: &mut Cx<State>) -> El {
         theme::control(button("Reply", "send".into(), r.surface, fill), dark).on_press(
             move |s: &mut State| {
                 let action = s.regions.reply.send(&at);
-                if action.is_some() {
-                    crate::regions::thread::sending(s);
+                // The echo counts as landed once a `you` message is past those listed now.
+                if let (Some(_), Some(echo)) = (&action, &mut s.regions.reply.sending) {
+                    echo.after = crate::regions::thread::listed(s.view.regions.get("thread"));
                 }
                 post(s, action);
             },

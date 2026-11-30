@@ -787,7 +787,6 @@ fn the_sent_text_is_in_the_first_frame_after_the_press() {
         rt.state.pending.is_sent("reply-press"),
         "the post is out, unanswered"
     );
-    assert_eq!(rt.state.regions.reply.echo(), Some("port 4400"));
     assert_eq!(at(&rt, "echo").text.as_deref(), Some("port 4400"));
     assert!(
         at(&rt, "echo-sending")
@@ -816,7 +815,7 @@ fn the_decks_copy_replaces_the_echo() {
             .insert("thread".into(), thread_saying(&["earlier"]));
     });
     rt.frame(2.0);
-    assert_eq!(rt.state.regions.reply.echo(), Some("port 4400"));
+    assert_eq!(at(&rt, "echo").text.as_deref(), Some("port 4400"));
 
     // The deck's copy arrives: the echo goes, and the words show once, as the deck's message.
     rt.update(|s, _| {
@@ -825,7 +824,6 @@ fn the_decks_copy_replaces_the_echo() {
             .insert("thread".into(), thread_saying(&["earlier", "port 4400"]));
     });
     rt.frame(3.0);
-    assert_eq!(rt.state.regions.reply.echo(), None);
     assert!(!echo_drawn(&rt), "no echo drawn beside the deck's copy");
     assert_eq!(
         shown(&rt, "port 4400"),
@@ -844,10 +842,10 @@ fn only_reply_echoes() {
     };
     let mut local = typed("with an option");
     assert!(local.press(ID, &yes).is_some());
-    assert_eq!(local.echo(), None, "a one-click option");
+    assert!(local.echo().is_none(), "a one-click option");
     let mut local = typed("beside a Close");
     assert!(local.close(ID, false).is_some());
-    assert_eq!(local.echo(), None, "Close");
+    assert!(local.echo().is_none(), "Close");
 }
 
 #[test]
@@ -862,7 +860,7 @@ fn a_refused_close_keeps_a_taken_replys_echo() {
     local.acted(Acted::Refused {
         reason: "the thread is closed".into(),
     });
-    assert_eq!(local.echo(), Some("port 4400"));
+    assert_eq!(local.echo().map(|e| e.text.as_str()), Some("port 4400"));
 }
 
 #[test]
@@ -870,7 +868,7 @@ fn a_refused_send_withdraws_the_echo() {
     let deck = support::Scratch::start();
     let holding = std::net::TcpListener::bind("127.0.0.1:0").expect("a socket");
     let mut rt = replied("port 4400", &deck, &holding);
-    assert_eq!(rt.state.regions.reply.echo(), Some("port 4400"));
+    assert!(echo_drawn(&rt), "the echo is drawn before the refusal");
 
     rt.update(|s, _| {
         s.regions.reply.acted(Acted::Refused {
@@ -878,7 +876,6 @@ fn a_refused_send_withdraws_the_echo() {
         })
     });
     rt.frame(2.0);
-    assert_eq!(rt.state.regions.reply.echo(), None);
     assert!(
         !echo_drawn(&rt),
         "the refused reply is withdrawn from the thread"

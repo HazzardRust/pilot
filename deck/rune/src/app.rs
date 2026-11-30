@@ -448,7 +448,7 @@ pub fn center(s: &State, cx: &mut Cx<State>) -> El {
     // above it, 48 px between the tabs and the archive's bar (archive-page S18).
     if s.query.screen != "archive" {
         body = body
-            .child(regions::thread::draw(region("thread"), &r.thread, cx))
+            .child(regions::thread::draw(region("thread"), r.reply.echo(), cx))
             .child(regions::reply::draw(region("reply"), &r.reply, cx));
     }
     // The archive withholds history's rows (archive-page L11).
