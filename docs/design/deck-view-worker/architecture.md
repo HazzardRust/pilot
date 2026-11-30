@@ -26,7 +26,7 @@ The daemon builds each view on its main thread, so while views are being built e
 | 6 | The worker reads the store directory the daemon is using right now, not the one it had when the worker started. | A test: two temp decks, one after the other in one process, each view shows only its own items. | 2 / 2 |
 | 7 | The worker never keeps a process alive. | `npm run test:quiet` exits by itself. A test closes the server after a view and the process ends. | exit 0, no timeout |
 
-*Assumed, held by main*: whether to build at all, now that the gap is 0.5 s → 100 ms rather than 10 s (`itm_146ec39e877b`); the QA environment (`itm_3c997ab71273`).
+*Assumed, closed by the deck with no answer after 20 min, not the user's word*: build it, although the gap is now 0.5 s → 100 ms rather than 10 s (`itm_146ec39e877b`). The QA environment is a scratch daemon from the feat worktree on a store copy, never 4321 (`itm_3c997ab71273`).
 
 ## 3. Findings
 
