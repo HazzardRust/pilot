@@ -20,7 +20,8 @@ import { tempDeck } from '../testUtils.mjs';
 const { createDeckHttpServer } = await import('../server.mjs');
 const { openCookie, openFile, rotateSecret, writeOpenFile } = await import('../launch.mjs');
 const { PACKAGE_ROOT } = await import('../open.mjs');
-const { runeBinary } = await import('../rune-bin.mjs');
+const { defaultRun, findRune } = await import('../rune-bin.mjs');
+const { PLUGIN_VERSION } = await import('../version.mjs');
 
 const CLI = fileURLToPath(new URL('../../bin/pilot.mjs', import.meta.url));
 const run = promisify(execFile);
@@ -161,20 +162,21 @@ test('pilot deck prints the open line, not the secret', async (t) => {
   const secret = ensureSecret(dir);
 
   // A deck older than its open file: the line says how to get one, not a path to nothing.
-  // Where this checkout has the Rune deck built, that is what opens instead (rune-deck-ui S3).
-  const rune = runeBinary(PACKAGE_ROOT, process.platform);
+  // Where this checkout has the Rune deck built, or `pilot deck` has just fetched its pinned binary, that is
+  // what opens instead (rune-deck-ui S3; prebuilt-rune L4). So it is read after each call, as the CLI found it.
   // It names the copy under target/run, never the release exe a rebuild must replace (ui-design-workflow S3).
   const runCopy = /^open .+[\\/]target[\\/]run[\\/]pilot-deck-\d+(\.exe)?$/;
+  const rune = () => findRune(PACKAGE_ROOT, { platform: process.platform, arch: process.arch, version: PLUGIN_VERSION, run: defaultRun }).file;
   const older = (await pilot(['deck'], dir, port)).stdout.trim().split(/\r?\n/);
   assert.equal(older[0], `The deck is up at ${base}`);
-  if (rune) assert.match(older[1], runCopy);
+  if (rune()) assert.match(older[1], runCopy);
   else assert.deepEqual(older.slice(1), ['no open file: `pilot deck --rotate` writes one']);
 
   writeOpenFile(dir, base, secret);
   const { stdout } = await pilot(['deck'], dir, port);
   const [up, open] = stdout.trim().split(/\r?\n/);
   assert.equal(up, `The deck is up at ${base}`);
-  if (rune) assert.match(open, runCopy);
+  if (rune()) assert.match(open, runCopy);
   else assert.equal(open, `open ${openFile(dir)}`);
   assert.ok(!stdout.includes(secret), 'stdout holds no secret');
 
