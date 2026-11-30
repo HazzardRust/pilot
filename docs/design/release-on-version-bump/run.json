@@ -9,27 +9,31 @@
   "slices": [
     {
       "slice": "S1 Every release decision comes from one tested plan",
-      "state": "pushed 7238d87",
+      "state": "integrated",
       "branch": "slice/release-on-version-bump-s1",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-release-on-version-bump-s1"
     },
     {
       "slice": "S2 A bump pushed to the pilot branch publishes its release",
-      "state": "planned",
+      "state": "pushed d877366",
       "after": [
-        "S1"
-      ]
+        "S1 Every release decision comes from one tested plan"
+      ],
+      "branch": "slice/release-on-version-bump-s2",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-release-on-version-bump-s2"
     },
     {
       "slice": "S3 The pin commit gets its gate",
-      "state": "planned",
+      "state": "pushed ecf1098",
       "after": [
-        "S2"
-      ]
+        "S2 A bump pushed to the pilot branch publishes its release"
+      ],
+      "branch": "slice/release-on-version-bump-s3",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-release-on-version-bump-s3"
     }
   ],
-  "next": "co-pilot: integrate S1 7238d87, checks, then spawn S2 from the new feat tip.",
-  "updatedAt": "2026-11-30T06:04:31.670Z",
+  "next": "co-pilot: S2 d877366 and S3 ecf1098 pushed; integrate S2 then S3 once S1 checks on 4b4b0a0 are green.",
+  "updatedAt": "2026-11-30T06:17:12.731Z",
   "friction": [
     {
       "kind": "drain",
@@ -75,6 +79,26 @@
       "agent": "pilot:pilot-implementer",
       "what": "slice file named ADR 0235 while the allocator convention requires NNNN for a new ADR",
       "evidence": "S1 report, Pushback on the brief"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "Python subprocess picked WSL /bin/bash over Git Bash; one rerun of the syntax check",
+      "evidence": "S2 report, Friction"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "no actionlint or YAML parser in repo; YAML checked via uvx pyyaml",
+      "evidence": "S2 report, Friction"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "brief.md trailer names Claude Fable 5.2 while the implementer runs Opus 5.5",
+      "evidence": "S2 report, D7"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "no yaml package or actionlint; workflow structure checked via uvx --with pyyaml (third slice to hit it)",
+      "evidence": "S3 report, Friction"
     }
   ],
   "tests": [
@@ -95,6 +119,33 @@
       "exit": 0,
       "minutes": 0.76,
       "at": "2026-11-30T06:01:58.496Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/release-on-version-bump-s2",
+      "sha": "4b4b0a069f15e751cb225c28215b3c2caafce493",
+      "scope": "selected 47 of 707 test files since 4b4b0a0",
+      "exit": 0,
+      "minutes": 0.63,
+      "at": "2026-11-30T06:09:52.611Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/release-on-version-bump-s2",
+      "sha": "4b4b0a069f15e751cb225c28215b3c2caafce493",
+      "scope": "selected 47 of 707 test files since 4b4b0a0",
+      "exit": 0,
+      "minutes": 0.52,
+      "at": "2026-11-30T06:13:15.655Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/release-on-version-bump-s3",
+      "sha": "d8773669959147f8026065612bf4c3628ef98df2",
+      "scope": "selected 47 of 707 test files since 4b4b0a0",
+      "exit": 0,
+      "minutes": 0.55,
+      "at": "2026-11-30T06:16:35.793Z"
     }
   ]
 }
