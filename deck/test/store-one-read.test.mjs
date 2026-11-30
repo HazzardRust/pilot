@@ -11,7 +11,7 @@ import path from 'node:path';
 
 import { tempDeck } from '../testUtils.mjs';
 
-const { addReply, postItem } = await import('../store.mjs');
+const { addReply, listItems, postItem, resolveItem } = await import('../store.mjs');
 const { armConflicts, armCrewWaits, armDefaults, armIdle, armYields } = await import('../server-wait.mjs');
 
 const REPO = path.join('D:', 'work', 'one-read');
@@ -36,6 +36,19 @@ test('a reply on an open thread reads the store once', (t) => {
   const reads = readsOf(t, () => addReply(question.id, 'A'));
 
   assert.equal(reads, 1);
+});
+
+test('a reply on a closed thread reads again after the reopen, and lands', (t) => {
+  tempDeck(t);
+  const question = postItem({ kind: 'question', title: 'A or B', body: 'Which?', repo: REPO, author: '' });
+  resolveItem(question.id, 'Settled: A');
+
+  const reads = readsOf(t, () => addReply(question.id, 'B after all'));
+
+  assert.equal(reads, 3, 'the reply, the reopen and the write each read');
+  const thread = listItems().find((item) => item.id === question.id);
+  assert.equal(thread.resolution, undefined);
+  assert.equal(thread.replies.at(-1).text, 'B after all');
 });
 
 test("a change's timers read the store once between them", (t) => {
