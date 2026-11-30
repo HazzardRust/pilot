@@ -114,6 +114,8 @@ export async function ensureRune(root, host, get) {
     return { source: null, reason, fetchable: false, line: `Rune deck: ${reason}` };
   }
   if (!state.fetchable) return { ...state, line: `Rune deck: ${state.reason}` };
+  // The test-only switch PILOT_RUNE_NO_FETCH (S9): a test's child CLI must not reach the network.
+  if (host.noFetch) return { ...state, line: `Rune deck: ${state.reason}; downloads are switched off (PILOT_RUNE_NO_FETCH), opening the page` };
   const pin = readPin(root, host.version, `${host.platform}-${host.arch}`);
   let bytes;
   try {

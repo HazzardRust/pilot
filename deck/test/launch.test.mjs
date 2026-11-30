@@ -56,8 +56,8 @@ const pilot = (args, dir, port) =>
     encoding: 'utf8',
     timeout: 20_000,
     windowsHide: true,
-    // The test is the session, so a scratch deck it starts is leashed to it (process-gc S1).
-    env: { ...process.env, PILOT_DECK_DIR: dir, PILOT_DECK_PORT: String(port), PILOT_DECK_NO_OPEN: '1', CLAUDE_PID: String(process.pid) },
+    // The test is the session, so a scratch deck it starts is leashed to it (process-gc S1); it downloads no Rune deck (S9).
+    env: { ...process.env, PILOT_DECK_DIR: dir, PILOT_DECK_PORT: String(port), PILOT_DECK_NO_OPEN: '1', PILOT_RUNE_NO_FETCH: '1', CLAUDE_PID: String(process.pid) },
   });
 
 test('the right key sets the cookie and forwards home', async (t) => {

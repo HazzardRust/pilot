@@ -1048,7 +1048,7 @@ test('pilot deck starts the deck detached and returns, so closing the shell leav
   const dir = tempDeck(t);
   const port = await freePort();
   const cli = spawn(process.execPath, [CLI, 'deck'], {
-    env: { ...process.env, PILOT_DECK_DIR: dir, PILOT_DECK_PORT: String(port) },
+    env: { ...process.env, PILOT_DECK_DIR: dir, PILOT_DECK_PORT: String(port), PILOT_RUNE_NO_FETCH: '1' },
     stdio: ['ignore', 'pipe', 'pipe'],
   });
   let said = '';
