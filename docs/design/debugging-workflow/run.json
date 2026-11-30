@@ -14,20 +14,20 @@
     },
     {
       "slice": "S2 diagnosing-bugs cited, the bug case",
-      "state": "failed gate: NOT integrated: checks red at b6dd020 (feat tip, inherited); waits on S7",
+      "state": "integrated",
       "branch": "slice/debugging-workflow-s2"
     },
     {
       "slice": "S3 --seed-store scratch deck",
       "state": "pushed 74f7996",
       "branch": "slice/debugging-workflow-s3",
-      "worktree": "C:/Users/jrylk/Projects/pilot-debugging-workflow-s3"
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-debugging-workflow-s3"
     },
     {
       "slice": "S4 deck: analyst owner kind, one-open refusal, byline",
       "state": "pushed 6ccf4d2",
       "branch": "slice/debugging-workflow-s4",
-      "worktree": "C:/Users/jrylk/Projects/pilot-debugging-workflow-s4"
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-debugging-workflow-s4"
     },
     {
       "slice": "S5 analyst carries a seeded bug to a proposal",
@@ -46,12 +46,12 @@
     },
     {
       "slice": "S7 added: the feature tip's checks go green",
-      "state": "fixing",
+      "state": "integrated",
       "branch": "feat/debugging-workflow"
     }
   ],
-  "next": "co-pilot: S1-S4 pushed; S7 fixing the inherited red on feat; S3 security re-review running; on feat green integrate S2, S1, S4, S3, then S5.",
-  "updatedAt": "2026-11-30T14:04:50.402Z",
+  "next": "co-pilot: S2 integrated at 3d7775c, checks running; then integrate S1 (0ccf081), S4 (6ccf4d2), S3 (74f7996), each after green; then S5.",
+  "updatedAt": "2026-11-30T14:25:01.116Z",
   "friction": [
     {
       "agent": "pilot-architect",
@@ -133,6 +133,16 @@
       "agent": "pilot-implementer",
       "what": "pilot worktrees remove keeps a dirty throwaway tree; red proof needed manual cleanup",
       "evidence": "S4 report"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "a test in the selected set writes the live deck store: gate log 'home store changed: ~/.claude/pilot/deck.json'; candidate launch.test.mjs:66 ensureSecret() with no dir",
+      "evidence": "S7 gate log"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "pilot checks --wait took about 18 minutes, nine 2-minute waits",
+      "evidence": "S7 report, e682c50"
     }
   ],
   "tests": [
@@ -207,6 +217,15 @@
       "exit": 0,
       "minutes": 2.42,
       "at": "2026-11-30T14:02:04.627Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/debugging-workflow",
+      "sha": "e682c50c57d0613c8103f73b1059ae52ac4be859",
+      "scope": "selected 90 of 707 test files since e682c50",
+      "exit": 0,
+      "minutes": 2.53,
+      "at": "2026-11-30T14:24:37.272Z"
     }
   ]
 }
