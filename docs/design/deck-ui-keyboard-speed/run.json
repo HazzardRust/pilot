@@ -20,7 +20,7 @@
     },
     {
       "slice": "S3 Enter presses the focused control, and its ring draws whole",
-      "state": "pushed ff90ea3",
+      "state": "pushed ff90ea3; re-review WARN (8 px inset, kind line at 1320 px), accepted; queued behind S6",
       "branch": "feat/deck-ui-keyboard-speed-s3",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-deck-ui-keyboard-speed-s3"
     },
@@ -32,13 +32,13 @@
     },
     {
       "slice": "S5 Hide all closing reports in the Rune deck",
-      "state": "pushed 793faa6",
+      "state": "integrated",
       "branch": "feat/deck-ui-keyboard-speed-s5",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-deck-ui-keyboard-speed-s5"
     },
     {
       "slice": "S6 Hide all closing reports in the HTML deck",
-      "state": "pushed b39e879",
+      "state": "pushed ac3b9f3 (fix: reports pin allows Hide all; 60/60); queued behind S8",
       "branch": "feat/deck-ui-keyboard-speed-s6",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-deck-ui-keyboard-speed-s6"
     },
@@ -50,10 +50,16 @@
       ],
       "branch": "feat/deck-ui-keyboard-speed-s7",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-deck-ui-keyboard-speed-s7"
+    },
+    {
+      "slice": "S8 The launch test and the CLI agree on the Rune deck (added)",
+      "state": "integrating 76eade4 (typescript-reviewer approve with nits)",
+      "branch": "feat/deck-ui-keyboard-speed-s8",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-deck-ui-keyboard-speed-s8"
     }
   ],
-  "next": "S1, S2, S4, S7 integrated (abddf80b, CI running); S5 integrating, then S6 b39e879, S3 ff90ea3; then fundamentalist and QA.",
-  "updatedAt": "2026-11-30T08:48:58.874Z",
+  "next": "integrate S8, then S6 (ac3b9f3), then S3 (ff90ea3); base check; fundamentalist",
+  "updatedAt": "2026-11-30T09:42:01.940Z",
   "friction": [
     {
       "agent": "pilot-architect",
@@ -229,6 +235,31 @@
       "agent": "pilot:pilot-implementer",
       "what": "S6: a tab's ?run= takes the Windows repo path, not the @home/ form stored in deck.json",
       "evidence": "zero rows until the Windows path was used"
+    },
+    {
+      "agent": "pilot checks",
+      "what": "reports runs cancelled by a newer push (concurrency) as red",
+      "evidence": "checks red at abddf80; gh run list shows Gate 46384882858 and Rune deck 46384882697 conclusion cancelled"
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "S6 and S3 implementer reports, with their Reviewed-by and Evidence rows, were gone from the co-pilot's context before integration and could not be recovered (no TaskOutput, transcripts unreadable), so a fresh reviewer per slice was spawned to re-review and rerun the tests",
+      "evidence": "pushed S6 b39e879 and S3 ff90ea3 had no saved report; re-reviews S6 APPROVE (51/51 tests), S3 WARN (20 passed)"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "S8: launch.test's child pilot deck downloads the 29 MB Rune binary from GitHub whenever a pin is present, with no switch to stop it (rune-bin.mjs:9); finding where the binary came from took a while",
+      "evidence": "deck/rune/target/fetched/ in the feat worktree, written 19:17 during the integrate gate"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "S8: a hook refused a heredoc append to deck/testUtils.mjs; redone with Edit",
+      "evidence": "implementer report"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "S8: npm run test:quiet printed nothing for about 8 minutes until the end",
+      "evidence": "implementer report"
     }
   ],
   "tests": [
@@ -258,6 +289,24 @@
       "exit": 0,
       "minutes": 12.66,
       "at": "2026-11-30T08:48:28.619Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/deck-ui-keyboard-speed",
+      "sha": "f24da8d486fd52c80f25739cba1a680b9e6dfa85",
+      "scope": "selected 161 of 709 test files since abddf80",
+      "exit": 0,
+      "minutes": 3.94,
+      "at": "2026-11-30T08:52:57.976Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/deck-ui-keyboard-speed",
+      "sha": "ea82f26c0b5c7522764de06e43b38ef7c912c5a3",
+      "scope": "full suite: selection is 40910 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 8.91,
+      "at": "2026-11-30T09:25:45.123Z"
     }
   ]
 }
