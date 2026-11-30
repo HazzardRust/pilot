@@ -33,13 +33,13 @@
     },
     {
       "slice": "Release on version bump",
-      "state": "fixing",
+      "state": "in QA: gate2 itm_5dd10eb2af88 posted at e3576274, checks green",
       "branch": "feat/release-on-version-bump",
       "pr": 175
     },
     {
       "slice": "Fix round F1 F3",
-      "state": "fixing",
+      "state": "integrated",
       "after": [
         "S3 The pin commit gets its gate"
       ],
@@ -48,10 +48,12 @@
     }
   ],
   "findings": [
-    "kept: F3 simplify (amended) — drop the unknown-event problem and typeof owner clause; the SEMVER problem line stays, since security review found it guards $GITHUB_OUTPUT against a newline in plugin.json's version"
+    "kept: F1 simplify — gate dispatch reads plan commitPin, closing a re-run gap where a pushed pin commit was never gated; S3.md seam amended",
+    "dropped: F2 drop — the failure() draft cleanup predates this run (prebuilt-rune, kept under L7)",
+    "kept: F3 simplify — unknown-event guard and typeof owner clause removed; SEMVER guard stays (stops a newline in the version reaching GITHUB_OUTPUT, test backs it)"
   ],
-  "next": "co-pilot: fixer restoring SEMVER guard on slice/release-on-version-bump-fix; then integrate after S3 checks green, send QA the tip.",
-  "updatedAt": "2026-11-30T06:48:09.782Z",
+  "next": "Concluding: gate2 itm_5dd10eb2af88 posted by QA at e3576274, checks green, no release/tag exists. Wait on the user's press; then spawn pilot-lander with the gate2 id. After landing: QA's after-landing checks for spec 1, 3-7 (commands in the gate2 comment); remove worktree pilot-qa-release-on-version-bump. Missing evidence: diff mutation (auto mode denied) and diff coverage.",
+  "updatedAt": "2026-11-30T07:19:08.951Z",
   "friction": [
     {
       "kind": "drain",
@@ -137,6 +139,16 @@
       "agent": "pilot:pilot-qa",
       "what": "plan outputs go to GITHUB_OUTPUT and step summary, not readable through the API; plan-in-summary evidenced by job results plus local CLI",
       "evidence": "QA read-only report"
+    },
+    {
+      "agent": "pilot:pilot-qa",
+      "what": "gate2 post refused twice: pr must be '#175' not '175'; a no-walkthrough gate2 body must carry a spec line/result/evidence table",
+      "evidence": "QA final report, Friction"
+    },
+    {
+      "agent": "pilot:pilot-qa",
+      "what": "gh prints an 8-line event-listen hint on every pr/run call",
+      "evidence": "QA final report, Friction"
     }
   ],
   "tests": [
@@ -202,6 +214,24 @@
       "exit": 0,
       "minutes": 2.9,
       "at": "2026-11-30T06:44:44.249Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/release-on-version-bump",
+      "sha": "0fbdb92137e244c1aff35cfbe67147740358fba0",
+      "scope": "selected 73 of 707 test files since 0fbdb92",
+      "exit": 0,
+      "minutes": 1.95,
+      "at": "2026-11-30T07:00:05.420Z"
+    },
+    {
+      "where": "qa",
+      "branch": "qa/release-on-version-bump",
+      "sha": "e3576274787b75ffcdfd1822b05369b967d86a84",
+      "scope": "selected 152 of 707 test files since be3c77e",
+      "exit": 0,
+      "minutes": 3.15,
+      "at": "2026-11-30T07:04:12.179Z"
     }
   ]
 }
