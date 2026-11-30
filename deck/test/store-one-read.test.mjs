@@ -63,5 +63,5 @@ test("a change's timers read the store once between them", (t) => {
   armCrewWaits();
   armDefaults();
 
-  assert.ok(snapshotParses() - before <= 1, 'the five timers share one parse of the store');
+  assert.equal(snapshotParses() - before, 1, 'the five timers share exactly one parse of the store');
 });
