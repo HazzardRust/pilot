@@ -113,6 +113,9 @@ S2 reads the `partly` rows' text where it can. A rule whose source stays `partly
 - **L7 `--seed-store <bundle>` reuses `unpackBundle`'s checks** and writes only into the scratch dir. It never reads the
   live store, because the bundle comes from the user's own `pilot store export`.
 - **L8 Prose is pinned structurally only** (ADR 0180): roster arrays, frontmatter and grants, never phrases.
+- **L9 Grilling depth: forks** *(assumed)*. The deck took the default after 20 min with no answer, so the user never
+  pressed it. Only real forks went to the user as questions (A1); every other branch is decided here with its
+  tradeoff. Rejected: a full grilling of every branch.
 
 ## 6. Assumed decisions
 
