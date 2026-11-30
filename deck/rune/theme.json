@@ -8,7 +8,8 @@
     "qa": "#059669",
     "teacher": "#0891b2",
     "explorer": "#65a30d",
-    "auditor": "#c026d3"
+    "auditor": "#c026d3",
+    "problem-analyst": "#ea580c"
   },
   "state": {
     "waiting": "#d97706",

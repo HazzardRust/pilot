@@ -216,7 +216,7 @@ test('a pilot wait still prints an owner-fallback reply with its note', async (t
 test('--as with an unknown kind is refused by name, exit 1', async (t) => {
   assert.deepEqual(parseArgs(['--as', 'qa', '--item', 'itm_1']), { timeoutMinutes: 50, kind: 'qa', item: 'itm_1' });
   assert.deepEqual(parseArgs([]), { timeoutMinutes: 50, kind: 'pilot' });
-  assert.match(parseArgs(['--as', 'explorer']).error, /"explorer".*pilot, qa, teacher, auditor or architect/);
+  assert.match(parseArgs(['--as', 'explorer']).error, /"explorer".*pilot, qa, teacher, auditor, architect or problem-analyst/);
 
   const stderr = [];
   const original = process.stderr.write;
