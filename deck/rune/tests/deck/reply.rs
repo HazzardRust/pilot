@@ -888,4 +888,9 @@ fn a_refused_send_withdraws_the_echo() {
         at(&rt, "refused").text.as_deref(),
         Some("the thread is closed")
     );
+    // QA at 800 px, 2026-11-30: the reason was drawn under the box, out of sight; it sits above Reply.
+    assert!(
+        at(&rt, "refused").rect[1] < at(&rt, "reply-send").rect[1],
+        "the reason is above Reply's row"
+    );
 }

@@ -831,7 +831,8 @@ pub fn draw(v: &serde_json::Value, local: &Local, cx: &mut Cx<State>) -> El {
                 .wrap_anywhere(),
         );
     }
-    box_ = box_.child(send).child(insert);
+    // The deck's refusal sits right above Reply, where the press was, not under the box, past the
+    // window's foot at 800 px (QA, 2026-11-30).
     if let Some(reason) = &local.refused {
         box_ = box_.child(
             text(reason)
@@ -840,5 +841,5 @@ pub fn draw(v: &serde_json::Value, local: &Local, cx: &mut Cx<State>) -> El {
                 .color(k.accent.red),
         );
     }
-    box_
+    box_.child(send).child(insert)
 }
