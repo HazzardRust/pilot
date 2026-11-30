@@ -110,6 +110,7 @@ each Claude session spawns. Read the modules in this order, then the rest as the
 | `store-stage.mjs` | a ticket entering a stage: its state, its place in that stage's queue, and its first green entry |
 | `store-tickets.mjs` | the store's ticket queue: moving, taking and merging tickets, the lane switches |
 | `store-runs.mjs` | the store's reads and delivery, runs, co-pilot, budget, threads, slices and records |
+| `store-snapshot.mjs` | the parsed store the view and the parked waits share: deep-frozen, parsed again only when the file changes |
 | `store.mjs` | the JSON store, read and written only inside the daemon |
 | `tabs.mjs` | which runs the deck holds and which is on screen |
 | `ticket-shape.mjs` | checks a ticket body is in ticket-making's shape |
