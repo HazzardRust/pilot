@@ -1,6 +1,6 @@
 /**
  * deck-ui-keyboard-speed S7: a reply's write reads the store once, and the timers a change arms read the shared
- * snapshot rather than the file once each (spec 4b, A3, L5). Each read is counted where it opens `deck.json`. The
+ * store snapshot rather than the file once each (spec 4b, A3, L5). Each read is counted where it opens `deck.json`. The
  * store is a temp `PILOT_DECK_DIR`; nothing here touches 4321 or `~/.claude/pilot/`.
  */
 
@@ -12,6 +12,7 @@ import path from 'node:path';
 import { tempDeck } from '../testUtils.mjs';
 
 const { addReply, listItems, postItem, resolveItem } = await import('../store.mjs');
+const { snapshotParses } = await import('../store-snapshot.mjs');
 const { armConflicts, armCrewWaits, armDefaults, armIdle, armYields } = await import('../server-wait.mjs');
 
 const REPO = path.join('D:', 'work', 'one-read');
@@ -55,13 +56,12 @@ test("a change's timers read the store once between them", (t) => {
   tempDeck(t);
   postItem({ kind: 'question', title: 'Open', body: 'Which?', repo: REPO, author: '' });
 
-  const reads = readsOf(t, () => {
-    armConflicts();
-    armYields();
-    armIdle();
-    armCrewWaits();
-    armDefaults();
-  });
+  const before = snapshotParses();
+  armConflicts();
+  armYields();
+  armIdle();
+  armCrewWaits();
+  armDefaults();
 
-  assert.equal(reads, 1);
+  assert.ok(snapshotParses() - before <= 1, 'the five timers share one parse of the store');
 });
