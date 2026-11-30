@@ -6,7 +6,7 @@ merge: none (`itm_9fa427b84f51`, other surface; thread `itm_b03207a4237b`) · gr
 ## Overview
 
 - **What changes**: `GET /api/view`, which is everything Rune draws, is built on a worker thread. The daemon's main thread now only checks the request, hands it over and sends back the JSON the worker returns.
-- **Why**: "so when i said concurrency, i was talking about multithreading or asyncronous tasks or something. would that work?" The prototype said yes.
+- **Why**: the user asked whether multithreading or asynchronous work would answer the concurrency ask. The prototype said yes.
 - **What you'll notice**: on a real-size store with 20 views requested at once, a health ping or a 401 answers in under 100 ms. Today it can take about 0.5 s on this base, and took about 10 s before the snapshot. Views look exactly as they do now. If the worker dies or hangs, that one request gets a 503 and the next view builds.
 - **Can it be undone**: yes, by reverting the feature PR. Nothing stored changes shape. The worker adds about 85 MB to the daemon.
 
