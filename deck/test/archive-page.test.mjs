@@ -20,6 +20,8 @@ const { archiveOld, listItems } = await import('../store.mjs');
 const { archiveRows, NEVER_SHOWN } = await import('../archive.mjs');
 const { daySections } = await import('../ui/render-pages.mjs');
 const { archiveView } = await import('../view/archive.mjs');
+const { viewOf } = await import('../view/index.mjs');
+const { readDeck } = await import('../view/reads.mjs');
 
 const REPO = 'D:/work/alpha';
 const HOUR = 60 * 60 * 1000;
@@ -144,12 +146,13 @@ test('a credential is withheld and never-shown files are not read', async (t) =>
 });
 
 test('other screens never read the archive', async (t) => {
-  const base = await deckOnAPort(t);
+  tempDeck(t);
   seed();
 
+  // In-process: the route builds this same call on the view pool's worker, whose reads no spy here sees.
   let regions;
-  const seen = await readsDuring(async () => {
-    ({ regions } = await view(base, 'screen=home'));
+  const seen = await readsDuring(() => {
+    ({ regions } = viewOf(readDeck(), { screen: 'home' }));
   });
 
   assert.deepEqual(regions.archive, {});

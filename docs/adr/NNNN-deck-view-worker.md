@@ -22,7 +22,7 @@ The daemon built every view on its main thread, so while views were being built 
 
 ## Decision
 
-- **L1** The view is built on a `node:worker_threads` worker, one, started on the first view (A1). The pool lives in `deck/view-pool.mjs`.
+- **L1** The view is built on a `node:worker_threads` worker, one, started on the first view (A1), building one view job at a time in arrival order. The pool lives in `deck/view-pool.mjs` and the worker's entry in `deck/view-worker.mjs`. The worker is ref'd only while a job is in flight, so an idle worker never keeps the daemon or a test process alive.
 - **L2** The worker returns the view as JSON text, and main sends it without parsing it.
 - **L3** Main takes the roster, `listAgents()` and `heldWaits()`, at request time and sends it with each view job.
 - **L4** The worker shares main's environment (`SHARE_ENV`), so it reads the store directory in use now.

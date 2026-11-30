@@ -4,6 +4,9 @@
  * `viewOf` stays pure and every region of one view is drawn from one read (spec 6a). That read is the
  * shared, deep-frozen store snapshot (deck-ui-keyboard-speed A3), parsed once per change of the store, so
  * every field below comes from the same parse and no region may change what it is handed.
+ *
+ * The roster, `listAgents()` and `heldWaits()`, lives in the daemon's main-thread memory (ADR 0024), so
+ * the view pool's worker is handed it with each view job (deck-view-worker L3); main reads its own.
  */
 import { readAlertSwitch } from '../alert-switch.mjs';
 import { heldWaits, listAgents } from '../agents.mjs';
@@ -12,17 +15,17 @@ import { deckLanes } from '../store.mjs';
 import { listStoredRuns } from '../store-runs.mjs';
 import { deckSnapshot } from '../store-snapshot.mjs';
 
-export function readDeck() {
+export function readDeck({ agents, held } = { agents: listAgents(), held: heldWaits() }) {
   const deck = deckSnapshot();
   return {
     seq: seqOf(deck),
     items: deck.items,
     runs: listStoredRuns(deck),
     numbers: decksOf(deck),
-    agents: listAgents(),
+    agents,
     added: addedOf(deck),
     alerts: readAlertSwitch(),
     lanes: deckLanes(),
-    held: heldWaits(),
+    held,
   };
 }
