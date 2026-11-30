@@ -5,6 +5,8 @@
  * (`deck/rune-bin.mjs`) reads.
  *
  *   node scripts/rune-pin.mjs <version> <tag> <dir>   # the pin on stdout; problems on stderr, exit 1
+ *   node scripts/rune-pin.mjs plan                    # the release plan for EVENT, REF_TYPE, REF, SHA, OWNER,
+ *                                                     # RELEASED as key=value lines; problems on stderr, exit 1
  */
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
@@ -82,7 +84,56 @@ export function pinRelease({ version, tag, dir }) {
   return { json: `${JSON.stringify({ version, tag, assets }, null, 2)}\n`, problems };
 }
 
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+const SCRATCH = 'rune-scratch-';
+const NOTHING = { build: false, publish: false, prerelease: false, commitPin: false };
+
+/**
+ * What one run of the release workflow does (release-on-version-bump L1): the workflow only executes this.
+ * A pull_request builds and pins and never writes (prebuilt-rune L7); a `rune-scratch-<sha>` tag push naming its
+ * commit publishes a prerelease and commits nothing (A9); a dispatch on a branch publishes `v<version>` and commits
+ * its pin there; a dispatch on a tag only builds. `owner`, `packageVersion` and `released` are S2's.
+ */
+export function releasePlan({ event, refType, ref, sha, version }) {
+  const problems = [];
+  if (typeof version !== 'string' || !SEMVER.test(version)) problems.push(`version must be x.y.z, got ${JSON.stringify(version)}`);
+  const scratch = event === 'push' && refType === 'tag';
+  const tag = scratch ? ref : `v${version}`;
+  if (scratch && !(ref?.startsWith(SCRATCH) && TAG.test(ref) && sha?.startsWith(ref.slice(SCRATCH.length)))) {
+    problems.push(`tag ${JSON.stringify(ref)} is not a rune-scratch-<sha> tag naming ${sha}`);
+  }
+  if (!['pull_request', 'push', 'workflow_dispatch'].includes(event)) problems.push(`event ${JSON.stringify(event)} is not a release trigger`);
+  if (problems.length) return { ...NOTHING, tag, problems };
+  if (event === 'push' && !scratch) return { ...NOTHING, tag, problems };
+  const dispatchOnBranch = event === 'workflow_dispatch' && refType === 'branch';
+  return { build: true, publish: scratch || dispatchOnBranch, prerelease: scratch, commitPin: dispatchOnBranch, tag, problems };
+}
+
+/** The plan for the run the environment names, as `key=value` lines for `$GITHUB_OUTPUT`; a problem exits 1. */
+function planFromEnv(env) {
+  const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
+  const versionOf = (file) => JSON.parse(fs.readFileSync(path.join(root, file), 'utf8')).version;
+  const version = versionOf('.claude-plugin/plugin.json');
+  const { problems, ...plan } = releasePlan({
+    event: env.EVENT,
+    refType: env.REF_TYPE,
+    ref: env.REF,
+    sha: env.SHA,
+    owner: env.OWNER,
+    version,
+    packageVersion: versionOf('package.json'),
+    released: env.RELEASED === 'true',
+  });
+  if (problems.length) {
+    for (const problem of problems) process.stderr.write(`rune-pin plan: ${problem}\n`);
+    process.exit(1);
+  }
+  for (const [key, value] of Object.entries({ ...plan, version })) process.stdout.write(`${key}=${value}\n`);
+}
+
+const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+if (isMain && process.argv[2] === 'plan') {
+  planFromEnv(process.env);
+} else if (isMain) {
   const [version, tag, dir] = process.argv.slice(2);
   const { json, problems } = pinRelease({ version, tag, dir: dir ?? '' });
   if (problems.length) {

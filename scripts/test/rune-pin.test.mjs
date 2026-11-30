@@ -14,7 +14,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { pinRelease } from '../rune-pin.mjs';
+import { pinRelease, releasePlan } from '../rune-pin.mjs';
 import { readPin } from '../../deck/rune-bin.mjs';
 
 const SCRIPT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'rune-pin.mjs');
@@ -152,4 +152,49 @@ test('the job fails on a problem and prints no pin', (t) => {
   const good = spawnSync(process.execPath, [SCRIPT, '1.2.3', 'v1.2.3', dir], { encoding: 'utf8', windowsHide: true });
   assert.equal(good.status, 0, good.stderr);
   assert.equal(JSON.parse(good.stdout).tag, 'v1.2.3');
+});
+
+// release-on-version-bump S1: every trigger decision is releasePlan's (L1); one test per event row of today's workflow.
+const SHA = '0a1b2c3d4e5f60718293a4b5c6d7e8f901234567';
+const plan = (input) =>
+  releasePlan({ owner: 'HazzardRust', sha: SHA, version: '0.9.12', packageVersion: '0.9.12', released: false, ...input });
+
+test('a pull request builds and never writes', () => {
+  const got = plan({ event: 'pull_request', refType: 'branch', ref: '175/merge' });
+  assert.deepEqual(got, { build: true, publish: false, prerelease: false, commitPin: false, tag: 'v0.9.12', problems: [] });
+});
+
+test('a scratch tag publishes a prerelease and commits nothing', () => {
+  const got = plan({ event: 'push', refType: 'tag', ref: 'rune-scratch-0a1b2c3' });
+  assert.deepEqual(got, { build: true, publish: true, prerelease: true, commitPin: false, tag: 'rune-scratch-0a1b2c3', problems: [] });
+
+  for (const ref of ['rune-scratch-fffffff', 'rune-scratch-0a1b2c3/../x', 'v0.9.12']) {
+    const bad = plan({ event: 'push', refType: 'tag', ref });
+    assert.equal(bad.problems.length, 1, ref);
+    assert.match(bad.problems[0], new RegExp(ref.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&')), ref);
+    assert.equal(bad.publish, false, ref);
+  }
+});
+
+test('a dispatch on a branch releases v<version> with its pin', () => {
+  const got = plan({ event: 'workflow_dispatch', refType: 'branch', ref: 'hazzardrust-pilot' });
+  assert.deepEqual(got, { build: true, publish: true, prerelease: false, commitPin: true, tag: 'v0.9.12', problems: [] });
+
+  const onTag = plan({ event: 'workflow_dispatch', refType: 'tag', ref: 'v0.9.11' });
+  assert.deepEqual(onTag, { build: true, publish: false, prerelease: false, commitPin: false, tag: 'v0.9.12', problems: [] });
+});
+
+test('the plan job prints its outputs and fails on a problem', () => {
+  const version = JSON.parse(fs.readFileSync(path.join(path.dirname(SCRIPT), '..', '.claude-plugin', 'plugin.json'), 'utf8')).version;
+  const run = (env) =>
+    spawnSync(process.execPath, [SCRIPT, 'plan'], { encoding: 'utf8', windowsHide: true, env: { ...process.env, SHA, OWNER: 'HazzardRust', ...env } });
+
+  const pr = run({ EVENT: 'pull_request', REF_TYPE: 'branch', REF: '175/merge' });
+  assert.equal(pr.status, 0, pr.stderr);
+  assert.equal(pr.stdout, `build=true\npublish=false\nprerelease=false\ncommitPin=false\ntag=v${version}\nversion=${version}\n`);
+
+  const bad = run({ EVENT: 'push', REF_TYPE: 'tag', REF: 'rune-scratch-fffffff' });
+  assert.equal(bad.status, 1);
+  assert.equal(bad.stdout, '');
+  assert.match(bad.stderr, /rune-scratch-fffffff/);
 });
