@@ -179,6 +179,62 @@ fn a_steps_card_names_its_ticket_and_counts_its_steps() {
 }
 
 #[test]
+fn a_steps_card_draws_one_done_and_a_question_none() {
+    let deck = Scratch::start();
+    let first = support::seed_steps(&deck, "C:/work/alpha", 2);
+    let second = support::seed_steps(&deck, "C:/work/alpha", 3);
+    let asked = question(&deck, "Which port?", "C:/work/alpha");
+
+    let rt = drawn(&deck);
+    let mut done: Vec<String> = rt
+        .elements()
+        .into_iter()
+        .filter_map(|element| element.key)
+        .filter(|key| key.starts_with("card-") && key.ends_with("-done"))
+        .collect();
+    done.sort();
+    let mut want = vec![format!("card-{first}-done"), format!("card-{second}-done")];
+    want.sort();
+
+    assert_eq!(done, want, "a Done on each steps card");
+    assert!(
+        !shown(&rt, &format!("card-{asked}-done")),
+        "none on the question"
+    );
+}
+
+#[test]
+fn a_done_press_closes_the_thread_and_its_ticket() {
+    let deck = Scratch::start();
+    let id = support::seed_steps(&deck, "C:/work/alpha", 2);
+    let mut rt = drawn(&deck);
+    let key = format!("card-{id}-done");
+
+    click(&mut rt, &key);
+    click(&mut rt, &key);
+
+    let start = Instant::now();
+    let steps = loop {
+        let steps = support::item(&deck, &id);
+        if steps["resolvedAt"].is_string() || start.elapsed() > Duration::from_secs(3) {
+            break steps;
+        }
+        std::thread::sleep(Duration::from_millis(20));
+    };
+    assert!(
+        steps["resolvedAt"].is_string(),
+        "the thread is resolved: {steps}"
+    );
+    let ticket = support::item(&deck, steps["ticket"].as_str().expect("its ticket"));
+    assert_eq!(ticket["state"], "closed", "and its ticket: {ticket}");
+    assert_eq!(
+        steps["replies"].as_array().map_or(0, Vec::len),
+        0,
+        "Done posts a close, never a reply: {steps}"
+    );
+}
+
+#[test]
 fn an_option_press_is_sent_once() {
     let deck = Scratch::start();
     let id = question(&deck, "Which port?", "C:/work/alpha");

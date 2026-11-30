@@ -96,9 +96,10 @@ const usage = () => `pilot — the deck for piloted runs
                  stop a scratch deck by the pid --scratch printed and remove its dir;
                  refuses any other pid, the user's deck included
   pilot start    open a pilot session in a new window (any reach)
-  pilot handoff [--trailer "<line>"]...
+  pilot handoff [--idle] [--trailer "<line>"]...
                  the pilot's hand-off, after its deck_status: commit and push run.json in
-                 the feat worktree and post the handoff item
+                 the feat worktree and post the handoff item; --idle at the wait's LET GO
+                 posts the idle let-go with no record, refused while a run is live
   pilot integrate [<slice-branch>] [--no-push] [--trailer "<line>"]... [--dir <worktree>]
                  in the feat/<slug> worktree (or the one --dir names): take the run's base (the default branch, feat/<N>, or pilot for a legacy run), merge the slice (if
                  named), test the selection (the tests the diff touches), push, commit run.json; refuses on the default branch

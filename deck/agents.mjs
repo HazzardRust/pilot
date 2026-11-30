@@ -259,6 +259,9 @@ export function holdWait(repo, kind) {
   };
 }
 
+/** Whether `repo` holds a parked wait of `kind`. */
+export const holdsWait = (repo, kind) => held.has(heldKey(repo, kind));
+
 /** Every repository holding a wait, by `repoKey`: the earliest `since` across its kinds, as ms. */
 export function heldWaits() {
   const waits = {};

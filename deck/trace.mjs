@@ -13,6 +13,9 @@ const STEPS = Object.freeze({
   pilot: Object.freeze(['posted', 'handed', 'cleared', 'submitted', 'resolved', 'failed']),
 });
 
+/** An idle hand-off's detour (idle-listen S5): let go, it waits on the wake, and once woken on the hand-off. */
+const DETOUR = Object.freeze({ letgo: 'woken', woken: 'handed' });
+
 /** The step that ends each kind: a crew hand-off is done once spawned, a pilot one once resolved. */
 const FINISHED = Object.freeze({ crew: new Set(['spawned', 'failed']), pilot: new Set(['resolved', 'failed']) });
 const ID = /^itm_[A-Za-z0-9]{1,40}$/;
@@ -44,7 +47,8 @@ export function timeline(rows, id, now) {
   // The deck's own close of a crew-handoff whose ticket moved on (handoff-self-close spec 4) has no successor to spawn.
   if (FINISHED[kind].has(last.step) || (last.step === 'resolved' && last.agent === 'deck')) return { rows: mine, tail: 'done' };
   const order = STEPS[kind];
-  const next = order.includes(last.step) ? order[order.indexOf(last.step) + 1] : 'unknown';
+  const detour = kind === 'pilot' ? DETOUR[last.step] : undefined;
+  const next = detour ?? (order.includes(last.step) ? order[order.indexOf(last.step) + 1] : 'unknown');
   return { rows: mine, tail: `waiting: ${next}, ${ageOf(now - Date.parse(last.at))}` };
 }
 

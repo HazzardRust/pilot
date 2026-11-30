@@ -13,6 +13,7 @@
  *   agent-roster.js         S5        this agent is still working, and here
  *   PLAIN_PICKUP (below)    audit S5  a hand-off taken by a session not the pilot
  *   spawn-trace.js          crew-handoff-trace S3  the pilot spawned a co-pilot (a trace row; says nothing)
+ *   release-wait.js         idle-listen S6  a TaskStop'd `pilot wait` lets go of its parked request (says nothing)
  *
  * Each is loaded and called inside its own try/catch, so a lane that is not
  * installed yet, or throws, is a no-op and the others are untouched. That is
@@ -101,6 +102,7 @@ const MODULES = [
   { file: './agent-roster.js' },
   PLAIN_PICKUP,
   { file: './spawn-trace.js' },
+  { file: './release-wait.js' },
 ];
 
 const nonEmpty = function (text) { return typeof text === 'string' && text.trim() !== ''; };

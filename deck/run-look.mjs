@@ -4,16 +4,19 @@
  * `SETTLE_MS`; the mod does the clearing
  * and the submitting, and this file decides whether to.
  *
- *   node <root>/deck/run-look.mjs <op> [--id itm_<hex>] [--why <text>]
+ *   node <root>/deck/run-look.mjs <op> [--id itm_<hex>] [--why <text>] [--typed]
  *
  * prints one JSON `Outcome` line and exits 0; a refused argument exits 2 with no line, before anything is read.
  *
  * `turn` answers `clear` only in the session that posted the newest open hand-off (A6, its
  * `claims/posted-<session pid>.stamp`) and only once, by the `wx` claim `clear-typed-<id>` (L2). `cleared`
  * answers the fresh session's first prompt once the SessionStart lane has marked it (L3), drops the posted
- * stamp, and is the one place that logs the hand-off taken (L9). `start` writes the session's reported-in stamp
+ * stamp, and is the one place that logs the hand-off taken (L9); for an idle hand-off it answers `letgo` at once,
+ * keeping the posted stamp (idle-listen L1, L4). `start` writes the session's reported-in stamp
  * and releases the directory's co-pilot, chaining nothing (L12, L13). A live co-pilot never holds the clear (handoff-no-wait L2), and a
  * clear starts the directory's 5-minute cooldown (L6). A hand-off that did not start is said aloud once per id.
+ * `wake` (idle-listen L5, L7) answers a let-go session `clear` once, by the `wx` claim `wake-<id>`, when
+ * `/api/record`'s `idle.wakes` names a reply; `--typed` resolves the idle hand-off instead.
  */
 
 import crypto from 'node:crypto';
@@ -24,14 +27,14 @@ import { pathToFileURL } from 'node:url';
 
 import { isOpen, repoKey, sameRepo } from './items.mjs';
 import { landerDue } from './landing-replies.mjs';
-import { claimDir, claimNameFor, laneMarked, postedFile, reportedFile, takeClaim } from './run-claim.mjs';
+import { claimDir, claimNameFor, isIdleHandoff, laneMarked, postedFile, reportedFile, takeClaim, unmarkIdleHandoff } from './run-claim.mjs';
 import { deckUrl } from './tools.mjs';
 import { listeningRepo } from './wait.mjs';
 import { privateDir } from '../hooks/lib/atomic-write.js';
 import { bearer } from '../hooks/lib/deck-secret.js';
 import { log, step } from '../hooks/lib/wrapper-log.js';
 
-const OPS = ['start', 'turn', 'cleared', 'unstarted'];
+const OPS = ['start', 'turn', 'cleared', 'unstarted', 'wake'];
 
 /** An item id as the deck mints it; nothing else reaches a file name or the mod's argv (A4). */
 const ITEM_ID = /^itm_[0-9a-f]{1,40}$/;
@@ -240,6 +243,13 @@ async function markedWithin(id, settleMs) {
 }
 
 async function cleared(repo, pid, id, read, settleMs) {
+  // An idle hand-off lets the session go (idle-listen L1, L4): the lane leaves it unmarked, and the posted
+  // stamp stays so the wake knows this session posted it.
+  if (isIdleHandoff(id)) {
+    log(`mod: let go ${id}`);
+    step({ step: 'letgo', kind: HANDOFF_KIND, item: id });
+    return { act: 'letgo', id };
+  }
   if (postedBy(pid) === id) fs.rmSync(postedFile(pid), { force: true });
   // A clear no lane answered is said in the chat too (S17, A8 option B): the thread may be the body nobody got.
   if (!(await markedWithin(id, settleMs))) return unstarted(repo, id, 'no marker', read, { both: true });
@@ -254,6 +264,59 @@ async function cleared(repo, pid, id, read, settleMs) {
   log(`mod: submitted ${id}`);
   step({ step: 'submitted', kind: HANDOFF_KIND, item: id });
   return { act: 'submit', id, prompt: firstPrompt(items, repo) };
+}
+
+/**
+ * The items `/api/record?repo=` says would wake this directory's pilot. A read that marks nothing delivered, so
+ * the reply is left for the fresh context's own wait (L5).
+ */
+async function recordWakes(repo) {
+  const response = await deckFetch(`/api/record?repo=${encodeURIComponent(repo)}`, { method: 'GET', signal: deadline() });
+  if (!response.ok) {
+    await response.body?.cancel();
+    throw new Error(`the deck answered /api/record with ${response.status}`);
+  }
+  const wakes = (await bodyOf(response, '/api/record'))?.idle?.wakes;
+  return Array.isArray(wakes) ? wakes : [];
+}
+
+const gone = (why) => ({ act: 'gone', why });
+
+/**
+ * A let-go session's poll (idle-listen L5-L7). Only the session that posted the idle hand-off, while it is still
+ * the directory's open one: anything else is `gone`, which ends the poll. A typed prompt resolves it. A waking reply
+ * answers `clear` once, by the `wx` claim `wake-<id>`, and drops the idle mark so the lane picks the hand-off up.
+ */
+async function wake(repo, pid, id, typed, { read, wakes }) {
+  if (postedBy(pid) !== id) return gone(`${id} is not this session's`);
+  if (pickup(await read(), repo)?.id !== id) return gone(`${id} is closed or superseded`);
+  // Before the idle check: a poll's wake that won the claim just ahead of the typed turn has dropped the mark, and
+  // the mod, its let-go already ended, runs none of that wake's clear, so the hand-off is still to resolve.
+  if (typed) {
+    await resolve(id, 'taken by a typed prompt');
+    unmarkIdleHandoff(id);
+    log(`mod: typed ${id}`);
+    return gone(`${id} was taken by a typed prompt`);
+  }
+  if (!isIdleHandoff(id)) return none(`${id} is not let go`);
+  if ((await wakes(repo)).length === 0) return none('no reply wakes it');
+  if (!takeClaim(`wake-${id}`)) return none(`${id} is already woken`);
+  unmarkIdleHandoff(id);
+  log(`mod: woken ${id}`);
+  step({ step: 'woken', kind: HANDOFF_KIND, item: id });
+  return { act: 'clear', id };
+}
+
+/** One `deck_resolve`, whose answer is prose rather than JSON. */
+async function resolve(id, resolution) {
+  const response = await deckFetch('/api/tool', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ name: 'deck_resolve', arguments: { id, resolution } }),
+    signal: deadline(),
+  });
+  await response.body?.cancel();
+  if (!response.ok) throw new Error(`the deck answered deck_resolve with ${response.status}`);
 }
 
 /**
@@ -293,7 +356,7 @@ async function start(repo, pid) {
  * does not set it for a mod's process, so there it is only ever inherited from an outer session (F15).
  */
 export async function look(op, args = {}, deps = {}) {
-  const { read = openItems, now = Date.now, ppid = process.ppid, settleMs = SETTLE_MS } = deps;
+  const { read = openItems, now = Date.now, ppid = process.ppid, settleMs = SETTLE_MS, wakes = recordWakes } = deps;
   const repo = args.repo ?? listeningRepo(process.cwd());
   const pid = ppid;
   if (op === 'start') return start(repo, pid);
@@ -301,6 +364,7 @@ export async function look(op, args = {}, deps = {}) {
   if (!ITEM_ID.test(args.id ?? '')) return none(`${op} needs an item id`);
   if (op === 'cleared') return cleared(repo, pid, args.id, read, settleMs);
   if (op === 'unstarted' && UNSTARTED_WHY.includes(args.why)) return unstarted(repo, args.id, args.why, read);
+  if (op === 'wake') return wake(repo, pid, args.id, args.typed === true, { read, wakes });
   return none(`${op} is not a look`);
 }
 
@@ -311,6 +375,11 @@ function parse(argv) {
   const [op, ...rest] = argv;
   if (!OPS.includes(op)) return null;
   const args = {};
+  // `--typed` takes no value, and only `wake` takes it, last.
+  if (op === 'wake' && rest.at(-1) === '--typed') {
+    args.typed = true;
+    rest.pop();
+  }
   for (let i = 0; i < rest.length; i += 2) {
     const name = Object.hasOwn(FLAGS, rest[i]) ? FLAGS[rest[i]] : undefined;
     const value = rest[i + 1];
@@ -318,7 +387,7 @@ function parse(argv) {
     args[name] = value;
   }
   if (args.id !== undefined && !ITEM_ID.test(args.id)) return null;
-  if ((op === 'cleared' || op === 'unstarted') && args.id === undefined) return null;
+  if ((op === 'cleared' || op === 'unstarted' || op === 'wake') && args.id === undefined) return null;
   if (args.why !== undefined ? op !== 'unstarted' || !UNSTARTED_WHY.includes(args.why) : op === 'unstarted') return null;
   return { op, args };
 }
@@ -327,7 +396,7 @@ function parse(argv) {
 export async function main(argv, { out = (line) => process.stdout.write(`${line}\n`) } = {}) {
   const parsed = parse(argv);
   if (!parsed) {
-    process.stderr.write('usage: run-look.mjs <start|turn|cleared|unstarted> [--id itm_<hex>] [--why <text>]\n');
+    process.stderr.write('usage: run-look.mjs <start|turn|cleared|unstarted|wake> [--id itm_<hex>] [--why <text>] [--typed]\n');
     return 2;
   }
   let outcome;
