@@ -4,6 +4,7 @@
   "private": true,
   "type": "commonjs",
   "scripts": {
-    "test": "node --test \"spec/*.spec.js\""
+    "test": "node --test \"spec/*.spec.js\"",
+    "bench": "node bench.js"
   }
 }
