@@ -15,7 +15,7 @@ import { bearer } from '../hooks/lib/deck-secret.js';
 import { openFile } from './launch.mjs';
 import { sessionPid } from './leash.mjs';
 import { recordFields, recordTicket } from './runs.mjs';
-import { unpackBundle } from './store-bundle.mjs';
+import { MAX_BUNDLE_BYTES, unpackBundle } from './store-bundle.mjs';
 import { markGone, printable } from './store-gone.mjs';
 import { DECK_HOST, DECK_PORT } from './tools.mjs';
 
@@ -189,9 +189,6 @@ function readRunRecord(file) {
   if (typeof record.worktree !== 'string') throw new Error('worktree: a run record names its worktree');
   return record;
 }
-
-/** The most a seed bundle may weigh or open to: `pilot store import`'s own bound (portable-store L4). */
-const MAX_BUNDLE_BYTES = 256 * 1024 * 1024;
 
 /**
  * The bundle at `file` opened and held to `unpackBundle`'s checks, before any deck starts: a bad one throws naming

@@ -75,7 +75,7 @@ A deviation from expected behaviour whose cause is unknown and that the user wan
 slowness, a recurring failure, a process that keeps going wrong) is `pilot:pilot-problem-analyst`'s: you
 open none of its files and the explorer answers none of it. A fact lookup stays the explorer's, a
 feature with no deviation is grilling, a known cause is a ticket, a health sweep is the auditor's.
-Before spawning, `deck_read` `open: true, brief: true`: an open `report` titled `Analysis: …` means one
+Before spawning, `deck_read` `open: true, brief: true`: an open `report` with owner `problem-analyst` means one
 is running, so tell the user its id and spawn none, as for a `busy: <id>` it returns. The brief: the user's words, the repository, a
 logbook path in its scratchpad, the scratchpad, the live run's slice or `none`. On its completion
 notice, its state thread still open is yours: `deck_reply` it with `to: "pilot"`, then resolve it

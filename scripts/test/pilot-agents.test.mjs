@@ -240,6 +240,10 @@ test('the problem analyst preloads problem-analysis and spawns only its four rea
     spawnableTypes('pilot-problem-analyst').sort(),
     ['Explore', 'pilot:code-explorer', 'pilot:docs-lookup', 'pilot:pilot-explorer'],
   );
+  // Its Confirm step loads diagnosing-bugs with the Skill tool, which a tools list without
+  // `Skill` silently withholds (QA saw 0 Skill calls in 3 live runs).
+  const tools = fieldOf(analyst, 'tools').split(',').map((entry) => entry.trim());
+  assert.ok(tools.includes('Skill'), 'agents/pilot-problem-analyst.md must grant the Skill tool');
 });
 
 /**
