@@ -12,8 +12,14 @@
 const QUOTED = /`[^`\n]*`|"[^"\n]*"/g;
 const ASK_PHRASE = /\b(say so|tell me|let me know)\b/i;
 
-/** Whether one line asks: its last character outside code spans and quotes is `?`, or it carries an ask phrase. */
+// A Markdown blockquote line is someone else's words quoted (a problem analyst's state thread quotes the
+// user's report this way), so the whole line is what the report shows, never what it asks.
+// It is the honest-quoting convention, not a defence against a hostile author: a quoted span already passes.
+const BLOCKQUOTE = /^ {0,3}>/;
+
+/** Whether one line asks: it is no blockquote, and its last character outside code spans and quotes is `?` or it carries an ask phrase. */
 function asks(line) {
+  if (BLOCKQUOTE.test(line)) return false;
   const said = line.replace(QUOTED, ' ').trimEnd();
   return said.endsWith('?') || ASK_PHRASE.test(said);
 }

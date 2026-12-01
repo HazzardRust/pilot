@@ -112,6 +112,12 @@ function rootlessPaths(entries) {
   return found;
 }
 
+/**
+ * The most a bundle may weigh or open to (portable-store L4): far above a real store (its deck.json is about
+ * 6 MB), far below a string's limit. `pilot store import` and a `--seed-store` scratch deck both hold to it.
+ */
+export const MAX_BUNDLE_BYTES = 256 * 1024 * 1024;
+
 /** A root's name as the deck writes one and `--root` takes one. */
 export const ROOT_NAME = /^[A-Za-z0-9][A-Za-z0-9_-]*$/;
 const STORED_PATH = /^@([^/\\]*)\/(.*)$/s;

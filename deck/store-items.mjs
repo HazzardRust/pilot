@@ -159,6 +159,7 @@ export function postItem({ kind, title, body, author, longer, ...given }) {
   };
 
   const deck = readDeck();
+  refuseSecondAnalysis(deck.items, item);
   refuseOverOpenQuestions(deck, item);
   const ticket = ticketNamedBy(deck, item);
   if (kind === KIND_GATE1 && ticket) refuseUnmerged(deck.items, ticket);
@@ -177,6 +178,15 @@ export function postItem({ kind, title, body, author, longer, ...given }) {
   touchRuns(deck, item.repo);
   writeDeck(deck);
   return item;
+}
+
+/** An analyst's state thread is a report it posts (debugging-workflow A4). */
+const isAnalysis = (item) => item.kind === KIND_REPORT && item.author === 'problem-analyst';
+
+/** One problem analysis open per deck, in any repository (debugging-workflow L10): a second is refused naming the open one. */
+function refuseSecondAnalysis(items, item) {
+  const open = isAnalysis(item) ? items.find((each) => isAnalysis(each) && isOpen(each)) : undefined;
+  if (open) throw new DeckRefusal(`a problem analysis is already running: ${open.id} (${open.title}); one at a time`);
 }
 
 /** A walkthrough that concludes its ticket (yellow-never-idle L3): not blocking, posted by one of gate2's posters. */
