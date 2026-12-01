@@ -79,7 +79,9 @@ Before spawning, `deck_read` `open: true, brief: true`: an open `report` with ow
 is running, so tell the user its id and spawn none, as for a `busy: <id>` it returns. The brief: the user's words, the repository, a
 logbook path in its scratchpad, the scratchpad, the live run's slice or `none`. On its completion
 notice, its state thread still open is yours: `deck_reply` it with `to: "pilot"`, then resolve it
-`abandoned: <why>`.
+`abandoned: <why>`. A `no cause:` message's strategies table goes to the user as ticket proposals by
+the rule above (a `question` with `proposal: true`), a row at a time in ranked order, the next only when the
+one before ended without a cause; none is posted without the user's Yes.
 
 ## Your agent list, and why it is long
 
