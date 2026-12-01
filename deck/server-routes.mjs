@@ -57,8 +57,8 @@ import { noteCoPilotAgent } from './store-tickets.mjs';
 import { queueView } from './tickets.mjs';
 import { renderDeckPage, renderHomePage, renderThreadPage } from './ui/render.mjs';
 import { readUsage } from './usage.mjs';
-import { SCREENS, viewOf } from './view/index.mjs';
-import { readDeck } from './view/reads.mjs';
+import { SCREENS } from './view/index.mjs';
+import { viewReply } from './view-pool.mjs';
 import { seeThread } from './view/thread.mjs';
 
 import { deckUrl } from './tools.mjs';
@@ -200,7 +200,7 @@ async function route(request, response, open, start, land, exit, guard) {
     const asked = { screen, run: query.get('run'), all: query.get('all') === '1', ticket: query.get('ticket'), id: query.get('id') };
     // Reading a thread is seeing it, as `GET /thread/<id>` below: its notice clears before the read (S8).
     if (screen === 'thread') seeThread(asked.id, announceChange);
-    return sendJson(response, 200, viewOf(readDeck(), asked));
+    return viewReply(response, asked);
   }
 
   if (request.method === 'GET' && pathname.startsWith(THREAD_PATH)) {

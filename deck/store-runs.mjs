@@ -70,7 +70,7 @@ export function listItems() {
 
 /** How far the deck has counted, which is where a session starting now begins. */
 export function currentSeq() {
-  return seqOf(readDeck());
+  return seqOf(deckSnapshot()); // the shared parse: `/api/health` asks this per ping (deck-view-worker S4)
 }
 
 /**

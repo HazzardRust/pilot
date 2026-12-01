@@ -130,6 +130,8 @@ each Claude session spawns. Read the modules in this order, then the rest as the
 | `usage-switch.mjs` | the logging on/off switch file |
 | `usage.mjs` | how much of the context, five-hour and weekly allowance is gone |
 | `version.mjs` | `PLUGIN_VERSION`, read once from package.json, `isOlder`, `isVersion` and `ENGINES`; the only package.json read in the deck (daemon-lifecycle spec 3) |
+| `view-pool.mjs` | the view pool: `viewJson` and `viewReply` build `GET /api/view` on one worker thread, with the roster taken on main per job (deck-view-worker L1-L4) |
+| `view-worker.mjs` | the view pool's worker entry: a view request in, the view as JSON text out |
 | `wait-for.mjs` | `pilot wait-for`: a wait on a file for a matching line that ends by itself at a required deadline |
 | `wait.mjs` | `pilot wait`: what wakes an idle agent |
 | `walkthrough-shape.mjs` | checks a QA walkthrough is a look, not a script |

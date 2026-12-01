@@ -1,0 +1,282 @@
+{
+  "slug": "deck-view-worker",
+  "feature": "Deck view in a worker",
+  "ticket": "itm_8c7c61aa0bd5",
+  "branch": "feat/deck-view-worker",
+  "base": "feat/deck-ui-keyboard-speed",
+  "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-deck-view-worker",
+  "artefact": "docs/design/deck-view-worker/architecture.md",
+  "slices": [
+    {
+      "slice": "S1",
+      "state": "integrated",
+      "branch": "feat/deck-view-worker-s1",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-deck-view-worker-s1"
+    },
+    {
+      "slice": "S2",
+      "state": "integrated",
+      "after": [
+        "S1"
+      ],
+      "branch": "feat/deck-view-worker-s2",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-deck-view-worker-s2"
+    },
+    {
+      "slice": "S3",
+      "state": "integrated",
+      "after": [
+        "S1"
+      ],
+      "branch": "feat/deck-view-worker-s3",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-deck-view-worker-s3"
+    },
+    {
+      "slice": "S4",
+      "state": "integrated (added)",
+      "after": [
+        "S2",
+        "S3"
+      ],
+      "branch": "feat/deck-view-worker-s4",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-deck-view-worker-s4"
+    },
+    {
+      "slice": "Principles review",
+      "state": "done: 9 kept, fix round not started (paused)",
+      "after": [
+        "S4"
+      ]
+    },
+    {
+      "slice": "QA",
+      "state": "done: all bars pass at 2a0c043 (A3 400 MB, user's); checks green; gate2 is main's",
+      "after": [
+        "S4"
+      ],
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-deck-view-worker-qa"
+    },
+    {
+      "slice": "Fix round",
+      "state": "integrated (ff 12733484; base taken at d744df0a)",
+      "after": [
+        "Principles review"
+      ],
+      "branch": "feat/deck-view-worker-fix",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-deck-view-worker-fix"
+    }
+  ],
+  "findings": [
+    "kept: F1 simplify — delete view-pool.mjs:92-98 clone-failure try/catch; no input reaches it (-6)",
+    "kept: F2 simplify — one isFolded(item, behind) for status.mjs:499/511, the fold rule written once (0)",
+    "kept: F3 simplify — delete deck/test/shown-once.test.mjs, a tautological copy of the old shownOf; nothing-hidden and steps-in-previews pin shownOf (-44)",
+    "kept: F4 — test the needsWriter-after-retry 503 at view-pool.mjs:75 (+10)",
+    "kept: F5 — tests for worker build error and failing main readDeck in retry answering 500 (view-pool.mjs:62-63,76) (+16)",
+    "kept: F6 — S4.md Rewrite check line, healthOf/shownOf in its Interface, B5 kind; S4 rows in architecture §8 and §10 (+4 docs)",
+    "kept: N1 — retry path calls deckSnapshot() not readDeck() so pipelined jobs parse once (0)",
+    "kept: N2 — store-core.mjs:168 drop redundant if (!recovered) (0)",
+    "kept: N3 — GLOSSARY entries View pool / Store needs a writer with a GLOSSARY-LOG row; README 'view job' renamed 'view request' (+8)"
+  ],
+  "humanSteps": [
+    {
+      "text": "Stop leftover QA scratch decks from Deck UI: `pilot deck --stop 27132`; pid 2596 (port 4391) and the Rune window pid 27504 by hand."
+    }
+  ],
+  "next": "Ready for gate2: feat/deck-view-worker at 2a0c0434, trial clean at 2a0c043, checks green; main posts gate2 (surface false).",
+  "updatedAt": "2026-12-01T00:46:33.587Z",
+  "friction": [
+    {
+      "agent": "pilot-architect",
+      "what": "Prototype measured main, not the snapshot branch, so the ticket's 10 s figure was stale",
+      "evidence": "wk-common.mjs R = Projects/pilot; re-measure on 029dbeff gave ~0.5 s"
+    },
+    {
+      "agent": "pilot-architect",
+      "what": "Deck UI never measured views/s at 20 clients, so spec 4 had no baseline",
+      "evidence": "its notes.md has sequential medians only"
+    },
+    {
+      "agent": "pilot-architect",
+      "what": "Recommended question refused without a Research: line",
+      "evidence": "3 deck_post refusals, then reposted; pilot hit 1 more"
+    },
+    {
+      "agent": "pilot-architect",
+      "what": "Deck auto-closed every question at 20 min, so no answer was a user decision",
+      "evidence": "6 threads closed Assumed (no answer 20 min)"
+    },
+    {
+      "kind": "drain",
+      "what": "Auto-close replies arrive under a 'landing ended short' notice; needed a deck_read to tell a default from a user press",
+      "size": 2
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "slice selection deferred part of the suite (argv 38224 chars over 24000), so the archive-page regression only showed in the 9-min full test:quiet",
+      "evidence": "S1 report: 'deck/view-worker.mjs reaches no test, selection is 38224 characters of argv, over 24000'",
+      "size": 9
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "vocabulary guard red on the base: architecture.md:9 quoted the user's retired word",
+      "evidence": "scripts/test/vocabulary-guard.test.mjs 'the whole repository is clean' failed on docs/design/deck-view-worker/architecture.md:9"
+    },
+    {
+      "agent": "pilot:pilot-co-pilot",
+      "what": "first S1 integrate red on Rune live::a_stopped_daemon_is_said_and_a_restarted_one_comes_back, 'port 52045 is already held' on scratch restart; green on rerun (port collision with concurrent runs' suites)",
+      "evidence": "C:/Users/jrylk/.claude/pilot/logs/20261130T185443316Z-feat-deck-view-worker-s1.log:6427",
+      "size": 12
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "S3 reported a typescript-reviewer BLOCK verdict on the pre-fix diff with no second review, so integration waited on a re-review",
+      "evidence": "S3 report: 'Verdict: BLOCK. That verdict is on the pre-fix diff... no second review ran.'"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "the repo has no lint or type-check script; the gate is tests plus node --check",
+      "evidence": "S3 report Friction"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "test runner pattern runs every file under deck/test/fixtures as a test, so worker-only fixtures crashed on the main thread; one red gate run",
+      "evidence": "scripts/select-tests.mjs:25 'test/!(lib)/**/*'"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "the 800-line bar counts one more line than wc -l (800 vs 801)",
+      "evidence": "S2 report: wc -l read 800, deck/test/facades.test.mjs read 801 for store-core.mjs"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "scratch port 4391 already held by another run's scratch deck; three read-only GETs went to it by mistake",
+      "evidence": "S2 report: pid 2596 on 4391"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "S2's B3 needed a test seam on a module-level singleton the Interface lacked; one seam round trip",
+      "evidence": "useViewPool added to S2.md Interface"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "machine load variance: one bench round in five spikes; A/B needed 4-5 alternated rounds",
+      "evidence": "S4 B1 round 4 base 19.5 views/s, health 1066 ms"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "the bench kills its daemon outright, so --cpu-prof never writes; profiled via an inspector preload in NODE_OPTIONS",
+      "evidence": "S4 report Friction"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "S3's handed-over cost guesses (large string, worker GC) were both wrong; real causes were /api/health re-parsing the store and shownOf's O(n^2) sort",
+      "evidence": "S4 causes table: readDeck under currentSeq 2215 ms profiled; isBehind ~35% worker CPU"
+    },
+    {
+      "agent": "pilot:pilot-fundamentalist",
+      "what": "diff mutation (stryker via npx --yes) refused by the auto-mode classifier; mutation row has no result",
+      "evidence": "fundamentalist report §3: 'refused by the auto-mode permission classifier (Undermining Oversight)'"
+    },
+    {
+      "agent": "pilot:pilot-fundamentalist",
+      "what": "knip without a repo config reports 803 unused files; dead-code check unusable",
+      "evidence": "fundamentalist report §3"
+    },
+    {
+      "agent": "pilot:pilot-qa",
+      "what": "pilot worktrees add exited 1 'found 2 new trees, not one; untagged'; tree exists untagged",
+      "evidence": "QA start message"
+    },
+    {
+      "agent": "pilot:pilot-qa",
+      "what": "the bench reads RSS only after home views; one archive view (4.2 MB JSON) takes the tip to 349-361 MB vs 235 on base",
+      "evidence": "QA report RSS note"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "fix worktree had no node_modules; first gate run failed until npm ci",
+      "evidence": "fix round report Friction"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "S2's 'a hung worker is cut off at the timeout' failed once in the selection, 9/9 alone: timing flake under load",
+      "evidence": "fix round gate 821 pass 1 fail; view-pool-failure.test.mjs alone 9/0"
+    },
+    {
+      "agent": "pilot:pilot-co-pilot",
+      "what": "the paused QA agent could not be resumed after main's context reset ('No transcript found'); a fresh QA was spawned with the previous one's state",
+      "evidence": "SendMessage to the first QA agent: could not be resumed"
+    },
+    {
+      "agent": "pilot:pilot-qa",
+      "what": "the glossary test pins a term count that CI's selection does not run; fix round added 2 terms, red only in local test:quiet (third time)",
+      "evidence": "scripts/test/glossary.test.mjs 95 -> 97 at 2a0c0434; CI green at d744df0a"
+    },
+    {
+      "agent": "pilot:pilot-qa",
+      "what": "the bench reads no archive RSS; a separate probe was needed for A3's archive bar",
+      "evidence": "QA finishing report"
+    },
+    {
+      "agent": "pilot:pilot-qa",
+      "what": "archive dumps include the daemon's own log/memory rows, so a raw diff never matches",
+      "evidence": "QA finishing report"
+    }
+  ],
+  "tests": [
+    {
+      "where": "integrate",
+      "branch": "feat/deck-view-worker",
+      "sha": "d1b4918cb1f7dbd0dcd0523c8eac00d884333663",
+      "scope": "full suite: deck/view-worker.mjs reaches no test",
+      "exit": 1,
+      "minutes": 8.58,
+      "at": "2026-11-30T19:03:17.914Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/deck-view-worker",
+      "sha": "d1b4918cb1f7dbd0dcd0523c8eac00d884333663",
+      "scope": "full suite: deck/view-worker.mjs reaches no test",
+      "exit": 0,
+      "minutes": 8.51,
+      "at": "2026-11-30T19:12:28.016Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/deck-view-worker",
+      "sha": "48045c7749478d35b49597c014c56df3c9d6bb2f",
+      "scope": "full suite: scripts/bench-deck.mjs reaches no test",
+      "exit": 0,
+      "minutes": 11.41,
+      "at": "2026-11-30T19:35:17.574Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/deck-view-worker",
+      "sha": "fef5bcf2b94400d75c4f32bca0056d436576b052",
+      "scope": "full suite: selection is 42316 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 8.58,
+      "at": "2026-11-30T19:50:12.203Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/deck-view-worker",
+      "sha": "8d4f0cee4f747526caec2fbe40568dbee9522827",
+      "scope": "full suite: scripts/bench-deck.mjs reaches no test",
+      "exit": 0,
+      "minutes": 8.71,
+      "at": "2026-11-30T20:40:36.268Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/deck-view-worker",
+      "sha": "e4933f73624ef293aeaddaa04b5925d030e59c1c",
+      "scope": "selected 72 of 717 test files since 1273348",
+      "exit": 0,
+      "minutes": 2.98,
+      "at": "2026-12-01T00:08:54.862Z"
+    }
+  ]
+}

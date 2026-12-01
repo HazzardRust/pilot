@@ -354,6 +354,14 @@ _Avoid_: Period, bucket, tick
 The deck's parsed store, deep-frozen and shared by the view and every parked wait; parsed again only when the file's identity changes.
 _Avoid_: Snapshot (the status line's usage state), cache
 
+**View pool**:
+The deck's one worker thread that builds each `GET /api/view` request off the main thread, answering 503 when it stops or hangs.
+_Avoid_: Thread pool, view job
+
+**Store needs a writer**:
+What the view pool's read-only worker reports for a store that needs a migration or a recovery; main does the write once and the view request goes again once.
+_Avoid_: Read-only error
+
 **Echo**:
 A reply the Rune deck shows in its thread the moment it is sent, before the daemon has stored it.
 _Avoid_: Optimistic reply, pending reply

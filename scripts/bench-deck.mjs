@@ -3,11 +3,20 @@
  * The deck's speed bench (deck-ui-keyboard-speed spec 4, L6): the three numbers of spec 4 off one run,
  * so a before and an after are measured the same way rather than timed by hand.
  *
- *   node scripts/bench-deck.mjs --store <deck.json> [--waits 5] [--runs 5]
- *   -> view <ms>  reply <ms>  press-to-refetch <ms>  parses/change <n>
+ *   node scripts/bench-deck.mjs --store <deck.json> [--waits 5] [--runs 5] [--clients 20] [--root <tree>]
+ *   -> view <ms>  reply <ms>  press-to-refetch <ms>  parses/change main=<n> worker=<n>
+ *   -> with --clients: clients <n>  views/s <median>  worst health <ms>  worst 401 <ms>  rss <MB>
  *
  * `--store` is only ever read: it is copied (with the `machine.json` beside it, if any) into a temp
- * directory, and a daemon from this tree is started on that copy, on a free port, never the user's 4321.
+ * directory, and a daemon is started on that copy, on a free port, never the user's 4321. The daemon
+ * is `deck/daemon.mjs` of `--root` (default: this tree), so one bench measures a before tree and an
+ * after tree the same way (deck-view-worker L8). The tree must honour `PILOT_DECK_DIR` and
+ * `PILOT_DECK_PORT`, or its daemon would run on the user's own store and port.
+ *
+ * `--clients n` adds the concurrent bench (deck-view-worker spec 2 and 4): 3 reps of n views fired at
+ * once, while `/api/health` and an unauthorised `/api/view` (a 401) are pinged one after another
+ * throughout. views/s is the median of the reps' n / elapsed; worst health and worst 401 the slowest
+ * ping over all reps; rss the largest `/api/health` rss read after each rep.
  * Every landing in the copy is dropped first, so the scratch daemon starts none on a real repository.
  * `--waits` waits are parked on a repository no reply names, so each change wakes them without
  * answering them. Each run is one reply on the copy's first chat, pressed as the Rune deck does:
@@ -15,7 +24,9 @@
  *
  * view is the median `GET /api/view?screen=home`; reply the median `POST /reply`; press-to-refetch
  * the median from the press to the refetched view; parses/change the median count of `deck.json`
- * reads the view and the waits made per change (a preload counts reads whose stack runs through the
+ * reads the view and the waits made per change, on the main thread and in the view worker apart, since
+ * each holds its own snapshot (deck-view-worker L5). A worker inherits the preload through `execArgv`,
+ * and a tree without a worker prints worker=0. (A preload counts reads whose stack runs through the
  * view's reads, `repliesSince` or the shared store snapshot; every other read is counted on a line of its
  * own, and `BENCH_DECK_TRACE=1` prints each read's callers). The daemon is stopped by its pid and the
  * copy removed.
@@ -28,35 +39,44 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const DAEMON = fileURLToPath(new URL('../deck/daemon.mjs', import.meta.url));
+const THIS_TREE = fileURLToPath(new URL('..', import.meta.url));
 const PARSE_MARK = 'bench-deck-parse';
 const OTHER_MARK = 'bench-deck-other-read';
 const READER = /view[\\/]reads\.mjs|repliesSince|store-snapshot\.mjs/;
+const REPS = 3;
 
-// Loaded into the daemon with --import: marks every read of deck.json a view or a wait made.
+// Loaded into the daemon with --import: marks every read of deck.json a view or a wait made, and the
+// thread that made it.
 const PRELOAD = `import fs from 'node:fs';
+import { isMainThread } from 'node:worker_threads';
 Error.stackTraceLimit = 60;
 const open = fs.openSync;
+const thread = isMainThread ? 'main' : 'worker';
 fs.openSync = function (file, flags, ...rest) {
   // The callers only: the first frame is this module, whose data: URL spells out the pattern itself.
   const callers = String(file).endsWith('deck.json') && (flags === undefined || flags === 'r') ? new Error().stack.split('\\n').slice(2).join('\\n') : '';
-  if (callers) process.stderr.write(${READER}.test(callers) ? '${PARSE_MARK}\\n' : '${OTHER_MARK}\\n');
+  if (callers) process.stderr.write(${READER}.test(callers) ? '${PARSE_MARK} ' + thread + '\\n' : '${OTHER_MARK}\\n');
   if (callers && process.env.BENCH_DECK_TRACE) process.stderr.write('DBG ' + callers.split('\\n').slice(0, 8).map((s) => s.trim().split(' (')[0]).join(' < ') + '\\n');
   return open.call(this, file, flags, ...rest);
 };`;
 
 function argsOf(argv) {
-  const given = { waits: 5, runs: 5 };
+  const given = { waits: 5, runs: 5, clients: 0, root: THIS_TREE };
   for (let at = 0; at < argv.length; at += 2) {
     const [flag, value] = [argv[at], argv[at + 1]];
-    if (flag === '--store') given.store = value;
-    else if (flag === '--waits' || flag === '--runs') given[flag.slice(2)] = Number(value);
+    if (value === undefined) throw new Error(`${flag} takes a value`);
+    if (flag === '--store' || flag === '--root') given[flag.slice(2)] = value;
+    else if (flag === '--waits' || flag === '--runs' || flag === '--clients') given[flag.slice(2)] = Number(value);
     else throw new Error(`unknown flag ${flag}`);
   }
-  if (typeof given.store !== 'string') throw new Error('usage: node scripts/bench-deck.mjs --store <deck.json> [--waits 5] [--runs 5]');
+  if (typeof given.store !== 'string') throw new Error('usage: node scripts/bench-deck.mjs --store <deck.json> [--waits 5] [--runs 5] [--clients 20] [--root <tree>]');
   if (!Number.isInteger(given.waits) || given.waits < 0 || !Number.isInteger(given.runs) || given.runs < 1) {
     throw new Error('--waits is a whole number from 0 and --runs from 1');
   }
+  if (!Number.isInteger(given.clients) || given.clients < 0 || given.clients > 200) throw new Error('--clients is a whole number from 0 to 200');
+  // --root names a pilot checkout; only its deck/daemon.mjs is run, as a file, never through a shell.
+  given.daemon = path.join(path.resolve(given.root), 'deck', 'daemon.mjs');
+  if (!fs.statSync(given.daemon, { throwIfNoEntry: false })?.isFile()) throw new Error(`--root ${given.root} holds no deck/daemon.mjs`);
   return given;
 }
 
@@ -91,17 +111,62 @@ function copyStore(store) {
   return { dir, chat: chat.id, items: deck.items.length };
 }
 
+/**
+ * REPS reps of `clients` views fired at once, with `/api/health` and an unauthorised view pinged one
+ * after another, each on its own loop, until the rep's views are all in. Every ping must answer its
+ * expected status, or the bench fails rather than timing an error.
+ */
+async function underLoad(base, headers, clients) {
+  const view = `${base}/api/view?screen=home`;
+  const ping = async (url, status, init) => {
+    const start = performance.now();
+    // A wedged daemon fails the bench rather than hanging it.
+    const response = await fetch(url, { ...init, signal: AbortSignal.timeout(30_000) });
+    await response.arrayBuffer();
+    if (response.status !== status) throw new Error(`${url} answered ${response.status}, not ${status}`);
+    return performance.now() - start;
+  };
+  const rates = [];
+  let [health, unauthorised, rss] = [0, 0, 0];
+  for (let rep = 0; rep < REPS; rep += 1) {
+    let loading = true;
+    const pinging = async (url, status, init) => {
+      let worst = 0;
+      while (loading) worst = Math.max(worst, await ping(url, status, init));
+      return worst;
+    };
+    // Settled from the start, so a ping that fails while the views load is no unhandled rejection.
+    const pinged = Promise.allSettled([pinging(`${base}/api/health`, 200), pinging(view, 401)]);
+    const start = performance.now();
+    const views = Promise.all(Array.from({ length: clients }, () => ping(view, 200, { headers })));
+    const [loaded] = await Promise.allSettled([views]);
+    const elapsed = performance.now() - start;
+    loading = false;
+    const settled = await pinged;
+    const failed = [loaded, ...settled].find((each) => each.status === 'rejected');
+    if (failed) throw failed.reason;
+    rates.push(clients / (elapsed / 1000));
+    const [worstHealth, worstUnauthorised] = settled.map((each) => each.value);
+    health = Math.max(health, worstHealth);
+    unauthorised = Math.max(unauthorised, worstUnauthorised);
+    const reading = await (await fetch(`${base}/api/health`, { signal: AbortSignal.timeout(30_000) })).json();
+    if (!Number.isInteger(reading.rss)) throw new Error(`/api/health carried no rss: ${JSON.stringify(reading)}`);
+    rss = Math.max(rss, reading.rss);
+  }
+  return { rate: median(rates), health, unauthorised, rss };
+}
+
 async function main() {
-  const { store, waits, runs } = argsOf(process.argv.slice(2));
+  const { store, waits, runs, clients, daemon: entry } = argsOf(process.argv.slice(2));
   const { dir, chat, items } = copyStore(store);
   const port = await freePort();
   const base = `http://127.0.0.1:${port}`;
-  const daemon = spawn(process.execPath, ['--import', `data:text/javascript,${encodeURIComponent(PRELOAD)}`, DAEMON], {
+  const daemon = spawn(process.execPath, ['--import', `data:text/javascript,${encodeURIComponent(PRELOAD)}`, entry], {
     env: { ...process.env, PILOT_DECK_DIR: dir, PILOT_DECK_PORT: String(port), PILOT_DECK_NO_OPEN: '1' },
     stdio: ['ignore', 'ignore', 'pipe'],
     windowsHide: true,
   });
-  let parses = 0;
+  const parses = { main: 0, worker: 0 };
   let others = 0;
   let errors = '';
   let partial = '';
@@ -110,7 +175,8 @@ async function main() {
     const lines = (partial + chunk).split('\n');
     partial = lines.pop();
     for (const line of lines.map((each) => each.trim())) {
-      if (line === PARSE_MARK) parses += 1;
+      if (line === `${PARSE_MARK} main`) parses.main += 1;
+      else if (line === `${PARSE_MARK} worker`) parses.worker += 1;
       else if (line === OTHER_MARK) others += 1;
       else if (line.startsWith('DBG')) console.log(line);
       else if (line !== '') errors += `${line}\n`;
@@ -167,10 +233,10 @@ async function main() {
 
     const replies = [];
     const presses = [];
-    const perChange = [];
+    const perChange = { main: [], worker: [] };
     const otherPerChange = [];
     for (let run = 0; run < runs; run += 1) {
-      const [counted, otherCounted] = [parses, others];
+      const [counted, otherCounted] = [{ ...parses }, others];
       const changed = new Promise((resolve) => {
         pending = resolve;
       });
@@ -182,14 +248,19 @@ async function main() {
       await timed(view);
       presses.push(performance.now() - start);
       await sleep(750); // every wait has read the change before the next press
-      perChange.push(parses - counted);
+      perChange.main.push(parses.main - counted.main);
+      perChange.worker.push(parses.worker - counted.worker);
       otherPerChange.push(others - otherCounted);
     }
 
     const ms = (value) => Math.round(value);
-    console.log(`store ${path.basename(store)}: ${items} items, ${(fs.statSync(store).size / 1e6).toFixed(2)} MB; ${waits} waits, ${runs} runs`);
-    console.log(`view ${ms(median(views))}  reply ${ms(median(replies))}  press-to-refetch ${ms(median(presses))}  parses/change ${median(perChange)}`);
+    console.log(`store ${path.basename(store)}: ${items} items, ${(fs.statSync(store).size / 1e6).toFixed(2)} MB; ${waits} waits, ${runs} runs; daemon ${entry}`);
+    console.log(`view ${ms(median(views))}  reply ${ms(median(replies))}  press-to-refetch ${ms(median(presses))}  parses/change main=${median(perChange.main)} worker=${median(perChange.worker)}`);
     console.log(`other store reads/change ${median(otherPerChange)} (the reply's own writer and the daemon's change hooks; BENCH_DECK_TRACE=1 names each)`);
+    if (clients > 0) {
+      const { rate, health, unauthorised, rss } = await underLoad(base, headers, clients);
+      console.log(`clients ${clients}  views/s ${rate.toFixed(1)}  worst health ${ms(health)}  worst 401 ${ms(unauthorised)}  rss ${Math.round(rss / 1024 / 1024)}`);
+    }
   } finally {
     for (const hangup of hangups) hangup.abort();
     daemon.kill();
