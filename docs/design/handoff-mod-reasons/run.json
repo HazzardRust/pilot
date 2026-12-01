@@ -1,0 +1,139 @@
+{
+  "slug": "handoff-mod-reasons",
+  "feature": "Hand-off mod says why",
+  "ticket": "itm_9fa427b84f51",
+  "branch": "feat/handoff-mod-reasons",
+  "base": "hazzardrust-pilot",
+  "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-handoff-mod-reasons",
+  "artefact": "docs/design/handoff-mod-reasons/architecture.md",
+  "slices": [
+    {
+      "slice": "S1",
+      "state": "pushed ad53e93; re-review: verdicts and evidence lost with former co-pilot",
+      "branch": "slice/handoff-mod-reasons-s1"
+    },
+    {
+      "slice": "S2",
+      "state": "pushed 11b1374; re-review: verdicts and evidence lost with former co-pilot",
+      "branch": "slice/handoff-mod-reasons-s2"
+    },
+    {
+      "slice": "S3",
+      "state": "pushed 6893db6; re-review: verdict and evidence lost with former co-pilot",
+      "after": [
+        "S1"
+      ],
+      "branch": "slice/handoff-mod-reasons-s3"
+    }
+  ],
+  "next": "Co-pilot a15664967b209aea8: 5 fresh reviewers re-deriving Reviewed-by verdicts and Evidence rows (none found verbatim in run.json, deck thread or commits); then integrate S1, S2, S3 onto 3da5629, fundamentalist, fix round, QA.",
+  "updatedAt": "2026-12-01T00:48:48.554Z",
+  "friction": [
+    {
+      "agent": "pilot-architect",
+      "what": "pilot tickets timed out against a slow deck",
+      "evidence": "2 timeouts; curl /health 2.2-11.3 s at ~13:20Z; pilot wait also timed out twice in the pilot"
+    },
+    {
+      "agent": "pilot-architect",
+      "what": "No single doc of the mod host's $ API",
+      "evidence": "inferred from hooks/test/lib/mod-host.mjs and handoff-mod.mjs"
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "cannot record a seam change in the owning slice file: no Edit/Write tool, and the Bash hook refuses a heredoc edit of a tracked file",
+      "evidence": "PreToolUse:Bash hook refused append to slices/S2.md; ToolSearch select:Edit,Write found none. Seam (S2 never-answers stop row runs 3 stops) recorded in the hand-back instead"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "pilot worktrees add --run found 2 new trees, not one; the S1 tree may be untagged for the run",
+      "evidence": "printed: found 2 new trees, not one; the tree, if added, is untagged"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "S2 Prohibited line (no edited existing assertion) contradicts spec 5/7 on deck-client.test.js:170; every implementer would hit the same stop-and-ask",
+      "evidence": "one question to co-pilot, answered as a seam change (never-answers row runs three stops)"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "pilot test log redirected into the scratchpad came back 0 bytes though wait-for matched GATE-END",
+      "evidence": "reran with the log beside the worktree"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "unwritable-claims fixture: claims-as-file gives EEXIST on Windows, read as already said",
+      "evidence": "switched to .claude-is-a-file (ENOTDIR)"
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "pilot integrate refuses every slice on the pre-existing red base CI",
+      "evidence": "NOT integrated slice/handoff-mod-reasons-s1: checks red at 2b432a0: gate (windows-latest), gate (macos-latest), gate (ubuntu-latest)"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "S3 context summarised before its worktree existed; re-checked branches and worktrees",
+      "evidence": "S3 report"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "one wasted gate run, batched with an edit that failed for an unread file",
+      "evidence": "about 0.6 min, S3 report"
+    }
+  ],
+  "tests": [
+    {
+      "where": "implementer",
+      "branch": "slice/handoff-mod-reasons-s2",
+      "sha": "3ab46fdc3ab7a4e3b0c1598a9b534514ba2cbd8d",
+      "scope": "selected 64 of 707 test files since 2b432a0; deferred: selection is 39210 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 0.96,
+      "at": "2026-11-30T17:56:04.913Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/handoff-mod-reasons-s1",
+      "sha": "2b432a0c2945d967b3cdad8dfdda2bb4a6395014",
+      "scope": "selected 45 of 707 test files since 2b432a0",
+      "exit": 0,
+      "minutes": 0.65,
+      "at": "2026-11-30T17:56:51.216Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/handoff-mod-reasons-s1",
+      "sha": "ad53e93540341756eba8e224624a238a6cb8ed54",
+      "scope": "selected 45 of 707 test files since 2b432a0",
+      "exit": 0,
+      "minutes": 0.64,
+      "at": "2026-11-30T17:58:21.827Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/handoff-mod-reasons-s2",
+      "sha": "11b1374c954e1a731864109fb773707c2b9738ca",
+      "scope": "selected 64 of 707 test files since 2b432a0; deferred: selection is 39210 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 1.01,
+      "at": "2026-11-30T17:58:48.381Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/handoff-mod-reasons-s3",
+      "sha": "ad53e93540341756eba8e224624a238a6cb8ed54",
+      "scope": "selected 45 of 707 test files since 2b432a0",
+      "exit": 0,
+      "minutes": 0.62,
+      "at": "2026-11-30T18:02:55.500Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/handoff-mod-reasons-s3",
+      "sha": "ad53e93540341756eba8e224624a238a6cb8ed54",
+      "scope": "selected 45 of 707 test files since 2b432a0",
+      "exit": 0,
+      "minutes": 0.53,
+      "at": "2026-11-30T18:03:56.109Z"
+    }
+  ]
+}
