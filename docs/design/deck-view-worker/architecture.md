@@ -21,7 +21,7 @@ The daemon builds each view on its main thread, so while views are being built e
 | 1 | `GET /api/view` is built on a worker thread. The main thread runs no `viewOf` and parses no store for it. | A test: after a write, the view shows the write, and the main thread's `snapshotParses()` has not moved. | 0 main-thread parses across 5 views |
 | 2 | While views are being built, a cheap request answers at once. *practitioner: a Node performance engineer, who measures tail latency over real HTTP rather than event-loop delay* | `scripts/bench-deck.mjs --clients 20` on a copy of the real store: 20 concurrent views, 3 reps, pinging `/api/health` and an unauthorised `/api/view` (401) throughout. | worst health and worst 401 ≤ 100 ms (today 477 / 514 ms) |
 | 3 | A write, or an agent heartbeat or a parked wait, that has been acknowledged shows in the next view. Nothing is stale. | A test: post an item, note an agent, then fetch the view. Repeat 100 rounds. | 100 / 100 |
-| 4 | View throughput is no worse than the snapshot alone, and memory is bounded. *practitioner: the same engineer, who benches before and after on one machine in one sitting* | The same bench, `--root` on the base tree, then on the feat tree. RSS is read from `/api/health` after the 20 views. | views/s median ≥ 0.95 × before (before: 35.4-40.4, median 37.1); RSS ≤ 350 MB (A3, the user's; in-process 179 MB) |
+| 4 | View throughput is no worse than the snapshot alone, and memory is bounded. *practitioner: the same engineer, who benches before and after on one machine in one sitting* | The same bench, `--root` on the base tree, then on the feat tree. RSS is read from `/api/health` after the 20 views. | views/s median ≥ 0.95 × before (before: 35.4-40.4, median 37.1); RSS ≤ 400 MB, after the 20 views and after an archive view (A3, the user's; in-process 179 MB) |
 | 5 | A worker that dies or hangs does not take the deck down. | A test kills the worker mid-build. A second test runs a worker that never answers. | each request: a 503 JSON `{error}` within 1 s of the death, or within the build timeout for a hang; then the next view is 200 |
 | 6 | The worker reads the store directory the daemon is using right now, not the one it had when the worker started. | A test: two temp decks, one after the other in one process, each view shows only its own items. | 2 / 2 |
 | 7 | The worker never keeps a process alive. | `npm run test:quiet` exits by itself. A test closes the server after a view and the process ends. | exit 0, no timeout |
@@ -95,7 +95,7 @@ The run's ADR is `docs/adr/NNNN-deck-view-worker.md` (L1-L7), written by S1.
 - **A2 Only `/api/view` moves** (`itm_31963d8ce0d4`). The HTML deck's `/` and `/items` keep building on main. Tradeoff: an open HTML deck page can still hold a ping up for about 30-50 ms per build. Rejected: moving the HTML pages too, about one more slice in the render path and a 799-line file.
   Closed by the deck as "Assumed: Rune view only (no answer 20 min)"; not the user's word.
   Verdict: stands — the ticket's bench and bars are all on /api/view, the Rune deck's route; queued tickets touch other surfaces
-- **A3 RSS cap of 350 MB** after 20 home views, as spec 4 words it (`itm_a2c4315a655d`; the bar was first assumed at 300 MB). The measured in-process figure is 179 MB.
+- **A3 RSS ≤ 400 MB, user's (`itm_ad810249bdfb`)** after 20 home views, as spec 4 words it, and after an archive view too, which is now inside the bar (`itm_a2c4315a655d`; the bar was first assumed at 300 MB, then 350 MB). The measured in-process figure is 179 MB.
   Decided by the user, `itm_ad810249bdfb`; replaces "Closed by the deck as Assumed".
   Known, not a bar: one archive view (4.2 MB JSON) peaks at 349-361 MB on the tip against 235-236 MB on the base.
   Verdict: stands — the user's bar
@@ -136,7 +136,7 @@ QA, on a scratch deck from the feat worktree (a copy of `~/.claude/pilot/deck.js
 
 1. Rune pointed at the scratch deck draws the home, thread, items and archive screens as the base build does, including the agents pane with a live agent (1, 3).
 2. Reply in Rune: the reply shows on the next refetch (3).
-3. `node scripts/bench-deck.mjs --store <copy> --clients 20 --root <base tree>`, then with `--root <feat tree>`: worst health and worst 401 ≤ 100 ms; views/s ≥ 0.95 × before; RSS ≤ 350 MB (2, 4).
+3. `node scripts/bench-deck.mjs --store <copy> --clients 20 --root <base tree>`, then with `--root <feat tree>`: worst health and worst 401 ≤ 100 ms; views/s ≥ 0.95 × before; RSS ≤ 400 MB, and again after one archive view (2, 4).
 4. Kill the worker during a build (the S2 test, run on its own): one 503, and Rune's next refetch draws (5).
 5. `npm run test:quiet` exits by itself (6, 7).
 
