@@ -1,0 +1,433 @@
+{
+  "slug": "deck-ui-keyboard-speed",
+  "feature": "Deck UI: keyboard, overflow, speed",
+  "ticket": "itm_5af1c841b6bc",
+  "branch": "feat/deck-ui-keyboard-speed",
+  "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-deck-ui-keyboard-speed",
+  "artefact": "docs/design/deck-ui-keyboard-speed/architecture.md",
+  "slices": [
+    {
+      "slice": "S1 The view and the waits read one parsed store",
+      "state": "integrated",
+      "branch": "feat/deck-ui-keyboard-speed-s1",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-deck-ui-keyboard-speed-s1"
+    },
+    {
+      "slice": "S2 A sent reply shows at once",
+      "state": "integrated",
+      "branch": "feat/deck-ui-keyboard-speed-s2",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-deck-ui-keyboard-speed-s2"
+    },
+    {
+      "slice": "S3 Enter presses the focused control, and its ring draws whole",
+      "state": "integrated",
+      "branch": "feat/deck-ui-keyboard-speed-s3",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-deck-ui-keyboard-speed-s3"
+    },
+    {
+      "slice": "S4 Long lines end in \"…\", by a written rule",
+      "state": "integrated",
+      "branch": "feat/deck-ui-keyboard-speed-s4",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-deck-ui-keyboard-speed-s4"
+    },
+    {
+      "slice": "S5 Hide all closing reports in the Rune deck",
+      "state": "integrated",
+      "branch": "feat/deck-ui-keyboard-speed-s5",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-deck-ui-keyboard-speed-s5"
+    },
+    {
+      "slice": "S6 Hide all closing reports in the HTML deck",
+      "state": "integrated",
+      "branch": "feat/deck-ui-keyboard-speed-s6",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-deck-ui-keyboard-speed-s6"
+    },
+    {
+      "slice": "S7 A reply writes in one read (added)",
+      "state": "integrated",
+      "after": [
+        "S1"
+      ],
+      "branch": "feat/deck-ui-keyboard-speed-s7",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-deck-ui-keyboard-speed-s7"
+    },
+    {
+      "slice": "S8 The launch test and the CLI agree on the Rune deck (added)",
+      "state": "integrated",
+      "branch": "feat/deck-ui-keyboard-speed-s8",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-deck-ui-keyboard-speed-s8"
+    },
+    {
+      "slice": "S9 Tests fetch no Rune binary (added)",
+      "state": "integrated",
+      "after": [
+        "S8 The launch test and the CLI agree on the Rune deck (added)"
+      ],
+      "branch": "feat/deck-ui-keyboard-speed-s9",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-deck-ui-keyboard-speed-s9"
+    },
+    {
+      "slice": "fundamentalist",
+      "state": "done: 6 findings, 5 nits, 1 consider; 11 kept, 1 dropped",
+      "after": [
+        "S3 Enter presses the focused control, and its ring draws whole",
+        "S6 Hide all closing reports in the HTML deck",
+        "S9 Tests fetch no Rune binary (added)"
+      ]
+    },
+    {
+      "slice": "fix JS findings",
+      "state": "integrated",
+      "after": [
+        "fundamentalist"
+      ],
+      "branch": "feat/deck-ui-keyboard-speed-fix-js",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-deck-ui-keyboard-speed-fix-js"
+    },
+    {
+      "slice": "fix F3 echo",
+      "state": "integrated",
+      "after": [
+        "fundamentalist"
+      ],
+      "branch": "feat/deck-ui-keyboard-speed-fix-rs",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-deck-ui-keyboard-speed-fix-rs"
+    },
+    {
+      "slice": "security review",
+      "state": "APPROVE; no finding introduced by this diff",
+      "after": [
+        "fundamentalist"
+      ]
+    },
+    {
+      "slice": "QA",
+      "state": "walkthrough itm_dec15c28306e posted; 3 fixes pushed, feat at 056f815b; Differences itm_0719035d4953 open",
+      "after": [
+        "fix JS findings",
+        "fix F3 echo"
+      ],
+      "branch": "qa/deck-ui-keyboard-speed",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-qa-deck-ui-keyboard-speed"
+    }
+  ],
+  "findings": [
+    "kept: QA spec 2 missed at 800 px: strip wraps between tabs, each tab keeps its bounded .truncate() (L4), 686e0976",
+    "kept: QA Hide all heads the reports list in both decks, 5cc67702",
+    "kept: QA refusal reason drawn above Reply, 887d19b6"
+  ],
+  "next": "walkthrough itm_dec15c28306e and Differences itm_0719035d4953 wait on the user; QA (pilot-qa) owns the thread; then gate2",
+  "updatedAt": "2026-11-30T13:27:37.086Z",
+  "friction": [
+    {
+      "kind": "drain",
+      "what": "hand-off mod did not clear after pilot handoff; no log line in wrapper.log; pilot traced run-look.mjs by hand past the context mark",
+      "size": 8
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "S7: S1's claim that writeDeck dominated was untested; the profile put ~1.17 s/reply in announceChange (armHandoffs 8 reads ~790 ms, waits' uncached realpath of removed worktrees ~440 ms)",
+      "evidence": "--cpu-prof of the daemon under the bench, base fc3ca455"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "S7: the bench kills the daemon on Windows, so --cpu-prof writes nothing; a scratchpad copy stopping via a stop file was needed",
+      "evidence": "scratchpad/s7/bench-prof.mjs"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "S7: full gate 15 min with an empty log until the end; selection over argv limit",
+      "evidence": "'selection is 40473 characters of argv, over 24000; 15.08 min'"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "S7: bar (b) is wall-clock on a shared machine; timings swung 3-5x with other sessions at 100% CPU",
+      "evidence": "press-to-refetch 210 quiet vs 541-1116 loaded"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "S5: a live Rune shot of the reports pane took ~8 snap runs: each script run saves rail toggles and folds into the scratch prefs, and the reports panel is off by default under Chat and Status",
+      "evidence": "fixed by editing scratch rune-deck.json open_panels/folded_panels; ~15 min"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "S5: release build 7.7 min, first cargo test compile 3-4 min; 2-minute wait loops cost 4-5 calls per cargo run",
+      "evidence": "timings from the slice gate"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "S3: support::client_for takes support::ENV itself; locking first deadlocked and hung the test exe ~15 min",
+      "evidence": "fixed by building the client before locking"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "S3: cold cargo test >10 min; piping through tail leaves the output file empty until the end",
+      "evidence": "redirect to a file instead"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "S3: npm run test:quiet sat on 'gate: waiting for a slot' behind two other runs and was stopped",
+      "evidence": "slice touches no JS"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "S3: Rune --open takes screen=thread&id=..., Git Bash rewrites /thread/ without MSYS_NO_PATHCONV=1; --tree needs an output file",
+      "evidence": "probes during the look"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "S6: pilot deck and scratch.mjs daemons die with the launching shell under the Bash tool; node deck/daemon.mjs with PILOT_DECK_* as a background task stays up",
+      "evidence": "daemons died within seconds"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "S6: a tab's ?run= takes the Windows repo path, not the @home/ form stored in deck.json",
+      "evidence": "zero rows until the Windows path was used"
+    },
+    {
+      "agent": "pilot checks",
+      "what": "reports runs cancelled by a newer push (concurrency) as red",
+      "evidence": "checks red at abddf80; gh run list shows Gate 46384882858 and Rune deck 46384882697 conclusion cancelled"
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "S6 and S3 implementer reports, with their Reviewed-by and Evidence rows, were gone from the co-pilot's context before integration and could not be recovered (no TaskOutput, transcripts unreadable), so a fresh reviewer per slice was spawned to re-review and rerun the tests",
+      "evidence": "pushed S6 b39e879 and S3 ff90ea3 had no saved report; re-reviews S6 APPROVE (51/51 tests), S3 WARN (20 passed)"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "S8: launch.test's child pilot deck downloads the 29 MB Rune binary from GitHub whenever a pin is present, with no switch to stop it (rune-bin.mjs:9); finding where the binary came from took a while",
+      "evidence": "deck/rune/target/fetched/ in the feat worktree, written 19:17 during the integrate gate"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "S8: a hook refused a heredoc append to deck/testUtils.mjs; redone with Edit",
+      "evidence": "implementer report"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "S8: npm run test:quiet printed nothing for about 8 minutes until the end",
+      "evidence": "implementer report"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "S9: the reviewer ran beside the full gate, not before it, so its HIGH finding cost a second ~10 min gate",
+      "evidence": "first gate left deck/rune/target/fetched/pilot-deck-win32-x64.exe via secret-unprinted.test.mjs"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "S9: deck/rune/target/fetched is git-ignored, so a test's download leak shows only in ls, not git status",
+      "evidence": "implementer report"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "S3 look: the Rune --script key schema ({\"type\":\"key\",\"name\":\"Tab\"}) is documented only in the Rune crate README, not in this repo; \"key\" failed with unknown key",
+      "evidence": "rune README.md:2517; docs/OPERATING.md has no --snap/--script text"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "S3 look: no named focus target, so reaching Reply took 15 Tabs found by trial (3 extra snap rounds), and --crop takes only an element key",
+      "evidence": "snap-n10..n16.png in the co-pilot scratchpad"
+    },
+    {
+      "agent": "pilot:pilot-fundamentalist",
+      "what": "context compacted mid-pass; the evidence runner's table was lost and the one-spawn rule left diff coverage and mutation not run",
+      "evidence": "fundamentalist report, Tools table"
+    },
+    {
+      "agent": "pilot:pilot-fundamentalist",
+      "what": "check-slices exits 0 while printing format defects, so S7-S9 lacking Rewrite check/Misses lines passed unnoticed",
+      "evidence": "node check-slices.mjs docs/design/deck-ui-keyboard-speed/slices: exit 0"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "fix-js: a new worktree has no node_modules; the reviewer hit ERR_MODULE_NOT_FOUND for @modelcontextprotocol/sdk until npm ci",
+      "evidence": "fix-js report"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "fix-js: the 800-line facade bar and the glossary term count are tests in other files, found only by the 9-minute full gate",
+      "evidence": "facades.test.mjs (server-wait.mjs 801 lines), scripts/test/glossary.test.mjs 92 to 95"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "fix-js: pilot worktrees remove kept the red-then-green proof worktree as dirty; reverted and removed again",
+      "evidence": "fix-js report"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "fix-rs: a fresh worktree's cargo test fails 83 scratch-deck tests until npm ci, and each panic only says pilot deck --scratch failed",
+      "evidence": "ERR_MODULE_NOT_FOUND ... deck\\client.mjs in the gate log"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "fix-rs: Rune --snap Tabs sent during the home-to-thread crossfade land on the wrong control; starting them at t=3.0 worked",
+      "evidence": "first snap showed focus on the + tab"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "fix-rs: a context compaction mid-task left no record of progress; recovered from git status",
+      "evidence": "fix-rs report"
+    },
+    {
+      "agent": "pilot:pilot-qa",
+      "what": "no Chrome DevTools MCP tools in the session; QA wrote its own CDP driver",
+      "evidence": "ToolSearch +chrome-devtools found none; cdp.mjs in the scratchpad"
+    },
+    {
+      "agent": "pilot:pilot-qa",
+      "what": "Rune --open run= needs the raw path; a URL-encoded run=C%3A... opened the overview",
+      "evidence": "QA report"
+    },
+    {
+      "agent": "pilot:pilot-qa",
+      "what": "the scratch deck's timers auto-assume copied questions, so counts drift between probes",
+      "evidence": "Overview 14 to 8 during the pass"
+    },
+    {
+      "agent": "pilot:pilot-qa",
+      "what": "QA hit its context advisory after the read-only pass, before the fixes",
+      "evidence": "234k subagent tokens, 148 tool uses"
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "co-pilot paused at its own 225k advisory after QA's pass",
+      "evidence": "hook notice at 226k"
+    },
+    {
+      "agent": "pilot:pilot-qa",
+      "what": "red-proof worktree shared CARGO_TARGET_DIR, leaving a stale build; 3 new tests failed at the fixed code until sources were touched",
+      "evidence": "cargo-gate.log 3 FAILED, passed after touch"
+    },
+    {
+      "agent": "pilot:pilot-qa",
+      "what": "pilot deck --help is not a help flag: it opened a Rune window against the user's deck on 4321",
+      "evidence": "'The deck is up at http://127.0.0.1:4321'"
+    },
+    {
+      "agent": "pilot:pilot-qa",
+      "what": "first red test ran before edits finished and proved nothing; red re-proved in a detached worktree",
+      "evidence": "red.log ok 3/3; red2.log 3 FAILED"
+    },
+    {
+      "agent": "pilot:pilot-qa",
+      "what": "JS gate ran the full suite, selection over the argv limit",
+      "evidence": "selection is 38050 characters of argv, over 24000; 10.9 min"
+    },
+    {
+      "agent": "pilot:pilot-qa",
+      "what": "predecessor's scratch dir was found only via %TEMP%/pilot-scratch-<pid>.json, not named in the brief",
+      "evidence": "about 6 extra tool calls"
+    }
+  ],
+  "tests": [
+    {
+      "where": "integrate",
+      "branch": "feat/deck-ui-keyboard-speed",
+      "sha": "f405bc4634e39c413dbe65a4c9b1c88f90461e07",
+      "scope": "full suite: scripts/bench-deck.mjs reaches no test",
+      "exit": 0,
+      "minutes": 10.38,
+      "at": "2026-11-30T08:00:52.703Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/deck-ui-keyboard-speed",
+      "sha": "5bc8ed32b396eec2de8bc7c25a4e7a1b9f778770",
+      "scope": "selected 73 of 708 test files since 5bc8ed3",
+      "exit": 0,
+      "minutes": 5.38,
+      "at": "2026-11-30T08:19:07.990Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/deck-ui-keyboard-speed",
+      "sha": "3fc698d5f1c377bc9097e9af489d48464db6e8c5",
+      "scope": "full suite: selection is 40871 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 12.66,
+      "at": "2026-11-30T08:48:28.619Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/deck-ui-keyboard-speed",
+      "sha": "f24da8d486fd52c80f25739cba1a680b9e6dfa85",
+      "scope": "selected 161 of 709 test files since abddf80",
+      "exit": 0,
+      "minutes": 3.94,
+      "at": "2026-11-30T08:52:57.976Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/deck-ui-keyboard-speed",
+      "sha": "ea82f26c0b5c7522764de06e43b38ef7c912c5a3",
+      "scope": "full suite: selection is 40910 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 8.91,
+      "at": "2026-11-30T09:25:45.123Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/deck-ui-keyboard-speed",
+      "sha": "05d308566dca8c04047c267b0ef2a05f23d04941",
+      "scope": "full suite: selection is 34808 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 8.37,
+      "at": "2026-11-30T09:50:36.595Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/deck-ui-keyboard-speed",
+      "sha": "d1d17d8b6a248381730cb621c6eef0568f89d852",
+      "scope": "full suite: selection is 40732 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 9.08,
+      "at": "2026-11-30T10:17:52.386Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/deck-ui-keyboard-speed",
+      "sha": "e4e247c654c520c14aeb258a9833aad045d17a25",
+      "scope": "full suite: selection is 39797 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 8.91,
+      "at": "2026-11-30T10:46:20.276Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/deck-ui-keyboard-speed",
+      "sha": "3802750d04737c1737729497579e29fba326ea47",
+      "scope": "selected 73 of 709 test files since 3802750",
+      "exit": 0,
+      "minutes": 3.12,
+      "at": "2026-11-30T11:08:54.328Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/deck-ui-keyboard-speed",
+      "sha": "7a46de8dc7694696bb30f2df51af1140411fb028",
+      "scope": "full suite: scripts/bench-deck.mjs reaches no test",
+      "exit": 0,
+      "minutes": 9.88,
+      "at": "2026-11-30T12:00:57.861Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/deck-ui-keyboard-speed",
+      "sha": "4519a3d9aacd8d11d8917ad0fb7c3935ff087cc4",
+      "scope": "selected 76 of 709 test files since 4519a3d",
+      "exit": 0,
+      "minutes": 3.01,
+      "at": "2026-11-30T12:21:23.321Z"
+    },
+    {
+      "where": "qa",
+      "branch": "qa/deck-ui-keyboard-speed",
+      "sha": "029dbeffdcfcff33ed28aa1ec80d9c37a1c7399f",
+      "scope": "full suite: selection is 38050 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 10.94,
+      "at": "2026-11-30T13:24:07.601Z"
+    }
+  ]
+}

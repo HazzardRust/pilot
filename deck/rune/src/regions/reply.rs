@@ -80,6 +80,17 @@ pub struct Local {
     posted: Option<String>,
     /// Where an edit to a grid removed since its frame lands: in no part of the reply.
     spare: TextEdit,
+    /// The last Reply, drawn in the thread until the deck's copy is listed there (A4). A refusal
+    /// or a box of another thread drops it from the screen too.
+    sending: Option<Echo>,
+}
+
+/// A sent Reply as the thread draws it at once, before the deck answers (spec 4a, A4).
+#[derive(Debug)]
+pub struct Echo {
+    pub text: String,
+    /// How many messages the thread listed when it was sent: the deck's copy is a `you` one past them.
+    pub after: usize,
 }
 
 /// What a right-click on a cell offers, acting at that cell (S5, Obsidian's way).
@@ -382,12 +393,21 @@ impl Local {
             return None;
         }
         let text = self.text();
+        self.sending = Some(Echo {
+            text: text.clone(),
+            after: 0,
+        });
         let action = Action::Reply {
             id: id.to_string(),
             text,
             choice: None,
         };
         self.out("Reply", action)
+    }
+
+    /// The sent Reply the thread draws until its view lists the deck's copy (spec 4a).
+    pub fn echo(&self) -> Option<&Echo> {
+        self.sending.as_ref()
     }
 
     /// A one-press write with no text of its own: Reopen, Dismiss.
@@ -419,7 +439,14 @@ impl Local {
                 }
                 self.refused = None;
             }
-            Some(reason) => self.refused = Some(reason),
+            // A refused Reply is withdrawn from the thread; its words stay in the box. A refused
+            // Close or option leaves a taken Reply's echo to the deck's copy.
+            Some(reason) => {
+                if posted.is_some() {
+                    self.sending = None;
+                }
+                self.refused = Some(reason);
+            }
         }
     }
 }
@@ -575,6 +602,10 @@ pub fn draw(v: &serde_json::Value, local: &Local, cx: &mut Cx<State>) -> El {
         theme::control(button("Reply", "send".into(), r.surface, fill), dark).on_press(
             move |s: &mut State| {
                 let action = s.regions.reply.send(&at);
+                // The echo counts as landed once a `you` message is past those listed now.
+                if let (Some(_), Some(echo)) = (&action, &mut s.regions.reply.sending) {
+                    echo.after = crate::regions::thread::listed(s.view.regions.get("thread"));
+                }
                 post(s, action);
             },
         )
@@ -800,7 +831,8 @@ pub fn draw(v: &serde_json::Value, local: &Local, cx: &mut Cx<State>) -> El {
                 .wrap_anywhere(),
         );
     }
-    box_ = box_.child(send).child(insert);
+    // The deck's refusal sits right above Reply, where the press was, not under the box, past the
+    // window's foot at 800 px (QA, 2026-11-30).
     if let Some(reason) = &local.refused {
         box_ = box_.child(
             text(reason)
@@ -809,5 +841,5 @@ pub fn draw(v: &serde_json::Value, local: &Local, cx: &mut Cx<State>) -> El {
                 .color(k.accent.red),
         );
     }
-    box_
+    box_.child(send).child(insert)
 }

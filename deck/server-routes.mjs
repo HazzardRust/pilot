@@ -49,7 +49,7 @@ import {
 import { clearStarting, startSession } from './session.mjs';
 import {
   DeckRefusal, addDeck, addReply, archivedItem, budgetFor, coPilotFor, clearAllNotices, clearNotice, closeItem, createThread, currentSeq,
-  dismissItem, dismissRun, listAdded, listDeckNumbers, listItems, listLiveRuns, listRuns, listStoredRuns, deckLanes,
+  dismissItem, dismissRun, listAdded, listDeckNumbers, listItems, listLiveRuns, listRuns, listStoredRuns, deckLanes, deckSnapshot,
   moveTicket, noteLaneFilled, cancelSwitch, refuseLaneSwitch, requestSwitch, resumableRecordFor, yellowHeadOf, recordForTicket,
   recordsFor, registerRun, releaseCoPilot, removeDeck, reopenItem, setBudget, storedTabFor,
 } from './store.mjs';
@@ -255,7 +255,7 @@ async function route(request, response, open, start, land, exit, guard) {
     const id = form.get('id');
     // The item, for its kind alone: what `Sign off` means is the walkthrough's,
     // and a question may carry an option spelled the same way (`replyFrom`). An archived one's refusal lands on its page.
-    const answered = listItems().find((candidate) => candidate.id === id) ?? archivedItem(id);
+    const answered = deckSnapshot().items.find((candidate) => candidate.id === id) ?? archivedItem(id);
     const text = replyFrom(form, answered?.kind);
     // A gate's Sign off is the press that passes it (merge-first L12), so it is the page's alone,
     // as the gate's Dismiss is: an absent Origin, which `isTrustedOrigin` lets through for curl, is refused.

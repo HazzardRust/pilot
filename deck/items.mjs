@@ -533,9 +533,9 @@ export const CLOSABLE_KINDS = [KIND_QUESTION, KIND_USER, KIND_STEPS];
  * Whether two paths name one repository: the daemon's one spelling, and
  * `hooks/lib/deck.js` is the hooks' (L13, L35). `hooks/test/join.test.js` proves they agree.
  */
-export function sameRepo(left, right) {
+export function sameRepo(left, right, keyOf = repoKey) {
   if (typeof left !== 'string' || typeof right !== 'string') return false;
-  return repoKey(left) === repoKey(right);
+  return keyOf(left) === keyOf(right);
 }
 
 /** A hand-off the daemon posted to start a ticket, as against a pilot's own stash. */

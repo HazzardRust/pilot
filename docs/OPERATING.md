@@ -228,6 +228,10 @@ workflow) releases from any branch, for a run that failed or a version that neve
 branch. A failed run deletes its draft, and the next run deletes any draft left behind, so dispatching
 again is always safe.
 
+`PILOT_RUNE_NO_FETCH=1` is for tests only: `pilot deck` still opens a release build or an already fetched,
+verified binary, but never downloads one, so a test's child `pilot deck` reaches no network. Do not set it
+for real use, where it would keep a pinned release from ever being fetched.
+
 ## Slow gates on Windows
 
 Windows Defender's real-time protection scans every file before it opens, and a gate opens

@@ -163,6 +163,9 @@ pub fn draw(v: &serde_json::Value, _: &Local, cx: &mut Cx<State>) -> El {
                 .role("button")
                 .on_press(move |s: &mut State| choose(s, &id));
             let mut label = text(format!("{} · {}", ticket.lane, ticket.name))
+                .key(format!("status-ticket-{i}-label"))
+                .truncate()
+                .shrink()
                 .font(type_::BODY)
                 .color(ink);
             if ticket.chosen {
@@ -276,6 +279,8 @@ pub fn draw(v: &serde_json::Value, _: &Local, cx: &mut Cx<State>) -> El {
         let mut line = row().key(key.clone()).pl(space::s3).child(theme::content(
             text(name)
                 .key(format!("{key}-name"))
+                .truncate()
+                .shrink()
                 .font(type_::HEADER)
                 .color(t.text),
             dark,

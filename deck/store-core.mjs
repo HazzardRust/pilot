@@ -761,6 +761,7 @@ function switchesOf(deck, repo) {
 export {
   KIND_SHAPE,
   addChat,
+  addedOf,
   bylineOf,
   decksOf,
   detailOf,

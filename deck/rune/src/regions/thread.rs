@@ -12,13 +12,17 @@ use crate::act::{self, Action};
 use crate::app::{self, State, go};
 use crate::client::Query;
 use crate::regions::queue::hhmm;
+use crate::regions::reply::Echo;
 use crate::theme::{self, space};
 
 /// A message's left rule and its dashes: a stroke's width, not a spacing (so off the 4 grid, like the graph's).
 const RULE: f32 = 2.0;
 
-#[derive(Debug, Default)]
-pub struct Local;
+/// How many messages the thread's view lists: a Reply sent now lands as a `you` message past them.
+pub fn listed(v: Option<&serde_json::Value>) -> usize {
+    v.and_then(|v| Thread::deserialize(v).ok())
+        .map_or(0, |th| th.messages.len())
+}
 
 #[derive(Debug, Default, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -160,7 +164,7 @@ fn dashes(text: &str, ink: Color) -> El {
     )
 }
 
-pub fn draw(v: &serde_json::Value, _: &Local, cx: &mut Cx<State>) -> El {
+pub fn draw(v: &serde_json::Value, echo: Option<&Echo>, cx: &mut Cx<State>) -> El {
     // No thread on this screen, or one the view cannot be read as: nothing, never a dead window.
     let Ok(th) = Thread::deserialize(v) else {
         return el();
@@ -321,6 +325,14 @@ pub fn draw(v: &serde_json::Value, _: &Local, cx: &mut Cx<State>) -> El {
             );
         }
     }
+    // The sent Reply, until a `you` message past those listed when it was sent is the deck's copy:
+    // from that view on it is drawn once, as the deck's.
+    let echo = echo.filter(|echo| {
+        !th.messages
+            .iter()
+            .skip(echo.after)
+            .any(|message| message.by == "you")
+    });
     for (i, message) in th.messages.into_iter().enumerate() {
         // deck.css's `.who`: the crew kind that wrote it in that kind's colour, `you` and the deck's
         // own line quiet; the time beside it in the same ink, the whole stamp on hover.
@@ -364,6 +376,38 @@ pub fn draw(v: &serde_json::Value, _: &Local, cx: &mut Cx<State>) -> El {
                         .padding(space::pad)
                         .child(who)
                         .child(theme::markdown(message.text, dark)),
+                ),
+        );
+    }
+    // The echo: the user's own message, as quiet as a draft, marked sending until the deck has it.
+    if let Some(echo) = echo {
+        let who = theme::content(
+            text("you · sending")
+                .key("echo-sending")
+                .font(type_::CAPTION)
+                .color(k.quiet),
+            dark,
+        );
+        page = page.child(
+            row()
+                .key("echo-message")
+                .w_full()
+                .gap(space::pad)
+                .child(el().w(RULE).h_full().fill(k.rule))
+                .child(
+                    col()
+                        .grow(1.0)
+                        .gap(space::within)
+                        .padding(space::pad)
+                        .child(who)
+                        .child(theme::content(
+                            text(&echo.text)
+                                .key("echo")
+                                .font(type_::BODY)
+                                .color(t.text_secondary)
+                                .wrap(),
+                            dark,
+                        )),
                 ),
         );
     }

@@ -269,8 +269,7 @@ function threadIn(deck, id) {
  * Read the deck, change the one thread named, write it back. Every message in a thread goes through here, so "a closed thread takes
  * nothing more" is one rule in one place rather than three copies that drift.
  */
-function writeToThread(id, change) {
-  const deck = readDeck();
+function writeToThread(id, change, deck = readDeck()) {
   const item = threadIn(deck, id);
   if (!isOpen(item)) {
     throw new DeckRefusal(`item ${id} is closed: ${item.resolution}. Post a new item to reopen the argument.`);
@@ -326,7 +325,9 @@ export function addReply(id, said) {
 
   if (signing) refuseSignOffBlocked(read.items, thread);
 
-  if (!isOpen(thread)) reopenItem(id);
+  // A reopen is its own write, so only an open thread's read is still the store's and serves this write too (S7).
+  const open = isOpen(thread);
+  if (!open) reopenItem(id);
 
   return writeToThread(id, (deck, item) => {
     deck.seq = seqOf(deck) + 1;
@@ -355,7 +356,7 @@ export function addReply(id, said) {
       return;
     }
     if (ack) reply.pickedUpAt = ack.repliedAt;
-  });
+  }, open ? read : undefined);
 }
 
 /**

@@ -33,7 +33,6 @@ pub struct Locals {
     pub status: status::Local,
     pub strip: strip::Local,
     pub tabs: tabs::Local,
-    pub thread: thread::Local,
     pub tickets: tickets::Local,
     pub usage: usage::Local,
 }

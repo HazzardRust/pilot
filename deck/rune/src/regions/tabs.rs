@@ -15,6 +15,11 @@ use crate::app::{State, go};
 use crate::client::{Query, Result};
 use crate::theme::{self, space};
 
+/// A tab name of this many characters or fewer is never cut by a crowded strip.
+const KEPT_CH: usize = 8;
+/// A glyph's advance as a share of the mono face's size, rounded up so a kept name is never short.
+const KEPT_ADVANCE: f32 = 0.7;
+
 /// The `act::send` key of the add-deck box's Add, which is also its button's.
 const ADD: &str = "add-deck-add";
 
@@ -126,11 +131,16 @@ pub fn draw(v: &serde_json::Value, local: &Local, pending: &Pending, cx: &mut Cx
     // deck.css's `.runs-strip a`: a line of words, uppercase, in the body size of the mono family,
     // quiet but for the chosen tab, its count in the tab's own ink (the user's target, 2026-11-21).
     let face = type_::BODY.mono();
+    // A strip too narrow for every tab at its least (code, kept name, count) wraps onto a next line
+    // rather than run a name over its neighbour (QA at 800 px, 2026-11-30). A tab moves down only
+    // whole, so a tab alone on a line too short for it is the one that cuts its name.
     let strip = row()
         .key("tabs")
+        .w_full()
         .role("navigation")
         .items_center()
-        .gap(space::between);
+        .flex_wrap()
+        .gaps(space::within, space::between);
     let strip = tabs.into_iter().enumerate().fold(strip, |strip, (i, tab)| {
         let ink = if tab.selected {
             t.text
@@ -144,7 +154,18 @@ pub fn draw(v: &serde_json::Value, local: &Local, pending: &Pending, cx: &mut Cx
             .gap(space::within)
             .child(text(tab.code.to_uppercase()).font(face).color(ink));
         if tab.name != tab.code {
-            one = one.child(text(tab.name.to_uppercase()).font(face).color(ink));
+            // The strip shrinks a tab by its share; a short name keeps its room, a long one gives up
+            // the rest of its width as "…" (DESIGN.md §3 "One line, cut with an ellipsis").
+            let kept = tab.name.chars().count().min(KEPT_CH) as f32 * face.size * KEPT_ADVANCE;
+            // A tab with no name to cut (the overview) keeps its whole width.
+            one = one.shrink().child(
+                text(tab.name.to_uppercase())
+                    .key(format!("tab-{i}-name"))
+                    .truncate()
+                    .min_w(kept)
+                    .font(face)
+                    .color(ink),
+            );
         }
         // `.ended` keeps its case: a word about the deck, not a second name for it.
         if tab.ended {
