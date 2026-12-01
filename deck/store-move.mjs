@@ -15,7 +15,7 @@ import { atomicWriteFileSync } from '../hooks/lib/atomic-write.js';
 import { hostPlatform, pathKey } from '../hooks/lib/platform.js';
 import { directoryFor, legacyDirectoryFor } from './audit.mjs';
 import { emptyMachine, readMachine, rootsOf, writeMachine } from './machine.mjs';
-import { ROOT_NAME, packBundle, storeEntries, unpackBundle } from './store-bundle.mjs';
+import { MAX_BUNDLE_BYTES, ROOT_NAME, packBundle, storeEntries, unpackBundle } from './store-bundle.mjs';
 import { defaultRoots, fromStored } from './store-codec.mjs';
 import { refuseGateHomeWrite, storeDir } from './store-dir.mjs';
 import { IN_FLIGHT, markGone, openWorktrees, printable, rebuildLines } from './store-gone.mjs';
@@ -137,9 +137,6 @@ export function exportStore(argv, { git, now = () => new Date(), host = os.hostn
 }
 
 const IMPORT_USAGE = 'usage: pilot store import <bundle> [--root <name>=<path>]... [--replace] [--dry-run]';
-
-/** The most a bundle may weigh or open to (L4): far above a real store (its deck.json is about 6 MB), far below a string's limit. */
-const MAX_BUNDLE_BYTES = 256 * 1024 * 1024;
 
 const flavour = (platform) => (platform === 'win32' ? path.win32 : path.posix);
 
