@@ -50,7 +50,7 @@
     },
     {
       "slice": "QA",
-      "state": "paused: read-only pass done, no bugs; gate waits on fix-round tip",
+      "state": "done: all bars pass at 2a0c043 (A3 400 MB, user's); checks green; gate2 is main's",
       "after": [
         "S4"
       ],
@@ -58,7 +58,7 @@
     },
     {
       "slice": "Fix round",
-      "state": "pushed 1273348 (ff on feat/deck-view-worker)",
+      "state": "integrated (ff 12733484; base taken at d744df0a)",
       "after": [
         "Principles review"
       ],
@@ -82,8 +82,8 @@
       "text": "Stop leftover QA scratch decks from Deck UI: `pilot deck --stop 27132`; pid 2596 (port 4391) and the Rune window pid 27504 by hand."
     }
   ],
-  "next": "Fix round on feat/deck-view-worker at 12733484; checks running; then QA gets the tip.",
-  "updatedAt": "2026-12-01T00:05:29.047Z",
+  "next": "Ready for gate2: feat/deck-view-worker at 2a0c0434, trial clean at 2a0c043, checks green; main posts gate2 (surface false).",
+  "updatedAt": "2026-12-01T00:46:33.587Z",
   "friction": [
     {
       "agent": "pilot-architect",
@@ -201,6 +201,26 @@
       "agent": "pilot:pilot-implementer",
       "what": "S2's 'a hung worker is cut off at the timeout' failed once in the selection, 9/9 alone: timing flake under load",
       "evidence": "fix round gate 821 pass 1 fail; view-pool-failure.test.mjs alone 9/0"
+    },
+    {
+      "agent": "pilot:pilot-co-pilot",
+      "what": "the paused QA agent could not be resumed after main's context reset ('No transcript found'); a fresh QA was spawned with the previous one's state",
+      "evidence": "SendMessage to the first QA agent: could not be resumed"
+    },
+    {
+      "agent": "pilot:pilot-qa",
+      "what": "the glossary test pins a term count that CI's selection does not run; fix round added 2 terms, red only in local test:quiet (third time)",
+      "evidence": "scripts/test/glossary.test.mjs 95 -> 97 at 2a0c0434; CI green at d744df0a"
+    },
+    {
+      "agent": "pilot:pilot-qa",
+      "what": "the bench reads no archive RSS; a separate probe was needed for A3's archive bar",
+      "evidence": "QA finishing report"
+    },
+    {
+      "agent": "pilot:pilot-qa",
+      "what": "archive dumps include the daemon's own log/memory rows, so a raw diff never matches",
+      "evidence": "QA finishing report"
     }
   ],
   "tests": [
@@ -248,6 +268,15 @@
       "exit": 0,
       "minutes": 8.71,
       "at": "2026-11-30T20:40:36.268Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/deck-view-worker",
+      "sha": "e4933f73624ef293aeaddaa04b5925d030e59c1c",
+      "scope": "selected 72 of 717 test files since 1273348",
+      "exit": 0,
+      "minutes": 2.98,
+      "at": "2026-12-01T00:08:54.862Z"
     }
   ]
 }
