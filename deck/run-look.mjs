@@ -412,7 +412,11 @@ export async function look(op, args = {}, deps = {}) {
   const repo = args.repo ?? listeningRepo(process.cwd());
   const pid = ppid;
   if (op === 'start') return start(repo, pid);
-  if (op === 'turn') return turn(repo, pid, { read: deps.read ?? (() => openItems({ timeoutMs: TURN_READ_TIMEOUT_MS })), now });
+  if (op === 'turn') {
+    // The read's own failure is already logged inside `turn`; a throw that gets here is from anywhere else in it.
+    return turn(repo, pid, { read: deps.read ?? (() => openItems({ timeoutMs: TURN_READ_TIMEOUT_MS })), now }).catch((cause) =>
+      noClear(pid, `the look threw: ${cause?.name ?? 'Error'}: ${String(cause?.message ?? cause).replace(/\s*\n\s*/g, ' ')}`));
+  }
   if (op === 'failed') return failed(args.op, args.why);
   if (!ITEM_ID.test(args.id ?? '')) return none(`${op} needs an item id`);
   if (op === 'cleared') return cleared(repo, pid, args.id, read, settleMs);

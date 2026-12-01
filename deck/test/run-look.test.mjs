@@ -488,9 +488,13 @@ test('a throw from outside the deck read is not logged as the deck not answering
   const handoff = handoffItem();
   stampPosted(claims, handoff.id);
 
-  await assert.rejects(look('turn', { repo: OURS }, { ...session, read: async () => null }), TypeError);
+  const outcome = await look('turn', { repo: OURS }, { ...session, read: async () => null });
 
-  assert.deepEqual(noClears(claims), []);
+  assert.equal(outcome.act, 'none');
+  const logged = noClears(claims);
+  assert.equal(logged.length, 1, logged.join('\n'));
+  assert.match(logged[0], new RegExp(`^mod: no clear ${PID} \\(the look threw: TypeError: `));
+  assert.ok(!logged[0].includes('did not answer'), logged[0]);
 });
 
 test('a failed look of the wake op logs nothing and answers none', async (t) => {
