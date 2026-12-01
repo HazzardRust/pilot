@@ -281,12 +281,6 @@ test('a read that times out says so in its code, the one Node uses', async funct
   assert.equal(err.code, 'ETIMEDOUT');
 });
 
-test('one slow read says nothing', async function (t) {
-  scratchHome(t);
-  const err = await slowRead(t);
-  assert.equal(deck.deckDown('session-s', err), false);
-});
-
 test('two slow reads in a row say down once', async function (t) {
   scratchHome(t);
   const err = await slowRead(t);

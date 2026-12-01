@@ -229,7 +229,7 @@ function foreignPost(pid, at) {
       const other = /^posted-(\d+)\.stamp$/.exec(name)?.[1];
       if (other === undefined || Number(other) === pid) continue;
       const mtimeMs = fs.statSync(path.join(claimDir(), name)).mtimeMs;
-      if (mtimeMs <= at && at - mtimeMs < FOREIGN_POST_MS &&(newest === null || mtimeMs > newest.mtimeMs)) newest = { pid: other, mtimeMs };
+      if (mtimeMs <= at && at - mtimeMs < FOREIGN_POST_MS && (newest === null || mtimeMs > newest.mtimeMs)) newest = { pid: other, mtimeMs };
     }
   } catch {
     // a claim directory that cannot be read is no evidence of a mismatch
@@ -246,7 +246,17 @@ async function turn(repo, pid, { read, now }) {
     return noClear(pid, `this session posted no hand-off; session ${other.pid} posted one ${Math.round((at - other.mtimeMs) / 60_000)} min ago`);
   }
   if (at - clearedAt(repo) < CLEAR_COOLDOWN_MS) return noClear(pid, 'cleared less than 5 minutes ago'); // asked before the deck
-  const items = await read();
+  const readStarted = now();
+  let items;
+  try {
+    items = await read();
+  } catch (cause) {
+    // A system code where there is one (ECONNREFUSED), else the error's name (TimeoutError, whose DOMException `code`
+    // is a legacy number); a plain Error says its message.
+    const code = cause?.cause?.code ?? cause?.code;
+    const what = typeof code === 'string' ? code : cause?.name && cause.name !== 'Error' ? cause.name : cause?.message ?? cause;
+    return noClear(pid, `the deck did not answer: ${what} after ${now() - readStarted} ms`);
+  }
   const handoff = pickup(items, repo);
   if (!handoff) return noClear(pid, `${posted} was closed before the turn ended`);
   if (handoff.id !== posted) return noClear(pid, `${posted} is superseded`); // the newer id is deck text, never echoed
@@ -402,8 +412,7 @@ export async function look(op, args = {}, deps = {}) {
   const repo = args.repo ?? listeningRepo(process.cwd());
   const pid = ppid;
   if (op === 'start') return start(repo, pid);
-  const turnRead = deps.read ?? (() => openItems({ timeoutMs: TURN_READ_TIMEOUT_MS }));
-  if (op === 'turn') return turn(repo, pid, { read: turnRead, now });
+  if (op === 'turn') return turn(repo, pid, { read: deps.read ?? (() => openItems({ timeoutMs: TURN_READ_TIMEOUT_MS })), now });
   if (op === 'failed') return failed(args.op, args.why);
   if (!ITEM_ID.test(args.id ?? '')) return none(`${op} needs an item id`);
   if (op === 'cleared') return cleared(repo, pid, args.id, read, settleMs);
@@ -456,17 +465,10 @@ export async function main(argv, { out = (line) => process.stdout.write(`${line}
     return 2;
   }
   let outcome;
-  const started = Date.now();
   try {
     outcome = await look(parsed.op, parsed.args);
   } catch (err) {
-    // A system code where there is one (ECONNREFUSED), else the error's name (TimeoutError, whose DOMException `code`
-    // is a legacy number); a plain Error says its message.
-    const code = err?.cause?.code ?? err?.code;
-    const what = typeof code === 'string' ? code : err?.name && err.name !== 'Error' ? err.name : err?.message ?? err;
-    const why = `the deck did not answer: ${what} after ${Date.now() - started} ms`;
-    // Only `turn` is a no clear (spec 2), its session the look's parent as in `look`; a `wake` poll's throw stays unlogged (L2).
-    outcome = parsed.op === 'turn' ? noClear(process.ppid, why) : none(why);
+    outcome = none(`the deck did not answer (${err.cause?.code ?? err.message})`);
   }
   out(JSON.stringify(outcome));
   return 0;

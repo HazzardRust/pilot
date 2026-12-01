@@ -469,19 +469,38 @@ test('other looks keep 1.5 s', async (t) => {
 
 test('a 6 s deck still says why', async (t) => {
   const claims = scratchHome(t);
-  stampPosted(claims, handoffItem().id, process.ppid); // `main` is the session's child, as the mod's look is
+  stampPosted(claims, handoffItem().id);
   await deckSlow(t, [], 6000); // past the turn read's deadline
 
-  const { code, lines } = await cli(['turn']);
+  const outcome = await look('turn', { repo: OURS }, session);
 
-  assert.equal(code, 0);
-  assert.equal(JSON.parse(lines[0]).act, 'none');
+  assert.equal(outcome.act, 'none');
   const logged = noClears(claims);
   assert.equal(logged.length, 1, logged.join('\n'));
   const [, pid, name, ms] = logged[0].match(/^mod: no clear (\d+) \(the deck did not answer: (\S+) after (\d+) ms\)$/) ?? [];
-  assert.equal(Number(pid), process.ppid, logged[0]);
+  assert.equal(Number(pid), PID, logged[0]);
   assert.equal(name, 'TimeoutError', "the abort's name, never DOMException's legacy numeric code");
   assert.ok(Number(ms) >= 5000, `${ms} ms`);
+});
+
+test('a throw from outside the deck read is not logged as the deck not answering', async (t) => {
+  const claims = scratchHome(t);
+  const handoff = handoffItem();
+  stampPosted(claims, handoff.id);
+
+  await assert.rejects(look('turn', { repo: OURS }, { ...session, read: async () => null }), TypeError);
+
+  assert.deepEqual(noClears(claims), []);
+});
+
+test('a failed look of the wake op logs nothing and answers none', async (t) => {
+  const claims = scratchHome(t);
+  fs.mkdirSync(claims, { recursive: true });
+
+  const outcome = await look('failed', { op: 'wake', why: 'x\ny' }, session);
+
+  assert.equal(outcome.act, 'none');
+  assert.deepEqual(logLines(claims), []);
 });
 
 test('posted no hand-off is logged only beside a fresh foreign stamp', async (t) => {

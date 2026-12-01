@@ -764,7 +764,6 @@ module.exports = {
   claimed: claimed,
   deckAnswered: deckAnswered,
   deckDown: deckDown,
-  deckDownClaim: deckDownClaim,
   deckPort: deckPort,
   dropHeldHandoff: dropHeldHandoff,
   health: health,
