@@ -259,8 +259,15 @@ test('problem-analysis bounds the return to Specify and ends a no-cause concern 
   const confirm = /## Confirm\n([\s\S]*?)(?=\n## )/.exec(skill);
   assert.ok(confirm, 'the skill needs a ## Confirm section');
   const end = confirm[1].replace(/\s+/g, ' ');
-  assert.match(end, /`no cause:` message also carries a strategies table: at least 3/, 'at least 3 strategies');
-  assert.match(end, /ranked by return on that cost, best first/, 'ranked by return');
+  assert.match(end, /Only when a concern ends with no confirmed cause after the normal steps/, 'the trigger');
+  assert.match(end, /strategies table: at least 3/, 'at least 3 strategies');
+  assert.match(
+    end,
+    /strategy; likelihood it works; what it finds if it works; cost to run, time first, then tokens, machine/,
+    'the columns, in order',
+  );
+  assert.match(end, /Rank by return, likelihood times what it finds over that cost, best first/, 'ranked by return');
+  assert.match(end, /A concern whose cause is confirmed gets none, and it is never a first step/, 'never routine');
   assert.match(end, /post no ticket/, 'the analyst posts no ticket');
   assert.match(read('agents/pilot-problem-analyst.md').replace(/\s+/g, ' '), /`no cause:` with .*strategies table/);
 });

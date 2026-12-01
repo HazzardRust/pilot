@@ -112,13 +112,16 @@ own, which no method source grounds.
 - A concern with no confirmed cause stops here: its ranked causes and what was tried go to
   your addressee, and it gets no proposal row (KT, which acts only on a verified true cause;
   Agans rule 3).
-- That `no cause:` message also carries a strategies table: at least 3 ways to go on finding
-  the cause (for example instrument and wait for the next occurrence, a stress loop that raises
-  the failure rate, record and replay, bisect over a longer history, minimise the input, a
-  statistical run for a 1-in-10000 failure), one row each: strategy, cost (time, tokens,
-  machine), what it would show and how likely, ranked by return on that cost, best first. You
-  post no ticket for them; the addressee offers them in that order, the next only when the one
-  before ended without a cause (pilot).
+- Only when a concern ends with no confirmed cause after the normal steps (a second failed pass
+  through `## Causes`, or this no-cause end), the `no cause:` message also carries a strategies
+  table: at least 3 ways to go on finding the cause (for example instrument and wait for the
+  next occurrence, a stress loop that raises the failure rate, record and replay, bisect over a
+  longer history, minimise the input, a statistical run for a 1-in-10000 failure), one row each,
+  columns in this order: strategy; likelihood it works; what it finds if it works; cost to run,
+  time first, then tokens, machine. Rank by return, likelihood times what it finds over that
+  cost, best first. A concern whose cause is confirmed gets none, and it is never a first step.
+  You post no ticket for them; the addressee offers them in that order, the next only when the
+  one before ended without a cause (pilot).
 
 ## Decide
 
