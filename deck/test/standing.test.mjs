@@ -141,8 +141,11 @@ test('the reports section carries no form, and the tickets section carries only 
   const reports = section(page, 'reports');
   assert.notEqual(reports, '', 'reports is drawn');
   assert.doesNotMatch(reports, /<form/, 'reports has no form');
-  // Its one button is each row's ×, this browser's alone, which posts nothing (deck-polish A4).
-  assert.deepEqual(reports.match(/<button[^>]*>/g), ['<button type="button" class="drop" title="Take this off the panel">']);
+  // Its two buttons are the panel's Hide all, at its head, and the row's × (deck-ui-keyboard-speed S6, A1), both local to this browser and posting nothing.
+  assert.deepEqual(reports.match(/<button[^>]*>/g), [
+    '<button type="button" class="mark-all">',
+    '<button type="button" class="drop" title="Take this off the panel">',
+  ]);
 
   // Counted rather than allow-listed by regex, so a move form on a queue of one
   // ticket — or any other control this section gains later — still fails this:

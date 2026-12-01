@@ -16,6 +16,7 @@ const DEFINITIONS = [
   'pilot-explorer',
   'pilot-teacher',
   'pilot-auditor',
+  'pilot-problem-analyst',
   'pilot-fundamentalist',
 ];
 

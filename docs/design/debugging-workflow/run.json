@@ -1,0 +1,484 @@
+{
+  "slug": "debugging-workflow",
+  "feature": "Problem analysis",
+  "ticket": "itm_775967260915",
+  "branch": "feat/debugging-workflow",
+  "base": "hazzardrust-pilot",
+  "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-debugging-workflow",
+  "artefact": "docs/design/debugging-workflow/architecture.md",
+  "slices": [
+    {
+      "slice": "S1 problem-analysis skill, every rule cited",
+      "state": "integrated",
+      "branch": "slice/debugging-workflow-s1"
+    },
+    {
+      "slice": "S2 diagnosing-bugs cited, the bug case",
+      "state": "integrated",
+      "branch": "slice/debugging-workflow-s2"
+    },
+    {
+      "slice": "S3 --seed-store scratch deck",
+      "state": "integrated",
+      "branch": "slice/debugging-workflow-s3",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-debugging-workflow-s3"
+    },
+    {
+      "slice": "S4 deck: analyst owner kind, one-open refusal, byline",
+      "state": "integrated",
+      "branch": "slice/debugging-workflow-s4",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-debugging-workflow-s4"
+    },
+    {
+      "slice": "S5 analyst carries a seeded bug to a proposal",
+      "state": "integrated",
+      "after": [
+        "S1 problem-analysis skill, every rule cited",
+        "S4 deck: analyst owner kind, one-open refusal, byline"
+      ],
+      "branch": "slice/debugging-workflow-s5",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-debugging-workflow-s5"
+    },
+    {
+      "slice": "S6 slowness, non-reproducible, two-concern seeds, ADR",
+      "state": "integrated",
+      "after": [
+        "S5 analyst carries a seeded bug to a proposal"
+      ],
+      "branch": "slice/debugging-workflow-s6",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-debugging-workflow-s6"
+    },
+    {
+      "slice": "S7 added: the feature tip's checks go green",
+      "state": "integrated",
+      "branch": "feat/debugging-workflow"
+    },
+    {
+      "slice": "Problem analysis",
+      "state": "in QA: re-probe passed at bca05591; gate2 not posted (QA context limit)",
+      "branch": "feat/debugging-workflow"
+    }
+  ],
+  "findings": [
+    "kept: F1 finding — analyst tools: lacks Skill though problem-analysis and the agent load diagnosing-bugs with it (QA: 0 Skill calls in 3 live runs); add Skill and pin it",
+    "dropped: F2 finding — the scratch-dir containment check at scratch.mjs:228 is defence in depth at a write boundary; one line is worth keeping beside unpackBundle's allowlist",
+    "dropped: F3 finding — writeStore can still throw on reachable fs errors (EACCES, ENOSPC), so the rm-on-failure keeps the temp dir from leaking",
+    "kept: F4 finding — MAX_BUNDLE_BYTES duplicated in scratch.mjs and store-move.mjs; share one constant",
+    "kept: F5 finding — pilot.md detects a running analysis by title, the deck by author; check kind report owned by problem-analyst",
+    "kept: F6 finding — GLOSSARY-LOG.md misses rows for Crew, Problem, Confirmed cause",
+    "dropped: nit glossary Logbook/Concern — terms are defined in the skill; a nit",
+    "dropped: nit theme extensibility — no second kind queued",
+    "dropped: nit scope rule in 4 places — pointer edits across prose for little gain",
+    "dropped: nit seeded-deck presses — documented, security reviewed",
+    "dropped: nit fs spy in scratch-seed test — works today, sha256/mtime also asserted",
+    "dropped: nit PLANTED.md inside the fixture — QA live runs left it out without trouble",
+    "kept: pushback spec 9 has no test — pin the fixture's planted red and PLANTED.md's line count"
+  ],
+  "next": "gate2 itm_cca933956b0c open at bca05591 (PR #178), posted by the pilot from QA's relayed table; waits on the user's press. On press: spawn pilot-lander with that id. QA worktree C:/Users/jrylk/Projects/pilot-qa-debugging-workflow still to remove. Co-pilot a8cf1ea25b2593d4a paused, done.",
+  "updatedAt": "2026-11-30T17:51:02.972Z",
+  "friction": [
+    {
+      "agent": "pilot-architect",
+      "what": "gh run view --log-failed printed nothing; needed gh api jobs logs with --allow-escape-sequences to find the 1 failing test",
+      "evidence": "run 46385898537"
+    },
+    {
+      "agent": "pilot-architect",
+      "what": "deck refused a recommended question without a Research: line; one repost",
+      "evidence": "ADR 0119"
+    },
+    {
+      "agent": "pilot-architect",
+      "what": "WebFetch cannot read FlateDecode PDFs; Zeller TSE, Knuth, Mytkowicz texts unread",
+      "evidence": "architect report"
+    },
+    {
+      "kind": "drain",
+      "what": "pilot's own depth question refused for missing Research: line; reposted",
+      "size": 1
+    },
+    {
+      "kind": "drain",
+      "what": "auto mode classifier gave no verdict on calls batched with others; reissued",
+      "size": 3
+    },
+    {
+      "agent": "pilot-architect",
+      "what": "deck refuses a second gate1 while an unsigned one is open; a re-cut after Not yet has no way to replace the gate, and the user signed the stale one",
+      "evidence": "itm_861aef3be50d signed at eef74ef8 while re-cut was at 5dc64d44"
+    },
+    {
+      "kind": "drain",
+      "what": "resolving a pressed stale gate1 moved the ticket to yellow; needed recut + take to return to red",
+      "size": 3
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "pilot worktrees add --run exits 1 'found 2 new trees, not one; the tree, if added, is untagged' when parallel slices add trees at the same moment; S3 and S4 trees untagged to the run, teardown needs them by path",
+      "evidence": "S3 and S4 hellos, pilot-debugging-workflow-s3/-s4"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "pilot worktrees remove printed 'kept dirty' for a tree it had removed",
+      "evidence": "S2 report, pilot-s2-red"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "first gate run failed only on a stale generated VENDOR.md ledger; any ledger edit needs a second gate run, and no slice names VENDOR.md",
+      "evidence": "S2 report: 'ledger stale: VENDOR.md, rebuilt; commit it'"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "spec 4 snapshot reads machine-wide git worktree list / branch -a, so parallel sessions make honest cleanup look like a mismatch",
+      "evidence": "S1 report, 73 worktrees"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "cannot check /pilot:problem-analysis loads in a session: sessions load the cached 0.9.12 plugin, not the worktree",
+      "evidence": "S1 report B3"
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "pilot integrate refuses every slice because the feat tip inherits base CI red (launch.test.mjs:171 on all three platforms); no slice can integrate until a fix lands on feat directly",
+      "evidence": "run 46414073531; 'NOT integrated slice/debugging-workflow-s2: checks red at b6dd020'",
+      "size": 1
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "pilot store export writes its bundle into the cwd by default; landed inside the slice worktree",
+      "evidence": "S3 report"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "S4 slice file missed theme.json/Rune pins and the owner.test/wait-as.test prose pins that a new OWNER_KINDS entry breaks; an extra round each",
+      "evidence": "S4 report"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "pilot worktrees remove keeps a dirty throwaway tree; red proof needed manual cleanup",
+      "evidence": "S4 report"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "a test in the selected set writes the live deck store: gate log 'home store changed: ~/.claude/pilot/deck.json'; candidate launch.test.mjs:66 ensureSecret() with no dir",
+      "evidence": "S7 gate log"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "pilot checks --wait took about 18 minutes, nine 2-minute waits",
+      "evidence": "S7 report, e682c50"
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "pilot integrate fell back to the full suite at S4: 'selection is 49084 characters of argv, over 24000'; about 12 minutes per integration",
+      "evidence": "integrated slice/debugging-workflow-s4 at fd4f2bdf"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "S5's run behaviours B2-B4 need a headless session on a trusted live root; the live root is untrusted, so the implementer cannot meet Done and QA must run them",
+      "evidence": "pilot live-root: 'C:\\Users\\jrylk\\.claude\\pilot\\live untrusted'"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "four count/size pins (agent count x2, glossary terms, 3500-token always-loaded cap) and the shipped-rules.json ledger were outside S5's owned files; a gate round each",
+      "evidence": "S5 report"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "implementer's context reset right after worktree creation; it re-derived state from the repository",
+      "evidence": "S5 message"
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "S5's slice gate selection missed the shell-rule pins (agents-worktrees, shell-rules tests) that the integration's full suite caught; a fix round",
+      "evidence": "NOT integrated slice/debugging-workflow-s5: merged red: 5700 pass, 2 fail"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "a gate piped through tail and auto-backgrounded lost its scope line; wait-for timed out three times",
+      "evidence": "S5 fix report"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "a fixture file the selector cannot map (fixtures/debug-repo/bench.js) widens the slice gate to the full suite, about 8 minutes",
+      "evidence": "scope line 'full suite: fixtures/debug-repo/bench.js reaches no test'"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "S6 slice file named fixtures test/ and 'four things' with three bullets",
+      "evidence": "S6 report"
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "macOS CI job cancelled after 15 min with no steps (runner), read as checks red; one gh run rerun --failed turned it green",
+      "evidence": "run 46459665181 job 141992162044"
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "auto mode classifier gave no verdict on calls batched with a deck_status; reissued alone; one scratch-file write got two no-verdicts and was done inline instead",
+      "evidence": "int-s6.sh heredoc",
+      "size": 4
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "a scratch-file write denied 'Classifier unavailable' became a blocked step that yielded the ticket for 20 minutes though its work was already done inline; the first fundamentalist was stopped by the pause and re-spawned",
+      "evidence": "itm_68737652f30a closed Moot",
+      "size": 1
+    },
+    {
+      "agent": "pilot-fundamentalist",
+      "what": "diff mutation could not run: Stryker's dry run took the fixture's planted red spec/cart.spec.js; 0 of 2208 mutants; evidence runner should exclude fixtures/**",
+      "evidence": "fundamentalist report tools table"
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "installed 0.9.12 CLI refuses wait --as problem-analyst; branch CLI needed via a PATH shim for live runs",
+      "evidence": "QA message"
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "pilot worktrees remove keeps a detached tree in a repo with no remote ('kept unpushed'); analyst fell back to git worktree remove",
+      "evidence": "QA live runs"
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "scratch decks are leashed to the checkout; a cargo build in the worktree restarted them all and the seeded one died",
+      "evidence": "QA live runs"
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "macOS gate job queued 15 min and cancelled with 0 steps, three times across two shas; pilot checks reads it as red",
+      "evidence": "jobs 141992162044, 142028314264, run 46466617144"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "full-suite gate flaked once on gate-census 'the leak fixture is red and names it' (12/0 alone) and tripped the home-store guard while the live deck was up (exit 1)",
+      "evidence": "fix round report, bca05591"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "slice/fix gate selection always widens to the full suite here: 'selection is 43762 characters of argv, over 24000', about 10 minutes",
+      "evidence": "fix round report"
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "QA hit its context notice after live runs and re-probe, before posting gate2; handed back the exact steps",
+      "evidence": "QA hand-back, 234k tokens"
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "under claude --agent the skills: preload did not load; as a subagent it did",
+      "evidence": "QA live runs"
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "spec 5's 'live deck.json sha unchanged' bar is unmeasurable while other sessions write the store; replaced by 0 live-store references",
+      "evidence": "sha a1d9->ac1d->06bf during runs"
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "co-pilot reached its context advisory at 227k during the fix round; paused before gate2",
+      "evidence": "context guard notice"
+    }
+  ],
+  "tests": [
+    {
+      "where": "implementer",
+      "branch": "slice/debugging-workflow-s1",
+      "sha": "ff8de0f32841a72a1692fb4b6fea800604970fc4",
+      "scope": "selected 54 of 707 test files since b6dd020",
+      "exit": 0,
+      "minutes": 1.56,
+      "at": "2026-11-30T13:51:31.139Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/debugging-workflow-s3",
+      "sha": "b6dd020f9bb4cc68130a1133f4e79fca3323b6ed",
+      "scope": "selected 90 of 707 test files since b6dd020",
+      "exit": 1,
+      "minutes": 2.72,
+      "at": "2026-11-30T13:52:37.754Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/debugging-workflow-s1",
+      "sha": "0ccf08140e76d0940bc25b136ac5c6aa2edd2fb9",
+      "scope": "selected 54 of 707 test files since b6dd020",
+      "exit": 0,
+      "minutes": 0.68,
+      "at": "2026-11-30T13:53:07.364Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/debugging-workflow-s4",
+      "sha": "b6dd020f9bb4cc68130a1133f4e79fca3323b6ed",
+      "scope": "selected 243 of 708 test files since b6dd020; deferred: selection is 47786 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 1.77,
+      "at": "2026-11-30T13:55:23.384Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/debugging-workflow-s3",
+      "sha": "7b84acdf4c452ac9310c72392c0bd597f0afbe06",
+      "scope": "selected 90 of 707 test files since b6dd020",
+      "exit": 1,
+      "minutes": 2.02,
+      "at": "2026-11-30T13:56:32.790Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/debugging-workflow-s4",
+      "sha": "b6dd020f9bb4cc68130a1133f4e79fca3323b6ed",
+      "scope": "selected 243 of 708 test files since b6dd020; deferred: selection is 47786 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 1.6,
+      "at": "2026-11-30T13:57:35.323Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/debugging-workflow-s3",
+      "sha": "74f799626dc008f4bb81b7b3dc8d56c2fe540b55",
+      "scope": "selected 90 of 707 test files since b6dd020",
+      "exit": 1,
+      "minutes": 2.59,
+      "at": "2026-11-30T14:01:09.133Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/debugging-workflow-s4",
+      "sha": "6ccf4d2f297426836990f71eff7983fdf14a928e",
+      "scope": "selected 243 of 708 test files since b6dd020; deferred: selection is 47786 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 2.42,
+      "at": "2026-11-30T14:02:04.627Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/debugging-workflow",
+      "sha": "e682c50c57d0613c8103f73b1059ae52ac4be859",
+      "scope": "selected 90 of 707 test files since e682c50",
+      "exit": 0,
+      "minutes": 2.53,
+      "at": "2026-11-30T14:24:37.272Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/debugging-workflow",
+      "sha": "3d7775c6776037cd546ffae2b77d16c5c9e71268",
+      "scope": "selected 88 of 707 test files since 3d7775c",
+      "exit": 0,
+      "minutes": 5.59,
+      "at": "2026-11-30T14:43:35.105Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/debugging-workflow",
+      "sha": "f030295d2e9de42a4bc1bc75c1ff9b855052805c",
+      "scope": "full suite: selection is 49084 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 9.26,
+      "at": "2026-11-30T15:07:54.492Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/debugging-workflow-s5",
+      "sha": "fd4f2bdfe7e452763b9de71df3cf89af0e8f5b33",
+      "scope": "selected 132 of 708 test files since fd4f2bd; deferred: fixtures/debug-repo/spec/cart.spec.js reaches no test",
+      "exit": 1,
+      "minutes": 0.16,
+      "at": "2026-11-30T15:14:13.561Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/debugging-workflow-s5",
+      "sha": "fd4f2bdfe7e452763b9de71df3cf89af0e8f5b33",
+      "scope": "selected 135 of 708 test files since fd4f2bd; deferred: fixtures/debug-repo/spec/cart.spec.js reaches no test",
+      "exit": 1,
+      "minutes": 2.02,
+      "at": "2026-11-30T15:16:32.407Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/debugging-workflow-s5",
+      "sha": "fd4f2bdfe7e452763b9de71df3cf89af0e8f5b33",
+      "scope": "selected 137 of 708 test files since fd4f2bd; deferred: fixtures/debug-repo/spec/cart.spec.js reaches no test",
+      "exit": 1,
+      "minutes": 0.15,
+      "at": "2026-11-30T15:17:50.858Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/debugging-workflow-s5",
+      "sha": "fd4f2bdfe7e452763b9de71df3cf89af0e8f5b33",
+      "scope": "selected 137 of 708 test files since fd4f2bd; deferred: fixtures/debug-repo/spec/cart.spec.js reaches no test",
+      "exit": 0,
+      "minutes": 2.17,
+      "at": "2026-11-30T15:20:07.625Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/debugging-workflow-s5",
+      "sha": "02399b22c3ffa308299f4f55ed0c50c237cac721",
+      "scope": "selected 137 of 708 test files since fd4f2bd; deferred: fixtures/debug-repo/spec/cart.spec.js reaches no test",
+      "exit": 0,
+      "minutes": 2.29,
+      "at": "2026-11-30T15:22:50.984Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/debugging-workflow",
+      "sha": "fd4f2bdfe7e452763b9de71df3cf89af0e8f5b33",
+      "scope": "selected 123 of 708 test files since fd4f2bd",
+      "exit": 0,
+      "minutes": 4.3,
+      "at": "2026-11-30T15:31:24.335Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/debugging-workflow",
+      "sha": "7c8240320562a3774943a7e0dee2e591cca6a671",
+      "scope": "full suite: fixtures/debug-repo/spec/cart.spec.js reaches no test",
+      "exit": 1,
+      "minutes": 8.62,
+      "at": "2026-11-30T15:56:03.172Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/debugging-workflow",
+      "sha": "7c8240320562a3774943a7e0dee2e591cca6a671",
+      "scope": "full suite: fixtures/debug-repo/spec/cart.spec.js reaches no test",
+      "exit": 0,
+      "minutes": 8.42,
+      "at": "2026-11-30T16:14:49.483Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/debugging-workflow",
+      "sha": "c69e2b80783b64c0ace1a6edaf73bbe155a6d5af",
+      "scope": "full suite: fixtures/debug-repo/bench.js reaches no test",
+      "exit": 0,
+      "minutes": 8.88,
+      "at": "2026-11-30T16:50:56.150Z"
+    },
+    {
+      "where": "qa",
+      "branch": "qa/debugging-workflow",
+      "sha": "10cdbd1d35ee5c1e17754140cbb7221423df234b",
+      "scope": "full suite: fixtures/debug-repo/bench.js reaches no test",
+      "exit": 0,
+      "minutes": 16.54,
+      "at": "2026-11-30T17:09:52.368Z"
+    },
+    {
+      "where": "qa",
+      "branch": "qa/debugging-workflow",
+      "sha": "bca055915569f9c2fc35c1e8ad05412844ccec3e",
+      "scope": "full suite: fixtures/debug-repo/bench.js reaches no test",
+      "exit": 1,
+      "minutes": 6.15,
+      "at": "2026-11-30T17:45:57.885Z"
+    }
+  ]
+}

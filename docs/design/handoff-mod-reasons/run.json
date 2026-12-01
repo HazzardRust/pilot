@@ -1,0 +1,273 @@
+{
+  "slug": "handoff-mod-reasons",
+  "feature": "Hand-off mod says why",
+  "ticket": "itm_9fa427b84f51",
+  "branch": "feat/handoff-mod-reasons",
+  "base": "hazzardrust-pilot",
+  "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-handoff-mod-reasons",
+  "artefact": "docs/design/handoff-mod-reasons/architecture.md",
+  "slices": [
+    {
+      "slice": "S1",
+      "state": "integrated 7b46f62",
+      "branch": "slice/handoff-mod-reasons-s1"
+    },
+    {
+      "slice": "S2",
+      "state": "integrated a830655",
+      "branch": "slice/handoff-mod-reasons-s2"
+    },
+    {
+      "slice": "S3",
+      "state": "integrated ca23577",
+      "after": [
+        "S1"
+      ],
+      "branch": "slice/handoff-mod-reasons-s3"
+    },
+    {
+      "slice": "principles review",
+      "state": "done at ca23577: 7 kept, 1 dropped; mutation not run (blocked itm_3a11f11770e3)",
+      "after": [
+        "S2",
+        "S3"
+      ]
+    },
+    {
+      "slice": "QA",
+      "state": "gate2 itm_c7d30fb08b07 posted at d7712367",
+      "after": [
+        "fix round 2"
+      ],
+      "branch": "feat/handoff-mod-reasons",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-qa-handoff-mod-reasons"
+    },
+    {
+      "slice": "fix round",
+      "state": "pushed 9d5c250 + d7712367 (no-clear line on a throw outside the read), ts approve, checks green",
+      "after": [
+        "principles review"
+      ]
+    },
+    {
+      "slice": "fix round 2",
+      "state": "on feat at d771236 (fix brief, reviewed: approve)",
+      "after": [
+        "fix round"
+      ],
+      "branch": "feat/handoff-mod-reasons"
+    }
+  ],
+  "findings": [
+    "kept: R1 fix — a turn() throw outside the deck read logged no line (spec 1); now one `mod: no clear <pid> (the look threw: …)` line",
+    "kept: R2 doc — architecture.md spec 2 evidence to the 6 s hold, ms ≥ 5000",
+    "dropped: R3 bare CR not collapsed in the throw's why — no realistic error message carries one; cost over consequence",
+    "dropped: R4 a throwing message getter rethrows from the catch — far-fetched, and the prior behaviour also rejected"
+  ],
+  "next": "Gate2 itm_c7d30fb08b07 (PR #180, d7712367) awaits the user's Sign off; on press spawn pilot-lander with that id. Mutation never ran (user: Skip it). Deck-view-worker landing in progress (gate2 itm_265d48046552, feat bf02f57, CI pending): on green reply Land again / spawn lander; if base moves, lander merges here.",
+  "updatedAt": "2026-12-01T04:01:43.132Z",
+  "friction": [
+    {
+      "agent": "pilot-architect",
+      "what": "pilot tickets timed out against a slow deck",
+      "evidence": "2 timeouts; curl /health 2.2-11.3 s at ~13:20Z; pilot wait also timed out twice in the pilot"
+    },
+    {
+      "agent": "pilot-architect",
+      "what": "No single doc of the mod host's $ API",
+      "evidence": "inferred from hooks/test/lib/mod-host.mjs and handoff-mod.mjs"
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "cannot record a seam change in the owning slice file: no Edit/Write tool, and the Bash hook refuses a heredoc edit of a tracked file",
+      "evidence": "PreToolUse:Bash hook refused append to slices/S2.md; ToolSearch select:Edit,Write found none. Seam (S2 never-answers stop row runs 3 stops) recorded in the hand-back instead"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "pilot worktrees add --run found 2 new trees, not one; the S1 tree may be untagged for the run",
+      "evidence": "printed: found 2 new trees, not one; the tree, if added, is untagged"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "S2 Prohibited line (no edited existing assertion) contradicts spec 5/7 on deck-client.test.js:170; every implementer would hit the same stop-and-ask",
+      "evidence": "one question to co-pilot, answered as a seam change (never-answers row runs three stops)"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "pilot test log redirected into the scratchpad came back 0 bytes though wait-for matched GATE-END",
+      "evidence": "reran with the log beside the worktree"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "unwritable-claims fixture: claims-as-file gives EEXIST on Windows, read as already said",
+      "evidence": "switched to .claude-is-a-file (ENOTDIR)"
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "pilot integrate refuses every slice on the pre-existing red base CI",
+      "evidence": "NOT integrated slice/handoff-mod-reasons-s1: checks red at 2b432a0: gate (windows-latest), gate (macos-latest), gate (ubuntu-latest)"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "S3 context summarised before its worktree existed; re-checked branches and worktrees",
+      "evidence": "S3 report"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "one wasted gate run, batched with an edit that failed for an unread file",
+      "evidence": "about 0.6 min, S3 report"
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "Reviewed-by verdicts and Evidence rows of all three slices were lost with the former co-pilot's transcript; 5 reviewers re-run to re-derive them",
+      "evidence": "run.json held only 'ts + security approve'; no Verdict or Evidence lines in the deck thread or slice commits",
+      "size": 5
+    },
+    {
+      "agent": "pilot:typescript-reviewer",
+      "what": "pilot integrate refused an Evidence row whose kind (red-green) differs from the slice file's declared (test); the co-pilot's brief named the wrong kind",
+      "evidence": "NOT integrated slice/handoff-mod-reasons-s1: S1: B4 has no --trailer \"Evidence: B4 test: <what was seen>\""
+    },
+    {
+      "agent": "pilot:typescript-reviewer",
+      "what": "pilot worktrees remove keeps a throwaway red-green worktree dirty after a git checkout of test files, with no force flag",
+      "evidence": "kept dirty C:\\Users\\jrylk\\Projects\\pilot-rg-hmr-s2 / -s3; S3's left behind"
+    },
+    {
+      "agent": "pilot-fundamentalist",
+      "what": "evidence runner's Stryker mutation run refused by the auto-mode classifier; no mutation score",
+      "evidence": "npx --yes @stryker-mutator/core run: refused (Undermining Oversight)"
+    },
+    {
+      "agent": "pilot-fundamentalist",
+      "what": "npm run coverage includes deck/** only, so hooks/** changes have no diff coverage",
+      "evidence": "package.json coverage --test-coverage-include=deck/**"
+    },
+    {
+      "agent": "pilot-fundamentalist",
+      "what": "pilot worktrees add printed found 2 new trees when QA's was made at the same moment",
+      "evidence": "the tree, if added, is untagged"
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "spec 2's evidence line (stub holds 3 s, ms >= 1500) no longer holds after S3: a 3 s hold now clears",
+      "evidence": "architecture.md:24; QA run: clear after 3421 ms"
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "port 1 is on fetch's blocked-port list, so it cannot stand in for a refused port",
+      "evidence": "first refused-port probe printed TypeError bad port"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "a scripted edit landed silently after Edit calls errored, so F1 has no red run",
+      "evidence": "fix-round report"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "git checkout -- run.json denied by the classifier; run.json left modified and unstaged in the feat worktree",
+      "evidence": "fix-round report"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "npm test (scripts/gate.mjs) runs over 10 min, past the 3-min foreground wait; piped through tail it gave no interim output, and its 5.7k-line log has no single final pass/fail summary line",
+      "evidence": "fix round 2 report: had to grep the log for `fail`",
+      "size": 10
+    },
+    {
+      "agent": "pilot:pilot-qa",
+      "what": "the deck refused the gate2 twice for its shape: pr as a bare number, then the checks table in comment only (a no-walkthrough gate2 needs it in body); the QA definition says neither",
+      "evidence": "QA report at d771236, gate2 itm_c7d30fb08b07",
+      "size": 2
+    },
+    {
+      "agent": "pilot:pilot-qa",
+      "what": "spec 1's throw path outside the read is unreachable through the CLI without fault injection (--import preload)",
+      "evidence": "QA probe scratchpad/qa3/throw-preload.mjs",
+      "size": 1
+    }
+  ],
+  "tests": [
+    {
+      "where": "implementer",
+      "branch": "slice/handoff-mod-reasons-s2",
+      "sha": "3ab46fdc3ab7a4e3b0c1598a9b534514ba2cbd8d",
+      "scope": "selected 64 of 707 test files since 2b432a0; deferred: selection is 39210 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 0.96,
+      "at": "2026-11-30T17:56:04.913Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/handoff-mod-reasons-s1",
+      "sha": "2b432a0c2945d967b3cdad8dfdda2bb4a6395014",
+      "scope": "selected 45 of 707 test files since 2b432a0",
+      "exit": 0,
+      "minutes": 0.65,
+      "at": "2026-11-30T17:56:51.216Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/handoff-mod-reasons-s1",
+      "sha": "ad53e93540341756eba8e224624a238a6cb8ed54",
+      "scope": "selected 45 of 707 test files since 2b432a0",
+      "exit": 0,
+      "minutes": 0.64,
+      "at": "2026-11-30T17:58:21.827Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/handoff-mod-reasons-s2",
+      "sha": "11b1374c954e1a731864109fb773707c2b9738ca",
+      "scope": "selected 64 of 707 test files since 2b432a0; deferred: selection is 39210 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 1.01,
+      "at": "2026-11-30T17:58:48.381Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/handoff-mod-reasons-s3",
+      "sha": "ad53e93540341756eba8e224624a238a6cb8ed54",
+      "scope": "selected 45 of 707 test files since 2b432a0",
+      "exit": 0,
+      "minutes": 0.62,
+      "at": "2026-11-30T18:02:55.500Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/handoff-mod-reasons-s3",
+      "sha": "ad53e93540341756eba8e224624a238a6cb8ed54",
+      "scope": "selected 45 of 707 test files since 2b432a0",
+      "exit": 0,
+      "minutes": 0.53,
+      "at": "2026-11-30T18:03:56.109Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/handoff-mod-reasons",
+      "sha": "3da56296012f58ce43e452b2986ce4a22e1cb7f1",
+      "scope": "selected 79 of 709 test files since 3da5629",
+      "exit": 0,
+      "minutes": 3.75,
+      "at": "2026-12-01T01:05:22.351Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/handoff-mod-reasons",
+      "sha": "7b46f620117b00a4bc340ee8082bdef9bd0a99a4",
+      "scope": "full suite: selection is 41954 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 10.06,
+      "at": "2026-12-01T01:29:56.630Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/handoff-mod-reasons",
+      "sha": "a8306554569cdd044520a6683e0cd346fd7095f6",
+      "scope": "selected 78 of 709 test files since a830655",
+      "exit": 0,
+      "minutes": 3.55,
+      "at": "2026-12-01T01:51:44.598Z"
+    }
+  ]
+}

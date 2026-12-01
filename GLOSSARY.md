@@ -11,7 +11,7 @@ The main Claude Code session the user talks to. It grills, holds the queue and t
 _Avoid_: Orchestrator, main agent, controller
 
 **Crew**:
-The agents the pilot spawns: explorer, architect, implementer, fundamentalist, QA, teacher, auditor.
+The agents the pilot spawns: explorer, architect, implementer, fundamentalist, QA, teacher, auditor, problem analyst.
 _Avoid_: Subagents, workers, team
 
 **Decisions pass**:
@@ -73,6 +73,14 @@ _Avoid_: Active run, live run
 **Fix round**:
 The pilot's verdict on a principles review, and the fresh implementer that lands the kept findings on the same branch.
 _Avoid_: Rework, follow-up, patch
+
+**Problem**:
+A deviation from expected behaviour whose cause is unknown and that the user wants solved, such as a bug, a slowness or a recurring failure; the problem analyst's, never a fact lookup, a new feature or a fix whose cause is known.
+_Avoid_: Issue, incident, bug report
+
+**Confirmed cause**:
+The one difference whose change, in the analyst's experiment, makes the failing loop pass or moves the timing past its bar, and whose revert brings the deviation back; only a confirmed cause becomes a proposal row.
+_Avoid_: Root cause, likely cause, suspect
 
 **Procedure**:
 The QA agent's walkthrough item for the whole feature, the user's ticket before Gate 2: a look for taste at what QA left running, UI first, with its machine checks in a table under the steps.
@@ -341,6 +349,26 @@ _Avoid_: Telemetry file, metrics, history
 **Window**:
 The half-open interval `[from, to)` a line's tokens were counted over.
 _Avoid_: Period, bucket, tick
+
+**Store snapshot**:
+The deck's parsed store, deep-frozen and shared by the view and every parked wait; parsed again only when the file's identity changes.
+_Avoid_: Snapshot (the status line's usage state), cache
+
+**View pool**:
+The deck's one worker thread that builds each `GET /api/view` request off the main thread, answering 503 when it stops or hangs.
+_Avoid_: Thread pool, view job
+
+**Store needs a writer**:
+What the view pool's read-only worker reports for a store that needs a migration or a recovery; main does the write once and the view request goes again once.
+_Avoid_: Read-only error
+
+**Echo**:
+A reply the Rune deck shows in its thread the moment it is sent, before the daemon has stored it.
+_Avoid_: Optimistic reply, pending reply
+
+**Hide all**:
+The Closing reports button that takes every listed report off the panel, in this browser only; nothing is sent to the deck and the threads stay open (A1).
+_Avoid_: Mark all seen, Clear
 
 **Snapshot**:
 The status line's usage state as read when a line is written, dated by that file's modification time.

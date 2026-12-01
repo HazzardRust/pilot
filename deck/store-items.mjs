@@ -159,6 +159,7 @@ export function postItem({ kind, title, body, author, longer, ...given }) {
   };
 
   const deck = readDeck();
+  refuseSecondAnalysis(deck.items, item);
   refuseOverOpenQuestions(deck, item);
   const ticket = ticketNamedBy(deck, item);
   if (kind === KIND_GATE1 && ticket) refuseUnmerged(deck.items, ticket);
@@ -177,6 +178,15 @@ export function postItem({ kind, title, body, author, longer, ...given }) {
   touchRuns(deck, item.repo);
   writeDeck(deck);
   return item;
+}
+
+/** An analyst's state thread is a report it posts (debugging-workflow A4). */
+const isAnalysis = (item) => item.kind === KIND_REPORT && item.author === 'problem-analyst';
+
+/** One problem analysis open per deck, in any repository (debugging-workflow L10): a second is refused naming the open one. */
+function refuseSecondAnalysis(items, item) {
+  const open = isAnalysis(item) ? items.find((each) => isAnalysis(each) && isOpen(each)) : undefined;
+  if (open) throw new DeckRefusal(`a problem analysis is already running: ${open.id} (${open.title}); one at a time`);
 }
 
 /** A walkthrough that concludes its ticket (yellow-never-idle L3): not blocking, posted by one of gate2's posters. */
@@ -259,8 +269,7 @@ function threadIn(deck, id) {
  * Read the deck, change the one thread named, write it back. Every message in a thread goes through here, so "a closed thread takes
  * nothing more" is one rule in one place rather than three copies that drift.
  */
-function writeToThread(id, change) {
-  const deck = readDeck();
+function writeToThread(id, change, deck = readDeck()) {
   const item = threadIn(deck, id);
   if (!isOpen(item)) {
     throw new DeckRefusal(`item ${id} is closed: ${item.resolution}. Post a new item to reopen the argument.`);
@@ -316,7 +325,9 @@ export function addReply(id, said) {
 
   if (signing) refuseSignOffBlocked(read.items, thread);
 
-  if (!isOpen(thread)) reopenItem(id);
+  // A reopen is its own write, so only an open thread's read is still the store's and serves this write too (S7).
+  const open = isOpen(thread);
+  if (!open) reopenItem(id);
 
   return writeToThread(id, (deck, item) => {
     deck.seq = seqOf(deck) + 1;
@@ -345,7 +356,7 @@ export function addReply(id, said) {
       return;
     }
     if (ack) reply.pickedUpAt = ack.repliedAt;
-  });
+  }, open ? read : undefined);
 }
 
 /**

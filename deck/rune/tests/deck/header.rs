@@ -225,3 +225,83 @@ fn the_daemons_refusal_of_a_typed_path_reaches_the_box() {
     assert_eq!(typed, Some(missing.as_str()), "the typed path stays");
     assert_eq!(state.query.run, None, "no deck is selected");
 }
+
+/// The strip's tabs as the daemon's view names them: long names among short ones.
+fn crowded() -> Value {
+    json!({ "tabs": [
+        { "code": "Overview", "name": "Overview", "count": 0, "selected": true },
+        { "code": "D1", "name": "one", "repo": "C:/elsewhere/one", "count": 1 },
+        // Longer than a whole line of the strip at 800 px, so even wrapped onto a line of its own it is cut.
+        { "code": "D2", "name": "A second deck whose name is far too long for any single line of the tab strip at a window eight hundred pixels wide", "repo": "C:/elsewhere/two", "count": 2 },
+        { "code": "D3", "name": "Fundamentalist", "repo": "C:/elsewhere/three", "count": 3, "ended": true },
+        { "code": "D4", "name": "Extensibility of the whole deck", "repo": "C:/elsewhere/four", "count": 4 },
+    ] })
+}
+
+fn crowded_at(width: f32) -> Runtime<State> {
+    let state = State {
+        view: view_with(&[("tabs", crowded())]),
+        ..State::default()
+    };
+    let mut rt = Runtime::new(state, app::view, (width, 800.0), Env::new(true, 1.0));
+    rt.frame(0.0);
+    rt
+}
+
+#[test]
+fn no_tab_covers_the_next() {
+    for width in [1280.0, 800.0] {
+        let rt = crowded_at(width);
+        let keys = ["tab-0", "tab-1", "tab-2", "tab-3", "tab-4", "tab-add"];
+        // A tab may wrap to the strip's next line, so two tabs overlap only if both axes do.
+        let apart = |a: [f32; 4], b: [f32; 4]| {
+            a[0] + a[2] <= b[0] + 0.5
+                || b[0] + b[2] <= a[0] + 0.5
+                || a[1] + a[3] <= b[1] + 0.5
+                || b[1] + b[3] <= a[1] + 0.5
+        };
+        for (i, one) in keys.iter().enumerate() {
+            for other in &keys[i + 1..] {
+                let (a, b) = (rect(&rt, one), rect(&rt, other));
+                assert!(apart(a, b), "{one} covers {other} at {width}: {a:?} {b:?}");
+            }
+        }
+        // QA at 800 px, 2026-11-30: the tab's own box fit, but its name ran on over the next tab.
+        let strip = rect(&rt, "tabs");
+        for i in 1..5 {
+            let (tab, name) = (
+                rect(&rt, &format!("tab-{i}")),
+                rect(&rt, &format!("tab-{i}-name")),
+            );
+            assert!(
+                name[0] + name[2] <= tab[0] + tab[2] + 0.5,
+                "tab-{i}'s name runs past its tab at {width}: {name:?} {tab:?}"
+            );
+            assert!(
+                tab[0] + tab[2] <= strip[0] + strip[2] + 0.5,
+                "tab-{i} runs past the strip at {width}: {tab:?} {strip:?}"
+            );
+        }
+    }
+}
+
+#[test]
+fn a_cut_tab_name_is_shorter_than_its_text_and_a_whole_one_is_not() {
+    let whole = crowded_at(4000.0);
+    let narrow = crowded_at(800.0);
+    let (long_whole, long_cut) = (rect(&whole, "tab-2-name"), rect(&narrow, "tab-2-name"));
+    assert!(
+        long_cut[2] < long_whole[2] - 1.0,
+        "the long name is cut at 800 px: {long_cut:?} against its whole {long_whole:?}"
+    );
+    let (overview_whole, overview_cut) = (rect(&whole, "tab-0"), rect(&narrow, "tab-0"));
+    assert!(
+        (overview_cut[2] - overview_whole[2]).abs() < 0.5,
+        "the overview has no name to cut, so it keeps its width: {overview_cut:?} {overview_whole:?}"
+    );
+    let (short_whole, short_cut) = (rect(&whole, "tab-1-name"), rect(&narrow, "tab-1-name"));
+    assert!(
+        (short_cut[2] - short_whole[2]).abs() < 0.5,
+        "a short name keeps its room: {short_cut:?} {short_whole:?}"
+    );
+}

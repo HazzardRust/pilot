@@ -49,7 +49,7 @@ import {
 import { clearStarting, startSession } from './session.mjs';
 import {
   DeckRefusal, addDeck, addReply, archivedItem, budgetFor, coPilotFor, clearAllNotices, clearNotice, closeItem, createThread, currentSeq,
-  dismissItem, dismissRun, listAdded, listDeckNumbers, listItems, listLiveRuns, listRuns, listStoredRuns, deckLanes,
+  dismissItem, dismissRun, listAdded, listDeckNumbers, listItems, listLiveRuns, listRuns, listStoredRuns, deckLanes, deckSnapshot,
   moveTicket, noteLaneFilled, cancelSwitch, refuseLaneSwitch, requestSwitch, resumableRecordFor, yellowHeadOf, recordForTicket,
   recordsFor, registerRun, releaseCoPilot, removeDeck, reopenItem, setBudget, storedTabFor,
 } from './store.mjs';
@@ -57,8 +57,8 @@ import { noteCoPilotAgent } from './store-tickets.mjs';
 import { queueView } from './tickets.mjs';
 import { renderDeckPage, renderHomePage, renderThreadPage } from './ui/render.mjs';
 import { readUsage } from './usage.mjs';
-import { SCREENS, viewOf } from './view/index.mjs';
-import { readDeck } from './view/reads.mjs';
+import { SCREENS } from './view/index.mjs';
+import { viewReply } from './view-pool.mjs';
 import { seeThread } from './view/thread.mjs';
 
 import { deckUrl } from './tools.mjs';
@@ -200,7 +200,7 @@ async function route(request, response, open, start, land, exit, guard) {
     const asked = { screen, run: query.get('run'), all: query.get('all') === '1', ticket: query.get('ticket'), id: query.get('id') };
     // Reading a thread is seeing it, as `GET /thread/<id>` below: its notice clears before the read (S8).
     if (screen === 'thread') seeThread(asked.id, announceChange);
-    return sendJson(response, 200, viewOf(readDeck(), asked));
+    return viewReply(response, asked);
   }
 
   if (request.method === 'GET' && pathname.startsWith(THREAD_PATH)) {
@@ -255,7 +255,7 @@ async function route(request, response, open, start, land, exit, guard) {
     const id = form.get('id');
     // The item, for its kind alone: what `Sign off` means is the walkthrough's,
     // and a question may carry an option spelled the same way (`replyFrom`). An archived one's refusal lands on its page.
-    const answered = listItems().find((candidate) => candidate.id === id) ?? archivedItem(id);
+    const answered = deckSnapshot().items.find((candidate) => candidate.id === id) ?? archivedItem(id);
     const text = replyFrom(form, answered?.kind);
     // A gate's Sign off is the press that passes it (merge-first L12), so it is the page's alone,
     // as the gate's Dismiss is: an absent Origin, which `isTrustedOrigin` lets through for curl, is refused.

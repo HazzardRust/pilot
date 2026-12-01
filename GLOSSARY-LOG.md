@@ -27,3 +27,11 @@ Each change to `GLOSSARY.md`, one row per term added, changed or removed, with t
 | 2026-11-29 | idle-listen | added | Idle hand-off |
 | 2026-11-29 | idle-listen | added | Let go |
 | 2026-11-29 | idle-listen | added | Wake |
+| 2026-11-30 | deck-ui-keyboard-speed | added | Store snapshot |
+| 2026-11-30 | deck-ui-keyboard-speed | added | Echo |
+| 2026-11-30 | deck-ui-keyboard-speed | added | Hide all |
+| 2026-12-01 | debugging-workflow | changed | Crew |
+| 2026-12-01 | debugging-workflow | added | Problem |
+| 2026-12-01 | debugging-workflow | added | Confirmed cause |
+| 2026-12-01 | deck-view-worker | added | View pool |
+| 2026-12-01 | deck-view-worker | added | Store needs a writer |

@@ -1,0 +1,237 @@
+{
+  "slug": "release-on-version-bump",
+  "feature": "Release on version bump",
+  "ticket": "itm_868ea02342c5",
+  "branch": "feat/release-on-version-bump",
+  "base": "hazzardrust-pilot",
+  "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-release-on-version-bump",
+  "artefact": "docs/design/release-on-version-bump/architecture.md",
+  "slices": [
+    {
+      "slice": "S1 Every release decision comes from one tested plan",
+      "state": "integrated",
+      "branch": "slice/release-on-version-bump-s1",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-release-on-version-bump-s1"
+    },
+    {
+      "slice": "S2 A bump pushed to the pilot branch publishes its release",
+      "state": "integrated",
+      "after": [
+        "S1 Every release decision comes from one tested plan"
+      ],
+      "branch": "slice/release-on-version-bump-s2",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-release-on-version-bump-s2"
+    },
+    {
+      "slice": "S3 The pin commit gets its gate",
+      "state": "integrated",
+      "after": [
+        "S2 A bump pushed to the pilot branch publishes its release"
+      ],
+      "branch": "slice/release-on-version-bump-s3",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-release-on-version-bump-s3"
+    },
+    {
+      "slice": "Release on version bump",
+      "state": "in QA: gate2 itm_5dd10eb2af88 posted at e3576274, checks green",
+      "branch": "feat/release-on-version-bump",
+      "pr": 175
+    },
+    {
+      "slice": "Fix round F1 F3",
+      "state": "integrated",
+      "after": [
+        "S3 The pin commit gets its gate"
+      ],
+      "branch": "slice/release-on-version-bump-fix",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-release-on-version-bump-fix"
+    }
+  ],
+  "findings": [
+    "kept: F1 simplify — gate dispatch reads plan commitPin, closing a re-run gap where a pushed pin commit was never gated; S3.md seam amended",
+    "dropped: F2 drop — the failure() draft cleanup predates this run (prebuilt-rune, kept under L7)",
+    "kept: F3 simplify — unknown-event guard and typeof owner clause removed; SEMVER guard stays (stops a newline in the version reaching GITHUB_OUTPUT, test backs it)"
+  ],
+  "next": "Concluding: gate2 itm_5dd10eb2af88 posted by QA at e3576274, checks green, no release/tag exists. Wait on the user's press; then spawn pilot-lander with the gate2 id. After landing: QA's after-landing checks for spec 1, 3-7 (commands in the gate2 comment); remove worktree pilot-qa-release-on-version-bump. Missing evidence: diff mutation (auto mode denied) and diff coverage.",
+  "updatedAt": "2026-11-30T07:19:08.951Z",
+  "friction": [
+    {
+      "kind": "drain",
+      "what": "pilot wait exited 5 times on daemon stalls (timeout / fetch failed); each restart plus diagnosis read in the pilot",
+      "size": 5
+    },
+    {
+      "agent": "pilot-explorer",
+      "what": "recursive listing of the deck store ran past the 2-minute tool timeout",
+      "evidence": "background task bmy5o7bgh"
+    },
+    {
+      "agent": "pilot-architect",
+      "what": "a threshold-closed thread reads like a user answer in pilot wait",
+      "evidence": "pilot wait printed REPLY ... forks / Pilot branch (default); only deck_resolve revealed 'Assumed ... no answer 20 min'; architect committed a76fca9c as 'User answered' then corrected in 00245ff2"
+    },
+    {
+      "agent": "pilot-architect",
+      "what": "question post refused for a missing Research: line",
+      "evidence": "first two deck_post calls refused (ADR 0119); pilot hit it once too"
+    },
+    {
+      "agent": "pilot-architect",
+      "what": "auto-mode classifier dropped a SendMessage batched with other calls",
+      "evidence": "no verdict; re-sent alone; pilot hit it twice"
+    },
+    {
+      "agent": "pilot-architect",
+      "what": "deck_status refused short slice names",
+      "evidence": "'S1 ... and S1 are both S1'; accepted only the artefact's full slice names"
+    },
+    {
+      "agent": "pilot-architect",
+      "what": "gate1 refused once for a body missing A2",
+      "evidence": "accepted on second post"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "no YAML parser or actionlint locally; installed yaml@2 in scratchpad to check the job graph; workflow expressions only proven by the PR run",
+      "evidence": "S1 report, Friction"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "slice file named ADR 0235 while the allocator convention requires NNNN for a new ADR",
+      "evidence": "S1 report, Pushback on the brief"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "Python subprocess picked WSL /bin/bash over Git Bash; one rerun of the syntax check",
+      "evidence": "S2 report, Friction"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "no actionlint or YAML parser in repo; YAML checked via uvx pyyaml",
+      "evidence": "S2 report, Friction"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "brief.md trailer names Claude Fable 5.2 while the implementer runs Opus 5.5",
+      "evidence": "S2 report, D7"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "no yaml package or actionlint; workflow structure checked via uvx --with pyyaml (third slice to hit it)",
+      "evidence": "S3 report, Friction"
+    },
+    {
+      "agent": "pilot:pilot-fundamentalist",
+      "what": "evidence runner's coverage row accepts only npm test/npm run forms, so node --test per-file got no coverage",
+      "evidence": "fundamentalist report §5"
+    },
+    {
+      "agent": "pilot:pilot-fundamentalist",
+      "what": "diff mutation (stryker via npx) refused by auto-mode classifier; a pure-function feature got no mutation evidence",
+      "evidence": "fundamentalist report §3"
+    },
+    {
+      "agent": "pilot:pilot-fundamentalist",
+      "what": "pilot worktrees add printed 'found 2 new trees, not one; the tree, if added, is untagged' on a single add",
+      "evidence": "fundamentalist report §5"
+    },
+    {
+      "agent": "pilot:pilot-qa",
+      "what": "plan outputs go to GITHUB_OUTPUT and step summary, not readable through the API; plan-in-summary evidenced by job results plus local CLI",
+      "evidence": "QA read-only report"
+    },
+    {
+      "agent": "pilot:pilot-qa",
+      "what": "gate2 post refused twice: pr must be '#175' not '175'; a no-walkthrough gate2 body must carry a spec line/result/evidence table",
+      "evidence": "QA final report, Friction"
+    },
+    {
+      "agent": "pilot:pilot-qa",
+      "what": "gh prints an 8-line event-listen hint on every pr/run call",
+      "evidence": "QA final report, Friction"
+    }
+  ],
+  "tests": [
+    {
+      "where": "implementer",
+      "branch": "slice/release-on-version-bump-s1",
+      "sha": "3033524aa89463f945ca28db764c317e14fb970f",
+      "scope": "selected 39 of 707 test files since 3033524",
+      "exit": 0,
+      "minutes": 0.76,
+      "at": "2026-11-30T05:59:35.063Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/release-on-version-bump-s1",
+      "sha": "92d2fbc8e4600ae46f892b59d1672b21dde78a3f",
+      "scope": "selected 39 of 707 test files since 3033524",
+      "exit": 0,
+      "minutes": 0.76,
+      "at": "2026-11-30T06:01:58.496Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/release-on-version-bump-s2",
+      "sha": "4b4b0a069f15e751cb225c28215b3c2caafce493",
+      "scope": "selected 47 of 707 test files since 4b4b0a0",
+      "exit": 0,
+      "minutes": 0.63,
+      "at": "2026-11-30T06:09:52.611Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/release-on-version-bump-s2",
+      "sha": "4b4b0a069f15e751cb225c28215b3c2caafce493",
+      "scope": "selected 47 of 707 test files since 4b4b0a0",
+      "exit": 0,
+      "minutes": 0.52,
+      "at": "2026-11-30T06:13:15.655Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/release-on-version-bump-s3",
+      "sha": "d8773669959147f8026065612bf4c3628ef98df2",
+      "scope": "selected 47 of 707 test files since 4b4b0a0",
+      "exit": 0,
+      "minutes": 0.55,
+      "at": "2026-11-30T06:16:35.793Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/release-on-version-bump",
+      "sha": "876f60ec0ee0c9e22ea913fb164cd22f58d5674f",
+      "scope": "selected 72 of 707 test files since 876f60e",
+      "exit": 0,
+      "minutes": 1.89,
+      "at": "2026-11-30T06:40:09.057Z"
+    },
+    {
+      "where": "qa",
+      "branch": "qa/release-on-version-bump",
+      "sha": "0fbdb92137e244c1aff35cfbe67147740358fba0",
+      "scope": "selected 152 of 707 test files since be3c77e",
+      "exit": 0,
+      "minutes": 2.9,
+      "at": "2026-11-30T06:44:44.249Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/release-on-version-bump",
+      "sha": "0fbdb92137e244c1aff35cfbe67147740358fba0",
+      "scope": "selected 73 of 707 test files since 0fbdb92",
+      "exit": 0,
+      "minutes": 1.95,
+      "at": "2026-11-30T07:00:05.420Z"
+    },
+    {
+      "where": "qa",
+      "branch": "qa/release-on-version-bump",
+      "sha": "e3576274787b75ffcdfd1822b05369b967d86a84",
+      "scope": "selected 152 of 707 test files since be3c77e",
+      "exit": 0,
+      "minutes": 3.15,
+      "at": "2026-11-30T07:04:12.179Z"
+    }
+  ]
+}

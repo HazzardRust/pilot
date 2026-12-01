@@ -44,6 +44,14 @@ test('a ? inside a code span, a URL or quotes asks nothing', () => {
   }
 });
 
+test("a Markdown blockquote line is the user's words quoted and asks nothing; the line after it still can", () => {
+  // The words a problem-analyst state thread quoted when the deck refused it (debugging-workflow QA).
+  const quoted = '> the receipt total is wrong for 10 mugs, tell me if you need me to do something';
+  assert.deepEqual(reportAskGaps(`Problem, in your words:\n${quoted}\n>  Can you look?`), []);
+  assert.deepEqual(reportAskGaps(`${quoted}\nShould I keep going?`), ['the body asks: Should I keep going?']);
+  assert.deepEqual(reportAskGaps('Done. > tell me'), ['the body asks: Done. > tell me'], 'a > mid-line is no quote');
+});
+
 test("today's sanctioned lines pass and today's asks do not", () => {
   for (const line of FIXTURE.replyHere) assert.deepEqual(reportAskGaps(line, [line]), [], line);
   for (const line of FIXTURE.asks) {

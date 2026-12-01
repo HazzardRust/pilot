@@ -57,7 +57,7 @@ test("a subagent's turn.complete does nothing", async () => {
 
 test('a look that fails, a malformed id or a prompt that is not the literal clears or submits nothing', async () => {
   const cases = [
-    [{}, ['process.run']], // the look exited non-zero
+    [{}, ['process.run', 'process.run']], // the look exited non-zero, and its `failed` look too
     [{ turn: { act: 'none', why: 'this session posted no hand-off' } }, ['process.run']],
     [{ turn: { act: 'clear', id: 'itm_../x' } }, ['process.run']],
     [{ turn: { act: 'clear', id: ID }, cleared: { act: 'submit', id: ID, prompt: '/exit' } }, ['process.run', 'command.run', 'process.run']],
@@ -68,6 +68,41 @@ test('a look that fails, a malformed id or a prompt that is not the literal clea
     await hookOf()($, turnEnd, async () => undefined);
     assert.deepEqual(calls.map(({ call }) => call), expected, JSON.stringify(outcomes));
   }
+});
+
+// handoff-mod-reasons S1 (L1, L2): a `turn` or `cleared` look that comes back null is said by one `failed` look.
+test('a failed turn or cleared look is said by one failed look, and a failed failed look by nothing', async () => {
+  const fails = {
+    exited: async () => ({ exitCode: 1, stdout: '', stderr: 'no' }),
+    unparsed: async () => ({ exitCode: 0, stdout: 'not a JSON line\n', stderr: '' }),
+    threw: async () => { throw new Error('the host would not run it'); },
+  };
+  for (const op of ['turn', 'cleared']) {
+    for (const [why, fail] of Object.entries(fails)) {
+      // No `failed` outcome: the failed look exits 1 itself, and nothing follows it.
+      const { $, calls, looks } = host({ turn: { act: 'clear', id: ID }, cleared: { act: 'submit', id: ID, prompt: PROMPT } });
+      const run = $.process.run;
+      $.process.run = async (argv) => {
+        if (argv[2] !== op) return run(argv);
+        calls.push({ call: 'process.run', argv });
+        return fail();
+      };
+
+      assert.equal(await hookOf()($, turnEnd, next), 'the rest', `${op} ${why}`);
+
+      const failed = looks('failed');
+      assert.deepEqual(failed.map(({ argv }) => argv.slice(2)), [['failed', '--op', op, '--why', why]], `${op} ${why}: one failed look`);
+      assert.equal(path.resolve(failed[0].argv[1]), LOOK);
+      assert.equal(calls.at(-1), failed[0], `${op} ${why}: nothing after the failed look`);
+      assert.equal(calls.filter(({ call }) => call === 'prompt.submit').length, 0, `${op} ${why}: nothing submitted`);
+    }
+  }
+});
+
+test('a failed start look is not said', async () => {
+  const { $, looks } = host({});
+  await hooksOf()['session.start']($, { cwd: '/repo', surface: 'terminal', isInteractive: true }, next);
+  assert.deepEqual(looks('failed'), []);
 });
 
 // idle-listen S4 (L1): an idle hand-off's clear lets the session go, empty, with nothing submitted or watched.
