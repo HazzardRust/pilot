@@ -41,7 +41,7 @@
     },
     {
       "slice": "S6 slowness, non-reproducible, two-concern seeds, ADR",
-      "state": "pushed 2d29cc0",
+      "state": "integrated",
       "after": [
         "S5 analyst carries a seeded bug to a proposal"
       ],
@@ -52,10 +52,30 @@
       "slice": "S7 added: the feature tip's checks go green",
       "state": "integrated",
       "branch": "feat/debugging-workflow"
+    },
+    {
+      "slice": "Problem analysis",
+      "state": "in QA: re-probe passed at bca05591; gate2 not posted (QA context limit)",
+      "branch": "feat/debugging-workflow"
     }
   ],
-  "next": "co-pilot: c69e2b8 checks green after macOS re-run; integrating S6 (2d29cc0); then base check, fundamentalist and QA.",
-  "updatedAt": "2026-11-30T16:42:06.603Z",
+  "findings": [
+    "kept: F1 finding — analyst tools: lacks Skill though problem-analysis and the agent load diagnosing-bugs with it (QA: 0 Skill calls in 3 live runs); add Skill and pin it",
+    "dropped: F2 finding — the scratch-dir containment check at scratch.mjs:228 is defence in depth at a write boundary; one line is worth keeping beside unpackBundle's allowlist",
+    "dropped: F3 finding — writeStore can still throw on reachable fs errors (EACCES, ENOSPC), so the rm-on-failure keeps the temp dir from leaking",
+    "kept: F4 finding — MAX_BUNDLE_BYTES duplicated in scratch.mjs and store-move.mjs; share one constant",
+    "kept: F5 finding — pilot.md detects a running analysis by title, the deck by author; check kind report owned by problem-analyst",
+    "kept: F6 finding — GLOSSARY-LOG.md misses rows for Crew, Problem, Confirmed cause",
+    "dropped: nit glossary Logbook/Concern — terms are defined in the skill; a nit",
+    "dropped: nit theme extensibility — no second kind queued",
+    "dropped: nit scope rule in 4 places — pointer edits across prose for little gain",
+    "dropped: nit seeded-deck presses — documented, security reviewed",
+    "dropped: nit fs spy in scratch-seed test — works today, sha256/mtime also asserted",
+    "dropped: nit PLANTED.md inside the fixture — QA live runs left it out without trouble",
+    "kept: pushback spec 9 has no test — pin the fixture's planted red and PLANTED.md's line count"
+  ],
+  "next": "gate2 itm_cca933956b0c open at bca05591 (PR #178), posted by the pilot from QA's relayed table; waits on the user's press. On press: spawn pilot-lander with that id. QA worktree C:/Users/jrylk/Projects/pilot-qa-debugging-workflow still to remove. Co-pilot a8cf1ea25b2593d4a paused, done.",
+  "updatedAt": "2026-11-30T17:51:02.972Z",
   "friction": [
     {
       "agent": "pilot-architect",
@@ -198,6 +218,67 @@
       "what": "auto mode classifier gave no verdict on calls batched with a deck_status; reissued alone; one scratch-file write got two no-verdicts and was done inline instead",
       "evidence": "int-s6.sh heredoc",
       "size": 4
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "a scratch-file write denied 'Classifier unavailable' became a blocked step that yielded the ticket for 20 minutes though its work was already done inline; the first fundamentalist was stopped by the pause and re-spawned",
+      "evidence": "itm_68737652f30a closed Moot",
+      "size": 1
+    },
+    {
+      "agent": "pilot-fundamentalist",
+      "what": "diff mutation could not run: Stryker's dry run took the fixture's planted red spec/cart.spec.js; 0 of 2208 mutants; evidence runner should exclude fixtures/**",
+      "evidence": "fundamentalist report tools table"
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "installed 0.9.12 CLI refuses wait --as problem-analyst; branch CLI needed via a PATH shim for live runs",
+      "evidence": "QA message"
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "pilot worktrees remove keeps a detached tree in a repo with no remote ('kept unpushed'); analyst fell back to git worktree remove",
+      "evidence": "QA live runs"
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "scratch decks are leashed to the checkout; a cargo build in the worktree restarted them all and the seeded one died",
+      "evidence": "QA live runs"
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "macOS gate job queued 15 min and cancelled with 0 steps, three times across two shas; pilot checks reads it as red",
+      "evidence": "jobs 141992162044, 142028314264, run 46466617144"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "full-suite gate flaked once on gate-census 'the leak fixture is red and names it' (12/0 alone) and tripped the home-store guard while the live deck was up (exit 1)",
+      "evidence": "fix round report, bca05591"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "slice/fix gate selection always widens to the full suite here: 'selection is 43762 characters of argv, over 24000', about 10 minutes",
+      "evidence": "fix round report"
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "QA hit its context notice after live runs and re-probe, before posting gate2; handed back the exact steps",
+      "evidence": "QA hand-back, 234k tokens"
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "under claude --agent the skills: preload did not load; as a subagent it did",
+      "evidence": "QA live runs"
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "spec 5's 'live deck.json sha unchanged' bar is unmeasurable while other sessions write the store; replaced by 0 live-store references",
+      "evidence": "sha a1d9->ac1d->06bf during runs"
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "co-pilot reached its context advisory at 227k during the fix round; paused before gate2",
+      "evidence": "context guard notice"
     }
   ],
   "tests": [
@@ -371,6 +452,33 @@
       "exit": 0,
       "minutes": 8.42,
       "at": "2026-11-30T16:14:49.483Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/debugging-workflow",
+      "sha": "c69e2b80783b64c0ace1a6edaf73bbe155a6d5af",
+      "scope": "full suite: fixtures/debug-repo/bench.js reaches no test",
+      "exit": 0,
+      "minutes": 8.88,
+      "at": "2026-11-30T16:50:56.150Z"
+    },
+    {
+      "where": "qa",
+      "branch": "qa/debugging-workflow",
+      "sha": "10cdbd1d35ee5c1e17754140cbb7221423df234b",
+      "scope": "full suite: fixtures/debug-repo/bench.js reaches no test",
+      "exit": 0,
+      "minutes": 16.54,
+      "at": "2026-11-30T17:09:52.368Z"
+    },
+    {
+      "where": "qa",
+      "branch": "qa/debugging-workflow",
+      "sha": "bca055915569f9c2fc35c1e8ad05412844ccec3e",
+      "scope": "full suite: fixtures/debug-repo/bench.js reaches no test",
+      "exit": 1,
+      "minutes": 6.15,
+      "at": "2026-11-30T17:45:57.885Z"
     }
   ]
 }
