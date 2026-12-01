@@ -88,6 +88,9 @@ own, which no method source grounds.
   reasonable assumptions (KT; Chamberlin 1890).
 - Where every cause fails the specification, the specification is wrong or incomplete: go back
   to `## Specify`, not forward with the least bad (KT; Agans rule 3).
+- After going back, name fresh causes from the new distinctions. If every cause fails the
+  specification a second time, stop: send the addressee `no cause:` listing each cause with the
+  IS / IS NOT rows it fails to explain, and post no proposal row (pilot).
 
 ## Confirm
 

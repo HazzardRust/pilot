@@ -246,6 +246,18 @@ test('the problem analyst preloads problem-analysis and spawns only its four rea
   assert.ok(tools.includes('Skill'), 'agents/pilot-problem-analyst.md must grant the Skill tool');
 });
 
+// debugging-workflow Gate 2 find: when every cause fails the IS / IS NOT table twice, the loop
+// back to `## Specify` ends in the analyst's `no cause:` message, with no proposal row.
+test('problem-analysis bounds the return to Specify: a second total failure ends in no cause', () => {
+  const causes = /## Causes\n([\s\S]*?)(?=\n## )/.exec(read('skills/problem-analysis/SKILL.md'));
+  assert.ok(causes, 'the skill needs a ## Causes section');
+  const text = causes[1].replace(/\s+/g, ' ');
+  assert.match(text, /second time/, 'the return to Specify is bounded to one');
+  assert.match(text, /`no cause:`/, 'and ends in the existing no-cause message');
+  assert.match(text, /IS \/ IS NOT rows/, 'listing the rows each cause fails to explain');
+  assert.match(text, /no proposal row/, 'with no proposal');
+});
+
 /**
  * An MCP tool an agent's prose tells it to call, and whether its `tools:` field actually
  * grants it. Two forms grant: the exact tool name, or the server it belongs to
