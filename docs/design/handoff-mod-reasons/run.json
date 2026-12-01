@@ -9,12 +9,12 @@
   "slices": [
     {
       "slice": "S1",
-      "state": "integrated at 7b46f62; checks running",
+      "state": "integrated at 7b46f62; checks green",
       "branch": "slice/handoff-mod-reasons-s1"
     },
     {
       "slice": "S2",
-      "state": "pushed 11b1374; re-reviewed: ts approve, security approve",
+      "state": "integrated at a830655; checks running",
       "branch": "slice/handoff-mod-reasons-s2"
     },
     {
@@ -26,8 +26,8 @@
       "branch": "slice/handoff-mod-reasons-s3"
     }
   ],
-  "next": "S1 integrated at 7b46f62, checks running; then integrate S2 11b1374 and S3 6893db6, fundamentalist, fix round, QA.",
-  "updatedAt": "2026-12-01T01:05:52.136Z",
+  "next": "S2 integrated at a830655, checks running; then integrate S3 6893db6, fundamentalist, fix round, QA.",
+  "updatedAt": "2026-12-01T01:30:21.661Z",
   "friction": [
     {
       "agent": "pilot-architect",
@@ -159,6 +159,15 @@
       "exit": 0,
       "minutes": 3.75,
       "at": "2026-12-01T01:05:22.351Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/handoff-mod-reasons",
+      "sha": "7b46f620117b00a4bc340ee8082bdef9bd0a99a4",
+      "scope": "full suite: selection is 41954 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 10.06,
+      "at": "2026-12-01T01:29:56.630Z"
     }
   ]
 }
