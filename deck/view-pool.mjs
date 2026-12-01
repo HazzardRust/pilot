@@ -1,5 +1,5 @@
 /**
- * The view pool (deck-view-worker L1-L4, L6, L7, ADR NNNN-deck-view-worker): `GET /api/view` is built on a
+ * The view pool (deck-view-worker L1-L4, L6, L7, ADR 0238-deck-view-worker): `GET /api/view` is built on a
  * `node:worker_threads` worker, so the main thread runs no `viewOf` and parses no store for a view, and a
  * health ping or a 401 never waits behind one.
  *

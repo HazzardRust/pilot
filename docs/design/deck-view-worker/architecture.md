@@ -85,7 +85,7 @@ Deletion test: delete `view-pool.mjs` and the worker lifecycle, queue and timeou
 - **L9 `seeThread` stays on main, before the job is dispatched.** It is a write, and the job then reads it.
 - **L10 The route change is line-neutral in `server-routes.mjs`** (799/800). The imports of `viewOf` and `readDeck` give way to `viewReply`, and line 203 becomes `return viewReply(response, asked)`. The pool sends both the 200 and the 503, so S2 never touches the route.
 
-The run's ADR is `docs/adr/NNNN-deck-view-worker.md` (L1-L7), written by S1.
+The run's ADR is `docs/adr/0238-deck-view-worker.md` (L1-L7), written by S1.
 
 ## 6. Assumed decisions
 
@@ -114,7 +114,7 @@ Width 2; longest stem 2
 
 | Slice | Title | Spec | Files owned | After | Reviewers | File |
 | --- | --- | --- | --- | --- | --- | --- |
-| S1 | Rune's view comes from a worker (walking skeleton) | 1, 3, 6, 7 | `deck/view-pool.mjs` (new), `deck/view-worker.mjs` (new), `deck/view/reads.mjs`, `deck/server-routes.mjs` (line-neutral), `deck/test/view-pool.test.mjs` (new), `docs/adr/NNNN-deck-view-worker.md` (new) | – | `pilot:typescript-reviewer`, `pilot:security-reviewer` | [S1](slices/S1.md) |
+| S1 | Rune's view comes from a worker (walking skeleton) | 1, 3, 6, 7 | `deck/view-pool.mjs` (new), `deck/view-worker.mjs` (new), `deck/view/reads.mjs`, `deck/server-routes.mjs` (line-neutral), `deck/test/view-pool.test.mjs` (new), `docs/adr/0238-deck-view-worker.md` (new) | – | `pilot:typescript-reviewer`, `pilot:security-reviewer` | [S1](slices/S1.md) |
 | S2 | A sick worker costs one 503, never the deck | 5 | `deck/view-pool.mjs`, `deck/store-core.mjs`, `deck/test/view-pool-failure.test.mjs` (new), `deck/test/fixtures/view-worker-hang.mjs` (new), `deck/test/fixtures/view-worker-exit.mjs` (new) | S1 (`deck/view-pool.mjs`) | `pilot:typescript-reviewer`, `pilot:silent-failure-hunter` | [S2](slices/S2.md) |
 | S3 | The bench shows a ping answering under 20 views | 2, 4 | `scripts/bench-deck.mjs` | S1 (`/api/view` served by the view pool, which its bars measure) | `pilot:typescript-reviewer`, `pilot:security-reviewer` | [S3](slices/S3.md) |
 | S4 | The view pool keeps up with the snapshot alone (added, found by S3's bench) | 4 | `deck/view-pool.mjs`, `deck/store-runs.mjs`, `deck/status.mjs`, `scripts/bench-deck.mjs`, `deck/test/view-pool-next.test.mjs` (new), `deck/test/fixtures/view-worker-next.mjs` (new), `deck/test/health-one-read.test.mjs` (new) | S2 (`deck/view-pool.mjs`), S3 (the bench its bars run) | `pilot:typescript-reviewer` | [S4](slices/S4.md) |

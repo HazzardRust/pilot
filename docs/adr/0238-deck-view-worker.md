@@ -16,7 +16,7 @@ We decided:
 
 ## Context
 
-The daemon built every view on its main thread, so while views were being built every other request waited. With the Deck UI run's store snapshot (ADR NNNN-deck-ui-keyboard-speed), 20 concurrent views on a copy of the real store (6.49 MB) still held a health ping or a 401 for up to about 0.5 s. Before the snapshot the figure was about 10 s.
+The daemon built every view on its main thread, so while views were being built every other request waited. With the Deck UI run's store snapshot (ADR 0238-deck-ui-keyboard-speed), 20 concurrent views on a copy of the real store (6.49 MB) still held a health ping or a 401 for up to about 0.5 s. Before the snapshot the figure was about 10 s.
 
 `viewOf` is synchronous CPU work, so only another thread takes it off main. The view reads two things only main holds: the agent roster and the parked waits, which live in daemon memory (ADR 0024). The store read itself, `readDeck()`, can write: it migrates an old store and recovers a corrupt one.
 
