@@ -152,6 +152,8 @@ flowchart TD
   lesson(["a lesson: one decision, taught a step at a time"])
   auditor["pilot:pilot-auditor"]
   audit(["the audit: what slows agents in your repository, ranked"])
+  analyst["pilot:pilot-problem-analyst"]
+  proposal(["the proposal: one row per confirmed cause, as tickets for your yes"])
   coPilot["pilot:pilot-co-pilot"]
   implementer["pilot:pilot-implementer"]
   factsheet["pilot:pilot-fact-sheet"]
@@ -189,6 +191,9 @@ flowchart TD
   pilot -->|"your yes to auditing the repository for what slows agents"| auditor
   auditor -->|"posts what it measured, each row with its evidence"| audit
   audit -->|"the fixes you pick, which it posts as tickets"| auditor
+  pilot -->|"a bug or a slowness whose cause is unknown, in your words"| analyst
+  analyst -->|"posts each cause it confirmed by experiment, with its fix"| proposal
+  proposal -->|"your yes, which it posts as tickets"| analyst
   pilot -->|"the problem in your words, and a first list of what the feature must do"| depth
   depth -->|"every decision reaches you"| grilling
   depth -->|"only the forks that change what gets built"| grilling

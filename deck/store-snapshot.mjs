@@ -1,5 +1,5 @@
 /**
- * The parsed store the readers share (deck-ui-keyboard-speed spec 4, A3, L5, ADR NNNN). Parsing
+ * The parsed store the readers share (deck-ui-keyboard-speed spec 4, A3, L5, ADR 0236). Parsing
  * `deck.json` is most of the daemon's CPU, and one view read it six times while every parked wait read it
  * again on each change. `deckSnapshot()` parses once per change of the file, keyed on its stat, and hands
  * every reader the same deep-frozen deck, so a reader that tries to change it throws instead of changing

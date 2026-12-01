@@ -75,7 +75,7 @@ Deletion test:
 
 ## 5. Locked decisions
 
-The run's ADR is `docs/adr/NNNN-deck-ui-keyboard-speed.md` (S1). The landing numbers it.
+The run's ADR is `docs/adr/0236-deck-ui-keyboard-speed.md` (S1). The landing numbers it.
 
 - **L1 Grilling depth: forks** (the user, `itm_d771ff654192`).
 - **L2 Enter is Rune's `cx.web_focus()`**, set on every run of the view, as its docs require. Rejected: an `on_key` per control (54 press sites), and `default_button` (one per window).
@@ -110,7 +110,7 @@ Width 6; longest stem 1
 
 | Slice | Title | Spec | Files owned | After | Reviewers | File |
 | --- | --- | --- | --- | --- | --- | --- |
-| S1 | The view and the waits read one parsed store (walking skeleton) | 4 | `deck/store-snapshot.mjs` (new), `deck/view/reads.mjs`, `deck/store-runs.mjs`, `deck/store-core.mjs` (exports), `scripts/bench-deck.mjs` (new), `deck/test/store-snapshot.test.mjs` (new), `docs/adr/NNNN-deck-ui-keyboard-speed.md` (new) | – | `pilot:typescript-reviewer` | [S1](slices/S1.md) |
+| S1 | The view and the waits read one parsed store (walking skeleton) | 4 | `deck/store-snapshot.mjs` (new), `deck/view/reads.mjs`, `deck/store-runs.mjs`, `deck/store-core.mjs` (exports), `scripts/bench-deck.mjs` (new), `deck/test/store-snapshot.test.mjs` (new), `docs/adr/0236-deck-ui-keyboard-speed.md` (new) | – | `pilot:typescript-reviewer` | [S1](slices/S1.md) |
 | S2 | A sent reply shows at once | 4a | `deck/rune/src/regions/reply.rs`, `deck/rune/src/regions/thread.rs`, `deck/rune/tests/deck/reply.rs` | – | `pilot:rust-reviewer` | [S2](slices/S2.md) |
 | S3 | Enter presses the focused control, and its ring draws whole | 1, 1b, 3 | `deck/rune/src/app.rs`, `deck/rune/tests/deck/nav.rs` | – | `pilot:rust-reviewer` | [S3](slices/S3.md) |
 | S4 | Long lines end in "…", by a written rule | 2, 6, 7 | `deck/DESIGN.md`, `deck/rune/src/regions/tabs.rs`, `deck/rune/src/regions/status.rs`, `deck/rune/tests/deck/header.rs`, `deck/rune/tests/deck/status.rs` | – | `pilot:rust-reviewer` | [S4](slices/S4.md) |
