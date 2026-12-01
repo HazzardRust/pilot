@@ -144,7 +144,10 @@ function request(method, pathname, body) {
     }
 
     call.on('timeout', function () {
-      call.destroy(new Error('the deck did not answer within ' + REQUEST_TIMEOUT_MS + 'ms'));
+      // The code Node uses for a timeout, so `deckDown` can tell a slow deck from a dead one (L4).
+      const late = new Error('the deck did not answer within ' + REQUEST_TIMEOUT_MS + 'ms');
+      late.code = 'ETIMEDOUT';
+      call.destroy(late);
     });
     call.on('error', fail);
     if (payload) call.write(payload);
@@ -477,6 +480,26 @@ const deckDownClaim = function (sessionId) {
 };
 
 /**
+ * Whether a read that failed with `err` is the deck being down, to be said now (handoff-mod-reasons
+ * L3, L4). Only a timeout is slow: the first takes `<session>-deck-slow` and says nothing, a second
+ * while it is held is down. Anything else (a refused port, a refusal, a body that is not the deck's)
+ * is down at once. Either way down is said once per session, through `deckDownClaim`. The slow count
+ * is a claim file rather than memory because each tool call is its own hook process.
+ */
+function deckDown(sessionId, err) {
+  const slow = sessionKey(sessionId) + '-deck-slow';
+  // `claimed` after `claim`: a claims directory that cannot be written would otherwise read every
+  // timeout as the first, and a deck that hangs for good would never be said down at all.
+  if (err && err.code === 'ETIMEDOUT' && claim(slow) && claimed(slow)) return false;
+  return claim(deckDownClaim(sessionId));
+}
+
+/** The deck answered: a slow read before this one is no longer one in a row (L3). */
+function deckAnswered(sessionId) {
+  unclaim(sessionKey(sessionId) + '-deck-slow');
+}
+
+/**
  * Where this session's reading stands, or null if it has never been recorded.
  *
  * `baseline` is the deck's sequence number when the session first reached it and
@@ -739,7 +762,8 @@ module.exports = {
   agents: agents,
   claim: claim,
   claimed: claimed,
-  deckDownClaim: deckDownClaim,
+  deckAnswered: deckAnswered,
+  deckDown: deckDown,
   deckPort: deckPort,
   dropHeldHandoff: dropHeldHandoff,
   health: health,
