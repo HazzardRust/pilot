@@ -143,8 +143,8 @@ function notice(replies, items) {
  * least once: a session that never did is an ordinary Claude session that has
  * this plugin installed, and telling it about a deck it does not use is noise.
  */
-function deckIsDown(sessionId) {
-  if (!deck.claim(deck.deckDownClaim(sessionId))) return null;
+function deckIsDown(sessionId, err) {
+  if (!deck.deckDown(sessionId, err)) return null; // one slow wait is not a deck that is down (L3, L4)
   return {
     systemMessage: '⚠ The deck is not answering; replies will not reach you on their own.',
     additionalContext:
@@ -231,8 +231,9 @@ async function deliver(sessionId, cwd, state) {
       repo: cwd,
     });
   } catch (err) {
-    return deckIsDown(sessionId);
+    return deckIsDown(sessionId, err);
   }
+  deck.deckAnswered(sessionId);
 
   const replies = Array.isArray(waited.replies) ? waited.replies : [];
   // Read before any claim is taken: nothing that waits sits between a claim and its commit or rollback.

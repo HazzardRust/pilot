@@ -23,6 +23,7 @@ const test = require('node:test');
 const assert = require('node:assert');
 const { spawn } = require('node:child_process');
 const fs = require('node:fs');
+const http = require('node:http');
 const net = require('node:net');
 const os = require('node:os');
 const path = require('node:path');
@@ -856,6 +857,74 @@ test('a deck that is not answering lets the session carry on, and says so once',
 
   const second = await toolCall(home, deck.port);
   assert.equal(second.out, '', 'said once, not after every tool call for the rest of the session');
+});
+
+/**
+ * A stub deck that answers every request with nothing waiting, either at once or
+ * two seconds late (past a hook's REQUEST_TIMEOUT_MS): a deck that stalls, not one
+ * that died. `slow` is flipped by the test between tool calls.
+ */
+async function delayingDeck(t) {
+  const sockets = new Set();
+  const mode = { slow: true };
+  const server = http.createServer(function (request, response) {
+    const answer = function () {
+      if (response.destroyed) return;
+      response.writeHead(200, { 'content-type': 'application/json' });
+      response.end(JSON.stringify({ content: [{ type: 'text', text: '{"replies":[],"items":[],"seq":1}' }] }));
+    };
+    if (mode.slow) setTimeout(answer, 2000);
+    else answer();
+  });
+  server.on('connection', function (socket) {
+    sockets.add(socket);
+    socket.on('close', function () { sockets.delete(socket); });
+  });
+  await new Promise(function (resolve) { server.listen(0, '127.0.0.1', resolve); });
+  t.after(function () {
+    for (const socket of sockets) socket.destroy();
+    return new Promise(function (resolve) { server.close(resolve); });
+  });
+  return { port: server.address().port, mode: mode };
+}
+
+/** A session already on the deck: its reading has a baseline, so every tool call waits for replies. */
+function onTheDeckAt(home) {
+  fs.mkdirSync(path.join(home, '.claude', 'pilot-inbox'), { recursive: true });
+  fs.writeFileSync(path.join(home, '.claude', 'pilot-inbox', 'session-a.json'), JSON.stringify({ baseline: 1, cursor: 1 }));
+}
+
+test('one slow wait says nothing', async function (t) {
+  const home = makeHome(t);
+  const stub = await delayingDeck(t);
+  onTheDeckAt(home);
+
+  const first = await toolCall(home, stub.port);
+  assert.equal(first.code, 0);
+  assert.equal(first.out, '', 'a deck that stalled once is not a deck that is down');
+});
+
+test('two slow waits in a row say down once', async function (t) {
+  const home = makeHome(t);
+  const stub = await delayingDeck(t);
+  onTheDeckAt(home);
+
+  assert.equal((await toolCall(home, stub.port)).out, '');
+  const second = await toolCall(home, stub.port);
+  assert.match(contextOf(second), /not answering/, 'the second slow wait in a row is a deck that is down');
+  assert.equal((await toolCall(home, stub.port)).out, '', 'and it is said once');
+});
+
+test('an answer between slow waits resets the count', async function (t) {
+  const home = makeHome(t);
+  const stub = await delayingDeck(t);
+  onTheDeckAt(home);
+
+  assert.equal((await toolCall(home, stub.port)).out, '');
+  stub.mode.slow = false;
+  assert.equal((await toolCall(home, stub.port)).out, '', 'the deck answered');
+  stub.mode.slow = true;
+  assert.equal((await toolCall(home, stub.port)).out, '', 'slow, an answer, slow is never two in a row');
 });
 
 test('a session that never reached the deck says nothing when it is down', async function (t) {
