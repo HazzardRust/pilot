@@ -119,7 +119,7 @@ and wait on it as above.
 
 A concern with no confirmed cause gets no row. When no concern has one, post no
 proposal: send `main` `no cause:` with the ranked causes, what each experiment
-was and what it showed, and the logbook's path.
+was and what it showed, its strategies table (`problem-analysis` `## Confirm`), and the logbook's path.
 
 ## Cleanup
 

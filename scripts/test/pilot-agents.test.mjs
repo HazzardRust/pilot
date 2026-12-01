@@ -246,16 +246,23 @@ test('the problem analyst preloads problem-analysis and spawns only its four rea
   assert.ok(tools.includes('Skill'), 'agents/pilot-problem-analyst.md must grant the Skill tool');
 });
 
-// debugging-workflow Gate 2 find: when every cause fails the IS / IS NOT table twice, the loop
-// back to `## Specify` ends in the analyst's `no cause:` message, with no proposal row.
-test('problem-analysis bounds the return to Specify: a second total failure ends in no cause', () => {
-  const causes = /## Causes\n([\s\S]*?)(?=\n## )/.exec(read('skills/problem-analysis/SKILL.md'));
+// debugging-workflow Gate 2 finds: when every cause fails the IS / IS NOT table twice, the
+// concern ends with no cause, and that message carries a ranked strategies table.
+test('problem-analysis bounds the return to Specify and ends a no-cause concern with ranked strategies', () => {
+  const skill = read('skills/problem-analysis/SKILL.md');
+  const causes = /## Causes\n([\s\S]*?)(?=\n## )/.exec(skill);
   assert.ok(causes, 'the skill needs a ## Causes section');
   const text = causes[1].replace(/\s+/g, ' ');
   assert.match(text, /second time/, 'the return to Specify is bounded to one');
-  assert.match(text, /`no cause:`/, 'and ends in the existing no-cause message');
+  assert.match(text, /no cause/, 'and ends the concern with no cause');
   assert.match(text, /IS \/ IS NOT rows/, 'listing the rows each cause fails to explain');
-  assert.match(text, /no proposal row/, 'with no proposal');
+  const confirm = /## Confirm\n([\s\S]*?)(?=\n## )/.exec(skill);
+  assert.ok(confirm, 'the skill needs a ## Confirm section');
+  const end = confirm[1].replace(/\s+/g, ' ');
+  assert.match(end, /`no cause:` message also carries a strategies table: at least 3/, 'at least 3 strategies');
+  assert.match(end, /ranked by return on that cost, best first/, 'ranked by return');
+  assert.match(end, /post no ticket/, 'the analyst posts no ticket');
+  assert.match(read('agents/pilot-problem-analyst.md').replace(/\s+/g, ' '), /`no cause:` with .*strategies table/);
 });
 
 /**

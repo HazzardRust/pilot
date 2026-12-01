@@ -89,8 +89,8 @@ own, which no method source grounds.
 - Where every cause fails the specification, the specification is wrong or incomplete: go back
   to `## Specify`, not forward with the least bad (KT; Agans rule 3).
 - After going back, name fresh causes from the new distinctions. If every cause fails the
-  specification a second time, stop: send the addressee `no cause:` listing each cause with the
-  IS / IS NOT rows it fails to explain, and post no proposal row (pilot).
+  specification a second time, the concern ends with no cause (see `## Confirm`), not a third
+  pass; its message lists each cause with the IS / IS NOT rows it fails to explain (pilot).
 
 ## Confirm
 
@@ -112,6 +112,13 @@ own, which no method source grounds.
 - A concern with no confirmed cause stops here: its ranked causes and what was tried go to
   your addressee, and it gets no proposal row (KT, which acts only on a verified true cause;
   Agans rule 3).
+- That `no cause:` message also carries a strategies table: at least 3 ways to go on finding
+  the cause (for example instrument and wait for the next occurrence, a stress loop that raises
+  the failure rate, record and replay, bisect over a longer history, minimise the input, a
+  statistical run for a 1-in-10000 failure), one row each: strategy, cost (time, tokens,
+  machine), what it would show and how likely, ranked by return on that cost, best first. You
+  post no ticket for them; the addressee offers them in that order, the next only when the one
+  before ended without a cause (pilot).
 
 ## Decide
 
