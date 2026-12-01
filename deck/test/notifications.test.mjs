@@ -279,7 +279,7 @@ function aPage({
     },
     /** The panel's Mark all seen, pressed: its click, before its form posts in place (notifications-seen L1). */
     markAll() {
-      const button = { closest: (selector) => (selector === '.mark-all' ? button : null) };
+      const button = { closest: (selector) => (selector === '.mark-all-form .mark-all' ? button : null) };
       for (const handler of listeners.click ?? []) handler({ target: button });
     },
     /** The deck announces a change and answers the read with this panel. */
@@ -738,7 +738,7 @@ const aReportRow = (id, open = true) => {
 };
 
 /** A tab's page with only the Closing reports bookmark on its rail. */
-function aReportsPage({ reports = [], store = new Map() } = {}) {
+function aReportsPage({ reports = [], notices = [], store = new Map() } = {}) {
   const summary = aSummary();
   const rows = reports.map((report) => (Array.isArray(report) ? aReportRow(...report) : aReportRow(report)));
   const allHidden = { hidden: true };
@@ -747,9 +747,12 @@ function aReportsPage({ reports = [], store = new Map() } = {}) {
     querySelector: (selector) => (selector === 'summary' ? summary : selector === '[data-all-hidden]' ? allHidden : null),
     querySelectorAll: (selector) => (selector === '[data-report]' ? rows : []),
   };
+  const noticeLines = notices.map(aNotice);
+  const noticeBookmark = aBookmark(noticeLines, false, []);
   const clicks = [];
   const document = {
-    querySelectorAll: (selector) => (selector === 'details.tab' ? [bookmark] : []),
+    querySelectorAll: (selector) =>
+      selector === 'details.tab' ? (notices.length ? [bookmark, noticeBookmark] : [bookmark]) : [],
     querySelector: () => null,
     addEventListener: (type, handler) => type === 'click' && clicks.push(handler),
   };
@@ -772,8 +775,49 @@ function aReportsPage({ reports = [], store = new Map() } = {}) {
     allHidden: () => !allHidden.hidden,
     showing: () => rows.filter((row) => !row.hidden).map((row) => row.dataset.report),
     drop: (row) => clicks.forEach((handler) => handler({ target: row.drop })),
+    /** The panel's Hide all, pressed: the one button, which carries `class="mark-all"` but sits in no `.mark-all-form`. */
+    hideAll() {
+      const button = { closest: (selector) => (selector === '[data-hide-reports] .mark-all' || selector === '.mark-all' ? button : null) };
+      clicks.forEach((handler) => handler({ target: button }));
+    },
+    noticesShowing: () => noticeLines.filter((line) => !line.hidden).map((line) => line.dataset.thread),
   };
 }
+
+test('Hide all leaves no report showing and says so, and the notices stay', () => {
+  const page = aReportsPage({ reports: ['r1', 'r2', ['r3', false]], notices: ['t1', 't2'] });
+  assert.equal(page.allHidden(), false);
+
+  page.hideAll();
+
+  assert.deepEqual(page.showing(), [], 'every listed report is gone at once');
+  assert.equal(page.allHidden(), true, "the panel's all-hidden line shows");
+  assert.equal(page.count(), null, 'and so does the count');
+  assert.deepEqual(page.noticesShowing(), ['t1', 't2'], 'the notice rows are untouched');
+  assert.equal(page.store.has(SEEN), false, 'and no thread was marked seen');
+});
+
+test('Hide all is kept: a reload holds every id, once each', () => {
+  const page = aReportsPage({ reports: ['r1', 'r2', 'r3'], store: new Map([[HIDDEN_REPORTS, '["r2"]']]) });
+
+  page.hideAll();
+
+  assert.deepEqual(JSON.parse(page.store.get(HIDDEN_REPORTS)).sort(), ['r1', 'r2', 'r3']);
+  const reloaded = aReportsPage({ reports: ['r1', 'r2', 'r3'], store: page.store });
+  assert.deepEqual(reloaded.showing(), [], 'a reload draws them all hidden');
+});
+
+test('the Closing reports panel draws a Hide all button above its rows, and none when there are no rows', () => {
+  const report = { id: 'r1', kind: 'report', title: 'A report', body: 'x', repo: A, replies: [] };
+  const runs = [{ id: 'run_1', repo: A, name: 'alpha', pid: process.pid }];
+
+  // QA, 2026-11-30: under a long list Hide all sat past the pane's end; it heads the list.
+  assert.match(
+    renderHomePage([report], runs, A),
+    /<div class="hide-all-bar" data-hide-reports><button type="button" class="mark-all">Hide all<\/button><\/div><ol class="reports-list">/,
+  );
+  assert.doesNotMatch(renderHomePage([], runs, A), /data-hide-reports/);
+});
 
 test('a report row carries an ×', () => {
   const report = { id: 'r1', kind: 'report', title: 'A report', body: 'x', repo: A, replies: [] };

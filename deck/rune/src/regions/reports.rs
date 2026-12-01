@@ -39,6 +39,11 @@ pub fn hide(prefs: &mut Prefs, id: &str) {
     prefs.hidden_reports.insert(id.to_string());
 }
 
+/// Hides every listed report at once; the reports themselves stay open on the deck.
+pub fn hide_all(prefs: &mut Prefs, ids: impl IntoIterator<Item = String>) {
+    prefs.hidden_reports.extend(ids);
+}
+
 /// Drawn from the window's prefs: the hidden ids outlive the window, so every × writes them back to disk.
 pub fn draw(v: &serde_json::Value, prefs: &Prefs, cx: &mut Cx<State>) -> El {
     let view = Reports::deserialize(v).unwrap_or_default();
@@ -60,6 +65,22 @@ pub fn draw(v: &serde_json::Value, prefs: &Prefs, cx: &mut Cx<State>) -> El {
         return panel.child(theme::empty(none, "reports-none", dark));
     }
     let last = listed.len() - 1;
+    let ids: Vec<String> = listed.iter().map(|one| one.id.clone()).collect();
+    // At the list's head, as Mark all seen heads the notifications, so a long list never pushes it
+    // out of reach (QA, 2026-11-30): every listed report, one press, a hairline under it.
+    panel = panel
+        .child(
+            theme::control(text("Hide all"), dark)
+                .key("reports-hide-all")
+                .font(type_::CAPTION)
+                .color(t.text_secondary)
+                .role("button")
+                .on_press(move |s: &mut State| {
+                    hide_all(&mut s.prefs, ids.iter().cloned());
+                    keep(&s.prefs);
+                }),
+        )
+        .child(theme::rule(theme::Rule::Group, dark).key("reports-hide-all-rule"));
     for (i, one) in listed.into_iter().enumerate() {
         let (open, hidden) = (one.id.clone(), one.id.clone());
         let mut line = theme::list_row(row())

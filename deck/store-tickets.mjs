@@ -46,6 +46,7 @@ import {
   writeDeck,
 } from './store-core.mjs';
 import { resolveItem } from './store-items.mjs';
+import { deckSnapshot } from './store-snapshot.mjs';
 import { deckLine, enterStage } from './store-stage.mjs';
 
 /**
@@ -432,7 +433,7 @@ export function noteCrewWait(itemId) {
 
 /** Every crew-handoff `crewWaitOf` will name, item id → `{ key, at }`, for the deck's one-shot timers. */
 export function crewWaitsDue() {
-  const deck = readDeck();
+  const deck = deckSnapshot(); // a timer's arming reads only (deck-ui-keyboard-speed S7, A3)
   const due = new Map();
   for (const { repo } of deck.items.filter((item) => item?.kind === KIND_CREW_HANDOFF && isOpen(item))) {
     for (const { item, at } of crewWaitOf(deck.items, repo, coPilotIn(deck, repo), Infinity)) due.set(item.id, { key: item.postedAt, at });

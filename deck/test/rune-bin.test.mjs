@@ -14,7 +14,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-import { deckOnAPort } from '../testUtils.mjs';
+import { deckOnAPort, runeOpens } from '../testUtils.mjs';
 
 const { ensureRune, findRune } = await import('../rune-bin.mjs');
 const { PLUGIN_VERSION } = await import('../version.mjs');
@@ -78,6 +78,30 @@ test('a pinned download is fetched once and then reused', async (t) => {
   assert.equal(net.calls.length, 1, 'the second open downloads nothing');
 });
 
+// The test-only switch PILOT_RUNE_NO_FETCH reaches ensureRune as `host.noFetch` (S9): lookup still works, the download does not.
+test('with the no-fetch switch a pinned release is not downloaded', async (t) => {
+  const root = packageRoot(t);
+  const net = stubGet(BINARY);
+
+  const state = await ensureRune(root, { ...HOST, noFetch: true }, net.get);
+  assert.equal(state.source, null);
+  assert.equal(state.file, undefined, 'no binary to open');
+  assert.deepEqual(net.calls, [], 'the fetch is never called');
+  assert.deepEqual(fetchedFiles(root), [], 'nothing stored');
+  assert.match(state.line, /^Rune deck: .*opening the page$/);
+});
+
+test('with the no-fetch switch an already fetched binary still opens', async (t) => {
+  const root = packageRoot(t);
+  const net = stubGet(BINARY);
+  const { file } = await ensureRune(root, HOST, net.get);
+  assert.equal(net.calls.length, 1, 'without the switch the pin is fetched');
+
+  const again = await ensureRune(root, { ...HOST, noFetch: true }, net.get);
+  assert.deepEqual({ source: again.source, file: again.file }, { source: 'fetched', file });
+  assert.equal(net.calls.length, 1);
+});
+
 test('a tampered download is never stored', async (t) => {
   const root = packageRoot(t);
   const tampered = Buffer.from('MZ something else entirely');
@@ -134,7 +158,14 @@ test('a local build wins and lookup never downloads', async (t) => {
 
 const TARGETS = ['win32-x64', 'darwin-arm64', 'linux-x64'];
 
-test('pilot deck names the fetched copy', { skip: !TARGETS.includes(`${process.platform}-${process.arch}`) && 'no target for this host' }, async (t) => {
+const ON_TARGET = { skip: !TARGETS.includes(`${process.platform}-${process.arch}`) && 'no target for this host' };
+const THIS_HOST = { platform: process.platform, arch: process.arch, version: PLUGIN_VERSION };
+const THIS_ASSET = `pilot-deck-${THIS_HOST.platform}-${THIS_HOST.arch}${THIS_HOST.platform === 'win32' ? '.exe' : ''}`;
+/** `run` stands in for the registry read (S2): Smart App Control off. */
+const SAC_OFF = () => '    VerifiedAndReputablePolicyState    REG_DWORD    0x0';
+
+/** `pilot deck` run in-process on a deck of its own, against `root` and the stub `get`: the lines it printed. */
+async function pilotDeck(t, root, get) {
   const base = await deckOnAPort(t);
   for (const [name, value] of [['PILOT_DECK_PORT', new URL(base).port], ['PILOT_DECK_NO_OPEN', '1']]) {
     const previous = process.env[name];
@@ -146,24 +177,67 @@ test('pilot deck names the fetched copy', { skip: !TARGETS.includes(`${process.p
   writeOpenFile(process.env.PILOT_DECK_DIR, base, ensureSecret());
   const { run: pilot } = await import('../../bin/pilot.mjs');
 
-  const host = { platform: process.platform, arch: process.arch, version: PLUGIN_VERSION };
-  const asset = `pilot-deck-${host.platform}-${host.arch}${host.platform === 'win32' ? '.exe' : ''}`;
-  const root = packageRoot(t, { host, asset });
-  const net = stubGet(BINARY);
   const said = [];
   t.mock.method(console, 'log', (...args) => said.push(args.join(' ')));
   t.mock.method(process.stderr, 'write', () => true);
   t.after(() => {
     process.exitCode = undefined;
   });
-
-  // `run` stands in for the registry read (S2): Smart App Control off.
-  await pilot(['deck'], { root, get: net.get, run: () => '    VerifiedAndReputablePolicyState    REG_DWORD    0x0' });
+  await pilot(['deck'], { root, get, run: SAC_OFF });
   t.mock.restoreAll();
 
   const lines = said.join('\n').split(/\r?\n/);
   assert.equal(lines[0], `The deck is up at ${base}`);
+  return lines;
+}
+
+test('pilot deck names the fetched copy', ON_TARGET, async (t) => {
+  const root = packageRoot(t, { host: THIS_HOST, asset: THIS_ASSET });
+  const net = stubGet(BINARY);
+  const lines = await pilotDeck(t, root, net.get);
   assert.match(lines[1], /^open .+[\\/]pilot-deck-\d+(\.exe)?$/);
   assert.equal(path.dirname(lines[1].slice('open '.length)), path.join(root, 'deck', 'rune', 'target', 'run'));
   assert.equal(net.calls.length, 1);
 });
+
+test('PILOT_RUNE_NO_FETCH=1 keeps pilot deck from downloading and opens the page', ON_TARGET, async (t) => {
+  const root = packageRoot(t, { host: THIS_HOST, asset: THIS_ASSET });
+  const net = stubGet(BINARY);
+  const previous = process.env.PILOT_RUNE_NO_FETCH;
+  process.env.PILOT_RUNE_NO_FETCH = '1';
+  t.after(() => (previous === undefined ? delete process.env.PILOT_RUNE_NO_FETCH : (process.env.PILOT_RUNE_NO_FETCH = previous)));
+  const lines = await pilotDeck(t, root, net.get);
+  assert.deepEqual(net.calls, [], 'nothing downloaded');
+  assert.equal(lines[1].startsWith('open '), true);
+  assert.doesNotMatch(lines[1], /target[\\/]run[\\/]/, `the page opens, not a Rune deck: ${lines[1]}`);
+  assert.deepEqual(fetchedFiles(root), []);
+});
+
+/** A `get` for which every URL is missing: nothing can be fetched. */
+const missing = async () => ({ status: 404, headers: new Headers(), body: null });
+
+// The tests ask `runeOpens` whether `pilot deck` opens the Rune deck (launch.test.mjs); here it is checked
+// against the CLI's own line in each state a checkout can be in (S8).
+// `opens` is what ADR 0224 says the deck does there: a release build, else a fetched binary matching its pin.
+for (const [state, opens, arrange, built = false] of [
+  ['no binary', false, () => {}],
+  ['a release build', true, () => {}, true],
+  ['a pinned, verified fetched binary and no release build', true, (root) => {
+    fs.mkdirSync(fetchedDir(root), { recursive: true });
+    fs.writeFileSync(path.join(fetchedDir(root), THIS_ASSET), BINARY);
+  }],
+  ['a stale target/run copy and no release build', false, (root) => {
+    const run = path.join(root, 'deck', 'rune', 'target', 'run');
+    fs.mkdirSync(run, { recursive: true });
+    fs.writeFileSync(path.join(run, `pilot-deck-1796030263500${THIS_HOST.platform === 'win32' ? '.exe' : ''}`), BINARY);
+  }],
+]) {
+  test(`runeOpens agrees with pilot deck: ${state}`, ON_TARGET, async (t) => {
+    const root = packageRoot(t, { host: THIS_HOST, asset: THIS_ASSET, built });
+    arrange(root);
+    const lines = await pilotDeck(t, root, missing);
+    const opened = /^open .+[\\/]target[\\/]run[\\/]pilot-deck-\d+(\.exe)?$/.test(lines[1]);
+    assert.equal(opened, opens, `pilot deck printed: ${lines[1]}`);
+    assert.equal(runeOpens(root, { run: SAC_OFF }), opened, 'runeOpens says what pilot deck did');
+  });
+}

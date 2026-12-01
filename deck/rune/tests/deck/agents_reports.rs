@@ -22,6 +22,13 @@ fn panels(s: &State, cx: &mut Cx<State>) -> El {
     let none = Value::Null;
     let region = |name: &str| s.view.regions.get(name).unwrap_or(&none);
     col()
+        .child(regions::notifications::draw(
+            region("notifications"),
+            &s.prefs,
+            &s.regions.notifications,
+            &s.pending,
+            cx,
+        ))
         .child(regions::agents::draw(
             region("agents"),
             &s.regions.agents,
@@ -252,6 +259,112 @@ fn the_x_hides_a_report_and_it_stays_hidden_after_a_restart() {
             .contains("itm_0000000000r1"),
         "kept for the next window"
     );
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+fn three_reports() -> Value {
+    json!({ "reports": [
+        { "id": "itm_0000000000r1", "title": "First report", "href": "/thread/itm_0000000000r1", "at": null },
+        { "id": "itm_0000000000r2", "title": "Second report", "href": "/thread/itm_0000000000r2", "at": null },
+        { "id": "itm_0000000000r3", "title": "Third report", "href": "/thread/itm_0000000000r3", "at": null },
+    ] })
+}
+
+/// Presses `Hide all` in a window over `regions`, with the prefs kept in a temp dir of its own; returns
+/// the window after a second of its clock and that dir.
+fn press_hide_all(regions: Value, tag: &str) -> (Runtime<State>, PathBuf) {
+    let dir: PathBuf =
+        std::env::temp_dir().join(format!("pilot-reports-{tag}-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).expect("a temp dir");
+    let mut rt = window(regions, Prefs::default());
+    let (x, y) = rt.find("reports-hide-all").expect("Hide all is drawn");
+    {
+        let _held = ENV.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+        // SAFETY: only tests holding `ENV` set the environment.
+        unsafe { std::env::set_var("PILOT_DECK_DIR", &dir) };
+        rt.pointer_move(x, y);
+        rt.frame(1.0 / 60.0);
+        rt.pointer_down(x, y);
+        rt.frame(1.0 / 60.0);
+        rt.pointer_up(x, y);
+        for _ in 0..60 {
+            rt.frame(1.0 / 60.0);
+        }
+        unsafe { std::env::remove_var("PILOT_DECK_DIR") };
+    }
+    (rt, dir)
+}
+
+#[test]
+fn one_press_hides_every_listed_report() {
+    let (rt, dir) = press_hide_all(json!({ "reports": three_reports() }), "all");
+
+    let shown = texts(&rt);
+    assert!(shown.iter().any(|t| t == "all hidden"), "{shown:?}");
+    for id in ["r1", "r2", "r3"] {
+        let key = format!("report-itm_0000000000{id}");
+        assert!(rt.find(&key).is_none(), "{key} is gone");
+    }
+    assert!(
+        rt.find("reports-hide-all").is_none(),
+        "no control with nothing listed"
+    );
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// QA, 2026-11-30: under a long list Hide all sat past the pane's end; it heads the list, as Mark all
+/// seen heads the notifications.
+#[test]
+fn hide_all_heads_the_list() {
+    let rt = window(json!({ "reports": three_reports() }), Prefs::default());
+
+    let (_, button) = rt.find("reports-hide-all").expect("Hide all is drawn");
+    let (_, first) = rt
+        .find("report-itm_0000000000r1")
+        .expect("the first report");
+    assert!(
+        button < first,
+        "Hide all {button} is above the first report {first}"
+    );
+}
+
+#[test]
+fn hide_all_is_not_drawn_while_no_report_is_listed() {
+    let rt = window(json!({ "reports": { "reports": [] } }), Prefs::default());
+
+    assert!(rt.find("reports-hide-all").is_none());
+}
+
+#[test]
+fn hide_all_leaves_the_notifications_as_they_were() {
+    let regions = json!({
+        "reports": three_reports(),
+        "notifications": {
+            "notices": [{ "id": "itm_0000000000n1", "title": "A notice", "kind": "", "resolution": "" }],
+            "open": [{ "id": "itm_0000000000o1", "title": "An open thread", "writes": 2 }],
+        },
+    });
+    let (rt, dir) = press_hide_all(regions, "notes");
+
+    let after = texts(&rt);
+    for line in ["A notice", "An open thread", "Mark all seen"] {
+        assert!(after.iter().any(|t| t.contains(line)), "{line}: {after:?}");
+    }
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn the_hide_all_outlives_a_restart() {
+    let (_rt, dir) = press_hide_all(json!({ "reports": three_reports() }), "kept");
+
+    let kept = Prefs::load(&dir).hidden_reports;
+    for id in ["r1", "r2", "r3"] {
+        assert!(
+            kept.contains(&format!("itm_0000000000{id}")),
+            "{id} kept: {kept:?}"
+        );
+    }
     let _ = std::fs::remove_dir_all(&dir);
 }
 

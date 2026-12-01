@@ -19,6 +19,10 @@ use support::{Scratch, client_for, id_in, secret, tool};
 const REPO: &str = "C:/work/alpha";
 
 fn drawn(deck: &Scratch, query: &Query, dark: bool) -> Runtime<State> {
+    drawn_at(deck, query, dark, 1280.0)
+}
+
+fn drawn_at(deck: &Scratch, query: &Query, dark: bool, width: f32) -> Runtime<State> {
     let client = client_for(deck);
     let view = client.view(query).expect("the scratch deck's view");
     let mut state = State {
@@ -27,7 +31,7 @@ fn drawn(deck: &Scratch, query: &Query, dark: bool) -> Runtime<State> {
         ..State::default()
     };
     state.pending.deck = Some(Arc::new(client));
-    let mut rt = Runtime::new(state, app::view, (1280.0, 800.0), Env::new(dark, 1.0));
+    let mut rt = Runtime::new(state, app::view, (width, 800.0), Env::new(dark, 1.0));
     rt.frame(0.0);
     rt
 }
@@ -202,7 +206,9 @@ fn each_message_has_the_left_rule() {
 #[test]
 fn the_kind_line_is_one_centred_row_with_the_pager_on_the_centre() {
     let (deck, id) = seeded();
-    let rt = drawn(&deck, &thread_query(&id), true);
+    // Wide enough that the line fits one row beside the centre body's focus-ring inset
+    // (deck-ui-keyboard-speed S3), which took 8 px of the row's room.
+    let rt = drawn_at(&deck, &thread_query(&id), true, 1320.0);
     let all = rt.elements();
     let kind = by_key(&rt, "kind");
     let texts: Vec<ElementInfo> = all

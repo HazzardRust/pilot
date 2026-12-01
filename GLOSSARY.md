@@ -342,6 +342,18 @@ _Avoid_: Telemetry file, metrics, history
 The half-open interval `[from, to)` a line's tokens were counted over.
 _Avoid_: Period, bucket, tick
 
+**Store snapshot**:
+The deck's parsed store, deep-frozen and shared by the view and every parked wait; parsed again only when the file's identity changes.
+_Avoid_: Snapshot (the status line's usage state), cache
+
+**Echo**:
+A reply the Rune deck shows in its thread the moment it is sent, before the daemon has stored it.
+_Avoid_: Optimistic reply, pending reply
+
+**Hide all**:
+The Closing reports button that takes every listed report off the panel, in this browser only; nothing is sent to the deck and the threads stay open (A1).
+_Avoid_: Mark all seen, Clear
+
 **Snapshot**:
 The status line's usage state as read when a line is written, dated by that file's modification time.
 _Avoid_: Reading, status
