@@ -21,6 +21,7 @@ const { createViewPool, useViewPool, viewJson, ViewUnavailable } = await import(
 
 const EXIT_ENTRY = new URL('./fixtures/view-worker-exit.mjs', import.meta.url);
 const HANG_ENTRY = new URL('./fixtures/view-worker-hang.mjs', import.meta.url);
+const ANSWER_ENTRY = new URL('./fixtures/view-worker-answer.mjs', import.meta.url);
 const STORE_CORE = new URL('../store-core.mjs', import.meta.url).href;
 const HOME = { screen: 'home', run: null, all: false, ticket: null, id: null };
 const roster = () => ({ agents: listAgents(), held: heldWaits() });
@@ -142,4 +143,48 @@ test('the worker never writes the store', async (t) => {
     const view = JSON.parse(await viewJson(HOME));
     assert.equal(view.screen, 'home', 'the view answers once main has recovered');
   });
+});
+
+test('a worker that always needs a writer costs one retry, then one 503', async (t) => {
+  tempDeck(t);
+  const pool = createViewPool({ entry: ANSWER_ENTRY });
+  t.after(() => pool.close());
+
+  const { err } = await timedRejection(pool.build({ ...HOME, id: 'needs-writer' }, roster()));
+  assert.ok(err instanceof ViewUnavailable, `the job answers ViewUnavailable, not ${err}`);
+  assert.match(err.message, /still needed a writer/);
+});
+
+test('a worker that cannot build the view rejects with its error, answered 500', async (t) => {
+  const base = await deckOnAPort(t, { secret: undefined });
+  const pool = createViewPool({ entry: ANSWER_ENTRY });
+  const previous = useViewPool(pool);
+  t.after(async () => {
+    useViewPool(previous);
+    await pool.close();
+  });
+
+  const { err } = await timedRejection(pool.build({ ...HOME, id: 'other' }, roster()));
+  assert.ok(!(err instanceof ViewUnavailable), 'a build error is not a sick worker');
+  assert.match(err.message, /could not build the view: boom/);
+
+  const reply = await fetch(`${base}/api/view?screen=home&id=other`, { headers: bearer() });
+  assert.equal(reply.status, 500);
+});
+
+test('a store main cannot read during the retry answers 500, not 503', async (t) => {
+  const base = await deckOnAPort(t, { secret: undefined });
+  fs.writeFileSync(storeFile(), `${JSON.stringify({ version: 99, items: [], runs: [], seq: 0 })}\n`);
+  const pool = createViewPool({ entry: ANSWER_ENTRY });
+  const previous = useViewPool(pool);
+  t.after(async () => {
+    useViewPool(previous);
+    await pool.close();
+  });
+
+  const { err } = await timedRejection(pool.build({ ...HOME, id: 'needs-writer' }, roster()));
+  assert.ok(!(err instanceof ViewUnavailable), `main's own read failure, not ${err}`);
+
+  const reply = await fetch(`${base}/api/view?screen=home&id=needs-writer`, { headers: bearer() });
+  assert.equal(reply.status, 500);
 });

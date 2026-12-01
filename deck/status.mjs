@@ -496,7 +496,7 @@ export const queueOf = (items) =>
 
 /** The owed presses (nothing-hidden L1; ADR 0204): a press the user owes, a card whichever ticket it names; a steps thread's Done since steps-in-previews L2. */
 const OWED_KINDS = [KIND_GATE1, KIND_GATE2, KIND_SIGNOFF, KIND_STEPS];
-const isFolded = (item, items) => !OWED_KINDS.includes(item.kind) && isBehind(item, items);
+const isFolded = (item, behind) => !OWED_KINDS.includes(item.kind) && behind;
 
 /**
  * The cards (nothing-hidden L1, amending overview-one-ticket L3, L4; ADR 0204): a queue, the deck's or a
@@ -508,8 +508,8 @@ export function shownOf(queue, items) {
   // Whether each card is behind, asked once per call (deck-view-worker S4): the sort asks per comparison, and each ask scans the deck.
   const behind = new Map(queue.map((item) => [item, isBehind(item, items)]));
   const rank = (item) => (item.kind === KIND_USER ? 2 : 0) + (behind.get(item) ? 1 : 0);
-  return queue.filter((item) => OWED_KINDS.includes(item.kind) || !behind.get(item)).sort((a, b) => rank(a) - rank(b));
+  return queue.filter((item) => !isFolded(item, behind.get(item))).sort((a, b) => rank(a) - rank(b));
 }
 
 /** The fold (nothing-hidden L1; ADR 0204): the rest of the queue, behind and not an owed press, in queue order. */
-export const foldedOf = (queue, items) => queue.filter((item) => isFolded(item, items));
+export const foldedOf = (queue, items) => queue.filter((item) => isFolded(item, isBehind(item, items)));

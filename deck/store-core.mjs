@@ -165,7 +165,7 @@ function readDeck(recovered = false) {
   }
 
   const corrupt = (what) => {
-    if (!recovered) writer(`${what}, so it needs recovering`);
+    writer(`${what}, so it needs recovering`);
     if (!recovered && recoverStore(file, what) !== null) return readDeck(true);
     throw unreadableStore(file, what);
   };

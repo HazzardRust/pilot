@@ -13,14 +13,14 @@
  * A worker that exits, or gives a job no answer within the timeout and is terminated, fails every pending
  * job with `ViewUnavailable`, which the route answers 503, and the next job starts a fresh worker; there
  * is no in-process fallback (L7). The worker reads the store read-only (L6): a store that needs a
- * migration or a recovery comes back `needsWriter`, main's `readDeck()` does the write once, and the job
+ * migration or a recovery comes back `needsWriter`, main's `deckSnapshot()` does the write once, and the job
  * goes again once.
  */
 import { SHARE_ENV, Worker } from 'node:worker_threads';
 
 import { heldWaits, listAgents } from './agents.mjs';
 import { send } from './server-wait.mjs';
-import { readDeck } from './store-core.mjs';
+import { deckSnapshot } from './store-snapshot.mjs';
 
 const WORKER_ENTRY = new URL('./view-worker.mjs', import.meta.url);
 const JSON_TYPE = 'application/json; charset=utf-8';
@@ -57,7 +57,7 @@ export function createViewPool({ entry = WORKER_ENTRY, timeoutMs = 10_000 } = {}
   // A store the worker may not write: main writes it once, and the job goes again once (L6).
   const retryAfterWrite = (job) => {
     try {
-      readDeck();
+      deckSnapshot();
     } catch (err) {
       return job.reject(err);
     }
@@ -89,13 +89,7 @@ export function createViewPool({ entry = WORKER_ENTRY, timeoutMs = 10_000 } = {}
 
   const dispatch = (job) => {
     worker ??= start();
-    try {
-      worker.postMessage({ asked: job.asked, roster: job.roster });
-    } catch (err) {
-      // A job that cannot be cloned fails alone; it never reached the worker, so no answer is owed for it.
-      if (sent.length === 0) worker.unref(); // a worker started for this job alone holds no process
-      return job.reject(err);
-    }
+    worker.postMessage({ asked: job.asked, roster: job.roster });
     sent.push(job);
     worker.ref();
     if (sent.length === 1) watch();

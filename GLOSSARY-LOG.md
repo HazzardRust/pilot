@@ -30,3 +30,5 @@ Each change to `GLOSSARY.md`, one row per term added, changed or removed, with t
 | 2026-11-30 | deck-ui-keyboard-speed | added | Store snapshot |
 | 2026-11-30 | deck-ui-keyboard-speed | added | Echo |
 | 2026-11-30 | deck-ui-keyboard-speed | added | Hide all |
+| 2026-12-01 | deck-view-worker | added | View pool |
+| 2026-12-01 | deck-view-worker | added | Store needs a writer |
