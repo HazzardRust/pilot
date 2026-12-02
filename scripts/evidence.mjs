@@ -140,8 +140,8 @@ export async function runEvidence({ dir, base, out, budgets = {} }) {
 async function measure({ tree, tmp, home, base, deadline }) {
   const npm = npmCli();
   if (npm === null) return { coverage: { notRun: 'npm-cli.js not found beside this node' } };
-  // A scratch HOME, so neither npm nor a test writes the user's (the deck's home store included); npm's cache stays
-  // real, and so do rustup's and cargo's homes, without which a gate that builds Rust finds no default toolchain.
+  // A scratch HOME and deck dir, so neither npm nor a (mutated) test writes the user's store; npm's cache stays real,
+  // and so do rustup's and cargo's homes, without which a gate that builds Rust finds no default toolchain.
   const env = {
     ...gitless(process.env),
     HOME: home,
@@ -151,7 +151,9 @@ async function measure({ tree, tmp, home, base, deadline }) {
     npm_config_cache: process.env.npm_config_cache ?? npmCache(),
     RUSTUP_HOME: process.env.RUSTUP_HOME ?? path.join(os.homedir(), '.rustup'),
     CARGO_HOME: process.env.CARGO_HOME ?? path.join(os.homedir(), '.cargo'),
+    PILOT_DECK_DIR: path.join(home, 'deck'),
   };
+  delete env.PILOT_DECK_HOST;
   // A `node --test` parent's context would turn the project's own runner into its silent child, green whatever ran.
   delete env.NODE_V8_COVERAGE;
   delete env.NODE_TEST_CONTEXT;

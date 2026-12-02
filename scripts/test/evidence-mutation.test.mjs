@@ -72,7 +72,7 @@ test('a baseline-red file kills nothing', async (t) => {
   });
   const evidence = await runEvidence({ dir, base: 'base', out });
   assert.deepEqual(evidence.coverage.baselineRed, ['test/red.test.mjs']);
-  assert.equal(evidence.mutation.killed, 0, JSON.stringify(evidence.mutation));
+  assert.deepEqual([evidence.mutation.killed, evidence.mutation.survived], [0, []], JSON.stringify(evidence.mutation));
 });
 
 test('a state module is never mutated', async (t) => {
@@ -89,7 +89,7 @@ test('a state module is never mutated', async (t) => {
 });
 
 test('an unparsable mutant is unviable, not killed', async (t) => {
-  // In a script `<!--` opens a comment; the token scan reads `<`, and `1 <=!-- 1` decrements a literal.
+  // Pins that any mutant failing `node --check` is unviable; reached via `<!--` (a comment in a script), read as `<`.
   const { dir, out } = fixture(t, {
     'lib.cjs': 'exports.one = () => 1 <!-- 1\n',
     'test/lib.test.cjs': "const { test } = require('node:test');\nconst assert = require('node:assert/strict');\n"
