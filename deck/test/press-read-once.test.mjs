@@ -14,7 +14,9 @@ import { mock, test } from 'node:test';
 import { closeCrewHandoffs, settleCrew } from '../crew-settle.mjs';
 import { warmEncoder } from '../daemon.mjs';
 import { KIND_CREW_HANDOFF, KIND_QUESTION, KIND_TICKET } from '../items.mjs';
-import { addReply, archiveOld, listItems, needTicket, postItem, storeDir } from '../store.mjs';
+import { createDeckHttpServer } from '../server.mjs';
+import { waitForReplies } from '../server-wait.mjs';
+import { addReply, archiveOld, listItems, needTicket, postItem, repliesSince, storeDir } from '../store.mjs';
 import { deckSnapshot, snapshotParses } from '../store-snapshot.mjs';
 import { seeThread } from '../view/thread.mjs';
 import { deckOnAPort, postStored, shapedTicketBody, tempDeck } from '../testUtils.mjs';
@@ -144,4 +146,34 @@ test('the encoder warm-up writes nothing, reads the store once at most, and a fa
   const logged = [];
   assert.doesNotThrow(() => warmEncoder({ read: () => { throw new Error('store unreadable'); }, log: (line) => logged.push(line) }));
   assert.match(logged.join('\n'), /store unreadable/);
+});
+
+// S3 (behaviour 2): the press's response is sent before the parse its change notice costs the waiters.
+test('a press answers before the post-write snapshot parse, and a parked waiter still hears it', async (t) => {
+  tempDeck(t);
+  const thread = ask('Answered first');
+  const server = createDeckHttpServer({ secret: null });
+  const parsesAtEnd = [];
+  server.prependListener('request', (request, response) => {
+    const end = response.end;
+    response.end = function (...args) {
+      parsesAtEnd.push(snapshotParses());
+      return end.apply(this, args);
+    };
+  });
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  t.after(() => new Promise((resolve) => (server.closeAllConnections(), server.close(resolve))));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  const hangup = new AbortController();
+  t.after(() => hangup.abort());
+  const heard = waitForReplies({ since: repliesSince(0, 0).seq, timeoutMs: 10_000, signal: hangup.signal, heard: () => true, take: () => {} });
+  deckSnapshot();
+  const before = snapshotParses();
+
+  const pressed = await fetch(`${base}/reply`, { method: 'POST', body: new URLSearchParams({ id: thread.id, text: 'pressed' }), redirect: 'manual' });
+
+  assert.equal(pressed.status, 303);
+  assert.deepEqual(parsesAtEnd, [before], 'no snapshot parse ran before the press was answered');
+  assert.deepEqual((await heard).replies.map((reply) => reply.text), ['pressed'], 'the parked waiter heard the reply');
+  assert.match((await page(`${base}/thread/${thread.id}`)).html, /pressed/);
 });
