@@ -84,13 +84,21 @@ Deletion test: `scripts/diff-coverage.mjs`'s CLI dies with the runner's Node cel
 ## 6. Assumed decisions
 
 - **A1** Who runs it: the pilot or co-pilot runs `pilot evidence` at step 7 before spawning the fundamentalist (backgrounded, waited with `pilot wait-for` on its `evidence: done` line). The brief hands over the `--out` path. Trade: the fundamentalist starts up to 30 min later, though QA starts unchanged. Rejected: the fundamentalist runs it concurrently, which keeps the race behind ~12 rows.
+  Verdict: stands — the yellow lane has room for a 30 min wait and it removes the hand-back race
 - **A2** Mutation engine: in-house per-line operators (`===`/`!==`, `<`/`<=`, `>`/`>=`, `&&`/`||`, `true`/`false`, negating an `if (…)`), with no dependency. Trade: fewer operators than Stryker, and token-level rather than AST. Rejected: Stryker with line ranges, which still uses npx and the command runner.
+  Verdict: stands — no fetched dependency, which is the user's recorded preference and what the classifier allows
 - **A3** Legacy string findings: still read, refused on write. Trade: a session on the old prose gets one refusal after the update. Rejected: accepting both forms, which keeps untagged lines.
+  Verdict: stands — the one live run (itm_11868dab18f7) lands before this does
 - **A4** Spec 1 is sampled: one mutant per covered changed line, cap 40, spread over files in diff order. Trade: a large diff leaves lines untested, and the output names the count left. Rejected: exhaustive, which is the 900 s failure. Open with the user: itm_10a0ba1ec49e.
+  Verdict: stands — itm_10a0ba1ec49e closed by the deck as assumed after 20 min, not answered by the user
 - **A5** Spec 2 uses the selected tests, not the full suite. Trade: a line reached only by an unselected test reads uncovered. Rejected: the full suite, red under load and 35 min. Open: itm_7189af408810.
+  Verdict: stands — itm_7189af408810 closed by the deck as assumed after 20 min, not answered by the user
 - **A6** Spec 5 and 6 refuse at the clean finish (`closing report posted`), not at every write. An abandoned finish is not checked. Trade: a pilot must resolve every kept line before closing. Rejected: record only, which leaves "empty by omission" possible. Open: itm_34e7171e6a61.
+  Verdict: stands — itm_34e7171e6a61 closed by the deck as assumed after 20 min, not answered by the user
 - **A7** The `source` set is `fundamentalist | qa | security | reviewer | user`. `user` is added because a user find reaches findings through QA. Trade: one more value. Rejected: the four in the draft.
+  Verdict: stands
 - **A8** Budgets: coverage phase 20 min, mutation phase 10 min, 60 s per mutant; past a budget the output says how many were left. Trade: a slow suite scores fewer mutants.
+  Verdict: stands
 
 ## 7. Out of scope
 
