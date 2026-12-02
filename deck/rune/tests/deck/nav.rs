@@ -347,17 +347,22 @@ fn replys_ring_is_inside_the_bodys_clip() {
 // rune-polish S2: Ctrl+wheel and Ctrl+=/-/0 zoom the whole window through Chrome's levels (spec 1).
 
 #[test]
-fn three_notches_up_land_on_125() {
-    let up3 = (0..3).fold(1.0, |level, _| app::zoom_step(level, 1));
-    assert_eq!(up3, 1.25);
-    assert_eq!(app::zoom_step(2.0, 1), 2.0, "200 % up stays");
-    assert_eq!(app::zoom_step(0.5, -1), 0.5, "50 % down stays");
-    assert_eq!(app::zoom_step(1.75, 0), 1.0, "dir 0 resets");
-    assert_eq!(app::zoom_step(1.0, -1), 0.9);
+fn notches_up_walk_chromes_levels() {
+    // Chrome's levels: 100 % up is 110, 125, 150, so 125 is two notches up, not the slice's three.
+    let up = |n: usize| (0..n).fold(1.0, |level, _| app::zoom_step(level, 1));
+    assert_eq!((up(2), up(3)), (1.25, 1.5));
+    let walked: Vec<f32> = std::iter::successors(Some(0.5), |&k| {
+        Some(app::zoom_step(k, 1)).filter(|&next| next != k)
+    })
+    .collect();
     assert_eq!(
-        app::ZOOMS,
-        [0.5, 0.67, 0.75, 0.8, 0.9, 1.0, 1.1, 1.25, 1.5, 1.75, 2.0]
+        walked,
+        [0.5, 0.67, 0.75, 0.8, 0.9, 1.0, 1.1, 1.25, 1.5, 1.75, 2.0],
+        "every level once, held at 200 %"
     );
+    assert_eq!(app::zoom_step(0.5, -1), 0.5, "50 % down stays");
+    assert_eq!(app::zoom_step(1.0, -1), 0.9);
+    assert_eq!(app::zoom_step(1.75, 0), 1.0, "dir 0 resets");
 }
 
 /// A scratch prefs directory of its own, so a zoom write never reaches the user's `rune-deck.json`.

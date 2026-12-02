@@ -107,6 +107,10 @@ fn visit(s: &mut State, query: Query) {
 /// and the page keys, Home, End, Up and Down scroll the centre (A5). A focused field or control
 /// keeps its keys.
 pub fn key(s: &mut State, ev: &rune::KeyEvent, tx: &mut Tx) -> bool {
+    if let Some(dir) = zoom_key(ev) {
+        zoom(s, dir);
+        return true;
+    }
     // A text field takes Alt+arrows itself and does not pass them on; a clicked button does, so
     // the history keys still work after any click.
     if ev.mods.alt {
@@ -155,7 +159,8 @@ fn scroll(s: &State, ev: &rune::KeyEvent, tx: &mut Tx) -> bool {
     true
 }
 
-/// `root` with the mouse's side buttons wired to `back` and `forward`, wherever on it they press.
+/// `root` with the mouse's side buttons wired to `back` and `forward`, wherever on it they press,
+/// and Ctrl+wheel to the zoom: one notch, one level (spec 1).
 pub fn mouse_nav(root: El) -> El {
     root.pointer_buttons([rune::PointerButton::Back, rune::PointerButton::Forward])
         .on_background_press_tx(|s: &mut State, tx: &mut Tx| match tx.button() {
@@ -163,6 +168,59 @@ pub fn mouse_nav(root: El) -> El {
             rune::PointerButton::Forward => forward(s),
             _ => {}
         })
+        .on_magnify(|s: &mut State, ev: rune::MagnifyEvent, _: &mut Tx| {
+            if ev.delta != 0.0 {
+                zoom(s, if ev.delta > 0.0 { 1 } else { -1 });
+            }
+            true
+        })
+}
+
+/// Chrome's zoom levels, which Ctrl+wheel and Ctrl+=/- walk (spec 1).
+pub const ZOOMS: [f32; 11] = [0.5, 0.67, 0.75, 0.8, 0.9, 1.0, 1.1, 1.25, 1.5, 1.75, 2.0];
+
+/// The level after `level`: the next one up for `dir > 0`, down for `dir < 0`, held at the table's
+/// ends; `dir` 0 is 100 %. A level off the table steps to the table's next one past it.
+pub fn zoom_step(level: f32, dir: i32) -> f32 {
+    const NEAR: f32 = 0.001;
+    match dir.signum() {
+        1 => ZOOMS
+            .into_iter()
+            .find(|&k| k > level + NEAR)
+            .unwrap_or(ZOOMS[ZOOMS.len() - 1]),
+        -1 => ZOOMS
+            .into_iter()
+            .rev()
+            .find(|&k| k < level - NEAR)
+            .unwrap_or(ZOOMS[0]),
+        _ => 1.0,
+    }
+}
+
+/// The deck's mark, `deck/ui/favicon.svg`'s two cards at 256 px, for the taskbar and Alt+Tab (A1).
+pub const ICON: &[u8] = include_bytes!("../assets/icon.png");
+
+/// Ctrl+= (or Ctrl++), Ctrl+- and Ctrl+0, as a browser's zoom keys; a text field binds none of
+/// them, so they reach the window from one too.
+fn zoom_key(ev: &rune::KeyEvent) -> Option<i32> {
+    if ev.mods.alt {
+        return None;
+    }
+    match ev.key {
+        Key::Command('=' | '+') => Some(1),
+        Key::Command('-') => Some(-1),
+        Key::Command('0') => Some(0),
+        _ => None,
+    }
+}
+
+/// Steps the window's zoom and keeps it for the next start (A2).
+fn zoom(s: &mut State, dir: i32) {
+    let next = zoom_step(s.prefs.zoom, dir);
+    if next != s.prefs.zoom {
+        s.prefs.zoom = next;
+        regions::notifications::keep(&s.prefs);
+    }
 }
 
 /// What the window opens on (ui-design-workflow S2, spec 7): `--open <route>`, the HTML deck's
@@ -366,6 +424,8 @@ pub fn view(s: &State, cx: &mut Cx<State>) -> El {
     // Keyboard focus as a web page has it: every pressable control is a Tab stop, and Enter or
     // Space on the focused one presses it, as an HTML `<button>` does.
     cx.web_focus();
+    // Browser page zoom, on every run: a run that does not set it is unzoomed (L1).
+    cx.zoom(s.prefs.zoom);
     layout::strips(s, cx)
 }
 
