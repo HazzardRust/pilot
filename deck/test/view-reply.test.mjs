@@ -90,6 +90,14 @@ test('a reply after a press unlocks a question\'s options, on the page and in th
   assert.deepEqual(replyView(readsOf(items), { id: gate.id }).options, pageOptions(renderReplySlot(gate)));
 });
 
+test('a signoff is drawn as a verdict, so a pilot reply after its press leaves it locked, on the page and in the view', () => {
+  const signoff = anItem({ kind: 'signoff', options: ['Sign off', 'Hold'], replies: [said('Sign off'), said('thanks, on it', 'pilot')] });
+  assert.equal(pressLock(signoff), 'Sign off');
+  const options = replyView(readsOf([signoff]), { id: signoff.id }).options;
+  assert.deepEqual(options.map((o) => o.locked), [true, true, true]);
+  assert.deepEqual(options, pageOptions(renderReplySlot(signoff)));
+});
+
 test('Close is offered where the page draws it, confirmed in place: a question and a user thread', () => {
   for (const item of [anItem({ kind: 'question' }), anItem({ kind: 'user' }), anItem({ kind: 'gate2', options: ['Sign off'] })]) {
     const view = replyView(readsOf([item]), { id: item.id });
