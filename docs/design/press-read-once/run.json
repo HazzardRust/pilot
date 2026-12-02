@@ -4,7 +4,7 @@
   "ticket": "itm_6c0d951b3d1c",
   "branch": "feat/press-read-once",
   "base": "hazzardrust-pilot",
-  "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-press-read-once",
+  "worktree": "C:/Users/jrylk/Projects/pilot-feat-press-read-once",
   "artefact": "docs/design/press-read-once/architecture.md",
   "slices": [
     {
@@ -24,7 +24,7 @@
     },
     {
       "slice": "S3 health max off the POST tick (added)",
-      "state": "integrated",
+      "state": "integrated cccff53, checks green",
       "after": [
         "S2 notice sources"
       ],
@@ -32,8 +32,8 @@
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-press-read-once-s3"
     }
   ],
-  "next": "S3 b9c171a5 integrating. Then pilot checks <sha7> --wait, pilot integrate --trial in the feat worktree, post own gate2 (Verdict per slice, Gate line, checks table; pages not looked at in a browser; 30-min live tally not run), deck_ticket need.",
-  "updatedAt": "2026-12-02T18:27:33.611Z",
+  "next": "Gates open: gate2 itm_fd7bac232cdb (this, cccff53) and itm_b2770d245d82 (#186): on a press spawn pilot-lander. Blocked on user: itm_e261e5f17e35 (deck-store-speed, then integrate S1 851b50aa, S2), itm_415697f95ac3 (opportunity-analyst, then co-pilot it). Proposals open: itm_b840f81baaf8, itm_c97a4dc94b41 (Yes posts a ticket). Yellow free: co-pilot Rune itm_3dddd587846b next.",
+  "updatedAt": "2026-12-02T18:55:55.938Z",
   "friction": [
     {
       "agent": "architect",
@@ -129,6 +129,16 @@
       "agent": "implementer",
       "what": "single-sitting A/B unreliable on a loaded machine",
       "evidence": "base read 528/580 busy vs 319/319 quiet"
+    },
+    {
+      "kind": "drain",
+      "what": "idle-lane stop hook fired three times while the only work was CI on a feat tip (25-50 min per commit)",
+      "size": 3
+    },
+    {
+      "kind": "drain",
+      "what": "gate2 refused twice on format: checks line, then Verdict: line shape",
+      "size": 2
     }
   ],
   "tests": [
@@ -221,6 +231,15 @@
       "exit": 0,
       "minutes": 0.48,
       "at": "2026-12-02T17:55:28.290Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/press-read-once",
+      "sha": "778a64527e34e6940cb464594c12736c643190ee",
+      "scope": "full suite: scripts/bench-deck.mjs reaches no test",
+      "exit": 0,
+      "minutes": 8.12,
+      "at": "2026-12-02T18:35:54.189Z"
     }
   ]
 }
