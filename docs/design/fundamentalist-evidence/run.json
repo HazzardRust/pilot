@@ -9,13 +9,13 @@
   "slices": [
     {
       "slice": "S1",
-      "state": "pushed 086f1e5",
+      "state": "integrated",
       "branch": "feat/fundamentalist-evidence-s1",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-fundamentalist-evidence-s1"
     },
     {
       "slice": "S2",
-      "state": "implementing",
+      "state": "pushed 691fdb1",
       "after": [
         "S1"
       ],
@@ -24,7 +24,7 @@
     },
     {
       "slice": "S3",
-      "state": "pushed c8ab829",
+      "state": "pushed 2012077",
       "after": [
         "S1"
       ],
@@ -47,14 +47,16 @@
     },
     {
       "slice": "S6",
-      "state": "planned (added: interrupt cleanup)",
+      "state": "implementing (added)",
       "after": [
         "S2"
-      ]
+      ],
+      "branch": "feat/fundamentalist-evidence-s6",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-fundamentalist-evidence-s6"
     }
   ],
-  "next": "co-pilot a5035f2334223b6d5: waiting CI on S4 5296b78; then integrate S1 086f1e5, then S3 c8ab829 (after merge of feat tip); S2 implementing; S6 added after S2. On its hand-back deck_ticket need.",
-  "updatedAt": "2026-12-02T09:32:17.835Z",
+  "next": "co-pilot a5035f2334223b6d5: checks on f9c6414 running; then integrate S2 691fdb1 and S3 2012077; S6 (added) implementing; S5 after S3. On its hand-back deck_ticket need.",
+  "updatedAt": "2026-12-02T10:00:40.130Z",
   "friction": [
     {
       "agent": "architect",
@@ -151,6 +153,21 @@
       "agent": "pilot-implementer",
       "what": "slice forbids editing the fundamentalist preamble and heading that step 7 now makes stale",
       "evidence": "S3: preamble still says test and coverage commands"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "B7 reference diff predates the named-files gate, so mutants all time out and coverage budget is spent; it proves the pipeline, not the score",
+      "evidence": "S2 B7: 0 killed of 6 (6 timed out), coverage 3%, 136 of 140 not run, 1603 s"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "live deck.json mtime cannot show whether a test wrote it, the live deck writes it constantly",
+      "evidence": "S2 and S3 both could not tell"
+    },
+    {
+      "agent": "co-pilot",
+      "what": "a drift push cancels the CI run of the previous integration, so pilot checks reads it as red",
+      "evidence": "checks red at 26f0a7b: gate macos/windows cancelled, ubuntu success"
     }
   ],
   "tests": [
@@ -171,6 +188,15 @@
       "exit": 0,
       "minutes": 10.29,
       "at": "2026-12-02T09:18:51.265Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/fundamentalist-evidence",
+      "sha": "5296b782bec32c62cc5826b748d017e91b39ee11",
+      "scope": "full suite: scripts/gate.mjs changed",
+      "exit": 0,
+      "minutes": 15.95,
+      "at": "2026-12-02T09:51:14.446Z"
     }
   ]
 }
