@@ -17,6 +17,10 @@ use crate::theme::{self, space};
 
 /// A message's left rule and its dashes: a stroke's width, not a spacing (so off the 4 grid, like the graph's).
 const RULE: f32 = 2.0;
+/// The least a cut deck code keeps, a few letters and "…": a text width, so off the 4 grid.
+const CODE_MIN: f32 = 24.0;
+/// The least a cut state keeps, a letter or two and "…", so the line still says there is one.
+const STATE_MIN: f32 = 16.0;
 
 /// How many messages the thread's view lists: a Reply sent now lands as a `you` message past them.
 pub fn listed(v: Option<&serde_json::Value>) -> usize {
@@ -76,6 +80,57 @@ struct Thread {
 struct Steps {
     texts: Vec<String>,
     open: bool,
+}
+
+/// The least widths the header's parts keep (S11), so a narrow window takes its room in order: the
+/// ticket line, then the nav's centring (X/N's mirror square), then the deck code down to
+/// `CODE_MIN`, and only then the state, down to `STATE_MIN`. Flexbox shares a shortfall by size,
+/// not by turn, so the turns are these floors, set from the header's width at the last layout.
+struct Fit {
+    left: f32,
+    state: f32,
+    nav: f32,
+    right: f32,
+}
+
+impl Fit {
+    fn of(th: &Thread, owner: &str, head: Option<f32>) -> Fit {
+        let wide = |words: &str| rune::text::measure(words, &[], type_::BODY, None).0;
+        let k = &th.kind_line;
+        let gaps = |n: usize| n as f32 * space::within;
+        // The kind line with its ticket line gone and its state left out: the accent bar, three
+        // "·", the kind, time and owner, and the gaps between them (one more for an empty ticket line).
+        let parts = [&k.kind[..], &hhmm(Some(&k.at)), owner];
+        let fixed = space::s2
+            + 3.0 * wide("·")
+            + parts.iter().map(|p| wide(p)).sum::<f32>()
+            + gaps(7 + usize::from(k.standing.is_some()));
+        let state = wide(&k.state);
+        let back = theme::size::row + space::within;
+        let n = &th.nav;
+        let code = n.code.as_deref().map_or(0.0, |c| {
+            rune::text::measure(c, &[], type_::BODY.mono(), None)
+                .0
+                .min(CODE_MIN)
+                + space::within
+        });
+        let nav = wide("‹") + wide("›") + space::within + code;
+        let right = n
+            .position
+            .as_deref()
+            .map_or(0.0, |p| wide(p) + space::within);
+        // What is left for the state once all else is at its least; a point spare for rounding.
+        let room = head.map_or(state, |w| {
+            w - 2.0 * space::between - back - fixed - nav - right - 1.0
+        });
+        let state = room.clamp(STATE_MIN.min(state), state);
+        Fit {
+            left: back + fixed + state,
+            state,
+            nav,
+            right,
+        }
+    }
 }
 
 /// The key Done posts under: one press in flight at a time.
@@ -192,32 +247,43 @@ pub fn draw(v: &serde_json::Value, echo: Option<&Echo>, cx: &mut Cx<State>) -> E
     // The accent bar is a text line tall at most, and the time is the short form with the whole stamp on hover.
     let at = said(&hhmm(Some(&th.kind_line.at)), k.quiet).help(th.kind_line.at.as_str());
     let (owner, owner_ink) = k.by.of(&th.kind_line.owner);
+    // How the header gives way in a narrow window (S11), from its width at the last layout.
+    let fit = Fit::of(&th, owner, cx.layout_with("thread-head", |r| r[2]));
     // The page's kind line: its parts a middle dot apart (the walkthrough of 2026-11-21), the owner
-    // in its crew colour as the HTML deck's byline is.
+    // in its crew colour as the HTML deck's byline is. One line in every window (S11): short of
+    // room the ticket line goes first, its "·" with it, and the state last, cut with "…" and
+    // whole on hover; the kind, time and owner stay whole.
+    let state = &th.kind_line.state;
     let parts = [
-        Some(said(&th.kind_line.state, tone).wrap()),
-        Some(said(&th.kind_line.kind, k.quiet)),
-        Some(at),
-        // The ticket line, as long as the ticket's title: one line cut with "…" before the nav,
-        // whole on hover (spec 5); the nav keeps its own width.
-        th.kind_line
-            .standing
-            .as_deref()
-            .map(|s| said(s, k.quiet).truncate().min_w(space::s0).help(s)),
-        Some(said(owner, owner_ink)),
+        said(state, tone)
+            .truncate()
+            .min_w(fit.state)
+            .help(state.as_str()),
+        said(&th.kind_line.kind, k.quiet),
+        at,
+        said(owner, owner_ink),
     ];
-    // A kind line too long for its column wraps onto a second line; the row grows and the nav and
-    // X/N stay centred on it.
-    let kind = parts.into_iter().flatten().enumerate().fold(
+    let kind = parts.into_iter().enumerate().fold(
         row()
             .key("kind")
             .items_center()
-            .flex_wrap()
             .grow(1.0)
             .min_w(space::s0)
             .gap(space::within)
             .child(el().size(space::s2, space::s3).fill(accent)),
         |kind, (i, part)| {
+            let kind = match (i, th.kind_line.standing.as_deref()) {
+                (0, _) => kind,
+                // The ticket line, as long as the ticket's title: one line cut with "…" before
+                // the nav, whole on hover (spec 5); its "·" is in its text, so both give way.
+                (3, Some(s)) => kind.child(
+                    said(&format!("· {s}"), k.quiet)
+                        .truncate()
+                        .min_w(space::s0)
+                        .help(s),
+                ),
+                _ => kind,
+            };
             let kind = if i == 0 {
                 kind
             } else {
@@ -229,14 +295,24 @@ pub fn draw(v: &serde_json::Value, echo: Option<&Echo>, cx: &mut Cx<State>) -> E
 
     // The page's header grid (deck.css `body[data-item] header`): `‹ code ›` on the centre, between
     // two equal sides, the kind line on the left and X/N read from the right.
-    let mut nav = row()
+    let nav = row()
         .key("nav")
         .items_center()
         .role("navigation")
         .gap(space::within)
         .child(arrow(th.nav.prev, "‹", t.text, k.quiet, dark));
+    // A deck named for its worktree gives way before the kind line: cut with "…" to a few letters,
+    // whole on hover; the arrows stay whole (S11).
+    let mut nav = nav.shrink().min_w(fit.nav);
     if let Some(code) = &th.nav.code {
-        nav = nav.child(text(code).font(type_::BODY.mono()).color(t.text));
+        nav = nav.child(
+            text(code)
+                .font(type_::BODY.mono())
+                .color(t.text)
+                .truncate()
+                .min_w(CODE_MIN)
+                .help(code.as_str()),
+        );
     }
     nav = nav.child(arrow(th.nav.next, "›", t.text, k.quiet, dark));
     // The way back at the header's start (thread.html `a.back`), a row-high square to press; an
@@ -247,17 +323,19 @@ pub fn draw(v: &serde_json::Value, echo: Option<&Echo>, cx: &mut Cx<State>) -> E
             .size(theme::size::row, theme::size::row)
             .min_w(theme::size::row)
     };
+    // Each side is as wide as the other while both fit, so the nav sits on the centre; short of
+    // room, the kind line keeps its width and X/N's mirror square gives way instead (S11).
     let mut right = row()
         .key("position")
         .grow(1.0)
-        .min_w(space::s0)
+        .min_w(fit.right)
         .items_center()
         .gap(space::within)
         .justify_end();
     if let Some(position) = &th.nav.position {
         right = right.child(said(position, k.quiet));
     }
-    let right = right.child(square());
+    let right = right.child(square().shrink());
     let arrow = theme::control(square(), dark)
         .key("thread-back")
         .justify_center()
@@ -269,7 +347,7 @@ pub fn draw(v: &serde_json::Value, echo: Option<&Echo>, cx: &mut Cx<State>) -> E
         .child(text("←").font(type_::HEADER).color(t.text));
     let left = row()
         .grow(1.0)
-        .min_w(space::s0)
+        .min_w(fit.left)
         .items_center()
         .gap(space::within)
         .child(arrow)

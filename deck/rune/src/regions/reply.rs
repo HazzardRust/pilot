@@ -568,7 +568,8 @@ pub fn draw(v: &serde_json::Value, local: &Local, cx: &mut Cx<State>) -> El {
     let id = reply.id;
 
     if reply.mode == "reopen" {
-        let mut closed = col().key("reply").gap(space::within).child(
+        // Reopen at its own width, a button rather than a bar across the column (rune-polish S11).
+        let mut closed = col().key("reply").items_start().gap(space::within).child(
             btn("Reopen", "reopen".into(), pressed("Reopen")).on_press(move |s: &mut State| {
                 let action = s
                     .regions
