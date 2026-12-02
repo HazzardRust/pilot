@@ -9,17 +9,17 @@
   "slices": [
     {
       "slice": "S1",
-      "state": "implementing",
+      "state": "pushed 3d2b0d8",
       "branch": "slice/opportunity-analyst-s1"
     },
     {
       "slice": "S2",
-      "state": "pushed 64b3f26",
+      "state": "integrated",
       "branch": "slice/opportunity-analyst-s2"
     },
     {
       "slice": "S5",
-      "state": "implementing",
+      "state": "fixing",
       "branch": "slice/opportunity-analyst-s5"
     },
     {
@@ -38,8 +38,8 @@
       ]
     }
   ],
-  "next": "co-pilot: S2 pushed 64b3f26, re-review of the typescript fix before integrate; S1, S5 implementing",
-  "updatedAt": "2026-12-02T13:54:28.343Z",
+  "next": "co-pilot: S5 integrate red on a pre-existing timing test (classifier-log findCredential name= pairs 54.5 ms vs 50, 11.4 ms alone); re-integrating S5, then S1 at 3d2b0d8",
+  "updatedAt": "2026-12-02T14:55:09.063Z",
   "friction": [
     {
       "agent": "problem-analyst",
@@ -95,6 +95,37 @@
       "agent": "pilot:pilot-implementer",
       "what": "brief.md trailer names Fable while the committing model is Opus; needs a per-slice override",
       "evidence": "S2 hand-back pushback"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "pilot worktrees add exited 1 when other sessions added trees at the same moment; tree created but untagged, no command to tag it afterwards",
+      "evidence": "S5 output: found 3 new trees, not one; the tree, if added, is untagged"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "sub-millisecond timing ratio in a seed test failed under parallel gate load, green alone; check replaced by Map-vs-shipped-fast bound",
+      "evidence": "S5: 4.21 vs 1.25 ms in the gate; 3 of 3 green alone"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "slice file assumed hooks/test/owner-hooks.test.js needed the kind list; it was green before any change, the stop gate takes no kind list",
+      "evidence": "S1 hand-back: owner-hooks.test.js:54 green before"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "gate deferred part of a 243-file selection: argv over limit",
+      "evidence": "deferred: selection is 49148 characters of argv, over 24000"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "slice gate (pilot test --scope slice) does not run cargo fmt --check; S1 passed its gate and went red at integrate on rustfmt",
+      "evidence": "integrate log 20261202T143744721Z: rune deck: cargo fmt --check Diff in deck/rune/tests/deck/theme.rs:103"
+    },
+    {
+      "agent": "pilot:pilot-co-pilot",
+      "what": "deck/test/classifier-log.test.mjs 'a run of name= pairs is checked by findCredential in under 50 ms' flakes under integrate load",
+      "evidence": "54.5 ms in the merged suite at S5 integrate, 11.4 ms alone",
+      "size": 1
     }
   ],
   "tests": [
@@ -133,6 +164,42 @@
       "exit": 0,
       "minutes": 1.07,
       "at": "2026-12-02T13:53:46.253Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/opportunity-analyst-s1",
+      "sha": "ed9149c58e2238a7dadd98a01f2e1ba83a535845",
+      "scope": "selected 243 of 723 test files since ed9149c; deferred: selection is 49148 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 1.56,
+      "at": "2026-12-02T13:55:41.670Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/opportunity-analyst-s5",
+      "sha": "36c06104fc88fef71c37efbe1110438d7ae45c4c",
+      "scope": "selected 39 of 723 test files since ed9149c; deferred: fixtures/debug-repo/bench.js reaches no test",
+      "exit": 0,
+      "minutes": 0.59,
+      "at": "2026-12-02T13:56:23.884Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/opportunity-analyst",
+      "sha": "42f3ef644c27e498ace77523a69245a86adbeaf3",
+      "scope": "full suite: selection is 50466 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 7.38,
+      "at": "2026-12-02T14:45:07.631Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/opportunity-analyst",
+      "sha": "42f3ef644c27e498ace77523a69245a86adbeaf3",
+      "scope": "full suite: fixtures/debug-repo/bench.js reaches no test",
+      "exit": 1,
+      "minutes": 9.1,
+      "at": "2026-12-02T14:54:44.555Z"
     }
   ]
 }
