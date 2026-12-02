@@ -463,11 +463,14 @@ spawn one `pilot-fundamentalist` on the whole feature: the feature PR number,
 slice file's path, `<out>` (past 40 minutes, `evidence: not run: <why>`), the
 test command, and the small-diff limit.
 
-The pilot triages the report: check each finding against the diff, drop what
-does not hold with the reason, and weigh what does. Each drop or simplify
-row of the decisions table is one `findings` line, id first:
-`kept: <id> <verdict> — <what>` or `dropped: <id> <verdict> — <reason>`; a
-needed row gets no line. A `consider` row is not
+On the report, `deck_status` sends `principles` `{ran: true, at: <sha
+reviewed>, report}` verbatim, or `{ran: false, why}`. Check each
+finding against the diff, drop what does not hold with the reason, weigh the
+rest. Each drop or simplify row is one `findings`
+`{source, decision: kept|dropped, what: '<id> <verdict> — <what|reason>'}`,
+`source` fundamentalist|qa|security|reviewer|user; a needed row gets none.
+After the fixes a kept one gains `fixed: <sha>` or `notFixed: <why>`.
+A `consider` row is not
 triaged away: spawn `pilot:security-reviewer` on its files and weigh its
 findings with the rest — a finding is worth
 fixing when its stated consequence (change amplification, cognitive load,
@@ -476,15 +479,14 @@ it costs, and a removal at equal consequence beats an addition. A finding
 whose fix would exceed the small-diff limit becomes an added slice within
 its rails: its own branch and reviewer; its own spec line, marked added; moves
 no locked decision; within the per-slice diff limit; recorded in the status
-table as added; the Gate 2 walkthrough names it as built. Only one that
-would move a locked decision stays a question for the user, and so does
-every kept decision finding that moves a decision (drops or simplifies an
-`L<n>`, overturns an `A<n>`): whatever its cost, it is a question for the user,
-never dropped for moving one, and the run does not wait on it; the user's answer, once QA is the branch's writer, goes to QA as a user find. Kept findings
-go to a fresh `pilot-implementer` with
-a fix brief on `feat/<slug>` itself, and the pilot verifies the fixes
-against the diff before Gate 2: the user signs the fixed feature. The QA agent does not write until the pilot runs `pilot land` and sends it the fix round's tip SHA, or the word that
-there is none.
+table as added; the Gate 2 walkthrough names it as built. Any kept finding
+that moves a decision (drops or simplifies an `L<n>`, overturns an `A<n>`)
+is a question for the user whatever its cost,
+never dropped for moving one, and the run does not wait on it; the user's answer, once QA is the branch's writer, goes to QA as a user find. A fresh
+`pilot-implementer` fixes the kept ones from a fix brief on `feat/<slug>`;
+verify them against the diff before Gate 2: the user signs the fixed
+feature. QA writes nothing until the pilot runs `pilot land` and sends it
+the fix round's tip SHA, or word that there is none.
 
 ### 8. Feature QA and the user's procedure, AFK to start
 

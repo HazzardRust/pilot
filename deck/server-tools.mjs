@@ -196,21 +196,24 @@ const repoOfRun = (id) => listStoredRuns().find((run) => run.id === id)?.repo;
  * Write the record into the feature worktree as `docs/design/<slug>/run.json`, in
  * exactly the stored bytes (L20) less `qaComment` and `principles.report`, so the mirror is a copy and never a
  * re-serialisation; `pilot integrate` commits it, and QA's PR comment is GitHub's text, never the
- * repository's (deck-writes-github spec 3). The principles report is kept on the deck, not in run.json
- * (fundamentalist-evidence L5). Says what happened, in a clause for the answer.
+ * repository's (deck-writes-github spec 3). The principles report is not in run.json but beside it,
+ * as `principles.md` under a header, when the pass ran (fundamentalist-evidence L5). Says what
+ * happened, in a clause for the answer.
  */
 function mirrorRecord(record, runRepo) {
   if (record?.worktree === undefined) return 'no worktree, so run.json not written';
   if (!isWorktree(record.worktree, runRepo)) return 'run.json not written: the recorded worktree is gone';
-  const file = path.join(record.worktree, 'docs', 'design', record.slug, 'run.json');
+  const dir = path.join(record.worktree, 'docs', 'design', record.slug);
   const { qaComment, ...mirrored } = record;
+  let report;
   if (mirrored.principles !== undefined) {
-    const { report, ...pass } = mirrored.principles;
-    mirrored.principles = pass;
+    ({ report, ...mirrored.principles } = mirrored.principles);
   }
-  fs.mkdirSync(path.dirname(file), { recursive: true });
-  fs.writeFileSync(file, `${JSON.stringify(mirrored, null, 2)}\n`);
-  return 'run.json written';
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(path.join(dir, 'run.json'), `${JSON.stringify(mirrored, null, 2)}\n`);
+  if (mirrored.principles?.ran !== true) return 'run.json written';
+  fs.writeFileSync(path.join(dir, 'principles.md'), `# Principles review of ${record.slug} at ${mirrored.principles.at}\n\n${report}`);
+  return 'run.json and principles.md written';
 }
 
 /**
