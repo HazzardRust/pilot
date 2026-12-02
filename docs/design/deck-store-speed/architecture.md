@@ -84,9 +84,11 @@ Deletion test: `listItems` survives (60 callers), unchanged. The record helpers 
 ## 6. Assumed decisions
 
 - **A1** Home's settled history ("Everything") shows only what is still live, 1-2 days; older items are on the Archive page. *Default:* accept. *Trade:* a 3-day-old item is one page further. *Rejected:* history reads month files per view, a disk read on every home render. Posted: itm_de4272e3d851. *User:* "Archive page holds older ones" (the default).
+  Verdict: stands — user chose the default on itm_de4272e3d851
 - **A2** Spec 5 replaces the draft's mechanism ("readDeck keeps its parse until the next microtask, dropped on writeDeck") with the existing snapshot for readers. *Default:* snapshot (L1, L2). *Trade:* covers the record route only, not `runs?live=1` or `items` (~100 ms each); in return no writer can see a stale or half-mutated deck, and repeat record calls parse zero times, not once. *Rejected:* the per-pass `readDeck` cache. Not posted (same user-visible results; L8).
 
 red team:  S1 would have broken landing's gate1 `resolvedAt` and the closing report: a run's gate1 closes days before it lands. Added the open-ticket rule (L5) and the reader table. S2 would have failed the gate by growing `server-routes.mjs` past 800: added L3. A frozen snapshot through `owedThreadsOf`/`lanesFrom` would 500 on any in-place sort: spec 7 runs every path on a frozen deck. Spec 4's bar is tight: the analysts' 479-item copy gave 0.61-0.66 x; ours keeps 561.
+  Verdict: stands — ADR 0236 L5: writers keep a fresh readDeck
 
 ## 7. Out of scope
 
