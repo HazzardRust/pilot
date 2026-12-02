@@ -50,7 +50,7 @@ const AFTER = {
   'y.ts': 'const z: number = 1;\n',
 };
 
-let dir, v8Dir, result;
+let dir, v8Dir, v8Dirs, result;
 
 before(() => {
   const tmp = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'pilot-diffcov-')));
@@ -72,15 +72,28 @@ before(() => {
   const runner = path.join(tmp, 'run.mjs'); // outside the repo, so not a changed file
   fs.writeFileSync(runner, ['b1.mjs', 'b2.mjs', 'hunks.mjs'].map((f) => `await import(${JSON.stringify(pathToFileURL(path.join(dir, f)).href)});\n`).join('')
     + `await import(${JSON.stringify(lowered)});\n`);
-  const env = { ...process.env, NODE_V8_COVERAGE: v8Dir };
-  execFileSync(process.execPath, [runner, 'x'], { cwd: dir, env });
-  execFileSync(process.execPath, ['b2.mjs', 'y'], { cwd: dir, env });
-  result = diffCoverage({ cwd: dir, v8Dir, base: 'base' });
+  // One coverage dir per process, as `pilot evidence` gives one per selected test file.
+  v8Dirs = new Map([['a.test.mjs', path.join(v8Dir, 'a')], ['b.test.mjs', path.join(v8Dir, 'b')]]);
+  execFileSync(process.execPath, [runner, 'x'], { cwd: dir, env: { ...process.env, NODE_V8_COVERAGE: v8Dirs.get('a.test.mjs') } });
+  execFileSync(process.execPath, ['b2.mjs', 'y'], { cwd: dir, env: { ...process.env, NODE_V8_COVERAGE: v8Dirs.get('b.test.mjs') } });
+  result = diffCoverage({ cwd: dir, v8Dirs, base: 'base' });
 });
 
 after(() => fs.rmSync(path.dirname(dir), { recursive: true, force: true }));
 
-const entry = (file) => result.files.find((f) => f.file === file);
+const entry = (file) => {
+  const { lines, ...rest } = result.files.find((f) => f.file === file);
+  return rest;
+};
+
+test('coverage is attributed per test file', () => {
+  const lines = result.files.find((f) => f.file === 'b2.mjs').lines;
+  const by = (n) => lines.find((line) => line.n === n).coveredBy;
+  assert.deepEqual(by(8), ['a.test.mjs'], 'line 8 ran only in the first process');
+  assert.deepEqual(by(10), ['b.test.mjs'], 'line 10 ran only in the second process');
+  assert.deepEqual(by(7), ['a.test.mjs', 'b.test.mjs'], 'line 7 ran in both');
+  assert.deepEqual(by(4), [], 'line 4 ran in neither');
+});
 
 test('three of four changed lines run reads 75%', () => {
   assert.deepEqual(entry('b1.mjs'), { file: 'b1.mjs', covered: 3, total: 4, uncovered: [5] });
@@ -92,7 +105,7 @@ test('three of four changed lines run reads 75%', () => {
 });
 
 test('only lines no process ran are uncovered', () => {
-  assert.equal(fs.readdirSync(v8Dir).length, 2, 'two coverage files');
+  for (const d of v8Dirs.values()) assert.equal(fs.readdirSync(d).length, 1, 'one coverage file per process');
   assert.deepEqual(entry('b2.mjs'), { file: 'b2.mjs', covered: 5, total: 8, uncovered: [4, 5, 6] });
 });
 
@@ -102,7 +115,7 @@ test('only lines no process ran are uncovered: several hunks, a deletion, a ++ l
 });
 
 test('paths match across file URLs on Windows', () => {
-  const urls = fs.readdirSync(v8Dir).flatMap((f) => JSON.parse(fs.readFileSync(path.join(v8Dir, f), 'utf8')).result.map((s) => s.url));
+  const urls = [...v8Dirs.values()].flatMap((d) => fs.readdirSync(d).flatMap((f) => JSON.parse(fs.readFileSync(path.join(d, f), 'utf8')).result.map((s) => s.url)));
   const url = urls.find((u) => u.toLowerCase().endsWith('/x.mjs'));
   if (process.platform === 'win32') assert.notEqual(fileURLToPath(url), path.join(dir, 'x.mjs'), 'the two spellings differ in case');
   assert.deepEqual(entry('x.mjs'), { file: 'x.mjs', covered: 1, total: 1, uncovered: [] });
@@ -111,7 +124,7 @@ test('paths match across file URLs on Windows', () => {
 
 test('a bad base is refused before git runs', () => {
   for (const base of ['--output=x', '-p', 'a b', '']) {
-    assert.throws(() => diffCoverage({ cwd: dir, v8Dir, base }), /base/);
+    assert.throws(() => diffCoverage({ cwd: dir, v8Dirs, base }), /base/);
   }
   assert.equal(fs.existsSync(path.join(dir, 'x')), false, 'git never wrote --output=x');
   const cli = (...args) => spawnSync(process.execPath, [CLI, ...args], { cwd: dir, encoding: 'utf8' });
@@ -119,9 +132,11 @@ test('a bad base is refused before git runs', () => {
   assert.equal(cli(path.join(dir, 'missing'), 'base').status, 2);
   assert.equal(cli().status, 2);
   assert.equal(cli(v8Dir, 'no-such-ref').status, 1, 'a well-formed but unknown ref fails loudly, not 0');
-  const ok = cli(v8Dir, 'base');
+  const ok = cli(v8Dirs.get('b.test.mjs'), 'base');
   assert.equal(ok.status, 0, ok.stderr);
-  assert.match(ok.stdout.trimEnd(), /Diff coverage: 64% \(11 of 17 changed lines\)$/);
+  // The second process alone ran b2.mjs's `y` branch only: lines 7, 9, 10, 11.
+  assert.match(ok.stdout, /^b2\.mjs: 4 of 8 covered, uncovered lines 4, 5, 6, 8$/m);
+  assert.match(ok.stdout.trimEnd(), /Diff coverage: 23% \(4 of 17 changed lines\)$/);
 });
 
 test('no counted changed line prints its own last line', () => {

@@ -17,7 +17,8 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import platform from '../hooks/lib/platform.js';
 
-const BASE = /^[A-Za-z0-9._/][A-Za-z0-9._/-]*$/;
+/** A ref git cannot read as an option: no leading `-`, no space; `^` and `~` for a parent (`106304ba^1`). */
+export const BASE = /^[A-Za-z0-9._/][A-Za-z0-9._/^~-]*$/;
 const MEASURED = /\.(js|mjs|cjs)$/;
 const NOT_MEASURED = /\.(ts|tsx|mts|cts|jsx)$/;
 const UNCOUNTED = /^(\/\/|\/\*|\*\/|\*(\s|$))/;
@@ -86,16 +87,23 @@ const ran = (ranges, start, end) => {
   return count > 0;
 };
 
-export function diffCoverage({ cwd, v8Dir, base }) {
+/**
+ * The changed lines of `base...HEAD` in `cwd`, each with the test files whose coverage dir ran it
+ * (fundamentalist-evidence S1): `v8Dirs` maps a test file's name to the NODE_V8_COVERAGE dir of its process.
+ */
+export function diffCoverage({ cwd, v8Dirs, base }) {
   if (typeof base !== 'string' || !BASE.test(base)) throw new Usage(`diff-coverage: base ${JSON.stringify(base)} is not a ref`);
-  try {
-    if (!fs.statSync(v8Dir).isDirectory()) throw new Error('not a directory');
-  } catch (error) {
-    throw new Usage(`diff-coverage: cannot read ${v8Dir}: ${error.message}`);
+  for (const v8Dir of v8Dirs.values()) {
+    try {
+      if (!fs.statSync(v8Dir).isDirectory()) throw new Error('not a directory');
+    } catch (error) {
+      throw new Usage(`diff-coverage: cannot read ${v8Dir}: ${error.message}`);
+    }
   }
   const { root, files: changed, notMeasured } = changedLines(cwd, base);
   const paths = new Map([...changed.keys()].map((file) => [key(path.join(root, file)), file]));
-  const runs = readCoverage(v8Dir, new Set(paths.keys()));
+  const wanted = new Set(paths.keys());
+  const byTest = [...v8Dirs].map(([test, v8Dir]) => [test, readCoverage(v8Dir, wanted)]);
   const files = [];
   for (const [k, file] of paths) {
     const counted = changed.get(file);
@@ -104,13 +112,15 @@ export function diffCoverage({ cwd, v8Dir, base }) {
     const source = fs.readFileSync(path.join(root, file), 'utf8');
     const starts = [0];
     for (let i = source.indexOf('\n'); i !== -1; i = source.indexOf('\n', i + 1)) starts.push(i + 1);
-    const uncovered = counted.filter((n) => {
+    const lines = counted.map((n) => {
       const text = source.slice(starts[n - 1], n < starts.length ? starts[n] : source.length);
       const start = starts[n - 1] + (text.length - text.trimStart().length);
       const end = starts[n - 1] + text.trimEnd().length;
-      return !(runs.get(k) ?? []).some((ranges) => ran(ranges, start, end));
+      const coveredBy = byTest.filter(([, runs]) => (runs.get(k) ?? []).some((ranges) => ran(ranges, start, end))).map(([test]) => test);
+      return { n, coveredBy };
     });
-    files.push({ file, covered: counted.length - uncovered.length, total: counted.length, uncovered });
+    const uncovered = lines.filter((line) => !line.coveredBy.length).map((line) => line.n);
+    files.push({ file, covered: counted.length - uncovered.length, total: counted.length, uncovered, lines });
   }
   const total = files.reduce((n, f) => n + f.total, 0);
   return { covered: files.reduce((n, f) => n + f.covered, 0), total, files, notMeasured };
@@ -129,7 +139,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const [v8Dir, base] = process.argv.slice(2);
   try {
     if (!v8Dir) throw new Usage('usage: node scripts/diff-coverage.mjs <v8-dir> <base>');
-    console.log(formatDiffCoverage(diffCoverage({ cwd: process.cwd(), v8Dir, base })));
+    console.log(formatDiffCoverage(diffCoverage({ cwd: process.cwd(), v8Dirs: new Map([[v8Dir, v8Dir]]), base })));
   } catch (error) {
     console.error(error.message);
     process.exitCode = error instanceof Usage ? 2 : 1;
