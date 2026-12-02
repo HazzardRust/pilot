@@ -67,7 +67,7 @@
     },
     {
       "slice": "S9",
-      "state": "integrating",
+      "state": "integrated",
       "after": [
         "S6",
         "S5"
@@ -87,7 +87,10 @@
         "S6",
         "S7",
         "S8",
-        "S9"
+        "S9",
+        "S10",
+        "S11",
+        "S12"
       ],
       "branch": "feat/rune-polish"
     },
@@ -103,10 +106,18 @@
     },
     {
       "slice": "S11",
-      "state": "planned (added)",
+      "state": "implementing",
       "after": [
         "S9"
-      ]
+      ],
+      "branch": "feat/rune-polish-s11",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-rune-polish-s11"
+    },
+    {
+      "slice": "S12",
+      "state": "integrating",
+      "branch": "feat/rune-polish-s12",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-rune-polish-s12"
     }
   ],
   "humanSteps": [
@@ -114,8 +125,8 @@
       "text": "Rune you run is an old build (shared checkout c597959e); installed 0.9.13 pins Rune 0.9.12 so `pilot deck` opens the web page. New Rune reaches you via QA's build of the feature tip, or after the release PR carrying the pin is merged and the plugin reinstalled."
     }
   ],
-  "next": "checks green at 6094229 (ubuntu rerun); integrating S9 12d85cc, then S11 spawn; then S4 7c8cd65, S8 db2f30c, S10 887f423 one per green check",
-  "updatedAt": "2026-12-02T22:24:54.403Z",
+  "next": "checks green at f1291d8; integrating S12 21caf4a; then S4 7c8cd65, S8 db2f30c, S10 887f423, S11 one per green check; then fundamentalist and QA",
+  "updatedAt": "2026-12-02T22:57:42.886Z",
   "friction": [
     {
       "agent": "architect",
@@ -222,6 +233,24 @@
       "what": "running the JS suite beside cargo test made two scratch-deck stops fail; an unconditional on_link would have disabled rune-kit's markdown cache; the slice's escape rule covered only [ ] \\ and missed ids inside written markdown (links, fences, ref-defs), which the reviewer blocked on",
       "evidence": "support/mod.rs:91 'pid ... is not a scratch deck', both pass alone; ~90 of S9's 240 lines were the fence/link walk",
       "size": 2
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "a docs push to feat/rune-polish while checks ran on the integration tip cancelled that tip's Gate and Rune release runs (concurrency cancel-in-progress), costing a full CI cycle",
+      "evidence": "runs 46986190886 and 46986191021 on 4cc0b4e cancelled at the f1291d8 push",
+      "size": 1
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "a 20-run suite loop blocks Bash ~3 min; npm ci and worktree creation get moved to the background",
+      "evidence": "S12 report",
+      "size": 1
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "the classifier denied starting a scratch deck (`PILOT_DECK_NO_START=1 node bin/pilot.mjs deck --scratch`) for S11's B3 look, so the look waits for QA",
+      "evidence": "Reason: [Destructive or Unwanted Actions]",
+      "size": 1
     }
   ],
   "tests": [
@@ -287,6 +316,15 @@
       "exit": 0,
       "minutes": 11.95,
       "at": "2026-12-02T22:04:49.418Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/rune-polish",
+      "sha": "6094229d87ea2ea2738148624b272167177076fc",
+      "scope": "full suite: selection is 34623 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 8.34,
+      "at": "2026-12-02T22:33:28.012Z"
     }
   ]
 }
