@@ -9,7 +9,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { fieldOf, flat, read, sectionOf } from './lib/area-file.mjs';
+import { fieldOf, flat, itemsOf, read, sectionOf } from './lib/area-file.mjs';
 
 const source = read('agents/pilot-fundamentalist.md');
 
@@ -19,14 +19,7 @@ const walk = () => {
   return flat(section);
 };
 
-/** The text of one numbered Report item, as one line. */
-function reportItem(n) {
-  const report = sectionOf(source, 'Report');
-  assert.ok(report, 'agents/pilot-fundamentalist.md has no "## Report" section');
-  const match = new RegExp(`\\n\\s*${n}\\.\\s([\\s\\S]*?)(?=\\n\\s*${n + 1}\\.\\s|$)`).exec(report);
-  assert.ok(match, `the Report has no item ${n}`);
-  return flat(match[1]);
-}
+const reportItem = (n) => itemsOf(sectionOf(source, 'Report')).get(n) ?? '';
 
 test('the fundamentalist preloads api-design', () => {
   const skills = (fieldOf(source, 'skills') ?? '').replace(/[[\]]/g, '').split(',').map((s) => s.trim());

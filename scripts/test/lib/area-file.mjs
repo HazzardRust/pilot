@@ -45,3 +45,12 @@ export function sectionOf(source, heading) {
 export function flat(source) {
   return source.replace(/\s+/g, ' ');
 }
+
+/** The numbered items of a section as one-line strings, keyed by their number. */
+export function itemsOf(section) {
+  const items = new Map();
+  for (const match of section.matchAll(/^(\d+)\. ([\s\S]*?)(?=^\d+\. |^\S|(?![\s\S]))/gm)) {
+    items.set(Number(match[1]), flat(match[2]).trim());
+  }
+  return items;
+}
