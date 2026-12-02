@@ -300,24 +300,10 @@ export const TOOLS = [
         findings: {
           type: 'array',
           maxItems: MAX_FINDINGS,
-          items: {
-            type: 'object',
-            properties: {
-              source: { type: 'string', enum: ['fundamentalist', 'qa', 'security', 'reviewer', 'user'] },
-              decision: { type: 'string', enum: ['kept', 'dropped'] },
-              what: { type: 'string', maxLength: MAX_STATE_CHARS },
-              fixed: { type: 'string', description: 'the fixing commit, on a kept line' },
-              notFixed: { type: 'string', maxLength: MAX_STATE_CHARS, description: 'why not, on a kept line' },
-            },
-            required: ['source', 'decision', 'what'],
-            additionalProperties: false,
-          },
-          description: 'each decided finding: who found it, kept or dropped, what; a kept line takes fixed or notFixed before the clean finish',
+          items: { type: 'object' },
+          description: '{source, decision, what, fixed?|notFixed?}',
         },
-        principles: {
-          type: 'object',
-          description: `whether the principles pass ran: {ran: true, at: <sha>, report: <up to ${MAX_REPORT_CHARS} chars>} or {ran: false, why}; a clean finish needs it`,
-        },
+        principles: { type: 'object' }, // {ran: true, at, report} or {ran: false, why}: its refusal names the shape, at no prompt cost
         friction: {
           type: 'array',
           maxItems: MAX_FINDINGS,
