@@ -9,13 +9,13 @@
   "slices": [
     {
       "slice": "S1 The architect reads an API against its whole surface",
-      "state": "integrated",
+      "state": "integrated at 72c15e0, checks green",
       "branch": "feat/api-design-skill-s1",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-api-design-skill-s1"
     },
     {
       "slice": "S2 The fundamentalist walks a feature one API at a time",
-      "state": "implementing",
+      "state": "integrated",
       "after": [
         "S1"
       ],
@@ -24,15 +24,17 @@
     },
     {
       "slice": "S3 The fundamentalist counts efficiency and performance",
-      "state": "planned",
+      "state": "pushed edb819d",
       "after": [
         "S2"
-      ]
+      ],
+      "branch": "feat/api-design-skill-s3",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-api-design-skill-s3"
     }
   ],
   "findings": [],
-  "next": "Co-pilot on itm_11868dab18f7: S1 integrating over feat 7df67a9 (vocabulary fix); S2 implementer live from S1's tip; send it the new tip to rebase.",
-  "updatedAt": "2026-12-02T07:11:53.294Z",
+  "next": "Co-pilot on itm_11868dab18f7: S2 integrating; then checks, then S3 (edb819d), then fundamentalist.",
+  "updatedAt": "2026-12-02T07:31:50.114Z",
   "friction": [
     {
       "kind": "drain",
@@ -114,6 +116,47 @@
       "what": "notes.md records no publication year for most sources, which the B2 pin requires",
       "evidence": "5 WebFetches to get years; Hyrum's Law undated",
       "size": 2
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "fix round: feat tip red at 24ec891 on the vocabulary guard refused S1's integration; 67bf930 cherry-picked onto feat",
+      "evidence": "pilot integrate: NOT integrated, checks red at 24ec891; fix pushed 7df67a9",
+      "size": 1
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "first S2 gate run wasted: rebase notice and review findings arrived mid-run, stopped and re-ran on the final tree",
+      "evidence": "task bdk8lj4e3 stopped",
+      "size": 1
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "pilot worktrees add moved to background mid-checkout of 3282 files, extra wait",
+      "evidence": "b14v5dc1p",
+      "size": 1
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "pilot worktrees add set the new slice branch to track its base branch's remote (S2), so a bare push would target S2",
+      "evidence": "branch 'feat/api-design-skill-s3' set up to track 'origin/feat/api-design-skill-s2'; fixed with --unset-upstream",
+      "size": 1
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "node --test reporter prints check marks, not TAP, so a grep for ^not ok matched nothing",
+      "evidence": "first RED grep empty, re-run",
+      "size": 1
+    }
+  ],
+  "tests": [
+    {
+      "where": "integrate",
+      "branch": "feat/api-design-skill",
+      "sha": "7df67a95f92b04ceb7d1a42054d5c82595887abd",
+      "scope": "selected 115 of 721 test files since 7df67a9",
+      "exit": 0,
+      "minutes": 2.43,
+      "at": "2026-12-02T07:14:35.726Z"
     }
   ]
 }
