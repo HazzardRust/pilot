@@ -17,7 +17,7 @@ import { tempDeck } from '../testUtils.mjs';
 
 const { recordFor, registerRun } = await import('../store.mjs');
 const { FINISHED_CLEAN, nextRecord, recordFields } = await import('../runs.mjs');
-const { MAX_REPORT_CHARS } = await import('../tools.mjs');
+const { MAX_REPORT_CHARS } = await import('../items-bounds.mjs');
 const { callTool } = await import('../server.mjs');
 
 const MINE = path.join('D:', 'work', 'pilot');

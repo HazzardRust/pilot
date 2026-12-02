@@ -25,9 +25,9 @@ import path from 'node:path';
 
 import { isPilotName } from '../scripts/pilot-branch.mjs';
 import { testRunsFor } from '../scripts/test-ledger.mjs';
-import { MAX_HUMAN_STEPS, MAX_HUMAN_STEP_CHARS, isOneLine } from './items-bounds.mjs';
+import { MAX_HUMAN_STEPS, MAX_HUMAN_STEP_CHARS, MAX_REPORT_CHARS, isOneLine } from './items-bounds.mjs';
 import { MAX_STATE_CHARS } from './status.mjs';
-import { MAX_FEATURE_CHARS, MAX_FINDINGS, MAX_REPORT_CHARS, MAX_SLUG_CHARS } from './tools.mjs';
+import { MAX_FEATURE_CHARS, MAX_FINDINGS, MAX_SLUG_CHARS } from './tools.mjs';
 
 /**
  * The most runs the deck will keep. Dead runs are dropped on every

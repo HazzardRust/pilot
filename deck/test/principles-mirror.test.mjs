@@ -41,13 +41,14 @@ test('the report is written beside run.json', (t) => {
   callTool('deck_status', { run: run.id, slug: 'x', slices: [], worktree, principles: { ran: true, at: SHA, report } });
 
   const dir = path.join(worktree, 'docs', 'design', 'x');
-  assert.equal(fs.readFileSync(path.join(dir, 'principles.md'), 'utf8'), `# Principles review of x at ${SHA}\n\n${report}`);
+  assert.equal(fs.readFileSync(path.join(dir, 'principles.md'), 'utf8'), `# Principles review of x at ${SHA}\n\n${report}\n`);
   assert.ok(fs.existsSync(path.join(dir, 'run.json')), 'run.json is written beside it');
 });
 
-test('a not-run pass writes no file', (t) => {
+test('a not-run pass leaves no file, even after an earlier pass wrote one', (t) => {
   const { run, worktree } = fixture(t);
 
+  callTool('deck_status', { run: run.id, slug: 'x', slices: [], worktree, principles: { ran: true, at: SHA, report: 'an earlier pass' } });
   callTool('deck_status', { run: run.id, slug: 'x', slices: [], worktree, principles: { ran: false, why: 'the user abandoned step 7' } });
 
   const dir = path.join(worktree, 'docs', 'design', 'x');

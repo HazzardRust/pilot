@@ -54,10 +54,9 @@ import { conflictLine, conflictPaths, keptDir, mainCheckout } from './merge-gene
 import { assertPushable, firstLine, git, isPilotBase, isPilotName, landingSubjects, pilotBranch, pilotLineage, remoteDefaultBranch } from './pilot-branch.mjs';
 import { remoteOf, runRef, runRemote, shortRef } from './remotes.mjs';
 import { CARGO_DEFERRED, scopeOf } from './select-tests.mjs';
-import { headOf, ledgerHome, recordRun, reusableRun, worktreeTree } from './test-ledger.mjs';
+import { headOf, ledgerHome, RECORDS, recordRun, reusableRun, worktreeTree } from './test-ledger.mjs';
 import { holderFrom, runRecord } from './worktrees.mjs';
 
-const RECORDS = [':(glob)docs/design/*/run.json', ':(glob)docs/design/*/principles.md'];
 /** One trailer line: a key of letters and hyphens, a colon, a space, a value on the same line. */
 export const TRAILER = /^[A-Za-z][A-Za-z-]*: \S.*$/;
 

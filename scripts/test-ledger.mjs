@@ -13,7 +13,7 @@ import path from 'node:path';
 import { privateDir } from '../hooks/lib/atomic-write.js';
 import { hostPlatform } from '../hooks/lib/platform.js';
 
-const RECORDS = [':(glob)docs/design/*/run.json', ':(glob)docs/design/*/principles.md'];
+export const RECORDS = [':(glob)docs/design/*/run.json', ':(glob)docs/design/*/principles.md'];
 
 /** The ledger file under `home`. */
 const ledgerPath = (home) => path.join(home, '.claude', 'pilot', 'tests', 'ledger.jsonl');

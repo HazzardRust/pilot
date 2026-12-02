@@ -1162,11 +1162,8 @@ test('the runner names six checks per stack and runs nothing outside the table',
   // no-main-cut fix F9: a path the diff deletes is not handed to ESLint, jscpd, madge or Stryker.
   const files = agentSource('pilot-evidence-runner').split('\n').find((line) => line.startsWith('- `$FILES`:'));
   assert.match(files ?? '', /git -C "\$W" diff --name-only --diff-filter=d "\$BASE"\.\.\.HEAD/, '$FILES leaves deleted paths out');
-  // lint: the mutation-safety section exists and names the four state modules
-  const never = agentSection('pilot-evidence-runner', 'Never mutate[^\\n]*');
-  for (const module of ['store', 'client', 'daemon', 'server']) {
-    assert.match(never, new RegExp(`deck/${module}\\.mjs`), `$MUTATE drops deck/${module}.mjs`);
-  }
+  // lint: the mutation-safety section exists; this project's state modules are `pilot evidence`'s list (fundamentalist-evidence F2)
+  assert.ok(agentSection('pilot-evidence-runner', 'Never mutate[^\\n]*').trim(), 'the mutation-safety section exists');
 });
 
 // --- fundamentalist-evidence S3 (spec 1, 2; L2, L6, A1): `pilot evidence` measures Node coverage and

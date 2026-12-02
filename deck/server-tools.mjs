@@ -211,8 +211,12 @@ function mirrorRecord(record, runRepo) {
   }
   fs.mkdirSync(dir, { recursive: true });
   fs.writeFileSync(path.join(dir, 'run.json'), `${JSON.stringify(mirrored, null, 2)}\n`);
-  if (mirrored.principles?.ran !== true) return 'run.json written';
-  fs.writeFileSync(path.join(dir, 'principles.md'), `# Principles review of ${record.slug} at ${mirrored.principles.at}\n\n${report}`);
+  if (mirrored.principles?.ran !== true) {
+    // A later {ran: false} leaves no earlier pass's report standing beside it.
+    fs.rmSync(path.join(dir, 'principles.md'), { force: true });
+    return 'run.json written';
+  }
+  fs.writeFileSync(path.join(dir, 'principles.md'), `# Principles review of ${record.slug} at ${mirrored.principles.at}\n\n${report}\n`);
   return 'run.json and principles.md written';
 }
 

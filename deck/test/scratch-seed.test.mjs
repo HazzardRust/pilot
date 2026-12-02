@@ -68,6 +68,20 @@ test('the record reads back', async (t) => {
   assert.deepEqual(body.record.slices.map((row) => [row.slice, row.state]), record.slices.map((row) => [row.slice, row.state]));
 });
 
+// A committed run.json from before findings became objects, with the principles record run.json now carries (fundamentalist-evidence L5).
+test('a legacy run.json with string findings and a principles record still seeds', async (t) => {
+  const committed = JSON.parse(fs.readFileSync(new URL('../../docs/design/architect-deeper/run.json', import.meta.url), 'utf8'));
+  assert.ok(committed.findings.every((line) => typeof line === 'string'));
+  const record = { ...committed, worktree: tempDir(t, 'pilot-seed-tree-'), principles: { ran: true, at: '2026-11-30T00:00:00.000Z' } };
+  const file = path.join(tempDir(t, 'pilot-seed-legacy-'), 'run.json');
+  fs.writeFileSync(file, JSON.stringify(record));
+  const deck = await startScratch({ seedRun: file });
+  t.after(() => stopScratch(deck.pid));
+  const body = await getJson(deck, `/api/record?repo=${encodeURIComponent(record.worktree)}`);
+  assert.equal(body.record.slug, 'architect-deeper');
+  assert.deepEqual(body.record.slices.map((row) => row.slice), committed.slices.map((row) => row.slice));
+});
+
 /** `pilot deck --scratch --seed-run` on `record`, its temp dir its own so a deck it left shows there. */
 function seedCli(t, record) {
   const file = path.join(tempDir(t, 'pilot-seed-bad-'), 'run.json');
