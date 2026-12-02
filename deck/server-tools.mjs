@@ -720,7 +720,7 @@ async function runTool(name, args, signal) {
   // session's context as this returns (D4). The pages and the other waits are told once
   // this pass is over, so no wait is woken half-way through one.
   const take = (replies) => {
-    if (markDelivered(replies, kind)) queueMicrotask(announceChange);
+    if (markDelivered(replies, kind)) queueMicrotask(() => announceChange('wait-delivered'));
   };
   const stopper = kind === 'pilot' && repo !== null ? stoppableWait(repo) : null;
   const ended = stopper === null ? signal : AbortSignal.any([signal, stopper.signal].filter(Boolean));
