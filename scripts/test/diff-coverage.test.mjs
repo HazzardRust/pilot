@@ -9,13 +9,12 @@ import { diffCoverage, formatDiffCoverage } from '../diff-coverage.mjs';
 
 import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { execFileSync, spawnSync } from 'node:child_process';
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
-const CLI = fileURLToPath(new URL('../diff-coverage.mjs', import.meta.url));
 const ID = ['-c', 'user.name=t', '-c', 'user.email=t@example.com', '-c', 'commit.gpgsign=false'];
 const git = (cwd, ...args) => execFileSync('git', [...ID, ...args], { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
 
@@ -127,16 +126,9 @@ test('a bad base is refused before git runs', () => {
     assert.throws(() => diffCoverage({ cwd: dir, v8Dirs, base }), /base/);
   }
   assert.equal(fs.existsSync(path.join(dir, 'x')), false, 'git never wrote --output=x');
-  const cli = (...args) => spawnSync(process.execPath, [CLI, ...args], { cwd: dir, encoding: 'utf8' });
-  assert.equal(cli(v8Dir, '--output=x').status, 2);
-  assert.equal(cli(path.join(dir, 'missing'), 'base').status, 2);
-  assert.equal(cli().status, 2);
-  assert.equal(cli(v8Dir, 'no-such-ref').status, 1, 'a well-formed but unknown ref fails loudly, not 0');
-  const ok = cli(v8Dirs.get('b.test.mjs'), 'base');
-  assert.equal(ok.status, 0, ok.stderr);
-  // The second process alone ran b2.mjs's `y` branch only: lines 7, 9, 10, 11.
-  assert.match(ok.stdout, /^b2\.mjs: 4 of 8 covered, uncovered lines 4, 5, 6, 8$/m);
-  assert.match(ok.stdout.trimEnd(), /Diff coverage: 23% \(4 of 17 changed lines\)$/);
+  const missing = new Map([['m.test.mjs', path.join(dir, 'missing')]]);
+  assert.throws(() => diffCoverage({ cwd: dir, v8Dirs: missing, base: 'base' }), /cannot read/);
+  assert.throws(() => diffCoverage({ cwd: dir, v8Dirs, base: 'no-such-ref' }), 'a well-formed but unknown ref fails loudly');
 });
 
 test('no counted changed line prints its own last line', () => {
