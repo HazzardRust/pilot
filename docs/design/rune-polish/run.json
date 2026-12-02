@@ -45,23 +45,25 @@
     },
     {
       "slice": "S6",
-      "state": "pushed 1dd095f",
+      "state": "integrating",
       "branch": "feat/rune-polish-s6",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-rune-polish-s6"
     },
     {
       "slice": "S7",
-      "state": "pushed b5abad2",
+      "state": "integrated",
       "branch": "feat/rune-polish-s7",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-rune-polish-s7"
     },
     {
       "slice": "S8",
-      "state": "planned",
+      "state": "pushed db2f30c",
       "after": [
         "S5",
         "S7"
-      ]
+      ],
+      "branch": "feat/rune-polish-s8",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-rune-polish-s8"
     },
     {
       "slice": "S9",
@@ -89,15 +91,17 @@
     },
     {
       "slice": "S10",
-      "state": "planned (added: side area and icon bar keep ring room, spec 11)",
+      "state": "pushed 887f423",
       "after": [
         "S5",
         "S7"
-      ]
+      ],
+      "branch": "feat/rune-polish-s10",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-rune-polish-s10"
     },
     {
       "slice": "S11",
-      "state": "planned (added: the kind line holds at 800 with real panes and a long deck code, spec 5)",
+      "state": "planned (added)",
       "after": [
         "S9"
       ]
@@ -108,8 +112,8 @@
       "text": "Rune you run is an old build (shared checkout c597959e); installed 0.9.13 pins Rune 0.9.12 so `pilot deck` opens the web page. New Rune reaches you via QA's build of the feature tip, or after the release PR carrying the pin is merged and the plugin reinstalled."
     }
   ],
-  "next": "co-pilot: S5 integrated at 9510ac0, checks pending; then S4, S6, S7; S10 waits on S7",
-  "updatedAt": "2026-12-02T20:54:28.870Z",
+  "next": "checks green at ffb6777 (attempt 3); integrating S6 1dd095f, then S4 7c8cd65, S8 db2f30c, S10 887f423 one per green check, then S9, then S11",
+  "updatedAt": "2026-12-02T21:52:39.531Z",
   "friction": [
     {
       "agent": "architect",
@@ -193,6 +197,23 @@
       "kind": "drain",
       "what": "pilot integrate of S3 fell back to the full suite (selection 34048 chars of argv, over 24000), ~12 min",
       "size": 12
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "pilot worktrees add raced a parallel add again: S8's tree created but untagged (exit 1); S8 B2 as worded (zero bottom border) is untestable because ElementInfo exposes no border widths, so the pin scans tabs.rs source",
+      "evidence": "'found 2 new trees, not one; the tree, if added, is untagged'",
+      "size": 1
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "a shared CARGO_TARGET_DIR reported the after build fresh, so before and after snaps came from one binary; `node bin/pilot.mjs deck --help` started the user's live deck; S10's slice file named the side area, but each pane clips its own head",
+      "evidence": "identical sha256 for both exes; 'The deck is up at http://127.0.0.1:4321'",
+      "size": 1
+    },
+    {
+      "kind": "drain",
+      "what": "Rune release macOS build cancelled at 15:00 with zero steps on ffb6777 twice more (attempts 1 and 2, no macOS runner); every integration waits on it",
+      "size": 30
     }
   ],
   "tests": [
@@ -240,6 +261,15 @@
       "exit": 0,
       "minutes": 3.04,
       "at": "2026-12-02T20:54:18.733Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/rune-polish",
+      "sha": "9510ac0a6a7610783552c12eca75e48a0c4a4bad",
+      "scope": "selected 72 of 723 test files since 9510ac0",
+      "exit": 0,
+      "minutes": 3.26,
+      "at": "2026-12-02T21:15:00.464Z"
     }
   ]
 }
