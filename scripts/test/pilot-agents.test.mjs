@@ -1152,7 +1152,7 @@ test('the runner names six checks per stack and runs nothing outside the table',
   for (const row of rows) {
     assert.equal(row.length, RUNNER_STACKS.length + 1, `${row[0]} has a cell per stack`);
     row.slice(1).forEach((cell, i) => {
-      if (!cell) return;
+      if (!cell || cell === 'run by pilot evidence') return;
       const where = `${row[0]} on ${RUNNER_STACKS[i]}`;
       assert.match(cell, /^`\$W` · `[^`]+`$/, `${where} names its cwd and command`);
       assert.doesNotMatch(cell, /HOME=|USERPROFILE=|PILOT_DECK_DIR=/, `${where} overrides no environment`);
@@ -1162,9 +1162,6 @@ test('the runner names six checks per stack and runs nothing outside the table',
   // no-main-cut fix F9: a path the diff deletes is not handed to ESLint, jscpd, madge or Stryker.
   const files = agentSource('pilot-evidence-runner').split('\n').find((line) => line.startsWith('- `$FILES`:'));
   assert.match(files ?? '', /git -C "\$W" diff --name-only --diff-filter=d "\$BASE"\.\.\.HEAD/, '$FILES leaves deleted paths out');
-  // no-main-cut fix F10: 15 Stryker runners each running node --test timed every mutant out; a capped pool measures.
-  const [, nodeMutation] = rows.find((row) => row[0] === 'Diff mutation');
-  assert.match(nodeMutation, /concurrency: [1-4],/, 'the Node mutation cell caps Stryker at a few runners');
   // lint: the mutation-safety section exists and names the four state modules
   const never = agentSection('pilot-evidence-runner', 'Never mutate[^\\n]*');
   for (const module of ['store', 'client', 'daemon', 'server']) {
@@ -1172,28 +1169,49 @@ test('the runner names six checks per stack and runs nothing outside the table',
   }
 });
 
-test('the Node coverage cell fetches nothing', () => {
-  // coverage-cell S2 (spec 2; L2, A1, A4): Node's own coverage and the plugin's script, no run-time
-  // fetch; the six other columns keep diff-cover.
+// --- fundamentalist-evidence S3 (spec 1, 2; L2, L6, A1): `pilot evidence` measures Node coverage and
+// mutation at step 7, before the fundamentalist starts; the runner keeps the other four checks. ---
+
+test('the runner no longer runs Node coverage or mutation', () => {
+  // lint: the two Node cells defer to `pilot evidence`; the other columns keep diff-cover
   const { rows } = runnerTable();
-  const [, node, ...others] = rows.find((row) => row[0] === 'Diff coverage');
-  assert.doesNotMatch(node, /\b(npx|uvx)\b/, 'the Node cell fetches nothing');
-  assert.match(node, /NODE_V8_COVERAGE=/, "it measures with Node's own coverage");
-  assert.match(node, /scripts\/diff-coverage\.mjs/, "it counts with the plugin's script");
-  // no-main-cut S6: a suite red on one step (a locked rune build) left no figure behind `&&`.
-  assert.match(node, /\$TEST; node /, 'it counts whatever the suite exits');
+  for (const check of ['Diff coverage', 'Diff mutation']) {
+    const [, node] = rows.find((row) => row[0] === check);
+    assert.equal(node, 'run by pilot evidence', `the Node ${check} cell defers to pilot evidence`);
+  }
+  const [, , ...others] = rows.find((row) => row[0] === 'Diff coverage');
   others.forEach((cell, i) => assert.match(cell, /diff-cover\b/, `${RUNNER_STACKS[i + 1]} keeps its cell`));
+  // lint: forbidden pattern, a Node coverage or mutation command left in the runner
+  assert.doesNotMatch(agentSource('pilot-evidence-runner'), /@stryker-mutator|NODE_V8_COVERAGE|diff-coverage\.mjs/);
 });
 
-test('the Node mutation cell runs its tests with the branch name the gate gives the suite', () => {
-  // no-main-cut S6 (spec 6, F7): Stryker's command runner is a bare `node --test`, never the gate, so
-  // without the name every test that resolves the pilot branch dies on `no pilot branch name`.
-  const { rows } = runnerTable();
-  const [, node] = rows.find((row) => row[0] === 'Diff mutation');
-  assert.match(node, /PILOT_BRANCH="\$\{PILOT_BRANCH:-pilot\}" /, "it sets PILOT_BRANCH as gateEnv does: the caller's, else pilot");
-  assert.doesNotMatch(node, /HOME=|USERPROFILE=|PILOT_DECK_DIR=/, 'and sets no home or store of its own');
-  // A run stopped at its `timeout 900` writes no report; the append-only progress lines are its count.
-  assert.match(node, /"progress-append-only"/, 'a stopped run still leaves a mutant count');
+test('step 7 runs the evidence before the fundamentalist spawn', () => {
+  // lint: order (the run and its wait before the spawn) and the out path in the brief
+  const step7 = /### 7\. Feature-level[\s\S]*?(?=\n### 8\.)/.exec(agentSource('pilot'))[0].replace(/\s+/g, ' ');
+  const spawn = step7.indexOf('`pilot-fundamentalist`');
+  assert.ok(spawn > 0, 'step 7 spawns the fundamentalist');
+  for (const token of ['pilot evidence --dir', '--out', 'evidence: done']) {
+    const at = step7.indexOf(token);
+    assert.ok(at >= 0 && at < spawn, `step 7 names ${token} before the spawn`);
+  }
+  const brief = step7.slice(spawn);
+  assert.ok(brief.includes('<out>'), "the fundamentalist's brief names the out path");
+  assert.ok(brief.includes('evidence: not run'), 'and what it says when the run never finished');
+});
+
+test('the fundamentalist reads coverage and mutation from the evidence file, the rest from its runner', () => {
+  // lint: the evidence file's two lines are read and quoted; the runner still runs the other four
+  const evidence = agentSection('pilot-fundamentalist', 'The evidence pass[^\n]*');
+  for (const line of ['`Diff coverage:`', '`Diff mutation:`', 'pilot:pilot-evidence-runner']) {
+    assert.ok(evidence.includes(line), `the evidence pass names ${line}`);
+  }
+  for (const check of ['complexity', 'duplication', 'dead code', 'dependency shape']) {
+    assert.ok(evidence.includes(check), `the runner still runs ${check}`);
+  }
+  const item3 = /3\. A tools table[\s\S]*?(?= 4\. )/.exec(agentSection('pilot-fundamentalist', 'Report'))[0];
+  assert.ok(item3.includes('`Diff coverage:`') && item3.includes('`Diff mutation:`'), 'report item 3 quotes both lines');
+  // lint: forbidden pattern, the fundamentalist running the evidence itself
+  assert.doesNotMatch(agentSource('pilot-fundamentalist'), /pilot evidence --/);
 });
 
 // --- coverage-install S1 (spec 1-3; L1-L3, A1): the runner is the one installer ---
