@@ -89,6 +89,7 @@ struct Steps {
 struct Fit {
     left: f32,
     state: f32,
+    code: f32,
     nav: f32,
     right: f32,
 }
@@ -108,13 +109,13 @@ impl Fit {
         let state = wide(&k.state);
         let back = theme::size::row + space::within;
         let n = &th.nav;
+        // A code shorter than the least a cut one keeps is never widened to it.
         let code = n.code.as_deref().map_or(0.0, |c| {
             rune::text::measure(c, &[], type_::BODY.mono(), None)
                 .0
                 .min(CODE_MIN)
-                + space::within
         });
-        let nav = wide("‹") + wide("›") + space::within + code;
+        let nav = wide("‹") + wide("›") + space::within + code + space::within;
         let right = n
             .position
             .as_deref()
@@ -127,6 +128,7 @@ impl Fit {
         Fit {
             left: back + fixed + state,
             state,
+            code,
             nav,
             right,
         }
@@ -254,44 +256,35 @@ pub fn draw(v: &serde_json::Value, echo: Option<&Echo>, cx: &mut Cx<State>) -> E
     // room the ticket line goes first, its "·" with it, and the state last, cut with "…" and
     // whole on hover; the kind, time and owner stay whole.
     let state = &th.kind_line.state;
-    let parts = [
-        said(state, tone)
-            .truncate()
-            .min_w(fit.state)
-            .help(state.as_str()),
-        said(&th.kind_line.kind, k.quiet),
-        at,
-        said(owner, owner_ink),
-    ];
-    let kind = parts.into_iter().enumerate().fold(
-        row()
-            .key("kind")
-            .items_center()
-            .grow(1.0)
-            .min_w(space::s0)
-            .gap(space::within)
-            .child(el().size(space::s2, space::s3).fill(accent)),
-        |kind, (i, part)| {
-            let kind = match (i, th.kind_line.standing.as_deref()) {
-                (0, _) => kind,
-                // The ticket line, as long as the ticket's title: one line cut with "…" before
-                // the nav, whole on hover (spec 5); its "·" is in its text, so both give way.
-                (3, Some(s)) => kind.child(
-                    said(&format!("· {s}"), k.quiet)
-                        .truncate()
-                        .min_w(space::s0)
-                        .help(s),
-                ),
-                _ => kind,
-            };
-            let kind = if i == 0 {
-                kind
-            } else {
-                kind.child(text("·").font(type_::BODY).color(k.quiet))
-            };
-            kind.child(part)
-        },
-    );
+    let dot = || text("·").font(type_::BODY).color(k.quiet);
+    let mut kind = row()
+        .key("kind")
+        .items_center()
+        .grow(1.0)
+        .min_w(space::s0)
+        .gap(space::within)
+        .child(el().size(space::s2, space::s3).fill(accent))
+        .child(
+            said(state, tone)
+                .truncate()
+                .min_w(fit.state)
+                .help(state.as_str()),
+        )
+        .child(dot())
+        .child(said(&th.kind_line.kind, k.quiet))
+        .child(dot())
+        .child(at);
+    // The ticket line, as long as the ticket's title: one line cut with "…" before the nav, whole
+    // on hover (spec 5); its "·" is in its text, so both give way together.
+    if let Some(s) = th.kind_line.standing.as_deref() {
+        kind = kind.child(
+            said(&format!("· {s}"), k.quiet)
+                .truncate()
+                .min_w(space::s0)
+                .help(s),
+        );
+    }
+    let kind = kind.child(dot()).child(said(owner, owner_ink));
 
     // The page's header grid (deck.css `body[data-item] header`): `‹ code ›` on the centre, between
     // two equal sides, the kind line on the left and X/N read from the right.
@@ -301,8 +294,8 @@ pub fn draw(v: &serde_json::Value, echo: Option<&Echo>, cx: &mut Cx<State>) -> E
         .role("navigation")
         .gap(space::within)
         .child(arrow(th.nav.prev, "‹", t.text, k.quiet, dark));
-    // A deck named for its worktree gives way before the kind line: cut with "…" to a few letters,
-    // whole on hover; the arrows stay whole (S11).
+    // A deck named for its worktree gives way after the ticket line and before the state: cut with
+    // "…" to a few letters, whole on hover; the arrows stay whole (S11).
     let mut nav = nav.shrink().min_w(fit.nav);
     if let Some(code) = &th.nav.code {
         nav = nav.child(
@@ -310,7 +303,7 @@ pub fn draw(v: &serde_json::Value, echo: Option<&Echo>, cx: &mut Cx<State>) -> E
                 .font(type_::BODY.mono())
                 .color(t.text)
                 .truncate()
-                .min_w(CODE_MIN)
+                .min_w(fit.code)
                 .help(code.as_str()),
         );
     }

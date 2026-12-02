@@ -453,6 +453,8 @@ fn the_kind_line_is_as_big_as_the_title_and_holds_one_line_with_the_nav_centred(
         "the status {:?} runs out of the kind line {kind:?}",
         cut.rect
     );
+    let short = rect_of(&rt, "D1");
+    assert!(short[2] < 20.0, "a short code is widened: {short:?}");
     for words in ["D1", "1/4"] {
         let at = centre_y(rect_of(&rt, words));
         assert!(
@@ -526,8 +528,9 @@ fn the_kind_line_stops_before_the_nav() {
 }
 
 /// rune-polish S11: the real window, 800×800 with the first start's side panes open and a deck
-/// named for its worktree. The nav's code gives way first, cut with "…" and whole on hover; the
-/// arrows and X/N stay whole, and the kind line keeps its one line before the nav.
+/// named for its worktree. The ticket line gives way first, then the nav's centring, then the code
+/// (cut with "…", whole on hover), then the state (whole on hover); the arrows and X/N stay
+/// whole, and the kind line keeps its one line before the nav.
 #[test]
 fn the_kind_line_holds_in_the_real_window() {
     let code = "pilot-feat-rune-polish-s11";
@@ -580,41 +583,84 @@ fn the_kind_line_holds_in_the_real_window() {
         kind[0] + kind[2] <= nav[0],
         "the kind line {kind:?} runs into the nav {nav:?}"
     );
-    // Every part of the kind line on its one line: each sits on the state's centre.
-    let state = rect_of(&rt, "waiting on you");
-    let inside = |r: [f32; 4]| {
-        r[0] >= kind[0] - 0.5
-            && r[0] + r[2] <= kind[0] + kind[2] + 0.5
-            && r[1] >= kind[1] - 0.5
-            && r[1] + r[3] <= kind[1] + kind[3] + 0.5
+    // Each part of the kind line inside it on its one line, on the state's centre: the state, kind,
+    // time (found by its whole stamp on hover) and owner, each the one in the header.
+    let head = live("thread-head");
+    let in_head = |e: &&rune::runtime::ElementInfo| {
+        !e.exiting && e.rect[1] >= head[1] - 0.5 && e.rect[1] + e.rect[3] <= head[1] + head[3] + 0.5
     };
-    let parts: Vec<_> = all
-        .iter()
-        .filter(|e| e.text.is_some() && !e.exiting && inside(e.rect))
-        .collect();
-    assert!(parts.len() >= 5, "the kind line's parts: {}", parts.len());
-    let state_help = all
-        .iter()
-        .find(|e| e.text.as_deref() == Some("waiting on you"))
-        .and_then(|e| e.help.as_deref());
+    let part = |found: &dyn Fn(&rune::runtime::ElementInfo) -> bool, name: &str| {
+        all.iter()
+            .filter(in_head)
+            .find(|e| found(e))
+            .unwrap_or_else(|| panic!("no {name} in the header"))
+    };
+    let state = part(&|e| e.text.as_deref() == Some("waiting on you"), "state");
     assert_eq!(
-        state_help,
+        state.help.as_deref(),
         Some("waiting on you"),
         "the whole state on hover"
     );
-    for part in parts {
+    for (name, e) in [
+        ("state", state),
+        (
+            "kind",
+            part(&|e| e.text.as_deref() == Some("question"), "kind"),
+        ),
+        (
+            "time",
+            part(
+                &|e| e.help.as_deref() == Some("2026-11-21T11:20:00Z"),
+                "time",
+            ),
+        ),
+        (
+            "owner",
+            part(&|e| e.text.as_deref() == Some("pilot"), "owner"),
+        ),
+    ] {
+        let r = e.rect;
         assert!(
-            (centre_y(part.rect) - centre_y(state)).abs() < 1.0,
-            "{:?} at {:?} is off the kind line's first line {state:?}",
-            part.text,
-            part.rect
+            r[0] >= kind[0] - 0.5 && r[0] + r[2] <= kind[0] + kind[2] + 0.5,
+            "the {name} {r:?} is out of the kind line {kind:?}"
+        );
+        assert!(
+            (centre_y(r) - centre_y(state.rect)).abs() < 1.0,
+            "the {name} {r:?} is off the kind line's first line {:?}",
+            state.rect
         );
     }
-    // The code gives way, whole on hover, and stays between whole arrows; X/N stays whole.
-    let shown = all
-        .iter()
-        .find(|e| e.help.as_deref() == Some(code))
-        .expect("the whole code on hover");
+    // Both gave way to hold it: the state is cut, the code at its least.
+    let code_at = |rt: &Runtime<State>| {
+        rt.elements()
+            .into_iter()
+            .find(|e| e.help.as_deref() == Some(code))
+            .expect("the whole code on hover")
+    };
+    let shown = code_at(&rt);
+    assert!(
+        state.rect[2] < rect_of(&wide, "waiting on you")[2],
+        "the state is not cut: {:?}",
+        state.rect
+    );
+    assert!(
+        shown.rect[2] <= 25.0,
+        "the code is not cut: {:?}",
+        shown.rect
+    );
+    // At 1280 the ticket line gives way first: it shows in part and the code is whole.
+    let (whole_code, ticket) = (
+        code_at(&wide).rect,
+        wide.elements()
+            .into_iter()
+            .find(|e| e.help.as_deref() == Some(standing.as_str()))
+            .expect("the ticket line")
+            .rect,
+    );
+    assert!(
+        ticket[2] > 0.0 && whole_code[2] > 100.0,
+        "at 1280 the ticket line {ticket:?} and the code {whole_code:?}"
+    );
     for glyph in ["‹", "›", "12/14"] {
         let (at, whole) = (rect_of(&rt, glyph), rect_of(&wide, glyph));
         assert!(
@@ -628,7 +674,7 @@ fn the_kind_line_holds_in_the_real_window() {
         "the code {:?} runs over its arrows {prev:?} {next:?}",
         shown.rect
     );
-    let (head, xn) = (live("thread-head"), rect_of(&rt, "12/14"));
+    let xn = rect_of(&rt, "12/14");
     assert!(
         xn[0] + xn[2] <= head[0] + head[2] + 0.5,
         "X/N {xn:?} runs out of the header {head:?}"
