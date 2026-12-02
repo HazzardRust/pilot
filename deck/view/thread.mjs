@@ -24,30 +24,87 @@ export const plainTitled = (text, items) =>
 // CommonMark 2.4: any ASCII punctuation backslash-escaped reads as itself, so a title is never markup inside its link.
 const escaped = (title) => String(title).replace(/\s*[\r\n]+\s*/g, ' ').replace(/[!-/:-@[-`{-~]/g, '\\$&');
 
-// A code span or fence, where markdown draws a link's source as written: the title goes in plain there.
-const CODE = /(`+)[\s\S]*?\1/g;
-
 const linked = (prose, items) =>
-  prose.replace(HELD_ID, (said, path, id, at) => {
+  prose.replace(HELD_ID, (said, _path, id) => {
     const title = titleOf(items, id);
-    // A path inside a written link or URL (`](/thread/<id>)`, `https://…/thread/<id>`) stays as written.
-    if (title === undefined || (path && at > 0 && !/\s/.test(prose[at - 1]))) return said;
-    return `[${escaped(title)}](/thread/${id})`;
+    return typeof title === 'string' && title.trim() !== '' ? `[${escaped(title)}](/thread/${id})` : said;
   });
+
+/** Ids in link text read as their escaped titles, never a link inside a link. */
+const inLinkText = (text, items) =>
+  text.replace(HELD_ID, (said, _path, id) => {
+    const title = titleOf(items, id);
+    return typeof title === 'string' && title.trim() !== '' ? escaped(title) : said;
+  });
+
+// Inline markdown an id must not be linked inside: a code span (its closing run exactly as long as its opening,
+// never across a blank line), an autolink, a written link or image, a bare URL.
+const INLINE = new RegExp(
+  [
+    /(?<!`)(?<code>`+)(?!`)(?:(?!\n[ \t]*\n)[\s\S])*?(?<!`)\k<code>(?!`)/.source,
+    /<[A-Za-z][A-Za-z0-9+.-]{1,31}:[^\s<>]*>/.source,
+    /(?<open>!?\[)(?<text>(?:\\.|[^\]\\\n])*)\](?<dest>\([^)\n]*\))/.source,
+    /\b(?:https?:\/\/|www\.)[^\s<]*/.source,
+  ].join('|'),
+  'g',
+);
+
+function inline(prose, items) {
+  let out = '';
+  let from = 0;
+  for (const found of prose.matchAll(INLINE)) {
+    const { code, open, text, dest } = found.groups;
+    const kept = code ? plainTitled(found[0], items) : open ? `${open}${inLinkText(text, items)}]${dest}` : found[0];
+    out += linked(prose.slice(from, found.index), items) + kept;
+    from = found.index + found[0].length;
+  }
+  return out + linked(prose.slice(from), items);
+}
+
+const FENCE = /^ {0,3}(`{3,}|~{3,})/;
 
 /**
  * Markdown with each id of an item the deck holds written as a link to its thread, the title its text (A4), as the
- * page's `withTitles` chip opens it; an id not held stays as written, and inside code the title stays plain.
+ * page's `withTitles` chip opens it. An id not held stays as written; in code (a span, a fence, closed or not, an
+ * indented block) the title goes in plain; in a written link's text it is the title escaped, and a destination, a
+ * reference definition, an autolink or a bare URL stays as written.
  */
 export function titled(text, items) {
-  const source = String(text ?? '');
-  let out = '';
-  let from = 0;
-  for (const code of source.matchAll(CODE)) {
-    out += linked(source.slice(from, code.index), items) + plainTitled(code[0], items);
-    from = code.index + code[0].length;
+  const lines = String(text ?? '').split('\n');
+  const out = [];
+  let prose = [];
+  const flush = () => {
+    if (prose.length > 0) out.push(inline(prose.join('\n'), items));
+    prose = [];
+  };
+  let fence = null;
+  let blank = true;
+  let indented = false;
+  for (const line of lines) {
+    const opens = FENCE.exec(line);
+    if (fence) {
+      out.push(plainTitled(line, items));
+      const closes = opens && opens[1][0] === fence[0] && opens[1].length >= fence.length && /^\s*$/.test(line.slice(opens[0].length));
+      if (closes) fence = null;
+    } else if (opens) {
+      flush();
+      fence = opens[1];
+      out.push(plainTitled(line, items));
+    } else if (/^( {4}|\t)/.test(line) && (blank || indented) && line.trim() !== '') {
+      flush();
+      indented = true;
+      out.push(plainTitled(line, items));
+    } else if (/^ {0,3}\[(?:\\.|[^\]\\])+\]:/.test(line)) {
+      flush();
+      out.push(line);
+    } else {
+      prose.push(line);
+      indented = indented && line.trim() === '';
+    }
+    blank = line.trim() === '';
   }
-  return out + linked(source.slice(from), items);
+  flush();
+  return out.join('\n');
 }
 
 /** The ticket line of `renderTicketStanding`, as words: the ticket's title and where it stands; a card's too (A2). */

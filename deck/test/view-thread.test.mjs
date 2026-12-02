@@ -179,14 +179,37 @@ test('an unknown kind reads: a steps thread\'s body, messages and kind line', (t
 // rune-polish S9 (spec 12, A4): a title the deck puts in place of an id is a link to its thread.
 const HELD = 'itm_0123456789ab';
 
+const TITLE = [{ id: HELD, title: 'Title' }];
+
 test('a held id becomes a link', () => {
-  const items = [{ id: HELD, title: 'Title' }];
-  assert.equal(titled('see itm_0123456789ab', items), 'see [Title](/thread/itm_0123456789ab)');
-  assert.equal(titled('see /thread/itm_0123456789ab', items), 'see [Title](/thread/itm_0123456789ab)', 'a bare path too');
-  assert.equal(titled('see itm_ffffffffffff', items), 'see itm_ffffffffffff', 'an id not held stays as written');
-  assert.equal(titled('[here](/thread/itm_0123456789ab)', items), '[here](/thread/itm_0123456789ab)', 'a link already written stays');
-  assert.equal(titled('run `itm_0123456789ab`', items), 'run `Title`', 'inside code the title stays plain');
-  assert.equal(titled(undefined, items), '');
+  assert.equal(titled('see itm_0123456789ab', TITLE), 'see [Title](/thread/itm_0123456789ab)');
+  assert.equal(titled('see /thread/itm_0123456789ab', TITLE), 'see [Title](/thread/itm_0123456789ab)', 'a bare path too');
+  assert.equal(titled(undefined, TITLE), '');
+});
+
+test('an id not held, or held with no title, stays as written', () => {
+  assert.equal(titled('see itm_ffffffffffff', TITLE), 'see itm_ffffffffffff');
+  assert.equal(titled('see itm_0123456789ab', [{ id: HELD, title: '  ' }]), 'see itm_0123456789ab');
+});
+
+test('an id already in written link syntax never nests a link', () => {
+  const as = (text) => titled(text, TITLE);
+  assert.equal(as('[here](/thread/itm_0123456789ab)'), '[here](/thread/itm_0123456789ab)', 'a destination path');
+  assert.equal(as('[here](itm_0123456789ab)'), '[here](itm_0123456789ab)', 'a bare destination');
+  assert.equal(as('[see itm_0123456789ab](/x)'), '[see Title](/x)', 'link text: the title, escaped, no inner link');
+  assert.equal(as('[r]: /thread/itm_0123456789ab'), '[r]: /thread/itm_0123456789ab', 'a reference definition');
+  assert.equal(as('<https://h/thread/itm_0123456789ab>'), '<https://h/thread/itm_0123456789ab>', 'an autolink');
+  assert.equal(as('at https://h/thread/itm_0123456789ab now'), 'at https://h/thread/itm_0123456789ab now', 'a bare URL');
+});
+
+test('inside code the title stays plain', () => {
+  const as = (text) => titled(text, TITLE);
+  assert.equal(as('run `itm_0123456789ab`'), 'run `Title`', 'a code span');
+  assert.equal(as('a ``x ` itm_0123456789ab`` b'), 'a ``x ` Title`` b', 'a span closed by its own run length');
+  assert.equal(as('a `` itm_0123456789ab ` b'), 'a `` [Title](/thread/itm_0123456789ab) ` b', 'unequal runs are no span');
+  assert.equal(as('~~~\nitm_0123456789ab\n~~~\nitm_0123456789ab'), '~~~\nTitle\n~~~\n[Title](/thread/itm_0123456789ab)', 'a tilde fence');
+  assert.equal(as('```\nitm_0123456789ab'), '```\nTitle', 'an unclosed fence runs to the end');
+  assert.equal(as('para\n\n    itm_0123456789ab'), 'para\n\n    Title', 'an indented block');
 });
 
 test('a title with brackets stays one link', () => {
@@ -199,7 +222,6 @@ test('a title with brackets stays one link', () => {
 
 test('the notification line stays plain', () => {
   const items = [{ id: HELD, title: 'a [b] \\c' }];
-  assert.equal(typeof threadModule.plainTitled, 'function', 'plainTitled is exported');
   assert.equal(threadModule.plainTitled('see itm_0123456789ab', items), 'see a [b] \\c');
   assert.equal(threadModule.plainTitled('see /thread/itm_0123456789ab', items), 'see a [b] \\c');
 });

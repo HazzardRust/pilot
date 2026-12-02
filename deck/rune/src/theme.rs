@@ -457,20 +457,29 @@ pub fn empty(sentence: &str, key: &str, dark: bool) -> El {
 /// as a line break, and a selection across table cells copies as a GFM table (`thread_table`). A link
 /// draws in link ink; a `/thread/<id>` link (the view's titled id, A4) opens that thread in the window,
 /// and any other goes to the browser through `Tx::open_url`, which refuses every scheme past http,
-/// https and mailto.
+/// https and mailto. Only a source with a written link takes the handler, which turns off rune-kit's
+/// parse cache for it.
 pub fn markdown(source: impl Into<String>, dark: bool) -> El {
     let source: std::rc::Rc<str> = source.into().into();
     let drawn = crate::thread_table::draws_breaks(&source);
-    Markdown::new(drawn)
-        .selectable(true)
-        .on_link_tx(open_link)
-        .render(&markdown_style(dark))
+    let mut md = Markdown::new(drawn).selectable(true);
+    if source.contains("](") {
+        md = md.on_link_tx(open_link);
+    }
+    md.render(&markdown_style(dark))
         .selection_copy(move |sel| crate::thread_table::copy(&source, sel))
+}
+
+/// An item id as the store mints it: `itm_` and 12 lower-case hex digits.
+fn is_item_id(id: &str) -> bool {
+    id.strip_prefix("itm_").is_some_and(|hex| {
+        hex.len() == 12 && hex.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'))
+    })
 }
 
 /// A press on a markdown link: a thread's path opens it here, anything else leaves the window.
 fn open_link(s: &mut crate::app::State, url: &str, tx: &mut rune::Tx) {
-    match url.strip_prefix("/thread/").filter(|id| !id.is_empty()) {
+    match url.strip_prefix("/thread/").filter(|id| is_item_id(id)) {
         Some(id) => crate::regions::notifications::open_thread(s, id),
         // A link the runtime refuses (no host, a relative path) opens nothing.
         None => {
