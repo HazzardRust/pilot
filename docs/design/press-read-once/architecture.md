@@ -69,11 +69,15 @@ Deletion test: `listItems`, `listDeckNumbers` and `listAdded` survive because wr
 ## 6. Assumed decisions
 
 - **A1** The notice tally is exposed on `GET /api/health`, an open loopback route. *Default:* health. *Trade:* any local process can read source counts. They hold no item text or ids, and the route already gives pid and root. *Rejected:* an authenticated `/api/notices`, because `server-routes.mjs` has no line room (L4).
+  Verdict: stands — loopback, read-only, counts by source only, no item text or ids
 - **A2** Every call site is tagged with its own source, all 42 (S2). *Default:* tag each. *Trade:* about 45 one-line edits across 9 files, and S2 runs after S1 on `server-routes.mjs`. *Rejected:* one `route` tag for every press route, which hides the sources line 5 exists to find.
+  Verdict: stands — a single route tag would lose what the probe exists to show
 - **A3** Two slices on the short path: S1 read-once plus the bench, S2 notice sources. *Default:* two. *Trade:* S1 carries the bench mode (about 90 lines). *Rejected:* a third slice for the bench, whose only evidence is S1's.
+  Verdict: stands — two slices keep the short path; the bench is spec 3's evidence, so it belongs in S1
 - **A4** QA environment: a scratch deck on this machine for the pages and the tally, and the bench on one copy of the live store taken at the start of the sitting. *Default:* as stated. *Trade:* the live 30-minute tally (spec 5) is read on the user's own deck after install, read-only. *Rejected:* measuring on the live daemon, which other sessions load.
 
 red team: S1 as first drafted would have thrown on every thread page carrying a notice (`delete item.notice` on a frozen item), so L3 and spec 1a were added. It would also have failed the facades bar at 801 lines (`server-routes.mjs` +2 for the reads line and the import), so L4 was added. S2 as first drafted left `landing.mjs`'s injected `announce` and `agents.mjs`' `watchAgents` callback untagged, which would make "0 untagged" false; both are added to S2's files. Attacked and found sound: renderer sorts (all on copies), `settledCrewHandoffsOf` (read-only), and `listRuns`/`freshRuns` on frozen runs (already run in the worker).
+  Verdict: stands — matches the analysis bench; No grilling skips the standing question
 
 ## 7. Out of scope
 
