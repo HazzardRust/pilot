@@ -380,8 +380,8 @@ function renderStep(step, glyph, label, all) {
  * queue is that list's head, so a settled thread under Open steps back to the
  * queue's last and on to its first: either arrow lands on an open thread.
  */
-function renderThreadNav(item, items, tab, all = false) {
-  const { prev, next, at, list } = threadWalk(item, items, all);
+function renderThreadNav(item, items, tab, all = false, tabs = []) {
+  const { prev, next, at, list } = threadWalk(item, items, all, sameDeckAs(tabs, tab, item));
   const code = tab ? renderLink(hrefFor(tab, all), tabCode(tab)) : '';
   const position = at === -1 ? '' : `<span class="position" data-live="position">${at + 1}/${list.length}</span>`;
   const which = all ? 'thread' : 'open thread';
@@ -395,11 +395,17 @@ function renderThreadNav(item, items, tab, all = false) {
   );
 }
 
-/** The walk the nav above draws, as data, so the Rune deck's thread view walks the same list (rune-deck-ui S8). */
-export function threadWalk(item, items, all = false) {
+/** The deck a thread's arrows stay in: true of each thread on `tab` (the thread's own tab); a thread of no deck walks alone. */
+export const sameDeckAs = (tabs, tab, item) => (each) => (tab ? tabFor(tabs, each.repo) === tab : each.id === item.id);
+
+/**
+ * The walk the nav above draws, as data, so the Rune deck's thread view walks the same list (rune-deck-ui S8).
+ * `sameDeck` keeps it inside the open thread's own deck (rune-polish spec 6): the page and Rune both pass it.
+ */
+export function threadWalk(item, items, all = false, sameDeck = () => true) {
   // Cards, then the fold: the order home draws them in, so X/N counts both (nothing-hidden A6).
-  const open = [...shownOf(queueOf(items), items), ...foldedOf(queueOf(items), items)];
-  const full = [...open, ...daySections(items.filter((each) => !isOpen(each))).flatMap((day) => day.items)];
+  const open = [...shownOf(queueOf(items), items), ...foldedOf(queueOf(items), items)].filter(sameDeck);
+  const full = [...open, ...daySections(items.filter((each) => !isOpen(each))).flatMap((day) => day.items).filter(sameDeck)];
   const list = all ? full : open;
   const same = (each) => each.id === item.id;
   const at = list.findIndex(same);
@@ -458,7 +464,7 @@ export function renderThreadPage(item, items = [], runs = [], agents = {}, numbe
     KIND: `<span class="accent" data-accent="${accentOf(item, items)}"></span>` +
       `${renderThreadState(item)}${archived ? ' · archived' : ''} · ${renderKind(item)} · ${renderTime(lastSaidAt(item))}${renderTicketStanding(item, items, lanes)}` +
       `<span class="owner">${renderByline(ownerOf(item))}</span>`,
-    NAV: renderThreadNav(item, items, tab, all),
+    NAV: renderThreadNav(item, items, tab, all, theTabs),
     EVERYTHING: `<aside class="strip right">${renderToggle(threadHrefFor(item, !all), all)}</aside>`,
     THREAD: [
       // The thread page is where the body is read whole. The card's excerpt of
