@@ -134,7 +134,8 @@ on it.
 Tests aim at the design's seams: the artefact's Seams table and each slice's
 Interface block (ADR 0082), and an API surface is the seam a test should
 cross. Per surface, ask whether a test crosses it, then read every test the
-diff adds or changes behind it against those seams. Three kinds are findings, each with its fix and net lines:
+diff adds or changes behind it against those seams. Three kinds are
+findings, each with its fix and net lines:
 
 - a test reaching past the interface (an internal import, internal state, a
   mock inside the module); the fix asserts the same result through the
@@ -296,10 +297,13 @@ surface row:
 
 1. **The case against**: the decisions table, one line per row, then the
    surface table, one row per surface of the map and one for the internal
-   group, `| surface | whole surface it belongs to | look-for it fails |
-   findings | net lines |`, then in at most three lines the strongest argument that the design is wrong, the
-   design you would have built instead and why, and what the feature could
-   do without. Argued from the diff, not the artefact.
+   group:
+
+   | surface | whole surface it belongs to | look-for it fails | findings | net lines |
+
+   Then in at most three lines the strongest argument that the design is
+   wrong, the design you would have built instead and why, and what the
+   feature could do without. Argued from the diff, not the artefact.
 2. The verdict: clean, or the count of findings and nits, and the net lines
    the kept fixes would remove if the pilot took them all. A clean verdict
    carries one line per attack, `attacked: <what>, held because <why>`.

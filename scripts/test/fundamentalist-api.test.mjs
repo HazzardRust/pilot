@@ -39,13 +39,14 @@ test('the API walk sits between decisions and subtraction', () => {
   const at = source.indexOf('\n## The API walk\n');
   const subtraction = source.indexOf('\n## The subtraction pass');
   assert.ok(at !== -1, 'agents/pilot-fundamentalist.md has no "## The API walk" heading');
+  assert.ok(decisions !== -1, 'agents/pilot-fundamentalist.md has no "## The decisions pass" heading');
   assert.ok(decisions < at, 'the API walk must follow the decisions pass');
   assert.ok(at < subtraction, 'the API walk must precede the subtraction pass');
   const text = walk();
   assert.match(text, /surface map/, 'the walk never asks for the surface map');
   assert.match(text, /whole surface/, 'the walk never reads a surface against the whole surface it belongs to');
   assert.match(text, /\bper surface\b|\bone surface at a time\b/, 'the walk never orders the passes per surface');
-  assert.match(text, /internal group[^.]*\blast\b/, 'the walk never puts the internal group last');
+  assert.match(text, /\binternal group last\b/,'the walk never puts the internal group last');
 });
 
 test('a missing or needless API is mapped', () => {
@@ -58,6 +59,7 @@ test('item 1 carries the surface table', () => {
   const item = reportItem(1);
   const decisions = item.indexOf('decisions table');
   const surface = item.indexOf('surface table');
+  assert.ok(decisions !== -1, 'item 1 never names the decisions table');
   assert.ok(surface !== -1, 'item 1 never names the surface table');
   assert.ok(decisions < surface, 'the surface table must follow the decisions table');
   assert.ok(surface < item.indexOf('strongest argument'), 'the surface table must come before the strongest argument');
@@ -65,8 +67,8 @@ test('item 1 carries the surface table', () => {
 
 test('every finding names its surface', () => {
   const item = reportItem(4);
-  assert.match(item, /findings table/, 'item 4 is not the findings table');
-  assert.match(item, /\bsurface\b[^.]*`internal`/, 'the findings table has no surface column taking a surface or `internal`');
+  // lint: the findings table's column list opens with the surface column
+  assert.match(item, /findings table: surface \([^)]*`internal`\)/, 'the findings table has no surface column taking a surface or `internal`');
 });
 
 test('an audit brief gets no surfaces', () => {
