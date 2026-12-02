@@ -365,7 +365,7 @@ function announceChange(source) {
   if (source !== 'reply') return tellWaiters();
   setImmediate(() => { try { tellWaiters(); } catch (err) { console.error('[deck] a press missed the waits:', err); } });
 }
-function tellWaiters() { changes.emit(CHANGED_FOR_WAITER); armHandoffs(); }
+function tellWaiters() { try { changes.emit(CHANGED_FOR_WAITER); } finally { armHandoffs(); } }
 
 /** Each open hand-off's one timer, by item id, at the moment it would read `unacknowledged`. */
 const handoffTimers = new Map();
