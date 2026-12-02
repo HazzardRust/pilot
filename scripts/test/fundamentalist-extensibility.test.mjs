@@ -25,7 +25,7 @@ const principles = itemsOf(sectionOf(source, 'The judgement pass: principles'));
 const report = itemsOf(sectionOf(source, 'Report'));
 
 test('principle 6 is extensibility', () => {
-  assert.match(principles.get(5) ?? '', /^\*\*Scalability of the code path\.\*\*/, 'principle 5 is not scalability of the code path');
+  assert.match(principles.get(5) ?? '', /^\*\*Efficiency, performance and scalability of the code path\.\*\*/, 'principle 5 is not scalability of the code path');
   const sixth = principles.get(6);
   assert.ok(sixth, 'the judgement pass has no principle 6');
   assert.match(sixth, /^\*\*Extensibility\.\*\*/, 'principle 6 is not extensibility');
