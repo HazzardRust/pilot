@@ -39,7 +39,7 @@
     },
     {
       "slice": "S5",
-      "state": "pushed 661a744",
+      "state": "integrated",
       "after": [
         "S4",
         "S3"
@@ -49,16 +49,45 @@
     },
     {
       "slice": "S6",
-      "state": "integrated (fix 0e07ed7, checks running)",
+      "state": "integrated",
       "after": [
         "S2"
       ],
       "branch": "feat/fundamentalist-evidence-s6-fix",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-fundamentalist-evidence-s6"
+    },
+    {
+      "slice": "feature",
+      "state": "in QA (paused; fix round next)"
+    },
+    {
+      "slice": "fix round",
+      "state": "fixing: integrate red on glossary term pin (105 vs 100)",
+      "after": [
+        "S5",
+        "S6"
+      ],
+      "branch": "fix/fundamentalist-evidence",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-fix-fundamentalist-evidence"
     }
   ],
-  "next": "co-pilot a5035f2334223b6d5: S6 spawn-ceiling fix fast-forwarded onto feat at 0e07ed7 (integrate refuses over a red tip); checks running; S5 661a744 integrates on green; then fundamentalist + QA. On its hand-back deck_ticket need.",
-  "updatedAt": "2026-12-02T11:30:11.777Z",
+  "findings": [
+    "kept: F1 simplify S2 — drop STATE_TEXT text match in scripts/evidence.mjs:40,230, add hooks/lib/deck-secret.js to STATE_MODULES, swap fixture in evidence-mutation.test.mjs:81, update S2 Interface line (-1); scratch env + deckDir NODE_TEST_CONTEXT refusal already guard; spec 8 holds",
+    "kept: F2 simplify S3 — delete the project-specific Node state-module clause in agents/pilot-evidence-runner.md:97-106 (-5)",
+    "kept: F3 simplify S5 — export RECORDS from scripts/test-ledger.mjs, import in scripts/integrate.mjs, delete the copy (-1)",
+    "kept: F4 depth — one scratch-seed test whose run.json carries principles {ran:true, at} (+8), fold with F-QA1",
+    "kept: F5 maintainability — agents/pilot-fundamentalist.md:15 preamble: the project's test command and the evidence file (0)",
+    "kept: F6 terms — GLOSSARY.md entries for Evidence run, Covered changed line, Baseline-red file, Principles record, Finding line, with GLOSSARY-LOG rows (+10)",
+    "kept: F-QA1 qa regression — deck/scratch.mjs readRunRecord also drops legacy string findings so 145 committed run.json still seed a scratch deck (~2 lines + test)",
+    "kept: N1 nit — deck/server-tools.mjs:213-215 remove principles.md on a later ran:false, add trailing newline (+1)",
+    "kept: N2 nit — MAX_REPORT_CHARS defined from MAX_QA_COMMENT_CHARS in items-bounds, dropped from deck/tools.mjs (-1)",
+    "kept: N3 nit — drop unused exports MAX_MUTANTS, STATE_MODULES, formatEvidence in scripts/evidence.mjs (0)",
+    "kept: N5 nit — slices/S6.md add its Rewrite check: line so check-slices passes (+1)",
+    "dropped: N4 nit — split mutate into chooseMutants: refactor only, cost over consequence",
+    "dropped: acceptance 2 unmet in this review — it names the next piloted run; the installed 0.9.13 has no pilot evidence verb, so it is checked after landing"
+  ],
+  "next": "fix implementer bumps scripts/test/glossary.test.mjs:63 pin to 105; then re-integrate fix/fundamentalist-evidence once (a second refusal goes to main as blocked); then checks, base check, resume QA afeea25072f0b1d48",
+  "updatedAt": "2026-12-02T12:31:25.802Z",
   "friction": [
     {
       "agent": "architect",
@@ -200,6 +229,46 @@
       "agent": "pilot-implementer",
       "what": "spawn ceilings raised per slice from single-file counts drift from the real full-suite count; S2 raised none, so S6 tripped CI",
       "evidence": "windows CI 12831 over 12746 at c682acf"
+    },
+    {
+      "agent": "pilot-fundamentalist",
+      "what": "installed 0.9.13 runner still carries the $TEST regex and Stryker cells: coverage refused, mutation blocked by the classifier, a full runner round trip for no result",
+      "evidence": "$TEST refused pilot test; Stryker: denied by auto mode classifier [Undermining Oversight]"
+    },
+    {
+      "agent": "pilot-fundamentalist",
+      "what": "knip and jscpd run repo-wide, not on changed lines, so their output is unusable",
+      "evidence": "knip 824 unused files; jscpd 20 clones repo-wide"
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "S4's string-findings refusal broke scratch-deck seeding from 145 of 172 committed run.json",
+      "evidence": "pilot deck --scratch --seed-run docs/design/yellow-lane/run.json exit 1: findings[0] must be an object"
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "changing scripts/gate.mjs forces the full suite on every selected run",
+      "evidence": "QA gate 9.72 min: full suite: scripts/gate.mjs changed"
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "a deck_status call without a slices row is refused with an error that does not say so",
+      "evidence": "400 slices must be a list of rows on every probe"
+    },
+    {
+      "agent": "co-pilot",
+      "what": "deck_status refuses a slice name over 80 chars and a next over 400 chars; both cost a retry",
+      "evidence": "that slice is longer than a cell (80); that next is longer than the record keeps (400)"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "a test asserting the text F2 deleted was outside F2's file list; surfaced only as the first gate's red, a second ~2.5 min gate run",
+      "evidence": "scripts/test/pilot-agents.test.mjs:1165 red at 1419/1; fix run 52f4719"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "N5's +1 was short: check-slices also failed S6:26-27 behaviour-symbol, reshaped in the same edit",
+      "evidence": "check-slices exit 1 before, exit 0 after"
     }
   ],
   "tests": [
@@ -256,6 +325,51 @@
       "exit": 0,
       "minutes": 3.23,
       "at": "2026-12-02T11:07:46.857Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/fundamentalist-evidence",
+      "sha": "0e07ed782ba1e450bb346b480e14f781a72eec0f",
+      "scope": "full suite: selection is 54871 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 8.75,
+      "at": "2026-12-02T11:54:39.646Z"
+    },
+    {
+      "where": "qa",
+      "branch": "qa/fundamentalist-evidence",
+      "sha": "418e8efc117017847d0d056e59840592c7dabdcd",
+      "scope": "full suite: scripts/gate.mjs changed",
+      "exit": 0,
+      "minutes": 9.72,
+      "at": "2026-12-02T12:05:51.813Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "fix/fundamentalist-evidence",
+      "sha": "418e8efc117017847d0d056e59840592c7dabdcd",
+      "scope": "selected 131 of 731 test files since 418e8ef; deferred: selection is 54321 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 2.59,
+      "at": "2026-12-02T12:18:06.284Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "fix/fundamentalist-evidence",
+      "sha": "418e8efc117017847d0d056e59840592c7dabdcd",
+      "scope": "selected 131 of 731 test files since 418e8ef; deferred: selection is 54321 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 2.41,
+      "at": "2026-12-02T12:20:58.591Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/fundamentalist-evidence",
+      "sha": "418e8efc117017847d0d056e59840592c7dabdcd",
+      "scope": "full suite: selection is 55015 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 8.71,
+      "at": "2026-12-02T12:31:03.278Z"
     }
   ]
 }
