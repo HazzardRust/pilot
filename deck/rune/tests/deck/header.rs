@@ -131,6 +131,75 @@ fn two_decks(repo: &str) -> Value {
     ] })
 }
 
+/// rune-polish S8: the tabs read as VS Code's, drawn in both themes.
+fn tabs_in(dark: bool) -> Runtime<State> {
+    let mut rt = Runtime::new(
+        State {
+            view: view_with(&[("tabs", two_decks("C:/elsewhere/two"))]),
+            ..State::default()
+        },
+        app::view,
+        (1280.0, 800.0),
+        Env::new(dark, 1.0),
+    );
+    rt.frame(0.0);
+    rt
+}
+
+fn fill(rt: &Runtime<State>, key: &str) -> rune::Color {
+    rt.elements()
+        .into_iter()
+        .find(|element| element.key.as_deref() == Some(key) && !element.exiting)
+        .map(|element| element.fill)
+        .unwrap_or_else(|| panic!("no {key} drawn"))
+}
+
+/// Spec 9: the selected tab is the page under it, risen from a band of its own colour.
+#[test]
+fn the_selected_tab_is_the_page() {
+    for dark in [true, false] {
+        let rt = tabs_in(dark);
+        let (page, band) = (rune::tok::theme(dark).bg, fill(&rt, "tabs"));
+        assert_eq!(fill(&rt, "tab-0"), page, "dark {dark}: the selected tab");
+        // Lighter than the page in dark, darker in light, as VS Code's band is.
+        let light = |c: rune::Color| c.r + c.g + c.b;
+        assert_eq!(
+            light(band) > light(page),
+            dark,
+            "dark {dark}: the band {band:?} against the page {page:?}"
+        );
+        assert_eq!(
+            band,
+            pilot_deck::theme::roles(dark).tab_band,
+            "dark {dark}: the band"
+        );
+    }
+}
+
+/// Spec 9: the selected tab is marked by its fill alone. A stroke is not in the element tree, so
+/// the strip's source is read: it draws no border on a tab.
+#[test]
+fn no_underline() {
+    let source = std::fs::read_to_string(
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src/regions/tabs.rs"),
+    )
+    .expect("tabs.rs");
+    for stroke in [".border(", ".border_sides("] {
+        assert!(!source.contains(stroke), "tabs.rs draws {stroke}");
+    }
+}
+
+/// Spec 9: the other tabs sit on the band with no fill of their own.
+#[test]
+fn unselected_tabs_blend() {
+    for dark in [true, false] {
+        let rt = tabs_in(dark);
+        for key in ["tab-1", "tab-2"] {
+            assert_eq!(fill(&rt, key).a, 0.0, "dark {dark}: {key} is filled");
+        }
+    }
+}
+
 #[test]
 fn a_tab_press_selects_its_deck() {
     let deck = support::Scratch::start();

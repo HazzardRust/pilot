@@ -206,6 +206,7 @@ struct Alpha {
 #[serde(deny_unknown_fields)]
 struct RawRoles {
     surface: Pair,
+    tab_band: Pair,
     primary: String,
     accent: String,
     error: String,
@@ -291,6 +292,9 @@ pub struct Roles {
     pub surface: Color,
     /// Text on it.
     pub on_surface: Color,
+    /// The band the header's tabs sit on: lighter than the page in dark, darker in light, so the
+    /// selected tab, in the page's colour, rises from it (rune-polish S8).
+    pub tab_band: Color,
     pub primary: Color,
     pub accent: Color,
     pub error: Color,
@@ -315,6 +319,7 @@ pub fn roles(dark: bool) -> Roles {
     Roles {
         surface: r.surface.pick(dark),
         on_surface,
+        tab_band: r.tab_band.pick(dark),
         primary,
         accent: named(&r.accent),
         error: named(&r.error),
