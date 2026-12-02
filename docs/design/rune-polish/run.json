@@ -1,0 +1,106 @@
+{
+  "slug": "rune-polish",
+  "feature": "Rune polish",
+  "ticket": "itm_3dddd587846b",
+  "branch": "feat/rune-polish",
+  "base": "hazzardrust-pilot",
+  "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-rune-polish",
+  "artefact": "docs/design/rune-polish/architecture.md",
+  "slices": [
+    {
+      "slice": "S1",
+      "state": "planned"
+    },
+    {
+      "slice": "S2",
+      "state": "planned"
+    },
+    {
+      "slice": "S3",
+      "state": "planned"
+    },
+    {
+      "slice": "S4",
+      "state": "planned",
+      "after": [
+        "S3"
+      ]
+    },
+    {
+      "slice": "S5",
+      "state": "planned",
+      "after": [
+        "S2"
+      ]
+    },
+    {
+      "slice": "S6",
+      "state": "planned"
+    },
+    {
+      "slice": "S7",
+      "state": "planned"
+    },
+    {
+      "slice": "S8",
+      "state": "planned",
+      "after": [
+        "S5",
+        "S7"
+      ]
+    },
+    {
+      "slice": "S9",
+      "state": "planned",
+      "after": [
+        "S6",
+        "S5"
+      ]
+    },
+    {
+      "slice": "rune-polish",
+      "state": "implementing",
+      "after": [
+        "S1",
+        "S2",
+        "S3",
+        "S4",
+        "S5",
+        "S6",
+        "S7",
+        "S8",
+        "S9"
+      ],
+      "branch": "feat/rune-polish"
+    }
+  ],
+  "humanSteps": [
+    {
+      "text": "Rune you run is an old build (shared checkout c597959e); installed 0.9.13 pins Rune 0.9.12 so `pilot deck` opens the web page. New Rune reaches you via QA's build of the feature tip, or after the release PR carrying the pin is merged and the plugin reinstalled."
+    }
+  ],
+  "next": "co-pilot: spec 16 folded into S8 (2e3cc47e); take base 80bddec5 into feat/rune-polish, then spawn ready slices S3, S7, S2, S6, S1",
+  "updatedAt": "2026-12-02T18:59:04.810Z",
+  "friction": [
+    {
+      "agent": "architect",
+      "what": "Rune framework knowledge only in ~/.cargo/git/checkouts/rune-*; no doc in the repo",
+      "evidence": "about 8 greps to find zoom, icon and Return-press semantics"
+    },
+    {
+      "agent": "architect",
+      "what": "no way to snap a thread from its top: stick_bottom keeps --snap at the end",
+      "evidence": "kind-line/nav overlap inferred from thread.rs:197-222, not seen"
+    },
+    {
+      "agent": "architect",
+      "what": "deck_post refusal for a missing Research: line",
+      "evidence": "one round of 3 posts"
+    },
+    {
+      "agent": "architect",
+      "what": "gate1 post refused once for not naming every A-line with its verdict; architect ran past its context advisory and ended before verdicts arrived",
+      "evidence": "rune-polish hand-backs"
+    }
+  ]
+}
