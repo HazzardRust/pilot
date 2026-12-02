@@ -289,3 +289,98 @@ fn a_deck_down_at_first_load_claims_no_empty_regions() {
         );
     }
 }
+
+/// rune-polish S3: the speed rows in `dir`'s `rune-speed.jsonl`, one JSON object per line.
+fn speed_rows(dir: &std::path::Path) -> Vec<serde_json::Value> {
+    std::fs::read_to_string(dir.join("rune-speed.jsonl"))
+        .unwrap_or_default()
+        .lines()
+        .map(|line| serde_json::from_str(line).expect("each line one JSON object"))
+        .collect()
+}
+
+#[test]
+fn ten_presses_ten_rows() {
+    use pilot_deck::act::{self, Action};
+    let deck = Scratch::start();
+    let id = support::id_in(&support::tool(
+        &deck,
+        "deck_post",
+        serde_json::json!({ "kind": "question", "title": "Speed?", "body": "Say", "repo": "speed", "author": "" }),
+    ));
+    let mut rt = support::live_window(&deck);
+    rt.state.pending.deck = Some(Arc::new(support::client_for(&deck)));
+    for n in 1..=10 {
+        let reply = Action::Reply {
+            id: id.clone(),
+            text: format!("press {n}"),
+            choice: None,
+        };
+        assert!(act::send(
+            &mut rt.state.pending,
+            &format!("speed-{n}"),
+            reply
+        ));
+        // A row waits on its view for 10 s at most, so 12 s is past any row's write.
+        let start = Instant::now();
+        while speed_rows(&deck.dir).len() < n {
+            rt.frame(1.0 / 60.0);
+            assert!(
+                start.elapsed() < Duration::from_secs(12),
+                "press {n} left no row"
+            );
+            std::thread::sleep(Duration::from_millis(5));
+        }
+    }
+    let rows = speed_rows(&deck.dir);
+    assert_eq!(rows.len(), 10, "{rows:?}");
+    for row in &rows {
+        assert_eq!(
+            row["action"], "/reply",
+            "the post's path, never its body or id: {row}"
+        );
+        assert!(row["at"].is_string(), "{row}");
+        for field in ["postMs", "viewMs", "healthMs", "storeBytes", "storeItems"] {
+            assert!(row[field].is_u64(), "{field} set in {row}");
+        }
+        assert!(row["storeItems"].as_u64() >= Some(1), "{row}");
+        let text = row.to_string();
+        assert!(!text.contains(&id) && !text.contains("press "), "{text}");
+    }
+}
+
+#[test]
+fn the_file_stays_bounded() {
+    use pilot_deck::speed::{Row, write_row};
+    let dir = std::env::temp_dir().join(format!("pilot-speed-bound-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).expect("a temp dir");
+    let row = Row {
+        at: "2026-12-03T00:00:00.000Z".into(),
+        action: "/reply".into(),
+        post_ms: 12,
+        view_ms: None,
+        health_ms: Some(3),
+        store_bytes: Some(100),
+        store_items: Some(2),
+    };
+    let full = vec![b'x'; 1024 * 1024];
+    std::fs::write(dir.join("rune-speed.jsonl"), &full).expect("a 1 MB log");
+    write_row(&dir, &row).expect("the append");
+    assert_eq!(
+        std::fs::read(dir.join("rune-speed.1.jsonl"))
+            .expect("the rotated log")
+            .len(),
+        full.len(),
+        "the full log moved aside whole"
+    );
+    let rows = speed_rows(&dir);
+    assert_eq!(rows.len(), 1, "the new log holds only the new row");
+    assert_eq!(
+        rows[0],
+        serde_json::json!({ "at": "2026-12-03T00:00:00.000Z", "action": "/reply", "postMs": 12, "viewMs": null, "healthMs": 3, "storeBytes": 100, "storeItems": 2 })
+    );
+    // Below the bound the next row is appended, not rotated.
+    write_row(&dir, &row).expect("the second append");
+    assert_eq!(speed_rows(&dir).len(), 2);
+    let _ = std::fs::remove_dir_all(&dir);
+}
