@@ -13,7 +13,7 @@ What the two analyses found (2026-12-02), copied from their logbooks, which were
 | GET /api/record every 2 s alone, 30 s | health p99 1880 max 2115; record p50 1666 |
 | readDeck counter per record request | 8 |
 | Stat-keyed readDeck cache, env toggle, on/off/on/off | record p50 339 / 1057 / 767 / 1100 ms; health max 406 / 1479 / 868 / 1166 ms |
-| Cache on, --cpu-prof, 20 s | record long tasks 237-342 ms; inclusive idleRecordOf 2274, ownerFilter anon (store-runs.mjs:120) 2162, parkedTicketOf 1429 |
+| Cache on, --cpu-prof, 20 s | record long stalls 237-342 ms; inclusive idleRecordOf 2274, ownerFilter anon (store-runs.mjs:120) 2162, parkedTicketOf 1429 |
 | Live daemon during stalls | 1359-1641 ms CPU per s (main + worker), machine 13-32 % of 16 CPUs: busy, not starved |
 
 ## Rejected by the analyses
