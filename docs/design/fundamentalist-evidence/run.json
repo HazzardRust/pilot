@@ -58,11 +58,11 @@
     },
     {
       "slice": "feature",
-      "state": "in QA (paused; fix round next)"
+      "state": "gate2 itm_b2770d245d82 posted at b9d9207; awaiting the user's Sign off"
     },
     {
       "slice": "fix round",
-      "state": "fixing: integrate red on glossary term pin (105 vs 100)",
+      "state": "integrated",
       "after": [
         "S5",
         "S6"
@@ -86,34 +86,9 @@
     "dropped: N4 nit — split mutate into chooseMutants: refactor only, cost over consequence",
     "dropped: acceptance 2 unmet in this review — it names the next piloted run; the installed 0.9.13 has no pilot evidence verb, so it is checked after landing"
   ],
-  "next": "fix implementer bumps scripts/test/glossary.test.mjs:63 pin to 105; then re-integrate fix/fundamentalist-evidence once (a second refusal goes to main as blocked); then checks, base check, resume QA afeea25072f0b1d48",
-  "updatedAt": "2026-12-02T12:31:25.802Z",
+  "next": "co-pilot handed back: gate2 itm_b2770d245d82 at b9d9207 waits on the user's press; QA afeea25072f0b1d48 ended, worktree pilot-qa-fundamentalist-evidence kept for user finds",
+  "updatedAt": "2026-12-02T13:46:55.599Z",
   "friction": [
-    {
-      "agent": "architect",
-      "what": "pilot base reports CI red from a cancelled duplicate run",
-      "evidence": "46825321891 cancelled vs 46825322046 green at 3719a96"
-    },
-    {
-      "agent": "architect",
-      "what": "friction rows carry no timestamp or plugin version; rows dated by record updatedAt",
-      "evidence": "127-row sweep"
-    },
-    {
-      "agent": "architect",
-      "what": "reason evidence fails is only in free-text friction rows, never a structured field",
-      "evidence": "regex sweep over what and evidence"
-    },
-    {
-      "kind": "drain",
-      "what": "auto mode classifier gave no verdict on SendMessage/Agent sent beside other calls; each re-issued alone",
-      "size": 3
-    },
-    {
-      "kind": "drain",
-      "what": "pilot wait exits 'deck not answering (timeout)' during daemon stalls; restarted each time. curl /api/record 1.6-4.7 s then 2 ms",
-      "size": 4
-    },
     {
       "agent": "pilot-implementer",
       "what": "slice owned-files list missed ~20 existing clean-finish fixtures the new refusal turns red, and the scratch run.json replay",
@@ -269,6 +244,51 @@
       "agent": "pilot-implementer",
       "what": "N5's +1 was short: check-slices also failed S6:26-27 behaviour-symbol, reshaped in the same edit",
       "evidence": "check-slices exit 1 before, exit 0 after"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "F6's glossary entries break the pinned term count in scripts/test/glossary.test.mjs:63; the selection gate deferred it (argv over 24000), so it first showed red at integrate",
+      "evidence": "NOT integrated: 5826 pass, 1 fail, 105 !== 100; fixed at 8016641"
+    },
+    {
+      "agent": "qa",
+      "what": "each evidence run takes about 30 min and the test gate another 14",
+      "evidence": "feature evidence beside the gate took 31 min; suite 14.15 min"
+    },
+    {
+      "agent": "qa",
+      "what": "gate2 refused twice on format",
+      "evidence": "pr must be a PR url, #n or feat/<slug>; checks table required in body"
+    },
+    {
+      "agent": "qa",
+      "what": "evidence run writes --out only at the end, so wait-for had nothing to match",
+      "evidence": "switched to the log's exit line"
+    },
+    {
+      "agent": "qa",
+      "what": "spec 2's 30 min limit equals coverage 20 + mutation 10 budgets, no room for setup",
+      "evidence": "idle-listen run 30m34s"
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "each evidence run takes about 30 min and the test gate another 14; side by side, the evidence run reached 31 min",
+      "evidence": "idle-listen run 13:13:12Z-13:43:46Z, 30m34s"
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "gate2 refused twice on format: a bare 186 as pr, and the checks table only in comment",
+      "evidence": "pr must be a PR url, #n or feat/<slug>; carries the checks table"
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "--out is written only at the end of an evidence run, so wait-for has no progress marker",
+      "evidence": "QA switched to the log's exit line"
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "spec 2's 30-min limit leaves no room for setup beyond the 20+10 min budgets; acceptance 1's diff has slow test files (~90s each)",
+      "evidence": "coverage 5% (13 of 140 files), 0 of 9 mutants killed (all timed out)"
     }
   ],
   "tests": [
@@ -370,6 +390,24 @@
       "exit": 1,
       "minutes": 8.71,
       "at": "2026-12-02T12:31:03.278Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/fundamentalist-evidence",
+      "sha": "418e8efc117017847d0d056e59840592c7dabdcd",
+      "scope": "full suite: selection is 55015 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 9.11,
+      "at": "2026-12-02T12:41:05.498Z"
+    },
+    {
+      "where": "qa",
+      "branch": "qa/fundamentalist-evidence",
+      "sha": "b9d92074efa570aa9a5b72834bf861a1d6740d44",
+      "scope": "full suite: scripts/gate.mjs changed",
+      "exit": 0,
+      "minutes": 14.15,
+      "at": "2026-12-02T12:56:06.085Z"
     }
   ]
 }
