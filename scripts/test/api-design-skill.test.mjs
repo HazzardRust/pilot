@@ -1,8 +1,8 @@
 /**
  * api-design-skill S1 (spec 1-4, 6, 8): lint the shape of `skills/api-design/SKILL.md` and the
  * one sentence that sends the architect to it. Each pin reads a heading, a bullet's source tail
- * or one section, never the wording of a look-for, so a look-for reworded as another sourced
- * question under its heading keeps every pin green.
+ * or one section; only the missing, needless and every-item-at-once pins read a word of a
+ * look-for, the three words spec 8 names, so any other rewording keeps every pin green.
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -28,8 +28,11 @@ function bulletsOf(section) {
   return bullets;
 }
 
-/** A look-for: a question, then one parenthesised source that carries a four-digit year. */
-const SOURCED_QUESTION = /\? \([^()]*\b\d{4}\b[^()]*\)$/;
+/**
+ * A look-for: a question, then one parenthesised source ending in its year, either the year
+ * published or `undated, read <year>`, optionally followed by the secondary it was read `via`.
+ */
+const SOURCED_QUESTION = /\? \([^()]+, (?:undated, read )?\d{4}(?:, via [^(),]+)?\)$/;
 
 test('the skill has the five headings in order', () => {
   const source = read(SKILL);

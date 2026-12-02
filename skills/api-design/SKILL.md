@@ -29,9 +29,9 @@ A change to one part of an API is read against the whole API surface it belongs 
 ## What the caller experiences
 
 - Was the code that uses the API written first, and what does it look like? (Casey Muratori, Designing and Evaluating Reusable Components, 2004, via notes gist)
-- Is the simple task simple, and does misuse take effort? (Joshua Bloch, How to Design a Good API, 2006, via InfoQ)
+- Is the simple job simple, and does misuse take effort? (Joshua Bloch, How to Design a Good API, 2006, via InfoQ)
 - Does each name do the least surprising thing it could? (Joshua Bloch, How to Design a Good API, 2006, via InfoQ)
-- How much must a caller hold in mind to do one task? (Steven Clarke, Measuring API Usability, 2004)
+- How much must a caller hold in mind to do one job? (Steven Clarke, Measuring API Usability, 2004)
 - What must a caller decide before it can write anything at all? (Steven Clarke, Measuring API Usability, 2004)
 - Can a caller run part of its work and see a result before the whole is written? (Steven Clarke, Measuring API Usability, 2004)
 - Which requirement does the caller meet without being told, such as an order of calls or state that must mirror the module's? (Casey Muratori, Designing and Evaluating Reusable Components, 2004, via notes gist)
@@ -41,9 +41,9 @@ A change to one part of an API is read against the whole API surface it belongs 
 ## What crosses the boundary
 
 - Does the API hand its caller every item at once where steps, pages or increments would serve? (Steven Clarke, Measuring API Usability, 2004)
-- How many round trips does one task take to follow related things? (graphql.org, GraphQL announcement, 2015)
+- How many round trips does one job take to follow related things? (graphql.org, GraphQL announcement, 2015)
 - Can the caller choose the shape and fields it gets back, or is it sent a fixed payload? (graphql.org, GraphQL announcement, 2015)
-- Is each call across the boundary priced as an in-process call, so a task takes many fine-grained calls? (Martin Fowler, Remote Facade, 2002)
+- Is each call across the boundary priced as an in-process call, so one job takes many fine-grained calls? (Martin Fowler, Remote Facade, 2002)
 - Is a large payload carried through every step where a reference to it would do? (Gregor Hohpe and Bobby Woolf, Claim Check, 2003)
 - Are the steps split so fine that the caller pays in calls, or so coarse that it loses control? (Casey Muratori, Designing and Evaluating Reusable Components, 2004, via notes gist)
 
