@@ -1,0 +1,88 @@
+{
+  "slug": "idle-session-start",
+  "feature": "idle let-go counts session start",
+  "ticket": "itm_b259326a02fb",
+  "branch": "feat/idle-session-start",
+  "base": "hazzardrust-pilot",
+  "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-idle-session-start",
+  "artefact": "docs/design/idle-session-start/architecture.md",
+  "slices": [
+    {
+      "slice": "S1 a fresh session listens a full idle hour",
+      "state": "integrated",
+      "branch": "feat/idle-session-start-s1",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-idle-session-start-s1"
+    }
+  ],
+  "next": "S1 pushed at 99650331, reviewer APPROVE. Run pilot integrate in C:\\Users\\jrylk\\Projects\\pilot-feat-idle-session-start, then pilot checks <sha7> --wait, then pilot integrate --trial and post gate2 (short path: Verdict line per slice, Gate line; surface false). ADR file is NNNN, numbered at landing.",
+  "updatedAt": "2026-12-02T05:50:14.083Z",
+  "friction": [
+    {
+      "agent": "problem-analyst",
+      "what": "ticket deck_post refused: italic evidence must sit on its number's line; agent prompt wording 'on the number's own line' ambiguous",
+      "evidence": "analyst hand-back, first deck_post of itm_b259326a02fb refused"
+    },
+    {
+      "agent": "problem-analyst",
+      "what": "parallel deck_reply plus pilot wait rejected by auto-mode classifier, re-issued alone",
+      "evidence": "analyst hand-back; same refusal hit the pilot twice this session"
+    },
+    {
+      "kind": "drain",
+      "what": "pilot sync ran the full suite of 5770 tests (package.json changed), over 120 s, moved to background",
+      "size": 5770
+    },
+    {
+      "agent": "architect",
+      "what": "brief named a design worktree that did not exist; architect created it",
+      "evidence": "architect report: C:\\Users\\jrylk\\Projects\\pilot-design-idle-session-start missing"
+    },
+    {
+      "agent": "architect",
+      "what": "store file location found by trial: ~/.claude/pilot/deck.json is not named in store-dir.mjs",
+      "evidence": "architect report"
+    },
+    {
+      "agent": "architect",
+      "what": "broad /api/runs grep overflowed on rune test files",
+      "evidence": "architect report: 19.5 KB result",
+      "size": 19500
+    },
+    {
+      "agent": "architect",
+      "what": "pilot wait-for with a loose pattern matched the first line 'listening on ...' and returned at once",
+      "evidence": "architect hand-back"
+    },
+    {
+      "agent": "architect",
+      "what": "gate1 post refused once for a missing Research: line",
+      "evidence": "architect hand-back; same refusal hit the pilot's proposal post"
+    },
+    {
+      "agent": "architect",
+      "what": "deck_status refused slice 'S1' as a duplicate of the pilot's differently titled S1 row",
+      "evidence": "architect hand-back; pilot dropped and re-sent the row"
+    },
+    {
+      "agent": "implementer",
+      "what": "a repo's first registration posts a Chat item stamped now, which hides the idle bug on a fresh scratch deck; first B5 pass discarded",
+      "evidence": "deck/store-core.mjs:628 addChat via registerRun"
+    },
+    {
+      "agent": "implementer",
+      "what": "pilot deck --help has no help branch: it ran the deck, fetched the Rune binary into the worktree and opened it against the live deck",
+      "evidence": "implementer report"
+    },
+    {
+      "agent": "implementer",
+      "what": "no way to seed backdated items; waited out 5-minute idle windows three times",
+      "evidence": "implementer report",
+      "size": 900
+    },
+    {
+      "agent": "implementer",
+      "what": "Git Bash rewrote a leading /api/ argument into C:/Program Files/Git/api/",
+      "evidence": "implementer report, one retry"
+    }
+  ]
+}
