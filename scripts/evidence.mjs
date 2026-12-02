@@ -9,6 +9,10 @@
  * up to four at a time, and writes `Diff coverage: …` and a last line `evidence: done` to `--out`. A red test
  * file still gives its coverage and is named baseline-red. Nothing runs in `--dir`: git only adds and removes
  * the throwaway worktree through it. Nothing is fetched beyond what `npm ci` installs from the lockfile.
+ *
+ * Then (S2; spec 1, 7, 8, L4, A4) one mutant per covered changed line (`lineMutant`), at most MAX_MUTANTS, each
+ * written into the throwaway worktree, checked with `node --check` and run against the green files that covered
+ * its line, giving `Diff mutation: …` and a `Survived:` line per survivor. A state module is never mutated.
  */
 
 import { spawn, execFileSync } from 'node:child_process';
@@ -17,12 +21,18 @@ import os from 'node:os';
 import path from 'node:path';
 import platform from '../hooks/lib/platform.js';
 import { BASE, diffCoverage, formatDiffCoverage } from './diff-coverage.mjs';
+import { lineMutant } from './mutants.mjs';
 import { selectTests } from './select-tests.mjs';
 
 const MINUTE = 60_000;
 const BUDGETS = { coverageMs: 20 * MINUTE, mutationMs: 10 * MINUTE, mutantMs: MINUTE };
 const WIDTH = 4;
 const DONE = 'evidence: done';
+/** The most mutants one run scores (A4); the rest are counted as left over. */
+export const MAX_MUTANTS = 40;
+/** The deck modules holding the store path, home, port or env overrides (spec 8): never mutated. */
+export const STATE_MODULES = ['deck/store.mjs', 'deck/client.mjs', 'deck/daemon.mjs', 'deck/server.mjs', 'deck/store-dir.mjs'];
+const STATE_TEXT = /homedir|USERPROFILE|process\.env\.HOME|PILOT_DECK_/;
 const USAGE = 'usage: pilot evidence --dir <abs worktree> --base <ref> --out <abs file>';
 
 /** A refusal before any process starts: the CLI's exit 2. */
@@ -84,7 +94,7 @@ export async function runEvidence({ dir, base, out, budgets = {} }) {
     throw usage(`pilot evidence: --dir ${JSON.stringify(dir)} is not an absolute directory`);
   }
   if (typeof out !== 'string' || !path.isAbsolute(out)) throw usage(`pilot evidence: --out ${JSON.stringify(out)} is not an absolute path`);
-  const { coverageMs } = { ...BUDGETS, ...budgets };
+  const { coverageMs, mutationMs, mutantMs } = { ...BUDGETS, ...budgets };
   const started = Date.now();
   const tmp = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'pilot-evidence-')));
   const tree = path.join(tmp, 'tree');
@@ -97,8 +107,11 @@ export async function runEvidence({ dir, base, out, budgets = {} }) {
     fs.mkdirSync(path.join(tmp, 'no-hooks'));
     git(dir, ['-c', `core.hooksPath=${path.join(tmp, 'no-hooks')}`, 'worktree', 'add', '--detach', '--quiet', tree, 'HEAD']);
     added = true;
-    const coverage = await measure({ tree, tmp, home, base, deadline: started + coverageMs });
-    const evidence = { coverage, mutation: { notRun: 'diff mutation is not built yet (fundamentalist-evidence S2)' } };
+    const { coverage, tests, npm, env } = await measure({ tree, tmp, home, base, deadline: started + coverageMs });
+    const mutation = coverage.notRun
+      ? { notRun: 'no coverage to choose mutants from' }
+      : await mutate({ tree, coverage, tests, npm, env, deadline: Date.now() + mutationMs, mutantMs });
+    const evidence = { coverage, mutation };
     fs.writeFileSync(out, `${formatEvidence(evidence)}\n${DONE}\n`);
     return evidence;
   } finally {
@@ -120,11 +133,15 @@ export async function runEvidence({ dir, base, out, budgets = {} }) {
   }
 }
 
-/** Install, select, run each selected file under its own coverage dir, then attribute the changed lines. */
+/**
+ * Install, select, run each selected file under its own coverage dir, then attribute the changed lines:
+ * `{ coverage, tests, npm, env }`, where `tests` are the selected files and `env` the one every test run gets.
+ */
 async function measure({ tree, tmp, home, base, deadline }) {
   const npm = npmCli();
-  if (npm === null) return { notRun: 'npm-cli.js not found beside this node' };
-  // A scratch HOME, so neither npm nor a test writes the user's (the deck's home store included); npm's cache stays real.
+  if (npm === null) return { coverage: { notRun: 'npm-cli.js not found beside this node' } };
+  // A scratch HOME, so neither npm nor a test writes the user's (the deck's home store included); npm's cache stays
+  // real, and so do rustup's and cargo's homes, without which a gate that builds Rust finds no default toolchain.
   const env = {
     ...gitless(process.env),
     HOME: home,
@@ -132,16 +149,18 @@ async function measure({ tree, tmp, home, base, deadline }) {
     APPDATA: path.join(home, 'AppData', 'Roaming'),
     LOCALAPPDATA: path.join(home, 'AppData', 'Local'),
     npm_config_cache: process.env.npm_config_cache ?? npmCache(),
+    RUSTUP_HOME: process.env.RUSTUP_HOME ?? path.join(os.homedir(), '.rustup'),
+    CARGO_HOME: process.env.CARGO_HOME ?? path.join(os.homedir(), '.cargo'),
   };
   // A `node --test` parent's context would turn the project's own runner into its silent child, green whatever ran.
   delete env.NODE_V8_COVERAGE;
   delete env.NODE_TEST_CONTEXT;
   if (fs.existsSync(path.join(tree, 'package.json'))) {
     const install = await run([npm, 'ci', '--ignore-scripts', '--no-audit', '--no-fund'], { cwd: tree, env, ms: deadline - Date.now() });
-    if (install.code !== 0) return { notRun: `install failed (npm ci exit ${install.code}${install.timedOut ? ', timed out' : ''}): ${lastLine(install.output)}` };
+    if (install.code !== 0) return { coverage: { notRun: `install failed (npm ci exit ${install.code}${install.timedOut ? ', timed out' : ''}): ${lastLine(install.output)}` } };
   }
   const selection = selectTests({ cwd: tree, since: base, scope: 'slice' });
-  if (!selection.files) return { notRun: `no selection: ${selection.reason}` };
+  if (!selection.files) return { coverage: { notRun: `no selection: ${selection.reason}` } };
   const files = selection.files.map((file) => path.relative(tree, file).split(path.sep).join('/'));
   const v8Dirs = new Map();
   const baselineRed = [];
@@ -167,7 +186,89 @@ async function measure({ tree, tmp, home, base, deadline }) {
   // Files finish in any order; attribution and the red list read in selection order.
   const ordered = new Map(files.filter((f) => v8Dirs.has(f)).map((f) => [f, v8Dirs.get(f)]));
   const { covered, total, files: lines, notMeasured } = diffCoverage({ cwd: tree, v8Dirs: ordered, base });
-  return { covered, total, files: lines, notMeasured, baselineRed: files.filter((f) => baselineRed.includes(f)), selected: files.length, left };
+  const coverage = { covered, total, files: lines, notMeasured, baselineRed: files.filter((f) => baselineRed.includes(f)), selected: files.length, left };
+  return { coverage, tests: files, npm, env };
+}
+
+/** True for a file whose mutant could reach the user's own state: a deck store module, or one naming home or a deck override. */
+const isStateModule = (file, source) => STATE_MODULES.some((name) => file === name || file.endsWith(`/${name}`)) || STATE_TEXT.test(source);
+
+/** `text` with `mutant` applied at its column. */
+const applied = (text, { col, from, to }) => text.slice(0, col) + to + text.slice(col + from.length);
+
+/**
+ * One mutant per covered changed line, at most MAX_MUTANTS spread over the files in diff order, each written into
+ * the throwaway worktree, checked with `node --check`, run against the green selected files that covered its line,
+ * and restored. A baseline-red file kills nothing, so a line covered only by red files is not a candidate.
+ */
+async function mutate({ tree, coverage, tests, npm, env, deadline, mutantMs }) {
+  const red = new Set(coverage.baselineRed);
+  const skipped = [];
+  const byFile = [];
+  for (const { file, lines } of coverage.files) {
+    if (tests.includes(file)) continue;
+    const abs = path.join(tree, file);
+    // Only a regular file inside the throwaway worktree is ever written.
+    if (fs.lstatSync(abs).isSymbolicLink() || !fs.realpathSync.native(abs).startsWith(tree + path.sep)) {
+      skipped.push({ file, why: 'outside the worktree' });
+      continue;
+    }
+    const source = fs.readFileSync(abs, 'utf8');
+    if (isStateModule(file, source)) {
+      skipped.push({ file, why: 'state module' });
+      continue;
+    }
+    const text = source.split('\n');
+    const candidates = [];
+    for (const { n, coveredBy } of lines) {
+      const green = coveredBy.filter((test) => !red.has(test));
+      const mutant = green.length ? lineMutant(text[n - 1]) : null;
+      if (mutant) candidates.push({ file, abs, source, text, line: n, mutant, tests: green });
+    }
+    if (candidates.length) byFile.push(candidates);
+  }
+  const order = [];
+  for (let i = 0; byFile.some((c) => i < c.length); i++) for (const c of byFile) if (i < c.length) order.push(c[i]);
+  const chosen = order.slice(0, MAX_MUTANTS);
+  const result = { killed: 0, survived: [], timedOut: 0, unviable: 0, untested: order.length - chosen.length, skipped };
+  for (const { file, abs, source, text, line, mutant, tests: covering } of chosen) {
+    const now = Date.now();
+    if (now >= deadline) {
+      result.untested++;
+      continue;
+    }
+    // A run cut short by the phase budget, not the mutant's own, leaves the mutant untested rather than timed out.
+    const cappedByPhase = deadline < now + mutantMs;
+    const until = Math.min(deadline, now + mutantMs);
+    const mutated = text.slice();
+    mutated[line - 1] = applied(text[line - 1], mutant);
+    try {
+      fs.writeFileSync(abs, mutated.join('\n'));
+      const check = await run(['--check', abs], { cwd: tree, env, ms: until - Date.now() });
+      if (check.timedOut) {
+        result[cappedByPhase ? 'untested' : 'timedOut']++;
+        continue;
+      }
+      if (check.code !== 0) {
+        result.unviable++;
+        continue;
+      }
+      const queue = [...covering];
+      const runs = [];
+      const worker = async () => {
+        for (let test = queue.shift(); test !== undefined; test = queue.shift()) {
+          runs.push(await run([npm, 'test', '--', test], { cwd: tree, env, ms: until - Date.now() }));
+        }
+      };
+      await Promise.all(Array.from({ length: Math.min(WIDTH, covering.length) }, worker));
+      if (runs.some((r) => !r.timedOut && r.code !== 0)) result.killed++;
+      else if (runs.some((r) => r.timedOut)) result[cappedByPhase ? 'untested' : 'timedOut']++;
+      else result.survived.push({ file, line, from: mutant.from, to: mutant.to });
+    } finally {
+      fs.writeFileSync(abs, source);
+    }
+  }
+  return result;
 }
 
 const lastLine = (text) => text.trim().split('\n').at(-1)?.trim() ?? '';
@@ -182,7 +283,14 @@ export function formatEvidence({ coverage, mutation }) {
     if (coverage.baselineRed.length) lines.push(`Baseline-red test files: ${coverage.baselineRed.join(', ')}`);
     if (coverage.left) lines.push(`Coverage budget spent: ${coverage.left} of ${coverage.selected} test files not run`);
   }
-  lines.push(mutation.notRun ? `Diff mutation: not run (${mutation.notRun})` : 'Diff mutation: run');
+  if (mutation.notRun) lines.push(`Diff mutation: not run (${mutation.notRun})`);
+  else {
+    const { killed, survived, timedOut, unviable, untested, skipped } = mutation;
+    const tried = killed + survived.length + timedOut + unviable;
+    lines.push(`Diff mutation: ${killed} killed of ${tried} mutants (${survived.length} survived, ${timedOut} timed out, ${unviable} unviable, ${untested} left over budget)`);
+    for (const s of survived) lines.push(`Survived: ${s.file}:${s.line} ${s.from} → ${s.to}`);
+    for (const s of skipped) lines.push(`Not mutated: ${s.file} (${s.why}, not mutated)`);
+  }
   return lines.join('\n');
 }
 
