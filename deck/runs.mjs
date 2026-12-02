@@ -452,7 +452,7 @@ function assertCleanFinish(record) {
   const open = (Array.isArray(record.findings) ? record.findings : []).filter(unresolved);
   if (open.length > 0) {
     const named = open.map((line) => JSON.stringify(typeof line === 'string' ? line : line.what)).join(', ');
-    throw new RunRefusal(`"${FINISHED_CLEAN}" waits on ${open.length} kept finding${open.length === 1 ? '' : 's'} with neither fixed nor notFixed: ${named}`);
+    throw new RunRefusal(`"${FINISHED_CLEAN}" waits on ${open.length} kept finding${open.length === 1 ? '' : 's'} with neither fixed nor notFixed: ${named}; send findings again as objects, each kept line resolved`);
   }
 }
 
