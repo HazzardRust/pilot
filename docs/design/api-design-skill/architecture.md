@@ -70,7 +70,7 @@ Deletion test: the skill has two readers that would each restate it; the walk re
 - **L4** The surface table lives in report item 1 after the decisions table; items 2-6 keep their numbers. Rejected: a new item 2 (breaks `fundamentalist-extensibility.test.mjs:38`).
 - **L5** The report bound becomes about sixty-five lines plus one per surface row. Rejected: a flat 65 (ADR 0179 A3).
 - **L6** The fundamentalist's scope discipline adds the whole surface of each touched API. Rejected: diff-only reading, which contradicts spec 3.
-- **L7** ADR `docs/adr/NNNN-api-design-skill.md` records L1-L9 and A1-A8; the landing numbers it.
+- **L7** ADR `docs/adr/0241-api-design-skill.md` records L1-L9 and A1-A8; the landing numbers it.
 - **L8** (A3, the user's) Still the fundamentalist, same goal; its domain is the feature's APIs, walked and reported per surface; removals and test gaps kept; goals widen to efficiency and performance. The evidence runner's contract is unchanged.
   overridden: rewrites about half the definition and its pins, grows the ticket from 2 slices
 - **L9** (A5, the user's: "fine 2 opus spawns") Acceptance runs a real architect and a real fundamentalist, both Opus, from the feature branch on an already-merged feature's diff in a scratch worktree.
@@ -106,7 +106,7 @@ Width 1; longest stem 3.
 
 | Slice | Title | Spec | Files owned | After | Reviewers | File |
 | --- | --- | --- | --- | --- | --- | --- |
-| S1 | The architect reads an API against its whole surface | 1, 2, 3, 4, 6, 8 | `skills/api-design/SKILL.md` (new), `agents/pilot-architect.md`, `scripts/test/measure-prompt.test.mjs`, `scripts/test/api-design-skill.test.mjs` (new), `GLOSSARY.md`, `GLOSSARY-LOG.md`, `docs/adr/NNNN-api-design-skill.md` (new) | – | `pilot:typescript-reviewer`, `pilot:security-reviewer` | [S1](slices/S1.md) |
+| S1 | The architect reads an API against its whole surface | 1, 2, 3, 4, 6, 8 | `skills/api-design/SKILL.md` (new), `agents/pilot-architect.md`, `scripts/test/measure-prompt.test.mjs`, `scripts/test/api-design-skill.test.mjs` (new), `GLOSSARY.md`, `GLOSSARY-LOG.md`, `docs/adr/0241-api-design-skill.md` (new) | – | `pilot:typescript-reviewer`, `pilot:security-reviewer` | [S1](slices/S1.md) |
 | S2 | The fundamentalist walks a feature one API at a time | 5, 7 | `agents/pilot-fundamentalist.md`, `README.md`, `scripts/test/fundamentalist-api.test.mjs` (new) | S1 (`skills/api-design/SKILL.md`) | `pilot:typescript-reviewer`, `pilot:security-reviewer` | [S2](slices/S2.md) |
 | S3 | The fundamentalist counts efficiency and performance | 9 | `agents/pilot-fundamentalist.md`, `README.md`, `scripts/test/fundamentalist-extensibility.test.mjs`, `scripts/test/fundamentalist-efficiency.test.mjs` (new) | S2 (`agents/pilot-fundamentalist.md`, `README.md`) | `pilot:typescript-reviewer`, `pilot:security-reviewer` | [S3](slices/S3.md) |
 
