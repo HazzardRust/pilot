@@ -77,10 +77,15 @@ Deletion test: deleting `fix-proof.mjs` puts ~80 lines of path and run checks ba
 ## 6. Assumed decisions
 
 - **A1** A job cancelled with zero steps (no runner, rune-polish run 46972298501) stays red; out of scope; rerun on the host. Default taken. Trade: each such cancel blocks integrate until a manual rerun. Rejected: read job steps and treat a zero-step cancel as pending (one more host GET, amends ADR 0201 L3, one more slice). Posted itm_9c546a367d10; the user answered "Out of scope (default)".
+  Verdict: stands — the user answered Out of scope (itm_9c546a367d10)
 - **A2** Node test files only (`node --test`); a repo with another runner gets a refusal naming the rule. Default taken. Trade: Rust or vitest repos have no fix path yet. Rejected: a per-repo proof command in git config (another shell-text surface).
+  Verdict: stands — a red cargo check on a Rune tip gets no fix path; the refusal names the rule
 - **A3** One tip run. Default taken. Trade: a flaky test that fails by chance at the tip could license an unrelated slice, which still passes the full gate and review. Rejected: two tip runs (doubles cost for a rare case).
+  Verdict: stands — the named check must also be red in CI at the tip, so one local run is not the only proof
 - **A4** A failure that shows only on one host OS and passes here has no fix path; rerun or fix by hand outside this rule. Default taken. Trade: those stay stuck. Rejected: proving on the host (a scratch PR run per fix).
+  Verdict: stands — the user agreed the spec with this named as not covered (itm_9e7d9b88828c)
 - **A5** Spec 6 is added (implied): QA proves the rule meets today's stuck opportunity-analyst tip by one run on a scratch clone. Default taken. Trade: one QA step. Rejected: no live proof (the rule tested only on fixtures).
+  Verdict: stands
 - red team: S2's first behaviour walked against `deck/lineage.mjs` and the 6 test files that post a gate1: a live-ledger read would refuse them all; L9's no-home rule keeps them green, and S2's tests pass `home` through `deps`.
 - red team: the first S2 design (integrate as the plan push) failed against `baseOf` on a feat with no run.json; replaced by L8.
 - red team: a test red only for missing `node_modules` licensed any slice; L6.
