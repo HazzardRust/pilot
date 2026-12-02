@@ -9,7 +9,7 @@
   "slices": [
     {
       "slice": "S1",
-      "state": "pushed 3d2b0d8",
+      "state": "integrated",
       "branch": "slice/opportunity-analyst-s1"
     },
     {
@@ -24,11 +24,12 @@
     },
     {
       "slice": "S3",
-      "state": "planned",
+      "state": "pushed c68aba2",
       "after": [
         "S1",
         "S2"
-      ]
+      ],
+      "branch": "slice/opportunity-analyst-s3"
     },
     {
       "slice": "S4",
@@ -38,8 +39,8 @@
       ]
     }
   ],
-  "next": "co-pilot: checks green at b336409; integrating S1 3d2b0d8, then S3",
-  "updatedAt": "2026-12-02T15:46:26.938Z",
+  "next": "co-pilot: checks green at aa75c3a; integrating S3 c68aba2, then S4",
+  "updatedAt": "2026-12-02T16:13:11.267Z",
   "friction": [
     {
       "agent": "problem-analyst",
@@ -132,6 +133,24 @@
       "what": "CI gate (macos-latest) on PR #189 is cancelled at 15 min with 0 steps: no runner picked it up; a rerun ran green; each integration waits ~35 min on it",
       "evidence": "runs 46896969847 and 46909978396: macos completed cancelled steps=0",
       "size": 2
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "a new crew agent trips four checks the slice file does not list: glossary count, agent count in install and measure-plain, and the always-loaded rules budget",
+      "evidence": "S3 gate logs 20261202T155904702Z (4 fail) and 20261202T160028923Z (3510 > 3500 tokens)",
+      "size": 3
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "S3's B2/B3 are run behaviours no implementer can run: a new agent type is not spawnable in a session loading the installed plugin; belongs to QA from the plan",
+      "evidence": "S3 status message and hand-back pushback",
+      "size": 1
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "gate rebuilds scripts/shipped-rules.json on every rules edit and exits red until committed; iterating left a stale intermediate hash",
+      "evidence": "log 20261202T155835545Z: ledger stale: scripts/shipped-rules.json, rebuilt; commit it",
+      "size": 1
     }
   ],
   "tests": [
@@ -215,6 +234,69 @@
       "exit": 0,
       "minutes": 8.23,
       "at": "2026-12-02T15:03:33.500Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/opportunity-analyst",
+      "sha": "b336409262a483168b043c708a56d40aa1d16d85",
+      "scope": "full suite: selection is 50466 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 8.28,
+      "at": "2026-12-02T15:54:55.069Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/opportunity-analyst-s3",
+      "sha": "aa75c3a4e969beee71f09ce062d86ebcf4f4b3be",
+      "scope": "selected 104 of 723 test files since aa75c3a",
+      "exit": 1,
+      "minutes": 0.15,
+      "at": "2026-12-02T15:58:44.718Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/opportunity-analyst-s3",
+      "sha": "aa75c3a4e969beee71f09ce062d86ebcf4f4b3be",
+      "scope": "selected 107 of 723 test files since aa75c3a",
+      "exit": 1,
+      "minutes": 1.01,
+      "at": "2026-12-02T16:00:05.482Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/opportunity-analyst-s3",
+      "sha": "aa75c3a4e969beee71f09ce062d86ebcf4f4b3be",
+      "scope": "selected 109 of 723 test files since aa75c3a",
+      "exit": 1,
+      "minutes": 1.01,
+      "at": "2026-12-02T16:01:29.769Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/opportunity-analyst-s3",
+      "sha": "aa75c3a4e969beee71f09ce062d86ebcf4f4b3be",
+      "scope": "selected 106 of 723 test files since aa75c3a",
+      "exit": 1,
+      "minutes": 0.15,
+      "at": "2026-12-02T16:02:18.756Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/opportunity-analyst-s3",
+      "sha": "aa75c3a4e969beee71f09ce062d86ebcf4f4b3be",
+      "scope": "selected 109 of 723 test files since aa75c3a",
+      "exit": 0,
+      "minutes": 0.99,
+      "at": "2026-12-02T16:03:25.385Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/opportunity-analyst-s3",
+      "sha": "c68aba2cb92d116047450df7fb301c613873f61f",
+      "scope": "selected 109 of 723 test files since aa75c3a",
+      "exit": 0,
+      "minutes": 0.97,
+      "at": "2026-12-02T16:11:56.094Z"
     }
   ]
 }
