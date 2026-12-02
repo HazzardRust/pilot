@@ -210,7 +210,7 @@ async function route(request, response, open, start, land, exit, guard) {
     // The clear is a write, then one fresh snapshot draws the page: the frozen snapshot is never changed (L3).
     if (item.notice !== undefined && deck.items.includes(item)) {
       clearNotice(item.id);
-      announceChange();
+      announceChange('thread-seen');
       item = find((deck = deckSnapshot())) ?? item;
     }
     return send(
@@ -275,7 +275,7 @@ async function route(request, response, open, start, land, exit, guard) {
       try { noteLaneFilled(id, fillLanes(answered.repo)); } catch (err) { console.error(`[deck] the press on ${id} filled no lane:`, err); }
       land(id, { announce: announceChange });
     }
-    announceChange();
+    announceChange('reply');
     // Back where the reply came from. A card's quick answer names its own page,
     // because answering a question from the home screen and being thrown into
     // the thread for it is the navigation the card exists to save (D7).
@@ -316,7 +316,7 @@ async function route(request, response, open, start, land, exit, guard) {
     const form = await readFormBody(request, 'that thread');
     const repo = form.get('repo');
     const thread = createThread({ name: form.get('name'), repo });
-    announceChange();
+    announceChange('create');
     response.writeHead(303, { location: `${THREAD_PATH}${encodeURIComponent(thread.id)}`, 'cache-control': 'no-store' });
     return response.end();
   }
@@ -334,7 +334,7 @@ async function route(request, response, open, start, land, exit, guard) {
     }
     const form = await readFormBody(request, 'that removal');
     removeDeck(form.get('repo'));
-    announceChange();
+    announceChange('remove-deck');
     response.writeHead(303, { location: '/', 'cache-control': 'no-store' });
     return response.end();
   }
@@ -362,7 +362,7 @@ async function route(request, response, open, start, land, exit, guard) {
       return response.end();
     }
     const { repo, created } = added;
-    if (created) announceChange();
+    if (created) announceChange('add-deck');
     response.writeHead(303, { location: `/?run=${encodeURIComponent(repo)}`, 'cache-control': 'no-store' });
     return response.end();
   }
@@ -387,7 +387,7 @@ async function route(request, response, open, start, land, exit, guard) {
     } catch (err) {
       return landRefusal(request, response, tab, err);
     }
-    announceChange();
+    announceChange('start-session');
     response.writeHead(303, {
       location: backPath(form.get('back')) ?? `/?run=${encodeURIComponent(tab.repo)}`,
       'cache-control': 'no-store',
@@ -407,7 +407,7 @@ async function route(request, response, open, start, land, exit, guard) {
     }
     const form = await readFormBody(request, 'that move');
     moveTicket(form.get('id'), form.get('direction'));
-    announceChange();
+    announceChange('move');
     response.writeHead(303, { location: backPath(form.get('back')) ?? '/', 'cache-control': 'no-store' });
     return response.end();
   }
@@ -424,7 +424,7 @@ async function route(request, response, open, start, land, exit, guard) {
     // (spec 17, a yellow `to`) is completed by `deck_ticket co-pilot <to>` only.
     const repo = form.get('repo');
     requestSwitch(repo, form.get('to'), { complete: !listLiveRuns().some((run) => typeof repo === 'string' && sameRepo(run.repo, repo)) });
-    announceChange();
+    announceChange('switch');
     response.writeHead(303, { location: backPath(form.get('back')) ?? '/', 'cache-control': 'no-store' });
     return response.end();
   }
@@ -436,7 +436,7 @@ async function route(request, response, open, start, land, exit, guard) {
     }
     const form = await readFormBody(request, 'that cancel');
     cancelSwitch(form.get('repo'), form.get('to'));
-    announceChange();
+    announceChange('switch-cancel');
     response.writeHead(303, { location: backPath(form.get('back')) ?? '/', 'cache-control': 'no-store' });
     return response.end();
   }
@@ -453,7 +453,7 @@ async function route(request, response, open, start, land, exit, guard) {
       return send(response, 400, 'text/plain; charset=utf-8', 'weekly alerts are on or off\n');
     }
     setAlertSwitch({ weekly: weekly === 'on' });
-    announceChange();
+    announceChange('alerts');
     response.writeHead(303, { location: backPath(form.get('back')) ?? '/', 'cache-control': 'no-store' });
     return response.end();
   }
@@ -465,7 +465,7 @@ async function route(request, response, open, start, land, exit, guard) {
     }
     const form = await readFormBody(request, 'that clearing');
     if (pathname === '/clear-notices') clearAllNotices(); else clearNotice(form.get('id'));
-    announceChange();
+    announceChange('notice-clear');
     response.writeHead(303, { location: backPath(form.get('back')) ?? '/', 'cache-control': 'no-store' });
     return response.end();
   }
@@ -484,7 +484,7 @@ async function route(request, response, open, start, land, exit, guard) {
     } catch (err) {
       return landRefusedPress(request, response, shut, err);
     }
-    announceChange();
+    announceChange('reopen');
     response.writeHead(303, {
       location: `${THREAD_PATH}${encodeURIComponent(id)}#reply`,
       'cache-control': 'no-store',
@@ -505,7 +505,7 @@ async function route(request, response, open, start, land, exit, guard) {
     } catch (err) {
       return landRefusedPress(request, response, listItems().find((item) => item.id === id), err);
     }
-    announceChange();
+    announceChange('close');
     response.writeHead(303, {
       location: backPath(form.get('back')) ?? `${THREAD_PATH}${encodeURIComponent(id)}`,
       'cache-control': 'no-store',
@@ -538,7 +538,7 @@ async function route(request, response, open, start, land, exit, guard) {
     } catch (err) {
       return landRefusedPress(request, response, dismissed, err);
     }
-    announceChange();
+    announceChange('dismiss-item');
     response.writeHead(303, {
       location: `${THREAD_PATH}${encodeURIComponent(id)}`,
       'cache-control': 'no-store',
@@ -561,7 +561,7 @@ async function route(request, response, open, start, land, exit, guard) {
   if (isWrite && pathname === '/dismiss') {
     const form = await readFormBody(request, 'that dismissal');
     dismissRun(form.get('id'));
-    announceChange();
+    announceChange('dismiss-run');
     response.writeHead(303, { location: '/', 'cache-control': 'no-store' });
     return response.end();
   }
@@ -670,7 +670,7 @@ async function route(request, response, open, start, land, exit, guard) {
     const run = registerRun({ repo, pid, session });
     // The session a Start opened is up, so a later press there is judged by liveness (L3).
     clearStarting(run.repo);
-    announceChange();
+    announceChange('run');
     // Registration is the one request only a plugin-enabled session makes, so it is the
     // one moment the daemon knows a human has started a pilot and may want to watch it
     // (D14). No page on `/events` means nobody is watching — a session parked in
@@ -714,7 +714,7 @@ async function route(request, response, open, start, land, exit, guard) {
     const { repo } = await readJsonBody(request);
     if (typeof repo !== 'string' || repo.trim() === '') throw new DeckRefusal('repo must be the path of the repository whose pilot session started');
     const released = releaseCoPilot(repo);
-    announceChange();
+    announceChange('started');
     return sendJson(response, 200, { released });
   }
   // The TaskStop hook's let-go of a stopped `pilot wait` (idle-listen S6): its body is `releaseWaits`, behind the bearer.
@@ -723,7 +723,7 @@ async function route(request, response, open, start, land, exit, guard) {
   if (isWrite && pathname === '/api/tool') {
     const { name, arguments: args } = await readJsonBody(request);
     const result = await runTool(name, args, abortWhenHungUp(response));
-    if (WRITING_TOOLS.has(name)) announceChange();
+    if (WRITING_TOOLS.has(name)) announceChange(`tool:${name}`); // a fixed tool name, never the request's text
     return sendJson(response, 200, result);
   }
 

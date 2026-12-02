@@ -36,7 +36,7 @@ function armWaitRepaints(items, announce) {
     if (!(at > now)) continue;
     waitTimers.set(item.id, setTimeout(() => {
       waitTimers.delete(item.id);
-      announce();
+      announce('crew-wait');
     }, at - now).unref());
   }
 }
@@ -75,6 +75,6 @@ export function settleCrew(announce) {
     step({ step: 'resolved', kind: item.kind, item: item.id, ticket: item.ticket, agent: 'deck' });
     closed += 1;
   }
-  if (closed > 0) announce();
+  if (closed > 0) announce('crew-settle');
   return closed;
 }

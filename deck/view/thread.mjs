@@ -80,7 +80,7 @@ export function seeThread(id, announce) {
   // The check reads the shared snapshot (press-read-once L1); the clear stays a write on its own fresh read.
   if (deckSnapshot().items.find((each) => each.id === id)?.notice === undefined) return;
   clearNotice(id);
-  announce();
+  announce('thread-seen');
 }
 
 export default ({ reads, query }) => (query.screen === 'thread' ? threadView(reads, query) : null);

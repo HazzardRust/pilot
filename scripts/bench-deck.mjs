@@ -268,6 +268,9 @@ async function pressBench(base, headers, chat, parses, hangups, { presses, gap }
     console.log(`press ${name}  press-to-refreshed median ${ms(median(times))}  max ${ms(Math.max(...times))}`);
   }
   console.log(`health max ${ms(health)}  parses/press main=${median(perPress)}  reply median ${ms(median(replies))}  (${presses} presses ${gap} ms apart)`);
+  // The change notices by source over the run (press-read-once S2): which sent, and which carried no store write.
+  const { notices } = await (await fetch(`${base}/api/health`, { signal: AbortSignal.timeout(30_000) })).json();
+  console.log(`notices ${JSON.stringify(notices ?? {})}`);
 }
 
 async function main() {

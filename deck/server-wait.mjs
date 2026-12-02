@@ -15,6 +15,7 @@ import { crewSeenAt, quietAt, watchAgents } from './agents.mjs';
 import { settleCrew } from './crew-settle.mjs';
 import { HANDOFF_ACK_MS, KIND_GATE2, KIND_HANDOFF, KIND_QUESTION, KIND_WALKTHROUGH, NOTE_SEPARATOR, PASS_KINDS, SIGN_OFF, isOpen, sameRepo } from './items.mjs';
 import { CONFLICT_TITLE } from './landing-replies.mjs';
+import { noteNotice } from './notice-tally.mjs';
 import { idleYellowOf, yieldsDue } from './lanes.mjs';
 import { PICKED_UP_MS, WORKING_MS } from './pilot-state.mjs';
 import {
@@ -359,7 +360,8 @@ export const parkedOn = (kind, itemId, repo) =>
  * from inside `waitForReplies`, each only on the call that actually marked a reply
  * delivered. Being called is the only thing a waiter can be waiting for.
  */
-function announceChange() {
+function announceChange(source) {
+  noteNotice(source);
   changes.emit(CHANGED_FOR_BROWSER);
   changes.emit(CHANGED_FOR_WAITER);
   armHandoffs();
@@ -391,7 +393,7 @@ function armHandoffs() {
     if (!(at > now)) continue;
     const fire = () => {
       handoffTimers.delete(item.id);
-      announceChange();
+      announceChange('handoff-unacknowledged');
     };
     handoffTimers.set(item.id, setTimeout(fire, at - now).unref());
   }
@@ -473,7 +475,7 @@ function armOneShots(timers, due, fire, failed) {
         failed(err, id, entry.key);
         return;
       }
-      announceChange();
+      announceChange('one-shot');
     };
     timers.set(id, { key: entry.key, timer: setTimeout(wake, Math.max(0, entry.at - Date.now())).unref() });
   };
@@ -598,7 +600,7 @@ export function armStateTimers(items, runs) {
     }
     const timer = setTimeout(() => {
       stateTimers.delete(key);
-      announceChange();
+      announceChange('state-timer');
     }, at - now).unref();
     stateTimers.set(key, { at, timer });
   };
@@ -606,9 +608,7 @@ export function armStateTimers(items, runs) {
   for (const run of runs) if (run?.lastSeenAt) arm(`write:${run.id}`, run.lastSeenAt, WORKING_MS);
 }
 
-// The roster is the one thing that changes without a write, so it announces
-// itself: an agent arriving, and the clock finding one that has stopped calling
-// tools (L9). The heartbeats in between change nothing and say nothing.
+// The roster changes without a write, so it announces itself, naming each source (L9; press-read-once S2).
 watchAgents(announceChange);
 
 /**
@@ -618,7 +618,7 @@ watchAgents(announceChange);
  * over: the store knows what to write down, not what has been handed to anybody.
  */
 function handOff(replies, kind) {
-  if (markDelivered(replies, kind)) announceChange();
+  if (markDelivered(replies, kind)) announceChange('handoff-read');
 }
 
 /**
@@ -784,7 +784,7 @@ function fallbackFor(repo) {
       const seqs = due.overdue.filter((reply) => reply.itemId === id).map((reply) => reply.seq);
       if (fallBack(id, seqs) !== null) taken.add(id);
     }
-    if (taken.size) queueMicrotask(announceChange);
+    if (taken.size) queueMicrotask(() => announceChange('fallback'));
     return due.overdue
       .filter((reply) => taken.has(reply.itemId))
       .map((reply) => ({ ...reply, fallback: unheard.has(reply.seq) ? `unheard by ${reply.owner}` : fellBackNote(reply.owner) }));
