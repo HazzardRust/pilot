@@ -14,8 +14,8 @@
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-idle-session-start-s1"
     }
   ],
-  "next": "S1 pushed at 99650331, reviewer APPROVE. Run pilot integrate in C:\\Users\\jrylk\\Projects\\pilot-feat-idle-session-start, then pilot checks <sha7> --wait, then pilot integrate --trial and post gate2 (short path: Verdict line per slice, Gate line; surface false). ADR file is NNNN, numbered at landing.",
-  "updatedAt": "2026-12-02T05:50:14.083Z",
+  "next": "Gate 2 itm_e55953c6419e posted (PR #183, 2e78b99f, CI green, trial clean); ticket concluding. On the user's Sign off press: spawn pilot-lander briefed with itm_e55953c6419e; on its report due line reply Findings: on the closing report (short path, no principles pass). ADR NNNN-idle-session-start.md to be numbered at landing; NNNN also in deck/listen-idle.mjs comments and test header.",
+  "updatedAt": "2026-12-02T06:20:18.763Z",
   "friction": [
     {
       "agent": "problem-analyst",
@@ -83,6 +83,28 @@
       "agent": "implementer",
       "what": "Git Bash rewrote a leading /api/ argument into C:/Program Files/Git/api/",
       "evidence": "implementer report, one retry"
+    },
+    {
+      "kind": "drain",
+      "what": "pilot waited on CI in the foreground to satisfy the Stop hook's idle-yellow notice; two user deck replies were delayed about 10 minutes",
+      "size": 10
+    },
+    {
+      "agent": "pilot",
+      "what": "gate2 post refused twice: checks must be one line; pr must be #n, not a bare number",
+      "evidence": "deck_post errors on itm_e55953c6419e's first two attempts",
+      "size": 2
+    }
+  ],
+  "tests": [
+    {
+      "where": "integrate",
+      "branch": "feat/idle-session-start",
+      "sha": "eac78110fd103d75e759dc419d4f97635e184a96",
+      "scope": "full suite: selection is 37768 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 9.12,
+      "at": "2026-12-02T05:59:36.240Z"
     }
   ]
 }
