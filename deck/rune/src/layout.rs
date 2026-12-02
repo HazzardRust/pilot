@@ -332,7 +332,8 @@ fn icon_item(
     let t = tok::theme(dark);
     let mut item = theme::control(el(), dark)
         .key(format!("icon-{name}"))
-        .size(size::icon_bar, size::icon_bar)
+        // As wide as the bar leaves inside its `RING_ROOM` inset, so the ring clears the window's edge.
+        .size(size::icon_bar - 2.0 * theme::RING_ROOM, size::icon_bar)
         .center()
         .role("button")
         .label(label)
@@ -349,7 +350,8 @@ fn icon_item(
             el().key(format!("icon-{name}-marker"))
                 .w(space::s2)
                 .h_full()
-                .pin(Some(space::s0), Some(space::s0), None, Some(space::s0))
+                // Out over the bar's inset, so it stays flush with the window's edge.
+                .pin(Some(-theme::RING_ROOM), Some(space::s0), None, Some(space::s0))
                 .fill(theme::roles(dark).primary),
         );
     }
@@ -358,7 +360,8 @@ fn icon_item(
         item = item.child(
             icon_badge(count, dark)
                 .key(format!("icon-{name}-count"))
-                .pin(None, Some(space::s2), Some(space::s2), None),
+                // `s2` in from the bar's corner, as before the bar inset its items.
+                .pin(None, Some(space::s2), Some(space::s2 - theme::RING_ROOM), None),
         );
     }
     item
@@ -451,11 +454,15 @@ fn pane(
             col()
                 .w_full()
                 .padding(space::pad)
+                // The pane's inset is taken off the sides, so the contents keep their place.
+                .px(space::pad - theme::RING_ROOM)
                 .child(content(s, name, cx)),
         );
+    // The pane clips, so it insets its sides by `RING_ROOM` and its heading's ring draws whole (L4).
     let mut pane = col()
         .key(format!("panel-{name}"))
         .w_full()
+        .px(theme::RING_ROOM)
         .clip_soft(space::s0);
     if !open {
         body = body.h(space::s0);
@@ -520,6 +527,8 @@ fn left_side(s: &State, cx: &mut Cx<State>) -> El {
                 .key("icon-bar")
                 .w(size::icon_bar)
                 .h_full()
+                // The pill rule (L4): the window's edge is a clip, so the bar insets its items.
+                .px(theme::RING_ROOM)
                 .pt(space::s7 - (size::icon_bar - size::icon) / 2.0),
             |bar, &panel| {
                 let (name, ..) = panel;
