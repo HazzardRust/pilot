@@ -1,11 +1,13 @@
-//! The right strip, as the page's (`renderEverything`, `deck/ui/render-strip.mjs`): the Open/All
-//! toggle, Create (a name, then a confirm that names the deck), Start or Resume and Close on an ended
-//! tab, each confirmed in place, and Weekly alerts. Every press posts the form the page's control
-//! posts (`DeckAction`); the repository is the view's, never built here, and no process is started
-//! from Rust: Start asks the daemon, which owns the start and its guard.
+//! The ⋯ menu (rune-polish S7), the page's right strip (`renderEverything`,
+//! `deck/ui/render-strip.mjs`) in a popover under the tab row's ⋯: the Open/All toggle, Create (a
+//! name, then a confirm that names the deck), Start or Resume and Close on an ended tab, each
+//! confirmed in place, and Weekly alerts. Every press posts the form the page's control posts
+//! (`DeckAction`); the repository is the view's, never built here, and no process is started from
+//! Rust: Start asks the daemon, which owns the start and its guard. The items screen has no button
+//! here (A7): `--open screen=items` reaches it.
 
 use crate::theme::type_;
-use rune::{Cx, El, Key, TextEdit, col, row, text, text_input};
+use rune::{Align, Cx, El, Key, Side, TextEdit, col, row, text, text_input, tok};
 use serde::Deserialize;
 
 use crate::act::{self, Acted, Pending};
@@ -24,6 +26,8 @@ pub enum Ask {
 
 #[derive(Debug, Default)]
 pub struct Local {
+    /// The ⋯ menu shows: closed by Escape, a press outside, or a press inside that posts.
+    pub open: bool,
     /// Create's name, while Create is open.
     pub naming: Option<TextEdit>,
     /// Create's second step: the name is checked and the confirm is showing.
@@ -58,18 +62,9 @@ struct Alerts {
     weekly: bool,
 }
 
-/// The way to the items page, with the open queue's count; `here` on that page, where it leads back.
-#[derive(Debug, Deserialize)]
-struct Items {
-    count: usize,
-    here: bool,
-}
-
 #[derive(Debug, Deserialize)]
 struct Strip {
     all: bool,
-    #[serde(default)]
-    items: Option<Items>,
     #[serde(default)]
     tab: Option<Tab>,
     #[serde(default)]
@@ -113,31 +108,31 @@ impl Local {
         })
     }
 
-    /// Cancel, or Escape: Create closes and any ask is taken back.
+    /// Cancel, or Escape inside Create or an ask: Create closes and any ask is taken back; the
+    /// menu stays open.
     pub fn cancel(&mut self) {
-        *self = Local::default();
+        *self = Local {
+            open: self.open,
+            ..Local::default()
+        };
     }
 }
 
-/// Open/All: the page's toggle link, the same screen with `all` flipped.
-pub fn toggle(s: &mut State) {
-    let query = Query {
-        all: !s.query.all,
-        ..s.query.clone()
+/// ⋯ pressed: the menu opens, or closes with anything half done in it.
+pub fn menu(s: &mut State) {
+    let open = !s.regions.strip.open;
+    s.regions.strip = Local {
+        open,
+        ..Local::default()
     };
-    go(s, query);
 }
 
-/// Items: the items page, or from it the home screen of the scope it was left from.
-pub fn items_page(s: &mut State) {
-    let screen = if s.query.screen == "items" {
-        "home"
-    } else {
-        "items"
-    };
+/// Open/All: the page's toggle link, the same screen with `all` flipped. The choice closes the menu
+/// and drops anything half done in it.
+pub fn toggle(s: &mut State) {
+    s.regions.strip = Local::default();
     let query = Query {
-        screen: screen.into(),
-        id: None,
+        all: !s.query.all,
         ..s.query.clone()
     };
     go(s, query);
@@ -158,6 +153,7 @@ fn session_key(ask: Ask) -> &'static str {
 /// Create's confirm: posts through `act::send`; the answer comes back through `answered`.
 pub fn create(s: &mut State, repo: &str) {
     if let Some(action) = s.regions.strip.confirm(repo) {
+        s.regions.strip.open = false;
         act::send(&mut s.pending, CREATE, action);
     }
 }
@@ -173,6 +169,7 @@ pub fn session(s: &mut State, ask: Ask, repo: &str) {
         return;
     }
     local.asking = None;
+    local.open = false;
     let action = match ask {
         Ask::Start => DeckAction::StartSession { repo: repo.into() },
         Ask::Close => DeckAction::RemoveDeck { repo: repo.into() },
@@ -181,8 +178,23 @@ pub fn session(s: &mut State, ask: Ask, repo: &str) {
 }
 
 /// The deck's answer to a write sent from here. Create taken: the new thread is the next screen;
-/// refused, the name stays beside the deck's words. A Close taken goes to the overview.
+/// refused, the name stays beside the deck's words. A Close taken goes to the overview. The press
+/// closed the menu; a refusal opens it again, so its words are read where they were asked.
 pub fn answered(s: &mut State, key: &str, acted: &Result<Acted>) {
+    answer(s, key, acted);
+    let ours = [
+        CREATE,
+        ALERTS,
+        session_key(Ask::Start),
+        session_key(Ask::Close),
+    ]
+    .contains(&key);
+    if ours && s.regions.strip.refused.is_some() {
+        s.regions.strip.open = true;
+    }
+}
+
+fn answer(s: &mut State, key: &str, acted: &Result<Acted>) {
     let ask = [Ask::Start, Ask::Close]
         .into_iter()
         .find(|ask| session_key(*ask) == key);
@@ -258,6 +270,17 @@ fn button(label: &str, key: &str, look: Look, off: bool, dark: bool) -> El {
     }
 }
 
+/// Escape inside Create or an ask takes that back and keeps the menu open; it runs before the
+/// modal's own Escape, which closes the menu once nothing is half done.
+fn back_out(s: &mut State, ev: &rune::KeyEvent, _: &mut rune::Tx) -> bool {
+    let local = &mut s.regions.strip;
+    let back = matches!(ev.key, Key::Escape) && (local.naming.is_some() || local.asking.is_some());
+    if back {
+        local.cancel();
+    }
+    back
+}
+
 /// A boxed group, the page's popout (`form.confirm`, deck.css:841): a hairline round it, 8 px in.
 fn boxed(dark: bool) -> El {
     col()
@@ -268,11 +291,21 @@ fn boxed(dark: bool) -> El {
         .radius(theme::radius::button)
 }
 
-pub fn draw(v: &serde_json::Value, local: &Local, pending: &Pending, cx: &mut Cx<State>) -> El {
+/// The menu's popover under ⋯ (`menu-toggle`, `tabs::draw`), its right edge on ⋯'s; `None` while
+/// closed, or on a screen whose strip it cannot read. Attach it at the root, after the tab row, so it
+/// draws over the centre. It holds focus while open (rune's `modal`): Escape inside Create or an ask
+/// takes that back first, the next Escape or a press outside closes the menu, and focus returns to ⋯.
+pub fn draw(
+    v: &serde_json::Value,
+    local: &Local,
+    pending: &Pending,
+    cx: &mut Cx<State>,
+) -> Option<El> {
+    if !local.open {
+        return None;
+    }
     // No strip on this screen, or a view it cannot read: nothing, rather than taking the window down.
-    let Ok(strip) = Strip::deserialize(v) else {
-        return rune::el();
-    };
+    let strip = Strip::deserialize(v).ok()?;
     let dark = cx.system_dark();
     let (r, k) = (theme::roles(dark), theme::tokens(dark));
     let btn = |label: &str, key: &str, look: Look| button(label, key, look, false, dark);
@@ -291,16 +324,9 @@ pub fn draw(v: &serde_json::Value, local: &Local, pending: &Pending, cx: &mut Cx
         .key("strip")
         .items_stretch()
         // One column: every control the same width, on the grid, a stack with no floating gaps.
-        .w(WIDTH)
+        .w(WIDTH + 2.0 * space::s3)
         .gap(space::s3)
-        .on_key(|s: &mut State, ev: &rune::KeyEvent, _: &mut rune::Tx| {
-            let local = &mut s.regions.strip;
-            let open = local.naming.is_some() || local.asking.is_some();
-            if matches!(ev.key, Key::Escape) && open {
-                local.cancel();
-            }
-            matches!(ev.key, Key::Escape) && open
-        })
+        .on_key(back_out)
         .child(
             btn(
                 if strip.all { "All" } else { "Open" },
@@ -309,14 +335,6 @@ pub fn draw(v: &serde_json::Value, local: &Local, pending: &Pending, cx: &mut Cx
             )
             .on_press(toggle),
         );
-    if let Some(items) = &strip.items {
-        let label = if items.here {
-            "Back".to_string()
-        } else {
-            format!("Items {}", items.count)
-        };
-        out = out.child(btn(&label, "strip-items", Look::Quiet).on_press(items_page));
-    }
 
     // Create: the tab's repository, or on the overview the deck the confirm has chosen.
     let repos = strip.create.repos.unwrap_or_default();
@@ -330,7 +348,10 @@ pub fn draw(v: &serde_json::Value, local: &Local, pending: &Pending, cx: &mut Cx
             making = making.child(btn("Create", "strip-create", Look::Quiet).on_press(
                 |s: &mut State| {
                     s.regions.strip.cancel();
-                    s.regions.strip.naming = Some(TextEdit::default());
+                    // The name field takes focus as it shows, so Escape reaches Create's own key.
+                    let mut edit = TextEdit::default();
+                    edit.focused = true;
+                    s.regions.strip.naming = Some(edit);
                 },
             ));
         }
@@ -349,6 +370,8 @@ pub fn draw(v: &serde_json::Value, local: &Local, pending: &Pending, cx: &mut Cx
                         .on_edit(|s: &mut State| {
                             s.regions.strip.naming.get_or_insert_with(TextEdit::default)
                         })
+                        // A focused field's keys skip the column's `on_key`.
+                        .on_input_key(back_out)
                         .padding(space::pad)
                         .fill(k.rule),
                 )
@@ -454,8 +477,20 @@ pub fn draw(v: &serde_json::Value, local: &Local, pending: &Pending, cx: &mut Cx
     if !pending.is_sent(ALERTS) {
         // Taken, the live reader brings the flipped switch; refused, `answered` says the deck's words.
         alerts = alerts.on_press(move |s: &mut State| {
+            // Closes the menu and drops a half-done Create or ask, so a refusal reopens it clean.
+            s.regions.strip = Local::default();
             act::send(&mut s.pending, ALERTS, DeckAction::Alerts { weekly: !on });
         });
     }
-    out.child(alerts)
+    // The popover's surface: the page's own fill, so nothing under it shows through, and a hairline.
+    Some(
+        out.child(alerts)
+            .padding(space::s3)
+            .fill(tok::theme(dark).bg)
+            .border(1.0, k.rule)
+            .radius(theme::radius::button)
+            .anchored("menu-toggle", Side::Bottom, Align::End, space::s2)
+            .modal(true, |s: &mut State| s.regions.strip = Local::default())
+            .focus_return("menu-toggle"),
+    )
 }
