@@ -136,6 +136,7 @@ Width 5; longest stem 3
 | S7 The right column becomes a ⋯ menu | 7, 8 | `deck/rune/src/regions/strip.rs`, `deck/rune/src/layout.rs`, `deck/rune/src/regions/tabs.rs`, `deck/rune/tests/deck/strip.rs` | – | rust | [S7](slices/S7.md) |
 | S8 Tabs look like VS Code's; thinner card ribbon | 9, 16 | `deck/rune/src/regions/tabs.rs`, `deck/rune/theme.json`, `deck/rune/tests/deck/header.rs`, `deck/rune/src/regions/queue.rs`, `deck/rune/tests/deck/queue.rs` | S5 (`theme.rs` tokens), S7 (`tabs.rs`) | rust | [S8](slices/S8.md) |
 | S9 Inline titles are thread links | 12 | `deck/view/thread.mjs`, `deck/view/notifications.mjs`, `deck/archive-detail.mjs`, `deck/rune/src/theme.rs`, `deck/rune/tests/deck/thread.rs`, `deck/test/view-thread.test.mjs` | S6 (`thread.mjs`, `view-thread.test.mjs`), S5 (`theme.rs`, `tests/deck/thread.rs`) | typescript, rust | [S9](slices/S9.md) |
+| S10 The side area and icon bar keep ring room (added) | 11 | `deck/rune/src/layout.rs`, `deck/rune/tests/deck/nav.rs` | S5, S7 | rust | [S10](slices/S10.md) |
 
 Lanes: at most 5 at once (the yellow budget is 8 with the co-pilot); width 5 fits. Ready first: S1, S2, S3, S6, S7, by risk S3 (two processes), S7 (layout), S2, S6, S1.
 
@@ -160,4 +161,5 @@ Human step: the installed 0.9.13 will not refresh at the same version, so the us
 | S7 | planned | | | | – | 7, 8 |
 | S8 | planned | | | | S5, S7 | 9, 16 |
 | S9 | planned | | | | S6, S5 | 12 |
+| S10 | planned (added) | | | | S5, S7 | 11 |
 | rune-polish | planned | feat/rune-polish | | | S1-S9 | 1-16 |
