@@ -67,7 +67,7 @@ test('from a complete checkout answers it', (t) => {
 test('the CLI refuses and names why', async (t) => {
   const store = tempDeck(t);
   const port = await freePort();
-  const env = { ...process.env, PILOT_DECK_PORT: String(port), PILOT_DECK_DIR: store, PILOT_DECK_NO_OPEN: '1' };
+  const env = { ...process.env, PILOT_DECK_PORT: String(port), PILOT_DECK_DIR: store, PILOT_DECK_NO_OPEN: '1', PILOT_RUNE_NO_FETCH: '1' };
   const deck = (...args) => spawnSync(process.execPath, [path.join(ROOT, 'bin', 'pilot.mjs'), 'deck', ...args], { env, encoding: 'utf8' });
 
   const refused = deck('--from', aCheckout(t, { sdk: false }));
@@ -87,7 +87,7 @@ test('a deck already up is never claimed as the dir', async (t) => {
   });
   await new Promise((resolve) => server.listen(port, '127.0.0.1', resolve));
   t.after(() => new Promise((resolve) => (server.closeAllConnections(), server.close(() => resolve()))));
-  const env = { ...process.env, PILOT_DECK_PORT: String(port), PILOT_DECK_DIR: store, PILOT_DECK_NO_OPEN: '1' };
+  const env = { ...process.env, PILOT_DECK_PORT: String(port), PILOT_DECK_DIR: store, PILOT_DECK_NO_OPEN: '1', PILOT_RUNE_NO_FETCH: '1' };
 
   // Async, so the stand-in in this process can answer the CLI's probe.
   const refused = await promisify(execFile)(process.execPath, [path.join(ROOT, 'bin', 'pilot.mjs'), 'deck', '--from', aCheckout(t)], { env })

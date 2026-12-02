@@ -88,9 +88,12 @@ const usage = () => `pilot — the deck for piloted runs
                  and a port where a deck already answers
   pilot deck --foreground
                  serve it in this terminal until Ctrl-C, for debugging
-  pilot deck --scratch [--port N] [--seed-run <run.json>]
+  pilot deck --scratch [--port N] [--seed-run <run.json>] [--seed-store <bundle>]
                  start an agent's own deck on a free port (or N) with its store under the
                  temp directory, never the user's, showing that run record if named;
+                 --seed-store starts it on a copy of a \`pilot store export\` bundle's store,
+                 checked as an import checks it, its landings in flight read interrupted;
+                 its items still name the real repos, so a press there acts on them;
                  prints its url, pid, dir and open file
   pilot deck --stop <pid>
                  stop a scratch deck by the pid --scratch printed and remove its dir;
@@ -350,14 +353,14 @@ export async function run(argv, deps) {
   if (command === 'deck' && flag === '--scratch') {
     const opts = {};
     for (let i = 2; i < argv.length; i += 2) opts[argv[i]] = argv[i + 1];
-    const { '--port': portArg, '--seed-run': seedFile, ...extra } = opts;
+    const { '--port': portArg, '--seed-run': seedFile, '--seed-store': storeFile, ...extra } = opts;
     const port = Number(portArg);
     const badPort = portArg !== undefined && (!Number.isInteger(port) || port < 1 || port > 65535);
-    if (argv.length % 2 || Object.keys(extra).length || badPort || seedFile === '') {
-      return refuse('usage: pilot deck --scratch [--port N] [--seed-run <run.json>]\n');
+    if (argv.length % 2 || Object.keys(extra).length || badPort || seedFile === '' || storeFile === '') {
+      return refuse('usage: pilot deck --scratch [--port N] [--seed-run <run.json>] [--seed-store <bundle>]\n');
     }
     try {
-      const deck = await startScratch({ port: portArg === undefined ? undefined : port, seedRun: seedFile });
+      const deck = await startScratch({ port: portArg === undefined ? undefined : port, seedRun: seedFile, seedStore: storeFile });
       console.log(`url ${deck.url}\npid ${deck.pid}\ndir ${deck.dir}\nopen ${deck.open}`);
     } catch (err) {
       return refuse(`pilot deck --scratch: ${err.message}\n`);
@@ -415,7 +418,7 @@ export async function run(argv, deps) {
     for (let tries = 0; up && tries < 20 && !existsSync(openFile()); tries += 1) await new Promise((r) => setTimeout(r, 100));
     // Where the Rune deck is built, or its pinned binary verifies, it is what opens (rune-deck-ui A2; prebuilt-rune L4);
     // `deps.root` is a test's package root and `deps.get` its stub. Only this verb downloads (A6), and only once the deck is up.
-    const host = { platform: hostPlatform(), arch: process.arch, version: PLUGIN_VERSION, run: deps?.run ?? defaultRun };
+    const host = { platform: hostPlatform(), arch: process.arch, version: PLUGIN_VERSION, run: deps?.run ?? defaultRun, noFetch: process.env.PILOT_RUNE_NO_FETCH === '1' };
     const state = up ? await ensureRune(deps?.root ?? PACKAGE_ROOT, host, deps?.get ?? defaultGet) : {};
     if (state.line) process.stderr.write(`${state.line}\n`);
     const rune = state.file;

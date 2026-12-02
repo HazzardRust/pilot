@@ -4,16 +4,19 @@
  * stops what it starts by its pid; nothing here touches 4321 or the user's home (L7).
  */
 import { spawnSync } from 'node:child_process';
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { fileURLToPath } from 'node:url';
+import zlib from 'node:zlib';
 
 import './no-open.mjs';
 import { bearer } from '../../hooks/lib/deck-secret.js';
 import { startScratch, stopScratch } from '../scratch.mjs';
+import { packBundle } from '../store-bundle.mjs';
 
 const CLI = fileURLToPath(new URL('../../bin/pilot.mjs', import.meta.url));
 
@@ -90,6 +93,147 @@ test('a record the deck refuses leaves no deck running', (t) => {
   const { run, left } = seedCli(t, { ...recordIn(path.join(os.tmpdir(), 'x')), slices: 'not rows' });
   assert.equal(run.status, 1, run.stdout);
   assert.match(run.stderr, /\/api\/tool answered 4\d\d/);
+  assert.equal(run.stdout, '');
+  assert.deepEqual(left, []);
+});
+
+/**
+ * `--seed-store <bundle>` (debugging-workflow S3): a store with three items, made by a scratch deck's own API, copied
+ * whole into `store` (which outlives that deck), and packed by `packBundle`, the writer `pilot store export` uses.
+ */
+async function exportedStore(t, { withRun = false } = {}) {
+  const source = await startScratch();
+  const titles = ['First', 'Second', 'Third'];
+  try {
+    for (const title of titles) {
+      const response = await fetch(`${source.url}/api/tool`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', ...bearer(source.dir) },
+        body: JSON.stringify({ name: 'deck_post', arguments: { kind: 'question', title, body: `${title} body` } }),
+        signal: AbortSignal.timeout(5000),
+      });
+      assert.equal(response.status, 200, await response.text());
+    }
+    if (withRun) {
+      const registered = await fetch(`${source.url}/api/runs`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', ...bearer(source.dir) },
+        body: JSON.stringify({ repo: tempDir(t, 'pilot-seed-repo-'), pid: source.pid }),
+        signal: AbortSignal.timeout(5000),
+      });
+      assert.equal(registered.status, 200, await registered.text());
+    }
+    const store = tempDir(t, 'pilot-seed-store-');
+    fs.cpSync(source.dir, store, { recursive: true });
+    const file = path.join(tempDir(t, 'pilot-seed-bundle-'), 'store.pilot-store');
+    fs.writeFileSync(file, packBundle(store).bytes);
+    return { store, file, titles };
+  } finally {
+    await stopScratch(source.pid);
+  }
+}
+
+test('a seeded scratch deck serves the bundle\'s items', async (t) => {
+  const { file, titles } = await exportedStore(t);
+  const deck = await startScratch({ seedStore: file });
+  t.after(() => stopScratch(deck.pid));
+  const { items } = await getJson(deck, '/api/items');
+  assert.deepEqual(items.map((item) => item.title).sort(), [...titles].sort());
+});
+
+/** Each path under `dir` that a call on node:fs names while `run` runs. */
+async function pathsTouched(dir, run) {
+  const touched = [];
+  const under = (arg) => (typeof arg === 'string' || arg instanceof URL) && path.resolve(String(arg instanceof URL ? fileURLToPath(arg) : arg)).startsWith(path.resolve(dir));
+  const names = Object.keys(fs).filter((name) => typeof fs[name] === 'function' && /^[a-z]/.test(name));
+  const original = new Map(names.map((name) => [name, fs[name]]));
+  for (const name of names) {
+    fs[name] = function watched(...args) {
+      if (args.slice(0, 2).some(under)) touched.push(`${name} ${args[0]}`);
+      return original.get(name).apply(this, args);
+    };
+  }
+  try {
+    return { result: await run(), touched };
+  } finally {
+    for (const [name, fn] of original) fs[name] = fn;
+  }
+}
+
+const sha256 = (file) => crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
+
+test('the live store is never read or written', async (t) => {
+  const { store, file } = await exportedStore(t);
+  const live = path.join(store, 'deck.json');
+  const before = { sha: sha256(live), mtime: fs.statSync(live).mtimeMs };
+  // The spy sees a read of the store when there is one.
+  assert.notDeepEqual((await pathsTouched(store, () => fs.readFileSync(live))).touched, []);
+  const was = process.env.PILOT_DECK_DIR;
+  process.env.PILOT_DECK_DIR = store;
+  t.after(() => (was === undefined ? delete process.env.PILOT_DECK_DIR : (process.env.PILOT_DECK_DIR = was)));
+  const { result: deck, touched } = await pathsTouched(store, () => startScratch({ seedStore: file }));
+  t.after(() => stopScratch(deck.pid));
+  assert.notEqual(path.resolve(deck.dir), path.resolve(store));
+  assert.deepEqual(touched, []);
+  assert.ok(fs.existsSync(path.join(deck.dir, 'deck.json')));
+  assert.deepEqual({ sha: sha256(live), mtime: fs.statSync(live).mtimeMs }, before);
+});
+
+/** `pilot deck --scratch --seed-store` on the bundle `bytes`, its temp dir its own so a deck it left shows there. */
+function seedStoreCli(t, bytes) {
+  const file = path.join(tempDir(t, 'pilot-seed-badstore-'), 'store.pilot-store');
+  fs.writeFileSync(file, bytes);
+  const tmp = tempDir(t, 'pilot-seed-tmp-');
+  const run = spawnSync(process.execPath, [CLI, 'deck', '--scratch', '--seed-store', file], {
+    encoding: 'utf8',
+    env: { ...process.env, PILOT_DECK_DIR: tmp, TEMP: tmp, TMP: tmp, TMPDIR: tmp },
+    timeout: 20_000,
+    windowsHide: true,
+  });
+  return { run, left: fs.readdirSync(tmp) };
+}
+
+test('a corrupt bundle starts nothing', (t) => {
+  const { run, left } = seedStoreCli(t, Buffer.from('not a gzipped bundle'));
+  assert.equal(run.status, 1, run.stdout);
+  assert.match(run.stderr, /\bgzip:/);
+  assert.equal(run.stdout, '');
+  assert.deepEqual(left, []);
+});
+
+/** The bundle at `file` with `edit` applied to its opened document and every entry hashed again, as a hostile one would be. */
+function rewritten(file, edit) {
+  const doc = JSON.parse(zlib.gunzipSync(fs.readFileSync(file)).toString('utf8'));
+  edit(doc);
+  for (const [name, text] of Object.entries(doc.entries)) doc.manifest.entries[name] = crypto.createHash('sha256').update(text, 'utf8').digest('hex');
+  return zlib.gzipSync(JSON.stringify(doc));
+}
+
+// `deck.json` from before the machine split may still name a run's pid, and the deck reads it (store-codec fromStored).
+test("a bundle naming a live pid gives the scratch deck no live run, so it never reaps the user's waits", async (t) => {
+  const { file } = await exportedStore(t, { withRun: true });
+  const bytes = rewritten(file, (doc) => {
+    const deck = JSON.parse(doc.entries['deck.json']);
+    assert.equal(deck.runs.length, 1);
+    deck.runs =deck.runs.map((run) => ({ ...run, pid: process.pid, session: 'planted', lastSeenAt: new Date().toISOString() }));
+    doc.entries['deck.json'] = JSON.stringify(deck);
+  });
+  const planted = path.join(tempDir(t, 'pilot-seed-planted-'), 'store.pilot-store');
+  fs.writeFileSync(planted, bytes);
+  const deck = await startScratch({ seedStore: planted });
+  t.after(() => stopScratch(deck.pid));
+  const { runs } = await getJson(deck, '/api/runs?live=1');
+  assert.equal(runs.length, 0, JSON.stringify(runs));
+});
+
+test('a bundle with a path-escaping entry starts nothing', async (t) => {
+  const { file } = await exportedStore(t);
+  const bytes = rewritten(file, (doc) => {
+    doc.entries['../escaped.json'] = '{}';
+  });
+  const { run, left } = seedStoreCli(t, bytes);
+  assert.equal(run.status, 1, run.stdout);
+  assert.match(run.stderr, /\bentry: "\.\.\/escaped\.json" is not one a bundle may carry/);
   assert.equal(run.stdout, '');
   assert.deepEqual(left, []);
 });

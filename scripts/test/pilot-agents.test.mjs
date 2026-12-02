@@ -37,6 +37,7 @@ const CREW = [
   'pilot-fundamentalist',
   'pilot-qa',
   'pilot-teacher',
+  'pilot-problem-analyst',
 ];
 
 /** Slice 8's toolbox: the children a crew agent is allowed to spawn. */
@@ -227,6 +228,50 @@ test("the pilot's tools field grants deck_ticket", () => {
   for (const name of CREW.filter((agent) => agent !== 'pilot' && agent !== 'pilot-architect')) {
     assert.ok(!grantsMcp(tools(name), 'mcp__plugin_pilot_deck__deck_ticket'), `agents/${name}.md is granted deck_ticket`);
   }
+});
+
+// debugging-workflow S5 (spec 13, L2): the analyst preloads its method, and its children are
+// four read-only kinds, none of which spawns.
+test('the problem analyst preloads problem-analysis and spawns only its four read-only children', () => {
+  const analyst = agentSource('pilot-problem-analyst');
+  assert.equal(fieldOf(analyst, 'model'), 'opus');
+  assert.match(fieldOf(analyst, 'skills') ?? '', /\bproblem-analysis\b/);
+  assert.deepEqual(
+    spawnableTypes('pilot-problem-analyst').sort(),
+    ['Explore', 'pilot:code-explorer', 'pilot:docs-lookup', 'pilot:pilot-explorer'],
+  );
+  // Its Confirm step loads diagnosing-bugs with the Skill tool, which a tools list without
+  // `Skill` silently withholds (QA saw 0 Skill calls in 3 live runs).
+  const tools = fieldOf(analyst, 'tools').split(',').map((entry) => entry.trim());
+  assert.ok(tools.includes('Skill'), 'agents/pilot-problem-analyst.md must grant the Skill tool');
+});
+
+// debugging-workflow Gate 2 finds: when every cause fails the IS / IS NOT table twice, the
+// concern ends with no cause, and that message carries a ranked strategies table.
+test('problem-analysis bounds the return to Specify and ends a no-cause concern with ranked strategies', () => {
+  const skill = read('skills/problem-analysis/SKILL.md');
+  const causes = /## Causes\n([\s\S]*?)(?=\n## )/.exec(skill);
+  assert.ok(causes, 'the skill needs a ## Causes section');
+  const text = causes[1].replace(/\s+/g, ' ');
+  assert.match(text, /second time/, 'the return to Specify is bounded to one');
+  assert.match(text, /no cause/, 'and ends the concern with no cause');
+  assert.match(text, /IS \/ IS NOT rows/, 'listing the rows each cause fails to explain');
+  const confirm = /## Confirm\n([\s\S]*?)(?=\n## )/.exec(skill);
+  assert.ok(confirm, 'the skill needs a ## Confirm section');
+  const end = confirm[1].replace(/\s+/g, ' ');
+  assert.match(end, /Only when a concern ends with no confirmed cause after the normal steps/, 'the trigger');
+  assert.match(end, /strategies table: at least 3/, 'at least 3 strategies');
+  assert.match(
+    end,
+    /strategy; likelihood it works; what it finds if it works; cost to run, time first, then tokens, machine/,
+    'the columns, in order',
+  );
+  assert.match(end, /Rank by return, likelihood times what it finds over that cost, best first/, 'ranked by return');
+  assert.match(end, /A concern whose cause is confirmed gets none, and it is never a first step/, 'never routine');
+  assert.match(end, /post no ticket/, 'the analyst posts no ticket');
+  assert.match(read('agents/pilot-problem-analyst.md').replace(/\s+/g, ' '), /`no cause:` with .*strategies table/);
+  const pilotText = /## A problem goes to the analyst\n([\s\S]*?)(?=\n## )/.exec(read('agents/pilot.md'))?.[1].replace(/\s+/g, ' ');
+  assert.match(pilotText ?? '', /strategies table goes to the user as ticket proposals .* a row at a time in ranked order/, 'pilot.md offers the strategies a row at a time');
 });
 
 /**

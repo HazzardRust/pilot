@@ -255,11 +255,17 @@ const renderTabSummary = (name, count) =>
  * with none of the Notifications list's spacing (`deck.css` gives `.tickets-list` and
  * `.reports-list` the same row rule `.notice` already has).
  */
-const renderStandingPanel = (rows, none, listClass, after = '') =>
-  rows.length ? `<ol class="${listClass}">${rows.join('')}</ol>${after}` : `<p class="nobody">${none}</p>`;
+const renderStandingPanel = (rows, none, listClass, after = '', before = '') =>
+  rows.length ? `${before}<ol class="${listClass}">${rows.join('')}</ol>${after}` : `<p class="nobody">${none}</p>`;
 
 /** What the Closing reports panel says once this browser has hidden every row (`notifications.mjs`). */
 const ALL_HIDDEN = '<p class="nobody" data-all-hidden hidden>all hidden</p>';
+
+/**
+ * Hide all: every listed report off this browser's panel, as × is for one (`notifications.mjs`, A1).
+ * It heads the list as Mark all seen heads the notifications, so a long list never pushes it out of reach.
+ */
+const HIDE_ALL = '<div class="hide-all-bar" data-hide-reports><button type="button" class="mark-all">Hide all</button></div>';
 
 /** The name every ticket-making thread carries (ticket-making spec 1, 2; A6). */
 export const TICKET_MAKING_TITLE = 'Add';
@@ -589,7 +595,7 @@ function renderStrips(tab, tabs = [], items = [], { ticket: chosenId } = {}) {
         '</div>'
       : '',
     REPORTS_SUMMARY: renderTabSummary('Closing reports', openReports),
-    REPORTS: tab ? renderStandingPanel(reports.map(renderReportRow), 'no reports', 'reports-list', ALL_HIDDEN) : '',
+    REPORTS: tab ? renderStandingPanel(reports.map(renderReportRow), 'no reports', 'reports-list', ALL_HIDDEN, HIDE_ALL) : '',
     STATUS: panel('status'),
     AGENTS: panel('agents'),
   });

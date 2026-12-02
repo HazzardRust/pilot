@@ -34,7 +34,7 @@ import { privateDir } from '../hooks/lib/atomic-write.js';
 import { bearer } from '../hooks/lib/deck-secret.js';
 import { log, step } from '../hooks/lib/wrapper-log.js';
 
-const OPS = ['start', 'turn', 'cleared', 'unstarted', 'wake'];
+const OPS = ['start', 'turn', 'cleared', 'unstarted', 'wake', 'failed'];
 
 /** An item id as the deck mints it; nothing else reaches a file name or the mod's argv (A4). */
 const ITEM_ID = /^itm_[0-9a-f]{1,40}$/;
@@ -47,6 +47,12 @@ const MAX_ITEMS = 20;
 
 /** A loopback socket answers in single-digit milliseconds or not at all. */
 const REQUEST_TIMEOUT_MS = 1500;
+
+/**
+ * `turn`'s one deck read, which decides the clear: a busy deck answers it in seconds (handoff-mod-reasons spec 9,
+ * A2), and a read given up on is a hand-off left uncleared. Every other request keeps `REQUEST_TIMEOUT_MS`.
+ */
+const TURN_READ_TIMEOUT_MS = 5000;
 
 /** What this is willing to read from a deck it cannot vouch for. */
 const MAX_RESPONSE_CHARS = 2 * 1024 * 1024;
@@ -68,6 +74,13 @@ const CAUSES = {
   'no turn': 'no turn started within 60 s of the first prompt',
 };
 const UNSTARTED_WHY = ['refused', 'no turn'];
+
+/** What `failed` may be told (handoff-mod-reasons L1, L2): the one-shot look the mod got back as null, and how. */
+const FAILED_OPS = ['turn', 'cleared'];
+const FAILED_WHY = ['exited', 'unparsed', 'threw'];
+
+/** How recent another session's posted stamp must be for "this session posted no hand-off" to be said (A1). */
+const FOREIGN_POST_MS = 60 * 60 * 1000;
 
 /**
  * The fresh session's first prompt: the fixed literal, and the lander a press queued while the old session
@@ -96,7 +109,7 @@ function pickup(items, cwd) {
 }
 
 /** A request's own deadline. */
-const deadline = () => AbortSignal.timeout(REQUEST_TIMEOUT_MS);
+const deadline = (timeoutMs = REQUEST_TIMEOUT_MS) => AbortSignal.timeout(timeoutMs);
 
 /** A whole JSON body, or a refusal past `MAX_RESPONSE_CHARS`: the deck's port trusts any loopback caller. */
 async function bodyOf(response, what) {
@@ -119,12 +132,12 @@ function deckFetch(route, { headers, ...init }) {
  * The open threads, asked for **without** a `repo`: a read naming one marks the user's replies delivered
  * (`deck/server.mjs`) and would switch off the Stop gate. The join is made on the item's own `repo`.
  */
-async function openItems() {
+async function openItems({ timeoutMs = REQUEST_TIMEOUT_MS } = {}) {
   const response = await deckFetch('/api/tool', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ name: 'deck_read', arguments: { open: true, limit: MAX_ITEMS, messages: 'all' } }),
-    signal: deadline(),
+    signal: deadline(timeoutMs),
   });
   if (!response.ok) throw new Error(`the deck answered deck_read with ${response.status}`);
   const read = JSON.parse((await bodyOf(response, 'deck_read'))?.content?.[0]?.text ?? 'null');
@@ -199,17 +212,56 @@ function stampCleared(repo, now) {
   }
 }
 
+/** A `turn` that answers none, said in one line (handoff-mod-reasons spec 1). */
+function noClear(pid, why) {
+  log(`mod: no clear ${pid} (${why})`);
+  return none(why);
+}
+
+/**
+ * The other session that posted a hand-off under `FOREIGN_POST_MS` ago, newest first, or null (A1): a pid mismatch
+ * is the one "posted no hand-off" worth a line. Only the pid in the file name and its mtime are read.
+ */
+function foreignPost(pid, at) {
+  let newest = null;
+  try {
+    for (const name of fs.readdirSync(claimDir())) {
+      const other = /^posted-(\d+)\.stamp$/.exec(name)?.[1];
+      if (other === undefined || Number(other) === pid) continue;
+      const mtimeMs = fs.statSync(path.join(claimDir(), name)).mtimeMs;
+      if (mtimeMs <= at && at - mtimeMs < FOREIGN_POST_MS && (newest === null || mtimeMs > newest.mtimeMs)) newest = { pid: other, mtimeMs };
+    }
+  } catch {
+    // a claim directory that cannot be read is no evidence of a mismatch
+  }
+  return newest;
+}
+
 async function turn(repo, pid, { read, now }) {
   const posted = postedBy(pid); // asked first: a session that posted nothing reads nothing
-  if (!posted) return none('this session posted no hand-off');
   const at = now();
-  if (at - clearedAt(repo) < CLEAR_COOLDOWN_MS) return none('cleared less than 5 minutes ago'); // asked before the deck
-  const items = await read();
+  if (!posted) {
+    const other = foreignPost(pid, at);
+    if (!other) return none('this session posted no hand-off');
+    return noClear(pid, `this session posted no hand-off; session ${other.pid} posted one ${Math.round((at - other.mtimeMs) / 60_000)} min ago`);
+  }
+  if (at - clearedAt(repo) < CLEAR_COOLDOWN_MS) return noClear(pid, 'cleared less than 5 minutes ago'); // asked before the deck
+  const readStarted = now();
+  let items;
+  try {
+    items = await read();
+  } catch (cause) {
+    // A system code where there is one (ECONNREFUSED), else the error's name (TimeoutError, whose DOMException `code`
+    // is a legacy number); a plain Error says its message.
+    const code = cause?.cause?.code ?? cause?.code;
+    const what = typeof code === 'string' ? code : cause?.name && cause.name !== 'Error' ? cause.name : cause?.message ?? cause;
+    return noClear(pid, `the deck did not answer: ${what} after ${now() - readStarted} ms`);
+  }
   const handoff = pickup(items, repo);
-  if (!handoff) return none(`${posted} was closed before the turn ended`);
-  if (handoff.id !== posted) return none(`${posted} is superseded`); // the newer id is deck text, never echoed
-  if (laneMarked(handoff.id)) return none(`${handoff.id} is already picked up`);
-  if (!takeClaim(claimNameFor(handoff.id))) return none(`${handoff.id} is already cleared`);
+  if (!handoff) return noClear(pid, `${posted} was closed before the turn ended`);
+  if (handoff.id !== posted) return noClear(pid, `${posted} is superseded`); // the newer id is deck text, never echoed
+  if (laneMarked(handoff.id)) return noClear(pid, `${handoff.id} is already picked up`);
+  if (!takeClaim(claimNameFor(handoff.id))) return noClear(pid, `${handoff.id} is already cleared`);
   stampCleared(repo, at);
   return { act: 'clear', id: handoff.id };
 }
@@ -360,7 +412,12 @@ export async function look(op, args = {}, deps = {}) {
   const repo = args.repo ?? listeningRepo(process.cwd());
   const pid = ppid;
   if (op === 'start') return start(repo, pid);
-  if (op === 'turn') return turn(repo, pid, { read, now });
+  if (op === 'turn') {
+    // The read's own failure is already logged inside `turn`; a throw that gets here is from anywhere else in it.
+    return turn(repo, pid, { read: deps.read ?? (() => openItems({ timeoutMs: TURN_READ_TIMEOUT_MS })), now }).catch((cause) =>
+      noClear(pid, `the look threw: ${cause?.name ?? 'Error'}: ${String(cause?.message ?? cause).replace(/\s*\n\s*/g, ' ')}`));
+  }
+  if (op === 'failed') return failed(args.op, args.why);
   if (!ITEM_ID.test(args.id ?? '')) return none(`${op} needs an item id`);
   if (op === 'cleared') return cleared(repo, pid, args.id, read, settleMs);
   if (op === 'unstarted' && UNSTARTED_WHY.includes(args.why)) return unstarted(repo, args.id, args.why, read);
@@ -368,7 +425,17 @@ export async function look(op, args = {}, deps = {}) {
   return none(`${op} is not a look`);
 }
 
-const FLAGS = { '--id': 'id', '--why': 'why' };
+/** A look the mod got back as null, said in one line (L1); both words are literals from a fixed set (A4). */
+function failed(op, why) {
+  if (!FAILED_OPS.includes(op) || !FAILED_WHY.includes(why)) return none('failed needs a one-shot op and a known why');
+  log(`mod: look failed ${op} (${why})`);
+  return none(why);
+}
+
+const FLAGS = { '--id': 'id', '--why': 'why', '--op': 'op' };
+
+/** The `--why` each op takes, and only those ops take one. */
+const WHYS = { unstarted: UNSTARTED_WHY, failed: FAILED_WHY };
 
 /** The op and its arguments, or null for anything refused. */
 function parse(argv) {
@@ -388,7 +455,9 @@ function parse(argv) {
   }
   if (args.id !== undefined && !ITEM_ID.test(args.id)) return null;
   if ((op === 'cleared' || op === 'unstarted' || op === 'wake') && args.id === undefined) return null;
-  if (args.why !== undefined ? op !== 'unstarted' || !UNSTARTED_WHY.includes(args.why) : op === 'unstarted') return null;
+  if (args.why !== undefined ? !Object.hasOwn(WHYS, op) || !WHYS[op].includes(args.why) : Object.hasOwn(WHYS, op)) return null;
+  if (args.op !== undefined ? op !== 'failed' || !FAILED_OPS.includes(args.op) : op === 'failed') return null;
+  if (op === 'failed' && args.id !== undefined) return null;
   return { op, args };
 }
 
@@ -396,7 +465,7 @@ function parse(argv) {
 export async function main(argv, { out = (line) => process.stdout.write(`${line}\n`) } = {}) {
   const parsed = parse(argv);
   if (!parsed) {
-    process.stderr.write('usage: run-look.mjs <start|turn|cleared|unstarted|wake> [--id itm_<hex>] [--why <text>] [--typed]\n');
+    process.stderr.write('usage: run-look.mjs <start|turn|cleared|unstarted|wake|failed> [--id itm_<hex>] [--op turn|cleared] [--why <text>] [--typed]\n');
     return 2;
   }
   let outcome;
