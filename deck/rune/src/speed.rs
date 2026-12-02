@@ -136,10 +136,12 @@ impl Clock {
         }
     }
 
-    /// Marks the press as done waiting on a view: its row goes without one.
+    /// Marks the press as done waiting on a view, and on a probe still out: its row goes without them,
+    /// so no press outlives its expiry.
     fn expire(&mut self, id: PressId) {
         if let Some(press) = self.press(id) {
             press.expired = true;
+            press.health.get_or_insert_default();
         }
     }
 
@@ -410,6 +412,20 @@ mod tests {
         );
         assert_eq!(rows[0].0, PathBuf::from("mine"));
         assert_eq!(rows[0].1.view_ms, Some(45));
+    }
+
+    #[test]
+    fn a_probe_still_out_at_the_expiry_leaves_the_clock() {
+        let mut clock = Clock::default();
+        let t0 = Instant::now();
+        let id = clock.pressed("/reply", "a".into(), t0);
+        clock.located(id, PathBuf::from("dir"));
+        clock.answered(id, t0);
+        clock.expire(id);
+        let rows = clock.due();
+        assert_eq!(rows.len(), 1, "the row goes with its probe's fields null");
+        assert_eq!(rows[0].1.health_ms, None);
+        assert!(clock.presses.is_empty(), "nothing is left waiting");
     }
 
     #[test]
