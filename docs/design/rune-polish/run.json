@@ -27,7 +27,7 @@
     },
     {
       "slice": "S4",
-      "state": "pushed 7c8cd65",
+      "state": "integrating 7c8cd65",
       "after": [
         "S3"
       ],
@@ -77,7 +77,7 @@
     },
     {
       "slice": "rune-polish",
-      "state": "implementing",
+      "state": "implementing (co-pilot resumed; S11 waits on itm_8943043b51ef)",
       "after": [
         "S1",
         "S2",
@@ -106,7 +106,7 @@
     },
     {
       "slice": "S11",
-      "state": "implementing",
+      "state": "pushed 214bfa0 (B3 look blocked: scratch deck not located; QA takes it)",
       "after": [
         "S9"
       ],
@@ -115,7 +115,7 @@
     },
     {
       "slice": "S12",
-      "state": "integrating",
+      "state": "integrated (checks green at 0af747a)",
       "branch": "feat/rune-polish-s12",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-rune-polish-s12"
     }
@@ -123,10 +123,13 @@
   "humanSteps": [
     {
       "text": "Rune you run is an old build (shared checkout c597959e); installed 0.9.13 pins Rune 0.9.12 so `pilot deck` opens the web page. New Rune reaches you via QA's build of the feature tip, or after the release PR carrying the pin is merged and the plugin reinstalled."
+    },
+    {
+      "text": "Stop the scratch deck you started for S11 in pilot-feat-rune-polish-s11 (Ctrl+C in that terminal): the crew could not tie it to your start, so nothing uses it."
     }
   ],
-  "next": "checks green at f1291d8; integrating S12 21caf4a; then S4 7c8cd65, S8 db2f30c, S10 887f423, S11 one per green check; then fundamentalist and QA",
-  "updatedAt": "2026-12-02T22:57:42.886Z",
+  "next": "integrate S4 (running), S8, S10, S11 one per green check; then fundamentalist + QA (QA takes S11 B3 look)",
+  "updatedAt": "2026-12-02T23:42:09.530Z",
   "friction": [
     {
       "agent": "architect",
@@ -251,6 +254,23 @@
       "what": "the classifier denied starting a scratch deck (`PILOT_DECK_NO_START=1 node bin/pilot.mjs deck --scratch`) for S11's B3 look, so the look waits for QA",
       "evidence": "Reason: [Destructive or Unwanted Actions]",
       "size": 1
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "Rune's flex cannot make one item give way before another (El.style is pub(crate), grow() forces basis 0, auto min-width is the full text), so S11 reads the last layout width to set floors; the S5 look's ~235 pt and 'cutting the code is enough' were never measured before Gate 1",
+      "evidence": "kind measured 1132 pt in an 800 window; 229 pt left vs ~310 needed",
+      "size": 8
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "a scratch deck started by someone else cannot be found: the registry %TEMP%/pilot-scratch-<pid>.json holds only pid, port and dir, with 40+ stale files and parallel sessions",
+      "evidence": "deck/scratch.mjs:30; four files 23:36-23:43, none tied to the user's start",
+      "size": 1
+    },
+    {
+      "agent": "implementer",
+      "what": "a scratch deck started by someone else cannot be found: registry holds only pid, port, dir",
+      "evidence": "deck/scratch.mjs:30; 40+ stale %TEMP%/pilot-scratch-<pid>.json files; S11 B3 look blocked a second time"
     }
   ],
   "tests": [
