@@ -5,8 +5,11 @@ use crate::support;
 
 use pilot_deck::app::{self, State};
 use pilot_deck::client::{Query, View};
+use pilot_deck::prefs::Prefs;
 use pilot_deck::regions;
-use rune::{Cx, El, Env, Key, KeyEvent, Mods, PointerButton, Runtime, col, el, text_input};
+use rune::{
+    Cx, El, Env, Key, KeyEvent, MagnifyEvent, Mods, PointerButton, Runtime, col, el, text_input,
+};
 use serde_json::json;
 
 fn at(id: &str) -> Query {
@@ -339,4 +342,101 @@ fn replys_ring_is_inside_the_bodys_clip() {
             && reply[1] + reply[3] + ring <= body[1] + body[3],
         "Reply {reply:?} grown by {ring} leaves the body {body:?}"
     );
+}
+
+// rune-polish S2: Ctrl+wheel and Ctrl+=/-/0 zoom the whole window through Chrome's levels (spec 1).
+
+#[test]
+fn notches_up_walk_chromes_levels() {
+    // Chrome's levels: 100 % up is 110, 125, 150, so 125 is two notches up, not the slice's three.
+    let up = |n: usize| (0..n).fold(1.0, |level, _| app::zoom_step(level, 1));
+    assert_eq!((up(2), up(3)), (1.25, 1.5));
+    let walked: Vec<f32> = std::iter::successors(Some(0.5), |&k| {
+        Some(app::zoom_step(k, 1)).filter(|&next| next != k)
+    })
+    .collect();
+    assert_eq!(
+        walked,
+        [0.5, 0.67, 0.75, 0.8, 0.9, 1.0, 1.1, 1.25, 1.5, 1.75, 2.0],
+        "every level once, held at 200 %"
+    );
+    assert_eq!(app::zoom_step(0.5, -1), 0.5, "50 % down stays");
+    assert_eq!(app::zoom_step(1.0, -1), 0.9);
+    assert_eq!(app::zoom_step(1.75, 0), 1.0, "dir 0 resets");
+}
+
+/// A scratch prefs directory of its own, so a zoom write never reaches the user's `rune-deck.json`.
+fn prefs_dir(tag: &str) -> std::path::PathBuf {
+    let dir = std::env::temp_dir().join(format!("pilot-deck-zoom-{tag}-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    dir
+}
+
+#[test]
+fn the_level_survives_a_restart() {
+    let dir = prefs_dir("restart");
+    let prefs = Prefs {
+        zoom: 1.5,
+        ..Prefs::default()
+    };
+    prefs.save(&dir).unwrap();
+    assert_eq!(Prefs::load(&dir).zoom, 1.5);
+
+    // A file from before S2, and one with a zoom it cannot use, read as 100 %; the rest still loads.
+    for text in [
+        r#"{ "side_hidden": true }"#,
+        r#"{ "side_hidden": true, "zoom": "big" }"#,
+        r#"{ "side_hidden": true, "zoom": 40.0 }"#,
+    ] {
+        std::fs::write(dir.join("rune-deck.json"), text).unwrap();
+        let loaded = Prefs::load(&dir);
+        assert_eq!((loaded.zoom, loaded.side_hidden), (1.0, true), "{text}");
+    }
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn ctrl_wheel_and_ctrl_keys_drive_it() {
+    let dir = prefs_dir("drive");
+    let held = support::ENV
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner());
+    // SAFETY: every test that touches the environment holds `support::ENV`.
+    unsafe { std::env::set_var("PILOT_DECK_DIR", &dir) };
+
+    let mut rt = window(plain);
+    let before = rt.state.prefs.zoom;
+    rt.magnify_event(MagnifyEvent::new(0.6).at(100.0, 100.0));
+    rt.frame(0.0);
+    let stepped = rt.state.prefs.zoom;
+    let saved = Prefs::load(&dir).zoom;
+    rt.magnify_event(MagnifyEvent::new(-0.6).at(100.0, 100.0));
+    rt.frame(0.0);
+    let notch_down = rt.state.prefs.zoom;
+
+    let ctrl = |rt: &mut Runtime<State>, c: char| {
+        rt.key(KeyEvent {
+            key: Key::Command(c),
+            mods: Mods {
+                cmd: true,
+                ctrl: true,
+                ..Mods::default()
+            },
+        });
+        rt.frame(0.0);
+        rt.state.prefs.zoom
+    };
+    let keyed = [ctrl(&mut rt, '='), ctrl(&mut rt, '+'), ctrl(&mut rt, '-')];
+    let reset = ctrl(&mut rt, '0');
+
+    // SAFETY: still holding `support::ENV`.
+    unsafe { std::env::remove_var("PILOT_DECK_DIR") };
+    drop(held);
+    let _ = std::fs::remove_dir_all(&dir);
+    assert_eq!(before, 1.0);
+    assert_eq!(stepped, 1.1, "one notch up is one step");
+    assert_eq!(saved, 1.1, "the step is written");
+    assert_eq!(notch_down, 1.0, "one notch down is one step");
+    assert_eq!(keyed, [1.1, 1.25, 1.1], "Ctrl+=, Ctrl++ up, Ctrl+- down");
+    assert_eq!(reset, 1.0, "Ctrl+0 resets");
 }
