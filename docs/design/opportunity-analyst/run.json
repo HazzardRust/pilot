@@ -1,0 +1,138 @@
+{
+  "slug": "opportunity-analyst",
+  "feature": "opportunity analyst",
+  "ticket": "itm_68c5ee58f5e2",
+  "branch": "feat/opportunity-analyst",
+  "base": "hazzardrust-pilot",
+  "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-opportunity-analyst",
+  "artefact": "docs/design/opportunity-analyst/architecture.md",
+  "slices": [
+    {
+      "slice": "S1",
+      "state": "implementing",
+      "branch": "slice/opportunity-analyst-s1"
+    },
+    {
+      "slice": "S2",
+      "state": "pushed 64b3f26",
+      "branch": "slice/opportunity-analyst-s2"
+    },
+    {
+      "slice": "S5",
+      "state": "implementing",
+      "branch": "slice/opportunity-analyst-s5"
+    },
+    {
+      "slice": "S3",
+      "state": "planned",
+      "after": [
+        "S1",
+        "S2"
+      ]
+    },
+    {
+      "slice": "S4",
+      "state": "planned",
+      "after": [
+        "S3"
+      ]
+    }
+  ],
+  "next": "co-pilot: S2 pushed 64b3f26, re-review of the typescript fix before integrate; S1, S5 implementing",
+  "updatedAt": "2026-12-02T13:54:28.343Z",
+  "friction": [
+    {
+      "agent": "problem-analyst",
+      "what": "pilot store export writes a gzipped bundle, not inspectable with JSON.parse",
+      "evidence": "per-press analysis hand-back"
+    },
+    {
+      "agent": "problem-analyst",
+      "what": "Git Bash rewrote a '/' argument into C:/Program Files/Git/, spoiling a live probe until MSYS_NO_PATHCONV=1",
+      "evidence": "per-press analysis hand-back"
+    },
+    {
+      "agent": "problem-analyst",
+      "what": "a scratch deck stopped with /api/exit leaves its dir and registry file behind",
+      "evidence": "per-press analysis hand-back"
+    },
+    {
+      "agent": "problem-analyst",
+      "what": "bench-deck has no clients for the pages or Rune's thread view, so itm_6c0d951b3d1c's after bar needs that mode added",
+      "evidence": "per-press analysis hand-back"
+    },
+    {
+      "agent": "architect",
+      "what": "no CLI reads a deck thread; read itm_c502e0626ecf from ~/.claude/pilot/deck.json with node",
+      "evidence": "opportunity-analyst hand-back"
+    },
+    {
+      "agent": "architect",
+      "what": "a new crew kind means editing five lists in three languages (deck/items.mjs, deck.css, Rune theme rs+json) plus 4 test pins",
+      "evidence": "S1's whole cost"
+    },
+    {
+      "agent": "architect",
+      "what": "pilot size pin comment block in measure-prompt.test.mjs runs ~60 lines of 200+ chars",
+      "evidence": "opportunity-analyst hand-back"
+    },
+    {
+      "agent": "architect",
+      "what": "research explorer's WebFetch summarises pages, so verified quotes are only as good as the summary",
+      "evidence": "opportunity-analyst hand-back"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "context compacted right after worktree creation, before any edit; re-read brief and slice",
+      "evidence": "S2 status message and hand-back"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "check-slices.mjs on docs/design/<slug> flags notes.md as a malformed slice file; needs the slices/ path, and the slice Verification line does not name it",
+      "evidence": "S2 hand-back friction row"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "brief.md trailer names Fable while the committing model is Opus; needs a per-slice override",
+      "evidence": "S2 hand-back pushback"
+    }
+  ],
+  "tests": [
+    {
+      "where": "implementer",
+      "branch": "slice/opportunity-analyst-s2",
+      "sha": "ed9149c58e2238a7dadd98a01f2e1ba83a535845",
+      "scope": "selected 55 of 723 test files since ed9149c",
+      "exit": 0,
+      "minutes": 0.56,
+      "at": "2026-12-02T13:50:20.155Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/opportunity-analyst-s5",
+      "sha": "ed9149c58e2238a7dadd98a01f2e1ba83a535845",
+      "scope": "selected 39 of 723 test files since ed9149c; deferred: fixtures/debug-repo/bench.js reaches no test",
+      "exit": 1,
+      "minutes": 0.7,
+      "at": "2026-12-02T13:51:54.876Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/opportunity-analyst-s2",
+      "sha": "64b3f260b901bd6c48e900120e3c2a53e77139f8",
+      "scope": "selected 55 of 723 test files since ed9149c",
+      "exit": 0,
+      "minutes": 1.09,
+      "at": "2026-12-02T13:53:44.948Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/opportunity-analyst-s5",
+      "sha": "ed9149c58e2238a7dadd98a01f2e1ba83a535845",
+      "scope": "selected 39 of 723 test files since ed9149c; deferred: fixtures/debug-repo/bench.js reaches no test",
+      "exit": 0,
+      "minutes": 1.07,
+      "at": "2026-12-02T13:53:46.253Z"
+    }
+  ]
+}
