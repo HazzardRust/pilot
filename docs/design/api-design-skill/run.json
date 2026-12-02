@@ -33,11 +33,11 @@
     },
     {
       "slice": "API design skill",
-      "state": "fixing"
+      "state": "in QA: gate2 itm_85aacd986290 posted at b2beb5d, awaiting press"
     },
     {
       "slice": "Fix round: principles and QA findings",
-      "state": "integrated",
+      "state": "integrated at b2beb5d, checks green",
       "after": [
         "S3"
       ],
@@ -45,22 +45,11 @@
     }
   ],
   "findings": [
-    "kept: L8 simplify — carried out as F1 only (restatements of the preloaded skill deleted); the API walk itself stays, spec 5 is the user's, decision unmoved",
-    "kept: F1 finding — pilot-fundamentalist.md:86-92 restate SKILL.md:8,14,24; delete, keep pinned words (-4)",
-    "kept: F2 finding — fundamentalist-efficiency.test.mjs:36,:45 duplicate pins in extensibility:28 and api:71; delete (-2)",
-    "kept: F3 finding — itemsOf cloned 20 lines (jscpd) plus third parser reportItem; export from scripts/test/lib/area-file.mjs, delete copies (-13)",
-    "dropped: F4 finding — the phrases are the S2 B3/B2 evidence for spec 5 and 7; the prompt wording is the product here",
-    "kept: N1 nit — principle 5 parentheticals repeat SKILL.md:42-45 and use API for one function (glossary Avoid); delete (-1)",
-    "kept: N2 nit — description +46 tokens in every session's agent list; shorten to 'walks the feature one API surface at a time:'",
-    "kept: N3 nit — slices/S1.md:36 says four headings, spec and test say five",
-    "dropped: N4 nit — spec 8 requires both questions",
-    "dropped: job wording note — plain sense, vocabulary guard green, brackets mark the quote change; rewording moves spec 9's 'calls per job' pin",
-    "kept: QA bug — pilot-architect.md:74 repo-relative skills/api-design/SKILL.md unreadable from a user's repo; prefix ${CLAUDE_PLUGIN_ROOT}/ as :242 does",
-    "kept: QA gap — spec 3's whole-surface rule sentence in SKILL.md's first section is unpinned; one assert",
-    "kept: QA attribution — SKILL.md:26 pass-through look-for cited to Fowler First Law (distribution); re-cite to Ousterhout 2018 via lethain (notes row 20)"
+    "dropped: QA note SKILL.md:26 Ousterhout cite — notes row 20 (interface much simpler than implementation, read) covers a pass-through as the shallow case; no passage-level row, recorded in the QA comment, not worth a second fix round",
+    "dropped: QA nit principle 5 line ~125 chars unwrapped — style only"
   ],
-  "next": "Co-pilot on itm_11868dab18f7: integrating fix round e0ee586; then checks, base check, send QA the tip.",
-  "updatedAt": "2026-12-02T08:11:14.698Z",
+  "next": "itm_11868dab18f7 concluding: gate2 itm_85aacd986290 (QA's) at b2beb5d, PR #185 green, waits on the user's press; on the press spawn pilot-lander with the gate2 id, then Findings: on the report. Worktrees left: pilot-qa-api-design-skill (untagged), -s1, -s2, -s3, pilot-api-design-skill-fix.",
+  "updatedAt": "2026-12-02T08:37:16.983Z",
   "friction": [
     {
       "kind": "drain",
@@ -238,6 +227,28 @@
       "what": "my fix brief misplaced F3's clone in fundamentalist-api.test.mjs (it held only reportItem)",
       "evidence": "fixer report item 8",
       "size": 1
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "gate2 with no walkthrough needs a body table headed exactly '| spec line | result | evidence |' and pr as '#n'; deck refused two posts",
+      "evidence": "third post went through as itm_85aacd986290",
+      "size": 1
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "L9 named no permissions for the claude -p probes; one extra architect run, evidence runner never ran in the fundamentalist probe",
+      "evidence": "re-run with --add-dir and acceptEdits",
+      "size": 2
+    },
+    {
+      "kind": "drain",
+      "what": "deck timed out: pilot wait exit 1, feature PR record update aborted, co-pilot grant drift check (git ls-tree 20 s)",
+      "size": 3
+    },
+    {
+      "agent": "co-pilot",
+      "what": "QA worktree pilot-qa-api-design-skill left untagged by a concurrent worktrees add; needs removal at teardown",
+      "evidence": "co-pilot hand-back"
     }
   ],
   "tests": [
@@ -258,6 +269,24 @@
       "exit": 0,
       "minutes": 5.46,
       "at": "2026-12-02T07:55:04.955Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/api-design-skill",
+      "sha": "037dbfd916c1ee66a1246152a16098e136492e34",
+      "scope": "selected 136 of 723 test files since 037dbfd",
+      "exit": 0,
+      "minutes": 3.73,
+      "at": "2026-12-02T08:15:12.434Z"
+    },
+    {
+      "where": "qa",
+      "branch": "qa/api-design-skill",
+      "sha": "b2beb5d6738f7a0305b479e68576c656a7fdae8d",
+      "scope": "selected 207 of 723 test files since 3719a96",
+      "exit": 0,
+      "minutes": 3.84,
+      "at": "2026-12-02T08:19:55.925Z"
     }
   ]
 }
