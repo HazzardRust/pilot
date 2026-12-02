@@ -4,7 +4,7 @@
  * git repo: a `base` tag, then a HEAD commit that changes `lib.mjs` and adds a green and a red test file.
  */
 
-import { formatEvidence, runEvidence } from '../evidence.mjs';
+import { runEvidence } from '../evidence.mjs';
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -56,7 +56,7 @@ test('a red test file still yields a figure', async (t) => {
   const text = fs.readFileSync(out, 'utf8');
   assert.match(text, /^Diff coverage: \d+% \(\d+ of \d+ changed lines\)$/m);
   assert.equal(text.trimEnd().split('\n').at(-1), 'evidence: done');
-  assert.equal(formatEvidence(evidence), text.trimEnd().split('\n').slice(0, -1).join('\n'));
+  assert.match(text, /^Baseline-red test files: test\/red\.test\.mjs$/m);
   assert.equal(fs.existsSync(path.join(dir, 'node_modules')), false, 'nothing was installed in --dir');
 });
 

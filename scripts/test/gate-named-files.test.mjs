@@ -12,7 +12,8 @@ import path from 'node:path';
 
 const { runGate } = await import('../gate.mjs');
 
-test('named test files are a selected run', (t) => {
+/** The slot calls and spawned commands of one outermost gate run over `args`, every step stubbed. */
+function gateRun(t, args) {
   // The gate's own env would skip cargo for another reason; this run is the outermost one.
   for (const name of ['PILOT_GATE_HOME_STORE', 'PILOT_TEST_SCOPE', 'PILOT_GATE_SLOT']) {
     const was = process.env[name];
@@ -24,7 +25,7 @@ test('named test files are a selected run', (t) => {
   for (const stream of [process.stdout, process.stderr]) t.mock.method(stream, 'write', () => true);
   const spawned = [];
   let slots = 0;
-  const status = runGate(['a.test.mjs'], {
+  const status = runGate(args, {
     cwd: dir,
     spawn: (command, args) => (spawned.push(command), { status: 0 }),
     slot: () => (slots++, { slot: 0, release() {} }),
@@ -38,7 +39,18 @@ test('named test files are a selected run', (t) => {
     hold: () => ({ release() {} }),
   });
   t.mock.restoreAll();
+  return { slots, spawned, status };
+}
+
+test('named test files are a selected run', (t) => {
+  const { slots, spawned, status } = gateRun(t, ['a.test.mjs']);
   assert.equal(slots, 0, 'the slot stub was called');
   assert.deepEqual(spawned, [process.execPath], 'only the node --test run was spawned');
   assert.equal(status, 0);
+});
+
+test("a flag's value is not a named test file", (t) => {
+  const { slots, spawned } = gateRun(t, ['--test-reporter', 'spec']);
+  assert.equal(slots, 1, 'a full run takes its slot');
+  assert.ok(spawned.includes('C:/bin/cargo.exe'), 'and runs cargo');
 });

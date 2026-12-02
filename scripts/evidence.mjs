@@ -41,6 +41,9 @@ function npmCli() {
   return candidates.find((p) => p && /npm-cli\.js$/.test(p) && fs.existsSync(p)) ?? null;
 }
 
+/** `env` without git's repository overrides (`GIT_DIR`, `GIT_WORK_TREE`, …), which a hook or alias caller would pass down. */
+const gitless = (env) => Object.fromEntries(Object.entries(env).filter(([name]) => !/^GIT_/i.test(name)));
+
 /** npm's default cache under the real home, which a scratch HOME would otherwise move. */
 const npmCache = () => (platform.isWindows()
   ? path.join(process.env.LOCALAPPDATA ?? path.join(os.homedir(), 'AppData', 'Local'), 'npm-cache')
@@ -87,24 +90,33 @@ export async function runEvidence({ dir, base, out, budgets = {} }) {
   const tree = path.join(tmp, 'tree');
   const home = path.join(tmp, 'home');
   fs.mkdirSync(home);
-  const git = (cwd, args) => execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true });
+  const git = (cwd, args) => execFileSync('git', args, { cwd, env: gitless(process.env), encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true });
   let added = false;
   try {
-    git(dir, ['worktree', 'add', '--detach', '--quiet', tree, 'HEAD']);
+    // No hook of `--dir`'s repository runs on the checkout: nothing runs in `--dir`.
+    fs.mkdirSync(path.join(tmp, 'no-hooks'));
+    git(dir, ['-c', `core.hooksPath=${path.join(tmp, 'no-hooks')}`, 'worktree', 'add', '--detach', '--quiet', tree, 'HEAD']);
     added = true;
     const coverage = await measure({ tree, tmp, home, base, deadline: started + coverageMs });
     const evidence = { coverage, mutation: { notRun: 'diff mutation is not built yet (fundamentalist-evidence S2)' } };
     fs.writeFileSync(out, `${formatEvidence(evidence)}\n${DONE}\n`);
     return evidence;
   } finally {
+    // Each step is tried whatever the last did, so a locked file cannot leave the temp dir or the registration behind.
     if (added) {
       try {
         git(dir, ['worktree', 'remove', '--force', tree]);
-      } catch {
-        git(dir, ['worktree', 'prune']);
+      } catch {}
+    }
+    try {
+      fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 5 });
+    } finally {
+      if (added) {
+        try {
+          git(dir, ['worktree', 'prune']);
+        } catch {}
       }
     }
-    fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 5 });
   }
 }
 
@@ -113,7 +125,14 @@ async function measure({ tree, tmp, home, base, deadline }) {
   const npm = npmCli();
   if (npm === null) return { notRun: 'npm-cli.js not found beside this node' };
   // A scratch HOME, so neither npm nor a test writes the user's (the deck's home store included); npm's cache stays real.
-  const env = { ...process.env, HOME: home, USERPROFILE: home, npm_config_cache: process.env.npm_config_cache ?? npmCache() };
+  const env = {
+    ...gitless(process.env),
+    HOME: home,
+    USERPROFILE: home,
+    APPDATA: path.join(home, 'AppData', 'Roaming'),
+    LOCALAPPDATA: path.join(home, 'AppData', 'Local'),
+    npm_config_cache: process.env.npm_config_cache ?? npmCache(),
+  };
   // A `node --test` parent's context would turn the project's own runner into its silent child, green whatever ran.
   delete env.NODE_V8_COVERAGE;
   delete env.NODE_TEST_CONTEXT;
@@ -188,7 +207,11 @@ export async function main(args) {
       return 2;
     }
     process.stderr.write(`pilot evidence: ${err.message}\n`);
-    if (typeof opts.out === 'string' && path.isAbsolute(opts.out)) fs.writeFileSync(opts.out, `Diff coverage: not run (${lastLine(err.message)})\n${DONE}\n`);
+    try {
+      fs.writeFileSync(opts.out, `Diff coverage: not run (${lastLine(err.message)})\n${DONE}\n`);
+    } catch (write) {
+      process.stderr.write(`pilot evidence: cannot write ${opts.out}: ${write.message}\n`);
+    }
     return 1;
   }
 }

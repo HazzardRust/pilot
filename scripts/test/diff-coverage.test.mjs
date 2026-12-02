@@ -134,7 +134,9 @@ test('a bad base is refused before git runs', () => {
   assert.equal(cli(v8Dir, 'no-such-ref').status, 1, 'a well-formed but unknown ref fails loudly, not 0');
   const ok = cli(v8Dirs.get('b.test.mjs'), 'base');
   assert.equal(ok.status, 0, ok.stderr);
-  assert.match(ok.stdout.trimEnd(), /Diff coverage: \d+% \(\d+ of 17 changed lines\)$/);
+  // The second process alone ran b2.mjs's `y` branch only: lines 7, 9, 10, 11.
+  assert.match(ok.stdout, /^b2\.mjs: 4 of 8 covered, uncovered lines 4, 5, 6, 8$/m);
+  assert.match(ok.stdout.trimEnd(), /Diff coverage: 23% \(4 of 17 changed lines\)$/);
 });
 
 test('no counted changed line prints its own last line', () => {

@@ -478,7 +478,8 @@ export function runGate(args, { syntax = () => undefined, ledgers = () => [], cw
   // The wide call is unchanged: `selectTests`'s default scope is wide.
   if (sinceArg !== undefined) selection = select({ cwd, since: sinceArg.slice('--since='.length), ...(scope === 'slice' ? { scope } : {}) });
   // fundamentalist-evidence L3: named test files are a selected run too, so `npm test -- <file>` takes no slot and defers cargo.
-  const named = sinceArg === undefined && args.some((arg) => !arg.startsWith('-'));
+  // A script name, not a flag's value (`--test-reporter spec`).
+  const named = sinceArg === undefined && args.some((arg) => !arg.startsWith('-') && /\.[cm]?[jt]s$/.test(arg));
   const cargo = named && homeStore !== undefined && which ? { skip: CARGO_DEFERRED }
     : homeStore !== undefined && which ? cargoStep({ ...process.env, PILOT_TEST_SCOPE: scope }, which, platform, selection) : undefined;
   // The standing cargo deferral is not named in the scope line, so `pilot test` reuses a slice-scope run that left
