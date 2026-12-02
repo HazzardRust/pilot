@@ -81,6 +81,7 @@ test('a write then a read shows it', async (t) => {
 test('a notice clears without touching the snapshot', async (t) => {
   const base = await deckOnAPort(t);
   const item = noticed('Seen at last');
+  assert.ok((await page(`${base}/`)).html.includes(`data-notice="${item.id}"`), 'the notice is drawn before the thread is seen');
   deckSnapshot();
   const parses = snapshotParses();
 
@@ -90,7 +91,8 @@ test('a notice clears without touching the snapshot', async (t) => {
   assert.ok(snapshotParses() - parses <= 1, `${snapshotParses() - parses} snapshot parses after the clear`);
   assert.equal(listItems().find((each) => each.id === item.id).notice, undefined, 'the store holds no notice');
   assert.equal(deckSnapshot().items.find((each) => each.id === item.id).notice, undefined, 'the snapshot holds none');
-  assert.ok(!html.includes(`data-notice="${item.id}"`), 'the page draws none');
+  assert.ok(!html.includes(`data-notice="${item.id}"`), 'the thread page draws none');
+  assert.ok(!(await page(`${base}/`)).html.includes(`data-notice="${item.id}"`), 'nor does the home page');
 });
 
 test('every page renders over the frozen deck', async (t) => {
