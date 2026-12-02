@@ -374,8 +374,17 @@ pub fn pressed_ink(dark: bool) -> Color {
     roles(dark).surface
 }
 
+/// The room a pill keeps clear inside any clip (DESIGN.md §3): its focus ring reaches 3 px past it
+/// (2 px wide at 1 px offset, `control`), plus 1 so the ring's anti-aliased edge is not shaved.
+pub const RING_ROOM: f32 = 4.0;
+
 /// A control says it is clickable (DESIGN.md §3): a text-colour tint on hover, the pointer cursor,
 /// the button's corner, a Tab stop and a visible keyboard focus ring. Rune eases the tint itself.
+///
+/// The pill rule: the ring draws outside the control, and a clip (a scroll viewport, a pane, the
+/// window) cuts it, so a control keeps `RING_ROOM` clear between itself and any clip around it.
+/// The clip is inset, never each button (rune-polish L4), and the ring is never pulled in by a
+/// negative offset (ADR 0236).
 pub fn control(el: El, dark: bool) -> El {
     let r = roles(dark);
     el.hover(r.hover)

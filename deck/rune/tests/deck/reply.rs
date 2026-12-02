@@ -438,6 +438,190 @@ fn a_press_on_a_view_not_yet_refreshed_posts_to_the_thread_it_shows() {
     );
 }
 
+// rune-polish S5: a half-typed reply is kept per thread for the session (spec 14, A10, A11).
+
+/// A thread id of its own for each `n`.
+fn thread(n: usize) -> String {
+    format!("itm_{n:012x}")
+}
+
+#[test]
+fn a_draft_survives_leaving_and_closing() {
+    use pilot_deck::app::{self, State};
+    use pilot_deck::client::{Query, View};
+    use pilot_deck::regions::reply::{Drafts, switch};
+
+    let (a, b) = (thread(0xa), thread(0xb));
+    let mut drafts = Drafts::default();
+    let mut local = typed("half a thought");
+    // Open B: B's box is its own and empty; back to A: A's words.
+    switch(&mut drafts, &mut local, Some(&a), Some(&b));
+    assert_eq!(local.draft.text, "", "B starts empty");
+    local.draft = TextEdit::new("for B");
+    switch(&mut drafts, &mut local, Some(&b), Some(&a));
+    assert_eq!(local.draft.text, "half a thought");
+    switch(&mut drafts, &mut local, Some(&a), Some(&b));
+    assert_eq!(local.draft.text, "for B");
+    switch(&mut drafts, &mut local, Some(&b), Some(&a));
+
+    // A closes: its kept words are drawn under Reopen, read-only; Reopen's view brings back the box
+    // holding them.
+    let closed = |mode: &str, local: Local| {
+        let reply = serde_json::json!({ "mode": mode, "id": a, "options": [] });
+        let mut state = State {
+            view: View {
+                screen: "thread".into(),
+                seq: 1,
+                regions: [("reply".to_string(), reply)].into_iter().collect(),
+            },
+            query: Query {
+                screen: "thread".into(),
+                id: Some(a.clone()),
+                ..Query::default()
+            },
+            ..State::default()
+        };
+        state.regions.reply = local;
+        let mut rt =
+            rune::Runtime::new(state, app::view, (1280.0, 800.0), rune::Env::new(true, 1.0));
+        rt.frame(1.0);
+        rt
+    };
+    let mut rt = closed("reopen", local);
+    let reopen = at(&rt, "reopen").rect;
+    let kept = at(&rt, "reply-kept");
+    assert_eq!(kept.text.as_deref(), Some("half a thought"));
+    assert!(!kept.focusable, "the kept draft is read-only");
+    assert!(kept.rect[1] >= reopen[1] + reopen[3], "drawn under Reopen");
+    let local = std::mem::take(&mut rt.state.regions.reply);
+    let rt = closed("reply", local);
+    assert_eq!(
+        at(&rt, "reply-text").text.as_deref(),
+        Some("half a thought")
+    );
+
+    // A sent reply the deck took leaves A empty, even when its answer lands while B is open.
+    let mut local = typed("sent");
+    assert!(local.send(&a).is_some());
+    switch(&mut drafts, &mut local, Some(&a), Some(&b));
+    let out = drafts.out().expect("A's press is out");
+    out.acted(Acted::Taken {
+        location: format!("/thread/{a}"),
+    });
+    assert_eq!(drafts.out().map(|l| l.draft.text.clone()), None, "settled");
+    switch(&mut drafts, &mut local, Some(&b), Some(&a));
+    assert_eq!(local.draft.text, "");
+    assert_eq!(local.sent, None, "A takes a press again");
+}
+
+/// spec 14: a press still out when its thread is left is answered on that thread's kept box by the
+/// window's poll, and the box now open is left alone.
+#[test]
+fn a_left_threads_answer_lands_on_its_own_box() {
+    use pilot_deck::app::{self, State};
+    use pilot_deck::client::{Client, Query};
+    use std::time::{Duration, Instant};
+
+    let (a, b) = (thread(0xa), thread(0xb));
+    let on = |id: &str| Query {
+        screen: "thread".into(),
+        id: Some(id.to_string()),
+        ..Query::default()
+    };
+    // A deck that is not there: the post fails, and that failure is the answer the poll routes.
+    let gone = std::net::TcpListener::bind("127.0.0.1:0")
+        .and_then(|l| l.local_addr())
+        .expect("a free port")
+        .port()
+        .to_string();
+    let dir = std::env::temp_dir();
+    let deck = {
+        let _held = support::ENV
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        let vars = [
+            ("PILOT_DECK_PORT", gone.as_str()),
+            ("PILOT_DECK_DIR", dir.to_str().expect("a utf-8 dir")),
+        ];
+        // SAFETY: every test in this binary that touches the environment holds `ENV`.
+        unsafe { vars.iter().for_each(|(k, v)| std::env::set_var(k, v)) };
+        let deck = Client::from_env();
+        unsafe { vars.iter().for_each(|(k, _)| std::env::remove_var(k)) };
+        deck.expect("a client for the gone deck")
+    };
+    let mut state = State {
+        query: on(&a),
+        ..State::default()
+    };
+    state.pending.deck = Some(std::sync::Arc::new(deck));
+    state.regions.reply = typed("sent from A");
+    let mut rt = rune::Runtime::new(state, app::view, (1280.0, 800.0), rune::Env::new(true, 1.0));
+    rt.update(|s, _| {
+        let action = s.regions.reply.send(&a).expect("A's reply to post");
+        // The reply box's own press key (`reply::SEND`).
+        assert!(pilot_deck::act::send(&mut s.pending, "reply-press", action));
+        app::go(s, on(&b));
+    });
+    assert_eq!(
+        rt.state.regions.reply.sent, None,
+        "B's box has no press out"
+    );
+
+    let deadline = Instant::now() + Duration::from_secs(20);
+    let mut answered = false;
+    while !answered {
+        assert!(Instant::now() < deadline, "the post never answered");
+        std::thread::sleep(Duration::from_millis(20));
+        rt.update(|s, tx| answered = app::poll(s, 0.0, tx));
+    }
+    assert_eq!(
+        rt.state.regions.reply.refused, None,
+        "B's box took A's answer"
+    );
+    rt.update(|s, _| app::go(s, on(&a)));
+    let back = &rt.state.regions.reply;
+    assert_eq!(back.sent, None, "A's press is settled");
+    assert!(back.refused.is_some(), "A shows its post's failure");
+    assert_eq!(
+        back.draft.text, "sent from A",
+        "a failed post keeps A's words"
+    );
+}
+
+#[test]
+fn the_oldest_draft_goes_first() {
+    use pilot_deck::regions::reply::{Drafts, switch};
+
+    let mut drafts = Drafts::default();
+    let mut keep = |n: usize| {
+        let mut local = typed(&format!("draft {n}"));
+        switch(&mut drafts, &mut local, Some(&thread(n)), None);
+    };
+    for n in 0..20 {
+        keep(n);
+    }
+    // Thread 0 visited again: now the most recently touched, so the 21st drops thread 1.
+    let mut local = Local::default();
+    switch(&mut drafts, &mut local, None, Some(&thread(0)));
+    switch(&mut drafts, &mut local, Some(&thread(0)), None);
+    let mut keep = |n: usize| {
+        let mut local = typed(&format!("draft {n}"));
+        switch(&mut drafts, &mut local, Some(&thread(n)), None);
+    };
+    keep(20);
+    let mut kept = Vec::new();
+    for n in 0..21 {
+        let mut local = Local::default();
+        switch(&mut drafts, &mut local, None, Some(&thread(n)));
+        if !local.draft.text.is_empty() {
+            assert_eq!(local.draft.text, format!("draft {n}"));
+            kept.push(n);
+        }
+    }
+    let newest: Vec<usize> = std::iter::once(0).chain(2..21).collect();
+    assert_eq!(kept, newest, "the 20 most recently touched");
+}
+
 /// A reply box drawn with two options, Close and Dismiss, in the dark window.
 fn box_drawn(local: Local) -> rune::Runtime<pilot_deck::app::State> {
     box_with(local, &["Yes", "No"], true)

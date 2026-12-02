@@ -451,6 +451,68 @@ fn the_kind_line_is_as_big_as_the_title_and_wraps_with_the_nav_centred() {
     }
 }
 
+/// rune-polish spec 5: a ticket line too long for the header stops in "…" before `‹ D3 ›`, its whole
+/// text on hover, and the nav keeps the place and width a short one leaves it.
+#[test]
+fn the_kind_line_stops_before_the_nav() {
+    let window = |standing: &str| {
+        let thread = serde_json::json!({
+            "title": "Which port?",
+            "kindLine": { "accent": "plain", "state": "waiting on you", "tone": "unacknowledged",
+                "kind": "question", "at": "2026-11-21T11:20:00Z", "owner": "pilot", "standing": standing },
+            "nav": { "code": "D3", "position": "1/4", "run": "C:/work/alpha", "prev": { "id": "itm_0000000000a1" } },
+            "body": "Fixture.",
+        });
+        let mut s = State {
+            query: Query {
+                screen: "thread".into(),
+                id: Some("itm_0000000000a2".into()),
+                ..Query::default()
+            },
+            ..State::default()
+        };
+        s.view.screen = "thread".into();
+        s.view.regions.insert("thread".into(), thread);
+        let mut rt = Runtime::new(
+            s,
+            pilot_deck::app::view,
+            (800.0, 800.0),
+            Env::new(true, 1.0),
+        );
+        rt.frame(0.0);
+        rt.frame(1.0);
+        rt
+    };
+    let key = |rt: &Runtime<State>, k: &str| {
+        rt.elements()
+            .into_iter()
+            .find(|e| e.key.as_deref() == Some(k) && !e.exiting)
+            .unwrap_or_else(|| panic!("no {k}"))
+    };
+    let title = format!(
+        "{} building",
+        "A ticket title that runs on and on ".repeat(4)
+    );
+    assert!(title.len() >= 120);
+    let (short, long) = (window("Short building"), window(&title));
+    let (kind, nav) = (key(&long, "kind").rect, key(&long, "nav").rect);
+    assert!(
+        kind[0] + kind[2] <= nav[0],
+        "the kind line {kind:?} runs into the nav {nav:?}"
+    );
+    assert_eq!(nav, key(&short, "nav").rect, "the nav moved or shrank");
+    let shown = long
+        .elements()
+        .into_iter()
+        .find(|e| e.help.as_deref() == Some(title.as_str()))
+        .expect("the whole ticket line on hover");
+    assert!(
+        shown.rect[0] + shown.rect[2] <= nav[0],
+        "the ticket line {:?} overruns the nav {nav:?}",
+        shown.rect
+    );
+}
+
 /// steps-in-previews spec 3: a steps thread opened in Rune lists its steps, numbered, with one Done
 /// that closes it and its ticket at one press, no confirm (L5, L6).
 #[test]
