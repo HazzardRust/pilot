@@ -17,7 +17,8 @@ import { deckOnAPort, tempDeck } from '../testUtils.mjs';
 const { addPilotMessage, listItems, postItem, resolveItem } = await import('../store.mjs');
 const { repoKey } = await import('../items.mjs');
 const { renderThreadPage } = await import('../ui/render.mjs');
-const { threadView } = await import('../view/thread.mjs');
+const threadModule = await import('../view/thread.mjs');
+const { threadView, titled } = threadModule;
 const { readDeck } = await import('../view/reads.mjs');
 
 const AT = '2026-11-20T09:00:00.000Z';
@@ -164,13 +165,41 @@ test('an unknown kind reads: a steps thread\'s body, messages and kind line', (t
   const view = threadView(reads, { id: posted.id, all: false });
 
   assert.equal(view.title, 'Do these');
-  assert.equal(view.body, '1. **press** it, after Which port?', 'markdown kept, the id read as its title');
+  assert.equal(view.body, `1. **press** it, after [Which port\\?](/thread/${named.id})`, 'markdown kept, the id a link titled');
   assert.equal(view.kindLine.kind, 'steps');
   assert.equal(view.kindLine.state, 'the pilot replied');
   assert.equal(view.messages.length, 1);
   assert.equal(view.messages[0].by, 'pilot');
-  assert.equal(view.messages[0].text, 'Answered on Which port?.');
+  assert.equal(view.messages[0].text, `Answered on [Which port\\?](/thread/${named.id}).`);
   assert.equal(typeof view.messages[0].at, 'string');
   assert.equal(view.resolution, undefined, 'open: no resolution');
   assert.equal(view.archived, false);
+});
+
+// rune-polish S9 (spec 12, A4): a title the deck puts in place of an id is a link to its thread.
+const HELD = 'itm_0123456789ab';
+
+test('a held id becomes a link', () => {
+  const items = [{ id: HELD, title: 'Title' }];
+  assert.equal(titled('see itm_0123456789ab', items), 'see [Title](/thread/itm_0123456789ab)');
+  assert.equal(titled('see /thread/itm_0123456789ab', items), 'see [Title](/thread/itm_0123456789ab)', 'a bare path too');
+  assert.equal(titled('see itm_ffffffffffff', items), 'see itm_ffffffffffff', 'an id not held stays as written');
+  assert.equal(titled('[here](/thread/itm_0123456789ab)', items), '[here](/thread/itm_0123456789ab)', 'a link already written stays');
+  assert.equal(titled('run `itm_0123456789ab`', items), 'run `Title`', 'inside code the title stays plain');
+  assert.equal(titled(undefined, items), '');
+});
+
+test('a title with brackets stays one link', () => {
+  const items = [{ id: HELD, title: 'a [b] \\c' }];
+  // CommonMark 2.4: every ASCII punctuation character may be backslash-escaped and then reads as itself.
+  assert.equal(titled('see itm_0123456789ab.', items), 'see [a \\[b\\] \\\\c](/thread/itm_0123456789ab).');
+  const marked = [{ id: HELD, title: '*not* `code` <b>' }];
+  assert.equal(titled('itm_0123456789ab', marked), '[\\*not\\* \\`code\\` \\<b\\>](/thread/itm_0123456789ab)');
+});
+
+test('the notification line stays plain', () => {
+  const items = [{ id: HELD, title: 'a [b] \\c' }];
+  assert.equal(typeof threadModule.plainTitled, 'function', 'plainTitled is exported');
+  assert.equal(threadModule.plainTitled('see itm_0123456789ab', items), 'see a [b] \\c');
+  assert.equal(threadModule.plainTitled('see /thread/itm_0123456789ab', items), 'see a [b] \\c');
 });

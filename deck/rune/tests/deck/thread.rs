@@ -601,3 +601,62 @@ fn an_agent_name_is_drawn_in_its_own_colour() {
     assert_eq!(ink("pilot"), vec![by.pilot], "the pilot's byline");
     assert_eq!(ink("you"), vec![pilot_deck::theme::tokens(true).quiet]);
 }
+
+/// rune-polish S9 (spec 12, A4): a title the view put in place of an id is a link, and pressing it opens
+/// that thread in the window. The title carries brackets and a backslash, so it is also the escape read
+/// by rune-kit's own parser: one link, its destination the thread.
+#[test]
+fn pressing_an_inline_title_opens_its_thread() {
+    let deck = support::Scratch::start();
+    let named = support::id_in(&support::tool(
+        &deck,
+        "deck_post",
+        serde_json::json!({ "kind": "question", "title": "a [b] \\c", "body": "A or B", "repo": "C:/work/alpha", "author": "" }),
+    ));
+    let citing = support::id_in(&support::tool(
+        &deck,
+        "deck_post",
+        serde_json::json!({ "kind": "question", "title": "Citing", "body": format!("From analysis {named}."), "repo": "C:/work/alpha", "author": "" }),
+    ));
+    let query = Query {
+        screen: "thread".into(),
+        id: Some(citing.clone()),
+        ..Query::default()
+    };
+    let view = support::client_for(&deck)
+        .view(&query)
+        .expect("the citing thread's view");
+    let mut rt = Runtime::new(
+        State {
+            view,
+            query,
+            ..State::default()
+        },
+        thread_only,
+        (1280.0, 800.0),
+        Env::new(true, 1.0),
+    );
+    rt.frame(0.0);
+    let to = format!("/thread/{named}");
+    let links: Vec<_> = rt
+        .elements()
+        .into_iter()
+        .filter(|e| e.role == "link" && e.key.as_deref() == Some(to.as_str()))
+        .collect();
+    assert_eq!(links.len(), 1, "one link to the named thread: {links:?}");
+    let link = &links[0];
+    let (x, y) = (
+        link.rect[0] + link.rect[2] / 2.0,
+        link.rect[1] + link.rect[3] / 2.0,
+    );
+    rt.pointer_move(x, y);
+    rt.pointer_down(x, y);
+    rt.pointer_up(x, y);
+    rt.frame(0.0);
+    assert_eq!(rt.state.query.screen, "thread");
+    assert_eq!(
+        rt.state.query.id.as_deref(),
+        Some(named.as_str()),
+        "the press opened the named thread"
+    );
+}

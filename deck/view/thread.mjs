@@ -14,9 +14,41 @@ import { GATE_NAMES, STATE_BUCKETS } from '../ui/render-cards.mjs';
 import { sameDeckAs, threadWalk } from '../ui/render-pages.mjs';
 import { tabCode } from '../ui/render-strip.mjs';
 
-/** Prose with each id of an item the deck holds read as that item's title, as `withTitles` does for the page. */
-export const titled = (text, items) =>
-  String(text ?? '').replace(/(\/thread\/)?\b(itm_[0-9a-f]{12})\b/g, (said, _path, id) => items.find((each) => each.id === id)?.title ?? said);
+const HELD_ID = /(\/thread\/)?\b(itm_[0-9a-f]{12})\b/g;
+const titleOf = (items, id) => items.find((each) => each.id === id)?.title;
+
+/** Plain text with each id of an item the deck holds read as that item's title, for a field drawn as plain text. */
+export const plainTitled = (text, items) =>
+  String(text ?? '').replace(HELD_ID, (said, _path, id) => titleOf(items, id) ?? said);
+
+// CommonMark 2.4: any ASCII punctuation backslash-escaped reads as itself, so a title is never markup inside its link.
+const escaped = (title) => String(title).replace(/\s*[\r\n]+\s*/g, ' ').replace(/[!-/:-@[-`{-~]/g, '\\$&');
+
+// A code span or fence, where markdown draws a link's source as written: the title goes in plain there.
+const CODE = /(`+)[\s\S]*?\1/g;
+
+const linked = (prose, items) =>
+  prose.replace(HELD_ID, (said, path, id, at) => {
+    const title = titleOf(items, id);
+    // A path inside a written link or URL (`](/thread/<id>)`, `https://…/thread/<id>`) stays as written.
+    if (title === undefined || (path && at > 0 && !/\s/.test(prose[at - 1]))) return said;
+    return `[${escaped(title)}](/thread/${id})`;
+  });
+
+/**
+ * Markdown with each id of an item the deck holds written as a link to its thread, the title its text (A4), as the
+ * page's `withTitles` chip opens it; an id not held stays as written, and inside code the title stays plain.
+ */
+export function titled(text, items) {
+  const source = String(text ?? '');
+  let out = '';
+  let from = 0;
+  for (const code of source.matchAll(CODE)) {
+    out += linked(source.slice(from, code.index), items) + plainTitled(code[0], items);
+    from = code.index + code[0].length;
+  }
+  return out + linked(source.slice(from), items);
+}
 
 /** The ticket line of `renderTicketStanding`, as words: the ticket's title and where it stands; a card's too (A2). */
 export function ticketLineOf(item, items, lanes) {

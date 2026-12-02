@@ -454,14 +454,29 @@ pub fn empty(sentence: &str, key: &str, dark: bool) -> El {
 }
 
 /// Markdown content: selectable, highlighted in the selection colour. A table cell's `<br>` draws
-/// as a line break, and a selection across table cells copies as a GFM table (`thread_table`).
+/// as a line break, and a selection across table cells copies as a GFM table (`thread_table`). A link
+/// draws in link ink; a `/thread/<id>` link (the view's titled id, A4) opens that thread in the window,
+/// and any other goes to the browser through `Tx::open_url`, which refuses every scheme past http,
+/// https and mailto.
 pub fn markdown(source: impl Into<String>, dark: bool) -> El {
     let source: std::rc::Rc<str> = source.into().into();
     let drawn = crate::thread_table::draws_breaks(&source);
     Markdown::new(drawn)
         .selectable(true)
+        .on_link_tx(open_link)
         .render(&markdown_style(dark))
         .selection_copy(move |sel| crate::thread_table::copy(&source, sel))
+}
+
+/// A press on a markdown link: a thread's path opens it here, anything else leaves the window.
+fn open_link(s: &mut crate::app::State, url: &str, tx: &mut rune::Tx) {
+    match url.strip_prefix("/thread/").filter(|id| !id.is_empty()) {
+        Some(id) => crate::regions::notifications::open_thread(s, id),
+        // A link the runtime refuses (no host, a relative path) opens nothing.
+        None => {
+            let _ = tx.open_url(url);
+        }
+    }
 }
 
 /// Rune's neutral markdown style on the deck's scales: headings by level (`type_::heading`; the reply
@@ -479,6 +494,7 @@ pub fn markdown_style(dark: bool) -> MarkdownStyle {
     };
     MarkdownStyle::neutral(dark)
         .selection(roles(dark).selection)
+        .link(roles(dark).primary)
         .body_font(on(type_::BODY))
         .heading_font(1, on(type_::heading(1)))
         .heading_font(2, on(type_::heading(2)))
