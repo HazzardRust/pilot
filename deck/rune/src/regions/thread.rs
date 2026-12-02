@@ -198,7 +198,12 @@ pub fn draw(v: &serde_json::Value, echo: Option<&Echo>, cx: &mut Cx<State>) -> E
         Some(said(&th.kind_line.state, tone).wrap()),
         Some(said(&th.kind_line.kind, k.quiet)),
         Some(at),
-        th.kind_line.standing.as_deref().map(|s| said(s, k.quiet)),
+        // The ticket line, as long as the ticket's title: one line cut with "…" before the nav,
+        // whole on hover (spec 5); the nav keeps its own width.
+        th.kind_line
+            .standing
+            .as_deref()
+            .map(|s| said(s, k.quiet).truncate().min_w(space::s0).help(s)),
         Some(said(owner, owner_ink)),
     ];
     // A kind line too long for its column wraps onto a second line; the row grows and the nav and

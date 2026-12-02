@@ -334,7 +334,7 @@ fn replys_ring_is_inside_the_bodys_clip() {
         .expect("the centre body")
         .rect;
     let reply = rect_of(&rt, "send");
-    let ring = 3.0;
+    let ring = REACH;
     assert!(
         reply[0] - ring >= body[0]
             && reply[1] - ring >= body[1]
@@ -342,6 +342,132 @@ fn replys_ring_is_inside_the_bodys_clip() {
             && reply[1] + reply[3] + ring <= body[1] + body[3],
         "Reply {reply:?} grown by {ring} leaves the body {body:?}"
     );
+}
+
+// rune-polish S5: a pill keeps `RING_ROOM` clear inside any clip, so every focus ring draws whole
+// (spec 4, 11).
+
+/// The ring's reach past a control's rect: 2 px wide at 1 px offset (`theme::control`).
+const REACH: f32 = 3.0;
+
+/// A thread screen of `messages` messages, its reply box with options, Close and Dismiss, at `width`.
+fn thread_screen(messages: usize, width: f32) -> Runtime<State> {
+    let said: Vec<_> = (0..messages)
+        .map(|i| json!({ "by": "pilot", "at": "2026-11-21T11:21:00Z", "text": format!("Message {i}.") }))
+        .collect();
+    let option = |label: &str| json!({ "label": label, "confirm": false, "locked": false, "recommended": false });
+    let regions = [
+        (
+            "tabs",
+            json!({ "tabs": [{ "code": "D1", "name": "D1", "count": 1, "selected": true }] }),
+        ),
+        (
+            "thread",
+            json!({
+                "title": "Which port?",
+                "kindLine": { "accent": "plain", "state": "waiting on you", "tone": "unacknowledged",
+                    "kind": "question", "at": "2026-11-21T11:20:00Z", "owner": "pilot" },
+                "nav": { "code": "D1", "position": "1/4", "run": "C:/work/alpha",
+                    "prev": { "id": "itm_0000000000e3" }, "next": { "id": "itm_0000000000e4" } },
+                "body": "Fixture.",
+                "messages": said,
+            }),
+        ),
+        (
+            "reply",
+            json!({ "mode": "reply", "id": THREAD, "options": [option("Yes"), option("No")],
+                "close": { "confirm": true }, "dismiss": true }),
+        ),
+    ];
+    let state = State {
+        view: View {
+            screen: "thread".into(),
+            seq: 1,
+            regions: regions
+                .into_iter()
+                .map(|(name, region)| (name.to_string(), region))
+                .collect(),
+        },
+        query: Query {
+            screen: "thread".into(),
+            id: Some(THREAD.into()),
+            ..Query::default()
+        },
+        ..State::default()
+    };
+    let mut rt = Runtime::new(state, app::view, (width, 800.0), Env::new(true, 1.0));
+    // Long enough for the bottom-stuck viewport to settle at the thread's end.
+    rt.frame(0.0);
+    rt.frame(1.0);
+    rt.frame(2.0);
+    rt
+}
+
+/// What the centre viewport leaves visible: the clip every centre control is drawn in.
+fn centre_clip(rt: &Runtime<State>) -> [f32; 4] {
+    rt.elements()
+        .into_iter()
+        .find(|e| e.key.as_deref().is_some_and(|k| k.starts_with(app::CENTRE)) && !e.exiting)
+        .expect("the centre body")
+        .visible
+}
+
+fn inside(r: [f32; 4], grown: f32, clip: [f32; 4]) -> bool {
+    r[0] - grown >= clip[0]
+        && r[1] - grown >= clip[1]
+        && r[0] + r[2] + grown <= clip[0] + clip[2]
+        && r[1] + r[3] + grown <= clip[1] + clip[3]
+}
+
+#[test]
+fn tables_ring_is_whole_at_the_bottom() {
+    let rt = thread_screen(60, 1280.0);
+    let clip = centre_clip(&rt);
+    let table = rect_of(&rt, "table");
+    assert!(
+        table[1] + table[3] + REACH <= clip[1] + clip[3],
+        "Table {table:?} at the thread's end: its ring leaves the centre's clip {clip:?}"
+    );
+}
+
+#[test]
+fn every_ring_sits_inside_its_clip() {
+    for width in [1280.0, 800.0] {
+        let rt = thread_screen(2, width);
+        let all = rt.elements();
+        // The clip L4 names: the centre viewport. The side area and the icon bar are S10's.
+        let centre = all
+            .iter()
+            .find(|e| e.key.as_deref().is_some_and(|k| k.starts_with(app::CENTRE)) && !e.exiting)
+            .expect("the centre body");
+        let clip = centre.visible;
+        let within = format!("{}/", centre.path);
+        let drawn: Vec<_> = all
+            .iter()
+            .filter(|e| {
+                e.path.starts_with(&within)
+                    && e.focusable
+                    && !e.inert
+                    && !e.exiting
+                    && e.visible[2] > 0.0
+                    && e.visible[3] > 0.0
+            })
+            .collect();
+        assert!(
+            drawn.len() >= 8,
+            "only {} controls drawn at {width}",
+            drawn.len()
+        );
+        let cut: Vec<_> = drawn
+            .iter()
+            .filter(|e| !inside(e.rect, REACH, clip))
+            .map(|e| format!("{:?} {:?} in {clip:?}", e.key, e.rect))
+            .collect();
+        assert!(
+            cut.is_empty(),
+            "at {width}, grown by {REACH} these leave their clip: {cut:#?}"
+        );
+    }
 }
 
 // rune-polish S2: Ctrl+wheel and Ctrl+=/-/0 zoom the whole window through Chrome's levels (spec 1).

@@ -94,10 +94,17 @@ fn visit(s: &mut State, query: Query) {
     if let Some(live) = &s.live {
         live.ask(&query);
     }
-    // Each thread has its own reply box, as on the page: words typed here never post on another,
-    // and the last thread's box is not drawn while the next one's view is on its way.
+    // Each thread has its own reply box: words typed here never post on another, the box left is
+    // kept for its thread's return (spec 14), and the last thread's box is not drawn while the next
+    // one's view is on its way.
     if query.id != s.query.id {
-        s.regions.reply = Default::default();
+        let r = &mut s.regions;
+        regions::reply::switch(
+            &mut r.drafts,
+            &mut r.reply,
+            s.query.id.as_deref(),
+            query.id.as_deref(),
+        );
         s.view.regions.remove("reply");
     }
     s.query = query;
@@ -393,7 +400,12 @@ pub fn poll(s: &mut State, _: f64, tx: &mut Tx) -> bool {
         regions::queue::answered(&mut r.queue, key, reason.clone());
         regions::history::answered(&mut r.history, key, reason.clone());
         regions::chat::answered(&mut r.chat, key, reason.clone());
-        regions::reply::answered(&mut r.reply, key, reason.clone());
+        // A box left with its press out takes that press's answer, not the box now open.
+        let reply = match r.drafts.out() {
+            Some(left) => left,
+            None => &mut r.reply,
+        };
+        regions::reply::answered(reply, key, reason.clone());
         regions::tickets::answered(&mut r.tickets, key, reason.clone());
         regions::notifications::answered(&mut r.notifications, key, reason);
         regions::tabs::answered(s, key, acted);
@@ -482,25 +494,23 @@ pub fn center(s: &State, cx: &mut Cx<State>) -> El {
         && let Some(band) =
             regions::archive::band(region("archive"), &r.archive, s.prefs.archive_sort, cx)
     {
-        screen = screen.child(band);
+        // As far under the tabs as the viewport's first region, which the pill rule insets.
+        screen = screen.child(col().pt(theme::RING_ROOM).child(band));
     }
     // The queue is the home page's and the thread page lists no settled threads
     // (view/queue.mjs, history.mjs): a region a screen withholds is not drawn, rather than saying
     // there is nothing in it.
-    let at = s.centre_y.clone();
+    // The scroll viewport clips its content, so the content is inset on all four sides by the pill
+    // rule's room (L4): a control at any edge, Table at a thread's end among them, draws its focus
+    // ring whole. The inset is the content's own padding, since a viewport's bottom padding is not
+    // scrolled to. It fills the viewport at least, so a region that scrolls itself (the archive's
+    // detail) still has the viewport's height to grow into.
     let mut body = col()
-        .key(centre_key(&s.query))
+        .key("centre-content")
         .w_full()
         .grow(1.0)
-        .min_h(space::s0)
-        // The scroll viewport clips its content: inset by the ring's reach (3 px: 2 wide at 1 px offset),
-        // so a control at the left edge draws its focus ring whole.
-        .px(space::s2)
-        .gap(space::between)
-        .scroll(ScrollSpec {
-            stick_bottom: s.query.screen == "thread",
-        })
-        .on_scroll_offset(move |pos| at.set(pos.offset[1]));
+        .padding(theme::RING_ROOM)
+        .gap(space::between);
     if s.query.screen == "home" {
         body = body.child(regions::queue::draw(region("queue"), &r.queue, cx));
     }
@@ -525,5 +535,17 @@ pub fn center(s: &State, cx: &mut Cx<State>) -> El {
     } else if s.query.screen != "thread" {
         body = body.child(regions::history::draw(region("history"), &r.history, cx));
     }
-    screen.child(body)
+    let at = s.centre_y.clone();
+    screen.child(
+        col()
+            .key(centre_key(&s.query))
+            .w_full()
+            .grow(1.0)
+            .min_h(space::s0)
+            .scroll(ScrollSpec {
+                stick_bottom: s.query.screen == "thread",
+            })
+            .on_scroll_offset(move |pos| at.set(pos.offset[1]))
+            .child(body),
+    )
 }

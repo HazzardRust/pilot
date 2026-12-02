@@ -451,6 +451,48 @@ impl Local {
     }
 }
 
+/// How many threads' drafts the window keeps (A10).
+const KEPT: usize = 20;
+
+/// Each thread's own box while another is open, for the session only (spec 14, A10): oldest
+/// touched first, at most `KEPT`, the oldest dropped first. Memory alone, never disk.
+#[derive(Debug, Default)]
+pub struct Drafts(Vec<(String, Local)>);
+
+impl Drafts {
+    /// The box left with its press still out: the deck's answer is that box's, not the open one's
+    /// (`act::send` holds one press of the box at a time).
+    pub fn out(&mut self) -> Option<&mut Local> {
+        self.0
+            .iter_mut()
+            .map(|(_, local)| local)
+            .find(|local| local.sent.is_some())
+    }
+}
+
+/// Moving from thread `from` to thread `to`: the open box is kept for `from` unless it holds
+/// nothing, and `to`'s kept box, if any, comes back; otherwise `to` starts empty. An ask showing on
+/// the box left is taken back: it belonged to that visit.
+pub fn switch(drafts: &mut Drafts, local: &mut Local, from: Option<&str>, to: Option<&str>) {
+    if from == to {
+        return;
+    }
+    let mut left = std::mem::take(local);
+    if let Some(from) = from {
+        drafts.0.retain(|(id, _)| id != from);
+        left.escape();
+        if !left.blank() || left.sent.is_some() {
+            drafts.0.push((from.to_string(), left));
+            if drafts.0.len() > KEPT {
+                drafts.0.remove(0);
+            }
+        }
+    }
+    if let Some(at) = to.and_then(|to| drafts.0.iter().position(|(id, _)| id == to)) {
+        *local = drafts.0.remove(at).1;
+    }
+}
+
 /// The press's answer, from the window's poll: an error reaching the deck reads as a refusal in its
 /// own words, so the draft stays.
 pub fn answered(local: &mut Local, key: &str, refused: Option<String>) {
@@ -526,7 +568,7 @@ pub fn draw(v: &serde_json::Value, local: &Local, cx: &mut Cx<State>) -> El {
     let id = reply.id;
 
     if reply.mode == "reopen" {
-        return col().key("reply").child(
+        let mut closed = col().key("reply").gap(space::within).child(
             btn("Reopen", "reopen".into(), pressed("Reopen")).on_press(move |s: &mut State| {
                 let action = s
                     .regions
@@ -535,6 +577,18 @@ pub fn draw(v: &serde_json::Value, local: &Local, cx: &mut Cx<State>) -> El {
                 post(s, action);
             }),
         );
+        // The words typed before the thread closed, read-only under Reopen, so they are not
+        // thought lost; Reopen's view draws the box holding them again (A11).
+        if !local.blank() {
+            closed = closed.child(
+                theme::content(
+                    text(local.text()).font(type_::BODY).color(k.quiet).wrap(),
+                    dark,
+                )
+                .key("reply-kept"),
+            );
+        }
+        return closed;
     }
     if reply.mode != "reply" {
         return el();
