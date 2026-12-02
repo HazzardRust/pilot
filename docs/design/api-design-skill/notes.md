@@ -106,3 +106,14 @@ tool schema (`deck_post`, `deck_status`); a hook's payload and its injected text
 format (`run.json`, slice files, `architecture.md`); an agent definition's brief and report
 shape. HTTP rules cover one of seven, which is why the skill's look-fors are
 transport-agnostic.
+
+## The user's worked case (A4 answer)
+
+Probe 2026-12-02, read-only: the Rune deck's `GET /api/view` parses only screen, run, all,
+ticket, id (`deck/server-routes.mjs:197-203`; Rust `Query`, `deck/rune/src/client.rs:59-65`),
+no limit, page or cursor. Every item is sent and rendered at once on archive
+(`deck/view/archive.mjs:13-21`, `deck/rune/src/regions/archive.rs:161-169`), items and
+settled home (`deck/view/history.mjs:18-35`), thread messages (`deck/view/thread.mjs:67`,
+`thread.rs:336`), status tables, agents, tickets, reports, notifications. Exception: the
+home queue drops folded cards server-side (`deck/view/queue.mjs:77-78`). Not checked: the
+store read behind `listItems()`.
