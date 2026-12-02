@@ -35,3 +35,4 @@ Each change to `GLOSSARY.md`, one row per term added, changed or removed, with t
 | 2026-12-01 | debugging-workflow | added | Confirmed cause |
 | 2026-12-01 | deck-view-worker | added | View pool |
 | 2026-12-01 | deck-view-worker | added | Store needs a writer |
+| 2026-12-02 | api-design-skill | added | API surface |
