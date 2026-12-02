@@ -12,8 +12,11 @@ import path from 'node:path';
 import { mock, test } from 'node:test';
 
 import { closeCrewHandoffs, settleCrew } from '../crew-settle.mjs';
+import { warmEncoder } from '../daemon.mjs';
 import { KIND_CREW_HANDOFF, KIND_QUESTION, KIND_TICKET } from '../items.mjs';
-import { addReply, archiveOld, listItems, needTicket, postItem } from '../store.mjs';
+import { createDeckHttpServer } from '../server.mjs';
+import { waitForReplies } from '../server-wait.mjs';
+import { addReply, archiveOld, listItems, needTicket, postItem, repliesSince, storeDir } from '../store.mjs';
 import { deckSnapshot, snapshotParses } from '../store-snapshot.mjs';
 import { seeThread } from '../view/thread.mjs';
 import { deckOnAPort, postStored, shapedTicketBody, tempDeck } from '../testUtils.mjs';
@@ -126,4 +129,51 @@ test('seeThread and settleCrew run over the frozen deck', (t) => {
   assert.equal(deckSnapshot().items.find((each) => each.id === item.id).notice, undefined);
   assert.ok(deckSnapshot().items.find((each) => each.id === handoff.id).resolvedAt, 'the crew-handoff closed');
   assert.equal(closeCrewHandoffs(ticket.id), '', 'nothing left open to close');
+});
+
+// S3 (behaviour 1): the start runs the store encoder once so the first press's write is not its cold first call.
+test('the encoder warm-up writes nothing, reads the store once at most, and a failure is only logged', async (t) => {
+  tempDeck(t);
+  addReply(ask('Warmed').id, 'a reply, so the machine file is written too');
+  const files = ['deck.json', 'machine.json'].map((name) => path.join(storeDir(), name));
+  const state = () => files.map((file) => [fs.readFileSync(file, 'utf8'), fs.statSync(file).mtimeMs]);
+  const before = state();
+
+  const opens = await opensOf(() => warmEncoder());
+
+  assert.ok(opens <= 1, `${opens} deck.json opens`);
+  assert.deepEqual(state(), before, 'deck.json and machine.json are byte-identical and untouched');
+  const logged = [];
+  assert.doesNotThrow(() => warmEncoder({ read: () => { throw new Error('store unreadable'); }, log: (line) => logged.push(line) }));
+  assert.match(logged.join('\n'), /store unreadable/);
+});
+
+// S3 (behaviour 2): the press's response is sent before the parse its change notice costs the waiters.
+test('a press answers before the post-write snapshot parse, and a parked waiter still hears it', async (t) => {
+  tempDeck(t);
+  const thread = ask('Answered first');
+  const server = createDeckHttpServer({ secret: null });
+  const parsesAtEnd = [];
+  server.prependListener('request', (request, response) => {
+    const end = response.end;
+    response.end = function (...args) {
+      parsesAtEnd.push(snapshotParses());
+      return end.apply(this, args);
+    };
+  });
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  t.after(() => new Promise((resolve) => (server.closeAllConnections(), server.close(resolve))));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  const hangup = new AbortController();
+  t.after(() => hangup.abort());
+  const heard = waitForReplies({ since: repliesSince(0, 0).seq, timeoutMs: 10_000, signal: hangup.signal, heard: () => true, take: () => {} });
+  deckSnapshot();
+  const before = snapshotParses();
+
+  const pressed = await fetch(`${base}/reply`, { method: 'POST', body: new URLSearchParams({ id: thread.id, text: 'pressed' }), redirect: 'manual' });
+
+  assert.equal(pressed.status, 303);
+  assert.deepEqual(parsesAtEnd, [before], 'no snapshot parse ran before the press was answered');
+  assert.deepEqual((await heard).replies.map((reply) => reply.text), ['pressed'], 'the parked waiter heard the reply');
+  assert.match((await page(`${base}/thread/${thread.id}`)).html, /pressed/);
 });

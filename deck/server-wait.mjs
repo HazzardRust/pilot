@@ -355,17 +355,17 @@ export const parkedOn = (kind, itemId, repo) =>
   [...parkedWaits].some((wait) => wait.kind === kind && (wait.item ?? itemId) === itemId && (wait.repo === null || sameRepo(wait.repo, repo)));
 
 /**
- * Called after every write: the named writing tools below call it after every one of
- * theirs, `handOff` calls it for `deck_read`, and every `deck_wait`'s `take` calls it
- * from inside `waitForReplies`, each only on the call that actually marked a reply
- * delivered. Being called is the only thing a waiter can be waiting for.
+ * Called after every write: the named writing tools below call it after every one of theirs, `handOff` calls it for `deck_read`, and every
+ * `deck_wait`'s `take` calls it from inside `waitForReplies`, each only on the call that actually marked a reply delivered. Being called is the
+ * only thing a waiter can be waiting for. Waiters and the arming hear it in the same pass; a press's once its answer is out (press-read-once S3).
  */
 function announceChange(source) {
   noteNotice(source);
   changes.emit(CHANGED_FOR_BROWSER);
-  changes.emit(CHANGED_FOR_WAITER);
-  armHandoffs();
+  if (source !== 'reply') return tellWaiters();
+  setImmediate(() => { try { tellWaiters(); } catch (err) { console.error('[deck] a press missed the waits:', err); } });
 }
+function tellWaiters() { try { changes.emit(CHANGED_FOR_WAITER); } finally { armHandoffs(); } }
 
 /** Each open hand-off's one timer, by item id, at the moment it would read `unacknowledged`. */
 const handoffTimers = new Map();
