@@ -41,8 +41,8 @@ function deckSources(dir = DECK) {
 
 // A call with empty parentheses, or the function handed to something that calls it with none.
 const UNTAGGED = [
-  /\b(?:announceChange|announce)\(\s*\)/g,
-  /\b(?:queueMicrotask|setTimeout|setImmediate|nextTick|logged)\(\s*(?:deps\.)?(?:announceChange|announce)\s*[,)]/g,
+  /\b(?:announceChange|announce)(?:\?\.)?\(\s*\)/g,
+  /\b(?:queueMicrotask|setTimeout|setImmediate|nextTick|logged|then|catch|finally)\(\s*(?:deps\.)?(?:announceChange|announce)\s*[,)]/g,
 ];
 
 test('no change notice in the deck goes out without a source', () => {
