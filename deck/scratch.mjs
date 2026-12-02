@@ -187,6 +187,8 @@ function readRunRecord(file) {
   if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error(`${file}: a run record is a JSON object`);
   // run.json carries `principles` without its report (fundamentalist-evidence L5), which a write refuses; the scratch deck shows none.
   const { principles, ...record } = parsed;
+  // A run.json from before findings became objects carries text lines, which a write refuses; they are dropped the same way.
+  if (Array.isArray(record.findings) && record.findings.some((line) => typeof line === 'string')) delete record.findings;
   if (recordFields(record) === null) throw new Error('slug: a run record names its slug');
   if (typeof record.worktree !== 'string') throw new Error('worktree: a run record names its worktree');
   return record;

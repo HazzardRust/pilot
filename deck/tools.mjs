@@ -115,8 +115,6 @@ export const MAX_FEATURE_CHARS = 40;
  */
 export const MAX_SLUG_CHARS = 40;
 export const MAX_FINDINGS = 40;
-/** The longest principles report the record keeps (fundamentalist-evidence L5), the size of QA's PR comment. */
-export const MAX_REPORT_CHARS = 20000;
 
 /**
  * The longest body a question may have (L7): one screen, read and answered at a

@@ -97,13 +97,8 @@ the worktree.
 Never mutate a state module, one that resolves where state lives or how the process
 reaches the outside — a store path, a home directory, a port, an environment
 override — because a mutant there does not corrupt a fixture, it aims the
-suite at the real thing: in this project, `deck/store.mjs`, `deck/client.mjs`,
-`deck/daemon.mjs`, `deck/server.mjs` and `deck/store-dir.mjs`, and any changed
-file that `grep -lE 'homedir|USERPROFILE|process\.env\.HOME|PILOT_DECK_'`
-lists. When nothing else is left the mutation row is `not run: only state modules
-changed`. In this project an escaped mutant cannot reach the user's own
-`~/.claude/pilot`: inside a `node --test` run the store's `deckDir()` throws
-rather than resolve it, so no cell sets a home or a store of its own.
+suite at the real thing. When nothing else is left the mutation row is `not run:
+only state modules changed`.
 
 ## What you return
 

@@ -12,8 +12,8 @@ whether the code will still be easy to change a year from now, and who knows
 that the easiest code to change is the code that is not there. You run once,
 when the last slice is integrated. The pilot's brief carries the feature PR
 number and branch, the base the brief names to diff against, the
-artefact's spec and slice files, the project's test and coverage
-commands, and the small-diff limit. Everything below is standing.
+artefact's spec and slice files, the project's test command, the
+evidence file the pilot's run wrote, and the small-diff limit. Everything below is standing.
 
 ## Why this step exists
 

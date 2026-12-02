@@ -34,10 +34,9 @@ const WIDTH = 4;
 const DONE = 'evidence: done';
 const INTERRUPTED = 'evidence: not run: interrupted';
 /** The most mutants one run scores (A4); the rest are counted as left over. */
-export const MAX_MUTANTS = 40;
-/** The deck modules holding the store path, home, port or env overrides (spec 8): never mutated. */
-export const STATE_MODULES = ['deck/store.mjs', 'deck/client.mjs', 'deck/daemon.mjs', 'deck/server.mjs', 'deck/store-dir.mjs'];
-const STATE_TEXT = /homedir|USERPROFILE|process\.env\.HOME|PILOT_DECK_/;
+const MAX_MUTANTS = 40;
+/** The deck modules holding the store path, home, port, secret or env overrides (spec 8): never mutated. */
+const STATE_MODULES = ['deck/store.mjs', 'deck/client.mjs', 'deck/daemon.mjs', 'deck/server.mjs', 'deck/store-dir.mjs', 'hooks/lib/deck-secret.js'];
 const USAGE = 'usage: pilot evidence --dir <abs worktree> --base <ref> --out <abs file>';
 
 /** A refusal before any process starts: the CLI's exit 2. */
@@ -226,8 +225,8 @@ async function measure({ tree, tmp, home, base, deadline, signal }) {
   return { coverage, tests: files, npm, env };
 }
 
-/** True for a file whose mutant could reach the user's own state: a deck store module, or one naming home or a deck override. */
-const isStateModule = (file, source) => STATE_MODULES.some((name) => file === name || file.endsWith(`/${name}`)) || STATE_TEXT.test(source);
+/** True for a file whose mutant could reach the user's own state: a deck store or secret module. */
+const isStateModule = (file) => STATE_MODULES.some((name) => file === name || file.endsWith(`/${name}`));
 
 /** `text` with `mutant` applied at its column. */
 const applied = (text, { col, from, to }) => text.slice(0, col) + to + text.slice(col + from.length);
@@ -250,7 +249,7 @@ async function mutate({ tree, coverage, tests, npm, env, deadline, mutantMs, sig
       continue;
     }
     const source = fs.readFileSync(abs, 'utf8');
-    if (isStateModule(file, source)) {
+    if (isStateModule(file)) {
       skipped.push({ file, why: 'state module' });
       continue;
     }
@@ -311,7 +310,7 @@ async function mutate({ tree, coverage, tests, npm, env, deadline, mutantMs, sig
 const lastLine = (text) => text.trim().split('\n').at(-1)?.trim() ?? '';
 
 /** The text `--out` holds above its last line. */
-export function formatEvidence({ coverage, mutation }) {
+function formatEvidence({ coverage, mutation }) {
   const lines = [];
   if (coverage.notRun) lines.push(`Diff coverage: not run (${coverage.notRun})`);
   else {

@@ -78,12 +78,12 @@ test('a baseline-red file kills nothing', async (t) => {
 test('a state module is never mutated', async (t) => {
   const { dir, out } = fixture(t, {
     'deck/store.mjs': IS_TWO,
-    'paths.mjs': "import os from 'node:os';\nexport const isHome = (p) => p === os.homedir();\n",
-    'test/store.test.mjs': `${HEADER}import { isTwo } from '../deck/store.mjs';\nimport { isHome } from '../paths.mjs';\n`
+    'hooks/lib/deck-secret.js': "const os = require('node:os');\nexports.isHome = (p) => p === os.homedir();\n",
+    'test/store.test.mjs': `${HEADER}import { isTwo } from '../deck/store.mjs';\nimport { isHome } from '../hooks/lib/deck-secret.js';\n`
       + "test('two', () => { assert.equal(isTwo(2), true); assert.equal(isHome('x'), false); });\n",
   });
   const { mutation } = await runEvidence({ dir, base: 'base', out });
-  assert.deepEqual(mutation.skipped, [{ file: 'deck/store.mjs', why: 'state module' }, { file: 'paths.mjs', why: 'state module' }]);
+  assert.deepEqual(mutation.skipped, [{ file: 'deck/store.mjs', why: 'state module' }, { file: 'hooks/lib/deck-secret.js', why: 'state module' }]);
   assert.equal(mutation.killed + mutation.survived.length + mutation.unviable + mutation.timedOut, 0, JSON.stringify(mutation));
   assert.match(fs.readFileSync(out, 'utf8'), /^Not mutated: deck\/store\.mjs \(state module, not mutated\)$/m);
 });
