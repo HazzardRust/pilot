@@ -49,16 +49,16 @@
     },
     {
       "slice": "S6",
-      "state": "pushed e03ec11",
+      "state": "integrated (fix 0e07ed7, checks running)",
       "after": [
         "S2"
       ],
-      "branch": "feat/fundamentalist-evidence-s6",
+      "branch": "feat/fundamentalist-evidence-s6-fix",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-fundamentalist-evidence-s6"
     }
   ],
-  "next": "co-pilot a5035f2334223b6d5: checks on e75a153 running; then integrate S6 e03ec11 and S5 661a744, each on green; then fundamentalist + QA. On its hand-back deck_ticket need.",
-  "updatedAt": "2026-12-02T10:50:58.450Z",
+  "next": "co-pilot a5035f2334223b6d5: S6 spawn-ceiling fix fast-forwarded onto feat at 0e07ed7 (integrate refuses over a red tip); checks running; S5 661a744 integrates on green; then fundamentalist + QA. On its hand-back deck_ticket need.",
+  "updatedAt": "2026-12-02T11:30:11.777Z",
   "friction": [
     {
       "agent": "architect",
@@ -190,6 +190,16 @@
       "agent": "pilot-implementer",
       "what": "pilot prompt pin leaves 0.75 tokens after S5; every pilot.md word is paid by cuts",
       "evidence": "S5: 12469.25 of 12470, 7 measure rounds"
+    },
+    {
+      "agent": "co-pilot",
+      "what": "pilot integrate refuses a fix branch while the feat tip is red, and asks the slice's full evidence and every reviewer again for a 5-line fix; the fix had to be fast-forwarded onto feat by hand",
+      "evidence": "NOT integrated feat/fundamentalist-evidence-s6-fix: checks red at c682acf; fix the feature first"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "spawn ceilings raised per slice from single-file counts drift from the real full-suite count; S2 raised none, so S6 tripped CI",
+      "evidence": "windows CI 12831 over 12746 at c682acf"
     }
   ],
   "tests": [
@@ -237,6 +247,15 @@
       "exit": 0,
       "minutes": 3.79,
       "at": "2026-12-02T10:41:36.538Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/fundamentalist-evidence",
+      "sha": "e75a15365a802d151cbb4e5ff4a3792027ee6435",
+      "scope": "selected 123 of 728 test files since e75a153",
+      "exit": 0,
+      "minutes": 3.23,
+      "at": "2026-12-02T11:07:46.857Z"
     }
   ]
 }
