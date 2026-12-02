@@ -24,7 +24,7 @@ import { closeCrewHandoffs } from './crew-settle.mjs';
 import { assertOnPilotTip, assertVerdicts } from './lineage.mjs';
 import { selectItems } from './read.mjs';
 import { laneOf, lanesOf } from './lanes.mjs';
-import { MAX_FRICTION, repoKey, repoOf, sameRepo } from './runs.mjs';
+import { MAX_FRICTION, RunRefusal, repoKey, repoOf, sameRepo } from './runs.mjs';
 import { announceChange, fallbackFor, handOff, waitForReplies } from './server-wait.mjs';
 import {
   DeckRefusal, addPilotMessage, coPilotFor, currentSeq, deckLanes, listItems, listStoredRuns, markDelivered, mergeTicket, moveTicket, needTicket,
@@ -194,15 +194,20 @@ const repoOfRun = (id) => listStoredRuns().find((run) => run.id === id)?.repo;
 
 /**
  * Write the record into the feature worktree as `docs/design/<slug>/run.json`, in
- * exactly the stored bytes (L20) less `qaComment`, so the mirror is a copy and never a
+ * exactly the stored bytes (L20) less `qaComment` and `principles.report`, so the mirror is a copy and never a
  * re-serialisation; `pilot integrate` commits it, and QA's PR comment is GitHub's text, never the
- * repository's (deck-writes-github spec 3). Says what happened, in a clause for the answer.
+ * repository's (deck-writes-github spec 3). The principles report is kept on the deck, not in run.json
+ * (fundamentalist-evidence L5). Says what happened, in a clause for the answer.
  */
 function mirrorRecord(record, runRepo) {
   if (record?.worktree === undefined) return 'no worktree, so run.json not written';
   if (!isWorktree(record.worktree, runRepo)) return 'run.json not written: the recorded worktree is gone';
   const file = path.join(record.worktree, 'docs', 'design', record.slug, 'run.json');
   const { qaComment, ...mirrored } = record;
+  if (mirrored.principles !== undefined) {
+    const { report, ...pass } = mirrored.principles;
+    mirrored.principles = pass;
+  }
   fs.mkdirSync(path.dirname(file), { recursive: true });
   fs.writeFileSync(file, `${JSON.stringify(mirrored, null, 2)}\n`);
   return 'run.json written';
@@ -467,21 +472,31 @@ export function callTool(name, args, deps = {}) {
     if (typeof qaTree === 'string' && !isWorktree(qaTree, repoOfRun(args?.run))) {
       throw new DeckRefusal("qa.worktree must be the absolute path of a worktree of this run's repository");
     }
-    const { deckNumber, slices, record } = setSlices(statusRun(args), args?.slices, args?.feature, {
-      slug: args?.slug,
-      ticket: args?.ticket,
-      branch: args?.branch,
-      base: args?.base,
-      worktree: named,
-      qa: args?.qa,
-      artefact: args?.artefact,
-      findings: args?.findings,
-      friction: args?.friction,
-      report: args?.report,
-      step: args?.step,
-      next: args?.next,
-      finished: args?.finished,
-    });
+    let saved;
+    try {
+      saved = setSlices(statusRun(args), args?.slices, args?.feature, {
+        slug: args?.slug,
+        ticket: args?.ticket,
+        branch: args?.branch,
+        base: args?.base,
+        worktree: named,
+        qa: args?.qa,
+        artefact: args?.artefact,
+        findings: args?.findings,
+        principles: args?.principles,
+        friction: args?.friction,
+        report: args?.report,
+        step: args?.step,
+        next: args?.next,
+        finished: args?.finished,
+      });
+    } catch (err) {
+      // The clean-finish refusal is thrown as the record is merged, past the store's own catch:
+      // it is the caller's mistake all the same, so it comes back refused, not as a daemon error.
+      if (err instanceof RunRefusal) throw new DeckRefusal(err.message);
+      throw err;
+    }
+    const { deckNumber, slices, record } = saved;
     // A finish hands the directory's next ticket to the session after this one (L3); which
     // finishes do is the chain's to say.
     const runRepo = repoOfRun(args?.run);

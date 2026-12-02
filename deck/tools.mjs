@@ -115,6 +115,8 @@ export const MAX_FEATURE_CHARS = 40;
  */
 export const MAX_SLUG_CHARS = 40;
 export const MAX_FINDINGS = 40;
+/** The longest principles report the record keeps (fundamentalist-evidence L5), the size of QA's PR comment. */
+export const MAX_REPORT_CHARS = 20000;
 
 /**
  * The longest body a question may have (L7): one screen, read and answered at a
@@ -298,9 +300,10 @@ export const TOOLS = [
         findings: {
           type: 'array',
           maxItems: MAX_FINDINGS,
-          items: { type: 'string', maxLength: MAX_STATE_CHARS },
-          description: 'each decided principles finding, one line, starting "kept: " or "dropped: "',
+          items: { type: 'object' },
+          description: '{source, decision, what, fixed?|notFixed?}',
         },
+        principles: { type: 'object' }, // {ran: true, at, report} or {ran: false, why}: its refusal names the shape, at no prompt cost
         friction: {
           type: 'array',
           maxItems: MAX_FINDINGS,

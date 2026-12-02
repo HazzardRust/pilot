@@ -1,0 +1,176 @@
+{
+  "slug": "fundamentalist-evidence",
+  "feature": "Fundamentalist evidence and record",
+  "ticket": "itm_46013fec464a",
+  "branch": "feat/fundamentalist-evidence",
+  "base": "hazzardrust-pilot",
+  "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-fundamentalist-evidence",
+  "artefact": "docs/design/fundamentalist-evidence/architecture.md",
+  "slices": [
+    {
+      "slice": "S1",
+      "state": "pushed 086f1e5",
+      "branch": "feat/fundamentalist-evidence-s1",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-fundamentalist-evidence-s1"
+    },
+    {
+      "slice": "S2",
+      "state": "implementing",
+      "after": [
+        "S1"
+      ],
+      "branch": "feat/fundamentalist-evidence-s2",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-fundamentalist-evidence-s2"
+    },
+    {
+      "slice": "S3",
+      "state": "pushed c8ab829",
+      "after": [
+        "S1"
+      ],
+      "branch": "feat/fundamentalist-evidence-s3",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-fundamentalist-evidence-s3"
+    },
+    {
+      "slice": "S4",
+      "state": "integrated",
+      "branch": "feat/fundamentalist-evidence-s4",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-fundamentalist-evidence-s4"
+    },
+    {
+      "slice": "S5",
+      "state": "planned",
+      "after": [
+        "S4",
+        "S3"
+      ]
+    },
+    {
+      "slice": "S6",
+      "state": "planned (added: interrupt cleanup)",
+      "after": [
+        "S2"
+      ]
+    }
+  ],
+  "next": "co-pilot a5035f2334223b6d5: waiting CI on S4 5296b78; then integrate S1 086f1e5, then S3 c8ab829 (after merge of feat tip); S2 implementing; S6 added after S2. On its hand-back deck_ticket need.",
+  "updatedAt": "2026-12-02T09:32:17.835Z",
+  "friction": [
+    {
+      "agent": "architect",
+      "what": "pilot base reports CI red from a cancelled duplicate run",
+      "evidence": "46825321891 cancelled vs 46825322046 green at 3719a96"
+    },
+    {
+      "agent": "architect",
+      "what": "friction rows carry no timestamp or plugin version; rows dated by record updatedAt",
+      "evidence": "127-row sweep"
+    },
+    {
+      "agent": "architect",
+      "what": "reason evidence fails is only in free-text friction rows, never a structured field",
+      "evidence": "regex sweep over what and evidence"
+    },
+    {
+      "kind": "drain",
+      "what": "auto mode classifier gave no verdict on SendMessage/Agent sent beside other calls; each re-issued alone",
+      "size": 3
+    },
+    {
+      "kind": "drain",
+      "what": "pilot wait exits 'deck not answering (timeout)' during daemon stalls; restarted each time. curl /api/record 1.6-4.7 s then 2 ms",
+      "size": 4
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "slice owned-files list missed ~20 existing clean-finish fixtures the new refusal turns red, and the scratch run.json replay",
+      "evidence": "58 reds in 15 unowned files before the fixtures changed",
+      "size": 30
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "test selection overflows the argv limit and is deferred",
+      "evidence": "deferred: selection is 54035 characters of argv, over 24000"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "typescript-reviewer left out its Verdict line until asked",
+      "evidence": "S4 report: had to ask for the line separately"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "slice selection did not run the prompt-size pins; the integrate selection did, costing one integrate round",
+      "evidence": "measure-prompt/recut-prose failed only at integrate for S4"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "inherited NODE_TEST_CONTEXT made nested npm test runs exit 0 with no coverage",
+      "evidence": "first S1 pin run: baselineRed [] and 0% covered"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "platform-seam lint only surfaces at the gate",
+      "evidence": "S1 first gate failed on only the seam reads process.platform"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "spawn ceilings cannot be measured short of a full suite",
+      "evidence": "S1 raised ceilings +63/+51 from one file's count"
+    },
+    {
+      "agent": "problem-analyst",
+      "what": "cargo build --release for Rune maxed CPU about 5 min and starved the live deck; 8 min build to instrument",
+      "evidence": "analyst hand-back"
+    },
+    {
+      "agent": "problem-analyst",
+      "what": "pilot deck --help starts the deck instead of printing help",
+      "evidence": "analyst hand-back"
+    },
+    {
+      "agent": "problem-analyst",
+      "what": "pilot store export writes exported.json into the live store dir",
+      "evidence": "analyst hand-back"
+    },
+    {
+      "agent": "problem-analyst",
+      "what": "another session's test runs swing timings 2-4x; only same-sitting A/B holds",
+      "evidence": "analyst hand-back"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "agents/pilot.md had 0 pin headroom; every added word paid by cuts",
+      "evidence": "S3: 6 measure-and-cut rounds from -57.75 to +1.5"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "integrate-base.test.mjs cannot run outside the gate",
+      "evidence": "10 fails with no pilot branch name under plain node --test"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "slice forbids editing the fundamentalist preamble and heading that step 7 now makes stale",
+      "evidence": "S3: preamble still says test and coverage commands"
+    }
+  ],
+  "tests": [
+    {
+      "where": "integrate",
+      "branch": "feat/fundamentalist-evidence",
+      "sha": "48882f8f69e361888b310c5a014d1fb864dc655f",
+      "scope": "full suite: selection is 52505 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 14.01,
+      "at": "2026-12-02T09:05:26.788Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/fundamentalist-evidence",
+      "sha": "48882f8f69e361888b310c5a014d1fb864dc655f",
+      "scope": "full suite: selection is 52505 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 10.29,
+      "at": "2026-12-02T09:18:51.265Z"
+    }
+  ]
+}

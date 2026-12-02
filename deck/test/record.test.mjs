@@ -38,6 +38,14 @@ const THEIRS = path.join('D:', 'work', 'kettle');
 let exited;
 const exitedPid = () => (exited ??= spawnSync(process.execPath, ['-e', '0']).pid);
 
+const FINDINGS = [
+  { source: 'fundamentalist', decision: 'kept', what: 'F1 drop the helper' },
+  { source: 'reviewer', decision: 'dropped', what: 'F2 rename, not worth its diff' },
+];
+const kept = (i) => ({ source: 'fundamentalist', decision: 'kept', what: `F${i}` });
+/** What a clean finish carries beside it (fundamentalist-evidence spec 6). */
+const NOT_RUN = { ran: false, why: 'fixture: no principles pass' };
+
 /** A whole `deck_status` call of the shape the pilot sends at a hand-off. */
 const handoffStatus = (run) => ({
   run: run.id,
@@ -45,7 +53,7 @@ const handoffStatus = (run) => ({
   slug: 'run-record',
   branch: 'feat/run-record',
   artefact: 'docs/design/run-record/architecture.md',
-  findings: ['kept: F1 drop the helper', 'dropped: F2 rename, not worth its diff'],
+  findings: FINDINGS,
   next: 'S2 draft PR open; wait for its review, then integrate.',
   slices: [
     {
@@ -138,10 +146,7 @@ test('the record holds every field the spec names, and no thread ids (L5, L6)', 
   assert.equal(record.feature, 'run record');
   assert.equal(record.branch, 'feat/run-record');
   assert.equal(record.artefact, 'docs/design/run-record/architecture.md');
-  assert.deepEqual(record.findings, [
-    'kept: F1 drop the helper',
-    'dropped: F2 rename, not worth its diff',
-  ]);
+  assert.deepEqual(record.findings, FINDINGS);
   assert.equal(record.next, 'S2 draft PR open; wait for its review, then integrate.');
   assert.deepEqual(record.slices, [
     {
@@ -286,7 +291,7 @@ test('a record field out of shape is refused, and nothing is written', (t) => {
   refused({ slug: 'Run Record' });
   refused({ slug: undefined, next: 'a next move with nowhere to go' });
   refused({ findings: ['F1 drop the helper'] });
-  refused({ findings: Array.from({ length: 41 }, (_, i) => `kept: F${i}`) });
+  refused({ findings: Array.from({ length: 41 }, (_, i) => kept(i)) });
   refused({ next: 'x'.repeat(401) });
   refused({ next: 'resume with token = abcdefghijklmnopqrstuvwxyz' });
   refused({ slices: [{ slice: 'S1', pr: 0 }] });
@@ -326,14 +331,10 @@ test('a blank or overlong cell, an undecided finding and a forty-first finding a
 
   refused({ next: '   ' });
   refused({ next: 'x'.repeat(401) });
-  refused({ findings: ['foo kept: x'] });
-  refused({ findings: Array.from({ length: 41 }, (_, i) => `kept: F${i}`) });
+  refused({ findings: [{ source: 'qa', what: 'x' }] });
+  refused({ findings: Array.from({ length: 41 }, (_, i) => kept(i)) });
   assert.equal(recordFields({ slug: 'run-record', next: 'x'.repeat(400) }).next.length, 400);
-  assert.equal(
-    recordFields({ slug: 'run-record', findings: Array.from({ length: 40 }, (_, i) => `kept: F${i}`) }).findings
-      .length,
-    40,
-  );
+  assert.equal(recordFields({ slug: 'run-record', findings: Array.from({ length: 40 }, (_, i) => kept(i)) }).findings.length, 40);
 });
 
 // --- F5 of the independence fix round: four rules the suite exercised only
@@ -453,7 +454,7 @@ test('a finish that chains names the hand-off in its answer', (t) => {
   const run = registerRun({ repo: MINE, pid: process.pid });
   postItem({ kind: KIND_TICKET, sliceCount: 60, title: 'Next', body: shapedTicketBody('spec'), repo: MINE });
 
-  const [{ text }] = callTool('deck_status', { run: run.id, slug: 'feature-one', slices: [], finished: FINISHED_CLEAN }).content;
+  const [{ text }] = callTool('deck_status', { run: run.id, slug: 'feature-one', slices: [], principles: NOT_RUN, finished: FINISHED_CLEAN }).content;
 
   const handoff = listItems().find((item) => item.kind === KIND_HANDOFF);
   assert.ok(handoff, 'the finish posted a chain hand-off');
@@ -465,7 +466,7 @@ test('a finish that does not chain names none', (t) => {
   snapshotAt(t, MINE, guard.marksFor(guard.PILOT_REFERENCE_WINDOW).advisory + 1);
   const run = registerRun({ repo: MINE, pid: process.pid });
 
-  const [{ text }] = callTool('deck_status', { run: run.id, slug: 'feature-one', slices: [], finished: FINISHED_CLEAN }).content;
+  const [{ text }] = callTool('deck_status', { run: run.id, slug: 'feature-one', slices: [], principles: NOT_RUN, finished: FINISHED_CLEAN }).content;
 
   assert.match(text, /^D\d+: /);
   assert.doesNotMatch(text, /chained/);

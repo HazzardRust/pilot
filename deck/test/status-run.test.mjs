@@ -79,6 +79,7 @@ test('a call with finished empties the tab\'s table and the tree drawn from it',
   const { slices } = setSlices(run.id, [{ slice: 'S1', state: 'merged' }], undefined, {
     slug: 'new',
     finished: 'closing report posted',
+    principles: { ran: false, why: 'fixture: no principles pass' },
   });
 
   assert.deepEqual(slices, [{ slice: 'S1', state: 'merged' }], 'the reply counts what the record saved');
@@ -94,6 +95,7 @@ test('the finished record keeps every row', (t) => {
   const { record } = setSlices(run.id, [{ slice: 'S2', state: 'merged', after: ['S1'] }], undefined, {
     slug: 'new',
     finished: 'closing report posted',
+    principles: { ran: false, why: 'fixture: no principles pass' },
   });
 
   assert.deepEqual(record.slices, [
@@ -105,7 +107,7 @@ test('the finished record keeps every row', (t) => {
 
 test('a later call on a finished slug lays its rows over the whole record table again', (t) => {
   const run = afterAnEarlierRun(t);
-  setSlices(run.id, [{ slice: 'S1', state: 'merged' }], 'new', { slug: 'new', finished: 'closing report posted' });
+  setSlices(run.id, [{ slice: 'S1', state: 'merged' }], 'new', { slug: 'new', finished: 'closing report posted', principles: { ran: false, why: 'fixture: no principles pass' } });
 
   setSlices(run.id, [{ slice: 'S2', state: 'draft' }], undefined, { slug: 'new', next: 'one more slice' });
 
@@ -131,7 +133,7 @@ test('the finish reply names the ticket taken in place', (t) => {
   const run = registerRun({ repo: MINE, pid: process.pid });
   const ticket = postItem({ kind: KIND_TICKET, sliceCount: 60, title: 'Next', body: shapedTicketBody('spec'), repo: MINE });
 
-  const reply = callTool('deck_status', { run: run.id, slug: 'feature-one', slices: [], finished: FINISHED_CLEAN });
+  const reply = callTool('deck_status', { run: run.id, slug: 'feature-one', slices: [], finished: FINISHED_CLEAN, principles: { ran: false, why: 'fixture: no principles pass' } });
 
   assert.match(reply.content[0].text, new RegExp(`; took ${ticket.id} live here\\.$`));
 });
@@ -142,7 +144,7 @@ test('a finish over the mark says nothing was taken', (t) => {
   const run = registerRun({ repo: MINE, pid: process.pid });
   postItem({ kind: KIND_TICKET, sliceCount: 60, title: 'Next', body: shapedTicketBody('spec'), repo: MINE });
 
-  const reply = callTool('deck_status', { run: run.id, slug: 'feature-one', slices: [], finished: FINISHED_CLEAN });
+  const reply = callTool('deck_status', { run: run.id, slug: 'feature-one', slices: [], finished: FINISHED_CLEAN, principles: { ran: false, why: 'fixture: no principles pass' } });
 
   assert.doesNotMatch(reply.content[0].text, /took/);
 });
