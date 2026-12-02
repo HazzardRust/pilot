@@ -117,7 +117,28 @@ test("a wait with no author is the pilot's", async (t) => {
   // No `any`-shaped default: a kind that owns nothing is not made the pilot.
   const refused = await callApi(base, 'deck_wait', { since: 0, timeout: 50, repo: ALPHA, author: 'pilot:pilot-implementer' });
   assert.equal(refused.status, 400);
-  assert.match((await refused.json()).error, /pilot, qa, teacher, auditor, architect and problem-analyst/);
+  assert.match((await refused.json()).error, /pilot, qa, teacher, auditor, architect, problem-analyst and opportunity-analyst/);
+});
+
+const OPPORTUNITY = 'pilot:pilot-opportunity-analyst';
+
+test('the opportunity analyst owns its question and report', (t) => {
+  tempDeck(t);
+  const asked = postItem({ kind: 'question', title: 'Which market?', body: 'A or B', repo: ALPHA, author: OPPORTUNITY });
+  const state = postItem({ kind: 'report', title: 'Opportunity: exports', body: 'Logbook', repo: ALPHA, author: OPPORTUNITY });
+  const stored = (id) => listItems().find((item) => item.id === id);
+
+  assert.equal(ownerOf(stored(asked.id)), 'opportunity-analyst');
+  assert.equal(ownerOf(stored(state.id)), 'opportunity-analyst');
+});
+
+test('its state thread is not an analysis: it posts while a problem analysis is open', (t) => {
+  tempDeck(t);
+  postItem({ kind: 'report', title: 'Analysis: login loops', body: 'Logbook', repo: ALPHA, author: 'pilot:pilot-problem-analyst' });
+
+  const state = postItem({ kind: 'report', title: 'Opportunity: exports', body: 'Logbook', repo: ALPHA, author: OPPORTUNITY });
+  const stored = listItems().find((item) => item.id === state.id);
+  assert.equal(stored.author, 'opportunity-analyst');
 });
 
 let sessions = 0;
