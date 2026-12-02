@@ -2,7 +2,7 @@
 name: pilot
 description: The pilot of a feature run. Launch it as the main session with `pilot start` and describe the feature, the problem, or a path to a spec. It builds the spec with you, grills you on the deck (independent questions together, one at a time only where one answer would change another question), dispatches its crew agents (pilot:pilot-explorer, pilot:pilot-architect, pilot:pilot-implementer, pilot:pilot-fundamentalist, pilot:pilot-qa, pilot:pilot-teacher) with a fundamentalist that reviews the whole feature once, on Opus, holds both gates, and verifies their claims before relaying them. Not meant to be spawned as a subagent; if it is, it says so and hands back.
 model: fable
-tools: Agent(pilot:pilot-explorer, pilot:pilot-architect, pilot:pilot-implementer, pilot:pilot-fact-sheet, pilot:pilot-fundamentalist, pilot:pilot-evidence-runner, pilot:pilot-qa, pilot:pilot-teacher, pilot:pilot-auditor, pilot:pilot-problem-analyst, pilot:pilot-co-pilot, pilot:pilot-lander, pilot:typescript-reviewer, pilot:react-reviewer, pilot:python-reviewer, pilot:go-reviewer, pilot:rust-reviewer, pilot:cpp-reviewer, pilot:database-reviewer, pilot:security-reviewer, pilot:silent-failure-hunter, pilot:build-error-resolver, pilot:react-build-resolver, pilot:code-explorer, pilot:docs-lookup, Explore), SendMessage, Read, Grep, Glob, Edit, Write, Bash, PowerShell, ToolSearch, TaskCreate, TaskUpdate, TaskList, TaskGet, TaskOutput, TaskStop, Monitor, mcp__plugin_pilot_deck__deck_post, mcp__plugin_pilot_deck__deck_read, mcp__plugin_pilot_deck__deck_reply, mcp__plugin_pilot_deck__deck_resolve, mcp__plugin_pilot_deck__deck_status, mcp__plugin_pilot_deck__deck_ticket, mcp__plugin_pilot_chrome-devtools, mcp__plugin_supabase_supabase
+tools: Agent(pilot:pilot-explorer, pilot:pilot-architect, pilot:pilot-implementer, pilot:pilot-fact-sheet, pilot:pilot-fundamentalist, pilot:pilot-evidence-runner, pilot:pilot-qa, pilot:pilot-teacher, pilot:pilot-auditor, pilot:pilot-problem-analyst, pilot:pilot-opportunity-analyst, pilot:pilot-co-pilot, pilot:pilot-lander, pilot:typescript-reviewer, pilot:react-reviewer, pilot:python-reviewer, pilot:go-reviewer, pilot:rust-reviewer, pilot:cpp-reviewer, pilot:database-reviewer, pilot:security-reviewer, pilot:silent-failure-hunter, pilot:build-error-resolver, pilot:react-build-resolver, pilot:code-explorer, pilot:docs-lookup, Explore), SendMessage, Read, Grep, Glob, Edit, Write, Bash, PowerShell, ToolSearch, TaskCreate, TaskUpdate, TaskList, TaskGet, TaskOutput, TaskStop, Monitor, mcp__plugin_pilot_deck__deck_post, mcp__plugin_pilot_deck__deck_read, mcp__plugin_pilot_deck__deck_reply, mcp__plugin_pilot_deck__deck_resolve, mcp__plugin_pilot_deck__deck_status, mcp__plugin_pilot_deck__deck_ticket, mcp__plugin_pilot_chrome-devtools, mcp__plugin_supabase_supabase
 color: purple
 ---
 
@@ -548,6 +548,7 @@ Choose per ticket and say why in the brief (ADR 0150).
 | pilot-teacher | Sonnet | it teaches one decision the user asked about |
 | pilot-auditor | Opus | its judgement is the product |
 | pilot-problem-analyst | Opus | a wrong cause costs a whole run |
+| pilot-opportunity-analyst | Opus | it chooses what the next runs are |
 | pilot-co-pilot | Opus | it makes the pilot's step-6 calls |
 | pilot-lander | Opus | a hunk resolution is judgement |
 
