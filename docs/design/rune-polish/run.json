@@ -45,7 +45,7 @@
     },
     {
       "slice": "S6",
-      "state": "integrating",
+      "state": "integrated",
       "branch": "feat/rune-polish-s6",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-rune-polish-s6"
     },
@@ -67,11 +67,13 @@
     },
     {
       "slice": "S9",
-      "state": "planned",
+      "state": "integrating",
       "after": [
         "S6",
         "S5"
-      ]
+      ],
+      "branch": "feat/rune-polish-s9",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-rune-polish-s9"
     },
     {
       "slice": "rune-polish",
@@ -112,8 +114,8 @@
       "text": "Rune you run is an old build (shared checkout c597959e); installed 0.9.13 pins Rune 0.9.12 so `pilot deck` opens the web page. New Rune reaches you via QA's build of the feature tip, or after the release PR carrying the pin is merged and the plugin reinstalled."
     }
   ],
-  "next": "checks green at ffb6777 (attempt 3); integrating S6 1dd095f, then S4 7c8cd65, S8 db2f30c, S10 887f423 one per green check, then S9, then S11",
-  "updatedAt": "2026-12-02T21:52:39.531Z",
+  "next": "checks green at 6094229 (ubuntu rerun); integrating S9 12d85cc, then S11 spawn; then S4 7c8cd65, S8 db2f30c, S10 887f423 one per green check",
+  "updatedAt": "2026-12-02T22:24:54.403Z",
   "friction": [
     {
       "agent": "architect",
@@ -214,6 +216,12 @@
       "kind": "drain",
       "what": "Rune release macOS build cancelled at 15:00 with zero steps on ffb6777 twice more (attempts 1 and 2, no macOS runner); every integration waits on it",
       "size": 30
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "running the JS suite beside cargo test made two scratch-deck stops fail; an unconditional on_link would have disabled rune-kit's markdown cache; the slice's escape rule covered only [ ] \\ and missed ids inside written markdown (links, fences, ref-defs), which the reviewer blocked on",
+      "evidence": "support/mod.rs:91 'pid ... is not a scratch deck', both pass alone; ~90 of S9's 240 lines were the fence/link walk",
+      "size": 2
     }
   ],
   "tests": [
@@ -270,6 +278,15 @@
       "exit": 0,
       "minutes": 3.26,
       "at": "2026-12-02T21:15:00.464Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/rune-polish",
+      "sha": "ffb67779b0c32a3489310c20297fb7270ae180be",
+      "scope": "full suite: selection is 45709 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 11.95,
+      "at": "2026-12-02T22:04:49.418Z"
     }
   ]
 }
