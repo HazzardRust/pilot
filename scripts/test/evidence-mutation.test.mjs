@@ -146,8 +146,11 @@ for (const signal of ['SIGTERM', 'SIGINT']) {
     });
     const exit = main(['--dir', dir, '--base', 'base', '--out', out]);
     const until = Date.now() + 60_000;
-    while (!fs.existsSync(marker) && Date.now() < until) await new Promise((r) => setTimeout(r, 100));
-    pid = Number(fs.readFileSync(marker, 'utf8'));
+    // Until the pid is whole: the hung test's write is not atomic.
+    const read = () => { try { return fs.readFileSync(marker, 'utf8'); } catch { return ''; } };
+    while (!/^\d+$/.test(read()) && Date.now() < until) await new Promise((r) => setTimeout(r, 100));
+    pid = Number(read());
+    assert.ok(pid > 1, 'the hung test wrote its pid');
     const throwaway = git(dir, 'worktree', 'list', '--porcelain').split('\n')
       .filter((l) => l.startsWith('worktree ')).map((l) => l.slice('worktree '.length)).find((p) => path.resolve(p) !== path.resolve(dir));
     assert.ok(throwaway, 'the throwaway worktree is registered while the run is live');
