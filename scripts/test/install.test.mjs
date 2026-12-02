@@ -1026,7 +1026,7 @@ test('the README describes the crew that is here now, not the one that was', () 
   const shipped = fs.readdirSync(path.join(ROOT, 'agents')).filter((name) => name.endsWith('.md'));
 
   assert.doesNotMatch(row, /stub|in this slice/i, 'the stub pilot is long gone');
-  assert.equal(shipped.length, 26, 'twenty-six agents: change the README row with this number');
+  assert.equal(shipped.length, 27, 'twenty-seven agents: change the README row with this number');
 });
 
 // lint: every script the instructions name exists in this package
