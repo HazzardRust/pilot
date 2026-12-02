@@ -71,6 +71,8 @@ points nearest the request, the most
 similar existing feature and its tests, and any ADR or design notes that
 touch the area, finding an ADR through `docs/adr/README.md` first;
 look the request up (`domain-modeling`).
+When the design adds or changes an API, read `${CLAUDE_PLUGIN_ROOT}/skills/api-design/SKILL.md`;
+§3 names the whole surface each changed API belongs to.
 Fan research out when the codebase is large: up to six
 read-only children at once (`Explore` for sweeps, `pilot:code-explorer` to trace
 one feature, `pilot:docs-lookup` for a library's current API,

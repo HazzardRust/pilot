@@ -106,6 +106,10 @@ _Avoid_: Defining slice, source slice
 An implementer's request to alter an Interface block, sent to `main` as the replacement block; the pilot decides it and edits the owning slice file.
 _Avoid_: Interface drift, signature tweak
 
+**API surface**:
+Every entry point one kind of caller crosses into a module or system, with what it promises; the whole a changed part is read against (`skills/api-design`). It is `codebase-design`'s Interface seen from one kind of caller.
+_Avoid_: API (alone, for one function)
+
 **Behaviour**:
 One numbered line of a slice file's `## Behaviours`, a thing a user can watch happen, with the evidence it takes.
 _Avoid_: Test plan, test step
@@ -222,7 +226,7 @@ How long an idle pilot keeps listening before it lets go: 60 minutes, the prompt
 _Avoid_: Timeout, idle timeout
 
 **Let-go time**:
-The moment an idle pilot lets go, its newest activity plus the idle limit, served as `idle.letGoAt`; a pilot wait's deadline is the sooner of its timeout and this.
+The moment an idle pilot lets go, its newest activity plus the idle limit, served as `idle.letGoAt`. Activity is an item's posting, reply or resolve, or a session's start in the repository (a rejoin keeps its first start); a pilot wait's deadline is the sooner of its timeout and this.
 _Avoid_: Deadline, expiry
 
 **Idle hand-off**:
