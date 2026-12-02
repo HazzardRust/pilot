@@ -9,43 +9,51 @@
   "slices": [
     {
       "slice": "S1",
-      "state": "pushed bb086a4",
+      "state": "integrated",
       "branch": "feat/rune-polish-s1",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-rune-polish-s1"
     },
     {
       "slice": "S2",
-      "state": "implementing",
+      "state": "pushed da5cbad",
       "branch": "feat/rune-polish-s2",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-rune-polish-s2"
     },
     {
       "slice": "S3",
-      "state": "implementing",
+      "state": "pushed 704cb57",
       "branch": "feat/rune-polish-s3",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-rune-polish-s3"
     },
     {
       "slice": "S4",
-      "state": "planned",
+      "state": "pushed 99b1be1",
       "after": [
         "S3"
-      ]
+      ],
+      "branch": "feat/rune-polish-s4",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-rune-polish-s4"
     },
     {
       "slice": "S5",
-      "state": "planned",
+      "state": "implementing (finisher: look and review; pins pushed 4504082)",
       "after": [
         "S2"
-      ]
+      ],
+      "branch": "feat/rune-polish-s5",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-rune-polish-s5"
     },
     {
       "slice": "S6",
-      "state": "planned"
+      "state": "pushed 1dd095f",
+      "branch": "feat/rune-polish-s6",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-rune-polish-s6"
     },
     {
       "slice": "S7",
-      "state": "planned"
+      "state": "pushed b5abad2",
+      "branch": "feat/rune-polish-s7",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-rune-polish-s7"
     },
     {
       "slice": "S8",
@@ -78,6 +86,14 @@
         "S9"
       ],
       "branch": "feat/rune-polish"
+    },
+    {
+      "slice": "S10",
+      "state": "planned (added: side area and icon bar keep ring room, spec 11)",
+      "after": [
+        "S5",
+        "S7"
+      ]
     }
   ],
   "humanSteps": [
@@ -85,8 +101,8 @@
       "text": "Rune you run is an old build (shared checkout c597959e); installed 0.9.13 pins Rune 0.9.12 so `pilot deck` opens the web page. New Rune reaches you via QA's build of the feature tip, or after the release PR carrying the pin is merged and the plugin reinstalled."
     }
   ],
-  "next": "co-pilot: integrate S1 (bb086a4); S2, S3 implementing; then pilot ready",
-  "updatedAt": "2026-12-02T19:11:59.193Z",
+  "next": "co-pilot: checks green at d50feb2 (S1); integrating S2 next, then S3, S4, S6, S7 one per green",
+  "updatedAt": "2026-12-02T19:56:34.944Z",
   "friction": [
     {
       "agent": "architect",
@@ -113,6 +129,47 @@
       "what": "slice B3 named today's origin/main, which had since gained the 0.9.13 pin; the gate-workflow test pins every step and was not in the slice's files; Git Bash rewrote origin/main:path without MSYS_NO_PATHCONV=1",
       "evidence": "origin/main 3b5b6cc7 exits 0; 635 pass 1 fail on the first gate run",
       "size": 7
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "the shared rune-target locks the deck test exe while another slice's test binary runs; pilot worktrees add exited 1 'found 2 new trees, not one; the tree, if added, is untagged' with parallel adds",
+      "evidence": "LNK1104 on deck-8a6d5f545bd79372.exe while PID 5188 ran it, twice; finished in a private rune-target-s2",
+      "size": 6
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "a fresh worktree has no node_modules, so 3 facades tests fail as if regressed; the 800-line bar on items.mjs and the facades name list trip on any new export and show only in a full run",
+      "evidence": "Cannot find package '@modelcontextprotocol/sdk'; items.mjs has 804 lines; items' names are unchanged",
+      "size": 9
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "pilot worktrees add exits 1 and leaves the tree untagged when two slices add at once; the session scratchpad is shared by parallel slices, so log files vanish; Start-Process with redirected output loses the exit code",
+      "evidence": "'found 2 new trees, not one; the tree, if added, is untagged'; green.log vanished; EXIT printed empty",
+      "size": 1
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "a new deck module fails the deck README lint, and the slice's owned files did not include deck/README.md; architecture.md:63 summarise shape differs from the slice Interface",
+      "evidence": "first gate 603 pass, 1 fail on 'every deck module is listed'",
+      "size": 1
+    },
+    {
+      "kind": "drain",
+      "what": "CI on d50feb2: macOS build cancelled at 15 min with no step run (no runner), and Windows gate red on deck/test/view-pool-failure.test.mjs 'a hung worker is cut off at the timeout' (437 ms), a timing flake in a file S1 does not touch; both rerun",
+      "size": 2
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "S5 ran past its context notice at 228k; a reused CARGO_TARGET_DIR served stale test binaries; a fresh worktree needed npm ci before the Rune suite",
+      "evidence": "identical panics at thread.rs:500 / nav.rs:427 until sources were touched; 86 ERR_MODULE_NOT_FOUND",
+      "size": 2
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "a focused text field skips its ancestors' on_key (stated only in rune keys.rs:271); a fresh worktree has no node_modules for the scratch daemon; a `--` in PowerShell -File args is dropped, mangling clippy's -D warnings",
+      "evidence": "Escape test red twice; ERR_MODULE_NOT_FOUND; 'multiple input filenames provided'",
+      "size": 4
     }
   ],
   "tests": [
