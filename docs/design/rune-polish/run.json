@@ -15,7 +15,7 @@
     },
     {
       "slice": "S2",
-      "state": "pushed da5cbad",
+      "state": "integrated",
       "branch": "feat/rune-polish-s2",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-rune-polish-s2"
     },
@@ -36,7 +36,7 @@
     },
     {
       "slice": "S5",
-      "state": "implementing (finisher: look and review; pins pushed 4504082)",
+      "state": "pushed 6724b19",
       "after": [
         "S2"
       ],
@@ -94,6 +94,13 @@
         "S5",
         "S7"
       ]
+    },
+    {
+      "slice": "S11",
+      "state": "planned (added: the kind line holds at 800 with real panes and a long deck code, spec 5)",
+      "after": [
+        "S9"
+      ]
     }
   ],
   "humanSteps": [
@@ -101,8 +108,8 @@
       "text": "Rune you run is an old build (shared checkout c597959e); installed 0.9.13 pins Rune 0.9.12 so `pilot deck` opens the web page. New Rune reaches you via QA's build of the feature tip, or after the release PR carrying the pin is merged and the plugin reinstalled."
     }
   ],
-  "next": "co-pilot: checks green at d50feb2 (S1); integrating S2 next, then S3, S4, S6, S7 one per green",
-  "updatedAt": "2026-12-02T19:56:34.944Z",
+  "next": "co-pilot: checks green at 55e8f9a (S2); integrating S3",
+  "updatedAt": "2026-12-02T20:22:14.412Z",
   "friction": [
     {
       "agent": "architect",
@@ -170,6 +177,17 @@
       "what": "a focused text field skips its ancestors' on_key (stated only in rune keys.rs:271); a fresh worktree has no node_modules for the scratch daemon; a `--` in PowerShell -File args is dropped, mangling clippy's -D warnings",
       "evidence": "Escape test red twice; ERR_MODULE_NOT_FOUND; 'multiple input filenames provided'",
       "size": 4
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "seeding a scratch deck by hand through /api/tool hits four refusals in turn (dir, ticket body shape, Research: line, ticket repo), each found only by posting; S5's B3 pin fixture has no side panes and code D3, so it passed while the real 800 px window overlaps",
+      "evidence": "four 400 answers before the seed took; kind-800.png",
+      "size": 6
+    },
+    {
+      "kind": "drain",
+      "what": "Rune release macOS build job cancelled at 15:00 with zero steps on two feat tips in a row (no macOS runner); each costs a rerun and ~20 min before the next integration",
+      "size": 20
     }
   ],
   "tests": [
@@ -181,6 +199,15 @@
       "exit": 0,
       "minutes": 2.86,
       "at": "2026-12-02T19:02:07.030Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/rune-polish",
+      "sha": "fef984847f4204c2afe059c400a269264d229f28",
+      "scope": "selected 75 of 723 test files since fef9848",
+      "exit": 0,
+      "minutes": 3.64,
+      "at": "2026-12-02T20:00:26.596Z"
     }
   ]
 }
