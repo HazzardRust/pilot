@@ -103,8 +103,16 @@ fn an_opportunity_analyst_byline_is_its_own_kind() {
         assert_eq!(t.by.of("pilot:pilot-opportunity").0, "other");
         let b = &t.by;
         for other in [
-            b.pilot, b.architect, b.implementer, b.fundamentalist, b.qa, b.teacher, b.explorer, b.auditor,
-            b.problem_analyst, b.other,
+            b.pilot,
+            b.architect,
+            b.implementer,
+            b.fundamentalist,
+            b.qa,
+            b.teacher,
+            b.explorer,
+            b.auditor,
+            b.problem_analyst,
+            b.other,
         ] {
             assert_ne!(b.opportunity_analyst, other, "dark={dark}");
         }
