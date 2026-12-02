@@ -1,0 +1,119 @@
+{
+  "slug": "api-design-skill",
+  "feature": "API design skill",
+  "ticket": "itm_11868dab18f7",
+  "branch": "feat/api-design-skill",
+  "base": "hazzardrust-pilot",
+  "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-api-design-skill",
+  "artefact": "docs/design/api-design-skill/architecture.md",
+  "slices": [
+    {
+      "slice": "S1 The architect reads an API against its whole surface",
+      "state": "integrated",
+      "branch": "feat/api-design-skill-s1",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-api-design-skill-s1"
+    },
+    {
+      "slice": "S2 The fundamentalist walks a feature one API at a time",
+      "state": "implementing",
+      "after": [
+        "S1"
+      ],
+      "branch": "feat/api-design-skill-s2",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-api-design-skill-s2"
+    },
+    {
+      "slice": "S3 The fundamentalist counts efficiency and performance",
+      "state": "planned",
+      "after": [
+        "S2"
+      ]
+    }
+  ],
+  "findings": [],
+  "next": "Co-pilot on itm_11868dab18f7: S1 integrating over feat 7df67a9 (vocabulary fix); S2 implementer live from S1's tip; send it the new tip to rebase.",
+  "updatedAt": "2026-12-02T07:11:53.294Z",
+  "friction": [
+    {
+      "kind": "drain",
+      "what": "base CI red at 661ab1f: one timing test 'a 6 s deck still says why' failed at 5003 ms on ubuntu; pilot read the failed log and re-ran the job",
+      "size": 3
+    },
+    {
+      "agent": "pilot",
+      "what": "flaky test 'a 6 s deck still says why' turned base CI red at 661ab1f (5003 ms on ubuntu); green on re-run of the same sha",
+      "evidence": "gh run 46814880499: failed once, pilot checks 661ab1f --wait: checks green",
+      "size": 1
+    },
+    {
+      "agent": "architect",
+      "what": "four primary sources unreadable via fetch (Bloch slides, Myers and Stylos CACM, Ousterhout book, Muratori talk); cited via secondary sources",
+      "evidence": "architect report, notes.md not-read list"
+    },
+    {
+      "agent": "explorer",
+      "what": "run.json findings lines carry no source tag: fundamentalist, QA, security and slice-reviewer lines are mixed, so the fundamentalist's own record cannot be counted exactly",
+      "evidence": "docs/design/process-gc/run.json: 34 lines, mostly 'S# sec'"
+    },
+    {
+      "agent": "explorer",
+      "what": "deck.json is 7 MB and closing-report bodies repeat whole runs; a body search for 'fundamentalist' matched 33 unrelated reports",
+      "evidence": "explorer report",
+      "size": 7000000
+    },
+    {
+      "agent": "architect",
+      "what": "architecture.md reported 'modified since read' after its own commits, forcing re-reads before each Edit; a PreToolUse hook refused a heredoc append to notes.md and killed the compound command with its commit",
+      "evidence": "architect hand-back"
+    },
+    {
+      "agent": "architect",
+      "what": "architect prompt pin has 0.5 token headroom, so any architect edit must raise it",
+      "evidence": "scripts/test/measure-prompt.test.mjs:272"
+    },
+    {
+      "agent": "explorer",
+      "what": "usage.jsonl attributes tokens by model and repo, not by agent, so no per-agent cost can be computed",
+      "evidence": "~/.claude/pilot/usage.jsonl, 476 rows"
+    },
+    {
+      "agent": "architect",
+      "what": "rebased design/ after it was pushed; push rejected, repaired by merging feat/ into design/, history carries 9 duplicated commits",
+      "evidence": "architect hand-back: design 0f3409d7, feat 24ec8918",
+      "size": 9
+    },
+    {
+      "agent": "architect",
+      "what": "deck refused a feature name over 40 characters and bare S1 rows where full-title rows existed",
+      "evidence": "architect hand-back"
+    },
+    {
+      "kind": "drain",
+      "what": "deck-written lines (PR opened, worktrees pruned, Idle) arrive as user answers and each needs a deck_reply on the ticket before the turn can end",
+      "size": 6
+    },
+    {
+      "kind": "drain",
+      "what": "deck auto-closed two questions as Assumed after 20 min while the user was answering others; the pilot wait reported one as REPLY with the default's text",
+      "size": 2
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "base feat/api-design-skill was red on the vocabulary guard: 7 retired 'task(s)' in the design docs at 24ec8918",
+      "evidence": "architecture.md:28, notes.md:58,70,72, slices/S3.md:20,29; fixed in S1 (67bf930) after a round trip",
+      "size": 2
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "glossary term count is hard-pinned, breaks for every new term in a file no slice owns",
+      "evidence": "scripts/test/glossary.test.mjs:63 length 99 -> 100",
+      "size": 1
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "notes.md records no publication year for most sources, which the B2 pin requires",
+      "evidence": "5 WebFetches to get years; Hyrum's Law undated",
+      "size": 2
+    }
+  ]
+}
