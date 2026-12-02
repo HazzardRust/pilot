@@ -30,6 +30,7 @@ Lines 1-11 from the ticket, sharpened against the code; 12, 14 and 15 the user's
 | 13 | A plugin version reaches `main` only with its own Rune pin (A8). | Test: `pinCheck` refuses 0.9.13 with a 0.9.12 pin. Run: `node scripts/rune-pin.mjs check` exits 1 on `origin/main` today, 0 on the base. |
 | 14 | Text typed into a thread's reply box is kept per thread for the session: leaving the thread, the thread closing, or a refresh, then coming back shows the same text; at most 20 threads' drafts are kept, the oldest dropped first (A10); a closed thread keeps its draft for Reopen (A11). | Test: type in thread A, open B, back to A → same text; A closes then reopens → same text; a 21st draft drops the oldest. Look: type, let the pilot close the thread, Reopen. |
 | 15 | On a question, once an agent replies after the user's press, the options take a press again, in Rune and the HTML page; a gate's verdict lock is unchanged. | Test: a question with the user's press then a pilot message → 0 locked options; with the press last → all locked. Look: press an option, let the pilot reply, press another: it posts. |
+| 16 | The coloured ribbon on each preview card is thinner (added after Gate 1, the user's words: "the coloured ribbons on the preview cards - they are too thick. make them a lil bit thinner"). | Look: Rune's card list before and after, side by side: the ribbon visibly thinner, its colour and position unchanged. Test: the ribbon's width is one named theme value, `ribbon`, 2 px (was `space::s2`, 4 px). Folded into S8 (owns `theme.json`); moves no locked decision. |
 
 practitioner: a browser engineer — zoom steps are Chrome's levels and Ctrl+0 resets, as every browser does (spec 1).
 practitioner: a performance engineer reads percentiles, not rows, from the real log on the user's machine (spec 3, `pilot speed`).
@@ -133,7 +134,7 @@ Width 5; longest stem 3
 | S5 Nothing in a thread is clipped, overrun or lost | 4, 5, 11, 14 | `deck/rune/src/app.rs`, `deck/rune/src/theme.rs`, `deck/DESIGN.md`, `deck/rune/src/regions/thread.rs`, `deck/rune/src/regions/reply.rs`, `deck/rune/tests/deck/nav.rs`, `deck/rune/tests/deck/thread.rs`, `deck/rune/tests/deck/reply.rs` | S2 (`app.rs`, `nav.rs`) | rust | [S5](slices/S5.md) |
 | S6 Thread arrows stay in one deck; options unlock after a reply | 6, 15 | `deck/ui/render-pages.mjs`, `deck/view/thread.mjs`, `deck/test/view-thread.test.mjs`, `deck/items.mjs`, `deck/view/reply.mjs`, `deck/ui/render-parts.mjs`, `deck/test/view-reply.test.mjs` | – | typescript | [S6](slices/S6.md) |
 | S7 The right column becomes a ⋯ menu | 7, 8 | `deck/rune/src/regions/strip.rs`, `deck/rune/src/layout.rs`, `deck/rune/src/regions/tabs.rs`, `deck/rune/tests/deck/strip.rs` | – | rust | [S7](slices/S7.md) |
-| S8 Tabs look like VS Code's | 9 | `deck/rune/src/regions/tabs.rs`, `deck/rune/theme.json`, `deck/rune/tests/deck/header.rs` | S5 (`theme.rs` tokens), S7 (`tabs.rs`) | rust | [S8](slices/S8.md) |
+| S8 Tabs look like VS Code's; thinner card ribbon | 9, 16 | `deck/rune/src/regions/tabs.rs`, `deck/rune/theme.json`, `deck/rune/tests/deck/header.rs`, `deck/rune/src/regions/queue.rs`, `deck/rune/tests/deck/queue.rs` | S5 (`theme.rs` tokens), S7 (`tabs.rs`) | rust | [S8](slices/S8.md) |
 | S9 Inline titles are thread links | 12 | `deck/view/thread.mjs`, `deck/view/notifications.mjs`, `deck/archive-detail.mjs`, `deck/rune/src/theme.rs`, `deck/rune/tests/deck/thread.rs`, `deck/test/view-thread.test.mjs` | S6 (`thread.mjs`, `view-thread.test.mjs`), S5 (`theme.rs`, `tests/deck/thread.rs`) | typescript, rust | [S9](slices/S9.md) |
 
 Lanes: at most 5 at once (the yellow budget is 8 with the co-pilot); width 5 fits. Ready first: S1, S2, S3, S6, S7, by risk S3 (two processes), S7 (layout), S2, S6, S1.
@@ -157,6 +158,6 @@ Human step: the installed 0.9.13 will not refresh at the same version, so the us
 | S5 | planned | | | | S2 | 4, 5, 11, 14 |
 | S6 | planned | | | | – | 6, 15 |
 | S7 | planned | | | | – | 7, 8 |
-| S8 | planned | | | | S5, S7 | 9 |
+| S8 | planned | | | | S5, S7 | 9, 16 |
 | S9 | planned | | | | S6, S5 | 12 |
-| rune-polish | planned | feat/rune-polish | | | S1-S9 | 1-15 |
+| rune-polish | planned | feat/rune-polish | | | S1-S9 | 1-16 |
