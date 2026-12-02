@@ -60,7 +60,8 @@ test('a hung worker is cut off at the timeout', async (t) => {
 
   const { ms, err } = await timedRejection(pool.build({ ...HOME, id: 'hang' }, roster()));
   assert.ok(err instanceof ViewUnavailable, `the job answers ViewUnavailable, not ${err}`);
-  assert.ok(ms >= 200 && ms < 1000, `at the 200 ms timeout and by 1 s, not ${Math.round(ms)} ms`);
+  // A Node timer can fire a fraction of a millisecond before performance.now() reads the full delay.
+  assert.ok(ms >= 190 && ms < 1000, `at the 200 ms timeout and by 1 s, not ${Math.round(ms)} ms`);
 
   const view = JSON.parse(await pool.build(HOME, roster()));
   assert.equal(view.screen, 'home', 'the next job is built on a fresh worker');
