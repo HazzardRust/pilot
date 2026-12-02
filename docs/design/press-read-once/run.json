@@ -15,7 +15,7 @@
     },
     {
       "slice": "S2 notice sources",
-      "state": "integrated",
+      "state": "integrated 778a645, checks green",
       "after": [
         "S1 read-once + bench --press"
       ],
@@ -24,7 +24,7 @@
     },
     {
       "slice": "S3 health max off the POST tick (added)",
-      "state": "implementing",
+      "state": "integrated",
       "after": [
         "S2 notice sources"
       ],
@@ -32,8 +32,8 @@
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-press-read-once-s3"
     }
   ],
-  "next": "S2 01cb3585 integrating; then pilot checks <sha7> --wait and SendMessage S3 implementer ac6a8d1c21259761d the new feat tip to rebase. S3 re-cut on its profile (cold first encode 186 ms sets health max): probe, boot warm-up, deferred parse, per-press bench; bar 0.6 unchanged. On S3 report: integrate, checks, browser look, own gate2 via integrate --trial.",
-  "updatedAt": "2026-12-02T17:40:21.884Z",
+  "next": "S3 b9c171a5 integrating. Then pilot checks <sha7> --wait, pilot integrate --trial in the feat worktree, post own gate2 (Verdict per slice, Gate line, checks table; pages not looked at in a browser; 30-min live tally not run), deck_ticket need.",
+  "updatedAt": "2026-12-02T18:27:33.611Z",
   "friction": [
     {
       "agent": "architect",
@@ -109,6 +109,26 @@
       "kind": "drain",
       "what": "CI on a feat tip took over 50 min with a pending windows gate and one GitHub connection error",
       "size": 4
+    },
+    {
+      "agent": "implementer",
+      "what": "facades bar counts one more line than wc -l",
+      "evidence": "800 by wc fails; three edit passes"
+    },
+    {
+      "agent": "implementer",
+      "what": "announceChange's synchronous contract is pinned by three tests but written nowhere a slice reads",
+      "evidence": "idle-wake, pilot-state-lapse, wait-release red on the first gate run"
+    },
+    {
+      "agent": "implementer",
+      "what": "a deleted integrated slice branch makes the pipelined rebase need a raw sha",
+      "evidence": "git rebase --onto 01cb3585"
+    },
+    {
+      "agent": "implementer",
+      "what": "single-sitting A/B unreliable on a loaded machine",
+      "evidence": "base read 528/580 busy vs 319/319 quiet"
     }
   ],
   "tests": [
@@ -165,6 +185,42 @@
       "exit": 0,
       "minutes": 0.83,
       "at": "2026-12-02T17:12:30.866Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/press-read-once-s3",
+      "sha": "1bfb889624260f90f28d238e855a950c6d9b0746",
+      "scope": "selected 103 of 725 test files since f9b811c; deferred: scripts/bench-deck.mjs reaches no test, selection is 40313 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 1.27,
+      "at": "2026-12-02T17:47:50.712Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/press-read-once",
+      "sha": "f9b811cab700886b3811ea13028c97c25c01d60e",
+      "scope": "full suite: scripts/bench-deck.mjs reaches no test",
+      "exit": 0,
+      "minutes": 8.66,
+      "at": "2026-12-02T17:49:14.369Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/press-read-once-s3",
+      "sha": "23027f481097220a98bad5f7dda66ea37182546a",
+      "scope": "selected 59 of 725 test files since 778a645; deferred: scripts/bench-deck.mjs reaches no test, selection is 33760 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 0.5,
+      "at": "2026-12-02T17:50:27.882Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/press-read-once-s3",
+      "sha": "b9c171a505ef08df50fba3aeae7b4e3768fad358",
+      "scope": "selected 59 of 725 test files since 778a645; deferred: scripts/bench-deck.mjs reaches no test, selection is 33760 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 0.48,
+      "at": "2026-12-02T17:55:28.290Z"
     }
   ]
 }
