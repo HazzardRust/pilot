@@ -1,6 +1,7 @@
 //! The screen's layout (spec 2, 5, 6d, 6e, 19): the left side as VS Code's side bar (DESIGN.md §4b),
 //! an icon bar with one icon per panel beside one side area, where the open panels stack as panes
-//! of one width; then the centre column and the right strip. Which panes are open, the side area's
+//! of one width; then the centre column, which runs to the window's right edge (the strip is the
+//! ⋯ menu's, rune-polish S7). Which panes are open, the side area's
 //! width and whether it is hidden are the window's prefs (A4), saved on a press and on a drag's
 //! release, never once a frame.
 
@@ -593,7 +594,8 @@ fn left_side(s: &State, cx: &mut Cx<State>) -> El {
         .child(handle)
 }
 
-/// The window: the title bar, then under it the left side, the centre column, and the right strip.
+/// The window: the title bar, then under it the left side and the centre column; the ⋯ menu over
+/// them while it is open.
 pub fn strips(s: &State, cx: &mut Cx<State>) -> El {
     let dark = cx.system_dark();
     let t = tok::theme(dark);
@@ -646,16 +648,15 @@ pub fn strips(s: &State, cx: &mut Cx<State>) -> El {
                 .grow(1.0)
                 .min_w(space::s0)
                 .min_h(space::s0),
-        )
-        .child(regions::strip::draw(
-            strip,
-            &s.regions.strip,
-            &s.pending,
-            cx,
-        ));
-    app::mouse_nav(col().w_full().h_full())
+        );
+    let root = app::mouse_nav(col().w_full().h_full())
         .fill(t.bg)
         .child(titlebar)
         .child(theme::separator(dark))
-        .child(content)
+        .child(content);
+    // The ⋯ menu (rune-polish S7) is no column: an overlay at the root, after ⋯, over the centre.
+    match regions::strip::draw(strip, &s.regions.strip, &s.pending, cx) {
+        Some(menu) => root.child(menu),
+        None => root,
+    }
 }

@@ -262,8 +262,10 @@ fn enter_presses_each_focused_control() {
         "send",
         &done_key,
         "tab-1",
-        "strip-create",
         "notifications-mark-all",
+        // The strip's controls are the ⋯ menu's (rune-polish S7), which holds focus while open.
+        "menu-toggle",
+        "strip-create",
     ] {
         focus(&mut rt, key);
         key_down(&mut rt, Key::Enter);
@@ -271,6 +273,7 @@ fn enter_presses_each_focused_control() {
         let ran = match key {
             "send" => s.regions.reply.sent.as_deref() == Some("Reply"),
             "tab-1" => s.query.run.as_deref() == Some("C:/work/two"),
+            "menu-toggle" => s.regions.strip.open,
             "strip-create" => s.regions.strip.naming.is_some(),
             "notifications-mark-all" => s.pending.is_sent("clear-notices"),
             _ => s.pending.is_sent(&format!("reply-card-{THREAD}")),
@@ -282,7 +285,7 @@ fn enter_presses_each_focused_control() {
     // SAFETY: still holding `support::ENV`.
     unsafe { std::env::remove_var("PILOT_DECK_DIR") };
     drop(held);
-    assert_eq!(pressed.len(), 5, "Return pressed only {pressed:?}");
+    assert_eq!(pressed.len(), 6, "Return pressed only {pressed:?}");
 }
 
 #[test]

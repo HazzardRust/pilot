@@ -2,7 +2,8 @@
 //! ended mark as the view resolved them (`deck/view/tabs.mjs`), the chosen one in full ink. A press
 //! asks the deck for that tab's view. The last tab, `+`, opens a box for a directory path whose Add
 //! posts it as typed, trimmed, to `/add-deck`: the daemon alone checks it (deck-polish L4), and its
-//! refusal is drawn beside the box, which keeps the path. Spacing is `theme::space`.
+//! refusal is drawn beside the box, which keeps the path. At the row's right end, ⋯ opens the menu
+//! (`strip::draw`). Spacing is `theme::space`.
 
 use crate::theme::type_;
 use rune::tok;
@@ -13,6 +14,7 @@ use crate::act::{self, Acted, Pending};
 use crate::act_deck::DeckAction;
 use crate::app::{State, go};
 use crate::client::{Query, Result};
+use crate::regions::strip::menu;
 use crate::theme::{self, space};
 
 /// A tab name of this many characters or fewer is never cut by a crowded strip.
@@ -136,7 +138,10 @@ pub fn draw(v: &serde_json::Value, local: &Local, pending: &Pending, cx: &mut Cx
     // whole, so a tab alone on a line too short for it is the one that cuts its name.
     let strip = row()
         .key("tabs")
-        .w_full()
+        // It grows into the row's room, which pushes ⋯ to the right end; it shrinks first, so ⋯
+        // stays whole beside many decks.
+        .grow(1.0)
+        .min_w(space::s0)
         .role("navigation")
         .items_center()
         .flex_wrap()
@@ -194,11 +199,24 @@ pub fn draw(v: &serde_json::Value, local: &Local, pending: &Pending, cx: &mut Cx
             local.refused = None;
         })
         .child(text("+").font(face).color(t.text_secondary));
+    // The ⋯ menu's toggle (rune-polish S7, A3): at the row's right end, its popover `strip::draw`.
+    let more = theme::control(row(), dark)
+        .key("menu-toggle")
+        .role("button")
+        .label("More")
+        // A glyph this small needs room round it to be a fair target and to show its ring.
+        .px(space::within)
+        .on_press(menu)
+        .child(text("⋯").font(face).color(t.text_secondary));
     // deck.css's `header`: a hairline 12 px under the tabs (`padding-bottom: 0.75rem`).
-    let header = col()
-        .key("tabs-header")
-        .gap(space::s4)
-        .child(strip.child(plus));
+    let header = col().key("tabs-header").gap(space::s4).child(
+        row()
+            .w_full()
+            .items_start()
+            .gap(space::between)
+            .child(strip.child(plus))
+            .child(more),
+    );
     let Some(edit) = &local.adding else {
         return header.child(theme::separator(dark));
     };
