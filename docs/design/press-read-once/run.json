@@ -1,0 +1,91 @@
+{
+  "slug": "press-read-once",
+  "feature": "press refetches read once",
+  "ticket": "itm_6c0d951b3d1c",
+  "branch": "feat/press-read-once",
+  "base": "hazzardrust-pilot",
+  "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-press-read-once",
+  "artefact": "docs/design/press-read-once/architecture.md",
+  "slices": [
+    {
+      "slice": "S1 read-once + bench --press",
+      "state": "integrated",
+      "branch": "slice/press-read-once-s1",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-press-read-once-s1"
+    },
+    {
+      "slice": "S2 notice sources",
+      "state": "planned",
+      "after": [
+        "S1 read-once + bench --press"
+      ]
+    },
+    {
+      "slice": "S3 health max off the POST tick (added)",
+      "state": "planned",
+      "after": [
+        "S2 notice sources"
+      ]
+    }
+  ],
+  "next": "Short path, main holds the lane: S1 53d125e1 integrating, then pilot checks <sha7> --wait. Then implementer S2 (opus, slices/S2.md). Then write slices/S3.md on feat (added: profile POST /reply tick, move post-write snapshot parse off it; spec 3 health bar 0.90 vs 0.6 unmet; data in S1 report: server-wait.mjs:362-381,687-734, store-runs.mjs:88-89), implement, then own gate2. Needs a browser look.",
+  "updatedAt": "2026-12-02T16:53:21.474Z",
+  "friction": [
+    {
+      "agent": "architect",
+      "what": "four store/route files at the 800-line facade bar; every edit must net zero lines",
+      "evidence": "server-routes.mjs, server-wait.mjs, store-core.mjs 799 lines, store-items.mjs 792"
+    },
+    {
+      "agent": "architect",
+      "what": "announceChange reached through 42 sites and injected callbacks in 8 files",
+      "evidence": "architect's call-site count for S2"
+    },
+    {
+      "agent": "architect",
+      "what": "analysis bench store copy path recorded nowhere",
+      "evidence": "spec 3 falls back to a copy taken at the start of the sitting"
+    },
+    {
+      "agent": "architect",
+      "what": "waited 14 min on verdicts held by an open depth question",
+      "evidence": "2-minute waits until hand-back"
+    },
+    {
+      "kind": "drain",
+      "what": "hand-off pickup: 6 thread reads and a co-pilot succession in the pilot",
+      "size": 6
+    },
+    {
+      "agent": "implementer",
+      "what": "pilot deck --help runs pilot deck against the live deck instead of printing help",
+      "evidence": "printed 'The deck is up at http://127.0.0.1:4321' and an open line"
+    },
+    {
+      "agent": "implementer",
+      "what": "installed pilot deck --scratch runs plugin 0.9.13 code, not the worktree's; live root untrusted",
+      "evidence": "pilot live-root printed 'live untrusted'; ran node bin/pilot.mjs deck --scratch"
+    },
+    {
+      "agent": "implementer",
+      "what": "slice test selection defers the vocabulary guard on argv length",
+      "evidence": "'deferred: selection is 34351 characters of argv'; run alone"
+    },
+    {
+      "agent": "implementer",
+      "what": "spec 3 health bar unreachable under L1 inside S1's files",
+      "evidence": "health max 286/315 = 0.90 against 0.6; both remaining parses in the POST tick"
+    }
+  ],
+  "tests": [
+    {
+      "where": "implementer",
+      "branch": "slice/press-read-once-s1",
+      "sha": "7246fc2b11373e56b3e44e476312cd72928af22b",
+      "scope": "selected 44 of 724 test files since c463b4e; deferred: scripts/bench-deck.mjs reaches no test, selection is 34351 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 0.49,
+      "at": "2026-12-02T16:49:17.867Z"
+    }
+  ]
+}
