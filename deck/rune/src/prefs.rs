@@ -7,6 +7,8 @@ use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Deserializer, Serialize};
 
+use crate::app::ZOOMS;
+
 const FILE: &str = "rune-deck.json";
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -58,7 +60,7 @@ impl Default for Prefs {
 /// The zoom as written when it is a number within the levels' ends, else 1: a zoom that cannot be
 /// read costs the zoom, not every other pref with it.
 fn zoom_or_one<'de, D: Deserializer<'de>>(d: D) -> Result<f32, D::Error> {
-    let (min, max) = (crate::app::ZOOMS[0], crate::app::ZOOMS[crate::app::ZOOMS.len() - 1]);
+    let (min, max) = (ZOOMS[0], ZOOMS[ZOOMS.len() - 1]);
     Ok(serde_json::Value::deserialize(d)?
         .as_f64()
         .map(|k| k as f32)
