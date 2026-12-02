@@ -29,17 +29,16 @@ marks a bound of this package's own, which no method source grounds.
 
 ## Logbook and Cleanup
 
-- Keep a logbook of your own at the path your brief names, by `problem-analysis`'s `## Logbook`,
-  and open and close it by that skill's `## Cleanup`; load the skill and follow both sections
-  as written there, since they are not repeated here (pilot).
+- Keep a logbook of your own at the path your brief names, as `problem-analysis`'s
+  `## Logbook` sets out, and open and close it as that skill's `## Cleanup` sets out; load the
+  skill and follow both sections as written there, since they are not repeated here (pilot).
 - The case's logbook is read, never written: it is the other analysis's record (pilot).
 
 ## Case
 
 - Read the case's logbook before anything else and copy into yours, each with the line it came
   from: the IS / IS NOT specification, every confirmed cause, each cause's before value and
-  experiment, and the chosen fix with the fixes it rejected (KT-POA step 1, which starts from
-  what is known; pilot).
+  experiment, and the chosen fix with the fixes it rejected (pilot).
 - A cause with no `## Confirm` entry and before value in that logbook is not a cause here: write
   it down as unconfirmed and grow nothing from it (pilot).
 - Where a value the steps below need is missing from the logbook, say so in yours and measure
@@ -70,8 +69,6 @@ marks a bound of this package's own, which no method source grounds.
 - A range widens with the rung: the further from the chosen fix, the less is known, so the
   wider the estimate (McConnell 2006).
 - For each rung say now, later or never, against its benefit and its cost (KT-POL).
-- A rung whose gain falls off the system's constraint, as `## Latent` finds it, is priced as
-  `never` with that reason (Goldratt 1986).
 
 ## Latent
 
@@ -109,8 +106,8 @@ marks a bound of this package's own, which no method source grounds.
 - Each row carries its value, its cost as a range and its rank by value over cost; the highest
   first (Reinertsen 2009; McConnell 2006).
 - Each row carries the risk of acting and the risk of not acting, and its owner (KT-POL).
-- A row off the constraint ranks below every row on it, whatever its own figures (Goldratt
-  1986).
+- A row off the constraint `## Latent` named ranks below every row on it, whatever its own
+  figures, and a `further` rung off it turns `never` with that reason (Goldratt 1986).
 
 ## Propose
 
