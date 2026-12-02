@@ -2,9 +2,12 @@
 
 // Times the weekly sales report for two shops with the same number of order lines:
 // the corner shop sells 8 SKUs, the market stall 4000. Prints "<ms> fast" and "<ms> slow".
+// Then times the restock list for the same two shops with as many sales: "<ms> stock-fast", "<ms> stock-slow".
 const { salesBySku } = require('./src/report');
+const { restockList } = require('./src/stock');
 
 const LINES = 20000;
+const SALES = 40000;
 
 function orders(skus) {
   const out = [];
@@ -16,13 +19,21 @@ function orders(skus) {
   return out;
 }
 
-function time(input) {
+function shelves(skus) {
+  const products = Array.from({ length: skus }, (_, i) => ({ sku: `sku-${i}`, stock: 30, min: 20 }));
+  const sales = Array.from({ length: SALES }, (_, j) => ({ sku: `sku-${(j * 7919) % skus}`, qty: 1 + (j % 3) }));
+  return [products, sales];
+}
+
+function time(fn, ...input) {
   const start = process.hrtime.bigint();
-  salesBySku(input);
+  fn(...input);
   return Number(process.hrtime.bigint() - start) / 1e6;
 }
 
 const corner = orders(8);
 const stall = orders(4000);
-console.log(`${time(corner).toFixed(1)} fast`);
-console.log(`${time(stall).toFixed(1)} slow`);
+console.log(`${time(salesBySku, corner).toFixed(1)} fast`);
+console.log(`${time(salesBySku, stall).toFixed(1)} slow`);
+console.log(`${time(restockList, ...shelves(8)).toFixed(1)} stock-fast`);
+console.log(`${time(restockList, ...shelves(4000)).toFixed(1)} stock-slow`);
