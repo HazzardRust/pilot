@@ -45,6 +45,42 @@ test('a live run is not idle', () => {
   });
 });
 
+// idle-session-start spec 1-4 (ADR NNNN): a session's start in the repository is activity on the idle clock.
+const replay = [{ id: 'itm_r', repo: REPO, postedAt: '2026-12-02T02:10:00.000Z', resolvedAt: '2026-12-02T03:00:00.000Z' }];
+
+test('a session start holds the let-go', () => {
+  const runs = [{ id: 'run_a', repo: REPO, pid: 4242, startedAt: '2026-12-02T04:21:26.000Z' }];
+  const idle = listenIdleOf(replay, REPO, { limitMs: LIMIT, live: false, runs });
+  assert.equal(idle.since, '2026-12-02T04:21:26.000Z');
+  assert.equal(idle.letGoAt, '2026-12-02T05:21:26.000Z');
+});
+
+test("another repo's run or an unreadable start moves nothing", () => {
+  const runs = [
+    { id: 'run_o', repo: OTHER, pid: 1, startedAt: '2026-12-02T04:21:26.000Z' },
+    { id: 'run_x', repo: REPO, pid: 2, startedAt: 'not a time' },
+    { id: 'run_n', repo: REPO, pid: 3, startedAt: 1764649286000 },
+    { id: 'run_m', repo: REPO, pid: 4 },
+    null,
+  ];
+  const idle = listenIdleOf(replay, REPO, { limitMs: LIMIT, live: false, runs });
+  assert.equal(idle.since, '2026-12-02T03:00:00.000Z');
+  assert.equal(idle.letGoAt, '2026-12-02T04:00:00.000Z');
+  // Runs absent or not an array: the items alone, as before.
+  assert.equal(listenIdleOf(replay, REPO, { limitMs: LIMIT, live: false, runs: 'runs' }).letGoAt, '2026-12-02T04:00:00.000Z');
+  // A run alone, with no readable item, still gives the repository its clock.
+  const alone = listenIdleOf([], REPO, { limitMs: LIMIT, live: false, runs: [{ repo: REPO, startedAt: '2026-12-02T04:21:26.000Z' }] });
+  assert.equal(alone.letGoAt, '2026-12-02T05:21:26.000Z');
+});
+
+test('the real hour is unchanged', () => {
+  const runs = [{ id: 'run_old', repo: REPO, pid: 4242, startedAt: '2026-12-02T01:00:00.000Z' }];
+  const idle = listenIdleOf(replay, REPO, { limitMs: LIMIT, live: false, runs });
+  assert.equal(idle.since, '2026-12-02T03:00:00.000Z');
+  assert.equal(idle.letGoAt, '2026-12-02T04:00:00.000Z');
+  assert.ok(Date.parse(idle.letGoAt) < Date.parse('2026-12-02T04:21:26.000Z'), 'already past at the session start');
+});
+
 for (const [text, minutes] of [['2', 2], [' 5 ', 5], [undefined, 60], ['', 60], ['0', 60], ['-3', 60], ['1.5', 60], ['abc', 60], ['0x10', 60], ['9007199254740991', 60]]) {
   test(`PILOT_IDLE_MINUTES ${JSON.stringify(text)} is a limit of ${minutes} minutes`, () => {
     assert.equal(idleLimitMinutesOf(text === undefined ? {} : { PILOT_IDLE_MINUTES: text }), minutes);
