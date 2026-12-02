@@ -7,6 +7,8 @@
  *   node scripts/rune-pin.mjs <version> <tag> <dir>   # the pin on stdout; problems on stderr, exit 1
  *   node scripts/rune-pin.mjs plan                    # the release plan for EVENT, REF_TYPE, REF, SHA, OWNER,
  *                                                     # RELEASED as key=value lines; problems on stderr, exit 1
+ *   node scripts/rune-pin.mjs check [root]            # plugin.json's version has its own pin under root
+ *                                                     # (default cwd); problems on stderr, exit 1
  */
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
@@ -84,6 +86,29 @@ export function pinRelease({ version, tag, dir }) {
   return { json: `${JSON.stringify({ version, tag, assets }, null, 2)}\n`, problems };
 }
 
+/**
+ * Why `pin` is not the pin a release of `version` ships, as one problem at most; `[]` when it is (rune-polish L7).
+ * A PR into main runs this, so a version never reaches main without its own `v<version>` pin.
+ */
+export function pinCheck({ version, pin }) {
+  if (!pin) return [`plugin.json says ${version}, and no Rune pin is committed for it`];
+  if (pin.version !== version) return [`plugin.json says ${version}, the Rune pin is for ${pin.version}`];
+  if (pin.tag !== `v${version}`) return [`the Rune pin for ${version} names tag ${JSON.stringify(pin.tag)}, not v${version}`];
+  return [];
+}
+
+/** `pinCheck` over the tree at `root`: the version in its plugin.json against its committed pin. */
+function checkTree(root) {
+  const plugin = JSON.parse(fs.readFileSync(path.join(root, '.claude-plugin', 'plugin.json'), 'utf8'));
+  let pin = null;
+  try {
+    pin = JSON.parse(fs.readFileSync(path.join(root, 'deck', 'rune', 'release.json'), 'utf8'));
+  } catch (err) {
+    if (err.code !== 'ENOENT') throw err;
+  }
+  return pinCheck({ version: plugin.version, pin });
+}
+
 const SCRATCH = 'rune-scratch-';
 const NOTHING = { build: false, publish: false, prerelease: false, commitPin: false };
 
@@ -136,6 +161,10 @@ function planFromEnv(env) {
 const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 if (isMain && process.argv[2] === 'plan') {
   planFromEnv(process.env);
+} else if (isMain && process.argv[2] === 'check') {
+  const problems = checkTree(path.resolve(process.argv[3] ?? '.'));
+  for (const problem of problems) process.stderr.write(`rune-pin check: ${problem}\n`);
+  if (problems.length) process.exit(1);
 } else if (isMain) {
   const [version, tag, dir] = process.argv.slice(2);
   const { json, problems } = pinRelease({ version, tag, dir: dir ?? '' });
