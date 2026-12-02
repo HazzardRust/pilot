@@ -95,7 +95,7 @@ ADR NNNN (`docs/adr/NNNN-rune-polish.md`, S1).
 
 - **A1** The icon is `deck/ui/favicon.svg`'s two cards as a 256 px PNG (`deck/rune/assets/icon.png`) set by `rune::set_app_icon`. Trades away a purpose-drawn mark. Rejected: a new design (no brief for it).
 - **A2** Zoom is one level for the window, remembered in `rune-deck.json`. Trades away per-screen zoom. Rejected: not remembered (a browser remembers).
-- **A3** ⋯ sits at the title bar's right end, before the caption buttons. Trades away keeping the title bar drag-only. Rejected: the tab row's right end (shares `tabs.rs` with spec 9). Asked: itm_d7d0269cfa30.
+- **A3** ⋯ sits at the title bar's right end, before the caption buttons. Trades away keeping the title bar drag-only. Rejected: the tab row's right end (shares `tabs.rs` with spec 9). Asked: itm_d7d0269cfa30. User answered: "just put it at the top right - the main body is going to take up the entire right side now. infact it can go on the same line as the deck tabs." (overrides the default; with the pilot).
 - **A4** An inline thread title is a link (link ink, opens the thread), as the web deck's `ref` already is. Trades away a quieter look. Rejected: bold or italic (italic already marks evidence lines in bodies). Asked: itm_c45c8d6e2c12. User answered **Link** (the default).
 - **A5** The speed log is always on, rotated to `rune-speed.1.jsonl` past 1 MB. Trades away an opt-in. Rejected: `RUNE_SPEED=1` (the slowness would go unrecorded). Asked: itm_f5df0a29a4a9. User answered Opt-in, then **always on** after the pilot's pushback: the default stands.
 - **A6** Weekly alerts and Start/Resume/Close go into the menu with Open/All and Create. Trades away one-press reach. Rejected: keeping a narrower column.
