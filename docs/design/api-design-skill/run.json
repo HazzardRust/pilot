@@ -1,0 +1,292 @@
+{
+  "slug": "api-design-skill",
+  "feature": "API design skill",
+  "ticket": "itm_11868dab18f7",
+  "branch": "feat/api-design-skill",
+  "base": "hazzardrust-pilot",
+  "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-api-design-skill",
+  "artefact": "docs/design/api-design-skill/architecture.md",
+  "slices": [
+    {
+      "slice": "S1 The architect reads an API against its whole surface",
+      "state": "integrated at 72c15e0, checks green",
+      "branch": "feat/api-design-skill-s1",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-api-design-skill-s1"
+    },
+    {
+      "slice": "S2 The fundamentalist walks a feature one API at a time",
+      "state": "integrated at 476132f, checks green",
+      "after": [
+        "S1"
+      ],
+      "branch": "feat/api-design-skill-s2",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-api-design-skill-s2"
+    },
+    {
+      "slice": "S3 The fundamentalist counts efficiency and performance",
+      "state": "integrated at 037dbfd, checks green (ubuntu flake re-run)",
+      "after": [
+        "S2"
+      ],
+      "branch": "feat/api-design-skill-s3",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-api-design-skill-s3"
+    },
+    {
+      "slice": "API design skill",
+      "state": "in QA: gate2 itm_85aacd986290 posted at b2beb5d, awaiting press"
+    },
+    {
+      "slice": "Fix round: principles and QA findings",
+      "state": "integrated at b2beb5d, checks green",
+      "after": [
+        "S3"
+      ],
+      "branch": "feat/api-design-skill-fix"
+    }
+  ],
+  "findings": [
+    "dropped: QA note SKILL.md:26 Ousterhout cite — notes row 20 (interface much simpler than implementation, read) covers a pass-through as the shallow case; no passage-level row, recorded in the QA comment, not worth a second fix round",
+    "dropped: QA nit principle 5 line ~125 chars unwrapped — style only"
+  ],
+  "next": "itm_11868dab18f7 concluding: gate2 itm_85aacd986290 (QA's) at b2beb5d, PR #185 green, waits on the user's press; on the press spawn pilot-lander with the gate2 id, then Findings: on the report. Worktrees left: pilot-qa-api-design-skill (untagged), -s1, -s2, -s3, pilot-api-design-skill-fix.",
+  "updatedAt": "2026-12-02T08:37:16.983Z",
+  "friction": [
+    {
+      "kind": "drain",
+      "what": "base CI red at 661ab1f: one timing test 'a 6 s deck still says why' failed at 5003 ms on ubuntu; pilot read the failed log and re-ran the job",
+      "size": 3
+    },
+    {
+      "agent": "pilot",
+      "what": "flaky test 'a 6 s deck still says why' turned base CI red at 661ab1f (5003 ms on ubuntu); green on re-run of the same sha",
+      "evidence": "gh run 46814880499: failed once, pilot checks 661ab1f --wait: checks green",
+      "size": 1
+    },
+    {
+      "agent": "architect",
+      "what": "four primary sources unreadable via fetch (Bloch slides, Myers and Stylos CACM, Ousterhout book, Muratori talk); cited via secondary sources",
+      "evidence": "architect report, notes.md not-read list"
+    },
+    {
+      "agent": "explorer",
+      "what": "run.json findings lines carry no source tag: fundamentalist, QA, security and slice-reviewer lines are mixed, so the fundamentalist's own record cannot be counted exactly",
+      "evidence": "docs/design/process-gc/run.json: 34 lines, mostly 'S# sec'"
+    },
+    {
+      "agent": "explorer",
+      "what": "deck.json is 7 MB and closing-report bodies repeat whole runs; a body search for 'fundamentalist' matched 33 unrelated reports",
+      "evidence": "explorer report",
+      "size": 7000000
+    },
+    {
+      "agent": "architect",
+      "what": "architecture.md reported 'modified since read' after its own commits, forcing re-reads before each Edit; a PreToolUse hook refused a heredoc append to notes.md and killed the compound command with its commit",
+      "evidence": "architect hand-back"
+    },
+    {
+      "agent": "architect",
+      "what": "architect prompt pin has 0.5 token headroom, so any architect edit must raise it",
+      "evidence": "scripts/test/measure-prompt.test.mjs:272"
+    },
+    {
+      "agent": "explorer",
+      "what": "usage.jsonl attributes tokens by model and repo, not by agent, so no per-agent cost can be computed",
+      "evidence": "~/.claude/pilot/usage.jsonl, 476 rows"
+    },
+    {
+      "agent": "architect",
+      "what": "rebased design/ after it was pushed; push rejected, repaired by merging feat/ into design/, history carries 9 duplicated commits",
+      "evidence": "architect hand-back: design 0f3409d7, feat 24ec8918",
+      "size": 9
+    },
+    {
+      "agent": "architect",
+      "what": "deck refused a feature name over 40 characters and bare S1 rows where full-title rows existed",
+      "evidence": "architect hand-back"
+    },
+    {
+      "kind": "drain",
+      "what": "deck-written lines (PR opened, worktrees pruned, Idle) arrive as user answers and each needs a deck_reply on the ticket before the turn can end",
+      "size": 6
+    },
+    {
+      "kind": "drain",
+      "what": "deck auto-closed two questions as Assumed after 20 min while the user was answering others; the pilot wait reported one as REPLY with the default's text",
+      "size": 2
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "base feat/api-design-skill was red on the vocabulary guard: 7 retired 'task(s)' in the design docs at 24ec8918",
+      "evidence": "architecture.md:28, notes.md:58,70,72, slices/S3.md:20,29; fixed in S1 (67bf930) after a round trip",
+      "size": 2
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "glossary term count is hard-pinned, breaks for every new term in a file no slice owns",
+      "evidence": "scripts/test/glossary.test.mjs:63 length 99 -> 100",
+      "size": 1
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "notes.md records no publication year for most sources, which the B2 pin requires",
+      "evidence": "5 WebFetches to get years; Hyrum's Law undated",
+      "size": 2
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "fix round: feat tip red at 24ec891 on the vocabulary guard refused S1's integration; 67bf930 cherry-picked onto feat",
+      "evidence": "pilot integrate: NOT integrated, checks red at 24ec891; fix pushed 7df67a9",
+      "size": 1
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "first S2 gate run wasted: rebase notice and review findings arrived mid-run, stopped and re-ran on the final tree",
+      "evidence": "task bdk8lj4e3 stopped",
+      "size": 1
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "pilot worktrees add moved to background mid-checkout of 3282 files, extra wait",
+      "evidence": "b14v5dc1p",
+      "size": 1
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "pilot worktrees add set the new slice branch to track its base branch's remote (S2), so a bare push would target S2",
+      "evidence": "branch 'feat/api-design-skill-s3' set up to track 'origin/feat/api-design-skill-s2'; fixed with --unset-upstream",
+      "size": 1
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "node --test reporter prints check marks, not TAP, so a grep for ^not ok matched nothing",
+      "evidence": "first RED grep empty, re-run",
+      "size": 1
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "pilot worktrees add exited 1 on a concurrent add elsewhere; the tree exists but is untagged",
+      "evidence": "found 2 new trees, not one; the tree, if added, is untagged",
+      "size": 1
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "flaky timing test 'a 6 s deck still says why' turned feat CI red again on ubuntu, second occurrence; 5795 other tests passed",
+      "evidence": "run 46835717279 job 143303532855: 5002.83 ms, actual false expected true",
+      "size": 2
+    },
+    {
+      "agent": "pilot-fundamentalist",
+      "what": "npm test under V8 coverage took 622 s and 2 deck timing tests failed under that load on unchanged code; coverage command covers deck/** only for a prose feature",
+      "evidence": "findCredential 58.9 ms > 50 ms; view-pool timeout",
+      "size": 3
+    },
+    {
+      "agent": "pilot-fundamentalist",
+      "what": "a test run touched the live home store",
+      "evidence": "suite printed 'home store changed: C:\\Users\\jrylk\\.claude\\pilot\\deck.json; live deck 15756 up'",
+      "size": 2
+    },
+    {
+      "agent": "pilot-fundamentalist",
+      "what": "knip is not scoped to the diff, dead-code row unusable",
+      "evidence": "817 unused files repo-wide",
+      "size": 1
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "claude -p probe sessions get no allow-list: evidence runner, node and the architect's artefact write refused; architect could not read the skill",
+      "evidence": "both L9 probe transcripts",
+      "size": 2
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "plugin Stop gate holds non-pilot -p sessions as idle pilots; architect probe started a background pilot wait",
+      "evidence": "probe transcripts; went to scratch deck only",
+      "size": 2
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "pilot deck has no --help; it ran the real command",
+      "evidence": "QA hiccups table",
+      "size": 1
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "Edit refuses an unread file and the hook blocks sed -i; ~5 extra calls",
+      "evidence": "three 'File has not been read yet' failures, one blocked sed -i",
+      "size": 1
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "fresh worktree has no node_modules; npm ci before first test run",
+      "evidence": "fix worktree C:/Users/jrylk/Projects/pilot-api-design-skill-fix",
+      "size": 1
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "my fix brief misplaced F3's clone in fundamentalist-api.test.mjs (it held only reportItem)",
+      "evidence": "fixer report item 8",
+      "size": 1
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "gate2 with no walkthrough needs a body table headed exactly '| spec line | result | evidence |' and pr as '#n'; deck refused two posts",
+      "evidence": "third post went through as itm_85aacd986290",
+      "size": 1
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "L9 named no permissions for the claude -p probes; one extra architect run, evidence runner never ran in the fundamentalist probe",
+      "evidence": "re-run with --add-dir and acceptEdits",
+      "size": 2
+    },
+    {
+      "kind": "drain",
+      "what": "deck timed out: pilot wait exit 1, feature PR record update aborted, co-pilot grant drift check (git ls-tree 20 s)",
+      "size": 3
+    },
+    {
+      "agent": "co-pilot",
+      "what": "QA worktree pilot-qa-api-design-skill left untagged by a concurrent worktrees add; needs removal at teardown",
+      "evidence": "co-pilot hand-back"
+    }
+  ],
+  "tests": [
+    {
+      "where": "integrate",
+      "branch": "feat/api-design-skill",
+      "sha": "7df67a95f92b04ceb7d1a42054d5c82595887abd",
+      "scope": "selected 115 of 721 test files since 7df67a9",
+      "exit": 0,
+      "minutes": 2.43,
+      "at": "2026-12-02T07:14:35.726Z"
+    },
+    {
+      "where": "qa",
+      "branch": "qa/api-design-skill",
+      "sha": "037dbfd916c1ee66a1246152a16098e136492e34",
+      "scope": "selected 199 of 723 test files since 3719a96",
+      "exit": 0,
+      "minutes": 5.46,
+      "at": "2026-12-02T07:55:04.955Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/api-design-skill",
+      "sha": "037dbfd916c1ee66a1246152a16098e136492e34",
+      "scope": "selected 136 of 723 test files since 037dbfd",
+      "exit": 0,
+      "minutes": 3.73,
+      "at": "2026-12-02T08:15:12.434Z"
+    },
+    {
+      "where": "qa",
+      "branch": "qa/api-design-skill",
+      "sha": "b2beb5d6738f7a0305b479e68576c656a7fdae8d",
+      "scope": "selected 207 of 723 test files since 3719a96",
+      "exit": 0,
+      "minutes": 3.84,
+      "at": "2026-12-02T08:19:55.925Z"
+    }
+  ]
+}
