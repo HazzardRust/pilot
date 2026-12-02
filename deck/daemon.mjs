@@ -249,7 +249,7 @@ export async function main() {
   const archive = () => {
     try {
       const { moved } = archiveOld();
-      if (moved.length) console.error(`[deck] archived ${moved.length} closed item${moved.length === 1 ? '' : 's'} over a month old`);
+      if (moved.length) console.error(`[deck] archived ${moved.length} closed item${moved.length === 1 ? '' : 's'} over a day old`);
     } catch (err) {
       console.error('[deck] the old closed items could not be archived:', err.message);
     }
