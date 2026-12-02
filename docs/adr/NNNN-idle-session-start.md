@@ -19,7 +19,7 @@ Every session's deck client already registers a run (`POST /api/runs`) when it j
 ## Decision
 
 - **L1** `since` is the newest of the repository's item stamps and the newest `startedAt` over its stored runs; an unreadable `startedAt`, or another repository's run, moves nothing. `listenIdleOf` takes the runs as `runs`, and `idleRecordOf` passes `listStoredRuns()`. The rule is still the one rule the daemon serves on `GET /api/record` (ADR 0234 L2), so the wait, the Stop gate, `pilot handoff --idle` and the look follow it with no edit.
-- **L2** Every stored run of the repository counts, live or not, so the rule stays pure with no pid probe per request. A dead session's start is old and moves nothing once its hour has passed.
+- **L2** Every run of the repository the store lists (`listStoredRuns`) counts, live or not, so the rule stays pure with no pid probe per request. A dead session's start is old and moves nothing once its hour has passed. A run dismissed from the page, or stale after two days, is not listed and holds nothing.
 
 ## Rejected
 
