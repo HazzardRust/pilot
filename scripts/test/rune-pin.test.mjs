@@ -251,6 +251,7 @@ test('a version with an older pin is refused', () => {
 test('a version with its own pin passes', () => {
   assert.deepEqual(pinCheck({ version: '0.9.13', pin: { version: '0.9.13', tag: 'v0.9.13' } }), []);
   assert.equal(pinCheck({ version: '0.9.13', pin: null }).length, 1);
+  assert.match(pinCheck({ version: '0.9.13', pin: '0.9.13' })[0], /no Rune pin/);
   assert.equal(pinCheck({ version: '0.9.13', pin: { version: '0.9.13', tag: 'rune-scratch-abcdef1' } }).length, 1);
 });
 
@@ -275,4 +276,9 @@ test('the check verb reads the tree it is given and exits 1 on a problem', (t) =
   const own = check();
   assert.equal(own.status, 0, own.stderr);
   assert.equal(own.stderr, '');
+
+  fs.writeFileSync(path.join(root, 'deck', 'rune', 'release.json'), '{ "version": ');
+  const torn = check();
+  assert.equal(torn.status, 1);
+  assert.match(torn.stderr, /^rune-pin check: .*release\.json/);
 });

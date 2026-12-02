@@ -91,22 +91,26 @@ export function pinRelease({ version, tag, dir }) {
  * A PR into main runs this, so a version never reaches main without its own `v<version>` pin.
  */
 export function pinCheck({ version, pin }) {
-  if (!pin) return [`plugin.json says ${version}, and no Rune pin is committed for it`];
+  if (!pin || typeof pin !== 'object' || Array.isArray(pin)) return [`plugin.json says ${version}, and no Rune pin is committed for it`];
   if (pin.version !== version) return [`plugin.json says ${version}, the Rune pin is for ${pin.version}`];
   if (pin.tag !== `v${version}`) return [`the Rune pin for ${version} names tag ${JSON.stringify(pin.tag)}, not v${version}`];
   return [];
 }
 
-/** `pinCheck` over the tree at `root`: the version in its plugin.json against its committed pin. */
+/** `pinCheck` over the tree at `root`: the version in its plugin.json against its committed pin; an unreadable file is a problem. */
 function checkTree(root) {
-  const plugin = JSON.parse(fs.readFileSync(path.join(root, '.claude-plugin', 'plugin.json'), 'utf8'));
-  let pin = null;
-  try {
-    pin = JSON.parse(fs.readFileSync(path.join(root, 'deck', 'rune', 'release.json'), 'utf8'));
-  } catch (err) {
-    if (err.code !== 'ENOENT') throw err;
-  }
-  return pinCheck({ version: plugin.version, pin });
+  const read = (file, missing) => {
+    try {
+      return { json: JSON.parse(fs.readFileSync(path.join(root, file), 'utf8')) };
+    } catch (err) {
+      if (err.code === 'ENOENT' && missing !== undefined) return { json: missing };
+      return { problem: `${file} is unreadable: ${err.code ?? err.message}` };
+    }
+  };
+  const plugin = read('.claude-plugin/plugin.json');
+  const pin = read('deck/rune/release.json', null);
+  const problems = [plugin.problem, pin.problem].filter(Boolean);
+  return problems.length ? problems : pinCheck({ version: plugin.json?.version, pin: pin.json });
 }
 
 const SCRATCH = 'rune-scratch-';
