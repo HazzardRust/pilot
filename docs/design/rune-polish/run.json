@@ -9,15 +9,21 @@
   "slices": [
     {
       "slice": "S1",
-      "state": "planned"
+      "state": "pushed bb086a4",
+      "branch": "feat/rune-polish-s1",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-rune-polish-s1"
     },
     {
       "slice": "S2",
-      "state": "planned"
+      "state": "implementing",
+      "branch": "feat/rune-polish-s2",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-rune-polish-s2"
     },
     {
       "slice": "S3",
-      "state": "planned"
+      "state": "implementing",
+      "branch": "feat/rune-polish-s3",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-rune-polish-s3"
     },
     {
       "slice": "S4",
@@ -79,8 +85,8 @@
       "text": "Rune you run is an old build (shared checkout c597959e); installed 0.9.13 pins Rune 0.9.12 so `pilot deck` opens the web page. New Rune reaches you via QA's build of the feature tip, or after the release PR carrying the pin is merged and the plugin reinstalled."
     }
   ],
-  "next": "co-pilot: spec 16 folded into S8 (2e3cc47e); take base 80bddec5 into feat/rune-polish, then spawn ready slices S3, S7, S2, S6, S1",
-  "updatedAt": "2026-12-02T18:59:04.810Z",
+  "next": "co-pilot: integrate S1 (bb086a4); S2, S3 implementing; then pilot ready",
+  "updatedAt": "2026-12-02T19:11:59.193Z",
   "friction": [
     {
       "agent": "architect",
@@ -101,6 +107,23 @@
       "agent": "architect",
       "what": "gate1 post refused once for not naming every A-line with its verdict; architect ran past its context advisory and ended before verdicts arrived",
       "evidence": "rune-polish hand-backs"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "slice B3 named today's origin/main, which had since gained the 0.9.13 pin; the gate-workflow test pins every step and was not in the slice's files; Git Bash rewrote origin/main:path without MSYS_NO_PATHCONV=1",
+      "evidence": "origin/main 3b5b6cc7 exits 0; 635 pass 1 fail on the first gate run",
+      "size": 7
+    }
+  ],
+  "tests": [
+    {
+      "where": "integrate",
+      "branch": "feat/rune-polish",
+      "sha": "6fca4918dfdc2cd52de337a6dcab5e043d8bdbed",
+      "scope": "selected 150 of 723 test files since 2e3cc47",
+      "exit": 0,
+      "minutes": 2.86,
+      "at": "2026-12-02T19:02:07.030Z"
     }
   ]
 }
