@@ -21,7 +21,7 @@ Lines 1-11 from the ticket, sharpened against the code; 12, 14 and 15 the user's
 | 4 | The Table button's bottom edge and focus ring are whole at the end of a thread scrolled to its bottom. | Test: Table's rect bottom + 3 px ≤ the centre viewport's clip bottom. Look: a thread at its end. |
 | 5 | The kind line ends in "…" before the `‹ D3 ›` nav and shows its whole text on hover. | Test at 800 px with a 120-char ticket title: `kind` right edge ≤ `nav` left edge. Look. |
 | 6 | ‹ › and X/N walk only the open thread's own deck (tab), in Rune and the HTML page: 0 steps into another deck. | Test: two decks, from the last thread of D1 › is absent and N equals D1's thread count; the same for ‹ at the first. |
-| 7 | A ⋯ button at the title bar's right end, before the caption buttons, opens a menu holding Open/All, Create, Start/Resume/Close on an ended tab, and Weekly alerts (A3, A6); Escape or a press outside closes it; the right column is gone. | Test: no `strip` column in the tree; `menu-toggle` press shows `strip-toggle` and `strip-create`; Escape hides them. Look: the centre is 168 px wider at 1280. |
+| 7 | A ⋯ button at the right end of the deck-tab row opens a menu holding Open/All, Create, Start/Resume/Close on an ended tab, and Weekly alerts (A3, A6); Escape or a press outside closes it; the right column is gone. | Test: no `strip` column in the tree; `menu-toggle` press shows `strip-toggle` and `strip-create`; Escape hides them. Look: the centre is 168 px wider at 1280. |
 | 8 | No "Items N" control anywhere in Rune (A7). | Test: 0 nodes keyed `strip-items` on home or thread. |
 | 9 | Tabs as VS Code's: a lighter band behind the strip; the selected tab filled with the page background, top corners rounded, joined to the body, no underline; unselected tabs unfilled, quiet ink; fonts unchanged. | Look beside screenshot 192651 in dark and light. Test: selected tab fill = body background ≠ band fill; selected tab has 0 bottom border. |
 | 10 | Enter presses the control Tab focused. Built on base (7f28d5e7, ADR 0236 L2), absent from the user's build: 1 Enter = 1 press. | Existing test `tests/deck/nav.rs:243`; Look: QA's walkthrough on the feature build. Delivered to the user by 13. |
@@ -94,16 +94,27 @@ ADR NNNN (`docs/adr/NNNN-rune-polish.md`, S1).
 ## 6. Assumed decisions
 
 - **A1** The icon is `deck/ui/favicon.svg`'s two cards as a 256 px PNG (`deck/rune/assets/icon.png`) set by `rune::set_app_icon`. Trades away a purpose-drawn mark. Rejected: a new design (no brief for it).
+  Verdict: stands
 - **A2** Zoom is one level for the window, remembered in `rune-deck.json`. Trades away per-screen zoom. Rejected: not remembered (a browser remembers).
+  Verdict: stands
 - **A3** ⋯ sits at the title bar's right end, before the caption buttons. Trades away keeping the title bar drag-only. Rejected: the tab row's right end (shares `tabs.rs` with spec 9). Asked: itm_d7d0269cfa30. User answered: "just put it at the top right - the main body is going to take up the entire right side now. infact it can go on the same line as the deck tabs." (overrides the default; with the pilot).
+  Verdict: overturned: the user chose the right end of the deck-tab row over the title bar (itm_d7d0269cfa30); overridden: it shares the tab row's width, so many open decks shrink the tabs sooner
 - **A4** An inline thread title is a link (link ink, opens the thread), as the web deck's `ref` already is. Trades away a quieter look. Rejected: bold or italic (italic already marks evidence lines in bodies). Asked: itm_c45c8d6e2c12. User answered **Link** (the default).
+  Verdict: stands — the user picked Link (itm_c45c8d6e2c12)
 - **A5** The speed log is always on, rotated to `rune-speed.1.jsonl` past 1 MB. Trades away an opt-in. Rejected: `RUNE_SPEED=1` (the slowness would go unrecorded). Asked: itm_f5df0a29a4a9. User answered Opt-in, then **always on** after the pilot's pushback: the default stands.
+  Verdict: stands — the user answered always on after first choosing Opt-in (itm_f5df0a29a4a9)
 - **A6** Weekly alerts and Start/Resume/Close go into the menu with Open/All and Create. Trades away one-press reach. Rejected: keeping a narrower column.
+  Verdict: stands
 - **A7** The items screen stays, reached by `--open screen=items`; only its button goes. Rejected: deleting the screen (out of the ask).
+  Verdict: stands
 - **A8** Spec 13 is a gate check, not a fix of the installed 0.9.13: an install at the same version will not refresh, so the user sees Rune again from 0.9.14, or from a build of the feature tip. Rejected: fetching the pin from the network (ADR 0224 L1).
+  Verdict: stands — the installed 0.9.13 stays unfixed; recorded as a human step
 - **A10** Drafts live in memory for the session, at most 20 threads, the least recently touched dropped first; never written to disk (`reply.rs:5`). Trades away a draft surviving a restart. Rejected: `rune-deck.json` (message text on disk, which prefs forbid).
+  Verdict: stands — the user asked for session-long and bounded, oldest first
 - **A11** A closed thread shows its kept draft under Reopen, read-only, and Reopen puts it back in the box. Trades away a clean closed view. Rejected: hiding it until Reopen (the user would think it lost).
+  Verdict: stands
 - **A9** A pinned taskbar shortcut with Rune closed keeps the generic icon (no exe icon resource). Rejected: a `winres` build dependency.
+  Verdict: stands — the user asked for the taskbar while it runs
 
 ## 7. Out of scope
 
@@ -121,13 +132,13 @@ Width 5; longest stem 3
 | S4 `pilot speed` prints percentiles | 3 | `deck/speed-summary.mjs`, `bin/pilot.mjs`, `deck/test/speed-summary.test.mjs` | S3 (speed row shape) | typescript, security | [S4](slices/S4.md) |
 | S5 Nothing in a thread is clipped, overrun or lost | 4, 5, 11, 14 | `deck/rune/src/app.rs`, `deck/rune/src/theme.rs`, `deck/DESIGN.md`, `deck/rune/src/regions/thread.rs`, `deck/rune/src/regions/reply.rs`, `deck/rune/tests/deck/nav.rs`, `deck/rune/tests/deck/thread.rs`, `deck/rune/tests/deck/reply.rs` | S2 (`app.rs`, `nav.rs`) | rust | [S5](slices/S5.md) |
 | S6 Thread arrows stay in one deck; options unlock after a reply | 6, 15 | `deck/ui/render-pages.mjs`, `deck/view/thread.mjs`, `deck/test/view-thread.test.mjs`, `deck/items.mjs`, `deck/view/reply.mjs`, `deck/ui/render-parts.mjs`, `deck/test/view-reply.test.mjs` | – | typescript | [S6](slices/S6.md) |
-| S7 The right column becomes a ⋯ menu | 7, 8 | `deck/rune/src/regions/strip.rs`, `deck/rune/src/layout.rs`, `deck/rune/tests/deck/strip.rs` | – | rust | [S7](slices/S7.md) |
-| S8 Tabs look like VS Code's | 9 | `deck/rune/src/regions/tabs.rs`, `deck/rune/theme.json`, `deck/rune/tests/deck/header.rs` | S5 (`theme.rs` tokens) | rust | [S8](slices/S8.md) |
+| S7 The right column becomes a ⋯ menu | 7, 8 | `deck/rune/src/regions/strip.rs`, `deck/rune/src/layout.rs`, `deck/rune/src/regions/tabs.rs`, `deck/rune/tests/deck/strip.rs` | – | rust | [S7](slices/S7.md) |
+| S8 Tabs look like VS Code's | 9 | `deck/rune/src/regions/tabs.rs`, `deck/rune/theme.json`, `deck/rune/tests/deck/header.rs` | S5 (`theme.rs` tokens), S7 (`tabs.rs`) | rust | [S8](slices/S8.md) |
 | S9 Inline titles are thread links | 12 | `deck/view/thread.mjs`, `deck/view/notifications.mjs`, `deck/archive-detail.mjs`, `deck/rune/src/theme.rs`, `deck/rune/tests/deck/thread.rs`, `deck/test/view-thread.test.mjs` | S6 (`thread.mjs`, `view-thread.test.mjs`), S5 (`theme.rs`, `tests/deck/thread.rs`) | typescript, rust | [S9](slices/S9.md) |
 
 Lanes: at most 5 at once (the yellow budget is 8 with the co-pilot); width 5 fits. Ready first: S1, S2, S3, S6, S7, by risk S3 (two processes), S7 (layout), S2, S6, S1.
 
-red team: the first cut had 11 slices at width 7, over the 5 lanes the budget allows: the icon folded into the zoom slice (both window-level, `main.rs` and `app.rs`) and the kind line into the clipping slice (both the thread screen's layout). Spec 15 folds into S6, the other deck-view JS slice, rather than a tenth slice at width 6. Spec 14 needs `app::visit` (`app.rs`, S2 and S5's): a slice of its own after S5 made width 6, so it folds into S5, the thread screen's slice. S2 and S5 both edit `app.rs` and `nav.rs` (zoom in `view`, inset in `center`): serialised. S9 and S6 both edit `deck/view/thread.mjs`: serialised. Every new Rust test module would edit `tests/deck/main.rs`, shared by all Rust slices: each slice adds to an existing test module instead (S2 `nav.rs`/`startup.rs`, S3 `live.rs`, S5/S9 `thread.rs`, S7 `strip.rs`, S8 `header.rs`). S3's `lib.rs` (`mod speed`) is the only `lib.rs` edit. S8 may need a band colour token in `theme.rs`: after S5. `notifications.mjs` calls `titled` for plain text: S9 keeps it plain (a markdown link there would print brackets). A Rune release build starves the live deck: brief.md says low priority.
+red team: the first cut had 11 slices at width 7, over the 5 lanes the budget allows: the icon folded into the zoom slice (both window-level, `main.rs` and `app.rs`) and the kind line into the clipping slice (both the thread screen's layout). Spec 15 folds into S6, the other deck-view JS slice, rather than a tenth slice at width 6. Spec 14 needs `app::visit` (`app.rs`, S2 and S5's): a slice of its own after S5 made width 6, so it folds into S5, the thread screen's slice. S2 and S5 both edit `app.rs` and `nav.rs` (zoom in `view`, inset in `center`): serialised. S9 and S6 both edit `deck/view/thread.mjs`: serialised. Every new Rust test module would edit `tests/deck/main.rs`, shared by all Rust slices: each slice adds to an existing test module instead (S2 `nav.rs`/`startup.rs`, S3 `live.rs`, S5/S9 `thread.rs`, S7 `strip.rs`, S8 `header.rs`). S3's `lib.rs` (`mod speed`) is the only `lib.rs` edit. S8 may need a band colour token in `theme.rs`: after S5. A3's answer puts ⋯ in the tab row (`tabs.rs`): S8 after S7. `notifications.mjs` calls `titled` for plain text: S9 keeps it plain (a markdown link there would print brackets). A Rune release build starves the live deck: brief.md says low priority.
 
 ## 9. Acceptance evidence
 
@@ -146,6 +157,6 @@ Human step: the installed 0.9.13 will not refresh at the same version, so the us
 | S5 | planned | | | | S2 | 4, 5, 11, 14 |
 | S6 | planned | | | | – | 6, 15 |
 | S7 | planned | | | | – | 7, 8 |
-| S8 | planned | | | | S5 | 9 |
+| S8 | planned | | | | S5, S7 | 9 |
 | S9 | planned | | | | S6, S5 | 12 |
 | rune-polish | planned | feat/rune-polish | | | S1-S9 | 1-15 |
