@@ -116,10 +116,13 @@ The logbook and cleanup rules would duplicate across two skills; they stay in `p
 
 - **A1 The small-fix bar** (`itm_93022e711ab2`). Default: hand over when the chosen fixes total > 3 slices, or the logbook spans > 60 min, or a second pass through Causes ran. Cost: a quick 2-slice fix found in 20 min is not widened. Rejected: always (an Opus run after every one-line fix); slices only (a long hunt for a tiny fix is not widened).
   User (typed) on itm_93022e711ab2: "3 slices, 15 mins". Overrides the 60-min default; with the pilot.
+  Verdict: stands — user locked the bar on itm_93022e711ab2: over 3 slices, or logbook span over 30 min, or a second Causes pass; overridden: at 30 min it runs after most analyses
 - **A2 How far it goes unasked** (`itm_283d3ba3531c`). Default: proposals only; rows typed and rooted so a later loop can chain from them. Cost: nothing improves while the user is away. Rejected: posting tickets unasked; chaining new analyses, which needs a spend cap first.
   User pressed "Proposals only (default)" on itm_283d3ba3531c.
+  Verdict: stands — user pressed proposals only on itm_283d3ba3531c
 - **A3 QA environment** (`itm_aab8393dd118`). Default: scratch deck, the seeds with a new sibling slowness, and the real deck-press analysis. Cost: one Opus run (~45 min) in QA. Rejected: seeds only, which proves finding, not judgement.
   User (typed): "its real case can be looking for performance gains in this codebase, with the given problem from earlier - choose whatever you want". Settles the default: the real case is this repository's deck-press analysis, widened for performance gains.
+  Verdict: stands — user's answer on itm_aab8393dd118 matches the default
 - **B3-B5** are L2, L4, L5, taken by the architect for the pilot's verdict.
 
 ## 7. Out of scope
