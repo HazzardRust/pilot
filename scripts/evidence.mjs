@@ -13,10 +13,14 @@
  * Then (S2; spec 1, 7, 8, L4, A4) one mutant per covered changed line (`lineMutant`), at most MAX_MUTANTS, each
  * written into the throwaway worktree, checked with `node --check` and run against the green files that covered
  * its line, giving `Diff mutation: …` and a `Survived:` line per survivor. A state module is never mutated.
+ *
+ * SIGINT or SIGTERM (S6) stops every child, removes the throwaway worktree and temp dir, and leaves
+ * `evidence: not run: interrupted` in `--out`.
  */
 
 import { spawn, execFileSync } from 'node:child_process';
 import fs from 'node:fs';
+import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import platform from '../hooks/lib/platform.js';
@@ -28,6 +32,7 @@ const MINUTE = 60_000;
 const BUDGETS = { coverageMs: 20 * MINUTE, mutationMs: 10 * MINUTE, mutantMs: MINUTE };
 const WIDTH = 4;
 const DONE = 'evidence: done';
+const INTERRUPTED = 'evidence: not run: interrupted';
 /** The most mutants one run scores (A4); the rest are counted as left over. */
 export const MAX_MUTANTS = 40;
 /** The deck modules holding the store path, home, port or env overrides (spec 8): never mutated. */
@@ -69,8 +74,12 @@ function stop(child) {
   }
 }
 
-/** Runs `node <args>` to its exit, or kills it at `ms`: `{ code, timedOut, output }`. */
-function run(args, { cwd, env, ms }) {
+/**
+ * Runs `node <args>` to its exit, or kills it at `ms` or when `signal` aborts: `{ code, timedOut, output }`.
+ * Once `signal` has aborted nothing more starts.
+ */
+function run(args, { cwd, env, ms, signal }) {
+  if (signal?.aborted) return Promise.resolve({ code: null, timedOut: false, output: 'interrupted' });
   return new Promise((resolve) => {
     const child = spawn(process.execPath, args, { cwd, env, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true, detached: !platform.isWindows() });
     let output = '';
@@ -79,8 +88,26 @@ function run(args, { cwd, env, ms }) {
     child.stderr.on('data', keep);
     let timedOut = false;
     const timer = setTimeout(() => { timedOut = true; stop(child); }, Math.max(0, ms));
+    const abort = () => stop(child);
+    signal?.addEventListener('abort', abort, { once: true });
     child.on('error', (err) => { output += err.message; });
-    child.on('close', (code) => { clearTimeout(timer); resolve({ code, timedOut, output }); });
+    child.on('close', (code) => {
+      clearTimeout(timer);
+      signal?.removeEventListener('abort', abort);
+      resolve({ code, timedOut, output });
+    });
+  });
+}
+
+/** A loopback port nothing listens on, so a child's deck client or daemon never reaches the live deck on 4321. */
+function freePort() {
+  return new Promise((resolve, reject) => {
+    const server = net.createServer();
+    server.once('error', reject);
+    server.listen(0, '127.0.0.1', () => {
+      const { port } = server.address();
+      server.close(() => resolve(port));
+    });
   });
 }
 
@@ -88,7 +115,7 @@ function run(args, { cwd, env, ms }) {
  * Coverage of `dir`'s HEAD against `base`, measured in a throwaway worktree. Rejects with `usage: true` on a bad
  * argument before any process starts; otherwise resolves, with `coverage.notRun` naming why when no figure came.
  */
-export async function runEvidence({ dir, base, out, budgets = {} }) {
+export async function runEvidence({ dir, base, out, budgets = {}, signal }) {
   if (typeof base !== 'string' || !BASE.test(base)) throw usage(`pilot evidence: base ${JSON.stringify(base)} is not a ref`);
   if (typeof dir !== 'string' || !path.isAbsolute(dir) || !fs.statSync(dir, { throwIfNoEntry: false })?.isDirectory()) {
     throw usage(`pilot evidence: --dir ${JSON.stringify(dir)} is not an absolute directory`);
@@ -107,10 +134,13 @@ export async function runEvidence({ dir, base, out, budgets = {} }) {
     fs.mkdirSync(path.join(tmp, 'no-hooks'));
     git(dir, ['-c', `core.hooksPath=${path.join(tmp, 'no-hooks')}`, 'worktree', 'add', '--detach', '--quiet', tree, 'HEAD']);
     added = true;
-    const { coverage, tests, npm, env } = await measure({ tree, tmp, home, base, deadline: started + coverageMs });
+    const { coverage, tests, npm, env } = await measure({ tree, tmp, home, base, deadline: started + coverageMs, signal });
+    // An interrupted run's counts are partial: `--out` says so, after the cleanup below, rather than print them.
+    if (signal?.aborted) return { interrupted: true };
     const mutation = coverage.notRun
       ? { notRun: 'no coverage to choose mutants from' }
-      : await mutate({ tree, coverage, tests, npm, env, deadline: Date.now() + mutationMs, mutantMs });
+      : await mutate({ tree, coverage, tests, npm, env, deadline: Date.now() + mutationMs, mutantMs, signal });
+    if (signal?.aborted) return { interrupted: true };
     const evidence = { coverage, mutation };
     fs.writeFileSync(out, `${formatEvidence(evidence)}\n${DONE}\n`);
     return evidence;
@@ -129,6 +159,7 @@ export async function runEvidence({ dir, base, out, budgets = {} }) {
           git(dir, ['worktree', 'prune']);
         } catch {}
       }
+      if (signal?.aborted) fs.writeFileSync(out, `${INTERRUPTED}\n`);
     }
   }
 }
@@ -137,11 +168,12 @@ export async function runEvidence({ dir, base, out, budgets = {} }) {
  * Install, select, run each selected file under its own coverage dir, then attribute the changed lines:
  * `{ coverage, tests, npm, env }`, where `tests` are the selected files and `env` the one every test run gets.
  */
-async function measure({ tree, tmp, home, base, deadline }) {
+async function measure({ tree, tmp, home, base, deadline, signal }) {
   const npm = npmCli();
   if (npm === null) return { coverage: { notRun: 'npm-cli.js not found beside this node' } };
-  // A scratch HOME and deck dir, so neither npm nor a (mutated) test writes the user's store; npm's cache stays real,
-  // and so do rustup's and cargo's homes, without which a gate that builds Rust finds no default toolchain.
+  // A scratch HOME, deck dir and deck port, so neither npm nor a (mutated) test writes the user's store or reaches
+  // the live deck; npm's cache stays real, and so do rustup's and cargo's homes, without which a gate that builds
+  // Rust finds no default toolchain.
   const env = {
     ...gitless(process.env),
     HOME: home,
@@ -152,13 +184,14 @@ async function measure({ tree, tmp, home, base, deadline }) {
     RUSTUP_HOME: process.env.RUSTUP_HOME ?? path.join(os.homedir(), '.rustup'),
     CARGO_HOME: process.env.CARGO_HOME ?? path.join(os.homedir(), '.cargo'),
     PILOT_DECK_DIR: path.join(home, 'deck'),
+    PILOT_DECK_PORT: String(await freePort()),
   };
   delete env.PILOT_DECK_HOST;
   // A `node --test` parent's context would turn the project's own runner into its silent child, green whatever ran.
   delete env.NODE_V8_COVERAGE;
   delete env.NODE_TEST_CONTEXT;
   if (fs.existsSync(path.join(tree, 'package.json'))) {
-    const install = await run([npm, 'ci', '--ignore-scripts', '--no-audit', '--no-fund'], { cwd: tree, env, ms: deadline - Date.now() });
+    const install = await run([npm, 'ci', '--ignore-scripts', '--no-audit', '--no-fund'], { cwd: tree, env, ms: deadline - Date.now(), signal });
     if (install.code !== 0) return { coverage: { notRun: `install failed (npm ci exit ${install.code}${install.timedOut ? ', timed out' : ''}): ${lastLine(install.output)}` } };
   }
   const selection = selectTests({ cwd: tree, since: base, scope: 'slice' });
@@ -170,13 +203,13 @@ async function measure({ tree, tmp, home, base, deadline }) {
   const queue = [...files];
   const worker = async () => {
     for (let file = queue.shift(); file !== undefined; file = queue.shift()) {
-      if (Date.now() >= deadline) {
+      if (Date.now() >= deadline || signal?.aborted) {
         left++;
         continue;
       }
       const v8Dir = path.join(tmp, 'v8', String(files.indexOf(file)));
       fs.mkdirSync(v8Dir, { recursive: true });
-      const result = await run([npm, 'test', '--', file], { cwd: tree, env: { ...env, NODE_V8_COVERAGE: v8Dir }, ms: deadline - Date.now() });
+      const result = await run([npm, 'test', '--', file], { cwd: tree, env: { ...env, NODE_V8_COVERAGE: v8Dir }, ms: deadline - Date.now(), signal });
       if (result.timedOut) left++;
       else {
         v8Dirs.set(file, v8Dir);
@@ -185,6 +218,7 @@ async function measure({ tree, tmp, home, base, deadline }) {
     }
   };
   await Promise.all(Array.from({ length: Math.min(WIDTH, files.length) }, worker));
+  if (signal?.aborted) return { coverage: { notRun: 'interrupted' } };
   // Files finish in any order; attribution and the red list read in selection order.
   const ordered = new Map(files.filter((f) => v8Dirs.has(f)).map((f) => [f, v8Dirs.get(f)]));
   const { covered, total, files: lines, notMeasured } = diffCoverage({ cwd: tree, v8Dirs: ordered, base });
@@ -203,7 +237,7 @@ const applied = (text, { col, from, to }) => text.slice(0, col) + to + text.slic
  * the throwaway worktree, checked with `node --check`, run against the green selected files that covered its line,
  * and restored. A baseline-red file kills nothing, so a line covered only by red files is not a candidate.
  */
-async function mutate({ tree, coverage, tests, npm, env, deadline, mutantMs }) {
+async function mutate({ tree, coverage, tests, npm, env, deadline, mutantMs, signal }) {
   const red = new Set(coverage.baselineRed);
   const skipped = [];
   const byFile = [];
@@ -234,6 +268,7 @@ async function mutate({ tree, coverage, tests, npm, env, deadline, mutantMs }) {
   const chosen = order.slice(0, MAX_MUTANTS);
   const result = { killed: 0, survived: [], timedOut: 0, unviable: 0, untested: order.length - chosen.length, skipped };
   for (const { file, abs, source, text, line, mutant, tests: covering } of chosen) {
+    if (signal?.aborted) break;
     const now = Date.now();
     if (now >= deadline) {
       result.untested++;
@@ -246,7 +281,7 @@ async function mutate({ tree, coverage, tests, npm, env, deadline, mutantMs }) {
     mutated[line - 1] = applied(text[line - 1], mutant);
     try {
       fs.writeFileSync(abs, mutated.join('\n'));
-      const check = await run(['--check', abs], { cwd: tree, env, ms: until - Date.now() });
+      const check = await run(['--check', abs], { cwd: tree, env, ms: until - Date.now(), signal });
       if (check.timedOut) {
         result[cappedByPhase ? 'untested' : 'timedOut']++;
         continue;
@@ -259,7 +294,7 @@ async function mutate({ tree, coverage, tests, npm, env, deadline, mutantMs }) {
       const runs = [];
       const worker = async () => {
         for (let test = queue.shift(); test !== undefined; test = queue.shift()) {
-          runs.push(await run([npm, 'test', '--', test], { cwd: tree, env, ms: until - Date.now() }));
+          runs.push(await run([npm, 'test', '--', test], { cwd: tree, env, ms: until - Date.now(), signal }));
         }
       };
       await Promise.all(Array.from({ length: Math.min(WIDTH, covering.length) }, worker));
@@ -307,11 +342,25 @@ export async function main(args) {
     }
     opts[name] = args[i + 1];
   }
+  // SIGINT or SIGTERM stops the children and lets runEvidence's cleanup run, where the default would exit at once
+  // and leave the throwaway worktree, its temp dir and the test processes behind.
+  const controller = new AbortController();
+  const interrupt = () => controller.abort();
+  const signals = ['SIGINT', 'SIGTERM'];
+  for (const name of signals) process.on(name, interrupt);
   try {
-    const evidence = await runEvidence(opts);
+    const evidence = await runEvidence({ ...opts, signal: controller.signal });
+    if (evidence.interrupted) {
+      process.stderr.write(`pilot evidence: interrupted; ${opts.out} says so\n`);
+      return 130;
+    }
     process.stdout.write(`${formatEvidence(evidence)}\n`);
     return 0;
   } catch (err) {
+    if (controller.signal.aborted) {
+      process.stderr.write(`pilot evidence: interrupted (${err.message})\n`);
+      return 130;
+    }
     if (err.usage) {
       process.stderr.write(`${err.message}\n${USAGE}\n`);
       return 2;
@@ -323,5 +372,7 @@ export async function main(args) {
       process.stderr.write(`pilot evidence: cannot write ${opts.out}: ${write.message}\n`);
     }
     return 1;
+  } finally {
+    for (const name of signals) process.off(name, interrupt);
   }
 }
