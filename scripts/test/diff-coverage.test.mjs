@@ -128,7 +128,7 @@ test('a bad base is refused before git runs', () => {
   assert.equal(fs.existsSync(path.join(dir, 'x')), false, 'git never wrote --output=x');
   const missing = new Map([['m.test.mjs', path.join(dir, 'missing')]]);
   assert.throws(() => diffCoverage({ cwd: dir, v8Dirs: missing, base: 'base' }), /cannot read/);
-  assert.throws(() => diffCoverage({ cwd: dir, v8Dirs, base: 'no-such-ref' }), 'a well-formed but unknown ref fails loudly');
+  assert.throws(() => diffCoverage({ cwd: dir, v8Dirs, base: 'no-such-ref' }), /no-such-ref/, 'a well-formed but unknown ref fails loudly');
 });
 
 test('no counted changed line prints its own last line', () => {
