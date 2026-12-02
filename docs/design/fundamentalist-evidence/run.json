@@ -15,7 +15,7 @@
     },
     {
       "slice": "S2",
-      "state": "pushed 691fdb1",
+      "state": "integrated",
       "after": [
         "S1"
       ],
@@ -47,7 +47,7 @@
     },
     {
       "slice": "S6",
-      "state": "implementing (added)",
+      "state": "pushed e03ec11",
       "after": [
         "S2"
       ],
@@ -55,8 +55,8 @@
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-fundamentalist-evidence-s6"
     }
   ],
-  "next": "co-pilot a5035f2334223b6d5: checks on f9c6414 running; then integrate S2 691fdb1 and S3 2012077; S6 (added) implementing; S5 after S3. On its hand-back deck_ticket need.",
-  "updatedAt": "2026-12-02T10:00:40.130Z",
+  "next": "co-pilot a5035f2334223b6d5 draining for yield: S2 integrated 424c503 (checks running); S3 2012077 and S6 e03ec11 pushed, integrate each on green; S5 not started. Then hand back paused.",
+  "updatedAt": "2026-12-02T10:25:57.502Z",
   "friction": [
     {
       "agent": "architect",
@@ -168,6 +168,16 @@
       "agent": "co-pilot",
       "what": "a drift push cancels the CI run of the previous integration, so pilot checks reads it as red",
       "evidence": "checks red at 26f0a7b: gate macos/windows cancelled, ubuntu success"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "state-module text match (PILOT_DECK_, homedir, process.env.HOME anywhere) skips most changed files from mutation, incl. evidence.mjs and gate.mjs",
+      "evidence": "S6 B5: 4 mutants only; 6 changed files Not mutated (state module)"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "a full pilot evidence run on this repo takes 16-27 min",
+      "evidence": "S6 B5 16m14s, S2 B7 1603 s"
     }
   ],
   "tests": [
@@ -197,6 +207,15 @@
       "exit": 0,
       "minutes": 15.95,
       "at": "2026-12-02T09:51:14.446Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/fundamentalist-evidence",
+      "sha": "f9c64141659c960dd70849f065b9f773a7ee3e88",
+      "scope": "selected 126 of 728 test files since f9c6414",
+      "exit": 0,
+      "minutes": 4.56,
+      "at": "2026-12-02T10:21:21.900Z"
     }
   ]
 }
