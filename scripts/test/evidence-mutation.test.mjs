@@ -4,7 +4,7 @@
  * own temp git repo: a `base` tag holding only package.json and its lockfile, then a HEAD commit adding the files.
  */
 
-import { runEvidence } from '../evidence.mjs';
+import { main, runEvidence } from '../evidence.mjs';
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -99,6 +99,71 @@ test('an unparsable mutant is unviable, not killed', async (t) => {
   assert.equal(mutation.unviable, 1, JSON.stringify(mutation));
   assert.equal(mutation.killed, 0);
 });
+
+/** A test that hangs, keeping its process alive, when `isTwo(2)` is not true: a mutant's, never the baseline's. */
+const HANGS_ON_MUTANT = `${HEADER}import { isTwo } from '../lib.mjs';\n`
+  + "test('two', async () => { if (!isTwo(2)) await new Promise(() => setInterval(() => {}, 1000)); });\n";
+
+test('a mutant over its own budget is timed out, never killed', async (t) => {
+  const { dir, out } = fixture(t, { 'lib.mjs': IS_TWO, 'test/lib.test.mjs': HANGS_ON_MUTANT });
+  const { mutation } = await runEvidence({ dir, base: 'base', out, budgets: { mutantMs: 8000 } });
+  assert.deepEqual([mutation.timedOut, mutation.killed, mutation.untested], [1, 0, 0], JSON.stringify(mutation));
+  assert.match(fs.readFileSync(out, 'utf8'), /^Diff mutation: 0 killed of 1 mutants \(0 survived, 1 timed out, 0 unviable, 0 left over budget\)$/m);
+});
+
+test('a spent phase budget leaves the rest over, not run', async (t) => {
+  const { dir, out } = fixture(t, {
+    'lib.mjs': IS_TWO,
+    'test/lib.test.mjs': `${HEADER}import { isTwo } from '../lib.mjs';\ntest('two', () => assert.equal(isTwo(2), true));\n`,
+  });
+  const { mutation } = await runEvidence({ dir, base: 'base', out, budgets: { mutationMs: 0 } });
+  assert.deepEqual([mutation.killed, mutation.survived.length, mutation.timedOut, mutation.unviable, mutation.untested], [0, 0, 0, 0, 1],
+    JSON.stringify(mutation));
+});
+
+test('the child env never names the live deck port', async (t) => {
+  const { dir, out } = fixture(t, {
+    'lib.mjs': IS_TWO,
+    'test/port.test.mjs': `${HEADER}import { isTwo } from '../lib.mjs';\n`
+      + "test('port', () => { isTwo(2); assert.match(process.env.PILOT_DECK_PORT ?? '', /^\\d+$/); assert.notEqual(process.env.PILOT_DECK_PORT, '4321'); });\n",
+  });
+  const { coverage } = await runEvidence({ dir, base: 'base', out });
+  assert.deepEqual(coverage.baselineRed, [], 'the pinned port keeps the test green');
+});
+
+for (const signal of ['SIGTERM', 'SIGINT']) {
+  test(`an interrupted run leaves nothing behind (${signal})`, { timeout: 120_000 }, async (t) => {
+    const marker = path.join(fs.realpathSync.native(os.tmpdir()), `pilot-interrupt-${process.pid}-${signal}`);
+    const { dir, out } = fixture(t, {
+      'lib.mjs': IS_TWO,
+      'test/hang.test.mjs': `${HEADER}import fs from 'node:fs';\nimport { isTwo } from '../lib.mjs';\n`
+        + `test('hang', async () => { isTwo(2); fs.writeFileSync(${JSON.stringify(marker)}, String(process.pid)); await new Promise(() => setInterval(() => {}, 1000)); });\n`,
+    });
+    let pid;
+    t.after(() => {
+      fs.rmSync(marker, { force: true });
+      try { if (pid) process.kill(pid); } catch {}
+    });
+    const exit = main(['--dir', dir, '--base', 'base', '--out', out]);
+    const until = Date.now() + 60_000;
+    while (!fs.existsSync(marker) && Date.now() < until) await new Promise((r) => setTimeout(r, 100));
+    pid = Number(fs.readFileSync(marker, 'utf8'));
+    const throwaway = git(dir, 'worktree', 'list', '--porcelain').split('\n')
+      .filter((l) => l.startsWith('worktree ')).map((l) => l.slice('worktree '.length)).find((p) => path.resolve(p) !== path.resolve(dir));
+    assert.ok(throwaway, 'the throwaway worktree is registered while the run is live');
+    process.emit(signal, signal);
+    const code = await Promise.race([exit, new Promise((r) => setTimeout(() => r('still running'), 30_000))]);
+    assert.equal(code, 130);
+    assert.equal(fs.readFileSync(out, 'utf8'), 'evidence: not run: interrupted\n');
+    assert.equal(fs.existsSync(path.dirname(throwaway)), false, 'the temp dir is removed');
+    assert.equal(git(dir, 'worktree', 'list', '--porcelain').split('\n').filter((l) => l.startsWith('worktree ')).length, 1);
+    let alive = true;
+    for (const stop = Date.now() + 5000; alive && Date.now() < stop; await new Promise((r) => setTimeout(r, 100))) {
+      try { process.kill(pid, 0); } catch (err) { alive = err.code !== 'ESRCH'; }
+    }
+    assert.equal(alive, false, `the hung test process ${pid} is stopped`);
+  });
+}
 
 test('the cap holds', async (t) => {
   const lines = (from) => Array.from({ length: 30 }, (_, i) => `export const f${from + i} = (x) => x > ${from + i};\n`).join('');
