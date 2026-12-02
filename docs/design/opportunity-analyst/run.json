@@ -19,7 +19,7 @@
     },
     {
       "slice": "S5",
-      "state": "fixing",
+      "state": "integrated",
       "branch": "slice/opportunity-analyst-s5"
     },
     {
@@ -38,8 +38,8 @@
       ]
     }
   ],
-  "next": "co-pilot: S5 integrate red on a pre-existing timing test (classifier-log findCredential name= pairs 54.5 ms vs 50, 11.4 ms alone); re-integrating S5, then S1 at 3d2b0d8",
-  "updatedAt": "2026-12-02T14:55:09.063Z",
+  "next": "co-pilot: checks green at b336409; integrating S1 3d2b0d8, then S3",
+  "updatedAt": "2026-12-02T15:46:26.938Z",
   "friction": [
     {
       "agent": "problem-analyst",
@@ -126,6 +126,12 @@
       "what": "deck/test/classifier-log.test.mjs 'a run of name= pairs is checked by findCredential in under 50 ms' flakes under integrate load",
       "evidence": "54.5 ms in the merged suite at S5 integrate, 11.4 ms alone",
       "size": 1
+    },
+    {
+      "agent": "pilot:pilot-co-pilot",
+      "what": "CI gate (macos-latest) on PR #189 is cancelled at 15 min with 0 steps: no runner picked it up; a rerun ran green; each integration waits ~35 min on it",
+      "evidence": "runs 46896969847 and 46909978396: macos completed cancelled steps=0",
+      "size": 2
     }
   ],
   "tests": [
@@ -200,6 +206,15 @@
       "exit": 1,
       "minutes": 9.1,
       "at": "2026-12-02T14:54:44.555Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/opportunity-analyst",
+      "sha": "42f3ef644c27e498ace77523a69245a86adbeaf3",
+      "scope": "full suite: fixtures/debug-repo/bench.js reaches no test",
+      "exit": 0,
+      "minutes": 8.23,
+      "at": "2026-12-02T15:03:33.500Z"
     }
   ]
 }
