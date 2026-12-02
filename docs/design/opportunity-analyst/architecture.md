@@ -110,7 +110,7 @@ The logbook and cleanup rules would duplicate across two skills; they stay in `p
 - **L7 Children**: `Explore`, `pilot:pilot-explorer`, `pilot:code-explorer`, `pilot:docs-lookup`, at most 3 at once, none spawning; the orchestration budget gains a line.
 - **L8 Prose is pinned structurally only** (ADR 0180): frontmatter, headings, roster lists; behaviours on prose are `read` or `run`.
 - **L9 No opportunity is no failure**: a case where nothing past the fix holds up returns `no opportunity:` and the fix row alone is proposed.
-- **L10 Grilling depth: forks** *(assumed)*: `itm_2acacff11a85` is unanswered; the pilot proceeds at forks.
+- **L10 Grilling depth: forks** *(assumed)*: `itm_2acacff11a85` closed by the deck's 20-minute default with no answer from the user, not by their press.
 
 ## 6. Assumed decisions
 
