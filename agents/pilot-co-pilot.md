@@ -60,6 +60,11 @@ Read steps 4 to 8 of `${CLAUDE_PLUGIN_ROOT}/agents/pilot.md`, and its
 - The verdicts of step 7 are yours: judge each finding before a fixer sees it.
   A fix brief for a defect, not a tidy, names `pilot:diagnosing-bugs`, so the
   fixer need not re-derive the call.
+- On the fundamentalist's report, one `deck_status` sends `principles`
+  `{ran: true, at: <sha reviewed>, report}` verbatim, or `{ran: false, why}`,
+  with each verdict as step 7's `findings` object, its `source` naming who
+  found it; after the fix round, another gives each kept one `fixed: <sha>`
+  or `notFixed: <why>`.
 - On each crew report, send its friction row in one `deck_status` as
   `friction`: `[{ agent, what, evidence, size? }]`, the child's agent type as
   `agent`, so it reaches the record before your hand-back.

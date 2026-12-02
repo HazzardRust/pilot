@@ -57,7 +57,7 @@ import { CARGO_DEFERRED, scopeOf } from './select-tests.mjs';
 import { headOf, ledgerHome, recordRun, reusableRun, worktreeTree } from './test-ledger.mjs';
 import { holderFrom, runRecord } from './worktrees.mjs';
 
-const RECORDS = ':(glob)docs/design/*/run.json';
+const RECORDS = [':(glob)docs/design/*/run.json', ':(glob)docs/design/*/principles.md'];
 /** One trailer line: a key of letters and hyphens, a colon, a space, a value on the same line. */
 export const TRAILER = /^[A-Za-z][A-Za-z-]*: \S.*$/;
 
@@ -309,12 +309,12 @@ function needsInstall(cwd, start, view) {
 const commit = (view, message, trailers) => view(['commit', '-q', '-m', message, ...trailers.flatMap((line) => ['--trailer', line])]);
 
 /**
- * Commit whatever run.json the deck wrote under docs/design/ as `chore(<slug>): run
+ * Commit whatever run.json and principles.md the deck wrote under docs/design/ as `chore(<slug>): run
  * record`. Answers whether there was one to commit. Shared with `pilot handoff`. `view`, when
  * given, is the command's view, so the commit goes through it (L3).
  */
 export function commitRecords(cwd, trailers = [], view = (args) => git(cwd, ...args)) {
-  const records = view(['ls-files', '-m', '-o', '--exclude-standard', '--', RECORDS]);
+  const records = view(['ls-files', '-m', '-o', '--exclude-standard', '--', ...RECORDS]);
   if (records === '') return false;
   const files = records.split('\n');
   view(['add', '--', ...files]);
