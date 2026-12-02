@@ -12,8 +12,9 @@ import path from 'node:path';
 import { mock, test } from 'node:test';
 
 import { closeCrewHandoffs, settleCrew } from '../crew-settle.mjs';
+import { warmEncoder } from '../daemon.mjs';
 import { KIND_CREW_HANDOFF, KIND_QUESTION, KIND_TICKET } from '../items.mjs';
-import { addReply, archiveOld, listItems, needTicket, postItem } from '../store.mjs';
+import { addReply, archiveOld, listItems, needTicket, postItem, storeDir } from '../store.mjs';
 import { deckSnapshot, snapshotParses } from '../store-snapshot.mjs';
 import { seeThread } from '../view/thread.mjs';
 import { deckOnAPort, postStored, shapedTicketBody, tempDeck } from '../testUtils.mjs';
@@ -126,4 +127,21 @@ test('seeThread and settleCrew run over the frozen deck', (t) => {
   assert.equal(deckSnapshot().items.find((each) => each.id === item.id).notice, undefined);
   assert.ok(deckSnapshot().items.find((each) => each.id === handoff.id).resolvedAt, 'the crew-handoff closed');
   assert.equal(closeCrewHandoffs(ticket.id), '', 'nothing left open to close');
+});
+
+// S3 (behaviour 1): the start runs the store encoder once so the first press's write is not its cold first call.
+test('the encoder warm-up writes nothing, reads the store once at most, and a failure is only logged', async (t) => {
+  tempDeck(t);
+  addReply(ask('Warmed').id, 'a reply, so the machine file is written too');
+  const files = ['deck.json', 'machine.json'].map((name) => path.join(storeDir(), name));
+  const state = () => files.map((file) => [fs.readFileSync(file, 'utf8'), fs.statSync(file).mtimeMs]);
+  const before = state();
+
+  const opens = await opensOf(() => warmEncoder());
+
+  assert.ok(opens <= 1, `${opens} deck.json opens`);
+  assert.deepEqual(state(), before, 'deck.json and machine.json are byte-identical and untouched');
+  const logged = [];
+  assert.doesNotThrow(() => warmEncoder({ read: () => { throw new Error('store unreadable'); }, log: (line) => logged.push(line) }));
+  assert.match(logged.join('\n'), /store unreadable/);
 });
