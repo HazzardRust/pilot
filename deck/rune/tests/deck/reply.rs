@@ -514,6 +514,80 @@ fn a_draft_survives_leaving_and_closing() {
     assert_eq!(local.sent, None, "A takes a press again");
 }
 
+/// spec 14: a press still out when its thread is left is answered on that thread's kept box by the
+/// window's poll, and the box now open is left alone.
+#[test]
+fn a_left_threads_answer_lands_on_its_own_box() {
+    use pilot_deck::app::{self, State};
+    use pilot_deck::client::{Client, Query};
+    use std::time::{Duration, Instant};
+
+    let (a, b) = (thread(0xa), thread(0xb));
+    let on = |id: &str| Query {
+        screen: "thread".into(),
+        id: Some(id.to_string()),
+        ..Query::default()
+    };
+    // A deck that is not there: the post fails, and that failure is the answer the poll routes.
+    let gone = std::net::TcpListener::bind("127.0.0.1:0")
+        .and_then(|l| l.local_addr())
+        .expect("a free port")
+        .port()
+        .to_string();
+    let dir = std::env::temp_dir();
+    let deck = {
+        let _held = support::ENV
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        let vars = [
+            ("PILOT_DECK_PORT", gone.as_str()),
+            ("PILOT_DECK_DIR", dir.to_str().expect("a utf-8 dir")),
+        ];
+        // SAFETY: every test in this binary that touches the environment holds `ENV`.
+        unsafe { vars.iter().for_each(|(k, v)| std::env::set_var(k, v)) };
+        let deck = Client::from_env();
+        unsafe { vars.iter().for_each(|(k, _)| std::env::remove_var(k)) };
+        deck.expect("a client for the gone deck")
+    };
+    let mut state = State {
+        query: on(&a),
+        ..State::default()
+    };
+    state.pending.deck = Some(std::sync::Arc::new(deck));
+    state.regions.reply = typed("sent from A");
+    let mut rt = rune::Runtime::new(state, app::view, (1280.0, 800.0), rune::Env::new(true, 1.0));
+    rt.update(|s, _| {
+        let action = s.regions.reply.send(&a).expect("A's reply to post");
+        // The reply box's own press key (`reply::SEND`).
+        assert!(pilot_deck::act::send(&mut s.pending, "reply-press", action));
+        app::go(s, on(&b));
+    });
+    assert_eq!(
+        rt.state.regions.reply.sent, None,
+        "B's box has no press out"
+    );
+
+    let deadline = Instant::now() + Duration::from_secs(20);
+    let mut answered = false;
+    while !answered {
+        assert!(Instant::now() < deadline, "the post never answered");
+        std::thread::sleep(Duration::from_millis(20));
+        rt.update(|s, tx| answered = app::poll(s, 0.0, tx));
+    }
+    assert_eq!(
+        rt.state.regions.reply.refused, None,
+        "B's box took A's answer"
+    );
+    rt.update(|s, _| app::go(s, on(&a)));
+    let back = &rt.state.regions.reply;
+    assert_eq!(back.sent, None, "A's press is settled");
+    assert!(back.refused.is_some(), "A shows its post's failure");
+    assert_eq!(
+        back.draft.text, "sent from A",
+        "a failed post keeps A's words"
+    );
+}
+
 #[test]
 fn the_oldest_draft_goes_first() {
     use pilot_deck::regions::reply::{Drafts, switch};
