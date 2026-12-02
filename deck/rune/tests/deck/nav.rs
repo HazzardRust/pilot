@@ -451,6 +451,18 @@ fn every_ring_sits_inside_its_clip() {
         let rt = thread_screen(2, width);
         let all = rt.elements();
         let live: Vec<_> = all.iter().filter(|e| !e.exiting).collect();
+        // The list fails loudly, not open: each clip on this screen is one it names.
+        for key in ["side", "panel-chat", "panel-chat-body", "panel-status", "panel-status-body"] {
+            assert!(
+                clips(key) && live.iter().any(|e| e.key.as_deref() == Some(key)),
+                "{key} is not a clip the list finds at {width}"
+            );
+        }
+        assert!(
+            live.iter()
+                .any(|e| e.key.as_deref().is_some_and(|k| k.starts_with(app::CENTRE))),
+            "no centre viewport at {width}"
+        );
         let window = [0.0, 0.0, width, 800.0];
         // A control's nearest clip: the innermost clipping element it sits in, else the window.
         let clip_of = |e: &rune::ElementInfo| {
