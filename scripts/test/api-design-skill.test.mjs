@@ -67,6 +67,16 @@ test('the architect reads it on condition', () => {
   assert.doesNotMatch(fieldOf(read('agents/pilot-architect.md'), 'skills') ?? '', /api-design/, 'the skill is preloaded');
 });
 
+test('the architect reads it from the plugin root, not the repo', () => {
+  const section = flat(sectionOf(read('agents/pilot-architect.md'), 'Read before you design'));
+  assert.match(section, /\$\{CLAUDE_PLUGIN_ROOT\}\/skills\/api-design\/SKILL\.md/, 'the read path lacks the ${CLAUDE_PLUGIN_ROOT}/ prefix');
+});
+
+test('the first section states the whole-surface rule', () => {
+  const section = flat(sectionOf(read(SKILL), 'The whole surface'));
+  assert.match(section, /read against the whole API surface it belongs to.*never the diff alone/);
+});
+
 test('a missing and a needless API are both asked about', () => {
   const source = read(SKILL);
   const exists = bulletsOf(sectionOf(source, 'Whether it should exist'));

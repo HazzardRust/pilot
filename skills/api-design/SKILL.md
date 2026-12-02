@@ -23,7 +23,7 @@ A change to one part of an API is read against the whole API surface it belongs 
 
 - Is an API missing, so a caller reaches into another module's data or repeats boilerplate the module declined to own? (Joshua Bloch, How to Design a Good API, 2006, via InfoQ)
 - Is an API missing, so a caller is handed every item at once where a boundary that loads in steps would serve? (Steven Clarke, Measuring API Usability, 2004)
-- Is this API needless: a pass-through with one caller and nothing varying across it? (Martin Fowler, First Law, 2004)
+- Is this API needless: a pass-through with one caller and nothing varying across it? (John Ousterhout, A Philosophy of Software Design, 2018, via lethain.com)
 - Is any part of the surface there only in case, a needless entry point with no caller yet? (Joshua Bloch, How to Design a Good API, 2006, via InfoQ)
 
 ## What the caller experiences

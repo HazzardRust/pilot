@@ -8,18 +8,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { fieldOf, flat, read, sectionOf } from './lib/area-file.mjs';
+import { fieldOf, itemsOf, read, sectionOf } from './lib/area-file.mjs';
 
 const source = read('agents/pilot-fundamentalist.md');
-
-/** The numbered items of a section as one-line strings, keyed by their number. */
-function itemsOf(section) {
-  const items = new Map();
-  for (const match of section.matchAll(/^(\d+)\. ([\s\S]*?)(?=^\d+\. |^\S|(?![\s\S]))/gm)) {
-    items.set(Number(match[1]), flat(match[2]).trim());
-  }
-  return items;
-}
 
 const principles = itemsOf(sectionOf(source, 'The judgement pass: principles'));
 const report = itemsOf(sectionOf(source, 'Report'));
