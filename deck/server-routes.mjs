@@ -27,8 +27,8 @@ import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 
-import { readAlertSwitch, setAlertSwitch } from './alert-switch.mjs';
-import { AgentRefusal, heldWaits, isAgentType, listAgents, noteAgent } from './agents.mjs';
+import { setAlertSwitch } from './alert-switch.mjs';
+import { AgentRefusal, isAgentType, listAgents, noteAgent } from './agents.mjs';
 import { fillLanes } from './chain.mjs';
 import { HANDOFF_FAILED, KIND_CREW_HANDOFF, KIND_GATE2, KIND_HANDOFF, SIGN_OFF, chosenOf, isGate, ownerOf } from './items.mjs';
 import { startLanding } from './landing.mjs';
@@ -49,16 +49,18 @@ import {
 import { clearStarting, startSession } from './session.mjs';
 import {
   DeckRefusal, addDeck, addReply, archivedItem, budgetFor, coPilotFor, clearAllNotices, clearNotice, closeItem, createThread, currentSeq,
-  dismissItem, dismissRun, listAdded, listDeckNumbers, listItems, listLiveRuns, listRuns, listStoredRuns, deckLanes, deckSnapshot,
+  dismissItem, dismissRun, listItems, listLiveRuns, listRuns, deckLanes, deckSnapshot,
   moveTicket, noteLaneFilled, cancelSwitch, refuseLaneSwitch, requestSwitch, resumableRecordFor, yellowHeadOf, recordForTicket,
   recordsFor, registerRun, releaseCoPilot, removeDeck, reopenItem, setBudget, storedTabFor,
 } from './store.mjs';
+import { addedOf, decksOf } from './store-core.mjs';
 import { noteCoPilotAgent } from './store-tickets.mjs';
 import { queueView } from './tickets.mjs';
 import { renderDeckPage, renderHomePage, renderThreadPage } from './ui/render.mjs';
 import { readUsage } from './usage.mjs';
 import { SCREENS } from './view/index.mjs';
 import { viewReply } from './view-pool.mjs';
+import { readDeck } from './view/reads.mjs';
 import { seeThread } from './view/thread.mjs';
 
 import { deckUrl } from './tools.mjs';
@@ -131,28 +133,27 @@ async function route(request, response, open, start, land, exit, guard) {
     // carries for free and one the browser's own Back goes back through, and
     // the user asked for it to be exactly that light: "reset each load".
     //
-    // The deck numbers are read here, once for the whole strip rather than once
-    // per tab, because the renderer opens no file of its own (spec 10). The
-    // roster is read the same way and for the same reason, and is the daemon's
-    // own memory rather than anything the store holds (L7).
+    // Every list from one read of the shared snapshot, as the Rune home reads it (press-read-once L2), since the
+    // renderer opens no file of its own (spec 10); the roster and parked waits are the daemon's own memory (L7).
+    const reads = readDeck();
     const page = renderHomePage(
-      listItems(),
-      listStoredRuns(),
+      reads.items,
+      reads.runs,
       query.get('run'),
       query.get('all') === '1',
-      listDeckNumbers(),
-      listAgents(),
+      reads.numbers,
+      reads.agents,
       undefined,
-      listAdded(),
+      reads.added,
       // An /add-deck refusal's reason, drawn beside the + box it came from.
       query.get('refused'),
       // A Start refusal's reason, drawn in that control on its tab.
       query.get('sessionRefused'),
-      readAlertSwitch(),
-      // Both lanes per deck, its live co-pilot and its switch records (ticket-state-accents L3), one store read.
-      deckLanes(),
+      reads.alerts,
+      // Both lanes per deck, its live co-pilot and its switch records (ticket-state-accents L3).
+      reads.lanes,
       // The waits parked right now, by repository, which the tab's state line reads as `listening` (L5).
-      heldWaits(),
+      reads.held,
       // Whose record the Status tab draws (three-lanes L8): view state only, and the renderer drops an id that is no
       // held lane's ticket rather than echo it.
       query.get('ticket'),
@@ -161,12 +162,8 @@ async function route(request, response, open, start, land, exit, guard) {
   }
 
   if (request.method === 'GET' && pathname === '/items') {
-    return send(
-      response,
-      200,
-      'text/html; charset=utf-8',
-      renderDeckPage(listItems(), listRuns(), listAgents(), deckLanes()),
-    );
+    const deck = deckSnapshot(); // one read for the page (press-read-once L2)
+    return send(response, 200, 'text/html; charset=utf-8', renderDeckPage(deck.items, listRuns(deck), listAgents(), deckLanes()));
   }
 
   /**
@@ -205,32 +202,31 @@ async function route(request, response, open, start, land, exit, guard) {
 
   if (request.method === 'GET' && pathname.startsWith(THREAD_PATH)) {
     const id = threadIdIn(pathname);
-    const items = listItems();
-    const item = id === null ? undefined : items.find((candidate) => candidate.id === id) ?? archivedItem(id); // archived: read-only (store-durability spec 8)
+    const find = (deck) => (id === null ? undefined : deck.items.find((candidate) => candidate.id === id) ?? archivedItem(id)); // archived: read-only
+    let deck = deckSnapshot(); // one read for the page (press-read-once L2)
+    let item = find(deck);
     if (!item) return send(response, 404, 'text/plain; charset=utf-8', 'no such thread on the deck\n');
-    // The user at the thread has seen its close (spec 8, L6). The page's own refresh is this GET too,
-    // so a thread closed while it is open clears at once; one with no notice, or archived, writes nothing.
-    if (item.notice !== undefined && items.includes(item)) {
+    // The user at the thread has seen its close (spec 8, L6), its own refresh included; an archived one writes nothing.
+    // The clear is a write, then one fresh snapshot draws the page: the frozen snapshot is never changed (L3).
+    if (item.notice !== undefined && deck.items.includes(item)) {
       clearNotice(item.id);
-      delete item.notice;
       announceChange();
+      item = find((deck = deckSnapshot())) ?? item;
     }
     return send(
       response,
       200,
       'text/html; charset=utf-8',
-      // The deck numbers are read here and handed in, as the home route hands
-      // them to the strip: the thread page's nav names the deck the thread
-      // belongs to between its arrows (spec 15), and that name is `D‹n›`.
-      // `all=1` is the toggle here too: which list the arrows and X/N walk.
+      // The deck numbers are handed in, as the home route hands them to the strip: the nav names the thread's
+      // deck `D‹n›` between its arrows (spec 15). `all=1` is the toggle here too: which list the arrows and X/N walk.
       // A refused press's reason (L3): drawn only for a same-origin navigation, the 303 from our
       // own POST, never for a link from elsewhere or a typed URL. Not for the page's own refresh
       // either: it fetches `location.href`, so a crafted link's query would come back same-origin.
-      renderThreadPage(item, items, listRuns(), listAgents(), listDeckNumbers(), query.get('all') === '1', listAdded(),
+      renderThreadPage(item, deck.items, listRuns(deck), listAgents(), decksOf(deck), query.get('all') === '1', addedOf(deck),
         request.headers['sec-fetch-site'] === 'same-origin' && request.headers['sec-fetch-mode'] === 'navigate'
           ? query.get('refused')
           : null,
-        deckLanes(), !items.includes(item)),
+        deckLanes(), !deck.items.includes(item)),
     );
   }
 

@@ -6,7 +6,7 @@
 
 import { CREW_WAIT_MS, openCrewHandoffsOf, settledCrewHandoffsOf } from './crew-handoff.mjs';
 import { KIND_CREW_HANDOFF, isOpen } from './items.mjs';
-import { DeckRefusal, listItems, resolveItem } from './store.mjs';
+import { DeckRefusal, deckSnapshot, listItems, resolveItem } from './store.mjs';
 import { step } from '../hooks/lib/wrapper-log.js';
 
 /** A grant closes its ticket's open crew-handoffs, each with its `resolved` row; `; closed <id>` per close (crew-handoff-trace spec 5). */
@@ -53,7 +53,7 @@ export function settleCrew(announce) {
   let items;
   let settled;
   try {
-    items = listItems();
+    items = deckSnapshot().items; // read only: the shared parse (press-read-once L1); each close writes on its own read
     settled = settledCrewHandoffsOf(items);
   } catch {
     // An unreadable store is `armHandoffs`'s to log, in the read it makes next; the settle closes nothing.
