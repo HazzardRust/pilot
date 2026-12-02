@@ -4,7 +4,7 @@
   "ticket": "itm_6c0d951b3d1c",
   "branch": "feat/press-read-once",
   "base": "hazzardrust-pilot",
-  "worktree": "C:/Users/jrylk/Projects/pilot-feat-press-read-once",
+  "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-press-read-once",
   "artefact": "docs/design/press-read-once/architecture.md",
   "slices": [
     {
@@ -32,8 +32,8 @@
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-press-read-once-s3"
     }
   ],
-  "next": "Gates open: gate2 itm_fd7bac232cdb (this, cccff53) and itm_b2770d245d82 (#186): on a press spawn pilot-lander. Blocked on user: itm_e261e5f17e35 (deck-store-speed, then integrate S1 851b50aa, S2), itm_415697f95ac3 (opportunity-analyst, then co-pilot it). Proposals open: itm_b840f81baaf8, itm_c97a4dc94b41 (Yes posts a ticket). Yellow free: co-pilot Rune itm_3dddd587846b next.",
-  "updatedAt": "2026-12-02T18:55:55.938Z",
+  "next": "gate2 itm_fd7bac232cdb + itm_b2770d245d82: on a press spawn pilot-lander. Rune itm_3dddd587846b paused green on itm_8943043b51ef (feat 0af747a; on answer: co-pilot it, integrate S4,S8,S10, S11 only after the press, then fundamentalist+QA; trailers in rune run.json/last hand-back). Blocked on user: itm_e261e5f17e35, itm_415697f95ac3. Audit itm_6c39df6cc376 auditor's.",
+  "updatedAt": "2026-12-02T23:11:44.811Z",
   "friction": [
     {
       "agent": "architect",
@@ -139,6 +139,51 @@
       "kind": "drain",
       "what": "gate2 refused twice on format: checks line, then Verdict: line shape",
       "size": 2
+    },
+    {
+      "kind": "drain",
+      "what": "hand-off pickup: handoff record read, 2 thread reads, a stale idle notice and a co-pilot spawn in the pilot",
+      "size": 5
+    },
+    {
+      "agent": "auditor",
+      "what": "full suite ~12 min with a 472 KB log; each run took five 3-minute wait-for rounds",
+      "evidence": "744 s and 700 s against the 600 s tool timeout"
+    },
+    {
+      "agent": "auditor",
+      "what": "audit-session-start returns nothing against a scratch path; transcripts are keyed by repository path",
+      "evidence": "re-ran on the real path"
+    },
+    {
+      "agent": "auditor",
+      "what": "Bash node -e with nested quotes broke the shell; verdicts written through a script file",
+      "evidence": "auditor report"
+    },
+    {
+      "agent": "auditor",
+      "what": "hand-back enforcement ended the auditor while it waited on main's reply to measured:, before it could post its item",
+      "evidence": "hand-back report: item not posted; main resumed it with the deck body"
+    },
+    {
+      "agent": "co-pilot",
+      "what": "macOS CI job cancelled at 15 min with no runner on every feat tip; ~20 min per rerun",
+      "evidence": "run 46972298501, attempts 1-2 cancelled, attempt 3 green"
+    },
+    {
+      "agent": "co-pilot",
+      "what": "a docs push to the feat branch cancels CI already running on the prior tip",
+      "evidence": "f1291d8 cancelled runs on 4cc0b4e"
+    },
+    {
+      "agent": "co-pilot",
+      "what": "auto mode refuses the implementer's scratch deck start, blocking a slice's look evidence",
+      "evidence": "itm_8943043b51ef"
+    },
+    {
+      "kind": "drain",
+      "what": "two deck yields on 20-min unanswered blocking items while the user was away; one moot before the pause landed",
+      "size": 6
     }
   ],
   "tests": [
