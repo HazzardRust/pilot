@@ -36,7 +36,7 @@
     },
     {
       "slice": "S5",
-      "state": "pushed 6724b19",
+      "state": "integrated",
       "after": [
         "S2"
       ],
@@ -108,8 +108,8 @@
       "text": "Rune you run is an old build (shared checkout c597959e); installed 0.9.13 pins Rune 0.9.12 so `pilot deck` opens the web page. New Rune reaches you via QA's build of the feature tip, or after the release PR carrying the pin is merged and the plugin reinstalled."
     }
   ],
-  "next": "co-pilot: S5 integrating onto 7d3d961; then checks, then S4 (7c8cd65), S6, S7",
-  "updatedAt": "2026-12-02T20:52:43.447Z",
+  "next": "co-pilot: S5 integrated at 9510ac0, checks pending; then S4, S6, S7; S10 waits on S7",
+  "updatedAt": "2026-12-02T20:54:28.870Z",
   "friction": [
     {
       "agent": "architect",
@@ -231,6 +231,15 @@
       "exit": 1,
       "minutes": 3.98,
       "at": "2026-12-02T20:50:39.773Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/rune-polish",
+      "sha": "7d3d961be15b0a904ed418b8e963c0c1dd0d8ad5",
+      "scope": "selected 75 of 723 test files since 7d3d961",
+      "exit": 0,
+      "minutes": 3.04,
+      "at": "2026-12-02T20:54:18.733Z"
     }
   ]
 }
