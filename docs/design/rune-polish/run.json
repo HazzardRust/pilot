@@ -21,13 +21,13 @@
     },
     {
       "slice": "S3",
-      "state": "pushed 704cb57",
+      "state": "integrated",
       "branch": "feat/rune-polish-s3",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-rune-polish-s3"
     },
     {
       "slice": "S4",
-      "state": "pushed 99b1be1",
+      "state": "pushed 7c8cd65",
       "after": [
         "S3"
       ],
@@ -108,8 +108,8 @@
       "text": "Rune you run is an old build (shared checkout c597959e); installed 0.9.13 pins Rune 0.9.12 so `pilot deck` opens the web page. New Rune reaches you via QA's build of the feature tip, or after the release PR carrying the pin is merged and the plugin reinstalled."
     }
   ],
-  "next": "co-pilot: checks green at 55e8f9a (S2); integrating S3",
-  "updatedAt": "2026-12-02T20:22:14.412Z",
+  "next": "co-pilot: S5 integrating onto 7d3d961; then checks, then S4 (7c8cd65), S6, S7",
+  "updatedAt": "2026-12-02T20:52:43.447Z",
   "friction": [
     {
       "agent": "architect",
@@ -188,6 +188,11 @@
       "kind": "drain",
       "what": "Rune release macOS build job cancelled at 15:00 with zero steps on two feat tips in a row (no macOS runner); each costs a rerun and ~20 min before the next integration",
       "size": 20
+    },
+    {
+      "kind": "drain",
+      "what": "pilot integrate of S3 fell back to the full suite (selection 34048 chars of argv, over 24000), ~12 min",
+      "size": 12
     }
   ],
   "tests": [
@@ -208,6 +213,24 @@
       "exit": 0,
       "minutes": 3.64,
       "at": "2026-12-02T20:00:26.596Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/rune-polish",
+      "sha": "8235d12223c7cf766571326e3643922813cfff7e",
+      "scope": "full suite: selection is 34048 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 8.35,
+      "at": "2026-12-02T20:30:48.191Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/rune-polish",
+      "sha": "7d3d961be15b0a904ed418b8e963c0c1dd0d8ad5",
+      "scope": "selected 134 of 724 test files since 7d3d961",
+      "exit": 1,
+      "minutes": 3.98,
+      "at": "2026-12-02T20:50:39.773Z"
     }
   ]
 }
