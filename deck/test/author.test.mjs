@@ -28,12 +28,20 @@ const aNote = (extra = {}) => ({ kind: 'question', title: 'Which port?', body: '
 
 test('every crew kind maps to itself, however the harness spells its agent', () => {
   assert.deepEqual(AUTHOR_KINDS, [
-    'pilot', 'architect', 'implementer', 'fundamentalist', 'qa', 'teacher', 'explorer', 'auditor', 'lander', 'problem-analyst', 'other',
+    'pilot', 'architect', 'implementer', 'fundamentalist', 'qa', 'teacher', 'explorer', 'auditor', 'lander', 'problem-analyst',
+    'opportunity-analyst', 'other',
   ]);
-  for (const kind of ['architect', 'implementer', 'fundamentalist', 'qa', 'teacher', 'explorer', 'auditor', 'lander', 'problem-analyst']) {
+  for (const kind of [
+    'architect', 'implementer', 'fundamentalist', 'qa', 'teacher', 'explorer', 'auditor', 'lander', 'problem-analyst', 'opportunity-analyst',
+  ]) {
     assert.equal(authorKind(`pilot:pilot-${kind}`), kind, `a plugin subagent pilot:pilot-${kind}`);
     assert.equal(authorKind(`pilot-${kind}`), kind, `the bare agent name pilot-${kind}`);
   }
+});
+
+test('its byline reads opportunity-analyst', () => {
+  assert.equal(authorKind('pilot:pilot-opportunity-analyst'), 'opportunity-analyst');
+  assert.equal(authorKind('pilot:pilot-opportunity'), 'other', 'a prefix of the name is not the analyst');
 });
 
 test('the pilot is the main session, with or without --agent', () => {

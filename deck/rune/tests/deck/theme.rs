@@ -90,6 +90,35 @@ fn a_problem_analyst_byline_is_its_own_kind() {
     }
 }
 
+/// opportunity-analyst S1: its byline is its own kind, in a colour no other byline has.
+#[test]
+fn an_opportunity_analyst_byline_is_its_own_kind() {
+    for dark in [false, true] {
+        let t: Tokens = theme::tokens(dark);
+        for author in ["pilot:pilot-opportunity-analyst", "opportunity-analyst"] {
+            let (kind, ink) = t.by.of(author);
+            assert_eq!(kind, "opportunity-analyst", "{author}");
+            assert_eq!(ink, t.by.opportunity_analyst, "{author}");
+        }
+        assert_eq!(t.by.of("pilot:pilot-opportunity").0, "other");
+        let b = &t.by;
+        for other in [
+            b.pilot,
+            b.architect,
+            b.implementer,
+            b.fundamentalist,
+            b.qa,
+            b.teacher,
+            b.explorer,
+            b.auditor,
+            b.problem_analyst,
+            b.other,
+        ] {
+            assert_ne!(b.opportunity_analyst, other, "dark={dark}");
+        }
+    }
+}
+
 #[test]
 fn every_colour_is_deck_css() {
     let css = deck_css();
@@ -108,6 +137,7 @@ fn every_colour_is_deck_css() {
             ("explorer", t.by.explorer),
             ("auditor", t.by.auditor),
             ("problem-analyst", t.by.problem_analyst),
+            ("opportunity-analyst", t.by.opportunity_analyst),
         ] {
             close(got, by(name), &format!("by.{name} dark={dark}"));
         }
@@ -529,6 +559,7 @@ fn contrast() {
             ("by.explorer", t.by.explorer),
             ("by.auditor", t.by.auditor),
             ("by.problem-analyst", t.by.problem_analyst),
+            ("by.opportunity-analyst", t.by.opportunity_analyst),
             ("state.waiting", t.state.waiting),
             ("state.pilot", t.state.pilot),
             ("state.unacknowledged", t.state.unacknowledged),
