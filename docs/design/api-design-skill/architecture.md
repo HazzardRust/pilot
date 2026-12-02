@@ -2,7 +2,7 @@
 
 - **What changes**: A new `api-design` skill lists what to look for in any API, from its caller's side, each look-for traced to a source. The design step reads it when a plan adds or changes an API; the final design review makes APIs its focal point.
 - **Why**: The crew designs and reviews APIs soundly but without taste, and the final review has had little impact. APIs are in everything, so judging them as a whole lifts the whole design.
-- **What you'll notice**: Designs name the whole API a changed part belongs to. Review reports carry one row per API the feature touched, with each larger fix given as small steps.
+- **What you'll notice**: Designs name the whole API a changed part belongs to. Review reports carry one row per API the feature touched, and name an API that is missing or should not exist.
 - **Can it be undone**: Two-way door; a revert restores the old prompts. Prompt files, one skill and tests change, no code.
 
 ## 1. Problem
@@ -11,17 +11,18 @@ The user, verbatim at the top of ticket itm_11868dab18f7: "we need an api design
 
 ## 2. Spec
 
-Lines 1-4, 6, 7 confirmed by the pilot from the draft; line 5 *assumed* pending A3, its fix shape pending A4.
+Lines 1-4, 6, 7 confirmed by the pilot from the draft; line 8 is the user's, from the A4 answer; line 5 *assumed* pending A3.
 
 | # | Behaviour | Evidence and bar |
 | --- | --- | --- |
 | 1 | `skills/api-design/SKILL.md` exists as this package's own work; every look-for ends with its source (author, title, year), and cites only a source `notes.md` marks read. | Pin test: 0 look-for lines without a source; `node scripts/check-provenance.mjs skills/` green (own work, no header); `notes.md` lists every source, unread ones marked. |
-| 2 | The skill is look-fors only, as questions under four headings: the whole surface; what the caller experiences; what crosses the boundary; how it changes. No how-to, no generic API rule. | Pin test reads the four `##` headings and refuses a heading matching how to / REST / naming / status code; read: 0 imperative fixes, 0 of the 10 excluded generic rules in `notes.md`. |
+| 2 | The skill is look-fors only, as questions under five headings: the whole surface; whether it should exist; what the caller experiences; what crosses the boundary; how it changes. No how-to, no generic API rule. | Pin test reads the five `##` headings and refuses a heading matching how to / REST / naming / status code; read: 0 imperative fixes, 0 of the 10 excluded generic rules in `notes.md`. |
 | 3 | A change to part of an API is read against the whole API it belongs to, or the larger part of the system it serves. | The skill's first section states the rule (pin); the architect's citation asks §3 to name the surface each changed API belongs to (pin); QA's real architect spawn (A5) writes that list: at least 1 named surface per changed API. |
 | 4 | The architect reads the skill when a design adds or changes an API. | `agents/pilot-architect.md` names `skills/api-design/SKILL.md` and the condition (pin); `npm test` green with the architect pin raised by the measured delta, at most 60 tokens. |
-| 5 | *assumed (A3, A4)*: the fundamentalist preloads the skill and runs an **API pass**: one row per API the diff adds or changes, judged against the skill and the whole surface it belongs to; a fix larger than one step is written as ordered steps, each landing green. | Pins: `skills:` lists `api-design`; `## The API pass` sits after the decisions pass and before the subtraction pass; report item 1 asks for the API table; `## Weighing a finding` asks for steps. QA's real fundamentalist spawn on a merged feature's diff (A5) returns at least 1 API row. |
+| 5 | *assumed (A3)*: the fundamentalist preloads the skill and runs an **API pass**: one row per API the diff adds or changes, judged against the skill and the whole surface it belongs to, plus a row for an API the diff needed and lacks or added and did not need (spec 8). | Pins: `skills:` lists `api-design`; `## The API pass` sits after the decisions pass and before the subtraction pass and asks for missing and needless APIs; report item 1 asks for the API table. QA's real fundamentalist spawn on a merged feature's diff (A5) returns at least 1 API row. |
 | 6 | Implementers stay low-scoped: their definition does not cite the skill. | `agents/pilot-implementer.md` absent from the feature diff (0 changed lines); pin: 0 occurrences of `api-design` in it. |
 | 7 | The auditor's use of the fundamentalist (ADR 0127) still works: with no diff in its brief, the API pass writes one `no diff, no API pass` line. | Pin on the API pass sentence; read. |
+| 8 | The skill asks when there should and should not be an API: a boundary that is missing (a caller handed every item at once, or reaching into another module's data, where an API loading in steps would serve) and one that should not exist (a pass-through, a boundary with one caller and nothing varying across it). Worked case: Rune deck pages that hold every item at once (the user's, not fixed here). | Pin: `## Whether it should exist` is the second heading, with at least 1 look-for for a missing API and 1 for a needless one, each sourced; the hand-everything-at-once look-for sits under What crosses the boundary (pin). |
 
 practitioner: an API reviewer at Google or Stripe reads a change against the published surface and its callers, not the diff alone (AIP-180; Hyrum's Law), so spec 3 and spec 5 name the whole surface per row.
 practitioner: Clarke's cognitive-dimensions walk starts from code a caller writes against the API (Muratori: "write the code that uses the API" first), so the skill's caller section asks for the usage code.
@@ -43,7 +44,7 @@ practitioner: the confirmation outside us is a real spawn on a real diff (A5), n
 | --- | --- | --- | --- |
 | The api-design skill | `skills/api-design/SKILL.md`: frontmatter `name`, `description`; `##` The whole surface, What the caller experiences, What crosses the boundary, How it changes | nothing: new | in-process (text) |
 | The architect's reading list | `## Read before you design` sentence naming the skill and its condition | nothing | in-process (text) |
-| The fundamentalist's passes | `skills:` field; `## The API pass`; Report item 1's API table; `## Weighing a finding`'s steps sentence | nothing | in-process (text) |
+| The fundamentalist's passes | `skills:` field; `## The API pass`; Report item 1's API table | nothing | in-process (text) |
 
 Deletion test: the skill has two readers that would each restate it; the passes section earns its keep (the report leans on it). No fold.
 
@@ -52,7 +53,7 @@ Deletion test: the skill has two readers that would each restate it; the passes 
 - **API surface** (lasting, to `GLOSSARY.md`): every entry point one kind of caller crosses into a module or system, with what it promises; the whole a changed part is read against. _Avoid_: API (alone, for one function).
 - **Look-for**: one question the skill asks of an API, with its source; never a fix.
 - **API pass**: the fundamentalist's pass that writes one row per API the diff adds or changes.
-- **Step fix**: a fix written as ordered steps, each landing with the gate green.
+- **Missing API**: a boundary a caller needs and lacks, so it takes everything at once or reaches into another module's data.
 
 ## 5. Locked decisions
 
@@ -62,14 +63,14 @@ Deletion test: the skill has two readers that would each restate it; the passes 
 - **L4** The API table lives in report item 1 after the decisions table; items 2-6 keep their numbers. Rejected: a new item 2 (breaks `fundamentalist-extensibility.test.mjs:38`).
 - **L5** The report bound becomes about sixty-five lines plus one per API row. Rejected: a flat 65 (ADR 0179 A3), which a five-API feature would crowd out.
 - **L6** The fundamentalist's scope discipline adds the whole surface of each touched API to what it reads. Rejected: diff-only reading, which contradicts spec 3.
-- **L7** ADR `docs/adr/NNNN-api-design-skill.md` records L1-L6 and A1-A4; the landing numbers it.
+- **L7** ADR `docs/adr/NNNN-api-design-skill.md` records L1-L6 and A1-A4, and that the API pass also names missing and needless APIs; the landing numbers it.
 
 ## 6. Assumed decisions
 
 - **A1** (itm_c1581dd50dee) The architect reads the skill on demand: one sentence in `## Read before you design`, ~40 tokens. Tradeoff: an architect may judge a design has no API and skip it. Rejected: preloading, ~1-2k tokens every spawn and the pin raised by the whole skill.
-- **A2** (itm_05993a5e574f) The skill is short, ~80 lines: about 25 look-fors as questions under four headings, the whole-surface rule first. Tradeoff: some researched look-fors stay in `notes.md` only. Rejected: a ~250-line catalogue of all ~40, which reads as a checklist.
+- **A2** (itm_05993a5e574f) The skill is short, ~80 lines: about 25 look-fors as questions under five headings, the whole-surface rule first, whether it should exist second (spec 8: its own heading, not under the whole surface, because a missing API has no surface to read yet). Tradeoff: some researched look-fors stay in `notes.md` only. Rejected: a ~250-line catalogue of all ~40, which reads as a checklist.
 - **A3** (itm_a81a759c721e, the pilot's) The re-scope adds an API pass; subtraction, test, evidence and six principles stay. Tradeoff: ~30 more lines and a longer report. Rejected: a seventh principle only (weakest); an API-first reframe of every pass (rewrites half the file, breaks pins, needs an audit fallback).
-- **A4** (itm_905025ca0105, the pilot's) "Procedurally" means both: a fix over one step is written as ordered steps each landing green (Sato, Parallel Change; Google, Small CLs), and the skill asks whether an API makes its caller take one big chunk where steps would serve (Clarke, work-step unit, progressive evaluation; Nielsen's 1 s and 10 s limits). Tradeoff: two places change. Rejected: the pass reporting as it goes, which breaks the one-message report.
+- **A4** (itm_905025ca0105, answered by the user, resolved) "Procedurally" is about how an API acts: "on some pages of the rune deck it just holds every item on the page, all at once ... an api there, one that acts better and faster because it loads stuff procedurally". Taken: the skill asks whether an API hands its caller everything at once where steps, pages or increments would serve (Clarke, work-step unit; Nielsen's 1 s and 10 s limits; GraphQL, caller-chosen shape), and spec 8 added. Dropped: fixes stated as ordered steps; the pass reporting as it goes. Not fixed here: the Rune deck pages.
 - **A5** (itm_eab93fbb07d2, the pilot's) QA runs a real architect and a real fundamentalist from the feature branch against an already-merged feature's diff in a scratch worktree.
 - **A6** (itm_dd218f121341, the pilot's) Grilling depth: default forks. Process record.
 
@@ -85,20 +86,20 @@ Width 1; longest stem 2.
 
 | Slice | Title | Spec | Files owned | After | Reviewers | File |
 | --- | --- | --- | --- | --- | --- | --- |
-| S1 | The architect reads an API against its whole surface | 1, 2, 3, 4, 6 | `skills/api-design/SKILL.md` (new), `agents/pilot-architect.md`, `scripts/test/measure-prompt.test.mjs`, `scripts/test/api-design-skill.test.mjs` (new), `GLOSSARY.md`, `GLOSSARY-LOG.md`, `docs/adr/NNNN-api-design-skill.md` (new) | – | `pilot:typescript-reviewer`, `pilot:security-reviewer` | [S1](slices/S1.md) |
+| S1 | The architect reads an API against its whole surface | 1, 2, 3, 4, 6, 8 | `skills/api-design/SKILL.md` (new), `agents/pilot-architect.md`, `scripts/test/measure-prompt.test.mjs`, `scripts/test/api-design-skill.test.mjs` (new), `GLOSSARY.md`, `GLOSSARY-LOG.md`, `docs/adr/NNNN-api-design-skill.md` (new) | – | `pilot:typescript-reviewer`, `pilot:security-reviewer` | [S1](slices/S1.md) |
 | S2 | The fundamentalist judges every API the feature touched | 5, 7 | `agents/pilot-fundamentalist.md`, `README.md`, `scripts/test/fundamentalist-api.test.mjs` (new) | S1 (`skills/api-design/SKILL.md`) | `pilot:typescript-reviewer`, `pilot:security-reviewer` | [S2](slices/S2.md) |
 
 ## 9. Acceptance evidence
 
-1. Read `skills/api-design/SKILL.md`: four headings, whole-surface rule first, every look-for a question with a source.
+1. Read `skills/api-design/SKILL.md`: five headings, whole-surface rule first, every look-for a question with a source.
 2. A real architect spawned from `feat/api-design-skill` on a small API change names the whole surface in its §3 (A5).
-3. A real fundamentalist spawned on an already-merged feature's diff returns an API table in item 1, one row per touched API, and any multi-step fix as steps (A5).
+3. A real fundamentalist spawned on an already-merged feature's diff returns an API table in item 1, one row per touched API, and names any missing or needless API (A5).
 4. `npm test` green; the new pins red on the base.
 
 ## 10. Status table
 
 | Slice | State | Branch | PR | Worktree | After | Spec |
 | --- | --- | --- | --- | --- | --- | --- |
-| S1 | planned | feat/api-design-skill-s1 | – | – | – | 1, 2, 3, 4, 6 |
+| S1 | planned | feat/api-design-skill-s1 | – | – | – | 1, 2, 3, 4, 6, 8 |
 | S2 | planned | feat/api-design-skill-s2 | – | – | S1 | 5, 7 |
-| feature | planned | feat/api-design-skill | – | C:/Users/jrylk/Projects/pilot-feat-api-design-skill | S1, S2 | 1-7 |
+| feature | planned | feat/api-design-skill | – | C:/Users/jrylk/Projects/pilot-feat-api-design-skill | S1, S2 | 1-8 |
