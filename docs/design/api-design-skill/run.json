@@ -24,17 +24,43 @@
     },
     {
       "slice": "S3 The fundamentalist counts efficiency and performance",
-      "state": "integrated",
+      "state": "integrated at 037dbfd, checks green (ubuntu flake re-run)",
       "after": [
         "S2"
       ],
       "branch": "feat/api-design-skill-s3",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-api-design-skill-s3"
+    },
+    {
+      "slice": "API design skill",
+      "state": "fixing"
+    },
+    {
+      "slice": "Fix round: principles and QA findings",
+      "state": "integrated",
+      "after": [
+        "S3"
+      ],
+      "branch": "feat/api-design-skill-fix"
     }
   ],
-  "findings": [],
-  "next": "Co-pilot on itm_11868dab18f7: S3 integrating; then checks, base check, fundamentalist (installed 0.9.13) and QA.",
-  "updatedAt": "2026-12-02T07:48:15.986Z",
+  "findings": [
+    "kept: L8 simplify — carried out as F1 only (restatements of the preloaded skill deleted); the API walk itself stays, spec 5 is the user's, decision unmoved",
+    "kept: F1 finding — pilot-fundamentalist.md:86-92 restate SKILL.md:8,14,24; delete, keep pinned words (-4)",
+    "kept: F2 finding — fundamentalist-efficiency.test.mjs:36,:45 duplicate pins in extensibility:28 and api:71; delete (-2)",
+    "kept: F3 finding — itemsOf cloned 20 lines (jscpd) plus third parser reportItem; export from scripts/test/lib/area-file.mjs, delete copies (-13)",
+    "dropped: F4 finding — the phrases are the S2 B3/B2 evidence for spec 5 and 7; the prompt wording is the product here",
+    "kept: N1 nit — principle 5 parentheticals repeat SKILL.md:42-45 and use API for one function (glossary Avoid); delete (-1)",
+    "kept: N2 nit — description +46 tokens in every session's agent list; shorten to 'walks the feature one API surface at a time:'",
+    "kept: N3 nit — slices/S1.md:36 says four headings, spec and test say five",
+    "dropped: N4 nit — spec 8 requires both questions",
+    "dropped: job wording note — plain sense, vocabulary guard green, brackets mark the quote change; rewording moves spec 9's 'calls per job' pin",
+    "kept: QA bug — pilot-architect.md:74 repo-relative skills/api-design/SKILL.md unreadable from a user's repo; prefix ${CLAUDE_PLUGIN_ROOT}/ as :242 does",
+    "kept: QA gap — spec 3's whole-surface rule sentence in SKILL.md's first section is unpinned; one assert",
+    "kept: QA attribution — SKILL.md:26 pass-through look-for cited to Fowler First Law (distribution); re-cite to Ousterhout 2018 via lethain (notes row 20)"
+  ],
+  "next": "Co-pilot on itm_11868dab18f7: integrating fix round e0ee586; then checks, base check, send QA the tip.",
+  "updatedAt": "2026-12-02T08:11:14.698Z",
   "friction": [
     {
       "kind": "drain",
@@ -146,6 +172,72 @@
       "what": "node --test reporter prints check marks, not TAP, so a grep for ^not ok matched nothing",
       "evidence": "first RED grep empty, re-run",
       "size": 1
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "pilot worktrees add exited 1 on a concurrent add elsewhere; the tree exists but is untagged",
+      "evidence": "found 2 new trees, not one; the tree, if added, is untagged",
+      "size": 1
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "flaky timing test 'a 6 s deck still says why' turned feat CI red again on ubuntu, second occurrence; 5795 other tests passed",
+      "evidence": "run 46835717279 job 143303532855: 5002.83 ms, actual false expected true",
+      "size": 2
+    },
+    {
+      "agent": "pilot-fundamentalist",
+      "what": "npm test under V8 coverage took 622 s and 2 deck timing tests failed under that load on unchanged code; coverage command covers deck/** only for a prose feature",
+      "evidence": "findCredential 58.9 ms > 50 ms; view-pool timeout",
+      "size": 3
+    },
+    {
+      "agent": "pilot-fundamentalist",
+      "what": "a test run touched the live home store",
+      "evidence": "suite printed 'home store changed: C:\\Users\\jrylk\\.claude\\pilot\\deck.json; live deck 15756 up'",
+      "size": 2
+    },
+    {
+      "agent": "pilot-fundamentalist",
+      "what": "knip is not scoped to the diff, dead-code row unusable",
+      "evidence": "817 unused files repo-wide",
+      "size": 1
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "claude -p probe sessions get no allow-list: evidence runner, node and the architect's artefact write refused; architect could not read the skill",
+      "evidence": "both L9 probe transcripts",
+      "size": 2
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "plugin Stop gate holds non-pilot -p sessions as idle pilots; architect probe started a background pilot wait",
+      "evidence": "probe transcripts; went to scratch deck only",
+      "size": 2
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "pilot deck has no --help; it ran the real command",
+      "evidence": "QA hiccups table",
+      "size": 1
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "Edit refuses an unread file and the hook blocks sed -i; ~5 extra calls",
+      "evidence": "three 'File has not been read yet' failures, one blocked sed -i",
+      "size": 1
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "fresh worktree has no node_modules; npm ci before first test run",
+      "evidence": "fix worktree C:/Users/jrylk/Projects/pilot-api-design-skill-fix",
+      "size": 1
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "my fix brief misplaced F3's clone in fundamentalist-api.test.mjs (it held only reportItem)",
+      "evidence": "fixer report item 8",
+      "size": 1
     }
   ],
   "tests": [
@@ -157,6 +249,15 @@
       "exit": 0,
       "minutes": 2.43,
       "at": "2026-12-02T07:14:35.726Z"
+    },
+    {
+      "where": "qa",
+      "branch": "qa/api-design-skill",
+      "sha": "037dbfd916c1ee66a1246152a16098e136492e34",
+      "scope": "selected 199 of 723 test files since 3719a96",
+      "exit": 0,
+      "minutes": 5.46,
+      "at": "2026-12-02T07:55:04.955Z"
     }
   ]
 }
