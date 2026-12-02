@@ -19,6 +19,7 @@ function orders(skus) {
   return out;
 }
 
+// The same workload as `shop` in scripts/test/debug-repo.test.mjs; change both together.
 function shelves(skus) {
   const products = Array.from({ length: skus }, (_, i) => ({ sku: `sku-${i}`, stock: 30, min: 20 }));
   const sales = Array.from({ length: SALES }, (_, j) => ({ sku: `sku-${(j * 7919) % skus}`, qty: 1 + (j % 3) }));

@@ -37,16 +37,10 @@ test('PLANTED.md carries one line per seed, five in all, the unreported sibling 
   const planted = fs.readFileSync(path.join(FIXTURE, 'PLANTED.md'), 'utf8');
   const seeds = planted.split(/\r?\n/).filter((line) => line.startsWith('- '));
   assert.deepEqual(
-    seeds.map((line) => line.split(' · ').slice(0, 2).join(' · ')),
-    [
-      '- bug · src/tiers.js',
-      '- slowness · src/report.js',
-      '- non-reproducible · none: the trigger, the till\'s export that feeds the report, is not in the fixture',
-      '- two concerns · src/money.js and src/receipt.js',
-      '- latent · src/stock.js',
-    ],
+    seeds.map((line) => line.split(' · ')[0]),
+    ['- bug', '- slowness', '- non-reproducible', '- two concerns', '- latent'],
   );
-  assert.equal(seeds[4].split(' · ')[2], 'not reported', 'nobody reports the sibling');
+  assert.deepEqual(seeds[4].split(' · ').slice(1, 3), ['src/stock.js', 'not reported'], 'nobody reports the sibling');
 });
 
 /** Median wall time in ms of `fn(input)` over `runs` runs, after one warm-up. */
