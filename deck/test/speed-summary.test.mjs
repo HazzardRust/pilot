@@ -11,7 +11,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-import { readRows, summarise } from '../speed-summary.mjs';
+import { main, readRows, summarise } from '../speed-summary.mjs';
 
 /** Captured from `rune-speed.jsonl` as Rune wrote it (S3). */
 const CAPTURED =
@@ -66,6 +66,51 @@ test('the rotated file is read first and only the last N rows are kept', (t) => 
   fs.writeFileSync(path.join(dir, 'rune-speed.jsonl'), `${line({ postMs: 3 })}\n${line({ postMs: 4 })}\n`);
   assert.deepEqual(readRows(dir).map((r) => r.postMs), [1, 2, 3, 4]);
   assert.deepEqual(readRows(dir, 3).map((r) => r.postMs), [2, 3, 4]);
+});
+
+test('a line that parses but is not an object is skipped', (t) => {
+  const dir = tempDir(t);
+  fs.writeFileSync(path.join(dir, 'rune-speed.jsonl'), `[]\nnull\n42\n${line({ postMs: 7 })}\n`);
+  const rows = readRows(dir);
+  assert.deepEqual(rows.map((r) => r.postMs), [7]);
+  assert.equal(rows.skipped, 3);
+});
+
+/** `main` with its streams captured. */
+function speed(args, dir) {
+  let out = '';
+  let err = '';
+  const code = main(args, { dir, out: { write: (s) => { out += s; } }, err: { write: (s) => { err += s; } } });
+  return { code, out, err };
+}
+
+test('pilot speed refuses a --last that is not a whole number of 1 or more', (t) => {
+  const dir = tempDir(t);
+  for (const args of [['--last', '0'], ['--last', 'abc'], ['--last=5'], ['--last'], ['--last', '-3'], ['extra']]) {
+    const r = speed(args, dir);
+    assert.equal(r.code, 2, args.join(' '));
+    assert.match(r.err, /^usage: pilot speed \[--last N\]/);
+    assert.equal(r.out, '');
+  }
+});
+
+test('pilot speed prints four lines over the last N rows', (t) => {
+  const dir = tempDir(t);
+  fs.writeFileSync(path.join(dir, 'rune-speed.jsonl'), [1, 2, 3, 4].map((postMs) => line({ postMs })).join('\n'));
+  const r = speed(['--last', '3'], dir);
+  assert.equal(r.code, 0);
+  const lines = r.out.trimEnd().split('\n');
+  assert.equal(lines.length, 4);
+  assert.equal(lines[0], 'postMs p50 3 ms p95 4 ms max 4 ms (3 rows, 0 missing)');
+  assert.doesNotMatch(r.out, /\/create/);
+});
+
+test('a log of only unreadable lines says so, not empty', (t) => {
+  const dir = tempDir(t);
+  fs.writeFileSync(path.join(dir, 'rune-speed.jsonl'), '{"at":"tor\nnot json\n');
+  const r = speed([], dir);
+  assert.equal(r.code, 0);
+  assert.match(r.out, /no speed rows yet .*\(2 unreadable lines skipped\)/);
 });
 
 test('no log yet reads as no rows', (t) => {

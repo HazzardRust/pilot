@@ -13,14 +13,15 @@ const FILES = ['rune-speed.1.jsonl', 'rune-speed.jsonl'];
 /** The timings a row carries, in the order they print. */
 const TIMINGS = ['postMs', 'viewMs', 'healthMs'];
 
-const numberOr = (value) => (typeof value === 'number' && Number.isFinite(value) ? value : null);
+const finiteOrNull = (value) => (typeof value === 'number' && Number.isFinite(value) ? value : null);
 
 /** The value at nearest rank `p` (percent) of `sorted`, ascending and non-empty. */
 const rank = (sorted, p) => sorted[Math.max(1, Math.ceil((p / 100) * sorted.length)) - 1];
 
 /**
  * The last `last` rows of the log in `dir`, newest last. A line that is not a JSON object (a torn tail, a
- * stray write) is skipped and counted on the result's `skipped`; a log not yet written reads as none.
+ * stray write) is skipped and counted on the result's `skipped`, over both files and not only the kept
+ * rows, since a bad line has no place in the window; a log not yet written reads as none.
  */
 export function readRows(dir, last = 200) {
   const rows = [];
@@ -53,14 +54,14 @@ export function readRows(dir, last = 200) {
 export function summarise(rows) {
   const fields = {};
   for (const field of TIMINGS) {
-    const values = rows.map((row) => numberOr(row[field])).filter((v) => v !== null).sort((a, b) => a - b);
+    const values = rows.map((row) => finiteOrNull(row[field])).filter((v) => v !== null).sort((a, b) => a - b);
     const missing = rows.length - values.length;
     fields[field] = values.length
       ? { p50: rank(values, 50), p95: rank(values, 95), max: values[values.length - 1], missing }
       : { p50: null, p95: null, max: null, missing };
   }
   const newest = rows[rows.length - 1] ?? {};
-  return { count: rows.length, fields, store: { bytes: numberOr(newest.storeBytes), items: numberOr(newest.storeItems) } };
+  return { count: rows.length, fields, store: { bytes: finiteOrNull(newest.storeBytes), items: finiteOrNull(newest.storeItems) } };
 }
 
 /** The four lines `pilot speed` prints for `summary`; `skipped` lines the log could not parse are named last. */
@@ -88,7 +89,8 @@ export function main(args, { dir, out, err }) {
   }
   const rows = readRows(dir, last);
   if (!rows.length) {
-    out.write(`no speed rows yet in ${path.join(dir, FILES[1])}\n`);
+    const tail = rows.skipped ? ` (${rows.skipped} unreadable lines skipped)` : '';
+    out.write(`no speed rows yet in ${path.join(dir, FILES[1])}${tail}\n`);
     return 0;
   }
   out.write(`${speedLines(summarise(rows), rows.skipped).join('\n')}\n`);
