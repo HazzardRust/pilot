@@ -61,7 +61,7 @@ test('the deck starts it on finished', (t) => {
   const fake = aSpawn();
   const deps = { spawn: fake.spawn, env: {} };
 
-  callTool('deck_status', { run: run.id, slug: 'x', ticket, slices: [], finished: 'closing report posted' }, deps);
+  callTool('deck_status', { run: run.id, slug: 'x', ticket, slices: [], finished: 'closing report posted', principles: { ran: false, why: 'fixture: no principles pass' } }, deps);
   assert.equal(fake.calls.length, 0, 'a landed run is the lander\'s prune');
 
   callTool('deck_status', { run: run.id, slug: 'x', ticket, slices: [], finished: 'planned' }, deps);

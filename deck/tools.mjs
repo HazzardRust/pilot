@@ -115,6 +115,8 @@ export const MAX_FEATURE_CHARS = 40;
  */
 export const MAX_SLUG_CHARS = 40;
 export const MAX_FINDINGS = 40;
+/** The longest principles report the record keeps (fundamentalist-evidence L5), the size of QA's PR comment. */
+export const MAX_REPORT_CHARS = 20000;
 
 /**
  * The longest body a question may have (L7): one screen, read and answered at a
@@ -298,8 +300,23 @@ export const TOOLS = [
         findings: {
           type: 'array',
           maxItems: MAX_FINDINGS,
-          items: { type: 'string', maxLength: MAX_STATE_CHARS },
-          description: 'each decided principles finding, one line, starting "kept: " or "dropped: "',
+          items: {
+            type: 'object',
+            properties: {
+              source: { type: 'string', enum: ['fundamentalist', 'qa', 'security', 'reviewer', 'user'] },
+              decision: { type: 'string', enum: ['kept', 'dropped'] },
+              what: { type: 'string', maxLength: MAX_STATE_CHARS },
+              fixed: { type: 'string', description: 'the fixing commit, on a kept line' },
+              notFixed: { type: 'string', maxLength: MAX_STATE_CHARS, description: 'why not, on a kept line' },
+            },
+            required: ['source', 'decision', 'what'],
+            additionalProperties: false,
+          },
+          description: 'each decided finding: who found it, kept or dropped, what; a kept line takes fixed or notFixed before the clean finish',
+        },
+        principles: {
+          type: 'object',
+          description: `whether the principles pass ran: {ran: true, at: <sha>, report: <up to ${MAX_REPORT_CHARS} chars>} or {ran: false, why}; a clean finish needs it`,
         },
         friction: {
           type: 'array',

@@ -27,7 +27,7 @@ import { isPilotName } from '../scripts/pilot-branch.mjs';
 import { testRunsFor } from '../scripts/test-ledger.mjs';
 import { MAX_HUMAN_STEPS, MAX_HUMAN_STEP_CHARS, isOneLine } from './items-bounds.mjs';
 import { MAX_STATE_CHARS } from './status.mjs';
-import { MAX_FEATURE_CHARS, MAX_FINDINGS, MAX_SLUG_CHARS } from './tools.mjs';
+import { MAX_FEATURE_CHARS, MAX_FINDINGS, MAX_REPORT_CHARS, MAX_SLUG_CHARS } from './tools.mjs';
 
 /**
  * The most runs the deck will keep. Dead runs are dropped on every
@@ -239,10 +239,11 @@ export function freshRuns(runs) {
  * among them: they are derived when the record is read (L6), because a stored
  * copy goes stale the moment a thread closes. `friction` is last but one because it
  * grows: the session-start hook clips the record at 16,000 characters, and the clip
- * falls on it rather than on `next`, `finished` or `report`. `qaComment` is last and
- * stays on the deck: neither the run.json mirror nor the session-start hook carries it.
+ * falls on it rather than on `next`, `finished` or `report`. `qaComment` stays on the deck:
+ * neither the run.json mirror nor the session-start hook carries it. `principles` is last,
+ * and its `report` likewise rides neither (fundamentalist-evidence L5).
  */
-const RECORD_ORDER = ['slug', 'feature', 'ticket', 'branch', 'base', 'worktree', 'qa', 'artefact', 'slices', 'findings', 'humanSteps', 'report', 'next', 'finished', 'finishedAt', 'updatedAt', 'friction', 'qaComment'];
+const RECORD_ORDER = ['slug', 'feature', 'ticket', 'branch', 'base', 'worktree', 'qa', 'artefact', 'slices', 'findings', 'humanSteps', 'report', 'next', 'finished', 'finishedAt', 'updatedAt', 'friction', 'qaComment', 'principles'];
 
 /** The one spelling of a clean finish: the only `finished` that chains the next ticket (L3). */
 export const FINISHED_CLEAN = 'closing report posted';
@@ -270,8 +271,13 @@ const isWriteBase = (base) => RUN_BASE.test(base) && (isPilotName(base) || base.
 
 const TICKET_ID = /^itm_[0-9a-f]+$/;
 
-/** A finding the pilot has decided, and which way (L5). */
-const DECIDED = /^(?:kept|dropped): \S/;
+/** Who may have found a finding (fundamentalist-evidence A7). */
+const FINDING_SOURCES = ['fundamentalist', 'qa', 'security', 'reviewer', 'user'];
+
+const oneOf = (values) => (field, value) => {
+  if (!values.includes(value)) throw new RunRefusal(`${field} must be one of ${values.join(', ')}`);
+  return value;
+};
 
 function recordCell(field, value) {
   if (typeof value !== 'string' || value.trim() === '') {
@@ -397,6 +403,60 @@ const QA_REFS = {
 };
 
 /**
+ * One decided finding (fundamentalist-evidence L5, A3): `{source, decision, what, fixed?, notFixed?}`.
+ * A kept line resolves one way, by the commit that fixed it or the reason it was not; a dropped
+ * line takes neither. A string line, the shape before this one, is refused on write.
+ */
+function finding(field, line) {
+  if (typeof line === 'string') throw new RunRefusal(`${field} must be an object {source, decision, what, fixed?, notFixed?}, not a line of text`);
+  const checked = reportObject(field, line, {
+    source: oneOf(FINDING_SOURCES),
+    decision: oneOf(['kept', 'dropped']),
+    what: recordCell,
+    fixed: reportSha,
+    notFixed: recordCell,
+  }, ['fixed', 'notFixed']);
+  if (checked.decision === 'dropped' && (checked.fixed !== undefined || checked.notFixed !== undefined)) {
+    throw new RunRefusal(`${field} is dropped, so it takes neither fixed nor notFixed`);
+  }
+  if (checked.fixed !== undefined && checked.notFixed !== undefined) throw new RunRefusal(`${field} takes fixed or notFixed, not both`);
+  return checked;
+}
+
+/** The principles report: kept whole, up to `MAX_REPORT_CHARS`. */
+function principlesReport(field, value) {
+  if (typeof value !== 'string' || value.trim() === '' || value.length > MAX_REPORT_CHARS) {
+    throw new RunRefusal(`${field} must be the fundamentalist's report, 1 to ${MAX_REPORT_CHARS} characters`);
+  }
+  return value;
+}
+
+/** Whether the principles pass ran (spec 6): `{ran: true, at, report}` or `{ran: false, why}`. */
+function principles(field, value) {
+  if (value?.ran === true) return reportObject(field, value, { ran: () => true, at: reportSha, report: principlesReport });
+  if (value?.ran === false) return reportObject(field, value, { ran: () => false, why: recordCell });
+  throw new RunRefusal(`${field} must be {ran: true, at, report} or {ran: false, why}`);
+}
+
+/** A kept line with neither `fixed` nor `notFixed`; a legacy string `kept: ` line can carry neither. */
+const unresolved = (line) => (typeof line === 'string' ? line.startsWith('kept: ') : line?.decision === 'kept' && line.fixed === undefined && line.notFixed === undefined);
+
+/**
+ * Refuses a clean finish that hides an unrun pass or an unfixed kept finding (spec 5, 6; A6).
+ * Only the call that sends the clean finish is checked, and an abandoned finish never is.
+ */
+function assertCleanFinish(record) {
+  if (record.principles === undefined) {
+    throw new RunRefusal(`"${FINISHED_CLEAN}" needs principles: {ran: true, at, report} or {ran: false, why}`);
+  }
+  const open = (Array.isArray(record.findings) ? record.findings : []).filter(unresolved);
+  if (open.length > 0) {
+    const named = open.map((line) => JSON.stringify(typeof line === 'string' ? line : line.what)).join(', ');
+    throw new RunRefusal(`"${FINISHED_CLEAN}" waits on ${open.length} kept finding${open.length === 1 ? '' : 's'} with neither fixed nor notFixed: ${named}`);
+  }
+}
+
+/**
  * The ticket id a run record names (spec 4, L13): `ticket`, else the legacy key a run.json written
  * before co-pilot-tickets S5 carries in another repository.
  */
@@ -409,11 +469,11 @@ export function recordTicket(record) {
  * names no slug and so writes no record. Only the fields the call sent come back:
  * the store keeps the rest from the record it already holds.
  */
-export function recordFields({ slug, ticket, branch, base, worktree, qa, artefact, findings, friction, report, next, finished }) {
+export function recordFields({ slug, ticket, branch, base, worktree, qa, artefact, findings, principles: pass, friction, report, next, finished }) {
   if (slug === undefined) {
     // A record field with no slug has no record to go in; dropping it quietly would
     // lose the pilot's next move, so it is refused like every other bad cell.
-    const sent = Object.entries({ ticket, branch, base, worktree, qa, artefact, findings, friction, report, next, finished }).find(([, v]) => v !== undefined);
+    const sent = Object.entries({ ticket, branch, base, worktree, qa, artefact, findings, principles: pass, friction, report, next, finished }).find(([, v]) => v !== undefined);
     if (sent) throw new RunRefusal(`${sent[0]} belongs to the run record; send slug with it`);
     return null;
   }
@@ -447,18 +507,8 @@ export function recordFields({ slug, ticket, branch, base, worktree, qa, artefac
   if (next !== undefined) fields.next = recordCell('next', next);
   // Why the run is over, which is what stops its `deck_wait` (independence spec 20).
   if (finished !== undefined) fields.finished = recordCell('finished', finished);
-  if (findings !== undefined) {
-    if (!Array.isArray(findings) || findings.length > MAX_FINDINGS) {
-      throw new RunRefusal(`findings must be a list of at most ${MAX_FINDINGS} lines`);
-    }
-    fields.findings = Array.from(findings, (line) => {
-      const text = recordCell('finding', line);
-      if (!DECIDED.test(text)) {
-        throw new RunRefusal(`a finding starts "kept: " or "dropped: ", and ${JSON.stringify(text)} does not`);
-      }
-      return text;
-    });
-  }
+  if (findings !== undefined) fields.findings = reportList('findings', findings, finding);
+  if (pass !== undefined) fields.principles = principles('principles', pass);
   // A call's own rows; `nextRecord` appends them to the record's (L8).
   if (friction !== undefined) fields.friction = reportList('friction', friction, frictionRow);
   if (report?.friction !== undefined) throw new RunRefusal("report.friction is derived from the record's friction rows");
@@ -498,6 +548,7 @@ export function nextRecord(previous, given) {
   if (given.friction !== undefined) {
     merged.friction = [...(Array.isArray(previous.friction) ? previous.friction : []), ...given.friction].slice(-MAX_FRICTION);
   }
+  if (given.finished === FINISHED_CLEAN) assertCleanFinish(merged);
   // A finished record's report ranks every session's rows (spec 23); the caller never sends them.
   if (merged.finished !== undefined && merged.report !== undefined) merged.report = { ...merged.report, friction: rankFriction(merged.friction) };
   const record = {};

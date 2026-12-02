@@ -75,7 +75,7 @@ test("each stage's queue on the main tab marks its own nextTicketOf (three-lanes
 const PLAN = { artefact: 'docs/design/one/architecture.md', branch: 'feat/one', sha: 'abc1234', slug: 'one', sliceCount: 3, gate1: 'itm_000000000001' };
 const handedOver = (ticket) => {
   const run = registerRun({ repo: ALPHA, pid: process.pid });
-  setSlices(run.id, [], undefined, { slug: 'feature-one', finished: FINISHED_CLEAN });
+  setSlices(run.id, [], undefined, { slug: 'feature-one', finished: FINISHED_CLEAN, principles: { ran: false, why: 'fixture: no principles pass' } });
   const { handoff } = chainNext(ALPHA);
   assert.equal(handoff.next, ticket.id);
   return handoff.body;

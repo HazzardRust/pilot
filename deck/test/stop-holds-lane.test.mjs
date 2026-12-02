@@ -45,7 +45,7 @@ const aTicket = (title, state) => postStored({ kind: 'ticket', title, body: shap
 async function finishedRun(t) {
   const base = await deckOnAPort(t);
   const run = registerRun({ repo: REPO, pid: process.pid });
-  const status = await callApi(base, 'deck_status', { run: run.id, slug: 'landed', slices: [], finished: 'closing report posted' });
+  const status = await callApi(base, 'deck_status', { run: run.id, slug: 'landed', slices: [], finished: 'closing report posted', principles: { ran: false, why: 'fixture: no principles pass' } });
   assert.equal(status.status, 200, await status.clone().text());
   return () => callApi(base, 'deck_wait', { since: 999, timeout: 50, repo: REPO, run: run.id });
 }

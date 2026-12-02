@@ -152,7 +152,7 @@ test("a picked row's ticket reaches the next run verbatim", (t) => {
   const file = savedReport(t);
   const body = cli('spec', file, 'F1').stdout;
   const ticket = postItem({ kind: KIND_TICKET, sliceCount: 60, repo: REPO, title: 'Audit F1: slow suite', body });
-  setSlices(registerRun({ repo: REPO, pid: process.pid }).id, [], undefined, { slug: 'audit', finished: FINISHED_CLEAN });
+  setSlices(registerRun({ repo: REPO, pid: process.pid }).id, [], undefined, { slug: 'audit', finished: FINISHED_CLEAN, principles: { ran: false, why: 'fixture: no principles pass' } });
   const { handoff } = chainNext(REPO, { pastMark: () => true });
   assert.equal(handoff.next, ticket.id);
   assert.equal(handoff.body, `${ODD_SPEC}\n\nAudit report: ${file}`);

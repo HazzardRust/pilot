@@ -41,9 +41,10 @@ const finish = (run, report) => ({
   run: run.id,
   slug: 'usage-telemetry',
   slices: [],
-  findings: ['kept: F1 drop the helper'],
+  findings: [{ source: 'fundamentalist', decision: 'kept', what: 'F1 drop the helper', fixed: '733afa1' }],
   finished: 'closing report posted',
   report,
+  principles: { ran: false, why: 'fixture: no principles pass' },
 });
 
 test('a deck_status with report writes it into the store\'s record in RECORD_ORDER', (t) => {
@@ -56,7 +57,7 @@ test('a deck_status with report writes it into the store\'s record in RECORD_ORD
   assert.deepEqual(record.report, stored());
   assert.deepEqual(
     Object.keys(record),
-    ['slug', 'slices', 'findings', 'report', 'next', 'finished', 'finishedAt', 'updatedAt'],
+    ['slug', 'slices', 'findings', 'report', 'next', 'finished', 'finishedAt', 'updatedAt', 'principles'],
     'report sits between findings and next',
   );
   // The store's own bytes, read: the report is in the deck's store (L11).
