@@ -5,8 +5,11 @@ use crate::support;
 
 use pilot_deck::app::{self, State};
 use pilot_deck::client::{Query, View};
+use pilot_deck::prefs::Prefs;
 use pilot_deck::regions;
-use rune::{Cx, El, Env, Key, KeyEvent, Mods, PointerButton, Runtime, col, el, text_input};
+use rune::{
+    Cx, El, Env, Key, KeyEvent, MagnifyEvent, Mods, PointerButton, Runtime, col, el, text_input,
+};
 use serde_json::json;
 
 fn at(id: &str) -> Query {
@@ -339,4 +342,87 @@ fn replys_ring_is_inside_the_bodys_clip() {
             && reply[1] + reply[3] + ring <= body[1] + body[3],
         "Reply {reply:?} grown by {ring} leaves the body {body:?}"
     );
+}
+
+// rune-polish S2: Ctrl+wheel and Ctrl+=/-/0 zoom the whole window through Chrome's levels (spec 1).
+
+#[test]
+fn three_notches_up_land_on_125() {
+    let up3 = (0..3).fold(1.0, |level, _| app::zoom_step(level, 1));
+    assert_eq!(up3, 1.25);
+    assert_eq!(app::zoom_step(2.0, 1), 2.0, "200 % up stays");
+    assert_eq!(app::zoom_step(0.5, -1), 0.5, "50 % down stays");
+    assert_eq!(app::zoom_step(1.75, 0), 1.0, "dir 0 resets");
+    assert_eq!(app::zoom_step(1.0, -1), 0.9);
+    assert_eq!(
+        app::ZOOMS,
+        [0.5, 0.67, 0.75, 0.8, 0.9, 1.0, 1.1, 1.25, 1.5, 1.75, 2.0]
+    );
+}
+
+/// A scratch prefs directory of its own, so a zoom write never reaches the user's `rune-deck.json`.
+fn prefs_dir(tag: &str) -> std::path::PathBuf {
+    let dir = std::env::temp_dir().join(format!("pilot-deck-zoom-{tag}-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    dir
+}
+
+#[test]
+fn the_level_survives_a_restart() {
+    let dir = prefs_dir("restart");
+    let prefs = Prefs {
+        zoom: 1.5,
+        ..Prefs::default()
+    };
+    prefs.save(&dir).unwrap();
+    assert_eq!(Prefs::load(&dir).zoom, 1.5);
+
+    // A file from before S2, and one with a zoom it cannot use, read as 100 %; the rest still loads.
+    for text in [
+        r#"{ "side_hidden": true }"#,
+        r#"{ "side_hidden": true, "zoom": "big" }"#,
+        r#"{ "side_hidden": true, "zoom": 40.0 }"#,
+    ] {
+        std::fs::write(dir.join("rune-deck.json"), text).unwrap();
+        let loaded = Prefs::load(&dir);
+        assert_eq!((loaded.zoom, loaded.side_hidden), (1.0, true), "{text}");
+    }
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn ctrl_wheel_and_ctrl_0_drive_it() {
+    let dir = prefs_dir("drive");
+    let held = support::ENV
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner());
+    // SAFETY: every test that touches the environment holds `support::ENV`.
+    unsafe { std::env::set_var("PILOT_DECK_DIR", &dir) };
+
+    let mut rt = window(plain);
+    let before = rt.state.prefs.zoom;
+    rt.magnify_event(MagnifyEvent::new(0.6).at(100.0, 100.0));
+    rt.frame(0.0);
+    let stepped = rt.state.prefs.zoom;
+    let saved = Prefs::load(&dir).zoom;
+
+    rt.key(KeyEvent {
+        key: Key::Command('0'),
+        mods: Mods {
+            cmd: true,
+            ctrl: true,
+            ..Mods::default()
+        },
+    });
+    rt.frame(0.0);
+    let reset = rt.state.prefs.zoom;
+
+    // SAFETY: still holding `support::ENV`.
+    unsafe { std::env::remove_var("PILOT_DECK_DIR") };
+    drop(held);
+    let _ = std::fs::remove_dir_all(&dir);
+    assert_eq!(before, 1.0);
+    assert_eq!(stepped, 1.1, "one notch up is one step");
+    assert_eq!(saved, 1.1, "the step is written");
+    assert_eq!(reset, 1.0, "Ctrl+0 resets");
 }
