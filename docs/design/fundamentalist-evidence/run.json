@@ -24,7 +24,7 @@
     },
     {
       "slice": "S3",
-      "state": "pushed 2012077",
+      "state": "integrated",
       "after": [
         "S1"
       ],
@@ -39,11 +39,13 @@
     },
     {
       "slice": "S5",
-      "state": "planned",
+      "state": "pushed 661a744",
       "after": [
         "S4",
         "S3"
-      ]
+      ],
+      "branch": "feat/fundamentalist-evidence-s5",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-fundamentalist-evidence-s5"
     },
     {
       "slice": "S6",
@@ -55,8 +57,8 @@
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-fundamentalist-evidence-s6"
     }
   ],
-  "next": "co-pilot a5035f2334223b6d5 draining for yield: S2 integrated 424c503 (checks running); S3 2012077 and S6 e03ec11 pushed, integrate each on green; S5 not started. Then hand back paused.",
-  "updatedAt": "2026-12-02T10:25:57.502Z",
+  "next": "co-pilot a5035f2334223b6d5: checks on e75a153 running; then integrate S6 e03ec11 and S5 661a744, each on green; then fundamentalist + QA. On its hand-back deck_ticket need.",
+  "updatedAt": "2026-12-02T10:50:58.450Z",
   "friction": [
     {
       "agent": "architect",
@@ -178,6 +180,16 @@
       "agent": "pilot-implementer",
       "what": "a full pilot evidence run on this repo takes 16-27 min",
       "evidence": "S6 B5 16m14s, S2 B7 1603 s"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "brief.md's commit trailer names Claude Fable 5.2 though the slices are written by Opus, so commits misattribute their model",
+      "evidence": "S2, S6, S5 reports: used the brief's trailer exactly"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "pilot prompt pin leaves 0.75 tokens after S5; every pilot.md word is paid by cuts",
+      "evidence": "S5: 12469.25 of 12470, 7 measure rounds"
     }
   ],
   "tests": [
@@ -216,6 +228,15 @@
       "exit": 0,
       "minutes": 4.56,
       "at": "2026-12-02T10:21:21.900Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/fundamentalist-evidence",
+      "sha": "424c5030a20fea2270b57ad2ac01d326c6eaeadd",
+      "scope": "selected 170 of 728 test files since 424c503",
+      "exit": 0,
+      "minutes": 3.79,
+      "at": "2026-12-02T10:41:36.538Z"
     }
   ]
 }
