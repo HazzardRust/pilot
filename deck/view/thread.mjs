@@ -11,7 +11,7 @@ import {
 import { clearNotice, listItems } from '../store.mjs';
 import { tabFor, tabsOf } from '../tabs.mjs';
 import { GATE_NAMES, STATE_BUCKETS } from '../ui/render-cards.mjs';
-import { threadWalk } from '../ui/render-pages.mjs';
+import { sameDeckAs, threadWalk } from '../ui/render-pages.mjs';
 import { tabCode } from '../ui/render-strip.mjs';
 
 /** Prose with each id of an item the deck holds read as that item's title, as `withTitles` does for the page. */
@@ -40,8 +40,9 @@ export function threadView(reads, { id, all = false }) {
   const { items, lanes } = reads;
   const item = items.find((each) => each.id === id);
   if (!item) return null;
-  const tab = tabFor(tabsOf(reads.runs, items, reads.numbers, reads.agents, reads.added, lanes), item.repo);
-  const { prev, next, at, list } = threadWalk(item, items, all);
+  const tabs = tabsOf(reads.runs, items, reads.numbers, reads.agents, reads.added, lanes);
+  const tab = tabFor(tabs, item.repo);
+  const { prev, next, at, list } = threadWalk(item, items, all, sameDeckAs(tabs, tab, item));
   const state = threadState(item);
   return {
     title: item.title,

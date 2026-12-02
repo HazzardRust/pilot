@@ -71,6 +71,43 @@ test('the walk is the page\'s walk, open and all=1', () => {
   }
 });
 
+const OTHER = path.join('D:', 'work', 'other');
+const TWO_DECKS = {
+  numbers: { ...NUMBERS, [repoKey(OTHER)]: 2 },
+  runs: [...RUNS, { id: 'run_000000000002', repo: OTHER, name: 'other', pid: process.pid, startedAt: AT, slices: [] }],
+};
+const twoDecksOf = (items) => ({ ...readsOf(items), ...TWO_DECKS });
+
+test('the walk stays in the thread\'s own deck: it ends at the deck\'s last thread and starts at its first, on the page too', () => {
+  const d1 = [anItem({ title: 'd1 first' }), anItem({ title: 'd1 second' })];
+  const d2 = [anItem({ title: 'd2 first', repo: OTHER }), anItem({ title: 'd2 second', repo: OTHER })];
+  const items = [...d1, ...d2];
+  const reads = twoDecksOf(items);
+
+  const last = threadView(reads, { id: d1[1].id }).nav;
+  assert.equal(last.next, undefined, 'no arrow into D2 at D1\'s end');
+  assert.equal(last.position, '2/2');
+  assert.equal(threadView(reads, { id: d1[0].id }).nav.prev, undefined, 'no arrow into D2 at D1\'s start');
+
+  for (const item of items) {
+    const { nav } = threadView(reads, { id: item.id });
+    const page = pageWalk(renderThreadPage(item, items, TWO_DECKS.runs, {}, TWO_DECKS.numbers, false));
+    assert.deepEqual({ prev: nav.prev?.id ?? null, next: nav.next?.id ?? null, position: nav.position ?? null }, page, item.title);
+    const own = (item.repo === OTHER ? d2 : d1).map((each) => each.id);
+    for (const id of [page.prev, page.next]) assert.ok(id === null || own.includes(id), `${item.title} links only its own deck`);
+  }
+});
+
+test('a thread of no deck walks alone', () => {
+  const stray = anItem({ title: 'stray', repo: undefined });
+  const other = anItem({ title: 'other stray', repo: undefined });
+  const items = [stray, other, anItem({ title: 'in D1' })];
+  const { nav } = threadView(twoDecksOf(items), { id: stray.id });
+  assert.equal(nav.position, '1/1');
+  assert.equal(nav.next, undefined);
+  assert.equal(nav.prev, undefined);
+});
+
 test('an unknown thread has no view', () => {
   assert.equal(threadView(readsOf([anItem()]), { id: 'itm_ffffffffffff', all: false }), null);
 });
