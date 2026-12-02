@@ -8,6 +8,7 @@
  *   -> with --clients: clients <n>  views/s <median>  worst health <ms>  worst 401 <ms>  rss <MB>
  *   node scripts/bench-deck.mjs --press [--presses 10] [--gap 2500] --store <deck.json> [--root <tree>]
  *   -> per client press-to-refreshed median/max <ms>  health max <ms>  parses/press main=<n>
+ *   -> health per press <ms each>  max over presses 2-N <ms>
  *
  * `--press` (press-read-once spec 2, 3) replaces the runs: four clients, each on its own `/events` stream as an open
  * view holds one (the Rune thread view, the Rune home view, page `/` and page `/thread/<chat>`), refetch on every
@@ -227,14 +228,20 @@ async function pressBench(base, headers, chat, parses, hangups, { presses, gap }
   await sleep(500);
 
   let pinging = true;
+  // The slowest ping per press, by the press under way when it was sent (press-read-once S3): press 1 alone may be cold.
+  let current = -1;
+  const worstOf = Array.from({ length: presses }, () => 0);
   const pinger = (async () => {
     let worst = 0;
     while (pinging) {
       const start = performance.now();
+      const during = current;
       const response = await fetch(`${base}/api/health`, { signal: AbortSignal.timeout(30_000) });
       await response.arrayBuffer();
       if (response.status !== 200) throw new Error(`/api/health answered ${response.status}`);
-      worst = Math.max(worst, performance.now() - start);
+      const took = performance.now() - start;
+      worst = Math.max(worst, took);
+      if (during >= 0) worstOf[during] = Math.max(worstOf[during], took);
       await sleep(100);
     }
     return worst;
@@ -249,6 +256,7 @@ async function pressBench(base, headers, chat, parses, hangups, { presses, gap }
   for (let press = 0; press < presses; press += 1) {
     if (failed) throw failed;
     const counted = mainParses();
+    current = press;
     pressedAt = performance.now();
     const body = new URLSearchParams({ id: chat, text: `bench press ${press + 1}` });
     const response = await fetch(`${base}/reply`, { method: 'POST', headers: { ...headers, 'content-type': 'application/x-www-form-urlencoded' }, body, redirect: 'manual' });
@@ -268,6 +276,8 @@ async function pressBench(base, headers, chat, parses, hangups, { presses, gap }
     console.log(`press ${name}  press-to-refreshed median ${ms(median(times))}  max ${ms(Math.max(...times))}`);
   }
   console.log(`health max ${ms(health)}  parses/press main=${median(perPress)}  reply median ${ms(median(replies))}  (${presses} presses ${gap} ms apart)`);
+  const later = presses > 1 ? `  max over presses 2-${presses} ${ms(Math.max(...worstOf.slice(1)))}` : '';
+  console.log(`health per press ${worstOf.map(ms).join(' ')}${later}`);
   // The change notices by source over the run (press-read-once S2): which sent, and which carried no store write.
   const { notices } = await (await fetch(`${base}/api/health`, { signal: AbortSignal.timeout(30_000) })).json();
   console.log(`notices ${JSON.stringify(notices ?? {})}`);
