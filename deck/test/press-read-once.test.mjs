@@ -1,0 +1,129 @@
+/**
+ * press-read-once S1 (spec 1, 1a, 4; L1-L3): each page a press makes a client refetch reads the store once, from
+ * the shared deep-frozen snapshot, and a thread's notice clears by a write and a fresh snapshot, never by a delete
+ * on the frozen deck. Every test runs a deck of its own on a free port over a temp store, never 4321.
+ */
+
+import './no-open.mjs';
+
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { mock, test } from 'node:test';
+
+import { closeCrewHandoffs, settleCrew } from '../crew-settle.mjs';
+import { KIND_CREW_HANDOFF, KIND_QUESTION, KIND_TICKET } from '../items.mjs';
+import { addReply, archiveOld, listItems, needTicket, postItem } from '../store.mjs';
+import { deckSnapshot, snapshotParses } from '../store-snapshot.mjs';
+import { seeThread } from '../view/thread.mjs';
+import { deckOnAPort, postStored, shapedTicketBody, tempDeck } from '../testUtils.mjs';
+
+const REPO = path.join('D:', 'work', 'press');
+const DAY = 24 * 60 * 60 * 1000;
+const ago = (ms) => new Date(Date.now() - ms).toISOString();
+
+/** The `deck.json` opens a call makes, as the bench's preload counts them: a read open of the store file. */
+async function opensOf(call) {
+  const open = fs.openSync;
+  let opens = 0;
+  const spy = mock.method(fs, 'openSync', function (file, flags, ...rest) {
+    if (String(file).endsWith('deck.json') && (flags === undefined || flags === 'r')) opens += 1;
+    return open.call(this, file, flags, ...rest);
+  });
+  try {
+    await call();
+  } finally {
+    spy.mock.restore();
+  }
+  return opens;
+}
+
+async function page(url) {
+  const response = await fetch(url);
+  return { status: response.status, html: await response.text() };
+}
+
+const ask = (title) => postItem({ kind: KIND_QUESTION, title, body: 'A or B', repo: REPO, author: '' });
+const noticed = (title) =>
+  postStored({ kind: KIND_QUESTION, title, body: 'A or B', repo: REPO, resolution: 'Took A.', resolvedAt: ago(1000), notice: true });
+
+test('each page read opens the store once after a write and not at all on a repeat', async (t) => {
+  const base = await deckOnAPort(t);
+  const thread = ask('Counted');
+
+  const opened = {};
+  for (const route of ['/', '/items', `/thread/${thread.id}`]) {
+    addReply(thread.id, `a write before ${route}`);
+    const first = await opensOf(async () => assert.equal((await page(`${base}${route}`)).status, 200));
+    const repeat = await opensOf(async () => assert.equal((await page(`${base}${route}`)).status, 200));
+    opened[route.split('/')[1] || 'home'] = [first, repeat];
+  }
+
+  // [after a write, on a repeat] per page: at most the one shared parse, then none.
+  for (const [route, [first, repeat]] of Object.entries(opened)) {
+    assert.ok(first <= 1 && repeat === 0, `deck.json opens ${JSON.stringify(opened)}; ${route} broke the bar`);
+  }
+});
+
+test('a write then a read shows it', async (t) => {
+  const base = await deckOnAPort(t);
+  const thread = ask('Shown');
+  await page(`${base}/`);
+
+  addReply(thread.id, 'the pressed reply');
+  const later = ask('Posted after the first read');
+
+  assert.match((await page(`${base}/`)).html, /Posted after the first read/);
+  assert.match((await page(`${base}/thread/${thread.id}`)).html, /the pressed reply/);
+  assert.ok(later.id);
+});
+
+test('a notice clears without touching the snapshot', async (t) => {
+  const base = await deckOnAPort(t);
+  const item = noticed('Seen at last');
+  assert.ok((await page(`${base}/`)).html.includes(`data-notice="${item.id}"`), 'the notice is drawn before the thread is seen');
+  deckSnapshot();
+  const parses = snapshotParses();
+
+  const { status, html } = await page(`${base}/thread/${item.id}`);
+
+  assert.equal(status, 200);
+  assert.ok(snapshotParses() - parses <= 1, `${snapshotParses() - parses} snapshot parses after the clear`);
+  assert.equal(listItems().find((each) => each.id === item.id).notice, undefined, 'the store holds no notice');
+  assert.equal(deckSnapshot().items.find((each) => each.id === item.id).notice, undefined, 'the snapshot holds none');
+  assert.ok(!html.includes(`data-notice="${item.id}"`), 'the thread page draws none');
+  assert.ok(!(await page(`${base}/`)).html.includes(`data-notice="${item.id}"`), 'nor does the home page');
+});
+
+test('every page renders over the frozen deck', async (t) => {
+  const base = await deckOnAPort(t);
+  const thread = ask('Plain');
+  const old = postStored({ kind: KIND_QUESTION, title: 'Archived', body: 'x', repo: REPO, postedAt: ago(41 * DAY), resolvedAt: ago(40 * DAY) });
+  archiveOld();
+  assert.ok(Object.isFrozen(deckSnapshot().items), 'the pages read a deep-frozen deck');
+
+  for (const url of [`${base}/`, `${base}/?all=1`, `${base}/?run=${encodeURIComponent(REPO)}`, `${base}/items`, `${base}/thread/${thread.id}`, `${base}/thread/${old.id}`]) {
+    assert.equal((await page(url)).status, 200, url);
+  }
+});
+
+test('seeThread and settleCrew run over the frozen deck', (t) => {
+  tempDeck(t);
+  const item = noticed('Seen in the Rune view');
+  const ticket = postStored({ kind: KIND_TICKET, title: 'yellow', body: shapedTicketBody('yellow'), repo: REPO, sliceCount: 3, state: 'yellow' });
+  const handoff = postItem({ kind: KIND_CREW_HANDOFF, title: `Handoff: pilot-co-pilot on ${ticket.id} paused itself`, body: `Ticket: ${ticket.id}.`, repo: REPO, ticket: ticket.id });
+  postItem({ kind: KIND_QUESTION, title: 'Which?', body: 'A or B.', repo: REPO, options: ['A', 'B'], ticket: ticket.id });
+  needTicket(ticket.id);
+  let announced = 0;
+  const announce = () => {
+    announced += 1;
+  };
+
+  seeThread(item.id, announce);
+  assert.equal(settleCrew(announce), 1);
+
+  assert.equal(announced, 2, 'one announcement for the clear, one for the close');
+  assert.equal(deckSnapshot().items.find((each) => each.id === item.id).notice, undefined);
+  assert.ok(deckSnapshot().items.find((each) => each.id === handoff.id).resolvedAt, 'the crew-handoff closed');
+  assert.equal(closeCrewHandoffs(ticket.id), '', 'nothing left open to close');
+});
