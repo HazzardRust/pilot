@@ -11,7 +11,7 @@ The user, verbatim, in ticket itm_3dddd587846b: "can you make it so that ctrl+sc
 
 ## 2. Spec
 
-Lines 1-11 from the ticket, sharpened against the code; 12 and 14 the user's comments; 13 a found issue (build-now rule). Bars marked *assumed* wait on §6.
+Lines 1-11 from the ticket, sharpened against the code; 12, 14 and 15 the user's comments; 13 a found issue (build-now rule). Bars marked *assumed* wait on §6.
 
 | # | Behaviour | Evidence and bar |
 | --- | --- | --- |
@@ -29,6 +29,7 @@ Lines 1-11 from the ticket, sharpened against the code; 12 and 14 the user's com
 | 12 | A thread title the deck puts in place of an item id reads as a link to that thread (A4): link ink, pressable, opening the thread in the window. | Test: `titled` writes `[title](/thread/<id>)` with `[`, `]`, `\` escaped; Rune test: pressing the link opens that thread. Look: "From analysis Analysis: Rune response speed…" shows both of its 2 titles set off. |
 | 13 | A plugin version reaches `main` only with its own Rune pin (A8). | Test: `pinCheck` refuses 0.9.13 with a 0.9.12 pin. Run: `node scripts/rune-pin.mjs check` exits 1 on `origin/main` today, 0 on the base. |
 | 14 | Text typed into a thread's reply box is kept per thread for the session: leaving the thread, the thread closing, or a refresh, then coming back shows the same text; at most 20 threads' drafts are kept, the oldest dropped first (A10); a closed thread keeps its draft for Reopen (A11). | Test: type in thread A, open B, back to A → same text; A closes then reopens → same text; a 21st draft drops the oldest. Look: type, let the pilot close the thread, Reopen. |
+| 15 | On a question, once an agent replies after the user's press, the options take a press again, in Rune and the HTML page; a gate's verdict lock is unchanged. | Test: a question with the user's press then a pilot message → 0 locked options; with the press last → all locked. Look: press an option, let the pilot reply, press another: it posts. |
 
 practitioner: a browser engineer — zoom steps are Chrome's levels and Ctrl+0 resets, as every browser does (spec 1).
 practitioner: a performance engineer reads percentiles, not rows, from the real log on the user's machine (spec 3, `pilot speed`).
@@ -46,6 +47,7 @@ practitioner: a desktop designer checks focus rings and clipping at the smallest
 - `deck/ui/render-pages.mjs:399` `threadWalk(item, items, all)`: walks every open item of every deck; callers `deck/view/thread.mjs:44` and the HTML page `render-pages.mjs:384`. `tabFor` already resolves the thread's tab.
 - `deck/view/thread.mjs:18` `titled`: ids → plain titles in markdown; the web deck's `withTitles` (`deck/ui/render-parts.mjs:216`) makes them `ref` links already; `archive-detail.mjs` also calls `titled`; `notifications.mjs:20` calls it for a plain-text line.
 - **Draft loss** (spec 14): `app::visit` (`app.rs`) resets `s.regions.reply` to default whenever the thread id changes, so leaving a thread drops its draft; a thread that closes switches `deck/view/reply.mjs` `replyView` to `mode: 'reopen'` and `reply::draw` (`reply.rs:528`) draws no box, so the text vanishes from the screen. A live refresh alone keeps the draft (`reply.rs:3`). The web deck keeps no draft across pages (`deck/ui/js/reply.mjs`; no storage of it), so there is nothing to match: Rune leads.
+- **Dead options** (spec 15), on the base and in c597959e alike: `deck/view/reply.mjs:24` and the page's `deck/ui/render-parts.mjs:336` lock every option while `chosenOf` (`deck/items.mjs:466`) names a press, and `chosenOf` reads only the user's newest message, so a pilot reply after the press leaves them locked. Rune draws a locked option like a live one (`reply.rs:555`) and `press` drops it (`reply.rs:323`). Lessons already unlock after an agent's reply (`reply.mjs:39`, `render-parts.mjs:404`).
 - `deck/rune/src/regions/tabs.rs:125`: the selected tab is underlined (`border_sides`), unselected tabs quiet ink, all in the centre column's header.
 - `deck/rune/src/theme.rs:379` `control`: ring `focus_ring(2.0, 1.0, …)` = 3 px reach. `prefs.rs`: `rune-deck.json` beside the store.
 - `deck/health.mjs` `healthOf`: unauthenticated `GET /api/health`, already carries `rss`, `seq`.
@@ -95,7 +97,7 @@ ADR NNNN (`docs/adr/NNNN-rune-polish.md`, S1).
 - **A2** Zoom is one level for the window, remembered in `rune-deck.json`. Trades away per-screen zoom. Rejected: not remembered (a browser remembers).
 - **A3** ⋯ sits at the title bar's right end, before the caption buttons. Trades away keeping the title bar drag-only. Rejected: the tab row's right end (shares `tabs.rs` with spec 9). Asked: itm_d7d0269cfa30.
 - **A4** An inline thread title is a link (link ink, opens the thread), as the web deck's `ref` already is. Trades away a quieter look. Rejected: bold or italic (italic already marks evidence lines in bodies). Asked: itm_c45c8d6e2c12. User answered **Link** (the default).
-- **A5** The speed log is always on, rotated to `rune-speed.1.jsonl` past 1 MB. Trades away an opt-in. Rejected: `RUNE_SPEED=1` (the slowness would go unrecorded). Asked: itm_f5df0a29a4a9. User answered **Opt-in** (overrides the default; with the pilot).
+- **A5** The speed log is always on, rotated to `rune-speed.1.jsonl` past 1 MB. Trades away an opt-in. Rejected: `RUNE_SPEED=1` (the slowness would go unrecorded). Asked: itm_f5df0a29a4a9. User answered Opt-in, then **always on** after the pilot's pushback: the default stands.
 - **A6** Weekly alerts and Start/Resume/Close go into the menu with Open/All and Create. Trades away one-press reach. Rejected: keeping a narrower column.
 - **A7** The items screen stays, reached by `--open screen=items`; only its button goes. Rejected: deleting the screen (out of the ask).
 - **A8** Spec 13 is a gate check, not a fix of the installed 0.9.13: an install at the same version will not refresh, so the user sees Rune again from 0.9.14, or from a build of the feature tip. Rejected: fetching the pin from the network (ADR 0224 L1).
@@ -118,18 +120,18 @@ Width 5; longest stem 3
 | S3 Each press writes a speed row | 3 | `deck/rune/src/speed.rs`, `deck/rune/src/lib.rs`, `deck/rune/src/act.rs`, `deck/rune/src/live.rs`, `deck/health.mjs`, `deck/rune/tests/deck/live.rs`, `deck/test/health-root.test.mjs` | – | rust, security | [S3](slices/S3.md) |
 | S4 `pilot speed` prints percentiles | 3 | `deck/speed-summary.mjs`, `bin/pilot.mjs`, `deck/test/speed-summary.test.mjs` | S3 (speed row shape) | typescript, security | [S4](slices/S4.md) |
 | S5 Nothing in a thread is clipped, overrun or lost | 4, 5, 11, 14 | `deck/rune/src/app.rs`, `deck/rune/src/theme.rs`, `deck/DESIGN.md`, `deck/rune/src/regions/thread.rs`, `deck/rune/src/regions/reply.rs`, `deck/rune/tests/deck/nav.rs`, `deck/rune/tests/deck/thread.rs`, `deck/rune/tests/deck/reply.rs` | S2 (`app.rs`, `nav.rs`) | rust | [S5](slices/S5.md) |
-| S6 Thread arrows stay in one deck | 6 | `deck/ui/render-pages.mjs`, `deck/view/thread.mjs`, `deck/test/view-thread.test.mjs` | – | typescript | [S6](slices/S6.md) |
+| S6 Thread arrows stay in one deck; options unlock after a reply | 6, 15 | `deck/ui/render-pages.mjs`, `deck/view/thread.mjs`, `deck/test/view-thread.test.mjs`, `deck/items.mjs`, `deck/view/reply.mjs`, `deck/ui/render-parts.mjs`, `deck/test/view-reply.test.mjs` | – | typescript | [S6](slices/S6.md) |
 | S7 The right column becomes a ⋯ menu | 7, 8 | `deck/rune/src/regions/strip.rs`, `deck/rune/src/layout.rs`, `deck/rune/tests/deck/strip.rs` | – | rust | [S7](slices/S7.md) |
 | S8 Tabs look like VS Code's | 9 | `deck/rune/src/regions/tabs.rs`, `deck/rune/theme.json`, `deck/rune/tests/deck/header.rs` | S5 (`theme.rs` tokens) | rust | [S8](slices/S8.md) |
 | S9 Inline titles are thread links | 12 | `deck/view/thread.mjs`, `deck/view/notifications.mjs`, `deck/archive-detail.mjs`, `deck/rune/src/theme.rs`, `deck/rune/tests/deck/thread.rs`, `deck/test/view-thread.test.mjs` | S6 (`thread.mjs`, `view-thread.test.mjs`), S5 (`theme.rs`, `tests/deck/thread.rs`) | typescript, rust | [S9](slices/S9.md) |
 
 Lanes: at most 5 at once (the yellow budget is 8 with the co-pilot); width 5 fits. Ready first: S1, S2, S3, S6, S7, by risk S3 (two processes), S7 (layout), S2, S6, S1.
 
-red team: the first cut had 11 slices at width 7, over the 5 lanes the budget allows: the icon folded into the zoom slice (both window-level, `main.rs` and `app.rs`) and the kind line into the clipping slice (both the thread screen's layout). Spec 14 needs `app::visit` (`app.rs`, S2 and S5's): a slice of its own after S5 made width 6, so it folds into S5, the thread screen's slice. S2 and S5 both edit `app.rs` and `nav.rs` (zoom in `view`, inset in `center`): serialised. S9 and S6 both edit `deck/view/thread.mjs`: serialised. Every new Rust test module would edit `tests/deck/main.rs`, shared by all Rust slices: each slice adds to an existing test module instead (S2 `nav.rs`/`startup.rs`, S3 `live.rs`, S5/S9 `thread.rs`, S7 `strip.rs`, S8 `header.rs`). S3's `lib.rs` (`mod speed`) is the only `lib.rs` edit. S8 may need a band colour token in `theme.rs`: after S5. `notifications.mjs` calls `titled` for plain text: S9 keeps it plain (a markdown link there would print brackets). A Rune release build starves the live deck: brief.md says low priority.
+red team: the first cut had 11 slices at width 7, over the 5 lanes the budget allows: the icon folded into the zoom slice (both window-level, `main.rs` and `app.rs`) and the kind line into the clipping slice (both the thread screen's layout). Spec 15 folds into S6, the other deck-view JS slice, rather than a tenth slice at width 6. Spec 14 needs `app::visit` (`app.rs`, S2 and S5's): a slice of its own after S5 made width 6, so it folds into S5, the thread screen's slice. S2 and S5 both edit `app.rs` and `nav.rs` (zoom in `view`, inset in `center`): serialised. S9 and S6 both edit `deck/view/thread.mjs`: serialised. Every new Rust test module would edit `tests/deck/main.rs`, shared by all Rust slices: each slice adds to an existing test module instead (S2 `nav.rs`/`startup.rs`, S3 `live.rs`, S5/S9 `thread.rs`, S7 `strip.rs`, S8 `header.rs`). S3's `lib.rs` (`mod speed`) is the only `lib.rs` edit. S8 may need a band colour token in `theme.rs`: after S5. `notifications.mjs` calls `titled` for plain text: S9 keeps it plain (a markdown link there would print brackets). A Rune release build starves the live deck: brief.md says low priority.
 
 ## 9. Acceptance evidence
 
-In the order the user meets it, on a build of `feat/rune-polish`: the taskbar shows the two cards (2); the right column is gone and ⋯ opens the menu, no Items N (7, 8); the tabs read as VS Code's beside screenshot 192651 (9); Ctrl+scroll zooms and Ctrl+0 resets, kept after a restart (1); a thread: the kind line ends in "…" before ‹ D3 › (5), › stops at the deck's last thread (6), an inline title is a link that opens its thread (12), the Table button and every ring are whole, Tab then Enter presses Reply (4, 11, 10); a half-typed reply survives leaving the thread and its close (14); `pilot speed` prints the presses just made (3); `node scripts/rune-pin.mjs check` on `origin/main` names the 0.9.12 pin (13).
+In the order the user meets it, on a build of `feat/rune-polish`: the taskbar shows the two cards (2); the right column is gone and ⋯ opens the menu, no Items N (7, 8); the tabs read as VS Code's beside screenshot 192651 (9); Ctrl+scroll zooms and Ctrl+0 resets, kept after a restart (1); a thread: the kind line ends in "…" before ‹ D3 › (5), › stops at the deck's last thread (6), an inline title is a link that opens its thread (12), the Table button and every ring are whole, Tab then Enter presses Reply (4, 11, 10); a half-typed reply survives leaving the thread and its close (14); after the pilot replies to a press, another option posts (15); `pilot speed` prints the presses just made (3); `node scripts/rune-pin.mjs check` on `origin/main` names the 0.9.12 pin (13).
 
 ## 10. Status
 
@@ -142,8 +144,8 @@ Human step: the installed 0.9.13 will not refresh at the same version, so the us
 | S3 | planned | | | | – | 3 |
 | S4 | planned | | | | S3 | 3 |
 | S5 | planned | | | | S2 | 4, 5, 11, 14 |
-| S6 | planned | | | | – | 6 |
+| S6 | planned | | | | – | 6, 15 |
 | S7 | planned | | | | – | 7, 8 |
 | S8 | planned | | | | S5 | 9 |
 | S9 | planned | | | | S6, S5 | 12 |
-| rune-polish | planned | feat/rune-polish | | | S1-S9 | 1-14 |
+| rune-polish | planned | feat/rune-polish | | | S1-S9 | 1-15 |
