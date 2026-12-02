@@ -9,27 +9,31 @@
   "slices": [
     {
       "slice": "S1 read-once + bench --press",
-      "state": "integrated",
+      "state": "integrated f9b811c, checks green",
       "branch": "slice/press-read-once-s1",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-press-read-once-s1"
     },
     {
       "slice": "S2 notice sources",
-      "state": "planned",
+      "state": "integrated",
       "after": [
         "S1 read-once + bench --press"
-      ]
+      ],
+      "branch": "slice/press-read-once-s2",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-press-read-once-s2"
     },
     {
       "slice": "S3 health max off the POST tick (added)",
-      "state": "planned",
+      "state": "implementing",
       "after": [
         "S2 notice sources"
-      ]
+      ],
+      "branch": "slice/press-read-once-s3",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-press-read-once-s3"
     }
   ],
-  "next": "Short path, main holds the lane: S1 53d125e1 integrating, then pilot checks <sha7> --wait. Then implementer S2 (opus, slices/S2.md). Then write slices/S3.md on feat (added: profile POST /reply tick, move post-write snapshot parse off it; spec 3 health bar 0.90 vs 0.6 unmet; data in S1 report: server-wait.mjs:362-381,687-734, store-runs.mjs:88-89), implement, then own gate2. Needs a browser look.",
-  "updatedAt": "2026-12-02T16:53:21.474Z",
+  "next": "S2 01cb3585 integrating; then pilot checks <sha7> --wait and SendMessage S3 implementer ac6a8d1c21259761d the new feat tip to rebase. S3 re-cut on its profile (cold first encode 186 ms sets health max): probe, boot warm-up, deferred parse, per-press bench; bar 0.6 unchanged. On S3 report: integrate, checks, browser look, own gate2 via integrate --trial.",
+  "updatedAt": "2026-12-02T17:40:21.884Z",
   "friction": [
     {
       "agent": "architect",
@@ -75,6 +79,36 @@
       "agent": "implementer",
       "what": "spec 3 health bar unreachable under L1 inside S1's files",
       "evidence": "health max 286/315 = 0.90 against 0.6; both remaining parses in the POST tick"
+    },
+    {
+      "agent": "implementer",
+      "what": "README module row and no-open import pins surfaced only at the gate",
+      "evidence": "open.test.mjs and deck-readme.test.mjs red on the first run"
+    },
+    {
+      "agent": "implementer",
+      "what": "server-wait.mjs at the 800-line bar forces comment trimming and one shared one-shot source",
+      "evidence": "799 lines; roster comment cut from 3 lines to 1"
+    },
+    {
+      "kind": "drain",
+      "what": "no CI run started for feat/press-read-once f9b811c; pilot checks prints none",
+      "size": 3
+    },
+    {
+      "agent": "implementer",
+      "what": "bench kills the daemon so --cpu-prof writes nothing; needed an inspector preload",
+      "evidence": "scratchpad prof/preload.mjs"
+    },
+    {
+      "agent": "implementer",
+      "what": "bench health max is set by press 1's cold encode and does not say which press set it",
+      "evidence": "310.8 ms stretch at press 1 vs 197-200 steady"
+    },
+    {
+      "kind": "drain",
+      "what": "CI on a feat tip took over 50 min with a pending windows gate and one GitHub connection error",
+      "size": 4
     }
   ],
   "tests": [
@@ -86,6 +120,51 @@
       "exit": 0,
       "minutes": 0.49,
       "at": "2026-12-02T16:49:17.867Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/press-read-once",
+      "sha": "c463b4e1df1f1f4551cdca67b6b01ee8352d3b4d",
+      "scope": "full suite: scripts/bench-deck.mjs reaches no test",
+      "exit": 0,
+      "minutes": 8.23,
+      "at": "2026-12-02T17:01:50.330Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/press-read-once-s2",
+      "sha": "f9b811cab700886b3811ea13028c97c25c01d60e",
+      "scope": "selected 101 of 725 test files since f9b811c; deferred: selection is 39190 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 0.54,
+      "at": "2026-12-02T17:06:47.453Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/press-read-once-s2",
+      "sha": "f9b811cab700886b3811ea13028c97c25c01d60e",
+      "scope": "selected 101 of 725 test files since f9b811c; deferred: scripts/bench-deck.mjs reaches no test, selection is 39190 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 0.83,
+      "at": "2026-12-02T17:08:37.201Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/press-read-once-s2",
+      "sha": "f9b811cab700886b3811ea13028c97c25c01d60e",
+      "scope": "selected 101 of 725 test files since f9b811c; deferred: scripts/bench-deck.mjs reaches no test, selection is 40313 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 0.84,
+      "at": "2026-12-02T17:10:04.149Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/press-read-once-s2",
+      "sha": "88d687a9967929b6488602b86f6b87e3be9d9e78",
+      "scope": "selected 101 of 725 test files since f9b811c; deferred: scripts/bench-deck.mjs reaches no test, selection is 40313 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 0.83,
+      "at": "2026-12-02T17:12:30.866Z"
     }
   ]
 }
