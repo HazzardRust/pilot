@@ -396,7 +396,7 @@ fn the_level_survives_a_restart() {
 }
 
 #[test]
-fn ctrl_wheel_and_ctrl_0_drive_it() {
+fn ctrl_wheel_and_ctrl_keys_drive_it() {
     let dir = prefs_dir("drive");
     let held = support::ENV
         .lock()
@@ -410,17 +410,24 @@ fn ctrl_wheel_and_ctrl_0_drive_it() {
     rt.frame(0.0);
     let stepped = rt.state.prefs.zoom;
     let saved = Prefs::load(&dir).zoom;
-
-    rt.key(KeyEvent {
-        key: Key::Command('0'),
-        mods: Mods {
-            cmd: true,
-            ctrl: true,
-            ..Mods::default()
-        },
-    });
+    rt.magnify_event(MagnifyEvent::new(-0.6).at(100.0, 100.0));
     rt.frame(0.0);
-    let reset = rt.state.prefs.zoom;
+    let notch_down = rt.state.prefs.zoom;
+
+    let ctrl = |rt: &mut Runtime<State>, c: char| {
+        rt.key(KeyEvent {
+            key: Key::Command(c),
+            mods: Mods {
+                cmd: true,
+                ctrl: true,
+                ..Mods::default()
+            },
+        });
+        rt.frame(0.0);
+        rt.state.prefs.zoom
+    };
+    let keyed = [ctrl(&mut rt, '='), ctrl(&mut rt, '+'), ctrl(&mut rt, '-')];
+    let reset = ctrl(&mut rt, '0');
 
     // SAFETY: still holding `support::ENV`.
     unsafe { std::env::remove_var("PILOT_DECK_DIR") };
@@ -429,5 +436,7 @@ fn ctrl_wheel_and_ctrl_0_drive_it() {
     assert_eq!(before, 1.0);
     assert_eq!(stepped, 1.1, "one notch up is one step");
     assert_eq!(saved, 1.1, "the step is written");
+    assert_eq!(notch_down, 1.0, "one notch down is one step");
+    assert_eq!(keyed, [1.1, 1.25, 1.1], "Ctrl+=, Ctrl++ up, Ctrl+- down");
     assert_eq!(reset, 1.0, "Ctrl+0 resets");
 }
