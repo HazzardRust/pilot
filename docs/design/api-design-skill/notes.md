@@ -55,7 +55,7 @@ source read in place of an unreadable primary; the skill cites the primary and s
 
 | # | Look-for | Source | Passage | Themes |
 | --- | --- | --- | --- | --- |
-| 1 | Simple tasks stay simple and misuse takes effort | Bloch, *How to Design a Good API*, 2006, via InfoQ infoq.com/articles/API-Design-Joshua-Bloch | "APIs should be easy to use and hard to misuse." | a |
+| 1 | Simple jobs stay simple and misuse takes effort | Bloch, *How to Design a Good API*, 2006, via InfoQ infoq.com/articles/API-Design-Joshua-Bloch | "APIs should be easy to use and hard to misuse." | a |
 | 2 | The API reads as a small language a newcomer can learn | Bloch, same | "Every API is a little language, and people must learn to read and write it." | a |
 | 4 | Surface that exists only in case | Bloch, same | "When in doubt, leave it out." | a c d |
 | 5 | Boilerplate every caller repeats because the module declined to | Bloch, same | "Violating this rule leads to boilerplate code in the client." | a |
@@ -67,9 +67,9 @@ source read in place of an unreadable primary; the skill cites the primary and s
 | 11 | Tolerated errors that hide problems | RFC 9413 §4.2 | "Tolerating unexpected input instead conceals problems, making it harder, if not impossible, to fix them later." | a d |
 | 12 | A designed extension point new fields are expected through | RFC 9413 §2.2 | "New messages or parameters thereby become entirely expected." | d |
 | 13 | How much of the rest a caller infers from one part | Clarke, *Measuring API Usability*, Dr Dobb's 2004 | Consistency: "How much of the rest of an API can be inferred once part of it is learned." | a c |
-| 14 | The working set a caller holds to do one task | Clarke, same | Working framework: "The size of the conceptual chunk ... needed to work effectively." | a |
+| 14 | The working set a caller holds to do one job | Clarke, same | Working framework: "The size of the conceptual chunk ... needed to work effectively." | a |
 | 15 | Decisions forced before the caller can write anything | Clarke, same | Premature commitment | a |
-| 16 | How much of a task fits in one step | Clarke, same | Work-step unit: "How much of a programming task must/can be completed in a single step." | a b |
+| 16 | How much of a job fits in one step | Clarke, same | Work-step unit: "How much of a programming [job] must/can be completed in a single step." | a b |
 | 18 | The cost of changing code that already uses it | Clarke, same | Viscosity: "The barriers to change inherent in the API" | c d |
 | 19 | Partial use that gives no feedback until complete | Clarke, same | Progressive evaluation | a |
 | 20 | An interface much simpler than its implementation | Ousterhout, *A Philosophy of Software Design*, 2018, via lethain.com notes | "The best modules are where interface is much simpler than implementation." | a c |
