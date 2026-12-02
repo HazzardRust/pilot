@@ -15,7 +15,7 @@
     },
     {
       "slice": "S2 The fundamentalist walks a feature one API at a time",
-      "state": "integrated",
+      "state": "integrated at 476132f, checks green",
       "after": [
         "S1"
       ],
@@ -24,7 +24,7 @@
     },
     {
       "slice": "S3 The fundamentalist counts efficiency and performance",
-      "state": "pushed edb819d",
+      "state": "integrated",
       "after": [
         "S2"
       ],
@@ -33,8 +33,8 @@
     }
   ],
   "findings": [],
-  "next": "Co-pilot on itm_11868dab18f7: S2 integrating; then checks, then S3 (edb819d), then fundamentalist.",
-  "updatedAt": "2026-12-02T07:31:50.114Z",
+  "next": "Co-pilot on itm_11868dab18f7: S3 integrating; then checks, base check, fundamentalist (installed 0.9.13) and QA.",
+  "updatedAt": "2026-12-02T07:48:15.986Z",
   "friction": [
     {
       "kind": "drain",
