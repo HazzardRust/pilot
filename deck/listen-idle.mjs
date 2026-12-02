@@ -5,12 +5,12 @@
  * deck's own exit (ADR 0136).
  *
  * The idle clock is repository activity, not turns (L3): a wait's exit ends a turn every 50 minutes, so a turn clock
- * would never reach the hour.
+ * would never reach the hour. A session's start in the repository is activity too (ADR 0240, amending L3).
  */
 
 import { holdsWait } from './agents.mjs';
 import { KIND_HANDOFF, isOpen, liveTicketOf, messagesOf, sameRepo } from './items.mjs';
-import { ownerFilter, repliesSince } from './store-runs.mjs';
+import { listStoredRuns, ownerFilter, repliesSince } from './store-runs.mjs';
 
 /** The idle limit (§4): the one-hour prompt cache, past which a context is read uncached anyway. In minutes. */
 const IDLE_LIMIT_MINUTES = 60;
@@ -31,20 +31,26 @@ function newestOf(item) {
   return Math.max(-Infinity, ...stamps.map((stamp) => (typeof stamp === 'string' ? Date.parse(stamp) : NaN)).filter(Number.isFinite));
 }
 
+/** The newest readable `startedAt` over `repo`'s runs (idle-session-start, ADR 0240); none, or not an array, is -Infinity. */
+function newestStartOf(runs, repo) {
+  if (!Array.isArray(runs)) return -Infinity;
+  return runs.reduce((at, run) => (sameRepo(run?.repo, repo) && typeof run.startedAt === 'string' ? Math.max(at, Date.parse(run.startedAt) || -Infinity) : at), -Infinity);
+}
+
 /**
  * `repo`'s listener state, pure. `live` is the caller's: a live main-lane ticket or a live co-pilot (`lanesOf`,
  * `isLiveCoPilot`), and `idle` is its negation. `since` is the newest `postedAt`, `repliedAt` or `resolvedAt` over
- * `repo`'s items, or null with none readable; `letGoAt` is `since + limitMs` while idle, and null while live or with no
- * `since`.
+ * `repo`'s items and `startedAt` over `repo`'s `runs` (a session's start is activity, ADR 0240), or null with none
+ * readable; `letGoAt` is `since + limitMs` while idle, and null while live or with no `since`.
  *
  * `wakes` (idle-listen spec 5, 6) are the item ids of the replies a let-go session is woken by: of the caller's
  * pilot-owned `replies`, those on `repo` still untaken and written after its newest open hand-off, the idle one the
  * session let go at. None while live, so a live context, whose own wait takes its replies, starts no second one.
  */
-export function listenIdleOf(items, repo, { limitMs, live, wakes: replies }) {
+export function listenIdleOf(items, repo, { limitMs, live, wakes: replies, runs }) {
   const mine = (Array.isArray(items) ? items : []).filter((item) => sameRepo(item?.repo, repo));
   // A fold, not a spread: a store's items are not bounded by an argument list's length.
-  const newest = mine.reduce((at, item) => Math.max(at, newestOf(item)), -Infinity);
+  const newest = mine.reduce((at, item) => Math.max(at, newestOf(item)), newestStartOf(runs, repo));
   const since = Number.isFinite(newest) ? new Date(newest).toISOString() : null;
   const idle = live !== true;
   const letGoAt = idle && since !== null ? new Date(newest + limitMs).toISOString() : null;
@@ -69,7 +75,7 @@ export function idleRecordOf(items, repo, coPilot) {
   const live = liveTicketOf(items, repo) !== undefined || coPilot?.live === true;
   const wakes = live ? [] : repliesSince(0, Infinity).replies.filter((reply) => sameRepo(reply?.repo, repo)).filter(ownerFilter('pilot'));
   return {
-    idle: listenIdleOf(items, repo, { limitMs: idleLimitMinutesOf() * 60_000, live, wakes }),
+    idle: listenIdleOf(items, repo, { limitMs: idleLimitMinutesOf() * 60_000, live, wakes, runs: listStoredRuns() }),
     listening: typeof repo === 'string' && holdsWait(repo, 'pilot'),
   };
 }

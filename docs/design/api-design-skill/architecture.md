@@ -78,15 +78,23 @@ Deletion test: the skill has two readers that would each restate it; the walk re
 ## 6. Assumed decisions
 
 - **A1** (itm_c1581dd50dee, answered by the user: "On demand") The architect reads the skill on demand: one sentence, ~40 tokens. Tradeoff: an architect may judge a design has no API and skip it. Rejected: preloading, ~1-2k tokens every spawn.
+  Verdict: stands — the user chose on demand on itm_c1581dd50dee
 - **A2** (itm_05993a5e574f, answered: "Short, four headings") Default taken: short, ~80 lines, about 25 sourced look-fors, whole-surface rule first. Five headings, not four, because spec 8 is the user's own later line and is its own heading (a missing API has no surface to read yet). Rejected: a ~250-line catalogue.
+  Verdict: stands — default taken, the deck closed itm_05993a5e574f unanswered; five headings because spec 8 is the user's later line
 - **A3** (itm_a81a759c721e) answered by the user: API-first reframe; built as L8.
+  Verdict: stands — the user chose the API-first reframe on itm_a81a759c721e, keeping what works
 - **A4** (itm_905025ca0105, answered) "Procedurally" is how an API acts: the skill asks whether an API hands its caller everything at once where steps, pages or increments would serve (Clarke, work-step unit; Nielsen; GraphQL), and spec 8 added. Dropped: fixes as ordered steps; reporting as it goes. Not fixed here: the Rune deck pages.
+  Verdict: stands — the user's answer on itm_905025ca0105
 - **A5** (itm_eab93fbb07d2) answered by the user; built as L9.
+  Verdict: stands — the user chose real spawns on itm_eab93fbb07d2
 - **A6** (itm_dd218f121341) Grilling depth: forks, answered. Process record.
+  Verdict: stands — the user chose forks on itm_dd218f121341
 - **A7** Nothing moves to QA. Tradeoff: the fundamentalist keeps the glossary-terms check and the evidence pass, which are not API-shaped. Rejected: moving the terms check to QA (QA reads the whole branch too, but it costs QA tokens and moves `fundamentalist-terms.test.mjs` for no kept-findings gain the record shows); moving the evidence pass (its problems are itm_46013fec464a's).
+  Verdict: stands — default taken, the deck closed itm_180398c318c9 unanswered after 20 min; the queued itm_46013fec464a owns the evidence pass, so moving it now would collide
 - **A8** Removals and test gaps run inside each surface's walk (what behind this surface could go; does a test cross this surface's seam), and the internal group gets the same two passes last. Tradeoff: a removal spanning two surfaces is reported once, under the surface it serves. Rejected: keeping subtraction and test as whole-diff passes after the walk, which leaves the report diff-shaped and the API focus a preface.
 
 red team: walked S2's first behaviour against `pilot-agents.test.mjs:446`: S2 is after S1 (the skill file). Walked keeping every `##` heading against the five fundamentalist pin files: only principle 5's title pin moves, owned by S3 with its reason. Walked S2 and S3 against one file: both edit `agents/pilot-fundamentalist.md`, so S3 is after S2. Walked the walk against the auditor's no-diff brief: it would invent surfaces, so spec 7's line. Walked S2's size: ~60 definition lines + ~90 test lines, under 400. Attacked merging S3 into S2: two risks (reframe, new goal) in one slice; kept apart.
+  Verdict: stands — keeps removals and test gaps, which the user asked to keep; no queued ticket touches the walk
 
 ## 7. Out of scope
 

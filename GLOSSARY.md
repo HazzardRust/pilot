@@ -222,7 +222,7 @@ How long an idle pilot keeps listening before it lets go: 60 minutes, the prompt
 _Avoid_: Timeout, idle timeout
 
 **Let-go time**:
-The moment an idle pilot lets go, its newest activity plus the idle limit, served as `idle.letGoAt`; a pilot wait's deadline is the sooner of its timeout and this.
+The moment an idle pilot lets go, its newest activity plus the idle limit, served as `idle.letGoAt`. Activity is an item's posting, reply or resolve, or a session's start in the repository (a rejoin keeps its first start); a pilot wait's deadline is the sooner of its timeout and this.
 _Avoid_: Deadline, expiry
 
 **Idle hand-off**:
