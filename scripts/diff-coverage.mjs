@@ -1,20 +1,17 @@
 /**
- * Diff coverage from Node's own raw V8 coverage (coverage-cell S1; spec 3, 4; A1, A6). Run from
- * the worktree under review:
- *
- *   node scripts/diff-coverage.mjs <v8-dir> <base>
- *
- * reads every JSON file Node wrote into <v8-dir> (NODE_V8_COVERAGE) and `git diff -U0 <base>...HEAD`,
- * and prints the changed lines no process ran, by file, then `Diff coverage: <n>% (...)`. A changed
+ * Diff coverage from Node's own raw V8 coverage (coverage-cell S1; spec 3, 4; A1, A6), for
+ * `pilot evidence` (scripts/evidence.mjs; the CLI went with the runner's Node cell, fundamentalist-evidence S3):
+ * reads every JSON file Node wrote into each v8 dir (NODE_V8_COVERAGE) and `git diff -U0 <base>...HEAD`,
+ * and formats the changed lines no process ran, by file, then `Diff coverage: <n>% (...)`. A changed
  * line is an added line of a .js .mjs .cjs file, blank and comment-only lines aside; it is covered
- * when the innermost V8 range spanning it ran in any coverage file. Exit 2 on a bad base or an
- * unreadable <v8-dir>; nothing is fetched and nothing is written.
+ * when the innermost V8 range spanning it ran in any coverage file. Throws on a bad base or an
+ * unreadable v8 dir; nothing is fetched and nothing is written.
  */
 
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { fileURLToPath } from 'node:url';
 import platform from '../hooks/lib/platform.js';
 
 /** A ref git cannot read as an option: no leading `-`, no space; `^` and `~` for a parent (`106304ba^1`). */
@@ -22,8 +19,6 @@ export const BASE = /^[A-Za-z0-9._/][A-Za-z0-9._/^~-]*$/;
 const MEASURED = /\.(js|mjs|cjs)$/;
 const NOT_MEASURED = /\.(ts|tsx|mts|cts|jsx)$/;
 const UNCOUNTED = /^(\/\/|\/\*|\*\/|\*(\s|$))/;
-
-class Usage extends Error {}
 
 /** A path as one key across `file:///c:/…`, `C:\…` and git's `C:/…`: the platform seam's (mac-linux L3). */
 const key = (p) => platform.pathKey(p);
@@ -92,12 +87,12 @@ const ran = (ranges, start, end) => {
  * (fundamentalist-evidence S1): `v8Dirs` maps a test file's name to the NODE_V8_COVERAGE dir of its process.
  */
 export function diffCoverage({ cwd, v8Dirs, base }) {
-  if (typeof base !== 'string' || !BASE.test(base)) throw new Usage(`diff-coverage: base ${JSON.stringify(base)} is not a ref`);
+  if (typeof base !== 'string' || !BASE.test(base)) throw new Error(`diff-coverage: base ${JSON.stringify(base)} is not a ref`);
   for (const v8Dir of v8Dirs.values()) {
     try {
       if (!fs.statSync(v8Dir).isDirectory()) throw new Error('not a directory');
     } catch (error) {
-      throw new Usage(`diff-coverage: cannot read ${v8Dir}: ${error.message}`);
+      throw new Error(`diff-coverage: cannot read ${v8Dir}: ${error.message}`);
     }
   }
   const { root, files: changed, notMeasured } = changedLines(cwd, base);
@@ -133,15 +128,4 @@ export function formatDiffCoverage({ covered, total, files, notMeasured }) {
   out.push(total ? `Diff coverage: ${Math.floor((covered / total) * 100)}% (${covered} of ${total} changed lines)`
     : 'Diff coverage: no changed lines to count');
   return out.join('\n');
-}
-
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const [v8Dir, base] = process.argv.slice(2);
-  try {
-    if (!v8Dir) throw new Usage('usage: node scripts/diff-coverage.mjs <v8-dir> <base>');
-    console.log(formatDiffCoverage(diffCoverage({ cwd: process.cwd(), v8Dirs: new Map([[v8Dir, v8Dir]]), base })));
-  } catch (error) {
-    console.error(error.message);
-    process.exitCode = error instanceof Usage ? 2 : 1;
-  }
 }
