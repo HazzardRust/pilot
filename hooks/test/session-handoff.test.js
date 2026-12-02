@@ -366,7 +366,10 @@ const RECORD = {
     { slice: 'S1', state: 'integrated', branch: 'slice/1-author', worktree: 'C:/w/s1', pr: 75 },
     { slice: 'S2', state: 'draft', after: 'S1', branch: 'slice/2-record', pr: 76 },
   ],
-  findings: ['kept: F1 drop the helper', 'dropped: F2 rename'],
+  findings: [
+    { source: 'fundamentalist', decision: 'kept', what: 'F1 drop the helper', fixed: '48882f8' },
+    { source: 'reviewer', decision: 'dropped', what: 'F2 rename' },
+  ],
   next: 'S2 draft PR open; integrate it once reviewed.',
   updatedAt: '2026-09-23T10:00:00.000Z',
 };
@@ -411,6 +414,18 @@ test('QA\'s PR comment never rides into a session start (deck-writes-github spec
 
   assert.deepStrictEqual(handedRecord(context), Object.assign({}, RECORD, { openThreads: [stash.id] }));
   assert.ok(!context.includes('the checks table'));
+});
+
+test('the principles report never rides into a session start, only whether the pass ran (fundamentalist-evidence L5)', async function (t) {
+  scratchHome(t);
+  const stash = item({ title: 'Handoff', body: 'At the mark.' });
+  const principles = { ran: true, at: '48882f8f', report: 'the tools table' };
+  await deckHolding(t, [stash], Object.assign({}, RECORD, { principles: principles }));
+
+  const context = (await lane.run(starting())).payload.hookSpecificOutput.additionalContext;
+
+  assert.deepStrictEqual(handedRecord(context).principles, { ran: true, at: '48882f8f' });
+  assert.ok(!context.includes('the tools table'));
 });
 
 test('the chat is never one of the open thread ids handed over (S3, spec 6)', async function (t) {

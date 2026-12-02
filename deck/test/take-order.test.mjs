@@ -68,7 +68,7 @@ test("the chain's own take of nextTicketOf's head always passes", (t) => {
   const green = aTicket('Green', 'green');
   aTicket('Yellow', 'yellow'); // session-row L7: an open yellow keeps green before red
   const run = registerRun({ repo: ALPHA, pid: process.pid });
-  setSlices(run.id, [], undefined, { slug: 'feature-one', finished: FINISHED_CLEAN });
+  setSlices(run.id, [], undefined, { slug: 'feature-one', finished: FINISHED_CLEAN, principles: { ran: false, why: 'fixture: no principles pass' } });
   assert.equal(chainNext(ALPHA).handoff.next, green.id);
   assert.equal(stored(green.id).live, true);
 });

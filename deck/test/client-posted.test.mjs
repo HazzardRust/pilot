@@ -79,7 +79,7 @@ test('a deck_status finish that chains, sent through the session\'s client, leav
   });
   postItem({ kind: KIND_TICKET, sliceCount: 60, title: 'Next', body: shapedTicketBody('spec'), repo: process.cwd() });
 
-  await callDeckTool('deck_status', { slug: 'feature-one', slices: [], finished: FINISHED_CLEAN });
+  await callDeckTool('deck_status', { slug: 'feature-one', slices: [], finished: FINISHED_CLEAN, principles: { ran: false, why: 'fixture: no principles pass' } });
 
   const handoff = listItems().find((item) => item.kind === KIND_HANDOFF);
   assert.ok(handoff, 'the finish posted a chain hand-off');
