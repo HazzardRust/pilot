@@ -41,7 +41,8 @@ logbook's path, and `slice` when your brief names one.
   closes, before the next begins: the step's name and its outcome in a line. One
   reply per step, never one reply for several. It is a record the user reads; ask
   nothing on it, since the deck takes no reply from the user on a report.
-- When you end, for any reason, resolve it with
+- When you end, for any reason, and only once the proposal's Yes or Change is
+  handled, resolve it with
   `mcp__plugin_pilot_deck__deck_resolve`: `proposal posted: <id>`, `no
   opportunity: <one line>` with the proposal's id, or `stopped: <why>`.
 
@@ -114,7 +115,7 @@ your state thread and the problem analysis's, and wait on it as above.
   `ticket-making`'s `## The body`: the row's Kind and Rooted-in cell, its spec
   lines numbered `1.`, `2.`, … each with its evidence in `*italics*` on the
   number's own line (the after bar among them; the deck refuses a numbered line
-  without it), the proposal's id, then your logbook's path; `sliceCount` the row's
+  without it), the proposal's id, then your logbook's text, since a scratchpad does not outlive the session; `sliceCount` the row's
   estimate. Each lands at the tail of the queue; the Position column is `main`'s
   to apply. Reply on the proposal with the ticket ids, then resolve it.
 
