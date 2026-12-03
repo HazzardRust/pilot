@@ -63,12 +63,20 @@ Deletion test: delete `defaultable` and the Blocked: exception has to be repeate
 Grilling depth is `every` (itm_85bb8c8bb4a6): each locked decision below goes to the user as an item of its own, and Gate 1 is a walk before the gate1 item.
 
 - **L1** The bar is a body line, not a typed field. This is the codebase pattern (gate1 `Base:`/`Fonts:`, gate2 `Verdict:`, question `Research:`), and the tool schema and pinned shares stay unchanged. Rejected: a `bar` enum field on `deck_post` (it changes the tool JSON every agent's pin counts).
+  Answered: Body line (itm_e2637b1c8ba2).
 - **L2** The bar is checked in `postItem` through `barGaps`, gated on any stamped author (`author !== undefined`, so `""` from a plain main session counts). This is wider than `questionShapeGaps`, which checks only pilot, architect and QA (`question-shape.mjs:11,29`): the analysts, auditor, lander and teacher also post questions through MCP, and none of them is exempt. Posts that skip it, and why each is safe: (a) `hooks/lib/blocked.js` posts unstamped and sets `blocking` itself; its title is `Blocked:` and S1 holds it to recommend Skip it, so it defaults and never waits on the user beyond 20 min. (b) The deck's conflict question (`server-wait.mjs:446`) is the deck's own fixed text, and spec 8 deliberately keeps it waiting: a merge resolution is the user's work. (c) Tests and a hand `curl` to the HTTP item route are unstamped; a hand poster is the user. Every agent reaches the deck through MCP, which the hook stamps (ADR 0027). Rejected: a check at the `deck_post` tool layer (equivalent, and off the pattern); checking unstamped posts too (the conflict question would need a fake bar line).
+  Answered: In the store, every stamped agent (itm_4fe9bb16b9a7).
 - **L3** A Blocked: step keeps `blocking: true`, so its gate2 is held for at most 20 min while the step is undone, and `defaultable` carves out the one exception. Rejected: dropping the flag. The existing timer would work unchanged, but a gate2 could then be signed over a step still open.
+  Answered: Keep the flag (itm_18b1e17f1bdf).
 - **L4** A Blocked: step does not yield (`yieldsDue` skips a defaultable item). The yield would drain the co-pilot just as the default resolves the step. Rejected: `takeDefault` calling `resumeIn` (yields, drains, then resumes: the cost with nothing gained).
+  Answered: No yield (itm_9bfc423b23f6).
 - **L5** Skipped steps are listed when the gate2 card renders, from the items (`skippedSteps`), not stored in its body. That catches a skip that lands after the gate2 is posted, and the run record is left alone (itm_243f654672af owns it). Rejected: a gate2 refusal requiring `Skipped:` lines (misses late skips, and every poster has to write them).
+  Answered: Live on card (itm_45fe03bec87e).
 - **L6** No default on any blocking question but a blocked step, ever, including a barred one. The analyst ruled out a long default (an irreversible one would answer itself).
-- **L7** Nothing a Gate 1 sign-off needs lives only in a slice file.
+  Answered: Never (itm_fafc787bf368).
+- **L7** Security: a deck skip is held to Skip it by A4, routing around it is forbidden in prose (S4), and the Gate 2 card's `Skipped:` list is the backstop. There is no second Sign-off press for a skipped step. Rejected: a separate acknowledgement press per skip.
+  Answered: Prose + list, no second Sign off press (itm_1abb70b75260).
+- **L8** Nothing a Gate 1 sign-off needs lives only in a slice file.
 - The run's ADR is `docs/adr/NNNN-blocking-bar.md` (ADR NNNN). It amends ADR 0137 L4 (a blocked step no longer waits on the user) and ADR 0153 (a blocked step does not yield).
 
 ## 6. Assumed decisions
@@ -77,12 +85,16 @@ The four spec questions went to the user through main; all four were answered wi
 
 - **A1** (spec 7, itm_fcce1e990d1a) After a deck skip: **Skip only**, the default. The slice integrates with its evidence marked `skipped <id>` and Gate 2 lists it. Trade: a slice can land unproven, and only Gate 2 surfaces it. Rejected: Skip and hold, where the slice is not integrated until the user answers (it brings back an overnight wait on that slice). Either answer is prose in S4 alone.
   Answered: Skip only (itm_fcce1e990d1a); evidence reads `skipped <id>`, Gate 2 lists it.
+  Verdict: stands — the user chose Skip only on itm_fcce1e990d1a
 - **A2** (spec 1, itm_fbeed98babf1) Bar format: **a claim with a class** (`schema|trust|api|data` plus why). Trade: boilerplate still passes the post check, but the class makes it falsifiable in the recount. Rejected: free text (no grammar to refuse on).
   Answered: Claim with class (itm_fbeed98babf1).
+  Verdict: stands — the user chose Claim with class on itm_fbeed98babf1
 - **A3** (draft line 4, itm_0ffa6836eeed) The after-bar numbers are a **check after landing**, not Gate 2 evidence. Trade: the bar is read after the code lands. Rejected: a replay in the run (the store is the user's machine data, and a replay of the old posts measures the rule, not the behaviour).
   Answered: After landing (itm_0ffa6836eeed); the measure is §9 item 5.
+  Verdict: stands — the user chose After landing on itm_0ffa6836eeed; itm_5c42187e60a7 is queued to measure it
 - **A4** (spec 4, itm_8469163bcd68) A Blocked: question may recommend **only Skip it**; others are refused. Trade: the pilot cannot hand-post a blocked step with another default. Rejected: allowing it (then the deck's default could be "do it another way").
   Answered: Refuse (itm_8469163bcd68).
+  Verdict: stands — the user chose Refuse on itm_8469163bcd68
 - red team: walked S1 behaviour 1 against `moot-resume.test.mjs:26-47`. Its `Blocked:` fixtures recommend `A` through `postStored`, so a title-only predicate would stop their yield and break 3 tests. `isBlockedStep` keys on title, ticket and recommended `Skip it`, so they are unchanged.
 - red team: walked S2 against the 10 `postItem` blocking fixtures. None passes an author, so the stamped-only gate leaves them. Any that does will be fixed in S2, which owns the test files it touches.
 - red team: S1 and S3 both need `blocked-shape.mjs`, so S3 comes after S1 (it reads S1's `isBlockedStep`). S2 and S4 both edit `agents/pilot.md` and the measure pin, so S4 comes after S2. S1's `blockedShapeGaps` now needs `recommended`, so S1 owns the `postItem` call at `store-items.mjs:126`, and S2, which adds `barGaps` beside it, comes after S1. That makes the stem S1 → S2 → S4. No seam is half-built across two slices: `defaultable` and `isBlockedStep` are created in S1 and only read later.
