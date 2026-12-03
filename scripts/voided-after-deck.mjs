@@ -8,7 +8,7 @@
  *   -> { files, after: { n, nv }, before: { n, nv }, rate }
  *
  * `rate` is after.nv / after.n (null when n is 0). Every `.jsonl` under the directory is read,
- * subagent transcripts included; a line counts when its timestamp lies in [since, until). Reads only,
+ * subagent transcripts included; a call counts when its timestamp lies in [since, until). Reads only,
  * writes nothing but stdout. Exit 0 on a count; a bad argument exits 2.
  */
 
@@ -104,8 +104,11 @@ function main() {
     process.stderr.write(`voided-after-deck: ${err.message}\n`);
     process.exit(2);
   }
+  // The window bounds the calls; a result is kept whenever it lands, so a call at the edge keeps its verdict.
   const inWindow = (line) => {
-    const at = Date.parse(parse(line)?.timestamp);
+    const entry = parse(line);
+    if (entry?.type === 'user') return true;
+    const at = Date.parse(entry?.timestamp);
     return at >= since && at < until;
   };
   const total = { after: { n: 0, nv: 0 }, before: { n: 0, nv: 0 } };
