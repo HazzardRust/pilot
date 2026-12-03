@@ -1,0 +1,150 @@
+{
+  "slug": "red-tip-fix",
+  "feature": "A red feature tip can take its own fix",
+  "ticket": "itm_a0188a7a8562",
+  "branch": "feat/red-tip-fix",
+  "base": "feat/press-read-once",
+  "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-red-tip-fix",
+  "artefact": "docs/design/red-tip-fix/architecture.md",
+  "slices": [
+    {
+      "slice": "S1 A red tip takes its proved fix",
+      "state": "pushed 08f04f9",
+      "branch": "slice/red-tip-fix-s1",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-red-tip-fix-s1"
+    },
+    {
+      "slice": "S2 A gate1 needs its plan tested",
+      "state": "pushed 8e7bf45, failed gate: checks red at 10d838c: gate (windows-latest)",
+      "branch": "slice/red-tip-fix-s2",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-red-tip-fix-s2"
+    }
+  ],
+  "next": "S1 pushed 08f04f94, S2 pushed 8e7bf45b, both reviewed (ts + security approve), neither integrated: CI red at feat tip 10d838c, failed job rerun, pilot checks --wait in background (bp99l9tjd). Green: integrate S2 then S1 (S1 merges onto new tip; no shared files), pilot checks each, then integrate --trial and gate2 naming: sha-not-bound-to-tip gap (S2), imported-helper gap (S1, L5).",
+  "updatedAt": "2026-12-03T02:10:32.635Z",
+  "friction": [
+    {
+      "kind": "drain",
+      "what": "pilot wait exited 1 three times in 20 min: deck not answering within its timeout; curl measured 3.5-5.2 s per request with a lander, an architect and a co-pilot live",
+      "size": 3
+    },
+    {
+      "agent": "implementer",
+      "what": "a Blocked item's command was Bash syntax; the user ran it in cmd and it failed",
+      "evidence": "itm_8943043b51ef: 'PILOT_DECK_NO_START' is not recognized"
+    },
+    {
+      "agent": "auditor",
+      "what": "waited four 50-minute rounds on the user's audit pick",
+      "evidence": "auditor hand-back"
+    },
+    {
+      "agent": "architect",
+      "what": "integrate.mjs is 767 lines with its red gate mid-function; the proof needs a new module",
+      "evidence": "L10 caps integrate's growth at 30 lines"
+    },
+    {
+      "agent": "architect",
+      "what": "deck refused two question posts for a missing Research: line, a rule not in the architect brief",
+      "evidence": "architect hand-back"
+    },
+    {
+      "agent": "architect",
+      "what": "check-slices refused the Overview for item ids and role names and flagged a bar of '1 test' as no bar",
+      "evidence": "215 words against a 150 cap"
+    },
+    {
+      "agent": "architect",
+      "what": "vocabulary guard's check <paths> reads only tracked files, passing silently on unstaged docs",
+      "evidence": "passed until git add"
+    },
+    {
+      "agent": "architect",
+      "what": "TaskStop unavailable to the architect; two background waits not stopped by id",
+      "evidence": "bnljq8x2y, bczkk6x1d"
+    },
+    {
+      "agent": "implementer S2",
+      "what": "gate1-lineage.test.mjs fails alone; needs PILOT_BRANCH=pilot, set only by scripts/gate.mjs:165",
+      "evidence": "slice verification command does not say so"
+    },
+    {
+      "agent": "implementer S2",
+      "what": "pilot deck --scratch dies with the shell that started it; start, post and stop had to share one Bash call",
+      "evidence": "ECONNREFUSED on the next call; temp dir removed by hand"
+    },
+    {
+      "agent": "implementer S2",
+      "what": "pilot deck --help prints no help and opens the user deck",
+      "evidence": "'The deck is up at http://127.0.0.1:4321'"
+    },
+    {
+      "agent": "implementer S2",
+      "what": "pilot test prints the failing test's name, not its file",
+      "evidence": "B4: file only in the log"
+    },
+    {
+      "kind": "drain",
+      "what": "feat tip CI red on one 6 s timing test blocked S2's integrate; 3 gh calls to find it and rerun",
+      "size": 3
+    },
+    {
+      "agent": "implementer S1",
+      "what": "three-lanes-wording forbids red/yellow/green in co-pilot prose; nothing near the file says so",
+      "evidence": "one gate run, ~4.5 min"
+    },
+    {
+      "agent": "implementer S1",
+      "what": "direct node --test of integrate tests fails 24 of 28 without PILOT_BRANCH=pilot",
+      "evidence": "scripts/gate.mjs:165 sets it; both implementers hit it"
+    },
+    {
+      "agent": "implementer S1",
+      "what": "pilot worktrees add left the tree untagged when two slices were created at once",
+      "evidence": "'found 2 new trees, not one'"
+    },
+    {
+      "agent": "implementer S1",
+      "what": "gate logs written outside any worktree",
+      "evidence": "C:\\Users\\jrylk\\Projects\\s1-gate2.log, s1-gate3.log"
+    }
+  ],
+  "tests": [
+    {
+      "where": "implementer",
+      "branch": "slice/red-tip-fix-s1",
+      "sha": "13d6d98edf4f2fbc2482a941f399d9b09ca090fd",
+      "scope": "selected 184 of 734 test files since 10d838c",
+      "exit": 1,
+      "minutes": 5.22,
+      "at": "2026-12-03T01:58:34.963Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/red-tip-fix-s2",
+      "sha": "8e7bf45bc4c158ebaa5722c8b50befae17149ae7",
+      "scope": "selected 55 of 734 test files since 10d838c; deferred: selection is 36666 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 1.04,
+      "at": "2026-12-03T02:00:25.841Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/red-tip-fix-s1",
+      "sha": "5eee6b97dcdb55f52b659a221a1ee12a81caec91",
+      "scope": "selected 184 of 734 test files since 10d838c",
+      "exit": 1,
+      "minutes": 4.85,
+      "at": "2026-12-03T02:04:45.476Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/red-tip-fix-s1",
+      "sha": "08f04f944e65100193c7de2aea2ee4914063899e",
+      "scope": "selected 184 of 734 test files since 10d838c",
+      "exit": 0,
+      "minutes": 4.49,
+      "at": "2026-12-03T02:09:36.945Z"
+    }
+  ]
+}
