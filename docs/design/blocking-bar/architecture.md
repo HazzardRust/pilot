@@ -110,7 +110,7 @@ S1 is the walking skeleton: hook item → deck rule → timer → deck reply the
 
 ## 9. Acceptance evidence
 
-On a scratch deck (temp `PILOT_DECK_DIR`, its own port, never 4321), daemon from the `feat/blocking-bar` worktree:
+QA environment (user's answer on itm_91969455280a, "Scratch deck"): a throwaway deck on its own port with a temp `PILOT_DECK_DIR`, never 4321 and never live deck data, its daemon run from the `feat/blocking-bar` worktree. Items are posted with a backdated `postedAt`, and the gate2 card is opened in a browser. On that deck:
 1. A stamped blocking question with no `Bar:` line is refused with the four classes named; with `Bar: data — …` it is stored (spec 1). pilot.md reads the new rule (spec 2).
 2. A `Blocked:` question on a yellow ticket, backdated 21 min, closes `Assumed: Skip it (no answer 20 min)`, and the ticket does not yield (spec 3, 5). One recommending `I ran it` is refused (spec 4).
 3. The conflict question and a barred question, both 25 min old, stay open (spec 8).
