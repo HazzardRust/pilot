@@ -1,6 +1,6 @@
 /**
  * The Agents panel as data (rune-deck-ui S14, L11): the live roster the page's `renderAgents` draws, each agent
- * with whole seconds since its last tool call and `quiet` from 30 s. The roster's 90 s window is `listAgents`'s,
+ * with whole seconds since its last tool call and `quiet` from 30 s. The roster window (`ROSTER_WINDOW_MS`) is `listAgents`'s,
  * so an agent past it is not here at all.
  */
 import { authorKind } from '../items.mjs';

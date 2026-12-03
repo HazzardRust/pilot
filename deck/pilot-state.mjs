@@ -31,7 +31,7 @@ const within = (ms, window, now) => ms !== null && now - ms < window;
  * agent's and is not the pilot's (L4). `listening` is a held wait, keyed by `repoKey`. A tab with no
  * live run is `no session`. `picked up` is the repository's newest resolved `handoff`, for
  * `PICKED_UP_MS` after `resolvedAt`; `working` is a run's `lastSeenAt` within `WORKING_MS`, or any crew
- * agent on the roster, which was seen inside its 90 s window and so counts as a signal at `now`; any
+ * agent on the roster, which was seen inside `ROSTER_WINDOW_MS` and so counts as a signal at `now`; any
  * other live tab is `quiet` since its last write (L11). `now` is the clock: nothing here reads another.
  */
 export function pilotStateOf(tab, items, held, now) {
