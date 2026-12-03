@@ -77,7 +77,7 @@
     },
     {
       "slice": "rune-polish",
-      "state": "fix round pushed 93ffdab (14 kept findings fixed, rust-reviewer approve with comments); checks running",
+      "state": "in QA: walkthrough itm_d0d9aa88fcc1 posted at 8c419a4 (checks green); differences question itm_6981780882f0 open",
       "after": [
         "S1",
         "S2",
@@ -153,10 +153,13 @@
     },
     {
       "text": "Stop the scratch deck you started for S11 in pilot-feat-rune-polish-s11 (Ctrl+C in that terminal): the crew could not tie it to your start, so nothing uses it."
+    },
+    {
+      "text": "Rune polish: after landing, reinstall Rune; the installed 0.9.13 build lacks the feature (A8)."
     }
   ],
-  "next": "Await pilot checks 93ffdab; then send QA (pilot-feat-rune-polish-qa, qa/rune-polish) the fix tip 93ffdab to re-probe and post the walkthrough.",
-  "updatedAt": "2026-12-03T03:42:57.630Z",
+  "next": "Walkthrough itm_d0d9aa88fcc1 signed; Gate 2 itm_8154f67ccae6 posted by the pilot at 8c419a4 (PR #187, trial clean, checks green). On the press: spawn pilot-lander with that id (one lander per repo at a time; wait-notices lander may still be live).",
+  "updatedAt": "2026-12-03T05:11:29.748Z",
   "friction": [
     {
       "agent": "architect",
@@ -352,6 +355,18 @@
       "what": "a cold Rune build in a private CARGO_TARGET_DIR ran ~10 min before the first test",
       "evidence": "fix round report",
       "size": 10
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "`pilot deck --help` opens the deck instead of printing help; scratch decks died silently while pilot test ran",
+      "evidence": "bin/pilot.mjs falls through to openDeck; scratch 19504 and 6036 gone, deck.log ends at 'leashed to pid 12820'",
+      "size": 3
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "deck_post walkthrough shape found by trial; a surface:true plan with no Reference: lines still needs a Differences question",
+      "evidence": "three refusals: sha, missing Differences question, Research line",
+      "size": 3
     }
   ],
   "tests": [
@@ -489,6 +504,24 @@
       "exit": 0,
       "minutes": 9.47,
       "at": "2026-12-03T03:41:19.454Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/rune-polish",
+      "sha": "e6d7337b171a05c17adabd7553ef1acdcef9c2da",
+      "scope": "full suite: selection is 43757 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 10.7,
+      "at": "2026-12-03T03:53:59.824Z"
+    },
+    {
+      "where": "qa",
+      "branch": "qa/rune-polish",
+      "sha": "8c419a4d28fff0a7e46668c476c17f21663ca867",
+      "scope": "full suite: selection is 51069 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 12.53,
+      "at": "2026-12-03T04:07:42.802Z"
     }
   ]
 }
