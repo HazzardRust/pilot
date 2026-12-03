@@ -76,13 +76,18 @@ comes back. No module is shallow enough to fold, and no code changes, so there i
 ## 6. Assumed decisions
 
 - **A1 The census is a committed ledger with a command per row** (B2). Default: `stoppers.md` written by S1, each row's command a one-line `node -e` or `pilot` call against the store, cutoff-bounded. Cost: the commands are prose to copy, not a tested tool. Rejected: a committed `stoppers` script (code, a test, a slice of its own, for a count run a handful of times).
+  Verdict: stands — no code to maintain; two friction rows tonight record deleted measure scripts, a committed command per count answers that
 - **A2 Every confirmed cause goes to the opportunity analyst, whatever the small-fix bar says** (B3 of the early findings). The user asked for opportunity analysis by name. Unconfirmed stoppers enter its proposal as `find the cause` or `mitigate` rows, rooted in their IS / IS NOT row. Cost: an Opus widening run on a 1-slice cause. Rejected: following the bar, which sends nothing to it.
+  Verdict: stands — the user's Yes on itm_14aaddbf0e0b named the opportunity analyst for this; its bar is not moved, only this run's hand-over
 - **A3 The confirm budget**: the problem analyst confirms causes for at most 3 stoppers, the top by minutes that have no prior analysis, each in about 60 min. C1 and C2 are not re-run. Cost: lower-ranked stoppers get mitigation rows only. Rejected: every stopper (C2 alone took 109 sessions).
+  Verdict: stands — bounded spend; C1/C2 not re-run matches the user's lean to stop on itm_091b7975da69
 - **A4 QA environment** (`itm_4c028f1e382d`). Default: QA reruns every ledger command on a frozen copy of the store and gets identical counts; the user marks every proposal row keep or drop on the real deck. Cost: ~20 min of the user's reading; remedies are not tried here. Rejected: a scratch deck with seeded stoppers.
   Closed by the deck's timer on the default (no answer in 20 min); not the user's choice.
+  Verdict: stands — deck timer took the default on itm_4c028f1e382d, no user answer; a frozen store copy keeps counts rerunnable
 
 - **A5 Problem analysis first, opportunity analysis on what it confirms** (B1, `itm_0ff007309829`). The deck's timer closed it on the default, with no answer from the user. Cost: the census waits on a problem analysis before any widening. Rejected: the opportunity analyst alone on an unconfirmed census, which its own scope refuses. Rejected also: waiting for #189 and then one run, which delays S1 for no gain.
   Closed by the deck's timer on the default "Problem analyst first"; no user answer.
+  Verdict: stands — deck timer took the default on itm_0ff007309829, no user answer; S1 needs nothing from #189 so it does not wait on the yellow queue
 
 ## 7. Out of scope
 
