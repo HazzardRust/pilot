@@ -198,7 +198,7 @@ continues on the same walkthrough.
 
 **QA on demand**: a reply on a parked ticket's walkthrough arrives with its
 `ticket`: resume `pilot-qa` from that ticket's `qa` refs: one QA agent per ticket,
-within `pilot budget`.
+within `pilot budget`. Its `qa refs:` line goes to `deck_status` `qa`.
 
 ## The shape of a run
 

@@ -289,7 +289,7 @@ export const TOOLS = [
           maxLength: MAX_STATE_CHARS,
           description: "the feat/<slug> worktree's absolute path; run.json is written there",
         },
-        qa: { type: 'object', description: "QA's {branch, worktree, url}" },
+        qa: { type: 'object', description: "QA's {branch, worktree, url, dir?, pid?, command?}" },
         artefact: {
           type: 'string',
           maxLength: MAX_STATE_CHARS,

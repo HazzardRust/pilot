@@ -77,12 +77,15 @@ test('browser QA drops Core Web Vitals and the breakpoint sweep as standing chec
 // pr-overview S3 (2026-11-25) raised it from 5264 to the measured 5293.25 (spec 1; A1, L6): a fix that changes what a user sees rewrites the artefact's `## Overview` per `skills/pr-overview`, 29.25.
 // prune-worktrees S6 (2026-11-27) raised it from 5293.25 to the measured 5314 (spec 3, 5; L1, A1): the qa tree by `pilot worktrees add --run`, its teardown and the shell rule by `pilot worktrees remove`, 20.75, measured on top of pr-overview's `## Overview` clause.
 // author-passthrough S2 (2026-12-03) raised it from 5314 to the measured 5357 (spec 2; L3, L4, A1): the line naming `author: "pilot:pilot-qa"`, 12.75, and the AUTHOR description on its four deck tools, 31, measured from 5313.25, 43.
-test('QA\'s own share of its prompt stays at or under 5357 tokens, with the checklists loaded on demand', async (t) => {
+// process-records S2 (2026-12-03) raised it from 5357 to the measured 5497.5 (spec 1, 2, 3; L2, L3, L4): the paragraph beside the stop rule naming `$!` as the MSYS pid, `/api/health`, `Start-Process -PassThru`, `Get-NetTCPConnection` and `pilot ps`, 108.75, and its security-review clause that a lookup names an owner, not that it is yours, 31.75.
+// process-records S3 (2026-12-04) raised it from 5497.5 to the measured 5586.5 (spec 5, 6; A1, A3): the `qa refs:` line QA sends once its scratch deck prints, and the resume probe of `/api/health` against the recorded `pid` and `worktree` (its security review: a pid alone could reuse the user's deck) before it starts one by `command`, 89.
+// process-records S5 (2026-12-04) raised it from 5586.5 to the measured 5596 (spec 6; A3): the resume probe matches health's `pid` and `dir` (the deck's store directory, which a scratch deck's `root` is not) against the recorded pair, paths compared in lower case, 9.5.
+test('QA\'s own share of its prompt stays at or under 5596 tokens, with the checklists loaded on demand', async (t) => {
   const { measure } = await import('../measure-prompt.mjs');
   const home = fs.mkdtempSync(path.join(os.tmpdir(), 'qa-share-'));
   t.after(() => fs.rmSync(home, { recursive: true, force: true }));
   const rows = await measure({ root: ROOT, home });
   const qa = rows.find((row) => row.agent === 'pilot-qa');
   const own = (qa.definition + qa.skills + qa.tools) / 4;
-  assert.ok(own <= 5357, `pilot-qa's own share is ${own} tokens`);
+  assert.ok(own <= 5596,`pilot-qa's own share is ${own} tokens`);
 });
