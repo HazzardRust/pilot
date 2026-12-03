@@ -77,7 +77,7 @@
     },
     {
       "slice": "rune-polish",
-      "state": "implementing (co-pilot resumed; S11 waits on itm_8943043b51ef)",
+      "state": "fix round pushed 93ffdab (14 kept findings fixed, rust-reviewer approve with comments); checks running",
       "after": [
         "S1",
         "S2",
@@ -96,7 +96,7 @@
     },
     {
       "slice": "S10",
-      "state": "integrating 5f5a6da",
+      "state": "integrated at fb2adfc (checks green)",
       "after": [
         "S5",
         "S7"
@@ -128,6 +128,25 @@
       "branch": "feat/rune-polish"
     }
   ],
+  "findings": [
+    "kept: F1 simplify — delete stripView's items/screen and queueOf import (Rune draws no Items N), -7",
+    "kept: F2 simplify — threadWalk's sameDeck default walks every deck; make it required",
+    "kept: F3 needed — pin titled('`a\\n\\nitm_x`') links the id (candidate pin a)",
+    "kept: F4 simplify — kind-line floors re-count the row by hand; measure the built parts list",
+    "kept: F5 needed — tests for speed-summary.mjs:35-36 rethrow and pilot speed exit 2",
+    "kept: F6 needed — S3 Interface gains probe(id, client)",
+    "kept: N1 — state viewMs stamps the oldest waiting press",
+    "dropped: N2 — a third markdown dialect in thread.mjs; no fix within the limit, recorded",
+    "kept: N3 — drop the unused speedLines export",
+    "kept: N4 — tighten the 1280 code-width assert instead of a 1000 px test (candidate pin b dropped as a new test)",
+    "kept: QA-B1 — healthMs dropped when /api/health has no store field",
+    "kept: QA-B2 — Rune tests POST to the live deck via Client::from_env; isolate every test binary",
+    "kept: QA-L2 — selected tab does not join the body (gap + rule under the band), spec 9",
+    "kept: QA-L4 — tab highlight does not follow the open thread's deck",
+    "kept: QA-L5 — card preview shows a raw item id where the thread view shows its title (spec 12)",
+    "dropped: QA-L3 — tab row wraps by design",
+    "dropped: consider open_link — security-reviewer APPROVE: only /thread/itm_<12hex> or a checked http/https/mailto URL as one argument"
+  ],
   "humanSteps": [
     {
       "text": "Rune you run is an old build (shared checkout c597959e); installed 0.9.13 pins Rune 0.9.12 so `pilot deck` opens the web page. New Rune reaches you via QA's build of the feature tip, or after the release PR carrying the pin is merged and the plugin reinstalled."
@@ -136,8 +155,8 @@
       "text": "Stop the scratch deck you started for S11 in pilot-feat-rune-polish-s11 (Ctrl+C in that terminal): the crew could not tie it to your start, so nothing uses it."
     }
   ],
-  "next": "integrate S10 (running); checks; then fundamentalist + QA",
-  "updatedAt": "2026-12-03T01:23:47.613Z",
+  "next": "Await pilot checks 93ffdab; then send QA (pilot-feat-rune-polish-qa, qa/rune-polish) the fix tip 93ffdab to re-probe and post the walkthrough.",
+  "updatedAt": "2026-12-03T03:42:57.630Z",
   "friction": [
     {
       "agent": "architect",
@@ -297,6 +316,42 @@
       "what": "S10's gate omitted cargo fmt --check, so integrate went red on formatting only and cost a fix-brief spawn; a cold private target dir costs ~5 min of clippy+test build",
       "evidence": "integrate log 20261203T005729966Z: Diff in layout.rs:351, nav.rs:474; Finished in 2m 37s",
       "size": 8
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "node bin/pilot.mjs worktrees add from the shared checkout fails with no node_modules there",
+      "evidence": "ERR_MODULE_NOT_FOUND; used the installed pilot",
+      "size": 1
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "Rune unit tests post to the user's live deck unless PILOT_DECK_DIR/PILOT_DECK_PORT are set per run; Chrome DevTools MCP not loaded, so HTML checked by HTTP; the taskbar icon cannot be seen headless",
+      "evidence": "6 rows in ~/.claude/pilot/rune-speed.jsonl at 01:36/01:40Z from another agent's cargo test",
+      "size": 3
+    },
+    {
+      "agent": "pilot-fundamentalist",
+      "what": "the evidence runner has no deck/rune sub-crate cell, so ~1700 changed Rust lines got no coverage/mutation/complexity evidence; stryker and eslint were refused by the classifier; npm test ran cargo test unisolated against the live deck",
+      "evidence": "gate log: home store changed: deck.json; live deck 15756 up",
+      "size": 3
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "pilot test --since ran the full suite (argv over 24000, gate.yml changed); deck_post ticket shape and deck_reply text found by trial; a windowed debug Rune cannot show the taskbar icon without screenshotting the desktop",
+      "evidence": "15.4 min; three 400s",
+      "size": 16
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "kept finding lines N1 and N4 were ambiguous (N4 named a 1000 px pin never built), costing two round trips; pilot test prints nothing until it ends",
+      "evidence": "fix round questions; ~9 min silent log, 4 extra waits",
+      "size": 2
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "a cold Rune build in a private CARGO_TARGET_DIR ran ~10 min before the first test",
+      "evidence": "fix round report",
+      "size": 10
     }
   ],
   "tests": [
@@ -416,6 +471,24 @@
       "exit": 0,
       "minutes": 4.02,
       "at": "2026-12-03T01:04:11.943Z"
+    },
+    {
+      "where": "qa",
+      "branch": "qa/rune-polish",
+      "sha": "fb2adfcf6d52d46af8aff57f32fcefc1ae133633",
+      "scope": "full suite: selection is 50901 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 15.39,
+      "at": "2026-12-03T01:40:50.565Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "fix/rune-polish",
+      "sha": "93ffdab79980c0270a93a2ab31a9368532a49d0d",
+      "scope": "full suite: selection is 34566 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 9.47,
+      "at": "2026-12-03T03:41:19.454Z"
     }
   ]
 }
