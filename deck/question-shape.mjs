@@ -34,7 +34,7 @@ export function questionShapeGaps(body, { recommended, author } = {}) {
 }
 
 /** The costly classes a blocking question may name on its `Bar:` line (blocking-bar spec 1, A2). */
-const BAR_CLASSES =Object.freeze(['schema', 'trust', 'api', 'data']);
+const BAR_CLASSES = Object.freeze(['schema', 'trust', 'api', 'data']);
 const BAR_LINE = new RegExp(`^ {0,3}Bar:[ \\t]*(?:${BAR_CLASSES.join('|')})[ \\t]*[—:-][ \\t]*\\S`, 'im');
 const BAR_GAP = `a Bar: line (Bar: <${BAR_CLASSES.join('|')}> — <why no safe assumption>); else post it plain with recommended; the deck takes it at 20 min`;
 
