@@ -64,7 +64,7 @@ Deletion test: `listItems`, `listDeckNumbers` and `listAdded` survive because wr
 - **L5** The notice tally lives in daemon memory from start, keyed by source as `{ sent, unwritten }`. `unwritten` compares `storeKey()` with the key at the previous notice, so a write by another process counts as a write. *Rejected:* a persisted log, or a log line per notice (about 10 per press on the daemon's stderr).
 - **L6** Build on `hazzardrust-pilot` 80bddec5, not on `feat/deck-store-speed`, which is plan only.
 - **L7** Grilling depth: "No grilling" (the user's press; the pilot's pushback is itm_a50b25668c35). No design question is posted. Forks are assumed below and take the pilot's verdicts.
-- This run's ADR is `docs/adr/NNNN-press-read-once.md`. It extends ADR 0236 L5 to the page routes.
+- This run's ADR is `docs/adr/0243-press-read-once.md`. It extends ADR 0236 L5 to the page routes.
 
 ## 6. Assumed decisions
 
@@ -89,7 +89,7 @@ Width 1; longest stem 2
 
 | Slice | Title | Spec | Files owned | After | Reviewers | File |
 | --- | --- | --- | --- | --- | --- | --- |
-| S1 | A press's page refetches read the store once (walking skeleton) | 1, 1a, 2, 3, 4 | `deck/server-routes.mjs`, `deck/view/thread.mjs`, `deck/crew-settle.mjs`, `deck/test/press-read-once.test.mjs` (new), `scripts/bench-deck.mjs`, `docs/adr/NNNN-press-read-once.md` (new) | – | `pilot:typescript-reviewer`, `pilot:security-reviewer` | [S1](slices/S1.md) |
+| S1 | A press's page refetches read the store once (walking skeleton) | 1, 1a, 2, 3, 4 | `deck/server-routes.mjs`, `deck/view/thread.mjs`, `deck/crew-settle.mjs`, `deck/test/press-read-once.test.mjs` (new), `scripts/bench-deck.mjs`, `docs/adr/0243-press-read-once.md` (new) | – | `pilot:typescript-reviewer`, `pilot:security-reviewer` | [S1](slices/S1.md) |
 | S2 | Each change notice names its source | 5 | `deck/notice-tally.mjs` (new), `deck/store-snapshot.mjs`, `deck/server-wait.mjs`, `deck/server-routes.mjs`, `deck/server-tools.mjs`, `deck/daemon.mjs`, `deck/agents.mjs`, `deck/crew-settle.mjs`, `deck/landing.mjs`, `deck/view/thread.mjs`, `deck/health.mjs`, `deck/test/notice-tally.test.mjs` (new) | S1 (`server-routes.mjs`, `crew-settle.mjs`, `view/thread.mjs`) | `pilot:typescript-reviewer`, `pilot:security-reviewer` | [S2](slices/S2.md) |
 
 ## 9. Acceptance evidence

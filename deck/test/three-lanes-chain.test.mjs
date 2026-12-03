@@ -18,7 +18,7 @@ const { chainNext } = await import('../chain.mjs');
 
 const ALPHA = path.resolve('D:/work/alpha');
 const reread = (id) => listItems().find((item) => item.id === id);
-const finishClean = () => setSlices(registerRun({ repo: ALPHA, pid: process.pid }).id, [], undefined, { slug: 'feature-one', finished: FINISHED_CLEAN });
+const finishClean = () => setSlices(registerRun({ repo: ALPHA, pid: process.pid }).id, [], undefined, { slug: 'feature-one', finished: FINISHED_CLEAN, principles: { ran: false, why: 'fixture: no principles pass' } });
 /** A clean finish over the mark: the one chain left once a session's start chains nothing (handoff-mod L12). */
 const chained = () => {
   finishClean();
@@ -86,7 +86,7 @@ test('under the mark a finish takes both heads in place', (t) => {
   const run = registerRun({ repo: ALPHA, pid: process.pid });
   const red = aTicket('Plan it', 'red', ALPHA);
   const green = aTicket('Conclude it', 'green', ALPHA);
-  setSlices(run.id, [], undefined, { slug: 'feature-one', finished: FINISHED_CLEAN });
+  setSlices(run.id, [], undefined, { slug: 'feature-one', finished: FINISHED_CLEAN, principles: { ran: false, why: 'fixture: no principles pass' } });
 
   assert.deepEqual(chainNext(ALPHA, { pastMark: () => false }), { handoff: null, reason: 'under the mark', taken: [green.id, red.id] });
 });

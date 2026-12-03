@@ -151,7 +151,7 @@ test('a clean finish mid-switch chains nothing, so no hand-off is left behind a 
   aTicket('Head', 'red');
   const to = aTicket('To', 'red');
   requestSwitch(REPO, to.id);
-  setSlices(run.id, [], undefined, { slug: 'feature-one', finished: FINISHED_CLEAN });
+  setSlices(run.id, [], undefined, { slug: 'feature-one', finished: FINISHED_CLEAN, principles: { ran: false, why: 'fixture: no principles pass' } });
 
   assert.deepEqual(chainNext(REPO), { handoff: null, reason: 'switch pending' });
   assert.equal(listItems().filter((item) => item.kind === 'handoff').length, 0, 'nothing is posted');

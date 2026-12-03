@@ -13,7 +13,7 @@ import path from 'node:path';
 import { privateDir } from '../hooks/lib/atomic-write.js';
 import { hostPlatform } from '../hooks/lib/platform.js';
 
-const RECORDS = ':(glob)docs/design/*/run.json';
+export const RECORDS = [':(glob)docs/design/*/run.json', ':(glob)docs/design/*/principles.md'];
 
 /** The ledger file under `home`. */
 const ledgerPath = (home) => path.join(home, '.claude', 'pilot', 'tests', 'ledger.jsonl');
@@ -59,8 +59,8 @@ export function worktreeTree(cwd) {
       fs.utimesSync(copy, atime, mtime);
     }
     const env = { ...process.env, GIT_INDEX_FILE: copy };
-    gitIn(top, ['add', '-A', '--', '.', `:(exclude,glob)docs/design/*/run.json`], env);
-    gitIn(top, ['reset', '-q', 'HEAD', '--', RECORDS], env);
+    gitIn(top, ['add', '-A', '--', '.', ...RECORDS.map((spec) => spec.replace(':(glob)', ':(exclude,glob)'))], env);
+    gitIn(top, ['reset', '-q', 'HEAD', '--', ...RECORDS], env);
     return gitIn(top, ['write-tree'], env);
   } finally {
     fs.rmSync(scratch, { recursive: true, force: true });
