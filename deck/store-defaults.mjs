@@ -3,6 +3,7 @@
  * which re-exports every name here, because that file is at the deck's size bar.
  */
 
+import { isBlockedStep } from './blocked-shape.mjs';
 import { CLOSED_WITH, KIND_QUESTION, isBlocking, isOpen, messagesOf } from './items.mjs';
 import { DeckRefusal, readDeck, seqOf, writeDeck } from './store-core.mjs';
 
@@ -13,15 +14,20 @@ export const DEFAULT_MS = 20 * 60_000;
 const decided = (message) => message?.from === 'user' || message?.default === true || (message?.from === 'pilot' && String(message.text).startsWith(CLOSED_WITH));
 
 /**
- * The defaults due by `now` (never-stuck spec 10, A2), pure: an open question that does not block, with a
- * `recommended` option, no message from the user, never closed before, no proposal flag and not titled
- * `Merging tickets` (a merge is irreversible), `DEFAULT_MS` past its `postedAt`. Each is `{ id, dueAt }`; the timer
- * passes `Infinity` to arm every one ahead. A reopened question has lost its clock, so it waits on the user.
+ * Whether the deck may take `item`'s default (never-stuck spec 10, A2; blocking-bar spec 3, 8, L3), pure: an open
+ * question with a `recommended` option, no message from the user, never closed before, no proposal flag and not titled
+ * `Merging tickets` (a merge is irreversible), that does not block, or is a blocked step (`isBlockedStep`), whose only
+ * default is Skip it. A reopened question has lost its clock, so it waits on the user.
  */
+export const defaultable = (item) =>
+  item?.kind === KIND_QUESTION && isOpen(item) && typeof item.recommended === 'string'
+  && item.proposal !== true && item.title !== 'Merging tickets' && !messagesOf(item).some(decided)
+  && (!isBlocking(item) || isBlockedStep(item));
+
+/** The defaults due by `now`, pure: each `defaultable` item `DEFAULT_MS` past its `postedAt`, as `{ id, dueAt }`; the timer passes `Infinity` to arm every one ahead. */
 export function defaultsDue(items, now) {
   return items
-    .filter((item) => item?.kind === KIND_QUESTION && isOpen(item) && !isBlocking(item) && typeof item.recommended === 'string')
-    .filter((item) => item.proposal !== true && item.title !== 'Merging tickets' && !messagesOf(item).some(decided))
+    .filter(defaultable)
     .map((item) => ({ id: item.id, dueAt: Date.parse(item.postedAt) + DEFAULT_MS }))
     .filter(({ dueAt }) => dueAt <= now);
 }

@@ -123,7 +123,7 @@ export function postItem({ kind, title, body, author, longer, ...given }) {
   }
   // A ticketed blocked step holds its gate2 only as a blocking item (yellow-lane spec 7, A1); never upgraded silently.
   // Its title is the denied command and this runs before the credential check, so the refusal echoes no field.
-  const unflagged = blockedShapeGaps({ kind, title, ticket: given.ticket, blocking: given.blocking });
+  const unflagged = blockedShapeGaps({ kind, title, ticket: given.ticket, blocking: given.blocking, recommended: given.recommended });
   if (unflagged.length > 0) throw new DeckRefusal(unflagged.join(', '));
   // A ticket given a `dir` is filed under that worktree's deck, not the poster's (S6).
   // A blank `longer` is no reason, so it counts as absent; a non-string is left for detailOf to refuse.
