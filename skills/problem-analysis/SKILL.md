@@ -30,6 +30,9 @@ own, which no method source grounds.
 
 - Keep the logbook as a file at the path your brief names, written as you go, never
   reconstructed afterwards (Zeller 2009 ch. 6 §6.5; Agans rule 6).
+- Each entry's stamp is the clock's UTC time when it is written, read from the clock
+  (`date -u +%H:%M:%SZ`), the entries in write order, never rounded, dated ahead or dated back;
+  the bar's minutes are read from them (pilot).
 - One entry per line: `<ISO time> · <step> · <command or change> · <output or verdict>`. The
   output is quoted as it came back, not summarised (Agans rule 6; Agans rule 3).
 - A value that looks like a key, token or password is written `<redacted>` and the entry says
