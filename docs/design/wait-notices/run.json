@@ -9,12 +9,18 @@
   "slices": [
     {
       "slice": "S1 Waiting agents stop refreshing every tab",
-      "state": "planned",
-      "branch": "slice/wait-notices-s1"
+      "state": "integrated",
+      "branch": "slice/wait-notices-s1",
+      "worktree": "C:/Users/jrylk/Projects/pilot-wait-notices-s1"
     }
   ],
-  "next": "gate1 itm_70025211f056 (8caf11b2) awaits the user's Sign off; on press: deck_status finished: planned with ticket itm_9032402ff17d, short path. Rune itm_3dddd587846b co-pilot live. Analyst live on user thread itm_e5051d5a0ee1. Yellow queue: itm_68c5ee58f5e2 (feat b0a521a2), itm_07f8cadfe11a (73dd975 green, S1 851b50aa), itm_a0188a7a8562 (short path, 10d838c9).",
-  "updatedAt": "2026-12-03T00:23:26.243Z",
+  "humanSteps": [
+    {
+      "text": "wait-notices spec 3 (A2): after installing, read /api/health notice tallies twice 5 minutes apart on the live deck; roster and hold notices should be at most 25% of all sent."
+    }
+  ],
+  "next": "S1 pushed ab9ad299, both reviewers APPROVE. Running pilot integrate with 2 Reviewed-by + 7 Evidence trailers; then pilot checks <sha7> --wait; then own gate2 via pilot integrate --trial (Verdict line per slice, Gate line). After release: deck-store-speed itm_07f8cadfe11a (integrate S1 851b50aa on tip 73dd9754, then S2).",
+  "updatedAt": "2026-12-03T04:32:00.802Z",
   "friction": [
     {
       "agent": "architect",
@@ -40,6 +46,56 @@
       "kind": "drain",
       "what": "five deck questions closed on their 20-min default while the user was away or on other threads",
       "size": 5
+    },
+    {
+      "agent": "problem-analyst",
+      "what": "deck items and classifier.log readable only by hand-parsing the 7 MB deck.json; no pilot read for a list of items",
+      "evidence": "analyst report, logbook-blocked-steps.md"
+    },
+    {
+      "agent": "problem-analyst",
+      "what": "blocked-steps design §3 recorded batching as 'not ours to fix', hiding that hooks/deck-author.js causes it",
+      "evidence": "117 of 906 calls after a deck call voided vs 0 of 229 before"
+    },
+    {
+      "agent": "implementer",
+      "what": "bench and gate run in the background, waited on with repeated 2-minute wait-for calls",
+      "evidence": "three waits for the bench alone"
+    },
+    {
+      "agent": "implementer",
+      "what": "a hook refuses sed -i; edits redone with Edit",
+      "evidence": "one round trip"
+    },
+    {
+      "agent": "implementer",
+      "what": "gate log says 'deferred: selection is 38313 characters of argv, over 24000' yet selected 66 files and passed; unclear what was deferred",
+      "evidence": "pilot test --scope slice --since origin/feat/wait-notices"
+    },
+    {
+      "agent": "implementer",
+      "what": "slice L3 ('entry stays at count 0') conflicts with the Prohibited line on quietAt",
+      "evidence": "separate releasing map at deck/agents.mjs:266"
+    }
+  ],
+  "tests": [
+    {
+      "where": "implementer",
+      "branch": "slice/wait-notices-s1",
+      "sha": "82c43f22d8478082082a1aab81a40ed70dd5fd0c",
+      "scope": "selected 66 of 734 test files since 341f34c; deferred: scripts/bench-deck.mjs reaches no test, selection is 38313 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 0.61,
+      "at": "2026-12-03T04:25:23.852Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/wait-notices-s1",
+      "sha": "61bf3f322056ae7c5b315172658f495c51bd653a",
+      "scope": "selected 66 of 734 test files since 341f34c; deferred: scripts/bench-deck.mjs reaches no test, selection is 38313 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 0.62,
+      "at": "2026-12-03T04:31:14.566Z"
     }
   ]
 }
