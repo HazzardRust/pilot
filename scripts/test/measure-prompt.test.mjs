@@ -222,13 +222,14 @@ test('the command prints the table, and --json prints the rows', (t) => {
 // opportunity-analyst fix round (2026-12-03) raised it from 12610.5 to the measured 12647.25 (spec 1; L2, L3): the analyst paragraph names the `case:` message, checks the span from the first entry and the `## Decide` estimates, and fences the causes as a headed block, 36.75.
 // opportunity-analyst QA fix (2026-12-03) raised it from 12647.25 to the measured 12654 (spec 3; R1): the brief gives the opportunity analyst a logbook path of its own in the scratchpad, 6.75.
 // author-passthrough S2 (2026-12-03) raised it from 12654 to the measured 12712.5 (spec 2; L3, L4, A1): the line naming `author: "pilot:pilot"`, 12, and the AUTHOR description on its six deck tools, 46.5, measured from 12469.25, 57.75.
+// process-records S1 (2026-12-04) raised it from 12712.5 to the measured 12718 (spec 1): the `qa` field on deck_status, `{branch, worktree, url, dir?, pid?, command?}`, 5.5 over the old pin, after the description was cut to the field list from 12744.25.
 test('the pilot pin holds at its new number', async (t) => {
   const home = fs.mkdtempSync(path.join(os.tmpdir(), 'pilot-share-'));
   t.after(() => fs.rmSync(home, { recursive: true, force: true }));
   const rows = await measure({ root: ROOT, home });
   const pilot = rows.find((row) => row.agent === 'pilot');
   const own = (pilot.definition + pilot.skills + pilot.tools) / 4;
-  assert.ok(own <= 12712.5, `pilot's own share is ${own} tokens, over its 12712.5`);
+  assert.ok(own <= 12718, `pilot's own share is ${own} tokens, over its 12718`);
 });
 
 // research-first S1 raised the explorer's from 2209 to the measured 2409 (L5): `## A research brief` cost 200.5 (2208.5 to 2409), 41 of it the security-review sentence on fetched pages and queries.
@@ -273,11 +274,12 @@ test("the explorer's own share stays at or under its pin", async (t) => {
 // api-design-skill fix (2026-12-02) raised the architect's from 10800 to the measured 10805.5 (F1): the read path takes `${CLAUDE_PLUGIN_ROOT}/`, 5.5.
 // red-tip-fix S2 (2026-12-03) raised the architect's from 10805.5 to the measured 10827 (spec 5): step 2 runs `pilot test --since <remote>/<base>` before its push, and the routine red's Bash names `pilot test`, 21.5.
 // author-passthrough S2 (2026-12-03) raised the architect's from 10827 to the measured 10880.25 (spec 2; L3, L4, A1): the sentence naming `author: "pilot:pilot-architect"`, 14.5, and the AUTHOR description on its five deck tools, 38.75, 53.25.
+// process-records S1 (2026-12-04) raised the architect's from 10880.25 to the measured 10885.75 (spec 1): the `qa` field on deck_status, 5.5 over the old pin, after the description was cut to the field list from 10912.
 test("the architect's own share stays at or under its pin", async (t) => {
   const home = fs.mkdtempSync(path.join(os.tmpdir(), 'share-'));
   t.after(() => fs.rmSync(home, { recursive: true, force: true }));
   const rows = await measure({ root: ROOT, home });
   const row = rows.find((row) => row.agent === 'pilot-architect');
   const own = (row.definition + row.skills + row.tools) / 4;
-  assert.ok(own <= 10880.25, `pilot-architect's own share is ${own} tokens, over its 10880.25`);
+  assert.ok(own <= 10885.75, `pilot-architect's own share is ${own} tokens, over its 10885.75`);
 });
