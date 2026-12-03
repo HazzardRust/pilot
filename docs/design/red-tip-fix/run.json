@@ -20,8 +20,8 @@
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-red-tip-fix-s2"
     }
   ],
-  "next": "Checks green at b1a699b. Integrating S1 (08f04f94) into feat/red-tip-fix; then pilot checks on its sha, integrate --trial, post gate2 (Verdict per slice, Gate line) naming two gaps: sha not bound to tip (S2), imported helper unpinned (S1, L5). Base now hazzardrust-pilot.",
-  "updatedAt": "2026-12-03T02:51:19.812Z",
+  "next": "gate2 itm_87776734a6e7 (161a9857, checks green, trial clean) awaits the user's Sign off; on press spawn pilot-lander with the gate2 id. Not yet on either named gap (sha not bound to tip; imported helper unpinned) = an added slice. Rune itm_3dddd587846b holds the co-pilot lane again, co-pilot aefdef97186a0da5c on its fix round.",
+  "updatedAt": "2026-12-03T03:14:41.977Z",
   "friction": [
     {
       "kind": "drain",
@@ -154,6 +154,15 @@
       "exit": 0,
       "minutes": 9.45,
       "at": "2026-12-03T02:31:02.134Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/red-tip-fix",
+      "sha": "b1a699b1b6c47a1ea31cb2afa8199a77526a51cb",
+      "scope": "selected 202 of 735 test files since b1a699b",
+      "exit": 0,
+      "minutes": 5.37,
+      "at": "2026-12-03T02:56:54.640Z"
     }
   ]
 }
