@@ -24,8 +24,8 @@ const { callTool } = await import('../server.mjs');
 
 const git = (cwd, ...args) => execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
 const ARTEFACT = 'docs/design/x/architecture.md';
-// The selection `pilot test --since` runs: green, and quick.
-const PACKAGE = `${JSON.stringify({ name: 'x', private: true, scripts: { test: 'node -e 0', 'test:changed': 'node -e 0' } })}\n`;
+// The selection `pilot test --since` runs: green, and quick; `--` hands npm's `--since=<sha>` to the script, not to node.
+const PACKAGE = `${JSON.stringify({ name: 'x', private: true, scripts: { test: 'node -e 0', 'test:changed': 'node -e 0 --' } })}\n`;
 
 /** A clone on `design/x`, one docs commit off `pilot`, which holds a package.json unless `npm` is false. */
 function scratch(t, { npm = true } = {}) {
