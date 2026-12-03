@@ -220,13 +220,14 @@ test('the command prints the table, and --json prints the rows', (t) => {
 // opportunity-analyst S3 (2026-12-03) raised it from 12470 to the measured 12488.25 (spec 3, L1): the Agent(...) entry and the Models row of the opportunity analyst, 18.25.
 // opportunity-analyst S4 (2026-12-03) raised it from 12488.25 to the measured 12610.5 (spec 1; L2, L3): the analyst paragraph checks a `handover:` against the logbook it briefed and spawns the opportunity analyst with the case, its causes fenced as evidence, 122.25.
 // opportunity-analyst fix round (2026-12-03) raised it from 12610.5 to the measured 12647.25 (spec 1; L2, L3): the analyst paragraph names the `case:` message, checks the span from the first entry and the `## Decide` estimates, and fences the causes as a headed block, 36.75.
+// opportunity-analyst QA fix (2026-12-03) raised it from 12647.25 to the measured 12654 (spec 3; R1): the brief gives the opportunity analyst a logbook path of its own in the scratchpad, 6.75.
 test('the pilot pin holds at its new number', async (t) => {
   const home = fs.mkdtempSync(path.join(os.tmpdir(), 'pilot-share-'));
   t.after(() => fs.rmSync(home, { recursive: true, force: true }));
   const rows = await measure({ root: ROOT, home });
   const pilot = rows.find((row) => row.agent === 'pilot');
   const own = (pilot.definition + pilot.skills + pilot.tools) / 4;
-  assert.ok(own <= 12647.25, `pilot's own share is ${own} tokens, over its 12647.25`);
+  assert.ok(own <= 12654, `pilot's own share is ${own} tokens, over its 12654`);
 });
 
 // research-first S1 raised the explorer's from 2209 to the measured 2409 (L5): `## A research brief` cost 200.5 (2208.5 to 2409), 41 of it the security-review sentence on fetched pages and queries.

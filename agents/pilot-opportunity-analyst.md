@@ -112,7 +112,7 @@ your state thread and the problem analysis's, and wait on it as above.
 
 - **Change**: revise the table from the reply ("only rows 1, 3" keeps those rows)
   and post it again as a new proposal; resolve the old one naming the new id.
-- **Yes**: post one `ticket` per row, in the table's order, by
+- **Yes**: post one `ticket` per row whose When is `now`, in the table's order, by
   `ticket-making`'s `## The body`: the row's Kind and Rooted-in cell, its spec
   lines numbered `1.`, `2.`, … each with its evidence in `*italics*` on the
   number's own line (the after bar among them; the deck refuses a numbered line
