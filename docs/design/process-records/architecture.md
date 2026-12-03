@@ -77,8 +77,11 @@ deck's URL, and in practice not even that (audit F5). The Rune co-pilot hit F5 l
 ## 6. Assumed decisions
 
 - **A1** *assumed*: QA sends a `qa refs:` line and its addressee (co-pilot, or the pilot) writes it with `deck_status`. Tradeoff: one relay hop and a clause in `pilot.md`, raising the pilot pin. Rejected: granting QA `deck_status`, which breaks "the pilot owns the table" and needs a run QA has not got.
+  Verdict: stands — QA has no deck_status today and the queue's itm_ddbd9b006a99 keeps author stamping per agent; one writer per record
 - **A2** *assumed*: `dir`, `pid`, `command` are optional on write. Tradeoff: a writer can omit them; prose and the pin carry the rule. Rejected: required, which refuses every older `run.json` as a scratch seed (`deck/scratch.mjs:56`).
+  Verdict: stands — 172 of 173 existing run.json carry no qa refs and must still seed
 - **A3** *assumed*: `command` must read `pilot deck --scratch` followed only by its own flags and values, no `;&|$\`<>` or newline. Tradeoff: a hand-typed variant is refused. Rejected: free text, which a resumed QA would execute from a file anyone with the worktree can edit.
+  Verdict: stands — a resumed QA executes the recorded command, so it is validated at the write
 
 ## 7. Out of scope
 
