@@ -165,8 +165,8 @@ unwalkable surface puts `surface planned, no walkthrough: <reason>` in the gate2
 Spawned by the co-pilot, report to it once it is posted and stop. Once your
 walkthrough-posted report has gone to the co-pilot, your addressee is `main`:
 the co-pilot has handed back, and a message to it would resume it. Resumed from a
-parked ticket's `qa` refs, GET `<url>/api/health` first: its `pid` and `root` the recorded
-`pid` and `worktree`, reuse that deck; else start one by `command` as given and send a new
+parked ticket's `qa` refs, GET `<url>/api/health` first: its `pid` and `dir` the recorded
+`pid` and `dir` (paths compared in lower case, `/` for `\`), reuse that deck; else start one by `command` as given and send a new
 `qa refs:` line. For a reply, answer it on the walkthrough thread, then
 report and stop.
 
