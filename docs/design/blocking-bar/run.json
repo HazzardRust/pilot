@@ -33,7 +33,7 @@
     },
     {
       "slice": "S4",
-      "state": "integrated",
+      "state": "integrated fdc0b0a",
       "after": [
         "S2"
       ],
@@ -42,7 +42,7 @@
     },
     {
       "slice": "blocking-bar",
-      "state": "implementing",
+      "state": "fixing",
       "after": [
         "S1",
         "S2",
@@ -57,17 +57,36 @@
       "state": "integrated",
       "branch": "slice/blocking-bar-s5",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-blocking-bar-s5"
+    },
+    {
+      "slice": "fix round",
+      "state": "integrated",
+      "after": [
+        "S4"
+      ],
+      "branch": "slice/blocking-bar-fix",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-blocking-bar-fix"
     }
   ],
   "findings": [
     {
       "source": "security",
+      "decision": "kept",
+      "what": "SEC-F1 request changes — question-shape.mjs:62 barGaps exempts any Blocked: title, so a stamped agent can dress a costly question as a blocked step the deck skips at 20 min; exemption narrowed to author pilot:pilot (pilot.md:180's poster; the hook is unstamped), test added"
+    },
+    {
+      "source": "security",
       "decision": "dropped",
-      "what": "S2-sec-1 request changes — a Blocked: title skips the bar so a ticketed blocking question with no recommended is stored: does not hold, deck/store-core.mjs:558-559 refuses a blocking question with no recommended, and S1's gap refuses one recommending anything but Skip it; implementer probed both refusals"
+      "what": "SEC-F2 low — an unstamped HTTP poster can post a Blocked: step: the intended hook path, its answer is only Skip it; no change"
+    },
+    {
+      "source": "qa",
+      "decision": "dropped",
+      "what": "QA-O1 observation — daemon yield timer did not fire on the scratch deck after postedAt was edited in the store; pure yieldsDue correct; setup artefact, not chased"
     }
   ],
-  "next": "S3 checks green at bc49942; integrating S4 0bd1d14; then evidence, fundamentalist, QA",
-  "updatedAt": "2026-12-03T20:03:34.992Z",
+  "next": "re-integrating fix round fbdeb85; then checks, base check, send QA the tip",
+  "updatedAt": "2026-12-03T20:46:22.393Z",
   "friction": [
     {
       "agent": "architect",
@@ -148,8 +167,32 @@
       "agent": "pilot-implementer",
       "what": "S4: fact sheet spawn for a 2-line prose slice returned nothing one Grep had not",
       "evidence": "S4 report friction row"
+    },
+    {
+      "agent": "pilot-fundamentalist",
+      "what": "duplication check (npx --yes jscpd) denied by the auto-mode classifier; knip has no config so 1156 lines had to be judged by hand; mutation left 5 mutants over budget",
+      "evidence": "fundamentalist report Tools and Friction"
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "chrome-devtools MCP not loaded, QA wrote its own CDP driver; pilot deck --help started the deck viewer against the live deck; the tool route takes no postedAt so backdating edits the store and hides the yield timer",
+      "evidence": "QA read-only report friction and pushback rows"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "fix round: sed -i on a tracked file blocked by the hook; Edit refused an unread file; an Edit slip in BAR_CLASSES spacing caught by the reviewer",
+      "evidence": "fix-round report friction row"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "fix round passed its deferred selection but merged red at integrate on the glossary term-count pin (109 -> 114) after adding GLOSSARY.md terms; one more round",
+      "evidence": "integrate log 20261203T203643948Z; fix fbdeb854"
     }
   ],
+  "principles": {
+    "ran": true,
+    "at": "fdc0b0a2"
+  },
   "tests": [
     {
       "where": "implementer",
@@ -249,6 +292,33 @@
       "exit": 0,
       "minutes": 8.85,
       "at": "2026-12-03T19:44:12.173Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/blocking-bar",
+      "sha": "bc499420538fef7cf543b118dc0291b0fadb5705",
+      "scope": "selected 119 of 743 test files since bc49942",
+      "exit": 0,
+      "minutes": 2.01,
+      "at": "2026-12-03T20:05:43.524Z"
+    },
+    {
+      "where": "qa",
+      "branch": "qa/blocking-bar",
+      "sha": "fdc0b0a2f95de8fd1e7cb3fb99f0f1b01acb7aba",
+      "scope": "full suite: selection is 43933 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 13.31,
+      "at": "2026-12-03T20:20:31.563Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/blocking-bar",
+      "sha": "fdc0b0a2f95de8fd1e7cb3fb99f0f1b01acb7aba",
+      "scope": "full suite: selection is 45376 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 8.91,
+      "at": "2026-12-03T20:45:38.288Z"
     }
   ]
 }
