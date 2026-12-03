@@ -392,9 +392,10 @@ function loopbackUrl(field, value) {
 
 /**
  * The one command a resumed QA may run from the record (process-records A3): the scratch start and its
- * own flags, each with one value free of whitespace, shell metacharacters and a leading dash.
+ * own flags, a port of digits and a seed path of an allow-listed alphabet with no leading dash, so no
+ * Bash or PowerShell expansion (`$( )`, `( )`, `@( )`, `{a,b}`, globs, quotes) survives (security review).
  */
-const SCRATCH_COMMAND = /^pilot deck --scratch(?: --(?:port|seed-run|seed-store) [^\s;&|$`<>\-][^\s;&|$`<>]*)*$/;
+const SCRATCH_COMMAND = /^pilot deck --scratch(?: --port \d{1,5}| --seed-(?:run|store) [\w.:\\/][\w.:\\/-]*)*$/;
 
 /** QA's refs (ticket-states spec 19, process-records spec 4): branch, worktree, url, and its scratch deck's dir, pid and command. */
 const QA_REFS = {

@@ -87,7 +87,8 @@ test('bad refs are refused by name', () => {
   );
   for (const pid of [0, -1, 1.5, '12']) refused({ pid }, 'qa.pid');
   refused({ dir: 'relative/scratch' }, 'qa.dir');
-  for (const command of ['rm -rf x', 'pilot deck --scratch; calc', 'pilot deck --scratch\ncalc', 'pilot deck --scratch --port $(calc)', 'pilot deck --scratch --open x', 'pilot deck --scratch --port']) {
+  for (const command of ['rm -rf x', 'pilot deck --scratch; calc', 'pilot deck --scratch\ncalc', 'pilot deck --scratch --port $(calc)', 'pilot deck --scratch --open x', 'pilot deck --scratch --port',
+    'pilot deck --scratch --seed-run (calc)', 'pilot deck --scratch --seed-run @(calc)', 'pilot deck --scratch --port {1,--seed-store}', 'pilot deck --scratch --port 44a5']) {
     refused({ command }, 'qa.command');
   }
 });
