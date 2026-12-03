@@ -38,6 +38,7 @@ const CREW = [
   'pilot-qa',
   'pilot-teacher',
   'pilot-problem-analyst',
+  'pilot-opportunity-analyst',
 ];
 
 /** Slice 8's toolbox: the children a crew agent is allowed to spawn. */
@@ -122,10 +123,11 @@ function spawnableTypes(name = 'pilot') {
 /**
  * The `pilot:<name>` addresses a file names as a child. `claude --agent pilot:pilot` is
  * how a human starts the pilot — a CLI flag, not an Agent-tool address — so it is not
- * a spawn and the pilot is never its own child.
+ * a spawn and the pilot is never its own child. Nor is the `author: "pilot:<name>"` an
+ * agent passes on its deck calls (author-passthrough S2): that names the agent itself.
  */
 function childAddressesIn(source) {
-  const spawns = source.replace(/--agent pilot:pilot/g, '');
+  const spawns = source.replace(/--agent pilot:pilot/g, '').replace(/author: "pilot:[a-z0-9-]+"/g, '');
   return [...spawns.matchAll(/\bpilot:([a-z][a-z0-9-]*)\b/g)].map(([, named]) => named);
 }
 
@@ -244,6 +246,20 @@ test('the problem analyst preloads problem-analysis and spawns only its four rea
   // `Skill` silently withholds (QA saw 0 Skill calls in 3 live runs).
   const tools = fieldOf(analyst, 'tools').split(',').map((entry) => entry.trim());
   assert.ok(tools.includes('Skill'), 'agents/pilot-problem-analyst.md must grant the Skill tool');
+});
+
+// opportunity-analyst S3 (spec 3, L1, L7): the opportunity analyst preloads its own method and
+// spawns the same four read-only children; it loads problem-analysis for its logbook by Skill.
+test('the opportunity analyst preloads opportunity-analysis and spawns only its four read-only children', () => {
+  const analyst = agentSource('pilot-opportunity-analyst');
+  assert.equal(fieldOf(analyst, 'model'), 'opus');
+  assert.match(fieldOf(analyst, 'skills') ?? '', /\bopportunity-analysis\b/);
+  assert.deepEqual(
+    spawnableTypes('pilot-opportunity-analyst').sort(),
+    ['Explore', 'pilot:code-explorer', 'pilot:docs-lookup', 'pilot:pilot-explorer'],
+  );
+  const tools = fieldOf(analyst, 'tools').split(',').map((entry) => entry.trim());
+  assert.ok(tools.includes('Skill'), 'agents/pilot-opportunity-analyst.md must grant the Skill tool');
 });
 
 // debugging-workflow Gate 2 finds: when every cause fails the IS / IS NOT table twice, the

@@ -41,3 +41,9 @@ Each change to `GLOSSARY.md`, one row per term added, changed or removed, with t
 | 2026-12-02 | fundamentalist-evidence | added | Baseline-red file |
 | 2026-12-02 | fundamentalist-evidence | added | Principles record |
 | 2026-12-02 | fundamentalist-evidence | added | Finding line |
+| 2026-12-03 | opportunity-analyst | changed | Crew |
+| 2026-12-03 | opportunity-analyst | changed | Confirmed cause |
+| 2026-12-03 | opportunity-analyst | added | Case |
+| 2026-12-03 | opportunity-analyst | added | Opportunity |
+| 2026-12-03 | opportunity-analyst | added | Rung |
+| 2026-12-03 | opportunity-analyst | added | Latent gain |

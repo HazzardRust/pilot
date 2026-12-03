@@ -1,0 +1,4 @@
+{"type":"assistant","timestamp":"2026-11-30T03:00:00.000Z","sessionId":"s-before","message":{"id":"msg_before_1","role":"assistant","content":[{"type":"tool_use","id":"tu_b1","name":"Bash","input":{"command":"git log -1"}}]}}
+{"type":"assistant","timestamp":"2026-11-30T03:00:00.100Z","sessionId":"s-before","message":{"id":"msg_before_1","role":"assistant","content":[{"type":"tool_use","id":"tu_b2","name":"mcp__plugin_pilot_deck__deck_reply","input":{"id":"itm_demo","text":"done"}}]}}
+{"type":"user","timestamp":"2026-11-30T03:00:01.000Z","sessionId":"s-before","message":{"role":"user","content":[{"tool_use_id":"tu_b1","type":"tool_result","content":"abc123 a commit","is_error":false}]}}
+{"type":"user","timestamp":"2026-11-30T03:00:01.100Z","sessionId":"s-before","message":{"role":"user","content":[{"tool_use_id":"tu_b2","type":"tool_result","content":[{"type":"text","text":"replied"}]}]}}

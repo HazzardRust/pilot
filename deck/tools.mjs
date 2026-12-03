@@ -128,7 +128,7 @@ export const MAX_QUESTION_CHARS = 1200;
  * call it stamps, over whatever the agent put here (L1, L2, ADR 0027). On a read or a
  * wait it names the owner kind that is asking (ADR 0041).
  */
-const AUTHOR = { type: 'string', description: 'set by the plugin' };
+const AUTHOR = { type: 'string', description: 'pilot:<your agent name>, as your definition says' };
 
 /**
  * Every word below is paid on every turn of every agent granted the tool (spec 9 of

@@ -158,7 +158,7 @@ fn date_newest_first_is_the_default() {
 }
 
 /// `PILOT_DECK_DIR` pointed at a fresh scratch dir while held, so a press saves the prefs there and
-/// never in the user's store; dropped, even by a failed assertion, it unsets the var and removes the dir.
+/// never in the user's store; dropped, even by a failed assertion, it points the var back at no deck and removes the dir.
 pub(crate) struct ScratchPrefs {
     pub dir: std::path::PathBuf,
     _held: std::sync::MutexGuard<'static, ()>,
@@ -177,8 +177,8 @@ impl ScratchPrefs {
 
 impl Drop for ScratchPrefs {
     fn drop(&mut self) {
-        // SAFETY: `ENV` is still held; it is released after this, as the field drops.
-        unsafe { std::env::remove_var("PILOT_DECK_DIR") };
+        // `ENV` is still held; it is released after this, as the field drops.
+        crate::support::reset_deck_env();
         let _ = std::fs::remove_dir_all(&self.dir);
     }
 }

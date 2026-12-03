@@ -35,7 +35,7 @@ const FACADES = {
     'gate2Blockers', 'handsTo', 'holdsGates', 'inHandOf', 'isAnswered', 'isBehind', 'isBlocking', 'isChainHandoff', 'isGate', 'isKnownKind', 'isLanding', 'isOpen', 'isPaused',
     'isQueued', 'isRecord', 'isShortPath', 'isStanding', 'isUnacknowledged', 'laneOfState', 'lastSaid', 'lastSaidAt', 'livePhaseOf', 'liveTicketOf',
     'mergeDecisionOf', 'messagesOf', 'newestSaidFirst', 'nextTicketOf', 'noteFor', 'noticesOf',
-    'openQuestionsOf', 'ownerOf', 'pausedOn', 'pilotWrites', 'replyPrompt', 'repoKey', 'sameRepo', 'specFor', 'standingOf',
+    'openQuestionsOf', 'ownerOf', 'pausedOn', 'pilotWrites', 'pressLock', 'replyPrompt', 'repoKey', 'sameRepo', 'specFor', 'standingOf',
     'stateOf', 'stepParts', 'switchOf', 'threadState', 'ticketQueueOf', 'ticketWornBy', 'unansweredBlockers', 'waiterKind', 'waitingOn',
   ],
   'store.mjs': [

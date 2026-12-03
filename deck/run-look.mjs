@@ -237,7 +237,7 @@ function foreignPost(pid, at) {
   return newest;
 }
 
-async function turn(repo, pid, { read, now }) {
+async function turn(repo, pid, { read, now, clock }) {
   const posted = postedBy(pid); // asked first: a session that posted nothing reads nothing
   const at = now();
   if (!posted) {
@@ -246,7 +246,7 @@ async function turn(repo, pid, { read, now }) {
     return noClear(pid, `this session posted no hand-off; session ${other.pid} posted one ${Math.round((at - other.mtimeMs) / 60_000)} min ago`);
   }
   if (at - clearedAt(repo) < CLEAR_COOLDOWN_MS) return noClear(pid, 'cleared less than 5 minutes ago'); // asked before the deck
-  const readStarted = now();
+  const readStarted = clock(); // monotonic, like the abort's timer: the wall clock can read the same wait a ms short
   let items;
   try {
     items = await read();
@@ -255,7 +255,7 @@ async function turn(repo, pid, { read, now }) {
     // is a legacy number); a plain Error says its message.
     const code = cause?.cause?.code ?? cause?.code;
     const what = typeof code === 'string' ? code : cause?.name && cause.name !== 'Error' ? cause.name : cause?.message ?? cause;
-    return noClear(pid, `the deck did not answer: ${what} after ${now() - readStarted} ms`);
+    return noClear(pid, `the deck did not answer: ${what} after ${Math.ceil(clock() - readStarted)} ms`);
   }
   const handoff = pickup(items, repo);
   if (!handoff) return noClear(pid, `${posted} was closed before the turn ended`);
@@ -408,13 +408,13 @@ async function start(repo, pid) {
  * does not set it for a mod's process, so there it is only ever inherited from an outer session (F15).
  */
 export async function look(op, args = {}, deps = {}) {
-  const { read = openItems, now = Date.now, ppid = process.ppid, settleMs = SETTLE_MS, wakes = recordWakes } = deps;
+  const { read = openItems, now = Date.now, clock = () => performance.now(), ppid = process.ppid, settleMs = SETTLE_MS, wakes = recordWakes } = deps;
   const repo = args.repo ?? listeningRepo(process.cwd());
   const pid = ppid;
   if (op === 'start') return start(repo, pid);
   if (op === 'turn') {
     // The read's own failure is already logged inside `turn`; a throw that gets here is from anywhere else in it.
-    return turn(repo, pid, { read: deps.read ?? (() => openItems({ timeoutMs: TURN_READ_TIMEOUT_MS })), now }).catch((cause) =>
+    return turn(repo, pid, { read: deps.read ?? (() => openItems({ timeoutMs: TURN_READ_TIMEOUT_MS })), now, clock }).catch((cause) =>
       noClear(pid, `the look threw: ${cause?.name ?? 'Error'}: ${String(cause?.message ?? cause).replace(/\s*\n\s*/g, ' ')}`));
   }
   if (op === 'failed') return failed(args.op, args.why);

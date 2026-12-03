@@ -172,9 +172,8 @@ export function lanesFrom(items, repo, { switching, coPilot, crewSeenAt, now = D
   };
 }
 
-/** `lanesFrom` on the store as it stands, in one read: its items, `repo`'s switch record and its co-pilot. */
-export function lanesOf(repo) {
-  const deck = readDeck();
+/** `lanesFrom` on the store as it stands, in one read (or on `deck`, the record answer's): its items, `repo`'s switch record and its co-pilot. */
+export function lanesOf(repo, deck = readDeck()) {
   const entry = storedCoPilot(deck, repo);
   const coPilot = entry ? { ticket: entry.ticket, live: isLiveCoPilot(deck, entry) } : null;
   return lanesFrom(deck.items, repo, { switching: switchesOf(deck, repo).lanes, coPilot, crewSeenAt: crewSeenAt(repo), now: Date.now() });

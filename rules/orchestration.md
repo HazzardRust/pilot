@@ -68,7 +68,7 @@ Parallelism is welcome. The middle ground is a ceiling on count and a rule about
   chosen by language, with a second only
   when the slice touches auth, user input or SQL.
 - **Per-agent child budgets.** Up to: an architect six researchers, an
-  implementer five, QA three, a problem analyst three explorers, a
+  implementer five, QA three, each analyst three explorers, a
   fundamentalist one (its evidence runner), an explorer none. A co-pilot holds the implementer, the fundamentalist, QA and
   the reviewers, all within the `yellow` half of `pilot budget`, itself
   included. Helpers do not spawn. The main session's `Agent(...)` type list is

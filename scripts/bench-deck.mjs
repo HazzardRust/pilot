@@ -9,6 +9,21 @@
  *   node scripts/bench-deck.mjs --press [--presses 10] [--gap 2500] --store <deck.json> [--root <tree>]
  *   -> per client press-to-refreshed median/max <ms>  health max <ms>  parses/press main=<n>
  *   -> health per press <ms each>  max over presses 2-N <ms>
+ *   node scripts/bench-deck.mjs --record --repo <dir> --store <deck.json> [--root <tree>]
+ *   -> record median <ms>  health max <ms>  (30 s: record every 2 s, health every 100 ms)
+ *
+ * `--record` (deck-store-speed spec 6) replaces the runs: for 30 s, `GET /api/record?repo=<dir>` every 2 s (the next
+ * starting at once if one ran over) while `/api/health` is pinged every 100 ms; no write is made, so a tree that
+ * shares one parse across record asks reads the store once.
+ *
+ *   node scripts/bench-deck.mjs --crew [--agents 5] [--polls 16] --store <deck.json> [--root <tree>]
+ *   -> crew agents <n> notices <n>  polls <n> notices <n>   (from /api/health notices)
+ *
+ * `--crew` (wait-notices spec 1, 2) counts what a waiting crew costs the pages, off the daemon's own tally and
+ * with no parked waits. The agents phase: `--agents` heartbeats a second apart at 0, 120 and 240 s, as agents
+ * waiting in 2-minute rounds call a tool, counted as `roster-*` notices up to 1 s after the last. The polls
+ * phase: `--polls` 2 s `deck_wait`s one after another, each re-held 1 s after it returns, counted as `wait-*`
+ * notices up to 11 s after the last return, past the release grace. It runs about 5 minutes.
  *
  * `--press` (press-read-once spec 2, 3) replaces the runs: four clients, each on its own `/events` stream as an open
  * view holds one (the Rune thread view, the Rune home view, page `/` and page `/thread/<chat>`), refetch on every
@@ -70,27 +85,33 @@ fs.openSync = function (file, flags, ...rest) {
 };`;
 
 function argsOf(argv) {
-  const given = { waits: 5, runs: 5, clients: 0, root: THIS_TREE, press: false, presses: 10, gap: 2500 };
+  const given = { waits: 5, runs: 5, clients: 0, root: THIS_TREE, press: false, record: false, presses: 10, gap: 2500, crew: false, agents: 5, polls: 16 };
   for (let at = 0; at < argv.length; at += 2) {
     const [flag, value] = [argv[at], argv[at + 1]];
-    if (flag === '--press') {
-      given.press = true;
+    if (flag === '--press' || flag === '--record' || flag === '--crew') {
+      given[flag.slice(2)] = true;
       at -= 1; // a switch: it takes no value
       continue;
     }
     if (value === undefined) throw new Error(`${flag} takes a value`);
-    if (flag === '--store' || flag === '--root') given[flag.slice(2)] = value;
-    else if (['--waits', '--runs', '--clients', '--presses', '--gap'].includes(flag)) given[flag.slice(2)] = Number(value);
+    if (flag === '--store' || flag === '--root' || flag === '--repo') given[flag.slice(2)] = value;
+    else if (['--waits', '--runs', '--clients', '--presses', '--gap', '--agents', '--polls'].includes(flag)) given[flag.slice(2)] = Number(value);
     else throw new Error(`unknown flag ${flag}`);
+  }
+  const modes = ['press', 'record', 'crew'].filter((mode) => given[mode]);
+  if (modes.length > 1) throw new Error(`${modes.map((mode) => `--${mode}`).join(' and ')} are separate benches: pick one`);
+  if (!Number.isInteger(given.agents) || given.agents < 1 || given.agents > 50 || !Number.isInteger(given.polls) || given.polls < 1 || given.polls > 100) {
+    throw new Error('--agents is a whole number from 1 to 50 and --polls from 1 to 100');
   }
   if (!Number.isInteger(given.presses) || given.presses < 1 || !Number.isInteger(given.gap) || given.gap < 0) {
     throw new Error('--presses is a whole number from 1 and --gap a whole number of ms from 0');
   }
-  if (typeof given.store !== 'string') throw new Error('usage: node scripts/bench-deck.mjs --store <deck.json> [--waits 5] [--runs 5] [--clients 20] [--press [--presses 10] [--gap 2500]] [--root <tree>]');
+  if (typeof given.store !== 'string') throw new Error('usage: node scripts/bench-deck.mjs --store <deck.json> [--waits 5] [--runs 5] [--clients 20] [--press [--presses 10] [--gap 2500]] [--crew [--agents 5] [--polls 16]] [--record --repo <dir>] [--root <tree>]');
   if (!Number.isInteger(given.waits) || given.waits < 0 || !Number.isInteger(given.runs) || given.runs < 1) {
     throw new Error('--waits is a whole number from 0 and --runs from 1');
   }
   if (!Number.isInteger(given.clients) || given.clients < 0 || given.clients > 200) throw new Error('--clients is a whole number from 0 to 200');
+  if (given.record && typeof given.repo !== 'string') throw new Error('--record asks for the record of --repo <dir>');
   // --root names a pilot checkout; only its deck/daemon.mjs is run, as a file, never through a shell.
   given.daemon = path.join(path.resolve(given.root), 'deck', 'daemon.mjs');
   if (!fs.statSync(given.daemon, { throwIfNoEntry: false })?.isFile()) throw new Error(`--root ${given.root} holds no deck/daemon.mjs`);
@@ -171,6 +192,46 @@ async function underLoad(base, headers, clients) {
     rss = Math.max(rss, reading.rss);
   }
   return { rate: median(rates), health, unauthorised, rss };
+}
+
+/** The daemon's notices so far, summed over the sources whose names start with `prefix`. */
+async function noticesFrom(base, prefix) {
+  const response = await fetch(`${base}/api/health`, { signal: AbortSignal.timeout(30_000) });
+  if (!response.ok) throw new Error(`/api/health answered ${response.status}`);
+  const { notices } = await response.json();
+  return Object.entries(notices ?? {}).reduce((sum, [source, { sent }]) => (source.startsWith(prefix) ? sum + sent : sum), 0);
+}
+
+/** The `--crew` mode: a crew beating in 2-minute rounds, then a wait re-polled, each counted off the tally. */
+async function crewBench(base, headers, dir, { agents, polls }) {
+  const json = { ...headers, 'content-type': 'application/json' };
+  const post = async (url, body) => {
+    const response = await fetch(url, { method: 'POST', headers: json, body: JSON.stringify(body), signal: AbortSignal.timeout(30_000) });
+    await response.arrayBuffer();
+    if (response.status >= 400) throw new Error(`${url} answered ${response.status}`);
+  };
+  const crewRepo = path.join(dir, 'crew-repo');
+  const started = performance.now();
+  const at = (ms) => sleep(Math.max(ms - (performance.now() - started), 0));
+
+  const rosterBefore = await noticesFrom(base, 'roster-');
+  for (const round of [0, 120_000, 240_000]) {
+    for (let agent = 0; agent < agents; agent += 1) {
+      await at(round + agent * 1000);
+      await post(`${base}/api/agents`, { agentId: `crew${agent}`, agentType: 'pilot:pilot-implementer', cwd: crewRepo });
+    }
+  }
+  await sleep(1000);
+  const rosterSent = (await noticesFrom(base, 'roster-')) - rosterBefore;
+
+  const waitBefore = await noticesFrom(base, 'wait-');
+  for (let poll = 0; poll < polls; poll += 1) {
+    if (poll > 0) await sleep(1000);
+    await post(`${base}/api/tool`, { name: 'deck_wait', arguments: { author: 'qa', repo: path.join(dir, 'poll-repo'), untaken: true, timeout: 2000 } });
+  }
+  await sleep(11_000);
+  const waitSent = (await noticesFrom(base, 'wait-')) - waitBefore;
+  console.log(`crew agents ${agents} notices ${rosterSent}  polls ${polls} notices ${waitSent}   (from /api/health notices)`);
 }
 
 /** The `--press` mode: four refetching clients, `presses` replies `gap` ms apart, health pinged throughout. */
@@ -283,8 +344,49 @@ async function pressBench(base, headers, chat, parses, hangups, { presses, gap }
   console.log(`notices ${JSON.stringify(notices ?? {})}`);
 }
 
+/** The `--record` mode: `GET /api/record?repo=` every 2 s for 30 s, `/api/health` every 100 ms beside it. */
+async function recordBench(base, headers, repo, parses) {
+  const [seconds, every, ping] = [30, 2000, 100];
+  const fetched = async (url, init) => {
+    const start = performance.now();
+    const response = await fetch(url, { ...init, signal: AbortSignal.timeout(30_000) });
+    await response.arrayBuffer();
+    if (response.status !== 200) throw new Error(`${url} answered ${response.status}`);
+    return performance.now() - start;
+  };
+  const end = performance.now() + seconds * 1000;
+  // Both loops are settled together, so one that fails leaves no unhandled rejection and stops the other.
+  let failed = null;
+  const pinger = (async () => {
+    let worst = 0;
+    while (failed === null && performance.now() < end) {
+      worst = Math.max(worst, await fetched(`${base}/api/health`));
+      await sleep(ping);
+    }
+    return worst;
+  })().catch((err) => {
+    failed ??= err;
+    return 0;
+  });
+  const records = [];
+  const counted = parses.main + parses.otherMain;
+  try {
+    while (failed === null && performance.now() < end) {
+      const took = await fetched(`${base}/api/record?repo=${encodeURIComponent(repo)}`, { headers });
+      records.push(took);
+      await sleep(Math.max(0, every - took));
+    }
+  } catch (err) {
+    failed ??= err;
+  }
+  const health = await pinger;
+  if (failed) throw failed;
+  const ms = (value) => Math.round(value);
+  console.log(`record median ${ms(median(records))}  health max ${ms(health)}  (${records.length} record asks, ${parses.main + parses.otherMain - counted} main-thread store reads)`);
+}
+
 async function main() {
-  const { store, waits, runs, clients, daemon: entry, press, presses: pressCount, gap } = argsOf(process.argv.slice(2));
+  const { store, waits, runs, clients, daemon: entry, press, record, repo, presses: pressCount, gap, crew, agents, polls } = argsOf(process.argv.slice(2));
   const { dir, chat, items } = copyStore(store);
   const port = await freePort();
   const base = `http://127.0.0.1:${port}`;
@@ -335,6 +437,11 @@ async function main() {
     };
     const view = () => fetch(`${base}/api/view?screen=home`, { headers });
 
+    if (crew) {
+      console.log(`store ${path.basename(store)}: ${items} items; no parked waits; daemon ${entry}`);
+      return await crewBench(base, headers, dir, { agents, polls });
+    }
+
     // The parked waits: on a repository no reply names, so a change wakes each one and none returns.
     for (let wait = 0; wait < waits; wait += 1) {
       const hangup = new AbortController();
@@ -346,6 +453,10 @@ async function main() {
     if (press) {
       console.log(`store ${path.basename(store)}: ${items} items, ${(fs.statSync(store).size / 1e6).toFixed(2)} MB; ${waits} waits; daemon ${entry}`);
       return await pressBench(base, headers, chat, parses, hangups, { presses: pressCount, gap });
+    }
+    if (record) {
+      console.log(`store ${path.basename(store)}: ${items} items, ${(fs.statSync(store).size / 1e6).toFixed(2)} MB; ${waits} waits; daemon ${entry}`);
+      return await recordBench(base, headers, repo, parses);
     }
 
     // The change stream, as the Rune deck holds it: each press is followed by the next `changed`.

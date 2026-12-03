@@ -483,6 +483,23 @@ test('a 6 s deck still says why', async (t) => {
   assert.ok(Number(ms) >= 5000, `${ms} ms`);
 });
 
+test('the logged wait is never under the timeout it reports, whatever the wall clock reads', async (t) => {
+  const claims = scratchHome(t);
+  stampPosted(claims, handoffItem().id);
+  const wall = [1_000_000, 1_000_000, 1_004_999]; // the wall clock reads the 5000 ms as 4999
+  const ticks = [10, 5010.3]; // the timer clock saw them elapse
+  const outcome = await look('turn', { repo: OURS }, {
+    ppid: PID,
+    now: () => wall.shift(),
+    clock: () => ticks.shift(),
+    read: async () => { throw Object.assign(new Error('timed out'), { name: 'TimeoutError' }); },
+  });
+
+  assert.equal(outcome.act, 'none');
+  const [, ms] = noClears(claims)[0].match(/after (\d+) ms\)$/);
+  assert.ok(Number(ms) >= 5000, `${ms} ms`);
+});
+
 test('a throw from outside the deck read is not logged as the deck not answering', async (t) => {
   const claims = scratchHome(t);
   const handoff = handoffItem();

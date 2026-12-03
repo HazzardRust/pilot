@@ -70,12 +70,14 @@ function wakesOf(mine, repo, replies) {
  * `repo`'s `idle` and `listening` as `/api/record` serves them. Live is a live main-lane ticket or `coPilot` live;
  * `idle` carries the daemon's limit and, only while idle, the replies on `repo` the pilot's wait would hear, so a live
  * record reads no reply. `listening` is a parked **pilot** wait (spec 2): another kind's wait hears none of its replies.
+ * The runs come from `deck`, the record answer's one read (deck-store-speed L2), or from a fresh read without one;
+ * the wakes always from the shared snapshot `repliesSince` reads, which is that same deck on the record route.
  */
-export function idleRecordOf(items, repo, coPilot) {
+export function idleRecordOf(items, repo, coPilot, deck) {
   const live = liveTicketOf(items, repo) !== undefined || coPilot?.live === true;
   const wakes = live ? [] : repliesSince(0, Infinity).replies.filter((reply) => sameRepo(reply?.repo, repo)).filter(ownerFilter('pilot'));
   return {
-    idle: listenIdleOf(items, repo, { limitMs: idleLimitMinutesOf() * 60_000, live, wakes, runs: listStoredRuns() }),
+    idle: listenIdleOf(items, repo, { limitMs: idleLimitMinutesOf() * 60_000, live, wakes, runs: listStoredRuns(deck) }),
     listening: typeof repo === 'string' && holdsWait(repo, 'pilot'),
   };
 }

@@ -258,7 +258,7 @@ fn typing_filters_with_no_request() {
                 .for_each(|(name, value)| std::env::set_var(name, value))
         };
         let made = app::app().headless_runtime((1280.0, 800.0), Env::new(true, 1.0));
-        unsafe { vars.iter().for_each(|(name, _)| std::env::remove_var(name)) };
+        support::reset_deck_env();
         made
     };
     rt.frame(0.0);
