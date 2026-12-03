@@ -9,13 +9,13 @@
   "slices": [
     {
       "slice": "S1",
-      "state": "pushed 7c5bfe9, security pass on fix (warn on 1c1d27a closed)",
+      "state": "pushed e8befd7 (typescript APPROVE on pin fix; security pass), integrating",
       "branch": "slice/process-records-s1-fix",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-process-records-s1-fix"
     },
     {
       "slice": "S2",
-      "state": "pushed a0d397a, security re-verdict approve",
+      "state": "integrated at f601b1a",
       "branch": "slice/process-records-s2",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-process-records-s2"
     },
@@ -61,8 +61,8 @@
       "what": "S2 LOW caveat not pinned / /api/health unnamed in caveat — 'a deck you started' already bounds it; wording only"
     }
   ],
-  "next": "S2 integrate running; then integrate S1 from slice/process-records-s1-fix 7c5bfe9, S3 on opus, base merge, steps 7-8.",
-  "updatedAt": "2026-12-03T14:04:59.240Z",
+  "next": "Integrating S1 from slice/process-records-s1-fix e8befd7; then checks, S3 on opus, base check, steps 7-8.",
+  "updatedAt": "2026-12-03T15:03:53.577Z",
   "friction": [
     {
       "agent": "architect",
@@ -137,6 +137,30 @@
       "what": "npm test runs about 12 minutes and writes nothing to a redirected output file until it ends",
       "evidence": "S1 fix gate: 5909 pass, 4 fail of 5945; waited on the npm test log directly",
       "size": 2
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "S1 fix report called three pin failures pre-existing without re-running them on the base; they were S1's own description growth",
+      "evidence": "NOT integrated slice/process-records-s1-fix: 3 fail; pilot share 12744.25 over 12712.5, architect 10912 over 10880.25",
+      "size": 3
+    },
+    {
+      "agent": "pilot:pilot-co-pilot",
+      "what": "a seam note in a slice file on feat cannot be written by the co-pilot: no Edit tool, and the hook refuses a shell edit of a tracked file",
+      "evidence": "PreToolUse:Bash hook: A shell edit (echo) of the tracked file ...slices/S1.md is not allowed; routed into the fixer's commit",
+      "size": 1
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "npm test about 8 minutes; grep for '^# pass' matched nothing because the spec reporter prints 'ℹ pass', a wasted run",
+      "evidence": "S1 pin fix gate: 5912 pass, 1 fail (known vocabulary-guard)",
+      "size": 2
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "commit trailer taken from the session reminder, not brief.md; read the brief's trailer only after pushing",
+      "evidence": "e8befd72 carries Claude Sonnet 5.5 / session_01NXgSFs3..., brief names Fable 5.2 / session_01NXgSFruv...",
+      "size": 1
     }
   ],
   "tests": [
@@ -175,6 +199,24 @@
       "exit": 1,
       "minutes": 1.66,
       "at": "2026-12-03T12:43:08.354Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/process-records",
+      "sha": "e638c976f4d6860b4a263ebaab3e4b9bdf4f9458",
+      "scope": "full suite: package.json changed",
+      "exit": 0,
+      "minutes": 15.12,
+      "at": "2026-12-03T14:05:20.745Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/process-records",
+      "sha": "f601b1a5117242965a304a8b25dc2fb5f739005e",
+      "scope": "full suite: selection is 48946 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 10.66,
+      "at": "2026-12-03T14:34:01.864Z"
     }
   ]
 }
