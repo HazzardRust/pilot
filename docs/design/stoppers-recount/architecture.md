@@ -71,6 +71,7 @@ Grilling depth: **forks** (itm_51cf2b914bfd, answered by the user). Only decisio
 - **L6** Spec 2 and 3 evidence runs on a temp copy of the live store, made by QA (`T=$(mktemp -d)`, copy the deck files, the logs and `tests/ledger.jsonl`, run `PILOT_DECK_DIR=$T pilot stoppers …`, `rm -rf "$T"`). Nothing is committed, since the copy holds the user's item bodies. Tests seed synthetic stores. Rejected: a frozen 2026-12-03 copy (not needed: today's store reproduces every number, and it would be the user's data kept on disk).
 - **L7** One fold (S1): `storeItems` replaces `settledOnce`'s union, and archive behaviour stays byte-identical, with the existing archive tests as the evidence.
 - **L8** Nothing a Gate 1 sign-off needs lives only in a slice file.
+- **L9** Base: `feat/blocking-bar` (6a022d8a), per the pilot's ruling. Its gate2 is signed and queued to land, and `hazzardrust-pilot` does not yet hold it. S3 stands on blocking-bar's `defaultable` (`deck/store-defaults.mjs:22`), which `hazzardrust-pilot` lacks. Once blocking-bar lands, the new tip comes in by a plain `git merge`, never a rebase.
 - The run's ADR is `docs/adr/NNNN-stoppers-recount.md` (ADR NNNN), written in S2: the stopper ledger is recounted by a read-only command over the store union.
 
 ## 6. Assumed decisions
