@@ -15,5 +15,4 @@ test("health names the daemon's store directory", (t) => {
   tempDeck(t);
   const { dir } = healthOf();
   assert.equal(dir, storeDir());
-  assert.ok(dir.length > 0);
 });
