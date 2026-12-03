@@ -13,7 +13,10 @@ const ms = (value) => {
   return Number.isFinite(at) ? at : null;
 };
 
-/** C1: a blocking question waits from `postedAt` to the user's first reply, its event time (L3). */
+/**
+ * C1: a blocking question waits from `postedAt` to the user's first reply, its event time (L3); replies are
+ * stored in the order they came, and a reply stamped before its post (a skewed or hand-edited store) is skipped.
+ */
 const C1 = {
   id: 'C1',
   label: 'blocking question waits for the user',
@@ -23,7 +26,7 @@ const C1 = {
       const reply = (Array.isArray(item.replies) ? item.replies : []).find((r) => r?.from === 'user');
       const at = ms(reply?.repliedAt);
       const posted = ms(item.postedAt);
-      if (at === null || posted === null) return [];
+      if (at === null || posted === null || at < posted) return [];
       return [{ at, minutes: (at - posted) / MINUTE, key: typeof item.ticket === 'string' ? item.ticket : item.id, span: [posted, at] }];
     });
   },

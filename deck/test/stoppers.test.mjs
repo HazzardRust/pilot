@@ -100,6 +100,18 @@ test('overlapping waits on one ticket union once', () => {
   assert.equal(row.union, 20);
 });
 
+test('C1 keeps the window bounds and only a user reply after the post', () => {
+  const window = { from: Date.parse('2026-12-01T10:00:00Z'), to: Date.parse('2026-12-02T10:00:00Z') };
+  const atFrom = question('itm_f', '2026-12-01T09:50:00Z', '2026-12-01T10:00:00Z');
+  const atTo = question('itm_t', '2026-12-02T09:55:00Z', '2026-12-02T10:00:00Z');
+  const plain = question('itm_p', '2026-12-01T11:00:00Z', '2026-12-01T11:05:00Z', { blocking: false });
+  const crew = question('itm_c', '2026-12-01T11:00:00Z', '2026-12-01T11:05:00Z');
+  crew.replies[0].from = 'pilot';
+  const skewed = question('itm_s', '2026-12-01T12:00:00Z', '2026-12-01T11:00:00Z');
+  const row = c1(ledgerRows(sources([atFrom, atTo, plain, crew, skewed]), window));
+  assert.deepEqual([row.count, row.minutes, row.union, row.last24], [2, 15, 15, 1]);
+});
+
 /** Every file under `dir` with its sha256 and mtime, sorted by name. */
 function snapshot(dir) {
   return fs.readdirSync(dir, { recursive: true, withFileTypes: true })
