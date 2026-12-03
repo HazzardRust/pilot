@@ -47,6 +47,7 @@ import { deleteMerged } from './branches.mjs';
 import { keptLine, removeTree, worktrees } from './worktree-remove.mjs';
 import { behavioursOf } from './check-slices.mjs';
 import { checkLine, checksAt } from './checks.mjs';
+import { fixClaim, proveAtTip, proveOnMerge } from './fix-proof.mjs';
 import { takeSlot } from './gate-slots.mjs';
 import { gitView, holdsIn, tipOf } from './git-view.mjs';
 import { mergeIntoPilot } from './sync.mjs';
@@ -507,8 +508,11 @@ export function integrate(branch, options = {}) {
   // A red return: the line, then the merge in hand undone, its failure named on the line.
   const fail = (line, failing = []) => ({ ok: false, line: line + reset(), failing });
 
-  // A red feature tip takes no slice (ci-gate L4): refused before anything merges or pushes. Only red refuses;
-  // green, pending, none and unread leave the line as it was. A host that cannot be built reads as none.
+  // A red feature tip takes only the slice that proves it fixes a failed check (ci-gate L4; red-tip-fix L2-L7):
+  // the rest is refused before anything merges or pushes. Only red refuses; green, pending, none and unread
+  // leave the line as it was. A host that cannot be built reads as none.
+  let claim = null;
+  let redAtTip;
   if (slice && runs !== null) {
     let said;
     try {
@@ -517,7 +521,16 @@ export function integrate(branch, options = {}) {
       said = { state: 'none' };
     }
     if (said.state === 'red') {
-      return { ok: false, line: `${not}: ${checkLine(said)}; fix the feature first; nothing merged or pushed`, failing: [] };
+      const refuse = (why) => ({ ok: false, line: `${not}: ${why}; nothing merged or pushed`, failing: [] });
+      try {
+        claim = fixClaim(trailers);
+      } catch (err) {
+        return refuse(firstLine(err));
+      }
+      if (!claim) return refuse(`${checkLine(said)}; land its fix with --trailer "Fixes: <check>: <test file>" (a test red here, green on the merge)`);
+      const atTip = proveAtTip({ cwd, git: view, claim, said, install });
+      if (!atTip.ok) return refuse(atTip.line);
+      redAtTip = atTip.line;
     }
   }
 
@@ -554,6 +567,11 @@ export function integrate(branch, options = {}) {
     if (needsInstall(cwd, start, view)) install(cwd);
   } catch (err) {
     return fail(`${not}: npm ci failed (${err.message}); not pushed`);
+  }
+  // The Fix proof's merge run, before the gate: the claimed test, unchanged, green on the merge (L5).
+  if (claim) {
+    const onMerge = proveOnMerge({ cwd, git: view, claim, start });
+    if (!onMerge.ok) return fail(`${not}: ${onMerge.line}; not pushed`);
   }
   const merged = slice ?? taken;
   let run;
@@ -606,7 +624,8 @@ export function integrate(branch, options = {}) {
   if (push) said = pushed ? 'pushed' : 'nothing to push';
   // A feature branch merged in is not a slice: only a run branch's is ever deleted here.
   const pruned = slice && pushed && runs !== null && !/^feat\//i.test(slice) ? pruneSlice(cwd, host, slice, head, view, holder) : '';
-  return { ok: true, line: `${what(`at ${tip}`)}: ${counts}; ${said}${pruned}`, failing: [] };
+  const fixes = claim ? `; fixes ${claim.check} (${redAtTip}, green on merge)` : '';
+  return { ok: true, line: `${what(`at ${tip}`)}: ${counts}; ${said}${pruned}${fixes}`, failing: [] };
 }
 
 /**

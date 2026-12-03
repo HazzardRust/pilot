@@ -21,7 +21,7 @@ import {
 } from './items.mjs';
 import { postFilled } from './closing-report.mjs';
 import { closeCrewHandoffs } from './crew-settle.mjs';
-import { assertOnPilotTip, assertVerdicts } from './lineage.mjs';
+import { assertOnPilotTip, assertTested, assertVerdicts } from './lineage.mjs';
 import { selectItems } from './read.mjs';
 import { laneOf, lanesOf } from './lanes.mjs';
 import { MAX_FRICTION, RunRefusal, repoKey, repoOf, sameRepo } from './runs.mjs';
@@ -310,13 +310,14 @@ function rewordedSections(was, now, artefact) {
  * nothing is half-written behind it. `deps` is `startLanding`'s and `startPrWrite`'s seams, for the
  * tests, and `prWrite(ticket, repo)`, the deck write a gate1 post and a status of its ticket start (spec 2).
  * `lineageTimeout` is a gate1's lineage and verdict deadline in ms, for the tests; unset, the deck's live 5 s
- * (lineage-slow-git L1).
+ * (lineage-slow-git L1). `ledgerHome` is the home whose test ledger a gate1's test check reads, for the tests; unset, the user's.
  */
 export function callTool(name, args, deps = {}) {
   const {
     prWrite = (ticket, repo) => startPrWrite(ticket, repo, deps),
     runPrune = (ticket, repo, slug, stage) => startRunPrune(ticket, repo, slug, stage, deps),
     lineageTimeout,
+    ledgerHome,
     ...land
   } = deps;
   if (name === 'deck_post') {
@@ -333,8 +334,10 @@ export function callTool(name, args, deps = {}) {
       // The record is read off the gate's own ticket, in its own repository, whoever posts it (architect-runs-red A1).
       const ticket = listItems().find((item) => item.id === args.ticket && item.kind === KIND_TICKET && sameRepo(item.repo, args.repo));
       // Its run base, when the record names one, is the ref the design branch is cut from (audit-f14 S2).
-      assertOnPilotTip(args.repo, args.branch, { base: ticket ? recordForTicket(args.repo, ticket.id).record?.base : undefined, timeout: lineageTimeout });
+      const base = ticket ? recordForTicket(args.repo, ticket.id).record?.base : undefined;
+      assertOnPilotTip(args.repo, args.branch, { base, timeout: lineageTimeout });
       assertVerdicts(args.repo, args, { record: ticket?.verdicts, timeout: lineageTimeout });
+      assertTested(args.repo, args.sha, { base, home: ledgerHome, timeout: lineageTimeout });
     }
     if (args?.kind === KIND_GATE2) {
       assertCleanOnPilot(args.repo, args.sha);
