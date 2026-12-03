@@ -9,20 +9,25 @@
   "slices": [
     {
       "slice": "S1",
-      "state": "integrated",
-      "branch": "slice/autonomy-analysis-s1",
+      "state": "integrated f2a244f, checks green",
+      "branch": "slice/autonomy-analysis-s1 (deleted)",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-autonomy-analysis-s1"
     },
     {
       "slice": "S2",
-      "state": "planned",
+      "state": "done: proposal itm_a2f84d1cca4f closed Yes, 6 tickets posted; both state threads closed",
       "after": [
         "S1"
       ]
     }
   ],
-  "next": "pilot integrate S1 running (trailers: security-reviewer PASS + B1-B4); then pilot checks <sha> --wait. S2 is the pilot's once the user installs the landed version (base e279e67). Author-passthrough landed e279e67: Findings reply due on its closing report when the lander hands back.",
-  "updatedAt": "2026-12-03T12:18:11.764Z",
+  "humanSteps": [
+    {
+      "text": "Install the landed pilot version (hazzardrust-pilot e279e67 or release PR #198 merged): the opportunity-analyst half of S2 cannot run on 0.9.13."
+    }
+  ],
+  "next": "S2 done (proposal itm_a2f84d1cca4f Yes; tickets T1-T6 at tail). pilot integrate --trial running in feat worktree; on its sha post pilot's own gate2 on #199 (Verdict line per slice, Gate line). Open proposal: analyst presentation ticket. stoppers.md commands read deck.json only, undercount since archive split (T3 itm_5c42187e60a7).",
+  "updatedAt": "2026-12-03T14:07:00.957Z",
   "friction": [
     {
       "kind": "drain",
@@ -93,6 +98,66 @@
       "agent": "implementer",
       "what": "brief named run.json as the friction source; deck.json records[] holds the same rows",
       "evidence": "S1 report"
+    },
+    {
+      "kind": "drain",
+      "what": "idle notice + Stop hook on a ticket whose crew is a pilot-run problem analyst: the deck does not count it as crew",
+      "size": 2
+    },
+    {
+      "kind": "drain",
+      "what": "three landings in one session: each drifted two queued tickets, 6 merges + 6 replans by the pilot",
+      "size": 6
+    },
+    {
+      "agent": "problem-analyst",
+      "what": "no --seed-store on c597959e, only --seed-run; seeded a scratch deck by copying deck.json",
+      "evidence": "idle health 66 ms on the copy against 2 ms live"
+    },
+    {
+      "agent": "problem-analyst",
+      "what": "full suite writes ~/.claude/pilot/tests/ledger.jsonl and gate slots; isolating it took a fake HOME/USERPROFILE",
+      "evidence": "analyst report"
+    },
+    {
+      "agent": "problem-analyst",
+      "what": "no TaskStop in its tools; had to wait out a full suite",
+      "evidence": "analyst report"
+    },
+    {
+      "agent": "problem-analyst",
+      "what": "`pilot deck --help` takes no flag and ran the command against the live deck, printing an open of deck-open.html",
+      "evidence": "analyst report: file may have been rewritten, no store write"
+    },
+    {
+      "agent": "problem-analyst",
+      "what": "logbook section times (Causes 13:06Z, Decide 13:10Z) are later than its state thread's close (12:56Z)",
+      "evidence": "logbook.md:399,404 vs itm_a1c623ca3c88 resolvedAt 12:56:12Z"
+    },
+    {
+      "kind": "drain",
+      "what": "read analyst thread twice (last 3, then first 8) to find the logbook path, which is in the body not the record's next",
+      "size": 3000
+    },
+    {
+      "agent": "opportunity-analyst",
+      "what": "stoppers.md commands read deck.json alone; deck archived resolved items at 23:46, so recounts undercount",
+      "evidence": "replay 14 Blocked / 0 decisions on deck.json vs 41 / 21 with archives"
+    },
+    {
+      "agent": "opportunity-analyst",
+      "what": "deck refused a report on a yellow ticket; question takes no comment; 1200-char body cap pushed 7 proposal columns into a reply",
+      "evidence": "refusal: a report's ticket is an open green ticket"
+    },
+    {
+      "agent": "opportunity-analyst",
+      "what": "ticket shape check wants italic evidence on the number's line; definition wording read as next line, first post refused",
+      "evidence": "first ticket post refused"
+    },
+    {
+      "agent": "opportunity-analyst",
+      "what": "user had to ask what the question was; proposal led with a 16-row stats table, not decisions and routes",
+      "evidence": "itm_a2f84d1cca4f user replies 14:00Z, 14:03Z"
     }
   ],
   "tests": [
@@ -104,6 +169,15 @@
       "exit": 0,
       "minutes": 0.57,
       "at": "2026-12-03T12:12:06.848Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/autonomy-analysis",
+      "sha": "9b885e419aff9951f38c5b787dd932b606223593",
+      "scope": "full suite: scripts/gate.mjs changed",
+      "exit": 0,
+      "minutes": 10.01,
+      "at": "2026-12-03T12:28:30.936Z"
     }
   ]
 }
