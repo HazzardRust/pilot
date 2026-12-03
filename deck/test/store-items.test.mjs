@@ -45,6 +45,7 @@ test('an open item is kept, and the archive rows still list none', (t) => {
   seed(t);
 
   assert.ok(storeItems(storeDir()).some((item) => item.id === 'itm_open'));
+  assert.ok(archiveRows().some((row) => row.id === 'itm_a'), 'the settled rows are still listed');
   assert.ok(!archiveRows().some((row) => row.id === 'itm_open'));
 });
 
