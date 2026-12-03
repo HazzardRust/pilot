@@ -65,7 +65,7 @@ export function summarise(rows) {
 }
 
 /** The four lines `pilot speed` prints for `summary`; `skipped` lines the log could not parse are named last. */
-export function speedLines(summary, skipped = 0) {
+function speedLines(summary, skipped = 0) {
   const ms = (v) => (v === null ? '-' : `${v} ms`);
   const lines = TIMINGS.map((field) => {
     const f = summary.fields[field];

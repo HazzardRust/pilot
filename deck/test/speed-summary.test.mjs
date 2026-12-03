@@ -10,6 +10,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 
 import { main, readRows, summarise } from '../speed-summary.mjs';
 
@@ -117,4 +119,23 @@ test('no log yet reads as no rows', (t) => {
   const rows = readRows(tempDir(t));
   assert.deepEqual([...rows], []);
   assert.equal(rows.skipped, 0);
+});
+
+test('a log that cannot be read for any reason but absence is an error, not no rows', (t) => {
+  const dir = tempDir(t);
+  // A directory where the log goes: the read fails with EISDIR, which must not read as an empty log.
+  fs.mkdirSync(path.join(dir, 'rune-speed.jsonl'));
+  assert.throws(() => readRows(dir), { code: 'EISDIR' });
+});
+
+test('the pilot speed command exits 2 on a usage error', (t) => {
+  const dir = tempDir(t);
+  const cli = fileURLToPath(new URL('../../bin/pilot.mjs', import.meta.url));
+  const r = spawnSync(process.execPath, [cli, 'speed', '--last', '0'], {
+    encoding: 'utf8',
+    env: { ...process.env, PILOT_DECK_DIR: dir, PILOT_DECK_NO_START: '1' },
+  });
+  assert.equal(r.status, 2, r.stderr);
+  assert.match(r.stderr, /^usage: pilot speed \[--last N\]/);
+  assert.equal(r.stdout, '');
 });
