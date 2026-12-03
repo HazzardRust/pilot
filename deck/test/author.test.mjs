@@ -39,8 +39,7 @@ test('every crew kind maps to itself, however the harness spells its agent', () 
   }
 });
 
-test('its byline reads opportunity-analyst', () => {
-  assert.equal(authorKind('pilot:pilot-opportunity-analyst'), 'opportunity-analyst');
+test("a prefix of the opportunity analyst's name is not the analyst", () => {
   assert.equal(authorKind('pilot:pilot-opportunity'), 'other', 'a prefix of the name is not the analyst');
 });
 
