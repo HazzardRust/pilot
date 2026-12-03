@@ -413,9 +413,10 @@ fn the_back_arrow_leaves_the_thread_as_the_html_deck_does() {
 }
 
 /// The user, 2026-11-21: the "not picked up yet" status line "needs to be as big as what is above
-/// it", and given the room to wrap with the rest of that line kept centred.
+/// it", with the rest of that line kept centred. Since rune-polish S11 a status too long for the
+/// header stays on its one line, cut with "…" and whole on hover, rather than wrapping.
 #[test]
-fn the_kind_line_is_as_big_as_the_title_and_wraps_with_the_nav_centred() {
+fn the_kind_line_is_as_big_as_the_title_and_holds_one_line_with_the_nav_centred() {
     let rt = drawn("not picked up yet", "pilot", 1280.0);
     let (state, title) = (
         rect_of(&rt, "not picked up yet"),
@@ -437,10 +438,23 @@ fn the_kind_line_is_as_big_as_the_title_and_wraps_with_the_nav_centred() {
         .expect("the kind line")
         .rect;
     assert!(
-        kind[3] > 1.5 * title[3],
-        "a long kind line wraps: {} tall",
+        kind[3] < 1.5 * title[3],
+        "a long kind line holds one line: {} tall",
         kind[3]
     );
+    let cut = rt
+        .elements()
+        .into_iter()
+        .find(|e| e.text.as_deref() == Some(long))
+        .expect("the long status");
+    assert_eq!(cut.help.as_deref(), Some(long), "the whole status on hover");
+    assert!(
+        cut.rect[0] + cut.rect[2] <= kind[0] + kind[2] + 0.5,
+        "the status {:?} runs out of the kind line {kind:?}",
+        cut.rect
+    );
+    let short = rect_of(&rt, "D1");
+    assert!(short[2] < 20.0, "a short code is widened: {short:?}");
     for words in ["D1", "1/4"] {
         let at = centre_y(rect_of(&rt, words));
         assert!(
@@ -510,6 +524,199 @@ fn the_kind_line_stops_before_the_nav() {
         shown.rect[0] + shown.rect[2] <= nav[0],
         "the ticket line {:?} overruns the nav {nav:?}",
         shown.rect
+    );
+}
+
+/// rune-polish S11: the real window, 800×800 with the first start's side panes open and a deck
+/// named for its worktree. The ticket line gives way first, then the nav's centring, then the code
+/// (cut with "…", whole on hover), then the state (whole on hover); the arrows and X/N stay
+/// whole, and the kind line keeps its one line before the nav.
+#[test]
+fn the_kind_line_holds_in_the_real_window() {
+    let code = "pilot-feat-rune-polish-s11";
+    let standing = format!(
+        "{} building",
+        "A ticket title that runs on and on ".repeat(4)
+    );
+    let window = |width: f32| {
+        let thread = serde_json::json!({
+            "title": "Which port?",
+            "kindLine": { "accent": "plain", "state": "waiting on you", "tone": "unacknowledged",
+                "kind": "question", "at": "2026-11-21T11:20:00Z", "owner": "pilot", "standing": standing },
+            "nav": { "code": code, "position": "12/14", "run": "C:/work/alpha",
+                "prev": { "id": "itm_0000000000a1" }, "next": { "id": "itm_0000000000a3" } },
+            "body": "Fixture.",
+        });
+        let mut s = State {
+            query: Query {
+                screen: "thread".into(),
+                id: Some("itm_0000000000a2".into()),
+                ..Query::default()
+            },
+            ..State::default()
+        };
+        s.view.screen = "thread".into();
+        s.view.regions.insert("thread".into(), thread);
+        let mut rt = Runtime::new(
+            s,
+            pilot_deck::app::view,
+            (width, 800.0),
+            Env::new(true, 1.0),
+        );
+        for t in [0.0, 1.0, 2.0] {
+            rt.frame(t);
+        }
+        rt
+    };
+    let (wide, rt) = (window(1280.0), window(800.0));
+    let all = rt.elements();
+    let live = |k: &str| {
+        all.iter()
+            .find(|e| e.key.as_deref() == Some(k) && !e.exiting)
+            .unwrap_or_else(|| panic!("no {k}"))
+            .rect
+    };
+    let side = live("side");
+    assert!(side[2] > 100.0, "the side panes are open: {side:?}");
+    let (kind, nav) = (live("kind"), live("nav"));
+    assert!(
+        kind[0] + kind[2] <= nav[0],
+        "the kind line {kind:?} runs into the nav {nav:?}"
+    );
+    // Each part of the kind line inside it on its one line, on the state's centre: the state, kind,
+    // time (found by its whole stamp on hover) and owner, each the one in the header.
+    let head = live("thread-head");
+    let in_head = |e: &&rune::runtime::ElementInfo| {
+        !e.exiting && e.rect[1] >= head[1] - 0.5 && e.rect[1] + e.rect[3] <= head[1] + head[3] + 0.5
+    };
+    let part = |found: &dyn Fn(&rune::runtime::ElementInfo) -> bool, name: &str| {
+        all.iter()
+            .filter(in_head)
+            .find(|e| found(e))
+            .unwrap_or_else(|| panic!("no {name} in the header"))
+    };
+    let state = part(&|e| e.text.as_deref() == Some("waiting on you"), "state");
+    assert_eq!(
+        state.help.as_deref(),
+        Some("waiting on you"),
+        "the whole state on hover"
+    );
+    for (name, e) in [
+        ("state", state),
+        (
+            "kind",
+            part(&|e| e.text.as_deref() == Some("question"), "kind"),
+        ),
+        (
+            "time",
+            part(
+                &|e| e.help.as_deref() == Some("2026-11-21T11:20:00Z"),
+                "time",
+            ),
+        ),
+        (
+            "owner",
+            part(&|e| e.text.as_deref() == Some("pilot"), "owner"),
+        ),
+    ] {
+        let r = e.rect;
+        assert!(
+            r[0] >= kind[0] - 0.5 && r[0] + r[2] <= kind[0] + kind[2] + 0.5,
+            "the {name} {r:?} is out of the kind line {kind:?}"
+        );
+        assert!(
+            (centre_y(r) - centre_y(state.rect)).abs() < 1.0,
+            "the {name} {r:?} is off the kind line's first line {:?}",
+            state.rect
+        );
+    }
+    // Both gave way to hold it: the state is cut, the code at its least.
+    let code_at = |rt: &Runtime<State>| {
+        rt.elements()
+            .into_iter()
+            .find(|e| e.help.as_deref() == Some(code))
+            .expect("the whole code on hover")
+    };
+    let shown = code_at(&rt);
+    assert!(
+        state.rect[2] < rect_of(&wide, "waiting on you")[2],
+        "the state is not cut: {:?}",
+        state.rect
+    );
+    assert!(
+        shown.rect[2] <= 25.0,
+        "the code is not cut: {:?}",
+        shown.rect
+    );
+    // At 1280 the ticket line gives way first: it shows in part and the code is whole.
+    let (whole_code, ticket) = (
+        code_at(&wide).rect,
+        wide.elements()
+            .into_iter()
+            .find(|e| e.help.as_deref() == Some(standing.as_str()))
+            .expect("the ticket line")
+            .rect,
+    );
+    assert!(
+        ticket[2] > 0.0 && whole_code[2] > 100.0,
+        "at 1280 the ticket line {ticket:?} and the code {whole_code:?}"
+    );
+    for glyph in ["‹", "›", "12/14"] {
+        let (at, whole) = (rect_of(&rt, glyph), rect_of(&wide, glyph));
+        assert!(
+            (at[2] - whole[2]).abs() < 0.5 && at[2] > 0.0,
+            "{glyph} is cut: {at:?}, whole {whole:?}"
+        );
+    }
+    let (prev, next) = (rect_of(&rt, "‹"), rect_of(&rt, "›"));
+    assert!(
+        prev[0] + prev[2] <= shown.rect[0] && shown.rect[0] + shown.rect[2] <= next[0],
+        "the code {:?} runs over its arrows {prev:?} {next:?}",
+        shown.rect
+    );
+    let xn = rect_of(&rt, "12/14");
+    assert!(
+        xn[0] + xn[2] <= head[0] + head[2] + 0.5,
+        "X/N {xn:?} runs out of the header {head:?}"
+    );
+}
+
+/// rune-polish S11: a closed thread's Reopen is a button its label's size, not a bar as wide as
+/// the reply column it sits in.
+#[test]
+fn reopen_is_a_button() {
+    let id = "itm_0000000000a2";
+    let mut s = State {
+        query: Query {
+            screen: "thread".into(),
+            id: Some(id.into()),
+            ..Query::default()
+        },
+        ..State::default()
+    };
+    s.view.screen = "thread".into();
+    s.view.regions.insert(
+        "reply".into(),
+        serde_json::json!({ "mode": "reopen", "id": id, "options": [] }),
+    );
+    let mut rt = Runtime::new(
+        s,
+        pilot_deck::app::view,
+        (1280.0, 800.0),
+        Env::new(true, 1.0),
+    );
+    rt.frame(1.0);
+    let rect = |k: &str| {
+        rt.elements()
+            .into_iter()
+            .find(|e| e.key.as_deref() == Some(k) && !e.exiting)
+            .unwrap_or_else(|| panic!("no {k}"))
+            .rect
+    };
+    let (reopen, column) = (rect("reopen"), rect("reply"));
+    assert!(
+        reopen[2] < column[2],
+        "Reopen {reopen:?} is stretched across its column {column:?}"
     );
 }
 
