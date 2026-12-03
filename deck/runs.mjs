@@ -397,6 +397,10 @@ function loopbackUrl(field, value) {
  */
 const SCRATCH_COMMAND = /^pilot deck --scratch(?: --port \d{1,5}| --seed-(?:run|store) (?![\\/]{2})[\w.:\\/][\w.:\\/-]*)*$/;
 
+/** A dir `startScratch` would have made: directly under the temp dir, named `pilot-scratch-…`. */
+export const isScratchDir = (dir) =>
+  typeof dir === 'string' && path.dirname(path.resolve(dir)) === path.resolve(os.tmpdir()) && path.basename(dir).startsWith('pilot-scratch-');
+
 /** QA's refs (ticket-states spec 19, process-records spec 4): branch, worktree, url, and its scratch deck's dir, pid and command. */
 const QA_REFS = {
   branch: (field, value) => {
@@ -409,7 +413,7 @@ const QA_REFS = {
   url: loopbackUrl,
   dir: (field, value) => {
     const text = recordCell(field, value);
-    if (!path.isAbsolute(text) || /^[\\/]{2}/.test(text)) throw new RunRefusal(`${field} must be the scratch deck's absolute store dir`);
+    if (!isScratchDir(text)) throw new RunRefusal(`${field} must be the scratch deck's own dir, a pilot-scratch-* dir in the temp dir`);
     return text;
   },
   pid: (field, value) => {

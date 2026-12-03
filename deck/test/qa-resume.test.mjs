@@ -86,7 +86,7 @@ test('bad refs are refused by name', () => {
     `${JSON.stringify(extra)} refused naming ${field}`,
   );
   for (const pid of [0, -1, 1.5, '12', 1e300]) refused({ pid }, 'qa.pid');
-  for (const dir of ['relative/scratch', '\\\\host\\share\\d', '//host/share/d']) refused({ dir }, 'qa.dir');
+  for (const dir of ['relative/scratch', '\\\\host\\share\\d', '//host/share/d', path.join(os.homedir(), '.claude', 'pilot'), path.join(os.tmpdir(), 'other-dir')]) refused({ dir }, 'qa.dir');
   for (const command of ['pilot deck --scratch --seed-run \\\\host\\share\\x', 'pilot deck --scratch --seed-store //host/x']) refused({ command }, 'qa.command');
   for (const command of ['rm -rf x', 'pilot deck --scratch; calc', 'pilot deck --scratch\ncalc', 'pilot deck --scratch --port $(calc)', 'pilot deck --scratch --open x', 'pilot deck --scratch --port',
     'pilot deck --scratch --seed-run (calc)', 'pilot deck --scratch --seed-run @(calc)', 'pilot deck --scratch --port {1,--seed-store}', 'pilot deck --scratch --port 44a5']) {
