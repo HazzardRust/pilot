@@ -32,7 +32,7 @@ Cannot mean: notices from store writes; `pilot wait-for --file`, which is no dec
 - Readers of hold state: `holdsWait` (`listen-idle.mjs:79`), `heldWaits` (`server-routes.mjs:155`, `view-pool.mjs:118`, `view/reads.mjs:18`), and `quietAt` (`server-wait.mjs:775`). The page reads them on request, so state shown after any refetch is exact.
 - Pins on 90 s: `view-agents-reports.test.mjs:51,61-62` (the roster: "seen 91 s ago is past the window", `LIVE_WINDOW_MS === 90_000`). `agents.test.mjs:150-218,277-286` (roster departure). `pilot-state-wait.test.mjs:74-90` pins the last release as told synchronously. The idle tests use `LIVE_WINDOW_MS` only through `quietAt` and `noteActive`.
 - The idle rules read `crewSeenAt`, `lastHeardAt` and `quietAt`, not roster liveness. `pilot-state.mjs:34` counts any crew agent on the roster as `working`, so `working` lasts up to 60 s longer (A3).
-- press-read-once (landing, not on the base at 0fd905b8) makes `announce(source)` carry `roster-join`, `roster-leave`, `wait-hold`, `wait-release`. It adds `deck/notice-tally.mjs` and `notices` on `GET /api/health`, and grows `scripts/bench-deck.mjs` to 410 lines with `--press`. Spec 1-3's evidence reads that tally (L1).
+- press-read-once (landed on `hazzardrust-pilot` at e974b0a5) makes `announce(source)` carry `roster-join`, `roster-leave`, `wait-hold`, `wait-release`. It adds `deck/notice-tally.mjs` and `notices` on `GET /api/health`, and grows `scripts/bench-deck.mjs` to 410 lines with `--press`. Spec 1-3's evidence reads that tally (L1).
 - The analyst's benches (`bench/roster.mjs`, 61 lines; `bench/waits.mjs`, 43 lines) live only in a temp scratchpad. They are ported into `bench-deck.mjs --crew` (A4).
 - `deck/tools.mjs:81` `MAX_POLL_MS = 120_000`, which is one poll. The roster window is `MAX_POLL_MS + 30_000`.
 
@@ -59,17 +59,21 @@ Deletion test: both halves of `agents.mjs` earn their keep, with 6 and 4 callers
 - **L1** Build after press-read-once lands on `hazzardrust-pilot`. `design/wait-notices` merges that tip before `feat/wait-notices` is cut. *Rejected:* building on 0fd905b8, because both runs edit the same `announce` lines in `agents.mjs` and `bench-deck.mjs`, and spec 1-3 read the tally.
 - **L2** Two windows. `ROSTER_WINDOW_MS = 150_000` is for roster liveness, and `LIVE_WINDOW_MS = 90_000` stays for `quietAt`. *Rejected:* raising `LIVE_WINDOW_MS` to 150 s, which moves every idle rule by 60 s and breaks spec 4. Also rejected: renaming `LIVE_WINDOW_MS`, which touches about 12 idle test files.
 - **L3** The release grace is one unref'd timer per key, kept on the hold entry. The released entry stays at count 0 until the timer fires. `forgetAgents` clears every timer. *Rejected:* a daemon-wide notice throttle, which failed in the previous analysis.
-- **L4** Grilling depth is the pending depth answer, default No grilling. No design question is posted, and forks are assumed in §6.
+- **L4** Grilling depth: No grilling, the deck's default after 20 min with no answer, not the user's press. The spec in §2 likewise closed Yes by the deck's default, not the user's press. Both are *assumed* until the user confirms them at Gate 1. No design question is posted, and forks are assumed in §6.
 - This run's ADR is `docs/adr/NNNN-wait-notices.md`. It amends ADR 0024's L9: membership is judged over the roster window, and a release is announced after the grace.
 
 ## 6. Assumed decisions
 
 - **A1** The grace delays the notice only, and hold state changes at once. *Default:* announce-only. *Trade:* after any unrelated refetch inside the 10 s, a page drops `listening` and then gets it back without a notice of its own. *Rejected:* keeping the kind held through the grace, which moves `quietAt` by up to 10 s and breaks spec 4 and `pilot-state-wait.test.mjs:70-71`.
+  Verdict: stands
 - **A2** Spec 3 is read on a deck running this code: QA's scratch deck from `feat/wait-notices` while the bench and QA's own waits run, and the live deck only after install. *Default:* as stated. *Trade:* the live share is confirmed only after release. *Rejected:* pointing live hooks at a scratch deck, because the hooks post to 4321 only.
+  Verdict: stands — the live share is confirmed only after install; QA reads it on a scratch deck
 - **A3** `working` on the pilot state line lasts up to 60 s longer for a crew agent, because it reads the roster. *Default:* accept. *Trade:* a crew agent killed mid-wait shows `working` up to 150 s. *Rejected:* giving `pilot-state` its own 90 s window, a third constant for one line.
+  Verdict: stands
 - **A4** Evidence is both a mock-clock test at the `agents.mjs` seam (the gate) and a `bench-deck.mjs --crew` mode ported from the analyst's scratch benches. *Default:* both. *Trade:* about 90 more lines in a 410-line script. *Rejected:* bench only, which is slow (about 7 min) and not in the gate. Also rejected: test only, which leaves the analyst's measured number with no repo instrument.
 
 red team: S1 attacked against the real files. (1) A re-hold during the grace finds the entry at count 0. With `was === undefined` as the "first hold" test, it would still announce, so S1's behaviour 2 pins 0 notices on a re-hold, and the readers test `count > 0`. (2) A second call of one release on a count-0 entry would underflow. The release guard returns at count 0 (prohibited shortcut). (3) `pilot-state-wait.test.mjs:88-89` asserts the release is told synchronously. It is named as changed, with a tick of `RELEASE_GRACE_MS`. (4) `view-agents-reports.test.mjs:62` pins `LIVE_WINDOW_MS === 90_000`. L2 keeps it true; only `:51,61` move to the roster window. (5) The grace timer must be unref'd, or `node --test` hangs on a held key (L3). Attacked and found sound: `listen-idle.mjs:79` with announce-only grace, and `awake.mjs` (it reads `lastHeardAt`, which has no window).
+  Verdict: stands
 
 ## 7. Out of scope
 

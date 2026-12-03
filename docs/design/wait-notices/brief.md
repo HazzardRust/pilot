@@ -4,10 +4,10 @@
 `C:/Users/jrylk/Projects/pilot`. This is the shared checkout, far behind; never work in it.
 
 ## Base and PR target
-The base is `feat/wait-notices`, cut from `design/wait-notices` after press-read-once landed on `origin/hazzardrust-pilot` (L1). The feature PR targets `hazzardrust-pilot`. The slice is a pushed branch `slice/wait-notices-s1` in worktree `pilot-wait-notices-s1`. Fresh worktrees have no `node_modules`, so run `npm ci` there first.
+The base is `feat/wait-notices`, cut from `design/wait-notices`, which is on `origin/hazzardrust-pilot` e974b0a5, where press-read-once has landed (L1). The feature PR targets `hazzardrust-pilot`. The slice is a pushed branch `slice/wait-notices-s1` in worktree `pilot-wait-notices-s1`. Fresh worktrees have no `node_modules`, so run `npm ci` there first.
 
 ## Neighbour
-press-read-once must be on `hazzardrust-pilot` before S1 starts. It tags `agents.mjs`' four `announce` calls and adds the `/api/health` `notices` tally and `bench-deck.mjs --press`, which this run's evidence reads. Check with `git merge-base --is-ancestor origin/feat/press-read-once origin/hazzardrust-pilot`.
+press-read-once landed at e974b0a5, so nothing waits on it. It tags `agents.mjs`' four `announce` calls and adds the `/api/health` `notices` tally and `bench-deck.mjs --press`, which this run's evidence reads.
 
 ## Remote
 Remote: origin
