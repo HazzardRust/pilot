@@ -15,7 +15,7 @@
     },
     {
       "slice": "S2",
-      "state": "pushed f6d5af2 (base a1f5d86c merged, bench-deck.mjs resolved, typescript approve on the resolution); integrate held until the rune fix's full-suite run ends",
+      "state": "integrated 612ad56, checks green, trial clean",
       "after": [
         "S1"
       ],
@@ -28,8 +28,8 @@
       "text": "Merge release PR #198 (hazzardrust-pilot → main) when you want wait-notices on main."
     }
   ],
-  "next": "S2 at f6d5af2e merges clean with base; re-run pilot integrate S2 (trailers: 2 Reviewed-by approve + B1-B5 from the S2 report) only when no other full gate is live (rune fix implementer is measuring now); then checks, trial, own gate2 (#188). Rune: fix/rune-polish-pins in progress, fresh gate2 after. Analyst live on itm_544936321105.",
-  "updatedAt": "2026-12-03T06:22:31.970Z",
+  "next": "gate2 itm_af45b6c8354d (#188, 612ad56) awaits the user's press; on press spawn pilot-lander with that id. Open: rune gate2 itm_0e05ad05a4ac (lander on press); proposal itm_14aaddbf0e0b. Yellow next: itm_ddbd9b006a99 (co-pilot).",
+  "updatedAt": "2026-12-03T07:08:59.417Z",
   "friction": [
     {
       "agent": "problem-analyst",
@@ -165,6 +165,16 @@
       "kind": "drain",
       "what": "running pilot integrate beside a landing gate made timing tests fail in both (findCredential 50 ms bar at 59.8 ms; view-pool hung worker): two full-suite runs lost",
       "size": 2
+    },
+    {
+      "kind": "drain",
+      "what": "Stop hook and idle notice fired 6+ times on a short-path ticket waiting on gates; each cost a turn",
+      "size": 6
+    },
+    {
+      "kind": "drain",
+      "what": "a second gate2 on a ticket is refused until the signed-but-unlanded one is resolved; one extra round",
+      "size": 1
     }
   ],
   "tests": [
@@ -239,6 +249,15 @@
       "exit": 0,
       "minutes": 0.83,
       "at": "2026-12-03T06:21:51.897Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/deck-store-speed",
+      "sha": "986390cbc3a78b610eafb9865463583c719ca25e",
+      "scope": "full suite: scripts/bench-deck.mjs reaches no test",
+      "exit": 0,
+      "minutes": 9.68,
+      "at": "2026-12-03T06:50:50.144Z"
     }
   ]
 }
