@@ -68,17 +68,23 @@ Deletion test: removing `failedReason` would push the stage logic into `server-r
 
 - **A1** (spec 5, itm_82218972dc22) Deck-side timing in this run. Default: include, as S3. Trade: one more slice, about 100 lines. Rejected: client side only, which can again end at "timeout under a suite, no cause".
   Answer: Include deck-side timing (user, itm_82218972dc22).
+  Verdict: stands — the user chose include on itm_82218972dc22
 - **A2** (original spec 3, itm_a0a4397895f4) The reason tally on `pilot stoppers` comes after stoppers-recount lands, as a follow-on ticket. It also splits `letgo` from `failed` in C6 and counts `deck refused` before `deck started` as `deck starting`. Trade: the tally waits for that landing. Rejected: basing this run on `feat/stoppers-recount`.
   Answer: Follow-on ticket (user, itm_a0a4397895f4). The pilot posts the proposal.
+  Verdict: stands — the user chose the follow-on on itm_a0a4397895f4; it is queued as itm_8a5dbccb5efc
 - **A3** (spec 1) The `failed` reason is derived at the press from the trace. Trade: it names where the hand-off stalled and the last decline, not what the user saw. Rejected: a reason the user picks on the press, which is a new UI and free text the trace bars.
+  Verdict: stands — the user's standing rule keeps deck and user text out of the trace, and a press carries no reason of its own
 - **A4** (spec 3) `letgo`'s reason is the constant `idle`. Trade: it adds no information beyond marking let-go as by design. Rejected: idle minutes from `pilot wait`, which needs `scripts/handoff.mjs` and the idle mark to carry a number.
+  Verdict: stands — letgo is the designed idle path; the queued follow-on counts it apart from failed
 - **A5** (spec 4) Wake polls log no latency. Trade: a let-go session's reads have no record. Rejected: logging every 30 s poll (120 lines an hour), against `hooks/handoff-mod.mjs:58-60`.
+  Verdict: stands — a line per 30 s poll would swell wrapper.log, which stoppers-recount's S5 reads
 - **A6** (spec 5) The 1 s threshold for a slow read. Trade: reads between 0.1 and 1 s go unlogged. Rejected: logging every read, which floods `deck.log` (every `pilot wait` and pane reads).
 
 red team: S2 writes `held` through `step`, so a `reason` the whitelist drops would pass S2's own row-shape test only once S1 lands. S2 therefore stays after S1 (`step`).
 red team: `trace-deck.test.mjs:84` anchors ` failed crew-handoff item=<id>$`, which S1's `reason=` suffix breaks. S1 owns that test file.
 red team: with `held` as the last row, `timeline` gave the tail `unknown` (`deck/trace.mjs:51`). S1 skips `held` for the tail, and S2's behaviour checks the tail.
 red team: a deck so starved that it handles a read after the client has aborted shows small handling ms. Spec 5 also logs on loop delay over 1 s, so the starved case still leaves a line.
+  Verdict: stands — 1 s sits under the 5 s client timeout and over the 1.07 s scratch maximum seen under the suite only marginally; revisable from the first window's data
 
 ## 7. Out of scope
 
