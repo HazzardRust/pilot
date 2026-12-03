@@ -1,0 +1,6 @@
+# rune-polish: design notes
+
+- Stale build, measured 2026-12-02 19:35: running Rune pid 19648 at `C:\Users\jrylk\Projects\pilot\deck\rune\target\release\pilot-deck.exe`, built 14:33 from shared checkout HEAD c597959e (2026-11-30 10:16 +1000). `cx.web_focus` landed in 7f28d5e7 (2026-11-30 18:32). The installed cache `0.9.13/deck/rune/release.json` reads version 0.9.12 and has no `target/`. `origin/main` efa91670 = PR #181 chore/bump-0.9.13, with release.json 0.9.12. Pin commit 661ab1f8 is on pilot-line branches only.
+- Headless snaps (`--snap`) of home and a thread with a debug build from 19:17 showed the right column (Open, Items 9, Create, Weekly alerts off) and the Table button flush with the body's bottom.
+- Rune rev 7cba77c APIs used: `Cx::zoom` (runtime/cx.rs:341), `El::on_magnify` (input/canvas_input.rs:168), `set_app_icon` (platform/app_icon.rs:16), `El::anchored` (el/anchor.rs:44), `El::corners` (el/visuals.rs:39), rune-kit `Markdown::on_link`/`link_style` (markdown/links.rs:20,60). Return presses a focused control under web_focus (runtime/input/focus.rs:137).
+- First cut was 11 slices at width 7. Recut to 9 at width 5 for the yellow budget of 5 lanes: icon folded into zoom, kind line folded into clipping.

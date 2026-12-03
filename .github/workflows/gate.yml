@@ -70,6 +70,12 @@ jobs:
       - name: Check provenance
         run: node scripts/check-provenance.mjs agents/ skills/ rules/
 
+      # A version reaches main only with its own Rune pin (rune-polish L7); other branches carry an older pin
+      # until the release PR, so the check runs on a PR into main alone.
+      - name: Rune pin matches the version
+        if: github.event_name == 'pull_request' && github.base_ref == 'main'
+        run: node scripts/rune-pin.mjs check
+
       # Last, so only a job whose every step passed names a tree; `provenTree` reads it back (cheap-suite L7).
       - name: Name the tested tree
         shell: bash

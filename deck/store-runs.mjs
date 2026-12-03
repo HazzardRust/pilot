@@ -335,9 +335,8 @@ function storedBudget(deck, dir) {
 }
 
 /** `dir`'s co-pilot (L4): live only while the entry says so and its ticket is still open and yellow, or null for none. */
-export function coPilotFor(dir) {
+export function coPilotFor(dir, deck = readDeck()) {
   requireText('repo', dir);
-  const deck = readDeck();
   const entry = storedCoPilot(deck, dir);
   return entry ? { ticket: entry.ticket, live: isLiveCoPilot(deck, entry), at: entry.at, ...(typeof entry.agent === 'string' && { agent: entry.agent }) } : null;
 }
@@ -393,7 +392,7 @@ export function releaseCoPilot(dir) {
 }
 
 /** `{ main, yellow }` for the deck in `dir`; the default for a directory with no setting. */
-export const budgetFor = (dir) => storedBudget(readDeck(), requireText('repo', dir)).budget;
+export const budgetFor = (dir, deck = readDeck()) => storedBudget(deck, requireText('repo', dir)).budget;
 
 /**
  * `POST /api/budget` (L27): set the fields given for the deck in `dir`, keeping the other, and answer
@@ -675,8 +674,7 @@ function upsertRecord(deck, run, table, fields, name) {
  * `GET /api/record` serves the SessionStart hook: the record as stored, without
  * open threads, which the hook derives from its own read (L6, L7).
  */
-export function recordFor(repo) {
-  const deck = readDeck();
+export function recordFor(repo, deck = readDeck()) {
   const { key } = recordHomeOf(deck, repo);
   const mine = (entry) => entry?.repo === key;
   return recordsOf(deck).findLast(mine)?.record ?? null;
@@ -688,10 +686,9 @@ export function recordFor(repo) {
  * record before it, which could resurrect an older abandoned run. Read by `GET /api/record` without
  * `ticket` and by `chainNext` at a main start.
  */
-export function resumableRecordFor(repo) {
-  const record = recordFor(repo);
+export function resumableRecordFor(repo, deck = readDeck()) {
+  const record = recordFor(repo, deck);
   if (record === null) return null;
-  const deck = readDeck();
   const ticket = deck.items.find((item) => item?.id === record.ticket && item.kind === KIND_TICKET);
   return ticket && isOpen(ticket) && stateOf(ticket) === 'yellow' ? null : record;
 }
@@ -710,8 +707,7 @@ function recordHomeOf(deck, repo) {
  * (ticket-states L5); and the ticket, its plan included. A ticket id that is not a ticket in
  * this directory is refused by name.
  */
-export function recordForTicket(repo, ticketId) {
-  const deck = readDeck();
+export function recordForTicket(repo, ticketId, deck = readDeck()) {
   const { key } = recordHomeOf(deck, repo);
   const ticket = deck.items.find((item) => item.id === ticketId && item.kind === KIND_TICKET && typeof item.repo === 'string' && repoKey(item.repo) === key);
   if (!ticket) throw new DeckRefusal(`no ticket ${ticketId} in ${repo}`);
@@ -724,8 +720,7 @@ export function recordForTicket(repo, ticketId) {
  * and its newest record, or null (yellow-agent S6): what a fresh main session re-briefs its
  * co-pilot from. The plan comes from the ticket, never the record (L5).
  */
-export function yellowHeadOf(dir) {
-  const deck = readDeck();
+export function yellowHeadOf(dir, deck = readDeck()) {
   const { key } = recordHomeOf(deck, dir);
   const ticket = deck.items.find((item) => item?.kind === KIND_TICKET && typeof item.repo === 'string' && repoKey(item.repo) === key && isOpen(item) && stateOf(item) === 'yellow' && item.plan);
   if (!ticket) return null;

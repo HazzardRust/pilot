@@ -7,11 +7,17 @@ use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Deserializer, Serialize};
 
+use crate::app::ZOOMS;
+
 const FILE: &str = "rune-deck.json";
 
-#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Prefs {
+    /// The window's zoom, one of `app::ZOOMS` (A2); a file from before rune-polish S2 has none,
+    /// which is 100 %, as is one it cannot read or one off the table's ends.
+    #[serde(deserialize_with = "zoom_or_one")]
+    pub zoom: f32,
     /// Each open thread the user marked seen, at the pilot's write count it had then.
     pub seen: BTreeMap<String, u32>,
     /// Each repository's folded rows.
@@ -32,6 +38,34 @@ pub struct Prefs {
     /// none, which is Date, newest first, as is one it cannot read (a column a later build added).
     #[serde(deserialize_with = "or_default")]
     pub archive_sort: ArchiveSort,
+}
+
+impl Default for Prefs {
+    fn default() -> Prefs {
+        Prefs {
+            zoom: 1.0,
+            seen: BTreeMap::new(),
+            folds: BTreeMap::new(),
+            open_panels: BTreeSet::new(),
+            side_width: None,
+            side_hidden: false,
+            pane_heights: BTreeMap::new(),
+            folded_panels: BTreeSet::new(),
+            hidden_reports: BTreeSet::new(),
+            archive_sort: ArchiveSort::default(),
+        }
+    }
+}
+
+/// The zoom as written when it is a number within the levels' ends, else 1: a zoom that cannot be
+/// read costs the zoom, not every other pref with it.
+fn zoom_or_one<'de, D: Deserializer<'de>>(d: D) -> Result<f32, D::Error> {
+    let (min, max) = (ZOOMS[0], ZOOMS[ZOOMS.len() - 1]);
+    Ok(serde_json::Value::deserialize(d)?
+        .as_f64()
+        .map(|k| k as f32)
+        .filter(|k| (min..=max).contains(k))
+        .unwrap_or(1.0))
 }
 
 /// The sort as written, or the default when it cannot be read: an unknown sort costs the sort, not
