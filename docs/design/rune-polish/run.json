@@ -57,7 +57,7 @@
     },
     {
       "slice": "S8",
-      "state": "integrating db2f30c",
+      "state": "integrated at eb52fe2 (checks green)",
       "after": [
         "S5",
         "S7"
@@ -96,7 +96,7 @@
     },
     {
       "slice": "S10",
-      "state": "pushed 887f423",
+      "state": "fixing: integrate red on cargo fmt --check (layout.rs, nav.rs); rustfmt fix brief",
       "after": [
         "S5",
         "S7"
@@ -106,7 +106,7 @@
     },
     {
       "slice": "S11",
-      "state": "pushed 214bfa0 (B3 look blocked: scratch deck not located; QA takes it)",
+      "state": "integrating 214bfa0",
       "after": [
         "S9"
       ],
@@ -136,8 +136,8 @@
       "text": "Stop the scratch deck you started for S11 in pilot-feat-rune-polish-s11 (Ctrl+C in that terminal): the crew could not tie it to your start, so nothing uses it."
     }
   ],
-  "next": "integrate S8 (running), then S10, S11 one per green check; then fundamentalist + QA",
-  "updatedAt": "2026-12-03T00:39:14.705Z",
+  "next": "S10 fmt fix running; integrate S11 now; S10 after its fix and a green check; then fundamentalist + QA",
+  "updatedAt": "2026-12-03T00:59:58.307Z",
   "friction": [
     {
       "agent": "architect",
@@ -383,6 +383,24 @@
       "exit": 0,
       "minutes": 3.16,
       "at": "2026-12-03T00:19:01.408Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/rune-polish",
+      "sha": "5dd349e8873fec892940ca35124a162605be2f27",
+      "scope": "selected 78 of 734 test files since 5dd349e",
+      "exit": 0,
+      "minutes": 3.76,
+      "at": "2026-12-03T00:43:05.196Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/rune-polish",
+      "sha": "eb52fe2663dececb29428cb5bec7d1db29ddc5e7",
+      "scope": "selected 75 of 734 test files since eb52fe2",
+      "exit": 1,
+      "minutes": 2,
+      "at": "2026-12-03T00:59:30.153Z"
     }
   ]
 }
