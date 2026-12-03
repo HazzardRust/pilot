@@ -1,0 +1,75 @@
+{
+  "slug": "pin-history",
+  "feature": "pin-history",
+  "ticket": "itm_fc202cf9174b",
+  "branch": "feat/pin-history",
+  "base": "hazzardrust-pilot",
+  "worktree": "C:/Users/jrylk/Projects/pilot-feat-pin-history",
+  "artefact": "docs/design/pin-history/architecture.md",
+  "slices": [
+    {
+      "slice": "S1",
+      "state": "integrated",
+      "branch": "slice/pin-history-s1",
+      "worktree": "C:/Users/jrylk/Projects/pilot-slice-pin-history-s1"
+    }
+  ],
+  "next": "S1 pushed b81bc118 (typescript-reviewer APPROVE): pilot integrate it into feat/pin-history (926ea18a), then pilot checks <sha> --wait; on green post gate2 (short path, surface false) after pilot integrate --trial. process-records at gate2 itm_8ded4f4441ed awaiting press; analyst live on itm_105fb4073a09.",
+  "updatedAt": "2026-12-03T17:20:09.888Z",
+  "friction": [
+    {
+      "agent": "architect",
+      "what": "nothing at the pins points to the three history-parsing tests; found only by grepping the test file name",
+      "evidence": "cd-shape-wording, landing-wording, report-record-wording"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "tree-census test not named in the slice file; a directory-walking test cost one gate run",
+      "evidence": "first slice selection 1 fail 'every tree walker is listed', fixed 6fc4fd97"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "hook blocked a Bash echo >> onto a tracked file for the planted-line check",
+      "evidence": "planted line moved to an untracked test file"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "pilot worktrees remove said 'kept dirty' on its scratch red worktree",
+      "evidence": "copied guard file had to be deleted first"
+    },
+    {
+      "agent": "pilot-architect",
+      "what": "slice Interface gave one git log -L pattern for three pins in one file, and B6 a stale pin number",
+      "evidence": "'/own <= /' tracks the pilot pin only; fix b81bc118, seam note 926ea18a"
+    }
+  ],
+  "tests": [
+    {
+      "where": "implementer",
+      "branch": "slice/pin-history-s1",
+      "sha": "de9dfad6c90a105220f0bab076c68827f27176d1",
+      "scope": "selected 50 of 742 test files since 3a5b437",
+      "exit": 1,
+      "minutes": 0.51,
+      "at": "2026-12-03T17:14:44.578Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/pin-history-s1",
+      "sha": "6fc4fd9725941aaa42d279f3611b927010a719f3",
+      "scope": "selected 51 of 742 test files since 3a5b437; deferred: scripts/select-tests.mjs changed, selection is 43241 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 0.51,
+      "at": "2026-12-03T17:15:41.603Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/pin-history-s1",
+      "sha": "b81bc118383b17acd13cd49f0be1b4f160625503",
+      "scope": "selected 51 of 742 test files since 3a5b437; deferred: scripts/select-tests.mjs changed, selection is 43241 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 0.52,
+      "at": "2026-12-03T17:19:06.061Z"
+    }
+  ]
+}
