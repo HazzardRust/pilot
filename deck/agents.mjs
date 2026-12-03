@@ -7,7 +7,7 @@
  * deregister itself — so a roster built on arrivals and departures accumulates
  * ghosts of exactly the agents the user most wants to stop seeing. This one is
  * built on evidence instead: `hooks/agent-roster.js` reports a tool call, and
- * an agent is live while one of those is less than `LIVE_WINDOW_MS` old.
+ * an agent is live while one of those is less than `ROSTER_WINDOW_MS` old.
  *
  * It lives in memory and never in `deck.json` (L7). There is one daemon on this
  * machine (ADR 0005), so there is one roster; it means nothing across a restart,
@@ -32,11 +32,24 @@ import { isYellowCrew } from './lane-ticket.mjs';
 import { repoKey, repoOf } from './runs.mjs';
 
 /**
- * A1: a tool call inside this window means live, and nothing outside it does.
- * An agent thinking for longer than this with no tool call reads as gone and
- * comes back on its next call; shorter flickers, longer keeps ghosts.
+ * A1: activity inside this window means at work, for `quietAt` and the idle
+ * rules that read it. The roster's own window is `ROSTER_WINDOW_MS` below
+ * (wait-notices L2): an agent thinking for longer than that with no tool call
+ * reads as gone and comes back on its next call; shorter flickers, longer keeps
+ * ghosts.
  */
 export const LIVE_WINDOW_MS = 90_000;
+
+/**
+ * Roster liveness only (wait-notices L2, ADR 0245): a tool call inside this window keeps an agent
+ * on the roster. It is `MAX_POLL_MS` plus 30 s, so an agent waiting in 2-minute rounds stays on
+ * the roster between its polls instead of leaving and rejoining every round. The idle rules keep
+ * `LIVE_WINDOW_MS`.
+ */
+export const ROSTER_WINDOW_MS = 150_000;
+
+/** A last release is announced this late, unless the kind is held again first (wait-notices L3). */
+export const RELEASE_GRACE_MS = 10_000;
 
 /**
  * An id and a type are short names, and both arrive from outside the daemon on
@@ -74,7 +87,7 @@ export class AgentRefusal extends Error {
 /**
  * How many agents the deck will hold live at once, across every deck on the
  * machine. The window bounds this roster in ordinary use — what is in it is what
- * called a tool in the last ninety seconds, which is single figures — but the
+ * called a tool in the last 150 seconds, which is single figures — but the
  * window is a *rate* limit and not a size one, and anything on this machine may
  * post to the port (A6). Without a count, a local process reporting a fresh id
  * in a loop grows the map for as long as it keeps going. Everything else the
@@ -117,13 +130,14 @@ let sweeping = null;
 /**
  * What the daemon does when the roster changes: announce it to the pages, the
  * same way it announces a write. A listener rather than an import of
- * `server.mjs`, which imports this.
+ * `server.mjs`, which imports this. It is called with its source: `roster-join`,
+ * `roster-leave`, `wait-hold` or `wait-release` (press-read-once S2).
  */
 export function watchAgents(listener) {
   announce = listener;
 }
 
-const isLive = (agent, now) => now - agent.lastSeen < LIVE_WINDOW_MS;
+const isLive = (agent, now) => now - agent.lastSeen < ROSTER_WINDOW_MS;
 
 function plainName(value, limit, what) {
   const name = typeof value === 'string' ? value.trim() : '';
@@ -187,7 +201,7 @@ export function noteAgent(heartbeat, now = Date.now()) {
   // Activity counts for the repository a worktree belongs to, which is where its threads are.
   noteActive({ cwd: repoOf(key) ?? key, kind: authorKind(heartbeat.agentType) }, now);
   noteCrew(agentType, repoOf(key) ?? key, now);
-  if (joined) announce();
+  if (joined) announce('roster-join');
   schedule(now);
   return joined;
 }
@@ -241,21 +255,42 @@ function noteCrew(agentType, repo, now) {
  *
  * The pages are told on the first hold and the last release of a kind in a repository,
  * the only moments `heldWaits` can change; a hold or release in between says nothing.
+ * The last release is told `RELEASE_GRACE_MS` late (wait-notices L3, A1): a `deck_wait`
+ * re-polls a second after each return, and a re-hold inside the grace cancels the notice
+ * and keeps the first `since`. Only the notice waits: the kind stops being held at once.
  */
 const held = new Map();
 const heldKey = (repo, kind) => `${kind} ${repoKey(repo)}`;
 
+/** Keys released but not yet told, each `{ since, timer }`: never read as held. */
+const releasing = new Map();
+
 export function holdWait(repo, kind) {
   const key = heldKey(repo, kind);
   const was = held.get(key);
-  held.set(key, { count: (was?.count ?? 0) + 1, since: was?.since ?? Date.now() });
-  if (was === undefined) announce();
+  const grace = releasing.get(key);
+  if (grace !== undefined) {
+    clearTimeout(grace.timer);
+    releasing.delete(key);
+  }
+  held.set(key, { count: (was?.count ?? 0) + 1, since: was?.since ?? grace?.since ?? Date.now() });
+  if (was === undefined && grace === undefined) announce('wait-hold');
+  let spent = false;
   return () => {
+    // Each release is good once, so a second call never takes a later hold with it.
+    if (spent) return;
+    spent = true;
     const now = held.get(key);
     if (now === undefined) return;
     if (now.count > 1) return held.set(key, { ...now, count: now.count - 1 });
     held.delete(key);
-    announce();
+    const timer = setTimeout(() => {
+      releasing.delete(key);
+      announce('wait-release');
+    }, RELEASE_GRACE_MS);
+    // Unreferenced, like the sweep: a test that ends in a grace does not hang the suite on it.
+    timer.unref();
+    releasing.set(key, { since: now.since, timer });
   };
 }
 
@@ -296,7 +331,7 @@ export function sweepAgents(now = Date.now()) {
     }
     if (agents.size === 0) decks.delete(key);
   }
-  if (left) announce();
+  if (left) announce('roster-leave');
   return left;
 }
 
@@ -325,7 +360,7 @@ function schedule(now) {
       sweepAgents(Date.now());
       schedule(Date.now());
     },
-    Math.max(oldest + LIVE_WINDOW_MS - now, 0) + 1,
+    Math.max(oldest + ROSTER_WINDOW_MS - now, 0) + 1,
   );
   sweeping.unref();
 }
@@ -363,6 +398,8 @@ export function forgetAgents() {
   activity.clear();
   crewSeen.clear();
   held.clear();
+  for (const { timer } of releasing.values()) clearTimeout(timer);
+  releasing.clear();
   heardAt = null;
   startedAt = Date.now();
   if (sweeping) clearTimeout(sweeping);

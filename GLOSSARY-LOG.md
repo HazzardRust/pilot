@@ -36,3 +36,8 @@ Each change to `GLOSSARY.md`, one row per term added, changed or removed, with t
 | 2026-12-01 | deck-view-worker | added | View pool |
 | 2026-12-01 | deck-view-worker | added | Store needs a writer |
 | 2026-12-02 | api-design-skill | added | API surface |
+| 2026-12-02 | fundamentalist-evidence | added | Evidence run |
+| 2026-12-02 | fundamentalist-evidence | added | Covered changed line |
+| 2026-12-02 | fundamentalist-evidence | added | Baseline-red file |
+| 2026-12-02 | fundamentalist-evidence | added | Principles record |
+| 2026-12-02 | fundamentalist-evidence | added | Finding line |

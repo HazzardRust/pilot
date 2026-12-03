@@ -22,6 +22,22 @@ _Avoid_: Design review, architecture pass
 A row of the decisions table whose verdict is drop or simplify; it is a finding like any other.
 _Avoid_: Design finding, big-picture finding
 
+**Evidence run**:
+One `pilot evidence` call over a feature's diff, giving one diff coverage and one diff mutation result.
+_Avoid_: Evidence runner (the agent that runs the other checks)
+
+**Covered changed line**:
+An added logic line of a JavaScript file that some selected test file's process ran; only such a line is mutated.
+
+**Baseline-red file**:
+A selected test file that fails on the unmutated tree, so it kills no mutant.
+
+**Principles record**:
+The run record's `principles` field: the pass ran, with `at` and the report, or did not, with why.
+
+**Finding line**:
+One entry of the run record's `findings`: `{source, decision, what, fixed | notFixed}`.
+
 **Run**:
 One piloted feature, identified by repository path plus slug. Several runs can be live at once.
 _Avoid_: Session, job, project

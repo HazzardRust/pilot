@@ -198,9 +198,8 @@ only through the release PR, merged by the user. One feature
 is one integration branch, `feat/<slug>`, and one **feature PR** from it to
 the pilot branch, merged by the landing push. Every slice is a pushed branch, reviewed by its
 own fresh language reviewer and merged into `feat/<slug>` by the pilot; no
-PR ever targets `feat/<slug>`. QA and the feature's one
-principles review both happen once, on the whole feature, when the last
-slice is in; the feature lands on the Sign off press at Gate 2.
+PR ever targets `feat/<slug>`. QA and the principles review each run once,
+on the whole feature, after the last slice; the feature lands on the Sign off press at Gate 2.
 Trivial work, with no architect and no slices, is one PR to the default
 branch: the full gate once on its final state, its pass and fail lines in the
 body under an opening `## Overview` written per `skills/pr-overview`, opened
@@ -398,9 +397,9 @@ Sequential along the DAG is the default; two relaxations need no asking:
 
 - **Pipeline.** Start the next slice on N's lane the moment N's branch is pushed,
   branched from N's tip, while step 5 integrates N. When N is merged into
-  `feat/<slug>`, N+1 rebases onto the new tip before it reports: the
-  implementer does it when it is still live (`SendMessage` it the tip), the
-  pilot does it otherwise, with `resolving-merge-conflicts` when it stops.
+  `feat/<slug>`, N+1 rebases onto the new tip before it reports: its
+  implementer while live (`SendMessage` it the tip), else the pilot, with
+  `resolving-merge-conflicts` when it stops.
 - **Parallel lanes.** Slices no line joins, top to bottom, on the deck's graph,
   owning disjoint files, run at once, each branched from the current
   `feat/<slug>` tip, only while both and their children fit your `budget`.
@@ -420,8 +419,6 @@ is no package.json; it takes the base first. On a pass it pushes and commits the
 `chore(<slug>): run record`. On a failure it pushes nothing: send the row's real state and route its line.
 On the short path, then run `pilot checks <sha7> --wait` on the sha it printed, in the background: unless `checks green` (or
 `none` with no CI configured), the row is `failed gate: <its line>` and nothing integrates over it.
-If slice N+1 is already running from N's old tip, send it the new one so it
-rebases.
 
 ### 6. Questions while the crew works, with the user
 
@@ -458,16 +455,22 @@ decided.
 
 ### 7. Feature-level principles review and fix round, once, AFK
 
-When the last slice is integrated, spawn one `pilot-fundamentalist` on the
-whole feature: the feature PR number, `feat/<slug>` against its
-base as the diff, the artefact's path and every slice file's path, the test
-and coverage commands, and the small-diff limit. Opus: it is the feature's only principles review.
+Once the last slice is in, run `pilot evidence --dir <feat> --base
+<remote>/<base> --out <out>` in the background, waiting with `pilot wait-for
+--file <out> --match "^evidence: done" --timeout 2` up to 20 times; then
+spawn one `pilot-fundamentalist` on the whole feature: the feature PR number,
+`feat/<slug>` against its base as the diff, the artefact's path and every
+slice file's path, `<out>` (past 40 minutes, `evidence: not run: <why>`), the
+test command, and the small-diff limit.
 
-The pilot triages the report: check each finding against the diff, drop what
-does not hold with the reason, and weigh what does. Each drop or simplify
-row of the decisions table is one `findings` line, id first:
-`kept: <id> <verdict> — <what>` or `dropped: <id> <verdict> — <reason>`; a
-needed row gets no line. A `consider` row is not
+On the report, `deck_status` sends `principles` `{ran: true, at: <sha
+reviewed>, report}` verbatim, or `{ran: false, why}`. Check each
+finding against the diff, drop what does not hold with the reason, weigh the
+rest. Each drop or simplify row is one `findings`
+`{source, decision: kept|dropped, what: '<id> <verdict> — <what|reason>'}`,
+`source` fundamentalist|qa|security|reviewer|user; a needed row gets none.
+After the fixes a kept one gains `fixed: <sha>` or `notFixed: <why>`.
+A `consider` row is not
 triaged away: spawn `pilot:security-reviewer` on its files and weigh its
 findings with the rest — a finding is worth
 fixing when its stated consequence (change amplification, cognitive load,
@@ -476,16 +479,14 @@ it costs, and a removal at equal consequence beats an addition. A finding
 whose fix would exceed the small-diff limit becomes an added slice within
 its rails: its own branch and reviewer; its own spec line, marked added; moves
 no locked decision; within the per-slice diff limit; recorded in the status
-table as added; the Gate 2 walkthrough names it as built. Only one that
-would move a locked decision stays a question for the user, and so does
-every kept decision finding that moves a decision (drops or simplifies an
-`L<n>`, overturns an `A<n>`): whatever its cost, it is a question for the user,
-never dropped for moving one, and the run does not wait on it; the user's answer, once QA is the branch's writer, goes to QA as a user find. Kept findings
-go to a fresh `pilot-implementer` with
-a fix brief on `feat/<slug>` itself, and the pilot verifies the fixes
-against the diff — before the Gate 2
-sign-off at step 9, never after: the user signs the fixed feature. The QA agent does not write until the pilot runs `pilot land` and sends it the fix round's tip SHA, or the word that
-there is none.
+table as added; the Gate 2 walkthrough names it as built. Any kept finding
+that moves a decision (drops or simplifies an `L<n>`, overturns an `A<n>`)
+is a question for the user whatever its cost,
+never dropped for moving one, and the run does not wait on it; the user's answer, once QA is the branch's writer, goes to QA as a user find. A fresh
+`pilot-implementer` fixes the kept ones from a fix brief on `feat/<slug>`;
+verify them against the diff before Gate 2: the user signs the fixed
+feature. QA writes nothing until the pilot runs `pilot land` and sends it
+the fix round's tip SHA, or word that there is none.
 
 ### 8. Feature QA and the user's procedure, AFK to start
 
