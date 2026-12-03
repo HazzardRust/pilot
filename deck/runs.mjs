@@ -390,7 +390,14 @@ function loopbackUrl(field, value) {
   return text;
 }
 
-/** QA's refs (ticket-states spec 19): its branch, its absolute worktree, and its scratch deck's URL. */
+/**
+ * The one command a resumed QA may run from the record (process-records A3): the scratch start and its
+ * own flags, a port of digits and a seed path of an allow-listed alphabet with no leading dash, so no
+ * Bash or PowerShell expansion (`$( )`, `( )`, `@( )`, `{a,b}`, globs, quotes) survives (security review).
+ */
+const SCRATCH_COMMAND = /^pilot deck --scratch(?: --port \d{1,5}| --seed-(?:run|store) (?![\\/]{2})[\w.:\\/][\w.:\\/-]*)*$/;
+
+/** QA's refs (ticket-states spec 19, process-records spec 4): branch, worktree, url, and its scratch deck's dir, pid and command. */
 const QA_REFS = {
   branch: (field, value) => {
     // Never a git option when the pilot hands it to git (security review).
@@ -400,7 +407,25 @@ const QA_REFS = {
   },
   worktree: recordCell, // an absolute worktree of the run's repository, which `deck_status` checks first
   url: loopbackUrl,
+  dir: (field, value) => {
+    const text = recordCell(field, value);
+    if (!path.isAbsolute(text) || /^[\\/]{2}/.test(text)) throw new RunRefusal(`${field} must be the scratch deck's absolute store dir`);
+    return text;
+  },
+  pid: (field, value) => {
+    if (!Number.isSafeInteger(value) || value < 1) throw new RunRefusal(`${field} must be the scratch deck's Windows pid, an integer above 0`);
+    return value;
+  },
+  command: (field, value) => {
+    if (typeof value !== 'string' || !SCRATCH_COMMAND.test(value)) {
+      throw new RunRefusal(`${field} must be "pilot deck --scratch" with only --port, --seed-run or --seed-store and a value each`);
+    }
+    return value;
+  },
 };
+
+/** The scratch deck's refs a record written before process-records lacks (A2). */
+const QA_OPTIONAL = ['dir', 'pid', 'command'];
 
 /**
  * One decided finding (fundamentalist-evidence L5, A3): `{source, decision, what, fixed?, notFixed?}`.
@@ -502,7 +527,7 @@ export function recordFields({ slug, ticket, branch, base, worktree, qa, artefac
     if (!path.isAbsolute(fields.worktree)) throw new RunRefusal("worktree must be the feature worktree's absolute path");
   }
   // Where the ticket's QA ran, so a reply on its walkthrough resumes QA there (ticket-states spec 19).
-  if (qa !== undefined) fields.qa = reportObject('qa', qa, QA_REFS);
+  if (qa !== undefined) fields.qa = reportObject('qa', qa, QA_REFS, QA_OPTIONAL);
   if (artefact !== undefined) fields.artefact = recordCell('artefact', artefact);
   if (next !== undefined) fields.next = recordCell('next', next);
   // Why the run is over, which is what stops its `deck_wait` (independence spec 20).
