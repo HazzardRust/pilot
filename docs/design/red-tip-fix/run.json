@@ -3,25 +3,25 @@
   "feature": "A red feature tip can take its own fix",
   "ticket": "itm_a0188a7a8562",
   "branch": "feat/red-tip-fix",
-  "base": "feat/press-read-once",
+  "base": "hazzardrust-pilot",
   "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-red-tip-fix",
   "artefact": "docs/design/red-tip-fix/architecture.md",
   "slices": [
     {
       "slice": "S1 A red tip takes its proved fix",
-      "state": "pushed 08f04f9",
+      "state": "integrated",
       "branch": "slice/red-tip-fix-s1",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-red-tip-fix-s1"
     },
     {
       "slice": "S2 A gate1 needs its plan tested",
-      "state": "pushed 8e7bf45, failed gate: checks red at 10d838c: gate (windows-latest)",
+      "state": "integrated",
       "branch": "slice/red-tip-fix-s2",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-red-tip-fix-s2"
     }
   ],
-  "next": "S1 pushed 08f04f94, S2 pushed 8e7bf45b, both reviewed (ts + security approve), neither integrated: CI red at feat tip 10d838c, failed job rerun, pilot checks --wait in background (bp99l9tjd). Green: integrate S2 then S1 (S1 merges onto new tip; no shared files), pilot checks each, then integrate --trial and gate2 naming: sha-not-bound-to-tip gap (S2), imported-helper gap (S1, L5).",
-  "updatedAt": "2026-12-03T02:10:32.635Z",
+  "next": "Checks green at b1a699b. Integrating S1 (08f04f94) into feat/red-tip-fix; then pilot checks on its sha, integrate --trial, post gate2 (Verdict per slice, Gate line) naming two gaps: sha not bound to tip (S2), imported helper unpinned (S1, L5). Base now hazzardrust-pilot.",
+  "updatedAt": "2026-12-03T02:51:19.812Z",
   "friction": [
     {
       "kind": "drain",
@@ -145,6 +145,15 @@
       "exit": 0,
       "minutes": 4.49,
       "at": "2026-12-03T02:09:36.945Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/red-tip-fix",
+      "sha": "10d838c901c784a45f88cfb2a5f2012c84438f73",
+      "scope": "full suite: selection is 36585 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 9.45,
+      "at": "2026-12-03T02:31:02.134Z"
     }
   ]
 }
