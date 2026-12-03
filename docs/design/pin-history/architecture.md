@@ -61,7 +61,9 @@ No fold changes code beyond the slice.
 ## 6. Assumed decisions
 
 - **A1** *assumed*: a future raise's reason goes in the commit message (`git log -L` is the history); the ADR's log is frozen and nobody appends. Tradeoff: the reason is one command away, not beside the number. Rejected: an append-only log in the ADR (two features append at one EOF and conflict, the problem moved, not removed); a line in the run's own `notes.md` (scattered, unfindable from the pin). This narrows draft spec 2's "one log the pins cite" to a frozen log.
+  Verdict: stands — three queued tickets raise pins at once (process-records, itm_ddbd9b006a99, rune-polish); an append-only log would conflict at its end as the paragraphs do today
 - **A2** *assumed*: pins stay exact (the measured number), so two raises of the same pin still conflict on one line (spec 4). Tradeoff: a one-line re-measure per collision. Rejected: headroom budgets rounded up (fewer raises, but growth under the headroom goes unseen, a change to the pin policy beyond this ticket).
+  Verdict: stands — the user asked for conflict-free merges of different pins, not looser pins; headroom is a ticket of its own if wanted
 
 ## 7. Out of scope
 
