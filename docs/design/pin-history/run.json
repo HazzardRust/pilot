@@ -4,18 +4,18 @@
   "ticket": "itm_fc202cf9174b",
   "branch": "feat/pin-history",
   "base": "hazzardrust-pilot",
-  "worktree": "C:/Users/jrylk/Projects/pilot-feat-pin-history",
+  "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-pin-history",
   "artefact": "docs/design/pin-history/architecture.md",
   "slices": [
     {
       "slice": "S1",
-      "state": "integrated",
+      "state": "integrated af63335b, checks green",
       "branch": "slice/pin-history-s1",
-      "worktree": "C:/Users/jrylk/Projects/pilot-slice-pin-history-s1"
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-pin-history-s1"
     }
   ],
-  "next": "S1 pushed b81bc118 (typescript-reviewer APPROVE): pilot integrate it into feat/pin-history (926ea18a), then pilot checks <sha> --wait; on green post gate2 (short path, surface false) after pilot integrate --trial. process-records at gate2 itm_8ded4f4441ed awaiting press; analyst live on itm_105fb4073a09.",
-  "updatedAt": "2026-12-03T17:20:09.888Z",
+  "next": "gate2 itm_e311b7b82032 posted on PR #195 at af63335b; wait for the user's Sign off, then spawn pilot-lander with that gate2 id. feat worktree C:/Users/jrylk/Projects/pilot-feat-pin-history kept for the lander.",
+  "updatedAt": "2026-12-03T17:47:03.794Z",
   "friction": [
     {
       "agent": "architect",
@@ -70,6 +70,15 @@
       "exit": 0,
       "minutes": 0.52,
       "at": "2026-12-03T17:19:06.061Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/pin-history",
+      "sha": "926ea18ad4eac8a226c0a222d6d8d875a15fc71d",
+      "scope": "full suite: scripts/select-tests.mjs changed",
+      "exit": 0,
+      "minutes": 8.81,
+      "at": "2026-12-03T17:29:16.134Z"
     }
   ]
 }
