@@ -68,8 +68,10 @@ This line cannot mean, here: changing ADR 0238 L7's 10 s timeout, or the hang fi
   so the guard at `:51` is held only by the new test. Rejected: change `view-pool.mjs` so a fresh worker's clock starts when
   the worker is ready. That needs a ready message from `view-worker.mjs`, a separate boot bound so a worker that never
   starts still fails, and an ADR 0238 L7 amendment. Production would change to fix a test's timing.
+  Verdict: stands — the ticket is a test flake; a ready-message protocol change touches ADR 0238 L7 and the pool every deck view runs on
 - **A2** *assumed*. Spec line 4's load bar: 8 concurrent copies of the file, 3 rounds. Tradeoff: the bar is set for this machine;
   CI's windows-latest is not measured.
+  Verdict: stands — a red-under-load reproduction first makes the 0 of 24 bar mean something; two npm test runs keep the ticket's own line
 
 ## 7. Out of scope
 
