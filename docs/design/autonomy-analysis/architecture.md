@@ -41,7 +41,7 @@ no cause found, and the user leaned "stop" on `itm_091b7975da69`. Those 7 refusa
 
 **What the run leans on**
 - `pilot:pilot-opportunity-analyst` (`feat/opportunity-analyst`, PR #189; S1-S5 integrated, S4 re-pin running, not on base). Its input is a **case**: a finished problem analysis with at least one confirmed cause over the small-fix bar (> 3 slices, > 30 min, or a second Causes pass). It names "a problem with no confirmed cause" out of scope (`agents/pilot-opportunity-analyst.md:3`). The pilot spawns it on `handover:` (`agents/pilot.md:82-85` on that branch).
-- So of the 5 named stoppers only voided calls has a confirmed cause, and its fix is 1 slice, already ticketed: under the bar. **The request as written does not reach the opportunity analyst**; spec 1-2 are a problem analysis's Appraise and Specify. Hence L2 and A2.
+- So of the 5 named stoppers only voided calls has a confirmed cause, and its fix is 1 slice, already ticketed: under the bar. **The request as written does not reach the opportunity analyst**; spec 1-2 are a problem analysis's Appraise and Specify. Hence A5 and A2.
 - `pilot:pilot-problem-analyst` (on base): Appraise lists concerns with counts, Specify writes IS / IS NOT, and Confirm runs experiments. It is spawned by the pilot only (`agents/pilot.md` `## A problem goes to the analyst`). The co-pilot's Agent list has neither analyst, so S2 cannot run under a co-pilot (red team, L3).
 - Friction, twice, on the cost of measures that live only in temp: `author-passthrough` "spec 4's measure scripts were deleted" (~8 probe runs to recover); `deck-store-speed` "analyst probe tools deleted at cleanup". This is why the ledger is committed with its commands (A1).
 
@@ -67,7 +67,6 @@ comes back. No module is shallow enough to fold, and no code changes, so there i
 ## 5. Locked decisions
 
 - **L1 No product code.** The run ships a ledger and a proposal; remedies are each their own ticket after the user's Yes. Rejected: building fixes in this run, which ranks before measuring.
-- **L2 Problem analysis first, opportunity analysis on what it confirms** (B1, on `itm_0ff007309829`, default). Rejected: the opportunity analyst alone on an unconfirmed census, which its own scope refuses.
 - **L3 S2 is the pilot's, not a co-pilot's.** It spawns the problem analyst with the ledger, then the opportunity analyst on `handover:`. The co-pilot runs S1 only.
 - **L4 Window** from 2026-11-21T11:59Z (the first `classifier.log` row), up to a cutoff S1 names. The 2026-12-03 night is a column, not the whole window. Rejected: one night alone, which ranks on 1 sample.
 - **L5 Only counts, ids, timestamps and repo-relative paths are committed.** Never a `command`, item body or transcript line, because `HazzardRust/pilot` is pushed.
@@ -80,6 +79,9 @@ comes back. No module is shallow enough to fold, and no code changes, so there i
 - **A2 Every confirmed cause goes to the opportunity analyst, whatever the small-fix bar says** (B3 of the early findings). The user asked for opportunity analysis by name. Unconfirmed stoppers enter its proposal as `find the cause` or `mitigate` rows, rooted in their IS / IS NOT row. Cost: an Opus widening run on a 1-slice cause. Rejected: following the bar, which sends nothing to it.
 - **A3 The confirm budget**: the problem analyst confirms causes for at most 3 stoppers, the top by minutes that have no prior analysis, each in about 60 min. C1 and C2 are not re-run. Cost: lower-ranked stoppers get mitigation rows only. Rejected: every stopper (C2 alone took 109 sessions).
 - **A4 QA environment** (`itm_4c028f1e382d`). Default: QA reruns every ledger command on a frozen copy of the store and gets identical counts; the user marks every proposal row keep or drop on the real deck. Cost: ~20 min of the user's reading; remedies are not tried here. Rejected: a scratch deck with seeded stoppers.
+
+- **A5 Problem analysis first, opportunity analysis on what it confirms** (B1, `itm_0ff007309829`). The deck's timer closed it on the default, with no answer from the user. Cost: the census waits on a problem analysis before any widening. Rejected: the opportunity analyst alone on an unconfirmed census, which its own scope refuses. Rejected also: waiting for #189 and then one run, which delays S1 for no gain.
+  Closed by the deck's timer on the default "Problem analyst first"; no user answer.
 
 ## 7. Out of scope
 
