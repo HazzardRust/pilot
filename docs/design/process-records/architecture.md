@@ -12,7 +12,7 @@ Ticket `itm_243f654672af` · base `hazzardrust-pilot` (e974b0a5) · audit rows F
 ## 1. Problem
 
 Runs that start a deck or a long-lived helper from Git Bash take `$!` as its pid, which is the MSYS pid, and
-lose calls stopping or probing the wrong process (deck-polish, yellow-agent, back-arrow, task-state-accents:
+lose calls stopping or probing the wrong process (deck-polish, yellow-agent, back-arrow, state-accents:
 audit F1). A QA agent resumed on a parked ticket rebuilds its scratch deck's location from process tables and
 prose, 4-6 calls each time (crew-waits, slice-estimates, deep-modules), because the run record holds only the
 deck's URL, and in practice not even that (audit F5). The Rune co-pilot hit F5 live: the registry
@@ -118,3 +118,4 @@ red team: S1's first behaviour against `deck/test/qa-resume.test.mjs:61` breaks:
 | S2 | planned | – | – | – | – | 1, 2, 3 |
 | S3 | planned | – | – | – | S1, S2 | 5, 6 |
 | QA and process records | planned | `feat/process-records` | – | – | S3 | 1-6 |
+| S4 the artefact passes the vocabulary guard | added | `feat/process-records` | – | – | – | – |
