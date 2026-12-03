@@ -19,7 +19,6 @@ import { renderKind } from '../ui/render-cards.mjs';
 import { ticketLabelOf } from '../ui/render-rail.mjs';
 import { notificationsView } from '../view/notifications.mjs';
 import { queueView } from '../view/queue.mjs';
-import { stripView } from '../view/strip.mjs';
 
 const REPO = path.resolve('D:/work/pilot');
 
@@ -46,7 +45,6 @@ const counted = () => {
   return {
     cards: shownOf(queue, items).map((item) => item.id),
     folded: foldedOf(queue, items).map((item) => item.id),
-    strip: stripView(reads(items)).items.count,
     open: notificationsView(reads(items)).open.map((row) => row.id),
   };
 };
@@ -60,14 +58,12 @@ test('two open steps threads are two cards, none folded', (t) => {
   const before = counted();
   assert.deepEqual([...before.cards].sort(), [onA.id, onB.id].sort(), 'both are cards, the parked ticket\'s too');
   assert.deepEqual(before.folded, [], 'none folds behind the ticket in hand');
-  assert.equal(before.strip, 2, 'the strip counts both');
   assert.deepEqual([...before.open].sort(), [onA.id, onB.id].sort(), 'Notifications lists both');
 
   closeItem(onA.id); // Done
   const after = counted();
   assert.deepEqual(after.cards, [onB.id]);
   assert.deepEqual(after.folded, []);
-  assert.equal(after.strip, 1);
   assert.deepEqual(after.open, [onB.id]);
 });
 

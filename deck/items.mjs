@@ -348,7 +348,8 @@ export function replyPrompt(kind) {
  * with no author reads as (L4).
  */
 export const AUTHOR_KINDS = [
-  'pilot', 'architect', 'implementer', 'fundamentalist', 'qa', 'teacher', 'explorer', 'auditor', 'lander', 'problem-analyst', 'other',
+  'pilot', 'architect', 'implementer', 'fundamentalist', 'qa', 'teacher', 'explorer', 'auditor', 'lander', 'problem-analyst',
+  'opportunity-analyst', 'other',
 ];
 
 /**
@@ -369,11 +370,11 @@ export function authorKind(type) {
 
 /**
  * The kinds a thread can belong to (ADR 0041, A1; ADR 0053; ADR 0058; ADR 0063; debugging-workflow L5):
- * the six that wait on the deck. A user reply is handed to its thread's owner kind and to no other.
+ * the seven that wait on the deck. A user reply is handed to its thread's owner kind and to no other.
  */
-export const OWNER_KINDS = Object.freeze(['pilot', 'qa', 'teacher', 'auditor', 'architect', 'problem-analyst']);
+export const OWNER_KINDS = Object.freeze(['pilot', 'qa', 'teacher', 'auditor', 'architect', 'problem-analyst', 'opportunity-analyst']);
 
-/** The kinds a thread may be passed to (A3): a teacher, an auditor, an architect or a problem analyst owns only what it posts itself. */
+/** The kinds a thread may be passed to (A3): a teacher, an auditor, an architect or either analyst owns only what it posts itself. */
 export const PASS_KINDS = Object.freeze(['pilot', 'qa']);
 
 /**
@@ -471,6 +472,9 @@ export function chosenOf(item) {
   if (!isGate(item.kind)) return pressOf(users.at(-1)?.text);
   return users.map((message) => pressOf(message.text)).findLast((option) => option !== null) ?? null;
 }
+
+/** The press that locks a thread's options: a verdict's (gate, signoff), else `chosenOf` only while the user spoke last (rune-polish spec 15). */
+export const pressLock = (item) => (GATED_KINDS.includes(item?.kind) || lastSaid(item)?.from === 'user' ? chosenOf(item) : null);
 
 /**
  * How many times the pilot has written on this thread: the item itself, and

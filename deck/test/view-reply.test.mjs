@@ -12,6 +12,7 @@ import assert from 'node:assert/strict';
 const { renderReplySlot } = await import('../ui/render-cards.mjs');
 const { renderThreadPage } = await import('../ui/render.mjs');
 const { replyView } = await import('../view/reply.mjs');
+const { pressLock } = await import('../items.mjs');
 
 const AT = '2026-11-20T09:00:00.000Z';
 
@@ -67,6 +68,34 @@ test('a locked option is the page\'s disabled one: pressed answers lock, a signe
   }
   // The page's own answer, not only agreement: a signed gate locks Sign off and leaves Not yet pressable.
   assert.deepEqual(replyView(readsOf(cases), { id: cases[0].id }).options.map((o) => o.locked), [true, false, true]);
+});
+
+test('a reply after a press unlocks a question\'s options, on the page and in the view; a gate keeps its verdict lock', () => {
+  const question = (replies) => anItem({ kind: 'question', options: ['Opt-in', 'Opt-out'], replies });
+  const gate = anItem({ kind: 'gate1', options: ['Sign off', 'Not yet'], replies: [said('Sign off'), said('on it', 'pilot')] });
+  const afterReply = question([said('Opt-in'), said('noted, working on it', 'pilot')]);
+  const pressedLast = question([said('Opt-in')]);
+  const items = [afterReply, pressedLast, gate];
+
+  assert.equal(pressLock(afterReply), null);
+  assert.equal(pressLock(pressedLast), 'Opt-in');
+  assert.equal(pressLock(gate), 'Sign off', 'a gate keeps its verdict while the pilot talks');
+
+  const locked = (item) => replyView(readsOf(items), { id: item.id }).options.filter((o) => o.locked).length;
+  assert.equal(locked(afterReply), 0);
+  assert.deepEqual(replyView(readsOf(items), { id: afterReply.id }).options, pageOptions(renderReplySlot(afterReply)));
+  assert.equal(locked(pressedLast), 3, 'both options and Teach me are locked');
+  assert.deepEqual(replyView(readsOf(items), { id: pressedLast.id }).options, pageOptions(renderReplySlot(pressedLast)));
+  assert.deepEqual(replyView(readsOf(items), { id: gate.id }).options.map((o) => o.locked), [true, false, true]);
+  assert.deepEqual(replyView(readsOf(items), { id: gate.id }).options, pageOptions(renderReplySlot(gate)));
+});
+
+test('a signoff is drawn as a verdict, so a pilot reply after its press leaves it locked, on the page and in the view', () => {
+  const signoff = anItem({ kind: 'signoff', options: ['Sign off', 'Hold'], replies: [said('Sign off'), said('thanks, on it', 'pilot')] });
+  assert.equal(pressLock(signoff), 'Sign off');
+  const options = replyView(readsOf([signoff]), { id: signoff.id }).options;
+  assert.deepEqual(options.map((o) => o.locked), [true, true, true]);
+  assert.deepEqual(options, pageOptions(renderReplySlot(signoff)));
 });
 
 test('Close is offered where the page draws it, confirmed in place: a question and a user thread', () => {

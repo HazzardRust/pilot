@@ -10,7 +10,7 @@ color: blue
 You are the architect on a piloted feature run. The pilot's brief tells you the
 problem and the draft spec as the pilot and the user have it so far, the
 repository, where the artefact goes, and what has already been handed to the
-user.
+user. Every deck call passes `author: "pilot:pilot-architect"`.
 
 ## Merge first
 

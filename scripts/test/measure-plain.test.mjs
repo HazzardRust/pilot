@@ -33,7 +33,7 @@ test('the disabled fixture is all zeros', (t) => {
 
 test('the enabled fixture counts the crew', (t) => {
   const footprint = pilotFootprint({ events: events('enabled'), home: emptyHome(t) });
-  assert.equal(footprint.agents, 26);
+  assert.equal(footprint.agents, 27);
   assert.equal(footprint.skills, 20);
   assert.equal(footprint.hooks, 4);
   assert.ok(footprint.tools > 0, 'the deck and chrome-devtools tools name pilot');

@@ -65,6 +65,7 @@ import { main as restoreStore, storePid } from '../deck/store-restore.mjs';
 import { exportStore, importStore } from '../deck/store-move.mjs';
 import { main as waitForReply } from '../deck/wait.mjs';
 import { main as waitForFile } from '../deck/wait-for.mjs';
+import { main as speed } from '../deck/speed-summary.mjs';
 import { openPilot } from '../deck/session.mjs';
 import { runSettings, startArgs } from '../deck/run-env.mjs';
 import { readReach } from '../scripts/reach.mjs';
@@ -227,6 +228,9 @@ const usage = () => `pilot — the deck for piloted runs
   pilot status   whether a deck is running at the deck's url: its pid, its version against
                  the plugin's (stale when older), uptime and live agents by repository;
                  then deck.log's last 20 lines either way. Exit 0 with a deck, 1 without
+  pilot speed [--last N]
+                 where a Rune press spends its time: p50, p95 and max of each timing over
+                 the speed log's last N rows (default 200), then the store's size
   pilot ps       list the pilot-owned node processes on this machine (deck daemons, waits,
                  \`node --test\` roots), one per line as
                  <pid> <kind> owner <pid|-> age <h:mm> <worktree|-> <orphan: why|live>
@@ -658,6 +662,11 @@ export async function run(argv, deps) {
 
   if (command === 'wait') {
     process.exitCode = await waitForReply(argv.slice(1));
+    return undefined;
+  }
+
+  if (command === 'speed') {
+    process.exitCode = speed(argv.slice(1), { dir: storeDir(), out: process.stdout, err: process.stderr });
     return undefined;
   }
 

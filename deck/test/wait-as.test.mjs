@@ -161,6 +161,28 @@ test('a wait with --item ends on a reply on that item and not on another of its 
   assert.equal(messagesOf(stored(other.id)).at(-1).deliveredAt, undefined, 'and left the other reply untaken');
 });
 
+test("a reply on the opportunity analyst's proposal wakes its wait, not the pilot's", async (t) => {
+  const base = await deck(t);
+  const proposal = postItem({
+    kind: 'question', proposal: true, title: 'Proposal: exports', body: 'Three tickets', repo: ALPHA,
+    author: 'pilot:pilot-opportunity-analyst',
+  });
+  assert.deepEqual(parseArgs(['--as', 'opportunity-analyst', '--item', proposal.id]), {
+    timeoutMinutes: 50, kind: 'opportunity-analyst', item: proposal.id,
+  });
+  noteActive({ cwd: ALPHA, kind: 'opportunity-analyst' }); // at work, so its reply is not the fallback's to hand over
+  const pilot = start('pilot');
+  const analyst = start('opportunity-analyst', { item: proposal.id });
+  await parked(2);
+
+  await reply(base, proposal.id, { text: 'take the first two' });
+  assert.equal(await analyst.code, 0);
+  assert.match(analyst.printed(), /take the first two/);
+  await settle();
+  assert.equal(pilot.exited(), false, "the analyst's proposal reply does not wake the pilot");
+  assert.equal(messagesOf(stored(proposal.id)).at(-1).deliveredTo, 'opportunity-analyst');
+});
+
 test('deck_wait refuses an untaken that is not a boolean and an item that is not an id', async (t) => {
   const base = await deck(t);
   const refusal = async (more) => {
@@ -216,7 +238,7 @@ test('a pilot wait still prints an owner-fallback reply with its note', async (t
 test('--as with an unknown kind is refused by name, exit 1', async (t) => {
   assert.deepEqual(parseArgs(['--as', 'qa', '--item', 'itm_1']), { timeoutMinutes: 50, kind: 'qa', item: 'itm_1' });
   assert.deepEqual(parseArgs([]), { timeoutMinutes: 50, kind: 'pilot' });
-  assert.match(parseArgs(['--as', 'explorer']).error, /"explorer".*pilot, qa, teacher, auditor, architect or problem-analyst/);
+  assert.match(parseArgs(['--as', 'explorer']).error, /"explorer".*pilot, qa, teacher, auditor, architect, problem-analyst or opportunity-analyst/);
 
   const stderr = [];
   const original = process.stderr.write;
