@@ -21,13 +21,13 @@
     },
     {
       "slice": "S3",
-      "state": "pushed da704c6",
+      "state": "integrated",
       "branch": "slice/author-passthrough-s3",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-author-passthrough-s3"
     }
   ],
-  "next": "integrate S3, S2, S1 in turn once feat CI at 78469b5 is green",
-  "updatedAt": "2026-12-03T07:37:56.251Z",
+  "next": "paused for itm_68c5ee58f5e2; feat/author-passthrough at cdb54071 (S3 integrated, CI in progress); next: pilot checks cdb5407 --wait, then integrate S2 (c01931c, trailers in its report), checks, then S1 (b14e5fe), checks, then base check and fundamentalist",
+  "updatedAt": "2026-12-03T07:55:49.924Z",
   "friction": [
     {
       "agent": "architect",
@@ -100,6 +100,18 @@
       "what": "pilot deck --help is not a help flag: it found the user's deck and opened it",
       "evidence": "printed 'The deck is up at http://127.0.0.1:4321'",
       "size": 1
+    },
+    {
+      "agent": "pilot:pilot-co-pilot",
+      "what": "a deck_status beside a Bash in one response voided the Bash's auto-mode review twice (the bug this ticket fixes); each reissued alone",
+      "evidence": "classifier 'gave no verdict ... another call in this response was changed' on pilot checks cdb5407 and a wait-for",
+      "size": 2
+    },
+    {
+      "agent": "pilot:pilot-co-pilot",
+      "what": "a seam push to feat cancelled the running CI on 8492616, which pilot checks reported as 'checks red ... gate (windows-latest)' rather than cancelled",
+      "evidence": "gh run 47057100380: windows/macos cancelled, ubuntu success",
+      "size": 1
     }
   ],
   "tests": [
@@ -156,6 +168,15 @@
       "exit": 0,
       "minutes": 1.83,
       "at": "2026-12-03T07:35:32.695Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/author-passthrough",
+      "sha": "78469b5aa10eca666a98bdc28ff25a1f6ab7adc3",
+      "scope": "selected 76 of 737 test files since 78469b5",
+      "exit": 0,
+      "minutes": 2.13,
+      "at": "2026-12-03T07:42:47.027Z"
     }
   ]
 }
