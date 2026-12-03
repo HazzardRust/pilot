@@ -245,7 +245,10 @@ fn health_store(client: &Client) -> Option<Option<(u64, u64)>> {
     }
     let body: serde_json::Value = response.body_mut().read_json().ok()?;
     let store = body.get("store");
-    Some(store.and_then(|store| Some((store.get("bytes")?.as_u64()?, store.get("items")?.as_u64()?))))
+    Some(
+        store
+            .and_then(|store| Some((store.get("bytes")?.as_u64()?, store.get("items")?.as_u64()?))),
+    )
 }
 
 /// The POST's answer: `post_ms`. The row is written once the next view lands, or `VIEW_WAIT` after

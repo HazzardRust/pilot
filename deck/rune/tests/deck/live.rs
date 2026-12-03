@@ -358,7 +358,9 @@ fn a_health_answer_without_store_keeps_its_time() {
     // The real daemon's answer, less the field an older deck lacks.
     let deck = Scratch::start();
     let mut body = support::read(&deck, "/api/health");
-    body.as_object_mut().expect("a health object").remove("store");
+    body.as_object_mut()
+        .expect("a health object")
+        .remove("store");
     let body = body.to_string();
     drop(deck);
 
