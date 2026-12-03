@@ -4,7 +4,7 @@
 `C:/Users/jrylk/Projects/pilot`. This is the shared checkout; never work in it.
 
 ## Base and PR target
-The base is `hazzardrust-pilot` (172a9a16), as `pilot base` printed. `feat/blocking-bar` is cut from `design/blocking-bar`, which sits on that base. When the base moves, `feat/blocking-bar` follows with a plain `git merge origin/hazzardrust-pilot`, never a rebase of a pushed branch. The feature PR targets `hazzardrust-pilot`. A slice is a pushed branch `slice/blocking-bar-s<n>` in worktree `pilot-blocking-bar-s<n>`, made with `pilot worktrees add --run blocking-bar`. Run `npm ci` there before the first test.
+The base is `hazzardrust-pilot` (cf04318c), as `pilot base` printed. `feat/blocking-bar` is cut from `design/blocking-bar`, which sits on that base. When the base moves, `feat/blocking-bar` follows with a plain `git merge origin/hazzardrust-pilot`, never a rebase of a pushed branch. The feature PR targets `hazzardrust-pilot`. A slice is a pushed branch `slice/blocking-bar-s<n>` in worktree `pilot-blocking-bar-s<n>`, made with `pilot worktrees add --run blocking-bar`. Run `npm ci` there before the first test.
 
 ## Remote
 Remote: origin
