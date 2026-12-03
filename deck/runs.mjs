@@ -395,7 +395,7 @@ function loopbackUrl(field, value) {
  * own flags, a port of digits and a seed path of an allow-listed alphabet with no leading dash, so no
  * Bash or PowerShell expansion (`$( )`, `( )`, `@( )`, `{a,b}`, globs, quotes) survives (security review).
  */
-const SCRATCH_COMMAND = /^pilot deck --scratch(?: --port \d{1,5}| --seed-(?:run|store) [\w.:\\/][\w.:\\/-]*)*$/;
+const SCRATCH_COMMAND = /^pilot deck --scratch(?: --port \d{1,5}| --seed-(?:run|store) (?![\\/]{2})[\w.:\\/][\w.:\\/-]*)*$/;
 
 /** QA's refs (ticket-states spec 19, process-records spec 4): branch, worktree, url, and its scratch deck's dir, pid and command. */
 const QA_REFS = {
@@ -409,11 +409,11 @@ const QA_REFS = {
   url: loopbackUrl,
   dir: (field, value) => {
     const text = recordCell(field, value);
-    if (!path.isAbsolute(text)) throw new RunRefusal(`${field} must be the scratch deck's absolute store dir`);
+    if (!path.isAbsolute(text) || /^[\\/]{2}/.test(text)) throw new RunRefusal(`${field} must be the scratch deck's absolute store dir`);
     return text;
   },
   pid: (field, value) => {
-    if (!Number.isInteger(value) || value < 1) throw new RunRefusal(`${field} must be the scratch deck's Windows pid, an integer above 0`);
+    if (!Number.isSafeInteger(value) || value < 1) throw new RunRefusal(`${field} must be the scratch deck's Windows pid, an integer above 0`);
     return value;
   },
   command: (field, value) => {
