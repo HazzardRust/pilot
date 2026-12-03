@@ -42,30 +42,41 @@
     },
     {
       "slice": "process-records",
-      "state": "paused: QA read-only pass done at 890678c (spec 1-4 pass; 5 shown on a deck built from the branch; 6 F1 confirmed); principles review not run",
+      "state": "principles reviewed at e3f4955; fix round next",
       "branch": "feat/process-records",
       "pr": 194
     },
     {
       "slice": "S5 a resumed QA reuses its scratch deck by pid and store dir (added, F1)",
-      "state": "pushed 68f8642",
+      "state": "integrated at e3f4955, checks green",
       "after": [
         "S3"
       ],
       "branch": "slice/process-records-s5",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-process-records-s5"
+    },
+    {
+      "slice": "fix round (PF1, PF2, N1, N2)",
+      "state": "pushed c21108f",
+      "after": [
+        "S5 a resumed QA reuses its scratch deck by pid and store dir (added, F1)"
+      ],
+      "branch": "slice/process-records-fix",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-pr-fix"
     }
   ],
   "findings": [
     {
       "source": "qa",
       "decision": "kept",
-      "what": "F1 high: the QA resume compares health root, which is the installed plugin dir under `pilot deck --scratch`, so it never reuses. Fix: health reports the store dir; reuse when pid and dir match after path normalisation (pilot-qa.md:168, deck/health.mjs)"
+      "what": "F1 high: the QA resume compares health root, the installed plugin dir under `pilot deck --scratch`, so it never reuses. Fix: health reports the store dir; reuse when pid and dir match after normalisation (pilot-qa.md:168, deck/health.mjs)",
+      "fixed": "2bc4367c"
     },
     {
       "source": "qa",
       "decision": "kept",
-      "what": "low: pilot-qa.md:168 does not say to normalise paths before comparing (folded into F1)"
+      "what": "low: pilot-qa.md:168 does not say to normalise paths before comparing (folded into F1)",
+      "fixed": "2bc4367c"
     },
     {
       "source": "qa",
@@ -75,11 +86,46 @@
     {
       "source": "user",
       "decision": "kept",
-      "what": "A4 assumed — spec 5's six-ref evidence (QA's own run.json) may come from a scratch deck built from feat/process-records, since installed 0.9.14 refuses qa.pid. itm_7b7bc8efd2ef closed by the deck's 20-minute timer, not the user: default 'Deck built from the branch' taken; gate2 names it assumed"
+      "what": "A4 assumed: spec 5's six-ref evidence may come from a scratch deck built from feat/process-records (installed 0.9.14 refuses qa.pid). itm_7b7bc8efd2ef closed by the deck's 20-minute timer, not the user; default taken; gate2 names it assumed"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "PF1 simplify: health dir guards nothing while QA_REFS.dir accepts any absolute path. Kept as a guard, not the removal (pid alone reopens S3's security finding). Fix: qa.dir refused unless a pilot-scratch- dir directly under os.tmpdir(), stopScratch's predicate (deck/scratch.mjs:173-177)"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "PF2: S3.md Interface's resume probe says pid only; the built probe is pid and dir. Fix: correct the S3 Interface line"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "N1: process-records.test.mjs:16-21 re-implements holds; call holds (-4)"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "N2: health-dir.test.mjs:18 assert.ok(dir.length > 0) redundant after the equality; delete (-1)"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "dropped",
+      "what": "N3: pid paragraph in two definitions is L4's choice, beside the 20-file stop rule convention"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "dropped",
+      "what": "N4: GLOSSARY entries for the section-4 terms: an addition for run-local terms the artefact defines; glossary-diff kept none"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "dropped",
+      "what": "consider /api/health security: covered, S5 carries Reviewed-by: pilot:security-reviewer: APPROVE (2bc4367c); the fix round's QA_REFS change gets its own security review"
     }
   ],
-  "next": "S5 integrating at 68f8642; then pilot checks, pilot evidence + fundamentalist on PR 194, fix round, QA (told A4: spec 5 evidence on a branch-built deck, assumed) gets the fix tip",
-  "updatedAt": "2026-12-03T16:09:33.445Z",
+  "next": "integrate fix round c21108f, pilot checks, then QA gets the fix tip (A4 assumed)",
+  "updatedAt": "2026-12-03T16:43:37.931Z",
   "friction": [
     {
       "agent": "architect",
@@ -238,8 +284,30 @@
       "what": "Edit refused without a prior Read of the file, one retry",
       "evidence": "S5 report friction row",
       "size": 1
+    },
+    {
+      "agent": "pilot:pilot-fundamentalist",
+      "what": "a mid-run context summary dropped its first report and the evidence runner's table; four evidence rows (complexity, duplication, dead code, dependency shape) not recovered",
+      "evidence": "fundamentalist report section 5",
+      "size": 1
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "new worktree has no node_modules: first npm test and deck --scratch failed until npm ci; npm test ~8 min",
+      "evidence": "fix round report: 'node_modules missing: run npm ci', ERR_MODULE_NOT_FOUND",
+      "size": 2
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "npm test flake: scripts/test/debug-repo.test.mjs restockList timing test failed once, passed 3/3 alone",
+      "evidence": "fix round gate: 5921 pass 1 fail",
+      "size": 1
     }
   ],
+  "principles": {
+    "ran": true,
+    "at": "e3f49553"
+  },
   "tests": [
     {
       "where": "implementer",
@@ -330,6 +398,15 @@
       "exit": 1,
       "minutes": 10.12,
       "at": "2026-12-03T15:44:35.202Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/process-records",
+      "sha": "890678c637e2aaf871b2847a01b16cb214830035",
+      "scope": "full suite: selection is 37322 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 10.7,
+      "at": "2026-12-03T16:14:14.943Z"
     }
   ]
 }
