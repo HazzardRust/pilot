@@ -653,9 +653,10 @@ fn the_kind_line_holds_in_the_real_window() {
             .expect("the ticket line")
             .rect,
     );
+    let full = rune::text::measure(code, &[], pilot_deck::theme::type_::BODY.mono(), None).0;
     assert!(
-        ticket[2] > 0.0 && whole_code[2] > 100.0,
-        "at 1280 the ticket line {ticket:?} and the code {whole_code:?}"
+        ticket[2] > 0.0 && (whole_code[2] - full).abs() <= 0.5,
+        "at 1280 the ticket line {ticket:?} and the code {whole_code:?}, whole {full}"
     );
     for glyph in ["‹", "›", "12/14"] {
         let (at, whole) = (rect_of(&rt, glyph), rect_of(&wide, glyph));
