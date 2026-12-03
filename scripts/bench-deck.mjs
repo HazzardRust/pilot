@@ -9,6 +9,12 @@
  *   node scripts/bench-deck.mjs --press [--presses 10] [--gap 2500] --store <deck.json> [--root <tree>]
  *   -> per client press-to-refreshed median/max <ms>  health max <ms>  parses/press main=<n>
  *   -> health per press <ms each>  max over presses 2-N <ms>
+ *   node scripts/bench-deck.mjs --record --repo <dir> --store <deck.json> [--root <tree>]
+ *   -> record median <ms>  health max <ms>  (30 s: record every 2 s, health every 100 ms)
+ *
+ * `--record` (deck-store-speed spec 6) replaces the runs: for 30 s, `GET /api/record?repo=<dir>` every 2 s (the next
+ * starting at once if one ran over) while `/api/health` is pinged every 100 ms; no write is made, so a tree that
+ * shares one parse across record asks reads the store once.
  *
  * `--press` (press-read-once spec 2, 3) replaces the runs: four clients, each on its own `/events` stream as an open
  * view holds one (the Rune thread view, the Rune home view, page `/` and page `/thread/<chat>`), refetch on every
@@ -70,16 +76,16 @@ fs.openSync = function (file, flags, ...rest) {
 };`;
 
 function argsOf(argv) {
-  const given = { waits: 5, runs: 5, clients: 0, root: THIS_TREE, press: false, presses: 10, gap: 2500 };
+  const given = { waits: 5, runs: 5, clients: 0, root: THIS_TREE, press: false, record: false, presses: 10, gap: 2500 };
   for (let at = 0; at < argv.length; at += 2) {
     const [flag, value] = [argv[at], argv[at + 1]];
-    if (flag === '--press') {
-      given.press = true;
+    if (flag === '--press' || flag === '--record') {
+      given[flag.slice(2)] = true;
       at -= 1; // a switch: it takes no value
       continue;
     }
     if (value === undefined) throw new Error(`${flag} takes a value`);
-    if (flag === '--store' || flag === '--root') given[flag.slice(2)] = value;
+    if (flag === '--store' || flag === '--root' || flag === '--repo') given[flag.slice(2)] = value;
     else if (['--waits', '--runs', '--clients', '--presses', '--gap'].includes(flag)) given[flag.slice(2)] = Number(value);
     else throw new Error(`unknown flag ${flag}`);
   }
@@ -91,6 +97,7 @@ function argsOf(argv) {
     throw new Error('--waits is a whole number from 0 and --runs from 1');
   }
   if (!Number.isInteger(given.clients) || given.clients < 0 || given.clients > 200) throw new Error('--clients is a whole number from 0 to 200');
+  if (given.record && typeof given.repo !== 'string') throw new Error('--record asks for the record of --repo <dir>');
   // --root names a pilot checkout; only its deck/daemon.mjs is run, as a file, never through a shell.
   given.daemon = path.join(path.resolve(given.root), 'deck', 'daemon.mjs');
   if (!fs.statSync(given.daemon, { throwIfNoEntry: false })?.isFile()) throw new Error(`--root ${given.root} holds no deck/daemon.mjs`);
@@ -283,8 +290,49 @@ async function pressBench(base, headers, chat, parses, hangups, { presses, gap }
   console.log(`notices ${JSON.stringify(notices ?? {})}`);
 }
 
+/** The `--record` mode: `GET /api/record?repo=` every 2 s for 30 s, `/api/health` every 100 ms beside it. */
+async function recordBench(base, headers, repo, parses) {
+  const [seconds, every, ping] = [30, 2000, 100];
+  const fetched = async (url, init) => {
+    const start = performance.now();
+    const response = await fetch(url, { ...init, signal: AbortSignal.timeout(30_000) });
+    await response.arrayBuffer();
+    if (response.status !== 200) throw new Error(`${url} answered ${response.status}`);
+    return performance.now() - start;
+  };
+  const end = performance.now() + seconds * 1000;
+  // Both loops are settled together, so one that fails leaves no unhandled rejection and stops the other.
+  let failed = null;
+  const pinger = (async () => {
+    let worst = 0;
+    while (failed === null && performance.now() < end) {
+      worst = Math.max(worst, await fetched(`${base}/api/health`));
+      await sleep(ping);
+    }
+    return worst;
+  })().catch((err) => {
+    failed ??= err;
+    return 0;
+  });
+  const records = [];
+  const counted = parses.main + parses.otherMain;
+  try {
+    while (failed === null && performance.now() < end) {
+      const took = await fetched(`${base}/api/record?repo=${encodeURIComponent(repo)}`, { headers });
+      records.push(took);
+      await sleep(Math.max(0, every - took));
+    }
+  } catch (err) {
+    failed ??= err;
+  }
+  const health = await pinger;
+  if (failed) throw failed;
+  const ms = (value) => Math.round(value);
+  console.log(`record median ${ms(median(records))}  health max ${ms(health)}  (${records.length} record asks, ${parses.main + parses.otherMain - counted} main-thread store reads)`);
+}
+
 async function main() {
-  const { store, waits, runs, clients, daemon: entry, press, presses: pressCount, gap } = argsOf(process.argv.slice(2));
+  const { store, waits, runs, clients, daemon: entry, press, record, repo, presses: pressCount, gap } = argsOf(process.argv.slice(2));
   const { dir, chat, items } = copyStore(store);
   const port = await freePort();
   const base = `http://127.0.0.1:${port}`;
@@ -346,6 +394,10 @@ async function main() {
     if (press) {
       console.log(`store ${path.basename(store)}: ${items} items, ${(fs.statSync(store).size / 1e6).toFixed(2)} MB; ${waits} waits; daemon ${entry}`);
       return await pressBench(base, headers, chat, parses, hangups, { presses: pressCount, gap });
+    }
+    if (record) {
+      console.log(`store ${path.basename(store)}: ${items} items, ${(fs.statSync(store).size / 1e6).toFixed(2)} MB; ${waits} waits; daemon ${entry}`);
+      return await recordBench(base, headers, repo, parses);
     }
 
     // The change stream, as the Rune deck holds it: each press is followed by the next `changed`.

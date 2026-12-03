@@ -1,0 +1,41 @@
+/**
+ * The body of `GET /api/record` (deck-store-speed spec 5, 7; L1-L3): the newest run record written in a directory,
+ * for the SessionStart hook that hands it to a fresh session (L7 of run-record), with everything a client of that
+ * directory reads beside it. A read, and nothing more: it marks no reply delivered, which is why the hook asks here
+ * rather than through deck_read.
+ *
+ * Every helper reads the one deck it is handed, by default the shared deep-frozen snapshot (ADR 0236 L5), so a record
+ * ask parses `deck.json` at most once per change of it and not at all on a repeat. Each helper only reads: a write
+ * through the snapshot throws instead of reaching the next reader.
+ */
+
+import { lanesOf } from './lanes.mjs';
+import { idleRecordOf } from './listen-idle.mjs';
+import { owedThreadsOf } from './owed.mjs';
+import { deckSnapshot } from './store-snapshot.mjs';
+import { budgetFor, coPilotFor, recordForTicket, resumableRecordFor, yellowHeadOf } from './store-runs.mjs';
+import { workSince } from './work.mjs';
+
+/** The record answer for `query` (`repo`, and `ticket` when asked for), read off `deck`. Throws `DeckRefusal` as each helper does. */
+export function recordAnswer(query, deck = deckSnapshot()) {
+  const repo = query.get('repo');
+  // `?ticket=` asks for that ticket's record and the ticket, its plan included (ticket-states L5).
+  const ticket = query.get('ticket');
+  // Without `ticket`, a main directory's yellow head too (yellow-agent S6): the main session's co-pilot to re-brief.
+  const found = ticket === null
+    ? { record: resumableRecordFor(repo, deck), yellow: yellowHeadOf(repo, deck) }
+    : recordForTicket(repo, ticket, deck);
+  // And how many agents this session holds, itself included (pilot-branch L27): the main half of the split.
+  // And whether this directory's co-pilot is live (clear-waits-co-pilot L7): the hand-off mod's look holds its /clear on it.
+  // And the directory's lanes (idle-main-lane L3): the refusal and lane lines every client prints as spelled.
+  // And the threads the pilot still owes it (yellow-lane L6), so the hooks need not compute them,
+  // and the gates it has signed since its last hand-off (yellow-lane A5), for the guard's work lane.
+  // And whether its pilot is idle and when it lets go (idle-listen L2), and whether a wait is parked for it (`listening`).
+  const { items } = deck;
+  const coPilot = coPilotFor(repo, deck);
+  return {
+    ...found, budget: budgetFor(repo, deck).main, coPilot, lanes: lanesOf(repo, deck),
+    owed: owedThreadsOf(items, repo, coPilot), work: workSince(items, repo),
+    ...idleRecordOf(items, repo, coPilot, deck), // its `wakes` are left untaken: nothing here marks a reply
+  };
+}
