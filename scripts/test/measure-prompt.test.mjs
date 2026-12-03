@@ -108,7 +108,7 @@ test('the pilot pin holds at its new number', async (t) => {
   assert.ok(own <= 12712.5, `pilot's own share is ${own} tokens, over its 12712.5`);
 });
 
-// pilot-explorer's own share, in tokens. History: ADR NNNN; a raise's reason: its commit (git log -L "/pilot-explorer's own share is/,+1:scripts/test/measure-prompt.test.mjs").
+// pilot-explorer's own share, in tokens. History: ADR NNNN; a raise's reason: its commit (git log -L "/^  assert.*pilot-explorer's own share is/,+1:scripts/test/measure-prompt.test.mjs").
 test("the explorer's own share stays at or under its pin", async (t) => {
   const home = fs.mkdtempSync(path.join(os.tmpdir(), 'share-'));
   t.after(() => fs.rmSync(home, { recursive: true, force: true }));
@@ -118,7 +118,7 @@ test("the explorer's own share stays at or under its pin", async (t) => {
   assert.ok(own <= 2527, `pilot-explorer's own share is ${own} tokens, over its 2527`);
 });
 
-// pilot-architect's own share, in tokens. History: ADR NNNN; a raise's reason: its commit (git log -L "/pilot-architect's own share is/,+1:scripts/test/measure-prompt.test.mjs").
+// pilot-architect's own share, in tokens. History: ADR NNNN; a raise's reason: its commit (git log -L "/^  assert.*pilot-architect's own share is/,+1:scripts/test/measure-prompt.test.mjs").
 test("the architect's own share stays at or under its pin", async (t) => {
   const home = fs.mkdtempSync(path.join(os.tmpdir(), 'share-'));
   t.after(() => fs.rmSync(home, { recursive: true, force: true }));
