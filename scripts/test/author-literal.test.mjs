@@ -24,7 +24,7 @@ function authorLiterals(root) {
       const name = listOf(front, 'name')[0] ?? path.basename(file, '.md');
       const grants = listOf(front, 'tools').filter((tool) => tool.startsWith(DECK_TOOL_PREFIX));
       const want = `pilot:${name}`;
-      return { file: `agents/${file}`, name, grants, literal: body.includes(`"${want}"`) ? want : null };
+      return { file: `agents/${file}`, name, grants, literal: body.includes(`author: "${want}"`) ? want : null };
     })
     .filter((row) => row.grants.length > 0);
 }
@@ -36,9 +36,8 @@ test('each deck-granted definition names its literal', () => {
   assert.deepEqual(rows.map((row) => row.name), [
     'pilot-architect', 'pilot-auditor', 'pilot-co-pilot', 'pilot-explorer', 'pilot-lander',
     'pilot-problem-analyst', 'pilot-qa', 'pilot-teacher', 'pilot',
-  ]);
+  ], 'the deck-granted definitions changed: a new one needs its author line and its name here');
   assert.deepEqual(missing(rows), [], 'these definitions grant a deck tool but name no author literal');
-  for (const row of rows) assert.equal(row.literal, `pilot:${row.name}`);
 });
 
 test('a definition without its literal fails', (t) => {
