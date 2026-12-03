@@ -3,7 +3,7 @@
 ## Overview
 
 - **What changes**: A message to the deck no longer has its input rewritten when it already says truthfully who wrote it. Each agent now states its own name on every deck call, and the check still replaces any name that is not its own.
-- **Why**: Overnight, about one call in eight placed after a deck message in the same step was refused without review. Work was skipped and runs stalled until morning.
+- **Why**: Calls placed after a deck message in the same step were refused without review: 158 of 303 (52%) from 2026-12-01 to 2026-12-03 10:47 UTC by the committed measure, the baseline the 1% bar is read against (the analyst's overnight count was 117 of 906). Work was skipped and runs stalled until morning.
 - **What you'll notice**: Far fewer "gave no verdict" refusals in an unattended run. A new command counts them over a night of transcripts.
 - **Can it be undone**: Two-way door. A revert brings back the rewrite on every call. Nothing stored changes shape.
 
