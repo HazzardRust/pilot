@@ -16,7 +16,7 @@ import path from 'node:path';
 
 import { deckOnAPort } from '../testUtils.mjs';
 
-const { LIVE_WINDOW_MS, forgetAgents, heldWaits, holdWait, quietAt, watchAgents } = await import('../agents.mjs');
+const { LIVE_WINDOW_MS, RELEASE_GRACE_MS, forgetAgents, heldWaits, holdWait, quietAt, watchAgents } = await import('../agents.mjs');
 const { repoKey } = await import('../items.mjs');
 const { registerRun } = await import('../store.mjs');
 const { waiterCount } = await import('../server.mjs');
@@ -74,6 +74,7 @@ test('quietAt still treats a held kind as now', (t) => {
 test('first hold and last release announce, the middle ones do not', (t) => {
   forgetAgents();
   t.after(forgetAgents);
+  t.mock.timers.enable({ apis: ['setTimeout'] });
   let told = 0;
   watchAgents(() => (told += 1));
   // The daemon's own listener is not exported, so this drops it for the rest of the file:
@@ -86,7 +87,9 @@ test('first hold and last release announce, the middle ones do not', (t) => {
   first();
   assert.equal(told, 1, 'nor a partial release');
   second();
-  assert.equal(told, 2);
+  assert.equal(told, 1, 'the last release waits out its grace');
+  t.mock.timers.tick(RELEASE_GRACE_MS);
+  assert.equal(told, 2, 'and is told once it is out');
 });
 
 test('a parked deck_wait turns the tab\'s line to listening', async (t) => {
