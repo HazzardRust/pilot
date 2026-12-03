@@ -19,6 +19,19 @@ import { FULL_SHA } from '../deck/host-github.mjs';
 import { TEST_GLOB } from './select-tests.mjs';
 
 const KEY = 'Fixes: ';
+/** A Proof test still running after this is killed, and a killed run proves nothing: integrate never hangs on one. */
+const PROOF_TIMEOUT_MS = 10 * 60_000;
+
+/** Whether `git diff --quiet <args>` says the same; a git failure other than a difference throws, naming itself. */
+function unchanged(git, args) {
+  try {
+    git(['diff', '--quiet', ...args]);
+    return true;
+  } catch (err) {
+    if (err.status === 1) return false;
+    throw err;
+  }
+}
 
 /**
  * The one Fix claim among `trailers` as `{ check, file }`, split at the last `": "` (a check name may
@@ -43,6 +56,8 @@ function outOfBounds(file) {
   if (file.split('/').includes('..')) return `${file} has a .. segment`;
   if (path.posix.normalize(file) !== file) return `${file} is not normalised`;
   if (file.startsWith('-')) return `${file} starts with -`;
+  // `node --test` expands a glob operand and git reads `:` as pathspec magic: one literal file only.
+  if (/[*?[\]{}()!]/.test(file) || file.startsWith(':')) return `${file} is not a plain file name`;
   if (!path.posix.matchesGlob(file, TEST_GLOB)) return `${file} is not a test file`;
   return null;
 }
@@ -51,7 +66,7 @@ function outOfBounds(file) {
 function runProof(cwd, file) {
   // Without NODE_TEST_CONTEXT, or a run inside another node --test reports to that parent instead.
   const { NODE_TEST_CONTEXT, ...env } = process.env;
-  const run = spawnSync(process.execPath, ['--test', '--', file], { cwd, env, stdio: 'ignore', windowsHide: true });
+  const run = spawnSync(process.execPath, ['--test', '--', file], { cwd, env, stdio: 'ignore', windowsHide: true, timeout: PROOF_TIMEOUT_MS });
   return run.error || typeof run.status !== 'number' ? null : run.status;
 }
 
@@ -73,6 +88,12 @@ export function proveAtTip({ cwd, git, claim, said, install }) {
     entry = git(['ls-tree', said.sha, '--', claim.file]);
   } catch {}
   if (!/^100(?:644|755) blob /.test(entry)) return no(`${claim.file} is not tracked at ${tip7}`);
+  // The red must be the tip's own: the file that runs is the file the tip tracks.
+  try {
+    if (!unchanged(git, [said.sha, '--', claim.file])) return no(`${claim.file} differs from ${tip7} here`);
+  } catch (err) {
+    return no(`git diff failed (${String(err.stderr?.trim() || err.message).split('\n')[0]})`);
+  }
   if (fs.existsSync(path.join(cwd, 'package.json')) && !fs.existsSync(path.join(cwd, 'node_modules'))) {
     try {
       install(cwd);
@@ -94,9 +115,9 @@ export function proveOnMerge({ cwd, git, claim, start }) {
   const no = (why) => ({ ok: false, line: `Fixes: ${why}` });
   try {
     // The working tree against the tip: what the run below executes is the test as the tip has it.
-    git(['diff', '--quiet', start, '--', claim.file]);
-  } catch {
-    return no(`the slice changes ${claim.file}`);
+    if (!unchanged(git, [start, '--', claim.file])) return no(`the slice changes ${claim.file}`);
+  } catch (err) {
+    return no(`git diff failed (${String(err.stderr?.trim() || err.message).split('\n')[0]})`);
   }
   const status = runProof(cwd, claim.file);
   if (status !== 0) return no(`${claim.file} is not green on the merge`);

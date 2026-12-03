@@ -14,7 +14,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const { integrate } = await import('../integrate.mjs');
-const { proveAtTip } = await import('../fix-proof.mjs');
+const { fixClaim, proveAtTip } = await import('../fix-proof.mjs');
 const { githubHost } = await import('../../deck/host-github.mjs');
 
 const git = (cwd, ...args) => execFileSync('git', args, { cwd, encoding: 'utf8' }).trim();
@@ -84,12 +84,33 @@ test('a claim outside the bounds is refused', (t) => {
     [{ check: CHECK, file: '-e.test.mjs' }, /^Fixes: -e\.test\.mjs starts with -$/],
     [{ check: CHECK, file: 'lib.mjs' }, /^Fixes: lib\.mjs is not a test file$/],
     [{ check: 'lint', file: 'test/fix.test.mjs' }, /^Fixes: lint is not a failed check at [0-9a-f]{7}$/],
+    // node --test expands a glob operand, so a pattern would run every file it matches.
+    [{ check: CHECK, file: 'test/*.test.mjs' }, /^Fixes: test\/\*\.test\.mjs is not a plain file name$/],
+    [{ check: CHECK, file: ':(glob)test/fix.test.mjs' }, /is not a plain file name$/],
   ];
   for (const [claim, why] of cases) {
     const proof = prove(claim);
     assert.equal(proof.ok, false, claim.file);
     assert.match(proof.line, why);
   }
+});
+
+test('a Proof test edited in the worktree proves nothing at the tip', (t) => {
+  const { work, tip } = scratchRepos(t);
+  // ok.test.mjs passes as the tip has it; a local edit would make it red.
+  fs.writeFileSync(path.join(work, 'test', 'ok.test.mjs'), FAILING);
+  const said = { state: 'red', sha: tip, failed: [CHECK], pending: [] };
+
+  const proof = proveAtTip({ cwd: work, git: (args) => git(work, ...args), claim: { check: CHECK, file: 'test/ok.test.mjs' }, said, install: () => {} });
+
+  assert.deepEqual(proof, { ok: false, line: `Fixes: test/ok.test.mjs differs from ${tip.slice(0, 7)} here` });
+});
+
+test('a Fixes trailer is one check and one test file', () => {
+  assert.equal(fixClaim(['Reviewed-by: x: approve']), null);
+  assert.deepEqual(fixClaim([`Fixes: a: b: test/x.test.mjs`]), { check: 'a: b', file: 'test/x.test.mjs' });
+  assert.throws(() => fixClaim(['Fixes: test/x.test.mjs']), /not "Fixes: <check>: <test file>"/);
+  assert.throws(() => fixClaim([claimOf('test/a.test.mjs'), claimOf('test/b.test.mjs')]), /2 Fixes trailers/);
 });
 
 test('a slice that edits its Proof test is refused', (t) => {
