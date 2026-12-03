@@ -1,0 +1,120 @@
+{
+  "slug": "wait-notices",
+  "feature": "wait-notices",
+  "ticket": "itm_9032402ff17d",
+  "branch": "feat/wait-notices",
+  "base": "hazzardrust-pilot",
+  "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-wait-notices",
+  "artefact": "docs/design/wait-notices/architecture.md",
+  "slices": [
+    {
+      "slice": "S1 Waiting agents stop refreshing every tab",
+      "state": "integrated f499a95, checks green",
+      "branch": "slice/wait-notices-s1",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-wait-notices-s1"
+    }
+  ],
+  "humanSteps": [
+    {
+      "text": "wait-notices spec 3 (A2): after installing, read /api/health notice tallies twice 5 minutes apart on the live deck; roster and hold notices should be at most 25% of all sent."
+    }
+  ],
+  "next": "Gate 2 itm_9bf9a0618347 posted at f499a95 (PR #193), waiting on Sign off; on the press spawn pilot-lander with that id. Yellow lane free: deck-store-speed itm_07f8cadfe11a next (integrate S1 851b50aa on tip 73dd9754, then S2).",
+  "updatedAt": "2026-12-03T05:02:50.754Z",
+  "friction": [
+    {
+      "agent": "architect",
+      "what": "the analysis cited bench cases that exist only in another session's temp scratchpad",
+      "evidence": "3 calls to find them, incl. a node read of deck.json"
+    },
+    {
+      "agent": "architect",
+      "what": "hand-back enforcement ended the architect while it waited on main's verdicts and a landing note",
+      "evidence": "second agent tonight ended mid-wait (auditor, architect)"
+    },
+    {
+      "agent": "lander",
+      "what": "closing deck_status cannot write run.json because the prune already removed the feat worktree",
+      "evidence": "'run.json not written: the recorded worktree is gone' on both landings"
+    },
+    {
+      "kind": "drain",
+      "what": "pilot base printed CI red on the pilot tip; 2 gh calls showed cancelled duplicate gate runs plus one rune-deck 5 s timeout test; rerun 46997984686 started, result unread",
+      "size": 3
+    },
+    {
+      "kind": "drain",
+      "what": "five deck questions closed on their 20-min default while the user was away or on other threads",
+      "size": 5
+    },
+    {
+      "agent": "problem-analyst",
+      "what": "deck items and classifier.log readable only by hand-parsing the 7 MB deck.json; no pilot read for a list of items",
+      "evidence": "analyst report, logbook-blocked-steps.md"
+    },
+    {
+      "agent": "problem-analyst",
+      "what": "blocked-steps design §3 recorded batching as 'not ours to fix', hiding that hooks/deck-author.js causes it",
+      "evidence": "117 of 906 calls after a deck call voided vs 0 of 229 before"
+    },
+    {
+      "agent": "implementer",
+      "what": "bench and gate run in the background, waited on with repeated 2-minute wait-for calls",
+      "evidence": "three waits for the bench alone"
+    },
+    {
+      "agent": "implementer",
+      "what": "a hook refuses sed -i; edits redone with Edit",
+      "evidence": "one round trip"
+    },
+    {
+      "agent": "implementer",
+      "what": "gate log says 'deferred: selection is 38313 characters of argv, over 24000' yet selected 66 files and passed; unclear what was deferred",
+      "evidence": "pilot test --scope slice --since origin/feat/wait-notices"
+    },
+    {
+      "agent": "implementer",
+      "what": "slice L3 ('entry stays at count 0') conflicts with the Prohibited line on quietAt",
+      "evidence": "separate releasing map at deck/agents.mjs:266"
+    },
+    {
+      "kind": "drain",
+      "what": "gate2 post refused three times in a row for format (checks line, pr as #n, Verdict: line start); each refusal named one rule only",
+      "size": 3
+    },
+    {
+      "kind": "drain",
+      "what": "idle notice and Stop hook fired twice on a short-path ticket whose only live work was pilot checks --wait and integrate --trial",
+      "size": 3
+    }
+  ],
+  "tests": [
+    {
+      "where": "implementer",
+      "branch": "slice/wait-notices-s1",
+      "sha": "82c43f22d8478082082a1aab81a40ed70dd5fd0c",
+      "scope": "selected 66 of 734 test files since 341f34c; deferred: scripts/bench-deck.mjs reaches no test, selection is 38313 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 0.61,
+      "at": "2026-12-03T04:25:23.852Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/wait-notices-s1",
+      "sha": "61bf3f322056ae7c5b315172658f495c51bd653a",
+      "scope": "selected 66 of 734 test files since 341f34c; deferred: scripts/bench-deck.mjs reaches no test, selection is 38313 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 0.62,
+      "at": "2026-12-03T04:31:14.566Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/wait-notices",
+      "sha": "cdf082d81df3180feaae370dfd2f80cb8cccc98f",
+      "scope": "full suite: scripts/bench-deck.mjs reaches no test",
+      "exit": 0,
+      "minutes": 10.03,
+      "at": "2026-12-03T04:42:18.748Z"
+    }
+  ]
+}
