@@ -101,8 +101,9 @@ const POLL_MS = 1_000;
  * 2026-11-29, no-main-cut S5 on 8918750: 12674 (node 845, git 11484, other 345) locally + Windows-CI delta 9/6, 12683 / 11490; S5's real-name and edges fixtures in worktrees-run-trees (two scratch origins, eight trees).
  * 2026-12-02, fundamentalist-evidence S1 on 48882f8: +63 / +51 over the line above, 12746 / 11541, measured as evidence.test.mjs's own count (63: node 8, git 51, other 4) under `node scripts/gate.mjs <file>`; diff-coverage.test.mjs is unchanged at 19. Not a full-suite measurement.
  * 2026-12-02, fundamentalist-evidence S2+S6 on c682acf: +348 / +179 over the line above, 13094 / 11720, measured as evidence-mutation.test.mjs's own count (345: node 111, git 176, other 58) and evidence.test.mjs's growth from 63 to 66 (git 51 to 54) under `node scripts/gate.mjs <file>`; windows-latest CI counted 12831 on this tip. Not a full-suite measurement.
+ * 2026-12-03, rune-polish fix round on 7a8840ec: 13094 (node 1011, git 11662, other 421) locally + Windows-CI delta 9/6, 13103 / 11668; rune-pin.test.mjs's own count is 8 (node 8, git 0, other 0) under `node scripts/gate.mjs <file>`; the landing gate read 13100 (git 11668) on feat 7d3b16be, so GIT_CEILING 11720 stands.
  */
-export const SPAWN_CEILING = 13094;
+export const SPAWN_CEILING = 13103;
 /** The most git processes a full suite may start (land-batching S7, S6, test-body-git S13, prune-worktrees, prune-run-trees, remote-run-branches); see the dated lines above. */
 export const GIT_CEILING = 11720;
 /** The preload every node of the suite loads, so a grandchild's spawns count too. */
