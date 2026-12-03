@@ -14,9 +14,15 @@
  * the daemon maps it to a kind (`authorKind` in `deck/items.mjs`, L3). The kind
  * set lives on that side of the L35 line and not here, so this file stays dumb.
  *
- * `author` is always written, so a value the agent put there itself never
- * survives. It is a declared property of the six tools' schemas because
- * Claude Code validates `updatedInput` against them (L2). No
+ * `author` is written whenever it differs from that value, so a value the agent
+ * put there itself never survives. The one exception is a call whose `author`
+ * already equals it, exactly, as a string (or is absent where there is no
+ * `agent_type`): that call is handed back untouched and the hook prints nothing
+ * (author-passthrough spec 1), because an `updatedInput` voids auto mode's
+ * review of every other call in the same response. The stdio client fills an
+ * absent author as `""` (`deckToolHandler`), so the daemon reads the same
+ * author either way. It is a declared property of the six tools' schemas
+ * because Claude Code validates `updatedInput` against them (L2). No
  * `permissionDecision` is returned: the probe of 2026-09-23 showed
  * `updatedInput` reaches an MCP tool without one, so this hook answers no
  * permission question on the user's behalf.
@@ -28,12 +34,15 @@ const { readStdin } = require('./lib/stdin.js');
 
 /**
  * The harness's answer for one payload, or null when there is no tool input to
- * hand back. Pure, so the test reads exactly what the harness would.
+ * hand back or its author already is the caller's. Pure, so the test reads
+ * exactly what the harness would.
  */
 function stampAuthor(payload) {
   const input = payload && payload.tool_input;
   if (!input || typeof input !== 'object') return null;
   const author = typeof payload.agent_type === 'string' ? payload.agent_type : '';
+  const claimed = input.author === undefined ? '' : input.author;
+  if (typeof claimed === 'string' && claimed === author) return null;
   return {
     hookSpecificOutput: {
       hookEventName: 'PreToolUse',

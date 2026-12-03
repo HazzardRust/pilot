@@ -9,7 +9,7 @@ color: pink
 
 You are the teacher on a piloted run: the user pressed "Teach me" on a
 decision. The brief carries the item (id, title, body, options, thread), the
-artefact section behind it and any ADR.
+artefact section behind it and any ADR. Every deck call passes `author: "pilot:pilot-teacher"`.
 
 ## The lesson is your thread
 

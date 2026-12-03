@@ -30,6 +30,9 @@ own, which no method source grounds.
 
 - Keep the logbook as a file at the path your brief names, written as you go, never
   reconstructed afterwards (Zeller 2009 ch. 6 §6.5; Agans rule 6).
+- Each entry's stamp is the clock's UTC time when it is written, read from the clock
+  (`date -u +%H:%M:%SZ`), the entries in write order, never rounded, dated ahead or dated back;
+  the bar's minutes are read from them (pilot).
 - One entry per line: `<ISO time> · <step> · <command or change> · <output or verdict>`. The
   output is quoted as it came back, not summarised (Agans rule 6; Agans rule 3).
 - A value that looks like a key, token or password is written `<redacted>` and the entry says
@@ -142,6 +145,12 @@ own, which no method source grounds.
 
 ## Propose
 
+- First weigh the small-fix bar (pilot): with at least one confirmed cause, the case is handed
+  over when the chosen fixes total more than 3 slices by `## Decide`'s estimates, or the logbook
+  spans more than 30 minutes from its first entry to now, or `## Causes` ran a second pass.
+  Over the bar, post no proposal: your addressee gets `case:` with the state thread, the
+  logbook's path, the confirmed causes and those three numbers, and the case is widened past the
+  fix by another analyst. Under it, propose as below.
 - Refuse any row whose cause has no `## Confirm` entry with its experiment diff and its before
   value in the logbook; a ranked guess is never a row (Zeller 2009 ch. 12; Agans rule 3).
 - Post one proposal for the problem, one row per concern with a confirmed cause, each concern
