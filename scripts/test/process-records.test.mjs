@@ -24,3 +24,24 @@ for (const file of FILES) {
     assert.doesNotMatch(read(file), /\/proc\//, `${file} names /proc/`);
   });
 }
+
+// process-records S3: QA sends a `qa refs:` line once its scratch deck is up, its addressee writes it with
+// deck_status (QA holds no deck_status, A1), and a resumed QA probes the recorded deck before starting one (spec 5, 6).
+const holds = (file, names) => {
+  const paragraphs = read(file).split(/\n\s*\n/);
+  const best = Math.max(...paragraphs.map((p) => names.filter((name) => p.includes(name)).length));
+  assert.ok(paragraphs.some((p) => names.every((name) => p.includes(name))),
+    `no one paragraph of ${file} names all of ${names.join(', ')} (best holds ${best})`);
+};
+
+test('QA sends its refs once the deck is up', () => {
+  holds('agents/pilot-qa.md', ['pilot deck --scratch', 'qa refs:', 'branch=', 'worktree=', 'url=', 'pid=', 'dir=', 'command=']);
+});
+
+for (const file of ['agents/pilot-co-pilot.md', 'agents/pilot.md']) {
+  test(`its addressee writes them: ${file}`, () => holds(file, ['qa refs:', 'deck_status']));
+}
+
+test('a resumed QA probes before it starts', () => {
+  holds('agents/pilot-qa.md', ['Resumed', '/api/health', '`pid`', '`command`']);
+});
