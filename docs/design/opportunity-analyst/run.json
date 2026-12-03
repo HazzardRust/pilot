@@ -33,7 +33,7 @@
     },
     {
       "slice": "S4",
-      "state": "pushed 5779ffa; reviewed; integrate red on spawn ceiling only (13108 > 13103, 5894 pass 0 fail); re-pin fix running",
+      "state": "integrated",
       "after": [
         "S3"
       ],
@@ -46,10 +46,19 @@
         "S3"
       ],
       "branch": "slice/opportunity-analyst-s6"
+    },
+    {
+      "slice": "opportunity analyst",
+      "state": "fix round pushed 02e3b13 (10 fixes, +63/-47); taking base deck-store-speed 21821b4"
     }
   ],
-  "next": "co-pilot: fix implementer aborting S4's half-merge and re-pinning SPAWN_CEILING to 13117; then integrate S4 5779ffa again, checks, fundamentalist and QA",
-  "updatedAt": "2026-12-03T08:31:07.928Z",
+  "findings": [
+    "kept: QA-Q6 — problem-analysis Logbook: each stamp is the clock's UTC time at writing, in write order (the bar's minutes read from them)",
+    "kept: QA-Q7 — the opportunity analyst never fetches in the shared checkout",
+    "dropped: QA-Q8 — the deck refusing `ticket` on a yellow ticket's report is pre-existing deck behaviour"
+  ],
+  "next": "co-pilot: pilot integrate (base only) taking hazzardrust-pilot 21821b4 onto 02e3b13; then checks and send QA the tip to re-probe Q1/Q2/Q6/Q7 and post the gate2",
+  "updatedAt": "2026-12-03T09:13:54.868Z",
   "friction": [
     {
       "agent": "problem-analyst",
@@ -220,6 +229,42 @@
       "what": "pilot integrate went red on the spawn ceiling after the base took rune-polish's exact pin, then could not reset ('act.rs not uptodate') and left the feat worktree mid-merge",
       "evidence": "NOT integrated slice/opportunity-analyst-s4: merged red: 5894 pass, 0 fail; spawns 13108 over 13103; reset failed: Entry 'deck/rune/src/act.rs' not uptodate",
       "size": 2
+    },
+    {
+      "agent": "pilot:pilot-co-pilot",
+      "what": "pilot integrate pushed the slice commit but its run-record push hit a GitHub server error and it printed 'push or record failed' without saying which ref landed",
+      "evidence": "integrated ... locally at d910d2ab: push or record failed (remote: fatal error in commit_refs_rules); a plain push then moved d3456f7c..d910d2ab",
+      "size": 1
+    },
+    {
+      "agent": "pilot:pilot-fundamentalist",
+      "what": "the evidence runner ran coverage and Stryker as two full suites at once, so mutation timed out with 0 mutants and two timing tests failed",
+      "evidence": "stryker 'Initial test run timed out!' exit 1; classifier-log:260 55.9 ms; view-pool-failure:53",
+      "size": 2
+    },
+    {
+      "agent": "pilot:pilot-fundamentalist",
+      "what": "knip lists 831 unused files and truncates, so the dead-code check gives nothing in this repo",
+      "evidence": "fundamentalist tools table",
+      "size": 1
+    },
+    {
+      "agent": "pilot:pilot-qa",
+      "what": "the installed 0.9.13 live deck lacks the new author/owner kind, so a new crew agent's real case cannot run on the live deck before landing",
+      "evidence": "C:/Users/jrylk/.claude/plugins/cache/pilot/pilot/0.9.13/deck/items.mjs:350 AUTHOR_KINDS without opportunity-analyst",
+      "size": 2
+    },
+    {
+      "agent": "pilot:pilot-qa",
+      "what": "a headless analyst run blocks in its pilot wait on a proposal no one presses, so QA pressed Yes on a scratch deck itself to end it",
+      "evidence": "curl POST /reply itm_e4112663a1a1 choice=Yes on scratch 52700",
+      "size": 2
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "a sed -i on a tracked file is refused by a hook, so an 8-occurrence rename went through single Edit calls each needing a Read",
+      "evidence": "fix round F4 hand-back",
+      "size": 1
     }
   ],
   "tests": [
@@ -429,6 +474,42 @@
       "exit": 1,
       "minutes": 14.29,
       "at": "2026-12-03T08:30:04.965Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/opportunity-analyst",
+      "sha": "70f6a12fb7730c31874bb394a5cae89db5d2711e",
+      "scope": "selected 130 of 737 test files since 70f6a12",
+      "exit": 0,
+      "minutes": 3.68,
+      "at": "2026-12-03T08:36:16.888Z"
+    },
+    {
+      "where": "qa",
+      "branch": "qa/opportunity-analyst",
+      "sha": "d910d2ab0b9445c9765d306b93969e464dd075f3",
+      "scope": "full suite: scripts/gate.mjs changed",
+      "exit": 1,
+      "minutes": 17.76,
+      "at": "2026-12-03T08:55:52.533Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "feat/opportunity-analyst",
+      "sha": "4fcb47e7200c26cd40f5309b59462ad15caee9b7",
+      "scope": "full suite: selection is 57650 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 3.53,
+      "at": "2026-12-03T09:08:33.935Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "feat/opportunity-analyst",
+      "sha": "02e3b13e934aac81c1126f72eee9904d9fb0c34f",
+      "scope": "selected 195 of 737 test files since d910d2a",
+      "exit": 0,
+      "minutes": 3.44,
+      "at": "2026-12-03T09:12:16.860Z"
     }
   ]
 }
