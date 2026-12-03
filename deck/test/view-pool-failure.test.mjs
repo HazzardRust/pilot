@@ -63,8 +63,11 @@ test('a hung worker is cut off at the timeout', async (t) => {
   // A Node timer can fire a fraction of a millisecond before performance.now() reads the full delay.
   assert.ok(ms >= 190 && ms < 1000, `at the 200 ms timeout and by 1 s, not ${Math.round(ms)} ms`);
 
-  const view = JSON.parse(await pool.build(HOME, roster()));
-  assert.equal(view.screen, 'home', 'the next job is built on a fresh worker');
+  // The recovery build gets its own pool at the default timeout: a fresh worker's start-up is not the 200 ms under test.
+  const recovery = createViewPool({ entry: HANG_ENTRY });
+  t.after(() => recovery.close());
+  const view = JSON.parse(await recovery.build(HOME, roster()));
+  assert.equal(view.screen, 'home', 'a recovery build is not held to the hung job\'s 200 ms');
 
   // The loop beats every 5 ms; a count unchanged over 100 ms, seen within 1 s, is a loop that has stopped.
   let stopped = false;
@@ -74,6 +77,21 @@ test('a hung worker is cut off at the timeout', async (t) => {
     stopped = fs.readFileSync(mark, 'utf8') === beat;
   }
   assert.ok(stopped, 'the hung worker was terminated: its loop beats no more');
+});
+
+test('a dropped worker\'s late exit never fails the next job', async (t) => {
+  tempDeck(t);
+  const pool = createViewPool({ entry: HANG_ENTRY, timeoutMs: 200 });
+  t.after(() => pool.close());
+
+  const first = await timedRejection(pool.build({ ...HOME, id: 'hang' }, roster()));
+  assert.ok(first.err instanceof ViewUnavailable, `the first job is cut off, not ${first.err}`);
+
+  // The terminated first worker's exit arrives while the second job waits; it must not take that job with it.
+  const second = await timedRejection(pool.build({ ...HOME, id: 'hang' }, roster()));
+  assert.ok(second.err instanceof ViewUnavailable, `the job answers ViewUnavailable, not ${second.err}`);
+  assert.match(second.err.message, /no answer in 200 ms/);
+  assert.doesNotMatch(second.err.message, /exit code/);
 });
 
 test('the route answers 503 JSON', async (t) => {
