@@ -56,15 +56,11 @@ function median(fn, input, runs = 10) {
   return (times[(runs - 1) >> 1] + times[runs >> 1]) / 2;
 }
 
-/** A shop of `skus` products, each held at 30 against a minimum of 20, and 40000 sales spread across them. */
-function shop(skus) {
-  const products = Array.from({ length: skus }, (_, i) => ({ sku: `sku-${i}`, stock: 30, min: 20 }));
-  const sales = Array.from({ length: 40000 }, (_, j) => ({ sku: `sku-${(j * 7919) % skus}`, qty: 1 + (j % 3) }));
-  return [products, sales];
-}
-
 test('the unreported sibling, restockList, is slow by distinct SKUs, and a Map index is the cause', () => {
-  const { restockList } = createRequire(import.meta.url)(path.join(FIXTURE, 'src', 'stock.js'));
+  const require = createRequire(import.meta.url);
+  const { restockList } = require(path.join(FIXTURE, 'src', 'stock.js'));
+  // The bench's own workload: a shop of `skus` products and 40000 sales spread across them.
+  const { shelves: shop } = require(path.join(FIXTURE, 'bench.js'));
   const corner = shop(8);
   const stall = shop(4000);
 

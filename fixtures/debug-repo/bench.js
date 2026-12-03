@@ -19,7 +19,7 @@ function orders(skus) {
   return out;
 }
 
-// The same workload as `shop` in scripts/test/debug-repo.test.mjs; change both together.
+// Exported so scripts/test/debug-repo.test.mjs times the same workload.
 function shelves(skus) {
   const products = Array.from({ length: skus }, (_, i) => ({ sku: `sku-${i}`, stock: 30, min: 20 }));
   const sales = Array.from({ length: SALES }, (_, j) => ({ sku: `sku-${(j * 7919) % skus}`, qty: 1 + (j % 3) }));
@@ -32,9 +32,13 @@ function time(fn, ...input) {
   return Number(process.hrtime.bigint() - start) / 1e6;
 }
 
-const corner = orders(8);
-const stall = orders(4000);
-console.log(`${time(salesBySku, corner).toFixed(1)} fast`);
-console.log(`${time(salesBySku, stall).toFixed(1)} slow`);
-console.log(`${time(restockList, ...shelves(8)).toFixed(1)} stock-fast`);
-console.log(`${time(restockList, ...shelves(4000)).toFixed(1)} stock-slow`);
+module.exports = { shelves };
+
+if (require.main === module) {
+  const corner = orders(8);
+  const stall = orders(4000);
+  console.log(`${time(salesBySku, corner).toFixed(1)} fast`);
+  console.log(`${time(salesBySku, stall).toFixed(1)} slow`);
+  console.log(`${time(restockList, ...shelves(8)).toFixed(1)} stock-fast`);
+  console.log(`${time(restockList, ...shelves(4000)).toFixed(1)} stock-slow`);
+}
