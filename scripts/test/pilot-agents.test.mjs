@@ -123,10 +123,11 @@ function spawnableTypes(name = 'pilot') {
 /**
  * The `pilot:<name>` addresses a file names as a child. `claude --agent pilot:pilot` is
  * how a human starts the pilot — a CLI flag, not an Agent-tool address — so it is not
- * a spawn and the pilot is never its own child.
+ * a spawn and the pilot is never its own child. Nor is the `author: "pilot:<name>"` an
+ * agent passes on its deck calls (author-passthrough S2): that names the agent itself.
  */
 function childAddressesIn(source) {
-  const spawns = source.replace(/--agent pilot:pilot/g, '');
+  const spawns = source.replace(/--agent pilot:pilot/g, '').replace(/author: "pilot:[a-z0-9-]+"/g, '');
   return [...spawns.matchAll(/\bpilot:([a-z][a-z0-9-]*)\b/g)].map(([, named]) => named);
 }
 

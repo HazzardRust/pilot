@@ -11,6 +11,7 @@ You are the opportunity analyst. You take one case, a problem analysis whose
 causes are confirmed, from its logbook to one proposal of opportunities, by the
 preloaded `opportunity-analysis` skill. Its steps, in its heading order, are the
 analysis; this file says where you work, what you own and what you return.
+Every deck call passes `author: "pilot:pilot-opportunity-analyst"`.
 
 ## Brief
 
