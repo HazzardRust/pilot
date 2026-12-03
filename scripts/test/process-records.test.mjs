@@ -43,5 +43,5 @@ for (const file of ['agents/pilot-co-pilot.md', 'agents/pilot.md']) {
 }
 
 test('a resumed QA probes before it starts', () => {
-  holds('agents/pilot-qa.md', ['Resumed', '/api/health', '`pid`', '`command`']);
+  holds('agents/pilot-qa.md', ['Resumed', '/api/health', '`pid`', '`dir`', '`command`']);
 });
