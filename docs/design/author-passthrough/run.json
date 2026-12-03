@@ -4,7 +4,7 @@
   "ticket": "itm_ddbd9b006a99",
   "branch": "feat/author-passthrough",
   "base": "hazzardrust-pilot",
-  "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-author-passthrough",
+  "worktree": "C:/Users/jrylk/Projects/pilot-feat-author-passthrough",
   "artefact": "docs/design/author-passthrough/architecture.md",
   "slices": [
     {
@@ -15,7 +15,7 @@
     },
     {
       "slice": "S2",
-      "state": "pushed c01931c",
+      "state": "integrated",
       "branch": "slice/author-passthrough-s2",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-author-passthrough-s2"
     },
@@ -26,8 +26,8 @@
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-author-passthrough-s3"
     }
   ],
-  "next": "paused for itm_68c5ee58f5e2; feat/author-passthrough at cdb54071 (S3 integrated, CI in progress); next: pilot checks cdb5407 --wait, then integrate S2 (c01931c, trailers in its report), checks, then S1 (b14e5fe), checks, then base check and fundamentalist",
-  "updatedAt": "2026-12-03T07:55:49.924Z",
+  "next": "checks on 32025af; green -> integrate S1, checks, base check, fundamentalist + QA (surface false)",
+  "updatedAt": "2026-12-03T10:18:22.055Z",
   "friction": [
     {
       "agent": "architect",
@@ -177,6 +177,15 @@
       "exit": 0,
       "minutes": 2.13,
       "at": "2026-12-03T07:42:47.027Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/author-passthrough",
+      "sha": "b68fb91411ee49ed28d47be8c7e41077fab46886",
+      "scope": "full suite: scripts/gate.mjs changed",
+      "exit": 0,
+      "minutes": 11.72,
+      "at": "2026-12-03T10:18:00.400Z"
     }
   ]
 }
