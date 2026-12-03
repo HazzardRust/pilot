@@ -36,12 +36,17 @@ function deepFreeze(value) {
   return Object.freeze(value);
 }
 
+/** The store's identity now, stat-only: `deck.json`'s path and stat key, and `machine.json`'s beside it. */
+export function storeKey() {
+  const file = storeFile();
+  return `${file}|${statKey(file)}|${statKey(path.join(path.dirname(file), 'machine.json'))}`;
+}
+
 /** The store as `readDeck()` returns it, deep-frozen, parsed again only when `deck.json` or `machine.json` changes. */
 export function deckSnapshot() {
-  const file = storeFile();
   // Taken before the read, so the deck held is never older than its key: a write landing between the
   // two is parsed again on the next call, never missed.
-  const key = `${file}|${statKey(file)}|${statKey(path.join(path.dirname(file), 'machine.json'))}`;
+  const key = storeKey();
   if (held.key !== key) {
     const deck = deepFreeze(readDeck());
     parses += 1;

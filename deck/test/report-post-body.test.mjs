@@ -85,7 +85,7 @@ test("the lander's post then finished closes the record", (t) => {
   const { repo, ticket, run } = aLanded(t);
   callTool('deck_post', { kind: 'report', ticket, repo, body: '' });
   // slices is required by the schema and the store; [] lays nothing over the stored table.
-  callTool('deck_status', { slug: 'x', slices: [], finished: 'closing report posted', run: run.id });
+  callTool('deck_status', { slug: 'x', slices: [], finished: 'closing report posted', principles: { ran: false, why: 'fixture: no principles pass' }, run: run.id });
 
   assert.equal(recordForTicket(repo, ticket).record.finished, 'closing report posted');
   assert.equal(stateOf(listItems().find((item) => item.id === ticket)), 'green', 'the ticket stays green under its steps thread');

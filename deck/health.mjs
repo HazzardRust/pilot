@@ -9,6 +9,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { awakeState } from './awake.mjs';
+import { noticeTally } from './notice-tally.mjs';
 import { isCheckout } from './spawn-root.mjs';
 import { currentSeq, deckSnapshot, storeFile } from './store.mjs';
 import { deckUrl } from './tools.mjs';
@@ -49,4 +50,6 @@ export const healthOf = () => ({
   // Whether this deck holds the keep-awake request now, which `pilot doctor` reads (stay-awake L6).
   awake: awakeState(),
   store: storeSize(),
+  // Change notices by source, sent and unwritten (press-read-once spec 5): names and counts only.
+  notices: noticeTally(),
 });

@@ -20,6 +20,7 @@
 
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
@@ -37,10 +38,13 @@ import { adoptLandings, closeLandedAtStart, landingsRunning, startQueued } from 
 import { announceChange } from './server-wait.mjs';
 import { oneLine } from './one-line.mjs';
 import { holdLeash, leashFrom } from './leash.mjs';
+import { readMachine, rootsOf } from './machine.mjs';
 import { probeDeck } from './probe.mjs';
 import { processTable } from './procs.mjs';
 import { STALL_AGE_S, noteStall, reapStalled } from './stalled-waits.mjs';
 import { archiveOld, listItems, listLiveRuns, postItem, storeDir } from './store.mjs';
+import { toStored } from './store-codec.mjs';
+import { deckSnapshot } from './store-snapshot.mjs';
 import { noticeExported } from './exported.mjs';
 import { defaultsDue } from './store-defaults.mjs';
 import { startMemoryLog } from './memory.mjs';
@@ -110,6 +114,19 @@ function logToStore() {
     /* likewise */
   }
   return file;
+}
+
+/**
+ * The store encoder run once over the deck the readers share, its result dropped (press-read-once S3): its first call
+ * in a process costs ~170 ms on a 7 MB store and later ones ~15, so without this the first press's write pays it.
+ * Writes nothing and announces nothing; a failure is logged and the first write runs the encoder cold instead.
+ */
+export function warmEncoder({ read = deckSnapshot, log = console.error } = {}) {
+  try {
+    toStored(read(), rootsOf(readMachine(storeDir()), os.homedir(), hostPlatform()));
+  } catch (err) {
+    log(`[deck] the store encoder was not warmed, so the first write runs it cold: ${err.message}`);
+  }
 }
 
 /** Binds the deck, or rejects with the reason it could not. `exit` is what `POST /api/exit` runs (L3). */
@@ -292,6 +309,8 @@ export async function main() {
     console.error('[deck] the landings a restart left queued could not start:', err.message);
   }
   console.error(readUsageSwitch().enabled ? `[deck] logging on, ${storeDir()}` : '[deck] logging off (pilot logging on)');
+  // After the listen, so it delays nothing but itself; here and not in `startDaemon`, which the suite calls.
+  warmEncoder();
 
   // Parked `deck_wait` requests hold their connections open, so a plain close would sit here
   // until every one of them timed out. They are all long polls with nothing to lose: cut them and go.

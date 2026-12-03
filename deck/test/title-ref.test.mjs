@@ -87,7 +87,7 @@ test("the chain's own hand-off sets its ticket off", (t) => {
   tempDeck(t);
   const run = registerRun({ repo: REPO, pid: process.pid });
   const ticket = aTicket(NAMED, 'red', REPO);
-  setSlices(run.id, [], undefined, { slug: 'feature-one', finished: FINISHED_CLEAN });
+  setSlices(run.id, [], undefined, { slug: 'feature-one', finished: FINISHED_CLEAN, principles: { ran: false, why: 'fixture: no principles pass' } });
   const { handoff } = chainNext(REPO);
   assert.equal(handoff.next, ticket.id);
   assert.ok(threadOf(handoff).includes(`<h2>${SET_OFF}</h2>`), 'the thread h2');

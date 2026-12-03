@@ -114,6 +114,10 @@ const usage = () => `pilot — the deck for piloted runs
   pilot test [--as <role>] [--scope slice] [--since <ref>]
                  run the repository's tests (the selection since <ref>) and record the run in
                  the test ledger; a green run of the same tree is reused: tests reused: <where> <sha7>
+  pilot evidence --dir <abs worktree> --base <ref> --out <abs file>
+                 diff coverage of the worktree's HEAD since <ref>, from the selected tests run in a
+                 throwaway worktree it installs and removes; writes the result to <out>, its
+                 last line evidence: done; exit 2 on a bad argument
   pilot pr --ticket <itm_id>
                  the deck's write of a run's feature PR: open the draft feat/<slug> PR on the
                  record's base, or rewrite its body (spec and slice table) and base when they
@@ -506,6 +510,12 @@ export async function run(argv, deps) {
 
   if (command === 'analytics') {
     process.exitCode = analytics(argv.slice(1));
+    return undefined;
+  }
+
+  if (command === 'evidence') {
+    const { main: evidence } = await import('../scripts/evidence.mjs');
+    process.exitCode = await evidence(argv.slice(1));
     return undefined;
   }
 

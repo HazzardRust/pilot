@@ -8,7 +8,7 @@ import {
   KIND_STEPS, KIND_TICKET, KIND_USER, accentOf, isBlocking, isOpen, lastSaidAt, messagesOf, noteFor, ownerOf, repoKey,
   standingOf, threadState, ticketWornBy, waitingOn,
 } from '../items.mjs';
-import { clearNotice, listItems } from '../store.mjs';
+import { clearNotice, deckSnapshot } from '../store.mjs';
 import { tabFor, tabsOf } from '../tabs.mjs';
 import { GATE_NAMES, STATE_BUCKETS } from '../ui/render-cards.mjs';
 import { sameDeckAs, threadWalk } from '../ui/render-pages.mjs';
@@ -167,9 +167,10 @@ export function threadView(reads, { id, all = false }) {
  * `announce` runs once; a thread with no notice, or not on the deck, writes nothing.
  */
 export function seeThread(id, announce) {
-  if (listItems().find((each) => each.id === id)?.notice === undefined) return;
+  // The check reads the shared snapshot (press-read-once L1); the clear stays a write on its own fresh read.
+  if (deckSnapshot().items.find((each) => each.id === id)?.notice === undefined) return;
   clearNotice(id);
-  announce();
+  announce('thread-seen');
 }
 
 export default ({ reads, query }) => (query.screen === 'thread' ? threadView(reads, query) : null);

@@ -6,6 +6,15 @@
  *   node scripts/bench-deck.mjs --store <deck.json> [--waits 5] [--runs 5] [--clients 20] [--root <tree>]
  *   -> view <ms>  reply <ms>  press-to-refetch <ms>  parses/change main=<n> worker=<n>
  *   -> with --clients: clients <n>  views/s <median>  worst health <ms>  worst 401 <ms>  rss <MB>
+ *   node scripts/bench-deck.mjs --press [--presses 10] [--gap 2500] --store <deck.json> [--root <tree>]
+ *   -> per client press-to-refreshed median/max <ms>  health max <ms>  parses/press main=<n>
+ *   -> health per press <ms each>  max over presses 2-N <ms>
+ *
+ * `--press` (press-read-once spec 2, 3) replaces the runs: four clients, each on its own `/events` stream as an open
+ * view holds one (the Rune thread view, the Rune home view, page `/` and page `/thread/<chat>`), refetch on every
+ * `changed`, one fetch at a time, again once more if a change came in mid-fetch. `--presses` replies on the chat
+ * `--gap` ms apart while `/api/health` is pinged every 100 ms. press-to-refreshed is from the press's POST to the
+ * end of the client's first refetch begun after it; parses/press the median main-thread parses per press.
  *
  * `--store` is only ever read: it is copied (with the `machine.json` beside it, if any) into a temp
  * directory, and a daemon is started on that copy, on a free port, never the user's 4321. The daemon
@@ -55,21 +64,29 @@ const thread = isMainThread ? 'main' : 'worker';
 fs.openSync = function (file, flags, ...rest) {
   // The callers only: the first frame is this module, whose data: URL spells out the pattern itself.
   const callers = String(file).endsWith('deck.json') && (flags === undefined || flags === 'r') ? new Error().stack.split('\\n').slice(2).join('\\n') : '';
-  if (callers) process.stderr.write(${READER}.test(callers) ? '${PARSE_MARK} ' + thread + '\\n' : '${OTHER_MARK}\\n');
+  if (callers) process.stderr.write(${READER}.test(callers) ? '${PARSE_MARK} ' + thread + '\\n' : '${OTHER_MARK} ' + thread + '\\n');
   if (callers && process.env.BENCH_DECK_TRACE) process.stderr.write('DBG ' + callers.split('\\n').slice(0, 8).map((s) => s.trim().split(' (')[0]).join(' < ') + '\\n');
   return open.call(this, file, flags, ...rest);
 };`;
 
 function argsOf(argv) {
-  const given = { waits: 5, runs: 5, clients: 0, root: THIS_TREE };
+  const given = { waits: 5, runs: 5, clients: 0, root: THIS_TREE, press: false, presses: 10, gap: 2500 };
   for (let at = 0; at < argv.length; at += 2) {
     const [flag, value] = [argv[at], argv[at + 1]];
+    if (flag === '--press') {
+      given.press = true;
+      at -= 1; // a switch: it takes no value
+      continue;
+    }
     if (value === undefined) throw new Error(`${flag} takes a value`);
     if (flag === '--store' || flag === '--root') given[flag.slice(2)] = value;
-    else if (flag === '--waits' || flag === '--runs' || flag === '--clients') given[flag.slice(2)] = Number(value);
+    else if (['--waits', '--runs', '--clients', '--presses', '--gap'].includes(flag)) given[flag.slice(2)] = Number(value);
     else throw new Error(`unknown flag ${flag}`);
   }
-  if (typeof given.store !== 'string') throw new Error('usage: node scripts/bench-deck.mjs --store <deck.json> [--waits 5] [--runs 5] [--clients 20] [--root <tree>]');
+  if (!Number.isInteger(given.presses) || given.presses < 1 || !Number.isInteger(given.gap) || given.gap < 0) {
+    throw new Error('--presses is a whole number from 1 and --gap a whole number of ms from 0');
+  }
+  if (typeof given.store !== 'string') throw new Error('usage: node scripts/bench-deck.mjs --store <deck.json> [--waits 5] [--runs 5] [--clients 20] [--press [--presses 10] [--gap 2500]] [--root <tree>]');
   if (!Number.isInteger(given.waits) || given.waits < 0 || !Number.isInteger(given.runs) || given.runs < 1) {
     throw new Error('--waits is a whole number from 0 and --runs from 1');
   }
@@ -156,8 +173,118 @@ async function underLoad(base, headers, clients) {
   return { rate: median(rates), health, unauthorised, rss };
 }
 
+/** The `--press` mode: four refetching clients, `presses` replies `gap` ms apart, health pinged throughout. */
+async function pressBench(base, headers, chat, parses, hangups, { presses, gap }) {
+  const id = encodeURIComponent(chat);
+  const clients = {
+    'rune-thread': `${base}/api/view?screen=thread&id=${id}`,
+    'rune-home': `${base}/api/view?screen=home`,
+    'page-home': `${base}/`,
+    'page-thread': `${base}/thread/${id}`,
+  };
+  let pressedAt = null;
+  const refreshed = Object.fromEntries(Object.keys(clients).map((name) => [name, []]));
+  // A client or ping that fails is held here and thrown between presses, never an unhandled rejection that would
+  // leave the scratch daemon running.
+  let failed = null;
+  const fail = (err) => {
+    failed ??= err;
+  };
+  for (const [name, url] of Object.entries(clients)) {
+    const stream = new AbortController();
+    hangups.push(stream);
+    const events = await fetch(`${base}/events`, { headers, signal: stream.signal });
+    if (!events.ok) throw new Error(`/events answered ${events.status} for ${name}`);
+    const state = { busy: false, again: false, counted: null };
+    const refetch = async () => {
+      if (state.busy) {
+        state.again = true;
+        return;
+      }
+      state.busy = true;
+      do {
+        state.again = false;
+        const since = pressedAt;
+        const response = await fetch(url, { headers, signal: AbortSignal.timeout(30_000) });
+        await response.arrayBuffer();
+        if (response.status >= 400) throw new Error(`${name} refetch answered ${response.status}`);
+        // The first refetch begun after this press is what the client shows it by.
+        if (since !== null && state.counted !== since) {
+          state.counted = since;
+          refreshed[name].push(performance.now() - since);
+        }
+      } while (state.again);
+      state.busy = false;
+    };
+    const reader = events.body.getReader();
+    void (async () => {
+      for (;;) {
+        const { done, value } = await reader.read().catch(() => ({ done: true }));
+        if (done) return;
+        if (new TextDecoder().decode(value).includes('changed')) await refetch();
+      }
+    })().catch(fail);
+  }
+  await sleep(500);
+
+  let pinging = true;
+  // The slowest ping per press, by the press under way when it was sent (press-read-once S3): press 1 alone may be cold.
+  let current = -1;
+  const worstOf = Array.from({ length: presses }, () => 0);
+  const pinger = (async () => {
+    let worst = 0;
+    while (pinging) {
+      const start = performance.now();
+      const during = current;
+      const response = await fetch(`${base}/api/health`, { signal: AbortSignal.timeout(30_000) });
+      await response.arrayBuffer();
+      if (response.status !== 200) throw new Error(`/api/health answered ${response.status}`);
+      const took = performance.now() - start;
+      worst = Math.max(worst, took);
+      if (during >= 0) worstOf[during] = Math.max(worstOf[during], took);
+      await sleep(100);
+    }
+    return worst;
+  })().catch((err) => {
+    fail(err);
+    return 0;
+  });
+
+  const mainParses = () => parses.main + parses.otherMain;
+  const perPress = [];
+  const replies = [];
+  for (let press = 0; press < presses; press += 1) {
+    if (failed) throw failed;
+    const counted = mainParses();
+    current = press;
+    pressedAt = performance.now();
+    const body = new URLSearchParams({ id: chat, text: `bench press ${press + 1}` });
+    const response = await fetch(`${base}/reply`, { method: 'POST', headers: { ...headers, 'content-type': 'application/x-www-form-urlencoded' }, body, redirect: 'manual' });
+    await response.arrayBuffer();
+    if (response.status >= 400) throw new Error(`press ${press + 1} answered ${response.status}`);
+    replies.push(performance.now() - pressedAt);
+    await sleep(gap);
+    perPress.push(mainParses() - counted);
+  }
+  pinging = false;
+  const health = await pinger;
+  if (failed) throw failed;
+
+  const ms = (value) => Math.round(value);
+  for (const [name, times] of Object.entries(refreshed)) {
+    if (times.length < presses) throw new Error(`${name} refreshed after ${times.length} of ${presses} presses`);
+    console.log(`press ${name}  press-to-refreshed median ${ms(median(times))}  max ${ms(Math.max(...times))}`);
+  }
+  console.log(`health max ${ms(health)}  parses/press main=${median(perPress)}  reply median ${ms(median(replies))}  (${presses} presses ${gap} ms apart)`);
+  const later = presses > 1 ? `  max over presses 2-${presses} ${ms(Math.max(...worstOf.slice(1)))}` : '';
+  console.log(`health per press ${worstOf.map(ms).join(' ')}${later}`);
+  // The change notices by source over the run (press-read-once S2): which sent, and which carried no store write.
+  const { notices } = await (await fetch(`${base}/api/health`, { signal: AbortSignal.timeout(30_000) })).json();
+  console.log(`notices ${JSON.stringify(notices ?? {})}`);
+}
+
 async function main() {
-  const { store, waits, runs, clients, daemon: entry } = argsOf(process.argv.slice(2));
+  const { store, waits, runs, clients, daemon: entry, press, presses: pressCount, gap } = argsOf(process.argv.slice(2));
   const { dir, chat, items } = copyStore(store);
   const port = await freePort();
   const base = `http://127.0.0.1:${port}`;
@@ -166,7 +293,7 @@ async function main() {
     stdio: ['ignore', 'ignore', 'pipe'],
     windowsHide: true,
   });
-  const parses = { main: 0, worker: 0 };
+  const parses = { main: 0, worker: 0, otherMain: 0 };
   let others = 0;
   let errors = '';
   let partial = '';
@@ -177,7 +304,10 @@ async function main() {
     for (const line of lines.map((each) => each.trim())) {
       if (line === `${PARSE_MARK} main`) parses.main += 1;
       else if (line === `${PARSE_MARK} worker`) parses.worker += 1;
-      else if (line === OTHER_MARK) others += 1;
+      else if (line.startsWith(OTHER_MARK)) {
+        others += 1;
+        if (line === `${OTHER_MARK} main`) parses.otherMain += 1; // `--press` counts every main-thread parse
+      }
       else if (line.startsWith('DBG')) console.log(line);
       else if (line !== '') errors += `${line}\n`;
     }
@@ -211,6 +341,11 @@ async function main() {
       hangups.push(hangup);
       const args = { author: 'qa', repo: path.join(dir, 'no-such-repo'), untaken: true };
       fetch(`${base}/api/tool`, { method: 'POST', headers: { ...headers, 'content-type': 'application/json' }, body: JSON.stringify({ name: 'deck_wait', arguments: args }), signal: hangup.signal }).catch(() => {});
+    }
+
+    if (press) {
+      console.log(`store ${path.basename(store)}: ${items} items, ${(fs.statSync(store).size / 1e6).toFixed(2)} MB; ${waits} waits; daemon ${entry}`);
+      return await pressBench(base, headers, chat, parses, hangups, { presses: pressCount, gap });
     }
 
     // The change stream, as the Rune deck holds it: each press is followed by the next `changed`.

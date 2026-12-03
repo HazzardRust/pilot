@@ -55,7 +55,7 @@ const textOf = async (response) => (await response.json()).content[0].text;
 const aTicket = (title, body, repo = ALPHA) => postItem({ kind: KIND_TICKET, sliceCount: 60, title, body: shapedTicketBody(body), repo });
 // What the ticket shape adds around a body, so a test near the byte limit still sits there.
 const SHAPE_BYTES = Buffer.byteLength(shapedTicketBody(''), 'utf8');
-const finish = (run, finished = FINISHED_CLEAN) => setSlices(run.id, [], undefined, { slug: 'feature-one', finished });
+const finish = (run, finished = FINISHED_CLEAN) => setSlices(run.id, [], undefined, { slug: 'feature-one', finished, principles: { ran: false, why: 'fixture: no principles pass' } });
 const reread = (id) => listItems().find((item) => item.id === id);
 const handoffs = () => listItems().filter((item) => item.kind === KIND_HANDOFF);
 
@@ -331,7 +331,7 @@ test('deck_status with the clean finish posts the hand-off through /api/tool', a
   const run = registerRun({ repo: ALPHA, pid: process.pid });
   const ticket = aTicket('Next', 'the spec of the next run');
 
-  const status = await callApi(base, 'deck_status', { run: run.id, slug: 'feature-one', slices: [], finished: FINISHED_CLEAN });
+  const status = await callApi(base, 'deck_status', { run: run.id, slug: 'feature-one', slices: [], finished: FINISHED_CLEAN, principles: { ran: false, why: 'fixture: no principles pass' } });
 
   assert.equal(status.status, 200, await status.clone().text());
   assert.equal(handoffs().length, 1);
@@ -342,7 +342,7 @@ test('a chained session is not told to stop listening; the finishing session sti
   const base = await deckOnAPort(t);
   const run = registerRun({ repo: ALPHA, pid: process.pid });
   aTicket('Next', 'the spec of the next run');
-  await callApi(base, 'deck_status', { run: run.id, slug: 'feature-one', slices: [], finished: FINISHED_CLEAN });
+  await callApi(base, 'deck_status', { run: run.id, slug: 'feature-one', slices: [], finished: FINISHED_CLEAN, principles: { ran: false, why: 'fixture: no principles pass' } });
   const wait = () => callApi(base, 'deck_wait', { since: 999, timeout: 50, repo: ALPHA, run: run.id });
 
   assert.equal(await textOf(await wait()), `stop listening: the run is finished (${FINISHED_CLEAN})`);
@@ -365,12 +365,12 @@ test('a resolved chain hand-off does not excuse a later, separate clean finish (
   aTicket('Next', 'the spec of the next run');
   const wait = () => callApi(base, 'deck_wait', { since: 999, timeout: 50, repo: ALPHA, run: run.id });
 
-  await callApi(base, 'deck_status', { run: run.id, slug: 'feature-one', slices: [], finished: FINISHED_CLEAN });
+  await callApi(base, 'deck_status', { run: run.id, slug: 'feature-one', slices: [], finished: FINISHED_CLEAN, principles: { ran: false, why: 'fixture: no principles pass' } });
   resolveItem(handoffs()[0].id, 'picked up');
   assert.doesNotMatch(await textOf(await wait()), /stop listening/, 'the chained session keeps listening');
 
   await new Promise((resolve) => setTimeout(resolve, 5));
-  await callApi(base, 'deck_status', { run: run.id, slug: 'feature-one', slices: [], finished: FINISHED_CLEAN });
+  await callApi(base, 'deck_status', { run: run.id, slug: 'feature-one', slices: [], finished: FINISHED_CLEAN, principles: { ran: false, why: 'fixture: no principles pass' } });
 
   assert.equal(
     await textOf(await wait()),
@@ -389,7 +389,7 @@ test('a later deck_status on the finished slug, without finished, does not bring
   const base = await deckOnAPort(t);
   const run = registerRun({ repo: ALPHA, pid: process.pid });
   aTicket('Run 2 of feature-one', 'begin at step 4 with S4-S6');
-  await callApi(base, 'deck_status', { run: run.id, slug: 'feature-one', slices: [], finished: FINISHED_CLEAN });
+  await callApi(base, 'deck_status', { run: run.id, slug: 'feature-one', slices: [], finished: FINISHED_CLEAN, principles: { ran: false, why: 'fixture: no principles pass' } });
   resolveItem(handoffs()[0].id, 'picked up');
   await new Promise((resolve) => setTimeout(resolve, 5));
 
