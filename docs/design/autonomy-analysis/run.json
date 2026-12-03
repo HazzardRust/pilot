@@ -1,0 +1,109 @@
+{
+  "slug": "autonomy-analysis",
+  "feature": "Autonomy opportunity analysis",
+  "ticket": "itm_916cf5c53fc9",
+  "branch": "feat/autonomy-analysis",
+  "base": "hazzardrust-pilot",
+  "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-autonomy-analysis",
+  "artefact": "docs/design/autonomy-analysis/architecture.md",
+  "slices": [
+    {
+      "slice": "S1",
+      "state": "integrated",
+      "branch": "slice/autonomy-analysis-s1",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-autonomy-analysis-s1"
+    },
+    {
+      "slice": "S2",
+      "state": "planned",
+      "after": [
+        "S1"
+      ]
+    }
+  ],
+  "next": "pilot integrate S1 running (trailers: security-reviewer PASS + B1-B4); then pilot checks <sha> --wait. S2 is the pilot's once the user installs the landed version (base e279e67). Author-passthrough landed e279e67: Findings reply due on its closing report when the lander hands back.",
+  "updatedAt": "2026-12-03T12:18:11.764Z",
+  "friction": [
+    {
+      "kind": "drain",
+      "what": "idle notices and Stop hook fired on a short-path ticket waiting on CI and on a lane granted seconds earlier; each cost a turn",
+      "size": 4
+    },
+    {
+      "kind": "drain",
+      "what": "landing merged red once on the view-pool hung-worker flake while a co-pilot gate ran; one extra land round",
+      "size": 1
+    },
+    {
+      "kind": "drain",
+      "what": "git worktree list dumped 60+ stale worktrees into the pilot's context",
+      "size": 1
+    },
+    {
+      "agent": "lander",
+      "what": "deck_status after prune cannot write run.json: recorded worktree already gone",
+      "evidence": "both landings: 'run.json not written: the recorded worktree is gone'"
+    },
+    {
+      "agent": "architect",
+      "what": "no CLI reads a deck thread and the architect has no deck_read; parsed deck.json by hand",
+      "evidence": "pilot help lists no read command"
+    },
+    {
+      "agent": "architect",
+      "what": "check-slices refuses a PR number in `after`; cross-ticket dependency moved into prose",
+      "evidence": "rule after-ticket on S2.md:3"
+    },
+    {
+      "agent": "architect",
+      "what": "Bash hook blocks sed -i; an extra round of edits",
+      "evidence": "PreToolUse refusal on the L2 to A5 rename"
+    },
+    {
+      "agent": "architect",
+      "what": "no TaskStop in its tools; a background wait could not be stopped",
+      "evidence": "ToolSearch select:TaskStop found nothing"
+    },
+    {
+      "kind": "drain",
+      "what": "deck timer closed 4 planning questions at 20 min with the user away; each arrived worded as an answer and had to be re-read as assumed",
+      "size": 4
+    },
+    {
+      "kind": "drain",
+      "what": "deck not answering under a full-suite gate: pilot wait exited 4 times; a Gate 1 press reached the pilot ~20 min late",
+      "size": 4
+    },
+    {
+      "kind": "drain",
+      "what": "view-pool hung-worker flake turned two landings red (deck-store-speed, opportunity-analyst); one extra land round each",
+      "size": 2
+    },
+    {
+      "kind": "drain",
+      "what": "a deck call beside a Bash call voided the Bash review twice in the pilot (the bug itm_ddbd9b006a99 fixes)",
+      "size": 2
+    },
+    {
+      "agent": "implementer",
+      "what": "no schema for the store's records; finding fields took ~8 probes",
+      "evidence": "S1 report"
+    },
+    {
+      "agent": "implementer",
+      "what": "brief named run.json as the friction source; deck.json records[] holds the same rows",
+      "evidence": "S1 report"
+    }
+  ],
+  "tests": [
+    {
+      "where": "implementer",
+      "branch": "slice/autonomy-analysis-s1",
+      "sha": "1f8330a3115ba4732ca8a1cb34ae61d6ad021644",
+      "scope": "selected 38 of 738 test files since 1f8330a",
+      "exit": 0,
+      "minutes": 0.57,
+      "at": "2026-12-03T12:12:06.848Z"
+    }
+  ]
+}
