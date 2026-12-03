@@ -9,7 +9,7 @@ import assert from 'node:assert/strict';
 import path from 'node:path';
 
 import { KIND_QUESTION, KIND_TICKET } from '../items.mjs';
-import { BAR_CLASSES, barGaps } from '../question-shape.mjs';
+import { barGaps } from '../question-shape.mjs';
 import { postStored, shapedTicketBody, tempDeck } from '../testUtils.mjs';
 
 const { DeckRefusal, listItems, postItem } = await import('../store.mjs');
@@ -30,7 +30,6 @@ test('an unbarred blocking question is refused', (t) => {
   const gaps = barGaps(ASK, blocking('pilot:pilot'));
   assert.equal(gaps.length, 1);
   for (const name of NAMES) assert.ok(gaps[0].includes(name), name);
-  assert.deepEqual(BAR_CLASSES, ['schema', 'trust', 'api', 'data']);
 
   tempDeck(t);
   const ticket = aTicket();
@@ -58,9 +57,19 @@ test('every stamped poster is held to it', (t) => {
   assert.throws(() => postItem(aBlockingQuestion(aTicket(), ASK, 'pilot:pilot-opportunity-analyst')), refusedNaming('Bar:', 'schema'));
 });
 
+test('only the pilot may post a Blocked: question without a bar', (t) => {
+  const blockedAsk = (author) => ({ ...aBlockingQuestion(aTicket(), ASK, author), title: 'Blocked: npm publish', recommended: 'Skip it', options: ['I ran it', 'Skip it'] });
+  assert.equal(barGaps(ASK, blocking('pilot:pilot-co-pilot', 'Blocked: npm publish')).length, 1, 'a co-pilot is held to the bar');
+
+  tempDeck(t);
+  assert.throws(() => postItem(blockedAsk('pilot:pilot-co-pilot')), refusedNaming('Bar:', 'schema'));
+  assert.equal(listItems().filter((item) => item.kind === KIND_QUESTION).length, 0, 'nothing stored');
+  assert.equal(postItem(blockedAsk('pilot:pilot')).blocking, true, 'the pilot hand-posts one');
+});
+
 test('unstamped and blocked steps pass', () => {
   assert.deepEqual(barGaps(ASK, blocking(undefined)), [], 'unstamped');
-  assert.deepEqual(barGaps(ASK, blocking('pilot:pilot', 'Blocked: git push origin main')), [], 'a Blocked: step');
+  assert.deepEqual(barGaps(ASK, blocking('pilot:pilot', 'Blocked: git push origin main')), [], 'a Blocked: step from the pilot');
   assert.deepEqual(barGaps(ASK, { kind: KIND_QUESTION, blocking: false, title: 'Rename?', author: 'pilot:pilot' }), [], 'a plain question');
   assert.deepEqual(barGaps(ASK, { kind: 'walkthrough', blocking: true, title: 'Walk it', author: 'pilot:pilot-qa' }), [], 'not a question');
   for (const line of ['Bar: nonsense — x', 'Bar: data —', 'Bar: data', 'We said Bar: data — rows go.', 'Bar: database — x']) {

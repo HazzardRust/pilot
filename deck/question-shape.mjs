@@ -5,7 +5,8 @@
  * in, the gaps out, so `postItem` refuses before it reads the store.
  */
 
-import { authorKind } from './items.mjs';
+import { isBlockedTitle } from './blocked-shape.mjs';
+import { KIND_QUESTION, authorKind } from './items.mjs';
 
 /** ADR 0119's owners (A7); the auditor, the teacher and the user are not checked. */
 const CHECKED = new Set(['pilot', 'architect', 'qa']);
@@ -33,17 +34,19 @@ export function questionShapeGaps(body, { recommended, author } = {}) {
 }
 
 /** The costly classes a blocking question may name on its `Bar:` line (blocking-bar spec 1, A2). */
-export const BAR_CLASSES = Object.freeze(['schema', 'trust', 'api', 'data']);
+const BAR_CLASSES = Object.freeze(['schema', 'trust', 'api', 'data']);
 const BAR_LINE = new RegExp(`^ {0,3}Bar:[ \\t]*(?:${BAR_CLASSES.join('|')})[ \\t]*[—:-][ \\t]*\\S`, 'im');
 const BAR_GAP = `a Bar: line (Bar: <${BAR_CLASSES.join('|')}> — <why no safe assumption>); else post it plain with recommended; the deck takes it at 20 min`;
 
 /**
  * The gaps in a blocking question's `body` (blocking-bar spec 1, L1, L2): `[]` unless it is a question marked
- * blocking by a stamped author (`''`, a plain main session, counts) and not a `Blocked:` step, which defaults itself.
- * Wider than `questionShapeGaps`: no stamped poster is exempt; an unstamped post is the hook's or the user's.
+ * blocking by a stamped author (`''`, a plain main session, counts), and not a `Blocked:` step from the pilot, the one
+ * stamped poster that hand-posts one (agents/pilot.md); the hook posts unstamped. Any other stamped poster titling a
+ * question `Blocked:` is held to the bar, or it could post a costly ask the deck skips at 20 min (SEC-F1).
+ * Wider than `questionShapeGaps`: no other stamped poster is exempt; an unstamped post is the hook's or the user's.
  */
 export function barGaps(body, { kind, blocking, title, author } = {}) {
-  if (kind !== 'question' || blocking !== true || author === undefined) return [];
-  if (typeof title === 'string' && title.startsWith('Blocked:')) return [];
+  if (kind !== KIND_QUESTION || blocking !== true || author === undefined) return [];
+  if (isBlockedTitle(title) && author === 'pilot:pilot') return [];
   return BAR_LINE.test(body) ? [] : [BAR_GAP];
 }

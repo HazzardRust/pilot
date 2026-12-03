@@ -280,7 +280,7 @@ function renderAsked(item, items) {
   const waits = asked.length ? `<div class="asked">Waits on: ${links.join(', ')}</div>` : '';
   // Each step the deck skipped on this ticket (blocking-bar spec 6, L5), so the press is not blind to it.
   const skipped = skippedSteps(items, item.ticket).map((step) =>
-    `<div class="asked">Skipped: ${escapeHtml(step.command)} (<a class="ref" href="/thread/${encodeURIComponent(step.id)}">thread</a>)</div>`);
+    `<div class="asked">Skipped: ${escapeHtml(step.command)} (<a class="ref" href="/thread/${encodeURIComponent(step.id)}">${escapeHtml(step.id)}</a>)</div>`);
   return waits + skipped.join('');
 }
 
