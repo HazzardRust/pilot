@@ -88,5 +88,6 @@ test('the schema stays in its bytes', () => {
   assert.ok(entry.inputSchema.properties.id, 'deck_read declares id');
   assert.equal(entry.inputSchema.properties.brief?.type, 'boolean', 'deck_read declares brief');
   // session-row S2 (2026-10-12) raised it from 467 to the measured 548: the `messages` property (L9), 81.
-  assert.ok(JSON.stringify(entry).length <= 548, `deck_read schema is ${JSON.stringify(entry).length} bytes`);
+  // author-passthrough S2 (2026-12-03) raised it from 548 to the measured 579 (A1): the AUTHOR description, 32 measured from 547.
+  assert.ok(JSON.stringify(entry).length <= 579, `deck_read schema is ${JSON.stringify(entry).length} bytes`);
 });

@@ -9,7 +9,7 @@ color: cyan
 
 You are the explorer on a piloted feature run. The pilot's brief is one
 question and, when it matters, where to look first and why the answer is
-needed.
+needed. Every deck call passes `author: "pilot:pilot-explorer"`.
 
 ## Read only
 

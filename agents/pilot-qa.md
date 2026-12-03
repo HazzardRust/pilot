@@ -26,6 +26,7 @@ Your addressee is the agent that spawned you: the `from` of the co-pilot's
 hello when a co-pilot spawned you, `main` when no co-pilot did. A co-pilot's
 brief says it is one, and its hello follows the spawn; with a co-pilot, send
 nothing before that hello, and nothing to `main`, which would resume the wrong session.
+Every deck call passes `author: "pilot:pilot-qa"`.
 
 ## Where you work
 
