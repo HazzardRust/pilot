@@ -4,24 +4,30 @@
   "ticket": "itm_ddbd9b006a99",
   "branch": "feat/author-passthrough",
   "base": "hazzardrust-pilot",
-  "worktree": "C:/Users/jrylk/Projects/pilot-feat-author-passthrough",
+  "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-author-passthrough",
   "artefact": "docs/design/author-passthrough/architecture.md",
   "slices": [
     {
       "slice": "S1",
-      "state": "planned"
+      "state": "pushed b14e5fe",
+      "branch": "slice/author-passthrough-s1",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-author-passthrough-s1"
     },
     {
       "slice": "S2",
-      "state": "planned"
+      "state": "pushed c01931c",
+      "branch": "slice/author-passthrough-s2",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-author-passthrough-s2"
     },
     {
       "slice": "S3",
-      "state": "planned"
+      "state": "pushed da704c6",
+      "branch": "slice/author-passthrough-s3",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-author-passthrough-s3"
     }
   ],
-  "next": "base merge into feat/author-passthrough via pilot integrate; then spawn S1, S2, S3 in parallel lanes",
-  "updatedAt": "2026-12-03T07:13:18.134Z",
+  "next": "integrate S3, S2, S1 in turn once feat CI at 78469b5 is green",
+  "updatedAt": "2026-12-03T07:37:56.251Z",
   "friction": [
     {
       "agent": "architect",
@@ -52,6 +58,104 @@
       "kind": "drain",
       "what": "two questions closed on the 20-min default while the user was on other threads (depth, spec of author-passthrough)",
       "size": 2
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "pilot worktrees add run by three implementers at once printed 'found 2 new trees, not one'; S3's tree was left untagged",
+      "evidence": "S3 report, worktree add output",
+      "size": 1
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "the analyst's measure was deleted; its method was recovered from another session's scratchpad logbook and deck.json, about 8 probe runs",
+      "evidence": "S3 report; architecture.md:35",
+      "size": 8
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "S2's owned-files list missed three tests that pin the same bytes (deck_read schema caps, crew-address lint); one red gate and a round trip",
+      "evidence": "deck/test/read-brief.test.mjs:91, read-one.test.mjs:72, scripts/test/pilot-agents.test.mjs:127",
+      "size": 2
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "no command prints a pre-change per-agent measure baseline for pin history lines",
+      "evidence": "S2 used git archive + measure({root}); first try ERR_MODULE_NOT_FOUND hooks/lib/platform.js",
+      "size": 2
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "selection gate line 'deferred: selection is 56459 characters of argv, over 24000' does not say what was deferred",
+      "evidence": "S2 second gate log",
+      "size": 1
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "a scratch claude -p with the plugin loaded never exits: its Stop hook asks for a background pilot wait, which then hangs the run",
+      "evidence": "S1 B4 arms; PID 13588 stopped, arm B under timeout 240",
+      "size": 2
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "pilot deck --help is not a help flag: it found the user's deck and opened it",
+      "evidence": "printed 'The deck is up at http://127.0.0.1:4321'",
+      "size": 1
+    }
+  ],
+  "tests": [
+    {
+      "where": "integrate",
+      "branch": "feat/author-passthrough",
+      "sha": "aa22c6990bef24d2c05d52adf5c70c606db6a329",
+      "scope": "full suite: scripts/bench-deck.mjs reaches no test",
+      "exit": 0,
+      "minutes": 9.91,
+      "at": "2026-12-03T07:20:08.049Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/author-passthrough-s2",
+      "sha": "ad99319f513c39d6471e63d9b720a36240fbea6b",
+      "scope": "selected 61 of 737 test files since 8492616; deferred: selection is 56459 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 0.6,
+      "at": "2026-12-03T07:25:12.200Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/author-passthrough-s2",
+      "sha": "ad99319f513c39d6471e63d9b720a36240fbea6b",
+      "scope": "selected 61 of 737 test files since 8492616; deferred: selection is 56459 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 0.63,
+      "at": "2026-12-03T07:26:53.086Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/author-passthrough-s3",
+      "sha": "a304f89df2a87d196c4acde02c26b48236bcf1b5",
+      "scope": "selected 39 of 737 test files since 8492616",
+      "exit": 0,
+      "minutes": 0.72,
+      "at": "2026-12-03T07:27:22.975Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/author-passthrough-s3",
+      "sha": "da704c63c5db337774f96806050aea2b78552d4f",
+      "scope": "selected 39 of 737 test files since 8492616",
+      "exit": 0,
+      "minutes": 0.54,
+      "at": "2026-12-03T07:28:25.100Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/author-passthrough-s1",
+      "sha": "8492616b564a865282e69436fa50f97222c81164",
+      "scope": "selected 114 of 737 test files since 8492616",
+      "exit": 0,
+      "minutes": 1.83,
+      "at": "2026-12-03T07:35:32.695Z"
     }
   ]
 }
