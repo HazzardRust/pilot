@@ -65,10 +65,15 @@ Deletion test: `stampAuthor` deleted puts the trust boundary back on the agent: 
 ## 6. Assumed decisions
 
 - **A1** The AUTHOR schema description reads `pilot:<your agent name>, as your definition says` instead of `set by the plugin`. Default taken. Trade: a few bytes on every deck tool in every pinned share. Rejected: keep it (it tells the agent not to pass what its definition asks).
+  Verdict: stands — a description saying "set by the plugin" beside a definition saying "pass it" would be obeyed half the time
 - **A2** The absent-author default lives in `deckToolHandler`, MCP calls only (L2). Default taken. Trade: one more line in the client. Rejected: stamp an absent author in the hook (keeps plain sessions voiding).
+  Verdict: stands — the MCP handler is the one path every agent's call takes; the CLI's hook calls keep ADR 0027 A8
 - **A3** Spec 4 is a post-landing check, not a Gate 2 blocker: Gate 2 holds on specs 1-3 plus the pre-fix number from the committed measure; the morning after landing the pilot runs the measure once and posts the after number on the ticket. Default taken. Trade: the bar is read after the code lands. Rejected: hold Gate 2 a night (a day of latency for a two-way door).
+  Verdict: stands — the bar needs a night of runs; the user's morning-after step, recorded with deck_status step at Gate 2
 - **A4** The measure is committed as `scripts/voided-after-deck.mjs` with a fixture test. Default taken. Trade: about 120 lines and a slice. Rejected: QA recreates a one-off (spec 4 says "the same measure"; the analyst's is gone).
+  Verdict: stands — a bar nobody can re-measure is no evidence; the script is the only copy
 - **A5** A Claude Code version bump reruns spec 3's two arms (the analyst's risk 2). Default taken: a line in the ADR, no automation. Trade: relies on someone reading it. Rejected: a CI probe (needs a live auto-mode session).
+  Verdict: stands — one manual rerun per version bump costs less than a harness for a vendor behaviour
 - red team: S1's first behaviour walked against `hooks/test/deck-author.test.js:43-46`: that row asserts a stamp the new hook no longer gives; S1 owns the file and rewrites it to "prints nothing", and spec 1b's client row covers what it protected.
 - red team: `""` vs `undefined` traced through five daemon readers (Findings); without spec 1b a plain session would lose the question-shape check. Added 1b and L2.
 - red team: S2 and S1 share no file; the literal only takes effect with S1, so S2 alone changes nothing at runtime (safe in either order). S2 owns all four pins and `deck/tools.mjs`, so no other slice moves a pin.
