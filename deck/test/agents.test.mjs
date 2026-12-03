@@ -6,7 +6,7 @@
  * declared: nothing announces an agent and nothing can deregister one, because
  * an agent that is killed never gets the chance. So every claim here is about
  * time. An agent is on the roster because its hook said so inside the window,
- * and off it because nothing has said so for 90 s — which is why the staleness
+ * and off it because nothing has said so for 150 s — which is why the staleness
  * test drives the clock by hand rather than sleeping through it.
  *
  * Two shapes of test, for two kinds of claim. The membership rules are asked of
@@ -31,7 +31,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 
 import { deckOnAPort, tempDeck } from '../testUtils.mjs';
 
-const { LIVE_WINDOW_MS, MAX_AGENTS, forgetAgents, listAgents, noteAgent, sweepAgents, watchAgents } =
+const { ROSTER_WINDOW_MS, MAX_AGENTS, forgetAgents, listAgents, noteAgent, sweepAgents, watchAgents } =
   await import('../agents.mjs');
 const { browserCount } = await import('../server.mjs');
 const { listDeckNumbers, listItems, listRuns, registerRun, storeFile } = await import(
@@ -147,17 +147,17 @@ test('a second heartbeat from the same agent moves nothing and tells the page no
   );
 });
 
-test('an agent that has not called a tool for 90 s leaves the roster, and the page is told once', async (t) => {
+test('an agent that has not called a tool for 150 s leaves the roster, and the page is told once', async (t) => {
   const base = await deckOnAPort(t);
   ownRoster(t);
   const frames = await aBrowserOn(base, t);
 
   await heartbeat(base, anAgent());
   await until(() => frames.length === 1, 'the page is told an agent arrived');
-  // The clock is driven by hand rather than slept through: the window is 90 s,
+  // The clock is driven by hand rather than slept through: the window is 150 s,
   // and taken from the heartbeat the deck has just recorded rather than from
   // before it, so this is the moment after that agent's own window closes.
-  const gone = Date.now() + LIVE_WINDOW_MS + 1;
+  const gone = Date.now() + ROSTER_WINDOW_MS + 1;
 
   assert.deepEqual(
     listAgents(gone),
@@ -181,7 +181,7 @@ test('the scheduled timer sweeps a departure on its own, unprompted by any later
 
   // `a` arrives ~30 ms short of stale; `b`'s own arrival reschedules the timer
   // around `a`'s window, due in the ~31 ms this test waits out.
-  noteAgent(anAgent(), Date.now() - LIVE_WINDOW_MS + 30);
+  noteAgent(anAgent(), Date.now() - ROSTER_WINDOW_MS + 30);
   noteAgent(anAgent({ agentId: 'b2', agentType: 'pilot-qa' }));
 
   await until(() => told.length === 3, 'the scheduled timer swept the stale agent on its own');
@@ -192,7 +192,7 @@ test('that timer is due the millisecond after the window closes, and runs once',
   tempDeck(t);
   ownRoster(t);
   // The clock is the whole subject here, so it is this test's own: the moment
-  // the sweep is due is `oldest + LIVE_WINDOW_MS - now` away, and a test that
+  // the sweep is due is `oldest + ROSTER_WINDOW_MS - now` away, and a test that
   // slept through it could only ever say "about then".
   t.mock.timers.enable({ apis: ['setTimeout', 'Date'] });
   let told = 0;
@@ -202,7 +202,7 @@ test('that timer is due the millisecond after the window closes, and runs once',
   noteAgent(anAgent(), Date.now());
   assert.equal(told, 1, 'the arrival');
 
-  t.mock.timers.tick(LIVE_WINDOW_MS);
+  t.mock.timers.tick(ROSTER_WINDOW_MS);
 
   // The window is `<`, so this agent stopped being live on the millisecond just
   // ticked to — and the sweep is due the one *after* it. The page being told
@@ -214,7 +214,7 @@ test('that timer is due the millisecond after the window closes, and runs once',
   assert.equal(told, 2, 'the millisecond after, it has, and the page is told');
   assert.deepEqual(listAgents(), {}, 'and the roster it swept is empty');
 
-  t.mock.timers.tick(LIVE_WINDOW_MS * 2);
+  t.mock.timers.tick(ROSTER_WINDOW_MS * 2);
   assert.equal(told, 2, 'with nobody left there is nothing to schedule and nothing more to say');
 });
 
@@ -279,8 +279,8 @@ test('an agent exactly at the window boundary reads as gone', (t) => {
   ownRoster(t);
   const since = Date.now();
   noteAgent(anAgent(), since);
-  assert.deepEqual(listAgents(since + LIVE_WINDOW_MS), {}, 'the boundary itself is not live');
-  assert.ok(repoKey(MINE) in listAgents(since + LIVE_WINDOW_MS - 1), 'one ms earlier still is');
+  assert.deepEqual(listAgents(since + ROSTER_WINDOW_MS), {}, 'the boundary itself is not live');
+  assert.ok(repoKey(MINE) in listAgents(since + ROSTER_WINDOW_MS - 1), 'one ms earlier still is');
 });
 
 // --- what the deck refuses -------------------------------------------------
