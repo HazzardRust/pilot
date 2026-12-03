@@ -15,7 +15,7 @@
     },
     {
       "slice": "S2",
-      "state": "implementing",
+      "state": "pushed c5e60df",
       "after": [
         "S1"
       ],
@@ -24,7 +24,7 @@
     },
     {
       "slice": "S3",
-      "state": "implementing",
+      "state": "pushed fb6833f",
       "after": [
         "S1"
       ],
@@ -33,10 +33,12 @@
     },
     {
       "slice": "S4",
-      "state": "planned",
+      "state": "pushed 0bd1d14",
       "after": [
         "S2"
-      ]
+      ],
+      "branch": "slice/blocking-bar-s4",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-blocking-bar-s4"
     },
     {
       "slice": "blocking-bar",
@@ -57,8 +59,8 @@
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-blocking-bar-s5"
     }
   ],
-  "next": "integrating S5 23a9561; then re-integrate S1 99a9675; S2, S3 implementing",
-  "updatedAt": "2026-12-03T18:16:51.587Z",
+  "next": "all slices pushed; wait S5 checks at d36c442; then integrate S1 99a9675, S2 c5e60df, S3 fb6833f, S4 0bd1d14 in order",
+  "updatedAt": "2026-12-03T18:32:19.112Z",
   "friction": [
     {
       "agent": "architect",
@@ -119,6 +121,26 @@
       "agent": "pilot-implementer",
       "what": "S5: worktrees add + npm ci chain was backgrounded and its output had to be read from file; node --test reporter output did not match a TAP grep, exit codes were the signal",
       "evidence": "S5 report friction rows"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "S2: selection deferred over argv again (41530 chars), so affected tests had to be grepped and run by hand across 12+ files; first fix commit went out empty after an Edit refusal",
+      "evidence": "S2 report friction rows"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "S3: npm run test:changed is the full gate.mjs (10+ min), not a selection; output buffered behind tail; chrome-devtools MCP absent so headless Chrome CLI took the screenshot; gate printed 'home store changed: deck.json'",
+      "evidence": "S3 report friction rows"
+    },
+    {
+      "agent": "security-reviewer",
+      "what": "S2: request-changes finding missed the existing store-core refusal of a blocking question with no recommended; dropped by co-pilot on probe",
+      "evidence": "deck/store-core.mjs:558-559; S2 implementer probe"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "S4: fact sheet spawn for a 2-line prose slice returned nothing one Grep had not",
+      "evidence": "S4 report friction row"
     }
   ],
   "tests": [
@@ -166,6 +188,33 @@
       "exit": 3221225794,
       "minutes": 0.35,
       "at": "2026-12-03T18:16:33.924Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/blocking-bar-s2",
+      "sha": "99a9675398c8af61a5331ecb2addd6be11857a3c",
+      "scope": "selected 67 of 743 test files since fedc7a4; deferred: selection is 41530 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 1.04,
+      "at": "2026-12-03T18:17:46.429Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/blocking-bar",
+      "sha": "fedc7a46c5fd05cfac049febad8492e0cbdd6f66",
+      "scope": "selected 76 of 741 test files since fedc7a4",
+      "exit": 0,
+      "minutes": 4.9,
+      "at": "2026-12-03T18:21:56.281Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/blocking-bar-s4",
+      "sha": "c5e60df46123f0843ebd5dc16102ea109bdbde1f",
+      "scope": "selected 82 of 743 test files since c5e60df",
+      "exit": 0,
+      "minutes": 0.58,
+      "at": "2026-12-03T18:31:48.111Z"
     }
   ]
 }
