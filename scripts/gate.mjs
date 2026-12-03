@@ -99,10 +99,12 @@ const POLL_MS = 1_000;
  * 2026-11-28, tested-once S2 on a0b2e86: 12666 (node 845, git 11472, other 349) locally + Windows-CI delta 9/6, 12675 / 11478; S2's integrate-reuse (nine scratch-origin integrates, 390), the cargo-mark tests and QA's cargo-only reuse on S4's pins; S2's pins, superseded by the fix round's below.
  * 2026-11-28, tested-once fix round on 3c7734b: 12664 (node 844, git 11471, other 349) locally + Windows-CI delta 9/6, 12673 / 11477; QA's cargo-only reuse and its test gone, one tree read on integrate's miss path, one overflow test.
  * 2026-11-29, no-main-cut S5 on 8918750: 12674 (node 845, git 11484, other 345) locally + Windows-CI delta 9/6, 12683 / 11490; S5's real-name and edges fixtures in worktrees-run-trees (two scratch origins, eight trees).
+ * 2026-12-02, fundamentalist-evidence S1 on 48882f8: +63 / +51 over the line above, 12746 / 11541, measured as evidence.test.mjs's own count (63: node 8, git 51, other 4) under `node scripts/gate.mjs <file>`; diff-coverage.test.mjs is unchanged at 19. Not a full-suite measurement.
+ * 2026-12-02, fundamentalist-evidence S2+S6 on c682acf: +348 / +179 over the line above, 13094 / 11720, measured as evidence-mutation.test.mjs's own count (345: node 111, git 176, other 58) and evidence.test.mjs's growth from 63 to 66 (git 51 to 54) under `node scripts/gate.mjs <file>`; windows-latest CI counted 12831 on this tip. Not a full-suite measurement.
  */
-export const SPAWN_CEILING = 12683;
+export const SPAWN_CEILING = 13094;
 /** The most git processes a full suite may start (land-batching S7, S6, test-body-git S13, prune-worktrees, prune-run-trees, remote-run-branches); see the dated lines above. */
-export const GIT_CEILING = 11490;
+export const GIT_CEILING = 11720;
 /** The preload every node of the suite loads, so a grandchild's spawns count too. */
 const COUNTER = pathToFileURL(fileURLToPath(new URL('./count-spawns.mjs', import.meta.url))).href;
 
@@ -476,7 +478,11 @@ export function runGate(args, { syntax = () => undefined, ledgers = () => [], cw
   const scope = process.env.PILOT_TEST_SCOPE === 'slice' ? 'slice' : 'wide';
   // The wide call is unchanged: `selectTests`'s default scope is wide.
   if (sinceArg !== undefined) selection = select({ cwd, since: sinceArg.slice('--since='.length), ...(scope === 'slice' ? { scope } : {}) });
-  const cargo = homeStore !== undefined && which ? cargoStep({ ...process.env, PILOT_TEST_SCOPE: scope }, which, platform, selection) : undefined;
+  // fundamentalist-evidence L3: named test files are a selected run too, so `npm test -- <file>` takes no slot and defers cargo.
+  // A script name, not a flag's value (`--test-reporter spec`).
+  const named = sinceArg === undefined && args.some((arg) => !arg.startsWith('-') && /\.[cm]?[jt]s$/.test(arg));
+  const cargo = named && homeStore !== undefined && which ? { skip: CARGO_DEFERRED }
+    : homeStore !== undefined && which ? cargoStep({ ...process.env, PILOT_TEST_SCOPE: scope }, which, platform, selection) : undefined;
   // The standing cargo deferral is not named in the scope line, so `pilot test` reuses a slice-scope run that left
   // nothing else out (tested-once spec 3a, A6); its own `CARGO_DEFERRED` line marks the row, and cargo runs at CI and land.
   if (sinceArg !== undefined) {
@@ -494,7 +500,7 @@ export function runGate(args, { syntax = () => undefined, ledgers = () => [], cw
   if (selection?.files) args = [...args, ...selection.files.map(escapeGlob)];
   // Only a full run takes a slot (suite-at-landing S4; L9): a selected run is cheap and starts at once,
   // and names `selected` for its suite (R9), so a gate its tests start takes no slot either.
-  const held = selection?.files ? { slot: process.env.PILOT_GATE_SLOT || 'selected', release() {} } : slot({ cwd, env: process.env });
+  const held = selection?.files || named ? { slot: process.env.PILOT_GATE_SLOT || 'selected', release() {} } : slot({ cwd, env: process.env });
   let scratch;
   try {
     if (spawns === undefined || homeStore !== undefined || cost) scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'pilot-gate-spawns-'));

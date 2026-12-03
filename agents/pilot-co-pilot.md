@@ -44,7 +44,10 @@ Read steps 4 to 8 of `${CLAUDE_PLUGIN_ROOT}/agents/pilot.md`, and its
   for the fix round and `in QA` for QA. Integrate runs the selection; the full suite runs once, at `pilot land`.
 - After each `integrated … at <sha7>`, run `pilot checks <sha7> --wait` in the feat worktree with `run_in_background`.
   Unless it prints `checks green` (or `none` with no CI configured), set the row `failed gate: <its line>` and
-  integrate nothing more until it does.
+  integrate nothing more until it does, but the fix of a failed check: the next slice is that fix, an added
+  slice whose implementer reports a `Fixes:` row, integrated with `--trailer 'Fixes: <check>: <test file>'`
+  from that row verbatim. Integrate runs that test, which must fail at the tip and pass on the merge; any
+  other slice it refuses.
 - Beside each `Reviewed-by`, `pilot integrate` takes one
   `--trailer 'Evidence: B<k> <kind>: <what was seen>'` per evidence row of
   the report verbatim, single-quoted in Bash (`'` as `'\''`) so nothing expands.
@@ -60,6 +63,11 @@ Read steps 4 to 8 of `${CLAUDE_PLUGIN_ROOT}/agents/pilot.md`, and its
 - The verdicts of step 7 are yours: judge each finding before a fixer sees it.
   A fix brief for a defect, not a tidy, names `pilot:diagnosing-bugs`, so the
   fixer need not re-derive the call.
+- On the fundamentalist's report, one `deck_status` sends `principles`
+  `{ran: true, at: <sha reviewed>, report}` verbatim, or `{ran: false, why}`,
+  with each verdict as step 7's `findings` object, its `source` naming who
+  found it; after the fix round, another gives each kept one `fixed: <sha>`
+  or `notFixed: <why>`.
 - On each crew report, send its friction row in one `deck_status` as
   `friction`: `[{ agent, what, evidence, size? }]`, the child's agent type as
   `agent`, so it reaches the record before your hand-back.

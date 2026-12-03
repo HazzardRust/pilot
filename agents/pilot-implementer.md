@@ -228,7 +228,10 @@ consequence. Then the tables a PR body would carry: what the slice lets a user
 do now and which spec lines that delivers, the files it owns, one evidence row
 per behaviour, `B<k> <kind>: <what was seen>`, which the pilot carries into the
 merge as an `Evidence:` trailer (an old-shape slice lists its Tests names red
-then green instead), the gate results, a "Migrations" table
+then green instead); a slice that fixes a red feature tip adds one row,
+`Fixes: <check>: <test file>`, the red check and its Proof test, a test file
+tracked at the tip that fails there and that the slice leaves unchanged, which
+the pilot carries as a `Fixes:` trailer; then the gate results, a "Migrations" table
 listing each migration and whether it is additive ("None" when there are
 none), each reviewer's findings with what was done about each and its
 `Verdict:` line verbatim, which the pilot carries into the merge as a trailer,

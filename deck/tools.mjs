@@ -298,9 +298,10 @@ export const TOOLS = [
         findings: {
           type: 'array',
           maxItems: MAX_FINDINGS,
-          items: { type: 'string', maxLength: MAX_STATE_CHARS },
-          description: 'each decided principles finding, one line, starting "kept: " or "dropped: "',
+          items: { type: 'object' },
+          description: '{source, decision, what, fixed?|notFixed?}',
         },
+        principles: { type: 'object' }, // {ran: true, at, report} or {ran: false, why}: its refusal names the shape, at no prompt cost
         friction: {
           type: 'array',
           maxItems: MAX_FINDINGS,

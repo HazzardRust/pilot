@@ -240,7 +240,7 @@ function writerFor(gate, deps, opened = () => '') {
     // is the lander's (lander S15), its first human step land's main PR (one-integration-line spec 3).
     if (said.ok) logged(() => closeLanded(gate.id));
     // The codebase moved: every unbuilt plan it touched goes back to planning (never-stuck spec 14), after the landed line, never awaited.
-    if (said.ok) void driftAfterLanding(gate.id, deps).then((ids) => ids.length > 0 && logged(announce));
+    if (said.ok) void driftAfterLanding(gate.id, deps).then((ids) => ids.length > 0 && logged(() => announce('landing-drift')));
     // The settle frees the repository: the oldest press queued there starts (spec 7).
     logged(() => startQueued(deps));
   };
@@ -311,7 +311,7 @@ export function startLanding(gate2Id, deps = {}) {
           const line = landingLine(code, stdout, stderr);
           write({ ok: code === 0, sha: shaOf(line), line, code });
         }
-        logged(announce);
+        logged(() => announce('landing-settled'));
       },
     });
   } catch (err) {
@@ -343,7 +343,7 @@ function follow(gate, deps, { table, clock, pollMs, now, stop }) {
       try {
         const current = listItems().find((item) => item.id === gate.id)?.landing;
         if (current?.state === 'running' && current.pid === pid) writerFor(gate, deps)(outcome);
-        if (deps.announce) logged(deps.announce);
+        if (deps.announce) logged(() => deps.announce('landing-adopted'));
       } catch (err) {
         console.error(`[deck] the adopted landing ${gate.id} could not be settled:`, err?.message ?? err);
       } finally {

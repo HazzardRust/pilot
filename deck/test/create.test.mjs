@@ -460,6 +460,7 @@ test('a finished run record returns stop, and only to a session that started bef
     slug: 'independence',
     slices: [],
     finished: 'closing report posted',
+    principles: { ran: false, why: 'fixture: no principles pass' },
   });
   assert.equal(status.status, 200, await status.clone().text());
   const wait = (id) => callApi(base, 'deck_wait', { since: 999, timeout: 50, repo: ALPHA, run: id });
@@ -475,7 +476,7 @@ test('a later deck_status with a next move and no finished clears the old finish
   const base = await deckOnAPort(t);
   const run = registerRun({ repo: ALPHA, pid: process.pid });
   const status = (fields) => callApi(base, 'deck_status', { run: run.id, slug: 'independence', slices: [], ...fields });
-  await status({ finished: 'closing report posted' });
+  await status({ finished: 'closing report posted', principles: { ran: false, why: 'fixture: no principles pass' } });
 
   const again = await status({ next: 'one more fix' });
   assert.equal(again.status, 200, await again.clone().text());

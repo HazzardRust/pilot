@@ -103,7 +103,7 @@ test('after a move the chain takes the new head', (t) => {
   aTicket('first');
   const second = aTicket('second');
   store.moveTicket(second.id, 'up');
-  setSlices(run.id, [], undefined, { slug: 'feature-one', finished: FINISHED_CLEAN });
+  setSlices(run.id, [], undefined, { slug: 'feature-one', finished: FINISHED_CLEAN, principles: { ran: false, why: 'fixture: no principles pass' } });
 
   const { handoff } = chainNext(ALPHA);
 
