@@ -34,13 +34,16 @@ const passing = `node -e "console.log('ℹ pass 3'); console.log('ℹ fail 0')"`
 /** A host whose one check run is `outcome`; everything else answers as the integrate tests' stub does. */
 const hostWith = (name, outcome) => ({ ...githubHost((args) => (args[0] === 'pr' ? '[]' : 'me\n')), checks: () => [{ name, outcome }] });
 
-test('a red tip takes no slice', (t) => {
+test('an unclaimed slice is refused with the way out', (t) => {
   const { origin, work, base: before } = scratchRepos(t);
 
   const result = integrate('slice/a', { cwd: work, test: passing, install: () => {}, host: hostWith('ci / unit', 'fail') });
 
   assert.equal(result.ok, false);
-  assert.equal(result.line, `NOT integrated slice/a: checks red at ${before.slice(0, 7)}: ci / unit; fix the feature first; nothing merged or pushed`);
+  assert.equal(
+    result.line,
+    `NOT integrated slice/a: checks red at ${before.slice(0, 7)}: ci / unit; land its fix with --trailer "Fixes: <check>: <test file>" (a test red here, green on the merge); nothing merged or pushed`,
+  );
   assert.deepEqual(result.failing, []);
   assert.equal(git(work, 'rev-parse', 'HEAD'), before, 'HEAD is at start');
   assert.equal(git(origin, 'rev-parse', 'feat/x'), before, 'nothing pushed');
