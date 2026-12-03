@@ -117,6 +117,7 @@ Width 2; longest stem 3
 | S2 | An unbarred blocking question is refused | 1, 2 | `deck/question-shape.mjs`, `deck/store-items.mjs`, `deck/test/blocking-bar.test.mjs` (new), `agents/pilot.md`, `scripts/test/measure-prompt.test.mjs`, `docs/adr/NNNN-blocking-bar.md` (new) | S1 (`deck/store-items.mjs`) | `pilot:typescript-reviewer`, `pilot:security-reviewer` | [S2](slices/S2.md) |
 | S3 | The gate2 card lists each skipped step | 6 | `deck/ui/render-parts.mjs`, `deck/test/gate-render.test.mjs`, `deck/blocked-shape.mjs` (adds `skippedSteps`) | S1 (`deck/blocked-shape.mjs`, `isBlockedStep`) | `pilot:typescript-reviewer` | [S3](slices/S3.md) |
 | S4 | A deck skip leaves the step undone | 7 | `agents/pilot.md`, `agents/pilot-co-pilot.md`, `scripts/test/measure-prompt.test.mjs` | S2 (`agents/pilot.md`, the measure pin) | `pilot:security-reviewer` | [S4](slices/S4.md) |
+| S5 | The restockList bench bound holds under the full suite | added | `scripts/test/debug-repo.test.mjs` | – | `pilot:typescript-reviewer` | [S5](slices/S5.md) |
 
 S1 is the walking skeleton: hook item → deck rule → timer → deck reply the waiting agent reads. The after-bar minutes measure is §9's post-landing check (A3), not a spec line.
 
@@ -133,8 +134,9 @@ QA environment (user's answer on itm_91969455280a, "Scratch deck"): a throwaway 
 
 | Slice | State | Branch | PR | Worktree | After | Spec |
 | --- | --- | --- | --- | --- | --- | --- |
-| S1 | planned | – | – | – | – | 3, 4, 5, 8 |
-| S2 | planned | – | – | – | S1 | 1, 2 |
-| S3 | planned | – | – | – | S1 | 6 |
-| S4 | planned | – | – | – | S2 | 7 |
-| blocking-bar | planned | feat/blocking-bar | – | – | S1, S2, S3, S4 | 1-8 |
+| S1 | integrated | – | – | – | – | 3, 4, 5, 8 |
+| S2 | integrated | – | – | – | S1 | 1, 2 |
+| S3 | integrated | – | – | – | S1 | 6 |
+| S4 | integrated | – | – | – | S2 | 7 |
+| S5 | integrated | – | – | – | – | added |
+| blocking-bar | in QA | feat/blocking-bar | – | – | S1, S2, S3, S4, S5 | 1-8 |

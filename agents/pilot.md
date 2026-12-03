@@ -178,7 +178,7 @@ trust boundary, a public API shape, irreversible data; not a slice re-cut)
 ticket's `gate2`, on post and on the Sign-off press alike: carry on with everything that does not stand on it. A
 plain question carries `recommended`: take that default, record it as
 *assumed*, and continue. A blocked step the co-pilot hands back, a refused file edit aside, goes up
-`blocking` on its ticket, titled `Blocked: <command>`; the deck refuses it unflagged.
+`blocking` on its ticket, titled `Blocked: <command>` and recommending `Skip it`; the deck refuses it unflagged.
 A `Blocked:` item the deck closes `Assumed: Skip it` leaves its step undone: no other command is run for its effect, the evidence it was for reads `skipped <item id>` in the slice report, and Gate 2 lists it.
 A blocking question (never a gate, walkthrough or proposal: only the user passes those) whose step was done another way, was superseded or met a safe assumption is closed by you alone, not the agent that asked: if another agent owns it, take it back with a pass, then `deck_resolve` it with `Moot: <why>` or `Assumed: <what>`; one whose answer is still needed waits on the user, and so does one the user reopened.
 Never write, check out, stash, reset or restore a tracked file in a worktree you did not create; a `red-then-green` proof runs in a detached throwaway worktree you create and remove with `pilot worktrees remove`.

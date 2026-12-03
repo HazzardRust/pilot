@@ -207,12 +207,12 @@ test('each deck skip is listed, a user answer or another ticket is not', (t) => 
   assert.deepEqual(found.map((step) => step.id).sort(), [first, second].sort());
 });
 
-test('the gate2 card and page show Skipped: with the command escaped and a link to its thread', (t) => {
+test('the gate2 card and page show Skipped: with the command escaped and its item id linked to the thread', (t) => {
   tempDeck(t);
   const gate = post(KIND_GATE2, GATE2);
   const id = skipOn(gate.ticket, 'npm publish <b>');
   for (const [where, html] of [['page', renderThreadPage(gate, listItems(), [])], ['card', cardOf(gate)]]) {
-    assert.ok(html.includes(`Skipped: npm publish &lt;b&gt; (<a class="ref" href="/thread/${id}">thread</a>)`), where);
+    assert.ok(html.includes(`Skipped: npm publish &lt;b&gt; (<a class="ref" href="/thread/${id}">${id}</a>)`), where);
     assert.ok(!html.includes('<b>'), `${where}: escaped`);
   }
 });

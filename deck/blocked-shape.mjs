@@ -14,7 +14,7 @@ const SKIP_ONLY = 'a blocked step recommends Skip it, the only default the deck 
 /** The option a blocked step goes on without (blocking-bar spec 3, A4); equals `hooks/lib/blocked.js`'s `SKIP`, which is CommonJS. */
 export const SKIP_IT = 'Skip it';
 
-const isBlockedTitle = (title) => typeof title === 'string' && title.startsWith('Blocked:');
+export const isBlockedTitle = (title) => typeof title === 'string' && title.startsWith('Blocked:');
 
 /**
  * The gaps in a post's fields, `[]` unless it is a ticketed `Blocked:` question or walkthrough not marked blocking, or
@@ -39,8 +39,7 @@ export const isBlockedStep = (item) =>
  * `default: true` reply last, so one the user answered, even `SKIP_IT`, is not listed. `command` is the title after `Blocked:`.
  */
 export const skippedSteps = (items, ticketId) => items
-  .filter((item) => isBlockedStep(item) && item.ticket === ticketId && !isOpen(item)
-    && item.resolvedBy === 'deck' && lastSaid(item)?.default === true)
+  .filter((item) => isBlockedStep(item) && item.ticket === ticketId && !isOpen(item) && lastSaid(item)?.default === true)
   .map((item) => ({ id: item.id, command: item.title.slice('Blocked:'.length).trim() }));
 
 /**

@@ -224,13 +224,14 @@ test('the command prints the table, and --json prints the rows', (t) => {
 // author-passthrough S2 (2026-12-03) raised it from 12654 to the measured 12712.5 (spec 2; L3, L4, A1): the line naming `author: "pilot:pilot"`, 12, and the AUTHOR description on its six deck tools, 46.5, measured from 12469.25, 57.75.
 // blocking-bar S2 (2026-12-04) raised it from 12712.5 to the measured 12729.25 (spec 2; L1, L2, A2): a blocking question's body names its `Bar:` line, and a co-pilot's question is no longer blocking by role, 16.75.
 // blocking-bar S4 (2026-12-04) raised it from 12729.25 to the measured 12781.5 (spec 7; L7, A1): a `Blocked:` item the deck closes `Assumed: Skip it` leaves its step undone, no other command for its effect, evidence `skipped <item id>`, Gate 2 lists it, 52.25.
+// blocking-bar fix round (2026-12-04) raised it from 12781.5 to the measured 12788.25 (F4): the blocked-step sentence says it recommends `Skip it`, 6.75.
 test('the pilot pin holds at its new number', async (t) => {
   const home = fs.mkdtempSync(path.join(os.tmpdir(), 'pilot-share-'));
   t.after(() => fs.rmSync(home, { recursive: true, force: true }));
   const rows = await measure({ root: ROOT, home });
   const pilot = rows.find((row) => row.agent === 'pilot');
   const own = (pilot.definition + pilot.skills + pilot.tools) / 4;
-  assert.ok(own <= 12781.5, `pilot's own share is ${own} tokens, over its 12781.5`);
+  assert.ok(own <= 12788.25, `pilot's own share is ${own} tokens, over its 12788.25`);
 });
 
 // research-first S1 raised the explorer's from 2209 to the measured 2409 (L5): `## A research brief` cost 200.5 (2208.5 to 2409), 41 of it the security-review sentence on fetched pages and queries.
