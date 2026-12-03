@@ -285,8 +285,7 @@ fn enter_presses_each_focused_control() {
             pressed.push(key.to_string());
         }
     }
-    // SAFETY: still holding `support::ENV`.
-    unsafe { std::env::remove_var("PILOT_DECK_DIR") };
+    support::reset_deck_env();
     drop(held);
     assert_eq!(pressed.len(), 6, "Return pressed only {pressed:?}");
 }
@@ -588,8 +587,7 @@ fn ctrl_wheel_and_ctrl_keys_drive_it() {
     let keyed = [ctrl(&mut rt, '='), ctrl(&mut rt, '+'), ctrl(&mut rt, '-')];
     let reset = ctrl(&mut rt, '0');
 
-    // SAFETY: still holding `support::ENV`.
-    unsafe { std::env::remove_var("PILOT_DECK_DIR") };
+    support::reset_deck_env();
     drop(held);
     let _ = std::fs::remove_dir_all(&dir);
     assert_eq!(before, 1.0);

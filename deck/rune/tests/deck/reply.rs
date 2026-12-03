@@ -425,10 +425,7 @@ fn a_press_on_a_view_not_yet_refreshed_posts_to_the_thread_it_shows() {
     {
         std::thread::sleep(std::time::Duration::from_millis(20));
     }
-    unsafe {
-        std::env::remove_var("PILOT_DECK_DIR");
-        std::env::remove_var("PILOT_DECK_PORT");
-    }
+    support::reset_deck_env();
     drop(held);
 
     assert_eq!(
@@ -546,7 +543,7 @@ fn a_left_threads_answer_lands_on_its_own_box() {
         // SAFETY: every test in this binary that touches the environment holds `ENV`.
         unsafe { vars.iter().for_each(|(k, v)| std::env::set_var(k, v)) };
         let deck = Client::from_env();
-        unsafe { vars.iter().for_each(|(k, _)| std::env::remove_var(k)) };
+        support::reset_deck_env();
         deck.expect("a client for the gone deck")
     };
     let mut state = State {

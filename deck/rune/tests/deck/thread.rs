@@ -105,11 +105,7 @@ fn a_thread_reads_whole_and_escape_or_left_goes_back_to_its_deck() {
     a_key_typed_into_a_field_is_not_stolen(&view, &query);
     a_back_press_survives_the_next_live_refetch(&deck, query);
     a_move_reads_the_next_thread_at_once(&deck);
-    // SAFETY: still holding `support::ENV`.
-    unsafe {
-        std::env::remove_var("PILOT_DECK_DIR");
-        std::env::remove_var("PILOT_DECK_PORT");
-    }
+    support::reset_deck_env();
     drop(held);
 }
 
