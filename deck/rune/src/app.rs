@@ -94,10 +94,17 @@ fn visit(s: &mut State, query: Query) {
     if let Some(live) = &s.live {
         live.ask(&query);
     }
-    // Each thread has its own reply box, as on the page: words typed here never post on another,
-    // and the last thread's box is not drawn while the next one's view is on its way.
+    // Each thread has its own reply box: words typed here never post on another, the box left is
+    // kept for its thread's return (spec 14), and the last thread's box is not drawn while the next
+    // one's view is on its way.
     if query.id != s.query.id {
-        s.regions.reply = Default::default();
+        let r = &mut s.regions;
+        regions::reply::switch(
+            &mut r.drafts,
+            &mut r.reply,
+            s.query.id.as_deref(),
+            query.id.as_deref(),
+        );
         s.view.regions.remove("reply");
     }
     s.query = query;
@@ -107,6 +114,10 @@ fn visit(s: &mut State, query: Query) {
 /// and the page keys, Home, End, Up and Down scroll the centre (A5). A focused field or control
 /// keeps its keys.
 pub fn key(s: &mut State, ev: &rune::KeyEvent, tx: &mut Tx) -> bool {
+    if let Some(dir) = zoom_key(ev) {
+        zoom(s, dir);
+        return true;
+    }
     // A text field takes Alt+arrows itself and does not pass them on; a clicked button does, so
     // the history keys still work after any click.
     if ev.mods.alt {
@@ -155,7 +166,8 @@ fn scroll(s: &State, ev: &rune::KeyEvent, tx: &mut Tx) -> bool {
     true
 }
 
-/// `root` with the mouse's side buttons wired to `back` and `forward`, wherever on it they press.
+/// `root` with the mouse's side buttons wired to `back` and `forward`, wherever on it they press,
+/// and Ctrl+wheel to the zoom: one notch, one level (spec 1).
 pub fn mouse_nav(root: El) -> El {
     root.pointer_buttons([rune::PointerButton::Back, rune::PointerButton::Forward])
         .on_background_press_tx(|s: &mut State, tx: &mut Tx| match tx.button() {
@@ -163,6 +175,59 @@ pub fn mouse_nav(root: El) -> El {
             rune::PointerButton::Forward => forward(s),
             _ => {}
         })
+        .on_magnify(|s: &mut State, ev: rune::MagnifyEvent, _: &mut Tx| {
+            if ev.delta != 0.0 {
+                zoom(s, if ev.delta > 0.0 { 1 } else { -1 });
+            }
+            true
+        })
+}
+
+/// Chrome's zoom levels, which Ctrl+wheel and Ctrl+=/- walk (spec 1).
+pub const ZOOMS: [f32; 11] = [0.5, 0.67, 0.75, 0.8, 0.9, 1.0, 1.1, 1.25, 1.5, 1.75, 2.0];
+
+/// The level after `level`: the next one up for `dir > 0`, down for `dir < 0`, held at the table's
+/// ends; `dir` 0 is 100 %. A level off the table steps to the table's next one past it.
+pub fn zoom_step(level: f32, dir: i32) -> f32 {
+    const NEAR: f32 = 0.001;
+    match dir.signum() {
+        1 => ZOOMS
+            .into_iter()
+            .find(|&k| k > level + NEAR)
+            .unwrap_or(ZOOMS[ZOOMS.len() - 1]),
+        -1 => ZOOMS
+            .into_iter()
+            .rev()
+            .find(|&k| k < level - NEAR)
+            .unwrap_or(ZOOMS[0]),
+        _ => 1.0,
+    }
+}
+
+/// The deck's mark, `deck/ui/favicon.svg`'s two cards at 256 px, for the taskbar and Alt+Tab (A1).
+pub const ICON: &[u8] = include_bytes!("../assets/icon.png");
+
+/// Ctrl+= (or Ctrl++), Ctrl+- and Ctrl+0, as a browser's zoom keys; a text field binds none of
+/// them, so they reach the window from one too.
+fn zoom_key(ev: &rune::KeyEvent) -> Option<i32> {
+    if ev.mods.alt {
+        return None;
+    }
+    match ev.key {
+        Key::Command('=' | '+') => Some(1),
+        Key::Command('-') => Some(-1),
+        Key::Command('0') => Some(0),
+        _ => None,
+    }
+}
+
+/// Steps the window's zoom and keeps it for the next start (A2).
+fn zoom(s: &mut State, dir: i32) {
+    let next = zoom_step(s.prefs.zoom, dir);
+    if next != s.prefs.zoom {
+        s.prefs.zoom = next;
+        regions::notifications::keep(&s.prefs);
+    }
 }
 
 /// What the window opens on (ui-design-workflow S2, spec 7): `--open <route>`, the HTML deck's
@@ -335,7 +400,12 @@ pub fn poll(s: &mut State, _: f64, tx: &mut Tx) -> bool {
         regions::queue::answered(&mut r.queue, key, reason.clone());
         regions::history::answered(&mut r.history, key, reason.clone());
         regions::chat::answered(&mut r.chat, key, reason.clone());
-        regions::reply::answered(&mut r.reply, key, reason.clone());
+        // A box left with its press out takes that press's answer, not the box now open.
+        let reply = match r.drafts.out() {
+            Some(left) => left,
+            None => &mut r.reply,
+        };
+        regions::reply::answered(reply, key, reason.clone());
         regions::tickets::answered(&mut r.tickets, key, reason.clone());
         regions::notifications::answered(&mut r.notifications, key, reason);
         regions::tabs::answered(s, key, acted);
@@ -366,6 +436,8 @@ pub fn view(s: &State, cx: &mut Cx<State>) -> El {
     // Keyboard focus as a web page has it: every pressable control is a Tab stop, and Enter or
     // Space on the focused one presses it, as an HTML `<button>` does.
     cx.web_focus();
+    // Browser page zoom, on every run: a run that does not set it is unzoomed (L1).
+    cx.zoom(s.prefs.zoom);
     layout::strips(s, cx)
 }
 
@@ -422,25 +494,23 @@ pub fn center(s: &State, cx: &mut Cx<State>) -> El {
         && let Some(band) =
             regions::archive::band(region("archive"), &r.archive, s.prefs.archive_sort, cx)
     {
-        screen = screen.child(band);
+        // As far under the tabs as the viewport's first region, which the pill rule insets.
+        screen = screen.child(col().pt(theme::RING_ROOM).child(band));
     }
     // The queue is the home page's and the thread page lists no settled threads
     // (view/queue.mjs, history.mjs): a region a screen withholds is not drawn, rather than saying
     // there is nothing in it.
-    let at = s.centre_y.clone();
+    // The scroll viewport clips its content, so the content is inset on all four sides by the pill
+    // rule's room (L4): a control at any edge, Table at a thread's end among them, draws its focus
+    // ring whole. The inset is the content's own padding, since a viewport's bottom padding is not
+    // scrolled to. It fills the viewport at least, so a region that scrolls itself (the archive's
+    // detail) still has the viewport's height to grow into.
     let mut body = col()
-        .key(centre_key(&s.query))
+        .key("centre-content")
         .w_full()
         .grow(1.0)
-        .min_h(space::s0)
-        // The scroll viewport clips its content: inset by the ring's reach (3 px: 2 wide at 1 px offset),
-        // so a control at the left edge draws its focus ring whole.
-        .px(space::s2)
-        .gap(space::between)
-        .scroll(ScrollSpec {
-            stick_bottom: s.query.screen == "thread",
-        })
-        .on_scroll_offset(move |pos| at.set(pos.offset[1]));
+        .padding(theme::RING_ROOM)
+        .gap(space::between);
     if s.query.screen == "home" {
         body = body.child(regions::queue::draw(region("queue"), &r.queue, cx));
     }
@@ -465,5 +535,17 @@ pub fn center(s: &State, cx: &mut Cx<State>) -> El {
     } else if s.query.screen != "thread" {
         body = body.child(regions::history::draw(region("history"), &r.history, cx));
     }
-    screen.child(body)
+    let at = s.centre_y.clone();
+    screen.child(
+        col()
+            .key(centre_key(&s.query))
+            .w_full()
+            .grow(1.0)
+            .min_h(space::s0)
+            .scroll(ScrollSpec {
+                stick_bottom: s.query.screen == "thread",
+            })
+            .on_scroll_offset(move |pos| at.set(pos.offset[1]))
+            .child(body),
+    )
 }

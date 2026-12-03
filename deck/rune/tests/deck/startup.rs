@@ -88,3 +88,10 @@ fn a_bad_route_is_refused() {
         assert!(Start::from_args(args(bad)).is_err(), "{bad:?} was accepted");
     }
 }
+
+// rune-polish S2: the taskbar and Alt+Tab show the deck's mark (spec 2).
+
+#[test]
+fn the_icon_bytes_are_an_image() {
+    assert_eq!(rune::set_app_icon(pilot_deck::app::ICON), Ok(()));
+}

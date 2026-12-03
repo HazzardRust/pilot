@@ -9,6 +9,7 @@ use std::sync::mpsc::{self, Receiver, Sender};
 use rune::Waker;
 
 use crate::client::{Client, Error, Result};
+use crate::speed;
 
 /// A post the deck has answered: the key its control sent it under, and what the deck made of it.
 pub type Answer = (String, Result<Acted>);
@@ -82,11 +83,19 @@ pub fn send<A: Form + Send + 'static>(sender: &mut Pending, key: &str, action: A
         sender.answers.0.clone(),
         key.to_string(),
     );
+    // The speed row's clock starts at the press, named by the route alone (rune-polish spec 3).
+    let press = speed::pressed(action.route());
     let post = move || {
-        let acted = match deck {
-            Some(deck) => deck.act(&action),
-            None => Client::from_env().and_then(|deck| deck.act(&action)),
+        let deck = match deck {
+            Some(deck) => Ok(deck),
+            None => Client::from_env().map(Arc::new),
         };
+        let acted = deck.and_then(|deck| {
+            speed::probe(press, deck.clone());
+            deck.act(&action)
+        });
+        // The answer is stamped here, off the UI thread, the moment the deck gives it.
+        speed::answered(press);
         // A closed window has no one to tell: its receiver is gone with it.
         let _ = answers.send((sent, acted));
         if let Some(wake) = wake {

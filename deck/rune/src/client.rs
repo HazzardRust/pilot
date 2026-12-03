@@ -140,6 +140,11 @@ impl Client {
         })
     }
 
+    /// The store dir this client's secret is read from, where the speed log is written beside it.
+    pub(crate) fn store_dir(&self) -> Option<&std::path::Path> {
+        self.secret.parent()
+    }
+
     pub fn view(&self, q: &Query) -> Result<View> {
         let mut request = self
             .agent

@@ -1,8 +1,9 @@
 /**
  * The month archive (store-durability S4, spec 6, 7; L4-L6, A1, A3, A8). Closed items older than
- * 30 days (A1) move out of the live store into `deck.archive-YYYY-MM.json`, one file per month of close,
- * and read back by id only. Three kinds stay however old: an open item, a closed one still showing a
- * notice, and a ticket an item that stays names by `ticket` or `mergedInto`. The archive is written before
+ * a day (deck-store-speed L4, amending A1's 30 days) move out of the live store into
+ * `deck.archive-YYYY-MM.json`, one file per month of close, and read back by id only. Four kinds stay
+ * however old: an open item, a closed one still showing a notice, one whose `ticket` is still open
+ * (deck-store-speed L5), and a ticket an item that stays names by `ticket` or `mergedInto`. The archive is written before
  * the live store (L5), so a failure between leaves an item in both, never in neither, and the next pass
  * dedupes it by id. Only `items` changes: a live item keeps its id and order, and `seq`, `runs`, `records`
  * and every other top-level field stay live (L6). Called from `daemon.mjs` `main` only, never from
@@ -26,8 +27,8 @@ import { storeDir } from './store-dir.mjs';
 const monthFrom = (archive, roots) => fromStored(archive, emptyMachine(), roots);
 const monthTo = (archive, roots) => toStored(archive, roots).stored;
 
-/** How long a closed item stays live (A1). */
-const ARCHIVE_DAYS = 30;
+/** How long a closed item stays live (deck-store-speed L4, amending A1's 30 days). */
+const ARCHIVE_DAYS = 1;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const MONTH_FILE = /^deck\.archive-(\d{4})-(\d{2})\.json$/;
@@ -108,15 +109,18 @@ function migrateMonths() {
 }
 
 /**
- * The ids that stay: open items, notices, items closed within `ARCHIVE_DAYS` or with no readable close, and,
- * to a fixed point, every id an item that stays names by `ticket` or `mergedInto`.
+ * The ids that stay: open items, notices, items closed within `ARCHIVE_DAYS` or with no readable close, items
+ * whose `ticket` names an open item, and, to a fixed point, every id an item that stays names by `ticket` or
+ * `mergedInto`.
  */
 function keptIds(items, now) {
   const cutoff = now.getTime() - ARCHIVE_DAYS * DAY_MS;
+  // The open-ticket rule (deck-store-speed L5): a run's gate1 and questions are read until its ticket lands.
+  const openIds = new Set(items.filter((item) => isOpen(item) && typeof item?.id === 'string').map((item) => item.id));
   const kept = new Set();
   for (const item of items) {
     const closedAt = Date.parse(item?.resolvedAt);
-    if (isOpen(item) || item?.notice === true || !(closedAt < cutoff)) kept.add(item?.id);
+    if (isOpen(item) || item?.notice === true || !(closedAt < cutoff) || openIds.has(item?.ticket)) kept.add(item?.id);
   }
   for (let grew = true; grew; ) {
     grew = false;

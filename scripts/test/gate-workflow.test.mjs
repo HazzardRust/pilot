@@ -219,11 +219,16 @@ test('the gate workflow runs the full gate', () => {
     'npm test',
     'node scripts/check-references.mjs',
     'node scripts/check-provenance.mjs agents/ skills/ rules/',
+    'node scripts/rune-pin.mjs check',
     `echo "::notice title=tested-tree::$(git rev-parse 'HEAD^{tree}')"`,
   ]);
   assert.doesNotMatch(code(text), /continue-on-error/);
-  // stay-awake S5: the one step-level if is ubuntu's logind grant, which no other OS needs.
-  assert.deepEqual(values(text, 'if').slice(1), ["runner.os == 'Linux'"], 'no other step-level if skips a step');
+  // stay-awake S5: ubuntu's logind grant, which no other OS needs; rune-polish L7: the pin check, on a PR into main alone.
+  assert.deepEqual(
+    values(text, 'if').slice(1),
+    ["runner.os == 'Linux'", "github.event_name == 'pull_request' && github.base_ref == 'main'"],
+    'no other step-level if skips a step',
+  );
 });
 
 test('no job gains a write permission or a secret', () => {

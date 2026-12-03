@@ -35,6 +35,7 @@
   },
   "roles": {
     "surface": { "light": "#ffffff", "dark": "#000000" },
+    "tab_band": { "light": "#e3e4e7", "dark": "#202124" },
     "primary": "blue",
     "accent": "yellow",
     "error": "red",
@@ -58,7 +59,8 @@
     "side_min": 170.0,
     "side_default": 300.0,
     "handle": 4.0,
-    "badge": 16.0
+    "badge": 16.0,
+    "ribbon": 2.0
   },
   "type": {
     "ui": "Inter",

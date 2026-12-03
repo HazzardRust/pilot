@@ -32,6 +32,7 @@ import {
   isBlocking,
   isOpen,
   chosenOf,
+  pressLock,
   isGate,
   extraFieldsFor,
   lastSaid,
@@ -333,7 +334,7 @@ const renderConfirmed = (option, chosen, recommended = null) =>
  */
 function renderChoices(item) {
   const options = Array.isArray(item.options) ? item.options : [];
-  const chosen = chosenOf(item);
+  const chosen = pressLock(item);
   const verdict = GATED_KINDS.includes(item.kind);
   // A signed gate keeps Not yet pressable (gate-stays-signed spec 2, L5) until its landing is queued, runs, lands or is refused (then the lander lands it again, lander L7).
   const withdrawable = isGate(item.kind) && chosen === SIGN_OFF && !['queued', 'running', 'landed', 'refused'].includes(item.landing?.state);
