@@ -4,14 +4,14 @@
   "ticket": "itm_0385640d8802",
   "branch": "feat/view-pool-flake",
   "base": "hazzardrust-pilot",
-  "worktree": "C:/Users/jrylk/Projects/pilot-feat-view-pool-flake",
+  "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-view-pool-flake",
   "artefact": "docs/design/view-pool-flake/architecture.md",
   "slices": [
     {
       "slice": "S1",
-      "state": "integrated",
+      "state": "integrated 1229d603, checks green",
       "branch": "slice/view-pool-flake-s1",
-      "worktree": "C:/Users/jrylk/Projects/pilot-slice-view-pool-flake-s1"
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-view-pool-flake-s1"
     }
   ],
   "findings": [
@@ -27,8 +27,8 @@
       "what": "MEDIUM coverage — hang test no longer asserts the same pool answers after a hang: the crash test covers same-pool recovery; kept as the slice designs it"
     }
   ],
-  "next": "S1 pushed 1d44d48a (typescript-reviewer approve): pilot integrate into feat/view-pool-flake (47399bc2), pilot checks <sha> --wait, pilot integrate --trial, then post gate2 on PR #196 (short path, surface false) naming: missing-mark limit (accepted, pilot's call), same-pool-after-hang coverage trade-off, 8x3 bar non-discriminating so 16x3 is the evidence (31/48 -> 0/48).",
-  "updatedAt": "2026-12-03T21:44:10.537Z",
+  "next": "gate2 itm_89d48c23b650 posted on PR #196 at 1229d603; wait for the user's Sign off, then spawn pilot-lander with that gate2 id. Also open: gate2 itm_8ded4f4441ed (process-records, QA's), gate2 itm_e311b7b82032 (pin-history, mine), walkthrough itm_a38809481ec7 (blocking-bar, QA live), proposal itm_7a4d04ff691b (problem analyst's, planning ticket itm_105fb4073a09).",
+  "updatedAt": "2026-12-03T22:07:21.921Z",
   "friction": [
     {
       "agent": "architect",
@@ -69,6 +69,17 @@
       "agent": "pilot-implementer",
       "what": "$TEMP resolves differently in Git Bash and scripts",
       "evidence": "load logs landed in /tmp, ~5 min lost"
+    }
+  ],
+  "tests": [
+    {
+      "where": "integrate",
+      "branch": "feat/view-pool-flake",
+      "sha": "47399bc2f3fbe563ea4db476f6950249a3bb503c",
+      "scope": "selected 76 of 741 test files since 47399bc",
+      "exit": 0,
+      "minutes": 3.22,
+      "at": "2026-12-03T21:47:37.962Z"
     }
   ]
 }
