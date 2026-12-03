@@ -1,0 +1,74 @@
+{
+  "slug": "view-pool-flake",
+  "feature": "view-pool-flake",
+  "ticket": "itm_0385640d8802",
+  "branch": "feat/view-pool-flake",
+  "base": "hazzardrust-pilot",
+  "worktree": "C:/Users/jrylk/Projects/pilot-feat-view-pool-flake",
+  "artefact": "docs/design/view-pool-flake/architecture.md",
+  "slices": [
+    {
+      "slice": "S1",
+      "state": "integrated",
+      "branch": "slice/view-pool-flake-s1",
+      "worktree": "C:/Users/jrylk/Projects/pilot-slice-view-pool-flake-s1"
+    }
+  ],
+  "findings": [
+    {
+      "source": "reviewer",
+      "decision": "kept",
+      "what": "open-miss fix — hang test still red 31 of 48 at 16x3 on ENOENT reading the mark: read a missing mark as empty",
+      "fixed": "1d44d48a"
+    },
+    {
+      "source": "reviewer",
+      "decision": "dropped",
+      "what": "MEDIUM coverage — hang test no longer asserts the same pool answers after a hang: the crash test covers same-pool recovery; kept as the slice designs it"
+    }
+  ],
+  "next": "S1 pushed 1d44d48a (typescript-reviewer approve): pilot integrate into feat/view-pool-flake (47399bc2), pilot checks <sha> --wait, pilot integrate --trial, then post gate2 on PR #196 (short path, surface false) naming: missing-mark limit (accepted, pilot's call), same-pool-after-hang coverage trade-off, 8x3 bar non-discriminating so 16x3 is the evidence (31/48 -> 0/48).",
+  "updatedAt": "2026-12-03T21:44:10.537Z",
+  "friction": [
+    {
+      "agent": "architect",
+      "what": "pilot wait --as architect writes only 'listening on'; a foreground wait needed a negative-lookahead wait-for",
+      "evidence": "five idle exit-2 loops"
+    },
+    {
+      "agent": "architect",
+      "what": "deck refused an 'Assumed:' resolution on the architect's own question",
+      "evidence": "closed both in plain words"
+    },
+    {
+      "agent": "architect",
+      "what": "check-slices formats (pr-overview bullets, behaviour starts with an Interface symbol) found only by failing",
+      "evidence": "first pass failed on two formats"
+    },
+    {
+      "agent": "architect",
+      "what": "no TaskStop tool: three background waits left running at hand-back",
+      "evidence": "bkjos3y4y, bzc9xf8lu, bh7y43sa6"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "node --test never exits in a removed-guard or disabled-terminate worktree (leftover worker)",
+      "evidence": "2-minute hang; needs timeout 60"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "pilot worktrees remove refuses a dirty throwaway worktree",
+      "evidence": "used git worktree remove --force"
+    },
+    {
+      "agent": "pilot-architect",
+      "what": "slice B4 bar (8 concurrent x3) does not reproduce the flake on this machine",
+      "evidence": "0 of 24 before and after; 16x3 gave 48 of 48 before"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "$TEMP resolves differently in Git Bash and scripts",
+      "evidence": "load logs landed in /tmp, ~5 min lost"
+    }
+  ]
+}
