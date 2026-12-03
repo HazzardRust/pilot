@@ -49,7 +49,7 @@ test('the conflict question closes on landed', (t) => {
 test('a user-owed blocking item still holds the gate2', (t) => {
   tempDeck(t);
   const { ticket, gate } = aLandedGate2();
-  const owed = blockingOn(ticket, 'Blocked: which region?', 'pilot:pilot-qa');
+  const owed = blockingOn(ticket, 'Which region?', 'pilot:pilot-qa');
   const landing = blockingOn(ticket, 'Resolve the landing conflict in C:/w/land-x');
 
   assert.equal(closeLanded(gate.id), null);
