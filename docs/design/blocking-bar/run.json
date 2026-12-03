@@ -9,13 +9,13 @@
   "slices": [
     {
       "slice": "S1",
-      "state": "pushed 99a9675",
+      "state": "integrated 1d1711b",
       "branch": "slice/blocking-bar-s1",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-blocking-bar-s1"
     },
     {
       "slice": "S2",
-      "state": "pushed c5e60df",
+      "state": "integrated",
       "after": [
         "S1"
       ],
@@ -59,8 +59,15 @@
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-blocking-bar-s5"
     }
   ],
-  "next": "all slices pushed; wait S5 checks at d36c442; then integrate S1 99a9675, S2 c5e60df, S3 fb6833f, S4 0bd1d14 in order",
-  "updatedAt": "2026-12-03T18:32:19.112Z",
+  "findings": [
+    {
+      "source": "security",
+      "decision": "dropped",
+      "what": "S2-sec-1 request changes — a Blocked: title skips the bar so a ticketed blocking question with no recommended is stored: does not hold, deck/store-core.mjs:558-559 refuses a blocking question with no recommended, and S1's gap refuses one recommending anything but Skip it; implementer probed both refusals"
+    }
+  ],
+  "next": "S1 checks green at 1d1711b; integrating S2 c5e60df; then S3, S4",
+  "updatedAt": "2026-12-03T19:06:59.300Z",
   "friction": [
     {
       "agent": "architect",
@@ -215,6 +222,15 @@
       "exit": 0,
       "minutes": 0.58,
       "at": "2026-12-03T18:31:48.111Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/blocking-bar",
+      "sha": "d36c44214d49e200280fe87403fdbc1ad815ca51",
+      "scope": "full suite: selection is 40976 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 8.89,
+      "at": "2026-12-03T18:51:08.404Z"
     }
   ]
 }
