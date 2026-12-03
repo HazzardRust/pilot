@@ -550,9 +550,14 @@ function progressReporterFor(request, extra) {
 
 export async function deckToolHandler(request, extra, pollMs = MAX_POLL_MS) {
   try {
+    // The author hook hands a call back untouched when its author already is the caller's
+    // (author-passthrough spec 1), so a main session that names none arrives with none: fill
+    // the empty author it would have stamped, here and not in `callDeckTool`, so only an MCP
+    // call is defaulted (spec 3).
+    const args = request.params.arguments ?? {};
     return await callDeckTool(
       request.params.name,
-      request.params.arguments,
+      { ...args, author: args.author ?? '' },
       pollMs,
       progressReporterFor(request, extra),
     );
