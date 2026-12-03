@@ -1,0 +1,57 @@
+{
+  "slug": "author-passthrough",
+  "feature": "author passthrough",
+  "ticket": "itm_ddbd9b006a99",
+  "branch": "feat/author-passthrough",
+  "base": "hazzardrust-pilot",
+  "worktree": "C:/Users/jrylk/Projects/pilot-feat-author-passthrough",
+  "artefact": "docs/design/author-passthrough/architecture.md",
+  "slices": [
+    {
+      "slice": "S1",
+      "state": "planned"
+    },
+    {
+      "slice": "S2",
+      "state": "planned"
+    },
+    {
+      "slice": "S3",
+      "state": "planned"
+    }
+  ],
+  "next": "base merge into feat/author-passthrough via pilot integrate; then spawn S1, S2, S3 in parallel lanes",
+  "updatedAt": "2026-12-03T07:13:18.134Z",
+  "friction": [
+    {
+      "agent": "architect",
+      "what": "the analyst's logbook is 816 lines, mostly worktree snapshots; one Read cost ~25k tokens for ~60 useful lines",
+      "evidence": "logbook-blocked-steps.md"
+    },
+    {
+      "agent": "architect",
+      "what": "spec 4's measure scripts were deleted, so 'the same measure' was not reproducible from the repo",
+      "evidence": "batch.js, order.js gone"
+    },
+    {
+      "kind": "drain",
+      "what": "pilot wait exited twice on a deck health timeout while /api/health took 3-4 s",
+      "size": 2
+    },
+    {
+      "agent": "co-pilot",
+      "what": "deck_status qa field refused without a url, so QA's worktree is not in the record",
+      "evidence": "'qa.url is missing'; C:\\Users\\jrylk\\Projects\\pilot-feat-rune-polish-qa on qa/rune-polish"
+    },
+    {
+      "agent": "qa",
+      "what": "pilot deck --help opens the deck instead of printing help (second agent tonight)",
+      "evidence": "QA and the S2 implementer both ran it"
+    },
+    {
+      "kind": "drain",
+      "what": "two questions closed on the 20-min default while the user was on other threads (depth, spec of author-passthrough)",
+      "size": 2
+    }
+  ]
+}
