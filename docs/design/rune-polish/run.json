@@ -27,7 +27,7 @@
     },
     {
       "slice": "S4",
-      "state": "integrating 7c8cd65",
+      "state": "integrated at 512327c (checks green)",
       "after": [
         "S3"
       ],
@@ -57,7 +57,7 @@
     },
     {
       "slice": "S8",
-      "state": "pushed db2f30c",
+      "state": "integrating db2f30c",
       "after": [
         "S5",
         "S7"
@@ -118,6 +118,14 @@
       "state": "integrated (checks green at 0af747a)",
       "branch": "feat/rune-polish-s12",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-rune-polish-s12"
+    },
+    {
+      "slice": "base merge",
+      "state": "integrated at 5dd349e (checks green)",
+      "after": [
+        "S4"
+      ],
+      "branch": "feat/rune-polish"
     }
   ],
   "humanSteps": [
@@ -128,8 +136,8 @@
       "text": "Stop the scratch deck you started for S11 in pilot-feat-rune-polish-s11 (Ctrl+C in that terminal): the crew could not tie it to your start, so nothing uses it."
     }
   ],
-  "next": "integrate S4 (running), S8, S10, S11 one per green check; then fundamentalist + QA (QA takes S11 B3 look)",
-  "updatedAt": "2026-12-02T23:42:09.530Z",
+  "next": "integrate S8 (running), then S10, S11 one per green check; then fundamentalist + QA",
+  "updatedAt": "2026-12-03T00:39:14.705Z",
   "friction": [
     {
       "agent": "architect",
@@ -271,6 +279,18 @@
       "agent": "implementer",
       "what": "a scratch deck started by someone else cannot be found: registry holds only pid, port, dir",
       "evidence": "deck/scratch.mjs:30; 40+ stale %TEMP%/pilot-scratch-<pid>.json files; S11 B3 look blocked a second time"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "pilot integrate stops on a base conflict and leaves no hint of the hunk; a one-line keep-both conflict in deck/health.mjs (store + notices) cost a fix-brief spawn",
+      "evidence": "NOT integrated feat/rune-polish-s8: taking base hazzardrust-pilot stopped; merge 5dd349e",
+      "size": 4
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "pilot test ran past the 180 s foreground limit and moved to the background",
+      "evidence": "3.16 min run",
+      "size": 1
     }
   ],
   "tests": [
@@ -345,6 +365,24 @@
       "exit": 0,
       "minutes": 8.34,
       "at": "2026-12-02T22:33:28.012Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/rune-polish",
+      "sha": "0af747aca5218558689e2384523a95daaf5ddcb0",
+      "scope": "full suite: selection is 35718 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 13.99,
+      "at": "2026-12-02T23:54:46.257Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "feat/rune-polish",
+      "sha": "5dd349e8873fec892940ca35124a162605be2f27",
+      "scope": "selected 218 of 734 test files since 512327c; deferred: scripts/gate.mjs changed, scripts/bench-deck.mjs reaches no test, selection is 51252 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 3.16,
+      "at": "2026-12-03T00:19:01.408Z"
     }
   ]
 }
