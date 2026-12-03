@@ -35,6 +35,9 @@ pub struct Row {
     pub at: String,
     pub action: String,
     pub post_ms: u64,
+    /// From the press to a view its deck's live reader delivered: each view stamps the oldest press on
+    /// that deck still waiting on one, answered or not, so it times the next view, not necessarily the
+    /// one the press caused. None when no view came within `VIEW_WAIT` of the answer.
     pub view_ms: Option<u64>,
     pub health_ms: Option<u64>,
     pub store_bytes: Option<u64>,
@@ -213,10 +216,10 @@ pub fn probe(id: PressId, client: Arc<Client>) {
         .spawn(move || {
             let start = Instant::now();
             let health = match health_store(&client) {
-                Some((bytes, items)) => Health {
+                Some(store) => Health {
                     ms: Some(ms(start, Instant::now())),
-                    bytes: Some(bytes),
-                    items: Some(items),
+                    bytes: store.map(|(bytes, _)| bytes),
+                    items: store.map(|(_, items)| items),
                 },
                 None => Health::default(),
             };
@@ -228,9 +231,10 @@ pub fn probe(id: PressId, client: Arc<Client>) {
     }
 }
 
-/// The store's size as `GET /api/health` reports it, none when the probe fails or the deck predates
-/// the field. The route is unauthenticated, so no secret is sent.
-fn health_store(client: &Client) -> Option<(u64, u64)> {
+/// The store's size as `GET /api/health` reports it: none when the probe fails, `Some(None)` when the
+/// deck answered but predates the field, so the probe's time is kept either way it answered. The
+/// route is unauthenticated, so no secret is sent.
+fn health_store(client: &Client) -> Option<Option<(u64, u64)>> {
     let mut response = client
         .agent
         .get(format!("{}/api/health", client.base))
@@ -240,8 +244,8 @@ fn health_store(client: &Client) -> Option<(u64, u64)> {
         return None;
     }
     let body: serde_json::Value = response.body_mut().read_json().ok()?;
-    let store = body.get("store")?;
-    Some((store.get("bytes")?.as_u64()?, store.get("items")?.as_u64()?))
+    let store = body.get("store");
+    Some(store.and_then(|store| Some((store.get("bytes")?.as_u64()?, store.get("items")?.as_u64()?))))
 }
 
 /// The POST's answer: `post_ms`. The row is written once the next view lands, or `VIEW_WAIT` after
