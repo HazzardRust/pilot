@@ -5,6 +5,11 @@
   "branch": "feat/blocking-bar",
   "base": "hazzardrust-pilot",
   "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-blocking-bar",
+  "qa": {
+    "branch": "qa/blocking-bar",
+    "worktree": "C:/Users/jrylk/Projects/pilot-qa-blocking-bar",
+    "url": "http://127.0.0.1:52942"
+  },
   "artefact": "docs/design/blocking-bar/architecture.md",
   "slices": [
     {
@@ -42,7 +47,7 @@
     },
     {
       "slice": "blocking-bar",
-      "state": "fixing",
+      "state": "in QA",
       "after": [
         "S1",
         "S2",
@@ -54,13 +59,13 @@
     },
     {
       "slice": "S5 (added) the restockList bench bound holds under the full suite",
-      "state": "integrated",
+      "state": "integrated d36c442",
       "branch": "slice/blocking-bar-s5",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-blocking-bar-s5"
     },
     {
       "slice": "fix round",
-      "state": "integrated",
+      "state": "integrated 6a022d8",
       "after": [
         "S4"
       ],
@@ -70,23 +75,73 @@
   ],
   "findings": [
     {
-      "source": "security",
+      "source": "fundamentalist",
       "decision": "kept",
-      "what": "SEC-F1 request changes — question-shape.mjs:62 barGaps exempts any Blocked: title, so a stamped agent can dress a costly question as a blocked step the deck skips at 20 min; exemption narrowed to author pilot:pilot (pilot.md:180's poster; the hook is unstamped), test added"
+      "what": "F1 finding — render-parts.mjs:283 Skipped: link text is the item id, escapeHtml(step.id); test pin updated (same as QA-N1)",
+      "fixed": "6a022d8"
     },
     {
-      "source": "security",
-      "decision": "dropped",
-      "what": "SEC-F2 low — an unstamped HTTP poster can post a Blocked: step: the intended hook path, its answer is only Skip it; no change"
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "F2 finding — blocked-default.test.mjs:45-46 reads hook source; export itemFor from hooks/lib/blocked.js (export only, behaviour unchanged; S1's no-edit rule was about behaviour) and assert recommended === SKIP_IT",
+      "fixed": "6a022d8"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "F3 finding — question-shape.mjs:46-47 calls exported isBlockedTitle and KIND_QUESTION instead of repeating them",
+      "fixed": "6a022d8"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "F4 finding — pilot.md:181 adds recommending `Skip it`; pin re-measured (same as QA-N2)",
+      "fixed": "6a022d8"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "N-a nit — blocked-shape.mjs:43 drop resolvedBy === 'deck' &&, one encoding of a deck default",
+      "fixed": "6a022d8"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "N-b nit — un-export BAR_CLASSES, drop the tautological test line, S2 Interface edited",
+      "fixed": "6a022d8"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "N-c nit — architecture.md §8 gains the S5 added row and §10 the current states; §4 terms into GLOSSARY.md with log rows",
+      "fixed": "6a022d8"
     },
     {
       "source": "qa",
-      "decision": "dropped",
-      "what": "QA-O1 observation — daemon yield timer did not fire on the scratch deck after postedAt was edited in the store; pure yieldsDue correct; setup artefact, not chased"
+      "decision": "kept",
+      "what": "QA-N1 simplify — gate2 Skipped: line link text is the word thread, spec 6 says (<item>): link text becomes the item id, ~1 line in deck/ui/render-parts.mjs",
+      "fixed": "6a022d8"
+    },
+    {
+      "source": "qa",
+      "decision": "kept",
+      "what": "QA-N2 simplify — pilot.md:181 tells the pilot to post a Blocked: step blocking but not that it recommends Skip it (A4): add ~5 words",
+      "fixed": "6a022d8"
+    },
+    {
+      "source": "security",
+      "decision": "kept",
+      "what": "SEC-F1 request changes — question-shape.mjs:62 barGaps exempts any Blocked: title, so a stamped agent can dress a costly question as a blocked step the deck skips at 20 min; exemption narrowed to author pilot:pilot (pilot.md:180's poster; the hook is unstamped), test added",
+      "fixed": "6a022d8"
+    },
+    {
+      "source": "user",
+      "decision": "kept",
+      "what": "L2 amend ASSUMED, not the user's decision: itm_1d00d431bf58 closed by the deck's 20-min timer with its default, Exempt pilot:pilot only; the build keeps the pilot:pilot-only Blocked: exemption"
     }
   ],
-  "next": "re-integrating fix round fbdeb85; then checks, base check, send QA the tip",
-  "updatedAt": "2026-12-03T20:46:22.393Z",
+  "next": "QA parked at 6a022d8a. Open: walkthrough itm_a38809481ec7, Differences itm_f388d5f58fed (QA's). On a reply resume pilot-qa from the qa refs; on Sign off it runs integrate --trial, checks --wait, posts gate2. Left running: scratch deck :52942 pid 2936, Chrome :9333 pid 19888; teardown after gate2.",
+  "updatedAt": "2026-12-03T23:01:10.831Z",
   "friction": [
     {
       "agent": "architect",
@@ -187,6 +242,31 @@
       "agent": "pilot-implementer",
       "what": "fix round passed its deferred selection but merged red at integrate on the glossary term-count pin (109 -> 114) after adding GLOSSARY.md terms; one more round",
       "evidence": "integrate log 20261203T203643948Z; fix fbdeb854"
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "pilot deck has no help flag; --help takes the live-deck path and opens a window",
+      "evidence": "printed 'The deck is up at http://127.0.0.1:4321'"
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "the pilot's hand-posted Blocked: question is refused without a Research: line; pilot.md does not say to add one",
+      "evidence": "400 from the general question check"
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "brief said surface true but the artefact has no surface: or Reference: line; deck required a Differences question and QA chose its reference",
+      "evidence": "itm_f388d5f58fed"
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "sed -i corrupted a probe script",
+      "evidence": "SyntaxError in secf1.mjs, rewritten with Write"
+    },
+    {
+      "kind": "drain",
+      "what": "missed the problem analyst's proposal itm_7a4d04ff691b for ~5 hours: no completion notice while it waits on its own thread, found only by reading its logbook",
+      "size": 5000
     }
   ],
   "principles": {
@@ -319,6 +399,15 @@
       "exit": 1,
       "minutes": 8.91,
       "at": "2026-12-03T20:45:38.288Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/blocking-bar",
+      "sha": "fdc0b0a2f95de8fd1e7cb3fb99f0f1b01acb7aba",
+      "scope": "full suite: selection is 45376 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 8.76,
+      "at": "2026-12-03T20:55:16.472Z"
     }
   ]
 }
