@@ -1,0 +1,180 @@
+{
+  "slug": "process-records",
+  "feature": "QA and process records",
+  "ticket": "itm_243f654672af",
+  "branch": "feat/process-records",
+  "base": "hazzardrust-pilot",
+  "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-process-records",
+  "artefact": "docs/design/process-records/architecture.md",
+  "slices": [
+    {
+      "slice": "S1",
+      "state": "pushed 7c5bfe9, security pass on fix (warn on 1c1d27a closed)",
+      "branch": "slice/process-records-s1-fix",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-process-records-s1-fix"
+    },
+    {
+      "slice": "S2",
+      "state": "pushed a0d397a, security re-verdict approve",
+      "branch": "slice/process-records-s2",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-process-records-s2"
+    },
+    {
+      "slice": "S3",
+      "state": "planned; slice file carries S1's allowlist seam (7d438cb)",
+      "after": [
+        "S1",
+        "S2"
+      ]
+    },
+    {
+      "slice": "S4 the artefact passes the vocabulary guard (added)",
+      "state": "on feat/process-records at 9f0c5d8; checks green at 7d438cb",
+      "branch": "feat/process-records",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-process-records-s4"
+    }
+  ],
+  "findings": [
+    {
+      "source": "security",
+      "decision": "kept",
+      "what": "S1 MEDIUM UNC seed path in SCRATCH_COMMAND — resumed QA would open \\\\host paths (NTLM)"
+    },
+    {
+      "source": "security",
+      "decision": "kept",
+      "what": "S1 LOW qa.dir accepts UNC — same predicate"
+    },
+    {
+      "source": "security",
+      "decision": "kept",
+      "what": "S1 LOW qa.pid accepts 1e300 — isSafeInteger"
+    },
+    {
+      "source": "security",
+      "decision": "dropped",
+      "what": "S1 LOW .. in seed paths — reads a local file that must parse as a run; no boundary the writer does not already hold"
+    },
+    {
+      "source": "security",
+      "decision": "dropped",
+      "what": "S2 LOW caveat not pinned / /api/health unnamed in caveat — 'a deck you started' already bounds it; wording only"
+    }
+  ],
+  "next": "S2 integrate running; then integrate S1 from slice/process-records-s1-fix 7c5bfe9, S3 on opus, base merge, steps 7-8.",
+  "updatedAt": "2026-12-03T14:04:59.240Z",
+  "friction": [
+    {
+      "agent": "architect",
+      "what": "finding who writes the qa refs took 6 searches; the answer is no one",
+      "evidence": "agents/pilot-qa.md:168 'Leave deck_status alone'; agents/pilot.md:191 only reads them"
+    },
+    {
+      "agent": "architect",
+      "what": "the audit row named a port lookup the code does not support",
+      "evidence": "deck/procs.mjs:18-23 has no port field"
+    },
+    {
+      "agent": "architect",
+      "what": "size pins hold long dated history comments; the current number sits past the history",
+      "evidence": "scripts/test/measure-prompt.test.mjs:126-219"
+    },
+    {
+      "agent": "architect",
+      "what": "hand-back enforcement ended the architect again while it waited on main's verdict message",
+      "evidence": "third agent ended mid-wait; verdicts were queued, not delivered"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "pilot worktrees add --run built the tree but left it untagged when another session added a worktree at the same moment",
+      "evidence": "exit 1: found 2 new trees, not one; the tree, if added, is untagged (S2)",
+      "size": 1
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "base gate already red: vocabulary-guard on the artefact's section 1 run name; cost a rerun to prove it pre-existing",
+      "evidence": "vocabulary-guard.test.mjs fails on 11bebbb9 docs/design/process-records/architecture.md:15 (S1, S2)",
+      "size": 2
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "slice file's line anchors for agents/pilot-qa.md one off",
+      "evidence": "S2.md names lines 44 and 51-58; actual 45 and 52-59",
+      "size": 1
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "scratch deck /api/record needs the bearer secret; the slice's evidence line does not say so",
+      "evidence": "first curl: {\"error\":\"the deck wants its secret, from ...deck.secret\"} (S1)",
+      "size": 1
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "pilot on PATH is installed 0.9.13, not the worktree's code; brief says pilot deck --scratch",
+      "evidence": "S1 live run had to use node bin/pilot.mjs deck --scratch",
+      "size": 1
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "A3 as written listed refused characters, which let PowerShell (calc) through; security review caught it, fixed by an allowlist",
+      "evidence": "security HIGH on S1, fixed in 1c1d27a8 with test rows (calc), @(calc), {1,--seed-store}",
+      "size": 3
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "pilot integrate refuses a slice while the feat tip CI is red, so a base-red fix cannot come in as a slice; rerouted to a direct fix commit on feat",
+      "evidence": "NOT integrated slice/process-records-s2: checks red at 11bebbb: gate (windows-latest), gate (ubuntu-latest), gate (macos-latest); fix the feature first",
+      "size": 3
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "pilot worktrees add and npm test ran long enough to be moved to background; waited on output files",
+      "evidence": "S4 run 1030 s for a 2-line docs fix",
+      "size": 2
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "npm test runs about 12 minutes and writes nothing to a redirected output file until it ends",
+      "evidence": "S1 fix gate: 5909 pass, 4 fail of 5945; waited on the npm test log directly",
+      "size": 2
+    }
+  ],
+  "tests": [
+    {
+      "where": "implementer",
+      "branch": "slice/process-records-s2",
+      "sha": "3b4a3625bac31eb00e26da5ccb8dc8815f4631a8",
+      "scope": "selected 53 of 742 test files since 11bebbb",
+      "exit": 1,
+      "minutes": 1.29,
+      "at": "2026-12-03T12:39:13.163Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/process-records-s1",
+      "sha": "d1cc1814e8516037ebfd770bb92df17267e8835b",
+      "scope": "selected 90 of 741 test files since 11bebbb; deferred: selection is 51110 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 0.95,
+      "at": "2026-12-03T12:39:26.304Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/process-records-s2",
+      "sha": "a0d397a2dd93159515271563751a87d5a677958e",
+      "scope": "selected 53 of 742 test files since 11bebbb",
+      "exit": 1,
+      "minutes": 1.18,
+      "at": "2026-12-03T12:40:49.969Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/process-records-s1",
+      "sha": "1c1d27a8210ff4f65a1e35ed8ebf9e57c28d8126",
+      "scope": "selected 90 of 741 test files since 11bebbb; deferred: selection is 51110 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 1.66,
+      "at": "2026-12-03T12:43:08.354Z"
+    }
+  ]
+}
