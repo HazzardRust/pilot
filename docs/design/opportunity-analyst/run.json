@@ -24,7 +24,7 @@
     },
     {
       "slice": "S3",
-      "state": "pushed c68aba2",
+      "state": "integrated",
       "after": [
         "S1",
         "S2"
@@ -33,14 +33,23 @@
     },
     {
       "slice": "S4",
-      "state": "planned",
+      "state": "pushed 5779ffa; reviewed; integrate red on spawn ceiling only (13108 > 13103, 5894 pass 0 fail); re-pin fix running",
       "after": [
         "S3"
-      ]
+      ],
+      "branch": "slice/opportunity-analyst-s4"
+    },
+    {
+      "slice": "S6 the opportunity analyst carries the worktree rule verbatim (added)",
+      "state": "on feat at b0a521a by a direct push at 23:43Z, not pilot integrate; CI green at b0a521a",
+      "after": [
+        "S3"
+      ],
+      "branch": "slice/opportunity-analyst-s6"
     }
   ],
-  "next": "co-pilot: checks green at aa75c3a; integrating S3 c68aba2, then S4",
-  "updatedAt": "2026-12-02T16:13:11.267Z",
+  "next": "co-pilot: fix implementer aborting S4's half-merge and re-pinning SPAWN_CEILING to 13117; then integrate S4 5779ffa again, checks, fundamentalist and QA",
+  "updatedAt": "2026-12-03T08:31:07.928Z",
   "friction": [
     {
       "agent": "problem-analyst",
@@ -151,6 +160,66 @@
       "what": "gate rebuilds scripts/shipped-rules.json on every rules edit and exits red until committed; iterating left a stale intermediate hash",
       "evidence": "log 20261202T155835545Z: ledger stale: scripts/shipped-rules.json, rebuilt; commit it",
       "size": 1
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "the pilot size pin lives in two tests (measure-prompt and recut-prose pinsOf); a wording change needed an extra gate round to find the second",
+      "evidence": "S4 gate: 2 reds, the pilot pin holds at its new number and pins hold",
+      "size": 1
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "scripts/measure-prompt.mjs table does not show the /4 own share the pin test computes; the share is read from the failure message",
+      "evidence": "S4 hand-back: own share is 12585.75",
+      "size": 1
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "S4's B1/B2 are live-spawn runs no implementer can run; slice reaches feat with read and pin evidence only",
+      "evidence": "S4 hand-back pushback",
+      "size": 1
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "S3 truncated the standing worktree rule in its new agent; the slice selection (and integrate's reused tests) skipped shell-rules and agents-worktrees tests, so it surfaced only in CI",
+      "evidence": "CI job 143615114033: the shell rule holds everywhere, every shell agent carries both rules; integrate printed tests reused: implementer c68aba2",
+      "size": 2
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "a fresh worktree from pilot worktrees add has no node_modules; first pilot test fails at once until npm ci",
+      "evidence": "S6: node_modules missing",
+      "size": 1
+    },
+    {
+      "agent": "pilot:pilot-co-pilot",
+      "what": "pilot integrate refuses the fix for a red feat tip ('checks red ...; fix the feature first') and offers no path for that fix to land, so a CI-only failure deadlocks the run",
+      "evidence": "NOT integrated slice/opportunity-analyst-s6: checks red at c64d44f: gate (ubuntu-latest); fix the feature first; nothing merged or pushed",
+      "size": 3
+    },
+    {
+      "agent": "pilot:pilot-co-pilot",
+      "what": "an S6 fix commit reached feat/opportunity-analyst on origin by a direct push 7 h after the slice finished, not through pilot integrate, so it carries no Reviewed-by or Evidence trailers; the slice branch tracked origin/feat as its upstream",
+      "evidence": "origin/feat reflog: b0a521a update by push 2026-12-03 09:43 +1000; branch.slice/opportunity-analyst-s6.merge refs/heads/feat/opportunity-analyst",
+      "size": 1
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "pilot test writes nothing until it finishes, so pilot wait-for on its redirected output sees no progress for 14 min",
+      "evidence": "base-merge fix brief: seven 2-minute waits on an empty file",
+      "size": 1
+    },
+    {
+      "agent": "pilot:pilot-co-pilot",
+      "what": "pilot integrate's base-take stopped on a one-line pin conflict (glossary term count, both sides added terms) and printed only 'Command failed: git merge', not the conflicting path",
+      "evidence": "NOT integrated slice/opportunity-analyst-s4: taking base hazzardrust-pilot stopped (Command failed: git merge -q --no-ff ...); merge-tree named scripts/test/glossary.test.mjs",
+      "size": 1
+    },
+    {
+      "agent": "pilot:pilot-co-pilot",
+      "what": "pilot integrate went red on the spawn ceiling after the base took rune-polish's exact pin, then could not reset ('act.rs not uptodate') and left the feat worktree mid-merge",
+      "evidence": "NOT integrated slice/opportunity-analyst-s4: merged red: 5894 pass, 0 fail; spawns 13108 over 13103; reset failed: Entry 'deck/rune/src/act.rs' not uptodate",
+      "size": 2
     }
   ],
   "tests": [
@@ -297,6 +366,69 @@
       "exit": 0,
       "minutes": 0.97,
       "at": "2026-12-02T16:11:56.094Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/opportunity-analyst-s4",
+      "sha": "c64d44ff957aa5ed7ec1b1ca0d390f8aae800430",
+      "scope": "selected 92 of 723 test files since c64d44f",
+      "exit": 0,
+      "minutes": 0.58,
+      "at": "2026-12-02T16:15:59.289Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/opportunity-analyst-s4",
+      "sha": "70f8643b8a42eb6a9b0e6faf14ce5fb7f26fe967",
+      "scope": "selected 92 of 723 test files since c64d44f",
+      "exit": 1,
+      "minutes": 0.55,
+      "at": "2026-12-02T16:18:29.160Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/opportunity-analyst-s4",
+      "sha": "70f8643b8a42eb6a9b0e6faf14ce5fb7f26fe967",
+      "scope": "selected 92 of 723 test files since c64d44f",
+      "exit": 0,
+      "minutes": 0.58,
+      "at": "2026-12-02T16:19:19.768Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/opportunity-analyst-s6",
+      "sha": "c64d44ff957aa5ed7ec1b1ca0d390f8aae800430",
+      "scope": null,
+      "exit": 1,
+      "minutes": 0.01,
+      "at": "2026-12-02T16:25:22.723Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/opportunity-analyst-s6",
+      "sha": "c64d44ff957aa5ed7ec1b1ca0d390f8aae800430",
+      "scope": "selected 38 of 723 test files since c64d44f",
+      "exit": 0,
+      "minutes": 0.49,
+      "at": "2026-12-02T16:26:04.261Z"
+    },
+    {
+      "where": "cli",
+      "branch": "feat/opportunity-analyst",
+      "sha": "b0a521a22cb54e541527c6ab2027fdbbb30d6fb2",
+      "scope": null,
+      "exit": 0,
+      "minutes": 14.09,
+      "at": "2026-12-03T08:15:12.133Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/opportunity-analyst",
+      "sha": "24bf60eea7c2c32e9c7c0ef97f51dc17117bc633",
+      "scope": "full suite: scripts/gate.mjs changed",
+      "exit": 1,
+      "minutes": 14.29,
+      "at": "2026-12-03T08:30:04.965Z"
     }
   ]
 }
