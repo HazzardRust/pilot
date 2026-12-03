@@ -70,11 +70,20 @@ test('a hung worker is cut off at the timeout', async (t) => {
   assert.equal(view.screen, 'home', 'a recovery build is not held to the hung job\'s 200 ms');
 
   // The loop beats every 5 ms; a count unchanged over 100 ms, seen within 1 s, is a loop that has stopped.
+  // A mark not yet written reads as empty: a worker that has not booted by the second read is indistinguishable from a terminated one.
+  const readBeat = () => {
+    try {
+      return fs.readFileSync(mark, 'utf8');
+    } catch (err) {
+      if (err.code === 'ENOENT') return '';
+      throw err;
+    }
+  };
   let stopped = false;
   for (let look = 0; look < 10 && !stopped; look += 1) {
-    const beat = fs.readFileSync(mark, 'utf8');
+    const beat = readBeat();
     await new Promise((resolve) => setTimeout(resolve, 100));
-    stopped = fs.readFileSync(mark, 'utf8') === beat;
+    stopped = readBeat() === beat;
   }
   assert.ok(stopped, 'the hung worker was terminated: its loop beats no more');
 });
