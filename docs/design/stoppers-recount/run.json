@@ -9,7 +9,9 @@
   "slices": [
     {
       "slice": "S1",
-      "state": "planned"
+      "state": "pushed 6875f16",
+      "branch": "slice/stoppers-recount-s1",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-stoppers-recount-s1"
     },
     {
       "slice": "S2",
@@ -40,10 +42,8 @@
       ]
     }
   ],
-  "next": "Gate1 signed at 165a2959. deck_ticket co-pilot itm_5c42187e60a7, spawn pilot-co-pilot (5 slices, base feat/blocking-bar; merge pilot tip after blocking-bar lands, never rebase). pin-history: CI run 47227172381 on 35336ea, on green resume lander to Land again. Then lander for blocking-bar itm_8a2a15d5df81.",
-  "finished": "planned",
-  "finishedAt": "2026-12-03T23:33:07.263Z",
-  "updatedAt": "2026-12-03T23:33:07.263Z",
+  "next": "co-pilot: integrate S1 (6875f16), then spawn S2 (opus) from the new tip.",
+  "updatedAt": "2026-12-03T23:40:02.139Z",
   "friction": [
     {
       "agent": "pilot-lander",
@@ -109,6 +109,32 @@
       "agent": "pilot-lander",
       "what": "kept land worktree had no node_modules; first pilot test red at once",
       "evidence": "node_modules missing: run npm ci"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "slice-scope selection deferred to the full-suite selection because the argv was over 24000 characters; no tsc or lint script to run",
+      "evidence": "pilot test --scope slice: 610 pass, 48 of 744 files selected, 'argv over 24000 characters'",
+      "size": 0
+    }
+  ],
+  "tests": [
+    {
+      "where": "integrate",
+      "branch": "feat/stoppers-recount",
+      "sha": "63382ca86d648dbfcf391ffffbeb1790f5626d10",
+      "scope": "selected 75 of 743 test files since 165a295",
+      "exit": 0,
+      "minutes": 2.31,
+      "at": "2026-12-03T23:36:35.638Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/stoppers-recount-s1",
+      "sha": "6dfdc89fdab06e1615b556438835c183b32365dc",
+      "scope": "selected 48 of 744 test files since c8fd54f; deferred: selection is 37760 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 0.66,
+      "at": "2026-12-03T23:38:33.043Z"
     }
   ]
 }
