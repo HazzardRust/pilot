@@ -48,6 +48,7 @@ pub struct By {
     pub explorer: Color,
     pub auditor: Color,
     pub problem_analyst: Color,
+    pub opportunity_analyst: Color,
     pub other: Color,
 }
 
@@ -68,6 +69,7 @@ impl By {
             "explorer" => ("explorer", self.explorer),
             "auditor" => ("auditor", self.auditor),
             "problem-analyst" => ("problem-analyst", self.problem_analyst),
+            "opportunity-analyst" => ("opportunity-analyst", self.opportunity_analyst),
             "lander" => ("lander", self.other),
             _ => ("other", self.other),
         }
@@ -157,6 +159,8 @@ struct ByHue {
     auditor: Hex,
     #[serde(rename = "problem-analyst")]
     problem_analyst: Hex,
+    #[serde(rename = "opportunity-analyst")]
+    opportunity_analyst: Hex,
 }
 
 #[derive(Deserialize)]
@@ -255,6 +259,7 @@ pub fn tokens(dark: bool) -> Tokens {
             explorer: over(&raw.by.explorer),
             auditor: over(&raw.by.auditor),
             problem_analyst: over(&raw.by.problem_analyst),
+            opportunity_analyst: over(&raw.by.opportunity_analyst),
             other: quiet,
         },
         state: States {

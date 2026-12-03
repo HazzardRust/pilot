@@ -51,7 +51,7 @@ function stubDeck(t, items) {
   t.after(() => Object.assign(deck, saved));
 }
 
-for (const owner of ['qa', 'teacher', 'auditor', 'problem-analyst']) {
+for (const owner of ['qa', 'teacher', 'auditor', 'problem-analyst', 'opportunity-analyst']) {
   test('the stop gate does not block on an answered thread ' + owner + ' owns', async (t) => {
     stubDeck(t, [answeredThread(owner)]);
     assert.equal(await stopGate.run({ session_id: 's', cwd: process.cwd() }), null);
