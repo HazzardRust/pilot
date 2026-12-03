@@ -39,7 +39,8 @@ logbook's path, and `slice` when your brief names one.
 
 - Each step of the method gets its own `deck_reply` on it from you as that step
   closes, before the next begins: the step's name and its outcome in a line. One
-  reply per step, never one reply for several. It is a record the user reads; ask
+  reply per step, `Case` included and first, the rest in the skill's heading order, never
+  one reply for several. It is a record the user reads; ask
   nothing on it, since the deck takes no reply from the user on a report.
 - When you end, for any reason, resolve it, after the proposal's Yes or Change
   is handled unless you stop, with
