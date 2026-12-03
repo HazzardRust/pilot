@@ -74,6 +74,7 @@ each Claude session spawns. Read the modules in this order, then the rest as the
 | `procs.mjs` | `pilot ps`: the process table (one PowerShell CIM or `ps` read), the pilot-owned daemons, waits and test roots, and which are orphans and why (process-gc L5-L6) |
 | `question-shape.mjs` | checks a crew question's recommended default carries a `Research:` line |
 | `read.mjs` | which items a `deck_read` returns: one by id, or the newest |
+| `record-answer.mjs` | `recordAnswer`: the `GET /api/record` body, every helper on the one shared snapshot (deck-store-speed L2) |
 | `recut.mjs` | `planDrift`: whether a signed plan still stands on `origin` (`ok`, `gone`, `moved`, `unchecked`), and `ownedFiles`, a slice file's owned paths, and `neverGranted`, the plan whose first grant checks it (never-stuck spec 13); `planChanges`, what moved in a re-cut's design dir between two shas (spec 15); `SHA`, a plan sha's shape |
 | `refusal-log.mjs` | `logRefusal`: one deck.log line per refused or failed request (400, 415, 500), `[deck] <status> <METHOD> <path>: <message>`, a 500's stack frames under it, never the query or body (daemon-lifecycle spec 2) |
 | `report-shape.mjs` | checks a closing report asks the user nothing (ADR 0148) |

@@ -4,7 +4,8 @@
  * directory reads beside it. A read, and nothing more: it marks no reply delivered, which is why the hook asks here
  * rather than through deck_read.
  *
- * Every helper reads the one deck it is handed, by default the shared deep-frozen snapshot (ADR 0236 L5), so a record
+ * Every helper reads the one deck it is handed (the idle wakes read the snapshot through `repliesSince`), by default
+ * the shared deep-frozen snapshot (ADR 0236 L5), so a record
  * ask parses `deck.json` at most once per change of it and not at all on a repeat. Each helper only reads: a write
  * through the snapshot throws instead of reaching the next reader.
  */

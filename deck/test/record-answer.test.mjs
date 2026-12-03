@@ -135,4 +135,6 @@ test('no helper mutates the shared parse: the five paths answer over the deep-fr
   assert.equal(plain.idle.wakes.length, 1);
   assert.equal(typeof plain.lanes.refusal === 'string' || plain.lanes.refusal === null, true);
   assert.equal(byTicket.record.slug, 'speed');
+  // A refusal over the frozen deck is the helper's own, never a TypeError from a write.
+  assert.throws(() => recordAnswer(new URLSearchParams(`${query}&ticket=itm_ffffffffffff`), deck), { name: 'DeckRefusal', message: /itm_ffffffffffff/ });
 });
