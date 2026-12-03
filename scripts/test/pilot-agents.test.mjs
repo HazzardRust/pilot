@@ -38,6 +38,7 @@ const CREW = [
   'pilot-qa',
   'pilot-teacher',
   'pilot-problem-analyst',
+  'pilot-opportunity-analyst',
 ];
 
 /** Slice 8's toolbox: the children a crew agent is allowed to spawn. */
@@ -244,6 +245,20 @@ test('the problem analyst preloads problem-analysis and spawns only its four rea
   // `Skill` silently withholds (QA saw 0 Skill calls in 3 live runs).
   const tools = fieldOf(analyst, 'tools').split(',').map((entry) => entry.trim());
   assert.ok(tools.includes('Skill'), 'agents/pilot-problem-analyst.md must grant the Skill tool');
+});
+
+// opportunity-analyst S3 (spec 3, L1, L7): the opportunity analyst preloads its own method and
+// spawns the same four read-only children; it loads problem-analysis for its logbook by Skill.
+test('the opportunity analyst preloads opportunity-analysis and spawns only its four read-only children', () => {
+  const analyst = agentSource('pilot-opportunity-analyst');
+  assert.equal(fieldOf(analyst, 'model'), 'opus');
+  assert.match(fieldOf(analyst, 'skills') ?? '', /\bopportunity-analysis\b/);
+  assert.deepEqual(
+    spawnableTypes('pilot-opportunity-analyst').sort(),
+    ['Explore', 'pilot:code-explorer', 'pilot:docs-lookup', 'pilot:pilot-explorer'],
+  );
+  const tools = fieldOf(analyst, 'tools').split(',').map((entry) => entry.trim());
+  assert.ok(tools.includes('Skill'), 'agents/pilot-opportunity-analyst.md must grant the Skill tool');
 });
 
 // debugging-workflow Gate 2 finds: when every cause fails the IS / IS NOT table twice, the
