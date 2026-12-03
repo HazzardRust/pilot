@@ -1,0 +1,147 @@
+{
+  "slug": "deck-store-speed",
+  "feature": "deck store speed",
+  "ticket": "itm_07f8cadfe11a",
+  "branch": "feat/deck-store-speed",
+  "base": "hazzardrust-pilot",
+  "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-deck-store-speed",
+  "artefact": "docs/design/deck-store-speed/architecture.md",
+  "slices": [
+    {
+      "slice": "S1",
+      "state": "integrated",
+      "branch": "slice/deck-store-speed-s1",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-deck-store-speed-s1"
+    },
+    {
+      "slice": "S2",
+      "state": "planned",
+      "after": [
+        "S1"
+      ]
+    }
+  ],
+  "next": "S1 rebased to 52ffa351, evidence re-run, code diff unchanged (reviews stand). Running pilot integrate S1; then pilot checks <sha7> --wait, S2 implementer, integrate, checks, own gate2. Open: gate2 itm_9bf9a0618347 (lander on press), gate1 itm_4dcab3617b4a, rune walkthrough itm_d0d9aa88fcc1.",
+  "updatedAt": "2026-12-03T05:06:48.400Z",
+  "friction": [
+    {
+      "agent": "problem-analyst",
+      "what": "pilot deck --stop kills the daemon so --cpu-prof never writes; profile needed POST /api/exit",
+      "evidence": "stall analysis hand-back"
+    },
+    {
+      "agent": "problem-analyst",
+      "what": "deck_reply on a pilot-owned ticket is refused, blocking ticket-making's merge-into path for an analyst",
+      "evidence": "posted itm_4dff9ca4daff as its own ticket"
+    },
+    {
+      "agent": "problem-analyst",
+      "what": "daemon keeps no request log; live load guessed from connection owners",
+      "evidence": "stall analysis hand-back"
+    },
+    {
+      "agent": "problem-analyst",
+      "what": "pilot worktrees add 'found 2 new trees, not one' under a concurrent add leaves a tree untagged",
+      "evidence": "seen by co-pilot QA and analyst"
+    },
+    {
+      "kind": "drain",
+      "what": "deck-written notes on ticket threads ('feature PR opened', 'worktrees after planned', 'Replanned', 'feature PR not updated') arrive labelled 'a landing ended short' and hold the turn until replied",
+      "size": 9
+    },
+    {
+      "kind": "drain",
+      "what": "auto mode classifier voided calls sent beside other calls; each re-issued alone",
+      "size": 6
+    },
+    {
+      "kind": "drain",
+      "what": "user chat thread fed 8 jobs one message at a time; each needed a revised proposal table or ticket comment",
+      "size": 8
+    },
+    {
+      "agent": "architect",
+      "what": "deck_post Research: line refused 3 times until the skip reason was the exact phrase 'decision already locked or covered by an ADR'",
+      "evidence": "question-shape.mjs:25"
+    },
+    {
+      "agent": "architect",
+      "what": "analyst probe tools (probe-reply.mjs, recordload.mjs) deleted at cleanup, so S2 must add a bench --record mode",
+      "evidence": "architect hand-back"
+    },
+    {
+      "agent": "architect",
+      "what": "architect has no TaskStop, so a duplicate background wait (bohxsl12f) on a closed thread could not be stopped",
+      "evidence": "architect hand-back"
+    },
+    {
+      "kind": "drain",
+      "what": "auto mode classifier voided calls sent beside other calls after the clear; each re-issued alone",
+      "size": 2
+    },
+    {
+      "agent": "implementer",
+      "what": "plan and fact sheet both said deck_read lacked an archive fallback that read.mjs:48 already had",
+      "evidence": "existing test 'deck_read finds an archived item' green on base"
+    },
+    {
+      "agent": "implementer",
+      "what": "scratch deck API needs a Bearer token from deck.secret; neither brief nor --scratch help says so",
+      "evidence": "implementer's live check"
+    },
+    {
+      "agent": "implementer",
+      "what": "vocabulary guard red on the feat base from the plan's own docs",
+      "evidence": "'tasks' in architecture.md:26 and notes.md:16"
+    },
+    {
+      "kind": "drain",
+      "what": "S1's Evidence trailers lived only in the pre-clear pilot's context ('in the implementer's report'); the record held none, so the evidence is re-run by a fresh agent",
+      "size": 1
+    },
+    {
+      "agent": "implementer",
+      "what": "pilot worktrees remove refused the throwaway red-run worktree as dirty after a test file was copied in",
+      "evidence": "reverted the file, then remove worked"
+    },
+    {
+      "agent": "implementer",
+      "what": "keptIds is not exported, so the S1 archive-ratio run needed a harness script",
+      "evidence": "B5 run"
+    },
+    {
+      "agent": "implementer",
+      "what": "S1.md lists deck/server-tools.mjs and store-archive-read.test.mjs as owned but neither is in the diff; B4 was never red",
+      "evidence": "archivedItem fallback already on base"
+    }
+  ],
+  "tests": [
+    {
+      "where": "implementer",
+      "branch": "slice/deck-store-speed-s1",
+      "sha": "02f72bd733ba3da417dc61623675111dc6855f3f",
+      "scope": "selected 44 of 723 test files since 4940d65; deferred: selection is 36388 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 0.49,
+      "at": "2026-12-02T16:34:58.830Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/deck-store-speed-s1",
+      "sha": "851b50aadb205e9092b31172668b07db6b64dd4a",
+      "scope": "selected 44 of 723 test files since 4940d65; deferred: selection is 38295 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 0.48,
+      "at": "2026-12-02T16:36:00.977Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/deck-store-speed-s1",
+      "sha": "52ffa351a7741c2efcbf87b4c33c2fd2db1477b5",
+      "scope": "selected 44 of 723 test files since 73dd975; deferred: selection is 36388 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 0.58,
+      "at": "2026-12-03T05:06:09.241Z"
+    }
+  ]
+}
