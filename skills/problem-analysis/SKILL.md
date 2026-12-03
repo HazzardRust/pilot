@@ -145,7 +145,7 @@ own, which no method source grounds.
 - First weigh the small-fix bar. With at least one confirmed cause, the case is handed over when
   the chosen fixes total more than 3 slices by `## Decide`'s estimates, or the logbook spans more
   than 30 minutes from its first entry to now, or `## Causes` ran a second pass. Over the bar,
-  post no proposal: your addressee gets `handover:` with the state thread, the logbook's path,
+  post no proposal: your addressee gets `case:` with the state thread, the logbook's path,
   the confirmed causes and those three numbers, and the case is widened past the fix by another
   analyst. Under it, propose as below (pilot).
 - Refuse any row whose cause has no `## Confirm` entry with its experiment diff and its before

@@ -29,7 +29,7 @@ problem analyser's job anymore unless it is something simple and small."
 
 | # | Behaviour | Evidence and bar |
 | --- | --- | --- |
-| 1 | A finished problem analysis with at least one confirmed cause over the small-fix bar *(A1)* goes to `pilot:pilot-opportunity-analyst`. The problem analyst posts no proposal; it returns `handover:` with its state thread, logbook path, confirmed causes and the bar's numbers, and the pilot spawns the opportunity analyst with that case. | Roster pins green. A seeded case forced over the bar: 0 proposals by `problem-analyst`, 1 by `opportunity-analyst`. |
+| 1 | A finished problem analysis with at least one confirmed cause over the small-fix bar *(A1)* goes to `pilot:pilot-opportunity-analyst`. The problem analyst posts no proposal; it returns `case:` with its state thread, logbook path, confirmed causes and the bar's numbers, and the pilot spawns the opportunity analyst with that case. | Roster pins green. A seeded case forced over the bar: 0 proposals by `problem-analyst`, 1 by `opportunity-analyst`. |
 | 2 | Under the bar the problem analyst proposes as today and the pilot spawns no opportunity analyst. | Seeded bug (1 slice, minutes): 1 proposal by `problem-analyst`, 0 opportunity analysts spawned. |
 | 3 | Per confirmed cause it designs at least 2 candidate solutions that differ in kind, scored on MUSTs and WANTs, each resting on a file:line or a source from an explorer it spawned (practitioner: Ousterhout, design it twice). | Logbook: >= 2 candidates per cause, each with its evidence, and >= 1 explorer spawn logged. |
 | 4 | Past the chosen fix it prices a ladder of "a bit further": at least 2 rungs, each its added cost in slices and the gain it buys. | Proposal: >= 2 rows of kind `further`, each with an estimate and a gain. |
@@ -82,7 +82,7 @@ KT's online material names no "enhancing" or "capture" step; the skill does not 
 | --- | --- | --- | --- |
 | `opportunity-analysis` skill | headings: Case, Candidates, Further, Latent, Extensions, Rank, Propose, Sources; Logbook and Cleanup by name from `problem-analysis` | the widening method | prose, loaded by one agent |
 | `problem-analysis` `## Propose` | the small-fix bar; `propose` under it, `hand over` over it | where proposals stop for the problem analyst | prose |
-| the case | `handover: <state thread> · logbook <path> · causes <n> · bar <slices>, <minutes>, <passes>` | what crosses from one analyst to the other through the pilot | prose message |
+| the case | `case: <state thread> · logbook <path> · causes <n> · bar <slices>, <minutes>, <passes>` | what crosses from one analyst to the other through the pilot | prose message |
 | `pilot-opportunity-analyst` agent | brief in: the case, repository, scratchpad; out: proposal id and ticket ids, or `no opportunity:` | the analysis | prose agent |
 | `authorKind` / `ownerOf` | `-> 'opportunity-analyst'` | the new kind | in-process |
 
@@ -102,8 +102,8 @@ The logbook and cleanup rules would duplicate across two skills; they stay in `p
 ## 5. Locked decisions
 
 - **L1 A new crew agent and a new skill**, as ADR 0237 L1-L2 made the problem analyst: `pilot-opportunity-analyst` on Opus preloads `opportunity-analysis`. Rejected: a widening step inside `problem-analysis`, which makes one Opus agent hunt and widen in one context and loses the user's split.
-- **L2 The pilot spawns it on `handover:`** *(B3)*. Nesting stops at two levels below main and the problem analyst's children are read-only, so it cannot spawn one. Rejected: the problem analyst posting a stub proposal that the second appends to, which leaves two owners on one item.
-- **L3 The problem analyst decides the bar** from its own `## Decide` estimate and logbook times, and puts the numbers in `handover:`; the pilot checks them against the logbook. Rejected: the pilot judging the bar, which means reading the logbook in its own context.
+- **L2 The pilot spawns it on `case:`** *(B3)*. Nesting stops at two levels below main and the problem analyst's children are read-only, so it cannot spawn one. Rejected: the problem analyst posting a stub proposal that the second appends to, which leaves two owners on one item.
+- **L3 The problem analyst decides the bar** from its own `## Decide` estimate and logbook times, and puts the numbers in `case:`; the pilot checks them against the logbook. Rejected: the pilot judging the bar, which means reading the logbook in its own context.
 - **L4 Freedom bounded by cleanup** *(B4)*, ADR 0237 L4 reused: it may build and measure in worktrees `pilot worktrees add --run opportunity-<stamp>` and temp dirs it makes. Rejected: read-only research, which makes every latent gain a guess.
 - **L5 One proposal per case** *(B5)*, all four kinds in one table, Yes / Change; Change takes "only rows 1, 3". Rejected: one proposal per kind, four items for one case.
 - **L6 A new owner and author kind `opportunity-analyst`**, so it waits on and owns its threads and tickets, as ADR 0237 L5. Its state thread is not limited to one per deck: analyses are one at a time, so cases arrive one at a time.
@@ -111,6 +111,7 @@ The logbook and cleanup rules would duplicate across two skills; they stay in `p
 - **L8 Prose is pinned structurally only** (ADR 0180): frontmatter, headings, roster lists; behaviours on prose are `read` or `run`.
 - **L9 No opportunity is no failure**: a case where nothing past the fix holds up returns `no opportunity:` and the fix row alone is proposed.
 - **L10 Grilling depth: forks** *(assumed)*: `itm_2acacff11a85` closed by the deck's 20-minute default with no answer from the user, not by their press.
+- *Seam rename (fix round, F4)*: the problem analyst's `handover:` message is `case:` throughout, since GLOSSARY.md lists "handover" under Hand-off as Avoid; the locked decisions are unchanged.
 
 ## 6. Assumed decisions
 
@@ -160,7 +161,7 @@ red team:
 
 On a scratch deck, `fixtures/debug-repo` copied to a scratch dir:
 1. The seeded bug: the problem analyst proposes it; no opportunity analyst is spawned (spec 2).
-2. The slowness case, forced over the bar: `handover:` reaches the pilot, which spawns the opportunity analyst (spec 1).
+2. The slowness case, forced over the bar: `case:` reaches the pilot, which spawns the opportunity analyst (spec 1).
 3. Its state thread opens, one reply per step (spec 10); the logbook shows >= 2 candidates per cause and an explorer spawn (spec 3).
 4. Its proposal: the fix, >= 2 `further` rungs, the `stock.js` sibling as a `latent` row with a measured before, extensions each rooted (spec 4-7).
 5. Snapshots match (spec 9).

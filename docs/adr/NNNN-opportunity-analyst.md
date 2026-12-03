@@ -17,8 +17,8 @@ The deck's slowness sat unfixed for a long time as gains nobody went looking for
 ## Decision
 
 - **L1** A new crew agent and a new skill, as ADR 0237 L1-L2 made the problem analyst: `pilot-opportunity-analyst` on Opus preloads `opportunity-analysis`, beside `problem-analysis`, every rule cited; the logbook and cleanup rules stay in `problem-analysis`, named, not copied.
-- **L2** The pilot spawns it on `handover:`. The problem analyst cannot: nesting stops two levels below main and its children are read-only.
-- **L3** The problem analyst decides the bar from its own `## Decide` estimate and logbook times and puts the numbers in `handover: <state thread> · logbook <path> · causes <n> · bar <slices>, <minutes>, <passes>`; the pilot checks them against the logbook.
+- **L2** The pilot spawns it on `case:`. The problem analyst cannot: nesting stops two levels below main and its children are read-only.
+- **L3** The problem analyst decides the bar from its own `## Decide` estimate and logbook times and puts the numbers in `case: <state thread> · logbook <path> · causes <n> · bar <slices>, <minutes>, <passes>`; the pilot checks them against the logbook.
 - **L4** Freedom bounded by cleanup, ADR 0237 L4 reused: it builds and measures in worktrees (`pilot worktrees add --run opportunity-<stamp>`) and temp dirs it makes, and removes them.
 - **L5** One proposal per case: ticket-making's table plus Kind (`fix`, `further`, `latent`, `extension`) and Rooted-in columns, ranked by value over cost, Yes / Change, where Change takes "only rows 1, 3".
 - **L6** A new owner and author kind `opportunity-analyst` (`deck/items.mjs`), so it waits on and owns its threads and tickets, as ADR 0237 L5. Its state thread is not limited to one per deck: analyses are one at a time, so cases arrive one at a time.
