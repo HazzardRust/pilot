@@ -4,12 +4,12 @@
   "ticket": "itm_ddbd9b006a99",
   "branch": "feat/author-passthrough",
   "base": "hazzardrust-pilot",
-  "worktree": "C:/Users/jrylk/Projects/pilot-feat-author-passthrough",
+  "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-author-passthrough",
   "artefact": "docs/design/author-passthrough/architecture.md",
   "slices": [
     {
       "slice": "S1",
-      "state": "pushed b14e5fe",
+      "state": "integrated",
       "branch": "slice/author-passthrough-s1",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-author-passthrough-s1"
     },
@@ -24,10 +24,24 @@
       "state": "integrated",
       "branch": "slice/author-passthrough-s3",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-author-passthrough-s3"
+    },
+    {
+      "slice": "author-passthrough",
+      "state": "gate2 itm_abdbe55814cb posted at 0740df9 (trial clean, checks green); awaiting Sign off",
+      "branch": "feat/author-passthrough"
     }
   ],
-  "next": "checks on 32025af; green -> integrate S1, checks, base check, fundamentalist + QA (surface false)",
-  "updatedAt": "2026-12-03T10:18:22.055Z",
+  "findings": [
+    "kept: F1 finding — voided-after-deck rate (scripts/voided-after-deck.mjs:128) unpinned; add a fixture response with 2 after-calls, 1 voided, assert rate 0.5",
+    "kept: F2 finding — delete the untested seen Set (voided-after-deck.mjs:48,57-58); probe: 0 repeated tool_use ids in 48 transcripts since 2026-12-02",
+    "dropped: F3 finding — the exact 9-name list in author-literal.test.mjs is spec 2's '9 of 9' bar; a count would hide a definition the listing stops finding",
+    "dropped: N1 nit — typeof clause in deck-author.js:45 is L1's own wording; 0 net",
+    "kept: N2 nit — spec references: client default is spec 1b, forgery rows are spec 1 (deck/client.mjs:556, deck/test/client-author.test.mjs:2, hooks/test/deck-author.test.js:61)",
+    "dropped: N3 nit — the two repeated forgery rows are spec 1's bar of 5 forgery rows",
+    "dropped: N4 nit — double JSON.parse in a once-a-morning CLI; optional, no consequence"
+  ],
+  "next": "user signs gate2 itm_abdbe55814cb; deck lands; lander prunes (qa, fix, feat worktrees); morning after landing run voided-after-deck (A3)",
+  "updatedAt": "2026-12-03T12:04:40.258Z",
   "friction": [
     {
       "agent": "architect",
@@ -112,6 +126,36 @@
       "what": "a seam push to feat cancelled the running CI on 8492616, which pilot checks reported as 'checks red ... gate (windows-latest)' rather than cancelled",
       "evidence": "gh run 47057100380: windows/macos cancelled, ubuntu success",
       "size": 1
+    },
+    {
+      "agent": "pilot:pilot-fundamentalist",
+      "what": "context summary dropped pass state, passes redone; knip has no config (835 files 'unused'); Stryker HTML removed with the scratch dir; full gate 19 min, mutation 12.5 min",
+      "evidence": "fundamentalist report section 5"
+    },
+    {
+      "agent": "pilot:pilot-qa",
+      "what": "every scratch claude -p arm hangs to timeout on the plugin Stop hook ('no pilot wait is listening'), then starts pilot wait on the scratch port",
+      "evidence": "QA report F2; arms A/A2/B/C"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "fresh worktree has no node_modules: first targeted run ERR_MODULE_NOT_FOUND until npm ci; pilot worktrees add ran as a background task",
+      "evidence": "fix-round report, friction"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "base added a deck-granted agent: a semantic conflict git cannot see, surfaced only by author-literal.test; npm test log has several 'tests' summaries, so matching 'fail 0' fires on a sub-stage",
+      "evidence": "drift-merge report, 0740df99"
+    },
+    {
+      "agent": "pilot:pilot-qa",
+      "what": "gate2 needs pr as #n and a spec-line/result/evidence table; the refusal names one missing field per post",
+      "evidence": "two gate2 posts refused"
+    },
+    {
+      "agent": "pilot:pilot-qa",
+      "what": "pilot checks --wait printed 'checks unread' twice on a passing gh api failure",
+      "evidence": "reread showed pending then green"
     }
   ],
   "tests": [
@@ -186,6 +230,15 @@
       "exit": 0,
       "minutes": 11.72,
       "at": "2026-12-03T10:18:00.400Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/author-passthrough",
+      "sha": "32025afef4cf96cfbc9e73bda134e7d8b8f54570",
+      "scope": "selected 151 of 741 test files since 32025af",
+      "exit": 0,
+      "minutes": 5.61,
+      "at": "2026-12-03T10:44:29.896Z"
     }
   ]
 }
