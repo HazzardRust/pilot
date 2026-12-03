@@ -94,18 +94,28 @@ struct Fit {
     right: f32,
 }
 
+/// One part of the kind line after its state, as drawn: its words and ink, its hover, and whether it
+/// gives way (the ticket line, cut with "…" to nothing) or stays whole.
+struct Part {
+    words: String,
+    ink: Color,
+    help: Option<String>,
+    gives: bool,
+}
+
 impl Fit {
-    fn of(th: &Thread, owner: &str, head: Option<f32>) -> Fit {
+    fn of(th: &Thread, parts: &[Part], head: Option<f32>) -> Fit {
         let wide = |words: &str| rune::text::measure(words, &[], type_::BODY, None).0;
         let k = &th.kind_line;
-        let gaps = |n: usize| n as f32 * space::within;
-        // The kind line with its ticket line gone and its state left out: the accent bar, three
-        // "·", the kind, time and owner, and the gaps between them (one more for an empty ticket line).
-        let parts = [&k.kind[..], &hhmm(Some(&k.at)), owner];
+        // The kind line with what gives way gone and its state left out: the accent bar, the whole
+        // parts as drawn, and a gap between each two of the row's children (bar, state, parts).
         let fixed = space::s2
-            + 3.0 * wide("·")
-            + parts.iter().map(|p| wide(p)).sum::<f32>()
-            + gaps(7 + usize::from(k.standing.is_some()));
+            + parts
+                .iter()
+                .filter(|p| !p.gives)
+                .map(|p| wide(&p.words))
+                .sum::<f32>()
+            + (parts.len() + 1) as f32 * space::within;
         let state = wide(&k.state);
         let back = theme::size::row + space::within;
         let n = &th.nav;
@@ -246,18 +256,40 @@ pub fn draw(v: &serde_json::Value, echo: Option<&Echo>, cx: &mut Cx<State>) -> E
     let said =
         |words: &str, ink: Color| theme::content(text(words).font(type_::BODY).color(ink), dark);
 
-    // The accent bar is a text line tall at most, and the time is the short form with the whole stamp on hover.
-    let at = said(&hhmm(Some(&th.kind_line.at)), k.quiet).help(th.kind_line.at.as_str());
     let (owner, owner_ink) = k.by.of(&th.kind_line.owner);
-    // How the header gives way in a narrow window (S11), from its width at the last layout.
-    let fit = Fit::of(&th, owner, cx.layout_with("thread-head", |r| r[2]));
     // The page's kind line: its parts a middle dot apart (the walkthrough of 2026-11-21), the owner
     // in its crew colour as the HTML deck's byline is. One line in every window (S11): short of
     // room the ticket line goes first, its "·" with it, and the state last, cut with "…" and
     // whole on hover; the kind, time and owner stay whole.
-    let state = &th.kind_line.state;
-    let dot = || text("·").font(type_::BODY).color(k.quiet);
-    let mut kind = row()
+    let whole = |words: &str, ink: Color, help: Option<&str>| Part {
+        words: words.to_string(),
+        ink,
+        help: help.map(str::to_string),
+        gives: false,
+    };
+    let dot = || whole("·", k.quiet, None);
+    let kl = &th.kind_line;
+    // The time is the short form with the whole stamp on hover.
+    let mut parts = vec![
+        dot(),
+        whole(&kl.kind, k.quiet, None),
+        dot(),
+        whole(&hhmm(Some(&kl.at)), k.quiet, Some(&kl.at)),
+    ];
+    // The ticket line, as long as the ticket's title: one line cut with "…" before the nav, whole
+    // on hover (spec 5); its "·" is in its text, so both give way together.
+    if let Some(s) = kl.standing.as_deref() {
+        parts.push(Part {
+            gives: true,
+            ..whole(&format!("· {s}"), k.quiet, Some(s))
+        });
+    }
+    parts.extend([dot(), whole(owner, owner_ink, None)]);
+    // How the header gives way in a narrow window (S11), from its width at the last layout.
+    let fit = Fit::of(&th, &parts, cx.layout_with("thread-head", |r| r[2]));
+    let state = &kl.state;
+    // The accent bar is a text line tall at most.
+    let kind = row()
         .key("kind")
         .items_center()
         .grow(1.0)
@@ -269,22 +301,22 @@ pub fn draw(v: &serde_json::Value, echo: Option<&Echo>, cx: &mut Cx<State>) -> E
                 .truncate()
                 .min_w(fit.state)
                 .help(state.as_str()),
-        )
-        .child(dot())
-        .child(said(&th.kind_line.kind, k.quiet))
-        .child(dot())
-        .child(at);
-    // The ticket line, as long as the ticket's title: one line cut with "…" before the nav, whole
-    // on hover (spec 5); its "·" is in its text, so both give way together.
-    if let Some(s) = th.kind_line.standing.as_deref() {
-        kind = kind.child(
-            said(&format!("· {s}"), k.quiet)
-                .truncate()
-                .min_w(space::s0)
-                .help(s),
         );
-    }
-    let kind = kind.child(dot()).child(said(owner, owner_ink));
+    let kind = parts.into_iter().fold(kind, |kind, p| {
+        // A middle dot is drawn, never selected with the words it parts.
+        let mut part = if p.words == "·" {
+            text("·").font(type_::BODY).color(p.ink)
+        } else {
+            said(&p.words, p.ink)
+        };
+        if p.gives {
+            part = part.truncate().min_w(space::s0);
+        }
+        kind.child(match p.help {
+            Some(help) => part.help(help),
+            None => part,
+        })
+    });
 
     // The page's header grid (deck.css `body[data-item] header`): `‹ code ›` on the centre, between
     // two equal sides, the kind line on the left and X/N read from the right.
