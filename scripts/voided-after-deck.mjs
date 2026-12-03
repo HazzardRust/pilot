@@ -45,7 +45,6 @@ const isVoid = (text) => VOID_TEXTS.every((needle) => text.includes(needle));
  */
 export function countVoided(lines) {
   const responses = new Map(); // message id -> tool_use blocks, in order
-  const seen = new Set();
   const results = new Map(); // tool_use id -> result text
   for (const line of lines) {
     if (!line) continue;
@@ -54,8 +53,7 @@ export function countVoided(lines) {
     if (!Array.isArray(content)) continue;
     if (entry.type === 'assistant' && typeof entry.message.id === 'string') {
       for (const block of content) {
-        if (block?.type !== 'tool_use' || seen.has(block.id)) continue;
-        seen.add(block.id);
+        if (block?.type !== 'tool_use') continue;
         if (!responses.has(entry.message.id)) responses.set(entry.message.id, []);
         responses.get(entry.message.id).push(block);
       }

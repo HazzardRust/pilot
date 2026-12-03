@@ -58,7 +58,7 @@ test('a matching author passes through (author-passthrough spec 1)', () => {
   assert.strictEqual(run.stdout, '', 'run as a hook, a matching call prints nothing');
 });
 
-test('a forged author is stamped (author-passthrough spec 1b)', () => {
+test('a forged author is stamped (author-passthrough spec 1)', () => {
   const forgeries = [
     ['a subagent claiming the pilot', { author: 'pilot:pilot' }, 'pilot:pilot-qa'],
     ['main claiming a subagent', { author: 'pilot:pilot-qa' }, undefined],

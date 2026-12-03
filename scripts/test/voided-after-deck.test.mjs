@@ -12,7 +12,7 @@ const fixtures = path.join(here, 'fixtures', 'voided');
 const linesOf = (name) => readFileSync(path.join(fixtures, name), 'utf8').split('\n');
 
 test('a voided neighbour is counted after the deck call', () => {
-  assert.deepEqual(countVoided(linesOf('after.jsonl')).after, { n: 1, nv: 1 });
+  assert.deepEqual(countVoided(linesOf('after.jsonl')).after, { n: 2, nv: 1 });
 });
 
 test('a call before the deck call and a batch with none are not voids', () => {
@@ -30,7 +30,7 @@ const run = (...args) => {
 
 test('the window bounds the files', () => {
   const late = run(fixtures, '--since', '2026-12-01T00:00:00Z');
-  assert.deepEqual(late.out, { files: 3, after: { n: 1, nv: 1 }, before: { n: 0, nv: 0 }, rate: 1 });
+  assert.deepEqual(late.out, { files: 3, after: { n: 2, nv: 1 }, before: { n: 0, nv: 0 }, rate: 0.5 });
   const early = run(fixtures, '--since', '2026-11-01T00:00:00Z', '--until', '2026-12-01T00:00:00Z');
   assert.deepEqual(early.out, { files: 3, after: { n: 0, nv: 0 }, before: { n: 1, nv: 0 }, rate: null });
   assert.equal(run(fixtures).code, 2);

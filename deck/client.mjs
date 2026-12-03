@@ -553,7 +553,7 @@ export async function deckToolHandler(request, extra, pollMs = MAX_POLL_MS) {
     // The author hook hands a call back untouched when its author already is the caller's
     // (author-passthrough spec 1), so a main session that names none arrives with none: fill
     // the empty author it would have stamped, here and not in `callDeckTool`, so only an MCP
-    // call is defaulted (spec 3).
+    // call is defaulted (spec 1b).
     const args = request.params.arguments ?? {};
     return await callDeckTool(
       request.params.name,

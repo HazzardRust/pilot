@@ -1,5 +1,5 @@
 /**
- * author-passthrough S1 (spec 3): an MCP deck call with no author reaches the daemon as `""`.
+ * author-passthrough S1 (spec 1b): an MCP deck call with no author reaches the daemon as `""`.
  *
  * The author hook now hands a call back untouched when the author it carries already is the
  * caller's `agent_type` (spec 1), and a main session that names none has nothing stamped. So the
