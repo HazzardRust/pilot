@@ -96,7 +96,7 @@
     },
     {
       "slice": "S10",
-      "state": "fixing: integrate red on cargo fmt --check (layout.rs, nav.rs); rustfmt fix brief",
+      "state": "integrating 5f5a6da",
       "after": [
         "S5",
         "S7"
@@ -106,7 +106,7 @@
     },
     {
       "slice": "S11",
-      "state": "integrating 214bfa0",
+      "state": "integrated at 3344471 (checks green; B3 look to QA)",
       "after": [
         "S9"
       ],
@@ -136,8 +136,8 @@
       "text": "Stop the scratch deck you started for S11 in pilot-feat-rune-polish-s11 (Ctrl+C in that terminal): the crew could not tie it to your start, so nothing uses it."
     }
   ],
-  "next": "S10 fmt fix running; integrate S11 now; S10 after its fix and a green check; then fundamentalist + QA",
-  "updatedAt": "2026-12-03T00:59:58.307Z",
+  "next": "integrate S10 (running); checks; then fundamentalist + QA",
+  "updatedAt": "2026-12-03T01:23:47.613Z",
   "friction": [
     {
       "agent": "architect",
@@ -291,6 +291,12 @@
       "what": "pilot test ran past the 180 s foreground limit and moved to the background",
       "evidence": "3.16 min run",
       "size": 1
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "S10's gate omitted cargo fmt --check, so integrate went red on formatting only and cost a fix-brief spawn; a cold private target dir costs ~5 min of clippy+test build",
+      "evidence": "integrate log 20261203T005729966Z: Diff in layout.rs:351, nav.rs:474; Finished in 2m 37s",
+      "size": 8
     }
   ],
   "tests": [
@@ -401,6 +407,15 @@
       "exit": 1,
       "minutes": 2,
       "at": "2026-12-03T00:59:30.153Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/rune-polish",
+      "sha": "eb52fe2663dececb29428cb5bec7d1db29ddc5e7",
+      "scope": "selected 75 of 734 test files since eb52fe2",
+      "exit": 0,
+      "minutes": 4.02,
+      "at": "2026-12-03T01:04:11.943Z"
     }
   ]
 }
