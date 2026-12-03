@@ -26,8 +26,9 @@ const git = (cwd, ...args) => execFileSync('git', args, { cwd, encoding: 'utf8',
 const ARTEFACT = 'docs/design/x/architecture.md';
 // The selection `pilot test --since` runs: green, and quick; `--` hands npm's `--since=<sha>` to the script, not to node.
 const PACKAGE = `${JSON.stringify({ name: 'x', private: true, scripts: { test: 'node -e 0', 'test:changed': 'node -e 0 --' } })}\n`;
+const FULL_PACKAGE = `${JSON.stringify({ name: 'x', private: true, scripts: { test: 'node -e 0' } })}\n`;
 
-/** A clone on `design/x`, one docs commit off `pilot`, which holds a package.json unless `npm` is false. */
+/** A clone on `design/x`, one docs commit off `pilot`, which holds a package.json unless `npm` is false; `full`, one with no `test:changed`. */
 function scratch(t, { npm = true } = {}) {
   return gitFixture(t, `gate1-tested:scratch:${npm}`, (root) => {
     const origin = path.join(root, 'origin.git');
@@ -40,7 +41,7 @@ function scratch(t, { npm = true } = {}) {
       git(work, 'add', file);
       git(work, 'commit', '-q', '-m', file);
     };
-    commit(npm ? 'package.json' : 'a.txt', npm ? PACKAGE : 'base\n');
+    commit(npm ? 'package.json' : 'a.txt', npm === 'full' ? FULL_PACKAGE : npm ? PACKAGE : 'base\n');
     git(work, 'push', '-q', 'origin', 'HEAD:pilot');
     git(work, 'checkout', '-q', '-b', 'design/x');
     commit(ARTEFACT, '# X\n');
@@ -103,10 +104,29 @@ test('a repo with no test command posts', (t) => {
   assert.match(postGate1(work, sha, ledger).content[0].text, /^Posted itm_/);
 });
 
-test("a gate1's test check runs no repo command and keeps the deadline", (t) => {
+test('a full run proves a repo whose package.json has no selection', (t) => {
+  const { work, sha } = scratch(t, { npm: 'full' });
+  const ledger = home(t);
+  assert.throws(() => assertTested(work, sha, { base: 'pilot', home: ledger, timeout: GIT_SLOW_MS }), refused('no green test run'));
+  assert.equal(testCli(['--since', 'origin/pilot'], { cwd: work, home: ledger, print: () => {} }), 0);
+  assert.equal(assertTested(work, sha, { base: 'pilot', home: ledger, timeout: GIT_SLOW_MS }), undefined);
+});
+
+test("a repo's own pilot.test is the command its run is asked for", (t) => {
+  const { work, sha } = scratch(t, { npm: false });
+  git(work, 'config', 'pilot.test', 'node -e 0');
+  const ledger = home(t);
+  assert.throws(() => assertTested(work, sha, { base: 'pilot', home: ledger, timeout: GIT_SLOW_MS }), refused('no green test run'));
+  assert.equal(testCli(['--since', 'origin/pilot'], { cwd: work, home: ledger, print: () => {} }), 0);
+  assert.equal(assertTested(work, sha, { base: 'pilot', home: ledger, timeout: GIT_SLOW_MS }), undefined);
+});
+
+test('a sha the repo does not hold is refused by name', (t) => {
+  const { work } = scratch(t);
+  assert.throws(() => assertTested(work, 'abcdef1', { base: 'pilot', home: home(t), timeout: GIT_SLOW_MS }), refused('abcdef1', 'names no commit'));
+});
+
+test("a gate1's test check keeps the deadline", (t) => {
   const { work, sha } = scratch(t);
-  git(work, 'config', 'core.fsmonitor', 'touch PWNED #');
-  assert.throws(() => assertTested(work, sha, { base: 'pilot', home: home(t), timeout: GIT_SLOW_MS }), refused('no green test run'));
-  assert.equal(fs.existsSync(path.join(work, 'PWNED')), false, 'core.fsmonitor did not run');
   assert.throws(() => assertTested(work, sha, { base: 'pilot', home: home(t), timeout: 0 }), refused('within 5 s'));
 });

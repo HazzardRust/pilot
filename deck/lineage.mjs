@@ -155,8 +155,11 @@ export function assertTested(repo, given, { base, home, timeout = LINEAGE_MS } =
     if (err.code === 'ETIMEDOUT') throw new DeckRefusal(`git did not answer on a gate1's sha ${sha.slice(0, 7)} within 5 s; post again`);
     throw new DeckRefusal(`a gate1's sha ${sha.slice(0, 7)} could not be read in ${repo}: ${err.message}`);
   }
+  // A sha the repo does not hold is refused before a missing test command lets it pass.
+  if (!tree) throw new DeckRefusal(`a gate1's sha ${sha.slice(0, 7)} names no commit in ${repo}; post the sha of the design tip`);
   if (command === undefined) return;
-  if (tree && since && reusableRun({ tree, since, home: ledger, command })) return;
+  if (!since) throw new DeckRefusal(`a gate1 needs the ${base} base: ${repo} has no ${upstream}; git fetch and post again`);
+  if (reusableRun({ tree, since, home: ledger, command })) return;
   throw new DeckRefusal(`a gate1's sha ${sha.slice(0, 7)} has no green test run of its tree since ${base}; run pilot test --since ${upstream} in the design worktree and post again`);
 }
 
