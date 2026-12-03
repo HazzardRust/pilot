@@ -8,7 +8,7 @@
   "qa": {
     "branch": "qa/process-records",
     "worktree": "C:\\Users\\jrylk\\Projects\\pilot-process-records-qa",
-    "url": "http://127.0.0.1:61388"
+    "url": "http://127.0.0.1:54181"
   },
   "artefact": "docs/design/process-records/architecture.md",
   "slices": [
@@ -42,7 +42,7 @@
     },
     {
       "slice": "process-records",
-      "state": "principles reviewed at e3f4955; fix round next",
+      "state": "gate2 itm_8ded4f4441ed posted by QA at 6e1bab2: 6 of 6 spec lines pass (5 under A4), CI green, trial merge clean; waits on Sign off",
       "branch": "feat/process-records",
       "pr": 194
     },
@@ -57,7 +57,7 @@
     },
     {
       "slice": "fix round (PF1, PF2, N1, N2)",
-      "state": "pushed c21108f",
+      "state": "integrated at 6e1bab2, checks green",
       "after": [
         "S5 a resumed QA reuses its scratch deck by pid and store dir (added, F1)"
       ],
@@ -91,22 +91,26 @@
     {
       "source": "fundamentalist",
       "decision": "kept",
-      "what": "PF1 simplify: health dir guards nothing while QA_REFS.dir accepts any absolute path. Kept as a guard, not the removal (pid alone reopens S3's security finding). Fix: qa.dir refused unless a pilot-scratch- dir directly under os.tmpdir(), stopScratch's predicate (deck/scratch.mjs:173-177)"
+      "what": "PF1 simplify: health dir guards nothing while QA_REFS.dir accepts any absolute path. Kept as a guard, not the removal (pid alone reopens S3's security finding). Fix: qa.dir refused unless a pilot-scratch- dir directly under os.tmpdir(), stopScratch's predicate (deck/scratch.mjs:173-177)",
+      "fixed": "44110640"
     },
     {
       "source": "fundamentalist",
       "decision": "kept",
-      "what": "PF2: S3.md Interface's resume probe says pid only; the built probe is pid and dir. Fix: correct the S3 Interface line"
+      "what": "PF2: S3.md Interface's resume probe says pid only; the built probe is pid and dir. Fix: correct the S3 Interface line",
+      "fixed": "44110640"
     },
     {
       "source": "fundamentalist",
       "decision": "kept",
-      "what": "N1: process-records.test.mjs:16-21 re-implements holds; call holds (-4)"
+      "what": "N1: process-records.test.mjs:16-21 re-implements holds; call holds (-4)",
+      "fixed": "44110640"
     },
     {
       "source": "fundamentalist",
       "decision": "kept",
-      "what": "N2: health-dir.test.mjs:18 assert.ok(dir.length > 0) redundant after the equality; delete (-1)"
+      "what": "N2: health-dir.test.mjs:18 assert.ok(dir.length > 0) redundant after the equality; delete (-1)",
+      "fixed": "44110640"
     },
     {
       "source": "fundamentalist",
@@ -124,8 +128,8 @@
       "what": "consider /api/health security: covered, S5 carries Reviewed-by: pilot:security-reviewer: APPROVE (2bc4367c); the fix round's QA_REFS change gets its own security review"
     }
   ],
-  "next": "integrate fix round c21108f, pilot checks, then QA gets the fix tip (A4 assumed)",
-  "updatedAt": "2026-12-03T16:43:37.931Z",
+  "next": "ready for concluding: gate2 itm_8ded4f4441ed awaits Sign off; A5 with main; QA worktree pilot-process-records-qa left for the lander's prune",
+  "updatedAt": "2026-12-03T17:10:03.054Z",
   "friction": [
     {
       "agent": "architect",
@@ -302,6 +306,30 @@
       "what": "npm test flake: scripts/test/debug-repo.test.mjs restockList timing test failed once, passed 3/3 alone",
       "evidence": "fix round gate: 5921 pass 1 fail",
       "size": 1
+    },
+    {
+      "agent": "pilot:pilot-qa",
+      "what": "deck_status mirror with principles omitted deleted docs/design/process-records/principles.md in QA's worktree (restored); the committed run.json's principles lacks report, so re-posting the record verbatim is refused 'principles.report is missing'",
+      "evidence": "QA message at 6e1bab21",
+      "size": 1
+    },
+    {
+      "agent": "pilot:pilot-qa",
+      "what": "gate2 refused pr \"194\" (needs #194) and a checks table without the exact header; two refused posts",
+      "evidence": "QA report friction",
+      "size": 2
+    },
+    {
+      "agent": "pilot:pilot-qa",
+      "what": "standing real-ticket-under-plugin-dir rule cannot be met by QA alone: needs a Gate 1 press on a scratch deck",
+      "evidence": "A5, QA pushback",
+      "size": 1
+    },
+    {
+      "agent": "pilot:pilot-qa",
+      "what": "deck store writes paths as @home/..., so a resume probe reading deck.json sees a mismatched dir; run.json is right",
+      "evidence": "QA first resume probe misread",
+      "size": 1
     }
   ],
   "principles": {
@@ -407,6 +435,24 @@
       "exit": 0,
       "minutes": 10.7,
       "at": "2026-12-03T16:14:14.943Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/process-records",
+      "sha": "e3f49553738591d25aa40b4df867d36b0e96f177",
+      "scope": "full suite: selection is 48325 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 9.89,
+      "at": "2026-12-03T16:53:39.534Z"
+    },
+    {
+      "where": "qa",
+      "branch": "qa/process-records",
+      "sha": "6e1bab21c8adb844149b0c4c7afcbfbeaa57177d",
+      "scope": "full suite: selection is 51472 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 10.03,
+      "at": "2026-12-03T17:05:03.350Z"
     }
   ]
 }
