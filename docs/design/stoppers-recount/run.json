@@ -1,0 +1,114 @@
+{
+  "slug": "stoppers-recount",
+  "feature": "pilot stoppers recount",
+  "ticket": "itm_5c42187e60a7",
+  "branch": "feat/stoppers-recount",
+  "base": "feat/blocking-bar",
+  "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-stoppers-recount",
+  "artefact": "docs/design/stoppers-recount/architecture.md",
+  "slices": [
+    {
+      "slice": "S1",
+      "state": "planned"
+    },
+    {
+      "slice": "S2",
+      "state": "planned",
+      "after": [
+        "S1"
+      ]
+    },
+    {
+      "slice": "S3",
+      "state": "planned",
+      "after": [
+        "S2"
+      ]
+    },
+    {
+      "slice": "S4",
+      "state": "planned",
+      "after": [
+        "S2"
+      ]
+    },
+    {
+      "slice": "S5",
+      "state": "planned",
+      "after": [
+        "S4"
+      ]
+    }
+  ],
+  "next": "Gate1 signed at 165a2959. deck_ticket co-pilot itm_5c42187e60a7, spawn pilot-co-pilot (5 slices, base feat/blocking-bar; merge pilot tip after blocking-bar lands, never rebase). pin-history: CI run 47227172381 on 35336ea, on green resume lander to Land again. Then lander for blocking-bar itm_8a2a15d5df81.",
+  "finished": "planned",
+  "finishedAt": "2026-12-03T23:33:07.263Z",
+  "updatedAt": "2026-12-03T23:33:07.263Z",
+  "friction": [
+    {
+      "agent": "pilot-lander",
+      "what": "deck_status finished refused over a kept finding that was an assumption (A4), needing a pilot round-trip to mark notFixed",
+      "evidence": "'closing report posted' waits on 1 kept finding"
+    },
+    {
+      "agent": "pilot-problem-analyst",
+      "what": "live deck.json holds 37 of 201 C2 items after the archive split; had to merge deck.archive-2026-1{1,2}.json by id",
+      "evidence": "ledger C2 command reproduced 'C2 201 9695' only on the union"
+    },
+    {
+      "agent": "pilot-problem-analyst",
+      "what": "deck refused its test question for a missing Research: line, then an Assumed: close as owner",
+      "evidence": "three runs before the experiment"
+    },
+    {
+      "kind": "drain",
+      "what": "idle nags on tickets waiting only on CI or granted a minute earlier, each needing a deck_reply",
+      "size": 3000
+    },
+    {
+      "kind": "drain",
+      "what": "full open-item listing (100 closing reports) read once at session start",
+      "size": 9000
+    },
+    {
+      "kind": "drain",
+      "what": "hand-off notice said 'architect owed' while the earlier architect was still live; pilot spawned a duplicate, which posted a duplicate question before it was stopped",
+      "size": 6000
+    },
+    {
+      "agent": "pilot-architect",
+      "what": "lat.mjs, the script behind the ledger's replay numbers, was never committed; its definitions were rebuilt by probing the store",
+      "evidence": "3 probe scripts over a scratch store copy"
+    },
+    {
+      "agent": "pilot-architect",
+      "what": "pilot base flipped from feat/blocking-bar to hazzardrust-pilot mid-run before blocking-bar landed; a rebase replayed 13 commits and conflicted",
+      "evidence": "rebase aborted at blocking-bar S2, pilot ruling needed"
+    },
+    {
+      "agent": "pilot-architect",
+      "what": "design worktree had no node_modules; first pilot test red at once",
+      "evidence": "npm ci and a rerun, 3 min"
+    },
+    {
+      "agent": "pilot-architect",
+      "what": "check-slices rejects a numeric bar written with slashes and a test behaviour not opening with an Interface symbol",
+      "evidence": "2 fix rounds"
+    },
+    {
+      "agent": "pilot-architect",
+      "what": "TaskStop not in the architect's toolset, so its background waits could not be stopped",
+      "evidence": "2 waits left running"
+    },
+    {
+      "agent": "pilot-lander",
+      "what": "land checks the feat tip, not the gate2 sha; a run-record commit pushed after the signed sha got no CI, so a resolved landing was refused",
+      "evidence": "NOT landed: checks none at 35336ea; last CI run at af63335"
+    },
+    {
+      "agent": "pilot-lander",
+      "what": "kept land worktree had no node_modules; first pilot test red at once",
+      "evidence": "node_modules missing: run npm ci"
+    }
+  ]
+}
