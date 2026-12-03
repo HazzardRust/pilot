@@ -14,13 +14,17 @@ import { fileURLToPath } from 'node:url';
 
 import { repoKey } from '../items.mjs';
 import { archiveOld, archivedItem, storeFile } from '../store.mjs';
+import { archivedItems } from '../store-archive.mjs';
 import { freePort, storedDeck, tempDeck } from '../testUtils.mjs';
 
 const DAEMON = fileURLToPath(new URL('../daemon.mjs', import.meta.url));
 const NOW = new Date('2026-10-17T12:00:00.000Z');
 const OLD = '2026-09-01T10:00:00.000Z';
 const OLDER = '2026-08-03T10:00:00.000Z';
-const RECENT = '2026-10-10T10:00:00.000Z';
+const RECENT = '2026-10-17T02:00:00.000Z';
+const TODAY = '2026-10-17T09:00:00.000Z';
+const TWO_DAYS = '2026-10-15T12:00:00.000Z';
+const THREE_DAYS = '2026-10-14T12:00:00.000Z';
 
 const REPO = path.resolve('C:/repo'); // the native spelling the store reads back (portable-store L2)
 const item = (id, fields = {}) => ({ id, kind: 'chat', repo: REPO, title: `the ${id} thread`, createdAt: '2026-07-01T00:00:00.000Z', ...fields });
@@ -132,6 +136,52 @@ test('an archived item reads back by id', (t) => {
 
   assert.deepEqual(archivedItem('itm_whole'), old);
   assert.equal(archivedItem('itm_nowhere'), null);
+});
+
+test('a closed item over a day old leaves', (t) => {
+  const dir = tempDeck(t);
+  plant(dir, [item('itm_twoDays', { resolvedAt: TWO_DAYS }), item('itm_today', { resolvedAt: TODAY })]);
+
+  const { moved } = archiveOld({ now: NOW });
+
+  assert.deepEqual(moved, ['itm_twoDays']);
+  assert.deepEqual(liveIds(dir), ['itm_today']);
+});
+
+test("a run's closed items stay while its ticket is open", (t) => {
+  const dir = tempDeck(t);
+  plant(dir, [
+    item('itm_openTicket', { kind: 'ticket' }),
+    item('itm_gate1Open', { kind: 'gate1', resolvedAt: THREE_DAYS, ticket: 'itm_openTicket' }),
+    item('itm_closedTicket', { kind: 'ticket', resolvedAt: THREE_DAYS }),
+    item('itm_gate1Closed', { kind: 'gate1', resolvedAt: THREE_DAYS, ticket: 'itm_closedTicket' }),
+  ]);
+
+  const { moved } = archiveOld({ now: NOW });
+
+  assert.deepEqual(liveIds(dir), ['itm_openTicket', 'itm_gate1Open']);
+  assert.deepEqual([...moved].sort(), ['itm_closedTicket', 'itm_gate1Closed']);
+});
+
+test('no item is lost', (t) => {
+  const dir = tempDeck(t);
+  const planted = plant(dir, [
+    item('itm_open'),
+    item('itm_today', { resolvedAt: TODAY }),
+    item('itm_twoDays', { resolvedAt: TWO_DAYS }),
+    item('itm_old', { resolvedAt: OLD }),
+    item('itm_ticket', { kind: 'ticket' }),
+    item('itm_ofTicket', { resolvedAt: THREE_DAYS, ticket: 'itm_ticket' }),
+  ]);
+  const before = planted.items.map((each) => each.id).sort();
+
+  const { moved } = archiveOld({ now: NOW });
+
+  const archived = archivedItems(dir).map((each) => each.id);
+  const after = [...liveIds(dir), ...archived].sort();
+  assert.deepEqual(after, before, 'every id is live or archived, once');
+  assert.deepEqual([...archived].sort(), [...moved].sort());
+  assert.ok(moved.length >= 2, `the pass moved something to lose (${moved})`);
 });
 
 test('the daemon archives on start', async (t) => {
