@@ -223,8 +223,9 @@ pub fn draw(v: &serde_json::Value, local: &Local, pending: &Pending, cx: &mut Cx
         .py(space::s3)
         .on_press(menu)
         .child(text("⋯").font(face).color(t.text_secondary));
-    // deck.css's `header`: a hairline 12 px under the tabs (`padding-bottom: 0.75rem`).
-    let header = col().key("tabs-header").gap(space::s4).child(
+    // The band's foot is the header's: no gap and no rule under it, so the chosen tab runs on into the
+    // body as VS Code's does (spec 9, QA-L2).
+    let header = col().key("tabs-header").child(
         // The band runs on under ⋯ to the header's end, as VS Code's runs past its last tab.
         row()
             .w_full()
@@ -236,7 +237,7 @@ pub fn draw(v: &serde_json::Value, local: &Local, pending: &Pending, cx: &mut Cx
             .child(more),
     );
     let Some(edit) = &local.adding else {
-        return header.child(theme::separator(dark));
+        return header;
     };
     let path = text_input(edit, type_::BODY)
         .key("add-deck-path")
@@ -259,9 +260,11 @@ pub fn draw(v: &serde_json::Value, local: &Local, pending: &Pending, cx: &mut Cx
         .gap(space::within)
         .child(path.color(t.text))
         .child(add_button);
-    let mut header = header.child(add_box);
+    // The add box sits under the band, 12 px clear of it and of what it adds (deck.css's `header`
+    // padding), with the header's hairline under it.
+    let mut adding = col().gap(space::s4).pt(space::s4).child(add_box);
     if let Some(reason) = &local.refused {
-        header = header.child(theme::content(
+        adding = adding.child(theme::content(
             text(reason)
                 .key("add-deck-refused")
                 .role("alert")
@@ -270,5 +273,5 @@ pub fn draw(v: &serde_json::Value, local: &Local, pending: &Pending, cx: &mut Cx
             dark,
         ));
     }
-    header.child(theme::separator(dark))
+    header.child(adding.child(theme::separator(dark)))
 }

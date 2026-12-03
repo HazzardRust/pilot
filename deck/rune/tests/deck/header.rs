@@ -189,6 +189,17 @@ fn no_underline() {
     }
 }
 
+/// Spec 9, QA-L2: the selected tab runs on into the body: no gap and no rule under the band.
+#[test]
+fn the_selected_tab_joins_the_body() {
+    let rt = tabs_in(true);
+    let (tab, header) = (rect(&rt, "tab-0"), rect(&rt, "tabs-header"));
+    assert!(
+        (tab[1] + tab[3] - (header[1] + header[3])).abs() < 0.5,
+        "the header {header:?} runs on under the selected tab {tab:?}"
+    );
+}
+
 /// Spec 9: the other tabs sit on the band with no fill of their own.
 #[test]
 fn unselected_tabs_blend() {
