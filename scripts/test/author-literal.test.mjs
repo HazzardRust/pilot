@@ -35,7 +35,7 @@ test('each deck-granted definition names its literal', () => {
   const rows = authorLiterals(ROOT);
   assert.deepEqual(rows.map((row) => row.name), [
     'pilot-architect', 'pilot-auditor', 'pilot-co-pilot', 'pilot-explorer', 'pilot-lander',
-    'pilot-problem-analyst', 'pilot-qa', 'pilot-teacher', 'pilot',
+    'pilot-opportunity-analyst', 'pilot-problem-analyst', 'pilot-qa', 'pilot-teacher', 'pilot',
   ], 'the deck-granted definitions changed: a new one needs its author line and its name here');
   assert.deepEqual(missing(rows), [], 'these definitions grant a deck tool but name no author literal');
 });

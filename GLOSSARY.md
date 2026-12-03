@@ -11,7 +11,7 @@ The main Claude Code session the user talks to. It grills, holds the queue and t
 _Avoid_: Orchestrator, main agent, controller
 
 **Crew**:
-The agents the pilot spawns: explorer, architect, implementer, fundamentalist, QA, teacher, auditor, problem analyst.
+The agents the pilot spawns: explorer, architect, implementer, fundamentalist, QA, teacher, auditor, problem analyst, opportunity analyst.
 _Avoid_: Subagents, workers, team
 
 **Decisions pass**:
@@ -95,8 +95,24 @@ A deviation from expected behaviour whose cause is unknown and that the user wan
 _Avoid_: Issue, incident, bug report
 
 **Confirmed cause**:
-The one difference whose change, in the analyst's experiment, makes the failing loop pass or moves the timing past its bar, and whose revert brings the deviation back; only a confirmed cause becomes a proposal row.
+The one difference whose change, in the analyst's experiment, makes the failing loop pass or moves the timing past its bar, and whose revert brings the deviation back; only a confirmed cause, or an opportunity rooted in one, becomes a proposal row.
 _Avoid_: Root cause, likely cause, suspect
+
+**Case**:
+A finished problem analysis handed to the opportunity analyst: its state thread, logbook and confirmed causes, with the small-fix bar's numbers.
+_Avoid_: Ticket, incident, handoff
+
+**Opportunity**:
+A proposal row the opportunity analyst found in a case, of one kind: fix, further, latent or extension.
+_Avoid_: Idea, improvement, suggestion
+
+**Rung**:
+One step of "a bit further" past a case's chosen fix, with its own added cost in slices and the gain it buys.
+_Avoid_: Phase, stretch goal
+
+**Latent gain**:
+Another instance of a case's confirmed weakness elsewhere in the system, found by search rather than by accident and sized by a measurement or a count of sites.
+_Avoid_: Hidden bug, tech debt
 
 **Procedure**:
 The QA agent's walkthrough item for the whole feature, the user's ticket before Gate 2: a look for taste at what QA left running, UI first, with its machine checks in a table under the steps.
