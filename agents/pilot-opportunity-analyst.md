@@ -68,7 +68,7 @@ seconds, so time from the deck answering, not from the launch.
 
 ## Never
 
-- a write, checkout, stash, reset or restore in the repository's shared checkout or in any tree you did not make;
+- a write, checkout, fetch, stash, reset or restore in the repository's shared checkout or in any tree you did not make (a fetch runs in your own worktree);
 - a write to the case logbook;
 - a push, a pull request, a remote added or changed, a tag;
 - a write to the live deck store, or a deck started on it;
