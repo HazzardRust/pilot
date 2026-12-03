@@ -207,6 +207,7 @@ test('inside code the title stays plain', () => {
   assert.equal(as('run `itm_0123456789ab`'), 'run `Title`', 'a code span');
   assert.equal(as('a ``x ` itm_0123456789ab`` b'), 'a ``x ` Title`` b', 'a span closed by its own run length');
   assert.equal(as('a `` itm_0123456789ab ` b'), 'a `` [Title](/thread/itm_0123456789ab) ` b', 'unequal runs are no span');
+  assert.equal(as('`a\n\nitm_0123456789ab`'), '`a\n\n[Title](/thread/itm_0123456789ab)`', 'a span stops at a blank line');
   assert.equal(as('~~~\nitm_0123456789ab\n~~~\nitm_0123456789ab'), '~~~\nTitle\n~~~\n[Title](/thread/itm_0123456789ab)', 'a tilde fence');
   assert.equal(as('```\nitm_0123456789ab'), '```\nTitle', 'an unclosed fence runs to the end');
   assert.equal(as('para\n\n    itm_0123456789ab'), 'para\n\n    Title', 'an indented block');
