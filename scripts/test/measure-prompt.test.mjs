@@ -223,13 +223,14 @@ test('the command prints the table, and --json prints the rows', (t) => {
 // opportunity-analyst QA fix (2026-12-03) raised it from 12647.25 to the measured 12654 (spec 3; R1): the brief gives the opportunity analyst a logbook path of its own in the scratchpad, 6.75.
 // author-passthrough S2 (2026-12-03) raised it from 12654 to the measured 12712.5 (spec 2; L3, L4, A1): the line naming `author: "pilot:pilot"`, 12, and the AUTHOR description on its six deck tools, 46.5, measured from 12469.25, 57.75.
 // process-records S1 (2026-12-04) raised it from 12712.5 to the measured 12718 (spec 1): the `qa` field on deck_status, `{branch, worktree, url, dir?, pid?, command?}`, 5.5 over the old pin, after the description was cut to the field list from 12744.25.
+// process-records S3 (2026-12-04) raised it from 12718 to the measured 12730 (spec 5; A1): the QA-on-demand clause sends a resumed QA's `qa refs:` line to `deck_status` `qa`, 12.
 test('the pilot pin holds at its new number', async (t) => {
   const home = fs.mkdtempSync(path.join(os.tmpdir(), 'pilot-share-'));
   t.after(() => fs.rmSync(home, { recursive: true, force: true }));
   const rows = await measure({ root: ROOT, home });
   const pilot = rows.find((row) => row.agent === 'pilot');
   const own = (pilot.definition + pilot.skills + pilot.tools) / 4;
-  assert.ok(own <= 12718, `pilot's own share is ${own} tokens, over its 12718`);
+  assert.ok(own <= 12730, `pilot's own share is ${own} tokens, over its 12730`);
 });
 
 // research-first S1 raised the explorer's from 2209 to the measured 2409 (L5): `## A research brief` cost 200.5 (2208.5 to 2409), 41 of it the security-review sentence on fetched pages and queries.

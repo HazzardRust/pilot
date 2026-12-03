@@ -78,12 +78,13 @@ test('browser QA drops Core Web Vitals and the breakpoint sweep as standing chec
 // prune-worktrees S6 (2026-11-27) raised it from 5293.25 to the measured 5314 (spec 3, 5; L1, A1): the qa tree by `pilot worktrees add --run`, its teardown and the shell rule by `pilot worktrees remove`, 20.75, measured on top of pr-overview's `## Overview` clause.
 // author-passthrough S2 (2026-12-03) raised it from 5314 to the measured 5357 (spec 2; L3, L4, A1): the line naming `author: "pilot:pilot-qa"`, 12.75, and the AUTHOR description on its four deck tools, 31, measured from 5313.25, 43.
 // process-records S2 (2026-12-03) raised it from 5357 to the measured 5497.5 (spec 1, 2, 3; L2, L3, L4): the paragraph beside the stop rule naming `$!` as the MSYS pid, `/api/health`, `Start-Process -PassThru`, `Get-NetTCPConnection` and `pilot ps`, 108.75, and its security-review clause that a lookup names an owner, not that it is yours, 31.75.
-test('QA\'s own share of its prompt stays at or under 5497.5 tokens, with the checklists loaded on demand', async (t) => {
+// process-records S3 (2026-12-04) raised it from 5497.5 to the measured 5579.5 (spec 5, 6; A1, A3): the `qa refs:` line QA sends once its scratch deck prints, and the resume probe of `/api/health` against the recorded `pid` before it starts one by `command`, 82.
+test('QA\'s own share of its prompt stays at or under 5579.5 tokens, with the checklists loaded on demand', async (t) => {
   const { measure } = await import('../measure-prompt.mjs');
   const home = fs.mkdtempSync(path.join(os.tmpdir(), 'qa-share-'));
   t.after(() => fs.rmSync(home, { recursive: true, force: true }));
   const rows = await measure({ root: ROOT, home });
   const qa = rows.find((row) => row.agent === 'pilot-qa');
   const own = (qa.definition + qa.skills + qa.tools) / 4;
-  assert.ok(own <= 5497.5,`pilot-qa's own share is ${own} tokens`);
+  assert.ok(own <= 5579.5,`pilot-qa's own share is ${own} tokens`);
 });
