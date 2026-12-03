@@ -166,6 +166,42 @@ impl Drop for Scratch {
 /// The client reads its address from the environment, which every test in the one test binary shares.
 pub static ENV: Mutex<()> = Mutex::new(());
 
+/// The deck every test reaches unless it names its own: a store dir no deck runs from and port 9,
+/// where nothing listens. Unset, `Client::from_env` falls back to the user's live deck on 4321, so a
+/// test that presses without a scratch deck would post there and write the user's speed log.
+const NO_DECK_PORT: &str = "9";
+
+fn no_deck_dir() -> PathBuf {
+    std::env::temp_dir().join(format!("pilot-rune-no-deck-{}", std::process::id()))
+}
+
+/// Points the environment back at no deck, where a test that set its own deck leaves it.
+pub fn reset_deck_env() {
+    // SAFETY: called before `main` by `ISOLATE`, or by a test holding `ENV` or its own scratch dir.
+    unsafe {
+        std::env::set_var("PILOT_DECK_DIR", no_deck_dir());
+        std::env::set_var("PILOT_DECK_PORT", NO_DECK_PORT);
+    }
+}
+
+extern "C" fn isolate() {
+    reset_deck_env();
+}
+
+/// Runs `isolate` before the test harness's `main`, so no test, whichever runs first, can see an unset
+/// deck address: the platform's own pre-main initialiser table, as the `ctor` crate fills it.
+#[used]
+#[cfg_attr(windows, unsafe(link_section = ".CRT$XCU"))]
+#[cfg_attr(
+    any(target_os = "linux", target_os = "android", target_os = "freebsd"),
+    unsafe(link_section = ".init_array")
+)]
+#[cfg_attr(
+    target_vendor = "apple",
+    unsafe(link_section = "__DATA,__mod_init_func")
+)]
+static ISOLATE: extern "C" fn() = isolate;
+
 /// A Rune client on `deck`, read from the environment as the window reads it.
 pub fn client_for(deck: &Scratch) -> Client {
     client_on(deck, deck.port)
@@ -185,7 +221,7 @@ pub fn client_on(deck: &Scratch, port: u16) -> Client {
             .for_each(|(name, value)| std::env::set_var(name, value))
     };
     let made = Client::from_env();
-    unsafe { vars.iter().for_each(|(name, _)| std::env::remove_var(name)) };
+    reset_deck_env();
     made.expect("a loopback client")
 }
 
@@ -205,7 +241,7 @@ pub fn live_window(deck: &Scratch) -> Runtime<State> {
                 .for_each(|(name, value)| std::env::set_var(name, value))
         };
         let made = app::app().headless_runtime((1280.0, 800.0), Env::new(true, 1.0));
-        unsafe { vars.iter().for_each(|(name, _)| std::env::remove_var(name)) };
+        reset_deck_env();
         made
     };
     rt.frame(0.0);

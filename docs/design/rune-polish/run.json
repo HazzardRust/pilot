@@ -1,0 +1,556 @@
+{
+  "slug": "rune-polish",
+  "feature": "Rune polish",
+  "ticket": "itm_3dddd587846b",
+  "branch": "feat/rune-polish",
+  "base": "hazzardrust-pilot",
+  "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-rune-polish",
+  "artefact": "docs/design/rune-polish/architecture.md",
+  "slices": [
+    {
+      "slice": "S1",
+      "state": "integrated",
+      "branch": "feat/rune-polish-s1",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-rune-polish-s1"
+    },
+    {
+      "slice": "S2",
+      "state": "integrated",
+      "branch": "feat/rune-polish-s2",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-rune-polish-s2"
+    },
+    {
+      "slice": "S3",
+      "state": "integrated",
+      "branch": "feat/rune-polish-s3",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-rune-polish-s3"
+    },
+    {
+      "slice": "S4",
+      "state": "integrated at 512327c (checks green)",
+      "after": [
+        "S3"
+      ],
+      "branch": "feat/rune-polish-s4",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-rune-polish-s4"
+    },
+    {
+      "slice": "S5",
+      "state": "integrated",
+      "after": [
+        "S2"
+      ],
+      "branch": "feat/rune-polish-s5",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-rune-polish-s5"
+    },
+    {
+      "slice": "S6",
+      "state": "integrated",
+      "branch": "feat/rune-polish-s6",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-rune-polish-s6"
+    },
+    {
+      "slice": "S7",
+      "state": "integrated",
+      "branch": "feat/rune-polish-s7",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-rune-polish-s7"
+    },
+    {
+      "slice": "S8",
+      "state": "integrated at eb52fe2 (checks green)",
+      "after": [
+        "S5",
+        "S7"
+      ],
+      "branch": "feat/rune-polish-s8",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-rune-polish-s8"
+    },
+    {
+      "slice": "S9",
+      "state": "integrated",
+      "after": [
+        "S6",
+        "S5"
+      ],
+      "branch": "feat/rune-polish-s9",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-rune-polish-s9"
+    },
+    {
+      "slice": "rune-polish",
+      "state": "refused: feat/rune-polish merged red: 5882 pass, 0 fail; log C:\\Users\\jrylk\\.claude\\pilot\\logs\\20261203T052715968Z-feat-rune-polish.log; hazzardrust-pilot not pushed",
+      "after": [
+        "S1",
+        "S2",
+        "S3",
+        "S4",
+        "S5",
+        "S6",
+        "S7",
+        "S8",
+        "S9",
+        "S10",
+        "S11",
+        "S12"
+      ],
+      "branch": "feat/rune-polish"
+    },
+    {
+      "slice": "S10",
+      "state": "integrated at fb2adfc (checks green)",
+      "after": [
+        "S5",
+        "S7"
+      ],
+      "branch": "feat/rune-polish-s10",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-rune-polish-s10"
+    },
+    {
+      "slice": "S11",
+      "state": "integrated at 3344471 (checks green; B3 look to QA)",
+      "after": [
+        "S9"
+      ],
+      "branch": "feat/rune-polish-s11",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-rune-polish-s11"
+    },
+    {
+      "slice": "S12",
+      "state": "integrated (checks green at 0af747a)",
+      "branch": "feat/rune-polish-s12",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-rune-polish-s12"
+    },
+    {
+      "slice": "base merge",
+      "state": "integrated at 5dd349e (checks green)",
+      "after": [
+        "S4"
+      ],
+      "branch": "feat/rune-polish"
+    }
+  ],
+  "findings": [
+    "kept: F1 simplify — delete stripView's items/screen and queueOf import (Rune draws no Items N), -7",
+    "kept: F2 simplify — threadWalk's sameDeck default walks every deck; make it required",
+    "kept: F3 needed — pin titled('`a\\n\\nitm_x`') links the id (candidate pin a)",
+    "kept: F4 simplify — kind-line floors re-count the row by hand; measure the built parts list",
+    "kept: F5 needed — tests for speed-summary.mjs:35-36 rethrow and pilot speed exit 2",
+    "kept: F6 needed — S3 Interface gains probe(id, client)",
+    "kept: N1 — state viewMs stamps the oldest waiting press",
+    "dropped: N2 — a third markdown dialect in thread.mjs; no fix within the limit, recorded",
+    "kept: N3 — drop the unused speedLines export",
+    "kept: N4 — tighten the 1280 code-width assert instead of a 1000 px test (candidate pin b dropped as a new test)",
+    "kept: QA-B1 — healthMs dropped when /api/health has no store field",
+    "kept: QA-B2 — Rune tests POST to the live deck via Client::from_env; isolate every test binary",
+    "kept: QA-L2 — selected tab does not join the body (gap + rule under the band), spec 9",
+    "kept: QA-L4 — tab highlight does not follow the open thread's deck",
+    "kept: QA-L5 — card preview shows a raw item id where the thread view shows its title (spec 12)",
+    "dropped: QA-L3 — tab row wraps by design",
+    "dropped: consider open_link — security-reviewer APPROVE: only /thread/itm_<12hex> or a checked http/https/mailto URL as one argument"
+  ],
+  "humanSteps": [
+    {
+      "text": "Rune you run is an old build (shared checkout c597959e); installed 0.9.13 pins Rune 0.9.12 so `pilot deck` opens the web page. New Rune reaches you via QA's build of the feature tip, or after the release PR carrying the pin is merged and the plugin reinstalled."
+    },
+    {
+      "text": "Stop the scratch deck you started for S11 in pilot-feat-rune-polish-s11 (Ctrl+C in that terminal): the crew could not tie it to your start, so nothing uses it."
+    },
+    {
+      "text": "Rune polish: after landing, reinstall Rune; the installed 0.9.13 build lacks the feature (A8)."
+    }
+  ],
+  "next": "Fresh Gate 2 itm_0e05ad05a4ac posted at a6c9bca (#187; base merged, SPAWN_CEILING 13103; trial clean, checks green); old itm_8154f67ccae6 resolved as superseded. On the press: spawn pilot-lander with itm_0e05ad05a4ac, no other full gate beside it (50 ms timing tests fail under parallel load). Then Findings: on its closing report.",
+  "updatedAt": "2026-12-03T06:58:15.153Z",
+  "friction": [
+    {
+      "agent": "architect",
+      "what": "no way to snap a thread from its top: stick_bottom keeps --snap at the end",
+      "evidence": "kind-line/nav overlap inferred from thread.rs:197-222, not seen"
+    },
+    {
+      "agent": "architect",
+      "what": "deck_post refusal for a missing Research: line",
+      "evidence": "one round of 3 posts"
+    },
+    {
+      "agent": "architect",
+      "what": "gate1 post refused once for not naming every A-line with its verdict; architect ran past its context advisory and ended before verdicts arrived",
+      "evidence": "rune-polish hand-backs"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "slice B3 named today's origin/main, which had since gained the 0.9.13 pin; the gate-workflow test pins every step and was not in the slice's files; Git Bash rewrote origin/main:path without MSYS_NO_PATHCONV=1",
+      "evidence": "origin/main 3b5b6cc7 exits 0; 635 pass 1 fail on the first gate run",
+      "size": 7
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "the shared rune-target locks the deck test exe while another slice's test binary runs; pilot worktrees add exited 1 'found 2 new trees, not one; the tree, if added, is untagged' with parallel adds",
+      "evidence": "LNK1104 on deck-8a6d5f545bd79372.exe while PID 5188 ran it, twice; finished in a private rune-target-s2",
+      "size": 6
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "a fresh worktree has no node_modules, so 3 facades tests fail as if regressed; the 800-line bar on items.mjs and the facades name list trip on any new export and show only in a full run",
+      "evidence": "Cannot find package '@modelcontextprotocol/sdk'; items.mjs has 804 lines; items' names are unchanged",
+      "size": 9
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "pilot worktrees add exits 1 and leaves the tree untagged when two slices add at once; the session scratchpad is shared by parallel slices, so log files vanish; Start-Process with redirected output loses the exit code",
+      "evidence": "'found 2 new trees, not one; the tree, if added, is untagged'; green.log vanished; EXIT printed empty",
+      "size": 1
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "a new deck module fails the deck README lint, and the slice's owned files did not include deck/README.md; architecture.md:63 summarise shape differs from the slice Interface",
+      "evidence": "first gate 603 pass, 1 fail on 'every deck module is listed'",
+      "size": 1
+    },
+    {
+      "kind": "drain",
+      "what": "CI on d50feb2: macOS build cancelled at 15 min with no step run (no runner), and Windows gate red on deck/test/view-pool-failure.test.mjs 'a hung worker is cut off at the timeout' (437 ms), a timing flake in a file S1 does not touch; both rerun",
+      "size": 2
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "S5 ran past its context notice at 228k; a reused CARGO_TARGET_DIR served stale test binaries; a fresh worktree needed npm ci before the Rune suite",
+      "evidence": "identical panics at thread.rs:500 / nav.rs:427 until sources were touched; 86 ERR_MODULE_NOT_FOUND",
+      "size": 2
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "a focused text field skips its ancestors' on_key (stated only in rune keys.rs:271); a fresh worktree has no node_modules for the scratch daemon; a `--` in PowerShell -File args is dropped, mangling clippy's -D warnings",
+      "evidence": "Escape test red twice; ERR_MODULE_NOT_FOUND; 'multiple input filenames provided'",
+      "size": 4
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "seeding a scratch deck by hand through /api/tool hits four refusals in turn (dir, ticket body shape, Research: line, ticket repo), each found only by posting; S5's B3 pin fixture has no side panes and code D3, so it passed while the real 800 px window overlaps",
+      "evidence": "four 400 answers before the seed took; kind-800.png",
+      "size": 6
+    },
+    {
+      "kind": "drain",
+      "what": "Rune release macOS build job cancelled at 15:00 with zero steps on two feat tips in a row (no macOS runner); each costs a rerun and ~20 min before the next integration",
+      "size": 20
+    },
+    {
+      "kind": "drain",
+      "what": "pilot integrate of S3 fell back to the full suite (selection 34048 chars of argv, over 24000), ~12 min",
+      "size": 12
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "pilot worktrees add raced a parallel add again: S8's tree created but untagged (exit 1); S8 B2 as worded (zero bottom border) is untestable because ElementInfo exposes no border widths, so the pin scans tabs.rs source",
+      "evidence": "'found 2 new trees, not one; the tree, if added, is untagged'",
+      "size": 1
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "a shared CARGO_TARGET_DIR reported the after build fresh, so before and after snaps came from one binary; `node bin/pilot.mjs deck --help` started the user's live deck; S10's slice file named the side area, but each pane clips its own head",
+      "evidence": "identical sha256 for both exes; 'The deck is up at http://127.0.0.1:4321'",
+      "size": 1
+    },
+    {
+      "kind": "drain",
+      "what": "Rune release macOS build cancelled at 15:00 with zero steps on ffb6777 twice more (attempts 1 and 2, no macOS runner); every integration waits on it",
+      "size": 30
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "running the JS suite beside cargo test made two scratch-deck stops fail; an unconditional on_link would have disabled rune-kit's markdown cache; the slice's escape rule covered only [ ] \\ and missed ids inside written markdown (links, fences, ref-defs), which the reviewer blocked on",
+      "evidence": "support/mod.rs:91 'pid ... is not a scratch deck', both pass alone; ~90 of S9's 240 lines were the fence/link walk",
+      "size": 2
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "a docs push to feat/rune-polish while checks ran on the integration tip cancelled that tip's Gate and Rune release runs (concurrency cancel-in-progress), costing a full CI cycle",
+      "evidence": "runs 46986190886 and 46986191021 on 4cc0b4e cancelled at the f1291d8 push",
+      "size": 1
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "a 20-run suite loop blocks Bash ~3 min; npm ci and worktree creation get moved to the background",
+      "evidence": "S12 report",
+      "size": 1
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "the classifier denied starting a scratch deck (`PILOT_DECK_NO_START=1 node bin/pilot.mjs deck --scratch`) for S11's B3 look, so the look waits for QA",
+      "evidence": "Reason: [Destructive or Unwanted Actions]",
+      "size": 1
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "Rune's flex cannot make one item give way before another (El.style is pub(crate), grow() forces basis 0, auto min-width is the full text), so S11 reads the last layout width to set floors; the S5 look's ~235 pt and 'cutting the code is enough' were never measured before Gate 1",
+      "evidence": "kind measured 1132 pt in an 800 window; 229 pt left vs ~310 needed",
+      "size": 8
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "a scratch deck started by someone else cannot be found: the registry %TEMP%/pilot-scratch-<pid>.json holds only pid, port and dir, with 40+ stale files and parallel sessions",
+      "evidence": "deck/scratch.mjs:30; four files 23:36-23:43, none tied to the user's start",
+      "size": 1
+    },
+    {
+      "agent": "implementer",
+      "what": "a scratch deck started by someone else cannot be found: registry holds only pid, port, dir",
+      "evidence": "deck/scratch.mjs:30; 40+ stale %TEMP%/pilot-scratch-<pid>.json files; S11 B3 look blocked a second time"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "pilot integrate stops on a base conflict and leaves no hint of the hunk; a one-line keep-both conflict in deck/health.mjs (store + notices) cost a fix-brief spawn",
+      "evidence": "NOT integrated feat/rune-polish-s8: taking base hazzardrust-pilot stopped; merge 5dd349e",
+      "size": 4
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "pilot test ran past the 180 s foreground limit and moved to the background",
+      "evidence": "3.16 min run",
+      "size": 1
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "S10's gate omitted cargo fmt --check, so integrate went red on formatting only and cost a fix-brief spawn; a cold private target dir costs ~5 min of clippy+test build",
+      "evidence": "integrate log 20261203T005729966Z: Diff in layout.rs:351, nav.rs:474; Finished in 2m 37s",
+      "size": 8
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "node bin/pilot.mjs worktrees add from the shared checkout fails with no node_modules there",
+      "evidence": "ERR_MODULE_NOT_FOUND; used the installed pilot",
+      "size": 1
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "Rune unit tests post to the user's live deck unless PILOT_DECK_DIR/PILOT_DECK_PORT are set per run; Chrome DevTools MCP not loaded, so HTML checked by HTTP; the taskbar icon cannot be seen headless",
+      "evidence": "6 rows in ~/.claude/pilot/rune-speed.jsonl at 01:36/01:40Z from another agent's cargo test",
+      "size": 3
+    },
+    {
+      "agent": "pilot-fundamentalist",
+      "what": "the evidence runner has no deck/rune sub-crate cell, so ~1700 changed Rust lines got no coverage/mutation/complexity evidence; stryker and eslint were refused by the classifier; npm test ran cargo test unisolated against the live deck",
+      "evidence": "gate log: home store changed: deck.json; live deck 15756 up",
+      "size": 3
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "pilot test --since ran the full suite (argv over 24000, gate.yml changed); deck_post ticket shape and deck_reply text found by trial; a windowed debug Rune cannot show the taskbar icon without screenshotting the desktop",
+      "evidence": "15.4 min; three 400s",
+      "size": 16
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "kept finding lines N1 and N4 were ambiguous (N4 named a 1000 px pin never built), costing two round trips; pilot test prints nothing until it ends",
+      "evidence": "fix round questions; ~9 min silent log, 4 extra waits",
+      "size": 2
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "a cold Rune build in a private CARGO_TARGET_DIR ran ~10 min before the first test",
+      "evidence": "fix round report",
+      "size": 10
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "`pilot deck --help` opens the deck instead of printing help; scratch decks died silently while pilot test ran",
+      "evidence": "bin/pilot.mjs falls through to openDeck; scratch 19504 and 6036 gone, deck.log ends at 'leashed to pid 12820'",
+      "size": 3
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "deck_post walkthrough shape found by trial; a surface:true plan with no Reference: lines still needs a Differences question",
+      "evidence": "three refusals: sha, missing Differences question, Research line",
+      "size": 3
+    },
+    {
+      "agent": "lander",
+      "what": "landing red with 0 failing tests: spawn ceiling 6 over; the 'NOT landed' line names no reason when no test fails",
+      "evidence": "gate.mjs:105, :271; log 20261203T052715968Z-feat-rune-polish.log"
+    },
+    {
+      "kind": "drain",
+      "what": "rune-polish S12 added a spawning test without the dated re-pin every earlier feature made; found only at the landing, after Gate 2 was signed",
+      "size": 1
+    },
+    {
+      "agent": "implementer",
+      "what": "fresh worktree had no node_modules; two gate runs printed only 'run npm ci'",
+      "evidence": "fix/rune-polish-pins"
+    },
+    {
+      "agent": "implementer",
+      "what": "a 3-line gate.mjs change reran the full suite as its selection (10.4 min) on top of the 8 min measuring run; one Rust test red under load in the measuring run (act_thread::a_refusal_comes_back_with_its_reason), not rerun alone",
+      "evidence": "implementer report"
+    },
+    {
+      "agent": "problem-analyst",
+      "what": "made-up transcripts re-issue a call only when the brief names it exactly; 24 of 78 sessions unusable; hit the 225k advisory",
+      "evidence": "strategy 1 hand-back, itm_10a3455b3bb9"
+    }
+  ],
+  "tests": [
+    {
+      "where": "integrate",
+      "branch": "feat/rune-polish",
+      "sha": "6fca4918dfdc2cd52de337a6dcab5e043d8bdbed",
+      "scope": "selected 150 of 723 test files since 2e3cc47",
+      "exit": 0,
+      "minutes": 2.86,
+      "at": "2026-12-02T19:02:07.030Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/rune-polish",
+      "sha": "fef984847f4204c2afe059c400a269264d229f28",
+      "scope": "selected 75 of 723 test files since fef9848",
+      "exit": 0,
+      "minutes": 3.64,
+      "at": "2026-12-02T20:00:26.596Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/rune-polish",
+      "sha": "8235d12223c7cf766571326e3643922813cfff7e",
+      "scope": "full suite: selection is 34048 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 8.35,
+      "at": "2026-12-02T20:30:48.191Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/rune-polish",
+      "sha": "7d3d961be15b0a904ed418b8e963c0c1dd0d8ad5",
+      "scope": "selected 134 of 724 test files since 7d3d961",
+      "exit": 1,
+      "minutes": 3.98,
+      "at": "2026-12-02T20:50:39.773Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/rune-polish",
+      "sha": "7d3d961be15b0a904ed418b8e963c0c1dd0d8ad5",
+      "scope": "selected 75 of 723 test files since 7d3d961",
+      "exit": 0,
+      "minutes": 3.04,
+      "at": "2026-12-02T20:54:18.733Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/rune-polish",
+      "sha": "9510ac0a6a7610783552c12eca75e48a0c4a4bad",
+      "scope": "selected 72 of 723 test files since 9510ac0",
+      "exit": 0,
+      "minutes": 3.26,
+      "at": "2026-12-02T21:15:00.464Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/rune-polish",
+      "sha": "ffb67779b0c32a3489310c20297fb7270ae180be",
+      "scope": "full suite: selection is 45709 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 11.95,
+      "at": "2026-12-02T22:04:49.418Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/rune-polish",
+      "sha": "6094229d87ea2ea2738148624b272167177076fc",
+      "scope": "full suite: selection is 34623 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 8.34,
+      "at": "2026-12-02T22:33:28.012Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/rune-polish",
+      "sha": "0af747aca5218558689e2384523a95daaf5ddcb0",
+      "scope": "full suite: selection is 35718 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 13.99,
+      "at": "2026-12-02T23:54:46.257Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "feat/rune-polish",
+      "sha": "5dd349e8873fec892940ca35124a162605be2f27",
+      "scope": "selected 218 of 734 test files since 512327c; deferred: scripts/gate.mjs changed, scripts/bench-deck.mjs reaches no test, selection is 51252 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 3.16,
+      "at": "2026-12-03T00:19:01.408Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/rune-polish",
+      "sha": "5dd349e8873fec892940ca35124a162605be2f27",
+      "scope": "selected 78 of 734 test files since 5dd349e",
+      "exit": 0,
+      "minutes": 3.76,
+      "at": "2026-12-03T00:43:05.196Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/rune-polish",
+      "sha": "eb52fe2663dececb29428cb5bec7d1db29ddc5e7",
+      "scope": "selected 75 of 734 test files since eb52fe2",
+      "exit": 1,
+      "minutes": 2,
+      "at": "2026-12-03T00:59:30.153Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/rune-polish",
+      "sha": "eb52fe2663dececb29428cb5bec7d1db29ddc5e7",
+      "scope": "selected 75 of 734 test files since eb52fe2",
+      "exit": 0,
+      "minutes": 4.02,
+      "at": "2026-12-03T01:04:11.943Z"
+    },
+    {
+      "where": "qa",
+      "branch": "qa/rune-polish",
+      "sha": "fb2adfcf6d52d46af8aff57f32fcefc1ae133633",
+      "scope": "full suite: selection is 50901 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 15.39,
+      "at": "2026-12-03T01:40:50.565Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "fix/rune-polish",
+      "sha": "93ffdab79980c0270a93a2ab31a9368532a49d0d",
+      "scope": "full suite: selection is 34566 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 9.47,
+      "at": "2026-12-03T03:41:19.454Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/rune-polish",
+      "sha": "e6d7337b171a05c17adabd7553ef1acdcef9c2da",
+      "scope": "full suite: selection is 43757 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 10.7,
+      "at": "2026-12-03T03:53:59.824Z"
+    },
+    {
+      "where": "qa",
+      "branch": "qa/rune-polish",
+      "sha": "8c419a4d28fff0a7e46668c476c17f21663ca867",
+      "scope": "full suite: selection is 51069 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 12.53,
+      "at": "2026-12-03T04:07:42.802Z"
+    },
+    {
+      "where": "land",
+      "branch": "feat/rune-polish",
+      "sha": "232be4affa3989d7c7fc1ba5b9814ce8af92d824",
+      "scope": null,
+      "exit": 1,
+      "minutes": 14.19,
+      "at": "2026-12-03T05:41:27.283Z"
+    }
+  ]
+}

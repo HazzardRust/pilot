@@ -473,6 +473,9 @@ export function chosenOf(item) {
   return users.map((message) => pressOf(message.text)).findLast((option) => option !== null) ?? null;
 }
 
+/** The press that locks a thread's options: a verdict's (gate, signoff), else `chosenOf` only while the user spoke last (rune-polish spec 15). */
+export const pressLock = (item) => (GATED_KINDS.includes(item?.kind) || lastSaid(item)?.from === 'user' ? chosenOf(item) : null);
+
 /**
  * How many times the pilot has written on this thread: the item itself, and
  * every message it has added since. One, for a thread nobody has replied to.

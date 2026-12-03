@@ -57,7 +57,7 @@ test("a ticket's detail joins its thread, plan and report", (t) => {
   assert.equal(detail.kind, 'tickets');
   assert.deepEqual(detail.fields.map((field) => field.label), ['Repository', 'State', 'Closed']);
   assert.deepEqual(detail.replies.map((reply) => reply.who), ['you', 'architect']);
-  assert.equal(detail.replies[1].body, 'Signed, see Plan for the joined ticket.', 'an id reads as its title');
+  assert.equal(detail.replies[1].body, `Signed, see [Plan for the joined ticket](/thread/${gate1.id}).`, 'an id reads as a link titled');
   assert.match(detail.replies[0].at, /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/, 'a local stamp');
   assert.deepEqual(detail.plan, [
     { label: 'Artefact', value: PLAN.artefact },

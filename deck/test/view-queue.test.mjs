@@ -46,6 +46,15 @@ test('the queue is the page\'s queue', (t) => {
   }
 });
 
+test('a card\'s preview titles an item id as the thread view does (QA-L5)', (t) => {
+  tempDeck(t);
+  registerRun({ repo: ALPHA, pid: process.pid });
+  const named = ask('Which port?', ALPHA);
+  ask('Second', ALPHA, { body: `follows ${named.id}` });
+  const card = queueView(readDeck(), { run: ALPHA }).cards.find((each) => each.title === 'Second');
+  assert.equal(card.excerpt, `follows [Which port\\?](/thread/${named.id})`);
+});
+
 test('labels come from the server', (t) => {
   tempDeck(t);
   registerRun({ repo: ALPHA, pid: process.pid });

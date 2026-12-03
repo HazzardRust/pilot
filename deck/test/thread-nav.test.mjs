@@ -3,8 +3,8 @@
  *
  * The title moves to the top-left over the rail, the way back takes its place
  * at the start of the header, the kind line loses its "on", and the header's
- * centre is `‹ D3 ›`: the thread's deck, between two arrows that walk every
- * deck's open threads in the overview's own order. A chat is never a step,
+ * centre is `‹ D3 ›`: the thread's deck, between two arrows that walk that
+ * deck's open threads in the overview's own order (one deck's, rune-polish S6). A chat is never a step,
  * because it is never in the overview's queue (L6), and there is no wrap.
  *
  * All of it is a claim about bytes the renderer returns, so it is proven here
@@ -142,7 +142,7 @@ test('a thread off the queue (settled) steps back to the queue\'s last and on to
   assert.deepEqual(stepsOf(page(settled, [settled])), { prev: null, code: steps.code, next: null }, 'an empty queue has nowhere to go');
 });
 
-test("the walk crosses decks in the overview's order, and the code names each thread's own deck (L20)", () => {
+test("the walk stays in the thread's own deck, in the overview's order, and the code names that deck (L20)", () => {
   const a = anItem({ title: 'D1 first' });
   const b = anItem({ title: 'D2 first', repo: THEIRS });
   const c = anItem({ title: 'D1 second' });
@@ -154,19 +154,19 @@ test("the walk crosses decks in the overview's order, and the code names each th
   const order = [...overview.matchAll(/<h2><a href="([^"]+)">/g)].map((match) => match[1]);
   assert.deepEqual(order, items.map(threadHref), 'the overview lists the four in this order');
 
-  const walked = [];
-  let at = a;
-  while (at) {
-    const steps = stepsOf(page(at, items));
-    walked.push([threadHref(at), steps.code.text]);
-    at = items.find((item) => threadHref(item) === steps.next);
-  }
-  assert.deepEqual(walked, [
-    [threadHref(a), 'D1'],
-    [threadHref(b), 'D2'],
-    [threadHref(c), 'D1'],
-    [threadHref(d), 'D2'],
-  ]);
+  // The arrows stay in the thread's own deck (rune-polish spec 6): each walk is its deck's, in the overview's order.
+  const walkFrom = (start) => {
+    const walked = [];
+    let at = start;
+    while (at) {
+      const steps = stepsOf(page(at, items));
+      walked.push([threadHref(at), steps.code.text]);
+      at = items.find((item) => threadHref(item) === steps.next);
+    }
+    return walked;
+  };
+  assert.deepEqual(walkFrom(a), [[threadHref(a), 'D1'], [threadHref(c), 'D1']]);
+  assert.deepEqual(walkFrom(b), [[threadHref(b), 'D2'], [threadHref(d), 'D2']]);
 });
 
 test("the code is the deck's tab link, and the tab's label is that code and the name (L20)", () => {
@@ -214,7 +214,7 @@ test('an unnumbered deck shows its name, and a thread with no deck shows the arr
   const orphan = anItem({ repo: undefined });
 
   assert.equal(stepsOf(page(item, [item, orphan], RUNS, {})).code.text, 'pilot');
-  assert.deepEqual(stepsOf(page(orphan, [item, orphan])), { prev: threadHref(item), code: null, next: null });
+  assert.deepEqual(stepsOf(page(orphan, [item, orphan])), { prev: null, code: null, next: null }, 'a thread of no deck walks alone');
 });
 
 test('the header: the arrow first, the nav live, the title in the top-left box on every page (L19, A8)', () => {

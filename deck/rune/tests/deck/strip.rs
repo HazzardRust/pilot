@@ -1,6 +1,7 @@
-//! rune-deck-ui S17: the right strip. Its controls are the view's, Create checks the name as the
-//! daemon does before Next, the toggle sets the query, and a create opens the new thread. Every press
-//! that posts runs against a scratch daemon, never 4321, and that daemon refuses Start before a spawn.
+//! rune-deck-ui S17, rune-polish S7: the strip's controls, held in the ⋯ menu at the tab row's right
+//! end. Its controls are the view's, Create checks the name as the daemon does before Next, the
+//! toggle sets the query, and a create opens the new thread. Every press that posts runs against a
+//! scratch daemon, never 4321, and that daemon refuses Start before a spawn.
 
 use crate::support;
 
@@ -12,7 +13,7 @@ use pilot_deck::act_deck::DeckAction;
 use pilot_deck::app::{self, State};
 use pilot_deck::client::{Error, View};
 use pilot_deck::regions::strip::{self, Local};
-use rune::{Env, Runtime, TextEdit};
+use rune::{Env, Key, KeyEvent, Mods, Runtime, TextEdit};
 use serde_json::{Value, json};
 
 /// archive-page S16 (spec 10): the strip carries Items alone; Archive is the left bar's.
@@ -21,11 +22,7 @@ fn the_strip_has_no_archive_button() {
     // A view that still carried the old `archive` key must draw no button for it.
     let mut strip = ended_tab();
     strip["archive"] = json!({ "here": false });
-    let state = State {
-        view: view_with(strip),
-        ..State::default()
-    };
-    let rt = frame(state);
+    let rt = frame(opened(view_with(strip)));
     assert!(rt.find("strip-archive").is_none());
     assert!(!texts(&rt).iter().any(|t| t == "Archive"));
 }
@@ -35,6 +32,105 @@ fn view_with(strip: Value) -> View {
         screen: "home".into(),
         seq: 99,
         regions: [("strip".to_string(), strip)].into_iter().collect(),
+    }
+}
+
+/// A window showing `view` with the ⋯ menu open.
+fn opened(view: View) -> State {
+    let mut state = State {
+        view,
+        ..State::default()
+    };
+    state.regions.strip.open = true;
+    state
+}
+
+fn key(rt: &mut Runtime<State>, key: Key) {
+    rt.key(KeyEvent {
+        key,
+        mods: Mods::default(),
+    });
+    rt.frame(1.0);
+}
+
+/// The centre's width at 1280 with the old right column beside it, measured on rune-polish's base.
+const CENTRE_ON_THE_BASE: f32 = 715.0;
+
+/// rune-polish S7 (spec 7): the window has no right column; the centre takes its 144 px and the gap.
+#[test]
+fn the_window_has_no_right_column() {
+    let rt = frame(State {
+        view: view_with(ended_tab()),
+        ..State::default()
+    });
+    let centre = drawn_at(&rt, "centre").rect;
+    assert_eq!(centre[2], CENTRE_ON_THE_BASE + 168.0, "the centre at 1280");
+    assert!(rt.find("strip").is_none(), "a closed menu draws no strip");
+    assert!(rt.find("strip-toggle").is_none());
+}
+
+/// rune-polish S7 (spec 7): ⋯ opens the strip's controls; Escape backs out of Create first, then
+/// closes the menu; a press outside closes it too.
+#[test]
+fn the_menu_toggle_opens_the_menu_and_escape_or_a_press_outside_closes_it() {
+    let mut rt = frame(State {
+        view: view_with(ended_tab()),
+        ..State::default()
+    });
+    let menu = ["strip-toggle", "strip-create", "strip-alerts"];
+
+    press(&mut rt, "menu-toggle");
+    for key in menu {
+        assert!(rt.find(key).is_some(), "⋯ shows no {key}");
+    }
+    let toggle = drawn_at(&rt, "menu-toggle");
+    assert_eq!(toggle.role, "button");
+
+    press(&mut rt, "strip-create");
+    assert!(rt.find("strip-name").is_some(), "Create asks for a name");
+    key(&mut rt, Key::Escape);
+    assert!(rt.find("strip-name").is_none(), "Escape takes Create back");
+    assert!(
+        rt.find("strip-create").is_some(),
+        "and leaves the menu open"
+    );
+    key(&mut rt, Key::Escape);
+    for key in menu {
+        assert!(rt.find(key).is_none(), "Escape left {key} showing");
+    }
+    assert!(!rt.state.regions.strip.open);
+
+    press(&mut rt, "menu-toggle");
+    assert!(rt.find("strip-create").is_some());
+    let [x, y, w, h] = drawn_at(&rt, "centre").rect;
+    let (x, y) = (x + w / 3.0, y + h - 8.0);
+    rt.pointer_move(x, y);
+    rt.pointer_down(x, y);
+    rt.pointer_up(x, y);
+    rt.frame(1.0);
+    assert!(
+        rt.find("strip-create").is_none(),
+        "a press outside closes it"
+    );
+}
+
+/// rune-polish S7 (spec 8, A7): no Items control on home or thread, whatever the view carries.
+#[test]
+fn items_n_is_gone() {
+    for screen in ["home", "thread"] {
+        let mut strip = ended_tab();
+        strip["items"] = json!({ "count": 3, "here": false });
+        let mut view = view_with(strip);
+        view.screen = screen.into();
+        let mut state = opened(view);
+        state.query.screen = screen.into();
+        let rt = frame(state);
+        assert!(rt.find("strip-create").is_some(), "the menu is open");
+        assert!(rt.find("strip-items").is_none(), "{screen} draws Items");
+        assert!(
+            !texts(&rt).iter().any(|t| t.starts_with("Items")),
+            "{screen}"
+        );
     }
 }
 
@@ -75,6 +171,7 @@ fn press(rt: &mut Runtime<State>, key: &str) {
 
 fn naming(words: &str) -> Local {
     Local {
+        open: true,
         naming: Some(TextEdit::new(words)),
         ..Local::default()
     }
@@ -82,19 +179,13 @@ fn naming(words: &str) -> Local {
 
 #[test]
 fn the_strip_draws_the_views_controls() {
-    let shown = texts(&frame(State {
-        view: view_with(ended_tab()),
-        ..State::default()
-    }));
+    let shown = texts(&frame(opened(view_with(ended_tab()))));
 
     for want in ["Open", "Create", "Start", "Close", "Weekly alerts on"] {
         assert!(shown.iter().any(|t| t == want), "no {want:?} in {shown:?}");
     }
     let live = json!({ "all": true, "tab": { "repo": "C:/work/live", "code": "D1" }, "create": {}, "close": false, "alerts": { "weekly": false } });
-    let shown = texts(&frame(State {
-        view: view_with(live),
-        ..State::default()
-    }));
+    let shown = texts(&frame(opened(view_with(live))));
     assert!(shown.iter().any(|t| t == "All"), "{shown:?}");
     assert!(shown.iter().any(|t| t == "Weekly alerts off"), "{shown:?}");
     assert!(
@@ -132,10 +223,7 @@ fn create_checks_the_name_before_next() {
 
 #[test]
 fn next_pressed_on_a_bad_name_stays_on_the_name() {
-    let mut rt = frame(State {
-        view: view_with(ended_tab()),
-        ..State::default()
-    });
+    let mut rt = frame(opened(view_with(ended_tab())));
     press(&mut rt, "strip-create");
     rt.update(|s, _| {
         s.regions.strip.naming = Some(TextEdit::new("no/slashes"));
@@ -156,66 +244,20 @@ fn the_toggle_flips_the_scope() {
         ..State::default()
     });
 
+    press(&mut rt, "menu-toggle");
     press(&mut rt, "strip-toggle");
 
     let mut all = false;
     rt.update(|s, _| all = s.query.all);
     assert!(all, "Open pressed lists everything");
+    assert!(
+        rt.find("strip-toggle").is_none(),
+        "the choice closes the menu"
+    );
+    press(&mut rt, "menu-toggle");
     press(&mut rt, "strip-toggle");
     rt.update(|s, _| all = s.query.all);
     assert!(!all, "and pressed again, the queue alone");
-}
-
-#[test]
-fn the_items_link_opens_the_items_page_and_back_returns_home() {
-    let older = frame(State {
-        view: view_with(ended_tab()),
-        ..State::default()
-    });
-    assert!(
-        older.find("strip-items").is_none(),
-        "a view with no items link draws none"
-    );
-    let mut strip = ended_tab();
-    strip["items"] = json!({ "count": 3, "here": false });
-    let mut rt = frame(State {
-        view: view_with(strip.clone()),
-        ..State::default()
-    });
-    rt.update(|s, _| {
-        s.query.run = Some("C:/work/ended".into());
-        s.query.all = true;
-    });
-    assert!(
-        texts(&rt).iter().any(|t| t == "Items 3"),
-        "the link carries the view's count"
-    );
-
-    press(&mut rt, "strip-items");
-
-    let mut query = Default::default();
-    rt.update(|s, _| query = s.query.clone());
-    assert_eq!(query.screen, "items");
-    assert_eq!(query.id, None);
-    // The items page's view, as the live reader brings it.
-    strip["items"]["here"] = json!(true);
-    rt.update(|s, _| s.view = view_with(strip.clone()));
-    rt.frame(0.0);
-    assert!(
-        texts(&rt).iter().any(|t| t == "Back"),
-        "the items page has its way back"
-    );
-
-    press(&mut rt, "strip-items");
-
-    rt.update(|s, _| query = s.query.clone());
-    assert_eq!(query.screen, "home");
-    assert_eq!(
-        query.run.as_deref(),
-        Some("C:/work/ended"),
-        "back to the scope it left"
-    );
-    assert!(query.all, "with the toggle as it was");
 }
 
 #[test]
@@ -236,6 +278,10 @@ fn a_create_posts_what_the_name_checked_and_opens_the_new_thread_once_taken() {
     );
     strip::create(&mut state, "C:/work/ended");
     assert!(state.pending.is_sent("strip-confirm"), "Create is out");
+    assert!(
+        !state.regions.strip.open,
+        "a press that posts closes the menu"
+    );
 
     let taken = Ok(Acted::Taken {
         location: "/thread/itm_0000000000ab".into(),
@@ -255,6 +301,8 @@ fn a_refused_create_keeps_the_name_beside_the_reason() {
     let mut state = State::default();
     state.regions.strip = naming("Fix the kettle");
     state.regions.strip.next();
+    // The Create press closed the menu.
+    state.regions.strip.open = false;
 
     let refused = Ok(Acted::Refused {
         reason: "Create opens a thread on a repository the deck knows".into(),
@@ -263,6 +311,7 @@ fn a_refused_create_keeps_the_name_beside_the_reason() {
 
     assert_eq!(state.query.screen, "home");
     let local = &state.regions.strip;
+    assert!(local.open, "a refusal opens the menu again, so it is read");
     assert_eq!(
         local.naming.as_ref().map(|edit| edit.text.as_str()),
         Some("Fix the kettle")
@@ -304,6 +353,34 @@ fn start_asks_first_and_a_refusal_is_said_in_the_decks_words() {
         state.regions.strip.refused.as_deref(),
         Some("starting a session is turned off")
     );
+    assert!(state.regions.strip.open, "and the menu shows it");
+}
+
+/// rune-polish S7: a Close confirmed closes the menu; an Alerts refusal opens it again to say so,
+/// and an answer to another region's post leaves it shut.
+#[test]
+fn a_confirmed_close_shuts_the_menu_and_a_refused_alerts_reopens_it() {
+    let mut state = State::default();
+    state.regions.strip.open = true;
+    strip::session(&mut state, strip::Ask::Close, "C:/work/ended");
+    assert!(state.regions.strip.open, "the first press only asks");
+    strip::session(&mut state, strip::Ask::Close, "C:/work/ended");
+    assert!(!state.regions.strip.open, "the Confirm posts and closes");
+
+    let refused = Ok(Acted::Refused {
+        reason: "alerts are read-only here".into(),
+    });
+    strip::answered(&mut state, "strip-alerts", &refused);
+    assert!(state.regions.strip.open);
+    assert_eq!(
+        state.regions.strip.refused.as_deref(),
+        Some("alerts are read-only here")
+    );
+
+    // Shut again with those words still kept, another region's answer must not reopen it.
+    state.regions.strip.open = false;
+    strip::answered(&mut state, "add-deck-add", &refused);
+    assert!(!state.regions.strip.open, "another region's refusal");
 }
 
 #[test]
@@ -324,6 +401,8 @@ fn creating_in_the_window_opens_the_scratch_decks_new_thread() {
     state.pending.deck = Some(Arc::new(support::client_for(&deck)));
     let mut rt = frame(state);
 
+    // rune-polish S7 (spec 7, L5): the same Create, reached through ⋯.
+    press(&mut rt, "menu-toggle");
     press(&mut rt, "strip-create");
     rt.update(|s, _| s.regions.strip.naming = Some(TextEdit::new("Try the strip")));
     rt.frame(0.0);
@@ -371,10 +450,7 @@ fn hover_of(rt: &mut Runtime<State>, key: &str) -> (f32, rune::Cursor) {
 
 #[test]
 fn strip_look() {
-    let mut rt = frame(State {
-        view: view_with(ended_tab()),
-        ..State::default()
-    });
+    let mut rt = frame(opened(view_with(ended_tab())));
     rt.frame(1.0);
     let keys = [
         "strip-toggle",
@@ -409,10 +485,7 @@ fn strip_look() {
 
 #[test]
 fn a_disabled_strip_button_does_not_hover() {
-    let mut rt = frame(State {
-        view: view_with(ended_tab()),
-        ..State::default()
-    });
+    let mut rt = frame(opened(view_with(ended_tab())));
     press(&mut rt, "strip-create");
     rt.update(|s, _| s.regions.strip.naming = Some(TextEdit::new("no/slashes")));
     rt.frame(1.0);
@@ -431,10 +504,7 @@ fn alerts_switch() {
     for weekly in [true, false] {
         let mut strip = ended_tab();
         strip["alerts"]["weekly"] = json!(weekly);
-        let rt = frame(State {
-            view: view_with(strip),
-            ..State::default()
-        });
+        let rt = frame(opened(view_with(strip)));
         let e = drawn_at(&rt, "strip-alerts");
         assert_eq!(e.role, "switch");
         let tree = rt.accessibility_json().to_string();
@@ -475,10 +545,7 @@ fn alerts_switch() {
 
 #[test]
 fn boxed_buttons_stay_inside_their_box_and_a_disabled_one_is_dimmed() {
-    let mut rt = frame(State {
-        view: view_with(ended_tab()),
-        ..State::default()
-    });
+    let mut rt = frame(opened(view_with(ended_tab())));
     press(&mut rt, "strip-start");
     let inside = |rt: &Runtime<State>, boxed: &str, keys: &[&str]| {
         let b = drawn_at(rt, boxed).rect;

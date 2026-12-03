@@ -7,7 +7,7 @@
 import {
   ASSUME_DEFAULT, CLOSABLE_KINDS, GATED_KINDS, HANDOFF_FAILED, KIND_AUDIT, KIND_CREW_HANDOFF, KIND_HANDOFF, KIND_LESSON,
   KIND_QUESTION, KIND_STEPS, KIND_WALKTHROUGH, NOT_YET, SIGN_OFF, TEACH_ME, askFor, chosenOf, isBlocking, isGate, isKnownKind, isOpen, isRecord,
-  lastSaid,
+  lastSaid, pressLock,
 } from '../items.mjs';
 
 const NONE = { mode: 'none', options: [], dismiss: false };
@@ -21,7 +21,7 @@ const option = (label, confirm, chosen, recommended = false) => ({ label, confir
 /** `renderChoices`: the pilot's answers, a verdict's each confirmed; Assume the default on a blocking thread; Teach me last. */
 function choices(item) {
   const verdict = GATED_KINDS.includes(item.kind);
-  const chosen = chosenOf(item);
+  const chosen = pressLock(item);
   // A signed gate keeps Not yet pressable until its landing is under way; after a Not yet, Sign off stays pressable.
   const withdrawable = isGate(item.kind) && chosen === SIGN_OFF && !['queued', 'running', 'landed', 'refused'].includes(item.landing?.state);
   const reopened = isGate(item.kind) && chosen === NOT_YET;

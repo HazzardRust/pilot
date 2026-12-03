@@ -210,6 +210,7 @@ struct Alpha {
 #[serde(deny_unknown_fields)]
 struct RawRoles {
     surface: Pair,
+    tab_band: Pair,
     primary: String,
     accent: String,
     error: String,
@@ -296,6 +297,9 @@ pub struct Roles {
     pub surface: Color,
     /// Text on it.
     pub on_surface: Color,
+    /// The band the header's tabs sit on: lighter than the page in dark, darker in light, so the
+    /// selected tab, in the page's colour, rises from it (rune-polish S8).
+    pub tab_band: Color,
     pub primary: Color,
     pub accent: Color,
     pub error: Color,
@@ -320,6 +324,7 @@ pub fn roles(dark: bool) -> Roles {
     Roles {
         surface: r.surface.pick(dark),
         on_surface,
+        tab_band: r.tab_band.pick(dark),
         primary,
         accent: named(&r.accent),
         error: named(&r.error),
@@ -379,8 +384,17 @@ pub fn pressed_ink(dark: bool) -> Color {
     roles(dark).surface
 }
 
+/// The room a pill keeps clear inside any clip (DESIGN.md §3): its focus ring reaches 3 px past it
+/// (2 px wide at 1 px offset, `control`), plus 1 so the ring's anti-aliased edge is not shaved.
+pub const RING_ROOM: f32 = 4.0;
+
 /// A control says it is clickable (DESIGN.md §3): a text-colour tint on hover, the pointer cursor,
 /// the button's corner, a Tab stop and a visible keyboard focus ring. Rune eases the tint itself.
+///
+/// The pill rule: the ring draws outside the control, and a clip (a scroll viewport, a pane, the
+/// window) cuts it, so a control keeps `RING_ROOM` clear between itself and any clip around it.
+/// The clip is inset, never each button (rune-polish L4), and the ring is never pulled in by a
+/// negative offset (ADR 0236).
 pub fn control(el: El, dark: bool) -> El {
     let r = roles(dark);
     el.hover(r.hover)
@@ -450,14 +464,38 @@ pub fn empty(sentence: &str, key: &str, dark: bool) -> El {
 }
 
 /// Markdown content: selectable, highlighted in the selection colour. A table cell's `<br>` draws
-/// as a line break, and a selection across table cells copies as a GFM table (`thread_table`).
+/// as a line break, and a selection across table cells copies as a GFM table (`thread_table`). A link
+/// draws in link ink; a `/thread/<id>` link (the view's titled id, A4) opens that thread in the window,
+/// and any other goes to the browser through `Tx::open_url`, which refuses every scheme past http,
+/// https and mailto. Only a source with a written link takes the handler, which turns off rune-kit's
+/// parse cache for it.
 pub fn markdown(source: impl Into<String>, dark: bool) -> El {
     let source: std::rc::Rc<str> = source.into().into();
     let drawn = crate::thread_table::draws_breaks(&source);
-    Markdown::new(drawn)
-        .selectable(true)
-        .render(&markdown_style(dark))
+    let mut md = Markdown::new(drawn).selectable(true);
+    if source.contains("](") {
+        md = md.on_link_tx(open_link);
+    }
+    md.render(&markdown_style(dark))
         .selection_copy(move |sel| crate::thread_table::copy(&source, sel))
+}
+
+/// An item id as the store mints it: `itm_` and 12 lower-case hex digits.
+fn is_item_id(id: &str) -> bool {
+    id.strip_prefix("itm_").is_some_and(|hex| {
+        hex.len() == 12 && hex.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'))
+    })
+}
+
+/// A press on a markdown link: a thread's path opens it here, anything else leaves the window.
+fn open_link(s: &mut crate::app::State, url: &str, tx: &mut rune::Tx) {
+    match url.strip_prefix("/thread/").filter(|id| is_item_id(id)) {
+        Some(id) => crate::regions::notifications::open_thread(s, id),
+        // A link the runtime refuses (no host, a relative path) opens nothing.
+        None => {
+            let _ = tx.open_url(url);
+        }
+    }
 }
 
 /// Rune's neutral markdown style on the deck's scales: headings by level (`type_::heading`; the reply
@@ -475,6 +513,7 @@ pub fn markdown_style(dark: bool) -> MarkdownStyle {
     };
     MarkdownStyle::neutral(dark)
         .selection(roles(dark).selection)
+        .link(roles(dark).primary)
         .body_font(on(type_::BODY))
         .heading_font(1, on(type_::heading(1)))
         .heading_font(2, on(type_::heading(2)))
