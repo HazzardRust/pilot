@@ -5,6 +5,11 @@
   "branch": "feat/process-records",
   "base": "hazzardrust-pilot",
   "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-process-records",
+  "qa": {
+    "branch": "qa/process-records",
+    "worktree": "C:\\Users\\jrylk\\Projects\\pilot-process-records-qa",
+    "url": "http://127.0.0.1:61388"
+  },
   "artefact": "docs/design/process-records/architecture.md",
   "slices": [
     {
@@ -15,13 +20,13 @@
     },
     {
       "slice": "S2",
-      "state": "integrated at f601b1a",
+      "state": "integrated at f601b1a, checks green",
       "branch": "slice/process-records-s2",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-process-records-s2"
     },
     {
       "slice": "S3",
-      "state": "pushed dfd4aa2, security approve on fix; integrating",
+      "state": "integrated at 890678c, checks green",
       "after": [
         "S1",
         "S2"
@@ -31,25 +36,50 @@
     },
     {
       "slice": "S4 the artefact passes the vocabulary guard (added)",
-      "state": "on feat/process-records at 9f0c5d8; checks green at 7d438cb",
+      "state": "on feat at 9f0c5d8, checks green",
       "branch": "feat/process-records",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-process-records-s4"
+    },
+    {
+      "slice": "process-records",
+      "state": "paused: QA read-only pass done at 890678c (spec 1-4 pass; 5 shown on a deck built from the branch; 6 F1 confirmed); principles review not run",
+      "branch": "feat/process-records",
+      "pr": 194
+    },
+    {
+      "slice": "S5 a resumed QA reuses its scratch deck by pid and store dir (added, F1)",
+      "state": "pushed 68f8642",
+      "after": [
+        "S3"
+      ],
+      "branch": "slice/process-records-s5",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-process-records-s5"
     }
   ],
   "findings": [
     {
-      "source": "security",
+      "source": "qa",
       "decision": "kept",
-      "what": "S3 LOW root — health root is the plugin code dir, so under the installed `pilot deck --scratch` it never equals the QA worktree: resume never reuses (fails safe, spec 6 undelivered in normal use); goes to step 7 fix brief"
+      "what": "F1 high: the QA resume compares health root, which is the installed plugin dir under `pilot deck --scratch`, so it never reuses. Fix: health reports the store dir; reuse when pid and dir match after path normalisation (pilot-qa.md:168, deck/health.mjs)"
     },
     {
-      "source": "security",
+      "source": "qa",
       "decision": "kept",
-      "what": "S3 LOW wording — reuse only when pid AND root match; never post to or stop a deck that did not match"
+      "what": "low: pilot-qa.md:168 does not say to normalise paths before comparing (folded into F1)"
+    },
+    {
+      "source": "qa",
+      "decision": "dropped",
+      "what": "low: SCRATCH_COMMAND cannot record `node bin/pilot.mjs deck --scratch`. A3 holds the command to `pilot deck --scratch`, widening it moves A3, and only this package's own QA hits it"
+    },
+    {
+      "source": "user",
+      "decision": "kept",
+      "what": "A4 assumed — spec 5's six-ref evidence (QA's own run.json) may come from a scratch deck built from feat/process-records, since installed 0.9.14 refuses qa.pid. itm_7b7bc8efd2ef closed by the deck's 20-minute timer, not the user: default 'Deck built from the branch' taken; gate2 names it assumed"
     }
   ],
-  "next": "Integrating S3 (dfd4aa2); then checks, base check, evidence + fundamentalist, QA read-only, fix round incl. S3 root finding.",
-  "updatedAt": "2026-12-03T15:32:39.296Z",
+  "next": "S5 integrating at 68f8642; then pilot checks, pilot evidence + fundamentalist on PR 194, fix round, QA (told A4: spec 5 evidence on a branch-built deck, assumed) gets the fix tip",
+  "updatedAt": "2026-12-03T16:09:33.445Z",
   "friction": [
     {
       "agent": "architect",
@@ -166,6 +196,48 @@
       "what": "scratch store keeps qa.worktree/qa.dir as @home/..., a resumed QA comparing root must read the expanded run.json",
       "evidence": "S3 B4: \"worktree\":\"@home/Projects/pilot-process-records-s3\"",
       "size": 1
+    },
+    {
+      "agent": "pilot:pilot-co-pilot",
+      "what": "the live deck is the installed release, so a feature changing deck_status's schema cannot record its own QA refs before it lands",
+      "evidence": "deck_status qa with pid: error 'qa has no field \"pid\"' on 0.9.14; wrote {branch, worktree, url} only",
+      "size": 1
+    },
+    {
+      "agent": "pilot:pilot-qa",
+      "what": "scratch deck API needs the bearer token from <dir>/deck.secret; nothing documents it for probes",
+      "evidence": "401 'the deck wants its secret'",
+      "size": 1
+    },
+    {
+      "agent": "pilot:pilot-qa",
+      "what": "pilot test --since waited over 10 minutes on CI proof",
+      "evidence": "gate.log: no ci proof: gate (windows-latest) concluded in_progress",
+      "size": 2
+    },
+    {
+      "agent": "pilot:pilot-qa",
+      "what": "pilot worktrees remove printed 'kept leftover' although the worktree was removed",
+      "evidence": "QA throwaway worktree removal output",
+      "size": 1
+    },
+    {
+      "agent": "pilot:pilot-qa",
+      "what": "spec 5's evidence (QA's run.json carries six refs) cannot be reached on the installed deck before release",
+      "evidence": "qa has no field \"pid\" on 0.9.14",
+      "size": 2
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "fresh slice worktree needed npm ci before npm test, which takes about 6 minutes",
+      "evidence": "S5 report: npm ci needed; npm test 5922 pass, 32 skipped, ~6 min",
+      "size": 1
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "Edit refused without a prior Read of the file, one retry",
+      "evidence": "S5 report friction row",
+      "size": 1
     }
   ],
   "tests": [
@@ -249,6 +321,15 @@
       "exit": 0,
       "minutes": 1.31,
       "at": "2026-12-03T15:23:01.213Z"
+    },
+    {
+      "where": "qa",
+      "branch": "qa/process-records",
+      "sha": "890678c637e2aaf871b2847a01b16cb214830035",
+      "scope": "full suite: selection is 51393 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 10.12,
+      "at": "2026-12-03T15:44:35.202Z"
     }
   ]
 }
