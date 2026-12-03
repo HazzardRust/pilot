@@ -433,38 +433,68 @@ fn tables_ring_is_whole_at_the_bottom() {
     );
 }
 
+/// Whether the element keyed `key` clips what it holds: the centre viewport, the side area, a
+/// pane and its body, the chat log (every `clip_soft` and `scroll` on the thread screen).
+fn clips(key: &str) -> bool {
+    let pane = key
+        .strip_prefix("panel-")
+        .map(|rest| rest.strip_suffix("-body").unwrap_or(rest));
+    key.starts_with(app::CENTRE)
+        || key == "side"
+        || key == "chat-messages"
+        || pane.is_some_and(|name| !name.contains('-'))
+}
+
 #[test]
 fn every_ring_sits_inside_its_clip() {
     for width in [1280.0, 800.0] {
         let rt = thread_screen(2, width);
         let all = rt.elements();
-        // The clip L4 names: the centre viewport. The side area and the icon bar are S10's.
-        let centre = all
-            .iter()
-            .find(|e| e.key.as_deref().is_some_and(|k| k.starts_with(app::CENTRE)) && !e.exiting)
-            .expect("the centre body");
-        let clip = centre.visible;
-        let within = format!("{}/", centre.path);
-        let drawn: Vec<_> = all
-            .iter()
-            .filter(|e| {
-                e.path.starts_with(&within)
-                    && e.focusable
-                    && !e.inert
-                    && !e.exiting
-                    && e.visible[2] > 0.0
-                    && e.visible[3] > 0.0
-            })
-            .collect();
+        let live: Vec<_> = all.iter().filter(|e| !e.exiting).collect();
+        // The list fails loudly, not open: each clip on this screen is one it names.
+        for key in [
+            "side",
+            "panel-chat",
+            "panel-chat-body",
+            "panel-status",
+            "panel-status-body",
+        ] {
+            assert!(
+                clips(key) && live.iter().any(|e| e.key.as_deref() == Some(key)),
+                "{key} is not a clip the list finds at {width}"
+            );
+        }
         assert!(
-            drawn.len() >= 8,
-            "only {} controls drawn at {width}",
-            drawn.len()
+            live.iter()
+                .any(|e| e.key.as_deref().is_some_and(|k| k.starts_with(app::CENTRE))),
+            "no centre viewport at {width}"
         );
+        let window = [0.0, 0.0, width, 800.0];
+        // A control's nearest clip: the innermost clipping element it sits in, else the window.
+        let clip_of = |e: &rune::ElementInfo| {
+            live.iter()
+                .filter(|a| a.key.as_deref().is_some_and(clips))
+                .filter(|a| e.path.starts_with(&format!("{}/", a.path)))
+                .max_by_key(|a| a.path.len())
+                .map_or(window, |a| a.visible)
+        };
+        let drawn: Vec<_> = live
+            .iter()
+            .filter(|e| e.focusable && !e.inert && e.visible[2] > 0.0 && e.visible[3] > 0.0)
+            .collect();
+        for side in ["icon-chat", "panel-chat-head", "panel-status-head"] {
+            assert!(
+                drawn.iter().any(|e| e.key.as_deref() == Some(side)),
+                "{side} is not drawn at {width}"
+            );
+        }
         let cut: Vec<_> = drawn
             .iter()
-            .filter(|e| !inside(e.rect, REACH, clip))
-            .map(|e| format!("{:?} {:?} in {clip:?}", e.key, e.rect))
+            .filter_map(|e| {
+                let clip = clip_of(e);
+                (!inside(e.rect, REACH, clip))
+                    .then(|| format!("{:?} {:?} in {clip:?}", e.key, e.rect))
+            })
             .collect();
         assert!(
             cut.is_empty(),

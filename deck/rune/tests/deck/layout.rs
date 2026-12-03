@@ -10,7 +10,7 @@ use std::sync::MutexGuard;
 use pilot_deck::app::{self, State};
 use pilot_deck::client::View;
 use pilot_deck::prefs::Prefs;
-use pilot_deck::theme::{size, space};
+use pilot_deck::theme::{RING_ROOM, size, space};
 use rune::{Env, Key, KeyEvent, Mods, Runtime, TitlebarAction};
 use serde_json::{Value, json};
 
@@ -163,9 +163,10 @@ fn aligned() {
             .collect();
         let side = rects(&rt, "side").1;
         assert_eq!(side[2], width, "the side area is not {width} wide");
+        // Each pane insets its sides by `RING_ROOM` (rune-polish S10), the same for every pane.
         for edge in &edges {
             assert!(
-                (edge - (side[0] + side[2])).abs() <= 0.5,
+                (edge - (side[0] + side[2] - RING_ROOM)).abs() <= 0.5,
                 "at {width}: inner edges {edges:?}, side {side:?}"
             );
         }
@@ -579,13 +580,14 @@ fn an_icon_count_sits_on_its_corner_clear_of_the_glyph() {
     for n in [6, 100, 1000] {
         let rt = window(notices(n), all_open(size::side_default));
         let item = rects(&rt, "icon-notifications").1;
+        let bar = rects(&rt, "icon-bar").1;
         let badge = rects(&rt, "icon-notifications-count").1;
         let (cx, cy) = (item[0] + item[2] / 2.0, item[1] + item[3] / 2.0);
 
-        assert!(badge[0] >= item[0], "{n}: badge left of the bar {badge:?}");
+        assert!(badge[0] >= bar[0], "{n}: badge left of the bar {badge:?}");
         assert!(
-            badge[0] + badge[2] <= item[0] + item[2],
-            "{n}: badge past the bar {badge:?} in {item:?}"
+            badge[0] + badge[2] <= bar[0] + bar[2],
+            "{n}: badge past the bar {badge:?} in {bar:?}"
         );
         assert!(badge[1] >= item[1], "{n}: badge above its icon {badge:?}");
         assert!(
