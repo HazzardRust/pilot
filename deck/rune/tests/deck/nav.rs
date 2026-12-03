@@ -5,8 +5,11 @@ use crate::support;
 
 use pilot_deck::app::{self, State};
 use pilot_deck::client::{Query, View};
+use pilot_deck::prefs::Prefs;
 use pilot_deck::regions;
-use rune::{Cx, El, Env, Key, KeyEvent, Mods, PointerButton, Runtime, col, el, text_input};
+use rune::{
+    Cx, El, Env, Key, KeyEvent, MagnifyEvent, Mods, PointerButton, Runtime, col, el, text_input,
+};
 use serde_json::json;
 
 fn at(id: &str) -> Query {
@@ -262,8 +265,10 @@ fn enter_presses_each_focused_control() {
         "send",
         &done_key,
         "tab-1",
-        "strip-create",
         "notifications-mark-all",
+        // The strip's controls are the ⋯ menu's (rune-polish S7), which holds focus while open.
+        "menu-toggle",
+        "strip-create",
     ] {
         focus(&mut rt, key);
         key_down(&mut rt, Key::Enter);
@@ -271,6 +276,7 @@ fn enter_presses_each_focused_control() {
         let ran = match key {
             "send" => s.regions.reply.sent.as_deref() == Some("Reply"),
             "tab-1" => s.query.run.as_deref() == Some("C:/work/two"),
+            "menu-toggle" => s.regions.strip.open,
             "strip-create" => s.regions.strip.naming.is_some(),
             "notifications-mark-all" => s.pending.is_sent("clear-notices"),
             _ => s.pending.is_sent(&format!("reply-card-{THREAD}")),
@@ -279,10 +285,9 @@ fn enter_presses_each_focused_control() {
             pressed.push(key.to_string());
         }
     }
-    // SAFETY: still holding `support::ENV`.
-    unsafe { std::env::remove_var("PILOT_DECK_DIR") };
+    support::reset_deck_env();
     drop(held);
-    assert_eq!(pressed.len(), 5, "Return pressed only {pressed:?}");
+    assert_eq!(pressed.len(), 6, "Return pressed only {pressed:?}");
 }
 
 #[test]
@@ -331,7 +336,7 @@ fn replys_ring_is_inside_the_bodys_clip() {
         .expect("the centre body")
         .rect;
     let reply = rect_of(&rt, "send");
-    let ring = 3.0;
+    let ring = REACH;
     assert!(
         reply[0] - ring >= body[0]
             && reply[1] - ring >= body[1]
@@ -339,4 +344,256 @@ fn replys_ring_is_inside_the_bodys_clip() {
             && reply[1] + reply[3] + ring <= body[1] + body[3],
         "Reply {reply:?} grown by {ring} leaves the body {body:?}"
     );
+}
+
+// rune-polish S5: a pill keeps `RING_ROOM` clear inside any clip, so every focus ring draws whole
+// (spec 4, 11).
+
+/// The ring's reach past a control's rect: 2 px wide at 1 px offset (`theme::control`).
+const REACH: f32 = 3.0;
+
+/// A thread screen of `messages` messages, its reply box with options, Close and Dismiss, at `width`.
+fn thread_screen(messages: usize, width: f32) -> Runtime<State> {
+    let said: Vec<_> = (0..messages)
+        .map(|i| json!({ "by": "pilot", "at": "2026-11-21T11:21:00Z", "text": format!("Message {i}.") }))
+        .collect();
+    let option = |label: &str| json!({ "label": label, "confirm": false, "locked": false, "recommended": false });
+    let regions = [
+        (
+            "tabs",
+            json!({ "tabs": [{ "code": "D1", "name": "D1", "count": 1, "selected": true }] }),
+        ),
+        (
+            "thread",
+            json!({
+                "title": "Which port?",
+                "kindLine": { "accent": "plain", "state": "waiting on you", "tone": "unacknowledged",
+                    "kind": "question", "at": "2026-11-21T11:20:00Z", "owner": "pilot" },
+                "nav": { "code": "D1", "position": "1/4", "run": "C:/work/alpha",
+                    "prev": { "id": "itm_0000000000e3" }, "next": { "id": "itm_0000000000e4" } },
+                "body": "Fixture.",
+                "messages": said,
+            }),
+        ),
+        (
+            "reply",
+            json!({ "mode": "reply", "id": THREAD, "options": [option("Yes"), option("No")],
+                "close": { "confirm": true }, "dismiss": true }),
+        ),
+    ];
+    let state = State {
+        view: View {
+            screen: "thread".into(),
+            seq: 1,
+            regions: regions
+                .into_iter()
+                .map(|(name, region)| (name.to_string(), region))
+                .collect(),
+        },
+        query: Query {
+            screen: "thread".into(),
+            id: Some(THREAD.into()),
+            ..Query::default()
+        },
+        ..State::default()
+    };
+    let mut rt = Runtime::new(state, app::view, (width, 800.0), Env::new(true, 1.0));
+    // Long enough for the bottom-stuck viewport to settle at the thread's end.
+    rt.frame(0.0);
+    rt.frame(1.0);
+    rt.frame(2.0);
+    rt
+}
+
+/// What the centre viewport leaves visible: the clip every centre control is drawn in.
+fn centre_clip(rt: &Runtime<State>) -> [f32; 4] {
+    rt.elements()
+        .into_iter()
+        .find(|e| e.key.as_deref().is_some_and(|k| k.starts_with(app::CENTRE)) && !e.exiting)
+        .expect("the centre body")
+        .visible
+}
+
+fn inside(r: [f32; 4], grown: f32, clip: [f32; 4]) -> bool {
+    r[0] - grown >= clip[0]
+        && r[1] - grown >= clip[1]
+        && r[0] + r[2] + grown <= clip[0] + clip[2]
+        && r[1] + r[3] + grown <= clip[1] + clip[3]
+}
+
+#[test]
+fn tables_ring_is_whole_at_the_bottom() {
+    let rt = thread_screen(60, 1280.0);
+    let clip = centre_clip(&rt);
+    let table = rect_of(&rt, "table");
+    assert!(
+        table[1] + table[3] + REACH <= clip[1] + clip[3],
+        "Table {table:?} at the thread's end: its ring leaves the centre's clip {clip:?}"
+    );
+}
+
+/// Whether the element keyed `key` clips what it holds: the centre viewport, the side area, a
+/// pane and its body, the chat log (every `clip_soft` and `scroll` on the thread screen).
+fn clips(key: &str) -> bool {
+    let pane = key
+        .strip_prefix("panel-")
+        .map(|rest| rest.strip_suffix("-body").unwrap_or(rest));
+    key.starts_with(app::CENTRE)
+        || key == "side"
+        || key == "chat-messages"
+        || pane.is_some_and(|name| !name.contains('-'))
+}
+
+#[test]
+fn every_ring_sits_inside_its_clip() {
+    for width in [1280.0, 800.0] {
+        let rt = thread_screen(2, width);
+        let all = rt.elements();
+        let live: Vec<_> = all.iter().filter(|e| !e.exiting).collect();
+        // The list fails loudly, not open: each clip on this screen is one it names.
+        for key in [
+            "side",
+            "panel-chat",
+            "panel-chat-body",
+            "panel-status",
+            "panel-status-body",
+        ] {
+            assert!(
+                clips(key) && live.iter().any(|e| e.key.as_deref() == Some(key)),
+                "{key} is not a clip the list finds at {width}"
+            );
+        }
+        assert!(
+            live.iter()
+                .any(|e| e.key.as_deref().is_some_and(|k| k.starts_with(app::CENTRE))),
+            "no centre viewport at {width}"
+        );
+        let window = [0.0, 0.0, width, 800.0];
+        // A control's nearest clip: the innermost clipping element it sits in, else the window.
+        let clip_of = |e: &rune::ElementInfo| {
+            live.iter()
+                .filter(|a| a.key.as_deref().is_some_and(clips))
+                .filter(|a| e.path.starts_with(&format!("{}/", a.path)))
+                .max_by_key(|a| a.path.len())
+                .map_or(window, |a| a.visible)
+        };
+        let drawn: Vec<_> = live
+            .iter()
+            .filter(|e| e.focusable && !e.inert && e.visible[2] > 0.0 && e.visible[3] > 0.0)
+            .collect();
+        for side in ["icon-chat", "panel-chat-head", "panel-status-head"] {
+            assert!(
+                drawn.iter().any(|e| e.key.as_deref() == Some(side)),
+                "{side} is not drawn at {width}"
+            );
+        }
+        let cut: Vec<_> = drawn
+            .iter()
+            .filter_map(|e| {
+                let clip = clip_of(e);
+                (!inside(e.rect, REACH, clip))
+                    .then(|| format!("{:?} {:?} in {clip:?}", e.key, e.rect))
+            })
+            .collect();
+        assert!(
+            cut.is_empty(),
+            "at {width}, grown by {REACH} these leave their clip: {cut:#?}"
+        );
+    }
+}
+
+// rune-polish S2: Ctrl+wheel and Ctrl+=/-/0 zoom the whole window through Chrome's levels (spec 1).
+
+#[test]
+fn notches_up_walk_chromes_levels() {
+    // Chrome's levels: 100 % up is 110, 125, 150, so 125 is two notches up, not the slice's three.
+    let up = |n: usize| (0..n).fold(1.0, |level, _| app::zoom_step(level, 1));
+    assert_eq!((up(2), up(3)), (1.25, 1.5));
+    let walked: Vec<f32> = std::iter::successors(Some(0.5), |&k| {
+        Some(app::zoom_step(k, 1)).filter(|&next| next != k)
+    })
+    .collect();
+    assert_eq!(
+        walked,
+        [0.5, 0.67, 0.75, 0.8, 0.9, 1.0, 1.1, 1.25, 1.5, 1.75, 2.0],
+        "every level once, held at 200 %"
+    );
+    assert_eq!(app::zoom_step(0.5, -1), 0.5, "50 % down stays");
+    assert_eq!(app::zoom_step(1.0, -1), 0.9);
+    assert_eq!(app::zoom_step(1.75, 0), 1.0, "dir 0 resets");
+}
+
+/// A scratch prefs directory of its own, so a zoom write never reaches the user's `rune-deck.json`.
+fn prefs_dir(tag: &str) -> std::path::PathBuf {
+    let dir = std::env::temp_dir().join(format!("pilot-deck-zoom-{tag}-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    dir
+}
+
+#[test]
+fn the_level_survives_a_restart() {
+    let dir = prefs_dir("restart");
+    let prefs = Prefs {
+        zoom: 1.5,
+        ..Prefs::default()
+    };
+    prefs.save(&dir).unwrap();
+    assert_eq!(Prefs::load(&dir).zoom, 1.5);
+
+    // A file from before S2, and one with a zoom it cannot use, read as 100 %; the rest still loads.
+    for text in [
+        r#"{ "side_hidden": true }"#,
+        r#"{ "side_hidden": true, "zoom": "big" }"#,
+        r#"{ "side_hidden": true, "zoom": 40.0 }"#,
+    ] {
+        std::fs::write(dir.join("rune-deck.json"), text).unwrap();
+        let loaded = Prefs::load(&dir);
+        assert_eq!((loaded.zoom, loaded.side_hidden), (1.0, true), "{text}");
+    }
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn ctrl_wheel_and_ctrl_keys_drive_it() {
+    let dir = prefs_dir("drive");
+    let held = support::ENV
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner());
+    // SAFETY: every test that touches the environment holds `support::ENV`.
+    unsafe { std::env::set_var("PILOT_DECK_DIR", &dir) };
+
+    let mut rt = window(plain);
+    let before = rt.state.prefs.zoom;
+    rt.magnify_event(MagnifyEvent::new(0.6).at(100.0, 100.0));
+    rt.frame(0.0);
+    let stepped = rt.state.prefs.zoom;
+    let saved = Prefs::load(&dir).zoom;
+    rt.magnify_event(MagnifyEvent::new(-0.6).at(100.0, 100.0));
+    rt.frame(0.0);
+    let notch_down = rt.state.prefs.zoom;
+
+    let ctrl = |rt: &mut Runtime<State>, c: char| {
+        rt.key(KeyEvent {
+            key: Key::Command(c),
+            mods: Mods {
+                cmd: true,
+                ctrl: true,
+                ..Mods::default()
+            },
+        });
+        rt.frame(0.0);
+        rt.state.prefs.zoom
+    };
+    let keyed = [ctrl(&mut rt, '='), ctrl(&mut rt, '+'), ctrl(&mut rt, '-')];
+    let reset = ctrl(&mut rt, '0');
+
+    support::reset_deck_env();
+    drop(held);
+    let _ = std::fs::remove_dir_all(&dir);
+    assert_eq!(before, 1.0);
+    assert_eq!(stepped, 1.1, "one notch up is one step");
+    assert_eq!(saved, 1.1, "the step is written");
+    assert_eq!(notch_down, 1.0, "one notch down is one step");
+    assert_eq!(keyed, [1.1, 1.25, 1.1], "Ctrl+=, Ctrl++ up, Ctrl+- down");
+    assert_eq!(reset, 1.0, "Ctrl+0 resets");
 }

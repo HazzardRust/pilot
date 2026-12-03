@@ -17,6 +17,10 @@ use crate::theme::{self, space};
 
 /// A message's left rule and its dashes: a stroke's width, not a spacing (so off the 4 grid, like the graph's).
 const RULE: f32 = 2.0;
+/// The least a cut deck code keeps, a few letters and "…": a text width, so off the 4 grid.
+const CODE_MIN: f32 = 24.0;
+/// The least a cut state keeps, a letter or two and "…", so the line still says there is one.
+const STATE_MIN: f32 = 16.0;
 
 /// How many messages the thread's view lists: a Reply sent now lands as a `you` message past them.
 pub fn listed(v: Option<&serde_json::Value>) -> usize {
@@ -76,6 +80,69 @@ struct Thread {
 struct Steps {
     texts: Vec<String>,
     open: bool,
+}
+
+/// The least widths the header's parts keep (S11), so a narrow window takes its room in order: the
+/// ticket line, then the nav's centring (X/N's mirror square), then the deck code down to
+/// `CODE_MIN`, and only then the state, down to `STATE_MIN`. Flexbox shares a shortfall by size,
+/// not by turn, so the turns are these floors, set from the header's width at the last layout.
+struct Fit {
+    left: f32,
+    state: f32,
+    code: f32,
+    nav: f32,
+    right: f32,
+}
+
+/// One part of the kind line after its state, as drawn: its words and ink, its hover, and whether it
+/// gives way (the ticket line, cut with "…" to nothing) or stays whole.
+struct Part {
+    words: String,
+    ink: Color,
+    help: Option<String>,
+    gives: bool,
+}
+
+impl Fit {
+    fn of(th: &Thread, parts: &[Part], head: Option<f32>) -> Fit {
+        let wide = |words: &str| rune::text::measure(words, &[], type_::BODY, None).0;
+        let k = &th.kind_line;
+        // The kind line with what gives way gone and its state left out: the accent bar, the whole
+        // parts as drawn, and a gap between each two of the row's children (bar, state, parts).
+        let fixed = space::s2
+            + parts
+                .iter()
+                .filter(|p| !p.gives)
+                .map(|p| wide(&p.words))
+                .sum::<f32>()
+            + (parts.len() + 1) as f32 * space::within;
+        let state = wide(&k.state);
+        let back = theme::size::row + space::within;
+        let n = &th.nav;
+        // A code shorter than the least a cut one keeps is never widened to it.
+        let code = n.code.as_deref().map_or(0.0, |c| {
+            rune::text::measure(c, &[], type_::BODY.mono(), None)
+                .0
+                .min(CODE_MIN)
+        });
+        let nav = wide("‹") + wide("›") + space::within + code + space::within;
+        let right = n
+            .position
+            .as_deref()
+            .map_or(0.0, |p| wide(p) + space::within);
+        // What is left for the state once all else is at its least; a point spare for rounding.
+        let room = head.map_or(state, |w| {
+            w - 2.0 * space::between - back - fixed - nav - right - 1.0
+        });
+        let state = room.clamp(STATE_MIN.min(state), state);
+        Fit {
+            left: back + fixed + state,
+            state,
+            code,
+            nav,
+            right,
+        }
+    }
 }
 
 /// The key Done posts under: one press in flight at a time.
@@ -189,49 +256,88 @@ pub fn draw(v: &serde_json::Value, echo: Option<&Echo>, cx: &mut Cx<State>) -> E
     let said =
         |words: &str, ink: Color| theme::content(text(words).font(type_::BODY).color(ink), dark);
 
-    // The accent bar is a text line tall at most, and the time is the short form with the whole stamp on hover.
-    let at = said(&hhmm(Some(&th.kind_line.at)), k.quiet).help(th.kind_line.at.as_str());
     let (owner, owner_ink) = k.by.of(&th.kind_line.owner);
     // The page's kind line: its parts a middle dot apart (the walkthrough of 2026-11-21), the owner
-    // in its crew colour as the HTML deck's byline is.
-    let parts = [
-        Some(said(&th.kind_line.state, tone).wrap()),
-        Some(said(&th.kind_line.kind, k.quiet)),
-        Some(at),
-        th.kind_line.standing.as_deref().map(|s| said(s, k.quiet)),
-        Some(said(owner, owner_ink)),
+    // in its crew colour as the HTML deck's byline is. One line in every window (S11): short of
+    // room the ticket line goes first, its "·" with it, and the state last, cut with "…" and
+    // whole on hover; the kind, time and owner stay whole.
+    let whole = |words: &str, ink: Color, help: Option<&str>| Part {
+        words: words.to_string(),
+        ink,
+        help: help.map(str::to_string),
+        gives: false,
+    };
+    let dot = || whole("·", k.quiet, None);
+    let kl = &th.kind_line;
+    // The time is the short form with the whole stamp on hover.
+    let mut parts = vec![
+        dot(),
+        whole(&kl.kind, k.quiet, None),
+        dot(),
+        whole(&hhmm(Some(&kl.at)), k.quiet, Some(&kl.at)),
     ];
-    // A kind line too long for its column wraps onto a second line; the row grows and the nav and
-    // X/N stay centred on it.
-    let kind = parts.into_iter().flatten().enumerate().fold(
-        row()
-            .key("kind")
-            .items_center()
-            .flex_wrap()
-            .grow(1.0)
-            .min_w(space::s0)
-            .gap(space::within)
-            .child(el().size(space::s2, space::s3).fill(accent)),
-        |kind, (i, part)| {
-            let kind = if i == 0 {
-                kind
-            } else {
-                kind.child(text("·").font(type_::BODY).color(k.quiet))
-            };
-            kind.child(part)
-        },
-    );
+    // The ticket line, as long as the ticket's title: one line cut with "…" before the nav, whole
+    // on hover (spec 5); its "·" is in its text, so both give way together.
+    if let Some(s) = kl.standing.as_deref() {
+        parts.push(Part {
+            gives: true,
+            ..whole(&format!("· {s}"), k.quiet, Some(s))
+        });
+    }
+    parts.extend([dot(), whole(owner, owner_ink, None)]);
+    // How the header gives way in a narrow window (S11), from its width at the last layout.
+    let fit = Fit::of(&th, &parts, cx.layout_with("thread-head", |r| r[2]));
+    let state = &kl.state;
+    // The accent bar is a text line tall at most.
+    let kind = row()
+        .key("kind")
+        .items_center()
+        .grow(1.0)
+        .min_w(space::s0)
+        .gap(space::within)
+        .child(el().size(space::s2, space::s3).fill(accent))
+        .child(
+            said(state, tone)
+                .truncate()
+                .min_w(fit.state)
+                .help(state.as_str()),
+        );
+    let kind = parts.into_iter().fold(kind, |kind, p| {
+        // A middle dot is drawn, never selected with the words it parts.
+        let mut part = if p.words == "·" {
+            text("·").font(type_::BODY).color(p.ink)
+        } else {
+            said(&p.words, p.ink)
+        };
+        if p.gives {
+            part = part.truncate().min_w(space::s0);
+        }
+        kind.child(match p.help {
+            Some(help) => part.help(help),
+            None => part,
+        })
+    });
 
     // The page's header grid (deck.css `body[data-item] header`): `‹ code ›` on the centre, between
     // two equal sides, the kind line on the left and X/N read from the right.
-    let mut nav = row()
+    let nav = row()
         .key("nav")
         .items_center()
         .role("navigation")
         .gap(space::within)
         .child(arrow(th.nav.prev, "‹", t.text, k.quiet, dark));
+    // A deck named for its worktree gives way after the ticket line and before the state: cut with
+    // "…" to a few letters, whole on hover; the arrows stay whole (S11).
+    let mut nav = nav.shrink().min_w(fit.nav);
     if let Some(code) = &th.nav.code {
-        nav = nav.child(text(code).font(type_::BODY.mono()).color(t.text));
+        nav = nav.child(
+            text(code)
+                .font(type_::BODY.mono())
+                .color(t.text)
+                .truncate()
+                .min_w(fit.code)
+                .help(code.as_str()),
+        );
     }
     nav = nav.child(arrow(th.nav.next, "›", t.text, k.quiet, dark));
     // The way back at the header's start (thread.html `a.back`), a row-high square to press; an
@@ -242,17 +348,19 @@ pub fn draw(v: &serde_json::Value, echo: Option<&Echo>, cx: &mut Cx<State>) -> E
             .size(theme::size::row, theme::size::row)
             .min_w(theme::size::row)
     };
+    // Each side is as wide as the other while both fit, so the nav sits on the centre; short of
+    // room, the kind line keeps its width and X/N's mirror square gives way instead (S11).
     let mut right = row()
         .key("position")
         .grow(1.0)
-        .min_w(space::s0)
+        .min_w(fit.right)
         .items_center()
         .gap(space::within)
         .justify_end();
     if let Some(position) = &th.nav.position {
         right = right.child(said(position, k.quiet));
     }
-    let right = right.child(square());
+    let right = right.child(square().shrink());
     let arrow = theme::control(square(), dark)
         .key("thread-back")
         .justify_center()
@@ -264,7 +372,7 @@ pub fn draw(v: &serde_json::Value, echo: Option<&Echo>, cx: &mut Cx<State>) -> E
         .child(text("←").font(type_::HEADER).color(t.text));
     let left = row()
         .grow(1.0)
-        .min_w(space::s0)
+        .min_w(fit.left)
         .items_center()
         .gap(space::within)
         .child(arrow)

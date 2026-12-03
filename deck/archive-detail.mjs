@@ -9,7 +9,7 @@ import { localStamp } from './archive-time.mjs';
 import { KIND_REPORT, messagesOf } from './items.mjs';
 import { archivedItems } from './store-archive.mjs';
 import { storeDir } from './store-dir.mjs';
-import { titled } from './view/thread.mjs';
+import { plainTitled, titled } from './view/thread.mjs';
 
 const who = (message) => (message?.from === 'user' ? 'you' : message?.author ?? message?.from ?? 'pilot');
 
@@ -21,7 +21,7 @@ function planFields(plan, items) {
     ['Branch', plan.branch],
     ['Commit', plan.sha],
     ['Slices', plan.sliceCount],
-    ['Gate 1', typeof plan.gate1 === 'string' ? titled(plan.gate1, items) : undefined],
+    ['Gate 1', typeof plan.gate1 === 'string' ? plainTitled(plan.gate1, items) : undefined],
   ];
   const fields = named
     .filter(([, value]) => value !== undefined && value !== null && value !== '')
@@ -50,6 +50,6 @@ export function archiveDetail(id, dir = storeDir()) {
       body: withheld(titled(message?.text, items)),
     })),
     plan: planFields(item?.plan ?? null, items),
-    report: report ? { title: withheld(titled(report.title, items)), body: withheld(titled(report.body, items)) } : null,
+    report: report ? { title: withheld(plainTitled(report.title, items)), body: withheld(titled(report.body, items)) } : null,
   };
 }

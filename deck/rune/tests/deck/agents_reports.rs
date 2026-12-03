@@ -247,7 +247,7 @@ fn the_x_hides_a_report_and_it_stays_hidden_after_a_restart() {
         for _ in 0..60 {
             rt.frame(1.0 / 60.0);
         }
-        unsafe { std::env::remove_var("PILOT_DECK_DIR") };
+        crate::support::reset_deck_env();
     }
 
     let shown = texts(&rt);
@@ -291,7 +291,7 @@ fn press_hide_all(regions: Value, tag: &str) -> (Runtime<State>, PathBuf) {
         for _ in 0..60 {
             rt.frame(1.0 / 60.0);
         }
-        unsafe { std::env::remove_var("PILOT_DECK_DIR") };
+        crate::support::reset_deck_env();
     }
     (rt, dir)
 }

@@ -7,7 +7,7 @@
  */
 import { isQueued, noticesOf, pilotWrites } from '../items.mjs';
 import { tabFor, tabsOf } from '../tabs.mjs';
-import { titled } from './thread.mjs';
+import { plainTitled } from './thread.mjs';
 
 const href = (item) => `/thread/${encodeURIComponent(item.id)}`;
 
@@ -17,7 +17,7 @@ export function notificationsView(reads) {
     id: item.id,
     kind: String(item.kind ?? ''),
     title: item.title,
-    resolution: titled(String(item.resolution ?? '').split('\n')[0], reads.items),
+    resolution: plainTitled(String(item.resolution ?? '').split('\n')[0], reads.items),
     href: href(item),
     at: Date.parse(item.resolvedAt) || 0,
   }));

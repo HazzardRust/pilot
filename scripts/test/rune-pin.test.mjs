@@ -14,7 +14,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { pinRelease, releasePlan } from '../rune-pin.mjs';
+import { pinCheck, pinRelease, releasePlan } from '../rune-pin.mjs';
 import { readPin } from '../../deck/rune-bin.mjs';
 
 const SCRIPT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'rune-pin.mjs');
@@ -237,4 +237,48 @@ test('the plan job prints its outputs and fails on a problem', () => {
   assert.equal(bad.status, 1);
   assert.equal(bad.stdout, '');
   assert.match(bad.stderr, /rune-scratch-fffffff/);
+});
+
+// rune-polish S1: a PR into main carries the pin of the version it ships (L7).
+
+test('a version with an older pin is refused', () => {
+  const problems = pinCheck({ version: '0.9.13', pin: { version: '0.9.12', tag: 'v0.9.12' } });
+  assert.equal(problems.length, 1);
+  assert.match(problems[0], /0\.9\.13/);
+  assert.match(problems[0], /0\.9\.12/);
+});
+
+test('a version with its own pin passes', () => {
+  assert.deepEqual(pinCheck({ version: '0.9.13', pin: { version: '0.9.13', tag: 'v0.9.13' } }), []);
+  assert.equal(pinCheck({ version: '0.9.13', pin: null }).length, 1);
+  assert.match(pinCheck({ version: '0.9.13', pin: '0.9.13' })[0], /no Rune pin/);
+  assert.equal(pinCheck({ version: '0.9.13', pin: { version: '0.9.13', tag: 'rune-scratch-abcdef1' } }).length, 1);
+});
+
+test('the check verb reads the tree it is given and exits 1 on a problem', (t) => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'rune-pin-check-'));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  fs.mkdirSync(path.join(root, '.claude-plugin'));
+  fs.mkdirSync(path.join(root, 'deck', 'rune'), { recursive: true });
+  fs.writeFileSync(path.join(root, '.claude-plugin', 'plugin.json'), JSON.stringify({ version: '0.9.13' }));
+  const check = () => spawnSync(process.execPath, [SCRIPT, 'check', root], { encoding: 'utf8', windowsHide: true });
+
+  const missing = check();
+  assert.equal(missing.status, 1);
+  assert.match(missing.stderr, /0\.9\.13/);
+
+  fs.writeFileSync(path.join(root, 'deck', 'rune', 'release.json'), JSON.stringify({ version: '0.9.12', tag: 'v0.9.12' }));
+  const older = check();
+  assert.equal(older.status, 1);
+  assert.match(older.stderr, /0\.9\.12/);
+
+  fs.writeFileSync(path.join(root, 'deck', 'rune', 'release.json'), JSON.stringify({ version: '0.9.13', tag: 'v0.9.13' }));
+  const own = check();
+  assert.equal(own.status, 0, own.stderr);
+  assert.equal(own.stderr, '');
+
+  fs.writeFileSync(path.join(root, 'deck', 'rune', 'release.json'), '{ "version": ');
+  const torn = check();
+  assert.equal(torn.status, 1);
+  assert.match(torn.stderr, /^rune-pin check: .*release\.json/);
 });

@@ -17,7 +17,8 @@ import { deckOnAPort, tempDeck } from '../testUtils.mjs';
 const { addPilotMessage, listItems, postItem, resolveItem } = await import('../store.mjs');
 const { repoKey } = await import('../items.mjs');
 const { renderThreadPage } = await import('../ui/render.mjs');
-const { threadView } = await import('../view/thread.mjs');
+const threadModule = await import('../view/thread.mjs');
+const { threadView, titled } = threadModule;
 const { readDeck } = await import('../view/reads.mjs');
 
 const AT = '2026-11-20T09:00:00.000Z';
@@ -51,6 +52,25 @@ function pageWalk(page) {
   return { prev: arrow('‹'), next: arrow('›'), position };
 }
 
+test('on a thread the tab strip marks the thread\'s own deck, not the one it was opened from (QA-L4)', async () => {
+  const { default: tabsRegion } = await import('../view/tabs.mjs');
+  const { tabFor, tabsOf } = await import('../tabs.mjs');
+  const OTHER = path.join('D:', 'work', 'other');
+  const mine = anItem();
+  const theirs = anItem({ repo: OTHER });
+  const runs = [...RUNS, { id: 'run_000000000002', repo: OTHER, name: 'other', pid: process.pid, startedAt: AT, slices: [] }];
+  const reads = { ...readsOf([mine, theirs]), runs, numbers: { ...NUMBERS, [repoKey(OTHER)]: 2 } };
+  const tabs = tabsOf(reads.runs, reads.items, reads.numbers, reads.agents, reads.added, reads.lanes);
+  const chosen = (query) =>
+    tabsRegion({ reads, query, tabs, tab: tabFor(tabs, MINE), all: false })
+      .tabs.filter((tab) => tab.selected)
+      .map((tab) => tab.name);
+
+  assert.deepEqual(chosen({ screen: 'thread', id: theirs.id, run: MINE }), ['other'], 'the thread\'s deck');
+  assert.deepEqual(chosen({ screen: 'thread', id: mine.id, run: MINE }), ['pilot']);
+  assert.deepEqual(chosen({ screen: 'home', run: MINE }), ['pilot'], 'off a thread, the asked tab');
+});
+
 test('the walk is the page\'s walk, open and all=1', () => {
   const open = [anItem({ title: 'one' }), anItem({ title: 'two' }), anItem({ title: 'three' })];
   const settled = anItem({ title: 'settled', resolution: 'Done.', resolvedAt: AT });
@@ -69,6 +89,43 @@ test('the walk is the page\'s walk, open and all=1', () => {
       assert.equal(nav.run, MINE, 'and Escape goes back to that deck');
     }
   }
+});
+
+const OTHER = path.join('D:', 'work', 'other');
+const TWO_DECKS = {
+  numbers: { ...NUMBERS, [repoKey(OTHER)]: 2 },
+  runs: [...RUNS, { id: 'run_000000000002', repo: OTHER, name: 'other', pid: process.pid, startedAt: AT, slices: [] }],
+};
+const twoDecksOf = (items) => ({ ...readsOf(items), ...TWO_DECKS });
+
+test('the walk stays in the thread\'s own deck: it ends at the deck\'s last thread and starts at its first, on the page too', () => {
+  const d1 = [anItem({ title: 'd1 first' }), anItem({ title: 'd1 second' })];
+  const d2 = [anItem({ title: 'd2 first', repo: OTHER }), anItem({ title: 'd2 second', repo: OTHER })];
+  const items = [...d1, ...d2];
+  const reads = twoDecksOf(items);
+
+  const last = threadView(reads, { id: d1[1].id }).nav;
+  assert.equal(last.next, undefined, 'no arrow into D2 at D1\'s end');
+  assert.equal(last.position, '2/2');
+  assert.equal(threadView(reads, { id: d1[0].id }).nav.prev, undefined, 'no arrow into D2 at D1\'s start');
+
+  for (const item of items) {
+    const { nav } = threadView(reads, { id: item.id });
+    const page = pageWalk(renderThreadPage(item, items, TWO_DECKS.runs, {}, TWO_DECKS.numbers, false));
+    assert.deepEqual({ prev: nav.prev?.id ?? null, next: nav.next?.id ?? null, position: nav.position ?? null }, page, item.title);
+    const own = (item.repo === OTHER ? d2 : d1).map((each) => each.id);
+    for (const id of [page.prev, page.next]) assert.ok(id === null || own.includes(id), `${item.title} links only its own deck`);
+  }
+});
+
+test('a thread of no deck walks alone', () => {
+  const stray = anItem({ title: 'stray', repo: undefined });
+  const other = anItem({ title: 'other stray', repo: undefined });
+  const items = [stray, other, anItem({ title: 'in D1' })];
+  const { nav } = threadView(twoDecksOf(items), { id: stray.id });
+  assert.equal(nav.position, '1/1');
+  assert.equal(nav.next, undefined);
+  assert.equal(nav.prev, undefined);
 });
 
 test('an unknown thread has no view', () => {
@@ -127,13 +184,64 @@ test('an unknown kind reads: a steps thread\'s body, messages and kind line', (t
   const view = threadView(reads, { id: posted.id, all: false });
 
   assert.equal(view.title, 'Do these');
-  assert.equal(view.body, '1. **press** it, after Which port?', 'markdown kept, the id read as its title');
+  assert.equal(view.body, `1. **press** it, after [Which port\\?](/thread/${named.id})`, 'markdown kept, the id a link titled');
   assert.equal(view.kindLine.kind, 'steps');
   assert.equal(view.kindLine.state, 'the pilot replied');
   assert.equal(view.messages.length, 1);
   assert.equal(view.messages[0].by, 'pilot');
-  assert.equal(view.messages[0].text, 'Answered on Which port?.');
+  assert.equal(view.messages[0].text, `Answered on [Which port\\?](/thread/${named.id}).`);
   assert.equal(typeof view.messages[0].at, 'string');
   assert.equal(view.resolution, undefined, 'open: no resolution');
   assert.equal(view.archived, false);
+});
+
+// rune-polish S9 (spec 12, A4): a title the deck puts in place of an id is a link to its thread.
+const HELD = 'itm_0123456789ab';
+
+const TITLE = [{ id: HELD, title: 'Title' }];
+
+test('a held id becomes a link', () => {
+  assert.equal(titled('see itm_0123456789ab', TITLE), 'see [Title](/thread/itm_0123456789ab)');
+  assert.equal(titled('see /thread/itm_0123456789ab', TITLE), 'see [Title](/thread/itm_0123456789ab)', 'a bare path too');
+  assert.equal(titled(undefined, TITLE), '');
+});
+
+test('an id not held, or held with no title, stays as written', () => {
+  assert.equal(titled('see itm_ffffffffffff', TITLE), 'see itm_ffffffffffff');
+  assert.equal(titled('see itm_0123456789ab', [{ id: HELD, title: '  ' }]), 'see itm_0123456789ab');
+});
+
+test('an id already in written link syntax never nests a link', () => {
+  const as = (text) => titled(text, TITLE);
+  assert.equal(as('[here](/thread/itm_0123456789ab)'), '[here](/thread/itm_0123456789ab)', 'a destination path');
+  assert.equal(as('[here](itm_0123456789ab)'), '[here](itm_0123456789ab)', 'a bare destination');
+  assert.equal(as('[see itm_0123456789ab](/x)'), '[see Title](/x)', 'link text: the title, escaped, no inner link');
+  assert.equal(as('[r]: /thread/itm_0123456789ab'), '[r]: /thread/itm_0123456789ab', 'a reference definition');
+  assert.equal(as('<https://h/thread/itm_0123456789ab>'), '<https://h/thread/itm_0123456789ab>', 'an autolink');
+  assert.equal(as('at https://h/thread/itm_0123456789ab now'), 'at https://h/thread/itm_0123456789ab now', 'a bare URL');
+});
+
+test('inside code the title stays plain', () => {
+  const as = (text) => titled(text, TITLE);
+  assert.equal(as('run `itm_0123456789ab`'), 'run `Title`', 'a code span');
+  assert.equal(as('a ``x ` itm_0123456789ab`` b'), 'a ``x ` Title`` b', 'a span closed by its own run length');
+  assert.equal(as('a `` itm_0123456789ab ` b'), 'a `` [Title](/thread/itm_0123456789ab) ` b', 'unequal runs are no span');
+  assert.equal(as('`a\n\nitm_0123456789ab`'), '`a\n\n[Title](/thread/itm_0123456789ab)`', 'a span stops at a blank line');
+  assert.equal(as('~~~\nitm_0123456789ab\n~~~\nitm_0123456789ab'), '~~~\nTitle\n~~~\n[Title](/thread/itm_0123456789ab)', 'a tilde fence');
+  assert.equal(as('```\nitm_0123456789ab'), '```\nTitle', 'an unclosed fence runs to the end');
+  assert.equal(as('para\n\n    itm_0123456789ab'), 'para\n\n    Title', 'an indented block');
+});
+
+test('a title with brackets stays one link', () => {
+  const items = [{ id: HELD, title: 'a [b] \\c' }];
+  // CommonMark 2.4: every ASCII punctuation character may be backslash-escaped and then reads as itself.
+  assert.equal(titled('see itm_0123456789ab.', items), 'see [a \\[b\\] \\\\c](/thread/itm_0123456789ab).');
+  const marked = [{ id: HELD, title: '*not* `code` <b>' }];
+  assert.equal(titled('itm_0123456789ab', marked), '[\\*not\\* \\`code\\` \\<b\\>](/thread/itm_0123456789ab)');
+});
+
+test('the notification line stays plain', () => {
+  const items = [{ id: HELD, title: 'a [b] \\c' }];
+  assert.equal(threadModule.plainTitled('see itm_0123456789ab', items), 'see a [b] \\c');
+  assert.equal(threadModule.plainTitled('see /thread/itm_0123456789ab', items), 'see a [b] \\c');
 });

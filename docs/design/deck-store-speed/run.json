@@ -1,0 +1,263 @@
+{
+  "slug": "deck-store-speed",
+  "feature": "deck store speed",
+  "ticket": "itm_07f8cadfe11a",
+  "branch": "feat/deck-store-speed",
+  "base": "hazzardrust-pilot",
+  "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-deck-store-speed",
+  "artefact": "docs/design/deck-store-speed/architecture.md",
+  "slices": [
+    {
+      "slice": "S1",
+      "state": "integrated 64c9f49, checks green",
+      "branch": "slice/deck-store-speed-s1",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-deck-store-speed-s1"
+    },
+    {
+      "slice": "S2",
+      "state": "integrated 612ad56, checks green, trial clean",
+      "after": [
+        "S1"
+      ],
+      "branch": "slice/deck-store-speed-s2",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-deck-store-speed-s2"
+    }
+  ],
+  "humanSteps": [
+    {
+      "text": "Merge release PR #198 (hazzardrust-pilot → main) when you want wait-notices on main."
+    }
+  ],
+  "next": "gate2 itm_af45b6c8354d (#188, 612ad56) awaits the user's press; on press spawn pilot-lander with that id. Open: rune gate2 itm_0e05ad05a4ac (lander on press); proposal itm_14aaddbf0e0b. Yellow next: itm_ddbd9b006a99 (co-pilot).",
+  "updatedAt": "2026-12-03T07:08:59.417Z",
+  "friction": [
+    {
+      "agent": "problem-analyst",
+      "what": "pilot deck --stop kills the daemon so --cpu-prof never writes; profile needed POST /api/exit",
+      "evidence": "stall analysis hand-back"
+    },
+    {
+      "agent": "problem-analyst",
+      "what": "deck_reply on a pilot-owned ticket is refused, blocking ticket-making's merge-into path for an analyst",
+      "evidence": "posted itm_4dff9ca4daff as its own ticket"
+    },
+    {
+      "agent": "problem-analyst",
+      "what": "daemon keeps no request log; live load guessed from connection owners",
+      "evidence": "stall analysis hand-back"
+    },
+    {
+      "agent": "problem-analyst",
+      "what": "pilot worktrees add 'found 2 new trees, not one' under a concurrent add leaves a tree untagged",
+      "evidence": "seen by co-pilot QA and analyst"
+    },
+    {
+      "kind": "drain",
+      "what": "deck-written notes on ticket threads ('feature PR opened', 'worktrees after planned', 'Replanned', 'feature PR not updated') arrive labelled 'a landing ended short' and hold the turn until replied",
+      "size": 9
+    },
+    {
+      "kind": "drain",
+      "what": "auto mode classifier voided calls sent beside other calls; each re-issued alone",
+      "size": 6
+    },
+    {
+      "kind": "drain",
+      "what": "user chat thread fed 8 jobs one message at a time; each needed a revised proposal table or ticket comment",
+      "size": 8
+    },
+    {
+      "agent": "architect",
+      "what": "deck_post Research: line refused 3 times until the skip reason was the exact phrase 'decision already locked or covered by an ADR'",
+      "evidence": "question-shape.mjs:25"
+    },
+    {
+      "agent": "architect",
+      "what": "analyst probe tools (probe-reply.mjs, recordload.mjs) deleted at cleanup, so S2 must add a bench --record mode",
+      "evidence": "architect hand-back"
+    },
+    {
+      "agent": "architect",
+      "what": "architect has no TaskStop, so a duplicate background wait (bohxsl12f) on a closed thread could not be stopped",
+      "evidence": "architect hand-back"
+    },
+    {
+      "kind": "drain",
+      "what": "auto mode classifier voided calls sent beside other calls after the clear; each re-issued alone",
+      "size": 2
+    },
+    {
+      "agent": "implementer",
+      "what": "plan and fact sheet both said deck_read lacked an archive fallback that read.mjs:48 already had",
+      "evidence": "existing test 'deck_read finds an archived item' green on base"
+    },
+    {
+      "agent": "implementer",
+      "what": "scratch deck API needs a Bearer token from deck.secret; neither brief nor --scratch help says so",
+      "evidence": "implementer's live check"
+    },
+    {
+      "agent": "implementer",
+      "what": "vocabulary guard red on the feat base from the plan's own docs",
+      "evidence": "'tasks' in architecture.md:26 and notes.md:16"
+    },
+    {
+      "kind": "drain",
+      "what": "S1's Evidence trailers lived only in the pre-clear pilot's context ('in the implementer's report'); the record held none, so the evidence is re-run by a fresh agent",
+      "size": 1
+    },
+    {
+      "agent": "implementer",
+      "what": "pilot worktrees remove refused the throwaway red-run worktree as dirty after a test file was copied in",
+      "evidence": "reverted the file, then remove worked"
+    },
+    {
+      "agent": "implementer",
+      "what": "keptIds is not exported, so the S1 archive-ratio run needed a harness script",
+      "evidence": "B5 run"
+    },
+    {
+      "agent": "implementer",
+      "what": "S1.md lists deck/server-tools.mjs and store-archive-read.test.mjs as owned but neither is in the diff; B4 was never red",
+      "evidence": "archivedItem fallback already on base"
+    },
+    {
+      "kind": "drain",
+      "what": "pilot wait exited 5 times on a deck health timeout while CPU sat near 79% with 37 node processes (integrate, a landing gate and analyst replays at once)",
+      "size": 5
+    },
+    {
+      "agent": "problem-analyst",
+      "what": "resuming a transcript cannot replay a refused call: the model re-checks state after 'Tool call interrupted' or an 'Environment update'; 4 calibration runs plus 2 full rounds spent",
+      "evidence": "logbook-auto-refusals.md; 27 sessions, 1 of 7 calls re-emitted"
+    },
+    {
+      "agent": "problem-analyst",
+      "what": "no `claude auto-mode classify` command; a subagent transcript resumes without its agent; logged tool input differs from the sent one (cd prefix)",
+      "evidence": "R7 transcript line vs request blob"
+    },
+    {
+      "agent": "problem-analyst",
+      "what": "rm -rf with $VAR paths is blocked; literal paths needed",
+      "evidence": "cleanup"
+    },
+    {
+      "agent": "implementer",
+      "what": "deck-readme pin 'every deck module is listed' failed the first gate again; S2.md's owned files left out deck/README.md",
+      "evidence": "same row in handoff-prompt, prune-worktrees, gate2-frees-lane, never-stuck-2 records"
+    },
+    {
+      "agent": "implementer",
+      "what": "fact sheet said parkedTicketOf has no caller; store-runs.mjs:127 calls it",
+      "evidence": "ownerFilter"
+    },
+    {
+      "agent": "implementer",
+      "what": "slice did not say to profile the idle path; the live repo skips the scan so the first profile measured nothing",
+      "evidence": "idleRecordOf 9 ms, wakes 0"
+    },
+    {
+      "agent": "implementer",
+      "what": "rm -f prof-out/* in the scratchpad refused by a safety check",
+      "evidence": "used a fresh directory"
+    },
+    {
+      "kind": "drain",
+      "what": "running pilot integrate beside a landing gate made timing tests fail in both (findCredential 50 ms bar at 59.8 ms; view-pool hung worker): two full-suite runs lost",
+      "size": 2
+    },
+    {
+      "kind": "drain",
+      "what": "Stop hook and idle notice fired 6+ times on a short-path ticket waiting on gates; each cost a turn",
+      "size": 6
+    },
+    {
+      "kind": "drain",
+      "what": "a second gate2 on a ticket is refused until the signed-but-unlanded one is resolved; one extra round",
+      "size": 1
+    }
+  ],
+  "tests": [
+    {
+      "where": "implementer",
+      "branch": "slice/deck-store-speed-s1",
+      "sha": "02f72bd733ba3da417dc61623675111dc6855f3f",
+      "scope": "selected 44 of 723 test files since 4940d65; deferred: selection is 36388 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 0.49,
+      "at": "2026-12-02T16:34:58.830Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/deck-store-speed-s1",
+      "sha": "851b50aadb205e9092b31172668b07db6b64dd4a",
+      "scope": "selected 44 of 723 test files since 4940d65; deferred: selection is 38295 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 0.48,
+      "at": "2026-12-02T16:36:00.977Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/deck-store-speed-s1",
+      "sha": "52ffa351a7741c2efcbf87b4c33c2fd2db1477b5",
+      "scope": "selected 44 of 723 test files since 73dd975; deferred: selection is 36388 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 0.58,
+      "at": "2026-12-03T05:06:09.241Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/deck-store-speed",
+      "sha": "861dae117129d27a52e2e3c45a50f5d9fee46e33",
+      "scope": "full suite: scripts/gate.mjs changed",
+      "exit": 0,
+      "minutes": 14.16,
+      "at": "2026-12-03T05:21:14.287Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/deck-store-speed-s2",
+      "sha": "f618c5e337488154020d05fae462ba3966cc449a",
+      "scope": "selected 58 of 736 test files since 64c9f49; deferred: scripts/bench-deck.mjs reaches no test, selection is 40182 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 0.88,
+      "at": "2026-12-03T05:32:57.766Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/deck-store-speed-s2",
+      "sha": "cf54019ea417b3dcf825d192b890d75bc2062697",
+      "scope": "selected 58 of 736 test files since 64c9f49; deferred: scripts/bench-deck.mjs reaches no test, selection is 41408 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 0.95,
+      "at": "2026-12-03T05:34:36.930Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/deck-store-speed",
+      "sha": "64c9f49b5c3ae1bc206ef014922ce3d96f2d7d15",
+      "scope": "full suite: scripts/bench-deck.mjs reaches no test",
+      "exit": 1,
+      "minutes": 16.72,
+      "at": "2026-12-03T05:57:58.079Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/deck-store-speed-s2",
+      "sha": "f6d5af2ebcbd69d0ca8e44bd1641b9b8c4282179",
+      "scope": "selected 65 of 737 test files since a1f5d86; deferred: scripts/bench-deck.mjs reaches no test, selection is 44214 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 0.83,
+      "at": "2026-12-03T06:21:51.897Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/deck-store-speed",
+      "sha": "986390cbc3a78b610eafb9865463583c719ca25e",
+      "scope": "full suite: scripts/bench-deck.mjs reaches no test",
+      "exit": 0,
+      "minutes": 9.68,
+      "at": "2026-12-03T06:50:50.144Z"
+    }
+  ]
+}

@@ -17,7 +17,7 @@ fn client_with(vars: &[(&str, &str)]) -> Result<Client, Error> {
             .for_each(|(name, value)| std::env::set_var(name, value))
     };
     let made = Client::from_env();
-    unsafe { vars.iter().for_each(|(name, _)| std::env::remove_var(name)) };
+    support::reset_deck_env();
     made
 }
 
