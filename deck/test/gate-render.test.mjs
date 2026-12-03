@@ -11,9 +11,11 @@ import assert from 'node:assert/strict';
 import path from 'node:path';
 
 import { KIND_GATE1, KIND_GATE2, KIND_QUESTION, KIND_WALKTHROUGH, NOT_YET, SIGN_OFF } from '../items.mjs';
+import { SKIP_IT, skippedSteps } from '../blocked-shape.mjs';
+import { takeDefault } from '../store-defaults.mjs';
 import { addReply, listItems, postItem, resolveItem } from '../store.mjs';
 import { renderDeckPage, renderHomePage, renderThreadPage } from '../ui/render.mjs';
-import { tempDeck, withTicket } from '../testUtils.mjs';
+import { postStored, tempDeck, withTicket } from '../testUtils.mjs';
 
 const REPO = path.join('D:', 'work', 'pilot');
 
@@ -180,6 +182,39 @@ test('a gate1 draws no list', (t) => {
   askOn(gate.ticket, 'Which store?');
   assert.ok(!renderThreadPage(gate, listItems(), []).includes('class="asked"'));
   assert.ok(!cardOf(gate).includes('class="asked"'));
+});
+
+// A gate2 lists each step the deck skipped on its ticket (blocking-bar spec 6, L5).
+const skipOn = (ticket, command, { answer } = {}) => {
+  const { id } = postStored({
+    kind: KIND_QUESTION, title: `Blocked: ${command}`, body: `Command: ${command}`, options: ['I ran it', SKIP_IT],
+    recommended: SKIP_IT, repo: REPO, ticket, blocking: true, postedAt: new Date(Date.now() - 21 * 60_000).toISOString(), replies: [],
+  });
+  if (answer) { addReply(id, answer); resolveItem(id, answer); } else takeDefault(id);
+  return id;
+};
+
+test('each deck skip is listed, a user answer or another ticket is not', (t) => {
+  tempDeck(t);
+  const gate = post(KIND_GATE2, GATE2);
+  const other = withTicket({}, REPO, 'yellow').ticket;
+  const first = skipOn(gate.ticket, 'npm publish');
+  const second = skipOn(gate.ticket, 'git push');
+  skipOn(gate.ticket, 'rm -rf dist', { answer: SKIP_IT });
+  skipOn(other, 'terraform apply');
+  const found = skippedSteps(listItems(), gate.ticket);
+  assert.deepEqual(found.map((step) => step.command).sort(), ['git push', 'npm publish']);
+  assert.deepEqual(found.map((step) => step.id).sort(), [first, second].sort());
+});
+
+test('the gate2 card and page show Skipped: with the command escaped and a link to its thread', (t) => {
+  tempDeck(t);
+  const gate = post(KIND_GATE2, GATE2);
+  const id = skipOn(gate.ticket, 'npm publish <b>');
+  for (const [where, html] of [['page', renderThreadPage(gate, listItems(), [])], ['card', cardOf(gate)]]) {
+    assert.ok(html.includes(`Skipped: npm publish &lt;b&gt; (<a class="ref" href="/thread/${id}">thread</a>)`), where);
+    assert.ok(!html.includes('<b>'), `${where}: escaped`);
+  }
 });
 
 test("the gate's Ticket row shows the title and links the id", (t) => {

@@ -5,7 +5,7 @@
  * out, so `postItem` refuses before it reads the store and never sets the flag itself.
  */
 
-import { CLOSED_WITH, KIND_QUESTION, KIND_WALKTHROUGH, authorKind, messagesOf } from './items.mjs';
+import { CLOSED_WITH, KIND_QUESTION, KIND_WALKTHROUGH, authorKind, isOpen, lastSaid, messagesOf } from './items.mjs';
 
 const CHECKED = new Set([KIND_QUESTION, KIND_WALKTHROUGH]);
 const GAP = 'a blocked step is a blocking item: post it with blocking: true';
@@ -33,6 +33,15 @@ export function blockedShapeGaps({ kind, title, ticket, blocking, recommended })
  */
 export const isBlockedStep = (item) =>
   item?.kind === KIND_QUESTION && isBlockedTitle(item.title) && item.ticket !== undefined && item.recommended === SKIP_IT;
+
+/**
+ * The blocked steps of `ticketId` the deck skipped on its own (blocking-bar spec 6, L5): closed with the deck's
+ * `default: true` reply last, so one the user answered, even `SKIP_IT`, is not listed. `command` is the title after `Blocked:`.
+ */
+export const skippedSteps = (items, ticketId) => items
+  .filter((item) => isBlockedStep(item) && item.ticket === ticketId && !isOpen(item)
+    && item.resolvedBy === 'deck' && lastSaid(item)?.default === true)
+  .map((item) => ({ id: item.id, command: item.title.slice('Blocked:'.length).trim() }));
 
 /**
  * The prefixes of the pilot's close of a blocking question it no longer needs (blocking-close spec 1,
