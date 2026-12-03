@@ -9,7 +9,7 @@ import './no-open.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-const { LIVE_WINDOW_MS, forgetAgents, listAgents, noteAgent } = await import('../agents.mjs');
+const { LIVE_WINDOW_MS, ROSTER_WINDOW_MS, forgetAgents, listAgents, noteAgent } = await import('../agents.mjs');
 const { agentsView } = await import('../view/agents.mjs');
 const { reportsView } = await import('../view/reports.mjs');
 const { viewOf } = await import('../view/index.mjs');
@@ -48,7 +48,7 @@ test('each agent row shows its last-seen age and dims when quiet', () => {
   forgetAgents();
   beat('fresh', 'Explore', 5);
   beat('quiet', 'pilot:pilot-qa', 45);
-  beat('gone', 'pilot:pilot-fundamentalist', 91);
+  beat('gone', 'pilot:pilot-fundamentalist', ROSTER_WINDOW_MS / 1000 + 1);
   const roster = listAgents(NOW);
 
   const { agents } = agentsView(reads([], roster), { run: MINE }, NOW);
@@ -58,7 +58,7 @@ test('each agent row shows its last-seen age and dims when quiet', () => {
   assert.equal(byName.Explore.quiet, false);
   assert.equal(byName['pilot:pilot-qa'].quietS, 45);
   assert.equal(byName['pilot:pilot-qa'].quiet, true);
-  assert.equal(byName['pilot:pilot-fundamentalist'], undefined, 'seen 91 s ago is past the window');
+  assert.equal(byName['pilot:pilot-fundamentalist'], undefined, 'seen 151 s ago is past the roster window');
   assert.equal(LIVE_WINDOW_MS, 90_000);
   forgetAgents();
 });
