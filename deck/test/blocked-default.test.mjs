@@ -8,8 +8,11 @@ import './no-open.mjs';
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
+import { SKIP_IT } from '../blocked-shape.mjs';
 import { KIND_QUESTION, KIND_TICKET, KIND_WALKTHROUGH, messagesOf } from '../items.mjs';
 import { yieldsDue } from '../lanes.mjs';
 import { listItems } from '../store.mjs';
@@ -28,7 +31,7 @@ const blockedStep = (extra = {}) => ({
   title: 'Blocked: npm publish',
   body: 'Auto mode denied a command; it is not retried and not routed around.\n\nCommand: npm publish',
   options: ['I ran it', 'Skip it'],
-  recommended: 'Skip it',
+  recommended: SKIP_IT,
   repo: REPO,
   ticket: 'itm_held',
   blocking: true,
@@ -38,6 +41,9 @@ const blockedStep = (extra = {}) => ({
 });
 
 test('a blocked step closes Skip it at 20 min', (t) => {
+  // The hook is CommonJS and exports no item builder, so its recommended literal is read off its source.
+  const hook = fs.readFileSync(fileURLToPath(new URL('../../hooks/lib/blocked.js', import.meta.url)), 'utf8');
+  assert.ok(hook.includes(`const SKIP = '${SKIP_IT}';`) && hook.includes('recommended: SKIP,'), 'the hook recommends SKIP_IT');
   assert.deepEqual(defaultsDue([blockedStep()], AT(19)), [], '19 minutes is not due');
   assert.deepEqual(defaultsDue([blockedStep()], AT(20)), [{ id: 'itm_step', dueAt: AT(20) }]);
 
