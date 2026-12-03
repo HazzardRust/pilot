@@ -78,7 +78,9 @@ Grilling depth: **forks** (itm_51cf2b914bfd, answered by the user). Only decisio
 
 - **A1** (spec 1, itm_08075823194c) Which kinds: **all nine, C1-C9**. Trade: 5 slices against the ticket's estimate of 2. Rejected: deck kinds only (C1-C3, C9), which leaves C4-C8 hand-run, and C6's minutes read 0 off deck.json alone.
   Answered: All nine (C1-C9) (itm_08075823194c), the default.
+  Verdict: stands — the user chose All nine on itm_08075823194c, and queued itm_e70537879f73 needs C6/C7 counted
 - **A2** (spec 1, itm_01d07c53be4d, closed Assumed by the pilot) Minutes: **summed `minutes` plus a `union` column** (per ticket; `-` for the gap kinds C4, C7, C8, for C5 and for C9). Trade: one more column. Rejected: summed only (hides the double count: C2 W1 9695 vs 3304); union only (breaks comparison with the ledger and with spec 3's sums).
+  Verdict: stands — summed stays comparable with the ledger and spec 3; the union column is additive and no queued ticket reads the output shape
 - red team: walked S2's first behaviour against `deck/archive.mjs:72`. `liveDeck` returns `{ items: [] }` for an unreadable deck.json, which would print zeros. S2 therefore checks `readDeckFile` first and prints `missing deck.json` (spec 8).
 - red team: `archivedItems` passes over an unreadable month with a stderr line only (`store-archive.mjs:200`), a silent undercount for a recount. That is accepted, because the line names the file. Spec 8 keeps it visible, and a test asserts the stderr line.
 - red team: C6 on deck.json alone gives 8 events but 0 min today (all 8 hand-off items are archived), against 33 over the union. S5 takes items from `sources.items` (the store union), never deck.json, and its bar is 33.
