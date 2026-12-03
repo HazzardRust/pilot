@@ -9,12 +9,30 @@ import { CLOSED_WITH, KIND_QUESTION, KIND_WALKTHROUGH, authorKind, messagesOf } 
 
 const CHECKED = new Set([KIND_QUESTION, KIND_WALKTHROUGH]);
 const GAP = 'a blocked step is a blocking item: post it with blocking: true';
+const SKIP_ONLY = 'a blocked step recommends Skip it, the only default the deck takes for it';
 
-/** The gaps in a post's fields, `[]` unless it is a ticketed `Blocked:` question or walkthrough not marked blocking. */
-export function blockedShapeGaps({ kind, title, ticket, blocking }) {
-  if (!CHECKED.has(kind) || ticket === undefined || blocking === true) return [];
-  return typeof title === 'string' && title.startsWith('Blocked:') ? [GAP] : [];
+/** The option a blocked step goes on without (blocking-bar spec 3, A4); equals `hooks/lib/blocked.js`'s `SKIP`, which is CommonJS. */
+export const SKIP_IT = 'Skip it';
+
+const isBlockedTitle = (title) => typeof title === 'string' && title.startsWith('Blocked:');
+
+/**
+ * The gaps in a post's fields, `[]` unless it is a ticketed `Blocked:` question or walkthrough not marked blocking, or
+ * a ticketed `Blocked:` question recommending anything but `SKIP_IT` (blocking-bar spec 4, A4): the deck's default for
+ * a blocked step can only ever be Skip it. One with no `recommended` has no default and waits on the user.
+ */
+export function blockedShapeGaps({ kind, title, ticket, blocking, recommended }) {
+  if (!CHECKED.has(kind) || ticket === undefined || !isBlockedTitle(title)) return [];
+  const gaps = blocking === true ? [] : [GAP];
+  return kind === KIND_QUESTION && recommended !== undefined && recommended !== SKIP_IT ? [...gaps, SKIP_ONLY] : gaps;
 }
+
+/**
+ * A blocked step as `hooks/lib/blocked.js` posts it (blocking-bar spec 3, L3): a question titled `Blocked:` naming a
+ * ticket and recommending `SKIP_IT`. Never the title alone, so a blocking question that merely borrows the title keeps its wait.
+ */
+export const isBlockedStep = (item) =>
+  item?.kind === KIND_QUESTION && isBlockedTitle(item.title) && item.ticket !== undefined && item.recommended === SKIP_IT;
 
 /**
  * The prefixes of the pilot's close of a blocking question it no longer needs (blocking-close spec 1,
