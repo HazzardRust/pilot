@@ -133,6 +133,9 @@ pub fn draw(v: &serde_json::Value, local: &Local, pending: &Pending, cx: &mut Cx
     // deck.css's `.runs-strip a`: a line of words, uppercase, in the body size of the mono family,
     // quiet but for the chosen tab, its count in the tab's own ink (the user's target, 2026-11-21).
     let face = type_::BODY.mono();
+    // VS Code's tabs (rune-polish S8): the strip is a band of its own colour, the chosen tab is the
+    // page itself risen from it with rounded top corners, and the rest take no fill of their own.
+    let band = theme::roles(dark).tab_band;
     // A strip too narrow for every tab at its least (code, kept name, count) wraps onto a next line
     // rather than run a name over its neighbour (QA at 800 px, 2026-11-30). A tab moves down only
     // whole, so a tab alone on a line too short for it is the one that cuts its name.
@@ -143,9 +146,13 @@ pub fn draw(v: &serde_json::Value, local: &Local, pending: &Pending, cx: &mut Cx
         .grow(1.0)
         .min_w(space::s0)
         .role("navigation")
-        .items_center()
+        .items_end()
         .flex_wrap()
-        .gaps(space::within, space::between);
+        .fill(band)
+        .pt(space::s2)
+        .px(space::s2)
+        // Tabs abut, as VS Code's do, and a wrapped line sits straight under the one above.
+        .gap(space::s0);
     let strip = tabs.into_iter().enumerate().fold(strip, |strip, (i, tab)| {
         let ink = if tab.selected {
             t.text
@@ -157,6 +164,8 @@ pub fn draw(v: &serde_json::Value, local: &Local, pending: &Pending, cx: &mut Cx
             .role("button")
             .items_center()
             .gap(space::within)
+            .px(space::s4)
+            .py(space::s3)
             .child(text(tab.code.to_uppercase()).font(face).color(ink));
         if tab.name != tab.code {
             // The strip shrinks a tab by its share; a short name keeps its room, a long one gives up
@@ -177,8 +186,9 @@ pub fn draw(v: &serde_json::Value, local: &Local, pending: &Pending, cx: &mut Cx
             one = one.child(text("ended").font(face).color(t.text_secondary));
         }
         if tab.selected {
-            // deck.css's `.runs-strip a[aria-current]`: the chosen tab is underlined, not only inked.
-            one = one.border_sides([0.0, 0.0, 1.0, 0.0], ink);
+            // The chosen tab is the page under the strip, open at its foot, not underlined.
+            let r = theme::radius::button;
+            one = one.fill(t.bg).corners([r, r, 0.0, 0.0]);
         }
         let run = tab.repo;
         strip.child(
@@ -190,6 +200,8 @@ pub fn draw(v: &serde_json::Value, local: &Local, pending: &Pending, cx: &mut Cx
         .key("tab-add")
         .role("button")
         .label("Add a deck by path")
+        .px(space::s4)
+        .py(space::s3)
         .on_press(|s: &mut State| {
             let local = &mut s.regions.tabs;
             local.adding = match local.adding.take() {
@@ -206,13 +218,19 @@ pub fn draw(v: &serde_json::Value, local: &Local, pending: &Pending, cx: &mut Cx
         .label("More")
         // A glyph this small needs room round it to be a fair target and to show its ring.
         .px(space::within)
+        // On the first line of tabs, level with their words.
+        .mt(space::s2)
+        .py(space::s3)
         .on_press(menu)
         .child(text("⋯").font(face).color(t.text_secondary));
     // deck.css's `header`: a hairline 12 px under the tabs (`padding-bottom: 0.75rem`).
     let header = col().key("tabs-header").gap(space::s4).child(
+        // The band runs on under ⋯ to the header's end, as VS Code's runs past its last tab.
         row()
             .w_full()
             .items_start()
+            .fill(band)
+            .pr(space::s2)
             .gap(space::between)
             .child(strip.child(plus))
             .child(more),

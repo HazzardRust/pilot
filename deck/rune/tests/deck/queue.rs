@@ -153,6 +153,44 @@ fn a_card_draws_its_parts() {
     }
 }
 
+/// Spec 16: a card's accent ribbon is `size::ribbon` wide, thinner than the 4 px it was, and is
+/// still the card's first child in the card's accent.
+#[test]
+fn the_ribbon_is_thinner() {
+    let deck = Scratch::start();
+    let id = question(&deck, "Which port?", "C:/work/alpha");
+    let view = client_for(&deck)
+        .view(&Query::default())
+        .expect("the scratch deck's view");
+    let card = view.regions["queue"]["cards"]
+        .as_array()
+        .and_then(|cards| cards.iter().find(|c| c["id"] == id.as_str()))
+        .expect("the card in the view")
+        .clone();
+    let t = theme::tokens(true);
+    let accent = match card["accent"].as_str().unwrap_or_default() {
+        "green" => t.accent.green,
+        "yellow" => t.accent.yellow,
+        "red" => t.accent.red,
+        "blue" => t.accent.blue,
+        _ => t.accent.plain,
+    };
+
+    let rt = drawn(&deck);
+    let all = rt.elements();
+    let at = all
+        .iter()
+        .position(|e| e.key.as_deref() == Some(&format!("card-{id}")))
+        .expect("the card");
+    let ribbon = all
+        .iter()
+        .find(|e| e.parent == Some(at))
+        .expect("the card's first child");
+    assert_eq!(ribbon.rect[2], theme::size::ribbon, "the ribbon's width");
+    assert!(ribbon.rect[2] < 4.0, "thinner than 4 px: {:?}", ribbon.rect);
+    assert_eq!(ribbon.fill, accent, "the ribbon's colour");
+}
+
 #[test]
 fn a_steps_card_names_its_ticket_and_counts_its_steps() {
     let deck = Scratch::start();

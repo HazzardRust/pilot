@@ -350,6 +350,7 @@ fn theme_json_is_read_and_is_the_only_source() {
         ("size.side_default", theme::size::side_default),
         ("size.handle", theme::size::handle),
         ("size.badge", theme::size::badge),
+        ("size.ribbon", theme::size::ribbon),
     ] {
         is(path, n(got));
     }
@@ -363,6 +364,14 @@ fn theme_json_is_read_and_is_the_only_source() {
     is(
         "roles.surface.dark",
         serde_json::json!(rgb_hex(night.surface)),
+    );
+    is(
+        "roles.tab_band.light",
+        serde_json::json!(rgb_hex(day.tab_band)),
+    );
+    is(
+        "roles.tab_band.dark",
+        serde_json::json!(rgb_hex(night.tab_band)),
     );
     is("roles.hover_alpha", n(day.hover.a));
     is("roles.selection_alpha", n(day.selection.a));

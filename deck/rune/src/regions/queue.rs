@@ -11,7 +11,7 @@ use serde::Deserialize;
 use crate::act::{self, Action};
 use crate::app::State;
 use crate::regions::notifications::open_thread;
-use crate::theme::{self, Tokens, motion, space};
+use crate::theme::{self, Tokens, motion, size, space};
 
 /// The `act::send` key a card's reply goes under, before the card's id.
 const SENT: &str = "reply-card-";
@@ -282,7 +282,7 @@ pub fn card(c: &Card, cx: &mut Cx<State>) -> El {
         .radius(theme::radius::button)
         .fill(ui.card)
         .transition(arrive)
-        .child(col().w(space::s2).h_full().fill(accent(&t, &c.accent)))
+        .child(col().w(size::ribbon).h_full().fill(accent(&t, &c.accent)))
         .child(body)
 }
 
