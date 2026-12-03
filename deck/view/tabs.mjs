@@ -4,10 +4,15 @@
  * `tabsOf`, `shownOf` and `tabCode` do not already decide.
  */
 import { queueOf, shownOf } from '../status.mjs';
+import { tabFor } from '../tabs.mjs';
 import { hrefFor } from '../ui/render-cards.mjs';
 import { tabCode } from '../ui/render-strip.mjs';
 
-export default function tabsRegion({ reads, tabs, tab, all }) {
+export default function tabsRegion({ reads, query = {}, tabs, tab: asked, all }) {
+  // On a thread the chosen tab is the thread's own deck, as its nav's code is (`threadView`), not the
+  // deck it was opened from (QA-L4); a thread of no deck leaves the tab the window asked for.
+  const open = query.screen === 'thread' && query.id ? reads.items.find((item) => item.id === query.id) : undefined;
+  const tab = (open && tabFor(tabs, open.repo)) || asked;
   const shown = (queue) => shownOf(queue, reads.items);
   const overview = {
     code: 'Overview',

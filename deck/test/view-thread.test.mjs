@@ -52,6 +52,25 @@ function pageWalk(page) {
   return { prev: arrow('‹'), next: arrow('›'), position };
 }
 
+test('on a thread the tab strip marks the thread\'s own deck, not the one it was opened from (QA-L4)', async () => {
+  const { default: tabsRegion } = await import('../view/tabs.mjs');
+  const { tabFor, tabsOf } = await import('../tabs.mjs');
+  const OTHER = path.join('D:', 'work', 'other');
+  const mine = anItem();
+  const theirs = anItem({ repo: OTHER });
+  const runs = [...RUNS, { id: 'run_000000000002', repo: OTHER, name: 'other', pid: process.pid, startedAt: AT, slices: [] }];
+  const reads = { ...readsOf([mine, theirs]), runs, numbers: { ...NUMBERS, [repoKey(OTHER)]: 2 } };
+  const tabs = tabsOf(reads.runs, reads.items, reads.numbers, reads.agents, reads.added, reads.lanes);
+  const chosen = (query) =>
+    tabsRegion({ reads, query, tabs, tab: tabFor(tabs, MINE), all: false })
+      .tabs.filter((tab) => tab.selected)
+      .map((tab) => tab.name);
+
+  assert.deepEqual(chosen({ screen: 'thread', id: theirs.id, run: MINE }), ['other'], 'the thread\'s deck');
+  assert.deepEqual(chosen({ screen: 'thread', id: mine.id, run: MINE }), ['pilot']);
+  assert.deepEqual(chosen({ screen: 'home', run: MINE }), ['pilot'], 'off a thread, the asked tab');
+});
+
 test('the walk is the page\'s walk, open and all=1', () => {
   const open = [anItem({ title: 'one' }), anItem({ title: 'two' }), anItem({ title: 'three' })];
   const settled = anItem({ title: 'settled', resolution: 'Done.', resolvedAt: AT });
