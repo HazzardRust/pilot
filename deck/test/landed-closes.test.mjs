@@ -29,7 +29,7 @@ function aLandedGate2() {
 
 /** An open blocking question on `ticket`; `author` as a hook stamps it, none as the deck posts its own. */
 const blockingOn = (ticket, title, author) => postItem({
-  kind: KIND_QUESTION, blocking: true, ticket, repo: REPO, title, body: 'Answer it.\n\nResearch: none, scope call, the fixture of this test.', options: ['Done', 'Leave it'], recommended: 'Done',
+  kind: KIND_QUESTION, blocking: true, ticket, repo: REPO, title, body: 'Answer it.\n\nResearch: none, scope call, the fixture of this test.\nBar: trust — the fixture of this test.', options: ['Done', 'Leave it'], recommended: 'Done',
   ...(author === undefined ? {} : { author }),
 });
 
