@@ -348,7 +348,8 @@ export function replyPrompt(kind) {
  * with no author reads as (L4).
  */
 export const AUTHOR_KINDS = [
-  'pilot', 'architect', 'implementer', 'fundamentalist', 'qa', 'teacher', 'explorer', 'auditor', 'lander', 'problem-analyst', 'other',
+  'pilot', 'architect', 'implementer', 'fundamentalist', 'qa', 'teacher', 'explorer', 'auditor', 'lander', 'problem-analyst',
+  'opportunity-analyst', 'other',
 ];
 
 /**
@@ -369,11 +370,11 @@ export function authorKind(type) {
 
 /**
  * The kinds a thread can belong to (ADR 0041, A1; ADR 0053; ADR 0058; ADR 0063; debugging-workflow L5):
- * the six that wait on the deck. A user reply is handed to its thread's owner kind and to no other.
+ * the seven that wait on the deck. A user reply is handed to its thread's owner kind and to no other.
  */
-export const OWNER_KINDS = Object.freeze(['pilot', 'qa', 'teacher', 'auditor', 'architect', 'problem-analyst']);
+export const OWNER_KINDS = Object.freeze(['pilot', 'qa', 'teacher', 'auditor', 'architect', 'problem-analyst', 'opportunity-analyst']);
 
-/** The kinds a thread may be passed to (A3): a teacher, an auditor, an architect or a problem analyst owns only what it posts itself. */
+/** The kinds a thread may be passed to (A3): a teacher, an auditor, an architect or either analyst owns only what it posts itself. */
 export const PASS_KINDS = Object.freeze(['pilot', 'qa']);
 
 /**

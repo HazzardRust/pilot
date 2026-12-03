@@ -11,7 +11,7 @@ import { read, flat } from './lib/area-file.mjs';
 const CREW = [
   'pilot', 'pilot-co-pilot', 'pilot-implementer', 'pilot-qa', 'pilot-fundamentalist',
   'pilot-evidence-runner', 'pilot-architect', 'pilot-explorer', 'pilot-auditor', 'pilot-teacher',
-  'pilot-problem-analyst',
+  'pilot-problem-analyst', 'pilot-opportunity-analyst',
 ];
 
 test('no crew agent shows `cd <dir>;` as an example', () => {
