@@ -9,7 +9,7 @@
   "slices": [
     {
       "slice": "S1",
-      "state": "pushed e8befd7 (typescript APPROVE on pin fix; security pass), integrating",
+      "state": "integrated at b702dd3, checks green",
       "branch": "slice/process-records-s1-fix",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-process-records-s1-fix"
     },
@@ -21,11 +21,13 @@
     },
     {
       "slice": "S3",
-      "state": "planned; slice file carries S1's allowlist seam (7d438cb)",
+      "state": "pushed dfd4aa2, security approve on fix; integrating",
       "after": [
         "S1",
         "S2"
-      ]
+      ],
+      "branch": "slice/process-records-s3",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-process-records-s3"
     },
     {
       "slice": "S4 the artefact passes the vocabulary guard (added)",
@@ -38,31 +40,16 @@
     {
       "source": "security",
       "decision": "kept",
-      "what": "S1 MEDIUM UNC seed path in SCRATCH_COMMAND — resumed QA would open \\\\host paths (NTLM)"
+      "what": "S3 LOW root — health root is the plugin code dir, so under the installed `pilot deck --scratch` it never equals the QA worktree: resume never reuses (fails safe, spec 6 undelivered in normal use); goes to step 7 fix brief"
     },
     {
       "source": "security",
       "decision": "kept",
-      "what": "S1 LOW qa.dir accepts UNC — same predicate"
-    },
-    {
-      "source": "security",
-      "decision": "kept",
-      "what": "S1 LOW qa.pid accepts 1e300 — isSafeInteger"
-    },
-    {
-      "source": "security",
-      "decision": "dropped",
-      "what": "S1 LOW .. in seed paths — reads a local file that must parse as a run; no boundary the writer does not already hold"
-    },
-    {
-      "source": "security",
-      "decision": "dropped",
-      "what": "S2 LOW caveat not pinned / /api/health unnamed in caveat — 'a deck you started' already bounds it; wording only"
+      "what": "S3 LOW wording — reuse only when pid AND root match; never post to or stop a deck that did not match"
     }
   ],
-  "next": "Integrating S1 from slice/process-records-s1-fix e8befd7; then checks, S3 on opus, base check, steps 7-8.",
-  "updatedAt": "2026-12-03T15:03:53.577Z",
+  "next": "Integrating S3 (dfd4aa2); then checks, base check, evidence + fundamentalist, QA read-only, fix round incl. S3 root finding.",
+  "updatedAt": "2026-12-03T15:32:39.296Z",
   "friction": [
     {
       "agent": "architect",
@@ -161,6 +148,24 @@
       "what": "commit trailer taken from the session reminder, not brief.md; read the brief's trailer only after pushing",
       "evidence": "e8befd72 carries Claude Sonnet 5.5 / session_01NXgSFs3..., brief names Fable 5.2 / session_01NXgSFruv...",
       "size": 1
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "S3 slice file line anchors stale: pilot-qa.md 92/155 are ~103/165, pilot.md 191 is 200",
+      "evidence": "fact sheet flagged; one extra grep each (S3)",
+      "size": 1
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "deck_status refuses a qa-only call: 'slices must be a list of rows', so writing QA refs late needs a slices list",
+      "evidence": "S3 B4 probe on the scratch deck",
+      "size": 2
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "scratch store keeps qa.worktree/qa.dir as @home/..., a resumed QA comparing root must read the expanded run.json",
+      "evidence": "S3 B4: \"worktree\":\"@home/Projects/pilot-process-records-s3\"",
+      "size": 1
     }
   ],
   "tests": [
@@ -217,6 +222,33 @@
       "exit": 1,
       "minutes": 10.66,
       "at": "2026-12-03T14:34:01.864Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/process-records",
+      "sha": "3054de53478bc0dd6d1bf01ea3b12f7c73a8fc1d",
+      "scope": "full suite: selection is 50669 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 11.08,
+      "at": "2026-12-03T15:14:58.070Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/process-records-s3",
+      "sha": "b702dd3868c34df64ed864f48c491bc8e1e67648",
+      "scope": "selected 86 of 742 test files since b702dd3",
+      "exit": 0,
+      "minutes": 1.49,
+      "at": "2026-12-03T15:20:15.098Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/process-records-s3",
+      "sha": "05cb856167fdbfa28c4d0bd57010c011bbf27653",
+      "scope": "selected 86 of 742 test files since b702dd3",
+      "exit": 0,
+      "minutes": 1.31,
+      "at": "2026-12-03T15:23:01.213Z"
     }
   ]
 }
