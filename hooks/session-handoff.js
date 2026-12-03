@@ -506,9 +506,14 @@ function openThreads(items, cwd) {
 async function recordFor(cwd) {
   const isObject = (value) => Boolean(value) && typeof value === 'object' && !Array.isArray(value);
   // QA's PR comment (up to 20,000 characters) is GitHub's text, not saved state: it never rides into a session start.
+  // Nor does the principles report, of the same size (fundamentalist-evidence L5): only whether the pass ran.
   const saved = function (record) {
     const kept = Object.assign({}, record);
     delete kept.qaComment;
+    if (isObject(kept.principles)) {
+      kept.principles = Object.assign({}, kept.principles);
+      delete kept.principles.report;
+    }
     return kept;
   };
   try {

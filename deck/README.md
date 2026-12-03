@@ -63,6 +63,7 @@ each Claude session spawns. Read the modules in this order, then the rest as the
 | `look.mjs` | `pilot look`: reads a surface's `surface.json` and captures a screen by route with one argv-started process; `apply` lays a playground export onto the token file |
 | `machine.mjs` | `machine.json`: the store's machine-bound state (sessions, leases, switches, live tickets, landing pids) and root overrides |
 | `memory.mjs` | each deck process's memory readings, one JSON line each |
+| `notice-tally.mjs` | `noteNotice`, `noticeTally`: each change notice counted by its source, sent and unwritten (no store write since the notice before), in memory and served on `/api/health` |
 | `one-line.mjs` | `oneLine`: text from a peer or caller made one printable line, for logs and stderr |
 | `open.mjs` | opens the deck page in a browser when a run registers |
 | `owed.mjs` | the threads the pilot still owes a directory: unanswered, or promised with `deck_reply`'s `promise`; served on `/api/record` |

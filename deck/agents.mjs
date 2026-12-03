@@ -117,7 +117,8 @@ let sweeping = null;
 /**
  * What the daemon does when the roster changes: announce it to the pages, the
  * same way it announces a write. A listener rather than an import of
- * `server.mjs`, which imports this.
+ * `server.mjs`, which imports this. It is called with its source: `roster-join`,
+ * `roster-leave`, `wait-hold` or `wait-release` (press-read-once S2).
  */
 export function watchAgents(listener) {
   announce = listener;
@@ -187,7 +188,7 @@ export function noteAgent(heartbeat, now = Date.now()) {
   // Activity counts for the repository a worktree belongs to, which is where its threads are.
   noteActive({ cwd: repoOf(key) ?? key, kind: authorKind(heartbeat.agentType) }, now);
   noteCrew(agentType, repoOf(key) ?? key, now);
-  if (joined) announce();
+  if (joined) announce('roster-join');
   schedule(now);
   return joined;
 }
@@ -249,13 +250,13 @@ export function holdWait(repo, kind) {
   const key = heldKey(repo, kind);
   const was = held.get(key);
   held.set(key, { count: (was?.count ?? 0) + 1, since: was?.since ?? Date.now() });
-  if (was === undefined) announce();
+  if (was === undefined) announce('wait-hold');
   return () => {
     const now = held.get(key);
     if (now === undefined) return;
     if (now.count > 1) return held.set(key, { ...now, count: now.count - 1 });
     held.delete(key);
-    announce();
+    announce('wait-release');
   };
 }
 
@@ -296,7 +297,7 @@ export function sweepAgents(now = Date.now()) {
     }
     if (agents.size === 0) decks.delete(key);
   }
-  if (left) announce();
+  if (left) announce('roster-leave');
   return left;
 }
 

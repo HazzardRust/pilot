@@ -21,10 +21,10 @@ import {
 } from './items.mjs';
 import { postFilled } from './closing-report.mjs';
 import { closeCrewHandoffs } from './crew-settle.mjs';
-import { assertOnPilotTip, assertVerdicts } from './lineage.mjs';
+import { assertOnPilotTip, assertTested, assertVerdicts } from './lineage.mjs';
 import { selectItems } from './read.mjs';
 import { laneOf, lanesOf } from './lanes.mjs';
-import { MAX_FRICTION, repoKey, repoOf, sameRepo } from './runs.mjs';
+import { MAX_FRICTION, RunRefusal, repoKey, repoOf, sameRepo } from './runs.mjs';
 import { announceChange, fallbackFor, handOff, waitForReplies } from './server-wait.mjs';
 import {
   DeckRefusal, addPilotMessage, coPilotFor, currentSeq, deckLanes, listItems, listStoredRuns, markDelivered, mergeTicket, moveTicket, needTicket,
@@ -194,18 +194,30 @@ const repoOfRun = (id) => listStoredRuns().find((run) => run.id === id)?.repo;
 
 /**
  * Write the record into the feature worktree as `docs/design/<slug>/run.json`, in
- * exactly the stored bytes (L20) less `qaComment`, so the mirror is a copy and never a
+ * exactly the stored bytes (L20) less `qaComment` and `principles.report`, so the mirror is a copy and never a
  * re-serialisation; `pilot integrate` commits it, and QA's PR comment is GitHub's text, never the
- * repository's (deck-writes-github spec 3). Says what happened, in a clause for the answer.
+ * repository's (deck-writes-github spec 3). The principles report is not in run.json but beside it,
+ * as `principles.md` under a header, when the pass ran (fundamentalist-evidence L5). Says what
+ * happened, in a clause for the answer.
  */
 function mirrorRecord(record, runRepo) {
   if (record?.worktree === undefined) return 'no worktree, so run.json not written';
   if (!isWorktree(record.worktree, runRepo)) return 'run.json not written: the recorded worktree is gone';
-  const file = path.join(record.worktree, 'docs', 'design', record.slug, 'run.json');
+  const dir = path.join(record.worktree, 'docs', 'design', record.slug);
   const { qaComment, ...mirrored } = record;
-  fs.mkdirSync(path.dirname(file), { recursive: true });
-  fs.writeFileSync(file, `${JSON.stringify(mirrored, null, 2)}\n`);
-  return 'run.json written';
+  let report;
+  if (mirrored.principles !== undefined) {
+    ({ report, ...mirrored.principles } = mirrored.principles);
+  }
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(path.join(dir, 'run.json'), `${JSON.stringify(mirrored, null, 2)}\n`);
+  if (mirrored.principles?.ran !== true) {
+    // A later {ran: false} leaves no earlier pass's report standing beside it.
+    fs.rmSync(path.join(dir, 'principles.md'), { force: true });
+    return 'run.json written';
+  }
+  fs.writeFileSync(path.join(dir, 'principles.md'), `# Principles review of ${record.slug} at ${mirrored.principles.at}\n\n${report}\n`);
+  return 'run.json and principles.md written';
 }
 
 /**
@@ -298,13 +310,14 @@ function rewordedSections(was, now, artefact) {
  * nothing is half-written behind it. `deps` is `startLanding`'s and `startPrWrite`'s seams, for the
  * tests, and `prWrite(ticket, repo)`, the deck write a gate1 post and a status of its ticket start (spec 2).
  * `lineageTimeout` is a gate1's lineage and verdict deadline in ms, for the tests; unset, the deck's live 5 s
- * (lineage-slow-git L1).
+ * (lineage-slow-git L1). `ledgerHome` is the home whose test ledger a gate1's test check reads, for the tests; unset, the user's.
  */
 export function callTool(name, args, deps = {}) {
   const {
     prWrite = (ticket, repo) => startPrWrite(ticket, repo, deps),
     runPrune = (ticket, repo, slug, stage) => startRunPrune(ticket, repo, slug, stage, deps),
     lineageTimeout,
+    ledgerHome,
     ...land
   } = deps;
   if (name === 'deck_post') {
@@ -321,8 +334,10 @@ export function callTool(name, args, deps = {}) {
       // The record is read off the gate's own ticket, in its own repository, whoever posts it (architect-runs-red A1).
       const ticket = listItems().find((item) => item.id === args.ticket && item.kind === KIND_TICKET && sameRepo(item.repo, args.repo));
       // Its run base, when the record names one, is the ref the design branch is cut from (audit-f14 S2).
-      assertOnPilotTip(args.repo, args.branch, { base: ticket ? recordForTicket(args.repo, ticket.id).record?.base : undefined, timeout: lineageTimeout });
+      const base = ticket ? recordForTicket(args.repo, ticket.id).record?.base : undefined;
+      assertOnPilotTip(args.repo, args.branch, { base, timeout: lineageTimeout });
       assertVerdicts(args.repo, args, { record: ticket?.verdicts, timeout: lineageTimeout });
+      assertTested(args.repo, args.sha, { base, home: ledgerHome, timeout: lineageTimeout });
     }
     if (args?.kind === KIND_GATE2) {
       assertCleanOnPilot(args.repo, args.sha);
@@ -467,21 +482,31 @@ export function callTool(name, args, deps = {}) {
     if (typeof qaTree === 'string' && !isWorktree(qaTree, repoOfRun(args?.run))) {
       throw new DeckRefusal("qa.worktree must be the absolute path of a worktree of this run's repository");
     }
-    const { deckNumber, slices, record } = setSlices(statusRun(args), args?.slices, args?.feature, {
-      slug: args?.slug,
-      ticket: args?.ticket,
-      branch: args?.branch,
-      base: args?.base,
-      worktree: named,
-      qa: args?.qa,
-      artefact: args?.artefact,
-      findings: args?.findings,
-      friction: args?.friction,
-      report: args?.report,
-      step: args?.step,
-      next: args?.next,
-      finished: args?.finished,
-    });
+    let saved;
+    try {
+      saved = setSlices(statusRun(args), args?.slices, args?.feature, {
+        slug: args?.slug,
+        ticket: args?.ticket,
+        branch: args?.branch,
+        base: args?.base,
+        worktree: named,
+        qa: args?.qa,
+        artefact: args?.artefact,
+        findings: args?.findings,
+        principles: args?.principles,
+        friction: args?.friction,
+        report: args?.report,
+        step: args?.step,
+        next: args?.next,
+        finished: args?.finished,
+      });
+    } catch (err) {
+      // The clean-finish refusal is thrown as the record is merged, past the store's own catch:
+      // it is the caller's mistake all the same, so it comes back refused, not as a daemon error.
+      if (err instanceof RunRefusal) throw new DeckRefusal(err.message);
+      throw err;
+    }
+    const { deckNumber, slices, record } = saved;
     // A finish hands the directory's next ticket to the session after this one (L3); which
     // finishes do is the chain's to say.
     const runRepo = repoOfRun(args?.run);
@@ -698,7 +723,7 @@ async function runTool(name, args, signal) {
   // session's context as this returns (D4). The pages and the other waits are told once
   // this pass is over, so no wait is woken half-way through one.
   const take = (replies) => {
-    if (markDelivered(replies, kind)) queueMicrotask(announceChange);
+    if (markDelivered(replies, kind)) queueMicrotask(() => announceChange('wait-delivered'));
   };
   const stopper = kind === 'pilot' && repo !== null ? stoppableWait(repo) : null;
   const ended = stopper === null ? signal : AbortSignal.any([signal, stopper.signal].filter(Boolean));

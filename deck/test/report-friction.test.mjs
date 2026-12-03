@@ -41,7 +41,7 @@ test('the report is the record\'s rows', (t) => {
   // Two sessions' rows, then the finish: the ranking reaches back to the first session.
   status({ friction: [agent(1, 9), agent(2), drain(1, 4), agent(3, 2), drain(2, 8)] });
   status({ friction: [agent(4, 9), agent(5, 1), drain(3, 1), agent(6, 30), drain(4, 4), agent(7, 3), drain(5, 2), drain(6, 6)] });
-  status({ finished: 'closing report posted', report: report() });
+  status({ finished: 'closing report posted', report: report(), principles: { ran: false, why: 'fixture: no principles pass' } });
 
   const record = recordFor(MINE);
   const ranked = {
@@ -81,5 +81,5 @@ test('a sent list is refused', (t) => {
 test('a finished record without a report gains none', () => {
   const finished = { slug: 'x', friction: [agent(1, 2)], finished: 'closing report posted' };
   assert.equal(nextRecord(finished, recordFields({ slug: 'x', friction: [drain(1, 3)] })).report, undefined);
-  assert.equal(nextRecord(finished, recordFields({ slug: 'x', findings: ['kept: F1 drop the helper'] })).report, undefined);
+  assert.equal(nextRecord(finished, recordFields({ slug: 'x', findings: [{ source: 'qa', decision: 'kept', what: 'F1 drop the helper' }] })).report, undefined);
 });
