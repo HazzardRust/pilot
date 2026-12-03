@@ -170,7 +170,14 @@ fn refetch(
 ) -> Option<bool> {
     let query = asked.lock().unwrap_or_else(PoisonError::into_inner).clone();
     match client.view(&query) {
-        Ok(view) => put(slot, asked, Some(query), Feed::View(view), wake).map(|()| true),
+        Ok(view) => {
+            let delivered = put(slot, asked, Some(query), Feed::View(view), wake);
+            // The speed row's view: stamped on this reader's thread, never the UI's (rune-polish spec 3).
+            if let (Some(()), Some(dir)) = (delivered, client.store_dir()) {
+                crate::speed::viewed(dir);
+            }
+            delivered.map(|()| true)
+        }
         Err(err) => {
             eprintln!("pilot-deck: {err}");
             put(slot, asked, None, Feed::Down, wake).map(|()| false)

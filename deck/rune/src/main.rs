@@ -11,5 +11,9 @@ fn main() {
         std::process::exit(2);
     });
     let rune = start.rune_args(args);
+    // The deck's mark on the taskbar and in Alt+Tab (A1); without it the window still opens.
+    if let Err(err) = rune::set_app_icon(app::ICON) {
+        eprintln!("pilot-deck: no icon: {err}");
+    }
     app::app().args(rune).init(move || State::load(start)).run();
 }

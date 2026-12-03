@@ -29,6 +29,8 @@ pub struct Locals {
     pub notifications: notifications::Local,
     pub queue: queue::Local,
     pub reply: reply::Local,
+    /// The boxes of the threads not open (spec 14).
+    pub drafts: reply::Drafts,
     pub reports: reports::Local,
     pub status: status::Local,
     pub strip: strip::Local,

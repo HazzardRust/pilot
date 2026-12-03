@@ -52,6 +52,11 @@ the only place a value may be defined. Section 5 lists where the current decks b
   tabs when they do not fit on one line, and each tab still truncates its name within its bound.
 - **Accessibility by default.** Every interactive element has a visible focus ring, works
   from the keyboard, and has an accessible label.
+- **A pill keeps 4 px clear inside any clip.** A control's focus ring draws outside it, 3 px
+  (2 px wide at 1 px offset, `theme::control`), and a clip (a scroll viewport, a pane, the window)
+  cuts whatever reaches past it; 4 px (`theme::RING_ROOM`) is that reach plus 1 for the ring's
+  soft edge. So the clip's content is inset, on all four sides (the centre viewport's content is),
+  never each button given a margin, and the ring is never pulled inside the control.
 
 ## 4. Project tokens and catalog
 
