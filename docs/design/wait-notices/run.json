@@ -9,9 +9,9 @@
   "slices": [
     {
       "slice": "S1 Waiting agents stop refreshing every tab",
-      "state": "integrated",
+      "state": "integrated f499a95, checks green",
       "branch": "slice/wait-notices-s1",
-      "worktree": "C:/Users/jrylk/Projects/pilot-wait-notices-s1"
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-wait-notices-s1"
     }
   ],
   "humanSteps": [
@@ -19,8 +19,8 @@
       "text": "wait-notices spec 3 (A2): after installing, read /api/health notice tallies twice 5 minutes apart on the live deck; roster and hold notices should be at most 25% of all sent."
     }
   ],
-  "next": "S1 pushed ab9ad299, both reviewers APPROVE. Running pilot integrate with 2 Reviewed-by + 7 Evidence trailers; then pilot checks <sha7> --wait; then own gate2 via pilot integrate --trial (Verdict line per slice, Gate line). After release: deck-store-speed itm_07f8cadfe11a (integrate S1 851b50aa on tip 73dd9754, then S2).",
-  "updatedAt": "2026-12-03T04:32:00.802Z",
+  "next": "Gate 2 itm_9bf9a0618347 posted at f499a95 (PR #193), waiting on Sign off; on the press spawn pilot-lander with that id. Yellow lane free: deck-store-speed itm_07f8cadfe11a next (integrate S1 851b50aa on tip 73dd9754, then S2).",
+  "updatedAt": "2026-12-03T05:02:50.754Z",
   "friction": [
     {
       "agent": "architect",
@@ -76,6 +76,16 @@
       "agent": "implementer",
       "what": "slice L3 ('entry stays at count 0') conflicts with the Prohibited line on quietAt",
       "evidence": "separate releasing map at deck/agents.mjs:266"
+    },
+    {
+      "kind": "drain",
+      "what": "gate2 post refused three times in a row for format (checks line, pr as #n, Verdict: line start); each refusal named one rule only",
+      "size": 3
+    },
+    {
+      "kind": "drain",
+      "what": "idle notice and Stop hook fired twice on a short-path ticket whose only live work was pilot checks --wait and integrate --trial",
+      "size": 3
     }
   ],
   "tests": [
@@ -96,6 +106,15 @@
       "exit": 0,
       "minutes": 0.62,
       "at": "2026-12-03T04:31:14.566Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/wait-notices",
+      "sha": "cdf082d81df3180feaae370dfd2f80cb8cccc98f",
+      "scope": "full suite: scripts/bench-deck.mjs reaches no test",
+      "exit": 0,
+      "minutes": 10.03,
+      "at": "2026-12-03T04:42:18.748Z"
     }
   ]
 }
