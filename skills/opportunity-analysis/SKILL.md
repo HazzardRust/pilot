@@ -118,10 +118,11 @@ marks a bound of this package's own, which no method source grounds.
 - Post one proposal per case, all kinds in one table: one `fix` row per confirmed cause, then
   the `further`, `latent` and `extension` rows ranked by `## Rank` (pilot).
 - The proposal's form, its columns, its Found check and what happens on Yes or Change are
-  `ticket-making`'s; follow its `## Check first` and `## The proposal`, and add three columns:
+  `ticket-making`'s; follow its `## Check first` and `## The proposal`, and add these columns, each on every row:
   **Kind** (`fix`, `further`, `latent`, `extension`), **Rooted in** (the cause or IS / IS NOT
-  row) and **After bar**, written as `problem-analysis`'s `## Potential problems` writes it
-  (pilot).
+  row), **After bar**, written as `problem-analysis`'s `## Potential problems` writes it,
+  **Value** (the gain of each rung on a `further` row), **Risk of acting**, **Risk of not
+  acting** and **Owner**, the last three as `## Rank` has them (pilot).
 - A value that looks like a key, token or password is written `<redacted>` in the proposal
   and its tickets too (pilot).
 - Nothing becomes a ticket without the user's Yes: no ticket, no new analysis and no change is
