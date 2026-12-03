@@ -34,7 +34,7 @@ test('an unbarred blocking question is refused', (t) => {
 
   tempDeck(t);
   const ticket = aTicket();
-  assert.throws(() => postItem(aBlockingQuestion(ticket, ASK, 'pilot:pilot')), refusedNaming(gaps[0]));
+  assert.throws(() => postItem(aBlockingQuestion(ticket, ASK, 'pilot:pilot')), refusedNaming('a blocking question states its bar', ...NAMES));
   assert.equal(listItems().filter((item) => item.kind === KIND_QUESTION).length, 0, 'nothing stored');
 });
 
