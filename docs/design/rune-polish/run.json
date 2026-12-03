@@ -77,7 +77,7 @@
     },
     {
       "slice": "rune-polish",
-      "state": "in QA: walkthrough itm_d0d9aa88fcc1 posted at 8c419a4 (checks green); differences question itm_6981780882f0 open",
+      "state": "refused: feat/rune-polish merged red: 5882 pass, 0 fail; log C:\\Users\\jrylk\\.claude\\pilot\\logs\\20261203T052715968Z-feat-rune-polish.log; hazzardrust-pilot not pushed",
       "after": [
         "S1",
         "S2",
@@ -158,14 +158,9 @@
       "text": "Rune polish: after landing, reinstall Rune; the installed 0.9.13 build lacks the feature (A8)."
     }
   ],
-  "next": "Walkthrough itm_d0d9aa88fcc1 signed; Gate 2 itm_8154f67ccae6 posted by the pilot at 8c419a4 (PR #187, trial clean, checks green). On the press: spawn pilot-lander with that id (one lander per repo at a time; wait-notices lander may still be live).",
-  "updatedAt": "2026-12-03T05:11:29.748Z",
+  "next": "Fresh Gate 2 itm_0e05ad05a4ac posted at a6c9bca (#187; base merged, SPAWN_CEILING 13103; trial clean, checks green); old itm_8154f67ccae6 resolved as superseded. On the press: spawn pilot-lander with itm_0e05ad05a4ac, no other full gate beside it (50 ms timing tests fail under parallel load). Then Findings: on its closing report.",
+  "updatedAt": "2026-12-03T06:58:15.153Z",
   "friction": [
-    {
-      "agent": "architect",
-      "what": "Rune framework knowledge only in ~/.cargo/git/checkouts/rune-*; no doc in the repo",
-      "evidence": "about 8 greps to find zoom, icon and Return-press semantics"
-    },
     {
       "agent": "architect",
       "what": "no way to snap a thread from its top: stick_bottom keeps --snap at the end",
@@ -367,6 +362,31 @@
       "what": "deck_post walkthrough shape found by trial; a surface:true plan with no Reference: lines still needs a Differences question",
       "evidence": "three refusals: sha, missing Differences question, Research line",
       "size": 3
+    },
+    {
+      "agent": "lander",
+      "what": "landing red with 0 failing tests: spawn ceiling 6 over; the 'NOT landed' line names no reason when no test fails",
+      "evidence": "gate.mjs:105, :271; log 20261203T052715968Z-feat-rune-polish.log"
+    },
+    {
+      "kind": "drain",
+      "what": "rune-polish S12 added a spawning test without the dated re-pin every earlier feature made; found only at the landing, after Gate 2 was signed",
+      "size": 1
+    },
+    {
+      "agent": "implementer",
+      "what": "fresh worktree had no node_modules; two gate runs printed only 'run npm ci'",
+      "evidence": "fix/rune-polish-pins"
+    },
+    {
+      "agent": "implementer",
+      "what": "a 3-line gate.mjs change reran the full suite as its selection (10.4 min) on top of the 8 min measuring run; one Rust test red under load in the measuring run (act_thread::a_refusal_comes_back_with_its_reason), not rerun alone",
+      "evidence": "implementer report"
+    },
+    {
+      "agent": "problem-analyst",
+      "what": "made-up transcripts re-issue a call only when the brief names it exactly; 24 of 78 sessions unusable; hit the 225k advisory",
+      "evidence": "strategy 1 hand-back, itm_10a3455b3bb9"
     }
   ],
   "tests": [
@@ -522,6 +542,15 @@
       "exit": 1,
       "minutes": 12.53,
       "at": "2026-12-03T04:07:42.802Z"
+    },
+    {
+      "where": "land",
+      "branch": "feat/rune-polish",
+      "sha": "232be4affa3989d7c7fc1ba5b9814ce8af92d824",
+      "scope": null,
+      "exit": 1,
+      "minutes": 14.19,
+      "at": "2026-12-03T05:41:27.283Z"
     }
   ]
 }
