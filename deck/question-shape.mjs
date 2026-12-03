@@ -31,3 +31,19 @@ export function questionShapeGaps(body, { recommended, author } = {}) {
   const shaped = lines.some((text) => (NONE.test(text) ? SKIPPED.test(text) : true));
   return shaped ? [] : [GAP];
 }
+
+/** The costly classes a blocking question may name on its `Bar:` line (blocking-bar spec 1, A2). */
+export const BAR_CLASSES = Object.freeze(['schema', 'trust', 'api', 'data']);
+const BAR_LINE = new RegExp(`^ {0,3}Bar:[ \\t]*(?:${BAR_CLASSES.join('|')})[ \\t]*[—:-][ \\t]*\\S`, 'im');
+const BAR_GAP = `a Bar: line (Bar: <${BAR_CLASSES.join('|')}> — <why no safe assumption>); else post it plain with recommended; the deck takes it at 20 min`;
+
+/**
+ * The gaps in a blocking question's `body` (blocking-bar spec 1, L1, L2): `[]` unless it is a question marked
+ * blocking by a stamped author (`''`, a plain main session, counts) and not a `Blocked:` step, which defaults itself.
+ * Wider than `questionShapeGaps`: no stamped poster is exempt; an unstamped post is the hook's or the user's.
+ */
+export function barGaps(body, { kind, blocking, title, author } = {}) {
+  if (kind !== 'question' || blocking !== true || author === undefined) return [];
+  if (typeof title === 'string' && title.startsWith('Blocked:')) return [];
+  return BAR_LINE.test(body) ? [] : [BAR_GAP];
+}

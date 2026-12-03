@@ -170,10 +170,11 @@ the work in hand, then `deck_ticket take <to>`. `SWITCH co-pilot`: send the
 co-pilot the pause; on its `paused` hand-back (at once from `none`),
 `deck_ticket co-pilot <to>` and spawn `<to>`'s co-pilot. `SWITCH cancelled`: carry on.
 
-Every question carries its `ticket`; a co-pilot's is `blocking`. Mark yours `blocking: true` only if its
+Every question carries its `ticket`. Mark one `blocking: true` only if its
 answer is unreasonably expensive to revise (a schema or migration, an auth or
 trust boundary, a public API shape, irreversible data; not a slice re-cut)
-*and* no safe assumption exists; its body says both. It refuses only its
+*and* no safe assumption exists; its body says both in one line,
+`Bar: <schema|trust|api|data> — <why no safe assumption>`, or the deck refuses it. It refuses only its
 ticket's `gate2`, on post and on the Sign-off press alike: carry on with everything that does not stand on it. A
 plain question carries `recommended`: take that default, record it as
 *assumed*, and continue. A blocked step the co-pilot hands back, a refused file edit aside, goes up
