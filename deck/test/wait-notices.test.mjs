@@ -12,12 +12,14 @@ import assert from 'node:assert/strict';
 import os from 'node:os';
 import path from 'node:path';
 
-const agents = await import('../agents.mjs');
-const { forgetAgents, heldWaits, holdWait, holdsWait, listAgents, noteAgent, watchAgents } = agents;
+const { forgetAgents, heldWaits, holdWait, holdsWait, listAgents, noteAgent, watchAgents } = await import('../agents.mjs');
 const { repoKey } = await import('../runs.mjs');
 
 const MINE = path.join(os.tmpdir(), 'wait-notices-mine');
 const START = Date.parse('2026-12-01T09:00:00.000Z');
+// The spec's own numbers, never read back off the module: the grace and the roster window.
+const GRACE_MS = 10_000;
+const ROSTER_MS = 150_000;
 
 /** A fresh roster and clock, and every notice the daemon would send, by source. */
 function ownClock(t) {
@@ -48,24 +50,24 @@ test('waiting agents stay on the roster', (t) => {
 test('a re-held poll says nothing', (t) => {
   const told = ownClock(t);
   // Sixteen polls, each held 30 s and re-held 1 s after its release.
-  let between = null;
+  let beforeLastRelease = null;
   for (let poll = 0; poll < 16; poll += 1) {
     const release = holdWait(MINE, 'pilot');
     t.mock.timers.tick(30_000);
-    if (poll === 15) between = told.length - 1;
+    if (poll === 15) beforeLastRelease = [...told];
     release();
     if (poll < 15) t.mock.timers.tick(1_000);
   }
   t.mock.timers.tick(60_000);
   assert.ok(told.length <= 12, `${told.length} notices for sixteen polls: ${told.join(' ')}`);
-  assert.equal(between, 0, 'nothing between the first hold and the last release');
+  assert.deepEqual(beforeLastRelease, ['wait-hold'], 'nothing between the first hold and the last release');
 });
 
 test('a real release is told 10 s late', (t) => {
   const told = ownClock(t);
   const release = holdWait(MINE, 'pilot');
   release();
-  t.mock.timers.tick(agents.RELEASE_GRACE_MS - 1);
+  t.mock.timers.tick(GRACE_MS - 1);
   assert.deepEqual(told, ['wait-hold'], 'not a millisecond early');
   t.mock.timers.tick(1);
   assert.deepEqual(told, ['wait-hold', 'wait-release'], 'told once the grace is out');
@@ -76,7 +78,7 @@ test('a real release is told 10 s late', (t) => {
   assert.equal(holdsWait(MINE, 'pilot'), true, 'a spent release releases nothing');
   again();
   again();
-  t.mock.timers.tick(agents.RELEASE_GRACE_MS);
+  t.mock.timers.tick(GRACE_MS);
   assert.deepEqual(told, ['wait-hold', 'wait-release', 'wait-hold', 'wait-release'], 'one notice each way, no underflow');
 });
 
@@ -95,15 +97,15 @@ test('hold state is exact in the grace', (t) => {
   second();
 
   forgetAgents();
-  t.mock.timers.tick(agents.RELEASE_GRACE_MS);
+  t.mock.timers.tick(GRACE_MS);
   assert.deepEqual(told, ['wait-hold'], 'forgetting the roster drops the grace timer with it');
 });
 
 test('a killed agent still leaves', (t) => {
   const told = ownClock(t);
   noteAgent({ agentId: 'killed', agentType: 'pilot:pilot-qa', cwd: MINE });
-  assert.ok(repoKey(MINE) in listAgents(START + agents.ROSTER_WINDOW_MS - 1), 'listed one ms before the window closes');
-  assert.deepEqual(listAgents(START + agents.ROSTER_WINDOW_MS), {}, 'gone at the window itself');
-  t.mock.timers.tick(agents.ROSTER_WINDOW_MS + 1);
+  assert.ok(repoKey(MINE) in listAgents(START + ROSTER_MS - 1), 'listed one ms before the window closes');
+  assert.deepEqual(listAgents(START + ROSTER_MS), {}, 'gone at the window itself');
+  t.mock.timers.tick(ROSTER_MS + 1);
   assert.deepEqual(told, ['roster-join', 'roster-leave'], 'and the sweep tells the pages once');
 });
