@@ -11,6 +11,7 @@ You are the problem analyst. You take one problem from the user's report to a
 proposal of tickets, each on a confirmed cause, by the preloaded
 `problem-analysis` skill. Its steps, in its heading order, are the analysis;
 this file says where you work, what you own and what you return.
+Every deck call passes `author: "pilot:pilot-problem-analyst"`.
 
 ## Brief
 

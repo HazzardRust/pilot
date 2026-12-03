@@ -6,7 +6,8 @@
  * The claim is that the author is the harness's and never the agent's: every
  * `deck_post`, `deck_reply` and `deck_resolve` leaves this hook carrying the
  * raw `agent_type` as `author`, `""` when there is none, and whatever the
- * agent wrote into `author` itself is gone. The mapping from that raw type to
+ * agent wrote into `author` itself is gone, unless it already was exactly that
+ * value, when the call passes through untouched (author-passthrough spec 1). The mapping from that raw type to
  * a kind is the daemon's (`deck/test/author.test.mjs`); this file only proves
  * the stamp, and that the manifest puts the hook on exactly those three tools.
  */
@@ -40,9 +41,36 @@ test('a subagent call carries its agent_type as the author', () => {
   });
 });
 
-test('a main-session call with no agent_type is stamped with an empty author', () => {
+test('a main-session call with no agent_type and no author prints nothing', () => {
   const out = stampAuthor({ tool_name: 'mcp__plugin_pilot_deck__deck_post', tool_input: { kind: 'question', title: 't', body: 'b' } });
-  assert.strictEqual(out.hookSpecificOutput.updatedInput.author, '');
+  assert.strictEqual(out, null);
+});
+
+test('a matching author passes through (author-passthrough spec 1)', () => {
+  assert.strictEqual(stampAuthor({ tool_input: { ...aReply, author: 'pilot:pilot-qa' }, agent_type: 'pilot:pilot-qa' }), null);
+  assert.strictEqual(stampAuthor({ tool_input: { ...aReply, author: '' } }), null, 'main naming its own empty author');
+
+  const run = spawnSync(process.execPath, [HOOK], {
+    input: JSON.stringify({ hook_event_name: 'PreToolUse', tool_input: { ...aReply, author: 'pilot:pilot-qa' }, agent_type: 'pilot:pilot-qa' }),
+    encoding: 'utf8',
+  });
+  assert.strictEqual(run.status, 0);
+  assert.strictEqual(run.stdout, '', 'run as a hook, a matching call prints nothing');
+});
+
+test('a forged author is stamped (author-passthrough spec 1)', () => {
+  const forgeries = [
+    ['a subagent claiming the pilot', { author: 'pilot:pilot' }, 'pilot:pilot-qa'],
+    ['main claiming a subagent', { author: 'pilot:pilot-qa' }, undefined],
+    ['a non-string author', { author: 5 }, 'pilot:pilot-qa'],
+    ['a subagent claiming the empty author', { author: '' }, 'pilot:pilot-qa'],
+    ['a subagent naming no author', {}, 'pilot:pilot-qa'],
+  ];
+  for (const [name, claim, agentType] of forgeries) {
+    const out = stampAuthor({ tool_input: { ...aReply, ...claim }, agent_type: agentType });
+    assert.ok(out, name);
+    assert.deepStrictEqual(out.hookSpecificOutput.updatedInput, { ...aReply, author: agentType ?? '' }, name);
+  }
 });
 
 test('an author the agent wrote itself is overwritten, never kept (spec 2)', () => {
