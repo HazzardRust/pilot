@@ -1,0 +1,45 @@
+{
+  "slug": "wait-notices",
+  "feature": "wait-notices",
+  "ticket": "itm_9032402ff17d",
+  "branch": "feat/wait-notices",
+  "base": "hazzardrust-pilot",
+  "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-wait-notices",
+  "artefact": "docs/design/wait-notices/architecture.md",
+  "slices": [
+    {
+      "slice": "S1 Waiting agents stop refreshing every tab",
+      "state": "planned",
+      "branch": "slice/wait-notices-s1"
+    }
+  ],
+  "next": "gate1 itm_70025211f056 (8caf11b2) awaits the user's Sign off; on press: deck_status finished: planned with ticket itm_9032402ff17d, short path. Rune itm_3dddd587846b co-pilot live. Analyst live on user thread itm_e5051d5a0ee1. Yellow queue: itm_68c5ee58f5e2 (feat b0a521a2), itm_07f8cadfe11a (73dd975 green, S1 851b50aa), itm_a0188a7a8562 (short path, 10d838c9).",
+  "updatedAt": "2026-12-03T00:23:26.243Z",
+  "friction": [
+    {
+      "agent": "architect",
+      "what": "the analysis cited bench cases that exist only in another session's temp scratchpad",
+      "evidence": "3 calls to find them, incl. a node read of deck.json"
+    },
+    {
+      "agent": "architect",
+      "what": "hand-back enforcement ended the architect while it waited on main's verdicts and a landing note",
+      "evidence": "second agent tonight ended mid-wait (auditor, architect)"
+    },
+    {
+      "agent": "lander",
+      "what": "closing deck_status cannot write run.json because the prune already removed the feat worktree",
+      "evidence": "'run.json not written: the recorded worktree is gone' on both landings"
+    },
+    {
+      "kind": "drain",
+      "what": "pilot base printed CI red on the pilot tip; 2 gh calls showed cancelled duplicate gate runs plus one rune-deck 5 s timeout test; rerun 46997984686 started, result unread",
+      "size": 3
+    },
+    {
+      "kind": "drain",
+      "what": "five deck questions closed on their 20-min default while the user was away or on other threads",
+      "size": 5
+    }
+  ]
+}
