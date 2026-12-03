@@ -400,9 +400,9 @@ export const sameDeckAs = (tabs, tab, item) => (each) => (tab ? tabFor(tabs, eac
 
 /**
  * The walk the nav above draws, as data, so the Rune deck's thread view walks the same list (rune-deck-ui S8).
- * `sameDeck` keeps it inside the open thread's own deck (rune-polish spec 6): the page and Rune both pass it.
+ * `sameDeck`, required, keeps it inside the open thread's own deck (rune-polish spec 6): no caller walks every deck.
  */
-export function threadWalk(item, items, all = false, sameDeck = () => true) {
+export function threadWalk(item, items, all, sameDeck) {
   // Cards, then the fold: the order home draws them in, so X/N counts both (nothing-hidden A6).
   const open = [...shownOf(queueOf(items), items), ...foldedOf(queueOf(items), items)].filter(sameDeck);
   const full = [...open, ...daySections(items.filter((each) => !isOpen(each))).flatMap((day) => day.items).filter(sameDeck)];
