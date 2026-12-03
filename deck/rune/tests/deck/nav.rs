@@ -452,7 +452,13 @@ fn every_ring_sits_inside_its_clip() {
         let all = rt.elements();
         let live: Vec<_> = all.iter().filter(|e| !e.exiting).collect();
         // The list fails loudly, not open: each clip on this screen is one it names.
-        for key in ["side", "panel-chat", "panel-chat-body", "panel-status", "panel-status-body"] {
+        for key in [
+            "side",
+            "panel-chat",
+            "panel-chat-body",
+            "panel-status",
+            "panel-status-body",
+        ] {
             assert!(
                 clips(key) && live.iter().any(|e| e.key.as_deref() == Some(key)),
                 "{key} is not a clip the list finds at {width}"
@@ -474,9 +480,7 @@ fn every_ring_sits_inside_its_clip() {
         };
         let drawn: Vec<_> = live
             .iter()
-            .filter(|e| {
-                e.focusable && !e.inert && e.visible[2] > 0.0 && e.visible[3] > 0.0
-            })
+            .filter(|e| e.focusable && !e.inert && e.visible[2] > 0.0 && e.visible[3] > 0.0)
             .collect();
         for side in ["icon-chat", "panel-chat-head", "panel-status-head"] {
             assert!(

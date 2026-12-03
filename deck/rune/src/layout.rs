@@ -351,7 +351,12 @@ fn icon_item(
                 .w(space::s2)
                 .h_full()
                 // Out over the bar's inset, so it stays flush with the window's edge.
-                .pin(Some(-theme::RING_ROOM), Some(space::s0), None, Some(space::s0))
+                .pin(
+                    Some(-theme::RING_ROOM),
+                    Some(space::s0),
+                    None,
+                    Some(space::s0),
+                )
                 .fill(theme::roles(dark).primary),
         );
     }
@@ -361,7 +366,12 @@ fn icon_item(
             icon_badge(count, dark)
                 .key(format!("icon-{name}-count"))
                 // `s2` in from the bar's corner, as before the bar inset its items.
-                .pin(None, Some(space::s2), Some(space::s2 - theme::RING_ROOM), None),
+                .pin(
+                    None,
+                    Some(space::s2),
+                    Some(space::s2 - theme::RING_ROOM),
+                    None,
+                ),
         );
     }
     item
