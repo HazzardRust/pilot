@@ -46,10 +46,12 @@ Stop only a process you started, by its id (`TaskStop` on a background run, or i
 
 Which pid is yours, on Windows: Git Bash's `$!` is the MSYS pid, not the
 Windows one, so it never goes to `TaskStop`, `Stop-Process` or
-`pilot deck --stop`. A deck gives its own pid at `/api/health`; anything else you
-start, start with `Start-Process -PassThru` and keep its `.Id`. To find what
-listens on a port, `Get-NetTCPConnection -LocalPort <n> -State Listen` and read
-`.OwningProcess`; `pilot ps` lists pilot's own processes.
+`pilot deck --stop`. A deck you started gives its pid at `/api/health`; anything
+else you start, start with `Start-Process -PassThru` and keep its `.Id`. To find
+what listens on a port, `Get-NetTCPConnection -LocalPort <n> -State Listen` and
+read `.OwningProcess`; `pilot ps` lists pilot's own processes. A lookup names an
+owner, not that it is yours: stop only what you started, and report anything
+else holding your port.
 
 Copy any environment file from where the brief says and confirm
 `git check-ignore` agrees before you start. Scaffolding you
