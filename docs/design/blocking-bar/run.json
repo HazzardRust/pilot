@@ -15,7 +15,7 @@
     },
     {
       "slice": "S2",
-      "state": "integrated",
+      "state": "integrated 2893778",
       "after": [
         "S1"
       ],
@@ -24,7 +24,7 @@
     },
     {
       "slice": "S3",
-      "state": "pushed fb6833f",
+      "state": "integrated",
       "after": [
         "S1"
       ],
@@ -66,8 +66,8 @@
       "what": "S2-sec-1 request changes — a Blocked: title skips the bar so a ticketed blocking question with no recommended is stored: does not hold, deck/store-core.mjs:558-559 refuses a blocking question with no recommended, and S1's gap refuses one recommending anything but Skip it; implementer probed both refusals"
     }
   ],
-  "next": "S1 checks green at 1d1711b; integrating S2 c5e60df; then S3, S4",
-  "updatedAt": "2026-12-03T19:06:59.300Z",
+  "next": "S2 checks green at 2893778; integrating S3 fb6833f; then S4 0bd1d14",
+  "updatedAt": "2026-12-03T19:35:13.268Z",
   "friction": [
     {
       "agent": "architect",
@@ -231,6 +231,15 @@
       "exit": 0,
       "minutes": 8.89,
       "at": "2026-12-03T18:51:08.404Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/blocking-bar",
+      "sha": "1d1711b9b49b56e4025955d0ce7ff5e5f5e32f2b",
+      "scope": "full suite: selection is 41228 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 8.67,
+      "at": "2026-12-03T19:15:48.552Z"
     }
   ]
 }
