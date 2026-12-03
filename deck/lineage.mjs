@@ -8,6 +8,7 @@ import path from 'node:path';
 
 import { gitUnder, isPilotName, pilotBranch, pilotLineage } from '../scripts/pilot-branch.mjs';
 import { runRef, runRemote, shortRef } from '../scripts/remotes.mjs';
+import { ledgerHome, reusableRun } from '../scripts/test-ledger.mjs';
 import { assumedIds, unverdicted, verdictsOf } from '../scripts/verdicts.mjs';
 import { checkGit } from './gate2-base.mjs';
 import { SHA_FIELD } from './items-bounds.mjs';
@@ -16,6 +17,28 @@ import { DeckRefusal } from './store.mjs';
 
 // One 5 s deadline covers every git call S1's `pilotLineage` makes (L4).
 const LINEAGE_MS = 5000;
+
+/** `checkGit` in `repo`, as `pilotBranch` and `runRemote` call it. */
+function runIn(repo) {
+  const read = checkGit(repo);
+  return (args) => read(repo, args);
+}
+
+/** A gate1's run base: `base` as given, unset the user's pilot branch (L5); one `RUN_BASE` refuses is refused. */
+function namedBase(repo, run, base) {
+  if (base === undefined) {
+    try {
+      base = pilotBranch(run);
+    } catch (err) {
+      throw new DeckRefusal(`a gate1's pilot branch could not be named in ${repo}: ${err.message}`);
+    }
+  }
+  if (typeof base !== 'string' || !RUN_BASE.test(base)) throw new DeckRefusal(`a gate1's run base ${JSON.stringify(base)} is not a branch name`);
+  return base;
+}
+
+/** The ref `base` is read at: the pilot branch, the user's or the legacy one, on the run remote; any other base on origin (L9). */
+const baseRef = (run, base) => (isPilotName(base) ? runRef(runRemote(run), base) : `refs/remotes/origin/${base}`);
 
 /**
  * Refuses a gate1 whose design branch is off pilot's tip or carries copies of pilot's
@@ -29,22 +52,11 @@ const LINEAGE_MS = 5000;
  */
 export function assertOnPilotTip(repo, branch, { timeout = LINEAGE_MS, base } = {}) {
   if (typeof repo !== 'string' || !path.isAbsolute(repo) || repoOf(repo) === null || typeof branch !== 'string') return;
-  const read = checkGit(repo);
-  const run = (args) => read(repo, args);
-  // An unset base is the user's pilot branch (L5); a repository naming none cannot be checked against one.
-  if (base === undefined) {
-    try {
-      base = pilotBranch(run);
-    } catch (err) {
-      throw new DeckRefusal(`a gate1's pilot branch could not be named in ${repo}: ${err.message}`);
-    }
-  }
-  if (typeof base !== 'string' || !RUN_BASE.test(base)) throw new DeckRefusal(`a gate1's run base ${JSON.stringify(base)} is not a branch name`);
+  const run = runIn(repo);
+  base = namedBase(repo, run, base);
   let lineage;
   try {
-    // The pilot branch, the user's or the legacy one, lives on the run remote; any other base on origin (L9).
-    const onRuns = isPilotName(base);
-    lineage = pilotLineage(repo, branch, { timeout, base: onRuns ? runRef(runRemote(run), base) : `refs/remotes/origin/${base}` });
+    lineage = pilotLineage(repo, branch, { timeout, base: baseRef(run, base) });
   } catch (err) {
     if (err.code === 'ETIMEDOUT') throw new DeckRefusal(`git did not answer on a gate1's branch ${branch} within 5 s; post again`);
     throw new DeckRefusal(`a gate1's branch ${branch} could not be read in ${repo}: ${err.message}`);
@@ -108,4 +120,60 @@ export function assertVerdicts(repo, { sha: given, artefact, body } = {}, { reco
   if (missing.length > 0) {
     throw new DeckRefusal(`a gate1's body leaves out ${missing.join(', ')}; name every assumed decision and its verdict in the body and post again`);
   }
+}
+
+/**
+ * Refuses a gate1 whose `sha`'s tree has no green, complete ledger row (`reusableRun`) since `base`'s
+ * sha, for the command `pilot test --since` runs there, read off the package.json at `sha`, never the
+ * working one, else the repo's own `pilot.test` (red-tip-fix spec 5; L8). It passes a `repo` that is not
+ * git, a `sha` not shaped as one (the store refuses it), a sha with no test command, and no ledger
+ * (`ledgerHome(home)` null, inside the suite; L9). Git runs with no shell, `core.fsmonitor` off,
+ * under one deadline of `timeout` ms; the ledger is only read.
+ */
+export function assertTested(repo, given, { base, home, timeout = LINEAGE_MS } = {}) {
+  if (typeof repo !== 'string' || !path.isAbsolute(repo) || repoOf(repo) === null) return;
+  const sha = typeof given === 'string' ? given.trim() : given;
+  if (typeof sha !== 'string' || !SHA_FIELD.shape.test(sha)) return;
+  const ledger = ledgerHome(home);
+  if (ledger === null) return;
+  const run = runIn(repo);
+  base = namedBase(repo, run, base);
+  const git = gitUnder(repo, { timeout });
+  const out = (args) => {
+    const read = git(args);
+    if (read.error) throw read.error;
+    return read.status === 0 ? read.stdout : null;
+  };
+  let tree, since, command, upstream;
+  try {
+    const ref = baseRef(run, base);
+    upstream = shortRef(ref);
+    tree = out(['rev-parse', '-q', '--verify', '--end-of-options', `${sha}^{tree}`])?.trim();
+    since = out(['rev-parse', '-q', '--verify', '--end-of-options', `${ref}^{commit}`])?.trim();
+    command = commandAt(out, sha, since);
+  } catch (err) {
+    if (err.code === 'ETIMEDOUT') throw new DeckRefusal(`git did not answer on a gate1's sha ${sha.slice(0, 7)} within 5 s; post again`);
+    throw new DeckRefusal(`a gate1's sha ${sha.slice(0, 7)} could not be read in ${repo}: ${err.message}`);
+  }
+  // A sha the repo does not hold is refused before a missing test command lets it pass.
+  if (!tree) throw new DeckRefusal(`a gate1's sha ${sha.slice(0, 7)} names no commit in ${repo}; post the sha of the design tip`);
+  if (command === undefined) return;
+  if (!since) throw new DeckRefusal(`a gate1 needs the ${base} base: ${repo} has no ${upstream}; git fetch and post again`);
+  if (reusableRun({ tree, since, home: ledger, command })) return;
+  throw new DeckRefusal(`a gate1's sha ${sha.slice(0, 7)} has no green test run of its tree since ${base}; run pilot test --since ${upstream} in the design worktree and post again`);
+}
+
+/** `testCommand`'s answer for the tree at `sha`, its package.json read there; else the repo's `pilot.test`; else undefined. */
+function commandAt(out, sha, since) {
+  const text = out(['cat-file', 'blob', `${sha}:package.json`]);
+  if (text !== null) {
+    let scripts;
+    try {
+      scripts = JSON.parse(text).scripts;
+    } catch {
+      scripts = undefined; // `testCommand` reads an unreadable package.json as one with no scripts: `npm test`.
+    }
+    return since && typeof scripts?.['test:changed'] === 'string' ? `npm run test:changed -- --since=${since}` : 'npm test';
+  }
+  return out(['config', '--local', '--no-includes', '--get', 'pilot.test'])?.trim() || undefined;
 }

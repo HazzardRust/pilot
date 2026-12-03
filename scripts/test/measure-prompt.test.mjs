@@ -265,11 +265,12 @@ test("the explorer's own share stays at or under its pin", async (t) => {
 // prune-worktrees S6 (2026-11-27) raised the architect's from 10696 to the measured 10767.5 (spec 3, 5; L1, A1): the design and feat trees by `pilot worktrees add --run`, a re-cut's re-add from `<remote>/design/<slug>` and the shell rule's `pilot worktrees remove`, 71.5.
 // api-design-skill S1 (2026-12-02) raised the architect's from 10767.5 to the measured 10800 (spec 3, 4; A1): `## Read before you design` sends a design that adds or changes an API to `skills/api-design/SKILL.md` and has §3 name the whole surface, 33 measured from 10767.
 // api-design-skill fix (2026-12-02) raised the architect's from 10800 to the measured 10805.5 (F1): the read path takes `${CLAUDE_PLUGIN_ROOT}/`, 5.5.
+// red-tip-fix S2 (2026-12-03) raised the architect's from 10805.5 to the measured 10827 (spec 5): step 2 runs `pilot test --since <remote>/<base>` before its push, and the routine red's Bash names `pilot test`, 21.5.
 test("the architect's own share stays at or under its pin", async (t) => {
   const home = fs.mkdtempSync(path.join(os.tmpdir(), 'share-'));
   t.after(() => fs.rmSync(home, { recursive: true, force: true }));
   const rows = await measure({ root: ROOT, home });
   const row = rows.find((row) => row.agent === 'pilot-architect');
   const own = (row.definition + row.skills + row.tools) / 4;
-  assert.ok(own <= 10805.5, `pilot-architect's own share is ${own} tokens, over its 10805.5`);
+  assert.ok(own <= 10827, `pilot-architect's own share is ${own} tokens, over its 10827`);
 });
