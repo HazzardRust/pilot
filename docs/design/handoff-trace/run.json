@@ -9,26 +9,28 @@
   "slices": [
     {
       "slice": "S1",
-      "state": "integrated",
+      "state": "integrated at d226f1c, checks green",
       "branch": "slice/handoff-trace-s1",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-handoff-trace-s1"
     },
     {
       "slice": "S2",
-      "state": "planned",
+      "state": "integrated",
       "after": [
         "S1"
-      ]
+      ],
+      "branch": "slice/handoff-trace-s2",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-handoff-trace-s2"
     },
     {
       "slice": "S3",
-      "state": "implementing",
+      "state": "pushed 1290f58",
       "branch": "slice/handoff-trace-s3",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-handoff-trace-s3"
     }
   ],
-  "next": "S1 pushed 5716753 (both APPROVE), integrating; then S2 from the new tip; S3 pushed 1290f58 awaiting its report. Assumed: S1 kept whole at 177 lines (code 64), main's call",
-  "updatedAt": "2026-12-04T02:37:39.306Z",
+  "next": "integrating S2 0905b34; then checks, then S3 1290f58; then evidence + fundamentalist + QA",
+  "updatedAt": "2026-12-04T03:07:22.836Z",
   "friction": [
     {
       "agent": "pilot-architect",
@@ -64,6 +66,31 @@
       "agent": "pilot:pilot-implementer",
       "what": "S3: pilot worktrees add exited 1 'found 2 new trees, not one; the tree, if added, is untagged' when S1 and S3 were added concurrently",
       "evidence": "S3 hello message; pilot-handoff-trace-s3 left untagged"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "S3: the slice selection note 'deferred: selection is 34677 characters of argv, over 24000' does not say whether the slice's own tests ran",
+      "evidence": "S3 report gate row; ran slow-read and deck-readme tests directly"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "S3: monitorEventLoopDelay does not record a block inside a timer callback on Node 26 Windows; one debugging probe",
+      "evidence": "S3 report: 31 ms recorded against 299 ms"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "S2: on Windows fetch blocks port 1 before opening a socket, so the PILOT_DECK_PORT='1' idiom gives TypeError, never ECONNREFUSED",
+      "evidence": "S2 report: 'the deck did not answer: TypeError after 1 ms'; added closedPort() helper"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "S2: a posted stamp's mtime can land a fraction of a ms after Date.now(), so foreignPost ignores it",
+      "evidence": "S2 report: subtest got 0 lines, stamp backdated one minute"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "S2: context compacted at the start of the run, state re-derived from git status",
+      "evidence": "S2 report friction row"
     }
   ],
   "tests": [
@@ -84,6 +111,24 @@
       "exit": 0,
       "minutes": 0.65,
       "at": "2026-12-04T02:35:50.140Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/handoff-trace",
+      "sha": "3b26da1df359ce0411744fa64318a2c903419740",
+      "scope": "full suite: selection is 41004 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 9.93,
+      "at": "2026-12-04T02:47:55.270Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/handoff-trace-s2",
+      "sha": "0905b3475ad312bc3cbc52c8d732bc583d44acba",
+      "scope": "selected 45 of 746 test files since d226f1c",
+      "exit": 0,
+      "minutes": 0.65,
+      "at": "2026-12-04T02:52:53.554Z"
     }
   ]
 }
