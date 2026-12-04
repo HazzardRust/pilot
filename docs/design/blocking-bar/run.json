@@ -141,7 +141,7 @@
     }
   ],
   "next": "QA parked at 6a022d8a. Open: walkthrough itm_a38809481ec7, Differences itm_f388d5f58fed (QA's). On a reply resume pilot-qa from the qa refs; on Sign off it runs integrate --trial, checks --wait, posts gate2. Left running: scratch deck :52942 pid 2936, Chrome :9333 pid 19888; teardown after gate2.",
-  "updatedAt": "2026-12-03T23:54:48.285Z",
+  "updatedAt": "2026-12-04T00:31:45.118Z",
   "friction": [
     {
       "agent": "architect",
@@ -277,6 +277,12 @@
       "agent": "pilot-qa",
       "what": "deck_post gate2 rejects pr \"203\", needs \"#203\"",
       "evidence": "one wasted call with a large payload"
+    },
+    {
+      "agent": "pilot-lander",
+      "what": "Land again commits a fresh run-record onto feat first, so the lander's gated resolution is judged a stale source, discarded and the merge re-conflicts; the new tip also has no CI and needs a manual Gate dispatch",
+      "evidence": "itm_8a2a15d5df81: Land again 00:28:44Z, 490e48d5 run record 00:28:54Z, NOT landed 00:29:06Z; resolution 06a866f6 discarded, redone at 643d4d86; Gate runs 47233360333 and 47236878851 dispatched by hand (~20 min each)",
+      "size": 40
     }
   ],
   "principles": {
