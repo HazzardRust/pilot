@@ -19,8 +19,9 @@ import { markIdleHandoff, sessionPid } from '../run-claim.mjs';
 import { look, main } from '../run-look.mjs';
 import { isAuthorized } from '../server-wait.mjs';
 import { listeningRepo } from '../wait.mjs';
-import { ensureSecret, readSecret } from '../../hooks/lib/deck-secret.js';
-import { traceFile } from '../../hooks/lib/wrapper-log.js';
+import { bearer, ensureSecret, readSecret } from '../../hooks/lib/deck-secret.js';
+import { step, traceFile } from '../../hooks/lib/wrapper-log.js';
+import { failedReason, timeline, traceRows } from '../trace.mjs';
 
 const OURS = path.join(os.tmpdir(), 'pilot-look-repo');
 const PID = 4242;
@@ -588,6 +589,145 @@ test('the failed op takes only its literals', async (t) => {
       assert.equal(failedLines().at(-1), `mod: look failed ${op} (${why})`);
     }
   }
+});
+
+// --- handoff-trace S2: the look records why it held a hand-off and how long its read took -----------------
+
+/** This home's `held` trace rows, as `pilot trace` reads them. */
+const heldRows = () => traceRows().filter((row) => row.step === 'held').map(({ step: name, kind, item, reason }) => ({ step: name, kind, item, reason }));
+
+/** This home's `mod: deck read` lines, the timestamp dropped. */
+const readLines = (claims) => logLines(claims).filter((line) => line.includes('mod: deck read ')).map((line) => line.slice(line.indexOf(' ') + 1));
+
+test('a timed-out turn read is held with its reason', async (t) => {
+  const cases = [
+    // fetch's own abort, against a deck that holds the read
+    ['deck timeout', async (st) => {
+      await deckSlow(st, [], 5000);
+      const url = `http://127.0.0.1:${process.env.PILOT_DECK_PORT}/api/tool`;
+      return () => fetch(url, { method: 'POST', headers: bearer(), signal: AbortSignal.timeout(50) });
+    }],
+    // the real default read against a port nothing listens on
+    ['deck refused', async () => { process.env.PILOT_DECK_PORT = '1'; return undefined; }],
+    ['deck error', async () => async () => { throw new Error('the deck answered deck_read with 500'); }],
+  ];
+  for (const [reason, arrange] of cases) {
+    await t.test(reason, async (st) => {
+      const claims = scratchHome(st);
+      const ours = handoffItem();
+      stampPosted(claims, ours.id);
+      const read = await arrange(st);
+
+      const outcome = await look('turn', { repo: OURS }, read ? { ...session, read } : session);
+
+      assert.equal(outcome.act, 'none');
+      assert.deepEqual(heldRows(), [{ step: 'held', kind: 'handoff', item: ours.id, reason }]);
+      assert.deepEqual(readLines(claims).filter((line) => line.includes('answered in')), [], 'no answered line for a read that failed');
+    });
+  }
+});
+
+test("a held row leaves the trace's tail where it was, and is the reason a failed press records", async (t) => {
+  const claims = scratchHome(t);
+  const ours = handoffItem();
+  stampPosted(claims, ours.id);
+  step({ step: 'posted', kind: 'handoff', item: ours.id }); // the real writer, as `pilot handoff` writes it
+  step({ step: 'handed', kind: 'handoff', item: ours.id });
+
+  await look('turn', { repo: OURS }, { ...session, read: async () => { throw Object.assign(new Error('timed out'), { name: 'TimeoutError' }); } });
+
+  assert.match(timeline(traceRows(), ours.id, Date.now()).tail, /^waiting: cleared, /);
+  assert.equal(failedReason(traceRows(), ours.id), 'deck timeout');
+});
+
+test('every decline names its code', async (t) => {
+  const reasons = [
+    ['cooldown', async (claims, ours, deps) => {
+      const first = handoffItem();
+      stampPosted(claims, first.id);
+      assert.equal((await look('turn', { repo: OURS }, deps([first]))).act, 'clear');
+      stampPosted(claims, ours.id);
+      return deps([ours]);
+    }],
+    ['closed', async (claims, ours, deps) => deps([{ ...ours, resolvedAt: new Date().toISOString() }])],
+    ['superseded', async (claims, ours, deps) => deps([ours, handoffItem()])],
+    ['picked up', async (claims, ours, deps) => { fs.writeFileSync(path.join(claims, `handoff-${ours.id}.claim`), ''); return deps([ours]); }],
+    ['claimed', async (claims, ours, deps) => { fs.writeFileSync(path.join(claims, `clear-typed-${ours.id}.claim`), ''); return deps([ours]); }],
+    ['look threw', async (claims, ours, deps) => deps(null)], // a read answering null fails outside the read
+  ];
+  for (const [reason, arrange] of reasons) {
+    await t.test(reason, async (st) => {
+      const claims = scratchHome(st);
+      const ours = handoffItem();
+      stampPosted(claims, ours.id);
+      const deps = (items) => ({ ...session, read: async () => items });
+
+      const outcome = await look('turn', { repo: OURS }, await arrange(claims, ours, deps));
+
+      assert.equal(outcome.act, 'none');
+      assert.deepEqual(heldRows(), [{ step: 'held', kind: 'handoff', item: ours.id, reason }]);
+    });
+  }
+  await t.test('a session that posted nothing', async (st) => {
+    const claims = scratchHome(st);
+    const foreign = handoffItem();
+    stampPosted(claims, foreign.id, PID + 1); // a fresh foreign stamp, so the decline is logged
+    assert.equal((await look('turn', { repo: OURS }, { ...session, read: async () => [foreign] })).act, 'none');
+    assert.equal(noClears(claims).length, 1);
+    assert.deepEqual(heldRows(), [], 'no held row');
+  });
+});
+
+test('a slow but answered read is timed', async (t) => {
+  const claims = scratchHome(t);
+  const ours = handoffItem();
+  stampPosted(claims, ours.id);
+  const ticks = [1000, 1300.2]; // the read answered 300.2 ms after it was asked
+
+  const outcome = await look('turn', { repo: OURS }, { ...session, clock: () => ticks.shift(), read: async () => [handoffItem(), ours] });
+
+  assert.deepEqual(outcome, { act: 'clear', id: ours.id });
+  assert.deepEqual(readLines(claims), ['mod: deck read turn answered in 301 ms (2 items)']);
+});
+
+test('a failed cleared read is said', async (t) => {
+  const claims = scratchHome(t);
+  const ours = handoffItem();
+  stampPosted(claims, ours.id);
+  fs.writeFileSync(path.join(claims, `handoff-${ours.id}.claim`), ''); // the lane has marked it
+  process.env.PILOT_DECK_PORT = '1'; // the real default read, refused
+
+  const outcome = await look('cleared', { repo: OURS, id: ours.id }, { ...session, settleMs: 0 });
+
+  assert.deepEqual(outcome, { act: 'submit', id: ours.id, prompt: 'Pick up the hand-off on the deck.' });
+  const lines = readLines(claims);
+  assert.equal(lines.length, 1, lines.join('\n'));
+  assert.match(lines[0], /^mod: deck read cleared: the deck did not answer: ECONNREFUSED after \d+ ms$/);
+});
+
+test('an answered cleared read is timed', async (t) => {
+  const claims = scratchHome(t);
+  const ours = handoffItem();
+  stampPosted(claims, ours.id);
+  fs.writeFileSync(path.join(claims, `handoff-${ours.id}.claim`), '');
+  const ticks = [50, 62.5];
+
+  await look('cleared', { repo: OURS, id: ours.id }, { ...session, settleMs: 0, clock: () => ticks.shift(), read: async () => [ours] });
+
+  assert.deepEqual(readLines(claims), ['mod: deck read cleared answered in 13 ms (1 items)']);
+});
+
+test('a let-go is idle', async (t) => {
+  const claims = scratchHome(t);
+  const ours = handoffItem();
+  stampPosted(claims, ours.id);
+  markIdleHandoff(ours.id);
+
+  await look('cleared', { repo: OURS, id: ours.id }, { ...session, settleMs: 0, read: async () => [ours] });
+
+  const letgo = traceRows().filter((row) => row.step === 'letgo');
+  assert.deepEqual(letgo.map(({ item, reason }) => ({ item, reason })), [{ item: ours.id, reason: 'idle' }]);
+  assert.deepEqual(readLines(claims), [], 'a let-go reads nothing, so times nothing');
 });
 
 test('the session pid is CLAUDE_PID, else the parent', () => {
