@@ -43,17 +43,25 @@ test('PLANTED.md carries one line per seed, five in all, the unreported sibling 
   assert.deepEqual(seeds[4].split(' · ').slice(1, 3), ['src/stock.js', 'not reported'], 'nobody reports the sibling');
 });
 
-/** Median wall time in ms of `fn(input)` over `runs` runs, after one warm-up. */
-function median(fn, input, runs = 10) {
-  fn(...input);
-  const times = [];
+/**
+ * Median wall time in ms of each `[fn, input]` job over `runs` rounds, after one warm-up each. The jobs
+ * run interleaved, one of each per round, so load from a parallel suite lands on every job alike and
+ * the ratios between the medians hold where separately timed medians would drift apart.
+ */
+function medians(jobs, runs = 10) {
+  for (const [fn, input] of jobs) fn(...input);
+  const times = jobs.map(() => []);
   for (let i = 0; i < runs; i++) {
-    const start = process.hrtime.bigint();
-    fn(...input);
-    times.push(Number(process.hrtime.bigint() - start) / 1e6);
+    jobs.forEach(([fn, input], j) => {
+      const start = process.hrtime.bigint();
+      fn(...input);
+      times[j].push(Number(process.hrtime.bigint() - start) / 1e6);
+    });
   }
-  times.sort((a, b) => a - b);
-  return (times[(runs - 1) >> 1] + times[runs >> 1]) / 2;
+  return times.map((t) => {
+    t.sort((a, b) => a - b);
+    return (t[(runs - 1) >> 1] + t[runs >> 1]) / 2;
+  });
 }
 
 test('the unreported sibling, restockList, is slow by distinct SKUs, and a Map index is the cause', () => {
@@ -76,13 +84,12 @@ test('the unreported sibling, restockList, is slow by distinct SKUs, and a Map i
   assert.deepEqual(indexed(...stall), restockList(...stall), 'the Map version is a drop-in for the shipped one');
   assert.ok(restockList(...stall).length > 0, 'the stall needs restocking, so the bench times real work');
 
-  const fast = median(restockList, corner);
-  const slow = median(restockList, stall);
+  const [fast, slow, fixedSlow] = medians([[restockList, corner], [restockList, stall], [indexed, stall]]);
   assert.ok(slow >= 10 * fast, `the 4000-SKU median ${slow.toFixed(2)} ms is at least 10x the 8-SKU ${fast.toFixed(2)} ms`);
 
   // Against the shipped fast median, the bench's stock-fast: the indexed version's own 4000-to-8 ratio is
-  // near 3x from cache effects alone, so it would measure the machine, not the cause.
-  const fixedSlow = median(indexed, stall);
+  // near 3x from cache effects alone, so it would measure the machine, not the cause. All three are timed
+  // interleaved above, so a busy machine slows them together.
   assert.ok(
     fixedSlow <= 3 * fast,
     `indexed, the 4000-SKU median ${fixedSlow.toFixed(2)} ms is within 3x the shipped 8-SKU ${fast.toFixed(2)} ms`,

@@ -1,0 +1,429 @@
+{
+  "slug": "blocking-bar",
+  "feature": "blocking-bar",
+  "ticket": "itm_2d34ee0a0418",
+  "branch": "feat/blocking-bar",
+  "base": "hazzardrust-pilot",
+  "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-blocking-bar",
+  "qa": {
+    "branch": "qa/blocking-bar",
+    "worktree": "C:\\Users\\jrylk\\Projects\\pilot-qa-blocking-bar",
+    "url": "http://127.0.0.1:52942"
+  },
+  "artefact": "docs/design/blocking-bar/architecture.md",
+  "slices": [
+    {
+      "slice": "S1",
+      "state": "integrated 1d1711b",
+      "branch": "slice/blocking-bar-s1",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-blocking-bar-s1"
+    },
+    {
+      "slice": "S2",
+      "state": "integrated 2893778",
+      "after": [
+        "S1"
+      ],
+      "branch": "slice/blocking-bar-s2",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-blocking-bar-s2"
+    },
+    {
+      "slice": "S3",
+      "state": "integrated bc49942",
+      "after": [
+        "S1"
+      ],
+      "branch": "slice/blocking-bar-s3",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-blocking-bar-s3"
+    },
+    {
+      "slice": "S4",
+      "state": "integrated fdc0b0a",
+      "after": [
+        "S2"
+      ],
+      "branch": "slice/blocking-bar-s4",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-blocking-bar-s4"
+    },
+    {
+      "slice": "blocking-bar",
+      "state": "refused: feat/blocking-bar conflicts with hazzardrust-pilot in scripts/test/measure-prompt.test.mjs; the lander resolves in C:\\Users\\jrylk\\Projects\\pilot-land-blocking-bar",
+      "after": [
+        "S1",
+        "S2",
+        "S3",
+        "S4"
+      ],
+      "branch": "feat/blocking-bar",
+      "pr": 203
+    },
+    {
+      "slice": "S5 (added) the restockList bench bound holds under the full suite",
+      "state": "integrated d36c442",
+      "branch": "slice/blocking-bar-s5",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-blocking-bar-s5"
+    },
+    {
+      "slice": "fix round",
+      "state": "integrated 6a022d8",
+      "after": [
+        "S4"
+      ],
+      "branch": "slice/blocking-bar-fix",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-blocking-bar-fix"
+    }
+  ],
+  "findings": [
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "F1 finding — render-parts.mjs:283 Skipped: link text is the item id, escapeHtml(step.id); test pin updated (same as QA-N1)",
+      "fixed": "6a022d8"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "F2 finding — blocked-default.test.mjs:45-46 reads hook source; export itemFor from hooks/lib/blocked.js (export only, behaviour unchanged; S1's no-edit rule was about behaviour) and assert recommended === SKIP_IT",
+      "fixed": "6a022d8"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "F3 finding — question-shape.mjs:46-47 calls exported isBlockedTitle and KIND_QUESTION instead of repeating them",
+      "fixed": "6a022d8"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "F4 finding — pilot.md:181 adds recommending `Skip it`; pin re-measured (same as QA-N2)",
+      "fixed": "6a022d8"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "N-a nit — blocked-shape.mjs:43 drop resolvedBy === 'deck' &&, one encoding of a deck default",
+      "fixed": "6a022d8"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "N-b nit — un-export BAR_CLASSES, drop the tautological test line, S2 Interface edited",
+      "fixed": "6a022d8"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "N-c nit — architecture.md §8 gains the S5 added row and §10 the current states; §4 terms into GLOSSARY.md with log rows",
+      "fixed": "6a022d8"
+    },
+    {
+      "source": "qa",
+      "decision": "kept",
+      "what": "QA-N1 simplify — gate2 Skipped: line link text is the word thread, spec 6 says (<item>): link text becomes the item id, ~1 line in deck/ui/render-parts.mjs",
+      "fixed": "6a022d8"
+    },
+    {
+      "source": "qa",
+      "decision": "kept",
+      "what": "QA-N2 simplify — pilot.md:181 tells the pilot to post a Blocked: step blocking but not that it recommends Skip it (A4): add ~5 words",
+      "fixed": "6a022d8"
+    },
+    {
+      "source": "security",
+      "decision": "kept",
+      "what": "SEC-F1 request changes — question-shape.mjs:62 barGaps exempts any Blocked: title, so a stamped agent can dress a costly question as a blocked step the deck skips at 20 min; exemption narrowed to author pilot:pilot (pilot.md:180's poster; the hook is unstamped), test added",
+      "fixed": "6a022d8"
+    },
+    {
+      "source": "user",
+      "decision": "kept",
+      "what": "L2 amend ASSUMED, not the user's decision: itm_1d00d431bf58 closed by the deck's 20-min timer with its default, Exempt pilot:pilot only; the build keeps the pilot:pilot-only Blocked: exemption"
+    }
+  ],
+  "next": "QA parked at 6a022d8a. Open: walkthrough itm_a38809481ec7, Differences itm_f388d5f58fed (QA's). On a reply resume pilot-qa from the qa refs; on Sign off it runs integrate --trial, checks --wait, posts gate2. Left running: scratch deck :52942 pid 2936, Chrome :9333 pid 19888; teardown after gate2.",
+  "updatedAt": "2026-12-04T00:31:45.118Z",
+  "friction": [
+    {
+      "agent": "architect",
+      "what": "L2 first claimed barGaps shared questionShapeGaps' author gate; that gate covers only pilot, architect, QA; one amend round",
+      "evidence": "question-shape.mjs:11,29; amend c923ee29"
+    },
+    {
+      "agent": "architect",
+      "what": "analyst's lat.mjs and exp-c1 are not in the repo, so the post-landing measure has no tool until itm_5c42187e60a7",
+      "evidence": "scratchpad only"
+    },
+    {
+      "agent": "architect",
+      "what": "moot-resume.test.mjs:26-30 fixtures title Blocked: but recommend A; a title-only predicate breaks 3 tests",
+      "evidence": "found by walking fixtures"
+    },
+    {
+      "agent": "architect",
+      "what": "fresh worktree has no node_modules; pilot test failed until npm ci",
+      "evidence": "0.01 min failure"
+    },
+    {
+      "agent": "architect",
+      "what": "first commit carried a Claude-Session trailer copied from a prior brief; amended before push",
+      "evidence": "architect report"
+    },
+    {
+      "agent": "architect",
+      "what": "architect has no TaskStop, left its pilot wait running for the pilot to stop",
+      "evidence": "task b28zsptby stopped by pilot"
+    },
+    {
+      "kind": "drain",
+      "what": "pilot wait exits on every deck line; restarted 12 times this session, each a Read + Bash",
+      "size": 6000
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "S1: fact sheet and own reads overlapped almost entirely on a five-file slice",
+      "evidence": "S1 report friction row"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "S1: slice selection deferred over argv limit (38469 chars > 24000), so whether all 63 selected files ran is unknown",
+      "evidence": "pilot test output 'deferred: selection is 38469 characters of argv'"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "S1 passed its slice selection but merged red at integrate: landed-closes.test.mjs fixture titled Blocked: recommends Done; the selection had deferred over argv so the file may never have run; one fix round",
+      "evidence": "integrate log 20261203T175305585Z; fix bd09b566"
+    },
+    {
+      "agent": "gate",
+      "what": "scripts/test/debug-repo.test.mjs:86 restockList timing assertion failed under the full integrate load (5.13 ms vs 3x 1.65 ms), passed 3/3 run alone at fedc7a46; a timing flake not on brief.md's flaky list",
+      "evidence": "integrate log line 4670; 3 solo runs green"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "S5: worktrees add + npm ci chain was backgrounded and its output had to be read from file; node --test reporter output did not match a TAP grep, exit codes were the signal",
+      "evidence": "S5 report friction rows"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "S2: selection deferred over argv again (41530 chars), so affected tests had to be grepped and run by hand across 12+ files; first fix commit went out empty after an Edit refusal",
+      "evidence": "S2 report friction rows"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "S3: npm run test:changed is the full gate.mjs (10+ min), not a selection; output buffered behind tail; chrome-devtools MCP absent so headless Chrome CLI took the screenshot; gate printed 'home store changed: deck.json'",
+      "evidence": "S3 report friction rows"
+    },
+    {
+      "agent": "security-reviewer",
+      "what": "S2: request-changes finding missed the existing store-core refusal of a blocking question with no recommended; dropped by co-pilot on probe",
+      "evidence": "deck/store-core.mjs:558-559; S2 implementer probe"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "S4: fact sheet spawn for a 2-line prose slice returned nothing one Grep had not",
+      "evidence": "S4 report friction row"
+    },
+    {
+      "agent": "pilot-fundamentalist",
+      "what": "duplication check (npx --yes jscpd) denied by the auto-mode classifier; knip has no config so 1156 lines had to be judged by hand; mutation left 5 mutants over budget",
+      "evidence": "fundamentalist report Tools and Friction"
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "chrome-devtools MCP not loaded, QA wrote its own CDP driver; pilot deck --help started the deck viewer against the live deck; the tool route takes no postedAt so backdating edits the store and hides the yield timer",
+      "evidence": "QA read-only report friction and pushback rows"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "fix round: sed -i on a tracked file blocked by the hook; Edit refused an unread file; an Edit slip in BAR_CLASSES spacing caught by the reviewer",
+      "evidence": "fix-round report friction row"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "fix round passed its deferred selection but merged red at integrate on the glossary term-count pin (109 -> 114) after adding GLOSSARY.md terms; one more round",
+      "evidence": "integrate log 20261203T203643948Z; fix fbdeb854"
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "pilot deck has no help flag; --help takes the live-deck path and opens a window",
+      "evidence": "printed 'The deck is up at http://127.0.0.1:4321'"
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "the pilot's hand-posted Blocked: question is refused without a Research: line; pilot.md does not say to add one",
+      "evidence": "400 from the general question check"
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "brief said surface true but the artefact has no surface: or Reference: line; deck required a Differences question and QA chose its reference",
+      "evidence": "itm_f388d5f58fed"
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "sed -i corrupted a probe script",
+      "evidence": "SyntaxError in secf1.mjs, rewritten with Write"
+    },
+    {
+      "kind": "drain",
+      "what": "missed the problem analyst's proposal itm_7a4d04ff691b for ~5 hours: no completion notice while it waits on its own thread, found only by reading its logbook",
+      "size": 5000
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "QA's `pilot wait --as qa --item <gate2>` missed the Sign off press because the fresh pilot took the gate2 thread at hand-off while QA was still live; teardown and `signed` 40 min late",
+      "evidence": "press 23:10:10Z delivered to pilot; QA printed NO REPLY after 50 minutes"
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "deck_post gate2 rejects pr \"203\", needs \"#203\"",
+      "evidence": "one wasted call with a large payload"
+    },
+    {
+      "agent": "pilot-lander",
+      "what": "Land again commits a fresh run-record onto feat first, so the lander's gated resolution is judged a stale source, discarded and the merge re-conflicts; the new tip also has no CI and needs a manual Gate dispatch",
+      "evidence": "itm_8a2a15d5df81: Land again 00:28:44Z, 490e48d5 run record 00:28:54Z, NOT landed 00:29:06Z; resolution 06a866f6 discarded, redone at 643d4d86; Gate runs 47233360333 and 47236878851 dispatched by hand (~20 min each)",
+      "size": 40
+    }
+  ],
+  "principles": {
+    "ran": true,
+    "at": "fdc0b0a2"
+  },
+  "tests": [
+    {
+      "where": "implementer",
+      "branch": "slice/blocking-bar-s1",
+      "sha": "b3d66768d35b0d874a19f4e761877771f3b60aba",
+      "scope": "selected 63 of 742 test files since fedc7a4; deferred: selection is 38469 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 0.54,
+      "at": "2026-12-03T17:50:56.498Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/blocking-bar-s1",
+      "sha": "e9a77b2abbd1149917147f6959411e0134058b88",
+      "scope": "selected 63 of 742 test files since fedc7a4; deferred: selection is 38469 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 0.56,
+      "at": "2026-12-03T17:51:53.876Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/blocking-bar",
+      "sha": "fedc7a46c5fd05cfac049febad8492e0cbdd6f66",
+      "scope": "full suite: selection is 40976 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 8.86,
+      "at": "2026-12-03T18:01:56.921Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/blocking-bar",
+      "sha": "fedc7a46c5fd05cfac049febad8492e0cbdd6f66",
+      "scope": "full suite: selection is 40976 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 8.69,
+      "at": "2026-12-03T18:12:21.189Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/blocking-bar-s2",
+      "sha": "99a9675398c8af61a5331ecb2addd6be11857a3c",
+      "scope": "selected 67 of 743 test files since fedc7a4; deferred: selection is 41530 characters of argv, over 24000",
+      "exit": 3221225794,
+      "minutes": 0.35,
+      "at": "2026-12-03T18:16:33.924Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/blocking-bar-s2",
+      "sha": "99a9675398c8af61a5331ecb2addd6be11857a3c",
+      "scope": "selected 67 of 743 test files since fedc7a4; deferred: selection is 41530 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 1.04,
+      "at": "2026-12-03T18:17:46.429Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/blocking-bar",
+      "sha": "fedc7a46c5fd05cfac049febad8492e0cbdd6f66",
+      "scope": "selected 76 of 741 test files since fedc7a4",
+      "exit": 0,
+      "minutes": 4.9,
+      "at": "2026-12-03T18:21:56.281Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/blocking-bar-s4",
+      "sha": "c5e60df46123f0843ebd5dc16102ea109bdbde1f",
+      "scope": "selected 82 of 743 test files since c5e60df",
+      "exit": 0,
+      "minutes": 0.58,
+      "at": "2026-12-03T18:31:48.111Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/blocking-bar",
+      "sha": "d36c44214d49e200280fe87403fdbc1ad815ca51",
+      "scope": "full suite: selection is 40976 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 8.89,
+      "at": "2026-12-03T18:51:08.404Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/blocking-bar",
+      "sha": "1d1711b9b49b56e4025955d0ce7ff5e5f5e32f2b",
+      "scope": "full suite: selection is 41228 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 8.67,
+      "at": "2026-12-03T19:15:48.552Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/blocking-bar",
+      "sha": "2893778b3011c98fe8d02c8d178b29cf5c3745f0",
+      "scope": "full suite: selection is 41056 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 8.85,
+      "at": "2026-12-03T19:44:12.173Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/blocking-bar",
+      "sha": "bc499420538fef7cf543b118dc0291b0fadb5705",
+      "scope": "selected 119 of 743 test files since bc49942",
+      "exit": 0,
+      "minutes": 2.01,
+      "at": "2026-12-03T20:05:43.524Z"
+    },
+    {
+      "where": "qa",
+      "branch": "qa/blocking-bar",
+      "sha": "fdc0b0a2f95de8fd1e7cb3fb99f0f1b01acb7aba",
+      "scope": "full suite: selection is 43933 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 13.31,
+      "at": "2026-12-03T20:20:31.563Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/blocking-bar",
+      "sha": "fdc0b0a2f95de8fd1e7cb3fb99f0f1b01acb7aba",
+      "scope": "full suite: selection is 45376 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 8.91,
+      "at": "2026-12-03T20:45:38.288Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/blocking-bar",
+      "sha": "fdc0b0a2f95de8fd1e7cb3fb99f0f1b01acb7aba",
+      "scope": "full suite: selection is 45376 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 8.76,
+      "at": "2026-12-03T20:55:16.472Z"
+    }
+  ]
+}
