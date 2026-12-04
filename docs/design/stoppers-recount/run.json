@@ -33,7 +33,7 @@
     },
     {
       "slice": "S4",
-      "state": "pushed fe59113",
+      "state": "integrated",
       "after": [
         "S2"
       ],
@@ -42,14 +42,16 @@
     },
     {
       "slice": "S5",
-      "state": "planned",
+      "state": "implementing",
       "after": [
         "S4"
-      ]
+      ],
+      "branch": "slice/stoppers-recount-s5",
+      "worktree": "C:/Users/jrylk/Projects/pilot-slice-stoppers-recount-s5"
     }
   ],
-  "next": "co-pilot: integrate S4 (fe59113) then S3 (e590948); spawn S5 (sonnet) after S4 is in. Fix-round carry: C9 prints minutes 0 not n/r (S4 decision 1); record C3 time-form seam in S4.md.",
-  "updatedAt": "2026-12-04T00:13:58.617Z",
+  "next": "co-pilot: S4 integrated at 7f9afa4 (checks pending); S5 implementing (sonnet) from 7f9afa4; integrate S3 (e590948) once S4 checks are green.",
+  "updatedAt": "2026-12-04T00:20:00.308Z",
   "friction": [
     {
       "agent": "pilot-lander",
@@ -226,6 +228,15 @@
       "exit": 0,
       "minutes": 3.63,
       "at": "2026-12-04T00:13:02.050Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/stoppers-recount",
+      "sha": "794915ae7987cbce4caf458f4ee543d59d430918",
+      "scope": "selected 127 of 746 test files since 794915a",
+      "exit": 0,
+      "minutes": 5.44,
+      "at": "2026-12-04T00:19:37.418Z"
     }
   ]
 }
