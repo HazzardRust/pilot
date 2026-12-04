@@ -64,9 +64,13 @@ Grilling depth is `forks` (itm_1acd25561797): only the forks go to the user; the
 The pilot put spec 4's fork to the user as itm_b474f320ef4f (Accept / prose only, no deck refusal); A1 and A2 ride on it (first posted as itm_70956fa4b2a6, itm_e1626beb2694, folded into it).
 
 - **A1** (spec 4) The refusal covers **every proposal**, the pilot's own too. Trade: two test fixtures reworded; a pilot that forgets is refused once. Rejected: analysts only (an author gate; the pilot's itm_ba54e92293f1 also opened "From your feedback…").
+  Verdict: stands — user pressed Accept on itm_b474f320ef4f: the deck check covers every proposal
 - **A2** (spec 4) The check is **question first**: line 1 holds a `?` and is not a table row. Trade: a proposal phrased as a statement is refused and reposted. Rejected: only "no table first", which would have passed the case's line 1.
+  Verdict: stands — user pressed Accept on itm_b474f320ef4f: line 1 is the question
 - **A3** One slice, Opus, `pilot:security-reviewer` (it edits `agents/` and `skills/`). Trade: no width; about 120 changed lines in one review. Rejected: prose and deck check as two side-by-side slices (two implementers and reviews for ~60 lines each).
+  Verdict: stands — one slice, Opus, security-reviewer; no queued ticket shares its files before it lands
 - **A4** QA environment: a scratch deck on its own port with a temp `PILOT_DECK_DIR`, its daemon run from a qa worktree of `feat/analyst-proposal-shape`, never 4321. Rejected: a real analysis in the run (cannot be had on demand).
+  Verdict: stands — scratch deck from a qa worktree, as earlier runs
 - red team: walked spec 4's test against every `proposal: true` fixture. Two go through `postItem` (`proposal.test.mjs:23`, `wait-as.test.mjs:167`) and break unless reworded: both are in S1's files. `moot.test.mjs:108`, `default-taken.test.mjs:83`, `blocked-default.test.mjs:63` use `postStored` and are untouched.
 - red team: walked spec 1's bar against the cap. The case's table alone is 1129 chars, so the worked example cannot carry all 16 rows plus decisions in 1200: S1's example keeps the table to `# · Ticket · Estimate · Position` rows that fit and names the first reply for the rest; the bar is the example's own length.
 - red team: attacked the pin. pilot.md is untouched and none of the edited skills is preloaded by a pinned agent; a slice that "also tidies" pilot.md:55 breaks `measure-prompt.test.mjs:108`, so S1 prohibits it.
