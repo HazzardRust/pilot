@@ -24,7 +24,7 @@
     },
     {
       "slice": "S3",
-      "state": "pushed e590948",
+      "state": "integrated",
       "after": [
         "S2"
       ],
@@ -42,16 +42,16 @@
     },
     {
       "slice": "S5",
-      "state": "implementing",
+      "state": "pushed 5720930",
       "after": [
         "S4"
       ],
       "branch": "slice/stoppers-recount-s5",
-      "worktree": "C:/Users/jrylk/Projects/pilot-slice-stoppers-recount-s5"
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-stoppers-recount-s5"
     }
   ],
-  "next": "co-pilot: S4 integrated at 7f9afa4 (checks pending); S5 implementing (sonnet) from 7f9afa4; integrate S3 (e590948) once S4 checks are green.",
-  "updatedAt": "2026-12-04T00:20:00.308Z",
+  "next": "co-pilot: integrate S5 (5720930) once S3's checks at fdca80e are green; then evidence, fundamentalist, QA.",
+  "updatedAt": "2026-12-04T00:43:37.326Z",
   "friction": [
     {
       "agent": "pilot-lander",
@@ -154,6 +154,28 @@
       "agent": "pilot-implementer",
       "what": "node --test default reporter printed no counts through grep; needed --test-reporter=tap",
       "evidence": "S3's first green run returned empty output"
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "first S3 integrate went red on a rune layout test S3 does not touch (thread::the_kind_line_holds_in_the_real_window, a pixel-position assert under load while S5 gated beside it); passed alone at the tip and on the re-run",
+      "evidence": "log 20261204T002558273Z-slice-stoppers-recount-s3.log: 1 failed of 328 at tests/deck/thread.rs:657; cargo test alone at 7f9afa4: ok; re-run integrated at fdca80e",
+      "size": 1
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "S5's owned files missed deck/stoppers.mjs, which behaviour 4's closing skipped line needs; the Edit was refused by the classifier and waited on the user",
+      "evidence": "itm_61759096896f answered Allow; about 16 minutes of waits",
+      "size": 16
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "the ledger's commands live only in git history (docs/design/autonomy-analysis/stoppers.md at a901d1df), not in the design",
+      "evidence": "S2 and S5 both had to git show a901d1df"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "a scripted multi-file rewrite was blocked by the classifier",
+      "evidence": "itm_d08505126cdd answered Skip; done with Edit instead"
     }
   ],
   "tests": [
@@ -237,6 +259,33 @@
       "exit": 0,
       "minutes": 5.44,
       "at": "2026-12-04T00:19:37.418Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/stoppers-recount",
+      "sha": "7f9afa42901e41c397e8b8be1fd9af203e21d848",
+      "scope": "selected 140 of 747 test files since 7f9afa4",
+      "exit": 1,
+      "minutes": 5.39,
+      "at": "2026-12-04T00:31:21.727Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/stoppers-recount",
+      "sha": "b57782dfee2a747a48ffa5ac4a432eb9a11ebdd1",
+      "scope": "selected 140 of 747 test files since 7f9afa4",
+      "exit": 0,
+      "minutes": 5.74,
+      "at": "2026-12-04T00:37:41.311Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/stoppers-recount-s5",
+      "sha": "2eb886ca84da1574b70f1479749f2629e10effe0",
+      "scope": "selected 109 of 748 test files since fdca80e",
+      "exit": 0,
+      "minutes": 2.87,
+      "at": "2026-12-04T00:41:39.647Z"
     }
   ]
 }
