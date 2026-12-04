@@ -9,6 +9,7 @@ import path from 'node:path';
 
 import { storeItems } from './archive.mjs';
 import { ledgerRows } from './stopper-kinds.mjs';
+import { skippedLines } from './stopper-logs.mjs';
 import { blockingReplay, replayLines } from './stoppers-blocking.mjs';
 import { readDeckFile } from './store-recovery.mjs';
 
@@ -55,10 +56,13 @@ export function main(argv, { dir, out, err }) {
   }
   const records = JSON.parse(raw).records;
   const sources = { dir, items: storeItems(dir), records: Array.isArray(records) ? records : [] };
+  const rows = ledgerRows(sources, window);
+  const skipped = skippedLines(sources);
   const lines = [
     `stoppers ${new Date(window.from).toISOString()} .. ${new Date(window.to).toISOString()}: kind count minutes union last24h label`,
-    ...ledgerRows(sources, window).map(kindLine),
+    ...rows.map(kindLine),
     ...(blocking ? replayLines(blockingReplay(sources.items, window)) : []),
+    ...(skipped > 0 ? [`skipped ${skipped} unreadable lines`] : []),
   ];
   out.write(`${lines.join('\n')}\n`);
   return 0;
