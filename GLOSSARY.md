@@ -237,6 +237,26 @@ The store-dir entries a bundle may carry, nothing else.
 `D‹n›`, minted once for a working-directory path from a monotonic counter in the store and never reused; the canonical address of a deck, so "S2 in D4" names a slice.
 _Avoid_: Run id, tab index
 
+**Bar line**:
+A question body's `Bar: <class> — <why>` line, where the class is one of `schema`, `trust`, `api` or `data`; a stamped poster's blocking question without one is refused.
+_Avoid_: Bar tag, cost label
+
+**Stamped poster**:
+A post whose `author` the deck-author hook set; hooks over HTTP, the deck itself and tests are unstamped.
+_Avoid_: Agent post, signed post
+
+**Blocked step**:
+A `Blocked:` question on a ticket, recommending `Skip it`.
+_Avoid_: Denied command, stuck step
+
+**Deck skip**:
+A blocked step the deck closed with its default; the step was not run.
+_Avoid_: Auto-skip, timeout
+
+**Defaultable**:
+An open item the deck will answer by itself at 20 min.
+_Avoid_: Expiring, auto-answered
+
 **Roster**:
 The agents live for a deck, observed from their tool calls by the context guard hook and held in the daemon's memory; live means a tool call within the liveness window.
 _Avoid_: Agent list, registry, process table

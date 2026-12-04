@@ -105,7 +105,7 @@ test('the pilot pin holds at its new number', async (t) => {
   const rows = await measure({ root: ROOT, home });
   const pilot = rows.find((row) => row.agent === 'pilot');
   const own = (pilot.definition + pilot.skills + pilot.tools) / 4;
-  assert.ok(own <= 12730, `pilot's own share is ${own} tokens, over its 12730`);
+  assert.ok(own <= 12805.75, `pilot's own share is ${own} tokens, over its 12805.75`);
 });
 
 // pilot-explorer's own share, in tokens. History: ADR 0251; a raise's reason: its commit (git log -L "/^  assert.*pilot-explorer's own share is/,+1:scripts/test/measure-prompt.test.mjs").

@@ -145,6 +145,9 @@ opportunity-analyst QA fix (2026-12-03) raised it from 12647.25 to the measured 
 author-passthrough S2 (2026-12-03) raised it from 12654 to the measured 12712.5 (spec 2; L3, L4, A1): the line naming `author: "pilot:pilot"`, 12, and the AUTHOR description on its six deck tools, 46.5, measured from 12469.25, 57.75.
 process-records S1 (2026-12-04) raised it from 12712.5 to the measured 12718 (spec 1): the `qa` field on deck_status, `{branch, worktree, url, dir?, pid?, command?}`, 5.5 over the old pin, after the description was cut to the field list from 12744.25.
 process-records S3 (2026-12-04) raised it from 12718 to the measured 12730 (spec 5; A1): the QA-on-demand clause sends a resumed QA's `qa refs:` line to `deck_status` `qa`, 12.
+blocking-bar S2 (2026-12-04) raised it from 12712.5 to the measured 12729.25 (spec 2; L1, L2, A2): a blocking question's body names its `Bar:` line, and a co-pilot's question is no longer blocking by role, 16.75.
+blocking-bar S4 (2026-12-04) raised it from 12729.25 to the measured 12781.5 (spec 7; L7, A1): a `Blocked:` item the deck closes `Assumed: Skip it` leaves its step undone, no other command for its effect, evidence `skipped <item id>`, Gate 2 lists it, 52.25.
+blocking-bar fix round (2026-12-04) raised it from 12781.5 to the measured 12788.25 (F4): the blocked-step sentence says it recommends `Skip it`, 6.75.
 ```
 
 ### pilot-explorer
