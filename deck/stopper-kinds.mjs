@@ -32,7 +32,54 @@ const C1 = {
   },
 };
 
-export const KINDS = [C1];
+/** C2: a question the deck's timer closed, user away; it waited from `postedAt` to `resolvedAt`, its event time. */
+const C2 = {
+  id: 'C2',
+  label: "question closed by the deck's timer, user away",
+  events({ items }) {
+    return items.flatMap((item) => {
+      if (item?.resolvedBy !== 'deck') return [];
+      const at = ms(item.resolvedAt);
+      const posted = ms(item.postedAt);
+      if (at === null || posted === null) return [];
+      return [{ at, minutes: (at - posted) / MINUTE, key: typeof item.ticket === 'string' ? item.ticket : item.id, span: [posted, at] }];
+    });
+  },
+};
+
+/** C3: an idle nag on a waiting ticket; it waits from the mark to the next reply no later than `to`, 0 when none. */
+const C3 = {
+  id: 'C3',
+  label: 'idle nag on a waiting ticket',
+  events({ items }, { to }) {
+    return items.flatMap((item) => {
+      const noted = item?.idleNoted ?? item?.crewWaitNoted;
+      const at = typeof noted === 'number' && Number.isFinite(noted) ? noted : ms(noted); // idleNoted is epoch ms, crewWaitNoted an ISO string
+      if (at === null) return [];
+      const reply = (Array.isArray(item.replies) ? item.replies : [])
+        .map((r) => ms(r?.repliedAt))
+        .filter((t) => t !== null && t > at && t <= to)
+        .sort((a, b) => a - b)[0];
+      return [{ at, minutes: reply === undefined ? 0 : (reply - at) / MINUTE, key: item.id, span: [at, reply ?? at] }];
+    });
+  },
+};
+
+/** C9: friction rows naming a trailer and a clear; the record keeps no time per row, so minutes are 0 and no span. */
+const C9 = {
+  id: 'C9',
+  label: 'lost trailers at a clear',
+  events({ records }) {
+    return records.flatMap((entry) => {
+      const at = ms(entry?.record?.updatedAt);
+      if (at === null) return [];
+      const rows = Array.isArray(entry.record.friction) ? entry.record.friction : [];
+      return rows.filter((f) => /trailer/i.test(f?.what) && /clear/i.test(f?.what)).map(() => ({ at, minutes: 0 }));
+    });
+  },
+};
+
+export const KINDS = [C1, C2, C3, C9];
 
 /** Minutes covered by `spans`, overlaps merged. */
 function covered(spans) {
