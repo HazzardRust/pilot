@@ -51,21 +51,101 @@
     },
     {
       "slice": "stoppers-recount",
-      "state": "in QA",
+      "state": "fixing",
       "branch": "feat/stoppers-recount"
     },
     {
       "slice": "S6 the archive coverage test sees the ledger log (added)",
-      "state": "pushed 1a4a451",
+      "state": "integrated",
       "after": [
         "S5"
       ],
       "branch": "slice/stoppers-recount-s6",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-stoppers-recount-s6"
+    },
+    {
+      "slice": "fix round",
+      "state": "pushed 3a1a988",
+      "after": [
+        "S6 the archive coverage test sees the ledger log (added)"
+      ],
+      "branch": "fix/stoppers-recount-principles"
     }
   ],
-  "next": "co-pilot: integrate S6 (1a4a451), take base blocking-bar@56fad11d, then fundamentalist and QA.",
-  "updatedAt": "2026-12-04T01:13:25.658Z",
+  "findings": [
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "F1 simplify — log memo keyed by file name in a module WeakMap; main reads the four logs into sources.logs once, kinds index it, skippedLines sums it"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "F2 simplify — export time from stopper-logs.mjs, delete stopper-kinds.mjs ms"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "F3 simplify — one 'tests/ledger.jsonl' literal at stopper-logs.mjs:102, drop the bare ledger.jsonl NEVER_SHOWN entry"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "F4 — assert posted for a question posted exactly at window.from (mutant survivor stoppers-blocking.mjs:28)"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "F5 — test that a non-ENOENT read error (wrapper.log a directory) throws"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "F6 — spawned-CLI test: a torn deck.archive-2026-11.json is named on stderr (spec 8; architecture.md:85 claims the test)"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "F7 — S4.md Interface records C3 reads epoch ms or ISO and C9 prints 0 and -"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "N1 simplify — drop parseWindow's unused export"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "N2 simplify — loop the stoppers.test.mjs read-only test over W1 and W1 --blocking, delete the copy in stoppers-blocking.test.mjs"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "dropped",
+      "what": "N3 — deck.json read twice: a one-shot CLI, the cost is milliseconds"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "dropped",
+      "what": "N4 — nulls on a missing row: nothing reads them, no consequence"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "N5 — previous.has(agent) guard instead of NaN compare"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "N6 — S6.md after-reason and Misses: line (check-slices)"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "dropped",
+      "what": "survivor bin/pilot.mjs:235 < to <= — the usage help text, not logic"
+    }
+  ],
+  "next": "co-pilot: fix round pushed 3a1a988 (F1-F7, N1, N2, N5, N6); integrate once CI on 488771c is green, then send QA the tip.",
+  "updatedAt": "2026-12-04T01:51:45.621Z",
   "friction": [
     {
       "agent": "pilot-lander",
@@ -196,8 +276,29 @@
       "what": "slice-scope selection over 24000 chars of argv is deferred, so the implementer cannot tell whether archive-coverage ran; S5's regression reached the feat tip because integrate reused the implementer's tests",
       "evidence": "S5 integrate: 'tests reused: implementer 2eb886c'; archive-coverage red at b72910ca, found only at the base take",
       "size": 1
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "first S6 integrate went red on the known view-pool flake (a hung worker is cut off at the timeout); the re-run was green",
+      "evidence": "log 20261204T011338751Z-slice-stoppers-recount-s6.log: 5948 pass, 1 fail; re-run 5949 pass at 488771c",
+      "size": 1
+    },
+    {
+      "agent": "pilot-fundamentalist",
+      "what": "mutation testing covered 16 of about 64 changed-line mutants (48 over budget); evidence was run before the added S6; knip has no config and ran over the whole repo",
+      "evidence": "evidence.txt: 13 killed of 16, 48 left over budget; knip 843 unused files",
+      "size": 1
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "a throwaway worktree for a red-under-mutant proof has no node_modules, so bin/pilot.mjs fails ERR_MODULE_NOT_FOUND; pilot worktrees remove kept it dirty until the mutated files were restored",
+      "evidence": "fix round report: '@modelcontextprotocol/sdk' not found; 'kept dirty'"
     }
   ],
+  "principles": {
+    "ran": true,
+    "at": "488771c5"
+  },
   "tests": [
     {
       "where": "integrate",
@@ -324,6 +425,33 @@
       "exit": 0,
       "minutes": 0.75,
       "at": "2026-12-04T01:10:53.643Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/stoppers-recount",
+      "sha": "73bae28c85ae6ac99ca7c1d73f9fa19ecf85aae8",
+      "scope": "full suite: selection is 38173 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 13.63,
+      "at": "2026-12-04T01:27:16.402Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/stoppers-recount",
+      "sha": "9288b198f9a513698a90ddd8366ef255b12dd019",
+      "scope": "full suite: selection is 38173 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 8.94,
+      "at": "2026-12-04T01:36:23.587Z"
+    },
+    {
+      "where": "qa",
+      "branch": "qa/stoppers-recount",
+      "sha": "488771c5e7b657a78b82bcff7a00cc9c4118bc0c",
+      "scope": "full suite: selection is 40831 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 9.58,
+      "at": "2026-12-04T01:47:28.735Z"
     }
   ]
 }
