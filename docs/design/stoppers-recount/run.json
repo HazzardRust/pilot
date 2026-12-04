@@ -9,16 +9,18 @@
   "slices": [
     {
       "slice": "S1",
-      "state": "pushed 6875f16",
+      "state": "integrated",
       "branch": "slice/stoppers-recount-s1",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-stoppers-recount-s1"
     },
     {
       "slice": "S2",
-      "state": "planned",
+      "state": "pushed a695cb1",
       "after": [
         "S1"
-      ]
+      ],
+      "branch": "slice/stoppers-recount-s2",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-stoppers-recount-s2"
     },
     {
       "slice": "S3",
@@ -42,8 +44,8 @@
       ]
     }
   ],
-  "next": "co-pilot: integrate S1 (6875f16), then spawn S2 (opus) from the new tip.",
-  "updatedAt": "2026-12-03T23:40:02.139Z",
+  "next": "co-pilot: integrate S2 (a695cb1), then spawn S3 (opus) and S4 (sonnet) in parallel from the new tip.",
+  "updatedAt": "2026-12-04T00:05:36.305Z",
   "friction": [
     {
       "agent": "pilot-lander",
@@ -115,6 +117,22 @@
       "what": "slice-scope selection deferred to the full-suite selection because the argv was over 24000 characters; no tsc or lint script to run",
       "evidence": "pilot test --scope slice: 610 pass, 48 of 744 files selected, 'argv over 24000 characters'",
       "size": 0
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "S2's owned files missed deck/README.md, whose module table is linted against deck/*.mjs",
+      "evidence": "gate run red on 'every deck module is listed' (scripts/test/deck-readme.test.mjs); one extra gate run",
+      "size": 1
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "C1's definition was not in the design; only in the unlanded docs/design/autonomy-analysis/stoppers.md on a901d1df",
+      "evidence": "implementer had to git show a901d1df to get kind==question && blocking, first user reply, minutes from postedAt"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "250-line limit counts tests; S2 was 318-335 lines with code at 139, forcing an ask",
+      "evidence": "tests 160 lines in deck/test/stoppers.test.mjs; co-pilot answered keep whole"
     }
   ],
   "tests": [
@@ -135,6 +153,42 @@
       "exit": 0,
       "minutes": 0.66,
       "at": "2026-12-03T23:38:33.043Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/stoppers-recount",
+      "sha": "c8fd54f87220f7bba1e59aba786efd3430cea2b6",
+      "scope": "full suite: selection is 37920 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 12.47,
+      "at": "2026-12-03T23:52:39.788Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/stoppers-recount-s2",
+      "sha": "72d4c0ce52033c3d789bee0cef3e1acf6a30965c",
+      "scope": "selected 97 of 745 test files since 92763cb",
+      "exit": 1,
+      "minutes": 1.38,
+      "at": "2026-12-03T23:58:57.043Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/stoppers-recount-s2",
+      "sha": "5c33029f81186f001578e0ed9b631663f52e4cce",
+      "scope": "selected 97 of 745 test files since 92763cb",
+      "exit": 1,
+      "minutes": 1.67,
+      "at": "2026-12-04T00:01:09.179Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/stoppers-recount-s2",
+      "sha": "a695cb14e4bbfbf73177857c0dbbc414a8f312be",
+      "scope": "selected 111 of 745 test files since 92763cb",
+      "exit": 0,
+      "minutes": 2.09,
+      "at": "2026-12-04T00:03:54.001Z"
     }
   ]
 }
