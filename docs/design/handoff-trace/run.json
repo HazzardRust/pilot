@@ -15,7 +15,7 @@
     },
     {
       "slice": "S2",
-      "state": "integrated",
+      "state": "integrated at a0f189e, checks green",
       "after": [
         "S1"
       ],
@@ -24,13 +24,13 @@
     },
     {
       "slice": "S3",
-      "state": "pushed 1290f58",
+      "state": "integrated",
       "branch": "slice/handoff-trace-s3",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-handoff-trace-s3"
     }
   ],
-  "next": "integrating S2 0905b34; then checks, then S3 1290f58; then evidence + fundamentalist + QA",
-  "updatedAt": "2026-12-04T03:07:22.836Z",
+  "next": "integrating S3 1290f58; then checks, evidence, fundamentalist and QA",
+  "updatedAt": "2026-12-04T03:37:51.110Z",
   "friction": [
     {
       "agent": "pilot-architect",
@@ -129,6 +129,15 @@
       "exit": 0,
       "minutes": 0.65,
       "at": "2026-12-04T02:52:53.554Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/handoff-trace",
+      "sha": "52308238cada334c24d3d7a459a92304256db703",
+      "scope": "full suite: selection is 40654 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 10.8,
+      "at": "2026-12-04T03:18:21.683Z"
     }
   ]
 }
