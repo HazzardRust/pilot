@@ -596,6 +596,15 @@ test('the failed op takes only its literals', async (t) => {
 /** This home's `held` trace rows, as `pilot trace` reads them. */
 const heldRows = () => traceRows().filter((row) => row.step === 'held').map(({ step: name, kind, item, reason }) => ({ step: name, kind, item, reason }));
 
+/** A loopback port just let go, so a connect to it is refused (fetch itself blocks port 1 before any socket). */
+async function closedPort() {
+  const server = http.createServer();
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const { port } = server.address();
+  await new Promise((resolve) => server.close(resolve));
+  return port;
+}
+
 /** This home's `mod: deck read` lines, the timestamp dropped. */
 const readLines = (claims) => logLines(claims).filter((line) => line.includes('mod: deck read ')).map((line) => line.slice(line.indexOf(' ') + 1));
 
@@ -608,7 +617,7 @@ test('a timed-out turn read is held with its reason', async (t) => {
       return () => fetch(url, { method: 'POST', headers: bearer(), signal: AbortSignal.timeout(50) });
     }],
     // the real default read against a port nothing listens on
-    ['deck refused', async () => { process.env.PILOT_DECK_PORT = '1'; return undefined; }],
+    ['deck refused', async () => { process.env.PILOT_DECK_PORT = String(await closedPort()); return undefined; }],
     ['deck error', async () => async () => { throw new Error('the deck answered deck_read with 500'); }],
   ];
   for (const [reason, arrange] of cases) {
@@ -672,6 +681,8 @@ test('every decline names its code', async (t) => {
     const claims = scratchHome(st);
     const foreign = handoffItem();
     stampPosted(claims, foreign.id, PID + 1); // a fresh foreign stamp, so the decline is logged
+    const fresh = new Date(Date.now() - MINUTE);
+    fs.utimesSync(path.join(claims, `posted-${PID + 1}.stamp`), fresh, fresh);
     assert.equal((await look('turn', { repo: OURS }, { ...session, read: async () => [foreign] })).act, 'none');
     assert.equal(noClears(claims).length, 1);
     assert.deepEqual(heldRows(), [], 'no held row');
@@ -695,7 +706,7 @@ test('a failed cleared read is said', async (t) => {
   const ours = handoffItem();
   stampPosted(claims, ours.id);
   fs.writeFileSync(path.join(claims, `handoff-${ours.id}.claim`), ''); // the lane has marked it
-  process.env.PILOT_DECK_PORT = '1'; // the real default read, refused
+  process.env.PILOT_DECK_PORT = String(await closedPort()); // the real default read, refused
 
   const outcome = await look('cleared', { repo: OURS, id: ours.id }, { ...session, settleMs: 0 });
 
