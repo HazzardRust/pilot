@@ -1,0 +1,458 @@
+{
+  "slug": "process-records",
+  "feature": "QA and process records",
+  "ticket": "itm_243f654672af",
+  "branch": "feat/process-records",
+  "base": "hazzardrust-pilot",
+  "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-process-records",
+  "qa": {
+    "branch": "qa/process-records",
+    "worktree": "C:\\Users\\jrylk\\Projects\\pilot-process-records-qa",
+    "url": "http://127.0.0.1:54181"
+  },
+  "artefact": "docs/design/process-records/architecture.md",
+  "slices": [
+    {
+      "slice": "S1",
+      "state": "integrated at b702dd3, checks green",
+      "branch": "slice/process-records-s1-fix",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-process-records-s1-fix"
+    },
+    {
+      "slice": "S2",
+      "state": "integrated at f601b1a, checks green",
+      "branch": "slice/process-records-s2",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-process-records-s2"
+    },
+    {
+      "slice": "S3",
+      "state": "integrated at 890678c, checks green",
+      "after": [
+        "S1",
+        "S2"
+      ],
+      "branch": "slice/process-records-s3",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-process-records-s3"
+    },
+    {
+      "slice": "S4 the artefact passes the vocabulary guard (added)",
+      "state": "on feat at 9f0c5d8, checks green",
+      "branch": "feat/process-records",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-process-records-s4"
+    },
+    {
+      "slice": "process-records",
+      "state": "gate2 itm_8ded4f4441ed posted by QA at 6e1bab2: 6 of 6 spec lines pass (5 under A4), CI green, trial merge clean; waits on Sign off",
+      "branch": "feat/process-records",
+      "pr": 194
+    },
+    {
+      "slice": "S5 a resumed QA reuses its scratch deck by pid and store dir (added, F1)",
+      "state": "integrated at e3f4955, checks green",
+      "after": [
+        "S3"
+      ],
+      "branch": "slice/process-records-s5",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-process-records-s5"
+    },
+    {
+      "slice": "fix round (PF1, PF2, N1, N2)",
+      "state": "integrated at 6e1bab2, checks green",
+      "after": [
+        "S5 a resumed QA reuses its scratch deck by pid and store dir (added, F1)"
+      ],
+      "branch": "slice/process-records-fix",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-pr-fix"
+    }
+  ],
+  "findings": [
+    {
+      "source": "qa",
+      "decision": "kept",
+      "what": "F1 high: the QA resume compares health root, the installed plugin dir under `pilot deck --scratch`, so it never reuses. Fix: health reports the store dir; reuse when pid and dir match after normalisation (pilot-qa.md:168, deck/health.mjs)",
+      "fixed": "2bc4367c"
+    },
+    {
+      "source": "qa",
+      "decision": "kept",
+      "what": "low: pilot-qa.md:168 does not say to normalise paths before comparing (folded into F1)",
+      "fixed": "2bc4367c"
+    },
+    {
+      "source": "qa",
+      "decision": "dropped",
+      "what": "low: SCRATCH_COMMAND cannot record `node bin/pilot.mjs deck --scratch`. A3 holds the command to `pilot deck --scratch`, widening it moves A3, and only this package's own QA hits it"
+    },
+    {
+      "source": "user",
+      "decision": "kept",
+      "what": "A4 assumed: spec 5's six-ref evidence may come from a scratch deck built from feat/process-records (installed 0.9.14 refuses qa.pid). itm_7b7bc8efd2ef closed by the deck's 20-minute timer, not the user; default taken; gate2 names it assumed"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "PF1 simplify: health dir guards nothing while QA_REFS.dir accepts any absolute path. Kept as a guard, not the removal (pid alone reopens S3's security finding). Fix: qa.dir refused unless a pilot-scratch- dir directly under os.tmpdir(), stopScratch's predicate (deck/scratch.mjs:173-177)",
+      "fixed": "44110640"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "PF2: S3.md Interface's resume probe says pid only; the built probe is pid and dir. Fix: correct the S3 Interface line",
+      "fixed": "44110640"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "N1: process-records.test.mjs:16-21 re-implements holds; call holds (-4)",
+      "fixed": "44110640"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "N2: health-dir.test.mjs:18 assert.ok(dir.length > 0) redundant after the equality; delete (-1)",
+      "fixed": "44110640"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "dropped",
+      "what": "N3: pid paragraph in two definitions is L4's choice, beside the 20-file stop rule convention"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "dropped",
+      "what": "N4: GLOSSARY entries for the section-4 terms: an addition for run-local terms the artefact defines; glossary-diff kept none"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "dropped",
+      "what": "consider /api/health security: covered, S5 carries Reviewed-by: pilot:security-reviewer: APPROVE (2bc4367c); the fix round's QA_REFS change gets its own security review"
+    }
+  ],
+  "next": "ready for concluding: gate2 itm_8ded4f4441ed awaits Sign off; A5 with main; QA worktree pilot-process-records-qa left for the lander's prune",
+  "updatedAt": "2026-12-03T17:10:03.054Z",
+  "friction": [
+    {
+      "agent": "architect",
+      "what": "finding who writes the qa refs took 6 searches; the answer is no one",
+      "evidence": "agents/pilot-qa.md:168 'Leave deck_status alone'; agents/pilot.md:191 only reads them"
+    },
+    {
+      "agent": "architect",
+      "what": "the audit row named a port lookup the code does not support",
+      "evidence": "deck/procs.mjs:18-23 has no port field"
+    },
+    {
+      "agent": "architect",
+      "what": "size pins hold long dated history comments; the current number sits past the history",
+      "evidence": "scripts/test/measure-prompt.test.mjs:126-219"
+    },
+    {
+      "agent": "architect",
+      "what": "hand-back enforcement ended the architect again while it waited on main's verdict message",
+      "evidence": "third agent ended mid-wait; verdicts were queued, not delivered"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "pilot worktrees add --run built the tree but left it untagged when another session added a worktree at the same moment",
+      "evidence": "exit 1: found 2 new trees, not one; the tree, if added, is untagged (S2)",
+      "size": 1
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "base gate already red: vocabulary-guard on the artefact's section 1 run name; cost a rerun to prove it pre-existing",
+      "evidence": "vocabulary-guard.test.mjs fails on 11bebbb9 docs/design/process-records/architecture.md:15 (S1, S2)",
+      "size": 2
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "slice file's line anchors for agents/pilot-qa.md one off",
+      "evidence": "S2.md names lines 44 and 51-58; actual 45 and 52-59",
+      "size": 1
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "scratch deck /api/record needs the bearer secret; the slice's evidence line does not say so",
+      "evidence": "first curl: {\"error\":\"the deck wants its secret, from ...deck.secret\"} (S1)",
+      "size": 1
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "pilot on PATH is installed 0.9.13, not the worktree's code; brief says pilot deck --scratch",
+      "evidence": "S1 live run had to use node bin/pilot.mjs deck --scratch",
+      "size": 1
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "A3 as written listed refused characters, which let PowerShell (calc) through; security review caught it, fixed by an allowlist",
+      "evidence": "security HIGH on S1, fixed in 1c1d27a8 with test rows (calc), @(calc), {1,--seed-store}",
+      "size": 3
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "pilot integrate refuses a slice while the feat tip CI is red, so a base-red fix cannot come in as a slice; rerouted to a direct fix commit on feat",
+      "evidence": "NOT integrated slice/process-records-s2: checks red at 11bebbb: gate (windows-latest), gate (ubuntu-latest), gate (macos-latest); fix the feature first",
+      "size": 3
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "pilot worktrees add and npm test ran long enough to be moved to background; waited on output files",
+      "evidence": "S4 run 1030 s for a 2-line docs fix",
+      "size": 2
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "npm test runs about 12 minutes and writes nothing to a redirected output file until it ends",
+      "evidence": "S1 fix gate: 5909 pass, 4 fail of 5945; waited on the npm test log directly",
+      "size": 2
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "S1 fix report called three pin failures pre-existing without re-running them on the base; they were S1's own description growth",
+      "evidence": "NOT integrated slice/process-records-s1-fix: 3 fail; pilot share 12744.25 over 12712.5, architect 10912 over 10880.25",
+      "size": 3
+    },
+    {
+      "agent": "pilot:pilot-co-pilot",
+      "what": "a seam note in a slice file on feat cannot be written by the co-pilot: no Edit tool, and the hook refuses a shell edit of a tracked file",
+      "evidence": "PreToolUse:Bash hook: A shell edit (echo) of the tracked file ...slices/S1.md is not allowed; routed into the fixer's commit",
+      "size": 1
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "npm test about 8 minutes; grep for '^# pass' matched nothing because the spec reporter prints 'ℹ pass', a wasted run",
+      "evidence": "S1 pin fix gate: 5912 pass, 1 fail (known vocabulary-guard)",
+      "size": 2
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "commit trailer taken from the session reminder, not brief.md; read the brief's trailer only after pushing",
+      "evidence": "e8befd72 carries Claude Sonnet 5.5 / session_01NXgSFs3..., brief names Fable 5.2 / session_01NXgSFruv...",
+      "size": 1
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "S3 slice file line anchors stale: pilot-qa.md 92/155 are ~103/165, pilot.md 191 is 200",
+      "evidence": "fact sheet flagged; one extra grep each (S3)",
+      "size": 1
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "deck_status refuses a qa-only call: 'slices must be a list of rows', so writing QA refs late needs a slices list",
+      "evidence": "S3 B4 probe on the scratch deck",
+      "size": 2
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "scratch store keeps qa.worktree/qa.dir as @home/..., a resumed QA comparing root must read the expanded run.json",
+      "evidence": "S3 B4: \"worktree\":\"@home/Projects/pilot-process-records-s3\"",
+      "size": 1
+    },
+    {
+      "agent": "pilot:pilot-co-pilot",
+      "what": "the live deck is the installed release, so a feature changing deck_status's schema cannot record its own QA refs before it lands",
+      "evidence": "deck_status qa with pid: error 'qa has no field \"pid\"' on 0.9.14; wrote {branch, worktree, url} only",
+      "size": 1
+    },
+    {
+      "agent": "pilot:pilot-qa",
+      "what": "scratch deck API needs the bearer token from <dir>/deck.secret; nothing documents it for probes",
+      "evidence": "401 'the deck wants its secret'",
+      "size": 1
+    },
+    {
+      "agent": "pilot:pilot-qa",
+      "what": "pilot test --since waited over 10 minutes on CI proof",
+      "evidence": "gate.log: no ci proof: gate (windows-latest) concluded in_progress",
+      "size": 2
+    },
+    {
+      "agent": "pilot:pilot-qa",
+      "what": "pilot worktrees remove printed 'kept leftover' although the worktree was removed",
+      "evidence": "QA throwaway worktree removal output",
+      "size": 1
+    },
+    {
+      "agent": "pilot:pilot-qa",
+      "what": "spec 5's evidence (QA's run.json carries six refs) cannot be reached on the installed deck before release",
+      "evidence": "qa has no field \"pid\" on 0.9.14",
+      "size": 2
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "fresh slice worktree needed npm ci before npm test, which takes about 6 minutes",
+      "evidence": "S5 report: npm ci needed; npm test 5922 pass, 32 skipped, ~6 min",
+      "size": 1
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "Edit refused without a prior Read of the file, one retry",
+      "evidence": "S5 report friction row",
+      "size": 1
+    },
+    {
+      "agent": "pilot:pilot-fundamentalist",
+      "what": "a mid-run context summary dropped its first report and the evidence runner's table; four evidence rows (complexity, duplication, dead code, dependency shape) not recovered",
+      "evidence": "fundamentalist report section 5",
+      "size": 1
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "new worktree has no node_modules: first npm test and deck --scratch failed until npm ci; npm test ~8 min",
+      "evidence": "fix round report: 'node_modules missing: run npm ci', ERR_MODULE_NOT_FOUND",
+      "size": 2
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "npm test flake: scripts/test/debug-repo.test.mjs restockList timing test failed once, passed 3/3 alone",
+      "evidence": "fix round gate: 5921 pass 1 fail",
+      "size": 1
+    },
+    {
+      "agent": "pilot:pilot-qa",
+      "what": "deck_status mirror with principles omitted deleted docs/design/process-records/principles.md in QA's worktree (restored); the committed run.json's principles lacks report, so re-posting the record verbatim is refused 'principles.report is missing'",
+      "evidence": "QA message at 6e1bab21",
+      "size": 1
+    },
+    {
+      "agent": "pilot:pilot-qa",
+      "what": "gate2 refused pr \"194\" (needs #194) and a checks table without the exact header; two refused posts",
+      "evidence": "QA report friction",
+      "size": 2
+    },
+    {
+      "agent": "pilot:pilot-qa",
+      "what": "standing real-ticket-under-plugin-dir rule cannot be met by QA alone: needs a Gate 1 press on a scratch deck",
+      "evidence": "A5, QA pushback",
+      "size": 1
+    },
+    {
+      "agent": "pilot:pilot-qa",
+      "what": "deck store writes paths as @home/..., so a resume probe reading deck.json sees a mismatched dir; run.json is right",
+      "evidence": "QA first resume probe misread",
+      "size": 1
+    }
+  ],
+  "principles": {
+    "ran": true,
+    "at": "e3f49553"
+  },
+  "tests": [
+    {
+      "where": "implementer",
+      "branch": "slice/process-records-s2",
+      "sha": "3b4a3625bac31eb00e26da5ccb8dc8815f4631a8",
+      "scope": "selected 53 of 742 test files since 11bebbb",
+      "exit": 1,
+      "minutes": 1.29,
+      "at": "2026-12-03T12:39:13.163Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/process-records-s1",
+      "sha": "d1cc1814e8516037ebfd770bb92df17267e8835b",
+      "scope": "selected 90 of 741 test files since 11bebbb; deferred: selection is 51110 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 0.95,
+      "at": "2026-12-03T12:39:26.304Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/process-records-s2",
+      "sha": "a0d397a2dd93159515271563751a87d5a677958e",
+      "scope": "selected 53 of 742 test files since 11bebbb",
+      "exit": 1,
+      "minutes": 1.18,
+      "at": "2026-12-03T12:40:49.969Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/process-records-s1",
+      "sha": "1c1d27a8210ff4f65a1e35ed8ebf9e57c28d8126",
+      "scope": "selected 90 of 741 test files since 11bebbb; deferred: selection is 51110 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 1.66,
+      "at": "2026-12-03T12:43:08.354Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/process-records",
+      "sha": "e638c976f4d6860b4a263ebaab3e4b9bdf4f9458",
+      "scope": "full suite: package.json changed",
+      "exit": 0,
+      "minutes": 15.12,
+      "at": "2026-12-03T14:05:20.745Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/process-records",
+      "sha": "f601b1a5117242965a304a8b25dc2fb5f739005e",
+      "scope": "full suite: selection is 48946 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 10.66,
+      "at": "2026-12-03T14:34:01.864Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/process-records",
+      "sha": "3054de53478bc0dd6d1bf01ea3b12f7c73a8fc1d",
+      "scope": "full suite: selection is 50669 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 11.08,
+      "at": "2026-12-03T15:14:58.070Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/process-records-s3",
+      "sha": "b702dd3868c34df64ed864f48c491bc8e1e67648",
+      "scope": "selected 86 of 742 test files since b702dd3",
+      "exit": 0,
+      "minutes": 1.49,
+      "at": "2026-12-03T15:20:15.098Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/process-records-s3",
+      "sha": "05cb856167fdbfa28c4d0bd57010c011bbf27653",
+      "scope": "selected 86 of 742 test files since b702dd3",
+      "exit": 0,
+      "minutes": 1.31,
+      "at": "2026-12-03T15:23:01.213Z"
+    },
+    {
+      "where": "qa",
+      "branch": "qa/process-records",
+      "sha": "890678c637e2aaf871b2847a01b16cb214830035",
+      "scope": "full suite: selection is 51393 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 10.12,
+      "at": "2026-12-03T15:44:35.202Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/process-records",
+      "sha": "890678c637e2aaf871b2847a01b16cb214830035",
+      "scope": "full suite: selection is 37322 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 10.7,
+      "at": "2026-12-03T16:14:14.943Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/process-records",
+      "sha": "e3f49553738591d25aa40b4df867d36b0e96f177",
+      "scope": "full suite: selection is 48325 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 9.89,
+      "at": "2026-12-03T16:53:39.534Z"
+    },
+    {
+      "where": "qa",
+      "branch": "qa/process-records",
+      "sha": "6e1bab21c8adb844149b0c4c7afcbfbeaa57177d",
+      "scope": "full suite: selection is 51472 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 10.03,
+      "at": "2026-12-03T17:05:03.350Z"
+    }
+  ]
+}

@@ -47,6 +47,7 @@ import {
   stepParts,
   OWNER_KINDS,
 } from '../items.mjs';
+import { skippedSteps } from '../blocked-shape.mjs';
 import { escapeHtml, renderMarkdown, renderMarkdownLine, renderUrl } from './markdown.mjs';
 import { stepCommandWord } from '../walkthrough-shape.mjs';
 
@@ -272,12 +273,15 @@ function renderAsked(item, items) {
   if (item.kind !== KIND_GATE2) return '';
   const blocking = gate2Blockers(items, item.ticket);
   const asked = items.filter((each) => blocking.includes(each.id));
-  if (!asked.length) return '';
   // One the user has answered last is still open until its owner closes it, so it says so.
   const answered = (question) => (lastSaid(question)?.from === 'user' ? ' (answered, waiting on the pilot)' : '');
   const links = asked.map((question) =>
     `${ticketLink(question)}${answered(question)}`);
-  return `<div class="asked">Waits on: ${links.join(', ')}</div>`;
+  const waits = asked.length ? `<div class="asked">Waits on: ${links.join(', ')}</div>` : '';
+  // Each step the deck skipped on this ticket (blocking-bar spec 6, L5), so the press is not blind to it.
+  const skipped = skippedSteps(items, item.ticket).map((step) =>
+    `<div class="asked">Skipped: ${escapeHtml(step.command)} (<a class="ref" href="/thread/${encodeURIComponent(step.id)}">${escapeHtml(step.id)}</a>)</div>`);
+  return waits + skipped.join('');
 }
 
 /** A gate's evidence, in its kind's SPECS order, as the block a walkthrough's fields are drawn in. */

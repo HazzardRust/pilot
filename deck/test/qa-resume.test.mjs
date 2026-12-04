@@ -15,6 +15,7 @@ import path from 'node:path';
 import { KIND_GATE2, KIND_TICKET, KIND_WALKTHROUGH } from '../items.mjs';
 import { addReply, parkTicket, postItem, recordFor, registerRun } from '../store.mjs';
 import { callTool } from '../server.mjs';
+import { RunRefusal, recordFields } from '../runs.mjs';
 import { deckOnAPort, postStored, shapedTicketBody, takeLive, tempDeck } from '../testUtils.mjs';
 
 const QA = 'pilot:pilot-qa';
@@ -58,8 +59,45 @@ test('deck_status stores qa refs on the record', (t) => {
   refused({ ...refs, worktree: 'relative/qa' }, 'worktree');
   refused({ ...refs, worktree: os.tmpdir() }, 'worktree');
   refused({ branch: refs.branch, url: refs.url }, 'qa.worktree');
-  refused({ ...refs, pid: 1 }, 'pid');
+  refused({ ...refs, pid: 0 }, 'qa.pid');
+  refused({ ...refs, colour: 'red' }, 'colour');
   assert.deepEqual(recordFor(repo).qa, refs, 'nothing refused was stored');
+});
+
+/** The scratch deck's refs as `pilot deck --scratch` printed them (process-records spec 4, A2, A3). */
+const SCRATCH = { dir: path.resolve(os.tmpdir(), 'pilot-scratch-4415'), pid: 5372, command: 'pilot deck --scratch --port 4415 --seed-run docs/design/qa-resume/run.json' };
+
+test('six refs are stored and mirrored', (t) => {
+  tempDeck(t);
+  const { repo, feature, qa } = aRepo(t);
+  const run = registerRun({ repo, pid: process.pid });
+  const refs = { branch: 'feat/qa-resume', worktree: qa, url: 'http://127.0.0.1:4415', ...SCRATCH };
+
+  status(run, { worktree: feature, qa: refs });
+  assert.deepEqual(recordFor(repo).qa, refs);
+  assert.deepEqual(JSON.parse(fs.readFileSync(path.join(feature, 'docs', 'design', 'qa-resume', 'run.json'), 'utf8')).qa, refs, 'mirrored');
+});
+
+test('bad refs are refused by name', () => {
+  const three = { branch: 'feat/qa-resume', worktree: path.resolve('D:/work/alpha-qa'), url: 'http://127.0.0.1:4415' };
+  const refused = (extra, field) => assert.throws(
+    () => recordFields({ slug: 'qa-resume', qa: { ...three, ...SCRATCH, ...extra } }),
+    (error) => error instanceof RunRefusal && error.message.startsWith(field),
+    `${JSON.stringify(extra)} refused naming ${field}`,
+  );
+  for (const pid of [0, -1, 1.5, '12', 1e300]) refused({ pid }, 'qa.pid');
+  for (const dir of ['relative/scratch', '\\\\host\\share\\d', '//host/share/d', path.join(os.homedir(), '.claude', 'pilot'), path.join(os.tmpdir(), 'other-dir')]) refused({ dir }, 'qa.dir');
+  for (const command of ['pilot deck --scratch --seed-run \\\\host\\share\\x', 'pilot deck --scratch --seed-store //host/x']) refused({ command }, 'qa.command');
+  for (const command of ['rm -rf x', 'pilot deck --scratch; calc', 'pilot deck --scratch\ncalc', 'pilot deck --scratch --port $(calc)', 'pilot deck --scratch --open x', 'pilot deck --scratch --port',
+    'pilot deck --scratch --seed-run (calc)', 'pilot deck --scratch --seed-run @(calc)', 'pilot deck --scratch --port {1,--seed-store}', 'pilot deck --scratch --port 44a5']) {
+    refused({ command }, 'qa.command');
+  }
+});
+
+test('the old shape still stands', () => {
+  const three = { branch: 'feat/qa-resume', worktree: path.resolve('D:/work/alpha-qa'), url: 'http://localhost:4415/' };
+  assert.deepEqual(recordFields({ slug: 'qa-resume', qa: three }).qa, three);
+  assert.deepEqual(recordFields({ slug: 'qa-resume', qa: { ...three, pid: 7 } }).qa, { ...three, pid: 7 }, 'any one of the three new refs alone');
 });
 
 test('a reply on a parked green ticket\'s walkthrough reaches the live pilot with its ticket id', async (t) => {

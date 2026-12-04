@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 import { awakeState } from './awake.mjs';
 import { noticeTally } from './notice-tally.mjs';
 import { isCheckout } from './spawn-root.mjs';
-import { currentSeq, deckSnapshot, storeFile } from './store.mjs';
+import { currentSeq, deckSnapshot, storeDir, storeFile } from './store.mjs';
 import { deckUrl } from './tools.mjs';
 import { PLUGIN_VERSION } from './version.mjs';
 
@@ -46,6 +46,8 @@ export const healthOf = () => ({
   version: PLUGIN_VERSION,
   startedAt: STARTED_AT,
   root: ROOT,
+  // The store directory this daemon serves: what tells one scratch deck from another (process-records spec 6).
+  dir: storeDir(),
   checkout: CHECKOUT,
   // Whether this deck holds the keep-awake request now, which `pilot doctor` reads (stay-awake L6).
   awake: awakeState(),

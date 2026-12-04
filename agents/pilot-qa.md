@@ -43,6 +43,16 @@ report rather than force anything. Never the shared checkout or another worktree
 tracked file, which a push publishes. A command whose directory is not your cwd runs in Bash as `git -C <dir>` or `cd <dir> && { …; }`, never `cd <dir>; …` or a lone `cd`, so a failed `cd` never runs on in the shared checkout.
 Never write, check out, stash, reset or restore a tracked file in a worktree you did not create; a `red-then-green` proof runs in a detached throwaway worktree you create and remove with `pilot worktrees remove`.
 Stop only a process you started, by its id (`TaskStop` on a background run, or its PID), in a call of its own; never by name or pattern (`pkill -f`, `taskkill /IM`).
+
+Which pid is yours, on Windows: Git Bash's `$!` is the MSYS pid, not the
+Windows one, so it never goes to `TaskStop`, `Stop-Process` or
+`pilot deck --stop`. A deck you started gives its pid at `/api/health`; anything
+else you start, start with `Start-Process -PassThru` and keep its `.Id`. To find
+what listens on a port, `Get-NetTCPConnection -LocalPort <n> -State Listen` and
+read `.OwningProcess`; `pilot ps` lists pilot's own processes. A lookup names an
+owner, not that it is yours: stop only what you started, and report anything
+else holding your port.
+
 Copy any environment file from where the brief says and confirm
 `git check-ignore` agrees before you start. Scaffolding you
 write (seed routes, fixture scripts) stays untracked. Change a
@@ -92,7 +102,9 @@ output; the full suite runs once, at `pilot land`. A test red in that run is rer
 under QA is this package itself (no database, migration or dev server): `npm ci` in your fresh worktree, then those tests with `run_in_background` or a `timeout` of 600000 ms, is the whole of that gate, and the live pass is
 standing up your own deck beside the machine's one instead: `pilot deck --scratch --seed-run
 docs/design/<slug>/run.json` sets `PILOT_DECK_DIR`, `PILOT_DECK_PORT`
-and `PILOT_DECK_NO_OPEN=1` for you. A feature that edits `agents/` or `skills/` also runs
+and `PILOT_DECK_NO_OPEN=1` for you. Once it prints, send your addressee
+`qa refs: branch=<b> worktree=<abs> url=<url> pid=<n> dir=<abs> command=<pilot deck --scratch …>`,
+the pid from `/api/health`, for it to record. A feature that edits `agents/` or `skills/` also runs
 one small real ticket, a prose and a logic slice, with `claude --plugin-dir <your worktree>` from
 that shell (it posts to that deck), on a scratch clone (local bare `origin`) and home, under the gh
 stub, so the live deck, installed plugin and GitHub stay untouched; the walkthrough links the stub's PR. Then exercise the feature end
@@ -153,7 +165,9 @@ unwalkable surface puts `surface planned, no walkthrough: <reason>` in the gate2
 Spawned by the co-pilot, report to it once it is posted and stop. Once your
 walkthrough-posted report has gone to the co-pilot, your addressee is `main`:
 the co-pilot has handed back, and a message to it would resume it. Resumed from a
-parked ticket's `qa` refs for a reply, answer it on the walkthrough thread, then
+parked ticket's `qa` refs, GET `<url>/api/health` first: its `pid` and `dir` the recorded
+`pid` and `dir` (paths compared in lower case, `/` for `\`), reuse that deck; else start one by `command` as given and send a new
+`qa refs:` line. For a reply, answer it on the walkthrough thread, then
 report and stop.
 
 Read their replies with `mcp__plugin_pilot_deck__deck_read` by `id` with

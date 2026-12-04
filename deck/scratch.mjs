@@ -14,7 +14,7 @@ import { fileURLToPath } from 'node:url';
 import { bearer } from '../hooks/lib/deck-secret.js';
 import { openFile } from './launch.mjs';
 import { sessionPid } from './leash.mjs';
-import { recordFields, recordTicket } from './runs.mjs';
+import { isScratchDir, recordFields, recordTicket } from './runs.mjs';
 import { MAX_BUNDLE_BYTES, unpackBundle } from './store-bundle.mjs';
 import { markGone, printable } from './store-gone.mjs';
 import { DECK_HOST, DECK_PORT } from './tools.mjs';
@@ -171,11 +171,7 @@ export async function stopScratch(pid) {
     throw refused;
   }
   // Only a dir startScratch would have made: a planted registry must not aim the rm elsewhere.
-  const ours =
-    typeof entry?.dir === 'string' &&
-    path.dirname(path.resolve(entry.dir)) === path.resolve(os.tmpdir()) &&
-    path.basename(entry.dir).startsWith('pilot-scratch-');
-  if (entry?.pid !== pid || !ours || Number(entry.port) === DECK_PORT) throw refused;
+  if (entry?.pid !== pid || !isScratchDir(entry?.dir) || Number(entry.port) === DECK_PORT) throw refused;
   if ((await healthPid(`http://${DECK_HOST}:${entry.port}`)) !== pid) throw refused;
   await end(pid, entry.dir);
   fs.rmSync(registryFile(pid), { force: true });

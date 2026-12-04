@@ -38,6 +38,16 @@ work. Never touch another worktree, for the same reason. A command whose directo
 that is not yours. Stage the files you changed by name.
 Never write, check out, stash, reset or restore a tracked file in a worktree you did not create; a `red-then-green` proof runs in a detached throwaway worktree you create and remove with `pilot worktrees remove`.
 Stop only a process you started, by its id (`TaskStop` on a background run, or its PID), in a call of its own; never by name or pattern (`pkill -f`, `taskkill /IM`).
+
+Which pid is yours, on Windows: Git Bash's `$!` is the MSYS pid, not the
+Windows one, so it never goes to `TaskStop`, `Stop-Process` or
+`pilot deck --stop`. A deck you started gives its pid at `/api/health`; anything
+else you start, start with `Start-Process -PassThru` and keep its `.Id`. To find
+what listens on a port, `Get-NetTCPConnection -LocalPort <n> -State Listen` and
+read `.OwningProcess`; `pilot ps` lists pilot's own processes. A lookup names an
+owner, not that it is yours: stop only what you started, and report anything
+else holding your port.
+
 Never write a credential into a tracked file, since a push publishes it; if the project needs an
 environment file such as `.env.local`, copy it from wherever the brief says and confirm
 `git check-ignore` agrees before you continue.

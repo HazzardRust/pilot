@@ -29,7 +29,7 @@ function aLandedGate2() {
 
 /** An open blocking question on `ticket`; `author` as a hook stamps it, none as the deck posts its own. */
 const blockingOn = (ticket, title, author) => postItem({
-  kind: KIND_QUESTION, blocking: true, ticket, repo: REPO, title, body: 'Answer it.\n\nResearch: none, scope call, the fixture of this test.', options: ['Done', 'Leave it'], recommended: 'Done',
+  kind: KIND_QUESTION, blocking: true, ticket, repo: REPO, title, body: 'Answer it.\n\nResearch: none, scope call, the fixture of this test.\nBar: trust — the fixture of this test.', options: ['Done', 'Leave it'], recommended: 'Done',
   ...(author === undefined ? {} : { author }),
 });
 
@@ -49,7 +49,7 @@ test('the conflict question closes on landed', (t) => {
 test('a user-owed blocking item still holds the gate2', (t) => {
   tempDeck(t);
   const { ticket, gate } = aLandedGate2();
-  const owed = blockingOn(ticket, 'Blocked: which region?', 'pilot:pilot-qa');
+  const owed = blockingOn(ticket, 'Which region?', 'pilot:pilot-qa');
   const landing = blockingOn(ticket, 'Resolve the landing conflict in C:/w/land-x');
 
   assert.equal(closeLanded(gate.id), null);

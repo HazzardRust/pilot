@@ -11,6 +11,7 @@ import {
 } from './items.mjs';
 import { crewSeenAt } from './agents.mjs';
 import { isLiveCoPilot, readDeck, storedCoPilot, switchesOf } from './store-core.mjs';
+import { defaultable } from './store-defaults.mjs';
 
 /** How long the co-pilot's held ticket waits on an unanswered blocking question before the deck pauses it (blocked-yellow-yields spec 5, L4). */
 export const YIELD_MS = 20 * 60_000;
@@ -26,7 +27,7 @@ export function yieldsDue(items, repo, coPilotTicket, now) {
   if (!ticket || ticket.yielding || !isOpen(ticket) || stateOf(ticket) !== 'yellow' || !sameRepo(ticket.repo, repo)) return [];
   return items
     .filter((item) => isBlocking(item) && item.ticket === ticket.id && sameRepo(item.repo, repo))
-    .filter((item) => !isAnswered(item))
+    .filter((item) => !isAnswered(item) && !defaultable(item))
     .map((item) => ({ ticket: ticket.id, question: item.id, at: Date.parse(item.postedAt) + YIELD_MS }))
     .filter(({ at }) => at <= now);
 }
