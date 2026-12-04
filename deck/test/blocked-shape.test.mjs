@@ -14,6 +14,7 @@ const { DeckRefusal, listItems } = await import('../store.mjs');
 const { callTool } = await import('../server.mjs');
 
 const RULE = 'a blocked step is a blocking item: post it with blocking: true';
+const SKIP_ONLY = 'a blocked step recommends Skip it, the only default the deck takes for it';
 const TITLE = 'Blocked: git push origin main';
 
 /** A question in `blocked.js`'s own shape (gate-no-stall #620, `itemFor`), on `ticket` when one is given. */
@@ -59,6 +60,20 @@ test("#620's item passes", (t) => {
   const ticket = takeLive(aTicket('Ship it', 'yellow').id);
   callTool('deck_post', aBlockedQuestion(ticket, { blocking: true }));
   assert.equal(listItems().find((item) => item.title === TITLE)?.blocking, true, 'posted blocking, as blocked.js sends it');
+});
+
+test('a blocked step recommends only Skip it', (t) => {
+  const fields = { kind: 'question', title: TITLE, ticket: 'itm_a', blocking: true };
+  assert.deepEqual(blockedShapeGaps({ ...fields, recommended: 'I ran it' }), [SKIP_ONLY]);
+  assert.deepEqual(blockedShapeGaps({ ...fields, recommended: 'Skip it' }), [], "the hook's own shape");
+
+  tempDeck(t);
+  const ticket = takeLive(aTicket('Ship it', 'yellow').id);
+  assert.throws(
+    () => callTool('deck_post', aBlockedQuestion(ticket, { blocking: true, recommended: 'I ran it' })),
+    (error) => error instanceof DeckRefusal && error.message.includes(SKIP_ONLY),
+    'deck_post refuses it',
+  );
 });
 
 test('an unticketed one passes', () => {
