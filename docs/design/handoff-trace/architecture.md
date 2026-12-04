@@ -101,7 +101,7 @@ Width 2; longest stem 2
 | --- | --- | --- | --- | --- | --- | --- |
 | S1 | A Handoff failed press records where the hand-off stalled | 1, 6 | `hooks/lib/wrapper-log.js`, `hooks/test/trace-step.test.js`, `deck/trace.mjs`, `deck/test/trace.test.mjs`, `deck/server-routes.mjs`, `deck/test/trace-deck.test.mjs`, `docs/adr/NNNN-handoff-trace.md` (new) | – | `pilot:typescript-reviewer`, `pilot:security-reviewer` | [S1](slices/S1.md) |
 | S2 | The look records why it held a hand-off and how long its read took | 2, 3, 4 | `deck/run-look.mjs`, `deck/test/run-look.test.mjs` | S1 (`step`'s `reason`, `held` in `timeline`) | `pilot:typescript-reviewer` | [S2](slices/S2.md) |
-| S3 | The deck logs a slow read with its event-loop delay | 5 | `deck/slow-read.mjs` (new), `deck/server-tools.mjs`, `deck/test/slow-read.test.mjs` (new) | – | `pilot:typescript-reviewer`, `pilot:security-reviewer` | [S3](slices/S3.md) |
+| S3 | The deck logs a slow read with its event-loop delay | 5 | `deck/slow-read.mjs` (new), `deck/server-tools.mjs`, `deck/test/slow-read.test.mjs` (new), `deck/README.md` | – | `pilot:typescript-reviewer`, `pilot:security-reviewer` | [S3](slices/S3.md) |
 
 ## 9. Acceptance evidence
 
