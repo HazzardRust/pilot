@@ -51,6 +51,8 @@ Deletion test: delete `proposalShapeGaps` and the rule lives only in prose three
 
 ## 5. Locked decisions
 
+Grilling depth is `forks` (itm_1acd25561797): only the forks go to the user; the rest are taken as defaults below.
+
 - **L1** The shape lives once, in ticket-making's `## The proposal`; the analyst definitions and analysis skills point at it. Rejected: the shape written into each analyst definition (three copies drift).
 - **L2** The check is a pure function in `deck/question-shape.mjs`, called in `postItem` beside `questionShapeGaps`. Rejected: a check in the `deck_post` tool layer, or a change to the tool description (it changes every agent's pinned share).
 - **L3** The table header row stays as pinned; the analysis skills' extra columns move to "extra reading" by order, not by a new table. Rejected: a second table format.
