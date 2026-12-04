@@ -1,0 +1,89 @@
+{
+  "slug": "handoff-trace",
+  "feature": "handoff-trace",
+  "ticket": "itm_e70537879f73",
+  "branch": "feat/handoff-trace",
+  "base": "hazzardrust-pilot",
+  "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-handoff-trace",
+  "artefact": "docs/design/handoff-trace/architecture.md",
+  "slices": [
+    {
+      "slice": "S1",
+      "state": "integrated",
+      "branch": "slice/handoff-trace-s1",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-handoff-trace-s1"
+    },
+    {
+      "slice": "S2",
+      "state": "planned",
+      "after": [
+        "S1"
+      ]
+    },
+    {
+      "slice": "S3",
+      "state": "implementing",
+      "branch": "slice/handoff-trace-s3",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-handoff-trace-s3"
+    }
+  ],
+  "next": "S1 pushed 5716753 (both APPROVE), integrating; then S2 from the new tip; S3 pushed 1290f58 awaiting its report. Assumed: S1 kept whole at 177 lines (code 64), main's call",
+  "updatedAt": "2026-12-04T02:37:39.306Z",
+  "friction": [
+    {
+      "agent": "pilot-architect",
+      "what": "the `failed` trace step's meaning (user press, not code) is found only by grep across deck/",
+      "evidence": "server-routes.mjs:265-269; trace.mjs comments do not say it"
+    },
+    {
+      "agent": "pilot-architect",
+      "what": "C7's line shapes are countable only from the live wrapper.log: 3 writers in 2 files",
+      "evidence": "run-look.mjs:258, :400; session-handoff.js:543"
+    },
+    {
+      "agent": "pilot-architect",
+      "what": "stoppers C6/C7 definitions live on an unlanded branch and unlanded #199",
+      "evidence": "git show origin/feat/stoppers-recount needed"
+    },
+    {
+      "kind": "drain",
+      "what": "ticket-making skill read in full for one ticket post",
+      "size": 3000
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "S1: the scratch-deck /reply press got a 401 at first; a real daemon needs the deck secret bearer, which the brief does not name",
+      "evidence": "S1 report: tests use secret: null; found by trial"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "S1: an import of a not-yet-existing export hid same-file runtime reds; a temporary empty export was needed to see them red",
+      "evidence": "S1 report, trace.test.mjs failedReason import"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "S3: pilot worktrees add exited 1 'found 2 new trees, not one; the tree, if added, is untagged' when S1 and S3 were added concurrently",
+      "evidence": "S3 hello message; pilot-handoff-trace-s3 left untagged"
+    }
+  ],
+  "tests": [
+    {
+      "where": "implementer",
+      "branch": "slice/handoff-trace-s1",
+      "sha": "3b26da1df359ce0411744fa64318a2c903419740",
+      "scope": "selected 50 of 746 test files since 3b26da1; deferred: selection is 38409 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 0.6,
+      "at": "2026-12-04T02:35:28.615Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/handoff-trace-s3",
+      "sha": "1290f58965a953d424ba727ed533c1dc3f6f2e3d",
+      "scope": "selected 49 of 747 test files since 3b26da1; deferred: selection is 34677 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 0.65,
+      "at": "2026-12-04T02:35:50.140Z"
+    }
+  ]
+}
