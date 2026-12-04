@@ -23,6 +23,7 @@ export const PATH_FIELDS = Object.freeze([
   'records[].record.slices[].worktree',
   'records[].record.report.worktreesLeft[]',
   'records[].record.qa.worktree',
+  'records[].record.qa.dir',
   'added[].repo',
   'decks{}',
   'coPilots{}',

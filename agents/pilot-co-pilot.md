@@ -71,6 +71,8 @@ Read steps 4 to 8 of `${CLAUDE_PLUGIN_ROOT}/agents/pilot.md`, and its
 - On each crew report, send its friction row in one `deck_status` as
   `friction`: `[{ agent, what, evidence, size? }]`, the child's agent type as
   `agent`, so it reaches the record before your hand-back.
+- On a `qa refs:` line from QA, one `deck_status` sends its six fields as
+  `qa`, `pid` a number, so a resumed QA finds its scratch deck.
 - Right after each `Agent(...)` spawn, `SendMessage` the child's agentId the
   hello, `co-pilot of <ticket>: send me what your definition sends main`, and
   nothing else. You cannot read your own id; the hello's `from` is the only

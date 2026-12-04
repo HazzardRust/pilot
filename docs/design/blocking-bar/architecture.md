@@ -77,7 +77,7 @@ Grilling depth is `every` (itm_85bb8c8bb4a6): each locked decision below goes to
 - **L7** Security: a deck skip is held to Skip it by A4, routing around it is forbidden in prose (S4), and the Gate 2 card's `Skipped:` list is the backstop. There is no second Sign-off press for a skipped step. Rejected: a separate acknowledgement press per skip.
   Answered: Prose + list, no second Sign off press (itm_1abb70b75260).
 - **L8** Nothing a Gate 1 sign-off needs lives only in a slice file.
-- The run's ADR is `docs/adr/NNNN-blocking-bar.md` (ADR NNNN). It amends ADR 0137 L4 (a blocked step no longer waits on the user) and ADR 0153 (a blocked step does not yield).
+- The run's ADR is `docs/adr/0252-blocking-bar.md` (ADR 0252). It amends ADR 0137 L4 (a blocked step no longer waits on the user) and ADR 0153 (a blocked step does not yield).
 
 ## 6. Assumed decisions
 
@@ -114,7 +114,7 @@ Width 2; longest stem 3
 | Slice | Title | Spec | Files owned | After | Reviewers | File |
 | --- | --- | --- | --- | --- | --- | --- |
 | S1 | An unanswered blocked step closes Skip it at 20 min | 3, 4, 5, 8 | `deck/store-defaults.mjs`, `deck/blocked-shape.mjs`, `deck/lanes.mjs`, `deck/store-items.mjs` (:126 call), `deck/test/blocked-default.test.mjs` (new), `deck/test/blocked-shape.test.mjs` | – | `pilot:typescript-reviewer` | [S1](slices/S1.md) |
-| S2 | An unbarred blocking question is refused | 1, 2 | `deck/question-shape.mjs`, `deck/store-items.mjs`, `deck/test/blocking-bar.test.mjs` (new), `agents/pilot.md`, `scripts/test/measure-prompt.test.mjs`, `docs/adr/NNNN-blocking-bar.md` (new) | S1 (`deck/store-items.mjs`) | `pilot:typescript-reviewer`, `pilot:security-reviewer` | [S2](slices/S2.md) |
+| S2 | An unbarred blocking question is refused | 1, 2 | `deck/question-shape.mjs`, `deck/store-items.mjs`, `deck/test/blocking-bar.test.mjs` (new), `agents/pilot.md`, `scripts/test/measure-prompt.test.mjs`, `docs/adr/0252-blocking-bar.md` (new) | S1 (`deck/store-items.mjs`) | `pilot:typescript-reviewer`, `pilot:security-reviewer` | [S2](slices/S2.md) |
 | S3 | The gate2 card lists each skipped step | 6 | `deck/ui/render-parts.mjs`, `deck/test/gate-render.test.mjs`, `deck/blocked-shape.mjs` (adds `skippedSteps`) | S1 (`deck/blocked-shape.mjs`, `isBlockedStep`) | `pilot:typescript-reviewer` | [S3](slices/S3.md) |
 | S4 | A deck skip leaves the step undone | 7 | `agents/pilot.md`, `agents/pilot-co-pilot.md`, `scripts/test/measure-prompt.test.mjs` | S2 (`agents/pilot.md`, the measure pin) | `pilot:security-reviewer` | [S4](slices/S4.md) |
 | S5 | The restockList bench bound holds under the full suite | added | `scripts/test/debug-repo.test.mjs` | – | `pilot:typescript-reviewer` | [S5](slices/S5.md) |
