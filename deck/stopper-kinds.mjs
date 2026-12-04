@@ -4,16 +4,10 @@
  * counts the last 24 h. A kind reads only numbers off an item; no item text leaves this module.
  */
 
-import { LOG_KINDS } from './stopper-logs.mjs';
+import { LOG_KINDS, time } from './stopper-logs.mjs';
 
 const MINUTE = 60_000;
 const DAY = 24 * 60 * MINUTE;
-
-/** `value` as epoch ms, or null where it is not a parseable time. */
-const ms = (value) => {
-  const at = typeof value === 'string' ? Date.parse(value) : NaN;
-  return Number.isFinite(at) ? at : null;
-};
 
 /**
  * C1: a blocking question waits from `postedAt` to the user's first reply, its event time (L3); replies are
@@ -26,8 +20,8 @@ const C1 = {
     return items.flatMap((item) => {
       if (item?.kind !== 'question' || !item.blocking) return [];
       const reply = (Array.isArray(item.replies) ? item.replies : []).find((r) => r?.from === 'user');
-      const at = ms(reply?.repliedAt);
-      const posted = ms(item.postedAt);
+      const at = time(reply?.repliedAt);
+      const posted = time(item.postedAt);
       if (at === null || posted === null || at < posted) return [];
       return [{ at, minutes: (at - posted) / MINUTE, key: typeof item.ticket === 'string' ? item.ticket : item.id, span: [posted, at] }];
     });
@@ -41,8 +35,8 @@ const C2 = {
   events({ items }) {
     return items.flatMap((item) => {
       if (item?.resolvedBy !== 'deck') return [];
-      const at = ms(item.resolvedAt);
-      const posted = ms(item.postedAt);
+      const at = time(item.resolvedAt);
+      const posted = time(item.postedAt);
       if (at === null || posted === null) return [];
       return [{ at, minutes: (at - posted) / MINUTE, key: typeof item.ticket === 'string' ? item.ticket : item.id, span: [posted, at] }];
     });
@@ -55,11 +49,10 @@ const C3 = {
   label: 'idle nag on a waiting ticket',
   events({ items }, { to }) {
     return items.flatMap((item) => {
-      const noted = item?.idleNoted ?? item?.crewWaitNoted;
-      const at = typeof noted === 'number' && Number.isFinite(noted) ? noted : ms(noted); // idleNoted is epoch ms, crewWaitNoted an ISO string
+      const at = time(item?.idleNoted ?? item?.crewWaitNoted); // idleNoted is epoch ms, crewWaitNoted an ISO string
       if (at === null) return [];
       const reply = (Array.isArray(item.replies) ? item.replies : [])
-        .map((r) => ms(r?.repliedAt))
+        .map((r) => time(r?.repliedAt))
         .filter((t) => t !== null && t > at && t <= to)
         .sort((a, b) => a - b)[0];
       return [{ at, minutes: reply === undefined ? 0 : (reply - at) / MINUTE, key: item.id, span: [at, reply ?? at] }];
@@ -73,7 +66,7 @@ const C9 = {
   label: 'lost trailers at a clear',
   events({ records }) {
     return records.flatMap((entry) => {
-      const at = ms(entry?.record?.updatedAt);
+      const at = time(entry?.record?.updatedAt);
       if (at === null) return [];
       const rows = Array.isArray(entry.record.friction) ? entry.record.friction : [];
       return rows.filter((f) => /trailer/i.test(f?.what) && /clear/i.test(f?.what)).map(() => ({ at, minutes: 0 }));

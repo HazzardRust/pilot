@@ -57,7 +57,7 @@ function unionStore(t) {
   const dir = tempDir(t);
   const a = question('itm_a', '2026-12-01T10:00:00Z', '2026-12-01T10:10:00Z');
   const b = question('itm_b', '2026-12-01T11:00:00Z', '2026-12-01T11:20:00Z');
-  const c = question('itm_c', '2026-12-01T12:00:00Z', '2026-12-01T12:30:00Z');
+  const c = question('itm_c', '2026-12-01T12:00:00Z', '2026-12-01T12:30:00Z', { options: ['yes', 'no'], recommended: 'yes' });
   const d = question('itm_d', '2026-12-01T13:00:00Z', '2026-12-01T13:40:00Z');
   writeJson(dir, 'deck.json', { items: [b, c], records: [] });
   writeJson(dir, 'deck.archive-2026-11.json', { items: [a, c] });
@@ -73,7 +73,7 @@ test('C1 counts each answered blocking question once across live and archive', (
   assert.match(c1Line(r.out), /^C1 3 60 60 0 /);
 });
 
-const sources = (items) => ({ dir: '', items, records: [] });
+const sources = (items) => ({ items, records: [] });
 const c1 = (rows) => rows.find((row) => row.id === 'C1');
 
 test('the window start filters C1', () => {
@@ -124,17 +124,35 @@ function snapshot(dir) {
     .sort();
 }
 
-test('the store dir is untouched', (t) => {
-  const dir = unionStore(t);
-  const before = snapshot(dir);
-  const cli = fileURLToPath(new URL('../../bin/pilot.mjs', import.meta.url));
-  const r = spawnSync(process.execPath, [cli, 'stoppers', ...W1], {
-    encoding: 'utf8',
-    env: { ...process.env, PILOT_DECK_DIR: dir, PILOT_DECK_NO_START: '1' },
+const cli = fileURLToPath(new URL('../../bin/pilot.mjs', import.meta.url));
+const spawnStoppers = (argv, dir) => spawnSync(process.execPath, [cli, 'stoppers', ...argv], {
+  encoding: 'utf8',
+  env: { ...process.env, PILOT_DECK_DIR: dir, PILOT_DECK_NO_START: '1' },
+});
+
+for (const argv of [W1, [...W1, '--blocking']]) {
+  test(`the store dir is untouched: ${argv.slice(4).join(' ') || 'plain'}`, (t) => {
+    const dir = unionStore(t);
+    const before = snapshot(dir);
+    const r = spawnStoppers(argv, dir);
+    assert.equal(r.status, 0, r.stderr);
+    assert.match(c1Line(r.stdout), /^C1 3 /);
+    if (argv.includes('--blocking')) {
+      assert.deepEqual(r.stdout.trimEnd().split('\n').slice(-2), [
+        'Blocked posted 0 answered 0 waited 0 dueUnflagged 0 matchRec 0 savedMin 0',
+        'decision posted 3 answered 3 waited 60 dueUnflagged 1 matchRec 1 savedMin 10',
+      ]);
+    }
+    assert.deepEqual(snapshot(dir), before);
   });
+}
+
+test('a torn month archive is named on stderr', (t) => {
+  const dir = unionStore(t);
+  fs.writeFileSync(path.join(dir, 'deck.archive-2026-11.json'), '{"items": [');
+  const r = spawnStoppers(W1, dir);
   assert.equal(r.status, 0, r.stderr);
-  assert.match(c1Line(r.stdout), /^C1 3 /);
-  assert.deepEqual(snapshot(dir), before);
+  assert.match(r.stderr, /deck\.archive-2026-11\.json/);
 });
 
 test('no item text is printed', (t) => {

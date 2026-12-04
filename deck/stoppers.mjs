@@ -9,7 +9,7 @@ import path from 'node:path';
 
 import { storeItems } from './archive.mjs';
 import { ledgerRows } from './stopper-kinds.mjs';
-import { skippedLines } from './stopper-logs.mjs';
+import { readLogs, skippedLines } from './stopper-logs.mjs';
 import { blockingReplay, replayLines } from './stoppers-blocking.mjs';
 import { readDeckFile } from './store-recovery.mjs';
 
@@ -22,7 +22,7 @@ const BLOCKING = '--blocking';
 const ISO = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d{1,3})?)?(Z|[+-]\d{2}:\d{2})$/;
 
 /** The window `argv` names, or null on any usage error: both flags once each, nothing else, from before to. */
-export function parseWindow(argv) {
+function parseWindow(argv) {
   const seen = {};
   for (let i = 0; i < argv.length; i += 2) {
     const flag = argv[i];
@@ -55,7 +55,7 @@ export function main(argv, { dir, out, err }) {
     return 1;
   }
   const records = JSON.parse(raw).records;
-  const sources = { dir, items: storeItems(dir), records: Array.isArray(records) ? records : [] };
+  const sources = { items: storeItems(dir), records: Array.isArray(records) ? records : [], logs: readLogs(dir) };
   const rows = ledgerRows(sources, window);
   const skipped = skippedLines(sources);
   const lines = [

@@ -12,6 +12,7 @@ import path from 'node:path';
 
 import { main } from '../stoppers.mjs';
 import { ledgerRows } from '../stopper-kinds.mjs';
+import { readLogs } from '../stopper-logs.mjs';
 
 const MIN = 60_000;
 const T0 = Date.parse('2026-12-01T10:00:00Z');
@@ -30,7 +31,7 @@ const write = (dir, name, lines) => fs.writeFileSync(path.join(dir, name), `${li
 const json = (rows) => rows.map((row) => JSON.stringify(row));
 const stamped = (min, text = 'deck did not answer') => `${at(min)} wrapper: ${text}`;
 const verdict = (min, v, agent = 'pilot:a') => ({ when: at(min), agent, verdict: v });
-const sources = (dir, items = []) => ({ dir, items, records: [] });
+const sources = (dir, items = []) => ({ items, records: [], logs: readLogs(dir) });
 const row = (rows, id) => rows.find((r) => r.id === id);
 const sink = () => {
   let text = '';
@@ -129,6 +130,13 @@ test('a torn line in a log shared by two kinds is counted once', (t) => {
   seedStore(dir, []);
   write(dir, 'classifier.log', ['{"when"', ...json([verdict(1, 'refused')])]);
   assert.equal(run(dir).out.split('\n').filter((l) => l.startsWith('skipped ')).join(), 'skipped 1 unreadable lines');
+});
+
+test('a log that cannot be read for a reason other than its absence throws', (t) => {
+  const dir = tempDir(t);
+  seedStore(dir, []);
+  fs.mkdirSync(path.join(dir, 'wrapper.log'));
+  assert.throws(() => run(dir), (err) => typeof err.code === 'string' && err.code !== 'ENOENT');
 });
 
 test('the window start filters every log kind', (t) => {
