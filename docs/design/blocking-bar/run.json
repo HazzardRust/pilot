@@ -7,7 +7,7 @@
   "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-blocking-bar",
   "qa": {
     "branch": "qa/blocking-bar",
-    "worktree": "C:/Users/jrylk/Projects/pilot-qa-blocking-bar",
+    "worktree": "C:\\Users\\jrylk\\Projects\\pilot-qa-blocking-bar",
     "url": "http://127.0.0.1:52942"
   },
   "artefact": "docs/design/blocking-bar/architecture.md",
@@ -47,7 +47,7 @@
     },
     {
       "slice": "blocking-bar",
-      "state": "in QA",
+      "state": "refused: feat/blocking-bar conflicts with hazzardrust-pilot in scripts/test/measure-prompt.test.mjs; the lander resolves in C:\\Users\\jrylk\\Projects\\pilot-land-blocking-bar",
       "after": [
         "S1",
         "S2",
@@ -141,7 +141,7 @@
     }
   ],
   "next": "QA parked at 6a022d8a. Open: walkthrough itm_a38809481ec7, Differences itm_f388d5f58fed (QA's). On a reply resume pilot-qa from the qa refs; on Sign off it runs integrate --trial, checks --wait, posts gate2. Left running: scratch deck :52942 pid 2936, Chrome :9333 pid 19888; teardown after gate2.",
-  "updatedAt": "2026-12-03T23:01:10.831Z",
+  "updatedAt": "2026-12-03T23:54:48.285Z",
   "friction": [
     {
       "agent": "architect",
@@ -267,6 +267,16 @@
       "kind": "drain",
       "what": "missed the problem analyst's proposal itm_7a4d04ff691b for ~5 hours: no completion notice while it waits on its own thread, found only by reading its logbook",
       "size": 5000
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "QA's `pilot wait --as qa --item <gate2>` missed the Sign off press because the fresh pilot took the gate2 thread at hand-off while QA was still live; teardown and `signed` 40 min late",
+      "evidence": "press 23:10:10Z delivered to pilot; QA printed NO REPLY after 50 minutes"
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "deck_post gate2 rejects pr \"203\", needs \"#203\"",
+      "evidence": "one wasted call with a large payload"
     }
   ],
   "principles": {
