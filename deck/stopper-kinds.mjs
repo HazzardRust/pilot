@@ -4,6 +4,8 @@
  * counts the last 24 h. A kind reads only numbers off an item; no item text leaves this module.
  */
 
+import { LOG_KINDS } from './stopper-logs.mjs';
+
 const MINUTE = 60_000;
 const DAY = 24 * 60 * MINUTE;
 
@@ -79,7 +81,8 @@ const C9 = {
   },
 };
 
-export const KINDS = [C1, C2, C3, C9];
+/** Every kind, printed in id order. */
+export const KINDS = [C1, C2, C3, ...LOG_KINDS, C9].sort((a, b) => a.id.localeCompare(b.id, 'en', { numeric: true }));
 
 /** Minutes covered by `spans`, overlaps merged. */
 function covered(spans) {
