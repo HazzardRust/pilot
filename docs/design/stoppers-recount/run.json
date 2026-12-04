@@ -15,7 +15,7 @@
     },
     {
       "slice": "S2",
-      "state": "pushed a695cb1",
+      "state": "integrated",
       "after": [
         "S1"
       ],
@@ -24,17 +24,21 @@
     },
     {
       "slice": "S3",
-      "state": "planned",
+      "state": "pushed e590948",
       "after": [
         "S2"
-      ]
+      ],
+      "branch": "slice/stoppers-recount-s3",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-stoppers-recount-s3"
     },
     {
       "slice": "S4",
-      "state": "planned",
+      "state": "pushed fe59113",
       "after": [
         "S2"
-      ]
+      ],
+      "branch": "slice/stoppers-recount-s4",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-stoppers-recount-s4"
     },
     {
       "slice": "S5",
@@ -44,8 +48,8 @@
       ]
     }
   ],
-  "next": "co-pilot: integrate S2 (a695cb1), then spawn S3 (opus) and S4 (sonnet) in parallel from the new tip.",
-  "updatedAt": "2026-12-04T00:05:36.305Z",
+  "next": "co-pilot: integrate S4 (fe59113) then S3 (e590948); spawn S5 (sonnet) after S4 is in. Fix-round carry: C9 prints minutes 0 not n/r (S4 decision 1); record C3 time-form seam in S4.md.",
+  "updatedAt": "2026-12-04T00:13:58.617Z",
   "friction": [
     {
       "agent": "pilot-lander",
@@ -133,6 +137,21 @@
       "agent": "pilot-implementer",
       "what": "250-line limit counts tests; S2 was 318-335 lines with code at 139, forcing an ask",
       "evidence": "tests 160 lines in deck/test/stoppers.test.mjs; co-pilot answered keep whole"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "S4 slice file's C3 'a number' and C9 'minutes n/r' lines do not fit S2's Kind contract: crewWaitNoted is an ISO string in the real store, and Event minutes are numeric",
+      "evidence": "numbers-only C3 gave 36, not the ledger's 39; C9 prints minutes 0 and union -"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "pilot worktrees add backgrounded mid-checkout; git status meanwhile showed every file as a staged deletion",
+      "evidence": "S3 and S4 both saw staged D of .claude-plugin/* until 'Updating files 100%'"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "node --test default reporter printed no counts through grep; needed --test-reporter=tap",
+      "evidence": "S3's first green run returned empty output"
     }
   ],
   "tests": [
@@ -189,6 +208,24 @@
       "exit": 0,
       "minutes": 2.09,
       "at": "2026-12-04T00:03:54.001Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/stoppers-recount-s4",
+      "sha": "794915ae7987cbce4caf458f4ee543d59d430918",
+      "scope": "selected 91 of 746 test files since 794915a",
+      "exit": 0,
+      "minutes": 3.26,
+      "at": "2026-12-04T00:12:02.473Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/stoppers-recount-s3",
+      "sha": "e590948e8137edebc72ab4b0451c4eb0af5cb6b7",
+      "scope": "selected 107 of 746 test files since 794915a",
+      "exit": 0,
+      "minutes": 3.63,
+      "at": "2026-12-04T00:13:02.050Z"
     }
   ]
 }
