@@ -72,7 +72,7 @@ Grilling depth: **forks** (itm_51cf2b914bfd, answered by the user). Only decisio
 - **L7** One fold (S1): `storeItems` replaces `settledOnce`'s union, and archive behaviour stays byte-identical, with the existing archive tests as the evidence.
 - **L8** Nothing a Gate 1 sign-off needs lives only in a slice file.
 - **L9** Base: `feat/blocking-bar` (6a022d8a), per the pilot's ruling. Its gate2 is signed and queued to land, and `hazzardrust-pilot` does not yet hold it. S3 stands on blocking-bar's `defaultable` (`deck/store-defaults.mjs:22`), which `hazzardrust-pilot` lacks. Once blocking-bar lands, the new tip comes in by a plain `git merge`, never a rebase.
-- The run's ADR is `docs/adr/NNNN-stoppers-recount.md` (ADR NNNN), written in S2: the stopper ledger is recounted by a read-only command over the store union.
+- The run's ADR is `docs/adr/0253-stoppers-recount.md` (ADR 0253), written in S2: the stopper ledger is recounted by a read-only command over the store union.
 
 ## 6. Assumed decisions
 
@@ -101,7 +101,7 @@ Width 2; longest stem 4
 | Slice | Title | Spec | Files owned | After | Reviewers | File |
 | --- | --- | --- | --- | --- | --- | --- |
 | S1 | The archive and the recount share one store union | 1 | `deck/archive.mjs`, `deck/test/store-items.test.mjs` (new) | – | `pilot:typescript-reviewer` | [S1](slices/S1.md) |
-| S2 | `pilot stoppers` prints C1 in a window | 1, 2, 4, 5, 6, 8 | `deck/stoppers.mjs` (new), `deck/stopper-kinds.mjs` (new), `bin/pilot.mjs`, `deck/test/stoppers.test.mjs` (new), `GLOSSARY.md`, `GLOSSARY-LOG.md`, `scripts/test/glossary.test.mjs`, `docs/adr/NNNN-stoppers-recount.md` (new) | S1 (`storeItems`) | `pilot:typescript-reviewer`, `pilot:security-reviewer` | [S2](slices/S2.md) |
+| S2 | `pilot stoppers` prints C1 in a window | 1, 2, 4, 5, 6, 8 | `deck/stoppers.mjs` (new), `deck/stopper-kinds.mjs` (new), `bin/pilot.mjs`, `deck/test/stoppers.test.mjs` (new), `GLOSSARY.md`, `GLOSSARY-LOG.md`, `scripts/test/glossary.test.mjs`, `docs/adr/0253-stoppers-recount.md` (new) | S1 (`storeItems`) | `pilot:typescript-reviewer`, `pilot:security-reviewer` | [S2](slices/S2.md) |
 | S3 | `--blocking` replays blocking questions under today's default rule | 3, 4 | `deck/stoppers-blocking.mjs` (new), `deck/stoppers.mjs` (flag), `deck/test/stoppers-blocking.test.mjs` (new) | S2 (`deck/stoppers.mjs`) | `pilot:typescript-reviewer`, `pilot:security-reviewer` | [S3](slices/S3.md) |
 | S4 | C2, C3 and C9 from the store | 1, 2 | `deck/stopper-kinds.mjs`, `deck/test/stopper-kinds.test.mjs` (new) | S2 (`deck/stopper-kinds.mjs`, `KINDS`) | `pilot:typescript-reviewer` | [S4](slices/S4.md) |
 | S5 | C4-C8 from the logs and their rotations | 1, 2, 7, 8 | `deck/stopper-logs.mjs` (new), `deck/stopper-kinds.mjs` (import into `KINDS`), `deck/test/stopper-logs.test.mjs` (new) | S4 (`deck/stopper-kinds.mjs`, `KINDS`) | `pilot:typescript-reviewer` | [S5](slices/S5.md) |
