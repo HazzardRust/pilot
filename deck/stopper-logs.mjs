@@ -1,6 +1,7 @@
 /**
- * The log stopper kinds C4-C8 (stoppers-recount S5, L3): each reads a log in the store dir with its rotation, so an
- * event that moved to `.old` still counts once, and gives one event time apiece. A kind reads only times, verdicts,
+ * The log stopper kinds C4-C8 (stoppers-recount S5, L3): `readLogs` reads each log in the store dir once with its
+ * rotation, so an event that moved to `.old` still counts once; each kind is a pure function of that read in
+ * `sources.logs` and gives one event time apiece. A kind reads only times, verdicts,
  * agents, minutes and ids off a line; no log text leaves this module. Nothing here writes or rotates a log.
  */
 
@@ -11,7 +12,7 @@ const MINUTE = 60_000;
 const GAP = 10 * MINUTE;
 
 /** `value` as epoch ms: a number as it is, an ISO string parsed, anything else null. */
-const time = (value) => {
+export const time = (value) => {
   const at = typeof value === 'number' ? value : typeof value === 'string' ? Date.parse(value) : NaN;
   return Number.isFinite(at) ? at : null;
 };
@@ -19,20 +20,14 @@ const time = (value) => {
 /** The id of the ticket or agent a span is merged under. */
 const idOf = (value) => (typeof value === 'string' ? value : '');
 
-/** One read per file per `sources`, shared by the kinds that read it, so a torn line is counted once. */
-const reads = new WeakMap();
-
 /**
- * `{ rows, skipped }` for the live file `name` and its optional rotation `name.old` (read first), or null when
- * neither exists. `parse(line)` gives a row with its `at`, or null for a line that cannot be read.
+ * `{ rows, skipped }` for the live file `name` in `dir` and its optional rotation `name.old` (read first), or null
+ * when neither exists. `parse(line)` gives a row with its `at`, or null for a line that cannot be read.
  */
-function readLog(sources, name, rotated, parse) {
-  const memo = reads.get(sources) ?? new Map();
-  reads.set(sources, memo);
-  if (memo.has(name)) return memo.get(name);
+function readLog(dir, name, rotated, parse) {
   const files = (rotated ? [`${name}.old`, name] : [name]).flatMap((file) => {
     try {
-      return [fs.readFileSync(path.join(sources.dir, file), 'utf8')];
+      return [fs.readFileSync(path.join(dir, file), 'utf8')];
     } catch (err) {
       if (err.code === 'ENOENT') return [];
       throw err;
@@ -47,7 +42,6 @@ function readLog(sources, name, rotated, parse) {
       else if (row !== undefined) found.rows.push(row);
     }
   }
-  memo.set(name, found);
   return found;
 }
 
@@ -70,14 +64,18 @@ const wrapperRow = (line) => {
   return at === null ? null : { at, line };
 };
 
+/** The read of `file` in `sources.logs`; null when it is missing or the logs were not read. */
+const logOf = (sources, file) => sources.logs?.[file] ?? null;
+
 /** The ledger's gap rule: a row after a previous row of the same agent within 10 min carries that gap as minutes. */
 function withGaps(rows, agentOf) {
   const previous = new Map();
   return [...rows].sort((a, b) => a.at - b.at).map((row) => {
     const agent = agentOf(row);
     const gap = row.at - previous.get(agent);
+    const follows = previous.has(agent) && gap <= GAP;
     previous.set(agent, row.at);
-    return { at: row.at, minutes: gap <= GAP ? gap / MINUTE : 0 };
+    return { at: row.at, minutes: follows ? gap / MINUTE : 0 };
   });
 }
 
@@ -86,7 +84,7 @@ const verdictKind = (id, label, wanted) => ({
   id,
   label,
   events(sources) {
-    const log = readLog(sources, 'classifier.log', false, jsonRow('when'));
+    const log = logOf(sources, 'classifier.log');
     if (log === null) return { missing: 'classifier.log' };
     return withGaps(log.rows.filter((row) => row.verdict === wanted), (row) => idOf(row.agent));
   },
@@ -99,7 +97,7 @@ const C5 = {
   id: 'C5',
   label: 'red gate past the implementer',
   events(sources) {
-    const log = readLog(sources, path.join('tests', 'ledger.jsonl'), false, jsonRow('at'));
+    const log = logOf(sources, 'tests/ledger.jsonl');
     if (log === null) return { missing: 'tests/ledger.jsonl' };
     return log.rows
       .filter((row) => ['integrate', 'land', 'lander', 'qa', 'sync'].includes(row.where) && row.exit !== 0)
@@ -115,7 +113,7 @@ const C6 = {
   id: 'C6',
   label: 'hand-off failed or let go',
   events(sources, { to }) {
-    const log = readLog(sources, 'handoff-trace.jsonl', true, jsonRow('at'));
+    const log = logOf(sources, 'handoff-trace.jsonl');
     if (log === null) return { missing: 'handoff-trace.jsonl' };
     const byId = new Map(sources.items.map((item) => [item?.id, item]));
     return log.rows
@@ -133,7 +131,7 @@ const C7 = {
   id: 'C7',
   label: 'deck not answering a hand-off read',
   events(sources) {
-    const log = readLog(sources, 'wrapper.log', true, wrapperRow);
+    const log = logOf(sources, 'wrapper.log');
     if (log === null) return { missing: 'wrapper.log' };
     return withGaps(log.rows.filter((row) => /deck did not answer|deck read failed|ECONNREFUSED/.test(row.line)), () => '');
   },
@@ -143,7 +141,16 @@ const C8 = verdictKind('C8', 'auto mode refused a call', 'refused');
 
 export const LOG_KINDS = [C4, C5, C6, C7, C8];
 
-/** Lines the log kinds could not read, each file once; 0 when no log was read. */
-export function skippedLines(sources) {
-  return [...(reads.get(sources)?.values() ?? [])].reduce((sum, log) => sum + (log?.skipped ?? 0), 0);
-}
+/** The logs the kinds read, each with its rotation and line parser. */
+const LOGS = [
+  { file: 'classifier.log', rotated: false, parse: jsonRow('when') },
+  { file: 'tests/ledger.jsonl', rotated: false, parse: jsonRow('at') },
+  { file: 'handoff-trace.jsonl', rotated: true, parse: jsonRow('at') },
+  { file: 'wrapper.log', rotated: true, parse: wrapperRow },
+];
+
+/** Every log in `dir` read once, by file name: `{ rows, skipped }`, or null for a missing one. */
+export const readLogs = (dir) => Object.fromEntries(LOGS.map(({ file, rotated, parse }) => [file, readLog(dir, file, rotated, parse)]));
+
+/** Lines the logs in `sources.logs` could not read, each file once. */
+export const skippedLines = ({ logs }) => Object.values(logs).reduce((sum, log) => sum + (log?.skipped ?? 0), 0);

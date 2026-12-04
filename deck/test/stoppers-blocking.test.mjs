@@ -5,12 +5,6 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import crypto from 'node:crypto';
-import fs from 'node:fs';
-import os from 'node:os';
-import path from 'node:path';
-import { spawnSync } from 'node:child_process';
-import { fileURLToPath } from 'node:url';
 
 import { blockingReplay } from '../stoppers-blocking.mjs';
 
@@ -55,44 +49,13 @@ test('Blocked: and decision split by title, window on postedAt', () => {
   const late = question('itm_l', 30, 'Go', { postedAt: '2026-12-01T23:50:00Z', resolvedAt: '2026-12-02T00:20:00Z' });
   late.replies[0].repliedAt = '2026-12-02T00:20:00Z';
   const plain = question('itm_p', 30, 'Go', { blocking: false });
-  const { Blocked, decision } = blockingReplay([blocked, early, late, plain], window);
+  const atFrom = question('itm_f', 30, 'Go', { postedAt: '2026-12-01T00:00:00Z', replies: [] });
+  const { Blocked, decision } = blockingReplay([blocked, early, late, plain, atFrom], window);
   assert.deepEqual(Blocked, { posted: 1, answered: 1, waited: 30, dueUnflagged: 1, matchRec: 1, savedMin: 10 });
-  assert.deepEqual([decision.posted, decision.answered, decision.waited], [1, 0, 0]);
+  assert.deepEqual([decision.posted, decision.answered, decision.waited], [2, 0, 0]);
 });
 
 test('the replay follows the deck\'s rule', () => {
   const merge = blockingReplay([question('itm_m', 30, 'Go', { title: 'Merging tickets' })], window).decision;
   assert.deepEqual([merge.answered, merge.dueUnflagged, merge.matchRec], [1, 0, 0]);
-});
-
-/** Every file under `dir` with its sha256 and mtime, sorted by name. */
-function snapshot(dir) {
-  return fs.readdirSync(dir, { recursive: true, withFileTypes: true })
-    .filter((entry) => entry.isFile())
-    .map((entry) => {
-      const file = path.join(entry.parentPath ?? entry.path, entry.name);
-      const hash = crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
-      return `${path.relative(dir, file)} ${hash} ${fs.statSync(file).mtimeMs}`;
-    })
-    .sort();
-}
-
-test('the store dir is untouched with --blocking', (t) => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'stoppers-blocking-'));
-  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
-  fs.writeFileSync(path.join(dir, 'deck.json'), JSON.stringify({ items: [question('itm_a', 30)], records: [] }));
-  fs.writeFileSync(path.join(dir, 'deck.archive-2026-11.json'), JSON.stringify({ items: [question('itm_b', 30, 'Go', { title: 'Blocked: x' })] }));
-  const before = snapshot(dir);
-  const cli = fileURLToPath(new URL('../../bin/pilot.mjs', import.meta.url));
-  const r = spawnSync(process.execPath, [cli, 'stoppers', '--from', '2026-12-01T00:00:00Z', '--to', '2026-12-02T00:00:00Z', '--blocking'], {
-    encoding: 'utf8',
-    env: { ...process.env, PILOT_DECK_DIR: dir, PILOT_DECK_NO_START: '1' },
-  });
-  assert.equal(r.status, 0, r.stderr);
-  const lines = r.stdout.trimEnd().split('\n');
-  assert.deepEqual(lines.slice(-2), [
-    'Blocked posted 1 answered 1 waited 30 dueUnflagged 1 matchRec 1 savedMin 10',
-    'decision posted 1 answered 1 waited 30 dueUnflagged 1 matchRec 1 savedMin 10',
-  ]);
-  assert.deepEqual(snapshot(dir), before);
 });

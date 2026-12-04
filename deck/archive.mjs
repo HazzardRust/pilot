@@ -33,7 +33,7 @@ import { readDeckFile } from './store-recovery.mjs';
  * process state (F4), export mark and once-only notice marker, a deck file set aside unread, or Rune's speed log,
  * which is timings, not threads, and is read by `pilot speed` (rune-polish spec 3), and the test ledger, read by `pilot stoppers`.
  */
-export const NEVER_SHOWN = ['deck.secret', 'deck-open.html', 'logs/*.log', 'machine.json', 'deck.json.unreadable-*', 'exported.json', 'exported-noticed.json', 'rune-speed*.jsonl', 'tests/ledger.jsonl', 'ledger.jsonl'];
+export const NEVER_SHOWN = ['deck.secret', 'deck-open.html', 'logs/*.log', 'machine.json', 'deck.json.unreadable-*', 'exported.json', 'exported-noticed.json', 'rune-speed*.jsonl', 'tests/ledger.jsonl'];
 
 /**
  * Every record kind, a fixed list in file-name order (L4, moved by the user on itm_96d80caf8aee): a new kind adds
