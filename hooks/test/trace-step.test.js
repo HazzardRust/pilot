@@ -70,6 +70,18 @@ test('a field that is not a string is dropped, and a bad row never throws', func
   assert.strictEqual(rows.length, 1, 'a row with no step is not written');
 });
 
+test('the trace keeps a code and drops text', function (t) {
+  scratchHome(t);
+  const tooLong = 'a'.repeat(41);
+  for (const reason of ['deck timeout', 'Deck\nfoo', tooLong, 42]) step({ step: 'held', kind: 'handoff', item: 'itm_4', reason: reason });
+  const rows = rowsIn(traceFile());
+  assert.strictEqual(rows.length, 4, 'every row is written');
+  assert.strictEqual(rows[0].reason, 'deck timeout');
+  assert.deepStrictEqual(rows.slice(1).map(function (row) { return 'reason' in row; }), [false, false, false], 'text, 41 characters and a number are dropped');
+  step({ step: 'held', kind: 'handoff', item: 'itm_4', reason: 'a'.repeat(40) });
+  assert.strictEqual(rowsIn(traceFile())[4].reason.length, 40, 'the 40-character bound is kept');
+});
+
 test('a scratch deck traces into its own directory', function (t) {
   const home = scratchHome(t);
   const deckDir = path.join(home, 'scratch-deck');
