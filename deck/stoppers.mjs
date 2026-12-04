@@ -9,9 +9,13 @@ import path from 'node:path';
 
 import { storeItems } from './archive.mjs';
 import { ledgerRows } from './stopper-kinds.mjs';
+import { blockingReplay, replayLines } from './stoppers-blocking.mjs';
 import { readDeckFile } from './store-recovery.mjs';
 
-const USAGE = 'usage: pilot stoppers --from <iso> --to <iso>   (ISO 8601 with a time and a zone, --from before --to)\n';
+const USAGE = 'usage: pilot stoppers --from <iso> --to <iso> [--blocking]   (ISO 8601 with a time and a zone, --from before --to)\n';
+
+/** The flag that adds the blocking replay's `Blocked` and `decision` lines after the kind lines (S3, spec 3). */
+const BLOCKING = '--blocking';
 
 /** A full ISO 8601 date-time with a zone, so a bare date or a local time is never read in the machine's zone. */
 const ISO = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d{1,3})?)?(Z|[+-]\d{2}:\d{2})$/;
@@ -38,7 +42,8 @@ const kindLine = (row) => (row.missing !== undefined
 
 /** `pilot stoppers` over the store in `dir`: exit 0, 2 on a usage error, 1 when deck.json is missing or unreadable. */
 export function main(argv, { dir, out, err }) {
-  const window = parseWindow(argv);
+  const blocking = argv.filter((arg) => arg === BLOCKING).length;
+  const window = blocking > 1 ? null : parseWindow(argv.filter((arg) => arg !== BLOCKING));
   if (!window) {
     err.write(USAGE);
     return 2;
@@ -53,6 +58,7 @@ export function main(argv, { dir, out, err }) {
   const lines = [
     `stoppers ${new Date(window.from).toISOString()} .. ${new Date(window.to).toISOString()}: kind count minutes union last24h label`,
     ...ledgerRows(sources, window).map(kindLine),
+    ...(blocking ? replayLines(blockingReplay(sources.items, window)) : []),
   ];
   out.write(`${lines.join('\n')}\n`);
   return 0;

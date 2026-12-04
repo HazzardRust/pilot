@@ -232,10 +232,12 @@ const usage = () => `pilot — the deck for piloted runs
   pilot speed [--last N]
                  where a Rune press spends its time: p50, p95 and max of each timing over
                  the speed log's last N rows (default 200), then the store's size
-  pilot stoppers --from <iso> --to <iso>
+  pilot stoppers --from <iso> --to <iso> [--blocking]
                  the stopper ledger recounted over deck.json and its month archives, read
                  only: per kind, count, minutes, union minutes and last-24h count of the
-                 events in the window. Exit 2 on a bad window, 1 without a deck.json
+                 events in the window; --blocking adds the Blocked and decision lines of
+                 blocking questions replayed under today's default rule. Exit 2 on a bad
+                 window, 1 without a deck.json
   pilot ps       list the pilot-owned node processes on this machine (deck daemons, waits,
                  \`node --test\` roots), one per line as
                  <pid> <kind> owner <pid|-> age <h:mm> <worktree|-> <orphan: why|live>
