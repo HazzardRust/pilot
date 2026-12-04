@@ -1,0 +1,6 @@
+# stoppers-recount design notes
+
+- lat.mjs is not on disk anywhere. Its definitions (L4) were recovered by a probe over a scratch copy of the store (deck.json plus deck.archive-2026-1{1,2}.json, removed after) on 2026-12-04. The probe reproduced the 2026-12-03 analyst output exactly: Blocked 64/41/10891/34/13/3903 and decision 24/21/8608/17/13/7452, with posted on postedAt in W1, answered on the first user reply <= to, due at >= 20 min, matchRec on reply === recommended, and savedMin as Σ(wait − 20). The summed-wait variant (savedMin = Σ wait) gives 4163/7712, so it is not the analyst's.
+- The ledger's numbers also reproduce today over the union: C1 137/22004/8 with no window start, C2 201/9695/33, C3 39/5811/8. deck.json alone gives C2 37 and C6 8 events with 0 min (all 8 hand-off items are archived; the union gives 33).
+- Union minutes per ticket, W1: C1 15028 against 19499 summed; C2 3304 against 9695.
+- A second architect started by mistake (stopped, committed nothing) raised these points. Kept: rotated logs (spec 7), unreadable month named on stderr (spec 8), mtime in the read-only bar (spec 4), never reading deck.json.bak / deck.v3-* / deck.json.replaced-* (L2, spec 1's itm_d), explicit seed ids in spec 1. Assumed against it: plain lines over a Markdown table (L5).
