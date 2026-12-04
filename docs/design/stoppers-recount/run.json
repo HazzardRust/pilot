@@ -51,7 +51,7 @@
     },
     {
       "slice": "stoppers-recount",
-      "state": "in QA",
+      "state": "in QA: gate2 itm_df97b1edd7cd posted at 98aec02, awaits the user's Sign off",
       "branch": "feat/stoppers-recount"
     },
     {
@@ -155,8 +155,8 @@
       "what": "survivor bin/pilot.mjs:235 < to <= — the usage help text, not logic"
     }
   ],
-  "next": "co-pilot: fix round integrated at 98aec02 (CI pending); QA resumed with tip 98aec02 to re-probe and post the gate2 (surface false, no walkthrough).",
-  "updatedAt": "2026-12-04T02:06:49.058Z",
+  "next": "co-pilot handed back: feat/stoppers-recount at 98aec02 (checks green, base blocking-bar@56fad11d in); gate2 itm_df97b1edd7cd awaits the user's press; landing waits on blocking-bar's lander; QA worktree C:/Users/jrylk/Projects/pilot-qa-stoppers-recount left for the lander's prune.",
+  "updatedAt": "2026-12-04T02:28:30.155Z",
   "friction": [
     {
       "agent": "pilot-lander",
@@ -309,6 +309,11 @@
       "agent": "pilot-qa",
       "what": "a subagent QA on a surface:false plan has no item to idle-wait on; polled pilot wait-for on a file that never appears; the selection always ran the full suite (argv 40831 > 24000)",
       "evidence": "5 rounds of 2 min; pilot test --as qa 9.58 min"
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "gate2 post refused twice (pr format; missing '| spec line | result | evidence |' header with no walkthrough); QA worktree outlives QA because it hands back before the press",
+      "evidence": "itm_df97b1edd7cd posted on the third try; C:/Users/jrylk/Projects/pilot-qa-stoppers-recount left for the lander's prune"
     }
   ],
   "principles": {
