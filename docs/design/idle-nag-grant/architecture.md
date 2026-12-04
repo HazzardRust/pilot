@@ -82,7 +82,7 @@ Line 3 restates the draft's "26 of 68 Not idle". Only 8 of the 25 "Not idle" ans
 
 ## 6. Assumed decisions
 
-- **A1** *assumed*, posted itm_fbf3ecc92f87. The CI-wait cause (17 of 25 "Not idle": the pilot's own CI or integrate
+- **A1** *assumed*, posted itm_fbf3ecc92f87. The user answered "Out of this run: follow-on ticket", which is the default. The CI-wait cause (17 of 25 "Not idle": the pilot's own CI or integrate
   waits are not crew, ADR 0193 L5) is out of this run, as a follow-on ticket. Tradeoff: those wakes stay until then.
   Rejected: counting the pilot as crew in this run, which amends L5 and could hide a dead co-pilot while the pilot works other tickets.
 - **A2** *assumed*. QA environment: a scratch deck (`PILOT_DECK_DIR` temp dir, a free port) from a `qa/idle-nag-grant`
