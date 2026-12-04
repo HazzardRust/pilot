@@ -31,9 +31,9 @@ import { readDeckFile } from './store-recovery.mjs';
 /**
  * The store files the archive never opens (spec 8, L9): they hold the secret or raw test output, this machine's
  * process state (F4), export mark and once-only notice marker, a deck file set aside unread, or Rune's speed log,
- * which is timings, not threads, and is read by `pilot speed` (rune-polish spec 3).
+ * which is timings, not threads, and is read by `pilot speed` (rune-polish spec 3), and the test ledger, read by `pilot stoppers`.
  */
-export const NEVER_SHOWN = ['deck.secret', 'deck-open.html', 'logs/*.log', 'machine.json', 'deck.json.unreadable-*', 'exported.json', 'exported-noticed.json', 'rune-speed*.jsonl'];
+export const NEVER_SHOWN = ['deck.secret', 'deck-open.html', 'logs/*.log', 'machine.json', 'deck.json.unreadable-*', 'exported.json', 'exported-noticed.json', 'rune-speed*.jsonl', 'tests/ledger.jsonl'];
 
 /**
  * Every record kind, a fixed list in file-name order (L4, moved by the user on itm_96d80caf8aee): a new kind adds
@@ -74,14 +74,19 @@ export function liveDeck(dir) {
   return raw === null ? { items: [] } : JSON.parse(raw);
 }
 
-/** The settled items with an id, one per id, the live copy first where a failed archive pass left one in both. */
-function settledOnce(items) {
+/** The live items then the archived ones, one per id with a string id, the live copy first where a failed archive pass left one in both. */
+function unionOnce(live, months) {
   const seen = new Set();
-  return items.filter((item) => {
-    if (isOpen(item) || typeof item?.id !== 'string' || seen.has(item.id)) return false;
+  return [...live, ...months].filter((item) => {
+    if (typeof item?.id !== 'string' || seen.has(item.id)) return false;
     seen.add(item.id);
     return true;
   });
+}
+
+/** Every stored item in `dir`, open ones kept: deck.json's, then each month archive's, read from those files alone. */
+export function storeItems(dir) {
+  return unionOnce(liveDeck(dir).items ?? [], archivedItems(dir));
 }
 
 /** Every kind's rows from `dir`, every string withheld where it holds a credential. */
@@ -93,6 +98,6 @@ export function archiveRows(dir = storeDir()) {
   });
   const deck = liveDeck(dir);
   const months = archivedItems(dir);
-  const source = { dir, deck, months, settled: settledOnce([...(deck.items ?? []), ...months]) };
+  const source = { dir, deck, months, settled: unionOnce(deck.items ?? [], months).filter((item) => !isOpen(item)) };
   return kinds.flatMap((kind) => kind.rowsOf(source).map(shown));
 }
