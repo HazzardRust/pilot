@@ -64,7 +64,7 @@ were re-run". The pilot also retypes each line into a Bash command, single-quote
 
 ## 5. Locked decisions
 
-- **L1** Grilling depth `forks` (itm_ce42f898d973, default pending): only questions whose paths fork the deliverable are posted.
+- **L1** Grilling depth `forks` (user, itm_ce42f898d973): only questions whose paths fork the deliverable are posted.
 - **L2** One record field, `trailers`, beside `friction` in `RECORD_ORDER`, not a cell on each slice row: rows are the deck's table, read at a glance (`deck/status.mjs:105-115`, 400-char cells), and the hook's clip falls after `slices`. Rejected: `ROW_FIELDS += trailers`.
 - **L3** The lines reach git from the record as argv, never through a shell; the deck refuses control characters and any key outside the allow-list so no recorded line forges another trailer (`Co-Authored-By`, `Signed-off-by`). Rejected: free keys, matching argv's looser rule.
 - **L4** The allow-list and `TRAILER` live once, in `scripts/trailers.mjs`, imported by the deck and integrate (main, on spec 4). Rejected: a copy in `deck/runs.mjs`.
@@ -73,6 +73,7 @@ were re-run". The pilot also retypes each line into a Bash command, single-quote
 ## 6. Assumed decisions
 
 - **A1** *assumed*: the writer is the pilot or co-pilot, in the `pushed <sha7>` call the report already triggers (question itm_1bdd367e51f8). Tradeoff: a one-turn window between report and that call remains; no crew permission widens. Rejected: the implementer adds its lines as git trailers on a last commit after review and integrate parses the branch; zero window and no relay, but that commit moves the reviewed tip and spec 1's record evidence becomes the branch's.
+  Answer (user, itm_1bdd367e51f8): "Pilot via deck_status", the default.
 - **A2** *assumed*: `at` binds the lines to a tip. Whoever moves the tip re-sends: the implementer rebases before it reports (`agents/pilot.md:409`) and a fix round reports anew, so the `pushed` call carries the new `at`; a pilot-side rebase re-sends the same lines with the new `at` in the call that records the new tip. Tradeoff: a legitimate rebase costs one call. Rejected: no binding, which lands a fix round's stale evidence.
 - **A3** *assumed*: any `--trailer` on argv wins whole over the record. Tradeoff: a pilot passing only `Fixes:` must pass all; `assertEvidence` refuses loudly if not. Rejected: merging argv and record, two sources for one commit.
 - **A4** *assumed*: recorded lines stay after integration and ride run.json into the feature's history. Tradeoff: run.json grows by ~1 KB a slice. Rejected: clearing them at `integrated`, a hidden write.
