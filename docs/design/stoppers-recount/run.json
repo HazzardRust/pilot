@@ -51,7 +51,7 @@
     },
     {
       "slice": "stoppers-recount",
-      "state": "fixing",
+      "state": "in QA",
       "branch": "feat/stoppers-recount"
     },
     {
@@ -65,7 +65,7 @@
     },
     {
       "slice": "fix round",
-      "state": "pushed 3a1a988",
+      "state": "integrated",
       "after": [
         "S6 the archive coverage test sees the ledger log (added)"
       ],
@@ -76,47 +76,56 @@
     {
       "source": "fundamentalist",
       "decision": "kept",
-      "what": "F1 simplify — log memo keyed by file name in a module WeakMap; main reads the four logs into sources.logs once, kinds index it, skippedLines sums it"
+      "what": "F1 simplify — log memo keyed by file name in a module WeakMap; main reads the four logs into sources.logs once, kinds index it, skippedLines sums it",
+      "fixed": "98aec02e"
     },
     {
       "source": "fundamentalist",
       "decision": "kept",
-      "what": "F2 simplify — export time from stopper-logs.mjs, delete stopper-kinds.mjs ms"
+      "what": "F2 simplify — export time from stopper-logs.mjs, delete stopper-kinds.mjs ms",
+      "fixed": "98aec02e"
     },
     {
       "source": "fundamentalist",
       "decision": "kept",
-      "what": "F3 simplify — one 'tests/ledger.jsonl' literal at stopper-logs.mjs:102, drop the bare ledger.jsonl NEVER_SHOWN entry"
+      "what": "F3 simplify — one 'tests/ledger.jsonl' literal at stopper-logs.mjs:102, drop the bare ledger.jsonl NEVER_SHOWN entry",
+      "fixed": "98aec02e"
     },
     {
       "source": "fundamentalist",
       "decision": "kept",
-      "what": "F4 — assert posted for a question posted exactly at window.from (mutant survivor stoppers-blocking.mjs:28)"
+      "what": "F4 — assert posted for a question posted exactly at window.from (mutant survivor stoppers-blocking.mjs:28)",
+      "fixed": "98aec02e"
     },
     {
       "source": "fundamentalist",
       "decision": "kept",
-      "what": "F5 — test that a non-ENOENT read error (wrapper.log a directory) throws"
+      "what": "F5 — test that a non-ENOENT read error (wrapper.log a directory) throws",
+      "fixed": "98aec02e"
     },
     {
       "source": "fundamentalist",
       "decision": "kept",
-      "what": "F6 — spawned-CLI test: a torn deck.archive-2026-11.json is named on stderr (spec 8; architecture.md:85 claims the test)"
+      "what": "F6 — spawned-CLI test: a torn deck.archive-2026-11.json is named on stderr (spec 8; architecture.md:85 claims the test)",
+      "fixed": "98aec02e"
     },
     {
       "source": "fundamentalist",
       "decision": "kept",
-      "what": "F7 — S4.md Interface records C3 reads epoch ms or ISO and C9 prints 0 and -"
+      "what": "F7 — S4.md Interface records C3 reads epoch ms or ISO and C9 prints 0 and -",
+      "fixed": "98aec02e"
     },
     {
       "source": "fundamentalist",
       "decision": "kept",
-      "what": "N1 simplify — drop parseWindow's unused export"
+      "what": "N1 simplify — drop parseWindow's unused export",
+      "fixed": "98aec02e"
     },
     {
       "source": "fundamentalist",
       "decision": "kept",
-      "what": "N2 simplify — loop the stoppers.test.mjs read-only test over W1 and W1 --blocking, delete the copy in stoppers-blocking.test.mjs"
+      "what": "N2 simplify — loop the stoppers.test.mjs read-only test over W1 and W1 --blocking, delete the copy in stoppers-blocking.test.mjs",
+      "fixed": "98aec02e"
     },
     {
       "source": "fundamentalist",
@@ -131,12 +140,14 @@
     {
       "source": "fundamentalist",
       "decision": "kept",
-      "what": "N5 — previous.has(agent) guard instead of NaN compare"
+      "what": "N5 — previous.has(agent) guard instead of NaN compare",
+      "fixed": "98aec02e"
     },
     {
       "source": "fundamentalist",
       "decision": "kept",
-      "what": "N6 — S6.md after-reason and Misses: line (check-slices)"
+      "what": "N6 — S6.md after-reason and Misses: line (check-slices)",
+      "fixed": "98aec02e"
     },
     {
       "source": "fundamentalist",
@@ -144,8 +155,8 @@
       "what": "survivor bin/pilot.mjs:235 < to <= — the usage help text, not logic"
     }
   ],
-  "next": "co-pilot: fix round pushed 3a1a988 (F1-F7, N1, N2, N5, N6); integrate once CI on 488771c is green, then send QA the tip.",
-  "updatedAt": "2026-12-04T01:51:45.621Z",
+  "next": "co-pilot: fix round integrated at 98aec02 (CI pending); QA resumed with tip 98aec02 to re-probe and post the gate2 (surface false, no walkthrough).",
+  "updatedAt": "2026-12-04T02:06:49.058Z",
   "friction": [
     {
       "agent": "pilot-lander",
@@ -293,6 +304,11 @@
       "agent": "pilot-implementer",
       "what": "a throwaway worktree for a red-under-mutant proof has no node_modules, so bin/pilot.mjs fails ERR_MODULE_NOT_FOUND; pilot worktrees remove kept it dirty until the mutated files were restored",
       "evidence": "fix round report: '@modelcontextprotocol/sdk' not found; 'kept dirty'"
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "a subagent QA on a surface:false plan has no item to idle-wait on; polled pilot wait-for on a file that never appears; the selection always ran the full suite (argv 40831 > 24000)",
+      "evidence": "5 rounds of 2 min; pilot test --as qa 9.58 min"
     }
   ],
   "principles": {
@@ -452,6 +468,15 @@
       "exit": 0,
       "minutes": 9.58,
       "at": "2026-12-04T01:47:28.735Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/stoppers-recount",
+      "sha": "488771c5e7b657a78b82bcff7a00cc9c4118bc0c",
+      "scope": "full suite: selection is 39333 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 10.23,
+      "at": "2026-12-04T02:06:17.237Z"
     }
   ]
 }
