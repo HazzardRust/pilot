@@ -60,8 +60,8 @@ Deletion test: a separate tally module would have one caller and repeat `ledgerR
 
 ## 5. Locked decisions
 
-- **L1** Depth "forks": only decisions whose answers change the deliverable are posted.
-- **L2** moved to A2: the pilot put it to the user.
+- **L1** (user, itm_faea38970275) Depth "forks": only decisions whose answers change the deliverable are posted.
+- **L2** (user, itm_2698dbb9f2a6: "Every reason") The whole tally is printed, sorted, rather than the top reason alone. The top reason still comes first. Rejected: top only, which hides the second cause (C7: 12 against 11).
 - **L3** The boot window is 5000 ms, inclusive, and the refusal must come before the `deck started` row. Rationale: live gaps are 0.3-2.8 s, and the next nearest is 10152 s, so any value from 3 s to 10000 s gives the same tally. Rejected: matching a start after or before the refusal, which would call a refusal to a deck that just restarted "starting".
 - **L4** A C6 reason is printed only if it passes `REASON`, imported from `hooks/lib/wrapper-log.js`. Rationale: the reader checks against the same gate as the writer, so no second list can drift. Rejected: a whitelist copied from `HELD` and `trace.mjs`, which goes stale when handoff-trace adds a code.
 - **L5** C7's codes reuse `heldFor`'s `deck timeout` / `deck refused` / `deck error`, plus `deck starting` and `unrecorded`. These are classified in `stopper-logs.mjs` by regex on the line, and the line never leaves the module (ADR 0253).
@@ -72,7 +72,7 @@ Deletion test: a separate tally module would have one caller and repeat `ledgerR
 ## 6. Assumed decisions
 
 - **A1** (spec 2, itm_55836d703343) `letgo` stays in C6's count, and the reason line shows the split. Trade: C6's headline still mixes the designed idle path with failures. Rejected: C6 counts `failed` only (9 → 4), which breaks comparison with ADR 0253's C6 numbers.
-- **A2** (spec 1, the pilot's question) The whole tally is printed, sorted, rather than the top reason alone. Trade: a longer line, at most about nine codes. Rejected: top only, which hides the second cause (C7: 12 against 11).
+  Answer: Keep in C6, split on reason line (user, itm_55836d703343).
 
 red team: S1 first read C6's `REASON`, which is not on the base, so the skeleton would have waited on handoff-trace. The cut now goes C7 first (no handoff-trace dependency) and C6 second.
 red team: C7's `withGaps` maps rows to `{at, minutes}`, which drops the line. S1 must attach `reason` before `withGaps` or carry it through. S1's behaviour 1 fails if the reason is lost.
