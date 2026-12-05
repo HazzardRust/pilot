@@ -49,7 +49,6 @@ test('the key is the toplevel: a subdirectory of an opted-in repo is bypassed, a
   setBypass(repo, true, { home });
 
   assert.equal(isBypassed(path.join(repo, 'sub', 'deeper'), { home }), true);
-  assert.equal(isBypassed(repo, { home }), true);
   assert.equal(isBypassed(other, { home }), false);
   assert.equal(isBypassed(plain, { home }), false);
 });
@@ -78,52 +77,38 @@ test('an agent cannot opt in: no terminal, or a terminal inside Claude Code, exi
   const home = aTemp(t, 'pilot-bypass-home-');
   const repo = aRepo(t);
   const other = aRepo(t);
+  const agents = () => [
+    runMain(['on'], { cwd: repo, home, isTTY: false, env: {} }),
+    runMain(['on'], { cwd: repo, home, isTTY: true, env: { CLAUDECODE: '1' } }),
+    runMain(['on'], { cwd: repo, home, isTTY: true, env: { CLAUDECODE: '' } }),
+  ];
+
+  // With no file yet, none is created; with one, it is left byte-identical.
+  assert.deepEqual(agents().map((r) => r.code), [2, 2, 2]);
+  assert.equal(fs.existsSync(theFile(home)), false);
   setBypass(other, true, { home });
   const before = sha(theFile(home));
-
-  const piped = runMain(['on'], { cwd: repo, home, isTTY: false, env: {} });
-  const inClaude = runMain(['on'], { cwd: repo, home, isTTY: true, env: { CLAUDECODE: '1' } });
-  const emptyMarker = runMain(['on'], { cwd: repo, home, isTTY: true, env: { CLAUDECODE: '' } });
+  const [piped] = agents();
 
   assert.equal(piped.code, 2);
-  assert.equal(inClaude.code, 2);
-  assert.equal(emptyMarker.code, 2);
   assert.match(piped.err, /terminal/);
   assert.equal(sha(theFile(home)), before);
   assert.equal(isBypassed(repo, { home }), false);
-});
-
-test('an agent cannot opt in where no opt-in file exists yet: none is created', (t) => {
-  const home = aTemp(t, 'pilot-bypass-home-');
-  const repo = aRepo(t);
-
-  assert.equal(runMain(['on'], { cwd: repo, home, isTTY: false, env: {} }).code, 2);
-  assert.equal(runMain(['on'], { cwd: repo, home, isTTY: true, env: { CLAUDECODE: '1' } }).code, 2);
-  assert.equal(fs.existsSync(theFile(home)), false);
 });
 
 test('a user at a terminal opts in: `on` printed, exit 0, the repo bypassed', (t) => {
   const home = aTemp(t, 'pilot-bypass-home-');
   const repo = aRepo(t);
 
+  runMain(['on'], { cwd: repo, home, isTTY: true, env: {} });
   const { code, out } = runMain(['on'], { cwd: path.join(repo, 'sub'), home, isTTY: true, env: {} });
 
   assert.equal(code, 0);
   assert.equal(out, 'on\n');
   assert.equal(isBypassed(repo, { home }), true);
   const { repos } = JSON.parse(fs.readFileSync(theFile(home), 'utf8'));
-  assert.equal(repos.length, 1);
+  assert.equal(repos.length, 1, 'twice, from the toplevel and a subdirectory, is one record');
   assert.equal(typeof repos[0].at, 'string');
-});
-
-test('opting in twice keeps one record', (t) => {
-  const home = aTemp(t, 'pilot-bypass-home-');
-  const repo = aRepo(t);
-
-  runMain(['on'], { cwd: repo, home, isTTY: true, env: {} });
-  runMain(['on'], { cwd: path.join(repo, 'sub'), home, isTTY: true, env: {} });
-
-  assert.equal(JSON.parse(fs.readFileSync(theFile(home), 'utf8')).repos.length, 1);
 });
 
 test('`on` outside a repository exits 1 and writes nothing; an unknown word exits 2', (t) => {

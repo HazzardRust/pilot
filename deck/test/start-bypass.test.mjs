@@ -57,7 +57,6 @@ test("an opted-in repo's argv carries the flag once, at the end", (t) => {
   const args = startArgs(NOTHING, { home, env: {}, repo });
 
   assert.deepEqual(args, [...todays(home), '--permission-mode', 'bypassPermissions']);
-  assert.equal(args.filter((word) => word === '--permission-mode').length, 1);
 });
 
 test("a repo without an opt-in keeps today's argv", (t) => {

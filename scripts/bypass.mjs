@@ -1,12 +1,8 @@
 /**
- * The bypass opt-in (bypass-opt-in spec 3, 8; A1, A2): which repositories the user has chosen to
- * start with permissions bypassed, on this machine. The one reader and writer of
- * `~/.claude/pilot/bypass.json`, `{ repos: [{ repo, at }] }`, keyed by the repository's git toplevel,
- * so a subdirectory start counts and a directory outside any repository never does.
- *
- * Only `main` writes it, and only for a user at an interactive terminal outside Claude Code: an
- * agent's Bash has no TTY on stdin and stdout, and always carries `CLAUDECODE`, so no agent can raise
- * its own session's permissions through this file. Unreadable means no opt-in: the start is today's.
+ * The bypass opt-in (bypass-opt-in spec 3, 8; A1, A2): the one reader and writer of
+ * `~/.claude/pilot/bypass.json`, `{ repos: [{ repo, at }] }`, keyed by git toplevel. Only `main` writes
+ * it, for a user at a terminal outside Claude Code (an agent's Bash has no TTY and carries `CLAUDECODE`),
+ * so no agent can raise its own session's permissions. Unreadable means no opt-in.
  */
 
 import { spawnSync } from 'node:child_process';

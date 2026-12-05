@@ -131,8 +131,7 @@ export function openPilot(
   }
   // Every path quoted, since any may hold a space; the flags and `pilot:pilot` are constants.
   const quoted = (word) => (path.win32.isAbsolute(word) ? `"${word}"` : word);
-  // The title follows the argv itself, so the window never reads other than the mode it runs in
-  // (bypass-opt-in spec 6). A constant: no `"`, `%` or `!` for `cmd` to act on.
+  // The title follows the argv, so it reads the mode the window runs in (bypass-opt-in spec 6); a constant.
   const title = args.includes('--permission-mode') ? '"pilot (bypassed)"' : '"pilot"';
   const words = [title, `"${claude}"`, ...args.map(quoted)];
 
