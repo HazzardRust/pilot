@@ -3,7 +3,7 @@
 ## Overview
 
 - **What changes**: `pilot bypass on`, typed in a terminal inside a repository, opts that repository in on this machine. Then `pilot start` and the deck's Start open the pilot there with `--permission-mode bypassPermissions` and say so. `pilot bypass off` takes it back. Other repositories start as today.
-- **Why**: Over 30 days the classifier stopped the crew 684 times (620 no verdict, 64 refused): 57% of 1190 stopper events, 572 of 40755 ledger minutes.
+- **Why**: Over 30 days the classifier stopped the crew 684 times (620 no verdict, 64 refused), 57% of 1190 stopper events; the blocked steps behind them waited up to 13020 of 40755 ledger minutes.
 - **What you'll notice**: in an opted-in repository the window reads `pilot (bypassed)` and a command auto mode refuses runs. Elsewhere nothing changes.
 - **Can it be undone**: Two-way door per repository; a revert removes the command. What a bypassed session did cannot be undone, so only the user can opt in.
 
@@ -15,14 +15,14 @@ The user's sessions lose time to auto-mode classifier stops: refusals of calls t
 
 | # | Behaviour | Evidence | Bar |
 | --- | --- | --- | --- |
-| 1 | The stopper ledger's share of classifier stops (C4 no verdict, C8 refused) is counted and quoted. | `pilot stoppers --from 2026-11-05T00:00:00Z --to 2026-12-05T23:59:59Z`, output in §3 and in the ADR | C4+C8 684 of 1190 events (57%), 572 of 40755 min (1.4%); measured at design, 2026-12-05 |
+| 1 | The stopper ledger's share of classifier stops (C4 no verdict, C8 refused) is counted and quoted. | `pilot stoppers --from 2026-11-05T00:00:00Z --to 2026-12-05T23:59:59Z`, output in §3 and in the ADR | C4+C8 684 of 1190 events (57%), 572 of 40755 min (1.4%) direct; with `--blocking`, 230 `Blocked:` items waited 13020 min (32%), the downstream cost's upper bound; measured at design, 2026-12-05 |
 | 2 | In an opted-in repository `pilot start` and the deck's Start open the pilot bypassed. | test: `startArgs` argv ends with `--permission-mode bypassPermissions`; run: scratch session in an opted-in scratch repo shows bypass on its status line, and a command auto mode refused (a C8 row from `classifier.log`) runs | flag present once; 0 prompts, 0 new `classifier.log` rows for that repo |
 | 3 | The opt-in is per repository: opting in one leaves another on today's mode. | test: two temp repos, one opted in; run: the other's session shows auto | 0 `--permission-mode` words in the other's argv |
 | 4 | A repository that never opted in starts exactly as today. | test pins the full argv for a repo with no opt-in and for a machine with no opt-in file | argv identical to the base's, element for element |
 | 5 | ADR 0035 and ADR 0196 L1 are amended by the run's ADR, which quotes spec 1 and says what the opt-in covers (A3). | the ADR diff | exactly 1 "Amended by ADR NNNN" line in each of 0035 and 0196; 0 other changed lines in 0035 |
 | 6 | *(implied)* An opted-in start is visible: `pilot start` prints `pilot start: permissions bypassed in <repo>` on stderr and the window is titled `pilot (bypassed)`. *practitioner: security engineer, a mode you cannot see is a mode you forget* | test on stderr and on the spawned words; look at the window | 1 line; title exact |
 | 7 | *(implied)* `pilot bypass` prints `on` or `off` for the current repository; `pilot bypass off` removes the opt-in and the next start is today's. `pilot doctor` lists the opted-in repositories. | 4 CLI tests; doctor test | `off` then start: spec 4's argv |
-| 8 | *(assumed, A2)* Only the user sets it: `pilot bypass on` refuses without an interactive terminal, so no agent's Bash can opt a repository in; no deck route or MCP tool sets it. | test: non-TTY run exits 2, opt-in file byte-identical | exit 2; sha256 unchanged |
+| 8 | *(assumed, A2)* Only the user sets it: `pilot bypass on` refuses without an interactive terminal or with `CLAUDECODE` set (a pty wrapper can fake a TTY), so no agent's Bash can opt a repository in; no deck route or MCP tool sets it. | test: non-TTY run and TTY with `CLAUDECODE=1` each exit 2, opt-in file byte-identical | exit 2; sha256 unchanged |
 
 ## 3. Findings
 
@@ -50,7 +50,11 @@ C6 9 365 364 0 hand-off failed or let go
 C7 39 21 - 2 deck not answering a hand-off read
 C8 64 5 - 5 auto mode refused a call
 C9 2 0 - 1 lost trailers at a clear
+Blocked posted 230 answered 125 waited 13020 dueUnflagged 52 matchRec 24 savedMin 4528
+decision posted 34 answered 27 waited 9999 dueUnflagged 21 matchRec 17 savedMin 8757
 ```
+
+The last two lines are the same window with `--blocking`. A `Blocked:` item is a blocked step, posted by the `PermissionDenied` hook (`hooks/permission-denied.js`) or by the co-pilot for a refused call, so its wait is the classifier's downstream cost: 13020 of C1's 23019 min. An upper bound: a blocked step can have another cause, and the replay does not split them.
 
 ### Seams
 
@@ -86,7 +90,7 @@ Run-local; none goes to `GLOSSARY.md` (its count pin is red at the base, itm_96c
 ## 6. Assumed decisions
 
 - **A1** (spec 3, security, itm_fad4b69efc5a) Where the opt-in lives: **`~/.claude/pilot/bypass.json`, machine-local, keyed by repository key**, written only by `scripts/bypass.mjs`. Trade: per machine (a second device opts in again); a worktree of an opted-in repo is its own key, so a session started in a worktree stays on today's mode. Rejected: a tracked file (a clone or pull could opt the user in; Claude Code ignores it anyway); `.claude/settings.local.json` (ignored for bypass; would cover every `claude` in the dir); deck.json (needs the daemon up; the deck has write routes).
-- **A2** (spec 8, security, itm_11a7cc8eb0be) Who sets it: **only `pilot bypass on|off` in an interactive terminal**; it refuses when stdin or stdout is not a TTY, and no deck route, button or MCP tool writes it. Trade: the user types it once per repo in a terminal. Rejected: a deck toggle (a page or agent could post it); no guard (an agent's `pilot bypass on` would raise its own permissions, judged only by the classifier it is escaping).
+- **A2** (spec 8, security, itm_11a7cc8eb0be) Who sets it: **only `pilot bypass on|off` in an interactive terminal**; it refuses when stdin or stdout is not a TTY or `CLAUDECODE` is set (a pty wrapper can fake a TTY; every Claude Code Bash carries the variable), and no deck route, button or MCP tool writes it. Trade: the user types it once per repo in a terminal. Rejected: a deck toggle (a page or agent could post it); no guard (an agent's `pilot bypass on` would raise its own permissions, judged only by the classifier it is escaping).
 - **A3** (spec 2, 5, security, itm_d6cc4b62b23a) What the opt-in covers: **every agent in that session, unclassified**: implementer, QA, lander, web fetches, deck replies. Left as guards: deny rules, ask rules (the default-branch push prompt), the deck's credential check, the crew-refuse hook. Unguarded: anything no rule names, e.g. a force-push to a feature branch, a delete outside a worktree, a read of a `.env` sent to a host. Trade: the 684 stops go for that repo; so does the one check on prompt-injected commands. Rejected: adding deny rules with the opt-in (a permission list, against ADR 0196 L1 and out of the ask).
 - **A4** (spec 6, 7, itm_869e3d9f2883) Whether the deck shows the mode: **no Rune change**; the window title, `pilot start`'s stderr line and a `pilot doctor` row show it. Trade: the deck tab looks the same in both modes. Rejected: a tab mark on Rune (a Rust slice and a tab field, +1 slice).
 - red team: walked S1's first behaviour against `deck/session.mjs:133`: the title word is `'"pilot"'`, a constant; `(bypassed)` holds no `"`, `%` or `!`, so `requireOnTheLine` stays unneeded for it, but the reviewer checks `cmd start`'s title quoting with a space. S1 owns `session.mjs`.
