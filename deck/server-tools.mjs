@@ -56,13 +56,18 @@ const coPilotStep = (name, ticket) => step({ step: name, kind: KIND_CREW_HANDOFF
 /** The `why` of a re-cut the pilot asks for by hand; the deck's own drift checks name theirs (never-stuck S2, S3). */
 const RECUT_BY_PILOT = 'sent back to planning by the pilot';
 
-function readLimit(args) {
+/**
+ * A read's `limit`: 20 when not asked, refused outside 1..100. The pilot's open read is clamped to 20 and
+ * says so in `capped`, never refused (reports-out-of-start spec 4, L4): its start reads no wider.
+ */
+function readLimit(args, reader, open) {
   const asked = args?.limit;
-  if (asked === undefined) return MAX_READ_ITEMS;
+  if (asked === undefined) return { limit: MAX_READ_ITEMS };
   if (!Number.isInteger(asked) || asked < 1 || asked > MAX_READ_LIMIT) {
     throw new DeckRefusal(`limit must be a whole number between 1 and ${MAX_READ_LIMIT}`);
   }
-  return asked;
+  if (reader === 'pilot' && open && asked > MAX_READ_ITEMS) return { limit: MAX_READ_ITEMS, capped: { asked, limit: MAX_READ_ITEMS } };
+  return { limit: asked };
 }
 
 /**
@@ -390,10 +395,10 @@ export function callTool(name, args, deps = {}) {
     );
   }
   if (name === 'deck_read') {
-    const limit = readLimit(args);
     const onlyOpen = readFlag(args, 'open');
     const repo = readRepo(args);
     const reader = waiterKind(args?.author);
+    const { limit, capped } = readLimit(args, reader, onlyOpen);
     const id = args?.id;
     const brief = readFlag(args, 'brief');
     const messages = readMessages(args);
@@ -414,7 +419,7 @@ export function callTool(name, args, deps = {}) {
       : listItems().filter((item) => sameRepo(item?.repo, repo));
     const newest = selectItems(items, { id, open: onlyOpen, limit, brief, messages });
     // A brief read shows no message, so it hands none over (spec 2): never more than the full read.
-    if (brief) return asText(JSON.stringify({ url: deckUrl(), seq: currentSeq(), total: items.length, items: newest }));
+    if (brief) return asText(JSON.stringify({ url: deckUrl(), seq: currentSeq(), total: items.length, items: newest, ...(capped && { capped }) }));
     // A thread this read just took is in its answer however old it is, or its note is never said.
     // It comes back whole, never windowed: the claim already recorded every reply it took as the
     // pilot's (`fallBack`), so a window would hide replies the store calls delivered.
@@ -442,7 +447,7 @@ export function callTool(name, args, deps = {}) {
     }
     return asText(
       JSON.stringify(
-        { url: deckUrl(), seq: currentSeq(), total: items.length, items: handed },
+        { url: deckUrl(), seq: currentSeq(), total: items.length, items: handed, ...(capped && { capped }) },
         null,
         2,
       ),
