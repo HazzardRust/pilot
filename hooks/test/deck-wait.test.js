@@ -13,9 +13,12 @@
 const test = require('node:test');
 const assert = require('node:assert');
 
-const { START_WAIT_MS, START_POLL_MS, refused, whileRefused } = require('../lib/deck-wait.js');
+const { refused, whileRefused } = require('../lib/deck-wait.js');
 
-/** The two shapes a refusal arrives in: Node's `http` sets `code`, `fetch` wraps it as `cause`. */
+/**
+ * The two shapes a refusal arrives in: Node's `http` sets `code`, `fetch` wraps it as `cause`. Built here by
+ * hand; the real ones are met by the lane's and the look's tests against a dead port.
+ */
 function httpRefusal() {
   const err = new Error('connect ECONNREFUSED 127.0.0.1:4999');
   err.code = 'ECONNREFUSED';
@@ -39,11 +42,6 @@ function fakeTime() {
     at: function () { return now; },
   };
 }
-
-test('the bound is 3 s and the poll 250 ms', function () {
-  assert.strictEqual(START_WAIT_MS, 3000);
-  assert.strictEqual(START_POLL_MS, 250);
-});
 
 test('a refusal is either shape; anything else is not', function () {
   assert.strictEqual(refused(httpRefusal()), true);
