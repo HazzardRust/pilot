@@ -15,7 +15,7 @@
     },
     {
       "slice": "S2",
-      "state": "pushed 8a136cf",
+      "state": "integrated at 6e8bf23",
       "after": [
         "S1"
       ],
@@ -23,7 +23,7 @@
     },
     {
       "slice": "S3",
-      "state": "pushed 92edb98",
+      "state": "pushed 30a7414",
       "after": [
         "S1"
       ],
@@ -36,8 +36,8 @@
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-gate1-over-plain-questions-s4"
     }
   ],
-  "next": "checks on ae49c42; integrate S2 and S3 as they report; then base check and the fundamentalist",
-  "updatedAt": "2026-12-05T10:04:30.496Z",
+  "next": "fix round on S3: the 3 extra git spawns, cut or re-pinned; then integrate S3",
+  "updatedAt": "2026-12-05T11:03:49.540Z",
   "friction": [
     {
       "agent": "architect",
@@ -149,6 +149,12 @@
       "what": "a blocking-question fixture needs ticket, options and recommended, each missing one found by a separate refusal",
       "evidence": "S3 report",
       "size": 1
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "gate.mjs <file> reports only a per-file spawn count, so a +3 in the full-suite total could not be attributed; re-pinned unattributed",
+      "evidence": "gate1-supersede and ticket-state each 'spawns 0'; integrate log names only the top three files",
+      "size": 2
     }
   ],
   "tests": [
@@ -250,6 +256,33 @@
       "exit": 0,
       "minutes": 0.85,
       "at": "2026-12-05T10:02:23.343Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/gate1-over-plain-questions",
+      "sha": "ae49c4208f500bb015e9239771a20a4b79113655",
+      "scope": "full suite: selection is 45145 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 11.2,
+      "at": "2026-12-05T10:28:09.066Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/gate1-over-plain-questions",
+      "sha": "6e8bf238c8b3a6a59f5aa961da0f8f9b9aa86c3c",
+      "scope": "full suite: selection is 49839 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 11.12,
+      "at": "2026-12-05T11:00:27.776Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/gate1-over-plain-questions-s3",
+      "sha": "74363ed788e79262a35da1915aaf2b25415a7db9",
+      "scope": "selected 60 of 755 test files since 6e8bf23; deferred: scripts/gate.mjs changed, selection is 48267 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 0.71,
+      "at": "2026-12-05T11:03:05.284Z"
     }
   ]
 }
