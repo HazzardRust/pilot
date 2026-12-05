@@ -4,18 +4,19 @@
   "ticket": "itm_ca965a26b5ae",
   "branch": "feat/analyst-proposal-shape",
   "base": "hazzardrust-pilot",
-  "worktree": "C:/Users/jrylk/Projects/pilot-feat-analyst-proposal-shape",
+  "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-analyst-proposal-shape",
   "artefact": "docs/design/analyst-proposal-shape/architecture.md",
   "slices": [
     {
       "slice": "S1",
-      "state": "planned",
-      "branch": "feat/analyst-proposal-shape",
+      "state": "integrated",
+      "branch": "slice/analyst-proposal-shape-s1",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-analyst-proposal-shape-s1",
       "pr": 208
     }
   ],
-  "next": "gate1 itm_34c0a15c9a07 open (e215ed91, 1 slice, short path): on Sign off, finished \"planned\", deck_ticket co-pilot, take next planning ticket. Co-pilot a00a778b78944ae44 live on handoff-trace itm_e70537879f73 (S1 kept at 177 lines, assumed). Queued for yellow: idle-nag-grant itm_231c0288e29a (short path, S1 opus), evidence-trailers itm_0459cd35c36e (replanned 4b7fec9a).",
-  "updatedAt": "2026-12-04T02:54:33.720Z",
+  "next": "S1 pushed 0bdc8e00, both reviewers approve (pilot checked the store-items/question-shape diff). pilot integrate running into feat/analyst-proposal-shape; on pass: pilot checks <sha7> --wait, then pilot integrate --trial and post gate2 (Verdict line per slice, Gate line). On fail: send row's real state, route its line.",
+  "updatedAt": "2026-12-05T08:22:17.754Z",
   "friction": [
     {
       "agent": "architect",
@@ -51,6 +52,27 @@
       "kind": "drain",
       "what": "user question typed on an architect-owned thread sat through a 50 min wait ('yo?' on itm_fbf3ecc92f87)",
       "size": 1
+    },
+    {
+      "agent": "implementer S1",
+      "what": "ticket-making.test.mjs:73 bans the word cap anywhere in the skill, while the architecture text uses it freely; nothing warned of it",
+      "evidence": "one red, one reword"
+    },
+    {
+      "agent": "implementer S1",
+      "what": "worked example first drafted at 1211 chars, over the store's 1200 question length check",
+      "evidence": "measured before posting; one redraft"
+    }
+  ],
+  "tests": [
+    {
+      "where": "implementer",
+      "branch": "slice/analyst-proposal-shape-s1",
+      "sha": "f617d789627bfc40b31652c47a2068c653e12276",
+      "scope": "selected 50 of 746 test files since f617d78; deferred: selection is 41315 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 1.05,
+      "at": "2026-12-05T08:21:31.006Z"
     }
   ]
 }
