@@ -396,6 +396,10 @@ _Avoid_: Pattern, keyword
 Dollars per million tokens by model and token kind: the shipped defaults, overridden per model by the user's file. It gives an API-equivalent cost, never a bill.
 _Avoid_: Rates, billing
 
+**Stopper kind**:
+One row of the stopper ledger `pilot stoppers` recounts, C1 to C9: what stopped an unattended run, with its source, the one event time the window filters, and its minutes rule.
+_Avoid_: Ledger row, stopper row
+
 ### Usage telemetry
 
 **Usage log**:
