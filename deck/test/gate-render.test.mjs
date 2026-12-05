@@ -176,10 +176,27 @@ test('a question on another ticket is not listed', (t) => {
   assert.ok(!renderThreadPage(gate, listItems(), []).includes('class="asked"'));
 });
 
-test('a gate1 draws no list', (t) => {
+const plainOn = (ticket, title, recommended) =>
+  postItem({ kind: KIND_QUESTION, title, body: 'which?', repo: REPO, options: ['A', 'B'], ...(recommended ? { recommended } : {}), ticket });
+
+test('a gate1 card lists its open plain questions with defaults', (t) => {
   tempDeck(t);
   const gate = post(KIND_GATE1, GATE1);
-  askOn(gate.ticket, 'Which store?');
+  const first = plainOn(gate.ticket, 'Which store?', 'A');
+  const second = plainOn(gate.ticket, 'Which port?');
+  for (const [where, asked] of [['page', askedIn(renderThreadPage(gate, listItems(), []))], ['card', askedIn(cardOf(gate))]]) {
+    assert.match(asked, /^<div class="asked">Waits on: /, where);
+    assert.ok(asked.includes(`/thread/${first.id}">Which store?</a> (default: A)`), `${where}: ${asked}`);
+    assert.ok(asked.includes(`/thread/${second.id}">Which port?</a> (no default)`), `${where}: ${asked}`);
+  }
+});
+
+test('a closed question leaves the gate1 list', (t) => {
+  tempDeck(t);
+  const gate = post(KIND_GATE1, GATE1);
+  const first = plainOn(gate.ticket, 'Which store?', 'A');
+  const second = plainOn(gate.ticket, 'Which port?');
+  for (const each of [first, second]) { addReply(each.id, 'A'); resolveItem(each.id, 'ok'); }
   assert.ok(!renderThreadPage(gate, listItems(), []).includes('class="asked"'));
   assert.ok(!cardOf(gate).includes('class="asked"'));
 });
