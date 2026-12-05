@@ -1,10 +1,10 @@
 {
-  "version": "0.9.14",
-  "tag": "v0.9.14",
+  "version": "0.9.15",
+  "tag": "v0.9.15",
   "assets": {
     "win32-x64": {
       "file": "pilot-deck-win32-x64.exe",
-      "sha256": "b470cbd20be02ddffe7e31909cd29eb63782620deb7a3da5a0b294bf6f0cce36"
+      "sha256": "20259140a39c5753985a6383d0a291ee56ad2e012b87f084d0625dbfb2f660fd"
     },
     "darwin-arm64": {
       "file": "pilot-deck-darwin-arm64",
