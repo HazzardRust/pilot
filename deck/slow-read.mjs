@@ -5,18 +5,27 @@
  * quickly after its client gave up still says so. The line carries the two numbers and
  * nothing of the request.
  */
-import { monitorEventLoopDelay } from 'node:perf_hooks';
-
 export const SLOW_MS = 1000;
 
-// Sampled every 20 ms; its timer is unref'd, so it never holds a process open.
-const histogram = monitorEventLoopDelay({ resolution: 20 });
-histogram.enable();
+// Sampled every 20 ms; the timer is unref'd, so it never holds a process open. Not
+// `monitorEventLoopDelay`: it records a stall only at its next tick, and Windows serves a
+// request that waited through a stall in the same loop pass, before any timer runs, so the
+// read saw none of it (S4). The stall since the last tick is counted at the read instead.
+const INTERVAL_MS = 20;
+let lastTick = performance.now();
+let maxDelay = 0;
+setInterval(() => {
+  const now = performance.now();
+  maxDelay = Math.max(maxDelay, now - lastTick - INTERVAL_MS);
+  lastTick = now;
+}, INTERVAL_MS).unref();
 
-/** The largest event-loop delay in ms since the last call, then the record starts again. */
+/** The largest event-loop delay in ms since the last call, the stall still running included, then the record starts again. */
 export function loopDelayMax() {
-  const ms = Math.round(histogram.max / 1e6);
-  histogram.reset();
+  const now = performance.now();
+  const ms = Math.round(Math.max(maxDelay, now - lastTick - INTERVAL_MS, 0));
+  maxDelay = 0;
+  lastTick = now;
   return ms;
 }
 
