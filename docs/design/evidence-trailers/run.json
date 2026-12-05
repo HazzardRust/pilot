@@ -24,12 +24,12 @@
     },
     {
       "slice": "evidence-trailers",
-      "state": "refused: checks pending at a1ab4e7: gate (windows-latest); nothing pushed"
+      "state": "refused: feat/evidence-trailers merged red: 5973 pass, 0 fail; log C:\\Users\\jrylk\\.claude\\pilot\\logs\\20261205T081851220Z-feat-evidence-trailers.log; hazzardrust-pilot not pushed"
     }
   ],
   "findings": [],
-  "next": "Pin fix 45676186 pushed, checks green at 4567618 (checked by the pilot). Lander spawned on gate2 itm_d244f5ada57d; on its hand-back: read the deck for a pressed gate2, reply Findings on the closing report.",
-  "updatedAt": "2026-12-05T08:18:18.824Z",
+  "next": "NOT landed yet. q itm_e4160ff64855 closed Assumed: re-pin both. Base aeb845f9 already in feat; pins raised to 13173 / 11731 in scripts/gate.mjs, pushed 058d4100 (by the pilot, 4 lines, unreviewed). Next: pilot checks 058d410 --wait; green: spawn pilot-lander on gate2 itm_d244f5ada57d (Land again); red: report numbers to user.",
+  "updatedAt": "2026-12-05T08:58:17.905Z",
   "friction": [
     {
       "agent": "pilot-lander",
@@ -185,6 +185,26 @@
       "agent": "implementer fix",
       "what": "pilot checks --wait started in a backgrounded subshell exited at once with no output; rerun with run_in_background, then about 8 two-minute wait rounds for one CI job",
       "evidence": "feat/evidence-trailers 4567618, one rerun"
+    },
+    {
+      "agent": "pilot-lander",
+      "what": "spawn and git pins set from CI's branch-only count go red on the landing's merged tree on this machine; found only after a 20 min merged gate",
+      "evidence": "spawns 13173 vs 13137, git 11731 vs 11720, log 20261205T081851220Z-feat-evidence-trailers.log"
+    },
+    {
+      "kind": "drain",
+      "what": "idle nag fired 3 times in one session on tickets waiting on CI or seconds after a grant; each cost a release and re-grant or a reply",
+      "size": 3000
+    },
+    {
+      "kind": "drain",
+      "what": "TaskStop on one of two pilot waits ended the other too (STOPPED: released by TaskStop)",
+      "size": 500
+    },
+    {
+      "kind": "drain",
+      "what": "pin re-pin edited by the pilot itself: 4 lines, an implementer spawn would cost more than it returns",
+      "size": 1500
     }
   ],
   "tests": [
@@ -250,6 +270,15 @@
       "exit": 0,
       "minutes": 1.9,
       "at": "2026-12-05T06:23:47.104Z"
+    },
+    {
+      "where": "land",
+      "branch": "feat/evidence-trailers",
+      "sha": "74139650edad8d29eb12bae7ced3bbef25284af1",
+      "scope": null,
+      "exit": 1,
+      "minutes": 17.45,
+      "at": "2026-12-05T08:36:18.435Z"
     }
   ]
 }
