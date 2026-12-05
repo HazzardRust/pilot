@@ -1,7 +1,4 @@
-/**
- * bypass-opt-in S1: the opt-in is keyed by the repository's toplevel (spec 3, A1), and only a user at
- * an interactive terminal can set it (spec 8, A2). Every home and repository here is a temp directory.
- */
+/** bypass-opt-in S1: the opt-in is keyed by toplevel (spec 3), and only a user at a terminal sets it (spec 8). All temp dirs. */
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -88,10 +85,8 @@ test('an agent cannot opt in: no terminal, or a terminal inside Claude Code, exi
   assert.equal(fs.existsSync(theFile(home)), false);
   setBypass(other, true, { home });
   const before = sha(theFile(home));
-  const [piped] = agents();
 
-  assert.equal(piped.code, 2);
-  assert.match(piped.err, /terminal/);
+  assert.deepEqual(agents().map((r) => r.code), [2, 2, 2]);
   assert.equal(sha(theFile(home)), before);
   assert.equal(isBypassed(repo, { home }), false);
 });

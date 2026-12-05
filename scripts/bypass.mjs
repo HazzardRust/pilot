@@ -10,18 +10,23 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
+import { isWindows } from '../hooks/lib/platform.js';
+
 export const BYPASS_FILE = 'bypass.json';
 
 const bypassFile = (home) => path.join(home, '.claude', 'pilot', BYPASS_FILE);
 
-/** `git rev-parse --show-toplevel` in `cwd`: its line, or null when git fails or `cwd` is no repository. */
-function gitToplevel(cwd) {
-  const r = spawnSync('git', ['rev-parse', '--show-toplevel'], { cwd, encoding: 'utf8', windowsHide: true });
+const GIT_REDIRECTS = new Set(['GIT_DIR', 'GIT_WORK_TREE', 'GIT_COMMON_DIR']);
+
+/** `dir`'s git toplevel, or null; run from the home, since Windows finds a bare `git` in `cwd` first, and without GIT_REDIRECTS. */
+function gitToplevel(dir) {
+  const env = Object.fromEntries(Object.entries(process.env).filter(([name]) => !GIT_REDIRECTS.has(name.toUpperCase())));
+  const r = spawnSync('git', ['-C', dir, 'rev-parse', '--show-toplevel'], { cwd: os.homedir(), env, encoding: 'utf8', windowsHide: true });
   return r.status === 0 ? r.stdout.trim() || null : null;
 }
 
 /** Two keys name one repository; Windows paths without regard to case, as the file system does. */
-const sameKey = (a, b) => (process.platform === 'win32' ? a.toLowerCase() === b.toLowerCase() : a === b);
+const sameKey = (a, b) => (isWindows() ? a.toLowerCase() === b.toLowerCase() : a === b);
 
 /** The repository key of `dir`: its git toplevel, resolved to this platform's spelling; null outside a repository. */
 export function repoKey(dir, { git = gitToplevel } = {}) {

@@ -1,8 +1,4 @@
-/**
- * bypass-opt-in S1: an opted-in repository's start carries `--permission-mode bypassPermissions`, is
- * titled `pilot (bypassed)` and says so on stderr (spec 2, 4, 6; L2-L4). Nothing here starts a
- * process but `git init`: `spawn` is a recorder, and every home and repository is a temp directory.
- */
+/** bypass-opt-in S1 (spec 2, 4, 6): an opted-in start's argv, title and stderr. `spawn` is a recorder; homes and repos are temp. */
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -98,10 +94,11 @@ const pilotStart = async (t, dir, deps) => {
     stderr += chunk;
     return true;
   });
-  t.mock.method(console, 'log', () => {});
+  const lines = [];
+  t.mock.method(console, 'log', (line) => lines.push(line));
   try {
     await run(['--dir', dir, 'start'], deps);
-    return { stderr, code: process.exitCode ?? 0 };
+    return { stderr, lines, code: process.exitCode ?? 0 };
   } finally {
     process.chdir(cwd);
     process.exitCode = before;
@@ -114,15 +111,18 @@ test('pilot start says an opted-in start once on stderr, and nothing for another
   const opted = aRepo(t);
   const plain = aRepo(t);
   setBypass(opted, true, { home });
-  const { calls, spawn } = aRecorder();
+  const { spawn } = aRecorder();
   const deps = { spawn, platform: 'win32', env: { PATH: 'C:/Windows' }, claude: CLAUDE, home, reach: NOTHING };
 
   const said = await pilotStart(t, path.join(opted, 'sub'), deps);
   const quiet = await pilotStart(t, plain, deps);
+  const printed = await pilotStart(t, opted, { ...deps, platform: 'linux' });
 
   const line = `pilot start: permissions bypassed in ${repoKey(opted)}\n`;
   assert.equal(said.code, 0);
   assert.equal(said.stderr.split(line).length - 1, 1, said.stderr);
   assert.doesNotMatch(quiet.stderr, /bypassed/);
-  assert.equal(calls.length, 2);
+  // Off Windows the printed line is the bypassed start, and stderr says so once (L4).
+  assert.match(printed.lines.join('\n'), / --permission-mode bypassPermissions$/);
+  assert.equal(printed.stderr.split(line).length - 1, 1, printed.stderr);
 });

@@ -101,13 +101,11 @@ const usage = () => `pilot — the deck for piloted runs
   pilot deck --stop <pid>
                  stop a scratch deck by the pid --scratch printed and remove its dir;
                  refuses any other pid, the user's deck included
-  pilot start    open a pilot session in a new window (any reach); in a repository opted in
-                 with pilot bypass on, the window is titled pilot (bypassed) and runs with
-                 --permission-mode bypassPermissions, and stderr says so
+  pilot start    open a pilot session in a new window (any reach); titled pilot (bypassed),
+                 and said on stderr, where pilot bypass on opted the repository in
   pilot bypass on
-                 opt this repository in: its pilot start runs with permissions bypassed;
-                 type it yourself in a terminal, since it refuses (exit 2) without one or
-                 inside Claude Code
+                 opt this repository in: its starts run with permissions bypassed; refuses
+                 (exit 2) unless typed in a terminal outside Claude Code
   pilot handoff [--idle] [--trailer "<line>"]...
                  the pilot's hand-off, after its deck_status: commit and push run.json in
                  the feat worktree and post the handoff item; --idle at the wait's LET GO
