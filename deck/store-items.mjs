@@ -28,7 +28,6 @@ import {
   SILENT_KINDS,
   authorKind,
   chosenOf,
-  gate2Blockers,
   isKnownKind,
   isAnswered,
   isBlocking,
@@ -46,6 +45,7 @@ import {
 } from './items.mjs';
 import { LANDER_LINE } from '../scripts/merge-generated.mjs';
 import { sameRepo } from './runs.mjs';
+import { gateHolds } from './gate-holds.mjs';
 import { keptWorktree, landerDue, landingReply } from './landing-replies.mjs';
 import { blockedShapeGaps, isPilotClose, isVetoed, mayPilotClose, pilotCloseClaimed } from './blocked-shape.mjs';
 import { barGaps, questionShapeGaps } from './question-shape.mjs';
@@ -633,12 +633,12 @@ function refuseRecordReply(items, record) {
   throw new DeckRefusal(`a closing report is a record and takes no reply (ADR 0148); say it on the chat: ${where}`);
 }
 
-/** Sign off on a gate2 waits on its ticket's open blocking items, the rule its post reads too (yellow-lane L3). */
-function refuseSignOffBlocked(items, gate2) {
-  const blocking = gate2.kind === KIND_GATE2 && gate2.ticket !== undefined ? gate2Blockers(items, gate2.ticket) : [];
-  if (blocking.length > 0) {
-    throw gate2Refusal(`gate2 ${gate2.id}`, gate2.ticket, blocking);
-  }
+/** Sign off on a gate waits on its press set, a gate1's or signoff's plain questions too (gate1-over-plain-questions L2, L3, `gateHolds`). */
+function refuseSignOffBlocked(items, gate) {
+  const open = gateHolds(items, gate).press;
+  if (open.length === 0) return;
+  if (gate.kind === KIND_GATE2) throw gate2Refusal(`gate2 ${gate.id}`, gate.ticket, open);
+  throw new DeckRefusal(`Sign off on ${gate.kind} ${gate.id} waits for ${open.length} open question(s) here: ${open.join(', ')}; answer each, or let its default close it, first`);
 }
 
 /** A signed gate1's plan: its references, the slug its artefact sits under (`docs/design/<slug>/`), the slice count, and `surface` as a boolean, absent on a gate1 posted before it was required (L2). */
