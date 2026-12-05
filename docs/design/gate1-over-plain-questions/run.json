@@ -1,0 +1,82 @@
+{
+  "slug": "gate1-over-plain-questions",
+  "feature": "gate1 over plain questions",
+  "ticket": "itm_7024e9e9c188",
+  "branch": "feat/gate1-over-plain-questions",
+  "base": "hazzardrust-pilot",
+  "worktree": "C:/Users/jrylk/Projects/pilot-feat-gate1-over-plain-questions",
+  "artefact": "docs/design/gate1-over-plain-questions/architecture.md",
+  "slices": [
+    {
+      "slice": "S1",
+      "state": "planned"
+    },
+    {
+      "slice": "S2",
+      "state": "planned",
+      "after": [
+        "S1"
+      ]
+    },
+    {
+      "slice": "S3",
+      "state": "planned",
+      "after": [
+        "S1"
+      ]
+    },
+    {
+      "slice": "S4",
+      "state": "planned"
+    }
+  ],
+  "next": "Gate 1 itm_762514d06abb posted at b77df270 (PR #212, 4 slices planned, A1 stands assumed Supersede), waits on the user's Sign off; architect stopped. On the press: deck_status finished \"planned\" with ticket. Co-pilot lane: handoff-trace itm_e70537879f73 co-pilot live, no hand-back yet; then itm_0459cd35c36e (short path), then this.",
+  "updatedAt": "2026-12-05T03:03:21.487Z",
+  "friction": [
+    {
+      "agent": "architect",
+      "what": "Prompt-size pins full for pilot and architect; deck_post tool text counts against both, so any added word needs a removal or a pin raise",
+      "evidence": "pilot 12805.75 and architect 10885.75, each at its pin"
+    },
+    {
+      "agent": "architect",
+      "what": "800-line limit on deck files nearly reached, so a new rule needs a new module",
+      "evidence": "store-core.mjs 0 lines spare, items.mjs 1, store-items.mjs 4"
+    },
+    {
+      "agent": "architect",
+      "what": "notes.md held a wrong claim that recordVerdicts refuses over open questions",
+      "evidence": "store-tickets.mjs:318 checks no open questions"
+    },
+    {
+      "agent": "architect",
+      "what": "A timer-default close reads as a user answer in pilot wait output",
+      "evidence": "pilot wait printed REPLY \"Supersede\" for the 20-minute default close of itm_876cb726d2a8; only deck_resolve's refusal showed it was the timer"
+    },
+    {
+      "agent": "architect",
+      "what": "Hand-back forced before the pilot's queued verdict message was delivered",
+      "evidence": "gate1 not posted; verdict SendMessage queued at hand-back"
+    },
+    {
+      "kind": "drain",
+      "what": "open-thread list read on the first turn returned 100 items, mostly closing reports left open",
+      "size": 100
+    },
+    {
+      "kind": "drain",
+      "what": "ticket itm_7024e9e9c188 read with its full analyst logbook in the body",
+      "size": 40
+    },
+    {
+      "kind": "drain",
+      "what": "store-wide notice itm_2fe0de959255 has no repo, so deck_read refused it and the store file was grepped instead",
+      "size": 3
+    },
+    {
+      "kind": "drain",
+      "what": "pilot wait printed a stale 'yellow lane empty, released' line taken before the co-pilot grant",
+      "size": 1
+    }
+  ]
+}
