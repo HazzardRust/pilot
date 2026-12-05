@@ -4,12 +4,14 @@
   "ticket": "itm_7024e9e9c188",
   "branch": "feat/gate1-over-plain-questions",
   "base": "hazzardrust-pilot",
-  "worktree": "C:/Users/jrylk/Projects/pilot-feat-gate1-over-plain-questions",
+  "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-gate1-over-plain-questions",
   "artefact": "docs/design/gate1-over-plain-questions/architecture.md",
   "slices": [
     {
       "slice": "S1",
-      "state": "planned"
+      "state": "pushed 443a2cf",
+      "branch": "slice/gate1-over-plain-questions-s1",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-gate1-over-plain-questions-s1"
     },
     {
       "slice": "S2",
@@ -27,11 +29,13 @@
     },
     {
       "slice": "S4",
-      "state": "planned"
+      "state": "pushed 98780fd",
+      "branch": "slice/gate1-over-plain-questions-s4",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-gate1-over-plain-questions-s4"
     }
   ],
-  "next": "Gate 1 itm_762514d06abb posted at b77df270 (PR #212, 4 slices planned, A1 stands assumed Supersede), waits on the user's Sign off; architect stopped. On the press: deck_status finished \"planned\" with ticket. Co-pilot lane: handoff-trace itm_e70537879f73 co-pilot live, no hand-back yet; then itm_0459cd35c36e (short path), then this.",
-  "updatedAt": "2026-12-05T03:03:21.487Z",
+  "next": "co-pilot: S1 and S4 implementing in parallel lanes from feat b1dd0d49 (no drift: base check in); S2, S3 after S1 integrates.",
+  "updatedAt": "2026-12-05T09:04:09.260Z",
   "friction": [
     {
       "agent": "architect",
@@ -77,6 +81,59 @@
       "kind": "drain",
       "what": "pilot wait printed a stale 'yellow lane empty, released' line taken before the co-pilot grant",
       "size": 1
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "sed -i on a tracked file blocked by a hook; redone with Edit",
+      "evidence": "S4 report: one extra call",
+      "size": 1
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "pilot.md and pilot-architect.md at 0 token headroom; each added word paid by a cut",
+      "evidence": "S4 report: three measure rounds, pins 12805.75 and 10885.75",
+      "size": 3
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "slice adding a deck/*.mjs did not own the deck/README.md row; cost one red gate run",
+      "evidence": "scripts/test/deck-readme.test.mjs 'every deck module is listed'; same row in 8 earlier run records",
+      "size": 1
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "exp-k1 blocking needed a Bar: line and a ticket the slice did not mention",
+      "evidence": "question REFUSED a blocking question states its bar; missing: a Bar: line",
+      "size": 1
+    }
+  ],
+  "tests": [
+    {
+      "where": "implementer",
+      "branch": "slice/gate1-over-plain-questions-s1",
+      "sha": "b1dd0d492dc42e8d8d7d0900b5875abd5e2a7d6b",
+      "scope": "selected 78 of 752 test files since b1dd0d4; deferred: docs/design/gate1-over-plain-questions/exp-k1.mjs reaches no test, selection is 54758 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 1.11,
+      "at": "2026-12-05T09:00:45.669Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/gate1-over-plain-questions-s4",
+      "sha": "38a118f91109d7b304034cdec15c183443f204e9",
+      "scope": "selected 93 of 751 test files since b1dd0d4",
+      "exit": 0,
+      "minutes": 1.28,
+      "at": "2026-12-05T09:01:46.584Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/gate1-over-plain-questions-s1",
+      "sha": "b1dd0d492dc42e8d8d7d0900b5875abd5e2a7d6b",
+      "scope": "selected 78 of 752 test files since b1dd0d4; deferred: docs/design/gate1-over-plain-questions/exp-k1.mjs reaches no test, selection is 55733 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 1.16,
+      "at": "2026-12-05T09:02:34.104Z"
     }
   ]
 }

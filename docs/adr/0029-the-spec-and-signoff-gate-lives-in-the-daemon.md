@@ -3,7 +3,7 @@ status: amended
 date: 2026-09-23
 tags: [deck, gates]
 supersedes: []
-superseded_by: [0057, 0060]
+superseded_by: [0057, 0060, NNNN]
 paths: [docs/design/run-record/architecture.md, deck/items.mjs, deck/store.mjs]
 ---
 # The spec and the sign-off wait for open questions, and the daemon enforces it
