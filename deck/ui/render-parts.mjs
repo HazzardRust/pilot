@@ -270,7 +270,6 @@ const GATE_ROWS = {
  * closes leaves the list. A plain question carries its default. Nothing for any other kind, or none open.
  */
 function renderAsked(item, items) {
-  if (item.kind !== KIND_GATE1 && item.kind !== KIND_SIGNOFF && item.kind !== KIND_GATE2) return '';
   const held = gateHolds(items, item).press;
   const asked = items.filter((each) => held.includes(each.id));
   // One the user has answered last is still open until its owner closes it, so it says so.

@@ -45,7 +45,7 @@ import {
 } from './items.mjs';
 import { LANDER_LINE } from '../scripts/merge-generated.mjs';
 import { sameRepo } from './runs.mjs';
-import { gateHolds, olderGate1s } from './gate-holds.mjs';
+import { gateHolds } from './gate-holds.mjs';
 import { keptWorktree, landerDue, landingReply } from './landing-replies.mjs';
 import { blockedShapeGaps, isPilotClose, isVetoed, mayPilotClose, pilotCloseClaimed } from './blocked-shape.mjs';
 import { barGaps, questionShapeGaps } from './question-shape.mjs';
@@ -176,7 +176,9 @@ export function postItem({ kind, title, body, author, longer, ...given }) {
   if (kind === KIND_REPORT && ticket) reportCloses(deck, ticket, item); // left green while a steps thread is open (human-steps L2)
   // A hand-off supersedes its directory's older open one, closed in this same write so only one offers Handoff failed; a chain one stays, its failed press hands its tickets back.
   // A revised gate1 supersedes its ticket's older open one, so only the revised Gate 1 is open (gate1-over-plain-questions spec 5, A1).
-  const superseded = kind === KIND_HANDOFF ? deck.items.filter((each) => each.kind === KIND_HANDOFF && isOpen(each) && sameRepo(each.repo, item.repo) && !isChainHandoff(each, item.repo)) : kind === KIND_GATE1 ? olderGate1s(deck.items, item) : [];
+  const superseded = kind === KIND_HANDOFF ? deck.items.filter((each) => each.kind === KIND_HANDOFF && isOpen(each) && sameRepo(each.repo, item.repo) && !isChainHandoff(each, item.repo))
+    : kind === KIND_GATE1 && ticket ? deck.items.filter((each) => each.kind === KIND_GATE1 && isOpen(each) && each.ticket === ticket.id && sameRepo(each.repo, item.repo))
+    : [];
   for (const older of superseded) Object.assign(older, { resolution: `superseded by ${item.id}`, resolvedAt: item.postedAt });
   deck.items.push(item);
   touchRuns(deck, item.repo);
@@ -237,8 +239,8 @@ function ticketNamedBy(deck, item) {
     }
     return ticket;
   }
-  // One open gate of a kind per ticket: a second is the same card twice. A revised gate1 supersedes its older one instead (spec 5, A1).
-  const twin = item.kind !== KIND_GATE1 && deck.items.find((other) => other.kind === item.kind && other.ticket === ticket.id && isOpen(other));
+  // One open gate of a kind per ticket: a second is the same card twice. A revised gate1 supersedes its older one instead (spec 5, A1), unless the older one is signed.
+  const twin = deck.items.find((other) => other.kind === item.kind && other.ticket === ticket.id && isOpen(other) && (item.kind !== KIND_GATE1 || chosenOf(other) === SIGN_OFF));
   if (twin) throw new DeckRefusal(`${item.ticket} already has an open ${item.kind}, ${twin.id}; resolve it before posting another`);
   for (const stray of item.kind === KIND_GATE2 ? ownBranchGaps(deck.records, ticket, item.pr) : []) throw new DeckRefusal(stray);
   return ticket;

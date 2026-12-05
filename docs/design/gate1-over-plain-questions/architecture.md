@@ -45,7 +45,7 @@ All at the merged tip 7595f86a (base aeb845f9).
 
 | Seam | Interface | Folded behind it | Category |
 | --- | --- | --- | --- |
-| Gate holds (`deck/gate-holds.mjs`, new) | `gateHolds(items, { kind, repo, ticket }) → { post: string[], press: string[] }`; `olderGate1s(items, gate1) → Item[]` (S3) | which questions hold a gate's post and which its press, for gate1, signoff and gate2; read by the post refusal, the press and close refusal, and the card | in-process (pure) |
+| Gate holds (`deck/gate-holds.mjs`, new) | `gateHolds(items, { kind, repo, ticket }) → { post: string[], press: string[] }` | which questions hold a gate's post and which its press, for gate1, signoff and gate2; read by the post refusal, the press and close refusal, and the card | in-process (pure) |
 | Post refusal (`store-core.mjs` `refuseOverOpenQuestions`) | unchanged signature; reads `gateHolds(...).post` | the gate1/signoff set it computed inline (net lines removed) | in-process |
 | Press refusal (`store-items.mjs` `refuseSignOffBlocked`) | unchanged signature, any gated kind; reads `gateHolds(...).press` | the gate2-only branch | in-process |
 | Card (`render-parts.mjs` `renderAsked`) | unchanged; gate1/signoff/gate2 | the gate2-only branch; each question's default | in-process |

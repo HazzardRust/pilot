@@ -10,8 +10,7 @@ import assert from 'node:assert/strict';
 import path from 'node:path';
 
 import { KIND_GATE1 } from '../items.mjs';
-import { olderGate1s } from '../gate-holds.mjs';
-import { DeckRefusal, listItems, postItem, resolveItem } from '../store.mjs';
+import { DeckRefusal, addReply, listItems, postItem, resolveItem } from '../store.mjs';
 import { tempDeck, withTicket } from '../testUtils.mjs';
 
 const REPO = path.join('D:', 'work', 'pilot');
@@ -32,7 +31,6 @@ test('a second gate1 closes the first', (t) => {
   tempDeck(t);
   const evidence = newTicket();
   const first = postGate1(evidence);
-  assert.deepEqual(olderGate1s(listItems(), { ticket: evidence.ticket, repo: REPO }).map((item) => item.id), [first.id]);
   const second = postGate1(evidence, 'Gate 1, revised');
   const closed = reread(first.id);
   assert.equal(closed.resolution, `superseded by ${second.id}`);
@@ -46,15 +44,17 @@ test("another ticket's gate1 is untouched", (t) => {
   const one = newTicket();
   const other = postGate1(one);
   const two = newTicket();
-  assert.deepEqual(olderGate1s(listItems(), { ticket: two.ticket, repo: REPO }), []);
   postGate1(two);
   assert.equal(reread(other.id).resolution, undefined, "the other ticket's gate1 stays open");
 });
 
-test('a gate1 naming no ticket supersedes nothing', (t) => {
+test('a gate1 over a signed open gate1 is refused naming it, and the signed one stays open', (t) => {
   tempDeck(t);
-  postGate1(newTicket());
-  assert.deepEqual(olderGate1s(listItems(), { repo: REPO }), []);
+  const evidence = newTicket();
+  const signed = postGate1(evidence);
+  addReply(signed.id, 'Sign off');
+  assert.throws(() => postGate1(evidence, 'Gate 1, revised'), (error) => error instanceof DeckRefusal && error.message.includes(signed.id));
+  assert.equal(reread(signed.id).resolution, undefined, 'the signed gate1 stays open');
 });
 
 test('a refused gate1 supersedes nothing', (t) => {

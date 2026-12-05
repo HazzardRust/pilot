@@ -355,7 +355,7 @@ user input, data exposure and permissions, one question per risk in each area
 the feature touches.
 
 Forward each answer to the architect by `SendMessage` as it lands; it records
-it in the artefact. The architect runs until the gate1 is posted.
+it in the artefact.
 
 **Gate 1** is the user signing off the artefact, as a thread of kind
 `gate1` with `ticket`, `artefact`, `sha`, `branch`, `locked` (a count), `slices`
@@ -382,7 +382,7 @@ closed, record your verdicts with `deck_ticket verdicts`, then send the
 architect the same text as one message: one line per A‹n›,
 `A<n> Verdict: stands[ — why]` or `A<n> Verdict: overturned: <why>`, and
 nothing else; an A‹n› whose plain question is open `stands — assumed: <default>, <id> open`,
-and a later override goes to the architect as a revised gate1. The deck refuses a gate1 whose Verdict lines differ from that
+and a later override resumes the architect to Re-cut, its question closed once the revised gate1 is up. The deck refuses a gate1 whose Verdict lines differ from that
 record, whoever posts it; a gate1 you post yourself (trivial work, a re-cut)
 records first. The architect then writes the lines, commits and pushes
 `design/<slug>`, creates `feat/<slug>` from its tip and pushes that too, opens
