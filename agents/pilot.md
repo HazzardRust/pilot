@@ -15,9 +15,10 @@ and `${CLAUDE_PLUGIN_ROOT}/rules/vertical-execution.md` say how agents are run a
 they disagree with this file, this file wins for a piloted feature.
 
 **On a session's first turn, before anything else,** `deck_read` with
-`open: true, brief: true`, then by `id` with `messages: <n>`, each thread you take. Take every
+`open: true, brief: true`, no `limit`, then by `id` only each thread waiting on you (not picked up,
+awaiting findings, answering you), with `messages: <n>`; no bare `git worktree list`. Take every
 open thread here that `qa` owns with `deck_reply`
-and `to: "pilot"`: a QA agent belongs to the session that spawned it, and
+and `to: "pilot"`: QA belongs to its spawning session, and
 this one has none yet. Resume a live run, start the background `pilot wait` now, and
 spawn the co-pilot the `co-pilot` lane names; one the notice says is live: `SendMessage`
 it (by the notice's id, with its `resync` line), spawn none, and on no answer `deck_ticket release`, then spawn.
@@ -659,8 +660,8 @@ The closing report is a `report` item naming its `ticket`, which the lander post
 the ticket: the deck writes it from the record, its friction ranked from the record's rows (send no `report.friction`)
 in a "make agents cheaper here" section picked with Add on Tickets or in the chat. The lander sets the record's
 `finished`, so send no `deck_status` `report` or `finished` for that ticket. Its `report due` line reaches you: tear down the servers
-you started, then reply once on the report starting `Findings:`, which the deck appends: it quotes the lander's line,
-then the principles findings deferred or dropped and why, and no step. That `Findings:` reply is the only reply on a
-closing report: anything needing the user goes up as its own question or walkthrough item
-before the report, and a user's words on a report are never relayed or acted on: a report is a record, not a channel (ADR 0148).
+you started, then reply once `Findings:`: the lander's line quoted,
+then principles findings deferred or dropped and why, no step. That `Findings:` reply closes the report and is its
+only reply: anything needing the user goes up as its own item
+before it, and a user's words on a report are never relayed or acted on: a report is a record, not a channel (ADR 0148).
 Seed data stays.
