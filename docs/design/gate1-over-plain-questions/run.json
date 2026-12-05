@@ -5,6 +5,14 @@
   "branch": "feat/gate1-over-plain-questions",
   "base": "hazzardrust-pilot",
   "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-gate1-over-plain-questions",
+  "qa": {
+    "branch": "qa/gate1-over-plain-questions",
+    "worktree": "C:\\Users\\jrylk\\Projects\\pilot-qa-g1opq",
+    "url": "http://127.0.0.1:64524",
+    "dir": "C:\\Users\\jrylk\\AppData\\Local\\Temp\\pilot-scratch-aexz5q",
+    "pid": 5588,
+    "command": "pilot deck --scratch --seed-run docs/design/gate1-over-plain-questions/run.json"
+  },
   "artefact": "docs/design/gate1-over-plain-questions/architecture.md",
   "slices": [
     {
@@ -23,7 +31,7 @@
     },
     {
       "slice": "S3",
-      "state": "integrated at f43f322 (its CI run 47513664925 was cancelled by the fix-round push, not red)",
+      "state": "integrated at f43f322",
       "after": [
         "S1"
       ],
@@ -37,7 +45,7 @@
     },
     {
       "slice": "principles",
-      "state": "failed gate: checks red at 91acaec: gate (ubuntu-latest), glossary.test.mjs:63 117 !== 115",
+      "state": "fixed at 91acaec (F4 reverted by S5)",
       "after": [
         "S1",
         "S2",
@@ -47,11 +55,19 @@
     },
     {
       "slice": "S5 glossary pin",
-      "state": "pushed 3a9a617",
+      "state": "integrated at e5deb65",
       "after": [
         "principles"
       ],
       "branch": "slice/gate1-over-plain-questions-s5"
+    },
+    {
+      "slice": "QA",
+      "state": "gate2 itm_26f12b865e17 posted at 1688445; B1 B2 N1 fixed; checks green; full suite 5986/0",
+      "after": [
+        "principles",
+        "S5 glossary pin"
+      ]
     }
   ],
   "findings": [
@@ -77,7 +93,7 @@
       "source": "fundamentalist",
       "decision": "kept",
       "what": "F4 GLOSSARY.md lacks 'plain question' and 'press set' (+4)",
-      "fixed": "91acaec4"
+      "notFixed": "added at 91acaec4, it broke the glossary count pin (CI red); a check's fix may not edit its test, so S5 (e5deb652) removed the two terms; a follow-up adds them with the pin in one commit"
     },
     {
       "source": "fundamentalist",
@@ -98,11 +114,34 @@
     {
       "source": "fundamentalist",
       "decision": "dropped",
-      "what": "deck-enforced M2 (refuse a gate1 press while a press-set question has a user message newer than the gate1's postedAt): moves L3, sent to main as the user's decision"
+      "what": "deck-enforced M2 (refuse a gate1 press while a press-set question has a user message newer than the gate1's postedAt): moves L3, sent to main as the user's decision (itm_d1e795d95320)"
+    },
+    {
+      "source": "qa",
+      "decision": "kept",
+      "what": "B1 Reopen on a superseded gate1 makes it signable; signed close sets plan.gate1 to the stale one while the revised one is open (A1 miss)",
+      "fixed": "1688445c"
+    },
+    {
+      "source": "qa",
+      "decision": "kept",
+      "what": "B2 signoff thread page draws no Waits on (render-parts.mjs:424); home card does",
+      "fixed": "1688445c"
+    },
+    {
+      "source": "qa",
+      "decision": "kept",
+      "what": "QA N1 settled gate1 cards still draw Waits on; kept only as one condition",
+      "fixed": "1688445c"
+    },
+    {
+      "source": "qa",
+      "decision": "dropped",
+      "what": "QA N2 refusal wording after the user answered: names the open ids; the pilot's close is the documented path"
     }
   ],
-  "next": "S5 reverts F4's glossary entries so glossary.test.mjs:63 holds at 115; integrate with Fixes; checks; QA",
-  "updatedAt": "2026-12-05T11:38:27.918Z",
+  "next": "Co-pilot handed back; ticket green; gate2 itm_26f12b865e17 at 1688445c (checks green) waits on the user's press. L3 q itm_d1e795d95320 closed by deck Assumed: Keep L3, prose fix. Co-pilot lane free: deck_ticket co-pilot itm_3868ba78afa0 (short path, 1 slice, feat/session-start-deck-wait at 8e9e4bd) and spawn its pilot-implementer.",
+  "updatedAt": "2026-12-05T12:29:35.074Z",
   "friction": [
     {
       "agent": "architect",
@@ -244,6 +283,82 @@
       "what": "hard-coded term count in glossary.test.mjs breaks on every glossary edit; the F4 fix round turned CI red on it",
       "evidence": "glossary.test.mjs:63 117 !== 115; earlier bumps fbdeb854, 72d4c0ce",
       "size": 2
+    },
+    {
+      "agent": "pilot:pilot-qa",
+      "what": "PATH `pilot deck --scratch` ran the installed 0.9.15 code, not the worktree; QA restarted it from the worktree's bin/pilot.mjs, a command form the record's qa.command field refuses",
+      "evidence": "health root = plugin cache, checkout:false (pid 12016); deck_status 'qa.command must be \"pilot deck --scratch\"'",
+      "size": 1
+    },
+    {
+      "agent": "pilot:pilot-qa",
+      "what": "chrome-devtools MCP tools do not load in subagents; QA wrote a ~60-line CDP driver, the implementer fell back to an HTML read",
+      "evidence": "ToolSearch for mcp__plugin_pilot_chrome-devtools__* found nothing",
+      "size": 3
+    },
+    {
+      "agent": "pilot:pilot-qa",
+      "what": "a deck running from a checkout dies silently when its source changes",
+      "evidence": "deck 5588 log has no exit line; deck --stop 5588 'not a scratch deck'",
+      "size": 2
+    },
+    {
+      "agent": "pilot:pilot-qa",
+      "what": "gate1 fixture needs a live ticket, no other red ticket, Base: and surface lines; four refusals while seeding",
+      "evidence": "QA hand-back",
+      "size": 2
+    },
+    {
+      "agent": "pilot:pilot-qa",
+      "what": "gate2 needs the exact lower-case checks-table header in its body and pr as #n; two refused posts",
+      "evidence": "QA hand-back",
+      "size": 1
+    },
+    {
+      "agent": "pilot:pilot-qa",
+      "what": "pilot test printed only 'no ci proof' for 11 min",
+      "evidence": "QA hand-back",
+      "size": 1
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "slice-scoped test selection misses deck tests outside the slice's files; S1 red at integrate on a stale ADR 0029 test",
+      "evidence": "deck/test/gate-kinds.test.mjs:114"
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "pilot deck --scratch on PATH serves the installed code, not the worktree's",
+      "evidence": "co-pilot hand-back"
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "chrome-devtools tools do not load in subagents",
+      "evidence": "co-pilot hand-back"
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "glossary test pins a hard-coded term count, so every glossary edit breaks it; F4 dropped for it",
+      "evidence": "glossary.test.mjs:63"
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "a slice adding a deck/*.mjs module does not own its deck/README.md row",
+      "evidence": "co-pilot hand-back"
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "spawn and git ceilings re-pinned +3/+3 on S3; the 3 spawns not traced to a file",
+      "evidence": "scripts/gate.mjs"
+    },
+    {
+      "kind": "drain",
+      "what": "deck refused a question twice until the Research: none line used the skip list's exact words",
+      "size": 2500
+    },
+    {
+      "kind": "drain",
+      "what": "hook labelled a deck-assumed question close as 'a landing ended short'; thread read to learn who answered",
+      "size": 1500
     }
   ],
   "principles": {
@@ -403,6 +518,15 @@
       "exit": 0,
       "minutes": 0.69,
       "at": "2026-12-05T11:37:03.953Z"
+    },
+    {
+      "where": "qa",
+      "branch": "qa/gate1-over-plain-questions",
+      "sha": "1688445c4f6a1da8ef04fa78f85a759e005b7190",
+      "scope": "full suite: scripts/gate.mjs changed",
+      "exit": 0,
+      "minutes": 11.42,
+      "at": "2026-12-05T12:21:19.912Z"
     }
   ]
 }
