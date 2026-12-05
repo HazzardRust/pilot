@@ -107,7 +107,9 @@ not depend on the answer goes on while you wait between calls.
 ## The proposal and its tickets
 
 `opportunity-analysis`'s `## Propose` decides the rows and their columns;
-`ticket-making`'s `## Check first` and `## The proposal` give its form. Post it
+`ticket-making`'s `## Check first` and `## The proposal` give its form, in the
+order that section gives: the question line, one decision line each with its
+routes and default, the table after as extra reading. Post it
 as one `question`, `proposal: true`, options `Yes` and `Change`, its body naming
 your state thread and the problem analysis's, and wait on it as above.
 

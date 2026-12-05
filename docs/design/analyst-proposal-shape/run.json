@@ -1,0 +1,78 @@
+{
+  "slug": "analyst-proposal-shape",
+  "feature": "analyst-proposal-shape",
+  "ticket": "itm_ca965a26b5ae",
+  "branch": "feat/analyst-proposal-shape",
+  "base": "hazzardrust-pilot",
+  "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-analyst-proposal-shape",
+  "artefact": "docs/design/analyst-proposal-shape/architecture.md",
+  "slices": [
+    {
+      "slice": "S1",
+      "state": "integrated",
+      "branch": "slice/analyst-proposal-shape-s1",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-analyst-proposal-shape-s1",
+      "pr": 208
+    }
+  ],
+  "next": "S1 pushed 0bdc8e00, both reviewers approve (pilot checked the store-items/question-shape diff). pilot integrate running into feat/analyst-proposal-shape; on pass: pilot checks <sha7> --wait, then pilot integrate --trial and post gate2 (Verdict line per slice, Gate line). On fail: send row's real state, route its line.",
+  "updatedAt": "2026-12-05T08:22:17.754Z",
+  "friction": [
+    {
+      "agent": "architect",
+      "what": "Pilot prompt-size pin has no headroom, so agents/pilot.md cannot be edited without raising it",
+      "evidence": "measured 12805.75 = pin at measure-prompt.test.mjs:108"
+    },
+    {
+      "agent": "architect",
+      "what": "check-slices refused a bar cell with no numeral or bound",
+      "evidence": "spec 4's bar reworded to '1 case body refused, 1 reshaped body stored'"
+    },
+    {
+      "agent": "architect",
+      "what": "gate1 post refused once: body left out A3",
+      "evidence": "second post naming A1-A4 stored as itm_34c0a15c9a07"
+    },
+    {
+      "kind": "drain",
+      "what": "fresh design worktree has no node_modules; pilot runs npm ci for the architect before its gate",
+      "size": 2
+    },
+    {
+      "agent": "pilot-lander",
+      "what": "A feature built on another feat branch carries that feature's NNNN placeholder ADR; landing refuses 'two placeholder ADRs' until the pilot merges the pilot branch into feat, which the lander may not do",
+      "evidence": "itm_df97b1edd7cd refused 02:31Z; merge b5bff22a + run record d799c3db by the pilot, one extra Gate run 47252388522, landed 54bbe5c"
+    },
+    {
+      "kind": "drain",
+      "what": "run-record tips have no CI; pilot dispatched Gate by hand 3 times today and waited on pilot checks each time",
+      "size": 3
+    },
+    {
+      "kind": "drain",
+      "what": "user question typed on an architect-owned thread sat through a 50 min wait ('yo?' on itm_fbf3ecc92f87)",
+      "size": 1
+    },
+    {
+      "agent": "implementer S1",
+      "what": "ticket-making.test.mjs:73 bans the word cap anywhere in the skill, while the architecture text uses it freely; nothing warned of it",
+      "evidence": "one red, one reword"
+    },
+    {
+      "agent": "implementer S1",
+      "what": "worked example first drafted at 1211 chars, over the store's 1200 question length check",
+      "evidence": "measured before posting; one redraft"
+    }
+  ],
+  "tests": [
+    {
+      "where": "implementer",
+      "branch": "slice/analyst-proposal-shape-s1",
+      "sha": "f617d789627bfc40b31652c47a2068c653e12276",
+      "scope": "selected 50 of 746 test files since f617d78; deferred: selection is 41315 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 1.05,
+      "at": "2026-12-05T08:21:31.006Z"
+    }
+  ]
+}
