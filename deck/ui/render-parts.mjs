@@ -270,7 +270,7 @@ const GATE_ROWS = {
  * closes leaves the list. A plain question carries its default. Nothing for any other kind, or none open.
  */
 function renderAsked(item, items) {
-  const held = gateHolds(items, item).press;
+  const held = isOpen(item) ? gateHolds(items, item).press : []; // a closed gate waits on nothing (QA N1)
   const asked = items.filter((each) => held.includes(each.id));
   // One the user has answered last is still open until its owner closes it, so it says so.
   const answered = (question) => (lastSaid(question)?.from === 'user' ? ' (answered, waiting on the pilot)' : '');
@@ -421,7 +421,7 @@ const renderLessonSource = (item) => {
  */
 const KIND_RENDERERS = {
   [KIND_QUESTION]: { detail: nothing, choices: renderChoices },
-  [KIND_SIGNOFF]: { detail: nothing, choices: renderChoices },
+  [KIND_SIGNOFF]: { detail: renderAsked, choices: renderChoices },
   [KIND_GATE1]: { detail: renderGateDetail, choices: renderChoices },
   [KIND_GATE2]: { detail: renderGateDetail, choices: renderChoices },
   [KIND_WALKTHROUGH]: { detail: renderWalkthroughDetail, choices: renderWalkthroughChoices, detailFirst: true },

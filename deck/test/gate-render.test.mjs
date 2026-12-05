@@ -201,6 +201,26 @@ test('a closed question leaves the gate1 list', (t) => {
   assert.ok(!cardOf(gate).includes('class="asked"'));
 });
 
+test("a signoff's page and card list the open question its Sign off waits on (QA B2)", (t) => {
+  tempDeck(t);
+  const signoff = postItem({ kind: 'signoff', title: 'Sign off the plan', body: 'Plan ready.', repo: REPO });
+  const asked = plainOn(undefined, 'Which store?', 'A');
+  for (const [where, html] of [['page', askedIn(renderThreadPage(signoff, listItems(), []))], ['card', askedIn(cardOf(signoff))]]) {
+    assert.ok(html.includes(`/thread/${asked.id}">Which store?</a> (default: A)`), `${where}: ${html}`);
+  }
+});
+
+test('a closed gate1 lists nothing it waits on, its question still open (QA N1)', (t) => {
+  tempDeck(t);
+  const gate = post(KIND_GATE1, GATE1);
+  plainOn(gate.ticket, 'Which store?', 'A');
+  const revised = postItem({ kind: KIND_GATE1, title: 'Revised', body: 'The evidence.\nBase: pilot', repo: REPO, ...GATE1, sliceCount: 3, branch: 'feat/x', surface: false, ticket: gate.ticket });
+  const stale = listItems().find((each) => each.id === gate.id);
+  assert.equal(stale.resolution, `superseded by ${revised.id}`);
+  assert.ok(!renderThreadPage(stale, listItems(), []).includes('class="asked"'), 'page');
+  assert.ok(!cardOf(stale).includes('class="asked"'), 'card');
+});
+
 // A gate2 lists each step the deck skipped on its ticket (blocking-bar spec 6, L5).
 const skipOn = (ticket, command, { answer } = {}) => {
   const { id } = postStored({
