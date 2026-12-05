@@ -106,6 +106,9 @@ const usage = () => `pilot — the deck for piloted runs
   pilot bypass on
                  opt this repository in: its starts run with permissions bypassed; refuses
                  (exit 2) unless typed in a terminal outside Claude Code
+  pilot bypass   print on or off: whether this repository is opted in
+  pilot bypass off
+                 drop this repository's opt-in; its next start runs as before
   pilot handoff [--idle] [--trailer "<line>"]...
                  the pilot's hand-off, after its deck_status: commit and push run.json in
                  the feat worktree and post the handoff item; --idle at the wait's LET GO
