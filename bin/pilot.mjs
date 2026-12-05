@@ -68,6 +68,7 @@ import { main as waitForFile } from '../deck/wait-for.mjs';
 import { main as speed } from '../deck/speed-summary.mjs';
 import { main as stoppers } from '../deck/stoppers.mjs';
 import { openPilot } from '../deck/session.mjs';
+import { isBypassed, main as bypassMain, repoKey } from '../scripts/bypass.mjs';
 import { runSettings, startArgs } from '../deck/run-env.mjs';
 import { readReach } from '../scripts/reach.mjs';
 import { hostPlatform } from '../hooks/lib/platform.js';
@@ -100,7 +101,13 @@ const usage = () => `pilot — the deck for piloted runs
   pilot deck --stop <pid>
                  stop a scratch deck by the pid --scratch printed and remove its dir;
                  refuses any other pid, the user's deck included
-  pilot start    open a pilot session in a new window (any reach)
+  pilot start    open a pilot session in a new window (any reach); in a repository opted in
+                 with pilot bypass on, the window is titled pilot (bypassed) and runs with
+                 --permission-mode bypassPermissions, and stderr says so
+  pilot bypass on
+                 opt this repository in: its pilot start runs with permissions bypassed;
+                 type it yourself in a terminal, since it refuses (exit 2) without one or
+                 inside Claude Code
   pilot handoff [--idle] [--trailer "<line>"]...
                  the pilot's hand-off, after its deck_status: commit and push run.json in
                  the feat worktree and post the handoff item; --idle at the wait's LET GO
@@ -326,14 +333,20 @@ async function start(args, { platform = hostPlatform(), home, readView, git, hos
   const warning = await slugsWarning({ cwd, readView, git, hostFor });
   if (warning !== null) process.stderr.write(`${warning}\n`);
   const reach = deps.reach ?? readReach({ home });
+  // A bypassed start is said where the user typed it, once (bypass-opt-in spec 6).
+  const sayBypassed = () => {
+    if (isBypassed(cwd, { home })) process.stderr.write(`pilot start: permissions bypassed in ${repoKey(cwd)}\n`);
+  };
   try {
     if (platform !== 'win32') {
       // What the window's process gets (`runEnv`), as a POSIX shell line: the env first, every unsafe word single-quoted.
       const env = Object.entries(runSettings(reach.level, undefined, { home }).env).map(([name, value]) => `${name}=${shellWord(value)}`);
-      console.log([...env, ...['claude', ...startArgs(reach, { home })].map(shellWord)].join(' '));
+      console.log([...env, ...['claude', ...startArgs(reach, { home, repo: cwd })].map(shellWord)].join(' '));
+      sayBypassed();
       return undefined;
     }
     const child = open(cwd, { ...deps, platform, home, reach });
+    sayBypassed();
     // A spawn that fails does so after this returns; said, never thrown at a prompt already given back.
     child.on('error', (err) => {
       process.stderr.write(`pilot start: could not open the window: ${err.message}\n`);
@@ -362,6 +375,18 @@ export async function run(argv, deps) {
   const [command, flag] = argv;
 
   if (command === 'start') return start(argv.slice(1), deps);
+
+  if (command === 'bypass') {
+    // The process's own terminal and environment, never a caller's: only a user at a terminal opts in (spec 8, A2).
+    process.exitCode = bypassMain(argv.slice(1), {
+      cwd: process.cwd(),
+      isTTY: Boolean(process.stdin.isTTY && process.stdout.isTTY),
+      env: process.env,
+      out: (text) => process.stdout.write(text),
+      err: (text) => process.stderr.write(text),
+    });
+    return undefined;
+  }
 
   if (command === 'deck' && flag === '--foreground') return serveDeck();
 
