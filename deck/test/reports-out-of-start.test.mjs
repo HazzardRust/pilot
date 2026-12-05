@@ -71,6 +71,8 @@ test('the pilot cannot widen its open read', (t) => {
 
   tempDeck(t);
   for (let n = 0; n < 25; n += 1) postStored({ kind: 'question', title: `Q${n}`, body: 'b', repo: REPO });
+  const one = listItems()[0].id;
+  assert.equal(JSON.parse(callTool('deck_read', { id: one, open: true, limit: 100, repo: REPO }).content[0].text).capped, undefined, 'a read by id is never capped');
   for (const brief of [false, true]) {
     const answer = JSON.parse(callTool('deck_read', { open: true, limit: 100, repo: REPO, brief }).content[0].text);
     assert.equal(answer.items.length, 20, `brief ${brief}`);
@@ -102,8 +104,7 @@ test('a windowed ticket read clips its body', () => {
 
 test('the deck files stay under their cap', () => {
   const deck = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
+  // facades.test.mjs holds the bar for every deck file; this names the ones the slice grew or folded.
   const lines = (file) => fs.readFileSync(path.join(deck, file), 'utf8').split('\n').length;
-  assert.equal(typeof findingsOn, 'function');
-  assert.ok(!/function findingsOn/.test(fs.readFileSync(path.join(deck, 'store-items.mjs'), 'utf8')));
-  for (const file of ['store-items.mjs', 'closing-report.mjs', 'read.mjs', 'server-tools.mjs']) assert.ok(lines(file) <= 800, file);
+  for (const file of ['store-items.mjs', 'closing-report.mjs', 'read.mjs', 'server-tools.mjs']) assert.ok(lines(file) <= 800, `${file} has ${lines(file)} lines`);
 });

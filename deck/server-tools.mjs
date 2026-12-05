@@ -398,7 +398,8 @@ export function callTool(name, args, deps = {}) {
     const onlyOpen = readFlag(args, 'open');
     const repo = readRepo(args);
     const reader = waiterKind(args?.author);
-    const { limit, capped } = readLimit(args, reader, onlyOpen);
+    // A read by id returns one thread, so its limit is moot and never capped.
+    const { limit, capped } = readLimit(args, reader, onlyOpen && args?.id === undefined);
     const id = args?.id;
     const brief = readFlag(args, 'brief');
     const messages = readMessages(args);
