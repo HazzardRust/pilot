@@ -384,9 +384,10 @@ export function yieldTicket(id, questionId) {
 
 /**
  * The deck's idle wake (yellow-never-idle spec 7, 8; L7), one write: the co-pilot's held ticket, which `idleYellowOf`
- * finds idle now with the crew last seen at `crewSeenAt`, is stamped `idleNoted: crewSeenAt` and given one `from: 'deck'`
- * line with a `seq`, which wakes the pilot's parked wait. Refused unless it is due now and not yet noted for this
- * `crewSeenAt`, so an idle episode is noted once; it releases nothing (A1). Returns the ticket.
+ * finds idle now with the crew last seen at `crewSeenAt`, is stamped `idleNoted` with the nag's own time (epoch ms) and
+ * given one `from: 'deck'` line with a `seq`, which wakes the pilot's parked wait. Refused unless it is due now and not
+ * yet noted since `crewSeenAt` (`idleNoted >= crewSeenAt`; an old stamp, the crew moment itself, holds too), so an idle
+ * episode is noted once (idle-nag-grant L4); it releases nothing (A1). Returns the ticket.
  */
 export function noteIdle(ticketId, crewSeenAt) {
   const deck = readDeck();
@@ -395,10 +396,10 @@ export function noteIdle(ticketId, crewSeenAt) {
   const holder = entry && isLiveCoPilot(deck, entry) ? entry.ticket : undefined;
   const now = Date.now();
   const idle = idleYellowOf(deck.items, ticket.repo, holder, crewSeenAt);
-  if (idle?.ticket !== ticketId || idle.at > now || ticket.idleNoted === crewSeenAt) {
+  if (idle?.ticket !== ticketId || idle.at > now || ticket.idleNoted >= crewSeenAt) {
     throw new DeckRefusal(`${ticketId} is not newly idle: the co-pilot holds ${holder ?? 'nothing'} here, and its crew must be quiet ${CREW_IDLE_MS / 60_000} min since a moment not yet noted`);
   }
-  ticket.idleNoted = crewSeenAt;
+  ticket.idleNoted = now;
   const text = `Idle ${ticketId}: no crew tool call for ${CREW_IDLE_MS / 60_000} min and nothing blocks it — need it, or release it and spawn its successor`;
   ticket.replies = [...messagesOf(ticket), deckLine(deck, text, new Date(now).toISOString())];
   writeDeck(deck);
