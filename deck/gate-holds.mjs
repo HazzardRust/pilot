@@ -5,7 +5,13 @@
  * A gate2 is unchanged: post and press are its ticket's open blocking items (yellow-lane L3).
  */
 
-import { KIND_GATE1, KIND_GATE2, KIND_SIGNOFF, gate2Blockers, holdsGates, isBlocking, sameRepo } from './items.mjs';
+import { KIND_GATE1, KIND_GATE2, KIND_SIGNOFF, gate2Blockers, holdsGates, isBlocking, isOpen, sameRepo } from './items.mjs';
+
+/** The open gate1s naming `ticket` in `repo`, which a revised gate1 supersedes (spec 5, A1); none without a ticket. */
+export function olderGate1s(items, { ticket, repo }) {
+  if (ticket === undefined) return [];
+  return items.filter((item) => item.kind === KIND_GATE1 && isOpen(item) && item.ticket === ticket && sameRepo(item.repo, repo));
+}
 
 /** `{ post, press }`: the ids of the open questions holding the post and the press of a gate of `kind`. */
 export function gateHolds(items, { kind, repo, ticket }) {
