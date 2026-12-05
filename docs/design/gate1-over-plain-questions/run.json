@@ -23,7 +23,7 @@
     },
     {
       "slice": "S3",
-      "state": "pushed 30a7414",
+      "state": "integrated at f43f322 (its CI run 47513664925 was cancelled by the fix-round push, not red)",
       "after": [
         "S1"
       ],
@@ -34,10 +34,75 @@
       "state": "integrated at 462cae1",
       "branch": "slice/gate1-over-plain-questions-s4",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-gate1-over-plain-questions-s4"
+    },
+    {
+      "slice": "principles",
+      "state": "failed gate: checks red at 91acaec: gate (ubuntu-latest), glossary.test.mjs:63 117 !== 115",
+      "after": [
+        "S1",
+        "S2",
+        "S3",
+        "S4"
+      ]
+    },
+    {
+      "slice": "S5 glossary pin",
+      "state": "pushed 3a9a617",
+      "after": [
+        "principles"
+      ],
+      "branch": "slice/gate1-over-plain-questions-s5"
     }
   ],
-  "next": "fix round on S3: the 3 extra git spawns, cut or re-pinned; then integrate S3",
-  "updatedAt": "2026-12-05T11:03:49.540Z",
+  "findings": [
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "F1 revised-gate1 hand-off has no owner or order (pilot.md:385 vs pilot-architect.md:168,170); route as Re-cut, question closes after the revised gate1 is up",
+      "fixed": "91acaec4"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "F2 inline olderGate1s at its one caller, store-items.mjs:179; drop export and helper-only tests (-11)",
+      "fixed": "91acaec4"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "F3 twin-refusal exemption (store-items.mjs:241) supersedes a gate1 with a pressed Sign off; keep the refusal for a pressed gate1, record in S3.md",
+      "fixed": "91acaec4"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "F4 GLOSSARY.md lacks 'plain question' and 'press set' (+4)",
+      "fixed": "91acaec4"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "N1 redundant gated-kinds guard render-parts.mjs:273 (-1)",
+      "fixed": "91acaec4"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "dropped",
+      "what": "N2 ADR lacks S3's Misses note: moot once F3 is taken"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "dropped",
+      "what": "N3 spawn and git pins +3/+3 unattributed: base drift, recorded in gate.mjs"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "dropped",
+      "what": "deck-enforced M2 (refuse a gate1 press while a press-set question has a user message newer than the gate1's postedAt): moves L3, sent to main as the user's decision"
+    }
+  ],
+  "next": "S5 reverts F4's glossary entries so glossary.test.mjs:63 holds at 115; integrate with Fixes; checks; QA",
+  "updatedAt": "2026-12-05T11:38:27.918Z",
   "friction": [
     {
       "agent": "architect",
@@ -155,8 +220,36 @@
       "what": "gate.mjs <file> reports only a per-file spawn count, so a +3 in the full-suite total could not be attributed; re-pinned unattributed",
       "evidence": "gate1-supersede and ticket-state each 'spawns 0'; integrate log names only the top three files",
       "size": 2
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "docs/design/<slug>/brief.md not on the shared checkout's main; read via git show from origin/feat",
+      "evidence": "fix-round report",
+      "size": 1
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "pilot test prints 'deferred: selection is 46313 characters of argv, over 24000' beside a pass count, unclear whether all selected files ran",
+      "evidence": "fix-round gate line: 625 pass, 50 files selected",
+      "size": 1
+    },
+    {
+      "agent": "pilot:pilot-fundamentalist",
+      "what": "no evidence file named or present, so diff coverage and mutation went unmeasured; knip unusable repo-wide without config",
+      "evidence": "fundamentalist report Tools table",
+      "size": 2
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "hard-coded term count in glossary.test.mjs breaks on every glossary edit; the F4 fix round turned CI red on it",
+      "evidence": "glossary.test.mjs:63 117 !== 115; earlier bumps fbdeb854, 72d4c0ce",
+      "size": 2
     }
   ],
+  "principles": {
+    "ran": true,
+    "at": "f43f322a"
+  },
   "tests": [
     {
       "where": "implementer",
@@ -283,6 +376,33 @@
       "exit": 0,
       "minutes": 0.71,
       "at": "2026-12-05T11:03:05.284Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/gate1-over-plain-questions",
+      "sha": "6e8bf238c8b3a6a59f5aa961da0f8f9b9aa86c3c",
+      "scope": "full suite: scripts/gate.mjs changed",
+      "exit": 0,
+      "minutes": 12.93,
+      "at": "2026-12-05T11:16:55.655Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/gate1-over-plain-questions-s5",
+      "sha": "91acaec4dbd11a321c3ae9e4e500046b902f73e9",
+      "scope": "selected 40 of 755 test files since 91acaec",
+      "exit": 0,
+      "minutes": 0.68,
+      "at": "2026-12-05T11:34:22.880Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/gate1-over-plain-questions-s5",
+      "sha": "3a9a617653444b0d204872b417ce3290e6f092a3",
+      "scope": "selected 46 of 755 test files since 91acaec",
+      "exit": 0,
+      "minutes": 0.69,
+      "at": "2026-12-05T11:37:03.953Z"
     }
   ]
 }
