@@ -74,6 +74,7 @@ Deletion test: removing `gateHolds` puts the gate1/signoff/gate2 rule back in th
 ## 6. Assumed decisions
 
 - **A1** *(question itm_876cb726d2a8)* A gate1 posted on a ticket supersedes its older open gate1, closed `superseded by <id>` in the same write, signed or not (an unclosed press never moved the ticket). Default: supersede. Tradeoff: one more deck rule; two open gate1s per ticket become impossible. Rejected: the user Dismisses the stale gate1 by hand (a click per override, and a mis-press signs the old plan). S3 is droppable without touching S1, S2 or S4.
+  Settled: the deck closed itm_876cb726d2a8 `Assumed: Supersede (no answer 20 min)`; the default stands.
 - red team: S1's first behaviour walked against `store-items.mjs`: the press refusal runs in `addReply` (:329) *and* the signed close in `resolveItem` (:577); a slice changing only one leaves a gate1 closable over an open question. S1 owns both call sites and a test for each.
 - red team: S2 and S1 would each half-build "which questions a gate1 waits on" if S2 recomputed it; S2 reads only S1's `gateHolds(...).press`.
 - red team: S1's `deck_post` description reword changes both pinned shares; `"over an open question here"` → `"over a blocking question"` is 2 chars shorter, so S1 stays under the pins without S4.
