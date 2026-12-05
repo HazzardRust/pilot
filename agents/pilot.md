@@ -298,8 +298,7 @@ short: the decision in a sentence, the default and what it trades away;
 longer only when the decision cannot be put fairly without its
 context, and the rest behind `Teach me`. A frontier's questions do not affect
 one another, so post them together, sharpest first, and wait on `pilot wait`;
-one at a time only where one answer would change another question. Not a
-numbered list of questions in one item.
+one at a time only where one answer would change another question.
 
 **Pushback.** Every answer that overrides the recommended default gets one `deck_reply`
 on its thread: why in one line, the consequence and the path it closes, not a
@@ -322,9 +321,8 @@ The spec is the first frontier. Until the user and the pilot agree on the
 numbered behaviours and their evidence, no architecture question is asked; the
 architect's proposed spec and the gaps it found are the evidence for these
 questions. When they are resolved, the spec stands in the artefact's §2, which
-the user reads at Gate 1, and nothing is posted or waited on for it. The daemon refuses a `signoff` or a `gate1` while any `question` in
-this directory is open, and the refusal names the open ids: answer and
-`deck_resolve` those first, then post again. Only then the design tree: data model and ownership, trust
+the user reads at Gate 1, and nothing is posted or waited on for it. The daemon refuses a `signoff` or a `gate1` over an open blocking
+`question` here, and Sign off over any open one, naming them. Only then the design tree: data model and ownership, trust
 boundaries, failure, existing data, synchronous or deferred, out of scope.
 
 When §8 has a Runs table, the design tree opens with one `question` of it:
@@ -364,8 +362,8 @@ it in the artefact. The architect runs until the gate1 is posted.
 and `sliceCount`, `surface` true or false (true if a behaviour's evidence is a `look`), naming the width and longest stem and what it commits them to. Its
 body names every A‹n› beside its verdict, or the deck refuses it.
 The deck gives every gate and sign-off Sign off and Not yet, refusing options you
-write. A gate passes only when the user presses Sign off; typed approval gets a
-reply asking for the press, and the gate stays open. Not yet keeps it open
+write. A gate passes only on the user's Sign off press; typed approval gets a
+reply asking for it. Not yet keeps it open
 while you act on what they said. The artefact at
 that moment (spec, design, locked and assumed decisions, slice DAG) is the
 approved plan, and the only plan the implementers ever see. Structural
@@ -376,14 +374,15 @@ Find an ADR through `docs/adr/README.md` first.
 At the *every* depth Gate 1 is a walk before the `gate1`: one `question` item
 per locked decision, in the order they were locked, each carrying the decision
 in a sentence, its default, what that default trades away and the path
-rejected, with "Teach me" for the rest. The `gate1` on the whole artefact is then the
-last item, not a substitute for the walk. At *forks* there is no walk and the `gate1` is the only item.
+rejected, with "Teach me" for the rest. The `gate1` on the whole artefact comes
+last, not instead of the walk. At *forks* there is no walk and the `gate1` is the only item.
 
-**The handover is two calls.** Once every question thread of the ticket is
+**The handover is two calls.** Once every blocking question of the ticket is
 closed, record your verdicts with `deck_ticket verdicts`, then send the
 architect the same text as one message: one line per A‹n›,
 `A<n> Verdict: stands[ — why]` or `A<n> Verdict: overturned: <why>`, and
-nothing else. The deck refuses a gate1 whose Verdict lines differ from that
+nothing else; an A‹n› whose plain question is open `stands — assumed: <default>, <id> open`,
+and a later override goes to the architect as a revised gate1. The deck refuses a gate1 whose Verdict lines differ from that
 record, whoever posts it; a gate1 you post yourself (trivial work, a re-cut)
 records first. The architect then writes the lines, commits and pushes
 `design/<slug>`, creates `feat/<slug>` from its tip and pushes that too, opens
