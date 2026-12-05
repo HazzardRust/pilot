@@ -10,7 +10,7 @@ import assert from 'node:assert/strict';
 import path from 'node:path';
 
 import { KIND_GATE1 } from '../items.mjs';
-import { DeckRefusal, addReply, listItems, postItem, resolveItem } from '../store.mjs';
+import { DeckRefusal, addReply, listItems, postItem, reopenItem, resolveItem } from '../store.mjs';
 import { tempDeck, withTicket } from '../testUtils.mjs';
 
 const REPO = path.join('D:', 'work', 'pilot');
@@ -55,6 +55,17 @@ test('a gate1 over a signed open gate1 is refused naming it, and the signed one 
   addReply(signed.id, 'Sign off');
   assert.throws(() => postGate1(evidence, 'Gate 1, revised'), (error) => error instanceof DeckRefusal && error.message.includes(signed.id));
   assert.equal(reread(signed.id).resolution, undefined, 'the signed gate1 stays open');
+});
+
+test('a superseded gate1 is not reopened, by Reopen or a typed reply, so it cannot be signed (QA B1)', (t) => {
+  tempDeck(t);
+  const evidence = newTicket();
+  const first = postGate1(evidence);
+  const second = postGate1(evidence, 'Gate 1, revised');
+  const refusedNaming = (error) => error instanceof DeckRefusal && error.message.includes(second.id);
+  assert.throws(() => reopenItem(first.id), refusedNaming);
+  assert.throws(() => addReply(first.id, 'Sign off'), refusedNaming);
+  assert.equal(reread(first.id).resolution, `superseded by ${second.id}`, 'the stale gate1 stays closed');
 });
 
 test('a refused gate1 supersedes nothing', (t) => {

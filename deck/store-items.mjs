@@ -681,6 +681,7 @@ export function reopenItem(id) {
   // Its words and slice count already live in the ticket it merged into; reopened, they would count twice (QA F2).
   if (item.mergedInto !== undefined) throw new DeckRefusal(`item ${id} is merged into ${item.mergedInto}; reopen that ticket instead`);
   if (item.kind === KIND_STEPS) throw new DeckRefusal(`item ${id} is a ticket's human steps: its Done closed the ticket too, so it is not reopened`);
+  if (item.kind === KIND_GATE1 && /^superseded by itm_\w+$/.test(item.resolution ?? '')) throw new DeckRefusal(`gate1 ${id} is ${item.resolution}; the revised Gate 1 carries the plan`); // spec 5, QA B1
 
   // Pushed again, a Close's words would read as the pilot's (spec 1).
   if (item.resolution !== CLOSED_BY_USER) {
