@@ -79,11 +79,18 @@ test('a timeout and an unknown failure get their codes', (t) => {
 
 test('a refusal before the trace began is unrecorded, and still counted', (t) => {
   const dir = tempDir(t);
-  write(dir, 'handoff-trace.jsonl', [traceBegins(30 * MIN), started(30 * MIN + 2 * SEC)]);
+  write(dir, 'handoff-trace.jsonl', [traceBegins(30 * MIN), started(90 * MIN)]);
   write(dir, 'wrapper.log', [wrapper(30 * MIN - 1 * SEC, REFUSED)]);
   const lines = run(dir);
   assert.equal(reasonsOf(lines), 'C7 reasons unrecorded 1');
   assert.match(lines.find((l) => l.startsWith('C7 ') && !l.startsWith('C7 reasons')), /^C7 1 /);
+});
+
+test('a refusal just before the trace\'s first row, itself a deck start, reads deck starting', (t) => {
+  const dir = tempDir(t);
+  write(dir, 'handoff-trace.jsonl', [started(30 * MIN)]);
+  write(dir, 'wrapper.log', [wrapper(30 * MIN - 1 * SEC, REFUSED), wrapper(20 * MIN, REFUSED)]);
+  assert.equal(reasonsOf(run(dir)), 'C7 reasons deck starting 1, unrecorded 1');
 });
 
 test('with no trace file every refusal is unrecorded and C7 stays counted', (t) => {
