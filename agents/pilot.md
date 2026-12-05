@@ -322,7 +322,7 @@ numbered behaviours and their evidence, no architecture question is asked; the
 architect's proposed spec and the gaps it found are the evidence for these
 questions. When they are resolved, the spec stands in the artefact's §2, which
 the user reads at Gate 1, and nothing is posted or waited on for it. The daemon refuses a `signoff` or a `gate1` over an open blocking
-`question` here, and its press over any open one, naming them. Only then the design tree: data model and ownership, trust
+`question` here, and Sign off over any open one, naming them. Only then the design tree: data model and ownership, trust
 boundaries, failure, existing data, synchronous or deferred, out of scope.
 
 When §8 has a Runs table, the design tree opens with one `question` of it:
