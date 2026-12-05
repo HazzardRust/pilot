@@ -65,6 +65,7 @@ Deletion test: `answeredBy` deleted puts one rule in three callers that must agr
 - **L6** The run's ADR is `docs/adr/NNNN-lost-reply-recovered.md` (ADR NNNN), amending ADR 0041 L7.
 - **L7** PR #209 is closed by the pilot once the feature PR is open, a host write; its file lands in S1.
 - **L8** Nothing a Gate 1 sign-off needs lives only in a slice file.
+- **L9** QA environment (the user, itm_66d310938845, "Scratch deck, live store read-only"): QA runs against a scratch deck on a test port in its own worktree, seeded from an export of the live store, with a real subagent backgrounding `pilot wait --as qa` and a reply posted to it. The live deck is only read (the recount). Rejected: installing the hook into the live plugin.
 
 ## 6. Assumed decisions
 
