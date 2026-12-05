@@ -212,16 +212,13 @@ function stampCleared(repo, now) {
   }
 }
 
-/** Why a turn held this session's posted hand-off (handoff-trace L2, L3): the fixed codes a `held` row may carry. */
-const HELD = Object.freeze(['cooldown', 'closed', 'superseded', 'picked up', 'claimed', 'deck timeout', 'deck refused', 'deck error', 'look threw']);
-
 /**
  * A `turn` that answers none, said in one line (handoff-mod-reasons spec 1), and, for a hand-off this session
  * posted, one `held` trace row keyed by it with the code (handoff-trace L3).
  */
 function noClear(pid, why, held) {
   log(`mod: no clear ${pid} (${why})`);
-  if (held?.item && HELD.includes(held.reason)) step({ step: 'held', kind: HANDOFF_KIND, item: held.item, reason: held.reason });
+  if (held?.item) step({ step: 'held', kind: HANDOFF_KIND, item: held.item, reason: held.reason });
   return none(why);
 }
 

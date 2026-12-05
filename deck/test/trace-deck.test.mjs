@@ -14,7 +14,7 @@ import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
-import { step } from '../../hooks/lib/wrapper-log.js';
+import { step, traceFile } from '../../hooks/lib/wrapper-log.js';
 import { HANDOFF_FAILED, KIND_CREW_HANDOFF, KIND_HANDOFF, KIND_QUESTION, KIND_TICKET } from '../items.mjs';
 import { postItem } from '../store.mjs';
 import { trace } from '../trace.mjs';
@@ -102,6 +102,25 @@ test("the user's press leaves a reason", async (t) => {
   const lines = await traced(handoff.id);
   assert.match(lines[1], new RegExp(` failed handoff item=${handoff.id} reason=stalled before handed$`));
   assert.ok(!lines.join('\n').includes('Resume the run'), 'no body in the trace');
+});
+
+test('a press whose trace will not read still leaves a row', async (t) => {
+  const origin = await deckOnAPort(t);
+  const handoff = postItem({ kind: KIND_HANDOFF, title: 'Handoff: the pilot is past the mark', body: 'Resume the run.', repo: REPO });
+  step({ step: 'posted', kind: KIND_HANDOFF, item: handoff.id });
+  // A directory where the rotation belongs: the read throws EISDIR while the append still lands.
+  fs.mkdirSync(`${traceFile()}.old`);
+
+  const answer = await fetch(`${origin}/reply`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/x-www-form-urlencoded', origin },
+    redirect: 'manual',
+    body: new URLSearchParams({ id: handoff.id, choice: HANDOFF_FAILED }),
+  });
+  fs.rmdirSync(`${traceFile()}.old`);
+  assert.equal(answer.status, 303);
+
+  assert.match((await traced(handoff.id))[1], new RegExp(` failed handoff item=${handoff.id} reason=no trace$`));
 });
 
 test('the deck says what code it runs', async (t) => {

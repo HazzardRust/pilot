@@ -10,7 +10,9 @@ import { pathToFileURL } from 'node:url';
 
 import { bearer } from '../../hooks/lib/deck-secret.js';
 import { startScratch, stopScratch } from '../scratch.mjs';
-import { loopDelayMax, noteToolTime } from '../slow-read.mjs';
+import { loopDelayMax, noteToolTime, startLoopSampler } from '../slow-read.mjs';
+
+startLoopSampler();
 
 // Preloaded into the scratch daemon only: once the test drops `block-loop` in the deck's dir,
 // it says so with `block-started` and holds the daemon's loop for 1.5 s.
@@ -51,6 +53,13 @@ test('a quick read and other tools are not', () => {
   assert.deepEqual(said('deck_read', 20, 5), { logged: false, lines: [] });
   assert.deepEqual(said('deck_read', 1000, 1000), { logged: false, lines: [] });
   assert.deepEqual(said('deck_post', 5000, 5), { logged: false, lines: [] });
+});
+
+test('importing the module starts no timer', async (t) => {
+  // Every `pilot` process imports it through the server; only the daemon samples (F1).
+  const setInterval = t.mock.method(globalThis, 'setInterval');
+  await import(`../slow-read.mjs?import-only=${Date.now()}`);
+  assert.equal(setInterval.mock.callCount(), 0);
 });
 
 test('the loop delay is measured', async () => {
