@@ -510,6 +510,8 @@ async function recordFor(cwd) {
   const saved = function (record) {
     const kept = Object.assign({}, record);
     delete kept.qaComment;
+    // A slice's recorded trailer lines are integrate's to read from run.json, not a session's (evidence-trailers spec 5).
+    delete kept.trailers;
     if (isObject(kept.principles)) {
       kept.principles = Object.assign({}, kept.principles);
       delete kept.principles.report;
