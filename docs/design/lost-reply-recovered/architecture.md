@@ -76,7 +76,7 @@ Deletion test: `answeredBy` deleted puts one rule in three callers that must agr
   Verdict: stands
 - **A3** Line 2 is a PostToolUse lane. Default taken. Trade: an agent that ends its turn with no further tool call is not shown the text; line 1's fallback is the net (5 min + 90 s quiet). Rejected: a line in each crew definition to Read the wait's output file (unenforced; the harness says not to); a SubagentStop block (a second hook surface).
   Verdict: stands
-- **A4** The lane's `deck_read` hands over a reply not yet handed over, as any read by that kind already does (server-tools.mjs:440), so a busy crew agent sees a new reply at its next tool call rather than only at its next wait. Default taken. Trade: a reply can arrive mid-task. Rejected: a read that hands nothing over (needs `server-tools.mjs`, L5).
+- **A4** The lane's `deck_read` hands over a reply not yet handed over, as any read by that kind already does (server-tools.mjs:440), so a busy crew agent sees a new reply at its next tool call rather than only at its next wait. Default taken. Trade: a reply can arrive while the agent is busy with other work. Rejected: a read that hands nothing over (needs `server-tools.mjs`, L5).
   Verdict: stands
 - **A5** The lane reads the deck at most once per agent per 5 s (a stamp per `agent_id`, as `agent-roster.js`). Default taken. Trade: a reply handed over just after a read waits up to 5 s for the next tool call. Rejected: a read on every tool call (the hottest hook path).
   Verdict: stands
