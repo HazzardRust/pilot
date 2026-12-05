@@ -21,11 +21,15 @@
       ],
       "branch": "slice/evidence-trailers-s2",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-evidence-trailers-s2"
+    },
+    {
+      "slice": "evidence-trailers",
+      "state": "refused: checks pending at a1ab4e7: gate (windows-latest); nothing pushed"
     }
   ],
   "findings": [],
-  "next": "Gate2 itm_d244f5ada57d posted on 9b3e920 (#206), checks green, trial clean; awaits the user's Sign off press. On press: spawn pilot-lander with the gate2 id, then Findings reply on its closing report. handoff-trace itm_e70537879f73 parked red on assumed Skip it. Gate1 itm_959d3abf9372 (bypass-opt-in) awaits press.",
-  "updatedAt": "2026-12-05T07:07:16.982Z",
+  "next": "Pin fix 45676186 pushed, checks green at 4567618 (checked by the pilot). Lander spawned on gate2 itm_d244f5ada57d; on its hand-back: read the deck for a pressed gate2, reply Findings on the closing report.",
+  "updatedAt": "2026-12-05T08:18:18.824Z",
   "friction": [
     {
       "agent": "pilot-lander",
@@ -166,6 +170,21 @@
       "kind": "drain",
       "what": "CI red on windows only from an exact-pinned SPAWN_CEILING the feature's own tests exceed by 19; log read and re-pin done in the pilot",
       "size": 2
+    },
+    {
+      "kind": "drain",
+      "what": "landing refused on a run-record-only commit: exact SPAWN_CEILING pin exceeded by 1 on windows with no code change; log read and job re-run in the pilot",
+      "size": 6000
+    },
+    {
+      "agent": "pilot-lander",
+      "what": "press landed on pending checks of the hand-off's run-record commit, then red; lander could only hand back",
+      "evidence": "checks red at a1ab4e7: gate (windows-latest); spawns 13137 over 13136"
+    },
+    {
+      "agent": "implementer fix",
+      "what": "pilot checks --wait started in a backgrounded subshell exited at once with no output; rerun with run_in_background, then about 8 two-minute wait rounds for one CI job",
+      "evidence": "feat/evidence-trailers 4567618, one rerun"
     }
   ],
   "tests": [
