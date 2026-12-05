@@ -10,7 +10,7 @@ import path from 'node:path';
 
 import { tempDeck } from '../testUtils.mjs';
 
-const { registerRun } = await import('../store.mjs');
+const { recordFor, registerRun } = await import('../store.mjs');
 const { nextRecord, recordFields } = await import('../runs.mjs');
 const { callTool, createDeckHttpServer } = await import('../server.mjs');
 const { MAX_SLICE_TRAILERS, MAX_TRAILER_CHARS, trailerRefusal } = await import('../../scripts/trailers.mjs');
@@ -109,6 +109,7 @@ test('through deck_status a bad line is a refused call, and nothing is written',
     name: 'DeckRefusal',
     message: /trailers\.S1\.lines\[0\]/,
   });
+  assert.equal(recordFor(run.repo), null, 'no record written');
 });
 
 test('old records still read, and a seeded record with trailers carries them', () => {
