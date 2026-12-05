@@ -1,0 +1,83 @@
+{
+  "slug": "reports-out-of-start",
+  "feature": "reports-out-of-start",
+  "ticket": "itm_d7512818bb13",
+  "branch": "feat/reports-out-of-start",
+  "base": "hazzardrust-pilot",
+  "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-reports-out-of-start",
+  "artefact": "docs/design/reports-out-of-start/architecture.md",
+  "slices": [
+    {
+      "slice": "S1",
+      "state": "implementing",
+      "branch": "feat/reports-out-of-start-s1",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-reports-out-of-start-s1"
+    },
+    {
+      "slice": "S2",
+      "state": "integrated",
+      "branch": "feat/reports-out-of-start-s2",
+      "worktree": "C:/Users/jrylk/Projects/pilot-reports-out-of-start-s2"
+    }
+  ],
+  "findings": [],
+  "next": "URGENT short path, PR #220. S2 integrating (a0ce5e23, security APPROVE); then pilot checks on its sha. S1 implementer a01821266a8e80e29 in gate; on report: security Verdict, integrate, checks, pilot integrate --trial, own gate2 with Verdict per slice + Gate line. Never take e705, f6c7, a0a4. No wide reads.",
+  "updatedAt": "2026-12-05T15:09:36.897Z",
+  "friction": [
+    {
+      "agent": "architect",
+      "what": "prompt-size pins hard to find",
+      "evidence": "no pin naming pilot.md under scripts/test; it is scripts/measure-prompt.mjs, found only through an old brief.md"
+    },
+    {
+      "agent": "architect",
+      "what": "pilot tickets output is all red ticket bodies in full",
+      "evidence": "30KB for the merge step"
+    },
+    {
+      "agent": "architect",
+      "what": "deck HTTP read needs the secret",
+      "evidence": "/api/items answered 'the deck wants its secret'; measured from transcripts instead"
+    },
+    {
+      "agent": "architect",
+      "what": "store-items.mjs one line from the facades cap",
+      "evidence": "799/800; any slice touching it must move code out first"
+    },
+    {
+      "kind": "drain",
+      "what": "Stop hook repeats 'take itm_e70537879f73' each turn against the user's park",
+      "size": 4
+    },
+    {
+      "kind": "drain",
+      "what": "Stop hook repeated 'take itm_e70537879f73' against the user's park",
+      "size": 6
+    },
+    {
+      "agent": "implementer S2",
+      "what": "pilot.md prompt pin headroom is 2.75 tokens; a wording change took 3 measure rounds",
+      "evidence": "measure-prompt 12830 vs pin 12833"
+    },
+    {
+      "agent": "implementer S2",
+      "what": "pilot worktrees add reported 2 new trees when two slices start together; tree may be untagged",
+      "evidence": "'found 2 new trees, not one; the tree, if added, is untagged'"
+    },
+    {
+      "agent": "implementer S2",
+      "what": "default test reporter prints no greppable pass/fail counts",
+      "evidence": "needed --test-reporter=spec"
+    },
+    {
+      "agent": "implementer S2",
+      "what": "flake: daemon.test.mjs 'a reply on an item older than deck_read shows is still handed to deck_wait'",
+      "evidence": "1 red in selection, green alone"
+    },
+    {
+      "kind": "drain",
+      "what": "bare git worktree list read in the pilot at pickup",
+      "size": 90
+    }
+  ]
+}
