@@ -71,10 +71,15 @@ Deletion test: `answeredBy` deleted puts one rule in three callers that must agr
 
 - **A1** Line 1 is not strengthened: an owner message need not name the seq it answers. Default taken. Trade: an owner message about something else inside the 5-min window still counts as the answer (the real incident's 02:52:54 message); only line 2 covers that. Rejected: an `answers: <seq>` field on `deck_reply`, refused when absent on a thread with an unanswered reply: a public API change for every crew agent. The user accepted line 1 on the earlier rationale (that it recovers the incident); this is what changed. Asked: itm_d7bb3eb1202d.
   Answer: "Keep line 1 as agreed", the default as written. Line 1 stands; the gap (an owner message about something else inside the 5-min window hides a reply from the fallback) is accepted, covered by line 2 and replayed by line 7; "an answer must name its reply" is the rejected path.
+  Verdict: stands — user kept spec line 1 as agreed (itm_d7bb3eb1202d)
 - **A2** A pilot-authored message on a crew thread does not answer its reply. Default taken. Trade: when the pilot really did answer, the fallback hands it the reply again (2 of 32 in the recount). Rejected: counting the pilot too (the 02:49:31 summary would have hidden 4679).
+  Verdict: stands
 - **A3** Line 2 is a PostToolUse lane. Default taken. Trade: an agent that ends its turn with no further tool call is not shown the text; line 1's fallback is the net (5 min + 90 s quiet). Rejected: a line in each crew definition to Read the wait's output file (unenforced; the harness says not to); a SubagentStop block (a second hook surface).
+  Verdict: stands
 - **A4** The lane's `deck_read` hands over a reply not yet handed over, as any read by that kind already does (server-tools.mjs:440), so a busy crew agent sees a new reply at its next tool call rather than only at its next wait. Default taken. Trade: a reply can arrive mid-task. Rejected: a read that hands nothing over (needs `server-tools.mjs`, L5).
+  Verdict: stands
 - **A5** The lane reads the deck at most once per agent per 5 s (a stamp per `agent_id`, as `agent-roster.js`). Default taken. Trade: a reply handed over just after a read waits up to 5 s for the next tool call. Rejected: a read on every tool call (the hottest hook path).
+  Verdict: stands
 - red team: walked line 1 against the stored 4679 sequence, not the report's one-message experiment: QA's 02:52:54 message answers it under the new rule. Became A1 and line 7; line 2 carries the incident.
 - red team: walked S3's first behaviour against `server-tools.mjs:415`: `deck_read` without `limit` returns the newest 20 items, so an older owned thread drops out of the lane's read. S3 passes `open: true` and `limit: 100` (`MAX_READ_LIMIT`, `deck/tools.mjs:74`); a repo with more open items than that is in S3's Misses.
 - red team: S2 alone (no lane) would not have recovered 4679 either: QA never read again after 02:48:56. Kept as its own line because it is the read QA's definition prescribes.
