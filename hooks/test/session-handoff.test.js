@@ -428,6 +428,20 @@ test('the principles report never rides into a session start, only whether the p
   assert.ok(!context.includes('the tools table'));
 });
 
+test('a slice\'s recorded trailer lines never ride into a session start, and next is intact (evidence-trailers spec 5)', async function (t) {
+  scratchHome(t);
+  const stash = item({ title: 'Handoff', body: 'At the mark.' });
+  const trailers = { S1: { at: '48882f8f', lines: ['Evidence: B1 test: the lines survived a restart', 'Reviewed-by: pilot:typescript-reviewer'] } };
+  await deckHolding(t, [stash], Object.assign({}, RECORD, { trailers: trailers }));
+
+  const context = (await lane.run(starting())).payload.hookSpecificOutput.additionalContext;
+
+  const handed = handedRecord(context);
+  assert.deepStrictEqual(handed, Object.assign({}, RECORD, { openThreads: [stash.id] }));
+  assert.strictEqual(handed.next, RECORD.next);
+  assert.ok(!context.includes('the lines survived a restart'));
+});
+
 test('the chat is never one of the open thread ids handed over (S3, spec 6)', async function (t) {
   scratchHome(t);
   const question = item({ kind: 'question', title: 'Which colour?' });

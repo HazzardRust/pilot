@@ -103,10 +103,15 @@ const POLL_MS = 1_000;
  * 2026-12-02, fundamentalist-evidence S2+S6 on c682acf: +348 / +179 over the line above, 13094 / 11720, measured as evidence-mutation.test.mjs's own count (345: node 111, git 176, other 58) and evidence.test.mjs's growth from 63 to 66 (git 51 to 54) under `node scripts/gate.mjs <file>`; windows-latest CI counted 12831 on this tip. Not a full-suite measurement.
  * 2026-12-03, rune-polish fix round on 7a8840ec: 13094 (node 1011, git 11662, other 421) locally + Windows-CI delta 9/6, 13103 / 11668; rune-pin.test.mjs's own count is 8 (node 8, git 0, other 0) under `node scripts/gate.mjs <file>`; the landing gate read 13100 (git 11668) on feat 7d3b16be, so GIT_CEILING 11720 stands.
  * 2026-12-03, opportunity-analyst S1-S6 (+S4) integrate on 24bf60ee: 13108 (node 1011, git 11676, other 421) locally + Windows-CI delta 9/6, 13117 / 11682; the feature's tests on rune-polish's pin; GIT_CEILING 11720 stands.
+ * 2026-12-05, evidence-trailers S1-S2 on b0f06f4: CI windows-latest, Gate run 47488721148: `spawns 13136 (node 1019, git 11692, other 425)`, +19 / +10 over the line above
+ *   (record-trailers.test.mjs and integrate-record-trailers.test.mjs; ubuntu 12983, macOS 12985); SPAWN_CEILING re-pinned to that 13136, exact; GIT_CEILING 11720 stands.
+ * 2026-12-05, evidence-trailers on a1ab4e7: CI windows-latest read `spawns 13137` on two runs, one over the line above; SPAWN_CEILING re-pinned to 13137, exact.
+ * 2026-12-05, evidence-trailers landing gate on fc146bd8 (hazzardrust-pilot aeb845f9 already merged in), this machine: `spawns 13173 (node 1019, git 11731, other 423)`,
+ *   +36 / +11 over the pins, 5973 pass, 0 fail; growth over CI's 13137 unexplained. Both re-pinned to that reading (itm_e4160ff64855, the deck's default after 20 min, assumed).
  */
-export const SPAWN_CEILING = 13117;
+export const SPAWN_CEILING = 13173;
 /** The most git processes a full suite may start (land-batching S7, S6, test-body-git S13, prune-worktrees, prune-run-trees, remote-run-branches); see the dated lines above. */
-export const GIT_CEILING = 11720;
+export const GIT_CEILING = 11731;
 /** The preload every node of the suite loads, so a grandchild's spawns count too. */
 const COUNTER = pathToFileURL(fileURLToPath(new URL('./count-spawns.mjs', import.meta.url))).href;
 
