@@ -179,7 +179,11 @@ const pilotNotice = () => {
       input: { hook_event_name: 'PostToolUse', session_id: 'sess-pilot', cwd, tool_name: 'Bash' },
       runs: [cwd],
       items: [{ id: 'itm_fixture', kind: 'question', title: 'work on the deck', repo: cwd }],
-      files: { '.claude/context-usage-state.json': JSON.stringify({ ctx: 26, session_id: 'sess-pilot' }) },
+      files: {
+        '.claude/context-usage-state.json': JSON.stringify({
+          ctx: 26, session_id: 'sess-pilot', decks: { [cwd]: { ctx: 26, tokens: 260000, session_id: 'sess-pilot' } },
+        }),
+      },
     };
   }).then((out) => /SYSTEM NOTICE: you are at[\s\S]*?Said once\./.exec(out?.hookSpecificOutput?.additionalContext ?? '')?.[0]);
   return printed;
