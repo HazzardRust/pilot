@@ -141,7 +141,7 @@ export const TOOLS = [
     description:
       'Post one item for the human. gate1 needs artefact, sha, locked, slices, sliceCount, branch, ticket; gate2 pr, sha, ' +
       'walkthrough if any. Refused: a signoff or gate1 ' +
-      "over an open question here, a gate2 while its ticket's blocking one is; a ticket off ticket-making's shape. Never post a credential.",
+      "over a blocking question, a gate2 while its ticket's blocking one is; a ticket off ticket-making's shape. Never post a credential.",
     inputSchema: {
       type: 'object',
       properties: {
