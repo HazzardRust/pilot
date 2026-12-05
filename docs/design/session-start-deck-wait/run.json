@@ -9,14 +9,21 @@
   "slices": [
     {
       "slice": "S1",
-      "state": "integrated",
+      "state": "integrated at b602110; checks green; gate2 itm_df84385ac6dd posted",
       "branch": "slice/session-start-deck-wait-s1",
-      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-session-start-deck-wait-s1"
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-session-start-deck-wait-s1",
+      "pr": 213
     }
   ],
-  "findings": [],
-  "next": "S1 pushed at 6256776e, both reviewers approve. Pilot integrating into feat/session-start-deck-wait; then pilot checks <sha7> --wait, then pilot integrate --trial and post gate2 (surface: check gate1 plan) with Verdict and Gate lines.",
-  "updatedAt": "2026-12-05T12:39:44.640Z",
+  "findings": [
+    {
+      "source": "reviewer",
+      "decision": "dropped",
+      "what": "S1 MEDIUM approve — 5 s hook budget can be overrun by a deck listening near 3 s then answering slowly: A2/A4 fix the bound, hooks.json outside the slice; named on gate2 for the user"
+    }
+  ],
+  "next": "gate2 itm_df84385ac6dd (b602110, PR #213, CI green, trial clean) and gate2 itm_26f12b865e17 (gate1-over-plain-questions, tip 00030f2 green, pilot-owned) wait on the user's press; on each press spawn pilot-lander with its id, then Findings: on the report. Yellow lane free: deck_ticket co-pilot the next implementing head. No agent live.",
+  "updatedAt": "2026-12-05T13:00:45.735Z",
   "friction": [
     {
       "kind": "drain",
@@ -91,6 +98,21 @@
       "kind": "drain",
       "what": "a pilot wait left by the previous session timed out into this one under an id this session never started; both outputs read",
       "size": 400
+    },
+    {
+      "kind": "drain",
+      "what": "idle nag and Stop hook fired on the short-path ticket while the pilot waited on CI for its integrated slice; windows gate took 19m47s",
+      "size": 1500
+    },
+    {
+      "kind": "drain",
+      "what": "short-path gate2 refused once: the Verdict line must start the line, 'S1 Verdict:' did not count",
+      "size": 1200
+    },
+    {
+      "kind": "drain",
+      "what": "context guard advised at 230k on a session about 12 tool rounds old; the hand-off notice and agent list are most of it",
+      "size": 1
     }
   ],
   "tests": [
