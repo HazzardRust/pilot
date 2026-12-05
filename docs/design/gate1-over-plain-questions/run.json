@@ -9,7 +9,7 @@
   "slices": [
     {
       "slice": "S1",
-      "state": "pushed 443a2cf",
+      "state": "pushed 9eb789b",
       "branch": "slice/gate1-over-plain-questions-s1",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-gate1-over-plain-questions-s1"
     },
@@ -29,13 +29,13 @@
     },
     {
       "slice": "S4",
-      "state": "pushed 98780fd",
+      "state": "integrated at 462cae1",
       "branch": "slice/gate1-over-plain-questions-s4",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-gate1-over-plain-questions-s4"
     }
   ],
-  "next": "co-pilot: S1 and S4 implementing in parallel lanes from feat b1dd0d49 (no drift: base check in); S2, S3 after S1 integrates.",
-  "updatedAt": "2026-12-05T09:04:09.260Z",
+  "next": "integrate S1 at 9eb789b, then checks, then S2 and S3",
+  "updatedAt": "2026-12-05T09:44:28.164Z",
   "friction": [
     {
       "agent": "architect",
@@ -105,6 +105,12 @@
       "what": "exp-k1 blocking needed a Bar: line and a ticket the slice did not mention",
       "evidence": "question REFUSED a blocking question states its bar; missing: a Bar: line",
       "size": 1
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "slice-scoped selection skipped a deck test outside the slice's files that pinned the rule it replaced; caught only at integrate",
+      "evidence": "deck/test/gate-kinds.test.mjs:114 red at integrate, 5966 pass 1 fail",
+      "size": 2
     }
   ],
   "tests": [
@@ -134,6 +140,33 @@
       "exit": 0,
       "minutes": 1.16,
       "at": "2026-12-05T09:02:34.104Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/gate1-over-plain-questions",
+      "sha": "b1dd0d492dc42e8d8d7d0900b5875abd5e2a7d6b",
+      "scope": "selected 130 of 751 test files since b1dd0d4",
+      "exit": 0,
+      "minutes": 2.78,
+      "at": "2026-12-05T09:05:57.570Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/gate1-over-plain-questions",
+      "sha": "462cae1849c772369bdd1c6ff8bbad5ad7466f70",
+      "scope": "full suite: docs/design/gate1-over-plain-questions/exp-k1.mjs reaches no test",
+      "exit": 1,
+      "minutes": 16.84,
+      "at": "2026-12-05T09:41:57.142Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/gate1-over-plain-questions-s1",
+      "sha": "53619078fa9e648d8331d09e55e84a21a945b81d",
+      "scope": "selected 79 of 752 test files since 462cae1; deferred: docs/design/gate1-over-plain-questions/exp-k1.mjs reaches no test, selection is 55733 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 1,
+      "at": "2026-12-05T09:43:48.757Z"
     }
   ]
 }
