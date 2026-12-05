@@ -1,8 +1,9 @@
 /**
  * C7's reason line (stoppers-reasons S1, L2, L3, L5): each in-window C7 line reads one fixed code, the tally is the
  * window's with rotations, most common first, and no log text reaches stdout. The wrapper.log lines are copied, stamp
- * aside, from a live wrapper.log (2026-11-20..12-02), and the trace row from a live `deck started` row
- * (`deck/daemon.mjs:228`).
+ * aside, from a live wrapper.log (2026-11-20..12-02), and the trace row from a live `deck started` row the daemon
+ * writes at boot; `OTHER` and the `granted` row are typed, since the live logs hold no line of either shape. No deck
+ * is stood up here.
  */
 
 import { test } from 'node:test';

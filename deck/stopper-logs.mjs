@@ -136,7 +136,8 @@ export const BOOT_WINDOW_MS = 5000;
 /**
  * C7's reason for one wrapper.log line, always a literal from this function, never the line's text (L5, ADR 0253):
  * a refusal reads `deck starting` within the boot window before a deck start (the trace's first row may be that
- * start), else `unrecorded` before the trace's first row or with no trace, else `deck refused`; a `TimeoutError` reads `deck timeout`; anything else `deck error`.
+ * start), else `unrecorded` before the trace's first row or with no trace, else `deck refused`, whatever else the
+ * line names; a `TimeoutError` reads `deck timeout`; anything else `deck error`.
  */
 function deckReason(line, at, trace) {
   if (/ECONNREFUSED/.test(line)) {
