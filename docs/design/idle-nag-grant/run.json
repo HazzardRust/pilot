@@ -9,14 +9,15 @@
   "slices": [
     {
       "slice": "S1",
-      "state": "integrated 7e50db67, full suite 5967 pass; CI checks not yet read",
+      "state": "integrated",
       "branch": "slice/idle-nag-grant-s1 (deleted)",
-      "worktree": "removed"
+      "worktree": "removed",
+      "pr": 207
     }
   ],
   "findings": [],
-  "next": "1) pilot checks 7e50db6 --wait; green: integrate --trial, post gate2 (short path, surface false). 2) evidence-trailers gate2 itm_d244f5ada57d pressed, not landed: job 47492439720 re-run on a1ab4e7 (spawn pin +1); green: pilot-lander; red: ask user on pin. 3) idle-nag-wait itm_1ecf818dfd91: architect live, spec accepted, depth q itm_104d2abc9077 open. 4) bypass-opt-in queued yellow.",
-  "updatedAt": "2026-12-05T07:28:44.193Z",
+  "next": "1) gate2 itm_fb0dcfab361b up at 7e50db6; on press: pilot-lander. 2) evidence-trailers gate2 itm_d244f5ada57d: Windows red twice a1ab4e7 (spawns 13137 vs pin 13136); pin q itm_954ce67e4da4 open. 3) idle-nag-wait: architect af27edab5fba7d8d7 live, cut a51bd763, forks assumed, A1-A3 open, verdicts all stand. 4) bypass-opt-in itm_c8f5b0798091 granted, NO co-pilot yet: spawn it (3 slices).",
+  "updatedAt": "2026-12-05T07:43:29.706Z",
   "friction": [
     {
       "agent": "architect",
@@ -62,6 +63,21 @@
       "agent": "pilot-architect",
       "what": "integrate.mjs runTests uses spawnSync, blocking the event loop, so no periodic heartbeat can run during a gate",
       "evidence": "scripts/integrate.mjs:171"
+    },
+    {
+      "kind": "drain",
+      "what": "idle nag + stop hook fired 4 times on a ticket waiting on CI; release and re-grant to quiet it",
+      "size": 8000
+    },
+    {
+      "kind": "drain",
+      "what": "hand-off notice called the short-path grant a live co-pilot and the live architect owed",
+      "size": 6000
+    },
+    {
+      "kind": "drain",
+      "what": "broad grep of the failed CI log read in the pilot",
+      "size": 5000
     }
   ],
   "tests": [
