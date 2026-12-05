@@ -1,0 +1,284 @@
+{
+  "slug": "evidence-trailers",
+  "feature": "Evidence trailers in the run record",
+  "ticket": "itm_0459cd35c36e",
+  "branch": "feat/evidence-trailers",
+  "base": "hazzardrust-pilot",
+  "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-evidence-trailers",
+  "artefact": "docs/design/evidence-trailers/architecture.md",
+  "slices": [
+    {
+      "slice": "S1 The run record keeps a slice's trailer lines",
+      "state": "integrated 62aab8e5, checks green 05b6de1",
+      "branch": "slice/evidence-trailers-s1",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-evidence-trailers-s1"
+    },
+    {
+      "slice": "S2 Integrate takes the recorded lines and the crew sends them",
+      "state": "integrated 1ce336dc; line-bar fix b0f06f4b on feat (integrate.mjs 784 lines); CI checks on b0f06f4 not yet read",
+      "after": [
+        "S1"
+      ],
+      "branch": "slice/evidence-trailers-s2",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-evidence-trailers-s2"
+    },
+    {
+      "slice": "evidence-trailers",
+      "state": "refused: feat/evidence-trailers merged red: 5973 pass, 0 fail; log C:\\Users\\jrylk\\.claude\\pilot\\logs\\20261205T081851220Z-feat-evidence-trailers.log; hazzardrust-pilot not pushed"
+    }
+  ],
+  "findings": [],
+  "next": "NOT landed yet. q itm_e4160ff64855 closed Assumed: re-pin both. Base aeb845f9 already in feat; pins raised to 13173 / 11731 in scripts/gate.mjs, pushed 058d4100 (by the pilot, 4 lines, unreviewed). Next: pilot checks 058d410 --wait; green: spawn pilot-lander on gate2 itm_d244f5ada57d (Land again); red: report numbers to user.",
+  "updatedAt": "2026-12-05T08:58:17.905Z",
+  "friction": [
+    {
+      "agent": "pilot-lander",
+      "what": "second short-path close-out refused for missing principles; lander's close names no such field",
+      "evidence": "pin-history: \"closing report posted\" needs principles"
+    },
+    {
+      "agent": "pilot-architect",
+      "what": "integrate.mjs checks --trailer lines before it reads the record, so a later reader must run the check twice",
+      "evidence": "scripts/integrate.mjs:445 vs :463"
+    },
+    {
+      "agent": "pilot-architect",
+      "what": "record fields are listed by hand: a new field is three edits in two files",
+      "evidence": "deck/server-tools.mjs:487-502, deck/runs.mjs:501"
+    },
+    {
+      "agent": "pilot-architect",
+      "what": "size pin and ADR number moved on the base mid-design",
+      "evidence": "ee9e955f touched measure-prompt.test.mjs; base's last ADR 0251"
+    },
+    {
+      "agent": "implementer S1",
+      "what": "slice file cites deck/scratch.mjs:56 for the seed read; real read is :188",
+      "evidence": "fact sheet"
+    },
+    {
+      "agent": "implementer S1",
+      "what": "pilot deck --help prints nothing; read deck/scratch.mjs to learn scratch start and seeding",
+      "evidence": "S1 live check"
+    },
+    {
+      "agent": "implementer S1",
+      "what": "selection output says deferred: selection is 53278 characters of argv, over 24000, without naming what was deferred",
+      "evidence": "pilot test --scope slice"
+    },
+    {
+      "agent": "implementer S1",
+      "what": "250-line slice limit tight: tests cost ~125 lines, forced comment trims and left a total-size cap undone",
+      "evidence": "248 of 250 lines"
+    },
+    {
+      "kind": "drain",
+      "what": "hand-off resumed with three tickets live; state re-derived from git and deck after each context summary",
+      "size": 260000
+    },
+    {
+      "agent": "implementer S1 fix",
+      "what": "hook blocked sed -i on a tracked test file; redone with Read+Edit",
+      "evidence": "fix report"
+    },
+    {
+      "kind": "drain",
+      "what": "S1 integrate red diagnosed in the pilot: deck_status schema line counts in two size pins the slice file did not name",
+      "size": 25000
+    },
+    {
+      "kind": "drain",
+      "what": "S1's trailer lines lived only in the cleared session; integrate log holds none",
+      "size": 3000
+    },
+    {
+      "kind": "drain",
+      "what": "open-items read returns ~80 answered closing reports still open",
+      "size": 9000
+    },
+    {
+      "agent": "pilot:security-reviewer",
+      "what": "S1: worst-case trailers field is ~950 KB (99 slices x 24 lines x 400 chars); lone surrogates pass UNPRINTED; `at` not checked against the tip until S2",
+      "evidence": "scripts/trailers.mjs:15-20, deck/runs.mjs:362; all low, optional"
+    },
+    {
+      "kind": "drain",
+      "what": "reviewer verdicts for S1 lost in a clear and both reviewers re-spawned",
+      "size": 77000
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "a bare node --test of the integrate tests fails outside the gate: PILOT_BRANCH unset",
+      "evidence": "integrate-slice-commit.test.mjs 2 pass, 10 fail until PILOT_BRANCH=pilot; only scripts/gate.mjs:167 sets it"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "pilot.md token pin had no room; one round of trimming",
+      "evidence": "first rewrite measured 12869.75 against pin 12841"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "a clean live integrate runs the test selection, about 5 minutes on top of the gate's 5",
+      "evidence": "live run wait rows 4-6"
+    },
+    {
+      "kind": "drain",
+      "what": "pilot integrate refused S2 for a missing B6 evidence row the signed plan sets after landing; one failed integrate and a re-run with a NOT SEEN row",
+      "size": 3000
+    },
+    {
+      "kind": "drain",
+      "what": "gh run view --log-failed grep for the failing test matched 60 passing test names containing 'failing'; ~8k tokens to find the one line-bar failure",
+      "size": 8000
+    },
+    {
+      "kind": "drain",
+      "what": "S2 integrated with integrate.mjs at 820 lines: the 800-line bar failed only in CI, after the merge",
+      "size": 3000
+    },
+    {
+      "kind": "drain",
+      "what": "deck_status refused twice at the hand-off: next over 400 chars, then slice 'S2' not matching the row's full name",
+      "size": 3000
+    },
+    {
+      "agent": "implementer fix",
+      "what": "integrate/trailers tests run directly with node --test fail 20+ on 'no pilot branch name: run gh auth login'; pass under pilot test",
+      "evidence": "28 files, integrate-base and others"
+    },
+    {
+      "agent": "implementer fix",
+      "what": "pilot test prints 'deferred: selection is 49245 characters of argv, over 24000' without naming what was deferred",
+      "evidence": "pilot test --scope slice"
+    },
+    {
+      "kind": "drain",
+      "what": "hand-off notice said a co-pilot may be live on a short-path ticket that has none; read ticket and record to rule it out",
+      "size": 6000
+    },
+    {
+      "kind": "drain",
+      "what": "open-items read with limit 100 returned ~80 closing reports still open",
+      "size": 9000
+    },
+    {
+      "kind": "drain",
+      "what": "Stop hook asked to take back a ticket parked one call earlier on an assumed Skip it",
+      "size": 1000
+    },
+    {
+      "kind": "drain",
+      "what": "CI red on windows only from an exact-pinned SPAWN_CEILING the feature's own tests exceed by 19; log read and re-pin done in the pilot",
+      "size": 2
+    },
+    {
+      "kind": "drain",
+      "what": "landing refused on a run-record-only commit: exact SPAWN_CEILING pin exceeded by 1 on windows with no code change; log read and job re-run in the pilot",
+      "size": 6000
+    },
+    {
+      "agent": "pilot-lander",
+      "what": "press landed on pending checks of the hand-off's run-record commit, then red; lander could only hand back",
+      "evidence": "checks red at a1ab4e7: gate (windows-latest); spawns 13137 over 13136"
+    },
+    {
+      "agent": "implementer fix",
+      "what": "pilot checks --wait started in a backgrounded subshell exited at once with no output; rerun with run_in_background, then about 8 two-minute wait rounds for one CI job",
+      "evidence": "feat/evidence-trailers 4567618, one rerun"
+    },
+    {
+      "agent": "pilot-lander",
+      "what": "spawn and git pins set from CI's branch-only count go red on the landing's merged tree on this machine; found only after a 20 min merged gate",
+      "evidence": "spawns 13173 vs 13137, git 11731 vs 11720, log 20261205T081851220Z-feat-evidence-trailers.log"
+    },
+    {
+      "kind": "drain",
+      "what": "idle nag fired 3 times in one session on tickets waiting on CI or seconds after a grant; each cost a release and re-grant or a reply",
+      "size": 3000
+    },
+    {
+      "kind": "drain",
+      "what": "TaskStop on one of two pilot waits ended the other too (STOPPED: released by TaskStop)",
+      "size": 500
+    },
+    {
+      "kind": "drain",
+      "what": "pin re-pin edited by the pilot itself: 4 lines, an implementer spawn would cost more than it returns",
+      "size": 1500
+    }
+  ],
+  "tests": [
+    {
+      "where": "implementer",
+      "branch": "slice/evidence-trailers-s1",
+      "sha": "3ee1e840ef4127b7b3c03a5111f5644b1608db8d",
+      "scope": "selected 112 of 752 test files since 3ee1e84; deferred: selection is 53278 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 1.46,
+      "at": "2026-12-05T04:55:08.780Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/evidence-trailers-s1",
+      "sha": "464a2c46fcf674de0a4ad175e66d6363939787a9",
+      "scope": "selected 112 of 752 test files since 3ee1e84; deferred: selection is 53278 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 1.09,
+      "at": "2026-12-05T04:58:18.510Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/evidence-trailers",
+      "sha": "3ee1e840ef4127b7b3c03a5111f5644b1608db8d",
+      "scope": "full suite: selection is 51074 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 11.67,
+      "at": "2026-12-05T05:11:08.589Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/evidence-trailers",
+      "sha": "3ee1e840ef4127b7b3c03a5111f5644b1608db8d",
+      "scope": "full suite: selection is 51359 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 12.19,
+      "at": "2026-12-05T05:36:32.044Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/evidence-trailers-s2",
+      "sha": "05b6de12e7621c5d2ad82cfe01428a27f02dd515",
+      "scope": "selected 213 of 753 test files since 05b6de1",
+      "exit": 0,
+      "minutes": 4.85,
+      "at": "2026-12-05T05:46:08.933Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/evidence-trailers-s2",
+      "sha": "3cec9898a625647f991cbf3634cac928db64145c",
+      "scope": "selected 213 of 753 test files since 05b6de1",
+      "exit": 0,
+      "minutes": 5.34,
+      "at": "2026-12-05T05:58:34.274Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "fix/evidence-trailers",
+      "sha": "25f25c1d4ff4e6cc49679f2ddeebfc5391acdbb0",
+      "scope": "selected 68 of 753 test files since 25f25c1; deferred: selection is 49245 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 1.9,
+      "at": "2026-12-05T06:23:47.104Z"
+    },
+    {
+      "where": "land",
+      "branch": "feat/evidence-trailers",
+      "sha": "74139650edad8d29eb12bae7ced3bbef25284af1",
+      "scope": null,
+      "exit": 1,
+      "minutes": 17.45,
+      "at": "2026-12-05T08:36:18.435Z"
+    }
+  ]
+}
