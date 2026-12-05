@@ -1,0 +1,119 @@
+{
+  "slug": "stoppers-reasons",
+  "feature": "stoppers reasons",
+  "ticket": "itm_8a5dbccb5efc",
+  "branch": "feat/stoppers-reasons",
+  "base": "hazzardrust-pilot",
+  "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-stoppers-reasons",
+  "artefact": "docs/design/stoppers-reasons/architecture.md",
+  "slices": [
+    {
+      "slice": "S1 C7 reason line",
+      "state": "integrated",
+      "branch": "slice/stoppers-reasons-s1",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-stoppers-reasons-s1"
+    },
+    {
+      "slice": "S2 C6 letgo/failed split",
+      "state": "planned",
+      "after": [
+        "S1 C7 reason line"
+      ]
+    }
+  ],
+  "next": "Short path. S1 pushed dbcd5da4, both reviewers APPROVE; pilot integrate into feat/stoppers-reasons running, then pilot checks <sha7> --wait. S2 (sonnet) only after handoff-trace lands: merge base in first; S2 must gate C6 reason on REASON and add a marker test through C6 (security LOW); state in S2.md that deck starting is checked before unrecorded. Then own gate2 via pilot integrate --trial.",
+  "updatedAt": "2026-12-05T13:11:49.499Z",
+  "friction": [
+    {
+      "agent": "architect",
+      "what": "Ticket evidence from handoff-trace architect's C7 claim not backed by live data (counted lane/mod pairs without checking the gap)",
+      "evidence": "live probe: 10 deck starting, not 25 of 37"
+    },
+    {
+      "agent": "architect",
+      "what": "REASON exists only on unlanded feat/handoff-trace, forcing C7-first slice order",
+      "evidence": "hooks/lib/wrapper-log.js on feat/handoff-trace only"
+    },
+    {
+      "agent": "problem-analyst",
+      "what": "`pilot deck --help` prints no help; it opens or focuses the live deck",
+      "evidence": "output: The deck is up at http://127.0.0.1:4321 / open ...pilot-deck-*.exe"
+    },
+    {
+      "agent": "problem-analyst",
+      "what": "`pilot deck --scratch` puts its store in %TEMP%\\pilot-scratch-*, and /api/view needs that dir's Bearer secret",
+      "evidence": "first curl: {\"error\":\"the deck wants its secret...\"}"
+    },
+    {
+      "agent": "problem-analyst",
+      "what": "Rune test build from a cold target is the main cost of any Rune experiment",
+      "evidence": "Finished `test` profile in 4m 51s"
+    },
+    {
+      "agent": "problem-analyst",
+      "what": "`pilot worktrees remove` refuses a tree with a probe file left in it",
+      "evidence": "kept dirty; probe backed out by hand"
+    },
+    {
+      "agent": "architect",
+      "what": "A hook blocks `sed -i` on tracked files",
+      "evidence": "one retry with Edit"
+    },
+    {
+      "agent": "architect",
+      "what": "Architect handed back before the pilot's verdict lines arrived, leaving gate1 unposted",
+      "evidence": "hand-back at 3c5a6392, nothing pushed"
+    },
+    {
+      "kind": "drain",
+      "what": "ticket-making skill read whole; analyst ticket body with logbook read in the pilot",
+      "size": 6000
+    },
+    {
+      "agent": "architect",
+      "what": "Design worktree had no node_modules, so the first pilot test run stopped",
+      "evidence": "node_modules missing; npm ci --ignore-scripts, rerun 1258 pass"
+    },
+    {
+      "agent": "architect",
+      "what": "deck_status refused the 41-character feature name and an S1 row beside the existing named row",
+      "evidence": "tab carries 'stoppers reasons'; row updated in place"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "open.test.mjs guard matches the text daemon.mjs anywhere in a deck test file, comments included; a provenance comment cost one full gate rerun",
+      "evidence": "S1 report: run 1 972 pass 1 fail, log 20261205T130509325Z-test-implementer.log",
+      "size": 2
+    },
+    {
+      "kind": "drain",
+      "what": "deck-written idle and worktree-removal notes arrive as landings to answer on tickets with no gate2",
+      "size": 2
+    },
+    {
+      "kind": "drain",
+      "what": "a pilot wait from the previous session exited into this one; its output read",
+      "size": 1
+    }
+  ],
+  "tests": [
+    {
+      "where": "implementer",
+      "branch": "slice/stoppers-reasons-s1",
+      "sha": "fe61d67ebce2669f6caaf4066b8d08502608a7a0",
+      "scope": "selected 94 of 752 test files since 6b53c42",
+      "exit": 1,
+      "minutes": 2.54,
+      "at": "2026-12-05T13:07:41.496Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/stoppers-reasons-s1",
+      "sha": "dbcd5da4f9189088741b383a8c9baeaf89849920",
+      "scope": "selected 94 of 752 test files since 6b53c42",
+      "exit": 0,
+      "minutes": 2.5,
+      "at": "2026-12-05T13:10:48.304Z"
+    }
+  ]
+}
