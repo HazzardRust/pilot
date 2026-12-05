@@ -109,10 +109,13 @@ const POLL_MS = 1_000;
  * 2026-12-05, evidence-trailers landing gate on fc146bd8 (hazzardrust-pilot aeb845f9 already merged in), this machine: `spawns 13173 (node 1019, git 11731, other 423)`,
  *   +36 / +11 over the pins, 5973 pass, 0 fail; growth over CI's 13137 unexplained. Both re-pinned to that reading (itm_e4160ff64855, the deck's default after 20 min, assumed).
  * 2026-12-05, gate1-over-plain-questions S3 on 74363ed7: `spawns 13176 (node 1019, git 11734, other 423)` at integrate, +3 / +3 over the line above; gate1-supersede.test.mjs and ticket-state.test.mjs each measure 0 under `node scripts/gate.mjs <file>`, so the +3 git is not theirs and is unattributed; both re-pinned to that reading, exact.
+ * 2026-12-06, land-again-kept S1 fix (hazzardrust-pilot c6f33380 merged in), this machine: `spawns 13283 (node 1019, git 11840, other 424)`, 5999 pass, 0 fail,
+ *   +107 / +106 over the line above; land-checks-record.test.mjs is the slice's, 110 (node 0, git 109, other 1) under `node scripts/gate.mjs <file>` once
+ *   its fixture became one fast-import (196 before); checks.test.mjs's additions are 0; the -3 / -3 left is unattributed. Both re-pinned to that reading, exact.
  */
-export const SPAWN_CEILING = 13176;
+export const SPAWN_CEILING = 13283;
 /** The most git processes a full suite may start (land-batching S7, S6, test-body-git S13, prune-worktrees, prune-run-trees, remote-run-branches); see the dated lines above. */
-export const GIT_CEILING = 11734;
+export const GIT_CEILING = 11840;
 /** The preload every node of the suite loads, so a grandchild's spawns count too. */
 const COUNTER = pathToFileURL(fileURLToPath(new URL('./count-spawns.mjs', import.meta.url))).href;
 

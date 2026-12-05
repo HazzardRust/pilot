@@ -27,31 +27,41 @@ const checksBySha = (runs, rest = () => assert.fail('no other gh call')) => (arg
 };
 
 /**
- * A scratch repository built through git's plumbing, so a symlink, an executable bit and a submodule entry are the same
- * on every OS: `commit(parent, edits)` writes a commit on `parent` whose tree takes each `[path, mode, text]` edit,
- * a null mode deleting the path.
+ * A scratch repository written by one `git fast-import`, so a symlink, an executable bit and a submodule entry are the
+ * same on every OS and the fixture costs two processes: `commit(parent, edits)` queues a commit on `parent` whose tree
+ * takes each `[path, mode, text]` edit, a null mode deleting the path, and returns its mark; `build()` imports the
+ * queue and returns the mark-to-sha lookup.
  */
 function scratch(t) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'land-checks-record-'));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
-  const env = { ...process.env, GIT_INDEX_FILE: path.join(dir, 'index.scratch'), GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@t', GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't@t' };
-  const run = (args, input) => execFileSync('git', args, { cwd: dir, env, input, encoding: 'utf8', stdio: ['pipe', 'pipe', 'pipe'] }).trim();
+  const run = (args, input) => execFileSync('git', args, { cwd: dir, input, encoding: 'utf8', stdio: ['pipe', 'pipe', 'pipe'] }).trim();
   run(['init', '-q', '.']);
+  const stream = [];
+  let commits = 0;
   const commit = (parent, edits) => {
-    if (parent === null) run(['read-tree', '--empty']);
-    else run(['read-tree', parent]);
+    const mark = `:${(commits += 1)}`;
+    stream.push(`commit refs/heads/c${commits}`, `mark ${mark}`, 'committer t <t@t> 0 +0000', 'data 1', 'c');
+    if (parent !== null) stream.push(`from ${parent}`);
     for (const [file, mode, text] of edits) {
-      if (mode === null) run(['update-index', '--force-remove', file]);
-      else run(['update-index', '--add', '--cacheinfo', `${mode},${mode === '160000' ? text : run(['hash-object', '-w', '--stdin'], text)},${file}`]);
+      if (mode === null) stream.push(`D ${file}`);
+      else if (mode === '160000') stream.push(`M ${mode} ${text} ${file}`);
+      else stream.push(`M ${mode} inline ${file}`, `data ${Buffer.byteLength(text)}`, text);
     }
-    const tree = run(['write-tree']);
-    return run(['commit-tree', tree, ...(parent === null ? [] : ['-p', parent]), '-m', 'c'], '');
+    stream.push('');
+    return mark;
   };
-  return { commit, git: (args) => run(args) };
+  const build = () => {
+    const marks = path.join(dir, 'marks');
+    run(['fast-import', '--quiet', `--export-marks=${marks}`], `${stream.join('\n')}\n`);
+    const shas = new Map(fs.readFileSync(marks, 'utf8').trim().split('\n').map((line) => line.split(' ')));
+    return (mark) => shas.get(mark) ?? assert.fail(`no commit at ${mark}`);
+  };
+  return { commit, build, git: (args) => run(args) };
 }
 
 test('anything else past the checked commit refuses', (t) => {
-  const { commit, git: gitOf } = scratch(t);
+  const { commit, build, git: gitOf } = scratch(t);
   const root = commit(null, [['a.txt', '100644', 'a\n'], ['.github/workflows/gate.yml', '100644', 'on: push\n'], [RECORD, '100644', '{}\n'], ['notes.json', '100644', '{"moved":true}\n']]);
   const record = (parent, text = '{"next":"land"}\n') => commit(parent, [[RECORD, '100644', text]]);
   const noRecord = commit(root, [[RECORD, null]]);
@@ -69,8 +79,11 @@ test('anything else past the checked commit refuses', (t) => {
     ['C pending', root, record(root), { c: [PENDING_RUN] }, false],
     ['C none', root, record(record(root, '{"a":1}\n')), {}, false],
   ];
+  const landsMark = record(record(root, '{"a":1}\n'));
+  const at = build();
   const said = [];
-  for (const [name, c, tip, { tip: atTip = [], c: atC = [GREEN_RUN] }, treeRefuses] of rows) {
+  for (const [name, cMark, tipMark, { tip: atTip = [], c: atC = [GREEN_RUN] }, treeRefuses] of rows) {
+    const [c, tip] = [at(cMark), at(tipMark)];
     // C none: no ancestor holds a check run at all.
     const runs = name === 'C none' ? {} : { [c]: atC, [tip]: atTip };
     const host = githubHost(checksBySha(runs));
@@ -82,10 +95,10 @@ test('anything else past the checked commit refuses', (t) => {
   assert.equal(said.length, 11);
   t.diagnostic(said.join('\n'));
 
-  const lands = record(record(root, '{"a":1}\n'));
-  assert.equal(runRecordOnly(gitOf, root, lands, 'kept'), true, 'two record commits over C are record-only');
-  assert.equal(runRecordOnly(gitOf, root, lands, '../kept'), false, 'a slug that leaves docs/design is no slug');
-  assert.deepEqual(checkedTip({ host: githubHost(checksBySha({ [root]: [GREEN_RUN] })), git: gitOf, sha: lands, slug: 'kept' }), { ok: true, sha: root, line: `checks green at ${root.slice(0, 7)} (run record to ${lands.slice(0, 7)})` });
+  const [checked, lands] = [at(root), at(landsMark)];
+  assert.equal(runRecordOnly(gitOf, checked, lands, 'kept'), true, 'two record commits over C are record-only');
+  assert.equal(runRecordOnly(gitOf, checked, lands, '../kept'), false, 'a slug that leaves docs/design is no slug');
+  assert.deepEqual(checkedTip({ host: githubHost(checksBySha({ [checked]: [GREEN_RUN] })), git: gitOf, sha: lands, slug: 'kept' }), { ok: true, sha: checked, line: `checks green at ${checked.slice(0, 7)} (run record to ${lands.slice(0, 7)})` });
 });
 
 test('a record-only tip lands', (t) => {
