@@ -1,0 +1,537 @@
+{
+  "slug": "gate1-over-plain-questions",
+  "feature": "gate1 over plain questions",
+  "ticket": "itm_7024e9e9c188",
+  "branch": "feat/gate1-over-plain-questions",
+  "base": "hazzardrust-pilot",
+  "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-gate1-over-plain-questions",
+  "qa": {
+    "branch": "qa/gate1-over-plain-questions",
+    "worktree": "C:\\Users\\jrylk\\Projects\\pilot-qa-g1opq",
+    "url": "http://127.0.0.1:64524",
+    "dir": "C:\\Users\\jrylk\\AppData\\Local\\Temp\\pilot-scratch-aexz5q",
+    "pid": 5588,
+    "command": "pilot deck --scratch --seed-run docs/design/gate1-over-plain-questions/run.json"
+  },
+  "artefact": "docs/design/gate1-over-plain-questions/architecture.md",
+  "slices": [
+    {
+      "slice": "S1",
+      "state": "integrated at ae49c42",
+      "branch": "slice/gate1-over-plain-questions-s1",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-gate1-over-plain-questions-s1"
+    },
+    {
+      "slice": "S2",
+      "state": "integrated at 6e8bf23",
+      "after": [
+        "S1"
+      ],
+      "branch": "slice/gate1-over-plain-questions-s2"
+    },
+    {
+      "slice": "S3",
+      "state": "integrated at f43f322",
+      "after": [
+        "S1"
+      ],
+      "branch": "slice/gate1-over-plain-questions-s3"
+    },
+    {
+      "slice": "S4",
+      "state": "integrated at 462cae1",
+      "branch": "slice/gate1-over-plain-questions-s4",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-gate1-over-plain-questions-s4"
+    },
+    {
+      "slice": "principles",
+      "state": "fixed at 91acaec (F4 reverted by S5)",
+      "after": [
+        "S1",
+        "S2",
+        "S3",
+        "S4"
+      ]
+    },
+    {
+      "slice": "S5 glossary pin",
+      "state": "integrated at e5deb65",
+      "after": [
+        "principles"
+      ],
+      "branch": "slice/gate1-over-plain-questions-s5"
+    },
+    {
+      "slice": "QA",
+      "state": "gate2 itm_26f12b865e17 posted at 1688445; B1 B2 N1 fixed; checks green; full suite 5986/0",
+      "after": [
+        "principles",
+        "S5 glossary pin"
+      ]
+    }
+  ],
+  "findings": [
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "F1 revised-gate1 hand-off has no owner or order (pilot.md:385 vs pilot-architect.md:168,170); route as Re-cut, question closes after the revised gate1 is up",
+      "fixed": "91acaec4"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "F2 inline olderGate1s at its one caller, store-items.mjs:179; drop export and helper-only tests (-11)",
+      "fixed": "91acaec4"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "F3 twin-refusal exemption (store-items.mjs:241) supersedes a gate1 with a pressed Sign off; keep the refusal for a pressed gate1, record in S3.md",
+      "fixed": "91acaec4"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "F4 GLOSSARY.md lacks 'plain question' and 'press set' (+4)",
+      "notFixed": "added at 91acaec4, it broke the glossary count pin (CI red); a check's fix may not edit its test, so S5 (e5deb652) removed the two terms; a follow-up adds them with the pin in one commit"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "N1 redundant gated-kinds guard render-parts.mjs:273 (-1)",
+      "fixed": "91acaec4"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "dropped",
+      "what": "N2 ADR lacks S3's Misses note: moot once F3 is taken"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "dropped",
+      "what": "N3 spawn and git pins +3/+3 unattributed: base drift, recorded in gate.mjs"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "dropped",
+      "what": "deck-enforced M2 (refuse a gate1 press while a press-set question has a user message newer than the gate1's postedAt): moves L3, sent to main as the user's decision (itm_d1e795d95320)"
+    },
+    {
+      "source": "qa",
+      "decision": "kept",
+      "what": "B1 Reopen on a superseded gate1 makes it signable; signed close sets plan.gate1 to the stale one while the revised one is open (A1 miss)",
+      "fixed": "1688445c"
+    },
+    {
+      "source": "qa",
+      "decision": "kept",
+      "what": "B2 signoff thread page draws no Waits on (render-parts.mjs:424); home card does",
+      "fixed": "1688445c"
+    },
+    {
+      "source": "qa",
+      "decision": "kept",
+      "what": "QA N1 settled gate1 cards still draw Waits on; kept only as one condition",
+      "fixed": "1688445c"
+    },
+    {
+      "source": "qa",
+      "decision": "dropped",
+      "what": "QA N2 refusal wording after the user answered: names the open ids; the pilot's close is the documented path"
+    }
+  ],
+  "next": "Ticket green; gate2 itm_26f12b865e17 posted at 1688445c waits on user's press. Hand-off pushed a merge + run-record commit over 1688445: run pilot checks on the new tip before any landing. L3 q closed by deck Assumed: Keep L3, prose fix. Co-pilot lane free: deck_ticket co-pilot itm_3868ba78afa0 (short path, 1 slice, feat/session-start-deck-wait at 8e9e4bd), spawn its pilot-implementer.",
+  "updatedAt": "2026-12-05T12:29:58.219Z",
+  "friction": [
+    {
+      "agent": "architect",
+      "what": "Prompt-size pins full for pilot and architect; deck_post tool text counts against both, so any added word needs a removal or a pin raise",
+      "evidence": "pilot 12805.75 and architect 10885.75, each at its pin"
+    },
+    {
+      "agent": "architect",
+      "what": "800-line limit on deck files nearly reached, so a new rule needs a new module",
+      "evidence": "store-core.mjs 0 lines spare, items.mjs 1, store-items.mjs 4"
+    },
+    {
+      "agent": "architect",
+      "what": "notes.md held a wrong claim that recordVerdicts refuses over open questions",
+      "evidence": "store-tickets.mjs:318 checks no open questions"
+    },
+    {
+      "agent": "architect",
+      "what": "A timer-default close reads as a user answer in pilot wait output",
+      "evidence": "pilot wait printed REPLY \"Supersede\" for the 20-minute default close of itm_876cb726d2a8; only deck_resolve's refusal showed it was the timer"
+    },
+    {
+      "agent": "architect",
+      "what": "Hand-back forced before the pilot's queued verdict message was delivered",
+      "evidence": "gate1 not posted; verdict SendMessage queued at hand-back"
+    },
+    {
+      "kind": "drain",
+      "what": "open-thread list read on the first turn returned 100 items, mostly closing reports left open",
+      "size": 100
+    },
+    {
+      "kind": "drain",
+      "what": "ticket itm_7024e9e9c188 read with its full analyst logbook in the body",
+      "size": 40
+    },
+    {
+      "kind": "drain",
+      "what": "store-wide notice itm_2fe0de959255 has no repo, so deck_read refused it and the store file was grepped instead",
+      "size": 3
+    },
+    {
+      "kind": "drain",
+      "what": "pilot wait printed a stale 'yellow lane empty, released' line taken before the co-pilot grant",
+      "size": 1
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "sed -i on a tracked file blocked by a hook; redone with Edit",
+      "evidence": "S4 report: one extra call",
+      "size": 1
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "pilot.md and pilot-architect.md at 0 token headroom; each added word paid by a cut",
+      "evidence": "S4 report: three measure rounds, pins 12805.75 and 10885.75",
+      "size": 3
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "slice adding a deck/*.mjs did not own the deck/README.md row; cost one red gate run",
+      "evidence": "scripts/test/deck-readme.test.mjs 'every deck module is listed'; same row in 8 earlier run records",
+      "size": 1
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "exp-k1 blocking needed a Bar: line and a ticket the slice did not mention",
+      "evidence": "question REFUSED a blocking question states its bar; missing: a Bar: line",
+      "size": 1
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "slice-scoped selection skipped a deck test outside the slice's files that pinned the rule it replaced; caught only at integrate",
+      "evidence": "deck/test/gate-kinds.test.mjs:114 red at integrate, 5966 pass 1 fail",
+      "size": 2
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "new worktree has no node_modules; first pilot test failed 'node_modules missing: run npm ci'",
+      "evidence": "S2 report",
+      "size": 1
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "deck/testUtils.mjs redirects the store to a fake home and clears PILOT_DECK_DIR at import; a seed script silently wrote to the wrong store",
+      "evidence": "S2 report: storeFile() copied into scratch dir to fix",
+      "size": 2
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "pilot worktrees add printed 'found 2 new trees, not one; the tree, if added, is untagged'",
+      "evidence": "S2 report",
+      "size": 1
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "S3 Files owned missed the one-open-gate-per-ticket twin refusal in ticketNamedBy; gate1 had to be exempted, one red cycle",
+      "evidence": "deck/test/ticket-state.test.mjs twin-gate test; docs/design/crew-refusals/run.json:89",
+      "size": 2
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "deck/test/gate1-lineage.test.mjs red locally without gh auth or git config pilot.branch",
+      "evidence": "lineage.mjs:33 namedBase 'no pilot branch name'",
+      "size": 1
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "a blocking-question fixture needs ticket, options and recommended, each missing one found by a separate refusal",
+      "evidence": "S3 report",
+      "size": 1
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "gate.mjs <file> reports only a per-file spawn count, so a +3 in the full-suite total could not be attributed; re-pinned unattributed",
+      "evidence": "gate1-supersede and ticket-state each 'spawns 0'; integrate log names only the top three files",
+      "size": 2
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "docs/design/<slug>/brief.md not on the shared checkout's main; read via git show from origin/feat",
+      "evidence": "fix-round report",
+      "size": 1
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "pilot test prints 'deferred: selection is 46313 characters of argv, over 24000' beside a pass count, unclear whether all selected files ran",
+      "evidence": "fix-round gate line: 625 pass, 50 files selected",
+      "size": 1
+    },
+    {
+      "agent": "pilot:pilot-fundamentalist",
+      "what": "no evidence file named or present, so diff coverage and mutation went unmeasured; knip unusable repo-wide without config",
+      "evidence": "fundamentalist report Tools table",
+      "size": 2
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "hard-coded term count in glossary.test.mjs breaks on every glossary edit; the F4 fix round turned CI red on it",
+      "evidence": "glossary.test.mjs:63 117 !== 115; earlier bumps fbdeb854, 72d4c0ce",
+      "size": 2
+    },
+    {
+      "agent": "pilot:pilot-qa",
+      "what": "PATH `pilot deck --scratch` ran the installed 0.9.15 code, not the worktree; QA restarted it from the worktree's bin/pilot.mjs, a command form the record's qa.command field refuses",
+      "evidence": "health root = plugin cache, checkout:false (pid 12016); deck_status 'qa.command must be \"pilot deck --scratch\"'",
+      "size": 1
+    },
+    {
+      "agent": "pilot:pilot-qa",
+      "what": "chrome-devtools MCP tools do not load in subagents; QA wrote a ~60-line CDP driver, the implementer fell back to an HTML read",
+      "evidence": "ToolSearch for mcp__plugin_pilot_chrome-devtools__* found nothing",
+      "size": 3
+    },
+    {
+      "agent": "pilot:pilot-qa",
+      "what": "a deck running from a checkout dies silently when its source changes",
+      "evidence": "deck 5588 log has no exit line; deck --stop 5588 'not a scratch deck'",
+      "size": 2
+    },
+    {
+      "agent": "pilot:pilot-qa",
+      "what": "gate1 fixture needs a live ticket, no other red ticket, Base: and surface lines; four refusals while seeding",
+      "evidence": "QA hand-back",
+      "size": 2
+    },
+    {
+      "agent": "pilot:pilot-qa",
+      "what": "gate2 needs the exact lower-case checks-table header in its body and pr as #n; two refused posts",
+      "evidence": "QA hand-back",
+      "size": 1
+    },
+    {
+      "agent": "pilot:pilot-qa",
+      "what": "pilot test printed only 'no ci proof' for 11 min",
+      "evidence": "QA hand-back",
+      "size": 1
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "slice-scoped test selection misses deck tests outside the slice's files; S1 red at integrate on a stale ADR 0029 test",
+      "evidence": "deck/test/gate-kinds.test.mjs:114"
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "pilot deck --scratch on PATH serves the installed code, not the worktree's",
+      "evidence": "co-pilot hand-back"
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "chrome-devtools tools do not load in subagents",
+      "evidence": "co-pilot hand-back"
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "glossary test pins a hard-coded term count, so every glossary edit breaks it; F4 dropped for it",
+      "evidence": "glossary.test.mjs:63"
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "a slice adding a deck/*.mjs module does not own its deck/README.md row",
+      "evidence": "co-pilot hand-back"
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "spawn and git ceilings re-pinned +3/+3 on S3; the 3 spawns not traced to a file",
+      "evidence": "scripts/gate.mjs"
+    },
+    {
+      "kind": "drain",
+      "what": "deck refused a question twice until the Research: none line used the skip list's exact words",
+      "size": 2500
+    },
+    {
+      "kind": "drain",
+      "what": "hook labelled a deck-assumed question close as 'a landing ended short'; thread read to learn who answered",
+      "size": 1500
+    },
+    {
+      "kind": "drain",
+      "what": "pilot handoff push refused: feat worktree one commit behind QA's push; merged remote in the pilot and re-ran",
+      "size": 3000
+    }
+  ],
+  "principles": {
+    "ran": true,
+    "at": "f43f322a"
+  },
+  "tests": [
+    {
+      "where": "implementer",
+      "branch": "slice/gate1-over-plain-questions-s1",
+      "sha": "b1dd0d492dc42e8d8d7d0900b5875abd5e2a7d6b",
+      "scope": "selected 78 of 752 test files since b1dd0d4; deferred: docs/design/gate1-over-plain-questions/exp-k1.mjs reaches no test, selection is 54758 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 1.11,
+      "at": "2026-12-05T09:00:45.669Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/gate1-over-plain-questions-s4",
+      "sha": "38a118f91109d7b304034cdec15c183443f204e9",
+      "scope": "selected 93 of 751 test files since b1dd0d4",
+      "exit": 0,
+      "minutes": 1.28,
+      "at": "2026-12-05T09:01:46.584Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/gate1-over-plain-questions-s1",
+      "sha": "b1dd0d492dc42e8d8d7d0900b5875abd5e2a7d6b",
+      "scope": "selected 78 of 752 test files since b1dd0d4; deferred: docs/design/gate1-over-plain-questions/exp-k1.mjs reaches no test, selection is 55733 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 1.16,
+      "at": "2026-12-05T09:02:34.104Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/gate1-over-plain-questions",
+      "sha": "b1dd0d492dc42e8d8d7d0900b5875abd5e2a7d6b",
+      "scope": "selected 130 of 751 test files since b1dd0d4",
+      "exit": 0,
+      "minutes": 2.78,
+      "at": "2026-12-05T09:05:57.570Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/gate1-over-plain-questions",
+      "sha": "462cae1849c772369bdd1c6ff8bbad5ad7466f70",
+      "scope": "full suite: docs/design/gate1-over-plain-questions/exp-k1.mjs reaches no test",
+      "exit": 1,
+      "minutes": 16.84,
+      "at": "2026-12-05T09:41:57.142Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/gate1-over-plain-questions-s1",
+      "sha": "53619078fa9e648d8331d09e55e84a21a945b81d",
+      "scope": "selected 79 of 752 test files since 462cae1; deferred: docs/design/gate1-over-plain-questions/exp-k1.mjs reaches no test, selection is 55733 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 1,
+      "at": "2026-12-05T09:43:48.757Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/gate1-over-plain-questions",
+      "sha": "d1fda8c9c2fc554733c059c52eec79d2945f80ba",
+      "scope": "full suite: scripts/gate.mjs changed",
+      "exit": 0,
+      "minutes": 11.88,
+      "at": "2026-12-05T09:56:40.651Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/gate1-over-plain-questions-s2",
+      "sha": "ae49c4208f500bb015e9239771a20a4b79113655",
+      "scope": null,
+      "exit": 1,
+      "minutes": 0.01,
+      "at": "2026-12-05T09:58:26.610Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/gate1-over-plain-questions-s2",
+      "sha": "ae49c4208f500bb015e9239771a20a4b79113655",
+      "scope": "selected 43 of 754 test files since ae49c42; deferred: selection is 42041 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 0.81,
+      "at": "2026-12-05T09:59:33.103Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/gate1-over-plain-questions-s3",
+      "sha": "ae49c4208f500bb015e9239771a20a4b79113655",
+      "scope": "selected 48 of 755 test files since ae49c42; deferred: selection is 46936 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 0.67,
+      "at": "2026-12-05T10:00:15.947Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/gate1-over-plain-questions-s3",
+      "sha": "ae49c4208f500bb015e9239771a20a4b79113655",
+      "scope": "selected 49 of 755 test files since ae49c42; deferred: selection is 46936 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 0.85,
+      "at": "2026-12-05T10:02:23.343Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/gate1-over-plain-questions",
+      "sha": "ae49c4208f500bb015e9239771a20a4b79113655",
+      "scope": "full suite: selection is 45145 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 11.2,
+      "at": "2026-12-05T10:28:09.066Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/gate1-over-plain-questions",
+      "sha": "6e8bf238c8b3a6a59f5aa961da0f8f9b9aa86c3c",
+      "scope": "full suite: selection is 49839 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 11.12,
+      "at": "2026-12-05T11:00:27.776Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/gate1-over-plain-questions-s3",
+      "sha": "74363ed788e79262a35da1915aaf2b25415a7db9",
+      "scope": "selected 60 of 755 test files since 6e8bf23; deferred: scripts/gate.mjs changed, selection is 48267 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 0.71,
+      "at": "2026-12-05T11:03:05.284Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/gate1-over-plain-questions",
+      "sha": "6e8bf238c8b3a6a59f5aa961da0f8f9b9aa86c3c",
+      "scope": "full suite: scripts/gate.mjs changed",
+      "exit": 0,
+      "minutes": 12.93,
+      "at": "2026-12-05T11:16:55.655Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/gate1-over-plain-questions-s5",
+      "sha": "91acaec4dbd11a321c3ae9e4e500046b902f73e9",
+      "scope": "selected 40 of 755 test files since 91acaec",
+      "exit": 0,
+      "minutes": 0.68,
+      "at": "2026-12-05T11:34:22.880Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/gate1-over-plain-questions-s5",
+      "sha": "3a9a617653444b0d204872b417ce3290e6f092a3",
+      "scope": "selected 46 of 755 test files since 91acaec",
+      "exit": 0,
+      "minutes": 0.69,
+      "at": "2026-12-05T11:37:03.953Z"
+    },
+    {
+      "where": "qa",
+      "branch": "qa/gate1-over-plain-questions",
+      "sha": "1688445c4f6a1da8ef04fa78f85a759e005b7190",
+      "scope": "full suite: scripts/gate.mjs changed",
+      "exit": 0,
+      "minutes": 11.42,
+      "at": "2026-12-05T12:21:19.912Z"
+    }
+  ]
+}

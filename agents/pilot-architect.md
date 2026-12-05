@@ -149,8 +149,8 @@ feature PR), each under its own heading and copied exactly.
 
 **Design notes** go in `docs/design/<slug>/notes.md`, committed, never only in a memory folder.
 
-Then wait for the verdict message: once every question thread is closed, the pilot
-records its verdicts with `deck_ticket verdicts` and sends you the same text, one
+Then wait for the verdict message: once every blocking question is closed, the pilot
+records its verdicts with `deck_ticket verdicts` and sends you that text, one
 `A<n> Verdict: …` line per A‹n› and nothing else. Run the routine red from it:
 
 1. Pipe the message to `pilot verdicts <artefact>` through a quoted heredoc
