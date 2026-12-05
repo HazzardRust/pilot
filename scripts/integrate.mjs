@@ -45,7 +45,6 @@ import { RUN_BASE } from '../deck/runs.mjs';
 import { privateDir } from '../hooks/lib/atomic-write.js';
 import { deleteMerged } from './branches.mjs';
 import { keptLine, removeTree, worktrees } from './worktree-remove.mjs';
-import { behavioursOf } from './check-slices.mjs';
 import { checkLine, checksAt } from './checks.mjs';
 import { fixClaim, proveAtTip, proveOnMerge } from './fix-proof.mjs';
 import { takeSlot } from './gate-slots.mjs';
@@ -58,7 +57,7 @@ import { CARGO_DEFERRED, scopeOf } from './select-tests.mjs';
 import { headOf, ledgerHome, RECORDS, recordRun, reusableRun, worktreeTree } from './test-ledger.mjs';
 import { holderFrom, runRecord } from './worktrees.mjs';
 
-import { MAX_SLICE_TRAILERS, TRAILER, trailerRefusal } from './trailers.mjs';
+import { MAX_SLICE_TRAILERS, TRAILER, assertEvidence, assertSecurityVerdict, trailerRefusal } from './trailers.mjs';
 
 export { git, TRAILER };
 
@@ -84,8 +83,6 @@ function subjectOf(cwd, head, slice) {
   return sliceSubject(found.slug, row);
 }
 
-const SECURITY = 'pilot:security-reviewer';
-
 /**
  * `slice`'s file, `docs/design/<slug>/slices/S<n>.md` from its run record row, as `{ n, text }`;
  * null with no record, row or slice file. Every check that reads the slice file reads it here.
@@ -96,39 +93,6 @@ function sliceFileOf(cwd, head, slice) {
   const file = n && path.join(cwd, 'docs', 'design', found.slug, 'slices', `${n}.md`);
   if (!file || !fs.existsSync(file)) return null;
   return { n, text: fs.readFileSync(file, 'utf8') };
-}
-
-/**
- * Throws when the slice file has a `Reviewers:` line naming `pilot:security-reviewer` and no
- * trailer is that reviewer's `Reviewed-by:`, or its verdict starts `block`: no security verdict,
- * no integration. No slice file: no check.
- */
-function assertSecurityVerdict(sliceFile, trailers) {
-  if (!sliceFile) return;
-  const { n, text } = sliceFile;
-  if (!/^Reviewers:.*\bpilot:security-reviewer\b/m.test(text)) return;
-  const prefix = `Reviewed-by: ${SECURITY}: `;
-  const verdicts = trailers.map(String).filter((line) => line.startsWith(prefix)).map((line) => line.slice(prefix.length));
-  if (!verdicts.length) throw new Error(`${n} names ${SECURITY} and no --trailer "${prefix}<verdict>"`);
-  if (verdicts.some((v) => /^block/i.test(v))) throw new Error(`${n}: ${SECURITY}'s verdict is block`);
-}
-
-/**
- * Throws naming the first behaviour of the slice file's `## Behaviours` (`behavioursOf`) that no
- * trailer `Evidence: B<k> <kind>: <what was seen>` covers, by number alone: the implementer may
- * raise or swap a kind (spec-first spec 2, 8). Each behaviour is checked by its own number, never
- * by a count. An old `## Tests` slice file has no behaviours and needs no evidence (L5); no slice
- * file: no check.
- */
-function assertEvidence(sliceFile, trailers) {
-  if (!sliceFile) return;
-  const evidenced = new Set();
-  for (const line of trailers.map(String)) {
-    const match = /^Evidence: B(\d+) \w+: \S/.exec(line);
-    if (match) evidenced.add(Number(match[1]));
-  }
-  const missing = behavioursOf(sliceFile.text).find(({ n }) => !evidenced.has(n));
-  if (missing) throw new Error(`${sliceFile.n}: B${missing.n} has no --trailer "Evidence: B${missing.n} ${missing.kind}: <what was seen>"`);
 }
 
 /** `S<n>` of the run record row (`recordIn`'s `found`) whose `branch` is `slice`, or undefined. */

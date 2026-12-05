@@ -5,6 +5,10 @@
  * (`Co-Authored-By`, `Signed-off-by`) on the merge it later reaches as argv.
  */
 
+import { behavioursOf } from './check-slices.mjs';
+
+const SECURITY = 'pilot:security-reviewer';
+
 /** One `Key: value` line, as `pilot integrate --trailer` has always taken it. */
 export const TRAILER = /^[A-Za-z][A-Za-z-]*: \S.*$/;
 
@@ -30,4 +34,37 @@ export function trailerRefusal(line, keys = RECORDED_KEYS) {
   const key = line.slice(0, line.indexOf(':'));
   if (!keys.includes(key)) return `has the key ${key}, not one of ${keys.join(', ')}`;
   return null;
+}
+
+/**
+ * Throws when the slice file has a `Reviewers:` line naming `pilot:security-reviewer` and no
+ * trailer is that reviewer's `Reviewed-by:`, or its verdict starts `block`: no security verdict,
+ * no integration. No slice file: no check.
+ */
+export function assertSecurityVerdict(sliceFile, trailers) {
+  if (!sliceFile) return;
+  const { n, text } = sliceFile;
+  if (!/^Reviewers:.*\bpilot:security-reviewer\b/m.test(text)) return;
+  const prefix = `Reviewed-by: ${SECURITY}: `;
+  const verdicts = trailers.map(String).filter((line) => line.startsWith(prefix)).map((line) => line.slice(prefix.length));
+  if (!verdicts.length) throw new Error(`${n} names ${SECURITY} and no --trailer "${prefix}<verdict>"`);
+  if (verdicts.some((v) => /^block/i.test(v))) throw new Error(`${n}: ${SECURITY}'s verdict is block`);
+}
+
+/**
+ * Throws naming the first behaviour of the slice file's `## Behaviours` (`behavioursOf`) that no
+ * trailer `Evidence: B<k> <kind>: <what was seen>` covers, by number alone: the implementer may
+ * raise or swap a kind (spec-first spec 2, 8). Each behaviour is checked by its own number, never
+ * by a count. An old `## Tests` slice file has no behaviours and needs no evidence (L5); no slice
+ * file: no check.
+ */
+export function assertEvidence(sliceFile, trailers) {
+  if (!sliceFile) return;
+  const evidenced = new Set();
+  for (const line of trailers.map(String)) {
+    const match = /^Evidence: B(\d+) \w+: \S/.exec(line);
+    if (match) evidenced.add(Number(match[1]));
+  }
+  const missing = behavioursOf(sliceFile.text).find(({ n }) => !evidenced.has(n));
+  if (missing) throw new Error(`${sliceFile.n}: B${missing.n} has no --trailer "Evidence: B${missing.n} ${missing.kind}: <what was seen>"`);
 }
