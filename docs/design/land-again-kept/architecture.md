@@ -13,6 +13,8 @@ When a gate2 landing conflicts, the lander resolves the merge in the kept land w
 
 ## 2. Spec
 
+Agreed by the user (itm_1845a054b0ef, Agree): lines 1-5 as below.
+
 | # | Behaviour | Evidence | Bar |
 | --- | --- | --- | --- |
 | 1 | `Land again` after a run-record commit on feat lands the lander's kept resolution: pilot's tree is the resolution's tree but for `docs/design/<slug>/run.json`, taken from the feat tip, and the feat tip is an ancestor of pilot (the PR reads merged). | `scripts/test/land-conflict.test.mjs`: conflict, resolve, a run.json commit on feat plus run.json left dirty, land → code 0, `shared.txt` "resolved", `merge-base --is-ancestor feat/b pilot`. *practitioner: release engineer, modelled on the blocking-bar graph 06a866f6 → 490e48d5* | 0 re-merges; 1 landing |
@@ -68,6 +70,7 @@ Deletion test: `runRecordOnly` deleted puts the trust rule in two callers that m
 ## 6. Assumed decisions
 
 - **A1** QA environment: the repo suite plus a real `pilot land` conflict, resolution, run.json commit and `Land again` in a throwaway repo with a local bare origin (host faked or none). Default taken. Trade: does not show GitHub skipping CI on a conflicting PR, nor the PR reading merged. Rejected: a throwaway GitHub repo (account write, Actions minutes). Asked: itm_c22f4997cf1e.
+  Answer: "Local throwaway repo", the default as written.
 - red team: walked S1's behaviour 1 against `land.mjs:257-263`: `provenTree` would still read the tip and find no jobs; L7 added so both read C.
 - red team: S2 alone lands nothing on blocking-bar's graph, since attempt 3 reads the pushed record commit's `none` first; S1 is the skeleton and S2 comes after it (both own `land.mjs` anyway).
 - red team: `ofSource` recurses through nested resolutions (c2f60768 inside 06a866f6); `stale(p2)` on a resolution commit is false (not an ancestor of `source`), so only the chain's bottom feature commit is tested. Pinned in S2 behaviour 2.
