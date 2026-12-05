@@ -19,6 +19,7 @@ import path from 'node:path';
 
 const { integrate } = await import('../integrate.mjs');
 const { githubHost } = await import('../../deck/host-github.mjs');
+const { nextRecord, recordFields } = await import('../../deck/runs.mjs');
 
 const git = (cwd, ...args) => execFileSync('git', args, { cwd, encoding: 'utf8' }).trim();
 
@@ -58,11 +59,14 @@ function scratchRepos(t) {
   });
 }
 
-/** The deck's mirror of the record, with `trailers` for S1, written where integrate reads it. */
+/** A hand-edited run.json, `trailers` as given, written where integrate reads it: what the deck would refuse. */
 function record(work, trailers) {
   const file = path.join(work, 'docs', 'design', 'demo', 'run.json');
   fs.writeFileSync(file, `${JSON.stringify({ slug: 'demo', slices: ROWS, trailers }, null, 2)}\n`);
 }
+
+/** The record as the deck writes it: `trailers` through its own `recordFields` and `nextRecord` (S1). */
+const deckRecord = (work, trailers) => record(work, nextRecord({ slug: 'demo', slices: ROWS }, recordFields({ slug: 'demo', trailers })).trailers);
 
 const passing = `node -e "console.log('ℹ pass 1'); console.log('ℹ fail 0')"`;
 const host = githubHost((args) => (args[0] === 'pr' ? '[]' : 'me\n'));
@@ -73,7 +77,7 @@ const mergeTrailers = (work) => git(work, 'log', '-1', '--merges', '--format=%(t
 
 test('integrate reads the record: with no --trailer, the merge carries the recorded lines 1 for 1', (t) => {
   const { work, tip } = scratchRepos(t);
-  record(work, { S1: { at: tip.slice(0, 7), lines: LINES } });
+  deckRecord(work, { S1: { at: tip.slice(0, 7), lines: LINES } });
 
   const result = run(work);
 
@@ -83,7 +87,7 @@ test('integrate reads the record: with no --trailer, the merge carries the recor
 
 test('argv wins whole: a --trailer given leaves every recorded line out', (t) => {
   const { work, tip } = scratchRepos(t);
-  record(work, { S1: { at: tip, lines: LINES } });
+  deckRecord(work, { S1: { at: tip, lines: LINES } });
   const argv = [
     'Reviewed-by: pilot:typescript-reviewer: approve, from argv',
     'Reviewed-by: pilot:security-reviewer: approve, from argv',
@@ -111,7 +115,7 @@ test('a hand-edited record is held to the rule: a Co-Authored-By line is refused
 
 test('a moved tip is refused: lines recorded at an earlier tip name both SHAs, feat tip unchanged', (t) => {
   const { origin, work, before, main, tip } = scratchRepos(t);
-  record(work, { S1: { at: main, lines: LINES } });
+  deckRecord(work, { S1: { at: main, lines: LINES } });
 
   const result = run(work);
 
@@ -119,4 +123,22 @@ test('a moved tip is refused: lines recorded at an earlier tip name both SHAs, f
   assert.equal(result.line, `NOT integrated slice/demo-s1: slice/demo-s1 tip ${tip.slice(0, 7)} is not the recorded at ${main.slice(0, 7)}; re-send trailers.S1; nothing merged or pushed`);
   assert.equal(git(work, 'rev-parse', 'HEAD'), before, 'HEAD unmoved');
   assert.equal(git(origin, 'rev-parse', 'feat/demo'), before, 'nothing pushed');
+});
+
+test('a hand-edited at or lines off the deck\'s shape is refused naming the field, nothing merged', (t) => {
+  const { origin, work, before, tip } = scratchRepos(t);
+  const cases = [
+    [{ at: 'zzz', lines: LINES }, 'trailers.S1.at is not a commit SHA, 7 to 40 hex characters'],
+    [{ at: tip, lines: 'Evidence: B1 test: one string' }, 'trailers.S1.lines is not a list of at most 24 trailer lines'],
+    [{ at: tip, lines: Array.from({ length: 25 }, (_, i) => `Evidence: B${i + 1} test: seen`) }, 'trailers.S1.lines is not a list of at most 24 trailer lines'],
+  ];
+  for (const [entry, why] of cases) {
+    record(work, { S1: entry });
+
+    const result = run(work);
+
+    assert.equal(result.line, `NOT integrated slice/demo-s1: ${why}; nothing merged or pushed`);
+    assert.equal(git(work, 'rev-parse', 'HEAD'), before, 'HEAD unmoved');
+    assert.equal(git(origin, 'rev-parse', 'feat/demo'), before, 'nothing pushed');
+  }
 });

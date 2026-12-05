@@ -521,6 +521,7 @@ export function integrate(branch, options = {}) {
     if (recorded) {
       const tip = view(['rev-parse', `${shortRef(runRef(runs, slice))}^{commit}`]);
       if (!tip.startsWith(recorded.at)) throw new Error(`${slice} tip ${tip.slice(0, 7)} is not the recorded at ${recorded.at.slice(0, 7)}; re-send ${recorded.key}`);
+      recorded.tip = tip; // merged by SHA, so a push between this check and the merge cannot slip past it
     }
   } catch (err) {
     return { ok: false, line: `${not}: ${firstLine(err)}; nothing merged or pushed`, failing: [] };
@@ -586,7 +587,7 @@ export function integrate(branch, options = {}) {
 
   if (slice) {
     try {
-      view(['merge', '--no-ff', '--no-commit', shortRef(runRef(runs, slice))]);
+      view(['merge', '--no-ff', '--no-commit', recorded?.tip ?? shortRef(runRef(runs, slice))]);
     } catch (err) {
       // A conflict leaves a merge to undo; a branch that does not exist leaves none.
       return fail(`${not}: the merge stopped (${firstLine(err)})`);
