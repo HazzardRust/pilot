@@ -105,7 +105,9 @@ Only under `problem-analysis`'s small-fix bar (its `## Propose`). Over it, post
 no proposal: resolve the state thread, run `## Cleanup` and return `case:`.
 
 `problem-analysis`'s `## Propose` decides the rows; `ticket-making`'s
-`## Check first` and `## The proposal` give its form. Post it as one `question`,
+`## Check first` and `## The proposal` give its form, in that section's order:
+the question line, one decision line per row whose routes are its chosen fix
+against the rejected ones, the table after. Post it as one `question`,
 `proposal: true`, options `Yes` and `Change`, its body naming the state thread,
 and wait on it as above.
 
