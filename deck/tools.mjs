@@ -308,6 +308,7 @@ export const TOOLS = [
           items: { type: 'object' },
           description: 'rows appended to the record, newest 40 kept: {agent, what, evidence, size?} or {kind: "drain", what, size}',
         },
+        trailers: { type: 'object', description: '{"S<n>": {at: tip sha, lines: ["Evidence: ..."]}}, replaces that slice\'s; lines [] drops it' },
         report: {
           type: 'object',
           description:

@@ -422,10 +422,10 @@ pilot **integrates**. A slice whose Reviewers line names `pilot:security-reviewe
 with no `Verdict:` line from it in the implementer's report waits: no security verdict, no integration; spawn
 `pilot:security-reviewer` on the slice branch first. Then send `deck_status` with `slug`, the current `next` and the slice's row
 alone, state `integrated`, and the deck writes `docs/design/<slug>/run.json`
-into your `feat/<slug>` worktree once `worktree` has been named. Then
-one call: `pilot integrate --dir "<worktree>" <slice-branch>
---trailer "Reviewed-by: <reviewer>: <verdict>"` (one per reviewer, `<verdict>` only the `Verdict:` line's first word) and one
-`--trailer 'Evidence: B<k> <kind>: <what was seen>'` per evidence row of the report, verbatim, single-quoted in Bash (`'` as `'\''`) so nothing expands. Set `git config pilot.test` once where there
+into your `feat/<slug>` worktree once `worktree` has been named. The report's `pushed <sha7>` call
+sends `trailers: {"S<n>": {at: <head SHA>, lines}}`: `Reviewed-by: <reviewer>: <verdict>` per
+reviewer (first word), each evidence and `Fixes:` row verbatim; who moves the tip re-sends with the new `at`.
+Then `pilot integrate --dir "<worktree>" <slice-branch>`, no `--trailer`. Set `git config pilot.test` once where there
 is no package.json; it takes the base first. On a pass it pushes and commits the run record as
 `chore(<slug>): run record`. On a failure it pushes nothing: send the row's real state and route its line.
 On the short path, then run `pilot checks <sha7> --wait` on the sha it printed, in the background: unless `checks green` (or
