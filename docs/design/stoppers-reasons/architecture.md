@@ -78,6 +78,7 @@ red team: S1 first read C6's `REASON`, which is not on the base, so the skeleton
 red team: C7's `withGaps` maps rows to `{at, minutes}`, which drops the line. S1 must attach `reason` before `withGaps` or carry it through. S1's behaviour 1 fails if the reason is lost.
 red team: the two slices share `stopper-logs.mjs`, `ledgerRows` and `reasonLine`, so S2 comes after S1 and builds no second tally. S1 makes the tally generic (`group` optional), and S2 only sets `group` on C6 events.
 red team: C7 reads the trace from `sources.logs['handoff-trace.jsonl']`. A missing trace makes every refusal `unrecorded` and leaves C7 present. S1 tests that.
+  Verdict: stands — C6's ledger number stays what stoppers-recount landed; the user answered the default
 
 ## 7. Out of scope
 
