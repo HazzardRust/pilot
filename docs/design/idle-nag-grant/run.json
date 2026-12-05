@@ -9,13 +9,14 @@
   "slices": [
     {
       "slice": "S1",
-      "state": "integrated",
-      "branch": "slice/idle-nag-grant-s1",
-      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-idle-nag-grant-s1"
+      "state": "integrated 7e50db67, full suite 5967 pass; CI checks not yet read",
+      "branch": "slice/idle-nag-grant-s1 (deleted)",
+      "worktree": "removed"
     }
   ],
-  "next": "S1 pushed e16dd402, typescript-reviewer APPROVE. Run pilot integrate in the feat worktree, then pilot checks <sha7> --wait, then post gate2 (short path, surface false) from pilot integrate --trial.",
-  "updatedAt": "2026-12-05T07:16:50.135Z",
+  "findings": [],
+  "next": "1) pilot checks 7e50db6 --wait; green: integrate --trial, post gate2 (short path, surface false). 2) evidence-trailers gate2 itm_d244f5ada57d pressed, not landed: job 47492439720 re-run on a1ab4e7 (spawn pin +1); green: pilot-lander; red: ask user on pin. 3) idle-nag-wait itm_1ecf818dfd91: architect live, spec accepted, depth q itm_104d2abc9077 open. 4) bypass-opt-in queued yellow.",
+  "updatedAt": "2026-12-05T07:28:44.193Z",
   "friction": [
     {
       "agent": "architect",
@@ -51,6 +52,16 @@
       "kind": "drain",
       "what": "idle nag on a ticket granted seconds earlier and on a ticket whose gate2 is up; previous session's wait exit read; deck_status refused the row's full name where the record holds S1",
       "size": 3000
+    },
+    {
+      "kind": "drain",
+      "what": "three tickets live across a 260k session: landing red on a spawn pin, a gate1 press, a slice integrate and a new architect, each re-derived from deck notices",
+      "size": 30000
+    },
+    {
+      "agent": "pilot-architect",
+      "what": "integrate.mjs runTests uses spawnSync, blocking the event loop, so no periodic heartbeat can run during a gate",
+      "evidence": "scripts/integrate.mjs:171"
     }
   ],
   "tests": [
@@ -71,6 +82,15 @@
       "exit": 0,
       "minutes": 0.91,
       "at": "2026-12-05T07:14:49.728Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/idle-nag-grant",
+      "sha": "ae6859da13b89e3a1382fed70731ec15ba7b4728",
+      "scope": "full suite: package.json changed",
+      "exit": 0,
+      "minutes": 11.17,
+      "at": "2026-12-05T07:28:17.804Z"
     }
   ]
 }
