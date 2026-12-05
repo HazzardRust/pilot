@@ -82,6 +82,8 @@ None is lasting, so nothing goes to `GLOSSARY.md` (whose test is the base's red)
   Writing one needs the deck secret, like `/api/agents`.
 - **L5** Fail-open: any client error (no deck, refusal, deck restart) ends the holder silently, and the command's output and exit are unchanged.
 - **L6** ADR 0193 L5 stands: liveness is still observed, never the stored `live` flag. A gate hold is observed from a live process, as idle-nag-grant L3 added grants without amending it.
+- **L7** Grilling depth is the default, forks (itm_104d2abc9077). The user did not answer and the deck's timer closed it, so it is assumed.
+  Only the forks were asked (A1-A3), and B1, the held request, was taken without a question. Rejected: a full walk of the tree with the user.
 
 ## 6. Assumed decisions
 
