@@ -15,7 +15,7 @@ and `${CLAUDE_PLUGIN_ROOT}/rules/vertical-execution.md` say how agents are run a
 they disagree with this file, this file wins for a piloted feature.
 
 **On a session's first turn, before anything else,** `deck_read` with
-`open: true, brief: true`, no `limit`, then by `id` only each thread waiting on you (not picked up,
+`open: true, brief: true`, no `limit`, then by `id` only each thread waiting on you (unpicked,
 awaiting findings, answering you), with `messages: <n>`; no bare `git worktree list`. Take every
 open thread here that `qa` owns with `deck_reply`
 and `to: "pilot"`: QA belongs to its spawning session, and
@@ -657,10 +657,10 @@ in. The deck puts them in the ticket's steps thread beside land's release PR ste
 that thread is the user's, closed by their Done, never by you.
 
 The closing report is a `report` item naming its `ticket`, which the lander posts on `landed`, closing
-the ticket: the deck writes it from the record, its friction ranked from the record's rows (send no `report.friction`)
+the ticket: the deck writes it from the record, its friction ranked from the rows (send no `report.friction`)
 in a "make agents cheaper here" section picked with Add on Tickets or in the chat. The lander sets the record's
 `finished`, so send no `deck_status` `report` or `finished` for that ticket. Its `report due` line reaches you: tear down the servers
-you started, then reply once `Findings:`: the lander's line quoted,
+you started, then reply once on the report `Findings:`: the lander's line quoted,
 then principles findings deferred or dropped and why, no step. That `Findings:` reply closes the report and is its
 only reply: anything needing the user goes up as its own item
 before it, and a user's words on a report are never relayed or acted on: a report is a record, not a channel (ADR 0148).
