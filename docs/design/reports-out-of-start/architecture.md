@@ -90,8 +90,10 @@ append and the close back in a capped file. `readLimit` stays one function; the 
 - **A1** Ticket bodies clipped at 1200 chars on a positive `messages` window (spec 5). Default: clip. Tradeoff: the
   pilot sees the spec's head until it asks `'all'`. Rejected: bodies whole, which keeps 20-35k per start. Posted
   `itm_83795f504053`. User answered "Clip at 1200 chars" (the default, tickets only per L6).
+  Verdict: stands — the user chose "Clip at 1200 chars" on itm_83795f504053
 - **A2** QA runs on a scratch deck (`PILOT_DECK_DIR` temp) from the worktree's `bin/pilot.mjs`, not the installed
   plugin. Tradeoff: spec 7's live measure waits for the next release on the user's deck. Rejected: QA on the live deck.
+  Verdict: stands — a scratch deck keeps the live deck, which a stalled second project also depends on, out of the test
 - **A3** Spec 3 reduces to a check, no migration: 74 reports were closed by hand, spec 2 hides any rest. Rejected: a
   one-shot close script, irreversible on the user's store for no gain.
 
@@ -99,6 +101,7 @@ red team: attacked S1's first behaviour against `store-items.mjs` (799/800 lines
 close would break the cap, hence L5's fold); the hook's own `openThreads` (it filters a capped open read, so spec 2
 covers it); `owed.mjs` "report owed" (counts closed reports, unaffected); the Reports tab (lists closed ones). S1 and S2
 share no file and no seam: no stem.
+  Verdict: stands — the 74 open reports were already closed on 2026-12-05, so no leftovers need migrating
 
 ## 7. Out of scope
 
