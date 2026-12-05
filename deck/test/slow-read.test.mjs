@@ -55,8 +55,7 @@ test('a quick read and other tools are not', () => {
 
 test('the loop delay is measured', async () => {
   loopDelayMax();
-  // Blocked outside the timers phase, as a request handler is: a block inside a timer
-  // callback lets the histogram's own timer run in the same pass with the loop's stale clock.
+  // Blocked outside the timers phase, as a request handler is, then sampled before the read.
   await new Promise((resolve) => setImmediate(() => {
     const until = Date.now() + 300;
     while (Date.now() < until) { /* a synchronous block */ }
@@ -65,6 +64,15 @@ test('the loop delay is measured', async () => {
   await sleep(50);
   assert.ok(loopDelayMax() >= 200, 'the 300 ms block shows as a delay');
   assert.ok(loopDelayMax() < 200, 'the read resets the max');
+});
+
+test('a stall no sample has seen yet is measured', () => {
+  // A read served in the same loop pass the stall ended in, as Windows serves one, before
+  // any sampling timer has run: the stall it waited through still counts.
+  loopDelayMax();
+  const until = Date.now() + 300;
+  while (Date.now() < until) { /* a synchronous block */ }
+  assert.ok(loopDelayMax() >= 200, 'the 300 ms block shows as a delay');
 });
 
 test('a daemon read reaches deck.log', async (t) => {
