@@ -49,7 +49,12 @@ test("another ticket's gate1 is untouched", (t) => {
   assert.deepEqual(olderGate1s(listItems(), { ticket: two.ticket, repo: REPO }), []);
   postGate1(two);
   assert.equal(reread(other.id).resolution, undefined, "the other ticket's gate1 stays open");
-  assert.deepEqual(olderGate1s(listItems(), { repo: REPO }), [], 'a gate1 naming no ticket supersedes nothing');
+});
+
+test('a gate1 naming no ticket supersedes nothing', (t) => {
+  tempDeck(t);
+  postGate1(newTicket());
+  assert.deepEqual(olderGate1s(listItems(), { repo: REPO }), []);
 });
 
 test('a refused gate1 supersedes nothing', (t) => {
@@ -57,6 +62,6 @@ test('a refused gate1 supersedes nothing', (t) => {
   const evidence = newTicket();
   const first = postGate1(evidence);
   postItem({ kind: 'question', title: 'Which?', body: 'Blocks the plan.', repo: REPO, ticket: evidence.ticket, blocking: true, options: ['Yes', 'No'], recommended: 'Yes' });
-  assert.throws(() => postGate1(evidence, 'Gate 1, revised'), DeckRefusal);
+  assert.throws(() => postGate1(evidence, 'Gate 1, revised'), (error) => error instanceof DeckRefusal && /open blocking question/.test(error.message));
   assert.equal(reread(first.id).resolution, undefined, 'the first gate1 stays open');
 });
