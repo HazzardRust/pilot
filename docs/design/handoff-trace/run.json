@@ -24,13 +24,40 @@
     },
     {
       "slice": "S3",
-      "state": "integrated",
+      "state": "integrated at 4db3985, checks green (windows-latest re-run green)",
       "branch": "slice/handoff-trace-s3",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-handoff-trace-s3"
+    },
+    {
+      "slice": "handoff-trace",
+      "state": "paused: QA read-only pass all green at 4db3985 (acceptance 4 count 1); windows CI red on S3 B4; fundamentalist not run",
+      "after": [
+        "S1",
+        "S2",
+        "S3"
+      ],
+      "branch": "feat/handoff-trace",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-handoff-trace"
+    },
+    {
+      "slice": "S4",
+      "state": "pushed 6ab34d4",
+      "after": [
+        "S3"
+      ],
+      "branch": "slice/handoff-trace-s4",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-handoff-trace-s4"
     }
   ],
-  "next": "integrating S3 1290f58; then checks, evidence, fundamentalist and QA",
-  "updatedAt": "2026-12-04T03:37:51.110Z",
+  "findings": [
+    {
+      "source": "reviewer",
+      "decision": "dropped",
+      "what": "S3-R1 loop delay spans the gap since the previous read — dropped: by design, the window before the read is handled is where a starved deck stalls (architecture red team on spec 5); a reset at read start would miss it"
+    }
+  ],
+  "next": "integrate S4 (6ab34d4) without a Fixes trailer, run checks, then base check and the fundamentalist",
+  "updatedAt": "2026-12-05T03:23:25.281Z",
   "friction": [
     {
       "agent": "pilot-architect",
@@ -91,6 +118,57 @@
       "agent": "pilot:pilot-implementer",
       "what": "S2: context compacted at the start of the run, state re-derived from git status",
       "evidence": "S2 report friction row"
+    },
+    {
+      "agent": "pilot:pilot-qa",
+      "what": "look accepts only hex item ids (^itm_[0-9a-f]{1,40}$) while pilot trace takes [A-Za-z0-9]",
+      "evidence": "deck/run-look.mjs:40; one wasted probe run"
+    },
+    {
+      "agent": "pilot:pilot-qa",
+      "what": "wrapper.log follows os.homedir(), not PILOT_DECK_DIR, so a live probe would write the user's real wrapper.log; HOME had to be faked",
+      "evidence": "hooks/lib/wrapper-log.js:37"
+    },
+    {
+      "agent": "pilot:pilot-qa",
+      "what": "a made-up deck secret fails every read with 'does not hold a deck secret'; the format is undocumented",
+      "evidence": "one wasted probe run"
+    },
+    {
+      "agent": "pilot:pilot-qa",
+      "what": "npm test takes about 15 min, eight 2-minute waits",
+      "evidence": "duration_ms 755721"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "windows red reproduced only under load (1/40 at 40-way concurrency); a separate harness was needed for a deterministic loop",
+      "evidence": "S4 report: 10/10 green unloaded, 1/40 red at 40 concurrent, harness missed block 40/40",
+      "size": 12
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "context summarised twice mid-slice; state re-established after finding the worktree absent",
+      "evidence": "S4 report friction row"
+    },
+    {
+      "agent": "pilot:pilot-co-pilot",
+      "what": "pilot integrate's Fixes proof runs the tip's test file unloaded, so a load-dependent CI red can never be proven red at tip; the slice also had to edit that file",
+      "evidence": "int-s4.log: NOT integrated slice/handoff-trace-s4: Fixes: deck/test/slow-read.test.mjs passes at 4db3985; scripts/fix-proof.mjs:93,106,118"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "pilot worktrees remove refused a throwaway worktree twice (kept dirty, then kept live unsure) and removed it on a bare third try",
+      "evidence": "S4 re-gate report: 1st kept dirty, 2nd kept live unsure, 3rd removed"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "npm run test:changed ran 6022 tests for a 2-file change, about 12.5 minutes",
+      "evidence": "duration_ms 742788; six 2-minute wait-for waits"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "the first S4 implementer's report was lost when the co-pilot's context reset, so the whole gate was re-run",
+      "evidence": "S4 re-gate brief"
     }
   ],
   "tests": [
@@ -138,6 +216,24 @@
       "exit": 0,
       "minutes": 10.8,
       "at": "2026-12-04T03:18:21.683Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/handoff-trace",
+      "sha": "a0f189e100bf9e5593b96b0ab5043dc9f07980a0",
+      "scope": "full suite: selection is 37257 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 10.2,
+      "at": "2026-12-04T03:48:13.926Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/handoff-trace-s4",
+      "sha": "4db39852d8f4d777123bc5f20c82ed5305d028e2",
+      "scope": "selected 40 of 752 test files since 4db3985; deferred: selection is 33561 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 0.89,
+      "at": "2026-12-05T02:50:11.659Z"
     }
   ]
 }
