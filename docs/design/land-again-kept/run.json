@@ -1,0 +1,66 @@
+{
+  "slug": "land-again-kept",
+  "feature": "Land again keeps the resolution",
+  "ticket": "itm_a0a4651d4703",
+  "branch": "feat/land-again-kept",
+  "base": "hazzardrust-pilot",
+  "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-land-again-kept",
+  "artefact": "docs/design/land-again-kept/architecture.md",
+  "slices": [
+    {
+      "slice": "S1",
+      "state": "planned"
+    },
+    {
+      "slice": "S2",
+      "state": "planned",
+      "after": [
+        "S1"
+      ]
+    }
+  ],
+  "next": "1) OWED to user (chat): spawn pilot-opportunity-analyst for itm_ec04f8ca5516, no case: line, user's chat words as input. 2) gate1 itm_2e0b9c1cbfb3 posted (sha ecc52278, 2 slices): wait on press, then finished: planned; short path, queued behind yellow. Yellow: co-pilot ac9ef31c42489e63f on itm_e70537879f73; itm_8a5dbccb5efc signed, queued.",
+  "updatedAt": "2026-12-05T04:03:39.465Z",
+  "friction": [
+    {
+      "kind": "drain",
+      "what": "ticket-making skill, PR #209 report and pilot tickets --open read in the pilot to cut one ticket",
+      "size": 9000
+    },
+    {
+      "kind": "drain",
+      "what": "deck refused a proposal twice (missing Research line, body over 1200 chars) before it posted",
+      "size": 1500
+    },
+    {
+      "kind": "drain",
+      "what": "third resync of the live co-pilot in 30 min after repeated clears; chat and Rune ticket re-read to place one spec line",
+      "size": 6000
+    },
+    {
+      "agent": "architect",
+      "what": "Why CI was missing on a conflicting PR is recorded nowhere in the repo",
+      "evidence": "needed gh run list --branch feat/blocking-bar to see dispatch-only runs"
+    },
+    {
+      "agent": "architect",
+      "what": "check-slices overview rules (no role names, <=20 words a sentence) found only by running it",
+      "evidence": "3 refusals on first run"
+    },
+    {
+      "agent": "architect",
+      "what": "A hook blocks sed -i on tracked files and Edit needs a fresh Read after any shell change",
+      "evidence": "2 failed edits"
+    },
+    {
+      "kind": "drain",
+      "what": "architect handed back before a queued verdict message arrived; verdict sent twice",
+      "size": 3000
+    },
+    {
+      "kind": "drain",
+      "what": "deck refused a question (no Research line) and a ticket (evidence not on the number's line) once each",
+      "size": 2500
+    }
+  ]
+}
