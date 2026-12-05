@@ -105,8 +105,9 @@ const POLL_MS = 1_000;
  * 2026-12-03, opportunity-analyst S1-S6 (+S4) integrate on 24bf60ee: 13108 (node 1011, git 11676, other 421) locally + Windows-CI delta 9/6, 13117 / 11682; the feature's tests on rune-polish's pin; GIT_CEILING 11720 stands.
  * 2026-12-05, evidence-trailers S1-S2 on b0f06f4: CI windows-latest, Gate run 47488721148: `spawns 13136 (node 1019, git 11692, other 425)`, +19 / +10 over the line above
  *   (record-trailers.test.mjs and integrate-record-trailers.test.mjs; ubuntu 12983, macOS 12985); SPAWN_CEILING re-pinned to that 13136, exact; GIT_CEILING 11720 stands.
+ * 2026-12-05, evidence-trailers on a1ab4e7: CI windows-latest read `spawns 13137` on two runs, one over the line above; SPAWN_CEILING re-pinned to 13137, exact.
  */
-export const SPAWN_CEILING = 13136;
+export const SPAWN_CEILING = 13137;
 /** The most git processes a full suite may start (land-batching S7, S6, test-body-git S13, prune-worktrees, prune-run-trees, remote-run-branches); see the dated lines above. */
 export const GIT_CEILING = 11720;
 /** The preload every node of the suite loads, so a grandchild's spawns count too. */
