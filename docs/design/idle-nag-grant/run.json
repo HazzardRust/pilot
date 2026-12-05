@@ -1,0 +1,76 @@
+{
+  "slug": "idle-nag-grant",
+  "feature": "idle-nag-grant",
+  "ticket": "itm_231c0288e29a",
+  "branch": "feat/idle-nag-grant",
+  "base": "hazzardrust-pilot",
+  "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-idle-nag-grant",
+  "artefact": "docs/design/idle-nag-grant/architecture.md",
+  "slices": [
+    {
+      "slice": "S1",
+      "state": "integrated",
+      "branch": "slice/idle-nag-grant-s1",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-idle-nag-grant-s1"
+    }
+  ],
+  "next": "S1 pushed e16dd402, typescript-reviewer APPROVE. Run pilot integrate in the feat worktree, then pilot checks <sha7> --wait, then post gate2 (short path, surface false) from pilot integrate --trial.",
+  "updatedAt": "2026-12-05T07:16:50.135Z",
+  "friction": [
+    {
+      "agent": "architect",
+      "what": "Idle nag's grant timing is split across five files: lanes, agents, store-tickets, server-wait, server-tools",
+      "evidence": "about 8 reads to trace one rule"
+    },
+    {
+      "agent": "architect",
+      "what": "No grant history in the store, so a re-grant can't be attributed from the deck alone",
+      "evidence": "grant times only in ~/.claude/pilot/handoff-trace.jsonl, which starts 11-26; 21 earlier nags not attributable"
+    },
+    {
+      "agent": "architect",
+      "what": "PreToolUse hook blocks sed -i on tracked files",
+      "evidence": "the A1 edit had to be redone with Edit"
+    },
+    {
+      "agent": "implementer S1",
+      "what": "a postStored ticket with a plan reads as a legacy grant on a fresh store, so the first-grant fixture needs a real gate1 sign-off, refused while a red ticket is open in the repo",
+      "evidence": "stampLegacyGrants, refuseUnmerged; one rerun"
+    },
+    {
+      "agent": "implementer S1",
+      "what": "800-line bar left server-wait.mjs at 799; a one-line comment failed the gate",
+      "evidence": "facades.test.mjs, one gate rerun"
+    },
+    {
+      "agent": "implementer S1",
+      "what": "gate's one-line output names the log, not the failing test file",
+      "evidence": "extra grep"
+    },
+    {
+      "kind": "drain",
+      "what": "idle nag on a ticket granted seconds earlier and on a ticket whose gate2 is up; previous session's wait exit read; deck_status refused the row's full name where the record holds S1",
+      "size": 3000
+    }
+  ],
+  "tests": [
+    {
+      "where": "implementer",
+      "branch": "slice/idle-nag-grant-s1",
+      "sha": "4e47ee50748f00ad87be06db4ef8e433c7e8daac",
+      "scope": "selected 88 of 747 test files since 4e47ee5; deferred: docs/design/idle-nag-grant/recount.mjs reaches no test, selection is 42825 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 0.9,
+      "at": "2026-12-05T07:13:29.993Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/idle-nag-grant-s1",
+      "sha": "4e47ee50748f00ad87be06db4ef8e433c7e8daac",
+      "scope": "selected 88 of 747 test files since 4e47ee5; deferred: docs/design/idle-nag-grant/recount.mjs reaches no test, selection is 42825 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 0.91,
+      "at": "2026-12-05T07:14:49.728Z"
+    }
+  ]
+}
