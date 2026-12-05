@@ -9,9 +9,12 @@ import './no-open.mjs';
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 import { KIND_GATE1, KIND_GATE2, KIND_QUESTION, KIND_SIGNOFF, KIND_TICKET, KIND_WALKTHROUGH, holdsGates } from '../items.mjs';
+import { proposalShapeGaps } from '../question-shape.mjs';
 import { DeckRefusal, listItems, postItem } from '../store.mjs';
 import { callTool } from '../server.mjs';
 import { postStored, shapedTicketBody, takeLive, tempDeck } from '../testUtils.mjs';
@@ -20,7 +23,7 @@ const REPO = path.resolve('D:/work/pilot');
 const GATE1 = { artefact: 'docs/design/x/architecture.md', sha: '31efcb0', locked: 3, slices: '| S1 | x | 1 |', sliceCount: 1, surface: false, branch: 'feat/x' };
 
 const propose = (extra = {}) =>
-  callTool('deck_post', { kind: KIND_QUESTION, title: 'Make these tickets?', body: 'Three tickets, one per surface.', repo: REPO, proposal: true, ...extra });
+  callTool('deck_post', { kind: KIND_QUESTION, title: 'Make these tickets?', body: 'Make these three tickets, one per surface?', repo: REPO, proposal: true, ...extra });
 const reread = (id) => listItems().find((item) => item.id === id);
 const proposals = () => listItems().filter((item) => item.proposal === true);
 const refusedNaming = (...words) => (error) => error instanceof DeckRefusal && words.every((word) => error.message.includes(word));
@@ -79,4 +82,39 @@ test('the Tickets tab still lists it', (t) => {
   assert.ok(listed, 'an open read lists it');
   assert.equal(listed.proposal, true);
   assert.equal(listed.ticket, undefined);
+});
+
+// itm_a2f84d1cca4f's first two lines, copied from the deck store: the case that led with context and a table.
+const CASE = [
+  'Autonomy remedies, ticket itm_916cf5c53fc9. Threads: itm_c7105a46dd02 (mine), itm_a1c623ca3c88 (problem). Min = per 12-day window. Detail cols in first reply.',
+  '|#|Ticket|Kind|Rooted in|Effect on count|Estimate|Position|',
+  '|-|-|-|-|-|-|-|',
+].join('\n');
+const TABLE_FIRST = CASE.split('\n').slice(1).join('\n');
+const SKILL = fileURLToPath(new URL('../../skills/ticket-making/SKILL.md', import.meta.url));
+/** ticket-making's worked example: the first fenced block under `## The proposal`. */
+const workedExample = () => {
+  const section = readFileSync(SKILL, 'utf8').replace(/\r\n/g, '\n').split(/^## The proposal$/m)[1].split(/^## /m)[0];
+  return section.match(/^```text\n([\s\S]*?)\n```$/m)[1];
+};
+
+test('a table-first proposal is refused', (t) => {
+  tempDeck(t);
+  assert.equal(proposalShapeGaps(CASE, { proposal: true }).length, 1, "the case's line 1 asks nothing");
+  assert.equal(proposalShapeGaps('\n  | # | Queue these? |\n|---|---|', { proposal: true }).length, 1, 'a body opening with a table row');
+  for (const body of [CASE, TABLE_FIRST]) {
+    assert.throws(() => propose({ body }), refusedNaming('a proposal opens with its question', 'question line'), body.slice(0, 20));
+  }
+  assert.equal(proposals().length, 0, 'nothing refused was stored');
+});
+
+test('a question-first proposal is stored', (t) => {
+  tempDeck(t);
+  const example = workedExample();
+  assert.deepEqual(proposalShapeGaps(example, { proposal: true }), []);
+  const id = propose({ body: example }).content[0].text.match(/itm_[0-9a-f]+/)[0];
+  assert.equal(reread(id).body, example);
+  // Not a proposal: the shape is not asked of it.
+  assert.deepEqual(proposalShapeGaps(TABLE_FIRST, {}), []);
+  assert.equal(postItem({ kind: KIND_QUESTION, title: 'Which?', body: TABLE_FIRST, repo: REPO }).kind, KIND_QUESTION);
 });
