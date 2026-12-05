@@ -63,9 +63,13 @@ Deletion test: deleting `whileRefused` puts the bound, interval and two-shape re
 ## 6. Assumed decisions
 
 - **A1** The wait lives in one new module, `hooks/lib/deck-wait.js`, that both callers wrap. Tradeoff: a new file for ~30 lines. Rejected: inside `request()` (L3); two copies (bound drifts).
+  Verdict: stands — deck.js is past its 800-line limit and no queued ticket adds a third caller
 - **A2** Bound 3 s, poll 250 ms, constants in `deck-wait.js`, not injected into `run()`. Tradeoff: spec 3's tests and the two existing dead-port tests sit out the real 3 s (~12 s of test time, files run in parallel). Rejected: an env override (a knob users could set) and a shorter bound (the observed gap is ~2 s; 3 s leaves 1 s of slack and 1.8 s of hook budget).
+  Verdict: stands — no queued ticket needs the bound configurable
 - **A3** Spec 5's `deck answered after <ms> ms` line on a waited call. Tradeoff: one more log line shape. Rejected: silence (the after-bar could not be read).
+  Verdict: stands — the stoppers reasons ticket itm_8a5dbccb5efc counts these lines
 - **A4** Every deckless start pays the 3 s once in the lane and once in the mod (in parallel). Tradeoff: a session whose deck failed to start starts ~3 s later. Rejected: a "deck starting" marker from `ensureDaemon` (the hooks can run before the client has probed, so the marker can be absent when the deck is coming).
+  Verdict: stands — 3 s on a deckless start sits inside the 5 s hook budget with 1.8 s spare
 
 ## 7. Out of scope
 
