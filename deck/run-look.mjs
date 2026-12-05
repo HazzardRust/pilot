@@ -32,6 +32,7 @@ import { deckUrl } from './tools.mjs';
 import { listeningRepo } from './wait.mjs';
 import { privateDir } from '../hooks/lib/atomic-write.js';
 import { bearer } from '../hooks/lib/deck-secret.js';
+import { whileRefused } from '../hooks/lib/deck-wait.js';
 import { log, step } from '../hooks/lib/wrapper-log.js';
 
 const OPS = ['start', 'turn', 'cleared', 'unstarted', 'wake', 'failed'];
@@ -385,12 +386,15 @@ async function start(repo, pid) {
     return none(`could not report in (${err?.message ?? err})`);
   }
   try {
-    const response = await deckFetch('/api/started', {
+    // The start races the deck's own start: a refused release sent nothing, so it waits for the deck, up to 3 s
+    // (session-start-deck-wait). Each attempt carries its own deadline.
+    const { value: response, waitedMs } = await whileRefused(() => deckFetch('/api/started', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ repo }),
       signal: deadline(),
-    });
+    }));
+    if (waitedMs > 0) log(`mod: deck answered after ${waitedMs} ms`);
     if (!response.ok) {
       await response.body?.cancel();
       throw new Error(`the deck answered /api/started with ${response.status}`);
