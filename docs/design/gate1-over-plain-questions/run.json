@@ -9,23 +9,25 @@
   "slices": [
     {
       "slice": "S1",
-      "state": "pushed 9eb789b",
+      "state": "integrated at ae49c42",
       "branch": "slice/gate1-over-plain-questions-s1",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-gate1-over-plain-questions-s1"
     },
     {
       "slice": "S2",
-      "state": "planned",
+      "state": "pushed 8a136cf",
       "after": [
         "S1"
-      ]
+      ],
+      "branch": "slice/gate1-over-plain-questions-s2"
     },
     {
       "slice": "S3",
-      "state": "planned",
+      "state": "pushed 92edb98",
       "after": [
         "S1"
-      ]
+      ],
+      "branch": "slice/gate1-over-plain-questions-s3"
     },
     {
       "slice": "S4",
@@ -34,8 +36,8 @@
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-gate1-over-plain-questions-s4"
     }
   ],
-  "next": "integrate S1 at 9eb789b, then checks, then S2 and S3",
-  "updatedAt": "2026-12-05T09:44:28.164Z",
+  "next": "checks on ae49c42; integrate S2 and S3 as they report; then base check and the fundamentalist",
+  "updatedAt": "2026-12-05T10:04:30.496Z",
   "friction": [
     {
       "agent": "architect",
@@ -111,6 +113,42 @@
       "what": "slice-scoped selection skipped a deck test outside the slice's files that pinned the rule it replaced; caught only at integrate",
       "evidence": "deck/test/gate-kinds.test.mjs:114 red at integrate, 5966 pass 1 fail",
       "size": 2
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "new worktree has no node_modules; first pilot test failed 'node_modules missing: run npm ci'",
+      "evidence": "S2 report",
+      "size": 1
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "deck/testUtils.mjs redirects the store to a fake home and clears PILOT_DECK_DIR at import; a seed script silently wrote to the wrong store",
+      "evidence": "S2 report: storeFile() copied into scratch dir to fix",
+      "size": 2
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "pilot worktrees add printed 'found 2 new trees, not one; the tree, if added, is untagged'",
+      "evidence": "S2 report",
+      "size": 1
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "S3 Files owned missed the one-open-gate-per-ticket twin refusal in ticketNamedBy; gate1 had to be exempted, one red cycle",
+      "evidence": "deck/test/ticket-state.test.mjs twin-gate test; docs/design/crew-refusals/run.json:89",
+      "size": 2
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "deck/test/gate1-lineage.test.mjs red locally without gh auth or git config pilot.branch",
+      "evidence": "lineage.mjs:33 namedBase 'no pilot branch name'",
+      "size": 1
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "a blocking-question fixture needs ticket, options and recommended, each missing one found by a separate refusal",
+      "evidence": "S3 report",
+      "size": 1
     }
   ],
   "tests": [
@@ -167,6 +205,51 @@
       "exit": 0,
       "minutes": 1,
       "at": "2026-12-05T09:43:48.757Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/gate1-over-plain-questions",
+      "sha": "d1fda8c9c2fc554733c059c52eec79d2945f80ba",
+      "scope": "full suite: scripts/gate.mjs changed",
+      "exit": 0,
+      "minutes": 11.88,
+      "at": "2026-12-05T09:56:40.651Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/gate1-over-plain-questions-s2",
+      "sha": "ae49c4208f500bb015e9239771a20a4b79113655",
+      "scope": null,
+      "exit": 1,
+      "minutes": 0.01,
+      "at": "2026-12-05T09:58:26.610Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/gate1-over-plain-questions-s2",
+      "sha": "ae49c4208f500bb015e9239771a20a4b79113655",
+      "scope": "selected 43 of 754 test files since ae49c42; deferred: selection is 42041 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 0.81,
+      "at": "2026-12-05T09:59:33.103Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/gate1-over-plain-questions-s3",
+      "sha": "ae49c4208f500bb015e9239771a20a4b79113655",
+      "scope": "selected 48 of 755 test files since ae49c42; deferred: selection is 46936 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 0.67,
+      "at": "2026-12-05T10:00:15.947Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/gate1-over-plain-questions-s3",
+      "sha": "ae49c4208f500bb015e9239771a20a4b79113655",
+      "scope": "selected 49 of 755 test files since ae49c42; deferred: selection is 46936 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 0.85,
+      "at": "2026-12-05T10:02:23.343Z"
     }
   ]
 }
