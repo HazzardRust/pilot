@@ -71,6 +71,7 @@ Deletion test: `runRecordOnly` deleted puts the trust rule in two callers that m
 
 - **A1** QA environment: the repo suite plus a real `pilot land` conflict, resolution, run.json commit and `Land again` in a throwaway repo with a local bare origin (host faked or none). Default taken. Trade: does not show GitHub skipping CI on a conflicting PR, nor the PR reading merged. Rejected: a throwaway GitHub repo (account write, Actions minutes). Asked: itm_c22f4997cf1e.
   Answer: "Local throwaway repo", the default as written.
+  Verdict: stands — the user chose "Local throwaway repo" on itm_c22f4997cf1e
 - red team: walked S1's behaviour 1 against `land.mjs:257-263`: `provenTree` would still read the tip and find no jobs; L7 added so both read C.
 - red team: S2 alone lands nothing on blocking-bar's graph, since attempt 3 reads the pushed record commit's `none` first; S1 is the skeleton and S2 comes after it (both own `land.mjs` anyway).
 - red team: `ofSource` recurses through nested resolutions (c2f60768 inside 06a866f6); `stale(p2)` on a resolution commit is false (not an ancestor of `source`), so only the chain's bottom feature commit is tested. Pinned in S2 behaviour 2.
