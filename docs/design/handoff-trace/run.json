@@ -5,6 +5,14 @@
   "branch": "feat/handoff-trace",
   "base": "hazzardrust-pilot",
   "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-handoff-trace",
+  "qa": {
+    "branch": "qa/handoff-trace",
+    "worktree": "C:\\Users\\jrylk\\Projects\\pilot-qa-handoff-trace",
+    "url": "http://127.0.0.1:56521",
+    "dir": "C:\\Users\\jrylk\\AppData\\Local\\Temp\\pilot-scratch-YLWX9m",
+    "pid": 13012,
+    "command": "pilot deck --scratch --seed-run docs/design/handoff-trace/run.json"
+  },
   "artefact": "docs/design/handoff-trace/architecture.md",
   "slices": [
     {
@@ -30,7 +38,7 @@
     },
     {
       "slice": "handoff-trace",
-      "state": "paused: QA read-only pass all green at 4db3985 (acceptance 4 count 1); windows CI red on S3 B4; fundamentalist not run",
+      "state": "blocked: QA's pilot integrate --trial refused by auto mode; question itm_afbe42e3ac86 open; no gate2; glossary red skipped itm_96c3b30ba09c",
       "after": [
         "S1",
         "S2",
@@ -41,39 +49,78 @@
     },
     {
       "slice": "S4",
-      "state": "pushed 6ab34d4",
+      "state": "integrated at 94ade1c, checks green",
       "after": [
         "S3"
       ],
       "branch": "slice/handoff-trace-s4",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-handoff-trace-s4"
+    },
+    {
+      "slice": "S5",
+      "state": "skipped itm_96c3b30ba09c (user: Skip it); d1fc52c not integrated",
+      "after": [
+        "S4"
+      ],
+      "branch": "slice/handoff-trace-s5"
     }
   ],
   "findings": [
     {
-      "source": "reviewer",
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "F1 simplify — slow-read.mjs:17-21 starts its 20 ms sampler at import, so every pilot CLI process (pilot wait included) runs it; start it from the daemon only",
+      "fixed": "57d2de1"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "F2 drop — run-look.mjs:216,224 HELD allow-list: every call site passes a known literal, and an unlisted code would be dropped silently; delete the guard",
+      "fixed": "57d2de1"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "F3 simplify — server-routes.mjs:274-275 the Handoff failed press's unreadable-trace catch has no test; add one asserting 303 and reason=no trace",
+      "fixed": "57d2de1"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "F5 drop — slow-read.mjs:8 SLOW_MS export has no importer; drop export",
+      "fixed": "57d2de1"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "F7 simplify — S4.md fails check-slices and architecture s8/s10 lack an S4 row; bring the slice record current",
+      "fixed": "57d2de1"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "F9 simplify — GLOSSARY.md lacks the artefact's four lasting terms (reason code, held row, one-shot read, slow read)",
+      "fixed": "57d2de1"
+    },
+    {
+      "source": "fundamentalist",
       "decision": "dropped",
-      "what": "S3-R1 loop delay spans the gap since the previous read — dropped: by design, the window before the read is handled is where a starved deck stalls (architecture red team on spec 5); a reset at read start would miss it"
+      "what": "F4 drop — noteToolTime's name param: dropped, spec 5's evidence names that signature, so the fix moves a signed spec line for a one-line check"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "dropped",
+      "what": "F6 simplify — timeline(rows,id,0).rows: dropped, a refactor with no stated consequence past small cognitive load"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "dropped",
+      "what": "F8 drop — A4 letgo reason idle: dropped, the redundancy costs two fields one fact, while the fix removes signed spec 3 and overturns A4 for ~10 lines"
     }
   ],
-  "next": "integrate S4 (6ab34d4) without a Fixes trailer, run checks, then base check and the fundamentalist",
-  "updatedAt": "2026-12-05T03:23:25.281Z",
+  "next": "Wait on blocking itm_afbe42e3ac86 (recommended Skip it). On the answer resume pilot-qa from qa refs: Skip it = gate2 on 57d2de1 listing trial and glossary red as skipped; never run the trial for QA another way. On the press, pilot-lander. An earlier session's architect 'lost-reply-recovered' finished unseen: check the deck for its gate1.",
+  "updatedAt": "2026-12-05T05:14:33.701Z",
   "friction": [
-    {
-      "agent": "pilot-architect",
-      "what": "the `failed` trace step's meaning (user press, not code) is found only by grep across deck/",
-      "evidence": "server-routes.mjs:265-269; trace.mjs comments do not say it"
-    },
-    {
-      "agent": "pilot-architect",
-      "what": "C7's line shapes are countable only from the live wrapper.log: 3 writers in 2 files",
-      "evidence": "run-look.mjs:258, :400; session-handoff.js:543"
-    },
-    {
-      "agent": "pilot-architect",
-      "what": "stoppers C6/C7 definitions live on an unlanded branch and unlanded #199",
-      "evidence": "git show origin/feat/stoppers-recount needed"
-    },
     {
       "kind": "drain",
       "what": "ticket-making skill read in full for one ticket post",
@@ -169,8 +216,117 @@
       "agent": "pilot-implementer",
       "what": "the first S4 implementer's report was lost when the co-pilot's context reset, so the whole gate was re-run",
       "evidence": "S4 re-gate brief"
+    },
+    {
+      "agent": "pilot-fundamentalist",
+      "what": "diff mutation counts the feature's own test file as killing nothing because it is baseline-red, giving 2 false survivors",
+      "evidence": "scripts/evidence.mjs:237; run-look.test.mjs kills both at :614 and :716"
+    },
+    {
+      "agent": "pilot-fundamentalist",
+      "what": "jscpd duplication check denied by the auto-mode classifier",
+      "evidence": "runner: denied [Undermining Oversight]"
+    },
+    {
+      "agent": "pilot-fundamentalist",
+      "what": "knip has no config, so the dead-code check is unusable on a diff",
+      "evidence": "847 unused files"
+    },
+    {
+      "agent": "pilot-fundamentalist",
+      "what": "context compacted mid-run with no scratch record, so passes were redone",
+      "evidence": "worktree existed, no notes"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "a fresh worktree cannot run node bin/pilot.mjs or check-slices until npm ci (ERR_MODULE_NOT_FOUND @modelcontextprotocol/sdk)",
+      "evidence": "fix round report"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "the repo has no lint script or config, so the lint gate cannot run",
+      "evidence": "fix round report"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "pilot test deferred part of the selection: 36329 characters of argv, over 24000",
+      "evidence": "fix round report"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "the classifier refused a temporary edit removing a catch to prove a coverage test red, so F3 has green-only evidence",
+      "evidence": "Destructive or Unwanted Actions; deck item itm_a9b47bc21fe4"
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "a bare pilot deck --scratch runs the installed plugin, not the worktree, so QA restarted it from bin/pilot.mjs",
+      "evidence": "health root = plugin cache; pid 10696 stopped"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "a one-assert count pin in glossary.test.mjs hid a second failure (path lint on the new Slow read entry) behind it",
+      "evidence": "S5: 119 !== 115, then lintGlossary refused `deck.log` at GLOSSARY.md:285"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "a fresh worktree has no node_modules, so the first pilot test failed in 0.02 min",
+      "evidence": "node_modules missing: run npm ci"
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "chrome-devtools MCP tools were not loaded, so the Handoff failed press was posted as the page's form rather than clicked in a browser",
+      "evidence": "QA findings at 57d2de1"
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "probes against the scratch deck need its secret; without it /api/tool and /reply return 401",
+      "evidence": "one failed probe round"
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "glossary.test.mjs:63 pins the term count, so any glossary addition breaks the gate, and pilot integrate refuses a Fixes slice that edits that test",
+      "evidence": "57d2de1 red on 3 OSes; S5 refused"
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "pilot test --since ran the full suite for QA",
+      "evidence": "15.6 min"
+    },
+    {
+      "agent": "co-pilot",
+      "what": "pilot integrate refuses a Fixes slice that edits the failing test; when the test itself is the defect (a pinned count) there is no path through integrate",
+      "evidence": "NOT integrated slice/handoff-trace-s5: Fixes: the slice changes scripts/test/glossary.test.mjs; not pushed"
+    },
+    {
+      "agent": "co-pilot",
+      "what": "bare pilot deck --scratch runs the installed plugin, not the worktree's code",
+      "evidence": "QA pass at 57d2de1"
+    },
+    {
+      "agent": "co-pilot",
+      "what": "diff mutation treats the feature's own baseline-red test file as killing nothing",
+      "evidence": "2 false mutation survivors"
+    },
+    {
+      "kind": "drain",
+      "what": "second architect spawned for lost-reply-recovered while the first was still live after the hand-off",
+      "size": 58639
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "auto mode refused pilot integrate --trial in the QA worktree, the step its Concluding needs before a gate2",
+      "evidence": "classifier: Destructive or Unwanted Actions"
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "deck_read of open items overflowed its tool result",
+      "evidence": "~80 answered closing reports still open"
     }
   ],
+  "principles": {
+    "ran": true,
+    "at": "94ade1c"
+  },
   "tests": [
     {
       "where": "implementer",
@@ -234,6 +390,69 @@
       "exit": 0,
       "minutes": 0.89,
       "at": "2026-12-05T02:50:11.659Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/handoff-trace",
+      "sha": "0e3c5cf7e2812824a894a62e7728bbf6f5590e21",
+      "scope": "full suite: package.json changed",
+      "exit": 0,
+      "minutes": 10.2,
+      "at": "2026-12-05T03:33:53.274Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "fix/handoff-trace",
+      "sha": "94ade1c946cfbd422b91ef7e6c59f5e7fa195039",
+      "scope": "selected 49 of 752 test files since 94ade1c; deferred: selection is 36329 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 0.77,
+      "at": "2026-12-05T04:23:21.275Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "fix/handoff-trace",
+      "sha": "94ade1c946cfbd422b91ef7e6c59f5e7fa195039",
+      "scope": "selected 49 of 752 test files since 94ade1c; deferred: selection is 36329 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 0.65,
+      "at": "2026-12-05T04:24:15.183Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/handoff-trace-s5",
+      "sha": "57d2de10d702ec82216abf25591d6371b02ec5e9",
+      "scope": null,
+      "exit": 1,
+      "minutes": 0.02,
+      "at": "2026-12-05T04:39:57.161Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/handoff-trace-s5",
+      "sha": "57d2de10d702ec82216abf25591d6371b02ec5e9",
+      "scope": "selected 40 of 752 test files since 57d2de1",
+      "exit": 1,
+      "minutes": 1.16,
+      "at": "2026-12-05T04:41:31.696Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/handoff-trace-s5",
+      "sha": "57d2de10d702ec82216abf25591d6371b02ec5e9",
+      "scope": "selected 46 of 752 test files since 57d2de1",
+      "exit": 0,
+      "minutes": 0.79,
+      "at": "2026-12-05T04:42:46.433Z"
+    },
+    {
+      "where": "qa",
+      "branch": "qa/handoff-trace",
+      "sha": "57d2de10d702ec82216abf25591d6371b02ec5e9",
+      "scope": "full suite: selection is 43354 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 15.61,
+      "at": "2026-12-05T04:43:18.781Z"
     }
   ]
 }
