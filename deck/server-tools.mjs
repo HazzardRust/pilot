@@ -8,7 +8,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-import { holdWait, noteActive } from './agents.mjs';
+import { holdWait, noteActive, noteGrant } from './agents.mjs';
 import { chainNext, isSuperseded } from './chain.mjs';
 import { cleanOnPilot, cleanRefusal } from './gate2-base.mjs';
 import { checksRefusal } from './gate2-checks.mjs';
@@ -557,6 +557,7 @@ export function callTool(name, args, deps = {}) {
       return planDrift(granted.repo, granted.plan).then((drift) => {
         const drifted = drift.state === 'gone' || drift.state === 'moved' ? driftLine(drift, 'first grant') : undefined;
         const entry = setCoPilot(id, true);
+        noteGrant(granted.repo);
         coPilotStep('granted', id);
         if (drifted) noteDeck(id, drifted);
         return asText(`Co-pilot ${id}: live${replacedClause(id, entry)}${closeCrewHandoffs(id)}.${drifted ? ` drift: ${drifted}.` : ''}${drift.state === 'unchecked' ? ` drift unchecked: ${drift.reason}.` : ''} ${both()}`);
@@ -565,6 +566,7 @@ export function callTool(name, args, deps = {}) {
     if (args?.action === 'co-pilot' || args?.action === 'release') {
       const entry = setCoPilot(id, args.action === 'co-pilot');
       if (args.action === 'co-pilot') {
+        noteGrant(granted.repo);
         coPilotStep('granted', id);
         return asText(`Co-pilot ${id}: live${replacedClause(id, entry)}${closeCrewHandoffs(id)}. ${both()}`);
       }
