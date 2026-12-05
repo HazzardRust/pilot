@@ -90,13 +90,13 @@ None is lasting, so nothing goes to `GLOSSARY.md` (whose test is the base's red)
 - **A1** *assumed*, posted itm_9f64ce9e9da0. The hold sits in `runTests`, so every gate run counts (integrate, `pilot test`,
   `pilot sync`), plus `pilot checks --wait`. Tradeoff: any gate in the repo, even one for another ticket, quiets the nag while it runs.
   Rejected: integrate only, which needs a flag through `runTests` and leaves implementer gate waits nagging (itm_02b157d11b64).
-  No answer: the deck closed the thread on the default "Every gate run (integrate, pilot test, pilot sync) + CI wait" after 20 min..
+  No answer: the deck closed the thread on the default "Every gate run (integrate, pilot test, pilot sync) + CI wait" after 20 min.
 - **A2** *assumed*, posted itm_241965f6c67c. Spec 5's after-bar is `SINCE=<install>` over ≥ 7 days. Tradeoff: it is checked a week
   after landing, not at Gate 2. Rejected: the next 3 CI-waiting runs, which needs run-to-nag matching.
-  No answer: the deck closed the thread on the default "7 days from install" after 20 min (the thread's title said spec 2; the bar is spec 5's)..
+  No answer: the deck closed the thread on the default "7 days from install" after 20 min (the thread's title said spec 2; the bar is spec 5's).
 - **A3** *assumed*, posted itm_d7172e68463a. The hold cap is 60 min, matching `pilot checks --wait`'s max. Tradeoff: a real gate over 60 min
   gets one nag at 80 min. Rejected: no cap, which lets a hung suite hide a dead co-pilot.
-  No answer: the deck closed the thread on the default "60 min cap" after 20 min..
+  No answer: the deck closed the thread on the default "60 min cap" after 20 min.
 
 ## 7. Out of scope
 
