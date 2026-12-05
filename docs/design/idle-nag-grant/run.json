@@ -16,8 +16,8 @@
     }
   ],
   "findings": [],
-  "next": "1) gate2 itm_fb0dcfab361b up at 7e50db6; on press: pilot-lander. 2) evidence-trailers gate2 itm_d244f5ada57d: Windows red twice a1ab4e7 (spawns 13137 vs pin 13136); pin q itm_954ce67e4da4 open. 3) idle-nag-wait: architect af27edab5fba7d8d7 live, cut a51bd763, forks assumed, A1-A3 open, verdicts all stand. 4) bypass-opt-in itm_c8f5b0798091 granted, NO co-pilot yet: spawn it (3 slices).",
-  "updatedAt": "2026-12-05T07:43:29.706Z",
+  "next": "1) gate2 itm_fb0dcfab361b up 7e50db6; press: lander. 2) evidence-trailers: pin fix pushed 4567618, implementer a1d54dc872928e392 on CI; green: lander on itm_d244f5ada57d. 3) idle-nag-wait gate1 itm_cefe90b48a1b up. 4) bypass-opt-in released, NO co-pilot: S1 6fd4d62 S2 442bfcc S3 3b0153d pushed, none integrated, base red; blocking q itm_42a7ad00f675, A2 q itm_4dcb13d9cc0d; S1 B6 user-only.",
+  "updatedAt": "2026-12-05T08:15:47.230Z",
   "friction": [
     {
       "agent": "architect",
@@ -78,6 +78,26 @@
       "kind": "drain",
       "what": "broad grep of the failed CI log read in the pilot",
       "size": 5000
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "pilot integrate has no notion of a known inherited red, so a base the user left red blocks every slice of a feature cut on it",
+      "evidence": "NOT integrated slice/bypass-opt-in-s1: glossary.test.mjs:63 119 vs 115"
+    },
+    {
+      "agent": "implementer fix",
+      "what": "kept landing worktree carries the deck-written run.json uncommitted, so a clean-tree check stops a fix brief",
+      "evidence": "one stop and resume on feat/evidence-trailers"
+    },
+    {
+      "kind": "drain",
+      "what": "hand-off notice called an unspawned co-pilot live and a live architect owed; a PR-opened note and a timer-closed question both arrived labelled a landing ended short",
+      "size": 6000
+    },
+    {
+      "kind": "drain",
+      "what": "session started near its context mark after one compaction; four tickets re-derived from deck threads",
+      "size": 30000
     }
   ],
   "tests": [
