@@ -140,8 +140,8 @@
       "what": "QA N2 refusal wording after the user answered: names the open ids; the pilot's close is the documented path"
     }
   ],
-  "next": "Co-pilot handed back; ticket green; gate2 itm_26f12b865e17 at 1688445c (checks green) waits on the user's press. L3 q itm_d1e795d95320 closed by deck Assumed: Keep L3, prose fix. Co-pilot lane free: deck_ticket co-pilot itm_3868ba78afa0 (short path, 1 slice, feat/session-start-deck-wait at 8e9e4bd) and spawn its pilot-implementer.",
-  "updatedAt": "2026-12-05T12:29:35.074Z",
+  "next": "Ticket green; gate2 itm_26f12b865e17 posted at 1688445c waits on user's press. Hand-off pushed a merge + run-record commit over 1688445: run pilot checks on the new tip before any landing. L3 q closed by deck Assumed: Keep L3, prose fix. Co-pilot lane free: deck_ticket co-pilot itm_3868ba78afa0 (short path, 1 slice, feat/session-start-deck-wait at 8e9e4bd), spawn its pilot-implementer.",
+  "updatedAt": "2026-12-05T12:29:58.219Z",
   "friction": [
     {
       "agent": "architect",
@@ -359,6 +359,11 @@
       "kind": "drain",
       "what": "hook labelled a deck-assumed question close as 'a landing ended short'; thread read to learn who answered",
       "size": 1500
+    },
+    {
+      "kind": "drain",
+      "what": "pilot handoff push refused: feat worktree one commit behind QA's push; merged remote in the pilot and re-ran",
+      "size": 3000
     }
   ],
   "principles": {
