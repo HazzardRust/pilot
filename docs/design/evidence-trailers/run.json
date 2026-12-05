@@ -1,0 +1,132 @@
+{
+  "slug": "evidence-trailers",
+  "feature": "Evidence trailers in the run record",
+  "ticket": "itm_0459cd35c36e",
+  "branch": "feat/evidence-trailers",
+  "base": "hazzardrust-pilot",
+  "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-evidence-trailers",
+  "artefact": "docs/design/evidence-trailers/architecture.md",
+  "slices": [
+    {
+      "slice": "S1 The run record keeps a slice's trailer lines",
+      "state": "pushed a690945; reviewed (typescript approve, security approve); pilot integrate PID 10768 still running since 05:24Z, squash staged in feat worktree",
+      "branch": "slice/evidence-trailers-s1",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-evidence-trailers-s1"
+    },
+    {
+      "slice": "S2 Integrate takes the recorded lines and the crew sends them",
+      "state": "planned",
+      "after": [
+        "S1"
+      ]
+    }
+  ],
+  "next": "Short path. S1 integrate (PID 10768, started 05:24Z) still running at 05:37Z; do not start a second. When it exits: if a feat(evidence-trailers): S1 commit is on origin/feat/evidence-trailers, run pilot checks <sha7> --wait then spawn S2 implementer; if it failed, route its line. Trailers: Reviewed-by typescript+security approve, Evidence B1-B5 as in S1's report.",
+  "updatedAt": "2026-12-05T05:36:09.631Z",
+  "friction": [
+    {
+      "agent": "pilot-lander",
+      "what": "second short-path close-out refused for missing principles; lander's close names no such field",
+      "evidence": "pin-history: \"closing report posted\" needs principles"
+    },
+    {
+      "agent": "pilot-architect",
+      "what": "integrate.mjs checks --trailer lines before it reads the record, so a later reader must run the check twice",
+      "evidence": "scripts/integrate.mjs:445 vs :463"
+    },
+    {
+      "agent": "pilot-architect",
+      "what": "record fields are listed by hand: a new field is three edits in two files",
+      "evidence": "deck/server-tools.mjs:487-502, deck/runs.mjs:501"
+    },
+    {
+      "agent": "pilot-architect",
+      "what": "size pin and ADR number moved on the base mid-design",
+      "evidence": "ee9e955f touched measure-prompt.test.mjs; base's last ADR 0251"
+    },
+    {
+      "agent": "implementer S1",
+      "what": "slice file cites deck/scratch.mjs:56 for the seed read; real read is :188",
+      "evidence": "fact sheet"
+    },
+    {
+      "agent": "implementer S1",
+      "what": "pilot deck --help prints nothing; read deck/scratch.mjs to learn scratch start and seeding",
+      "evidence": "S1 live check"
+    },
+    {
+      "agent": "implementer S1",
+      "what": "selection output says deferred: selection is 53278 characters of argv, over 24000, without naming what was deferred",
+      "evidence": "pilot test --scope slice"
+    },
+    {
+      "agent": "implementer S1",
+      "what": "250-line slice limit tight: tests cost ~125 lines, forced comment trims and left a total-size cap undone",
+      "evidence": "248 of 250 lines"
+    },
+    {
+      "kind": "drain",
+      "what": "hand-off resumed with three tickets live; state re-derived from git and deck after each context summary",
+      "size": 260000
+    },
+    {
+      "agent": "implementer S1 fix",
+      "what": "hook blocked sed -i on a tracked test file; redone with Read+Edit",
+      "evidence": "fix report"
+    },
+    {
+      "kind": "drain",
+      "what": "S1 integrate red diagnosed in the pilot: deck_status schema line counts in two size pins the slice file did not name",
+      "size": 25000
+    },
+    {
+      "kind": "drain",
+      "what": "S1's trailer lines lived only in the cleared session; integrate log holds none",
+      "size": 3000
+    },
+    {
+      "kind": "drain",
+      "what": "open-items read returns ~80 answered closing reports still open",
+      "size": 9000
+    },
+    {
+      "agent": "pilot:security-reviewer",
+      "what": "S1: worst-case trailers field is ~950 KB (99 slices x 24 lines x 400 chars); lone surrogates pass UNPRINTED; `at` not checked against the tip until S2",
+      "evidence": "scripts/trailers.mjs:15-20, deck/runs.mjs:362; all low, optional"
+    },
+    {
+      "kind": "drain",
+      "what": "reviewer verdicts for S1 lost in a clear and both reviewers re-spawned",
+      "size": 77000
+    }
+  ],
+  "tests": [
+    {
+      "where": "implementer",
+      "branch": "slice/evidence-trailers-s1",
+      "sha": "3ee1e840ef4127b7b3c03a5111f5644b1608db8d",
+      "scope": "selected 112 of 752 test files since 3ee1e84; deferred: selection is 53278 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 1.46,
+      "at": "2026-12-05T04:55:08.780Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/evidence-trailers-s1",
+      "sha": "464a2c46fcf674de0a4ad175e66d6363939787a9",
+      "scope": "selected 112 of 752 test files since 3ee1e84; deferred: selection is 53278 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 1.09,
+      "at": "2026-12-05T04:58:18.510Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/evidence-trailers",
+      "sha": "3ee1e840ef4127b7b3c03a5111f5644b1608db8d",
+      "scope": "full suite: selection is 51074 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 11.67,
+      "at": "2026-12-05T05:11:08.589Z"
+    }
+  ]
+}
