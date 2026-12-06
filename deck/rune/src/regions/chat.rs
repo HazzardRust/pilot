@@ -12,6 +12,7 @@ use serde::Deserialize;
 
 use super::notifications::open_thread;
 use super::reply::line_height;
+use super::thread::{self, Seen};
 use crate::act::{self, Action};
 use crate::app::State;
 use crate::theme::{self, space};
@@ -43,6 +44,8 @@ struct Message {
     by: String,
     at: Option<String>,
     text: String,
+    #[serde(default)]
+    seen: Option<Seen>,
 }
 
 /// A thread Create opened, as `deck/view/chat.mjs` lists it.
@@ -147,17 +150,19 @@ pub fn draw(v: &serde_json::Value, local: &Local, cx: &mut Cx<State>) -> El {
             Some(at) => format!("{} · {at}", message.by),
             None => message.by,
         };
-        messages = messages.child(
-            col()
-                .key(format!("chat-{i}"))
-                .gap(space::within)
-                .padding(space::pad)
-                .child(theme::content(
-                    text(by).font(type_::CAPTION).color(k.quiet),
-                    dark,
-                ))
-                .child(theme::markdown(message.text, dark)),
-        );
+        let mut one = col()
+            .key(format!("chat-{i}"))
+            .gap(space::within)
+            .padding(space::pad)
+            .child(theme::content(
+                text(by).font(type_::CAPTION).color(k.quiet),
+                dark,
+            ))
+            .child(theme::markdown(message.text, dark));
+        if let Some(seen) = &message.seen {
+            one = one.child(thread::seen_line(seen, dark));
+        }
+        messages = messages.child(one);
     }
 
     // The page's `<textarea rows="3">` and its Send button: three lines tall to start, growing past

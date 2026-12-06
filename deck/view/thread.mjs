@@ -5,7 +5,7 @@
  * `threadView` is pure; `seeThread` is the one write, the notice clear `GET /thread/<id>` makes.
  */
 import {
-  KIND_STEPS, KIND_TICKET, KIND_USER, accentOf, isBlocking, isOpen, lastSaidAt, messagesOf, noteFor, ownerOf, repoKey,
+  KIND_STEPS, KIND_TICKET, KIND_USER, OWNER_KINDS, accentOf, isBlocking, isOpen, lastSaidAt, messagesOf, noteFor, ownerOf, repoKey,
   standingOf, threadState, ticketWornBy, waitingOn,
 } from '../items.mjs';
 import { clearNotice, deckSnapshot } from '../store.mjs';
@@ -122,6 +122,16 @@ const kindOf = (item) =>
 const byOf = (message) =>
   message.from === 'user' ? 'you' : message.from === 'deck' || message.author === 'deck' ? 'deck' : message.author ?? 'pilot';
 
+/**
+ * Who has taken a user's reply, as raw data (L3): the delivered kinds `OWNER_KINDS` knows and the `deliveredAt`
+ * stamp; Rune words and times it. Undefined for a reply not delivered or with no known kind left.
+ */
+export function seenOf(message) {
+  if (message.from !== 'user' || !message.deliveredAt) return undefined;
+  const by = [...new Set([message.deliveredTo].flat())].filter((kind) => OWNER_KINDS.includes(kind));
+  return by.length === 0 ? undefined : { by, at: message.deliveredAt };
+}
+
 const step = (item) => (item ? { id: item.id, title: item.title } : undefined);
 
 /** `query` is `{ id, all }`; null for an id the deck does not hold. */
@@ -154,7 +164,9 @@ export function threadView(reads, { id, all = false }) {
     },
     typeNote: noteFor(item) ?? undefined,
     body: titled(item.body, items),
-    messages: messagesOf(item).map((message) => ({ by: byOf(message), at: message.repliedAt, text: titled(message.text, items) })),
+    messages: messagesOf(item).map((message) => ({
+      by: byOf(message), at: message.repliedAt, text: titled(message.text, items), ...(seenOf(message) && { seen: seenOf(message) }),
+    })),
     resolution: isOpen(item) ? undefined : titled(item.resolution, items),
     // A steps thread's list, with Done while it is open (L5): drawn by the thread region, not the reply box.
     ...(item.kind === KIND_STEPS ? { steps: { texts: (item.steps ?? []).map((each) => String(each?.text ?? '')), open: isOpen(item) } } : {}),

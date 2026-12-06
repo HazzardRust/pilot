@@ -864,3 +864,42 @@ fn pressing_an_inline_title_opens_its_thread() {
         "the press opened the named thread"
     );
 }
+
+/// rune-read-receipts S1 (spec 3): a delivered reply draws its receipt under itself, as the view's
+/// `seen` ({ by, at }, `seenOf`) words it; a reply with none draws none.
+#[test]
+fn a_delivered_reply_draws_seen_by_under_it() {
+    let thread = serde_json::json!({
+        "title": "Which port?",
+        "kindLine": { "accent": "plain", "state": "pilot", "tone": "pilot", "kind": "question",
+            "at": "2026-11-21T11:20:00Z", "owner": "pilot" },
+        "nav": { "code": "D1", "position": "1/1", "run": "C:/work/alpha" },
+        "body": "Fixture.",
+        "messages": [
+            { "by": "you", "at": "2026-11-21T11:23:00Z", "text": "Taken.",
+              "seen": { "by": ["pilot"], "at": "2026-11-21T11:24:00Z" } },
+            { "by": "you", "at": "2026-11-21T11:25:00Z", "text": "Both took it.",
+              "seen": { "by": ["qa", "pilot"], "at": "2026-11-21T11:26:00Z" } },
+            { "by": "you", "at": "2026-11-21T11:27:00Z", "text": "Not yet." }
+        ]
+    });
+    let mut view = View::default();
+    view.regions.insert("thread".into(), thread);
+    let s = State {
+        view,
+        ..State::default()
+    };
+    let mut rt = Runtime::new(s, thread_only, (1280.0, 800.0), Env::new(true, 1.0));
+    rt.frame(0.0);
+    let seen: Vec<String> = rt
+        .elements()
+        .into_iter()
+        .filter_map(|e| e.text)
+        .filter(|t| t.starts_with("Seen by"))
+        .collect();
+    assert_eq!(
+        seen,
+        vec!["Seen by pilot · 11:24", "Seen by qa and pilot"],
+        "one receipt per delivered reply, none under the undelivered one"
+    );
+}
