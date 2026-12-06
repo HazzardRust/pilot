@@ -52,6 +52,7 @@ const { pathToFileURL } = require('node:url');
 const deck = require('./lib/deck.js');
 const { whileRefused } = require('./lib/deck-wait.js');
 const { step } = require('./lib/wrapper-log.js');
+const { withDigests, servedOpenThreads } = require('./lib/start-digest.js');
 
 /** handoff-books L4: the audit record, an ES module, reached from this CommonJS hook by `import()`. */
 const AUDIT_URL = pathToFileURL(path.join(__dirname, '..', 'deck', 'audit.mjs')).href;
@@ -309,13 +310,13 @@ async function heldElsewhere(record, cwd) {
  * The third branch (L11): no open hand-off, an unfinished record, nobody live
  * holding it. Built from the record and never an item, so never the chain branch.
  */
-async function recover(items, cwd, stored) {
+async function recover(items, cwd, stored, open) {
   if (!stored || stored.finished) return null;
   const name = recoveredClaim(stored);
   if (!name) return null;
   if (await heldElsewhere(stored, cwd)) return null;
   if (!deck.claim(name)) return null;
-  const record = Object.assign({}, stored, { openThreads: openThreads(items, cwd) });
+  const record = Object.assign({}, stored, openThreadKeys(items, cwd, open));
   return {
     claimed: [name],
     payload: payloadFor('↩ Recovering an unfinished run from its record on the deck (' + name + ').', recoveredNotice(record)),
@@ -492,18 +493,20 @@ function withOwed(result, owed) {
 }
 
 /**
- * The ids of this directory's open threads, derived from the read (L6).
+ * The record's `openThreads` key, the ids of this directory's open threads: `served`'s keys when the deck served
+ * them (resume-handed-needs L5), else derived from the read (L6).
  *
  * The chat is always open (L4, L6) but is never one of them: it is not a
  * question and nothing in it gates anything, so it has no place in the index
  * a fresh session resumes from.
  */
-function openThreads(items, cwd) {
-  return items
+function openThreadKeys(items, cwd, served) {
+  if (served) return served; // the deck's own list of this directory's, and what the limit left out (resume-handed-needs L5)
+  return { openThreads: items
     .filter(function (i) {
       return i && typeof i.id === 'string' && !deck.isClosed(i) && !deck.isChat(i) && deck.samePath(i.repo, cwd);
     })
-    .map(function (i) { return i.id; });
+    .map(function (i) { return i.id; }) };
 }
 
 /**
@@ -535,9 +538,10 @@ async function recordFor(cwd) {
       lanes: isObject(answer && answer.lanes) ? answer.lanes : null,
       owed: Array.isArray(answer && answer.owed) ? answer.owed : null,
       coPilot: isObject(answer && answer[CO_PILOT]) ? answer[CO_PILOT] : null,
+      digests: answer && answer.digests, open: servedOpenThreads(answer && answer.openThreads), // resume-handed-needs L5
     };
   } catch (err) {
-    return { record: null, yellow: null, lanes: null, owed: null, coPilot: null };
+    return { record: null, yellow: null, lanes: null, owed: null, coPilot: null, digests: null, open: null };
   }
 }
 
@@ -565,9 +569,9 @@ async function run(input) {
   const item = pickup(items, cwd);
   if (!item) {
     deck.log('lane: no item');
-    const { record, yellow, lanes, owed, coPilot } = await recordFor(cwd);
-    const recovered = await recover(items, cwd, record);
-    return withLanes(withOwed(withLane(recovered, await yellowLane(yellow, cwd, source, false, coPilot)), owed), lanes);
+    const { record, yellow, lanes, owed, coPilot, digests, open } = await recordFor(cwd);
+    const recovered = await recover(items, cwd, record, open);
+    return withLanes(withDigests(withOwed(withLane(recovered, await yellowLane(yellow, cwd, source, false, coPilot)), owed), digests, payloadFor), lanes);
   }
 
   // idle-listen L1, L4: an idle hand-off's clear lets the session go empty; no notice, no marker, until the wake.
@@ -585,8 +589,9 @@ async function run(input) {
   step({ step: 'handed', kind: HANDOFF_KIND, item: item.id, session: input.session_id });
   const due = await countAndDue(cwd, item.id);
   const withDue = function (text) { return due ? text + '\n\n' + due : text; };
-  const { record: stored, yellow, lanes, owed, coPilot } = await recordFor(cwd);
+  const { record: stored, yellow, lanes, owed, coPilot, digests, open } = await recordFor(cwd);
   const lane = await yellowLane(yellow, cwd, source, true, coPilot);
+  const said = function (result) { return withLanes(withDigests(withOwed(withLane(result, lane), owed), digests, payloadFor), lanes); };
 
   if (item.next) {
     // Delivered, so taken: a resolved chain hand-off is what tells `stopReason` the
@@ -595,16 +600,16 @@ async function run(input) {
     // (see `deliver` below) while its thread stays closed and its ticket already
     // taken — the spec lost for good. So this only marks it to be resolved once
     // delivery actually succeeds.
-    return withLanes(withOwed(withLane({ claimed: [name], payload: payloadFor(pickedUp(item), withDue(nextRunNotice(item))), resolveId: item.id }, lane), owed), lanes);
+    return said({ claimed: [name], payload: payloadFor(pickedUp(item), withDue(nextRunNotice(item))), resolveId: item.id });
   }
 
-  const record = stored && Object.assign({}, stored, { openThreads: openThreads(items, cwd) });
+  const record = stored && Object.assign({}, stored, openThreadKeys(items, cwd, open));
   const result = { claimed: [name], payload: payloadFor(pickedUp(item), withDue(notice(item, record))) };
   // Who is picking this up is unknown here (no `agent_type` at SessionStart): say so to post-tool (S5).
   if (typeof input.session_id === 'string' && input.session_id !== '') {
     result.pickup = { session: input.session_id, claim: name, item: item.id };
   }
-  return withLanes(withOwed(withLane(result, lane), owed), lanes);
+  return said(result);
 }
 
 /**
