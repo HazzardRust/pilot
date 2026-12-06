@@ -47,6 +47,8 @@ pub struct TabRef {
 pub struct Opt {
     pub label: String,
     pub confirm: bool,
+    /// The pilot's recommended answer, drawn with the quiet "(recommended)" mark (spec 10).
+    pub recommended: bool,
     pub ask: String,
     pub yes: String,
 }
@@ -244,6 +246,14 @@ pub fn card(c: &Card, cx: &mut Cx<State>) -> El {
                 .fold(row().gap(space::within), |options, (i, opt)| {
                     let sent = c.sent.as_deref() == Some(opt.label.as_str());
                     let mut button = button(format!("opt-{i}"), &opt.label, sent).disabled(spent);
+                    if opt.recommended {
+                        button = button.gap(space::within).child(
+                            text("(recommended)")
+                                .key(key(&format!("opt-{i}-recommended")))
+                                .font(type_::CAPTION)
+                                .color(t.quiet),
+                        );
+                    }
                     if !spent {
                         let (id, label, confirm) = (c.id.clone(), opt.label.clone(), opt.confirm);
                         // Instant: the press is shown in the frame it lands in, not eased toward (spec 5).

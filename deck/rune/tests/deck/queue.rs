@@ -153,6 +153,32 @@ fn a_card_draws_its_parts() {
     }
 }
 
+/// Spec 10: the recommended option of a card carries one "(recommended)" mark, and only that option.
+#[test]
+fn a_card_marks_its_recommended_option() {
+    let deck = Scratch::start();
+    let id = post(
+        &deck,
+        json!({
+        "kind": "question", "title": "Which port?", "body": "Port 4321 or 4322?\nResearch: none, preference, scope call",
+        "repo": "C:/work/alpha", "author": "", "options": ["4321", "4322"], "recommended": "4322" }),
+    );
+
+    let rt = drawn(&deck);
+
+    let marks: Vec<_> = rt
+        .elements()
+        .into_iter()
+        .filter(|element| element.text.as_deref() == Some("(recommended)"))
+        .collect();
+    assert_eq!(marks.len(), 1, "one mark drawn: {marks:?}");
+    assert_eq!(
+        marks[0].key.as_deref(),
+        Some(format!("card-{id}-opt-1-recommended").as_str()),
+        "on the second option"
+    );
+}
+
 /// Spec 16: a card's accent ribbon is `size::ribbon` wide, thinner than the 4 px it was, and is
 /// still the card's first child in the card's accent.
 #[test]

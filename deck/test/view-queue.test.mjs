@@ -148,11 +148,20 @@ test('labels come from the server', (t) => {
   assert.deepEqual(card(unknown.id).options, [], 'an unknown kind offers no reply option');
   assert.equal(card(asked.id).kind, 'question');
   assert.deepEqual(card(asked.id).options, [
-    { label: '4321', confirm: false },
-    { label: '4322', confirm: false },
-    { label: 'Teach me', confirm: false },
+    { label: '4321', confirm: false, recommended: false },
+    { label: '4322', confirm: false, recommended: false },
+    { label: 'Teach me', confirm: false, recommended: false },
   ]);
   assert.equal(card(asked.id).tab.href, `/?run=${encodeURIComponent(ALPHA)}`, 'the overview names the card\'s tab');
+});
+
+test('a card carries which option is recommended', (t) => {
+  tempDeck(t);
+  registerRun({ repo: ALPHA, pid: process.pid });
+  const asked = ask('Which port?', ALPHA, { options: ['4321', '4322', '4323'], recommended: '4322', body: 'A, B or C\nResearch: none, preference, scope call' });
+  const card = queueView(readDeck(), { run: ALPHA }).cards.find((each) => each.id === asked.id);
+  assert.deepEqual(card.options.map(({ label, recommended }) => [label, recommended]),
+    [['4321', false], ['4322', true], ['4323', false], ['Teach me', false]]);
 });
 
 test('a verdict\'s option carries the page\'s confirm step', (t) => {
@@ -164,8 +173,8 @@ test('a verdict\'s option carries the page\'s confirm step', (t) => {
 
   // The page's own confirm row for a verdict's option: `Send “Sign off”?` and a Confirm (render-parts.mjs).
   assert.deepEqual(card.options.find((option) => option.label === 'Sign off'),
-    { label: 'Sign off', confirm: true, ask: 'Send “Sign off”?', yes: 'Confirm' });
-  assert.deepEqual(card.options.find((option) => option.label === 'Teach me'), { label: 'Teach me', confirm: false },
+    { label: 'Sign off', confirm: true, recommended: false, ask: 'Send “Sign off”?', yes: 'Confirm' });
+  assert.deepEqual(card.options.find((option) => option.label === 'Teach me'), { label: 'Teach me', confirm: false, recommended: false },
     'Teach me never confirms');
 });
 
@@ -178,7 +187,7 @@ test('a handoff confirms Handoff failed with its kind\'s sentence', (t) => {
 
   // The row's one shared step comes after every button (render-parts.mjs `renderHandoffChoices`).
   assert.deepEqual(options.find((option) => option.label === HANDOFF_FAILED),
-    { label: HANDOFF_FAILED, confirm: true, ask: askFor(KIND_HANDOFF), yes: 'Confirm' });
+    { label: HANDOFF_FAILED, confirm: true, recommended: false, ask: askFor(KIND_HANDOFF), yes: 'Confirm' });
 });
 
 test('only the home screen has a queue: the thread and items pages draw no card and no state line', (t) => {
