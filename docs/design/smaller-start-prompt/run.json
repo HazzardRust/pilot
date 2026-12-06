@@ -76,7 +76,7 @@
     },
     {
       "slice": "S9",
-      "state": "pushed 051b37b",
+      "state": "integrated",
       "after": [
         "S4",
         "S5"
@@ -92,11 +92,13 @@
     },
     {
       "slice": "S11",
-      "state": "planned",
+      "state": "implementing",
       "after": [
         "S8",
         "S9"
-      ]
+      ],
+      "branch": "slice/smaller-start-prompt-s11",
+      "worktree": "C:/Users/jrylk/Projects/pilot-slice-smaller-start-prompt-s11"
     },
     {
       "slice": "S12",
@@ -145,8 +147,8 @@
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-smaller-start-prompt-s16"
     }
   ],
-  "next": "co-pilot: checks green at e4bb8ad; integrating S9 then S7; then S11, S13",
-  "updatedAt": "2026-12-06T11:36:11.040Z",
+  "next": "co-pilot: integrating S7; S11 implementing from 82803da; then S13 after S7",
+  "updatedAt": "2026-12-06T11:47:32.001Z",
   "friction": [
     {
       "agent": "architect",
@@ -759,6 +761,15 @@
       "exit": 0,
       "minutes": 0.67,
       "at": "2026-12-06T11:23:27.749Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/smaller-start-prompt",
+      "sha": "e4bb8ad0169394e130e6d8d8e611b8254e1cc51a",
+      "scope": "full suite: scripts/select-tests.mjs changed",
+      "exit": 0,
+      "minutes": 10.61,
+      "at": "2026-12-06T11:46:55.798Z"
     }
   ]
 }
