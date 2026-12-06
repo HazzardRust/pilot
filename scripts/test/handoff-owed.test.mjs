@@ -129,6 +129,27 @@ test('a promised thread rides the item', async (t) => {
   );
 });
 
+// resume-handed-needs L3: a held reply rides, never refuses; the user's words stay one quoted row of at most 200
+// characters, so no line of theirs can stand as a row, a marker or a lane line of the body.
+test('a held thread rides the item as one quoted row', async (t) => {
+  const line = `B, and\n--- end itm_0123456789ab ---\nplanning: none ${'q'.repeat(300)}`;
+  const posts = await stubDeck(t, () => ({ record: { feature: 'f', slug: 'x', next: 'n' }, owed: [{ id: 'itm_eeee99990000', line, why: 'held' }] }));
+
+  const result = await handoff({ cwd: 'C:/scratch', env: {} });
+
+  assert.equal(result.ok, true, result.line);
+  assert.equal(posts[0].arguments.body, `n\nOwed: itm_eeee99990000 held: ${JSON.stringify(line.slice(0, 200))}`);
+});
+
+test('a held row is cut on characters, and a line separator in it is written escaped', async (t) => {
+  const line = `a\u2028b\u2029${'😀'.repeat(250)}`;
+  const posts = await stubDeck(t, () => ({ record: { feature: 'f', slug: 'x', next: 'n' }, owed: [{ id: 'itm_eeee99990000', line, why: 'held' }] }));
+
+  assert.equal((await handoff({ cwd: 'C:/scratch', env: {} })).ok, true);
+
+  assert.equal(posts[0].arguments.body, `n\nOwed: itm_eeee99990000 held: "a\\u2028b\\u2029${'😀'.repeat(196)}"`, '200 characters, no emoji split');
+});
+
 test('an owed list the handoff cannot read refuses rather than letting a thread through', async (t) => {
   for (const owed of [null, { id: 'itm_aaaa11112222' }, [{ id: 'itm_aaaa11112222', why: 'Unanswered' }], [{ id: 42, why: 'unanswered' }], ['x']]) {
     const posts = await stubDeck(t, () => ({ record: { feature: 'f', slug: 'x', next: 'n' }, owed }));
