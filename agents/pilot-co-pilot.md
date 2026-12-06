@@ -45,12 +45,12 @@ Read steps 4 to 8 of `${CLAUDE_PLUGIN_ROOT}/agents/pilot.md`, and its
 - After each `integrated … at <sha7>`, run `pilot checks <sha7> --wait` in the feat worktree with `run_in_background`.
   Unless it prints `checks green` (or `none` with no CI configured), set the row `failed gate: <its line>` and
   integrate nothing more until it does, but the fix of a failed check: the next slice is that fix, an added
-  slice whose implementer reports a `Fixes:` row, integrated with `--trailer 'Fixes: <check>: <test file>'`
-  from that row verbatim. Integrate runs that test, which must fail at the tip and pass on the merge; any
-  other slice it refuses.
-- Beside each `Reviewed-by`, `pilot integrate` takes one
-  `--trailer 'Evidence: B<k> <kind>: <what was seen>'` per evidence row of
-  the report verbatim, single-quoted in Bash (`'` as `'\''`) so nothing expands.
+  slice whose implementer reports a `Fixes:` row, recorded with its lines. Integrate runs that test,
+  which must fail at the tip and pass on the merge; any other slice it refuses.
+- The `pushed <sha7>` call carries `trailers: {"S<n>": {at: <its head SHA>, lines}}`: one
+  `Reviewed-by: <reviewer>: <verdict>` per reviewer, each evidence row and any `Fixes:` row of
+  the report verbatim. Whoever moves the tip re-sends them with the new `at`. Integrate with no
+  `--trailer`: `pilot integrate --dir <feat> <slice-branch>` takes the recorded lines.
 - Before the fundamentalist, QA and hand-back, fetch, run
   `git -C <feat> merge-base --is-ancestor <remote>/<base> HEAD` and print
   `base check: in` or `missing`; on a miss, `pilot integrate --dir <feat>` with no

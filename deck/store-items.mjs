@@ -28,7 +28,6 @@ import {
   SILENT_KINDS,
   authorKind,
   chosenOf,
-  gate2Blockers,
   isKnownKind,
   isAnswered,
   isBlocking,
@@ -46,10 +45,12 @@ import {
 } from './items.mjs';
 import { LANDER_LINE } from '../scripts/merge-generated.mjs';
 import { sameRepo } from './runs.mjs';
+import { gateHolds } from './gate-holds.mjs';
 import { keptWorktree, landerDue, landingReply } from './landing-replies.mjs';
 import { blockedShapeGaps, isPilotClose, isVetoed, mayPilotClose, pilotCloseClaimed } from './blocked-shape.mjs';
 import { barGaps, proposalShapeGaps, questionShapeGaps } from './question-shape.mjs';
 import { reportAskGaps } from './report-shape.mjs';
+import { findingsOn } from './closing-report.mjs';
 import { ticketShapeGaps } from './ticket-shape.mjs';
 import { walkthroughShapeGaps } from './walkthrough-shape.mjs';
 import { placeSteps } from './step-shell.mjs';
@@ -178,7 +179,10 @@ export function postItem({ kind, title, body, author, longer, ...given }) {
   if (concludes(item, author) && walked?.kind === KIND_TICKET && stateOf(walked) === 'yellow' && sameRepo(walked.repo, item.repo)) concludeOn(deck, walked, item.id);
   if (kind === KIND_REPORT && ticket) reportCloses(deck, ticket, item); // left green while a steps thread is open (human-steps L2)
   // A hand-off supersedes its directory's older open one, closed in this same write so only one offers Handoff failed; a chain one stays, its failed press hands its tickets back.
-  const superseded = kind === KIND_HANDOFF ? deck.items.filter((each) => each.kind === KIND_HANDOFF && isOpen(each) && sameRepo(each.repo, item.repo) && !isChainHandoff(each, item.repo)) : [];
+  // A revised gate1 supersedes its ticket's older open one, so only the revised Gate 1 is open (gate1-over-plain-questions spec 5, A1).
+  const superseded = kind === KIND_HANDOFF ? deck.items.filter((each) => each.kind === KIND_HANDOFF && isOpen(each) && sameRepo(each.repo, item.repo) && !isChainHandoff(each, item.repo))
+    : kind === KIND_GATE1 && ticket ? deck.items.filter((each) => each.kind === KIND_GATE1 && isOpen(each) && each.ticket === ticket.id && sameRepo(each.repo, item.repo))
+    : [];
   for (const older of superseded) Object.assign(older, { resolution: `superseded by ${item.id}`, resolvedAt: item.postedAt });
   deck.items.push(item);
   touchRuns(deck, item.repo);
@@ -239,8 +243,8 @@ function ticketNamedBy(deck, item) {
     }
     return ticket;
   }
-  // One open gate of a kind per ticket: a second is the same card twice.
-  const twin = deck.items.find((other) => other.kind === item.kind && other.ticket === ticket.id && isOpen(other));
+  // One open gate of a kind per ticket: a second is the same card twice. A revised gate1 supersedes its older one instead (spec 5, A1), unless the older one is signed.
+  const twin = deck.items.find((other) => other.kind === item.kind && other.ticket === ticket.id && isOpen(other) && (item.kind !== KIND_GATE1 || chosenOf(other) === SIGN_OFF));
   if (twin) throw new DeckRefusal(`${item.ticket} already has an open ${item.kind}, ${twin.id}; resolve it before posting another`);
   for (const stray of item.kind === KIND_GATE2 ? ownBranchGaps(deck.records, ticket, item.pr) : []) throw new DeckRefusal(stray);
   return ticket;
@@ -389,12 +393,8 @@ export function addPilotMessage(id, text, author, to, promise) {
     if (!landingWord && !mayWrite(item, writerKind(author), to)) throw notTheOwner(item);
     // The pilot's one reply on a record, the Findings: reply, asks nothing either (ADR 0148, A3).
     if (isRecord(item)) refuseAsks(reportAskGaps(text, [], 'reply'));
-    // The pilot's findings on its report go into the report itself (gate2-frees-lane spec 4); the user's reply is still refused.
-    if (isRecord(item) && writerKind(author) === 'pilot' && text.startsWith('Findings:')) {
-      const body = `${item.body}\n\n${text.trim()}`;
-      requireText('report', body); // the body stays within what the deck accepts of any one field
-      item.body = body;
-    }
+    // The pilot's findings go into its report, which they close (gate2-frees-lane spec 4, reports-out-of-start L2).
+    findingsOn(item, text, writerKind(author), repliedAt);
     touchRuns(deck, item.repo);
     const message = { from: 'pilot', ...bylineOf(author), text, repliedAt, ...(promise && { promise }) };
     // The pass and the message that says it are one write (A3): neither lands alone.
@@ -636,12 +636,12 @@ function refuseRecordReply(items, record) {
   throw new DeckRefusal(`a closing report is a record and takes no reply (ADR 0148); say it on the chat: ${where}`);
 }
 
-/** Sign off on a gate2 waits on its ticket's open blocking items, the rule its post reads too (yellow-lane L3). */
-function refuseSignOffBlocked(items, gate2) {
-  const blocking = gate2.kind === KIND_GATE2 && gate2.ticket !== undefined ? gate2Blockers(items, gate2.ticket) : [];
-  if (blocking.length > 0) {
-    throw gate2Refusal(`gate2 ${gate2.id}`, gate2.ticket, blocking);
-  }
+/** Sign off on a gate waits on its press set, a gate1's or signoff's plain questions too (gate1-over-plain-questions L2, L3, `gateHolds`). */
+function refuseSignOffBlocked(items, gate) {
+  const open = gateHolds(items, gate).press;
+  if (open.length === 0) return;
+  if (gate.kind === KIND_GATE2) throw gate2Refusal(`gate2 ${gate.id}`, gate.ticket, open);
+  throw new DeckRefusal(`Sign off on ${gate.kind} ${gate.id} waits for ${open.length} open question(s) here: ${open.join(', ')}; answer each, or let its default close it, first`);
 }
 
 /** A signed gate1's plan: its references, the slug its artefact sits under (`docs/design/<slug>/`), the slice count, and `surface` as a boolean, absent on a gate1 posted before it was required (L2). */
@@ -681,6 +681,7 @@ export function reopenItem(id) {
   // Its words and slice count already live in the ticket it merged into; reopened, they would count twice (QA F2).
   if (item.mergedInto !== undefined) throw new DeckRefusal(`item ${id} is merged into ${item.mergedInto}; reopen that ticket instead`);
   if (item.kind === KIND_STEPS) throw new DeckRefusal(`item ${id} is a ticket's human steps: its Done closed the ticket too, so it is not reopened`);
+  if (item.kind === KIND_GATE1 && /^superseded by itm_\w+$/.test(item.resolution ?? '')) throw new DeckRefusal(`gate1 ${id} is ${item.resolution}; the revised Gate 1 carries the plan`); // spec 5, QA B1
 
   // Pushed again, a Close's words would read as the pilot's (spec 1).
   if (item.resolution !== CLOSED_BY_USER) {
