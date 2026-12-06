@@ -25,7 +25,7 @@ const ITEMS = [ticketOf('R', 'red'), ticketOf('Y', 'yellow', false), ticketOf('G
 const HELD = { ticket: 'Y', live: true };
 
 test('crew files under the co-pilot\'s ticket', () => {
-  for (const agent of ['pilot:pilot-implementer', 'pilot:pilot-co-pilot', 'pilot:pilot-fact-sheet', 'pilot:typescript-reviewer', 'pilot:security-reviewer']) {
+  for (const agent of ['pilot:pilot-implementer', 'pilot:pilot-co-pilot', 'pilot:pilot-evidence-runner', 'pilot:typescript-reviewer', 'pilot:security-reviewer']) {
     assert.equal(laneTicketOf(ITEMS, REPO, agent, HELD)?.id, 'Y', agent);
   }
   assert.equal(laneTicketOf(ITEMS, REPO, 'pilot:pilot-implementer', { ticket: 'Y', live: false })?.id, 'G', 'no live co-pilot: the live concluding ticket');
