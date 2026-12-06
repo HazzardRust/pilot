@@ -1,0 +1,192 @@
+{
+  "slug": "smaller-start-prompt",
+  "feature": "smaller start prompt",
+  "ticket": "itm_dc8b67e26cd8",
+  "branch": "feat/smaller-start-prompt",
+  "base": "hazzardrust-pilot",
+  "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-smaller-start-prompt",
+  "artefact": "docs/design/smaller-start-prompt/architecture.md",
+  "slices": [
+    {
+      "slice": "S1",
+      "state": "implementing",
+      "branch": "slice/smaller-start-prompt-s1",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-smaller-start-prompt-s1"
+    },
+    {
+      "slice": "S2",
+      "state": "planned",
+      "after": [
+        "S1"
+      ]
+    },
+    {
+      "slice": "S3",
+      "state": "planned",
+      "after": [
+        "S1",
+        "S2"
+      ]
+    },
+    {
+      "slice": "S4",
+      "state": "planned",
+      "after": [
+        "S3"
+      ]
+    },
+    {
+      "slice": "S5",
+      "state": "planned",
+      "after": [
+        "S2"
+      ]
+    },
+    {
+      "slice": "S6",
+      "state": "implementing",
+      "branch": "slice/smaller-start-prompt-s6",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-smaller-start-prompt-s6"
+    },
+    {
+      "slice": "S7",
+      "state": "planned",
+      "after": [
+        "S1",
+        "S4",
+        "S5",
+        "S6"
+      ]
+    },
+    {
+      "slice": "S8",
+      "state": "implementing",
+      "branch": "slice/smaller-start-prompt-s8",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-smaller-start-prompt-s8"
+    },
+    {
+      "slice": "S9",
+      "state": "planned",
+      "after": [
+        "S4",
+        "S5"
+      ]
+    },
+    {
+      "slice": "S10",
+      "state": "pushed a4f68e8",
+      "branch": "slice/smaller-start-prompt-s10",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-smaller-start-prompt-s10"
+    },
+    {
+      "slice": "S11",
+      "state": "planned",
+      "after": [
+        "S8",
+        "S9"
+      ]
+    },
+    {
+      "slice": "S12",
+      "state": "planned",
+      "after": [
+        "S11"
+      ]
+    },
+    {
+      "slice": "S13",
+      "state": "planned",
+      "after": [
+        "S4",
+        "S5",
+        "S7"
+      ]
+    },
+    {
+      "slice": "S14",
+      "state": "planned",
+      "after": [
+        "S12",
+        "S13"
+      ]
+    },
+    {
+      "slice": "feature",
+      "state": "implementing"
+    }
+  ],
+  "next": "co-pilot: integrate S10 (a4f68e8); S1, S6, S8 implementing",
+  "updatedAt": "2026-12-06T09:37:59.401Z",
+  "friction": [
+    {
+      "agent": "architect",
+      "what": "about 40 test files read agents/pilot.md directly, so every section move breaks pins",
+      "evidence": "S2 routes them through one helper"
+    },
+    {
+      "agent": "architect",
+      "what": "deck/server-routes.mjs 768 and server-tools.mjs 750 of the 800-line cap",
+      "evidence": "forced a new deck/run-times.mjs"
+    },
+    {
+      "agent": "lander",
+      "what": "findCredential 50 ms cold-call timing test fails a 30-minute land under load",
+      "evidence": "52.56 ms at log line 516; 50.5 ms cold alone"
+    },
+    {
+      "agent": "lander",
+      "what": "a run-record push starts no CI, so a landing needs a hand-started run",
+      "evidence": "checks pending at 5528804 refused Land again"
+    },
+    {
+      "agent": "architect",
+      "what": "no deck_read for the architect; read resolved threads by parsing ~/.claude/pilot/deck.json with node",
+      "evidence": "architect report, smaller-start-prompt resume"
+    },
+    {
+      "agent": "architect",
+      "what": "vocabulary guard catches a retired word in the artefact only at the gate, after commit; one extra gate run",
+      "evidence": "gate run 1 red 1288/1, fix e94e7e8c, run 2 green 3.24 min"
+    },
+    {
+      "agent": "architect",
+      "what": "pilot tickets prints the sliceCount estimate as '(21 slices)' with nothing marking it an estimate",
+      "evidence": "deck/test/tickets.test.mjs:30"
+    },
+    {
+      "kind": "drain",
+      "what": "grep for the status-line script matched archived deck JSON and printed two full archived threads into the pilot",
+      "size": 12000
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "pilot worktrees add printed 'found 3 new trees, not one; the tree, if added, is untagged' when parallel lanes created worktrees at the same moment; the S10 tree may be untagged for teardown",
+      "evidence": "S10 implementer report, worktree C:/Users/jrylk/Projects/pilot-slice-smaller-start-prompt-s10"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "fact sheet claimed gate-workflow.test.mjs evaluator already had startsWith; it did not",
+      "evidence": "S10 implementer report: added startsWith to the evaluator"
+    }
+  ],
+  "trailers": {
+    "S10": {
+      "at": "a4f68e8faf9a53165e81d8ef0961c0edfc52a287",
+      "lines": [
+        "Reviewed-by: pilot:security-reviewer: APPROVE",
+        "Evidence: B1 test: `a draft into feat skips the rune job` failed before the change with \"the rune-deck job has an if\". After it, it passed, with the file at 11/11. It parses the `if:` from ci.yml and evaluates it: a draft into feat/x gives false; a draft into hazzardrust-pilot, a ready PR into feat/x, and a push all give true."
+      ]
+    }
+  },
+  "tests": [
+    {
+      "where": "implementer",
+      "branch": "slice/smaller-start-prompt-s10",
+      "sha": "d732f62fcf079ec56b068a41ec7d78e5a6226888",
+      "scope": "selected 43 of 759 test files since d732f62",
+      "exit": 0,
+      "minutes": 0.74,
+      "at": "2026-12-06T09:36:23.351Z"
+    }
+  ]
+}
