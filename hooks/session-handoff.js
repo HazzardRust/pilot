@@ -316,7 +316,7 @@ async function recover(items, cwd, stored, open) {
   if (!name) return null;
   if (await heldElsewhere(stored, cwd)) return null;
   if (!deck.claim(name)) return null;
-  const record = Object.assign({}, stored, openThreads(items, cwd, open));
+  const record = Object.assign({}, stored, openThreadKeys(items, cwd, open));
   return {
     claimed: [name],
     payload: payloadFor('↩ Recovering an unfinished run from its record on the deck (' + name + ').', recoveredNotice(record)),
@@ -493,13 +493,14 @@ function withOwed(result, owed) {
 }
 
 /**
- * The ids of this directory's open threads, derived from the read (L6).
+ * The record's `openThreads` key, the ids of this directory's open threads: `served`'s keys when the deck served
+ * them (resume-handed-needs L5), else derived from the read (L6).
  *
  * The chat is always open (L4, L6) but is never one of them: it is not a
  * question and nothing in it gates anything, so it has no place in the index
  * a fresh session resumes from.
  */
-function openThreads(items, cwd, served) {
+function openThreadKeys(items, cwd, served) {
   if (served) return served; // the deck's own list of this directory's, and what the limit left out (resume-handed-needs L5)
   return { openThreads: items
     .filter(function (i) {
@@ -602,7 +603,7 @@ async function run(input) {
     return said({ claimed: [name], payload: payloadFor(pickedUp(item), withDue(nextRunNotice(item))), resolveId: item.id });
   }
 
-  const record = stored && Object.assign({}, stored, openThreads(items, cwd, open));
+  const record = stored && Object.assign({}, stored, openThreadKeys(items, cwd, open));
   const result = { claimed: [name], payload: payloadFor(pickedUp(item), withDue(notice(item, record))) };
   // Who is picking this up is unknown here (no `agent_type` at SessionStart): say so to post-tool (S5).
   if (typeof input.session_id === 'string' && input.session_id !== '') {
