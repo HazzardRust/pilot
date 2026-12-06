@@ -3,7 +3,8 @@
 /**
  * A quiet deck's start is unchanged (resume-handed-needs spec 6): on a real daemon holding a hand-off and a
  * few open threads, none owed, held or digested, the start lane's whole result is byte-equal to the golden
- * captured on the base (`feat/resume-handed-needs` 93f3789e) before S1 changed anything. Never recapture it
+ * captured against the base's code (`feat/resume-handed-needs` 93f3789e) and committed as 7ba97547, before S1 changed
+ * any code. Never recapture it
  * after an edit: a change that moves this output on a quiet deck is the regression this test exists for.
  */
 
@@ -37,6 +38,8 @@ test('a quiet deck\'s start is byte-equal to the golden captured on the base', a
   const { deckOnAPort } = await import('../../deck/testUtils.mjs');
   const { storeFile } = await import('../../deck/store.mjs');
   const base = await deckOnAPort(t);
+  const before = process.env.PILOT_DECK_PORT;
+  t.after(function () { if (before === undefined) delete process.env.PILOT_DECK_PORT; else process.env.PILOT_DECK_PORT = before; });
   process.env.PILOT_DECK_PORT = new URL(base).port;
   fs.writeFileSync(storeFile(), JSON.stringify({ version: 2, items: ITEMS, runs: [], seq: 0 }), 'utf8');
   // A run record, so the start carries the open thread ids the hook derives (the list S3 must keep byte-identical).

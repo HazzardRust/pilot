@@ -21,6 +21,8 @@ test('the next session is handed the reply', async function (t) {
   const store = await import('../../deck/store.mjs');
   const { callTool } = await import('../../deck/server.mjs');
   const base = await deckOnAPort(t);
+  const before = process.env.PILOT_DECK_PORT;
+  t.after(function () { if (before === undefined) delete process.env.PILOT_DECK_PORT; else process.env.PILOT_DECK_PORT = before; });
   process.env.PILOT_DECK_PORT = new URL(base).port;
 
   const question = store.postItem({ kind: 'question', title: 'Which port?', body: 'A or B', repo: REPO });
