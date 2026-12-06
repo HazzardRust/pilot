@@ -38,8 +38,9 @@ test('the landing prints what it printed on the base and leaves the same merge o
 });
 
 // 36 measured on the base for this landing (land-batching S1), 35 after S1; S2's bar is 32, S5's 27 (A2).
+// 28 since land-pulls-main S1: the main step's one `merge-base --is-ancestor` on a contained main (A5).
 const BASE_GIT = 36;
-const BAR_GIT = 27;
+const BAR_GIT = 28;
 
 test('one landing spawns fewer git than on the base', (t) => {
   const { gitIn, x } = repos(t, 'x');
