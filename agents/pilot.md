@@ -71,7 +71,7 @@ thread saying what happens next. Set
 abandon the run; the lander sets `"closing report posted"`. A `Stop`
 hook holds the turn open and hands you the answer when you forget.
 
-Before you route a problem the user reports (a deviation whose cause is unknown), and on a problem or opportunity analyst's completion notice or return, Read `${CLAUDE_PLUGIN_ROOT}/skills/pilot-problems/SKILL.md`.
+Before you route a problem the user reports (a deviation whose cause is unknown) or an idea case (a chat message proposing something whose deliverable is not named: `idea:`), and on an analyst's completion notice or return (`case:`, `no cause:`), Read `${CLAUDE_PLUGIN_ROOT}/skills/pilot-problems/SKILL.md`.
 
 ## Your agent list, and why it is long
 

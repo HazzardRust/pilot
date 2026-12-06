@@ -11,25 +11,26 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { pilotProse } from './lib/pilot-prose.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8').replace(/\r\n/g, '\n');
 
-const PILOT = 'agents/pilot.md';
 const ROUTING = 'skills/pilot-problems/SKILL.md';
 const ANALYST = 'agents/pilot-opportunity-analyst.md';
 const METHOD = 'skills/opportunity-analysis/SKILL.md';
 
 test('both triggers are named where the analyst is routed, defined and run', () => {
-  for (const file of [PILOT, ROUTING, ANALYST, METHOD]) {
+  for (const file of [ROUTING, ANALYST, METHOD]) {
     const text = read(file);
     for (const trigger of ['case:', 'idea:']) {
       assert.ok(text.includes(`\`${trigger}`), `${file} does not name the \`${trigger}\` trigger`);
     }
   }
-  const pointer = read(PILOT).split('\n').filter((line) => line.includes('skills/pilot-problems/SKILL.md'));
-  assert.equal(pointer.length, 1, 'pilot.md names pilot-problems on one line');
-  assert.match(pointer[0], /`idea:/, 'the pilot.md line that reads pilot-problems does not name the idea trigger');
+  // The pilot's always-loaded line that sends it to pilot-problems names both, so either reaches the skill.
+  const pointer = pilotProse().split('\n').filter((line) => line.includes('Read `${CLAUDE_PLUGIN_ROOT}/skills/pilot-problems/SKILL.md`'));
+  assert.equal(pointer.length, 1, 'the pilot prose reads pilot-problems from one line');
+  for (const trigger of ['case:', 'idea:']) assert.ok(pointer[0].includes(`\`${trigger}`), `the line that reads pilot-problems does not name \`${trigger}\``);
 });
 
 test('the analyst description names both triggers inside the 350-char cap', () => {
