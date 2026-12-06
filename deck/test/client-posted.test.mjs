@@ -67,7 +67,7 @@ test('with no usable CLAUDE_PID the stamp is the parent process\'s, as the look 
 test('a deck_status finish that chains, sent through the session\'s client, leaves its posted stamp', async (t) => {
   const base = await deckOnAPort(t);
   // A scratch home of the test's own, read by the client's default `home` and by the chain's mark, past it.
-  snapshotAt(t, process.cwd(), guard.marksFor(guard.PILOT_REFERENCE_WINDOW).advisory + 1);
+  snapshotAt(t, process.cwd(), guard.marksFor().advisory + 1);
   const before = { PILOT_DECK_PORT: process.env.PILOT_DECK_PORT, CLAUDE_PID: process.env.CLAUDE_PID };
   process.env.PILOT_DECK_PORT = new URL(base).port;
   process.env.CLAUDE_PID = '4242';
