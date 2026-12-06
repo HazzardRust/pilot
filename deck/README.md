@@ -50,6 +50,7 @@ each Claude session spawns. Read the modules in this order, then the rest as the
 | `host.mjs` | the host: reads `pilot.host` (unset is `github`) and hands back its **Host** adapter, or null at `none` (other-host spec 1-3) |
 | `idle.mjs` | the user's deck's idle rule: it exits after 10 minutes with no session, no landing and no request, reading the process table only when the other two hold (process-gc L2, ADR 0136) |
 | `items.mjs` | the item vocabulary: kinds, fields, open or closed, whose turn |
+| `items-answer.mjs` | `answeredBy`: whether a reply's owner kind answered it after the hand-off |
 | `items-bounds.mjs` | the item vocabulary's bounds and field shapes: limits, the words the deck offers, `stepParts` |
 | `land-child.mjs` | a landing's land child: its land dir, its recorded pid, and whether that pid is still the deck's land |
 | `landing-replies.mjs` | the pilot's `Resolving` and `Land again` on a gate2 whose landing stopped on a conflict, and the check that the worktree land kept still holds |
