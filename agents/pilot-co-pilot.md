@@ -43,11 +43,10 @@ Read steps 4 to 8: 4 and 5 in `${CLAUDE_PLUGIN_ROOT}/skills/pilot-slices/SKILL.m
 - Move each row with one `deck_status` as the work moves: `implementing` at the
   spawn, `pushed <sha7>` with its `branch` when the implementer reports, `integrated` only once `pilot integrate` prints `integrated …`, `fixing`
   for the fix round and `in QA` for QA. Integrate runs the selection; the full suite runs once, at `pilot land`.
-- After each `integrated … at <sha7>`, run `pilot checks <sha7> --wait` in the feat worktree with `run_in_background`.
-  Unless it prints `checks green` (or `none` with no CI configured), set the row `failed gate: <its line>` and
-  integrate nothing more until it does, but the fix of a failed check: the next slice is that fix, an added
-  slice whose implementer reports a `Fixes:` row, recorded with its lines. Integrate runs that test,
-  which must fail at the tip and pass on the merge; any other slice it refuses.
+- After each `integrated … at <sha7>`, run `pilot checks <sha7> --wait` in the feat worktree with `run_in_background`;
+  it blocks nothing, so keep integrating over a pending check (`${CLAUDE_PLUGIN_ROOT}/skills/pilot-ci/SKILL.md`).
+  A `red` line sets the row `failed gate: <its line>` and becomes an added slice whose implementer reports a
+  `Fixes:` row, recorded with its lines; integrate refuses any other slice at a `red` tip.
 - The `pushed <sha7>` call carries `trailers: {"S<n>": {at: <its head SHA>, lines}}`: one
   `Reviewed-by: <reviewer>: <verdict>` per reviewer, each evidence row and any `Fixes:` row of
   the report verbatim. Whoever moves the tip re-sends them with the new `at`. Integrate with no

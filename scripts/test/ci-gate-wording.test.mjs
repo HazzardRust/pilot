@@ -1,17 +1,22 @@
-// ci-gate S7 (spec 2, 3, 4; L4, L10, L11): lint on the crew's definitions. Each agent that moves work runs
-// `pilot checks … --wait` before the move and routes red; the commands and their order are pinned, not the wording.
+// ci-gate S7 (spec 2, 3, 4; L4, L10, L11), smaller-start-prompt S9 (spec 17, 18, 20, 21): lint on the crew's
+// definitions. A slice integrates over a pending check, a red one becomes a `Fixes:` slice, and a landing waits on
+// CI once, QA's `pilot checks <sha> --wait` before the gate2. `skills/pilot-ci` lists every wait; the commands,
+// their order and that list are pinned, not the wording.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { pilotProse } from './lib/pilot-prose.mjs';
+import { sectionOf } from './lib/pilot-prose.mjs';
+import { bodyOf } from './lib/area-file.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
+const readLf = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8').replace(/\r\n/g, '\n');
 // The body past the frontmatter: the description summarises the steps, out of their order.
-const agent = (name) => (name === 'pilot' ? pilotProse() : fs.readFileSync(path.join(ROOT, 'agents', `${name}.md`), 'utf8')).replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n/, '');
+const agent = (name) => bodyOf(readLf(path.join('agents', `${name}.md`)));
 const CHECKS_WAIT = /`pilot checks <[^>`]+> --wait`/;
+const CI_SKILL = 'skills/pilot-ci/SKILL.md';
 
 /** The paragraph or list item holding `index`: its lines up to a blank line or the next item's start. */
 function blockAt(text, index) {
@@ -24,28 +29,82 @@ function blockAt(text, index) {
   return lines.slice(at, end).join('\n');
 }
 
-test('the lander waits on checks first', () => {
-  const text = agent('pilot-lander');
-  const at = text.search(CHECKS_WAIT);
-  assert.ok(at >= 0, 'agents/pilot-lander.md names no `pilot checks <sha> --wait`');
-  assert.ok(at < text.indexOf('`Land again`'), '`pilot checks` must come before the first `Land again`');
-  assert.match(blockAt(text, at), /`main`/, 'the step running `pilot checks` sends red to `main`');
-});
+/** Every markdown file under agents/ and skills/ but the CI skill, as repo-relative paths. */
+function crewFiles() {
+  const out = [];
+  const walk = (rel) => {
+    for (const entry of fs.readdirSync(path.join(ROOT, rel), { withFileTypes: true })) {
+      const child = `${rel}/${entry.name}`;
+      if (entry.isDirectory()) walk(child);
+      else if (entry.name.endsWith('.md') && child !== CI_SKILL) out.push(child);
+    }
+  };
+  walk('agents');
+  walk('skills');
+  return out;
+}
 
-test('the co-pilot routes red', () => {
+/** The rows of the CI skill's `## Waits` table: `{ who, command, blocking, file }`. */
+function waits() {
+  const rows = sectionOf('## Waits').split('\n').filter((line) => /^\|/.test(line)).slice(2);
+  return rows.map((line) => {
+    const cells = line.split('|').slice(1, -1).map((cell) => cell.trim());
+    assert.equal(cells.length, 5, `a Waits row has step | who | command | blocking | file:line: ${line}`);
+    const [, who, command, blocking, where] = cells;
+    return { who, command, blocking: blocking.toLowerCase(), file: where.replace(/`/g, '').replace(/:\d+$/, '') };
+  });
+}
+
+test('slices integrate over a pending check', () => {
   const text = agent('pilot-co-pilot');
   const at = text.search(CHECKS_WAIT);
   assert.ok(at >= 0, 'agents/pilot-co-pilot.md names no `pilot checks <sha7> --wait`');
-  assert.match(blockAt(text, at), /`integrated …[^`]*`[\s\S]*`pilot checks/, '`pilot checks` follows an `integrated …` line');
-  assert.match(blockAt(text, at), /`failed gate: /, 'red sets the row `failed gate: <line>`');
+  const block = blockAt(text, at);
+  assert.match(block, /`integrated …[^`]*`[\s\S]*`pilot checks/, '`pilot checks` follows an `integrated …` line');
+  assert.match(block, /run_in_background/, 'the per-slice check runs in the background');
+  assert.match(block, /`Fixes:`/, 'a red check becomes a `Fixes:` slice');
+  assert.match(block, /skills\/pilot-ci/, 'the step names the CI skill');
+  assert.doesNotMatch(text, /integrate nothing more until/, 'the co-pilot never waits on a check to integrate');
+});
+
+test('one blocking wait per landing', () => {
+  const rows = waits();
+  const blocking = rows.filter((row) => row.blocking === 'yes');
+  assert.equal(blocking.length, 1, `exactly one blocking wait, not ${blocking.map((row) => row.file).join(', ')}`);
+  assert.equal(blocking[0].file, 'agents/pilot-qa.md', "the one blocking wait is QA's, before the gate2");
+  for (const row of rows) assert.ok(['yes', 'no'].includes(row.blocking), `blocking is yes or no: ${row.blocking}`);
+  // Every wait in the crew is a row, and every row a wait: a wait added anywhere must say whether it blocks.
+  const found = new Map();
+  for (const file of crewFiles()) {
+    const count = (readLf(file).match(new RegExp(CHECKS_WAIT.source, 'g')) ?? []).length;
+    if (count) found.set(file, count);
+  }
+  const listed = new Map();
+  for (const row of rows) listed.set(row.file, (listed.get(row.file) ?? 0) + 1);
+  assert.deepEqual(Object.fromEntries([...listed].sort()), Object.fromEntries([...found].sort()), `${CI_SKILL} lists each \`pilot checks <sha> --wait\` once`);
+  // A wait that blocks nothing says so where it runs.
+  for (const [file] of found) {
+    if (file === blocking[0].file) continue;
+    const text = readLf(file);
+    for (const match of text.matchAll(new RegExp(CHECKS_WAIT.source, 'g'))) {
+      assert.match(blockAt(text, match.index), /background/, `${file}: a non-blocking wait runs in the background`);
+    }
+  }
+});
+
+test('the lander reads the gate2\'s checks instead of waiting', () => {
+  const text = agent('pilot-lander');
+  assert.doesNotMatch(text, CHECKS_WAIT, 'agents/pilot-lander.md runs no `pilot checks <sha> --wait`');
+  assert.match(text, /gate2's `checks`/, "the lander reads the gate2's `checks` field");
 });
 
 test('the pilot\'s short path reads checks after integrate', () => {
-  const text = agent('pilot');
+  const text = readLf('skills/pilot-slices/SKILL.md');
   const integrate = text.indexOf('`pilot integrate --dir');
   const at = text.search(CHECKS_WAIT);
-  assert.ok(integrate >= 0 && at > integrate, 'agents/pilot.md runs `pilot checks <sha7> --wait` after `pilot integrate`');
-  assert.match(blockAt(text, at), /`failed gate: /, 'red sets the row `failed gate: <line>`');
+  assert.ok(integrate >= 0 && at > integrate, 'skills/pilot-slices runs `pilot checks <sha7> --wait` after `pilot integrate`');
+  assert.match(blockAt(text, at), /`Fixes:`/, 'red becomes a `Fixes:` slice');
+  assert.match(blockAt(text, at), /skills\/pilot-ci/, 'the short path names the CI skill');
 });
 
 test('QA posts the line', () => {
@@ -53,4 +112,5 @@ test('QA posts the line', () => {
   const at = text.search(CHECKS_WAIT);
   assert.ok(at >= 0, 'agents/pilot-qa.md names no `pilot checks <sha> --wait`');
   assert.match(blockAt(text, at), /`checks`/, 'the gate2 carries the printed line as its `checks` field');
+  assert.match(blockAt(text, at), /skills\/pilot-ci/, "QA's wait names the CI skill");
 });

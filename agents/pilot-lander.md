@@ -36,9 +36,9 @@ A brief that is a lander line instead, `… the lander resolves in <dir>`, is a 
 5. Run `pilot test --as lander --since HEAD^1` once, on the final resolution (it runs the full suite where
    the project has no selection script); the full suite runs once, at `pilot land`. While the deck's land runs,
    run no suite: wait on `pilot landing <gate2>` instead.
-6. Green: run `pilot checks <feat sha> --wait`, the gate2's sha; unless it prints green (or `none` with no CI
-   configured), its line is your hand-back, sent to `main` verbatim, and you stop. Then reply `Land again` on the gate2, and the deck lands that commit; for a gate2 not yet posted, send `main`
-   `clean at <feat sha>`, the sha `pilot checks` ran on, not the merge's, on which QA posts it. Red on a hunk you resolved:
+6. Green: read the gate2's `checks` field, QA's line on the feat sha; wait on no CI of your own
+   (`${CLAUDE_PLUGIN_ROOT}/skills/pilot-ci/SKILL.md`). Reply `Land again` on the gate2, and the deck lands that commit; for a gate2 not yet posted, send `main`
+   `clean at <feat sha>`, the feat tip, not the merge's sha, on which QA runs its checks and posts it. Red on a hunk you resolved:
    fix it with the Edit tool and gate once more, and if it is still red, load `pilot:diagnosing-bugs` with the
    Skill tool before another fix; red otherwise is a trade-off.
 7. On `landed <sha7>` go to the clean tail; send `main` the `NOT landed` line the deck printed instead.
