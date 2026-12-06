@@ -74,8 +74,11 @@ Deletion test: `digest.mjs` deleted puts the selection in a CommonJS hook that c
 ## 6. Assumed decisions
 
 - **A1** The digest's gist line is deterministic: the newest agent message's first line, ≤ 160 chars. Trade: no reading of a thread's middle at start; a Haiku explorer on demand covers it. Rejected: Haiku at the pilot's first turn per digest thread (a spawn per resume, 20-60 s, untestable line); Haiku in the hook (5 s timeout, nested SessionStart). Asked: `itm_c6a7c3e1b1bb`.
+  Verdict: stands — assumed: Deterministic, itm_c6a7c3e1b1bb open
 - **A2** Planned on `hazzardrust-pilot`, smaller-start-prompt a named dependency: only S4 (`agents/pilot.md`, its start pin) waits for its landing, then `feat/resume-handed-needs` merges the base. Trade: S4 waits. Rejected: planning on `feat/smaller-start-prompt` (S12-S14 still move `pilot.md`; a re-cut there re-cuts this).
+  Verdict: stands — smaller-start-prompt is 3 slices from done and still moves pilot.md; only S4 waits on its landing
 - **A3** `held` is a new owed word. Trade: one more entry in `OWED_WHY` and the hook's copy. Rejected: reusing `unanswered`, which refuses a hand-off (L3).
+  Verdict: stands — no queued ticket reuses the owed why list; a new word keeps wait and handoff filters exact
 - red team: the start's `openThreads` must stay byte-identical on a quiet deck: S3 serves the same ids in the same order as today's derivation (non-chat, this repo, `REPORT_CAP`, newest 20), pinned by spec 6's golden, which S1 records before any change.
 - red team: `session-handoff.js` is at 729/800: S1 adds ≤ 15 lines; S3 renders in `hooks/lib/start-digest.js` and wires ≤ 10.
 - red team: an owed digest duplicate: a thread in `owed` is never digested (S3 takes `owed` as input).
