@@ -309,11 +309,7 @@ export const TOOLS = [
           description: 'rows appended to the record, newest 40 kept: {agent, what, evidence, size?} or {kind: "drain", what, size}',
         },
         trailers: { type: 'object', description: '{"S<n>": {at: tip sha, lines: ["Evidence: ..."]}}, replaces that slice\'s; lines [] drops it' },
-        agents: {
-          type: 'array',
-          items: { type: 'object', required: ['agent'], properties: { agent: { type: 'string' }, slice: { type: 'string' }, start: { type: 'string' }, end: { type: 'string' } } },
-          description: 'agent times, ISO: a start, then an end, merged by agent and slice',
-        },
+        agents: { type: 'array', description: '[{agent, slice?, start?, end?}], ISO times' },
         report: {
           type: 'object',
           description:
