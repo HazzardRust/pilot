@@ -1182,7 +1182,7 @@ test('the runner names six checks per stack and runs nothing outside the table',
 // --- fundamentalist-evidence S3 (spec 1, 2; L2, L6, A1): `pilot evidence` measures Node coverage and
 // mutation at step 7, before the fundamentalist starts; the runner keeps the other four checks. ---
 
-test('the runner no longer runs Node coverage or mutation', () => {
+test('the runner measures Node coverage and mutation only through pilot evidence', () => {
   // lint: the two Node cells defer to `pilot evidence`; the other columns keep diff-cover
   const { rows } = runnerTable();
   for (const check of ['Diff coverage', 'Diff mutation']) {
@@ -1206,7 +1206,8 @@ test('review and QA follow the last integrate', () => {
   const step8 = flat(pilotSection("### 8. Feature QA and the user's procedure, AFK to start"));
   assert.match(step7, /last slice is integrated[^.]*`pilot-fundamentalist`/, 'step 7 spawns the fundamentalist at the last integrate');
   assert.match(step8, /`pilot-qa`[^.]*last slice is integrated/, 'step 8 spawns QA at the last integrate');
-  assert.doesNotMatch(step7.slice(0, step7.indexOf('`pilot-fundamentalist`')), WAITS, 'nothing waits before the review');
+  assert.doesNotMatch(step7, WAITS, 'step 7 waits on nothing');
+  assert.doesNotMatch(step8.slice(0, step8.indexOf('`pilot-qa`')), WAITS, 'nothing waits before QA');
   const coPilot = agentSource('pilot-co-pilot').split(/\n(?=- )/).find((item) => /last `integrated/.test(item));
   assert.ok(coPilot, 'the co-pilot names its last integrate');
   for (const agent of ['`pilot-fundamentalist`', '`pilot-qa`']) assert.ok(coPilot.includes(agent), `it spawns ${agent} there`);
@@ -1230,8 +1231,8 @@ test('one evidence path', () => {
   assert.match(agentSource('pilot-evidence-runner'), /pilot evidence --dir "\$W"/, 'the runner runs the Node coverage and mutation');
 });
 
-test('the fundamentalist reads coverage and mutation from the evidence file, the rest from its runner', () => {
-  // lint: the evidence file's two lines are read and quoted; the runner still runs the other four
+test('the fundamentalist reads all six checks from its runner', () => {
+  // lint: the runner's coverage and mutation lines are read and quoted; it runs the other four too
   const evidence = agentSection('pilot-fundamentalist', 'The evidence pass[^\n]*');
   for (const line of ['`Diff coverage:`', '`Diff mutation:`', 'pilot:pilot-evidence-runner']) {
     assert.ok(evidence.includes(line), `the evidence pass names ${line}`);
