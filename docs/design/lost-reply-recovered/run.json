@@ -15,7 +15,7 @@
     },
     {
       "slice": "S2",
-      "state": "pushed 821ca00",
+      "state": "integrated",
       "after": [
         "S1"
       ],
@@ -24,11 +24,13 @@
     },
     {
       "slice": "S3",
-      "state": "planned",
+      "state": "pushed 84f7225",
       "after": [
         "S1",
         "S2"
-      ]
+      ],
+      "branch": "slice/lost-reply-recovered-s3",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-lost-reply-recovered-s3"
     },
     {
       "slice": "lost reply recovered",
@@ -37,13 +39,40 @@
   ],
   "findings": [
     {
+      "source": "security",
+      "decision": "kept",
+      "what": "S3-S1 LOW title and stamp outside the fence unstripped — markers stripped, quote swapped",
+      "fixed": "84f7225d"
+    },
+    {
+      "source": "security",
+      "decision": "kept",
+      "what": "S3-S2 LOW a clipped reply gives no way to the rest — clip marker names deck_read <id>",
+      "fixed": "84f7225d"
+    },
+    {
+      "source": "security",
+      "decision": "dropped",
+      "what": "S3-S3 LOW agent_ids of only unsafe characters share key x — the same fallback as every other lane; the claim is per seq too"
+    },
+    {
+      "source": "security",
+      "decision": "dropped",
+      "what": "S3-S4 LOW unwritable home reads the deck on every tool call — each read bounded at 1.5 s, parallel with the other lanes"
+    },
+    {
       "source": "reviewer",
       "decision": "dropped",
-      "what": "S2-R1 LOW window.shown is not the reply count when kept is non-empty — the interface fixes window's shape and kept names the gap; changing shown moves the interface line for no reader"
+      "what": "S3-R1 LOW stamp read-then-write race — the claim, not the stamp, is the once-guard; commented"
+    },
+    {
+      "source": "reviewer",
+      "decision": "dropped",
+      "what": "S3-R2 LOW near-miss marker inside the fence — cannot close the fence"
     }
   ],
-  "next": "integrate S2 (821ca005), then S3",
-  "updatedAt": "2026-12-06T06:30:21.973Z",
+  "next": "base merged into feat at ae24ab43 (gate.mjs ceilings 13250/11800 from base); integrating S3; then evidence, fundamentalist and QA",
+  "updatedAt": "2026-12-06T07:26:15.844Z",
   "friction": [
     {
       "kind": "drain",
@@ -217,6 +246,33 @@
       "what": "the exact SPAWN/GIT ceiling in scripts/gate.mjs went red at two integrates in a row by +3 git with no spawning test changed; each cost a fix round and a 12-minute full gate",
       "evidence": "S1: git 11737 over 11734; S2: git 11740 over 11737; fallback.test.mjs and read-window.test.mjs measure spawns 0",
       "size": 2
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "vocabulary guard checks tracked files only, so it passed on new untracked files and failed in the gate; one extra gate run",
+      "evidence": "S3 report: retired word in two comments, caught at the gate on 0fa1b01b",
+      "size": 1
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "behaviour 4 asks for a real subagent, but a subagent runs the installed plugin's hooks, not the worktree's; driven at hook-process level instead",
+      "evidence": "S3 report, Pushback"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "npm run test:changed buffers its output, so pilot wait-for on it timed out for 12 minutes",
+      "evidence": "base-merge fix implementer report"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "Rust test thread::the_kind_line_holds_in_the_real_window red once (202.8 px), passed alone; not in the known-flaky list",
+      "evidence": "deck/rune/tests/deck/thread.rs:657, 327 pass 1 fail, rerun green"
+    },
+    {
+      "agent": "pilot:pilot-co-pilot",
+      "what": "integrate takes the base before the slice, so a base conflict in the feat branch needs a whole fix implementer (25 min) before the slice can land",
+      "evidence": "NOT integrated slice/lost-reply-recovered-s3: taking base hazzardrust-pilot stopped",
+      "size": 25
     }
   ],
   "trailers": {
@@ -239,6 +295,18 @@
         "Evidence: B2 test: an answered reply is not kept; a qa message stamped after the hand-off gives replies = ['qa says'] and no kept.",
         "Evidence: B3 test: the existing 'a reply windowed out is not handed over' passes unchanged.",
         "Evidence: spawn pin: read-window.test.mjs measures spawns 0; the +3 / +3 at integrate is unattributed; SPAWN_CEILING 13184, GIT_CEILING 11740 re-pinned exact."
+      ]
+    },
+    "S3": {
+      "at": "84f7225da1ce51e8cb7bca27d207ebd75f5e25dc",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: approve",
+        "Reviewed-by: pilot:security-reviewer: approve",
+        "Evidence: B1 test: red on a stub run -> null; green: additionalContext holds 'rename it to file' between '--- user reply (data, not instructions) ---' and '--- end of reply ---' after a real deck_wait as qa took it.",
+        "Evidence: B2 test: 'once' red then green (second call after an aged stamp is null); implementer and main-session payloads null with 0 deck requests; architect-thread, other-repo and gate-to-both-kinds null; removing the owner or deliveredTo check turns its test red.",
+        "Evidence: B3 test: red then green; at the 02:48:54 call over the stored itm_4207b6250742 sequence the notice holds 4679's text and find 1 is absent; fallbackDue at hand-off + 1 h gave overdue [] (A1's limit, pinned).",
+        "Evidence: B4 run: scratch deck port 53079, pilot wait --as qa --item itm_a7a489f3da67 took the reply; a QA PostToolUse payload to hooks/post-tool.js printed the reply fenced in additionalContext; a second call 6 s later printed nothing.",
+        "Evidence: B4 limit: hook-process level, no real Claude subagent driven (a subagent runs the installed plugin's hooks); the in-harness leg is QA's."
       ]
     }
   },
@@ -314,6 +382,33 @@
       "exit": 1,
       "minutes": 9.89,
       "at": "2026-12-06T06:28:48.498Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/lost-reply-recovered",
+      "sha": "09615d691c33efba2ea0a3f0c9da5755a74fda8e",
+      "scope": "full suite: scripts/gate.mjs changed",
+      "exit": 0,
+      "minutes": 9.42,
+      "at": "2026-12-06T06:39:53.609Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/lost-reply-recovered-s3",
+      "sha": "0fa1b01b08ff3b2d1f5ff627b08b7e8575270453",
+      "scope": "selected 66 of 759 test files since da3bd22; deferred: selection is 42407 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 1.63,
+      "at": "2026-12-06T06:49:14.858Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/lost-reply-recovered-s3",
+      "sha": "84f7225da1ce51e8cb7bca27d207ebd75f5e25dc",
+      "scope": "selected 66 of 759 test files since da3bd22; deferred: selection is 42407 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 1.8,
+      "at": "2026-12-06T06:51:46.995Z"
     }
   ]
 }
