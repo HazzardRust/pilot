@@ -20,7 +20,7 @@ const unescape = (text) => text.replace(/&(amp|lt|gt|quot|#39|#x27);/g, (_, name
 const plain = (html) => unescape(html.replace(/<[^>]*>/g, '')).trim();
 
 /** The `choice` options the card's `/reply` form offers: the reply box's own, each confirming one with its words. */
-const cardOptions = (item) => optionsOf(item).map(({ label, confirm }) => (confirm ? { label, confirm, ...confirmWords(item, label) } : { label, confirm }));
+const cardOptions = (item) => optionsOf(item).map(({ label, confirm, recommended }) => (confirm ? { label, confirm, recommended, ...confirmWords(item, label) } : { label, confirm, recommended }));
 
 /** The body as the card's preview cuts it (D6): six lines or 400 characters, kept as markdown (L8). */
 function excerptOf(body) {
