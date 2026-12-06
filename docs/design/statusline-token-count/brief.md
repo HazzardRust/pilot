@@ -1,10 +1,10 @@
-# Standing brief: statusline-tokens
+# Standing brief: statusline-token-count
 
 ## Repository
 `C:/Users/jrylk/Projects/pilot`. It is the shared checkout and is far behind; never work in it.
 
 ## Base and PR target
-The base is `hazzardrust-pilot` (60573486 at the plan), not `feat/handoff-trace` as `pilot base` printed (A1). `feat/statusline-tokens` is cut from `design/statusline-tokens`. When the base moves, `feat/statusline-tokens` follows by a plain `git merge origin/hazzardrust-pilot`, never by rebasing a pushed branch. The feature PR targets `hazzardrust-pilot`. A slice is a pushed branch `slice/statusline-tokens-s<n>` in the worktree `pilot-statusline-tokens-s<n>`, made with `pilot worktrees add --run statusline-tokens`. A fresh worktree has no node_modules, so run `npm ci --ignore-scripts` there before the first test.
+The base is `hazzardrust-pilot` (60573486 at the plan), not `feat/handoff-trace` as `pilot base` printed (A1). `feat/statusline-token-count` is cut from `design/statusline-token-count`. When the base moves, `feat/statusline-token-count` follows by a plain `git merge origin/hazzardrust-pilot`, never by rebasing a pushed branch. The feature PR targets `hazzardrust-pilot`. A slice is a pushed branch `slice/statusline-token-count-s<n>` in the worktree `pilot-statusline-token-count-s<n>`, made with `pilot worktrees add --run statusline-token-count`. A fresh worktree has no node_modules, so run `npm ci --ignore-scripts` there before the first test.
 
 ## Remote
 Remote: origin
@@ -35,6 +35,6 @@ C:\Users\jrylk\.claude\pilot\live untrusted
 ```
 
 ## PR titles
-- A slice: `feat(statusline-tokens): S<n> <title>`, the title lower-case first.
-- A fix round: `fix(statusline-tokens): <what>`.
-- The feature PR: `feat(statusline-tokens): the status line shows context as a token count`.
+- A slice: `feat(statusline-token-count): S<n> <title>`, the title lower-case first.
+- A fix round: `fix(statusline-token-count): <what>`.
+- The feature PR: `feat(statusline-token-count): the status line shows context as a token count`.

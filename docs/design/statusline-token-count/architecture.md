@@ -1,4 +1,4 @@
-# statusline-tokens: the status line shows context as a token count
+# statusline-token-count: the status line shows context as a token count
 
 ## Overview
 
@@ -53,12 +53,13 @@ Deletion test: `guard-status`'s `tokens` and `colourFor` serve the subagent rows
 
 - **L1** Depth: no grilling (user, itm_76ff1c1ac48b). No design question is posted. Every decision below is assumed and goes to the verdict pass.
 - **L2** Reuse `guard-status`'s `tokens` and `colourFor` rather than a second formatter, so the line and the guard's notices print the same figure. Rejected: a local formatter in the status line file, which would drift from the guard.
-- **L3** The run's ADR is `docs/adr/NNNN-statusline-tokens.md`: the status line shows a count banded on the guard's marks.
+- **L3** The run's ADR is `docs/adr/NNNN-statusline-token-count.md`: the status line shows a count banded on the guard's marks.
 
 ## 6. Assumed decisions
 
 - **A1** The base is `hazzardrust-pilot` (60573486), not `feat/handoff-trace` as `pilot base` printed: the deck refuses a gate1 on the glossary red inherited from handoff-trace, and the pilot branch holds #221 (default of itm_f26ee4cb6a63, unanswered). Trade-off: this run does not stack on handoff-trace; handoff-trace changes no file S1 owns (checked: only `GLOSSARY.md` and `GLOSSARY-LOG.md` among the run's neighbours). Rejected: `feat/handoff-trace` plus a merge of the pilot branch (the first cut, f7f44fe4), refused at gate1; fixing the glossary pin here, outside the ask.
   Verdict: overturned: the deck refuses a gate1 on the red inherited from feat/handoff-trace; re-cut on hazzardrust-pilot, which holds #221 — assumed, itm_f26ee4cb6a63 open
+  published as statusline-token-count: origin/{design,feat}/statusline-tokens hold the superseded cut, left untouched — assumed, the force-push question went unanswered twice
 - **A2** `ses` and `wk` stay percentages. They are real percentages of plan limits. Rejected: switching them too, which has no count to show.
   Verdict: stands — the ticket's own default; rate-limit figures are real percentages
 - **A3** The deck usage page stays a percentage. Its Rust doc comment (`usage.rs:26`) is corrected to stop claiming the status line's bands. Trade-off: the page and the line use different units. Rejected: switching the page too, which doubles the run (Rust page, `deck/usage.mjs`, its tests). That is a follow-on ticket if wanted.
@@ -82,7 +83,7 @@ Width 1; longest stem 1
 
 | Slice | Title | Spec | Files owned | After | Reviewers | File |
 | --- | --- | --- | --- | --- | --- | --- |
-| S1 | The status line shows context as a token count | 4, 5, 6, 7 | `hooks/context-usage-statusline.js`, `hooks/lib/guard-status.js`, `hooks/test/context-usage.test.js`, `deck/rune/src/regions/usage.rs` (comment only), `docs/adr/NNNN-statusline-tokens.md` (new) | – | `pilot:typescript-reviewer`, `pilot:security-reviewer` | [S1](slices/S1.md) |
+| S1 | The status line shows context as a token count | 4, 5, 6, 7 | `hooks/context-usage-statusline.js`, `hooks/lib/guard-status.js`, `hooks/test/context-usage.test.js`, `deck/rune/src/regions/usage.rs` (comment only), `docs/adr/NNNN-statusline-token-count.md` (new) | – | `pilot:typescript-reviewer`, `pilot:security-reviewer` | [S1](slices/S1.md) |
 
 red team: attacked S1's first behaviour against `context-usage.test.js`. Four existing tests assert `ctx N%` (:507, :864, :872-882, :986) and break by design, so the test file is owned by S1 and the edits are named in its Done. Attacked the call-time `require` cycle (`guard-status` → guard → `guard-status`): it already runs for the subagent rows, so no new cycle. Attacked a `/clear`: `current_usage` is null and the new transcript has no assistant record, so the segment is left out (spec 5), not the old count. Attacked `buildLine`'s signature change: `main()` and the tests are its only callers (`git grep buildLine`). No seam is half-built across slices (one slice).
 
@@ -98,4 +99,4 @@ red team: attacked S1's first behaviour against `context-usage.test.js`. Four ex
 | Slice | State | Branch | PR | Worktree | After | Spec |
 | --- | --- | --- | --- | --- | --- | --- |
 | S1 | planned | – | – | – | – | 4, 5, 6, 7 |
-| statusline-tokens | planned | feat/statusline-tokens | – | – | S1 | 4-7 |
+| statusline-token-count | planned | feat/statusline-token-count | – | – | S1 | 4-7 |
