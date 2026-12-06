@@ -1,0 +1,130 @@
+{
+  "slug": "resume-handed-needs",
+  "feature": "Resuming pilot is handed what it needs",
+  "ticket": "itm_49cf6d73f2e1",
+  "branch": "feat/resume-handed-needs",
+  "base": "hazzardrust-pilot",
+  "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-resume-handed-needs",
+  "artefact": "docs/design/resume-handed-needs/architecture.md",
+  "slices": [
+    {
+      "slice": "S1",
+      "state": "pushed 3d2cf7c",
+      "branch": "slice/resume-handed-needs-s1",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-resume-handed-needs-s1"
+    },
+    {
+      "slice": "S2",
+      "state": "pushed 19bc4bc",
+      "branch": "slice/resume-handed-needs-s2",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-resume-handed-needs-s2"
+    },
+    {
+      "slice": "S3",
+      "state": "planned",
+      "after": [
+        "S1",
+        "S2"
+      ]
+    },
+    {
+      "slice": "S4",
+      "state": "planned",
+      "after": [
+        "S3"
+      ]
+    }
+  ],
+  "next": "co-pilot: S2 integrating (19bc4bc); then integrate S1 3d2cf7c (both reviewers approve); then S3; S4 waits on smaller-start-prompt landing.",
+  "updatedAt": "2026-12-06T21:31:16.783Z",
+  "friction": [
+    {
+      "agent": "architect",
+      "what": "deck_post refused a question for a missing Research: line that the architect definition does not mention",
+      "evidence": "refusal text, ADR 0119; the pilot hit the same twice"
+    },
+    {
+      "agent": "architect",
+      "what": "check-slices wants an S<n> in after, with no form for a cross-feature dependency",
+      "evidence": "resume-handed-needs S4.md:3"
+    },
+    {
+      "agent": "architect",
+      "what": "owed rules split across owed.mjs, a CJS copy in session-handoff.js:448, wait.mjs and handoff.mjs",
+      "evidence": "grep OWED_WHY"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "pilot worktrees add printed 'found 2 new trees, not one; the tree, if added, is untagged' when two implementers added worktrees in parallel",
+      "evidence": "S2 report, worktree pilot-slice-resume-handed-needs-s2"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "node --test prints 'ℹ pass N', not '# pass'; a grep on '# pass' matched nothing and silently skipped a commit",
+      "evidence": "S1 report, one rerun"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "pilot worktrees remove printed 'kept live unsure' on a throwaway detached worktree made with plain git worktree add",
+      "evidence": "S1 report; removed with git worktree remove --force"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "gate deferred recount.mjs: selection is 44847 characters of argv, over 24000",
+      "evidence": "S1 gate run"
+    }
+  ],
+  "trailers": {
+    "S1": {
+      "at": "3d2cf7cc53825a06ab1359c2206f416ff92f8271",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: approve",
+        "Reviewed-by: pilot:security-reviewer: approve",
+        "Evidence: B1 test: owed.test.mjs \"a delivered reply on a pilot question is held\" was red on the base ([] came back) and is green after: [{id:'itm_h1', line:'B, and\\n  keep the old port', why:'held'}]. Undelivered, answered, qa-owned, report, closed and other-repo threads are not held.",
+        "Evidence: B2 test: \"a chat reply arrives whole\" was red on the base (the 600-char reply came back collapsed into one line) and is green after, all 600 chars equal; re-proven red against the base owed.mjs in a throwaway worktree, since removed.",
+        "Evidence: B3 test: hooks/test/held-reply.test.js on a real daemon (deckOnAPort), reply handed over by deck_read. Red on the base (run() returned null). Green after: additionalContext contains <id> held: <JSON of the 900-char reply>, one row between the owed markers.",
+        "Evidence: B4 test: hooks/test/start-quiet.test.js; golden captured against base 93f3789e, committed as 7ba97547 before any code edit, green on the final head.",
+        "Evidence: B5 run: node docs/design/resume-handed-needs/recount.mjs C:/Users/jrylk/.claude/pilot/deck.json printed delivered 443, unansweredOpen 0, unansweredClosed 135; store mtime and size unchanged (1796592129 / 5947936).",
+        "Evidence: extra test: scripts/test/handoff-owed.test.mjs \"a held thread rides the item as one quoted row\", red then green."
+      ]
+    },
+    "S2": {
+      "at": "19bc4bcf98cceec81e42c0e224c2d800416e39da",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: WARN",
+        "Evidence: B1 test: red was `SyntaxError: ... does not provide an export named 'openWindow'`; green: 25 open threads give 20 items and leftOut {count 5, ids [q4..q0]}, newest first; 60 threads at limit 10 give count 50 and 20 ids.",
+        "Evidence: B2 test: 10 reports plus 18 threads at limit 20 give 20 items and no leftOut key.",
+        "Evidence: B3 test: a pilot's deck_read {open:true} over 25 threads, brief and full, gives leftOut.count 5 with 5 ids; at exactly 20 no leftOut key; open:false and a read by id have none; limit:100 clamped to 20 still names 5."
+      ]
+    }
+  },
+  "tests": [
+    {
+      "where": "implementer",
+      "branch": "slice/resume-handed-needs-s2",
+      "sha": "93f3789eb3480b5d014a73a630219d88dfe3e332",
+      "scope": "selected 53 of 761 test files since 93f3789; deferred: selection is 39205 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 0.64,
+      "at": "2026-12-06T21:21:24.966Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/resume-handed-needs-s1",
+      "sha": "8fcc5855233cc590348a5120abd6aaee6d6a8138",
+      "scope": "selected 58 of 762 test files since 93f3789; deferred: docs/design/resume-handed-needs/recount.mjs reaches no test, selection is 44847 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 0.9,
+      "at": "2026-12-06T21:26:36.067Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/resume-handed-needs-s1",
+      "sha": "3d2cf7cc53825a06ab1359c2206f416ff92f8271",
+      "scope": "selected 64 of 762 test files since 93f3789; deferred: docs/design/resume-handed-needs/recount.mjs reaches no test, selection is 44847 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 0.98,
+      "at": "2026-12-06T21:28:28.661Z"
+    }
+  ]
+}
