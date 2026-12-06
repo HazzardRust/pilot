@@ -33,7 +33,7 @@ analyst only fires after a bug, and linear agent hand-offs were never re-weighed
 | 10 | The run record keeps the Gate 1 press time, the gate2 post time and each agent's spawn and end. | `run.json` of the next run has all 3 fields `gate1At`, `gate2At`, `agents[]`; `pilot timings` prints the median Gate 1 → gate2 over run records. |
 | 11 | Every linear agent hand-off is merged or kept with a stated reason; the merged ones are gone. | §3 hand-off table, 7 chains each with a reason; `agents/pilot-fact-sheet.md` deleted; step 7 runs 0 `pilot evidence` before the spawn. |
 | 12 | A ticket reaches gate2 faster at no loss of caught defects. | Tail (last slice end → gate2 posted) median ≤ 40 min over the first 3 full-path runs, from 64.7 (36 runs, transcript method); every kept finding has a `fixed` row. |
-| 13 | The opportunity analyst has named triggers: a `case:` (kept) and (L13) an idea proposed in chat, not a task stated. | pilot.md, the analyst's definition and `opportunity-analysis` name both triggers and who spawns; a test reads each; the 7 borderline cases of `itm_cd9a9eab23b8` each pinned. |
+| 13 | The opportunity analyst has named triggers: a `case:` (kept) and (L13) an idea proposed in chat, not a named change. | pilot.md, the analyst's definition and `opportunity-analysis` name both triggers and who spawns; a test reads each; the 7 borderline cases of `itm_cd9a9eab23b8` each pinned. |
 | 14 | It would have fired in the user's Pylon conversation. | §3 maps the rule onto the file: fires at its line 36, latest 71; not at 174. |
 | 15 | *assumed (A6)*: it fires at most once per chat thread and 3 times per 7 days. | A recount over the deck's past chat messages, command quoted, against the cap. |
 | 16 | Its work shifts toward opportunity searching, keeping the problem-analysis core: an idea case needs no confirmed cause. | The skill's `## Scope` takes an idea case; one run on a scratch deck from an idea, its proposal read. |
@@ -74,7 +74,7 @@ the same sha as QA's. No skill states CI rules.
 
 Analyst: spawned only on `case:` (`pilot.md:87`); its skill's Scope needs a confirmed cause
 (`opportunity-analysis/SKILL.md:20-28`). The Pylon conversation (user's Downloads, read not copied) is ideation: an
-idea at line 36, options asked at 71, widened at 159, a task at 174. Recount source: deck `chat` items,
+idea at line 36, options asked at 71, widened at 159, a named change at 174. Recount source: deck `chat` items,
 `messagesOf(item)` `from: 'user'` (`deck/items.mjs:430`), plus archive months (`deck/store-archive.mjs:183`).
 
 Hand-offs (spec 11):
