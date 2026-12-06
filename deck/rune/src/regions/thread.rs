@@ -213,23 +213,25 @@ fn leave_key(run: Option<String>) -> impl Fn(&mut State, &rune::KeyEvent, &mut r
 /// Ctrl+, and Ctrl+. press the head's ‹ and › from anywhere, the reply box too (A4); at an end,
 /// where an arrow is drawn quiet, they do nothing.
 pub fn key(s: &mut State, ev: &rune::KeyEvent, tx: &mut rune::Tx) -> bool {
+    let chord = match ev.key {
+        Key::Command(c @ (',' | '.')) if !ev.mods.alt => Some(c),
+        _ => None,
+    };
+    if chord.is_none() && tx.focused().is_some() {
+        return false;
+    }
     let Some(v) = s.view.regions.get("thread") else {
         return false;
     };
     let Ok(th) = Thread::deserialize(v) else {
         return false;
     };
-    if let Key::Command(c @ (',' | '.')) = ev.key
-        && !ev.mods.alt
-    {
+    if let Some(c) = chord {
         let step = if c == ',' { th.nav.prev } else { th.nav.next };
         if let Some(Step { id }) = step {
             walk(s, id);
         }
         return true;
-    }
-    if tx.focused().is_some() {
-        return false;
     }
     leave_key(th.nav.run)(s, ev, tx)
 }
@@ -537,12 +539,17 @@ pub fn draw(v: &serde_json::Value, echo: Option<&Echo>, cx: &mut Cx<State>) -> E
             rule.clip_soft(space::s0)
                 .child(dashes(&message.text, k.rule))
         };
+        let said = if mine {
+            theme::markdown_as_typed(&message.text, dark)
+        } else {
+            theme::markdown(message.text, dark)
+        };
         let mut body = col()
             .grow(1.0)
             .gap(space::within)
             .padding(space::pad)
             .child(who)
-            .child(theme::markdown(message.text, dark));
+            .child(said);
         if let Some(seen) = &message.seen {
             body = body.child(seen_line(seen, dark));
         }

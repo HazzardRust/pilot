@@ -12,7 +12,7 @@ use serde::Deserialize;
 
 use super::notifications::open_thread;
 use super::queue::since;
-use super::reply::{SEND_HINT, line_height, sends};
+use super::reply::{SEND_HINT, line_height, send_chord};
 use super::thread::{self, Seen};
 use crate::act::{self, Action};
 use crate::app::State;
@@ -148,24 +148,27 @@ pub fn draw(v: &serde_json::Value, local: &Local, cx: &mut Cx<State>) -> El {
         ));
     }
     for (i, message) in chat.messages.into_iter().enumerate() {
-        // The age, the whole stamp on hover; a stamp that is not the deck's ISO reads as it came.
+        // The age, the whole stamp on hover, as the thread's byline.
         let by = match &message.at {
-            Some(at) => match since(Some(at), SystemTime::now()) {
-                age if age.is_empty() => format!("{} · {at}", message.by),
-                age => format!("{} · {age}", message.by),
-            },
+            Some(at) => format!("{} · {}", message.by, since(Some(at), SystemTime::now())),
             None => message.by.clone(),
         };
         let mut stamp = theme::content(text(by).font(type_::CAPTION).color(k.quiet), dark);
         if let Some(at) = &message.at {
             stamp = stamp.help(at.as_str());
         }
+        // The user's lines as typed (QA-F2); an agent's markdown as it wrote it.
+        let said = if message.by == "you" {
+            theme::markdown_as_typed(&message.text, dark)
+        } else {
+            theme::markdown(message.text, dark)
+        };
         let mut one = col()
             .key(format!("chat-{i}"))
             .gap(space::within)
             .padding(space::pad)
             .child(stamp)
-            .child(theme::markdown(message.text, dark));
+            .child(said);
         if let Some(seen) = &message.seen {
             one = one.child(thread::seen_line(seen, dark));
         }
@@ -181,14 +184,8 @@ pub fn draw(v: &serde_json::Value, local: &Local, cx: &mut Cx<State>) -> El {
         .w_full()
         .placeholder("Say anything to the pilot.", k.quiet)
         .on_edit(|s: &mut State| &mut s.regions.chat.draft)
-        // A held chord's repeats are swallowed: a refused draft kept here is not posted again.
         .on_input_key(move |s: &mut State, ev: &rune::KeyEvent, tx: &mut Tx| {
-            sends(ev) && {
-                if !tx.key_repeat() {
-                    send(s, &id);
-                }
-                true
-            }
+            send_chord(s, ev, tx, |s| send(s, &id))
         })
         .on_submit(|s: &mut State, _: &mut Tx| s.regions.chat.draft.insert("\n"))
         .wrap_anywhere()

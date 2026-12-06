@@ -374,11 +374,18 @@ fn state_line(i: usize, l: &Line, t: &Tokens, ink: Color, dark: bool) -> El {
             dark,
         ))
         .child(theme::content(
-            text(since(l.since.as_deref(), SystemTime::now()))
-                .key(key("time"))
-                .font(type_::CAPTION.mono())
-                .color(t.quiet)
-                .w(space::cols.time_ch * ch),
+            {
+                // The age, the whole stamp on hover, as every other time in the window.
+                let time = text(since(l.since.as_deref(), SystemTime::now()))
+                    .key(key("time"))
+                    .font(type_::CAPTION.mono())
+                    .color(t.quiet)
+                    .w(space::cols.time_ch * ch);
+                match &l.since {
+                    Some(at) => time.help(at.as_str()),
+                    None => time,
+                }
+            },
             dark,
         ))
 }

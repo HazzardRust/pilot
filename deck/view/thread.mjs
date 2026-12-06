@@ -164,9 +164,10 @@ export function threadView(reads, { id, all = false }) {
     },
     typeNote: noteFor(item) ?? undefined,
     body: titled(item.body, items),
-    messages: messagesOf(item).map((message) => ({
-      by: byOf(message), at: message.repliedAt, text: titled(message.text, items), ...(seenOf(message) && { seen: seenOf(message) }),
-    })),
+    messages: messagesOf(item).map((message) => {
+      const seen = seenOf(message);
+      return { by: byOf(message), at: message.repliedAt, text: titled(message.text, items), ...(seen && { seen }) };
+    }),
     resolution: isOpen(item) ? undefined : titled(item.resolution, items),
     // A steps thread's list, with Done while it is open (L5): drawn by the thread region, not the reply box.
     ...(item.kind === KIND_STEPS ? { steps: { texts: (item.steps ?? []).map((each) => String(each?.text ?? '')), open: isOpen(item) } } : {}),

@@ -31,9 +31,10 @@ export function chatView(reads, { run = null } = {}) {
   if (!chat) return { messages: [], threads };
   return {
     id: chat.id,
-    messages: messagesOf(chat).map((message) => ({
-      by: byOf(message), at: message.repliedAt ?? null, text: String(message.text ?? ''), ...(seenOf(message) && { seen: seenOf(message) }),
-    })),
+    messages: messagesOf(chat).map((message) => {
+      const seen = seenOf(message);
+      return { by: byOf(message), at: message.repliedAt ?? null, text: String(message.text ?? ''), ...(seen && { seen }) };
+    }),
     threads,
   };
 }

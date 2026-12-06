@@ -913,6 +913,85 @@ fn a_delivered_reply_draws_seen_by_under_it() {
     );
 }
 
+/// rune-read-receipts spec 3/4 on the real payload: a reply the pilot's `deck_read` took on a scratch
+/// deck draws its receipt from the deck's own view, not a hand-written `seen`.
+#[test]
+fn a_reply_the_pilot_read_draws_seen_by_from_the_deck() {
+    let deck = support::Scratch::start();
+    let id = support::question(&deck, "C:/work/alpha");
+    let client = support::client_for(&deck);
+    support::taken(
+        client
+            .act(&pilot_deck::act::Action::Reply {
+                id: id.clone(),
+                text: "Taken.".into(),
+                choice: None,
+            })
+            .expect("an answer"),
+    );
+    support::tool(
+        &deck,
+        "deck_read",
+        serde_json::json!({ "repo": "C:/work/alpha", "author": "pilot" }),
+    );
+    let query = Query {
+        screen: "thread".into(),
+        id: Some(id),
+        ..Query::default()
+    };
+    let s = State {
+        view: client.view(&query).expect("the scratch deck's view"),
+        ..State::default()
+    };
+    let mut rt = Runtime::new(s, thread_only, (1280.0, 800.0), Env::new(true, 1.0));
+    rt.frame(0.0);
+    let seen: Vec<String> = rt
+        .elements()
+        .into_iter()
+        .filter_map(|e| e.text)
+        .filter(|t| t.starts_with("Seen by"))
+        .collect();
+    assert_eq!(seen.len(), 1, "one receipt: {seen:?}");
+    assert!(
+        seen[0].starts_with("Seen by pilot · T+"),
+        "the deck's delivery worded: {seen:?}"
+    );
+}
+
+/// rune-read-receipts spec 11/12 (QA-F2): a reply typed over two lines draws on two lines, as it
+/// was posted; an agent's message keeps markdown's soft break.
+#[test]
+fn a_user_reply_draws_its_line_breaks() {
+    let thread = serde_json::json!({
+        "title": "Which port?",
+        "kindLine": { "accent": "plain", "state": "pilot", "tone": "pilot", "kind": "question",
+            "at": "2026-11-21T11:20:00Z", "owner": "pilot" },
+        "nav": { "code": "D1", "position": "1/1", "run": "C:/work/alpha" },
+        "body": "Fixture.",
+        "messages": [
+            { "by": "you", "at": "2026-11-21T11:23:00Z", "text": "line1\nline2" },
+            { "by": "pilot", "at": "2026-11-21T11:24:00Z", "text": "wrapped\nprose" }
+        ]
+    });
+    let mut view = View::default();
+    view.regions.insert("thread".into(), thread);
+    let s = State {
+        view,
+        ..State::default()
+    };
+    let mut rt = Runtime::new(s, thread_only, (1280.0, 800.0), Env::new(true, 1.0));
+    rt.frame(0.0);
+    let drawn: Vec<String> = rt.elements().into_iter().filter_map(|e| e.text).collect();
+    assert!(
+        drawn.iter().any(|t| t == "line1\nline2"),
+        "the user's two lines: {drawn:?}"
+    );
+    assert!(
+        drawn.iter().any(|t| t == "wrapped prose"),
+        "the agent's soft break: {drawn:?}"
+    );
+}
+
 /// An ISO stamp `secs_before` seconds before the epoch second `base`, worked from the civil
 /// calendar (Hinnant's `civil_from_days`), not from the code under test.
 fn iso_at(base: u64, secs_before: u64) -> String {
@@ -974,6 +1053,13 @@ fn since_reads_the_age_as_t_plus() {
     assert_eq!(since(None), "");
     assert_eq!(since(Some("12:00")), "", "not a stamp the deck writes");
     assert_eq!(since(Some("2026-13-45T25:00:00Z")), "", "out of range");
+    // 2026-03-01T00:00:00Z: a February stamp, the branch the calendar math starts the year in March for.
+    let march = UNIX_EPOCH + Duration::from_secs(1_772_323_200);
+    assert_eq!(
+        regions::queue::since(Some("2026-02-28T00:00:00Z"), march),
+        "T+1d0h",
+        "across the Feb/Mar edge"
+    );
 }
 
 /// rune-read-receipts S6 (spec 6): a message, the kind line and the receipt read T+, none a clock.

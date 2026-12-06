@@ -451,3 +451,38 @@ fn a_delivered_reply_in_the_chat_draws_seen_by_under_it() {
         .count();
     assert_eq!(bylines, 2, "both chat bylines read T+");
 }
+
+/// rune-read-receipts spec 11/12 (QA-F2): a message typed over two lines draws on two lines in the
+/// chat, as posted; the pilot's markdown keeps its soft break.
+#[test]
+fn a_user_message_in_the_chat_draws_its_line_breaks() {
+    let chat = json!({
+        "id": "itm_000000000001",
+        "messages": [
+            { "by": "you", "at": "2026-11-21T11:23:00Z", "text": "line1\nline2" },
+            { "by": "pilot", "at": "2026-11-21T11:24:00Z", "text": "wrapped\nprose" }
+        ],
+        "threads": []
+    });
+    let mut view = View::default();
+    view.regions.insert("chat".into(), chat);
+    let mut rt = Runtime::new(
+        State {
+            view,
+            ..State::default()
+        },
+        chat_only,
+        (1280.0, 800.0),
+        Env::new(true, 1.0),
+    );
+    rt.frame(0.0);
+    let drawn: Vec<String> = rt.elements().into_iter().filter_map(|e| e.text).collect();
+    assert!(
+        drawn.iter().any(|t| t == "line1\nline2"),
+        "the user's two lines: {drawn:?}"
+    );
+    assert!(
+        drawn.iter().any(|t| t == "wrapped prose"),
+        "the pilot's soft break: {drawn:?}"
+    );
+}
