@@ -24,7 +24,7 @@
     },
     {
       "slice": "S3",
-      "state": "integrated",
+      "state": "integrated; checks at c139258 cancelled (superseded by the S4 push)",
       "after": [
         "S1",
         "S2"
@@ -58,7 +58,7 @@
     },
     {
       "slice": "S7",
-      "state": "implementing",
+      "state": "pushed 124309e",
       "after": [
         "S1",
         "S4",
@@ -66,7 +66,7 @@
         "S6"
       ],
       "branch": "slice/smaller-start-prompt-s7",
-      "worktree": "C:/Users/jrylk/Projects/pilot-slice-smaller-start-prompt-s7"
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-smaller-start-prompt-s7"
     },
     {
       "slice": "S8",
@@ -76,13 +76,13 @@
     },
     {
       "slice": "S9",
-      "state": "implementing",
+      "state": "pushed 051b37b",
       "after": [
         "S4",
         "S5"
       ],
       "branch": "slice/smaller-start-prompt-s9",
-      "worktree": "C:/Users/jrylk/Projects/pilot-slice-smaller-start-prompt-s9"
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-smaller-start-prompt-s9"
     },
     {
       "slice": "S10",
@@ -137,7 +137,7 @@
     },
     {
       "slice": "S16",
-      "state": "pushed 3351887",
+      "state": "integrated; checks green at e4bb8ad",
       "after": [
         "S4"
       ],
@@ -145,8 +145,8 @@
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-smaller-start-prompt-s16"
     }
   ],
-  "next": "co-pilot: integrating S16; S7 and S9 implementing from 6bc1913",
-  "updatedAt": "2026-12-06T11:16:43.072Z",
+  "next": "co-pilot: checks green at e4bb8ad; integrating S9 then S7; then S11, S13",
+  "updatedAt": "2026-12-06T11:36:11.040Z",
   "friction": [
     {
       "agent": "architect",
@@ -287,6 +287,21 @@
       "agent": "pilot:pilot-implementer",
       "what": "pilot test takes only --scope slice; no full-suite command before pilot land",
       "evidence": "S4 report"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "transcript request-shape line is ~73k chars; needed three probe scripts to find field paths without dumping user data; some tools lack input_schema",
+      "evidence": "S7 report"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "pilot worktrees add raced S7's ('found 2 new trees, not one'); S9 tree untagged and may need a manual pilot worktrees remove",
+      "evidence": "S9 report"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "a skill named pilot-* counts as pilot prose, so the three-lanes colour lint applies to it; cost one gate run",
+      "evidence": "S9 report: 'no stage is called by a colour alone in the prose'"
     }
   ],
   "trailers": {
@@ -348,6 +363,15 @@
         "Evidence: B3 read: the removal table in the S6 report (each removed paragraph and where it still lives)."
       ]
     },
+    "S7": {
+      "at": "124309ef5dea52690a439e785de2cedd42605b97",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE",
+        "Evidence: B1 test: `a transcript is split into parts` was red on `SyntaxError: ... does not provide an export named 'transcriptStart'` and green after with `{system 21, tools 30, rules 7, agentList 43, mcp 38, deferred 39, ours 71}`; refusals and CLI exit codes tested.",
+        "Evidence: B2 test: `the total is under the target`: start is 22106 / 7747 / 11101, total 40954, each part under its pin, total <= 60,000; a mutated copy with the rules pin at 7746 went red (1 fail).",
+        "Evidence: B3 run: `measure-start --transcript` on transcript 05f9ece5 printed ours 74,447 (pilot 43,867, rules 13,975, agent list 16,605) as the before; shipped tree static total 40,954."
+      ]
+    },
     "S8": {
       "at": "5f6ce8d6a9a4f16bcd187b2b233f8eb6614dd783",
       "lines": [
@@ -359,6 +383,15 @@
         "Evidence: B3 test: `the median runs from the Gate 1 press to the gate2 post…` was red then green. Three records, one without `gate2At`, give 90 min. A negative or malformed span is dropped.",
         "Evidence: B4 run: on a scratch `PILOT_DECK_DIR` with 2 seeded records, `pilot timings --repo <dir>` printed `Gate 1 -> gate2 median 90 min over 2 runs` (exit 0). With no records it printed a no-run-record line (exit 0). `--bogus` exits 1 with the usage line.",
         "Evidence: integrate fix: architect own share 10988 -> 10941.25 after trimming the `agents` schema; pin re-pinned 10921 -> 10941.25 to the measured value (scripts/test/measure-prompt.test.mjs:128); measure-prompt + recut-prose + run-times 21 pass, 0 fail."
+      ]
+    },
+    "S9": {
+      "at": "051b37b4f72892e69a2be262490a10bff92344dd",
+      "lines": [
+        "Reviewed-by: pilot:security-reviewer: APPROVE",
+        "Evidence: B1 test: `slices integrate over a pending check` was red at 24ea23dc (\"the step names the CI skill\") and is green at 051b37b4; asserts the co-pilot's wait is `run_in_background`, names `Fixes:` and `skills/pilot-ci`, and that \"integrate nothing more until\" is absent.",
+        "Evidence: B2 test: `one blocking wait per landing` was red (\"no pilot prose file has the heading `## Waits`\") and is green; exactly one row marked blocking, `agents/pilot-qa.md`, and the table lists every `pilot checks <sha> --wait` in agents/ and skills/ (co-pilot:46, pilot-slices:42, qa:233; lander 0).",
+        "Evidence: B3 read: `## Sources` names `.github/workflows/gate.yml`, `.github/workflows/ci.yml`, `scripts/checks.mjs`, checks-cli, integrate, land, gate2-checks, and the GitHub pull_request events doc."
       ]
     },
     "S10": {
@@ -681,6 +714,51 @@
       "exit": 0,
       "minutes": 2.36,
       "at": "2026-12-06T11:15:57.162Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/smaller-start-prompt",
+      "sha": "6bc1913cdf94a130dca12e09f2a3633c80d09bff",
+      "scope": "selected 98 of 762 test files since 6bc1913",
+      "exit": 0,
+      "minutes": 2.58,
+      "at": "2026-12-06T11:19:17.362Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/smaller-start-prompt-s7",
+      "sha": "1b19ef120e2d22b9a3b3219bf7718971a8a664fb",
+      "scope": "selected 46 of 762 test files since 6bc1913",
+      "exit": 0,
+      "minutes": 0.86,
+      "at": "2026-12-06T11:21:30.945Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/smaller-start-prompt-s9",
+      "sha": "3fbb28f1a939c4c92fce7272a4a443908984775e",
+      "scope": "selected 75 of 762 test files since 6bc1913",
+      "exit": 1,
+      "minutes": 1.49,
+      "at": "2026-12-06T11:21:49.917Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/smaller-start-prompt-s7",
+      "sha": "124309ef5dea52690a439e785de2cedd42605b97",
+      "scope": "selected 46 of 762 test files since 6bc1913",
+      "exit": 0,
+      "minutes": 0.65,
+      "at": "2026-12-06T11:22:42.915Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/smaller-start-prompt-s9",
+      "sha": "051b37b4f72892e69a2be262490a10bff92344dd",
+      "scope": "selected 47 of 762 test files since e4bb8ad; deferred: scripts/select-tests.mjs changed, selection is 50727 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 0.67,
+      "at": "2026-12-06T11:23:27.749Z"
     }
   ]
 }
