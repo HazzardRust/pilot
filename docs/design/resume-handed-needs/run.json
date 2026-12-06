@@ -9,7 +9,7 @@
   "slices": [
     {
       "slice": "S1",
-      "state": "pushed fa012e4",
+      "state": "integrated",
       "branch": "slice/resume-handed-needs-s1",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-resume-handed-needs-s1"
     },
@@ -21,11 +21,13 @@
     },
     {
       "slice": "S3",
-      "state": "planned",
+      "state": "pushed 3fd9529",
       "after": [
         "S1",
         "S2"
-      ]
+      ],
+      "branch": "slice/resume-handed-needs-s3",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-resume-handed-needs-s3"
     },
     {
       "slice": "S4",
@@ -53,8 +55,8 @@
       "what": "S2-ts-1 MEDIUM: openWindow computed twice on an open read; cheap, and the slice keeps selectItems's shape"
     }
   ],
-  "next": "co-pilot: integrate S1 fa012e4 (fix for merge red in); then S3; S4 waits on smaller-start-prompt landing.",
-  "updatedAt": "2026-12-06T22:08:57.070Z",
+  "next": "co-pilot: integrate S3 3fd9529; smaller-start-prompt not landed at 60573486, so then hand back paused with S4 waiting.",
+  "updatedAt": "2026-12-06T22:50:38.581Z",
   "friction": [
     {
       "agent": "architect",
@@ -95,6 +97,26 @@
       "agent": "pilot-implementer",
       "what": "Edit tool turned backslash-u2028/2029 escapes typed inside a regex literal into the literal characters, breaking the parse of handoff.mjs",
       "evidence": "SyntaxError: Invalid regular expression: missing /; one red run; worked around with String.fromCharCode"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "Write/Edit tools turned backslash-u2028/2029 escapes into literal characters, breaking a regex (second time this run)",
+      "evidence": "S3 report: Invalid regular expression: missing /; repaired with String.fromCharCode"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "pickup accepts only itm_ plus 12 hex ids, and a claim in one test blocks the same id later in the same process; neither said in the test helpers",
+      "evidence": "S3 report, two red runs"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "slice gate deferred part of its selection: argv over 24000 chars",
+      "evidence": "S3 gate: selection is 41472 characters of argv, over 24000"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "slice gate reports green while deferring the argv-overflowing part of its selection, so record-shape tests ran only at integrate",
+      "evidence": "S3: 'deferred: selection is 41472 characters of argv, over 24000'; mode-gone and record tests red at integrate only"
     }
   ],
   "trailers": {
@@ -120,6 +142,20 @@
         "Evidence: B1 test: red was `SyntaxError: ... does not provide an export named 'openWindow'`; green: 25 open threads give 20 items and leftOut {count 5, ids [q4..q0]}, newest first; 60 threads at limit 10 give count 50 and 20 ids.",
         "Evidence: B2 test: 10 reports plus 18 threads at limit 20 give 20 items and no leftOut key.",
         "Evidence: B3 test: a pilot's deck_read {open:true} over 25 threads, brief and full, gives leftOut.count 5 with 5 ids; at exactly 20 no leftOut key; open:false and a read by id have none; limit:100 clamped to 20 still names 5."
+      ]
+    },
+    "S3": {
+      "at": "3fd9529b3c576023b4925fc204e7e06959818c59",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: approve",
+        "Reviewed-by: pilot:security-reviewer: approve",
+        "Evidence: B1 test: deck/test/digest.test.mjs \"a long thread is 3 lines with the user's words\". Red first because digest.mjs did not exist yet; green after. One digest for a 9-message thread; said is byte-equal to the last user reply (newlines, quotes and non-ASCII kept); the gist is the newest agent message's first line.",
+        "Evidence: B2 test: \"twelve threads cap at ten\": 10 digests, newest first, and the other 2 ids in more.",
+        "Evidence: B3 test: \"an owed thread is not digested\": a thread listed in owed gives {digests: [], more: []}.",
+        "Evidence: B4 test: hooks/test/start-digest.test.js through run() on a real daemon, 24 open threads in this repo plus the hand-off and 30 newer in another repo. Red before: openThreads was ['itm_00000000a0ff'], the hand-off alone. Green after: this repo's 20 newest, openThreadsLeftOut count 5 with the 5 oldest ids.",
+        "Evidence: B5 test: hooks/test/start-quiet.test.js unedited and green: the quiet deck's start is byte-equal to S1's golden.",
+        "Evidence: B6 run: read-only recount over the live store for this repo: 808 items, 163 open, 0 owed, 1 digest (chat itm_0bfcf27836de, 376 messages); digest block 781 chars; open list from 11 ids today to 20 served with 4 left out; record open keys 289 to 674 chars, on hand-off or recovered start only.",
+        "Evidence: Fix test: deck/test/mode-gone.test.mjs and deck/test/record.test.mjs red at integrate, green after the expectations gained digests and openThreads; 41 files touching /api/record or recordAnswer: 554 pass, 0 fail."
       ]
     }
   },
@@ -186,6 +222,51 @@
       "exit": 0,
       "minutes": 0.87,
       "at": "2026-12-06T22:07:05.909Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/resume-handed-needs",
+      "sha": "4d5fdd1944741b8f658227a1f7aeab289ed7e978",
+      "scope": "full suite: docs/design/resume-handed-needs/recount.mjs reaches no test",
+      "exit": 0,
+      "minutes": 9.8,
+      "at": "2026-12-06T22:18:53.264Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/resume-handed-needs-s3",
+      "sha": "8b95deb2090db5dab482cc26b2ddc923c35d0b4f",
+      "scope": "selected 58 of 765 test files since 36d4844; deferred: selection is 40023 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 0.62,
+      "at": "2026-12-06T22:26:02.169Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/resume-handed-needs-s3",
+      "sha": "19d77f1bd8a0de5261e14079416ad6cf00130005",
+      "scope": "selected 58 of 765 test files since 36d4844; deferred: selection is 41472 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 0.57,
+      "at": "2026-12-06T22:27:15.129Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/resume-handed-needs",
+      "sha": "36d4844e39e04ff40021ec4239f53716e704de10",
+      "scope": "full suite: selection is 41416 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 9.81,
+      "at": "2026-12-06T22:48:11.928Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/resume-handed-needs-s3",
+      "sha": "3fd9529b3c576023b4925fc204e7e06959818c59",
+      "scope": "selected 60 of 765 test files since 36d4844; deferred: selection is 41472 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 0.61,
+      "at": "2026-12-06T22:50:13.366Z"
     }
   ]
 }
