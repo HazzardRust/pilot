@@ -91,6 +91,25 @@ fn an_empty_deck_reads_as_the_html_deck() {
     }
 }
 
+/// Spec 15: "Nothing is waiting on you." only when cards and fold are both empty, so a deck whose one
+/// thread is folded draws the fold's count and not the empty text.
+#[test]
+fn a_folded_thread_alone_is_not_nothing_waiting() {
+    let deck = Scratch::start();
+    crate::queue::behind_queued(&deck, "C:/work/alpha");
+    let rt = live_window(&deck);
+
+    let shown = shown(&rt);
+    assert!(
+        shown.iter().any(|text| text == "1 waiting on other tickets"),
+        "the fold is counted among {shown:?}"
+    );
+    assert!(
+        !shown.iter().any(|text| text == "Nothing is waiting on you."),
+        "a folded thread is something waiting: {shown:?}"
+    );
+}
+
 /// A deck with one red ticket: the panel shows its queues, so "no tickets" is not drawn, and an open
 /// empty queue keeps its "none" (S5).
 #[test]

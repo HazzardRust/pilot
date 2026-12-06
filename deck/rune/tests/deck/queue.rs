@@ -560,6 +560,66 @@ fn the_lane_lines_are_columns() {
     }
 }
 
+/// A live ticket on `repo`, a second queued behind it, and a question naming the queued one, which
+/// the deck folds (ADR 0204); answers the question's id.
+pub fn behind_queued(deck: &Scratch, repo: &str) -> String {
+    let body = "> fix the thing\n\n1. It is done. *The test shows it.*\n\nThread itm_d2f9ed260436.";
+    let ticket = |title: &str| {
+        support::id_in(&support::tool(
+            deck,
+            "deck_post",
+            json!({ "kind": "ticket", "title": title, "body": body, "repo": repo, "author": "", "sliceCount": 1 }),
+        ))
+    };
+    let (live, queued) = (ticket("In hand"), ticket("Queued"));
+    support::tool(
+        deck,
+        "deck_ticket",
+        json!({ "action": "take", "id": live, "repo": repo, "author": "" }),
+    );
+    post(
+        deck,
+        json!({ "kind": "question", "title": "Behind?", "body": "A or B", "repo": repo, "author": "",
+                "options": ["A", "B"], "ticket": queued }),
+    )
+}
+
+/// Spec 15: the fold is drawn under the cards, shut and counted in the view's words; a press on its
+/// summary opens it onto the folded card.
+#[test]
+fn the_fold_is_drawn_shut_and_counted_and_opens() {
+    let deck = Scratch::start();
+    let card = question(&deck, "In front?", "C:/work/alpha");
+    let folded = behind_queued(&deck, "C:/work/alpha");
+    let mut rt = drawn(&deck);
+
+    let summary = find(&rt, "queue-fold-summary");
+    assert_eq!(summary.text.as_deref(), Some("1 waiting on other tickets"));
+    assert!(shown(&rt, &format!("card-{card}")), "the card is drawn");
+    assert!(
+        !shown(&rt, &format!("card-{folded}")),
+        "the fold is shut: its card is not drawn"
+    );
+    assert!(
+        find(&rt, &format!("card-{card}")).rect[1] < summary.rect[1],
+        "the fold is under the cards"
+    );
+
+    click(&mut rt, "queue-fold");
+    assert!(
+        shown(&rt, &format!("card-{folded}")),
+        "a press opens the fold onto its card"
+    );
+    click(&mut rt, "queue-fold");
+    let key = format!("card-{folded}");
+    assert!(
+        !rt.elements()
+            .iter()
+            .any(|e| !e.exiting && e.key.as_deref() == Some(key.as_str())),
+        "a second press shuts it"
+    );
+}
+
 #[test]
 fn a_post_shows_its_card_within_a_second() {
     let deck = Scratch::start();
