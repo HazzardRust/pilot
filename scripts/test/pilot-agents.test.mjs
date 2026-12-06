@@ -1195,18 +1195,39 @@ test('the runner no longer runs Node coverage or mutation', () => {
   assert.doesNotMatch(agentSource('pilot-evidence-runner'), /@stryker-mutator|NODE_V8_COVERAGE|diff-coverage\.mjs/);
 });
 
-test('step 7 runs the evidence before the fundamentalist spawn', () => {
-  // lint: order (the run and its wait before the spawn) and the out path in the brief
-  const step7 = /### 7\. Feature-level[\s\S]*?(?=\n### 8\.)/.exec(agentSource('pilot'))[0].replace(/\s+/g, ' ');
-  const spawn = step7.indexOf('`pilot-fundamentalist`');
-  assert.ok(spawn > 0, 'step 7 spawns the fundamentalist');
-  for (const token of ['pilot evidence --dir', '--out', 'evidence: done']) {
-    const at = step7.indexOf(token);
-    assert.ok(at >= 0 && at < spawn, `step 7 names ${token} before the spawn`);
-  }
-  const brief = step7.slice(spawn);
-  assert.ok(brief.includes('<out>'), "the fundamentalist's brief names the out path");
-  assert.ok(brief.includes('evidence: not run'), 'and what it says when the run never finished');
+// --- smaller-start-prompt S11 (spec 8, 10, 11; L8, L9, L12): review and QA start at the last integrate ---
+
+const WAITS = /pilot checks [^ ]+ --wait|pilot evidence|wait-for/;
+
+test('review and QA follow the last integrate', () => {
+  // lint: order (both spawns at the last integrate) and forbidden patterns (a wait before them)
+  const flat = (text) => text.replace(/\s+/g, ' ');
+  const step7 = flat(pilotSection('### 7. Feature-level principles review and fix round, once, AFK'));
+  const step8 = flat(pilotSection("### 8. Feature QA and the user's procedure, AFK to start"));
+  assert.match(step7, /last slice is integrated[^.]*`pilot-fundamentalist`/, 'step 7 spawns the fundamentalist at the last integrate');
+  assert.match(step8, /`pilot-qa`[^.]*last slice is integrated/, 'step 8 spawns QA at the last integrate');
+  assert.doesNotMatch(step7.slice(0, step7.indexOf('`pilot-fundamentalist`')), WAITS, 'nothing waits before the review');
+  const coPilot = agentSource('pilot-co-pilot').split(/\n(?=- )/).find((item) => /last `integrated/.test(item));
+  assert.ok(coPilot, 'the co-pilot names its last integrate');
+  for (const agent of ['`pilot-fundamentalist`', '`pilot-qa`']) assert.ok(coPilot.includes(agent), `it spawns ${agent} there`);
+  assert.doesNotMatch(coPilot, WAITS, 'with no wait between');
+});
+
+test('spawns are timed', () => {
+  // lint: the co-pilot sends an `agents` row on each spawn and on each return
+  const coPilot = agentSource('pilot-co-pilot').replace(/\s+/g, ' ');
+  assert.match(coPilot, /`deck_status` `agents` row[^.]*`start`[^.]*spawn/, 'a start row on spawn');
+  assert.match(coPilot, /`end`[^.]*(return|report)/, 'an end row on return');
+});
+
+test('one evidence path', () => {
+  // lint: forbidden pattern, an out path in step 7 or the fundamentalist; the runner spawn stays and runs the Node pair
+  const step7 = pilotSection('### 7. Feature-level principles review and fix round, once, AFK');
+  assert.doesNotMatch(step7, /<out>|evidence: not run/, "step 7's brief names no evidence file");
+  const fundamentalist = agentSource('pilot-fundamentalist');
+  assert.doesNotMatch(fundamentalist, /evidence file/, 'the fundamentalist reads no evidence file');
+  assert.match(fundamentalist, /Spawn `pilot:pilot-evidence-runner`/, 'the runner spawn stays');
+  assert.match(agentSource('pilot-evidence-runner'), /pilot evidence --dir "\$W"/, 'the runner runs the Node coverage and mutation');
 });
 
 test('the fundamentalist reads coverage and mutation from the evidence file, the rest from its runner', () => {
