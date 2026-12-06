@@ -111,7 +111,7 @@
     },
     {
       "slice": "S13",
-      "state": "pushed 68e8c03",
+      "state": "integrated; checks green at ecabf6e",
       "after": [
         "S4",
         "S5",
@@ -122,11 +122,13 @@
     },
     {
       "slice": "S14",
-      "state": "planned",
+      "state": "pushed 375b5f7",
       "after": [
         "S12",
         "S13"
-      ]
+      ],
+      "branch": "slice/smaller-start-prompt-s14",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-smaller-start-prompt-s14"
     },
     {
       "slice": "feature",
@@ -151,24 +153,9 @@
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-smaller-start-prompt-s16"
     }
   ],
-  "next": "integrating S13 (68e8c03); then S14",
-  "updatedAt": "2026-12-06T13:14:02.379Z",
+  "next": "re-integrating S14 (375b5f7); then evidence, fundamentalist and QA",
+  "updatedAt": "2026-12-06T13:45:21.141Z",
   "friction": [
-    {
-      "agent": "architect",
-      "what": "about 40 test files read agents/pilot.md directly, so every section move breaks pins",
-      "evidence": "S2 routes them through one helper"
-    },
-    {
-      "agent": "architect",
-      "what": "deck/server-routes.mjs 768 and server-tools.mjs 750 of the 800-line cap",
-      "evidence": "forced a new deck/run-times.mjs"
-    },
-    {
-      "agent": "lander",
-      "what": "findCredential 50 ms cold-call timing test fails a 30-minute land under load",
-      "evidence": "52.56 ms at log line 516; 50.5 ms cold alone"
-    },
     {
       "agent": "lander",
       "what": "a run-record push starts no CI, so a landing needs a hand-started run",
@@ -353,6 +340,21 @@
       "agent": "pilot:pilot-implementer",
       "what": "S12's Files owned omitted GLOSSARY.md and skills/diagnosing-bugs, which named the old fix brief",
       "evidence": "S12 report"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "an agent-count pin sits in install.test.mjs, far from the agent tests; the first S14 gate failed on 'twenty-seven agents'",
+      "evidence": "S14 report"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "spawnableTypes throws on an agent with an unrestricted Agent tool",
+      "evidence": "S14 report: 'agents/pilot-implementer.md must restrict Agent(...)'"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "S14's B2 bar (>= 500 chars) was an estimate; the fact sheet's list entry measured ~383 chars, so the bar was unreachable inside the slice's files",
+      "evidence": "S14 report, measure-start 11101 -> 10668"
     }
   ],
   "trailers": {
@@ -479,6 +481,16 @@
         "Evidence: B3 test: \"the worked cases are A9's seven asks\" was red and is green after. Parsed table rows deepEqual A9 as `itm_cd9a9eab23b8` resolved it: fires on 1, 2, 7; asks on 3; ticket on 4, 5, 6.",
         "Evidence: B4 run: `node recount.mjs ~/.claude/pilot` (scratchpad script, read-only) over deck.json and archives 2026-11 and 2026-12, 26 chat items, idea regex with a cap of 1 per thread: fires per week 09-21: 2, 09-28: 1, 10-05: 1, 10-12: 1, 10-19: 0, 11-16: 0, 11-23: 0, 11-30: 2; maximum 2 against a cap of 3.",
         "Evidence: B5 look: not run by the implementer (it cannot spawn pilot-opportunity-analyst); carried to QA's pass on a scratch PILOT_DECK_DIR."
+      ]
+    },
+    "S14": {
+      "at": "375b5f7ab83dd43275d1a3e6a4fe8f547b304922",
+      "lines": [
+        "Reviewed-by: pilot:security-reviewer: approve",
+        "Reviewed-by: pilot:typescript-reviewer: approve",
+        "Evidence: B1 test: `no agent names the fact sheet` (scripts/test/pilot-agents.test.mjs) was red first (\"agents/pilot-fact-sheet.md is deleted\", file still present), then green after the deletion and edits. The gate's 589 pass includes it.",
+        "Evidence: B2 run: `node scripts/measure-start.mjs` printed \"| agent list | 10668 |\", down from 11051 at the tip and 11101 at S5 (-433 from S5's). That is under the >= 500 bar; the co-pilot accepted it as assumed (the fact sheet's entry was ~383 chars; reaching 500 needs another agent's description, outside S14).",
+        "Evidence: integrate fix: the first integrate was red on `the enabled fixture counts the crew` (measure-plain.test.mjs:36, 26 !== 27); the recorded init fixture scripts/test/fixtures/init-enabled.json is restored byte-equal, and measure-plain gives 8 pass, 0 fail."
       ]
     },
     "S15": {
@@ -938,6 +950,51 @@
       "exit": 0,
       "minutes": 11.19,
       "at": "2026-12-06T12:59:14.335Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/smaller-start-prompt",
+      "sha": "50ce6acd20a2ac62bacd572c96dc6a9612f4e155",
+      "scope": "selected 132 of 764 test files since 50ce6ac",
+      "exit": 0,
+      "minutes": 2.3,
+      "at": "2026-12-06T13:16:26.285Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/smaller-start-prompt-s14",
+      "sha": "ecabf6eba4d3b89cf0011d3c0757dd4a0d182979",
+      "scope": "selected 44 of 764 test files since ecabf6e; deferred: selection is 52464 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 0.64,
+      "at": "2026-12-06T13:20:17.724Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/smaller-start-prompt-s14",
+      "sha": "ecabf6eba4d3b89cf0011d3c0757dd4a0d182979",
+      "scope": "selected 44 of 764 test files since ecabf6e; deferred: selection is 52559 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 0.61,
+      "at": "2026-12-06T13:21:26.831Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/smaller-start-prompt",
+      "sha": "ecabf6eba4d3b89cf0011d3c0757dd4a0d182979",
+      "scope": "full suite: selection is 51251 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 10.47,
+      "at": "2026-12-06T13:43:51.254Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/smaller-start-prompt-s14",
+      "sha": "ad3bb3025cbaf03c2306b62e3cd1064fcba9f8c4",
+      "scope": "selected 44 of 764 test files since ecabf6e; deferred: selection is 52559 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 0.62,
+      "at": "2026-12-06T13:44:55.916Z"
     }
   ]
 }
