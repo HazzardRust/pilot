@@ -34,12 +34,12 @@
     },
     {
       "slice": "S4",
-      "state": "implementing",
+      "state": "pushed a2e61e2",
       "after": [
         "S3"
       ],
       "branch": "slice/smaller-start-prompt-s4",
-      "worktree": "C:/Users/jrylk/Projects/pilot-slice-smaller-start-prompt-s4"
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-smaller-start-prompt-s4"
     },
     {
       "slice": "S5",
@@ -68,7 +68,7 @@
     },
     {
       "slice": "S8",
-      "state": "integrating",
+      "state": "integrated",
       "branch": "slice/smaller-start-prompt-s8",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-smaller-start-prompt-s8"
     },
@@ -124,16 +124,23 @@
     },
     {
       "slice": "S15",
-      "state": "pushed 2ff9715",
+      "state": "pushed da84573",
       "after": [
         "S8"
       ],
       "branch": "slice/smaller-start-prompt-s15",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-smaller-start-prompt-s15"
+    },
+    {
+      "slice": "S16",
+      "state": "planned (added: hooks/session-handoff.js:243 sends a cleared session to 'step 4', which now lives in skills/pilot-slices)",
+      "after": [
+        "S4"
+      ]
     }
   ],
-  "next": "co-pilot: S8 integrating; then S15, S5, S3; S4 implementing from S3",
-  "updatedAt": "2026-12-06T10:43:23.807Z",
+  "next": "co-pilot: integrating S5 then S3, then S15, S4; then start S7, S9, S16 (added: session-handoff hook names moved steps)",
+  "updatedAt": "2026-12-06T10:53:49.651Z",
   "friction": [
     {
       "agent": "architect",
@@ -264,6 +271,16 @@
       "agent": "pilot:pilot-implementer",
       "what": "S2 left pins bounded by end-of-string regexes over joined pilotProse(); they break once pilot.md is not last in the join",
       "evidence": "S3 report: three regressions fixed via sectionOf"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "more end-anchored pilot pins (security-trigger step regex, ui-design agentBody) broke only at the gate when a step moved out of pilot.md",
+      "evidence": "S4 report"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "pilot test takes only --scope slice; no full-suite command before pilot land",
+      "evidence": "S4 report"
     }
   ],
   "trailers": {
@@ -296,6 +313,16 @@
         "Evidence: B2 read: agents/pilot.md:222 says \"Before step 1 of a ticket you take into planning, and on resuming a ticket still before its Gate 1 Sign off, Read `${CLAUDE_PLUGIN_ROOT}/skills/pilot-planning/SKILL.md`.\" The pilot-agents plugin-root path test is green.",
         "Evidence: B3 run: `node scripts/measure-start.mjs` shows the pilot.md body going from 41712 to 31282 (-10,430).",
         "Evidence: moved text: a diff of a95818d8's pilot.md lines 222-393 against SKILL.md lines 9-180 was empty; only a relative link was re-rooted."
+      ]
+    },
+    "S4": {
+      "at": "a2e61e2e",
+      "lines": [
+        "Reviewed-by: pilot:security-reviewer: approve",
+        "Evidence: B1 test: `steps 4-5, 7-9 and the analyst routing live in their step skills` in `scripts/test/start-text.test.mjs` was red before the move (\"skills/pilot-slices/SKILL.md is missing\") and green after; each heading sits in its own skill, pilot.md holds none, and names each skill on exactly one line.",
+        "Evidence: B2 read: pilot.md frontmatter `tools:` now reads `… Edit, Write, Bash, ToolSearch, …`. PowerShell is gone, Bash stays, and nothing in pilot.md mentions PowerShell any more.",
+        "Evidence: B3 run: `node scripts/measure-start.mjs` printed `| pilot.md body | 31282 |` before and `| pilot.md body | 22106 |` after, which is <= 25,000.",
+        "Evidence: byte-equal: pilot-slices (2487 chars), pilot-concluding (5476) and pilot-problems (1826) bodies are byte-equal to HEAD~1's pilot.md text."
       ]
     },
     "S5": {
@@ -336,7 +363,7 @@
       ]
     },
     "S15": {
-      "at": "2ff97156",
+      "at": "da84573e",
       "lines": [
         "Reviewed-by: pilot:typescript-reviewer: APPROVE",
         "Evidence: B1 test: `a Sign off pressed before the ticket has a record is on the record its first status writes (S15)`. Red at cdd3e458: \"the press's time, not the status call's: undefined in [...]\". Green after. A later status keeps the same stamp.",
@@ -524,6 +551,51 @@
       "exit": 0,
       "minutes": 0.94,
       "at": "2026-12-06T10:41:05.165Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/smaller-start-prompt",
+      "sha": "a95818d8ca81aaf294cd673dfaba39eea6560da7",
+      "scope": "full suite: selection is 54449 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 11.12,
+      "at": "2026-12-06T10:44:47.938Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/smaller-start-prompt-s15",
+      "sha": "da84573eadac91661c591b47f587c95ec0b45cc9",
+      "scope": "selected 47 of 762 test files since eee54db; deferred: selection is 55043 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 1,
+      "at": "2026-12-06T10:46:54.559Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/smaller-start-prompt-s4",
+      "sha": "8e5c95f671a70262e9f979ccc5917c943cb540ed",
+      "scope": "selected 92 of 761 test files since a95818d",
+      "exit": 1,
+      "minutes": 0.96,
+      "at": "2026-12-06T10:49:14.840Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/smaller-start-prompt-s4",
+      "sha": "34f08431ca47bb96dd8f7753e1f2bc7cf5cceee7",
+      "scope": "selected 92 of 761 test files since a95818d",
+      "exit": 0,
+      "minutes": 1.07,
+      "at": "2026-12-06T10:51:13.043Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/smaller-start-prompt-s4",
+      "sha": "a2e61e2e0d788a547ce477ac5565a54421fe2ba3",
+      "scope": "selected 92 of 761 test files since a95818d",
+      "exit": 0,
+      "minutes": 1.09,
+      "at": "2026-12-06T10:52:45.047Z"
     }
   ]
 }
