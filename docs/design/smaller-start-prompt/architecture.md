@@ -143,14 +143,18 @@ Deletion test: `pilot-prose` earns its place: without it every move edits every 
 
 - **A3** PowerShell off the pilot's tools (spec 7). Tradeoff: a Windows-only command runs as `powershell -c` in
   Bash. Rejected: keep it, 9.7k per session. Posted `itm_bde1a31cf8a4`; user answered "Drop it" (the default).
+  Verdict: stands — answered Drop it on its thread; no queued ticket needs PowerShell on the pilot
 - **A6** Cap 1 per chat thread, 3 per 7 days (spec 15). Rejected: per-thread only; 1 per day. Posted
   `itm_7ba464b7b929`; user answered "1 per thread, 3 per week" (the default).
+  Verdict: stands — answered at the default on its thread; revisable from the first week's recount
 - **A7** QA's fix limit (150 lines or a third file) holds for review findings; past it the co-pilot adds a slice
   (spec 9). Rejected: an implementer for big ones (keeps the hop spec 9 removes).
+  Verdict: stands — no queued ticket changes QA's fix limit
 - **A8** All five step moves stay (ticket line 2), landing ~48k; each start pin sits at its part's measured size
   after S4-S6 plus 3% (S7), so regrowth past ~1.5k goes red. Tradeoff: ~40 pins repointed and more moved text.
   Rejected: move only what 60k needs and pin at 60k (12k more per session, 60k of regrowth room). Posted
   `itm_c01b0a31514f`; user answered "Move all, pin at measured +3%" (the default).
+  Verdict: stands — the user pressed Move all, pin at measured +3% on itm_c01b0a31514f
 - **A9** The 7 borderline asks in `itm_cd9a9eab23b8` take the verdicts posted there (fires 1, 2, 7; asks 3; ticket
   4, 5, 6); each is a test case in S13. Tradeoff: a "#4" ask with a wide-open how skips the analyst. Rejected:
   asking on every idea-shaped message (L13). User answered "Verdicts right" (the default).
@@ -163,6 +167,7 @@ S7's pins against S13's added trigger text (S13 comes after S7; its trigger text
 on resume, the merged base against L6 and L10 (pilot.md moved 15 lines, both still hold) and check-slices (green);
 S11 and S12 each half-build QA's writer role, so S12 comes after S11 on `pilot-qa.md`; new skills against
 `check-provenance` (header copied from `teaching-a-decision`, `origin: hazzard`).
+  Verdict: stands — the user pressed Verdicts right on itm_cd9a9eab23b8
 
 ## 7. Out of scope
 
