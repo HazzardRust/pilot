@@ -35,7 +35,7 @@ https://claude.ai/code/session_01NXgSFqquige3AMug6Bhovd
 C:\Users\jrylk\.claude\pilot\live untrusted
 
 ## QA environment
-A scratch repo with a fresh `pilot start` from the worktree's plugin, and a scratch deck on a temp `PILOT_DECK_DIR` run from the worktree's `bin/pilot.mjs`, not the installed plugin on PATH (to confirm in grilling).
+A scratch repo with a fresh `pilot start` from the feature worktree's plugin; start size read from that session's real request transcript; no live deck, a scratch deck on a temp `PILOT_DECK_DIR` from the worktree's `bin/pilot.mjs`, not the installed plugin on PATH (L15).
 
 ## PR titles
 - Slice: `feat(smaller-start-prompt): S1 the start text is measured, pinned, and one step reads from a skill`

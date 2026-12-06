@@ -136,6 +136,8 @@ Deletion test: `pilot-prose` earns its place: without it every move edits every 
   Its borderline cases are A9.
 - **L14** Start-text target ≤ 60,000 chars (spec 1, 5; user pressed "60k chars (-19%)" on `itm_5059ba6cfdda` over the
   pilot's 48k pushback). Rejected: 48k, 40k.
+- **L15** QA environment: a scratch repo, a fresh `pilot start` from the feature worktree's plugin, the start size read
+  from that session's real request transcript; no live deck (user: "Scratch repo, fresh pilot start", `itm_d1f52415ef62`).
 
 ## 6. Assumed decisions
 
@@ -195,7 +197,7 @@ user's priority: S1-S7 (start text) first, then S8-S14.
 
 ## 9. Acceptance evidence
 
-In a scratch repo with a fresh `pilot start` from the worktree's plugin (QA environment, to confirm in grilling):
+In a scratch repo with a fresh `pilot start` from the feature worktree's plugin, no live deck (L15):
 
 1. `node scripts/measure-start.mjs`: three parts and a sum ≤ 60,000, about 48,000 expected (1); `npm test` green (3, 4).
 2. `measure-start --transcript` on that session's transcript: ours ≤ 60,000, tools ≤ 18,500 (5, 7).
