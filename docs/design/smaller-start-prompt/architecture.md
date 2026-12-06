@@ -1,14 +1,14 @@
 # smaller-start-prompt: a lean pilot start and a faster ticket tail
 
 Ticket `itm_dc8b67e26cd8` (merged: `itm_b98a10613bb3`, `itm_ec04f8ca5516`, `itm_f6c7c8f5a7fa`, `itm_cf5590d39b6f`) ·
-base `hazzardrust-pilot` (c6f33380) · ADR NNNN
+base `hazzardrust-pilot` (d4e27341, merged at cd510754) · ADR NNNN
 
 ## Overview
 
-- **What changes**: A new pilot session starts with about a third less fixed text: step instructions are read when the step comes, agent descriptions and the two always-loaded rules are trimmed, and a pin stops them growing back. After the slices, the review and QA start at once, QA makes the review's fixes, CI no longer holds up each slice, one helper agent goes, and the opportunity analyst also picks up ideas, not only bugs.
-- **Why**: "the only goal is to fix how quickly we are blasting through usage": every session paid ~74k chars of our own text before doing anything, and a ticket's tail took 65 of its 95 minutes.
-- **What you'll notice**: Sessions burn less usage at start; tickets reach the Gate 2 press sooner; run records show Gate 1 and gate2 times.
-- **Can it be undone**: Two-way door; every change is prompt text, a test or a deck field, reverted by a revert. One agent definition (the fact sheet) is deleted.
+- **What changes**: A new pilot session starts with far less fixed text. Step instructions are read when the step comes. Agent descriptions and the two shared rules files are trimmed, and a pin stops regrowth. After the last slice, the final review and testing start at once. The tester makes the review's fixes. CI no longer holds up each slice. One helper agent goes. The opportunity analyst also takes ideas, not only bugs.
+- **Why**: "we need to not let pilot get bloated". Every session paid ~74k chars of our text up front. A ticket's tail took 65 of its 95 minutes.
+- **What you'll notice**: Less usage at session start. Tickets reach the Gate 2 press sooner. Run records show gate times.
+- **Can it be undone**: Yes, by a revert. Every change is prompt text, a test or a deck field. One agent definition (the fact sheet) is deleted.
 
 ## 1. Problem
 
@@ -21,25 +21,25 @@ analyst only fires after a bug, and linear agent hand-offs were never re-weighed
 
 | # | Behaviour | Evidence and bar |
 | --- | --- | --- |
-| 1 | *assumed (A1)*: our fixed start text (pilot.md body + always-loaded rules + agent list) is ≤ 48,000 chars, from 74,400. | `node scripts/measure-start.mjs` prints the three parts and the sum; after ≤ 48,000. |
+| 1 | (L14) Our fixed start text (pilot.md body + always-loaded rules + agent list) is ≤ 60,000 chars, from 74,400; the plan lands about 48,000. | `node scripts/measure-start.mjs` prints the three parts and the sum; after ≤ 60,000. |
 | 2 | Text the pilot needs at one step only lives in a step skill it reads by path at that step; no skill listing grows. | pilot.md names each step skill at its step; `pilot-agents.test.mjs` plugin-root paths exist; each step skill has `disable-model-invocation: true`. |
 | 3 | A ceiling per part stops regrowth. | `start-text.test.mjs` green; red on a tmp root whose pilot.md is padded by 1 char over the pin. |
-| 4 | No workflow behaviour is lost. | Every test reading pilot.md reads it through `pilotProse`; `npm test` green; each changed pin listed in its slice report with why. |
-| 5 | practitioner: performance engineer: the start is measured from a real request, not files. | `measure-start --transcript <jsonl>` prints system, tools, rules, agent list, MCP, deferred from a fresh session's `api-request-shape`; QA's fresh `pilot start`: ours ≤ 48,000. |
+| 4 | No workflow behaviour is lost. | Every test reading pilot.md reads it through `pilotProse`; `npm test` green with 0 tests deleted; each changed pin listed in its slice report with why. |
+| 5 | practitioner: performance engineer: the start is measured from a real request, not files. | `measure-start --transcript <jsonl>` prints system, tools, rules, agent list, MCP, deferred from a fresh session's `api-request-shape`; QA's fresh `pilot start`: ours ≤ 60,000. |
 | 6 | practitioner: prompt engineer: a fresh pilot taking a ticket into planning Reads the planning step skill before its first deck post. | QA's transcript: the Read precedes the first `deck_post`, 1 of 1 sessions. |
 | 7 | The pilot's own tools drop PowerShell (A3, answered "Drop it"). | pilot.md `tools:` has no PowerShell; transcript `tools` ≤ 18,500 chars (from 28,030). |
 | 8 | (L12) The principles review and QA are spawned the moment the last slice is integrated, with no wait on its CI or on `pilot evidence`. | Gap from last integrate to fundamentalist spawn ≤ 5 min median over the next 3 full-path runs (24.3 today, from last slice end), from spec 10's times. |
 | 9 | The review's kept findings go to QA, the branch's writer; no fix-round implementer is spawned; each QA fix gets one fresh reviewer. | No fix-round implementer in the next 3 full-path runs; `pilot-implementer.md` has no `## A fix brief`. |
-| 10 | The run record keeps the Gate 1 press time, the gate2 post time and each agent's spawn and end. | `run.json` of the next run has `gate1At`, `gate2At`, `agents[]`; `pilot timings` prints the median Gate 1 → gate2 over run records. |
-| 11 | Every linear agent hand-off is merged or kept with a stated reason; the merged ones are gone. | §3 hand-off table; `agents/pilot-fact-sheet.md` deleted; step 7 runs no `pilot evidence` before the spawn. |
+| 10 | The run record keeps the Gate 1 press time, the gate2 post time and each agent's spawn and end. | `run.json` of the next run has all 3 fields `gate1At`, `gate2At`, `agents[]`; `pilot timings` prints the median Gate 1 → gate2 over run records. |
+| 11 | Every linear agent hand-off is merged or kept with a stated reason; the merged ones are gone. | §3 hand-off table, 7 chains each with a reason; `agents/pilot-fact-sheet.md` deleted; step 7 runs 0 `pilot evidence` before the spawn. |
 | 12 | A ticket reaches gate2 faster at no loss of caught defects. | Tail (last slice end → gate2 posted) median ≤ 40 min over the first 3 full-path runs, from 64.7 (36 runs, transcript method); every kept finding has a `fixed` row. |
-| 13 | The opportunity analyst has named triggers: a `case:` (kept) and (L13) an idea proposed in chat, not a task stated. | pilot.md, the analyst's definition and `opportunity-analysis` name both triggers and who spawns; a test reads each. |
+| 13 | The opportunity analyst has named triggers: a `case:` (kept) and (L13) an idea proposed in chat, not a task stated. | pilot.md, the analyst's definition and `opportunity-analysis` name both triggers and who spawns; a test reads each; the 7 borderline cases of `itm_cd9a9eab23b8` each pinned. |
 | 14 | It would have fired in the user's Pylon conversation. | §3 maps the rule onto the file: fires at its line 36, latest 71; not at 174. |
 | 15 | *assumed (A6)*: it fires at most once per chat thread and 3 times per 7 days. | A recount over the deck's past chat messages, command quoted, against the cap. |
 | 16 | Its work shifts toward opportunity searching, keeping the problem-analysis core: an idea case needs no confirmed cause. | The skill's `## Scope` takes an idea case; one run on a scratch deck from an idea, its proposal read. |
 | 17 | One skill, `pilot-ci`, says when CI runs, which steps wait on it and how its line is read; agents point at it. | The skill's table names each wait with file:line and blocking yes/no; grep: no agent restates its rules. |
-| 18 | The CI rules are researched against the workflows and `pilot checks`. | The skill cites `gate.yml`, `ci.yml`, `scripts/checks.mjs` and GitHub's draft PR event docs. |
-| 19 | No CI runs on a draft PR into `feat/**`. | A test reads `ci.yml`: its job skips a draft; `gate.yml` already does (`:28`). |
+| 18 | The CI rules are researched against the workflows and `pilot checks`. | The skill's `## Sources` cites all 4: `gate.yml`, `ci.yml`, `scripts/checks.mjs` and GitHub's draft PR event docs. |
+| 19 | No CI runs on a draft PR into `feat/**`. | A test reads `ci.yml`: 0 jobs run on a draft; `gate.yml` already skips (`:28`). |
 | 20 | A slice integrates without waiting on the previous slice's CI; a red check becomes a `Fixes:` slice. | `pilot-co-pilot.md` has no "integrate nothing more until"; co-pilot idle share on integrate+CI < 4% over the next 3 runs (12.5% today). |
 | 21 | One blocking CI wait per landing: QA's before gate2. | grep: one `pilot checks <sha> --wait` on the gate2 sha (the lander's is gone). |
 
@@ -127,30 +127,38 @@ Deletion test: `pilot-prose` earns its place: without it every move edits every 
 - **L9** Gate times are stamped by the deck; agent times are sent by the spawner as `deck_status` `agents` rows.
   Rejected: recovering them from transcripts (not in the record, not portable).
 - **L10** Off the context-guard files (`hooks/context-size-guard.js`, `hooks/context-usage-statusline.js`,
-  `deck/chain.mjs`), being fixed on `fix/guard-real-tokens`.
+  `deck/chain.mjs`); their fix landed at 7c05110c and this run does not touch them.
 - **L11** `--strict-mcp-config` on the Start is out (§7); it would cut 11.6k of the user's connectors.
 - **L12** Review and QA start at the last integrate, not the last push (spec 8; user: "At the last integrate",
   `itm_58adc6552d44`). Rejected: a trial merge at push, a tree that is not the signed branch.
 - **L13** Idea trigger: an unnamed deliverable fires, a named change does not, a borderline gets one "Explore
   options first?" line (spec 13; user: "Unnamed deliverable rule", `itm_d3a8c56e2cce`). Rejected: asking every time.
+  Its borderline cases are A9.
+- **L14** Start-text target ≤ 60,000 chars (spec 1, 5; user pressed "60k chars (-19%)" on `itm_5059ba6cfdda` over the
+  pilot's 48k pushback). Rejected: 48k, 40k.
 
 ## 6. Assumed decisions
 
-- **A1** Target 48,000 chars (spec 1). Tradeoff: 40k needs deeper rule cuts; 60k leaves agents and rules alone.
-  Posted `itm_5059ba6cfdda`. User pressed "60k chars (-19%)"; the pilot holds the thread with its pushback. The
-  slices serve either number: only S7's pins and spec 1, 5's bars carry it.
 - **A3** PowerShell off the pilot's tools (spec 7). Tradeoff: a Windows-only command runs as `powershell -c` in
   Bash. Rejected: keep it, 9.7k per session. Posted `itm_bde1a31cf8a4`; user answered "Drop it" (the default).
 - **A6** Cap 1 per chat thread, 3 per 7 days (spec 15). Rejected: per-thread only; 1 per day. Posted
   `itm_7ba464b7b929`; user answered "1 per thread, 3 per week" (the default).
 - **A7** QA's fix limit (150 lines or a third file) holds for review findings; past it the co-pilot adds a slice
   (spec 9). Rejected: an implementer for big ones (keeps the hop spec 9 removes).
+- **A8** All five step moves stay (ticket line 2), landing ~48k; each start pin sits at its part's measured size
+  after S4-S6 plus 3% (S7), so regrowth past ~1.5k goes red. Tradeoff: ~40 pins repointed and more moved text.
+  Rejected: move only what 60k needs and pin at 60k (12k more per session, 60k of regrowth room). Posted
+  `itm_c01b0a31514f`.
+- **A9** The 7 borderline asks in `itm_cd9a9eab23b8` take the verdicts posted there (fires 1, 2, 7; asks 3; ticket
+  4, 5, 6); each is a test case in S13. Tradeoff: a "#4" ask with a wide-open how skips the analyst. Rejected:
+  asking on every idea-shaped message (L13). S13 is not built before this closes.
 
 red team: walked S1 against `hooks/test/session-handoff.test.js` (CommonJS: it cannot import the ESM helper
 synchronously, so S1 reads the step skill path directly there); S3 against `pilot-agents.test.mjs:913-929` (passes
 only via S2's `sectionOf`, so S3 comes after S2); S8 against the 800-line facades bar (logic in `run-times`, ≤ 3
 lines per call site); S6 against `install.test.mjs:274` (old bytes stay in the ledger; the new hash is added);
-S7's pins against S14's added trigger text (pins sit at the target, not the measured size, leaving headroom);
+S7's pins against S13's added trigger text (S13 comes after S7; its trigger text goes in `pilot-problems`, leaving pilot.md one pointer line inside A8's 3%);
+on resume, the merged base against L6 and L10 (pilot.md moved 15 lines, both still hold) and check-slices (green);
 S11 and S12 each half-build QA's writer role, so S12 comes after S11 on `pilot-qa.md`; new skills against
 `check-provenance` (header copied from `teaching-a-decision`, `origin: hazzard`).
 
@@ -189,8 +197,8 @@ user's priority: S1-S7 (start text) first, then S8-S14.
 
 In a scratch repo with a fresh `pilot start` from the worktree's plugin (QA environment, to confirm in grilling):
 
-1. `node scripts/measure-start.mjs`: three parts and a sum ≤ 48,000 (1); `npm test` green (3, 4).
-2. `measure-start --transcript` on that session's transcript: ours ≤ 48,000, tools ≤ 18,500 (5, 7).
+1. `node scripts/measure-start.mjs`: three parts and a sum ≤ 60,000, about 48,000 expected (1); `npm test` green (3, 4).
+2. `measure-start --transcript` on that session's transcript: ours ≤ 60,000, tools ≤ 18,500 (5, 7).
 3. Take a ticket into planning: the transcript Reads `pilot-planning` before its first post (2, 6).
 4. A 3-slice scratch run: review and QA spawn ≤ 5 min after the last integrate, no fix-round implementer, QA's fix
    reviewed once, one blocking CI wait (8, 9, 20, 21); `run.json` has `gate1At`, `gate2At`, `agents`;
@@ -220,12 +228,3 @@ In a scratch repo with a fresh `pilot start` from the worktree's plugin (QA envi
 | S14 | planned | `slice/smaller-start-prompt-s14` | – | – | S12, S13 | 11, 12 |
 | smaller-start-prompt | planned | `feat/smaller-start-prompt` | – | – | S1-S14 | 1-21 |
 
-## Resume
-
-Paused on main's word (user asleep), 2026-12-06. Left before Gate 1:
-
-1. A1 target: 60k (user's press) vs 48k (default), the pilot holds `itm_5059ba6cfdda`. Put the number into spec 1, 5 and S7's pins.
-2. `check-slices` on `slices/` and this file is red: S3, S4 name `S1's sectionOf`, S5 `S1's startText`, S6 `installRules`, S7 `startText`, S9 `pilot-co-pilot.md` outside their Interface blocks; S4 behaviour 2 grammar; S10 needs Opus (security reviewer named); spec 2, 9, 11, 17, 21 lack a numeric bar; Overview over 150 words, names QA.
-3. Artefact plus slices are 733 lines, past the 600 main asked to hear about: tell main, or trim slices.
-4. Write and commit `brief.md` (trailer, footer, flaky test, `pilot live-root`, PR titles) and `notes.md`.
-5. Confirm the QA environment (fresh `pilot start` in a scratch repo) in grilling; then report to main, take the verdicts and run the routine red.
