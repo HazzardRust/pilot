@@ -287,9 +287,8 @@ export const snapshotAt = (t, repo, tokens) => {
     }
     fs.rmSync(home, { recursive: true, force: true });
   });
-  const ctx = (tokens / guard.PILOT_REFERENCE_WINDOW) * 100;
   fs.mkdirSync(path.join(home, '.claude'));
-  fs.writeFileSync(path.join(home, '.claude', 'context-usage-state.json'), JSON.stringify({ decks: { [repo]: { ctx } } }));
+  fs.writeFileSync(path.join(home, '.claude', 'context-usage-state.json'), JSON.stringify({ decks: { [repo]: { tokens } } }));
 };
 
 /**

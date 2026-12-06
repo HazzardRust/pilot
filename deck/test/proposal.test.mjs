@@ -11,8 +11,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import path from 'node:path';
 
-import { KIND_GATE1, KIND_GATE2, KIND_QUESTION, KIND_SIGNOFF, KIND_TICKET, KIND_WALKTHROUGH, holdsGates } from '../items.mjs';
-import { DeckRefusal, listItems, postItem } from '../store.mjs';
+import { KIND_GATE1, KIND_GATE2, KIND_QUESTION, KIND_SIGNOFF, KIND_TICKET, KIND_WALKTHROUGH, SIGN_OFF, holdsGates } from '../items.mjs';
+import { DeckRefusal, addReply, listItems, postItem } from '../store.mjs';
 import { callTool } from '../server.mjs';
 import { postStored, shapedTicketBody, takeLive, tempDeck } from '../testUtils.mjs';
 
@@ -68,7 +68,8 @@ test('a proposal holds no gate1, signoff or gate2', (t) => {
   const plain = postItem({ kind: KIND_QUESTION, title: 'Which?', body: 'which?', repo: REPO });
   assert.equal(holdsGates(reread(plain.id)), true, 'an unticketed plain question still does');
   const held = (error) => refusedNaming(plain.id)(error) && !error.message.includes(id);
-  assert.throws(() => postItem({ kind: KIND_SIGNOFF, title: 'Ship it?', body: 'Ready?', repo: REPO }), held, 'and holds a signoff, naming it alone');
+  const signoff = postItem({ kind: KIND_SIGNOFF, title: 'Ship it?', body: 'Ready?', repo: REPO });
+  assert.throws(() => addReply(signoff.id, SIGN_OFF), held, "and holds a signoff's press, naming it alone");
 });
 
 test('the Tickets tab still lists it', (t) => {
