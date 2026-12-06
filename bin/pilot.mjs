@@ -178,6 +178,9 @@ const usage = () => `pilot — the deck for piloted runs
                  (exit 1); record that run's audit offer
   pilot analytics <slug>
                  print the run's tokens, tool calls and time per agent, as Markdown
+  pilot timings [--repo <dir>]
+                 print the median minutes from a Gate 1 press to the gate2 post over this
+                 directory's run records
   pilot verdicts <artefact>
                  with the pilot's verdict message on stdin, one A<n> Verdict: line per
                  assumed decision: write each under its A<n> in the artefact's §6, in place;
@@ -517,6 +520,12 @@ export async function run(argv, deps) {
 
   if (command === 'analytics') {
     process.exitCode = analytics(argv.slice(1));
+    return undefined;
+  }
+
+  if (command === 'timings') {
+    const { main: timings } = await import('../scripts/timings.mjs');
+    process.exitCode = timings(argv.slice(1));
     return undefined;
   }
 
