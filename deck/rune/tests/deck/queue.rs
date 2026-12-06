@@ -586,6 +586,36 @@ fn the_lane_lines_are_columns() {
     }
 }
 
+/// rune-read-receipts spec 6 (QA-F1): a state line's age, as every other time, carries the whole
+/// stamp on hover.
+#[test]
+fn a_state_line_time_hovers_its_stamp() {
+    let deck = Scratch::start();
+    // A live run: its line reads `working` since the run last wrote, so it has a stamp.
+    let repo = deck.dir.join("alpha");
+    std::fs::create_dir_all(&repo).expect("a directory");
+    let repo = repo.to_str().expect("a utf-8 path");
+    ureq::post(format!("{}/api/runs", deck.url))
+        .header("Authorization", format!("Bearer {}", secret(&deck)))
+        .send_json(json!({ "repo": repo, "pid": deck.pid }))
+        .expect("the run registers");
+    question(&deck, "Which port?", repo);
+
+    let rt = drawn(&deck);
+
+    let time = find(&rt, "line-0-time");
+    assert!(
+        time.text.as_deref().is_some_and(|t| t.starts_with("T+")),
+        "the line reads its age: {:?}",
+        time.text
+    );
+    let help = time.help.as_deref().unwrap_or("");
+    assert!(
+        help.len() >= 19 && help.as_bytes()[10] == b'T' && help.ends_with('Z'),
+        "the whole ISO stamp is on its help: {help:?}"
+    );
+}
+
 /// A live ticket on `repo`, a second queued behind it, and a question naming the queued one, which
 /// the deck folds (ADR 0204); answers the question's id.
 pub fn behind_queued(deck: &Scratch, repo: &str) -> String {

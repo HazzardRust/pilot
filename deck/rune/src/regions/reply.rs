@@ -140,6 +140,22 @@ pub fn sends(ev: &rune::KeyEvent) -> bool {
     matches!(ev.key, Key::Enter) && (m.ctrl || m.cmd) && !m.alt && !m.shift
 }
 
+/// The send chord's whole rule: true when `ev` is the chord, and `send` runs unless the key is a
+/// held repeat, so a refused message kept in its box is not posted again.
+pub fn send_chord(
+    s: &mut State,
+    ev: &rune::KeyEvent,
+    tx: &Tx,
+    send: impl FnOnce(&mut State),
+) -> bool {
+    sends(ev) && {
+        if !tx.key_repeat() {
+            send(s);
+        }
+        true
+    }
+}
+
 /// The key of grid `t`'s cell at row `r`, column `c` (L12).
 fn cell_key(t: usize, r: usize, c: usize) -> String {
     format!("cell-{t}-{r}-{c}")
@@ -679,16 +695,10 @@ pub fn draw(v: &serde_json::Value, local: &Local, cx: &mut Cx<State>) -> El {
             .help(format!("Reply ({SEND_HINT})"))
             .on_press(move |s: &mut State| send_now(s, &at))
     };
-    // Ctrl+Enter in a prose part is Reply pressed; any other key is the editor's. A held chord's
-    // repeats are swallowed, so a refused reply kept in the box is not posted again.
+    // Ctrl+Enter in a prose part is Reply pressed; any other key is the editor's.
     let chord = |id: String| {
         move |s: &mut State, ev: &rune::KeyEvent, tx: &mut Tx| {
-            sends(ev) && {
-                if !tx.key_repeat() {
-                    send_now(s, &id);
-                }
-                true
-            }
+            send_chord(s, ev, tx, |s| send_now(s, &id))
         }
     };
     let mut fixed = row()
@@ -830,10 +840,7 @@ pub fn draw(v: &serde_json::Value, local: &Local, cx: &mut Cx<State>) -> El {
                     .on_edit(move |s: &mut State| s.regions.reply.part(t, Some((r, c))))
                     .on_input_key(move |s: &mut State, ev: &rune::KeyEvent, tx: &mut Tx| {
                         // Ctrl+Return sends from a cell too; plain Return still steps (S5).
-                        if sends(ev) {
-                            if !tx.key_repeat() {
-                                send_now(s, &cell_at);
-                            }
+                        if send_chord(s, ev, tx, |s| send_now(s, &cell_at)) {
                             return true;
                         }
                         let plain = ev.mods == rune::Mods::default();
