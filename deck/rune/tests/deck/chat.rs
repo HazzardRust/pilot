@@ -1,4 +1,4 @@
-//! rune-deck-ui S11: the chat panel drawn from a real scratch deck's view (L7). Enter posts one
+//! rune-deck-ui S11: the chat panel drawn from a real scratch deck's view (L7). Ctrl+Enter posts one
 //! `Action::Reply` to the deck's chat thread off the UI thread and the draft empties once the deck
 //! has taken it; a new message follows the reader only while they are at the bottom.
 
@@ -25,6 +25,19 @@ fn press(rt: &mut Runtime<State>, key: Key) {
     rt.key(KeyEvent {
         key,
         mods: Mods::default(),
+    });
+    rt.frame(0.0);
+}
+
+/// Ctrl+Enter as Windows reports it: `ctrl`, and `cmd` with it off macOS (rune `map_mods`).
+fn ctrl_enter(rt: &mut Runtime<State>) {
+    rt.key(KeyEvent {
+        key: Key::Enter,
+        mods: Mods {
+            ctrl: true,
+            cmd: true,
+            ..Mods::default()
+        },
     });
     rt.frame(0.0);
 }
@@ -88,8 +101,10 @@ fn replies(deck: &support::Scratch, id: &str) -> Vec<Value> {
         .unwrap_or_default()
 }
 
+/// rune-read-receipts S5, spec 11 and 12: in the chat, as in the reply box, Ctrl+Enter posts and
+/// plain Enter makes a line.
 #[test]
-fn enter_posts_one_reply_to_the_chat_and_the_draft_empties_once_taken() {
+fn ctrl_enter_posts_one_reply_to_the_chat_and_the_draft_empties_once_taken() {
     let deck = support::Scratch::start();
     let repo = a_deck_with_a_chat(&deck);
     let client = client_for(&deck);
@@ -100,10 +115,21 @@ fn enter_posts_one_reply_to_the_chat_and_the_draft_empties_once_taken() {
     rt.state.regions.chat.draft = TextEdit::new("Is the build green?");
     rt.frame(0.0);
     press(&mut rt, Key::Tab);
+    // Plain Enter is a line in the draft, never a post.
     press(&mut rt, Key::Enter);
-    // In flight: the draft is the user's until the deck takes it, and a second Enter sends nothing more.
+    assert!(!rt.state.regions.chat.sending(), "Enter posts nothing");
+    assert!(
+        rt.state.regions.chat.draft.text.contains('\n'),
+        "Enter makes a line: {:?}",
+        rt.state.regions.chat.draft.text
+    );
+    rt.state.regions.chat.draft = TextEdit::new("Is the build green?");
+    rt.frame(0.0);
+    ctrl_enter(&mut rt);
+    // In flight: the draft is the user's until the deck takes it, and a second send sends nothing more.
+    assert!(rt.state.regions.chat.sending(), "Ctrl+Enter posts");
     assert_eq!(rt.state.regions.chat.draft.text, "Is the build green?");
-    press(&mut rt, Key::Enter);
+    ctrl_enter(&mut rt);
     settle(&mut rt);
 
     assert_eq!(rt.state.regions.chat.draft.text, "");
@@ -115,9 +141,22 @@ fn enter_posts_one_reply_to_the_chat_and_the_draft_empties_once_taken() {
     // A blank draft is no message.
     rt.state.regions.chat.draft = TextEdit::new("   ");
     rt.frame(0.0);
-    press(&mut rt, Key::Enter);
+    ctrl_enter(&mut rt);
     assert!(!rt.state.regions.chat.sending());
     assert_eq!(replies(&deck, &id).len(), 1);
+}
+
+/// Spec 13: Send's hover names the chord, as Reply's does.
+#[test]
+fn sends_hover_says_ctrl_enter() {
+    let mut rt = seeded(json!({ "id": "itm_000000000001", "messages": [] }));
+    rt.frame(0.0);
+    let send = rt
+        .elements()
+        .into_iter()
+        .find(|e| e.key.as_deref() == Some("chat-send"))
+        .expect("the Send button is drawn");
+    assert_eq!(send.help.as_deref(), Some("Send (Ctrl+Enter)"));
 }
 
 #[test]
@@ -172,7 +211,7 @@ fn a_send_the_deck_does_not_take_keeps_the_draft_and_says_why() {
     rt.state.regions.chat.draft = TextEdit::new("hello?");
     rt.frame(0.0);
     press(&mut rt, Key::Tab);
-    press(&mut rt, Key::Enter);
+    ctrl_enter(&mut rt);
     settle(&mut rt);
 
     assert_eq!(rt.state.regions.chat.draft.text, "hello?");
@@ -190,6 +229,18 @@ fn a_send_the_deck_does_not_take_keeps_the_draft_and_says_why() {
         "the refusal is drawn: {texts:?}"
     );
     assert!(replies(&deck, &id).is_empty());
+
+    // The keys still held: a repeat does not post the kept draft again.
+    rt.repeat_key(KeyEvent {
+        key: Key::Enter,
+        mods: Mods {
+            ctrl: true,
+            cmd: true,
+            ..Mods::default()
+        },
+    });
+    rt.frame(0.0);
+    assert!(!rt.state.regions.chat.sending(), "a repeat posts nothing");
 }
 
 /// A window on a seeded chat view: no deck, no scratch daemon.

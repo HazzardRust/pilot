@@ -1,5 +1,5 @@
 //! The chat panel (spec 2, 3, 4): the selected deck's chat, oldest first, in a viewport stuck to
-//! its bottom, and a box whose Enter posts the draft as one `Action::Reply` to the chat thread,
+//! its bottom, and a box whose Ctrl+Enter posts the draft as one `Action::Reply` to the chat thread,
 //! the route every reply takes (`deck/view/chat.mjs` names the thread). The post goes through
 //! `act::send`, so the frame never waits on the deck; `answered`, from the window's poll, empties the
 //! draft once the deck has taken it, or keeps it and the deck's reason when it has not. The draft
@@ -11,7 +11,7 @@ use rune::{Cx, El, ScrollSpec, TextEdit, Tx, col, row, text, text_input};
 use serde::Deserialize;
 
 use super::notifications::open_thread;
-use super::reply::line_height;
+use super::reply::{SEND_HINT, line_height, sends};
 use super::thread::{self, Seen};
 use crate::act::{self, Action};
 use crate::app::State;
@@ -83,8 +83,8 @@ fn thread_rows(threads: Vec<Thread>, dark: bool) -> impl Iterator<Item = El> {
     })
 }
 
-/// Enter in the box: the draft, trimmed, goes to thread `id` once; a blank draft or one already
-/// out sends nothing.
+/// Ctrl+Enter in the box, or Send: the draft, trimmed, goes to thread `id` once; a blank draft or
+/// one already out sends nothing.
 fn send(s: &mut State, id: &str) {
     let c = &mut s.regions.chat;
     let said = c.draft.text.trim().to_string();
@@ -166,7 +166,7 @@ pub fn draw(v: &serde_json::Value, local: &Local, cx: &mut Cx<State>) -> El {
     }
 
     // The page's `<textarea rows="3">` and its Send button: three lines tall to start, growing past
-    // them as the reply box does; Enter sends too, Shift+Enter breaks the line.
+    // them as the reply box does; Ctrl+Enter sends, Enter breaks the line, as in the reply box (S5).
     let to = id.clone();
     let draft = text_input(&local.draft, type_::BODY)
         .key("chat-draft")
@@ -174,7 +174,16 @@ pub fn draw(v: &serde_json::Value, local: &Local, cx: &mut Cx<State>) -> El {
         .w_full()
         .placeholder("Say anything to the pilot.", k.quiet)
         .on_edit(|s: &mut State| &mut s.regions.chat.draft)
-        .on_submit(move |s: &mut State, _: &mut Tx| send(s, &id))
+        // A held chord's repeats are swallowed: a refused draft kept here is not posted again.
+        .on_input_key(move |s: &mut State, ev: &rune::KeyEvent, tx: &mut Tx| {
+            sends(ev) && {
+                if !tx.key_repeat() {
+                    send(s, &id);
+                }
+                true
+            }
+        })
+        .on_submit(|s: &mut State, _: &mut Tx| s.regions.chat.draft.insert("\n"))
         .wrap_anywhere()
         .min_h(3.0 * line_height(type_::BODY) + 2.0 * space::pad)
         .padding(space::pad)
@@ -190,6 +199,7 @@ pub fn draw(v: &serde_json::Value, local: &Local, cx: &mut Cx<State>) -> El {
             .child(text("Send").font(type_::CAPTION).color(t.text)),
         dark,
     )
+    .help(format!("Send ({SEND_HINT})"))
     .self_start()
     .disabled(local.sending())
     .on_press(move |s: &mut State| send(s, &to));
