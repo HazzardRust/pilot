@@ -10,7 +10,7 @@ import assert from 'node:assert/strict';
 import path from 'node:path';
 
 import { HANDOFF_FAILED, KIND_GATE1, KIND_GATE2, KIND_HANDOFF, KIND_QUESTION, KIND_SIGNOFF, KIND_STEPS, KIND_TICKET, askFor } from '../items.mjs';
-import { aTicket, postStored, tempDeck } from '../testUtils.mjs';
+import { aTicket, postStored, takeLive, tempDeck } from '../testUtils.mjs';
 
 const { postItem, registerRun, setCoPilot } = await import('../store.mjs');
 const { renderHomePage, sameDeckAs, threadWalk } = await import('../ui/render-pages.mjs');
@@ -34,9 +34,10 @@ const pageIds = (reads, run = null) =>
   [...pageHtml(reads, run).matchAll(/<article\b[^>]*>.*?<h2><a href="\/thread\/([^"]+)">/gs)]
     .map(([, id]) => decodeURIComponent(id));
 
-/** Ticket A in hand on `repo`, ticket B queued behind it, and one thread of `kind` naming B (ADR 0204). */
+/** A live red ticket on `repo`, a red one queued behind it, and one thread of `kind` naming the queued one (ADR 0204). */
 function behindQueued(repo, kind = KIND_QUESTION) {
-  const [inHand, queued] = [aTicket('In hand', 'green', repo), aTicket('Queued', 'green', repo)];
+  const queued = aTicket('Queued', 'red', repo);
+  const inHand = takeLive(aTicket('In hand', 'red', repo).id);
   const thread = postStored({ kind, title: `${kind} on Queued`, body: 'Waiting.', repo, ticket: queued.id });
   return { inHand, queued, thread };
 }
@@ -108,14 +109,13 @@ test('the tabs count cards and fold, as the HTML strip', (t) => {
   postStored({ kind: KIND_QUESTION, title: 'On In hand', body: 'x', repo: ALPHA, ticket: inHand.id });
   const reads = readDeck();
   const tabs = tabsOf(reads.runs, reads.items, reads.numbers, reads.agents, reads.added, reads.lanes);
-  const view = queueView(reads, { run: ALPHA });
-  assert.deepEqual([view.cards.length, view.folded.length], [1, 1], 'the fixture is 1 card + 1 folded');
-
   const counts = tabsRegion({ reads, query: {}, tabs, tab: null, all: false }).tabs.map((each) => [each.code, each.count]);
   assert.deepEqual(counts.map(([, count]) => count), [2, 2], `Overview and the repo tab: ${JSON.stringify(counts)}`);
   const strip = [...pageHtml(reads).match(/<nav class="runs-strip".*?<\/nav>/s)[0].matchAll(/<span class="count">(\d+)<\/span>/g)]
     .map((match) => Number(match[1]));
   assert.deepEqual(counts.map(([, count]) => count), strip, 'equal to the HTML strip');
+  const view = queueView(reads, { run: ALPHA });
+  assert.deepEqual([view.cards.length, view.folded.length], [1, 1], 'the fixture is 1 card + 1 folded');
 });
 
 test('a card\'s preview titles an item id as the thread view does (QA-L5)', (t) => {
