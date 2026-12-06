@@ -211,7 +211,9 @@ export async function handoff({ cwd = process.cwd(), env = process.env, trailers
           title: `Handoff: co-pilot on ${ticket.title}`,
           body: `The main session holds no run of its own. A co-pilot may be live on ticket ${ticket.id}.`,
         });
-    for (const thread of owed.filter(({ why }) => why !== 'unanswered')) item.body += `\nOwed: ${thread.id} ${thread.why}: ${thread.line}`;
+    // A held line is the user's words, whitespace kept (resume-handed-needs L4): one quoted row of 200, the rest on its thread.
+    const said = ({ why, line }) => (why === 'held' ? JSON.stringify([...line].slice(0, 200).join('')) : line);
+    for (const thread of owed.filter(({ why }) => why !== 'unanswered')) item.body += `\nOwed: ${thread.id} ${thread.why}: ${said(thread)}`;
     // The deck spells the lanes (idle-main-lane L2); a deck that sends none leaves the body as it was.
     const lines = [lanes?.planning, lanes?.concluding, lanes?.coPilot];
     if (lines.every((line) => typeof line === 'string')) item.body += `\n${lines.join('\n')}`;
