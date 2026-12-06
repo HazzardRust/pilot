@@ -26,8 +26,9 @@ predecessor's last `deck_status`.
 
 ## Steps 4 to 8
 
-Read steps 4 to 8 of `${CLAUDE_PLUGIN_ROOT}/agents/pilot.md`, and its
-"Running the crew", and run them as written, with these differences:
+Read steps 4 to 8: 4 and 5 in `${CLAUDE_PLUGIN_ROOT}/skills/pilot-slices/SKILL.md`, 6 and
+"Running the crew" in `${CLAUDE_PLUGIN_ROOT}/agents/pilot.md`, 7 and 8 in
+`${CLAUDE_PLUGIN_ROOT}/skills/pilot-concluding/SKILL.md`; run them as written, with these differences:
 
 - Only the user passes a gate: never post or sign one or a walkthrough, and
   never answer for the user.

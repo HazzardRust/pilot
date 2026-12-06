@@ -17,7 +17,7 @@ import { pilotProse, sectionOf } from './lib/pilot-prose.mjs';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 
 /** The start pins, in chars: today's measure (`node scripts/measure-start.mjs`). */
-const PINS = { pilot: 31282, rules: 13977, agentList: 11101 };
+const PINS = { pilot: 22068, rules: 13977, agentList: 11101 };
 
 const tmpRoot = (t, files) => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'start-text-'));
@@ -96,4 +96,25 @@ test('steps 1-3 live in the planning step skill', () => {
   assert.doesNotMatch(pilot, /^### [123]\. /m, 'a planning step still sits in pilot.md');
   const pointers = pilot.split('\n').filter((line) => line.includes('skills/pilot-planning/SKILL.md'));
   assert.equal(pointers.length, 1, 'pilot.md names the planning skill on one line');
+});
+
+test('steps 4-5, 7-9 and the analyst routing live in their step skills', () => {
+  const pilot = fs.readFileSync(path.join(ROOT, 'agents', 'pilot.md'), 'utf8').replace(/\r\n/g, '\n');
+  const moved = {
+    'pilot-slices': ['### 4. Implement per slice, AFK', '### 5. Integrate the slice, AFK'],
+    'pilot-concluding': ['### 7. Feature-level principles review and fix round, once, AFK', "### 8. Feature QA and the user's procedure, AFK to start", '### 9. Gate 2 and ready'],
+    'pilot-problems': ['## A problem goes to the analyst'],
+  };
+  for (const [name, headings] of Object.entries(moved)) {
+    const file = path.join(ROOT, 'skills', name, 'SKILL.md');
+    assert.ok(fs.existsSync(file), `skills/${name}/SKILL.md is missing`);
+    const skill = fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n').split('\n');
+    for (const heading of headings) {
+      assert.ok(sectionOf(heading), `${heading} has no body in the pilot prose`);
+      assert.ok(skill.includes(heading), `${heading} is not in skills/${name}/SKILL.md`);
+      assert.ok(!pilot.split('\n').includes(heading), `${heading} still sits in pilot.md`);
+    }
+    const pointers = pilot.split('\n').filter((line) => line.includes(`skills/${name}/SKILL.md`));
+    assert.equal(pointers.length, 1, `pilot.md names skills/${name} on one line`);
+  }
 });
