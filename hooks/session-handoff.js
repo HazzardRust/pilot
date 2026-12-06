@@ -50,6 +50,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 const deck = require('./lib/deck.js');
+const { whileRefused } = require('./lib/deck-wait.js');
 const { step } = require('./lib/wrapper-log.js');
 
 /** handoff-books L4: the audit record, an ES module, reached from this CommonJS hook by `import()`. */
@@ -510,6 +511,8 @@ async function recordFor(cwd) {
   const saved = function (record) {
     const kept = Object.assign({}, record);
     delete kept.qaComment;
+    // A slice's recorded trailer lines are integrate's to read from run.json, not a session's (evidence-trailers spec 5).
+    delete kept.trailers;
     if (isObject(kept.principles)) {
       kept.principles = Object.assign({}, kept.principles);
       delete kept.principles.report;
@@ -537,7 +540,12 @@ async function run(input) {
 
   let read;
   try {
-    read = await deck.tool('deck_read', { open: true, limit: MAX_ITEMS, messages: 'all' });
+    // The start races the deck's own start: a refused read waits for it, up to 3 s (session-start-deck-wait).
+    const answered = await whileRefused(function () {
+      return deck.tool('deck_read', { open: true, limit: MAX_ITEMS, messages: 'all' });
+    });
+    read = answered.value;
+    if (answered.waitedMs > 0) deck.log('lane: deck answered after ' + answered.waitedMs + ' ms');
   } catch (err) {
     // No deck, or not one: a session start costs nothing for this, but the log says so (S17).
     deck.log('lane: deck read failed (' + (err && err.message ? err.message : String(err)) + ')');

@@ -25,6 +25,7 @@ import path from 'node:path';
 
 import { isPilotName } from '../scripts/pilot-branch.mjs';
 import { testRunsFor } from '../scripts/test-ledger.mjs';
+import { MAX_SLICE_TRAILERS, trailerRefusal } from '../scripts/trailers.mjs';
 import { MAX_HUMAN_STEPS, MAX_HUMAN_STEP_CHARS, MAX_REPORT_CHARS, isOneLine } from './items-bounds.mjs';
 import { MAX_STATE_CHARS } from './status.mjs';
 import { MAX_FEATURE_CHARS, MAX_FINDINGS, MAX_SLUG_CHARS } from './tools.mjs';
@@ -239,11 +240,12 @@ export function freshRuns(runs) {
  * among them: they are derived when the record is read (L6), because a stored
  * copy goes stale the moment a thread closes. `friction` is last but one because it
  * grows: the session-start hook clips the record at 16,000 characters, and the clip
- * falls on it rather than on `next`, `finished` or `report`. `qaComment` stays on the deck:
+ * falls on it rather than on `next`, `finished` or `report`. `trailers` follows it, a slice's
+ * recorded trailer lines, which run.json carries and the hook leaves out (evidence-trailers L2). `qaComment` stays on the deck:
  * neither the run.json mirror nor the session-start hook carries it. `principles` is last,
  * and its `report` likewise rides neither (fundamentalist-evidence L5).
  */
-const RECORD_ORDER = ['slug', 'feature', 'ticket', 'branch', 'base', 'worktree', 'qa', 'artefact', 'slices', 'findings', 'humanSteps', 'report', 'next', 'finished', 'finishedAt', 'updatedAt', 'friction', 'qaComment', 'principles'];
+const RECORD_ORDER = ['slug', 'feature', 'ticket', 'branch', 'base', 'worktree', 'qa', 'artefact', 'slices', 'findings', 'humanSteps', 'report', 'next', 'finished', 'finishedAt', 'updatedAt', 'friction', 'trailers', 'qaComment', 'principles'];
 
 /** The one spelling of a clean finish: the only `finished` that chains the next ticket (L3). */
 export const FINISHED_CLEAN = 'closing report posted';
@@ -354,6 +356,49 @@ function frictionRow(field, row) {
     return reportObject(field, row, { kind: () => 'drain', what: reportText, size: reportSize });
   }
   return reportObject(field, row, { agent: reportText, what: reportText, evidence: reportText, size: reportSize }, ['size']);
+}
+
+/** A slice key of the recorded trailer lines, `S<n>`: at most 99 slices, so the field stays bounded. */
+const TRAILER_SLICE = /^S[1-9]\d?$/;
+
+/** One slice's recorded lines, each on the trailer rule (evidence-trailers spec 4, L4). */
+function trailerLines(field, lines) {
+  if (!Array.isArray(lines) || lines.length > MAX_SLICE_TRAILERS) {
+    throw new RunRefusal(`${field} must be a list of at most ${MAX_SLICE_TRAILERS} trailer lines`);
+  }
+  return lines.map((line, at) => {
+    const why = trailerRefusal(line);
+    if (why !== null) throw new RunRefusal(`${field}[${at}] ${why}`);
+    return line;
+  });
+}
+
+/** `{S<n>: {at, lines}}`: each slice's trailer lines and the tip they were reported at (evidence-trailers L2, A2). */
+function trailerMap(field, value) {
+  if (value === null || typeof value !== 'object' || Array.isArray(value)) {
+    throw new RunRefusal(`${field} must be an object of slice keys, {"S<n>": {at, lines}}`);
+  }
+  const checked = {};
+  for (const [slice, entry] of Object.entries(value)) {
+    if (!TRAILER_SLICE.test(slice)) throw new RunRefusal(`${field}.${slice} is not a slice key, S<n>`);
+    checked[slice] = reportObject(`${field}.${slice}`, entry, { at: reportSha, lines: trailerLines });
+  }
+  return checked;
+}
+
+/**
+ * The record's trailers with a call's laid over them, per slice (evidence-trailers L5): a sent
+ * slice replaces its entry whole, `lines: []` removes it, and the rest stay. Slices in number
+ * order, so the mirror's bytes do not move with the order they were sent in; none left is no field.
+ */
+function nextTrailers(kept, given) {
+  const merged = { ...(kept !== null && typeof kept === 'object' && !Array.isArray(kept) ? kept : {}) };
+  for (const [slice, entry] of Object.entries(given)) {
+    if (entry.lines.length === 0) delete merged[slice];
+    else merged[slice] = entry;
+  }
+  const slices = Object.keys(merged).sort((a, b) => Number(a.slice(1)) - Number(b.slice(1)));
+  return slices.length === 0 ? undefined : Object.fromEntries(slices.map((slice) => [slice, merged[slice]]));
 }
 
 /** How many rows of each kind the closing report ranks (yellow-lane A7). */
@@ -498,11 +543,11 @@ export function recordTicket(record) {
  * names no slug and so writes no record. Only the fields the call sent come back:
  * the store keeps the rest from the record it already holds.
  */
-export function recordFields({ slug, ticket, branch, base, worktree, qa, artefact, findings, principles: pass, friction, report, next, finished }) {
+export function recordFields({ slug, ticket, branch, base, worktree, qa, artefact, findings, principles: pass, friction, trailers, report, next, finished }) {
   if (slug === undefined) {
     // A record field with no slug has no record to go in; dropping it quietly would
     // lose the pilot's next move, so it is refused like every other bad cell.
-    const sent = Object.entries({ ticket, branch, base, worktree, qa, artefact, findings, principles: pass, friction, report, next, finished }).find(([, v]) => v !== undefined);
+    const sent = Object.entries({ ticket, branch, base, worktree, qa, artefact, findings, principles: pass, friction, trailers, report, next, finished }).find(([, v]) => v !== undefined);
     if (sent) throw new RunRefusal(`${sent[0]} belongs to the run record; send slug with it`);
     return null;
   }
@@ -540,6 +585,8 @@ export function recordFields({ slug, ticket, branch, base, worktree, qa, artefac
   if (pass !== undefined) fields.principles = principles('principles', pass);
   // A call's own rows; `nextRecord` appends them to the record's (L8).
   if (friction !== undefined) fields.friction = reportList('friction', friction, frictionRow);
+  // A call's slices; `nextRecord` lays them over the record's, per slice (evidence-trailers L5).
+  if (trailers !== undefined) fields.trailers = trailerMap('trailers', trailers);
   if (report?.friction !== undefined) throw new RunRefusal("report.friction is derived from the record's friction rows");
   if (report !== undefined) fields.report = reportObject('report', report, REPORT);
   return fields;
@@ -564,9 +611,9 @@ export function withHumanStep(fields, kept, step) {
 /**
  * The record as it is stored and mirrored: the one it replaces, overwritten by
  * what this call sent, in `RECORD_ORDER`, so the mirror's bytes do not move
- * because a field was sent in a different order. `friction` is the one field not
- * overwritten: the call's rows go after the record's, and only the newest
- * `MAX_FRICTION` are kept (yellow-lane L8, A6).
+ * because a field was sent in a different order. `friction` and `trailers` are the fields not
+ * overwritten: the call's friction rows go after the record's, and only the newest
+ * `MAX_FRICTION` are kept (yellow-lane L8, A6); the call's trailers replace only the slices it names.
  */
 export function nextRecord(previous, given) {
   // A record with a next move is not finished: a later call on the same slug that
@@ -577,6 +624,7 @@ export function nextRecord(previous, given) {
   if (given.friction !== undefined) {
     merged.friction = [...(Array.isArray(previous.friction) ? previous.friction : []), ...given.friction].slice(-MAX_FRICTION);
   }
+  if (given.trailers !== undefined) merged.trailers = nextTrailers(previous.trailers, given.trailers);
   if (given.finished === FINISHED_CLEAN) assertCleanFinish(merged);
   // A finished record's report ranks every session's rows (spec 23); the caller never sends them.
   if (merged.finished !== undefined && merged.report !== undefined) merged.report = { ...merged.report, friction: rankFriction(merged.friction) };

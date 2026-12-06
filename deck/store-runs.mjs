@@ -23,6 +23,7 @@ import {
   stateOf,
   switchOf,
 } from './items.mjs';
+import { answeredBy } from './items-answer.mjs';
 import {
   MAX_RUNS,
   RunRefusal,
@@ -211,8 +212,7 @@ function ownersTimeUp(item, index, owner) {
   if (reply.from !== 'user' || !Number.isInteger(reply.seq)) return null;
   if (!reply.deliveredAt) return (Date.parse(reply.repliedAt) || 0) + OWNER_PICK_UP_MS;
   if (reply.deliveredTo !== owner || isGateReply(item, reply)) return null;
-  const answered = messagesOf(item).slice(index + 1).some((message) => message.from === 'pilot');
-  return answered ? null : (Date.parse(reply.deliveredAt) || 0) + OWNER_ANSWER_MS;
+  return answeredBy(item, index, owner) ? null : (Date.parse(reply.deliveredAt) || 0) + OWNER_ANSWER_MS;
 }
 
 /**

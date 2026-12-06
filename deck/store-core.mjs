@@ -13,6 +13,7 @@ import path from 'node:path';
 import { atomicWriteFileSync, privateDir } from '../hooks/lib/atomic-write.js';
 import { hostPlatform } from '../hooks/lib/platform.js';
 import { findCredential } from './credential.mjs';
+import { gateHolds } from './gate-holds.mjs';
 import { readMachine, rootsOf, storeMachine } from './machine.mjs';
 import { fromStored, upgradeV3 } from './store-codec.mjs';
 import { stampLegacyGrants } from './recut.mjs';
@@ -21,9 +22,7 @@ import { isDeck, keepBackup, localDay, noteParsed, recoverStore } from './store-
 
 import {
   ASSUME_DEFAULT,
-  GATED_KINDS,
   KIND_CHAT,
-  KIND_GATE1,
   KIND_GATE2,
   KIND_QUESTION,
   KIND_TICKET,
@@ -32,8 +31,6 @@ import {
   authorKind,
   buttonsFor,
   extraFieldsFor,
-  gate2Blockers,
-  holdsGates,
   isOpen,
   mergeDecisionOf,
   specFor,
@@ -581,23 +578,13 @@ const bylineOf = (author) => (author === undefined ? {} : { author: authorKind(a
  * one back: a walkthrough, a hand-off or another sign-off is not an open decision.
  */
 function refuseOverOpenQuestions(deck, { kind, repo, ticket }) {
-  if (!GATED_KINDS.includes(kind)) return;
-  // A gate2 waits only for its own ticket's open blocking items, the rule its press reads too (yellow-lane L3).
-  if (kind === KIND_GATE2) {
-    const blocking = gate2Blockers(deck.items, ticket);
-    if (blocking.length === 0) return;
-    throw gate2Refusal('a gate2', ticket, blocking);
-  }
-  const open = deck.items
-    .filter((item) => holdsGates(item) && sameRepo(item.repo, repo))
-    // Another ticket's question never holds a gate1 (ticket-states spec 17); one naming no ticket still does.
-    .filter((item) => kind !== KIND_GATE1 || item.ticket === undefined || item.ticket === ticket)
-    .map((item) => item.id);
+  // Only a blocking question holds the post; a plain one holds the press (gate1-over-plain-questions L2, `gateHolds`).
+  const open = gateHolds(deck.items, { kind, repo, ticket }).post;
   if (open.length === 0) return;
+  if (kind === KIND_GATE2) throw gate2Refusal('a gate2', ticket, open);
   throw new DeckRefusal(
-    `a ${kind} waits for ${kind === KIND_GATE1 ? "its ticket's and every unticketed" : 'every'} open question in its directory; ` +
-      `answer and deck_resolve ${open.length === 1 ? 'this open question' : `these ${open.length} open questions`} ` +
-      `first: ${open.join(', ')}`,
+    `a ${kind} waits for the open blocking question${open.length === 1 ? '' : 's'} it would agree over; ` +
+      `answer ${open.length === 1 ? 'it' : 'them'} or press ${ASSUME_DEFAULT} first: ${open.join(', ')}`,
   );
 }
 

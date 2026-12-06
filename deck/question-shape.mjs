@@ -33,6 +33,18 @@ export function questionShapeGaps(body, { recommended, author } = {}) {
   return shaped ? [] : [GAP];
 }
 
+const PROPOSAL_GAP = "a question line (line 1 the ask, with a ?), then one line per decision, the table after (ticket-making's The proposal)";
+
+/**
+ * The gaps in a proposal's `body` (analyst-proposal-shape spec 4, A1, A2): `[]` unless `proposal` is `true`, from any
+ * poster; else one gap when its first non-blank line is a table row or holds no `?`.
+ */
+export function proposalShapeGaps(body, { proposal } = {}) {
+  if (proposal !== true) return [];
+  const first = body.split('\n').find((line) => line.trim() !== '')?.trim() ?? '';
+  return first.startsWith('|') || !first.includes('?') ? [PROPOSAL_GAP] : [];
+}
+
 /** The costly classes a blocking question may name on its `Bar:` line (blocking-bar spec 1, A2). */
 const BAR_CLASSES = Object.freeze(['schema', 'trust', 'api', 'data']);
 const BAR_LINE = new RegExp(`^ {0,3}Bar:[ \\t]*(?:${BAR_CLASSES.join('|')})[ \\t]*[—:-][ \\t]*\\S`, 'im');
