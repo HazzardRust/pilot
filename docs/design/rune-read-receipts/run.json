@@ -5,6 +5,14 @@
   "branch": "feat/rune-read-receipts",
   "base": "hazzardrust-pilot",
   "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-rune-read-receipts",
+  "qa": {
+    "branch": "qa/rune-read-receipts",
+    "worktree": "C:\\Users\\jrylk\\Projects\\pilot-qa-rune-read-receipts",
+    "url": "http://127.0.0.1:57794",
+    "dir": "C:\\Users\\jrylk\\AppData\\Local\\Temp\\pilot-scratch-Nale1e",
+    "pid": 6968,
+    "command": "pilot deck --scratch"
+  },
   "artefact": "docs/design/rune-read-receipts/architecture.md",
   "slices": [
     {
@@ -48,18 +56,37 @@
     },
     {
       "slice": "S6",
-      "state": "pushed 1f4bbf7",
+      "state": "integrated",
       "after": [
         "S3",
         "S4",
         "S5"
       ],
-      "branch": "slice/rune-read-receipts-s6",
+      "branch": "feat/rune-read-receipts",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-rune-read-receipts-s6"
+    },
+    {
+      "slice": "rune-read-receipts",
+      "state": "fixing"
+    },
+    {
+      "slice": "S7",
+      "state": "pushed 750c735",
+      "after": [
+        "S6"
+      ],
+      "branch": "slice/rune-read-receipts-fix"
     }
   ],
-  "next": "co-pilot: checks green at 77e4d26; integrating S6 1f4bbf7; then evidence, fundamentalist and QA",
-  "updatedAt": "2026-12-06T19:46:49.730Z",
+  "findings": [
+    {
+      "source": "security",
+      "decision": "dropped",
+      "what": "C1 consider — security-reviewer approve: deliveredTo/deliveredAt are server-written, by filtered through OWNER_KINDS, foldSummary takes an integer and is escaped, Rune draws plain text; optional at-date validation dropped as the stamp is server-written"
+    }
+  ],
+  "next": "co-pilot: integrate S7 (fix round) 750c735, checks, base check, then send QA the tip",
+  "updatedAt": "2026-12-06T20:30:28.840Z",
   "friction": [
     {
       "agent": "pilot",
@@ -202,6 +229,36 @@
       "agent": "pilot-implementer",
       "what": "Stop-Process on its own scratch daemon was refused by auto mode; daemon left on port 4377",
       "evidence": "pid 28020, C:/Users/jrylk/AppData/Local/Temp/s6deck"
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "`pilot store export` exists only in the repo CLI (bin/pilot.mjs:630), not the installed 0.9.17 the implementers called; the worktree's own `node bin/pilot.mjs deck --scratch` serves the feature daemon",
+      "evidence": "QA qa refs note"
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "deck_status qa.command accepts only `pilot deck --scratch` with flags, so QA's real command (worktree CLI with PILOT_DECK_NO_START=1) cannot be recorded verbatim",
+      "evidence": "deck_status refusal on qa.command"
+    },
+    {
+      "agent": "pilot-fundamentalist",
+      "what": "evidence runner chooses stack by root manifest, so the nested Rust crate deck/rune got no coverage, mutation, complexity or duplication check: 14 of 22 changed code files unmeasured",
+      "evidence": "evidence.txt, fundamentalist report section 3"
+    },
+    {
+      "agent": "pilot-fundamentalist",
+      "what": "knip ran repo-wide with no config, output cut at 20k chars; pilot worktrees remove left pilot-fund-rune-read-receipts as kept live unsure",
+      "evidence": "fundamentalist report section 5"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "pilot test --scope slice run beside cargo test: its leak sweep killed cargo's scratch-deck daemons and four held cargo's stdout open; gates must run in sequence",
+      "evidence": "fix round report"
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "deck_status trailers take only S<n> keys, so a fix-round branch must be named as an added slice S7 before integrate",
+      "evidence": "trailers.fix is not a slice key"
     }
   ],
   "trailers": {
@@ -268,7 +325,23 @@
         "Evidence: B2 test: a_drawn_message_reads_t_plus was red for the same reason, green after. It sees \"you · T+4m\", \"Seen by pilot · T+2m\" and kind-line \"T+1h0m\", with 0 texts matching ^\\d\\d:\\d\\d$ in the thread. The S1 receipt tests now pin \"Seen by pilot · T+\".",
         "Evidence: B3 look: headless --snap of Rune from the worktree against a scratch deck: a home card read \"T+0m\" and a 6-day-old card \"T+6d11h\"; the thread kind line and byline read \"T+0m\", then \"T+3m\" in a second snap about 3 min later. Chat byline shown by test only."
       ]
+    },
+    "S7": {
+      "at": "750c735a98fe73580bcc11e3070cc7aa6eaae179",
+      "lines": [
+        "Reviewed-by: pilot:rust-reviewer: approve",
+        "Evidence: F6 test: thread::a_reply_the_pilot_read_draws_seen_by_from_the_deck posts a user reply on a scratch deck, the pilot calls deck_read, and asserts \"Seen by pilot · T+\" on the view the deck served.",
+        "Evidence: F7 test: since(\"2026-02-28T00:00:00Z\") at now 2026-03-01T00:00Z is \"T+1d0h\"; red with m + 8 in a throwaway worktree.",
+        "Evidence: QA-F1 test: queue::a_state_line_time_hovers_its_stamp red with help \"\", green after; live --tree shows line-0-time \"T+0m\" with its stamp on hover.",
+        "Evidence: QA-F2 test: a user reply typed on two lines drew \"line1 line2\" (red), now two lines in thread and chat; live --snap shows line1/line2 and chat1/chat2 on two lines; agent messages unchanged.",
+        "Fixes: QA-F1: deck/rune/tests/deck/queue.rs (a_state_line_time_hovers_its_stamp)",
+        "Fixes: QA-F2: deck/rune/tests/deck/thread.rs (a_user_reply_draws_its_line_breaks), deck/rune/tests/deck/chat.rs (a_user_message_in_the_chat_draws_its_line_breaks)"
+      ]
     }
+  },
+  "principles": {
+    "ran": true,
+    "at": "69c36451"
   },
   "tests": [
     {
