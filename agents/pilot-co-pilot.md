@@ -42,7 +42,7 @@ Read steps 4 to 8: 4 and 5 in `${CLAUDE_PLUGIN_ROOT}/skills/pilot-slices/SKILL.m
   it prints, from the tip it names.
 - Move each row with one `deck_status` as the work moves: `implementing` at the
   spawn, `pushed <sha7>` with its `branch` when the implementer reports, `integrated` only once `pilot integrate` prints `integrated …`, `fixing`
-  for the fix round and `in QA` for QA. Integrate runs the selection; the full suite runs once, at `pilot land`.
+  while QA fixes the kept findings and `in QA` for QA. Integrate runs the selection; the full suite runs once, at `pilot land`.
 - After each `integrated … at <sha7>`, run `pilot checks <sha7> --wait` in the feat worktree with `run_in_background`;
   it blocks nothing, so keep integrating over a pending check (`${CLAUDE_PLUGIN_ROOT}/skills/pilot-ci/SKILL.md`).
   A `red` line sets the row `failed gate: <its line>` and becomes an added slice whose implementer reports a
@@ -64,13 +64,16 @@ Read steps 4 to 8: 4 and 5 in `${CLAUDE_PLUGIN_ROOT}/skills/pilot-slices/SKILL.m
   verbatim: its hunks are the lander's. On `NOT landed`, or a refused call, never retry
   or merge into your pilot branch another way, which would skip the landing's checks: send QA `feat/<slug>`'s tip and name it a
   blocked step in the hand-back; nothing waits on it.
-- The verdicts of step 7 are yours: judge each finding before a fixer sees it.
-  A fix brief for a defect, not a tidy, names `pilot:diagnosing-bugs`, so the
-  fixer need not re-derive the call.
+- The verdicts of step 7 are yours: judge each finding before QA sees it. Send
+  QA the kept rows with `SendMessage`, `findings: <kept rows>` (`findings: none`
+  when none is kept), a defect, not a tidy, marked `pilot:diagnosing-bugs` so QA
+  need not re-derive the call; spawn no implementer for them. QA answers
+  `fixed <sha7>`; a fix it stops on past 150 changed lines or a third file is an added slice,
+  integrated only after that answer, then its tip sent to QA, so one writer moves the branch at a time.
 - On the fundamentalist's report, one `deck_status` sends `principles`
   `{ran: true, at: <sha reviewed>, report}` verbatim, or `{ran: false, why}`,
   with each verdict as step 7's `findings` object, its `source` naming who
-  found it; after the fix round, another gives each kept one `fixed: <sha>`
+  found it; on QA's `fixed <sha7>`, another gives each kept one `fixed: <sha>`
   or `notFixed: <why>`.
 - On each crew report, send its friction row in one `deck_status` as
   `friction`: `[{ agent, what, evidence, size? }]`, the child's agent type as
