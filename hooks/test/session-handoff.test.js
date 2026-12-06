@@ -799,7 +799,8 @@ const words = (text) => text.replace(/['`]\s*\+\s*['`]/g, '').replace(/\s+/g, ' 
 
 test('the pilot says what the hand-off body carries', function () {
   // Independence S4: the definition's copy of the hand-off was a restatement and went.
-  for (const rel of ['agents/pilot.md']) {
+  // smaller-start-prompt S1: the section moved to the step skill pilot.md reads at the notice.
+  for (const rel of ['skills/pilot-context-full/SKILL.md']) {
     const text = fs.readFileSync(path.join(REPO_ROOT, rel), 'utf8');
     const section = /## When your own context fills([\s\S]*?)(\n## |\n?$)/.exec(text);
     assert.ok(section, rel + ' has no "## When your own context fills" section');

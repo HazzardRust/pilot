@@ -25,6 +25,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { sectionOf } from './lib/pilot-prose.mjs';
 import { runHook } from './lib/run-hook.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -194,7 +195,7 @@ const pilotNotice = () => {
  * definition's own copy went in independence S4; the workflow's is the one kept.
  */
 const HANDOFFS = async () => [
-  ['agents/pilot.md', /\n## When your own context fills\n([\s\S]*?)(?=\n## )/.exec(read('agents/pilot.md'))?.[1]],
+  ['the pilot prose', sectionOf('## When your own context fills')],
   ['hooks/context-size-guard.js', await pilotNotice()],
 ];
 

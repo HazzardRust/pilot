@@ -1,0 +1,77 @@
+/**
+ * smaller-start-prompt S1 (spec 1-4; L4, L5, L14): the start text is the chars of ours a
+ * fresh pilot's first request carries: the pilot.md body, the always-loaded rules and the
+ * agent list. Each part has a ceiling here, the start pins, so a part that grows goes red;
+ * a slice that shrinks a part lowers its pin to the new measure.
+ */
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+import { startText } from '../measure-start.mjs';
+import { pilotProse, sectionOf } from './lib/pilot-prose.mjs';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
+
+/** The start pins, in chars: today's measure (`node scripts/measure-start.mjs`). */
+const PINS = { pilot: 41712, rules: 13977, agentList: 15851 };
+
+const tmpRoot = (t, files) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'start-text-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  for (const [rel, text] of Object.entries(files)) {
+    fs.mkdirSync(path.dirname(path.join(dir, rel)), { recursive: true });
+    fs.writeFileSync(path.join(dir, rel), text);
+  }
+  return dir;
+};
+
+test('the start is three numbers', (t) => {
+  const root = tmpRoot(t, {
+    'agents/pilot.md': '---\nname: pilot\ntools: Agent(pilot:a, Explore), Read\n---\nHello pilot\n',
+    'agents/a.md': '---\nname: a\ndescription: Does A.\ntools: Read, Grep\n---\nbody of a\n',
+    'rules/always.md': '# Rule\n',
+  });
+  // "Hello pilot\n" is 12; "# Rule\n" is 7; "- pilot:a: Does A. (Tools: Read, Grep)" is 38, Explore left out.
+  assert.deepEqual(startText({ root }), { pilot: 12, rules: 7, agentList: 38, total: 57 });
+});
+
+test('a padded pilot.md breaks the pin', (t) => {
+  const real = startText({ root: ROOT });
+  for (const part of Object.keys(PINS)) assert.ok(real[part] <= PINS[part], `${part} is ${real[part]} chars, over its pin ${PINS[part]}`);
+
+  const copy = tmpRoot(t, {});
+  for (const dir of ['agents', 'rules']) fs.cpSync(path.join(ROOT, dir), path.join(copy, dir), { recursive: true });
+  const pilotFile = path.join(copy, 'agents', 'pilot.md');
+  const text = fs.readFileSync(pilotFile, 'utf8').replace(/\r\n/g, '\n');
+  fs.writeFileSync(pilotFile, text + 'x'.repeat(PINS.pilot - real.pilot + 1));
+  assert.equal(startText({ root: copy }).pilot, PINS.pilot + 1);
+});
+
+test('a section is read from the pilot prose, to the next heading of its level', (t) => {
+  const root = tmpRoot(t, {
+    'agents/pilot.md': '---\nname: pilot\n---\n## A\nin a\n## B\nin b\n',
+    'skills/pilot-step/SKILL.md': '---\nname: pilot-step\n---\n## C\nbody c\n### sub\n```bash\n# a comment\n```\nmore\n## D\nin d\n',
+    'skills/other/SKILL.md': '## E\nnot pilot prose\n',
+  });
+  assert.equal(sectionOf('## A', root), 'in a');
+  assert.equal(sectionOf('## C', root), 'body c\n### sub\n```bash\n# a comment\n```\nmore');
+  assert.equal(sectionOf('## D', root), 'in d');
+  assert.throws(() => sectionOf('## E', root), /## E/);
+  assert.doesNotMatch(pilotProse(root), /not pilot prose/);
+});
+
+test('moved text is still pinned', () => {
+  const section = sectionOf('## When your own context fills');
+  // lint: the moved step names the command that does the hand-off and the status call before it
+  assert.match(section, /`pilot handoff`/);
+  assert.match(section, /`deck_status`/);
+
+  const pilot = fs.readFileSync(path.join(ROOT, 'agents', 'pilot.md'), 'utf8');
+  assert.doesNotMatch(pilot, /^## When your own context fills$/m, 'the section still sits in pilot.md');
+  const pointers = pilot.split(/\r?\n/).filter((line) => line.includes('skills/pilot-context-full/SKILL.md'));
+  assert.equal(pointers.length, 1, 'pilot.md names the step skill on one line');
+});
