@@ -377,6 +377,7 @@ test('the PostToolUse process names its modules up front, in order', function ()
       'plain-pickup', // audit-fixes S5: inline in post-tool.js
       './spawn-trace.js', // crew-handoff-trace S3
       './release-wait.js', // idle-listen S6
+      './reply-recall.js', // lost-reply-recovered S3
     ]
   );
 });

@@ -468,6 +468,11 @@ function agentStampPath(agentId) {
   return path.join(stateDir(), sessionKey(agentId) + '.agent');
 }
 
+/** Where an agent's last read by the recall lane is stamped (`hooks/reply-recall.js`, A5); as above. */
+function recallStampPath(agentId) {
+  return path.join(stateDir(), sessionKey(agentId) + '.recall');
+}
+
 /**
  * The claim that makes "the deck is not answering" something a session is told
  * once, and not once per hook. Both hooks notice it — the PostToolUse lane when
@@ -785,6 +790,7 @@ module.exports = {
   projectDir: projectDir,
   readPosted: readPosted,
   readState: readState,
+  recallStampPath: recallStampPath,
   record: record,
   recordPosted: recordPosted,
   releaseWait: releaseWait,
