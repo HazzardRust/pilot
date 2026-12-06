@@ -5,6 +5,7 @@
  */
 
 import { KIND_REPORT, KIND_TICKET, isOpen, messagesOf, ownerOf, threadState } from './items.mjs';
+import { answeredBy } from './items-answer.mjs';
 import { DeckRefusal, archivedItem } from './store.mjs';
 import { MAX_READ_ITEMS } from './tools.mjs';
 
@@ -44,7 +45,19 @@ export function windowOf(item, messages) {
     return { ...item, replies: replies.slice(0, -asked - 1), window: { shown: -asked, total, left: 'latest' } };
   }
   const { body: _post, ...rest } = item;
-  return { ...rest, replies: replies.slice(-asked), window: { shown: asked, total, left: 'earliest' } };
+  const kept = unanswered(item, replies.length - asked);
+  const shown = [...kept.map((index) => replies[index]), ...replies.slice(-asked)];
+  const window = { shown: asked, total, left: 'earliest' };
+  if (kept.length) window.kept = kept.map((index) => replies[index].seq);
+  return { ...rest, replies: shown, window };
+}
+
+/** Indexes before `end` of the user replies handed over that their owner has not answered (lost-reply-recovered). */
+function unanswered(item, end) {
+  const owner = ownerOf(item);
+  return messagesOf(item)
+    .slice(0, Math.max(end, 0))
+    .flatMap((reply, index) => (reply?.from === 'user' && reply.deliveredAt && !answeredBy(item, index, owner) ? [index] : []));
 }
 
 /** A ticket whose body is past BODY_CLIP, cut to it and marked with its full length; any other item as it is (L6). */
