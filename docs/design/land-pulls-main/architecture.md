@@ -80,20 +80,26 @@ pilot or main), or a rebase of the pilot branch.
 
 - **A1** Merge main inside the landing (default), rather than the landing only refusing and naming `pilot sync`.
   Trades: a second, selected, test run and a second pilot push when main moved. Asked by the pilot: `itm_72ce83927e8d`.
+  Verdict: stands — assumed: Merge in the landing, itm_72ce83927e8d open
 - **A2** The main step is `sync()` called from `land`, not one worktree merging main then the feature under one suite
   and one push. Trades: two pushes when main moved, and pilot keeps main when the feature then fails (spec 5). Gains:
   `sync`'s keep, resume and lander path, already parsed by the deck, unchanged. Rejected: the combined merge, which
   would make `mergeIntoPilot` and `resume` handle two sources.
+  Verdict: stands — reuses the keep and resume path the deck already parses; no queued ticket asks for a combined merge
 - **A3** The main step runs after `chainGuard` and the checks gate, before the record commit and the feature push, so
   a main conflict pushes nothing (spec 2). Trades: a refused chain or red checks never takes main. Rejected: first
   step after `catchUp`, which would push main for a landing then refused on checks.
+  Verdict: stands — a main conflict pushing nothing is what the user asked the landing to guarantee
 - **A4** A rejected push of the main merge (pilot moved) refuses the landing: `NOT landed: <pilot> moved during the
   main step; run pilot land again`, nothing else pushed. Rejected: a retry loop beside the feature merge's, more code
   for a race seen rarely.
+  Verdict: stands — a refusal naming Land again is the smaller change, and the lander already re-runs a landing
 - **A5** The contained path adds at most 1 git spawn: `sync` takes `fetched: true` (no second fetch), and checks
   ancestry before reading the checkout. `land-pin.test.mjs`'s bar moves 27 → 28 with the reason in its comment.
   Rejected: holding 27 by trimming another step, which is scope creep.
+  Verdict: stands — one git spawn on the contained path keeps spec 6; the pin moves with it
 - **A6** Grilling depth is forks (`itm_fdf98c05e036`, unanswered); A2-A5 are not forks and are not posted.
+  Verdict: stands — assumed: forks, itm_fdf98c05e036 open
 - **A7** A landing's main conflict is kept in the same `<checkout>-sync` a take's sync uses: either command resumes
   it. Rejected: a per-run `-sync-<slug>` dir, two dirs for one merge.
 
@@ -103,6 +109,7 @@ landing's view, so `sync`'s read is cached (`oncePerRunner`). Found: the spawn p
 the deck's Land again needing a `-land-` dir (none: `keptWorktree` is generic); `mergeIntoPilot` re-checking
 ancestry, a duplicate spawn S1 removes by returning early in `sync`. No seam is half-built by two slices: S2 only
 words what S1's step throws.
+  Verdict: stands — one kept dir for both sync paths; the queued Land again ticket itm_a0a4651d4703 meets it by drift handling
 
 ## 7. Out of scope
 
