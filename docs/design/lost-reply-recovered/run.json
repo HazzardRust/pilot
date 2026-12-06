@@ -5,6 +5,14 @@
   "branch": "feat/lost-reply-recovered",
   "base": "hazzardrust-pilot",
   "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-lost-reply-recovered",
+  "qa": {
+    "branch": "qa/lost-reply-recovered",
+    "worktree": "C:\\Users\\jrylk\\Projects\\pilot-qa-lost-reply-recovered",
+    "url": "http://127.0.0.1:4391",
+    "dir": "C:\\Users\\jrylk\\AppData\\Local\\Temp\\pilot-scratch-YS3izD",
+    "pid": 4564,
+    "command": "pilot deck --scratch --port 4391 --seed-store C:/Users/jrylk/AppData/Local/Temp/claude/s/086183876613/scratchpad/live-export.json"
+  },
   "artefact": "docs/design/lost-reply-recovered/architecture.md",
   "slices": [
     {
@@ -34,66 +42,105 @@
     },
     {
       "slice": "lost reply recovered",
-      "state": "in review"
+      "state": "fixing: pushed 92ea19d on slice/lost-reply-recovered-fix"
+    },
+    {
+      "slice": "S4",
+      "state": "pushed 92ea19d (added: principles-round fixes)",
+      "after": [
+        "S3"
+      ],
+      "branch": "slice/lost-reply-recovered-fix",
+      "worktree": "C:/Users/jrylk/Projects/pilot-lost-reply-recovered-fix"
     }
   ],
   "findings": [
     {
-      "source": "security",
+      "source": "fundamentalist",
       "decision": "kept",
-      "what": "S3-S1 LOW title and stamp outside the fence unstripped — markers stripped, quote swapped",
-      "fixed": "84f7225d"
+      "what": "F1 simplify — delete the lane's answeredBy re-check",
+      "fixed": "92ea19db"
     },
     {
-      "source": "security",
+      "source": "fundamentalist",
       "decision": "kept",
-      "what": "S3-S2 LOW a clipped reply gives no way to the rest — clip marker names deck_read <id>",
-      "fixed": "84f7225d"
+      "what": "F2 needed-with-fix — heading reworded: act only if the thread is yours; same-kind test",
+      "fixed": "92ea19db"
     },
     {
-      "source": "security",
-      "decision": "dropped",
-      "what": "S3-S3 LOW agent_ids of only unsafe characters share key x — the same fallback as every other lane; the claim is per seq too"
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "F3 — S3's Interface line gains rollback",
+      "fixed": "92ea19db"
     },
     {
-      "source": "security",
-      "decision": "dropped",
-      "what": "S3-S4 LOW unwritable home reads the deck on every tool call — each read bounded at 1.5 s, parallel with the other lanes"
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "F4 — ADR NNNN path and paths list",
+      "fixed": "92ea19db"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "F5 — 'hand-off' becomes 'delivery'",
+      "fixed": "92ea19db"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "F6 — resolved-thread test",
+      "fixed": "92ea19db"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "F7 — owner-moved and deck-line tests",
+      "fixed": "92ea19db"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "F8 — title asserted in the heading",
+      "fixed": "92ea19db"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "F9 — deck not answering -> null test",
+      "fixed": "92ea19db"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "F10 — two superseded gate.mjs dated lines deleted",
+      "fixed": "92ea19db"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "N4 — plural systemMessage branch dropped",
+      "fixed": "92ea19db"
+    },
+    {
+      "source": "qa",
+      "decision": "kept",
+      "what": "QA-1 — the ADR's recount is a dated snapshot with the archive-inclusive figure",
+      "fixed": "92ea19db"
+    },
+    {
+      "source": "qa",
+      "decision": "kept",
+      "what": "QA-2 PR #216 body's 2-of-32 claim — replaced with the dated snapshot and 29 of 201 (a PR body edit, no commit)"
     },
     {
       "source": "reviewer",
       "decision": "dropped",
-      "what": "S3-R1 LOW stamp read-then-write race — the claim, not the stamp, is the once-guard; commented"
-    },
-    {
-      "source": "reviewer",
-      "decision": "dropped",
-      "what": "S3-R2 LOW near-miss marker inside the fence — cannot close the fence"
+      "what": "FIX-R2 MEDIUM no hook-level test that an answered reply is not recalled — the lane reads window.kept, and read-window's 'an answered reply is not kept' pins it"
     }
   ],
-  "next": "S3 integrated at fca38771; checks and pilot evidence running; then fundamentalist and QA (read-only) on PR #216",
-  "updatedAt": "2026-12-06T07:41:24.950Z",
+  "next": "integrate S4 (principles-round fixes, 92ea19db), checks, then send QA the tip",
+  "updatedAt": "2026-12-06T09:03:28.394Z",
   "friction": [
-    {
-      "kind": "drain",
-      "what": "problem analyst spawned, stopped, then respawned as the user's report flipped twice in 4 minutes",
-      "size": 6000
-    },
-    {
-      "kind": "drain",
-      "what": "deck refused the discussion question twice (no Research line, recommended not an option); no plain thread kind exists",
-      "size": 2000
-    },
-    {
-      "kind": "drain",
-      "what": "user's Teach me press with typed words asking for thoughts: answered in thread, then 'dont teach me' arrived; two replies on one thread",
-      "size": 1500
-    },
-    {
-      "kind": "drain",
-      "what": "deck_status next refused twice for passing 400 characters",
-      "size": 1200
-    },
     {
       "agent": "architect",
       "what": "shared checkout 152 commits behind; first grep there named wrong files",
@@ -273,6 +320,32 @@
       "what": "integrate takes the base before the slice, so a base conflict in the feat branch needs a whole fix implementer (25 min) before the slice can land",
       "evidence": "NOT integrated slice/lost-reply-recovered-s3: taking base hazzardrust-pilot stopped",
       "size": 25
+    },
+    {
+      "agent": "pilot:pilot-qa",
+      "what": "pilot store export writes C:/Users/jrylk/.claude/pilot/exported.json in the live dir, and pilot deck --help opened the live deck window before printing usage",
+      "evidence": "QA qa-refs report"
+    },
+    {
+      "agent": "pilot:pilot-qa",
+      "what": "pilot deck --stop on a --scratch deck printed 'is not a scratch deck'; the stop output and the deck's real state disagree",
+      "evidence": "QA report, Processes"
+    },
+    {
+      "agent": "pilot:pilot-qa",
+      "what": "S3's verification did not name claude -p --plugin-dir <wt> for the in-harness leg; it costs about 2 min and $0.016 and would have closed S3's gap at the slice",
+      "evidence": "QA report, Pushback"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "npm run test:changed runs over 10 minutes, so a timeout 580 wrapper killed it; one rerun",
+      "evidence": "fix-round report: exit 143",
+      "size": 1
+    },
+    {
+      "agent": "pilot:pilot-co-pilot",
+      "what": "deck_status trailers take only S<n> keys, so a fix-round branch's Reviewed-by and Fixes rows have no record key",
+      "evidence": "trailers.fix is not a slice key, S<n>"
     }
   ],
   "trailers": {
@@ -308,7 +381,19 @@
         "Evidence: B4 run: scratch deck port 53079, pilot wait --as qa --item itm_a7a489f3da67 took the reply; a QA PostToolUse payload to hooks/post-tool.js printed the reply fenced in additionalContext; a second call 6 s later printed nothing.",
         "Evidence: B4 limit: hook-process level, no real Claude subagent driven (a subagent runs the installed plugin's hooks); the in-harness leg is QA's."
       ]
+    },
+    "S4": {
+      "at": "92ea19dbc444585f4a383669fd8042a5110c7f7e",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: WARN (two MEDIUM judged by the co-pilot: the F2 prose pin is the fix's point; the answered-not-recalled case is pinned at read level by read-window 'an answered reply is not kept')",
+        "Fixes: F1, F2, F3, F4, F5, F6, F7, F8, F9, F10, N4, QA-1 in 92ea19db; QA-2 as an edit of PR #216's body",
+        "Evidence: named selection 60 of 60; npm run test:changed 6037 pass, 0 fail"
+      ]
     }
+  },
+  "principles": {
+    "ran": true,
+    "at": "8605eeb6"
   },
   "tests": [
     {
@@ -418,6 +503,24 @@
       "exit": 0,
       "minutes": 14.76,
       "at": "2026-12-06T07:41:07.727Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/lost-reply-recovered",
+      "sha": "b7d4d0103e0ff342360f2cc29e1169f5ceedeb9c",
+      "scope": "full suite: docs/design/idle-nag-grant/recount.mjs reaches no test",
+      "exit": 0,
+      "minutes": 11.59,
+      "at": "2026-12-06T08:10:52.979Z"
+    },
+    {
+      "where": "qa",
+      "branch": "qa/lost-reply-recovered",
+      "sha": "8605eeb66a4775272c1441cf6a089311a174d7c5",
+      "scope": "full suite: scripts/gate.mjs changed",
+      "exit": 0,
+      "minutes": 15.41,
+      "at": "2026-12-06T08:27:21.233Z"
     }
   ]
 }
