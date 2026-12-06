@@ -212,7 +212,10 @@ export async function handoff({ cwd = process.cwd(), env = process.env, trailers
           body: `The main session holds no run of its own. A co-pilot may be live on ticket ${ticket.id}.`,
         });
     // A held line is the user's words, whitespace kept (resume-handed-needs L4): one quoted row of 200, the rest on its thread.
-    const said = ({ why, line }) => (why === 'held' ? JSON.stringify([...line].slice(0, 200).join('')) : line);
+    // JSON leaves U+2028 and U+2029 literal, and a reader may break a line on either: escaped too.
+    const separators = new RegExp(`[${String.fromCharCode(0x2028, 0x2029)}]`, 'g');
+    const quoted = (line) => JSON.stringify([...line].slice(0, 200).join('')).replace(separators, (c) => `\\u${c.charCodeAt(0).toString(16)}`);
+    const said =({ why, line }) => (why === 'held' ? quoted(line) : line);
     for (const thread of owed.filter(({ why }) => why !== 'unanswered')) item.body += `\nOwed: ${thread.id} ${thread.why}: ${said(thread)}`;
     // The deck spells the lanes (idle-main-lane L2); a deck that sends none leaves the body as it was.
     const lines = [lanes?.planning, lanes?.concluding, lanes?.coPilot];
