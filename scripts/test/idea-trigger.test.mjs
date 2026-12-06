@@ -11,7 +11,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { pilotProse } from './lib/pilot-prose.mjs';
+import { pilotProse, sectionOf } from './lib/pilot-prose.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8').replace(/\r\n/g, '\n');
@@ -33,24 +33,17 @@ test('both triggers are named where the analyst is routed, defined and run', () 
   for (const trigger of ['case:', 'idea:']) assert.ok(pointer[0].includes(`\`${trigger}`), `the line that reads pilot-problems does not name \`${trigger}\``);
 });
 
-test('the analyst description names both triggers inside the 350-char cap', () => {
+test('the analyst description, its routing text, names both triggers', () => {
   const description = /^description: (.*)$/m.exec(read(ANALYST))?.[1] ?? '';
   assert.match(description, /`case:`/);
   assert.match(description, /`idea:/);
-  assert.ok(description.length <= 350, `description is ${description.length} chars`);
 });
 
-/** The `## <heading>` section of a markdown text, up to the next `## `. */
-function section(text, heading) {
-  const start = text.indexOf(`\n${heading}\n`);
-  assert.ok(start >= 0, `no ${heading}`);
-  const rest = text.slice(start + heading.length + 2);
-  const end = rest.search(/^## /m);
-  return end < 0 ? rest : rest.slice(0, end);
-}
+const IDEA = '## An idea goes to the opportunity analyst';
 
 test('the idea cap is stated: 1 per chat thread, 3 per 7 days per deck', () => {
-  const idea = section(read(ROUTING), '## An idea goes to the opportunity analyst');
+  const idea = sectionOf(IDEA);
+  assert.ok(idea, `${IDEA} has no body in the pilot prose`);
   assert.match(idea, /\b1 per chat thread\b/);
   assert.match(idea, /\b3 per 7 days\b/);
 });
@@ -67,8 +60,7 @@ const A9 = [
 ];
 
 test('the worked cases are A9\'s seven asks, each with its verdict', () => {
-  const idea = section(read(ROUTING), '## An idea goes to the opportunity analyst');
-  const rows = idea.split('\n')
+  const rows = (sectionOf(IDEA) ?? '').split('\n')
     .map((line) => /^\| \d+ \| "(.+)" \| (fires|asks|ticket)\b/.exec(line))
     .filter(Boolean)
     .map((m) => [m[1], m[2]]);

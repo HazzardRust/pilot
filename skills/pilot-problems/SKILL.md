@@ -40,8 +40,8 @@ settled in grilling, even where the how is wide open; a deviation whose cause is
 problem analyst's, above. A borderline, a named change asked as a question, gets one reply on its
 thread, "Explore options first?": Yes fires, No is a ticket.
 
-The cap: 1 per chat thread, 3 per 7 days per deck. Before spawning, `deck_read` the opportunity
-analyst's `report` items: one whose body opens `idea: <this thread id>`, or three opening `idea:`
+The cap: 1 per chat thread, 3 per 7 days per deck. Before spawning, `deck_read` the `report`
+items with owner `opportunity-analyst`: one whose body opens `idea: <this thread id>`, or three opening `idea:`
 posted in the last 7 days, means the cap is reached, and the message is a plain ticket, with one
 line on its thread saying so. A `case:` counts toward neither.
 
