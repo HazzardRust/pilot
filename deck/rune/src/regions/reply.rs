@@ -679,11 +679,14 @@ pub fn draw(v: &serde_json::Value, local: &Local, cx: &mut Cx<State>) -> El {
             .help(format!("Reply ({SEND_HINT})"))
             .on_press(move |s: &mut State| send_now(s, &at))
     };
-    // Ctrl+Enter in a prose part is Reply pressed; any other key is the editor's.
+    // Ctrl+Enter in a prose part is Reply pressed; any other key is the editor's. A held chord's
+    // repeats are swallowed, so a refused reply kept in the box is not posted again.
     let chord = |id: String| {
-        move |s: &mut State, ev: &rune::KeyEvent, _: &mut Tx| {
+        move |s: &mut State, ev: &rune::KeyEvent, tx: &mut Tx| {
             sends(ev) && {
-                send_now(s, &id);
+                if !tx.key_repeat() {
+                    send_now(s, &id);
+                }
                 true
             }
         }
@@ -828,7 +831,9 @@ pub fn draw(v: &serde_json::Value, local: &Local, cx: &mut Cx<State>) -> El {
                     .on_input_key(move |s: &mut State, ev: &rune::KeyEvent, tx: &mut Tx| {
                         // Ctrl+Return sends from a cell too; plain Return still steps (S5).
                         if sends(ev) {
-                            send_now(s, &cell_at);
+                            if !tx.key_repeat() {
+                                send_now(s, &cell_at);
+                            }
                             return true;
                         }
                         let plain = ev.mods == rune::Mods::default();

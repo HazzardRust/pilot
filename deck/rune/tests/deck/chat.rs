@@ -156,10 +156,7 @@ fn sends_hover_says_ctrl_enter() {
         .into_iter()
         .find(|e| e.key.as_deref() == Some("chat-send"))
         .expect("the Send button is drawn");
-    assert_eq!(
-        send.help.as_deref(),
-        Some(format!("Send ({})", regions::reply::SEND_HINT).as_str())
-    );
+    assert_eq!(send.help.as_deref(), Some("Send (Ctrl+Enter)"));
 }
 
 #[test]
@@ -232,6 +229,18 @@ fn a_send_the_deck_does_not_take_keeps_the_draft_and_says_why() {
         "the refusal is drawn: {texts:?}"
     );
     assert!(replies(&deck, &id).is_empty());
+
+    // The keys still held: a repeat does not post the kept draft again.
+    rt.repeat_key(KeyEvent {
+        key: Key::Enter,
+        mods: Mods {
+            ctrl: true,
+            cmd: true,
+            ..Mods::default()
+        },
+    });
+    rt.frame(0.0);
+    assert!(!rt.state.regions.chat.sending(), "a repeat posts nothing");
 }
 
 /// A window on a seeded chat view: no deck, no scratch daemon.

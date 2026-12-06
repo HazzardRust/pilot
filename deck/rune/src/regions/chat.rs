@@ -83,8 +83,8 @@ fn thread_rows(threads: Vec<Thread>, dark: bool) -> impl Iterator<Item = El> {
     })
 }
 
-/// Ctrl+Enter in the box, or Send: the draft, trimmed, goes to thread `id` once; a blank draft or one already
-/// out sends nothing.
+/// Ctrl+Enter in the box, or Send: the draft, trimmed, goes to thread `id` once; a blank draft or
+/// one already out sends nothing.
 fn send(s: &mut State, id: &str) {
     let c = &mut s.regions.chat;
     let said = c.draft.text.trim().to_string();
@@ -174,9 +174,12 @@ pub fn draw(v: &serde_json::Value, local: &Local, cx: &mut Cx<State>) -> El {
         .w_full()
         .placeholder("Say anything to the pilot.", k.quiet)
         .on_edit(|s: &mut State| &mut s.regions.chat.draft)
-        .on_input_key(move |s: &mut State, ev: &rune::KeyEvent, _: &mut Tx| {
+        // A held chord's repeats are swallowed: a refused draft kept here is not posted again.
+        .on_input_key(move |s: &mut State, ev: &rune::KeyEvent, tx: &mut Tx| {
             sends(ev) && {
-                send(s, &id);
+                if !tx.key_repeat() {
+                    send(s, &id);
+                }
                 true
             }
         })

@@ -1195,11 +1195,25 @@ fn enter_breaks_a_line_in_the_thread() {
 #[test]
 fn the_hover_says_so() {
     let rt = box_drawn(Local::default());
-    assert_eq!(
-        at(&rt, "send").help.as_deref(),
-        Some(format!("Reply ({})", pilot_deck::regions::reply::SEND_HINT).as_str())
+    assert_eq!(at(&rt, "send").help.as_deref(), Some("Reply (Ctrl+Enter)"));
+}
+
+/// A held Ctrl+Enter's repeats send nothing: only the press does, so a refused reply kept in the box
+/// is not posted again while the keys stay down.
+#[test]
+fn a_held_ctrl_enter_repeats_nothing() {
+    let deck = support::Scratch::start();
+    let holding = std::net::TcpListener::bind("127.0.0.1:0").expect("a socket");
+    let mut rt = holding_box(typed("port 4400"), &deck, &holding);
+    click(&mut rt, |element| {
+        element.key.as_deref() == Some("reply-text")
+    });
+    rt.repeat_key(chord(rune::Key::Enter, true, false, false));
+    rt.frame(1.0 / 60.0);
+    assert!(
+        !rt.state.pending.is_sent("reply-press"),
+        "a repeat posts nothing"
     );
-    assert_eq!(pilot_deck::regions::reply::SEND_HINT, "Ctrl+Enter");
 }
 
 /// A blank box sends nothing on Ctrl+Enter, as Reply pressed on it does.
