@@ -34,7 +34,7 @@
     },
     {
       "slice": "S4",
-      "state": "pushed b03da86",
+      "state": "integrated",
       "after": [
         "S3"
       ],
@@ -58,13 +58,15 @@
     },
     {
       "slice": "S7",
-      "state": "planned",
+      "state": "implementing",
       "after": [
         "S1",
         "S4",
         "S5",
         "S6"
-      ]
+      ],
+      "branch": "slice/smaller-start-prompt-s7",
+      "worktree": "C:/Users/jrylk/Projects/pilot-slice-smaller-start-prompt-s7"
     },
     {
       "slice": "S8",
@@ -74,11 +76,13 @@
     },
     {
       "slice": "S9",
-      "state": "planned",
+      "state": "implementing",
       "after": [
         "S4",
         "S5"
-      ]
+      ],
+      "branch": "slice/smaller-start-prompt-s9",
+      "worktree": "C:/Users/jrylk/Projects/pilot-slice-smaller-start-prompt-s9"
     },
     {
       "slice": "S10",
@@ -141,8 +145,8 @@
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-smaller-start-prompt-s16"
     }
   ],
-  "next": "co-pilot: integrating S4; then S16 (3351887); then S7, S9",
-  "updatedAt": "2026-12-06T11:13:53.270Z",
+  "next": "co-pilot: integrating S16; S7 and S9 implementing from 6bc1913",
+  "updatedAt": "2026-12-06T11:16:43.072Z",
   "friction": [
     {
       "agent": "architect",
@@ -668,6 +672,15 @@
       "exit": 0,
       "minutes": 0.76,
       "at": "2026-12-06T11:13:44.683Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/smaller-start-prompt",
+      "sha": "c139258ca11d5fbadea21872d3678d3d69a30fb2",
+      "scope": "selected 131 of 762 test files since c139258",
+      "exit": 0,
+      "minutes": 2.36,
+      "at": "2026-12-06T11:15:57.162Z"
     }
   ]
 }
