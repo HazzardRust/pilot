@@ -9,8 +9,8 @@
   "slices": [
     {
       "slice": "S1",
-      "state": "pushed 2fe990d",
-      "branch": "slice/rune-read-receipts-s1",
+      "state": "integrated",
+      "branch": "feat/rune-read-receipts",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-rune-read-receipts-s1"
     },
     {
@@ -30,7 +30,7 @@
     },
     {
       "slice": "S4",
-      "state": "pushed 315fbbe",
+      "state": "pushed 61565f0",
       "after": [
         "S1"
       ],
@@ -39,7 +39,7 @@
     },
     {
       "slice": "S5",
-      "state": "pushed cb98ce1",
+      "state": "pushed 9b7104c",
       "after": [
         "S1"
       ],
@@ -56,8 +56,8 @@
       ]
     }
   ],
-  "next": "co-pilot: S1 integrating; then send S4/S5 the feat tip to rebase, integrate S3, S4, S5 in turn with checks between",
-  "updatedAt": "2026-12-06T18:19:42.333Z",
+  "next": "co-pilot: waiting on checks for 62ea13b6; then integrate S3 e0cd7da, S5 9b7104c, S4 61565f0 with checks between; then S6",
+  "updatedAt": "2026-12-06T18:24:05.798Z",
   "friction": [
     {
       "agent": "pilot",
@@ -219,6 +219,29 @@
         "Evidence: B2 test: red first, one mark drawn: []. Green after the change: exactly one \"(recommended)\" text, keyed card-<id>-opt-1-recommended, on a question posted through the real deck API with options 4321 and 4322 and recommended: 4322.",
         "Evidence: B3 look: Rune headless (--snap) against a scratch deck started from this worktree's deck/daemon.mjs; home shows \"Yes (recommended)\" and \"4322 (recommended)\" in quiet text; No, Later, 4321 and Teach me have no mark."
       ]
+    },
+    "S4": {
+      "at": "61565f06c5d9a2dcee039db1e1c5bbba8f417261",
+      "lines": [
+        "Reviewed-by: pilot:rust-reviewer: approve",
+        "Evidence: B1 test: nav::ctrl_period_walks_forward_from_the_reply_box. Red at base: the query stayed on its thread, not the nav's next id. Green after, with reply-text focused.",
+        "Evidence: B2 test: nav::ctrl_comma_walks_back. Red at base: the query stayed on its thread. Green after.",
+        "Evidence: B3 test: nav::nothing_at_an_end_or_on_home. A guard, passes at base and after: Ctrl+, at the first thread and both keys on home leave s.query unchanged.",
+        "Evidence: B4 test: scroll::the_head_stays_at_a_long_threads_end. Red at base: the head's rect was [377, -4370, 875, 22], scrolled away. Green after: the head is inside the window and above the viewport's top.",
+        "Evidence: B5 look: headless --snap of Rune from the worktree on a scratch deck with a 60-message thread, opened at its end, light and dark: the head (back arrow, kind line, < D1 >, 1/3) and its rule sit above messages 56 to 60 and the reply box. No key pressed in a real window; the press is shown headless in B1 to B3."
+      ]
+    },
+    "S5": {
+      "at": "9b7104c032e91557d221f7cb8dcfb635aeb5862e",
+      "lines": [
+        "Reviewed-by: pilot:rust-reviewer: approve",
+        "Reviewed-by: pilot:security-reviewer: approve",
+        "Evidence: B1 test: reply::ctrl_enter_replies and reply::ctrl_enter_replies_from_a_cell_and_the_prose_after_a_table were red, with no post on Ctrl+Enter. Now green: one reply-press goes out from the main box, the prose after a table, and a cell. The draft gets no \"\\n\", and the echo shows once and is replaced by the deck's copy.",
+        "Evidence: B2 test: reply::enter_breaks_a_line_in_the_thread is a guard, green before and after. Enter adds \"\\n\" and posts nothing. Ctrl+Shift+Enter and Ctrl+Alt+Enter post nothing. ctrl_enter_on_a_blank_box_sends_nothing is green.",
+        "Evidence: B3 test: chat::ctrl_enter_posts_one_reply_to_the_chat_and_the_draft_empties_once_taken was red (\"Enter posts nothing\" failed). Now green: Enter adds \"\\n\" and posts 0, Ctrl+Enter posts exactly 1 to the scratch deck's chat, and a blank draft posts 0.",
+        "Evidence: B4 test: reply::the_hover_says_so and chat::sends_hover_says_ctrl_enter were red, now green. They read the literal help texts \"Reply (Ctrl+Enter)\" and \"Send (Ctrl+Enter)\".",
+        "Evidence: B5 look: Rune from the worktree run headless (--script --snap) against a scratch deck: hover snapshots show \"Reply (Ctrl+Enter)\" and \"Send (Ctrl+Enter)\"; a scripted Ctrl+Enter in the reply box and in the chat posted one reply each to the scratch store, both boxes emptied and each reply showed once. No input went to any real window."
+      ]
     }
   },
   "tests": [
@@ -284,6 +307,33 @@
       "exit": 0,
       "minutes": 0.66,
       "at": "2026-12-06T18:19:10.451Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/rune-read-receipts",
+      "sha": "75cbed9444224e5d988ccc45aeb4501807c73ffe",
+      "scope": "full suite: selection is 39784 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 14.07,
+      "at": "2026-12-06T18:20:12.125Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/rune-read-receipts-s5",
+      "sha": "9b7104c032e91557d221f7cb8dcfb635aeb5862e",
+      "scope": "selected 39 of 760 test files since 62ea13b",
+      "exit": 0,
+      "minutes": 0.76,
+      "at": "2026-12-06T18:23:26.890Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/rune-read-receipts-s4",
+      "sha": "61565f06c5d9a2dcee039db1e1c5bbba8f417261",
+      "scope": "selected 40 of 760 test files since 62ea13b",
+      "exit": 0,
+      "minutes": 0.71,
+      "at": "2026-12-06T18:23:39.510Z"
     }
   ]
 }
