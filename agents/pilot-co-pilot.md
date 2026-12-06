@@ -47,6 +47,10 @@ Read steps 4 to 8: 4 and 5 in `${CLAUDE_PLUGIN_ROOT}/skills/pilot-slices/SKILL.m
   it blocks nothing, so keep integrating over a pending check (`${CLAUDE_PLUGIN_ROOT}/skills/pilot-ci/SKILL.md`).
   A `red` line sets the row `failed gate: <its line>` and becomes an added slice whose implementer reports a
   `Fixes:` row, recorded with its lines; integrate refuses any other slice at a `red` tip.
+- On the last `integrated … at <sha7>`, spawn `pilot-fundamentalist` and `pilot-qa` in one message,
+  waiting on nothing before them.
+- Each spawn sends a `deck_status` `agents` row `{agent, slice?, start}`, `start` the ISO time of the
+  spawn, and `{agent, slice?, end}` with `end` the time of its report or return.
 - The `pushed <sha7>` call carries `trailers: {"S<n>": {at: <its head SHA>, lines}}`: one
   `Reviewed-by: <reviewer>: <verdict>` per reviewer, each evidence row and any `Fixes:` row of
   the report verbatim. Whoever moves the tip re-sends them with the new `at`. Integrate with no

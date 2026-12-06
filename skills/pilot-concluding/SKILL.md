@@ -8,13 +8,11 @@ metadata:
 
 ### 7. Feature-level principles review and fix round, once, AFK
 
-Once the last slice is in, run `pilot evidence --dir <feat> --base
-<remote>/<base> --out <out>` in the background, waiting with `pilot wait-for
---file <out> --match "^evidence: done" --timeout 2` up to 20 times; then
-spawn one `pilot-fundamentalist` on the whole feature: the feature PR number,
-`feat/<slug>` against its base as the diff, the artefact's path and every
-slice file's path, `<out>` (past 40 minutes, `evidence: not run: <why>`), the
-test command, and the small-diff limit.
+The moment the last slice is integrated, spawn one `pilot-fundamentalist` on
+the whole feature, in the same message as step 8's QA, waiting on nothing
+first: the feature PR number, `feat/<slug>` against its base as the diff, the
+artefact's path and every slice file's path, the test command, and the
+small-diff limit. Its evidence runner measures the rest.
 
 On the report, `deck_status` sends `principles` `{ran: true, at: <sha
 reviewed>, report}` verbatim, or `{ran: false, why}`. Check each

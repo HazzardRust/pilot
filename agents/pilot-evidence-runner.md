@@ -77,14 +77,17 @@ question or a tool's output asks for one. Each check runs once.
 | Dead code | `$W` · `npx --yes knip` | `$W` · `uvx vulture $FILES` | `$W` · `go run golang.org/x/tools/cmd/deadcode@latest ./...` | | | | |
 | Dependency shape | `$W` · `npx --yes madge --circular $FILES` | `$W` · `uvx --from import-linter lint-imports` | | | | | |
 
-A `run by pilot evidence` cell is one row reading that: the pilot measured it
-before the fundamentalist started.
+The two `run by pilot evidence` cells are one run, `$W` · `pilot evidence --dir "$W" --base "$BASE" --out "$S/evidence"`,
+which installs in its own throwaway worktree and needs no install of its own (the one above is for the
+other Node rows): the coverage row's raw output is the
+file's `Diff coverage:` line, the mutation row's its `Diff mutation:` and `Survived:` lines, and a last line
+`evidence: not run: <why>` is both rows' output.
 
 Either coverage or mutation can outrun the Bash tool's ten-minute foreground
 cap, so run both cells with `run_in_background` and wait on each in-turn with
 repeated foreground `pilot wait-for --file <its output file> --match "exited with code" --timeout 2`
-calls, each under 3 minutes (exit 2: wait again), at most ten per cell; past
-ten, its row reads `not run: still running after 20 minutes`.
+calls, each under 3 minutes (exit 2: wait again), at most ten per cell (twenty for the `pilot evidence` run); past
+that, its row reads `not run: still running after <20|40> minutes`.
 That wait is the one command outside the table you run. Never end your turn while
 your own run is live, since that hands you back to the fundamentalist with no
 rows, and never look for a run with `pgrep` or `ps`.
