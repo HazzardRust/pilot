@@ -24,7 +24,7 @@
     },
     {
       "slice": "S3",
-      "state": "pushed e0e4f26",
+      "state": "integrated",
       "after": [
         "S1",
         "S2"
@@ -133,7 +133,7 @@
     },
     {
       "slice": "S16",
-      "state": "pushed 10f271c",
+      "state": "pushed 3351887",
       "after": [
         "S4"
       ],
@@ -141,8 +141,8 @@
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-smaller-start-prompt-s16"
     }
   ],
-  "next": "co-pilot: integrating S3; then S4 (b03da86), S16 after its rebase; then S7, S9",
-  "updatedAt": "2026-12-06T11:12:26.793Z",
+  "next": "co-pilot: integrating S4; then S16 (3351887); then S7, S9",
+  "updatedAt": "2026-12-06T11:13:53.270Z",
   "friction": [
     {
       "agent": "architect",
@@ -373,7 +373,7 @@
       ]
     },
     "S16": {
-      "at": "10f271cd",
+      "at": "33518877",
       "lines": [
         "Reviewed-by: pilot:security-reviewer: APPROVE",
         "Evidence: B1 test: the next-run-frame test in `hooks/test/session-handoff.test.js` was red at `a2e61e2e` (61 pass, 1 fail: the frame said a bare \"step 4\"); after the change the file is green at 62 pass. It asserts \"step 4 (`skills/pilot-slices`)\" and \"step 1 (`skills/pilot-planning`) with it as the spec\"."
@@ -650,6 +650,24 @@
       "exit": 0,
       "minutes": 0.9,
       "at": "2026-12-06T11:11:58.916Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/smaller-start-prompt",
+      "sha": "88449a63ee0daf18804361c901925584974110fa",
+      "scope": "selected 131 of 762 test files since 88449a6",
+      "exit": 0,
+      "minutes": 2.52,
+      "at": "2026-12-06T11:13:06.158Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/smaller-start-prompt-s16",
+      "sha": "335188775272ce8941d57b25e927641d6a9569e1",
+      "scope": "selected 107 of 762 test files since 3306248",
+      "exit": 0,
+      "minutes": 0.76,
+      "at": "2026-12-06T11:13:44.683Z"
     }
   ]
 }
