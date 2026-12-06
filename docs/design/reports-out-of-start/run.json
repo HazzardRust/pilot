@@ -9,7 +9,7 @@
   "slices": [
     {
       "slice": "S1",
-      "state": "pushed af0c86d2; integrate 1 red on findCredential 50 ms flake, integrate 2 running",
+      "state": "integrated 468e63cc, checks green",
       "branch": "feat/reports-out-of-start-s1",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-reports-out-of-start-s1"
     },
@@ -21,8 +21,8 @@
     }
   ],
   "findings": [],
-  "next": "User asleep: get #220 + guard fix to sign-off, then pause. S1 af0c86d2 integrate rerun running (1st red = findCredential timing flake); on pass: pilot checks, integrate --trial, post gate2. Guard fix: implementer aa28a8b0f536c3763 on fix/guard-real-tokens; on report verify, draft PR, signoff. itm_a9e2292c97fa: Land again tomorrow.",
-  "updatedAt": "2026-12-05T15:38:50.951Z",
+  "next": "PAUSED overnight at the user's word; they return in the morning. Waiting on 2 presses: gate2 itm_0764f7c34819 (#220, 468e63c; on press spawn pilot-lander) and signoff itm_f1e863598be8 (PR #221 guard fix 7c05110c; on press mark ready, merge to hazzardrust-pilot). Then: go to lander on itm_a9e2292c97fa (Land again), version bump itm_f487d65f4984, resume architect for smaller-start-prompt 513c7eeb.",
+  "updatedAt": "2026-12-05T16:06:51.694Z",
   "friction": [
     {
       "agent": "architect",
@@ -98,6 +98,26 @@
       "kind": "drain",
       "what": "guard advisory and hand-off notices at 230k/260k minutes after a clear; Stop hook 'take itm_e70537879f73' against the park",
       "size": 3
+    },
+    {
+      "agent": "implementer guard",
+      "what": "slice selection gate takes 12-14 min and prints nothing until it ends",
+      "evidence": "3 runs"
+    },
+    {
+      "agent": "implementer guard",
+      "what": "user settings name claudemeter as statusLine, so non-pilot-start sessions never write the count",
+      "evidence": "state file last written 2026-12-05 15:17"
+    },
+    {
+      "kind": "drain",
+      "what": "gate2 post refused 3 times on shape (checks line, pr form, Verdict line start); signoff refused twice",
+      "size": 5
+    },
+    {
+      "kind": "drain",
+      "what": "S1 integrate rerun for the findCredential timing flake, full suite",
+      "size": 1
     }
   ],
   "tests": [
@@ -109,6 +129,15 @@
       "exit": 1,
       "minutes": 24.71,
       "at": "2026-12-05T15:38:27.062Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/reports-out-of-start",
+      "sha": "4e89802a4fda8c3719e53f328193643b5bb1b8f4",
+      "scope": "full suite: selection is 42697 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 13.97,
+      "at": "2026-12-05T15:52:51.183Z"
     }
   ]
 }
