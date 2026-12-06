@@ -6,10 +6,11 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { pilotProse } from './lib/pilot-prose.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 // The body past the frontmatter: the description summarises the steps, out of their order.
-const agent = (name) => fs.readFileSync(path.join(ROOT, 'agents', `${name}.md`), 'utf8').replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n/, '');
+const agent = (name) => (name === 'pilot' ? pilotProse() : fs.readFileSync(path.join(ROOT, 'agents', `${name}.md`), 'utf8')).replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n/, '');
 const CHECKS_WAIT = /`pilot checks <[^>`]+> --wait`/;
 
 /** The paragraph or list item holding `index`: its lines up to a blank line or the next item's start. */

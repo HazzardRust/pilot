@@ -9,6 +9,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { pilotProse } from './lib/pilot-prose.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8').replace(/\s+/g, ' ');
@@ -18,7 +19,7 @@ const TRIGGER =
   'or agent configuration (`agents/`, `hooks/`, `skills/`, `settings*.json`, `.mcp.json`, `CLAUDE.md`)';
 
 const pilotStep = (n) => {
-  const match = new RegExp(`### ${n}\. (.*?) ### ${n + 1}\. `).exec(read('agents/pilot.md'));
+  const match = new RegExp(`### ${n}\. (.*?) ### ${n + 1}\. `).exec(pilotProse().replace(/\s+/g, ' '));
   assert.ok(match, `agents/pilot.md has no step ${n}`);
   return match[1];
 };

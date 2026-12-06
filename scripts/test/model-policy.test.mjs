@@ -8,13 +8,14 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { pilotProse } from './lib/pilot-prose.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8').replace(/\r\n/g, '\n');
 
 /** The body of a `### <title>` section of agents/pilot.md, up to the next heading. */
 function pilotSection(title) {
-  const text = read('agents/pilot.md');
+  const text = pilotProse();
   const start = text.indexOf(`\n### ${title}\n`);
   assert.ok(start !== -1, `agents/pilot.md has a ### ${title} section`);
   const rest = text.slice(start + title.length + 6);

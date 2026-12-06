@@ -5,9 +5,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { read, flat } from './lib/area-file.mjs';
+import { pilotProse } from './lib/pilot-prose.mjs';
 
 function section(rel, heading, next) {
-  const text = read(rel);
+  const text = rel === 'agents/pilot.md' ? pilotProse() : read(rel);
   const start = text.indexOf(heading);
   assert.ok(start >= 0, `${rel} must carry ${heading}`);
   const end = text.indexOf(next, start + heading.length);

@@ -25,12 +25,12 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { sectionOf } from './lib/pilot-prose.mjs';
+import { pilotProse, sectionOf } from './lib/pilot-prose.mjs';
 import { runHook } from './lib/run-hook.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 
-const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8').replace(/\r\n/g, '\n');
+const read = (rel) => (rel === 'agents/pilot.md' ? pilotProse() : fs.readFileSync(path.join(ROOT, rel), 'utf8')).replace(/\r\n/g, '\n');
 
 /** What a pilot reads about itself: its definition, which carries its workflow (ADR 0046). */
 const PILOT_FILES = ['agents/pilot.md'];
@@ -160,7 +160,7 @@ test('no unconditional one-at-a-time rule survives anywhere it was stated (spec 
 
 // lint: pilot.md names no `spec` item or kind
 test("pilot.md names no `spec` item or kind (thread-kinds spec 25, L15)", () => {
-  assert.doesNotMatch(read('agents/pilot.md'), /kind `spec`|`spec` item|`spec`,/, 'pilot.md still names a `spec` item or kind');
+  assert.doesNotMatch(pilotProse(), /kind `spec`|`spec` item|`spec`,/, 'pilot.md still names a `spec` item or kind');
 });
 
 // --- run-record S3: the hand-off without prose ------------------------------
@@ -226,14 +226,14 @@ test('no pilot file restates a rule S3 made code: a slugless `deck_status`, a qu
 
 // lint: pilot.md has no exception that waits for the user before restarting `pilot wait`
 test('the pilot never waits for the user to restart `pilot wait` (ticket-states A10)', () => {
-  const flat = read('agents/pilot.md').replace(/\s+/g, ' ');
+  const flat = pilotProse().replace(/\s+/g, ' ');
   assert.doesNotMatch(flat, /restart it when the user says/, 'no exception that waits for the user');
 });
 
 // lint: the wait's `LET GO` line has its command in pilot.md (idle-listen S3, spec 3): the two literals the code prints
 // and takes, `LET GO` from `pilot wait` and `pilot handoff --idle`, stand in one sentence, whatever its wording.
 test('pilot.md answers the wait\'s LET GO with `pilot handoff --idle` (idle-listen spec 3)', () => {
-  const hits = sentences(read('agents/pilot.md')).filter((s) => s.includes('`LET GO`') && s.includes('`pilot handoff --idle`'));
+  const hits = sentences(pilotProse()).filter((s) => s.includes('`LET GO`') && s.includes('`pilot handoff --idle`'));
   assert.equal(hits.length, 1, 'one sentence names `LET GO` and its command');
 });
 

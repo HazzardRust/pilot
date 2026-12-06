@@ -10,8 +10,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
 import { flat, read } from './lib/area-file.mjs';
+import { pilotProse } from './lib/pilot-prose.mjs';
 
-const PILOT = read('agents/pilot.md');
+const PILOT = pilotProse();
 
 /** The text of one `### <n>.` step, up to the next heading, on one line. */
 const step = (n) => {

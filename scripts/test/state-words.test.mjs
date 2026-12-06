@@ -10,6 +10,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { pilotProse } from './lib/pilot-prose.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 
@@ -32,7 +33,7 @@ const pairs = (state, meaning) => {
 
 /** The ticket-state sentences of a prose file: each sentence that names a state with its meaning, on one line. */
 export function stateWords(rel) {
-  const text = fs.readFileSync(path.join(ROOT, rel), 'utf8').replace(/\r\n/g, '\n');
+  const text = (rel === 'agents/pilot.md' ? pilotProse() : fs.readFileSync(path.join(ROOT, rel), 'utf8')).replace(/\r\n/g, '\n');
   return text
     .split(/\n\s*\n|\n(?=\s*[-|#])/)
     .flatMap((block) => block.replace(/\s+/g, ' ').split(/(?<=\.)\s+/))
