@@ -30,11 +30,11 @@
     },
     {
       "slice": "S4",
-      "state": "pushed 61565f0",
+      "state": "integrated",
       "after": [
         "S1"
       ],
-      "branch": "slice/rune-read-receipts-s4",
+      "branch": "feat/rune-read-receipts",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-rune-read-receipts-s4"
     },
     {
@@ -48,16 +48,18 @@
     },
     {
       "slice": "S6",
-      "state": "planned",
+      "state": "pushed 1f4bbf7",
       "after": [
         "S3",
         "S4",
         "S5"
-      ]
+      ],
+      "branch": "slice/rune-read-receipts-s6",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-rune-read-receipts-s6"
     }
   ],
-  "next": "co-pilot: checks green at 28ca753; integrating S4 61565f0, then spawn S6",
-  "updatedAt": "2026-12-06T19:26:01.192Z",
+  "next": "co-pilot: checks green at 77e4d26; integrating S6 1f4bbf7; then evidence, fundamentalist and QA",
+  "updatedAt": "2026-12-06T19:46:49.730Z",
   "friction": [
     {
       "agent": "pilot",
@@ -185,6 +187,21 @@
       "agent": "pilot-implementer",
       "what": "Rune headless physical ctrl+enter script event carries no logical key and silently sends nothing; use {type:key,name:Enter,ctrl:true}",
       "evidence": "S5 first live run"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "S6's owned-files list omits theme.json, tests theme.rs, centre.rs and chat.rs, which the change breaks",
+      "evidence": "S6 report"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "Rune --open takes screen=thread&id=..., not a route; Git Bash rewrote /thread/... to a Windows path; failed twice",
+      "evidence": "S6 report"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "Stop-Process on its own scratch daemon was refused by auto mode; daemon left on port 4377",
+      "evidence": "pid 28020, C:/Users/jrylk/AppData/Local/Temp/s6deck"
     }
   ],
   "trailers": {
@@ -241,6 +258,15 @@
         "Evidence: B3 test: chat::ctrl_enter_posts_one_reply_to_the_chat_and_the_draft_empties_once_taken was red (\"Enter posts nothing\" failed). Now green: Enter adds \"\\n\" and posts 0, Ctrl+Enter posts exactly 1 to the scratch deck's chat, and a blank draft posts 0.",
         "Evidence: B4 test: reply::the_hover_says_so and chat::sends_hover_says_ctrl_enter were red, now green. They read the literal help texts \"Reply (Ctrl+Enter)\" and \"Send (Ctrl+Enter)\".",
         "Evidence: B5 look: Rune from the worktree run headless (--script --snap) against a scratch deck: hover snapshots show \"Reply (Ctrl+Enter)\" and \"Send (Ctrl+Enter)\"; a scripted Ctrl+Enter in the reply box and in the chat posted one reply each to the scratch store, both boxes emptied and each reply showed once. No input went to any real window."
+      ]
+    },
+    "S6": {
+      "at": "1f4bbf7abedee0e99dd68667a65931254266999d",
+      "lines": [
+        "Reviewed-by: pilot:rust-reviewer: APPROVE",
+        "Evidence: B1 test: red = compile error \"cannot find function `since` in module `regions::queue`\" (tests/deck/thread.rs since_reads_the_age_as_t_plus); green after. Table: T+4m, T+2h5m, T+3d4h, T+0m (under a minute and future), T+59m, T+1h0m, T+23h59m, T+1d0h, \"\" for None, \"12:00\" and an out-of-range stamp.",
+        "Evidence: B2 test: a_drawn_message_reads_t_plus was red for the same reason, green after. It sees \"you · T+4m\", \"Seen by pilot · T+2m\" and kind-line \"T+1h0m\", with 0 texts matching ^\\d\\d:\\d\\d$ in the thread. The S1 receipt tests now pin \"Seen by pilot · T+\".",
+        "Evidence: B3 look: headless --snap of Rune from the worktree against a scratch deck: a home card read \"T+0m\" and a 6-day-old card \"T+6d11h\"; the thread kind line and byline read \"T+0m\", then \"T+3m\" in a second snap about 3 min later. Chat byline shown by test only."
       ]
     }
   },
@@ -352,6 +378,33 @@
       "exit": 0,
       "minutes": 3.36,
       "at": "2026-12-06T19:05:28.777Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/rune-read-receipts",
+      "sha": "28ca753c767248c8768dbaa307ee7a6c93d4eef7",
+      "scope": "selected 79 of 760 test files since 28ca753",
+      "exit": 0,
+      "minutes": 3.36,
+      "at": "2026-12-06T19:29:26.920Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/rune-read-receipts-s6",
+      "sha": "77e4d262e144a0db402a607095d24d35623aa4e1",
+      "scope": "selected 42 of 760 test files since 77e4d26",
+      "exit": 0,
+      "minutes": 0.59,
+      "at": "2026-12-06T19:39:00.481Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/rune-read-receipts-s6",
+      "sha": "77e4d262e144a0db402a607095d24d35623aa4e1",
+      "scope": "selected 42 of 760 test files since 77e4d26",
+      "exit": 0,
+      "minutes": 0.57,
+      "at": "2026-12-06T19:43:05.223Z"
     }
   ]
 }
