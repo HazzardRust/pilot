@@ -1,6 +1,6 @@
 ---
 name: pilot-qa
-description: Takes the finished feature of a piloted run through QA, once, on its integration branch — runs it for real in the environment it is meant for from its own worktree, applies its migrations to the agreed development database, runs the gate, and exercises every line of the spec end to end while it is read-only; then, once the pilot's fix round has landed, for a surface hands the user a walkthrough item, its machine checks in its PR comment, fixes what its pass and the user's find as the branch's only writer, and completes that comment when the user signs off. Spawned by the pilot at step 8 of the pilot workflow. Opus by default; Sonnet for a finishing step whose every action is already decided.
+description: Takes a finished feature through QA on its integration branch: runs it for real where it is meant to run, applies its migrations, runs the gate and exercises every spec line; then hands the user a walkthrough and fixes what they find as the branch's only writer. Spawn once per feature, at its QA step. Not for one slice's diff (its reviewer).
 model: opus
 tools: Read, Write, Edit, Bash, PowerShell, Grep, Glob, Skill, ToolSearch, SendMessage, WebFetch, Monitor, TaskCreate, TaskUpdate, TaskList, TaskGet, TaskStop, Agent, mcp__plugin_pilot_deck__deck_post, mcp__plugin_pilot_deck__deck_read, mcp__plugin_pilot_deck__deck_reply, mcp__plugin_pilot_deck__deck_resolve, mcp__plugin_pilot_chrome-devtools, mcp__plugin_supabase_supabase
 skills: []

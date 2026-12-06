@@ -17,7 +17,7 @@ import { pilotProse, sectionOf } from './lib/pilot-prose.mjs';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 
 /** The start pins, in chars: today's measure (`node scripts/measure-start.mjs`). */
-const PINS = { pilot: 41712, rules: 13977, agentList: 15851 };
+const PINS = { pilot: 41712, rules: 13977, agentList: 11101 };
 
 const tmpRoot = (t, files) => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'start-text-'));
@@ -62,6 +62,19 @@ test('a section is read from the pilot prose, to the next heading of its level',
   assert.equal(sectionOf('## D', root), 'in d');
   assert.throws(() => sectionOf('## E', root), /## E/);
   assert.doesNotMatch(pilotProse(root), /not pilot prose/);
+});
+
+test('every crew description is short', () => {
+  // S5 (spec 1, 4; L7): a crew description is routing text the agent list carries into every
+  // spawning agent's start, so it holds what, when and not-for, in at most 350 chars.
+  const crew = fs.readdirSync(path.join(ROOT, 'agents')).filter((name) => /^pilot-.+\.md$/.test(name));
+  assert.ok(crew.length > 0, 'no agents/pilot-*.md found');
+  for (const name of crew) {
+    const front = fs.readFileSync(path.join(ROOT, 'agents', name), 'utf8').replace(/\r\n/g, '\n').split('\n---\n')[0];
+    const description = (/^description:(.*)$/m.exec(front)?.[1] ?? '').trim();
+    assert.ok(description, `agents/${name} has no description`);
+    assert.ok(description.length <= 350, `agents/${name} description is ${description.length} chars, over 350`);
+  }
 });
 
 test('moved text is still pinned', () => {

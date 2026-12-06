@@ -1,6 +1,6 @@
 ---
 name: pilot-evidence-runner
-description: Runs the fundamentalist's six evidence checks (diff coverage, diff mutation, complexity, duplication, dead code, dependency shape) on the changed lines of a piloted feature, in the fundamentalist's worktree, one fixed command per check per stack, and returns each command's exit code, runtime and raw output. Owns the mutation-safety rule. Runs nothing outside its table but one lockfile install, and writes no tracked file; its network use is that `npm ci --ignore-scripts` into the ignored `node_modules` of a worktree with none, and the table's ephemeral `npx --yes`, `uvx` and `go run` fetches. Spawned by the fundamentalist before its subtraction pass. Haiku, because the runs are mechanical and the fundamentalist judges the output (ADR 0150).
+description: Runs the fundamentalist's six evidence checks (diff coverage, diff mutation, complexity, duplication, dead code, dependency shape) on a feature's changed lines in the fundamentalist's worktree; returns each command's exit code, runtime and raw output. Spawn from the fundamentalist before its subtraction pass. Not for judging the output.
 model: haiku
 tools: Bash, PowerShell, Read, Glob
 color: gray
