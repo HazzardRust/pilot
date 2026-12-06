@@ -24,7 +24,7 @@
     },
     {
       "slice": "S3",
-      "state": "pushed 84f7225",
+      "state": "integrated",
       "after": [
         "S1",
         "S2"
@@ -34,7 +34,7 @@
     },
     {
       "slice": "lost reply recovered",
-      "state": "implementing"
+      "state": "in review"
     }
   ],
   "findings": [
@@ -71,8 +71,8 @@
       "what": "S3-R2 LOW near-miss marker inside the fence — cannot close the fence"
     }
   ],
-  "next": "base merged into feat at ae24ab43 (gate.mjs ceilings 13250/11800 from base); integrating S3; then evidence, fundamentalist and QA",
-  "updatedAt": "2026-12-06T07:26:15.844Z",
+  "next": "S3 integrated at fca38771; checks and pilot evidence running; then fundamentalist and QA (read-only) on PR #216",
+  "updatedAt": "2026-12-06T07:41:24.950Z",
   "friction": [
     {
       "kind": "drain",
@@ -409,6 +409,15 @@
       "exit": 0,
       "minutes": 1.8,
       "at": "2026-12-06T06:51:46.995Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/lost-reply-recovered",
+      "sha": "ae24ab438c3bc153edd7830daf9ec50d29d67b92",
+      "scope": "full suite: selection is 45253 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 14.76,
+      "at": "2026-12-06T07:41:07.727Z"
     }
   ]
 }
