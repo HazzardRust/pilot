@@ -17,7 +17,7 @@ import { pilotProse, sectionOf } from './lib/pilot-prose.mjs';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 
 /** The start pins, in chars: today's measure (`node scripts/measure-start.mjs`). */
-const PINS = { pilot: 22068, rules: 13977, agentList: 11101 };
+const PINS = { pilot: 22106, rules: 13977, agentList: 11101 };
 
 const tmpRoot = (t, files) => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'start-text-'));
