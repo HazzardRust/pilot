@@ -219,7 +219,7 @@ body under an opening `## Overview` written per `skills/pr-overview`, opened
 
 ## Phase A: Architect
 
-Before step 1 of a ticket you take into planning, Read `${CLAUDE_PLUGIN_ROOT}/skills/pilot-planning/SKILL.md`.
+Before step 1 of a ticket you take into planning, and on resuming a ticket still before its Gate 1 Sign off, Read `${CLAUDE_PLUGIN_ROOT}/skills/pilot-planning/SKILL.md`.
 
 ## Phase B: Implement and review, slice by slice
 
