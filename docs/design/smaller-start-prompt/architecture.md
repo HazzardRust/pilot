@@ -151,7 +151,7 @@ Deletion test: `pilot-prose` earns its place: without it every move edits every 
   `itm_c01b0a31514f`; user answered "Move all, pin at measured +3%" (the default).
 - **A9** The 7 borderline asks in `itm_cd9a9eab23b8` take the verdicts posted there (fires 1, 2, 7; asks 3; ticket
   4, 5, 6); each is a test case in S13. Tradeoff: a "#4" ask with a wide-open how skips the analyst. Rejected:
-  asking on every idea-shaped message (L13). S13 is not built before this closes.
+  asking on every idea-shaped message (L13). User answered "Verdicts right" (the default).
 
 red team: walked S1 against `hooks/test/session-handoff.test.js` (CommonJS: it cannot import the ESM helper
 synchronously, so S1 reads the step skill path directly there); S3 against `pilot-agents.test.mjs:913-929` (passes
