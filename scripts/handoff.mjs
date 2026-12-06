@@ -147,6 +147,12 @@ function owedOf(owed) {
 
 const owedAs = (owed, why) => owed.filter((thread) => thread.why === why);
 
+// JSON leaves U+2028 and U+2029 literal, and a reader may break a line on either: escaped too.
+const SEPARATORS = new RegExp(`[${String.fromCharCode(0x2028, 0x2029)}]`, 'g');
+
+/** A held line is the user's words, whitespace kept (resume-handed-needs L4): one quoted row of 200 characters, the rest on its thread. */
+const heldRow = (line) => JSON.stringify([...line].slice(0, 200).join('')).replace(SEPARATORS, (c) => `\\u${c.charCodeAt(0).toString(16)}`);
+
 const firstLine = (err) => (err.stderr?.toString().trim() || err.message).split('\n')[0];
 
 /**
@@ -211,11 +217,7 @@ export async function handoff({ cwd = process.cwd(), env = process.env, trailers
           title: `Handoff: co-pilot on ${ticket.title}`,
           body: `The main session holds no run of its own. A co-pilot may be live on ticket ${ticket.id}.`,
         });
-    // A held line is the user's words, whitespace kept (resume-handed-needs L4): one quoted row of 200, the rest on its thread.
-    // JSON leaves U+2028 and U+2029 literal, and a reader may break a line on either: escaped too.
-    const separators = new RegExp(`[${String.fromCharCode(0x2028, 0x2029)}]`, 'g');
-    const quoted = (line) => JSON.stringify([...line].slice(0, 200).join('')).replace(separators, (c) => `\\u${c.charCodeAt(0).toString(16)}`);
-    const said =({ why, line }) => (why === 'held' ? quoted(line) : line);
+    const said = ({ why, line }) => (why === 'held' ? heldRow(line) : line);
     for (const thread of owed.filter(({ why }) => why !== 'unanswered')) item.body += `\nOwed: ${thread.id} ${thread.why}: ${said(thread)}`;
     // The deck spells the lanes (idle-main-lane L2); a deck that sends none leaves the body as it was.
     const lines = [lanes?.planning, lanes?.concluding, lanes?.coPilot];
