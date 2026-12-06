@@ -58,7 +58,7 @@
     },
     {
       "slice": "S7",
-      "state": "pushed 124309e",
+      "state": "integrated",
       "after": [
         "S1",
         "S4",
@@ -92,13 +92,13 @@
     },
     {
       "slice": "S11",
-      "state": "implementing",
+      "state": "pushed 8bb630b",
       "after": [
         "S8",
         "S9"
       ],
       "branch": "slice/smaller-start-prompt-s11",
-      "worktree": "C:/Users/jrylk/Projects/pilot-slice-smaller-start-prompt-s11"
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-smaller-start-prompt-s11"
     },
     {
       "slice": "S12",
@@ -147,8 +147,8 @@
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-smaller-start-prompt-s16"
     }
   ],
-  "next": "co-pilot: integrating S7; S11 implementing from 82803da; then S13 after S7",
-  "updatedAt": "2026-12-06T11:47:32.001Z",
+  "next": "co-pilot self-pausing: await checks at ade19b4c, integrate S11 (8bb630b), then hand back paused",
+  "updatedAt": "2026-12-06T11:53:46.974Z",
   "friction": [
     {
       "agent": "architect",
@@ -304,6 +304,21 @@
       "agent": "pilot:pilot-implementer",
       "what": "a skill named pilot-* counts as pilot prose, so the three-lanes colour lint applies to it; cost one gate run",
       "evidence": "S9 report: 'no stage is called by a colour alone in the prose'"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "fact sheet misread the old step-7 test (claimed read('agents/pilot.md') returns null; it goes through pilotProse()); cost an extra read",
+      "evidence": "S11 report"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "integrate-base.test.mjs run directly with node --test gives 10 reds ('no pilot branch name: run gh auth login'); green under pilot test",
+      "evidence": "S11 report; also seen in S2's scratch run"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "S11's Files owned omitted agents/pilot-evidence-runner.md, needed for the one evidence path",
+      "evidence": "S11 report"
     }
   ],
   "trailers": {
@@ -401,6 +416,15 @@
       "lines": [
         "Reviewed-by: pilot:security-reviewer: APPROVE",
         "Evidence: B1 test: `a draft into feat skips the rune job` failed before the change with \"the rune-deck job has an if\". After it, it passed, with the file at 11/11. It parses the `if:` from ci.yml and evaluates it: a draft into feat/x gives false; a draft into hazzardrust-pilot, a ready PR into feat/x, and a push all give true."
+      ]
+    },
+    "S11": {
+      "at": "8bb630be538fa620fdbff2c32ae735d079254e6a",
+      "lines": [
+        "Reviewed-by: pilot:security-reviewer: approve",
+        "Evidence: B1 test: `review and QA follow the last integrate` was red on the base (\"step 7 spawns the fundamentalist at the last integrate\") and is green after.",
+        "Evidence: B2 test: `spawns are timed` was red (\"a start row on spawn\") and is green.",
+        "Evidence: B3 test: `one evidence path` was red (\"step 7's brief names no evidence file\") and is green. The red commit is 4580b93e and the green is 8bb630be."
       ]
     },
     "S15": {
@@ -770,6 +794,33 @@
       "exit": 0,
       "minutes": 10.61,
       "at": "2026-12-06T11:46:55.798Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/smaller-start-prompt",
+      "sha": "82803daa022baa15673ceef029af6142393ef1d0",
+      "scope": "selected 86 of 762 test files since 82803da",
+      "exit": 0,
+      "minutes": 2.32,
+      "at": "2026-12-06T11:49:36.144Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/smaller-start-prompt-s11",
+      "sha": "c7b48d60c3556558fc58cf7942836b039fdc6f45",
+      "scope": "selected 79 of 762 test files since 82803da",
+      "exit": 0,
+      "minutes": 0.7,
+      "at": "2026-12-06T11:51:24.158Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/smaller-start-prompt-s11",
+      "sha": "c7b48d60c3556558fc58cf7942836b039fdc6f45",
+      "scope": "selected 79 of 762 test files since 82803da",
+      "exit": 0,
+      "minutes": 0.67,
+      "at": "2026-12-06T11:52:56.800Z"
     }
   ]
 }
