@@ -7,17 +7,18 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { pilotProse } from './lib/pilot-prose.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 
 /** Normalised to one line: git checks these out with CRLF on Windows. */
-const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8').replace(/\s+/g, ' ');
+const read = (rel) => (rel === 'agents/pilot.md' ? pilotProse() : fs.readFileSync(path.join(ROOT, rel), 'utf8')).replace(/\s+/g, ' ');
 
 /** The sentences of a definition that name the glossary. */
 const glossarySentences = (rel) => read(rel).split(/(?<=[.;])\s+/).filter((s) => /glossary/i.test(s));
 
 /** The `domain-modeling` row of the pilot's methodology table. */
-const domainRow = () => /\| `domain-modeling` \|([^\n]*)/.exec(fs.readFileSync(path.join(ROOT, 'agents/pilot.md'), 'utf8'))?.[1];
+const domainRow = () => /\| `domain-modeling` \|([^\n]*)/.exec(pilotProse())?.[1];
 
 test('the pilot looks the request up before grilling', () => {
   const row = domainRow();
@@ -42,7 +43,7 @@ test('nobody batches terms after the press, nobody reads the whole file', () => 
   const writes = glossarySentences('agents/pilot.md').filter((s) => /\b(go(es)? to|writes?|wrote|written|adds?)\b/.test(s));
   assert.ok(writes.length > 0, 'pilot.md says who writes the glossary');
   for (const sentence of writes) assert.match(sentence, /architect/, `a glossary write the architect does not own: ${sentence}`);
-  const gate1 = read('agents/pilot.md').match(/\*\*Gate 1\*\* is the user signing off(.*?)(?= At the \*every\* depth)/)?.[1];
+  const gate1 = pilotProse().replace(/\s+/g, ' ').match(/\*\*Gate 1\*\* is the user signing off(.*?)(?= At the \*every\* depth)/)?.[1];
   assert.ok(gate1, 'pilot.md has the Gate 1 paragraph');
   assert.match(gate1, /glossary[^.]*architect|architect[^.]*glossary/, 'the Gate 1 paragraph names the architect as the writer');
   for (const sentence of glossarySentences('agents/pilot.md')) {

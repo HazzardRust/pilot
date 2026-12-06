@@ -81,6 +81,7 @@ export const TREE_TESTS = Object.freeze([
   'scripts/test/one-line-wording.test.mjs',
   'scripts/test/path-length.test.mjs',
   'scripts/test/pilot-agents.test.mjs',
+  'scripts/test/pilot-prose-pins.test.mjs',
   'scripts/test/pilot-rules.test.mjs',
   'scripts/test/pin-history.test.mjs',
   'scripts/test/platform-reads.test.mjs',
