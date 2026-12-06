@@ -1,0 +1,105 @@
+{
+  "slug": "pins-remeasured",
+  "feature": "Rushed pins re-measured",
+  "ticket": "itm_92aa4b1932ba",
+  "branch": "feat/pins-remeasured",
+  "base": "hazzardrust-pilot",
+  "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-pins-remeasured",
+  "artefact": "docs/design/pins-remeasured/architecture.md",
+  "slices": [
+    {
+      "slice": "S1 glossary terms back, pin 117",
+      "state": "pushed c4d26dd",
+      "branch": "slice/pins-remeasured-s1",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-pins-remeasured-s1"
+    },
+    {
+      "slice": "S2 lane deadline 4.5 s on slow deck",
+      "state": "implementing",
+      "branch": "slice/pins-remeasured-s2",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-pins-remeasured-s2"
+    },
+    {
+      "slice": "S3 growth-ratio scan tests",
+      "state": "implementing",
+      "branch": "slice/pins-remeasured-s3",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-pins-remeasured-s3"
+    },
+    {
+      "slice": "S4 spawn attribution + 5-run drift + ceilings",
+      "state": "planned",
+      "after": [
+        "S2 lane deadline 4.5 s on slow deck",
+        "S3 growth-ratio scan tests"
+      ]
+    }
+  ],
+  "findings": [
+    {
+      "source": "reviewer",
+      "decision": "dropped",
+      "what": "S1-R1 LOW GLOSSARY.md:265 Press set omits gate1's narrower press set — dropped: the slice restores 3a9a6176's text byte-identical; a wording change is outside S1's spec line 2"
+    }
+  ],
+  "next": "integrate S1 c4d26dd into feat; S2, S3 implementing; S4 after S2+S3",
+  "updatedAt": "2026-12-06T23:23:00.787Z",
+  "friction": [
+    {
+      "agent": "pilot-architect",
+      "what": "pilot base pointed at a branch carrying none of the ticket's surface",
+      "evidence": "9 merge-base checks to find the rushed commits are only on hazzardrust-pilot"
+    },
+    {
+      "agent": "pilot-architect",
+      "what": "deck refused a merge-thread post as a secret for the words 'guard tokens'",
+      "evidence": "first post refused: a secret assigned to a name"
+    },
+    {
+      "agent": "pilot-architect",
+      "what": "fresh design worktree had no node_modules; pilot test refused",
+      "evidence": "node_modules missing: run npm ci; pilot ran it"
+    },
+    {
+      "agent": "pilot-architect",
+      "what": "deck_status refused plain S1 after pilot sent longer row names",
+      "evidence": "one identifier is one slice"
+    },
+    {
+      "agent": "pilot-architect",
+      "what": "first gate1 refused: record base feat/handoff-trace against A1",
+      "evidence": "a gate1's branch feat/pins-remeasured is not on feat/handoff-trace's tip"
+    },
+    {
+      "kind": "drain",
+      "what": "hook notice 'landing ended short' for PR #230 opened on a red ticket with no gate2",
+      "size": 1
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "PreToolUse hook blocked sed -i on a tracked file; Edit then refused GLOSSARY.md until Read",
+      "evidence": "S1: two extra calls",
+      "size": 2
+    }
+  ],
+  "trailers": {
+    "S1": {
+      "at": "c4d26dd84c614c8ae12b2de2d18e128d4e66c2ce",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE",
+        "Evidence: B1 test: pin scripts/test/glossary.test.mjs:63 115 -> 117; red `115 !== 117` (6 pass, 1 fail); green after restoring both entries (7 pass, 0 fail)",
+        "Evidence: B2 run: `node scripts/glossary-log.mjs check` exit 0; two `added` log rows 2026-12-07 run pins-remeasured, written with append"
+      ]
+    }
+  },
+  "tests": [
+    {
+      "where": "implementer",
+      "branch": "slice/pins-remeasured-s1",
+      "sha": "803ec2c4a7fee648d214be171de94be2a0c599f4",
+      "scope": "selected 46 of 760 test files since 803ec2c",
+      "exit": 0,
+      "minutes": 0.62,
+      "at": "2026-12-06T23:22:14.574Z"
+    }
+  ]
+}
