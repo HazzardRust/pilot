@@ -911,6 +911,17 @@ fn replied(
     deck: &support::Scratch,
     holding: &std::net::TcpListener,
 ) -> rune::Runtime<pilot_deck::app::State> {
+    let mut rt = holding_box(typed(words), deck, holding);
+    click(&mut rt, |element| element.key.as_deref() == Some("send"));
+    rt
+}
+
+/// `replied`'s window before any press: the box holds `local`, the deck takes a post and never answers.
+fn holding_box(
+    local: Local,
+    deck: &support::Scratch,
+    holding: &std::net::TcpListener,
+) -> rune::Runtime<pilot_deck::app::State> {
     use pilot_deck::app::{self, State};
     use pilot_deck::client::View;
 
@@ -930,7 +941,7 @@ fn replied(
     };
     let port = holding.local_addr().expect("an address").port();
     state.pending.deck = Some(std::sync::Arc::new(support::client_on(deck, port)));
-    state.regions.reply = typed(words);
+    state.regions.reply = local;
     let mut rt = rune::Runtime::new(
         state,
         app::view,
@@ -938,8 +949,29 @@ fn replied(
         rune::Env::new(true, 1.0),
     );
     rt.frame(1.0);
-    click(&mut rt, |element| element.key.as_deref() == Some("send"));
     rt
+}
+
+/// Ctrl+Enter as Windows reports it: winit's control key sets `ctrl`, and `cmd` with it off macOS
+/// (rune `window/keys.rs` `map_mods`, `input/key_table.rs` `mods_from_keys`).
+fn chord(key: rune::Key, ctrl: bool, shift: bool, alt: bool) -> rune::KeyEvent {
+    rune::KeyEvent {
+        key,
+        mods: rune::Mods {
+            ctrl,
+            cmd: ctrl,
+            shift,
+            alt,
+            ..rune::Mods::default()
+        },
+    }
+}
+
+/// Focuses the field keyed `key`, presses `ev` there, and draws the next frame.
+fn key_in(rt: &mut rune::Runtime<pilot_deck::app::State>, key: &str, ev: rune::KeyEvent) {
+    click(rt, |element| element.key.as_deref() == Some(key));
+    rt.key(ev);
+    rt.frame(1.0 / 60.0);
 }
 
 /// How many drawn elements of the thread, the box aside, hold exactly `words`.
@@ -1074,4 +1106,112 @@ fn a_refused_send_withdraws_the_echo() {
         at(&rt, "refused").rect[1] < at(&rt, "reply-send").rect[1],
         "the reason is above Reply's row"
     );
+}
+
+/// rune-read-receipts S5, spec 11: Ctrl+Enter in the box is Reply pressed: one post out, the words
+/// drawn at once as the echo, and the deck's copy replacing it, so they show once.
+#[test]
+fn ctrl_enter_replies() {
+    let deck = support::Scratch::start();
+    let holding = std::net::TcpListener::bind("127.0.0.1:0").expect("a socket");
+    let mut rt = holding_box(typed("port 4400"), &deck, &holding);
+    key_in(
+        &mut rt,
+        "reply-text",
+        chord(rune::Key::Enter, true, false, false),
+    );
+
+    assert!(rt.state.pending.is_sent("reply-press"), "the post is out");
+    assert_eq!(rt.state.regions.reply.sent.as_deref(), Some("Reply"));
+    assert_eq!(
+        rt.state.regions.reply.draft.text, "port 4400",
+        "no line typed"
+    );
+    assert_eq!(at(&rt, "echo").text.as_deref(), Some("port 4400"));
+    // A second Ctrl+Enter while the first is out posts nothing more.
+    rt.key(chord(rune::Key::Enter, true, false, false));
+    rt.frame(1.0 / 60.0);
+    assert_eq!(rt.state.regions.reply.draft.text, "port 4400");
+
+    // The deck's copy lands past the one message listed at the press: the echo goes.
+    rt.update(|s, _| {
+        s.view
+            .regions
+            .insert("thread".into(), thread_saying(&["earlier", "port 4400"]));
+    });
+    rt.frame(3.0);
+    assert!(!echo_drawn(&rt), "no echo beside the deck's copy");
+    assert_eq!(shown(&rt, "port 4400"), 1, "the reply shows once");
+}
+
+/// Ctrl+Enter sends from every part of the box: the prose after a table, and a table's cell.
+#[test]
+fn ctrl_enter_replies_from_a_cell_and_the_prose_after_a_table() {
+    for part in ["reply-text-1", "cell-0-1-0"] {
+        let deck = support::Scratch::start();
+        let holding = std::net::TcpListener::bind("127.0.0.1:0").expect("a socket");
+        let mut local = typed("before");
+        local.insert_table();
+        let mut rt = holding_box(local, &deck, &holding);
+        key_in(&mut rt, part, chord(rune::Key::Enter, true, false, false));
+        assert!(
+            rt.state.pending.is_sent("reply-press"),
+            "Ctrl+Enter in {part} posts"
+        );
+    }
+}
+
+/// Spec 12: plain Enter makes a line in the box and posts nothing; nor do Shift or Alt with Ctrl.
+#[test]
+fn enter_breaks_a_line_in_the_thread() {
+    let deck = support::Scratch::start();
+    let holding = std::net::TcpListener::bind("127.0.0.1:0").expect("a socket");
+    let mut rt = holding_box(typed("one"), &deck, &holding);
+    key_in(
+        &mut rt,
+        "reply-text",
+        chord(rune::Key::Enter, false, false, false),
+    );
+    assert!(
+        !rt.state.pending.is_sent("reply-press"),
+        "Enter posts nothing"
+    );
+    assert!(
+        rt.state.regions.reply.draft.text.contains('\n'),
+        "Enter makes a line: {:?}",
+        rt.state.regions.reply.draft.text
+    );
+    for (shift, alt) in [(true, false), (false, true)] {
+        rt.key(chord(rune::Key::Enter, true, shift, alt));
+        rt.frame(1.0 / 60.0);
+        assert!(
+            !rt.state.pending.is_sent("reply-press"),
+            "Ctrl+Enter with shift {shift} alt {alt} posts nothing"
+        );
+    }
+}
+
+/// Spec 13: Reply's hover names the chord.
+#[test]
+fn the_hover_says_so() {
+    let rt = box_drawn(Local::default());
+    assert_eq!(
+        at(&rt, "send").help.as_deref(),
+        Some(format!("Reply ({})", pilot_deck::regions::reply::SEND_HINT).as_str())
+    );
+    assert_eq!(pilot_deck::regions::reply::SEND_HINT, "Ctrl+Enter");
+}
+
+/// A blank box sends nothing on Ctrl+Enter, as Reply pressed on it does.
+#[test]
+fn ctrl_enter_on_a_blank_box_sends_nothing() {
+    let deck = support::Scratch::start();
+    let holding = std::net::TcpListener::bind("127.0.0.1:0").expect("a socket");
+    let mut rt = holding_box(typed("  \n "), &deck, &holding);
+    key_in(
+        &mut rt,
+        "reply-text",
+        chord(rune::Key::Enter, true, false, false),
+    );
+    assert!(!rt.state.pending.is_sent("reply-press"));
 }
