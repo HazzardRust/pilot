@@ -73,10 +73,15 @@ Run-local; none goes to `GLOSSARY.md` (it would move the pin S1 sets).
 ## 6. Assumed decisions
 
 - **A1** Base is `hazzardrust-pilot`, not `feat/handoff-trace`. Default because every rushed commit lives there; trades away stacking on handoff-trace (whose glossary overlap then lands as a pin conflict for whichever lands second). Rejected: cutting from handoff-trace and merging pilot in at S1. (main's question to the user.)
+  Verdict: stands — assumed: hazzardrust-pilot, itm_5278021b0acf open
 - **A2** Spec 3 is the worst path (late deck, slow answers), not a 20-run median on a healthy deck. Trades a harder test for a real bound. (main's question to the user.)
+  Verdict: stands — assumed: Worst case, slow deck, itm_be2e644c29fe open
 - **A3** The glossary pin stays a literal, set to 117. Trades: every run that adds a term still edits the pin, the collision that caused 3a9a6176. Rejected: deriving the count from the log (log covers 36 of 115 terms and caps at 200 rows).
+  Verdict: stands — assumed: literal 117, itm_4b9461049725 open
 - **A4** Ceiling margin = drift range + Windows-CI delta 9 / 6 over the 5-run max. Trades: drift stays, sized and named, not removed. Rejected: making the drifting tests deterministic and pinning exact (size unknown until 1b names them; a follow-up ticket).
+  Verdict: stands — assumed: range + 9/6, itm_3f6353238680 open
 - **A5** Spec 3 is met by the lane deadline (L4), not by raising the hook's 5 s timeout. Trades: on the worst path the lane may deliver a hand-off without its record/runs extras. Rejected: `timeout: 10` in `hooks.json`, which makes every dead-deck start wait longer.
+  Verdict: stands — assumed: lane deadline, itm_a9b242d6c483 open
 
 ## 7. Out of scope
 
