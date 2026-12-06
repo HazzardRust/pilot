@@ -1,13 +1,13 @@
 /**
  * The run record's times (smaller-start-prompt spec 10, L9): when Gate 1 was pressed, when the gate2 was
- * posted, and when each agent started and ended. Pure: the deck stamps the gates off its own clock at the
- * press and the post, never a time a client sent, and `nextRecord` merges a status call's agent rows here.
+ * posted, and when each agent started and ended. Pure: the gates' times come off the deck's own items, never a
+ * time a client sent, and `nextRecord` merges a status call's agent rows here.
  */
 
 import { isOneLine } from './items-bounds.mjs';
 import { KIND_GATE1, KIND_GATE2, SIGN_OFF, chosenOf } from './items.mjs';
 
-/** A bad agent row or gate kind; `nextRecord` answers it as the run record's own refusal. */
+/** A bad agent row; `nextRecord` answers it as the run record's own refusal. */
 export class TimesRefusal extends Error {
   constructor(message) {
     super(message);
@@ -16,24 +16,15 @@ export class TimesRefusal extends Error {
 }
 
 /** The most agent rows a record keeps: the newest, as friction keeps its newest. */
-export const MAX_AGENT_ROWS = 100;
+const MAX_AGENT_ROWS = 100;
 const MAX_AGENT_CHARS = 60;
 const SLICE = /^S[1-9]\d{0,2}$/;
-const GATE_KINDS = new Set(['gate1', 'gate2']);
-
-/** `record` with `<kind>At` stamped `at`, unless it already has one: the first stamp wins. */
-export function stampGate(record, kind, at) {
-  if (!GATE_KINDS.has(kind)) throw new TimesRefusal(`a gate stamp is gate1 or gate2, not ${JSON.stringify(kind)}`);
-  const field = `${kind}At`;
-  return record[field] === undefined ? { ...record, [field]: at } : record;
-}
 
 const isInstant = (value) => typeof value === 'string' && !Number.isNaN(Date.parse(value)) && new Date(value).toISOString() === value;
 
 /**
  * The gate times the deck's own items hold for `ticketId` (S15): the first user Sign off on its gate1 and its first
- * gate2 post, both stamped by the deck. A record first written after the press or post takes them, as `stampGate`
- * would have; a record already carrying one keeps it. Each is undefined while there is none.
+ * gate2 post, both stamped by the deck. A record takes them on its next status write; a record already carrying one keeps it. Each is undefined while there is none.
  */
 export function gateTimesOf(items, ticketId) {
   const mine = (kind) => (typeof ticketId === 'string' && Array.isArray(items) ? items : []).filter((item) => item?.kind === kind && item.ticket === ticketId);
@@ -70,14 +61,14 @@ export function agentRows(rows) {
 const sameAgent = (a, b) => a.agent === b.agent && a.slice === b.slice;
 
 /**
- * `record` with `rows` laid over its agent rows, matched by agent and slice: a start then an end make
+ * `record` with `rows`, already checked by `agentRows`, laid over its agent rows, matched by agent and slice: a start then an end make
  * one row, laid on the newest row of that agent and slice. A start on a row that has ended is a new
  * run of it, a fix round, so it opens a row of its own. An end needs a start, sent beside it or kept
  * from an earlier call, and never before it.
  */
 export function agentTimes(record, rows) {
   const agents = Array.isArray(record.agents) ? [...record.agents] : [];
-  agentRows(rows).forEach((row, index) => {
+  rows.forEach((row, index) => {
     const newest = agents.findLastIndex((kept) => sameAgent(kept, row));
     const at = newest !== -1 && row.start !== undefined && agents[newest].end !== undefined ? -1 : newest;
     const merged = at === -1 ? row : { ...agents[at], ...row };

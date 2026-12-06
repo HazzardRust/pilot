@@ -10,7 +10,7 @@ import assert from 'node:assert/strict';
 import path from 'node:path';
 
 import { KIND_GATE1, KIND_GATE2, KIND_TICKET, NOT_YET, SIGN_OFF } from '../items.mjs';
-import { agentTimes, gateTimesOf, medianGate, stampGate } from '../run-times.mjs';
+import { agentTimes, gateTimesOf, medianGate } from '../run-times.mjs';
 import { RunRefusal, nextRecord, recordFields } from '../runs.mjs';
 import { listItems, postItem, recordsFor, registerRun, setSlices } from '../store.mjs';
 import { deckOnAPort, shapedTicketBody, takeLive } from '../testUtils.mjs';
@@ -18,10 +18,11 @@ import { deckOnAPort, shapedTicketBody, takeLive } from '../testUtils.mjs';
 const REPO = path.join('D:', 'work', 'pilot');
 const GATE1 = { artefact: 'docs/design/x/architecture.md', sha: '0305827', locked: 3, slices: '| S1 |', sliceCount: 3, branch: 'feat/x', surface: false };
 
-test('a Sign off press stamps gate1At on the ticket\'s record, and a second press keeps the first', async (t) => {
+test('a Sign off press is the record\'s gate1At at its next status write, and a second press keeps the first', async (t) => {
   const base = await deckOnAPort(t);
   const ticket = takeLive(postItem({ kind: KIND_TICKET, sliceCount: 60, title: 'Apple', body: shapedTicketBody(), repo: REPO }).id);
-  setSlices(registerRun({ repo: REPO, pid: 4242 }).id, [], undefined, { slug: 'x', ticket: ticket.id });
+  const run = registerRun({ repo: REPO, pid: 4242 });
+  setSlices(run.id, [], undefined, { slug: 'x', ticket: ticket.id });
   const gate = postItem({ kind: KIND_GATE1, title: 'Gate 1', body: 'The design.\nBase: pilot', repo: REPO, ...GATE1, ticket: ticket.id });
   const press = (choice = SIGN_OFF) => fetch(`${base}/reply`, {
     method: 'POST',
@@ -29,15 +30,15 @@ test('a Sign off press stamps gate1At on the ticket\'s record, and a second pres
     body: new URLSearchParams({ id: gate.id, choice }),
     redirect: 'manual',
   });
-  const before = Date.now();
   assert.equal((await press()).status, 303);
-  const first = recordsFor(REPO)[0].gate1At;
-  assert.ok(Date.parse(first) >= before - 1000, `the deck's own clock stamped it, not the page: ${first}`);
+  const pressedAt = listItems().find((item) => item.id === gate.id).replies[0].repliedAt;
   await new Promise((resolve) => setTimeout(resolve, 5));
   assert.equal((await press(NOT_YET)).status, 303);
   assert.equal((await press()).status, 303);
   assert.equal(listItems().find((item) => item.id === gate.id).replies.length, 3, 'the second Sign off was taken');
-  assert.equal(recordsFor(REPO)[0].gate1At, first, 'the first press wins');
+  assert.equal(recordsFor(REPO)[0].gate1At, undefined, 'a press alone writes no record');
+  setSlices(run.id, [], undefined, { slug: 'x', next: 'S2' });
+  assert.equal(recordsFor(REPO)[0].gate1At, pressedAt, "the first press's repliedAt, read at the status write");
 });
 
 test('a Sign off pressed before the ticket has a record is on the record its first status writes (S15)', async (t) => {
@@ -86,13 +87,6 @@ test('gateTimesOf reads the first user Sign off on a ticket\'s gate1 and its fir
   assert.deepEqual(gateTimesOf(malformed, 'itm_d'), { gate1At: undefined, gate2At: undefined }, 'no replies, or a time that is not the deck\'s own stamp, is no gate time');
 });
 
-test('stampGate keeps the first stamp of each gate and refuses any other kind', () => {
-  const once = stampGate({ slug: 'x' }, 'gate2', '2026-12-01T10:00:00.000Z');
-  assert.equal(once.gate2At, '2026-12-01T10:00:00.000Z');
-  assert.equal(stampGate(once, 'gate2', '2026-12-02T10:00:00.000Z').gate2At, '2026-12-01T10:00:00.000Z');
-  assert.throws(() => stampGate({ slug: 'x' }, 'gate3', '2026-12-01T10:00:00.000Z'), /gate1 or gate2/);
-});
-
 test('agent rows merge by agent and slice, and an end alone is refused', () => {
   const started = agentTimes({ slug: 'x' }, [{ agent: 'implementer', slice: 'S2', start: '2026-12-01T10:00:00.000Z' }]);
   const ended = agentTimes(started, [{ agent: 'implementer', slice: 'S2', end: '2026-12-01T10:40:00.000Z' }]);
@@ -105,9 +99,9 @@ test('agent rows merge by agent and slice, and an end alone is refused', () => {
   assert.equal(fixed.agents[1].end, '2026-12-01T12:30:00.000Z', 'an end closes the newest row');
   assert.throws(() => agentTimes({ slug: 'x' }, [{ agent: 'qa', end: '2026-12-01T10:40:00.000Z' }]), /qa.*needs a start/);
   assert.throws(() => agentTimes(started, [{ agent: 'implementer', slice: 'S2', end: '2026-12-01T09:00:00.000Z' }]), /before its start/);
-  assert.throws(() => agentTimes({ slug: 'x' }, [{ agent: 'qa', start: 'yesterday' }]), /agents\[0\]\.start/);
-  assert.throws(() => agentTimes({ slug: 'x' }, [{ agent: '', start: '2026-12-01T10:00:00.000Z' }]), /agents\[0\]\.agent/);
-  assert.throws(() => agentTimes({ slug: 'x' }, [{ agent: 'qa', slice: 'two', start: '2026-12-01T10:00:00.000Z' }]), /agents\[0\]\.slice/);
+  assert.throws(() => recordFields({ slug: 'x', agents: [{ agent: 'qa', start: 'yesterday' }] }), /agents\[0\]\.start/);
+  assert.throws(() => recordFields({ slug: 'x', agents: [{ agent: '', start: '2026-12-01T10:00:00.000Z' }] }), /agents\[0\]\.agent/);
+  assert.throws(() => recordFields({ slug: 'x', agents: [{ agent: 'qa', slice: 'two', start: '2026-12-01T10:00:00.000Z' }] }), /agents\[0\]\.slice/);
 });
 
 test('a status call carries agent rows into the record, refused as the run record refuses', () => {
