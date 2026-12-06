@@ -19,10 +19,10 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '.
 
 /**
  * The start pins, in chars: each part's measure after S4-S6 (`node scripts/measure-start.mjs`:
- * pilot 22106, rules 7747, agentList 11101) plus 3%, rounded down (A8). The total's ceiling is
+ * pilot 22106, rules 7747, agentList 10668) plus 3%, rounded down (A8). The total's ceiling is
  * L14's target, from 74,447 in a real session's first request (transcript 05f9ece5).
  */
-const PINS = { pilot: 22769, rules: 7979, agentList: 11434 };
+const PINS = { pilot: 22769, rules: 7979, agentList: 10988 };
 const TARGET = 60000;
 
 const tmpRoot = (t, files) => {
@@ -45,9 +45,15 @@ test('the start is three numbers', (t) => {
   assert.deepEqual(startText({ root }), { pilot: 12, rules: 7, agentList: 38, total: 57 });
 });
 
+/** The parts of the start over their pins, as sentences; empty when none is. The one comparison both pin tests run. */
+const overPins = (root) => {
+  const measured = startText({ root });
+  return Object.keys(PINS).filter((part) => measured[part] > PINS[part]).map((part) => `${part} is ${measured[part]} chars, over its pin ${PINS[part]}`);
+};
+
 test('the total is under the target', () => {
   const real = startText({ root: ROOT });
-  for (const part of Object.keys(PINS)) assert.ok(real[part] <= PINS[part], `${part} is ${real[part]} chars, over its pin ${PINS[part]}`);
+  assert.deepEqual(overPins(ROOT), []);
   // The part pins (A8) sit well under the target, so they bite first; this line is L14's own ceiling.
   assert.ok(real.total <= TARGET, `the start is ${real.total} chars, over the ${TARGET} target`);
 });
@@ -60,7 +66,7 @@ test('a padded pilot.md breaks the pin', (t) => {
   const pilotFile = path.join(copy, 'agents', 'pilot.md');
   const text = fs.readFileSync(pilotFile, 'utf8').replace(/\r\n/g, '\n');
   fs.writeFileSync(pilotFile, text + 'x'.repeat(PINS.pilot - real.pilot + 1));
-  assert.equal(startText({ root: copy }).pilot, PINS.pilot + 1);
+  assert.deepEqual(overPins(copy), [`pilot is ${PINS.pilot + 1} chars, over its pin ${PINS.pilot}`]);
 });
 
 /**
@@ -141,30 +147,11 @@ test('every crew description is short', () => {
   }
 });
 
-test('moved text is still pinned', () => {
-  assert.ok(sectionOf('## When your own context fills'), 'no pilot prose file holds the section');
-
-  const pilot = fs.readFileSync(path.join(ROOT, 'agents', 'pilot.md'), 'utf8');
-  assert.doesNotMatch(pilot, /^## When your own context fills$/m, 'the section still sits in pilot.md');
-  const pointers = pilot.split(/\r?\n/).filter((line) => line.includes('skills/pilot-context-full/SKILL.md'));
-  assert.equal(pointers.length, 1, 'pilot.md names the step skill on one line');
-});
-
-test('steps 1-3 live in the planning step skill', () => {
-  const skill = fs.readFileSync(path.join(ROOT, 'skills', 'pilot-planning', 'SKILL.md'), 'utf8').replace(/\r\n/g, '\n');
-  const pilot = fs.readFileSync(path.join(ROOT, 'agents', 'pilot.md'), 'utf8').replace(/\r\n/g, '\n');
-  for (const heading of ['### 1. Problem and spec, with the user', '### 2. Research and the architecture artefact, AFK', '### 3. Grilling, with the user']) {
-    assert.ok(sectionOf(heading), `${heading} has no body in the pilot prose`);
-    assert.ok(skill.split('\n').includes(heading), `${heading} is not in skills/pilot-planning/SKILL.md`);
-  }
-  assert.doesNotMatch(pilot, /^### [123]\. /m, 'a planning step still sits in pilot.md');
-  const pointers = pilot.split('\n').filter((line) => line.includes('skills/pilot-planning/SKILL.md'));
-  assert.equal(pointers.length, 1, 'pilot.md names the planning skill on one line');
-});
-
-test('steps 4-5, 7-9 and the analyst routing live in their step skills', () => {
+test('the moved sections and the analyst routing live in their step skills', () => {
   const pilot = fs.readFileSync(path.join(ROOT, 'agents', 'pilot.md'), 'utf8').replace(/\r\n/g, '\n');
   const moved = {
+    'pilot-context-full': ['## When your own context fills'],
+    'pilot-planning': ['### 1. Problem and spec, with the user', '### 2. Research and the architecture artefact, AFK', '### 3. Grilling, with the user'],
     'pilot-slices': ['### 4. Implement per slice, AFK', '### 5. Integrate the slice, AFK'],
     'pilot-concluding': ['### 7. Feature-level principles review and fix round, once, AFK', "### 8. Feature QA and the user's procedure, AFK to start", '### 9. Gate 2 and ready'],
     'pilot-problems': ['## A problem goes to the analyst'],
