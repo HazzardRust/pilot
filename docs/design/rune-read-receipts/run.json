@@ -1,0 +1,199 @@
+{
+  "slug": "rune-read-receipts",
+  "feature": "Rune read receipts",
+  "ticket": "itm_815bddb7d443",
+  "branch": "feat/rune-read-receipts",
+  "base": "hazzardrust-pilot",
+  "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-rune-read-receipts",
+  "artefact": "docs/design/rune-read-receipts/architecture.md",
+  "slices": [
+    {
+      "slice": "S1",
+      "state": "pushed 2fe990d",
+      "branch": "slice/rune-read-receipts-s1",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-rune-read-receipts-s1"
+    },
+    {
+      "slice": "S2",
+      "state": "pushed cb9b135",
+      "branch": "slice/rune-read-receipts-s2",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-rune-read-receipts-s2"
+    },
+    {
+      "slice": "S3",
+      "state": "planned",
+      "after": [
+        "S2"
+      ]
+    },
+    {
+      "slice": "S4",
+      "state": "planned",
+      "after": [
+        "S1"
+      ]
+    },
+    {
+      "slice": "S5",
+      "state": "planned",
+      "after": [
+        "S1"
+      ]
+    },
+    {
+      "slice": "S6",
+      "state": "planned",
+      "after": [
+        "S3",
+        "S4",
+        "S5"
+      ]
+    }
+  ],
+  "next": "co-pilot: integrating S2 cb9b135, then S1 2fe990d; then pilot ready for S3/S4/S5",
+  "updatedAt": "2026-12-06T17:39:44.875Z",
+  "friction": [
+    {
+      "agent": "pilot",
+      "what": "pilot checks --wait printed red on all three gates from a run GitHub cancelled, while the live runs for the same sha were in progress",
+      "evidence": "039dd54e: run 47620448875 cancelled; 47620432229 and 47620450100 in_progress"
+    },
+    {
+      "agent": "lander",
+      "what": "deck refuses a landing with 'checks none' when the feature PR conflicts with the pilot branch; the lander may not push, so the pilot must push the sync merge by hand",
+      "evidence": "itm_a9e2292c97fa, de9d6463 then b4279720"
+    },
+    {
+      "agent": "lander",
+      "what": "exact-pinned spawn ceilings refused two signed landings on 2-5 spawns of drift; 4 landing tries",
+      "evidence": "13181 over 13176; 13178 over 13176"
+    },
+    {
+      "agent": "architect",
+      "what": "pilot base chained a new plan on a parked red feature; cost a re-cut",
+      "evidence": "base feat/handoff-trace cdd453aa, CI red on all three"
+    },
+    {
+      "agent": "architect",
+      "what": "check-slices spec-bar rejected rows with numerals like '1 of 3' with no clear reason; 3 reruns",
+      "evidence": "rune-read-receipts architect report"
+    },
+    {
+      "agent": "implementer",
+      "what": "fix brief's expected constants were stale for the feature branch",
+      "evidence": "13117/11720 on feat vs 13176/11734 on pilot"
+    },
+    {
+      "kind": "drain",
+      "what": "CI failed-log grep too broad, 30 passing lines read into the pilot",
+      "size": 6000
+    },
+    {
+      "kind": "drain",
+      "what": "deck_read with messages -1 returned a whole proposal body instead of the last reply",
+      "size": 2000
+    },
+    {
+      "agent": "architect",
+      "what": "Rune source has no Windows platform file, so whether Ctrl+Enter sets mods.ctrl or mods.cmd could not be read; S4 and S5 must read one real key event first",
+      "evidence": "rune-read-receipts architect report"
+    },
+    {
+      "agent": "architect",
+      "what": "a sanctioned edit wrote CRLF into the artefact and failed the line-endings test; the sed -i fix was refused by a hook",
+      "evidence": "rune-read-receipts architect report, first pilot test run"
+    },
+    {
+      "agent": "architect",
+      "what": "a crew pilot wait needs --item, so waiting on a message from main meant foreground timeouts",
+      "evidence": "rune-read-receipts architect report"
+    },
+    {
+      "agent": "lander",
+      "what": "a signed landing refused on a 60 s test timeout in a file the feature does not touch; each try costs ~23 min of local land run",
+      "evidence": "evidence-mutation.test.mjs:171 'the cap holds' 60046 ms, land log 20261206T070030227Z line 4784"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "two green tickets with nothing taken live do not fold: nextTicketOf takes the ticket an open question names as in hand; fixture needed takeLive",
+      "evidence": "S2 report, debug test"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "scratch deck stopped answering during cargo runs; pilot deck --stop said 'not a scratch deck', temp dir may be left",
+      "evidence": "pid 25820 port 57801, C:/Users/jrylk/AppData/Local/Temp/pilot-scratch-WV5W3B"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "release build for the look took 6m42s because surface.json points at target/release",
+      "evidence": "S2 report",
+      "size": 402
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "a look behaviour that needs a press cannot be done by an agent without driving the desktop; no headless --open route key",
+      "evidence": "S2 behaviour 6"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "the slice file asks Rune tests over a seeded scratch deck, but delivery cannot be seeded through tests/deck/support; tests used hand-built view JSON",
+      "evidence": "S1 report, rust-reviewer MEDIUM"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "gate took about 10 min, not 5; cold deck/rune builds about 1.5 min each for clippy, test and build",
+      "evidence": "S1 report",
+      "size": 600
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "a hook blocks heredoc appends to tracked tests, so Edit needs a prior Read",
+      "evidence": "S1 report"
+    }
+  ],
+  "trailers": {
+    "S1": {
+      "at": "2fe990dad3e9c74e3b5f99cac831e06de54dd633",
+      "lines": [
+        "Reviewed-by: pilot:rust-reviewer: APPROVE",
+        "Evidence: B1 test: node --test deck/test/view-thread.test.mjs red on base views (seenOf missing), green after. It asserts {by:[\"pilot\"],at}, string deliveredTo, no deliveredAt -> undefined, unknown kind dropped, only-unknown -> undefined, crew line -> undefined.",
+        "Evidence: B2 test: threadView and chatView messages carry seen when delivered and no seen key otherwise. The 3 view tests were red on the base views; 21 pass after.",
+        "Evidence: B3 test: cargo test delivered: thread::a_delivered_reply_draws_seen_by_under_it failed on base src, passes after. It draws \"Seen by pilot · 11:24\" and \"Seen by qa and pilot\" and none under the undelivered reply.",
+        "Evidence: B4 test: chat::a_delivered_reply_in_the_chat_draws_seen_by_under_it failed on base src, passes after.",
+        "Evidence: B5 look: Rune built from the worktree on a scratch deck (PILOT_DECK_PORT, PILOT_DECK_DIR). The chat shows \"Seen by pilot · 17:23\" under \"Is the build green?\"; the open thread shows \"Seen by pilot · 17:22\" under \"Use B please.\" and none under the untaken note; the scratch deck's /api/view gave seen {by:[\"pilot\"],at}."
+      ]
+    },
+    "S2": {
+      "at": "cb9b1357c24f7a26027d1fd29cdfc89b561bce54",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: approve",
+        "Evidence: B1 test: \"a thread behind a queued ticket is in the fold\": red against the base sources (folded undefined); green after, for run null and the repo, with foldSummary = \"1 waiting on other tickets\".",
+        "Evidence: B2 test: \"an owed press behind a queued ticket stays a card\": gate1, gate2, signoff and steps on the queued ticket are cards, and only the question folds. Red on the base, green after.",
+        "Evidence: B3 test: \"the tabs count cards and fold, as the HTML strip\": red [1,1] against [2,2] with the base tabs.mjs; green after, and equal to the HTML strip's counts.",
+        "Evidence: B4 test: Parity \"cards then fold\": cards plus fold equal the page's articles for null, ALPHA and BETA; threadWalk from the last card opens the folded thread. Red (view.folded not iterable), green after.",
+        "Evidence: B5 test: queue::the_fold_is_drawn_shut_and_counted_and_opens and empty::a_folded_thread_alone_is_not_nothing_waiting: red (no queue-fold-summary, count absent), green after.",
+        "Evidence: B6 look: release Rune from the worktree on a scratch deck seeded from pilot store export, DEMO tab snapped light and dark: one card, then a chevron with \"1 waiting on other tickets\", folded card not drawn, tab reads DEMO ended 2. Opening in a window left to QA; opened headless in B5."
+      ]
+    }
+  },
+  "tests": [
+    {
+      "where": "implementer",
+      "branch": "slice/rune-read-receipts-s2",
+      "sha": "288aef760b05c0d7d79a304fc7fe5e7c1096dd07",
+      "scope": "selected 48 of 760 test files since e309519; deferred: selection is 41139 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 0.82,
+      "at": "2026-12-06T17:24:22.470Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/rune-read-receipts-s2",
+      "sha": "cb9b1357c24f7a26027d1fd29cdfc89b561bce54",
+      "scope": "selected 48 of 760 test files since e309519; deferred: selection is 41139 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 0.91,
+      "at": "2026-12-06T17:36:16.259Z"
+    }
+  ]
+}
