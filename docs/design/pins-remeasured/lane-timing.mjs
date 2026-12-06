@@ -22,6 +22,7 @@ const LISTENS_AT_MS = 2900;
 const ANSWERS_AFTER_MS = 1400;
 const HANDOFF_ID = 'itm_5100de0d11e0';
 const RUNS = Number(process.argv[2] || 20);
+const KILL_AFTER_MS = 10000;
 
 if (!Number.isInteger(RUNS) || RUNS <= 0) {
   console.error('usage: lane-timing.mjs [runs], runs a positive integer');
@@ -73,26 +74,34 @@ async function oneRun() {
 
   const started = performance.now();
   const stop = lateSlowDeck(port, repo);
-  const child = spawn(process.execPath, [HOOK], { env, stdio: ['pipe', 'pipe', 'ignore'] });
-  let out = '';
-  child.stdout.setEncoding('utf8');
-  child.stdout.on('data', (chunk) => { out += chunk; });
-  child.stdin.end(JSON.stringify({
-    session_id: '2600840c-2a13-45b7-87fc-0000000000d4',
-    transcript_path: path.join(os.tmpdir(), 'transcript.jsonl'),
-    cwd: repo,
-    hook_event_name: 'SessionStart',
-    source: 'clear',
-  }));
-  const code = await new Promise((resolve, reject) => {
-    child.on('error', reject);
-    child.on('close', resolve);
-  });
-  const ms = Math.round(performance.now() - started);
-  await stop();
-  fs.rmSync(home, { recursive: true, force: true });
-  fs.rmSync(repo, { recursive: true, force: true });
-  return { ms, code, delivered: out.includes('--- end ' + HANDOFF_ID + ' ---') };
+  let child;
+  let kill;
+  try {
+    child = spawn(process.execPath, [HOOK], { env, stdio: ['pipe', 'pipe', 'ignore'] });
+    // A hook that hangs is killed (this script's own child) and reported by its exit, never waited on for good.
+    kill = setTimeout(() => child.kill(), KILL_AFTER_MS);
+    let out = '';
+    child.stdout.setEncoding('utf8');
+    child.stdout.on('data', (chunk) => { out += chunk; });
+    child.stdin.end(JSON.stringify({
+      session_id: '2600840c-2a13-45b7-87fc-0000000000d4',
+      transcript_path: path.join(os.tmpdir(), 'transcript.jsonl'),
+      cwd: repo,
+      hook_event_name: 'SessionStart',
+      source: 'clear',
+    }));
+    const code = await new Promise((resolve, reject) => {
+      child.on('error', reject);
+      child.on('close', (exit, signal) => resolve(signal || exit));
+    });
+    const ms = Math.round(performance.now() - started);
+    return { ms, code, delivered: out.includes('--- end ' + HANDOFF_ID + ' ---') };
+  } finally {
+    clearTimeout(kill);
+    await stop();
+    fs.rmSync(home, { recursive: true, force: true });
+    fs.rmSync(repo, { recursive: true, force: true });
+  }
 }
 
 let max = 0;

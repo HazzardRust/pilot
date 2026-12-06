@@ -86,7 +86,7 @@ function timeLeft() {
 
 function tooLate(ms) {
   // The code Node uses for a timeout, so `deckDown` can tell a slow deck from a dead one (L4).
-  const late = new Error('the deck did not answer within ' + ms + 'ms');
+  const late = new Error(ms > 0 ? 'the deck did not answer within ' + ms + 'ms' : 'past the lane deadline, the deck was not asked');
   late.code = 'ETIMEDOUT';
   return late;
 }

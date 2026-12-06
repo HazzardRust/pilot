@@ -669,10 +669,10 @@ function deliver(result, write) {
         return;
       }
       deck.resolve(result.resolveId, 'picked up').then(settled, function (err2) {
-        process.stderr.write(
-          'session-handoff: delivered ' + result.resolveId + ' but failed to resolve it: ' +
-            (err2 && err2.message ? err2.message : String(err2)) + '\n'
-        );
+        const why = err2 && err2.message ? err2.message : String(err2);
+        process.stderr.write('session-handoff: delivered ' + result.resolveId + ' but failed to resolve it: ' + why + '\n');
+        // Past the lane deadline this leaves it open but claimed (ADR NNNN): the log is where that is seen.
+        deck.log('lane: delivered ' + result.resolveId + ', resolve failed (' + why + ')');
         settled();
       });
     }

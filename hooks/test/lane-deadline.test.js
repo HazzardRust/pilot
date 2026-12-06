@@ -139,11 +139,39 @@ test('a claimed hand-off is still delivered on the slow path', async function (t
   assert.ok(ms <= lane.LANE_DEADLINE_MS + SLACK_MS, 'and before the deadline: ' + Math.round(ms) + ' ms');
 });
 
-test('past the deadline a request fails at once with ETIMEDOUT', async function (t) {
+test('past the deadline a request is never sent', async function (t) {
   scratch(t);
+  // Nothing listens on the port, so a request that was sent would come back ECONNREFUSED.
+  process.env.PILOT_DECK_PORT = String(await freePort());
   deck.setDeadline(performance.now() - 1);
-  const start = performance.now();
   await assert.rejects(deck.health(), { code: 'ETIMEDOUT' });
-  assert.ok(performance.now() - start < 50, 'at once, not after a wait');
+});
+
+// The timeout turns a request that the trickle holds open for good into a failure, not a hung suite.
+test('a deck that trickles bytes cannot stretch a request past the deadline', { timeout: 5000 }, async function (t) {
+  scratch(t);
+  // Headers at once, then a byte every 200 ms: each byte resets the socket's idle timeout, never the deadline.
+  const server = http.createServer(function (request, response) {
+    response.writeHead(200, { 'content-type': 'application/json' });
+    response.write(' ');
+    const drip = setInterval(function () { response.write(' '); }, 200);
+    response.on('close', function () { clearInterval(drip); });
+  });
+  await new Promise(function (resolve) { server.listen(0, '127.0.0.1', resolve); });
+  t.after(function () {
+    server.closeAllConnections();
+    return new Promise(function (resolve) { server.close(resolve); });
+  });
+  process.env.PILOT_DECK_PORT = String(server.address().port);
+
+  const start = performance.now();
+  deck.setDeadline(start + 700);
+  await assert.rejects(deck.health(), { code: 'ETIMEDOUT' });
+  const ms = performance.now() - start;
+  assert.ok(ms < 1400, 'ended by the 700 ms deadline, not after the trickle: ' + Math.round(ms) + ' ms');
+});
+
+test('setDeadline refuses a moment that is not a finite number', function () {
   assert.throws(function () { deck.setDeadline(Number.NaN); }, TypeError);
+  assert.throws(function () { deck.setDeadline('4500'); }, TypeError);
 });
