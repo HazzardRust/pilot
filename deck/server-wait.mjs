@@ -516,9 +516,9 @@ const idleTimers = new Map();
 
 /**
  * One unref'd one-shot timer per live co-pilot's ticket `idleYellowOf` names, at its `at` (yellow-never-idle spec 7, 8;
- * L7), beside the yields; none once `noteIdle` has noted that crew moment. A crew heartbeat moves `at` without a write,
- * so a fire `noteIdle` refuses as not due is armed again at the new `at`; an arrival after a quiet spell announces
- * itself, which arms the next episode. On fire `noteIdle` checks the rule again.
+ * L7), beside the yields; none while `idleNoted >= seenAt` (idle-nag-grant L4). A crew heartbeat or a grant moves `at`
+ * without a write, so a fire `noteIdle` refuses as not due is armed again at the new `at`; an arrival after a quiet
+ * spell announces itself, which arms the next episode. On fire `noteIdle` checks the rule again.
  */
 export function armIdle() {
   let items;
@@ -535,7 +535,7 @@ export function armIdle() {
     const ticket = items.find((item) => item.id === held);
     const seenAt = ticket ? crewSeenAt(ticket.repo) : undefined;
     const idle = ticket ? idleYellowOf(items, ticket.repo, held, seenAt) : null;
-    if (idle && ticket.idleNoted !== seenAt) due.set(held, { key: seenAt, at: idle.at, repo: ticket.repo });
+    if (idle && !(ticket.idleNoted >= seenAt)) due.set(held, { key: seenAt, at: idle.at, repo: ticket.repo });
   }
   const seenNow = (id) => crewSeenAt(due.get(id).repo);
   armOneShots(idleTimers, due, (id) => noteIdle(id, seenNow(id)), (err, id, seenAt) => {

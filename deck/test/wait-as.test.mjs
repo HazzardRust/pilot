@@ -164,7 +164,7 @@ test('a wait with --item ends on a reply on that item and not on another of its 
 test("a reply on the opportunity analyst's proposal wakes its wait, not the pilot's", async (t) => {
   const base = await deck(t);
   const proposal = postItem({
-    kind: 'question', proposal: true, title: 'Proposal: exports', body: 'Three tickets', repo: ALPHA,
+    kind: 'question', proposal: true, title: 'Proposal: exports', body: 'Make these three tickets?', repo: ALPHA,
     author: 'pilot:pilot-opportunity-analyst',
   });
   assert.deepEqual(parseArgs(['--as', 'opportunity-analyst', '--item', proposal.id]), {
