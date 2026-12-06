@@ -30,6 +30,7 @@ import {
 } from './items.mjs';
 import { CREW_IDLE_MS, YIELD_MS, idleYellowOf, yieldsDue } from './lanes.mjs';
 import { SHA } from './recut.mjs';
+import { stampGate } from './run-times.mjs';
 import { nextRecord, repoKey, repoOf, sameRepo } from './runs.mjs';
 import {
   DeckRefusal,
@@ -550,6 +551,22 @@ export function setQaComment(ticketId, comment) {
   entry.record = nextRecord(entry.record, { qaComment: comment, updatedAt: new Date().toISOString() });
   writeDeck(deck);
   return ticket.repo;
+}
+
+/**
+ * The deck's own clock on the newest record of `ticketId` (smaller-start-prompt S8, L9): `gate1` at the Sign off
+ * press, `gate2` at the post; the first stamp wins, and no time a client sent is read. No record, no write.
+ */
+export function stampTicketGate(ticketId, kind) {
+  const deck = readDeck();
+  const repo = deck.items.find((item) => item.id === ticketId && item.kind === KIND_TICKET)?.repo;
+  if (typeof repo !== 'string' || !Array.isArray(deck.records)) return;
+  const entry = deck.records.findLast((each) => each?.repo === repoKey(repo) && each?.record?.ticket === ticketId);
+  if (!entry) return;
+  const stamped = stampGate(entry.record, kind, new Date().toISOString());
+  if (stamped === entry.record) return;
+  entry.record = nextRecord(stamped, {});
+  writeDeck(deck);
 }
 
 const CO_PILOT_TYPE = 'pilot:pilot-co-pilot';

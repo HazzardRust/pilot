@@ -33,7 +33,7 @@ import {
 } from './store.mjs';
 import { SHA, driftLine, fileAt, neverGranted, numberedSections, planChanges, planDrift } from './recut.mjs';
 import { noteDeck } from './store-items.mjs';
-import { recutTicket, replanTicket } from './store-tickets.mjs';
+import { recutTicket, replanTicket, stampTicketGate } from './store-tickets.mjs';
 
 import { DEFAULT_WAIT_MS, MAX_POLL_MS, MAX_READ_ITEMS, MAX_READ_LIMIT, deckUrl } from './tools.mjs';
 import { step } from '../hooks/lib/wrapper-log.js';
@@ -364,6 +364,7 @@ export function callTool(name, args, deps = {}) {
     const concluded = before === 'yellow' && stateOfNamed() === 'green' ? ` ${item.ticket} is now green (concluding); the yellow lane is free.` : '';
     // A gate1 opens the feature PR, by a deck write the poster never waits on (spec 2, L1).
     if (item.kind === KIND_GATE1) prWrite(item.ticket, item.repo);
+    if (item.kind === KIND_GATE2) stampTicketGate(item.ticket, 'gate2');
     // QA's comment goes to its ticket's record, the newest text winning, and the same write carries it to the PR (spec 3, A5).
     const commented = typeof item.comment === 'string' ? setQaComment(item.ticket, item.comment) : null;
     if (commented !== null) prWrite(item.ticket, commented);
@@ -502,6 +503,7 @@ export function callTool(name, args, deps = {}) {
         principles: args?.principles,
         friction: args?.friction,
         trailers: args?.trailers,
+        agents: args?.agents,
         report: args?.report,
         step: args?.step,
         next: args?.next,

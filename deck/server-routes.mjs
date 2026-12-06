@@ -30,7 +30,7 @@ import path from 'node:path';
 import { setAlertSwitch } from './alert-switch.mjs';
 import { AgentRefusal, isAgentType, listAgents, noteAgent } from './agents.mjs';
 import { fillLanes } from './chain.mjs';
-import { HANDOFF_FAILED, KIND_CREW_HANDOFF, KIND_GATE2, KIND_HANDOFF, SIGN_OFF, chosenOf, isGate, ownerOf } from './items.mjs';
+import { HANDOFF_FAILED, KIND_CREW_HANDOFF, KIND_GATE1, KIND_GATE2, KIND_HANDOFF, SIGN_OFF, chosenOf, isGate, ownerOf } from './items.mjs';
 import { startLanding } from './landing.mjs';
 import { recordAnswer } from './record-answer.mjs';
 import { answerOpen } from './launch.mjs';
@@ -51,7 +51,7 @@ import {
   recordsFor, registerRun, releaseCoPilot, removeDeck, reopenItem, setBudget, storedTabFor,
 } from './store.mjs';
 import { addedOf, decksOf } from './store-core.mjs';
-import { noteCoPilotAgent } from './store-tickets.mjs';
+import { noteCoPilotAgent, stampTicketGate } from './store-tickets.mjs';
 import { queueView } from './tickets.mjs';
 import { renderDeckPage, renderHomePage, renderThreadPage } from './ui/render.mjs';
 import { readUsage } from './usage.mjs';
@@ -267,6 +267,8 @@ async function route(request, response, open, start, land, exit, guard) {
     if (handoff && chosen === HANDOFF_FAILED) {
       step({ step: 'failed', kind: answered.kind, item: answered.id, ticket: answered.ticket });
     }
+    // The press the page took, on the deck's clock, is when Gate 1 passed (smaller-start-prompt S8).
+    if (answered?.kind === KIND_GATE1 && pressed) stampTicketGate(answered.ticket, 'gate1');
     // The page's stored Sign off on a gate2 fills each queued lane in place, never by chainNext (gate2-frees-lane L2), then lands (gate2-lands L1).
     if (answered?.kind === KIND_GATE2 && pressed) {
       try { noteLaneFilled(id, fillLanes(answered.repo)); } catch (err) { console.error(`[deck] the press on ${id} filled no lane:`, err); }
