@@ -4,8 +4,9 @@
  * An owed thread is an open chat or user thread of the directory whose last message is the
  * user's (unanswered), or whose last message is a pilot reply sent with `promise: true`
  * (promised). `owedThreadsOf` is pure; `GET /api/record` serves it as `owed`. The promise is
- * the stored flag and never a phrase in the text (A2), and `line` is the last message on one
- * line, clipped to 120 characters (A3).
+ * the stored flag and never a phrase in the text (A2). A promised `line` is the pilot's message on one
+ * line, clipped to 120 characters (A3); a user's line is quoted as saved up to 1200 (resume-handed-needs L4),
+ * and a reply delivered to a pilot session that ended unanswered is `held` (L2).
  *
  * Every test takes its own store and port; nothing here touches 4321.
  */
@@ -31,31 +32,60 @@ const pilot = (text, more = {}) => ({ from: 'pilot', text, repliedAt: AT, ...mor
 const thread = (id, kind, replies, more = {}) => ({ id, kind, title: id, body: 'opened', repo: REPO, postedAt: AT, replies, ...more });
 
 test("a user's last word is unanswered", () => {
-  const long = `can you\n  check the   gate ${'x'.repeat(200)}`;
   const items = [
     // Read through a pass: the pilot's deck_read handed it over, and reading is not answering.
     thread('itm_u1', 'user', [pilot('hello'), user('is S3 merged?', { deliveredAt: AT })]),
-    thread('itm_c1', 'chat', [user(long)]),
+    thread('itm_c1', 'chat', [user('can you check the gate')]),
   ];
 
-  const owed = owedThreadsOf(items, REPO);
-
-  assert.deepEqual(owed.map(({ id, why }) => ({ id, why })), [
-    { id: 'itm_u1', why: 'unanswered' },
-    { id: 'itm_c1', why: 'unanswered' },
+  assert.deepEqual(owedThreadsOf(items, REPO), [
+    { id: 'itm_u1', line: 'is S3 merged?', why: 'unanswered' },
+    { id: 'itm_c1', line: 'can you check the gate', why: 'unanswered' },
   ]);
-  assert.equal(owed[0].line, 'is S3 merged?');
-  assert.equal(owed[1].line.length, 120, 'clipped to 120 characters');
-  assert.ok(owed[1].line.startsWith('can you check the gate x'), 'one line, its whitespace collapsed');
-  assert.doesNotMatch(owed[1].line, /\n/);
 });
 
-test('a line is trimmed, and cut only past 120 characters', () => {
+// resume-handed-needs spec 2, L4: the user's words are quoted as saved, never collapsed, up to 1200 characters.
+test('a chat reply arrives whole', () => {
+  const reply = `first line\n\n  ${'x'.repeat(584)}\tend`;
+  assert.equal(reply.length, 600);
+
+  const [owed] = owedThreadsOf([thread('itm_w1', 'chat', [user(reply)])], REPO);
+
+  assert.equal(owed.line, reply, 'all 600 characters, its newlines and spaces kept');
+});
+
+test("a user's line is cut only past 1200 characters, and says where the rest is", () => {
   const lineOf = (text) => owedThreadsOf([thread('itm_l1', 'chat', [user(text)])], REPO)[0].line;
 
-  assert.equal(lineOf('  \n padded \t '), 'padded', 'trimmed at both ends');
+  assert.equal(lineOf('y'.repeat(1200)), 'y'.repeat(1200), 'exactly 1200 is kept whole');
+  assert.equal(lineOf('y'.repeat(1201)), `${'y'.repeat(1200)}[…clipped, read itm_l1]`);
+  assert.equal(lineOf(`${'y'.repeat(1199)}😀z`), `${'y'.repeat(1199)}😀[…clipped, read itm_l1]`, 'a character is never split in two');
+});
+
+// yellow-lane A3, now the agent's own promised line only: one line, at most 120 characters.
+test("the pilot's promised line is one line, cut past 120 characters", () => {
+  const lineOf = (text) => owedThreadsOf([thread('itm_l2', 'chat', [pilot(text, { promise: true })])], REPO)[0].line;
+
+  assert.equal(lineOf('  \n back \t soon '), 'back soon', 'trimmed, its whitespace collapsed');
   assert.equal(lineOf('y'.repeat(120)), 'y'.repeat(120), 'exactly 120 is kept whole');
   assert.equal(lineOf('y'.repeat(121)), `${'y'.repeat(119)}…`, '121 is cut to 120, its last an ellipsis');
+});
+
+// resume-handed-needs spec 1, L2: a reply handed to a pilot session that ended before it answered.
+test('a delivered reply on a pilot question is held', () => {
+  const asked = (id, replies, more = {}) => thread(id, 'question', replies, { owner: 'pilot', ...more });
+  const items = [
+    asked('itm_h1', [pilot('A or B?'), user('B, and\n  keep the old port', { deliveredAt: AT })]),
+    // Not yet handed to any session, answered since, another owner's, a record, closed, or elsewhere: none held.
+    asked('itm_h2', [user('A')]),
+    asked('itm_h3', [user('A', { deliveredAt: AT }), pilot('A it is')]),
+    asked('itm_h4', [user('A', { deliveredAt: AT })], { owner: 'qa' }),
+    thread('itm_h5', 'report', [user('thanks', { deliveredAt: AT })], { owner: 'pilot' }),
+    asked('itm_h6', [user('A', { deliveredAt: AT })], { resolvedAt: AT, resolution: 'closed by the user' }),
+    asked('itm_h7', [user('A', { deliveredAt: AT })], { repo: OTHER }),
+  ];
+
+  assert.deepEqual(owedThreadsOf(items, REPO), [{ id: 'itm_h1', line: 'B, and\n  keep the old port', why: 'held' }]);
 });
 
 test('a promise is owed until the next pilot reply', (t) => {
