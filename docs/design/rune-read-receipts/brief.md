@@ -78,7 +78,8 @@ The Rune app built from your worktree (`cd deck/rune && cargo run`), pointed by 
 
 ## Vocabulary
 
-The retired word "task" fails vocabulary-guard in an artefact or doc; write "slice", "step" or "job".
+vocabulary-guard fails an artefact or doc holding a retired word (its list is in the guard); for a unit of work
+write "slice", "step" or "job".
 
 ## Diff limit
 
