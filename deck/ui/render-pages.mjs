@@ -156,6 +156,9 @@ function renderDayHeading(section) {
   return `<summary>${named}<span class="tally">${section.items.length}</span></summary>`;
 }
 
+/** The fold's summary words (rune-read-receipts L7): one spelling, drawn by the HTML home and sent by the view to Rune. */
+export const foldSummary = (n) => `${n} waiting on other tickets`;
+
 /**
  * The queue: what is waiting on the user, then what this scope has settled.
  *
@@ -175,9 +178,6 @@ function renderDayHeading(section) {
  * decided on the server's clock, and a page that read it from the wall would be
  * asserted against a different calendar on every day the suite ran.
  */
-/** The fold's summary words (rune-read-receipts L7): one spelling, drawn by the HTML home and sent by the view to Rune. */
-export const foldSummary = (n) => `${n} waiting on other tickets`;
-
 function renderQueue(waiting, folded, done, cardOf, now) {
   if (!waiting.length && !folded.length && !done.length) return '<p class="empty">Nothing is waiting on you.</p>';
   // The fold (nothing-hidden spec 1; ADR 0204): what waits behind another ticket, counted and one press away, under the cards.

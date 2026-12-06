@@ -26,10 +26,11 @@ const GAMMA = path.resolve('D:/work/gamma');
 
 const ask = (title, repo, extra = {}) => postItem({ kind: 'question', title, body: 'A or B', repo, author: '', ...extra });
 
-/** The thread ids of the page's cards, in the order the page draws them. */
+/** The home page as the browser gets it, for `run`'s scope. */
 const pageHtml = (reads, run = null) =>
   renderHomePage(reads.items, reads.runs, run, false, reads.numbers, reads.agents, Date.now(), reads.added,
     null, null, reads.alerts, reads.lanes, reads.held);
+/** The thread ids of the page's cards, in the order the page draws them. */
 const pageIds = (reads, run = null) =>
   [...pageHtml(reads, run).matchAll(/<article\b[^>]*>.*?<h2><a href="\/thread\/([^"]+)">/gs)]
     .map(([, id]) => decodeURIComponent(id));

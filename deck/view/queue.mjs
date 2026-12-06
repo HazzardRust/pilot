@@ -92,7 +92,8 @@ export function queueView(reads, query = {}, now = Date.now()) {
         .sort((a, b) => a.rank - b.rank || a.i - b.i)
         .map(({ each }) => line(each, each.name));
   const ended = tab?.ended && (tab.runs.length || !tab.added) ? plain(ENDED_NOTE) : undefined;
-  return { ...(ended ? { ended } : {}), cards, folded, ...(folded.length ? { foldSummary: foldSummary(folded.length) } : {}), stateLines };
+  const summary = folded.length ? { foldSummary: foldSummary(folded.length) } : {};
+  return { ...(ended ? { ended } : {}), cards, folded, ...summary, stateLines };
 }
 
 export default ({ reads, query }) => queueView(reads, query);

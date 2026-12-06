@@ -2,10 +2,12 @@
 //! never a kind matched here (L2, spec 11).
 
 use std::collections::BTreeMap;
+use std::f32::consts::FRAC_PI_2;
 
 use crate::theme::type_;
 use rune::tok;
-use rune::{Color, Cx, El, SpringPair, Transition, col, row, text};
+use rune::{Color, Cx, El, SpringPair, Transition, col, icon, row, text};
+use rune_kit::glyphs;
 use serde::Deserialize;
 
 use crate::act::{self, Action};
@@ -367,7 +369,9 @@ pub fn draw(v: &serde_json::Value, local: &Local, cx: &mut Cx<State>) -> El {
     // The fold under the cards (spec 15; render-pages.mjs `renderQueue`'s `<details class="fold">`): shut
     // and counted in the view's words, its cards drawn once its summary is pressed.
     if let Some(summary) = &queue.fold_summary {
-        let glyph = if local.fold_open { "▾" } else { "▸" };
+        // The pane header's chevron (layout.rs), turned to point right while the fold is shut: the
+        // caption face has no `▸`, which drew as a missing-glyph box in the walkthrough look.
+        let turn = if local.fold_open { 0.0 } else { -FRAC_PI_2 };
         let ink = ui.text_secondary;
         cards = cards.child(
             theme::control(row(), dark)
@@ -376,7 +380,13 @@ pub fn draw(v: &serde_json::Value, local: &Local, cx: &mut Cx<State>) -> El {
                 .label(summary.as_str())
                 .gap(space::within)
                 .self_start()
-                .child(text(glyph).font(type_::CAPTION).color(ink))
+                .center_y()
+                .child(
+                    icon(&glyphs::CHEVRON_DOWN, space::s4)
+                        .key("queue-fold-arrow")
+                        .rotate(turn)
+                        .color(ink),
+                )
                 .child(
                     text(summary)
                         .key("queue-fold-summary")
