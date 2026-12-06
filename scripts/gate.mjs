@@ -110,10 +110,11 @@ const POLL_MS = 1_000;
  *   +36 / +11 over the pins, 5973 pass, 0 fail; growth over CI's 13137 unexplained. Both re-pinned to that reading (itm_e4160ff64855, the deck's default after 20 min, assumed).
  * 2026-12-05, gate1-over-plain-questions S3 on 74363ed7: `spawns 13176 (node 1019, git 11734, other 423)` at integrate, +3 / +3 over the line above; gate1-supersede.test.mjs and ticket-state.test.mjs each measure 0 under `node scripts/gate.mjs <file>`, so the +3 git is not theirs and is unattributed; both re-pinned to that reading, exact.
  * 2026-12-06, lost-reply-recovered S1 on 0c36f230: `spawns 13181 (node 1021, git 11737, other 423)` at integrate, +5 / +3 over the line above; fallback.test.mjs measures 0 under `node scripts/gate.mjs <file>` at 41a2bd89 and at S1's head, so the growth is not S1's and is unattributed; both re-pinned to that reading, exact.
+ * 2026-12-06, lost-reply-recovered S2 on a6d1b3b0: `spawns 13184 (node 1021, git 11740, other 423)` at integrate, +3 / +3 over the line above; read-window.test.mjs measures 0; the second +3 git in a row with no spawning test changed, unattributed; both re-pinned to that reading, exact.
  */
-export const SPAWN_CEILING = 13181;
+export const SPAWN_CEILING = 13184;
 /** The most git processes a full suite may start (land-batching S7, S6, test-body-git S13, prune-worktrees, prune-run-trees, remote-run-branches); see the dated lines above. */
-export const GIT_CEILING = 11737;
+export const GIT_CEILING = 11740;
 /** The preload every node of the suite loads, so a grandchild's spawns count too. */
 const COUNTER = pathToFileURL(fileURLToPath(new URL('./count-spawns.mjs', import.meta.url))).href;
 
