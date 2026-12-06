@@ -58,8 +58,9 @@ test('a .ts sample matches every dir whose paths include **/*.ts', () => {
   assert.deepEqual(measureRules(RULES).trigger['.ts'].dirs, [...declaring].sort());
 });
 
-test('always-loaded is at most 3,500 tokens', () => {
-  // L18: orchestration.md and vertical-execution.md stay always-loaded, trimmed.
+test('always-loaded is at most 2,250 tokens', () => {
+  // L18: orchestration.md and vertical-execution.md stay always-loaded, trimmed; smaller-start-prompt
+  // S6 (spec 1, 4) keeps only their own law there, 9,000 characters between them.
   const { always } = measureRules(RULES);
-  assert.ok(always.tokens <= 3500, `always-loaded is ${always.tokens} tokens: ${always.files.join(', ')}`);
+  assert.ok(always.tokens <= 2250, `always-loaded is ${always.tokens} tokens: ${always.files.join(', ')}`);
 });
