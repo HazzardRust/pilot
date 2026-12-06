@@ -87,7 +87,7 @@ A run of this directory whose feature PR is open, draft or ready.
 _Avoid_: Active run, live run
 
 **Fix round**:
-The pilot's verdict on a principles review, and the fresh implementer that lands the kept findings on the same branch.
+The pilot's verdict on a principles review, and QA, already the branch's writer, landing the kept findings on it.
 _Avoid_: Rework, follow-up, patch
 
 **Problem**:

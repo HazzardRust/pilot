@@ -411,8 +411,8 @@ test('the loop files keep their headings and carry no retired step', () => {
   // lint: heading exists
   assert.match(skill, /### 1\. Problem and spec, with the user/, 'step 1 builds the spec with the user');
   assert.match(fundamentalist, /## The subtraction pass/, 'subtraction is a pass of its own, before the principles');
-  assert.match(implementer, /## A fix brief/, 'the implementer is the fixer, given a fix brief');
   // lint: forbidden patterns
+  assert.doesNotMatch(implementer, /## A fix brief/, 'smaller-start-prompt S12: QA, not the implementer, fixes the kept findings');
   assert.doesNotMatch(skill, /QA per slice/i, 'QA is no longer a per-slice step');
   assert.doesNotMatch(skill, /gh pr ready/, 'the pilot runs no ready press of its own');
   assert.doesNotMatch(qa, /gh pr ready <n>/, 'the QA agent no longer flips a slice PR');
@@ -985,8 +985,8 @@ test('QA loads `diagnosing-bugs` on demand, not at spawn (independence L8)', () 
 // --- debug-workflow S1 (spec 1, 2; L6, L7, L11): the crew's bug path ---
 
 test('the implementer loads diagnosing-bugs on demand', () => {
-  // The implementer writes every fix, so it loads the bug path on a fix brief and on a
-  // `regression`; most slices fix no bug, so a preload would be paid and never read (L6).
+  // The implementer loads the bug path on a `regression`; most slices fix no bug, so a
+  // preload would be paid and never read (L6).
   const implementer = agentSource('pilot-implementer');
   // lint: the skills field does not preload it
   assert.doesNotMatch(fieldOf(implementer, 'skills'), /diagnosing-bugs/, 'L6: pilot-implementer preloads diagnosing-bugs');
@@ -1282,4 +1282,31 @@ test('the rule budgets the fundamentalist one child', () => {
   const rule = flat(read('rules/orchestration.md'));
   // lint: forbidden pattern
   assert.doesNotMatch(rule, /a fundamentalist none/);
+});
+
+// --- smaller-start-prompt S12 (spec 9, 11, 12; A7): QA makes the review's fixes ---
+
+test('no fix-round implementer', () => {
+  // lint: the kept findings go to QA as a `findings:` message; no implementer is spawned for them
+  const step7 = pilotSection('### 7. Feature-level principles review and fix round, once, AFK');
+  assert.doesNotMatch(step7, /`pilot-implementer`|fix brief/, 'step 7 spawns no implementer for the findings');
+  assert.match(step7, /`findings: <kept rows>`/, 'step 7 sends the kept findings to QA');
+  const coPilot = agentSource('pilot-co-pilot');
+  assert.doesNotMatch(coPilot, /fix brief/, 'the co-pilot writes no fix brief');
+  const send = coPilot.split(/\n(?=- )/).find((item) => item.includes('`findings: <kept rows>`'));
+  assert.ok(send, 'the co-pilot sends the kept findings');
+  assert.match(send, /`SendMessage`/, 'by SendMessage');
+  assert.match(send, /QA/, 'to QA');
+  const implementer = agentSource('pilot-implementer');
+  assert.doesNotMatch(implementer, /^## A fix brief/m, 'the implementer has no fix brief section');
+  assert.doesNotMatch(implementer, /fix brief/, 'nor any mention of one');
+});
+
+test('each QA fix is reviewed once', () => {
+  // lint: QA's fixes name one fresh reviewer per fix and the 150-line limit past which a slice is added (A7)
+  const fixes = flat(agentSection('pilot-qa', 'Fixes'));
+  assert.match(fixes, /one fresh-context reviewer per fix/, 'one fresh reviewer per fix');
+  assert.match(fixes, /150 changed lines or a third file/, 'the 150-line limit');
+  assert.match(fixes, /`findings: <kept rows>`/, 'the kept findings are fixed here');
+  assert.match(fixes, /`fixed <sha7>`/, 'and answered with the tip');
 });

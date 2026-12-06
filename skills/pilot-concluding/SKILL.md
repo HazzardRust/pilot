@@ -33,11 +33,13 @@ no locked decision; within the per-slice diff limit; recorded in the status
 table as added; the Gate 2 walkthrough names it as built. Any kept finding
 that moves a decision (drops or simplifies an `L<n>`, overturns an `A<n>`)
 is a question for the user whatever its cost,
-never dropped for moving one, and the run does not wait on it; the user's answer, once QA is the branch's writer, goes to QA as a user find. A fresh
-`pilot-implementer` fixes the kept ones from a fix brief on `feat/<slug>`;
-verify them against the diff before Gate 2: the user signs the fixed
-feature. QA writes nothing until the pilot runs `pilot land` and sends it
-the fix round's tip SHA, or word that there is none.
+never dropped for moving one, and the run does not wait on it; the user's answer, once QA is the branch's writer, goes to QA as a user find. Send QA,
+already on `feat/<slug>`, the kept rows with `SendMessage` as
+`findings: <kept rows>`, or `findings: none`: from then it is the branch's
+only writer, fixes each with one fresh-context reviewer, and answers
+`fixed <sha7>`; a fix it stops on past 150 changed lines or a third file
+becomes an added slice, as above. Verify the fixes against the diff before
+Gate 2: the user signs the fixed feature.
 
 ### 8. Feature QA and the user's procedure, AFK to start
 
@@ -47,13 +49,13 @@ number and `feat/<slug>`, the artefact's spec with each behaviour's evidence,
 the slice files' paths, the environment decision from step 3, where the
 environment file and any seed scaffolding live, any seed data and logins that
 already exist, every surface the feature changed, the commit trailer, and the
-standing instruction that it is read-only until the pilot sends the fix
-round's tip.
+standing instruction that it is read-only until the pilot sends step 7's
+`findings:`.
 
 Until then it reports what it finds, and a bug in those reports is
-the pilot's to route: into the step 7 fix brief if that implementer has not
-been spawned yet, otherwise back to the QA agent once it is the writer. When
-the tip arrives it re-probes what the fix round touched and, unless the plan has
+the pilot's to judge with step 7's findings: a kept one goes back in
+`findings:`, or as a hand-back once QA is the writer. Once its fixes are
+pushed it re-probes what they touched and, unless the plan has
 `surface: false`, posts the **procedure** (kind `walkthrough`),
 a look for taste at what QA left running, GUI first, then plot, CLI, binary,
 notebook; else its checks table rides in the gate2. From then on it reads the user's replies
@@ -74,7 +76,7 @@ Sign off on its walkthrough is not the feature's Gate 2; QA closes that thread a
 edits its QA comment. On QA's `signed <id>`, or your own gate2's press, the deck lands it and
 the press frees the lane: its line wakes you with what the deck took in place, and you run no `pilot landing`.
 On `landed` its `report due` line asks for your `Findings:` (Ending a run).
-A `NOT landed: built on feat/<N>` waits for N's lander while N's gate2 is pressed; for a dropped N it is a fix brief reverting N's commits on `feat/<slug>`, `deck_status` `base: pilot` alone (the deck retargets the PR), then a fresh gate2; a moved N is a plain `git merge`.
+A `NOT landed: built on feat/<N>` waits for N's lander while N's gate2 is pressed; for a dropped N it is an added slice reverting N's commits on `feat/<slug>`, `deck_status` `base: pilot` alone (the deck retargets the PR), then a fresh gate2; a moved N is a plain `git merge`.
 Every press, a clean one too, and every `NOT landed` but that get one `pilot-lander` whose brief is the gate2 id: it resolves
 with `resolving-merge-conflicts`, says `Land again` and the deck lands, then prunes and hands you one line; its
 trade-off is one question from you. A `lander due` line asks for that spawn; with no room in `pilot budget`, spawn
