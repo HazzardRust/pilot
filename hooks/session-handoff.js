@@ -50,7 +50,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 const deck = require('./lib/deck.js');
-const { whileRefused } = require('./lib/deck-wait.js');
+const { whileRefused, START_WAIT_MS } = require('./lib/deck-wait.js');
 const { step } = require('./lib/wrapper-log.js');
 
 /** handoff-books L4: the audit record, an ES module, reached from this CommonJS hook by `import()`. */
@@ -538,12 +538,18 @@ async function run(input) {
   const cwd = input && input.cwd;
   if (typeof cwd !== 'string' || cwd === '') return null;
 
+  // The two ES modules a pickup reads after the deck answers, loaded during the start wait: loaded cold after a
+  // late answer they ran ~300-450 ms past the lane deadline (pins-remeasured S2). `import()` caches by URL, so a
+  // load that fails here fails again where it is used, and is logged there.
+  [AUDIT_URL, RUN_CLAIM_URL].forEach(function (url) { import(url).catch(function () {}); });
+
   let read;
   try {
     // The start races the deck's own start: a refused read waits for it, up to 3 s (session-start-deck-wait).
+    // ...and never past the lane deadline (pins-remeasured L4), whichever comes first.
     const answered = await whileRefused(function () {
       return deck.tool('deck_read', { open: true, limit: MAX_ITEMS, messages: 'all' });
-    });
+    }, { boundMs: Math.max(0, Math.min(START_WAIT_MS, deck.timeLeft())) });
     read = answered.value;
     if (answered.waitedMs > 0) deck.log('lane: deck answered after ' + answered.waitedMs + ' ms');
   } catch (err) {
@@ -679,7 +685,15 @@ function deliver(result, write) {
   });
 }
 
+/**
+ * The lane deadline (pins-remeasured L4, ADR NNNN), in ms from process start: the host stops this hook
+ * at 5 s (`hooks.json`), so past 4.5 s no deck call waits and the lane delivers what it has.
+ */
+const LANE_DEADLINE_MS = 4500;
+
 function main() {
+  // performance.now() counts from process start, so this is the moment itself, not 4.5 s from here.
+  deck.setDeadline(LANE_DEADLINE_MS);
   let emitted = false;
   let raw = '';
 
@@ -724,6 +738,7 @@ module.exports = {
   HANDOFF_KIND: HANDOFF_KIND,
   MAX_ITEMS: MAX_ITEMS,
   AUDIT_DUE: AUDIT_DUE,
+  LANE_DEADLINE_MS: LANE_DEADLINE_MS,
 };
 
 if (require.main === module) main();
