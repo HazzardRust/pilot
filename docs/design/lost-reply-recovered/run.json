@@ -1,0 +1,184 @@
+{
+  "slug": "lost-reply-recovered",
+  "feature": "lost reply recovered",
+  "ticket": "itm_c15c1d0a5c23",
+  "branch": "feat/lost-reply-recovered",
+  "base": "hazzardrust-pilot",
+  "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-lost-reply-recovered",
+  "artefact": "docs/design/lost-reply-recovered/architecture.md",
+  "slices": [
+    {
+      "slice": "S1",
+      "state": "planned"
+    },
+    {
+      "slice": "S2",
+      "state": "planned",
+      "after": [
+        "S1"
+      ]
+    },
+    {
+      "slice": "S3",
+      "state": "planned",
+      "after": [
+        "S1",
+        "S2"
+      ]
+    },
+    {
+      "slice": "lost reply recovered",
+      "state": "implementing"
+    }
+  ],
+  "findings": [],
+  "next": "base merge into feat/lost-reply-recovered running; then spawn S1 implementer",
+  "updatedAt": "2026-12-06T05:05:45.537Z",
+  "friction": [
+    {
+      "kind": "drain",
+      "what": "problem analyst spawned, stopped, then respawned as the user's report flipped twice in 4 minutes",
+      "size": 6000
+    },
+    {
+      "kind": "drain",
+      "what": "deck refused the discussion question twice (no Research line, recommended not an option); no plain thread kind exists",
+      "size": 2000
+    },
+    {
+      "kind": "drain",
+      "what": "user's Teach me press with typed words asking for thoughts: answered in thread, then 'dont teach me' arrived; two replies on one thread",
+      "size": 1500
+    },
+    {
+      "kind": "drain",
+      "what": "deck_status next refused twice for passing 400 characters",
+      "size": 1200
+    },
+    {
+      "agent": "architect",
+      "what": "shared checkout 152 commits behind; first grep there named wrong files",
+      "evidence": "idle-nag owner grep hit deck/lane-ticket.mjs via brief, real code server-wait.mjs"
+    },
+    {
+      "agent": "architect",
+      "what": "static recount misleads; needed time-up cut at deliveredAt+5min",
+      "evidence": "first recount 0 flips: later qa messages hours on"
+    },
+    {
+      "agent": "architect",
+      "what": "bash quoting of regex in heredoc/sed cost 2 retries",
+      "evidence": "recount.mjs SyntaxError on replace(/\\\\/g)"
+    },
+    {
+      "kind": "drain",
+      "what": "opportunity analyst's reply refused on a pilot-owned thread; pilot reposted its full text (ticket itm_0002c3daa4b7 made)",
+      "size": 2500
+    },
+    {
+      "kind": "drain",
+      "what": "pilot wait exited 4 times in one session on chat and thread replies, each a read plus restart",
+      "size": 2000
+    },
+    {
+      "kind": "drain",
+      "what": "ticket post refused once: evidence italics must sit on the number's own line",
+      "size": 1200
+    },
+    {
+      "kind": "drain",
+      "what": "QA-env standing question not in the record; found missing only by reading the artefact's locked section",
+      "size": 6000
+    },
+    {
+      "kind": "drain",
+      "what": "opportunity analyst's reply refused again on pilot-owned thread itm_2662f6d8428f; pilot reposted its usage table in full",
+      "size": 1500
+    },
+    {
+      "agent": "problem-analyst",
+      "what": "testUtils LANE_REPO not exported; 1 failed run",
+      "evidence": "does not provide an export named 'LANE_REPO'"
+    },
+    {
+      "agent": "problem-analyst",
+      "what": "an untaken ticket counts as in hand; first fixture passed by mistake, 2 probe runs",
+      "evidence": "probe printed 'behind false ... inHand Queued'; fixture needed takeTicket"
+    },
+    {
+      "agent": "problem-analyst",
+      "what": "pilot worktrees remove keeps a tree with an untracked file; 1 extra round",
+      "evidence": "kept dirty"
+    },
+    {
+      "agent": "problem-analyst",
+      "what": "no queueView entry point over a seeded store; a unit fixture stood in for the real store",
+      "evidence": "readDeck reads only the configured store dir"
+    },
+    {
+      "agent": "opportunity-analyst",
+      "what": "run.json has no timings; every time and usage figure came from 1746 transcripts",
+      "evidence": "finishedAt in 12 of 185 records"
+    },
+    {
+      "agent": "opportunity-analyst",
+      "what": "deck refuses replies on pilot-owned threads; relayed through the pilot three times",
+      "evidence": "itm_2662f6d8428f, itm_cf5590d39b6f: 'owned by pilot; send your point to pilot'"
+    },
+    {
+      "agent": "opportunity-analyst",
+      "what": "ticket post refused once until evidence sat on the number's line",
+      "evidence": "deck refusal on itm_b98a10613bb3's first post"
+    },
+    {
+      "agent": "opportunity-analyst",
+      "what": "pilot wait calls moved to the background three times",
+      "evidence": "its report"
+    },
+    {
+      "kind": "drain",
+      "what": "pilot wait exited 8 times this session on replies, each a read plus restart; hook notices repeated stale 'still unanswered' lines for closed threads",
+      "size": 4000
+    },
+    {
+      "kind": "drain",
+      "what": "three analyst texts reposted in full by the pilot on pilot-owned threads",
+      "size": 5000
+    },
+    {
+      "kind": "drain",
+      "what": "session reached the hand-off mark in ~40 minutes with no slice built: start-of-session context plus relays",
+      "size": 30000
+    },
+    {
+      "agent": "architect",
+      "what": "pilot test needs npm ci in a fresh worktree; full selection takes 12-18 min per run",
+      "evidence": "first run red: node_modules missing"
+    },
+    {
+      "agent": "architect",
+      "what": "gate1's test-run check comes after its body check, costing a 12-min rerun after posting",
+      "evidence": "gate1 refused twice"
+    },
+    {
+      "agent": "architect",
+      "what": "static recount misled until cut at deliveredAt + 5 min",
+      "evidence": "0 flips shown"
+    },
+    {
+      "kind": "drain",
+      "what": "session-start deck reads: 7 full ticket threads incl. 4 merged-ticket bodies on the planning ticket",
+      "size": 25000
+    },
+    {
+      "agent": "pilot-lander",
+      "what": "deck_status finished refused for missing principles on a short-path run; pilot had to resend",
+      "evidence": "\"closing report posted\" needs principles: {ran: true, at, report} or {ran: false, why}"
+    },
+    {
+      "kind": "drain",
+      "what": "idle nag fired on co-pilot grant seconds after it, from a stale crew-seen time",
+      "size": 2000
+    }
+  ]
+}
