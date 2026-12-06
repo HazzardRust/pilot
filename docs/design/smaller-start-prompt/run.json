@@ -9,7 +9,7 @@
   "slices": [
     {
       "slice": "S1",
-      "state": "implementing",
+      "state": "pushed e02d6ce",
       "branch": "slice/smaller-start-prompt-s1",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-smaller-start-prompt-s1"
     },
@@ -44,7 +44,7 @@
     },
     {
       "slice": "S6",
-      "state": "implementing",
+      "state": "pushed b874e3e",
       "branch": "slice/smaller-start-prompt-s6",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-smaller-start-prompt-s6"
     },
@@ -74,7 +74,7 @@
     },
     {
       "slice": "S10",
-      "state": "pushed a4f68e8",
+      "state": "integrated",
       "branch": "slice/smaller-start-prompt-s10",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-smaller-start-prompt-s10"
     },
@@ -115,8 +115,8 @@
       "state": "implementing"
     }
   ],
-  "next": "co-pilot: integrate S10 (a4f68e8); S1, S6, S8 implementing",
-  "updatedAt": "2026-12-06T09:37:59.401Z",
+  "next": "co-pilot: S6 integrating; then integrate S1 (e02d6ce); S8 implementing",
+  "updatedAt": "2026-12-06T09:43:53.478Z",
   "friction": [
     {
       "agent": "architect",
@@ -167,9 +167,50 @@
       "agent": "pilot:pilot-implementer",
       "what": "fact sheet claimed gate-workflow.test.mjs evaluator already had startsWith; it did not",
       "evidence": "S10 implementer report: added startsWith to the evaluator"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "pilot worktrees add --run exited 1 ('found 3 new trees, not one') under concurrent lane creation; S6 tree untagged",
+      "evidence": "S6 implementer report"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "install.test.mjs hasHistory() relies on commits 46bd9b7, 7df34ba, 492fc62b absent from this clone, so ~10 install tests skip silently locally",
+      "evidence": "git cat-file -t 46bd9b7: Not a valid object name (S6 report)"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "pilot worktrees add exited 1 under concurrent lane creation ('found 2 new trees, not one'); S1 tree untagged",
+      "evidence": "S1 implementer report"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "measured agent list 15,851 chars vs transcript ~16.5k: the Interface format differs from the harness's real listing; QA's transcript must settle it",
+      "evidence": "S1 report; architecture section 3 gives 16,569"
     }
   ],
   "trailers": {
+    "S1": {
+      "at": "e02d6ced",
+      "lines": [
+        "Reviewed-by: pilot:security-reviewer: approve",
+        "Reviewed-by: pilot:typescript-reviewer: approve",
+        "Evidence: B1 test: `the start is three numbers` was red with ERR_MODULE_NOT_FOUND for `scripts/measure-start.mjs`, then green. The tmp root reads `{pilot:12, rules:7, agentList:38, total:57}`.",
+        "Evidence: B2 test: with the pilot pin lowered by 1 it was red (`pilot is 41712 chars, over its pin 41711`). Restored to 41712 it is green, and a copy padded past the pin reads pin+1.",
+        "Evidence: B3 test: `moved text is still pinned` was red before the move, because the heading was still in pilot.md. It is green after: the section is read from the skill, and pilot.md has exactly 1 pointer line. The diff of the moved lines 613-642 against the skill body is empty.",
+        "Evidence: B3 test: a `sectionOf` fixture test (fenced heading, same-level stop, non-pilot skill excluded, throw) was red on the fenced-heading case before the review fix and green after.",
+        "Evidence: B4 run: `node scripts/measure-start.mjs` measured before the move pilot 43560, rules 13977, agent list 15851, total 73388. After the move: pilot 41712, rules 13977, agent list 15851, total 71540."
+      ]
+    },
+    "S6": {
+      "at": "b874e3e7d10cb85645cd79aebf6decf16fc1f02e",
+      "lines": [
+        "Reviewed-by: pilot:security-reviewer: approve",
+        "Evidence: B1 test: the `measureRules` always-loaded figure was 3,498 tokens; the new pin `always-loaded is at most 2,250 tokens` was red at 3,498 and is green at 1,938 (`node scripts/measure-rules.mjs` before and after).",
+        "Evidence: B2 test: `an old copy of either always-loaded rule still updates` was red before the trim (`updated` was `[]`, expected `['orchestration.md','vertical-execution.md']`). After the trim it is green and `differing` is `[]`.",
+        "Evidence: B3 read: the removal table in the S6 report (each removed paragraph and where it still lives)."
+      ]
+    },
     "S10": {
       "at": "a4f68e8faf9a53165e81d8ef0961c0edfc52a287",
       "lines": [
@@ -187,6 +228,51 @@
       "exit": 0,
       "minutes": 0.74,
       "at": "2026-12-06T09:36:23.351Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/smaller-start-prompt-s6",
+      "sha": "ae96331a2dd593e77432bf76d643dab36a8a88ca",
+      "scope": "selected 55 of 759 test files since d732f62",
+      "exit": 0,
+      "minutes": 1.03,
+      "at": "2026-12-06T09:39:34.081Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/smaller-start-prompt-s1",
+      "sha": "d732f62fcf079ec56b068a41ec7d78e5a6226888",
+      "scope": "selected 97 of 760 test files since d732f62",
+      "exit": 0,
+      "minutes": 1.16,
+      "at": "2026-12-06T09:39:49.839Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/smaller-start-prompt-s6",
+      "sha": "b874e3e7d10cb85645cd79aebf6decf16fc1f02e",
+      "scope": "selected 55 of 759 test files since d732f62",
+      "exit": 0,
+      "minutes": 0.82,
+      "at": "2026-12-06T09:40:59.247Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/smaller-start-prompt-s8",
+      "sha": "5ea206e231232eb8d879257910c077d7d53e4e9f",
+      "scope": "selected 113 of 760 test files since d732f62; deferred: selection is 55335 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 1.31,
+      "at": "2026-12-06T09:42:06.893Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/smaller-start-prompt-s1",
+      "sha": "375738b81a7cd17a420f283322aafa8be89cfd5c",
+      "scope": "selected 97 of 760 test files since d732f62",
+      "exit": 0,
+      "minutes": 1.21,
+      "at": "2026-12-06T09:43:01.352Z"
     }
   ]
 }
