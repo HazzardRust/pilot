@@ -100,7 +100,19 @@ test('a qa agent is shown the reply its wait took', async (t) => {
   assert.ok(open !== -1 && close > open, context);
   assert.equal(context.slice(open + FENCE_OPEN.length, close).trim(), 'rename it to file');
   assert.ok(context.includes(item.id), 'the heading names the thread');
+  assert.ok(context.includes('"Try it"'), 'the notice names the thread by its title');
   assert.equal(typeof said.systemMessage, 'string');
+});
+
+test("a second agent of the same kind is not told the reply is its own", async (t) => {
+  const { repo } = await scratch(t);
+  await takenReply(repo, QA, 'for whoever owns the thread');
+
+  const said = await lane.run(payload(repo, QA, 'agent-qa-2'));
+
+  assert.ok(said, 'a qa agent that did not hold the wait is shown it too');
+  assert.ok(said.additionalContext.includes('only if the thread is yours'), said.additionalContext);
+  assert.ok(!said.additionalContext.includes('a wait of yours took'), 'the notice does not claim the wait as the reader own');
 });
 
 test('a reply cannot close its own fence, and a long one is clipped', async (t) => {
@@ -192,4 +204,50 @@ test('the 4679 replay', async (t) => {
   storeReplies(item.id, [FIND_1, HEARD, FIND_2, BUILT, ...LATER]);
   const handedAt = Date.parse(FIND_2.deliveredAt);
   assert.deepEqual(fallbackDue(repo, handedAt + 60 * 60_000, () => 0).overdue, []);
+});
+
+/** Merges `patch` into one stored thread, as the store would hold it after the change. */
+function storeItem(id, patch) {
+  const file = storeFile();
+  const stored = JSON.parse(fs.readFileSync(file, 'utf8'));
+  Object.assign(stored.items.find((item) => item.id === id), patch);
+  fs.writeFileSync(file, JSON.stringify(stored));
+}
+
+test('an unanswered qa reply on a resolved thread is not recalled', async (t) => {
+  const { repo } = await scratch(t);
+  const item = await takenReply(repo, QA, 'said, then the thread closed');
+  storeItem(item.id, { resolvedAt: new Date().toISOString() });
+  assert.equal(await lane.run(payload(repo)), null);
+});
+
+test('a thread whose owner moved away from qa is not recalled', async (t) => {
+  const { repo } = await scratch(t);
+  const item = await takenReply(repo, QA, 'handed to qa before the thread changed hands');
+  storeItem(item.id, { owner: 'architect' });
+  assert.equal(await lane.run(payload(repo)), null);
+});
+
+test("the deck's own sequenced line is never quoted as a reply", async (t) => {
+  const { repo } = await scratch(t);
+  const item = postItem({ kind: 'walkthrough', title: 'Walk it', body: 'Step one.', repo, author: QA });
+  const deckLine = { from: 'deck', author: 'deck', text: 'landing line from the deck', repliedAt: at('02:50:00.000'), seq: 4680 };
+  storeReplies(item.id, [FIND_2, deckLine]);
+
+  const said = await lane.run(payload(repo));
+
+  assert.ok(said, 'the user reply before it is still recalled');
+  assert.ok(said.additionalContext.includes(FIND_2.text));
+  assert.ok(!said.additionalContext.includes(deckLine.text), said.additionalContext);
+});
+
+test('a deck that does not answer gives null', async (t) => {
+  const { repo } = await scratch(t);
+  await takenReply(repo, QA, 'unreachable');
+  const probe = http.createServer();
+  await new Promise((resolve) => probe.listen(0, '127.0.0.1', resolve));
+  const port = probe.address().port;
+  await new Promise((resolve) => probe.close(resolve));
+  process.env.PILOT_DECK_PORT = String(port);
+  assert.equal(await lane.run(payload(repo)), null);
 });

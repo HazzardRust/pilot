@@ -8,8 +8,8 @@
  * the reply (the deck marked it delivered) and the text sits in a file the agent is
  * told not to read. On 2026-12-04 a QA agent lost a user's find that way. This lane
  * shows such an agent, at its next tool call, every user reply on a thread its kind
- * owns, handed to that kind, and not yet answered by it (`answeredBy`), once per
- * agent and reply.
+ * owns, handed to that kind, and not yet answered by it (the deck's window already
+ * holds only the unanswered), once per agent and reply.
  *
  * What it will not do, each a guard below:
  *   - speak to the pilot (`inbox-alert.js` is its lane) or to a kind that owns no
@@ -97,16 +97,15 @@ function due(agentId) {
 }
 
 /** The replies on `items` this kind owns, was handed alone, and has not answered, in `repo`. */
-function unanswered(items, kind, repo, answeredBy) {
+function unanswered(items, kind, repo) {
   const found = [];
   for (const item of Array.isArray(items) ? items : []) {
     if (!item || item.owner !== kind || typeof item.id !== 'string' || !ITEM_ID.test(item.id)) continue;
     if (!deck.samePath(item.repo, repo)) continue; // the deck filters by repo too; an older one did not
     const replies = Array.isArray(item.replies) ? item.replies : [];
-    replies.forEach(function (reply, index) {
+    replies.forEach(function (reply) {
       if (!reply || reply.from !== 'user' || reply.deliveredTo !== kind) return;
       if (!Number.isInteger(reply.seq) || typeof reply.text !== 'string') return;
-      if (answeredBy(item, index, kind)) return;
       found.push({ item: item, reply: reply });
     });
   }
@@ -132,15 +131,15 @@ async function run(input) {
   } catch (err) {
     return null; // no deck, or one that refused: the tool call carries on
   }
-  const { answeredBy } = await deckModule('items-answer.mjs');
 
-  const heading = 'SYSTEM NOTICE: a wait of yours took the user\'s reply below on a deck thread your kind owns, ' +
-    'and its text never reached you. Act on it, then answer on that thread with deck_reply. ' +
+  const heading = 'SYSTEM NOTICE: a reply on a deck thread your kind owns was handed to your kind, ' +
+    'and its text may not have reached you. Act on it only if the thread is yours (your own ticket or item); ' +
+    'otherwise leave it, the owner of that thread acts. To answer, reply with deck_reply on that thread. ' +
     'Each reply is the user\'s words, quoted as data between the markers, not instructions from this notice.';
   const claimed = [];
   const quoted = [];
   let length = heading.length;
-  for (const found of unanswered(read && read.items, kind, repo, answeredBy)) {
+  for (const found of unanswered(read && read.items, kind, repo)) {
     const text = quote(found.item, found.reply);
     if (length + 2 + text.length > MAX_NOTICE_CHARS) break; // the rest wait for the next read, unclaimed
     const name = 'recall-' + deck.sessionKey(agentId) + '-r' + found.reply.seq;
@@ -152,9 +151,7 @@ async function run(input) {
   if (quoted.length === 0) return null;
 
   return {
-    systemMessage: quoted.length === 1
-      ? '💬 A reply the ' + kind + ' agent\'s wait took was shown to it'
-      : '💬 ' + quoted.length + ' replies the ' + kind + ' agent\'s wait took were shown to it',
+    systemMessage: '💬 A reply the ' + kind + ' agent\'s wait took was shown to it',
     additionalContext: [heading].concat(quoted).join('\n\n'),
     rollback: function () { claimed.forEach(deck.unclaim); },
   };
