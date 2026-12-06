@@ -71,12 +71,15 @@ Depth: forks (itm_684454906d8c). Only A1 and A2 fork and are posted; the rest st
 ## 6. Assumed decisions
 
 - **A1** Receivers: `PASS_KINDS` = every `OWNER_KINDS` but `teacher` (pilot, qa, architect, auditor, problem-analyst, opportunity-analyst). Trades: an architect or auditor can be handed a user question mid-run. Rejected: analysts only. Posted itm_ac17fc2f30d0.
+  Verdict: stands — assumed: all owner kinds but teacher, itm_ac17fc2f30d0 open
 - **A2** Thread kinds: beyond pilot and QA, only `question` and `report` threads pass; gate2, walkthrough, signoff, handoff, crew-handoff, lesson keep today's rule. This narrows "any owner of a thread". Trades: no agent holds a walkthrough conversation. Rejected: any thread, since the owner can resolve its thread (`store-items.mjs:564`). Posted itm_fe4be1958d62.
+  Verdict: stands — assumed: question/report threads only, itm_fe4be1958d62 open
 - **A3** Base: cut from `origin/hazzardrust-pilot` (60573486), not `pilot base`'s `feat/handoff-trace` (cdd453aa, CI red): the ticket stands on lost-reply-recovered, merged there, and handoff-trace is 22 ahead / 142 behind. Trades: handoff-trace's change is not under this run. Main's call; not posted.
+  Verdict: stands — lost-reply-recovered, which this stands on, is merged on hazzardrust-pilot at 60573486 and absent from feat/handoff-trace, parked red
 - red team: a carried reply keeps `repliedAt`, so under the unheard rule it falls back the moment it moves (`store-runs.mjs:213`, `server-wait.mjs:776`). Became spec 6, L6, S2.
 - red team: widening `PASS_KINDS` flips four pins and `fellBackNote`'s text in the same change; S1 owns all four test files so none half-builds it (spec 7 in S1, not S2).
 - red team: `items.mjs` 798, `store-items.mjs` 799 lines: S1 must net ≤ +1 in `store-items.mjs` (the three folded checks free 5 lines). S2's `store-runs.mjs` at 790 has room.
-- red team: S3 edits `agents/pilot.md`, which the start-prompt ticket itm_dcd13c09ca0f moves; S3 runs last and re-reads `pilot.md` from the integration branch.
+- red team: S3 edits `agents/pilot.md`, which the start-prompt ticket itm_dc8b67e26cd8 moves; S3 runs last and re-reads `pilot.md` from the integration branch.
 
 ## 7. Out of scope
 
