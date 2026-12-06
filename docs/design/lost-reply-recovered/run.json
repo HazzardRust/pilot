@@ -42,140 +42,39 @@
     },
     {
       "slice": "lost reply recovered",
-      "state": "fixing: pushed 92ea19d on slice/lost-reply-recovered-fix"
+      "state": "gate2 itm_2e68b91817ee posted at a5117af (trial clean, checks green); waits on Sign off"
     },
     {
       "slice": "S4",
-      "state": "pushed 92ea19d (added: principles-round fixes)",
+      "state": "integrated",
       "after": [
         "S3"
       ],
       "branch": "slice/lost-reply-recovered-fix",
-      "worktree": "C:/Users/jrylk/Projects/pilot-lost-reply-recovered-fix"
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-lost-reply-recovered-fix"
     }
   ],
   "findings": [
     {
-      "source": "fundamentalist",
+      "source": "qa",
       "decision": "kept",
-      "what": "F1 simplify — delete the lane's answeredBy re-check",
-      "fixed": "92ea19db"
-    },
-    {
-      "source": "fundamentalist",
-      "decision": "kept",
-      "what": "F2 needed-with-fix — heading reworded: act only if the thread is yours; same-kind test",
-      "fixed": "92ea19db"
-    },
-    {
-      "source": "fundamentalist",
-      "decision": "kept",
-      "what": "F3 — S3's Interface line gains rollback",
-      "fixed": "92ea19db"
-    },
-    {
-      "source": "fundamentalist",
-      "decision": "kept",
-      "what": "F4 — ADR NNNN path and paths list",
-      "fixed": "92ea19db"
-    },
-    {
-      "source": "fundamentalist",
-      "decision": "kept",
-      "what": "F5 — 'hand-off' becomes 'delivery'",
-      "fixed": "92ea19db"
-    },
-    {
-      "source": "fundamentalist",
-      "decision": "kept",
-      "what": "F6 — resolved-thread test",
-      "fixed": "92ea19db"
-    },
-    {
-      "source": "fundamentalist",
-      "decision": "kept",
-      "what": "F7 — owner-moved and deck-line tests",
-      "fixed": "92ea19db"
-    },
-    {
-      "source": "fundamentalist",
-      "decision": "kept",
-      "what": "F8 — title asserted in the heading",
-      "fixed": "92ea19db"
-    },
-    {
-      "source": "fundamentalist",
-      "decision": "kept",
-      "what": "F9 — deck not answering -> null test",
-      "fixed": "92ea19db"
-    },
-    {
-      "source": "fundamentalist",
-      "decision": "kept",
-      "what": "F10 — two superseded gate.mjs dated lines deleted",
-      "fixed": "92ea19db"
-    },
-    {
-      "source": "fundamentalist",
-      "decision": "kept",
-      "what": "N4 — plural systemMessage branch dropped",
-      "fixed": "92ea19db"
+      "what": "QA-2 PR #216 body's 2-of-32 claim — replaced with the dated snapshot and 29 of 201 (a PR body edit, no commit)",
+      "notFixed": "QA edited the body at ~09:23 but it reads 2 of 32 again at 09:31:58: the deck regenerates the body from architecture.md §2, the signed spec, whose figures are dated 2026-12-05 and true for that date; the ADR carries the dated 29-of-201 snapshot. A docs commit would cost a CI run and a fresh gate2 for a dated figure"
     },
     {
       "source": "qa",
-      "decision": "kept",
-      "what": "QA-1 — the ADR's recount is a dated snapshot with the archive-inclusive figure",
-      "fixed": "92ea19db"
-    },
-    {
-      "source": "qa",
-      "decision": "kept",
-      "what": "QA-2 PR #216 body's 2-of-32 claim — replaced with the dated snapshot and 29 of 201 (a PR body edit, no commit)"
-    },
-    {
-      "source": "reviewer",
       "decision": "dropped",
-      "what": "FIX-R2 MEDIUM no hook-level test that an answered reply is not recalled — the lane reads window.kept, and read-window's 'an answered reply is not kept' pins it"
+      "what": "QA-3 architecture.md §2 still quotes 32/14/12 — the signed spec's evidence, dated 2026-12-05; the ADR holds the later dated recount"
+    },
+    {
+      "source": "qa",
+      "decision": "dropped",
+      "what": "QA-4 ADR code block deck.json delivered 31 vs table 37 — two reads at different times, each dated; the table is the cited figure"
     }
   ],
-  "next": "integrate S4 (principles-round fixes, 92ea19db), checks, then send QA the tip",
-  "updatedAt": "2026-12-06T09:03:28.394Z",
+  "next": "gate2 itm_2e68b91817ee posted by QA at a5117af7, surface false; waits on the user's Sign off, then the deck lands and main spawns the lander; QA worktree C:/Users/jrylk/Projects/pilot-qa-lost-reply-recovered left for teardown",
+  "updatedAt": "2026-12-06T09:32:49.718Z",
   "friction": [
-    {
-      "agent": "architect",
-      "what": "shared checkout 152 commits behind; first grep there named wrong files",
-      "evidence": "idle-nag owner grep hit deck/lane-ticket.mjs via brief, real code server-wait.mjs"
-    },
-    {
-      "agent": "architect",
-      "what": "static recount misleads; needed time-up cut at deliveredAt+5min",
-      "evidence": "first recount 0 flips: later qa messages hours on"
-    },
-    {
-      "agent": "architect",
-      "what": "bash quoting of regex in heredoc/sed cost 2 retries",
-      "evidence": "recount.mjs SyntaxError on replace(/\\\\/g)"
-    },
-    {
-      "kind": "drain",
-      "what": "opportunity analyst's reply refused on a pilot-owned thread; pilot reposted its full text (ticket itm_0002c3daa4b7 made)",
-      "size": 2500
-    },
-    {
-      "kind": "drain",
-      "what": "pilot wait exited 4 times in one session on chat and thread replies, each a read plus restart",
-      "size": 2000
-    },
-    {
-      "kind": "drain",
-      "what": "ticket post refused once: evidence italics must sit on the number's own line",
-      "size": 1200
-    },
-    {
-      "kind": "drain",
-      "what": "QA-env standing question not in the record; found missing only by reading the artefact's locked section",
-      "size": 6000
-    },
     {
       "kind": "drain",
       "what": "opportunity analyst's reply refused again on pilot-owned thread itm_2662f6d8428f; pilot reposted its usage table in full",
@@ -346,6 +245,43 @@
       "agent": "pilot:pilot-co-pilot",
       "what": "deck_status trailers take only S<n> keys, so a fix-round branch's Reviewed-by and Fixes rows have no record key",
       "evidence": "trailers.fix is not a slice key, S<n>"
+    },
+    {
+      "agent": "pilot:pilot-co-pilot",
+      "what": "pilot integrate refuses a fix-round branch with 'no run record row names it', so the fix round needs an added S<n> row before it integrates",
+      "evidence": "NOT integrated slice/lost-reply-recovered-fix: no run record row names it",
+      "size": 1
+    },
+    {
+      "agent": "pilot:pilot-co-pilot",
+      "what": "a co-pilot run of 3 slices reached the 225k advisory before QA's finishing step, mostly on 2-minute wait-for rounds over 12-20 minute integrates and CI checks",
+      "evidence": "about 60 wait-for calls across 6 integrates and 4 checks"
+    },
+    {
+      "agent": "pilot:pilot-qa",
+      "what": "pilot test piped through tail showed no output for 10 min, so wait-for --match . could not track it",
+      "evidence": "three 2-min wait-for timeouts before the 10.31-min run finished"
+    },
+    {
+      "agent": "pilot:pilot-qa",
+      "what": "deck_post gate2 rejected pr \"216\" and a checks table only in comment",
+      "evidence": "\"pr must be a PR url, #n or feat/<slug>\"; \"a gate2 with no walkthrough carries the checks table\""
+    },
+    {
+      "agent": "pilot:pilot-qa",
+      "what": "gh pr edit from the scratchpad failed outside a checkout",
+      "evidence": "\"not a git repository\""
+    },
+    {
+      "agent": "pilot:pilot-co-pilot",
+      "what": "QA's PR-body edit (QA-2) was overwritten by the deck regenerating #216's body from architecture.md when the gate2 posted; QA reported it done",
+      "evidence": "body has 0 '29 of 201' at 09:31:58 updatedAt; scratchpad pr216-body.md has it",
+      "size": 1
+    },
+    {
+      "agent": "pilot:pilot-co-pilot",
+      "what": "TaskOutput not in the co-pilot's loaded tools, so waits on a child ran as 2-min wait-for ticks on a never-file",
+      "evidence": "No such tool available: TaskOutput"
     }
   ],
   "trailers": {
@@ -521,6 +457,24 @@
       "exit": 0,
       "minutes": 15.41,
       "at": "2026-12-06T08:27:21.233Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/lost-reply-recovered",
+      "sha": "8605eeb66a4775272c1441cf6a089311a174d7c5",
+      "scope": "full suite: scripts/gate.mjs changed",
+      "exit": 0,
+      "minutes": 9.79,
+      "at": "2026-12-06T09:13:24.771Z"
+    },
+    {
+      "where": "qa",
+      "branch": "qa/lost-reply-recovered",
+      "sha": "a5117af7a6accfbb0f9eba02da4679b1ec18e0de",
+      "scope": "full suite: docs/design/lost-reply-recovered/recount.mjs reaches no test",
+      "exit": 0,
+      "minutes": 10.31,
+      "at": "2026-12-06T09:30:56.382Z"
     }
   ]
 }
