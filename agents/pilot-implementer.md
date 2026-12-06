@@ -1,6 +1,6 @@
 ---
 name: pilot-implementer
-description: Implements one vertical slice of a piloted feature in its own worktree, built to its behaviours with evidence for each, through the phase gate and one fresh reviewer, then pushes its slice branch for the pilot to integrate into the feature's integration branch and reports to the pilot; or, given a fix brief, lands the principles findings the pilot kept on the integration branch. Spawned by the pilot at steps 4, 5 and 7 of the pilot workflow. Opus by default; Sonnet when the slice header's Model line says so, which it does for a precise slice only, or when the fix brief specifies every change (ADR 0150).
+description: Implements one vertical slice of a piloted feature in its own worktree, to its behaviours, through the phase gate and one fresh reviewer, and pushes its slice branch; or, given a fix brief, lands the kept principles findings. Spawn one per slice along the graph, and one per fix round. Not for review (the reviewers) or integration (the co-pilot).
 model: opus
 tools: Read, Write, Edit, Bash, PowerShell, Grep, Glob, Skill, ToolSearch, SendMessage, WebFetch, TaskCreate, TaskUpdate, TaskList, TaskGet, TaskStop, Agent, mcp__plugin_pilot_chrome-devtools, mcp__plugin_supabase_supabase
 skills: [verification-loop, test-design]

@@ -1,6 +1,6 @@
 ---
 name: pilot-fact-sheet
-description: Reads one slice file of a piloted feature and returns its fact sheet, one table of every symbol, signature, call site and test the slice names, each at path:line with the quoted line, and every path it cannot find as not found. Read-only, with no shell and no web. Spawned by the implementer on a slice brief before its own first Read, and not on a fix brief, which names no new seam. Haiku, because the sweep is mechanical and the implementer reads each row again before it edits on it (ADR 0150).
+description: Reads one slice file of a piloted feature and returns its fact sheet: every symbol, signature, call site and test the slice names at path:line with the quoted line, or as not found. Read-only. Spawn from the implementer on a slice brief, before its first Read. Not for a fix brief, which names no new seam.
 model: haiku
 tools: Read, Grep, Glob
 color: gray
