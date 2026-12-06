@@ -283,9 +283,11 @@ export function resume({ cwd, dir, pilotTip, source, message, side, refuse, conf
  * the local one), through `mergeIntoPilot`, its tests selected since pilot's tip. `git` is `(args) => string` run in `cwd`, throwing
  * with git's exit code as `status`. A conflict keeps `keep` (`<checkout>-sync` by default) for
  * the lander, and a later sync resumes the merge committed there. Answers `{ sha, merged, line }`:
- * `sha` is the pilot branch's tip afterwards, `merged` whether a merge was pushed.
+ * `sha` is the pilot branch's tip afterwards, `merged` whether a merge was pushed. `fetched` true when
+ * the caller fetched origin and the run remote on this view (a landing): no second fetch. Main already an
+ * ancestor of pilot answers `already has` before the checkout is read (land-pulls-main A5).
  */
-export function sync({ cwd = process.cwd(), git = (args) => gitAt(cwd, ...args), test, keep } = {}) {
+export function sync({ cwd = process.cwd(), git = (args) => gitAt(cwd, ...args), test, keep, fetched = false } = {}) {
   let fallback;
   let mainTip;
   let runs;
@@ -293,17 +295,23 @@ export function sync({ cwd = process.cwd(), git = (args) => gitAt(cwd, ...args),
   let checkout;
   let pilotTree;
   let pilot;
+  let label;
   try {
     pilot = pilotBranch(git);
-    // --prune: a pilot branch deleted on origin must not survive as a stale tracking ref.
-    git(['fetch', '-q', '--prune', 'origin']);
     runs = runRemote(git);
-    if (runs !== null && runs !== 'origin') git(['fetch', '-q', '--prune', runs]);
+    if (!fetched) {
+      // --prune: a pilot branch deleted on origin must not survive as a stale tracking ref.
+      git(['fetch', '-q', '--prune', 'origin']);
+      if (runs !== null && runs !== 'origin') git(['fetch', '-q', '--prune', runs]);
+    }
     fallback = remoteDefaultBranch(git);
     // Both tips from the one snapshot taken after the fetches.
     mainTip = tipOf(git, `refs/remotes/origin/${fallback}`);
     if (mainTip === null) throw new Error(`no origin/${fallback}`);
     pilotTip = pilotTipOf(git, runs, pilot);
+    label = `${fallback}@${short(mainTip)}`;
+    // Contained: nothing to read, merge, test or push.
+    if (holdsIn(git, ['merge-base', '--is-ancestor', mainTip, pilotTip])) return { sha: pilotTip, merged: false, line: `${pilot} already has ${label}` };
     // The main checkout is the parent of the common git dir; `worktree list` is land's to count.
     // One rev-parse answers it and pilot's tree, a line each.
     [checkout, pilotTree] = git(['rev-parse', '--path-format=absolute', '--git-common-dir', `${pilotTip}^{tree}`]).split('\n');
@@ -313,15 +321,13 @@ export function sync({ cwd = process.cwd(), git = (args) => gitAt(cwd, ...args),
   }
   keep ??= `${checkout}-sync`;
   const message = `Merge ${fallback} into ${pilot}`;
-  const label = `${fallback}@${short(mainTip)}`;
   const stop = (reason, exitCode) => Object.assign(new Error(`NOT synced: ${reason}`), { exitCode });
   const conflict = (paths, why) => stop(conflictLine({ head: label, onto: pilot, paths: [conflictPaths(paths, why)], dir: keep }), 3);
   // Main's merge changes no file (it holds only pilot's work, by merge or squash): nothing to push or test.
-  const landed = holdsIn(git, ['merge-base', '--is-ancestor', mainTip, pilotTip]);
-  if (!landed && mergeTree(cwd, pilotTip, mainTip) === pilotTree) {
+  if (mergeTree(cwd, pilotTip, mainTip) === pilotTree) {
     return { sha: pilotTip, merged: false, line: `${pilot} already has ${label}` };
   }
-  const reuse = fs.existsSync(keep) && !landed && resume({ cwd, dir: keep, pilotTip, source: mainTip, message, side: 'ours', refuse: stop, conflict });
+  const reuse = fs.existsSync(keep) && resume({ cwd, dir: keep, pilotTip, source: mainTip, message, side: 'ours', refuse: stop, conflict });
   // Pilot writes the run records it carries; the default branch holds older copies (clean-landing L3).
   return mergeIntoPilot({ cwd, git, source: mainTip, message, test, label, keep, reuse, side: 'ours', since: pilotTip });
 }

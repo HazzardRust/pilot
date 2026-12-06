@@ -106,13 +106,15 @@ test('a feature that changes .github/ since pilot is never proved, even on a gre
 test('a proof that cannot be read is no proof: the landing runs the full suite and says why', (t) => {
   const { work, trace, tree } = suiteOnPilot(t);
   const { host } = fakeGh([{ number: 7, headRefName: 'feat/a' }]);
-  // The first read of pilot's tip, the proof's base, answers no sha: provenTree throws before it asks the host.
+  // The first read of pilot's tip, the proof's base, answers no full sha: provenTree throws before it asks the host.
+  // Abbreviated, not garbage: the main step reads the same snapshot and git still resolves it (land-pulls-main S1).
   let first = true;
+  let short;
   const garbled = (args) => {
     const said = git(work, ...args);
     // The tip read is the for-each-ref snapshot's pilot line (land-batching S2); garble that line, first snapshot only.
     if (!first || args[0] !== 'for-each-ref' || !/ refs\/remotes\/origin\/pilot$/m.test(said)) return said;
-    return ((first = false), said.replace(/^\S+(?= refs\/remotes\/origin\/pilot$)/m, 'not-a-sha'));
+    return ((first = false), said.replace(/^(\S{7})\S+(?= refs\/remotes\/origin\/pilot$)/m, (_, head) => (short = head)));
   };
 
   const said = mainSays([], { cwd: work, git: garbled, host: proving(host, tree) });
@@ -120,7 +122,7 @@ test('a proof that cannot be read is no proof: the landing runs the full suite a
   assert.equal(first, false, "the proof read pilot's tip");
   assert.equal(said.code, 0, said.out);
   assert.deepEqual(fs.readFileSync(trace, 'utf8').trim().split('\n'), ['full']);
-  assert.match(said.out, /^no ci proof: checks: "not-a-sha" is not a full commit sha$/m);
+  assert.match(said.out, new RegExp(`^no ci proof: checks: "${short}" is not a full commit sha$`, 'm'));
 });
 
 test('an unproved landing runs the full suite', (t) => {
