@@ -90,6 +90,14 @@ _Avoid_: Active run, live run
 The pilot's verdict on a principles review, and QA, already the branch's writer, landing the kept findings on it.
 _Avoid_: Rework, follow-up, patch
 
+**Step skill**:
+A skill the pilot Reads at its own step, never preloaded, marked `disable-model-invocation: true` so it costs the start nothing until that step is reached.
+_Avoid_: Preloaded skill, plugin skill
+
+**Idea case**:
+A chat message proposing something whose deliverable is not named, sent to the opportunity analyst as `idea: <thread id>`.
+_Avoid_: Feature request, problem
+
 **Problem**:
 A deviation from expected behaviour whose cause is unknown and that the user wants solved, such as a bug, a slowness or a recurring failure; the problem analyst's, never a fact lookup, a new feature or a fix whose cause is known.
 _Avoid_: Issue, incident, bug report
