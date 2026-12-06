@@ -11,13 +11,13 @@ import fs from 'node:fs';
 import { runWorktrees } from '../scripts/worktrees.mjs';
 import { readRefusals } from './classifier-log.mjs';
 import { isPilotClose, mayPilotClose } from './blocked-shape.mjs';
-import { KIND_GATE2, KIND_REPORT, KIND_STEPS, KIND_TICKET, authorKind, gate2Blockers, isAnswered, isBlocking, isOpen, ownerOf, sameRepo } from './items.mjs';
+import { KIND_GATE2, KIND_REPORT, KIND_STEPS, KIND_TICKET, authorKind, gate2Blockers, isAnswered, isBlocking, isOpen, isRecord, ownerOf, sameRepo } from './items.mjs';
 import { findCredential } from './credential.mjs';
 import { MAX_HUMAN_STEPS, MAX_HUMAN_STEP_CHARS, REPORT_DUE } from './items-bounds.mjs';
 import { CONFLICT_TITLE, LANDING_KINDS } from './landing-replies.mjs';
 import { reportAskGaps } from './report-shape.mjs';
 import { rankFriction, repoOf } from './runs.mjs';
-import { DeckRefusal } from './store-core.mjs';
+import { DeckRefusal, requireText } from './store-core.mjs';
 import { noteDeck, postItem, resolveItem } from './store-items.mjs';
 import { postSteps } from './store-steps.mjs';
 import { listItems, recordForTicket } from './store-runs.mjs';
@@ -175,6 +175,23 @@ export function closingReportOf(record, gate, left, closes = [], blocked = block
     ], 'none recorded'),
   ].join('\n');
   return { title: `Closing report: ${said(name)}`, body };
+}
+
+/**
+ * The pilot's `Findings:` reply on a record goes into its body (gate2-frees-lane spec 4), and an open report
+ * closes in that same write, silently (reports-out-of-start spec 1, L2, L5). True when it appended. `writer`
+ * is the writer's kind; `at` the reply's time. A body past what the deck accepts is refused, nothing changed.
+ */
+export function findingsOn(item, text, writer, at) {
+  if (!isRecord(item) || writer !== 'pilot' || !String(text).startsWith('Findings:')) return false;
+  const body = `${item.body}\n\n${text.trim()}`;
+  requireText('report', body); // the body stays within what the deck accepts of any one field
+  item.body = body;
+  if (item.kind === KIND_REPORT && isOpen(item)) {
+    Object.assign(item, { resolution: 'Findings recorded', resolvedAt: at, resolvedBy: 'pilot' });
+    delete item.notice;
+  }
+  return true;
 }
 
 /** An open blocking question on `ticketId` the deck or the lander posted about the landing, and a pilot close may clear. */

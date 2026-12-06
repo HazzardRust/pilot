@@ -50,6 +50,7 @@ import { keptWorktree, landerDue, landingReply } from './landing-replies.mjs';
 import { blockedShapeGaps, isPilotClose, isVetoed, mayPilotClose, pilotCloseClaimed } from './blocked-shape.mjs';
 import { barGaps, questionShapeGaps } from './question-shape.mjs';
 import { reportAskGaps } from './report-shape.mjs';
+import { findingsOn } from './closing-report.mjs';
 import { ticketShapeGaps } from './ticket-shape.mjs';
 import { walkthroughShapeGaps } from './walkthrough-shape.mjs';
 import { placeSteps } from './step-shell.mjs';
@@ -389,12 +390,8 @@ export function addPilotMessage(id, text, author, to, promise) {
     if (!landingWord && !mayWrite(item, writerKind(author), to)) throw notTheOwner(item);
     // The pilot's one reply on a record, the Findings: reply, asks nothing either (ADR 0148, A3).
     if (isRecord(item)) refuseAsks(reportAskGaps(text, [], 'reply'));
-    // The pilot's findings on its report go into the report itself (gate2-frees-lane spec 4); the user's reply is still refused.
-    if (isRecord(item) && writerKind(author) === 'pilot' && text.startsWith('Findings:')) {
-      const body = `${item.body}\n\n${text.trim()}`;
-      requireText('report', body); // the body stays within what the deck accepts of any one field
-      item.body = body;
-    }
+    // The pilot's findings go into its report, which they close (gate2-frees-lane spec 4, reports-out-of-start L2).
+    findingsOn(item, text, writerKind(author), repliedAt);
     touchRuns(deck, item.repo);
     const message = { from: 'pilot', ...bylineOf(author), text, repliedAt, ...(promise && { promise }) };
     // The pass and the message that says it are one write (A3): neither lands alone.
