@@ -101,11 +101,15 @@ fn a_folded_thread_alone_is_not_nothing_waiting() {
 
     let shown = shown(&rt);
     assert!(
-        shown.iter().any(|text| text == "1 waiting on other tickets"),
+        shown
+            .iter()
+            .any(|text| text == "1 waiting on other tickets"),
         "the fold is counted among {shown:?}"
     );
     assert!(
-        !shown.iter().any(|text| text == "Nothing is waiting on you."),
+        !shown
+            .iter()
+            .any(|text| text == "Nothing is waiting on you."),
         "a folded thread is something waiting: {shown:?}"
     );
 }

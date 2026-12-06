@@ -22,6 +22,8 @@ pub struct Local {
     pub sent: BTreeMap<String, String>,
     pub refused: BTreeMap<String, String>,
     pub confirming: Option<(String, String)>,
+    /// The fold under the cards, shut until its summary is pressed (spec 15); this window's only.
+    pub fold_open: bool,
 }
 
 /// A card's answered reply: a refusal puts its words on the card and its options back.
@@ -87,6 +89,10 @@ struct Line {
 struct Queue {
     ended: Option<String>,
     cards: Vec<Card>,
+    /// The threads behind another ticket (ADR 0204), drawn under the cards behind `fold_summary`.
+    folded: Vec<Card>,
+    /// The fold's count in the HTML home's words (`foldSummary`, L7); absent with nothing folded.
+    fold_summary: Option<String>,
     state_lines: Vec<Line>,
 }
 
@@ -343,7 +349,7 @@ pub fn draw(v: &serde_json::Value, local: &Local, cx: &mut Cx<State>) -> El {
         ));
     }
     let mut cards = col().w_full().gap(space::pad);
-    for c in &queue.cards {
+    let drawn = |cards: El, c: &Card, cx: &mut Cx<State>| {
         let mut c = c.clone();
         c.sent = local.sent.get(&c.id).cloned();
         c.refused = local.refused.get(&c.id).cloned();
@@ -353,7 +359,40 @@ pub fn draw(v: &serde_json::Value, local: &Local, cx: &mut Cx<State>) -> El {
             .filter(|(id, _)| *id == c.id)
             .map(|(_, label)| label.clone());
         // deck.css's `article`: a hairline under each.
-        cards = cards.child(card(&c, cx)).child(theme::separator(dark));
+        cards.child(card(&c, cx)).child(theme::separator(dark))
+    };
+    for c in &queue.cards {
+        cards = drawn(cards, c, cx);
+    }
+    // The fold under the cards (spec 15; render-pages.mjs `renderQueue`'s `<details class="fold">`): shut
+    // and counted in the view's words, its cards drawn once its summary is pressed.
+    if let Some(summary) = &queue.fold_summary {
+        let glyph = if local.fold_open { "▾" } else { "▸" };
+        let ink = ui.text_secondary;
+        cards = cards.child(
+            theme::control(row(), dark)
+                .key("queue-fold")
+                .role("button")
+                .label(summary.as_str())
+                .gap(space::within)
+                .self_start()
+                .child(text(glyph).font(type_::CAPTION).color(ink))
+                .child(
+                    text(summary)
+                        .key("queue-fold-summary")
+                        .font(type_::CAPTION)
+                        .color(ink),
+                )
+                .on_press(|s: &mut State| {
+                    let q = &mut s.regions.queue;
+                    q.fold_open = !q.fold_open;
+                }),
+        );
+        if local.fold_open {
+            for c in &queue.folded {
+                cards = drawn(cards, c, cx);
+            }
+        }
     }
     let lines = queue
         .state_lines
@@ -362,7 +401,8 @@ pub fn draw(v: &serde_json::Value, local: &Local, cx: &mut Cx<State>) -> El {
         .fold(col().w_full(), |lines, (i, l)| {
             lines.child(state_line(i, l, &t, ui.text_secondary, dark))
         });
-    if queue.cards.is_empty() && queue.ended.is_none() {
+    // Nothing waits only when cards and fold are both empty (spec 15), as the HTML home says it.
+    if queue.cards.is_empty() && queue.folded.is_empty() && queue.ended.is_none() {
         region = region.child(theme::empty(
             "Nothing is waiting on you.",
             "queue-none",
