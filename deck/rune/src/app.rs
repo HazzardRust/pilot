@@ -499,8 +499,9 @@ pub fn center(s: &State, cx: &mut Cx<State>) -> El {
     }
     // A thread's head stays put above the viewport while its messages scroll (spec 7, L5), inset as
     // the viewport's content is, so its back arrow's ring draws whole and it lines up with the title.
+    // Every view holds a `thread` region, null on a screen that withholds it: no head, and no gap.
     if s.query.screen != "archive"
-        && let Some(thread) = s.view.regions.get("thread")
+        && let Some(thread) = s.view.regions.get("thread").filter(|v| !v.is_null())
     {
         screen = screen.child(
             col()
