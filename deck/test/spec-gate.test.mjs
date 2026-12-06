@@ -14,8 +14,8 @@ import './no-open.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { GATED_KINDS, KIND_GATE1, KIND_GATE2, KIND_SIGNOFF } from '../items.mjs';
-import { DeckRefusal, postItem, resolveItem } from '../store.mjs';
+import { GATED_KINDS, KIND_GATE1, KIND_GATE2, KIND_SIGNOFF, SIGN_OFF, chosenOf } from '../items.mjs';
+import { DeckRefusal, addReply, listItems, postItem, resolveItem } from '../store.mjs';
 import { tempDeck, withTicket } from '../testUtils.mjs';
 
 const REPO = 'D:/work/pilot';
@@ -49,7 +49,7 @@ const aGate1 = () => {
   });
 };
 
-/** The refusal `post` throws, which must be a DeckRefusal and nothing else. */
+/** The refusal `act` throws, which must be a DeckRefusal and nothing else. */
 function refusalOf(post) {
   try {
     post();
@@ -57,33 +57,35 @@ function refusalOf(post) {
     assert.ok(err instanceof DeckRefusal, `expected a DeckRefusal, got ${err}`);
     return err.message;
   }
-  assert.fail('the post was accepted');
+  assert.fail('it was accepted');
 }
 
 test('the kinds held for open questions are the sign-off and the gates', () => {
   assert.deepEqual(GATED_KINDS, [KIND_SIGNOFF, KIND_GATE1, KIND_GATE2]);
 });
 
-test('a signoff and a gate1 are still refused while a question is open', (t) => {
+test('a signoff and a gate1 post over a plain question, and their Sign off waits for it (gate1-over-plain-questions L2)', (t) => {
   tempDeck(t);
   const open = aQuestion();
-  for (const post of [aSignoff, aGate1]) {
-    const message = refusalOf(post);
+  const gates = [aSignoff(), aGate1()];
+  for (const gate of gates) {
+    const message = refusalOf(() => addReply(gate.id, SIGN_OFF));
     assert.match(message, new RegExp(open.id));
     assert.match(message, /open question/);
   }
   resolveItem(open.id, 'a');
-  assert.equal(aSignoff().kind, KIND_SIGNOFF);
-  assert.equal(aGate1().kind, KIND_GATE1);
+  for (const gate of gates) addReply(gate.id, SIGN_OFF);
+  assert.deepEqual(listItems().filter((item) => gates.some((gate) => gate.id === item.id)).map(chosenOf), [SIGN_OFF, SIGN_OFF]);
 });
 
-test('the refusal names every open question, and none that is closed', (t) => {
+test('the press refusal names every open question, and none that is closed', (t) => {
   tempDeck(t);
   const first = aQuestion();
   const second = aQuestion({ title: 'Which colour?' });
   const closed = aQuestion({ title: 'Settled' });
   resolveItem(closed.id, 'a');
-  const message = refusalOf(() => aSignoff());
+  const signoff = aSignoff();
+  const message = refusalOf(() => addReply(signoff.id, SIGN_OFF));
   assert.match(message, new RegExp(first.id));
   assert.match(message, new RegExp(second.id));
   assert.doesNotMatch(message, new RegExp(closed.id));

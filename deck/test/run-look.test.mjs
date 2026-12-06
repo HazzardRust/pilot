@@ -62,7 +62,7 @@ function stampPosted(claims, id, pid = PID) {
  * A guarded deck holding `items`, answering as the daemon does: `deck_read` and `deck_reply` on `/api/tool`, the
  * directory's co-pilot on `GET /api/record`, and `POST /api/started`. Every request is kept, in order, in `calls`.
  */
-async function deckHolding(t, items, { coPilot = null, released = false, recordStatus = 200 } = {}) {
+async function deckHolding(t, items, { coPilot = null, released = false, recordStatus = 200, late = null } = {}) {
   const calls = [];
   const send = (response, body) => {
     response.writeHead(200, { 'content-type': 'application/json' });
@@ -97,10 +97,28 @@ async function deckHolding(t, items, { coPilot = null, released = false, recordS
       return response.end();
     });
   });
+  if (late) {
+    // A deck still starting: its port refuses until `late.afterMs`, then this deck answers on it.
+    process.env.PILOT_DECK_PORT = String(late.port);
+    const timer = setTimeout(() => server.listen(late.port, '127.0.0.1'), late.afterMs);
+    t.after(() => new Promise((resolve) => { clearTimeout(timer); server.closeAllConnections(); server.close(() => resolve()); }));
+    return calls;
+  }
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
   t.after(() => new Promise((resolve) => { server.closeAllConnections(); server.close(resolve); }));
   process.env.PILOT_DECK_PORT = String(server.address().port);
   return calls;
+}
+
+/** A port nothing listens on: one the system handed out, closed again. */
+function deadPort() {
+  return new Promise((resolve) => {
+    const probe = http.createServer();
+    probe.listen(0, '127.0.0.1', () => {
+      const { port } = probe.address();
+      probe.close(() => resolve(port));
+    });
+  });
 }
 
 /** The lines this test's home holds in `wrapper.log`. */
@@ -230,6 +248,39 @@ test('a start with no co-pilot to release, or no deck, still reports in', async 
   process.env.PILOT_DECK_PORT = '1'; // nothing listens there
   assert.deepEqual(await look('start', { repo: OURS }, session), { act: 'none', why: 'reported in' });
   assert.ok(fs.existsSync(path.join(claims, `mod-${PID}.stamp`)), 'the stamp is written first, whatever the deck says');
+});
+
+// session-start-deck-wait S1: the start races the deck's own start, so a refused release waits for it (spec 2, 5).
+test("the look's start waits for a deck that comes up 2 s in, and releases once", async (t) => {
+  const claims = scratchHome(t);
+  const calls = await deckHolding(t, [], { released: true, late: { port: await deadPort(), afterMs: 2000 } });
+
+  const outcome = await look('start', { repo: OURS }, session);
+
+  assert.deepEqual(outcome, { act: 'none', why: 'released' });
+  assert.equal(calls.filter((call) => call.route === '/api/started').length, 1, 'one release received');
+  const lines = logLines(claims);
+  assert.ok(!lines.some((line) => line.includes('mod: could not release')), lines.join('\n'));
+  const waited = lines.filter((line) => / mod: deck answered after \d+ ms$/.test(line));
+  assert.equal(waited.length, 1, lines.join('\n'));
+  const ms = Number(waited[0].match(/after (\d+) ms$/)[1]);
+  assert.ok(ms >= 1900 && ms < 3000, `answered after ${ms} ms`);
+});
+
+// session-start-deck-wait S1 (spec 3): no deck at all fails once, with today's line, after the bound.
+test('a start with no deck reports in after the bound, with one failure line', async (t) => {
+  const claims = scratchHome(t);
+  process.env.PILOT_DECK_PORT = String(await deadPort());
+
+  const began = performance.now();
+  const outcome = await look('start', { repo: OURS }, session);
+  const took = performance.now() - began;
+
+  assert.deepEqual(outcome, { act: 'none', why: 'reported in' });
+  assert.ok(took >= 3000 && took < 4000, `took ${Math.round(took)} ms`);
+  const lines = logLines(claims);
+  assert.equal(lines.filter((line) => line.endsWith(' mod: could not release the co-pilot at start (ECONNREFUSED)')).length, 1, lines.join('\n'));
+  assert.ok(!lines.some((line) => line.includes('deck answered after')), lines.join('\n'));
 });
 
 // handoff-no-wait S1 (L2): the clear keeps the crew, so a live co-pilot never holds it.

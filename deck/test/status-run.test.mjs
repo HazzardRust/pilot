@@ -129,7 +129,7 @@ test('pilot.md has no TEMPORARY paragraph', () => {
 // handoff-over-mark S1, spec 1 and L2: the finishing session learns from the reply that it holds the next ticket.
 test('the finish reply names the ticket taken in place', (t) => {
   tempDeck(t);
-  snapshotAt(t, MINE, guard.marksFor(guard.PILOT_REFERENCE_WINDOW).advisory - 1);
+  snapshotAt(t, MINE, guard.marksFor().advisory - 1);
   const run = registerRun({ repo: MINE, pid: process.pid });
   const ticket = postItem({ kind: KIND_TICKET, sliceCount: 60, title: 'Next', body: shapedTicketBody('spec'), repo: MINE });
 
@@ -140,7 +140,7 @@ test('the finish reply names the ticket taken in place', (t) => {
 
 test('a finish over the mark says nothing was taken', (t) => {
   tempDeck(t);
-  snapshotAt(t, MINE, guard.marksFor(guard.PILOT_REFERENCE_WINDOW).advisory + 1);
+  snapshotAt(t, MINE, guard.marksFor().advisory + 1);
   const run = registerRun({ repo: MINE, pid: process.pid });
   postItem({ kind: KIND_TICKET, sliceCount: 60, title: 'Next', body: shapedTicketBody('spec'), repo: MINE });
 
