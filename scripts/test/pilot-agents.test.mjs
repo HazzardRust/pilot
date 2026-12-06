@@ -22,7 +22,7 @@ import { fileURLToPath } from 'node:url';
 import { checkReferences, pluginRootPaths } from '../check-references.mjs';
 import { TEACH_ME } from '../../deck/items.mjs';
 import { sectionOf, flat, frontmatterOf as leadingFrontmatter, bodyOf } from './lib/area-file.mjs';
-import { pilotProse } from './lib/pilot-prose.mjs';
+import { pilotProse, sectionOf as pilotSection } from './lib/pilot-prose.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 
@@ -943,16 +943,13 @@ test('vertical-execution.md defines Gate 1 and Gate 2 in one section, with no ex
 
 test('orchestration.md and agents/pilot.md name no exception to Gate 1', () => {
   const orchestration = read('rules/orchestration.md').replace(/\s+/g, ' ');
-  const pilot = pilotProse();
-
   // lint: forbidden patterns
   assert.doesNotMatch(orchestration, /small ticket|except for/i, 'orchestration.md names no exception (spec 10)');
 
-  const step = /### 3\. Grilling, with the user\n([\s\S]*?)(?=\n## )/.exec(pilot);
-  assert.ok(step, 'step 3 must exist');
-  const gate1 = step[1].indexOf('**Gate 1**');
+  const step = pilotSection('### 3. Grilling, with the user');
+  const gate1 = step.indexOf('**Gate 1**');
   assert.ok(gate1 > -1, 'step 3 must still carry the Gate 1 paragraph');
-  assert.doesNotMatch(step[1].slice(gate1), /small ticket|stands in for it/i, 'agents/pilot.md names no exception');
+  assert.doesNotMatch(step.slice(gate1), /small ticket|stands in for it/i, 'agents/pilot.md names no exception');
 });
 
 test("the vendored `grilling` skill keeps its own adaptation and takes none of S13's (D25)", () => {
@@ -1035,10 +1032,9 @@ test('no agent names full auto', () => {
 });
 
 test('the closing report is a report', () => {
-  const ending = /## Ending a run\n([\s\S]*?)$/.exec(pilotProse());
-  assert.ok(ending, 'agents/pilot.md must still carry "Ending a run"');
+  const ending = pilotSection('## Ending a run');
   // lint: the section exists, and a forbidden pattern is absent
-  assert.doesNotMatch(ending[1], /`walkthrough`/, 'the closing report is still a walkthrough item');
+  assert.doesNotMatch(ending, /`walkthrough`/, 'the closing report is still a walkthrough item');
 });
 
 // gate-no-stall S3 (spec 1, L6) made `pilot land` the only ready press; one-integration-line

@@ -17,7 +17,7 @@ import { pilotProse, sectionOf } from './lib/pilot-prose.mjs';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 
 /** The start pins, in chars: today's measure (`node scripts/measure-start.mjs`). */
-const PINS = { pilot: 41712, rules: 13977, agentList: 11101 };
+const PINS = { pilot: 31223, rules: 13977, agentList: 11101 };
 
 const tmpRoot = (t, files) => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'start-text-'));
@@ -84,4 +84,16 @@ test('moved text is still pinned', () => {
   assert.doesNotMatch(pilot, /^## When your own context fills$/m, 'the section still sits in pilot.md');
   const pointers = pilot.split(/\r?\n/).filter((line) => line.includes('skills/pilot-context-full/SKILL.md'));
   assert.equal(pointers.length, 1, 'pilot.md names the step skill on one line');
+});
+
+test('steps 1-3 live in the planning step skill', () => {
+  const skill = fs.readFileSync(path.join(ROOT, 'skills', 'pilot-planning', 'SKILL.md'), 'utf8').replace(/\r\n/g, '\n');
+  const pilot = fs.readFileSync(path.join(ROOT, 'agents', 'pilot.md'), 'utf8').replace(/\r\n/g, '\n');
+  for (const heading of ['### 1. Problem and spec, with the user', '### 2. Research and the architecture artefact, AFK', '### 3. Grilling, with the user']) {
+    assert.ok(sectionOf(heading), `${heading} has no body in the pilot prose`);
+    assert.ok(skill.split('\n').includes(heading), `${heading} is not in skills/pilot-planning/SKILL.md`);
+  }
+  assert.doesNotMatch(pilot, /^### [123]\. /m, 'a planning step still sits in pilot.md');
+  const pointers = pilot.split('\n').filter((line) => line.includes('skills/pilot-planning/SKILL.md'));
+  assert.equal(pointers.length, 1, 'pilot.md names the planning skill on one line');
 });
