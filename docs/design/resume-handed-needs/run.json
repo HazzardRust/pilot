@@ -9,13 +9,13 @@
   "slices": [
     {
       "slice": "S1",
-      "state": "pushed 3d2cf7c",
+      "state": "pushed fa012e4",
       "branch": "slice/resume-handed-needs-s1",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-resume-handed-needs-s1"
     },
     {
       "slice": "S2",
-      "state": "pushed 19bc4bc",
+      "state": "integrated",
       "branch": "slice/resume-handed-needs-s2",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-resume-handed-needs-s2"
     },
@@ -35,8 +35,26 @@
       ]
     }
   ],
-  "next": "co-pilot: S2 integrating (19bc4bc); then integrate S1 3d2cf7c (both reviewers approve); then S3; S4 waits on smaller-start-prompt landing.",
-  "updatedAt": "2026-12-06T21:31:16.783Z",
+  "findings": [
+    {
+      "source": "security",
+      "decision": "kept",
+      "what": "S1-sec-1 LOW: scripts/handoff.mjs:215 held row left U+2028/U+2029 unescaped; astral cap untested",
+      "fixed": "027eb808"
+    },
+    {
+      "source": "reviewer",
+      "decision": "kept",
+      "what": "S2-ts-2 MEDIUM: a thread the pilot's fallback claim returns whole can also be named in leftOut.ids; to the step-7 fix brief"
+    },
+    {
+      "source": "reviewer",
+      "decision": "dropped",
+      "what": "S2-ts-1 MEDIUM: openWindow computed twice on an open read; cheap, and the slice keeps selectItems's shape"
+    }
+  ],
+  "next": "co-pilot: integrate S1 fa012e4 (fix for merge red in); then S3; S4 waits on smaller-start-prompt landing.",
+  "updatedAt": "2026-12-06T22:08:57.070Z",
   "friction": [
     {
       "agent": "architect",
@@ -72,11 +90,16 @@
       "agent": "pilot-implementer",
       "what": "gate deferred recount.mjs: selection is 44847 characters of argv, over 24000",
       "evidence": "S1 gate run"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "Edit tool turned backslash-u2028/2029 escapes typed inside a regex literal into the literal characters, breaking the parse of handoff.mjs",
+      "evidence": "SyntaxError: Invalid regular expression: missing /; one red run; worked around with String.fromCharCode"
     }
   ],
   "trailers": {
     "S1": {
-      "at": "3d2cf7cc53825a06ab1359c2206f416ff92f8271",
+      "at": "fa012e47aab1a68a88014e0c834cc3cf17463ed7",
       "lines": [
         "Reviewed-by: pilot:typescript-reviewer: approve",
         "Reviewed-by: pilot:security-reviewer: approve",
@@ -85,7 +108,9 @@
         "Evidence: B3 test: hooks/test/held-reply.test.js on a real daemon (deckOnAPort), reply handed over by deck_read. Red on the base (run() returned null). Green after: additionalContext contains <id> held: <JSON of the 900-char reply>, one row between the owed markers.",
         "Evidence: B4 test: hooks/test/start-quiet.test.js; golden captured against base 93f3789e, committed as 7ba97547 before any code edit, green on the final head.",
         "Evidence: B5 run: node docs/design/resume-handed-needs/recount.mjs C:/Users/jrylk/.claude/pilot/deck.json printed delivered 443, unansweredOpen 0, unansweredClosed 135; store mtime and size unchanged (1796592129 / 5947936).",
-        "Evidence: extra test: scripts/test/handoff-owed.test.mjs \"a held thread rides the item as one quoted row\", red then green."
+        "Evidence: extra test: scripts/test/handoff-owed.test.mjs \"a held thread rides the item as one quoted row\", red then green.",
+        "Evidence: Fix 1 test: wait.test.mjs:243 red at 9aadb463 (29 pass, 1 fail), green after. wait.test.mjs plus free-port.test.mjs: 33 pass, 0 fail.",
+        "Evidence: Fix 2 test: handoff-owed \"a held row is cut on characters, and a line separator in it is written escaped\" (250 emoji plus U+2028/U+2029). Red before: the posted body held the raw separators. Green after: both separators written escaped, followed by 196 emoji, cut on whole characters."
       ]
     },
     "S2": {
@@ -125,6 +150,42 @@
       "exit": 0,
       "minutes": 0.98,
       "at": "2026-12-06T21:28:28.661Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/resume-handed-needs",
+      "sha": "93f3789eb3480b5d014a73a630219d88dfe3e332",
+      "scope": "full suite: selection is 39523 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 10.72,
+      "at": "2026-12-06T21:33:03.905Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/resume-handed-needs",
+      "sha": "4d5fdd1944741b8f658227a1f7aeab289ed7e978",
+      "scope": "full suite: docs/design/resume-handed-needs/recount.mjs reaches no test",
+      "exit": 1,
+      "minutes": 9.84,
+      "at": "2026-12-06T22:02:51.708Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/resume-handed-needs-s1",
+      "sha": "027eb808efb9b6ff14ea526661a9578a16dca0ba",
+      "scope": "selected 84 of 763 test files since 4d5fdd1; deferred: docs/design/resume-handed-needs/recount.mjs reaches no test, selection is 44934 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 0.89,
+      "at": "2026-12-06T22:05:52.553Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/resume-handed-needs-s1",
+      "sha": "fa012e47aab1a68a88014e0c834cc3cf17463ed7",
+      "scope": "selected 84 of 763 test files since 4d5fdd1; deferred: docs/design/resume-handed-needs/recount.mjs reaches no test, selection is 44934 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 0.87,
+      "at": "2026-12-06T22:07:05.909Z"
     }
   ]
 }
