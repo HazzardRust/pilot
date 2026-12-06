@@ -58,11 +58,17 @@ Deletion test: `guard-status`'s `tokens` and `colourFor` serve the subagent rows
 ## 6. Assumed decisions
 
 - **A1** The base is `feat/handoff-trace` as `pilot base` printed. The design branch merges `origin/hazzardrust-pilot` so the slice stands on #221 (the pilot's instruction), so `feat/statusline-tokens` carries the pilot branch's tip as well as handoff-trace's. Trade-off: the feature PR's diff against the base includes the pilot branch's commits until handoff-trace takes them. Rejected: building on the base without #221, which has no `contextTokens`.
+  Verdict: stands — pilot base names feat/handoff-trace while it is concluding; the pilot-branch merge brings #221, which the slice builds on
 - **A2** `ses` and `wk` stay percentages. They are real percentages of plan limits. Rejected: switching them too, which has no count to show.
+  Verdict: stands — the ticket's own default; rate-limit figures are real percentages
 - **A3** The deck usage page stays a percentage. Its Rust doc comment (`usage.rs:26`) is corrected to stop claiming the status line's bands. Trade-off: the page and the line use different units. Rejected: switching the page too, which doubles the run (Rust page, `deck/usage.mjs`, its tests). That is a follow-on ticket if wanted.
+  Verdict: stands — the user asked for the status line only; no queued ticket changes the usage page
 - **A4** The colour bands are the guard's marks: 3 bands (green, yellow, bold red), with the 95% red background dropped. Trade-off: no fourth band. Rejected: keeping the % bands, which need the unknown window.
+  Verdict: stands — one set of marks for guard and status line; the user's complaint was a figure that disagreed with the guard
 - **A5** The transcript fallback is display only. It is not stored as the deck entry's `tokens`. Trade-off: the chain's `pastAdvisoryAt` still answers null (hand off) for an entry with no count. Rejected: storing it, which changes #221's hand-off rule.
+  Verdict: stands — storing the fallback would move pastAdvisoryAt, outside the ask
 - **A6** The window is not shown (`ctx 84k`, not `ctx 84k/1M`). Rejected: showing it, because the window is the number that misled.
+  Verdict: stands — the user's words are "just show token count", and the window is the unreliable number
 
 ## 7. Out of scope
 
