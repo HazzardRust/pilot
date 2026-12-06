@@ -105,12 +105,17 @@ No new lasting term for `GLOSSARY.md`.
 ## 6. Assumed decisions
 
 - **A1** Chat card plain Enter makes a new line. Posted `itm_5a6fa253ecac`. User answer: "Enter makes a new line".
+  Verdict: stands — answered Enter makes a new line on itm_5a6fa253ecac, inside the timer's 20 min
 - **A2** T+ since sent, every Rune time. Posted `itm_66032606a57d`. User answer: "Since it was sent".
+  Verdict: stands — answered Since it was sent on itm_66032606a57d
 - **A3** No Ctrl+Enter on the HTML deck. Trades: the two decks differ on the send key. Rejected: HTML parity, not
   asked. Not posted (depth forks: same deliverable either way for the Rune ask).
+  Verdict: stands — assumed: Rune only, itm_c722c97a2bcf open
 - **A4** Ctrl+, / Ctrl+. fire with the reply box focused, as zoom keys do. Trades: a field never gets those chords.
   Rejected: only with nothing focused, which fails the moment the user is replying. Not posted (forks).
+  Verdict: stands — no queued ticket binds Ctrl+, or Ctrl+. in Rune
 - **A5** Ctrl+Enter in a table cell sends too. Trades: none seen. Rejected: cells only step.
+  Verdict: stands — one send key everywhere in the reply box is what the user asked for
 - red team: S4 moving the head out of `thread::draw` breaks `Fit::of`'s `layout_with("thread-head")` if the key
   moves; S4 keeps the key on the head row.
 - red team: `thread::key` returns at `tx.focused()` (`thread.rs:184`), so Ctrl+, from the reply box would be lost;
