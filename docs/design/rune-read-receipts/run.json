@@ -15,30 +15,36 @@
     },
     {
       "slice": "S2",
-      "state": "pushed cb9b135",
-      "branch": "slice/rune-read-receipts-s2",
+      "state": "integrated",
+      "branch": "feat/rune-read-receipts",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-rune-read-receipts-s2"
     },
     {
       "slice": "S3",
-      "state": "planned",
+      "state": "pushed e0cd7da",
       "after": [
         "S2"
-      ]
+      ],
+      "branch": "slice/rune-read-receipts-s3",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-rune-read-receipts-s3"
     },
     {
       "slice": "S4",
-      "state": "planned",
+      "state": "pushed 315fbbe",
       "after": [
         "S1"
-      ]
+      ],
+      "branch": "slice/rune-read-receipts-s4",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-rune-read-receipts-s4"
     },
     {
       "slice": "S5",
-      "state": "planned",
+      "state": "pushed cb98ce1",
       "after": [
         "S1"
-      ]
+      ],
+      "branch": "slice/rune-read-receipts-s5",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-rune-read-receipts-s5"
     },
     {
       "slice": "S6",
@@ -50,8 +56,8 @@
       ]
     }
   ],
-  "next": "co-pilot: integrating S2 cb9b135, then S1 2fe990d; then pilot ready for S3/S4/S5",
-  "updatedAt": "2026-12-06T17:39:44.875Z",
+  "next": "co-pilot: S1 integrating; then send S4/S5 the feat tip to rebase, integrate S3, S4, S5 in turn with checks between",
+  "updatedAt": "2026-12-06T18:19:42.333Z",
   "friction": [
     {
       "agent": "pilot",
@@ -149,6 +155,36 @@
       "agent": "pilot-implementer",
       "what": "a hook blocks heredoc appends to tracked tests, so Edit needs a prior Read",
       "evidence": "S1 report"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "pilot deck --scratch serves the installed deck's view code, so a look at a changed deck/view/*.mjs needs node deck/daemon.mjs from the worktree; one wasted snapshot",
+      "evidence": "S3 report"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "scratch daemon is leashed to its parent, so PowerShell Start-Process kills it; must run as a backgrounded Bash job",
+      "evidence": "S3 report"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "brief.md names `pilot store export` for seeding the scratch deck; the command does not exist in 0.9.17",
+      "evidence": "S4 and S5 reports: there is no \"store\" command"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "pilot test --scope slice deferred its selection (argv over 24000) and ran no cargo on an all-Rust diff; a separate cargo test or full npm test (about 18 min) was needed",
+      "evidence": "S4, S5 reports: selection is 39520 characters of argv"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "slice files ask for a real key press in a window, which the brief's no-real-window rule forbids; key routing read from rune source instead",
+      "evidence": "S4 window/keys.rs:17; S5 input/key_table.rs:131"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "Rune headless physical ctrl+enter script event carries no logical key and silently sends nothing; use {type:key,name:Enter,ctrl:true}",
+      "evidence": "S5 first live run"
     }
   ],
   "trailers": {
@@ -174,6 +210,15 @@
         "Evidence: B5 test: queue::the_fold_is_drawn_shut_and_counted_and_opens and empty::a_folded_thread_alone_is_not_nothing_waiting: red (no queue-fold-summary, count absent), green after.",
         "Evidence: B6 look: release Rune from the worktree on a scratch deck seeded from pilot store export, DEMO tab snapped light and dark: one card, then a chevron with \"1 waiting on other tickets\", folded card not drawn, tab reads DEMO ended 2. Opening in a window left to QA; opened headless in B5."
       ]
+    },
+    "S3": {
+      "at": "e0cd7da8b043a263c523dd87648e840c79080558",
+      "lines": [
+        "Reviewed-by: pilot:rust-reviewer: approve",
+        "Evidence: B1 test: red first, the new view-queue test got undefined for recommended on every option. Green after the change: 12/12 pass, 1 true of 4 options (\"4322\"). Three existing pins in that file now carry recommended: false.",
+        "Evidence: B2 test: red first, one mark drawn: []. Green after the change: exactly one \"(recommended)\" text, keyed card-<id>-opt-1-recommended, on a question posted through the real deck API with options 4321 and 4322 and recommended: 4322.",
+        "Evidence: B3 look: Rune headless (--snap) against a scratch deck started from this worktree's deck/daemon.mjs; home shows \"Yes (recommended)\" and \"4322 (recommended)\" in quiet text; No, Later, 4321 and Teach me have no mark."
+      ]
     }
   },
   "tests": [
@@ -194,6 +239,51 @@
       "exit": 0,
       "minutes": 0.91,
       "at": "2026-12-06T17:36:16.259Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/rune-read-receipts",
+      "sha": "e309519dfa9a754b71c537aad4e1fb950e505943",
+      "scope": "full suite: selection is 41331 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 10.01,
+      "at": "2026-12-06T17:48:36.765Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/rune-read-receipts-s3",
+      "sha": "75cbed9444224e5d988ccc45aeb4501807c73ffe",
+      "scope": "selected 42 of 760 test files since 75cbed9; deferred: selection is 39433 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 0.77,
+      "at": "2026-12-06T18:00:47.490Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/rune-read-receipts-s5",
+      "sha": "4dc104addd858f38c9bd0bff6ae91e90097217d3",
+      "scope": "selected 43 of 760 test files since e309519; deferred: selection is 39520 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 0.68,
+      "at": "2026-12-06T18:01:23.729Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/rune-read-receipts-s4",
+      "sha": "839b039b55bda3a834188fd75b21f7ff9fd968b5",
+      "scope": "selected 40 of 760 test files since 2fe990d",
+      "exit": 0,
+      "minutes": 0.96,
+      "at": "2026-12-06T18:03:28.758Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/rune-read-receipts-s5",
+      "sha": "cb98ce106f69970e383164a16799bff5b500978d",
+      "scope": "selected 43 of 760 test files since e309519; deferred: selection is 39520 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 0.66,
+      "at": "2026-12-06T18:19:10.451Z"
     }
   ]
 }
