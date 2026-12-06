@@ -9,11 +9,12 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { sectionOf } from './lib/pilot-prose.mjs';
+import { bodyOf } from './lib/area-file.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const readLf = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8').replace(/\r\n/g, '\n');
 // The body past the frontmatter: the description summarises the steps, out of their order.
-const agent = (name) => readLf(path.join('agents', `${name}.md`)).replace(/^---\n[\s\S]*?\n---\n/, '');
+const agent = (name) => bodyOf(readLf(path.join('agents', `${name}.md`)));
 const CHECKS_WAIT = /`pilot checks <[^>`]+> --wait`/;
 const CI_SKILL = 'skills/pilot-ci/SKILL.md';
 
