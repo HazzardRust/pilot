@@ -3,8 +3,8 @@
  * The recall lane (lost-reply-recovered S3, spec 2 and 7; L4, A3-A5). One of the
  * lanes `post-tool.js` runs after every tool call.
  *
- * A crew agent that backgrounds `pilot wait --as <kind>` is woken by a task
- * notification carrying a status and a file path, never the reply: the wait took
+ * A crew agent that backgrounds `pilot wait --as <kind>` is woken by the harness's
+ * completion notice carrying a status and a file path, never the reply: the wait took
  * the reply (the deck marked it delivered) and the text sits in a file the agent is
  * told not to read. On 2026-12-04 a QA agent lost a user's find that way. This lane
  * shows such an agent, at its next tool call, every user reply on a thread its kind
@@ -53,24 +53,33 @@ const deckModule = function (name) {
   return import(pathToFileURL(path.join(__dirname, '..', 'deck', name)).href);
 };
 
+/** Any fence marker taken out, so no field can open or close a fence of its own. */
+const unmark = function (text) {
+  return text.split(FENCE_OPEN).join('[fence marker removed]').split(FENCE_CLOSE).join('[fence marker removed]');
+};
+
+/** A heading field: one line, no marker, no double quote to end the title's quotes, bounded. */
 const oneLine = function (text, limit) {
-  const value = typeof text === 'string' ? text.replace(/\s+/g, ' ').trim() : '';
+  const value = typeof text === 'string' ? unmark(text.replace(/\s+/g, ' ').trim()).replace(/"/g, "'") : '';
   return value.length <= limit ? value : value.slice(0, limit) + '…';
 };
 
-/** The reply's own words, bounded, with any fence marker taken out so the fence holds. */
-function fenced(text) {
-  let value = text.split(FENCE_OPEN).join('[fence marker removed]').split(FENCE_CLOSE).join('[fence marker removed]');
-  if (value.length > MAX_REPLY_CHARS) value = value.slice(0, MAX_REPLY_CHARS) + '\n[…clipped]';
+/** The reply's own words, bounded, inside the fence. */
+function fenced(text, id) {
+  let value = unmark(text);
+  if (value.length > MAX_REPLY_CHARS) value = value.slice(0, MAX_REPLY_CHARS) + '\n[…clipped; the whole reply: deck_read ' + id + ']';
   return FENCE_OPEN + '\n' + value + '\n' + FENCE_CLOSE;
 }
 
 function quote(item, reply) {
   const when = oneLine(reply.repliedAt, MAX_STAMP_CHARS);
-  return item.id + ' "' + oneLine(item.title, MAX_TITLE_CHARS) + '"' + (when ? ' at ' + when : '') + ':\n' + fenced(reply.text);
+  return item.id + ' "' + oneLine(item.title, MAX_TITLE_CHARS) + '"' + (when ? ' at ' + when : '') + ':\n' + fenced(reply.text, item.id);
 }
 
-/** Whether this agent is due a read, stamping it if so. An unreadable stamp means yes. */
+/**
+ * Whether this agent is due a read, stamping it if so. An unreadable stamp means yes. Two parallel
+ * tool calls can both pass it and read twice; the claim below, not this, is what shows a reply once.
+ */
 function due(agentId) {
   const file = deck.recallStampPath(agentId);
   try {

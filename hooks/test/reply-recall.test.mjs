@@ -2,7 +2,7 @@
  * lost-reply-recovered S3, spec 2 and 7; L4, A3-A5.
  *
  * A crew agent whose background `pilot wait` took a user reply is told only that the
- * task finished; the reply's text sits in an output file it is told not to read. The
+ * wait finished; the reply's text sits in an output file it is told not to read. The
  * recall lane shows that agent the text at its next tool call, fenced as data, once.
  *
  * Every test stands a real deck up on a port the system hands out, with a store and a
