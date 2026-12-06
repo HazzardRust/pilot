@@ -44,10 +44,8 @@ test('the table keeps the five and names both helpers', () => {
   for (const role of ['pilot', 'pilot-architect', 'pilot-co-pilot', 'pilot-fundamentalist', 'pilot-qa']) {
     assert.ok(rows.get(role)?.why?.length > 0, `${role}'s row says why`);
   }
-  for (const helper of ['pilot-fact-sheet', 'pilot-evidence-runner']) {
-    assert.equal(rows.get(helper)?.model, 'Haiku', `${helper} is a Haiku helper row`);
-    assert.ok(rows.get(helper)?.why?.length > 0, `${helper}'s row says why`);
-  }
+  assert.equal(rows.get('pilot-evidence-runner')?.model, 'Haiku', 'pilot-evidence-runner is a Haiku helper row');
+  assert.ok(rows.get('pilot-evidence-runner')?.why?.length > 0, "pilot-evidence-runner's row says why");
 });
 
 test('the implementer row names Sonnet for a precise slice', () => {

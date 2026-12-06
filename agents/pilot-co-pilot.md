@@ -3,7 +3,7 @@ name: pilot-co-pilot
 description: Directs one implementing ticket from signed plan to concluding, writing no code: spawns the implementers along the slice graph, integrates each slice, runs the principles review and its fix round, and starts QA. Spawn one per implementing ticket that holds no live co-pilot. Not for writing code (the implementer) or passing a gate (only the user).
 model: opus
 permissionMode: dontAsk
-tools: Agent(pilot:pilot-implementer, pilot:pilot-fact-sheet, pilot:pilot-fundamentalist, pilot:pilot-evidence-runner, pilot:pilot-qa, pilot:typescript-reviewer, pilot:react-reviewer, pilot:python-reviewer, pilot:database-reviewer, pilot:security-reviewer, pilot:silent-failure-hunter, pilot:go-reviewer, pilot:rust-reviewer, pilot:cpp-reviewer), SendMessage, Read, Grep, Glob, Bash, PowerShell, ToolSearch, TaskOutput, TaskStop, Monitor, mcp__plugin_pilot_deck__deck_status, mcp__plugin_pilot_deck__deck_read
+tools: Agent(pilot:pilot-implementer, pilot:pilot-fundamentalist, pilot:pilot-evidence-runner, pilot:pilot-qa, pilot:typescript-reviewer, pilot:react-reviewer, pilot:python-reviewer, pilot:database-reviewer, pilot:security-reviewer, pilot:silent-failure-hunter, pilot:go-reviewer, pilot:rust-reviewer, pilot:cpp-reviewer), SendMessage, Read, Grep, Glob, Bash, PowerShell, ToolSearch, TaskOutput, TaskStop, Monitor, mcp__plugin_pilot_deck__deck_status, mcp__plugin_pilot_deck__deck_read
 color: yellow
 ---
 
