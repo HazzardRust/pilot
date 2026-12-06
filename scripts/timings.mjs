@@ -7,7 +7,7 @@
 import path from 'node:path';
 import { parseArgs } from 'node:util';
 
-import { medianGate } from '../deck/run-times.mjs';
+import { gateSpans, medianGate } from '../deck/run-times.mjs';
 import { recordsFor } from '../deck/store.mjs';
 
 const USAGE = 'usage: pilot timings [--repo <dir>]\n';
@@ -27,7 +27,6 @@ export function main(argv, { cwd = process.cwd(), out = process.stdout, err = pr
     out.write(`Gate 1 -> gate2: no run record in ${repo} holds both a Gate 1 press and a gate2 post\n`);
     return 0;
   }
-  const runs = records.filter((record) => record?.gate1At !== undefined && record?.gate2At !== undefined).length;
-  out.write(`Gate 1 -> gate2 median ${Math.round(median / 60_000)} min over ${runs} runs\n`);
+  out.write(`Gate 1 -> gate2 median ${Math.round(median / 60_000)} min over ${gateSpans(records).length} runs\n`);
   return 0;
 }

@@ -9,10 +9,10 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import path from 'node:path';
 
-import { KIND_GATE1, KIND_TICKET, SIGN_OFF } from '../items.mjs';
+import { KIND_GATE1, KIND_TICKET, NOT_YET, SIGN_OFF } from '../items.mjs';
 import { agentTimes, medianGate, stampGate } from '../run-times.mjs';
 import { RunRefusal, nextRecord, recordFields } from '../runs.mjs';
-import { postItem, recordsFor, registerRun, setSlices } from '../store.mjs';
+import { listItems, postItem, recordsFor, registerRun, setSlices } from '../store.mjs';
 import { deckOnAPort, shapedTicketBody, takeLive } from '../testUtils.mjs';
 
 const REPO = path.join('D:', 'work', 'pilot');
@@ -23,10 +23,10 @@ test('a Sign off press stamps gate1At on the ticket\'s record, and a second pres
   const ticket = takeLive(postItem({ kind: KIND_TICKET, sliceCount: 60, title: 'Apple', body: shapedTicketBody(), repo: REPO }).id);
   setSlices(registerRun({ repo: REPO, pid: 4242 }).id, [], undefined, { slug: 'x', ticket: ticket.id });
   const gate = postItem({ kind: KIND_GATE1, title: 'Gate 1', body: 'The design.\nBase: pilot', repo: REPO, ...GATE1, ticket: ticket.id });
-  const press = () => fetch(`${base}/reply`, {
+  const press = (choice = SIGN_OFF) => fetch(`${base}/reply`, {
     method: 'POST',
     headers: { 'content-type': 'application/x-www-form-urlencoded', origin: base },
-    body: new URLSearchParams({ id: gate.id, choice: SIGN_OFF }),
+    body: new URLSearchParams({ id: gate.id, choice }),
     redirect: 'manual',
   });
   const before = Date.now();
@@ -34,7 +34,9 @@ test('a Sign off press stamps gate1At on the ticket\'s record, and a second pres
   const first = recordsFor(REPO)[0].gate1At;
   assert.ok(Date.parse(first) >= before - 1000, `the deck's own clock stamped it, not the page: ${first}`);
   await new Promise((resolve) => setTimeout(resolve, 5));
+  assert.equal((await press(NOT_YET)).status, 303);
   assert.equal((await press()).status, 303);
+  assert.equal(listItems().find((item) => item.id === gate.id).replies.length, 3, 'the second Sign off was taken');
   assert.equal(recordsFor(REPO)[0].gate1At, first, 'the first press wins');
 });
 
@@ -51,6 +53,10 @@ test('agent rows merge by agent and slice, and an end alone is refused', () => {
   assert.deepEqual(ended.agents, [{ agent: 'implementer', slice: 'S2', start: '2026-12-01T10:00:00.000Z', end: '2026-12-01T10:40:00.000Z' }]);
   const other = agentTimes(ended, [{ agent: 'implementer', slice: 'S3', start: '2026-12-01T11:00:00.000Z' }, { agent: 'qa', start: '2026-12-01T11:00:00.000Z' }]);
   assert.equal(other.agents.length, 3, 'another slice, or no slice, is another row');
+  const again = agentTimes(ended, [{ agent: 'implementer', slice: 'S2', start: '2026-12-01T12:00:00.000Z' }]);
+  assert.deepEqual(again.agents.map(({ start, end }) => [start, end]), [['2026-12-01T10:00:00.000Z', '2026-12-01T10:40:00.000Z'], ['2026-12-01T12:00:00.000Z', undefined]], 'a fix round starts a second row');
+  const fixed = agentTimes(again, [{ agent: 'implementer', slice: 'S2', end: '2026-12-01T12:30:00.000Z' }]);
+  assert.equal(fixed.agents[1].end, '2026-12-01T12:30:00.000Z', 'an end closes the newest row');
   assert.throws(() => agentTimes({ slug: 'x' }, [{ agent: 'qa', end: '2026-12-01T10:40:00.000Z' }]), /qa.*needs a start/);
   assert.throws(() => agentTimes(started, [{ agent: 'implementer', slice: 'S2', end: '2026-12-01T09:00:00.000Z' }]), /before its start/);
   assert.throws(() => agentTimes({ slug: 'x' }, [{ agent: 'qa', start: 'yesterday' }]), /agents\[0\]\.start/);
@@ -77,4 +83,5 @@ test('the median runs from the Gate 1 press to the gate2 post, over records with
   assert.equal(medianGate(records), 90 * 60_000);
   assert.equal(medianGate([...records, { slug: 'd', gate1At: at(0), gate2At: at(30) }]), 60 * 60_000, 'odd count: the middle one');
   assert.equal(medianGate([records[2]]), null, 'none complete');
+  assert.equal(medianGate([...records, { slug: 'e', gate1At: at(60), gate2At: at(0) }, { slug: 'f', gate1At: 'soon', gate2At: at(0) }]), 90 * 60_000, 'a gate2 before its Gate 1, or a bad stamp, is no span');
 });

@@ -55,12 +55,15 @@ const sameAgent = (a, b) => a.agent === b.agent && a.slice === b.slice;
 
 /**
  * `record` with `rows` laid over its agent rows, matched by agent and slice: a start then an end make
- * one row. An end needs a start, sent beside it or kept from an earlier call, and never before it.
+ * one row, laid on the newest row of that agent and slice. A start on a row that has ended is a new
+ * run of it, a fix round, so it opens a row of its own. An end needs a start, sent beside it or kept
+ * from an earlier call, and never before it.
  */
 export function agentTimes(record, rows) {
   const agents = Array.isArray(record.agents) ? [...record.agents] : [];
   agentRows(rows).forEach((row, index) => {
-    const at = agents.findIndex((kept) => sameAgent(kept, row));
+    const newest = agents.findLastIndex((kept) => sameAgent(kept, row));
+    const at = newest !== -1 && row.start !== undefined && agents[newest].end !== undefined ? -1 : newest;
     const merged = at === -1 ? row : { ...agents[at], ...row };
     const name = `${row.agent}${row.slice === undefined ? '' : ` ${row.slice}`}`;
     if (merged.end !== undefined && merged.start === undefined) throw new TimesRefusal(`agents[${index}]: ${name}'s end needs a start`);
@@ -71,12 +74,17 @@ export function agentTimes(record, rows) {
   return { ...record, agents: agents.slice(-MAX_AGENT_ROWS) };
 }
 
-/** The median, in ms, from the Gate 1 press to the gate2 post over the records that hold both; null when none does. */
-export function medianGate(records) {
-  const spans = records
+/** Each record's ms from the Gate 1 press to the gate2 post, for the records whose two stamps make a span. */
+export function gateSpans(records) {
+  return records
     .filter((record) => isInstant(record?.gate1At) && isInstant(record?.gate2At))
     .map((record) => Date.parse(record.gate2At) - Date.parse(record.gate1At))
-    .sort((a, b) => a - b);
+    .filter((span) => span >= 0);
+}
+
+/** The median of `gateSpans(records)`, in ms; null when no record has a span. */
+export function medianGate(records) {
+  const spans = gateSpans(records).sort((a, b) => a - b);
   if (spans.length === 0) return null;
   const middle = Math.floor(spans.length / 2);
   return spans.length % 2 === 1 ? spans[middle] : (spans[middle - 1] + spans[middle]) / 2;

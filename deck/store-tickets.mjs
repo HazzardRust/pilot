@@ -556,8 +556,17 @@ export function setQaComment(ticketId, comment) {
 /**
  * The deck's own clock on the newest record of `ticketId` (smaller-start-prompt S8, L9): `gate1` at the Sign off
  * press, `gate2` at the post; the first stamp wins, and no time a client sent is read. No record, no write.
+ * Bookkeeping: a stamp that cannot be written is said on stderr, never failing the press or post already stored.
  */
 export function stampTicketGate(ticketId, kind) {
+  try {
+    stampGateOf(ticketId, kind);
+  } catch (err) {
+    console.error(`[deck] ${kind}At on ${ticketId} was not stamped:`, err);
+  }
+}
+
+function stampGateOf(ticketId, kind) {
   const deck = readDeck();
   const repo = deck.items.find((item) => item.id === ticketId && item.kind === KIND_TICKET)?.repo;
   if (typeof repo !== 'string' || !Array.isArray(deck.records)) return;
