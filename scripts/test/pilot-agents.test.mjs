@@ -51,7 +51,6 @@ const TOOLBOX = [
   'docs-lookup',
   'go-reviewer',
   'pilot-evidence-runner',
-  'pilot-fact-sheet',
   'python-reviewer',
   'react-build-resolver',
   'react-reviewer',
@@ -1101,21 +1100,18 @@ test('every crew report carries a pushback row and no crew agent posts its own q
   assert.deepEqual(kinds, ['walkthrough'], 'spec 7: QA posts its walkthrough and nothing else, so its pushback goes to its addressee');
 });
 
-test('the fact sheet ships on Haiku with read-only tools', () => {
-  // cheaper-crew S1 (spec 1, L10): the implementer's first-read sweep on the cheapest model,
-  // with no Bash and no web, so a machine read never sits beside a fetch.
-  const source = read('agents/pilot-fact-sheet.md');
-  assert.equal(fieldOf(source, 'name'), 'pilot-fact-sheet');
-  assert.equal(fieldOf(source, 'model'), 'haiku');
-  const tools = fieldOf(source, 'tools').split(',').map((tool) => tool.trim()).sort();
-  assert.deepEqual(tools, ['Glob', 'Grep', 'Read'], 'Read, Grep and Glob only');
-});
-
-test("the co-pilot's list can reach the fact sheet", () => {
-  // cheaper-crew S1 (spec 5): an orchestrator's Agent(...) list binds every agent below it,
-  // the co-pilot's on yellow included, so a child missing from it is unreachable there. The
-  // pilot's list is "the pilot may spawn every agent its crew names".
-  assert.ok(spawnableTypes('pilot-co-pilot').includes('pilot:pilot-fact-sheet'), "the co-pilot's list names it");
+test('no agent names the fact sheet', () => {
+  // smaller-start-prompt S14 (spec 11, 12): the implementer reads its own slice's paths, so the
+  // fact-sheet helper is gone and no Agent(...) list, agent or skill still names it.
+  assert.equal(fs.existsSync(path.join(ROOT, 'agents', 'pilot-fact-sheet.md')), false, 'agents/pilot-fact-sheet.md is deleted');
+  for (const name of ['pilot', 'pilot-co-pilot']) {
+    assert.ok(!spawnableTypes(name).includes('pilot:pilot-fact-sheet'), `agents/${name}.md's Agent(...) list names it`);
+  }
+  const files = fs.readdirSync(path.join(ROOT, 'agents')).map((file) => `agents/${file}`)
+    .concat(fs.readdirSync(path.join(ROOT, 'skills'), { recursive: true }).map((file) => `skills/${file}`))
+    .filter((file) => file.endsWith('.md'));
+  const naming = files.filter((file) => /pilot-fact-sheet/.test(read(file)));
+  assert.deepEqual(naming, [], 'no agent or skill names pilot-fact-sheet');
 });
 
 /** cheaper-crew S2 (L3): the stacks the runner's table carries a column for, and its six checks. */
