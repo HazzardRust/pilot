@@ -11,13 +11,18 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { startText } from '../measure-start.mjs';
+import { startText, transcriptStart } from '../measure-start.mjs';
 import { pilotProse, sectionOf } from './lib/pilot-prose.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 
-/** The start pins, in chars: today's measure (`node scripts/measure-start.mjs`). */
-const PINS = { pilot: 22106, rules: 13977, agentList: 11101 };
+/**
+ * The start pins, in chars: each part's measure after S4-S6 (`node scripts/measure-start.mjs`:
+ * pilot 22106, rules 7747, agentList 11101) plus 3%, rounded down (A8). The total's ceiling is
+ * L14's target, from 74,447 in a real session's first request (transcript 05f9ece5).
+ */
+const PINS = { pilot: 22769, rules: 7979, agentList: 11434 };
+const TARGET = 60000;
 
 const tmpRoot = (t, files) => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'start-text-'));
@@ -39,9 +44,15 @@ test('the start is three numbers', (t) => {
   assert.deepEqual(startText({ root }), { pilot: 12, rules: 7, agentList: 38, total: 57 });
 });
 
-test('a padded pilot.md breaks the pin', (t) => {
+test('the total is under the target', () => {
   const real = startText({ root: ROOT });
   for (const part of Object.keys(PINS)) assert.ok(real[part] <= PINS[part], `${part} is ${real[part]} chars, over its pin ${PINS[part]}`);
+  assert.ok(real.total <= TARGET, `the start is ${real.total} chars, over the ${TARGET} target`);
+  assert.ok(Object.values(PINS).reduce((sum, pin) => sum + pin, 0) <= TARGET, 'the pins together allow a start over the target');
+});
+
+test('a padded pilot.md breaks the pin', (t) => {
+  const real = startText({ root: ROOT });
 
   const copy = tmpRoot(t, {});
   for (const dir of ['agents', 'rules']) fs.cpSync(path.join(ROOT, dir), path.join(copy, dir), { recursive: true });
@@ -49,6 +60,41 @@ test('a padded pilot.md breaks the pin', (t) => {
   const text = fs.readFileSync(pilotFile, 'utf8').replace(/\r\n/g, '\n');
   fs.writeFileSync(pilotFile, text + 'x'.repeat(PINS.pilot - real.pilot + 1));
   assert.equal(startText({ root: copy }).pilot, PINS.pilot + 1);
+});
+
+/**
+ * A first request as the harness logs it. The record and attachment shapes are the ones a real
+ * pilot session's transcript carries (`api-request-shape`, `instructions`, `*_delta`); every
+ * string is a placeholder, so no user data is copied.
+ */
+const TRANSCRIPT = [
+  { type: 'mode', mode: 'default', sessionId: 's' },
+  { type: 'attachment', attachment: { type: 'instructions', files: [
+    { path: 'C:\\home\\.claude\\CLAUDE.md', type: 'User', content: 'user notes' },
+    { path: 'C:\\home\\.claude\\pilot\\rules-root\\.claude\\rules\\law.md', type: 'Project', content: 'Law.\n' },
+  ] }, rendered: [{ content: '<system-reminder>\nuser notes Law.\n</system-reminder>' }] },
+  { type: 'api-request-shape', shape: {
+    system: [{ type: 'text', text: 'CLI' }, { type: 'text', text: 'You are the pilot.' }],
+    tools: [{ name: 'T', description: 'd' }],
+  } },
+  { type: 'attachment', attachment: { type: 'deferred_tools_delta' }, rendered: [{ content: '<system-reminder>\nDD\n</system-reminder>' }] },
+  { type: 'attachment', attachment: { type: 'agent_listing_delta' }, rendered: [{ content: '<system-reminder>\nAgents\n</system-reminder>' }] },
+  { type: 'attachment', attachment: { type: 'mcp_instructions_delta' }, rendered: [{ content: '<system-reminder>\nM\n</system-reminder>' }] },
+  { type: 'api-request-shape', shape: {
+    system: [{ type: 'text', text: 'a later, longer request' }],
+    tools: [{ name: 'T', description: 'd' }, { name: 'U', description: 'later' }],
+  } },
+  { type: 'attachment', attachment: { type: 'agent_listing_delta' }, rendered: [{ content: 'a later delta' }] },
+];
+
+test('a transcript is split into parts', (t) => {
+  const file = path.join(tmpRoot(t, { 'session.jsonl': TRANSCRIPT.map((record) => JSON.stringify(record)).join('\n') + '\n' }), 'session.jsonl');
+  // system "CLI" 3 + "You are the pilot." 18; tools '{"name":"T","description":"d"}' 30; rules "Law.\n" 5,
+  // the CLAUDE.md left out; each delta as sent: "<system-reminder>\n" 18 + body + "\n</system-reminder>" 19.
+  assert.deepEqual(transcriptStart(file), { system: 21, tools: 30, rules: 5, agentList: 43, mcp: 38, deferred: 39, ours: 69 });
+
+  const empty = path.join(tmpRoot(t, { 'none.jsonl': JSON.stringify(TRANSCRIPT[0]) + '\n' }), 'none.jsonl');
+  assert.throws(() => transcriptStart(empty), /api-request-shape/);
 });
 
 test('a section is read from the pilot prose, to the next heading of its level', (t) => {
