@@ -117,13 +117,15 @@ export function land({ cwd = process.cwd(), git: run = (args) => gitAt(cwd, ...a
   const { moved } = catchUp({ cwd, git, head });
   // Said above the landing's line, red or green: the worktree moved either way.
   const caughtUp = moved > 0 ? `caught up ${moved} commits from origin/${head}\n` : '';
+  // The main step's line, set once main is merged and pushed: a later failure still says it (land-pulls-main spec 5).
+  const step = { synced: '' };
   try {
-    const landed = landCaughtUp({ cwd, git, host, test, head, name, wait, sleep });
+    const landed = landCaughtUp({ cwd, git, host, test, head, name, wait, sleep, step });
     const branches = deleteRunBranches({ git, host, head });
     const cleared = clear({ cwd, git, head, name, holder, remove });
     return { ...landed, ...branches, host, name, caughtUp, cleared: [...cleared, ...collect(gc)] };
   } catch (err) {
-    throw Object.assign(err, { caughtUp });
+    throw Object.assign(err, { caughtUp: `${caughtUp}${step.synced ? `${step.synced}\n` : ''}` });
   }
 }
 
@@ -246,8 +248,8 @@ function collect(gc) {
   }
 }
 
-/** The landing once the worktree is caught up: push the feature, merge it into pilot. */
-function landCaughtUp({ cwd, git, host, test, head, name, wait, sleep }) {
+/** The landing once the worktree is caught up: push the feature, merge it into pilot. `step.synced` takes the main step's line once main is pushed. */
+function landCaughtUp({ cwd, git, host, test, head, name, wait, sleep, step }) {
   let runs;
   try {
     runs = runRemote(git);
@@ -268,6 +270,7 @@ function landCaughtUp({ cwd, git, host, test, head, name, wait, sleep }) {
   }
   // Main into pilot before anything of the feature is pushed, so a refusal here pushes nothing of it (A3).
   const synced = mainStep({ cwd, git, test, name, runs });
+  step.synced = synced;
   // A record base of the pilot branch, or the legacy pilot it moved from (L8), is a legacy run, and so is a record with no base, or no record: it keeps the release PR (audit-f14 A3).
   const recorded = recordBase(cwd, head);
   const legacy = recorded === undefined || isPilotBase(recorded, name);
