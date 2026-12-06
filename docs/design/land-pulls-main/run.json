@@ -1,0 +1,102 @@
+{
+  "slug": "land-pulls-main",
+  "feature": "Landing pulls main in first",
+  "ticket": "itm_f9078a8ccf50",
+  "branch": "feat/land-pulls-main",
+  "base": "feat/handoff-trace",
+  "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-land-pulls-main",
+  "artefact": "docs/design/land-pulls-main/architecture.md",
+  "slices": [
+    {
+      "slice": "S1 A landing brings main into the pilot branch first",
+      "state": "integrated",
+      "branch": "slice/land-pulls-main-s1",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-land-pulls-main-s1"
+    },
+    {
+      "slice": "S2 A main conflict stops the landing for the lander, who lands it again",
+      "state": "planned",
+      "after": [
+        "S1"
+      ]
+    }
+  ],
+  "next": "S1 re-review approve at 9617340; pilot integrate slice/land-pulls-main-s1 running in C:/Users/jrylk/Projects/pilot-feat-land-pulls-main. On pass: pilot checks <sha> --wait, then spawn S2 implementer (opus, +security-reviewer) from the new feat tip; tell it spec 5's error lacks the synced line and mainStep drops sync's dir/paths. On fail: row failed gate, route its line.",
+  "updatedAt": "2026-12-06T16:58:01.844Z",
+  "friction": [
+    {
+      "agent": "pilot-architect",
+      "what": "land-pin.test.mjs reads 30 git spawns vs bar 27 under bare node --test locally, red on base and pilot branch alike; CI green on it; cost 4 calls",
+      "evidence": "CI run 47482815472 fails only on glossary",
+      "size": 4
+    },
+    {
+      "agent": "pilot-architect",
+      "what": "Whether land syncs took 3 ADRs (0167, 0200, 0231) to answer; the supersede chain is the only record",
+      "evidence": "docs/adr/0167-pilot-is-the-one-integration-line.md:20"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "Land tests need PILOT_BRANCH=pilot under bare node --test; only scripts/gate.mjs:167 sets it, neither brief nor land-repos lib says so",
+      "evidence": "first red run: no pilot branch name: run gh auth login"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "pilot worktrees remove keeps a dirty throwaway worktree and has no force option",
+      "evidence": "printed kept dirty; removed with git worktree remove --force"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "A slice gate run takes about 5 minutes and ran three times",
+      "evidence": "4.96, 4.84, 4.93 min",
+      "size": 15
+    },
+    {
+      "agent": "pilot-architect",
+      "what": "Red-team pass missed two land.test.mjs tests pinning ADR 0167, so the slice's no-fixture-edit bar could not hold",
+      "evidence": "scripts/test/land.test.mjs: land takes nothing from main; a red main does not stop the landing"
+    }
+  ],
+  "trailers": {
+    "S1": {
+      "at": "961734038c00848a54e881d1a5bca7a5f67b62ee",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: approve",
+        "Evidence: B1 test: `land-main.test.mjs` \"main one commit ahead lands under the feature\": red before (origin/main not in origin/pilot); green after (main is an ancestor of pilot, first parents read `Merge feat/x into pilot` then `Merge main into pilot`, stdout has `synced pilot ` above `landed feat/x on pilot`).",
+        "Evidence: B2 test: \"a red main merge stops the landing\": red before (no main step, it landed); green after (exit 1, `^NOT landed: main@[0-9a-f]{7}`, origin pilot and origin feat/x both unmoved, with an unpushed local feature commit present).",
+        "Evidence: B3 test: \"a contained main changes nothing\": red before (`synced` undefined); green after (`synced === ''`, pilot merge parents `[pilot before, feature tip]`; the `land-pin.test.mjs` output pin passes unedited).",
+        "Evidence: B4 test: `land-pin.test.mjs` bar 27→28 with the reason in its comment (A5). Green under `pilot test`.",
+        "Fixes: review of 1779084 (fetched:true false for a non-origin run remote; B2 did not assert the feature unpushed; unprefixed sync error) fixed in 9617340; test \"a run remote's pilot that moved since its last fetch takes main fresh\" red at 1779084, green after."
+      ]
+    }
+  },
+  "tests": [
+    {
+      "where": "implementer",
+      "branch": "slice/land-pulls-main-s1",
+      "sha": "b2719516f233955498c380bd76fedb45da5de9bb",
+      "scope": "selected 173 of 753 test files since b271951",
+      "exit": 1,
+      "minutes": 4.96,
+      "at": "2026-12-06T16:37:51.997Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/land-pulls-main-s1",
+      "sha": "b2719516f233955498c380bd76fedb45da5de9bb",
+      "scope": "selected 173 of 753 test files since b271951",
+      "exit": 0,
+      "minutes": 4.84,
+      "at": "2026-12-06T16:44:58.166Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/land-pulls-main-s1",
+      "sha": "17790849dd58acf81701dde5a203a0cdfbe37465",
+      "scope": "selected 173 of 753 test files since b271951",
+      "exit": 0,
+      "minutes": 4.93,
+      "at": "2026-12-06T16:55:47.451Z"
+    }
+  ]
+}
