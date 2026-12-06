@@ -36,15 +36,19 @@ export function sectionOf(heading, root = REPO) {
   const stop = new RegExp(`^#{1,${level}} `);
   for (const text of proseFiles(root)) {
     const lines = text.split('\n');
-    const at = lines.indexOf(heading);
-    if (at < 0) continue;
-    let end = at + 1;
-    let fenced = false; // a `# comment` in a code block is not a heading
-    for (; end < lines.length; end++) {
-      if (/^\s*```/.test(lines[end])) fenced = !fenced;
-      else if (!fenced && stop.test(lines[end])) break;
+    let at = -1;
+    let end = lines.length;
+    let fenced = false; // a line in a code block is never a heading
+    for (let i = 0; i < lines.length; i++) {
+      if (/^\s*```/.test(lines[i])) fenced = !fenced;
+      else if (fenced) continue;
+      else if (at < 0 && lines[i] === heading) at = i;
+      else if (at >= 0 && stop.test(lines[i])) {
+        end = i;
+        break;
+      }
     }
-    return lines.slice(at + 1, end).join('\n').replace(/\n+$/, '');
+    if (at >= 0) return lines.slice(at + 1, end).join('\n').replace(/\n+$/, '');
   }
   throw new Error(`no pilot prose file has the heading "${heading}"`);
 }

@@ -39,6 +39,7 @@ function agentList(root, front) {
   return spawnable[1].split(',').map((entry) => entry.trim()).filter((entry) => entry && entry !== 'Explore')
     .map((entry) => {
       const name = entry.replace(/^pilot:/, '');
+      if (!/^[\w-]+$/.test(name)) throw new Error(`agents/pilot.md lists "${entry}", not an agent name`);
       const rel = `agents/${name}.md`;
       const { front: agent } = split(readLf(path.join(root, rel)));
       return `- pilot:${name}: ${field(agent, 'description', rel)} (Tools: ${field(agent, 'tools', rel)})`;
