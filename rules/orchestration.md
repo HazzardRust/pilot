@@ -11,8 +11,8 @@ As the **main session** you orchestrate: clarify scope with the user, independen
 questions together and one at a time only where one answer would change another;
 decide the workstreams and the branch each lands on; launch one implementing agent
 per workstream; hold the question queue; check an agent's safety-critical claims
-against the code before relaying them, since a report is evidence, not a verdict;
-relay the outcome and the human steps. Past a handful of tool calls, delegate; when
+against the code before relaying them, and say which you checked, since a report is
+evidence, not a verdict and where it contradicts the code the code wins; relay the outcome and the human steps. Past a handful of tool calls, delegate; when
 that costs more than it returns, go solo and say why.
 
 An **implementing agent** owns its workstream's whole slice loop and cannot ask the
