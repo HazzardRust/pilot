@@ -5,6 +5,7 @@
  */
 
 import { isOneLine } from './items-bounds.mjs';
+import { KIND_GATE1, KIND_GATE2, SIGN_OFF, chosenOf } from './items.mjs';
 
 /** A bad agent row or gate kind; `nextRecord` answers it as the run record's own refusal. */
 export class TimesRefusal extends Error {
@@ -28,6 +29,21 @@ export function stampGate(record, kind, at) {
 }
 
 const isInstant = (value) => typeof value === 'string' && !Number.isNaN(Date.parse(value)) && new Date(value).toISOString() === value;
+
+/**
+ * The gate times the deck's own items hold for `ticketId` (S15): the first user Sign off on its gate1 and its first
+ * gate2 post, both stamped by the deck. A record first written after the press or post takes them, as `stampGate`
+ * would have; a record already carrying one keeps it. Each is undefined while there is none.
+ */
+export function gateTimesOf(items, ticketId) {
+  const mine = (kind) => (typeof ticketId === 'string' && Array.isArray(items) ? items : []).filter((item) => item?.kind === kind && item.ticket === ticketId);
+  const signOff = (reply) => reply?.from === 'user' && chosenOf({ options: [SIGN_OFF], replies: [reply] }) === SIGN_OFF;
+  const first = (times) => times.filter(isInstant).sort()[0];
+  return {
+    gate1At: first(mine(KIND_GATE1).flatMap((gate) => (Array.isArray(gate.replies) ? gate.replies : []).filter(signOff).map((reply) => reply.repliedAt))),
+    gate2At: first(mine(KIND_GATE2).map((gate) => gate.postedAt)),
+  };
+}
 
 /** One row as sent, checked cell by cell; a row is a start, an end, or both. */
 function agentRow(row, index) {

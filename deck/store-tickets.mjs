@@ -555,7 +555,8 @@ export function setQaComment(ticketId, comment) {
 
 /**
  * The deck's own clock on the newest record of `ticketId` (smaller-start-prompt S8, L9): `gate1` at the Sign off
- * press, `gate2` at the post; the first stamp wins, and no time a client sent is read. No record, no write.
+ * press, `gate2` at the post; the first stamp wins, and no time a client sent is read. No record, no write: the
+ * record's first status takes the time from the gate's own item (`gateTimesOf`, S15).
  * Bookkeeping: a stamp that cannot be written is said on stderr, never failing the press or post already stored.
  */
 export function stampTicketGate(ticketId, kind) {

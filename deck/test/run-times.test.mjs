@@ -9,9 +9,11 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import path from 'node:path';
 
-import { KIND_GATE1, KIND_TICKET, NOT_YET, SIGN_OFF } from '../items.mjs';
-import { agentTimes, medianGate, stampGate } from '../run-times.mjs';
+import { KIND_GATE1, KIND_GATE2, KIND_TICKET, NOT_YET, SIGN_OFF } from '../items.mjs';
+import * as runTimes from '../run-times.mjs';
 import { RunRefusal, nextRecord, recordFields } from '../runs.mjs';
+
+const { agentTimes, gateTimesOf, medianGate, stampGate } = runTimes;
 import { listItems, postItem, recordsFor, registerRun, setSlices } from '../store.mjs';
 import { deckOnAPort, shapedTicketBody, takeLive } from '../testUtils.mjs';
 
@@ -38,6 +40,46 @@ test('a Sign off press stamps gate1At on the ticket\'s record, and a second pres
   assert.equal((await press()).status, 303);
   assert.equal(listItems().find((item) => item.id === gate.id).replies.length, 3, 'the second Sign off was taken');
   assert.equal(recordsFor(REPO)[0].gate1At, first, 'the first press wins');
+});
+
+test('a Sign off pressed before the ticket has a record is on the record its first status writes (S15)', async (t) => {
+  const base = await deckOnAPort(t);
+  const ticket = takeLive(postItem({ kind: KIND_TICKET, sliceCount: 60, title: 'Apple', body: shapedTicketBody(), repo: REPO }).id);
+  const run = registerRun({ repo: REPO, pid: 4242 });
+  const gate = postItem({ kind: KIND_GATE1, title: 'Gate 1', body: 'The design.\nBase: pilot', repo: REPO, ...GATE1, ticket: ticket.id });
+  const before = new Date().toISOString();
+  const pressed = await fetch(`${base}/reply`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/x-www-form-urlencoded', origin: base },
+    body: new URLSearchParams({ id: gate.id, choice: SIGN_OFF }),
+    redirect: 'manual',
+  });
+  assert.equal(pressed.status, 303);
+  const after = new Date().toISOString();
+  assert.equal(recordsFor(REPO).length, 0, 'no record yet at the press');
+  await new Promise((resolve) => setTimeout(resolve, 5));
+  setSlices(run.id, [], undefined, { slug: 'x', ticket: ticket.id });
+  const stamped = recordsFor(REPO)[0].gate1At;
+  assert.ok(stamped >= before && stamped <= after, `the press's time, not the status call's: ${stamped} in [${before}, ${after}]`);
+  setSlices(run.id, [], undefined, { slug: 'x', next: 'S2' });
+  assert.equal(recordsFor(REPO)[0].gate1At, stamped, 'a later status keeps it');
+});
+
+test('gateTimesOf reads the first user Sign off on a ticket\'s gate1 and its first gate2 post, nothing else', () => {
+  const items = [
+    { kind: KIND_GATE1, ticket: 'itm_a', replies: [
+      { from: 'user', text: NOT_YET, repliedAt: '2026-12-01T09:00:00.000Z' },
+      { from: 'pilot', text: SIGN_OFF, repliedAt: '2026-12-01T09:30:00.000Z' },
+      { from: 'user', text: SIGN_OFF, repliedAt: '2026-12-01T10:00:00.000Z' },
+      { from: 'user', text: SIGN_OFF, repliedAt: '2026-12-01T11:00:00.000Z' },
+    ] },
+    { kind: KIND_GATE1, ticket: 'itm_b', replies: [{ from: 'user', text: SIGN_OFF, repliedAt: '2026-12-01T08:00:00.000Z' }] },
+    { kind: KIND_GATE2, ticket: 'itm_a', postedAt: '2026-12-01T14:00:00.000Z' },
+    { kind: KIND_GATE2, ticket: 'itm_a', postedAt: '2026-12-01T13:00:00.000Z' },
+  ];
+  assert.deepEqual(gateTimesOf(items, 'itm_a'), { gate1At: '2026-12-01T10:00:00.000Z', gate2At: '2026-12-01T13:00:00.000Z' });
+  assert.deepEqual(gateTimesOf(items, 'itm_c'), { gate1At: undefined, gate2At: undefined }, 'another ticket\'s gates are not its own');
+  assert.deepEqual(gateTimesOf(items, undefined), { gate1At: undefined, gate2At: undefined }, 'a record naming no ticket');
 });
 
 test('stampGate keeps the first stamp of each gate and refuses any other kind', () => {
