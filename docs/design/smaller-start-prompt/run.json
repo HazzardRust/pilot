@@ -34,7 +34,7 @@
     },
     {
       "slice": "S4",
-      "state": "pushed a2e61e2",
+      "state": "pushed b03da86",
       "after": [
         "S3"
       ],
@@ -124,7 +124,7 @@
     },
     {
       "slice": "S15",
-      "state": "pushed da84573",
+      "state": "integrated",
       "after": [
         "S8"
       ],
@@ -141,8 +141,8 @@
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-smaller-start-prompt-s16"
     }
   ],
-  "next": "co-pilot: integrating S15; then S3 (e0e4f26); then S4 and S16 rebase onto feat and integrate; then S7, S9",
-  "updatedAt": "2026-12-06T11:02:43.627Z",
+  "next": "co-pilot: integrating S3; then S4 (b03da86), S16 after its rebase; then S7, S9",
+  "updatedAt": "2026-12-06T11:12:26.793Z",
   "friction": [
     {
       "agent": "architect",
@@ -318,13 +318,13 @@
       ]
     },
     "S4": {
-      "at": "a2e61e2e",
+      "at": "b03da868",
       "lines": [
         "Reviewed-by: pilot:security-reviewer: approve",
         "Evidence: B1 test: `steps 4-5, 7-9 and the analyst routing live in their step skills` in `scripts/test/start-text.test.mjs` was red before the move (\"skills/pilot-slices/SKILL.md is missing\") and green after; each heading sits in its own skill, pilot.md holds none, and names each skill on exactly one line.",
         "Evidence: B2 read: pilot.md frontmatter `tools:` now reads `… Edit, Write, Bash, ToolSearch, …`. PowerShell is gone, Bash stays, and nothing in pilot.md mentions PowerShell any more.",
         "Evidence: B3 run: `node scripts/measure-start.mjs` printed `| pilot.md body | 31282 |` before and `| pilot.md body | 22106 |` after, which is <= 25,000.",
-        "Evidence: byte-equal: pilot-slices (2487 chars), pilot-concluding (5476) and pilot-problems (1826) bodies are byte-equal to HEAD~1's pilot.md text."
+        "Evidence: byte-equal: pilot-slices, pilot-concluding and pilot-problems bodies are byte-equal to e0e4f265's pilot.md text."
       ]
     },
     "S5": {
@@ -632,6 +632,24 @@
       "exit": 0,
       "minutes": 1.11,
       "at": "2026-12-06T11:01:55.311Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/smaller-start-prompt",
+      "sha": "33062480cf1dc02f9b7d5a38062ccae7a0d59818",
+      "scope": "full suite: selection is 52560 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 11.23,
+      "at": "2026-12-06T11:10:02.415Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/smaller-start-prompt-s4",
+      "sha": "b03da8681a6cfb32907dd389e9348a4de6cf77d4",
+      "scope": "selected 92 of 762 test files since 3306248",
+      "exit": 0,
+      "minutes": 0.9,
+      "at": "2026-12-06T11:11:58.916Z"
     }
   ]
 }
