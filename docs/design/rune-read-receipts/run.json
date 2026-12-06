@@ -39,11 +39,11 @@
     },
     {
       "slice": "S5",
-      "state": "pushed 9b7104c",
+      "state": "integrated",
       "after": [
         "S1"
       ],
-      "branch": "slice/rune-read-receipts-s5",
+      "branch": "feat/rune-read-receipts",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-rune-read-receipts-s5"
     },
     {
@@ -56,8 +56,8 @@
       ]
     }
   ],
-  "next": "co-pilot: checks green at 6bf1c09; integrating S5 9b7104c, then S4 61565f0, then S6",
-  "updatedAt": "2026-12-06T19:02:02.893Z",
+  "next": "co-pilot: checks green at 28ca753; integrating S4 61565f0, then spawn S6",
+  "updatedAt": "2026-12-06T19:26:01.192Z",
   "friction": [
     {
       "agent": "pilot",
@@ -343,6 +343,15 @@
       "exit": 0,
       "minutes": 9.88,
       "at": "2026-12-06T18:47:47.419Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/rune-read-receipts",
+      "sha": "6bf1c090323846fb9a201db4b2cc2df135e1ac9e",
+      "scope": "selected 78 of 760 test files since 6bf1c09",
+      "exit": 0,
+      "minutes": 3.36,
+      "at": "2026-12-06T19:05:28.777Z"
     }
   ]
 }
