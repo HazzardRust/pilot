@@ -9,6 +9,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { pilotProse } from './lib/pilot-prose.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const SKILL_DIR = path.join(ROOT, 'skills', 'ui-design');
@@ -61,7 +62,7 @@ test('each checklist carries its name as its heading and the agreed table', () =
 });
 
 // An agent definition's body, past its frontmatter.
-const agentBody = (agent) => read(path.join(ROOT, 'agents', `${agent}.md`)).split('\n---\n').slice(1).join('\n---\n');
+const agentBody = (agent) => (agent === 'pilot' ? pilotProse() : read(path.join(ROOT, 'agents', `${agent}.md`))).split('\n---\n').slice(1).join('\n---\n');
 
 // A `**<name>**` paragraph heading: bold at the start of a line, so a mention mid-sentence does not count.
 const paragraphHeading = (name) => new RegExp(`^\\*\\*${name}\\*\\*`, 'm');

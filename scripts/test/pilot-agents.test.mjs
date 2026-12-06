@@ -287,8 +287,8 @@ test('problem-analysis bounds the return to Specify and ends a no-cause concern 
   assert.match(end, /A concern whose cause is confirmed gets none, and it is never a first step/, 'never routine');
   assert.match(end, /post no ticket/, 'the analyst posts no ticket');
   assert.match(read('agents/pilot-problem-analyst.md').replace(/\s+/g, ' '), /`no cause:` with .*strategies table/);
-  const pilotText = /## A problem goes to the analyst\n([\s\S]*?)(?=\n## )/.exec(pilotProse())?.[1].replace(/\s+/g, ' ');
-  assert.match(pilotText ?? '', /strategies table goes to the user as ticket proposals .* a row at a time in ranked order/, 'pilot.md offers the strategies a row at a time');
+  const pilotText = pilotSection('## A problem goes to the analyst').replace(/\s+/g, ' ');
+  assert.match(pilotText,/strategies table goes to the user as ticket proposals .* a row at a time in ranked order/, 'pilot.md offers the strategies a row at a time');
 });
 
 /**
