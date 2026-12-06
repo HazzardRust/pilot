@@ -24,7 +24,7 @@
     },
     {
       "slice": "S3",
-      "state": "integrated; checks at c139258 cancelled (superseded by the S4 push)",
+      "state": "integrated",
       "after": [
         "S1",
         "S2"
@@ -58,7 +58,7 @@
     },
     {
       "slice": "S7",
-      "state": "integrated",
+      "state": "integrated; checks green at ade19b4",
       "after": [
         "S1",
         "S4",
@@ -86,13 +86,13 @@
     },
     {
       "slice": "S10",
-      "state": "integrated; checks at de63509: Gate cancelled (superseded by the S6 push), covered by f9c1a7b",
+      "state": "integrated",
       "branch": "slice/smaller-start-prompt-s10",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-smaller-start-prompt-s10"
     },
     {
       "slice": "S11",
-      "state": "pushed 8bb630b",
+      "state": "integrated; checks green at 7986fdc (Windows job re-run after a Rust teardown flake)",
       "after": [
         "S8",
         "S9"
@@ -102,19 +102,23 @@
     },
     {
       "slice": "S12",
-      "state": "planned",
+      "state": "pushed 6e5c639",
       "after": [
         "S11"
-      ]
+      ],
+      "branch": "slice/smaller-start-prompt-s12",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-smaller-start-prompt-s12"
     },
     {
       "slice": "S13",
-      "state": "planned",
+      "state": "pushed 68e8c03",
       "after": [
         "S4",
         "S5",
         "S7"
-      ]
+      ],
+      "branch": "slice/smaller-start-prompt-s13",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-smaller-start-prompt-s13"
     },
     {
       "slice": "S14",
@@ -130,7 +134,7 @@
     },
     {
       "slice": "S15",
-      "state": "integrated",
+      "state": "integrated (added)",
       "after": [
         "S8"
       ],
@@ -139,7 +143,7 @@
     },
     {
       "slice": "S16",
-      "state": "integrated; checks green at e4bb8ad",
+      "state": "integrated (added); checks green at e4bb8ad",
       "after": [
         "S4"
       ],
@@ -147,8 +151,8 @@
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-smaller-start-prompt-s16"
     }
   ],
-  "next": "co-pilot self-pausing: await checks at ade19b4c, integrate S11 (8bb630b), then hand back paused",
-  "updatedAt": "2026-12-06T11:53:46.974Z",
+  "next": "integrate S12 (6e5c639) then S13 (68e8c03); then S14",
+  "updatedAt": "2026-12-06T12:47:55.958Z",
   "friction": [
     {
       "agent": "architect",
@@ -319,6 +323,36 @@
       "agent": "pilot:pilot-implementer",
       "what": "S11's Files owned omitted agents/pilot-evidence-runner.md, needed for the one evidence path",
       "evidence": "S11 report"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "pilot worktrees add raced S12's ('found 2 new trees, not one'); S13 tree untagged",
+      "evidence": "S13 report"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "S13 behaviour 5 is a look needing pilot-opportunity-analyst, a type an implementer cannot spawn; carried to QA",
+      "evidence": "S13 report"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "no deck tool for the implementer; read a resolved thread with node -e on ~/.claude/pilot/deck.json",
+      "evidence": "S13 report, itm_cd9a9eab23b8"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "pilot-qa's prompt was 14 tokens under its pin; four measure-and-trim rounds to add S12's text",
+      "evidence": "qa-preview.test.mjs:52 pins 5596; first draft 5774"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "the 350-char description cap is checked only by start-text.test.mjs, outside the slice's test files, so it surfaced only in the full selection",
+      "evidence": "S12 report, start-text.test.mjs:140"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "S12's Files owned omitted GLOSSARY.md and skills/diagnosing-bugs, which named the old fix brief",
+      "evidence": "S12 report"
     }
   ],
   "trailers": {
@@ -425,6 +459,26 @@
         "Evidence: B1 test: `review and QA follow the last integrate` was red on the base (\"step 7 spawns the fundamentalist at the last integrate\") and is green after.",
         "Evidence: B2 test: `spawns are timed` was red (\"a start row on spawn\") and is green.",
         "Evidence: B3 test: `one evidence path` was red (\"step 7's brief names no evidence file\") and is green. The red commit is 4580b93e and the green is 8bb630be."
+      ]
+    },
+    "S12": {
+      "at": "6e5c639c",
+      "lines": [
+        "Reviewed-by: pilot:security-reviewer: approve",
+        "Evidence: B1 test: `no fix-round implementer` (pilot-agents.test.mjs) was red first: \"step 7 spawns no implementer for the findings\" (step 7 still named `pilot-implementer` and a fix brief). The changed assert in \"the loop files keep their headings and carry no retired step\" was also red (the implementer still had `## A fix brief`). Both green after.",
+        "Evidence: B2 test: `each QA fix is reviewed once` was red first: \"one fresh reviewer per fix\" (QA's Fixes section didn't say it). Green after."
+      ]
+    },
+    "S13": {
+      "at": "68e8c0306780929c2cd56b09f20d78c8874b517e",
+      "lines": [
+        "Reviewed-by: pilot:security-reviewer: approve",
+        "Reviewed-by: pilot:typescript-reviewer: approve",
+        "Evidence: B1 test: `idea-trigger.test.mjs` \"both triggers are named…\" and \"the analyst description … names both triggers\" were red at 81d72706: pilot.md, pilot-problems, the analyst and opportunity-analysis lacked `idea:`, and pilot.md also lacked `case:`. Green at 4bbe3aaa and 68e8c030.",
+        "Evidence: B2 test: \"the idea cap is stated\" was red (no idea section) and is green after: \"1 per chat thread, 3 per 7 days per deck\".",
+        "Evidence: B3 test: \"the worked cases are A9's seven asks\" was red and is green after. Parsed table rows deepEqual A9 as `itm_cd9a9eab23b8` resolved it: fires on 1, 2, 7; asks on 3; ticket on 4, 5, 6.",
+        "Evidence: B4 run: `node recount.mjs ~/.claude/pilot` (scratchpad script, read-only) over deck.json and archives 2026-11 and 2026-12, 26 chat items, idea regex with a cap of 1 per thread: fires per week 09-21: 2, 09-28: 1, 10-05: 1, 10-12: 1, 10-19: 0, 11-16: 0, 11-23: 0, 11-30: 2; maximum 2 against a cap of 3.",
+        "Evidence: B5 look: not run by the implementer (it cannot spawn pilot-opportunity-analyst); carried to QA's pass on a scratch PILOT_DECK_DIR."
       ]
     },
     "S15": {
@@ -821,6 +875,60 @@
       "exit": 0,
       "minutes": 0.67,
       "at": "2026-12-06T11:52:56.800Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/smaller-start-prompt",
+      "sha": "ade19b4cfc67dd416b8f6cfd4323d7ebfa89921c",
+      "scope": "selected 118 of 762 test files since ade19b4",
+      "exit": 0,
+      "minutes": 2.76,
+      "at": "2026-12-06T12:08:19.547Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/smaller-start-prompt-s13",
+      "sha": "81d727061395863fa02c5e3e6dab2a8e3dd19e1e",
+      "scope": "selected 93 of 763 test files since 7986fdc",
+      "exit": 1,
+      "minutes": 0.74,
+      "at": "2026-12-06T12:13:55.801Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/smaller-start-prompt-s13",
+      "sha": "81d727061395863fa02c5e3e6dab2a8e3dd19e1e",
+      "scope": "selected 93 of 763 test files since 7986fdc",
+      "exit": 0,
+      "minutes": 0.74,
+      "at": "2026-12-06T12:15:18.033Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/smaller-start-prompt-s12",
+      "sha": "7986fdc029992695f5b4e1fab1d2d8ab6a0426d4",
+      "scope": "selected 84 of 762 test files since 7986fdc",
+      "exit": 1,
+      "minutes": 1.53,
+      "at": "2026-12-06T12:16:30.796Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/smaller-start-prompt-s13",
+      "sha": "4bbe3aaacb265e5bf20c3b668896cabb612cdc1a",
+      "scope": "selected 93 of 763 test files since 7986fdc",
+      "exit": 0,
+      "minutes": 0.78,
+      "at": "2026-12-06T12:17:25.735Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/smaller-start-prompt-s12",
+      "sha": "7986fdc029992695f5b4e1fab1d2d8ab6a0426d4",
+      "scope": "selected 84 of 762 test files since 7986fdc",
+      "exit": 0,
+      "minutes": 1.69,
+      "at": "2026-12-06T12:18:45.841Z"
     }
   ]
 }
