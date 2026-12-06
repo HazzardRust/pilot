@@ -9,7 +9,9 @@
   "slices": [
     {
       "slice": "S1",
-      "state": "planned"
+      "state": "pushed 07a301c",
+      "branch": "slice/lost-reply-recovered-s1",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-lost-reply-recovered-s1"
     },
     {
       "slice": "S2",
@@ -31,9 +33,26 @@
       "state": "implementing"
     }
   ],
-  "findings": [],
-  "next": "base merge into feat/lost-reply-recovered running; then spawn S1 implementer",
-  "updatedAt": "2026-12-06T05:05:45.537Z",
+  "findings": [
+    {
+      "source": "reviewer",
+      "decision": "dropped",
+      "what": "S1-R1 HIGH ADR number placeholder NNNN — the landing allocates it (scripts/adr-allocate.mjs), as the slice file says"
+    },
+    {
+      "source": "reviewer",
+      "decision": "dropped",
+      "what": "S1-R2 MEDIUM hand-dated fixture in fallback.test.mjs — the real writers stamp new Date(), so a pre-hand-off message has no other way to exist"
+    },
+    {
+      "source": "reviewer",
+      "decision": "kept",
+      "what": "S1-R3 LOW missing space in :(Date.parse( — fixed by the implementer",
+      "fixed": "0c36f230"
+    }
+  ],
+  "next": "integrate S1 (07a301ca), then spawn S2 from the new tip",
+  "updatedAt": "2026-12-06T05:51:01.059Z",
   "friction": [
     {
       "kind": "drain",
@@ -179,6 +198,82 @@
       "kind": "drain",
       "what": "idle nag fired on co-pilot grant seconds after it, from a stale crew-seen time",
       "size": 2000
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "slice file placed answeredBy in deck/items.mjs at 798 of 800 lines; one full gate run and a rework",
+      "evidence": "facades.test.mjs caps deck sources at 800; items.mjs 798 lines",
+      "size": 1
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "slice selection over 24000 chars of argv, part deferred; run over 6 min",
+      "evidence": "deferred: selection is 41283 characters of argv, over 24000"
+    },
+    {
+      "agent": "pilot:pilot-co-pilot",
+      "what": "the co-pilot has no Edit or Write and the hook refuses a shell edit of a tracked file, so it cannot record a seam change in the owning slice file as step 6 says; routed to the next implementer",
+      "evidence": "PreToolUse:Bash hook: A shell edit (heredoc) of the tracked file ... slices/S1.md is not allowed"
+    }
+  ],
+  "trailers": {
+    "S1": {
+      "at": "07a301ca68f70fa0603e15563002b704530eb014",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: BLOCK (sole HIGH, the NNNN ADR placeholder, dropped by the co-pilot: scripts/adr-allocate.mjs numbers it at the landing)",
+        "Evidence: B1 test: fallbackDue returned [] before the change with a qa message stamped before the hand-off; after it, overdue is [seq].",
+        "Evidence: B2 test: fallbackDue returned [] before the change with a pilot-authored message after the hand-off; after it, overdue is [seq]; a qa-authored message after the hand-off gives [].",
+        "Evidence: B3 test: red before, answeredBy is not a function; after: false for a never-handed reply, false for an earlier-stamped owner message, true for a later one.",
+        "Evidence: B4 read: the report is identical to origin/report/lost-walkthrough-reply (git diff --quiet); the ADR states the rule, A1's limit and the recount JSON (31 delivered, 7 answered old rule, 6 new, 1 flip itm_41bfaf0383e7); 0041 L7 cites ADR NNNN.",
+        "Evidence: spawn pin: fallback.test.mjs measures spawns 0 at 41a2bd89 and at S1's head; the +5 / +3 at integrate is unattributed; SPAWN_CEILING 13181, GIT_CEILING 11737 re-pinned exact."
+      ]
+    }
+  },
+  "tests": [
+    {
+      "where": "integrate",
+      "branch": "feat/lost-reply-recovered",
+      "sha": "586666c2ddb20fc9cc746a647b6ab27c8cbff874",
+      "scope": "full suite: package.json changed",
+      "exit": 0,
+      "minutes": 13.37,
+      "at": "2026-12-06T05:15:55.333Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/lost-reply-recovered-s1",
+      "sha": "41a2bd896d05855a1371f6fee78af65e177db8b2",
+      "scope": "selected 40 of 758 test files since 41a2bd8; deferred: selection is 39909 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 0.95,
+      "at": "2026-12-06T05:30:54.196Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/lost-reply-recovered-s1",
+      "sha": "0c36f2303fa085d3eb278ef4596e388fcade76bf",
+      "scope": "selected 40 of 758 test files since 41a2bd8; deferred: selection is 41283 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 0.76,
+      "at": "2026-12-06T05:32:49.900Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/lost-reply-recovered",
+      "sha": "41a2bd896d05855a1371f6fee78af65e177db8b2",
+      "scope": "full suite: selection is 43820 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 13.72,
+      "at": "2026-12-06T05:48:06.322Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/lost-reply-recovered-s1",
+      "sha": "07a301ca68f70fa0603e15563002b704530eb014",
+      "scope": "selected 51 of 758 test files since 41a2bd8; deferred: scripts/gate.mjs changed, selection is 42817 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 0.82,
+      "at": "2026-12-06T05:50:44.505Z"
     }
   ]
 }
