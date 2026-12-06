@@ -357,3 +357,36 @@ fn a_new_message_follows_the_reader_at_the_bottom_and_leaves_one_scrolled_up_in_
     assert!(!shown(&rt, "chat-31"));
     assert!(!rt.state.regions.chat.at_bottom);
 }
+
+/// rune-read-receipts S1 (spec 4): a delivered reply in the chat draws its receipt under itself, as in a thread.
+#[test]
+fn a_delivered_reply_in_the_chat_draws_seen_by_under_it() {
+    let chat = json!({
+        "id": "itm_000000000001",
+        "messages": [
+            { "by": "you", "at": "2026-11-21T11:23:00Z", "text": "Taken.",
+              "seen": { "by": ["pilot"], "at": "2026-11-21T11:24:00Z" } },
+            { "by": "you", "at": "2026-11-21T11:27:00Z", "text": "Not yet." }
+        ],
+        "threads": []
+    });
+    let mut view = View::default();
+    view.regions.insert("chat".into(), chat);
+    let mut rt = Runtime::new(
+        State {
+            view,
+            ..State::default()
+        },
+        chat_only,
+        (1280.0, 800.0),
+        Env::new(true, 1.0),
+    );
+    rt.frame(0.0);
+    let seen: Vec<String> = rt
+        .elements()
+        .into_iter()
+        .filter_map(|e| e.text)
+        .filter(|t| t.starts_with("Seen by"))
+        .collect();
+    assert_eq!(seen, vec!["Seen by pilot · 11:24"]);
+}

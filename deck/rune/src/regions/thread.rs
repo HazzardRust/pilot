@@ -54,11 +54,37 @@ struct Nav {
     position: Option<String>,
 }
 
+/// Who has taken a user's reply and when, as raw data (`seenOf` in `deck/view/thread.mjs`, L3): Rune words it.
+#[derive(Debug, Clone, Deserialize)]
+pub struct Seen {
+    pub by: Vec<String>,
+    pub at: String,
+}
+
+/// The receipt under a delivered reply, as the HTML deck words it: "Seen by pilot · 03:03", or
+/// "Seen by qa and pilot" for a reply two kinds took.
+pub fn seen_line(seen: &Seen, dark: bool) -> El {
+    let words = match seen.by.as_slice() {
+        [one] => format!("Seen by {one} · {}", hhmm(Some(&seen.at))),
+        many => format!("Seen by {}", many.join(" and ")),
+    };
+    theme::content(
+        text(words)
+            .key("seen")
+            .font(type_::CAPTION)
+            .color(theme::tokens(dark).quiet),
+        dark,
+    )
+    .help(seen.at.as_str())
+}
+
 #[derive(Debug, Deserialize)]
 struct Message {
     by: String,
     at: Option<String>,
     text: String,
+    #[serde(default)]
+    seen: Option<Seen>,
 }
 
 #[derive(Debug, Default, Deserialize)]
@@ -471,20 +497,22 @@ pub fn draw(v: &serde_json::Value, echo: Option<&Echo>, cx: &mut Cx<State>) -> E
             rule.clip_soft(space::s0)
                 .child(dashes(&message.text, k.rule))
         };
+        let mut body = col()
+            .grow(1.0)
+            .gap(space::within)
+            .padding(space::pad)
+            .child(who)
+            .child(theme::markdown(message.text, dark));
+        if let Some(seen) = &message.seen {
+            body = body.child(seen_line(seen, dark));
+        }
         page = page.child(
             row()
                 .key(format!("message-{i}"))
                 .w_full()
                 .gap(space::pad)
                 .child(rule)
-                .child(
-                    col()
-                        .grow(1.0)
-                        .gap(space::within)
-                        .padding(space::pad)
-                        .child(who)
-                        .child(theme::markdown(message.text, dark)),
-                ),
+                .child(body),
         );
     }
     // The echo: the user's own message, as quiet as a draft, marked sending until the deck has it.
