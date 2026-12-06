@@ -1,0 +1,143 @@
+{
+  "slug": "reports-out-of-start",
+  "feature": "reports-out-of-start",
+  "ticket": "itm_d7512818bb13",
+  "branch": "feat/reports-out-of-start",
+  "base": "hazzardrust-pilot",
+  "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-reports-out-of-start",
+  "artefact": "docs/design/reports-out-of-start/architecture.md",
+  "slices": [
+    {
+      "slice": "S1",
+      "state": "integrated 468e63cc, checks green",
+      "branch": "feat/reports-out-of-start-s1",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-reports-out-of-start-s1"
+    },
+    {
+      "slice": "S2",
+      "state": "integrated 4e89802a, checks green",
+      "branch": "feat/reports-out-of-start-s2",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-reports-out-of-start-s2"
+    }
+  ],
+  "findings": [],
+  "next": "PAUSED overnight at the user's word; they return in the morning. Waiting on 2 presses: gate2 itm_0764f7c34819 (#220, 468e63c; on press spawn pilot-lander) and signoff itm_f1e863598be8 (PR #221 guard fix 7c05110c; on press mark ready, merge to hazzardrust-pilot). Then: go to lander on itm_a9e2292c97fa (Land again), version bump itm_f487d65f4984, resume architect for smaller-start-prompt 513c7eeb.",
+  "updatedAt": "2026-12-05T16:06:51.694Z",
+  "friction": [
+    {
+      "agent": "architect",
+      "what": "prompt-size pins hard to find",
+      "evidence": "no pin naming pilot.md under scripts/test; it is scripts/measure-prompt.mjs, found only through an old brief.md"
+    },
+    {
+      "agent": "architect",
+      "what": "pilot tickets output is all red ticket bodies in full",
+      "evidence": "30KB for the merge step"
+    },
+    {
+      "agent": "architect",
+      "what": "deck HTTP read needs the secret",
+      "evidence": "/api/items answered 'the deck wants its secret'; measured from transcripts instead"
+    },
+    {
+      "agent": "architect",
+      "what": "store-items.mjs one line from the facades cap",
+      "evidence": "799/800; any slice touching it must move code out first"
+    },
+    {
+      "kind": "drain",
+      "what": "Stop hook repeats 'take itm_e70537879f73' each turn against the user's park",
+      "size": 4
+    },
+    {
+      "kind": "drain",
+      "what": "Stop hook repeated 'take itm_e70537879f73' against the user's park",
+      "size": 6
+    },
+    {
+      "agent": "implementer S2",
+      "what": "pilot.md prompt pin headroom is 2.75 tokens; a wording change took 3 measure rounds",
+      "evidence": "measure-prompt 12830 vs pin 12833"
+    },
+    {
+      "agent": "implementer S2",
+      "what": "pilot worktrees add reported 2 new trees when two slices start together; tree may be untagged",
+      "evidence": "'found 2 new trees, not one; the tree, if added, is untagged'"
+    },
+    {
+      "agent": "implementer S2",
+      "what": "default test reporter prints no greppable pass/fail counts",
+      "evidence": "needed --test-reporter=spec"
+    },
+    {
+      "agent": "implementer S2",
+      "what": "flake: daemon.test.mjs 'a reply on an item older than deck_read shows is still handed to deck_wait'",
+      "evidence": "1 red in selection, green alone"
+    },
+    {
+      "kind": "drain",
+      "what": "bare git worktree list read in the pilot at pickup",
+      "size": 90
+    },
+    {
+      "agent": "implementer S1",
+      "what": "a scratch ticket cannot be posted with a placeholder body, slowing a live check",
+      "evidence": "deck_post refused twice; shapedTicketBody found in deck/testUtils.mjs:146"
+    },
+    {
+      "agent": "implementer S1",
+      "what": "slice selection argv over its cap, part deferred",
+      "evidence": "deferred: selection is 39909 characters of argv, over 24000"
+    },
+    {
+      "agent": "implementer S1",
+      "what": "slice file names a numbered ADR the implementer rules forbid",
+      "evidence": "0257 in slice vs NNNN rule"
+    },
+    {
+      "kind": "drain",
+      "what": "guard advisory and hand-off notices at 230k/260k minutes after a clear; Stop hook 'take itm_e70537879f73' against the park",
+      "size": 3
+    },
+    {
+      "agent": "implementer guard",
+      "what": "slice selection gate takes 12-14 min and prints nothing until it ends",
+      "evidence": "3 runs"
+    },
+    {
+      "agent": "implementer guard",
+      "what": "user settings name claudemeter as statusLine, so non-pilot-start sessions never write the count",
+      "evidence": "state file last written 2026-12-05 15:17"
+    },
+    {
+      "kind": "drain",
+      "what": "gate2 post refused 3 times on shape (checks line, pr form, Verdict line start); signoff refused twice",
+      "size": 5
+    },
+    {
+      "kind": "drain",
+      "what": "S1 integrate rerun for the findCredential timing flake, full suite",
+      "size": 1
+    }
+  ],
+  "tests": [
+    {
+      "where": "integrate",
+      "branch": "feat/reports-out-of-start",
+      "sha": "4e89802a4fda8c3719e53f328193643b5bb1b8f4",
+      "scope": "full suite: selection is 42697 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 24.71,
+      "at": "2026-12-05T15:38:27.062Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/reports-out-of-start",
+      "sha": "4e89802a4fda8c3719e53f328193643b5bb1b8f4",
+      "scope": "full suite: selection is 42697 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 13.97,
+      "at": "2026-12-05T15:52:51.183Z"
+    }
+  ]
+}

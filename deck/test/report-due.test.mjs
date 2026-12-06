@@ -60,8 +60,9 @@ test("the pilot's findings append", (t) => {
   assert.ok(stored(report.id).body.startsWith(before), 'the deck report is kept');
   assert.ok(stored(report.id).body.endsWith('Findings: the suite took 5 min.'));
 
-  addPilotMessage(report.id, 'Findings: a second note.');
-  assert.ok(stored(report.id).body.endsWith('Findings: the suite took 5 min.\n\nFindings: a second note.'));
+  // The first Findings closes the report (reports-out-of-start L2): a second is refused, the body kept.
+  assert.throws(() => addPilotMessage(report.id, 'Findings: a second note.'), { name: 'DeckRefusal', message: /is closed/ });
+  assert.ok(stored(report.id).body.endsWith('Findings: the suite took 5 min.'));
 });
 
 test('findings that ask are refused', (t) => {
@@ -80,8 +81,7 @@ test('findings that ask are refused', (t) => {
 test('findings past what the deck accepts are refused', (t) => {
   const { report } = aLandedReport(t);
   const before = stored(report.id).body;
-  addPilotMessage(report.id, `Findings: ${'a'.repeat(MAX_TEXT_BYTES - 1000)}`);
-
-  assert.throws(() => addPilotMessage(report.id, `Findings: ${'b'.repeat(2000)}`), { name: 'DeckRefusal', message: /longer than the deck accepts/ });
+  // A reply the deck accepts alone, but not appended to the report's body.
+  assert.throws(() => addPilotMessage(report.id, `Findings: ${'b'.repeat(MAX_TEXT_BYTES - 20)}`), { name: 'DeckRefusal', message: /that report is longer than the deck accepts/ });
   assert.ok(stored(report.id).body.startsWith(before) && !stored(report.id).body.includes('bbb'), 'nothing appended');
 });
