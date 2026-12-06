@@ -46,7 +46,7 @@ test("a user's last word is unanswered", () => {
 
 // resume-handed-needs spec 2, L4: the user's words are quoted as saved, never collapsed, up to 1200 characters.
 test('a chat reply arrives whole', () => {
-  const reply = `first line\n\n  ${'x'.repeat(584)}\tend`;
+  const reply = `first line\n\n  ${'x'.repeat(582)}\tend`;
   assert.equal(reply.length, 600);
 
   const [owed] = owedThreadsOf([thread('itm_w1', 'chat', [user(reply)])], REPO);
