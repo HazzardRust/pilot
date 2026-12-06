@@ -9,13 +9,13 @@
   "slices": [
     {
       "slice": "S1",
-      "state": "integrated",
+      "state": "integrated; checks green at c03db9a",
       "branch": "slice/smaller-start-prompt-s1",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-smaller-start-prompt-s1"
     },
     {
       "slice": "S2",
-      "state": "pushed 5136caa",
+      "state": "integrated",
       "after": [
         "S1"
       ],
@@ -24,18 +24,22 @@
     },
     {
       "slice": "S3",
-      "state": "planned",
+      "state": "pushed 8e5c95f",
       "after": [
         "S1",
         "S2"
-      ]
+      ],
+      "branch": "slice/smaller-start-prompt-s3",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-smaller-start-prompt-s3"
     },
     {
       "slice": "S4",
-      "state": "planned",
+      "state": "implementing",
       "after": [
         "S3"
-      ]
+      ],
+      "branch": "slice/smaller-start-prompt-s4",
+      "worktree": "C:/Users/jrylk/Projects/pilot-slice-smaller-start-prompt-s4"
     },
     {
       "slice": "S5",
@@ -64,7 +68,7 @@
     },
     {
       "slice": "S8",
-      "state": "pushed 5f6ce8d",
+      "state": "integrating",
       "branch": "slice/smaller-start-prompt-s8",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-smaller-start-prompt-s8"
     },
@@ -128,8 +132,8 @@
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-smaller-start-prompt-s15"
     }
   ],
-  "next": "co-pilot: S2 integrating; then S8 (5f6ce8d), S15 and S5 rebase and integrate; then start S3",
-  "updatedAt": "2026-12-06T10:30:08.385Z",
+  "next": "co-pilot: S8 integrating; then S15, S5, S3; S4 implementing from S3",
+  "updatedAt": "2026-12-06T10:43:23.807Z",
   "friction": [
     {
       "agent": "architect",
@@ -250,6 +254,16 @@
       "agent": "pilot:pilot-implementer",
       "what": "350-char description cap is tight for the two analysts while their triggers must stay verbatim; problem analyst's triggers were shortened",
       "evidence": "S5 report: problem-analyst 965 -> 346"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "two sectionOf functions with different signatures (scripts/test/lib/area-file.mjs:37, scripts/test/lib/pilot-prose.mjs:33); importing both is a SyntaxError",
+      "evidence": "S3 report, pilot-agents.test.mjs"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "S2 left pins bounded by end-of-string regexes over joined pilotProse(); they break once pilot.md is not last in the join",
+      "evidence": "S3 report: three regressions fixed via sectionOf"
     }
   ],
   "trailers": {
@@ -272,6 +286,16 @@
         "Evidence: B1 test: `scripts/test/pilot-prose-pins.test.mjs` \"no test reads the pilot.md body directly\" scans every `*.test.mjs` in `scripts/test` and `deck/test` and flags any file naming `agents/pilot.md` without importing `lib/pilot-prose.mjs`; it listed the files to change before the repoint and passes now; a self-test covers the constant, `path.join` and plain-read shapes.",
         "Evidence: B2 run: `npm test` before: 6054 tests / 6022 pass / 0 fail. After: 6056 / 6024 / 0 fail. The +2 are the lint's tests.",
         "Evidence: Rewrite check run: a scratch move of `## Yellow` and `## Ending a run` into a step skill broke no pilot-pin test. Scratch reverted."
+      ]
+    },
+    "S3": {
+      "at": "8e5c95f6",
+      "lines": [
+        "Reviewed-by: pilot:security-reviewer: approve",
+        "Evidence: B1 test: `steps 1-3 live in the planning step skill` (start-text.test.mjs) was red with ENOENT on `skills/pilot-planning/SKILL.md` before the move and green after; `sectionOf('### 3. Grilling, with the user')` resolves in the skill, no `### [123].` is left in pilot.md, exactly one pointer line.",
+        "Evidence: B2 read: agents/pilot.md:222 says \"Before step 1 of a ticket you take into planning, and on resuming a ticket still before its Gate 1 Sign off, Read `${CLAUDE_PLUGIN_ROOT}/skills/pilot-planning/SKILL.md`.\" The pilot-agents plugin-root path test is green.",
+        "Evidence: B3 run: `node scripts/measure-start.mjs` shows the pilot.md body going from 41712 to 31282 (-10,430).",
+        "Evidence: moved text: a diff of a95818d8's pilot.md lines 222-393 against SKILL.md lines 9-180 was empty; only a relative link was re-rooted."
       ]
     },
     "S5": {
@@ -464,6 +488,42 @@
       "exit": 0,
       "minutes": 1.09,
       "at": "2026-12-06T10:26:31.195Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/smaller-start-prompt",
+      "sha": "c03db9ade1313ce59526dcd6d46c36ed15da9d24",
+      "scope": "full suite: scripts/select-tests.mjs changed",
+      "exit": 0,
+      "minutes": 10.16,
+      "at": "2026-12-06T10:33:03.125Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/smaller-start-prompt-s3",
+      "sha": "a95818d8ca81aaf294cd673dfaba39eea6560da7",
+      "scope": "selected 92 of 761 test files since a95818d",
+      "exit": 1,
+      "minutes": 0.86,
+      "at": "2026-12-06T10:36:19.989Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/smaller-start-prompt-s3",
+      "sha": "a95818d8ca81aaf294cd673dfaba39eea6560da7",
+      "scope": "selected 92 of 761 test files since a95818d",
+      "exit": 0,
+      "minutes": 0.88,
+      "at": "2026-12-06T10:38:28.216Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/smaller-start-prompt-s3",
+      "sha": "7433d34556725fd993c1b4c053603095a3d1eab6",
+      "scope": "selected 92 of 761 test files since a95818d",
+      "exit": 0,
+      "minutes": 0.94,
+      "at": "2026-12-06T10:41:05.165Z"
     }
   ]
 }
