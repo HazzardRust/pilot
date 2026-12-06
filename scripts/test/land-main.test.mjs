@@ -7,6 +7,7 @@ import { git, commitFile, isAncestor, merges, repos, passing, fakeGh, mainSays, 
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import path from 'node:path';
 
 const red = 'node -e "process.exit(1)"';
 
@@ -34,13 +35,37 @@ test('main one commit ahead lands under the feature', (t) => {
 test('a red main merge stops the landing', (t) => {
   const { origin, seed, gitIn, x } = repos(t, 'x');
   mainAhead(seed);
-  const before = git(origin, 'rev-parse', 'pilot');
+  // A feature commit not yet on origin: the refusal must push nothing of the feature either.
+  commitFile(x, 'x2.txt', 'x2\n', 'feature moves');
+  const [before, featBefore] = git(origin, 'rev-parse', 'pilot', 'feat/x').split('\n');
 
   const { code, out } = mainSays([], { cwd: x, git: gitIn(x), host: fakeGh().host, test: red });
 
   assert.equal(code, 1, out);
   assert.match(out, /^NOT landed: main@[0-9a-f]{7}/m);
-  assert.equal(git(origin, 'rev-parse', 'pilot'), before, 'origin pilot unmoved');
+  const [pilotNow, featNow] = git(origin, 'rev-parse', 'pilot', 'feat/x').split('\n');
+  assert.equal(pilotNow, before, 'origin pilot unmoved');
+  assert.equal(featNow, featBefore, 'origin feat/x unmoved');
+});
+
+test("a run remote's pilot that moved since its last fetch takes main fresh", (t) => {
+  const { origin, seed, gitIn, x } = repos(t, 'x');
+  const second = path.join(path.dirname(x), 'second.git');
+  git(path.dirname(x), 'init', '-q', '--bare', '-b', 'main', second);
+  git(x, 'remote', 'add', 'second', second);
+  git(x, 'config', 'pilot.remote', 'second');
+  git(x, 'push', '-q', 'second', 'origin/pilot:refs/heads/pilot');
+  git(x, 'fetch', '-q', 'second');
+  // Another session moves second's pilot after this worktree last fetched it.
+  commitFile(seed, 'elsewhere.txt', 'elsewhere\n', 'another landing');
+  git(seed, 'push', '-q', second, 'HEAD:refs/heads/pilot');
+  git(seed, 'reset', '-q', '--hard', 'HEAD~1');
+  mainAhead(seed);
+
+  const { code, out } = mainSays([], { cwd: x, git: gitIn(x), host: fakeGh().host, test: passing });
+
+  assert.equal(code, 0, out);
+  assert.ok(isAncestor(second, git(origin, 'rev-parse', 'main'), 'pilot'), "main is in second's pilot");
 });
 
 test('a contained main changes nothing', (t) => {

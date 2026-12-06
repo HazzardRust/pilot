@@ -267,7 +267,7 @@ function landCaughtUp({ cwd, git, host, test, head, name, wait, sleep }) {
     proof = { tree: null, line: `no ci proof: ${firstLine(err)}` };
   }
   // Main into pilot before anything of the feature is pushed, so a refusal here pushes nothing of it (A3).
-  const synced = mainStep({ cwd, git, test, name });
+  const synced = mainStep({ cwd, git, test, name, runs });
   // A record base of the pilot branch, or the legacy pilot it moved from (L8), is a legacy run, and so is a record with no base, or no record: it keeps the release PR (audit-f14 A3).
   const recorded = recordBase(cwd, head);
   const legacy = recorded === undefined || isPilotBase(recorded, name);
@@ -326,17 +326,21 @@ function landCaughtUp({ cwd, git, host, test, head, name, wait, sleep }) {
 
 /**
  * The main step (land-pulls-main A1-A5): merges origin's default branch into the pilot branch `name` through
- * `sync`, on the view `catchUp` fetched, before anything of the feature is pushed. Answers sync's `synced` line
- * when it merged, '' when main was already in. Throws sync's refusal as `NOT landed:`, its exit code kept; a
- * rejected push (pilot moved) asks for the landing again (A4).
+ * `sync`, on the view `catchUp` fetched (origin; the run remote `runs` is fetched here when it is another),
+ * before anything of the feature is pushed. Answers sync's `synced` line when it merged, '' when main was already
+ * in. Throws sync's refusal as `NOT landed:`, its exit code kept; a rejected push (pilot moved) asks for the
+ * landing again (A4).
  */
-function mainStep({ cwd, git, test, name }) {
+function mainStep({ cwd, git, test, name, runs }) {
   let step;
   try {
+    // `catchUp` fetched origin only: a run remote of its own is fetched once here, so sync reads its pilot fresh.
+    if (runs !== null && runs !== 'origin') git(['fetch', '-q', '--prune', runs]);
     step = sync({ cwd, git, test, fetched: true });
   } catch (err) {
     if (err.pushRejected) throw fail(`${name} moved during the main step; run pilot land again`);
-    throw Object.assign(new Error(err.message.replace(/^NOT synced: /, 'NOT landed: '), { cause: err }), { exitCode: err.exitCode ?? 1 });
+    const said = err.message.startsWith('NOT synced: ') ? err.message.slice('NOT synced: '.length) : `${firstLine(err)}; nothing pushed`;
+    throw Object.assign(new Error(`NOT landed: ${said}`, { cause: err }), { exitCode: err.exitCode ?? 1 });
   }
   return step.merged ? step.line : '';
 }
