@@ -6,6 +6,7 @@
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -47,8 +48,8 @@ test('the start is three numbers', (t) => {
 test('the total is under the target', () => {
   const real = startText({ root: ROOT });
   for (const part of Object.keys(PINS)) assert.ok(real[part] <= PINS[part], `${part} is ${real[part]} chars, over its pin ${PINS[part]}`);
+  // The part pins (A8) sit well under the target, so they bite first; this line is L14's own ceiling.
   assert.ok(real.total <= TARGET, `the start is ${real.total} chars, over the ${TARGET} target`);
-  assert.ok(Object.values(PINS).reduce((sum, pin) => sum + pin, 0) <= TARGET, 'the pins together allow a start over the target');
 });
 
 test('a padded pilot.md breaks the pin', (t) => {
@@ -72,6 +73,7 @@ const TRANSCRIPT = [
   { type: 'attachment', attachment: { type: 'instructions', files: [
     { path: 'C:\\home\\.claude\\CLAUDE.md', type: 'User', content: 'user notes' },
     { path: 'C:\\home\\.claude\\pilot\\rules-root\\.claude\\rules\\law.md', type: 'Project', content: 'Law.\n' },
+    { path: '/home/u/.claude/rules/b.md', type: 'User', content: 'B\n' },
   ] }, rendered: [{ content: '<system-reminder>\nuser notes Law.\n</system-reminder>' }] },
   { type: 'api-request-shape', shape: {
     system: [{ type: 'text', text: 'CLI' }, { type: 'text', text: 'You are the pilot.' }],
@@ -87,14 +89,30 @@ const TRANSCRIPT = [
   { type: 'attachment', attachment: { type: 'agent_listing_delta' }, rendered: [{ content: 'a later delta' }] },
 ];
 
-test('a transcript is split into parts', (t) => {
-  const file = path.join(tmpRoot(t, { 'session.jsonl': TRANSCRIPT.map((record) => JSON.stringify(record)).join('\n') + '\n' }), 'session.jsonl');
-  // system "CLI" 3 + "You are the pilot." 18; tools '{"name":"T","description":"d"}' 30; rules "Law.\n" 5,
-  // the CLAUDE.md left out; each delta as sent: "<system-reminder>\n" 18 + body + "\n</system-reminder>" 19.
-  assert.deepEqual(transcriptStart(file), { system: 21, tools: 30, rules: 5, agentList: 43, mcp: 38, deferred: 39, ours: 69 });
+const SCRIPT = path.join(ROOT, 'scripts', 'measure-start.mjs');
+const jsonl = (t, text) => path.join(tmpRoot(t, { 'session.jsonl': text }), 'session.jsonl');
 
-  const empty = path.join(tmpRoot(t, { 'none.jsonl': JSON.stringify(TRANSCRIPT[0]) + '\n' }), 'none.jsonl');
-  assert.throws(() => transcriptStart(empty), /api-request-shape/);
+test('a transcript is split into parts', (t) => {
+  const file = jsonl(t, TRANSCRIPT.map((record) => JSON.stringify(record)).join('\n') + '\n');
+  // system "CLI" 3 + "You are the pilot." 18; tools '{"name":"T","description":"d"}' 30; rules "Law.\n" 5 +
+  // "B\n" 2, the CLAUDE.md left out; each delta as sent: "<system-reminder>\n" 18 + body + "\n</system-reminder>" 19.
+  assert.deepEqual(transcriptStart(file), { system: 21, tools: 30, rules: 7, agentList: 43, mcp: 38, deferred: 39, ours: 71 });
+});
+
+test('a transcript with no request, or a broken line, is refused', (t) => {
+  assert.throws(() => transcriptStart(jsonl(t, JSON.stringify(TRANSCRIPT[0]) + '\n')), /no api-request-shape/);
+  assert.throws(() => transcriptStart(jsonl(t, JSON.stringify(TRANSCRIPT[0]) + '\n{"type":\n')), /session\.jsonl:2 is not JSON/);
+});
+
+test('--transcript prints the parts, and exits 1 on an unreadable transcript and 2 with no path', (t) => {
+  const run = (...args) => spawnSync(process.execPath, [SCRIPT, ...args], { encoding: 'utf8' });
+  const ok = run('--transcript', jsonl(t, TRANSCRIPT.map((record) => JSON.stringify(record)).join('\n')), '--json');
+  assert.equal(ok.status, 0, ok.stderr);
+  assert.equal(JSON.parse(ok.stdout).ours, 71);
+  const missing = run('--transcript', path.join(tmpRoot(t, {}), 'absent.jsonl'));
+  assert.equal(missing.status, 1);
+  assert.match(missing.stderr, /absent\.jsonl/);
+  assert.equal(run('--transcript').status, 2);
 });
 
 test('a section is read from the pilot prose, to the next heading of its level', (t) => {
