@@ -21,11 +21,11 @@
     },
     {
       "slice": "S3",
-      "state": "pushed e0cd7da",
+      "state": "integrated",
       "after": [
         "S2"
       ],
-      "branch": "slice/rune-read-receipts-s3",
+      "branch": "feat/rune-read-receipts",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-rune-read-receipts-s3"
     },
     {
@@ -56,8 +56,8 @@
       ]
     }
   ],
-  "next": "co-pilot: waiting on checks for 62ea13b6; then integrate S3 e0cd7da, S5 9b7104c, S4 61565f0 with checks between; then S6",
-  "updatedAt": "2026-12-06T18:24:05.798Z",
+  "next": "co-pilot: checks green at 6bf1c09; integrating S5 9b7104c, then S4 61565f0, then S6",
+  "updatedAt": "2026-12-06T19:02:02.893Z",
   "friction": [
     {
       "agent": "pilot",
@@ -334,6 +334,15 @@
       "exit": 0,
       "minutes": 0.71,
       "at": "2026-12-06T18:23:39.510Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/rune-read-receipts",
+      "sha": "62ea13b6a9d457a8c9a83ffda2682d1b51f218fe",
+      "scope": "full suite: selection is 39701 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 9.88,
+      "at": "2026-12-06T18:47:47.419Z"
     }
   ]
 }
