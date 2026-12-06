@@ -102,7 +102,7 @@
     },
     {
       "slice": "S12",
-      "state": "pushed 6e5c639",
+      "state": "integrated; checks green at 50ce6ac",
       "after": [
         "S11"
       ],
@@ -151,8 +151,8 @@
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-smaller-start-prompt-s16"
     }
   ],
-  "next": "integrate S12 (6e5c639) then S13 (68e8c03); then S14",
-  "updatedAt": "2026-12-06T12:47:55.958Z",
+  "next": "integrating S13 (68e8c03); then S14",
+  "updatedAt": "2026-12-06T13:14:02.379Z",
   "friction": [
     {
       "agent": "architect",
@@ -929,6 +929,15 @@
       "exit": 0,
       "minutes": 1.69,
       "at": "2026-12-06T12:18:45.841Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/smaller-start-prompt",
+      "sha": "aa4534eabf515fed717371101c66f2614658a72e",
+      "scope": "full suite: docs/design/lost-reply-recovered/recount.mjs reaches no test",
+      "exit": 0,
+      "minutes": 11.19,
+      "at": "2026-12-06T12:59:14.335Z"
     }
   ]
 }
