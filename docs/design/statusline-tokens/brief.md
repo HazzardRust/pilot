@@ -16,6 +16,9 @@ Remote: origin
 - `evidence-mutation` times out in the full gate and passes alone.
 - Rust `queue::a_failed_post_comes_back_through_settle` on windows-latest.
 
+## Known failures
+- Base red inherited: `scripts/test/glossary.test.mjs:63`, 119 vs pinned 115, from `feat/handoff-trace`; not this run's. The design gate (`pilot test --since origin/feat/handoff-trace`) read 6066 pass, 1 fail, that test alone.
+
 ## Commit trailer
 ```
 Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>
