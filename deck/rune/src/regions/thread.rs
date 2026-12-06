@@ -205,18 +205,39 @@ fn leave_key(run: Option<String>) -> impl Fn(&mut State, &rune::KeyEvent, &mut r
 }
 
 /// The window's route for the same keys: nothing has focus when a thread has just opened, so the
-/// thread's own handler is not asked until a Tab. A focused field or control keeps its keys.
+/// thread's own handler is not asked until a Tab. A focused field or control keeps its keys, but
+/// Ctrl+, and Ctrl+. press the head's ‹ and › from anywhere, the reply box too (A4); at an end,
+/// where an arrow is drawn quiet, they do nothing.
 pub fn key(s: &mut State, ev: &rune::KeyEvent, tx: &mut rune::Tx) -> bool {
-    if tx.focused().is_some() {
-        return false;
-    }
     let Some(v) = s.view.regions.get("thread") else {
         return false;
     };
     let Ok(th) = Thread::deserialize(v) else {
         return false;
     };
+    if let Key::Command(c @ (',' | '.')) = ev.key
+        && !ev.mods.alt
+    {
+        let step = if c == ',' { th.nav.prev } else { th.nav.next };
+        if let Some(Step { id }) = step {
+            walk(s, id);
+        }
+        return true;
+    }
+    if tx.focused().is_some() {
+        return false;
+    }
     leave_key(th.nav.run)(s, ev, tx)
+}
+
+/// To the thread `id` beside this one, as the HTML deck's ‹ and › go: the one press both an
+/// arrow and its key make.
+fn walk(s: &mut State, id: String) {
+    let query = Query {
+        id: Some(id),
+        ..s.query.clone()
+    };
+    go(s, query);
 }
 
 fn arrow(step: Option<Step>, glyph: &str, ink: Color, quiet: Color, dark: bool) -> El {
@@ -226,13 +247,7 @@ fn arrow(step: Option<Step>, glyph: &str, ink: Color, quiet: Color, dark: bool) 
             .font(type_::BODY)
             .color(ink)
             .role("link")
-            .on_press(move |s: &mut State| {
-                let query = Query {
-                    id: Some(id.clone()),
-                    ..s.query.clone()
-                };
-                go(s, query);
-            }),
+            .on_press(move |s: &mut State| walk(s, id.clone())),
     }
 }
 
@@ -257,7 +272,9 @@ fn dashes(text: &str, ink: Color) -> El {
     )
 }
 
-pub fn draw(v: &serde_json::Value, echo: Option<&Echo>, cx: &mut Cx<State>) -> El {
+/// The thread's head, the way back, its kind line, `‹ code ›` and X/N over a rule: drawn above the
+/// centre's viewport, so it stays put while the thread scrolls under it (spec 7, L5).
+pub fn head(v: &serde_json::Value, cx: &mut Cx<State>) -> El {
     // No thread on this screen, or one the view cannot be read as: nothing, never a dead window.
     let Ok(th) = Thread::deserialize(v) else {
         return el();
@@ -277,7 +294,6 @@ pub fn draw(v: &serde_json::Value, echo: Option<&Echo>, cx: &mut Cx<State>) -> E
         "unacknowledged" => k.state.unacknowledged,
         _ => k.state.waiting,
     };
-    let line = |words: &str| theme::content(text(words).font(type_::CAPTION).color(k.quiet), dark);
     // The kind line is as big as the tabs and title above it (the user, 2026-11-21).
     let said =
         |words: &str, ink: Color| theme::content(text(words).font(type_::BODY).color(ink), dark);
@@ -404,9 +420,8 @@ pub fn draw(v: &serde_json::Value, echo: Option<&Echo>, cx: &mut Cx<State>) -> E
         .child(arrow)
         .child(kind);
 
-    let mut page = col()
-        .key("thread")
-        .focusable(true)
+    // Escape or ← on a focused head control leaves, as on the thread below it.
+    col()
         .on_key(leave_key(th.nav.run))
         .gap(space::between)
         .child(
@@ -420,6 +435,23 @@ pub fn draw(v: &serde_json::Value, echo: Option<&Echo>, cx: &mut Cx<State>) -> E
                 .child(right),
         )
         .child(theme::separator(dark))
+}
+
+/// The rest of the thread under its `head`, in the centre's viewport: title, type note, body,
+/// steps, messages, the sent Reply's echo and the resolution.
+pub fn draw(v: &serde_json::Value, echo: Option<&Echo>, cx: &mut Cx<State>) -> El {
+    let Ok(th) = Thread::deserialize(v) else {
+        return el();
+    };
+    let dark = cx.system_dark();
+    let (t, k) = (tok::theme(dark), theme::tokens(dark));
+    let line = |words: &str| theme::content(text(words).font(type_::CAPTION).color(k.quiet), dark);
+
+    let mut page = col()
+        .key("thread")
+        .focusable(true)
+        .on_key(leave_key(th.nav.run))
+        .gap(space::between)
         .child(theme::content(
             text(&th.title).font(type_::HEADER).color(t.text),
             dark,
