@@ -33,13 +33,12 @@ test('a Sign off press is the record\'s gate1At at its next status write, and a 
   assert.equal((await press()).status, 303);
   const pressedAt = listItems().find((item) => item.id === gate.id).replies[0].repliedAt;
   await new Promise((resolve) => setTimeout(resolve, 5));
-  setSlices(run.id, [], undefined, { slug: 'x', next: 'S2' });
-  assert.equal(recordsFor(REPO)[0].gate1At, pressedAt, "the press's own repliedAt, read at the status write");
   assert.equal((await press(NOT_YET)).status, 303);
   assert.equal((await press()).status, 303);
   assert.equal(listItems().find((item) => item.id === gate.id).replies.length, 3, 'the second Sign off was taken');
-  setSlices(run.id, [], undefined, { slug: 'x', next: 'S3' });
-  assert.equal(recordsFor(REPO)[0].gate1At, pressedAt, 'the first press wins');
+  assert.equal(recordsFor(REPO)[0].gate1At, undefined, 'a press alone writes no record');
+  setSlices(run.id, [], undefined, { slug: 'x', next: 'S2' });
+  assert.equal(recordsFor(REPO)[0].gate1At, pressedAt, "the first press's repliedAt, read at the status write");
 });
 
 test('a Sign off pressed before the ticket has a record is on the record its first status writes (S15)', async (t) => {

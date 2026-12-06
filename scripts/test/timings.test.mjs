@@ -2,7 +2,7 @@
  * smaller-start-prompt S8 (spec 10): `pilot timings` says its usage and exits 1 on a bad flag, and says
  * so, exiting 0, when the directory holds no run record with both a Gate 1 press and a gate2 post.
  */
-import { test } from 'node:test';
+import { after, test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -14,8 +14,9 @@ const { main } = await import('../timings.mjs');
 
 const sink = () => ({ text: '', write(chunk) { this.text += chunk; } });
 
-test('a flag it does not know is refused with the usage line and exit 1', (t) => {
-  t.after(() => fs.rmSync(scratch, { recursive: true, force: true }));
+after(() => fs.rmSync(scratch, { recursive: true, force: true }));
+
+test('a flag it does not know is refused with the usage line and exit 1', () => {
   const out = sink();
   const err = sink();
   assert.equal(main(['--bogus'], { cwd: scratch, out, err }), 1);
