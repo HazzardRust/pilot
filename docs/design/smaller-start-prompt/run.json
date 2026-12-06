@@ -15,10 +15,12 @@
     },
     {
       "slice": "S2",
-      "state": "planned",
+      "state": "implementing",
       "after": [
         "S1"
-      ]
+      ],
+      "branch": "slice/smaller-start-prompt-s2",
+      "worktree": "C:/Users/jrylk/Projects/pilot-slice-smaller-start-prompt-s2"
     },
     {
       "slice": "S3",
@@ -44,7 +46,7 @@
     },
     {
       "slice": "S6",
-      "state": "pushed b874e3e",
+      "state": "integrated",
       "branch": "slice/smaller-start-prompt-s6",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-smaller-start-prompt-s6"
     },
@@ -60,7 +62,7 @@
     },
     {
       "slice": "S8",
-      "state": "implementing",
+      "state": "pushed cdd3e45",
       "branch": "slice/smaller-start-prompt-s8",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-smaller-start-prompt-s8"
     },
@@ -74,7 +76,7 @@
     },
     {
       "slice": "S10",
-      "state": "integrated",
+      "state": "integrated; checks at de63509: Gate cancelled (superseded by the S6 push), covered by f9c1a7b",
       "branch": "slice/smaller-start-prompt-s10",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-smaller-start-prompt-s10"
     },
@@ -113,10 +115,17 @@
     {
       "slice": "feature",
       "state": "implementing"
+    },
+    {
+      "slice": "S15",
+      "state": "planned (added: gate1At is lost when the run record is made after the Sign off press)",
+      "after": [
+        "S8"
+      ]
     }
   ],
-  "next": "co-pilot: S6 integrating; then integrate S1 (e02d6ce); S8 implementing",
-  "updatedAt": "2026-12-06T09:43:53.478Z",
+  "next": "co-pilot: wait checks on f9c1a7b (de63509 Gate was cancelled by the S6 push); then integrate S1 (e02d6ce), S8 (cdd3e45); then spawn added S15 (gate1At survives a record made after the press); S2 implementing from S1",
+  "updatedAt": "2026-12-06T09:46:37.248Z",
   "friction": [
     {
       "agent": "architect",
@@ -187,6 +196,26 @@
       "agent": "pilot:pilot-implementer",
       "what": "measured agent list 15,851 chars vs transcript ~16.5k: the Interface format differs from the harness's real listing; QA's transcript must settle it",
       "evidence": "S1 report; architecture section 3 gives 16,569"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "pilot worktrees add raced the parallel lanes ('found 4 new trees, not one'); S8 tree untagged",
+      "evidence": "S8 implementer report"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "Write tool turned  /  escapes in a regex into raw characters, breaking the parse",
+      "evidence": "SyntaxError: Invalid regular expression: missing / (S8 report)"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "S8 slice file's facade line counts were stale (quoted 768/750; files were 768/758 at d732f62f)",
+      "evidence": "S8 report"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "pilot test deferred the selection because argv was over 24000 characters; unclear whether every selected file ran",
+      "evidence": "S8 report: 'selected 113 of 760 files and deferred the selection'"
     }
   ],
   "trailers": {
@@ -209,6 +238,18 @@
         "Evidence: B1 test: the `measureRules` always-loaded figure was 3,498 tokens; the new pin `always-loaded is at most 2,250 tokens` was red at 3,498 and is green at 1,938 (`node scripts/measure-rules.mjs` before and after).",
         "Evidence: B2 test: `an old copy of either always-loaded rule still updates` was red before the trim (`updated` was `[]`, expected `['orchestration.md','vertical-execution.md']`). After the trim it is green and `differing` is `[]`.",
         "Evidence: B3 read: the removal table in the S6 report (each removed paragraph and where it still lives)."
+      ]
+    },
+    "S8": {
+      "at": "cdd3e4589cdceff416683e1dbeac7b18e330f951",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: request changes",
+        "Reviewed-by: pilot:security-reviewer: approve",
+        "Evidence: B1 test: `a Sign off press stamps gate1At…` was red (`the deck's own clock stamped it, not the page: undefined`) then green. Through POST /reply from the page, the record gets `gate1At`. After Sign off, Not yet, Sign off (3 replies taken), the first stamp is kept.",
+        "Evidence: B2 test: `agent rows merge by agent and slice, and an end alone is refused` was red then green. A start then an end for `implementer S2` make one row, and an end alone is refused (`qa's end needs a start`). A fix-round start opens a second row.",
+        "Evidence: B2 test: `a status call carries agent rows into the record` was red then green through `recordFields` and `nextRecord`.",
+        "Evidence: B3 test: `the median runs from the Gate 1 press to the gate2 post…` was red then green. Three records, one without `gate2At`, give 90 min. A negative or malformed span is dropped.",
+        "Evidence: B4 run: on a scratch `PILOT_DECK_DIR` with 2 seeded records, `pilot timings --repo <dir>` printed `Gate 1 -> gate2 median 90 min over 2 runs` (exit 0). With no records it printed a no-run-record line (exit 0). `--bogus` exits 1 with the usage line."
       ]
     },
     "S10": {
@@ -273,6 +314,24 @@
       "exit": 0,
       "minutes": 1.21,
       "at": "2026-12-06T09:43:01.352Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/smaller-start-prompt",
+      "sha": "de635099258352e9b8e284805f774652cc6aa4f9",
+      "scope": "selected 94 of 759 test files since de63509",
+      "exit": 0,
+      "minutes": 3.22,
+      "at": "2026-12-06T09:45:24.121Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/smaller-start-prompt-s8",
+      "sha": "cdd3e4589cdceff416683e1dbeac7b18e330f951",
+      "scope": "selected 113 of 760 test files since d732f62; deferred: selection is 56310 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 1.62,
+      "at": "2026-12-06T09:45:27.999Z"
     }
   ]
 }
