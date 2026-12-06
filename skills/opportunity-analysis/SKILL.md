@@ -124,7 +124,9 @@ marks a bound of this package's own, which no method source grounds.
   row), **After bar**, written as `problem-analysis`'s `## Potential problems` writes it,
   **Value** (the gain of each rung on a `further` row), **Risk of acting**, **Risk of not
   acting** and **Owner**, the last three as `## Rank` has them, and **When** (`now`, `later` or
-  `never`, as `## Further` says it; `now` on every other row). On Yes only `now` rows become
+  `never`, as `## Further` says it; `now` on every other row). These columns are extra reading, in
+  the table after the question and decision lines `## The proposal` orders, and any that pass its
+  1200 characters go in the first reply (itm_a2f84d1cca4f led with them). On Yes only `now` rows become
   tickets; a `later` or `never` row's Found and Position are `–` (pilot).
 - A value that looks like a key, token or password is written `<redacted>` in the proposal
   and its tickets too (pilot).
