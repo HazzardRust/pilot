@@ -10,10 +10,8 @@ import assert from 'node:assert/strict';
 import path from 'node:path';
 
 import { KIND_GATE1, KIND_GATE2, KIND_TICKET, NOT_YET, SIGN_OFF } from '../items.mjs';
-import * as runTimes from '../run-times.mjs';
+import { agentTimes, gateTimesOf, medianGate, stampGate } from '../run-times.mjs';
 import { RunRefusal, nextRecord, recordFields } from '../runs.mjs';
-
-const { agentTimes, gateTimesOf, medianGate, stampGate } = runTimes;
 import { listItems, postItem, recordsFor, registerRun, setSlices } from '../store.mjs';
 import { deckOnAPort, shapedTicketBody, takeLive } from '../testUtils.mjs';
 
@@ -80,6 +78,12 @@ test('gateTimesOf reads the first user Sign off on a ticket\'s gate1 and its fir
   assert.deepEqual(gateTimesOf(items, 'itm_a'), { gate1At: '2026-12-01T10:00:00.000Z', gate2At: '2026-12-01T13:00:00.000Z' });
   assert.deepEqual(gateTimesOf(items, 'itm_c'), { gate1At: undefined, gate2At: undefined }, 'another ticket\'s gates are not its own');
   assert.deepEqual(gateTimesOf(items, undefined), { gate1At: undefined, gate2At: undefined }, 'a record naming no ticket');
+  const malformed = [
+    { kind: KIND_GATE1, ticket: 'itm_d' },
+    { kind: KIND_GATE1, ticket: 'itm_d', replies: [{ from: 'user', text: SIGN_OFF, repliedAt: 'soon' }] },
+    { kind: KIND_GATE2, ticket: 'itm_d', postedAt: '2026-12-01' },
+  ];
+  assert.deepEqual(gateTimesOf(malformed, 'itm_d'), { gate1At: undefined, gate2At: undefined }, 'no replies, or a time that is not the deck\'s own stamp, is no gate time');
 });
 
 test('stampGate keeps the first stamp of each gate and refuses any other kind', () => {
