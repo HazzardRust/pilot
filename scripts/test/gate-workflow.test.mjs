@@ -81,6 +81,7 @@ function evaluate(source, context) {
     contains: (haystack, needle) => (Array.isArray(haystack) || typeof haystack === 'string') && haystack.includes(needle),
     // Actions compares without case.
     endsWith: (text, suffix) => String(text ?? '').toLowerCase().endsWith(String(suffix ?? '').toLowerCase()),
+    startsWith: (text, prefix) => String(text ?? '').toLowerCase().startsWith(String(prefix ?? '').toLowerCase()),
     fromJSON: (json) => JSON.parse(json),
   };
   function primary() {
@@ -238,6 +239,18 @@ test('no job gains a write permission or a secret', () => {
   const granted = block(text, 'permissions').split('\n').map((line) => line.trim()).filter(Boolean);
   assert.deepEqual(granted, ['contents: read']);
   assert.doesNotMatch(code(text), /\bsecrets\b/);
+});
+
+// smaller-start-prompt spec 19: drafting slices into a feature branch runs no Rust CI.
+test('a draft into feat skips the rune job', () => {
+  const ci = fs.readFileSync(path.join(ROOT, '.github', 'workflows', 'ci.yml'), 'utf8').replace(/\r\n/g, '\n');
+  const condition = values(block(block(ci, 'jobs'), 'rune-deck'), 'if')[0];
+  assert.ok(condition, 'the rune-deck job has an if');
+  const runs = (options) => Boolean(evaluate(condition, event('pull_request', options)));
+  assert.equal(runs({ draft: true, baseRef: 'feat/x' }), false, 'a draft into feat/x');
+  assert.equal(runs({ draft: true, baseRef: 'hazzardrust-pilot' }), true, 'a draft into the pilot branch');
+  assert.equal(runs({ baseRef: 'feat/x' }), true, 'a ready PR into feat/x');
+  assert.equal(Boolean(evaluate(condition, event('push'))), true, 'a push to main');
 });
 
 test('the gate workflow checks out whole history', () => {
