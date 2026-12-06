@@ -11,11 +11,13 @@ use rune::{Cx, El, ScrollSpec, TextEdit, Tx, col, row, text, text_input};
 use serde::Deserialize;
 
 use super::notifications::open_thread;
+use super::queue::since;
 use super::reply::{SEND_HINT, line_height, sends};
 use super::thread::{self, Seen};
 use crate::act::{self, Action};
 use crate::app::State;
 use crate::theme::{self, space};
+use std::time::SystemTime;
 
 /// The messages' viewport, in lines.
 const LINES: f32 = 12.0;
@@ -146,18 +148,23 @@ pub fn draw(v: &serde_json::Value, local: &Local, cx: &mut Cx<State>) -> El {
         ));
     }
     for (i, message) in chat.messages.into_iter().enumerate() {
-        let by = match message.at {
-            Some(at) => format!("{} · {at}", message.by),
-            None => message.by,
+        // The age, the whole stamp on hover; a stamp that is not the deck's ISO reads as it came.
+        let by = match &message.at {
+            Some(at) => match since(Some(at), SystemTime::now()) {
+                age if age.is_empty() => format!("{} · {at}", message.by),
+                age => format!("{} · {age}", message.by),
+            },
+            None => message.by.clone(),
         };
+        let mut stamp = theme::content(text(by).font(type_::CAPTION).color(k.quiet), dark);
+        if let Some(at) = &message.at {
+            stamp = stamp.help(at.as_str());
+        }
         let mut one = col()
             .key(format!("chat-{i}"))
             .gap(space::within)
             .padding(space::pad)
-            .child(theme::content(
-                text(by).font(type_::CAPTION).color(k.quiet),
-                dark,
-            ))
+            .child(stamp)
             .child(theme::markdown(message.text, dark));
         if let Some(seen) = &message.seen {
             one = one.child(thread::seen_line(seen, dark));

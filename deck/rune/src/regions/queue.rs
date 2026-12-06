@@ -3,6 +3,7 @@
 
 use std::collections::BTreeMap;
 use std::f32::consts::FRAC_PI_2;
+use std::time::{SystemTime, UNIX_EPOCH};
 
 use crate::theme::type_;
 use rune::tok;
@@ -119,11 +120,45 @@ fn tone(t: &Tokens, name: &str) -> Color {
     }
 }
 
-/// The `HH:MM` (UTC) of an ISO stamp the deck writes (`2026-11-19T22:48:02.883Z`), empty when there is none.
-pub fn hhmm(iso: Option<&str>) -> String {
-    iso.and_then(|s| s.get(11..16))
-        .unwrap_or_default()
-        .to_string()
+/// Whole seconds since the epoch of an ISO stamp the deck writes (`2026-11-19T22:48:02.883Z`).
+fn epoch_secs(iso: &str) -> Option<i64> {
+    let b = iso.as_bytes();
+    let digits = |from: usize, to: usize| -> Option<i64> {
+        let part = b.get(from..to)?;
+        part.iter()
+            .all(u8::is_ascii_digit)
+            .then(|| part.iter().fold(0, |n, d| n * 10 + i64::from(d - b'0')))
+    };
+    let (y, m, d) = (digits(0, 4)?, digits(5, 7)?, digits(8, 10)?);
+    let (h, min, s) = (digits(11, 13)?, digits(14, 16)?, digits(17, 19)?);
+    if !(1..=12).contains(&m) || !(1..=31).contains(&d) || h > 23 || min > 59 || s > 60 {
+        return None;
+    }
+    // Days from the civil calendar (Hinnant), the year starting in March.
+    let y = if m <= 2 { y - 1 } else { y };
+    let era = y.div_euclid(400);
+    let yoe = y - era * 400;
+    let doy = (153 * (if m > 2 { m - 3 } else { m + 9 }) + 2) / 5 + d - 1;
+    let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
+    let days = era * 146_097 + doe - 719_468;
+    Some(days * 86_400 + h * 3_600 + min * 60 + s)
+}
+
+/// How long ago an ISO stamp was, as "T+4m", "T+2h5m" or "T+3d4h"; "T+0m" under a minute or in the
+/// future; empty when there is no stamp or it is not one the deck writes. The exact stamp stays on hover.
+pub fn since(iso: Option<&str>, now: SystemTime) -> String {
+    let Some(then) = iso.and_then(epoch_secs) else {
+        return String::new();
+    };
+    let now = now
+        .duration_since(UNIX_EPOCH)
+        .map_or(0, |d| i64::try_from(d.as_secs()).unwrap_or(i64::MAX));
+    let mins = (now - then).max(0) / 60;
+    match mins {
+        0..=59 => format!("T+{mins}m"),
+        60..=1_439 => format!("T+{}h{}m", mins / 60, mins % 60),
+        _ => format!("T+{}d{}h", mins / 1_440, mins % 1_440 / 60),
+    }
 }
 
 /// A card sends once, shown sent at once; its answer comes back through `answered`.
@@ -165,7 +200,7 @@ pub fn card(c: &Card, cx: &mut Cx<State>) -> El {
     if let Some(tab) = &c.tab {
         line = line.child(said(tab.code.clone(), t.quiet));
     }
-    let mut when = said(hhmm(c.at.as_deref()), t.quiet);
+    let mut when = said(since(c.at.as_deref(), SystemTime::now()), t.quiet);
     if let Some(at) = &c.at {
         when = when.help(at.as_str());
     }
@@ -339,7 +374,7 @@ fn state_line(i: usize, l: &Line, t: &Tokens, ink: Color, dark: bool) -> El {
             dark,
         ))
         .child(theme::content(
-            text(hhmm(l.since.as_deref()))
+            text(since(l.since.as_deref(), SystemTime::now()))
                 .key(key("time"))
                 .font(type_::CAPTION.mono())
                 .color(t.quiet)

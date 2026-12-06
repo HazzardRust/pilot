@@ -438,6 +438,16 @@ fn a_delivered_reply_in_the_chat_draws_seen_by_under_it() {
         .into_iter()
         .filter_map(|e| e.text)
         .filter(|t| t.starts_with("Seen by"))
+        // The age moves with the clock; the receipt's words and its "T+" are what is pinned.
+        .map(|t| t.find("T+").map_or(t.clone(), |i| t[..i + 2].to_string()))
         .collect();
-    assert_eq!(seen, vec!["Seen by pilot · 11:24"]);
+    assert_eq!(seen, vec!["Seen by pilot · T+"]);
+    // The bylines read the age too, never the raw stamp.
+    let bylines = rt
+        .elements()
+        .into_iter()
+        .filter_map(|e| e.text)
+        .filter(|t| t.starts_with("you · T+"))
+        .count();
+    assert_eq!(bylines, 2, "both chat bylines read T+");
 }
