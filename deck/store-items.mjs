@@ -48,7 +48,7 @@ import { sameRepo } from './runs.mjs';
 import { gateHolds } from './gate-holds.mjs';
 import { keptWorktree, landerDue, landingReply } from './landing-replies.mjs';
 import { blockedShapeGaps, isPilotClose, isVetoed, mayPilotClose, pilotCloseClaimed } from './blocked-shape.mjs';
-import { barGaps, questionShapeGaps } from './question-shape.mjs';
+import { barGaps, proposalShapeGaps, questionShapeGaps } from './question-shape.mjs';
 import { reportAskGaps } from './report-shape.mjs';
 import { findingsOn } from './closing-report.mjs';
 import { ticketShapeGaps } from './ticket-shape.mjs';
@@ -122,6 +122,9 @@ export function postItem({ kind, title, body, author, longer, ...given }) {
       `a question with a recommended default carries a Research: line (grilling, ADR 0119); missing: ${unresearched.join(', ')}`,
     );
   }
+  // A proposal opens with its question, the decisions next, the table after (analyst-proposal-shape spec 4, A1).
+  const unasked = kind === KIND_QUESTION ? proposalShapeGaps(body, { proposal: given.proposal }) : [];
+  if (unasked.length > 0) throw new DeckRefusal(`a proposal opens with its question: ticket-making's The proposal; missing: ${unasked.join(', ')}`);
   // A stamped poster's blocking question names its costly class, or it is posted plain (blocking-bar spec 1, L2).
   const unbarred = barGaps(body, { kind, blocking: given.blocking, title, author });
   if (unbarred.length > 0) throw new DeckRefusal(`a blocking question states its bar; missing: ${unbarred.join(', ')}`);
