@@ -828,8 +828,9 @@ test('the lane gives a next hand-off the next-run frame without the record, mark
   assert.match(said, /no run is unfinished here/, 'true whether the run before this finished, abandoned, or never existed (QA F3)');
   assert.match(said, /stored with the user's agreement/);
   assert.match(said, /start a new run with it/i);
-  assert.match(said, /step 4/);
-  assert.match(said, /step 1 with it as the spec/);
+  // smaller-start-prompt S16: steps 1 and 4 left pilot.md, so the hand-off names the skill each lives in.
+  assert.match(said, /step 4 \(`skills\/pilot-slices`\)/);
+  assert.match(said, /step 1 \(`skills\/pilot-planning`\) with it as the spec/);
   // ticket-states spec 13: the chain takes the ticket live and leaves it open, so the frame must not say it is resolved.
   assert.match(said, /the ticket is live on the deck and stays open/);
   // QA F1: the live ticket's own id, not only the hand-off's, so the session can name it in its gate1's `ticket`.
