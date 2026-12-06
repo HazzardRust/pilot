@@ -235,13 +235,11 @@ fn the_kind_line_is_one_centred_row_with_the_pager_on_the_centre() {
     let clock = texts
         .iter()
         .find(|e| {
-            e.text.as_deref().is_some_and(|t| {
-                t.len() == 5
-                    && t.as_bytes()[2] == b':'
-                    && t.chars().filter(char::is_ascii_digit).count() == 4
-            })
+            e.text
+                .as_deref()
+                .is_some_and(|t| t.starts_with("T+") && t.ends_with(|c: char| c.is_alphabetic()))
         })
-        .expect("the time as HH:MM");
+        .expect("the time as T+");
     assert!(
         clock.help.as_deref().is_some_and(|h| h.contains('T')),
         "the full time is on its help: {:?}",

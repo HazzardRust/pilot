@@ -11,9 +11,10 @@ use serde::Deserialize;
 use crate::act::{self, Action};
 use crate::app::{self, State, go};
 use crate::client::Query;
-use crate::regions::queue::hhmm;
+use crate::regions::queue::since;
 use crate::regions::reply::Echo;
 use crate::theme::{self, space};
+use std::time::SystemTime;
 
 /// A message's left rule and its dashes: a stroke's width, not a spacing (so off the 4 grid, like the graph's).
 const RULE: f32 = 2.0;
@@ -61,11 +62,14 @@ pub struct Seen {
     pub at: String,
 }
 
-/// The receipt under a delivered reply, as the HTML deck words it: "Seen by pilot · 03:03", or
+/// The receipt under a delivered reply, as the HTML deck words it: "Seen by pilot · T+4m", or
 /// "Seen by qa and pilot" for a reply two kinds took.
 pub fn seen_line(seen: &Seen, dark: bool) -> El {
     let words = match seen.by.as_slice() {
-        [one] => format!("Seen by {one} · {}", hhmm(Some(&seen.at))),
+        [one] => format!(
+            "Seen by {one} · {}",
+            since(Some(&seen.at), SystemTime::now())
+        ),
         many => format!("Seen by {}", many.join(" and ")),
     };
     theme::content(
@@ -316,7 +320,11 @@ pub fn head(v: &serde_json::Value, cx: &mut Cx<State>) -> El {
         dot(),
         whole(&kl.kind, k.quiet, None),
         dot(),
-        whole(&hhmm(Some(&kl.at)), k.quiet, Some(&kl.at)),
+        whole(
+            &since(Some(&kl.at), SystemTime::now()),
+            k.quiet,
+            Some(&kl.at),
+        ),
     ];
     // The ticket line, as long as the ticket's title: one line cut with "…" before the nav, whole
     // on hover (spec 5); its "·" is in its text, so both give way together.
@@ -507,7 +515,7 @@ pub fn draw(v: &serde_json::Value, echo: Option<&Echo>, cx: &mut Cx<State>) -> E
             author => k.by.of(author),
         };
         let by = match &message.at {
-            Some(at) => format!("{name} · {}", hhmm(Some(at))),
+            Some(at) => format!("{name} · {}", since(Some(at), SystemTime::now())),
             None => name.to_string(),
         };
         let mut who = theme::content(text(&by).font(type_::CAPTION).color(ink), dark);
