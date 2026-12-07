@@ -29,7 +29,6 @@ import {
   TEACH_ME,
   askFor,
   authorKind,
-  hasDefault,
   isBlocking,
   isOpen,
   chosenOf,
@@ -47,7 +46,7 @@ import {
   stepParts,
   OWNER_KINDS,
 } from '../items.mjs';
-import { skippedSteps } from '../blocked-shape.mjs';
+import { hasDefault, skippedSteps } from '../blocked-shape.mjs';
 import { gateHolds } from '../gate-holds.mjs';
 import { escapeHtml, renderMarkdown, renderMarkdownLine, renderUrl } from './markdown.mjs';
 import { stepCommandWord } from '../walkthrough-shape.mjs';

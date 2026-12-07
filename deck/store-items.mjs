@@ -28,7 +28,6 @@ import {
   SILENT_KINDS,
   authorKind,
   chosenOf,
-  hasDefault,
   isKnownKind,
   isBlocking,
   isGate,
@@ -45,7 +44,7 @@ import { LANDER_LINE } from '../scripts/merge-generated.mjs';
 import { sameRepo } from './runs.mjs';
 import { gateHolds } from './gate-holds.mjs';
 import { keptWorktree, landerDue, landingReply } from './landing-replies.mjs';
-import { blockedShapeGaps, blockedStepFields, isBlockedTitle, isPilotClose, isVetoed, mayPilotClose, pilotCloseClaimed } from './blocked-shape.mjs';
+import { blockedShapeGaps, blockedStepFields, hasDefault, isBlockedTitle, isPilotClose, isVetoed, mayPilotClose, pilotCloseClaimed } from './blocked-shape.mjs';
 import { barGaps, proposalShapeGaps, questionShapeGaps } from './question-shape.mjs';
 import { reportAskGaps } from './report-shape.mjs';
 import { findingsOn } from './closing-report.mjs';

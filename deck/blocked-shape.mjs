@@ -5,7 +5,7 @@
  * out, so `postItem` refuses before it reads the store and never sets the flag itself.
  */
 
-import { CLOSED_WITH, KIND_QUESTION, KIND_WALKTHROUGH, authorKind, isOpen, lastSaid, messagesOf } from './items.mjs';
+import { CLOSED_WITH, KIND_QUESTION, KIND_WALKTHROUGH, authorKind, isBlocking, isOpen, lastSaid, messagesOf } from './items.mjs';
 import { COMMAND_MOST } from '../hooks/lib/blocked.js';
 
 const CHECKED = new Set([KIND_QUESTION, KIND_WALKTHROUGH]);
@@ -16,6 +16,9 @@ const SKIP_ONLY = 'a blocked step recommends Skip it, the only default the deck 
 export const SKIP_IT = 'Skip it';
 
 export const isBlockedTitle = (title) => typeof title === 'string' && title.startsWith('Blocked:');
+
+/** A blocking item Assume the default can answer: one with a `recommended`, so never a debt step (stuck-stash spec 5, QA-F1). */
+export const hasDefault = (item) => isBlocking(item) && typeof item.recommended === 'string';
 
 /** A positional argument: never a flag (`-`), an argument file (`@`), or a boolean a flag takes (tsc's `--noEmit false`). */
 const ARG = '(?!(?:true|false)(?:\\s|$))[^\\s@-]\\S*';

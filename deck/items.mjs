@@ -734,9 +734,6 @@ export function isBlocking(item) {
   return (item?.kind === KIND_QUESTION || item?.kind === KIND_WALKTHROUGH) && isOpen(item) && item.blocking === true;
 }
 
-/** A blocking item Assume the default can answer: one with a `recommended`, so never a debt step (stuck-stash spec 5, QA-F1). */
-export const hasDefault = (item) => isBlocking(item) && typeof item.recommended === 'string';
-
 /** The question the old ready step asked, in its two titles only: nothing is marked ready now (one-integration-line A1). */
 const isLegacyReady = (item) => item.kind === KIND_QUESTION && /^Mark (?:#\d+|the feature PR) ready$/.test(String(item.title ?? ''));
 

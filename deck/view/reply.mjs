@@ -6,9 +6,10 @@
  */
 import {
   ASSUME_DEFAULT, CLOSABLE_KINDS, GATED_KINDS, HANDOFF_FAILED, KIND_AUDIT, KIND_CREW_HANDOFF, KIND_HANDOFF, KIND_LESSON,
-  KIND_QUESTION, KIND_STEPS, KIND_WALKTHROUGH, NOT_YET, SIGN_OFF, TEACH_ME, askFor, chosenOf, hasDefault, isGate, isKnownKind, isOpen, isRecord,
+  KIND_QUESTION, KIND_STEPS, KIND_WALKTHROUGH, NOT_YET, SIGN_OFF, TEACH_ME, askFor, chosenOf, isGate, isKnownKind, isOpen, isRecord,
   lastSaid, pressLock,
 } from '../items.mjs';
+import { hasDefault } from '../blocked-shape.mjs';
 
 const NONE = { mode: 'none', options: [], dismiss: false };
 
