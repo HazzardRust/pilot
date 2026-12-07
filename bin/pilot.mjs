@@ -142,10 +142,11 @@ const usage = () => `pilot — the deck for piloted runs
                  run in the background after a gate2's Sign off: wait for the landing the
                  deck runs, print its line; exit 0 landed, 1 not, 2 no deck or no such gate2
                  (gives up after 40 minutes)
-  pilot checks [<ref>] [--wait <min>]
+  pilot checks [<ref>] [--wait [<min>]] [--leg <os>]
                  print the CI on <ref> (default HEAD) as one check line; exit 0 green, 1 red,
                  4 pending, 5 none, 6 unread, 2 usage; --wait polls every 30 s while pending,
-                 up to <min> minutes (default 20, 1..60)
+                 up to <min> minutes (default 20, 1..60); --leg reads only the gate (<os>) job
+                 and prints "at <sha7> on <os>", a line no gate2 accepts
   pilot worktrees [prune] [--repo <dir>] [--base <ref>] [--dry-run] [--run <slug>]
                  list every worktree as main, merged-clean, merged-dirty, open or locked
                  against the fetched base (default origin/main); prune removes only the

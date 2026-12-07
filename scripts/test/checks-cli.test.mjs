@@ -15,6 +15,10 @@ const ANSWERS = {
   red: [check('test', 'fail'), check('lint', 'pass')],
   pending: [check('test', 'pending')],
   none: [],
+  // The three gate legs as PR #121's run names them, with the Linux one settled first.
+  linuxGreen: [check('gate (ubuntu-latest)', 'pass'), check('gate (macos-latest)', 'pending'), check('gate (windows-latest)', 'pending')],
+  linuxRed: [check('gate (ubuntu-latest)', 'fail'), check('gate (macos-latest)', 'pending'), check('gate (windows-latest)', 'pending')],
+  runeOnly: [check('rune-deck', 'pass')],
 };
 
 /** A host answering `states` in turn (the last one repeats); `unread` throws. Records every sha it is asked. */
@@ -158,6 +162,39 @@ test('a ref is a commit or usage', async (t) => {
     // Only a ref-shaped word git then fails to verify reaches git; every flag and bad minutes is refused first.
     const reachesGit = argv.includes('nosuchref') || argv.includes('1.5');
     assert.equal(run.git.calls.length, reachesGit ? 1 : 0, `${argv.join(' ')}: git calls`);
+  }
+});
+
+test('the Linux leg is green while the others run', async (t) => {
+  const host = fakeHost('linuxGreen');
+  const run = await runChecks(t, ['--wait', '--leg', 'ubuntu-latest'], host);
+  assert.deepEqual([run.code, run.out, host.asked.length, run.slept], [0, 'checks green at 5fef2ab on ubuntu-latest\n', 1, []]);
+  const all = await runChecks(t, ['--wait', '1'], fakeHost('linuxGreen'));
+  assert.equal(all.code, 4, 'without --leg the pending legs still count');
+});
+
+test("the leg's failure ends the wait at once", async (t) => {
+  const host = fakeHost('linuxRed');
+  const run = await runChecks(t, ['5fef2ab', '--leg', 'ubuntu-latest', '--wait', '5'], host);
+  assert.deepEqual([run.code, run.out, run.slept], [1, 'checks red at 5fef2ab on ubuntu-latest: gate (ubuntu-latest)\n', []]);
+});
+
+test('a leg not yet registered waits, then ends none at its bound', async (t) => {
+  const host = fakeHost('runeOnly');
+  const run = await runChecks(t, ['--wait', '1', '--leg', 'ubuntu-latest'], host);
+  assert.deepEqual([run.code, run.out], [5, 'checks none at 5fef2ab on ubuntu-latest\n']);
+  assert.deepEqual([host.asked.length, run.slept], [2, [30_000]], 'polled to the bound');
+});
+
+test('a bad leg is usage', async (t) => {
+  const usage = [['--leg'], ['--leg', ''], ['--leg', '-x'], ['--leg', 'a b'], ['--leg', 'UBUNTU'], ['--leg', 'ubuntu-latest', '--leg', 'macos-latest'], ['--leg', 'x'.repeat(41)]];
+  for (const argv of usage) {
+    const host = fakeHost('linuxGreen');
+    const run = await runChecks(t, argv, host);
+    assert.equal(run.code, 2, JSON.stringify(argv));
+    assert.equal(run.out, '', `${JSON.stringify(argv)}: nothing on stdout`);
+    assert.match(run.err, /--leg <os>/, `${JSON.stringify(argv)}: the usage names --leg`);
+    assert.deepEqual([host.asked, run.git.calls], [[], []], `${JSON.stringify(argv)}: no host or git call`);
   }
 });
 
