@@ -1,0 +1,169 @@
+{
+  "slug": "stuck-stash",
+  "feature": "stuck tickets stash",
+  "ticket": "itm_a77e4f917ed3",
+  "branch": "feat/stuck-stash",
+  "base": "hazzardrust-pilot",
+  "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-stuck-stash",
+  "artefact": "docs/design/stuck-stash/architecture.md",
+  "slices": [
+    {
+      "slice": "S1",
+      "state": "pushed 361088c",
+      "branch": "slice/stuck-stash-s1",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-stuck-stash-s1"
+    },
+    {
+      "slice": "S2",
+      "state": "planned",
+      "after": [
+        "S1"
+      ]
+    },
+    {
+      "slice": "S3",
+      "state": "planned",
+      "after": [
+        "S2"
+      ]
+    },
+    {
+      "slice": "S4",
+      "state": "implementing",
+      "branch": "slice/stuck-stash-s4",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-stuck-stash-s4"
+    },
+    {
+      "slice": "S5",
+      "state": "pushed 2e2137d",
+      "branch": "slice/stuck-stash-s5",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-stuck-stash-s5"
+    }
+  ],
+  "next": "co-pilot: re-integrate S5; S1 security fixes (361088c) under a second security review before integrate; S2 from S1's tip; S4 implementing.",
+  "updatedAt": "2026-12-07T14:14:59.493Z",
+  "friction": [
+    {
+      "kind": "drain",
+      "what": "deck_status base: pilot was taken literally as origin/pilot, a stale real branch, costing a second gate1 refusal; base must be the login-pilot branch name",
+      "size": 2
+    },
+    {
+      "agent": "architect",
+      "what": "Yield, pause and resume logic spread over five deck files; one researcher to trace",
+      "evidence": "lanes.mjs, store-tickets.mjs, store-items.mjs, items.mjs, server-wait.mjs"
+    },
+    {
+      "agent": "architect",
+      "what": "Two files at 799 of the 800-line bar forced a fold into S2",
+      "evidence": "deck/store-items.mjs, deck/server-wait.mjs"
+    },
+    {
+      "agent": "architect",
+      "what": "A refused command is stored only in the item's title (80 chars) and a body line, no field",
+      "evidence": "Blocked: items; classifier must parse the body"
+    },
+    {
+      "agent": "architect",
+      "what": "Gate first failed in the fresh worktree for missing node_modules",
+      "evidence": "design worktree, npm ci then rerun"
+    },
+    {
+      "agent": "architect",
+      "what": "gate1 refused on the pilot base pick although the artefact's A1 named another base; the record's base had to be re-sent by the pilot",
+      "evidence": "two refusals before itm_af4d6be5f969"
+    },
+    {
+      "agent": "architect",
+      "what": "Could not stop its own background pilot wait: no TaskStop in its tools",
+      "evidence": "wait on itm_22be643c76cd left running"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "slice selection takes about 5 min, longer than a 170 s foreground call; first run killed at its own timeout (exit 143), rerun in background green",
+      "evidence": "pilot test --as implementer --scope slice: 1429 pass, 155 of 769 files, 5.26 min",
+      "size": 1
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "pilot worktrees add reported late; worktree read half-populated (.claude-plugin/* staged deleted) until it settled",
+      "evidence": "S5 implementer's first git status"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "the design missed detailOf's rule that a blocking question needs recommended; S1 edited deck/store-core.mjs (+3/-2) outside its owned files",
+      "evidence": "deck/store-core.mjs:556; B3 and two existing suites red until changed",
+      "size": 5
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "Edit tool wrote   in a regex as literal line-separator bytes, breaking the module",
+      "evidence": "od -c showed 342 200 250; fixed with \\p{Zl}\\p{Zp} under u flag"
+    },
+    {
+      "agent": "pilot:pilot-co-pilot",
+      "what": "integrate refused S5: evidence trailer must read 'Evidence: B<n> <kind>: <what was seen>', not 'Evidence: B<n> <title>: <kind>, ...'",
+      "evidence": "NOT integrated slice/stuck-stash-s5: S5: B1 has no --trailer \"Evidence: B1 test: <what was seen>\"",
+      "size": 1
+    }
+  ],
+  "trailers": {
+    "S1": {
+      "at": "361088c3b3bd96edd6d62ed67238d88ca37df67d",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE",
+        "Reviewed-by: pilot:security-reviewer: REQUEST CHANGES",
+        "Evidence: B1 test: blockedStepFields on the captured itm_0eeb32ba37ce and itm_0fea44dacd14 fields gives options ['I ran it'] and no recommended; npx jscpd src and npx madge --circular deck come back unchanged. Red: missing export blockedStepFields; then green.",
+        "Evidence: B2 test: skipLeavesNothing is false for Agent, PowerShell and cd x && pilot worktrees remove y, true for cd x && git status --short. A table of 23 cases adds redirects, substitution, newline, CR, U+2028, 600+ chars and writing or exec flags; the 11 security cases were true on c3eb8604 and are false now.",
+        "Evidence: B3 test: the prune step posted through postItem on a held yellow ticket (setCoPilot), read 25 min on: options ['I ran it'], defaultsDue [], yieldsDue names it. Red at import; green after the detailOf change below.",
+        "Evidence: B4 test: a non-Blocked question with recommended 'A' passes blockedStepFields unchanged; through postItem, defaultsDue is [] 1 ms short of 20 min and names it at 20 min."
+      ]
+    },
+    "S5": {
+      "at": "2e2137d8cd6e3f865d6808729d1e1c2a776e69e5",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE",
+        "Evidence: B1 test: red before (printed returned REPLY itm_abc123 \"Pick a lane\"; startsWith('DEFAULT itm_') failed), green after",
+        "Evidence: B2 test: printed of a user reply equals 'REPLY itm_abc123 \"Pick a lane\"\\nB\\n\\n', default:false prints the same; wait.test.mjs pins hold"
+      ]
+    }
+  },
+  "tests": [
+    {
+      "where": "implementer",
+      "branch": "slice/stuck-stash-s5",
+      "sha": "eba38abd050e65b4f45663c0adbdbe93ee2eaa43",
+      "scope": "selected 155 of 769 test files since eba38ab",
+      "exit": 143,
+      "minutes": 2.76,
+      "at": "2026-12-07T14:07:46.162Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/stuck-stash-s5",
+      "sha": "eba38abd050e65b4f45663c0adbdbe93ee2eaa43",
+      "scope": "selected 155 of 769 test files since eba38ab",
+      "exit": 0,
+      "minutes": 5.26,
+      "at": "2026-12-07T14:13:19.764Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/stuck-stash-s1",
+      "sha": "361088c3b3bd96edd6d62ed67238d88ca37df67d",
+      "scope": "selected 64 of 769 test files since eba38ab; deferred: selection is 43213 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 1.61,
+      "at": "2026-12-07T14:14:00.521Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/stuck-stash-s4",
+      "sha": "e33e3fe52f9c06cd590c3039c8cc529154c0ce14",
+      "scope": "selected 262 of 768 test files since eba38ab; deferred: selection is 50912 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 3.67,
+      "at": "2026-12-07T14:14:22.374Z"
+    }
+  ]
+}
