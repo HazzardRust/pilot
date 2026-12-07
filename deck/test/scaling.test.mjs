@@ -20,19 +20,19 @@ function quadratic(s) {
   return pairs;
 }
 
-// Does a fixed amount of work per character: about as long per byte as findCredential, so its
-// timings are not the few microseconds one stray interrupt doubles.
+// Does a fixed amount of work per character, enough that its 32 KiB time is tens of milliseconds,
+// not the few one stray interrupt doubles.
 function linear(s) {
   let hash = 0;
   for (let i = 0; i < s.length; i++) {
-    for (let k = 0; k < 16; k++) hash = Math.imul(hash ^ s.charCodeAt(i), 16777619) + k;
+    for (let k = 0; k < 256; k++) hash = Math.imul(hash ^ s.charCodeAt(i), 16777619) + k;
   }
   return hash;
 }
 
 test('a quadratic scan is caught', () => {
-  // One run per size: a quadratic scan's interrupted run only reads slower, never less flagged.
-  const reading = growthRatio(quadratic, letters, { runs: 1 });
+  // Two runs per size: one interrupted 32 KiB run would read the ratio low.
+  const reading = growthRatio(quadratic, letters, { runs: 2 });
   const { ratio, ms } = reading;
   assert.ok(ratio >= 12, `a quadratic scan grows about 16x, read ${ratio.toFixed(1)} (${ms} ms)`);
   assert.ok(scalesBadly(reading), `flagged: ${ratio.toFixed(1)}x, ${ms[1]} ms at 128 KiB`);
