@@ -38,7 +38,7 @@
     },
     {
       "slice": "handoff-trace",
-      "state": "blocked: QA's pilot integrate --trial refused by auto mode; question itm_afbe42e3ac86 open; no gate2; glossary red skipped itm_96c3b30ba09c",
+      "state": "concluding: no gate2 yet; QA held it on `checks red at cdd453a: gate (ubuntu-latest)`; trial skipped itm_afbe42e3ac86, glossary red skipped itm_96c3b30ba09c",
       "after": [
         "S1",
         "S2",
@@ -67,115 +67,15 @@
   ],
   "findings": [
     {
-      "source": "fundamentalist",
+      "source": "user",
       "decision": "kept",
-      "what": "F1 simplify — slow-read.mjs:17-21 starts its 20 ms sampler at import, so every pilot CLI process (pilot wait included) runs it; start it from the daemon only",
-      "fixed": "57d2de1"
-    },
-    {
-      "source": "fundamentalist",
-      "decision": "kept",
-      "what": "F2 drop — run-look.mjs:216,224 HELD allow-list: every call site passes a known literal, and an unlisted code would be dropped silently; delete the guard",
-      "fixed": "57d2de1"
-    },
-    {
-      "source": "fundamentalist",
-      "decision": "kept",
-      "what": "F3 simplify — server-routes.mjs:274-275 the Handoff failed press's unreadable-trace catch has no test; add one asserting 303 and reason=no trace",
-      "fixed": "57d2de1"
-    },
-    {
-      "source": "fundamentalist",
-      "decision": "kept",
-      "what": "F5 drop — slow-read.mjs:8 SLOW_MS export has no importer; drop export",
-      "fixed": "57d2de1"
-    },
-    {
-      "source": "fundamentalist",
-      "decision": "kept",
-      "what": "F7 simplify — S4.md fails check-slices and architecture s8/s10 lack an S4 row; bring the slice record current",
-      "fixed": "57d2de1"
-    },
-    {
-      "source": "fundamentalist",
-      "decision": "kept",
-      "what": "F9 simplify — GLOSSARY.md lacks the artefact's four lasting terms (reason code, held row, one-shot read, slow read)",
-      "fixed": "57d2de1"
-    },
-    {
-      "source": "fundamentalist",
-      "decision": "dropped",
-      "what": "F4 drop — noteToolTime's name param: dropped, spec 5's evidence names that signature, so the fix moves a signed spec line for a one-line check"
-    },
-    {
-      "source": "fundamentalist",
-      "decision": "dropped",
-      "what": "F6 simplify — timeline(rows,id,0).rows: dropped, a refactor with no stated consequence past small cognitive load"
-    },
-    {
-      "source": "fundamentalist",
-      "decision": "dropped",
-      "what": "F8 drop — A4 letgo reason idle: dropped, the redundancy costs two fields one fact, while the fix removes signed spec 3 and overturns A4 for ~10 lines"
+      "what": "F-pin kept — glossary pin red on feat/handoff-trace, the only failing CI test at cdd453aa; fix assumed from itm_015ff0ae2433's default",
+      "fixed": "80f3640"
     }
   ],
-  "next": "Wait on blocking itm_afbe42e3ac86 (recommended Skip it). On the answer resume pilot-qa from qa refs: Skip it = gate2 on 57d2de1 listing trial and glossary red as skipped; never run the trial for QA another way. On the press, pilot-lander. An earlier session's architect 'lost-reply-recovered' finished unseen: check the deck for its gate1.",
-  "updatedAt": "2026-12-05T05:14:33.701Z",
+  "next": "Post gate2 for handoff-trace (#205): green+trial clean at 1ebeb0f, but the post needs a checks table | spec line | result | evidence | from artefact §2, and this hand-off's run-record commit moves the tip: pilot checks <tip> --wait, integrate --trial, post. Landing frees signed itm_0aa2bd446568 (#236). Yellow: stuck-stash co-pilot live; handoff-rate itm_4ef9baea51dd signed, queued. Planning empty.",
+  "updatedAt": "2026-12-07T15:36:42.009Z",
   "friction": [
-    {
-      "kind": "drain",
-      "what": "ticket-making skill read in full for one ticket post",
-      "size": 3000
-    },
-    {
-      "agent": "pilot:pilot-implementer",
-      "what": "S1: the scratch-deck /reply press got a 401 at first; a real daemon needs the deck secret bearer, which the brief does not name",
-      "evidence": "S1 report: tests use secret: null; found by trial"
-    },
-    {
-      "agent": "pilot:pilot-implementer",
-      "what": "S1: an import of a not-yet-existing export hid same-file runtime reds; a temporary empty export was needed to see them red",
-      "evidence": "S1 report, trace.test.mjs failedReason import"
-    },
-    {
-      "agent": "pilot:pilot-implementer",
-      "what": "S3: pilot worktrees add exited 1 'found 2 new trees, not one; the tree, if added, is untagged' when S1 and S3 were added concurrently",
-      "evidence": "S3 hello message; pilot-handoff-trace-s3 left untagged"
-    },
-    {
-      "agent": "pilot:pilot-implementer",
-      "what": "S3: the slice selection note 'deferred: selection is 34677 characters of argv, over 24000' does not say whether the slice's own tests ran",
-      "evidence": "S3 report gate row; ran slow-read and deck-readme tests directly"
-    },
-    {
-      "agent": "pilot:pilot-implementer",
-      "what": "S3: monitorEventLoopDelay does not record a block inside a timer callback on Node 26 Windows; one debugging probe",
-      "evidence": "S3 report: 31 ms recorded against 299 ms"
-    },
-    {
-      "agent": "pilot:pilot-implementer",
-      "what": "S2: on Windows fetch blocks port 1 before opening a socket, so the PILOT_DECK_PORT='1' idiom gives TypeError, never ECONNREFUSED",
-      "evidence": "S2 report: 'the deck did not answer: TypeError after 1 ms'; added closedPort() helper"
-    },
-    {
-      "agent": "pilot:pilot-implementer",
-      "what": "S2: a posted stamp's mtime can land a fraction of a ms after Date.now(), so foreignPost ignores it",
-      "evidence": "S2 report: subtest got 0 lines, stamp backdated one minute"
-    },
-    {
-      "agent": "pilot:pilot-implementer",
-      "what": "S2: context compacted at the start of the run, state re-derived from git status",
-      "evidence": "S2 report friction row"
-    },
-    {
-      "agent": "pilot:pilot-qa",
-      "what": "look accepts only hex item ids (^itm_[0-9a-f]{1,40}$) while pilot trace takes [A-Za-z0-9]",
-      "evidence": "deck/run-look.mjs:40; one wasted probe run"
-    },
-    {
-      "agent": "pilot:pilot-qa",
-      "what": "wrapper.log follows os.homedir(), not PILOT_DECK_DIR, so a live probe would write the user's real wrapper.log; HOME had to be faked",
-      "evidence": "hooks/lib/wrapper-log.js:37"
-    },
     {
       "agent": "pilot:pilot-qa",
       "what": "a made-up deck secret fails every read with 'does not hold a deck secret'; the format is undocumented",
@@ -321,6 +221,61 @@
       "agent": "pilot-qa",
       "what": "deck_read of open items overflowed its tool result",
       "evidence": "~80 answered closing reports still open"
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "deck_post checks takes only the line pilot checks printed, learned by a refused post",
+      "evidence": "deck_post error: checks must be one line, as pilot checks <sha> printed it"
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "CI at the tip stays red on a glossary pin the user skipped, so QA's rules stop the gate2",
+      "evidence": "checks red at cdd453a: gate (ubuntu-latest)"
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "deck's first gate2 refusal asked for the checks line, the second refused red checks outright: two posts to learn one rule",
+      "evidence": "\"a gate2 carries checks\" then \"post the gate2 once they are green\" at 57d2de1"
+    },
+    {
+      "kind": "drain",
+      "what": "hand-off next for handoff-trace assumed a gate2 could list a red CI; deck refuses it, costing a QA resume and a second user question",
+      "size": 66000
+    },
+    {
+      "agent": "implementer F-pin",
+      "what": "Glossary test red for two stacked reasons; the CI log quoted only the first assertion",
+      "evidence": "pin 119 !== 115, then lintGlossary path row on Slow read"
+    },
+    {
+      "agent": "implementer F-pin",
+      "what": "pilot checks prints `none` with no reason when the PR conflicts with its base and GitHub starts no run",
+      "evidence": "PR #205 mergeable=CONFLICTING at 80f3640; 8 min of waits"
+    },
+    {
+      "agent": "implementer F-pin",
+      "what": "pilot checks printed nothing through a `| tail` pipe",
+      "evidence": "empty output file, a few minutes of waits"
+    },
+    {
+      "agent": "implementer F-pin",
+      "what": "Full pilot test took 23.7 min after the drift merge widened the selection, and went red only on the known flake `the cap holds`",
+      "evidence": "6115 pass, 0 fail; evidence-mutation 10/10 alone"
+    },
+    {
+      "agent": "implementer F-pin",
+      "what": "A `sed -i` on the conflicted file was blocked by a hook",
+      "evidence": "used Edit instead"
+    },
+    {
+      "kind": "drain",
+      "what": "gate2 post for a no-surface feature refused for a checks table the pilot had to rebuild from the artefact at 260k tokens; two earlier landings and three integrates retried on flakes kept this session past its mark",
+      "size": 4
+    },
+    {
+      "kind": "drain",
+      "what": "Idle nag fired four times on a ticket whose integrate suite was running; each needed a reply",
+      "size": 4
     }
   ],
   "principles": {
@@ -453,6 +408,24 @@
       "exit": 1,
       "minutes": 15.61,
       "at": "2026-12-05T04:43:18.781Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "feat/handoff-trace",
+      "sha": "cdd453aa01e765cc8c0944fe6e4c87b2fe1b44e1",
+      "scope": "selected 66 of 752 test files since aeb845f; deferred: selection is 44440 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 2.59,
+      "at": "2026-12-07T14:36:05.445Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "feat/handoff-trace",
+      "sha": "80f364096fdea95a06d49fdeaea3a780545f4f4f",
+      "scope": "full suite: selection is 58151 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 23.69,
+      "at": "2026-12-07T15:19:54.575Z"
     }
   ]
 }
