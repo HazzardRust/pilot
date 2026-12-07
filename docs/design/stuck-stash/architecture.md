@@ -5,7 +5,7 @@
 - **What changes**: A ticket stuck 20 min on an item you have not answered is stashed. Its lane takes the next ticket. The item stays open, as a card on home. Your last answer puts the ticket back at the head of its lane. A refused step that would leave work owed no longer offers Skip it. `pilot wait` prints a deck default as `DEFAULT`.
 - **Why**: Of 15 steps the deck skipped, 8 left work owed, two of them worktree teardowns. Questions on other tickets sit in a closed fold while their default runs (#235).
 - **What you'll notice**: After a long gap, every open question is a card on home. The lanes moved on around the stuck tickets. Answering the cards restarts them.
-- **Can it be undone**: Two-way door. A stash is a `paused` mark and a cleared `live`, so a revert reads it as paused.
+- **Can it be undone**: Two-way door. A stash is a `paused` mark and a cleared `live`. A revert reads a stashed green ticket as paused; a stashed red one reads as a red ticket that is not live, which its lane may take again.
 
 ## 1. Problem
 
