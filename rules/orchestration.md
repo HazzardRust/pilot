@@ -1,140 +1,71 @@
 # Orchestration: the main session directs, agents implement
 
-How work is split between you, when you are the main Claude Code session, and the
-agents you launch. The two failure modes are opposite and both cost money: a main
-session that writes every implementation burns its own context on mechanical work,
-and one that spawns freely burns the account's rate limit and leaves half-finished
-agents with no output.
-
-For feature-sized work the shape is fixed in the pilot's definition
-(`${CLAUDE_PLUGIN_ROOT}/agents/pilot.md`, started with `pilot start`) and
-its crew agents carry the standing rules. This file is the law those files assume,
-and it applies unchanged to any smaller piece of work that needs more than one agent.
+How work splits between the main session and the agents it launches. For
+feature-sized work the pilot's definition (`${CLAUDE_PLUGIN_ROOT}/agents/pilot.md`)
+and its crew carry the standing rules; this file is the law they assume, and it
+applies unchanged to any smaller work that needs more than one agent.
 
 ## The split
 
-As the **main session you are a system-level orchestrator**. You:
+As the **main session** you orchestrate: clarify scope with the user, independent
+questions together and one at a time only where one answer would change another;
+decide the workstreams and the branch each lands on; launch one implementing agent
+per workstream; hold the question queue; check an agent's safety-critical claims
+against the code before relaying them, and say which you checked, since a report is
+evidence, not a verdict and where it contradicts the code the code wins; relay the outcome and the human steps. Past a handful of tool calls, delegate; when
+that costs more than it returns, go solo and say why.
 
-- clarify scope with the user (the `grilling` skill, or a plain question),
-  independent questions together and one at a time only where one answer would
-  change another question, never a numbered batch,
-- decide what each workstream is and which branch it lands on,
-- launch one implementing agent per workstream with a brief that carries the facts
-  of the ticket,
-- hold the question queue: every agent question comes to you, and you answer what
-  you can, ask the user what is theirs, and relay,
-- spot-check an agent's safety-critical claims against the code before relaying them
-  (fail-closed paths, grants, invariants, byte-identity),
-- relay the outcome and the human steps.
-
-Past a handful of tool calls your default is to delegate; a couple of reads and a
-small edit you still do directly. When delegating costs more than it returns, go
-solo; either way, say why, never *silently*.
-
-As an **implementing agent you own the whole slice loop for your workstream**: plan,
-vertical slices, built to the behaviours, gate, one fresh review per slice, commit,
-push the branch, a report per slice. You may load this package's skills and spawn
-children for review and exploration.
-
-**Both human gates survive delegation.** `vertical-execution.md` defines them, and
-you hold them as the orchestrator, because an agent cannot ask the user anything.
-Gate 1 is signed off before you write the brief, since the brief *is* the approved
-plan. For Gate 2 the
-agent stops with its work pushed on its branch, and you bring the
-result to the user before anything is landed. A brief that lets a
-workstream merge on the agent's own say-so has skipped a gate the user asked for.
-
-## Agents cannot ask the user
-
-An agent's conversation is not where the user is. Send every question, decision
-request, blocked command and Sign off request to `main` with `SendMessage`, and keep
-working on what does not depend on the answer. A decision you made alone goes in your
-report as *assumed*. `main` queues what is the user's and relays each answer back.
-
-A piloted architect posts its questions and the gate1 on the deck itself: the deck is
-where the user is.
+An **implementing agent** owns its workstream's whole slice loop and cannot ask the
+user: every question, blocked command and Sign off request goes to `main` with
+`SendMessage`, and a decision it made alone is reported as *assumed*. Both human
+gates (`vertical-execution.md`) survive delegation: the agent stops with its work
+pushed, and nothing lands on its own say-so.
 
 ## Concurrency: the middle ground
-
-Parallelism is welcome. The middle ground is a ceiling on count and a rule about shape.
 
 - **Up to thirteen agents in flight**, counting the main session and every child of
   every agent. Above that the rate limit binds and everything dies at once. It is
   the ceiling, not the target: count before you spawn.
-- **Parallel across workstreams, not over one diff.** Slices with disjoint owned
-  files, the review or fix round of one slice beside the next slice's
-  implementation, read-only research fanned out by an architect: welcome. Four
-  reviewers on one diff, or a reviewer per file: never. One reviewer per slice,
-  chosen by language, with a second only
-  when the slice touches auth, user input or SQL.
+- **Parallel across workstreams, not over one diff.** Disjoint slices, one slice's
+  review beside the next one's build, read-only research fanned out: welcome. One
+  reviewer per slice, chosen by language, with a second only when the slice
+  touches auth, user input or SQL.
 - **Per-agent child budgets.** Up to: an architect six researchers, an
-  implementer five, QA three, each analyst three explorers, a
-  fundamentalist one (its evidence runner), an explorer none. A co-pilot holds the implementer, the fundamentalist, QA and
-  the reviewers, all within the `yellow` half of `pilot budget`, itself
-  included. Helpers do not spawn. The main session's `Agent(...)` type list is
-  inherited by every agent it spawns, so it lists every agent the crew names; a
-  crew agent's own permitted children are named in its prose.
+  implementer five, QA three, each analyst three explorers, a fundamentalist one
+  (its evidence runner), an explorer none. A co-pilot holds its crew within the
+  `yellow` half of `pilot budget`, itself included. Helpers do not spawn. The main
+  session's `Agent(...)` type list is inherited by every agent it spawns, so it
+  lists every agent the crew names.
 - **Nesting is two levels below the main session, three on the yellow lane: main,
-  co-pilot, role agent, helper** at most; elsewhere orchestrator, role agent,
-  helper.
-- **Pick the model per job, not per habit.** Fable for the pilot; Opus where a
-  wrong judgement is expensive (architect, implementer, QA, the fundamentalist's
-  pass over the whole feature), Sonnet 5.5 for an implementer slice that is
-  precise, as its `Model:` line says, and for reviewers and explorers, Haiku for
-  pure fan-out (greps, candidate finding, moving files) and the two helpers, the
-  fact sheet and the evidence runner. Say in the brief which model you chose and why.
-- **Opus goes on tangents.** Every brief to an Opus agent carries scope discipline:
-  one probe per claim, gates run once on the final state, the minimal fix, a
-  small-diff limit past which the agent stops and asks `main`, and tables not
-  narrative in the report.
-- Prefer a skill over an agent whenever both would do: it costs nothing until
-  invoked.
-
-The user's calibration, on 2026-09-06: "I like high autonomy and a parallel agents,
-i just limited us earlier today because we went a bit overboard. I think we need to
-find a middleground."
-
-## Reports are decided, not forwarded
-
-The fundamentalist, and the QA agent until the user's procedure is posted, are
-readers: they report to the main session and change nothing. The main session decides
-what each finding is worth — checked against the diff, its consequence weighed
-against the diff its fix costs, a removal preferred to an addition at equal
-consequence — and a fresh implementer with a fix brief makes the change on the same
-branch. Neither the reviewer that found it nor the session that judged it writes the
-fix, and no finding reaches a fixer unjudged. The one exception is the end of a
-piloted run, where the QA agent is the integration branch's only writer for what its
-walkthrough and the user's find.
+  co-pilot, role agent, helper** at most.
+- **Pick the model per job, not per habit**, and prefer a skill over an agent
+  whenever both would do.
 
 ## Agent briefs
 
-Standing rules belong in the agent's definition, not in the brief; a brief that
-restates them hides the ticket facts. What a brief carries: the repository and base
-branch, the exact worktree and branch to create (never the shared checkout, never
-another session's worktree), the findings or decisions with file:line anchors or the
-artefact section verbatim, the slices in order with their verification, the gates
-(the project's own checks, with any known pre-existing failure named, and migrations
-applied to the agreed development database), the commit trailer, the push and PR
-instructions, the environment, seed data and logins, the model and why, and the
-shape of the report wanted back.
+Standing rules belong in the agent's definition; a brief carries the ticket's
+facts: the repository and base, the exact worktree and branch to create (never the
+shared checkout, never another session's worktree), the decisions with file:line
+anchors, the slices in order with their verification, the gates with any known
+failure named, the commit trailer, the push instructions, the environment, the
+model and why, and the report's shape. A brief to an Opus agent adds scope
+discipline: one probe per claim, gates once on the final state, the minimal fix, a
+small-diff limit past which it asks `main`, and tables not narrative.
 
 **Ask for large reads one at a time.** A context reading only exists between turns,
-so an agent that emits a dozen `Read` calls in one message can go from a third full
-to over its window with nothing observable in between, and is dropped mid-slice
-having stashed nothing.
+so a dozen `Read` calls in one message can overflow the window unseen.
 
-**Name the live-verification gate explicitly whenever the slice has a surface
-someone uses**: a GUI or a web page opened, a CLI run, a config applied to a
-cluster, a binary on its device, a notebook executed, a plot, picture, video or game
-looked at. A brief that lists only typecheck, lint, build and tests reads as a
-complete gate list, and the agent never runs the thing. If the agent cannot reach
-that environment, say so in the brief and do that verification yourself.
+**Name the live-verification gate** whenever the slice has a surface someone uses:
+a page opened, a CLI run, a config applied, a plot looked at. A brief listing only
+typecheck, lint, build and tests reads as complete, and the thing is never run. If
+the agent cannot reach that environment, say so and verify it yourself.
 
-## Verification stays with the orchestrator
+## Reports are decided, not forwarded
 
-An agent's report is evidence, not a verdict. Before you tell the user something is
-done, check the claims that would hurt if wrong and say which you checked. If a
-report contradicts the code, the code wins.
+A reviewer's findings go to the main session, which judges each against the diff,
+weighs its consequence against the diff its fix costs, and prefers a removal to an
+addition at equal consequence. Neither the reviewer that found a finding nor the
+session that judged it writes the fix, and no finding reaches a fixer unjudged.
 
 ## Waits end by themselves
 

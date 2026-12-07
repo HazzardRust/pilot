@@ -10,6 +10,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { pilotProse } from './lib/pilot-prose.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 
@@ -25,7 +26,7 @@ function section(text, heading) {
   return end === -1 ? rest : rest.slice(0, end);
 }
 
-const PILOT = read('agents/pilot.md');
+const PILOT = pilotProse().replace(/\s+/g, ' ');
 const IMPLEMENTER = read('agents/pilot-implementer.md');
 const CREW = ['pilot', 'pilot-implementer', 'pilot-qa', 'pilot-fundamentalist', 'pilot-architect'];
 
