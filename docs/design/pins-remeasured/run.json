@@ -15,7 +15,7 @@
     },
     {
       "slice": "S2 lane deadline 4.5 s on slow deck",
-      "state": "integrated; B4 re-run at 28b01543: `node docs/design/pins-remeasured/lane-timing.mjs` max 4549 ms, delivered 20/20 (10:27-10:29)",
+      "state": "integrated",
       "branch": "slice/pins-remeasured-s2",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-pins-remeasured-s2"
     },
@@ -27,7 +27,7 @@
     },
     {
       "slice": "S4 spawn attribution + 5-run drift + ceilings",
-      "state": "pushed 28fa427; ceilings measured on 01cd9dfa, before base moved to 4b5b83b8: re-measure owed on the merged tip",
+      "state": "pushed d6a9e97; integrating",
       "after": [
         "S2 lane deadline 4.5 s on slow deck",
         "S3 growth-ratio scan tests"
@@ -37,7 +37,7 @@
     },
     {
       "slice": "S5 200 ms probe table on growth (added)",
-      "state": "pushed e0e20b8 (added); NOT integrated: base merge conflicts in GLOSSARY-LOG.md",
+      "state": "integrated (added)",
       "after": [
         "S3 growth-ratio scan tests"
       ],
@@ -46,7 +46,7 @@
     },
     {
       "slice": "S6 base 4b5b83b8 merged, glossary pin 119 (added)",
-      "state": "on feat at 59d2f2f8 (merge b1ad9b39 + pin fix); base check: in",
+      "state": "integrated (added) at 59d2f2f8",
       "after": [
         "S1 glossary terms back, pin 117"
       ]
@@ -77,8 +77,8 @@
       "what": "S4-TS4 LOW 12-05 reading 13173 uncheckable — dropped: no cost table was kept; spawns.md says so"
     }
   ],
-  "next": "integrating S5 on 59d2f2f8; then S4 re-measure on the merged tip (fresh implementer) and integrate; then evidence + fundamentalist, QA",
-  "updatedAt": "2026-12-07T04:00:55.006Z",
+  "next": "pilot integrate slice/pins-remeasured-s4 running; then checks, fix-round item (ceiling range over all ten runs), evidence, fundamentalist, QA.",
+  "updatedAt": "2026-12-07T05:25:05.850Z",
   "friction": [
     {
       "agent": "pilot-architect",
@@ -163,6 +163,39 @@
       "what": "Edit refused the pin edit before a Read, so the base merge commit was made with the old pin and the fix landed as a second commit",
       "evidence": "S6: b1ad9b39 red on glossary test (119 !== 117), 59d2f2f8 green",
       "size": 1
+    },
+    {
+      "kind": "drain",
+      "what": "Pilot session reached the 225k advisory after about 10 h mostly spent relaying co-pilot hand-backs, timer-closed questions and 50-minute wait exits; each co-pilot report is 1.5-3k tokens and each wait restart about 600",
+      "size": 228000
+    },
+    {
+      "agent": "pilot",
+      "what": "Deck owes an architect for a 4-line version bump taken as trivial work, and refuses a gate2 on its red ticket and a pr on a signoff, so trivial work has no gate item that carries its PR",
+      "evidence": "gate2: ticket is red; signoff takes no pr; wait prints architect owed itm_f487d65f4984"
+    },
+    {
+      "agent": "pilot",
+      "what": "Three scratch processes of a landed run (pids 25964, 22904, 28020) stay up because no agent may stop a process it did not start and auto mode refused the implementer's own stop; the run's worktrees cannot be pruned until the user stops them",
+      "evidence": "tasklist showed all three alive after landing 4b5b83b8"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "context compacted after the merge; no run logs survived, earlier runs found only in another session's scratchpad",
+      "evidence": "S4 re-measure: tip-run1..5.txt globbed from another scratchpad",
+      "size": 1
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "spawn-diff cannot attribute the cost table's unowned `-` row",
+      "evidence": "S4: +15 needed a cargo probe under gateEnv, ~2 min",
+      "size": 1
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "six full suites at 11-13 min each",
+      "evidence": "S4 re-measure: ~75 min wall time on 2-minute waits",
+      "size": 2
     }
   ],
   "trailers": {
@@ -196,12 +229,12 @@
       ]
     },
     "S4": {
-      "at": "28fa4272f6bf310a89ba06166c190a301b6eb83d",
+      "at": "d6a9e97103431eef6aa4394bdcaeb1131ee52aca",
       "lines": [
         "Reviewed-by: pilot:typescript-reviewer: approve",
-        "Evidence: B1 run: `node scripts/gate.mjs --cost` a1ab4e76 13212 (git 11770), fc146bd8 13215 (git 11773); spawn-diff.mjs diff: doctor-defender.test.mjs 99->102 +3, residual 0; the +36 of 12-05 was CI vs this machine, no test growth",
-        "Evidence: B2 run: 5x `node scripts/gate.mjs --cost` on 01cd9dfa: 13222, 13222, 13217, 13219, 13219; range 5 (git 3); drifting: doctor-defender.test.mjs 102-105 (live worktree state), gate-census.test.mjs 5-7 (timed poll)",
-        "Evidence: B3 read: scripts/gate.mjs SPAWN_CEILING 13236 (13222+5+9), GIT_CEILING 11787 (11778+3+6), dated line cites spawns.md; npm test on 28fa4272 6050/0, spawns 13219 (git 11775)"
+        "Evidence: B1 run: `spawn-diff.mjs diff tip-run5.txt(01cd9dfa) merged-run1.txt(841d8593)` -> `- 94 109 +15`, `scripts/test/install.test.mjs 34 36 +2`, `scripts/test/start-text.test.mjs 0 3 +3`, `residual 0 (git 0)`; the +15 owner `-` row is the 22 new rune-read-receipts Rune tests (cargo probe under gateEnv: total 16, renamed test 1); all +20 from the base's tests",
+        "Evidence: B2 run: `spawn-diff.mjs drift merged-run1..5` -> `total min 13239 max 13239 range 0 (git min 11777 max 11777 range 0)`; every run 6119 tests, 6087 pass, 0 fail, red only on the old 13236 pin",
+        "Evidence: B3 run: SPAWN_CEILING 13248 (13239+0+9), GIT_CEILING 11783 (11777+0+6); dated gate.mjs line cites spawns.md, 01cd9dfa runs kept as superseded history; `npm test` on d6a9e971 6119/6087 pass/0 fail, spawns 13239 (git 11777)"
       ]
     },
     "S5": {
@@ -314,6 +347,15 @@
       "exit": 0,
       "minutes": 1.64,
       "at": "2026-12-07T03:59:46.460Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/pins-remeasured",
+      "sha": "59d2f2f8082d87cef085df7ed489dfcde9a8b717",
+      "scope": "selected 82 of 768 test files since 59d2f2f",
+      "exit": 0,
+      "minutes": 3.57,
+      "at": "2026-12-07T04:04:35.974Z"
     }
   ]
 }
