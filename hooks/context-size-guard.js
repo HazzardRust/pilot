@@ -280,6 +280,18 @@ function entryCount(entry) {
  * a context it cannot measure.
  */
 function pastAdvisoryAt(dir, snapshot) {
+  const count = countAt(dir, snapshot);
+  if (!count) return null;
+  return count.used >= marksFor(count.size).advisory;
+}
+
+/**
+ * The status line's count for the session working in `dir`, `{ used, size, at }`, or null for no
+ * reading. No session check and no staleness check, as `pastAdvisoryAt`: the caller judges `at`
+ * (the deck's posted row takes it only when fresh, handoff-rate A9). `at` is the entry's own
+ * stamp, or null when it has none, never a time made up here.
+ */
+function countAt(dir, snapshot) {
   let read = snapshot;
   if (read === undefined) {
     try {
@@ -291,9 +303,10 @@ function pastAdvisoryAt(dir, snapshot) {
   const decks = read && read.decks;
   if (!decks || typeof decks !== 'object') return null;
   const key = Object.keys(decks).find(function (candidate) { return deck.samePath(candidate, dir); });
-  const count = key === undefined ? null : entryCount(decks[key]);
+  const entry = key === undefined ? null : decks[key];
+  const count = entryCount(entry);
   if (!count) return null;
-  return count.used >= marksFor(count.size).advisory;
+  return { used: count.used, size: count.size, at: typeof entry.at === 'string' ? entry.at : null };
 }
 
 /**
@@ -752,6 +765,7 @@ module.exports = {
   marksFor: marksFor,
   ownTranscript: ownTranscript,
   pastAdvisoryAt: pastAdvisoryAt,
+  countAt: countAt,
   safeAgentType: safeAgentType,
   run: run,
   statusRows: statusRows,
