@@ -75,10 +75,17 @@ unknown: say so in the thread, never `nothing found`.
 
 ## The proposal
 
-Post the whole cut as a `question` of its own, options Yes and Change, with `proposal: true` and no `ticket`, its body naming the
-source thread and carrying one table, one row per ticket. The flag holds no gate, so it is only for a ticket proposal the user has not
+Post the whole cut as a `question` of its own, options Yes and Change, with `proposal: true` and no `ticket`. The flag holds no gate, so it is only for a ticket proposal the user has not
 adopted, never for a decision a run stands on. Never a chat reply, and never on a thread closed or closing in the same turn: the user
-cannot miss a question, and closing the source thread leaves the proposal open:
+cannot miss a question, and closing the source thread leaves the proposal open.
+
+The body reads in this order, every proposer's alike (the pilot, both analysts), and the deck refuses a proposal whose
+first line is a table row or asks nothing:
+
+1. The question line: the ask, ending `?`.
+2. One decision line per decision: `<decision>: <routes>; default <route> (<its cost>)`, plain words, no stats.
+3. The source thread, then `extra reading:` and one table, one row per ticket. Columns past it, and rows past
+   a question's 1200 characters, go in the first reply, never before the decisions.
 
 | # | Ticket | Holds | Why together | Found | Estimate | Position |
 |---|---|---|---|---|---|---|
@@ -92,6 +99,28 @@ cannot miss a question, and closing the source thread leaves the proposal open:
 - **Estimate**: the ticket's size in slices, as Estimates says.
 - **Position**: where it sits in this repository's planning queue, against the tickets already
   there (`head`, `after <ticket>`, `tail`).
+
+Case: itm_a2f84d1cca4f opened with a context line and a 16-row table, and the user could not find the ask: "just
+give me the high level of what the decisions are, then you can include a table for extra reading". Reshaped:
+
+```text
+Queue these 6 autonomy tickets?
+Blocking asks: a stated bar on each (T1) or leave them; default T1 (2-3 slices, the largest stopper).
+Idle runs on plain questions: find the cause (T2) or skip; default T2 (1 slice).
+Stopper count: recount on a ledger (T3) or keep today's; default T3 (1-2 slices).
+Hand-offs: name the reason (T4), reset the idle nag on a grant (T6), or neither; default both (1 slice each).
+Run record: trailers kept (T5) or not; default T5 (1 slice, after itm_243f654672af).
+From itm_c7105a46dd02 · extra reading:
+| # | Ticket | Holds | Why together | Found | Estimate | Position |
+|---|---|---|---|---|---|---|
+| 1 | T1 Bar on blocking | C1d | one refusal | nothing found | 2-3 | tail |
+| 2 | T2 Idle runs | C2 | cause unknown | nothing found | 1 | tail |
+| 3 | T3 Recount | C1 | alone | nothing found | 1-2 | tail |
+| 4 | T4 Hand-off reason | C6, C7 | one hand-off | nothing found | 1 | tail |
+| 5 | T5 Trailers | C9 | alone | nothing found | 1 | after itm_243f654672af |
+| 6 | T6 Nag reset | C3 | alone | nothing found | 1 | tail |
+First reply: Kind, Effect on count, and the four rows already ticketed.
+```
 
 Re-cut first: a row of one or two slices is merged into a same-surface row before the table
 goes up, unless no row shares its surface or it starts with third-party code or a credential

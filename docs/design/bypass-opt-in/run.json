@@ -1,0 +1,316 @@
+{
+  "slug": "bypass-opt-in",
+  "feature": "Bypass opt-in per repository",
+  "ticket": "itm_c8f5b0798091",
+  "branch": "feat/bypass-opt-in",
+  "base": "feat/handoff-trace",
+  "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-bypass-opt-in",
+  "artefact": "docs/design/bypass-opt-in/architecture.md",
+  "slices": [
+    {
+      "slice": "S1",
+      "state": "pushed 79473d6",
+      "branch": "slice/bypass-opt-in-s1",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-bypass-opt-in-s1"
+    },
+    {
+      "slice": "S2",
+      "state": "pushed 442bfcc",
+      "after": [
+        "S1"
+      ],
+      "branch": "slice/bypass-opt-in-s2",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-bypass-opt-in-s2"
+    },
+    {
+      "slice": "S3",
+      "state": "integrated",
+      "branch": "slice/bypass-opt-in-s3",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-bypass-opt-in-s3"
+    }
+  ],
+  "next": "S1 re-pinned at 79473d6 (SPAWN 13301, GIT 11833); integrating S1, then S2 (likely needs its own re-pin), then evidence, fundamentalist.",
+  "updatedAt": "2026-12-07T22:00:42.559Z",
+  "friction": [
+    {
+      "kind": "drain",
+      "what": "session-start notice plus a 100-item open deck read (80 answered closing reports still open) filled the pilot's context within one turn",
+      "size": 45000
+    },
+    {
+      "kind": "drain",
+      "what": "hand-off said re-spawn the architect if no artefact; the original was alive and minutes from writing it, so a duplicate ran 3 minutes before being stopped",
+      "size": 30000
+    },
+    {
+      "kind": "drain",
+      "what": "three live tickets resumed in one session: context went 0 to 260k in about 15 minutes, mostly the session-start notice, two run records and a 60-line test listing",
+      "size": 260000
+    },
+    {
+      "agent": "pilot-architect",
+      "what": "a timer close reads in pilot wait exactly like a user reply (REPLY id + option text); only deck_resolve's error told them apart",
+      "evidence": "four failed resolves, wrong commit f5d2d221 corrected by a9ee1ef8"
+    },
+    {
+      "kind": "drain",
+      "what": "hook notice labels timer-closed defaults as 'the user has answered' and 'a landing ended short'; two extra deck reads to learn no user replied and no landing ran",
+      "size": 6000
+    },
+    {
+      "kind": "drain",
+      "what": "fresh session reached 230k within ~20 tool rounds: a 90-row worktree list and two 30-item open deck reads (answered closing reports and landed tickets still open)",
+      "size": 40000
+    },
+    {
+      "kind": "drain",
+      "what": "deck refused 11 question posts twice: Research: line required, and its skip reason must be the skip list's exact phrase ('decision already locked or covered by an ADR'); 'decision already locked' alone is refused with the same message",
+      "size": 9000
+    },
+    {
+      "kind": "drain",
+      "what": "pilot checks --wait reports red as soon as one job fails, but the job log is unreadable until the whole run ends; three gh calls returned nothing",
+      "size": 5000
+    },
+    {
+      "kind": "drain",
+      "what": "a pilot wait from before the clear exited NO REPLY in this session; its read tipped the context past the hand-off mark",
+      "size": 1000
+    },
+    {
+      "kind": "drain",
+      "what": "each of 11 timer closes woke pilot wait and came labelled 'the user has answered' / 'a landing ended short'; six wait restarts and four deck reads to confirm none was the user",
+      "size": 25000
+    },
+    {
+      "kind": "drain",
+      "what": "hand-off record named an architect id as waiting, but its transcript did not survive the clear; SendMessage failed and a fresh architect was briefed for the handover",
+      "size": 4000
+    },
+    {
+      "agent": "pilot-architect",
+      "what": "gate1 post refused for no green test run on a docs-only sha; then pilot test failed on missing node_modules in the design worktree, needing npm ci before the repost",
+      "evidence": "refusal 'sha has no green test run'; 'node_modules missing: run npm ci'"
+    },
+    {
+      "agent": "pilot-architect",
+      "what": "pilot base run in the design worktree printed hazzardrust-pilot while the shared checkout prints feat/handoff-trace",
+      "evidence": "architect report vs pilot base in C:/Users/jrylk/Projects/pilot: base feat/handoff-trace cdd453aa"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "two `pilot worktrees add --run` at the same moment: the second exits 1 'found 2 new trees, not one', tree left untagged to the run",
+      "evidence": "S1 implementer hello, worktree pilot-bypass-opt-in-s1"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "S3 slice file says docs/adr/README.md gets the new row, but the index is generated and never lists an NNNN file (scripts/adr-index.mjs:15); found only via the fact sheet",
+      "evidence": "S3 report, slice/bypass-opt-in-s3 3b0153d"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "co-pilot brief asked for the next free ADR number, the slice and ADR 0167 require NNNN; brief overrode by the slice",
+      "evidence": "S3 report"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "structural pin 'only the seam reads process.platform' (scripts/test/platform-reads.test.mjs) named in neither slice nor brief; cost one gate round",
+      "evidence": "S1 first gate 628 pass 1 fail"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "S1's B6 (live bypassed start) cannot be run by an agent by design: the TTY/CLAUDECODE guard refuses it; the slice assigned it to the implementer",
+      "evidence": "S1 report B6 NOT DONE"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "400-line limit mostly spent on tests (255 of 398), review fixes forced test trims",
+      "evidence": "S1 git diff --numstat"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "S2 slice file named neither deck/README.md's module-table row nor doctor.mjs's 800-line cap, both enforced only by tests; cost one gate round; doctor.mjs now sits exactly at 800",
+      "evidence": "S2 first gate: facades.test.mjs and deck-readme.test.mjs red, fixed in 442bfcc"
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "pilot integrate has no notion of a known inherited red: the base's glossary pin (user chose Skip, itm_96c3b30ba09c) refuses every slice of a feature cut on it",
+      "evidence": "NOT integrated slice/bypass-opt-in-s1 ... failing: the repository's glossary is clean; red at e47d9b1 alone"
+    },
+    {
+      "kind": "drain",
+      "what": "a previous session's pilot wait exited into this one; a timer-closed question arrived labelled a landing ended short with a gate2 reply asked for that has no gate2; its stale line said yellow lane empty while held",
+      "size": 3000
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "S1 previous report lost and own context summarised mid-run; state rebuilt from git and the test ledger",
+      "evidence": "tests reused: implementer 6fd4d62 with no surviving report"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "S3 context summarised mid-task, losing an Agent spawn record; reads and reviewer re-run. Gate's 'tests reused' line prints no pass/fail counts",
+      "evidence": "S3 report, gate 'tests reused: implementer 3b0153d'"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "S2 context summarised mid-task; evidence and two reviews re-run",
+      "evidence": "S2 report, ~70k tokens of reviewer runs"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "gate selection command line 35,959 chars over the 24,000 limit; part of the run deferred",
+      "evidence": "S2 gate log 'deferred'"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "stray worktree C:/Users/jrylk/Projects/pilot-s2-red (HEAD 59f61d35) owned by no live agent",
+      "evidence": "S2 report"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "npm test prints per-sub-run spawns/left-running lines, so pilot wait-for has no single end marker; five early matches",
+      "evidence": "S1 fix report, matched 'spawns [0-9]{4,}'"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "integrate's spawn census red on S1's own git spawns (+41) not named in the slice; cost a fix round",
+      "evidence": "spawns 13287 vs 13253, git 11824 vs 11786"
+    }
+  ],
+  "trailers": {
+    "S1": {
+      "at": "79473d690d9db8de57b3ec45dcec3b908ff3c6fb",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE",
+        "Reviewed-by: pilot:security-reviewer: APPROVE",
+        "Evidence: B1 test: `node --test scripts/test/bypass.test.mjs deck/test/start-bypass.test.mjs` -> \"an opted-in repo's argv carries the flag once, at the end\" ok",
+        "Evidence: B2 test: same -> \"a repo without an opt-in keeps today's argv\" ok; \"an unreadable or missing opt-in file is no opt-in\" ok",
+        "Evidence: B3 test: same -> \"the key is the toplevel: a subdirectory of an opted-in repo is bypassed, another repo and a plain directory are not\" ok",
+        "Evidence: B4 test: same -> \"an agent cannot opt in: no terminal, or a terminal inside Claude Code, exits 2 and leaves the file byte-identical\" ok",
+        "Evidence: B5 test: same -> \"openPilot titles an opted-in repo's window \\\"pilot (bypassed)\\\" and any other \\\"pilot\\\"\" ok; \"pilot start says an opted-in start once on stderr, and nothing for another repo\" ok",
+        "Evidence: B6 run: user-only, the TTY/CLAUDECODE guard refuses an agent by design; walked at Gate 2"
+      ]
+    },
+    "S2": {
+      "at": "442bfcc72673ffae19f468424a0a4c2c4c61532e",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE",
+        "Reviewed-by: pilot:security-reviewer: APPROVE",
+        "Evidence: B1 test: `node --test scripts/test/bypass-off.test.mjs` -> \"`off` reverts an opted-in repo to today's argv, without a terminal, and keeps the other repo's opt-in\": red at 6fd4d627 (strict deep-equal failed), green at HEAD",
+        "Evidence: B2 test: `node --test scripts/test/bypass-off.test.mjs` -> \"no argument prints the state: `on` for an opted-in repo, `off` for another and outside a repo, and writes nothing\": red at 6fd4d627, green at HEAD",
+        "Evidence: B3 test: `node --test deck/test/doctor-bypass.test.mjs` -> row names both keys of a two-repo file, `none` for no, unreadable or emptied file: red at 6fd4d627 (module not found), green at HEAD"
+      ]
+    },
+    "S3": {
+      "at": "3b0153d82bc0bba3ce68161744d02c4e936751d2",
+      "lines": [
+        "Reviewed-by: pilot:security-reviewer: WARNING",
+        "Evidence: B1 read: the stoppers block in the ADR Context, compared by `diff` with the 12-line block at architecture.md:43 (e47d9b1a) -> IDENTICAL",
+        "Evidence: B2 read: the A3 bullet in the ADR Decision (`git diff e47d9b1a..HEAD`) -> names who runs unclassified, a \"Still guarded\" list and an \"Unguarded\" list",
+        "Evidence: B3 read: `git diff e47d9b1a..HEAD -- docs/adr/0035-* docs/adr/0196-*` -> 0035 has exactly 1 added line and no other change; 0196 has 1 added \"Amended by ADR NNNN\" line under L1"
+      ]
+    }
+  },
+  "tests": [
+    {
+      "where": "implementer",
+      "branch": "slice/bypass-opt-in-s3",
+      "sha": "e47d9b1a1f5ea8aa3e4c72125ab45ffa33dac2d8",
+      "scope": "selected 56 of 752 test files since e47d9b1",
+      "exit": 0,
+      "minutes": 1.12,
+      "at": "2026-12-05T07:49:51.576Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/bypass-opt-in-s1",
+      "sha": "e5fbd538651ecc7ec1ad5fd7b0502a98c8786a2b",
+      "scope": "selected 50 of 754 test files since e47d9b1; deferred: selection is 33811 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 1.01,
+      "at": "2026-12-05T07:51:07.959Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/bypass-opt-in-s3",
+      "sha": "3b0153d82bc0bba3ce68161744d02c4e936751d2",
+      "scope": "selected 56 of 752 test files since e47d9b1",
+      "exit": 0,
+      "minutes": 1.25,
+      "at": "2026-12-05T07:53:18.743Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/bypass-opt-in-s1",
+      "sha": "6fd4d6274f42daec0a7182f513b94f673b37b012",
+      "scope": "selected 50 of 754 test files since e47d9b1; deferred: selection is 33811 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 0.92,
+      "at": "2026-12-05T07:53:39.114Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/bypass-opt-in",
+      "sha": "e47d9b1a1f5ea8aa3e4c72125ab45ffa33dac2d8",
+      "scope": "full suite: selection is 36474 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 13.05,
+      "at": "2026-12-05T08:08:11.017Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/bypass-opt-in-s2",
+      "sha": "ed0b13072c9e58a1001c66523e640a2e73917d5e",
+      "scope": "selected 68 of 756 test files since e47d9b1; deferred: selection is 34690 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 0.81,
+      "at": "2026-12-05T08:12:39.985Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/bypass-opt-in-s2",
+      "sha": "442bfcc72673ffae19f468424a0a4c2c4c61532e",
+      "scope": "selected 68 of 756 test files since e47d9b1; deferred: selection is 35959 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 0.86,
+      "at": "2026-12-05T08:14:05.174Z"
+    },
+    {
+      "where": "cli",
+      "branch": "feat/bypass-opt-in",
+      "sha": "d051adcdccf808fa8943e24deca2e8d25ef3b6a4",
+      "scope": "selected 160 of 769 test files since 6b79653",
+      "exit": 0,
+      "minutes": 3.77,
+      "at": "2026-12-07T21:32:36.214Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/bypass-opt-in-s2",
+      "sha": "442bfcc72673ffae19f468424a0a4c2c4c61532e",
+      "scope": "selected 64 of 756 test files since 6fd4d62; deferred: selection is 35959 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 0.88,
+      "at": "2026-12-07T21:34:04.171Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/bypass-opt-in",
+      "sha": "d051adcdccf808fa8943e24deca2e8d25ef3b6a4",
+      "scope": "full suite: selection is 37487 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 11.67,
+      "at": "2026-12-07T21:45:05.610Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/bypass-opt-in",
+      "sha": "d051adcdccf808fa8943e24deca2e8d25ef3b6a4",
+      "scope": "selected 95 of 769 test files since d051adc",
+      "exit": 0,
+      "minutes": 3.56,
+      "at": "2026-12-07T21:49:37.492Z"
+    }
+  ]
+}

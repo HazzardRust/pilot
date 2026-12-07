@@ -4,9 +4,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { read, sectionOf, flat } from './lib/area-file.mjs';
+import { pilotProse } from './lib/pilot-prose.mjs';
 
 function ending() {
-  const section = sectionOf(read('agents/pilot.md'), 'Ending a run');
+  const section = sectionOf(pilotProse(), 'Ending a run');
   assert.ok(section, 'agents/pilot.md must still carry "Ending a run"');
   return flat(section);
 }

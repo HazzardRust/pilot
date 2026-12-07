@@ -15,7 +15,9 @@ use rune::{Cx, El, Env, Key, KeyEvent, Mods, Runtime};
 fn thread_only(s: &State, cx: &mut Cx<State>) -> El {
     let none = serde_json::Value::Null;
     let v = s.view.regions.get("thread").unwrap_or(&none);
-    regions::thread::draw(v, s.regions.reply.echo(), cx)
+    rune::col()
+        .child(regions::thread::head(v, cx))
+        .child(regions::thread::draw(v, s.regions.reply.echo(), cx))
 }
 
 fn press(rt: &mut Runtime<State>, key: Key) {
@@ -534,11 +536,19 @@ fn the_kind_line_holds_in_the_real_window() {
         "{} building",
         "A ticket title that runs on and on ".repeat(4)
     );
+    // A recent stamp, so the time is as short as it reads in use ("T+4m"), not a fixture's old age.
+    let at = iso_at(
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .expect("after the epoch")
+            .as_secs(),
+        240,
+    );
     let window = |width: f32| {
         let thread = serde_json::json!({
             "title": "Which port?",
             "kindLine": { "accent": "plain", "state": "waiting on you", "tone": "unacknowledged",
-                "kind": "question", "at": "2026-11-21T11:20:00Z", "owner": "pilot", "standing": standing },
+                "kind": "question", "at": at, "owner": "pilot", "standing": standing },
             "nav": { "code": code, "position": "12/14", "run": "C:/work/alpha",
                 "prev": { "id": "itm_0000000000a1" }, "next": { "id": "itm_0000000000a3" } },
             "body": "Fixture.",
@@ -605,10 +615,7 @@ fn the_kind_line_holds_in_the_real_window() {
         ),
         (
             "time",
-            part(
-                &|e| e.help.as_deref() == Some("2026-11-21T11:20:00Z"),
-                "time",
-            ),
+            part(&|e| e.help.as_deref() == Some(at.as_str()), "time"),
         ),
         (
             "owner",
@@ -863,4 +870,233 @@ fn pressing_an_inline_title_opens_its_thread() {
         Some(named.as_str()),
         "the press opened the named thread"
     );
+}
+
+/// rune-read-receipts S1 (spec 3): a delivered reply draws its receipt under itself, as the view's
+/// `seen` ({ by, at }, `seenOf`) words it; a reply with none draws none.
+#[test]
+fn a_delivered_reply_draws_seen_by_under_it() {
+    let thread = serde_json::json!({
+        "title": "Which port?",
+        "kindLine": { "accent": "plain", "state": "pilot", "tone": "pilot", "kind": "question",
+            "at": "2026-11-21T11:20:00Z", "owner": "pilot" },
+        "nav": { "code": "D1", "position": "1/1", "run": "C:/work/alpha" },
+        "body": "Fixture.",
+        "messages": [
+            { "by": "you", "at": "2026-11-21T11:23:00Z", "text": "Taken.",
+              "seen": { "by": ["pilot"], "at": "2026-11-21T11:24:00Z" } },
+            { "by": "you", "at": "2026-11-21T11:25:00Z", "text": "Both took it.",
+              "seen": { "by": ["qa", "pilot"], "at": "2026-11-21T11:26:00Z" } },
+            { "by": "you", "at": "2026-11-21T11:27:00Z", "text": "Not yet." }
+        ]
+    });
+    let mut view = View::default();
+    view.regions.insert("thread".into(), thread);
+    let s = State {
+        view,
+        ..State::default()
+    };
+    let mut rt = Runtime::new(s, thread_only, (1280.0, 800.0), Env::new(true, 1.0));
+    rt.frame(0.0);
+    let seen: Vec<String> = rt
+        .elements()
+        .into_iter()
+        .filter_map(|e| e.text)
+        .filter(|t| t.starts_with("Seen by"))
+        // The age moves with the clock; the receipt's words and its "T+" are what is pinned.
+        .map(|t| t.find("T+").map_or(t.clone(), |i| t[..i + 2].to_string()))
+        .collect();
+    assert_eq!(
+        seen,
+        vec!["Seen by pilot · T+", "Seen by qa and pilot"],
+        "one receipt per delivered reply, none under the undelivered one"
+    );
+}
+
+/// rune-read-receipts spec 3/4 on the real payload: a reply the pilot's `deck_read` took on a scratch
+/// deck draws its receipt from the deck's own view, not a hand-written `seen`.
+#[test]
+fn a_reply_the_pilot_read_draws_seen_by_from_the_deck() {
+    let deck = support::Scratch::start();
+    let id = support::question(&deck, "C:/work/alpha");
+    let client = support::client_for(&deck);
+    support::taken(
+        client
+            .act(&pilot_deck::act::Action::Reply {
+                id: id.clone(),
+                text: "Taken.".into(),
+                choice: None,
+            })
+            .expect("an answer"),
+    );
+    support::tool(
+        &deck,
+        "deck_read",
+        serde_json::json!({ "repo": "C:/work/alpha", "author": "pilot" }),
+    );
+    let query = Query {
+        screen: "thread".into(),
+        id: Some(id),
+        ..Query::default()
+    };
+    let s = State {
+        view: client.view(&query).expect("the scratch deck's view"),
+        ..State::default()
+    };
+    let mut rt = Runtime::new(s, thread_only, (1280.0, 800.0), Env::new(true, 1.0));
+    rt.frame(0.0);
+    let seen: Vec<String> = rt
+        .elements()
+        .into_iter()
+        .filter_map(|e| e.text)
+        .filter(|t| t.starts_with("Seen by"))
+        .collect();
+    assert_eq!(seen.len(), 1, "one receipt: {seen:?}");
+    assert!(
+        seen[0].starts_with("Seen by pilot · T+"),
+        "the deck's delivery worded: {seen:?}"
+    );
+}
+
+/// rune-read-receipts spec 11/12 (QA-F2): a reply typed over two lines draws on two lines, as it
+/// was posted; an agent's message keeps markdown's soft break.
+#[test]
+fn a_user_reply_draws_its_line_breaks() {
+    let thread = serde_json::json!({
+        "title": "Which port?",
+        "kindLine": { "accent": "plain", "state": "pilot", "tone": "pilot", "kind": "question",
+            "at": "2026-11-21T11:20:00Z", "owner": "pilot" },
+        "nav": { "code": "D1", "position": "1/1", "run": "C:/work/alpha" },
+        "body": "Fixture.",
+        "messages": [
+            { "by": "you", "at": "2026-11-21T11:23:00Z", "text": "line1\nline2" },
+            { "by": "pilot", "at": "2026-11-21T11:24:00Z", "text": "wrapped\nprose" }
+        ]
+    });
+    let mut view = View::default();
+    view.regions.insert("thread".into(), thread);
+    let s = State {
+        view,
+        ..State::default()
+    };
+    let mut rt = Runtime::new(s, thread_only, (1280.0, 800.0), Env::new(true, 1.0));
+    rt.frame(0.0);
+    let drawn: Vec<String> = rt.elements().into_iter().filter_map(|e| e.text).collect();
+    assert!(
+        drawn.iter().any(|t| t == "line1\nline2"),
+        "the user's two lines: {drawn:?}"
+    );
+    assert!(
+        drawn.iter().any(|t| t == "wrapped prose"),
+        "the agent's soft break: {drawn:?}"
+    );
+}
+
+/// An ISO stamp `secs_before` seconds before the epoch second `base`, worked from the civil
+/// calendar (Hinnant's `civil_from_days`), not from the code under test.
+fn iso_at(base: u64, secs_before: u64) -> String {
+    let t = base - secs_before;
+    let (days, rem) = ((t / 86_400) as i64, t % 86_400);
+    let z = days + 719_468;
+    let era = z.div_euclid(146_097);
+    let doe = z.rem_euclid(146_097);
+    let yoe = (doe - doe / 1_460 + doe / 36_524 - doe / 146_096) / 365;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let d = doy - (153 * mp + 2) / 5 + 1;
+    let m = if mp < 10 { mp + 3 } else { mp - 9 };
+    let y = yoe + era * 400 + i64::from(m <= 2);
+    format!(
+        "{y:04}-{m:02}-{d:02}T{:02}:{:02}:{:02}.000Z",
+        rem / 3_600,
+        rem % 3_600 / 60,
+        rem % 60
+    )
+}
+
+/// rune-read-receipts S6 (spec 6): the formatter's table.
+#[test]
+fn since_reads_the_age_as_t_plus() {
+    use std::time::{Duration, UNIX_EPOCH};
+    // 2026-11-21T12:00:00Z
+    let now = UNIX_EPOCH + Duration::from_secs(1_795_262_400);
+    let since = |iso: Option<&str>| regions::queue::since(iso, now);
+    assert_eq!(since(Some("2026-11-21T11:56:00.000Z")), "T+4m");
+    assert_eq!(since(Some("2026-11-21T09:55:00Z")), "T+2h5m");
+    assert_eq!(since(Some("2026-11-18T08:00:00.000Z")), "T+3d4h");
+    assert_eq!(
+        since(Some("2026-11-21T11:59:30Z")),
+        "T+0m",
+        "under a minute"
+    );
+    assert_eq!(
+        since(Some("2026-11-21T12:30:00Z")),
+        "T+0m",
+        "a stamp in the future"
+    );
+    assert_eq!(
+        since(Some("2026-11-21T11:01:00Z")),
+        "T+59m",
+        "last minute form"
+    );
+    assert_eq!(
+        since(Some("2026-11-21T11:00:00Z")),
+        "T+1h0m",
+        "first hour form"
+    );
+    assert_eq!(since(Some("2026-11-20T12:01:00Z")), "T+23h59m");
+    assert_eq!(
+        since(Some("2026-11-20T12:00:00Z")),
+        "T+1d0h",
+        "first day form"
+    );
+    assert_eq!(since(None), "");
+    assert_eq!(since(Some("12:00")), "", "not a stamp the deck writes");
+    assert_eq!(since(Some("2026-13-45T25:00:00Z")), "", "out of range");
+    // 2026-03-01T00:00:00Z: a February stamp, the branch the calendar math starts the year in March for.
+    let march = UNIX_EPOCH + Duration::from_secs(1_772_323_200);
+    assert_eq!(
+        regions::queue::since(Some("2026-02-28T00:00:00Z"), march),
+        "T+1d0h",
+        "across the Feb/Mar edge"
+    );
+}
+
+/// rune-read-receipts S6 (spec 6): a message, the kind line and the receipt read T+, none a clock.
+#[test]
+fn a_drawn_message_reads_t_plus() {
+    use std::time::{SystemTime, UNIX_EPOCH};
+    let now = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .expect("after the epoch")
+        .as_secs();
+    let thread = serde_json::json!({
+        "title": "Which port?",
+        "kindLine": { "accent": "plain", "state": "pilot", "tone": "pilot", "kind": "question",
+            "at": iso_at(now, 3_600), "owner": "pilot" },
+        "nav": { "code": "D1", "position": "1/1", "run": "C:/work/alpha" },
+        "body": "Fixture.",
+        "messages": [
+            { "by": "you", "at": iso_at(now, 240), "text": "Taken.",
+              "seen": { "by": ["pilot"], "at": iso_at(now, 120) } }
+        ]
+    });
+    let mut view = View::default();
+    view.regions.insert("thread".into(), thread);
+    let s = State {
+        view,
+        ..State::default()
+    };
+    let mut rt = Runtime::new(s, thread_only, (1280.0, 800.0), Env::new(true, 1.0));
+    rt.frame(0.0);
+    let texts: Vec<String> = rt.elements().into_iter().filter_map(|e| e.text).collect();
+    let has = |want: &str| texts.iter().any(|t| t == want);
+    assert!(has("you · T+4m"), "{texts:?}");
+    assert!(has("Seen by pilot · T+2m"), "{texts:?}");
+    assert!(has("T+1h0m"), "{texts:?}");
+    let clock = |t: &str| {
+        let b = t.as_bytes();
+        b.len() == 5 && b[2] == b':' && [0, 1, 3, 4].iter().all(|&i| b[i].is_ascii_digit())
+    };
+    assert_eq!(texts.iter().filter(|t| clock(t)).count(), 0, "{texts:?}");
 }

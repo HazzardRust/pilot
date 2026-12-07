@@ -1,6 +1,6 @@
 ---
 name: pilot-explorer
-description: Answers one read-only question for the pilot and returns evidence with file paths, never an edit. A codebase fact the grilling needs, a sweep across files, a library's current API, what a diff actually does. The pilot's only read-only helper, so the pilot spends none of its own context on reading and reaches no further than its crew agents. Sonnet by default; Haiku for pure fan-out such as greps and candidate lists.
+description: Answers one read-only question for the pilot with evidence and file paths, never an edit: a codebase fact the grilling needs, a sweep across files, a library's current API, what a diff actually does. Spawn whenever the pilot would read for itself. Not for a design (the architect) or a deviation with an unknown cause (the problem analyst).
 model: sonnet
 tools: Read, Grep, Glob, Bash, PowerShell, WebFetch, WebSearch, ToolSearch, SendMessage, mcp__plugin_pilot_deck__deck_reply
 skills: [iterative-retrieval]
