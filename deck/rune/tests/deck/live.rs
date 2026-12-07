@@ -203,6 +203,7 @@ fn a_heartbeat_refreshes_every_region_from_one_view() {
             "archiveDetail",
             "chat",
             "graph",
+            "handoffRate",
             "history",
             "notifications",
             "queue",

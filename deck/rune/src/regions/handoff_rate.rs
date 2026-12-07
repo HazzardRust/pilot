@@ -44,7 +44,10 @@ const HEADS: [&str; 5] = ["Posted", "Done", "Failed", "Let go", "Open"];
 /// The day column's width in glyphs: a day draws as `MM-DD`, since the panel's 14 days need no year.
 const DAY_CH: f32 = 5.0;
 /// A glyph's advance as a share of the mono face's size, rounded up so a day is never cut (`tabs.rs`).
-const ADVANCE: f32 = 0.7;
+const DAY_ADVANCE: f32 = 0.7;
+/// Posted's share of the counts' width, the others' being 1: the widest heading, so it is not cut at
+/// the side area's default width.
+const POSTED_SHARE: f32 = 1.4;
 
 /// One line of the table: `first` (the day, or a heading) in the day column, then five cells sharing
 /// the rest of the width.
@@ -56,14 +59,13 @@ fn line(
     ink: rune::Color,
 ) -> El {
     let cell = |s: &str| text(s).font(font).color(ink).min_w(0.0).truncate();
-    let day_w = DAY_CH * type_::BODY.mono().size * ADVANCE;
+    let day_w = DAY_CH * type_::BODY.mono().size * DAY_ADVANCE;
     cells.iter().enumerate().fold(
         theme::list_row(row())
             .key(key)
             .gap(space::within)
             .child(cell(first).w(day_w)),
-        // Posted, the widest heading, takes a larger share so it is not cut at the side area's default width.
-        |line, (i, value)| line.child(cell(value).grow(if i == 0 { 1.4 } else { 1.0 })),
+        |line, (i, value)| line.child(cell(value).grow(if i == 0 { POSTED_SHARE } else { 1.0 })),
     )
 }
 
