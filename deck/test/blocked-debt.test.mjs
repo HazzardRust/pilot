@@ -165,12 +165,13 @@ test('a debt step offers no Assume the default and takes no forced one as an ans
   assert.deepEqual(replyView({ items: listItems() }, { id: step.id }).options.map(({ label }) => label), ['I ran it', TEACH_ME]);
   assert.doesNotMatch(renderThreadPage(read(), listItems()), new RegExp(`value="${ASSUME_DEFAULT}"`));
 
-  await fetch(`${origin}/reply`, {
+  const forced = await fetch(`${origin}/reply`, {
     method: 'POST',
     headers: { 'content-type': 'application/x-www-form-urlencoded', origin },
     redirect: 'manual',
     body: new URLSearchParams({ id: step.id, choice: ASSUME_DEFAULT }),
   });
+  assert.equal(forced.status, 400, 'the forced press is refused');
   assert.equal(isAnswered(read()), false, 'not an answer');
   assert.throws(() => addReply(step.id, ASSUME_DEFAULT), (error) => error instanceof DeckRefusal && error.message.includes(ASSUME_DEFAULT));
   assert.equal(isBlocking(read()), true, 'still open and blocking');
