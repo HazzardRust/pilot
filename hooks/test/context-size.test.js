@@ -1942,6 +1942,7 @@ test('a co-pilot at 225,000 tokens posts one crew-handoff naming its ticket', as
   assert.strictEqual(post.kind, 'crew-handoff');
   assert.strictEqual(post.repo, input.cwd);
   assert.strictEqual(post.title, 'Handoff: pilot-co-pilot on itm_ticket0001 paused itself at 225k tokens');
+  assert.strictEqual(post.tokens, 225000, "the co-pilot's count is the hand-off's token figure (handoff-rate L4)");
   assert.match(post.body, /itm_ticket0001/);
   assert.match(post.body, /self-pause at the advisory/);
   assert.match(post.body, /GET \/api\/record\?ticket=itm_ticket0001/);
