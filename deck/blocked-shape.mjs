@@ -30,7 +30,7 @@ const only = (head, flags) => new RegExp(`^${head}(?:\\s+(?:${flags ? `${flags}|
  * families, and of the read-only flags each family that runs code may take, so an unknown family or flag is a stash,
  * not debt. The readers' flags cannot write or run anything; a family whose flags can (rg, git, a linter, a suite) stashes.
  */
-export const CHECK_ONLY = Object.freeze([
+const CHECK_ONLY = Object.freeze([
   /^cd(\s|$)/,
   /^(ls|cat|head|tail|wc|grep)(\s|$)/,
   only('npx\\s+madge', `-c|--circular|--warning|--json|--no-spinner|--no-color|${valued('--extensions')}`),
