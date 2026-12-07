@@ -28,8 +28,8 @@ const firstLine = (err) => String(err?.stderr?.trim() || (err?.message ?? err)).
 
 /**
  * The **Verdict** on `sha` (L3): red if any check failed, else pending if any is, else green; none at zero. With a
- * `leg`, only the check named `gate (<leg>)` counts and the verdict carries the leg, so its line marks itself. The leg
- * is matched here, after the read: it never reaches the host.
+ * `leg`, only the check named `gate (<leg>)` counts (or, with none, the bare `gate` of a gate skipped whole) and the
+ * verdict carries the leg, so its line marks itself. The leg is matched here, after the read: it never reaches the host.
  */
 export function checksAt({ host, sha, leg }) {
   fullSha(sha);
@@ -47,7 +47,11 @@ export function checksAt({ host, sha, leg }) {
   } catch (err) {
     return verdict('unread', [], [], firstLine(err));
   }
-  if (leg !== undefined) checks = checks.filter((check) => check.name === `gate (${leg})`);
+  if (leg !== undefined) {
+    const legChecks = checks.filter((check) => check.name === `gate (${leg})`);
+    // No such leg, but the whole `gate` job ran as one check (skipped by gate.yml's `if`): that check is the answer.
+    checks = legChecks.length > 0 ? legChecks : checks.filter((check) => check.name === 'gate');
+  }
   const named = (outcome) => checks.filter((check) => check.outcome === outcome).map((check) => check.name);
   const [failed, pending] = [named('fail'), named('pending')];
   return verdict(failed.length > 0 ? 'red' : pending.length > 0 ? 'pending' : checks.length > 0 ? 'green' : 'none', failed, pending);
