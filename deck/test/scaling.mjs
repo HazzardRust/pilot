@@ -4,7 +4,7 @@
  */
 
 // Four times the input: a linear scan reads about 4, a quadratic one about 16.
-export const GROWTH_LIMIT = 8;
+const GROWTH_LIMIT = 8;
 
 // A scan still under half a second at the larger size is no hang, whatever its ratio: under bursty
 // load a linear shape read 34.4x at 9.8 ms, while the quadratic pre-S13 scanner read 4.3 s.
