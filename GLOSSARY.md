@@ -254,8 +254,16 @@ A post whose `author` the deck-author hook set; hooks over HTTP, the deck itself
 _Avoid_: Agent post, signed post
 
 **Blocked step**:
-A `Blocked:` question on a ticket, recommending `Skip it`.
+A `Blocked:` question on a ticket; it recommends `Skip it` only when every segment of its command is check-only, else it is a debt step.
 _Avoid_: Denied command, stuck step
+
+**Debt step**:
+A blocked step whose command would leave work owed if skipped: it offers `I ran it` alone, has no default, and its ticket stashes.
+_Avoid_: Unskippable step, hard block
+
+**Stash**:
+The deck's move of a ticket stuck on an unanswered blocking item off its lane: `paused` set, `live` cleared, its items left open; the last answer resumes it at the head of its stage.
+_Avoid_: Park, shelve
 
 **Deck skip**:
 A blocked step the deck closed with its default; the step was not run.

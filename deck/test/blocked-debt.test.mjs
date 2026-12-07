@@ -13,11 +13,13 @@ import { createRequire } from 'node:module';
 import path from 'node:path';
 
 import { blockedStepFields, skipLeavesNothing } from '../blocked-shape.mjs';
-import { KIND_QUESTION, KIND_TICKET } from '../items.mjs';
+import { ASSUME_DEFAULT, KIND_QUESTION, KIND_TICKET, TEACH_ME, isAnswered, isBlocking } from '../items.mjs';
 import { yieldsDue } from '../lanes.mjs';
-import { listItems, postItem, setCoPilot } from '../store.mjs';
+import { DeckRefusal, addReply, listItems, postItem, setCoPilot } from '../store.mjs';
 import { defaultsDue } from '../store-defaults.mjs';
-import { postStored, shapedTicketBody, tempDeck } from '../testUtils.mjs';
+import { deckOnAPort, postStored, shapedTicketBody, tempDeck } from '../testUtils.mjs';
+import { renderThreadPage } from '../ui/render.mjs';
+import { replyView } from '../view/reply.mjs';
 
 const { itemFor } = createRequire(import.meta.url)('../../hooks/lib/blocked.js');
 const REPO = path.join('D:', 'work', 'pilot');
@@ -61,14 +63,23 @@ test('a bare tool name is a debt step', () => {
   for (const command of ['Agent', 'PowerShell', 'cd x && pilot worktrees remove y']) {
     assert.equal(skipLeavesNothing(command), false, command);
   }
-  assert.equal(skipLeavesNothing('cd x && git status --short'), true);
+  assert.equal(skipLeavesNothing('cd x && ls -la'), true);
   assert.equal(skipLeavesNothing(TEARDOWN), false, 'one owed segment makes the whole a debt');
 });
 
 test('a command that may write or run anything is a debt step', () => {
   const cases = [
-    ['git status 2>&1 | tail -2', true],
-    ['npx tsc --noEmit >/dev/null', true],
+    ['ls 2>&1 | tail -2', true],
+    ['wc -l deck/a.mjs >/dev/null', true],
+    // Narrowed per itm_762dbb5901b1: rg, git, a linter, a type check and a suite take flags that can write or run, so they stash.
+    ['git status 2>&1 | tail -2', false],
+    ['npx tsc --noEmit >/dev/null', false],
+    ['git -C x log --oneline -5', false],
+    ['git diff --stat origin/feat/x...HEAD', false],
+    ['git log -n 3 --format=%h', false],
+    ['rg -n foo deck', false],
+    ['npx eslint --quiet deck', false],
+    ['npm test', false],
     ['cat a > b', false],
     ['cat `pilot worktrees prune`', false],
     ['ls $(pilot worktrees prune)', false],
@@ -87,8 +98,10 @@ test('a command that may write or run anything is a debt step', () => {
     ['node --test --import ./x.mjs', false],
     ['npm test --script-shell=./x', false],
     ['cat (Remove-Item x)', false],
-    ['node --test deck/test/a.test.mjs', true],
-    ['pilot test --as implementer --scope slice', true],
+    ['node --test deck/test/a.test.mjs', false],
+    ['pilot test --as implementer --scope slice', false],
+    ['npx madge --circular --extensions mjs deck', true],
+    ['npx jscpd --min-lines 5 deck', true],
     // The second security review's cases: a quoted or escaped flag, and any flag outside its family's allowlist.
     ['rg "--pre=sh" x', false],
     ['git diff "--output=/tmp/x"', false],
@@ -112,24 +125,19 @@ test('a command that may write or run anything is a debt step', () => {
     ['npx eslint *', false],
     ['npx tsc --noEmit false', false],
     ['npx tsc --noEmit false x.ts', false],
-    ['git -C x log --oneline -5', true],
-    ['git diff --stat origin/feat/x...HEAD', true],
-    ['git log -n 3 --format=%h', true],
-    ['rg -n foo deck', true],
-    ['npm test', true],
-    [`git status ${'x'.repeat(600)}`, false],
+    [`ls ${'x'.repeat(600)}`, false],
     ['', false],
   ];
   for (const [command, leavesNothing] of cases) assert.equal(skipLeavesNothing(command), leavesNothing, JSON.stringify(command.slice(0, 40)));
 
   // The hook's own post (`itemFor`), so the `Command:` and `Reason:` lines are its producer's, never typed here.
   const hook = (command) => itemFor({ command, source: 'denied', reason: 'denied', agent: 'pilot:pilot-qa', repo: REPO }, { id: 'itm_held' });
-  assert.deepEqual(blockedStepFields(hook('git status\npilot worktrees prune')).options, ['I ran it'], 'a second line owes work');
-  assert.deepEqual(blockedStepFields(hook('git status --short')).options, ['I ran it', 'Skip it'], 'a check keeps Skip it');
+  assert.deepEqual(blockedStepFields(hook('ls\npilot worktrees prune')).options, ['I ran it'], 'a second line owes work');
+  assert.deepEqual(blockedStepFields(hook('ls deck')).options, ['I ran it', 'Skip it'], 'a check keeps Skip it');
   const titled = { kind: KIND_QUESTION, title: 'Blocked: npx jscpd src', body: 'jscpd was denied.', ticket: 'itm_held', options: ['I ran it', 'Skip it'], recommended: 'Skip it' };
   assert.deepEqual(blockedStepFields(titled), titled, 'no Command: line reads the title');
   assert.equal('recommended' in blockedStepFields({ ...titled, title: 'Blocked: pilot worktrees prune' }), false);
-  const cut = { ...titled, title: `Blocked: git status ${'x'.repeat(69)}` };
+  const cut = { ...titled, title: `Blocked: ls ${'x'.repeat(77)}` };
   assert.deepEqual(blockedStepFields(cut).options, ['I ran it'], 'a title at the 80-character cut may hide an owed tail');
   assert.equal('options' in blockedStepFields({ ...titled, title: 'Blocked: rm x', options: ['Skip it'] }), false, 'never an empty list');
 });
@@ -145,6 +153,28 @@ test('a debt step never defaults and yields its ticket', (t) => {
   assert.deepEqual(step.options, ['I ran it']);
   assert.deepEqual(defaultsDue(listItems(), at), [], 'the deck never skips it');
   assert.deepEqual(yieldsDue(listItems(), REPO, ticket.id, at).map(({ question }) => question), [step.id], 'its ticket yields');
+});
+
+// QA-F1: on a scratch deck a forced `Assume the default` on a debt step was stored as a raw reply and `pilot wait` printed REPLY.
+test('a debt step offers no Assume the default and takes no forced one as an answer', async (t) => {
+  const origin = await deckOnAPort(t);
+  const ticket = postStored({ kind: KIND_TICKET, title: 'Pins', body: shapedTicketBody('Pins'), repo: REPO, sliceCount: 3, state: 'yellow' });
+  const step = postItem({ ...prune(ticket.id), repo: REPO });
+  const read = () => listItems().find((item) => item.id === step.id);
+
+  assert.deepEqual(replyView({ items: listItems() }, { id: step.id }).options.map(({ label }) => label), ['I ran it', TEACH_ME]);
+  assert.doesNotMatch(renderThreadPage(read(), listItems()), new RegExp(`value="${ASSUME_DEFAULT}"`));
+
+  const forced = await fetch(`${origin}/reply`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/x-www-form-urlencoded', origin },
+    redirect: 'manual',
+    body: new URLSearchParams({ id: step.id, choice: ASSUME_DEFAULT }),
+  });
+  assert.equal(forced.status, 400, 'the forced press is refused');
+  assert.equal(isAnswered(read()), false, 'not an answer');
+  assert.throws(() => addReply(step.id, ASSUME_DEFAULT), (error) => error instanceof DeckRefusal && error.message.includes(ASSUME_DEFAULT));
+  assert.equal(isBlocking(read()), true, 'still open and blocking');
 });
 
 test('a plain question keeps its default', (t) => {

@@ -18,11 +18,11 @@ import { deckLine, enterStage } from './store-stage.mjs';
 import { yieldTicket } from './store-tickets.mjs';
 
 /**
- * The stage a resume returns a ticket to (L1): a stash's own, `paused.resume`, unless the ticket has moved since (a gate1
- * signed while it waited), then the one it stands in; a `paused` with no valid `resume`, today's yield, reads yellow.
+ * The stage a resume returns a ticket to (L1): a stash, whose `paused.resume` names a stage, returns to the stage the
+ * ticket stands in now, which is that one unless it moved while stashed (a gate1 signed); a yield, whose `paused` has
+ * no `resume` or an unknown one, returns to yellow, since its release left it green.
  */
-const RESUME_STAGES = ['red', 'green', 'yellow'];
-const resumeOf = (ticket) => (RESUME_STAGES.includes(ticket.paused?.resume) ? stateOf(ticket) : 'yellow');
+const resumeOf = (ticket) => (['red', 'green', 'yellow'].includes(ticket.paused?.resume) ? stateOf(ticket) : 'yellow');
 
 /** `ticket` goes before the first ticket of `stage` in its repository, turning `stage` first if it is elsewhere. */
 function toHead(deck, ticket, stage) {
@@ -73,16 +73,16 @@ function redGreenDue(items, now) {
 
 /**
  * The stashes due by `now` (blocked-yellow-yields L2; stuck-stash spec 1), pure over the caller's one snapshot: `yieldsDue`
- * for each live co-pilot's held ticket in `coPilots` (repo → ticket id) as `yield`, and every live red or green ticket's as
- * `stash`, keyed by question id as `armOneShots` takes it.
+ * for each live co-pilot's held ticket in `coPilots` (repo → ticket id), and every live red or green ticket's, keyed by
+ * question id as `armOneShots` takes it.
  */
 export function stashesDue(items, coPilots, now = Infinity) {
   const due = new Map();
   for (const held of Object.values(coPilots)) {
     const ticket = items.find((item) => item.id === held);
-    for (const { question, ticket: key, at } of yieldsDue(items, ticket?.repo, held, now)) due.set(question, { key, at, kind: 'yield' });
+    for (const { question, ticket: key, at } of yieldsDue(items, ticket?.repo, held, now)) due.set(question, { key, at });
   }
-  for (const { question, ticket: key, at } of redGreenDue(items, now)) due.set(question, { key, at, kind: 'stash' });
+  for (const { question, ticket: key, at } of redGreenDue(items, now)) due.set(question, { key, at });
   return due;
 }
 

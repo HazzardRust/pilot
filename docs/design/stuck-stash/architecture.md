@@ -5,7 +5,7 @@
 - **What changes**: A ticket stuck 20 min on an item you have not answered is stashed. Its lane takes the next ticket. The item stays open, as a card on home. Your last answer puts the ticket back at the head of its lane. A refused step that would leave work owed no longer offers Skip it. `pilot wait` prints a deck default as `DEFAULT`.
 - **Why**: Of 15 steps the deck skipped, 8 left work owed, two of them worktree teardowns. Questions on other tickets sit in a closed fold while their default runs (#235).
 - **What you'll notice**: After a long gap, every open question is a card on home. The lanes moved on around the stuck tickets. Answering the cards restarts them.
-- **Can it be undone**: Two-way door. A stash is a `paused` mark and a cleared `live`, so a revert reads it as paused.
+- **Can it be undone**: Two-way door. A stash is a `paused` mark and a cleared `live`. A revert reads a stashed green ticket as paused; a stashed red one reads as a red ticket that is not live, which its lane may take again.
 
 ## 1. Problem
 
@@ -67,7 +67,7 @@ Deletion test: `yieldsDue` stays (the yellow drain differs from a red/green stas
 
 - **A1** Base: `hazzardrust-pilot` (eac5bfbf, Gate CI green), not `feat/handoff-trace` (red on all three gate legs, parked on the user's decision). Trade: if handoff-trace lands first, this run merges it in; its overlap is `deck/server-tools.mjs` and `deck/trace.mjs`, neither owned here. Rejected: the red base, which the deck refused a gate1 on in statusline-token-count A1.
   Verdict: stands — feat/handoff-trace is parked red on the user; the deck refused statusline-token-count's gate1 on that inherited red
-- **A2** Skip it kept only for an allowlist of check-only commands (`cd`, `ls`, `cat`, `head`, `tail`, `wc`, `grep`, `rg`, `git status|log|diff|show|rev-parse`, `npx jscpd|madge|@action-validator/cli|eslint|tsc --noEmit`, `node --test`, `npm test`, `pilot test`); every other command, and a bare tool name (`Agent`, `PowerShell`), is a debt step. Trade: more stashes, each now cheap since the lane frees. Rejected: a debt denylist (a miss is silent debt, the complaint itself).
+- **A2** Skip it kept only for an allowlist of check-only commands (`cd`, `ls`, `cat`, `head`, `tail`, `wc`, `grep`, `npx jscpd|madge|@action-validator/cli`), narrowed per itm_762dbb5901b1 from one that also held `rg`, `git status|log|diff|show|rev-parse`, `npx eslint|tsc --noEmit`, `node --test`, `npm test` and `pilot test` with per-flag rules; every other command, and a bare tool name (`Agent`, `PowerShell`), is a debt step. Trade: more stashes, each now cheap since the lane frees. Rejected: a debt denylist (a miss is silent debt, the complaint itself).
   Verdict: stands — the user's complaint is debt skipped silently, and a denylist's miss is that again; a stash is cheap once the lane frees
 - **A3** (itm_22be643c76cd) Questions and walkthroughs never fold; reports of tickets not in hand still fold. Amends ADR 0204 L8. Trade: home grows by other tickets' open questions. Rejected: nothing folds (the full listing L8 refused).
   Verdict: stands — assumed: questions and walkthroughs never fold, reports still fold, itm_22be643c76cd open

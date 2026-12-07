@@ -34,7 +34,7 @@ test('a stuck red ticket stashes', (t) => {
   const { next, stuck, question } = stuckRed(t, 21);
 
   const due = stashesDue(listItems(), {}, Date.now());
-  assert.deepEqual(due.get(question.id), { key: stuck.id, at: Date.parse(question.postedAt) + YIELD_MS, kind: 'stash' });
+  assert.deepEqual(due.get(question.id), { key: stuck.id, at: Date.parse(question.postedAt) + YIELD_MS });
 
   stashTicket(stuck.id, question.id);
   const after = stored(stuck.id);
@@ -81,7 +81,7 @@ test('a stuck green ticket stashes', () => {
   const items = [concluding, landing, paused, gate2, walk('itm_w1', concluding.id), { ...walk('itm_w2', landing.id), repo: 'D:/work/beta' }, walk('itm_w3', paused.id)];
   assert.equal(isLanding(landing, items), true, 'the fixture lands');
 
-  assert.deepEqual(stashesDue(items, {}, now), new Map([['itm_w1', { key: concluding.id, at: Date.parse(posted) + YIELD_MS, kind: 'stash' }]]));
+  assert.deepEqual(stashesDue(items, {}, now), new Map([['itm_w1', { key: concluding.id, at: Date.parse(posted) + YIELD_MS }]]));
 });
 
 test('a stashed red ticket resumes red', (t) => {

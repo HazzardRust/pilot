@@ -44,7 +44,7 @@ import { LANDER_LINE } from '../scripts/merge-generated.mjs';
 import { sameRepo } from './runs.mjs';
 import { gateHolds } from './gate-holds.mjs';
 import { keptWorktree, landerDue, landingReply } from './landing-replies.mjs';
-import { blockedShapeGaps, blockedStepFields, isBlockedTitle, isPilotClose, isVetoed, mayPilotClose, pilotCloseClaimed } from './blocked-shape.mjs';
+import { blockedShapeGaps, blockedStepFields, hasDefault, isBlockedTitle, isPilotClose, isVetoed, mayPilotClose, pilotCloseClaimed } from './blocked-shape.mjs';
 import { barGaps, proposalShapeGaps, questionShapeGaps } from './question-shape.mjs';
 import { reportAskGaps } from './report-shape.mjs';
 import { findingsOn } from './closing-report.mjs';
@@ -312,8 +312,10 @@ export function addReply(id, said) {
   // Before the repeat check and any reopen (report-record L1, L6): a record takes no reply, whoever sends it.
   if (isRecord(thread)) refuseRecordReply(read.items, thread);
   // Assume the default on a blocking question is the user's answer with its recommended option, anything typed beside it kept, and makes it plain (ticket-states spec 17, S18).
-  const pressed = thread.kind === KIND_QUESTION && typeof thread.recommended === 'string' &&
-    chosenOf({ options: [ASSUME_DEFAULT], replies: [{ from: 'user', text: said }] }) === ASSUME_DEFAULT;
+  const press = chosenOf({ options: [ASSUME_DEFAULT], replies: [{ from: 'user', text: said }] }) === ASSUME_DEFAULT;
+  // A debt step has no default, so a forced press is refused rather than stored as an answer (stuck-stash spec 5, QA-F1).
+  if (press && isBlocking(thread) && !hasDefault(thread)) throw new DeckRefusal(`item ${id} has no default, so ${ASSUME_DEFAULT} answers nothing; it waits for the user's own answer`);
+  const pressed = press && thread.kind === KIND_QUESTION && typeof thread.recommended === 'string';
   const answer = pressed ? thread.recommended + said.slice(ASSUME_DEFAULT.length) : said;
   const assumed = pressed && isBlocking(thread);
   const text = assumed ? answer : said;
@@ -774,4 +776,4 @@ export function closeItem(id) {
   });
 }
 
-export { mayWrite, resumeIn }; // resumeIn lives in ./stash.mjs (stuck-stash S2); its callers here and its tests import it from this file
+export { mayWrite };

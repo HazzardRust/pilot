@@ -12,9 +12,8 @@ import http from 'node:http';
 
 import { KIND_QUESTION, KIND_TICKET, messagesOf, ticketQueueOf } from '../items.mjs';
 import { YIELD_MS } from '../lanes.mjs';
-import { stashesDue } from '../stash.mjs';
+import { resumeIn, stashesDue } from '../stash.mjs';
 import { addReply, listItems, registerRun, setCoPilot, yieldTicket } from '../store.mjs';
-import { resumeIn } from '../store-items.mjs';
 import { deckOnAPort, postStored, shapedTicketBody } from '../testUtils.mjs';
 
 const REPO = 'D:/work/alpha';
@@ -110,8 +109,8 @@ test('arming is unchanged', () => {
   const coPilots = { [REPO]: held.id, [OTHER]: beta.id };
 
   assert.deepEqual(stashesDue(items, coPilots), new Map([
-    ['itm_a', { key: 'itm_held', at: due, kind: 'yield' }],
-    ['itm_b', { key: 'itm_beta', at: due, kind: 'yield' }],
+    ['itm_a', { key: 'itm_held', at: due }],
+    ['itm_b', { key: 'itm_beta', at: due }],
   ]));
   assert.deepEqual(stashesDue(items, coPilots, due - 1), new Map(), 'nothing due before its 20 minutes');
   assert.deepEqual(stashesDue(items, {}), new Map(), 'no co-pilot, no stash');
