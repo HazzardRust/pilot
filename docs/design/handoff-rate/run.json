@@ -1,0 +1,58 @@
+{
+  "slug": "handoff-rate",
+  "feature": "Hand-off rate on the deck",
+  "ticket": "itm_4ef9baea51dd",
+  "branch": "feat/handoff-rate",
+  "base": "hazzardrust-pilot",
+  "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-handoff-rate",
+  "artefact": "docs/design/handoff-rate/architecture.md",
+  "slices": [
+    {
+      "slice": "S1",
+      "state": "planned"
+    },
+    {
+      "slice": "S2",
+      "state": "planned",
+      "after": [
+        "S1"
+      ]
+    },
+    {
+      "slice": "S3",
+      "state": "planned"
+    },
+    {
+      "slice": "S4",
+      "state": "planned",
+      "after": [
+        "S2",
+        "S3"
+      ]
+    }
+  ],
+  "next": "co-pilot: merge origin/hazzardrust-pilot into feat/handoff-rate, then spawn S1 and S3 in parallel",
+  "updatedAt": "2026-12-07T18:56:16.517Z",
+  "friction": [
+    {
+      "agent": "architect",
+      "what": "The token count's owner spans four files and two module systems",
+      "evidence": "statusline writes it, guard entryCount/pastAdvisoryAt reads it, deck reaches it via createRequire (chain.mjs:23), crew count only in guard seen.used"
+    },
+    {
+      "agent": "architect",
+      "what": "Three separate trace readers",
+      "evidence": "deck/trace.mjs rowsOf (unexported), archive-kinds/trace.mjs via json-lines, stopper-logs readLog"
+    },
+    {
+      "agent": "architect",
+      "what": "pilot base names a parked-red branch; the brief had to override it by hand",
+      "evidence": "base feat/handoff-trace cdd453aa, CI red"
+    },
+    {
+      "agent": "architect",
+      "what": "gate1 post refused once because the body did not name every A<n>; no TaskStop in its tools, so its own background wait was left running",
+      "evidence": "second post stored as itm_f6280f9a66a0; wait on itm_c423443fc866"
+    }
+  ]
+}
