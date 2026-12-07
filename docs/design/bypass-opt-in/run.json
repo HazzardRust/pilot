@@ -9,7 +9,7 @@
   "slices": [
     {
       "slice": "S1",
-      "state": "fixing: integrate refused, spawns over 13253 (13287), git over 11786 (11824); 6126 pass 0 fail",
+      "state": "pushed 79473d6",
       "branch": "slice/bypass-opt-in-s1",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-bypass-opt-in-s1"
     },
@@ -24,13 +24,13 @@
     },
     {
       "slice": "S3",
-      "state": "pushed 3b0153d",
+      "state": "integrated",
       "branch": "slice/bypass-opt-in-s3",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-bypass-opt-in-s3"
     }
   ],
-  "next": "S1 fix: merge feat tip d051adc into slice/bypass-opt-in-s1, attribute and re-pin the spawn ceilings, re-integrate; then S2, S3.",
-  "updatedAt": "2026-12-07T21:45:40.752Z",
+  "next": "S1 re-pinned at 79473d6 (SPAWN 13301, GIT 11833); integrating S1, then S2 (likely needs its own re-pin), then evidence, fundamentalist.",
+  "updatedAt": "2026-12-07T22:00:42.559Z",
   "friction": [
     {
       "kind": "drain",
@@ -166,11 +166,21 @@
       "agent": "pilot-implementer",
       "what": "stray worktree C:/Users/jrylk/Projects/pilot-s2-red (HEAD 59f61d35) owned by no live agent",
       "evidence": "S2 report"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "npm test prints per-sub-run spawns/left-running lines, so pilot wait-for has no single end marker; five early matches",
+      "evidence": "S1 fix report, matched 'spawns [0-9]{4,}'"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "integrate's spawn census red on S1's own git spawns (+41) not named in the slice; cost a fix round",
+      "evidence": "spawns 13287 vs 13253, git 11824 vs 11786"
     }
   ],
   "trailers": {
     "S1": {
-      "at": "6fd4d6274f42daec0a7182f513b94f673b37b012",
+      "at": "79473d690d9db8de57b3ec45dcec3b908ff3c6fb",
       "lines": [
         "Reviewed-by: pilot:typescript-reviewer: APPROVE",
         "Reviewed-by: pilot:security-reviewer: APPROVE",
@@ -292,6 +302,15 @@
       "exit": 1,
       "minutes": 11.67,
       "at": "2026-12-07T21:45:05.610Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/bypass-opt-in",
+      "sha": "d051adcdccf808fa8943e24deca2e8d25ef3b6a4",
+      "scope": "selected 95 of 769 test files since d051adc",
+      "exit": 0,
+      "minutes": 3.56,
+      "at": "2026-12-07T21:49:37.492Z"
     }
   ]
 }
