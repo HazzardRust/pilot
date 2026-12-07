@@ -4,7 +4,8 @@
  * running `claude` as the pilot in a tab's own directory, only when the Start route asks.
  *
  * The shape is fixed. `cmd.exe /d /c start "pilot" "<claude>" [--add-dir "<rules root>"]
- * --agent pilot:pilot --settings "<settings file>"`, with no shell and the arguments passed
+ * --agent pilot:pilot --settings "<settings file>"`, ending `--permission-mode bypassPermissions` under the
+ * title `"pilot (bypassed)"` for a repository the user opted in (bypass-opt-in S1), with no shell and the arguments passed
  * verbatim, so the command line is exactly those words, with no prompt and no JSON on it (A9).
  * The directory is never on it: it reaches the child as `cwd` alone, so `&`, `^` or `%` in a
  * path has no command line to be parsed on. The paths that are on it are `claude` and two under
@@ -124,13 +125,15 @@ export function openPilot(
   requireOnTheLine(home);
   let args;
   try {
-    args = startArgs(reach, { home, env });
+    args = startArgs(reach, { home, env, repo });
   } catch (err) {
     throw new DeckRefusal(`could not write the session settings: ${err.message}`, 500);
   }
   // Every path quoted, since any may hold a space; the flags and `pilot:pilot` are constants.
   const quoted = (word) => (path.win32.isAbsolute(word) ? `"${word}"` : word);
-  const words = ['"pilot"', `"${claude}"`, ...args.map(quoted)];
+  // The title follows the argv, so it reads the mode the window runs in (bypass-opt-in spec 6); a constant.
+  const title = args.includes('--permission-mode') ? '"pilot (bypassed)"' : '"pilot"';
+  const words = [title, `"${claude}"`, ...args.map(quoted)];
 
   // Absolute, because a bare `cmd.exe` is looked up in `cwd` first, and `cwd` is the repo:
   // a `cmd.exe` checked into it would be what runs.
