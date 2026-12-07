@@ -15,13 +15,13 @@
     },
     {
       "slice": "S2 lane deadline 4.5 s on slow deck",
-      "state": "pushed 2c6add4; NOT integrated: merged red, 'a covered changed line is mutated once and scored' timed out at 60 s under parallel load",
+      "state": "integrated; B4 re-run at 28b01543: `node docs/design/pins-remeasured/lane-timing.mjs` max 4549 ms, delivered 20/20 (10:27-10:29)",
       "branch": "slice/pins-remeasured-s2",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-pins-remeasured-s2"
     },
     {
       "slice": "S3 growth-ratio scan tests",
-      "state": "implementing",
+      "state": "pushed aefb921 (L5 floor assumed, itm_1734101e4199, closed by the deck's timer)",
       "branch": "slice/pins-remeasured-s3",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-pins-remeasured-s3"
     },
@@ -32,51 +32,46 @@
         "S2 lane deadline 4.5 s on slow deck",
         "S3 growth-ratio scan tests"
       ]
+    },
+    {
+      "slice": "S5 200 ms probe table on growth (added)",
+      "state": "planned (added: 200 ms appendRefusal probe flaked 1/50 at 4 loops/core)",
+      "after": [
+        "S3 growth-ratio scan tests"
+      ]
     }
   ],
   "findings": [
     {
       "source": "reviewer",
       "decision": "kept",
-      "what": "S2-TS1 MEDIUM wall timer untested — test added",
-      "fixed": "2c6add48"
+      "what": "S3-TS1 MED quadratic test runs:1 could read low on one stall — runs:2",
+      "fixed": "aefb921f"
     },
     {
       "source": "reviewer",
       "decision": "kept",
-      "what": "S2-TS2 LOW test 3 mixed two checks with a <50 ms bound — split",
-      "fixed": "2c6add48"
+      "what": "S3-TS2 MED linear fixture too fast, raw ratio could flake — 256 steps/byte",
+      "fixed": "aefb921f"
     },
     {
       "source": "reviewer",
       "decision": "dropped",
-      "what": "S2-TS3 LOW hand-written deck fixture — dropped: same envelope as session-handoff-lanes.test.js, no shared helper exists"
+      "what": "S3-TS3 LOW literal readings tautological — dropped: measured values record why the AND exists"
     },
     {
       "source": "reviewer",
       "decision": "dropped",
-      "what": "S2-TS4 LOW 100 ms slack tight — dropped: spec 3 bound is 4.5 s, slack covers timer jitter"
+      "what": "S3-TS4 LOW fastest-of-runs test implementation-coupled — dropped: checks the Interface's contract"
     },
     {
-      "source": "security",
-      "decision": "kept",
-      "what": "S2-SEC1 LOW missed resolve only on stderr — also deck.log",
-      "fixed": "2c6add48"
-    },
-    {
-      "source": "security",
+      "source": "reviewer",
       "decision": "dropped",
-      "what": "S2-SEC2 LOW no hard backstop timer before 5 s — dropped: beyond the minimal fix; ADR records the miss; warm imports removed the measured cause"
-    },
-    {
-      "source": "security",
-      "decision": "kept",
-      "what": "S2-SEC3 LOW lane-timing.mjs lacked try/finally and kill timer — added",
-      "fixed": "2c6add48"
+      "what": "S3-TS5 LOW real quadratic makes the run take minutes — dropped: slow only on a real regression"
     }
   ],
-  "next": "S2 integrate red on a 60 s timeout in scripts/test/evidence-mutation.test.mjs (S2 touches hooks/ only); re-running that file alone, then re-integrate S2; S3 implementing; S4 after S2+S3",
-  "updatedAt": "2026-12-07T00:15:14.908Z",
+  "next": "integrate S3 aefb921; then S4 and added S5 from the new tip",
+  "updatedAt": "2026-12-07T01:11:37.601Z",
   "friction": [
     {
       "agent": "pilot-architect",
@@ -125,6 +120,24 @@
       "what": "process timings move with machine load from parallel slices; pilot worktrees remove kept the throwaway red worktree 'live unsure'",
       "evidence": "S2: same tree max 5026 then 4577, final 5717 at CPU 100%; C:/Users/jrylk/Projects/pilot-s2-red left",
       "size": 2
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "load measurements on a shared machine are reversed by other sessions' and the run's own suites; S3 load runs and S2 integrate disturbed each other",
+      "evidence": "S3 same code 50/50 quiet, 15/50 during S2 integrate; S2 integrate red on a 60 s mutation-test timeout under S3 load (13.8 s alone)",
+      "size": 3
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "the growth tests cost more time; pilot worktrees remove refused the base probe worktree 'kept live unsure'",
+      "evidence": "S3: scaling.test.mjs ~5 s unloaded; 50 runs at 4/core 559 s vs 169 s base; C:/Users/jrylk/Projects/pilot-s3-base-probe left",
+      "size": 2
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "deck refused a trailer line keyed Assumed; integrate then refused for the missing trailers",
+      "evidence": "trailers.S3.lines[5] has the key Assumed; NOT integrated ... B1 has no --trailer",
+      "size": 1
     }
   ],
   "trailers": {
@@ -145,6 +158,16 @@
         "Evidence: B2 test: 'a claimed hand-off is still delivered on the slow path'; red on base shimmed (5990 ms); green: claimed, payload carries --- end itm_5100de0d11e0 ---, 4507 ms",
         "Evidence: B3 test: node --test hooks/test/lane-deadline.test.js hooks/test/session-handoff-*.test.js hooks/test/session-handoff.test.js hooks/test/deck-client.test.js hooks/test/deck-wait.test.js; existing assertions unedited; final gate 944 pass 0 fail",
         "Evidence: B4 run: node docs/design/pins-remeasured/lane-timing.mjs on 3d661a0b (same lane timing path as 2c6add48): 20 runs 4531-4577 ms, max 4577, delivered 20/20; on 2c6add48 with CPU at 100% from parallel load: max 5717, delivered 20/20; re-run at the feature tip owed"
+      ]
+    },
+    "S3": {
+      "at": "aefb921f7ce200a5350b6beb23b9167e32a85e74",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE",
+        "Evidence: B1 test: red `does not provide an export named 'scalesBadly'`; green `node --test deck/test/scaling.test.mjs` 7/0; quadratic fixture with floor 15.93x at 135.5/2159.2 ms flagged; linear 4.02x at 37.9/152.1 ms; pre-S13 scanner (69443288^) api_key- 16.54x 237.1/3920.8 ms, token-a- 16.79x 262.2/4402.1 ms, eyJ- 16.27x 330.2/5372.6 ms, all flagged",
+        "Evidence: B2 test: classifier-log.test.mjs 143/0 unloaded 1276 ms; all 37 shapes assert !scalesBadly(growthRatio(findCredential, make))",
+        "Evidence: B3 run: spec 4 shown at 1 loop/core: `node docs/design/pins-remeasured/load-runs.mjs` 50/50; beside it `load-runs.mjs --per-core 4` 49/50 in 559 s, the one failure the 200 ms appendRefusal probe (208.98 ms) outside the growth table (added slice S5); `load-runs.mjs deck/test/scaling.test.mjs` 50/50 in 839 s",
+        "Evidence: B4 run: base 803ec2c4 `load-runs.mjs <base file>` 50/50 at 1 loop/core (twice; 49/50 once in an earlier window); 49/50 at --per-core 4 (50 ms checks at 111.6 and 59.6 ms)"
       ]
     }
   },
@@ -184,6 +207,33 @@
       "exit": 1,
       "minutes": 26.7,
       "at": "2026-12-07T00:14:51.592Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/pins-remeasured",
+      "sha": "59f61d35a8031bb6ff8998200a6c6a1ca9944ac2",
+      "scope": "full suite: docs/design/pins-remeasured/lane-timing.mjs reaches no test",
+      "exit": 0,
+      "minutes": 9.96,
+      "at": "2026-12-07T00:27:13.325Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/pins-remeasured-s3",
+      "sha": "1bf0b34c48913e26211bc372ce257d789b9b8610",
+      "scope": "selected 42 of 763 test files since 28b0154; deferred: docs/design/pins-remeasured/load-runs.mjs reaches no test",
+      "exit": 0,
+      "minutes": 0.6,
+      "at": "2026-12-07T00:55:12.846Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/pins-remeasured-s3",
+      "sha": "aefb921f7ce200a5350b6beb23b9167e32a85e74",
+      "scope": "selected 42 of 763 test files since 28b0154; deferred: docs/design/pins-remeasured/load-runs.mjs reaches no test",
+      "exit": 0,
+      "minutes": 0.58,
+      "at": "2026-12-07T01:10:31.972Z"
     }
   ]
 }
