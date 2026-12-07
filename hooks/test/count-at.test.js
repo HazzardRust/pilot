@@ -23,9 +23,14 @@ function snapshot(key, entry) {
 }
 
 test('the guard\'s count for a directory', function () {
-  const spelled = DIR.toLowerCase().split(path.sep).join('/') + '/';
+  const win = process.platform === 'win32';
+  const spelled = (win ? DIR.toLowerCase() : DIR).split(path.sep).join('/') + '/';
   const read = snapshot(spelled, { ctx: 23, tokens: 231000, window: 1000000, at: AT, session_id: 's1' });
   assert.deepStrictEqual(guard.countAt(DIR, read), { used: 231000, size: 1000000, at: AT }, 'a samePath spelling finds the entry');
+  if (!win) {
+    const cased = snapshot(DIR.toLowerCase().split(path.sep).join('/') + '/', { tokens: 1, at: AT });
+    assert.strictEqual(guard.countAt(DIR, cased), null, 'on POSIX a case-changed key is another directory');
+  }
   assert.deepStrictEqual(guard.countAt(DIR, snapshot(DIR, { tokens: 5000, at: AT })), { used: 5000, size: null, at: AT },
     'no window is the flat marks');
 });
