@@ -15,7 +15,9 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '.
 const readLf = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8').replace(/\r\n/g, '\n');
 // The body past the frontmatter: the description summarises the steps, out of their order.
 const agent = (name) => bodyOf(readLf(path.join('agents', `${name}.md`)));
-const CHECKS_WAIT = /`pilot checks <[^>`]+> --wait`/;
+// integrate-linux-leg S2 (spec 2, 3, 5; L3, L4): a wait may carry trailing flags, `--leg ubuntu-latest` or `45`.
+const CHECKS_WAIT = /`pilot checks <[^>`]+> --wait[^`]*`/;
+const LEG_WAIT = '`pilot checks <sha7> --wait --leg ubuntu-latest`';
 const CI_SKILL = 'skills/pilot-ci/SKILL.md';
 
 /** The paragraph or list item holding `index`: its lines up to a blank line or the next item's start. */
@@ -65,6 +67,21 @@ test('slices integrate over a pending check', () => {
   assert.match(block, /`Fixes:`/, 'a red check becomes a `Fixes:` slice');
   assert.match(block, /skills\/pilot-ci/, 'the step names the CI skill');
   assert.doesNotMatch(text, /integrate nothing more until/, 'the co-pilot never waits on a check to integrate');
+  assert.ok(block.includes(LEG_WAIT), `the per-integrate wait reads the leg: ${LEG_WAIT}`);
+  assert.match(block, /`failed gate: /, 'a red leg line routes as `failed gate: `');
+});
+
+test('one full wait before the fundamentalist', () => {
+  const text = agent('pilot-co-pilot');
+  const full = '`pilot checks <tip> --wait 45`';
+  const at = text.indexOf(full);
+  assert.ok(at >= 0, `agents/pilot-co-pilot.md names the full wait ${full}`);
+  assert.ok(at < text.indexOf('fundamentalist'), 'the full wait comes before the fundamentalist');
+  const block = blockAt(text, at);
+  assert.doesNotMatch(block, /--leg/, 'the full wait reads every leg');
+  assert.match(block, /`failed gate: /, 'a red full line routes as `failed gate: `');
+  const fulls = (text.match(/`pilot checks <[^>`]+> --wait 45`/g) ?? []).length;
+  assert.equal(fulls, 1, 'the co-pilot runs the full wait once');
 });
 
 test('one blocking wait per landing', () => {
@@ -105,6 +122,7 @@ test('the pilot\'s short path reads checks after integrate', () => {
   assert.ok(integrate >= 0 && at > integrate, 'skills/pilot-slices runs `pilot checks <sha7> --wait` after `pilot integrate`');
   assert.match(blockAt(text, at), /`Fixes:`/, 'red becomes a `Fixes:` slice');
   assert.match(blockAt(text, at), /skills\/pilot-ci/, 'the short path names the CI skill');
+  assert.ok(blockAt(text, at).includes(LEG_WAIT), `the short path waits on the leg: ${LEG_WAIT}`);
 });
 
 test('QA posts the line', () => {
@@ -113,4 +131,5 @@ test('QA posts the line', () => {
   assert.ok(at >= 0, 'agents/pilot-qa.md names no `pilot checks <sha> --wait`');
   assert.match(blockAt(text, at), /`checks`/, 'the gate2 carries the printed line as its `checks` field');
   assert.match(blockAt(text, at), /skills\/pilot-ci/, "QA's wait names the CI skill");
+  assert.doesNotMatch(text.match(CHECKS_WAIT)[0], /--leg/, "QA's wait reads every leg");
 });
