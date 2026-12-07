@@ -16,28 +16,34 @@ export const SKIP_IT = 'Skip it';
 
 export const isBlockedTitle = (title) => typeof title === 'string' && title.startsWith('Blocked:');
 
-/** A family's flags that write a file or run a program, refused anywhere after its name (`=value` or ` value` alike). */
-const without = (flags) => `(?![\\s\\S]*\\s(?:${flags})(?:[=\\s]|$))`;
-const TOOL_WRITES = '-o|-c|-f|-b|--output\\S*|--out-?[Dd]ir|--out-?[Ff]ile|--config|--cache\\S*|--fix\\S*|--format|--rulesdir|--plugin|'
-  + '--resolve-plugins-relative-to|--incremental|--tsBuildInfoFile|--generateTrace|--build|--declaration\\S*|false|true|'
-  + '--image|--dot|--webpack-config|--ts-config|--reporters?|--store';
-const TEST_RUNS = '-r|-e|-p|--import|--require|--loader|--experimental-loader|--eval|--print|--env-file|--script-shell|'
-  + '--test-reporter-destination|--test-update-snapshots';
+/** A positional argument: never a flag (`-`) and never an argument file (`@`). */
+const ARG = '[^\\s@-]\\S*';
+/** A flag that takes a value, as `--flag=value` or `--flag value`. */
+const valued = (names) => `(?:${names})(?:=\\S+|\\s+${ARG})`;
+/** `head` followed only by positional arguments and the read-only `flags` it names; any other flag fails the family. */
+const only = (head, flags) => new RegExp(`^${head}(?:\\s+(?:${flags ? `${flags}|` : ''}${ARG}))*$`);
 
 /**
  * The check-only command families (stuck-stash spec 5, A2), one per family, matched on a trimmed segment: each only
- * reads or measures, so skipping it leaves nothing owed. An allowlist of families, so a missing family is a stash, not
- * debt; within a family, its known writing or code-loading flags are refused. Running a suite is check-only by A2.
+ * reads or measures, so skipping it leaves nothing owed. An allowlist twice over: of families, and of the read-only
+ * flags each family that runs code may take, so an unknown family or flag is a stash, not debt. The readers' flags
+ * cannot write or run anything. Running a suite is check-only by A2.
  */
 export const CHECK_ONLY = Object.freeze([
   /^cd(\s|$)/,
   /^(ls|cat|head|tail|wc|grep)(\s|$)/,
-  new RegExp(`^rg${without('--pre\\S*|--hostname-bin')}(\\s|$)`),
-  new RegExp(`^git(\\s+-C\\s+\\S+)?\\s+(status|log|diff|show|rev-parse)${without('--output\\S*|--ext-diff|--textconv|-o')}(\\s|$)`),
-  new RegExp(`^npx\\s+(jscpd|madge|@action-validator\\/cli|eslint|tsc\\s+--noEmit)${without(TOOL_WRITES)}(\\s|$)`),
-  new RegExp(`^node\\s+--test${without(TEST_RUNS)}(\\s|$)`),
-  new RegExp(`^npm\\s+test${without(TEST_RUNS)}(\\s|$)`),
-  new RegExp(`^pilot\\s+test${without(TEST_RUNS)}(\\s|$)`),
+  only('rg', `-[nilcwvFSuH]+|--(?:files|hidden|no-ignore|count|line-number|ignore-case|fixed-strings|smart-case)|${valued('-g|--glob|-t|--type|-A|-B|-C|-m|--max-count')}`),
+  only('git(?:\\s+-C\\s+[^\\s-]\\S*)?\\s+(?:status|log|diff|show|rev-parse)',
+    `-s|-b|-p|-q|-\\d+|--(?:short|branch|porcelain|oneline|stat|name-only|name-status|cached|staged|graph|decorate|all|patch|`
+    + `abbrev-ref|show-toplevel|verify|quiet|no-color)|--|-n\\s*\\d+|--(?:format|pretty)=\\S+`),
+  only('npx\\s+eslint', `--quiet|${valued('--max-warnings')}`),
+  only('npx\\s+tsc\\s+--noEmit', `--pretty|--skipLibCheck|${valued('-p|--project')}`),
+  only('npx\\s+madge', `-c|--circular|--warning|--json|--no-spinner|--no-color|${valued('--extensions')}`),
+  only('npx\\s+jscpd', `--silent|${valued('--min-lines|--min-tokens|--threshold|--format|--ignore|--pattern')}`),
+  only('npx\\s+@action-validator\\/cli'),
+  only('node\\s+--test', `--test-only|${valued('--test-name-pattern|--test-concurrency')}`),
+  /^npm\s+test$/,
+  only('pilot\\s+test', valued('--as|--scope|--since')),
 ]);
 
 /** The hook's cut of a `Command:` line (`hooks/lib/blocked.js`'s `COMMAND_MOST`), and of a title: one this long may hide an owed tail. */
@@ -45,8 +51,11 @@ const COMMAND_MOST = 600;
 const TITLE_MOST = 80;
 /** A whole-word redirection that only merges or discards output, replaced by a space so no words join. */
 const HARMLESS_REDIRECT = /(^|\s)\d?>(&\d|\s*\/dev\/null)(?=\s|$)/g;
-/** What may write or run anything inside a segment: any other redirect, a substitution, a group, or a control character. */
-const UNCHECKABLE = /[<>`(){}\x00-\x08\x0b-\x1f\x7f\x85\p{Zl}\p{Zp}]|\$\(/u;
+/**
+ * What may write or run anything inside a segment, or hide a flag from the allowlists: any other redirect, a
+ * substitution, a group, a quote or escape, or a control character.
+ */
+const UNCHECKABLE = /['"\\<>`(){}\x00-\x08\x0b-\x1f\x7f\x85\p{Zl}\p{Zp}]|\$\(/u;
 
 /** Whether skipping `command` leaves nothing owed: every segment split on `&&`, `||`, `;`, `|`, `&` or a newline is check-only. */
 export function skipLeavesNothing(command) {
