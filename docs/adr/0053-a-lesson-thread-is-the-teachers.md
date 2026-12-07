@@ -12,7 +12,7 @@ This amends ADR 0041 (owners are `pilot` and `qa`; QA's own post is QA's, anyone
 
 - **`lesson` is a thread type.** `POSTABLE_KINDS` gains `lesson`, which takes `options` (and `recommended`) as a question does, draws them with no `Teach me` of its own, and stays out of `KINDS`, so full auto never closes one. The thread it teaches is named in its body; there is no new field.
 - **The teacher is an owner kind.** `OWNER_KINDS = ['pilot', 'qa', 'teacher']`. The rule of A1 is unchanged: an owner kind's own post is its own, so the teacher's lesson is the teacher's; the daemon hands a reply on it to the teacher's `deck_wait` alone, and only the teacher resolves it.
-- **Passes stay between the pilot and QA.** `PASS_KINDS = ['pilot', 'qa']` is the `to` enum of `deck_reply`: a teacher owns only the lessons it posts, never a question handed to it, so the decision cannot drift onto a thread the pilot does not close.
+- **Passes stay between the pilot and QA.** `PASS_KINDS = ['pilot', 'qa']` is the `to` enum of `deck_reply`: a teacher owns only the lessons it posts, never a question handed to it, so the decision cannot drift onto a thread the pilot does not close. Amended by `docs/adr/NNNN-thread-transfer.md`: a question or report now passes to every owner kind but the teacher, which still receives none.
 - **The pilot's own hearing is `owner === pilot`.** `pilot wait` and the Stop gate read "the pilot's thread" as owned by the pilot, where they read "not QA's"; a teacher's lesson holds neither.
 - **A trial is not a decision.** A press on a lesson's option is a reply on the lesson; nothing on the question it mirrors changes.
 

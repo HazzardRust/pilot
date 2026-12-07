@@ -2,8 +2,8 @@
  * Merge-first S1, spec 2; L3, ADR 0063 (on the pattern of ADR 0058's auditor).
  *
  * The architect posts its merge thread itself, so by the A1 rule it owns it: a reply
- * typed there is heard by the architect's wait alone, the thread cannot be passed to
- * it (`PASS_KINDS` stays pilot and qa), and an architect gone quiet hands the reply to
+ * typed there is heard by the architect's wait alone, a question can be passed to it
+ * (thread-transfer A1), and an architect gone quiet hands the reply to
  * the pilot by the owner fallback (ADR 0045). Never port 4321: this machine runs a real deck.
  *
  * Tool calls go over `node:http` with no agent, as in `auditor-owner.test.mjs`: undici's
@@ -84,12 +84,12 @@ test("a reply on the architect's thread goes to the architect's wait alone", asy
   assert.equal(messagesOf(stored(item.id)).at(-1).deliveredTo, 'architect');
 });
 
-test('a thread cannot be passed to the architect', (t) => {
+test('a question can be passed to the architect (thread-transfer A1)', (t) => {
   tempDeck(t);
   const asked = postItem({ kind: 'question', title: 'Which?', body: 'A or B', repo: ALPHA, author: '' });
 
-  assert.throws(() => callTool('deck_reply', { id: asked.id, text: 'yours', author: '', to: 'architect' }));
-  assert.equal(ownerOf(stored(asked.id)), 'pilot', 'the thread stays where it was');
+  callTool('deck_reply', { id: asked.id, text: 'yours', author: '', to: 'architect' });
+  assert.equal(ownerOf(stored(asked.id)), 'architect');
 });
 
 test("the architect's quiet thread falls back to the pilot", async (t) => {
@@ -108,6 +108,6 @@ test("the architect's quiet thread falls back to the pilot", async (t) => {
   const [reply] = (await wait.reply).replies;
   assert.equal(reply.text, 'Merge none');
   assert.match(reply.fallback, /architect's thread/);
-  assert.doesNotMatch(reply.fallback, /to: "architect"/, 'a thread cannot be passed back to the architect (PASS_KINDS)');
+  assert.match(reply.fallback, /to: "architect"/, 'thread-transfer A1: the note offers the pass back to the architect');
   assert.equal(ownerOf(stored(item.id)), 'pilot');
 });

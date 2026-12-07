@@ -750,7 +750,7 @@ function waitForReplies({ since, timeoutMs, signal, heard, take, untaken = false
  * What a reply handed over by the fallback says beside its text (ADR 0045), so the pilot
  * knows it holds another kind's thread: every path that hands it one prints this as given.
  * It names the owner kind, and offers a pass back only to a kind a thread can be passed to
- * (`PASS_KINDS`): a teacher's or an auditor's thread stays the pilot's (ADR 0058).
+ * (`PASS_KINDS`): a teacher's thread stays the pilot's (ADR 0058, thread-transfer A1).
  */
 const fellBackNote = (owner) =>
   `This was ${owner}'s thread, and ${owner} did not pick this reply up in time, so the deck has ` +

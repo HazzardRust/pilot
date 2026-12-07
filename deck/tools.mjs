@@ -234,7 +234,7 @@ export const TOOLS = [
       properties: {
         id: { type: 'string', description: 'the id deck_post returned' },
         text: { type: 'string', description: 'your words' },
-        to: { enum: PASS_KINDS, description: 'pass the thread to' },
+        to: { enum: PASS_KINDS, description: "pass the thread to this kind; it receives the user's next reply. Beyond pilot and qa only a question or report passes" },
         promise: { const: true },
         author: AUTHOR,
       },
