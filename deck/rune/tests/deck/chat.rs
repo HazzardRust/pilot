@@ -1,4 +1,4 @@
-//! rune-deck-ui S11: the chat panel drawn from a real scratch deck's view (L7). Enter posts one
+//! rune-deck-ui S11: the chat panel drawn from a real scratch deck's view (L7). Ctrl+Enter posts one
 //! `Action::Reply` to the deck's chat thread off the UI thread and the draft empties once the deck
 //! has taken it; a new message follows the reader only while they are at the bottom.
 
@@ -25,6 +25,19 @@ fn press(rt: &mut Runtime<State>, key: Key) {
     rt.key(KeyEvent {
         key,
         mods: Mods::default(),
+    });
+    rt.frame(0.0);
+}
+
+/// Ctrl+Enter as Windows reports it: `ctrl`, and `cmd` with it off macOS (rune `map_mods`).
+fn ctrl_enter(rt: &mut Runtime<State>) {
+    rt.key(KeyEvent {
+        key: Key::Enter,
+        mods: Mods {
+            ctrl: true,
+            cmd: true,
+            ..Mods::default()
+        },
     });
     rt.frame(0.0);
 }
@@ -88,8 +101,10 @@ fn replies(deck: &support::Scratch, id: &str) -> Vec<Value> {
         .unwrap_or_default()
 }
 
+/// rune-read-receipts S5, spec 11 and 12: in the chat, as in the reply box, Ctrl+Enter posts and
+/// plain Enter makes a line.
 #[test]
-fn enter_posts_one_reply_to_the_chat_and_the_draft_empties_once_taken() {
+fn ctrl_enter_posts_one_reply_to_the_chat_and_the_draft_empties_once_taken() {
     let deck = support::Scratch::start();
     let repo = a_deck_with_a_chat(&deck);
     let client = client_for(&deck);
@@ -100,10 +115,21 @@ fn enter_posts_one_reply_to_the_chat_and_the_draft_empties_once_taken() {
     rt.state.regions.chat.draft = TextEdit::new("Is the build green?");
     rt.frame(0.0);
     press(&mut rt, Key::Tab);
+    // Plain Enter is a line in the draft, never a post.
     press(&mut rt, Key::Enter);
-    // In flight: the draft is the user's until the deck takes it, and a second Enter sends nothing more.
+    assert!(!rt.state.regions.chat.sending(), "Enter posts nothing");
+    assert!(
+        rt.state.regions.chat.draft.text.contains('\n'),
+        "Enter makes a line: {:?}",
+        rt.state.regions.chat.draft.text
+    );
+    rt.state.regions.chat.draft = TextEdit::new("Is the build green?");
+    rt.frame(0.0);
+    ctrl_enter(&mut rt);
+    // In flight: the draft is the user's until the deck takes it, and a second send sends nothing more.
+    assert!(rt.state.regions.chat.sending(), "Ctrl+Enter posts");
     assert_eq!(rt.state.regions.chat.draft.text, "Is the build green?");
-    press(&mut rt, Key::Enter);
+    ctrl_enter(&mut rt);
     settle(&mut rt);
 
     assert_eq!(rt.state.regions.chat.draft.text, "");
@@ -115,9 +141,22 @@ fn enter_posts_one_reply_to_the_chat_and_the_draft_empties_once_taken() {
     // A blank draft is no message.
     rt.state.regions.chat.draft = TextEdit::new("   ");
     rt.frame(0.0);
-    press(&mut rt, Key::Enter);
+    ctrl_enter(&mut rt);
     assert!(!rt.state.regions.chat.sending());
     assert_eq!(replies(&deck, &id).len(), 1);
+}
+
+/// Spec 13: Send's hover names the chord, as Reply's does.
+#[test]
+fn sends_hover_says_ctrl_enter() {
+    let mut rt = seeded(json!({ "id": "itm_000000000001", "messages": [] }));
+    rt.frame(0.0);
+    let send = rt
+        .elements()
+        .into_iter()
+        .find(|e| e.key.as_deref() == Some("chat-send"))
+        .expect("the Send button is drawn");
+    assert_eq!(send.help.as_deref(), Some("Send (Ctrl+Enter)"));
 }
 
 #[test]
@@ -172,7 +211,7 @@ fn a_send_the_deck_does_not_take_keeps_the_draft_and_says_why() {
     rt.state.regions.chat.draft = TextEdit::new("hello?");
     rt.frame(0.0);
     press(&mut rt, Key::Tab);
-    press(&mut rt, Key::Enter);
+    ctrl_enter(&mut rt);
     settle(&mut rt);
 
     assert_eq!(rt.state.regions.chat.draft.text, "hello?");
@@ -190,6 +229,18 @@ fn a_send_the_deck_does_not_take_keeps_the_draft_and_says_why() {
         "the refusal is drawn: {texts:?}"
     );
     assert!(replies(&deck, &id).is_empty());
+
+    // The keys still held: a repeat does not post the kept draft again.
+    rt.repeat_key(KeyEvent {
+        key: Key::Enter,
+        mods: Mods {
+            ctrl: true,
+            cmd: true,
+            ..Mods::default()
+        },
+    });
+    rt.frame(0.0);
+    assert!(!rt.state.regions.chat.sending(), "a repeat posts nothing");
 }
 
 /// A window on a seeded chat view: no deck, no scratch daemon.
@@ -356,4 +407,82 @@ fn a_new_message_follows_the_reader_at_the_bottom_and_leaves_one_scrolled_up_in_
     assert_eq!(span(&rt, &marker), before, "scrolled up, the offset stays");
     assert!(!shown(&rt, "chat-31"));
     assert!(!rt.state.regions.chat.at_bottom);
+}
+
+/// rune-read-receipts S1 (spec 4): a delivered reply in the chat draws its receipt under itself, as in a thread.
+#[test]
+fn a_delivered_reply_in_the_chat_draws_seen_by_under_it() {
+    let chat = json!({
+        "id": "itm_000000000001",
+        "messages": [
+            { "by": "you", "at": "2026-11-21T11:23:00Z", "text": "Taken.",
+              "seen": { "by": ["pilot"], "at": "2026-11-21T11:24:00Z" } },
+            { "by": "you", "at": "2026-11-21T11:27:00Z", "text": "Not yet." }
+        ],
+        "threads": []
+    });
+    let mut view = View::default();
+    view.regions.insert("chat".into(), chat);
+    let mut rt = Runtime::new(
+        State {
+            view,
+            ..State::default()
+        },
+        chat_only,
+        (1280.0, 800.0),
+        Env::new(true, 1.0),
+    );
+    rt.frame(0.0);
+    let seen: Vec<String> = rt
+        .elements()
+        .into_iter()
+        .filter_map(|e| e.text)
+        .filter(|t| t.starts_with("Seen by"))
+        // The age moves with the clock; the receipt's words and its "T+" are what is pinned.
+        .map(|t| t.find("T+").map_or(t.clone(), |i| t[..i + 2].to_string()))
+        .collect();
+    assert_eq!(seen, vec!["Seen by pilot · T+"]);
+    // The bylines read the age too, never the raw stamp.
+    let bylines = rt
+        .elements()
+        .into_iter()
+        .filter_map(|e| e.text)
+        .filter(|t| t.starts_with("you · T+"))
+        .count();
+    assert_eq!(bylines, 2, "both chat bylines read T+");
+}
+
+/// rune-read-receipts spec 11/12 (QA-F2): a message typed over two lines draws on two lines in the
+/// chat, as posted; the pilot's markdown keeps its soft break.
+#[test]
+fn a_user_message_in_the_chat_draws_its_line_breaks() {
+    let chat = json!({
+        "id": "itm_000000000001",
+        "messages": [
+            { "by": "you", "at": "2026-11-21T11:23:00Z", "text": "line1\nline2" },
+            { "by": "pilot", "at": "2026-11-21T11:24:00Z", "text": "wrapped\nprose" }
+        ],
+        "threads": []
+    });
+    let mut view = View::default();
+    view.regions.insert("chat".into(), chat);
+    let mut rt = Runtime::new(
+        State {
+            view,
+            ..State::default()
+        },
+        chat_only,
+        (1280.0, 800.0),
+        Env::new(true, 1.0),
+    );
+    rt.frame(0.0);
+    let drawn: Vec<String> = rt.elements().into_iter().filter_map(|e| e.text).collect();
+    assert!(
+        drawn.iter().any(|t| t == "line1\nline2"),
+        "the user's two lines: {drawn:?}"
+    );
+    assert!(
+        drawn.iter().any(|t| t == "wrapped prose"),
+        "the pilot's soft break: {drawn:?}"
+    );
 }
