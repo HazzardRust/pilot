@@ -8,6 +8,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { pilotProse } from './lib/pilot-prose.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const read = (file) => fs.readFileSync(path.join(ROOT, file), 'utf8');
@@ -29,7 +30,7 @@ test('the architect never claims finished', () => {
 });
 
 test('the pilot does not write brief.md', () => {
-  const pilot = read('agents/pilot.md');
+  const pilot = pilotProse();
   // lint: the two planning steps exist as headings, and the pilot does not claim the architect's brief
   section(pilot, '### 3. Grilling, with the user', 'agents/pilot.md');
   section(pilot, '### 2. Research and the architecture artefact, AFK', 'agents/pilot.md');

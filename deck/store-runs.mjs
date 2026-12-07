@@ -39,6 +39,7 @@ import {
   withHumanStep, withTestRuns,
 } from './runs.mjs';
 import { neverGranted } from './recut.mjs';
+import { gateTimesOf } from './run-times.mjs';
 import { SliceRefusal, mergeSliceTable } from './status.mjs';
 import {
   DeckRefusal,
@@ -657,8 +658,12 @@ function upsertRecord(deck, run, table, fields, name) {
   const records = recordsOf(deck);
   const mine = recordOf(run, fields.slug);
   const previous = records.find(mine)?.record ?? {};
+  // A press or post made before the record named its ticket is still its gate time (smaller-start-prompt S15).
+  const gates = gateTimesOf(deck.items, fields.ticket ?? previous.ticket);
   const record = withTestRuns(nextRecord(previous, {
     ...fields,
+    gate1At: previous.gate1At ?? gates.gate1At,
+    gate2At: previous.gate2At ?? gates.gate2At,
     feature: name ?? previous.feature,
     slices: table,
     updatedAt: new Date().toISOString(),

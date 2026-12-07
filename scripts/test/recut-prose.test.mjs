@@ -8,14 +8,15 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { measure, pinned, pinsOf } from '../measure-prompt.mjs';
+import { pilotProse } from './lib/pilot-prose.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 
 /** Normalised to one line: git checks these out with CRLF on Windows. */
-const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8').replace(/\s+/g, ' ');
+const read = (rel) => (rel === 'agents/pilot.md' ? pilotProse() : fs.readFileSync(path.join(ROOT, rel), 'utf8')).replace(/\s+/g, ' ');
 
 /** The paragraphs of a definition, each on one line. */
-const paragraphs = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8').split(/\r?\n\s*\r?\n/).map((p) => p.replace(/\s+/g, ' '));
+const paragraphs = (rel) => (rel === 'agents/pilot.md' ? pilotProse() : fs.readFileSync(path.join(ROOT, rel), 'utf8')).split(/\r?\n\s*\r?\n/).map((p) => p.replace(/\s+/g, ' '));
 
 test("the pilot's yield drains", () => {
   const yieldPara = paragraphs('agents/pilot.md').find((p) => p.startsWith('**Yield**'));
@@ -33,7 +34,7 @@ test('the pilot decides on drift', () => {
   assert.match(drift, /deck_ticket replan/, 'then a replan, with no press');
   assert.match(drift, /deck_ticket recut/, 'a refused replan is a re-cut');
   assert.match(drift, /pilot-architect/, 'handed to the architect');
-  assert.doesNotMatch(read('agents/pilot.md'), /Re-cut by this landing/, 'the old sweep line is read nowhere');
+  assert.doesNotMatch(pilotProse().replace(/\s+/g, ' '), /Re-cut by this landing/, 'the old sweep line is read nowhere');
 });
 
 test('the co-pilot merges first', () => {

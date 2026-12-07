@@ -9,12 +9,13 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
 import { flat, read } from './lib/area-file.mjs';
+import { pilotProse } from './lib/pilot-prose.mjs';
 
 const grilling = read('skills/grilling/SKILL.md');
 
 /** pilot.md from `### 3. Grilling` up to the next heading of level 2 or 3. */
 const section3 = (() => {
-  const source = read('agents/pilot.md');
+  const source = pilotProse();
   const start = source.search(/^### 3\. Grilling/m);
   assert.ok(start >= 0, 'agents/pilot.md has no "### 3. Grilling" section');
   const rest = source.slice(start).split('\n').slice(1).join('\n');
