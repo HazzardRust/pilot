@@ -9,13 +9,13 @@
   "slices": [
     {
       "slice": "S1",
-      "state": "pushed 79473d6",
+      "state": "integrated",
       "branch": "slice/bypass-opt-in-s1",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-bypass-opt-in-s1"
     },
     {
       "slice": "S2",
-      "state": "pushed 442bfcc",
+      "state": "pushed 3a1623c",
       "after": [
         "S1"
       ],
@@ -29,8 +29,8 @@
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-bypass-opt-in-s3"
     }
   ],
-  "next": "S1 re-pinned at 79473d6 (SPAWN 13301, GIT 11833); integrating S1, then S2 (likely needs its own re-pin), then evidence, fundamentalist.",
-  "updatedAt": "2026-12-07T22:00:42.559Z",
+  "next": "S2 re-pinned at 3a1623c (SPAWN 13331, GIT 11863); integrating S2; then evidence, fundamentalist, fix round, QA.",
+  "updatedAt": "2026-12-07T22:26:50.855Z",
   "friction": [
     {
       "kind": "drain",
@@ -176,6 +176,16 @@
       "agent": "pilot-implementer",
       "what": "integrate's spawn census red on S1's own git spawns (+41) not named in the slice; cost a fix round",
       "evidence": "spawns 13287 vs 13253, git 11824 vs 11786"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "full npm test ~10 min with no single end marker; six 2-min waits",
+      "evidence": "S2 fix report"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "python absent in Git Bash; first edit attempt via python heredoc fell through to node",
+      "evidence": "S2 fix report"
     }
   ],
   "trailers": {
@@ -193,7 +203,7 @@
       ]
     },
     "S2": {
-      "at": "442bfcc72673ffae19f468424a0a4c2c4c61532e",
+      "at": "3a1623c907348f3ec5ee62923ee6f2b5b591cee5",
       "lines": [
         "Reviewed-by: pilot:typescript-reviewer: APPROVE",
         "Reviewed-by: pilot:security-reviewer: APPROVE",
@@ -311,6 +321,15 @@
       "exit": 0,
       "minutes": 3.56,
       "at": "2026-12-07T21:49:37.492Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/bypass-opt-in",
+      "sha": "ddeaf4e44521f70ec2cfe544018dba8eaec722a8",
+      "scope": "full suite: scripts/gate.mjs changed",
+      "exit": 0,
+      "minutes": 11.09,
+      "at": "2026-12-07T22:11:54.764Z"
     }
   ]
 }
