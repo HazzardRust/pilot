@@ -86,7 +86,7 @@ test('`pilot bypass on` run with piped stdio and no CLAUDECODE reads no terminal
   assert.equal(fs.existsSync(theFile(home)), false);
 });
 
-test('a user at a terminal opts in:`on` printed, exit 0, the repo bypassed', (t) => {
+test('a user at a terminal opts in: `on` printed, exit 0, the repo bypassed', (t) => {
   const home = aTemp(t, 'pilot-bypass-home-');
   const repo = aRepo(t);
 
