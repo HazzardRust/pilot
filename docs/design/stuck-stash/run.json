@@ -15,7 +15,7 @@
     },
     {
       "slice": "S2",
-      "state": "pushed ebdedd9",
+      "state": "integrated, checks green at 6179684",
       "after": [
         "S1"
       ],
@@ -24,7 +24,7 @@
     },
     {
       "slice": "S3",
-      "state": "pushed 2594fe0",
+      "state": "pushed 0ded540",
       "after": [
         "S2"
       ],
@@ -33,7 +33,7 @@
     },
     {
       "slice": "S4",
-      "state": "integrated",
+      "state": "integrated, checks green at 6179684",
       "branch": "slice/stuck-stash-s4",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-stuck-stash-s4"
     },
@@ -64,8 +64,8 @@
       "fixed": "4fd36195"
     }
   ],
-  "next": "co-pilot: S4 integrated at cbd574a7, checks running; S2 (ebdedd9) integrating; S3 rebase after.",
-  "updatedAt": "2026-12-07T16:05:03.462Z",
+  "next": "co-pilot: integrating S3 (0ded540); then evidence, fundamentalist and QA.",
+  "updatedAt": "2026-12-07T16:55:00.112Z",
   "friction": [
     {
       "kind": "drain",
@@ -164,6 +164,17 @@
       "what": "S4 integrate full suite red only on the known flake `the cap holds` (60 s timeout under load); 3 of 4 integrates so far lost ~20 min each to it",
       "evidence": "NOT integrated slice/stuck-stash-s4: 6098 pass, 0 fail; failing: the cap holds; log ~/.claude/pilot/logs/20261207T153518642Z-slice-stuck-stash-s4.log",
       "size": 20
+    },
+    {
+      "agent": "pilot:pilot-co-pilot",
+      "what": "pilot checks reads a concurrency-cancelled job (superseded by the next integrate's push) as red",
+      "evidence": "checks red at cbd574a: gate (windows-latest); run 47861900658 windows job conclusion cancelled"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "S3's pilot.md line names a stage by a bare colour ('if yellow'); the slice selection did not run scripts/test/three-lanes-wording.test.mjs, so it surfaced only at integrate (~25 min)",
+      "evidence": "NOT integrated slice/stuck-stash-s3: 6109 pass, 1 fail; failing: no stage is called by a colour alone in the prose; actual ['yellow']",
+      "size": 25
     }
   ],
   "trailers": {
@@ -188,14 +199,14 @@
       ]
     },
     "S3": {
-      "at": "2594fe09b65f4e93932336b834d2496b44edb004",
+      "at": "0ded540b857c88ab618d7a9ab9fa3bd234495136",
       "lines": [
         "Reviewed-by: pilot:typescript-reviewer: approve",
         "Reviewed-by: pilot:security-reviewer: approve",
         "Evidence: B1 test: stash.test.mjs \"a stuck red ticket stashes\" was red before (import failed: stash.mjs had no export stashTicket) and is green after. paused.resume='red', live gone, question open with no resolution, one deck \"Stashed <id>:\" line, nextTicketOf red names the next ticket. \"a red ticket 19 minutes in is not stashed\": stashesDue is empty and stashTicket refuses.",
         "Evidence: B2 test: \"a stuck green ticket stashes\" was red before (same import failure) and is green after. stashesDue names only the live green ticket's 21-min walkthrough as {kind:'stash'}, never the landing one or the paused one. \"a stashed green ticket resumes green\" goes through the store and is green.",
         "Evidence: B3 test: \"a stashed red ticket resumes red\" was red before (same import failure) and is green after. After addReply the ticket is red, first in the red queue, paused gone, last line \"Resumed <id>: … head of red\".",
-        "Evidence: B4 read: agents/pilot.md:172-173 \"**Stash**: on `Stashed <id>`, the deck has freed its lane and its architect or QA keeps waiting: take that lane's next ticket. / On `Resumed <id>`, it heads its stage: take it when its lane frees, or `deck_ticket co-pilot` it if yellow.\""
+        "Evidence: B4 read: agents/pilot.md:172-173 \"**Stash**: on `Stashed <id>`, the deck has freed its lane and its architect or QA keeps waiting: take that lane's next ticket. / On `Resumed <id>`, it heads its stage: take it when its lane frees, or `deck_ticket co-pilot` it if it is implementing.\""
       ]
     },
     "S4": {
@@ -369,6 +380,42 @@
       "exit": 0,
       "minutes": 12.93,
       "at": "2026-12-07T16:04:31.126Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/stuck-stash",
+      "sha": "cbd574a7844a2e1f983b198abc1147f569e8ef9d",
+      "scope": "full suite: selection is 40330 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 13.82,
+      "at": "2026-12-07T16:19:05.863Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/stuck-stash-s3",
+      "sha": "5e89a35c757e21f193dbeff25307b973e4ab003a",
+      "scope": "selected 260 of 772 test files since 6179684; deferred: selection is 53399 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 1.75,
+      "at": "2026-12-07T16:21:34.915Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/stuck-stash",
+      "sha": "61796847724ce64d126819e3ecbe3b0a03c41d8f",
+      "scope": "full suite: selection is 51015 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 10.79,
+      "at": "2026-12-07T16:51:16.655Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/stuck-stash-s3",
+      "sha": "0ded540b857c88ab618d7a9ab9fa3bd234495136",
+      "scope": "selected 260 of 772 test files since 6179684; deferred: selection is 53399 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 1.68,
+      "at": "2026-12-07T16:53:53.561Z"
     }
   ]
 }
