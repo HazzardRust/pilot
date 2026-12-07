@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { pilotProse } from './lib/pilot-prose.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 
@@ -36,7 +37,7 @@ const implementerOpening = () => {
 };
 
 test('step 4 and the implementer opening do not paste a slice verbatim', () => {
-  const skill = read('agents/pilot.md');
+  const skill = pilotProse();
   const step4 = skillStep(skill, 4, 5);
   // lint: step 4 and the implementer's opening do not say "verbatim"
   assert.doesNotMatch(step4, /verbatim/, 'step 4 must not say "verbatim"');
@@ -47,7 +48,7 @@ test('step 4 and the implementer opening do not paste a slice verbatim', () => {
 
 test('the crew reads slice files, not pasted sections', () => {
   // lint: no "slice section" wording in the crew files that read slice files
-  const skill = read('agents/pilot.md');
+  const skill = pilotProse();
   const step7 = norm(skillStep(skill, 7, 8));
   assert.doesNotMatch(step7, /slice sections?/i, 'step 7 must not say "slice section"');
 

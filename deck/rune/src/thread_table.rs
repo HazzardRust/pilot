@@ -28,6 +28,26 @@ fn is_br(html: &str) -> bool {
     matches!(tag.as_str(), "<br>" | "<br/>")
 }
 
+/// `source` with each soft break made a hard one, so text the user typed over several lines draws
+/// on them as it was posted (rune-read-receipts QA-F2); rune-kit draws a soft break as a space.
+pub fn typed_breaks(source: &str) -> String {
+    if !source.contains('\n') {
+        return source.to_string();
+    }
+    let mut out = String::with_capacity(source.len() + 8);
+    let mut from = 0;
+    for (event, range) in parse(source) {
+        if matches!(event, Event::SoftBreak) {
+            // A backslash ending a line is CommonMark's hard break.
+            out.push_str(&source[from..range.start]);
+            out.push('\\');
+            from = range.start;
+        }
+    }
+    out.push_str(&source[from..]);
+    out
+}
+
 /// `source` with each `<br>` inside a table cell turned into a line separator; the rest as written.
 pub fn draws_breaks(source: &str) -> String {
     // Drawn every view build: a body without `<br` pays one scan, no parse and no lowered copy.

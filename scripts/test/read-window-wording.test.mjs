@@ -7,9 +7,10 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
 import { read, sectionOf, flat } from './lib/area-file.mjs';
+import { pilotProse } from './lib/pilot-prose.mjs';
 
 test("the pilot's Yellow no longer orders one stage before the other", () => {
-  const yellow = flat(sectionOf(read('agents/pilot.md'), 'Yellow'));
+  const yellow = flat(sectionOf(pilotProse(), 'Yellow'));
   // lint: Yellow carries no cross-stage ordering (three-lanes S10)
   assert.doesNotMatch(yellow, /red then green|green then red/, 'Yellow still orders one stage before the other');
 });

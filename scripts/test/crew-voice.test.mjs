@@ -7,6 +7,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
 import { flat, read, sectionOf } from './lib/area-file.mjs';
+import { pilotProse } from './lib/pilot-prose.mjs';
 
 const DEFINITIONS = [
   'pilot',
@@ -42,7 +43,7 @@ test('no crew definition phrases the rule as brevity or less thinking', () => {
 });
 
 test("the pilot's question body asks for no evidence", () => {
-  const source = read('agents/pilot.md');
+  const source = pilotProse();
   const start = source.indexOf('\n### 3. Grilling');
   assert.notEqual(start, -1, 'agents/pilot.md has no "### 3. Grilling" step');
   const step = flat(source.slice(start, source.indexOf('\n### ', start + 1)));

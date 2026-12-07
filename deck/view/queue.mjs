@@ -1,11 +1,12 @@
 /** The queue region (S7, L2): the page's cards and state lines, every string from the page's renderers (spec 11). */
 import { accentOf, coPilotStateOf, isOpen, lastSaidAt, livePhaseOf, threadState } from '../items.mjs';
 import { pilotStateOf } from '../pilot-state.mjs';
-import { queueOf, shownOf } from '../status.mjs';
+import { foldedOf, queueOf, shownOf } from '../status.mjs';
 import { landingFor, tabFor, tabsOf } from '../tabs.mjs';
 import {
   BLOCKING_BADGE, PREVIEW_CHARS, PREVIEW_LINES, STATE_BUCKETS, hrefFor, renderCardDone, renderKind,
 } from '../ui/render-cards.mjs';
+import { foldSummary } from '../ui/render-pages.mjs';
 import { renderByline, renderCardClose } from '../ui/render-parts.mjs';
 import { ENDED_NOTE } from '../ui/render-rail.mjs';
 import { tabCode } from '../ui/render-strip.mjs';
@@ -19,7 +20,7 @@ const unescape = (text) => text.replace(/&(amp|lt|gt|quot|#39|#x27);/g, (_, name
 const plain = (html) => unescape(html.replace(/<[^>]*>/g, '')).trim();
 
 /** The `choice` options the card's `/reply` form offers: the reply box's own, each confirming one with its words. */
-const cardOptions = (item) => optionsOf(item).map(({ label, confirm }) => (confirm ? { label, confirm, ...confirmWords(item, label) } : { label, confirm }));
+const cardOptions = (item) => optionsOf(item).map(({ label, confirm, recommended }) => (confirm ? { label, confirm, recommended, ...confirmWords(item, label) } : { label, confirm, recommended }));
 
 /** The body as the card's preview cuts it (D6): six lines or 400 characters, kept as markdown (L8). */
 function excerptOf(body) {
@@ -70,13 +71,16 @@ const phaseRank = (tab, items) => {
 export function queueView(reads, query = {}, now = Date.now()) {
   const { run = null, all = false, screen = 'home' } = query;
   // The queue is the home page's: the thread page and `/items` draw none of its cards or lines.
-  if (screen !== 'home') return { cards: [], stateLines: [] };
+  if (screen !== 'home') return { cards: [], folded: [], stateLines: [] };
   const { items } = reads;
   const tabs = tabsOf(reads.runs, items, reads.numbers, reads.agents, reads.added, reads.lanes);
   const tab = run === null ? landingFor(tabs) : tabFor(tabs, run);
   const back = hrefFor(tab, all);
-  const cards = shownOf(tab ? tab.open : queueOf(items), items)
-    .map((item) => cardOf(item, { items, lanes: reads.lanes, tab: tab ? null : tabFor(tabs, item.repo), back, all }));
+  const scoped = tab ? tab.open : queueOf(items);
+  const toCard = (item) => cardOf(item, { items, lanes: reads.lanes, tab: tab ? null : tabFor(tabs, item.repo), back, all });
+  const cards = shownOf(scoped, items).map(toCard);
+  // The fold under the cards, as the HTML home draws it (ADR 0204; rune-read-receipts spec 14, L7).
+  const folded = foldedOf(scoped, items).map(toCard);
   const line = (each, name) => {
     const { state, ticket, since } = pilotStateOf(each, items, reads.held, now);
     return { state, ...(name ? { name } : {}), ...(ticket ? { ticket } : {}), ...(since ? { since } : {}) };
@@ -88,7 +92,8 @@ export function queueView(reads, query = {}, now = Date.now()) {
         .sort((a, b) => a.rank - b.rank || a.i - b.i)
         .map(({ each }) => line(each, each.name));
   const ended = tab?.ended && (tab.runs.length || !tab.added) ? plain(ENDED_NOTE) : undefined;
-  return { ...(ended ? { ended } : {}), cards, stateLines };
+  const summary = folded.length ? { foldSummary: foldSummary(folded.length) } : {};
+  return { ...(ended ? { ended } : {}), cards, folded, ...summary, stateLines };
 }
 
 export default ({ reads, query }) => queueView(reads, query);

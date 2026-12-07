@@ -8,12 +8,13 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { pilotProse } from './lib/pilot-prose.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 
 /** The Yellow section of agents/pilot.md, up to the next level-2 heading, on one line. */
 function sub() {
-  const source = fs.readFileSync(path.join(ROOT, 'agents', 'pilot.md'), 'utf8').replace(/\r\n/g, '\n');
+  const source = pilotProse();
   const marker = '\n## Yellow\n';
   const start = source.indexOf(marker);
   assert.notEqual(start, -1, 'agents/pilot.md has no "## Yellow" heading');

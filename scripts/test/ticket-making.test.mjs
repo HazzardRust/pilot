@@ -11,6 +11,7 @@ import { fileURLToPath } from 'node:url';
 import { checkReferences, pluginRootPaths } from '../check-references.mjs';
 import { TICKET_MAKING_TITLE } from '../../deck/ui/render.mjs';
 import { frontmatterOf } from './lib/area-file.mjs';
+import { pilotProse } from './lib/pilot-prose.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const SKILL_REL = 'skills/ticket-making/SKILL.md';
@@ -120,7 +121,7 @@ test('the proposal table keeps its header row', () => {
 });
 
 test('agents/pilot.md keeps its ticket-making row', () => {
-  const row = read('agents/pilot.md').split('\n').find((line) => line.startsWith('| `ticket-making` |'));
+  const row = pilotProse().split('\n').find((line) => line.startsWith('| `ticket-making` |'));
 
   assert.ok(row, 'the methodology skills table has a ticket-making row'); // lint: the row exists
   assert.ok(row.includes(`\`${TICKET_MAKING_TITLE}\``), `the row names the ${TICKET_MAKING_TITLE} title`); // lint: the row names the deck's title

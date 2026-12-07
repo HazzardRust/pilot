@@ -8,8 +8,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
 import { flat, read } from './lib/area-file.mjs';
+import { pilotProse } from './lib/pilot-prose.mjs';
 
-const PILOT = read('agents/pilot.md');
+const PILOT = pilotProse();
 
 function paragraphStarting(marker) {
   const para = PILOT.split(/\n\s*\n/).find((p) => p.includes(marker));
