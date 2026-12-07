@@ -59,6 +59,8 @@ function step(row) {
     }
     // A `deck started` row's code directory, which a deep install path can take past 100 characters.
     if (typeof row.root === 'string' && row.root.length <= 1000) kept.root = row.root;
+    // A hand-off's token figure (handoff-rate L4): a count, never text, so only a bounded integer.
+    if (Number.isSafeInteger(row.tokens) && row.tokens >= 0 && row.tokens <= 10000000) kept.tokens = row.tokens;
     append(traceFile(), JSON.stringify(kept));
   } catch (err) { /* a trace that cannot be written costs nothing */ }
 }

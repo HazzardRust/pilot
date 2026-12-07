@@ -70,6 +70,18 @@ test('a field that is not a string is dropped, and a bad row never throws', func
   assert.strictEqual(rows.length, 1, 'a row with no step is not written');
 });
 
+test('a numeric tokens survives the trace writer, a forged one does not', function (t) {
+  scratchHome(t);
+  step({ step: 'posted', kind: 'handoff', item: 'itm_4', tokens: 231000 });
+  step({ step: 'posted', kind: 'handoff', item: 'itm_0', tokens: 0 });
+  for (const forged of ['231000', -1, 1e12, 1.5, 10000001, NaN]) step({ step: 'posted', kind: 'handoff', item: 'itm_5', tokens: forged });
+  const rows = rowsIn(traceFile());
+  assert.strictEqual(rows[0].tokens, 231000);
+  assert.strictEqual(rows[1].tokens, 0, 'the lower bound is kept');
+  assert.strictEqual(rows.length, 8);
+  for (const row of rows.slice(2)) assert.ok(!('tokens' in row), 'a forged tokens is dropped: ' + JSON.stringify(row));
+});
+
 test('a scratch deck traces into its own directory', function (t) {
   const home = scratchHome(t);
   const deckDir = path.join(home, 'scratch-deck');

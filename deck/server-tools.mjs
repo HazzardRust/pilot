@@ -14,6 +14,7 @@ import { cleanOnPilot, cleanRefusal } from './gate2-base.mjs';
 import { checksRefusal } from './gate2-checks.mjs';
 import { startLanding } from './landing.mjs';
 import { LAND_AGAIN, LANDING_KINDS } from './landing-replies.mjs';
+import { postedStep } from './posted-step.mjs';
 import { startPrWrite } from './pr-writes.mjs';
 import { pruneStageOf, startRunPrune } from './run-prune.mjs';
 import {
@@ -349,8 +350,8 @@ export function callTool(name, args, deps = {}) {
       const unchecked = checksRefusal(args.repo, args.sha, args.checks);
       if (unchecked !== null) throw new DeckRefusal(unchecked);
     }
-    // Neither the run nor a `subdeck` argument is stored on the item: a caller stamps nothing.
-    const { run: _run, subdeck: _subdeck, ...fields } = args ?? {};
+    // Neither the run, a `subdeck` nor the guard's `tokens` argument is stored on the item: a caller stamps nothing.
+    const { run: _run, subdeck: _subdeck, tokens, ...fields } = args ?? {};
     // Whether this post is the concluding move is read off the ticket's state either side of it (yellow-never-idle spec 2).
     const stateOfNamed = () => {
       const named = listItems().find((each) => each.id === fields.ticket && each.kind === KIND_TICKET);
@@ -359,8 +360,8 @@ export function callTool(name, args, deps = {}) {
     const before = fields.kind === KIND_WALKTHROUGH || fields.kind === KIND_GATE2 ? stateOfNamed() : undefined;
     // The lander's bodiless report is filled from the run record (lander S15).
     const item = postFilled(fields);
-    // The deck sees a hand-off posted, so the deck writes its trace row (crew-handoff-trace L1): ids only, spec 7.
-    if (item.kind === KIND_HANDOFF || item.kind === KIND_CREW_HANDOFF) step({ step: 'posted', kind: item.kind, item: item.id, ticket: item.ticket });
+    // The deck sees a hand-off posted, so the deck writes its trace row (crew-handoff-trace L1), with its token figure (handoff-rate L4).
+    postedStep(item, { tokens });
     const concluded = before === 'yellow' && stateOfNamed() === 'green' ? ` ${item.ticket} is now green (concluding); the yellow lane is free.` : '';
     // A gate1 opens the feature PR, by a deck write the poster never waits on (spec 2, L1).
     if (item.kind === KIND_GATE1) prWrite(item.ticket, item.repo);
