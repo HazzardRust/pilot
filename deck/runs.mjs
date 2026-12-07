@@ -27,6 +27,7 @@ import { isPilotName } from '../scripts/pilot-branch.mjs';
 import { testRunsFor } from '../scripts/test-ledger.mjs';
 import { MAX_SLICE_TRAILERS, trailerRefusal } from '../scripts/trailers.mjs';
 import { MAX_HUMAN_STEPS, MAX_HUMAN_STEP_CHARS, MAX_REPORT_CHARS, isOneLine } from './items-bounds.mjs';
+import { TimesRefusal, agentRows, agentTimes } from './run-times.mjs';
 import { MAX_STATE_CHARS } from './status.mjs';
 import { MAX_FEATURE_CHARS, MAX_FINDINGS, MAX_SLUG_CHARS } from './tools.mjs';
 
@@ -53,6 +54,15 @@ export class RunRefusal extends Error {
   constructor(message) {
     super(message);
     this.name = 'RunRefusal';
+  }
+}
+
+/** `fn()`, its times refusal answered as the record's own, so the store rewraps it the same way. */
+function asRunRefusal(fn) {
+  try {
+    return fn();
+  } catch (err) {
+    throw err instanceof TimesRefusal ? new RunRefusal(err.message) : err;
   }
 }
 
@@ -245,7 +255,7 @@ export function freshRuns(runs) {
  * neither the run.json mirror nor the session-start hook carries it. `principles` is last,
  * and its `report` likewise rides neither (fundamentalist-evidence L5).
  */
-const RECORD_ORDER = ['slug', 'feature', 'ticket', 'branch', 'base', 'worktree', 'qa', 'artefact', 'slices', 'findings', 'humanSteps', 'report', 'next', 'finished', 'finishedAt', 'updatedAt', 'friction', 'trailers', 'qaComment', 'principles'];
+const RECORD_ORDER = ['slug', 'feature', 'ticket', 'branch', 'base', 'worktree', 'qa', 'artefact', 'slices', 'findings', 'humanSteps', 'report', 'next', 'finished', 'finishedAt', 'updatedAt', 'friction', 'trailers', 'qaComment', 'principles', 'gate1At', 'gate2At', 'agents'];
 
 /** The one spelling of a clean finish: the only `finished` that chains the next ticket (L3). */
 export const FINISHED_CLEAN = 'closing report posted';
@@ -543,11 +553,11 @@ export function recordTicket(record) {
  * names no slug and so writes no record. Only the fields the call sent come back:
  * the store keeps the rest from the record it already holds.
  */
-export function recordFields({ slug, ticket, branch, base, worktree, qa, artefact, findings, principles: pass, friction, trailers, report, next, finished }) {
+export function recordFields({ slug, ticket, branch, base, worktree, qa, artefact, findings, principles: pass, friction, trailers, report, next, finished, agents }) {
   if (slug === undefined) {
     // A record field with no slug has no record to go in; dropping it quietly would
     // lose the pilot's next move, so it is refused like every other bad cell.
-    const sent = Object.entries({ ticket, branch, base, worktree, qa, artefact, findings, principles: pass, friction, trailers, report, next, finished }).find(([, v]) => v !== undefined);
+    const sent = Object.entries({ ticket, branch, base, worktree, qa, artefact, findings, principles: pass, friction, trailers, report, next, finished, agents }).find(([, v]) => v !== undefined);
     if (sent) throw new RunRefusal(`${sent[0]} belongs to the run record; send slug with it`);
     return null;
   }
@@ -589,6 +599,8 @@ export function recordFields({ slug, ticket, branch, base, worktree, qa, artefac
   if (trailers !== undefined) fields.trailers = trailerMap('trailers', trailers);
   if (report?.friction !== undefined) throw new RunRefusal("report.friction is derived from the record's friction rows");
   if (report !== undefined) fields.report = reportObject('report', report, REPORT);
+  // A call's agent rows, checked here and laid over the record's by agent and slice in `nextRecord` (S8).
+  if (agents !== undefined) fields.agents = asRunRefusal(() => agentRows(agents));
   return fields;
 }
 
@@ -625,6 +637,7 @@ export function nextRecord(previous, given) {
     merged.friction = [...(Array.isArray(previous.friction) ? previous.friction : []), ...given.friction].slice(-MAX_FRICTION);
   }
   if (given.trailers !== undefined) merged.trailers = nextTrailers(previous.trailers, given.trailers);
+  if (given.agents !== undefined) merged.agents = asRunRefusal(() => agentTimes(previous, given.agents)).agents;
   if (given.finished === FINISHED_CLEAN) assertCleanFinish(merged);
   // A finished record's report ranks every session's rows (spec 23); the caller never sends them.
   if (merged.finished !== undefined && merged.report !== undefined) merged.report = { ...merged.report, friction: rankFriction(merged.friction) };

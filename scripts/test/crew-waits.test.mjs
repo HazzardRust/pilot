@@ -8,6 +8,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { pilotProse } from './lib/pilot-prose.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
@@ -48,7 +49,7 @@ const section = (source, heading) => {
 
 test('pilot.md step 9: the landing flips the PR and QA tears down on the press', () => {
   // crew-waits spec 1, L10; gate-no-stall L6: `pilot land` is the only ready press, never the pilot's.
-  const step9 = section(read('agents/pilot.md'), '### 9. Gate 2 and ready');
+  const step9 = section(pilotProse(), '### 9. Gate 2 and ready');
   // lint: step 9 never has the pilot send QA to tear down or flip the PR
   assert.doesNotMatch(step9, /(send|tells?) (the )?QA\b/,'QA tears down on the press itself (gate2-frees-lane S9)');
   assert.doesNotMatch(step9, /QA[^.]*(flip|gh pr ready)/, 'QA neither flips it nor is told to run the flip');
@@ -60,7 +61,7 @@ test('pilot-qa.md never runs gh pr ready', () => {
 });
 
 test('pilot.md lists no deck_wait', () => {
-  const pilot = read('agents/pilot.md');
+  const pilot = pilotProse();
   // lint: the pilot lists and names no deck_wait (L5)
   assert.doesNotMatch(toolsOf(pilot), /deck_wait/, 'deck_wait is out of the pilot frontmatter (L5)');
   assert.doesNotMatch(pilot, /deck_wait/, 'and its prose names none');

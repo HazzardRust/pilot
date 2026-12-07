@@ -96,7 +96,7 @@
   "cols": {
     "slice_ch": 5.0,
     "state_ch": 12.0,
-    "time_ch": 7.0,
+    "time_ch": 8.0,
     "gap": "s5"
   }
 }

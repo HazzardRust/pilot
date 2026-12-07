@@ -8,6 +8,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { pilotProse } from './lib/pilot-prose.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8').replace(/\r\n/g, '\n');
@@ -15,7 +16,7 @@ const flat = (text) => text.replace(/\s+/g, ' ');
 
 test('the parallel relaxation is not read off a DAG edge', () => {
   // lint: pilot.md carries no "share no DAG edge" wording
-  assert.doesNotMatch(flat(read('agents/pilot.md')), /share no DAG edge/);
+  assert.doesNotMatch(flat(pilotProse()), /share no DAG edge/);
 });
 
 test('the architect does not draw parallelism as a list of parallel slices', () => {
@@ -25,7 +26,7 @@ test('the architect does not draw parallelism as a list of parallel slices', () 
 
 test('pilot.md no longer mirrors delivers', () => {
   // lint: pilot.md carries no `delivers` field mirror
-  assert.doesNotMatch(read('agents/pilot.md'), /`delivers`/);
+  assert.doesNotMatch(pilotProse(), /`delivers`/);
 });
 
 test('ADR 0101 supersedes 0014', () => {
