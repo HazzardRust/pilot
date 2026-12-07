@@ -125,6 +125,37 @@ fn height(rt: &Runtime<State>, key: &str) -> f32 {
 }
 
 #[test]
+fn the_panel_lists_each_handoff_with_its_figure_and_marks_the_early_one() {
+    let _scratch = ScratchPrefs::new("handoff-rate-list");
+    let mut region = rate();
+    region["handoffs"] = json!([
+        { "id": "itm_h0000000001", "kind": "pilot", "at": "2026-12-05T10:00:00.000Z", "outcome": "completed", "ticket": null, "tokens": 231000, "early": false },
+        { "id": "itm_h0000000002", "kind": "pilot", "at": "2026-12-05T09:00:00.000Z", "outcome": "open", "ticket": null, "tokens": 100000, "early": true },
+        { "id": "itm_h0000000003", "kind": "crew", "at": "2026-12-04T09:00:00.000Z", "outcome": null, "ticket": "itm_aaaa00000001", "tokens": null, "early": false },
+    ]);
+    let mut rt = frame(json!({ "handoffRate": region }));
+
+    press(&mut rt, "icon-handoffs");
+
+    for key in [
+        "handoffs-row-itm_h0000000001",
+        "handoffs-row-itm_h0000000002",
+        "handoffs-row-itm_h0000000003",
+    ] {
+        assert!(height(&rt, key) > 0.0, "{key} is a row");
+    }
+    let shown = texts(&rt);
+    for want in ["231,000", "100,000", "–"] {
+        assert!(shown.iter().any(|t| t == want), "no {want:?} in {shown:?}");
+    }
+    assert_eq!(
+        shown.iter().filter(|t| *t == "early").count(),
+        1,
+        "only the row under the mark says early: {shown:?}"
+    );
+}
+
+#[test]
 fn a_bad_handoff_rate_region_draws_no_handoffs() {
     let _scratch = ScratchPrefs::new("handoff-rate-bad");
     let mut rt = frame(json!({ "handoffRate": { "days": "not a list" } }));

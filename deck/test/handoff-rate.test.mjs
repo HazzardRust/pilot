@@ -100,7 +100,8 @@ function writeInto(dir, rows) {
   }
 }
 
-const ALLOWED = new Set(['days', 'totals', 'tickets', 'day', 'ticket', 'crew', 'posted', 'completed', 'failed', 'letgo', 'open']);
+const ALLOWED = new Set(['days', 'totals', 'tickets', 'day', 'ticket', 'crew', 'posted', 'completed', 'failed', 'letgo', 'open',
+  'handoffs', 'id', 'kind', 'at', 'outcome', 'tokens', 'early']);
 
 function everyEntry(value, seen = []) {
   if (Array.isArray(value)) value.forEach((v) => everyEntry(v, seen));
@@ -129,11 +130,11 @@ test('nothing but counts and day strings leaves the reader', () => {
   assert.equal(rate.totals.posted, 1);
   for (const { key, value } of everyEntry(rate)) {
     assert.ok(ALLOWED.has(key), `key ${key} is outside the allow-list`);
-    if (typeof value === 'string') assert.match(value, /^(\d{4}-\d{2}-\d{2}|itm_\w+)$/);
-    else if (typeof value !== 'object') assert.equal(typeof value, 'number');
+    if (typeof value === 'string') assert.match(value, /^(\d{4}-\d{2}-\d{2}(T[\d:.]+Z)?|itm_\w+|pilot|crew|completed|failed|letgo|open)$/);
+    else if (typeof value !== 'object') assert.ok(['number', 'boolean'].includes(typeof value));
   }
   const text = JSON.stringify(rate);
-  for (const secret of [session, root, 'agent-secret', 'itm_one']) assert.ok(!text.includes(secret), `${secret} reached the rate`);
+  for (const secret of [session, root, 'agent-secret'])assert.ok(!text.includes(secret), `${secret} reached the rate`);
 });
 
 test('the reader re-reads only when a file changes', () => {
@@ -158,7 +159,7 @@ test('the region reads the trace of the store the view was read from, and none w
 });
 
 test('no trace file is no hand-offs', () => {
-  assert.deepEqual(handoffRate(scratchDir()), { days: [], totals: { posted: 0, completed: 0, failed: 0, letgo: 0, open: 0 }, tickets: [] });
+  assert.deepEqual(handoffRate(scratchDir()), { days: [], totals: { posted: 0, completed: 0, failed: 0, letgo: 0, open: 0 }, tickets: [], handoffs: [] });
 });
 
 /** A crew hand-off's rows: the `posted` row names the item and its ticket; later rows name the item only. */
@@ -184,4 +185,43 @@ test('a ticket id that is not an item id is dropped', () => {
   const at = '2026-12-05T10:00:00.000Z';
   const rate = rateOf([...crew('itm_c1', 'x y', at), ...crew('itm_c2', 'itm_ok', at)], { dayOf: utcDay });
   assert.deepEqual(rate.tickets, [{ ticket: 'itm_ok', crew: 1 }]);
+});
+
+const posted = (item, at, tokens, kind = 'handoff', ticket) => ({ at, step: 'posted', kind, item, ticket, tokens });
+
+test('a row shows the token figure its posted line holds', () => {
+  const at = '2026-12-05T10:00:00.000Z';
+  const rate = rateOf([
+    posted('itm_with', at, 231000), { at, step: 'resolved', kind: 'handoff', item: 'itm_with' },
+    posted('itm_without', at, undefined),
+    posted('itm_odd', at, 'lots'),
+    posted('itm_crew', at, 5000, 'crew-handoff', 'itm_t'),
+  ], { dayOf: utcDay });
+  const byId = Object.fromEntries(rate.handoffs.map((h) => [h.id, h]));
+  assert.equal(byId.itm_with.tokens, 231000);
+  assert.equal(byId.itm_with.outcome, 'completed');
+  assert.equal(byId.itm_with.kind, 'pilot');
+  assert.equal(byId.itm_without.tokens, null);
+  assert.equal(byId.itm_odd.tokens, null);
+  assert.deepEqual(
+    [byId.itm_crew.kind, byId.itm_crew.outcome, byId.itm_crew.ticket, byId.itm_crew.tokens],
+    ['crew', null, 'itm_t', 5000],
+  );
+});
+
+test('only a figure under the advisory mark is early', () => {
+  const at = '2026-12-05T10:00:00.000Z';
+  const rate = rateOf([posted('itm_a', at, 100000), posted('itm_b', at, 230000), posted('itm_c', at, undefined)], { dayOf: utcDay });
+  const early = Object.fromEntries(rate.handoffs.map((h) => [h.id, h.early]));
+  assert.deepEqual(early, { itm_a: true, itm_b: false, itm_c: false });
+  const custom = rateOf([posted('itm_a', at, 100000)], { dayOf: utcDay, early: () => false });
+  assert.equal(custom.handoffs[0].early, false);
+});
+
+test('the list holds the newest 30 hand-offs, newest first', () => {
+  const rows = Array.from({ length: 35 }, (_, i) => posted(`itm_${i}`, `2026-11-${String(i % 28 + 1).padStart(2, '0')}T${String(i % 24).padStart(2, '0')}:00:00.000Z`, 1000));
+  const { handoffs } = rateOf(rows, { dayOf: utcDay });
+  assert.equal(handoffs.length, 30);
+  const times = handoffs.map((h) => Date.parse(h.at));
+  assert.deepEqual(times, [...times].sort((a, b) => b - a));
 });

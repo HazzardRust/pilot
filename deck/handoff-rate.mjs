@@ -7,6 +7,7 @@
  */
 
 import fs from 'node:fs';
+import { createRequire } from 'node:module';
 import path from 'node:path';
 
 import jsonLines from './archive-kinds/json-lines.mjs';
@@ -14,6 +15,16 @@ import jsonLines from './archive-kinds/json-lines.mjs';
 /** The rotated file first, so a hand-off's first row is read before its later ones. */
 const FILES = ['handoff-trace.jsonl.old', 'handoff-trace.jsonl'];
 const DAYS = 14;
+const HANDOFFS = 30;
+
+// The guard owns the mark (handoff-over-mark L3): asked, never copied into deck/.
+const { marksFor } = createRequire(import.meta.url)('../hooks/context-size-guard.js');
+
+/** A hand-off made under the advisory mark is early (spec 4). */
+const underAdvisory = (tokens) => tokens < marksFor(null).advisory;
+
+/** A posted row's token figure, or null when it holds none a count can be. */
+const tokensOf = (row) => (Number.isSafeInteger(row.tokens) && row.tokens >= 0 ? row.tokens : null);
 
 const pad = (n) => String(n).padStart(2, '0');
 
@@ -37,7 +48,7 @@ const zero = () => ({ posted: 0, completed: 0, failed: 0, letgo: 0, open: 0 });
 const ITEM_ID = /^itm_\w+$/;
 
 /** The rate of `rows` (trace rows in file order; nulls skipped): the newest 14 days, newest first, and the totals. */
-export function rateOf(rows, { dayOf = localDay } = {}) {
+export function rateOf(rows, { dayOf = localDay, early = underAdvisory } = {}) {
   const handoffs = new Map();
   const crews = new Map();
   for (const row of rows) {
@@ -47,15 +58,19 @@ export function rateOf(rows, { dayOf = localDay } = {}) {
       if (row.step !== 'posted' || crews.has(row.item)) continue;
       if (typeof row.ticket !== 'string' || !ITEM_ID.test(row.ticket)) continue;
       if (typeof row.at !== 'string' || Number.isNaN(Date.parse(row.at))) continue;
-      crews.set(row.item, { day: dayOf(row.at), ticket: row.ticket });
+      crews.set(row.item, { day: dayOf(row.at), at: row.at, ticket: row.ticket, tokens: tokensOf(row) });
       continue;
     }
     if (row.kind !== 'handoff') continue;
     let handoff = handoffs.get(row.item);
     if (!handoff) {
       if (typeof row.at !== 'string' || Number.isNaN(Date.parse(row.at))) continue;
-      handoff = { day: dayOf(row.at), steps: new Set() };
+      handoff = { day: dayOf(row.at), at: row.at, steps: new Set(), ticket: null, tokens: null };
       handoffs.set(row.item, handoff);
+    }
+    if (row.step === 'posted') {
+      handoff.tokens = tokensOf(row);
+      handoff.ticket = typeof row.ticket === 'string' && ITEM_ID.test(row.ticket) ? row.ticket : null;
     }
     handoff.steps.add(row.step);
   }
@@ -81,7 +96,13 @@ export function rateOf(rows, { dayOf = localDay } = {}) {
   const tickets = [...perTicket].map(([ticket, crew]) => ({ ticket, crew }))
     .sort((a, b) => b.crew - a.crew || (a.ticket < b.ticket ? -1 : 1));
   const days = [...byDay.values()].sort((a, b) => (a.day < b.day ? 1 : a.day > b.day ? -1 : 0)).slice(0, DAYS);
-  return { days, totals, tickets };
+  const listed = [
+    ...[...handoffs].map(([id, h]) => ({ id, kind: 'pilot', at: h.at, outcome: outcomeOf(h.steps), ticket: h.ticket, tokens: h.tokens })),
+    ...[...crews].map(([id, c]) => ({ id, kind: 'crew', at: c.at, outcome: null, ticket: c.ticket, tokens: c.tokens })),
+  ].sort((a, b) => Date.parse(b.at) - Date.parse(a.at))
+    .slice(0, HANDOFFS)
+    .map((h) => ({ ...h, early: h.tokens !== null && early(h.tokens) }));
+  return { days, totals, tickets, handoffs: listed };
 }
 
 /** Each file's size and mtime, `-` for one that is absent, so a change to either file is a new key. */
