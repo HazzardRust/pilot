@@ -245,3 +245,28 @@ test('the notification line stays plain', () => {
   assert.equal(threadModule.plainTitled('see itm_0123456789ab', items), 'see a [b] \\c');
   assert.equal(threadModule.plainTitled('see /thread/itm_0123456789ab', items), 'see a [b] \\c');
 });
+
+const SEEN_AT = '2026-11-20T09:05:00.000Z';
+const aReply = (over = {}) => ({ from: 'user', text: 'go ahead', repliedAt: AT, ...over });
+
+test('a delivered reply carries its receipt: the kinds the deck knows and the stamp', () => {
+  assert.deepEqual(threadModule.seenOf(aReply({ deliveredAt: SEEN_AT, deliveredTo: ['pilot'] })), { by: ['pilot'], at: SEEN_AT });
+  assert.deepEqual(threadModule.seenOf(aReply({ deliveredAt: SEEN_AT, deliveredTo: 'qa' })), { by: ['qa'], at: SEEN_AT });
+  assert.equal(threadModule.seenOf(aReply({ deliveredTo: ['pilot'] })), undefined, 'no deliveredAt, no receipt');
+  assert.deepEqual(
+    threadModule.seenOf(aReply({ deliveredAt: SEEN_AT, deliveredTo: ['pilot', '<b>x</b>'] })),
+    { by: ['pilot'], at: SEEN_AT },
+    'an unknown kind is dropped',
+  );
+  assert.equal(threadModule.seenOf(aReply({ deliveredAt: SEEN_AT, deliveredTo: ['<b>x</b>'] })), undefined, 'none known, none drawn');
+  assert.equal(threadModule.seenOf({ from: 'pilot', text: 'hi', deliveredAt: SEEN_AT, deliveredTo: ['pilot'] }), undefined, 'a crew line has none');
+});
+
+test('threadView messages carry seen only when the reply was delivered', () => {
+  const item = anItem({
+    replies: [aReply({ deliveredAt: SEEN_AT, deliveredTo: ['pilot'] }), aReply({ text: 'second' })],
+  });
+  const [first, second] = threadView(readsOf([item]), { id: item.id }).messages;
+  assert.deepEqual(first.seen, { by: ['pilot'], at: SEEN_AT });
+  assert.equal('seen' in second, false);
+});
