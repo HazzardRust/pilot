@@ -76,7 +76,7 @@ test('one full wait before the fundamentalist', () => {
   const full = '`pilot checks <tip> --wait 45`';
   const at = text.indexOf(full);
   assert.ok(at >= 0, `agents/pilot-co-pilot.md names the full wait ${full}`);
-  assert.ok(at < text.indexOf('fundamentalist'), 'the full wait comes before the fundamentalist');
+  assert.ok(at < text.indexOf('spawn `pilot-fundamentalist`'), "the full wait comes before the fundamentalist's spawn");
   const block = blockAt(text, at);
   assert.doesNotMatch(block, /--leg/, 'the full wait reads every leg');
   assert.match(block, /`failed gate: /, 'a red full line routes as `failed gate: `');
