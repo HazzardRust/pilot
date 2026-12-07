@@ -3,7 +3,8 @@
  * at a time. Per repository, the queue's cards are the threads that name the ticket
  * in hand (`inHandOf`: the live ticket, else `nextTicketOf`) and every unticketed thread; the rest
  * fold under them, counted (nothing-hidden S1, amending L3, L4), the arrows walk and the strip counts
- * both, and a folded thread is also a press away on its ticket's Tickets row.
+ * both, and a thread behind is also a press away on its ticket's Tickets row. A question or walkthrough is a
+ * card behind or not (stuck-stash S4).
  */
 
 import './no-open.mjs';
@@ -34,7 +35,6 @@ const threadPage = (item) => renderThreadPage(item, listItems(), runs(), {}, {},
 const heading = (item) => `<h2><a href="/thread/${item.id}">`;
 const foldAt = (html) => (html.includes('<details class="fold">') ? html.indexOf('<details class="fold">') : html.length);
 const listed = (html, item) => html.slice(0, foldAt(html)).includes(heading(item));
-const folded = (html, item) => html.slice(foldAt(html)).includes(heading(item));
 const rowOf = (html, ticket) => html.match(new RegExp(`<li data-state="[a-z]+"(?: class="in-hand")?>(?:<span class="next">next</span>)?<a href="/thread/${ticket.id}">.*?</details></li>`, 's'))?.[0] ?? '';
 const counts = (html) => [...html.match(/<nav class="runs-strip".*?<\/nav>/s)[0].matchAll(/<span class="count">(\d+)<\/span>/g)].map((match) => Number(match[1]));
 
