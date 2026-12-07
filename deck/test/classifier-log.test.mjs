@@ -11,6 +11,7 @@ import path from 'node:path';
 
 import { appendRefusal, readRefusals } from '../classifier-log.mjs';
 import { findCredential } from '../credential.mjs';
+import { growthRatio, scalesBadly } from './scaling.mjs';
 
 function scratch(t) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pilot-classifier-log-'));
@@ -215,52 +216,55 @@ test('prose and commands near the new shapes read back as they were', (t) => {
   assert.deepStrictEqual(readRefusals({ dir }).map((r) => r.command), plain);
 });
 
-// S13 B3: a 64 KiB string aimed at each new shape is checked in under 50 ms.
-for (const [name, text] of [
-  ['a run of sshpass -v', 'sshpass' + ' -v'.repeat(21845)],
-  ['a run of sshpass with -f args', 'sshpass -f a'.repeat(5461)],
-  ['sshpass then a long -f path', 'sshpass -f ' + 'a'.repeat(65536)],
-  ['a run of mysql', 'mysql '.repeat(10922)],
-  ['mysql then a long gap', 'mysql ' + 'x '.repeat(32768)],
-  ['a quoted key with no closing quote', '"password":"' + 'a'.repeat(65536)],
-  ['a run of quoted prefixed names', '"a_'.repeat(21845)],
-  ['a run of --token', ' --token'.repeat(8192)],
-  ['--token= then a long letter run', '--token=' + 'a'.repeat(65536)],
-  ['Authorization: token then a long run', 'Authorization: token ' + 'a'.repeat(65536)],
-  ['a run of glpat-', 'glpat-'.repeat(10922)],
+// S13 B3, re-measured by pins-remeasured S3 (L5): a string aimed at each shape, `head` then
+// `unit` repeated then `tail`, is checked in time that grows in step with its length. A wall-clock
+// bound failed on a loaded or slow runner on untouched code; a quadratic shape reads ~16 here.
+for (const [name, head, unit, tail] of [
+  ['a run of sshpass -v', 'sshpass', ' -v', ''],
+  ['a run of sshpass with -f args', '', 'sshpass -f a', ''],
+  ['sshpass then a long -f path', 'sshpass -f ', 'a', ''],
+  ['a run of mysql', '', 'mysql ', ''],
+  ['mysql then a long gap', 'mysql ', 'x ', ''],
+  ['a quoted key with no closing quote', '"password":"', 'a', ''],
+  ['a run of quoted prefixed names', '', '"a_', ''],
+  ['a run of --token', '', ' --token', ''],
+  ['--token= then a long letter run', '--token=', 'a', ''],
+  ['Authorization: token then a long run', 'Authorization: token ', 'a', ''],
+  ['a run of glpat-', '', 'glpat-', ''],
   // Found by S13's security review in two older shapes: each was quadratic, about a second at 64 KiB.
-  ['a run of hyphen-joined api_key names', 'api_key-'.repeat(8192)],
-  ['a run of hyphen-joined token names', 'token-a-'.repeat(8192)],
-  ['a run of eyJ- segments', 'eyJ-'.repeat(16384)],
+  ['a run of hyphen-joined api_key names', '', 'api_key-', ''],
+  ['a run of hyphen-joined token names', '', 'token-a-', ''],
+  ['a run of eyJ- segments', '', 'eyJ-', ''],
   // S14 B3: each added or changed rule.
-  ['a run of camelCase names with no value', 'apiKey'.repeat(10922)],
-  ['a run of quoted glued keys', '"xtoken\''.repeat(8192)],
-  ['a quoted key then a long unclosed value', "'password': '" + 'a1'.repeat(32768)],
-  ['a run of glued names', 'PGPASSWORD'.repeat(6553) + '=x'],
-  ['a run of name= pairs', 'a='.repeat(32768)],
-  ['a name then a long letter value', 'clientSecret=' + 'a'.repeat(65536)],
-  ['a name then a long dotted value', 'token=' + 'a.'.repeat(32768)],
-  ['a name then spaces and no separator', 'secret' + ' '.repeat(65536)],
-  ['a long hyphenated name', 'token-'.repeat(10922) + '=x'],
-  ['a run of --secret', ' --secret'.repeat(7281)],
-  ['--pass= then a long letter run', '--pass=' + 'a'.repeat(65536)],
-  ['a run of docker login', 'docker login '.repeat(5041)],
-  ['docker login then a long gap', 'docker login ' + 'x '.repeat(32768)],
-  ['a run of redis-cli', 'redis-cli '.repeat(6553)],
-  ['redis-cli then a long gap', 'redis-cli ' + 'x '.repeat(32768)],
-  ['a run of htpasswd -b', 'htpasswd -b'.repeat(5957)],
-  ['htpasswd then a long flag cluster', 'htpasswd -' + 'b'.repeat(65536)],
-  ['SG. then a long run', 'SG.' + 'a'.repeat(65536)],
-  ['a run of SG.', 'SG.'.repeat(21845)],
-  ['a run of vendor prefixes', 'hf_ pypi- shpat_ sbp_ lin_api_ whsec_ ya29. '.repeat(1489)],
-  ['a run of AccountKey=', 'AccountKey='.repeat(5957)],
-  ['Authorization: Basic then a long letter run', 'Authorization: Basic ' + 'a'.repeat(65536)],
-  ['a run of Authorization: Basic', 'Authorization: Basic '.repeat(3120)],
+  ['a run of camelCase names with no value', '', 'apiKey', ''],
+  ['a run of quoted glued keys', '', '"xtoken\'', ''],
+  ['a quoted key then a long unclosed value', "'password': '", 'a1', ''],
+  ['a run of glued names', '', 'PGPASSWORD', '=x'],
+  ['a run of name= pairs', '', 'a=', ''],
+  ['a name then a long letter value', 'clientSecret=', 'a', ''],
+  ['a name then a long dotted value', 'token=', 'a.', ''],
+  ['a name then spaces and no separator', 'secret', ' ', ''],
+  ['a long hyphenated name', '', 'token-', '=x'],
+  ['a run of --secret', '', ' --secret', ''],
+  ['--pass= then a long letter run', '--pass=', 'a', ''],
+  ['a run of docker login', '', 'docker login ', ''],
+  ['docker login then a long gap', 'docker login ', 'x ', ''],
+  ['a run of redis-cli', '', 'redis-cli ', ''],
+  ['redis-cli then a long gap', 'redis-cli ', 'x ', ''],
+  ['a run of htpasswd -b', '', 'htpasswd -b', ''],
+  ['htpasswd then a long flag cluster', 'htpasswd -', 'b', ''],
+  ['SG. then a long run', 'SG.', 'a', ''],
+  ['a run of SG.', '', 'SG.', ''],
+  ['a run of vendor prefixes', '', 'hf_ pypi- shpat_ sbp_ lin_api_ whsec_ ya29. ', ''],
+  ['a run of AccountKey=', '', 'AccountKey=', ''],
+  ['Authorization: Basic then a long letter run', 'Authorization: Basic ', 'a', ''],
+  ['a run of Authorization: Basic', '', 'Authorization: Basic ', ''],
 ]) {
-  test(`${name} is checked by findCredential in under 50 ms`, () => {
-    const started = process.hrtime.bigint();
-    findCredential(text);
-    assert.ok(process.hrtime.bigint() - started < 50_000_000n, 'checked in under 50 ms');
+  test(`${name} is checked by findCredential in time linear in its length`, () => {
+    const make = (bytes) => head + unit.repeat(Math.ceil(bytes / unit.length)) + tail;
+    const reading = growthRatio(findCredential, make);
+    const { ratio, ms } = reading;
+    assert.ok(!scalesBadly(reading), `grows ${ratio.toFixed(1)}x for 4x the input (${ms} ms)`);
   });
 }
 
@@ -271,35 +275,39 @@ test('a long field of repeated curl flags is checked without a backtracking stal
   assert.ok(process.hrtime.bigint() - started < 1_000_000_000n, 'checked in under a second');
 });
 
-// Each probe is 64 KiB and must be checked well under a second; a quadratic shape takes seconds.
-// The probes share one scratch dir: each times only its own append and reads nothing back.
+// pins-remeasured S5 (spec 4b): each probe, `head` then `unit` repeated then `tail`, is appended in
+// time that grows in step with its length. A 200 ms bound failed at 208.98 ms on a loaded machine;
+// a quadratic shape reads ~16 here and fails once its 128 KiB append takes 500 ms. appendRefusal clips the stored field to 300 characters, so its
+// disk write is the same at both sizes and S3's floor applies unchanged.
+// The probes share one scratch dir: each times only its own appends and reads nothing back.
 let probes;
 before(() => {
   probes = fs.mkdtempSync(path.join(os.tmpdir(), 'pilot-classifier-log-'));
 });
 after(() => fs.rmSync(probes, { recursive: true, force: true }));
-for (const [name, command] of [
-  ['a run of u after curl -', 'curl -' + 'u'.repeat(65536)],
-  ['an alternating uA run after curl -', 'curl -' + 'uA'.repeat(32768)],
-  ['many curls before a run of u', 'curl '.repeat(500) + ' -' + 'u'.repeat(65536)],
-  ['a long eyJ run', 'eyJ' + 'a'.repeat(65536)],
-  ['a curl with no -u', 'curl ' + 'x '.repeat(32768)],
-  ['a run of curls', 'curl '.repeat(13108)],
-  ['a flag cluster with no u', 'curl -' + 'A'.repeat(65536)],
-  ['a run of flag clusters with no u', 'curl' + ' -AAAAAAAAAAAA'.repeat(5041)],
-  ['a curl -u user with no colon', 'curl -u ' + 'a'.repeat(65536)],
-  ['a run of curl -u users with no colon', 'curl' + ' -uuuuuuuuuu0'.repeat(5041)],
-  ['a curl followed by unclosed quotes', 'curl ' + '"a'.repeat(32768)],
-  ['a curl followed by quoted words', 'curl ' + '"a" '.repeat(16384)],
-  ['a curl followed by apostrophes', 'curl ' + "'a".repeat(32768)],
-  ['a URL user with no colon', 'x://' + 'a'.repeat(65536)],
-  ['a URL password with no @', 'x://u:' + 'p'.repeat(65536)],
-  ['a run of URL schemes', 'a.'.repeat(15) + 'a://' + 'b:'.repeat(32768)],
+for (const [name, head, unit, tail] of [
+  ['a run of u after curl -', 'curl -', 'u', ''],
+  ['an alternating uA run after curl -', 'curl -', 'uA', ''],
+  ['many curls before a run of u', 'curl '.repeat(500) + ' -', 'u', ''],
+  ['a long eyJ run', 'eyJ', 'a', ''],
+  ['a curl with no -u', 'curl ', 'x ', ''],
+  ['a run of curls', '', 'curl ', ''],
+  ['a flag cluster with no u', 'curl -', 'A', ''],
+  ['a run of flag clusters with no u', 'curl', ' -AAAAAAAAAAAA', ''],
+  ['a curl -u user with no colon', 'curl -u ', 'a', ''],
+  ['a run of curl -u users with no colon', 'curl', ' -uuuuuuuuuu0', ''],
+  ['a curl followed by unclosed quotes', 'curl ', '"a', ''],
+  ['a curl followed by quoted words', 'curl ', '"a" ', ''],
+  ['a curl followed by apostrophes', 'curl ', "'a", ''],
+  ['a URL user with no colon', 'x://', 'a', ''],
+  ['a URL password with no @', 'x://u:', 'p', ''],
+  ['a run of URL schemes', 'a.'.repeat(15) + 'a://', 'b:', ''],
 ]) {
-  test(`${name} is checked in under 200 ms`, () => {
-    const started = process.hrtime.bigint();
-    appendRefusal(entry({ command }), { dir: probes });
-    assert.ok(process.hrtime.bigint() - started < 200_000_000n, 'checked in under 200 ms');
+  test(`${name} is appended in time linear in its length`, () => {
+    const make = (bytes) => head + unit.repeat(Math.ceil(bytes / unit.length)) + tail;
+    const reading = growthRatio((command) => appendRefusal(entry({ command }), { dir: probes }), make);
+    const { ratio, ms } = reading;
+    assert.ok(!scalesBadly(reading), `grows ${ratio.toFixed(1)}x for 4x the input (${ms} ms)`);
   });
 }
 

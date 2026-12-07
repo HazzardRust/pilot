@@ -265,6 +265,14 @@ _Avoid_: Auto-skip, timeout
 An open item the deck will answer by itself at 20 min.
 _Avoid_: Expiring, auto-answered
 
+**Plain question**:
+An open question that is not blocking: a gate1 or signoff posts over it, and its Sign off waits for it.
+_Avoid_: Soft question, non-blocking ask
+
+**Press set**:
+The open questions a gate's Sign off waits on, as `gateHolds` reads them: a gate2's blocking items, a gate1's or signoff's plain questions too.
+_Avoid_: Hold list, blockers
+
 **Roster**:
 The agents live for a deck, observed from their tool calls by the context guard hook and held in the daemon's memory; live means a tool call within the liveness window.
 _Avoid_: Agent list, registry, process table
