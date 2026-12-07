@@ -1,0 +1,589 @@
+{
+  "slug": "rune-read-receipts",
+  "feature": "Rune read receipts",
+  "ticket": "itm_815bddb7d443",
+  "branch": "feat/rune-read-receipts",
+  "base": "hazzardrust-pilot",
+  "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-rune-read-receipts",
+  "qa": {
+    "branch": "qa/rune-read-receipts",
+    "worktree": "C:\\Users\\jrylk\\Projects\\pilot-qa-rune-read-receipts",
+    "url": "http://127.0.0.1:57794",
+    "dir": "C:\\Users\\jrylk\\AppData\\Local\\Temp\\pilot-scratch-Qo8X6W",
+    "pid": 25964,
+    "command": "pilot deck --scratch --port 57794"
+  },
+  "artefact": "docs/design/rune-read-receipts/architecture.md",
+  "slices": [
+    {
+      "slice": "S1",
+      "state": "integrated",
+      "branch": "feat/rune-read-receipts",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-rune-read-receipts-s1"
+    },
+    {
+      "slice": "S2",
+      "state": "integrated",
+      "branch": "feat/rune-read-receipts",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-rune-read-receipts-s2"
+    },
+    {
+      "slice": "S3",
+      "state": "integrated",
+      "after": [
+        "S2"
+      ],
+      "branch": "feat/rune-read-receipts",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-rune-read-receipts-s3"
+    },
+    {
+      "slice": "S4",
+      "state": "integrated",
+      "after": [
+        "S1"
+      ],
+      "branch": "feat/rune-read-receipts",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-rune-read-receipts-s4"
+    },
+    {
+      "slice": "S5",
+      "state": "integrated",
+      "after": [
+        "S1"
+      ],
+      "branch": "feat/rune-read-receipts",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-rune-read-receipts-s5"
+    },
+    {
+      "slice": "S6",
+      "state": "integrated",
+      "after": [
+        "S3",
+        "S4",
+        "S5"
+      ],
+      "branch": "feat/rune-read-receipts",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-rune-read-receipts-s6"
+    },
+    {
+      "slice": "rune-read-receipts",
+      "state": "in QA: walkthrough itm_5dc02a3b47ca posted at e5e30439"
+    },
+    {
+      "slice": "S7",
+      "state": "integrated",
+      "after": [
+        "S6"
+      ],
+      "branch": "feat/rune-read-receipts"
+    }
+  ],
+  "findings": [
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "F1 simplify — tab count is queue.length",
+      "fixed": "e5e30439"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "F2 simplify — chord tested before deserializing",
+      "fixed": "e5e30439"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "F3 simplify — one send_chord fn",
+      "fixed": "e5e30439"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "F4 simplify — chat raw-stamp fallback dropped",
+      "fixed": "e5e30439"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "F5 simplify — one receipt rule; moves L2, with the user as itm_c7e8da200ab1",
+      "notFixed": "moves L2; user's question itm_c7e8da200ab1, default Keep L2"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "F6 needed — Rune receipt test on a real scratch deck",
+      "fixed": "e5e30439"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "F7 needed — Feb/Mar edge assert",
+      "fixed": "e5e30439"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "F8 simplify — dead archive guard deleted",
+      "fixed": "e5e30439"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "N2 nit — seenOf once per message",
+      "fixed": "e5e30439"
+    },
+    {
+      "source": "qa",
+      "decision": "kept",
+      "what": "QA-F1 needed — state-line hover stamp",
+      "fixed": "e5e30439"
+    },
+    {
+      "source": "qa",
+      "decision": "kept",
+      "what": "QA-F2 needed — user newlines drawn as line breaks",
+      "fixed": "e5e30439"
+    }
+  ],
+  "humanSteps": [
+    {
+      "text": "A scratch deck from the S6 look may still run on port 4377 (pid 28020, serving %TEMP%\\s6deck): its stop was denied by auto mode and skipped (itm_0cd47ba706e5). Stop it yourself if it is still up: Stop-Process -Id 28020"
+    }
+  ],
+  "next": "Gate 2 itm_d9ac3d9464fd posted at e5e30439 (PR #228), trial clean, checks green; waits on the user's Sign off. On press: spawn pilot-lander with the gate2 id (one lander per repo at a time; one is on itm_7d0a108e73aa). Scratch deck pid 25964 and Rune window pid 22904 stay up until the press, then tear down.",
+  "updatedAt": "2026-12-07T01:58:59.840Z",
+  "friction": [
+    {
+      "agent": "lander",
+      "what": "exact-pinned spawn ceilings refused two signed landings on 2-5 spawns of drift; 4 landing tries",
+      "evidence": "13181 over 13176; 13178 over 13176"
+    },
+    {
+      "agent": "architect",
+      "what": "pilot base chained a new plan on a parked red feature; cost a re-cut",
+      "evidence": "base feat/handoff-trace cdd453aa, CI red on all three"
+    },
+    {
+      "agent": "architect",
+      "what": "check-slices spec-bar rejected rows with numerals like '1 of 3' with no clear reason; 3 reruns",
+      "evidence": "rune-read-receipts architect report"
+    },
+    {
+      "agent": "implementer",
+      "what": "fix brief's expected constants were stale for the feature branch",
+      "evidence": "13117/11720 on feat vs 13176/11734 on pilot"
+    },
+    {
+      "kind": "drain",
+      "what": "CI failed-log grep too broad, 30 passing lines read into the pilot",
+      "size": 6000
+    },
+    {
+      "kind": "drain",
+      "what": "deck_read with messages -1 returned a whole proposal body instead of the last reply",
+      "size": 2000
+    },
+    {
+      "agent": "architect",
+      "what": "Rune source has no Windows platform file, so whether Ctrl+Enter sets mods.ctrl or mods.cmd could not be read; S4 and S5 must read one real key event first",
+      "evidence": "rune-read-receipts architect report"
+    },
+    {
+      "agent": "architect",
+      "what": "a sanctioned edit wrote CRLF into the artefact and failed the line-endings test; the sed -i fix was refused by a hook",
+      "evidence": "rune-read-receipts architect report, first pilot test run"
+    },
+    {
+      "agent": "architect",
+      "what": "a crew pilot wait needs --item, so waiting on a message from main meant foreground timeouts",
+      "evidence": "rune-read-receipts architect report"
+    },
+    {
+      "agent": "lander",
+      "what": "a signed landing refused on a 60 s test timeout in a file the feature does not touch; each try costs ~23 min of local land run",
+      "evidence": "evidence-mutation.test.mjs:171 'the cap holds' 60046 ms, land log 20261206T070030227Z line 4784"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "two green tickets with nothing taken live do not fold: nextTicketOf takes the ticket an open question names as in hand; fixture needed takeLive",
+      "evidence": "S2 report, debug test"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "scratch deck stopped answering during cargo runs; pilot deck --stop said 'not a scratch deck', temp dir may be left",
+      "evidence": "pid 25820 port 57801, C:/Users/jrylk/AppData/Local/Temp/pilot-scratch-WV5W3B"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "release build for the look took 6m42s because surface.json points at target/release",
+      "evidence": "S2 report",
+      "size": 402
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "a look behaviour that needs a press cannot be done by an agent without driving the desktop; no headless --open route key",
+      "evidence": "S2 behaviour 6"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "the slice file asks Rune tests over a seeded scratch deck, but delivery cannot be seeded through tests/deck/support; tests used hand-built view JSON",
+      "evidence": "S1 report, rust-reviewer MEDIUM"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "gate took about 10 min, not 5; cold deck/rune builds about 1.5 min each for clippy, test and build",
+      "evidence": "S1 report",
+      "size": 600
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "a hook blocks heredoc appends to tracked tests, so Edit needs a prior Read",
+      "evidence": "S1 report"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "pilot deck --scratch serves the installed deck's view code, so a look at a changed deck/view/*.mjs needs node deck/daemon.mjs from the worktree; one wasted snapshot",
+      "evidence": "S3 report"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "scratch daemon is leashed to its parent, so PowerShell Start-Process kills it; must run as a backgrounded Bash job",
+      "evidence": "S3 report"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "brief.md names `pilot store export` for seeding the scratch deck; the command does not exist in 0.9.17",
+      "evidence": "S4 and S5 reports: there is no \"store\" command"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "pilot test --scope slice deferred its selection (argv over 24000) and ran no cargo on an all-Rust diff; a separate cargo test or full npm test (about 18 min) was needed",
+      "evidence": "S4, S5 reports: selection is 39520 characters of argv"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "slice files ask for a real key press in a window, which the brief's no-real-window rule forbids; key routing read from rune source instead",
+      "evidence": "S4 window/keys.rs:17; S5 input/key_table.rs:131"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "Rune headless physical ctrl+enter script event carries no logical key and silently sends nothing; use {type:key,name:Enter,ctrl:true}",
+      "evidence": "S5 first live run"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "S6's owned-files list omits theme.json, tests theme.rs, centre.rs and chat.rs, which the change breaks",
+      "evidence": "S6 report"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "Rune --open takes screen=thread&id=..., not a route; Git Bash rewrote /thread/... to a Windows path; failed twice",
+      "evidence": "S6 report"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "Stop-Process on its own scratch daemon was refused by auto mode; daemon left on port 4377",
+      "evidence": "pid 28020, C:/Users/jrylk/AppData/Local/Temp/s6deck"
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "`pilot store export` exists only in the repo CLI (bin/pilot.mjs:630), not the installed 0.9.17 the implementers called; the worktree's own `node bin/pilot.mjs deck --scratch` serves the feature daemon",
+      "evidence": "QA qa refs note"
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "deck_status qa.command accepts only `pilot deck --scratch` with flags, so QA's real command (worktree CLI with PILOT_DECK_NO_START=1) cannot be recorded verbatim",
+      "evidence": "deck_status refusal on qa.command"
+    },
+    {
+      "agent": "pilot-fundamentalist",
+      "what": "evidence runner chooses stack by root manifest, so the nested Rust crate deck/rune got no coverage, mutation, complexity or duplication check: 14 of 22 changed code files unmeasured",
+      "evidence": "evidence.txt, fundamentalist report section 3"
+    },
+    {
+      "agent": "pilot-fundamentalist",
+      "what": "knip ran repo-wide with no config, output cut at 20k chars; pilot worktrees remove left pilot-fund-rune-read-receipts as kept live unsure",
+      "evidence": "fundamentalist report section 5"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "pilot test --scope slice run beside cargo test: its leak sweep killed cargo's scratch-deck daemons and four held cargo's stdout open; gates must run in sequence",
+      "evidence": "fix round report"
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "deck_status trailers take only S<n> keys, so a fix-round branch must be named as an added slice S7 before integrate",
+      "evidence": "trailers.fix is not a slice key"
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "worktree `node bin/pilot.mjs deck --help` was not a help: it pinged the live deck on 4321 and launched a Rune exe from the worktree's target/run",
+      "evidence": "QA qa refs note, resumed QA at e5e30439"
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "pilot deck treats an unknown flag as plain open-the-deck, so --help reached the live deck",
+      "evidence": "--help printed 'The deck is up at http://127.0.0.1:4321' and opened a Rune exe"
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "a scratch deck cannot restart on its own dir (startScratch mkdtemp), so a restart needs a store export and re-seed with new pid and dir",
+      "evidence": "6968 -> 25964, pilot-scratch-Nale1e -> pilot-scratch-Qo8X6W"
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "the gate's cargo test did not rebuild target/debug/pilot-deck.exe; a separate cargo build was needed for live probes",
+      "evidence": "binary dated 05:51 local, before tip e5e30439"
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "deck_post walkthrough requires a Differences question even when the plan names no Reference",
+      "evidence": "first walkthrough post refused; itm_1ae41f74e4c0 added"
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "a resumed QA's scratch deck from the record served view code older than the tip, since the daemon loads deck/view at start; co-pilot brief said reuse it",
+      "evidence": "QA pushback, scratch 6968 restarted as 25964"
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "gate2 post refused four times: checks must be the exact line pilot checks printed, title and body required, pr must be #228 not 228; each rule named only after its failed call",
+      "evidence": "four refusals before itm_d9ac3d9464fd",
+      "size": 4
+    },
+    {
+      "agent": "pilot",
+      "what": "QA agent's id is not in the run record, so a walkthrough Sign off after a co-pilot hand-back cannot resume QA; a fresh QA was spawned twice",
+      "evidence": "run.json qa has branch, worktree, url, pid, command; no agent id"
+    }
+  ],
+  "trailers": {
+    "S1": {
+      "at": "2fe990dad3e9c74e3b5f99cac831e06de54dd633",
+      "lines": [
+        "Reviewed-by: pilot:rust-reviewer: APPROVE",
+        "Evidence: B1 test: node --test deck/test/view-thread.test.mjs red on base views (seenOf missing), green after. It asserts {by:[\"pilot\"],at}, string deliveredTo, no deliveredAt -> undefined, unknown kind dropped, only-unknown -> undefined, crew line -> undefined.",
+        "Evidence: B2 test: threadView and chatView messages carry seen when delivered and no seen key otherwise. The 3 view tests were red on the base views; 21 pass after.",
+        "Evidence: B3 test: cargo test delivered: thread::a_delivered_reply_draws_seen_by_under_it failed on base src, passes after. It draws \"Seen by pilot · 11:24\" and \"Seen by qa and pilot\" and none under the undelivered reply.",
+        "Evidence: B4 test: chat::a_delivered_reply_in_the_chat_draws_seen_by_under_it failed on base src, passes after.",
+        "Evidence: B5 look: Rune built from the worktree on a scratch deck (PILOT_DECK_PORT, PILOT_DECK_DIR). The chat shows \"Seen by pilot · 17:23\" under \"Is the build green?\"; the open thread shows \"Seen by pilot · 17:22\" under \"Use B please.\" and none under the untaken note; the scratch deck's /api/view gave seen {by:[\"pilot\"],at}."
+      ]
+    },
+    "S2": {
+      "at": "cb9b1357c24f7a26027d1fd29cdfc89b561bce54",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: approve",
+        "Evidence: B1 test: \"a thread behind a queued ticket is in the fold\": red against the base sources (folded undefined); green after, for run null and the repo, with foldSummary = \"1 waiting on other tickets\".",
+        "Evidence: B2 test: \"an owed press behind a queued ticket stays a card\": gate1, gate2, signoff and steps on the queued ticket are cards, and only the question folds. Red on the base, green after.",
+        "Evidence: B3 test: \"the tabs count cards and fold, as the HTML strip\": red [1,1] against [2,2] with the base tabs.mjs; green after, and equal to the HTML strip's counts.",
+        "Evidence: B4 test: Parity \"cards then fold\": cards plus fold equal the page's articles for null, ALPHA and BETA; threadWalk from the last card opens the folded thread. Red (view.folded not iterable), green after.",
+        "Evidence: B5 test: queue::the_fold_is_drawn_shut_and_counted_and_opens and empty::a_folded_thread_alone_is_not_nothing_waiting: red (no queue-fold-summary, count absent), green after.",
+        "Evidence: B6 look: release Rune from the worktree on a scratch deck seeded from pilot store export, DEMO tab snapped light and dark: one card, then a chevron with \"1 waiting on other tickets\", folded card not drawn, tab reads DEMO ended 2. Opening in a window left to QA; opened headless in B5."
+      ]
+    },
+    "S3": {
+      "at": "e0cd7da8b043a263c523dd87648e840c79080558",
+      "lines": [
+        "Reviewed-by: pilot:rust-reviewer: approve",
+        "Evidence: B1 test: red first, the new view-queue test got undefined for recommended on every option. Green after the change: 12/12 pass, 1 true of 4 options (\"4322\"). Three existing pins in that file now carry recommended: false.",
+        "Evidence: B2 test: red first, one mark drawn: []. Green after the change: exactly one \"(recommended)\" text, keyed card-<id>-opt-1-recommended, on a question posted through the real deck API with options 4321 and 4322 and recommended: 4322.",
+        "Evidence: B3 look: Rune headless (--snap) against a scratch deck started from this worktree's deck/daemon.mjs; home shows \"Yes (recommended)\" and \"4322 (recommended)\" in quiet text; No, Later, 4321 and Teach me have no mark."
+      ]
+    },
+    "S4": {
+      "at": "61565f06c5d9a2dcee039db1e1c5bbba8f417261",
+      "lines": [
+        "Reviewed-by: pilot:rust-reviewer: approve",
+        "Evidence: B1 test: nav::ctrl_period_walks_forward_from_the_reply_box. Red at base: the query stayed on its thread, not the nav's next id. Green after, with reply-text focused.",
+        "Evidence: B2 test: nav::ctrl_comma_walks_back. Red at base: the query stayed on its thread. Green after.",
+        "Evidence: B3 test: nav::nothing_at_an_end_or_on_home. A guard, passes at base and after: Ctrl+, at the first thread and both keys on home leave s.query unchanged.",
+        "Evidence: B4 test: scroll::the_head_stays_at_a_long_threads_end. Red at base: the head's rect was [377, -4370, 875, 22], scrolled away. Green after: the head is inside the window and above the viewport's top.",
+        "Evidence: B5 look: headless --snap of Rune from the worktree on a scratch deck with a 60-message thread, opened at its end, light and dark: the head (back arrow, kind line, < D1 >, 1/3) and its rule sit above messages 56 to 60 and the reply box. No key pressed in a real window; the press is shown headless in B1 to B3."
+      ]
+    },
+    "S5": {
+      "at": "9b7104c032e91557d221f7cb8dcfb635aeb5862e",
+      "lines": [
+        "Reviewed-by: pilot:rust-reviewer: approve",
+        "Reviewed-by: pilot:security-reviewer: approve",
+        "Evidence: B1 test: reply::ctrl_enter_replies and reply::ctrl_enter_replies_from_a_cell_and_the_prose_after_a_table were red, with no post on Ctrl+Enter. Now green: one reply-press goes out from the main box, the prose after a table, and a cell. The draft gets no \"\\n\", and the echo shows once and is replaced by the deck's copy.",
+        "Evidence: B2 test: reply::enter_breaks_a_line_in_the_thread is a guard, green before and after. Enter adds \"\\n\" and posts nothing. Ctrl+Shift+Enter and Ctrl+Alt+Enter post nothing. ctrl_enter_on_a_blank_box_sends_nothing is green.",
+        "Evidence: B3 test: chat::ctrl_enter_posts_one_reply_to_the_chat_and_the_draft_empties_once_taken was red (\"Enter posts nothing\" failed). Now green: Enter adds \"\\n\" and posts 0, Ctrl+Enter posts exactly 1 to the scratch deck's chat, and a blank draft posts 0.",
+        "Evidence: B4 test: reply::the_hover_says_so and chat::sends_hover_says_ctrl_enter were red, now green. They read the literal help texts \"Reply (Ctrl+Enter)\" and \"Send (Ctrl+Enter)\".",
+        "Evidence: B5 look: Rune from the worktree run headless (--script --snap) against a scratch deck: hover snapshots show \"Reply (Ctrl+Enter)\" and \"Send (Ctrl+Enter)\"; a scripted Ctrl+Enter in the reply box and in the chat posted one reply each to the scratch store, both boxes emptied and each reply showed once. No input went to any real window."
+      ]
+    },
+    "S6": {
+      "at": "1f4bbf7abedee0e99dd68667a65931254266999d",
+      "lines": [
+        "Reviewed-by: pilot:rust-reviewer: APPROVE",
+        "Evidence: B1 test: red = compile error \"cannot find function `since` in module `regions::queue`\" (tests/deck/thread.rs since_reads_the_age_as_t_plus); green after. Table: T+4m, T+2h5m, T+3d4h, T+0m (under a minute and future), T+59m, T+1h0m, T+23h59m, T+1d0h, \"\" for None, \"12:00\" and an out-of-range stamp.",
+        "Evidence: B2 test: a_drawn_message_reads_t_plus was red for the same reason, green after. It sees \"you · T+4m\", \"Seen by pilot · T+2m\" and kind-line \"T+1h0m\", with 0 texts matching ^\\d\\d:\\d\\d$ in the thread. The S1 receipt tests now pin \"Seen by pilot · T+\".",
+        "Evidence: B3 look: headless --snap of Rune from the worktree against a scratch deck: a home card read \"T+0m\" and a 6-day-old card \"T+6d11h\"; the thread kind line and byline read \"T+0m\", then \"T+3m\" in a second snap about 3 min later. Chat byline shown by test only."
+      ]
+    },
+    "S7": {
+      "at": "750c735a98fe73580bcc11e3070cc7aa6eaae179",
+      "lines": [
+        "Reviewed-by: pilot:rust-reviewer: approve",
+        "Evidence: F6 test: thread::a_reply_the_pilot_read_draws_seen_by_from_the_deck posts a user reply on a scratch deck, the pilot calls deck_read, and asserts \"Seen by pilot · T+\" on the view the deck served.",
+        "Evidence: F7 test: since(\"2026-02-28T00:00:00Z\") at now 2026-03-01T00:00Z is \"T+1d0h\"; red with m + 8 in a throwaway worktree.",
+        "Evidence: QA-F1 test: queue::a_state_line_time_hovers_its_stamp red with help \"\", green after; live --tree shows line-0-time \"T+0m\" with its stamp on hover.",
+        "Evidence: QA-F2 test: a user reply typed on two lines drew \"line1 line2\" (red), now two lines in thread and chat; live --snap shows line1/line2 and chat1/chat2 on two lines; agent messages unchanged.",
+        "Fixes: QA-F1: deck/rune/tests/deck/queue.rs (a_state_line_time_hovers_its_stamp)",
+        "Fixes: QA-F2: deck/rune/tests/deck/thread.rs (a_user_reply_draws_its_line_breaks), deck/rune/tests/deck/chat.rs (a_user_message_in_the_chat_draws_its_line_breaks)"
+      ]
+    }
+  },
+  "principles": {
+    "ran": true,
+    "at": "69c36451"
+  },
+  "tests": [
+    {
+      "where": "implementer",
+      "branch": "slice/rune-read-receipts-s2",
+      "sha": "288aef760b05c0d7d79a304fc7fe5e7c1096dd07",
+      "scope": "selected 48 of 760 test files since e309519; deferred: selection is 41139 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 0.82,
+      "at": "2026-12-06T17:24:22.470Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/rune-read-receipts-s2",
+      "sha": "cb9b1357c24f7a26027d1fd29cdfc89b561bce54",
+      "scope": "selected 48 of 760 test files since e309519; deferred: selection is 41139 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 0.91,
+      "at": "2026-12-06T17:36:16.259Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/rune-read-receipts",
+      "sha": "e309519dfa9a754b71c537aad4e1fb950e505943",
+      "scope": "full suite: selection is 41331 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 10.01,
+      "at": "2026-12-06T17:48:36.765Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/rune-read-receipts-s3",
+      "sha": "75cbed9444224e5d988ccc45aeb4501807c73ffe",
+      "scope": "selected 42 of 760 test files since 75cbed9; deferred: selection is 39433 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 0.77,
+      "at": "2026-12-06T18:00:47.490Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/rune-read-receipts-s5",
+      "sha": "4dc104addd858f38c9bd0bff6ae91e90097217d3",
+      "scope": "selected 43 of 760 test files since e309519; deferred: selection is 39520 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 0.68,
+      "at": "2026-12-06T18:01:23.729Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/rune-read-receipts-s4",
+      "sha": "839b039b55bda3a834188fd75b21f7ff9fd968b5",
+      "scope": "selected 40 of 760 test files since 2fe990d",
+      "exit": 0,
+      "minutes": 0.96,
+      "at": "2026-12-06T18:03:28.758Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/rune-read-receipts-s5",
+      "sha": "cb98ce106f69970e383164a16799bff5b500978d",
+      "scope": "selected 43 of 760 test files since e309519; deferred: selection is 39520 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 0.66,
+      "at": "2026-12-06T18:19:10.451Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/rune-read-receipts",
+      "sha": "75cbed9444224e5d988ccc45aeb4501807c73ffe",
+      "scope": "full suite: selection is 39784 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 14.07,
+      "at": "2026-12-06T18:20:12.125Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/rune-read-receipts-s5",
+      "sha": "9b7104c032e91557d221f7cb8dcfb635aeb5862e",
+      "scope": "selected 39 of 760 test files since 62ea13b",
+      "exit": 0,
+      "minutes": 0.76,
+      "at": "2026-12-06T18:23:26.890Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/rune-read-receipts-s4",
+      "sha": "61565f06c5d9a2dcee039db1e1c5bbba8f417261",
+      "scope": "selected 40 of 760 test files since 62ea13b",
+      "exit": 0,
+      "minutes": 0.71,
+      "at": "2026-12-06T18:23:39.510Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/rune-read-receipts",
+      "sha": "62ea13b6a9d457a8c9a83ffda2682d1b51f218fe",
+      "scope": "full suite: selection is 39701 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 9.88,
+      "at": "2026-12-06T18:47:47.419Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/rune-read-receipts",
+      "sha": "6bf1c090323846fb9a201db4b2cc2df135e1ac9e",
+      "scope": "selected 78 of 760 test files since 6bf1c09",
+      "exit": 0,
+      "minutes": 3.36,
+      "at": "2026-12-06T19:05:28.777Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/rune-read-receipts",
+      "sha": "28ca753c767248c8768dbaa307ee7a6c93d4eef7",
+      "scope": "selected 79 of 760 test files since 28ca753",
+      "exit": 0,
+      "minutes": 3.36,
+      "at": "2026-12-06T19:29:26.920Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/rune-read-receipts-s6",
+      "sha": "77e4d262e144a0db402a607095d24d35623aa4e1",
+      "scope": "selected 42 of 760 test files since 77e4d26",
+      "exit": 0,
+      "minutes": 0.59,
+      "at": "2026-12-06T19:39:00.481Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/rune-read-receipts-s6",
+      "sha": "77e4d262e144a0db402a607095d24d35623aa4e1",
+      "scope": "selected 42 of 760 test files since 77e4d26",
+      "exit": 0,
+      "minutes": 0.57,
+      "at": "2026-12-06T19:43:05.223Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/rune-read-receipts",
+      "sha": "69c36451cf8b503ae0798a05693ffc588400aaf6",
+      "scope": "full suite: selection is 39955 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 10.07,
+      "at": "2026-12-06T20:40:25.665Z"
+    }
+  ]
+}

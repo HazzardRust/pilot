@@ -1,0 +1,138 @@
+{
+  "slug": "session-start-deck-wait",
+  "feature": "session start waits for the deck",
+  "ticket": "itm_3868ba78afa0",
+  "branch": "feat/session-start-deck-wait",
+  "base": "hazzardrust-pilot",
+  "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-session-start-deck-wait",
+  "artefact": "docs/design/session-start-deck-wait/architecture.md",
+  "slices": [
+    {
+      "slice": "S1",
+      "state": "integrated at b602110; checks green; gate2 itm_df84385ac6dd posted",
+      "branch": "slice/session-start-deck-wait-s1",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-session-start-deck-wait-s1",
+      "pr": 213
+    }
+  ],
+  "findings": [
+    {
+      "source": "reviewer",
+      "decision": "dropped",
+      "what": "S1 MEDIUM approve — 5 s hook budget can be overrun by a deck listening near 3 s then answering slowly: A2/A4 fix the bound, hooks.json outside the slice; named on gate2 for the user"
+    }
+  ],
+  "next": "gate2 itm_df84385ac6dd (b602110, PR #213, CI green, trial clean) and gate2 itm_26f12b865e17 (gate1-over-plain-questions, tip 00030f2 green, pilot-owned) wait on the user's press; on each press spawn pilot-lander with its id, then Findings: on the report. Yellow lane free: deck_ticket co-pilot the next implementing head. No agent live.",
+  "updatedAt": "2026-12-05T13:00:45.735Z",
+  "friction": [
+    {
+      "kind": "drain",
+      "what": "planning queue order is not in deck_read; pilot tickets was grepped to find the head to take",
+      "size": 2
+    },
+    {
+      "kind": "drain",
+      "what": "two pilot waits were live at once after the hand-off and each exit was read separately",
+      "size": 2
+    },
+    {
+      "kind": "drain",
+      "what": "depth question refused for a missing Research: line and posted twice",
+      "size": 1
+    },
+    {
+      "agent": "architect",
+      "what": "First pilot test in a fresh worktree failed on missing node_modules; npm ci then cost about 3 min",
+      "evidence": "test log 20261205T031033525Z-test-cli.log"
+    },
+    {
+      "agent": "architect",
+      "what": "hooks/lib/deck.js over the line limit ruled out putting the wait where it belonged",
+      "evidence": "803 lines"
+    },
+    {
+      "agent": "architect",
+      "what": "pilot wait with no --item refused for a crew agent; it has no TaskStop, so its wait runs to its 30 min timeout",
+      "evidence": "usage: ... --item <id> (required after a crew --as); task bd5tjl4j0"
+    },
+    {
+      "agent": "architect",
+      "what": "gate1 post refused once for leaving A2 and A3 out of the body",
+      "evidence": "deck refusal text"
+    },
+    {
+      "kind": "drain",
+      "what": "Stop hook asked for a planning take past the context advisory; ticket taken with no work begun",
+      "size": 1
+    },
+    {
+      "kind": "drain",
+      "what": "deck-written worktree-removal and PR-opened notes arrive as landings to answer on a gate2 that does not exist",
+      "size": 3
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "pilot deck --help has no help: it ran pilot deck, probed the live deck and downloaded a rune exe into the worktree",
+      "evidence": "S1 report: 'The deck is up', deck/rune/target exe",
+      "size": 2
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "pilot deck --scratch prints its temp dir only once started, so hooks started before the deck cannot point PILOT_DECK_DIR at it; daemon.mjs started directly",
+      "evidence": "S1 report",
+      "size": 1
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "a deck dir with no deck.secret makes bearer() throw in deckFetch, so the release wait only helps where a deck has run before",
+      "evidence": "S1 report: 'the deck has no secret'",
+      "size": 1
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "fetch rejects port 1 as a bad port, so the existing PILOT_DECK_PORT=1 look test never meets a refusal",
+      "evidence": "S1 report: finishes in 10 ms; new tests use deadPort()",
+      "size": 1
+    },
+    {
+      "kind": "drain",
+      "what": "a pilot wait left by the previous session timed out into this one under an id this session never started; both outputs read",
+      "size": 400
+    },
+    {
+      "kind": "drain",
+      "what": "idle nag and Stop hook fired on the short-path ticket while the pilot waited on CI for its integrated slice; windows gate took 19m47s",
+      "size": 1500
+    },
+    {
+      "kind": "drain",
+      "what": "short-path gate2 refused once: the Verdict line must start the line, 'S1 Verdict:' did not count",
+      "size": 1200
+    },
+    {
+      "kind": "drain",
+      "what": "context guard advised at 230k on a session about 12 tool rounds old; the hand-off notice and agent list are most of it",
+      "size": 1
+    }
+  ],
+  "tests": [
+    {
+      "where": "implementer",
+      "branch": "slice/session-start-deck-wait-s1",
+      "sha": "eb7c0bdfb83263867ab694b75a556950a4fdfae8",
+      "scope": "selected 63 of 754 test files since 8e9e4bd",
+      "exit": 0,
+      "minutes": 0.79,
+      "at": "2026-12-05T12:36:06.702Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/session-start-deck-wait-s1",
+      "sha": "6256776e84f377b28c1cf96a122a6a1e244f0193",
+      "scope": "selected 63 of 754 test files since 8e9e4bd",
+      "exit": 0,
+      "minutes": 0.62,
+      "at": "2026-12-05T12:38:51.355Z"
+    }
+  ]
+}

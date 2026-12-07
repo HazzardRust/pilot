@@ -9,12 +9,13 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { pilotProse } from './lib/pilot-prose.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 
 /** Step 1 of agents/pilot.md, up to the next level-3 heading, on one line. */
 function stepOne() {
-  const source = fs.readFileSync(path.join(ROOT, 'agents', 'pilot.md'), 'utf8').replace(/\r\n/g, '\n');
+  const source = pilotProse();
   const marker = '\n### 1. Problem and spec, with the user\n';
   const start = source.indexOf(marker);
   assert.notEqual(start, -1, 'agents/pilot.md has no step 1 heading');

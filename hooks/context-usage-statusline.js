@@ -102,6 +102,29 @@ function computePercentage(data) {
   return null;
 }
 
+// The context in use, as a count: `{ tokens, window }`, either one null when the
+// payload does not say. Captured from Claude Code 2.1.337 on 2026-12-06: its
+// `used_percentage` (13 for 53,603 tokens) is taken against about 400,000 tokens
+// while `context_window_size` says 1,000,000, so no window turns the percentage
+// back into tokens. The count is `current_usage`, the last request's input, summed
+// the way `lib/transcript-tail.js` sums a transcript's; `total_input_tokens` is
+// not used, because it is documented as the session's cumulative input and would
+// only equal the context on a session's first request.
+function contextTokens(data) {
+  const cw = data && data.context_window;
+  const usage = cw && cw.current_usage;
+  const count = function (n) { return typeof n === 'number' && Number.isFinite(n) && n >= 0 ? n : null; };
+  let tokens = null;
+  if (usage && typeof usage === 'object') {
+    const parts = [usage.input_tokens, usage.cache_creation_input_tokens, usage.cache_read_input_tokens].map(count);
+    if (parts.some(function (n) { return n !== null; })) {
+      tokens = parts.reduce(function (sum, n) { return sum + (n || 0); }, 0);
+    }
+  }
+  const size = cw && count(cw.context_window_size);
+  return { tokens: tokens, window: size ? size : null };
+}
+
 function readLimit(block) {
   if (!block || typeof block.used_percentage !== 'number') return null;
   return {
@@ -143,7 +166,11 @@ const DECK_WINDOW_MS = 12 * 60 * 60 * 1000;
 // alone cannot tell them apart. Without the writer on the entry, a fresh
 // session's first read of the map finds the directory's last figure and has
 // no way to know it was never this session's own.
-function decksWith(previous, ctx, dir, sessionId) {
+//
+// `tokens` and `window` are the count `contextTokens` read, on the entry only
+// when the payload carried them: the guard reads the count and never converts
+// `ctx`, which stays for the display and the deck's usage page.
+function decksWith(previous, ctx, dir, sessionId, count) {
   const was = (previous && typeof previous === 'object') ? previous : {};
   const now = Date.now();
   const kept = {};
@@ -152,12 +179,16 @@ function decksWith(previous, ctx, dir, sessionId) {
     const at = entry ? Date.parse(entry.at) : NaN;
     if (Number.isFinite(at) && now - at <= DECK_WINDOW_MS) kept[key] = entry;
   });
-  if (typeof ctx === 'number' && typeof dir === 'string' && dir.trim() !== '') {
-    kept[repoKey(dir)] = {
-      ctx: ctx,
+  const tokens = count && typeof count.tokens === 'number' ? count.tokens : null;
+  if ((typeof ctx === 'number' || tokens !== null) && typeof dir === 'string' && dir.trim() !== '') {
+    const entry = {
+      ctx: typeof ctx === 'number' ? ctx : null,
       at: new Date(now).toISOString(),
       session_id: typeof sessionId === 'string' && sessionId !== '' ? sessionId : null,
     };
+    if (tokens !== null) entry.tokens = tokens;
+    if (count && typeof count.window === 'number') entry.window = count.window;
+    kept[repoKey(dir)] = entry;
   }
   return kept;
 }
@@ -175,14 +206,14 @@ function decksWith(previous, ctx, dir, sessionId) {
 // `decks` is added beside those four and never instead of them: the guard reads
 // the top level and belongs to another slice, so an older reader of this file
 // goes on reading exactly what it always read (L31).
-function buildState(prev, ctx, limits, sessionId, dir) {
+function buildState(prev, ctx, limits, sessionId, dir, count) {
   const old = (prev && typeof prev === 'object') ? prev : {};
   return {
     ctx: typeof ctx === 'number' ? ctx : (old.ctx ?? null),
     session: limits.session || old.session || null,
     weekly: limits.weekly || old.weekly || null,
     session_id: typeof sessionId === 'string' && sessionId !== '' ? sessionId : null,
-    decks: decksWith(old.decks, ctx, dir, sessionId),
+    decks: decksWith(old.decks, ctx, dir, sessionId, count),
   };
 }
 
@@ -281,14 +312,16 @@ function main() {
 
     let ctx = null;
     let limits = { session: null, weekly: null };
+    let count = null;
     try {
       ctx = computePercentage(data);
       limits = readLimits(data);
-    } catch (err) { /* leave both unknown */ }
+      count = contextTokens(data);
+    } catch (err) { /* leave all three unknown */ }
 
     try {
       writeState(
-        buildState(readState(), ctx, limits, data && data.session_id, workspaceDir(data))
+        buildState(readState(), ctx, limits, data && data.session_id, workspaceDir(data), count)
       );
     } catch (err) {
       // Never let state bookkeeping break the status line itself.

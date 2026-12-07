@@ -204,3 +204,31 @@ test('the hooks read whole threads', async (t) => {
   const said = answer?.payload?.hookSpecificOutput?.additionalContext ?? '';
   assert.ok(said.includes('Stash at docs/x.md.'), `the long hand-off's body is delivered: ${said.slice(0, 200)}`);
 });
+
+/** A qa-owned thread: a user reply handed to qa at 02:48, and a qa message stamped `qaAt`. */
+function handedThread(qaAt) {
+  return {
+    id: 'itm_handed',
+    kind: 'question',
+    title: 'T',
+    body: 'post',
+    owner: 'qa',
+    state: 'open',
+    replies: [
+      { from: 'user', text: 'the reply', seq: 4679, repliedAt: '2026-01-01T02:40:00.000Z', deliveredAt: '2026-01-01T02:48:00.000Z', deliveredTo: 'qa' },
+      { from: 'pilot', author: 'qa', text: 'qa says', repliedAt: qaAt },
+    ],
+  };
+}
+
+test('the 02:48 window shows the reply', async () => {
+  const shown = await windowOf(handedThread('2026-01-01T02:47:00.000Z'), 1);
+  assert.deepEqual(texts(shown), ['the reply', 'qa says']);
+  assert.deepEqual(shown.window.kept, [4679]);
+});
+
+test('an answered reply is not kept', async () => {
+  const shown = await windowOf(handedThread('2026-01-01T02:49:00.000Z'), 1);
+  assert.deepEqual(texts(shown), ['qa says']);
+  assert.equal(shown.window.kept, undefined);
+});

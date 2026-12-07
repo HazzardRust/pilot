@@ -11,7 +11,7 @@ import assert from 'node:assert/strict';
 import path from 'node:path';
 
 import { KIND_GATE1, KIND_GATE2, KIND_WALKTHROUGH, NOT_YET, SIGN_OFF, TEACH_ME } from '../items.mjs';
-import { DeckRefusal, listItems, postItem, resolveItem } from '../store.mjs';
+import { DeckRefusal, addReply, listItems, postItem, resolveItem } from '../store.mjs';
 import { renderHomePage, renderThreadPage } from '../ui/render.mjs';
 import { tempDeck, withTicket } from '../testUtils.mjs';
 
@@ -111,10 +111,12 @@ test('a signoff with gate "1" is refused naming gate1; with gate "2" naming gate
   assert.equal(post('signoff', {}).gate, undefined, "a wizard's sign-off still posts");
 });
 
-test('a gate1 is refused while a question is open in its repo', (t) => {
+test('a gate1 posts over a plain question in its repo, and its Sign off is refused naming it', (t) => {
   tempDeck(t);
   const question = postItem({ kind: 'question', title: 'Which?', body: 'b', repo: REPO });
-  assert.throws(() => post(KIND_GATE1, GATE1), (error) => error instanceof DeckRefusal && error.message.includes(question.id));
+  const gate1 = post(KIND_GATE1, GATE1);
+  assert.equal(gate1.kind, KIND_GATE1);
+  assert.throws(() => addReply(gate1.id, SIGN_OFF), (error) => error instanceof DeckRefusal && error.message.includes(question.id));
   // A gate2 waits only for its own ticket's blocking questions (ticket-states L22 revised, S18; deck/test/blocking.test.mjs).
 });
 

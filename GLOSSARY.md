@@ -87,8 +87,16 @@ A run of this directory whose feature PR is open, draft or ready.
 _Avoid_: Active run, live run
 
 **Fix round**:
-The pilot's verdict on a principles review, and the fresh implementer that lands the kept findings on the same branch.
+The pilot's verdict on a principles review, and QA, already the branch's writer, landing the kept findings on it.
 _Avoid_: Rework, follow-up, patch
+
+**Step skill**:
+A skill the pilot Reads at its own step, never preloaded, marked `disable-model-invocation: true` so it costs the start nothing until that step is reached.
+_Avoid_: Preloaded skill, plugin skill
+
+**Idea case**:
+A chat message proposing something whose deliverable is not named, sent to the opportunity analyst as `idea: <thread id>`.
+_Avoid_: Feature request, problem
 
 **Problem**:
 A deviation from expected behaviour whose cause is unknown and that the user wants solved, such as a bug, a slowness or a recurring failure; the problem analyst's, never a fact lookup, a new feature or a fix whose cause is known.
@@ -257,6 +265,14 @@ _Avoid_: Auto-skip, timeout
 An open item the deck will answer by itself at 20 min.
 _Avoid_: Expiring, auto-answered
 
+**Plain question**:
+An open question that is not blocking: a gate1 or signoff posts over it, and its Sign off waits for it.
+_Avoid_: Soft question, non-blocking ask
+
+**Press set**:
+The open questions a gate's Sign off waits on, as `gateHolds` reads them: a gate2's blocking items, a gate1's or signoff's plain questions too.
+_Avoid_: Hold list, blockers
+
 **Roster**:
 The agents live for a deck, observed from their tool calls by the context guard hook and held in the daemon's memory; live means a tool call within the liveness window.
 _Avoid_: Agent list, registry, process table
@@ -282,7 +298,7 @@ The look's `turn` or `cleared` deck read, as against the 30 s wake poll.
 _Avoid_: Poll, wake read
 
 **Slow read**:
-A `deck_read` the deck handled in over 1 s, or one met with an event-loop delay over 1 s; it leaves one line in `deck.log`.
+A `deck_read` the deck handled in over 1 s, or one met with an event-loop delay over 1 s; it leaves one line in the deck's log.
 _Avoid_: Timeout (that is the client giving up)
 
 **Idle**:

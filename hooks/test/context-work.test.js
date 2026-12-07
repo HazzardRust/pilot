@@ -62,9 +62,10 @@ async function stubDeck(t, record) {
   return calls;
 }
 
-function pilotAt(home, ctx) {
+function pilotAt(home, tokens) {
+  const entry = { ctx: 5, tokens: tokens, window: 1000000, at: new Date().toISOString(), session_id: 'sess-work' };
   fs.writeFileSync(path.join(home, '.claude', 'context-usage-state.json'),
-    JSON.stringify({ ctx: ctx, session: null, weekly: null, session_id: 'sess-work' }), 'utf8');
+    JSON.stringify({ ctx: 5, session: null, weekly: null, session_id: 'sess-work', decks: { [REPO]: entry } }), 'utf8');
   return { hook_event_name: 'PostToolUse', session_id: 'sess-work', cwd: REPO, tool_name: 'Bash' };
 }
 
@@ -76,7 +77,7 @@ test('at the ceiling under the token mark it advises', async function (t) {
   const home = scratchHome(t);
   const record = { record: null, work: { landings: 1, designs: 0, since: 'itm_handoff1' } };
   const calls = await stubDeck(t, record);
-  const input = pilotAt(home, 5); // 50,000 tokens: far under every token mark
+  const input = pilotAt(home, 50000); // far under every token mark
 
   assert.strictEqual(await lane(input), null, 'one signed gate is under the ceiling');
   record.work = { landings: '1', designs: '1', since: 'itm_handoff1' }; // '1' + '1' is '11', over the ceiling
@@ -108,5 +109,5 @@ test('at the ceiling under the token mark it advises', async function (t) {
 
 test('a deck it cannot reach costs the pilot nothing', async function (t) {
   const home = scratchHome(t); // PILOT_DECK_PORT=1: nothing answers
-  assert.strictEqual(await lane(pilotAt(home, 5)), null);
+  assert.strictEqual(await lane(pilotAt(home, 50000)), null);
 });

@@ -7,9 +7,10 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { pilotProse } from './lib/pilot-prose.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
-const read = (file) => fs.readFileSync(path.join(ROOT, file), 'utf8').replace(/\r\n/g, '\n');
+const read = (file) => (file === 'agents/pilot.md' ? pilotProse() : fs.readFileSync(path.join(ROOT, file), 'utf8')).replace(/\r\n/g, '\n');
 
 test('no doc starts the pilot bare', () => {
   // lint: no line starts `claude --agent pilot:pilot` without `--settings` turning the plugin on
