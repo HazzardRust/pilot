@@ -4,7 +4,8 @@
  * Its one read past `items` is an id they lack, looked up in the archive (store-durability S5).
  */
 
-import { isOpen, messagesOf, ownerOf, threadState } from './items.mjs';
+import { KIND_REPORT, KIND_TICKET, isOpen, messagesOf, ownerOf, threadState } from './items.mjs';
+import { answeredBy } from './items-answer.mjs';
 import { DeckRefusal, archivedItem } from './store.mjs';
 import { MAX_READ_ITEMS } from './tools.mjs';
 
@@ -18,6 +19,11 @@ export function selectItems(items, { id, open = false, limit = MAX_READ_ITEMS, b
   const chosen = pick(items, id, open, limit);
   return brief ? chosen.map(briefLine) : chosen.map((item) => windowOf(item, messages));
 }
+
+/** An open read keeps at most this many reports, the newest (reports-out-of-start spec 2, L3). */
+export const REPORT_CAP = 3;
+/** A ticket body a positive window cuts to this many chars, marked `bodyClipped` (spec 5, A1, L6). */
+export const BODY_CLIP = 1200;
 
 /** With no `messages`, a thread shorter than this comes back whole (session-row spec 5). */
 const WHOLE_UNDER = 5;
@@ -34,12 +40,30 @@ export function windowOf(item, messages) {
   const replies = messagesOf(item);
   const total = 1 + replies.length;
   const asked = messages ?? (total < WHOLE_UNDER ? 'all' : DEFAULT_WINDOW);
-  if (asked === 'all' || Math.abs(asked) >= total) return item;
+  if (asked === 'all' || Math.abs(asked) >= total) return asked > 0 ? clipped(item) : item;
   if (asked < 0) {
     return { ...item, replies: replies.slice(0, -asked - 1), window: { shown: -asked, total, left: 'latest' } };
   }
   const { body: _post, ...rest } = item;
-  return { ...rest, replies: replies.slice(-asked), window: { shown: asked, total, left: 'earliest' } };
+  const kept = unanswered(item, replies.length - asked);
+  const shown = [...kept.map((index) => replies[index]), ...replies.slice(-asked)];
+  const window = { shown: asked, total, left: 'earliest' };
+  if (kept.length) window.kept = kept.map((index) => replies[index].seq);
+  return { ...rest, replies: shown, window };
+}
+
+/** Indexes before `end` of the user replies handed over that their owner has not answered (lost-reply-recovered). */
+function unanswered(item, end) {
+  const owner = ownerOf(item);
+  return messagesOf(item)
+    .slice(0, Math.max(end, 0))
+    .flatMap((reply, index) => (reply?.from === 'user' && reply.deliveredAt && !answeredBy(item, index, owner) ? [index] : []));
+}
+
+/** A ticket whose body is past BODY_CLIP, cut to it and marked with its full length; any other item as it is (L6). */
+function clipped(item) {
+  if (item.kind !== KIND_TICKET || typeof item.body !== 'string' || item.body.length <= BODY_CLIP) return item;
+  return { ...item, body: item.body.slice(0, BODY_CLIP), bodyClipped: item.body.length };
 }
 
 function pick(items, id, open, limit) {
@@ -49,7 +73,10 @@ function pick(items, id, open, limit) {
     if (!item) throw new DeckRefusal(`no item ${id} to read`);
     return [item];
   }
-  return (open ? items.filter(isOpen) : items).slice(-limit);
+  if (!open) return items.slice(-limit);
+  // Only the newest REPORT_CAP open reports, so a start never reads a backlog of them (spec 2, L3).
+  const reports = items.filter((item) => isOpen(item) && item.kind === KIND_REPORT).slice(-REPORT_CAP);
+  return items.filter((item) => isOpen(item) && (item.kind !== KIND_REPORT || reports.includes(item))).slice(-limit);
 }
 
 /** One item as a scan of the deck needs it (spec 2): no body and no messages, only how many. */

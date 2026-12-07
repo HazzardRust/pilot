@@ -11,6 +11,7 @@ import { fileURLToPath } from 'node:url';
 
 import { split } from '../measure-prompt.mjs';
 import { frontmatterOf } from './lib/area-file.mjs';
+import { pilotProse } from './lib/pilot-prose.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const read = (file) => fs.readFileSync(path.join(ROOT, file), 'utf8').replace(/\r\n/g, '\n');
@@ -40,12 +41,12 @@ function bareColours(text) {
 }
 
 test('the pilot keeps the cross-stage ordering out', () => {
-  const yellow = section(read('agents/pilot.md'), '## Yellow', 'agents/pilot.md');
+  const yellow = section(pilotProse(), '## Yellow', 'agents/pilot.md');
   assert.doesNotMatch(yellow, /green then red|red then green/, 'the cross-stage ordering goes'); // lint: no colour-ordered lanes
 });
 
 test('no stage is called by a colour alone in the prose', () => {
-  const pilot = read('agents/pilot.md');
+  const pilot = pilotProse();
   const legend = section(pilot, '## Legend', 'agents/pilot.md');
   // lint: no bare colour word outside the Legend and the colour entry
   assert.deepEqual(bareColours(pilot.replace(legend, '')), [], 'agents/pilot.md outside its Legend');

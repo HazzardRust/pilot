@@ -8,6 +8,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { pilotProse } from './lib/pilot-prose.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const read = (file) => fs.readFileSync(path.join(ROOT, file), 'utf8');
@@ -29,7 +30,7 @@ test("the pilot does not post QA's gate2", () => {
 });
 
 test('step 9 has no second signature and no second QA', () => {
-  const pilot = read('agents/pilot.md');
+  const pilot = pilotProse();
   // lint: step 9 exists, a refused landing does not have the user sign again, and no prompt says two QA agents are never live
   assert.doesNotMatch(section(pilot, '### 9. Gate 2 and ready', 'agents/pilot.md'), /signs again/, 'a refused landing no longer has the user sign again');
   assert.doesNotMatch(pilot, /Two QA agents are\s+never live at once/);

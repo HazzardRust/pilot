@@ -88,7 +88,7 @@ function item(given) {
  * The calls it was asked to make are recorded, because *what this lane asks
  * for* is itself load-bearing (see the no-repo test below).
  */
-async function deckHolding(t, items, record, runs, yellow) {
+async function deckHolding(t, items, record, runs, yellow, late) {
   const calls = [];
   // The record reads (`GET /api/record?repo=`), kept apart from the tool calls so
   // that what the lane asks the deck's tools stays countable on its own.
@@ -130,12 +130,33 @@ async function deckHolding(t, items, record, runs, yellow) {
       }));
     });
   });
+  if (late) {
+    // A deck still starting (session-start-deck-wait S1): its port refuses until `late.afterMs`, then this deck answers on it.
+    process.env.PILOT_DECK_PORT = String(late.port);
+    const timer = setTimeout(function () { server.listen(late.port, '127.0.0.1'); }, late.afterMs);
+    t.after(function () {
+      clearTimeout(timer);
+      return new Promise(function (resolve) { server.close(function () { resolve(); }); });
+    });
+    return calls;
+  }
   await new Promise(function (resolve) { server.listen(0, '127.0.0.1', resolve); });
   t.after(function () {
     return new Promise(function (resolve) { server.close(resolve); });
   });
   process.env.PILOT_DECK_PORT = String(server.address().port);
   return calls;
+}
+
+/** A port nothing listens on: one the system handed out, closed again. */
+function deadPort() {
+  return new Promise(function (resolve) {
+    const probe = http.createServer();
+    probe.listen(0, '127.0.0.1', function () {
+      const port = probe.address().port;
+      probe.close(function () { resolve(port); });
+    });
+  });
 }
 
 /** A `SessionStart` payload of the shape the live probe captured. */
@@ -426,6 +447,20 @@ test('the principles report never rides into a session start, only whether the p
 
   assert.deepStrictEqual(handedRecord(context).principles, { ran: true, at: '48882f8f' });
   assert.ok(!context.includes('the tools table'));
+});
+
+test('a slice\'s recorded trailer lines never ride into a session start, and next is intact (evidence-trailers spec 5)', async function (t) {
+  scratchHome(t);
+  const stash = item({ title: 'Handoff', body: 'At the mark.' });
+  const trailers = { S1: { at: '48882f8f', lines: ['Evidence: B1 test: the lines survived a restart', 'Reviewed-by: pilot:typescript-reviewer'] } };
+  await deckHolding(t, [stash], Object.assign({}, RECORD, { trailers: trailers }));
+
+  const context = (await lane.run(starting())).payload.hookSpecificOutput.additionalContext;
+
+  const handed = handedRecord(context);
+  assert.deepStrictEqual(handed, Object.assign({}, RECORD, { openThreads: [stash.id] }));
+  assert.strictEqual(handed.next, RECORD.next);
+  assert.ok(!context.includes('the lines survived a restart'));
 });
 
 test('the chat is never one of the open thread ids handed over (S3, spec 6)', async function (t) {
@@ -764,7 +799,8 @@ const words = (text) => text.replace(/['`]\s*\+\s*['`]/g, '').replace(/\s+/g, ' 
 
 test('the pilot says what the hand-off body carries', function () {
   // Independence S4: the definition's copy of the hand-off was a restatement and went.
-  for (const rel of ['agents/pilot.md']) {
+  // smaller-start-prompt S1: the section moved to the step skill pilot.md reads at the notice.
+  for (const rel of ['skills/pilot-context-full/SKILL.md']) {
     const text = fs.readFileSync(path.join(REPO_ROOT, rel), 'utf8');
     const section = /## When your own context fills([\s\S]*?)(\n## |\n?$)/.exec(text);
     assert.ok(section, rel + ' has no "## When your own context fills" section');
@@ -792,8 +828,9 @@ test('the lane gives a next hand-off the next-run frame without the record, mark
   assert.match(said, /no run is unfinished here/, 'true whether the run before this finished, abandoned, or never existed (QA F3)');
   assert.match(said, /stored with the user's agreement/);
   assert.match(said, /start a new run with it/i);
-  assert.match(said, /step 4/);
-  assert.match(said, /step 1 with it as the spec/);
+  // smaller-start-prompt S16: steps 1 and 4 left pilot.md, so the hand-off names the skill each lives in.
+  assert.match(said, /step 4 \(`skills\/pilot-slices`\)/);
+  assert.match(said, /step 1 \(`skills\/pilot-planning`\) with it as the spec/);
   // ticket-states spec 13: the chain takes the ticket live and leaves it open, so the frame must not say it is resolved.
   assert.match(said, /the ticket is live on the deck and stays open/);
   // QA F1: the live ticket's own id, not only the hand-off's, so the session can name it in its gate1's `ticket`.
@@ -947,13 +984,7 @@ test('the lane logs handed / no item / skipped with its reason / deck read faile
   assert.ok(await lane.run(starting()), 'handed');
   assert.strictEqual(await lane.run(starting()), null, 'claimed already');
   assert.strictEqual(await lane.run({ cwd: THEIRS }), null, 'nothing for this directory');
-  process.env.PILOT_DECK_PORT = String(await new Promise(function (resolve) {
-    const probe = http.createServer();
-    probe.listen(0, '127.0.0.1', function () {
-      const port = probe.address().port;
-      probe.close(function () { resolve(port); });
-    });
-  }));
+  process.env.PILOT_DECK_PORT = String(await deadPort());
   assert.strictEqual(await lane.run(starting()), null, 'no deck');
 
   const lines = laneLog(home).trim().split('\n');
@@ -966,6 +997,40 @@ test('the lane logs handed / no item / skipped with its reason / deck read faile
     'lane: deck read failed (…)',
   ]);
   assert.match(lines[1], /\(already claimed\)$/);
+});
+
+// --- session-start-deck-wait S1: the start races the deck's own start ---
+
+test('the lane waits for a deck that comes up 2 s into the start, and hands the notice', async function (t) {
+  const home = scratchHome(t);
+  const stash = item();
+  await deckHolding(t, [stash], undefined, undefined, undefined, { port: await deadPort(), afterMs: 2000 });
+
+  const answer = await lane.run(starting());
+
+  assert.ok(answer, 'the lane answers once the deck is up');
+  assert.ok(answer.payload.hookSpecificOutput.additionalContext.includes(stash.body), 'the hand-off notice');
+  const lines = laneLog(home).trim().split('\n');
+  assert.ok(!lines.some(function (line) { return line.includes('lane: deck read failed'); }), lines.join('\n'));
+  const waited = lines.filter(function (line) { return / lane: deck answered after \d+ ms$/.test(line); });
+  assert.strictEqual(waited.length, 1, lines.join('\n'));
+  const ms = Number(waited[0].match(/after (\d+) ms$/)[1]);
+  assert.ok(ms >= 1900 && ms < 3000, 'answered after ' + ms + ' ms');
+});
+
+test('no deck fails the lane once, with today\'s line, after the bound', async function (t) {
+  const home = scratchHome(t);
+  process.env.PILOT_DECK_PORT = String(await deadPort());
+
+  const began = performance.now();
+  const answer = await lane.run(starting());
+  const took = performance.now() - began;
+
+  assert.strictEqual(answer, null);
+  assert.ok(took >= 3000 && took < 4000, 'took ' + Math.round(took) + ' ms');
+  const lines = laneLog(home).trim().split('\n');
+  assert.strictEqual(lines.filter(function (line) { return / lane: deck read failed \(.*ECONNREFUSED.*\)$/.test(line); }).length, 1, lines.join('\n'));
+  assert.ok(!lines.some(function (line) { return line.includes('deck answered after'); }), lines.join('\n'));
 });
 
 // --- yellow-agent S6: the yellow lane re-briefs the co-pilot ----------------

@@ -450,7 +450,7 @@ test('an unknown ticket id is refused by name', async (t) => {
 // handoff-mod S5, spec 9 (L12): the finishing session's MCP client learns from the answer which hand-off it posted.
 test('a finish that chains names the hand-off in its answer', (t) => {
   tempDeck(t);
-  snapshotAt(t, MINE, guard.marksFor(guard.PILOT_REFERENCE_WINDOW).advisory + 1);
+  snapshotAt(t, MINE, guard.marksFor().advisory + 1);
   const run = registerRun({ repo: MINE, pid: process.pid });
   postItem({ kind: KIND_TICKET, sliceCount: 60, title: 'Next', body: shapedTicketBody('spec'), repo: MINE });
 
@@ -463,7 +463,7 @@ test('a finish that chains names the hand-off in its answer', (t) => {
 
 test('a finish that does not chain names none', (t) => {
   tempDeck(t);
-  snapshotAt(t, MINE, guard.marksFor(guard.PILOT_REFERENCE_WINDOW).advisory + 1);
+  snapshotAt(t, MINE, guard.marksFor().advisory + 1);
   const run = registerRun({ repo: MINE, pid: process.pid });
 
   const [{ text }] = callTool('deck_status', { run: run.id, slug: 'feature-one', slices: [], principles: NOT_RUN, finished: FINISHED_CLEAN }).content;

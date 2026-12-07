@@ -52,3 +52,10 @@ Each change to `GLOSSARY.md`, one row per term added, changed or removed, with t
 | 2026-12-05 | handoff-trace | added | Held row |
 | 2026-12-05 | handoff-trace | added | One-shot read |
 | 2026-12-05 | handoff-trace | added | Slow read |
+| 2026-12-05 | gate1-over-plain-questions | added | Plain question |
+| 2026-12-05 | gate1-over-plain-questions | added | Press set |
+| 2026-12-05 | gate1-over-plain-questions | removed | Plain question |
+| 2026-12-05 | gate1-over-plain-questions | removed | Press set |
+| 2026-12-07 | smaller-start-prompt | changed | Fix round |
+| 2026-12-07 | smaller-start-prompt | added | Step skill |
+| 2026-12-07 | smaller-start-prompt | added | Idea case |

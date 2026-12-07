@@ -171,7 +171,7 @@ async function route(request, response, open, start, land, exit, guard) {
    */
   if (request.method === 'GET' && pathname === '/api/items') {
     const asked = query.get('limit');
-    const limit = readLimit({ limit: asked === null ? undefined : Number(asked) });
+    const { limit } = readLimit({ limit: asked === null ? undefined : Number(asked) });
     const id = query.get('id') ?? undefined;
     const items = listItems();
     const found = id && (items.find((item) => item.id === id) ?? archivedItem(id));
