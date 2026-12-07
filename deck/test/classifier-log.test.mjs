@@ -275,35 +275,39 @@ test('a long field of repeated curl flags is checked without a backtracking stal
   assert.ok(process.hrtime.bigint() - started < 1_000_000_000n, 'checked in under a second');
 });
 
-// Each probe is 64 KiB and must be checked well under a second; a quadratic shape takes seconds.
-// The probes share one scratch dir: each times only its own append and reads nothing back.
+// pins-remeasured S5 (spec 4b): each probe, `head` then `unit` repeated then `tail`, is appended in
+// time that grows in step with its length. A 200 ms bound failed at 208.98 ms on a loaded machine;
+// a quadratic shape reads ~16 here and fails once its 128 KiB append takes 500 ms. appendRefusal clips the stored field to 300 characters, so its
+// disk write is the same at both sizes and S3's floor applies unchanged.
+// The probes share one scratch dir: each times only its own appends and reads nothing back.
 let probes;
 before(() => {
   probes = fs.mkdtempSync(path.join(os.tmpdir(), 'pilot-classifier-log-'));
 });
 after(() => fs.rmSync(probes, { recursive: true, force: true }));
-for (const [name, command] of [
-  ['a run of u after curl -', 'curl -' + 'u'.repeat(65536)],
-  ['an alternating uA run after curl -', 'curl -' + 'uA'.repeat(32768)],
-  ['many curls before a run of u', 'curl '.repeat(500) + ' -' + 'u'.repeat(65536)],
-  ['a long eyJ run', 'eyJ' + 'a'.repeat(65536)],
-  ['a curl with no -u', 'curl ' + 'x '.repeat(32768)],
-  ['a run of curls', 'curl '.repeat(13108)],
-  ['a flag cluster with no u', 'curl -' + 'A'.repeat(65536)],
-  ['a run of flag clusters with no u', 'curl' + ' -AAAAAAAAAAAA'.repeat(5041)],
-  ['a curl -u user with no colon', 'curl -u ' + 'a'.repeat(65536)],
-  ['a run of curl -u users with no colon', 'curl' + ' -uuuuuuuuuu0'.repeat(5041)],
-  ['a curl followed by unclosed quotes', 'curl ' + '"a'.repeat(32768)],
-  ['a curl followed by quoted words', 'curl ' + '"a" '.repeat(16384)],
-  ['a curl followed by apostrophes', 'curl ' + "'a".repeat(32768)],
-  ['a URL user with no colon', 'x://' + 'a'.repeat(65536)],
-  ['a URL password with no @', 'x://u:' + 'p'.repeat(65536)],
-  ['a run of URL schemes', 'a.'.repeat(15) + 'a://' + 'b:'.repeat(32768)],
+for (const [name, head, unit, tail] of [
+  ['a run of u after curl -', 'curl -', 'u', ''],
+  ['an alternating uA run after curl -', 'curl -', 'uA', ''],
+  ['many curls before a run of u', 'curl '.repeat(500) + ' -', 'u', ''],
+  ['a long eyJ run', 'eyJ', 'a', ''],
+  ['a curl with no -u', 'curl ', 'x ', ''],
+  ['a run of curls', '', 'curl ', ''],
+  ['a flag cluster with no u', 'curl -', 'A', ''],
+  ['a run of flag clusters with no u', 'curl', ' -AAAAAAAAAAAA', ''],
+  ['a curl -u user with no colon', 'curl -u ', 'a', ''],
+  ['a run of curl -u users with no colon', 'curl', ' -uuuuuuuuuu0', ''],
+  ['a curl followed by unclosed quotes', 'curl ', '"a', ''],
+  ['a curl followed by quoted words', 'curl ', '"a" ', ''],
+  ['a curl followed by apostrophes', 'curl ', "'a", ''],
+  ['a URL user with no colon', 'x://', 'a', ''],
+  ['a URL password with no @', 'x://u:', 'p', ''],
+  ['a run of URL schemes', 'a.'.repeat(15) + 'a://', 'b:', ''],
 ]) {
-  test(`${name} is checked in under 200 ms`, () => {
-    const started = process.hrtime.bigint();
-    appendRefusal(entry({ command }), { dir: probes });
-    assert.ok(process.hrtime.bigint() - started < 200_000_000n, 'checked in under 200 ms');
+  test(`${name} is appended in time linear in its length`, () => {
+    const make = (bytes) => head + unit.repeat(Math.ceil(bytes / unit.length)) + tail;
+    const reading = growthRatio((command) => appendRefusal(entry({ command }), { dir: probes }), make);
+    const { ratio, ms } = reading;
+    assert.ok(!scalesBadly(reading), `grows ${ratio.toFixed(1)}x for 4x the input (${ms} ms)`);
   });
 }
 
