@@ -777,4 +777,4 @@ export function closeItem(id) {
   });
 }
 
-export { mayWrite, resumeIn }; // resumeIn lives in ./stash.mjs (stuck-stash S2); its callers here and its tests import it from this file
+export { mayWrite };

@@ -12,9 +12,8 @@ import http from 'node:http';
 
 import { KIND_QUESTION, KIND_TICKET, messagesOf, ticketQueueOf } from '../items.mjs';
 import { YIELD_MS } from '../lanes.mjs';
-import { stashesDue } from '../stash.mjs';
+import { resumeIn, stashesDue } from '../stash.mjs';
 import { addReply, listItems, registerRun, setCoPilot, yieldTicket } from '../store.mjs';
-import { resumeIn } from '../store-items.mjs';
 import { deckOnAPort, postStored, shapedTicketBody } from '../testUtils.mjs';
 
 const REPO = 'D:/work/alpha';
