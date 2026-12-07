@@ -110,10 +110,14 @@ const POLL_MS = 1_000;
  *   +36 / +11 over the pins, 5973 pass, 0 fail; growth over CI's 13137 unexplained. Both re-pinned to that reading (itm_e4160ff64855, the deck's default after 20 min, assumed).
  * 2026-12-05, gate1-over-plain-questions S3 on 74363ed7: `spawns 13176 (node 1019, git 11734, other 423)` at integrate, +3 / +3 over the line above; gate1-supersede.test.mjs and ticket-state.test.mjs each measure 0 under `node scripts/gate.mjs <file>`, so the +3 git is not theirs and is unattributed; both re-pinned to that reading, exact.
  * 2026-12-06, analyst-proposal-shape landing gate on merge 23597d77 (hazzardrust-pilot d4e27341 merged in), this machine: `spawns 13181`, git 11737, 6013 pass, 0 fail; idle-nag-grant's landing read 13178 / 11736 on 2026-12-05; the feature's tests run in-process and add no spawns, so the +2 to +5 is run-to-run drift over exact pins. Both re-pinned with about 0.5% headroom, 13250 / 11800, so drift no longer blocks a landing (itm_95a1d0efbdbb, the deck's default after 20 min, assumed); the unexplained +36 of 2026-12-05 is still open.
+ * 2026-12-07, pins-remeasured S4 on 01cd9dfa, this machine: five runs read 13217-13222 (git 11775-11778); the ceilings are max + range + Windows-CI delta, 13222+5+9 / 11778+3+6 (A4). The +36 was CI against this machine on the same tests (a1ab4e76 13212, fc146bd8 13215, residual 0); drift is doctor-defender.test.mjs (git) and gate-census.test.mjs (other). Both tables: docs/design/pins-remeasured/spawns.md.
+ * 2026-12-07, pins-remeasured S4 on merge 841d8593 (feat 799e240f: base 4b5b83b8, S5, S6), this machine: five runs read 13239 (git 11777), range 0;
+ *   the ceilings are 13239+0+9 / 11777+0+6 (A4). The +20 over 01cd9dfa is the base's tests, residual 0: 22 new Rune deck tests' scratch-deck node (+15),
+ *   start-text.test.mjs (+3), install.test.mjs (+2). Table: docs/design/pins-remeasured/spawns.md.
  */
-export const SPAWN_CEILING = 13250;
+export const SPAWN_CEILING = 13248;
 /** The most git processes a full suite may start (land-batching S7, S6, test-body-git S13, prune-worktrees, prune-run-trees, remote-run-branches); see the dated lines above. */
-export const GIT_CEILING = 11800;
+export const GIT_CEILING = 11783;
 /** The preload every node of the suite loads, so a grandchild's spawns count too. */
 const COUNTER = pathToFileURL(fileURLToPath(new URL('./count-spawns.mjs', import.meta.url))).href;
 
