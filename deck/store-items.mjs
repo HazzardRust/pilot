@@ -29,7 +29,6 @@ import {
   authorKind,
   chosenOf,
   isKnownKind,
-  isAnswered,
   isBlocking,
   isGate,
   isChainHandoff,
@@ -38,8 +37,6 @@ import {
   lastSaid,
   messagesOf,
   ownerOf,
-  isPaused,
-  pausedOn,
   stateOf,
   waiterKind,
 } from './items.mjs';
@@ -55,6 +52,7 @@ import { ticketShapeGaps } from './ticket-shape.mjs';
 import { walkthroughShapeGaps } from './walkthrough-shape.mjs';
 import { placeSteps } from './step-shell.mjs';
 import { concludeOn, deckLine, enterStage } from './store-stage.mjs';
+import { resumeIn } from './stash.mjs';
 import { baseGate1Gaps, gate2EvidenceGaps, namedWalkthroughGaps, ownBranchGaps, recutGate1Gaps, surfaceGate1Gaps, walkthroughPlanGaps } from './gate2-evidence.mjs';
 import { MAX_QUESTION_CHARS, POSTABLE_KINDS, andList } from './tools.mjs';
 import {
@@ -776,24 +774,4 @@ export function closeItem(id) {
   });
 }
 
-export { mayWrite };
-
-/**
- * The user's answer resumes a paused ticket (blocked-yellow-yields spec 3; §2, A3), pure on the deck in hand, so it is
- * part of `addReply`'s one write: once the question or walkthrough (never-stuck spec 8) naming the ticket, the item that paused it, open or closed, and
- * every other open blocking item naming it carry a message from the user (or, for a question, the pilot's close, blocking-close spec 2), the ticket turns yellow, loses `paused`, and moves in `deck.items` before its
- * repository's first yellow ticket. Returns the ticket, or undefined when nothing resumed.
- */
-export function resumeIn(deck, question) {
-  const ticket = (question?.kind === KIND_QUESTION || question?.kind === KIND_WALKTHROUGH) && deck.items.find((item) => item?.id === question.ticket && item.kind === KIND_TICKET);
-  const answered = (item) =>
-    isAnswered(item) || (!isOpen(item) && isPilotClose(item, item.resolution, item.resolvedBy));
-  if (ticket?.yielding?.question === question.id && answered(question)) delete ticket.yielding; // an answer cancels a drain (never-stuck L6)
-  if (!isPaused(ticket) || !sameRepo(ticket.repo, question.repo)) return undefined;
-  const naming = (item) =>
-    item === question || item?.id === pausedOn(ticket) || (isBlocking(item) && item.ticket === ticket.id && sameRepo(item.repo, ticket.repo));
-  if (deck.items.some((item) => naming(item) && !answered(item))) return undefined;
-  enterStage(deck, ticket, 'yellow', 'head');
-  delete ticket.paused;
-  return ticket;
-}
+export { mayWrite, resumeIn }; // resumeIn lives in ./stash.mjs (stuck-stash S2); its callers here and its tests import it from this file
