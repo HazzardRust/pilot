@@ -34,6 +34,11 @@ const path = require('path');
 const { atomicWriteFileSync } = require('./lib/atomic-write.js');
 // The hooks' one spelling of "the same directory".
 const { repoKey } = require('./lib/deck.js');
+// The guard's own formatter and bands, so the line and the guard's notices
+// print the same figure in the same colour (L2).
+const { colourFor, tokens } = require('./lib/guard-status.js');
+const { lastAssistantUsage } = require('./lib/transcript-tail.js');
+const { windowFor } = require('./lib/model-windows.js');
 
 const STATE_PATH = path.join(os.homedir(), '.claude', 'context-usage-state.json');
 
@@ -123,6 +128,18 @@ function contextTokens(data) {
   }
   const size = cw && count(cw.context_window_size);
   return { tokens: tokens, window: size ? size : null };
+}
+
+// The count the line shows: `current_usage`'s, else the last assistant usage in
+// the payload's own transcript (sized by its model, as the guard's fallback
+// sizes it), else null and no ctx segment. Display only (A5): `main()` still
+// writes `contextTokens`' count to the deck entry, never this fallback.
+function shownCount(data) {
+  const sent = contextTokens(data);
+  if (typeof sent.tokens === 'number') return sent;
+  const usage = lastAssistantUsage(data && data.transcript_path);
+  if (!usage) return null;
+  return { tokens: usage.tokens, window: windowFor(usage.model) };
 }
 
 function readLimit(block) {
@@ -236,8 +253,10 @@ function readState() {
   }
 }
 
-// The \x1b is load-bearing: without the ESC byte these are not escape sequences
-// at all, and the line renders as "claude repo | [1;31mctx 92%[0m".
+// The plan limits' bands; the context is a count and bands on the guard's
+// marks instead (`colourFor`). The \x1b is load-bearing: without the ESC byte
+// these are not escape sequences at all, and the line renders as
+// "claude repo | [1;31mses 92%[0m".
 function colorFor(pct) {
   if (pct >= 95) return '\x1b[1;41m'; // bold, red background
   if (pct >= 90) return '\x1b[1;31m'; // bold red
@@ -273,13 +292,18 @@ function workspaceDir(data) {
   return (ws && ws.project_dir) || (ws && ws.current_dir) || process.cwd();
 }
 
-function buildLine(data, ctx, limits, deckNumber) {
+// `ctx 84k`: a count, never a percentage of a window the user cannot see.
+function countSegment(count) {
+  return colourFor(count.tokens, count.window) + 'ctx ' + tokens(count.tokens) + '\x1b[0m';
+}
+
+function buildLine(data, count, limits, deckNumber) {
   const model = (data && data.model && (data.model.display_name || data.model.id)) || 'claude';
   const parts = [model + ' ' + path.basename(workspaceDir(data))];
   const l = limits || {};
 
-  // A segment whose reading is unknown is left out rather than shown as 0%.
-  if (typeof ctx === 'number') parts.push(segment('ctx', ctx));
+  // A segment whose reading is unknown is left out rather than shown as 0.
+  if (count && typeof count.tokens === 'number') parts.push(countSegment(count));
   if (l.session) parts.push(segment('ses', l.session.pct));
   if (l.weekly) parts.push(segment('wk', l.weekly.pct));
   if (typeof deckNumber === 'number') parts.push(deckNumberSegment(deckNumber));
@@ -336,14 +360,17 @@ function main() {
       deckNumber = deckNumberFor(deck, dir);
     } catch (err) { /* no deck to name */ }
 
+    let shown = null;
+    try { shown = shownCount(data); } catch (err) { /* no count to show */ }
+
     let line = 'claude';
-    try { line = buildLine(data, ctx, limits, deckNumber); } catch (err) { /* keep fallback */ }
+    try { line = buildLine(data, shown, limits, deckNumber); } catch (err) { /* keep fallback */ }
     try { process.stdout.write(line); } catch (err) { /* EPIPE */ }
   }
 }
 
 module.exports = {
-  computePercentage, readLimits, buildState, buildLine,
+  computePercentage, readLimits, buildState, buildLine, shownCount,
   deckFile, readDeck, deckNumberFor,
   STATE_PATH,
 };

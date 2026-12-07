@@ -500,17 +500,22 @@ test('a payload piped in by hand, byte-order mark and all, still renders every r
   // A reading silently gone is worse than a line that never appeared.
   const home = makeHome();
 
-  const withBom = await runStatusline(home, '\uFEFF' + JSON.stringify(SAMPLE_PAYLOAD));
+  const payload = Object.assign({}, SAMPLE_PAYLOAD, {
+    context_window: Object.assign({}, SAMPLE_PAYLOAD.context_window, {
+      current_usage: { input_tokens: 2, cache_creation_input_tokens: 38998, cache_read_input_tokens: 1000 },
+    }),
+  });
+  const withBom = await runStatusline(home, '\uFEFF' + JSON.stringify(payload));
   assert.strictEqual(withBom.code, 0);
   assert.strictEqual(withBom.err, '');
   assert.match(withBom.out, /Opus 5 repo/, 'the model and directory survive');
-  assert.match(withBom.out, /ctx 20%/);
+  assert.match(withBom.out, /ctx 40k/);
   assert.match(withBom.out, /ses 51%/);
   assert.match(withBom.out, /wk 40%/);
 
   // And the same payload without one renders identically, so the strip is a
   // strip and not a reformat.
-  const without = await runStatusline(home, JSON.stringify(SAMPLE_PAYLOAD));
+  const without = await runStatusline(home, JSON.stringify(payload));
   assert.strictEqual(without.out, withBom.out);
 });
 
@@ -855,31 +860,117 @@ test('two sessions in two directories each leave their own figure, and the deck 
   );
 });
 
-test('the status line keeps the context reading and adds the plan limits', function () {
+test('the limits stay percentages beside the context count', function () {
   const data = { model: { display_name: 'Opus' }, workspace: { current_dir: 'C:/x/repo' } };
-  const line = statusline.buildLine(data, 8, {
+  const line = statusline.buildLine(data, { tokens: 8000, window: null }, {
     session: { pct: 42, resetsAt: null },
     weekly: { pct: 61, resetsAt: null },
   });
-  assert.strictEqual(line.replace(/\u001b\[[0-9;]*m/g, ''), 'Opus repo | ctx 8% | ses 42% | wk 61%');
+  assert.strictEqual(line.replace(/\u001b\[[0-9;]*m/g, ''), 'Opus repo | ctx 8k | ses 42% | wk 61%');
+});
+
+/**
+ * The status-line payload's shape as Claude Code 2.1.337 sent it on 2026-12-06,
+ * the same capture `capturedPayload` in context-size.test.js is modelled on:
+ * its field names kept, its usage split over the three input fields and summed
+ * to the count a test asks for, and a `used_percentage` that matches no window.
+ */
+function capturedShape(tokens, size) {
+  return {
+    session_id: 'sess-shape',
+    model: { id: 'claude-sonnet-5-5', display_name: 'Sonnet 5.5' },
+    workspace: { current_dir: 'C:/x/repo', project_dir: 'C:/x/repo', added_dirs: [] },
+    version: '2.1.337',
+    context_window: {
+      total_input_tokens: tokens,
+      total_output_tokens: 4,
+      context_window_size: size === undefined ? 1000000 : size,
+      current_usage: {
+        input_tokens: 2,
+        output_tokens: 4,
+        cache_creation_input_tokens: tokens - 1002,
+        cache_read_input_tokens: 1000,
+      },
+      used_percentage: 21,
+      remaining_percentage: 79,
+    },
+  };
+}
+
+// The ctx segment of a rendered line, escapes and all, or undefined.
+function ctxSegment(line) {
+  return line.split(' | ').find(function (part) { return /^(\u001b\[[0-9;]*m)*ctx /.test(part); });
+}
+
+test('a payload with current_usage shows its count', function () {
+  const data = capturedShape(84000);
+  const segment = ctxSegment(statusline.buildLine(data, statusline.shownCount(data), null));
+  assert.ok(segment, 'the line has a ctx segment');
+  assert.strictEqual(segment.replace(/\u001b\[[0-9;]*m/g, ''), 'ctx 84k');
+  assert.ok(!segment.includes('%'), 'the ctx segment carries no percentage');
+});
+
+test('no usage fields falls back to the transcript', function () {
+  const home = makeHome();
+  const transcript = path.join(home, 'session.jsonl');
+  fs.writeFileSync(transcript, [
+    JSON.stringify({ type: 'user', message: { content: 'hello' } }),
+    JSON.stringify({
+      type: 'assistant',
+      message: {
+        model: 'claude-opus-5',
+        usage: { input_tokens: 2, cache_creation_input_tokens: 19998, cache_read_input_tokens: 100000, output_tokens: 50 },
+      },
+    }),
+  ].join('\n') + '\n', 'utf8');
+  const data = { model: { display_name: 'Opus' }, workspace: { current_dir: 'C:/x/repo' } };
+
+  const fromTranscript = Object.assign({ context_window: { used_percentage: 30 }, transcript_path: transcript }, data);
+  const count = statusline.shownCount(fromTranscript);
+  assert.strictEqual(count && count.tokens, 120000);
+  assert.strictEqual(
+    ctxSegment(statusline.buildLine(fromTranscript, count, null)).replace(/\u001b\[[0-9;]*m/g, ''),
+    'ctx 120k'
+  );
+
+  const neither = Object.assign({ context_window: { used_percentage: 30 } }, data);
+  assert.strictEqual(statusline.shownCount(neither), null);
+  assert.strictEqual(statusline.buildLine(neither, statusline.shownCount(neither), null), 'Opus repo', 'no ctx at all');
+
+  const gone = Object.assign({ context_window: { used_percentage: 30 }, transcript_path: path.join(home, 'nope.jsonl') }, data);
+  assert.strictEqual(statusline.shownCount(gone), null, 'a transcript that is not there is no count');
+});
+
+test('the colour changes at the guard\'s marks', function () {
+  const data = { model: { display_name: 'Opus' }, workspace: { current_dir: 'C:/x/repo' } };
+  const colourAt = function (tokens, window) {
+    const segment = ctxSegment(statusline.buildLine(data, { tokens: tokens, window: window }, null));
+    return segment.slice(0, segment.indexOf('ctx '));
+  };
+  assert.strictEqual(colourAt(224999, 1000000), '\u001b[32m', 'green below the advisory mark');
+  assert.strictEqual(colourAt(225000, 1000000), '\u001b[33m', 'yellow from the advisory mark');
+  assert.strictEqual(colourAt(259999, null), '\u001b[33m', 'still yellow below the hard mark, window unknown');
+  assert.strictEqual(colourAt(260000, 1000000), '\u001b[1;31m', 'bold red from the hard mark');
+  assert.strictEqual(colourAt(143999, 200000), '\u001b[32m', 'a small window is scaled the way the guard scales it');
+  assert.strictEqual(colourAt(144000, 200000), '\u001b[33m', 'yellow at 144,000 for a 200,000 window');
 });
 
 test('status line colours are real escape sequences, not literal text', function () {
   // The ESC byte was missing once already, and the line rendered as
   // "claude repo | [1;31mctx 92%[0m", so these assert the \x1b explicitly.
   const data = { model: { display_name: 'Opus' }, workspace: { current_dir: 'C:/x/repo' } };
+  const hard = { tokens: 270000, window: null };
 
-  assert.ok(statusline.buildLine(data, 96).includes('\u001b[1;41m'), 'red background above 95');
-  assert.ok(statusline.buildLine(data, 92).includes('\u001b[1;31m'), 'bold red above 90');
-  assert.ok(statusline.buildLine(data, 84).includes('\u001b[33m'), 'yellow above 80');
-  assert.ok(statusline.buildLine(data, 20).includes('\u001b[32m'), 'green below 80');
-  assert.ok(statusline.buildLine(data, 92).endsWith('\u001b[0m'), 'colour must be reset');
+  assert.ok(statusline.buildLine(data, hard).includes('\u001b[1;31m'), 'bold red past the hard mark');
+  assert.ok(statusline.buildLine(data, hard).endsWith('\u001b[0m'), 'colour must be reset');
 
-  const hot = statusline.buildLine(data, 10, { session: { pct: 96, resetsAt: null }, weekly: null });
-  assert.ok(hot.includes('\u001b[1;41m'), 'a session limit above 95 must stand out too');
+  const hot = statusline.buildLine(data, null, { session: { pct: 96, resetsAt: null }, weekly: null });
+  assert.ok(hot.includes('\u001b[1;41m'), 'a session limit above 95 must stand out');
+  const warm = statusline.buildLine(data, null, { session: { pct: 92, resetsAt: null }, weekly: null });
+  assert.ok(warm.includes('\u001b[1;31m'), 'bold red above 90');
 
   assert.ok(
-    !/(^|[^\u001b])\[[0-9;]+m/.test(statusline.buildLine(data, 92, { session: { pct: 50 }, weekly: null })),
+    !/(^|[^\u001b])\[[0-9;]+m/.test(statusline.buildLine(data, hard, { session: { pct: 50 }, weekly: null })),
     'found an escape sequence missing its ESC byte'
   );
 });
@@ -977,13 +1068,13 @@ test('the deck file is found the same way the deck store finds it', function () 
 
 test('buildLine draws no deck segment at all', function () {
   const data = { model: { display_name: 'Opus' }, workspace: { current_dir: 'C:/x/repo' } };
-  const line = statusline.buildLine(data, 8, {
+  const line = statusline.buildLine(data, { tokens: 8000, window: null }, {
     session: { pct: 42, resetsAt: null },
     weekly: { pct: 61, resetsAt: null },
   }, 4);
   assert.strictEqual(
     line.replace(/\u001b\[[0-9;]*m/g, ''),
-    'Opus repo | ctx 8% | ses 42% | wk 61% | D4'
+    'Opus repo | ctx 8k | ses 42% | wk 61% | D4'
   );
   assert.ok(!/deck/.test(line), 'no "deck <n>" segment');
 });
