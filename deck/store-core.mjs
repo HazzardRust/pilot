@@ -476,9 +476,10 @@ const KIND_SHAPE = /^[A-Za-z][A-Za-z0-9_-]{0,31}$/;
  * The fields this kind carries, validated. Anything the kind has no use for is
  * refused rather than dropped: a pilot that attaches screens to a question has
  * made a mistake, and a deck that silently stored them would render nothing and
- * say nothing, which is the one outcome that teaches the pilot nothing.
+ * say nothing, which is the one outcome that teaches the pilot nothing. A blocked step (`blockedStep`) may block
+ * with no `recommended`: a debt step has no default and waits on the user (stuck-stash spec 5, A2).
  */
-function detailOf(kind, given) {
+function detailOf(kind, given, blockedStep = false) {
   const spec = specFor(kind);
   const takes = extraFieldsFor(kind);
   const detail = {};
@@ -552,7 +553,7 @@ function detailOf(kind, given) {
       throw new DeckRefusal(`a ${kind}'s ${field.name} is ${field.only.join(' or ')} or left out, not ${JSON.stringify(value)}`);
     }
   }
-  if (detail.blocking && kind === KIND_QUESTION && (detail.recommended === undefined || detail.ticket === undefined)) {
+  if (detail.blocking && kind === KIND_QUESTION && ((detail.recommended === undefined && !blockedStep) || detail.ticket === undefined)) {
     throw new DeckRefusal(`a blocking question needs ticket, the one it blocks, and recommended, which ${ASSUME_DEFAULT} answers with`);
   }
   if (detail.blocking && detail.ticket === undefined) throw new DeckRefusal(`a blocking ${kind} needs ticket, the one it blocks`);
