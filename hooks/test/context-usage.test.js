@@ -983,7 +983,7 @@ test('the colour changes at the guard\'s marks', function () {
   assert.strictEqual(colourAt(225000, 1000000), '\u001b[33m', 'yellow from the advisory mark');
   assert.strictEqual(colourAt(259999, null), '\u001b[33m', 'still yellow below the hard mark, window unknown');
   assert.strictEqual(colourAt(260000, 1000000), '\u001b[1;31m', 'bold red from the hard mark');
-  assert.strictEqual(colourAt(143999, 200000), '\u001b[32m', 'a small window is scaled the way the guard scales it');
+  assert.strictEqual(colourAt(144000 - 1, 200000), '\u001b[32m', 'a small window is scaled the way the guard scales it');
   assert.strictEqual(colourAt(144000, 200000), '\u001b[33m', 'yellow at 144,000 for a 200,000 window');
 });
 
