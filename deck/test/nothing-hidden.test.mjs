@@ -1,5 +1,6 @@
 /**
- * S1 of nothing-hidden (spec 1-4; L1, A6): in-hand, unticketed and every owed press (gate1, gate2, signoff) are cards
+ * S1 of nothing-hidden (spec 1-4; L1, A6): in-hand, unticketed, every owed press (gate1, gate2, signoff) and, since
+ * stuck-stash S4, every question and walkthrough are cards
  * (`shownOf`); the rest behind another ticket sits in one counted fold (`foldedOf`); the strip and the arrows count both.
  */
 
@@ -9,7 +10,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import path from 'node:path';
 
-import { KIND_CHAT, KIND_GATE1, KIND_GATE2, KIND_QUESTION, KIND_SIGNOFF, KIND_USER, POSTABLE_KINDS, SIGN_OFF, isStanding, threadState } from '../items.mjs';
+import { KIND_CHAT, KIND_GATE1, KIND_GATE2, KIND_QUESTION, KIND_HANDOFF, KIND_SIGNOFF, KIND_USER, KIND_WALKTHROUGH, POSTABLE_KINDS, SIGN_OFF, isStanding, threadState } from '../items.mjs';
 import { addReply, listItems, postItem, registerRun } from '../store.mjs';
 import { noteDeck } from '../store-items.mjs';
 import { foldedOf, queueOf, shownOf } from '../status.mjs';
@@ -39,27 +40,52 @@ function homeOf(html) {
 const counts = (html) => [...html.match(/<nav class="runs-strip".*?<\/nav>/s)[0].matchAll(/<span class="count">(\d+)<\/span>/g)].map((match) => Number(match[1]));
 const positionOf = (html) => html.match(/<span class="position" data-live="position">(\d+)\/(\d+)<\/span>/)?.slice(1).map(Number) ?? null;
 
-/** Green A in hand, green B parked behind it holding a gate2, a signoff and a question (spec 1). */
+/** Green A in hand, green B parked behind it holding a gate2, a signoff, a question and a handoff (spec 1; stuck-stash S4). */
 function parkedWithPresses() {
   const [a, b] = [aTicket('In hand', 'green'), aTicket('Parked', 'green')];
-  return { asked: thread(KIND_QUESTION, a), gate: thread(KIND_GATE2, b), signoff: thread(KIND_SIGNOFF, b), question: thread(KIND_QUESTION, b) };
+  return { asked: thread(KIND_QUESTION, a), gate: thread(KIND_GATE2, b), signoff: thread(KIND_SIGNOFF, b), question: thread(KIND_QUESTION, b), handoff: thread(KIND_HANDOFF, b) };
 }
 
-test('a parked ticket\'s gate2 is a card, its question folded', (t) => {
+test('a parked ticket\'s gate2 and question are cards, its handoff folded', (t) => {
   tempDeck(t);
-  const { asked, gate, signoff, question } = parkedWithPresses();
+  const { asked, gate, signoff, question, handoff } = parkedWithPresses();
   const items = listItems();
   const queue = queueOf(items);
-  assert.deepEqual(foldedOf(queue, items).map((item) => item.id), [question.id], 'only the parked ticket\'s question folds');
+  assert.deepEqual(foldedOf(queue, items).map((item) => item.id), [handoff.id], 'only the parked ticket\'s handoff folds');
   const cards = shownOf(queue, items).map((item) => item.id);
-  assert.ok(cards.includes(gate.id) && cards.includes(signoff.id), 'its owed presses are cards');
+  assert.ok([gate.id, signoff.id, question.id].every((id) => cards.includes(id)), 'its presses and question are cards');
   assert.ok(cards.indexOf(asked.id) < cards.indexOf(gate.id) && cards.indexOf(asked.id) < cards.indexOf(signoff.id), 'after the ticket in hand\'s');
   for (const html of [overview(), tabPage()]) {
     const home = homeOf(html);
     assert.equal(home.line, '1', 'the fold line counts one');
-    assert.deepEqual(home.folded, [question.id], 'the question sits inside the fold');
-    assert.ok([asked.id, gate.id, signoff.id].every((id) => home.cards.includes(id)), 'the presses are cards above it');
+    assert.deepEqual(home.folded, [handoff.id], 'the handoff sits inside the fold');
+    assert.ok([asked.id, gate.id, signoff.id, question.id].every((id) => home.cards.includes(id)), 'the presses and the question are cards above it');
   }
+});
+
+/** Red A live, red B queued behind it, B naming a question, a walkthrough and a handoff (stuck-stash S4, spec 2, 4). */
+function queuedRedWithThreads() {
+  takeLive(aTicket('Live red', 'red').id);
+  const queued = aTicket('Queued red', 'red');
+  return { question: thread(KIND_QUESTION, queued), walkthrough: thread(KIND_WALKTHROUGH, queued), handoff: thread(KIND_HANDOFF, queued) };
+}
+
+test('a question on a ticket not in hand is a card', (t) => {
+  tempDeck(t);
+  const { question, walkthrough } = queuedRedWithThreads();
+  const items = listItems();
+  const queue = queueOf(items);
+  const cards = shownOf(queue, items).map((item) => item.id);
+  assert.ok(cards.includes(question.id), 'the queued ticket\'s question is a card');
+  assert.ok(cards.includes(walkthrough.id), 'its walkthrough is a card');
+  assert.deepEqual(foldedOf(queue, items).filter((item) => [question.id, walkthrough.id].includes(item.id)), [], 'neither folds');
+});
+
+test('a handoff still folds', (t) => {
+  tempDeck(t);
+  const { handoff } = queuedRedWithThreads();
+  const items = listItems();
+  assert.deepEqual(foldedOf(queueOf(items), items).map((item) => item.id), [handoff.id], 'the queued ticket\'s handoff is the fold');
 });
 
 test('nothing behind draws no fold', (t) => {
@@ -71,15 +97,15 @@ test('nothing behind draws no fold', (t) => {
 
 test('counts and arrows count cards and fold', (t) => {
   tempDeck(t);
-  const { question, asked } = parkedWithPresses();
+  const { handoff, asked } = parkedWithPresses();
   thread(KIND_QUESTION, undefined, 'Unticketed');
   const total = queueOf(listItems()).length;
-  assert.equal(total, 5);
+  assert.equal(total, 6);
   assert.deepEqual(counts(overview()), [total, total], 'the Overview and the tab each count the whole queue');
   const home = homeOf(overview());
   assert.equal(home.cards.length + home.folded.length, total, 'the page draws every one of them');
   assert.deepEqual(positionOf(threadPage(asked))?.[1], total, 'a card\'s X/N counts cards and fold');
-  assert.deepEqual(positionOf(threadPage(question)), [total, total], 'the folded question is the walk\'s last');
+  assert.deepEqual(positionOf(threadPage(handoff)), [total, total], 'the folded handoff is the walk\'s last');
 });
 
 test('a landing ticket\'s gate2 stays a card after landing ended short', (t) => {

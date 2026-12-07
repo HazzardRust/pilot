@@ -38,7 +38,7 @@ const folded = (html, item) => html.slice(foldAt(html)).includes(heading(item));
 const rowOf = (html, ticket) => html.match(new RegExp(`<li data-state="[a-z]+"(?: class="in-hand")?>(?:<span class="next">next</span>)?<a href="/thread/${ticket.id}">.*?</details></li>`, 's'))?.[0] ?? '';
 const counts = (html) => [...html.match(/<nav class="runs-strip".*?<\/nav>/s)[0].matchAll(/<span class="count">(\d+)<\/span>/g)].map((match) => Number(match[1]));
 
-test('two green tickets with questions: the overview lists the first\'s and folds the second\'s', (t) => {
+test('two green tickets with questions: the overview lists both as cards (stuck-stash S4)', (t) => {
   tempDeck(t);
   const first = aTicket('First', 'green');
   const second = aTicket('Second', 'green');
@@ -47,9 +47,9 @@ test('two green tickets with questions: the overview lists the first\'s and fold
 
   for (const html of [overview(), tabPage()]) {
     assert.ok(listed(html, asked), 'the ticket in hand\'s question is listed');
-    assert.ok(folded(html, behind), 'the second green ticket\'s question waits behind it, in the fold');
+    assert.ok(listed(html, behind), 'the second green ticket\'s question is a card too, behind or not');
   }
-  assert.ok(listItems().find((item) => item.id === behind.id).resolvedAt === undefined, 'folded, never closed (L3)');
+  assert.ok(listItems().find((item) => item.id === behind.id).resolvedAt === undefined, 'behind, never closed (L3)');
 });
 
 test('a red ticket ahead of a green one: both lanes\' threads are listed (three-lanes spec 4)', (t) => {
@@ -86,7 +86,7 @@ test('closing the ticket in hand lists the next one\'s threads', (t) => {
   const second = aTicket('Second', 'green');
   askOn(first);
   const next = askOn(second);
-  assert.ok(folded(overview(), next));
+  assert.ok(listed(overview(), next), 'a card while behind (stuck-stash S4)');
 
   aReport(first);
 
@@ -102,13 +102,13 @@ test('an unticketed question is listed whatever is in hand', (t) => {
   const unticketed = askOn(undefined, 'Unticketed');
 
   const before = overview();
-  assert.ok(listed(before, unticketed) && listed(before, one) && folded(before, two), 'beside the first ticket in hand');
+  assert.ok(listed(before, unticketed) && listed(before, one) && listed(before, two), 'beside the first ticket in hand');
   aReport(first);
   const after = overview();
   assert.ok(listed(after, unticketed) && listed(after, two), 'and beside the second');
 });
 
-test('a folded ticket\'s question is linked from its Tickets row', (t) => {
+test('a ticket behind the one in hand has its question linked from its Tickets row', (t) => {
   tempDeck(t);
   const first = aTicket('First', 'green');
   // Green, not yellow or red: a yellow ticket's threads are never behind (yellow-agent S5), and a red one is planning's.
@@ -118,7 +118,7 @@ test('a folded ticket\'s question is linked from its Tickets row', (t) => {
   const walk = aWalkthrough(second);
 
   const html = tabPage();
-  assert.ok(folded(html, behind), 'folded under the cards');
+  assert.ok(listed(html, behind), 'a card, behind or not (stuck-stash S4)');
   const row = rowOf(html, second);
   assert.match(row, /<details class="previews"><summary>threads<\/summary>/, 'a row that is not the head carries its threads');
   assert.ok(row.includes(`<a href="/thread/${behind.id}">`), 'its question opens from the row');
@@ -148,7 +148,7 @@ test('the arrows and the tab count walk the cards, then the fold', (t) => {
   assert.match(nav, /<span class="position" data-live="position">3\/3<\/span>/);
 });
 
-test('a parked ticket\'s question is folded until that ticket is taken', (t) => {
+test('a parked ticket\'s question is a card before and after that ticket is taken', (t) => {
   tempDeck(t);
   // Two red tickets: a parked ticket is behind only its own stage's live one (three-lanes spec 4).
   const live = aTicket('Live', 'red');
@@ -156,7 +156,7 @@ test('a parked ticket\'s question is folded until that ticket is taken', (t) => 
   takeLive(live.id);
   const parked = askOn(red);
 
-  assert.ok(folded(overview(), parked), 'behind the live red ticket (L16), in the fold');
+  assert.ok(listed(overview(), parked), 'behind the live red ticket (L16), still a card (stuck-stash S4)');
   takeLive(red.id);
   assert.ok(listed(overview(), parked), 'taken, it is the ticket in hand');
 });
@@ -173,8 +173,8 @@ test('a blocking question on a ticket that is not in hand is behind, and its Tic
 
   assert.ok(isBehind(blocker, listItems()), 'the parked green ticket is not in hand');
   const html = tabPage();
-  assert.ok(listed(html, asked) && folded(html, blocker), 'folded, under the green ticket in hand\'s card');
-  assert.deepEqual(counts(html), [2, 2], 'the strip counts the card and the fold');
+  assert.ok(listed(html, asked) && listed(html, blocker), 'a card beside the green ticket in hand\'s (stuck-stash S4)');
+  assert.deepEqual(counts(html), [2, 2], 'the strip counts both cards');
   assert.ok(rowOf(html, parked).includes(`<a href="/thread/${blocker.id}">`), 'its row links it');
 });
 
