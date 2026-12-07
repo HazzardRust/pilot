@@ -134,7 +134,7 @@ test('nothing but counts and day strings leaves the reader', () => {
     else if (typeof value !== 'object') assert.ok(['number', 'boolean'].includes(typeof value));
   }
   const text = JSON.stringify(rate);
-  for (const secret of [session, root, 'agent-secret'])assert.ok(!text.includes(secret), `${secret} reached the rate`);
+  for (const secret of [session, root, 'agent-secret']) assert.ok(!text.includes(secret), `${secret} reached the rate`);
 });
 
 test('the reader re-reads only when a file changes', () => {
@@ -216,6 +216,16 @@ test('only a figure under the advisory mark is early', () => {
   assert.deepEqual(early, { itm_a: true, itm_b: false, itm_c: false });
   const custom = rateOf([posted('itm_a', at, 100000)], { dayOf: utcDay, early: () => false });
   assert.equal(custom.handoffs[0].early, false);
+});
+
+test('only an item id names a listed row, and the first posted line holds the figure', () => {
+  const at = '2026-12-05T10:00:00.000Z';
+  const rate = rateOf([
+    posted('sess-6f1d2c9a-secret', at, 1000),
+    posted('itm_twice', at, 1000), posted('itm_twice', at, 999000),
+  ], { dayOf: utcDay });
+  assert.deepEqual(rate.handoffs.map((h) => [h.id, h.tokens]), [['itm_twice', 1000]]);
+  assert.equal(rate.totals.posted, 2, 'the odd id is still counted');
 });
 
 test('the list holds the newest 30 hand-offs, newest first', () => {

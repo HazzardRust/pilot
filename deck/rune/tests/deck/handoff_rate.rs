@@ -131,7 +131,7 @@ fn the_panel_lists_each_handoff_with_its_figure_and_marks_the_early_one() {
     region["handoffs"] = json!([
         { "id": "itm_h0000000001", "kind": "pilot", "at": "2026-12-05T10:00:00.000Z", "outcome": "completed", "ticket": null, "tokens": 231000, "early": false },
         { "id": "itm_h0000000002", "kind": "pilot", "at": "2026-12-05T09:00:00.000Z", "outcome": "open", "ticket": null, "tokens": 100000, "early": true },
-        { "id": "itm_h0000000003", "kind": "crew", "at": "2026-12-04T09:00:00.000Z", "outcome": null, "ticket": "itm_aaaa00000001", "tokens": null, "early": false },
+        { "id": "itm_h0000000003", "kind": "pilot", "at": "2026-12-04T09:00:00.000Z", "outcome": "open", "ticket": null, "tokens": null, "early": false },
     ]);
     let mut rt = frame(json!({ "handoffRate": region }));
 

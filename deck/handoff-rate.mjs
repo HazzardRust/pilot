@@ -68,7 +68,7 @@ export function rateOf(rows, { dayOf = localDay, early = underAdvisory } = {}) {
       handoff = { day: dayOf(row.at), at: row.at, steps: new Set(), ticket: null, tokens: null };
       handoffs.set(row.item, handoff);
     }
-    if (row.step === 'posted') {
+    if (row.step === 'posted' && !handoff.steps.has('posted')) {
       handoff.tokens = tokensOf(row);
       handoff.ticket = typeof row.ticket === 'string' && ITEM_ID.test(row.ticket) ? row.ticket : null;
     }
@@ -96,10 +96,12 @@ export function rateOf(rows, { dayOf = localDay, early = underAdvisory } = {}) {
   const tickets = [...perTicket].map(([ticket, crew]) => ({ ticket, crew }))
     .sort((a, b) => b.crew - a.crew || (a.ticket < b.ticket ? -1 : 1));
   const days = [...byDay.values()].sort((a, b) => (a.day < b.day ? 1 : a.day > b.day ? -1 : 0)).slice(0, DAYS);
+  // Only an item id names a row (spec 5): a trace row whose `item` is any other string is counted above but not listed.
   const listed = [
     ...[...handoffs].map(([id, h]) => ({ id, kind: 'pilot', at: h.at, outcome: outcomeOf(h.steps), ticket: h.ticket, tokens: h.tokens })),
     ...[...crews].map(([id, c]) => ({ id, kind: 'crew', at: c.at, outcome: null, ticket: c.ticket, tokens: c.tokens })),
-  ].sort((a, b) => Date.parse(b.at) - Date.parse(a.at))
+  ].filter((h) => ITEM_ID.test(h.id))
+    .sort((a, b) => Date.parse(b.at) - Date.parse(a.at))
     .slice(0, HANDOFFS)
     .map((h) => ({ ...h, early: h.tokens !== null && early(h.tokens) }));
   return { days, totals, tickets, handoffs: listed };
