@@ -1,0 +1,1165 @@
+{
+  "slug": "smaller-start-prompt",
+  "feature": "smaller start prompt",
+  "ticket": "itm_dc8b67e26cd8",
+  "branch": "feat/smaller-start-prompt",
+  "base": "hazzardrust-pilot",
+  "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-smaller-start-prompt",
+  "qa": {
+    "branch": "qa/smaller-start-prompt",
+    "worktree": "C:\\Users\\jrylk\\Projects\\pilot-qa-smaller-start-prompt",
+    "url": "http://127.0.0.1:52195",
+    "dir": "C:\\Users\\jrylk\\AppData\\Local\\Temp\\pilot-scratch-gSRxNp",
+    "pid": 8960,
+    "command": "pilot deck --scratch --seed-run docs/design/smaller-start-prompt/run.json"
+  },
+  "artefact": "docs/design/smaller-start-prompt/architecture.md",
+  "slices": [
+    {
+      "slice": "S1",
+      "state": "integrated; checks green at c03db9a",
+      "branch": "slice/smaller-start-prompt-s1",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-smaller-start-prompt-s1"
+    },
+    {
+      "slice": "S2",
+      "state": "integrated",
+      "after": [
+        "S1"
+      ],
+      "branch": "slice/smaller-start-prompt-s2",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-smaller-start-prompt-s2"
+    },
+    {
+      "slice": "S3",
+      "state": "integrated",
+      "after": [
+        "S1",
+        "S2"
+      ],
+      "branch": "slice/smaller-start-prompt-s3",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-smaller-start-prompt-s3"
+    },
+    {
+      "slice": "S4",
+      "state": "integrated",
+      "after": [
+        "S3"
+      ],
+      "branch": "slice/smaller-start-prompt-s4",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-smaller-start-prompt-s4"
+    },
+    {
+      "slice": "S5",
+      "state": "integrated",
+      "after": [
+        "S2"
+      ],
+      "branch": "slice/smaller-start-prompt-s5",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-smaller-start-prompt-s5"
+    },
+    {
+      "slice": "S6",
+      "state": "integrated; checks green at f9c1a7b",
+      "branch": "slice/smaller-start-prompt-s6",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-smaller-start-prompt-s6"
+    },
+    {
+      "slice": "S7",
+      "state": "integrated; checks green at ade19b4",
+      "after": [
+        "S1",
+        "S4",
+        "S5",
+        "S6"
+      ],
+      "branch": "slice/smaller-start-prompt-s7",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-smaller-start-prompt-s7"
+    },
+    {
+      "slice": "S8",
+      "state": "integrated",
+      "branch": "slice/smaller-start-prompt-s8",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-smaller-start-prompt-s8"
+    },
+    {
+      "slice": "S9",
+      "state": "integrated",
+      "after": [
+        "S4",
+        "S5"
+      ],
+      "branch": "slice/smaller-start-prompt-s9",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-smaller-start-prompt-s9"
+    },
+    {
+      "slice": "S10",
+      "state": "integrated",
+      "branch": "slice/smaller-start-prompt-s10",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-smaller-start-prompt-s10"
+    },
+    {
+      "slice": "S11",
+      "state": "integrated; checks green at 7986fdc (Windows job re-run after a Rust teardown flake)",
+      "after": [
+        "S8",
+        "S9"
+      ],
+      "branch": "slice/smaller-start-prompt-s11",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-smaller-start-prompt-s11"
+    },
+    {
+      "slice": "S12",
+      "state": "integrated; checks green at 50ce6ac",
+      "after": [
+        "S11"
+      ],
+      "branch": "slice/smaller-start-prompt-s12",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-smaller-start-prompt-s12"
+    },
+    {
+      "slice": "S13",
+      "state": "integrated; checks green at ecabf6e",
+      "after": [
+        "S4",
+        "S5",
+        "S7"
+      ],
+      "branch": "slice/smaller-start-prompt-s13",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-smaller-start-prompt-s13"
+    },
+    {
+      "slice": "S14",
+      "state": "integrated; checks green at 12673ea",
+      "after": [
+        "S12",
+        "S13"
+      ],
+      "branch": "slice/smaller-start-prompt-s14",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-smaller-start-prompt-s14"
+    },
+    {
+      "slice": "feature",
+      "state": "fixing: principles and QA findings kept, fix brief next"
+    },
+    {
+      "slice": "S15",
+      "state": "integrated (added)",
+      "after": [
+        "S8"
+      ],
+      "branch": "slice/smaller-start-prompt-s15",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-smaller-start-prompt-s15"
+    },
+    {
+      "slice": "S16",
+      "state": "integrated (added); checks green at e4bb8ad",
+      "after": [
+        "S4"
+      ],
+      "branch": "slice/smaller-start-prompt-s16",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-smaller-start-prompt-s16"
+    },
+    {
+      "slice": "S17",
+      "state": "pushed fa40427 (step 7 fix round)",
+      "after": [
+        "S14"
+      ],
+      "branch": "fix/smaller-start-prompt",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-fix-smaller-start-prompt"
+    }
+  ],
+  "findings": [
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "F1 simplify - delete the gate push path (stampGate/stampTicketGate and call sites); gateTimesOf already fills gate1At/gate2At from the deck's own item times, so L9 (the deck stamps gate times) still holds"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "dropped",
+      "what": "F4 - renaming sectionOf touches every pilot-prose importer for a name clash already aliased where both are imported; churn outweighs the load"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "F7 - the padded-pilot test must show the pin assertion going red (spec 3's evidence), not only the count; rewrite rather than delete"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "F8 simplify - fold the context-full and planning moved-section checks into the moved table"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "F9 - a test for scripts/timings.mjs main: usage exit 1 and the no-span line"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "F10 (QA line) - agents/pilot-qa.md:233 cites ${CLAUDE_PLUGIN_ROOT}/skills/pilot-ci/SKILL.md"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "dropped",
+      "what": "F10 (hook) drop S16 - the notice's skill name is a pointer; pilot.md routes each step by its full path, and the revert saves one line"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "F12 - a GLOSSARY-LOG row for Fix round and entries for Step skill and Idea case"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "F2 simplify - agentTimes uses its already-validated rows"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "N1 simplify - unexport MAX_AGENT_ROWS"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "dropped",
+      "what": "N2 - the total assertion is L14's own backstop if the part pins are raised"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "dropped",
+      "what": "N3 - the prefix registry is a convention the prose lint already relies on; no failure yet"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "dropped",
+      "what": "N4 - QA's real transcript covers the shape"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "dropped",
+      "what": "N5 - one extra filter on a CLI path, no consequence"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "dropped",
+      "what": "N6 - spec 17/18's evidence reads the table's file:line citations, which QA checked exact"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "dropped",
+      "what": "N7 - S15/S16 slice files are the run's history"
+    },
+    {
+      "source": "qa",
+      "decision": "kept",
+      "what": "F1(qa) - start-text.test.mjs:25 agentList pin 11434 to 10988 (measured 10668 +3%, A8)"
+    }
+  ],
+  "next": "re-integrating S17 (fa40427); then QA gets the tip and posts gate2",
+  "updatedAt": "2026-12-06T14:57:17.339Z",
+  "friction": [
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "measured agent list 15,851 chars vs transcript ~16.5k: the Interface format differs from the harness's real listing; QA's transcript must settle it",
+      "evidence": "S1 report; architecture section 3 gives 16,569"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "pilot worktrees add raced the parallel lanes ('found 4 new trees, not one'); S8 tree untagged",
+      "evidence": "S8 implementer report"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "Write tool turned  /  escapes in a regex into raw characters, breaking the parse",
+      "evidence": "SyntaxError: Invalid regular expression: missing / (S8 report)"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "S8 slice file's facade line counts were stale (quoted 768/750; files were 768/758 at d732f62f)",
+      "evidence": "S8 report"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "pilot test deferred the selection because argv was over 24000 characters; unclear whether every selected file ran",
+      "evidence": "S8 report: 'selected 113 of 760 files and deferred the selection'"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "deck/store-runs.mjs is at 795/800 lines against the facades bar after S15; 5 lines of room left",
+      "evidence": "S15 report"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "S2 brief said 'no assertion changes' but ~8 tests silently relied on read() collapsing whitespace; a blanket swap would break them",
+      "evidence": "S2 report: glossary-prose, recut-prose, integrate-base, run-remote-prose, security-trigger, pilot-branch-rules"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "heredoc-driven Node edit wrote /s+/g for /\\s+/g in four files; the syntax check did not catch it",
+      "evidence": "S2 report"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "scratch worktrees pilot-scratch-sp-s2-move and pilot-scratch-sp-s2-base left on disk (remove kept one dirty, one with a live npm test)",
+      "evidence": "S2 report"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "tree-census flags any readdirSync of a root path; nothing tells a test author, so it cost a full gate run",
+      "evidence": "S5 report: 'every tree walker is listed' red until start-text.test.mjs was added to TREE_TESTS"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "350-char description cap is tight for the two analysts while their triggers must stay verbatim; problem analyst's triggers were shortened",
+      "evidence": "S5 report: problem-analyst 965 -> 346"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "two sectionOf functions with different signatures (scripts/test/lib/area-file.mjs:37, scripts/test/lib/pilot-prose.mjs:33); importing both is a SyntaxError",
+      "evidence": "S3 report, pilot-agents.test.mjs"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "S2 left pins bounded by end-of-string regexes over joined pilotProse(); they break once pilot.md is not last in the join",
+      "evidence": "S3 report: three regressions fixed via sectionOf"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "more end-anchored pilot pins (security-trigger step regex, ui-design agentBody) broke only at the gate when a step moved out of pilot.md",
+      "evidence": "S4 report"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "pilot test takes only --scope slice; no full-suite command before pilot land",
+      "evidence": "S4 report"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "transcript request-shape line is ~73k chars; needed three probe scripts to find field paths without dumping user data; some tools lack input_schema",
+      "evidence": "S7 report"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "pilot worktrees add raced S7's ('found 2 new trees, not one'); S9 tree untagged and may need a manual pilot worktrees remove",
+      "evidence": "S9 report"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "a skill named pilot-* counts as pilot prose, so the three-lanes colour lint applies to it; cost one gate run",
+      "evidence": "S9 report: 'no stage is called by a colour alone in the prose'"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "fact sheet misread the old step-7 test (claimed read('agents/pilot.md') returns null; it goes through pilotProse()); cost an extra read",
+      "evidence": "S11 report"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "integrate-base.test.mjs run directly with node --test gives 10 reds ('no pilot branch name: run gh auth login'); green under pilot test",
+      "evidence": "S11 report; also seen in S2's scratch run"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "S11's Files owned omitted agents/pilot-evidence-runner.md, needed for the one evidence path",
+      "evidence": "S11 report"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "pilot worktrees add raced S12's ('found 2 new trees, not one'); S13 tree untagged",
+      "evidence": "S13 report"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "S13 behaviour 5 is a look needing pilot-opportunity-analyst, a type an implementer cannot spawn; carried to QA",
+      "evidence": "S13 report"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "no deck tool for the implementer; read a resolved thread with node -e on ~/.claude/pilot/deck.json",
+      "evidence": "S13 report, itm_cd9a9eab23b8"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "pilot-qa's prompt was 14 tokens under its pin; four measure-and-trim rounds to add S12's text",
+      "evidence": "qa-preview.test.mjs:52 pins 5596; first draft 5774"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "the 350-char description cap is checked only by start-text.test.mjs, outside the slice's test files, so it surfaced only in the full selection",
+      "evidence": "S12 report, start-text.test.mjs:140"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "S12's Files owned omitted GLOSSARY.md and skills/diagnosing-bugs, which named the old fix brief",
+      "evidence": "S12 report"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "an agent-count pin sits in install.test.mjs, far from the agent tests; the first S14 gate failed on 'twenty-seven agents'",
+      "evidence": "S14 report"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "spawnableTypes throws on an agent with an unrestricted Agent tool",
+      "evidence": "S14 report: 'agents/pilot-implementer.md must restrict Agent(...)'"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "S14's B2 bar (>= 500 chars) was an estimate; the fact sheet's list entry measured ~383 chars, so the bar was unreachable inside the slice's files",
+      "evidence": "S14 report, measure-start 11101 -> 10668"
+    },
+    {
+      "agent": "pilot:pilot-qa",
+      "what": "under --permission-mode auto a scratch-repo pilot called the user's real Supabase list_projects (read only) and named the projects on the scratch deck",
+      "evidence": "QA report, repo3 transcript call 14"
+    },
+    {
+      "agent": "pilot:pilot-qa",
+      "what": "pilot start has no headless form; L15 needed a hand-built claude -p --agent --plugin-dir --settings --add-dir line",
+      "evidence": "QA report"
+    },
+    {
+      "agent": "pilot:pilot-qa",
+      "what": "a rules root under %TEMP%\\claude\\... was not loaded by the harness; the same files under %TEMP%\\pilot-qa-ssp-rules-root loaded",
+      "evidence": "sessions df3a1c7f vs ed703be4"
+    },
+    {
+      "agent": "pilot:pilot-qa",
+      "what": "a scratch repo needs git config pilot.branch or pilot base and pilot sync fail",
+      "evidence": "repo3 session"
+    },
+    {
+      "agent": "pilot:pilot-qa",
+      "what": "pilot test --as qa took 24.2 min; evidence-mutation 'the cap holds' timed out at 60,033 ms under load, green alone in 25.6 s",
+      "evidence": "C:\\Users\\jrylk\\.claude\\pilot\\logs\\20261206T135743599Z-test-qa.log"
+    },
+    {
+      "agent": "pilot:pilot-co-pilot",
+      "what": "pilot evidence launched with a shell & survived and ran twice into one out file; the duplicate was stopped by PID",
+      "evidence": "pids 1460 and 2452"
+    },
+    {
+      "agent": "pilot:pilot-fundamentalist",
+      "what": "the diff stat is swamped by run.json (1,000 lines of 3,700); evidence coverage reads 25% because 114 of 175 test files were skipped under the budget",
+      "evidence": "fundamentalist report"
+    },
+    {
+      "agent": "pilot:pilot-fundamentalist",
+      "what": "knip has no knip.json, so 866 of its 1,184 lines were false unused files",
+      "evidence": "fundamentalist report"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "Edit refuses a file changed after its Read even when another process touched it; re-Read before each Edit",
+      "evidence": "fix round report"
+    },
+    {
+      "agent": "pilot:pilot-co-pilot",
+      "what": "deck_status trailers take only S<n> keys, so a step-7 fix round must be named as a slice row (S17) to carry its Reviewed-by lines",
+      "evidence": "trailers.fix round is not a slice key, S<n>"
+    }
+  ],
+  "trailers": {
+    "S1": {
+      "at": "e02d6ced",
+      "lines": [
+        "Reviewed-by: pilot:security-reviewer: approve",
+        "Reviewed-by: pilot:typescript-reviewer: approve",
+        "Evidence: B1 test: `the start is three numbers` was red with ERR_MODULE_NOT_FOUND for `scripts/measure-start.mjs`, then green. The tmp root reads `{pilot:12, rules:7, agentList:38, total:57}`.",
+        "Evidence: B2 test: with the pilot pin lowered by 1 it was red (`pilot is 41712 chars, over its pin 41711`). Restored to 41712 it is green, and a copy padded past the pin reads pin+1.",
+        "Evidence: B3 test: `moved text is still pinned` was red before the move, because the heading was still in pilot.md. It is green after: the section is read from the skill, and pilot.md has exactly 1 pointer line. The diff of the moved lines 613-642 against the skill body is empty.",
+        "Evidence: B3 test: a `sectionOf` fixture test (fenced heading, same-level stop, non-pilot skill excluded, throw) was red on the fenced-heading case before the review fix and green after.",
+        "Evidence: B4 run: `node scripts/measure-start.mjs` measured before the move pilot 43560, rules 13977, agent list 15851, total 73388. After the move: pilot 41712, rules 13977, agent list 15851, total 71540."
+      ]
+    },
+    "S2": {
+      "at": "5136caa6",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: changes requested (HIGH lint finding fixed in 5136caa6, judged by the co-pilot)",
+        "Evidence: B1 test: `scripts/test/pilot-prose-pins.test.mjs` \"no test reads the pilot.md body directly\" scans every `*.test.mjs` in `scripts/test` and `deck/test` and flags any file naming `agents/pilot.md` without importing `lib/pilot-prose.mjs`; it listed the files to change before the repoint and passes now; a self-test covers the constant, `path.join` and plain-read shapes.",
+        "Evidence: B2 run: `npm test` before: 6054 tests / 6022 pass / 0 fail. After: 6056 / 6024 / 0 fail. The +2 are the lint's tests.",
+        "Evidence: Rewrite check run: a scratch move of `## Yellow` and `## Ending a run` into a step skill broke no pilot-pin test. Scratch reverted."
+      ]
+    },
+    "S3": {
+      "at": "e0e4f265",
+      "lines": [
+        "Reviewed-by: pilot:security-reviewer: approve",
+        "Evidence: B1 test: `steps 1-3 live in the planning step skill` (start-text.test.mjs) was red with ENOENT on `skills/pilot-planning/SKILL.md` before the move and green after; `sectionOf('### 3. Grilling, with the user')` resolves in the skill, no `### [123].` is left in pilot.md, exactly one pointer line.",
+        "Evidence: B2 read: agents/pilot.md:222 says \"Before step 1 of a ticket you take into planning, and on resuming a ticket still before its Gate 1 Sign off, Read `${CLAUDE_PLUGIN_ROOT}/skills/pilot-planning/SKILL.md`.\" The pilot-agents plugin-root path test is green.",
+        "Evidence: B3 run: `node scripts/measure-start.mjs` shows the pilot.md body going from 41712 to 31282 (-10,430).",
+        "Evidence: moved text: a diff of a95818d8's pilot.md lines 222-393 against SKILL.md lines 9-180 was empty; only a relative link was re-rooted."
+      ]
+    },
+    "S4": {
+      "at": "b03da868",
+      "lines": [
+        "Reviewed-by: pilot:security-reviewer: approve",
+        "Evidence: B1 test: `steps 4-5, 7-9 and the analyst routing live in their step skills` in `scripts/test/start-text.test.mjs` was red before the move (\"skills/pilot-slices/SKILL.md is missing\") and green after; each heading sits in its own skill, pilot.md holds none, and names each skill on exactly one line.",
+        "Evidence: B2 read: pilot.md frontmatter `tools:` now reads `… Edit, Write, Bash, ToolSearch, …`. PowerShell is gone, Bash stays, and nothing in pilot.md mentions PowerShell any more.",
+        "Evidence: B3 run: `node scripts/measure-start.mjs` printed `| pilot.md body | 31282 |` before and `| pilot.md body | 22106 |` after, which is <= 25,000.",
+        "Evidence: byte-equal: pilot-slices, pilot-concluding and pilot-problems bodies are byte-equal to e0e4f265's pilot.md text."
+      ]
+    },
+    "S5": {
+      "at": "8663c8d81f115b1dfe7ae3b1cddd1b73fa3eaa67",
+      "lines": [
+        "Reviewed-by: pilot:security-reviewer: approve",
+        "Evidence: B1 test: `every crew description is short` was red at d84a033a (\"agents/pilot-architect.md description is 527 chars, over 350\") and is green at 8663c8d8, with `start-text.test.mjs` 5 of 5 passing.",
+        "Evidence: B2 run: `node scripts/measure-start.mjs` reports \"| agent list | 11101 |\" (15851 before), under the 12,000 target."
+      ]
+    },
+    "S6": {
+      "at": "b874e3e7d10cb85645cd79aebf6decf16fc1f02e",
+      "lines": [
+        "Reviewed-by: pilot:security-reviewer: approve",
+        "Evidence: B1 test: the `measureRules` always-loaded figure was 3,498 tokens; the new pin `always-loaded is at most 2,250 tokens` was red at 3,498 and is green at 1,938 (`node scripts/measure-rules.mjs` before and after).",
+        "Evidence: B2 test: `an old copy of either always-loaded rule still updates` was red before the trim (`updated` was `[]`, expected `['orchestration.md','vertical-execution.md']`). After the trim it is green and `differing` is `[]`.",
+        "Evidence: B3 read: the removal table in the S6 report (each removed paragraph and where it still lives)."
+      ]
+    },
+    "S7": {
+      "at": "124309ef5dea52690a439e785de2cedd42605b97",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE",
+        "Evidence: B1 test: `a transcript is split into parts` was red on `SyntaxError: ... does not provide an export named 'transcriptStart'` and green after with `{system 21, tools 30, rules 7, agentList 43, mcp 38, deferred 39, ours 71}`; refusals and CLI exit codes tested.",
+        "Evidence: B2 test: `the total is under the target`: start is 22106 / 7747 / 11101, total 40954, each part under its pin, total <= 60,000; a mutated copy with the rules pin at 7746 went red (1 fail).",
+        "Evidence: B3 run: `measure-start --transcript` on transcript 05f9ece5 printed ours 74,447 (pilot 43,867, rules 13,975, agent list 16,605) as the before; shipped tree static total 40,954."
+      ]
+    },
+    "S8": {
+      "at": "5f6ce8d6a9a4f16bcd187b2b233f8eb6614dd783",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: request changes (HIGH re-start refusal and B1 second press fixed in cdd3e458, judged by the co-pilot)",
+        "Reviewed-by: pilot:security-reviewer: approve",
+        "Evidence: B1 test: `a Sign off press stamps gate1At…` was red (`the deck's own clock stamped it, not the page: undefined`) then green. Through POST /reply from the page, the record gets `gate1At`. After Sign off, Not yet, Sign off (3 replies taken), the first stamp is kept.",
+        "Evidence: B2 test: `agent rows merge by agent and slice, and an end alone is refused` was red then green. A start then an end for `implementer S2` make one row, and an end alone is refused (`qa's end needs a start`). A fix-round start opens a second row.",
+        "Evidence: B2 test: `a status call carries agent rows into the record` was red then green through `recordFields` and `nextRecord`.",
+        "Evidence: B3 test: `the median runs from the Gate 1 press to the gate2 post…` was red then green. Three records, one without `gate2At`, give 90 min. A negative or malformed span is dropped.",
+        "Evidence: B4 run: on a scratch `PILOT_DECK_DIR` with 2 seeded records, `pilot timings --repo <dir>` printed `Gate 1 -> gate2 median 90 min over 2 runs` (exit 0). With no records it printed a no-run-record line (exit 0). `--bogus` exits 1 with the usage line.",
+        "Evidence: integrate fix: architect own share 10988 -> 10941.25 after trimming the `agents` schema; pin re-pinned 10921 -> 10941.25 to the measured value (scripts/test/measure-prompt.test.mjs:128); measure-prompt + recut-prose + run-times 21 pass, 0 fail."
+      ]
+    },
+    "S9": {
+      "at": "051b37b4f72892e69a2be262490a10bff92344dd",
+      "lines": [
+        "Reviewed-by: pilot:security-reviewer: APPROVE",
+        "Evidence: B1 test: `slices integrate over a pending check` was red at 24ea23dc (\"the step names the CI skill\") and is green at 051b37b4; asserts the co-pilot's wait is `run_in_background`, names `Fixes:` and `skills/pilot-ci`, and that \"integrate nothing more until\" is absent.",
+        "Evidence: B2 test: `one blocking wait per landing` was red (\"no pilot prose file has the heading `## Waits`\") and is green; exactly one row marked blocking, `agents/pilot-qa.md`, and the table lists every `pilot checks <sha> --wait` in agents/ and skills/ (co-pilot:46, pilot-slices:42, qa:233; lander 0).",
+        "Evidence: B3 read: `## Sources` names `.github/workflows/gate.yml`, `.github/workflows/ci.yml`, `scripts/checks.mjs`, checks-cli, integrate, land, gate2-checks, and the GitHub pull_request events doc."
+      ]
+    },
+    "S10": {
+      "at": "a4f68e8faf9a53165e81d8ef0961c0edfc52a287",
+      "lines": [
+        "Reviewed-by: pilot:security-reviewer: APPROVE",
+        "Evidence: B1 test: `a draft into feat skips the rune job` failed before the change with \"the rune-deck job has an if\". After it, it passed, with the file at 11/11. It parses the `if:` from ci.yml and evaluates it: a draft into feat/x gives false; a draft into hazzardrust-pilot, a ready PR into feat/x, and a push all give true."
+      ]
+    },
+    "S11": {
+      "at": "8bb630be538fa620fdbff2c32ae735d079254e6a",
+      "lines": [
+        "Reviewed-by: pilot:security-reviewer: approve",
+        "Evidence: B1 test: `review and QA follow the last integrate` was red on the base (\"step 7 spawns the fundamentalist at the last integrate\") and is green after.",
+        "Evidence: B2 test: `spawns are timed` was red (\"a start row on spawn\") and is green.",
+        "Evidence: B3 test: `one evidence path` was red (\"step 7's brief names no evidence file\") and is green. The red commit is 4580b93e and the green is 8bb630be."
+      ]
+    },
+    "S12": {
+      "at": "6e5c639c",
+      "lines": [
+        "Reviewed-by: pilot:security-reviewer: approve",
+        "Evidence: B1 test: `no fix-round implementer` (pilot-agents.test.mjs) was red first: \"step 7 spawns no implementer for the findings\" (step 7 still named `pilot-implementer` and a fix brief). The changed assert in \"the loop files keep their headings and carry no retired step\" was also red (the implementer still had `## A fix brief`). Both green after.",
+        "Evidence: B2 test: `each QA fix is reviewed once` was red first: \"one fresh reviewer per fix\" (QA's Fixes section didn't say it). Green after."
+      ]
+    },
+    "S13": {
+      "at": "68e8c0306780929c2cd56b09f20d78c8874b517e",
+      "lines": [
+        "Reviewed-by: pilot:security-reviewer: approve",
+        "Reviewed-by: pilot:typescript-reviewer: approve",
+        "Evidence: B1 test: `idea-trigger.test.mjs` \"both triggers are named…\" and \"the analyst description … names both triggers\" were red at 81d72706: pilot.md, pilot-problems, the analyst and opportunity-analysis lacked `idea:`, and pilot.md also lacked `case:`. Green at 4bbe3aaa and 68e8c030.",
+        "Evidence: B2 test: \"the idea cap is stated\" was red (no idea section) and is green after: \"1 per chat thread, 3 per 7 days per deck\".",
+        "Evidence: B3 test: \"the worked cases are A9's seven asks\" was red and is green after. Parsed table rows deepEqual A9 as `itm_cd9a9eab23b8` resolved it: fires on 1, 2, 7; asks on 3; ticket on 4, 5, 6.",
+        "Evidence: B4 run: `node recount.mjs ~/.claude/pilot` (scratchpad script, read-only) over deck.json and archives 2026-11 and 2026-12, 26 chat items, idea regex with a cap of 1 per thread: fires per week 09-21: 2, 09-28: 1, 10-05: 1, 10-12: 1, 10-19: 0, 11-16: 0, 11-23: 0, 11-30: 2; maximum 2 against a cap of 3.",
+        "Evidence: B5 look: not run by the implementer (it cannot spawn pilot-opportunity-analyst); carried to QA's pass on a scratch PILOT_DECK_DIR."
+      ]
+    },
+    "S14": {
+      "at": "375b5f7ab83dd43275d1a3e6a4fe8f547b304922",
+      "lines": [
+        "Reviewed-by: pilot:security-reviewer: approve",
+        "Reviewed-by: pilot:typescript-reviewer: approve",
+        "Evidence: B1 test: `no agent names the fact sheet` (scripts/test/pilot-agents.test.mjs) was red first (\"agents/pilot-fact-sheet.md is deleted\", file still present), then green after the deletion and edits. The gate's 589 pass includes it.",
+        "Evidence: B2 run: `node scripts/measure-start.mjs` printed \"| agent list | 10668 |\", down from 11051 at the tip and 11101 at S5 (-433 from S5's). That is under the >= 500 bar; the co-pilot accepted it as assumed (the fact sheet's entry was ~383 chars; reaching 500 needs another agent's description, outside S14).",
+        "Evidence: integrate fix: the first integrate was red on `the enabled fixture counts the crew` (measure-plain.test.mjs:36, 26 !== 27); the recorded init fixture scripts/test/fixtures/init-enabled.json is restored byte-equal, and measure-plain gives 8 pass, 0 fail."
+      ]
+    },
+    "S15": {
+      "at": "da84573e",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE",
+        "Evidence: B1 test: `a Sign off pressed before the ticket has a record is on the record its first status writes (S15)`. Red at cdd3e458: \"the press's time, not the status call's: undefined in [...]\". Green after. A later status keeps the same stamp.",
+        "Evidence: B2 test: `gateTimesOf reads the first user Sign off on a ticket's gate1 and its first gate2 post, nothing else`. Red: \"gateTimesOf is not a function\". Green after. A Not yet, an agent's Sign off and another ticket's gate are ignored; the earliest of two gate2 posts wins; no replies or a malformed time gives undefined."
+      ]
+    },
+    "S16": {
+      "at": "33518877",
+      "lines": [
+        "Reviewed-by: pilot:security-reviewer: APPROVE",
+        "Evidence: B1 test: the next-run-frame test in `hooks/test/session-handoff.test.js` was red at `a2e61e2e` (61 pass, 1 fail: the frame said a bare \"step 4\"); after the change the file is green at 62 pass. It asserts \"step 4 (`skills/pilot-slices`)\" and \"step 1 (`skills/pilot-planning`) with it as the spec\"."
+      ]
+    },
+    "S17": {
+      "at": "fa404279aacc15af07746833414d7fc5e489bb80",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: changes requested (MEDIUMs and README LOW fixed in 9f231994; HIGH gate2At gap judged by the co-pilot: the closing finished status runs upsertRecord, store-runs.mjs:587-597, so gateTimesOf fills gate2At on every concluded run)",
+        "Reviewed-by: pilot:security-reviewer: approve",
+        "Evidence: F1 test: deck/test/run-times.test.mjs, a Sign off press then a status write puts the press's repliedAt on the record as gate1At; three presses then one write keep the first; 6 pass.",
+        "Evidence: F7 test: the shared overPins(root) check on a padded pilot.md returns [\"pilot is 22770 chars, over its pin 22769\"]; start-text.test.mjs 9 pass.",
+        "Evidence: QA F1 run: `node scripts/measure-start.mjs` pilot.md 22125, rules 7747, agent list 10668, total 40540; agentList pin 10988.",
+        "Evidence: F9 test: scripts/test/timings.test.mjs was red with timings.mjs's `return 1` mutated to `return 0` (the --bogus test failed), and green restored; covers usage exit 1 and the no-record line exit 0.",
+        "Evidence: F12 run: `glossary-log.mjs check` and `glossary.mjs check` exit 0 with rows for Fix round, Step skill, Idea case; glossary term pin 115 -> 117, glossary.test.mjs 7 pass."
+      ]
+    }
+  },
+  "principles": {
+    "ran": true,
+    "at": "12673eab"
+  },
+  "tests": [
+    {
+      "where": "implementer",
+      "branch": "slice/smaller-start-prompt-s10",
+      "sha": "d732f62fcf079ec56b068a41ec7d78e5a6226888",
+      "scope": "selected 43 of 759 test files since d732f62",
+      "exit": 0,
+      "minutes": 0.74,
+      "at": "2026-12-06T09:36:23.351Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/smaller-start-prompt-s6",
+      "sha": "ae96331a2dd593e77432bf76d643dab36a8a88ca",
+      "scope": "selected 55 of 759 test files since d732f62",
+      "exit": 0,
+      "minutes": 1.03,
+      "at": "2026-12-06T09:39:34.081Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/smaller-start-prompt-s1",
+      "sha": "d732f62fcf079ec56b068a41ec7d78e5a6226888",
+      "scope": "selected 97 of 760 test files since d732f62",
+      "exit": 0,
+      "minutes": 1.16,
+      "at": "2026-12-06T09:39:49.839Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/smaller-start-prompt-s6",
+      "sha": "b874e3e7d10cb85645cd79aebf6decf16fc1f02e",
+      "scope": "selected 55 of 759 test files since d732f62",
+      "exit": 0,
+      "minutes": 0.82,
+      "at": "2026-12-06T09:40:59.247Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/smaller-start-prompt-s8",
+      "sha": "5ea206e231232eb8d879257910c077d7d53e4e9f",
+      "scope": "selected 113 of 760 test files since d732f62; deferred: selection is 55335 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 1.31,
+      "at": "2026-12-06T09:42:06.893Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/smaller-start-prompt-s1",
+      "sha": "375738b81a7cd17a420f283322aafa8be89cfd5c",
+      "scope": "selected 97 of 760 test files since d732f62",
+      "exit": 0,
+      "minutes": 1.21,
+      "at": "2026-12-06T09:43:01.352Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/smaller-start-prompt",
+      "sha": "de635099258352e9b8e284805f774652cc6aa4f9",
+      "scope": "selected 94 of 759 test files since de63509",
+      "exit": 0,
+      "minutes": 3.22,
+      "at": "2026-12-06T09:45:24.121Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/smaller-start-prompt-s8",
+      "sha": "cdd3e4589cdceff416683e1dbeac7b18e330f951",
+      "scope": "selected 113 of 760 test files since d732f62; deferred: selection is 56310 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 1.62,
+      "at": "2026-12-06T09:45:27.999Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/smaller-start-prompt-s2",
+      "sha": "e02d6cedbdd43d740b5b2b59449b5a576b499300",
+      "scope": "selected 76 of 761 test files since e02d6ce",
+      "exit": 1,
+      "minutes": 0.62,
+      "at": "2026-12-06T09:52:00.807Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/smaller-start-prompt",
+      "sha": "f9c1a7bfac43d61d48038bc6a2903120512aba4a",
+      "scope": "selected 136 of 760 test files since f9c1a7b",
+      "exit": 0,
+      "minutes": 5.97,
+      "at": "2026-12-06T10:08:24.508Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/smaller-start-prompt-s2",
+      "sha": "5136caa6031dd472364abebc6046e824745a57ae",
+      "scope": "selected 81 of 761 test files since c03db9a; deferred: scripts/select-tests.mjs changed, selection is 51399 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 1.71,
+      "at": "2026-12-06T10:11:28.662Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/smaller-start-prompt-s15",
+      "sha": "cdd3e4589cdceff416683e1dbeac7b18e330f951",
+      "scope": "selected 113 of 760 test files since d732f62; deferred: selection is 56916 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 1.77,
+      "at": "2026-12-06T10:14:10.256Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/smaller-start-prompt",
+      "sha": "c03db9ade1313ce59526dcd6d46c36ed15da9d24",
+      "scope": "full suite: selection is 54060 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 13.32,
+      "at": "2026-12-06T10:22:22.152Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/smaller-start-prompt-s5",
+      "sha": "d84a033a94fa1be9131661b8bd6675154f0d28db",
+      "scope": "selected 82 of 761 test files since c03db9a; deferred: scripts/select-tests.mjs changed, selection is 53573 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 1.38,
+      "at": "2026-12-06T10:24:41.570Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/smaller-start-prompt-s8",
+      "sha": "5f6ce8d6a9a4f16bcd187b2b233f8eb6614dd783",
+      "scope": "selected 114 of 761 test files since c03db9a; deferred: selection is 56616 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 1.58,
+      "at": "2026-12-06T10:25:14.713Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/smaller-start-prompt-s5",
+      "sha": "d84a033a94fa1be9131661b8bd6675154f0d28db",
+      "scope": "selected 82 of 761 test files since c03db9a; deferred: scripts/select-tests.mjs changed, selection is 53573 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 1.09,
+      "at": "2026-12-06T10:26:31.195Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/smaller-start-prompt",
+      "sha": "c03db9ade1313ce59526dcd6d46c36ed15da9d24",
+      "scope": "full suite: scripts/select-tests.mjs changed",
+      "exit": 0,
+      "minutes": 10.16,
+      "at": "2026-12-06T10:33:03.125Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/smaller-start-prompt-s3",
+      "sha": "a95818d8ca81aaf294cd673dfaba39eea6560da7",
+      "scope": "selected 92 of 761 test files since a95818d",
+      "exit": 1,
+      "minutes": 0.86,
+      "at": "2026-12-06T10:36:19.989Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/smaller-start-prompt-s3",
+      "sha": "a95818d8ca81aaf294cd673dfaba39eea6560da7",
+      "scope": "selected 92 of 761 test files since a95818d",
+      "exit": 0,
+      "minutes": 0.88,
+      "at": "2026-12-06T10:38:28.216Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/smaller-start-prompt-s3",
+      "sha": "7433d34556725fd993c1b4c053603095a3d1eab6",
+      "scope": "selected 92 of 761 test files since a95818d",
+      "exit": 0,
+      "minutes": 0.94,
+      "at": "2026-12-06T10:41:05.165Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/smaller-start-prompt",
+      "sha": "a95818d8ca81aaf294cd673dfaba39eea6560da7",
+      "scope": "full suite: selection is 54449 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 11.12,
+      "at": "2026-12-06T10:44:47.938Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/smaller-start-prompt-s15",
+      "sha": "da84573eadac91661c591b47f587c95ec0b45cc9",
+      "scope": "selected 47 of 762 test files since eee54db; deferred: selection is 55043 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 1,
+      "at": "2026-12-06T10:46:54.559Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/smaller-start-prompt-s4",
+      "sha": "8e5c95f671a70262e9f979ccc5917c943cb540ed",
+      "scope": "selected 92 of 761 test files since a95818d",
+      "exit": 1,
+      "minutes": 0.96,
+      "at": "2026-12-06T10:49:14.840Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/smaller-start-prompt-s4",
+      "sha": "34f08431ca47bb96dd8f7753e1f2bc7cf5cceee7",
+      "scope": "selected 92 of 761 test files since a95818d",
+      "exit": 0,
+      "minutes": 1.07,
+      "at": "2026-12-06T10:51:13.043Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/smaller-start-prompt-s4",
+      "sha": "a2e61e2e0d788a547ce477ac5565a54421fe2ba3",
+      "scope": "selected 92 of 761 test files since a95818d",
+      "exit": 0,
+      "minutes": 1.09,
+      "at": "2026-12-06T10:52:45.047Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/smaller-start-prompt",
+      "sha": "eee54dbb2126fe34bfd46e565de33ab0319d4d47",
+      "scope": "full suite: scripts/select-tests.mjs changed",
+      "exit": 0,
+      "minutes": 12.29,
+      "at": "2026-12-06T10:57:53.901Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/smaller-start-prompt-s3",
+      "sha": "e0e4f265736d73bd8426ad16bc454ac21de82f5a",
+      "scope": "selected 92 of 762 test files since 3306248",
+      "exit": 0,
+      "minutes": 0.95,
+      "at": "2026-12-06T11:00:00.061Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/smaller-start-prompt-s16",
+      "sha": "a2e61e2e0d788a547ce477ac5565a54421fe2ba3",
+      "scope": "selected 107 of 761 test files since a95818d",
+      "exit": 0,
+      "minutes": 1.11,
+      "at": "2026-12-06T11:01:55.311Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/smaller-start-prompt",
+      "sha": "33062480cf1dc02f9b7d5a38062ccae7a0d59818",
+      "scope": "full suite: selection is 52560 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 11.23,
+      "at": "2026-12-06T11:10:02.415Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/smaller-start-prompt-s4",
+      "sha": "b03da8681a6cfb32907dd389e9348a4de6cf77d4",
+      "scope": "selected 92 of 762 test files since 3306248",
+      "exit": 0,
+      "minutes": 0.9,
+      "at": "2026-12-06T11:11:58.916Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/smaller-start-prompt",
+      "sha": "88449a63ee0daf18804361c901925584974110fa",
+      "scope": "selected 131 of 762 test files since 88449a6",
+      "exit": 0,
+      "minutes": 2.52,
+      "at": "2026-12-06T11:13:06.158Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/smaller-start-prompt-s16",
+      "sha": "335188775272ce8941d57b25e927641d6a9569e1",
+      "scope": "selected 107 of 762 test files since 3306248",
+      "exit": 0,
+      "minutes": 0.76,
+      "at": "2026-12-06T11:13:44.683Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/smaller-start-prompt",
+      "sha": "c139258ca11d5fbadea21872d3678d3d69a30fb2",
+      "scope": "selected 131 of 762 test files since c139258",
+      "exit": 0,
+      "minutes": 2.36,
+      "at": "2026-12-06T11:15:57.162Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/smaller-start-prompt",
+      "sha": "6bc1913cdf94a130dca12e09f2a3633c80d09bff",
+      "scope": "selected 98 of 762 test files since 6bc1913",
+      "exit": 0,
+      "minutes": 2.58,
+      "at": "2026-12-06T11:19:17.362Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/smaller-start-prompt-s7",
+      "sha": "1b19ef120e2d22b9a3b3219bf7718971a8a664fb",
+      "scope": "selected 46 of 762 test files since 6bc1913",
+      "exit": 0,
+      "minutes": 0.86,
+      "at": "2026-12-06T11:21:30.945Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/smaller-start-prompt-s9",
+      "sha": "3fbb28f1a939c4c92fce7272a4a443908984775e",
+      "scope": "selected 75 of 762 test files since 6bc1913",
+      "exit": 1,
+      "minutes": 1.49,
+      "at": "2026-12-06T11:21:49.917Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/smaller-start-prompt-s7",
+      "sha": "124309ef5dea52690a439e785de2cedd42605b97",
+      "scope": "selected 46 of 762 test files since 6bc1913",
+      "exit": 0,
+      "minutes": 0.65,
+      "at": "2026-12-06T11:22:42.915Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/smaller-start-prompt-s9",
+      "sha": "051b37b4f72892e69a2be262490a10bff92344dd",
+      "scope": "selected 47 of 762 test files since e4bb8ad; deferred: scripts/select-tests.mjs changed, selection is 50727 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 0.67,
+      "at": "2026-12-06T11:23:27.749Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/smaller-start-prompt",
+      "sha": "e4bb8ad0169394e130e6d8d8e611b8254e1cc51a",
+      "scope": "full suite: scripts/select-tests.mjs changed",
+      "exit": 0,
+      "minutes": 10.61,
+      "at": "2026-12-06T11:46:55.798Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/smaller-start-prompt",
+      "sha": "82803daa022baa15673ceef029af6142393ef1d0",
+      "scope": "selected 86 of 762 test files since 82803da",
+      "exit": 0,
+      "minutes": 2.32,
+      "at": "2026-12-06T11:49:36.144Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/smaller-start-prompt-s11",
+      "sha": "c7b48d60c3556558fc58cf7942836b039fdc6f45",
+      "scope": "selected 79 of 762 test files since 82803da",
+      "exit": 0,
+      "minutes": 0.7,
+      "at": "2026-12-06T11:51:24.158Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/smaller-start-prompt-s11",
+      "sha": "c7b48d60c3556558fc58cf7942836b039fdc6f45",
+      "scope": "selected 79 of 762 test files since 82803da",
+      "exit": 0,
+      "minutes": 0.67,
+      "at": "2026-12-06T11:52:56.800Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/smaller-start-prompt",
+      "sha": "ade19b4cfc67dd416b8f6cfd4323d7ebfa89921c",
+      "scope": "selected 118 of 762 test files since ade19b4",
+      "exit": 0,
+      "minutes": 2.76,
+      "at": "2026-12-06T12:08:19.547Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/smaller-start-prompt-s13",
+      "sha": "81d727061395863fa02c5e3e6dab2a8e3dd19e1e",
+      "scope": "selected 93 of 763 test files since 7986fdc",
+      "exit": 1,
+      "minutes": 0.74,
+      "at": "2026-12-06T12:13:55.801Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/smaller-start-prompt-s13",
+      "sha": "81d727061395863fa02c5e3e6dab2a8e3dd19e1e",
+      "scope": "selected 93 of 763 test files since 7986fdc",
+      "exit": 0,
+      "minutes": 0.74,
+      "at": "2026-12-06T12:15:18.033Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/smaller-start-prompt-s12",
+      "sha": "7986fdc029992695f5b4e1fab1d2d8ab6a0426d4",
+      "scope": "selected 84 of 762 test files since 7986fdc",
+      "exit": 1,
+      "minutes": 1.53,
+      "at": "2026-12-06T12:16:30.796Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/smaller-start-prompt-s13",
+      "sha": "4bbe3aaacb265e5bf20c3b668896cabb612cdc1a",
+      "scope": "selected 93 of 763 test files since 7986fdc",
+      "exit": 0,
+      "minutes": 0.78,
+      "at": "2026-12-06T12:17:25.735Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/smaller-start-prompt-s12",
+      "sha": "7986fdc029992695f5b4e1fab1d2d8ab6a0426d4",
+      "scope": "selected 84 of 762 test files since 7986fdc",
+      "exit": 0,
+      "minutes": 1.69,
+      "at": "2026-12-06T12:18:45.841Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/smaller-start-prompt",
+      "sha": "aa4534eabf515fed717371101c66f2614658a72e",
+      "scope": "full suite: docs/design/lost-reply-recovered/recount.mjs reaches no test",
+      "exit": 0,
+      "minutes": 11.19,
+      "at": "2026-12-06T12:59:14.335Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/smaller-start-prompt",
+      "sha": "50ce6acd20a2ac62bacd572c96dc6a9612f4e155",
+      "scope": "selected 132 of 764 test files since 50ce6ac",
+      "exit": 0,
+      "minutes": 2.3,
+      "at": "2026-12-06T13:16:26.285Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/smaller-start-prompt-s14",
+      "sha": "ecabf6eba4d3b89cf0011d3c0757dd4a0d182979",
+      "scope": "selected 44 of 764 test files since ecabf6e; deferred: selection is 52464 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 0.64,
+      "at": "2026-12-06T13:20:17.724Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/smaller-start-prompt-s14",
+      "sha": "ecabf6eba4d3b89cf0011d3c0757dd4a0d182979",
+      "scope": "selected 44 of 764 test files since ecabf6e; deferred: selection is 52559 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 0.61,
+      "at": "2026-12-06T13:21:26.831Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/smaller-start-prompt",
+      "sha": "ecabf6eba4d3b89cf0011d3c0757dd4a0d182979",
+      "scope": "full suite: selection is 51251 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 10.47,
+      "at": "2026-12-06T13:43:51.254Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/smaller-start-prompt-s14",
+      "sha": "ad3bb3025cbaf03c2306b62e3cd1064fcba9f8c4",
+      "scope": "selected 44 of 764 test files since ecabf6e; deferred: selection is 52559 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 0.62,
+      "at": "2026-12-06T13:44:55.916Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/smaller-start-prompt",
+      "sha": "ecabf6eba4d3b89cf0011d3c0757dd4a0d182979",
+      "scope": "full suite: selection is 51251 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 10.73,
+      "at": "2026-12-06T13:56:11.479Z"
+    },
+    {
+      "where": "qa",
+      "branch": "qa/smaller-start-prompt",
+      "sha": "12673eab344a483f515808fb049834905732bd84",
+      "scope": "full suite: scripts/select-tests.mjs changed",
+      "exit": 1,
+      "minutes": 24.21,
+      "at": "2026-12-06T14:21:56.141Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "fix/smaller-start-prompt",
+      "sha": "df943ae481c5f3ebd573ee96e3f29889ee99f2bf",
+      "scope": "selected 61 of 765 test files since 12673ea; deferred: selection is 53161 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 0.65,
+      "at": "2026-12-06T14:41:15.940Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/smaller-start-prompt",
+      "sha": "12673eab344a483f515808fb049834905732bd84",
+      "scope": "full suite: selection is 54874 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 11.51,
+      "at": "2026-12-06T14:55:48.729Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "fix/smaller-start-prompt",
+      "sha": "9f2319944ad2cee3153dff735f8ce4f999b16015",
+      "scope": "selected 62 of 765 test files since 12673ea; deferred: selection is 53898 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 0.7,
+      "at": "2026-12-06T14:57:00.149Z"
+    }
+  ]
+}

@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { pilotProse } from './lib/pilot-prose.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const read = (file) => fs.readFileSync(path.join(ROOT, file), 'utf8').replace(/\r\n/g, '\n');
@@ -14,11 +15,11 @@ const read = (file) => fs.readFileSync(path.join(ROOT, file), 'utf8').replace(/\
 const together = (text, words) => text.split(/\n\s*\n/).some((p) => words.every((w) => p.includes(w)));
 
 test('the pilot acts on NO REPLY', () => {
-  assert.ok(together(read('agents/pilot.md'), ['NO REPLY', 'owed']), 'pilot.md: no paragraph acts on NO REPLY and its owed rows');
+  assert.ok(together(pilotProse(), ['NO REPLY', 'owed']), 'pilot.md: no paragraph acts on NO REPLY and its owed rows');
 });
 
 test('the pilot never takes a held lane', () => {
-  const pilot = read('agents/pilot.md');
+  const pilot = pilotProse();
   assert.ok(together(pilot, ['held by', 'queued']), 'pilot.md: no paragraph keeps a ticket queued while the lane is held by another');
 });
 
