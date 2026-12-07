@@ -66,11 +66,42 @@ function deckPort() {
 }
 
 /**
+ * The lane deadline (pins-remeasured L4): a `performance.now()` moment past which no request waits.
+ * Unset, as it is in every hook but the session-start lane, a request has its whole `REQUEST_TIMEOUT_MS`.
+ */
+let deadlineAt;
+
+/** Sets the deadline (`performance.now()` ms), or clears it with `undefined`. Anything else is a bug, so it throws. */
+function setDeadline(atMs) {
+  if (atMs !== undefined && !Number.isFinite(atMs)) {
+    throw new TypeError('setDeadline takes a performance.now() moment or undefined, not ' + String(atMs));
+  }
+  deadlineAt = atMs;
+}
+
+/** What is left of the deadline in ms; Infinity when none is set. */
+function timeLeft() {
+  return deadlineAt === undefined ? Infinity : deadlineAt - performance.now();
+}
+
+function tooLate(ms) {
+  // The code Node uses for a timeout, so `deckDown` can tell a slow deck from a dead one (L4).
+  const late = new Error(ms > 0 ? 'the deck did not answer within ' + ms + 'ms' : 'past the lane deadline, the deck was not asked');
+  late.code = 'ETIMEDOUT';
+  return late;
+}
+
+/**
  * One request, one socket, one answer. Rejects on anything at all — a refused
  * connection, a timeout, a body that is not JSON — because every caller treats
- * "the deck did not answer" the same way whatever the reason was.
+ * "the deck did not answer" the same way whatever the reason was. Under a
+ * deadline the wait is clamped to what is left of it, and past it the call
+ * fails at once with `ETIMEDOUT` and sends nothing.
  */
 function request(method, pathname, body) {
+  const left = Math.floor(timeLeft());
+  if (left <= 0) return Promise.reject(tooLate(0));
+  const timeoutMs = Math.min(REQUEST_TIMEOUT_MS, left);
   return new Promise(function (resolve, reject) {
     const payload = body === undefined ? null : Buffer.from(JSON.stringify(body), 'utf8');
     const headers = { accept: 'application/json' };
@@ -91,9 +122,12 @@ function request(method, pathname, body) {
     }
 
     let settled = false;
+    // Under a deadline the socket's idle timeout is not enough: a deck that trickles bytes would reset it.
+    let wall = null;
     const fail = function (err) {
       if (settled) return;
       settled = true;
+      if (wall) clearTimeout(wall);
       reject(err);
     };
 
@@ -107,7 +141,7 @@ function request(method, pathname, body) {
           method: method,
           headers: headers,
           agent: false,
-          timeout: REQUEST_TIMEOUT_MS,
+          timeout: timeoutMs,
         },
         function (response) {
           let text = '';
@@ -135,6 +169,7 @@ function request(method, pathname, body) {
               return fail(new Error(parsed.error || 'the deck answered ' + response.statusCode));
             }
             settled = true;
+            if (wall) clearTimeout(wall);
             resolve(parsed);
           });
         }
@@ -144,12 +179,12 @@ function request(method, pathname, body) {
     }
 
     call.on('timeout', function () {
-      // The code Node uses for a timeout, so `deckDown` can tell a slow deck from a dead one (L4).
-      const late = new Error('the deck did not answer within ' + REQUEST_TIMEOUT_MS + 'ms');
-      late.code = 'ETIMEDOUT';
-      call.destroy(late);
+      call.destroy(tooLate(timeoutMs));
     });
     call.on('error', fail);
+    if (deadlineAt !== undefined) {
+      wall = setTimeout(function () { call.destroy(tooLate(timeoutMs)); }, timeoutMs);
+    }
     if (payload) call.write(payload);
     call.end();
   });
@@ -796,6 +831,8 @@ module.exports = {
   releaseWait: releaseWait,
   release: release,
   repoKey: repoKey,
+  setDeadline: setDeadline,
+  timeLeft: timeLeft,
   post: post,
   resolve: resolve,
   runs: runs,
