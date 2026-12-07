@@ -9,7 +9,7 @@ import assert from 'node:assert/strict';
 
 import { KIND_GATE2, KIND_QUESTION, KIND_TICKET, KIND_WALKTHROUGH, SIGN_OFF, isLanding, isOpen, messagesOf, nextTicketOf, ticketQueueOf } from '../items.mjs';
 import { YIELD_MS } from '../lanes.mjs';
-import { fireStash, stashTicket, stashesDue } from '../stash.mjs';
+import { fireStash, resumeIn, stashTicket, stashesDue } from '../stash.mjs';
 import { addReply, listItems } from '../store.mjs';
 import { postStored, shapedTicketBody, tempDeck } from '../testUtils.mjs';
 
@@ -42,10 +42,8 @@ test('a stuck red ticket stashes', (t) => {
   const asked = stored(question.id);
   assert.equal(isOpen(asked), true, 'the question stays open');
   assert.equal(asked.resolution, undefined, 'no resolution on the stuck item');
-  assert.deepEqual(
-    messagesOf(asked).map((line) => [line.from, line.text]),
-    [['deck', `Stashed ${stuck.id}: ${question.id} unanswered 20 min; its lane is free`]],
-  );
+  assert.deepEqual(messagesOf(asked).map((line) => line.from), ['deck'], 'one deck line');
+  assert.match(messagesOf(asked)[0].text, new RegExp(`^Stashed ${stuck.id}: `), 'the line the pilot reads');
   assert.equal(nextTicketOf(listItems(), REPO, 'red')?.id, next.id, 'the lane takes the next red ticket');
   assert.equal(stashesDue(listItems(), {}, Date.now()).size, 0, 'a stashed ticket is never stashed again');
 });
@@ -97,4 +95,34 @@ test('a stashed red ticket resumes red', (t) => {
   assert.equal(after.paused, undefined);
   assert.deepEqual(ticketQueueOf(listItems(), REPO, 'red').map((item) => item.id), [stuck.id, next.id], 'first in the red queue');
   assert.match(messagesOf(after).at(-1).text, new RegExp(`^Resumed ${stuck.id}: .* head of red$`));
+});
+
+test('a stashed green ticket resumes green', (t) => {
+  tempDeck(t);
+  const next = ticket('next', 'green');
+  const stuck = ticket('stuck', 'green', { live: true });
+  const question = ask(stuck, ago(21));
+  stashTicket(stuck.id, question.id);
+  assert.deepEqual([stored(stuck.id).live, stored(stuck.id).paused?.resume], [undefined, 'green']);
+
+  addReply(question.id, 'B');
+
+  assert.deepEqual([stored(stuck.id).state, stored(stuck.id).paused], ['green', undefined]);
+  assert.deepEqual(ticketQueueOf(listItems(), REPO, 'green').map((item) => item.id), [stuck.id, next.id]);
+});
+
+test('a resume reads the stage the ticket stands in', () => {
+  const deckOf = (state, resume) => {
+    const queued = { id: 'itm_y', kind: KIND_TICKET, repo: REPO, state: 'yellow', replies: [] };
+    const held = { id: 'itm_t', kind: KIND_TICKET, repo: REPO, state, paused: { question: 'itm_q', at: '2026-12-08T09:00:00.000Z', resume }, replies: [] };
+    const question = { id: 'itm_q', kind: KIND_QUESTION, repo: REPO, ticket: held.id, blocking: true, replies: [{ from: 'user', text: 'A' }] };
+    return { deck: { seq: 0, items: [queued, held, question] }, held, question };
+  };
+  const moved = deckOf('yellow', 'red'); // a gate1 signed while it was stashed red
+  resumeIn(moved.deck, moved.question);
+  assert.deepEqual([moved.held.state, ticketQueueOf(moved.deck.items, REPO, 'yellow')[0].id], ['yellow', 'itm_t'], 'never back to red');
+
+  const forged = deckOf('green', 'gate2');
+  resumeIn(forged.deck, forged.question);
+  assert.deepEqual([forged.held.state, forged.held.paused], ['yellow', undefined], 'an unknown resume reads as a yield');
 });

@@ -17,9 +17,12 @@ import { defaultable } from './store-defaults.mjs';
 import { deckLine, enterStage } from './store-stage.mjs';
 import { yieldTicket } from './store-tickets.mjs';
 
-/** The stages a stash returns a ticket to (L1): its own; a `paused` with no `resume`, today's yield, reads yellow. */
+/**
+ * The stage a resume returns a ticket to (L1): a stash's own, `paused.resume`, unless the ticket has moved since (a gate1
+ * signed while it waited), then the one it stands in; a `paused` with no valid `resume`, today's yield, reads yellow.
+ */
 const RESUME_STAGES = ['red', 'green', 'yellow'];
-const resumeOf = (ticket) => (RESUME_STAGES.includes(ticket.paused?.resume) ? ticket.paused.resume : 'yellow');
+const resumeOf = (ticket) => (RESUME_STAGES.includes(ticket.paused?.resume) ? stateOf(ticket) : 'yellow');
 
 /** `ticket` goes before the first ticket of `stage` in its repository, turning `stage` first if it is elsewhere. */
 function toHead(deck, ticket, stage) {

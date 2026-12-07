@@ -14,7 +14,7 @@ We decided (stuck-stash L1) that a stash is the existing `paused` mark widened t
 
 We decided (A4, assumed) that a red or green stash needs no drain: no co-pilot holds those stages, so the deck clears `live` and the stashed architect or QA keeps its background wait and takes the answer. A stashed ticket's agent therefore stays alive beside the next ticket's, counted in the budget.
 
-We decided (L3) that the answer, or the pilot's close, that clears a stashed ticket's last unanswered blocking item puts it at the head of `paused.resume` and writes one `Resumed <id>` deck line on its thread, which `handsTo` gives the pilot's wait; the pilot takes it when its lane frees, or co-pilots it if yellow. `resumeIn` lives in `deck/stash.mjs` with the rule that stashes.
+We decided (L3) that the answer, or the pilot's close, that clears a stashed ticket's last unanswered blocking item puts it at the head of `paused.resume`, or of the stage it stands in if it moved while stashed (a gate1 signed meanwhile), ahead of every ticket there, a resumed green one included, and writes one `Resumed <id>` deck line on its thread, which `handsTo` gives the pilot's wait; the pilot takes it when its lane frees, or co-pilots it if yellow. `resumeIn` lives in `deck/stash.mjs` with the rule that stashes.
 
 We decided (L2, A2) that a ticketed `Blocked:` step offers Skip it only when every segment of its command is check-only (`CHECK_ONLY`), decided once by the deck at post for the hook's and the pilot's posts alike. Any other step carries no Skip it and no `recommended`, so it never defaults and its ticket stashes. This amends ADR 0252 L3-L5, under which every `Blocked:` step recommended Skip it, was taken as Skip it after 20 minutes and never yielded.
 
