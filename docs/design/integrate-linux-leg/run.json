@@ -24,7 +24,7 @@
     },
     {
       "slice": "S3",
-      "state": "pushed 1a44686",
+      "state": "integrated",
       "after": [
         "S1"
       ],
@@ -32,8 +32,8 @@
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-integrate-linux-leg-s3"
     }
   ],
-  "next": "S3 integrate running; then pilot integrate S2 (de2b2cd, approved x2, trailers sent). Then pilot integrate --trial, post gate2 (short path): Verdict per slice, Gate line; list: CI skipped on this branch (draft PR based on feat/handoff-trace), S3 added, S2 assumed full wait non-blocking (S11 lint), B4 median 24.0 vs 23.0, glossary fixes on this branch.",
-  "updatedAt": "2026-12-07T10:20:05.392Z",
+  "next": "S1, S3 integrated (f48506fb, 6114 pass). pilot integrate S2 (de2b2cd, trailers sent) running in background. On pass: row integrated; pilot integrate --trial in feat worktree; post gate2 (short path) with its sha, Verdict per slice, Gate line; list: CI skipped on this branch, S3 added, S2 full wait non-blocking (assumed), B4 median 24.0 vs 23.0, glossary fixes on this branch, spec 4 after release.",
+  "updatedAt": "2026-12-07T10:34:25.649Z",
   "friction": [
     {
       "agent": "architect",
@@ -206,6 +206,15 @@
       "exit": 0,
       "minutes": 1.26,
       "at": "2026-12-07T10:19:11.559Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/integrate-linux-leg",
+      "sha": "b7148d1f2329d8f979d03d2c393c0c57a9bb58ab",
+      "scope": "full suite: selection is 45340 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 16.64,
+      "at": "2026-12-07T10:33:55.348Z"
     }
   ]
 }
