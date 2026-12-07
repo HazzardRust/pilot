@@ -29,6 +29,7 @@ import {
   TEACH_ME,
   askFor,
   authorKind,
+  hasDefault,
   isBlocking,
   isOpen,
   chosenOf,
@@ -351,8 +352,8 @@ function renderChoices(item) {
     ...options
       .filter((option) => option !== TEACH_ME)
       .map((option) => (verdict ? renderConfirmed(option, chosenFor(option), item.recommended) : renderChoice(option, item.recommended, '', chosen))),
-    // A blocking question's way to make it plain (ticket-states spec 17, S18).
-    ...(isBlocking(item) ? [renderChoice(ASSUME_DEFAULT, null, 'assume', chosen)] : []),
+    // A blocking question's way to make it plain (ticket-states spec 17, S18); a debt step has no default to assume.
+    ...(hasDefault(item) ? [renderChoice(ASSUME_DEFAULT, null, 'assume', chosen)] : []),
     renderChoice(TEACH_ME, null, 'teach', chosen),
   ]);
 }

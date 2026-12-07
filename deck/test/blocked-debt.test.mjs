@@ -13,11 +13,13 @@ import { createRequire } from 'node:module';
 import path from 'node:path';
 
 import { blockedStepFields, skipLeavesNothing } from '../blocked-shape.mjs';
-import { KIND_QUESTION, KIND_TICKET } from '../items.mjs';
+import { ASSUME_DEFAULT, KIND_QUESTION, KIND_TICKET, TEACH_ME, isAnswered, isBlocking } from '../items.mjs';
 import { yieldsDue } from '../lanes.mjs';
-import { listItems, postItem, setCoPilot } from '../store.mjs';
+import { DeckRefusal, addReply, listItems, postItem, setCoPilot } from '../store.mjs';
 import { defaultsDue } from '../store-defaults.mjs';
-import { postStored, shapedTicketBody, tempDeck } from '../testUtils.mjs';
+import { deckOnAPort, postStored, shapedTicketBody, tempDeck } from '../testUtils.mjs';
+import { renderThreadPage } from '../ui/render.mjs';
+import { replyView } from '../view/reply.mjs';
 
 const { itemFor } = createRequire(import.meta.url)('../../hooks/lib/blocked.js');
 const REPO = path.join('D:', 'work', 'pilot');
@@ -145,6 +147,27 @@ test('a debt step never defaults and yields its ticket', (t) => {
   assert.deepEqual(step.options, ['I ran it']);
   assert.deepEqual(defaultsDue(listItems(), at), [], 'the deck never skips it');
   assert.deepEqual(yieldsDue(listItems(), REPO, ticket.id, at).map(({ question }) => question), [step.id], 'its ticket yields');
+});
+
+// QA-F1: on a scratch deck a forced `Assume the default` on a debt step was stored as a raw reply and `pilot wait` printed REPLY.
+test('a debt step offers no Assume the default and takes no forced one as an answer', async (t) => {
+  const origin = await deckOnAPort(t);
+  const ticket = postStored({ kind: KIND_TICKET, title: 'Pins', body: shapedTicketBody('Pins'), repo: REPO, sliceCount: 3, state: 'yellow' });
+  const step = postItem({ ...prune(ticket.id), repo: REPO });
+  const read = () => listItems().find((item) => item.id === step.id);
+
+  assert.deepEqual(replyView({ items: listItems() }, { id: step.id }).options.map(({ label }) => label), ['I ran it', TEACH_ME]);
+  assert.doesNotMatch(renderThreadPage(read(), listItems()), new RegExp(`value="${ASSUME_DEFAULT}"`));
+
+  await fetch(`${origin}/reply`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/x-www-form-urlencoded', origin },
+    redirect: 'manual',
+    body: new URLSearchParams({ id: step.id, choice: ASSUME_DEFAULT }),
+  });
+  assert.equal(isAnswered(read()), false, 'not an answer');
+  assert.throws(() => addReply(step.id, ASSUME_DEFAULT), (error) => error instanceof DeckRefusal && error.message.includes(ASSUME_DEFAULT));
+  assert.equal(isBlocking(read()), true, 'still open and blocking');
 });
 
 test('a plain question keeps its default', (t) => {
