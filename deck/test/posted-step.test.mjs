@@ -15,7 +15,7 @@ import test from 'node:test';
 
 import { KIND_CREW_HANDOFF, KIND_HANDOFF, KIND_TICKET } from '../items.mjs';
 import { postedStep } from '../posted-step.mjs';
-import { postStored, shapedTicketBody, tempDeck } from '../testUtils.mjs';
+import { deckOnAPort, postStored, shapedTicketBody, tempDeck } from '../testUtils.mjs';
 import { FINISHED_CLEAN } from '../runs.mjs';
 import { listItems, registerRun, setSlices } from '../store.mjs';
 import { chainNext } from '../chain.mjs';
@@ -99,6 +99,24 @@ test("a crew hand-off's posted row carries the guard's figure", (t) => {
   assert.equal('tokens' in stored, false, 'the stored item has no tokens field');
   const [posted] = postedOf(stored.id);
   assert.equal(posted.tokens, 262000, "the guard's figure, not the directory's count");
+});
+
+test("an agent's deck_post cannot set a crew hand-off's figure", async (t) => {
+  // The MCP schema is advice to the model, not a guard (client.mjs `waitWindowMs`): the client drops `tokens` on the way out.
+  const base = await deckOnAPort(t);
+  const previous = process.env.PILOT_DECK_PORT;
+  process.env.PILOT_DECK_PORT = new URL(base).port;
+  t.after(() => {
+    if (previous === undefined) delete process.env.PILOT_DECK_PORT;
+    else process.env.PILOT_DECK_PORT = previous;
+  });
+  const client = await import('../client.mjs?posted-step');
+
+  await client.callDeckTool('deck_post', { kind: KIND_CREW_HANDOFF, title: 'Handoff: forged', body: 'Brief a fresh one.', tokens: 1 });
+  const stored = listItems().find((item) => item.kind === KIND_CREW_HANDOFF);
+  assert.ok(stored, 'the post itself is taken');
+  const [posted] = postedOf(stored.id);
+  assert.equal('tokens' in posted, false, "an agent's tokens never reaches the trace");
 });
 
 test('a chained hand-off writes its posted row', (t) => {
