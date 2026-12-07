@@ -9,9 +9,9 @@
     "branch": "qa/rune-read-receipts",
     "worktree": "C:\\Users\\jrylk\\Projects\\pilot-qa-rune-read-receipts",
     "url": "http://127.0.0.1:57794",
-    "dir": "C:\\Users\\jrylk\\AppData\\Local\\Temp\\pilot-scratch-Nale1e",
-    "pid": 6968,
-    "command": "pilot deck --scratch"
+    "dir": "C:\\Users\\jrylk\\AppData\\Local\\Temp\\pilot-scratch-Qo8X6W",
+    "pid": 25964,
+    "command": "pilot deck --scratch --port 57794"
   },
   "artefact": "docs/design/rune-read-receipts/architecture.md",
   "slices": [
@@ -67,37 +67,93 @@
     },
     {
       "slice": "rune-read-receipts",
-      "state": "fixing"
+      "state": "in QA: walkthrough itm_5dc02a3b47ca posted at e5e30439"
     },
     {
       "slice": "S7",
-      "state": "pushed 750c735",
+      "state": "integrated",
       "after": [
         "S6"
       ],
-      "branch": "slice/rune-read-receipts-fix"
+      "branch": "feat/rune-read-receipts"
     }
   ],
   "findings": [
     {
-      "source": "security",
-      "decision": "dropped",
-      "what": "C1 consider — security-reviewer approve: deliveredTo/deliveredAt are server-written, by filtered through OWNER_KINDS, foldSummary takes an integer and is escaped, Rune draws plain text; optional at-date validation dropped as the stamp is server-written"
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "F1 simplify — tab count is queue.length",
+      "fixed": "e5e30439"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "F2 simplify — chord tested before deserializing",
+      "fixed": "e5e30439"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "F3 simplify — one send_chord fn",
+      "fixed": "e5e30439"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "F4 simplify — chat raw-stamp fallback dropped",
+      "fixed": "e5e30439"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "F5 simplify — one receipt rule; moves L2, with the user as itm_c7e8da200ab1",
+      "notFixed": "moves L2; user's question itm_c7e8da200ab1, default Keep L2"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "F6 needed — Rune receipt test on a real scratch deck",
+      "fixed": "e5e30439"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "F7 needed — Feb/Mar edge assert",
+      "fixed": "e5e30439"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "F8 simplify — dead archive guard deleted",
+      "fixed": "e5e30439"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "N2 nit — seenOf once per message",
+      "fixed": "e5e30439"
+    },
+    {
+      "source": "qa",
+      "decision": "kept",
+      "what": "QA-F1 needed — state-line hover stamp",
+      "fixed": "e5e30439"
+    },
+    {
+      "source": "qa",
+      "decision": "kept",
+      "what": "QA-F2 needed — user newlines drawn as line breaks",
+      "fixed": "e5e30439"
     }
   ],
-  "next": "co-pilot: integrate S7 (fix round) 750c735, checks, base check, then send QA the tip",
-  "updatedAt": "2026-12-06T20:30:28.840Z",
+  "humanSteps": [
+    {
+      "text": "A scratch deck from the S6 look may still run on port 4377 (pid 28020, serving %TEMP%\\s6deck): its stop was denied by auto mode and skipped (itm_0cd47ba706e5). Stop it yourself if it is still up: Stop-Process -Id 28020"
+    }
+  ],
+  "next": "Gate 2 itm_d9ac3d9464fd posted at e5e30439 (PR #228), trial clean, checks green; waits on the user's Sign off. On press: spawn pilot-lander with the gate2 id (one lander per repo at a time; one is on itm_7d0a108e73aa). Scratch deck pid 25964 and Rune window pid 22904 stay up until the press, then tear down.",
+  "updatedAt": "2026-12-07T01:58:59.840Z",
   "friction": [
-    {
-      "agent": "pilot",
-      "what": "pilot checks --wait printed red on all three gates from a run GitHub cancelled, while the live runs for the same sha were in progress",
-      "evidence": "039dd54e: run 47620448875 cancelled; 47620432229 and 47620450100 in_progress"
-    },
-    {
-      "agent": "lander",
-      "what": "deck refuses a landing with 'checks none' when the feature PR conflicts with the pilot branch; the lander may not push, so the pilot must push the sync merge by hand",
-      "evidence": "itm_a9e2292c97fa, de9d6463 then b4279720"
-    },
     {
       "agent": "lander",
       "what": "exact-pinned spawn ceilings refused two signed landings on 2-5 spawns of drift; 4 landing tries",
@@ -259,6 +315,47 @@
       "agent": "pilot-co-pilot",
       "what": "deck_status trailers take only S<n> keys, so a fix-round branch must be named as an added slice S7 before integrate",
       "evidence": "trailers.fix is not a slice key"
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "worktree `node bin/pilot.mjs deck --help` was not a help: it pinged the live deck on 4321 and launched a Rune exe from the worktree's target/run",
+      "evidence": "QA qa refs note, resumed QA at e5e30439"
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "pilot deck treats an unknown flag as plain open-the-deck, so --help reached the live deck",
+      "evidence": "--help printed 'The deck is up at http://127.0.0.1:4321' and opened a Rune exe"
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "a scratch deck cannot restart on its own dir (startScratch mkdtemp), so a restart needs a store export and re-seed with new pid and dir",
+      "evidence": "6968 -> 25964, pilot-scratch-Nale1e -> pilot-scratch-Qo8X6W"
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "the gate's cargo test did not rebuild target/debug/pilot-deck.exe; a separate cargo build was needed for live probes",
+      "evidence": "binary dated 05:51 local, before tip e5e30439"
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "deck_post walkthrough requires a Differences question even when the plan names no Reference",
+      "evidence": "first walkthrough post refused; itm_1ae41f74e4c0 added"
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "a resumed QA's scratch deck from the record served view code older than the tip, since the daemon loads deck/view at start; co-pilot brief said reuse it",
+      "evidence": "QA pushback, scratch 6968 restarted as 25964"
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "gate2 post refused four times: checks must be the exact line pilot checks printed, title and body required, pr must be #228 not 228; each rule named only after its failed call",
+      "evidence": "four refusals before itm_d9ac3d9464fd",
+      "size": 4
+    },
+    {
+      "agent": "pilot",
+      "what": "QA agent's id is not in the run record, so a walkthrough Sign off after a co-pilot hand-back cannot resume QA; a fresh QA was spawned twice",
+      "evidence": "run.json qa has branch, worktree, url, pid, command; no agent id"
     }
   ],
   "trailers": {
@@ -478,6 +575,15 @@
       "exit": 0,
       "minutes": 0.57,
       "at": "2026-12-06T19:43:05.223Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/rune-read-receipts",
+      "sha": "69c36451cf8b503ae0798a05693ffc588400aaf6",
+      "scope": "full suite: selection is 39955 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 10.07,
+      "at": "2026-12-06T20:40:25.665Z"
     }
   ]
 }
