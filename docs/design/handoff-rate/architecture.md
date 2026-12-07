@@ -92,14 +92,23 @@ Deletion test:
 ## 6. Assumed decisions
 
 - **A1 Base is `hazzardrust-pilot`, not feat/handoff-trace.** This was set by main. The design needs no field that branch adds: `held` rows are not counted and `reason` is not read. Trade: one two-line overlap in `step()` (notes.md).
+  Verdict: stands — feat/handoff-trace is parked red and the deck refuses a gate1 built on it
 - **A2 Surface: a Rune side panel only** (question itm_c423443fc866). A new rail icon and `PANELS` row; the web deck gets nothing. Trade: a machine without the Rune binary sees no counts. Rejected: Rune and web (+1 slice of about 150 lines on `deck/ui`, which overlaps stuck-stash).
+  Verdict: stands — the user chose Rune only on itm_c423443fc866
 - **A3 Token source** (fork B; L4 is the rule this assumes). Default: the guard's per-repo count at the deck's `posted` write for pilot hand-offs, and the guard's `seen.used` for crew. Trade: a pilot hand-off posted from a worktree whose status-line key differs from `item.repo` shows `–`. Rejected: a PreToolUse stamp (voids review), and a separate `tokens` step row (it would change `timeline`'s last step).
+  Verdict: stands — a deck-recorded figure keeps author-passthrough's trust line; an agent-passed count would be unreviewed input
 - **A4 Outcome rule** (fork C). Failed if any `failed` row. Otherwise let go if any `letgo` row, since an idle hand-off is not a context hand-off. Otherwise completed if `resolved`. Otherwise open. Trade: a let-go hand-off that later woke and resolved counts as let go. Rejected: last-step-wins, which hides idle hand-offs among completed.
+  Verdict: stands — one exclusive outcome per hand-off is what makes the day's counts sum to posted
 - **A5 A crew hand-off is a posted `crew-handoff` item** (17 to date). Co-pilot respawns (`spawned`, 93) are not counted. Trade: re-spawns with no item are invisible. Rejected: counting `spawned`, which counts grants, not hand-offs.
+  Verdict: stands — the user asked how often hand-offs happen, and a spawn is not a hand-off
 - **A6 One machine-wide panel, the same on every tab.** The trace has no repo field. Rejected: per deck, which would need a repo on every row (a writer change in hooks) or a join to month files.
+  Verdict: stands — the trace has no repo field and no queued ticket adds one
 - **A7 Local days.** The deck shows local times (`archive-time.mjs`). Trade: the ticket's UTC hand count (53 on 12-05) reads 41 here; §9's command cuts days the same way the panel does.
+  Verdict: stands — the user reads the page in local time; the ticket's 53 was a UTC count and the look's hand count is cut the same local way
 - **A8 What the panel lists.** The newest 14 days, the newest 30 hand-offs, and every ticket with a crew hand-off. Totals cover all rows the two files hold, about 5 weeks at today's rate. Trade: older history is gone at rotation (ADR 0208). Rejected: a separate archive of counts.
+  Verdict: stands — the trace's own rotation bounds history, and no recorded preference asks for more
 - **A9 A count is fresh for 10 minutes.** A status-line entry older than that gives no token figure. Trade: a pilot that idled 10 minutes before handing off shows `–`.
+  Verdict: stands — the status line refreshes every 10 s, so 10 min only excludes a session that has gone away
 
 ## 7. Out of scope
 
