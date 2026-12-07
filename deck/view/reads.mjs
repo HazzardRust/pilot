@@ -11,6 +11,7 @@
 import { readAlertSwitch } from '../alert-switch.mjs';
 import { heldWaits, listAgents } from '../agents.mjs';
 import { addedOf, decksOf, seqOf } from '../store-core.mjs';
+import { storeDir } from '../store-dir.mjs';
 import { deckLanes } from '../store.mjs';
 import { listStoredRuns } from '../store-runs.mjs';
 import { deckSnapshot } from '../store-snapshot.mjs';
@@ -27,5 +28,7 @@ export function readDeck({ agents, held } = { agents: listAgents(), held: heldWa
     alerts: readAlertSwitch(),
     lanes: deckLanes(),
     held,
+    // The store directory, so a region that reads a file beside the store (the hand-off trace) keeps `viewOf` pure.
+    dir: storeDir(),
   };
 }

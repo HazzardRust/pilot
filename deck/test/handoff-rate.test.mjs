@@ -11,6 +11,7 @@ import { after, test } from 'node:test';
 
 import { step } from '../../hooks/lib/wrapper-log.js';
 import { handoffRate, rateOf } from '../handoff-rate.mjs';
+import { REGIONS } from '../view/index.mjs';
 
 const made = [];
 after(() => made.forEach((dir) => fs.rmSync(dir, { recursive: true, force: true })));
@@ -53,10 +54,27 @@ test('the newest 14 days are kept, newest first; the totals cover every day', ()
   assert.equal(rate.totals.posted, 16);
 });
 
-test('a late-evening row lands on its local day', () => {
-  // Either side of local midnight: in any zone off UTC, one of the two falls on another UTC date.
+test('failed outranks let go and resolved', () => {
+  const at = '2026-12-05T10:00:00.000Z';
+  const rows = [
+    row('itm_1', 'posted', at), row('itm_1', 'letgo', at), row('itm_1', 'failed', at),
+    row('itm_2', 'posted', at), row('itm_2', 'resolved', at), row('itm_2', 'failed', at),
+  ];
+  assert.deepEqual(rateOf(rows, { dayOf: utcDay }).totals, { posted: 2, completed: 0, failed: 2, letgo: 0, open: 0 });
+});
+
+test('a late-evening row lands on its local day', (t) => {
+  // A zone ahead of UTC, so the run is the same on a UTC machine: 23:30 and 00:30 local on 12-05 are
+  // 13:30 and 14:30 UTC on 12-05 and 12-04.
+  const before = process.env.TZ;
+  process.env.TZ = 'Australia/Brisbane';
+  t.after(() => {
+    if (before === undefined) delete process.env.TZ;
+    else process.env.TZ = before;
+  });
   const late = new Date(2026, 11, 5, 23, 30).toISOString();
   const early = new Date(2026, 11, 5, 0, 30).toISOString();
+  assert.equal(early, '2026-12-04T14:30:00.000Z', 'the zone took');
   const rate = rateOf([row('itm_late', 'posted', late), row('itm_early', 'posted', early)]);
   assert.deepEqual(rate.days.map((d) => [d.day, d.posted]), [['2026-12-05', 2]]);
 });
@@ -129,6 +147,15 @@ test('the reader re-reads only when a file changes', () => {
   assert.notEqual(second, first);
   assert.equal(second.totals.posted, 2);
   assert.equal(handoffRate(dir), second);
+});
+
+test('the region reads the trace of the store the view was read from, and none without one', () => {
+  const dir = scratchDir();
+  writeInto(dir, [{ step: 'posted', kind: 'handoff', item: 'itm_a' }]);
+  const reads = { seq: 1, items: [], runs: [], numbers: {}, agents: [], added: [], alerts: {}, lanes: {}, held: [] };
+  const query = { screen: 'home' };
+  assert.equal(REGIONS.handoffRate({ reads: { ...reads, dir }, query }).totals.posted, 1);
+  assert.equal(REGIONS.handoffRate({ reads, query }).totals.posted, 0);
 });
 
 test('no trace file is no hand-offs', () => {
