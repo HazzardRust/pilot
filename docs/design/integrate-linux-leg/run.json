@@ -1,0 +1,109 @@
+{
+  "slug": "integrate-linux-leg",
+  "feature": "integrate waits on the Linux leg",
+  "ticket": "itm_5cb8a4cc6f52",
+  "branch": "feat/integrate-linux-leg",
+  "base": "feat/handoff-trace",
+  "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-integrate-linux-leg",
+  "artefact": "docs/design/integrate-linux-leg/architecture.md",
+  "slices": [
+    {
+      "slice": "S1",
+      "state": "failed gate: merged red: 5998 pass, 1 fail; failing: the repository's glossary is clean (inherited from base, glossary.test.mjs:63 119 !== 115); bdebb28 pushed, not integrated",
+      "branch": "slice/integrate-linux-leg-s1",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-integrate-linux-leg-s1"
+    },
+    {
+      "slice": "S2",
+      "state": "planned",
+      "after": [
+        "S1"
+      ]
+    }
+  ],
+  "next": "S1 at bdebb28 approved, integrate refused only on the base's glossary pin (119 !== 115). Waiting on the user: question posted on this ticket (fix the pin on feat/handoff-trace). On Fix: fix brief on feat/handoff-trace, merge it into feat/integrate-linux-leg, re-run pilot integrate S1, pilot checks --wait. Then drift merge of origin/hazzardrust-pilot, replan, S2 (handle skipped-only gate check).",
+  "updatedAt": "2026-12-07T06:21:15.340Z",
+  "friction": [
+    {
+      "agent": "architect",
+      "what": "Ticket's measure script lived only in another session's temp scratchpad",
+      "evidence": "scratchpad/gaps.mjs of session 248475693938; copied into notes.md"
+    },
+    {
+      "agent": "architect",
+      "what": "First pilot test --since went red on setup, not a test",
+      "evidence": "log: node_modules missing: run npm ci; npm ci + rerun about 4 min"
+    },
+    {
+      "agent": "architect",
+      "what": "pilot base prints CI red with no cause",
+      "evidence": "needed gh run view 47482815472 --log-failed and a local run"
+    },
+    {
+      "agent": "architect",
+      "what": "check-slices wants unchanged symbols listed in Interface",
+      "evidence": "main and checksRefusal had to be added"
+    },
+    {
+      "agent": "architect",
+      "what": "Pilot's A1 overturn crossed the user's own answer on the architect's thread",
+      "evidence": "one round trip; user reply on itm_7dda6ac4f172 was delivered to the architect only"
+    },
+    {
+      "kind": "drain",
+      "what": "Three verdict records and three verdict messages for one handover, from judging A1 before reading its thread",
+      "size": 6
+    },
+    {
+      "agent": "implementer S1",
+      "what": "pilot help text is a JS template literal; backticks in it broke pilot, nothing pins the help",
+      "evidence": "bin/pilot.mjs, caught only by a live run"
+    },
+    {
+      "agent": "implementer S1",
+      "what": "deck_post gate2 test fails run alone with node --test for lack of pilot branch / gh auth",
+      "evidence": "passes under pilot test (631/0); one diagnosis probe"
+    },
+    {
+      "agent": "implementer S1",
+      "what": "Brief named e7b36f3 for the live read; it has only a skipped `gate` check (docs-only push)",
+      "evidence": "used 5f3e98e instead"
+    }
+  ],
+  "trailers": {
+    "S1": {
+      "at": "bdebb28b450661c534bb1ce3ae661582333a1088",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: approve",
+        "Reviewed-by: pilot:security-reviewer: approve",
+        "Evidence: B1 test: checks-cli \"the Linux leg is green while the others run\" was red before (exit 2, usage) and is green after: `checks green at 5fef2ab on ubuntu-latest`, exit 0, 1 host read, 0 sleeps",
+        "Evidence: B2 test: \"the leg's failure ends the wait at once\" was red before (exit 2) and is green after: exit 1, `checks red at 5fef2ab on ubuntu-latest: gate (ubuntu-latest)`, 0 sleeps",
+        "Evidence: B3 test: checks.test \"another leg's failure does not count\" was red before (the verdict listed `gate (windows-latest)` as failed) and is green after",
+        "Evidence: B4 test: \"a bad leg is usage\" was red before (the usage did not name `--leg`) and is green after: exit 2, empty stdout, 0 host calls, 0 git calls",
+        "Evidence: B5 test: \"a leg not yet registered waits, then ends none at its bound\" was red before (exit 2) and is green after: 2 reads, 1 sleep of 30 s, exit 5, `checks none at 5fef2ab on ubuntu-latest`",
+        "Evidence: B6 test: gate2-checks \"a leg line is refused\" was red before (`checks green at 40d0534`) and is green after: `checksRefusal` returns `NOT posted`",
+        "Evidence: B7 run: `node bin/pilot.mjs checks 5f3e98e --leg ubuntu-latest` printed `checks green at 5f3e98e on ubuntu-latest`, exit 0; without `--leg` `checks red at 5f3e98e: gate (macos-latest)`, exit 1"
+      ]
+    }
+  },
+  "tests": [
+    {
+      "where": "implementer",
+      "branch": "slice/integrate-linux-leg-s1",
+      "sha": "bdebb28b450661c534bb1ce3ae661582333a1088",
+      "scope": "selected 51 of 752 test files since e7b36f3; deferred: selection is 45706 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 0.63,
+      "at": "2026-12-07T06:07:20.955Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/integrate-linux-leg",
+      "sha": "e7b36f3e6aa5be9b67b50189e46384ea9cd88567",
+      "scope": "full suite: selection is 44255 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 11.07,
+      "at": "2026-12-07T06:20:54.433Z"
+    }
+  ]
+}
