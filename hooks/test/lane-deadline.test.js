@@ -66,7 +66,7 @@ async function freePort() {
  * The late, slow deck: listens `LISTENS_AT_MS` after now, then answers every call `ANSWERS_AFTER_MS` after it
  * arrives. `deck_read` hands back one open hand-off for `repo`; `/api/record` and `/api/runs` say nothing live.
  */
-async function aLateSlowDeck(t, repo) {
+async function aLateSlowDeck(t, repo, listensAtMs = LISTENS_AT_MS, answersAfterMs = ANSWERS_AFTER_MS) {
   const port = await freePort();
   process.env.PILOT_DECK_PORT = String(port);
   const item = { id: HANDOFF_ID, kind: 'handoff', title: 'Handoff', body: 'Stash at docs/x.md.', repo: repo };
@@ -83,11 +83,11 @@ async function aLateSlowDeck(t, repo) {
         if (request.method === 'GET') return response.end(JSON.stringify({ record: null, yellow: null, lanes: null, owed: null }));
         const text = JSON.stringify({ url: 'http://127.0.0.1:0', seq: 1, total: 1, items: [item] });
         response.end(JSON.stringify({ content: [{ type: 'text', text: text }] }));
-      }, ANSWERS_AFTER_MS);
+      }, answersAfterMs);
       timers.add(timer);
     });
   });
-  const listening = setTimeout(function () { server.listen(port, '127.0.0.1'); }, LISTENS_AT_MS);
+  const listening = setTimeout(function () { server.listen(port, '127.0.0.1'); }, listensAtMs);
   t.after(function () {
     clearTimeout(listening);
     for (const timer of timers) clearTimeout(timer);
@@ -135,6 +135,20 @@ test('a hand-off the slow path claims is delivered, and one it does not claim st
     assert.ok(!deck.claimed(lane.claimFor(HANDOFF_ID)), 'an unclaimed hand-off leaves no claim file, so it stays open');
   }
   assert.ok(ms <= lane.LANE_DEADLINE_MS + SLACK_MS, 'and before the deadline: ' + Math.round(ms) + ' ms');
+});
+
+test('a hand-off is claimed and delivered when the deck has margin', async function (t) {
+  const repo = scratch(t);
+  await aLateSlowDeck(t, repo, 1000, 500); // about 3 s inside the deadline, so load cannot cut the answer
+
+  const { result, ms } = await aTimedStart(repo);
+
+  assert.ok(result, 'the lane said something (settled at ' + Math.round(ms) + ' ms)');
+  assert.deepStrictEqual(result.claimed, [lane.claimFor(HANDOFF_ID)], 'the hand-off is claimed');
+  assert.ok(
+    result.payload.hookSpecificOutput.additionalContext.includes('--- end ' + HANDOFF_ID + ' ---'),
+    'its payload carries the hand-off'
+  );
 });
 
 test('past the deadline a request is never sent', async function (t) {
