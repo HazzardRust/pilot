@@ -39,5 +39,5 @@ reviewer (first word), each evidence and `Fixes:` row verbatim; who moves the ti
 Then `pilot integrate --dir "<worktree>" <slice-branch>`, no `--trailer`. Set `git config pilot.test` once where there
 is no package.json; it takes the base first. On a pass it pushes and commits the run record as
 `chore(<slug>): run record`. On a failure it pushes nothing: send the row's real state and route its line.
-On the short path, then run `pilot checks <sha7> --wait` on the sha it printed, in the background, blocking nothing
+On the short path, then run `pilot checks <sha7> --wait --leg ubuntu-latest` on the sha it printed, in the background, blocking nothing
 (`${CLAUDE_PLUGIN_ROOT}/skills/pilot-ci/SKILL.md`): a `red` line is the row `failed gate: <its line>` and an added `Fixes:` slice.

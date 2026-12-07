@@ -8,7 +8,8 @@ metadata:
 
 A landing waits on CI once: QA's wait before the gate2. Every other wait runs in the background and blocks
 nothing, since `pilot integrate` refuses all but a `Fixes:` slice at a `red` tip and `pilot land` refuses a tip
-whose checks are not `green` (or `none` with no CI configured).
+whose checks are not `green` (or `none` with no CI configured). A wait after an integrate reads the
+`ubuntu-latest` leg alone; the co-pilot's one full wait on the tip and QA's read every leg.
 
 ## When CI runs
 
@@ -29,8 +30,9 @@ repository is public. A new push to a PR cancels that PR's run in progress.
 
 | step | who | command | blocking | file:line |
 | --- | --- | --- | --- | --- |
-| after each `integrated … at <sha7>` | co-pilot | `pilot checks <sha7> --wait` | no | `agents/pilot-co-pilot.md:46` |
-| the short path, after `pilot integrate` | pilot | `pilot checks <sha7> --wait` | no | `skills/pilot-slices/SKILL.md:42` |
+| after each `integrated … at <sha7>` | co-pilot | `pilot checks <sha7> --wait --leg ubuntu-latest` | no | `agents/pilot-co-pilot.md:46` |
+| once, at the last integrate, before the fundamentalist | co-pilot | `pilot checks <tip> --wait 45` | no | `agents/pilot-co-pilot.md:51` |
+| the short path, after `pilot integrate` | pilot | `pilot checks <sha7> --wait --leg ubuntu-latest` | no | `skills/pilot-slices/SKILL.md:42` |
 | before posting the gate2 | QA | `pilot checks <sha> --wait` | yes | `agents/pilot-qa.md:233` |
 
 The lander waits on nothing: it reads the gate2's `checks` field, and `pilot land` reads the checks again.
