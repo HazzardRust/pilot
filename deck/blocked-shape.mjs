@@ -17,6 +17,59 @@ export const SKIP_IT = 'Skip it';
 export const isBlockedTitle = (title) => typeof title === 'string' && title.startsWith('Blocked:');
 
 /**
+ * The check-only command families (stuck-stash spec 5, A2), one per family, matched on a trimmed segment: each only
+ * reads or measures, so skipping it leaves nothing owed. An allowlist, never a denylist, so a miss is a stash, not debt.
+ */
+export const CHECK_ONLY = Object.freeze([
+  /^cd(\s|$)/,
+  /^(ls|cat|head|tail|wc|grep)(\s|$)/,
+  /^rg(?!.*\s--pre\b)(\s|$)/,
+  /^git(\s+-C\s+\S+)?\s+(status|log|diff|show|rev-parse)(?!.*\s--output\b)(\s|$)/,
+  /^npx\s+(jscpd|madge|@action-validator\/cli|eslint(?!.*\s--fix\b)|tsc\s+--noEmit)(\s|$)/,
+  /^node\s+--test(\s|$)/,
+  /^npm\s+test(\s|$)/,
+  /^pilot\s+test(\s|$)/,
+]);
+
+/** The hook's cut of a `Command:` line (`hooks/lib/blocked.js`'s `COMMAND_MOST`): one this long may hide an owed tail. */
+const COMMAND_MOST = 600;
+/** A redirection that only merges or discards output; any other `<`, `>`, backtick or `$(` may write or run anything. */
+const HARMLESS_REDIRECT = /\s*\d?>(&\d|\s*\/dev\/null)/g;
+const UNCHECKABLE = /[<>`]|\$\(/;
+
+/** Whether skipping `command` leaves nothing owed: every segment split on `&&`, `||`, `;`, `|`, `&` or a newline is check-only. */
+export function skipLeavesNothing(command) {
+  if (typeof command !== 'string' || command.length >= COMMAND_MOST) return false;
+  const bare = command.replace(HARMLESS_REDIRECT, '');
+  return !UNCHECKABLE.test(bare) && bare.split(/&&|\|\||[;|&\n]/).every((segment) => CHECK_ONLY.some((family) => family.test(segment.trim())));
+}
+
+/**
+ * A blocked step's command: the body from `Command:` to the hook's last `Reason:` line, else the title after `Blocked:`.
+ * Never the first line alone, since a command may span lines; whatever else is swept in only fails `CHECK_ONLY`.
+ */
+function commandOf(title, body) {
+  const from = typeof body === 'string' ? /^Command: ([\s\S]*)/m.exec(body)?.[1] : undefined;
+  if (!from) return title.slice('Blocked:'.length).trim();
+  const reason = from.lastIndexOf('\n\nReason: ');
+  return reason === -1 ? from : from.slice(0, reason);
+}
+
+/**
+ * A post's fields with a debt step's Skip it taken out (stuck-stash spec 5, A2): a ticketed `Blocked:` question whose
+ * command is not `skipLeavesNothing` loses `SKIP_IT` from `options` and as `recommended`, so it never defaults and its
+ * ticket yields. Any other post is returned as is, and so is a recommendation other than Skip it, which
+ * `blockedShapeGaps` refuses: the deck strips only its own default, never one it was not offered.
+ */
+export function blockedStepFields(fields) {
+  const { kind, title, body, ticket, options, recommended, ...rest } = fields;
+  if (kind !== KIND_QUESTION || ticket === undefined || !isBlockedTitle(title) || skipLeavesNothing(commandOf(title, body))) return fields;
+  const kept = { kind, title, body, ticket, ...rest };
+  if (Array.isArray(options)) kept.options = options.filter((option) => option !== SKIP_IT);
+  return recommended === undefined || recommended === SKIP_IT ? kept : { ...kept, recommended };
+}
+
+/**
  * The gaps in a post's fields, `[]` unless it is a ticketed `Blocked:` question or walkthrough not marked blocking, or
  * a ticketed `Blocked:` question recommending anything but `SKIP_IT` (blocking-bar spec 4, A4): the deck's default for
  * a blocked step can only ever be Skip it. One with no `recommended` has no default and waits on the user.

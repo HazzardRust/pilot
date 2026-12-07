@@ -112,7 +112,7 @@ function itemFor(step, ticket) {
       'Command: ' + step.command.slice(0, COMMAND_MOST) + '\n\n' +
       'Reason: ' + (step.reason || 'none given').slice(0, COMMAND_MOST) + '\n\n' +
       'Agent: ' + step.agent + '\n\n' +
-      'Run it yourself and press ' + RAN + ', or press ' + SKIP + ' to go on without it.',
+      'Run it yourself and press ' + RAN + '.',
     options: [RAN, SKIP],
     recommended: SKIP,
     repo: step.repo,

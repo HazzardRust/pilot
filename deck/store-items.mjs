@@ -47,7 +47,7 @@ import { LANDER_LINE } from '../scripts/merge-generated.mjs';
 import { sameRepo } from './runs.mjs';
 import { gateHolds } from './gate-holds.mjs';
 import { keptWorktree, landerDue, landingReply } from './landing-replies.mjs';
-import { blockedShapeGaps, isPilotClose, isVetoed, mayPilotClose, pilotCloseClaimed } from './blocked-shape.mjs';
+import { blockedShapeGaps, blockedStepFields, isBlockedTitle, isPilotClose, isVetoed, mayPilotClose, pilotCloseClaimed } from './blocked-shape.mjs';
 import { barGaps, proposalShapeGaps, questionShapeGaps } from './question-shape.mjs';
 import { reportAskGaps } from './report-shape.mjs';
 import { findingsOn } from './closing-report.mjs';
@@ -105,6 +105,7 @@ export function postItem({ kind, title, body, author, longer, ...given }) {
   refusePoster(kind, author);
   requireText('title', title);
   requireText('body', body);
+  ({ kind, title, body, author, longer, ...given } = blockedStepFields({ kind, title, body, author, longer, ...given })); // a debt step loses Skip it (stuck-stash A2)
   // A question is read and answered on one screen (L7); the rest belongs in a file.
   if (kind === KIND_QUESTION && body.length > MAX_QUESTION_CHARS) {
     throw new DeckRefusal(
@@ -128,13 +129,12 @@ export function postItem({ kind, title, body, author, longer, ...given }) {
   // A stamped poster's blocking question names its costly class, or it is posted plain (blocking-bar spec 1, L2).
   const unbarred = barGaps(body, { kind, blocking: given.blocking, title, author });
   if (unbarred.length > 0) throw new DeckRefusal(`a blocking question states its bar; missing: ${unbarred.join(', ')}`);
-  // A ticketed blocked step holds its gate2 only as a blocking item (yellow-lane spec 7, A1); never upgraded silently.
-  // Its title is the denied command and this runs before the credential check, so the refusal echoes no field.
+  // A ticketed blocked step holds its gate2 only as a blocking item (A1), never upgraded silently; the refusal echoes no field.
   const unflagged = blockedShapeGaps({ kind, title, ticket: given.ticket, blocking: given.blocking, recommended: given.recommended });
   if (unflagged.length > 0) throw new DeckRefusal(unflagged.join(', '));
   // A ticket given a `dir` is filed under that worktree's deck, not the poster's (S6).
   // A blank `longer` is no reason, so it counts as absent; a non-string is left for detailOf to refuse.
-  const { dir, ...rest } = detailOf(kind, { ...given, longer: typeof longer === 'string' ? longer.trim() || undefined : longer });
+  const { dir, ...rest } = detailOf(kind, { ...given, longer: typeof longer === 'string' ? longer.trim() || undefined : longer }, isBlockedTitle(title));
   const detail = dir === undefined ? rest : kind === KIND_TICKET ? { ...rest, repo: dir } : { ...rest, dir };
   // Every plan says whether it has a surface (walkthrough-surface L1): read off the raw argument, since a false flag is not stored.
   if (kind === KIND_GATE1 && given.surface === undefined) {
