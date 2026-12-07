@@ -33,7 +33,7 @@
     },
     {
       "slice": "S4",
-      "state": "pushed 5b78b6e; integrate re-run (first red on the known flake only)",
+      "state": "integrated",
       "branch": "slice/stuck-stash-s4",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-stuck-stash-s4"
     },
@@ -64,8 +64,8 @@
       "fixed": "4fd36195"
     }
   ],
-  "next": "co-pilot: S4 integrate re-run; S2 (ebdedd9) next; S3 rebase onto the feat tip by a fresh implementer.",
-  "updatedAt": "2026-12-07T15:55:02.408Z",
+  "next": "co-pilot: S4 integrated at cbd574a7, checks running; S2 (ebdedd9) integrating; S3 rebase after.",
+  "updatedAt": "2026-12-07T16:05:03.462Z",
   "friction": [
     {
       "kind": "drain",
@@ -360,6 +360,15 @@
       "exit": 1,
       "minutes": 16.01,
       "at": "2026-12-07T15:51:19.429Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/stuck-stash",
+      "sha": "786692181775cb19ccea8cc89a6623f2316caffb",
+      "scope": "full suite: deck/rune/tests/deck/support/seed-crew-handoff.mjs reaches no test",
+      "exit": 0,
+      "minutes": 12.93,
+      "at": "2026-12-07T16:04:31.126Z"
     }
   ]
 }
