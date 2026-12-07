@@ -538,6 +538,11 @@ async function run(input) {
   const cwd = input && input.cwd;
   if (typeof cwd !== 'string' || cwd === '') return null;
 
+  // The two ES modules a pickup reads after the deck answers, loaded during the start wait: loaded cold after a
+  // late answer they ran ~300-450 ms past the lane deadline (pins-remeasured S2). `import()` caches by URL, so a
+  // load that fails here fails again where it is used, and is logged there.
+  [AUDIT_URL, RUN_CLAIM_URL].forEach(function (url) { import(url).catch(function () {}); });
+
   let read;
   try {
     // The start races the deck's own start: a refused read waits for it, up to 3 s (session-start-deck-wait).
@@ -663,10 +668,10 @@ function deliver(result, write) {
         return;
       }
       deck.resolve(result.resolveId, 'picked up').then(settled, function (err2) {
-        process.stderr.write(
-          'session-handoff: delivered ' + result.resolveId + ' but failed to resolve it: ' +
-            (err2 && err2.message ? err2.message : String(err2)) + '\n'
-        );
+        const why = err2 && err2.message ? err2.message : String(err2);
+        process.stderr.write('session-handoff: delivered ' + result.resolveId + ' but failed to resolve it: ' + why + '\n');
+        // Past the lane deadline this leaves it open but claimed (ADR 0263): the log is where that is seen.
+        deck.log('lane: delivered ' + result.resolveId + ', resolve failed (' + why + ')');
         settled();
       });
     }
@@ -679,7 +684,15 @@ function deliver(result, write) {
   });
 }
 
+/**
+ * The lane deadline (pins-remeasured L4, ADR 0263), in ms from process start: the host stops this hook
+ * at 5 s (`hooks.json`), so past 4.5 s no deck call waits and the lane delivers what it has.
+ */
+const LANE_DEADLINE_MS = 4500;
+
 function main() {
+  // performance.now() counts from process start, so this is the moment itself, not 4.5 s from here.
+  deck.setDeadline(LANE_DEADLINE_MS);
   let emitted = false;
   let raw = '';
 
@@ -724,6 +737,7 @@ module.exports = {
   HANDOFF_KIND: HANDOFF_KIND,
   MAX_ITEMS: MAX_ITEMS,
   AUDIT_DUE: AUDIT_DUE,
+  LANE_DEADLINE_MS: LANE_DEADLINE_MS,
 };
 
 if (require.main === module) main();
