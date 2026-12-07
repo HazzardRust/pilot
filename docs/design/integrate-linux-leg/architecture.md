@@ -62,12 +62,17 @@ Deletion test: filtering in the CLI alone would leave `checkLine` unaware of the
 - **L4** The full wait is `--wait 45` (gate.yml's `timeout-minutes`) and runs once, beside the base check before the fundamentalist. A bare `--wait` stops at 20 min, under Windows' 16-19 min plus queue. Rejected: a full wait per integrate, which is today's cost.
 - **L5** Integrate's tip read and land's gate stay all-leg. A platform-only red that finishes before the next integrate still refuses it. Rejected: leg-aware integrate, which would weaken M1, *a red never lands*.
 - **L6** One ADR, `docs/adr/NNNN-integrate-linux-leg.md`, amends ADR 0201 L10 (the co-pilot's wait).
+- **L7** Grilling depth is "forks": only decisions whose paths fork the deliverable are posted (itm_9cd068fc5f9d, user's choice).
+- QA environment *(assumed, no fork, not posted)*: the repository's own test run, plus a live GitHub sha for the leg read (S1 behaviour 7, §9 item 1).
 
 ## 6. Assumed decisions
 
-- **A1** Base: `pilot base`'s `feat/handoff-trace` (cdd453a). Tradeoff: its tip is red (glossary pin), and integrate refuses slices on a red tip, so the run stalls until handoff-trace is fixed. Rejected: `origin/hazzardrust-pilot`, which shares no file with handoff-trace but breaks the stack order. Asked: itm_7dda6ac4f172.
-- **A2** Spec 4 is measured after the release is installed, as a human step with the measure script in `notes.md`, not as Gate 2 evidence. The crew reads its definitions from the installed plugin cache. Tradeoff: the after bar lands after sign-off. Asked by the pilot: itm_8c8ef7d4d778.
-- **A3** The short path waits on the leg too. Tradeoff: a ≤2-slice run sees a platform red only at its gate2. Asked by the pilot: itm_cdf0e1e79302.
+- **A1** Base: `pilot base`'s `feat/handoff-trace` (cdd453a). Tradeoff: its tip is red (glossary pin), and integrate refuses slices on a red tip, so the run stalls until handoff-trace is fixed. Rejected: `origin/hazzardrust-pilot`, which shares no file with handoff-trace but breaks the stack order. Asked: itm_7dda6ac4f172. Answer: the user chose `feat/handoff-trace (default)`.
+  Verdict: stands — the user chose feat/handoff-trace (default) on itm_7dda6ac4f172
+- **A2** Spec 4 is measured after the release is installed, as a human step with the measure script in `notes.md`, not as Gate 2 evidence. The crew reads its definitions from the installed plugin cache. Tradeoff: the after bar lands after sign-off. Asked by the pilot: itm_8c8ef7d4d778. Answer: the user chose Measure after release.
+  Verdict: stands — the user chose Measure after release on itm_8c8ef7d4d778
+- **A3** The short path waits on the leg too. Tradeoff: a ≤2-slice run sees a platform red only at its gate2. Asked by the pilot: itm_cdf0e1e79302. Answer: the user chose Yes, short path too.
+  Verdict: stands — the user chose Yes, short path too on itm_cdf0e1e79302
 - red team: walked S1's first behaviour against `checks-cli.mjs:20-31`. `--leg` would be refused as a flag at line 30 today, so the test is red first, as it should be. Walked S2 against `ci-gate-wording.test.mjs:13`: the new prose fails the old regex, so S2 owns that test (added to §8). The full wait's 20-min default would time out on Windows, so it got a bound (L4). No seam is half-built by two slices: S2 names S1's flag only in prose.
 
 ## 7. Out of scope
