@@ -6,6 +6,7 @@ pub mod archive;
 pub mod archive_detail;
 pub mod chat;
 pub mod graph;
+pub mod handoff_rate;
 pub mod history;
 pub mod notifications;
 pub mod queue;

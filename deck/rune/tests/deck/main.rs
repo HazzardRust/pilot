@@ -13,6 +13,7 @@ mod centre;
 mod chat;
 mod empty;
 mod graph;
+mod handoff_rate;
 mod header;
 mod history;
 mod hover;
