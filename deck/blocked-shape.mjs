@@ -24,26 +24,17 @@ const valued = (names) => `(?:${names})(?:=\\S+|\\s+${ARG})`;
 const only = (head, flags) => new RegExp(`^${head}(?:\\s+(?:${flags ? `${flags}|` : ''}${ARG}))*$`);
 
 /**
- * The check-only command families (stuck-stash spec 5, A2), one per family, matched on a trimmed segment: each only
- * reads or measures, so skipping it leaves nothing owed. An allowlist twice over: of families, and of the read-only
- * flags each family that runs code may take, so an unknown family or flag is a stash, not debt. The readers' flags
- * cannot write or run anything. Running a suite is check-only by A2.
+ * The check-only command families (stuck-stash spec 5, A2 narrowed per itm_762dbb5901b1), one per family, matched on a
+ * trimmed segment: each only reads or measures, so skipping it leaves nothing owed. An allowlist twice over: of
+ * families, and of the read-only flags each family that runs code may take, so an unknown family or flag is a stash,
+ * not debt. The readers' flags cannot write or run anything; a family whose flags can (rg, git, a linter, a suite) stashes.
  */
 export const CHECK_ONLY = Object.freeze([
   /^cd(\s|$)/,
   /^(ls|cat|head|tail|wc|grep)(\s|$)/,
-  only('rg', `-[nilcwvFSuH]+|--(?:files|hidden|no-ignore|count|line-number|ignore-case|fixed-strings|smart-case)|${valued('-g|--glob|-t|--type|-A|-B|-C|-m|--max-count')}`),
-  only('git(?:\\s+-C\\s+[^\\s-]\\S*)?\\s+(?:status|log|diff|show|rev-parse)',
-    `-s|-b|-p|-q|-\\d+|--(?:short|branch|porcelain|oneline|stat|name-only|name-status|cached|staged|graph|decorate|all|patch|`
-    + `abbrev-ref|show-toplevel|verify|quiet|no-color)|--|-n\\s*\\d+|--(?:format|pretty)=\\S+`),
-  only('npx\\s+eslint', `--quiet|${valued('--max-warnings')}`),
-  only('npx\\s+tsc\\s+--noEmit', `--pretty|--skipLibCheck|${valued('-p|--project')}`),
   only('npx\\s+madge', `-c|--circular|--warning|--json|--no-spinner|--no-color|${valued('--extensions')}`),
   only('npx\\s+jscpd', `--silent|${valued('--min-lines|--min-tokens|--threshold|--format|--ignore|--pattern')}`),
   only('npx\\s+@action-validator\\/cli'),
-  only('node\\s+--test', `--test-only|${valued('--test-name-pattern|--test-concurrency')}`),
-  /^npm\s+test$/,
-  only('pilot\\s+test', valued('--as|--scope|--since')),
 ]);
 
 /** The hook's cut of a `Command:` line (`hooks/lib/blocked.js`'s `COMMAND_MOST`), and of a title: one this long may hide an owed tail. */
