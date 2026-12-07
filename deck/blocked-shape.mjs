@@ -16,41 +16,53 @@ export const SKIP_IT = 'Skip it';
 
 export const isBlockedTitle = (title) => typeof title === 'string' && title.startsWith('Blocked:');
 
+/** A family's flags that write a file or run a program, refused anywhere after its name (`=value` or ` value` alike). */
+const without = (flags) => `(?![\\s\\S]*\\s(?:${flags})(?:[=\\s]|$))`;
+const TOOL_WRITES = '-o|-c|-f|-b|--output\\S*|--out-?[Dd]ir|--out-?[Ff]ile|--config|--cache\\S*|--fix\\S*|--format|--rulesdir|--plugin|'
+  + '--resolve-plugins-relative-to|--incremental|--tsBuildInfoFile|--generateTrace|--build|--declaration\\S*|false|true|'
+  + '--image|--dot|--webpack-config|--ts-config|--reporters?|--store';
+const TEST_RUNS = '-r|-e|-p|--import|--require|--loader|--experimental-loader|--eval|--print|--env-file|--script-shell|'
+  + '--test-reporter-destination|--test-update-snapshots';
+
 /**
  * The check-only command families (stuck-stash spec 5, A2), one per family, matched on a trimmed segment: each only
- * reads or measures, so skipping it leaves nothing owed. An allowlist, never a denylist, so a miss is a stash, not debt.
+ * reads or measures, so skipping it leaves nothing owed. An allowlist of families, so a missing family is a stash, not
+ * debt; within a family, its known writing or code-loading flags are refused. Running a suite is check-only by A2.
  */
 export const CHECK_ONLY = Object.freeze([
   /^cd(\s|$)/,
   /^(ls|cat|head|tail|wc|grep)(\s|$)/,
-  /^rg(?!.*\s--pre\b)(\s|$)/,
-  /^git(\s+-C\s+\S+)?\s+(status|log|diff|show|rev-parse)(?!.*\s--output\b)(\s|$)/,
-  /^npx\s+(jscpd|madge|@action-validator\/cli|eslint(?!.*\s--fix\b)|tsc\s+--noEmit)(\s|$)/,
-  /^node\s+--test(\s|$)/,
-  /^npm\s+test(\s|$)/,
-  /^pilot\s+test(\s|$)/,
+  new RegExp(`^rg${without('--pre\\S*|--hostname-bin')}(\\s|$)`),
+  new RegExp(`^git(\\s+-C\\s+\\S+)?\\s+(status|log|diff|show|rev-parse)${without('--output\\S*|--ext-diff|--textconv|-o')}(\\s|$)`),
+  new RegExp(`^npx\\s+(jscpd|madge|@action-validator\\/cli|eslint|tsc\\s+--noEmit)${without(TOOL_WRITES)}(\\s|$)`),
+  new RegExp(`^node\\s+--test${without(TEST_RUNS)}(\\s|$)`),
+  new RegExp(`^npm\\s+test${without(TEST_RUNS)}(\\s|$)`),
+  new RegExp(`^pilot\\s+test${without(TEST_RUNS)}(\\s|$)`),
 ]);
 
-/** The hook's cut of a `Command:` line (`hooks/lib/blocked.js`'s `COMMAND_MOST`): one this long may hide an owed tail. */
+/** The hook's cut of a `Command:` line (`hooks/lib/blocked.js`'s `COMMAND_MOST`), and of a title: one this long may hide an owed tail. */
 const COMMAND_MOST = 600;
-/** A redirection that only merges or discards output; any other `<`, `>`, backtick or `$(` may write or run anything. */
-const HARMLESS_REDIRECT = /\s*\d?>(&\d|\s*\/dev\/null)/g;
-const UNCHECKABLE = /[<>`]|\$\(/;
+const TITLE_MOST = 80;
+/** A whole-word redirection that only merges or discards output, replaced by a space so no words join. */
+const HARMLESS_REDIRECT = /(^|\s)\d?>(&\d|\s*\/dev\/null)(?=\s|$)/g;
+/** What may write or run anything inside a segment: any other redirect, a substitution, a group, or a control character. */
+const UNCHECKABLE = /[<>`(){}\x00-\x08\x0b-\x1f\x7f\x85\p{Zl}\p{Zp}]|\$\(/u;
 
 /** Whether skipping `command` leaves nothing owed: every segment split on `&&`, `||`, `;`, `|`, `&` or a newline is check-only. */
 export function skipLeavesNothing(command) {
   if (typeof command !== 'string' || command.length >= COMMAND_MOST) return false;
-  const bare = command.replace(HARMLESS_REDIRECT, '');
+  const bare = command.replace(HARMLESS_REDIRECT, ' ');
   return !UNCHECKABLE.test(bare) && bare.split(/&&|\|\||[;|&\n]/).every((segment) => CHECK_ONLY.some((family) => family.test(segment.trim())));
 }
 
 /**
- * A blocked step's command: the body from `Command:` to the hook's last `Reason:` line, else the title after `Blocked:`.
- * Never the first line alone, since a command may span lines; whatever else is swept in only fails `CHECK_ONLY`.
+ * A blocked step's command: the body from `Command:` to the hook's last `Reason:` line, else the title after `Blocked:`
+ * (none when the title may have been cut). Never the first line alone, since a command may span lines; whatever else is
+ * swept in only fails `CHECK_ONLY`.
  */
 function commandOf(title, body) {
   const from = typeof body === 'string' ? /^Command: ([\s\S]*)/m.exec(body)?.[1] : undefined;
-  if (!from) return title.slice('Blocked:'.length).trim();
+  if (!from) return title.length >= 'Blocked: '.length + TITLE_MOST ? '' : title.slice('Blocked:'.length).trim();
   const reason = from.lastIndexOf('\n\nReason: ');
   return reason === -1 ? from : from.slice(0, reason);
 }
@@ -65,7 +77,8 @@ export function blockedStepFields(fields) {
   const { kind, title, body, ticket, options, recommended, ...rest } = fields;
   if (kind !== KIND_QUESTION || ticket === undefined || !isBlockedTitle(title) || skipLeavesNothing(commandOf(title, body))) return fields;
   const kept = { kind, title, body, ticket, ...rest };
-  if (Array.isArray(options)) kept.options = options.filter((option) => option !== SKIP_IT);
+  const left = Array.isArray(options) ? options.filter((option) => option !== SKIP_IT) : options;
+  if (left !== undefined && left?.length !== 0) kept.options = left; // never an empty list, which the deck would refuse
   return recommended === undefined || recommended === SKIP_IT ? kept : { ...kept, recommended };
 }
 

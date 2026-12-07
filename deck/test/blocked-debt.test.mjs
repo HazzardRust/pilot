@@ -9,6 +9,7 @@ import './no-open.mjs';
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
 import path from 'node:path';
 
 import { blockedStepFields, skipLeavesNothing } from '../blocked-shape.mjs';
@@ -18,6 +19,7 @@ import { listItems, postItem, setCoPilot } from '../store.mjs';
 import { defaultsDue } from '../store-defaults.mjs';
 import { postStored, shapedTicketBody, tempDeck } from '../testUtils.mjs';
 
+const { itemFor } = createRequire(import.meta.url)('../../hooks/lib/blocked.js');
 const REPO = path.join('D:', 'work', 'pilot');
 const MINUTE = 60_000;
 const LEAD = 'Auto mode denied this call, so it was not run; it is not retried and not routed around.';
@@ -25,7 +27,8 @@ const LEAD = 'Auto mode denied this call, so it was not run; it is not retried a
 /**
  * The two store cases, captured from the user's deck.json on 2026-12-07 with only the home folder replaced by
  * `D:/work`: QA's teardown (itm_0eeb32ba37ce, its title cut at 80 characters by the hook) and the lander's prune
- * (itm_0fea44dacd14). Both closed `Assumed: Skip it` and left work owed.
+ * (itm_0fea44dacd14). Both closed `Assumed: Skip it` and left work owed. Their last line is the hook's before this
+ * slice, as stored; the hook's current shape is read through `itemFor` below.
  */
 const TEARDOWN = 'cd D:/work/pilot-qa-pins-red && cmd //c rmdir node_modules && git checkout HEAD -- deck/credential.mjs && git status --short && ls D:/work/pilot-qa-pins-remeasured/node_modules | wc -l && cd D:/work/pilot && pilot worktrees remove D:/work/pilot-qa-pins-red 2>&1 | tail -2';
 const PRUNE = 'cd D:/work/pilot && pilot worktrees prune --run pins-remeasured';
@@ -60,6 +63,47 @@ test('a bare tool name is a debt step', () => {
   }
   assert.equal(skipLeavesNothing('cd x && git status --short'), true);
   assert.equal(skipLeavesNothing(TEARDOWN), false, 'one owed segment makes the whole a debt');
+});
+
+test('a command that may write or run anything is a debt step', () => {
+  const cases = [
+    ['git status 2>&1 | tail -2', true],
+    ['npx tsc --noEmit >/dev/null', true],
+    ['cat a > b', false],
+    ['cat `pilot worktrees prune`', false],
+    ['ls $(pilot worktrees prune)', false],
+    ['git status\npilot worktrees prune', false],
+    ['npx eslint --fix deck', false],
+    ['git diff --output=x', false],
+    // The security review's cases (S1): each writes a file or runs a program.
+    ['cat a >/dev/null.txt', false],
+    ['ls -l >&2out', false],
+    ['rg a\r --pre sh x', false],
+    ['git diff a\r --output=f', false],
+    ['rg --hostname-bin=./x foo', false],
+    ['npx eslint -o f .', false],
+    ['npx tsc --noEmit false --outDir x', false],
+    ['npx madge --image g.svg src', false],
+    ['node --test --import ./x.mjs', false],
+    ['npm test --script-shell=./x', false],
+    ['cat (Remove-Item x)', false],
+    ['node --test deck/test/a.test.mjs', true],
+    ['pilot test --as implementer --scope slice', true],
+    [`git status ${'x'.repeat(600)}`, false],
+    ['', false],
+  ];
+  for (const [command, leavesNothing] of cases) assert.equal(skipLeavesNothing(command), leavesNothing, JSON.stringify(command.slice(0, 40)));
+
+  // The hook's own post (`itemFor`), so the `Command:` and `Reason:` lines are its producer's, never typed here.
+  const hook = (command) => itemFor({ command, source: 'denied', reason: 'denied', agent: 'pilot:pilot-qa', repo: REPO }, { id: 'itm_held' });
+  assert.deepEqual(blockedStepFields(hook('git status\npilot worktrees prune')).options, ['I ran it'], 'a second line owes work');
+  assert.deepEqual(blockedStepFields(hook('git status --short')).options, ['I ran it', 'Skip it'], 'a check keeps Skip it');
+  const titled = { kind: KIND_QUESTION, title: 'Blocked: npx jscpd src', body: 'jscpd was denied.', ticket: 'itm_held', options: ['I ran it', 'Skip it'], recommended: 'Skip it' };
+  assert.deepEqual(blockedStepFields(titled), titled, 'no Command: line reads the title');
+  assert.equal('recommended' in blockedStepFields({ ...titled, title: 'Blocked: pilot worktrees prune' }), false);
+  const cut = { ...titled, title: `Blocked: git status ${'x'.repeat(69)}` };
+  assert.deepEqual(blockedStepFields(cut).options, ['I ran it'], 'a title at the 80-character cut may hide an owed tail');
+  assert.equal('options' in blockedStepFields({ ...titled, title: 'Blocked: rm x', options: ['Skip it'] }), false, 'never an empty list');
 });
 
 test('a debt step never defaults and yields its ticket', (t) => {

@@ -129,7 +129,7 @@ export function postItem({ kind, title, body, author, longer, ...given }) {
   // A stamped poster's blocking question names its costly class, or it is posted plain (blocking-bar spec 1, L2).
   const unbarred = barGaps(body, { kind, blocking: given.blocking, title, author });
   if (unbarred.length > 0) throw new DeckRefusal(`a blocking question states its bar; missing: ${unbarred.join(', ')}`);
-  // A ticketed blocked step holds its gate2 only as a blocking item (A1), never upgraded silently; the refusal echoes no field.
+  // A ticketed blocked step holds its gate2 only as a blocking item (A1), never upgraded silently; its title is the command, so the refusal echoes no field.
   const unflagged = blockedShapeGaps({ kind, title, ticket: given.ticket, blocking: given.blocking, recommended: given.recommended });
   if (unflagged.length > 0) throw new DeckRefusal(unflagged.join(', '));
   // A ticket given a `dir` is filed under that worktree's deck, not the poster's (S6).
