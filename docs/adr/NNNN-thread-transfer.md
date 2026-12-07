@@ -16,7 +16,7 @@ We decided:
 - **Receivers are every owner kind but the teacher (A1).** `PASS_KINDS = ['pilot', 'qa', 'architect', 'auditor', 'problem-analyst', 'opportunity-analyst']`, the `to` enum of `deck_reply`. The teacher still owns only the lessons it posts, so a decision never drifts onto a thread the pilot does not close (ADR 0053).
 - **Beyond pilot and QA only a question or a report passes (A2).** `PASS_THREAD_KINDS = ['question', 'report']`; a gate2, walkthrough, signoff, handoff, crew-handoff or lesson keeps today's rule, since a receiver that owns a thread can resolve it.
 - **One copy of the rule (L4).** `passRefusal(item, writer, to)` in `deck/items-pass.mjs` returns null or the refusal's text; `addPilotMessage` throws that text and `mayWrite` reads its null. `PASS_KINDS` stays declared in `items.mjs`.
-- **The fallback note follows `PASS_KINDS`.** An architect's or auditor's thread that fell back to the pilot now offers `to: "architect"` / `to: "auditor"` to pass it back.
+- **The fallback note follows the rule.** A thread that fell back to the pilot offers the pass back to its owner kind only where `passRefusal` would take it: an architect's question offers `to: "architect"`, an auditor's `audit` item offers none.
 
 Rejected:
 - Analysts only as receivers: the architect and auditor are owner kinds with waits of their own, and a second list would drift from `OWNER_KINDS`.
@@ -26,4 +26,5 @@ Rejected:
 **Consequences**:
 - An architect or auditor can be handed a user question mid-run; the passer tells the receiver the id, since a pass with no carried reply wakes nobody (L5).
 - A pass's refusal names the owner, as any write by a non-owner does.
+- The pilot can pass the architect's merge question to another kind, whose resolve then reads as the merge decision (`mergeDecisionOf` keys on the author). QA could already be handed one; only the pilot starts it, so it is accepted, not refused.
 - Recorded in `docs/design/thread-transfer/architecture.md` (§5 L1-L4, L7; §6 A1, A2); deck threads itm_ac17fc2f30d0, itm_fe4be1958d62.

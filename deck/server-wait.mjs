@@ -13,7 +13,8 @@ import { fileURLToPath } from 'node:url';
 
 import { crewSeenAt, quietAt, watchAgents } from './agents.mjs';
 import { settleCrew } from './crew-settle.mjs';
-import { HANDOFF_ACK_MS, KIND_GATE2, KIND_HANDOFF, KIND_QUESTION, KIND_WALKTHROUGH, NOTE_SEPARATOR, PASS_KINDS, SIGN_OFF, isOpen, sameRepo } from './items.mjs';
+import { HANDOFF_ACK_MS, KIND_GATE2, KIND_HANDOFF, KIND_QUESTION, KIND_WALKTHROUGH, NOTE_SEPARATOR, SIGN_OFF, isOpen, sameRepo } from './items.mjs';
+import { passRefusal } from './items-pass.mjs';
 import { CONFLICT_TITLE } from './landing-replies.mjs';
 import { noteNotice } from './notice-tally.mjs';
 import { idleYellowOf, yieldsDue } from './lanes.mjs';
@@ -749,12 +750,11 @@ function waitForReplies({ since, timeoutMs, signal, heard, take, untaken = false
 /**
  * What a reply handed over by the fallback says beside its text (ADR 0045), so the pilot
  * knows it holds another kind's thread: every path that hands it one prints this as given.
- * It names the owner kind, and offers a pass back only to a kind a thread can be passed to
- * (`PASS_KINDS`): a teacher's thread stays the pilot's (ADR 0058, thread-transfer A1).
+ * It names the owner kind, and offers a pass back only where `passRefusal` takes it (thread-transfer A1, A2).
  */
-const fellBackNote = (owner) =>
+const fellBackNote = ({ itemId, kind, owner }) =>
   `This was ${owner}'s thread, and ${owner} did not pick this reply up in time, so the deck has ` +
-  (PASS_KINDS.includes(owner)
+  (passRefusal({ id: itemId, kind, owner: 'pilot' }, 'pilot', owner) === null
     ? `handed the thread to you: answer it, or pass it back to your ${owner} agent with deck_reply and to: "${owner}".`
     : `handed the thread to you: answer it; a thread cannot be passed back to ${owner}.`);
 
@@ -787,7 +787,7 @@ function fallbackFor(repo) {
     if (taken.size) queueMicrotask(() => announceChange('fallback'));
     return due.overdue
       .filter((reply) => taken.has(reply.itemId))
-      .map((reply) => ({ ...reply, fallback: unheard.has(reply.seq) ? `unheard by ${reply.owner}` : fellBackNote(reply.owner) }));
+      .map((reply) => ({ ...reply, fallback: unheard.has(reply.seq) ? `unheard by ${reply.owner}` : fellBackNote(reply) }));
   };
   return { claim, next: () => nextAt };
 }

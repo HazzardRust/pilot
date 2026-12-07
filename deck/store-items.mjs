@@ -44,7 +44,7 @@ import {
 } from './items.mjs';
 import { LANDER_LINE } from '../scripts/merge-generated.mjs';
 import { sameRepo } from './runs.mjs';
-import { passRefusal } from './items-pass.mjs';
+import { ownerRefusal, passRefusal } from './items-pass.mjs';
 import { gateHolds } from './gate-holds.mjs';
 import { keptWorktree, landerDue, landingReply } from './landing-replies.mjs';
 import { blockedShapeGaps, isPilotClose, isVetoed, mayPilotClose, pilotCloseClaimed } from './blocked-shape.mjs';
@@ -527,8 +527,7 @@ function refuseLanding(gate2) {
 const writerKind = (author) => (author === undefined ? 'pilot' : authorKind(author));
 
 /** The refusal names the owner, so the agent refused knows where its point goes (spec 4). */
-const notTheOwner = (item) =>
-  new DeckRefusal(`item ${item.id} is owned by ${ownerOf(item)}; send your point to ${ownerOf(item)}, which says it here`);
+const notTheOwner = (item) => new DeckRefusal(ownerRefusal(item));
 
 /**
  * Only a thread's owner writes on it (ADR 0041), with two ways past: the pilot may pass

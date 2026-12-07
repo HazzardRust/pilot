@@ -232,7 +232,7 @@ function waitingOnForeign(repo, quietAt) {
       const timeUp = ownersTimeUp(item, index, owner);
       if (timeUp === null) return;
       const dueAt = Math.max(timeUp, quietAt(owner, item.id, reply));
-      waiting.push({ reply: { itemId: item.id, title: item.title, repo: item.repo, owner, ...reply }, dueAt });
+      waiting.push({ reply: { itemId: item.id, title: item.title, repo: item.repo, owner, kind: item.kind, ...reply }, dueAt });
     });
   }
   return waiting;

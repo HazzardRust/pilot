@@ -120,7 +120,7 @@ test('an auditor quiet past the fallback window hands the reply to the pilot, an
   assert.equal(reply.text, 'F1 please');
   assert.match(reply.fallback, /auditor's thread/);
   assert.doesNotMatch(reply.fallback, /QA/, 'the note names the owner kind, not QA');
-  assert.match(reply.fallback, /to: "auditor"/, 'thread-transfer A1: the note offers the pass back to the auditor');
+  assert.doesNotMatch(reply.fallback, /to: "auditor"/, 'thread-transfer A2: an audit item passes no further than pilot and qa');
   assert.equal(ownerOf(stored(item.id)), 'pilot');
 });
 
