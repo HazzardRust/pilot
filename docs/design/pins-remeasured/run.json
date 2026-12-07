@@ -9,13 +9,13 @@
   "slices": [
     {
       "slice": "S1 glossary terms back, pin 117",
-      "state": "pushed c4d26dd",
+      "state": "integrated",
       "branch": "slice/pins-remeasured-s1",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-pins-remeasured-s1"
     },
     {
       "slice": "S2 lane deadline 4.5 s on slow deck",
-      "state": "implementing",
+      "state": "pushed 2c6add4; NOT integrated: merged red, 'a covered changed line is mutated once and scored' timed out at 60 s under parallel load",
       "branch": "slice/pins-remeasured-s2",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-pins-remeasured-s2"
     },
@@ -37,12 +37,46 @@
   "findings": [
     {
       "source": "reviewer",
+      "decision": "kept",
+      "what": "S2-TS1 MEDIUM wall timer untested — test added",
+      "fixed": "2c6add48"
+    },
+    {
+      "source": "reviewer",
+      "decision": "kept",
+      "what": "S2-TS2 LOW test 3 mixed two checks with a <50 ms bound — split",
+      "fixed": "2c6add48"
+    },
+    {
+      "source": "reviewer",
       "decision": "dropped",
-      "what": "S1-R1 LOW GLOSSARY.md:265 Press set omits gate1's narrower press set — dropped: the slice restores 3a9a6176's text byte-identical; a wording change is outside S1's spec line 2"
+      "what": "S2-TS3 LOW hand-written deck fixture — dropped: same envelope as session-handoff-lanes.test.js, no shared helper exists"
+    },
+    {
+      "source": "reviewer",
+      "decision": "dropped",
+      "what": "S2-TS4 LOW 100 ms slack tight — dropped: spec 3 bound is 4.5 s, slack covers timer jitter"
+    },
+    {
+      "source": "security",
+      "decision": "kept",
+      "what": "S2-SEC1 LOW missed resolve only on stderr — also deck.log",
+      "fixed": "2c6add48"
+    },
+    {
+      "source": "security",
+      "decision": "dropped",
+      "what": "S2-SEC2 LOW no hard backstop timer before 5 s — dropped: beyond the minimal fix; ADR records the miss; warm imports removed the measured cause"
+    },
+    {
+      "source": "security",
+      "decision": "kept",
+      "what": "S2-SEC3 LOW lane-timing.mjs lacked try/finally and kill timer — added",
+      "fixed": "2c6add48"
     }
   ],
-  "next": "integrate S1 c4d26dd into feat; S2, S3 implementing; S4 after S2+S3",
-  "updatedAt": "2026-12-06T23:23:00.787Z",
+  "next": "S2 integrate red on a 60 s timeout in scripts/test/evidence-mutation.test.mjs (S2 touches hooks/ only); re-running that file alone, then re-integrate S2; S3 implementing; S4 after S2+S3",
+  "updatedAt": "2026-12-07T00:15:14.908Z",
   "friction": [
     {
       "agent": "pilot-architect",
@@ -79,6 +113,18 @@
       "what": "PreToolUse hook blocked sed -i on a tracked file; Edit then refused GLOSSARY.md until Read",
       "evidence": "S1: two extra calls",
       "size": 2
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "base red hung: t.after setDeadline(undefined) threw before fake-deck cleanup, listen timer held the process past 180 s",
+      "evidence": "S2: run stopped, rerun under timeout 60",
+      "size": 1
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "process timings move with machine load from parallel slices; pilot worktrees remove kept the throwaway red worktree 'live unsure'",
+      "evidence": "S2: same tree max 5026 then 4577, final 5717 at CPU 100%; C:/Users/jrylk/Projects/pilot-s2-red left",
+      "size": 2
     }
   ],
   "trailers": {
@@ -88,6 +134,17 @@
         "Reviewed-by: pilot:typescript-reviewer: APPROVE",
         "Evidence: B1 test: pin scripts/test/glossary.test.mjs:63 115 -> 117; red `115 !== 117` (6 pass, 1 fail); green after restoring both entries (7 pass, 0 fail)",
         "Evidence: B2 run: `node scripts/glossary-log.mjs check` exit 0; two `added` log rows 2026-12-07 run pins-remeasured, written with append"
+      ]
+    },
+    "S2": {
+      "at": "2c6add485f5bdddde0c4b75e7515491f3f0bcd29",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: approve",
+        "Reviewed-by: pilot:security-reviewer: approve",
+        "Evidence: B1 test: hooks/test/lane-deadline.test.js 'a late, slow deck still ends the lane in budget'; red on base 59f61d35 (TypeError: deck.setDeadline is not a function; shimmed: lane settled 6991 ms); green 4521 ms",
+        "Evidence: B2 test: 'a claimed hand-off is still delivered on the slow path'; red on base shimmed (5990 ms); green: claimed, payload carries --- end itm_5100de0d11e0 ---, 4507 ms",
+        "Evidence: B3 test: node --test hooks/test/lane-deadline.test.js hooks/test/session-handoff-*.test.js hooks/test/session-handoff.test.js hooks/test/deck-client.test.js hooks/test/deck-wait.test.js; existing assertions unedited; final gate 944 pass 0 fail",
+        "Evidence: B4 run: node docs/design/pins-remeasured/lane-timing.mjs on 3d661a0b (same lane timing path as 2c6add48): 20 runs 4531-4577 ms, max 4577, delivered 20/20; on 2c6add48 with CPU at 100% from parallel load: max 5717, delivered 20/20; re-run at the feature tip owed"
       ]
     }
   },
@@ -100,6 +157,33 @@
       "exit": 0,
       "minutes": 0.62,
       "at": "2026-12-06T23:22:14.574Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/pins-remeasured-s2",
+      "sha": "3d661a0bb6fbc69e38f4b3ba65ae9e5db1f1cb30",
+      "scope": "selected 76 of 761 test files since 59f61d3; deferred: docs/design/pins-remeasured/lane-timing.mjs reaches no test, selection is 43071 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 0.98,
+      "at": "2026-12-06T23:41:15.525Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/pins-remeasured-s2",
+      "sha": "2c6add485f5bdddde0c4b75e7515491f3f0bcd29",
+      "scope": "selected 76 of 761 test files since 59f61d3; deferred: docs/design/pins-remeasured/lane-timing.mjs reaches no test, selection is 43071 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 0.98,
+      "at": "2026-12-06T23:44:43.280Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/pins-remeasured",
+      "sha": "59f61d35a8031bb6ff8998200a6c6a1ca9944ac2",
+      "scope": "full suite: docs/design/pins-remeasured/lane-timing.mjs reaches no test",
+      "exit": 1,
+      "minutes": 26.7,
+      "at": "2026-12-07T00:14:51.592Z"
     }
   ]
 }
