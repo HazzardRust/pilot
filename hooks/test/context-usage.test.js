@@ -939,6 +939,38 @@ test('no usage fields falls back to the transcript', function () {
 
   const gone = Object.assign({ context_window: { used_percentage: 30 }, transcript_path: path.join(home, 'nope.jsonl') }, data);
   assert.strictEqual(statusline.shownCount(gone), null, 'a transcript that is not there is no count');
+
+  // JSON's 1e999 parses to Infinity, which would render as `ctx InfinityM`.
+  const huge = path.join(home, 'huge.jsonl');
+  fs.writeFileSync(huge, '{"type":"assistant","message":{"model":"claude-opus-5","usage":{"input_tokens":1e999}}}\n', 'utf8');
+  const absurd = Object.assign({ context_window: {}, transcript_path: huge }, data);
+  assert.strictEqual(statusline.shownCount(absurd), null, 'a count that is not finite is no count');
+});
+
+test('the transcript count is shown but never written to the deck entry', async function () {
+  const home = makeHome();
+  const dir = path.join(home, 'repo');
+  const transcript = path.join(home, 'session.jsonl');
+  fs.writeFileSync(transcript, JSON.stringify({
+    type: 'assistant',
+    message: { model: 'claude-opus-5', usage: { input_tokens: 2, cache_read_input_tokens: 119998 } },
+  }) + '\n', 'utf8');
+
+  const r = await runStatusline(home, JSON.stringify({
+    session_id: 'sess-fallback',
+    model: { display_name: 'Opus' },
+    workspace: { current_dir: dir },
+    context_window: { used_percentage: 30 },
+    transcript_path: transcript,
+  }));
+  assert.strictEqual(r.err, '');
+  assert.match(r.out, /ctx 120k/);
+
+  const state = JSON.parse(fs.readFileSync(path.join(home, '.claude', 'context-usage-state.json'), 'utf8'));
+  const entries = Object.values(state.decks);
+  assert.strictEqual(entries.length, 1);
+  assert.strictEqual(entries[0].ctx, 30);
+  assert.ok(!('tokens' in entries[0]), 'the fallback is display only (A5)');
 });
 
 test('the colour changes at the guard\'s marks', function () {

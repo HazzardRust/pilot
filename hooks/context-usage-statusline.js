@@ -138,7 +138,7 @@ function shownCount(data) {
   const sent = contextTokens(data);
   if (typeof sent.tokens === 'number') return sent;
   const usage = lastAssistantUsage(data && data.transcript_path);
-  if (!usage) return null;
+  if (!usage || !Number.isFinite(usage.tokens)) return null;
   return { tokens: usage.tokens, window: windowFor(usage.model) };
 }
 
