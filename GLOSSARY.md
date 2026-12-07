@@ -290,7 +290,7 @@ The look's `turn` or `cleared` deck read, as against the 30 s wake poll.
 _Avoid_: Poll, wake read
 
 **Slow read**:
-A `deck_read` the deck handled in over 1 s, or one met with an event-loop delay over 1 s; it leaves one line in `deck.log`.
+A `deck_read` the deck handled in over 1 s, or one met with an event-loop delay over 1 s; it leaves one line in the deck's log.
 _Avoid_: Timeout (that is the client giving up)
 
 **Idle**:
