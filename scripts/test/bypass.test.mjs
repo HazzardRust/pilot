@@ -3,31 +3,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import crypto from 'node:crypto';
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 
-import { BYPASS_FILE, isBypassed, main, setBypass } from '../bypass.mjs';
+import { isBypassed, main, setBypass } from '../bypass.mjs';
+import { aRepo, aTemp, sha, theFile } from './bypass-fixture.mjs';
 
-/** A temp directory of the test's own, removed after it. */
-const aTemp = (t, prefix) => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), prefix));
-  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
-  return dir;
-};
-
-/** A real git repository with one subdirectory, removed after the test. */
-const aRepo = (t) => {
-  const dir = aTemp(t, 'pilot-bypass-repo-');
-  const init = spawnSync('git', ['init', '-q', dir], { encoding: 'utf8', windowsHide: true });
-  assert.equal(init.status, 0, init.stderr);
-  fs.mkdirSync(path.join(dir, 'sub', 'deeper'), { recursive: true });
-  return dir;
-};
-
-const theFile = (home) => path.join(home, '.claude', 'pilot', BYPASS_FILE);
-const sha = (file) => (fs.existsSync(file) ? crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex') : 'absent');
+const PILOT = path.resolve(import.meta.dirname, '..', '..', 'bin', 'pilot.mjs');
 
 /** Runs `main` with its output captured. */
 const runMain = (argv, io) => {
@@ -91,7 +73,20 @@ test('an agent cannot opt in: no terminal, or a terminal inside Claude Code, exi
   assert.equal(isBypassed(repo, { home }), false);
 });
 
-test('a user at a terminal opts in: `on` printed, exit 0, the repo bypassed', (t) => {
+test('`pilot bypass on` run with piped stdio and no CLAUDECODE reads no terminal: exit 2, no file', (t) => {
+  const home = aTemp(t, 'pilot-bypass-home-');
+  const repo = aRepo(t);
+  const env = { ...process.env, HOME: home, USERPROFILE: home };
+  delete env.CLAUDECODE;
+
+  const r = spawnSync(process.execPath, [PILOT, 'bypass', 'on'], { cwd: repo, env, stdio: 'pipe', encoding: 'utf8', windowsHide: true });
+
+  assert.equal(r.status, 2, r.stderr);
+  assert.match(r.stderr, /an agent cannot opt a repository in/);
+  assert.equal(fs.existsSync(theFile(home)), false);
+});
+
+test('a user at a terminal opts in:`on` printed, exit 0, the repo bypassed', (t) => {
   const home = aTemp(t, 'pilot-bypass-home-');
   const repo = aRepo(t);
 

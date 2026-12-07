@@ -2,35 +2,17 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
-import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 
 import { run } from '../../bin/pilot.mjs';
-import { repoKey, setBypass } from '../../scripts/bypass.mjs';
+import { repoToplevel, setBypass } from '../../scripts/bypass.mjs';
 import { rulesRoot } from '../../scripts/reach.mjs';
+import { aRepo, aTemp } from '../../scripts/test/bypass-fixture.mjs';
 import { startArgs } from '../run-env.mjs';
 import { openPilot } from '../session.mjs';
 
 const NOTHING = { level: 'nothing', chosen: true };
 const CLAUDE = 'C:/Program Files/Claude/claude.exe';
-
-/** A temp directory of the test's own, removed after it. */
-const aTemp = (t, prefix) => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), prefix));
-  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
-  return dir;
-};
-
-/** A real git repository with a subdirectory, removed after the test. */
-const aRepo = (t) => {
-  const dir = aTemp(t, 'pilot-start-bypass-repo-');
-  const init = spawnSync('git', ['init', '-q', dir], { encoding: 'utf8', windowsHide: true });
-  assert.equal(init.status, 0, init.stderr);
-  fs.mkdirSync(path.join(dir, 'sub'));
-  return dir;
-};
 
 /** A `spawn` that records what it was asked and starts nothing. */
 const aRecorder = () => {
@@ -85,6 +67,16 @@ test('openPilot titles an opted-in repo\'s window "pilot (bypassed)" and any oth
   assert.ok(!today.includes('--permission-mode'), 'no mode on a plain repo');
 });
 
+test('the title reads the mode itself: an argv carrying another --permission-mode titles "pilot"', (t) => {
+  const home = aTemp(t, 'pilot-start-bypass-home-');
+  const { calls, spawn } = aRecorder();
+  const argsFor = (reach, opts) => [...startArgs(reach, opts), '--permission-mode', 'acceptEdits'];
+
+  openPilot(aRepo(t), { spawn, platform: 'win32', env: { PATH: 'C:/Windows' }, claude: CLAUDE, home, reach: NOTHING, argsFor });
+
+  assert.equal(calls[0].args[3], '"pilot"');
+});
+
 /** Runs `pilot --dir <dir> start` on a recorder, answering stderr; the cwd it changes is restored. */
 const pilotStart = async (t, dir, deps) => {
   let stderr = '';
@@ -118,7 +110,7 @@ test('pilot start says an opted-in start once on stderr, and nothing for another
   const quiet = await pilotStart(t, plain, deps);
   const printed = await pilotStart(t, opted, { ...deps, platform: 'linux' });
 
-  const line = `pilot start: permissions bypassed in ${repoKey(opted)}\n`;
+  const line = `pilot start: permissions bypassed in ${repoToplevel(opted)}\n`;
   assert.equal(said.code, 0);
   assert.equal(said.stderr.split(line).length - 1, 1, said.stderr);
   assert.doesNotMatch(quiet.stderr, /bypassed/);

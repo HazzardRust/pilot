@@ -2,36 +2,15 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
-import crypto from 'node:crypto';
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 
 import { startArgs } from '../../deck/run-env.mjs';
-import { BYPASS_FILE, main, setBypass } from '../bypass.mjs';
+import { main, setBypass } from '../bypass.mjs';
 import { rulesRoot } from '../reach.mjs';
+import { aRepo, aTemp, sha, theFile } from './bypass-fixture.mjs';
 
 const NOTHING = { level: 'nothing', chosen: true };
-
-/** A temp directory of the test's own, removed after it. */
-const aTemp = (t, prefix) => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), prefix));
-  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
-  return dir;
-};
-
-/** A real git repository with a subdirectory, removed after the test. */
-const aRepo = (t) => {
-  const dir = aTemp(t, 'pilot-bypass-off-repo-');
-  const init = spawnSync('git', ['init', '-q', dir], { encoding: 'utf8', windowsHide: true });
-  assert.equal(init.status, 0, init.stderr);
-  fs.mkdirSync(path.join(dir, 'sub'));
-  return dir;
-};
-
-const theFile = (home) => path.join(home, '.claude', 'pilot', BYPASS_FILE);
-const sha = (file) => (fs.existsSync(file) ? crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex') : 'absent');
 
 /** Today's argv at reach `nothing` under `home`, written out word by word (S1 behaviour 2). */
 const todays = (home) => ['--add-dir', rulesRoot({ home }), '--agent', 'pilot:pilot', '--settings', path.join(home, '.claude', 'pilot', 'start-settings.json')];

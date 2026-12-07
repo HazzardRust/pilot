@@ -110,11 +110,11 @@ function requireOnTheLine(word) {
  * window builder behind the deck's Start and `pilot start`. Refuses before any spawn off Windows
  * (A7), with no absolute `claude` on the PATH, and for a `claude` or a home whose path `cmd`
  * cannot carry; the settings are written only once every word has passed. Answers the child,
- * detached and unref'd, for the caller's `error` handler.
+ * detached and unref'd, for the caller's `error` handler. `argsFor` is `startArgs`, or a test's stand-in.
  */
 export function openPilot(
   repo,
-  { spawn = spawnChild, platform = hostPlatform(), env = process.env, claude = claudeBin(env, platform), home = os.homedir(), reach = readReach({ home }) } = {},
+  { spawn = spawnChild, platform = hostPlatform(), env = process.env, claude = claudeBin(env, platform), home = os.homedir(), reach = readReach({ home }), argsFor = startArgs } = {},
 ) {
   if (platform !== 'win32') throw new DeckRefusal('Start opens a terminal window on Windows only', 400);
   // Never the bare name: `cwd` is the repo, and a `claude.exe` checked into it would be what runs.
@@ -125,14 +125,14 @@ export function openPilot(
   requireOnTheLine(home);
   let args;
   try {
-    args = startArgs(reach, { home, env, repo });
+    args = argsFor(reach, { home, env, repo });
   } catch (err) {
     throw new DeckRefusal(`could not write the session settings: ${err.message}`, 500);
   }
   // Every path quoted, since any may hold a space; the flags and `pilot:pilot` are constants.
   const quoted = (word) => (path.win32.isAbsolute(word) ? `"${word}"` : word);
   // The title follows the argv, so it reads the mode the window runs in (bypass-opt-in spec 6); a constant.
-  const title = args.includes('--permission-mode') ? '"pilot (bypassed)"' : '"pilot"';
+  const title = args.includes('bypassPermissions') ? '"pilot (bypassed)"' : '"pilot"';
   const words = [title, `"${claude}"`, ...args.map(quoted)];
 
   // Absolute, because a bare `cmd.exe` is looked up in `cwd` first, and `cwd` is the repo:

@@ -68,7 +68,7 @@ import { main as waitForFile } from '../deck/wait-for.mjs';
 import { main as speed } from '../deck/speed-summary.mjs';
 import { main as stoppers } from '../deck/stoppers.mjs';
 import { openPilot } from '../deck/session.mjs';
-import { isBypassed, main as bypassMain, repoKey } from '../scripts/bypass.mjs';
+import { bypassedToplevel, main as bypassMain } from '../scripts/bypass.mjs';
 import { runSettings, startArgs } from '../deck/run-env.mjs';
 import { readReach } from '../scripts/reach.mjs';
 import { hostPlatform } from '../hooks/lib/platform.js';
@@ -337,9 +337,10 @@ async function start(args, { platform = hostPlatform(), home, readView, git, hos
   const warning = await slugsWarning({ cwd, readView, git, hostFor });
   if (warning !== null) process.stderr.write(`${warning}\n`);
   const reach = deps.reach ?? readReach({ home });
-  // A bypassed start is said where the user typed it, once (bypass-opt-in spec 6).
+  // A bypassed start is said where the user typed it, once (bypass-opt-in spec 6); one toplevel lookup names it.
   const sayBypassed = () => {
-    if (isBypassed(cwd, { home })) process.stderr.write(`pilot start: permissions bypassed in ${repoKey(cwd)}\n`);
+    const top = bypassedToplevel(cwd, { home });
+    if (top !== null) process.stderr.write(`pilot start: permissions bypassed in ${top}\n`);
   };
   try {
     if (platform !== 'win32') {

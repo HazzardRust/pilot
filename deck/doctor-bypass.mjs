@@ -4,8 +4,9 @@
  */
 import { bypassedRepos } from '../scripts/bypass.mjs';
 
-/** Every opted-in repository key, comma-separated in file order, or `none`. */
+/** Every opted-in repository key, comma-separated in file order, `none`, or `unreadable` for a file `bypass off` refuses to touch. */
 export function bypassRow({ home } = {}) {
   const repos = bypassedRepos({ home });
-  return { name: 'bypass opt-ins', verdict: 'pass', detail: repos.length ? repos.join(', ') : 'none' };
+  const detail = repos === null ? 'unreadable' : repos.length ? repos.join(', ') : 'none';
+  return { name: 'bypass opt-ins', verdict: 'pass', detail };
 }

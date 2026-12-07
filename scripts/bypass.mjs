@@ -10,7 +10,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-import { isWindows } from '../hooks/lib/platform.js';
+import { pathKey } from '../hooks/lib/platform.js';
 
 export const BYPASS_FILE = 'bypass.json';
 
@@ -25,12 +25,9 @@ function gitToplevel(dir) {
   return r.status === 0 ? r.stdout.trim() || null : null;
 }
 
-/** Two keys name one repository; Windows paths without regard to case, as the file system does. */
-const sameKey = (a, b) => (isWindows() ? a.toLowerCase() === b.toLowerCase() : a === b);
-
-/** The repository key of `dir`: its git toplevel, resolved to this platform's spelling; null outside a repository. */
-export function repoKey(dir, { git = gitToplevel } = {}) {
-  const top = git(dir);
+/** The repository of `dir`: its git toplevel, resolved to this platform's spelling; null outside a repository. */
+export function repoToplevel(dir) {
+  const top = gitToplevel(dir);
   return top ? path.resolve(top) : null;
 }
 
@@ -44,18 +41,22 @@ function readRepos(home) {
   }
 }
 
-/** Whether `dir`'s repository is opted in. A missing or unreadable file, or no repository, is false. */
-export function isBypassed(dir, { home = os.homedir(), git } = {}) {
+/** `dir`'s toplevel when its repository is opted in, else null: a missing or unreadable file, or no repository. */
+export function bypassedToplevel(dir, { home = os.homedir() } = {}) {
   const repos = readRepos(home);
   // No record, no git: a start with nothing opted in runs no process for this.
-  if (!repos?.length) return false;
-  const key = repoKey(dir, { git });
-  return key !== null && repos.some((r) => sameKey(r.repo, key));
+  if (!repos?.length) return null;
+  const top = repoToplevel(dir);
+  return top !== null && repos.some((r) => pathKey(r.repo) === pathKey(top)) ? top : null;
 }
 
-/** Every opted-in repository key, in file order; none for a missing or unreadable file. */
+/** Whether `dir`'s repository is opted in. A missing or unreadable file, or no repository, is false. */
+export const isBypassed = (dir, opts) => bypassedToplevel(dir, opts) !== null;
+
+/** Every opted-in repository key, in file order; none for a missing file, null for one that cannot be read. */
 export function bypassedRepos({ home = os.homedir() } = {}) {
-  return (readRepos(home) ?? []).map((r) => r.repo);
+  if (!fs.existsSync(bypassFile(home))) return [];
+  return readRepos(home)?.map((r) => r.repo) ?? null;
 }
 
 /**
@@ -63,8 +64,8 @@ export function bypassedRepos({ home = os.homedir() } = {}) {
  * place; dropping an opt-in that is not there writes nothing. Throws outside a repository, and on a
  * file that exists but cannot be read, rather than overwrite records it cannot see.
  */
-export function setBypass(dir, on, { home = os.homedir(), git } = {}) {
-  const key = repoKey(dir, { git });
+export function setBypass(dir, on, { home = os.homedir() } = {}) {
+  const key = repoToplevel(dir);
   if (key === null) throw new Error(`${dir} is not inside a git repository`);
   const file = bypassFile(home);
   let repos = [];
@@ -72,7 +73,7 @@ export function setBypass(dir, on, { home = os.homedir(), git } = {}) {
     repos = readRepos(home);
     if (repos === null) throw new Error(`${file} cannot be read; fix or remove it first`);
   }
-  const kept = repos.filter((r) => !sameKey(r.repo, key));
+  const kept = repos.filter((r) => pathKey(r.repo) !== pathKey(key));
   if (!on && kept.length === repos.length) return;
   repos = kept;
   if (on) repos.push({ repo: key, at: new Date().toISOString() });
