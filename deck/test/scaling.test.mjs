@@ -20,8 +20,9 @@ function quadratic(s) {
 }
 
 test('a quadratic scan reads its growth', () => {
-  // Two runs per size: one interrupted 8 KiB run would read the ratio low.
-  const { ratio, ms } = growthRatio(quadratic, letters, { runs: 2, sizes: [8192, 32768] });
+  // Fastest of the default five per size (L5): with two, one interrupted 8 KiB run read the ratio under 12 in 1 of
+  // 50 loaded runs (pins-remeasured QA); under one busy loop per core five read 15.7 at the lowest of 60.
+  const { ratio, ms } = growthRatio(quadratic, letters, { sizes: [8192, 32768] });
   assert.ok(ratio >= 12, `a quadratic scan grows about 16x, read ${ratio.toFixed(1)} (${ms} ms)`);
 });
 

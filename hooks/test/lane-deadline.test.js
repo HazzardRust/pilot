@@ -115,17 +115,12 @@ async function aTimedStart(repo) {
   return { result: result, ms: performance.now() - start };
 }
 
-test('a hand-off the slow path claims is delivered, and one it does not claim stays open', async function (t) {
-  const repo = scratch(t);
-  await aLateSlowDeck(t, repo);
-
-  const { result, ms } = await aTimedStart(repo);
-
-  assert.ok(result, 'the lane said something (settled at ' + Math.round(ms) + ' ms)');
-  // The first accepted deck_read lands near 3.0 s and its answer near 4.4 s, 100 ms inside the lane deadline, so on
-  // a loaded machine the answer is cut: nothing is claimed and the hand-off waits for the next start. Spec 3's bar
-  // is that a claimed hand-off is delivered, not that it is always claimed.
-  if (result.claimed.length > 0) {
+/**
+ * Spec 3's bar: a claimed hand-off is delivered, not that it is always claimed. A deck_read the deadline cuts makes
+ * `run` return null (it reads as no deck), so null and an empty `claimed` are the same open hand-off.
+ */
+function assertClaimedIsDelivered(result, ms) {
+  if (result && result.claimed.length > 0) {
     assert.deepStrictEqual(result.claimed, [lane.claimFor(HANDOFF_ID)], 'what it claimed is the hand-off');
     assert.ok(
       result.payload.hookSpecificOutput.additionalContext.includes('--- end ' + HANDOFF_ID + ' ---'),
@@ -135,6 +130,27 @@ test('a hand-off the slow path claims is delivered, and one it does not claim st
     assert.ok(!deck.claimed(lane.claimFor(HANDOFF_ID)), 'an unclaimed hand-off leaves no claim file, so it stays open');
   }
   assert.ok(ms <= lane.LANE_DEADLINE_MS + SLACK_MS, 'and before the deadline: ' + Math.round(ms) + ' ms');
+}
+
+test('a hand-off the slow path claims is delivered, and one it does not claim stays open', async function (t) {
+  const repo = scratch(t);
+  await aLateSlowDeck(t, repo);
+
+  const { result, ms } = await aTimedStart(repo);
+
+  // The first accepted deck_read lands near 3.0 s and its answer near 4.4 s, 100 ms inside the lane deadline, so on
+  // a loaded machine the answer is cut: nothing is claimed and the hand-off waits for the next start.
+  assertClaimedIsDelivered(result, ms);
+});
+
+test('a deck_read the deadline cuts leaves the hand-off open', async function (t) {
+  const repo = scratch(t);
+  await aLateSlowDeck(t, repo, LISTENS_AT_MS, 2000); // the read's answer lands near 4.9 s, past the deadline
+
+  const { result, ms } = await aTimedStart(repo);
+
+  assert.strictEqual(result, null, 'a cut read says nothing');
+  assertClaimedIsDelivered(result, ms);
 });
 
 test('a hand-off is claimed and delivered when the deck has margin', async function (t) {
