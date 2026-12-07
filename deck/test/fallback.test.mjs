@@ -32,6 +32,7 @@ const agents = await import('../agents.mjs');
 const { LIVE_WINDOW_MS, forgetAgents, lastActive, noteActive, noteAgent } = agents;
 const { addPilotMessage, addReply, currentSeq, fallbackDue, listItems, postItem, storeFile } = await import('../store.mjs');
 const items = await import('../items.mjs');
+const { answeredBy } = await import('../items-answer.mjs');
 const { SIGN_OFF, messagesOf, ownerOf, threadState } = items;
 const { waiterCount } = await import('../server.mjs');
 const { renderThreadPage } = await import('../ui/render.mjs');
@@ -379,6 +380,51 @@ test("the pure query takes now and the owner's quiet moment, and ignores pilot-o
   assert.equal(lastActive(ALPHA, 'qa'), 1234);
   assert.equal(agents.quietAt(ALPHA, 'qa'), 1234 + LIVE_WINDOW_MS, 'quiet a window after its last activity');
   forgetAgents();
+});
+
+// lost-reply-recovered: a message only answers a reply it was written after the hand-off, and only the owner's kind answers.
+const HANDED = START + 10 * MINUTE;
+const iso = (ms) => new Date(ms).toISOString();
+/** A QA walkthrough with one user reply handed to qa at HANDED and the given messages after it. */
+function handedWalkthrough(after) {
+  const walk = walkthrough();
+  addReply(walk.id, 'the button does nothing');
+  const file = storeFile();
+  const deck = JSON.parse(fs.readFileSync(file, 'utf8'));
+  const item = deck.items.find((candidate) => candidate.id === walk.id);
+  Object.assign(item.replies[0], { repliedAt: iso(HANDED - MINUTE), deliveredAt: iso(HANDED), deliveredTo: 'qa' });
+  item.replies.push(...after.map(([author, at]) => ({ from: 'pilot', author, text: 'said', repliedAt: iso(at) })));
+  fs.writeFileSync(file, JSON.stringify(deck));
+  return { item: stored(walk.id), seq: item.replies[0].seq };
+}
+const quietNow = () => 0;
+
+test('a message written before the hand-off is no answer', (t) => {
+  tempDeck(t);
+  const { seq } = handedWalkthrough([['qa', HANDED - 30 * SECOND]]);
+  const { overdue } = fallbackDue(ALPHA, HANDED + 60 * MINUTE, quietNow);
+  assert.deepEqual(overdue.map((reply) => reply.seq), [seq]);
+});
+
+test("the pilot's message is no answer to QA's reply", (t) => {
+  tempDeck(t);
+  const { seq } = handedWalkthrough([['pilot', HANDED + MINUTE]]);
+  assert.deepEqual(fallbackDue(ALPHA, HANDED + 60 * MINUTE, quietNow).overdue.map((reply) => reply.seq), [seq]);
+});
+
+test("QA's message after the hand-off answers its reply", (t) => {
+  tempDeck(t);
+  handedWalkthrough([['qa', HANDED + MINUTE]]);
+  assert.deepEqual(fallbackDue(ALPHA, HANDED + 60 * MINUTE, quietNow), { overdue: [], nextAt: null });
+});
+
+test('answeredBy reads only the owner kind after the hand-off', (t) => {
+  tempDeck(t);
+  const never = postItem({ kind: 'walkthrough', title: 'Never', body: 'x', repo: ALPHA, author: QA });
+  addReply(never.id, 'unseen');
+  assert.equal(answeredBy(stored(never.id), 0, 'qa'), false, 'a reply never handed over');
+  assert.equal(answeredBy(handedWalkthrough([['qa', HANDED - SECOND]]).item, 0, 'qa'), false, 'an earlier-stamped owner message');
+  assert.equal(answeredBy(handedWalkthrough([['qa', HANDED + SECOND]]).item, 0, 'qa'), true, 'a later one');
 });
 
 // The user, on itm_8dc56c0d58cd: "get rid of this "qa has ended; the pilot has

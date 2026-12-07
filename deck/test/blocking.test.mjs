@@ -11,7 +11,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import path from 'node:path';
 
-import { ASSUME_DEFAULT, KIND_GATE2, KIND_QUESTION, KIND_TICKET, chosenOf, gate2Blockers, isBlocking, nextTicketOf } from '../items.mjs';
+import { ASSUME_DEFAULT, KIND_GATE2, KIND_QUESTION, KIND_TICKET, SIGN_OFF, chosenOf, gate2Blockers, isBlocking, nextTicketOf } from '../items.mjs';
 import { DeckRefusal, addReply, listItems, parkTicket, postItem, registerRun, resolveItem } from '../store.mjs';
 import { callTool } from '../server.mjs';
 import { renderHomePage, renderThreadPage } from '../ui/render.mjs';
@@ -57,23 +57,27 @@ test('a gate2 post is refused by name only by an open blocking question on its o
   assert.equal(reread(loose.id).state, 'green', 'a question naming no ticket refuses nothing');
 });
 
-test("a gate1 is refused by its own ticket's open question and an unticketed one, never another ticket's (spec 17)", (t) => {
+test("a gate1's post is refused by its own ticket's blocking question, its press by its own and an unticketed open one, never another ticket's (spec 17)", (t) => {
   tempDeck(t);
   const aGate1 = (ticket) => postItem({
     kind: 'gate1', title: 'Gate 1', body: 'design\nBase: pilot', repo: REPO, artefact: 'docs/design/x/architecture.md', sha: '0305827',
     locked: 1, slices: '| S1 |', sliceCount: 1, surface: false, branch: 'feat/x', ticket: ticket.id,
   });
   const green = aTicket('Green', 'green');
-  ask(green);
+  const theirs = ask(green);
   const red = aTicket('Red', 'red');
   takeLive(red.id);
-  const own = ask(red);
+  const own = askBlocking(red);
   assert.throws(() => aGate1(red), refusedNaming('gate1', own.id));
-  resolveItem(own.id, 'A');
+  addReply(own.id, ASSUME_DEFAULT);
   const loose = postItem({ kind: KIND_QUESTION, title: 'No ticket', body: 'which?', repo: REPO, options: ['A'], recommended: 'A' });
-  assert.throws(() => aGate1(red), refusedNaming('gate1', loose.id));
+  const gate1 = aGate1(red);
+  const waits = (error) => refusedNaming('gate1', own.id, loose.id)(error) && !error.message.includes(theirs.id);
+  assert.throws(() => addReply(gate1.id, SIGN_OFF), waits);
+  resolveItem(own.id, 'A');
   resolveItem(loose.id, 'A');
-  aGate1(red);
+  addReply(gate1.id, SIGN_OFF);
+  assert.equal(chosenOf(reread(gate1.id)), SIGN_OFF);
 });
 
 test('blocking is a question field, a boolean, and needs ticket and recommended', (t) => {

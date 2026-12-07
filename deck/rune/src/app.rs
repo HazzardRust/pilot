@@ -112,7 +112,7 @@ fn visit(s: &mut State, query: Query) {
 
 /// The window's keys: Alt+Left and Alt+Right walk the history, Escape and Left are the thread's,
 /// and the page keys, Home, End, Up and Down scroll the centre (A5). A focused field or control
-/// keeps its keys.
+/// keeps its keys, all but the thread's Ctrl+, and Ctrl+., which `thread::key` takes first.
 pub fn key(s: &mut State, ev: &rune::KeyEvent, tx: &mut Tx) -> bool {
     if let Some(dir) = zoom_key(ev) {
         zoom(s, dir);
@@ -496,6 +496,17 @@ pub fn center(s: &State, cx: &mut Cx<State>) -> El {
     {
         // As far under the tabs as the viewport's first region, which the pill rule insets.
         screen = screen.child(col().pt(theme::RING_ROOM).child(band));
+    }
+    // A thread's head stays put above the viewport while its messages scroll (spec 7, L5), inset as
+    // the viewport's content is, so its back arrow's ring draws whole and it lines up with the title.
+    // Every view holds a `thread` region, null on a screen that withholds it: no head, and no gap.
+    if let Some(thread) = s.view.regions.get("thread").filter(|v| !v.is_null()) {
+        screen = screen.child(
+            col()
+                .px(theme::RING_ROOM)
+                .pt(theme::RING_ROOM)
+                .child(regions::thread::head(thread, cx)),
+        );
     }
     // The queue is the home page's and the thread page lists no settled threads
     // (view/queue.mjs, history.mjs): a region a screen withholds is not drawn, rather than saying

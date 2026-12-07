@@ -24,11 +24,14 @@
  *                the tail, and the model id in that same record picks the
  *                window. Note the input's `transcript_path` is the *parent's* —
  *                see `ownTranscript` below, which is a probed fact, not a guess.
- *   the pilot    no `agent_id`. There is no transcript to read that would mean
- *                anything, so the reading is the `ctx` figure slice 9's status
- *                line already writes to ~/.claude/context-usage-state.json. It
- *                lags by up to a status line refresh, which is the price of not
- *                keeping a third state file.
+ *   the pilot    no `agent_id`. The token count slice 9's status line writes
+ *                under this directory in ~/.claude/context-usage-state.json,
+ *                when this session wrote it; else the pilot's own transcript,
+ *                read the way a subagent's is. Never the status line's `ctx`
+ *                percentage: Claude Code takes it against about 400,000 tokens
+ *                while naming a 1,000,000 window (guard-real-tokens B1), so no
+ *                window converts it, and reading it against 1,000,000 told
+ *                sessions 2.5 times their real count.
  *
  * And it never blocks. ADR 0010: this recommends, and slice 5's inbox gate is
  * the one hook in the package that refuses a stop. A guard that could stop an
@@ -94,18 +97,6 @@ const REARM_TOKENS = 150000;
  */
 const SMALL_WINDOW_CEILING = 256000;
 const REFERENCE_WINDOW = 250000;
-
-/**
- * The reference window assumed for the pilot's own reading. Slice 9's status
- * line snapshot has only ever carried a percentage, never a token count or a
- * window size (`reading()` below), and the pilot runs on Fable alone
- * (`CLAUDE.md`), whose window is 1,000,000 (`model-windows.js`) — the same
- * window as every model a pilot could plausibly be. Reading the percentage
- * as a fraction of that window is safe for exactly that reason, and because
- * 1,000,000 sits well above `SMALL_WINDOW_CEILING`, so the flat marks below
- * apply to the pilot unscaled either way.
- */
-const PILOT_REFERENCE_WINDOW = 1000000;
 
 /**
  * The three marks, in tokens, for a model with this window. `size` may be
@@ -259,8 +250,19 @@ function deckReading(snapshot, cwd, sessionId) {
   if (typeof entry.session_id !== 'string' || entry.session_id === '' || entry.session_id !== sessionId) {
     return null;
   }
-  const ctx = entry.ctx;
-  return (typeof ctx === 'number' && isFinite(ctx)) ? ctx : null;
+  return entryCount(entry);
+}
+
+/**
+ * An entry's token count as a reading, `{ used, size }`, or null when it carries
+ * none — an entry an older status line wrote, or a refresh before the first
+ * request. `size` is the window the payload named, or null for the flat marks.
+ */
+function entryCount(entry) {
+  const tokens = entry && entry.tokens;
+  if (typeof tokens !== 'number' || !isFinite(tokens) || tokens < 0) return null;
+  const size = entry.window;
+  return { used: tokens, size: typeof size === 'number' && isFinite(size) && size > 0 ? size : null };
 }
 
 /**
@@ -270,8 +272,12 @@ function deckReading(snapshot, cwd, sessionId) {
  * 0117). The mark stays here, the one place it lives. No session check, unlike
  * `deckReading`: the daemon asking does not know the finishing session's id,
  * and the entry for a directory is written by the session working there (L4).
- * Null is no reading — no snapshot, no `decks` entry, no figure — and the chain
- * hands off on null, as it did before it asked (L9).
+ * Null is no reading — no snapshot, no `decks` entry, no token count — and the
+ * chain hands off on null, as it did before it asked (L9). That is the
+ * conservative answer for an entry with a `ctx` percentage and no count: the
+ * chain has no transcript to fall back to, and a percentage is not converted
+ * (see `reading`), so it hands off rather than risk taking a ticket in place on
+ * a context it cannot measure.
  */
 function pastAdvisoryAt(dir, snapshot) {
   let read = snapshot;
@@ -285,9 +291,9 @@ function pastAdvisoryAt(dir, snapshot) {
   const decks = read && read.decks;
   if (!decks || typeof decks !== 'object') return null;
   const key = Object.keys(decks).find(function (candidate) { return deck.samePath(candidate, dir); });
-  const ctx = key === undefined ? null : decks[key] && decks[key].ctx;
-  if (typeof ctx !== 'number' || !isFinite(ctx)) return null;
-  return (ctx / 100) * PILOT_REFERENCE_WINDOW >= marksFor(PILOT_REFERENCE_WINDOW).advisory;
+  const count = key === undefined ? null : entryCount(decks[key]);
+  if (!count) return null;
+  return count.used >= marksFor(count.size).advisory;
 }
 
 /**
@@ -304,30 +310,23 @@ function reading(input) {
     return { used: usage.tokens, size: windowFor(usage.model) };
   }
 
-  let snapshot;
+  let snapshot = null;
   try {
     snapshot = JSON.parse(fs.readFileSync(snapshotPath(), 'utf8'));
   } catch (err) {
-    return null;
+    /* no snapshot: the transcript below */
   }
   const mine = deckReading(snapshot, input && input.cwd, input && input.session_id);
-  if (mine !== null) return { used: (mine / 100) * PILOT_REFERENCE_WINDOW, size: PILOT_REFERENCE_WINDOW };
+  if (mine) return mine;
 
-  // No entry for this directory: an older snapshot, or a session whose status
-  // line has not refreshed since this hook started asking. Fall back to what
-  // this guard read before the map existed.
-  const ctx = snapshot && snapshot.ctx;
-  if (typeof ctx !== 'number' || !isFinite(ctx)) return null;
-  // One file, every session on this machine, and several of them run at once.
-  // The figure in it is this session's reading only if this session's status
-  // line is what wrote it; anything else — another instance, or a snapshot from
-  // before slice 9 recorded a writer — is not evidence about this context, and
-  // the cost of waiting for the next status line refresh is a few hundred
-  // milliseconds. Warning the wrong session is the one failure a guard must not
-  // have.
-  const wroteIt = snapshot.session_id;
-  if (typeof wroteIt !== 'string' || !input || wroteIt !== input.session_id) return null;
-  return { used: (ctx / 100) * PILOT_REFERENCE_WINDOW, size: PILOT_REFERENCE_WINDOW };
+  // No count of this session's own in the map: no snapshot, an entry another
+  // session wrote (the one before a `/clear`), an older status line's entry with
+  // only a percentage, or a status line that is not this package's. The pilot's
+  // `transcript_path` is its own — only a subagent's is somebody else's — so it
+  // is read exactly as a subagent's own transcript is.
+  const usage = lastAssistantUsage(input && input.transcript_path);
+  if (!usage) return null;
+  return { used: usage.tokens, size: windowFor(usage.model) };
 }
 
 /**
@@ -749,7 +748,6 @@ function main() {
  */
 module.exports = {
   CO_PILOT_TYPE: CO_PILOT_TYPE,
-  PILOT_REFERENCE_WINDOW: PILOT_REFERENCE_WINDOW,
   mainRepoOf: mainRepoOf,
   marksFor: marksFor,
   ownTranscript: ownTranscript,
