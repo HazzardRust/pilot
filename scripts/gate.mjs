@@ -120,10 +120,14 @@ const POLL_MS = 1_000;
  *   +34 / +38 over the 13253 / 11786 pins. bypass.test.mjs (17, all git) and start-bypass.test.mjs (24, all git) measure 41 under `node scripts/gate.mjs <file>`,
  *   which accounts for the growth. They are git init plus the code's own rev-parse calls, so a shared fixture would not cut most of them.
  *   The ceilings are 13287+5+9 / 11824+3+6, taking the range 5 / 3 of the ten runs above (A4).
+ * 2026-12-08, bypass-opt-in S2 on e11bcad2 (feat a7b4e362 merged in), this machine: one full run read `spawns 13317 (node 1040, git 11854, other 423)`,
+ *   +30 over the 13287 / 11824 S1 pins. bypass-off.test.mjs (19, all git) and doctor-bypass.test.mjs (11, all git) measure 30 under `node scripts/gate.mjs <file>`,
+ *   which accounts for the growth (git init plus the code's own rev-parse calls).
+ *   The ceilings are 13317+5+9 / 11854+3+6, the same rule as the S1 line.
  */
-export const SPAWN_CEILING = 13301;
+export const SPAWN_CEILING = 13331;
 /** The most git processes a full suite may start (land-batching S7, S6, test-body-git S13, prune-worktrees, prune-run-trees, remote-run-branches); see the dated lines above. */
-export const GIT_CEILING = 11833;
+export const GIT_CEILING = 11863;
 /** The preload every node of the suite loads, so a grandchild's spawns count too. */
 const COUNTER = pathToFileURL(fileURLToPath(new URL('./count-spawns.mjs', import.meta.url))).href;
 

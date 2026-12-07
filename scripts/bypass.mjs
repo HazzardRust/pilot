@@ -1,8 +1,8 @@
 /**
  * The bypass opt-in (bypass-opt-in spec 3, 8; A1, A2): the one reader and writer of
- * `~/.claude/pilot/bypass.json`, `{ repos: [{ repo, at }] }`, keyed by git toplevel. Only `main` writes
- * it, for a user at a terminal outside Claude Code (an agent's Bash has no TTY and carries `CLAUDECODE`),
- * so no agent can raise its own session's permissions. Unreadable means no opt-in.
+ * `~/.claude/pilot/bypass.json`, `{ repos: [{ repo, at }] }`, keyed by git toplevel. Only `main` adds a
+ * record, for a user at a terminal outside Claude Code (an agent's Bash has no TTY and carries `CLAUDECODE`),
+ * so no agent can raise its own session's permissions; `off` only removes one. Unreadable means no opt-in.
  */
 
 import { spawnSync } from 'node:child_process';
@@ -53,10 +53,15 @@ export function isBypassed(dir, { home = os.homedir(), git } = {}) {
   return key !== null && repos.some((r) => sameKey(r.repo, key));
 }
 
+/** Every opted-in repository key, in file order; none for a missing or unreadable file. */
+export function bypassedRepos({ home = os.homedir() } = {}) {
+  return (readRepos(home) ?? []).map((r) => r.repo);
+}
+
 /**
  * Record (`on`) or drop the opt-in of `dir`'s repository, writing the file whole and renaming it into
- * place. Throws outside a repository, and on a file that exists but cannot be read, rather than
- * overwrite records it cannot see.
+ * place; dropping an opt-in that is not there writes nothing. Throws outside a repository, and on a
+ * file that exists but cannot be read, rather than overwrite records it cannot see.
  */
 export function setBypass(dir, on, { home = os.homedir(), git } = {}) {
   const key = repoKey(dir, { git });
@@ -67,7 +72,9 @@ export function setBypass(dir, on, { home = os.homedir(), git } = {}) {
     repos = readRepos(home);
     if (repos === null) throw new Error(`${file} cannot be read; fix or remove it first`);
   }
-  repos = repos.filter((r) => !sameKey(r.repo, key));
+  const kept = repos.filter((r) => !sameKey(r.repo, key));
+  if (!on && kept.length === repos.length) return;
+  repos = kept;
   if (on) repos.push({ repo: key, at: new Date().toISOString() });
   fs.mkdirSync(path.dirname(file), { recursive: true });
   const partial = `${file}.${process.pid}.tmp`;
@@ -79,27 +86,34 @@ export function setBypass(dir, on, { home = os.homedir(), git } = {}) {
   }
 }
 
-const USAGE = 'usage: pilot bypass on\n';
+const USAGE = 'usage: pilot bypass on | pilot bypass off | pilot bypass\n';
 
 /**
- * `pilot bypass on`: opt the current repository in. Exit 2 for a usage error and for any caller that
- * is not a user at a terminal (no TTY, or `CLAUDECODE` set at all); 1 outside a repository; 0 done.
+ * `pilot bypass`: print `on` or `off` for the current repository (`off` outside one). `pilot bypass on`:
+ * opt it in. `pilot bypass off`: drop its opt-in. Only `on` raises the mode, so only `on` refuses (exit 2)
+ * a caller that is not a user at a terminal (no TTY, or `CLAUDECODE` set at all); reading and lowering
+ * need no terminal (spec 7). Exit 2 for a usage error, 1 when `on` or `off` cannot write, 0 done.
  */
 export function main(argv, { cwd, home, isTTY, env, out, err }) {
-  if (argv.length !== 1 || argv[0] !== 'on') {
+  const [word, ...rest] = argv;
+  if (rest.length || ![undefined, 'on', 'off'].includes(word)) {
     err(USAGE);
     return 2;
   }
-  if (!isTTY || env.CLAUDECODE !== undefined) {
+  if (word === undefined) {
+    out(isBypassed(cwd, { home }) ? 'on\n' : 'off\n');
+    return 0;
+  }
+  if (word === 'on' && (!isTTY || env.CLAUDECODE !== undefined)) {
     err('pilot bypass: type this yourself in a terminal, outside Claude Code; an agent cannot opt a repository in\n');
     return 2;
   }
   try {
-    setBypass(cwd, true, { home });
+    setBypass(cwd, word === 'on', { home });
   } catch (e) {
     err(`pilot bypass: ${e.message}\n`);
     return 1;
   }
-  out('on\n');
+  out(`${word}\n`);
   return 0;
 }
