@@ -9,13 +9,13 @@
   "slices": [
     {
       "slice": "S1",
-      "state": "pushed 4fd3619; integrate re-run (first red on the known flake only)",
+      "state": "integrated, checks green at 7866921",
       "branch": "slice/stuck-stash-s1",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-stuck-stash-s1"
     },
     {
       "slice": "S2",
-      "state": "pushed 20423f2",
+      "state": "pushed ebdedd9",
       "after": [
         "S1"
       ],
@@ -33,7 +33,7 @@
     },
     {
       "slice": "S4",
-      "state": "pushed 5b78b6e",
+      "state": "pushed 5b78b6e; integrate re-run (first red on the known flake only)",
       "branch": "slice/stuck-stash-s4",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-stuck-stash-s4"
     },
@@ -64,8 +64,8 @@
       "fixed": "4fd36195"
     }
   ],
-  "next": "co-pilot: S1 integrate re-run; then S4; S2 and S3 rebase onto the feat tip then integrate in order; then fundamentalist and QA.",
-  "updatedAt": "2026-12-07T14:51:15.909Z",
+  "next": "co-pilot: S4 integrate re-run; S2 (ebdedd9) next; S3 rebase onto the feat tip by a fresh implementer.",
+  "updatedAt": "2026-12-07T15:55:02.408Z",
   "friction": [
     {
       "kind": "drain",
@@ -158,6 +158,12 @@
       "what": "S1 integrate ran the full suite (~20 min) and went red only on the known flake `the cap holds`; re-run",
       "evidence": "NOT integrated slice/stuck-stash-s1: merged red: 6092 pass, 0 fail; failing: the cap holds; log ~/.claude/pilot/logs/20261207T142535179Z-slice-stuck-stash-s1.log",
       "size": 20
+    },
+    {
+      "agent": "pilot:pilot-co-pilot",
+      "what": "S4 integrate full suite red only on the known flake `the cap holds` (60 s timeout under load); 3 of 4 integrates so far lost ~20 min each to it",
+      "evidence": "NOT integrated slice/stuck-stash-s4: 6098 pass, 0 fail; failing: the cap holds; log ~/.claude/pilot/logs/20261207T153518642Z-slice-stuck-stash-s4.log",
+      "size": 20
     }
   ],
   "trailers": {
@@ -173,7 +179,7 @@
       ]
     },
     "S2": {
-      "at": "20423f2cac91e45590afc8d8189a11b79a30d5f7",
+      "at": "ebdedd985743769c71015c3d9f0b77ff9605389f",
       "lines": [
         "Reviewed-by: pilot:typescript-reviewer: APPROVE",
         "Evidence: B1 test: resumeIn on a paused ticket with two blocking questions: after the first answer it returns undefined, the ticket gets no line and the seq stays at 7; after the second it returns the ticket at the head of the yellow queue with one deck line \"Resumed itm_t: every blocking item answered; it is at the head of yellow\" at seq 8. Red before (line count 0, expected 1), green after",
@@ -318,6 +324,42 @@
       "exit": 1,
       "minutes": 25.33,
       "at": "2026-12-07T14:50:55.130Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/stuck-stash",
+      "sha": "476f434bb8b15fcc8d5ae2b9d5ba14217bf469a4",
+      "scope": "full suite: selection is 42822 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 25.87,
+      "at": "2026-12-07T15:17:13.200Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/stuck-stash",
+      "sha": "b6b133aece7294519a57aeebe49fef15dc767cc3",
+      "scope": "full suite: selection is 45445 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 16.68,
+      "at": "2026-12-07T15:34:37.316Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/stuck-stash-s2",
+      "sha": "ebdedd985743769c71015c3d9f0b77ff9605389f",
+      "scope": "selected 66 of 771 test files since 7866921; deferred: selection is 40856 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 1.39,
+      "at": "2026-12-07T15:36:53.018Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/stuck-stash",
+      "sha": "786692181775cb19ccea8cc89a6623f2316caffb",
+      "scope": "full suite: deck/rune/tests/deck/support/seed-crew-handoff.mjs reaches no test",
+      "exit": 1,
+      "minutes": 16.01,
+      "at": "2026-12-07T15:51:19.429Z"
     }
   ]
 }
