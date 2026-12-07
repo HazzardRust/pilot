@@ -73,16 +73,16 @@ function redGreenDue(items, now) {
 
 /**
  * The stashes due by `now` (blocked-yellow-yields L2; stuck-stash spec 1), pure over the caller's one snapshot: `yieldsDue`
- * for each live co-pilot's held ticket in `coPilots` (repo → ticket id) as `yield`, and every live red or green ticket's as
- * `stash`, keyed by question id as `armOneShots` takes it.
+ * for each live co-pilot's held ticket in `coPilots` (repo → ticket id), and every live red or green ticket's, keyed by
+ * question id as `armOneShots` takes it.
  */
 export function stashesDue(items, coPilots, now = Infinity) {
   const due = new Map();
   for (const held of Object.values(coPilots)) {
     const ticket = items.find((item) => item.id === held);
-    for (const { question, ticket: key, at } of yieldsDue(items, ticket?.repo, held, now)) due.set(question, { key, at, kind: 'yield' });
+    for (const { question, ticket: key, at } of yieldsDue(items, ticket?.repo, held, now)) due.set(question, { key, at });
   }
-  for (const { question, ticket: key, at } of redGreenDue(items, now)) due.set(question, { key, at, kind: 'stash' });
+  for (const { question, ticket: key, at } of redGreenDue(items, now)) due.set(question, { key, at });
   return due;
 }
 
