@@ -9,7 +9,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import path from 'node:path';
 
-import { HANDOFF_FAILED, KIND_GATE1, KIND_GATE2, KIND_HANDOFF, KIND_QUESTION, KIND_SIGNOFF, KIND_STEPS, KIND_TICKET, askFor } from '../items.mjs';
+import { HANDOFF_FAILED, KIND_CREW_HANDOFF, KIND_GATE1, KIND_GATE2, KIND_HANDOFF, KIND_QUESTION, KIND_SIGNOFF, KIND_STEPS, KIND_TICKET, askFor } from '../items.mjs';
 import { aTicket, postStored, takeLive, tempDeck } from '../testUtils.mjs';
 
 const { postItem, registerRun, setCoPilot } = await import('../store.mjs');
@@ -35,8 +35,8 @@ const pageIds = (reads, run = null) =>
   [...pageHtml(reads, run).matchAll(/<article\b[^>]*>.*?<h2><a href="\/thread\/([^"]+)">/gs)]
     .map(([, id]) => decodeURIComponent(id));
 
-/** A live red ticket on `repo`, a red one queued behind it, and one thread of `kind` naming the queued one (ADR 0204). */
-function behindQueued(repo, kind = KIND_QUESTION) {
+/** A live red ticket on `repo`, a red one queued behind it, and one thread of `kind` naming the queued one (ADR 0204); a crew handoff by default, since a question or walkthrough never folds (stuck-stash S4). */
+function behindQueued(repo, kind = KIND_CREW_HANDOFF) {
   const queued = aTicket('Queued', 'red', repo);
   const inHand = takeLive(aTicket('In hand', 'red', repo).id);
   const thread = postStored({ kind, title: `${kind} on Queued`, body: 'Waiting.', repo, ticket: queued.id });
@@ -94,18 +94,18 @@ test('nothing behind sends no fold summary', (t) => {
 test('an owed press behind a queued ticket stays a card', (t) => {
   tempDeck(t);
   registerRun({ repo: ALPHA, pid: process.pid });
-  const { queued, thread: question } = behindQueued(ALPHA);
+  const { queued, thread: handoff } = behindQueued(ALPHA);
   const owed = [KIND_GATE1, KIND_GATE2, KIND_SIGNOFF, KIND_STEPS].map((kind) =>
     postStored({ kind, title: `${kind} on Queued`, body: 'Waiting.', repo: ALPHA, ticket: queued.id }));
   const view = queueView(readDeck(), { run: ALPHA });
   for (const thread of owed) assert.ok(view.cards.some((card) => card.id === thread.id), `${thread.kind} is a card`);
-  assert.deepEqual(view.folded.map((card) => card.id), [question.id], 'only the question folds');
+  assert.deepEqual(view.folded.map((card) => card.id), [handoff.id], 'only the crew handoff folds');
 });
 
 test('the tabs count cards and fold, as the HTML strip', (t) => {
   tempDeck(t);
   registerRun({ repo: ALPHA, pid: process.pid });
-  // 1 card (the in-hand ticket's question) + 1 folded (the queued ticket's).
+  // 1 card (the in-hand ticket's question) + 1 folded (the queued ticket's crew handoff).
   const { inHand } = behindQueued(ALPHA);
   postStored({ kind: KIND_QUESTION, title: 'On In hand', body: 'x', repo: ALPHA, ticket: inHand.id });
   const reads = readDeck();
