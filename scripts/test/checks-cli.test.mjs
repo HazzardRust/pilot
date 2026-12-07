@@ -19,6 +19,9 @@ const ANSWERS = {
   linuxGreen: [check('gate (ubuntu-latest)', 'pass'), check('gate (macos-latest)', 'pending'), check('gate (windows-latest)', 'pending')],
   linuxRed: [check('gate (ubuntu-latest)', 'fail'), check('gate (macos-latest)', 'pending'), check('gate (windows-latest)', 'pending')],
   runeOnly: [check('rune-deck', 'pass')],
+  // A sha whose gate job was skipped whole (gate.yml's `if`): the host maps `skipped` to pass, as it did for 057f8a8.
+  gateSkipped: [check('gate', 'pass'), check('rune-deck', 'pass')],
+  gateSkippedLegRed: [check('gate', 'pass'), check('gate (ubuntu-latest)', 'fail')],
 };
 
 /** A host answering `states` in turn (the last one repeats); `unread` throws. Records every sha it is asked. */
@@ -184,6 +187,26 @@ test('a leg not yet registered waits, then ends none at its bound', async (t) =>
   const run = await runChecks(t, ['--wait', '1', '--leg', 'ubuntu-latest'], host);
   assert.deepEqual([run.code, run.out], [5, 'checks none at 5fef2ab on ubuntu-latest\n']);
   assert.deepEqual([host.asked.length, run.slept], [2, [30_000]], 'polled to the bound');
+});
+
+test('a skipped gate is the leg\'s answer', async (t) => {
+  const run = await runChecks(t, ['--wait', '--leg', 'ubuntu-latest'], fakeHost('gateSkipped'));
+  const all = await runChecks(t, ['--wait'], fakeHost('gateSkipped'));
+  assert.equal(all.out, 'checks green at 5fef2ab\n', 'the all-leg read of the same host');
+  assert.deepEqual([run.code, run.out, run.slept], [all.code, 'checks green at 5fef2ab on ubuntu-latest\n', []]);
+  const host = fakeHost('gateSkipped');
+  await runChecks(t, ['--wait', '--leg', 'ubuntu-latest'], host);
+  assert.equal(host.asked.length, 1, 'one host read');
+});
+
+test('a bare gate that failed answers the leg red', async (t) => {
+  const run = await runChecks(t, ['--wait', '--leg', 'ubuntu-latest'], { checks: () => [check('gate', 'fail')] });
+  assert.deepEqual([run.code, run.out], [1, 'checks red at 5fef2ab on ubuntu-latest: gate\n']);
+});
+
+test('a registered leg wins over a bare gate', async (t) => {
+  const run = await runChecks(t, ['--wait', '--leg', 'ubuntu-latest'], fakeHost('gateSkippedLegRed'));
+  assert.deepEqual([run.code, run.out], [1, 'checks red at 5fef2ab on ubuntu-latest: gate (ubuntu-latest)\n']);
 });
 
 test('a bad leg is usage', async (t) => {
