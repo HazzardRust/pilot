@@ -225,18 +225,20 @@ test('posting a closing report closes and resolves its green ticket; a report na
   assert.equal(plain.ticket, undefined, 'a report naming no ticket closes nothing');
 });
 
-test('a gate naming a ticket with an open gate of its kind is refused naming the open one', (t) => {
+test('a gate2 naming a ticket with an open gate2 is refused naming it; a gate1 supersedes its open one', (t) => {
   tempDeck(t);
   const ticket = takeLive(aTicket().id);
+  const older = aGate1(ticket.id);
+  // A revised gate1 supersedes the older one rather than being refused (gate1-over-plain-questions spec 5; deck/test/gate1-supersede.test.mjs).
   const gate1 = aGate1(ticket.id);
-  assert.throws(() => aGate1(ticket.id), refusedNaming('gate1', ticket.id, gate1.id));
+  assert.equal(listItems().find((item) => item.id === older.id).resolution, `superseded by ${gate1.id}`);
   addReply(gate1.id, SIGN_OFF);
   resolveItem(gate1.id, 'Signed off.');
   const gate2 = aGate2(ticket.id);
   // A yellow ticket's gate2 leaves it green and parked (yellow-agent S4): a green ticket's gate is posted on it in hand.
   takeLive(ticket.id);
   assert.throws(() => aGate2(ticket.id), refusedNaming('gate2', ticket.id, gate2.id));
-  assert.equal(listItems().filter((item) => item.kind === KIND_GATE1 || item.kind === KIND_GATE2).length, 2, 'neither duplicate stored');
+  assert.equal(listItems().filter((item) => item.kind === KIND_GATE2).length, 1, 'the duplicate gate2 is not stored');
 });
 
 test('a report naming a ticket whose newest gate2 is open is refused naming it', (t) => {

@@ -6,9 +6,10 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { pilotProse } from './lib/pilot-prose.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
-const read = (rel) => fs.readFileSync(path.join(root, rel), 'utf8').replace(/\r\n/g, '\n');
+const read = (rel) => (rel === 'agents/pilot.md' ? pilotProse() : fs.readFileSync(path.join(root, rel), 'utf8')).replace(/\r\n/g, '\n');
 const FILES = ['agents/pilot-implementer.md', 'agents/pilot-qa.md'];
 const NAMES = ['$!', 'MSYS', 'Start-Process -PassThru', '/api/health', 'Get-NetTCPConnection', 'pilot ps'];
 

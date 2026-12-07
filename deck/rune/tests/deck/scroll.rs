@@ -181,6 +181,31 @@ fn keys_scroll_the_centre() {
 }
 
 #[test]
+fn the_head_stays_at_a_long_threads_end() {
+    let (deck, id) = long_thread();
+    let mut rt = window(&deck, &thread_query(&id));
+    settle(&mut rt);
+    assert!(in_window(&rt, last(&rt)), "at the thread's end");
+    assert!(
+        !in_window(&rt, rect_with(&rt, "Which port?")),
+        "the title has scrolled away"
+    );
+    let ([x, y, w, h], _) = rt.presented("thread-head").expect("the head is drawn");
+    assert!(
+        y >= 0.0 && y + h <= HEIGHT && x >= 0.0 && w > 0.0,
+        "the head lies inside the window: {:?}",
+        [x, y, w, h]
+    );
+    let ([_, top, _, _], _) = rt
+        .presented(&format!("{}-thread-{id}", app::CENTRE))
+        .expect("the viewport");
+    assert!(
+        y + h <= top,
+        "and above the viewport, taking no message's room"
+    );
+}
+
+#[test]
 fn a_key_in_the_reply_box_is_not_a_scroll() {
     let (deck, id) = long_thread();
     let mut rt = window(&deck, &thread_query(&id));

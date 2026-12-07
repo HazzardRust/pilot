@@ -229,8 +229,9 @@ export function lastActive(repo, kind) {
 }
 
 /**
- * When the yellow crew last made a tool call, per repository (yellow-never-idle L5): observed, never the stored
- * `live` flag. In memory and bounded like `activity`; a restart counts as a heartbeat, so unseen reads `startedAt`.
+ * When the yellow crew was last seen, per repository: its last tool call (yellow-never-idle L5), observed, never the
+ * stored `live` flag, or the last co-pilot grant there, whichever is later (idle-nag-grant L3). In memory and bounded
+ * like `activity`; a restart counts as a heartbeat, so unseen reads `startedAt`.
  */
 const crewSeen = new Map();
 
@@ -239,7 +240,15 @@ export function crewSeenAt(repo) {
 }
 
 function noteCrew(agentType, repo, now) {
-  if (!isYellowCrew(agentType)) return;
+  if (isYellowCrew(agentType)) seeCrew(repo, now);
+}
+
+/** A `deck_ticket co-pilot` grant in `repo` that succeeded: its moment counts as the crew seen (idle-nag-grant L3). */
+export function noteGrant(repo, now = Date.now()) {
+  seeCrew(repo, now);
+}
+
+function seeCrew(repo, now) {
   const key = repoKey(repo);
   crewSeen.delete(key);
   if (crewSeen.size >= MAX_AGENTS) crewSeen.delete(crewSeen.keys().next().value);

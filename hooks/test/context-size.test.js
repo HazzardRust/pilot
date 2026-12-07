@@ -318,16 +318,16 @@ test('the pilot gets no warning at 224,999 tokens, the advisory at 225,000, and 
   const home = scratchHome(t);
   await stubDeck(t, { runs: [path.join(home, 'repo')] });
 
-  seedSnapshot(home, 22.4999);
+  seedSnapshot(home, 224999);
   assert.strictEqual(await throughPostTool(pilotInput(home)), null, 'one token under the advisory is silent');
 
-  seedSnapshot(home, 22.5);
+  seedSnapshot(home, 225000);
   const advisory = await throughPostTool(pilotInput(home));
   assert.ok(advisory, 'the advisory fires at exactly 225,000 tokens');
   assert.match(advisory.payload.hookSpecificOutput.additionalContext, /225k/);
   advisory.commit();
 
-  seedSnapshot(home, 26);
+  seedSnapshot(home, 260000);
   const hard = await throughPostTool(pilotInput(home));
   assert.ok(hard, 'the hard mark fires at exactly 260,000 tokens');
   assert.match(hard.payload.hookSpecificOutput.additionalContext, /260k/);
@@ -568,9 +568,8 @@ test('an id that is not a plain name never becomes a path', function () {
  * 2026-09-28: the flat marks are the same for a crew agent and the pilot —
  * advisory at 225,000 tokens, hard at 260,000 — replacing A3/L23's
  * window-relative percentages, which gave the pilot an earlier hard mark
- * (30% against the crew's 35%). On the 1,000,000-token window both a crew
- * agent and the pilot's own snapshot reading assume (`PILOT_REFERENCE_WINDOW`),
- * that is 22.5% and 26% respectively — the numbers below.
+ * (30% against the crew's 35%). On a 1,000,000-token window that is 22.5% and
+ * 26% respectively — the numbers below.
  *
  * This is still the trap L23 named: with the re-arm above the advisory, a
  * payload at 23% would take the "below the re-arm" branch in `run()` and
@@ -580,7 +579,7 @@ test('an id that is not a plain name never becomes a path', function () {
  */
 test('a main-session payload at 23% fires the advisory, now that the re-arm sits below it', async function (t) {
   const home = scratchHome(t);
-  seedSnapshot(home, 23);
+  seedSnapshot(home, 230000);
 
   const result = await throughPostTool(pilotInput(home));
   assert.ok(result, 'the pilot is advised at 230,000 tokens, past its own 225,000 advisory');
@@ -595,7 +594,7 @@ test('a main-session payload at 23% fires the advisory, now that the re-arm sits
 
 test('the pilot on the deck is told at the advisory that with nothing in flight the handoff is cheapest now', async function (t) {
   const home = scratchHome(t);
-  seedSnapshot(home, 23);
+  seedSnapshot(home, 230000);
   const input = pilotInput(home);
   await stubDeck(t, { runs: [input.cwd] });
 
@@ -624,7 +623,7 @@ test('a crew agent at the advisory is not offered the pilot\'s handoff', async f
 // handoff-no-wait S1 (L2): the clear keeps the crew, so the pilot's advisory asks its co-pilot for no pause.
 test("the pilot's advisory asks for no pause", async function (t) {
   const home = scratchHome(t);
-  seedSnapshot(home, 23);
+  seedSnapshot(home, 230000);
   const input = pilotInput(home);
   await stubDeck(t, { runs: [input.cwd] });
 
@@ -1172,14 +1171,20 @@ test('a deck that is down does not cost the agent its warning', async function (
  * this machine writes this one file, so a reading is only this session's if
  * this session's status line is what put it there.
  */
-function seedSnapshot(home, ctx, who) {
+function seedSnapshot(home, tokens, who) {
+  const writer = who === undefined ? 'sess-pilot' : who;
   fs.writeFileSync(
     path.join(home, '.claude', 'context-usage-state.json'),
     JSON.stringify({
-      ctx: ctx,
+      ctx: 1,
       session: null,
       weekly: null,
-      session_id: who === undefined ? 'sess-pilot' : who,
+      session_id: writer,
+      decks: {
+        [path.join(home, 'repo')]: {
+          ctx: 1, tokens: tokens, window: 1000000, at: new Date().toISOString(), session_id: writer,
+        },
+      },
     }),
     'utf8'
   );
@@ -1197,7 +1202,7 @@ function pilotInput(home) {
 
 test("the pilot's reading comes from the statusline snapshot, not a transcript", async function (t) {
   const home = scratchHome(t);
-  seedSnapshot(home, 23);
+  seedSnapshot(home, 230000);
 
   const result = await throughPostTool(pilotInput(home));
   assert.ok(result, 'the pilot is warned from its own source');
@@ -1208,7 +1213,7 @@ test("the pilot's reading comes from the statusline snapshot, not a transcript",
 test("the pilot's hard-mark advice is its own: bring the status table current, then run `pilot handoff`", async function (t) {
   const home = scratchHome(t);
   await stubDeck(t, { runs: [path.join(home, 'repo')] });
-  seedSnapshot(home, 33);
+  seedSnapshot(home, 330000);
 
   const result = await throughPostTool(pilotInput(home));
   assert.ok(result);
@@ -1237,38 +1242,38 @@ test('for the pilot, 225,000 and 260,000 tokens are crossings, and 150,000 is no
   const home = scratchHome(t);
   await stubDeck(t, { runs: [path.join(home, 'repo')] });
 
-  seedSnapshot(home, 22.5);
+  seedSnapshot(home, 225000);
   const exactlyAdvisory = await throughPostTool(pilotInput(home));
   assert.ok(exactlyAdvisory, '225,000 is the advisory itself, not one token above it');
   assert.match(exactlyAdvisory.payload.hookSpecificOutput.additionalContext, /finish the step/i);
   assert.doesNotMatch(exactlyAdvisory.payload.hookSpecificOutput.additionalContext, /wip:/);
   exactlyAdvisory.commit();
 
-  seedSnapshot(home, 26);
+  seedSnapshot(home, 260000);
   const exactlyHard = await throughPostTool(pilotInput(home));
   assert.ok(exactlyHard, 'and 260,000 is the hand-off mark itself');
   assert.match(exactlyHard.payload.hookSpecificOutput.additionalContext, /bring the.*status table current/i);
   exactlyHard.commit();
 
   // 150,000 exactly is inside the band: it says nothing, and it gives nothing back.
-  seedSnapshot(home, 15);
+  seedSnapshot(home, 150000);
   assert.strictEqual(await throughPostTool(pilotInput(home)), null);
 
-  seedSnapshot(home, 23);
+  seedSnapshot(home, 230000);
   assert.strictEqual(
     await throughPostTool(pilotInput(home)),
     null,
     'the recommendation it was already given survived a reading of exactly 150,000'
   );
 
-  seedSnapshot(home, 14.9);
+  seedSnapshot(home, 149000);
   assert.strictEqual(
     await throughPostTool(pilotInput(home)),
     null,
     'below 150,000 is silent in itself'
   );
 
-  seedSnapshot(home, 23);
+  seedSnapshot(home, 230000);
   const rearmed = await throughPostTool(pilotInput(home));
   assert.ok(rearmed, 'but it re-arms, so the climb back up is warned about again');
   rearmed.commit();
@@ -1290,6 +1295,134 @@ test('no snapshot yet means the pilot hears nothing', async function (t) {
 });
 
 /**
+ * Modelled on the status-line payload Claude Code 2.1.337 sent on 2026-12-06
+ * (guard-real-tokens B1): its field names and shape, its paths, ids and costs
+ * dropped, and its usage scaled to the count a test asks for. What
+ * it showed: `used_percentage` (13 for 53,603 tokens) is measured against about
+ * 400,000 tokens, while `context_window_size` says 1,000,000 — so no one window
+ * turns the percentage back into tokens, and `current_usage` is the count itself.
+ */
+function capturedPayload(home, pct, tokens) {
+  const dir = path.join(home, 'repo');
+  return {
+    session_id: 'sess-pilot',
+    cwd: dir,
+    model: { id: 'claude-sonnet-5-5', display_name: 'Sonnet 5.5' },
+    workspace: { current_dir: dir, project_dir: dir, added_dirs: [] },
+    version: '2.1.337',
+    context_window: {
+      total_input_tokens: tokens,
+      total_output_tokens: 4,
+      context_window_size: 1000000,
+      current_usage: {
+        input_tokens: 2,
+        output_tokens: 4,
+        cache_creation_input_tokens: tokens - 2,
+        cache_read_input_tokens: 0,
+      },
+      used_percentage: pct,
+      remaining_percentage: 100 - pct,
+    },
+    exceeds_200k_tokens: false,
+  };
+}
+
+/** Slice 9's status line, run as `settings.json` runs it, against this test's home. */
+function runUsageStatusLine(home, payload) {
+  return new Promise(function (resolve, reject) {
+    const child = spawn(process.execPath, [path.join(HOOKS, 'context-usage-statusline.js')], {
+      stdio: ['pipe', 'pipe', 'pipe'],
+      env: Object.assign({}, process.env, {
+        HOME: home,
+        USERPROFILE: home,
+        PILOT_DECK_DIR: path.join(home, '.claude', 'pilot'),
+      }),
+    });
+    let out = '';
+    child.stdout.on('data', function (chunk) { out += chunk; });
+    child.on('error', reject);
+    child.on('close', function () { resolve(out); });
+    child.stdin.end(JSON.stringify(payload));
+  });
+}
+
+function stateEntry(home) {
+  const state = JSON.parse(fs.readFileSync(path.join(home, '.claude', 'context-usage-state.json'), 'utf8'));
+  return Object.values(state.decks)[0];
+}
+
+test('a status line at 23% of a 400k window gives the pilot 92,000 tokens and no advisory', async function (t) {
+  const home = scratchHome(t);
+  await runUsageStatusLine(home, capturedPayload(home, 23, 92000));
+
+  const entry = stateEntry(home);
+  assert.strictEqual(entry.tokens, 92000, 'the count the payload carried, not 23% of any window');
+  assert.strictEqual(entry.window, 1000000, 'and the window the payload named');
+  assert.strictEqual(await throughPostTool(pilotInput(home)), null, '92,000 tokens is under the 225,000 advisory');
+  assert.strictEqual(guard.pastAdvisoryAt(path.join(home, 'repo')), false, 'and the chain hears the same');
+});
+
+test('the same status line at 230,000 tokens still fires the advisory', async function (t) {
+  const home = scratchHome(t);
+  await runUsageStatusLine(home, capturedPayload(home, 58, 230000));
+
+  const result = await throughPostTool(pilotInput(home));
+  assert.ok(result, 'the pilot is advised past its own 225,000 advisory');
+  assert.match(result.payload.hookSpecificOutput.additionalContext, /225k/);
+  result.commit();
+  assert.strictEqual(guard.pastAdvisoryAt(path.join(home, 'repo')), true);
+});
+
+/** The pilot's own transcript, where `pilotInput` says it is, its last reading `tokens`. */
+function writePilotTranscript(home, tokens) {
+  const file = pilotInput(home).transcript_path;
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, assistantLine('claude-fable-5', {
+    input_tokens: 2, cache_creation_input_tokens: 1000, cache_read_input_tokens: tokens - 1002, output_tokens: 9,
+  }) + '\n', 'utf8');
+}
+
+test("an entry with no token count sends the pilot to its own transcript, as a subagent reads its own", async function (t) {
+  const home = scratchHome(t);
+  // What a status line from before this fix leaves: its own session, a percentage, no count.
+  seedDecks(home, { [path.join(home, 'repo')]: { ctx: 90, session_id: 'sess-pilot' } });
+
+  writePilotTranscript(home, 92000);
+  assert.strictEqual(await throughPostTool(pilotInput(home)), null, 'the transcript says 92,000, and 90% is not read as tokens');
+
+  writePilotTranscript(home, 230000);
+  const result = await throughPostTool(pilotInput(home));
+  assert.ok(result, 'and a transcript past the advisory is warned on');
+  assert.match(result.payload.hookSpecificOutput.additionalContext, /225k/);
+  result.commit();
+});
+
+test('with no snapshot at all, the transcript is the reading', async function (t) {
+  const home = scratchHome(t);
+  writePilotTranscript(home, 230000);
+  const bare = await throughPostTool(pilotInput(home));
+  assert.ok(bare, 'no snapshot file: the transcript alone');
+  bare.commit();
+});
+
+test('with an entry another session wrote, the transcript is the reading', async function (t) {
+  const home = scratchHome(t);
+  seedDecks(home, { [path.join(home, 'repo')]: { tokens: 10000, ctx: 1, session_id: 'sess-previous' } });
+  writePilotTranscript(home, 230000);
+  const mine = await throughPostTool(pilotInput(home));
+  assert.ok(mine, "another session's count is never this session's");
+  mine.commit();
+});
+
+test('the chain, which has no transcript, reads an entry with no token count as no reading', function () {
+  const dir = path.join(REPO_ROOT, 'x');
+  assert.strictEqual(guard.pastAdvisoryAt(dir, { decks: { [dir]: { ctx: 5 } } }), null,
+    'a percentage alone is not converted: its window is not the one the payload names');
+  assert.strictEqual(guard.pastAdvisoryAt(dir, { decks: { [dir]: { ctx: 5, tokens: 'many' } } }), null);
+  assert.strictEqual(guard.pastAdvisoryAt(dir, { decks: { [dir]: { tokens: 300000 } } }), true);
+});
+
+/**
  * One file, every session. `~/.claude/context-usage-state.json` is written by
  * whichever status line refreshed last, and this machine regularly runs several
  * Claude sessions at once — so without a writer recorded in it, the figure the
@@ -1299,11 +1432,11 @@ test('no snapshot yet means the pilot hears nothing', async function (t) {
  */
 test("a snapshot another session wrote is not this session's reading", async function (t) {
   const home = scratchHome(t);
-  seedSnapshot(home, 43, 'sess-somebody-else');
+  seedSnapshot(home, 430000, 'sess-somebody-else');
 
   assert.strictEqual(await throughPostTool(pilotInput(home)), null);
 
-  seedSnapshot(home, 43, 'sess-pilot');
+  seedSnapshot(home, 430000, 'sess-pilot');
   const mine = await throughPostTool(pilotInput(home));
   assert.ok(mine, 'and its own reading still reaches it');
   mine.commit();
@@ -1345,11 +1478,11 @@ function seedDecks(home, decks, top) {
         Object.entries(decks).map(function (pair) {
           const value = pair[1];
           const entry = (value && typeof value === 'object') ? value : { ctx: value };
-          return [pair[0], {
+          return [pair[0], Object.assign({
             ctx: entry.ctx,
             at: new Date().toISOString(),
             session_id: entry.session_id === undefined ? null : entry.session_id,
-          }];
+          }, entry.tokens === undefined ? {} : { tokens: entry.tokens })];
         })
       ),
     })),
@@ -1370,8 +1503,8 @@ test('each pilot is told about its own directory, whichever of them wrote the fi
   // Beta's status line refreshed last, so the top level is beta's 12% under
   // beta's name — which is exactly the shape that used to silence alpha.
   seedDecks(home, {
-    [alpha]: { ctx: 31, session_id: 'sess-alpha' },
-    [beta]: { ctx: 12, session_id: 'sess-beta' },
+    [alpha]: { ctx: 31, tokens: 310000, session_id: 'sess-alpha' },
+    [beta]: { ctx: 12, tokens: 120000, session_id: 'sess-beta' },
   }, { ctx: 12, session_id: 'sess-beta' });
 
   const forAlpha = await throughPostTool(pilotIn('sess-alpha', alpha, home));
@@ -1392,8 +1525,8 @@ test('the other pilot is told when it is the full one, on the same file', async 
   const beta = path.join(home, 'work', 'beta');
   await stubDeck(t, { runs: [alpha, beta] });
   seedDecks(home, {
-    [alpha]: { ctx: 12, session_id: 'sess-alpha' },
-    [beta]: { ctx: 31, session_id: 'sess-beta' },
+    [alpha]: { ctx: 12, tokens: 120000, session_id: 'sess-alpha' },
+    [beta]: { ctx: 31, tokens: 310000, session_id: 'sess-beta' },
   }, { ctx: 12, session_id: 'sess-alpha' });
 
   assert.strictEqual(await throughPostTool(pilotIn('sess-alpha', alpha, home)), null);
@@ -1416,7 +1549,7 @@ test("an entry for this directory left by the session before it is not this sess
   await stubDeck(t, { runs: [dir] });
 
   // The outgoing session's own hard-mark crossing, still sitting in the map.
-  seedDecks(home, { [dir]: { ctx: 90, session_id: 'sess-previous' } },
+  seedDecks(home, { [dir]: { ctx: 90, tokens: 900000, session_id: 'sess-previous' } },
     { ctx: 90, session_id: 'sess-previous' });
 
   assert.strictEqual(
@@ -1427,33 +1560,19 @@ test("an entry for this directory left by the session before it is not this sess
 
   // Once this session's own status line has refreshed and stamped the entry
   // with its own id, the same crossing is told as it always was.
-  seedDecks(home, { [dir]: { ctx: 90, session_id: 'sess-fresh' } },
+  seedDecks(home, { [dir]: { ctx: 90, tokens: 900000, session_id: 'sess-fresh' } },
     { ctx: 90, session_id: 'sess-fresh' });
   const mine = await throughPostTool(pilotIn('sess-fresh', dir, home));
   assert.ok(mine, 'and its own reading still reaches it');
   mine.commit();
 });
 
-test('a directory the map says nothing about falls back to the reading the guard always read', async function (t) {
+test('the top-level percentage is never read as tokens, even under this session\'s own name', async function (t) {
   const home = scratchHome(t);
-  const mine = path.join(home, 'repo');
-  const theirs = path.join(home, 'work', 'beta');
-  await stubDeck(t, { runs: [mine] });
-  // A session that has not refreshed its status line since the map arrived, and
-  // one that never will — an older build's snapshot has no map at all. Both are
-  // the behaviour this file had before S22: the top-level figure, and only when
-  // this session is the one that wrote it.
-  seedDecks(home, { [theirs]: 12 }, { ctx: 33, session_id: 'sess-somebody-else' });
-  assert.strictEqual(
-    await throughPostTool(pilotInput(home)),
-    null,
-    "a top-level figure another session wrote is still not this session's"
-  );
-
-  seedDecks(home, { [theirs]: 12 }, { ctx: 33, session_id: 'sess-pilot' });
-  const mine33 = await throughPostTool(pilotInput(home));
-  assert.ok(mine33, 'and its own is still read');
-  mine33.commit();
+  await stubDeck(t, { runs: [path.join(home, 'repo')] });
+  seedDecks(home, { [path.join(home, 'work', 'beta')]: 12 }, { ctx: 90, session_id: 'sess-pilot' });
+  writePilotTranscript(home, 92000);
+  assert.strictEqual(await throughPostTool(pilotInput(home)), null, 'the transcript says 92,000; 90% is not 900,000');
 });
 
 test('a map that is not a map, or an entry that is not a reading, is no reading', async function (t) {
@@ -1481,7 +1600,7 @@ test('a map that is not a map, or an entry that is not a reading, is no reading'
 test('a main session that is not a piloted run is not told to bring an artefact current', async function (t) {
   const home = scratchHome(t);
   await stubDeck(t, { runs: [path.join(home, 'somebody-elses-project')] });
-  seedSnapshot(home, 43);
+  seedSnapshot(home, 430000);
 
   const result = await throughPostTool(pilotInput(home));
   assert.ok(result, 'an ordinary session filling its window is still worth telling');
@@ -1756,7 +1875,7 @@ test("slice 9's alert emits the model-facing copy on the same run as the claim",
  */
 test("the pilot's own crossing posts no item: the index item is the pilot's to write", async function (t) {
   const home = scratchHome(t);
-  seedSnapshot(home, 31);
+  seedSnapshot(home, 310000);
   const input = pilotInput(home);
   const posted = await stubDeck(t, { runs: [input.cwd] });
 
@@ -1920,10 +2039,9 @@ test('a co-pilot off the deck gets the generic words and posts nothing', async f
 // --- handoff-over-mark S1: the chain asks the guard, and the guard owns the mark ---
 
 test('the guard says under and past its own advisory', function (t) {
-  const window = guard.PILOT_REFERENCE_WINDOW;
-  const advisory = guard.marksFor(window).advisory;
+  const advisory = 225000;
   const at = function (tokens) {
-    return { decks: { [REPO_ROOT]: { ctx: (tokens / window) * 100, session_id: 'any-session' } } };
+    return { decks: { [REPO_ROOT]: { ctx: 1, tokens: tokens, window: 1000000, session_id: 'any-session' } } };
   };
 
   assert.strictEqual(guard.pastAdvisoryAt(REPO_ROOT, at(advisory - 1)), false, 'one token under the mark');
@@ -1947,7 +2065,7 @@ function stepOf(said, n) {
 test("the pilot's hard text asks for friction in step 1", async function (t) {
   const home = scratchHome(t);
   await stubDeck(t, { runs: [path.join(home, 'repo')] });
-  seedSnapshot(home, 33);
+  seedSnapshot(home, 330000);
 
   const result = await throughPostTool(pilotInput(home));
   const said = result.payload.hookSpecificOutput.additionalContext;
