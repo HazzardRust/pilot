@@ -15,7 +15,7 @@ import path from 'node:path';
 import { blockedStepFields, skipLeavesNothing } from '../blocked-shape.mjs';
 import { ASSUME_DEFAULT, KIND_QUESTION, KIND_TICKET, TEACH_ME, isAnswered, isBlocking } from '../items.mjs';
 import { yieldsDue } from '../lanes.mjs';
-import { DeckRefusal, addReply, listItems, postItem, setCoPilot } from '../store.mjs';
+import { DeckRefusal, addReply, listItems, postItem, resolveItem, setCoPilot } from '../store.mjs';
 import { defaultsDue } from '../store-defaults.mjs';
 import { deckOnAPort, postStored, shapedTicketBody, tempDeck } from '../testUtils.mjs';
 import { renderThreadPage } from '../ui/render.mjs';
@@ -175,6 +175,23 @@ test('a debt step offers no Assume the default and takes no forced one as an ans
   assert.equal(isAnswered(read()), false, 'not an answer');
   assert.throws(() => addReply(step.id, ASSUME_DEFAULT), (error) => error instanceof DeckRefusal && error.message.includes(ASSUME_DEFAULT));
   assert.equal(isBlocking(read()), true, 'still open and blocking');
+});
+
+// The refusal a held press reads names no way past that a debt step lacks (stuck-stash QA: it said "press Assume the default first").
+test('a press held by a debt step is told to answer it, not to assume its default', (t) => {
+  tempDeck(t);
+  const ticket = postStored({ kind: KIND_TICKET, title: 'Pins', body: shapedTicketBody('Pins'), repo: REPO, sliceCount: 3, state: 'red', live: true });
+  const step = postItem({ ...prune(ticket.id), repo: REPO });
+  assert.throws(
+    () => postItem({ kind: 'signoff', title: 'Done?', body: 'Satisfied?', repo: REPO }),
+    (error) => error instanceof DeckRefusal && error.message.includes(step.id) && !error.message.includes(`press ${ASSUME_DEFAULT} first`)
+      && error.message.includes(`${ASSUME_DEFAULT} answers only one with a default`),
+  );
+  assert.throws(
+    () => resolveItem(step.id, 'done'),
+    (error) => error instanceof DeckRefusal && error.message.includes('waits for their reply') && !error.message.includes(ASSUME_DEFAULT),
+    'closing it unanswered is refused without offering a default it lacks',
+  );
 });
 
 test('a plain question keeps its default', (t) => {

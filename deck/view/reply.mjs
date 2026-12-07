@@ -19,7 +19,7 @@ const NONE = { mode: 'none', options: [], dismiss: false };
  */
 const option = (label, confirm, chosen, recommended = false) => ({ label, confirm, locked: chosen !== null, recommended });
 
-/** `renderChoices`: the pilot's answers, a verdict's each confirmed; Assume the default on a blocking thread; Teach me last. */
+/** `renderChoices`: the pilot's answers, a verdict's each confirmed; Assume the default on a blocking thread that has one (`hasDefault`); Teach me last. */
 function choices(item) {
   const verdict = GATED_KINDS.includes(item.kind);
   const chosen = pressLock(item);

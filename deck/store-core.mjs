@@ -80,10 +80,13 @@ export class DeckRefusal extends Error {
   }
 }
 
-/** The one refusal a gate2's post and its Sign off share (yellow-lane L3): what holds it, and the way past. */
+/**
+ * The one refusal a gate2's post and its Sign off share (yellow-lane L3): what holds it, and the way past, true of a
+ * walkthrough and a debt step too, which offer no Assume the default (stuck-stash spec 5).
+ */
 export function gate2Refusal(gate, ticket, blocking) {
   return new DeckRefusal(
-    `${gate} waits on ${blocking.length} open blocking item(s) on ticket ${ticket}: ${blocking.join(', ')}; answer them or press ${ASSUME_DEFAULT} first`,
+    `${gate} waits on ${blocking.length} open blocking item(s) on ticket ${ticket}: ${blocking.join(', ')}; answer them first (${ASSUME_DEFAULT} answers only one with a default)`,
   );
 }
 
@@ -585,7 +588,7 @@ function refuseOverOpenQuestions(deck, { kind, repo, ticket }) {
   if (kind === KIND_GATE2) throw gate2Refusal('a gate2', ticket, open);
   throw new DeckRefusal(
     `a ${kind} waits for the open blocking question${open.length === 1 ? '' : 's'} it would agree over; ` +
-      `answer ${open.length === 1 ? 'it' : 'them'} or press ${ASSUME_DEFAULT} first: ${open.join(', ')}`,
+      `answer ${open.length === 1 ? 'it' : 'them'} first (${ASSUME_DEFAULT} answers only one with a default): ${open.join(', ')}`,
   );
 }
 
