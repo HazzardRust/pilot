@@ -28,7 +28,7 @@ import http from 'node:http';
 import path from 'node:path';
 
 import { setAlertSwitch } from './alert-switch.mjs';
-import { AgentRefusal, isAgentType, listAgents, noteAgent } from './agents.mjs';
+import { AgentRefusal, holdCrewSeen, isAgentType, listAgents, noteAgent } from './agents.mjs';
 import { fillLanes } from './chain.mjs';
 import { HANDOFF_FAILED, KIND_CREW_HANDOFF, KIND_GATE2, KIND_HANDOFF, SIGN_OFF, chosenOf, isGate, ownerOf } from './items.mjs';
 import { startLanding } from './landing.mjs';
@@ -697,6 +697,20 @@ async function route(request, response, open, start, land, exit, guard) {
     const released = releaseCoPilot(repo);
     announceChange('started');
     return sendJson(response, 200, { released });
+  }
+  // A running gate or CI wait's gate hold (idle-nag-wait L1, L4), behind the bearer: the crew counts as seen in its
+  // repository from the 200's headers until this request closes, however its holder ends.
+  if (isWrite && pathname === '/api/crew-hold') {
+    let release;
+    try {
+      release = holdCrewSeen(((await readJsonBody(request)) ?? {}).cwd);
+    } catch (err) {
+      throw err instanceof AgentRefusal ? new DeckRefusal(err.message) : err;
+    }
+    response.once('close', release);
+    if (request.socket.destroyed) return release(); // a holder gone while its body was read has no close left to fire
+    response.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' });
+    return response.flushHeaders();
   }
   // The TaskStop hook's let-go of a stopped `pilot wait` (idle-listen S6): its body is `releaseWaits`, behind the bearer.
   if (isWrite && pathname === '/api/release-wait') return sendJson(response, 200, releaseWaits(await readJsonBody(request)));

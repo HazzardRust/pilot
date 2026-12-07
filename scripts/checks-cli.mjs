@@ -7,6 +7,7 @@
 import { git as gitAt } from './pilot-branch.mjs';
 import { hostFor } from '../deck/host.mjs';
 import { checkLine, checksAt, ciConfigured } from './checks.mjs';
+import { holdCrew } from './crew-hold.mjs';
 
 const USAGE = 'usage: pilot checks [<ref>] [--wait <min>]   (min 1..60, default 20)\n';
 const EXIT = { green: 0, red: 1, pending: 4, none: 5, unread: 6 };
@@ -49,6 +50,7 @@ export async function main(argv, {
   git = (args) => gitAt(cwd, ...args),
   sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
   now = Date.now,
+  hold = holdCrew,
 } = {}) {
   const args = parse(argv);
   if (args === null) {
@@ -71,9 +73,16 @@ export async function main(argv, {
     // as configured, as at the gate). No host, unread or a settled state ends it at once; unread is never green.
     let configured;
     const waits = (said) => said.state === 'pending' || (said.state === 'none' && said.why === undefined && (configured ??= configuredAt(git, sha)));
-    while (now() + POLL_MS < deadline && waits(verdict)) {
-      await sleep(POLL_MS);
-      verdict = checksAt({ host: reader, sha });
+    // The wait holds the crew seen while it polls (idle-nag-wait A1), opened at its first sleep and released at its end.
+    let release;
+    try {
+      while (now() + POLL_MS < deadline && waits(verdict)) {
+        release ??= hold(cwd);
+        await sleep(POLL_MS);
+        verdict = checksAt({ host: reader, sha });
+      }
+    } finally {
+      release?.();
     }
   } catch (err) {
     // A host that cannot be chosen (a bad pilot.host) is unread, never green.
