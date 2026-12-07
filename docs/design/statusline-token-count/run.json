@@ -1,0 +1,109 @@
+{
+  "slug": "statusline-token-count",
+  "feature": "status line shows token count",
+  "ticket": "itm_43ed1a3a6a21",
+  "branch": "feat/statusline-token-count",
+  "base": "hazzardrust-pilot",
+  "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-statusline-token-count",
+  "artefact": "docs/design/statusline-token-count/architecture.md",
+  "slices": [
+    {
+      "slice": "S1",
+      "state": "failed gate: 6089 pass, 0 fail; failing: the cap holds (evidence-mutation 60 s timeout, known flaky) — integrate re-running",
+      "branch": "slice/statusline-token-count-s1",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-statusline-token-count-s1"
+    }
+  ],
+  "next": "Short path, PR #233. S1 at 7072ea76. Integrate 2 red only on known flake `the cap holds` (scripts/test/evidence-mutation.test.mjs:171, 60 s timeout; 22.8 s alone, 10/10). Integrate 3 running in background. Pass: pilot checks --wait, walkthrough + gate2 via --trial. Third flake: stop re-running; added slice or analyst for the timeout, tell the user.",
+  "updatedAt": "2026-12-07T11:52:17.711Z",
+  "friction": [
+    {
+      "agent": "pilot-architect",
+      "what": "deck_status refuses next, base, artefact and worktree from the architect, so no run.json is written until the pilot re-sends",
+      "evidence": "reply: carries ticket, slices and feature only, not next; no worktree, so run.json not written"
+    },
+    {
+      "kind": "drain",
+      "what": "Hand-off pickup: read 9 deck items and 2 run records by hand to find that three parked tickets all wait on one unanswered pin question",
+      "size": 25000
+    },
+    {
+      "agent": "implementer S1",
+      "what": "pilot test prints 'deferred: selection is 40965 characters of argv, over 24000' with no word on what was deferred",
+      "evidence": "both slice gate runs, 41 files, 623 pass"
+    },
+    {
+      "agent": "implementer S1",
+      "what": "Slice behaviour B5 written as `look`, which an implementer cannot do; had to substitute a run",
+      "evidence": "S1.md behaviour 5"
+    },
+    {
+      "kind": "drain",
+      "what": "Integrate full suite (18 min) red on a repo-wide grep lint the slice's selected tests never ran; also left the feat worktree mid-merge (reset failed on deck/rune/src/app.rs not uptodate)",
+      "size": 1
+    },
+    {
+      "kind": "drain",
+      "what": "evidence-mutation `the cap holds` timed out at 60 s under the integrate suite, not counted in the fail line",
+      "size": 1
+    },
+    {
+      "kind": "drain",
+      "what": "Known flake `the cap holds` (evidence-mutation, 60 s timeout) failed two integrate suites in a row; passes alone in 22.8 s; integrate has no way past a named flake, each retry a full suite",
+      "size": 2
+    }
+  ],
+  "trailers": {
+    "S1": {
+      "at": "7072ea7646510885f46783025aece04f627ba440",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: approve",
+        "Reviewed-by: pilot:security-reviewer: approve",
+        "Evidence: B1 test: `a payload with current_usage shows its count` was red (`statusline.shownCount is not a function`) then green. A captured-shape 2.1.337 payload summing 84,000 renders `ctx 84k` with no `%`.",
+        "Evidence: B2 test: `no usage fields falls back to the transcript` was red (shownCount missing) then green. A fixture transcript of 120,000 gives `tokens: 120000` and renders `ctx 120k`. No path gives null and the line `Opus repo`. A missing file gives null. A transcript count of `1e999` gives null: that line went red, then green after the `Number.isFinite` fix.",
+        "Evidence: B3 test: `the colour changes at the guard's marks` was red (no ctx segment for a count) then green. Exact escapes at 224,999 green, 225,000 yellow, 259,999 yellow, 260,000 bold red, 143,999 green and 144,000 yellow on a 200k window.",
+        "Evidence: B4 test: `the limits stay percentages beside the context count` was red (`Opus repo | ses 42% | wk 61%`) then green: `Opus repo | ctx 8k | ses 42% | wk 61%`.",
+        "Evidence: B5 look: not yet seen in a live `pilot start` session. Seen by the implementer running the hook for real with a scratch HOME: `Opus 5.5 pilot | ctx 84k | ses 42% | wk 61%`, `Opus 5.5 pilot | ctx 153k` (transcript only), bold red `ctx 262k`. The live line against `/context` is the user's look at Gate 2.",
+        "Fixes: none. The slice does not fix a red feature tip."
+      ]
+    }
+  },
+  "tests": [
+    {
+      "where": "implementer",
+      "branch": "slice/statusline-token-count-s1",
+      "sha": "fcac0dc796c530890b27e9f5289bd86cec6bc5ef",
+      "scope": "selected 41 of 760 test files since 99dba59; deferred: selection is 40965 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 0.66,
+      "at": "2026-12-07T10:56:27.125Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/statusline-token-count-s1",
+      "sha": "708257b620dcf0886b23b22efafc72ad0d871716",
+      "scope": "selected 41 of 760 test files since 99dba59; deferred: selection is 40965 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 1.67,
+      "at": "2026-12-07T11:00:45.364Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/statusline-token-count",
+      "sha": "c3a25f02fd3a72f68e63c2b7627c538f1adbd354",
+      "scope": "full suite: package.json changed",
+      "exit": 1,
+      "minutes": 24.24,
+      "at": "2026-12-07T11:27:23.310Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/statusline-token-count",
+      "sha": "c3a25f02fd3a72f68e63c2b7627c538f1adbd354",
+      "scope": "full suite: selection is 41793 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 20.8,
+      "at": "2026-12-07T11:50:44.771Z"
+    }
+  ]
+}
