@@ -176,4 +176,4 @@ async function postBlocked(step, deps) {
   }
 }
 
-module.exports = { postBlocked: postBlocked, itemFor: itemFor };
+module.exports = { postBlocked: postBlocked, itemFor: itemFor, COMMAND_MOST: COMMAND_MOST };

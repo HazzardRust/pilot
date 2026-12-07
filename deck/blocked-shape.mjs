@@ -6,6 +6,7 @@
  */
 
 import { CLOSED_WITH, KIND_QUESTION, KIND_WALKTHROUGH, authorKind, isOpen, lastSaid, messagesOf } from './items.mjs';
+import { COMMAND_MOST } from '../hooks/lib/blocked.js';
 
 const CHECKED = new Set([KIND_QUESTION, KIND_WALKTHROUGH]);
 const GAP = 'a blocked step is a blocking item: post it with blocking: true';
@@ -37,8 +38,7 @@ export const CHECK_ONLY = Object.freeze([
   only('npx\\s+@action-validator\\/cli'),
 ]);
 
-/** The hook's cut of a `Command:` line (`hooks/lib/blocked.js`'s `COMMAND_MOST`), and of a title: one this long may hide an owed tail. */
-const COMMAND_MOST = 600;
+/** The hook's cut of a title: one this long may hide an owed tail, as may a `Command:` line at its `COMMAND_MOST`. */
 const TITLE_MOST = 80;
 /** A whole-word redirection that only merges or discards output, replaced by a space so no words join. */
 const HARMLESS_REDIRECT = /(^|\s)\d?>(&\d|\s*\/dev\/null)(?=\s|$)/g;
