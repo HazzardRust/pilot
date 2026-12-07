@@ -16,8 +16,8 @@ export const SKIP_IT = 'Skip it';
 
 export const isBlockedTitle = (title) => typeof title === 'string' && title.startsWith('Blocked:');
 
-/** A positional argument: never a flag (`-`) and never an argument file (`@`). */
-const ARG = '[^\\s@-]\\S*';
+/** A positional argument: never a flag (`-`), an argument file (`@`), or a boolean a flag takes (tsc's `--noEmit false`). */
+const ARG = '(?!(?:true|false)(?:\\s|$))[^\\s@-]\\S*';
 /** A flag that takes a value, as `--flag=value` or `--flag value`. */
 const valued = (names) => `(?:${names})(?:=\\S+|\\s+${ARG})`;
 /** `head` followed only by positional arguments and the read-only `flags` it names; any other flag fails the family. */
@@ -53,9 +53,9 @@ const TITLE_MOST = 80;
 const HARMLESS_REDIRECT = /(^|\s)\d?>(&\d|\s*\/dev\/null)(?=\s|$)/g;
 /**
  * What may write or run anything inside a segment, or hide a flag from the allowlists: any other redirect, a
- * substitution, a group, a quote or escape, or a control character.
+ * substitution or expansion (`$IFS` splits one word into a flag), a glob, a group, a quote or escape, or a control character.
  */
-const UNCHECKABLE = /['"\\<>`(){}\x00-\x08\x0b-\x1f\x7f\x85\p{Zl}\p{Zp}]|\$\(/u;
+const UNCHECKABLE = /['"\\<>`$*?[(){}\x00-\x08\x0b-\x1f\x7f\x85\p{Zl}\p{Zp}]/u;
 
 /** Whether skipping `command` leaves nothing owed: every segment split on `&&`, `||`, `;`, `|`, `&` or a newline is check-only. */
 export function skipLeavesNothing(command) {

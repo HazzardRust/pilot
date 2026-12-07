@@ -105,6 +105,13 @@ test('a command that may write or run anything is a debt step', () => {
     ['node --test --test-reporter=./r.mjs', false],
     ['node --test --cpu-prof', false],
     ['npm test --prefix ../x', false],
+    // The third review's: an expansion that splits one word into a flag, a glob, and tsc's boolean value.
+    ['npx eslint .$IFS-ofoo', false],
+    ['git diff HEAD$IFS--output=x', false],
+    ['rg x$IFS--pre=sh', false],
+    ['npx eslint *', false],
+    ['npx tsc --noEmit false', false],
+    ['npx tsc --noEmit false x.ts', false],
     ['git -C x log --oneline -5', true],
     ['git diff --stat origin/feat/x...HEAD', true],
     ['git log -n 3 --format=%h', true],
