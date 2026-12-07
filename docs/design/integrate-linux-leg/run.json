@@ -9,20 +9,31 @@
   "slices": [
     {
       "slice": "S1",
-      "state": "failed gate: merged red: 5998 pass, 1 fail; failing: the repository's glossary is clean (inherited from base, glossary.test.mjs:63 119 !== 115); bdebb28 pushed, not integrated",
+      "state": "integrated",
       "branch": "slice/integrate-linux-leg-s1",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-integrate-linux-leg-s1"
     },
     {
       "slice": "S2",
-      "state": "planned",
+      "state": "pushed de2b2cd",
       "after": [
         "S1"
-      ]
+      ],
+      "branch": "slice/integrate-linux-leg-s2",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-integrate-linux-leg-s2"
+    },
+    {
+      "slice": "S3",
+      "state": "pushed 1a44686",
+      "after": [
+        "S1"
+      ],
+      "branch": "slice/integrate-linux-leg-s3",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-integrate-linux-leg-s3"
     }
   ],
-  "next": "S1 at bdebb28 approved, integrate refused only on the base's glossary pin (119 !== 115). Waiting on the user: question posted on this ticket (fix the pin on feat/handoff-trace). On Fix: fix brief on feat/handoff-trace, merge it into feat/integrate-linux-leg, re-run pilot integrate S1, pilot checks --wait. Then drift merge of origin/hazzardrust-pilot, replan, S2 (handle skipped-only gate check).",
-  "updatedAt": "2026-12-07T06:21:15.340Z",
+  "next": "S3 integrate running; then pilot integrate S2 (de2b2cd, approved x2, trailers sent). Then pilot integrate --trial, post gate2 (short path): Verdict per slice, Gate line; list: CI skipped on this branch (draft PR based on feat/handoff-trace), S3 added, S2 assumed full wait non-blocking (S11 lint), B4 median 24.0 vs 23.0, glossary fixes on this branch.",
+  "updatedAt": "2026-12-07T10:20:05.392Z",
   "friction": [
     {
       "agent": "architect",
@@ -68,6 +79,31 @@
       "agent": "implementer S1",
       "what": "Brief named e7b36f3 for the live read; it has only a skipped `gate` check (docs-only push)",
       "evidence": "used 5f3e98e instead"
+    },
+    {
+      "kind": "drain",
+      "what": "Three integrate runs of S1: base's glossary pin, then merged lint on handoff-trace's Slow read entry; each a full suite",
+      "size": 3
+    },
+    {
+      "agent": "implementer S3",
+      "what": "pilot test prints 'deferred: selection is 46839 characters of argv, over 24000' yet a green line",
+      "evidence": "slice gate 627 pass; same line in integrate's output"
+    },
+    {
+      "agent": "implementer S2",
+      "what": "pilot worktrees add exited 1 'found 2 new trees, not one' when two implementers were spawned at once; tree untagged",
+      "evidence": "S2 and S3 worktrees created in the same second"
+    },
+    {
+      "agent": "implementer S2",
+      "what": "Slice file's owned agents/pilot.md:431 no longer holds the short path after the drift merge; it is in skills/pilot-slices/SKILL.md:42",
+      "evidence": "861a346a"
+    },
+    {
+      "agent": "implementer S2",
+      "what": "Waits-table lint forces an edit to skills/pilot-ci/SKILL.md on any wait change; not in the slice's owned files",
+      "evidence": "S2 diff"
     }
   ],
   "trailers": {
@@ -83,6 +119,27 @@
         "Evidence: B5 test: \"a leg not yet registered waits, then ends none at its bound\" was red before (exit 2) and is green after: 2 reads, 1 sleep of 30 s, exit 5, `checks none at 5fef2ab on ubuntu-latest`",
         "Evidence: B6 test: gate2-checks \"a leg line is refused\" was red before (`checks green at 40d0534`) and is green after: `checksRefusal` returns `NOT posted`",
         "Evidence: B7 run: `node bin/pilot.mjs checks 5f3e98e --leg ubuntu-latest` printed `checks green at 5f3e98e on ubuntu-latest`, exit 0; without `--leg` `checks red at 5f3e98e: gate (macos-latest)`, exit 1"
+      ]
+    },
+    "S2": {
+      "at": "de2b2cd6",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: approve",
+        "Reviewed-by: pilot:security-reviewer: approve",
+        "Evidence: B1 test: `the per-integrate wait reads the leg` was red before the prose change and green after; the co-pilot's block after `integrated … at <sha7>` names `pilot checks <sha7> --wait --leg ubuntu-latest` and `failed gate: `",
+        "Evidence: B2 test: `agents/pilot-co-pilot.md names the full wait` was red before and green after; `pilot checks <tip> --wait 45` appears once, before the fundamentalist's spawn, with no `--leg`, in a block naming `failed gate: `",
+        "Evidence: B3 test: `the short path waits on the leg` was red before and green after; the short path's wait after `pilot integrate --dir` carries `--leg ubuntu-latest`",
+        "Evidence: B4 read: the notes.md gap script, run on this repository, prints medians per day: 2026-12-05 21.7, 2026-12-06 23.0, 2026-12-07 98.0 (today, still filling); pooled over 12-05..12-07 the same rule gives 24.0 (45 gaps), 1.0 off the recorded 23.0 because 12-07 has grown since the baseline"
+      ]
+    },
+    "S3": {
+      "at": "1a446862",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: approve",
+        "Evidence: B1 test: \"a skipped gate is the leg's answer\" red before (the leg read of [gate pass, rune-deck pass] ended none, polling) and green after; --wait --leg ubuntu-latest gives 'checks green at 5fef2ab on ubuntu-latest', the same exit code as the all-leg read of that host, 1 host read, 0 sleeps",
+        "Evidence: B2 test: \"a leg not yet registered waits, then ends none at its bound\" green before and after, unchanged (2 host reads, one 30000 ms sleep, exit 5)",
+        "Evidence: B3 test: \"a registered leg wins over a bare gate\" ([gate pass, gate (ubuntu-latest) fail]) gives 'checks red at 5fef2ab on ubuntu-latest: gate (ubuntu-latest)', exit 1; green before and after",
+        "Evidence: B4 run: node bin/pilot.mjs checks 057f8a8f --leg ubuntu-latest -> \"checks green at 057f8a8 on ubuntu-latest\" exit 0; node bin/pilot.mjs checks 057f8a8f -> \"checks green at 057f8a8\" exit 0"
       ]
     }
   },
@@ -104,6 +161,51 @@
       "exit": 1,
       "minutes": 11.07,
       "at": "2026-12-07T06:20:54.433Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/integrate-linux-leg",
+      "sha": "861a346a7a18d350c9b23a458c4afea6348a3452",
+      "scope": "full suite: selection is 45340 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 15.27,
+      "at": "2026-12-07T09:46:20.487Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/integrate-linux-leg",
+      "sha": "fe4a74658636ae6e893b019c486cbdc06e7c47de",
+      "scope": "full suite: selection is 45340 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 24.12,
+      "at": "2026-12-07T10:11:26.209Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/integrate-linux-leg-s3",
+      "sha": "b7148d1f2329d8f979d03d2c393c0c57a9bb58ab",
+      "scope": "selected 49 of 766 test files since b7148d1; deferred: selection is 46839 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 0.86,
+      "at": "2026-12-07T10:15:47.714Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/integrate-linux-leg-s2",
+      "sha": "89a616fed0f5ba568649f51547ec817bf0cb7fca",
+      "scope": "selected 70 of 766 test files since b7148d1",
+      "exit": 0,
+      "minutes": 0.89,
+      "at": "2026-12-07T10:17:37.726Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/integrate-linux-leg-s2",
+      "sha": "de2b2cd6b5bec8acd011ba3d63894b3022b1f620",
+      "scope": "selected 70 of 766 test files since b7148d1",
+      "exit": 0,
+      "minutes": 1.26,
+      "at": "2026-12-07T10:19:11.559Z"
     }
   ]
 }
