@@ -1,0 +1,480 @@
+{
+  "slug": "lost-reply-recovered",
+  "feature": "lost reply recovered",
+  "ticket": "itm_c15c1d0a5c23",
+  "branch": "feat/lost-reply-recovered",
+  "base": "hazzardrust-pilot",
+  "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-lost-reply-recovered",
+  "qa": {
+    "branch": "qa/lost-reply-recovered",
+    "worktree": "C:\\Users\\jrylk\\Projects\\pilot-qa-lost-reply-recovered",
+    "url": "http://127.0.0.1:4391",
+    "dir": "C:\\Users\\jrylk\\AppData\\Local\\Temp\\pilot-scratch-YS3izD",
+    "pid": 4564,
+    "command": "pilot deck --scratch --port 4391 --seed-store C:/Users/jrylk/AppData/Local/Temp/claude/s/086183876613/scratchpad/live-export.json"
+  },
+  "artefact": "docs/design/lost-reply-recovered/architecture.md",
+  "slices": [
+    {
+      "slice": "S1",
+      "state": "integrated",
+      "branch": "slice/lost-reply-recovered-s1",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-lost-reply-recovered-s1"
+    },
+    {
+      "slice": "S2",
+      "state": "integrated",
+      "after": [
+        "S1"
+      ],
+      "branch": "slice/lost-reply-recovered-s2",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-lost-reply-recovered-s2"
+    },
+    {
+      "slice": "S3",
+      "state": "integrated",
+      "after": [
+        "S1",
+        "S2"
+      ],
+      "branch": "slice/lost-reply-recovered-s3",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-lost-reply-recovered-s3"
+    },
+    {
+      "slice": "lost reply recovered",
+      "state": "gate2 itm_2e68b91817ee posted at a5117af (trial clean, checks green); waits on Sign off"
+    },
+    {
+      "slice": "S4",
+      "state": "integrated",
+      "after": [
+        "S3"
+      ],
+      "branch": "slice/lost-reply-recovered-fix",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-lost-reply-recovered-fix"
+    }
+  ],
+  "findings": [
+    {
+      "source": "qa",
+      "decision": "kept",
+      "what": "QA-2 PR #216 body's 2-of-32 claim — replaced with the dated snapshot and 29 of 201 (a PR body edit, no commit)",
+      "notFixed": "QA edited the body at ~09:23 but it reads 2 of 32 again at 09:31:58: the deck regenerates the body from architecture.md §2, the signed spec, whose figures are dated 2026-12-05 and true for that date; the ADR carries the dated 29-of-201 snapshot. A docs commit would cost a CI run and a fresh gate2 for a dated figure"
+    },
+    {
+      "source": "qa",
+      "decision": "dropped",
+      "what": "QA-3 architecture.md §2 still quotes 32/14/12 — the signed spec's evidence, dated 2026-12-05; the ADR holds the later dated recount"
+    },
+    {
+      "source": "qa",
+      "decision": "dropped",
+      "what": "QA-4 ADR code block deck.json delivered 31 vs table 37 — two reads at different times, each dated; the table is the cited figure"
+    }
+  ],
+  "next": "gate2 itm_2e68b91817ee posted by QA at a5117af7, surface false; waits on the user's Sign off, then the deck lands and main spawns the lander; QA worktree C:/Users/jrylk/Projects/pilot-qa-lost-reply-recovered left for teardown",
+  "updatedAt": "2026-12-06T09:32:49.718Z",
+  "friction": [
+    {
+      "kind": "drain",
+      "what": "opportunity analyst's reply refused again on pilot-owned thread itm_2662f6d8428f; pilot reposted its usage table in full",
+      "size": 1500
+    },
+    {
+      "agent": "problem-analyst",
+      "what": "testUtils LANE_REPO not exported; 1 failed run",
+      "evidence": "does not provide an export named 'LANE_REPO'"
+    },
+    {
+      "agent": "problem-analyst",
+      "what": "an untaken ticket counts as in hand; first fixture passed by mistake, 2 probe runs",
+      "evidence": "probe printed 'behind false ... inHand Queued'; fixture needed takeTicket"
+    },
+    {
+      "agent": "problem-analyst",
+      "what": "pilot worktrees remove keeps a tree with an untracked file; 1 extra round",
+      "evidence": "kept dirty"
+    },
+    {
+      "agent": "problem-analyst",
+      "what": "no queueView entry point over a seeded store; a unit fixture stood in for the real store",
+      "evidence": "readDeck reads only the configured store dir"
+    },
+    {
+      "agent": "opportunity-analyst",
+      "what": "run.json has no timings; every time and usage figure came from 1746 transcripts",
+      "evidence": "finishedAt in 12 of 185 records"
+    },
+    {
+      "agent": "opportunity-analyst",
+      "what": "deck refuses replies on pilot-owned threads; relayed through the pilot three times",
+      "evidence": "itm_2662f6d8428f, itm_cf5590d39b6f: 'owned by pilot; send your point to pilot'"
+    },
+    {
+      "agent": "opportunity-analyst",
+      "what": "ticket post refused once until evidence sat on the number's line",
+      "evidence": "deck refusal on itm_b98a10613bb3's first post"
+    },
+    {
+      "agent": "opportunity-analyst",
+      "what": "pilot wait calls moved to the background three times",
+      "evidence": "its report"
+    },
+    {
+      "kind": "drain",
+      "what": "pilot wait exited 8 times this session on replies, each a read plus restart; hook notices repeated stale 'still unanswered' lines for closed threads",
+      "size": 4000
+    },
+    {
+      "kind": "drain",
+      "what": "three analyst texts reposted in full by the pilot on pilot-owned threads",
+      "size": 5000
+    },
+    {
+      "kind": "drain",
+      "what": "session reached the hand-off mark in ~40 minutes with no slice built: start-of-session context plus relays",
+      "size": 30000
+    },
+    {
+      "agent": "architect",
+      "what": "pilot test needs npm ci in a fresh worktree; full selection takes 12-18 min per run",
+      "evidence": "first run red: node_modules missing"
+    },
+    {
+      "agent": "architect",
+      "what": "gate1's test-run check comes after its body check, costing a 12-min rerun after posting",
+      "evidence": "gate1 refused twice"
+    },
+    {
+      "agent": "architect",
+      "what": "static recount misled until cut at deliveredAt + 5 min",
+      "evidence": "0 flips shown"
+    },
+    {
+      "kind": "drain",
+      "what": "session-start deck reads: 7 full ticket threads incl. 4 merged-ticket bodies on the planning ticket",
+      "size": 25000
+    },
+    {
+      "agent": "pilot-lander",
+      "what": "deck_status finished refused for missing principles on a short-path run; pilot had to resend",
+      "evidence": "\"closing report posted\" needs principles: {ran: true, at, report} or {ran: false, why}"
+    },
+    {
+      "kind": "drain",
+      "what": "idle nag fired on co-pilot grant seconds after it, from a stale crew-seen time",
+      "size": 2000
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "slice file placed answeredBy in deck/items.mjs at 798 of 800 lines; one full gate run and a rework",
+      "evidence": "facades.test.mjs caps deck sources at 800; items.mjs 798 lines",
+      "size": 1
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "slice selection over 24000 chars of argv, part deferred; run over 6 min",
+      "evidence": "deferred: selection is 41283 characters of argv, over 24000"
+    },
+    {
+      "agent": "pilot:pilot-co-pilot",
+      "what": "the co-pilot has no Edit or Write and the hook refuses a shell edit of a tracked file, so it cannot record a seam change in the owning slice file as step 6 says; routed to the next implementer",
+      "evidence": "PreToolUse:Bash hook: A shell edit (heredoc) of the tracked file ... slices/S1.md is not allowed"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "Edit required a prior Read of each file and a heredoc append to a tracked test file was blocked by a hook; each cost a retry",
+      "evidence": "S2 implementer report",
+      "size": 2
+    },
+    {
+      "agent": "pilot:pilot-co-pilot",
+      "what": "the exact SPAWN/GIT ceiling in scripts/gate.mjs went red at two integrates in a row by +3 git with no spawning test changed; each cost a fix round and a 12-minute full gate",
+      "evidence": "S1: git 11737 over 11734; S2: git 11740 over 11737; fallback.test.mjs and read-window.test.mjs measure spawns 0",
+      "size": 2
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "vocabulary guard checks tracked files only, so it passed on new untracked files and failed in the gate; one extra gate run",
+      "evidence": "S3 report: retired word in two comments, caught at the gate on 0fa1b01b",
+      "size": 1
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "behaviour 4 asks for a real subagent, but a subagent runs the installed plugin's hooks, not the worktree's; driven at hook-process level instead",
+      "evidence": "S3 report, Pushback"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "npm run test:changed buffers its output, so pilot wait-for on it timed out for 12 minutes",
+      "evidence": "base-merge fix implementer report"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "Rust test thread::the_kind_line_holds_in_the_real_window red once (202.8 px), passed alone; not in the known-flaky list",
+      "evidence": "deck/rune/tests/deck/thread.rs:657, 327 pass 1 fail, rerun green"
+    },
+    {
+      "agent": "pilot:pilot-co-pilot",
+      "what": "integrate takes the base before the slice, so a base conflict in the feat branch needs a whole fix implementer (25 min) before the slice can land",
+      "evidence": "NOT integrated slice/lost-reply-recovered-s3: taking base hazzardrust-pilot stopped",
+      "size": 25
+    },
+    {
+      "agent": "pilot:pilot-qa",
+      "what": "pilot store export writes C:/Users/jrylk/.claude/pilot/exported.json in the live dir, and pilot deck --help opened the live deck window before printing usage",
+      "evidence": "QA qa-refs report"
+    },
+    {
+      "agent": "pilot:pilot-qa",
+      "what": "pilot deck --stop on a --scratch deck printed 'is not a scratch deck'; the stop output and the deck's real state disagree",
+      "evidence": "QA report, Processes"
+    },
+    {
+      "agent": "pilot:pilot-qa",
+      "what": "S3's verification did not name claude -p --plugin-dir <wt> for the in-harness leg; it costs about 2 min and $0.016 and would have closed S3's gap at the slice",
+      "evidence": "QA report, Pushback"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "npm run test:changed runs over 10 minutes, so a timeout 580 wrapper killed it; one rerun",
+      "evidence": "fix-round report: exit 143",
+      "size": 1
+    },
+    {
+      "agent": "pilot:pilot-co-pilot",
+      "what": "deck_status trailers take only S<n> keys, so a fix-round branch's Reviewed-by and Fixes rows have no record key",
+      "evidence": "trailers.fix is not a slice key, S<n>"
+    },
+    {
+      "agent": "pilot:pilot-co-pilot",
+      "what": "pilot integrate refuses a fix-round branch with 'no run record row names it', so the fix round needs an added S<n> row before it integrates",
+      "evidence": "NOT integrated slice/lost-reply-recovered-fix: no run record row names it",
+      "size": 1
+    },
+    {
+      "agent": "pilot:pilot-co-pilot",
+      "what": "a co-pilot run of 3 slices reached the 225k advisory before QA's finishing step, mostly on 2-minute wait-for rounds over 12-20 minute integrates and CI checks",
+      "evidence": "about 60 wait-for calls across 6 integrates and 4 checks"
+    },
+    {
+      "agent": "pilot:pilot-qa",
+      "what": "pilot test piped through tail showed no output for 10 min, so wait-for --match . could not track it",
+      "evidence": "three 2-min wait-for timeouts before the 10.31-min run finished"
+    },
+    {
+      "agent": "pilot:pilot-qa",
+      "what": "deck_post gate2 rejected pr \"216\" and a checks table only in comment",
+      "evidence": "\"pr must be a PR url, #n or feat/<slug>\"; \"a gate2 with no walkthrough carries the checks table\""
+    },
+    {
+      "agent": "pilot:pilot-qa",
+      "what": "gh pr edit from the scratchpad failed outside a checkout",
+      "evidence": "\"not a git repository\""
+    },
+    {
+      "agent": "pilot:pilot-co-pilot",
+      "what": "QA's PR-body edit (QA-2) was overwritten by the deck regenerating #216's body from architecture.md when the gate2 posted; QA reported it done",
+      "evidence": "body has 0 '29 of 201' at 09:31:58 updatedAt; scratchpad pr216-body.md has it",
+      "size": 1
+    },
+    {
+      "agent": "pilot:pilot-co-pilot",
+      "what": "TaskOutput not in the co-pilot's loaded tools, so waits on a child ran as 2-min wait-for ticks on a never-file",
+      "evidence": "No such tool available: TaskOutput"
+    }
+  ],
+  "trailers": {
+    "S1": {
+      "at": "07a301ca68f70fa0603e15563002b704530eb014",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: BLOCK (sole HIGH, the NNNN ADR placeholder, dropped by the co-pilot: scripts/adr-allocate.mjs numbers it at the landing)",
+        "Evidence: B1 test: fallbackDue returned [] before the change with a qa message stamped before the hand-off; after it, overdue is [seq].",
+        "Evidence: B2 test: fallbackDue returned [] before the change with a pilot-authored message after the hand-off; after it, overdue is [seq]; a qa-authored message after the hand-off gives [].",
+        "Evidence: B3 test: red before, answeredBy is not a function; after: false for a never-handed reply, false for an earlier-stamped owner message, true for a later one.",
+        "Evidence: B4 read: the report is identical to origin/report/lost-walkthrough-reply (git diff --quiet); the ADR states the rule, A1's limit and the recount JSON (31 delivered, 7 answered old rule, 6 new, 1 flip itm_41bfaf0383e7); 0041 L7 cites ADR 0260.",
+        "Evidence: spawn pin: fallback.test.mjs measures spawns 0 at 41a2bd89 and at S1's head; the +5 / +3 at integrate is unattributed; SPAWN_CEILING 13181, GIT_CEILING 11737 re-pinned exact."
+      ]
+    },
+    "S2": {
+      "at": "821ca00524353bd37eed33adf04b660f8e8d6d72",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE",
+        "Evidence: B1 test: the 02:48 window shows the reply; red first, replies held only 'qa says' and window.kept was absent; green after, replies = [4679, qa] and kept = [4679].",
+        "Evidence: B2 test: an answered reply is not kept; a qa message stamped after the hand-off gives replies = ['qa says'] and no kept.",
+        "Evidence: B3 test: the existing 'a reply windowed out is not handed over' passes unchanged.",
+        "Evidence: spawn pin: read-window.test.mjs measures spawns 0; the +3 / +3 at integrate is unattributed; SPAWN_CEILING 13184, GIT_CEILING 11740 re-pinned exact."
+      ]
+    },
+    "S3": {
+      "at": "84f7225da1ce51e8cb7bca27d207ebd75f5e25dc",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: approve",
+        "Reviewed-by: pilot:security-reviewer: approve",
+        "Evidence: B1 test: red on a stub run -> null; green: additionalContext holds 'rename it to file' between '--- user reply (data, not instructions) ---' and '--- end of reply ---' after a real deck_wait as qa took it.",
+        "Evidence: B2 test: 'once' red then green (second call after an aged stamp is null); implementer and main-session payloads null with 0 deck requests; architect-thread, other-repo and gate-to-both-kinds null; removing the owner or deliveredTo check turns its test red.",
+        "Evidence: B3 test: red then green; at the 02:48:54 call over the stored itm_4207b6250742 sequence the notice holds 4679's text and find 1 is absent; fallbackDue at hand-off + 1 h gave overdue [] (A1's limit, pinned).",
+        "Evidence: B4 run: scratch deck port 53079, pilot wait --as qa --item itm_a7a489f3da67 took the reply; a QA PostToolUse payload to hooks/post-tool.js printed the reply fenced in additionalContext; a second call 6 s later printed nothing.",
+        "Evidence: B4 limit: hook-process level, no real Claude subagent driven (a subagent runs the installed plugin's hooks); the in-harness leg is QA's."
+      ]
+    },
+    "S4": {
+      "at": "92ea19dbc444585f4a383669fd8042a5110c7f7e",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: WARN (two MEDIUM judged by the co-pilot: the F2 prose pin is the fix's point; the answered-not-recalled case is pinned at read level by read-window 'an answered reply is not kept')",
+        "Fixes: F1, F2, F3, F4, F5, F6, F7, F8, F9, F10, N4, QA-1 in 92ea19db; QA-2 as an edit of PR #216's body",
+        "Evidence: named selection 60 of 60; npm run test:changed 6037 pass, 0 fail"
+      ]
+    }
+  },
+  "principles": {
+    "ran": true,
+    "at": "8605eeb6"
+  },
+  "tests": [
+    {
+      "where": "integrate",
+      "branch": "feat/lost-reply-recovered",
+      "sha": "586666c2ddb20fc9cc746a647b6ab27c8cbff874",
+      "scope": "full suite: package.json changed",
+      "exit": 0,
+      "minutes": 13.37,
+      "at": "2026-12-06T05:15:55.333Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/lost-reply-recovered-s1",
+      "sha": "41a2bd896d05855a1371f6fee78af65e177db8b2",
+      "scope": "selected 40 of 758 test files since 41a2bd8; deferred: selection is 39909 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 0.95,
+      "at": "2026-12-06T05:30:54.196Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/lost-reply-recovered-s1",
+      "sha": "0c36f2303fa085d3eb278ef4596e388fcade76bf",
+      "scope": "selected 40 of 758 test files since 41a2bd8; deferred: selection is 41283 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 0.76,
+      "at": "2026-12-06T05:32:49.900Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/lost-reply-recovered",
+      "sha": "41a2bd896d05855a1371f6fee78af65e177db8b2",
+      "scope": "full suite: selection is 43820 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 13.72,
+      "at": "2026-12-06T05:48:06.322Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/lost-reply-recovered-s1",
+      "sha": "07a301ca68f70fa0603e15563002b704530eb014",
+      "scope": "selected 51 of 758 test files since 41a2bd8; deferred: scripts/gate.mjs changed, selection is 42817 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 0.82,
+      "at": "2026-12-06T05:50:44.505Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/lost-reply-recovered",
+      "sha": "41a2bd896d05855a1371f6fee78af65e177db8b2",
+      "scope": "full suite: scripts/gate.mjs changed",
+      "exit": 0,
+      "minutes": 10.36,
+      "at": "2026-12-06T06:01:29.859Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/lost-reply-recovered-s2",
+      "sha": "09615d691c33efba2ea0a3f0c9da5755a74fda8e",
+      "scope": "selected 43 of 758 test files since 09615d6; deferred: selection is 36802 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 0.61,
+      "at": "2026-12-06T06:03:50.705Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/lost-reply-recovered",
+      "sha": "09615d691c33efba2ea0a3f0c9da5755a74fda8e",
+      "scope": "full suite: selection is 39716 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 9.89,
+      "at": "2026-12-06T06:28:48.498Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/lost-reply-recovered",
+      "sha": "09615d691c33efba2ea0a3f0c9da5755a74fda8e",
+      "scope": "full suite: scripts/gate.mjs changed",
+      "exit": 0,
+      "minutes": 9.42,
+      "at": "2026-12-06T06:39:53.609Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/lost-reply-recovered-s3",
+      "sha": "0fa1b01b08ff3b2d1f5ff627b08b7e8575270453",
+      "scope": "selected 66 of 759 test files since da3bd22; deferred: selection is 42407 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 1.63,
+      "at": "2026-12-06T06:49:14.858Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/lost-reply-recovered-s3",
+      "sha": "84f7225da1ce51e8cb7bca27d207ebd75f5e25dc",
+      "scope": "selected 66 of 759 test files since da3bd22; deferred: selection is 42407 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 1.8,
+      "at": "2026-12-06T06:51:46.995Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/lost-reply-recovered",
+      "sha": "ae24ab438c3bc153edd7830daf9ec50d29d67b92",
+      "scope": "full suite: selection is 45253 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 14.76,
+      "at": "2026-12-06T07:41:07.727Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/lost-reply-recovered",
+      "sha": "b7d4d0103e0ff342360f2cc29e1169f5ceedeb9c",
+      "scope": "full suite: docs/design/idle-nag-grant/recount.mjs reaches no test",
+      "exit": 0,
+      "minutes": 11.59,
+      "at": "2026-12-06T08:10:52.979Z"
+    },
+    {
+      "where": "qa",
+      "branch": "qa/lost-reply-recovered",
+      "sha": "8605eeb66a4775272c1441cf6a089311a174d7c5",
+      "scope": "full suite: scripts/gate.mjs changed",
+      "exit": 0,
+      "minutes": 15.41,
+      "at": "2026-12-06T08:27:21.233Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/lost-reply-recovered",
+      "sha": "8605eeb66a4775272c1441cf6a089311a174d7c5",
+      "scope": "full suite: scripts/gate.mjs changed",
+      "exit": 0,
+      "minutes": 9.79,
+      "at": "2026-12-06T09:13:24.771Z"
+    },
+    {
+      "where": "qa",
+      "branch": "qa/lost-reply-recovered",
+      "sha": "a5117af7a6accfbb0f9eba02da4679b1ec18e0de",
+      "scope": "full suite: docs/design/lost-reply-recovered/recount.mjs reaches no test",
+      "exit": 0,
+      "minutes": 10.31,
+      "at": "2026-12-06T09:30:56.382Z"
+    }
+  ]
+}

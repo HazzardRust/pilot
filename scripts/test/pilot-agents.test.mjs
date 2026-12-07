@@ -22,6 +22,7 @@ import { fileURLToPath } from 'node:url';
 import { checkReferences, pluginRootPaths } from '../check-references.mjs';
 import { TEACH_ME } from '../../deck/items.mjs';
 import { sectionOf, flat, frontmatterOf as leadingFrontmatter, bodyOf } from './lib/area-file.mjs';
+import { pilotProse, sectionOf as pilotSection } from './lib/pilot-prose.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 
@@ -50,7 +51,6 @@ const TOOLBOX = [
   'docs-lookup',
   'go-reviewer',
   'pilot-evidence-runner',
-  'pilot-fact-sheet',
   'python-reviewer',
   'react-build-resolver',
   'react-reviewer',
@@ -81,7 +81,7 @@ const DECK_TOOLS = [
 const MODEL_RANK = ['haiku', 'sonnet', 'opus', 'fable'];
 
 /** Normalised to LF: git checks these out with CRLF on Windows, and the assertions are about content. */
-const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8').replace(/\r\n/g, '\n');
+const read = (rel) => (rel === 'agents/pilot.md' ? pilotProse() : fs.readFileSync(path.join(ROOT, rel), 'utf8')).replace(/\r\n/g, '\n');
 
 const agentSource = (name) => read(`agents/${name}.md`);
 
@@ -98,7 +98,7 @@ const fieldOf = (source, key) => {
 
 /** The defaults the Models table in the pilot's definition budgets for each role. */
 function modelDefaults() {
-  const skill = read('agents/pilot.md');
+  const skill = pilotProse();
   const defaults = new Map();
   for (const line of skill.split('\n')) {
     // The first word of the Default cell is the default: `Opus; Sonnet on a precise slice` budgets Opus.
@@ -286,8 +286,8 @@ test('problem-analysis bounds the return to Specify and ends a no-cause concern 
   assert.match(end, /A concern whose cause is confirmed gets none, and it is never a first step/, 'never routine');
   assert.match(end, /post no ticket/, 'the analyst posts no ticket');
   assert.match(read('agents/pilot-problem-analyst.md').replace(/\s+/g, ' '), /`no cause:` with .*strategies table/);
-  const pilotText = /## A problem goes to the analyst\n([\s\S]*?)(?=\n## )/.exec(read('agents/pilot.md'))?.[1].replace(/\s+/g, ' ');
-  assert.match(pilotText ?? '', /strategies table goes to the user as ticket proposals .* a row at a time in ranked order/, 'pilot.md offers the strategies a row at a time');
+  const pilotText = pilotSection('## A problem goes to the analyst').replace(/\s+/g, ' ');
+  assert.match(pilotText,/strategies table goes to the user as ticket proposals .* a row at a time in ranked order/, 'pilot.md offers the strategies a row at a time');
 });
 
 /**
@@ -358,7 +358,7 @@ test('nothing the crew loads reaches for a user dialog instead of the deck', () 
 
 test('no pilot prose posts a gate as a signoff item', () => {
   // lint: forbidden pattern (thread-kinds S5)
-  assert.doesNotMatch(read('agents/pilot.md').replace(/\s+/g, ' '), /kind `signoff` with/, 'no gate is a signoff item');
+  assert.doesNotMatch(pilotProse().replace(/\s+/g, ' '), /kind `signoff` with/, 'no gate is a signoff item');
 });
 
 test('no swept file says a gate is "the user saying"', () => {
@@ -395,14 +395,14 @@ test('no agent or skill file sends gate: "1" or gate: "2"', () => {
 });
 
 test('the pilot\'s artefact section no longer mirrors delivers', () => {
-  const artefact = /### The artefact is the state\n([\s\S]*?)(?=\n### |$)/.exec(read('agents/pilot.md'));
+  const artefact = /### The artefact is the state\n([\s\S]*?)(?=\n### |$)/.exec(pilotProse());
   // lint: the section exists, and a forbidden field is absent (slice-graph A2)
   assert.ok(artefact, 'agents/pilot.md must carry its artefact section');
   assert.doesNotMatch(artefact[1], /`delivers`/, 'slice-graph A2: the pilot no longer mirrors delivers');
 });
 
 test('the loop files keep their headings and carry no retired step', () => {
-  const skill = read('agents/pilot.md');
+  const skill = pilotProse();
   const fundamentalist = agentSource('pilot-fundamentalist');
   const qa = agentSource('pilot-qa');
   const implementer = agentSource('pilot-implementer');
@@ -410,8 +410,8 @@ test('the loop files keep their headings and carry no retired step', () => {
   // lint: heading exists
   assert.match(skill, /### 1\. Problem and spec, with the user/, 'step 1 builds the spec with the user');
   assert.match(fundamentalist, /## The subtraction pass/, 'subtraction is a pass of its own, before the principles');
-  assert.match(implementer, /## A fix brief/, 'the implementer is the fixer, given a fix brief');
   // lint: forbidden patterns
+  assert.doesNotMatch(implementer, /## A fix brief/, 'smaller-start-prompt S12: QA, not the implementer, fixes the kept findings');
   assert.doesNotMatch(skill, /QA per slice/i, 'QA is no longer a per-slice step');
   assert.doesNotMatch(skill, /gh pr ready/, 'the pilot runs no ready press of its own');
   assert.doesNotMatch(qa, /gh pr ready <n>/, 'the QA agent no longer flips a slice PR');
@@ -437,7 +437,7 @@ test('the implementer opens no PR', () => {
 
 test('no pilot prose reads the security verdict from a slice PR body', () => {
   // lint: forbidden pattern
-  assert.doesNotMatch(read('agents/pilot.md'), /slice PR body/i, 'the security verdict is read from the report, not a PR body');
+  assert.doesNotMatch(pilotProse(), /slice PR body/i, 'the security verdict is read from the report, not a PR body');
 });
 
 test('the fundamentalist carries no copy of the runner\'s mutation-safety rule', () => {
@@ -707,7 +707,7 @@ test('step 9 merges only onto the pilot branch; the default branch is the user\'
   // L15 and L23 (ADR 0083) replace it: the pilot lands on `pilot` and never merges the
   // default branch, so no standing rule is offered; the merge order is the closing report's.
   // gate2-lands L7 (ADR 0111): the deck lands on the Sign off press, so the pilot makes no merge.
-  const skill = read('agents/pilot.md');
+  const skill = pilotProse();
   const gate2Section = /### 9\. Gate 2 and ready\n([\s\S]*?)(?=\n## |$)/.exec(skill);
   assert.ok(gate2Section, 'step 9, "Gate 2 and ready", must exist');
   const text = gate2Section[1].replace(/\s+/g, ' ');
@@ -761,7 +761,7 @@ test('no pilot prompt or tool list names deck_launch or headless, and the explor
   for (const name of CREW) {
     assert.doesNotMatch(agentSource(name), /deck_launch|headless/i, `agents/${name}.md`);
   }
-  assert.doesNotMatch(read('agents/pilot.md'), /deck_launch|headless/i, 'agents/pilot.md');
+  assert.doesNotMatch(pilotProse(), /deck_launch|headless/i, 'agents/pilot.md');
   const explorer = agentSource('pilot-explorer');
   assert.match(fieldOf(explorer, 'tools'), /mcp__plugin_pilot_deck__deck_reply/, 'the explorer answers a question where it was asked');
   assert.doesNotMatch(fieldOf(explorer, 'tools'), /deck_(post|wait|resolve|read)/, 'and holds no thread');
@@ -865,7 +865,7 @@ test('the pilot hands a "Teach me" reply to the teacher, and a follow-up on that
 
 test('step 6 of the pilot workflow relays a "Teach me" reply to the teacher', () => {
   const step = /### 6\. Questions while the crew works, with the user\n([\s\S]*?)(?=\n## )/.exec(
-    read('agents/pilot.md'),
+    pilotProse(),
   );
   assert.ok(step, 'step 6 must exist');
   const text = step[1].replace(/\s+/g, ' ');
@@ -920,7 +920,7 @@ test('the pilot asks how deep to grill once per run, and recommends a depth from
   // API and irreversible data are exactly the decisions too expensive to re-open
   // once slices stand on them, so the recommendation reads the draft spec instead.
   const step = /### 1\. Problem and spec, with the user\n([\s\S]*?)(?=\n### )/.exec(
-    read('agents/pilot.md'),
+    pilotProse(),
   );
   assert.ok(step, 'step 1 must exist');
   const text = step[1].replace(/\s+/g, ' ');
@@ -942,16 +942,13 @@ test('vertical-execution.md defines Gate 1 and Gate 2 in one section, with no ex
 
 test('orchestration.md and agents/pilot.md name no exception to Gate 1', () => {
   const orchestration = read('rules/orchestration.md').replace(/\s+/g, ' ');
-  const pilot = read('agents/pilot.md');
-
   // lint: forbidden patterns
   assert.doesNotMatch(orchestration, /small ticket|except for/i, 'orchestration.md names no exception (spec 10)');
 
-  const step = /### 3\. Grilling, with the user\n([\s\S]*?)(?=\n## )/.exec(pilot);
-  assert.ok(step, 'step 3 must exist');
-  const gate1 = step[1].indexOf('**Gate 1**');
+  const step = pilotSection('### 3. Grilling, with the user');
+  const gate1 = step.indexOf('**Gate 1**');
   assert.ok(gate1 > -1, 'step 3 must still carry the Gate 1 paragraph');
-  assert.doesNotMatch(step[1].slice(gate1), /small ticket|stands in for it/i, 'agents/pilot.md names no exception');
+  assert.doesNotMatch(step.slice(gate1), /small ticket|stands in for it/i, 'agents/pilot.md names no exception');
 });
 
 test("the vendored `grilling` skill keeps its own adaptation and takes none of S13's (D25)", () => {
@@ -987,8 +984,8 @@ test('QA loads `diagnosing-bugs` on demand, not at spawn (independence L8)', () 
 // --- debug-workflow S1 (spec 1, 2; L6, L7, L11): the crew's bug path ---
 
 test('the implementer loads diagnosing-bugs on demand', () => {
-  // The implementer writes every fix, so it loads the bug path on a fix brief and on a
-  // `regression`; most slices fix no bug, so a preload would be paid and never read (L6).
+  // The implementer loads the bug path on a `regression`; most slices fix no bug, so a
+  // preload would be paid and never read (L6).
   const implementer = agentSource('pilot-implementer');
   // lint: the skills field does not preload it
   assert.doesNotMatch(fieldOf(implementer, 'skills'), /diagnosing-bugs/, 'L6: pilot-implementer preloads diagnosing-bugs');
@@ -1034,17 +1031,16 @@ test('no agent names full auto', () => {
 });
 
 test('the closing report is a report', () => {
-  const ending = /## Ending a run\n([\s\S]*?)$/.exec(read('agents/pilot.md'));
-  assert.ok(ending, 'agents/pilot.md must still carry "Ending a run"');
+  const ending = pilotSection('## Ending a run');
   // lint: the section exists, and a forbidden pattern is absent
-  assert.doesNotMatch(ending[1], /`walkthrough`/, 'the closing report is still a walkthrough item');
+  assert.doesNotMatch(ending, /`walkthrough`/, 'the closing report is still a walkthrough item');
 });
 
 // gate-no-stall S3 (spec 1, L6) made `pilot land` the only ready press; one-integration-line
 // (spec 3) removed it: the feature PR targets pilot and the landing merges it.
 test('step 9 runs no gh pr ready', () => {
   // lint: the step 9 heading exists, and the removed ready press is absent under it
-  const step9 = /\n### 9\. [\s\S]*?(?=\n## |\n### )/.exec(read('agents/pilot.md'));
+  const step9 = /\n### 9\. [\s\S]*?(?=\n## |\n### )/.exec(pilotProse());
   assert.ok(step9, 'agents/pilot.md must carry step 9');
   const text = step9[0].replace(/\s+/g, ' ');
   assert.doesNotMatch(text, /gh pr ready/, 'step 9 still tells the pilot to run the ready press');
@@ -1054,7 +1050,7 @@ test('step 9 runs no gh pr ready', () => {
 // clean-landing S10 (spec 7, L5, L10): the landing removes the run's worktrees, the feature's
 // included, so the close prunes nothing after the PR merges; it relays what the landing kept.
 test('the close no longer prunes after the PR merges', () => {
-  const ending = /## Ending a run\n([\s\S]*?)$/.exec(read('agents/pilot.md'));
+  const ending = /## Ending a run\n([\s\S]*?)$/.exec(pilotProse());
   assert.ok(ending, 'agents/pilot.md must still carry "Ending a run"');
   const text = ending[1].replace(/\s+/g, ' ');
   assert.doesNotMatch(text, /once the feature PR merges|`pilot worktrees prune`/i, 'the close still prunes worktrees itself');
@@ -1066,7 +1062,7 @@ test('the close no longer prunes after the PR merges', () => {
 // clear-waits-co-pilot S2 (spec 2, 4, 6; L8, L12, A1): the deck knows the co-pilot before it exists.
 test('pilot.md tells the deck before spawning a co-pilot and releases a paused one', () => {
   // lint: forbidden pattern
-  assert.doesNotMatch(read('agents/pilot.md'), /says whether the\s+sub-deck is starting/, 'the stale gate1 sentence paid for it');
+  assert.doesNotMatch(pilotProse(), /says whether the\s+sub-deck is starting/, 'the stale gate1 sentence paid for it');
 });
 
 // --- co-pilot-reports S1 (spec 1, 2, 4, 5; L1, L2, L5, A4): the crew reports to its spawner ---
@@ -1104,21 +1100,18 @@ test('every crew report carries a pushback row and no crew agent posts its own q
   assert.deepEqual(kinds, ['walkthrough'], 'spec 7: QA posts its walkthrough and nothing else, so its pushback goes to its addressee');
 });
 
-test('the fact sheet ships on Haiku with read-only tools', () => {
-  // cheaper-crew S1 (spec 1, L10): the implementer's first-read sweep on the cheapest model,
-  // with no Bash and no web, so a machine read never sits beside a fetch.
-  const source = read('agents/pilot-fact-sheet.md');
-  assert.equal(fieldOf(source, 'name'), 'pilot-fact-sheet');
-  assert.equal(fieldOf(source, 'model'), 'haiku');
-  const tools = fieldOf(source, 'tools').split(',').map((tool) => tool.trim()).sort();
-  assert.deepEqual(tools, ['Glob', 'Grep', 'Read'], 'Read, Grep and Glob only');
-});
-
-test("the co-pilot's list can reach the fact sheet", () => {
-  // cheaper-crew S1 (spec 5): an orchestrator's Agent(...) list binds every agent below it,
-  // the co-pilot's on yellow included, so a child missing from it is unreachable there. The
-  // pilot's list is "the pilot may spawn every agent its crew names".
-  assert.ok(spawnableTypes('pilot-co-pilot').includes('pilot:pilot-fact-sheet'), "the co-pilot's list names it");
+test('no agent names the fact sheet', () => {
+  // smaller-start-prompt S14 (spec 11, 12): the implementer reads its own slice's paths, so the
+  // fact-sheet helper is gone and no Agent(...) list, agent or skill still names it.
+  assert.equal(fs.existsSync(path.join(ROOT, 'agents', 'pilot-fact-sheet.md')), false, 'agents/pilot-fact-sheet.md is deleted');
+  for (const name of ['pilot', 'pilot-co-pilot']) {
+    assert.ok(!spawnableTypes(name).includes('pilot:pilot-fact-sheet'), `agents/${name}.md's Agent(...) list names it`);
+  }
+  const files = fs.readdirSync(path.join(ROOT, 'agents')).map((file) => `agents/${file}`)
+    .concat(fs.readdirSync(path.join(ROOT, 'skills'), { recursive: true }).map((file) => `skills/${file}`))
+    .filter((file) => file.endsWith('.md'));
+  const naming = files.filter((file) => /pilot-fact-sheet/.test(read(file)));
+  assert.deepEqual(naming, [], 'no agent or skill names pilot-fact-sheet');
 });
 
 /** cheaper-crew S2 (L3): the stacks the runner's table carries a column for, and its six checks. */
@@ -1185,7 +1178,7 @@ test('the runner names six checks per stack and runs nothing outside the table',
 // --- fundamentalist-evidence S3 (spec 1, 2; L2, L6, A1): `pilot evidence` measures Node coverage and
 // mutation at step 7, before the fundamentalist starts; the runner keeps the other four checks. ---
 
-test('the runner no longer runs Node coverage or mutation', () => {
+test('the runner measures Node coverage and mutation only through pilot evidence', () => {
   // lint: the two Node cells defer to `pilot evidence`; the other columns keep diff-cover
   const { rows } = runnerTable();
   for (const check of ['Diff coverage', 'Diff mutation']) {
@@ -1198,22 +1191,44 @@ test('the runner no longer runs Node coverage or mutation', () => {
   assert.doesNotMatch(agentSource('pilot-evidence-runner'), /@stryker-mutator|NODE_V8_COVERAGE|diff-coverage\.mjs/);
 });
 
-test('step 7 runs the evidence before the fundamentalist spawn', () => {
-  // lint: order (the run and its wait before the spawn) and the out path in the brief
-  const step7 = /### 7\. Feature-level[\s\S]*?(?=\n### 8\.)/.exec(agentSource('pilot'))[0].replace(/\s+/g, ' ');
-  const spawn = step7.indexOf('`pilot-fundamentalist`');
-  assert.ok(spawn > 0, 'step 7 spawns the fundamentalist');
-  for (const token of ['pilot evidence --dir', '--out', 'evidence: done']) {
-    const at = step7.indexOf(token);
-    assert.ok(at >= 0 && at < spawn, `step 7 names ${token} before the spawn`);
-  }
-  const brief = step7.slice(spawn);
-  assert.ok(brief.includes('<out>'), "the fundamentalist's brief names the out path");
-  assert.ok(brief.includes('evidence: not run'), 'and what it says when the run never finished');
+// --- smaller-start-prompt S11 (spec 8, 10, 11; L8, L9, L12): review and QA start at the last integrate ---
+
+const WAITS = /pilot checks [^ ]+ --wait|pilot evidence|wait-for/;
+
+test('review and QA follow the last integrate', () => {
+  // lint: order (both spawns at the last integrate) and forbidden patterns (a wait before them)
+  const flat = (text) => text.replace(/\s+/g, ' ');
+  const step7 = flat(pilotSection('### 7. Feature-level principles review and fix round, once, AFK'));
+  const step8 = flat(pilotSection("### 8. Feature QA and the user's procedure, AFK to start"));
+  assert.match(step7, /last slice is integrated[^.]*`pilot-fundamentalist`/, 'step 7 spawns the fundamentalist at the last integrate');
+  assert.match(step8, /`pilot-qa`[^.]*last slice is integrated/, 'step 8 spawns QA at the last integrate');
+  assert.doesNotMatch(step7, WAITS, 'step 7 waits on nothing');
+  assert.doesNotMatch(step8.slice(0, step8.indexOf('`pilot-qa`')), WAITS, 'nothing waits before QA');
+  const coPilot = agentSource('pilot-co-pilot').split(/\n(?=- )/).find((item) => /last `integrated/.test(item));
+  assert.ok(coPilot, 'the co-pilot names its last integrate');
+  for (const agent of ['`pilot-fundamentalist`', '`pilot-qa`']) assert.ok(coPilot.includes(agent), `it spawns ${agent} there`);
+  assert.doesNotMatch(coPilot, WAITS, 'with no wait between');
 });
 
-test('the fundamentalist reads coverage and mutation from the evidence file, the rest from its runner', () => {
-  // lint: the evidence file's two lines are read and quoted; the runner still runs the other four
+test('spawns are timed', () => {
+  // lint: the co-pilot sends an `agents` row on each spawn and on each return
+  const coPilot = agentSource('pilot-co-pilot').replace(/\s+/g, ' ');
+  assert.match(coPilot, /`deck_status` `agents` row[^.]*`start`[^.]*spawn/, 'a start row on spawn');
+  assert.match(coPilot, /`end`[^.]*(return|report)/, 'an end row on return');
+});
+
+test('one evidence path', () => {
+  // lint: forbidden pattern, an out path in step 7 or the fundamentalist; the runner spawn stays and runs the Node pair
+  const step7 = pilotSection('### 7. Feature-level principles review and fix round, once, AFK');
+  assert.doesNotMatch(step7, /<out>|evidence: not run/, "step 7's brief names no evidence file");
+  const fundamentalist = agentSource('pilot-fundamentalist');
+  assert.doesNotMatch(fundamentalist, /evidence file/, 'the fundamentalist reads no evidence file');
+  assert.match(fundamentalist, /Spawn `pilot:pilot-evidence-runner`/, 'the runner spawn stays');
+  assert.match(agentSource('pilot-evidence-runner'), /pilot evidence --dir "\$W"/, 'the runner runs the Node coverage and mutation');
+});
+
+test('the fundamentalist reads all six checks from its runner', () => {
+  // lint: the runner's coverage and mutation lines are read and quoted; it runs the other four too
   const evidence = agentSection('pilot-fundamentalist', 'The evidence pass[^\n]*');
   for (const line of ['`Diff coverage:`', '`Diff mutation:`', 'pilot:pilot-evidence-runner']) {
     assert.ok(evidence.includes(line), `the evidence pass names ${line}`);
@@ -1263,4 +1278,31 @@ test('the rule budgets the fundamentalist one child', () => {
   const rule = flat(read('rules/orchestration.md'));
   // lint: forbidden pattern
   assert.doesNotMatch(rule, /a fundamentalist none/);
+});
+
+// --- smaller-start-prompt S12 (spec 9, 11, 12; A7): QA makes the review's fixes ---
+
+test('no fix-round implementer', () => {
+  // lint: the kept findings go to QA as a `findings:` message; no implementer is spawned for them
+  const step7 = pilotSection('### 7. Feature-level principles review and fix round, once, AFK');
+  assert.doesNotMatch(step7, /`pilot-implementer`|fix brief/, 'step 7 spawns no implementer for the findings');
+  assert.match(step7, /`findings: <kept rows>`/, 'step 7 sends the kept findings to QA');
+  const coPilot = agentSource('pilot-co-pilot');
+  assert.doesNotMatch(coPilot, /fix brief/, 'the co-pilot writes no fix brief');
+  const send = coPilot.split(/\n(?=- )/).find((item) => item.includes('`findings: <kept rows>`'));
+  assert.ok(send, 'the co-pilot sends the kept findings');
+  assert.match(send, /`SendMessage`/, 'by SendMessage');
+  assert.match(send, /QA/, 'to QA');
+  const implementer = agentSource('pilot-implementer');
+  assert.doesNotMatch(implementer, /^## A fix brief/m, 'the implementer has no fix brief section');
+  assert.doesNotMatch(implementer, /fix brief/, 'nor any mention of one');
+});
+
+test('each QA fix is reviewed once', () => {
+  // lint: QA's fixes name one fresh reviewer per fix and the 150-line limit past which a slice is added (A7)
+  const fixes = flat(agentSection('pilot-qa', 'Fixes'));
+  assert.match(fixes, /one fresh-context reviewer per fix/, 'one fresh reviewer per fix');
+  assert.match(fixes, /150 changed lines or a third file/, 'the 150-line limit');
+  assert.match(fixes, /`findings: <kept rows>`/, 'the kept findings are fixed here');
+  assert.match(fixes, /`fixed <sha7>`/, 'and answered with the tip');
 });

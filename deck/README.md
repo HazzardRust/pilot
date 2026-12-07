@@ -50,6 +50,7 @@ each Claude session spawns. Read the modules in this order, then the rest as the
 | `host.mjs` | the host: reads `pilot.host` (unset is `github`) and hands back its **Host** adapter, or null at `none` (other-host spec 1-3) |
 | `idle.mjs` | the user's deck's idle rule: it exits after 10 minutes with no session, no landing and no request, reading the process table only when the other two hold (process-gc L2, ADR 0136) |
 | `items.mjs` | the item vocabulary: kinds, fields, open or closed, whose turn |
+| `items-answer.mjs` | `answeredBy`: whether a reply's owner kind answered it after the delivery |
 | `items-bounds.mjs` | the item vocabulary's bounds and field shapes: limits, the words the deck offers, `stepParts` |
 | `land-child.mjs` | a landing's land child: its land dir, its recorded pid, and whether that pid is still the deck's land |
 | `landing-replies.mjs` | the pilot's `Resolving` and `Land again` on a gate2 whose landing stopped on a conflict, and the check that the worktree land kept still holds |
@@ -83,6 +84,7 @@ each Claude session spawns. Read the modules in this order, then the rest as the
 | `run-env.mjs` | a pilot session's start: its settings and arguments (`runSettings`, `startArgs`) and environment (`runEnv`) |
 | `run-look.mjs` | the hand-off mod's look: one `Outcome` per op (`turn`, `cleared`) as a CLI the mod runs |
 | `run-prune.mjs` | `startRunPrune`: `pilot worktrees prune --run <slug> --stage planned\|abandoned` spawned on `deck_status` `finished` `planned` or `abandoned…`, its lines one note on the ticket (prune-worktrees spec 2, 4) |
+| `run-times.mjs` | the run record's times: `gateTimesOf` (the first Sign off and gate2 post, read off the deck's items), `agentTimes` (agent rows by agent and slice), `medianGate` (Gate 1 press to gate2 post) |
 | `rune-bin.mjs` | which Rune deck runs: the local build, else the pinned binary `pilot deck` downloads and verifies by sha256 |
 | `runs.mjs` | what a run is and whether its session is still there |
 | `schedule.mjs` | the co-pilot's scheduler: which slices of a run's record may start now, and from which tip |

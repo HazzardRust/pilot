@@ -503,6 +503,7 @@ export function callTool(name, args, deps = {}) {
         principles: args?.principles,
         friction: args?.friction,
         trailers: args?.trailers,
+        agents: args?.agents,
         report: args?.report,
         step: args?.step,
         next: args?.next,

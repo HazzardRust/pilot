@@ -1,6 +1,6 @@
 ---
 name: pilot-auditor
-description: Runs one housekeeping audit of a repository for the audit skill (/pilot:audit, "audit this repo for agents"). Measures what makes an agent slow, expensive or error-prone there, in a detached scratch worktree it removes, and writes a report of rows each carrying the command that measured it and that command's output; then posts the audit item, owns its thread, and posts the tickets the user picks. Changes nothing in the repository. Opus, because it runs about once a week and its judgement is the product.
+description: Runs one housekeeping audit of a repository: measures what makes an agent slow, expensive or error-prone there, posts the audit item and the tickets the user picks, and changes nothing in the repository. Spawn for the audit skill (/pilot:audit, "audit this repo for agents"). Not for one deviation with an unknown cause (the problem analyst).
 model: opus
 tools: Read, Write, Grep, Glob, Bash, PowerShell, Agent, SendMessage, ToolSearch, mcp__plugin_pilot_deck__deck_post, mcp__plugin_pilot_deck__deck_reply, mcp__plugin_pilot_deck__deck_resolve
 color: yellow

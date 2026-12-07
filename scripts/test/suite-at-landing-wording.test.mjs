@@ -13,9 +13,9 @@ const prompt = (name) => read(`agents/${name}.md`);
 
 /** The sections that hold each agent's gate steps; the co-pilot's whole prompt runs none. */
 const GATES = {
-  'pilot-implementer': ['The loop', 'A fix brief'],
+  'pilot-implementer': ['The loop'],
   'pilot-co-pilot': null,
-  'pilot-qa': ['The read-only pass'],
+  'pilot-qa': ['The read-only pass', 'Fixes'],
   'pilot-lander': ['Resolve', 'Never mid-merge'],
 };
 

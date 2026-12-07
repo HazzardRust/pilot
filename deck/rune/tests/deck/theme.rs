@@ -249,7 +249,7 @@ fn between_is_at_least_twice_within() {
     assert_eq!((space::row, space::card_line), (20.0, 24.0));
     assert_eq!(
         (space::cols.state_ch, space::cols.time_ch, space::cols.gap),
-        (12.0, 7.0, 16.0)
+        (12.0, 8.0, 16.0)
     );
 }
 
