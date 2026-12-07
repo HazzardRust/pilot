@@ -21,23 +21,34 @@
     },
     {
       "slice": "S3 growth-ratio scan tests",
-      "state": "pushed aefb921 (L5 floor assumed, itm_1734101e4199, closed by the deck's timer)",
+      "state": "integrated",
       "branch": "slice/pins-remeasured-s3",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-pins-remeasured-s3"
     },
     {
       "slice": "S4 spawn attribution + 5-run drift + ceilings",
-      "state": "planned",
+      "state": "pushed 28fa427; ceilings measured on 01cd9dfa, before base moved to 4b5b83b8: re-measure owed on the merged tip",
       "after": [
         "S2 lane deadline 4.5 s on slow deck",
         "S3 growth-ratio scan tests"
-      ]
+      ],
+      "branch": "slice/pins-remeasured-s4",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-pins-remeasured-s4"
     },
     {
       "slice": "S5 200 ms probe table on growth (added)",
-      "state": "planned (added: 200 ms appendRefusal probe flaked 1/50 at 4 loops/core)",
+      "state": "pushed e0e20b8 (added); NOT integrated: base merge conflicts in GLOSSARY-LOG.md",
       "after": [
         "S3 growth-ratio scan tests"
+      ],
+      "branch": "slice/pins-remeasured-s5",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-pins-remeasured-s5"
+    },
+    {
+      "slice": "S6 base 4b5b83b8 merged, glossary pin 119 (added)",
+      "state": "on feat at 59d2f2f8 (merge b1ad9b39 + pin fix); base check: in",
+      "after": [
+        "S1 glossary terms back, pin 117"
       ]
     }
   ],
@@ -45,33 +56,29 @@
     {
       "source": "reviewer",
       "decision": "kept",
-      "what": "S3-TS1 MED quadratic test runs:1 could read low on one stall — runs:2",
-      "fixed": "aefb921f"
+      "what": "S4-TS1 LOW readRun did not check total vs spawns line — exits 1 on mismatch",
+      "fixed": "28fa4272"
     },
     {
       "source": "reviewer",
       "decision": "kept",
-      "what": "S3-TS2 MED linear fixture too fast, raw ratio could flake — 256 steps/byte",
-      "fixed": "aefb921f"
+      "what": "S4-TS2 LOW 1b kind column read by hand — stated in spawns.md",
+      "fixed": "28fa4272"
+    },
+    {
+      "source": "reviewer",
+      "decision": "kept",
+      "what": "S4-TS3 LOW only 3 of 5 tip runs green — stated with why counts unaffected",
+      "fixed": "28fa4272"
     },
     {
       "source": "reviewer",
       "decision": "dropped",
-      "what": "S3-TS3 LOW literal readings tautological — dropped: measured values record why the AND exists"
-    },
-    {
-      "source": "reviewer",
-      "decision": "dropped",
-      "what": "S3-TS4 LOW fastest-of-runs test implementation-coupled — dropped: checks the Interface's contract"
-    },
-    {
-      "source": "reviewer",
-      "decision": "dropped",
-      "what": "S3-TS5 LOW real quadratic makes the run take minutes — dropped: slow only on a real regression"
+      "what": "S4-TS4 LOW 12-05 reading 13173 uncheckable — dropped: no cost table was kept; spawns.md says so"
     }
   ],
-  "next": "integrate S3 aefb921; then S4 and added S5 from the new tip",
-  "updatedAt": "2026-12-07T01:11:37.601Z",
+  "next": "integrating S5 on 59d2f2f8; then S4 re-measure on the merged tip (fresh implementer) and integrate; then evidence + fundamentalist, QA",
+  "updatedAt": "2026-12-07T04:00:55.006Z",
   "friction": [
     {
       "agent": "pilot-architect",
@@ -138,6 +145,24 @@
       "what": "deck refused a trailer line keyed Assumed; integrate then refused for the missing trailers",
       "evidence": "trailers.S3.lines[5] has the key Assumed; NOT integrated ... B1 has no --trailer",
       "size": 1
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "shared machine: ~100 min queued behind S4's suites; pilot worktrees remove kept its throwaway red worktree 'live unsure'",
+      "evidence": "S5: B1 red alone 561 s beside S4 suites; C:/Users/jrylk/Projects/pilot-s5-red left",
+      "size": 2
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "full suites 10.5-23 min each behind other repos' gate slots; two tests cancelled; pilot worktrees remove kept two old-sha worktrees 'live unsure'",
+      "evidence": "S4: gate waiting for a slot (electrical-sales, pilot-land-rune-read-receipts); C:/Users/jrylk/Projects/pilot-s4-old-a1ab, pilot-s4-old-fc14 left",
+      "size": 3
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "Edit refused the pin edit before a Read, so the base merge commit was made with the old pin and the fix landed as a second commit",
+      "evidence": "S6: b1ad9b39 red on glossary test (119 !== 117), 59d2f2f8 green",
+      "size": 1
     }
   ],
   "trailers": {
@@ -168,6 +193,25 @@
         "Evidence: B2 test: classifier-log.test.mjs 143/0 unloaded 1276 ms; all 37 shapes assert !scalesBadly(growthRatio(findCredential, make))",
         "Evidence: B3 run: spec 4 shown at 1 loop/core: `node docs/design/pins-remeasured/load-runs.mjs` 50/50; beside it `load-runs.mjs --per-core 4` 49/50 in 559 s, the one failure the 200 ms appendRefusal probe (208.98 ms) outside the growth table (added slice S5); `load-runs.mjs deck/test/scaling.test.mjs` 50/50 in 839 s",
         "Evidence: B4 run: base 803ec2c4 `load-runs.mjs <base file>` 50/50 at 1 loop/core (twice; 49/50 once in an earlier window); 49/50 at --per-core 4 (50 ms checks at 111.6 and 59.6 ms)"
+      ]
+    },
+    "S4": {
+      "at": "28fa4272f6bf310a89ba06166c190a301b6eb83d",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: approve",
+        "Evidence: B1 run: `node scripts/gate.mjs --cost` a1ab4e76 13212 (git 11770), fc146bd8 13215 (git 11773); spawn-diff.mjs diff: doctor-defender.test.mjs 99->102 +3, residual 0; the +36 of 12-05 was CI vs this machine, no test growth",
+        "Evidence: B2 run: 5x `node scripts/gate.mjs --cost` on 01cd9dfa: 13222, 13222, 13217, 13219, 13219; range 5 (git 3); drifting: doctor-defender.test.mjs 102-105 (live worktree state), gate-census.test.mjs 5-7 (timed poll)",
+        "Evidence: B3 read: scripts/gate.mjs SPAWN_CEILING 13236 (13222+5+9), GIT_CEILING 11787 (11778+3+6), dated line cites spawns.md; npm test on 28fa4272 6050/0, spawns 13219 (git 11775)"
+      ]
+    },
+    "S5": {
+      "at": "e0e20b80ca77ae088a3703d20dbc50be6e9a2c4a",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE",
+        "Evidence: B1 test: red, throwaway worktree, quadratic loop in stored() of deck/classifier-log.mjs: 0 pass / 16 fail, e.g. `grows 16.7x for 4x the input (226.5845,3774.003 ms)`, ratios 12.7-22.2x, 128 KiB 3.8-7.0 s; green on real code 16/0 in 877 ms",
+        "Evidence: B1 reason: S3's file under `load-runs.mjs --per-core 4` failed once on `a run of URL schemes is checked in under 200 ms (208.9849ms)`",
+        "Evidence: B2 run: `node docs/design/pins-remeasured/load-runs.mjs` 50/50 in 373 s; `node docs/design/pins-remeasured/load-runs.mjs --per-core 4` 50/50 in 1137 s; both on e0e20b80",
+        "Evidence: B3 run: classifier-log.test.mjs probes 16/0 unloaded; slice gate selection 703 pass 0 fail"
       ]
     }
   },
@@ -234,6 +278,42 @@
       "exit": 0,
       "minutes": 0.58,
       "at": "2026-12-07T01:10:31.972Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/pins-remeasured",
+      "sha": "28b01543aaff3f2eac3df6e33baab79f02661f52",
+      "scope": "full suite: docs/design/pins-remeasured/load-runs.mjs reaches no test",
+      "exit": 0,
+      "minutes": 9.89,
+      "at": "2026-12-07T01:21:37.391Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/pins-remeasured-s5",
+      "sha": "e0e20b80ca77ae088a3703d20dbc50be6e9a2c4a",
+      "scope": "selected 40 of 763 test files since 01cd9df",
+      "exit": 0,
+      "minutes": 0.6,
+      "at": "2026-12-07T03:42:47.260Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/pins-remeasured-s4",
+      "sha": "28fa4272f6bf310a89ba06166c190a301b6eb83d",
+      "scope": "selected 57 of 763 test files since 01cd9df; deferred: scripts/gate.mjs changed, docs/design/pins-remeasured/spawn-diff.mjs reaches no test",
+      "exit": 0,
+      "minutes": 0.62,
+      "at": "2026-12-07T03:43:44.524Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "feat/pins-remeasured",
+      "sha": "59d2f2f8082d87cef085df7ed489dfcde9a8b717",
+      "scope": "selected 182 of 768 test files since 01cd9df; deferred: scripts/select-tests.mjs changed, selection is 58024 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 1.64,
+      "at": "2026-12-07T03:59:46.460Z"
     }
   ]
 }
