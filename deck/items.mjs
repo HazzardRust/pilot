@@ -598,11 +598,12 @@ export function ticketQueueOf(items, repo, state = 'red') {
 }
 
 /**
- * A ticket the deck paused (blocked-yellow-yields spec 1, L1): open, green, with the question it yielded on. `yieldTicket`
- * writes `paused` and `resumeIn` and `pivotTicket` delete it; every read of it goes through this or `pausedOn`.
+ * A ticket the deck paused (blocked-yellow-yields spec 1, L1; stuck-stash L1): open, in any stage, with the question it
+ * yielded or stashed on. The co-pilot's release and `stashTicket` write `paused` and `resumeIn` and `pivotTicket` delete
+ * it; every read of it goes through this or `pausedOn`.
  */
 export function isPaused(ticket) {
-  return ticket?.kind === KIND_TICKET && isOpen(ticket) && stateOf(ticket) === 'green' && typeof ticket.paused?.question === 'string';
+  return ticket?.kind === KIND_TICKET && isOpen(ticket) && typeof ticket.paused?.question === 'string';
 }
 
 /** The question a paused ticket yielded on, or undefined. */
