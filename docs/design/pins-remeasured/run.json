@@ -27,7 +27,7 @@
     },
     {
       "slice": "S4 spawn attribution + 5-run drift + ceilings",
-      "state": "pushed d6a9e97; integrating",
+      "state": "integrated at a7f70f19; checks green",
       "after": [
         "S2 lane deadline 4.5 s on slow deck",
         "S3 growth-ratio scan tests"
@@ -50,35 +50,33 @@
       "after": [
         "S1 glossary terms back, pin 117"
       ]
+    },
+    {
+      "slice": "pins-remeasured",
+      "state": "in QA: read-only pass done at a7f70f19 (1a-4 pass but Q1); waits for the fix tip; QA worktree C:/Users/jrylk/Projects/pilot-qa-pins-remeasured on qa/pins-remeasured, no scratch deck",
+      "branch": "feat/pins-remeasured"
+    },
+    {
+      "slice": "S7 principles fix round",
+      "state": "pushed 655c575",
+      "after": [
+        "S4 spawn attribution + 5-run drift + ceilings",
+        "S5 200 ms probe table on growth (added)",
+        "S6 base 4b5b83b8 merged, glossary pin 119 (added)"
+      ],
+      "branch": "fix/pins-remeasured-principles",
+      "worktree": "C:/Users/jrylk/Projects/pilot-fix-pins-remeasured"
     }
   ],
   "findings": [
     {
-      "source": "reviewer",
-      "decision": "kept",
-      "what": "S4-TS1 LOW readRun did not check total vs spawns line — exits 1 on mismatch",
-      "fixed": "28fa4272"
-    },
-    {
-      "source": "reviewer",
-      "decision": "kept",
-      "what": "S4-TS2 LOW 1b kind column read by hand — stated in spawns.md",
-      "fixed": "28fa4272"
-    },
-    {
-      "source": "reviewer",
-      "decision": "kept",
-      "what": "S4-TS3 LOW only 3 of 5 tip runs green — stated with why counts unaffected",
-      "fixed": "28fa4272"
-    },
-    {
-      "source": "reviewer",
+      "source": "qa",
       "decision": "dropped",
-      "what": "S4-TS4 LOW 12-05 reading 13173 uncheckable — dropped: no cost table was kept; spawns.md says so"
+      "what": "Q2 — spawns.md cites raw gate --cost tables not committed: spawns.md carries every per-file row spec 1a/1b's bar names; the raw tables are machine-local output any rerun of gate --cost reproduces"
     }
   ],
-  "next": "pilot integrate slice/pins-remeasured-s4 running; then checks, fix-round item (ceiling range over all ten runs), evidence, fundamentalist, QA.",
-  "updatedAt": "2026-12-07T05:25:05.850Z",
+  "next": "Integrate fix/pins-remeasured-principles 655c575 as S7; checks; probe lane-deadline flake; send QA the tip.",
+  "updatedAt": "2026-12-07T07:25:59.578Z",
   "friction": [
     {
       "agent": "pilot-architect",
@@ -196,6 +194,66 @@
       "what": "six full suites at 11-13 min each",
       "evidence": "S4 re-measure: ~75 min wall time on 2-minute waits",
       "size": 2
+    },
+    {
+      "agent": "pilot-fundamentalist",
+      "what": "pilot worktrees remove printed kept live unsure and exited 1 on its detached review worktree; git worktree remove then removed it",
+      "evidence": "C:/Users/jrylk/Projects/pilot-fund-pins-remeasured",
+      "size": 1
+    },
+    {
+      "agent": "pilot-fundamentalist",
+      "what": "scaling.test.mjs takes 87 s alone, two probe runs",
+      "evidence": "scratchpad scaling-tap.txt: quadratic 74621 ms",
+      "size": 2
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "Git Bash path conversion rewrote pilot wait-for --match \"/50 pass\" into a Program Files path",
+      "evidence": "C:/Program Files/Git/50 pass",
+      "size": 1
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "lane-timing.mjs does not say which run missed; needed a modified scratch copy",
+      "evidence": "Q1; 140 runs",
+      "size": 2
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "classifier gave no verdict twice on worktree cleanup and once on a SendMessage",
+      "evidence": "C:/Users/jrylk/Projects/pilot-qa-pins-red left with deck/credential.mjs from 713f48b9 and a node_modules junction",
+      "size": 2
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "deck refuses qa refs without a scratch-deck url; a surface-false QA stands none, so its refs cannot be recorded",
+      "evidence": "qa.url must be the scratch deck's loopback http URL / qa.url is missing",
+      "size": 1
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "lane-deadline.test.js one red in a targeted run, green on rerun; reporter did not name the failing test",
+      "evidence": "pass 2 / fail 1 (5.95 s), then 3/3",
+      "size": 1
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "pilot worktrees remove kept its own clean detached throwaway worktree live unsure twice",
+      "evidence": "C:/Users/jrylk/Projects/pilot-f6-mutant; git worktree remove used",
+      "size": 1
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "pilot worktrees add set the fix branch to track origin/feat/pins-remeasured",
+      "evidence": "pushed with explicit refspec",
+      "size": 1
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "deck_status trailers take only S<n> keys, so the fix round needed a slice number",
+      "evidence": "trailers.principles fix round is not a slice key, S<n>",
+      "size": 1
     }
   ],
   "trailers": {
@@ -246,7 +304,23 @@
         "Evidence: B2 run: `node docs/design/pins-remeasured/load-runs.mjs` 50/50 in 373 s; `node docs/design/pins-remeasured/load-runs.mjs --per-core 4` 50/50 in 1137 s; both on e0e20b80",
         "Evidence: B3 run: classifier-log.test.mjs probes 16/0 unloaded; slice gate selection 703 pass 0 fail"
       ]
+    },
+    "S7": {
+      "at": "655c5756a2449e21dce278819bca842a6d79d4ab",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: approve",
+        "Evidence: S4-R1 SPAWN_CEILING 13253 / GIT_CEILING 11786 = 13239+5+9 / 11777+3+6 over ten runs (A4)",
+        "Evidence: Q1 lane-timing.mjs prints miss run <i> open|claimed, exits 1 only on a lost hand-off or max >= 5000; run: max 4587, delivered 20/20, exit 0",
+        "Evidence: F1 scaling.test.mjs 101582 ms -> 1277 ms, 6 pass 0 fail",
+        "Evidence: F6 deck.js:89 > to >= mutant red (message 'the deck did not answer within 0ms' vs /not asked/), green after: 3 pass",
+        "Evidence: N2 check-slices 5 slice file(s) checked, exit 0",
+        "Evidence: full suite 6084 pass 0 fail at 655c5756 (10.86 min)"
+      ]
     }
+  },
+  "principles": {
+    "ran": true,
+    "at": "a7f70f19"
   },
   "tests": [
     {
@@ -356,6 +430,15 @@
       "exit": 0,
       "minutes": 3.57,
       "at": "2026-12-07T04:04:35.974Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/pins-remeasured",
+      "sha": "799e240f155ecc7279de7571cd8f41048ee349f1",
+      "scope": "full suite: scripts/gate.mjs changed",
+      "exit": 0,
+      "minutes": 17.33,
+      "at": "2026-12-07T05:42:33.978Z"
     }
   ]
 }
