@@ -50,7 +50,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 const deck = require('./lib/deck.js');
-const { whileRefused, START_WAIT_MS } = require('./lib/deck-wait.js');
+const { whileRefused } = require('./lib/deck-wait.js');
 const { step } = require('./lib/wrapper-log.js');
 
 /** handoff-books L4: the audit record, an ES module, reached from this CommonJS hook by `import()`. */
@@ -546,10 +546,9 @@ async function run(input) {
   let read;
   try {
     // The start races the deck's own start: a refused read waits for it, up to 3 s (session-start-deck-wait).
-    // ...and never past the lane deadline (pins-remeasured L4), whichever comes first.
     const answered = await whileRefused(function () {
       return deck.tool('deck_read', { open: true, limit: MAX_ITEMS, messages: 'all' });
-    }, { boundMs: Math.max(0, Math.min(START_WAIT_MS, deck.timeLeft())) });
+    });
     read = answered.value;
     if (answered.waitedMs > 0) deck.log('lane: deck answered after ' + answered.waitedMs + ' ms');
   } catch (err) {

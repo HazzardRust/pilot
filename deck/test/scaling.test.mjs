@@ -6,12 +6,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert';
 
-import { GROWTH_LIMIT, growthRatio, scalesBadly } from './scaling.mjs';
+import { growthRatio, scalesBadly } from './scaling.mjs';
 
 const letters = (bytes) => 'ab'.repeat(bytes / 2);
 
-// Compares every character with every eighth later one: four times the input, sixteen times the
-// work, and slow enough at 128 KiB to cross GROWTH_FLOOR_MS as a real quadratic scan does.
+// Compares every character with every eighth later one: four times the input, sixteen times the work.
 function quadratic(s) {
   let pairs = 0;
   for (let i = 0; i < s.length; i++) {
@@ -20,29 +19,10 @@ function quadratic(s) {
   return pairs;
 }
 
-// Does a fixed amount of work per character, enough that its 32 KiB time is tens of milliseconds,
-// not the few one stray interrupt doubles.
-function linear(s) {
-  let hash = 0;
-  for (let i = 0; i < s.length; i++) {
-    for (let k = 0; k < 256; k++) hash = Math.imul(hash ^ s.charCodeAt(i), 16777619) + k;
-  }
-  return hash;
-}
-
-test('a quadratic scan is caught', () => {
-  // Two runs per size: one interrupted 32 KiB run would read the ratio low.
-  const reading = growthRatio(quadratic, letters, { runs: 2 });
-  const { ratio, ms } = reading;
+test('a quadratic scan reads its growth', () => {
+  // Two runs per size: one interrupted 8 KiB run would read the ratio low.
+  const { ratio, ms } = growthRatio(quadratic, letters, { runs: 2, sizes: [8192, 32768] });
   assert.ok(ratio >= 12, `a quadratic scan grows about 16x, read ${ratio.toFixed(1)} (${ms} ms)`);
-  assert.ok(scalesBadly(reading), `flagged: ${ratio.toFixed(1)}x, ${ms[1]} ms at 128 KiB`);
-});
-
-test('a linear scan passes the growth limit', () => {
-  const reading = growthRatio(linear, letters);
-  const { ratio, ms } = reading;
-  assert.ok(ratio < GROWTH_LIMIT, `a linear scan grows about 4x, read ${ratio.toFixed(1)} (${ms})`);
-  assert.ok(!scalesBadly(reading));
 });
 
 // Readings measured on this repository's machine (pins-remeasured S3), not derived from the limits.

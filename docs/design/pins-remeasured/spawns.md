@@ -112,16 +112,18 @@ The kind column is read from the saved cost tables' git, node and other columns;
 
 ## 1c: the ceilings (A4)
 
-Set from the five merged-tip runs:
+Set from the five merged-tip runs' max, with the range taken over all ten measured runs (2026-12-07, principles round):
 
-| | five-run max | range | Windows-CI delta | ceiling |
+| | five-run max | ten-run range | Windows-CI delta | ceiling |
 | --- | --- | --- | --- | --- |
-| spawns | 13239 | 0 | 9 | **13248** |
-| git | 11777 | 0 | 6 | **11783** |
+| spawns | 13239 | 5 | 9 | **13253** |
+| git | 11777 | 3 | 6 | **11786** |
 
-All five merged runs sit 9 / 6 under them. The margin is now the Windows-CI delta alone: it still holds the drift
-`01cd9dfa` showed (5 / 3), but the git ceiling falls 4 below the one set there, and it does not cover the +39 a machine
-gained across two days, which a landing on a changed machine may meet first.
+All five merged runs sit 14 / 9 under them. The margin holds the drift `01cd9dfa` showed (5 / 3) and the
+Windows-CI delta; it does not cover the +39 a machine gained across two days, which a landing on a changed machine
+may meet first.
+
+Superseded, set from the five merged-tip runs with their own range of 0: 13248 / 11783.
 
 History, set from the five `01cd9dfa` runs and superseded:
 
