@@ -58,25 +58,39 @@
     },
     {
       "slice": "S7 principles fix round",
-      "state": "pushed 655c575",
+      "state": "integrated at 22f5dc7f; checks green",
       "after": [
         "S4 spawn attribution + 5-run drift + ceilings",
         "S5 200 ms probe table on growth (added)",
         "S6 base 4b5b83b8 merged, glossary pin 119 (added)"
       ],
       "branch": "fix/pins-remeasured-principles",
-      "worktree": "C:/Users/jrylk/Projects/pilot-fix-pins-remeasured"
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-fix-pins-remeasured"
+    },
+    {
+      "slice": "S8 slow-path test asserts the bar (added)",
+      "state": "pushed 7ba25c3",
+      "after": [
+        "S7 principles fix round"
+      ],
+      "branch": "slice/pins-remeasured-s8",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-pins-remeasured-s8"
     }
   ],
   "findings": [
     {
-      "source": "qa",
-      "decision": "dropped",
-      "what": "Q2 — spawns.md cites raw gate --cost tables not committed: spawns.md carries every per-file row spec 1a/1b's bar names; the raw tables are machine-local output any rerun of gate --cost reproduces"
+      "source": "reviewer",
+      "decision": "kept",
+      "what": "S8 found issue — lane-deadline.test.js slow-path test asserts the hand-off is claimed on a 100 ms margin (first accepted poll ~3.0 s + 1.4 s answer vs 4.5 s deadline); red 1 in 12 under load though no hand-off is lost; added slice asserts the bar (claimed => delivered, else left open)"
     }
   ],
-  "next": "Integrate fix/pins-remeasured-principles 655c575 as S7; checks; probe lane-deadline flake; send QA the tip.",
-  "updatedAt": "2026-12-07T07:25:59.578Z",
+  "humanSteps": [
+    {
+      "text": "QA's throwaway worktree C:/Users/jrylk/Projects/pilot-qa-pins-red was left behind (cleanup blocked, skipped itm_0eeb32ba37ce): it holds a node_modules link and a modified deck/credential.mjs; remove it with the command in that item."
+    }
+  ],
+  "next": "Integrate slice/pins-remeasured-s8 7ba25c3; checks; base check; send QA the tip (Q1 rerun, F7 load run on scaling.test.mjs, npm test, gate2).",
+  "updatedAt": "2026-12-07T08:05:03.303Z",
   "friction": [
     {
       "agent": "pilot-architect",
@@ -254,6 +268,24 @@
       "what": "deck_status trailers take only S<n> keys, so the fix round needed a slice number",
       "evidence": "trailers.principles fix round is not a slice key, S<n>",
       "size": 1
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "reviewer ran before the margin test was added and did not re-review the final commit; second full npm test (~12 min) after editing mid-run",
+      "evidence": "S8 Verdict: WARN, HIGH fixed after review",
+      "size": 2
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "pilot worktrees remove refused its own dirty throwaway worktree; check-slices rejects text between behaviour name and kind",
+      "evidence": "kept live unsure; git worktree remove --force",
+      "size": 1
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "another co-pilot (a9f88c14aed811c18) asked this run's implementer for its report",
+      "evidence": "S8 report's last line",
+      "size": 1
     }
   ],
   "trailers": {
@@ -315,6 +347,16 @@
         "Evidence: F6 deck.js:89 > to >= mutant red (message 'the deck did not answer within 0ms' vs /not asked/), green after: 3 pass",
         "Evidence: N2 check-slices 5 slice file(s) checked, exit 0",
         "Evidence: full suite 6084 pass 0 fail at 655c5756 (10.86 min)"
+      ]
+    },
+    "S8": {
+      "at": "7ba25c383b6dee5bb86f025cf917ce6e546a0ff7",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: warn",
+        "Evidence: slow-path test asserts claimed => payload carries --- end <id> ---, else no claim file; red on a lane that empties the payload after its claim (a claimed hand-off carries its payload) and on one that claims but reports claimed [] (an unclaimed hand-off leaves no claim file)",
+        "Evidence: margin test (deck listens 1.0 s, answers 0.5 s) asserts claim and payload branch-free, red on the claims-but-reports-nothing mutant",
+        "Evidence: 50 runs of node --test hooks/test/lane-deadline.test.js beside a full npm test: 50, fail 0",
+        "Evidence: check-slices 6 files, exit 0; npm test 6085 pass 0 fail at 7ba25c38"
       ]
     }
   },
@@ -439,6 +481,15 @@
       "exit": 0,
       "minutes": 17.33,
       "at": "2026-12-07T05:42:33.978Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/pins-remeasured",
+      "sha": "a7f70f19a39c7c060f2f3cf08f7f18d0b51a34d5",
+      "scope": "full suite: scripts/gate.mjs changed",
+      "exit": 0,
+      "minutes": 11.03,
+      "at": "2026-12-07T07:37:12.686Z"
     }
   ]
 }
