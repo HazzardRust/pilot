@@ -9,13 +9,13 @@
   "slices": [
     {
       "slice": "S1",
-      "state": "failed gate: 6089 pass, 0 fail; failing: the cap holds (evidence-mutation 60 s timeout, known flaky) — integrate re-running",
+      "state": "integrated",
       "branch": "slice/statusline-token-count-s1",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-statusline-token-count-s1"
     }
   ],
-  "next": "Short path, PR #233. S1 at 7072ea76. Integrate 2 red only on known flake `the cap holds` (scripts/test/evidence-mutation.test.mjs:171, 60 s timeout; 22.8 s alone, 10/10). Integrate 3 running in background. Pass: pilot checks --wait, walkthrough + gate2 via --trial. Third flake: stop re-running; added slice or analyst for the timeout, tell the user.",
-  "updatedAt": "2026-12-07T11:52:17.711Z",
+  "next": "Concluding. Gate 2 itm_2244abdf7495 posted at c7e6cf9 (PR #233, checks green, trial clean), walkthrough itm_4910cc803984 (live look, user's). Waits on the user's Sign off; on press or a lander due line spawn pilot-lander with the gate2 id. Yellow lane free: deck_ticket co-pilot the next runnable ticket the wait names.",
+  "updatedAt": "2026-12-07T12:24:38.573Z",
   "friction": [
     {
       "agent": "pilot-architect",
@@ -51,6 +51,11 @@
       "kind": "drain",
       "what": "Known flake `the cap holds` (evidence-mutation, 60 s timeout) failed two integrate suites in a row; passes alone in 22.8 s; integrate has no way past a named flake, each retry a full suite",
       "size": 2
+    },
+    {
+      "kind": "drain",
+      "what": "gate2 post refused three times for shape (checks line, pr as #n, Verdict: line prefix), one field per refusal",
+      "size": 3
     }
   ],
   "trailers": {
@@ -104,6 +109,15 @@
       "exit": 1,
       "minutes": 20.8,
       "at": "2026-12-07T11:50:44.771Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/statusline-token-count",
+      "sha": "c3a25f02fd3a72f68e63c2b7627c538f1adbd354",
+      "scope": "full suite: selection is 41793 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 10.84,
+      "at": "2026-12-07T12:03:13.300Z"
     }
   ]
 }
