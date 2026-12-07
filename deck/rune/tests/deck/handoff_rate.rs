@@ -45,14 +45,18 @@ fn press(rt: &mut Runtime<State>, key: &str) {
     rt.frame(1.0);
 }
 
-/// The region as `rateOf` shapes it: two days, newest first, and the totals.
+/// The region as `rateOf` shapes it: two days, newest first, the totals and the crew hand-offs per ticket.
 fn rate() -> Value {
     json!({
         "days": [
-            { "day": "2026-12-05", "posted": 4, "completed": 1, "failed": 1, "letgo": 1, "open": 1 },
-            { "day": "2026-12-04", "posted": 2, "completed": 2, "failed": 0, "letgo": 0, "open": 0 },
+            { "day": "2026-12-05", "posted": 4, "completed": 1, "failed": 1, "letgo": 1, "open": 1, "crew": 2 },
+            { "day": "2026-12-04", "posted": 2, "completed": 2, "failed": 0, "letgo": 0, "open": 0, "crew": 1 },
         ],
         "totals": { "posted": 6, "completed": 3, "failed": 1, "letgo": 1, "open": 1 },
+        "tickets": [
+            { "ticket": "itm_aaaa00000001", "crew": 2 },
+            { "ticket": "itm_bbbb00000002", "crew": 1 },
+        ],
     })
 }
 
@@ -90,6 +94,15 @@ fn the_handoff_rate_icon_opens_a_pane_of_day_rows() {
         "All",
         "6",
     ] {
+        assert!(shown.iter().any(|t| t == want), "no {want:?} in {shown:?}");
+    }
+    for key in [
+        "handoffs-ticket-itm_aaaa00000001",
+        "handoffs-ticket-itm_bbbb00000002",
+    ] {
+        assert!(height(&rt, key) > 0.0, "{key} is a row");
+    }
+    for want in ["Crew", "Ticket", "itm_aaaa00000001", "itm_bbbb00000002"] {
         assert!(shown.iter().any(|t| t == want), "no {want:?} in {shown:?}");
     }
     // Every pane is drawn, shut ones closed to nothing: the reports list once is the Reports pane's own,

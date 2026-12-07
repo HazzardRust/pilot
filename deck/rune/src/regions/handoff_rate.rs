@@ -1,6 +1,7 @@
-//! The Hand-offs panel as `deck/view/handoff-rate.mjs` resolved it (handoff-rate S1): one row per local day,
-//! newest first, with how many pilot hand-offs were posted and how each ended, then the totals of every day
-//! the trace holds. The region carries counts and day strings only (L2); one that does not parse draws as none.
+//! The Hand-offs panel as `deck/view/handoff-rate.mjs` resolved it (handoff-rate S1, S2): one row per local day,
+//! newest first, with how many pilot hand-offs were posted, how each ended and how many crew hand-offs there
+//! were, then the totals of every day the trace holds, then each ticket with its crew hand-offs. The region
+//! carries counts, day strings and ticket item ids only (L2); one that does not parse draws as none.
 
 use rune::tok;
 use rune::{Cx, El, col, row, text};
@@ -26,8 +27,17 @@ struct Counts {
 #[derive(Debug, Deserialize)]
 struct Day {
     day: String,
+    #[serde(default)]
+    crew: u64,
     #[serde(flatten)]
     counts: Counts,
+}
+
+#[derive(Debug, Deserialize)]
+struct TicketCount {
+    ticket: String,
+    #[serde(default)]
+    crew: u64,
 }
 
 #[derive(Debug, Default, Deserialize)]
@@ -36,10 +46,12 @@ struct Rate {
     days: Vec<Day>,
     #[serde(default)]
     totals: Counts,
+    #[serde(default)]
+    tickets: Vec<TicketCount>,
 }
 
 /// The columns after the day, in the order each row draws its counts.
-const HEADS: [&str; 5] = ["Posted", "Done", "Failed", "Let go", "Open"];
+const HEADS: [&str; 6] = ["Posted", "Done", "Failed", "Let go", "Open", "Crew"];
 
 /// The day column's width in glyphs: a day draws as `MM-DD`, since the panel's 14 days need no year.
 const DAY_CH: f32 = 5.0;
@@ -49,12 +61,12 @@ const DAY_ADVANCE: f32 = 0.7;
 /// the side area's default width.
 const POSTED_SHARE: f32 = 1.4;
 
-/// One line of the table: `first` (the day, or a heading) in the day column, then five cells sharing
+/// One line of the table: `first` (the day, or a heading) in the day column, then six cells sharing
 /// the rest of the width.
 fn line(
     key: String,
     first: &str,
-    cells: [String; 5],
+    cells: [String; 6],
     font: rune::TextStyle,
     ink: rune::Color,
 ) -> El {
@@ -77,8 +89,30 @@ fn short_day(day: &str) -> &str {
     }
 }
 
-fn figures(c: &Counts) -> [String; 5] {
-    [c.posted, c.completed, c.failed, c.letgo, c.open].map(|n| n.to_string())
+fn figures(c: &Counts, crew: u64) -> [String; 6] {
+    [c.posted, c.completed, c.failed, c.letgo, c.open, crew].map(|n| n.to_string())
+}
+
+/// One ticket's line: its item id (or a heading), then its crew hand-offs.
+fn ticket_line(
+    key: String,
+    ticket: &str,
+    crew: &str,
+    font: rune::TextStyle,
+    ink: rune::Color,
+) -> El {
+    theme::list_row(row())
+        .key(key)
+        .gap(space::within)
+        .child(
+            text(ticket)
+                .font(font)
+                .color(ink)
+                .min_w(0.0)
+                .truncate()
+                .grow(1.0),
+        )
+        .child(text(crew).font(font).color(ink))
 }
 
 pub fn draw(v: &serde_json::Value, cx: &mut Cx<State>) -> El {
@@ -101,15 +135,39 @@ pub fn draw(v: &serde_json::Value, cx: &mut Cx<State>) -> El {
     for day in &rate.days {
         let key = format!("handoffs-day-{}", day.day);
         let shown = short_day(&day.day);
-        panel = panel.child(line(key, shown, figures(&day.counts), body, t.text));
+        panel = panel.child(line(
+            key,
+            shown,
+            figures(&day.counts, day.crew),
+            body,
+            t.text,
+        ));
     }
-    panel
+    let crew_total = rate.tickets.iter().map(|t| t.crew).sum();
+    panel = panel
         .child(theme::rule(theme::Rule::Group, dark).key("handoffs-rule"))
         .child(line(
             "handoffs-totals".into(),
             "All",
-            figures(&rate.totals),
+            figures(&rate.totals, crew_total),
             body,
             t.text_secondary,
-        ))
+        ));
+    if !rate.tickets.is_empty() {
+        panel = panel
+            .child(theme::rule(theme::Rule::Group, dark).key("handoffs-tickets-rule"))
+            .child(ticket_line(
+                "handoffs-tickets-head".into(),
+                "Ticket",
+                "Crew",
+                type_::CAPTION,
+                t.text_secondary,
+            ));
+        for ticket in &rate.tickets {
+            let key = format!("handoffs-ticket-{}", ticket.ticket);
+            let crew = ticket.crew.to_string();
+            panel = panel.child(ticket_line(key, &ticket.ticket, &crew, body, t.text));
+        }
+    }
+    panel
 }
