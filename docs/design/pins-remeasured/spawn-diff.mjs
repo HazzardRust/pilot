@@ -21,14 +21,20 @@ function readRun(file) {
   if (headAt < spawnAt) throw new Error(`${file}: no cost table after the spawns line`);
   const [, total, , git] = lines[spawnAt].match(SPAWN_LINE).map(Number);
   const files = new Map();
+  let closed = false;
   for (const line of lines.slice(headAt + 1)) {
-    if (line.startsWith('total ')) break;
+    if (line.startsWith('total ')) {
+      // A truncated table would read as a residual; its own total must be the spawn line's.
+      if (!line.includes(` ${total} spawns (git ${git})`)) throw new Error(`${file}: table total disagrees with the spawns line: ${line}`);
+      closed = true;
+      break;
+    }
     const cells = line.trim().split(/\s+/);
     if (cells.length < 7) throw new Error(`${file}: unreadable row: ${line}`);
     const [spawns, fileGit] = cells.slice(-4, -2).map(Number);
     files.set(cells.slice(0, -6).join(' '), { spawns, git: fileGit });
   }
-  if (files.size === 0) throw new Error(`${file}: empty cost table`);
+  if (!closed) throw new Error(`${file}: cost table has no total line`);
   return { total, git, files };
 }
 

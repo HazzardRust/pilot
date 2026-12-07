@@ -18,7 +18,8 @@ Seven full suites on one machine (Windows 11, this checkout's worktrees), 2026-1
 
 `01cd9dfa` is `feat/pins-remeasured` with S1, S2 and S3 integrated (L6). The cancelled test in tips 2 and 3 is
 `scripts/test/evidence-mutation.test.mjs` "the cap holds", past its 60 s timeout while other repositories' gates
-shared the machine; that file read 345 spawns in every run, so the cancellation moved no count.
+shared the machine; that file read 345 spawns in every run, so the cancellation moved no count. Three of the five tip
+runs are green; all five count towards the max and range.
 
 ## 1a: the +36 of 2026-12-05
 
@@ -61,6 +62,8 @@ deck/test/doctor-defender.test.mjs 102 105 (git 99 102)
 scripts/test/gate-census.test.mjs 5 7
 total min 13217 max 13222 range 5 (git min 11775 max 11778 range 3)
 ```
+
+The kind column is read from the saved cost tables' git, node and other columns; `drift` prints only spawns and git.
 
 | file | min | max | kind | source |
 | --- | --- | --- | --- | --- |
