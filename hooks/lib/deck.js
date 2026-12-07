@@ -71,11 +71,8 @@ function deckPort() {
  */
 let deadlineAt;
 
-/** Sets the deadline (`performance.now()` ms), or clears it with `undefined`. Anything else is a bug, so it throws. */
+/** Sets the deadline (`performance.now()` ms), or clears it with `undefined`. */
 function setDeadline(atMs) {
-  if (atMs !== undefined && !Number.isFinite(atMs)) {
-    throw new TypeError('setDeadline takes a performance.now() moment or undefined, not ' + String(atMs));
-  }
   deadlineAt = atMs;
 }
 
@@ -832,7 +829,6 @@ module.exports = {
   release: release,
   repoKey: repoKey,
   setDeadline: setDeadline,
-  timeLeft: timeLeft,
   post: post,
   resolve: resolve,
   runs: runs,

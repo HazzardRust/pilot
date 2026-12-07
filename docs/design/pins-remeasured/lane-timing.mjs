@@ -2,7 +2,9 @@
 // pins-remeasured S2, behaviour 4 (spec 3; L4): twenty real starts of the session-start lane against the worst
 // path, a deck that refuses until 2.9 s after the hook is spawned and then answers every call 1.4 s after it
 // arrives, with one open hand-off for the start's directory. Each run is timed from spawn to exit, which is what
-// the host's 5 s hook timeout counts. Prints `run <i> <ms>` per run, then `max <ms>` and `delivered <n>/<runs>`.
+// the host's 5 s hook timeout counts. Prints `run <i> <ms>` per run, a `miss run <i>` line saying whether an
+// undelivered hand-off was left open or claimed, then `max <ms>` and `delivered <n>/<runs>`. Exits 1 on a claimed,
+// undelivered hand-off (a loss) or a run at or over 5 s; an open miss is said again by the next start.
 //
 //   node docs/design/pins-remeasured/lane-timing.mjs [runs]
 //
@@ -95,7 +97,9 @@ async function oneRun() {
       child.on('close', (exit, signal) => resolve(signal || exit));
     });
     const ms = Math.round(performance.now() - started);
-    return { ms, code, delivered: out.includes('--- end ' + HANDOFF_ID + ' ---') };
+    // The hook's claim is a `handoff-*.claim` file under the scratch HOME: taken but not said is the one loss.
+    const claimed = fs.readdirSync(home, { recursive: true }).some((file) => /^handoff-.*\.claim$/.test(path.basename(String(file))));
+    return { ms, code, claimed, delivered: out.includes('--- end ' + HANDOFF_ID + ' ---') };
   } finally {
     clearTimeout(kill);
     await stop();
@@ -104,13 +108,20 @@ async function oneRun() {
   }
 }
 
+const HOST_TIMEOUT_MS = 5000;
 let max = 0;
 let delivered = 0;
+let lost = 0;
 for (let i = 1; i <= RUNS; i += 1) {
   const run = await oneRun();
   max = Math.max(max, run.ms);
   if (run.delivered) delivered += 1;
   console.log('run ' + i + ' ' + run.ms + (run.code === 0 ? '' : ' exit ' + run.code));
+  if (run.delivered) continue;
+  // Not delivered and not claimed leaves the hand-off open for the next start: a miss, not a loss.
+  if (run.claimed) lost += 1;
+  console.log('miss run ' + i + (run.claimed ? ' claimed, not delivered (a loss)' : ' open, not claimed (no loss)'));
 }
 console.log('max ' + max);
 console.log('delivered ' + delivered + '/' + RUNS);
+if (lost > 0 || max >= HOST_TIMEOUT_MS) process.exitCode = 1;

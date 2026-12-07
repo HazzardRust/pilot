@@ -114,10 +114,12 @@ const POLL_MS = 1_000;
  * 2026-12-07, pins-remeasured S4 on merge 841d8593 (feat 799e240f: base 4b5b83b8, S5, S6), this machine: five runs read 13239 (git 11777), range 0;
  *   the ceilings are 13239+0+9 / 11777+0+6 (A4). The +20 over 01cd9dfa is the base's tests, residual 0: 22 new Rune deck tests' scratch-deck node (+15),
  *   start-text.test.mjs (+3), install.test.mjs (+2). Table: docs/design/pins-remeasured/spawns.md.
+ * 2026-12-07, pins-remeasured principles round: the range is taken over all ten measured runs (01cd9dfa's five, range 5 / 3, and 841d8593's five),
+ *   so the ceilings are 13239+5+9 / 11777+3+6 (A4).
  */
-export const SPAWN_CEILING = 13248;
+export const SPAWN_CEILING = 13253;
 /** The most git processes a full suite may start (land-batching S7, S6, test-body-git S13, prune-worktrees, prune-run-trees, remote-run-branches); see the dated lines above. */
-export const GIT_CEILING = 11783;
+export const GIT_CEILING = 11786;
 /** The preload every node of the suite loads, so a grandchild's spawns count too. */
 const COUNTER = pathToFileURL(fileURLToPath(new URL('./count-spawns.mjs', import.meta.url))).href;
 
