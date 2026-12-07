@@ -4,7 +4,7 @@
   "ticket": "itm_5cb8a4cc6f52",
   "branch": "feat/integrate-linux-leg",
   "base": "feat/handoff-trace",
-  "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-integrate-linux-leg",
+  "worktree": "C:/Users/jrylk/Projects/pilot-feat-integrate-linux-leg",
   "artefact": "docs/design/integrate-linux-leg/architecture.md",
   "slices": [
     {
@@ -15,7 +15,7 @@
     },
     {
       "slice": "S2",
-      "state": "pushed de2b2cd",
+      "state": "integrated",
       "after": [
         "S1"
       ],
@@ -24,7 +24,7 @@
     },
     {
       "slice": "S3",
-      "state": "integrated",
+      "state": "integrated (added)",
       "after": [
         "S1"
       ],
@@ -32,8 +32,8 @@
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-integrate-linux-leg-s3"
     }
   ],
-  "next": "S1, S3 integrated (f48506fb, 6114 pass). pilot integrate S2 (de2b2cd, trailers sent) running in background. On pass: row integrated; pilot integrate --trial in feat worktree; post gate2 (short path) with its sha, Verdict per slice, Gate line; list: CI skipped on this branch, S3 added, S2 full wait non-blocking (assumed), B4 median 24.0 vs 23.0, glossary fixes on this branch, spec 4 after release.",
-  "updatedAt": "2026-12-07T10:34:25.649Z",
+  "next": "Gate 2 itm_0aa2bd446568 posted at ca4ce7b (PR #236), waits on the user's press; on press spawn pilot-lander with that id; lands only after feat/handoff-trace (still red, itm_e70537879f73, user's). Yellow lane empty: thread-transfer (itm_0002c3daa4b7) paused, its feat worktree left mid-merge (needs merge --abort, user's say), S1 fix brief in its record. PR #234 waits on the user's merge.",
+  "updatedAt": "2026-12-07T10:50:35.073Z",
   "friction": [
     {
       "agent": "architect",
@@ -104,6 +104,26 @@
       "agent": "implementer S2",
       "what": "Waits-table lint forces an edit to skills/pilot-ci/SKILL.md on any wait change; not in the slice's owned files",
       "evidence": "S2 diff"
+    },
+    {
+      "agent": "lander",
+      "what": "pilot worktrees prune --run pins-remeasured refused by the auto-mode classifier as destructive; 7 worktrees left",
+      "evidence": "lander hand-back, not retried"
+    },
+    {
+      "agent": "lander",
+      "what": "The deck deletes a landing's log when it settles, so a 30-min landing timeout cannot be diagnosed",
+      "evidence": "~/.claude/pilot/landings/<gate2> gone for the 09:40 run"
+    },
+    {
+      "kind": "drain",
+      "what": "Trial conflict after pins-remeasured landed mid-run: second pilot-branch merge and a full suite",
+      "size": 1
+    },
+    {
+      "kind": "drain",
+      "what": "Deck notes delivered as 'a landing ended short' for drift, replan, idle and PR-opened lines; each needed a reply to clear the hook",
+      "size": 8
     }
   ],
   "trailers": {
@@ -215,6 +235,15 @@
       "exit": 0,
       "minutes": 16.64,
       "at": "2026-12-07T10:33:55.348Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/integrate-linux-leg",
+      "sha": "f48506fbd5da114917f47d3eb985d5c05b1b5102",
+      "scope": "selected 109 of 766 test files since f48506f",
+      "exit": 0,
+      "minutes": 2.58,
+      "at": "2026-12-07T10:37:06.121Z"
     }
   ]
 }
