@@ -28,25 +28,25 @@ import { sessionEnv } from './session.mjs';
 import { readDeck } from './store-core.mjs';
 import { markDelivered } from './store-runs.mjs';
 import { TOOLS } from './tools.mjs';
-import { PLUGIN_ID, readReach, rulesPlan } from '../scripts/reach.mjs';
+import { PLUGIN_ID } from '../scripts/reach.mjs';
 
 /** The one deck tool the explorer may call: its answer, or its pass with `to` (L5). */
-export const EXPLORER_DECK_TOOL = 'mcp__plugin_pilot_deck__deck_reply';
+const EXPLORER_DECK_TOOL = 'mcp__plugin_pilot_deck__deck_reply';
 
 /** The built-in tools it has (A1, the user's "Read only, no web"): no Bash, no write, no web. */
-export const EXPLORER_TOOLS = 'Read,Grep,Glob';
+const EXPLORER_TOOLS = 'Read,Grep,Glob';
 
 /** The built-ins the child's settings deny outright: a deny wins over any allow rule the user or the repo holds. */
-export const EXPLORER_DENIED_BUILTINS = Object.freeze(['Bash', 'PowerShell', 'Edit', 'Write', 'NotebookEdit', 'WebFetch', 'WebSearch', 'Agent', 'SendMessage']);
+const EXPLORER_DENIED_BUILTINS = Object.freeze(['Bash', 'PowerShell', 'Edit', 'Write', 'NotebookEdit', 'WebFetch', 'WebSearch', 'Agent', 'SendMessage']);
 
 /** How many explorers the deck runs at once (A4). */
-export const MAX_LIVE_EXPLORERS = 2;
+const MAX_LIVE_EXPLORERS = 2;
 
 /**
  * The credential and routing variables a summoned child never inherits (A6): in `-p` an inherited API key is used
  * silently, so these would bill the API instead of the subscription. `CLAUDE_CODE_OAUTH_TOKEN` is kept.
  */
-export const EXPLORER_DROPPED_ENV = Object.freeze([
+const EXPLORER_DROPPED_ENV = Object.freeze([
   'ANTHROPIC_API_KEY',
   'ANTHROPIC_AUTH_TOKEN',
   'CLAUDE_CODE_USE_BEDROCK',
@@ -56,7 +56,7 @@ export const EXPLORER_DROPPED_ENV = Object.freeze([
 const DROPPED = new Set(EXPLORER_DROPPED_ENV);
 
 /** Where `explorerArgs` writes the child's settings by default: one file, rewritten on every summons. */
-export const explorerSettingsFile = (home = os.homedir()) => path.join(home, '.claude', 'pilot', 'explorer-settings.json');
+const explorerSettingsFile = (home = os.homedir()) => path.join(home, '.claude', 'pilot', 'explorer-settings.json');
 
 /** The children alive now, by the thread they answer. In memory only: a daemon restart forgets them, and the fallback covers that. */
 const live = new Map();
@@ -70,12 +70,11 @@ export function explorerEnv(env) {
  * The child's argv (L5), after writing its settings whole and renamed into place: the plugin enabled, and a deny
  * rule for every deck tool but `deck_reply`, for the plugin's browser, and for every built-in that runs, writes,
  * fetches or delegates, so the user's own allow rules (`Bash(git fetch *)`) reach none of them whatever `--tools`
- * leaves. `reach` is checked as Start checks it; the explorer needs none of the rules a level adds. An unchanged
- * file is not rewritten, so a summons never renames over the file a live child is reading.
+ * leaves. The explorer needs none of the rules a reach level adds. An unchanged file is not rewritten, so a summons
+ * never renames over the file a live child is reading.
  */
-export function explorerArgs(reach, { settingsFile, home } = {}) {
-  rulesPlan(reach?.level);
-  const file = settingsFile ?? explorerSettingsFile(home);
+export function explorerArgs({ home } = {}) {
+  const file = explorerSettingsFile(home);
   const deny = [
     ...TOOLS.map(({ name }) => `mcp__plugin_pilot_deck__${name}`).filter((name) => name !== EXPLORER_DECK_TOOL),
     'mcp__plugin_pilot_chrome-devtools',
@@ -171,7 +170,7 @@ export function summonExplorer(itemId, deps = {}) {
   const claude = deps.claude ?? claudeBin(env, hostPlatform());
   // Never the bare name: `cwd` is the repo, and a `claude.exe` checked into it would be what runs.
   if (!claude || !path.isAbsolute(claude)) return { started: false, why: 'claude was not found on the PATH' };
-  const args = explorerArgs(deps.reach ?? readReach({ home }), { home });
+  const args = explorerArgs({ home });
   const brief = explorerPrompt(item);
 
   const child = spawn(claude, args, {

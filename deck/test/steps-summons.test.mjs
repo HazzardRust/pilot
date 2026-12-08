@@ -67,7 +67,7 @@ const aSummons = (t, env = { PATH: 'C:\\bin' }) => {
   const home = aTemp(t, 'pilot-summons-home-');
   const recorder = aRecorder();
   const claude = path.join(home, 'bin', 'claude.exe');
-  const deps = { spawn: recorder.spawn, env, claude, home, reach: { level: 'everything', chosen: true } };
+  const deps = { spawn: recorder.spawn, env, claude, home };
   // Every child this test started has exited by its end, so the deck cap never carries into the next test.
   t.after(() => recorder.calls.forEach((call) => call.child.emit('exit', 0, null)));
   return { repo, home, deps, ...recorder, steps: anOpenSteps(repo) };
@@ -109,9 +109,9 @@ test('the prompt fences the thread as data the reply cannot close', (t) => {
 });
 
 test('the summoned explorer gets no deck tool but deck_reply', (t) => {
-  const { home, deps } = aSummons(t);
-  const settingsFile = path.join(home, 'explorer-settings.json');
-  const args = explorerArgs(deps.reach, { settingsFile, home });
+  const { home } = aSummons(t);
+  const settingsFile = path.join(home, '.claude', 'pilot', 'explorer-settings.json');
+  const args = explorerArgs({ home });
   const settings = JSON.parse(fs.readFileSync(settingsFile, 'utf8'));
   const deckTools = TOOLS.map(({ name }) => `mcp__plugin_pilot_deck__${name}`);
   assert.ok(deckTools.includes('mcp__plugin_pilot_deck__deck_post'));
