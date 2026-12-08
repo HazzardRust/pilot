@@ -60,6 +60,25 @@ test('a repo that chose gets none: opted in, or ever ran `pilot bypass on` or `o
   }
 });
 
+test('a worktree of an opted-in repo gets none; an unreadable marker gives none and is left alone (L4)', (t) => {
+  const home = aTemp(t, 'pilot-hint-home-');
+  const logDir = aTemp(t, 'pilot-hint-log-');
+  const repo = aRepo(t);
+  const tree = path.join(aTemp(t, 'pilot-hint-tree-'), 'wt');
+  git(repo, 'commit', '-q', '--allow-empty', '-m', 'root');
+  git(repo, 'worktree', 'add', '-q', tree);
+  setBypass(repo, true, { home });
+  assert.equal(bypassHint(tree, 'start', { home, logDir }), null, 'opted in at the main checkout');
+
+  const torn = aTemp(t, 'pilot-hint-home-');
+  const marker = path.join(torn, '.claude', 'pilot', 'bypass-told.json');
+  fs.mkdirSync(path.dirname(marker), { recursive: true });
+  fs.writeFileSync(marker, '{ torn');
+  assert.equal(bypassHint(repo, 'start', { home: torn, logDir }), null);
+  recordHint(repo, 'start', { home: torn });
+  assert.equal(fs.readFileSync(marker, 'utf8'), '{ torn');
+});
+
 test("the count is this repo's: 30 days, its own rows, no number at 0", (t) => {
   const home = aTemp(t, 'pilot-hint-home-');
   const logDir = aTemp(t, 'pilot-hint-log-');

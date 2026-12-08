@@ -166,7 +166,8 @@ export function bypassHint(dir, where, { home, logDir, now = () => new Date() } 
   try {
     if (!WHERES.includes(where)) return null;
     const main = mainCheckout(dir);
-    if (main === null || isBypassed(dir, { home })) return null;
+    // Opted in at this toplevel or at the main checkout: a worktree of an opted-in repository is not told either.
+    if (main === null || isBypassed(dir, { home }) || isBypassed(main, { home })) return null;
     const told = readTold(home ?? os.homedir());
     if (told === null || told.some((r) => r.where === where && pathKey(r.repo) === pathKey(main))) return null;
     return hintLine(stopsHere(main, logDir ?? (home === undefined ? undefined : pilotDir(home)), now()));
@@ -177,7 +178,8 @@ export function bypassHint(dir, where, { home, logDir, now = () => new Date() } 
 
 /**
  * Mark `dir`'s repository told at `where`, or at every pathway for `all`, writing the marker whole and renaming
- * it into place. Never throws, and never overwrites a marker it cannot read.
+ * it into place. Never throws, and never overwrites a marker it cannot read. Unlocked: two writers at once can
+ * drop one record, which tells that repository once more (L4).
  */
 export function recordHint(dir, where, { home = os.homedir() } = {}) {
   try {
