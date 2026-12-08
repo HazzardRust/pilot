@@ -24,7 +24,7 @@
     },
     {
       "slice": "land-again-kept",
-      "state": "landing 4 refused: the cap holds timeout + lane-deadline timing; fix slice S4, then fresh gate2"
+      "state": "Gate 2 itm_5d948439d1ca posted at 925204d, awaiting Sign off"
     },
     {
       "slice": "S3",
@@ -37,17 +37,17 @@
     },
     {
       "slice": "S4",
-      "state": "pushed 04e2e35a",
+      "state": "integrated",
       "after": [
         "S3"
       ],
-      "branch": "slice/land-again-kept-s4",
+      "branch": "slice/land-again-kept-s4 (deleted)",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-land-again-kept-s4"
     }
   ],
   "findings": [],
-  "next": "S4 pushed 04e2e35a, typescript approve; pilot integrate running; then pilot checks on its sha, close gate2 itm_1b9f9b5571ec superseded, post fresh gate2 (pr \"#215\"). Blocking itm_36cf6f2b0269 open on pilot-branch-merge (stashed). Co-pilot live on bypass.",
-  "updatedAt": "2026-12-08T10:54:14.417Z",
+  "next": "Gate 2 itm_5d948439d1ca (pr #215, 925204d, CI green) awaits press; on press spawn pilot-lander. Bypass gate2 itm_1d389fd2ac7a awaits press; second to land conflicts on gate.mjs pins + cap-holds timeout. Co-pilot live on steps-thread itm_884f3fe95c82. Blocking itm_36cf6f2b0269 open (pilot-branch-merge). rows-only-tables, thread-transfer wait for the build lane.",
+  "updatedAt": "2026-12-08T11:28:20.996Z",
   "friction": [
     {
       "agent": "lander",
@@ -404,6 +404,15 @@
       "exit": 1,
       "minutes": 22.44,
       "at": "2026-12-08T10:07:26.156Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/land-again-kept",
+      "sha": "c919cf1b068c928947191bb4ea01bc36465fab36",
+      "scope": "full suite: docs/design/resume-handed-needs/recount.mjs reaches no test",
+      "exit": 0,
+      "minutes": 18.46,
+      "at": "2026-12-08T11:12:54.692Z"
     }
   ]
 }
