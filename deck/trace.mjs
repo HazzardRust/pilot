@@ -44,7 +44,7 @@ export function timeline(rows, id, now) {
   const mine = valid
     .filter((row) => row.item === id || row.ticket === id || (posted !== undefined && row.ticket === posted.ticket && Date.parse(row.at) >= from && Date.parse(row.at) < until))
     .sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
-  // A `held` row is a decline, not a step (ADR NNNN): the hand-off still waits on what it waited on.
+  // A `held` row is a decline, not a step (ADR 0265): the hand-off still waits on what it waited on.
   const last = mine.findLast((row) => row.step !== HELD);
   if (last === undefined) return { rows: mine, tail: 'no hand-off' };
   const next = nextOf(last);
