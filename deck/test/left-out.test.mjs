@@ -7,13 +7,15 @@ import './no-open.mjs';
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import http from 'node:http';
 import path from 'node:path';
 
-import { KIND_REPORT } from '../items.mjs';
+import { LIVE_WINDOW_MS, forgetAgents, noteActive } from '../agents.mjs';
+import { KIND_REPORT, OWNER_PICK_UP_MS } from '../items.mjs';
 import { openWindow } from '../read.mjs';
 import { callTool } from '../server-tools.mjs';
-import { listItems } from '../store.mjs';
-import { postStored, tempDeck } from '../testUtils.mjs';
+import { addReply, listItems, postItem } from '../store.mjs';
+import { deckOnAPort, postStored, tempDeck } from '../testUtils.mjs';
 
 const REPO = path.resolve('D:/work/alpha');
 const at = (n) => new Date(Date.UTC(2026, 11, 6, 0, n)).toISOString();
@@ -55,6 +57,32 @@ test('the pilot read says it', (t) => {
   assert.equal('leftOut' in read({ open: false }), false, 'a read of every item names nothing');
   assert.equal('leftOut' in read({ id: listItems()[0].id }), false, 'a read by id names nothing');
   assert.equal(read({ limit: 100, brief: true }).leftOut.count, 5, 'a widened limit is clamped and still names the rest');
+});
+
+test('a thread the read took by the owner fallback is shown, never also left out', async (t) => {
+  const base = await deckOnAPort(t);
+  t.mock.timers.enable({ apis: ['Date'], now: Date.parse('2026-12-08T06:00:00Z') });
+  forgetAgents();
+  t.after(() => forgetAgents());
+  noteActive({ cwd: REPO, kind: 'qa' }, Date.now() - 2 * LIVE_WINDOW_MS);
+  const old = postItem({ kind: 'question', title: 'Old', body: 'b', repo: REPO });
+  const walk = postItem({ kind: 'walkthrough', title: 'Try it', body: 'Step one.', repo: REPO, author: 'pilot:pilot-qa' });
+  addReply(walk.id, 'step one fails');
+  postItem({ kind: 'question', title: 'Newer', body: 'b', repo: REPO });
+  t.mock.timers.tick(OWNER_PICK_UP_MS);
+
+  const answer = await new Promise((resolve, reject) => {
+    const request = http.request(`${base}/api/tool`, { method: 'POST', agent: false, headers: { 'content-type': 'application/json' } }, (response) => {
+      let body = '';
+      response.setEncoding('utf8');
+      response.on('data', (chunk) => (body += chunk));
+      response.on('end', () => resolve(JSON.parse(JSON.parse(body).content[0].text)));
+    });
+    request.on('error', reject);
+    request.end(JSON.stringify({ name: 'deck_read', arguments: { repo: REPO, open: true, limit: 1 } }));
+  });
+  assert.ok(answer.items.find((item) => item.id === walk.id)?.fallback, 'the taken thread is in the answer, with its note');
+  assert.deepEqual(answer.leftOut, { count: 1, ids: [old.id] }, 'and not named as left out');
 });
 
 test('a read that leaves nothing out has no leftOut key', (t) => {
