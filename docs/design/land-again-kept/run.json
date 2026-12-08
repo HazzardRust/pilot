@@ -15,7 +15,7 @@
     },
     {
       "slice": "S2",
-      "state": "pushed 2dea836",
+      "state": "integrated",
       "after": [
         "S1"
       ],
@@ -24,8 +24,8 @@
     }
   ],
   "findings": [],
-  "next": "S2 pushed 2dea836, both reviewers approve; first integrate refused on trailer shape (Evidence: B<n> test: ...), trailers resent, integrate rerun. On pass: row integrated, pilot checks --wait --leg ubuntu-latest, then gate2 via integrate --trial (short path). Bypass gate1 itm_a1babaaa434f awaits Sign off.",
-  "updatedAt": "2026-12-08T04:59:47.477Z",
+  "next": "Gate 2 itm_3ce3b41f9972 posted at 30d09e3 (PR #215, checks green, trial clean); concluding lane holds it, waiting on the user's Sign off. On the press: spawn pilot-lander with the gate2 id; on landed, Findings reply on the report.",
+  "updatedAt": "2026-12-08T05:33:50.784Z",
   "friction": [
     {
       "kind": "drain",
@@ -254,6 +254,7 @@
     }
   },
   "gate1At": "2026-12-05T04:07:44.347Z",
+  "gate2At": "2026-12-08T05:32:52.933Z",
   "tests": [
     {
       "where": "implementer",
@@ -299,6 +300,15 @@
       "exit": 0,
       "minutes": 11.54,
       "at": "2026-12-08T04:02:44.590Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/land-again-kept",
+      "sha": "0fb083e9bc63d6226a5a5d1fa2c7ac3092b1e0b1",
+      "scope": "full suite: scripts/gate.mjs changed",
+      "exit": 0,
+      "minutes": 11.78,
+      "at": "2026-12-08T05:11:41.587Z"
     }
   ]
 }
