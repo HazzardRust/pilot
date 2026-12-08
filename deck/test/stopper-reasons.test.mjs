@@ -133,3 +133,45 @@ test('no log text and no empty line', (t) => {
   assert.equal(reasonsOf(empty), undefined);
   assert.match(empty.find((l) => l.startsWith('C7 ')), /^C7 0 /);
 });
+
+// C6 (S2): a trace row is tagged with its step and a shape-checked reason. The row shapes are typed from the writer's
+// documented fields (at, step, item, reason); the live trace holds no reason-carrying row yet.
+const traced = (ms, step, reason, item = 'itm_a') => JSON.stringify({ at: stamp(ms), step, item, ...(reason === undefined ? {} : { reason }) });
+const c6lines = (lines) => lines.filter((l) => l.startsWith('C6 '));
+
+test('letgo and failed are counted apart', (t) => {
+  const dir = tempDir(t);
+  write(dir, 'handoff-trace.jsonl', [
+    ...[1, 2, 3, 4, 5].map((n) => traced(n * MIN, 'letgo', 'idle')),
+    traced(10 * MIN, 'failed', 'deck timeout'),
+    traced(11 * MIN, 'failed', 'deck timeout'),
+    traced(12 * MIN, 'failed', 'stalled before handed'),
+  ]);
+  const lines = c6lines(run(dir));
+  assert.match(lines[0], /^C6 8 /);
+  assert.equal(lines[1], 'C6 reasons letgo 5 (idle 5); failed 3 (deck timeout 2, stalled before handed 1)');
+});
+
+test('an old-shape row is unrecorded', (t) => {
+  const dir = tempDir(t);
+  write(dir, 'handoff-trace.jsonl', [traced(5 * MIN, 'failed')]);
+  assert.equal(c6lines(run(dir))[1], 'C6 reasons failed 1 (unrecorded 1)');
+});
+
+test('a reason off the shape is unrecorded, not printed', (t) => {
+  const dir = tempDir(t);
+  const marker = 'MARKER-9c2e';
+  write(dir, 'handoff-trace.jsonl', [traced(5 * MIN, 'failed', `Deck Said: ${marker}`)]);
+  const lines = run(dir);
+  assert.equal(c6lines(lines)[1], 'C6 reasons failed 1 (unrecorded 1)');
+  assert.ok(!lines.join('\n').includes(marker));
+});
+
+test('the commoner reason comes first across rotations', (t) => {
+  const dir = tempDir(t);
+  write(dir, 'handoff-trace.jsonl.old', [traced(-60 * MIN, 'failed', 'closed'), traced(5 * MIN, 'failed', 'cooldown')]);
+  write(dir, 'handoff-trace.jsonl', [traced(50 * MIN, 'failed', 'cooldown')]);
+  const wide = { from: T0 - 120 * MIN, to: window.to };
+  const c6 = ledgerRows({ items: [], records: [], logs: readLogs(dir) }, wide).find((r) => r.id === 'C6');
+  assert.deepEqual(c6.reasons, [{ group: 'failed', count: 3, by: [{ reason: 'cooldown', count: 2 }, { reason: 'closed', count: 1 }] }]);
+});

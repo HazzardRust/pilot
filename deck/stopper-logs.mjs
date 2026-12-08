@@ -8,6 +8,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
+import { REASON } from '../hooks/lib/wrapper-log.js';
+
 const MINUTE = 60_000;
 const GAP = 10 * MINUTE;
 
@@ -111,7 +113,8 @@ const C5 = {
 
 /**
  * C6: a hand-off that failed or was let go; it waits from the trace row to its item's `resolvedAt`, 0 when that is
- * not by `to`. The item comes from the store union, where a resolved one lives in a month archive.
+ * not by `to`. The item comes from the store union, where a resolved one lives in a month archive. Each event is
+ * grouped by its step and carries the row's `reason` if it passes the writer's own `REASON`, else `unrecorded` (L4, L6).
  */
 const C6 = {
   id: 'C6',
@@ -125,7 +128,8 @@ const C6 = {
       .map((row) => {
         const resolved = time(byId.get(row.item)?.resolvedAt);
         const waited = resolved !== null && resolved <= to && resolved >= row.at;
-        return { at: row.at, minutes: waited ? (resolved - row.at) / MINUTE : 0, key: idOf(row.item), span: [row.at, waited ? resolved : row.at] };
+        const reason = typeof row.reason === 'string' && REASON.test(row.reason) ? row.reason : 'unrecorded';
+        return { at: row.at, minutes: waited ? (resolved - row.at) / MINUTE : 0, key: idOf(row.item), span: [row.at, waited ? resolved : row.at], group: row.step, reason };
       });
   },
 };
