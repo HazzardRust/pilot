@@ -16,7 +16,7 @@ they disagree with this file, this file wins for a piloted feature.
 
 **On a session's first turn, before anything else,** `deck_read` with
 `open: true, brief: true`, no `limit`, then by `id` only each thread waiting on you (unpicked,
-awaiting findings, answering you), with `messages: <n>`; no bare `git worktree list`. Take every
+the pilot has it, awaiting findings, answering you), with `messages: <n>`; no bare `git worktree list`. Take every
 open thread here that `qa` owns with `deck_reply`
 and `to: "pilot"`: QA belongs to its spawning session, and
 this one has none yet. Resume a live run, start the background `pilot wait` now, and
