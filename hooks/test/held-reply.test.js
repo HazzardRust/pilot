@@ -40,3 +40,30 @@ test('the next session is handed the reply', async function (t) {
   const owed = context.slice(context.indexOf('--- begin owed ---'), context.indexOf('--- end owed ---'));
   assert.strictEqual(owed.split('\n').length, 3, 'one row between the markers: the reply\'s newlines stay escaped');
 });
+
+test('a hand-off another start already claimed still leaves the held reply said', async function (t) {
+  const { deckOnAPort } = await import('../../deck/testUtils.mjs');
+  const store = await import('../../deck/store.mjs');
+  const { callTool } = await import('../../deck/server.mjs');
+  const deck = require('../lib/deck.js');
+  const base = await deckOnAPort(t);
+  const before = process.env.PILOT_DECK_PORT;
+  t.after(function () { if (before === undefined) delete process.env.PILOT_DECK_PORT; else process.env.PILOT_DECK_PORT = before; });
+  process.env.PILOT_DECK_PORT = new URL(base).port;
+  const repo = REPO + '-claimed';
+
+  const question = store.postItem({ kind: 'question', title: 'Which port?', body: 'A or B', repo: repo });
+  store.addReply(question.id, 'B');
+  callTool('deck_read', { repo: repo });
+  const handoff = store.postItem({ kind: 'handoff', title: 'Handoff', body: 'Stash at docs/x.md.', repo: repo });
+  const name = lane.claimFor(handoff.id);
+  assert.ok(deck.claim(name), 'a start before this one took the hand-off');
+  t.after(function () { deck.unclaim(name); });
+
+  const result = await lane.run({ session_id: 'next', cwd: repo, hook_event_name: 'SessionStart', source: 'clear' });
+
+  const context = result.payload.hookSpecificOutput.additionalContext;
+  assert.ok(context.includes(question.id + ' held: "B"\n'), 'the held reply is said');
+  assert.ok(!context.includes('--- begin ' + handoff.id), 'the claimed hand-off is not said twice');
+  assert.deepStrictEqual(result.claimed, [], 'nothing claimed');
+});

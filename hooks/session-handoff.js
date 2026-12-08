@@ -504,7 +504,7 @@ function openThreadKeys(items, cwd, served) {
   if (served) return served; // the deck's own list of this directory's, and what the limit left out (resume-handed-needs L5)
   return { openThreads: items
     .filter(function (i) {
-      return i && typeof i.id === 'string' && !deck.isClosed(i) && !deck.isChat(i) && deck.samePath(i.repo, cwd);
+      return i && typeof i.id === 'string' && TICKET_ID.test(i.id) && !deck.isClosed(i) && !deck.isChat(i) && deck.samePath(i.repo, cwd);
     })
     .map(function (i) { return i.id; }) };
 }
@@ -587,7 +587,9 @@ async function run(input) {
   const name = claimFor(item.id);
   if (!deck.claim(name)) {
     deck.log('lane: skipped ' + item.id + ' (already claimed)');
-    return null;
+    // Another start has the hand-off; what this directory is owed is still said, claiming nothing (resume-handed-needs spec 1).
+    const served = await recordFor(cwd);
+    return withLanes(withDigests(withOwed(null, served.owed), served.digests, payloadFor), served.lanes);
   }
   deck.log('lane: handed ' + item.id);
   // crew-handoff-trace S4: after the claim, so a second start on the same item writes no second row.
