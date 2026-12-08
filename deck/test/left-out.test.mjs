@@ -67,7 +67,7 @@ test('a thread the read took by the owner fallback is shown, never also left out
   noteActive({ cwd: REPO, kind: 'qa' }, Date.now() - 2 * LIVE_WINDOW_MS);
   const old = postItem({ kind: 'question', title: 'Old', body: 'b', repo: REPO });
   const walk = postItem({ kind: 'walkthrough', title: 'Try it', body: 'Step one.', repo: REPO, author: 'pilot:pilot-qa' });
-  addReply(walk.id, 'step one fails');
+  for (let n = 0; n < 6; n += 1) addReply(walk.id, `step ${n} fails`); // past WHOLE_UNDER: the read shapes a copy of it
   postItem({ kind: 'question', title: 'Newer', body: 'b', repo: REPO });
   t.mock.timers.tick(OWNER_PICK_UP_MS);
 

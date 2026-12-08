@@ -433,7 +433,7 @@ export function callTool(name, args, deps = {}) {
       limit: Infinity,
     });
     // A thread it took is shown, so it is not also left out (resume-handed-needs spec 5).
-    const shownLeftOut = taken.length && leftOut ? openWindow(items.filter((item) => !taken.includes(item)), limit).leftOut : leftOut;
+    const shownLeftOut = taken.length && leftOut ? openWindow(items, limit, new Set(taken.map((item) => item.id))).leftOut : leftOut;
     const whole = new Map(items.filter((item) => notes.has(item.id)).map((item) => [item.id, item]));
     const handed = [...taken, ...newest]
       .map((item) => whole.get(item.id) ?? item)

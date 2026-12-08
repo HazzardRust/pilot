@@ -82,11 +82,12 @@ const LEFT_OUT_IDS = 20;
 /**
  * The open read: the open items with only the newest REPORT_CAP reports (reports-out-of-start spec 2, L3),
  * the newest `limit` of them. `leftOut` names the non-report ones the limit cut, newest first; absent when none.
+ * `shownIds`, the ids a read returns beside the window, are never named left out.
  */
-export function openWindow(items, limit) {
+export function openWindow(items, limit, shownIds = new Set()) {
   const reports = items.filter((item) => isOpen(item) && item.kind === KIND_REPORT).slice(-REPORT_CAP);
   const open = items.filter((item) => isOpen(item) && (item.kind !== KIND_REPORT || reports.includes(item)));
-  const cut = open.slice(0, Math.max(open.length - limit, 0)).filter((item) => item.kind !== KIND_REPORT);
+  const cut = open.slice(0, Math.max(open.length - limit, 0)).filter((item) => item.kind !== KIND_REPORT && !shownIds.has(item.id));
   const result = { items: open.slice(-limit) };
   if (cut.length) result.leftOut = { count: cut.length, ids: cut.slice(-LEFT_OUT_IDS).reverse().map((item) => item.id) };
   return result;
