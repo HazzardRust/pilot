@@ -38,7 +38,7 @@
     },
     {
       "slice": "handoff-trace",
-      "state": "concluding: no gate2 yet; QA held it on `checks red at cdd453a: gate (ubuntu-latest)`; trial skipped itm_afbe42e3ac86, glossary red skipped itm_96c3b30ba09c",
+      "state": "concluding: gate2 itm_1d96f7188674 posted at 6b79653, checks green, trial clean",
       "after": [
         "S1",
         "S2",
@@ -73,8 +73,8 @@
       "fixed": "80f3640"
     }
   ],
-  "next": "Post gate2 for handoff-trace (#205): green+trial clean at 1ebeb0f, but the post needs a checks table | spec line | result | evidence | from artefact §2, and this hand-off's run-record commit moves the tip: pilot checks <tip> --wait, integrate --trial, post. Landing frees signed itm_0aa2bd446568 (#236). Yellow: stuck-stash co-pilot live; handoff-rate itm_4ef9baea51dd signed, queued. Planning empty.",
-  "updatedAt": "2026-12-07T15:36:42.009Z",
+  "next": "Wait on gate2 itm_1d96f7188674 (#205). On its press: spawn pilot-lander for it, then a lander to Land again signed itm_0aa2bd446568 (#236, refused only for being built on feat/handoff-trace). Yellow: stuck-stash co-pilot a343ae9ccd9269bb5 live on itm_a77e4f917ed3; handoff-rate itm_4ef9baea51dd signed, queued; stoppers-reasons itm_8a5dbccb5efc S2 after handoff-trace lands. Planning empty.",
+  "updatedAt": "2026-12-07T15:58:46.656Z",
   "friction": [
     {
       "agent": "pilot:pilot-qa",

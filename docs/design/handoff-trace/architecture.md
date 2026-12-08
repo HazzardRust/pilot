@@ -62,7 +62,7 @@ Deletion test: removing `failedReason` would push the stage logic into `server-r
 - **L3** A decline is a trace row (`held`) keyed by item, not only a `wrapper.log` line keyed by pid. Rationale: the cause joins to the hand-off in one file. Rejected: adding the item id to the log line, which makes every reader join two files.
 - **L4** `turn`'s failure line keeps its text, and a success gets a new line. Rationale: stoppers-recount's C7 regex and `deck/test/run-look.test.mjs:480` read it. Rejected: one unified read line.
 - **L5** Base `hazzardrust-pilot`. No file is shared with stoppers-recount. Rejected: basing on `feat/stoppers-recount`, which is mid-run.
-- **L6** The run's ADR is `docs/adr/NNNN-handoff-trace.md` (cited ADR NNNN until landing numbers it). It amends ADR 0208 with `reason` and `held`.
+- **L6** The run's ADR is `docs/adr/0265-handoff-trace.md` (cited ADR 0265 until landing numbers it). It amends ADR 0208 with `reason` and `held`.
 
 ## 6. Assumed decisions
 
@@ -99,7 +99,7 @@ Width 2; longest stem 2
 
 | Slice | Title | Spec | Files owned | After | Reviewers | File |
 | --- | --- | --- | --- | --- | --- | --- |
-| S1 | A Handoff failed press records where the hand-off stalled | 1, 6 | `hooks/lib/wrapper-log.js`, `hooks/test/trace-step.test.js`, `deck/trace.mjs`, `deck/test/trace.test.mjs`, `deck/server-routes.mjs`, `deck/test/trace-deck.test.mjs`, `docs/adr/NNNN-handoff-trace.md` (new) | – | `pilot:typescript-reviewer`, `pilot:security-reviewer` | [S1](slices/S1.md) |
+| S1 | A Handoff failed press records where the hand-off stalled | 1, 6 | `hooks/lib/wrapper-log.js`, `hooks/test/trace-step.test.js`, `deck/trace.mjs`, `deck/test/trace.test.mjs`, `deck/server-routes.mjs`, `deck/test/trace-deck.test.mjs`, `docs/adr/0265-handoff-trace.md` (new) | – | `pilot:typescript-reviewer`, `pilot:security-reviewer` | [S1](slices/S1.md) |
 | S2 | The look records why it held a hand-off and how long its read took | 2, 3, 4 | `deck/run-look.mjs`, `deck/test/run-look.test.mjs` | S1 (`step`'s `reason`, `held` in `timeline`) | `pilot:typescript-reviewer` | [S2](slices/S2.md) |
 | S3 | The deck logs a slow read with its event-loop delay | 5 | `deck/slow-read.mjs` (new), `deck/server-tools.mjs`, `deck/test/slow-read.test.mjs` (new), `deck/README.md` | – | `pilot:typescript-reviewer`, `pilot:security-reviewer` | [S3](slices/S3.md) |
 | S4 | Fix the windows red of the slow-read daemon test | 5 (added) | `deck/slow-read.mjs`, `deck/test/slow-read.test.mjs` | S3 (`slow-read.mjs`) | `pilot:typescript-reviewer` | [S4](slices/S4.md) |
