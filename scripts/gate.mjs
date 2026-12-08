@@ -124,15 +124,12 @@ const POLL_MS = 1_000;
  *   +30 over the 13287 / 11824 S1 pins. bypass-off.test.mjs (19, all git) and doctor-bypass.test.mjs (11, all git) measure 30 under `node scripts/gate.mjs <file>`,
  *   which accounts for the growth (git init plus the code's own rev-parse calls).
  *   The ceilings are 13317+5+9 / 11854+3+6, the same rule as the S1 line.
- * 2026-12-08, bypass-discoverable S1 merged with feat 1a0088a2 (S2 in), this machine: one full run at integrate read `spawns 13494 (node 1048, git 12022, other 424)`;
- *   the ceilings are 13494+5+9 / 12022+3+6 (A4). Temporary, one reading: S3 re-pins from four full-suite readings.
- * 2026-12-08, bypass-discoverable S3 on 8228bb19, this machine: +39 / +39 under `node scripts/gate.mjs <file>`: blocked-hint.test.js read 23 (all git)
- *   four times, permission-denied + permission-refuse read 39 (git 16) twice against 23 (git 0) twice on 8228bb19,
- *   each denied post's main-checkout read; 13547 / 12070, temporary until S4's four full-suite readings.
+ * 2026-12-08, bypass-discoverable S4 on 51136882 (S1-S3 integrated), this machine: four full runs read `spawns 13533 (node 1048, git 12061, other 424)`, 13533 (git 12061), 13536 (git 12064, other 424), 13536 (git 12064), range 3 / 3 so the file's 5 / 3 stands;
+ *   the ceilings are 13536+5+9 / 12064+3+6 (A4).
  */
-export const SPAWN_CEILING = 13547;
+export const SPAWN_CEILING = 13550;
 /** The most git processes a full suite may start (land-batching S7, S6, test-body-git S13, prune-worktrees, prune-run-trees, remote-run-branches); see the dated lines above. */
-export const GIT_CEILING = 12070;
+export const GIT_CEILING = 12073;
 /** The preload every node of the suite loads, so a grandchild's spawns count too. */
 const COUNTER = pathToFileURL(fileURLToPath(new URL('./count-spawns.mjs', import.meta.url))).href;
 
