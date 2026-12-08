@@ -1,6 +1,8 @@
 // land-again-kept S1, spec 2, 3; L2, L3. A feature tip with no checks lands on its checked commit's green only when
 // every commit past it touches this run's run record alone; the refusal table runs over a scratch repo's real git,
 // and one landing of a record-only tip runs through `main` on a scratch origin with `gh` faked.
+// The suite pins PILOT_BRANCH (scripts/gate.mjs); a bare `node --test` of this file pins the same name.
+process.env.PILOT_BRANCH ||= 'pilot';
 
 import { git, commitFile, repos, fakeGh, passing, mainSays, GREEN_RUN } from './lib/land-repos.mjs';
 

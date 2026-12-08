@@ -183,7 +183,7 @@ const lineOf = ({ changed = [RECORD], entry = `100644 blob ${'c'.repeat(40)}\t${
   if (said.startsWith('ls-tree -r -z --name-only')) return '.github/workflows/gate.yml\0';
   if (said.startsWith('rev-list --first-parent')) return `${TIP}\n${PARENT}`;
   if (said === `merge-base --is-ancestor ${PARENT} ${TIP}`) return '';
-  if (said === `diff --no-renames --name-only -z ${PARENT} ${TIP} --`) return changed.map((file) => `${file}\0`).join('');
+  if (said === `diff --no-renames --ignore-submodules=none --name-only -z ${PARENT} ${TIP} --`) return changed.map((file) => `${file}\0`).join('');
   if (said === `ls-tree -z ${TIP} -- ${RECORD}`) return entry;
   return assert.fail(`unexpected git ${said}`);
 };

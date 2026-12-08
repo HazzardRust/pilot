@@ -52,7 +52,10 @@ An unread tip refuses as before, and so does any git read that fails.
 
 Arbitrary bytes in this run's own run.json, past a green C, land without CI reading them. They are data, read by
 `recordBase` and `chainGuard` in land and by the deck, never by CI or the suite, and record commits already landed
-unchecked under ADR 0201 L5. Nothing else rides: no other path, mode or slug.
+unchecked under ADR 0201 L5. They are still control input: a crafted `base` steers whether the landing is legacy
+(and so whether the number is pushed onto feat and the release PR kept) and what the chain guard compares, within the
+values `RUN_BASE` admits; a value it refuses, or JSON that does not parse, stops the landing. Nothing else rides: no
+other path, mode or slug.
 
 ## Alternatives rejected
 

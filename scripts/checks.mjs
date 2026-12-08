@@ -105,8 +105,9 @@ export function runRecordOnly(git, from, to, slug) {
   const record = `docs/design/${slug}/run.json`;
   try {
     git(['merge-base', '--is-ancestor', from, to]);
-    // `-z`: a name git would quote is printed raw; `--no-renames`: a file moved into the record still names its old path.
-    const changed = git(['diff', '--no-renames', '--name-only', '-z', from, to, '--']).split('\0').filter(Boolean);
+    // `-z`: a name git would quote is printed raw; `--no-renames`: a file moved into the record still names its old path;
+    // `--ignore-submodules=none`: a `diff.ignoreSubmodules` setting cannot hide a gitlink changed at another path.
+    const changed = git(['diff', '--no-renames', '--ignore-submodules=none', '--name-only', '-z', from, to, '--']).split('\0').filter(Boolean);
     if (changed.length !== 1 || changed[0] !== record) return false;
     const entry = git(['ls-tree', '-z', to, '--', record]).split('\0').filter(Boolean);
     return entry.length === 1 && /^100644 blob [0-9a-f]{40,64}\t/.test(entry[0]) && entry[0].endsWith(`\t${record}`);
