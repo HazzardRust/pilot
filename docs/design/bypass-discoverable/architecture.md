@@ -64,6 +64,8 @@ Deletion test: deleting `bypassHint` puts the opted-in check, marker and wording
 
 ## 6. Assumed decisions
 
+Grilling depth: forks, *assumed* (itm_115c339ffe70 closed by the deck's default, no answer).
+
 - **A1** Once per pathway, not once in total (itm_9c8bb9473de4). Default: start and blocked each tell once. Trade: up to two mentions per repo. Rejected: once total, where the start hint would use up the refusal moment.
   Verdict: stands — assumed: once per pathway, itm_9c8bb9473de4 open
 - **A2** The hint carries this repo's `classifier.log` count, last 30 days, when above 0 (itm_ab0f98d0bb1c). Trade: one read of a log under 300 KB at start; the count includes no-verdicts that re-ran, and a worktree's rows key elsewhere. Rejected: a plain hint.
