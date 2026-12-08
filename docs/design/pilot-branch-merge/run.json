@@ -1,0 +1,84 @@
+{
+  "slug": "pilot-branch-merge",
+  "feature": "Out-of-run work lands by user merge",
+  "ticket": "itm_6cfae47ff45a",
+  "branch": "feat/pilot-branch-merge",
+  "base": "hazzardrust-pilot",
+  "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-pilot-branch-merge",
+  "artefact": "docs/design/pilot-branch-merge/architecture.md",
+  "slices": [
+    {
+      "slice": "S1",
+      "state": "pushed 82a0912",
+      "branch": "slice/pilot-branch-merge-s1",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-pilot-branch-merge-s1"
+    },
+    {
+      "slice": "S2",
+      "state": "planned (added: version bump 0.9.18 -> 0.9.19, from chat)",
+      "after": [
+        "S1"
+      ]
+    }
+  ],
+  "next": "Short path, lane held. S1 pushed 82a0912, both reviewers approve; integrate running (pilot integrate --dir feat worktree slice/pilot-branch-merge-s1). On pass: pilot checks <sha> --wait ubuntu, then added S2: bump 0.9.18->0.9.19 (plugin.json, package.json; user, chat). Then gate2. After: resume steps-thread itm_884f3fe95c82 (paused, S5 wip 06f978c).",
+  "updatedAt": "2026-12-08T16:00:27.958Z",
+  "friction": [
+    {
+      "agent": "architect",
+      "what": "a Blocked: item naming a PR number is ambiguous across repositories; gh in this checkout resolved #159 to another PR",
+      "evidence": "real PR found only via the blocked item's repo field in ~/.claude/pilot/deck.json"
+    },
+    {
+      "agent": "implementer",
+      "what": "pilot worktrees remove kept a throwaway red-proof worktree dirty because of the copied-in test file; restore and remove again",
+      "evidence": "S1 report, one extra call",
+      "size": 1
+    },
+    {
+      "agent": "implementer",
+      "what": "slice file carried pre-drift prompt pin figures (growth over 7548); base had moved to 7562.75",
+      "evidence": "S1 report, assumed growth read against the moved base"
+    },
+    {
+      "kind": "drain",
+      "what": "pilot worktrees add piped through tail hid its failure: feat worktree already existed and the next command ran in it",
+      "size": 1
+    }
+  ],
+  "trailers": {
+    "S1": {
+      "at": "82a09127288a9aaa3bbe5ebbbdcd356f243558b6",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: approve",
+        "Reviewed-by: pilot:security-reviewer: approve",
+        "Evidence: B1 test: 'the pilot hands out-of-run work to the user' fails on the base in a throwaway detached worktree (4 pass, 1 fail; \"names work from outside a run\") and passes after (5 pass, 0 fail)",
+        "Evidence: B2 test: 'step 9 runs neither pilot landing nor pilot land, and nothing lets the pilot merge' still passes; pilot prose matches neither /gh pr merge/ nor /standing rule/",
+        "Evidence: B3 run: node scripts/measure-prompt.mjs gives the pilot's own share as 7634.5 against the 7701 pin (base 7562.75, so +71.75 tokens, within 80; 66.5 headroom left); measure-prompt.test.mjs 9 pass",
+        "Evidence: B4 read: git diff --stat origin/feat/pilot-branch-merge -- hooks scripts/install-permissions.mjs prints nothing",
+        "Evidence: B5 read: ADR L4 says \"Out-of-run work lands on the pilot branch by the user's merge. ADR 0176 L7 (no merge command, no ready press by the pilot) stands unamended\""
+      ]
+    }
+  },
+  "gate1At": "2026-12-08T15:39:12.190Z",
+  "tests": [
+    {
+      "where": "implementer",
+      "branch": "slice/pilot-branch-merge-s1",
+      "sha": "aec16a3f15c58131f3bf6b695667ecd04e56c441",
+      "scope": "selected 80 of 790 test files since 494bf97",
+      "exit": 0,
+      "minutes": 1.19,
+      "at": "2026-12-08T15:57:25.356Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/pilot-branch-merge-s1",
+      "sha": "82a09127288a9aaa3bbe5ebbbdcd356f243558b6",
+      "scope": "selected 80 of 790 test files since 494bf97",
+      "exit": 0,
+      "minutes": 1.42,
+      "at": "2026-12-08T15:59:42.449Z"
+    }
+  ]
+}
