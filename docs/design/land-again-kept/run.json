@@ -9,7 +9,9 @@
   "slices": [
     {
       "slice": "S1",
-      "state": "planned"
+      "state": "integrated",
+      "branch": "slice/land-again-kept-s1",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-land-again-kept-s1"
     },
     {
       "slice": "S2",
@@ -19,8 +21,9 @@
       ]
     }
   ],
-  "next": "1) OWED to user (chat): spawn pilot-opportunity-analyst for itm_ec04f8ca5516, no case: line, user's chat words as input. 2) gate1 itm_2e0b9c1cbfb3 posted (sha ecc52278, 2 slices): wait on press, then finished: planned; short path, queued behind yellow. Yellow: co-pilot ac9ef31c42489e63f on itm_e70537879f73; itm_8a5dbccb5efc signed, queued.",
-  "updatedAt": "2026-12-05T04:03:39.465Z",
+  "findings": [],
+  "next": "Short path. S1 pushed 5810a8a, both reviewers APPROVE; pilot integrate of slice/land-again-kept-s1 running (full suite ~14 min: gate.mjs changed). On pass: pilot checks <sha> --wait --leg ubuntu-latest in background, spawn S2 implementer from the new feat tip. On fail: row gets the real state, route its line.",
+  "updatedAt": "2026-12-08T03:51:05.130Z",
   "friction": [
     {
       "kind": "drain",
@@ -61,6 +64,218 @@
       "kind": "drain",
       "what": "deck refused a question (no Research line) and a ticket (evidence not on the number's line) once each",
       "size": 2500
+    },
+    {
+      "kind": "drain",
+      "what": "idle nag and Stop hook fired on short-path tickets waiting on CI or seconds after a grant; each cost a release or a reply",
+      "size": 3
+    },
+    {
+      "kind": "drain",
+      "what": "a lander's finished was refused for missing principles on a short-path run; the pilot sent principles and finished itself",
+      "size": 1
+    },
+    {
+      "kind": "drain",
+      "what": "a pilot checks wait left by the previous session completed into this one beside this session's own; both outputs read",
+      "size": 2
+    },
+    {
+      "kind": "drain",
+      "what": "whether the previous session's lander was still live could not be read from the deck; the conflict lander waited on its hand-back",
+      "size": 1
+    },
+    {
+      "agent": "implementer S1",
+      "what": "fakeGh answers one check list for every sha",
+      "evidence": "both test files needed their own checksBySha wrapper"
+    },
+    {
+      "agent": "implementer S1",
+      "what": "selection argv too long, part deferred",
+      "evidence": "gate log: deferred: selection is 43806 characters of argv, over 24000"
+    },
+    {
+      "agent": "implementer S1",
+      "what": "B2 table slow",
+      "evidence": "about 7.6 s from roughly 60 plumbing git spawns"
+    },
+    {
+      "kind": "drain",
+      "what": "ticket itm_7024e9e9c188 read with first -4 messages returned its whole body and logbook",
+      "size": 6000
+    },
+    {
+      "kind": "drain",
+      "what": "open deck list at limit 100: 70 closing reports still open",
+      "size": 6000
+    },
+    {
+      "agent": "lander",
+      "what": "land worktree had no node_modules; first gate run failed at once",
+      "evidence": "node_modules missing: run npm ci"
+    },
+    {
+      "agent": "lander",
+      "what": "clean-merging file crossed the 800-line facade bar only after merge",
+      "evidence": "facades.test.mjs:68 store-items.mjs has 803 lines"
+    },
+    {
+      "kind": "drain",
+      "what": "hand-off pickup needed 5 lane tickets and 3 gate2s read to rebuild lander and architect state",
+      "size": 20000
+    },
+    {
+      "agent": "pilot",
+      "what": "integrate and land report merged red with 0 failing tests; the line names no cause",
+      "evidence": "S1: 5999 pass, 0 fail; idle-nag-grant landing: 5991 pass, 0 fail"
+    },
+    {
+      "kind": "drain",
+      "what": "deck_read of ticket itm_7024e9e9c188 with messages:-3 returned its whole body with the analyst's logbook",
+      "size": 9000
+    },
+    {
+      "kind": "drain",
+      "what": "open-items read at limit 100 returned ~70 closing reports still open as 'the pilot replied'",
+      "size": 6000
+    },
+    {
+      "kind": "drain",
+      "what": "git worktree list and remote feat branches: 85 worktrees, 120 branches left from landed runs",
+      "size": 7000
+    },
+    {
+      "kind": "drain",
+      "what": "session-start reads of 9 deck threads plus the 100-item open list (70 closing reports still open) and an 85-row worktree list",
+      "size": 30000
+    },
+    {
+      "kind": "drain",
+      "what": "two gate logs grepped in the pilot to find a red with 0 failing tests; the gate's red reason is not in the integrate or landing line",
+      "size": 4000
+    },
+    {
+      "kind": "drain",
+      "what": "hand-off record said S1 was 2 over the spawn ceiling; the gate log reads 193 over, found only by reading three logs",
+      "size": 3
+    },
+    {
+      "kind": "drain",
+      "what": "deck_read open brief limit 100 returned ~70 closing reports still open",
+      "size": 1
+    },
+    {
+      "kind": "drain",
+      "what": "run.json glob over every pilot-* worktree printed stale records and ran past 120 s",
+      "size": 1
+    },
+    {
+      "kind": "drain",
+      "what": "session reached the hand-off mark within one pick-up: open-list read of ~70 unclosed closing reports, six ticket threads, a gate2 with full QA comment",
+      "size": 1
+    },
+    {
+      "kind": "drain",
+      "what": "open-list read at limit 100 to count open closing reports: 70 report rows",
+      "size": 9000
+    },
+    {
+      "kind": "drain",
+      "what": "ticket itm_7024e9e9c188 read with messages -3 returned its full analyst logbook body",
+      "size": 6000
+    },
+    {
+      "kind": "drain",
+      "what": "git worktree list printed 85 trees",
+      "size": 4000
+    },
+    {
+      "kind": "drain",
+      "what": "run.json grep for findings also returned 40 friction rows",
+      "size": 3000
+    },
+    {
+      "kind": "drain",
+      "what": "session start: system prompt, tool schemas and agent list filled most of the window before the first read; sizes here are estimates in tokens",
+      "size": 200000
+    },
+    {
+      "agent": "lander",
+      "what": "land checks CI on the feat tip, a run-record commit with no CI run, not on the gate2's green sha; a resolved landing was refused",
+      "evidence": "NOT landed: checks none at 5528804; pilot checks 7b1b6aa green"
+    },
+    {
+      "kind": "drain",
+      "what": "auto mode refused the first pilot-lander spawn after a Sign off press; one extra question to the user and a second spawn",
+      "size": 3
+    },
+    {
+      "kind": "drain",
+      "what": "gate2 post refused four times in a row (checks wording, branch field, pr format), each a full re-send of the body",
+      "size": 4
+    },
+    {
+      "agent": "implementer",
+      "what": "every spawn-pin re-measure costs one full suite (~12 min) outside the test ledger, because pilot test --scope slice defers the full run when gate.mjs changes",
+      "evidence": "S1 report: one full run on 22d86ff7, 6181 pass"
+    },
+    {
+      "agent": "implementer",
+      "what": "exact-argv fake git in checks.test.mjs broke on a one-flag hardening change",
+      "evidence": "one extra test cycle on S1"
+    }
+  ],
+  "trailers": {
+    "S1": {
+      "at": "5810a8a46d5d02ffd1afe959c4032a20dbfa4a5b",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE",
+        "Reviewed-by: pilot:security-reviewer: APPROVE",
+        "Evidence: B1 test: checks.test.mjs \"a record-only tip takes its checked parent's green\": checkedTip -> { ok: true, sha: <parent> }, line \"checks green at <p7> (run record to <t7>)\"; green at 5810a8a4 (red-before recorded by the prior session, not re-run)",
+        "Evidence: B2 test: land-checks-record.test.mjs \"anything else past the checked commit refuses\": 11 rows (other path, symlink, executable, submodule, rename, other slug, red tip, pending tip, C red, C pending, C none) all refuse over real git; green",
+        "Evidence: B3 test: land-checks-record.test.mjs \"a record-only tip lands\": main([], inject) exits 0, no \"checks none\" line, feat/a and pilot^2 at the record tip; green, also under a bare node --test",
+        "Evidence: B4 read: docs/adr/NNNN-land-again-kept.md states the record-only rule, the 11 refusals, and in L9 \"a crafted base steers whether the landing is legacy ... and what the chain guard compares, within the values RUN_BASE admits\""
+      ]
+    }
+  },
+  "gate1At": "2026-12-05T04:07:44.347Z",
+  "tests": [
+    {
+      "where": "implementer",
+      "branch": "slice/land-again-kept-s1",
+      "sha": "9d102d43c6c3df0672b5ee943d6f6684164fffa2",
+      "scope": "selected 63 of 752 test files since 9d102d4; deferred: selection is 43806 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 2.48,
+      "at": "2026-12-05T13:48:39.256Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/land-again-kept",
+      "sha": "b3a31b962c7fcd83f53761c498dd7ecdd72d6fa7",
+      "scope": "full suite: scripts/gate.mjs changed",
+      "exit": 1,
+      "minutes": 12.64,
+      "at": "2026-12-05T14:02:47.893Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/land-again-kept-s1",
+      "sha": "b6681f9bd3d3815b72bdaaa537a96aec3515192b",
+      "scope": null,
+      "exit": 1,
+      "minutes": 32.43,
+      "at": "2026-12-05T15:30:19.191Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/land-again-kept-s1",
+      "sha": "5810a8a46d5d02ffd1afe959c4032a20dbfa4a5b",
+      "scope": "selected 77 of 780 test files since a1caa0d; deferred: scripts/gate.mjs changed, selection is 46480 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 1.82,
+      "at": "2026-12-08T03:50:07.075Z"
     }
   ]
 }
