@@ -66,9 +66,9 @@ Deepening pass: `agents/pilot.md` is a prompt, not a module with callers; `permi
 
 ## 6. Assumed decisions
 
-- **A1** Placement in always-loaded `agents/pilot.md` costs ≈ 70 of the 153 tokens of start headroom (bypass-discoverable takes ≈ 14). Default: take it. Rejected: a step skill read on a trigger (≈ 30 tokens and a file, and a trigger the pilot may miss). Tradeoff: the next pilot.md addition may need a pin raise.
-- **A2** The reply names the "Merge pull request" button, not a merge method. Default: the repo's own default button. Rejected: "Create a merge commit" (wrong where a repo allows only squash). Tradeoff: a repo set to squash squashes out-of-run work onto the pilot branch.
-- **A3** The pilot pushes the other session's branch when asked, and the reply says no run reviewed it; a ticket is the reviewed route. Default: push and say so. Rejected: refuse to push foreign work (the user pushes by hand). Tradeoff: unreviewed code reaches a PR on the remote, by the user's ask.
+- **A1** (`itm_2242e7d38f8e`) Placement in always-loaded `agents/pilot.md` costs ≈ 70 of the 153 tokens of start headroom (bypass-discoverable takes ≈ 14). Default: take it. Rejected: a step skill read on a trigger (≈ 30 tokens and a file, and a trigger the pilot may miss). Tradeoff: the next pilot.md addition may need a pin raise.
+- **A2** (`itm_0e4ed5cae840`) The reply names the "Merge pull request" button, not a merge method. Default: the repo's own default button. Rejected: "Create a merge commit" (wrong where a repo allows only squash). Tradeoff: a repo set to squash squashes out-of-run work onto the pilot branch.
+- **A3** (`itm_36cf6f2b0269`) The pilot pushes the other session's branch when asked, and the reply says no run reviewed it; a ticket is the reviewed route. Default: push and say so. Rejected: refuse to push foreign work (the user pushes by hand). Tradeoff: unreviewed code reaches a PR on the remote, by the user's ask.
 
 ## 7. Out of scope
 
