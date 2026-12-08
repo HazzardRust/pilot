@@ -20,6 +20,7 @@ On 2026-10-13 a hand-off dropped a chat reply the old session had promised to co
 - An owed thread is an open `chat` or `user` thread whose last message is the user's (*unanswered*) or whose last pilot reply carries `promise` (*promised*).
 - **Promise is a `deck_reply` field** (A2), `promise: true`, set by the pilot; a later pilot reply discharges it.
 - Each is listed by id with its last line clipped to 120 characters (A3) in the hand-off item and both SessionStart notices, also with no run record. `pilot handoff` refuses only on *unanswered* threads and carries *promised* ones.
+- Amended by ADR NNNN (resume-handed-needs): a user reply handed to a pilot session that ended unanswered, on any open non-record thread, is owed as *held* and rides a hand-off without refusing it; the user's words are quoted up to 1200 characters, not clipped to 120.
 
 ## Rejected
 
