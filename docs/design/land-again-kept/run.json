@@ -24,7 +24,7 @@
     },
     {
       "slice": "land-again-kept",
-      "state": "Gate 2 itm_1b9f9b5571ec posted at 92b7f2f, awaiting Sign off"
+      "state": "landing 3 refused on the cap holds timeout; rerun under the signed gate2 itm_1b9f9b5571ec"
     },
     {
       "slice": "S3",
@@ -37,24 +37,9 @@
     }
   ],
   "findings": [],
-  "next": "Gate 2 itm_1b9f9b5571ec (pr #215, 92b7f2f, CI green, trial clean) awaits press; on press spawn pilot-lander with its id. Co-pilot live on bypass itm_c217c2945869; gate2 itm_c274b85c1a8a and gate1 itm_123c425b7a8a await presses; thread-transfer itm_0002c3daa4b7 paused at S1, feat worktree mid-merge.",
-  "updatedAt": "2026-12-08T07:19:53.700Z",
+  "next": "Lander rerunning the landing of gate2 itm_1b9f9b5571ec (92b7f2f); on landed, Findings: reply on its report, then spawn pilot-lander for signed gate2 itm_c274b85c1a8a. Co-pilot live on bypass itm_c217c2945869; gate1 itm_4be12f299d7a (rows-only-tables) awaits press.",
+  "updatedAt": "2026-12-08T09:38:20.128Z",
   "friction": [
-    {
-      "kind": "drain",
-      "what": "a pilot checks wait left by the previous session completed into this one beside this session's own; both outputs read",
-      "size": 2
-    },
-    {
-      "kind": "drain",
-      "what": "whether the previous session's lander was still live could not be read from the deck; the conflict lander waited on its hand-back",
-      "size": 1
-    },
-    {
-      "agent": "implementer S1",
-      "what": "fakeGh answers one check list for every sha",
-      "evidence": "both test files needed their own checksBySha wrapper"
-    },
     {
       "agent": "implementer S1",
       "what": "selection argv too long, part deferred",
@@ -246,6 +231,23 @@
       "what": "handoff-lineage-remote.test.mjs fails 2 standalone in a plain shell (no gh auth), green under pilot test",
       "evidence": "gate2 itm_c274b85c1a8a hiccups",
       "size": 2
+    },
+    {
+      "agent": "lander",
+      "what": "the known 'the cap holds' timeout under full-suite load failed a third landing of this feature",
+      "evidence": "log 20261208T090944538Z lines 6661-6662: 60077.6 ms against 60000 ms",
+      "size": 40
+    },
+    {
+      "agent": "lander",
+      "what": "pilot landing piped through tail showed no output until exit; deck read needed to confirm the land was running",
+      "evidence": "12 two-minute pilot wait-for timeouts before the result",
+      "size": 12
+    },
+    {
+      "kind": "drain",
+      "what": "a pilot wait and a CI wait left by the previous session completed into this one; both outputs read",
+      "size": 2
     }
   ],
   "trailers": {
@@ -363,6 +365,15 @@
       "exit": 0,
       "minutes": 16.55,
       "at": "2026-12-08T07:00:02.828Z"
+    },
+    {
+      "where": "land",
+      "branch": "feat/land-again-kept",
+      "sha": "827f459003f9093559edc8b4af630ecb13a0e922",
+      "scope": null,
+      "exit": 1,
+      "minutes": 27.86,
+      "at": "2026-12-08T09:37:35.985Z"
     }
   ]
 }
