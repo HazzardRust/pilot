@@ -37,6 +37,8 @@ The user closes closing reports as records and does not read them, so the human 
 
 Amended 2026-11-24 (ADR 0216): A4's "never in Yours" stands for agents only. An open steps thread is queued for the user (`isQueued`), an owed press drawn as a home card, and its ticket's row reads `waiting on your steps`, not `human steps`. `STANDING_KINDS`, its hooks mirror and the Stop gate stand.
 
+Amended 2026-12-08 (ADR NNNN): A4's record half is withdrawn. `steps` leaves `RECORD_KINDS` on both sides of the hooks line, so a steps thread takes the user's replies, its first reply making it the explorer's; it stays standing, and Done stays its one close.
+
 ## Amends
 
 - ADR 0148: `RECORD_KINDS` holds `steps` beside `report`.

@@ -73,7 +73,7 @@ import {
   writeDeck,
 } from './store-core.mjs';
 import { archivedItem } from './store-archive.mjs';
-import { doneOn, reportCloses } from './store-steps.mjs';
+import { claimForExplorer, doneOn, reportCloses } from './store-steps.mjs';
 
 /** Who may post a gate, by stamped kind (three-lanes spec 14, L14): the pilot or the architect posts planning's (architect-runs-red L4), and the pilot or QA concluding's. A kind absent here is anyone's; an unstamped call is the pilot's. */
 const POSTERS = Object.freeze({ [KIND_GATE1]: Object.freeze(['pilot', 'architect']), [KIND_GATE2]: Object.freeze(['pilot', 'qa']) });
@@ -343,6 +343,7 @@ export function addReply(id, said) {
     deck.seq = seqOf(deck) + 1;
     const reply = { from: 'user', text, repliedAt: new Date().toISOString(), seq: deck.seq };
     item.replies.push(reply);
+    claimForExplorer(item); // a steps thread's first reply makes it the explorer's, in this write (steps-thread-explorer L3)
     if (assumed) delete item.blocking;
     // The user's answer resumes a ticket it paused, in this same write (blocked-yellow-yields spec 3, A3).
     resumeIn(deck, item);
