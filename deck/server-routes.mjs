@@ -28,7 +28,7 @@ import http from 'node:http';
 import path from 'node:path';
 
 import { setAlertSwitch } from './alert-switch.mjs';
-import { AgentRefusal, isAgentType, listAgents, noteAgent } from './agents.mjs';
+import { AgentRefusal, holdCrewSeen, isAgentType, listAgents, noteAgent } from './agents.mjs';
 import { fillLanes } from './chain.mjs';
 import { HANDOFF_FAILED, KIND_CREW_HANDOFF, KIND_GATE2, KIND_HANDOFF, SIGN_OFF, chosenOf, isGate, ownerOf } from './items.mjs';
 import { startLanding } from './landing.mjs';
@@ -65,6 +65,7 @@ import { healthOf } from './health.mjs';
 import { logRefusal } from './refusal-log.mjs';
 import { exitRoute } from './exit-route.mjs';
 import { step } from '../hooks/lib/wrapper-log.js';
+import { failedReason, traceRows } from './trace.mjs';
 
 // --- routes ----------------------------------------------------------------
 
@@ -170,7 +171,7 @@ async function route(request, response, open, start, land, exit, guard) {
    */
   if (request.method === 'GET' && pathname === '/api/items') {
     const asked = query.get('limit');
-    const limit = readLimit({ limit: asked === null ? undefined : Number(asked) });
+    const { limit } = readLimit({ limit: asked === null ? undefined : Number(asked) });
     const id = query.get('id') ?? undefined;
     const items = listItems();
     const found = id && (items.find((item) => item.id === id) ?? archivedItem(id));
@@ -262,10 +263,17 @@ async function route(request, response, open, start, land, exit, guard) {
     } catch (err) {
       return landRefusedPress(request, response, answered, err);
     }
-    // The user's Handoff failed, stored, is the hand-off's last step (crew-handoff-trace spec 1): ids only, never the text.
+    // The user's Handoff failed, stored, is the hand-off's last step (crew-handoff-trace spec 1): ids only, never the text,
+    // and a reason derived from the trace itself, where it stalled (handoff-trace spec 1, A3).
     const handoff = answered?.kind === KIND_HANDOFF || answered?.kind === KIND_CREW_HANDOFF;
     if (handoff && chosen === HANDOFF_FAILED) {
-      step({ step: 'failed', kind: answered.kind, item: answered.id, ticket: answered.ticket });
+      let reason = 'no trace';
+      try {
+        reason = failedReason(traceRows(), answered.id);
+      } catch (err) {
+        console.error(`[deck] the press on ${answered.id} read no trace:`, err);
+      }
+      step({ step: 'failed', kind: answered.kind, item: answered.id, ticket: answered.ticket, reason });
     }
     // The page's stored Sign off on a gate2 fills each queued lane in place, never by chainNext (gate2-frees-lane L2), then lands (gate2-lands L1).
     if (answered?.kind === KIND_GATE2 && pressed) {
@@ -689,6 +697,20 @@ async function route(request, response, open, start, land, exit, guard) {
     const released = releaseCoPilot(repo);
     announceChange('started');
     return sendJson(response, 200, { released });
+  }
+  // A running gate or CI wait's gate hold (idle-nag-wait L1, L4), behind the bearer: the crew counts as seen in its
+  // repository from the 200's headers until this request closes, however its holder ends.
+  if (isWrite && pathname === '/api/crew-hold') {
+    let release;
+    try {
+      release = holdCrewSeen(((await readJsonBody(request)) ?? {}).cwd);
+    } catch (err) {
+      throw err instanceof AgentRefusal ? new DeckRefusal(err.message) : err;
+    }
+    response.once('close', release);
+    if (request.socket.destroyed) return release(); // a holder gone while its body was read has no close left to fire
+    response.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' });
+    return response.flushHeaders();
   }
   // The TaskStop hook's let-go of a stopped `pilot wait` (idle-listen S6): its body is `releaseWaits`, behind the bearer.
   if (isWrite && pathname === '/api/release-wait') return sendJson(response, 200, releaseWaits(await readJsonBody(request)));

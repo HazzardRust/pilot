@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: amended
 date: 2026-11-19
 tags: [agents, auto-mode, tests, deck]
 supersedes: []
@@ -25,6 +25,7 @@ an escaped mutant out of `~/.claude/pilot`; `deck/testUtils.mjs` already redirec
 - **L1 Habits change, permissions do not.** No change edits a permission setting, an allowlist, an auto-approving
   hook or `CLAUDE.md`, and none obfuscates, splits or rewords a command so the same action passes unjudged.
   Rejected: allow rules, which hand the classifier's judgement to a list.
+  Amended by ADR 0268: a repository the user opts in by hand, with `pilot bypass on` in a terminal, starts with permissions bypassed; that is the user's permission decision, not a crew fix, and a crew habit auto mode refuses is still changed, never permitted.
 - **L2 The `deckDir` guard is a refusal inside the code, not a way past the classifier.** With `NODE_TEST_CONTEXT`
   set, `deckDir()` throws, naming the path, when it would resolve `<os.userInfo().homedir>/.claude/pilot`, which no
   environment variable moves; a temp `PILOT_DECK_DIR` or a redirected home still resolves. The runner's cells lose

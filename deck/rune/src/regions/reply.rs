@@ -129,6 +129,33 @@ fn cell_menu(r: usize, cols: usize) -> rune::PopupMenu {
     menu
 }
 
+/// The chord that sends a box's words, as the Reply and Send hovers name it (spec 13).
+pub const SEND_HINT: &str = "Ctrl+Enter";
+
+/// Whether `ev` is the send chord (spec 11, L6): Enter with Ctrl, no Alt or Shift. Windows sets
+/// `ctrl` and `cmd` together for the Control key (rune `mods_from_keys`); either one counts, so
+/// macOS's Command sends too.
+pub fn sends(ev: &rune::KeyEvent) -> bool {
+    let m = ev.mods;
+    matches!(ev.key, Key::Enter) && (m.ctrl || m.cmd) && !m.alt && !m.shift
+}
+
+/// The send chord's whole rule: true when `ev` is the chord, and `send` runs unless the key is a
+/// held repeat, so a refused message kept in its box is not posted again.
+pub fn send_chord(
+    s: &mut State,
+    ev: &rune::KeyEvent,
+    tx: &Tx,
+    send: impl FnOnce(&mut State),
+) -> bool {
+    sends(ev) && {
+        if !tx.key_repeat() {
+            send(s);
+        }
+        true
+    }
+}
+
 /// The key of grid `t`'s cell at row `r`, column `c` (L12).
 fn cell_key(t: usize, r: usize, c: usize) -> String {
     format!("cell-{t}-{r}-{c}")
@@ -508,6 +535,16 @@ fn post(s: &mut State, action: Option<Action>) {
     }
 }
 
+/// Reply pressed, by the button or by Ctrl+Enter in any part of the box: the one path a typed
+/// reply is posted by. The echo counts as landed once a `you` message is past those listed now.
+fn send_now(s: &mut State, id: &str) {
+    let action = s.regions.reply.send(id);
+    if let (Some(_), Some(echo)) = (&action, &mut s.regions.reply.sending) {
+        echo.after = crate::regions::thread::listed(s.view.regions.get("thread"));
+    }
+    post(s, action);
+}
+
 /// A press-shaped label on `fill`.
 fn button(label: &str, key: String, ink: Color, fill: Color) -> El {
     row()
@@ -644,7 +681,7 @@ pub fn draw(v: &serde_json::Value, local: &Local, cx: &mut Cx<State>) -> El {
         options = options.child(group);
     }
 
-    let at = id.clone();
+    let (at, typed_at) = (id.clone(), id.clone());
     // The walkthrough of 2026-11-21: Reply, the one primary button, then Close, each in one place on
     // every thread, Reply the first stop on Tab from the box, as the page's `.send` row; every other
     // button is one group of its own at the right, so options come and go without moving either.
@@ -654,16 +691,15 @@ pub fn draw(v: &serde_json::Value, local: &Local, cx: &mut Cx<State>) -> El {
         } else {
             r.primary
         };
-        theme::control(button("Reply", "send".into(), r.surface, fill), dark).on_press(
-            move |s: &mut State| {
-                let action = s.regions.reply.send(&at);
-                // The echo counts as landed once a `you` message is past those listed now.
-                if let (Some(_), Some(echo)) = (&action, &mut s.regions.reply.sending) {
-                    echo.after = crate::regions::thread::listed(s.view.regions.get("thread"));
-                }
-                post(s, action);
-            },
-        )
+        theme::control(button("Reply", "send".into(), r.surface, fill), dark)
+            .help(format!("Reply ({SEND_HINT})"))
+            .on_press(move |s: &mut State| send_now(s, &at))
+    };
+    // Ctrl+Enter in a prose part is Reply pressed; any other key is the editor's.
+    let chord = |id: String| {
+        move |s: &mut State, ev: &rune::KeyEvent, tx: &mut Tx| {
+            send_chord(s, ev, tx, |s| send_now(s, &id))
+        }
     };
     let mut fixed = row()
         .key("reply-fixed")
@@ -743,8 +779,9 @@ pub fn draw(v: &serde_json::Value, local: &Local, cx: &mut Cx<State>) -> El {
                 .label("Reply")
                 .placeholder("Reply to the pilot.", k.quiet)
                 .on_edit(|s: &mut State| &mut s.regions.reply.draft)
-                // Plain Return makes a line, as Shift+Return does; Reply is pressed, never typed
-                // (the user, 2026-11-24: "just normal enter"; rune's `text_input` doc).
+                .on_input_key(chord(typed_at.clone()))
+                // Plain Return makes a line, as Shift+Return does; Reply is pressed or Ctrl+Return
+                // typed (the user, 2026-11-24: "just normal enter"; rune's `text_input` doc).
                 .on_submit(|s: &mut State, _: &mut Tx| s.regions.reply.draft.insert("\n"))
                 // Five lines tall to start, and growing past them; a word longer than the box
                 // breaks at its width (the user, 2026-11-21).
@@ -793,6 +830,7 @@ pub fn draw(v: &serde_json::Value, local: &Local, cx: &mut Cx<State>) -> El {
             }
             for c in 0..cols {
                 let font = if r == 0 { head } else { type_::BODY };
+                let cell_at = typed_at.clone();
                 // Rendered once the caret leaves, as a prose line off the caret (A8).
                 // Multi-line, so Shift+Return breaks a line in the cell (S5); the keys that move
                 // between cells are taken here, before the editor sees them.
@@ -801,6 +839,10 @@ pub fn draw(v: &serde_json::Value, local: &Local, cx: &mut Cx<State>) -> El {
                     .label(format!("Table cell, row {}, column {}", r + 1, c + 1))
                     .on_edit(move |s: &mut State| s.regions.reply.part(t, Some((r, c))))
                     .on_input_key(move |s: &mut State, ev: &rune::KeyEvent, tx: &mut Tx| {
+                        // Ctrl+Return sends from a cell too; plain Return still steps (S5).
+                        if send_chord(s, ev, tx, |s| send_now(s, &cell_at)) {
+                            return true;
+                        }
                         let plain = ev.mods == rune::Mods::default();
                         let shift_only = ev.mods
                             == rune::Mods {
@@ -880,6 +922,7 @@ pub fn draw(v: &serde_json::Value, local: &Local, cx: &mut Cx<State>) -> El {
                 .key(prose_key(t + 1))
                 .label("Reply, after the table")
                 .on_edit(move |s: &mut State| s.regions.reply.part(t, None))
+                .on_input_key(chord(typed_at.clone()))
                 .on_submit(move |s: &mut State, _: &mut Tx| {
                     s.regions.reply.part(t, None).insert("\n")
                 })

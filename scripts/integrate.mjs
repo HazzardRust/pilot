@@ -46,6 +46,7 @@ import { privateDir } from '../hooks/lib/atomic-write.js';
 import { deleteMerged } from './branches.mjs';
 import { keptLine, removeTree, worktrees } from './worktree-remove.mjs';
 import { checkLine, checksAt } from './checks.mjs';
+import { holdCrew } from './crew-hold.mjs';
 import { fixClaim, proveAtTip, proveOnMerge } from './fix-proof.mjs';
 import { takeSlot } from './gate-slots.mjs';
 import { gitView, holdsIn, tipOf } from './git-view.mjs';
@@ -153,9 +154,9 @@ function countsOf(output) {
  * `where`, `branch` (default the checked-out one), `since`, the `command` that ran, `cargo` `skipped` when
  * the gate printed `CARGO_DEFERRED` (else null), and the tree taken before it started; a
  * throw before the exit writes none. Inside the suite (`PILOT_GATE_HOME_STORE` set) no row is
- * written unless `home` is passed (L8). `minutes` is the run's wall time.
+ * written unless `home` is passed (L8). `minutes` is the run's wall time. The slot and the run hold the crew seen (`hold`, idle-nag-wait A1).
  */
-export function runTests(cwd, test, { label = 'tests', where = 'tests', branch, since = null, home, tree, slots = {}, slot: inSlot = true } = {}) {
+export function runTests(cwd, test, { label = 'tests', where = 'tests', branch, since = null, home, tree, slots = {}, slot: inSlot = true, hold = holdCrew } = {}) {
   const ledger = ledgerHome(home);
   home ??= os.homedir();
   // The tree, sha and branch the run starts on, read before it can move them; `tree` is a caller's that just read it.
@@ -175,11 +176,13 @@ export function runTests(cwd, test, { label = 'tests', where = 'tests', branch, 
   let run;
   let slot;
   const started = Date.now();
+  const release = hold(cwd);
   try {
     if (inSlot) slot = takeSlot({ cwd, env: process.env, ...slots });
     const env = slot ? { ...process.env, PILOT_GATE_SLOT: String(slot.slot) } : process.env;
     run = spawnSync(test, { cwd, shell: true, env, stdio: ['pipe', fd, fd], windowsHide: true });
   } finally {
+    release();
     slot?.release();
     fs.closeSync(fd);
   }

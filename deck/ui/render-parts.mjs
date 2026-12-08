@@ -41,13 +41,13 @@ import {
   waitingOn,
   ticketWornBy,
   KIND_TICKET,
-  gate2Blockers,
   replyPrompt,
   repoKey,
   stepParts,
   OWNER_KINDS,
 } from '../items.mjs';
-import { skippedSteps } from '../blocked-shape.mjs';
+import { hasDefault, skippedSteps } from '../blocked-shape.mjs';
+import { gateHolds } from '../gate-holds.mjs';
 import { escapeHtml, renderMarkdown, renderMarkdownLine, renderUrl } from './markdown.mjs';
 import { stepCommandWord } from '../walkthrough-shape.mjs';
 
@@ -265,21 +265,21 @@ const GATE_ROWS = {
 };
 
 /**
- * The blocking items a gate2 waits on (deck-press-feedback spec 4, L4), each a link to its thread,
- * read from `gate2Blockers`, the rule its press reads (yellow-lane L3), so one that closes leaves
- * the list. Nothing for any other kind, or a gate2 with no ticket or none open.
+ * The open questions a gate's Sign off waits on (deck-press-feedback spec 4, L4; gate1-over-plain-questions L4, L6),
+ * each a link to its thread, read from `gateHolds(...).press`, the rule the press reads, so one that
+ * closes leaves the list. A plain question carries its default. Nothing for any other kind, or none open.
  */
 function renderAsked(item, items) {
-  if (item.kind !== KIND_GATE2) return '';
-  const blocking = gate2Blockers(items, item.ticket);
-  const asked = items.filter((each) => blocking.includes(each.id));
+  const held = isOpen(item) ? gateHolds(items, item).press : []; // a closed gate waits on nothing (QA N1)
+  const asked = items.filter((each) => held.includes(each.id));
   // One the user has answered last is still open until its owner closes it, so it says so.
   const answered = (question) => (lastSaid(question)?.from === 'user' ? ' (answered, waiting on the pilot)' : '');
+  const standing = (question) => (isBlocking(question) ? '' : ` (${question.recommended ? `default: ${escapeHtml(question.recommended)}` : 'no default'})`);
   const links = asked.map((question) =>
-    `${ticketLink(question)}${answered(question)}`);
+    `${ticketLink(question)}${standing(question)}${answered(question)}`);
   const waits = asked.length ? `<div class="asked">Waits on: ${links.join(', ')}</div>` : '';
   // Each step the deck skipped on this ticket (blocking-bar spec 6, L5), so the press is not blind to it.
-  const skipped = skippedSteps(items, item.ticket).map((step) =>
+  const skipped = (item.kind === KIND_GATE2 ? skippedSteps(items, item.ticket) : []).map((step) =>
     `<div class="asked">Skipped: ${escapeHtml(step.command)} (<a class="ref" href="/thread/${encodeURIComponent(step.id)}">${escapeHtml(step.id)}</a>)</div>`);
   return waits + skipped.join('');
 }
@@ -351,8 +351,8 @@ function renderChoices(item) {
     ...options
       .filter((option) => option !== TEACH_ME)
       .map((option) => (verdict ? renderConfirmed(option, chosenFor(option), item.recommended) : renderChoice(option, item.recommended, '', chosen))),
-    // A blocking question's way to make it plain (ticket-states spec 17, S18).
-    ...(isBlocking(item) ? [renderChoice(ASSUME_DEFAULT, null, 'assume', chosen)] : []),
+    // A blocking question's way to make it plain (ticket-states spec 17, S18); a debt step has no default to assume.
+    ...(hasDefault(item) ? [renderChoice(ASSUME_DEFAULT, null, 'assume', chosen)] : []),
     renderChoice(TEACH_ME, null, 'teach', chosen),
   ]);
 }
@@ -421,7 +421,7 @@ const renderLessonSource = (item) => {
  */
 const KIND_RENDERERS = {
   [KIND_QUESTION]: { detail: nothing, choices: renderChoices },
-  [KIND_SIGNOFF]: { detail: nothing, choices: renderChoices },
+  [KIND_SIGNOFF]: { detail: renderAsked, choices: renderChoices },
   [KIND_GATE1]: { detail: renderGateDetail, choices: renderChoices },
   [KIND_GATE2]: { detail: renderGateDetail, choices: renderChoices },
   [KIND_WALKTHROUGH]: { detail: renderWalkthroughDetail, choices: renderWalkthroughChoices, detailFirst: true },

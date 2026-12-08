@@ -10,11 +10,12 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { pilotProse } from './lib/pilot-prose.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8').replace(/\r\n/g, '\n');
 
 test('the standing QA question does not presume a database', () => {
   // lint: the pilot's standing QA question never asks which database migrations run against
-  assert.doesNotMatch(read('agents/pilot.md'), /which database do\s+migrations run against/, 'the standing question still presumes a database');
+  assert.doesNotMatch(pilotProse(), /which database do\s+migrations run against/, 'the standing question still presumes a database');
 });

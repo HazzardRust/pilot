@@ -153,6 +153,32 @@ fn a_card_draws_its_parts() {
     }
 }
 
+/// Spec 10: the recommended option of a card carries one "(recommended)" mark, and only that option.
+#[test]
+fn a_card_marks_its_recommended_option() {
+    let deck = Scratch::start();
+    let id = post(
+        &deck,
+        json!({
+        "kind": "question", "title": "Which port?", "body": "Port 4321 or 4322?\nResearch: none, preference, scope call",
+        "repo": "C:/work/alpha", "author": "", "options": ["4321", "4322"], "recommended": "4322" }),
+    );
+
+    let rt = drawn(&deck);
+
+    let marks: Vec<_> = rt
+        .elements()
+        .into_iter()
+        .filter(|element| element.text.as_deref() == Some("(recommended)"))
+        .collect();
+    assert_eq!(marks.len(), 1, "one mark drawn: {marks:?}");
+    assert_eq!(
+        marks[0].key.as_deref(),
+        Some(format!("card-{id}-opt-1-recommended").as_str()),
+        "on the second option"
+    );
+}
+
 /// Spec 16: a card's accent ribbon is `size::ribbon` wide, thinner than the 4 px it was, and is
 /// still the card's first child in the card's accent.
 #[test]
@@ -558,6 +584,105 @@ fn the_lane_lines_are_columns() {
             "the {column} column starts at {xs:?}"
         );
     }
+}
+
+/// rune-read-receipts spec 6 (QA-F1): a state line's age, as every other time, carries the whole
+/// stamp on hover.
+#[test]
+fn a_state_line_time_hovers_its_stamp() {
+    let deck = Scratch::start();
+    // A live run: its line reads `working` since the run last wrote, so it has a stamp.
+    let repo = deck.dir.join("alpha");
+    std::fs::create_dir_all(&repo).expect("a directory");
+    let repo = repo.to_str().expect("a utf-8 path");
+    ureq::post(format!("{}/api/runs", deck.url))
+        .header("Authorization", format!("Bearer {}", secret(&deck)))
+        .send_json(json!({ "repo": repo, "pid": deck.pid }))
+        .expect("the run registers");
+    question(&deck, "Which port?", repo);
+
+    let rt = drawn(&deck);
+
+    let time = find(&rt, "line-0-time");
+    assert!(
+        time.text.as_deref().is_some_and(|t| t.starts_with("T+")),
+        "the line reads its age: {:?}",
+        time.text
+    );
+    let help = time.help.as_deref().unwrap_or("");
+    assert!(
+        help.len() >= 19 && help.as_bytes()[10] == b'T' && help.ends_with('Z'),
+        "the whole ISO stamp is on its help: {help:?}"
+    );
+}
+
+/// A live ticket on `repo`, a second queued behind it, and a crew handoff naming the queued one, which
+/// the deck folds (ADR 0204; a question never folds since stuck-stash S4); answers the crew handoff's id.
+pub fn behind_queued(deck: &Scratch, repo: &str) -> String {
+    let body = "> fix the thing\n\n1. It is done. *The test shows it.*\n\nThread itm_d2f9ed260436.";
+    let ticket = |title: &str| {
+        support::id_in(&support::tool(
+            deck,
+            "deck_post",
+            json!({ "kind": "ticket", "title": title, "body": body, "repo": repo, "author": "", "sliceCount": 1 }),
+        ))
+    };
+    let (live, queued) = (ticket("In hand"), ticket("Queued"));
+    support::tool(
+        deck,
+        "deck_ticket",
+        json!({ "action": "take", "id": live, "repo": repo, "author": "" }),
+    );
+    // Seeded, not posted: the deck closes a crew handoff posted on a ticket that is not live.
+    let out = std::process::Command::new("node")
+        .arg(support::manifest_dir().join("tests/deck/support/seed-crew-handoff.mjs"))
+        .arg(&deck.dir)
+        .arg(repo)
+        .arg(&queued)
+        .output()
+        .expect("node is on PATH");
+    assert!(
+        out.status.success(),
+        "seed-crew-handoff: {}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    support::id_in(&String::from_utf8_lossy(&out.stdout))
+}
+
+/// Spec 15: the fold is drawn under the cards, shut and counted in the view's words; a press on its
+/// summary opens it onto the folded card.
+#[test]
+fn the_fold_is_drawn_shut_and_counted_and_opens() {
+    let deck = Scratch::start();
+    let card = question(&deck, "In front?", "C:/work/alpha");
+    let folded = behind_queued(&deck, "C:/work/alpha");
+    let mut rt = drawn(&deck);
+
+    let summary = find(&rt, "queue-fold-summary");
+    assert_eq!(summary.text.as_deref(), Some("1 waiting on other tickets"));
+    assert!(shown(&rt, &format!("card-{card}")), "the card is drawn");
+    assert!(
+        !shown(&rt, &format!("card-{folded}")),
+        "the fold is shut: its card is not drawn"
+    );
+    assert!(
+        find(&rt, &format!("card-{card}")).rect[1] < summary.rect[1],
+        "the fold is under the cards"
+    );
+
+    click(&mut rt, "queue-fold");
+    assert!(
+        shown(&rt, &format!("card-{folded}")),
+        "a press opens the fold onto its card"
+    );
+    click(&mut rt, "queue-fold");
+    let key = format!("card-{folded}");
+    assert!(
+        !rt.elements()
+            .iter()
+            .any(|e| !e.exiting && e.key.as_deref() == Some(key.as_str())),
+        "a second press shuts it"
+    );
 }
 
 #[test]
