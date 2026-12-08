@@ -6,6 +6,7 @@
  */
 
 import { KIND_TICKET, KIND_USER, isOpen, isRecord, messagesOf, newestSaidFirst, ownerOf, sameRepo, threadState } from './items.mjs';
+import { userWords } from './owed.mjs';
 
 /** At most this many digests; the rest by id (spec 4). */
 const MAX_DIGESTS = 10;
@@ -39,13 +40,12 @@ function isDigested(item, repo, owedIds) {
 function digestOf(item) {
   const messages = messagesWithPost(item);
   const head = `${item.id} ${item.kind} ${ownerOf(item)} ${threadState(item)} ${messages.length} msgs: ${String(item.title ?? '').replace(/\s+/g, ' ').trim()}`;
-  const said = [...String(messages.findLast((message) => message?.from === 'user').text ?? '')];
   const agent = messages.findLast((message) => message?.from !== 'user' && typeof message?.text === 'string' && message.text.trim());
   const firstLine = agent ? agent.text.split(/\r?\n/).find((line) => line.trim()).trim() : '';
   return {
     id: item.id,
     head: cut(head, HEAD_CHARS),
-    said: said.length > SAID_CHARS ? `${said.slice(0, SAID_CHARS).join('')}[…clipped, read ${item.id}]` : said.join(''),
+    said: userWords(messages.findLast((message) => message?.from === 'user').text, item.id, SAID_CHARS),
     gist: cut(firstLine, GIST_CHARS),
   };
 }

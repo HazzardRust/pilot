@@ -24,10 +24,10 @@ const oneLine = (text) => {
   return line.length > LINE_CHARS ? `${line.slice(0, LINE_CHARS - 1).join('')}…` : line.join('');
 };
 
-/** The user's words as saved, whitespace and all, cut only past `BODY_CLIP` characters and pointed at the thread (L4). */
-const userWords = (text, id) => {
+/** The user's words as saved, whitespace and all, cut only past `limit` characters and pointed at the thread (L4). */
+export const userWords = (text, id, limit = BODY_CLIP) => {
   const chars = [...String(text ?? '')];
-  return chars.length > BODY_CLIP ? `${chars.slice(0, BODY_CLIP).join('')}[…clipped, read ${id}]` : chars.join('');
+  return chars.length > limit ? `${chars.slice(0, limit).join('')}[…clipped, read ${id}]` : chars.join('');
 };
 
 /** An open, non-record thread whose user reply a pilot session was handed and ended without answering (L2). */
