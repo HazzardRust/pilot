@@ -18,6 +18,10 @@
       "state": "integrated at 5f5c645, checks green",
       "branch": "slice/idle-nag-wait-s2",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-idle-nag-wait-s2"
+    },
+    {
+      "slice": "idle-nag-wait",
+      "state": "refused: feat/idle-nag-wait merged red: 6126 pass, 0 fail; log C:\\Users\\jrylk\\.claude\\pilot\\logs\\20261208T004646504Z-feat-idle-nag-wait.log; hazzardrust-pilot not pushed"
     }
   ],
   "humanSteps": [
@@ -25,8 +29,8 @@
       "text": "idle-nag-wait: restart the deck daemon after landing so the new crew-hold route loads; until then gates behave as before"
     }
   ],
-  "next": "Gate2 itm_109c947e0f1f posted at 4456245 (checks green, trial clean). Wait on its press; it lands only after feat/handoff-trace (gate2 itm_1d96f7188674). On press spawn pilot-lander with the gate2 id.",
-  "updatedAt": "2026-12-07T20:37:06.803Z",
+  "next": "Gate2 itm_109c947e0f1f signed; landing refused: spawns 13257 over 13253 (0 test fails). Pilot branch merged in at be4b4aa. After bypass-opt-in lands (raises ceiling to 13331): git merge origin/hazzardrust-pilot into feat/idle-nag-wait, push, pilot checks --wait, spawn pilot-lander with the gate2 id to Land again. Still over: ask the user, do not raise the ceiling.",
+  "updatedAt": "2026-12-08T02:13:04.986Z",
   "friction": [
     {
       "agent": "pilot-architect",
@@ -89,6 +93,10 @@
       ]
     }
   },
+  "principles": {
+    "ran": false,
+    "why": "short path: a plan of 2 slices or fewer has no fundamentalist"
+  },
   "tests": [
     {
       "where": "implementer",
@@ -143,6 +151,15 @@
       "exit": 0,
       "minutes": 11.22,
       "at": "2026-12-07T20:36:07.153Z"
+    },
+    {
+      "where": "land",
+      "branch": "feat/idle-nag-wait",
+      "sha": "6aa7c7ea426159dfa0a55fbecd21bc096179a83c",
+      "scope": null,
+      "exit": 1,
+      "minutes": 13.22,
+      "at": "2026-12-08T00:59:59.470Z"
     }
   ]
 }
