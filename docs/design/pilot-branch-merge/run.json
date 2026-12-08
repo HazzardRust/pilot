@@ -15,12 +15,17 @@
     },
     {
       "slice": "S2",
-      "state": "pushed fdd862e",
+      "state": "integrated",
       "after": [
         "S1"
       ],
-      "branch": "slice/pilot-branch-merge-s2",
-      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-pilot-branch-merge-s2"
+      "branch": "slice/pilot-branch-merge-s2 (deleted)",
+      "worktree": "removed"
+    },
+    {
+      "slice": "pilot-branch-merge",
+      "state": "integrated at ca39390 (full suite 6239 pass, 0 fail; trial clean); CI wait, then gate2",
+      "pr": 243
     }
   ],
   "humanSteps": [
@@ -28,8 +33,8 @@
       "text": "Landing pilot-branch-merge pushes plugin.json 0.9.19 to the pilot branch, which starts rune-release.yml: a v0.9.19 release build that publishes binaries and commits deck/rune/release.json"
     }
   ],
-  "next": "Short path, lane held. S1 integrated; S2 pushed fdd862e, approved; integrate running. Then pilot integrate --trial, pilot checks, post gate2 (Verdict per slice, Gate line; surface false; body must say landing plugin.json on the pilot branch starts the v0.9.19 release workflow). After: resume steps-thread itm_884f3fe95c82 (paused, S5 wip 06f978c).",
-  "updatedAt": "2026-12-08T16:05:23.308Z",
+  "next": "Short path. S1, S2 integrated; feat ca39390, full suite 6239 pass 0 fail, integrate --trial clean, PR #243 draft. pilot checks ca39390 --wait running; on green post gate2 (Verdict: per slice, Gate: line, checks line verbatim, no walkthrough; say landing starts the v0.9.19 release workflow). Then release lane and resume steps-thread itm_884f3fe95c82 (paused, S5 wip 06f978c).",
+  "updatedAt": "2026-12-08T16:17:51.953Z",
   "friction": [
     {
       "agent": "architect",
@@ -109,6 +114,15 @@
       "exit": 0,
       "minutes": 2.76,
       "at": "2026-12-08T16:04:41.666Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/pilot-branch-merge",
+      "sha": "1a0da4fc0bc6ef33aacfee1df86e1f8295014657",
+      "scope": "full suite: package.json changed",
+      "exit": 0,
+      "minutes": 11.73,
+      "at": "2026-12-08T16:17:18.770Z"
     }
   ]
 }
