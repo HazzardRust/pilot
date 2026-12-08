@@ -9,20 +9,27 @@
   "slices": [
     {
       "slice": "S1",
-      "state": "pushed 82a0912",
-      "branch": "slice/pilot-branch-merge-s1",
-      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-pilot-branch-merge-s1"
+      "state": "integrated",
+      "branch": "slice/pilot-branch-merge-s1 (deleted)",
+      "worktree": "removed"
     },
     {
       "slice": "S2",
-      "state": "planned (added: version bump 0.9.18 -> 0.9.19, from chat)",
+      "state": "pushed fdd862e",
       "after": [
         "S1"
-      ]
+      ],
+      "branch": "slice/pilot-branch-merge-s2",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-pilot-branch-merge-s2"
     }
   ],
-  "next": "Short path, lane held. S1 pushed 82a0912, both reviewers approve; integrate running (pilot integrate --dir feat worktree slice/pilot-branch-merge-s1). On pass: pilot checks <sha> --wait ubuntu, then added S2: bump 0.9.18->0.9.19 (plugin.json, package.json; user, chat). Then gate2. After: resume steps-thread itm_884f3fe95c82 (paused, S5 wip 06f978c).",
-  "updatedAt": "2026-12-08T16:00:27.958Z",
+  "humanSteps": [
+    {
+      "text": "Landing pilot-branch-merge pushes plugin.json 0.9.19 to the pilot branch, which starts rune-release.yml: a v0.9.19 release build that publishes binaries and commits deck/rune/release.json"
+    }
+  ],
+  "next": "Short path, lane held. S1 integrated; S2 pushed fdd862e, approved; integrate running. Then pilot integrate --trial, pilot checks, post gate2 (Verdict per slice, Gate line; surface false; body must say landing plugin.json on the pilot branch starts the v0.9.19 release workflow). After: resume steps-thread itm_884f3fe95c82 (paused, S5 wip 06f978c).",
+  "updatedAt": "2026-12-08T16:05:23.308Z",
   "friction": [
     {
       "agent": "architect",
@@ -44,6 +51,12 @@
       "kind": "drain",
       "what": "pilot worktrees add piped through tail hid its failure: feat worktree already existed and the next command ran in it",
       "size": 1
+    },
+    {
+      "agent": "implementer",
+      "what": "slice gate took 2.76 min for a 4-line version bump",
+      "evidence": "S2 report: 79 of 790 files, deferred: package.json changed",
+      "size": 3
     }
   ],
   "trailers": {
@@ -57,6 +70,14 @@
         "Evidence: B3 run: node scripts/measure-prompt.mjs gives the pilot's own share as 7634.5 against the 7701 pin (base 7562.75, so +71.75 tokens, within 80; 66.5 headroom left); measure-prompt.test.mjs 9 pass",
         "Evidence: B4 read: git diff --stat origin/feat/pilot-branch-merge -- hooks scripts/install-permissions.mjs prints nothing",
         "Evidence: B5 read: ADR L4 says \"Out-of-run work lands on the pilot branch by the user's merge. ADR 0176 L7 (no merge command, no ready press by the pilot) stands unamended\""
+      ]
+    },
+    "S2": {
+      "at": "fdd862ee3dd35b434107292180f5c6f158e3527c",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: approve",
+        "Evidence: B1 read: git grep -n '\"version\"' -- .claude-plugin package.json shows .claude-plugin/plugin.json:4 \"version\": \"0.9.19\" and package.json:3 \"version\": \"0.9.19\"",
+        "Evidence: B2 run: no test pinned 0.9.18; slice gate 929 pass, 0 fail (79 of 790 test files selected)"
       ]
     }
   },
@@ -79,6 +100,15 @@
       "exit": 0,
       "minutes": 1.42,
       "at": "2026-12-08T15:59:42.449Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/pilot-branch-merge-s2",
+      "sha": "1a0da4fc0bc6ef33aacfee1df86e1f8295014657",
+      "scope": "selected 79 of 790 test files since 1a0da4f; deferred: package.json changed",
+      "exit": 0,
+      "minutes": 2.76,
+      "at": "2026-12-08T16:04:41.666Z"
     }
   ]
 }
