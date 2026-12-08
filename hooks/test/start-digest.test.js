@@ -97,3 +97,16 @@ test('digestNotice: nothing to say is null; an entry of another shape is never e
   assert.ok(!said.includes('not an id') && !said.includes('not\nan id') && !said.includes('itm_head00000001'));
   assert.strictEqual(said.split('\n').filter(function (line) { return /^--- (begin|end) digests ---$/.test(line); }).length, 2);
 });
+
+test('digestNotice leaves the deck\'s header cut whole: a title of emoji keeps its last character and its ellipsis', async function () {
+  const { digestsOf } = await import('../../deck/digest.mjs');
+  const repo = path.join(os.tmpdir(), 'pilot-start-digest-emoji');
+  const thread = { id: 'itm_emoji0000001', kind: 'question', repo: repo, title: '\u{1F600}'.repeat(150), body: 'b', author: 'pilot:pilot-qa',
+    owner: 'qa', replies: [{ from: 'user', text: 'hi', at: '2026-12-08T00:00:00Z' }, { from: 'qa', text: 'ok', at: '2026-12-08T00:01:00Z' }] };
+  const served = digestsOf([thread], repo, []);
+  const head = served.digests[0].head;
+  assert.ok(head.endsWith('…') && head.length > 200, 'the deck cut 200 characters, more UTF-16 units than that');
+
+  const said = digestNotice(served);
+  assert.ok(said.includes(JSON.stringify(head) + '\n'), 'the header arrives as the deck cut it');
+});

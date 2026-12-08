@@ -11,7 +11,7 @@
 const TICKET_ID = /^itm_\w{1,40}$/;
 /** `deck/digest.mjs`'s bounds, held again here only so a deck cannot send more: the cut it made stays whole. */
 const MAX_DIGESTS = 10;
-const MAX_HEAD = 200;
+const MAX_HEAD = 2 * 200;
 const MAX_SAID = 2 * 300 + 40;
 const MAX_GIST = 2 * 160;
 /** At most this many of the rest by id, as `deck/read.mjs`'s LEFT_OUT_IDS caps a capped read's. */
