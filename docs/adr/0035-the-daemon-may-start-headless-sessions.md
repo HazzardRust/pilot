@@ -16,7 +16,7 @@ Until independence, the deck never started a session: a pilot was always a termi
 
 Rejected:
 - `bypassPermissions`: a session nobody watches is the last one to let past the classifier.
-  Amended by ADR NNNN: a window the user opened and watches, in a repository the user opted in, may start bypassed; a headless session still may not (ADR 0039).
+  Amended by ADR 0268: a window the user opened and watches, in a repository the user opted in, may start bypassed; a headless session still may not (ADR 0039).
 - `claude -p`: one turn cannot hold a thread.
 - The Agent SDK: metered, against the subscription-only rule.
 - A visible terminal window (`wt.exe`): replaced by the user's choice of headless.

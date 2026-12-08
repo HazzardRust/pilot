@@ -379,7 +379,7 @@
         "Reviewed-by: pilot:security-reviewer: WARNING",
         "Evidence: B1 read: the stoppers block in the ADR Context, compared by `diff` with the 12-line block at architecture.md:43 (e47d9b1a) -> IDENTICAL",
         "Evidence: B2 read: the A3 bullet in the ADR Decision (`git diff e47d9b1a..HEAD`) -> names who runs unclassified, a \"Still guarded\" list and an \"Unguarded\" list",
-        "Evidence: B3 read: `git diff e47d9b1a..HEAD -- docs/adr/0035-* docs/adr/0196-*` -> 0035 has exactly 1 added line and no other change; 0196 has 1 added \"Amended by ADR NNNN\" line under L1"
+        "Evidence: B3 read: `git diff e47d9b1a..HEAD -- docs/adr/0035-* docs/adr/0196-*` -> 0035 has exactly 1 added line and no other change; 0196 has 1 added \"Amended by ADR 0268\" line under L1"
       ]
     }
   },
