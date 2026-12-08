@@ -8,7 +8,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-import { holdWait, noteActive } from './agents.mjs';
+import { holdWait, noteActive, noteGrant } from './agents.mjs';
 import { chainNext, isSuperseded } from './chain.mjs';
 import { cleanOnPilot, cleanRefusal } from './gate2-base.mjs';
 import { checksRefusal } from './gate2-checks.mjs';
@@ -23,6 +23,7 @@ import { postFilled } from './closing-report.mjs';
 import { closeCrewHandoffs } from './crew-settle.mjs';
 import { assertOnPilotTip, assertTested, assertVerdicts } from './lineage.mjs';
 import { selectItems } from './read.mjs';
+import { loopDelayMax, noteToolTime } from './slow-read.mjs';
 import { laneOf, lanesOf } from './lanes.mjs';
 import { MAX_FRICTION, RunRefusal, repoKey, repoOf, sameRepo } from './runs.mjs';
 import { announceChange, fallbackFor, handOff, waitForReplies } from './server-wait.mjs';
@@ -56,13 +57,18 @@ const coPilotStep = (name, ticket) => step({ step: name, kind: KIND_CREW_HANDOFF
 /** The `why` of a re-cut the pilot asks for by hand; the deck's own drift checks name theirs (never-stuck S2, S3). */
 const RECUT_BY_PILOT = 'sent back to planning by the pilot';
 
-function readLimit(args) {
+/**
+ * A read's `limit`: 20 when not asked, refused outside 1..100. The pilot's open read is clamped to 20 and
+ * says so in `capped`, never refused (reports-out-of-start spec 4, L4): its start reads no wider.
+ */
+function readLimit(args, reader, open) {
   const asked = args?.limit;
-  if (asked === undefined) return MAX_READ_ITEMS;
+  if (asked === undefined) return { limit: MAX_READ_ITEMS };
   if (!Number.isInteger(asked) || asked < 1 || asked > MAX_READ_LIMIT) {
     throw new DeckRefusal(`limit must be a whole number between 1 and ${MAX_READ_LIMIT}`);
   }
-  return asked;
+  if (reader === 'pilot' && open && asked > MAX_READ_ITEMS) return { limit: MAX_READ_ITEMS, capped: { asked, limit: MAX_READ_ITEMS } };
+  return { limit: asked };
 }
 
 /**
@@ -390,10 +396,11 @@ export function callTool(name, args, deps = {}) {
     );
   }
   if (name === 'deck_read') {
-    const limit = readLimit(args);
     const onlyOpen = readFlag(args, 'open');
     const repo = readRepo(args);
     const reader = waiterKind(args?.author);
+    // A read by id returns one thread, so its limit is moot and never capped.
+    const { limit, capped } = readLimit(args, reader, onlyOpen && args?.id === undefined);
     const id = args?.id;
     const brief = readFlag(args, 'brief');
     const messages = readMessages(args);
@@ -414,7 +421,7 @@ export function callTool(name, args, deps = {}) {
       : listItems().filter((item) => sameRepo(item?.repo, repo));
     const newest = selectItems(items, { id, open: onlyOpen, limit, brief, messages });
     // A brief read shows no message, so it hands none over (spec 2): never more than the full read.
-    if (brief) return asText(JSON.stringify({ url: deckUrl(), seq: currentSeq(), total: items.length, items: newest }));
+    if (brief) return asText(JSON.stringify({ url: deckUrl(), seq: currentSeq(), total: items.length, items: newest, ...(capped && { capped }) }));
     // A thread this read just took is in its answer however old it is, or its note is never said.
     // It comes back whole, never windowed: the claim already recorded every reply it took as the
     // pilot's (`fallBack`), so a window would hide replies the store calls delivered.
@@ -442,7 +449,7 @@ export function callTool(name, args, deps = {}) {
     }
     return asText(
       JSON.stringify(
-        { url: deckUrl(), seq: currentSeq(), total: items.length, items: handed },
+        { url: deckUrl(), seq: currentSeq(), total: items.length, items: handed, ...(capped && { capped }) },
         null,
         2,
       ),
@@ -496,6 +503,7 @@ export function callTool(name, args, deps = {}) {
         principles: args?.principles,
         friction: args?.friction,
         trailers: args?.trailers,
+        agents: args?.agents,
         report: args?.report,
         step: args?.step,
         next: args?.next,
@@ -558,6 +566,7 @@ export function callTool(name, args, deps = {}) {
       return planDrift(granted.repo, granted.plan).then((drift) => {
         const drifted = drift.state === 'gone' || drift.state === 'moved' ? driftLine(drift, 'first grant') : undefined;
         const entry = setCoPilot(id, true);
+        noteGrant(granted.repo);
         coPilotStep('granted', id);
         if (drifted) noteDeck(id, drifted);
         return asText(`Co-pilot ${id}: live${replacedClause(id, entry)}${closeCrewHandoffs(id)}.${drifted ? ` drift: ${drifted}.` : ''}${drift.state === 'unchecked' ? ` drift unchecked: ${drift.reason}.` : ''} ${both()}`);
@@ -566,6 +575,7 @@ export function callTool(name, args, deps = {}) {
     if (args?.action === 'co-pilot' || args?.action === 'release') {
       const entry = setCoPilot(id, args.action === 'co-pilot');
       if (args.action === 'co-pilot') {
+        noteGrant(granted.repo);
         coPilotStep('granted', id);
         return asText(`Co-pilot ${id}: live${replacedClause(id, entry)}${closeCrewHandoffs(id)}. ${both()}`);
       }
@@ -694,6 +704,15 @@ function releaseWaits(body) {
 
 /** Every tool, including the one that parks. `signal` is the client hanging up. */
 async function runTool(name, args, signal) {
+  if (name === 'deck_read') {
+    // A slow read leaves a line in deck.log (handoff-trace spec 5); the loop's max resets per read.
+    const started = performance.now();
+    try {
+      return await callTool(name, args);
+    } finally {
+      noteToolTime(name, performance.now() - started, loopDelayMax());
+    }
+  }
   if (name !== 'deck_wait') return callTool(name, args);
 
   const timeoutMs = waitTimeout(args);

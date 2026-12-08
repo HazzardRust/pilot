@@ -23,6 +23,7 @@ import {
   stateOf,
   switchOf,
 } from './items.mjs';
+import { answeredBy } from './items-answer.mjs';
 import {
   MAX_RUNS,
   RunRefusal,
@@ -38,6 +39,7 @@ import {
   withHumanStep, withTestRuns,
 } from './runs.mjs';
 import { neverGranted } from './recut.mjs';
+import { gateTimesOf } from './run-times.mjs';
 import { SliceRefusal, mergeSliceTable } from './status.mjs';
 import {
   DeckRefusal,
@@ -211,8 +213,7 @@ function ownersTimeUp(item, index, owner) {
   if (reply.from !== 'user' || !Number.isInteger(reply.seq)) return null;
   if (!reply.deliveredAt) return (Date.parse(reply.repliedAt) || 0) + OWNER_PICK_UP_MS;
   if (reply.deliveredTo !== owner || isGateReply(item, reply)) return null;
-  const answered = messagesOf(item).slice(index + 1).some((message) => message.from === 'pilot');
-  return answered ? null : (Date.parse(reply.deliveredAt) || 0) + OWNER_ANSWER_MS;
+  return answeredBy(item, index, owner) ? null : (Date.parse(reply.deliveredAt) || 0) + OWNER_ANSWER_MS;
 }
 
 /**
@@ -657,8 +658,12 @@ function upsertRecord(deck, run, table, fields, name) {
   const records = recordsOf(deck);
   const mine = recordOf(run, fields.slug);
   const previous = records.find(mine)?.record ?? {};
+  // A press or post made before the record named its ticket is still its gate time (smaller-start-prompt S15).
+  const gates = gateTimesOf(deck.items, fields.ticket ?? previous.ticket);
   const record = withTestRuns(nextRecord(previous, {
     ...fields,
+    gate1At: previous.gate1At ?? gates.gate1At,
+    gate2At: previous.gate2At ?? gates.gate2At,
     feature: name ?? previous.feature,
     slices: table,
     updatedAt: new Date().toISOString(),

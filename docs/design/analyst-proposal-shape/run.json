@@ -1,0 +1,98 @@
+{
+  "slug": "analyst-proposal-shape",
+  "feature": "analyst-proposal-shape",
+  "ticket": "itm_ca965a26b5ae",
+  "branch": "feat/analyst-proposal-shape",
+  "base": "hazzardrust-pilot",
+  "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-analyst-proposal-shape",
+  "artefact": "docs/design/analyst-proposal-shape/architecture.md",
+  "slices": [
+    {
+      "slice": "S1",
+      "state": "integrated 7b1b6aac; checks green; trial clean; gate2 itm_a9e2292c97fa up",
+      "branch": "slice/analyst-proposal-shape-s1 (deleted)",
+      "worktree": "removed",
+      "pr": 208
+    }
+  ],
+  "findings": [],
+  "next": "1) analyst-proposal-shape: gate2 itm_a9e2292c97fa up (PR #208, 7b1b6aa); on press: lander. 2) evidence-trailers NOT landed (pins); q itm_e4160ff64855: on answer fix brief, lander on itm_d244f5ada57d. 3) gate2 itm_fb0dcfab361b, gate1 itm_cefe90b48a1b up. 4) bypass-opt-in parked. 5) yellow lane free: co-pilot itm_7024e9e9c188 next.",
+  "updatedAt": "2026-12-05T08:53:58.458Z",
+  "friction": [
+    {
+      "agent": "architect",
+      "what": "Pilot prompt-size pin has no headroom, so agents/pilot.md cannot be edited without raising it",
+      "evidence": "measured 12805.75 = pin at measure-prompt.test.mjs:108"
+    },
+    {
+      "agent": "architect",
+      "what": "check-slices refused a bar cell with no numeral or bound",
+      "evidence": "spec 4's bar reworded to '1 case body refused, 1 reshaped body stored'"
+    },
+    {
+      "agent": "architect",
+      "what": "gate1 post refused once: body left out A3",
+      "evidence": "second post naming A1-A4 stored as itm_34c0a15c9a07"
+    },
+    {
+      "kind": "drain",
+      "what": "fresh design worktree has no node_modules; pilot runs npm ci for the architect before its gate",
+      "size": 2
+    },
+    {
+      "agent": "pilot-lander",
+      "what": "A feature built on another feat branch carries that feature's NNNN placeholder ADR; landing refuses 'two placeholder ADRs' until the pilot merges the pilot branch into feat, which the lander may not do",
+      "evidence": "itm_df97b1edd7cd refused 02:31Z; merge b5bff22a + run record d799c3db by the pilot, one extra Gate run 47252388522, landed 54bbe5c"
+    },
+    {
+      "kind": "drain",
+      "what": "run-record tips have no CI; pilot dispatched Gate by hand 3 times today and waited on pilot checks each time",
+      "size": 3
+    },
+    {
+      "kind": "drain",
+      "what": "user question typed on an architect-owned thread sat through a 50 min wait ('yo?' on itm_fbf3ecc92f87)",
+      "size": 1
+    },
+    {
+      "agent": "implementer S1",
+      "what": "ticket-making.test.mjs:73 bans the word cap anywhere in the skill, while the architecture text uses it freely; nothing warned of it",
+      "evidence": "one red, one reword"
+    },
+    {
+      "agent": "implementer S1",
+      "what": "worked example first drafted at 1211 chars, over the store's 1200 question length check",
+      "evidence": "measured before posting; one redraft"
+    },
+    {
+      "kind": "drain",
+      "what": "idle nag and stop hook fired on a short-path ticket waiting on CI after integrate; release to quiet it; two timer-closed questions and an idle nag each arrived labelled a landing ended short",
+      "size": 6000
+    },
+    {
+      "kind": "drain",
+      "what": "session picked up at hand-off already near the advisory mark; four tickets re-derived from deck threads, a 100-row worktree list and a landing log tail read in the pilot",
+      "size": 25000
+    }
+  ],
+  "tests": [
+    {
+      "where": "implementer",
+      "branch": "slice/analyst-proposal-shape-s1",
+      "sha": "f617d789627bfc40b31652c47a2068c653e12276",
+      "scope": "selected 50 of 746 test files since f617d78; deferred: selection is 41315 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 1.05,
+      "at": "2026-12-05T08:21:31.006Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/analyst-proposal-shape",
+      "sha": "b5c2f2d2911fb4fc37bde7b031d1a2fafc0a6d85",
+      "scope": "full suite: package.json changed",
+      "exit": 0,
+      "minutes": 16.94,
+      "at": "2026-12-05T08:39:34.810Z"
+    }
+  ]
+}

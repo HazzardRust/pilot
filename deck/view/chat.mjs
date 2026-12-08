@@ -7,6 +7,7 @@
  */
 import { KIND_CHAT, KIND_USER, authorKind, messagesOf, sameRepo } from '../items.mjs';
 import { landingFor, tabFor, tabsOf } from '../tabs.mjs';
+import { seenOf } from './thread.mjs';
 
 /** The page's byline word for a message: `you`, `deck`, or the author's crew kind. */
 const byOf = (message) =>
@@ -30,7 +31,10 @@ export function chatView(reads, { run = null } = {}) {
   if (!chat) return { messages: [], threads };
   return {
     id: chat.id,
-    messages: messagesOf(chat).map((message) => ({ by: byOf(message), at: message.repliedAt ?? null, text: String(message.text ?? '') })),
+    messages: messagesOf(chat).map((message) => {
+      const seen = seenOf(message);
+      return { by: byOf(message), at: message.repliedAt ?? null, text: String(message.text ?? ''), ...(seen && { seen }) };
+    }),
     threads,
   };
 }

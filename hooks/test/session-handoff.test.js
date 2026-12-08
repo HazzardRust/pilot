@@ -799,7 +799,8 @@ const words = (text) => text.replace(/['`]\s*\+\s*['`]/g, '').replace(/\s+/g, ' 
 
 test('the pilot says what the hand-off body carries', function () {
   // Independence S4: the definition's copy of the hand-off was a restatement and went.
-  for (const rel of ['agents/pilot.md']) {
+  // smaller-start-prompt S1: the section moved to the step skill pilot.md reads at the notice.
+  for (const rel of ['skills/pilot-context-full/SKILL.md']) {
     const text = fs.readFileSync(path.join(REPO_ROOT, rel), 'utf8');
     const section = /## When your own context fills([\s\S]*?)(\n## |\n?$)/.exec(text);
     assert.ok(section, rel + ' has no "## When your own context fills" section');
@@ -827,8 +828,9 @@ test('the lane gives a next hand-off the next-run frame without the record, mark
   assert.match(said, /no run is unfinished here/, 'true whether the run before this finished, abandoned, or never existed (QA F3)');
   assert.match(said, /stored with the user's agreement/);
   assert.match(said, /start a new run with it/i);
-  assert.match(said, /step 4/);
-  assert.match(said, /step 1 with it as the spec/);
+  // smaller-start-prompt S16: steps 1 and 4 left pilot.md, so the hand-off names the skill each lives in.
+  assert.match(said, /step 4 \(`skills\/pilot-slices`\)/);
+  assert.match(said, /step 1 \(`skills\/pilot-planning`\) with it as the spec/);
   // ticket-states spec 13: the chain takes the ticket live and leaves it open, so the frame must not say it is resolved.
   assert.match(said, /the ticket is live on the deck and stays open/);
   // QA F1: the live ticket's own id, not only the hand-off's, so the session can name it in its gate1's `ticket`.

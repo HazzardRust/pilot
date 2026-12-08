@@ -29,7 +29,6 @@ import {
   authorKind,
   chosenOf,
   isKnownKind,
-  isAnswered,
   isBlocking,
   isGate,
   isChainHandoff,
@@ -38,8 +37,6 @@ import {
   lastSaid,
   messagesOf,
   ownerOf,
-  isPaused,
-  pausedOn,
   stateOf,
   waiterKind,
 } from './items.mjs';
@@ -47,13 +44,15 @@ import { LANDER_LINE } from '../scripts/merge-generated.mjs';
 import { sameRepo } from './runs.mjs';
 import { gateHolds } from './gate-holds.mjs';
 import { keptWorktree, landerDue, landingReply } from './landing-replies.mjs';
-import { blockedShapeGaps, isPilotClose, isVetoed, mayPilotClose, pilotCloseClaimed } from './blocked-shape.mjs';
-import { barGaps, questionShapeGaps } from './question-shape.mjs';
+import { blockedShapeGaps, blockedStepFields, hasDefault, isBlockedTitle, isPilotClose, isVetoed, mayPilotClose, pilotCloseClaimed } from './blocked-shape.mjs';
+import { barGaps, proposalShapeGaps, questionShapeGaps } from './question-shape.mjs';
 import { reportAskGaps } from './report-shape.mjs';
+import { findingsOn } from './closing-report.mjs';
 import { ticketShapeGaps } from './ticket-shape.mjs';
 import { walkthroughShapeGaps } from './walkthrough-shape.mjs';
 import { placeSteps } from './step-shell.mjs';
 import { concludeOn, deckLine, enterStage } from './store-stage.mjs';
+import { resumeIn } from './stash.mjs';
 import { baseGate1Gaps, gate2EvidenceGaps, namedWalkthroughGaps, ownBranchGaps, recutGate1Gaps, surfaceGate1Gaps, walkthroughPlanGaps } from './gate2-evidence.mjs';
 import { MAX_QUESTION_CHARS, POSTABLE_KINDS, andList } from './tools.mjs';
 import {
@@ -104,6 +103,7 @@ export function postItem({ kind, title, body, author, longer, ...given }) {
   refusePoster(kind, author);
   requireText('title', title);
   requireText('body', body);
+  ({ kind, title, body, author, longer, ...given } = blockedStepFields({ kind, title, body, author, longer, ...given })); // a debt step loses Skip it (stuck-stash A2)
   // A question is read and answered on one screen (L7); the rest belongs in a file.
   if (kind === KIND_QUESTION && body.length > MAX_QUESTION_CHARS) {
     throw new DeckRefusal(
@@ -121,16 +121,18 @@ export function postItem({ kind, title, body, author, longer, ...given }) {
       `a question with a recommended default carries a Research: line (grilling, ADR 0119); missing: ${unresearched.join(', ')}`,
     );
   }
+  // A proposal opens with its question, the decisions next, the table after (analyst-proposal-shape spec 4, A1).
+  const unasked = kind === KIND_QUESTION ? proposalShapeGaps(body, { proposal: given.proposal }) : [];
+  if (unasked.length > 0) throw new DeckRefusal(`a proposal opens with its question: ticket-making's The proposal; missing: ${unasked.join(', ')}`);
   // A stamped poster's blocking question names its costly class, or it is posted plain (blocking-bar spec 1, L2).
   const unbarred = barGaps(body, { kind, blocking: given.blocking, title, author });
   if (unbarred.length > 0) throw new DeckRefusal(`a blocking question states its bar; missing: ${unbarred.join(', ')}`);
-  // A ticketed blocked step holds its gate2 only as a blocking item (yellow-lane spec 7, A1); never upgraded silently.
-  // Its title is the denied command and this runs before the credential check, so the refusal echoes no field.
+  // A ticketed blocked step holds its gate2 only as a blocking item (A1), never upgraded silently; its title is the command, so the refusal echoes no field.
   const unflagged = blockedShapeGaps({ kind, title, ticket: given.ticket, blocking: given.blocking, recommended: given.recommended });
   if (unflagged.length > 0) throw new DeckRefusal(unflagged.join(', '));
   // A ticket given a `dir` is filed under that worktree's deck, not the poster's (S6).
   // A blank `longer` is no reason, so it counts as absent; a non-string is left for detailOf to refuse.
-  const { dir, ...rest } = detailOf(kind, { ...given, longer: typeof longer === 'string' ? longer.trim() || undefined : longer });
+  const { dir, ...rest } = detailOf(kind, { ...given, longer: typeof longer === 'string' ? longer.trim() || undefined : longer }, isBlockedTitle(title));
   const detail = dir === undefined ? rest : kind === KIND_TICKET ? { ...rest, repo: dir } : { ...rest, dir };
   // Every plan says whether it has a surface (walkthrough-surface L1): read off the raw argument, since a false flag is not stored.
   if (kind === KIND_GATE1 && given.surface === undefined) {
@@ -310,8 +312,10 @@ export function addReply(id, said) {
   // Before the repeat check and any reopen (report-record L1, L6): a record takes no reply, whoever sends it.
   if (isRecord(thread)) refuseRecordReply(read.items, thread);
   // Assume the default on a blocking question is the user's answer with its recommended option, anything typed beside it kept, and makes it plain (ticket-states spec 17, S18).
-  const pressed = thread.kind === KIND_QUESTION && typeof thread.recommended === 'string' &&
-    chosenOf({ options: [ASSUME_DEFAULT], replies: [{ from: 'user', text: said }] }) === ASSUME_DEFAULT;
+  const press = chosenOf({ options: [ASSUME_DEFAULT], replies: [{ from: 'user', text: said }] }) === ASSUME_DEFAULT;
+  // A debt step has no default, so a forced press is refused rather than stored as an answer (stuck-stash spec 5, QA-F1).
+  if (press && isBlocking(thread) && !hasDefault(thread)) throw new DeckRefusal(`item ${id} has no default, so ${ASSUME_DEFAULT} answers nothing; it waits for the user's own answer`);
+  const pressed = press && thread.kind === KIND_QUESTION && typeof thread.recommended === 'string';
   const answer = pressed ? thread.recommended + said.slice(ASSUME_DEFAULT.length) : said;
   const assumed = pressed && isBlocking(thread);
   const text = assumed ? answer : said;
@@ -389,12 +393,8 @@ export function addPilotMessage(id, text, author, to, promise) {
     if (!landingWord && !mayWrite(item, writerKind(author), to)) throw notTheOwner(item);
     // The pilot's one reply on a record, the Findings: reply, asks nothing either (ADR 0148, A3).
     if (isRecord(item)) refuseAsks(reportAskGaps(text, [], 'reply'));
-    // The pilot's findings on its report go into the report itself (gate2-frees-lane spec 4); the user's reply is still refused.
-    if (isRecord(item) && writerKind(author) === 'pilot' && text.startsWith('Findings:')) {
-      const body = `${item.body}\n\n${text.trim()}`;
-      requireText('report', body); // the body stays within what the deck accepts of any one field
-      item.body = body;
-    }
+    // The pilot's findings go into its report, which they close (gate2-frees-lane spec 4, reports-out-of-start L2).
+    findingsOn(item, text, writerKind(author), repliedAt);
     touchRuns(deck, item.repo);
     const message = { from: 'pilot', ...bylineOf(author), text, repliedAt, ...(promise && { promise }) };
     // The pass and the message that says it are one write (A3): neither lands alone.
@@ -565,7 +565,7 @@ export function resolveItem(id, resolution, author) {
     // A blocking item is never answered for the user (S18), but for the pilot's close of a question (blocking-close L1, ADR 0178).
     const [pilotClose, claimed] = [isPilotClose(item, resolution, author), pilotCloseClaimed(resolution)];
     if (isBlocking(item) && !messagesOf(item).some((message) => message?.from === 'user') && !pilotClose) {
-      throw new DeckRefusal(`item ${id} is a blocking ${item.kind} the user has not answered; it waits for their reply${item.kind === KIND_QUESTION ? ` or ${ASSUME_DEFAULT}` : ''}${mayPilotClose(item) ? `, or the pilot's \`Moot: <why>\` / \`Assumed: <what>\`` : ''}${isVetoed(item) ? '; the user reopened your close, so only their answer clears it' : ''}`);
+      throw new DeckRefusal(`item ${id} is a blocking ${item.kind} the user has not answered; it waits for their reply${hasDefault(item) ? ` or ${ASSUME_DEFAULT}` : ''}${mayPilotClose(item) ? `, or the pilot's \`Moot: <why>\` / \`Assumed: <what>\`` : ''}${isVetoed(item) ? '; the user reopened your close, so only their answer clears it' : ''}`);
     }
     if (!pilotClose && claimed) throw new DeckRefusal(`item ${id}: \`${claimed}\` is a pilot close, which needs an open blocking question the user has neither answered nor vetoed, never this ${item.kind}; close it in plain words (spec 4, 6)`);
     // Read before the close: a closed thread chooses nothing. Only a Sign off moves a ticket (L11).
@@ -777,23 +777,3 @@ export function closeItem(id) {
 }
 
 export { mayWrite };
-
-/**
- * The user's answer resumes a paused ticket (blocked-yellow-yields spec 3; §2, A3), pure on the deck in hand, so it is
- * part of `addReply`'s one write: once the question or walkthrough (never-stuck spec 8) naming the ticket, the item that paused it, open or closed, and
- * every other open blocking item naming it carry a message from the user (or, for a question, the pilot's close, blocking-close spec 2), the ticket turns yellow, loses `paused`, and moves in `deck.items` before its
- * repository's first yellow ticket. Returns the ticket, or undefined when nothing resumed.
- */
-export function resumeIn(deck, question) {
-  const ticket = (question?.kind === KIND_QUESTION || question?.kind === KIND_WALKTHROUGH) && deck.items.find((item) => item?.id === question.ticket && item.kind === KIND_TICKET);
-  const answered = (item) =>
-    isAnswered(item) || (!isOpen(item) && isPilotClose(item, item.resolution, item.resolvedBy));
-  if (ticket?.yielding?.question === question.id && answered(question)) delete ticket.yielding; // an answer cancels a drain (never-stuck L6)
-  if (!isPaused(ticket) || !sameRepo(ticket.repo, question.repo)) return undefined;
-  const naming = (item) =>
-    item === question || item?.id === pausedOn(ticket) || (isBlocking(item) && item.ticket === ticket.id && sameRepo(item.repo, ticket.repo));
-  if (deck.items.some((item) => naming(item) && !answered(item))) return undefined;
-  enterStage(deck, ticket, 'yellow', 'head');
-  delete ticket.paused;
-  return ticket;
-}

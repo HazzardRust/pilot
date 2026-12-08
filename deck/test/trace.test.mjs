@@ -11,7 +11,7 @@ import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 
-import { timeline, trace } from '../trace.mjs';
+import { failedReason, timeline, trace } from '../trace.mjs';
 
 const TICKET = 'itm_64084fb89990';
 const CREW = 'itm_7df7fdd3e4a3';
@@ -109,6 +109,26 @@ test('a resolved or failed hand-off is done', () => {
   }
 });
 
+const STUCK = 'itm_stuck';
+const posted = { at: at('10:00:00'), step: 'posted', kind: 'handoff', item: STUCK };
+const held = { at: at('10:00:05'), step: 'held', kind: 'handoff', item: STUCK, reason: 'deck timeout' };
+const handed = { at: at('10:00:09'), step: 'handed', kind: 'handoff', item: STUCK, session: '7cfa40fe' };
+
+test('a press on a hand-off stuck at posted', () => {
+  assert.equal(failedReason([posted], STUCK), 'stalled before handed');
+  assert.equal(failedReason(WRITERS_ORDER.slice(0, 3), CREW), 'stalled before granted', 'a crew-handoff at released');
+  assert.equal(failedReason([], STUCK), 'no trace');
+});
+
+test('a press after a held decline', () => {
+  assert.equal(failedReason([posted, held], STUCK), 'deck timeout');
+  assert.equal(failedReason([posted, held, handed], STUCK), 'stalled before cleared', 'a step after the decline supersedes it');
+});
+
+test('held does not move the tail', () => {
+  assert.equal(timeline([posted, held], STUCK, Date.parse(at('10:03:00'))).tail, 'waiting: handed, 3m');
+});
+
 function traceRun(argv) {
   const out = [];
   const err = [];
@@ -138,6 +158,15 @@ test('pilot trace prints the rows then the tail from the deck directory', async 
   assert.match(lines[0], /^2026-11-19T07:29:01\.000Z posted crew-handoff item=itm_7df7fdd3e4a3 ticket=itm_64084fb89990$/);
   assert.match(lines[1], /stopped .*agent=a4a0177a/);
   assert.match(lines[2], /^waiting: released, \d+h\d\dm$/);
+});
+
+test('pilot trace ends a row that has a reason with it', async (t) => {
+  const dir = scratchDeck(t);
+  const failed = { at: at('10:05:00'), step: 'failed', kind: 'handoff', item: STUCK, reason: 'deck timeout' };
+  fs.writeFileSync(path.join(dir, 'handoff-trace.jsonl'), `${JSON.stringify(posted)}\n${JSON.stringify(failed)}\n`);
+  const lines = (await traceRun([STUCK])).out.trimEnd().split('\n');
+  assert.equal(lines[0], `${posted.at} posted handoff item=${STUCK}`, 'no reason, no suffix');
+  assert.equal(lines[1], `${failed.at} failed handoff item=${STUCK} reason=deck timeout`);
 });
 
 test('pilot trace on a missing file says no rows and no hand-off', async (t) => {

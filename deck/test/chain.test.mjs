@@ -521,7 +521,7 @@ test('reopen and close markers are not comments', (t) => {
 // --- handoff-over-mark S1: a finish under the mark takes the next ticket in place ---
 
 const DECK_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
-const advisory = () => guard.marksFor(guard.PILOT_REFERENCE_WINDOW).advisory;
+const advisory = () => guard.marksFor().advisory;
 
 test('a finish under the mark takes the head and posts nothing', (t) => {
   tempDeck(t);

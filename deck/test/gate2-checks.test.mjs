@@ -72,6 +72,13 @@ test('a line that is not one check line is refused, a newline or control charact
   }
 });
 
+test('a leg line is refused: one green leg is not the full matrix', (t) => {
+  const { work, ci } = scratch(t);
+  const leg = checkLine({ state: 'green', sha: ci, leg: 'ubuntu-latest' });
+  assert.equal(leg, `checks green at ${ci.slice(0, 7)} on ubuntu-latest`);
+  assert.match(checksRefusal(work, ci, leg), /^NOT posted: /);
+});
+
 test('a sha git cannot read counts as CI configured, so no checks is refused', (t) => {
   const { work } = scratch(t);
   assert.match(checksRefusal(work, 'deadbeef'.repeat(5), undefined), /^NOT posted: CI is configured at deadbee, .*checks/);

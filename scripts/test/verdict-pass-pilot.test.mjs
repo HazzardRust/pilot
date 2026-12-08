@@ -8,8 +8,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
 import { flat, read } from './lib/area-file.mjs';
+import { pilotProse } from './lib/pilot-prose.mjs';
 
-const PILOT = read('agents/pilot.md');
+const PILOT = pilotProse();
 
 test('the gate1 read at sha names no git subcommand', () => {
   // lint: pilot.md, its Gate 1 paragraph included, names no git show / cat-file

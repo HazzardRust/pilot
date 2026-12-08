@@ -23,7 +23,8 @@ pub struct Local {
     due: Option<Instant>,
 }
 
-/// The status line's bands, which the page's are (`hooks/context-usage-statusline.js`).
+/// The page's own percentage bands, mirrored by `deck/usage.mjs`. The status line no longer
+/// shares them for `ctx`: it shows a token count banded on the guard's marks (ADR 0264).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Band {
     Fine,

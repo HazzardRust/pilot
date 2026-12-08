@@ -127,6 +127,28 @@ test('CI configured is a workflow file or .gitlab-ci.yml in the tree', () => {
   assert.throws(() => ciConfigured(BARE, '--output=x'), /full commit sha/);
 });
 
+test("another leg's failure does not count: with a leg only its gate job is read", () => {
+  const runs = [runAs(0, 'completed', 'success'), runAs(1, 'completed', 'failure'), { name: 'rune-deck', status: 'in_progress', conclusion: null }];
+  const leg = checksAt({ host: answering(runs), sha: SHA, leg: 'ubuntu-latest' });
+  assert.deepEqual(leg, { state: 'green', sha: SHA, failed: [], pending: [], leg: 'ubuntu-latest' });
+  assert.equal(checkLine(leg), 'checks green at 5fef2ab on ubuntu-latest');
+  assert.equal(verdictOf(answering(runs)).state, 'red', 'without a leg every check counts');
+  const red = checksAt({ host: answering(runs), sha: SHA, leg: 'windows-latest' });
+  assert.equal(checkLine(red), 'checks red at 5fef2ab on windows-latest: gate (windows-latest)');
+  assert.equal(checkLine(checksAt({ host: answering(runs), sha: SHA, leg: 'ubuntu' })), 'checks none at 5fef2ab on ubuntu', 'a leg matches its whole job name');
+  assert.equal(checkLine(checksAt({ host: null, sha: SHA, leg: 'ubuntu-latest' })), 'checks none at 5fef2ab on ubuntu-latest: no host');
+  for (const bad of ['', 'UBUNTU', '-x', 'a b', 'a)', 'x'.repeat(41)]) {
+    assert.throws(() => checksAt({ host: answering(runs), sha: SHA, leg: bad }), /not a leg/, JSON.stringify(bad));
+  }
+});
+
+test('a leg line is not a Check line', () => {
+  for (const state of ['green', 'red']) {
+    const line = checkLine({ state, sha: SHA, failed: [UBUNTU], pending: [], leg: 'ubuntu-latest' });
+    assert.equal(parseCheckLine(line), null, line);
+  }
+});
+
 test('the line round-trips', () => {
   const verdicts = [
     { state: 'red', sha: SHA, failed: [UBUNTU, MACOS], pending: [WINDOWS] },

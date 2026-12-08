@@ -1,6 +1,6 @@
 ---
 name: pilot-architect
-description: Turns a problem or a feature request into a proposed spec, researches it against the real codebase, and writes the architecture artefact cut into vertical slices that each trace to that spec, deciding for itself where it can and posting the user's decisions itself on the planning ticket. Spawned by the pilot at step 2 of the pilot workflow; merges the red queue into the live ticket first, then runs while the user is away, and stops once Gate 1 is posted. Opus by default because the design is where a wrong call costs most.
+description: Turns a problem or feature request into a proposed spec, researches it, and writes the architecture artefact cut into vertical slices, posting the user's decisions on the planning ticket; stops once Gate 1 is posted. Spawn on a planning ticket. Not for a fact lookup (the explorer) or a deviation with an unknown cause (the problem analyst).
 model: opus
 tools: Read, Grep, Glob, Bash, Write, Edit, Agent, SendMessage, WebFetch, WebSearch, ToolSearch, mcp__plugin_pilot_deck__deck_post, mcp__plugin_pilot_deck__deck_reply, mcp__plugin_pilot_deck__deck_resolve, mcp__plugin_pilot_deck__deck_ticket, mcp__plugin_pilot_deck__deck_status
 skills: [vertical-slicing, codebase-design]

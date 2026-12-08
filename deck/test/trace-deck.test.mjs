@@ -14,7 +14,8 @@ import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
-import { HANDOFF_FAILED, KIND_CREW_HANDOFF, KIND_QUESTION, KIND_TICKET } from '../items.mjs';
+import { step, traceFile } from '../../hooks/lib/wrapper-log.js';
+import { HANDOFF_FAILED, KIND_CREW_HANDOFF, KIND_HANDOFF, KIND_QUESTION, KIND_TICKET } from '../items.mjs';
 import { postItem } from '../store.mjs';
 import { trace } from '../trace.mjs';
 import { deckOnAPort, freePort, postStored, postsTheChoice, shapedTicketBody, tempDeck } from '../testUtils.mjs';
@@ -81,8 +82,45 @@ test("the user's press leaves a row", async (t) => {
   const stored = await postsTheChoice(t, aCrewHandoff(), HANDOFF_FAILED);
 
   const lines = await traced(stored.id);
-  assert.match(lines[0], new RegExp(` failed crew-handoff item=${stored.id}$`));
+  assert.match(lines[0], new RegExp(` failed crew-handoff item=${stored.id} reason=no trace$`), 'nothing traced before the press');
   assert.equal(lines.at(-1), 'done');
+});
+
+test("the user's press leaves a reason", async (t) => {
+  const origin = await deckOnAPort(t);
+  const handoff = postItem({ kind: KIND_HANDOFF, title: 'Handoff: the pilot is past the mark', body: 'Resume the run.', repo: REPO });
+  step({ step: 'posted', kind: KIND_HANDOFF, item: handoff.id });
+
+  const answer = await fetch(`${origin}/reply`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/x-www-form-urlencoded', origin },
+    redirect: 'manual',
+    body: new URLSearchParams({ id: handoff.id, choice: HANDOFF_FAILED }),
+  });
+  assert.equal(answer.status, 303);
+
+  const lines = await traced(handoff.id);
+  assert.match(lines[1], new RegExp(` failed handoff item=${handoff.id} reason=stalled before handed$`));
+  assert.ok(!lines.join('\n').includes('Resume the run'), 'no body in the trace');
+});
+
+test('a press whose trace will not read still leaves a row', async (t) => {
+  const origin = await deckOnAPort(t);
+  const handoff = postItem({ kind: KIND_HANDOFF, title: 'Handoff: the pilot is past the mark', body: 'Resume the run.', repo: REPO });
+  step({ step: 'posted', kind: KIND_HANDOFF, item: handoff.id });
+  // A directory where the rotation belongs: the read throws EISDIR while the append still lands.
+  fs.mkdirSync(`${traceFile()}.old`);
+
+  const answer = await fetch(`${origin}/reply`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/x-www-form-urlencoded', origin },
+    redirect: 'manual',
+    body: new URLSearchParams({ id: handoff.id, choice: HANDOFF_FAILED }),
+  });
+  fs.rmdirSync(`${traceFile()}.old`);
+  assert.equal(answer.status, 303);
+
+  assert.match((await traced(handoff.id))[1], new RegExp(` failed handoff item=${handoff.id} reason=no trace$`));
 });
 
 test('the deck says what code it runs', async (t) => {
