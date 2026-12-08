@@ -9,32 +9,24 @@
   "slices": [
     {
       "slice": "S1",
-      "state": "integrated",
-      "branch": "slice/land-again-kept-s1",
-      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-land-again-kept-s1"
+      "state": "integrated 0fb083e, checks not yet read",
+      "branch": "slice/land-again-kept-s1 (deleted)",
+      "worktree": "removed"
     },
     {
       "slice": "S2",
-      "state": "planned",
+      "state": "pushed 2dea836",
       "after": [
         "S1"
-      ]
+      ],
+      "branch": "slice/land-again-kept-s2",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-land-again-kept-s2"
     }
   ],
   "findings": [],
-  "next": "Short path. S1 pushed 5810a8a, both reviewers APPROVE; pilot integrate of slice/land-again-kept-s1 running (full suite ~14 min: gate.mjs changed). On pass: pilot checks <sha> --wait --leg ubuntu-latest in background, spawn S2 implementer from the new feat tip. On fail: row gets the real state, route its line.",
-  "updatedAt": "2026-12-08T03:51:05.130Z",
+  "next": "S2 pushed 2dea836, both reviewers approve; first integrate refused on trailer shape (Evidence: B<n> test: ...), trailers resent, integrate rerun. On pass: row integrated, pilot checks --wait --leg ubuntu-latest, then gate2 via integrate --trial (short path). Bypass gate1 itm_a1babaaa434f awaits Sign off.",
+  "updatedAt": "2026-12-08T04:59:47.477Z",
   "friction": [
-    {
-      "kind": "drain",
-      "what": "ticket-making skill, PR #209 report and pilot tickets --open read in the pilot to cut one ticket",
-      "size": 9000
-    },
-    {
-      "kind": "drain",
-      "what": "deck refused a proposal twice (missing Research line, body over 1200 chars) before it posted",
-      "size": 1500
-    },
     {
       "kind": "drain",
       "what": "third resync of the live co-pilot in 30 min after repeated clears; chat and Rune ticket re-read to place one spec line",
@@ -224,6 +216,17 @@
       "agent": "implementer",
       "what": "exact-argv fake git in checks.test.mjs broke on a one-flag hardening change",
       "evidence": "one extra test cycle on S1"
+    },
+    {
+      "agent": "implementer",
+      "what": "full gate takes ~14 min; no per-file spawn counts, so attributing spawn growth needed a throwaway base worktree and npm ci",
+      "evidence": "S2: 603 vs 373 spawns in two test files, ceilings re-pinned 13680 / 12200",
+      "size": 14
+    },
+    {
+      "kind": "drain",
+      "what": "integrate refused: evidence trailer must read 'Evidence: B<n> test: <seen>'; the slices skill does not give the shape",
+      "size": 2
     }
   ],
   "trailers": {
@@ -236,6 +239,17 @@
         "Evidence: B2 test: land-checks-record.test.mjs \"anything else past the checked commit refuses\": 11 rows (other path, symlink, executable, submodule, rename, other slug, red tip, pending tip, C red, C pending, C none) all refuse over real git; green",
         "Evidence: B3 test: land-checks-record.test.mjs \"a record-only tip lands\": main([], inject) exits 0, no \"checks none\" line, feat/a and pilot^2 at the record tip; green, also under a bare node --test",
         "Evidence: B4 read: docs/adr/NNNN-land-again-kept.md states the record-only rule, the 11 refusals, and in L9 \"a crafted base steers whether the landing is legacy ... and what the chain guard compares, within the values RUN_BASE admits\""
+      ]
+    },
+    "S2": {
+      "at": "2dea83693a59e8a69a69db50f0d5b980f1536b9d",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: approve",
+        "Reviewed-by: pilot:security-reviewer: approve",
+        "Evidence: B1 test: \"a resolution survives a run-record commit\" red before (exit 3, resolution discarded, conflict again), green after (exit 0, shared.txt resolved, feat/b ancestor of pilot, tree differs only at run.json)",
+        "Evidence: B2 test: \"a nested resolution survives too\" red before (landed b, second resolution discarded), green after (lands resolved again)",
+        "Evidence: B3 test: \"a code commit still re-merges\" green before and after, a guard of unchanged behaviour (exit 3, kept worktree restarted at pilot tip)",
+        "Evidence: B4 test: \"sync is unchanged\" green before and after, a guard of unchanged behaviour (resolution discarded, pilot unchanged)"
       ]
     }
   },
@@ -276,6 +290,15 @@
       "exit": 0,
       "minutes": 1.82,
       "at": "2026-12-08T03:50:07.075Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/land-again-kept",
+      "sha": "6758f2303173acf57e294d4774c6d4d73f0f7a98",
+      "scope": "full suite: scripts/gate.mjs changed",
+      "exit": 0,
+      "minutes": 11.54,
+      "at": "2026-12-08T04:02:44.590Z"
     }
   ]
 }
