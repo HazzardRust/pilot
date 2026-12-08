@@ -20,7 +20,7 @@ import { atomicWriteFileSync } from '../hooks/lib/atomic-write.js';
 import { pathKey } from '../hooks/lib/platform.js';
 
 export const BYPASS_FILE = 'bypass.json';
-export const TOLD_FILE = 'bypass-told.json';
+const TOLD_FILE = 'bypass-told.json';
 /** The pathways a hint is shown at, each told once (A1). */
 const WHERES = ['start', 'blocked'];
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -46,7 +46,7 @@ const gitToplevel = (dir) => git(dir, ['rev-parse', '--show-toplevel']);
  * maps to the checkout it was added from (A3 verdict). A common dir not named `.git` (a submodule's) keys by
  * the toplevel. Null outside a work tree.
  */
-export function mainCheckout(dir) {
+function checkoutKey(dir) {
   const lines = git(dir, ['rev-parse', '--path-format=absolute', '--git-common-dir', '--show-toplevel'])?.split(/\r?\n/);
   if (lines?.length !== 2) return null;
   const [common, top] = lines;
@@ -165,11 +165,13 @@ function hintLine(stops) {
 export function bypassHint(dir, where, { home, logDir, now = () => new Date() } = {}) {
   try {
     if (!WHERES.includes(where)) return null;
-    const main = mainCheckout(dir);
-    // Opted in at this toplevel or at the main checkout: a worktree of an opted-in repository is not told either.
-    if (main === null || isBypassed(dir, { home }) || isBypassed(main, { home })) return null;
+    const main = checkoutKey(dir);
+    if (main === null) return null;
+    // The told marker first: a told repository needs no further git lookup.
     const told = readTold(home ?? os.homedir());
     if (told === null || told.some((r) => r.where === where && pathKey(r.repo) === pathKey(main))) return null;
+    // Opted in at this toplevel or at the main checkout: a worktree of an opted-in repository is not told either.
+    if (isBypassed(dir, { home }) || isBypassed(main, { home })) return null;
     return hintLine(stopsHere(main, logDir ?? (home === undefined ? undefined : pilotDir(home)), now()));
   } catch {
     return null;
@@ -184,7 +186,7 @@ export function bypassHint(dir, where, { home, logDir, now = () => new Date() } 
 export function recordHint(dir, where, { home = os.homedir() } = {}) {
   try {
     const wheres = where === 'all' ? WHERES : WHERES.filter((w) => w === where);
-    const main = mainCheckout(dir);
+    const main = checkoutKey(dir);
     const repos = readTold(home);
     if (!wheres.length || main === null || repos === null) return;
     const key = pathKey(main);

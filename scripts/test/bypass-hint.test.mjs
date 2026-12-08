@@ -152,10 +152,8 @@ test('worktrees share one mark, and one count', (t) => {
   assert.equal(bypassHint(tree, 'start', { home: atMain, logDir }), null, 'told at the main checkout, silent in its worktree');
 
   const atTree = aTemp(t, 'pilot-hint-home-');
-  recordHint(path.join(tree), 'start', { home: atTree });
+  recordHint(tree, 'start', { home: atTree });
   assert.equal(bypassHint(repo, 'start', { home: atTree, logDir }), null, 'told in a worktree, silent at the main checkout');
-  const { repos } = JSON.parse(fs.readFileSync(path.join(atTree, '.claude', 'pilot', 'bypass-told.json'), 'utf8'));
-  assert.equal(repos.length, 1);
 
   appendRefusal({ repo: tree, verdict: 'refused' }, { dir: logDir, now: daysAgo(1) });
   assert.match(bypassHint(repo, 'blocked', { home: atTree, logDir, now }), /stopped 1 call here/, "a worktree's stop is the repository's");

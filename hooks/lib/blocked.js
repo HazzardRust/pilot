@@ -107,13 +107,12 @@ const AUTO_MODE = ['denied', 'no-verdict'];
 
 /**
  * The bypass hint for an auto-mode step, or null: never for a refused prompt, and null on any failure (L4).
- * `deps.hint` stands in for S1's `bypassHint`, `deps.home` is the home it and `recordHint` read.
+ * `deps.home` is the home `bypassHint` and `recordHint` read.
  */
 async function hintFor(step, deps) {
   if (!AUTO_MODE.includes(step.source)) return null;
   try {
-    const hint = (deps && deps.hint) || (await import('../../scripts/bypass.mjs')).bypassHint;
-    const line = await hint(step.repo, 'blocked', { home: deps && deps.home });
+    const line = (await import('../../scripts/bypass.mjs')).bypassHint(step.repo, 'blocked', { home: deps && deps.home });
     return typeof line === 'string' && line !== '' ? line : null;
   } catch (_err) {
     return null;
@@ -169,7 +168,7 @@ function postedId(answer) {
  * live run in `step.repo`, so the deck is not asked twice; `deps.onTicket`, when given, is
  * called with the ticket the step is filed under (null when none) before the post. A `denied` or
  * `no-verdict` item ends with the bypass hint while its repository is untold (bypass-discoverable L2),
- * marked told only once the post lands; `deps.home` is the home the hint reads, `deps.hint` S1's `bypassHint`.
+ * marked told only once the post lands; `deps.home` is the home the hint reads.
  */
 async function postBlocked(step, deps) {
   const deck = (deps && deps.deck) || client;
