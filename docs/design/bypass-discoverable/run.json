@@ -21,7 +21,7 @@
     },
     {
       "slice": "S3",
-      "state": "pushed 688a13e",
+      "state": "integrated d089b0b",
       "after": [
         "S1"
       ],
@@ -42,14 +42,16 @@
     },
     {
       "slice": "S4",
-      "state": "planned (added: final spawn pins from four full-suite readings)",
+      "state": "pushed 259e23d",
       "after": [
         "S3"
-      ]
+      ],
+      "branch": "feat/bypass-discoverable-s4",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-bypass-discoverable-s4"
     }
   ],
-  "next": "integrate S3 at 688a13e; then S4 four full-suite pin readings",
-  "updatedAt": "2026-12-08T08:20:50.141Z",
+  "next": "integrate S4 at 259e23d; then full CI wait, fundamentalist and QA",
+  "updatedAt": "2026-12-08T10:02:20.063Z",
   "friction": [
     {
       "agent": "pilot",
@@ -159,6 +161,21 @@
       "agent": "pilot-implementer",
       "what": "git worktree prune listed pilot-s3-base-probe, a detached worktree it did not make",
       "evidence": "S3 report"
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "pilot checks reads a cancelled Gate run as red: a docs push to the feature PR cancelled d089b0b's run and the check printed red",
+      "evidence": "checks red at d089b0b on ubuntu-latest: gate (ubuntu-latest); gh run 48021315495 conclusion cancelled, superseded by 48021463384 on 51136882"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "four full-suite runs took 16-18 min each, over an hour; 2-min foreground wait cap cost ~9 wait calls per run",
+      "evidence": "S4 report, four readings 13533-13536"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "Rust deck test thread::the_kind_line_holds_in_the_real_window failed once in four full runs (tests\\deck\\thread.rs:664), outside this feature",
+      "evidence": "S4 run 3: at 1280 the ticket line [644.7656, 140.125, 9.03125, 16.25] and the code [736.8594, ...]; runs 1, 2, 4 green"
     }
   ],
   "trailers": {
@@ -203,6 +220,15 @@
         "Evidence: B5 test: sha of the real ~/.claude/pilot/bypass-told.json is equal before and after the file (absent both). Live hook run: absent before and after.",
         "Evidence: B6 read: agents/pilot.md:168 \"...one question with its default, plus what `pilot bypass hint blocked` prints, if anything.\"; pilot share 7558 <= 7701, measure-prompt 9/9 green."
       ]
+    },
+    "S4": {
+      "at": "259e23d8646d3ffec528a805ccf783c9c88517dd",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE",
+        "Evidence: B1 run: four full-suite runs printed 13533/git 12061, 13533/12061, 13536/12064, 13536/12064, with node 1048 and other 424 in all four.",
+        "Evidence: B2 read: the diff of `scripts/gate.mjs` swaps S1's and S3's two temporary dated lines for one 2026-12-08 line naming the four readings. It sets SPAWN_CEILING 13550 and GIT_CEILING 12073.",
+        "Evidence: B3 test: `node --test scripts/test/gate-spawns.test.mjs` read pass 7, fail 0 on the new pins."
+      ]
     }
   },
   "gate1At": "2026-12-08T05:24:52.381Z",
@@ -242,6 +268,12 @@
       "slice": "S3",
       "start": "2026-12-08T08:47:00.000Z",
       "end": "2026-12-08T08:50:00.000Z"
+    },
+    {
+      "agent": "pilot-implementer",
+      "slice": "S4",
+      "start": "2026-12-08T09:20:00.000Z",
+      "end": "2026-12-08T10:03:00.000Z"
     }
   ],
   "tests": [
@@ -280,6 +312,15 @@
       "exit": 0,
       "minutes": 17.83,
       "at": "2026-12-08T08:19:51.924Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/bypass-discoverable",
+      "sha": "76d99211cb076273ff7d3fd5090c260d1d574282",
+      "scope": "full suite: scripts/gate.mjs changed",
+      "exit": 0,
+      "minutes": 16.07,
+      "at": "2026-12-08T08:37:05.673Z"
     }
   ]
 }
