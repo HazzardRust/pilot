@@ -242,18 +242,24 @@ export function isWorktreeOf(cwd, dir) {
 /**
  * Re-parents the clean resolution `resolution` in `dir` onto `source` (land-again-kept L4, L6): a commit with its
  * tree but for the paths `source` changed since `from`, which are `source`'s, its message and author, parents
- * (`first`, `source`). The tree is built in an index of its own, so a failure leaves `dir` as it was; `dir` is
- * moved to the commit last. Answers the commit.
+ * (`first`, `source`). The tree is built in an index of its own, so a failure before the last step leaves `dir`
+ * untouched; `dir` is moved to the commit last. Answers the commit.
  */
 function reparent(dir, resolution, first, from, source) {
   const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'pilot-reparent-'));
-  const run = (args, { input, env } = {}) =>
-    execFileSync('git', args, { cwd: dir, input, encoding: 'utf8', env: { ...process.env, GIT_INDEX_FILE: path.join(scratch, 'index'), ...env }, stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true }).trim();
+  // Raw output: a `-z` list is split on NUL, never trimmed, so a name's own spaces survive.
+  const raw = (args, { input, env } = {}) =>
+    execFileSync('git', args, { cwd: dir, input, encoding: 'utf8', env: { ...process.env, GIT_INDEX_FILE: path.join(scratch, 'index'), ...env }, stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true });
+  const run = (args, options) => raw(args, options).trim();
   try {
     run(['read-tree', resolution]);
-    const paths = run(['diff', '--no-renames', '--ignore-submodules=none', '--name-only', '-z', from, source, '--']).split('\0').filter(Boolean);
-    // `ls-tree`'s own line, or mode 0 to drop a path `source` no longer has.
-    const entries = paths.map((name) => run(['ls-tree', '-z', source, '--', name]).split('\0').find(Boolean) ?? `0 ${'0'.repeat(source.length)}\t${name}`);
+    const paths = raw(['diff', '--no-renames', '--ignore-submodules=none', '--name-only', '-z', from, source, '--']).split('\0').filter(Boolean);
+    // `ls-tree`'s own line; `stale` vouched for every path as present at `source`, so a missing one refuses rather than drops.
+    const entries = paths.map((name) => {
+      const entry = raw(['ls-tree', '-z', source, '--', name]).split('\0').find(Boolean);
+      if (!entry) throw new Error(`${name} is not in ${source}`);
+      return entry;
+    });
     if (entries.length) run(['update-index', '-z', '--index-info'], { input: `${entries.join('\0')}\0` });
     const tree = run(['write-tree']);
     const [name, email, date] = run(['log', '-1', '--format=%an%x00%ae%x00%aI', resolution]).split('\0');
@@ -305,7 +311,7 @@ export function resume({ cwd, dir, pilotTip, source, message, side, refuse, conf
     try {
       resolution = reparent(dir, resolution, first, from, source);
     } catch (err) {
-      throw refuse(`the resolution ${resolution} in ${dir} could not be moved onto ${source} (${firstLine(err)}); it is kept as it was`);
+      throw refuse(`the resolution ${resolution} in ${dir} could not be moved onto ${source} (${firstLine(err)}); it is kept`);
     }
   }
   if (first === pilotTip) return true;

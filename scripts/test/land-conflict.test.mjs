@@ -175,6 +175,8 @@ test('a resolution survives a run-record commit', (t) => {
   // The resolution is never pushed, so its tree is read here, as a listing, before the landing.
   const files = (at, ref) => git(at, 'ls-tree', '-r', ref).split('\n').filter((line) => !line.endsWith(`\t${RECORD}`));
   const kept = files(dir, 'HEAD');
+  const who = (at, ref) => git(at, 'log', '-1', '--format=%an <%ae> %aI%n%B', ref);
+  const written = who(dir, 'HEAD');
 
   const { code, out } = land();
 
@@ -183,6 +185,7 @@ test('a resolution survives a run-record commit', (t) => {
   git(origin, 'merge-base', '--is-ancestor', 'feat/b', 'pilot'); // throws when feat/b is not in pilot
   assert.deepEqual(files(origin, 'pilot'), kept, "pilot's tree is the resolution's but for the run record");
   assert.equal(git(origin, 'rev-parse', 'pilot^2'), git(origin, 'rev-parse', 'feat/b'), "the landing's second parent is feat's tip");
+  assert.equal(who(origin, 'pilot'), written, "the landing keeps the resolution's author and message");
   assert.equal(git(origin, 'show', `pilot:${RECORD}`), '{"n":2}', "the run record is feat's");
   assert.ok(!fs.existsSync(dir), 'the land worktree is removed');
 });
