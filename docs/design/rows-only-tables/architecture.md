@@ -80,10 +80,13 @@ rows with no delimiter row, e.g. `itm_77a2410270b3` replies 4 and 8 (2026-12-07)
 - **A1** QA environment: a scratch deck seeded from `pilot store export`, thread `itm_77a2410270b3`, plus the corpus
   diff over that export; the live deck is untouched. Trades: the live deck is seen only after landing. Rejected: QA
   on the live deck, which writes into it. Posted as `itm_6328e3116e38`.
+  Verdict: stands — assumed: scratch deck seeded from the store export, itm_6328e3116e38 open
 - **A2** A rows-only table needs 2+ cells per row; `| x |` lines stay text. Trades: a one-column rows-only table stays
   raw (none of the 9 is). Rejected: 1 column, which turns pipe-art boxes into tables. Posted as `itm_9d2072340ebd`.
+  Verdict: stands — assumed: 2+ cells per row, single-cell rows stay text, itm_9d2072340ebd open
 - **A3** A later row of another width ends the table there; it and what follows read as before. Trades: one stray
   raw row under a table. Rejected: the whole run stays raw, so one typo un-tables everything. Posted as `itm_e44e6d4b37ef`.
+  Verdict: stands — assumed: a later row of other width ends the table there, itm_e44e6d4b37ef open
 - red team: an edge row above a delimiter table (`|x|y|` over `|h|h|`, `|--|--|`) would be claimed as a rows-only
   head and leave a head-only table with empty `<tbody>`, changing a delimiter text. Changed: L4, spec 4.
 - red team: a bodyless delimiter head (`| a | b |`, `| --- | --- |`) is two equal edge rows, so a naive rule draws a
