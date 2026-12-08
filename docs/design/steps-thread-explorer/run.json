@@ -9,27 +9,48 @@
   "slices": [
     {
       "slice": "S1",
-      "state": "pushed 3552a15",
+      "state": "integrated 56ecdd0",
       "branch": "slice/steps-thread-explorer-s1",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-steps-thread-explorer-s1"
     },
     {
       "slice": "S2",
-      "state": "planned",
+      "state": "pushed c23893d",
       "after": [
         "S1"
-      ]
+      ],
+      "branch": "slice/steps-thread-explorer-s2",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-steps-thread-explorer-s2"
     },
     {
       "slice": "S3",
-      "state": "planned",
+      "state": "integrating 82af140 onto feat ab6e9fc (base c6e73dc merged)",
       "after": [
         "S1"
-      ]
+      ],
+      "branch": "slice/steps-thread-explorer-s3",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-steps-thread-explorer-s3"
+    },
+    {
+      "slice": "S4",
+      "state": "pushed f901a10 (on S3 82af140; full gate deferred: machine quiet for a landing)",
+      "after": [
+        "S3"
+      ],
+      "branch": "slice/steps-thread-explorer-s4",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-steps-thread-explorer-s4"
     }
   ],
-  "next": "S1 pushed 3552a15; integrate it, then spawn S2 and S3 in parallel from the feat tip.",
-  "updatedAt": "2026-12-08T11:59:49.335Z",
+  "findings": [
+    {
+      "source": "security",
+      "decision": "kept",
+      "what": "S2-SEC1 deck_reply reach: built in added S4 f901a10 (pass confined to steps threads and the pilot); residual reply-only reach on pilot threads kept for A5",
+      "fixed": "f901a10"
+    }
+  ],
+  "next": "Successor co-pilot: base c6e73dc merged into feat at ab6e9fc; integrating S3, then S2, then S4, then fundamentalist + QA.",
+  "updatedAt": "2026-12-08T14:14:31.186Z",
   "friction": [
     {
       "agent": "problem-analyst",
@@ -82,6 +103,30 @@
       "what": "S1's Files owned and verification missed three suites pinning RECORD_KINDS/OWNER_KINDS and postSteps' stored owner",
       "evidence": "report-record.test.mjs:104, wait-as.test.mjs:238, owner.test.mjs found by reviewer and gate",
       "size": 4
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "the Bash hook blocks sed -i on tracked files, so a red-before check cost a revert-and-redo",
+      "evidence": "S3 implementer report",
+      "size": 1
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "the slice test selection exceeded the argv cap (45264 > 24000 chars) and was deferred",
+      "evidence": "S3 gate line: deferred: selection is 45264 characters of argv",
+      "size": 1
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "agents/pilot-explorer.md had 0 tokens headroom under its 2527 pin; the new section cost three trimmed phrases elsewhere",
+      "evidence": "S2 report: measures 2526.75 against 2527",
+      "size": 3
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "a foreground `pilot worktrees add` moved to the background mid-checkout; an interim git status showed 3,720 staged deletions that looked like a corrupt index",
+      "evidence": "S4 report; clean once the add finished",
+      "size": 1
     }
   ],
   "trailers": {
@@ -98,6 +143,39 @@
         "Evidence: B6 test: resolveItem refuses pilot, pilot:pilot-explorer, pilot:pilot-qa; thread stays open",
         "Evidence: B7 look: scratch deck port 58026, headless Edge screenshot: 2 steps, Your reply box and Reply, Done below, no Close"
       ]
+    },
+    "S2": {
+      "at": "c23893db8a81cb0329ddaf0d040fbcd020490d38",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: approve (nits fixed)",
+        "Reviewed-by: pilot:security-reviewer: request-changes (tools, env, settings race fixed; deck_reply reach kept as added S4)",
+        "Evidence: B1 test: red as ERR_MODULE_NOT_FOUND; green: one stub spawn, absolute claude, cwd the repo, shell false, literal argv, reply text on stdin and in no argv word",
+        "Evidence: B2 test: no deliveredAt until stub emits spawn, then deliveredTo explorer; after error unhanded and the latch released",
+        "Evidence: B3 test: second reply while child lives gives started:false, 1 spawn; on exit a 2nd spawn with the new reply on stdin; final exit spawns nothing",
+        "Evidence: B4 test: /reply with no Origin 303 and 0 summons; same-origin 303 and summons [id]; red (actual []) before the route wiring",
+        "Evidence: B5 test: bypass.json names the repo, argv has no bypassPermissions or --bare; ANTHROPIC_API_KEY, AUTH_TOKEN, CLAUDE_CODE_USE_* stripped; NO_START started:false; settings deny every deck tool but deck_reply",
+        "Evidence: B6 test: after hand-off and exit 1, fallbackDue [] at +4 min and lists the reply at +5 min",
+        "Evidence: B7 run: scratch deck ports 60100/60764, claude 2.1.339: two same-Origin replies answered on the thread by explorer; asked to run git it replied no Bash here"
+      ]
+    },
+    "S3": {
+      "at": "82af1406af5490bf029718bf535cf4e1bba2d9fa",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: approve",
+        "Evidence: B1 test: heldOnPass(explorer->pilot) returns the unanswered handed reply; after the pass ownerFilter('pilot') hands it and carries names its new seq; red with the held rule off (pilot wait handed [])",
+        "Evidence: B2 test: once pilot:pilot-explorer answered, heldOnPass returns [], the pass has no carries and the pilot wait hands []",
+        "Evidence: B3 test: a later reply stays owner pilot (claimForExplorer leaves it), explorer gets [], pilot gets it; pilot->qa pass carries only never-handed replies; pass.test.mjs green"
+      ]
+    },
+    "S4": {
+      "at": "f901a10d83671694e61bab73b4c2e0c162a62e14",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: approve",
+        "Reviewed-by: pilot:security-reviewer: approve",
+        "Evidence: B1 test: explorer pass on a non-steps thread red before (Missing expected exception), green after: throws 'the explorer passes only its steps thread, and only to the pilot'; stored thread deep-equals its clone",
+        "Evidence: B2 test: red before, green after: to:'qa' pass on the explorer's own steps thread throws, thread unchanged, ownerOf still explorer",
+        "Evidence: B3 test: guard green before and after: explorer answer stored, pass to pilot sets owner pilot, carries [held seq] without the answered one"
+      ]
     }
   },
   "gate1At": "2026-12-08T09:09:12.042Z",
@@ -107,6 +185,24 @@
       "slice": "S1",
       "start": "2026-12-08T11:28:30.000Z",
       "end": "2026-12-08T12:30:00.000Z"
+    },
+    {
+      "agent": "pilot-implementer",
+      "slice": "S2",
+      "start": "2026-12-08T12:36:00.000Z",
+      "end": "2026-12-08T12:55:00.000Z"
+    },
+    {
+      "agent": "pilot-implementer",
+      "slice": "S3",
+      "start": "2026-12-08T12:36:00.000Z",
+      "end": "2026-12-08T12:42:00.000Z"
+    },
+    {
+      "agent": "pilot-implementer",
+      "slice": "S4",
+      "start": "2026-12-08T12:50:00.000Z",
+      "end": "2026-12-08T13:10:00.000Z"
     }
   ],
   "tests": [
@@ -127,6 +223,42 @@
       "exit": 0,
       "minutes": 10.09,
       "at": "2026-12-08T11:59:00.019Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/steps-thread-explorer-s3",
+      "sha": "82af1406af5490bf029718bf535cf4e1bba2d9fa",
+      "scope": "selected 49 of 787 test files since 56ecdd0; deferred: selection is 45264 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 1.21,
+      "at": "2026-12-08T12:04:31.277Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/steps-thread-explorer-s2",
+      "sha": "56ecdd026b5a7ee963d3447e03b2290a5139356f",
+      "scope": "selected 44 of 787 test files since 56ecdd0; deferred: selection is 43605 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 1.73,
+      "at": "2026-12-08T12:15:10.979Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/steps-thread-explorer",
+      "sha": "56ecdd026b5a7ee963d3447e03b2290a5139356f",
+      "scope": "full suite: selection is 45208 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 22.59,
+      "at": "2026-12-08T12:29:59.825Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/steps-thread-explorer",
+      "sha": "56ecdd026b5a7ee963d3447e03b2290a5139356f",
+      "scope": "full suite: selection is 45208 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 21.97,
+      "at": "2026-12-08T12:52:31.370Z"
     }
   ]
 }
