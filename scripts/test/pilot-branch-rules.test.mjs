@@ -53,11 +53,11 @@ test('the merge-conflict skill has its row', () => {
 // the user merges, or by a ticket; the sentence names no merge command (the test above).
 test('the pilot hands out-of-run work to the user', () => {
   // lint: the shape-of-a-run section carries the out-of-run rule's four facts
-  const shape = section('## The shape of a run');
-  assert.match(shape, /outside any run/, 'names work from outside a run');
-  assert.match(shape, /pilot branch/, 'its PR targets the pilot branch');
-  assert.match(shape, /merge is the user's/, 'the merge is the user\'s, never the pilot\'s');
-  assert.match(shape, /ticket/, 'a ticket is the reviewed route');
+  const rule = section('## The shape of a run').match(/[^.]*outside any run[^.]*\./)?.[0];
+  assert.ok(rule, 'names work from outside a run');
+  assert.match(rule, /PR to the pilot branch/, 'its PR targets the pilot branch');
+  assert.match(rule, /merge[^.]*the user/, 'the merge is the user\'s, never the pilot\'s');
+  assert.match(rule, /ticket/, 'a ticket is the reviewed route');
 });
 
 // Test 5 of the slice, "the pilot prompt stays inside its measured budget", is the existing
