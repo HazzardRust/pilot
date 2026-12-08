@@ -20,11 +20,12 @@
         "S1"
       ],
       "branch": "slice/land-again-kept-s2",
-      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-land-again-kept-s2"
+      "worktree": "removed"
     },
     {
       "slice": "land-again-kept",
-      "state": "Gate 2 itm_5d948439d1ca posted at 925204d, awaiting Sign off"
+      "state": "gate2 itm_5d948439d1ca signed at 925204d; landing 5 timed out at 30 min; rerun assumed (itm_248d5fabdcba), not yet started",
+      "pr": 215
     },
     {
       "slice": "S3",
@@ -33,7 +34,7 @@
         "S2"
       ],
       "branch": "slice/land-again-kept-s3",
-      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-land-again-kept-s3"
+      "worktree": "removed"
     },
     {
       "slice": "S4",
@@ -42,68 +43,13 @@
         "S3"
       ],
       "branch": "slice/land-again-kept-s4 (deleted)",
-      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-land-again-kept-s4"
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-land-again-kept-s4 (kept dirty)"
     }
   ],
   "findings": [],
-  "next": "Gate 2 itm_5d948439d1ca (pr #215, 925204d, CI green) awaits press; on press spawn pilot-lander. Bypass gate2 itm_1d389fd2ac7a awaits press; second to land conflicts on gate.mjs pins + cap-holds timeout. Co-pilot live on steps-thread itm_884f3fe95c82. Blocking itm_36cf6f2b0269 open (pilot-branch-merge). rows-only-tables, thread-transfer wait for the build lane.",
-  "updatedAt": "2026-12-08T11:28:20.996Z",
+  "next": "Machine quiet: spawn pilot-lander on signed gate2 itm_5d948439d1ca to reply Land again (rerun assumed, itm_248d5fabdcba); reply on that gate2. On landed: Findings, tell steps-thread co-pilot (itm_884f3fe95c82, idle, S2-S4 pushed) the base moved, then lander for signed bypass gate2 itm_1d389fd2ac7a (conflict: gate.mjs pins, cap-holds timeout). Gate1 itm_32c76ad2d45a awaits press.",
+  "updatedAt": "2026-12-08T13:00:18.432Z",
   "friction": [
-    {
-      "agent": "lander",
-      "what": "land worktree had no node_modules; first gate run failed at once",
-      "evidence": "node_modules missing: run npm ci"
-    },
-    {
-      "agent": "lander",
-      "what": "clean-merging file crossed the 800-line facade bar only after merge",
-      "evidence": "facades.test.mjs:68 store-items.mjs has 803 lines"
-    },
-    {
-      "kind": "drain",
-      "what": "hand-off pickup needed 5 lane tickets and 3 gate2s read to rebuild lander and architect state",
-      "size": 20000
-    },
-    {
-      "agent": "pilot",
-      "what": "integrate and land report merged red with 0 failing tests; the line names no cause",
-      "evidence": "S1: 5999 pass, 0 fail; idle-nag-grant landing: 5991 pass, 0 fail"
-    },
-    {
-      "kind": "drain",
-      "what": "deck_read of ticket itm_7024e9e9c188 with messages:-3 returned its whole body with the analyst's logbook",
-      "size": 9000
-    },
-    {
-      "kind": "drain",
-      "what": "open-items read at limit 100 returned ~70 closing reports still open as 'the pilot replied'",
-      "size": 6000
-    },
-    {
-      "kind": "drain",
-      "what": "git worktree list and remote feat branches: 85 worktrees, 120 branches left from landed runs",
-      "size": 7000
-    },
-    {
-      "kind": "drain",
-      "what": "session-start reads of 9 deck threads plus the 100-item open list (70 closing reports still open) and an 85-row worktree list",
-      "size": 30000
-    },
-    {
-      "kind": "drain",
-      "what": "two gate logs grepped in the pilot to find a red with 0 failing tests; the gate's red reason is not in the integrate or landing line",
-      "size": 4000
-    },
-    {
-      "kind": "drain",
-      "what": "hand-off record said S1 was 2 over the spawn ceiling; the gate log reads 193 over, found only by reading three logs",
-      "size": 3
-    },
-    {
-      "kind": "drain",
-      "what": "deck_read open brief limit 100 returned ~70 closing reports still open",
-      "size": 1
-    },
     {
       "kind": "drain",
       "what": "run.json glob over every pilot-* worktree printed stale records and ran past 120 s",
@@ -261,6 +207,69 @@
       "what": "Rust preview::a_long_draft_is_styled_within_a_frame failed once in the full gate (16.4 ms past a 60 Hz frame), passed alone",
       "evidence": "tests/deck/preview.rs:260, S4 gate",
       "size": 2
+    },
+    {
+      "agent": "qa",
+      "what": "gate.mjs in a feature's diff forces the full suite on every gate, 15-27 min each",
+      "evidence": "bypass-discoverable QA, two full runs",
+      "size": 40
+    },
+    {
+      "agent": "qa",
+      "what": "gate2 post refuses a bare PR number and a body without the checks table when there is no walkthrough",
+      "evidence": "two refused posts",
+      "size": 2
+    },
+    {
+      "agent": "qa",
+      "what": "S1 console-capture recipe loses earlier lines on a default buffer; needs a 3000-row buffer",
+      "evidence": "first run lost rows; 4/4 with 3000 rows",
+      "size": 2
+    },
+    {
+      "agent": "co-pilot",
+      "what": "run record had no address for the predecessor's QA agent; successor found its id in subagent metadata files",
+      "evidence": "bypass-discoverable successor hand-back",
+      "size": 2
+    },
+    {
+      "kind": "drain",
+      "what": "pilot session passed the 225k advisory in one pick-up: three landings' logs, four tickets' planning and two co-pilot hand-backs relayed",
+      "size": 226000
+    },
+    {
+      "agent": "lander",
+      "what": "a refused land's out/err logs are deleted on settle, so a 30-minute timeout leaves no test name or log line to report",
+      "evidence": "~/.claude/pilot/landings holds only itm_1d389fd2ac7a after the timeout",
+      "size": 30
+    },
+    {
+      "agent": "lander",
+      "what": "landing ran the full 30-minute limit while another ticket's full-suite gate ran on the same machine; first refusal by the clock",
+      "evidence": "land child pid 22820 killed 12:39:41Z, started 12:09:40Z",
+      "size": 30
+    },
+    {
+      "agent": "lander",
+      "what": "pilot landing wait backgrounded after 180 s; 14 two-minute wait-for polls to cover one land",
+      "evidence": "lander hand-back",
+      "size": 14
+    },
+    {
+      "agent": "co-pilot",
+      "what": "the cap holds 60 s timeout on the base refused two integrates of steps-thread S3 with 6223 pass; the fix sits in two unlanded features",
+      "evidence": "logs 20261208T120724477Z and 20261208T123033036Z slice-steps-thread-explorer-s3",
+      "size": 40
+    },
+    {
+      "kind": "drain",
+      "what": "one feature's landing refused five times in a day (two timing flakes, spawn pin, 30-min clock); each refusal a deck reply, a question and a lander round in the pilot",
+      "size": 30000
+    },
+    {
+      "kind": "drain",
+      "what": "deck lines (drift, PR opened, default taken, stashed) arrive worded as a landing ended short on a gate2; each needed reading to tell it from a user answer",
+      "size": 12
     }
   ],
   "trailers": {
