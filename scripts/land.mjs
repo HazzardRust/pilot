@@ -24,7 +24,7 @@ import path from 'node:path';
 
 import { hostFor } from '../deck/host.mjs';
 import { deleteMerged } from './branches.mjs';
-import { checkedTip, provenTree } from './checks.mjs';
+import { checkedTip, provenTree, runRecordOnly } from './checks.mjs';
 import { gitView, holdsIn, tipOf } from './git-view.mjs';
 import { assertPushable, firstLine, holds, isPilotBase, namePilotBranch, pilotBranch } from './pilot-branch.mjs';
 import { baseOf, chainLanded, commitRecords, git as gitAt, landingMessage } from './integrate.mjs';
@@ -256,7 +256,8 @@ function landCaughtUp({ cwd, git, host, test, head, name, wait, sleep }) {
   // The caught-up tip's checks, before the record commit or any push (ci-gate L4, A2): red, pending, unread refuse.
   // A tip with none stands on its checked commit's green when only this run's record moved past it (land-again-kept L3).
   const tip = tipOf(git, 'HEAD');
-  const checks = checkedTip({ host, git, sha: tip, slug: head.slice('feat/'.length) });
+  const slug = head.slice('feat/'.length);
+  const checks = checkedTip({ host, git, sha: tip, slug });
   if (!checks.ok) throw fail(`${checks.line}; nothing pushed`);
   // The tree green CI proved on the checked commit (cheap-suite spec 5, A2; land-again-kept L7): the merge tests only what differs from it; no proof, the full suite.
   let proof;
@@ -281,7 +282,9 @@ function landCaughtUp({ cwd, git, host, test, head, name, wait, sleep }) {
   const pilotRef = runRef(runs, name);
   for (let retried = false; ; retried = true) {
     const before = pilotTip(git, pilotRef);
-    const reuse = fs.existsSync(keep) && !holdsIn(git, ['merge-base', '--is-ancestor', source, before]) && resume({ cwd, dir: keep, pilotTip: before, source, message, side: 'theirs', refuse: fail, conflict: (left, why) => conflict(head, name, left, keep, why) });
+    // A resolution of a feat tip that only this run's record has moved past is kept, re-parented onto `source` (land-again-kept L4).
+    const stale = (from) => runRecordOnly(git, from, source, slug);
+    const reuse = fs.existsSync(keep) && !holdsIn(git, ['merge-base', '--is-ancestor', source, before]) && resume({ cwd, dir: keep, pilotTip: before, source, message, side: 'theirs', refuse: fail, conflict: (left, why) => conflict(head, name, left, keep, why), stale });
     // A resumed land dir is written outside the view (L3).
     if (fs.existsSync(keep)) git.forget();
     let merge;

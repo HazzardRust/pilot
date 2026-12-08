@@ -158,6 +158,69 @@ test('a resolution that conflicts with a moved pilot keeps its worktree', (t) =>
   assert.equal(second, resolution);
 });
 
+const RECORD = 'docs/design/b/run.json';
+
+/** The deck's run record on feat/b in `b`: one record commit, then the record written again and left dirty (land-again-kept spec 1). */
+function recordMoves(b) {
+  fs.mkdirSync(path.join(b, 'docs/design/b'), { recursive: true });
+  fs.writeFileSync(path.join(b, RECORD), '{"n":1}\n');
+  git(b, 'add', RECORD);
+  git(b, 'commit', '-q', '-m', 'chore(b): run record');
+  fs.writeFileSync(path.join(b, RECORD), '{"n":2}\n');
+}
+
+test('a resolution survives a run-record commit', (t) => {
+  const { origin, b, dir, land } = resolved(t);
+  recordMoves(b);
+  // The resolution is never pushed, so its tree is read here, as a listing, before the landing.
+  const files = (at, ref) => git(at, 'ls-tree', '-r', ref).split('\n').filter((line) => !line.endsWith(`\t${RECORD}`));
+  const kept = files(dir, 'HEAD');
+
+  const { code, out } = land();
+
+  assert.equal(code, 0, out);
+  assert.equal(git(origin, 'show', 'pilot:shared.txt'), 'resolved', "the lander's resolution lands");
+  git(origin, 'merge-base', '--is-ancestor', 'feat/b', 'pilot'); // throws when feat/b is not in pilot
+  assert.deepEqual(files(origin, 'pilot'), kept, "pilot's tree is the resolution's but for the run record");
+  assert.equal(git(origin, 'rev-parse', 'pilot^2'), git(origin, 'rev-parse', 'feat/b'), "the landing's second parent is feat's tip");
+  assert.equal(git(origin, 'show', `pilot:${RECORD}`), '{"n":2}', "the run record is feat's");
+  assert.ok(!fs.existsSync(dir), 'the land worktree is removed');
+});
+
+test('a nested resolution survives too', (t) => {
+  const { origin, b, dir, movePilot, land } = resolved(t);
+  movePilot({ 'shared.txt': 'b\n' }, 'pilot takes b');
+  assert.equal(land().code, 3, 'the resolution conflicts with the moved pilot');
+  fs.writeFileSync(path.join(dir, 'shared.txt'), 'resolved again\n');
+  git(dir, 'add', 'shared.txt');
+  git(dir, 'commit', '-q', '--no-edit');
+  recordMoves(b);
+
+  const { code, out } = land();
+
+  assert.equal(code, 0, out);
+  assert.equal(git(origin, 'show', 'pilot:shared.txt'), 'resolved again', "the lander's second resolution lands");
+  git(origin, 'merge-base', '--is-ancestor', 'feat/b', 'pilot');
+});
+
+test('a code commit still re-merges', (t) => {
+  const { origin, b, dir, resolution, land, pilotTip } = resolved(t);
+  fs.writeFileSync(path.join(b, 'code.txt'), 'code\n');
+  git(b, 'add', 'code.txt');
+  git(b, 'commit', '-q', '-m', 'code after the resolution');
+  const source = git(b, 'rev-parse', 'HEAD');
+
+  const { code, out } = land();
+
+  assert.equal(code, 3, out);
+  assert.equal(path.resolve(keptDir(out)), path.resolve(dir), out);
+  assert.ok(midMerge(dir), 'merged again from scratch');
+  assert.equal(git(dir, 'rev-parse', 'HEAD'), pilotTip, 'the resolution is gone');
+  assert.equal(git(dir, 'rev-parse', 'MERGE_HEAD'), source, 'the new feat tip is what is merged');
+  assert.notEqual(git(dir, 'rev-parse', 'HEAD'), resolution);
+  assert.equal(git(origin, 'rev-parse', 'pilot'), pilotTip, 'pilot unchanged');
+});
+
 test('a land worktree mid-merge is refused and kept', (t) => {
   const { origin, land, pilotTip } = conflicting(t);
   const dir = keptDir(land().out);
