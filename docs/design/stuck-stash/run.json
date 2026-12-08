@@ -1,0 +1,568 @@
+{
+  "slug": "stuck-stash",
+  "feature": "stuck tickets stash",
+  "ticket": "itm_a77e4f917ed3",
+  "branch": "feat/stuck-stash",
+  "base": "hazzardrust-pilot",
+  "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-stuck-stash",
+  "qa": {
+    "branch": "qa/stuck-stash",
+    "worktree": "C:\\Users\\jrylk\\Projects\\pilot-qa-stuck-stash",
+    "url": "http://127.0.0.1:65250",
+    "dir": "C:\\Users\\jrylk\\AppData\\Local\\Temp\\pilot-scratch-q10i1B",
+    "pid": 2040,
+    "command": "pilot deck --scratch --seed-run docs/design/stuck-stash/run.json"
+  },
+  "artefact": "docs/design/stuck-stash/architecture.md",
+  "slices": [
+    {
+      "slice": "S1",
+      "state": "integrated, checks green at 7866921",
+      "branch": "slice/stuck-stash-s1",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-stuck-stash-s1"
+    },
+    {
+      "slice": "S2",
+      "state": "integrated, checks green at 6179684",
+      "after": [
+        "S1"
+      ],
+      "branch": "slice/stuck-stash-s2",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-stuck-stash-s2"
+    },
+    {
+      "slice": "S3",
+      "state": "integrated, checks green at bc2550e",
+      "after": [
+        "S2"
+      ],
+      "branch": "slice/stuck-stash-s3",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-stuck-stash-s3"
+    },
+    {
+      "slice": "S4",
+      "state": "integrated, checks green at 6179684",
+      "branch": "slice/stuck-stash-s4",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-stuck-stash-s4"
+    },
+    {
+      "slice": "S5",
+      "state": "integrated, checks green at 476f434",
+      "branch": "slice/stuck-stash-s5",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-stuck-stash-s5"
+    },
+    {
+      "slice": "stuck-stash",
+      "state": "fix round pushed as S6 at cccfff5; integrating"
+    },
+    {
+      "slice": "S6 principles and QA fixes (added)",
+      "state": "pushed dcda34e",
+      "after": [
+        "S3",
+        "S4",
+        "S5"
+      ],
+      "branch": "fix/stuck-stash-principles",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-fix-stuck-stash-principles"
+    }
+  ],
+  "findings": [
+    {
+      "source": "fundamentalist",
+      "decision": "dropped",
+      "what": "F1 simplify — the fold is ADR 0204's L1, a finished feature's locked decision, and S4's B2 pins a crew-handoff (a real item kind) folding; removing it is a cleanup across Rune past the diff limit, not a defect of this run"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "F2 simplify — resumeIn re-export at store-items.mjs:777 serves two tests only: point them at stash.mjs"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "F3 simplify — narrow A2's Skip-it allowlist to cd, plain readers, jscpd, madge, action-validator, per itm_762dbb5901b1 (assumed Yes)"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "F4 simplify — stashesDue's kind field (stash.mjs:83,85) is read by nothing: delete it and its 4 assertions"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "F5 simplify — COMMAND_MOST=600 defined twice (blocked-shape.mjs:66, hooks/lib/blocked.js:33): one definition"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "F6 — GLOSSARY.md:256-258 Blocked step is false for a debt step; add Stash and Debt step with GLOSSARY-LOG rows"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "N1 simplify — RESUME_STAGES is membership only; simplify and fix its comments"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "N2 simplify — drop CHECK_ONLY's export, no importer"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "N3 — record S1's store-core.mjs detailOf edit in S1.md"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "dropped",
+      "what": "consider — detailOf's store-core.mjs edit was in S1's diff, which pilot:security-reviewer reviewed over three rounds; no second review"
+    },
+    {
+      "source": "qa",
+      "decision": "kept",
+      "what": "QA-F1 — 'Assume the default' press on a debt-step Blocked item is stored as a raw reply and pilot wait prints REPLY: a debt step must offer and accept no default"
+    }
+  ],
+  "next": "re-integrate S6 at dcda34e; checks; resume QA from qa refs with the new tip",
+  "updatedAt": "2026-12-07T18:11:45.678Z",
+  "friction": [
+    {
+      "kind": "drain",
+      "what": "deck_status base: pilot was taken literally as origin/pilot, a stale real branch, costing a second gate1 refusal; base must be the login-pilot branch name",
+      "size": 2
+    },
+    {
+      "agent": "architect",
+      "what": "Yield, pause and resume logic spread over five deck files; one researcher to trace",
+      "evidence": "lanes.mjs, store-tickets.mjs, store-items.mjs, items.mjs, server-wait.mjs"
+    },
+    {
+      "agent": "architect",
+      "what": "Two files at 799 of the 800-line bar forced a fold into S2",
+      "evidence": "deck/store-items.mjs, deck/server-wait.mjs"
+    },
+    {
+      "agent": "architect",
+      "what": "A refused command is stored only in the item's title (80 chars) and a body line, no field",
+      "evidence": "Blocked: items; classifier must parse the body"
+    },
+    {
+      "agent": "architect",
+      "what": "Gate first failed in the fresh worktree for missing node_modules",
+      "evidence": "design worktree, npm ci then rerun"
+    },
+    {
+      "agent": "architect",
+      "what": "gate1 refused on the pilot base pick although the artefact's A1 named another base; the record's base had to be re-sent by the pilot",
+      "evidence": "two refusals before itm_af4d6be5f969"
+    },
+    {
+      "agent": "architect",
+      "what": "Could not stop its own background pilot wait: no TaskStop in its tools",
+      "evidence": "wait on itm_22be643c76cd left running"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "slice selection takes about 5 min, longer than a 170 s foreground call; first run killed at its own timeout (exit 143), rerun in background green",
+      "evidence": "pilot test --as implementer --scope slice: 1429 pass, 155 of 769 files, 5.26 min",
+      "size": 1
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "pilot worktrees add reported late; worktree read half-populated (.claude-plugin/* staged deleted) until it settled",
+      "evidence": "S5 implementer's first git status"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "the design missed detailOf's rule that a blocking question needs recommended; S1 edited deck/store-core.mjs (+3/-2) outside its owned files",
+      "evidence": "deck/store-core.mjs:556; B3 and two existing suites red until changed",
+      "size": 5
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "Edit tool wrote   in a regex as literal line-separator bytes, breaking the module",
+      "evidence": "od -c showed 342 200 250; fixed with \\p{Zl}\\p{Zp} under u flag"
+    },
+    {
+      "agent": "pilot:pilot-co-pilot",
+      "what": "integrate refused S5: evidence trailer must read 'Evidence: B<n> <kind>: <what was seen>', not 'Evidence: B<n> <title>: <kind>, ...'",
+      "evidence": "NOT integrated slice/stuck-stash-s5: S5: B1 has no --trailer \"Evidence: B1 test: <what was seen>\"",
+      "size": 1
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "deck-readme lint (every deck module listed in deck/README.md) not named in a new-module slice's owned files or verification; gate went red once",
+      "evidence": "scripts/test/deck-readme.test.mjs `every deck module is listed` red on deck/stash.mjs",
+      "size": 1
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "S4's 'a report still folds' could not hold (a report is standing, never queued); 7 old-rule JS pins and 2 Rust deck tests sat outside the slice's owned files, the Rust ones outside the slice selection",
+      "evidence": "deck/items.mjs:124, :528; overview-one-ticket x6, yellow-shown x1, view-queue x4, rune queue.rs x2",
+      "size": 6
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "testUtils.mjs clears PILOT_DECK_DIR on import, so a seed wrote to its temp home; scratch deck died when its starting shell exited (twice)",
+      "evidence": "S4 look setup"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "isPaused widened to any stage broke 2 pins in tests S3 did not own; brief's 'next free ADR number' conflicts with the NNNN rule (co-pilot's brief error)",
+      "evidence": "paused-standing.test.mjs:23-26, stash-resume.test.mjs:113-114; scripts/adr-allocate.mjs",
+      "size": 2
+    },
+    {
+      "agent": "pilot:pilot-co-pilot",
+      "what": "S1 integrate ran the full suite (~20 min) and went red only on the known flake `the cap holds`; re-run",
+      "evidence": "NOT integrated slice/stuck-stash-s1: merged red: 6092 pass, 0 fail; failing: the cap holds; log ~/.claude/pilot/logs/20261207T142535179Z-slice-stuck-stash-s1.log",
+      "size": 20
+    },
+    {
+      "agent": "pilot:pilot-co-pilot",
+      "what": "S4 integrate full suite red only on the known flake `the cap holds` (60 s timeout under load); 3 of 4 integrates so far lost ~20 min each to it",
+      "evidence": "NOT integrated slice/stuck-stash-s4: 6098 pass, 0 fail; failing: the cap holds; log ~/.claude/pilot/logs/20261207T153518642Z-slice-stuck-stash-s4.log",
+      "size": 20
+    },
+    {
+      "agent": "pilot:pilot-co-pilot",
+      "what": "pilot checks reads a concurrency-cancelled job (superseded by the next integrate's push) as red",
+      "evidence": "checks red at cbd574a: gate (windows-latest); run 47861900658 windows job conclusion cancelled"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "S3's pilot.md line names a stage by a bare colour ('if yellow'); the slice selection did not run scripts/test/three-lanes-wording.test.mjs, so it surfaced only at integrate (~25 min)",
+      "evidence": "NOT integrated slice/stuck-stash-s3: 6109 pass, 1 fail; failing: no stage is called by a colour alone in the prose; actual ['yellow']",
+      "size": 25
+    },
+    {
+      "agent": "pilot:pilot-co-pilot",
+      "what": "pilot evidence ran no diff coverage or mutation: the selection's argv is over the 24000 limit",
+      "evidence": "Diff coverage: not run (no selection: selection is 61313 characters of argv, over 24000)"
+    },
+    {
+      "agent": "pilot:pilot-qa",
+      "what": "QA's scratch deck exited with no deck.log line and its registry file removed, during the gate and cargo run; restarted on a new port",
+      "evidence": "54277/pid 16036 gone between 17:15:41Z and 17:33Z; replaced by 65250/pid 2040"
+    },
+    {
+      "agent": "pilot:pilot-qa",
+      "what": "slice surfaces omitted the reply buttons (view/reply.mjs, ui/render-parts.mjs), so the Assume-the-default press on a debt step passed every slice gate",
+      "evidence": "QA-F1: POST /reply 'Assume the default' on itm_93c6f87a5b3e stored raw, wait printed REPLY"
+    },
+    {
+      "agent": "pilot:pilot-qa",
+      "what": "backdating postedAt does not re-arm an armed one-shot; pilot wait maps a worktree cwd to the main checkout; --seed-store needs a bundle; pilot deck --help is not help",
+      "evidence": "server-wait.mjs:465; 'NO DECK' from pilot wait in the QA worktree"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "pilot deck --help has no help mode: it fetched the Rune binary into the worktree and opened a deck window",
+      "evidence": "node bin/pilot.mjs deck --help reported the deck at 4321"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "principles.md is untracked on feat/stuck-stash, read from the feat worktree",
+      "evidence": "C:/Users/jrylk/Projects/pilot-feat-stuck-stash/docs/design/stuck-stash/principles.md"
+    },
+    {
+      "agent": "pilot:pilot-co-pilot",
+      "what": "QA's read-only findings lived only in the paused co-pilot's context; QA-F2's text was lost at the hand-off",
+      "evidence": "run.json findings hold QA-F3 and QA-J1 only; PR #237 has no QA comment",
+      "size": 2
+    }
+  ],
+  "trailers": {
+    "S1": {
+      "at": "4fd361953641e4d7550ac1c10310660084b5a357",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE",
+        "Reviewed-by: pilot:security-reviewer: REQUEST CHANGES (round 3 on ff5b0d15; both HIGHs fixed and pinned in 4fd36195, verified by the co-pilot's 18-probe run)",
+        "Evidence: B1 test: blockedStepFields on the captured itm_0eeb32ba37ce and itm_0fea44dacd14 fields gives options ['I ran it'] and no recommended; npx jscpd src and npx madge --circular deck come back unchanged. Red: missing export, then green.",
+        "Evidence: B2 test: skipLeavesNothing is false for Agent, PowerShell and cd x && pilot worktrees remove y, and true for cd x && git status --short. The debt table holds 55 cases; every round-2 and round-3 security probe is false now; 13 of the round-2 probes were true on 361088c3 and all 6 round-3 probes were true on ff5b0d15.",
+        "Evidence: B3 test: the prune step posted through postItem on a held yellow ticket, read 25 min later: options ['I ran it'], defaultsDue [], and yieldsDue names it.",
+        "Evidence: B4 test: a non-Blocked question with recommended 'A' passes through unchanged; defaultsDue is [] 1 ms short of 20 min and names it at 20 min."
+      ]
+    },
+    "S2": {
+      "at": "ebdedd985743769c71015c3d9f0b77ff9605389f",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE",
+        "Evidence: B1 test: resumeIn on a paused ticket with two blocking questions: after the first answer it returns undefined, the ticket gets no line and the seq stays at 7; after the second it returns the ticket at the head of the yellow queue with one deck line \"Resumed itm_t: every blocking item answered; it is at the head of yellow\" at seq 8. Red before (line count 0, expected 1), green after",
+        "Evidence: B2 test: on a scratch deck, the deck's own yield pauses the ticket, then two addReply answers; deck_wait over /api/tool returns the Resumed line. Red before (0 Resumed lines), green after",
+        "Evidence: B3 test: stashesDue gives literal { key, at = postedAt + 20 min } per held ticket across two repos, skipping an answered question and an unheld ticket, nothing before at, nothing with no co-pilot; green before and after, as the slice expects for a pure move; yield.test.mjs and store-one-read.test.mjs green"
+      ]
+    },
+    "S3": {
+      "at": "0ded540b857c88ab618d7a9ab9fa3bd234495136",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: approve",
+        "Reviewed-by: pilot:security-reviewer: approve",
+        "Evidence: B1 test: stash.test.mjs \"a stuck red ticket stashes\" was red before (import failed: stash.mjs had no export stashTicket) and is green after. paused.resume='red', live gone, question open with no resolution, one deck \"Stashed <id>:\" line, nextTicketOf red names the next ticket. \"a red ticket 19 minutes in is not stashed\": stashesDue is empty and stashTicket refuses.",
+        "Evidence: B2 test: \"a stuck green ticket stashes\" was red before (same import failure) and is green after. stashesDue names only the live green ticket's 21-min walkthrough as {kind:'stash'}, never the landing one or the paused one. \"a stashed green ticket resumes green\" goes through the store and is green.",
+        "Evidence: B3 test: \"a stashed red ticket resumes red\" was red before (same import failure) and is green after. After addReply the ticket is red, first in the red queue, paused gone, last line \"Resumed <id>: … head of red\".",
+        "Evidence: B4 read: agents/pilot.md:172-173 \"**Stash**: on `Stashed <id>`, the deck has freed its lane and its architect or QA keeps waiting: take that lane's next ticket. / On `Resumed <id>`, it heads its stage: take it when its lane frees, or `deck_ticket co-pilot` it if it is implementing.\""
+      ]
+    },
+    "S4": {
+      "at": "5b78b6e69cd2b4fd02548a5e5e6051e42786317d",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE",
+        "Evidence: B1 test: nothing-hidden \"a question on a ticket not in hand is a card\" failed before (detached worktree at eba38abd with only the new test file) and passes after; a question and a walkthrough on a queued red ticket, with another red ticket live, are in shownOf and not in foldedOf.",
+        "Evidence: B2 test: \"a crew handoff still folds\" failed before (the fold held the question, the walkthrough and the crew handoff) and passes after: foldedOf is exactly [crew handoff]. Pins a crew handoff, not a report (seam note in S4.md).",
+        "Evidence: B3 look: scratch deck with its own temp PILOT_DECK_DIR, screenshotted in headless Edge: the queued red ticket's question is a card above the fold; the fold reads \"1 waiting on other tickets\" and holds the handoff, confirmed in the rendered markup."
+      ]
+    },
+    "S5": {
+      "at": "2e2137d8cd6e3f865d6808729d1e1c2a776e69e5",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE",
+        "Evidence: B1 test: red before (printed returned REPLY itm_abc123 \"Pick a lane\"; startsWith('DEFAULT itm_') failed), green after",
+        "Evidence: B2 test: printed of a user reply equals 'REPLY itm_abc123 \"Pick a lane\"\\nB\\n\\n', default:false prints the same; wait.test.mjs pins hold"
+      ]
+    },
+    "S6": {
+      "at": "dcda34e3de65b0f05eef2a03a79185c644e01a92",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: request changes (walkthrough refusal kept as the same defect; LOW status assert fixed in cccfff5b)",
+        "Reviewed-by: pilot:security-reviewer: approve",
+        "Evidence: QA-F1 test: red first, the reply view gave ['I ran it','Assume the default','Teach me'] for ['I ran it','Teach me']; then red on 'not an answer' (isAnswered true after the forced POST); after the store fix 6/6 in blocked-debt.test.mjs and 14/14 with blocking.test.mjs",
+        "Evidence: QA-F1 look: scratch deck 64076, debt step Blocked: cd D:/work/pilot && pilot worktrees prune --run live; buttons ['I ran it','Teach me']; forced POST /reply Assume the default returned 400 'has no default, so Assume the default answers nothing'; store options ['I ran it'], state open, replies []",
+        "Evidence: QA-F3 read: architecture.md:8 now reads 'A revert reads a stashed green ticket as paused; a stashed red one reads as a red ticket that is not live, which its lane may take again.'",
+        "Evidence: F2 read: resume.test.mjs and stash-resume.test.mjs import resumeIn from ../stash.mjs; store-items line is back to export { mayWrite };",
+        "Evidence: F3 test: against the old blocked-shape.mjs it failed on 'git status 2>&1 | tail -2' (actual true, expected false); narrowed, 6/6 pass, and blocked-default, blocked-shape, blocking-bar, stash, permission-denied, stop-gate 48/48; A2 says narrowed per itm_762dbb5901b1",
+        "Evidence: F4 read: stashesDue entries are { key, at }; four kind values removed from the assertions in stash.test.mjs and stash-resume.test.mjs",
+        "Evidence: F5 run: hooks/lib/blocked.js exports COMMAND_MOST and blocked-shape.mjs imports it by name; a 603-character ls command is not check-only and ls x is",
+        "Evidence: F6 read: Blocked step reworded, Debt step and Stash added; GLOSSARY-LOG gained three rows dated 2026-12-08 under stuck-stash",
+        "Evidence: F6 test: scripts/test/glossary.test.mjs:63 now pins parseGlossary(text).length at 121 (was 119), counting Debt step and Stash; the file passes 7/7 alone and glossary-log.mjs check exits 0",
+        "Evidence: N1 read: the stage list is inline in resumeOf; the comment says a resume returns to the stage the ticket stands in, or to yellow for a yield",
+        "Evidence: N2 read: const CHECK_ONLY, no longer exported",
+        "Evidence: N3 read: S1.md has a seam note for detailOf(kind, given, blockedStep = false) (+3/-2, :556)",
+        "Fixes: QA-F1: deck/test/blocked-debt.test.mjs ('a debt step offers no Assume the default and takes no forced one as an answer')"
+      ]
+    }
+  },
+  "principles": {
+    "ran": true,
+    "at": "bc2550e6"
+  },
+  "tests": [
+    {
+      "where": "implementer",
+      "branch": "slice/stuck-stash-s5",
+      "sha": "eba38abd050e65b4f45663c0adbdbe93ee2eaa43",
+      "scope": "selected 155 of 769 test files since eba38ab",
+      "exit": 143,
+      "minutes": 2.76,
+      "at": "2026-12-07T14:07:46.162Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/stuck-stash-s5",
+      "sha": "eba38abd050e65b4f45663c0adbdbe93ee2eaa43",
+      "scope": "selected 155 of 769 test files since eba38ab",
+      "exit": 0,
+      "minutes": 5.26,
+      "at": "2026-12-07T14:13:19.764Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/stuck-stash-s1",
+      "sha": "361088c3b3bd96edd6d62ed67238d88ca37df67d",
+      "scope": "selected 64 of 769 test files since eba38ab; deferred: selection is 43213 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 1.61,
+      "at": "2026-12-07T14:14:00.521Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/stuck-stash-s4",
+      "sha": "e33e3fe52f9c06cd590c3039c8cc529154c0ce14",
+      "scope": "selected 262 of 768 test files since eba38ab; deferred: selection is 50912 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 3.67,
+      "at": "2026-12-07T14:14:22.374Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/stuck-stash-s1",
+      "sha": "ff5b0d15bcf464590fcb8a36e70242f0dab169be",
+      "scope": "selected 64 of 769 test files since eba38ab; deferred: selection is 43213 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 1.22,
+      "at": "2026-12-07T14:20:54.762Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/stuck-stash-s2",
+      "sha": "7ad07faff5f4dc415e5fc2548be99bd4a8c14de1",
+      "scope": "selected 81 of 770 test files since eba38ab; deferred: selection is 43296 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 1.48,
+      "at": "2026-12-07T14:21:10.643Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/stuck-stash-s2",
+      "sha": "20423f2cac91e45590afc8d8189a11b79a30d5f7",
+      "scope": "selected 81 of 770 test files since eba38ab; deferred: selection is 44536 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 1.44,
+      "at": "2026-12-07T14:23:19.988Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/stuck-stash-s1",
+      "sha": "4fd361953641e4d7550ac1c10310660084b5a357",
+      "scope": "selected 64 of 769 test files since eba38ab; deferred: selection is 43213 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 1.89,
+      "at": "2026-12-07T14:24:23.931Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/stuck-stash-s4",
+      "sha": "734ddc42418d773af73f32b6e70efa2204eb6010",
+      "scope": "selected 262 of 768 test files since eba38ab; deferred: deck/rune/tests/deck/support/seed-crew-handoff.mjs reaches no test, selection is 50912 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 7,
+      "at": "2026-12-07T14:35:06.049Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/stuck-stash-s3",
+      "sha": "5fef7089f3638bf72dd1747325794c52bc5aef8e",
+      "scope": "selected 275 of 771 test files since eba38ab; deferred: selection is 54013 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 6.05,
+      "at": "2026-12-07T14:37:00.397Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/stuck-stash-s3",
+      "sha": "2594fe09b65f4e93932336b834d2496b44edb004",
+      "scope": "selected 275 of 771 test files since eba38ab; deferred: selection is 54013 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 4.22,
+      "at": "2026-12-07T14:42:00.463Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/stuck-stash",
+      "sha": "476f434bb8b15fcc8d5ae2b9d5ba14217bf469a4",
+      "scope": "full suite: selection is 42822 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 25.33,
+      "at": "2026-12-07T14:50:55.130Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/stuck-stash",
+      "sha": "476f434bb8b15fcc8d5ae2b9d5ba14217bf469a4",
+      "scope": "full suite: selection is 42822 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 25.87,
+      "at": "2026-12-07T15:17:13.200Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/stuck-stash",
+      "sha": "b6b133aece7294519a57aeebe49fef15dc767cc3",
+      "scope": "full suite: selection is 45445 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 16.68,
+      "at": "2026-12-07T15:34:37.316Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/stuck-stash-s2",
+      "sha": "ebdedd985743769c71015c3d9f0b77ff9605389f",
+      "scope": "selected 66 of 771 test files since 7866921; deferred: selection is 40856 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 1.39,
+      "at": "2026-12-07T15:36:53.018Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/stuck-stash",
+      "sha": "786692181775cb19ccea8cc89a6623f2316caffb",
+      "scope": "full suite: deck/rune/tests/deck/support/seed-crew-handoff.mjs reaches no test",
+      "exit": 1,
+      "minutes": 16.01,
+      "at": "2026-12-07T15:51:19.429Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/stuck-stash",
+      "sha": "786692181775cb19ccea8cc89a6623f2316caffb",
+      "scope": "full suite: deck/rune/tests/deck/support/seed-crew-handoff.mjs reaches no test",
+      "exit": 0,
+      "minutes": 12.93,
+      "at": "2026-12-07T16:04:31.126Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/stuck-stash",
+      "sha": "cbd574a7844a2e1f983b198abc1147f569e8ef9d",
+      "scope": "full suite: selection is 40330 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 13.82,
+      "at": "2026-12-07T16:19:05.863Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/stuck-stash-s3",
+      "sha": "5e89a35c757e21f193dbeff25307b973e4ab003a",
+      "scope": "selected 260 of 772 test files since 6179684; deferred: selection is 53399 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 1.75,
+      "at": "2026-12-07T16:21:34.915Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/stuck-stash",
+      "sha": "61796847724ce64d126819e3ecbe3b0a03c41d8f",
+      "scope": "full suite: selection is 51015 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 10.79,
+      "at": "2026-12-07T16:51:16.655Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/stuck-stash-s3",
+      "sha": "0ded540b857c88ab618d7a9ab9fa3bd234495136",
+      "scope": "selected 260 of 772 test files since 6179684; deferred: selection is 53399 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 1.68,
+      "at": "2026-12-07T16:53:53.561Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/stuck-stash",
+      "sha": "61796847724ce64d126819e3ecbe3b0a03c41d8f",
+      "scope": "full suite: selection is 51015 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 11.01,
+      "at": "2026-12-07T17:06:07.812Z"
+    },
+    {
+      "where": "qa",
+      "branch": "qa/stuck-stash",
+      "sha": "bc2550e61cd2e95080b13107dcdf8b95a84e8b3b",
+      "scope": "full suite: deck/rune/tests/deck/support/seed-crew-handoff.mjs reaches no test",
+      "exit": 0,
+      "minutes": 12.93,
+      "at": "2026-12-07T17:20:25.852Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/stuck-stash",
+      "sha": "bc2550e61cd2e95080b13107dcdf8b95a84e8b3b",
+      "scope": "full suite: selection is 44426 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 12.12,
+      "at": "2026-12-07T18:10:05.904Z"
+    }
+  ]
+}

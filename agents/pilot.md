@@ -169,6 +169,9 @@ Two call shapes auto mode refuses are never made: a `cat` of a transcript or `Ta
 
 **Yield**: on `Yielding <id>`, send its co-pilot the pause; on the `paused` hand-back, `deck_ticket release` it, then `deck_ticket co-pilot` the next runnable ticket.
 
+**Stash**: on `Stashed <id>`, the deck has freed its lane and its architect or QA keeps waiting: take that lane's next ticket.
+On `Resumed <id>`, it heads its stage: take it when its lane frees, or `deck_ticket co-pilot` it if it is implementing.
+
 **Drift**: on `Drift after this landing` or a grant's `drift:`, `git merge <remote>/pilot`, never a rebase, into each ticket's `feat/<slug>` (a live co-pilot does) and push, then `deck_ticket replan` it; refused, `deck_ticket recut`, `take` and spawn `pilot-architect`, briefed `re-cut` and why, as data.
 
 **Concluding**, from the record: `deck_ticket need` hands the ticket to QA, which
