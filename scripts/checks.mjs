@@ -4,7 +4,7 @@
  * starts a process of its own. A host that cannot answer is **Unread**, never green.
  *
  * @typedef {{ state: 'green'|'red'|'pending'|'none'|'unread', sha: string, failed: string[], pending: string[],
- *   why?: string }} Verdict
+ *   why?: string, leg?: string }} Verdict
  */
 
 import { FULL_SHA } from '../deck/host-github.mjs';
@@ -14,6 +14,8 @@ const OUTCOMES = new Set(['pass', 'fail', 'pending']);
 /** A workflow file GitHub runs (top level of `.github/workflows`) or GitLab's one file. */
 const CI_FILE = /^(?:\.github\/workflows\/[^/]+\.ya?ml|\.gitlab-ci\.yml)$/;
 const LINE = /^checks (green|red|pending|none|unread) at ([0-9a-f]{7})(?:: (\S.*))?$/;
+/** A **leg**: the `<os>` of one `gate (<os>)` job, as GitHub's runner labels spell it (`ubuntu-latest`). */
+export const LEG = /^[a-z0-9][a-z0-9.-]{0,39}$/;
 
 /** `sha`, or a throw when it is not a full commit sha, before any host or git call (spec 10). */
 function fullSha(sha) {
@@ -24,10 +26,17 @@ function fullSha(sha) {
 /** The first line a failure says: the CLI's stderr before the error's own message, which only names the command. */
 const firstLine = (err) => String(err?.stderr?.trim() || (err?.message ?? err)).split(/\r?\n/)[0] || 'no answer';
 
-/** The **Verdict** on `sha` (L3): red if any check failed, else pending if any is, else green; none at zero. */
-export function checksAt({ host, sha }) {
+/**
+ * The **Verdict** on `sha` (L3): red if any check failed, else pending if any is, else green; none at zero. With a
+ * `leg`, only the check named `gate (<leg>)` counts (or, with none, the bare `gate` of a gate skipped whole) and the
+ * verdict carries the leg, so its line marks itself. The leg is matched here, after the read: it never reaches the host.
+ */
+export function checksAt({ host, sha, leg }) {
   fullSha(sha);
-  const verdict = (state, failed = [], pending = [], why = undefined) => ({ state, sha, failed, pending, ...(why === undefined ? {} : { why }) });
+  if (leg !== undefined && (typeof leg !== 'string' || !LEG.test(leg))) throw new TypeError(`checks: ${JSON.stringify(leg)} is not a leg`);
+  const verdict = (state, failed = [], pending = [], why = undefined) => ({
+    state, sha, failed, pending, ...(why === undefined ? {} : { why }), ...(leg === undefined ? {} : { leg }),
+  });
   if (host === null) return verdict('none', [], [], 'no host');
   let checks;
   try {
@@ -37,6 +46,11 @@ export function checksAt({ host, sha }) {
     }
   } catch (err) {
     return verdict('unread', [], [], firstLine(err));
+  }
+  if (leg !== undefined) {
+    const legChecks = checks.filter((check) => check.name === `gate (${leg})`);
+    // No such leg, but the whole `gate` job ran as one check (skipped by gate.yml's `if`): that check is the answer.
+    checks = legChecks.length > 0 ? legChecks : checks.filter((check) => check.name === 'gate');
   }
   const named = (outcome) => checks.filter((check) => check.outcome === outcome).map((check) => check.name);
   const [failed, pending] = [named('fail'), named('pending')];
@@ -115,10 +129,13 @@ export function provenTree({ host, git, sha, base }) {
   return { tree, line: `ci proved ${tree.slice(0, 7)} on ${rows.length} jobs` };
 }
 
-/** The **Check line**: `checks <state> at <sha7>[: <names>]`, the failed or pending names, else the why. */
-export function checkLine({ state, sha, failed = [], pending = [], why }) {
+/**
+ * The **Check line**: `checks <state> at <sha7>[: <names>]`, the failed or pending names, else the why. A verdict read
+ * with a leg prints the **leg line**, ` on <leg>` after the sha7, which `parseCheckLine` refuses (L2).
+ */
+export function checkLine({ state, sha, failed = [], pending = [], why, leg }) {
   const names = state === 'red' ? failed : state === 'pending' ? pending : why === undefined ? [] : [why];
-  return `checks ${state} at ${sha.slice(0, 7)}${names.length > 0 ? `: ${names.join(', ')}` : ''}`;
+  return `checks ${state} at ${sha.slice(0, 7)}${leg === undefined ? '' : ` on ${leg}`}${names.length > 0 ? `: ${names.join(', ')}` : ''}`;
 }
 
 /** A **Check line** read back, or null when `line` is not one. A name holding `, ` reads back as two. */
