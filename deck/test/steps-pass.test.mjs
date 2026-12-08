@@ -50,7 +50,7 @@ test('the held reply reaches the pilot\'s wait', (t) => {
   assert.deepEqual(waitAs('explorer'), ['Where is the Vercel env page?'], 'the explorer was handed it');
   assert.deepEqual(waitAs('pilot'), [], 'the pilot is not handed it while the explorer holds it');
 
-  assert.deepEqual(storeItems.heldOnPass(reread(id), 'explorer', 'pilot').map((reply) => reply.text), ['Where is the Vercel env page?']);
+  assert.deepEqual(storeItems.heldOnPass(reread(id), 'explorer').map((reply) => reply.text), ['Where is the Vercel env page?']);
   addPilotMessage(id, 'Over to you.', EXPLORER, 'pilot');
 
   const after = reread(id);
@@ -67,7 +67,7 @@ test('an answered reply is not carried', (t) => {
   waitAs('explorer');
   addPilotMessage(id, 'Project settings, Environment Variables.', EXPLORER);
 
-  assert.deepEqual(storeItems.heldOnPass(reread(id), 'explorer', 'pilot'), []);
+  assert.deepEqual(storeItems.heldOnPass(reread(id), 'explorer'), []);
   addPilotMessage(id, 'Over to you.', EXPLORER, 'pilot');
   assert.equal(reread(id).replies.at(-1).carries, undefined);
   assert.deepEqual(waitAs('pilot'), []);
@@ -78,7 +78,7 @@ test('a reply nobody was handed goes with the pass, and a later one is the pilot
   const waitAs = waiter();
   const { id } = anOpenSteps();
   addReply(id, 'first, never handed');
-  assert.deepEqual(storeItems.heldOnPass(reread(id), 'explorer', 'pilot').map((reply) => reply.text), ['first, never handed']);
+  assert.deepEqual(storeItems.heldOnPass(reread(id), 'explorer').map((reply) => reply.text), ['first, never handed']);
   addPilotMessage(id, 'Over to you.', EXPLORER, 'pilot');
   assert.deepEqual(waitAs('pilot'), ['first, never handed']);
 
@@ -95,5 +95,5 @@ test('a pass to the qa carries only what nobody was handed', (t) => {
   addReply(walk.id, 'read already');
   waitAs('pilot');
   addReply(walk.id, 'in flight');
-  assert.deepEqual(storeItems.heldOnPass(reread(walk.id), 'pilot', 'qa').map((reply) => reply.text), ['in flight']);
+  assert.deepEqual(storeItems.heldOnPass(reread(walk.id), 'pilot').map((reply) => reply.text), ['in flight']);
 });

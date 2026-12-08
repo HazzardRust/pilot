@@ -373,12 +373,12 @@ export function addReply(id, said) {
 
 /**
  * The user replies a pass carries to its new owner (spec 5; steps-thread-explorer spec 4): those nobody was handed, and, when the
- * explorer passes to the pilot, those the explorer was handed and has not answered. A held one is stamped as handed to both, so the
+ * explorer passes (only ever to the pilot), those it was handed and has not answered. A held one is stamped as handed to both, so the
  * pilot's wait takes it though the explorer's read already had it (the caller stamps `deliveredTo`; `deliveredAt` stays). Pure; asked
  * before the pass message is pushed, which would itself read as the explorer's answer.
  */
-export function heldOnPass(item, writer, to) {
-  const unanswered = (reply, index) => to === 'pilot' && writer === 'explorer' && [reply.deliveredTo].flat().includes(writer) && !answeredBy(item, index, writer);
+export function heldOnPass(item, writer) {
+  const unanswered = (reply, index) => writer === 'explorer' && [reply.deliveredTo].flat().includes(writer) && !answeredBy(item, index, writer);
   return item.replies.filter(
     (reply, index) => reply.from === 'user' && Number.isInteger(reply.seq) && (!reply.deliveredAt || unanswered(reply, index)),
   );
@@ -420,7 +420,7 @@ export function addPilotMessage(id, text, author, to, promise) {
       // A user reply nobody has been handed goes with the thread (spec 5): fresh sequence
       // numbers put it past every cursor, so the new owner's next wait or read hands it
       // over, and the pass names what it carries so the state reads through to it.
-      const inFlight = heldOnPass(item, writerKind(author), to);
+      const inFlight = heldOnPass(item, writerKind(author));
       for (const reply of inFlight) {
         reply.seq = deck.seq = seqOf(deck) + 1;
         if (reply.deliveredAt) reply.deliveredTo = [writerKind(author), to];
