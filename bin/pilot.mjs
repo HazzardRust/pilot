@@ -68,7 +68,7 @@ import { main as waitForFile } from '../deck/wait-for.mjs';
 import { main as speed } from '../deck/speed-summary.mjs';
 import { main as stoppers } from '../deck/stoppers.mjs';
 import { openPilot } from '../deck/session.mjs';
-import { bypassedToplevel, main as bypassMain } from '../scripts/bypass.mjs';
+import { bypassedToplevel, bypassHint, main as bypassMain, recordHint } from '../scripts/bypass.mjs';
 import { runSettings, startArgs } from '../deck/run-env.mjs';
 import { readReach } from '../scripts/reach.mjs';
 import { hostPlatform } from '../hooks/lib/platform.js';
@@ -102,13 +102,17 @@ const usage = () => `pilot — the deck for piloted runs
                  stop a scratch deck by the pid --scratch printed and remove its dir;
                  refuses any other pid, the user's deck included
   pilot start    open a pilot session in a new window (any reach); titled pilot (bypassed),
-                 and said on stderr, where pilot bypass on opted the repository in
+                 and said on stderr, where pilot bypass on opted the repository in; in a
+                 repository that never chose, its first start names pilot bypass on, once
   pilot bypass on
                  opt this repository in: its starts run with permissions bypassed; refuses
                  (exit 2) unless typed in a terminal outside Claude Code
   pilot bypass   print on or off: whether this repository is opted in
   pilot bypass off
                  drop this repository's opt-in; its next start runs as before
+  pilot bypass hint start|blocked
+                 print the line naming pilot bypass on and its cost, once per repository
+                 and place, or nothing where it was said or the repository chose; exit 0
   pilot handoff [--idle] [--trailer "<line>"]...
                  the pilot's hand-off, after its deck_status: commit and push run.json in
                  the feat worktree and post the handoff item; --idle at the wait's LET GO
@@ -327,8 +331,10 @@ const shellWord = (word) => (/^[\w@%+=:,./-]+$/.test(word) ? word : `'${word.rep
  *
  * First it prints the `slugs` row when it is not `pass` (two-devices spec 4): a warning on stderr, never a refusal
  * and never an exit code (A2, A4). `readView`, `git`, `hostFor` and `openPilot` are a test's stubs.
+ * Then, only when stderr is a terminal (where the user typed it), the bypass hint once per repository
+ * (bypass-discoverable spec 2, L3): printed, then marked told. `isTTY` is a test's stand-in for that terminal.
  */
-async function start(args, { platform = hostPlatform(), home, readView, git, hostFor, openPilot: open = openPilot, ...deps } = {}) {
+async function start(args, { platform = hostPlatform(), home, readView, git, hostFor, openPilot: open = openPilot, isTTY = Boolean(process.stderr.isTTY), ...deps } = {}) {
   if (args.length) {
     process.stderr.write('usage: pilot start\n');
     process.exitCode = 2;
@@ -337,6 +343,11 @@ async function start(args, { platform = hostPlatform(), home, readView, git, hos
   const cwd = process.cwd();
   const warning = await slugsWarning({ cwd, readView, git, hostFor });
   if (warning !== null) process.stderr.write(`${warning}\n`);
+  const hint = isTTY ? bypassHint(cwd, 'start', { home }) : null;
+  if (hint !== null) {
+    process.stderr.write(`pilot start: ${hint}\n`);
+    recordHint(cwd, 'start', { home });
+  }
   const reach = deps.reach ?? readReach({ home });
   // A bypassed start is said where the user typed it, once (bypass-opt-in spec 6); one toplevel lookup names it.
   const sayBypassed = () => {
