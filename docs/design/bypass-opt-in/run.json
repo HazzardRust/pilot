@@ -15,7 +15,7 @@
     },
     {
       "slice": "S2",
-      "state": "pushed 3a1623c",
+      "state": "integrated",
       "after": [
         "S1"
       ],
@@ -27,26 +27,127 @@
       "state": "integrated",
       "branch": "slice/bypass-opt-in-s3",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-bypass-opt-in-s3"
+    },
+    {
+      "slice": "feature",
+      "state": "Gate 2 itm_d61c3952c943 posted at dfffdf2 (trial clean, checks green); waits on the user's Sign off; lands after feat/handoff-trace",
+      "branch": "feat/bypass-opt-in",
+      "pr": 217
     }
   ],
-  "next": "S2 re-pinned at 3a1623c (SPAWN 13331, GIT 11863); integrating S2; then evidence, fundamentalist, fix round, QA.",
-  "updatedAt": "2026-12-07T22:26:50.855Z",
+  "findings": [
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "F1 simplify — compare keys with pathKey, delete sameKey (bypass.mjs:29)",
+      "fixed": "1d1bdaf4"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "F2 simplify — rename exported repoKey to repoToplevel (collides with deck/items.mjs repoKey)",
+      "fixed": "1d1bdaf4"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "F3 drop — delete the unused {git} option from repoKey/isBypassed/setBypass and S1 Interface",
+      "fixed": "1d1bdaf4"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "F4 simplify — title tests 'bypassPermissions', not '--permission-mode' (session.mjs:135); S1 Interface line corrected",
+      "fixed": "1d1bdaf4"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "F5 simplify — one toplevel lookup per pilot start, reused by the stderr line (also closes the reviewer's double read)",
+      "notFixed": "partly: 3 git spawns down to 2 (1d1bdaf4); the last needs the toplevel threaded through openPilot into startArgs, a seam change over the finding's 0-line fix"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "F6 simplify — one shared test fixture module for aTemp/aRepo/theFile",
+      "fixed": "1d1bdaf4"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "dropped",
+      "what": "N1 nit — 'at' is forensic, harmless, one field"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "dropped",
+      "what": "N2 nit — the tests need the path for the spec 8 sha256 pin"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "dropped",
+      "what": "N3 nit — verdict always pass, no test breaks"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "A2 pushback — ADR gains one sentence: an agent can use, not set, an opt-in via pilot start / deck Start; within A2 'disclose'",
+      "fixed": "22022a0a"
+    },
+    {
+      "source": "reviewer",
+      "decision": "kept",
+      "what": "S1 typescript MED — main()'s isTTY/CLAUDECODE wiring in bin/pilot.mjs untested: spawn `node bin/pilot.mjs bypass on` with piped stdio, exit 2, no file",
+      "fixed": "1d1bdaf4"
+    },
+    {
+      "source": "security",
+      "decision": "kept",
+      "what": "S3 LOW 1 — ADR 'Still guarded': DEFAULT_BRANCH_ASK present only where the install ran and the user kept it",
+      "fixed": "22022a0a"
+    },
+    {
+      "source": "security",
+      "decision": "kept",
+      "what": "S3 LOW 2 — ADR '684' is across all repositories, not the opted-in one",
+      "fixed": "22022a0a"
+    },
+    {
+      "source": "security",
+      "decision": "kept",
+      "what": "S3 pushback — architecture.md §6 A3 brought in line with the ADR's narrowed guard list (a correction of fact, the decision unchanged)",
+      "fixed": "22022a0a"
+    },
+    {
+      "source": "qa",
+      "decision": "kept",
+      "what": "O1 — ADR counts dated 'measured 2026-12-05'",
+      "fixed": "22022a0a"
+    },
+    {
+      "source": "qa",
+      "decision": "kept",
+      "what": "O2 — doctor row reads 'unreadable' for a bypass.json that exists but cannot be parsed",
+      "fixed": "1d1bdaf4"
+    },
+    {
+      "source": "reviewer",
+      "decision": "dropped",
+      "what": "S1/S2 no lock on read-modify-write — two concurrent user CLI runs only; cost over consequence"
+    },
+    {
+      "source": "security",
+      "decision": "dropped",
+      "what": "S1 control characters in the printed toplevel — the user's own path on their own stderr"
+    },
+    {
+      "source": "reviewer",
+      "decision": "dropped",
+      "what": "S1 tests build expected values with production rulesRoot/repoKey — partly tautological, behaviours pinned elsewhere"
+    }
+  ],
+  "next": "Co-pilot handed back: Gate 2 itm_d61c3952c943 awaits the user; on signed, teardown QA worktree C:/Users/jrylk/Projects/pilot-qa-bypass-opt-in and fixer worktree C:/Users/jrylk/Projects/pilot-fix-bypass-opt-in; lands after handoff-trace (itm_1d96f7188674).",
+  "updatedAt": "2026-12-07T23:31:08.971Z",
   "friction": [
-    {
-      "kind": "drain",
-      "what": "session-start notice plus a 100-item open deck read (80 answered closing reports still open) filled the pilot's context within one turn",
-      "size": 45000
-    },
-    {
-      "kind": "drain",
-      "what": "hand-off said re-spawn the architect if no artefact; the original was alive and minutes from writing it, so a duplicate ran 3 minutes before being stopped",
-      "size": 30000
-    },
-    {
-      "kind": "drain",
-      "what": "three live tickets resumed in one session: context went 0 to 260k in about 15 minutes, mostly the session-start notice, two run records and a 60-line test listing",
-      "size": 260000
-    },
     {
       "agent": "pilot-architect",
       "what": "a timer close reads in pilot wait exactly like a user reply (REPLY id + option text); only deck_resolve's error told them apart",
@@ -186,6 +287,66 @@
       "agent": "pilot-implementer",
       "what": "python absent in Git Bash; first edit attempt via python heredoc fell through to node",
       "evidence": "S2 fix report"
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "context summarised mid-run with no summary kept; probes redone",
+      "evidence": "QA report"
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "pilot test --since ran the full 16.6 min suite because gate.mjs changed",
+      "evidence": "qa-test.log 'full suite: scripts/gate.mjs changed'"
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "pilot start has no --dry-run; probing it needs run() with an injected spawn",
+      "evidence": "bin/pilot.mjs:329"
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "deck_status qa refuses url 'none'; a CLI-only QA with no scratch deck has no qa refs to record",
+      "evidence": "qa.url must be the scratch deck's loopback http URL"
+    },
+    {
+      "agent": "pilot-fundamentalist",
+      "what": "first context lost mid-run when the worktree add went to the background; review restarted",
+      "evidence": "fundamentalist report"
+    },
+    {
+      "agent": "pilot-fundamentalist",
+      "what": "knip prints 1197 lines of project-wide noise with no knip.json; manual filter for the diff",
+      "evidence": "fundamentalist report"
+    },
+    {
+      "agent": "pilot-evidence-runner",
+      "what": "misreported which madge cycles include changed files",
+      "evidence": "fundamentalist report"
+    },
+    {
+      "agent": "pilot-fundamentalist",
+      "what": "artefact section 4 locked term 'Repository key' while repoKey already meant pathKey in ~60 sites; no glossary check at Gate 1",
+      "evidence": "F1, F2"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "selected test run prints no spawn census; the census needed a separate per-file run, and the selection's argv (37989 chars) was deferred over the 24000 limit",
+      "evidence": "fix round gate log"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "Edit dropped a trailing space from a replacement string, becoming a reviewer nit",
+      "evidence": "test title 'opts in:`on`', fixed c008414b"
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "deck_post gate2 refused twice: pr must be '#217' not 217, and a walkthrough-less gate2 needs the exact spec-line checks table in its body",
+      "evidence": "QA report, two refusals"
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "bare node --test of land tests fails without the gate's environment (pilot.branch), reads like a regression",
+      "evidence": "land-adr.test.mjs 0/3 bare, 9/9 under gate.mjs"
     }
   ],
   "trailers": {
@@ -221,6 +382,10 @@
         "Evidence: B3 read: `git diff e47d9b1a..HEAD -- docs/adr/0035-* docs/adr/0196-*` -> 0035 has exactly 1 added line and no other change; 0196 has 1 added \"Amended by ADR NNNN\" line under L1"
       ]
     }
+  },
+  "principles": {
+    "ran": true,
+    "at": "218f606c"
   },
   "tests": [
     {
@@ -330,6 +495,24 @@
       "exit": 0,
       "minutes": 11.09,
       "at": "2026-12-07T22:11:54.764Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/bypass-opt-in",
+      "sha": "a7b4e3628daa1231f2cfba702610cab1e26dbae3",
+      "scope": "full suite: scripts/gate.mjs changed",
+      "exit": 0,
+      "minutes": 10.95,
+      "at": "2026-12-07T22:37:54.457Z"
+    },
+    {
+      "where": "qa",
+      "branch": "qa/bypass-opt-in",
+      "sha": "218f606c5919e9f2f14480a2b13164ec58c4277b",
+      "scope": "full suite: scripts/gate.mjs changed",
+      "exit": 0,
+      "minutes": 16.64,
+      "at": "2026-12-07T22:56:08.535Z"
     }
   ]
 }
