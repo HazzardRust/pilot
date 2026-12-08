@@ -48,6 +48,10 @@ Each change to `GLOSSARY.md`, one row per term added, changed or removed, with t
 | 2026-12-03 | opportunity-analyst | added | Rung |
 | 2026-12-03 | opportunity-analyst | added | Latent gain |
 | 2026-12-04 | stoppers-recount | added | Stopper kind |
+| 2026-12-05 | handoff-trace | added | Reason code |
+| 2026-12-05 | handoff-trace | added | Held row |
+| 2026-12-05 | handoff-trace | added | One-shot read |
+| 2026-12-05 | handoff-trace | added | Slow read |
 | 2026-12-05 | gate1-over-plain-questions | added | Plain question |
 | 2026-12-05 | gate1-over-plain-questions | added | Press set |
 | 2026-12-05 | gate1-over-plain-questions | removed | Plain question |

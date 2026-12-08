@@ -285,6 +285,22 @@ _Avoid_: Hand-off (that is the context sense)
 A crew agent stashing its work and returning at the context guard's hard threshold so a fresh agent finishes the slice; never the deck's delivery of a reply.
 _Avoid_: Delivery, handover, checkpoint
 
+**Reason code**:
+A short lower-case literal from a fixed set on a trace row, checked by `step`; never deck or user text.
+_Avoid_: Why, message, cause text
+
+**Held row**:
+A `held` trace step: a turn end that declined to clear this session's posted hand-off, with its reason code. It does not advance the hand-off.
+_Avoid_: Decline step, skip row
+
+**One-shot read**:
+The look's `turn` or `cleared` deck read, as against the 30 s wake poll.
+_Avoid_: Poll, wake read
+
+**Slow read**:
+A `deck_read` the deck handled in over 1 s, or one met with an event-loop delay over 1 s; it leaves one line in the deck's log.
+_Avoid_: Timeout (that is the client giving up)
+
 **Idle**:
 A repository's pilot with no live main-lane ticket and no live co-pilot, as `/api/record` serves it in `idle`; its clock is the repository's newest posting, reply or resolve, never the session's turns.
 _Avoid_: Quiet (that is a crew kind's live window), asleep, inactive

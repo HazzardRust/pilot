@@ -65,6 +65,7 @@ import { healthOf } from './health.mjs';
 import { logRefusal } from './refusal-log.mjs';
 import { exitRoute } from './exit-route.mjs';
 import { step } from '../hooks/lib/wrapper-log.js';
+import { failedReason, traceRows } from './trace.mjs';
 
 // --- routes ----------------------------------------------------------------
 
@@ -262,10 +263,17 @@ async function route(request, response, open, start, land, exit, guard) {
     } catch (err) {
       return landRefusedPress(request, response, answered, err);
     }
-    // The user's Handoff failed, stored, is the hand-off's last step (crew-handoff-trace spec 1): ids only, never the text.
+    // The user's Handoff failed, stored, is the hand-off's last step (crew-handoff-trace spec 1): ids only, never the text,
+    // and a reason derived from the trace itself, where it stalled (handoff-trace spec 1, A3).
     const handoff = answered?.kind === KIND_HANDOFF || answered?.kind === KIND_CREW_HANDOFF;
     if (handoff && chosen === HANDOFF_FAILED) {
-      step({ step: 'failed', kind: answered.kind, item: answered.id, ticket: answered.ticket });
+      let reason = 'no trace';
+      try {
+        reason = failedReason(traceRows(), answered.id);
+      } catch (err) {
+        console.error(`[deck] the press on ${answered.id} read no trace:`, err);
+      }
+      step({ step: 'failed', kind: answered.kind, item: answered.id, ticket: answered.ticket, reason });
     }
     // The page's stored Sign off on a gate2 fills each queued lane in place, never by chainNext (gate2-frees-lane L2), then lands (gate2-lands L1).
     if (answered?.kind === KIND_GATE2 && pressed) {
