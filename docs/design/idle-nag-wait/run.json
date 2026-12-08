@@ -9,13 +9,13 @@
   "slices": [
     {
       "slice": "S1",
-      "state": "pushed d2e6127",
+      "state": "integrated at 4456245, 6122 pass 0 fail, checks green",
       "branch": "slice/idle-nag-wait-s1",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-idle-nag-wait-s1"
     },
     {
       "slice": "S2",
-      "state": "integrated at 5f5c645, 6116 pass 0 fail, checks pending",
+      "state": "integrated at 5f5c645, checks green",
       "branch": "slice/idle-nag-wait-s2",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-idle-nag-wait-s2"
     }
@@ -25,8 +25,8 @@
       "text": "idle-nag-wait: restart the deck daemon after landing so the new crew-hold route loads; until then gates behave as before"
     }
   ],
-  "next": "Short path, pilot holds the lane (itm_1ecf818dfd91). S2 integrated at 5f5c645; pilot checks 5f5c645 --wait running. On green: pilot integrate S1 (slice/idle-nag-wait-s1 d2e6127), checks, integrate --trial, post gate2. Lands only after feat/handoff-trace (gate2 itm_1d96f7188674).",
-  "updatedAt": "2026-12-07T20:24:40.068Z",
+  "next": "Gate2 itm_109c947e0f1f posted at 4456245 (checks green, trial clean). Wait on its press; it lands only after feat/handoff-trace (gate2 itm_1d96f7188674). On press spawn pilot-lander with the gate2 id.",
+  "updatedAt": "2026-12-07T20:37:06.803Z",
   "friction": [
     {
       "agent": "pilot-architect",
@@ -134,6 +134,15 @@
       "exit": 0,
       "minutes": 11.46,
       "at": "2026-12-07T20:24:17.954Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/idle-nag-wait",
+      "sha": "5f5c6459bfaea2dc47817a7184300b3aeed2e4b2",
+      "scope": "full suite: selection is 46481 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 11.22,
+      "at": "2026-12-07T20:36:07.153Z"
     }
   ]
 }
