@@ -24,7 +24,7 @@
     },
     {
       "slice": "land-again-kept",
-      "state": "landing 3 refused on the cap holds timeout; rerun under the signed gate2 itm_1b9f9b5571ec"
+      "state": "landing 4 refused: the cap holds timeout + lane-deadline timing; fix slice S4, then fresh gate2"
     },
     {
       "slice": "S3",
@@ -34,32 +34,21 @@
       ],
       "branch": "slice/land-again-kept-s3",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-land-again-kept-s3"
+    },
+    {
+      "slice": "S4",
+      "state": "pushed 04e2e35a",
+      "after": [
+        "S3"
+      ],
+      "branch": "slice/land-again-kept-s4",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-land-again-kept-s4"
     }
   ],
   "findings": [],
-  "next": "Lander rerunning the landing of gate2 itm_1b9f9b5571ec (92b7f2f); on landed, Findings: reply on its report, then spawn pilot-lander for signed gate2 itm_c274b85c1a8a. Co-pilot live on bypass itm_c217c2945869; gate1 itm_4be12f299d7a (rows-only-tables) awaits press.",
-  "updatedAt": "2026-12-08T09:38:20.128Z",
+  "next": "S4 pushed 04e2e35a, typescript approve; pilot integrate running; then pilot checks on its sha, close gate2 itm_1b9f9b5571ec superseded, post fresh gate2 (pr \"#215\"). Blocking itm_36cf6f2b0269 open on pilot-branch-merge (stashed). Co-pilot live on bypass.",
+  "updatedAt": "2026-12-08T10:54:14.417Z",
   "friction": [
-    {
-      "agent": "implementer S1",
-      "what": "selection argv too long, part deferred",
-      "evidence": "gate log: deferred: selection is 43806 characters of argv, over 24000"
-    },
-    {
-      "agent": "implementer S1",
-      "what": "B2 table slow",
-      "evidence": "about 7.6 s from roughly 60 plumbing git spawns"
-    },
-    {
-      "kind": "drain",
-      "what": "ticket itm_7024e9e9c188 read with first -4 messages returned its whole body and logbook",
-      "size": 6000
-    },
-    {
-      "kind": "drain",
-      "what": "open deck list at limit 100: 70 closing reports still open",
-      "size": 6000
-    },
     {
       "agent": "lander",
       "what": "land worktree had no node_modules; first gate run failed at once",
@@ -248,6 +237,30 @@
       "kind": "drain",
       "what": "a pilot wait and a CI wait left by the previous session completed into this one; both outputs read",
       "size": 2
+    },
+    {
+      "agent": "lander",
+      "what": "rerun landing red on two wall-clock tests under full-suite load: the cap holds (60050 ms) and lane-deadline.test.js:135 (4610 ms deadline)",
+      "evidence": "log 20261208T094459450Z lines 6682-6700",
+      "size": 40
+    },
+    {
+      "agent": "lander",
+      "what": "waiting on a land takes ~40 min a run",
+      "evidence": "12 and 15 two-minute waits",
+      "size": 80
+    },
+    {
+      "agent": "implementer",
+      "what": "the cap holds runs 40 mutants each through npm test (~0.8 s npm start-up of each 1.4 s); 58-80 s alone, so the 60 s default had no margin even unloaded",
+      "evidence": "S4 timing table; fix needs scripts/evidence.mjs to stop calling npm test",
+      "size": 40
+    },
+    {
+      "agent": "implementer",
+      "what": "Rust preview::a_long_draft_is_styled_within_a_frame failed once in the full gate (16.4 ms past a 60 Hz frame), passed alone",
+      "evidence": "tests/deck/preview.rs:260, S4 gate",
+      "size": 2
     }
   ],
   "trailers": {
@@ -279,6 +292,14 @@
         "Reviewed-by: pilot:typescript-reviewer: APPROVE",
         "Evidence: B1 test: the gate is green at the measured counts; full suite read spawns 13668 (node 1048, git 12193, other 427) against ceilings 13698 / 12220, 6198 pass, 0 fail in the node suite; the landing's 13677 / 12202 also sits under them",
         "Fixes: the landing gate (spawns 13677 / git over 12200): scripts/gate.mjs"
+      ]
+    },
+    "S4": {
+      "at": "04e2e35a30cd80f38fb37f12e4aba0e13afb7a3f",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: approve",
+        "Evidence: B1 test: \"the cap holds\" alone took 66.1, 60.3 and 58.6 s before and 71.6, 72.3 and 80.5 s after the change, with its limit now 180 s (2.2× the slowest reading). The full gate on the final state had it green, with all assertions unchanged.",
+        "Fixes: the \"the cap holds\" 60 s timeout in four landing gates (logs 20261208T090944538Z line 6661 and 20261208T094459450Z line 6699; no tracked test file fails at the tip, so no Proof test)."
       ]
     }
   },
@@ -374,6 +395,15 @@
       "exit": 1,
       "minutes": 27.86,
       "at": "2026-12-08T09:37:35.985Z"
+    },
+    {
+      "where": "land",
+      "branch": "feat/land-again-kept",
+      "sha": "651e5005afac3eff182051537d2cc457e1450d8c",
+      "scope": null,
+      "exit": 1,
+      "minutes": 22.44,
+      "at": "2026-12-08T10:07:26.156Z"
     }
   ]
 }
