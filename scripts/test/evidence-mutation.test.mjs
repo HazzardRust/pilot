@@ -168,7 +168,7 @@ for (const signal of ['SIGTERM', 'SIGINT']) {
   });
 }
 
-test('the cap holds', async (t) => {
+test('the cap holds', { timeout: 120_000 }, async (t) => {
   const lines = (from) => Array.from({ length: 30 }, (_, i) => `export const f${from + i} = (x) => x > ${from + i};\n`).join('');
   const { dir, out } = fixture(t, {
     'a.mjs': lines(0),
