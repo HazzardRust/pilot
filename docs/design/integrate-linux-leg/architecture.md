@@ -61,7 +61,7 @@ Deletion test: filtering in the CLI alone would leave `checkLine` unaware of the
 - **L3** The leg is `ubuntu-latest`. It is the one leg in both matrix branches of `gate.yml`, and the fastest at 4-5 min. Rejected: the slowest leg, which saves nothing.
 - **L4** The full wait is `--wait 45` (gate.yml's `timeout-minutes`) and runs once, beside the base check before the fundamentalist. A bare `--wait` stops at 20 min, under Windows' 16-19 min plus queue. Rejected: a full wait per integrate, which is today's cost.
 - **L5** Integrate's tip read and land's gate stay all-leg. A platform-only red that finishes before the next integrate still refuses it. Rejected: leg-aware integrate, which would weaken M1, *a red never lands*.
-- **L6** One ADR, `docs/adr/NNNN-integrate-linux-leg.md`, amends ADR 0201 L10 (the co-pilot's wait).
+- **L6** One ADR, `docs/adr/0267-integrate-linux-leg.md`, amends ADR 0201 L10 (the co-pilot's wait).
 - **L7** Grilling depth is "forks": only decisions whose paths fork the deliverable are posted (itm_9cd068fc5f9d, user's choice).
 - QA environment *(assumed, no fork, not posted)*: the repository's own test run, plus a live GitHub sha for the leg read (S1 behaviour 7, §9 item 1).
 
@@ -88,7 +88,7 @@ Width 1; longest stem 2
 
 | Slice | Title | Spec | Files owned | After | Reviewers | File |
 | --- | --- | --- | --- | --- | --- | --- |
-| S1 | `pilot checks --leg` reads one OS's gate job | 1, 6, 7 | `scripts/checks.mjs`, `scripts/checks-cli.mjs`, `scripts/test/checks.test.mjs`, `scripts/test/checks-cli.test.mjs`, `deck/test/gate2-checks.test.mjs`, `docs/adr/NNNN-integrate-linux-leg.md` | – | typescript, security | [S1](slices/S1.md) |
+| S1 | `pilot checks --leg` reads one OS's gate job | 1, 6, 7 | `scripts/checks.mjs`, `scripts/checks-cli.mjs`, `scripts/test/checks.test.mjs`, `scripts/test/checks-cli.test.mjs`, `deck/test/gate2-checks.test.mjs`, `docs/adr/0267-integrate-linux-leg.md` | – | typescript, security | [S1](slices/S1.md) |
 | S2 | The crew waits on the leg per integrate and in full once | 2, 3, 4, 5 | `agents/pilot-co-pilot.md`, `agents/pilot.md`, `scripts/test/ci-gate-wording.test.mjs`, `scripts/test/measure-prompt.test.mjs` | S1 (the `--leg` flag) | typescript, security | [S2](slices/S2.md) |
 
 S1 is the walking skeleton: one CLI flag through the Checks seam to a printed line, against a fake host and a live GitHub sha.
