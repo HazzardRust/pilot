@@ -124,10 +124,14 @@ const POLL_MS = 1_000;
  *   +30 over the 13287 / 11824 S1 pins. bypass-off.test.mjs (19, all git) and doctor-bypass.test.mjs (11, all git) measure 30 under `node scripts/gate.mjs <file>`,
  *   which accounts for the growth (git init plus the code's own rev-parse calls).
  *   The ceilings are 13317+5+9 / 11854+3+6, the same rule as the S1 line.
+ * 2026-12-08, bypass-discoverable S1 on d7ebed7a, this machine, under `node scripts/gate.mjs <files>`: the four existing bypass test files
+ *   read 72 (git 71) on the base and 77 (git 76) on the slice, `on`/`off` now marking the main checkout told (+5); the two new files,
+ *   bypass-hint.test.mjs and start-hint.test.mjs, read 60 (all git), four readings each identical. +65 / +65 over the pins: 13396 / 11928.
+ *   Not a full-suite measurement.
  */
-export const SPAWN_CEILING = 13331;
+export const SPAWN_CEILING = 13396;
 /** The most git processes a full suite may start (land-batching S7, S6, test-body-git S13, prune-worktrees, prune-run-trees, remote-run-branches); see the dated lines above. */
-export const GIT_CEILING = 11863;
+export const GIT_CEILING = 11928;
 /** The preload every node of the suite loads, so a grandchild's spawns count too. */
 const COUNTER = pathToFileURL(fileURLToPath(new URL('./count-spawns.mjs', import.meta.url))).href;
 
