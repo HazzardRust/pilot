@@ -31,6 +31,9 @@ be answered by a Sonnet explorer, which hands the thread to the pilot when an an
   `Glob` only, `--permission-mode dontAsk`, never `bypassPermissions`, and no API-key variables. The hand-off is `markDelivered` on
   the child's `spawn`; a spawn that fails leaves the reply unhanded, so the fallback brings it to the pilot after 30 s.
 - **A pass carries the held reply** (L7): a pass to the pilot carries the replies its passer held unanswered.
+- **The explorer passes only its steps thread, to the pilot** (S4, A1): `addPilotMessage` refuses an explorer-stamped pass
+  on any other thread or to any other kind, before the thread is written. Its reply on another pilot-owned thread stays
+  allowed, as for every helper; it carries no `seq`, so it wakes no one.
 - **Done stays the one close** (L8): the box draws no Close, and `resolveItem` still refuses a steps thread for every author.
 
 ## Rejected
