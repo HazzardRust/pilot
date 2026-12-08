@@ -81,6 +81,7 @@ Grilling depth: `every` (default; itm_8cdaff4ff817 open, the pilot relays the an
 - **A4** One live explorer per thread, two per deck; replies meanwhile wait for the next summons on exit. Trades: a burst queues. Rejected: no cap. Posted itm_f7c1d5eba832.
 - **A5** Headless, no window. Trades: cannot watch it. Rejected: a visible window. Posted itm_8f1c3e9d4c8e.
 - **A6** Billing: the spawn env drops `ANTHROPIC_API_KEY`, `ANTHROPIC_AUTH_TOKEN`, `CLAUDE_CODE_USE_BEDROCK`/`_VERTEX`/`_FOUNDRY`, keeps `CLAUDE_CODE_OAUTH_TOKEN`, never `--bare`, so `-p` runs on the subscription login (docs: in `-p` an inherited key is used silently). Trades: no API routing for these; a settings `apiKeyHelper` still wins. Rejected: inheriting the deck env. Posted itm_19e8e41ee738.
+  User: "Strip API-key vars" (the default, 2026-12-08).
 - **A7** Queue order: thread-transfer lands first; this run merges it and S3 builds on its `items-pass.mjs`. Trades: this ticket waits a run. Rejected: landing first and making thread-transfer rebase its pass lines. Main's call.
 - **A8** QA environment: a scratch deck on this machine from a store export (itm_71bb2cc42cb7, main's).
 - red team: the pass carries only never-handed replies (`store-items.mjs:406`), and the summons hands the reply on spawn, so the explorer's pass would wake no one. Became spec 4, L7, S3.
