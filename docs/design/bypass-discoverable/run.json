@@ -9,7 +9,7 @@
   "slices": [
     {
       "slice": "S1",
-      "state": "pushed 8228bb1",
+      "state": "integrated 76d9921",
       "branch": "feat/bypass-discoverable-s1",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-bypass-discoverable-s1"
     },
@@ -21,7 +21,7 @@
     },
     {
       "slice": "S3",
-      "state": "pushed beed580",
+      "state": "pushed 688a13e",
       "after": [
         "S1"
       ],
@@ -48,8 +48,8 @@
       ]
     }
   ],
-  "next": "S1 integrating at 8228bb1; S3 implementing from S1's tip, merges feat tip after",
-  "updatedAt": "2026-12-08T08:19:05.427Z",
+  "next": "integrate S3 at 688a13e; then S4 four full-suite pin readings",
+  "updatedAt": "2026-12-08T08:20:50.141Z",
   "friction": [
     {
       "agent": "pilot",
@@ -190,6 +190,19 @@
         "Evidence: B4 run: `node bin/pilot.mjs doctor` in a scratch repo with a scratch HOME printed `pass  bypass opt-ins: none` then `    this repository: off; pilot bypass on, typed in a terminal, opts it in`. After seeding `bypass.json` it printed `…: <repo>` then `    this repository: on; pilot bypass off reverts it`. From `/tmp`, outside a repo, it printed no step.",
         "Evidence: B5 read: INSTALL.md step 10 reads: \"Only they turn it on or off (`pilot bypass off`): they type it, you never do, and it refuses to run from inside Claude Code. Run nothing for it and ask no question about it.\" The cost clause reads: \"their deny and ask rules still bind, but nothing else checks what the crew runs\"."
       ]
+    },
+    "S3": {
+      "at": "688a13ebeeb5eab207d35e25c98c9ea3a9bde57e",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: approve with comments",
+        "Reviewed-by: pilot:security-reviewer: approve with comments",
+        "Evidence: B1 test: first denied post body ends with '\\n\\n'+bypassHint line, second has no `pilot bypass on`; red before (not ok 1, endsWith false), green after (5/5).",
+        "Evidence: B2 test: a refused post carries no hint and bypassHint(repo,'blocked') is still non-null after it.",
+        "Evidence: B3 test: a deck naming no item gives null and the repo stays untold; the next post carries the hint; red before (not ok 3), green after.",
+        "Evidence: B4 test: no hint after setBypass(opted,true) or after main(['off']) in another repo; both posts land itm_h1.",
+        "Evidence: B5 test: sha of the real ~/.claude/pilot/bypass-told.json is equal before and after the file (absent both). Live hook run: absent before and after.",
+        "Evidence: B6 read: agents/pilot.md:168 \"...one question with its default, plus what `pilot bypass hint blocked` prints, if anything.\"; pilot share 7558 <= 7701, measure-prompt 9/9 green."
+      ]
     }
   },
   "gate1At": "2026-12-08T05:24:52.381Z",
@@ -223,6 +236,12 @@
       "slice": "S3",
       "start": "2026-12-08T08:20:00.000Z",
       "end": "2026-12-08T08:37:00.000Z"
+    },
+    {
+      "agent": "pilot-implementer",
+      "slice": "S3",
+      "start": "2026-12-08T08:47:00.000Z",
+      "end": "2026-12-08T08:50:00.000Z"
     }
   ],
   "tests": [
@@ -252,6 +271,15 @@
       "exit": 1,
       "minutes": 19,
       "at": "2026-12-08T07:57:48.728Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/bypass-discoverable",
+      "sha": "1a0088a2cbffc1dfe0beef24868f15c20e51a961",
+      "scope": "full suite: scripts/gate.mjs changed",
+      "exit": 0,
+      "minutes": 17.83,
+      "at": "2026-12-08T08:19:51.924Z"
     }
   ]
 }
