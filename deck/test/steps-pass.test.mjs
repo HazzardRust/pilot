@@ -7,12 +7,14 @@ import './no-open.mjs';
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import http from 'node:http';
 import path from 'node:path';
 
 import { KIND_GATE2, KIND_STEPS, KIND_TICKET, NOT_YET, SIGN_OFF, ownerOf } from '../items.mjs';
 import * as storeItems from '../store-items.mjs';
-import { addPilotMessage, addReply, listItems, markDelivered, ownerFilter, postSteps, repliesSince } from '../store.mjs';
-import { postStored, shapedTicketBody, tempDeck } from '../testUtils.mjs';
+import { fallbackDue } from '../store-runs.mjs';
+import { addPilotMessage, addReply, listItems, markDelivered, ownerFilter, postSteps, registerRun, repliesSince } from '../store.mjs';
+import { deckOnAPort, postStored, shapedTicketBody, tempDeck } from '../testUtils.mjs';
 
 const REPO = path.join('D:', 'work', 'pilot');
 const EXPLORER = 'pilot:pilot-explorer';
@@ -57,6 +59,32 @@ test('the held reply reaches the pilot\'s wait', (t) => {
   assert.equal(ownerOf(after), 'pilot');
   assert.deepEqual(after.replies.at(-1).carries, [after.replies[0].seq]);
   assert.deepEqual(waitAs('pilot'), ['Where is the Vercel env page?']);
+});
+
+/** One `deck_wait` on the deck at `base`, as `pilot wait` sends it: untaken, so no cursor. */
+const untakenWait = (base, args) =>
+  new Promise((resolve, reject) => {
+    const request = http.request(`${base}/api/tool`, { method: 'POST', agent: false, headers: { 'content-type': 'application/json' } }, (response) => {
+      let body = '';
+      response.setEncoding('utf8');
+      response.on('data', (chunk) => (body += chunk));
+      response.on('end', () => resolve(JSON.parse(JSON.parse(body).content[0].text).replies.map((reply) => reply.text)));
+    });
+    request.on('error', reject);
+    request.end(JSON.stringify({ name: 'deck_wait', arguments: { since: 0, timeout: 50, repo: REPO, untaken: true, ...args } }));
+  });
+
+test('the held reply reaches the pilot\'s untaken wait, and the fallback stays quiet', async (t) => {
+  const base = await deckOnAPort(t);
+  registerRun({ repo: REPO, pid: process.pid });
+  const { id } = anOpenSteps();
+  addReply(id, 'Which Vercel team?');
+  markDelivered(reread(id).replies, 'explorer');
+  addPilotMessage(id, 'Over to you.', EXPLORER, 'pilot');
+
+  assert.deepEqual(fallbackDue(REPO, Date.now() + 10 * 60_000, () => 0).overdue, [], 'a pilot-owned thread never falls back');
+  assert.deepEqual(await untakenWait(base, { author: '', item: id }), ['Which Vercel team?']);
+  assert.equal(reread(id).replies[0].deliveredTo, 'pilot', 'taken by the pilot');
 });
 
 test('an answered reply is not carried', (t) => {

@@ -69,7 +69,7 @@ Grilling depth: `forks`, locked (itm_8cdaff4ff817, the user's word); overridden:
 | L4 | Only `fromOwnPage` replies summon; `PILOT_DECK_NO_START` stops it; any other reply stays unhanded and falls back. | Start's rule for a process start. | Refusing the reply. |
 | L5 | Trust (main-confirmed): the reply is fenced data in the stdin brief, never its instructions and never argv; no deck tool but reply and pass; `--tools` A1's list, `--allowedTools mcp__plugin_pilot_deck__deck_reply`, `--permission-mode dontAsk`, never `bypassPermissions`; model from the agent definition (Sonnet). | The deck starts an agent from typed text. | The user's bypass opt-in applying here. |
 | L6 | The hand-off is `markDelivered(reply, 'explorer')` on the child's `spawn` event; no new fallback code. A spawn that fails leaves it unhanded (30 s); a dead child, 5 min. | Spec 6 is today's fallback. | Exit-code watching. |
-| L7 | A pass to the pilot carries the passer's held replies, handed to both, with fresh `seq`. | Else the pilot is never woken (red team). | The explorer restating the question. |
+| L7 | A pass to the pilot carries the passer's held replies, unhanded again, with fresh `seq` (QA: the pilot's untaken wait skips a handed one). | Else the pilot is never woken (red team). | The explorer restating the question. |
 | L8 | Done stays the one close; `resolveItem` unchanged. | ADR 0202 L4. | – |
 | L9 | No `agents/pilot.md` edit; the explorer's rules go in `agents/pilot-explorer.md`. | `pilot.md`'s pin is spent by bypass-discoverable. | – |
 
