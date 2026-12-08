@@ -15,24 +15,28 @@
     },
     {
       "slice": "S2 C6 letgo/failed split",
-      "state": "pushed 8146920",
+      "state": "integrated da5d2a7, checks green",
       "after": [
         "S1 C7 reason line"
       ],
-      "branch": "slice/stoppers-reasons-s2",
-      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-stoppers-reasons-s2"
+      "branch": "slice/stoppers-reasons-s2 (deleted)",
+      "worktree": "removed"
+    },
+    {
+      "slice": "stoppers-reasons",
+      "state": "landing started in C:\\Users\\jrylk\\Projects\\pilot-feat-stoppers-reasons"
     }
   ],
   "findings": [
     {
-      "source": "reviewer",
+      "source": "security",
       "decision": "kept",
-      "what": "S1 pushback — S2.md/S1.md should state deck starting is checked before unrecorded; pinned by test in S1",
-      "fixed": "cb5f21e4"
+      "what": "S1 LOW approve — reasonLine prints reason and group unchecked: S2 must gate C6 reason on REASON (L4) and add a marker test through C6",
+      "fixed": "da5d2a70"
     }
   ],
-  "next": "S2 pushed 8146920; first integrate refused on Evidence trailer shape, trailers re-sent. Now: pilot integrate slice/stoppers-reasons-s2 in the feat worktree, pilot checks <sha7> --wait, then pilot integrate --trial and post gate2 (short path, surface false).",
-  "updatedAt": "2026-12-08T03:04:18.528Z",
+  "next": "gate2 itm_d95287fde915 posted at da5d2a7 (CI green, trial clean). On the user's Sign off press: spawn pilot-lander with that gate2 id; on report due, reply Findings: on the report.",
+  "updatedAt": "2026-12-08T03:32:14.284Z",
   "friction": [
     {
       "agent": "architect",
@@ -153,6 +157,8 @@
       ]
     }
   },
+  "gate1At": "2026-12-05T03:40:28.692Z",
+  "gate2At": "2026-12-08T03:32:06.491Z",
   "tests": [
     {
       "where": "implementer",
