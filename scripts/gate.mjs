@@ -124,10 +124,14 @@ const POLL_MS = 1_000;
  *   +30 over the 13287 / 11824 S1 pins. bypass-off.test.mjs (19, all git) and doctor-bypass.test.mjs (11, all git) measure 30 under `node scripts/gate.mjs <file>`,
  *   which accounts for the growth (git init plus the code's own rev-parse calls).
  *   The ceilings are 13317+5+9 / 11854+3+6, the same rule as the S1 line.
+ * 2026-12-08, land-again-kept S1 on merge 22d86ff7 (feat a1caa0da merged in), this machine: one full run read `spawns 13439 (node 1048, git 11966, other 425)`,
+ *   6181 pass, 0 fail, +108 / +103 over the 13331 / 11863 pins. land-checks-record.test.mjs is the slice's, 110 (git 109, other 1) under
+ *   `node scripts/gate.mjs <file>` at 8de78884; the rest is the base's growth since e11bcad2, unattributed here.
+ *   The ceilings are 13439+5+9 / 11966+3+6, the same rule as the S1 line.
  */
-export const SPAWN_CEILING = 13331;
+export const SPAWN_CEILING = 13453;
 /** The most git processes a full suite may start (land-batching S7, S6, test-body-git S13, prune-worktrees, prune-run-trees, remote-run-branches); see the dated lines above. */
-export const GIT_CEILING = 11863;
+export const GIT_CEILING = 11975;
 /** The preload every node of the suite loads, so a grandchild's spawns count too. */
 const COUNTER = pathToFileURL(fileURLToPath(new URL('./count-spawns.mjs', import.meta.url))).href;
 

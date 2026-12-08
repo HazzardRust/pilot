@@ -48,6 +48,7 @@ code read the host's checks. Read live on 2026-11-20, PR #121's head `5fef2ab` h
 
 ## Consequences
 
-- A run.json-only commit takes its parent's checks (L5).
+- A run.json-only commit takes its parent's checks (L5), and still does once it is pushed: a tip reading none
+  lands on its nearest checked commit's green when only this run's run.json moved past it (amended by ADR NNNN).
 - A press after a late push is refused once; the lander waits and presses again (L10).
 - The flaky idle-wake test blocks landings after 10:20 UTC until ci-green lands (L11).
