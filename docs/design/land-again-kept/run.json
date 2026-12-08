@@ -24,7 +24,7 @@
     },
     {
       "slice": "land-again-kept",
-      "state": "gate2 itm_5d948439d1ca signed at 925204d; landing 5 timed out at 30 min; rerun assumed (itm_248d5fabdcba), not yet started",
+      "state": "gate2 itm_5d948439d1ca signed at 925204d; rerun: lander spawned 13:12Z after bypass landed ff7a530",
       "pr": 215
     },
     {
@@ -47,34 +47,9 @@
     }
   ],
   "findings": [],
-  "next": "Machine quiet: spawn pilot-lander on signed gate2 itm_5d948439d1ca to reply Land again (rerun assumed, itm_248d5fabdcba); reply on that gate2. On landed: Findings, tell steps-thread co-pilot (itm_884f3fe95c82, idle, S2-S4 pushed) the base moved, then lander for signed bypass gate2 itm_1d389fd2ac7a (conflict: gate.mjs pins, cap-holds timeout). Gate1 itm_32c76ad2d45a awaits press.",
-  "updatedAt": "2026-12-08T13:00:18.432Z",
+  "next": "Lander live on gate2 itm_5d948439d1ca (Land again; gate.mjs pins / cap-holds conflict vs ff7a530). On landed: Findings on its report, then SendMessage steps-thread co-pilot (itm_884f3fe95c82, holding) \"base moved\". Bypass landed ff7a530, Findings done. thread-transfer itm_0002c3daa4b7 paused at S1 failed gate, queued. Gate1 itm_32c76ad2d45a awaits press.",
+  "updatedAt": "2026-12-08T13:10:12.280Z",
   "friction": [
-    {
-      "kind": "drain",
-      "what": "run.json glob over every pilot-* worktree printed stale records and ran past 120 s",
-      "size": 1
-    },
-    {
-      "kind": "drain",
-      "what": "session reached the hand-off mark within one pick-up: open-list read of ~70 unclosed closing reports, six ticket threads, a gate2 with full QA comment",
-      "size": 1
-    },
-    {
-      "kind": "drain",
-      "what": "open-list read at limit 100 to count open closing reports: 70 report rows",
-      "size": 9000
-    },
-    {
-      "kind": "drain",
-      "what": "ticket itm_7024e9e9c188 read with messages -3 returned its full analyst logbook body",
-      "size": 6000
-    },
-    {
-      "kind": "drain",
-      "what": "git worktree list printed 85 trees",
-      "size": 4000
-    },
     {
       "kind": "drain",
       "what": "run.json grep for findings also returned 40 friction rows",
@@ -270,6 +245,31 @@
       "kind": "drain",
       "what": "deck lines (drift, PR opened, default taken, stashed) arrive worded as a landing ended short on a gate2; each needed reading to tell it from a user answer",
       "size": 12
+    },
+    {
+      "kind": "drain",
+      "what": "handoff named co-pilot a9982a90f1531c62b live; SendMessage found no transcript, lane released",
+      "size": 1
+    },
+    {
+      "kind": "drain",
+      "what": "handoff next said spawn land-again lander; process list showed the deck already running the bypass landing, order inverted",
+      "size": 2
+    },
+    {
+      "agent": "lander",
+      "what": "run record not written at close: prune removes the worktree run.json is written into before the final deck_status",
+      "evidence": "deck_status: run.json not written: the recorded worktree is gone"
+    },
+    {
+      "agent": "lander",
+      "what": "pilot landing prints nothing until the landing ends",
+      "evidence": "waits 1 and 2 exit 124 with no output, 170 s each"
+    },
+    {
+      "kind": "drain",
+      "what": "a pilot wait left by the previous session completed into this one with a stale yellow-lane line",
+      "size": 1
     }
   ],
   "trailers": {
