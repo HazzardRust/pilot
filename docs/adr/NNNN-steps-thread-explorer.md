@@ -4,7 +4,7 @@ date: 2026-12-08
 tags: [deck, human-steps, threads, explorer]
 supersedes: []
 superseded_by: []
-paths: [deck/items.mjs, hooks/lib/deck.js, deck/store-steps.mjs, deck/store-items.mjs, deck/view/reply.mjs, deck/ui/render-cards.mjs, deck/ui/render-parts.mjs, docs/design/steps-thread-explorer/architecture.md]
+paths: [deck/items.mjs, hooks/lib/deck.js, deck/store-steps.mjs, deck/store-items.mjs, deck/view/reply.mjs, deck/ui/render-cards.mjs, deck/ui/render-parts.mjs, deck/explorer-summons.mjs, deck/server-routes.mjs, agents/pilot-explorer.md, docs/design/steps-thread-explorer/architecture.md]
 ---
 # A steps thread takes replies, and an explorer owns them
 
@@ -30,6 +30,9 @@ be answered by a Sonnet explorer, which hands the thread to the pilot when an an
   repository; `PILOT_DECK_NO_START` stops it. The typed reply is fenced data on stdin, never argv; the child has `Read`, `Grep` and
   `Glob` only, `--permission-mode dontAsk`, never `bypassPermissions`, and no API-key variables. The hand-off is `markDelivered` on
   the child's `spawn`; a spawn that fails leaves the reply unhanded, so the fallback brings it to the pilot after 30 s.
+  Its settings file denies every deck tool but `deck_reply`, and the plugin's browser, because a user's settings may allow
+  `mcp__plugin_pilot_deck__*` and a deny wins. One live child per thread, two per deck (A4); a child's exit summons again
+  for a reply typed while it lived (`deck/explorer-summons.mjs`).
 - **A pass carries the held reply** (L7): a pass to the pilot carries the replies its passer held unanswered.
 - **The explorer passes only its steps thread, to the pilot** (S4, A1): `addPilotMessage` refuses an explorer-stamped pass
   on any other thread or to any other kind, before the thread is written. Its reply on another pilot-owned thread stays
