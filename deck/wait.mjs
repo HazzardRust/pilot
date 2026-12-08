@@ -121,11 +121,14 @@ function switchLine(marker) {
   return `SWITCH ${from} -> ${to}: stash, then deck_ticket take ${to}\n`;
 }
 
-/** One reply as printed: the thread, its title, the text, a fallback's note when there is one, and a switch's line. */
+/**
+ * One reply as printed: the thread, its title, the text, a fallback's note when there is one, and a switch's line.
+ * A reply the deck took as a default (`default: true`) is spelled `DEFAULT`, never as the user's `REPLY`.
+ */
 export function printed(reply) {
   const note = typeof reply.fallback === 'string' ? `${clip(reply.fallback, MAX_REPLY_CHARS)}\n` : '';
   const title = clip(reply.title, MAX_TITLE_CHARS).replace(/\s+/g, ' ');
-  return `REPLY ${clip(reply.itemId, 64)} "${title}"\n${clip(reply.text, MAX_REPLY_CHARS)}\n${note}${switchLine(reply.switch)}\n`;
+  return `${reply.default === true ? 'DEFAULT' : 'REPLY'} ${clip(reply.itemId, 64)} "${title}"\n${clip(reply.text, MAX_REPLY_CHARS)}\n${note}${switchLine(reply.switch)}\n`;
 }
 
 const runGit = (args, cwd) =>

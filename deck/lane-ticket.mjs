@@ -10,7 +10,6 @@ import { KIND_TICKET, liveTicketOf, sameRepo, stateOf } from './items.mjs';
 const CO_PILOT_CREW = Object.freeze([
   'pilot:pilot-co-pilot',
   'pilot:pilot-implementer',
-  'pilot:pilot-fact-sheet',
   'pilot:pilot-fundamentalist',
   'pilot:pilot-evidence-runner',
   'pilot:typescript-reviewer',

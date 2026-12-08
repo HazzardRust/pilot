@@ -8,13 +8,14 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { pilotProse } from './lib/pilot-prose.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8').replace(/\r\n/g, '\n');
 
 /** The body of a `### <title>` section of agents/pilot.md, up to the next heading. */
 function pilotSection(title) {
-  const text = read('agents/pilot.md');
+  const text = pilotProse();
   const start = text.indexOf(`\n### ${title}\n`);
   assert.ok(start !== -1, `agents/pilot.md has a ### ${title} section`);
   const rest = text.slice(start + title.length + 6);
@@ -43,10 +44,8 @@ test('the table keeps the five and names both helpers', () => {
   for (const role of ['pilot', 'pilot-architect', 'pilot-co-pilot', 'pilot-fundamentalist', 'pilot-qa']) {
     assert.ok(rows.get(role)?.why?.length > 0, `${role}'s row says why`);
   }
-  for (const helper of ['pilot-fact-sheet', 'pilot-evidence-runner']) {
-    assert.equal(rows.get(helper)?.model, 'Haiku', `${helper} is a Haiku helper row`);
-    assert.ok(rows.get(helper)?.why?.length > 0, `${helper}'s row says why`);
-  }
+  assert.equal(rows.get('pilot-evidence-runner')?.model, 'Haiku', 'pilot-evidence-runner is a Haiku helper row');
+  assert.ok(rows.get('pilot-evidence-runner')?.why?.length > 0, "pilot-evidence-runner's row says why");
 });
 
 test('the implementer row names Sonnet for a precise slice', () => {

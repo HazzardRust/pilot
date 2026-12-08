@@ -9,10 +9,11 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { pilotProse } from './lib/pilot-prose.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const flat = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8').replace(/\s+/g, ' ');
-const pilot = flat('agents/pilot.md');
+const pilot = pilotProse().replace(/\s+/g, ' ');
 /** The text from one heading to the next heading of any level. */
 const section = (heading) => {
   const start = pilot.indexOf(heading);

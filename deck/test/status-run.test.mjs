@@ -14,9 +14,8 @@ import './no-open.mjs';
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { pilotProse } from '../../scripts/test/lib/pilot-prose.mjs';
 
 import { guard, shapedTicketBody, snapshotAt, tempDeck } from '../testUtils.mjs';
 import { KIND_TICKET } from '../items.mjs';
@@ -26,7 +25,6 @@ const { listRuns, postItem, recordsFor, registerRun, setSlices } = await import(
 const { callTool } = await import('../server.mjs');
 
 const MINE = path.join('D:', 'work', 'pilot');
-const PILOT_MD = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'agents', 'pilot.md');
 
 const tab = (run) => listRuns().find((candidate) => candidate.id === run.id).slices;
 const recordOf = (slug) => recordsFor(MINE).find((record) => record.slug === slug);
@@ -123,7 +121,7 @@ test('a call with no slug still lays its rows over the tab, drops included', (t)
 });
 
 test('pilot.md has no TEMPORARY paragraph', () => {
-  assert.doesNotMatch(fs.readFileSync(PILOT_MD, 'utf8'), /TEMPORARY/);
+  assert.doesNotMatch(pilotProse(), /TEMPORARY/);
 });
 
 // handoff-over-mark S1, spec 1 and L2: the finishing session learns from the reply that it holds the next ticket.

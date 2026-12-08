@@ -5,7 +5,10 @@
  */
 import fs from 'node:fs';
 
-import { traceFile } from '../hooks/lib/wrapper-log.js';
+import { REASON, traceFile } from '../hooks/lib/wrapper-log.js';
+
+/** A turn end that declined to clear a posted hand-off (handoff-trace L3): it carries a reason and moves no step. */
+const HELD = 'held';
 
 /** The step order of each kind of hand-off, as the writers append them (L3: the grant writes resolved, the spawn hook spawned after); a hand-off waits on the step after its last. */
 const STEPS = Object.freeze({
@@ -41,15 +44,34 @@ export function timeline(rows, id, now) {
   const mine = valid
     .filter((row) => row.item === id || row.ticket === id || (posted !== undefined && row.ticket === posted.ticket && Date.parse(row.at) >= from && Date.parse(row.at) < until))
     .sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
-  const last = mine.at(-1);
+  // A `held` row is a decline, not a step (ADR 0265): the hand-off still waits on what it waited on.
+  const last = mine.findLast((row) => row.step !== HELD);
   if (last === undefined) return { rows: mine, tail: 'no hand-off' };
+  const next = nextOf(last);
+  return { rows: mine, tail: next === undefined ? 'done' : `waiting: ${next}, ${ageOf(now - Date.parse(last.at))}` };
+}
+
+/** The step a hand-off whose last step is `last` waits on, or undefined once it is finished. */
+function nextOf(last) {
   const kind = last.kind === 'crew-handoff' ? 'crew' : 'pilot';
   // The deck's own close of a crew-handoff whose ticket moved on (handoff-self-close spec 4) has no successor to spawn.
-  if (FINISHED[kind].has(last.step) || (last.step === 'resolved' && last.agent === 'deck')) return { rows: mine, tail: 'done' };
+  if (FINISHED[kind].has(last.step) || (last.step === 'resolved' && last.agent === 'deck')) return undefined;
   const order = STEPS[kind];
   const detour = kind === 'pilot' ? DETOUR[last.step] : undefined;
-  const next = detour ?? (order.includes(last.step) ? order[order.indexOf(last.step) + 1] : 'unknown');
-  return { rows: mine, tail: `waiting: ${next}, ${ageOf(now - Date.parse(last.at))}` };
+  return detour ?? (order.includes(last.step) ? order[order.indexOf(last.step) + 1] : 'unknown');
+}
+
+/**
+ * The reason a Handoff failed press records (handoff-trace spec 1, A3): the newest `held` reason after the
+ * hand-off's last step, else `stalled before <next step>`, else `no trace`. Every value is a code, never text.
+ */
+export function failedReason(rows, id) {
+  const mine = timeline(rows, id, 0).rows;
+  const at = mine.findLastIndex((row) => row.step !== HELD);
+  const declined = mine.slice(at + 1).findLast((row) => typeof row.reason === 'string' && REASON.test(row.reason));
+  if (declined) return declined.reason;
+  if (at === -1) return 'no trace';
+  return `stalled before ${nextOf(mine[at]) ?? 'unknown'}`;
 }
 
 function rowsOf(file) {
@@ -69,11 +91,17 @@ function rowsOf(file) {
   });
 }
 
+/** Every trace row, the rotated `.old` file's first, then the live one's; a torn line is skipped. Throws on an unreadable file. */
+export function traceRows() {
+  const file = traceFile();
+  return [...rowsOf(`${file}.old`), ...rowsOf(file)];
+}
+
 // A row's values came from a file anyone on the machine can write: no control character reaches the terminal.
 const shown = (value) => String(value).replace(/[\p{Cc}\p{Zl}\p{Zp}]+/gu, ' ');
 
 function lineOf(row) {
-  const ids = ['item', 'ticket', 'agent', 'session'].filter((name) => row[name] !== undefined).map((name) => `${name}=${shown(row[name])}`);
+  const ids = ['item', 'ticket', 'agent', 'session', 'reason'].filter((name) => row[name] !== undefined).map((name) => `${name}=${shown(row[name])}`);
   return [shown(row.at), shown(row.step), shown(row.kind ?? '-'), ...ids].join(' ');
 }
 
@@ -84,12 +112,11 @@ export async function trace(argv, { say = (text) => process.stdout.write(text), 
     complain(`pilot trace: ${USAGE}\n`);
     return 2;
   }
-  const file = traceFile();
   let rows;
   try {
-    rows = [...rowsOf(`${file}.old`), ...rowsOf(file)];
+    rows = traceRows();
   } catch (err) {
-    complain(`pilot trace: cannot read ${file}: ${err.message}\n`);
+    complain(`pilot trace: cannot read ${traceFile()}: ${err.message}\n`);
     return 1;
   }
   const seen = timeline(rows, id, now);

@@ -20,6 +20,8 @@ concurrency:
 
 jobs:
   rune-deck:
+    # A draft slice PR into a feature branch runs no Rust CI (smaller-start-prompt spec 19), as gate.yml skips it.
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft || !startsWith(github.base_ref, 'feat/')
     runs-on: windows-latest
     timeout-minutes: 45
     steps:

@@ -23,6 +23,7 @@ import { postFilled } from './closing-report.mjs';
 import { closeCrewHandoffs } from './crew-settle.mjs';
 import { assertOnPilotTip, assertTested, assertVerdicts } from './lineage.mjs';
 import { openWindow, selectItems } from './read.mjs';
+import { loopDelayMax, noteToolTime } from './slow-read.mjs';
 import { laneOf, lanesOf } from './lanes.mjs';
 import { MAX_FRICTION, RunRefusal, repoKey, repoOf, sameRepo } from './runs.mjs';
 import { announceChange, fallbackFor, handOff, waitForReplies } from './server-wait.mjs';
@@ -504,6 +505,7 @@ export function callTool(name, args, deps = {}) {
         principles: args?.principles,
         friction: args?.friction,
         trailers: args?.trailers,
+        agents: args?.agents,
         report: args?.report,
         step: args?.step,
         next: args?.next,
@@ -704,6 +706,15 @@ function releaseWaits(body) {
 
 /** Every tool, including the one that parks. `signal` is the client hanging up. */
 async function runTool(name, args, signal) {
+  if (name === 'deck_read') {
+    // A slow read leaves a line in deck.log (handoff-trace spec 5); the loop's max resets per read.
+    const started = performance.now();
+    try {
+      return await callTool(name, args);
+    } finally {
+      noteToolTime(name, performance.now() - started, loopDelayMax());
+    }
+  }
   if (name !== 'deck_wait') return callTool(name, args);
 
   const timeoutMs = waitTimeout(args);
