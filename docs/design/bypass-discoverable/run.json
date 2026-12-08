@@ -9,22 +9,24 @@
   "slices": [
     {
       "slice": "S1",
-      "state": "pushed 9abb973",
+      "state": "pushed 8228bb1",
       "branch": "feat/bypass-discoverable-s1",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-bypass-discoverable-s1"
     },
     {
       "slice": "S2",
-      "state": "pushed 2cf0c68",
+      "state": "integrated 1a0088a",
       "branch": "feat/bypass-discoverable-s2",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-bypass-discoverable-s2"
     },
     {
       "slice": "S3",
-      "state": "planned",
+      "state": "pushed beed580",
       "after": [
         "S1"
-      ]
+      ],
+      "branch": "feat/bypass-discoverable-s3",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-bypass-discoverable-s3"
     },
     {
       "slice": "bypass-discoverable",
@@ -32,14 +34,22 @@
       "after": [
         "S1",
         "S2",
-        "S3"
+        "S3",
+        "S4"
       ],
       "branch": "feat/bypass-discoverable",
       "pr": 240
+    },
+    {
+      "slice": "S4",
+      "state": "planned (added: final spawn pins from four full-suite readings)",
+      "after": [
+        "S3"
+      ]
     }
   ],
-  "next": "S2 integrating; then integrate S1; then spawn S3 from the tip, S3 re-pins S2+S3 spawn deltas (S4 dropped)",
-  "updatedAt": "2026-12-08T07:33:19.044Z",
+  "next": "S1 integrating at 8228bb1; S3 implementing from S1's tip, merges feat tip after",
+  "updatedAt": "2026-12-08T08:19:05.427Z",
   "friction": [
     {
       "agent": "pilot",
@@ -129,11 +139,31 @@
       "agent": "pilot-implementer",
       "what": "spawn pin had 14/9 headroom, so any git-spawning test breaks it; a review fix cost a second set of four readings",
       "evidence": "S1 report: re-pinned 13412/11944, +81 git"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "a slice's file-only spawn re-pin misses sibling slices' tests on the feat tip; only integrate's full run shows it, so four full readings cannot be met inside a slice without 12-16 min per reading",
+      "evidence": "S1 integrate: spawns 13494 over its file-delta pin 13412; one refused integrate, ~20 min"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "context summarised before the worktree existed, one round to re-establish state",
+      "evidence": "S3 report"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "baseline spawn count of two existing hook test files needed a throwaway worktree plus npm ci, about 3 min",
+      "evidence": "S3 report, pins +39/+39"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "git worktree prune listed pilot-s3-base-probe, a detached worktree it did not make",
+      "evidence": "S3 report"
     }
   ],
   "trailers": {
     "S1": {
-      "at": "9abb973ef127af41300ab3d6686aba5ab3f69c29",
+      "at": "8228bb193e3e6142d72a84270ba89d45ba767191",
       "lines": [
         "Reviewed-by: pilot:typescript-reviewer: approve",
         "Reviewed-by: pilot:security-reviewer: approve",
@@ -145,7 +175,9 @@
         "Evidence: B6 test: `on` exits 2 without a TTY and with CLAUDECODE; `hint start` prints once, then nothing (exit 0); bypass.json sha unchanged; `hint sideways` exits 2",
         "Evidence: B7 test: real `git worktree add`: told at the main checkout, the worktree is silent, and the reverse; one marker record; a worktree's classifier row counts for the main checkout; a worktree of a repo opted in at the main checkout gets none",
         "Evidence: B8 run: in a real conhost console, scratch USERPROFILE, claude off PATH, `node bin/pilot.mjs start` twice. First start: `pilot start: pilot bypass on, typed by you in a terminal, starts this repository's pilot sessions without auto mode's checks: deny and ask rules still bind, and nothing else checks the crew's calls.`",
-        "Evidence: B8 run: Second start: no hint, only the slugs and \"claude was not found\" lines. 3 of 4 fresh-home runs matched; the first run's capture had no hint line but its marker was written. Cause not found."
+        "Evidence: B8 run: Second start: no hint, only the slugs and \"claude was not found\" lines. 3 of 4 fresh-home runs matched; the first run's capture had no hint line but its marker was written. Cause not found.",
+        "Fixes: spawn ceilings: scripts/gate.mjs re-pinned from integrate's full reading 13494 / 12022 + range 5/3 + Windows-CI 9/6 = SPAWN_CEILING 13508, GIT_CEILING 12031. My earlier file-only comment is replaced by one dated line, marked temporary until S3 takes four full-suite readings.",
+        "Fixes: `the cap holds` timeout: scripts/test/evidence-mutation.test.mjs:171 now has `{ timeout: 120_000 }`, like its sibling at line 135."
       ]
     },
     "S2": {
@@ -179,6 +211,18 @@
       "slice": "S2",
       "start": "2026-12-08T07:36:00.000Z",
       "end": "2026-12-08T07:38:30.000Z"
+    },
+    {
+      "agent": "pilot-implementer",
+      "slice": "S1",
+      "start": "2026-12-08T08:00:00.000Z",
+      "end": "2026-12-08T08:12:00.000Z"
+    },
+    {
+      "agent": "pilot-implementer",
+      "slice": "S3",
+      "start": "2026-12-08T08:20:00.000Z",
+      "end": "2026-12-08T08:37:00.000Z"
     }
   ],
   "tests": [
@@ -190,6 +234,24 @@
       "exit": 1,
       "minutes": 9.39,
       "at": "2026-12-08T07:26:01.680Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/bypass-discoverable",
+      "sha": "d7ebed7ab466cb2d72c150325f1dc194c482fdae",
+      "scope": "selected 165 of 781 test files since d7ebed7",
+      "exit": 0,
+      "minutes": 11.02,
+      "at": "2026-12-08T07:38:12.758Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/bypass-discoverable",
+      "sha": "1a0088a2cbffc1dfe0beef24868f15c20e51a961",
+      "scope": "full suite: scripts/gate.mjs changed",
+      "exit": 1,
+      "minutes": 19,
+      "at": "2026-12-08T07:57:48.728Z"
     }
   ]
 }
