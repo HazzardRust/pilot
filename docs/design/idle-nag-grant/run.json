@@ -1,0 +1,132 @@
+{
+  "slug": "idle-nag-grant",
+  "feature": "idle-nag-grant",
+  "ticket": "itm_231c0288e29a",
+  "branch": "feat/idle-nag-grant",
+  "base": "hazzardrust-pilot",
+  "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-idle-nag-grant",
+  "artefact": "docs/design/idle-nag-grant/architecture.md",
+  "slices": [
+    {
+      "slice": "S1",
+      "state": "integrated",
+      "branch": "slice/idle-nag-grant-s1 (deleted)",
+      "worktree": "removed",
+      "pr": 207
+    }
+  ],
+  "findings": [],
+  "next": "1) gate2 itm_fb0dcfab361b up 7e50db6; press: lander. 2) evidence-trailers: pin fix pushed 4567618, implementer a1d54dc872928e392 on CI; green: lander on itm_d244f5ada57d. 3) idle-nag-wait gate1 itm_cefe90b48a1b up. 4) bypass-opt-in released, NO co-pilot: S1 6fd4d62 S2 442bfcc S3 3b0153d pushed, none integrated, base red; blocking q itm_42a7ad00f675, A2 q itm_4dcb13d9cc0d; S1 B6 user-only.",
+  "updatedAt": "2026-12-05T08:15:47.230Z",
+  "friction": [
+    {
+      "agent": "architect",
+      "what": "Idle nag's grant timing is split across five files: lanes, agents, store-tickets, server-wait, server-tools",
+      "evidence": "about 8 reads to trace one rule"
+    },
+    {
+      "agent": "architect",
+      "what": "No grant history in the store, so a re-grant can't be attributed from the deck alone",
+      "evidence": "grant times only in ~/.claude/pilot/handoff-trace.jsonl, which starts 11-26; 21 earlier nags not attributable"
+    },
+    {
+      "agent": "architect",
+      "what": "PreToolUse hook blocks sed -i on tracked files",
+      "evidence": "the A1 edit had to be redone with Edit"
+    },
+    {
+      "agent": "implementer S1",
+      "what": "a postStored ticket with a plan reads as a legacy grant on a fresh store, so the first-grant fixture needs a real gate1 sign-off, refused while a red ticket is open in the repo",
+      "evidence": "stampLegacyGrants, refuseUnmerged; one rerun"
+    },
+    {
+      "agent": "implementer S1",
+      "what": "800-line bar left server-wait.mjs at 799; a one-line comment failed the gate",
+      "evidence": "facades.test.mjs, one gate rerun"
+    },
+    {
+      "agent": "implementer S1",
+      "what": "gate's one-line output names the log, not the failing test file",
+      "evidence": "extra grep"
+    },
+    {
+      "kind": "drain",
+      "what": "idle nag on a ticket granted seconds earlier and on a ticket whose gate2 is up; previous session's wait exit read; deck_status refused the row's full name where the record holds S1",
+      "size": 3000
+    },
+    {
+      "kind": "drain",
+      "what": "three tickets live across a 260k session: landing red on a spawn pin, a gate1 press, a slice integrate and a new architect, each re-derived from deck notices",
+      "size": 30000
+    },
+    {
+      "agent": "pilot-architect",
+      "what": "integrate.mjs runTests uses spawnSync, blocking the event loop, so no periodic heartbeat can run during a gate",
+      "evidence": "scripts/integrate.mjs:171"
+    },
+    {
+      "kind": "drain",
+      "what": "idle nag + stop hook fired 4 times on a ticket waiting on CI; release and re-grant to quiet it",
+      "size": 8000
+    },
+    {
+      "kind": "drain",
+      "what": "hand-off notice called the short-path grant a live co-pilot and the live architect owed",
+      "size": 6000
+    },
+    {
+      "kind": "drain",
+      "what": "broad grep of the failed CI log read in the pilot",
+      "size": 5000
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "pilot integrate has no notion of a known inherited red, so a base the user left red blocks every slice of a feature cut on it",
+      "evidence": "NOT integrated slice/bypass-opt-in-s1: glossary.test.mjs:63 119 vs 115"
+    },
+    {
+      "agent": "implementer fix",
+      "what": "kept landing worktree carries the deck-written run.json uncommitted, so a clean-tree check stops a fix brief",
+      "evidence": "one stop and resume on feat/evidence-trailers"
+    },
+    {
+      "kind": "drain",
+      "what": "hand-off notice called an unspawned co-pilot live and a live architect owed; a PR-opened note and a timer-closed question both arrived labelled a landing ended short",
+      "size": 6000
+    },
+    {
+      "kind": "drain",
+      "what": "session started near its context mark after one compaction; four tickets re-derived from deck threads",
+      "size": 30000
+    }
+  ],
+  "tests": [
+    {
+      "where": "implementer",
+      "branch": "slice/idle-nag-grant-s1",
+      "sha": "4e47ee50748f00ad87be06db4ef8e433c7e8daac",
+      "scope": "selected 88 of 747 test files since 4e47ee5; deferred: docs/design/idle-nag-grant/recount.mjs reaches no test, selection is 42825 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 0.9,
+      "at": "2026-12-05T07:13:29.993Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/idle-nag-grant-s1",
+      "sha": "4e47ee50748f00ad87be06db4ef8e433c7e8daac",
+      "scope": "selected 88 of 747 test files since 4e47ee5; deferred: docs/design/idle-nag-grant/recount.mjs reaches no test, selection is 42825 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 0.91,
+      "at": "2026-12-05T07:14:49.728Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/idle-nag-grant",
+      "sha": "ae6859da13b89e3a1382fed70731ec15ba7b4728",
+      "scope": "full suite: package.json changed",
+      "exit": 0,
+      "minutes": 11.17,
+      "at": "2026-12-05T07:28:17.804Z"
+    }
+  ]
+}

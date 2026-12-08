@@ -597,3 +597,107 @@ fn ctrl_wheel_and_ctrl_keys_drive_it() {
     assert_eq!(keyed, [1.1, 1.25, 1.1], "Ctrl+=, Ctrl++ up, Ctrl+- down");
     assert_eq!(reset, 1.0, "Ctrl+0 resets");
 }
+
+// rune-read-receipts S4: Ctrl+, and Ctrl+. press the thread head's ‹ and › (spec 8, 9).
+
+/// Three open questions on one scratch deck, as the deck lists them.
+fn three_threads() -> (support::Scratch, Vec<String>) {
+    let deck = support::Scratch::start();
+    let ids = (0..3)
+        .map(|_| support::question(&deck, "C:/work/alpha"))
+        .collect();
+    (deck, ids)
+}
+
+/// The whole window on `query`, its view the scratch deck's own, with the window's key route.
+fn deck_window(deck: &support::Scratch, query: Query) -> Runtime<State> {
+    let client = support::client_for(deck);
+    let state = State {
+        view: client.view(&query).expect("the scratch deck's view"),
+        query,
+        ..State::default()
+    };
+    let mut rt = Runtime::new(state, app::view, (1280.0, 800.0), Env::new(true, 1.0));
+    rt.on_key = app::spec().on_key;
+    rt.frame(0.0);
+    rt.frame(1.0);
+    rt
+}
+
+fn on_thread(id: &str) -> Query {
+    Query {
+        screen: "thread".into(),
+        ..at(id)
+    }
+}
+
+/// The id the open thread's nav names for `side`, "prev" or "next", as the deck's view sent it.
+fn step(rt: &Runtime<State>, side: &str) -> Option<String> {
+    rt.state.view.regions["thread"]["nav"][side]["id"]
+        .as_str()
+        .map(str::to_string)
+}
+
+/// Ctrl+`c` as Windows sends it: Ctrl held, so `cmd` too, and the key a `Command`.
+fn ctrl(rt: &mut Runtime<State>, c: char) {
+    rt.key(KeyEvent {
+        key: Key::Command(c),
+        mods: Mods {
+            cmd: true,
+            ctrl: true,
+            ..Mods::default()
+        },
+    });
+    rt.frame(0.0);
+}
+
+/// The thread with something on both sides, or on `side` only at an end.
+fn open_with(deck: &support::Scratch, ids: &[String], prev: bool, next: bool) -> Runtime<State> {
+    ids.iter()
+        .map(|id| deck_window(deck, on_thread(id)))
+        .find(|rt| step(rt, "prev").is_some() == prev && step(rt, "next").is_some() == next)
+        .expect("a thread with that nav")
+}
+
+#[test]
+fn ctrl_period_walks_forward_from_the_reply_box() {
+    let (deck, ids) = three_threads();
+    let mut rt = open_with(&deck, &ids, true, true);
+    let (here, next) = (rt.state.query.id.clone(), step(&rt, "next"));
+    focus(&mut rt, "reply-text");
+    let held = rt
+        .elements()
+        .into_iter()
+        .find(|e| e.focused)
+        .and_then(|e| e.key);
+    assert_eq!(held.as_deref(), Some("reply-text"), "the box holds focus");
+    ctrl(&mut rt, '.');
+    assert_ne!(next, here);
+    assert_eq!(rt.state.query.id, next, "Ctrl+. opens the next thread");
+    assert_eq!(rt.state.query.screen, "thread");
+}
+
+#[test]
+fn ctrl_comma_walks_back() {
+    let (deck, ids) = three_threads();
+    let mut rt = open_with(&deck, &ids, true, true);
+    let (here, prev) = (rt.state.query.id.clone(), step(&rt, "prev"));
+    ctrl(&mut rt, ',');
+    assert_ne!(prev, here);
+    assert_eq!(rt.state.query.id, prev, "Ctrl+, opens the previous thread");
+}
+
+#[test]
+fn nothing_at_an_end_or_on_home() {
+    let (deck, ids) = three_threads();
+    let mut rt = open_with(&deck, &ids, false, true);
+    let first = rt.state.query.clone();
+    ctrl(&mut rt, ',');
+    assert_eq!(rt.state.query, first, "Ctrl+, at the first thread stays");
+
+    let mut rt = deck_window(&deck, Query::default());
+    for c in [',', '.'] {
+        ctrl(&mut rt, c);
+        assert_eq!(rt.state.query, Query::default(), "Ctrl+{c} on home stays");
+    }
+}

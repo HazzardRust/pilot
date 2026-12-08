@@ -24,8 +24,9 @@ function tokens(count) {
 }
 
 /**
- * The bands slice 9's status line already uses, now the same flat marks
- * `run()` warns at (`marksFor`, scaled the same way for a small window).
+ * The bands of a context count: the same flat marks `run()` warns at
+ * (`marksFor`, scaled the same way for a small window). The subagent rows and
+ * the main status line's `ctx` segment both colour by them.
  */
 function colourFor(used, size) {
   const marks = require('../context-size-guard.js').marksFor(size);
@@ -95,6 +96,7 @@ function statusRows(payload) {
 
 module.exports = {
   MAX_STATUS_INPUT_CHARS: MAX_STATUS_INPUT_CHARS,
+  colourFor: colourFor,
   statusRows: statusRows,
   tokens: tokens,
 };

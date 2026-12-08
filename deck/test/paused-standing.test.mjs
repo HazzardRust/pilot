@@ -20,10 +20,10 @@ const ticket = (id, state, extra = {}) => ({ id, kind: 'ticket', title: id, body
 const paused = (id) => ticket(id, 'green', { paused: { question: 'itm_q1', at: '2026-10-17T10:00:00.000Z' } });
 const lanes = { coPilots: {} };
 
-test('paused is green with a question', () => {
+test('paused is any open stage with a question', () => {
   assert.equal(isPaused(paused('itm_a')), true);
   assert.equal(isPaused(ticket('itm_b', 'green')), false);
-  assert.equal(isPaused(ticket('itm_c', 'yellow', { paused: { question: 'itm_q1', at: 'x' } })), false);
+  assert.equal(isPaused(ticket('itm_c', 'red', { paused: { question: 'itm_q1', at: 'x', resume: 'red' } })), true, 'a red stash (stuck-stash L1)');
   assert.equal(isPaused({ ...paused('itm_a'), resolvedAt: '2026-10-17T11:00:00.000Z' }), false);
 });
 

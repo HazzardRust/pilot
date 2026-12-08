@@ -8,13 +8,14 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { frontmatterOf } from './lib/area-file.mjs';
+import { pilotProse } from './lib/pilot-prose.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const CO_PILOT = path.join(ROOT, 'agents', 'pilot-co-pilot.md');
 
 const read = (file) => fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n');
 const field = (source, name) => frontmatterOf(source).match(new RegExp(`^${name}: (.*)$`, 'm'))?.[1] ?? '';
-const pilot = () => read(path.join(ROOT, 'agents', 'pilot.md'));
+const pilot = () => pilotProse();
 
 /** A level-2 section of agents/pilot.md (or `source`), up to the next level-1 or level-2 heading, on one line. */
 function section(heading, source = pilot()) {

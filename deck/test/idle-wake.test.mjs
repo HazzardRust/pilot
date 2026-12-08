@@ -57,7 +57,7 @@ test('one line per idle episode', (t) => {
   assert.equal(line?.text, idleText(ticket.id));
   assert.equal(line.author, 'deck');
   assert.ok(Number.isInteger(line.seq), 'a seq, so a parked pilot wait wakes on it');
-  assert.equal(stored(ticket.id).idleNoted, START, 'stamped with the crew moment it noted');
+  assert.equal(stored(ticket.id).idleNoted, START + 20 * MIN, "stamped with the nag's own time");
 
   t.mock.timers.tick(40 * MIN);
   assert.equal(idleLines(ticket.id).length, 1, 'still one at 60 min with no new heartbeat');

@@ -45,8 +45,8 @@ import { RUN_BASE } from '../deck/runs.mjs';
 import { privateDir } from '../hooks/lib/atomic-write.js';
 import { deleteMerged } from './branches.mjs';
 import { keptLine, removeTree, worktrees } from './worktree-remove.mjs';
-import { behavioursOf } from './check-slices.mjs';
 import { checkLine, checksAt } from './checks.mjs';
+import { holdCrew } from './crew-hold.mjs';
 import { fixClaim, proveAtTip, proveOnMerge } from './fix-proof.mjs';
 import { takeSlot } from './gate-slots.mjs';
 import { gitView, holdsIn, tipOf } from './git-view.mjs';
@@ -58,10 +58,9 @@ import { CARGO_DEFERRED, scopeOf } from './select-tests.mjs';
 import { headOf, ledgerHome, RECORDS, recordRun, reusableRun, worktreeTree } from './test-ledger.mjs';
 import { holderFrom, runRecord } from './worktrees.mjs';
 
-/** One trailer line: a key of letters and hyphens, a colon, a space, a value on the same line. */
-export const TRAILER = /^[A-Za-z][A-Za-z-]*: \S.*$/;
+import { MAX_SLICE_TRAILERS, TRAILER, assertEvidence, assertSecurityVerdict, trailerRefusal } from './trailers.mjs';
 
-export { git };
+export { git, TRAILER };
 
 // A command string, not a file and arguments: `npm` is `npm.cmd` on Windows and needs a shell.
 export const installWithNpm = (cwd) => execSync('npm ci', { cwd, stdio: 'ignore', windowsHide: true });
@@ -85,51 +84,40 @@ function subjectOf(cwd, head, slice) {
   return sliceSubject(found.slug, row);
 }
 
-const SECURITY = 'pilot:security-reviewer';
-
 /**
  * `slice`'s file, `docs/design/<slug>/slices/S<n>.md` from its run record row, as `{ n, text }`;
  * null with no record, row or slice file. Every check that reads the slice file reads it here.
  */
 function sliceFileOf(cwd, head, slice) {
   const found = recordIn(cwd, head);
-  const n = /^S\d+\w*/.exec(found?.record.slices?.find((r) => r.branch === slice)?.slice ?? '')?.[0];
+  const n = sliceKey(found, slice);
   const file = n && path.join(cwd, 'docs', 'design', found.slug, 'slices', `${n}.md`);
   if (!file || !fs.existsSync(file)) return null;
   return { n, text: fs.readFileSync(file, 'utf8') };
 }
 
-/**
- * Throws when the slice file has a `Reviewers:` line naming `pilot:security-reviewer` and no
- * trailer is that reviewer's `Reviewed-by:`, or its verdict starts `block`: no security verdict,
- * no integration. No slice file: no check.
- */
-function assertSecurityVerdict(sliceFile, trailers) {
-  if (!sliceFile) return;
-  const { n, text } = sliceFile;
-  if (!/^Reviewers:.*\bpilot:security-reviewer\b/m.test(text)) return;
-  const prefix = `Reviewed-by: ${SECURITY}: `;
-  const verdicts = trailers.map(String).filter((line) => line.startsWith(prefix)).map((line) => line.slice(prefix.length));
-  if (!verdicts.length) throw new Error(`${n} names ${SECURITY} and no --trailer "${prefix}<verdict>"`);
-  if (verdicts.some((v) => /^block/i.test(v))) throw new Error(`${n}: ${SECURITY}'s verdict is block`);
-}
+/** `S<n>` of the run record row (`recordIn`'s `found`) whose `branch` is `slice`, or undefined. */
+const sliceKey = (found, slice) => /^S\d+\w*/.exec(found?.record.slices?.find((r) => r.branch === slice)?.slice ?? '')?.[0];
 
 /**
- * Throws naming the first behaviour of the slice file's `## Behaviours` (`behavioursOf`) that no
- * trailer `Evidence: B<k> <kind>: <what was seen>` covers, by number alone: the implementer may
- * raise or swap a kind (spec-first spec 2, 8). Each behaviour is checked by its own number, never
- * by a count. An old `## Tests` slice file has no behaviours and needs no evidence (L5); no slice
- * file: no check.
+ * The slice's recorded lines, `trailers[S<n>]` of its run record row (evidence-trailers spec 2; L3,
+ * A2): `{ key, at, lines }`, or null with no record, row or entry. The record is a file anyone can
+ * edit, so each line is held to the deck's own rule (`trailerRefusal`) and `at` to a SHA; off them
+ * throws, naming the field.
  */
-function assertEvidence(sliceFile, trailers) {
-  if (!sliceFile) return;
-  const evidenced = new Set();
-  for (const line of trailers.map(String)) {
-    const match = /^Evidence: B(\d+) \w+: \S/.exec(line);
-    if (match) evidenced.add(Number(match[1]));
-  }
-  const missing = behavioursOf(sliceFile.text).find(({ n }) => !evidenced.has(n));
-  if (missing) throw new Error(`${sliceFile.n}: B${missing.n} has no --trailer "Evidence: B${missing.n} ${missing.kind}: <what was seen>"`);
+function recordedOf(cwd, head, slice) {
+  const found = recordIn(cwd, head);
+  const n = sliceKey(found, slice);
+  const entry = n && found.record.trailers?.[n];
+  if (!entry) return null;
+  const key = `trailers.${n}`;
+  if (typeof entry.at !== 'string' || !/^[0-9a-f]{7,40}$/i.test(entry.at)) throw new Error(`${key}.at is not a commit SHA, 7 to 40 hex characters`);
+  if (!Array.isArray(entry.lines) || entry.lines.length > MAX_SLICE_TRAILERS) throw new Error(`${key}.lines is not a list of at most ${MAX_SLICE_TRAILERS} trailer lines`);
+  entry.lines.forEach((line, i) => {
+    const why = trailerRefusal(line);
+    if (why !== null) throw new Error(`${key}.lines[${i}] ${why}`);
+  });
+  return { key, at: entry.at.toLowerCase(), lines: entry.lines };
 }
 
 /** The run record in `cwd` of `head`, a `feat/<slug>`: `{ slug, record }`, or null with no record there or another head. */
@@ -166,9 +154,9 @@ function countsOf(output) {
  * `where`, `branch` (default the checked-out one), `since`, the `command` that ran, `cargo` `skipped` when
  * the gate printed `CARGO_DEFERRED` (else null), and the tree taken before it started; a
  * throw before the exit writes none. Inside the suite (`PILOT_GATE_HOME_STORE` set) no row is
- * written unless `home` is passed (L8). `minutes` is the run's wall time.
+ * written unless `home` is passed (L8). `minutes` is the run's wall time. The slot and the run hold the crew seen (`hold`, idle-nag-wait A1).
  */
-export function runTests(cwd, test, { label = 'tests', where = 'tests', branch, since = null, home, tree, slots = {}, slot: inSlot = true } = {}) {
+export function runTests(cwd, test, { label = 'tests', where = 'tests', branch, since = null, home, tree, slots = {}, slot: inSlot = true, hold = holdCrew } = {}) {
   const ledger = ledgerHome(home);
   home ??= os.homedir();
   // The tree, sha and branch the run starts on, read before it can move them; `tree` is a caller's that just read it.
@@ -188,11 +176,13 @@ export function runTests(cwd, test, { label = 'tests', where = 'tests', branch, 
   let run;
   let slot;
   const started = Date.now();
+  const release = hold(cwd);
   try {
     if (inSlot) slot = takeSlot({ cwd, env: process.env, ...slots });
     const env = slot ? { ...process.env, PILOT_GATE_SLOT: String(slot.slot) } : process.env;
     run = spawnSync(test, { cwd, shell: true, env, stdio: ['pipe', fd, fd], windowsHide: true });
   } finally {
+    release();
     slot?.release();
     fs.closeSync(fd);
   }
@@ -420,7 +410,8 @@ export function landedOnPilot(cwd, head, ref, git = gitView(cwd)) {
  * Integrate one slice branch, or with none take the base alone. `test` is the shell
  * command, run as given (default the repository's own since the tip before the merge, `runChosen`, unless
  * a ledger row under `home` proves the merge's tree green, `provenRun`), `push` false keeps origin untouched, `trailers` are
- * `Key: value` lines for every commit made. `install`, `host` and `holder` are the calls
+ * `Key: value` lines for every commit made; with none, a slice takes its recorded lines (`recordedOf`),
+ * refused unless the slice tip is still their `at` (evidence-trailers spec 2, 3). `install`, `host` and `holder` are the calls
  * out to other tools, replaceable for a test. Answers `{ ok, line, failing }`, plus `code` 2 when it was refused for want of a test command.
  */
 export function integrate(branch, options = {}) {
@@ -428,7 +419,7 @@ export function integrate(branch, options = {}) {
     cwd = process.cwd(),
     test,
     push = true,
-    trailers = [],
+    trailers: argv = [],
     host, // the **Host**, null at none; unset, `hostFor(cwd)` when the prune asks
     install = installWithNpm,
     holder = holderFrom(processTable), // a slice tree a live process holds is kept (L4)
@@ -442,7 +433,7 @@ export function integrate(branch, options = {}) {
     return { ok: false, line: `${not}: ${NO_TEST}`, failing: [], code: 2 };
   }
   // Each trailer is one `Key: value` line (`.` matches no CR or LF), so no value forges a second, such as a Reviewed-by.
-  const forged = trailers.map(String).find((line) => !TRAILER.test(line));
+  const forged = argv.map(String).find((line) => !TRAILER.test(line));
   if (forged !== undefined) {
     return { ok: false, line: `${not}: trailer ${forged.split(/[:\r\n]/)[0]} is not one "Key: value" line; nothing merged or pushed`, failing: [] };
   }
@@ -453,6 +444,9 @@ export function integrate(branch, options = {}) {
   let head;
   let subject;
   let pilot;
+  // The lines every commit carries: argv's, or with none given the slice's recorded lines (A3: argv wins whole).
+  let trailers = argv;
+  let recorded = null;
   try {
     head = view(['symbolic-ref', '--short', 'HEAD']);
     pilot = pilotBranch(view);
@@ -462,6 +456,8 @@ export function integrate(branch, options = {}) {
     // The merge's subject, from the run record before any merge: a slice it does not name is refused here.
     if (slice) subject = subjectOf(cwd, head, slice);
     if (slice) {
+      if (!argv.length) recorded = recordedOf(cwd, head, slice);
+      if (recorded) trailers = recorded.lines;
       const sliceFile = sliceFileOf(cwd, head, slice);
       assertSecurityVerdict(sliceFile, trailers);
       assertEvidence(sliceFile, trailers);
@@ -488,6 +484,12 @@ export function integrate(branch, options = {}) {
     taken = `${name}@${shortOf(view, name === pilot ? runRef(runs, pilot) : base.ref)}`;
     // Only a run based on pilot can have landed on it: a chained run's base N has not (L5).
     landed = name === pilot && landedOnPilot(cwd, head, base.ref, view);
+    // Recorded lines are bound to the tip they were reported at (A2): a tip moved since needs a re-send.
+    if (recorded) {
+      const tip = view(['rev-parse', `${shortRef(runRef(runs, slice))}^{commit}`]);
+      if (!tip.startsWith(recorded.at)) throw new Error(`${slice} tip ${tip.slice(0, 7)} is not the recorded at ${recorded.at.slice(0, 7)}; re-send ${recorded.key}`);
+      recorded.tip = tip; // merged by SHA, so a push between this check and the merge cannot slip past it
+    }
   } catch (err) {
     return { ok: false, line: `${not}: ${firstLine(err)}; nothing merged or pushed`, failing: [] };
   }
@@ -552,7 +554,7 @@ export function integrate(branch, options = {}) {
 
   if (slice) {
     try {
-      view(['merge', '--no-ff', '--no-commit', shortRef(runRef(runs, slice))]);
+      view(['merge', '--no-ff', '--no-commit', recorded?.tip ?? shortRef(runRef(runs, slice))]);
     } catch (err) {
       // A conflict leaves a merge to undo; a branch that does not exist leaves none.
       return fail(`${not}: the merge stopped (${firstLine(err)})`);

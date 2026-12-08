@@ -19,8 +19,9 @@ import { markIdleHandoff, sessionPid } from '../run-claim.mjs';
 import { look, main } from '../run-look.mjs';
 import { isAuthorized } from '../server-wait.mjs';
 import { listeningRepo } from '../wait.mjs';
-import { ensureSecret, readSecret } from '../../hooks/lib/deck-secret.js';
-import { traceFile } from '../../hooks/lib/wrapper-log.js';
+import { bearer, ensureSecret, readSecret } from '../../hooks/lib/deck-secret.js';
+import { step, traceFile } from '../../hooks/lib/wrapper-log.js';
+import { failedReason, timeline, traceRows } from '../trace.mjs';
 
 const OURS = path.join(os.tmpdir(), 'pilot-look-repo');
 const PID = 4242;
@@ -61,7 +62,7 @@ function stampPosted(claims, id, pid = PID) {
  * A guarded deck holding `items`, answering as the daemon does: `deck_read` and `deck_reply` on `/api/tool`, the
  * directory's co-pilot on `GET /api/record`, and `POST /api/started`. Every request is kept, in order, in `calls`.
  */
-async function deckHolding(t, items, { coPilot = null, released = false, recordStatus = 200 } = {}) {
+async function deckHolding(t, items, { coPilot = null, released = false, recordStatus = 200, late = null } = {}) {
   const calls = [];
   const send = (response, body) => {
     response.writeHead(200, { 'content-type': 'application/json' });
@@ -96,10 +97,28 @@ async function deckHolding(t, items, { coPilot = null, released = false, recordS
       return response.end();
     });
   });
+  if (late) {
+    // A deck still starting: its port refuses until `late.afterMs`, then this deck answers on it.
+    process.env.PILOT_DECK_PORT = String(late.port);
+    const timer = setTimeout(() => server.listen(late.port, '127.0.0.1'), late.afterMs);
+    t.after(() => new Promise((resolve) => { clearTimeout(timer); server.closeAllConnections(); server.close(() => resolve()); }));
+    return calls;
+  }
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
   t.after(() => new Promise((resolve) => { server.closeAllConnections(); server.close(resolve); }));
   process.env.PILOT_DECK_PORT = String(server.address().port);
   return calls;
+}
+
+/** A port nothing listens on: one the system handed out, closed again. */
+function deadPort() {
+  return new Promise((resolve) => {
+    const probe = http.createServer();
+    probe.listen(0, '127.0.0.1', () => {
+      const { port } = probe.address();
+      probe.close(() => resolve(port));
+    });
+  });
 }
 
 /** The lines this test's home holds in `wrapper.log`. */
@@ -229,6 +248,39 @@ test('a start with no co-pilot to release, or no deck, still reports in', async 
   process.env.PILOT_DECK_PORT = '1'; // nothing listens there
   assert.deepEqual(await look('start', { repo: OURS }, session), { act: 'none', why: 'reported in' });
   assert.ok(fs.existsSync(path.join(claims, `mod-${PID}.stamp`)), 'the stamp is written first, whatever the deck says');
+});
+
+// session-start-deck-wait S1: the start races the deck's own start, so a refused release waits for it (spec 2, 5).
+test("the look's start waits for a deck that comes up 2 s in, and releases once", async (t) => {
+  const claims = scratchHome(t);
+  const calls = await deckHolding(t, [], { released: true, late: { port: await deadPort(), afterMs: 2000 } });
+
+  const outcome = await look('start', { repo: OURS }, session);
+
+  assert.deepEqual(outcome, { act: 'none', why: 'released' });
+  assert.equal(calls.filter((call) => call.route === '/api/started').length, 1, 'one release received');
+  const lines = logLines(claims);
+  assert.ok(!lines.some((line) => line.includes('mod: could not release')), lines.join('\n'));
+  const waited = lines.filter((line) => / mod: deck answered after \d+ ms$/.test(line));
+  assert.equal(waited.length, 1, lines.join('\n'));
+  const ms = Number(waited[0].match(/after (\d+) ms$/)[1]);
+  assert.ok(ms >= 1900 && ms < 3000, `answered after ${ms} ms`);
+});
+
+// session-start-deck-wait S1 (spec 3): no deck at all fails once, with today's line, after the bound.
+test('a start with no deck reports in after the bound, with one failure line', async (t) => {
+  const claims = scratchHome(t);
+  process.env.PILOT_DECK_PORT = String(await deadPort());
+
+  const began = performance.now();
+  const outcome = await look('start', { repo: OURS }, session);
+  const took = performance.now() - began;
+
+  assert.deepEqual(outcome, { act: 'none', why: 'reported in' });
+  assert.ok(took >= 3000 && took < 4000, `took ${Math.round(took)} ms`);
+  const lines = logLines(claims);
+  assert.equal(lines.filter((line) => line.endsWith(' mod: could not release the co-pilot at start (ECONNREFUSED)')).length, 1, lines.join('\n'));
+  assert.ok(!lines.some((line) => line.includes('deck answered after')), lines.join('\n'));
 });
 
 // handoff-no-wait S1 (L2): the clear keeps the crew, so a live co-pilot never holds it.
@@ -588,6 +640,156 @@ test('the failed op takes only its literals', async (t) => {
       assert.equal(failedLines().at(-1), `mod: look failed ${op} (${why})`);
     }
   }
+});
+
+// --- handoff-trace S2: the look records why it held a hand-off and how long its read took -----------------
+
+/** This home's `held` trace rows, as `pilot trace` reads them. */
+const heldRows = () => traceRows().filter((row) => row.step === 'held').map(({ step: name, kind, item, reason }) => ({ step: name, kind, item, reason }));
+
+/** A loopback port just let go, so a connect to it is refused (fetch itself blocks port 1 before any socket). */
+async function closedPort() {
+  const server = http.createServer();
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const { port } = server.address();
+  await new Promise((resolve) => server.close(resolve));
+  return port;
+}
+
+/** This home's `mod: deck read` lines, the timestamp dropped. */
+const readLines = (claims) => logLines(claims).filter((line) => line.includes('mod: deck read ')).map((line) => line.slice(line.indexOf(' ') + 1));
+
+test('a timed-out turn read is held with its reason', async (t) => {
+  const cases = [
+    // fetch's own abort, against a deck that holds the read
+    ['deck timeout', async (st) => {
+      await deckSlow(st, [], 5000);
+      const url = `http://127.0.0.1:${process.env.PILOT_DECK_PORT}/api/tool`;
+      return () => fetch(url, { method: 'POST', headers: bearer(), signal: AbortSignal.timeout(50) });
+    }],
+    // the real default read against a port nothing listens on
+    ['deck refused', async () => { process.env.PILOT_DECK_PORT = String(await closedPort()); return undefined; }],
+    ['deck error', async () => async () => { throw new Error('the deck answered deck_read with 500'); }],
+  ];
+  for (const [reason, arrange] of cases) {
+    await t.test(reason, async (st) => {
+      const claims = scratchHome(st);
+      const ours = handoffItem();
+      stampPosted(claims, ours.id);
+      const read = await arrange(st);
+
+      const outcome = await look('turn', { repo: OURS }, read ? { ...session, read } : session);
+
+      assert.equal(outcome.act, 'none');
+      assert.deepEqual(heldRows(), [{ step: 'held', kind: 'handoff', item: ours.id, reason }]);
+      assert.deepEqual(readLines(claims).filter((line) => line.includes('answered in')), [], 'no answered line for a read that failed');
+    });
+  }
+});
+
+test("a held row leaves the trace's tail where it was, and is the reason a failed press records", async (t) => {
+  const claims = scratchHome(t);
+  const ours = handoffItem();
+  stampPosted(claims, ours.id);
+  step({ step: 'posted', kind: 'handoff', item: ours.id }); // the real writer, as `pilot handoff` writes it
+  step({ step: 'handed', kind: 'handoff', item: ours.id });
+
+  await look('turn', { repo: OURS }, { ...session, read: async () => { throw Object.assign(new Error('timed out'), { name: 'TimeoutError' }); } });
+
+  assert.match(timeline(traceRows(), ours.id, Date.now()).tail, /^waiting: cleared, /);
+  assert.equal(failedReason(traceRows(), ours.id), 'deck timeout');
+});
+
+test('every decline names its code', async (t) => {
+  const reasons = [
+    ['cooldown', async (claims, ours, deps) => {
+      const first = handoffItem();
+      stampPosted(claims, first.id);
+      assert.equal((await look('turn', { repo: OURS }, deps([first]))).act, 'clear');
+      stampPosted(claims, ours.id);
+      return deps([ours]);
+    }],
+    ['closed', async (claims, ours, deps) => deps([{ ...ours, resolvedAt: new Date().toISOString() }])],
+    ['superseded', async (claims, ours, deps) => deps([ours, handoffItem()])],
+    ['picked up', async (claims, ours, deps) => { fs.writeFileSync(path.join(claims, `handoff-${ours.id}.claim`), ''); return deps([ours]); }],
+    ['claimed', async (claims, ours, deps) => { fs.writeFileSync(path.join(claims, `clear-typed-${ours.id}.claim`), ''); return deps([ours]); }],
+    ['look threw', async (claims, ours, deps) => deps(null)], // a read answering null fails outside the read
+  ];
+  for (const [reason, arrange] of reasons) {
+    await t.test(reason, async (st) => {
+      const claims = scratchHome(st);
+      const ours = handoffItem();
+      stampPosted(claims, ours.id);
+      const deps = (items) => ({ ...session, read: async () => items });
+
+      const outcome = await look('turn', { repo: OURS }, await arrange(claims, ours, deps));
+
+      assert.equal(outcome.act, 'none');
+      assert.deepEqual(heldRows(), [{ step: 'held', kind: 'handoff', item: ours.id, reason }]);
+    });
+  }
+  await t.test('a session that posted nothing', async (st) => {
+    const claims = scratchHome(st);
+    const foreign = handoffItem();
+    stampPosted(claims, foreign.id, PID + 1); // a fresh foreign stamp, so the decline is logged
+    const fresh = new Date(Date.now() - MINUTE);
+    fs.utimesSync(path.join(claims, `posted-${PID + 1}.stamp`), fresh, fresh);
+    assert.equal((await look('turn', { repo: OURS }, { ...session, read: async () => [foreign] })).act, 'none');
+    assert.equal(noClears(claims).length, 1);
+    assert.deepEqual(heldRows(), [], 'no held row');
+  });
+});
+
+test('a slow but answered read is timed', async (t) => {
+  const claims = scratchHome(t);
+  const ours = handoffItem();
+  stampPosted(claims, ours.id);
+  const ticks = [1000, 1300.2]; // the read answered 300.2 ms after it was asked
+
+  const outcome = await look('turn', { repo: OURS }, { ...session, clock: () => ticks.shift(), read: async () => [handoffItem(), ours] });
+
+  assert.deepEqual(outcome, { act: 'clear', id: ours.id });
+  assert.deepEqual(readLines(claims), ['mod: deck read turn answered in 301 ms (2 items)']);
+});
+
+test('a failed cleared read is said', async (t) => {
+  const claims = scratchHome(t);
+  const ours = handoffItem();
+  stampPosted(claims, ours.id);
+  fs.writeFileSync(path.join(claims, `handoff-${ours.id}.claim`), ''); // the lane has marked it
+  process.env.PILOT_DECK_PORT = String(await closedPort()); // the real default read, refused
+
+  const outcome = await look('cleared', { repo: OURS, id: ours.id }, { ...session, settleMs: 0 });
+
+  assert.deepEqual(outcome, { act: 'submit', id: ours.id, prompt: 'Pick up the hand-off on the deck.' });
+  const lines = readLines(claims);
+  assert.equal(lines.length, 1, lines.join('\n'));
+  assert.match(lines[0], /^mod: deck read cleared: the deck did not answer: ECONNREFUSED after \d+ ms$/);
+});
+
+test('an answered cleared read is timed', async (t) => {
+  const claims = scratchHome(t);
+  const ours = handoffItem();
+  stampPosted(claims, ours.id);
+  fs.writeFileSync(path.join(claims, `handoff-${ours.id}.claim`), '');
+  const ticks = [50, 62.5];
+
+  await look('cleared', { repo: OURS, id: ours.id }, { ...session, settleMs: 0, clock: () => ticks.shift(), read: async () => [ours] });
+
+  assert.deepEqual(readLines(claims), ['mod: deck read cleared answered in 13 ms (1 items)']);
+});
+
+test('a let-go is idle', async (t) => {
+  const claims = scratchHome(t);
+  const ours = handoffItem();
+  stampPosted(claims, ours.id);
+  markIdleHandoff(ours.id);
+
+  await look('cleared', { repo: OURS, id: ours.id }, { ...session, settleMs: 0, read: async () => [ours] });
+
+  const letgo = traceRows().filter((row) => row.step === 'letgo');
+  assert.deepEqual(letgo.map(({ item, reason }) => ({ item, reason })), [{ item: ours.id, reason: 'idle' }]);
+  assert.deepEqual(readLines(claims), [], 'a let-go reads nothing, so times nothing');
 });
 
 test('the session pid is CLAUDE_PID, else the parent', () => {

@@ -32,6 +32,7 @@ import { deckUrl } from './tools.mjs';
 import { listeningRepo } from './wait.mjs';
 import { privateDir } from '../hooks/lib/atomic-write.js';
 import { bearer } from '../hooks/lib/deck-secret.js';
+import { whileRefused } from '../hooks/lib/deck-wait.js';
 import { log, step } from '../hooks/lib/wrapper-log.js';
 
 const OPS = ['start', 'turn', 'cleared', 'unstarted', 'wake', 'failed'];
@@ -212,10 +213,38 @@ function stampCleared(repo, now) {
   }
 }
 
-/** A `turn` that answers none, said in one line (handoff-mod-reasons spec 1). */
-function noClear(pid, why) {
+/**
+ * A `turn` that answers none, said in one line (handoff-mod-reasons spec 1), and, for a hand-off this session
+ * posted, one `held` trace row keyed by it with the code (handoff-trace L3).
+ */
+function noClear(pid, why, held) {
   log(`mod: no clear ${pid} (${why})`);
+  if (held?.item) step({ step: 'held', kind: HANDOFF_KIND, item: held.item, reason: held.reason });
   return none(why);
+}
+
+/**
+ * What a failed read says: a system code where there is one (ECONNREFUSED), else the error's name (TimeoutError,
+ * whose DOMException `code` is a legacy number); a plain Error says its message.
+ */
+function failureOf(cause) {
+  const code = cause?.cause?.code ?? cause?.code;
+  return typeof code === 'string' ? code : cause?.name && cause.name !== 'Error' ? cause.name : cause?.message ?? cause;
+}
+
+/** The held code for a failed read: the abort's name, the refused socket, or anything else. */
+const heldFor = (what) => (what === 'TimeoutError' ? 'deck timeout' : what === 'ECONNREFUSED' ? 'deck refused' : 'deck error');
+
+/** One one-shot read, timed on the monotonic clock and its answer logged with the item count (handoff-trace L4). */
+async function timedRead(op, read, clock) {
+  const started = clock(); // monotonic, like the abort's timer: the wall clock can read the same wait a ms short
+  try {
+    const items = await read();
+    log(`mod: deck read ${op} answered in ${Math.ceil(clock() - started)} ms (${Array.isArray(items) ? items.length : 0} items)`);
+    return { items };
+  } catch (cause) {
+    return { what: String(failureOf(cause)), ms: Math.ceil(clock() - started) };
+  }
 }
 
 /**
@@ -245,23 +274,15 @@ async function turn(repo, pid, { read, now, clock }) {
     if (!other) return none('this session posted no hand-off');
     return noClear(pid, `this session posted no hand-off; session ${other.pid} posted one ${Math.round((at - other.mtimeMs) / 60_000)} min ago`);
   }
-  if (at - clearedAt(repo) < CLEAR_COOLDOWN_MS) return noClear(pid, 'cleared less than 5 minutes ago'); // asked before the deck
-  const readStarted = clock(); // monotonic, like the abort's timer: the wall clock can read the same wait a ms short
-  let items;
-  try {
-    items = await read();
-  } catch (cause) {
-    // A system code where there is one (ECONNREFUSED), else the error's name (TimeoutError, whose DOMException `code`
-    // is a legacy number); a plain Error says its message.
-    const code = cause?.cause?.code ?? cause?.code;
-    const what = typeof code === 'string' ? code : cause?.name && cause.name !== 'Error' ? cause.name : cause?.message ?? cause;
-    return noClear(pid, `the deck did not answer: ${what} after ${Math.ceil(clock() - readStarted)} ms`);
-  }
+  const held = (reason) => ({ item: posted, reason });
+  if (at - clearedAt(repo) < CLEAR_COOLDOWN_MS) return noClear(pid, 'cleared less than 5 minutes ago', held('cooldown')); // asked before the deck
+  const { items, what, ms } = await timedRead('turn', read, clock);
+  if (what !== undefined) return noClear(pid, `the deck did not answer: ${what} after ${ms} ms`, held(heldFor(what)));
   const handoff = pickup(items, repo);
-  if (!handoff) return noClear(pid, `${posted} was closed before the turn ended`);
-  if (handoff.id !== posted) return noClear(pid, `${posted} is superseded`); // the newer id is deck text, never echoed
-  if (laneMarked(handoff.id)) return noClear(pid, `${handoff.id} is already picked up`);
-  if (!takeClaim(claimNameFor(handoff.id))) return noClear(pid, `${handoff.id} is already cleared`);
+  if (!handoff) return noClear(pid, `${posted} was closed before the turn ended`, held('closed'));
+  if (handoff.id !== posted) return noClear(pid, `${posted} is superseded`, held('superseded')); // the newer id is deck text, never echoed
+  if (laneMarked(handoff.id)) return noClear(pid, `${handoff.id} is already picked up`, held('picked up'));
+  if (!takeClaim(claimNameFor(handoff.id))) return noClear(pid, `${handoff.id} is already cleared`, held('claimed'));
   stampCleared(repo, at);
   return { act: 'clear', id: handoff.id };
 }
@@ -294,12 +315,12 @@ async function markedWithin(id, settleMs) {
   return true;
 }
 
-async function cleared(repo, pid, id, read, settleMs) {
+async function cleared(repo, pid, id, read, settleMs, clock) {
   // An idle hand-off lets the session go (idle-listen L1, L4): the lane leaves it unmarked, and the posted
   // stamp stays so the wake knows this session posted it.
   if (isIdleHandoff(id)) {
     log(`mod: let go ${id}`);
-    step({ step: 'letgo', kind: HANDOFF_KIND, item: id });
+    step({ step: 'letgo', kind: HANDOFF_KIND, item: id, reason: 'idle' }); // by design, never a failure (handoff-trace A4)
     return { act: 'letgo', id };
   }
   if (postedBy(pid) === id) fs.rmSync(postedFile(pid), { force: true });
@@ -307,12 +328,9 @@ async function cleared(repo, pid, id, read, settleMs) {
   if (!(await markedWithin(id, settleMs))) return unstarted(repo, id, 'no marker', read, { both: true });
   log(`mod: cleared ${id}`);
   step({ step: 'cleared', kind: HANDOFF_KIND, item: id });
-  let items = [];
-  try {
-    items = await read(); // for a queued lander; a deck that does not answer names none
-  } catch {
-    items = [];
-  }
+  // For a queued lander; a deck that does not answer names none, and is said.
+  const { items = [], what, ms } = await timedRead('cleared', read, clock);
+  if (what !== undefined) log(`mod: deck read cleared: the deck did not answer: ${what} after ${ms} ms`);
   log(`mod: submitted ${id}`);
   step({ step: 'submitted', kind: HANDOFF_KIND, item: id });
   return { act: 'submit', id, prompt: firstPrompt(items, repo) };
@@ -385,12 +403,15 @@ async function start(repo, pid) {
     return none(`could not report in (${err?.message ?? err})`);
   }
   try {
-    const response = await deckFetch('/api/started', {
+    // The start races the deck's own start: a refused release sent nothing, so it waits for the deck, up to 3 s
+    // (session-start-deck-wait). Each attempt carries its own deadline.
+    const { value: response, waitedMs } = await whileRefused(() => deckFetch('/api/started', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ repo }),
       signal: deadline(),
-    });
+    }));
+    if (waitedMs > 0) log(`mod: deck answered after ${waitedMs} ms`);
     if (!response.ok) {
       await response.body?.cancel();
       throw new Error(`the deck answered /api/started with ${response.status}`);
@@ -415,11 +436,11 @@ export async function look(op, args = {}, deps = {}) {
   if (op === 'turn') {
     // The read's own failure is already logged inside `turn`; a throw that gets here is from anywhere else in it.
     return turn(repo, pid, { read: deps.read ?? (() => openItems({ timeoutMs: TURN_READ_TIMEOUT_MS })), now, clock }).catch((cause) =>
-      noClear(pid, `the look threw: ${cause?.name ?? 'Error'}: ${String(cause?.message ?? cause).replace(/\s*\n\s*/g, ' ')}`));
+      noClear(pid, `the look threw: ${cause?.name ?? 'Error'}: ${String(cause?.message ?? cause).replace(/\s*\n\s*/g, ' ')}`, { item: postedBy(pid), reason: 'look threw' }));
   }
   if (op === 'failed') return failed(args.op, args.why);
   if (!ITEM_ID.test(args.id ?? '')) return none(`${op} needs an item id`);
-  if (op === 'cleared') return cleared(repo, pid, args.id, read, settleMs);
+  if (op === 'cleared') return cleared(repo, pid, args.id, read, settleMs, clock);
   if (op === 'unstarted' && UNSTARTED_WHY.includes(args.why)) return unstarted(repo, args.id, args.why, read);
   if (op === 'wake') return wake(repo, pid, args.id, args.typed === true, { read, wakes });
   return none(`${op} is not a look`);
