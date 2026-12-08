@@ -423,8 +423,7 @@ export function addPilotMessage(id, text, author, to, promise) {
       const inFlight = heldOnPass(item, writerKind(author));
       for (const reply of inFlight) {
         reply.seq = deck.seq = seqOf(deck) + 1;
-        delete reply.deliveredAt;
-        delete reply.deliveredTo;
+        delete reply.deliveredAt; delete reply.deliveredTo; // unhanded: the new owner's untaken wait takes it (Q4)
       }
       if (inFlight.length) message.carries = inFlight.map((reply) => reply.seq);
     }

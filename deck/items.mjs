@@ -174,7 +174,6 @@ const VERDICT_PROMPT = {
 };
 
 const PROMPTS = {
-  [KIND_STEPS]: { label: 'Your question', placeholder: 'Stuck on a step? Ask here; a read-only helper answers on this thread.', rows: 3 },
   [KIND_QUESTION]: ANSWER_PROMPT,
   [KIND_SIGNOFF]: VERDICT_PROMPT,
   [KIND_GATE1]: VERDICT_PROMPT,
