@@ -77,6 +77,9 @@ test('the page offers a box beside Done', (t) => {
   assert.equal(html.match(/action="\/close"/g)?.length, 1, 'one close form: Done');
   assert.ok(html.indexOf('action="/reply"') < html.indexOf('action="/close"'), 'the box above Done');
   assert.equal(/form="close-/.test(html), false, 'no Close beside Reply');
+  const placeholder = html.match(/<textarea[^>]*placeholder="([^"]*)"/)?.[1] ?? '';
+  assert.match(placeholder, /step/i, 'the box asks about a step');
+  assert.doesNotMatch(placeholder, /pilot/i, 'the explorer answers it, not the pilot');
 });
 
 test('unhanded, it reaches the pilot in 30 s', (t) => {
