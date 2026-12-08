@@ -10,7 +10,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import path from 'node:path';
 
-import { KIND_GATE2, KIND_TICKET, NOT_YET, OWNER_PICK_UP_MS, PASS_KINDS, SIGN_OFF, ownerOf } from '../items.mjs';
+import { KIND_GATE2, KIND_STEPS, KIND_TICKET, NOT_YET, OWNER_PICK_UP_MS, PASS_KINDS, SIGN_OFF, ownerOf } from '../items.mjs';
 import { DeckRefusal, addReply, fallbackDue, listItems, ownerFilter, postSteps, repliesSince, resolveItem } from '../store.mjs';
 import { claimForExplorer } from '../store-steps.mjs';
 import { renderThreadPage } from '../ui/render-pages.mjs';
@@ -45,9 +45,12 @@ test('a steps thread takes a user reply', (t) => {
 
 test('a pilot-owned steps thread stays the pilot\'s', (t) => {
   tempDeck(t);
-  const passed = { ...anOpenSteps(), owner: 'pilot' };
-  claimForExplorer(passed);
-  assert.equal(passed.owner, 'pilot');
+  const { id, ticket } = anOpenSteps();
+  // A thread a pass or the fallback gave the pilot, as the store holds it; postStored writes `owner: 'pilot'`.
+  const passed = postStored({ kind: KIND_STEPS, title: 'Human steps', body: 'Do these by hand, then press Done.', steps: STEPS, ticket, repo: REPO });
+  assert.notEqual(passed.id, id);
+  addReply(passed.id, 'Can you check step 1?');
+  assert.equal(reread(passed.id).owner, 'pilot');
   const question = { id: 'itm_0123456789ab', kind: 'question', replies: [] };
   claimForExplorer(question);
   assert.equal(Object.hasOwn(question, 'owner'), false, 'any other kind untouched');
