@@ -73,6 +73,7 @@ import {
   writeDeck,
 } from './store-core.mjs';
 import { archivedItem } from './store-archive.mjs';
+import { answeredBy } from './items-answer.mjs';
 import { claimForExplorer, doneOn, reportCloses } from './store-steps.mjs';
 
 /** Who may post a gate, by stamped kind (three-lanes spec 14, L14): the pilot or the architect posts planning's (architect-runs-red L4), and the pilot or QA concluding's. A kind absent here is anyone's; an unstamped call is the pilot's. */
@@ -371,6 +372,19 @@ export function addReply(id, said) {
 }
 
 /**
+ * The user replies a pass carries to its new owner (spec 5; steps-thread-explorer spec 4): those nobody was handed, and, when the
+ * explorer passes to the pilot, those the explorer was handed and has not answered. A held one is stamped as handed to both, so the
+ * pilot's wait takes it though the explorer's read already had it (the caller stamps `deliveredTo`; `deliveredAt` stays). Pure; asked
+ * before the pass message is pushed, which would itself read as the explorer's answer.
+ */
+export function heldOnPass(item, writer, to) {
+  const unanswered = (reply, index) => to === 'pilot' && writer === 'explorer' && [reply.deliveredTo].flat().includes(writer) && !answeredBy(item, index, writer);
+  return item.replies.filter(
+    (reply, index) => reply.from === 'user' && Number.isInteger(reply.seq) && (!reply.deliveredAt || unanswered(reply, index)),
+  );
+}
+
+/**
  * The pilot's own message in a thread it posted — the push-back that makes an item an argument rather than a form. It carries no
  * sequence number, and that is the mechanism rather than an omission: a sequence number is what wakes a waiting session, and no session
  * may be woken by its own words. A pass does wake one — the new owner, with the user's words it carries. `promise: true` is stored on
@@ -404,8 +418,11 @@ export function addPilotMessage(id, text, author, to, promise) {
       // A user reply nobody has been handed goes with the thread (spec 5): fresh sequence
       // numbers put it past every cursor, so the new owner's next wait or read hands it
       // over, and the pass names what it carries so the state reads through to it.
-      const inFlight = item.replies.filter((reply) => reply.from === 'user' && Number.isInteger(reply.seq) && !reply.deliveredAt);
-      for (const reply of inFlight) reply.seq = deck.seq = seqOf(deck) + 1;
+      const inFlight = heldOnPass(item, writerKind(author), to);
+      for (const reply of inFlight) {
+        reply.seq = deck.seq = seqOf(deck) + 1;
+        if (reply.deliveredAt) reply.deliveredTo = [writerKind(author), to];
+      }
       if (inFlight.length) message.carries = inFlight.map((reply) => reply.seq);
     }
     item.replies.push(message);
