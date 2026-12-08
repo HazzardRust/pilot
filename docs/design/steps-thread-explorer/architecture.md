@@ -76,10 +76,15 @@ Grilling depth: `every` (default; itm_8cdaff4ff817 open, the pilot relays the an
 ## 6. Assumed decisions
 
 - **A1** Explorer tools: Read, Grep, Glob, WebFetch, WebSearch; no Bash. Trades: cannot check a step's state with `git`/`gh`. Rejected: Bash. Posted itm_f4920b32111b.
+  User: "Read + web, no Bash" (the default, 2026-12-08).
 - **A2** Working directory: the steps thread's repo (main checkout). Trades: sees whatever is checked out. Rejected: a throwaway worktree. Posted itm_eb31155483cb.
+  User: "The steps' repo" (the default, 2026-12-08).
 - **A3** A fresh headless `claude -p` per reply, given the whole thread. Trades: tokens and start time per answer. Rejected: a long-lived waiting explorer. Posted itm_c4433aa429e5.
+  User: "Fresh one per reply" (the default, 2026-12-08).
 - **A4** One live explorer per thread, two per deck; replies meanwhile wait for the next summons on exit. Trades: a burst queues. Rejected: no cap. Posted itm_f7c1d5eba832.
+  User: "1 per thread, 2 per deck" (the default, 2026-12-08).
 - **A5** Headless, no window. Trades: cannot watch it. Rejected: a visible window. Posted itm_8f1c3e9d4c8e.
+  User: "Invisible, deck reply only" (the default, 2026-12-08).
 - **A6** Billing: the spawn env drops `ANTHROPIC_API_KEY`, `ANTHROPIC_AUTH_TOKEN`, `CLAUDE_CODE_USE_BEDROCK`/`_VERTEX`/`_FOUNDRY`, keeps `CLAUDE_CODE_OAUTH_TOKEN`, never `--bare`, so `-p` runs on the subscription login (docs: in `-p` an inherited key is used silently). Trades: no API routing for these; a settings `apiKeyHelper` still wins. Rejected: inheriting the deck env. Posted itm_19e8e41ee738.
   User: "Strip API-key vars" (the default, 2026-12-08).
 - **A7** Queue order: thread-transfer lands first; this run merges it and S3 builds on its `items-pass.mjs`. Trades: this ticket waits a run. Rejected: landing first and making thread-transfer rebase its pass lines. Main's call.
