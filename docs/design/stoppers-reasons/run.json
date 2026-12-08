@@ -1,6 +1,6 @@
 {
   "slug": "stoppers-reasons",
-  "feature": "stoppers reasons",
+  "feature": "pilot stoppers: reasons for C6, C7",
   "ticket": "itm_8a5dbccb5efc",
   "branch": "feat/stoppers-reasons",
   "base": "hazzardrust-pilot",
@@ -9,20 +9,30 @@
   "slices": [
     {
       "slice": "S1 C7 reason line",
-      "state": "integrated",
-      "branch": "slice/stoppers-reasons-s1",
-      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-stoppers-reasons-s1"
+      "state": "integrated 7afad40, checks green",
+      "branch": "slice/stoppers-reasons-s1 (deleted)",
+      "worktree": "removed"
     },
     {
       "slice": "S2 C6 letgo/failed split",
-      "state": "planned",
+      "state": "pushed 8146920",
       "after": [
         "S1 C7 reason line"
-      ]
+      ],
+      "branch": "slice/stoppers-reasons-s2",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-stoppers-reasons-s2"
     }
   ],
-  "next": "Short path. S1 pushed dbcd5da4, both reviewers APPROVE; pilot integrate into feat/stoppers-reasons running, then pilot checks <sha7> --wait. S2 (sonnet) only after handoff-trace lands: merge base in first; S2 must gate C6 reason on REASON and add a marker test through C6 (security LOW); state in S2.md that deck starting is checked before unrecorded. Then own gate2 via pilot integrate --trial.",
-  "updatedAt": "2026-12-05T13:11:49.499Z",
+  "findings": [
+    {
+      "source": "reviewer",
+      "decision": "kept",
+      "what": "S1 pushback — S2.md/S1.md should state deck starting is checked before unrecorded; pinned by test in S1",
+      "fixed": "cb5f21e4"
+    }
+  ],
+  "next": "S2 pushed 8146920; first integrate refused on Evidence trailer shape, trailers re-sent. Now: pilot integrate slice/stoppers-reasons-s2 in the feat worktree, pilot checks <sha7> --wait, then pilot integrate --trial and post gate2 (short path, surface false).",
+  "updatedAt": "2026-12-08T03:04:18.528Z",
   "friction": [
     {
       "agent": "architect",
@@ -94,8 +104,55 @@
       "kind": "drain",
       "what": "a pilot wait from the previous session exited into this one; its output read",
       "size": 1
+    },
+    {
+      "kind": "drain",
+      "what": "pilot integrate ran the full suite (scripts/gate.mjs changed on base) past the 10 min foreground timeout; hand-off held 10 min so it would not commit into the same worktree",
+      "size": 3
+    },
+    {
+      "kind": "drain",
+      "what": "pilot wait printed the deck's Assumed default as REPLY forks; item read to tell it from a user answer",
+      "size": 2
+    },
+    {
+      "kind": "drain",
+      "what": "session reached the 260k hand-off mark about 25 tool rounds after /clear; hand-off notice, agent list and four presses at once are most of it",
+      "size": 3
+    },
+    {
+      "agent": "architect",
+      "what": "recount of 311 user messages needed a sonnet judge pass; lexical pass alone gave 40 candidates",
+      "evidence": "architect message: 28 fires, 2.8/week"
+    },
+    {
+      "kind": "drain",
+      "what": "hand-off notice named a live co-pilot and architect with no agent id; liveness rebuilt from deck reads, worktree list and run.json",
+      "size": 15
+    },
+    {
+      "kind": "drain",
+      "what": "compaction mid-turn dropped what was spawned; state re-read from the deck",
+      "size": 6
+    },
+    {
+      "agent": "implementer",
+      "what": "Bash hook blocks heredoc edits to tracked files; Edit needs a prior Read and a cat does not count",
+      "evidence": "one retry on S2"
     }
   ],
+  "trailers": {
+    "S2": {
+      "at": "81469203d4f556b3bde6640b84cdc42cb95e7f61",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE",
+        "Evidence: B1 test: red then green; main prints `C6 reasons letgo 5 (idle 5); failed 3 (deck timeout 2, stalled before handed 1)`",
+        "Evidence: B2 test: red then green; prints `failed 1 (unrecorded 1)`",
+        "Evidence: B3 test: red then green; `Deck Said: <marker>` prints `unrecorded 1`, marker absent from stdout, through C6 via main",
+        "Evidence: B4 test: red then green; by = [cooldown 2, closed 1] across handoff-trace.jsonl.old and live"
+      ]
+    }
+  },
   "tests": [
     {
       "where": "implementer",
@@ -114,6 +171,24 @@
       "exit": 0,
       "minutes": 2.5,
       "at": "2026-12-05T13:10:48.304Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/stoppers-reasons",
+      "sha": "19877cfe34417eba58227d5cbf59f99925dc0212",
+      "scope": "full suite: scripts/gate.mjs changed",
+      "exit": 0,
+      "minutes": 13.77,
+      "at": "2026-12-05T13:25:56.124Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/stoppers-reasons-s2",
+      "sha": "cb5f21e475e22d315395c132a49194bbf1345e4c",
+      "scope": "selected 99 of 780 test files since cb5f21e",
+      "exit": 0,
+      "minutes": 1.64,
+      "at": "2026-12-08T03:01:51.770Z"
     }
   ]
 }
