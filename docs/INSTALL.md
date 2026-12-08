@@ -17,12 +17,12 @@ rather than counted. A silent skip is how a friend loses a file they wrote.
 | `~/.claude/settings.json` | The status line and the subagent status line are merged in, the `WebFetch` hosts they name and, unless they say no, `mcp__plugin_pilot_deck__*` are added to `permissions.allow`, the pilot's own `Bash(pilot sync *)`, `Bash(pilot integrate *)`, `Bash(pilot land *)`, `Bash(pilot landing *)`, `Bash(pilot ps)`, `Bash(pilot gc)` and `Bash(pilot deck --stop *)` are added to `permissions.allow`, and eight ask rules for a push or merge to `main` or `master` are added to `permissions.ask`. One backup, taken before the one write. Either status line that is already set is reported and left alone. Then step 6 writes `enabledPlugins["pilot@pilot"]`, `true` only at the `everything` reach, and below it takes the pilot's own status lines back out. |
 | `~/.claude/rules/` | The package's rules are copied in as far as the reach says (step 6): all of them at `everything`, the language rules at `rules`, none at `nothing`. A session on this machine then loads the ones matching the language it is working in. A copy an earlier version shipped is replaced with the current one; a file they edited or wrote is never overwritten, and is named in the report instead. The copy is kept current from then on: the first session after an upgrade runs the same copy (`install-rules.mjs --repair`, ADR 0079), says what it changed, and names an edited rule once. |
 | `~/.claude/CLAUDE.md` | Nothing, unless they say yes to the excerpt. |
-| `~/.claude/pilot/` | `reach.json`, the reach chosen at step 6, and `rules-root/`, the rules `pilot run` hands its own session with `--add-dir`. The deck's own state, created the first time the deck runs. It includes `usage.jsonl`, one line every half hour with the tokens Claude Code spent in it, by model and by repository, read from the session transcripts on this machine and never sent anywhere; `pilot logging off` stops every log the deck keeps, and `pilot logging on` resumes them. |
+| `~/.claude/pilot/` | `reach.json`, the reach chosen at step 6, and `rules-root/`, the rules `pilot start` hands its own session with `--add-dir`. The deck's own state, created the first time the deck runs. It includes `usage.jsonl`, one line every half hour with the tokens Claude Code spent in it, by model and by repository, read from the session transcripts on this machine and never sent anywhere; `pilot logging off` stops every log the deck keeps, and `pilot logging on` resumes them. |
 | The plugin directory | `npm install --omit=dev`, for the deck's one dependency. |
 | `~/.gateguard/` | Only if an older version left it: the `state-*.json` files in it are deleted, then the directory if that empties it. Anything else in it is kept and named. |
 | `~/.claude/pilot/defender-advised.json` (Windows) | Written once the Defender steps of step 4a are shown, so they are given once per machine. Defender itself is never changed. |
 | `~/.claude/pilot/command/` | The launcher the `pilot` command runs: two files, `launcher.mjs` and its `package.json`. |
-| npm's global directory | A `pilot` command linked to that launcher, so `pilot run` works from any terminal and follows plugin updates. A `pilot` that belongs to another package is left alone. |
+| npm's global directory | A `pilot` command linked to that launcher, so `pilot start` works from any terminal and follows plugin updates. A `pilot` that belongs to another package is left alone. |
 | `HKCU\Environment\Path` (Windows) | npm's global directory is appended to the user PATH, with the value's kind kept, only when it is not already there (ADR 0128). |
 | The shell profile file (macOS, Linux) | One block that puts npm's global directory on the PATH is appended to the profile of the user's `$SHELL` (`~/.zshrc`, `~/.bashrc` or `~/.config/fish/conf.d/pilot.fish`; for bash on macOS, the first of `~/.bash_profile`, `~/.bash_login` or `~/.profile` that exists, else a new `~/.bash_profile`), only when the directory is not already on the PATH (ADR 0128). |
 | The global git config (`~/.gitconfig`) | One key, `pilot.host`, set by step 6b to their answer to question 5 with `pilot host <name>`: `github`, `gitlab` or `none`. Nothing else in it is touched; `pilot uninstall --yes` unsets it. |
@@ -49,7 +49,7 @@ Ask these one at a time, in your own words, and wait for the answer before actin
 3. **May the pilot excerpt be added to their `CLAUDE.md`?** Ask this at step 7, with the
    text in front of them, not before, and only if their answer to question 4 is `everything`.
 4. **How much should a plain `claude` session carry?** A plain session is any `claude` they
-   start themselves rather than through `pilot run`, which carries the whole pilot whatever
+   start themselves rather than through `pilot start`, which carries the whole pilot whatever
    they answer. `nothing` is the default: a plain session loads no pilot agents, skills,
    deck tools, hooks, rules or status line. `rules` gives plain sessions the language rules
    only, which cost nothing until a file in that language is open. `everything` gives every
@@ -118,7 +118,7 @@ An agent that needs a deck of its own runs `pilot deck --scratch`, then `pilot d
 
 Once `pilot help` answers, run `pilot gc` once to reap what an older version left running, and keep its lines for the step-10 report.
 
-This is what makes `pilot run` and `pilot deck` work from any terminal. `pilot run` is
+This is what makes `pilot start` and `pilot deck` work from any terminal. `pilot start` is
 how they start the pilot from now on, and below the `everything` reach the only way: it
 turns the plugin on for its own process, which a plain `claude` session does not load, and
 it types the hand-off's `/clear` for them. The script copies a small launcher into
@@ -233,7 +233,7 @@ it, tell them what it means, because the rules are the largest thing the install
 their machine: over a hundred markdown files — `node "<root>/scripts/install-rules.mjs" --dry-run`
 prints the exact count and writes nothing — that a session loads as standing instruction
 text when they match the language it is working in. That is how the crew's conventions
-reach the work, so `pilot run` always has them; whether every session on this machine
+reach the work, so `pilot start` always has them; whether every session on this machine
 carries them too is theirs to decide:
 
 | Reach | A plain `claude` session carries | `~/.claude/rules/` holds |
@@ -245,9 +245,9 @@ carries them too is theirs to decide:
 If they would rather not choose, or would rather not carry the rules in every session,
 `nothing` is the answer. The command stores the level in `~/.claude/pilot/reach.json`,
 puts the rules a plain session does not get in `~/.claude/pilot/rules-root/` for
-`pilot run`, writes `enabledPlugins["pilot@pilot"]` (`true` only at `everything`), and
+`pilot start`, writes `enabledPlugins["pilot@pilot"]` (`true` only at `everything`), and
 keeps the pilot's status lines only at `everything`; a status line of their own is never
-touched. `pilot run` turns the plugin on for its own process at every level. Running it
+touched. `pilot start` turns the plugin on for its own process at every level. Running it
 again with another level moves the machine there, and moving down removes only the copies
 this package shipped and its own status lines. Read what it prints: a line per rules
 place with what it added, updated and removed, then each file it left. Exit 1 means a
@@ -335,7 +335,7 @@ does not have them. Verify in a new process:
 claude --settings '{"enabledPlugins":{"pilot@pilot":true}}' --agent pilot:pilot -p "Post one deck item asking me to reply OK, then wait for my reply."
 ```
 
-The `--settings` turns the plugin on for this one process, as `pilot run` does, so the
+The `--settings` turns the plugin on for this one process, as `pilot start` does, so the
 check works at every reach; below `everything` a plain session has no deck tools. The JSON
 is quoted for a POSIX shell such as Git Bash; from PowerShell, write it to a new file in
 the system temp directory (never under `~/.claude`), pass that path to `--settings`, and
@@ -361,8 +361,16 @@ Finish with a short table, not a paragraph: every step, what changed, and what w
 alone. Name every file the rules copy skipped and every setting that was already theirs, and include the lines `pilot gc` printed in step 4.
 If anything failed, say which step and what the command printed.
 
-End by telling them how to start a run from now on: `pilot run` in the repository they
+End by telling them how to start a run from now on: `pilot start` in the repository they
 want to work on, if step 4 installed it and it answered.
+
+Tell them, in one paragraph, that `pilot bypass on` exists. Typed in a terminal in a
+repository, it makes that repository's `pilot start` open with permissions bypassed, so
+auto mode's classifier no longer refuses or stalls the crew's calls there. The cost: their
+deny and ask rules still bind, but nothing else checks what the crew runs, so it is
+for a repository they trust. Only they turn it on or off (`pilot bypass off`): they type
+it, you never do, and it refuses to run from inside Claude Code. Run nothing for it and
+ask no question about it.
 
 Then point them at [`OPERATING.md`](OPERATING.md) for what comes after the install: starting a
 run by hand, where run branches live and slow gates on Windows. It is written for them, not
