@@ -44,6 +44,10 @@ person gets wrong by hand (ADR 0002). [`docs/INSTALL.md`](docs/INSTALL.md) says 
 
 A second run changes nothing. To update, `claude plugin update pilot@pilot` is all there is.
 
+If auto mode's classifier keeps refusing or stalling the crew in a repository you trust, `pilot bypass on`, typed in
+a terminal there, makes its `pilot start` open with permissions bypassed. The cost: your deny and ask rules still bind,
+but nothing else checks what the crew runs. Only you turn it on (`pilot bypass off` reverts it); the pilot never does.
+
 On a Mac, macOS asks before a terminal reads `~/Desktop`, `~/Documents`, `~/Downloads` or iCloud Drive: keep
 repositories elsewhere, or give your terminal Full Disk Access in System Settings > Privacy & Security.
 
@@ -100,6 +104,7 @@ Model and harness agnosticity is the intent for later; today Pilot is built on C
 - **Usage at a glance**: the deck's header and Claude Code's status line show how full the context is and how much of the five-hour and weekly limits is gone.
 - **Audit, offered on its own**: on a repository's first run and every 20 hand-offs after, the pilot asks whether to audit it for what slows agents; on yes it runs in the background.
 - **Permission refusal**: a crew permission prompt never stalls a run; it is refused and posted to the deck as a blocked item.
+- **Bypass opt-in**: `pilot bypass on`, typed by you in a terminal, starts one repository with permissions bypassed; deny and ask rules still bind, nothing else checks the crew, and `pilot doctor` says whether a repository uses it.
 - **Hand-off and recovery**: a context hands off at specific token caps (e.g. 230k tokens) to a fresh session rather than compact, and a crashed run recovers from its record.
 - **Observability**: CLI remains open on the terminal to inspect agents at the lower level whilst they work,
 - **Landing from the deck**: a finished feature lands on your pilot branch (`<login>-pilot`, one per user of a repository) before QA, and your Gate 2 Sign off merges the last fixes and readies its PR.

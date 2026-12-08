@@ -18,7 +18,7 @@
  * way nothing is pushed.
  */
 
-import { spawnSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -240,6 +240,39 @@ export function isWorktreeOf(cwd, dir) {
 }
 
 /**
+ * Re-parents the clean resolution `resolution` in `dir` onto `source` (land-again-kept L4, L6): a commit with its
+ * tree but for the paths `source` changed since `from`, which are `source`'s, its message and author, parents
+ * (`first`, `source`). The tree is built in an index of its own, so a failure before the last step leaves `dir`
+ * untouched; `dir` is moved to the commit last. Answers the commit.
+ */
+function reparent(dir, resolution, first, from, source) {
+  const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'pilot-reparent-'));
+  // Raw output: a `-z` list is split on NUL, never trimmed, so a name's own spaces survive.
+  const raw = (args, { input, env } = {}) =>
+    execFileSync('git', args, { cwd: dir, input, encoding: 'utf8', env: { ...process.env, GIT_INDEX_FILE: path.join(scratch, 'index'), ...env }, stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true });
+  const run = (args, options) => raw(args, options).trim();
+  try {
+    run(['read-tree', resolution]);
+    const paths = raw(['diff', '--no-renames', '--ignore-submodules=none', '--name-only', '-z', from, source, '--']).split('\0').filter(Boolean);
+    // `ls-tree`'s own line; `stale` vouched for every path as present at `source`, so a missing one refuses rather than drops.
+    const entries = paths.map((name) => {
+      const entry = raw(['ls-tree', '-z', source, '--', name]).split('\0').find(Boolean);
+      if (!entry) throw new Error(`${name} is not in ${source}`);
+      return entry;
+    });
+    if (entries.length) run(['update-index', '-z', '--index-info'], { input: `${entries.join('\0')}\0` });
+    const tree = run(['write-tree']);
+    const [name, email, date] = run(['log', '-1', '--format=%an%x00%ae%x00%aI', resolution]).split('\0');
+    const body = run(['log', '-1', '--format=%B', resolution]);
+    const commit = run(['commit-tree', tree, '-p', first, '-p', source, '-F', '-'], { input: `${body}\n`, env: { GIT_AUTHOR_NAME: name, GIT_AUTHOR_EMAIL: email, GIT_AUTHOR_DATE: date } });
+    gitAt(dir, 'reset', '-q', '--hard', commit);
+    return commit;
+  } finally {
+    fs.rmSync(scratch, { recursive: true, force: true });
+  }
+}
+
+/**
  * Readies the worktree `dir` an earlier conflict kept (red-lands-on-pilot L5). Answers
  * true when it holds a merge onto `pilotTip` to test and push: a committed merge whose first
  * parent is on pilot and whose second holds `source`, merged into `pilotTip` with `message`
@@ -248,21 +281,38 @@ export function isWorktreeOf(cwd, dir) {
  * worktree of this repository there is removed and false answered (a resolution of a source that has since moved on included). `refuse(message, exitCode)`
  * makes the error for a refusal: exit 3 for one mid-merge or with changes, exit 1 for anything
  * that is not a worktree of this repository; `conflict(paths, why)` the one for a stop on source files.
+ * `stale(from)`, when given, also accepts a chain whose bottom feature commit `from` is stale, that is
+ * `source` moved past it by what `stale` allows (land's run record, land-again-kept L4-L6): HEAD is then
+ * re-parented onto `source`, its tree, message and author kept, the paths `source` changed since `from`
+ * taken from `source`, parents (HEAD^1, `source`). With none (`sync`), such a resolution is removed (L5).
  */
-export function resume({ cwd, dir, pilotTip, source, message, side, refuse, conflict }) {
+export function resume({ cwd, dir, pilotTip, source, message, side, refuse, conflict, stale }) {
   if (!isWorktreeOf(cwd, dir)) throw refuse(`${dir} exists and is not a worktree of this repository; remove it and try again`);
   if (holds(dir, ['rev-parse', '-q', '--verify', 'MERGE_HEAD']) || out(dir, 'status', '--porcelain', '--untracked-files=all')) throw refuse(`finish and commit the resolution in ${dir}`, 3);
   const below = (a, b) => holds(cwd, ['merge-base', '--is-ancestor', a, b]);
+  // The chain's bottom feature commit, when `source` has moved past it by what `stale` allows.
+  let from = null;
   // A merge onto pilot of `source`, or of such a merge (a resolution merged again after pilot moved).
   const ofSource = (commit) => {
     const [, p1, p2, more] = out(dir, 'rev-list', '--parents', '-n', '1', commit).split(' ');
-    return Boolean(p2) && !more && below(p1, pilotTip) && (p2 === source || ofSource(p2));
+    if (!p2 || more || !below(p1, pilotTip)) return false;
+    if (p2 === source || ofSource(p2)) return true;
+    // A resolution in the chain is no ancestor of `source`, so only its bottom feature commit can read stale.
+    if (from === null && stale?.(p2)) from = p2;
+    return from === p2;
   };
-  const resolution = out(dir, 'rev-parse', 'HEAD');
+  let resolution = out(dir, 'rev-parse', 'HEAD');
   const first = out(dir, 'rev-parse', 'HEAD^1');
   if (!ofSource(resolution)) {
     removeWorktree(cwd, dir);
     return false;
+  }
+  if (from !== null) {
+    try {
+      resolution = reparent(dir, resolution, first, from, source);
+    } catch (err) {
+      throw refuse(`the resolution ${resolution} in ${dir} could not be moved onto ${source} (${firstLine(err)}); it is kept`);
+    }
   }
   if (first === pilotTip) return true;
   // Read before the merge, so a failure to read it never replaces the merge's own refusal.
