@@ -126,10 +126,13 @@ const POLL_MS = 1_000;
  *   The ceilings are 13317+5+9 / 11854+3+6, the same rule as the S1 line.
  * 2026-12-08, bypass-discoverable S1 merged with feat 1a0088a2 (S2 in), this machine: one full run at integrate read `spawns 13494 (node 1048, git 12022, other 424)`;
  *   the ceilings are 13494+5+9 / 12022+3+6 (A4). Temporary, one reading: S3 re-pins from four full-suite readings.
+ * 2026-12-08, bypass-discoverable S3 on 8228bb19, this machine: +39 / +39 under `node scripts/gate.mjs <file>`: blocked-hint.test.js read 23 (all git)
+ *   four times, permission-denied + permission-refuse read 39 (git 16) twice against 23 (git 0) twice on 8228bb19,
+ *   each denied post's main-checkout read; 13547 / 12070, temporary until S4's four full-suite readings.
  */
-export const SPAWN_CEILING = 13508;
+export const SPAWN_CEILING = 13547;
 /** The most git processes a full suite may start (land-batching S7, S6, test-body-git S13, prune-worktrees, prune-run-trees, remote-run-branches); see the dated lines above. */
-export const GIT_CEILING = 12031;
+export const GIT_CEILING = 12070;
 /** The preload every node of the suite loads, so a grandchild's spawns count too. */
 const COUNTER = pathToFileURL(fileURLToPath(new URL('./count-spawns.mjs', import.meta.url))).href;
 
