@@ -21,7 +21,7 @@
     },
     {
       "slice": "S3",
-      "state": "pushed 3fd9529",
+      "state": "integrated",
       "after": [
         "S1",
         "S2"
@@ -31,10 +31,12 @@
     },
     {
       "slice": "S4",
-      "state": "planned",
+      "state": "pushed e532aec",
       "after": [
         "S3"
-      ]
+      ],
+      "branch": "slice/resume-handed-needs-s4",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-resume-handed-needs-s4"
     }
   ],
   "findings": [
@@ -55,8 +57,8 @@
       "what": "S2-ts-1 MEDIUM: openWindow computed twice on an open read; cheap, and the slice keeps selectItems's shape"
     }
   ],
-  "next": "co-pilot: integrate S3 3fd9529; smaller-start-prompt not landed at 60573486, so then hand back paused with S4 waiting.",
-  "updatedAt": "2026-12-06T22:50:38.581Z",
+  "next": "S4 pushed e532aec, security approve; integrate S4, then full checks, fundamentalist (carry S2-ts-2 leftOut overlap) + QA.",
+  "updatedAt": "2026-12-08T05:40:54.678Z",
   "friction": [
     {
       "agent": "architect",
@@ -117,6 +119,12 @@
       "agent": "pilot-implementer",
       "what": "slice gate reports green while deferring the argv-overflowing part of its selection, so record-shape tests ran only at integrate",
       "evidence": "S3: 'deferred: selection is 41472 characters of argv, over 24000'; mode-gone and record tests red at integrate only"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "S4 lists first-turn-reads.test.mjs as 'the pin' without saying the file exists; Write overwrote 37 tracked lines",
+      "evidence": "S4 report; one restore from HEAD",
+      "size": 1
     }
   ],
   "trailers": {
@@ -157,8 +165,26 @@
         "Evidence: B6 run: read-only recount over the live store for this repo: 808 items, 163 open, 0 owed, 1 digest (chat itm_0bfcf27836de, 376 messages); digest block 781 chars; open list from 11 ids today to 20 served with 4 left out; record open keys 289 to 674 chars, on hand-off or recovered start only.",
         "Evidence: Fix test: deck/test/mode-gone.test.mjs and deck/test/record.test.mjs red at integrate, green after the expectations gained digests and openThreads; 41 files touching /api/record or recordAnswer: 554 pass, 0 fail."
       ]
+    },
+    "S4": {
+      "at": "e532aec4c3a861eecff97440d8f5901179537f1e",
+      "lines": [
+        "Reviewed-by: pilot:security-reviewer: approve",
+        "Evidence: B1 test: `the first turn names held threads` red on base pilot.md (\"the first turn's by-id read leaves out \\\"the pilot has it\\\"\", 3 pass 1 fail), green after (13/13 with start-text.test.mjs)",
+        "Evidence: B2 test: start-text.test.mjs green; the pilot part is 22391 chars, under pin 22769 (no pin raised)",
+        "Evidence: B3 run: `node scripts/measure-start.mjs` gave pilot.md body 22373 -> 22391 and total 40788 -> 40806; the delta of +18 is exactly \"the pilot has it, \""
+      ]
     }
   },
+  "gate1At": "2026-12-06T12:43:36.368Z",
+  "agents": [
+    {
+      "agent": "pilot-implementer",
+      "slice": "S4",
+      "start": "2026-12-08T05:33:00.000Z",
+      "end": "2026-12-08T05:40:00.000Z"
+    }
+  ],
   "tests": [
     {
       "where": "implementer",
@@ -267,6 +293,33 @@
       "exit": 0,
       "minutes": 0.61,
       "at": "2026-12-06T22:50:13.366Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/resume-handed-needs",
+      "sha": "36d4844e39e04ff40021ec4239f53716e704de10",
+      "scope": "full suite: selection is 41416 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 9.89,
+      "at": "2026-12-06T23:00:41.537Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/resume-handed-needs-s4",
+      "sha": "d1b89025c1c6f5707334f5cd5d1ab8c16c101bf7",
+      "scope": "selected 80 of 785 test files since d1b8902",
+      "exit": 0,
+      "minutes": 1.25,
+      "at": "2026-12-08T05:38:02.802Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/resume-handed-needs-s4",
+      "sha": "d1b89025c1c6f5707334f5cd5d1ab8c16c101bf7",
+      "scope": "selected 80 of 785 test files since d1b8902",
+      "exit": 0,
+      "minutes": 1.56,
+      "at": "2026-12-08T05:40:07.045Z"
     }
   ]
 }
