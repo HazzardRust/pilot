@@ -1,6 +1,6 @@
 # idle-nag-wait: idle nag skips CI and gate waits
 
-Ticket `itm_1ecf818dfd91` · base `feat/handoff-trace` (cdd453aa) · after idle-nag-grant (`itm_231c0288e29a`) lands · ADR NNNN (L5 of ADR 0193 stands)
+Ticket `itm_1ecf818dfd91` · base `feat/handoff-trace` (cdd453aa) · after idle-nag-grant (`itm_231c0288e29a`) lands · ADR 0269 (L5 of ADR 0193 stands)
 
 ## Overview
 
@@ -113,7 +113,7 @@ The ticket was sized at 1 slice. It is 2, because S1 alone is about 220 lines an
 
 | Slice | Spec | Files owned | After | Reviewers | File |
 | --- | --- | --- | --- | --- | --- |
-| S1 A running gate or CI wait keeps the idle nag quiet | 1, 2, 3, 4, 6 | `deck/agents.mjs`, `deck/server-routes.mjs`, `scripts/crew-hold.mjs` (new), `scripts/integrate.mjs`, `scripts/checks-cli.mjs`, `deck/test/idle-hold.test.mjs` (new), `docs/adr/NNNN-idle-nag-wait.md` (new) | – | `pilot:typescript-reviewer`, `pilot:security-reviewer` | [S1](slices/S1.md) |
+| S1 A running gate or CI wait keeps the idle nag quiet | 1, 2, 3, 4, 6 | `deck/agents.mjs`, `deck/server-routes.mjs`, `scripts/crew-hold.mjs` (new), `scripts/integrate.mjs`, `scripts/checks-cli.mjs`, `deck/test/idle-hold.test.mjs` (new), `docs/adr/0269-idle-nag-wait.md` (new) | – | `pilot:typescript-reviewer`, `pilot:security-reviewer` | [S1](slices/S1.md) |
 | S2 The recount counts wait-citing answers from a start date | 5 | `docs/design/idle-nag-grant/recount.mjs` | – | `pilot:typescript-reviewer` | [S2](slices/S2.md) |
 
 red team: I walked S1's behaviour 1 against `integrate.mjs:191-194`. An `http.request` opened in `runTests` is queued on the

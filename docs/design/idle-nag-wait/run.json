@@ -80,7 +80,7 @@
         "Evidence: B4 test: `no deck, no change`. Against a closed port, `holdCrew` returned in under 1000 ms, stderr was empty, and the child exited 0. Green.",
         "Evidence: B5 test: `checks and gates hold`. `main --wait 5` with a host pending twice opens exactly one hold and releases it once; with no `--wait` it opens none. Green.",
         "Evidence: B6 test: `the route refuses without the secret`. 401 or 403 with no bearer and `crewSeenAt` unchanged; 400 on an empty cwd; 200 with the bearer opens the hold. Green.",
-        "Evidence: B7 read: docs/adr/NNNN-idle-nag-wait.md: ADR 0193 L5 stands because a gate hold is observed, not declared."
+        "Evidence: B7 read: docs/adr/0269-idle-nag-wait.md: ADR 0193 L5 stands because a gate hold is observed, not declared."
       ]
     },
     "S2": {
