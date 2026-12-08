@@ -59,9 +59,11 @@ test('an explorer pass to anyone but the pilot is refused', (t) => {
 
 test('an explorer answer and its pass to the pilot still work', (t) => {
   tempDeck(t);
+  t.mock.timers.enable({ apis: ['Date'], now: Date.parse('2026-12-08T12:00:00Z') }); // a fixed clock: the answer comes after the hand-off, as it does live
   const { id } = anOpenSteps();
   addReply(id, 'Where is the env page?');
   explorerWaits();
+  t.mock.timers.tick(1000);
   addPilotMessage(id, 'Project settings, Environment Variables.', EXPLORER);
   addReply(id, 'And can you set it for me?');
   explorerWaits();

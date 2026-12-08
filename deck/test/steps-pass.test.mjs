@@ -89,10 +89,12 @@ test('the held reply reaches the pilot\'s untaken wait, and the fallback stays q
 
 test('an answered reply is not carried', (t) => {
   tempDeck(t);
+  t.mock.timers.enable({ apis: ['Date'], now: Date.parse('2026-12-08T12:00:00Z') }); // a fixed clock: the answer comes after the hand-off, as it does live
   const waitAs = waiter();
   const { id } = anOpenSteps();
   addReply(id, 'Where is the Vercel env page?');
   waitAs('explorer');
+  t.mock.timers.tick(1000);
   addPilotMessage(id, 'Project settings, Environment Variables.', EXPLORER);
 
   assert.deepEqual(storeItems.heldOnPass(reread(id), 'explorer'), []);
