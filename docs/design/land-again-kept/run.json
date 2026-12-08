@@ -4,7 +4,7 @@
   "ticket": "itm_a0a4651d4703",
   "branch": "feat/land-again-kept",
   "base": "hazzardrust-pilot",
-  "worktree": "C:/Users/jrylk/Projects/pilot-feat-land-again-kept",
+  "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-land-again-kept",
   "artefact": "docs/design/land-again-kept/architecture.md",
   "slices": [
     {
@@ -24,7 +24,7 @@
     },
     {
       "slice": "land-again-kept",
-      "state": "refused: feat/land-again-kept merged red: 6198 pass, 0 fail; log C:\\Users\\jrylk\\.claude\\pilot\\logs\\20261208T060627403Z-feat-land-again-kept.log; hazzardrust-pilot not pushed"
+      "state": "Gate 2 itm_1b9f9b5571ec posted at 92b7f2f, awaiting Sign off"
     },
     {
       "slice": "S3",
@@ -37,8 +37,8 @@
     }
   ],
   "findings": [],
-  "next": "feat at a8696a0f, trial clean; run `pilot checks a8696a0`, when green post fresh gate2 (pr \"#215\", \"Verdict: S<n> ...\" lines, Gate line, re-pin assumed itm_3a6321913be2); old gate2 itm_3ce3b41f9972 superseded. Also: gate2 itm_c274b85c1a8a (resume-handed-needs, pilot-owned) and gate1 itm_123c425b7a8a await presses; build lane free: deck_ticket co-pilot itm_c217c2945869 (bypass, 3 slices).",
-  "updatedAt": "2026-12-08T07:03:28.582Z",
+  "next": "Gate 2 itm_1b9f9b5571ec (pr #215, 92b7f2f, CI green, trial clean) awaits press; on press spawn pilot-lander with its id. Co-pilot live on bypass itm_c217c2945869; gate2 itm_c274b85c1a8a and gate1 itm_123c425b7a8a await presses; thread-transfer itm_0002c3daa4b7 paused at S1, feat worktree mid-merge.",
+  "updatedAt": "2026-12-08T07:19:53.700Z",
   "friction": [
     {
       "kind": "drain",
