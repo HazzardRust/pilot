@@ -78,7 +78,7 @@ Grilling depth: `forks`, locked (itm_8cdaff4ff817, the user's word); overridden:
 - **A1** Explorer tools: Read, Grep, Glob, WebFetch, WebSearch; no Bash. Trades: cannot check a step's state with `git`/`gh`. Rejected: Bash. Posted itm_f4920b32111b.
   User: "Read + web, no Bash" (the default, 2026-12-08).
   Verdict: overturned: an agent that reads the user's checkout and can also fetch URLs is an exfiltration path if text in the thread or a fetched page steers it; default Read, Grep, Glob only, no web, no Bash; the user's answer on itm_f4920b32111b decides
-  Reopened as itm_01ec8adaff1a with the new default, which the build takes until answered: `--tools Read,Grep,Glob`; no web, no Bash. Trades: no docs lookup for a step. Rejected: web on a headless agent that reads the checkout.
+  The user chose "Read + web, no Bash" (their press, 05:36:46Z). Pushback open on itm_01ec8adaff1a: web on a headless agent that reads the checkout is an exfiltration path; proposed Read, Grep, Glob only. Unsettled until the user answers it themselves; no gate1 before.
 - **A2** Working directory: the steps thread's repo (main checkout). Trades: sees whatever is checked out. Rejected: a throwaway worktree. Posted itm_eb31155483cb.
   User: "The steps' repo" (the default, 2026-12-08).
   Verdict: stands — assumed: the steps thread's repo, main checkout, itm_eb31155483cb open
