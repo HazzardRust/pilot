@@ -15,7 +15,7 @@
     },
     {
       "slice": "S2",
-      "state": "pushed c23893d",
+      "state": "pushed 26c9974",
       "after": [
         "S1"
       ],
@@ -24,7 +24,7 @@
     },
     {
       "slice": "S3",
-      "state": "integrating 82af140 onto feat ab6e9fc (base c6e73dc merged)",
+      "state": "integrated 7571127",
       "after": [
         "S1"
       ],
@@ -33,7 +33,7 @@
     },
     {
       "slice": "S4",
-      "state": "pushed f901a10 (on S3 82af140; full gate deferred: machine quiet for a landing)",
+      "state": "integrating f901a10 onto feat 7571127",
       "after": [
         "S3"
       ],
@@ -49,8 +49,8 @@
       "fixed": "f901a10"
     }
   ],
-  "next": "Successor co-pilot: base c6e73dc merged into feat at ab6e9fc; integrating S3, then S2, then S4, then fundamentalist + QA.",
-  "updatedAt": "2026-12-08T14:14:31.186Z",
+  "next": "S2 red at integrate on two merge-interaction tests (explorer-settings.json unviewed; glossary count 126 vs 125); its implementer merges feat 7571127 and fixes, then integrate S2, S4, fundamentalist + QA.",
+  "updatedAt": "2026-12-08T14:47:12.046Z",
   "friction": [
     {
       "agent": "problem-analyst",
@@ -127,6 +127,12 @@
       "what": "a foreground `pilot worktrees add` moved to the background mid-checkout; an interim git status showed 3,720 staged deletions that looked like a corrupt index",
       "evidence": "S4 report; clean once the add finished",
       "size": 1
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "c23893d shipped with glossary.test red (126 terms, pin 125); S2's slice-scoped gate missed glossary.test.mjs on a GLOSSARY.md change and integrate caught it",
+      "evidence": "integrate log 20261208T142735960Z-slice-steps-thread-explorer-s2.log; fix 26c9974",
+      "size": 20
     }
   ],
   "trailers": {
@@ -145,17 +151,21 @@
       ]
     },
     "S2": {
-      "at": "c23893db8a81cb0329ddaf0d040fbcd020490d38",
+      "at": "26c997428f9474480ccc19eb87244a6e84a3900a",
       "lines": [
         "Reviewed-by: pilot:typescript-reviewer: approve (nits fixed)",
         "Reviewed-by: pilot:security-reviewer: request-changes (tools, env, settings race fixed; deck_reply reach kept as added S4)",
+        "Reviewed-by: pilot:typescript-reviewer: approve (rework 26c9974)",
         "Evidence: B1 test: red as ERR_MODULE_NOT_FOUND; green: one stub spawn, absolute claude, cwd the repo, shell false, literal argv, reply text on stdin and in no argv word",
         "Evidence: B2 test: no deliveredAt until stub emits spawn, then deliveredTo explorer; after error unhanded and the latch released",
         "Evidence: B3 test: second reply while child lives gives started:false, 1 spawn; on exit a 2nd spawn with the new reply on stdin; final exit spawns nothing",
         "Evidence: B4 test: /reply with no Origin 303 and 0 summons; same-origin 303 and summons [id]; red (actual []) before the route wiring",
         "Evidence: B5 test: bypass.json names the repo, argv has no bypassPermissions or --bare; ANTHROPIC_API_KEY, AUTH_TOKEN, CLAUDE_CODE_USE_* stripped; NO_START started:false; settings deny every deck tool but deck_reply",
         "Evidence: B6 test: after hand-off and exit 1, fallbackDue [] at +4 min and lists the reply at +5 min",
-        "Evidence: B7 run: scratch deck ports 60100/60764, claude 2.1.339: two same-Origin replies answered on the thread by explorer; asked to run git it replied no Bash here"
+        "Evidence: B7 run: scratch deck ports 60100/60764, claude 2.1.339: two same-Origin replies answered on the thread by explorer; asked to run git it replied no Bash here",
+        "Evidence: F1 test: archive-coverage red after the merge (explorer-settings.json unviewed), green with it in NEVER_SHOWN (deck/archive.mjs:37)",
+        "Evidence: F2 test: glossary.test red 126 !== 125, green with the pin at 126; GLOSSARY.md adds only Summons over the merge base, no duplicate",
+        "Fixes: deck/test/archive-coverage.test.mjs:119 \"every store file is viewed or never shown\"; scripts/test/glossary.test.mjs:63 \"the repository's glossary is clean\""
       ]
     },
     "S3": {
@@ -203,6 +213,12 @@
       "slice": "S4",
       "start": "2026-12-08T12:50:00.000Z",
       "end": "2026-12-08T13:10:00.000Z"
+    },
+    {
+      "agent": "pilot-implementer",
+      "slice": "S2",
+      "start": "2026-12-08T14:45:00.000Z",
+      "end": "2026-12-08T15:05:00.000Z"
     }
   ],
   "tests": [
@@ -259,6 +275,33 @@
       "exit": 1,
       "minutes": 21.97,
       "at": "2026-12-08T12:52:31.370Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/steps-thread-explorer",
+      "sha": "ab6e9fcd91220156c9d5fc66ae5b2bb7c25d9777",
+      "scope": "full suite: selection is 45570 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 12.37,
+      "at": "2026-12-08T14:26:54.030Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/steps-thread-explorer",
+      "sha": "7571127f0955d3a49e3099b2bcdb0f822dd25d39",
+      "scope": "full suite: selection is 43989 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 16.01,
+      "at": "2026-12-08T14:43:36.800Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/steps-thread-explorer-s2",
+      "sha": "3c2f4f662c8fca8021c2af021c5e3cb3cec516b5",
+      "scope": "selected 55 of 793 test files since 7571127; deferred: selection is 44839 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 1.19,
+      "at": "2026-12-08T14:46:19.173Z"
     }
   ]
 }
