@@ -132,12 +132,14 @@ test('a promised thread rides the item', async (t) => {
 // resume-handed-needs L3 (assumed: deck default, itm_c5e9575923dc): a held reply neither refuses nor rides the item;
 // the next start's owed block quotes it and the first turn reads it by id.
 test('a held thread hands off and stays out of the item', async (t) => {
-  const posts = await stubDeck(t, () => ({ record: { feature: 'f', slug: 'x', next: 'n' }, owed: [{ id: 'itm_eeee99990000', line: 'B', why: 'held' }] }));
+  const held = { id: 'itm_eeee99990000', line: 'B', why: 'held' };
+  const promised = { id: 'itm_bbbb33334444', line: 'after S3', why: 'promised' };
+  const posts = await stubDeck(t, () => ({ record: { feature: 'f', slug: 'x', next: 'n' }, owed: [held, promised] }));
 
   const result = await handoff({ cwd: 'C:/scratch', env: {} });
 
   assert.equal(result.ok, true, result.line);
-  assert.equal(posts[0].arguments.body, 'n');
+  assert.equal(posts[0].arguments.body, 'n\nOwed: itm_bbbb33334444 promised: after S3');
 });
 
 test('an owed list the handoff cannot read refuses rather than letting a thread through', async (t) => {
