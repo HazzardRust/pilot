@@ -168,7 +168,9 @@ for (const signal of ['SIGTERM', 'SIGINT']) {
   });
 }
 
-test('the cap holds', { timeout: 120_000 }, async (t) => {
+// Forty mutants run one after another, each an `npm test` (about 1.4 s of npm start-up alone), so the run takes 50-80 s
+// alone; the default 60 s limit timed out under the full suite. 180 s is 2.2 times the slowest reading.
+test('the cap holds', { timeout: 180_000 }, async (t) => {
   const lines = (from) => Array.from({ length: 30 }, (_, i) => `export const f${from + i} = (x) => x > ${from + i};\n`).join('');
   const { dir, out } = fixture(t, {
     'a.mjs': lines(0),

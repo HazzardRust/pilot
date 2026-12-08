@@ -126,10 +126,23 @@ const POLL_MS = 1_000;
  *   The ceilings are 13317+5+9 / 11854+3+6, the same rule as the S1 line.
  * 2026-12-08, bypass-discoverable S4 on 51136882 (S1-S3 integrated), this machine: four full runs read `spawns 13533 (node 1048, git 12061, other 424)`, 13533 (git 12061), 13536 (git 12064, other 424), 13536 (git 12064), range 3 / 3 so the file's 5 / 3 stands;
  *   the ceilings are 13536+5+9 / 12064+3+6 (A4).
+ * 2026-12-08, land-again-kept S1 on merge 22d86ff7 (feat a1caa0da merged in), this machine: one full run read `spawns 13439 (node 1048, git 11966, other 425)`,
+ *   6181 pass, 0 fail, +108 / +103 over the 13331 / 11863 pins. land-checks-record.test.mjs is the slice's, 110 (git 109, other 1) under
+ *   `node scripts/gate.mjs <file>` at 8de78884; the rest is the base's growth since e11bcad2, unattributed here.
+ *   The ceilings are 13439+5+9 / 11966+3+6, the same rule as the S1 line.
+ * 2026-12-08, land-again-kept S2 on 0fb083e9, this machine: one full run read `spawns 13666 (node 1048, git 12191, other 427)`,
+ *   6198 pass, 0 fail, +227 / +225 over S1's measured 13439 / 11966. land-conflict.test.mjs with sync-resume.test.mjs measure
+ *   603 (git 596) under `node scripts/gate.mjs <files>`, 373 (git 368) at 0fb083e9: +230 / +228, the four new land and sync fixtures.
+ *   The ceilings are 13666+5+9 / 12191+3+6, the same rule as the S1 line.
+ * 2026-12-08, land-again-kept S3, this machine, S2's code, same tests: four full runs read spawns 13666, 13665, 13668, 13677 and git 12191, 12190, 12193, 12202
+ *   (the landing gate read 13677 / 12202, red over the S2 pins). The ceilings are max + range + Windows-CI delta, 13677+12+9 / 12202+12+6 (A4).
+ * 2026-12-08, land-again-kept landing merge onto ff7a5302 (bypass-discoverable landed), both features' tests together: bypass-discoverable's measured max
+ *   13536 / 12064 plus land-again-kept's own files as measured above, 110 / 109 (land-checks-record) and 230 / 228 (land and sync fixtures), is 13876 / 12401.
+ *   The ceilings are 13876+12+9 / 12401+12+6, land-again-kept S3's range of 12 (A4).
  */
-export const SPAWN_CEILING = 13550;
+export const SPAWN_CEILING = 13897;
 /** The most git processes a full suite may start (land-batching S7, S6, test-body-git S13, prune-worktrees, prune-run-trees, remote-run-branches); see the dated lines above. */
-export const GIT_CEILING = 12073;
+export const GIT_CEILING = 12419;
 /** The preload every node of the suite loads, so a grandchild's spawns count too. */
 const COUNTER = pathToFileURL(fileURLToPath(new URL('./count-spawns.mjs', import.meta.url))).href;
 
