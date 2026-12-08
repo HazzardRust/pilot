@@ -132,10 +132,12 @@ const POLL_MS = 1_000;
  *   6198 pass, 0 fail, +227 / +225 over S1's measured 13439 / 11966. land-conflict.test.mjs with sync-resume.test.mjs measure
  *   603 (git 596) under `node scripts/gate.mjs <files>`, 373 (git 368) at 0fb083e9: +230 / +228, the four new land and sync fixtures.
  *   The ceilings are 13666+5+9 / 12191+3+6, the same rule as the S1 line.
+ * 2026-12-08, land-again-kept S3, this machine, S2's code, same tests: four full runs read spawns 13666, 13665, 13668, 13677 and git 12191, 12190, 12193, 12202
+ *   (the landing gate read 13677 / 12202, red over the S2 pins). The ceilings are max + range + Windows-CI delta, 13677+12+9 / 12202+12+6 (A4).
  */
-export const SPAWN_CEILING = 13680;
+export const SPAWN_CEILING = 13698;
 /** The most git processes a full suite may start (land-batching S7, S6, test-body-git S13, prune-worktrees, prune-run-trees, remote-run-branches); see the dated lines above. */
-export const GIT_CEILING = 12200;
+export const GIT_CEILING = 12220;
 /** The preload every node of the suite loads, so a grandchild's spawns count too. */
 const COUNTER = pathToFileURL(fileURLToPath(new URL('./count-spawns.mjs', import.meta.url))).href;
 
