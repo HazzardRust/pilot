@@ -406,6 +406,8 @@ export function addPilotMessage(id, text, author, to, promise) {
     // The pilot's Resolving and Land again on a landing conflict are its whoever owns the gate2 (L7).
     const landingWord = to === undefined && landingReply(item, text, writerKind(author), repliedAt);
     if (!landingWord && !mayWrite(item, writerKind(author), to)) throw notTheOwner(item);
+    // The summoned explorer hands its steps thread back to the pilot and nothing else (steps-thread-explorer S4, A1).
+    if (to !== undefined && writerKind(author) === 'explorer' && (to !== 'pilot' || item.kind !== KIND_STEPS)) throw new DeckRefusal(`item ${id}: the explorer passes only its steps thread, and only to the pilot`);
     // The pilot's one reply on a record, the Findings: reply, asks nothing either (ADR 0148, A3).
     if (isRecord(item)) refuseAsks(reportAskGaps(text, [], 'reply'));
     // The pilot's findings go into its report, which they close (gate2-frees-lane spec 4, reports-out-of-start L2).
