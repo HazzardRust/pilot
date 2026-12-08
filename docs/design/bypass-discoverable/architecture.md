@@ -39,7 +39,7 @@
 
 | Seam | Interface | Folded behind it | Category |
 | --- | --- | --- | --- |
-| Bypass opt-in (`scripts/bypass.mjs`) | existing + `bypassHint(dir, where, { home, logDir, now })`, `recordHint(dir, where, { home })`, `main(['hint', where], io)` | the told marker's shape and atomic write, the opted-in and on/off checks, the classifier count, the hint's wording | local-substitutable (temp home, temp log dir) |
+| Bypass opt-in (`scripts/bypass.mjs`) | existing + `mainCheckout(dir)`, `bypassHint(dir, where, { home, logDir, now })`, `recordHint(dir, where, { home })`, `main(['hint', where], io)` | the main-checkout key, the told marker's shape and atomic write, the opted-in and on/off checks, the classifier count, the hint's wording | local-substitutable (temp home, temp log dir) |
 | Doctor bypass row (`deck/doctor-bypass.mjs`) | `bypassRow({ home, cwd })` | this repository's state and its command | local-substitutable |
 | Blocked item (`hooks/lib/blocked.js`) | `postBlocked(step, deps)` with `deps.home` | whether the hint line is added, recorded only after the post lands | local-substitutable (stub deck, temp home) |
 
@@ -54,7 +54,7 @@ Deletion test: deleting `bypassHint` puts the opted-in check, marker and wording
 
 ## 5. Locked decisions
 
-- **L1 `bypass.json` keeps its one writer.** The told marker is its own store file, `~/.claude/pilot/bypass-told.json` `{ repos: [{ repo, where, at }] }`, written by `scripts/bypass.mjs` only. Rejected: a field in `bypass.json`, which would make `pilot start` and a hook writers of the trust file (ADR 0268 A1, A2).
+- **L1 `bypass.json` keeps its one writer.** The told marker is its own store file, `~/.claude/pilot/bypass-told.json` `{ repos: [{ repo, where, at }] }`, keyed by the main checkout (the repository of `git rev-parse --git-common-dir`, per A3's verdict) so every worktree of a repository shares one mark, written by `scripts/bypass.mjs` only. Rejected: a field in `bypass.json`, which would make `pilot start` and a hook writers of the trust file (ADR 0268 A1, A2).
 - **L2 No hint on an ask-rule refusal.** Bypass lifts no ask rule, so naming it there misleads. Rejected: every `Blocked:` item.
 - **L3 Read, then record.** `bypassHint` only reads; the caller records once the line is shown, so a failed post does not use the hint up. Rejected: one take-and-record call, which a failed post would burn.
 - **L4 Fails open.** No repository, an unreadable marker or log, a missing deck: no line, nothing thrown; the start and the post go on unchanged.
@@ -65,11 +65,18 @@ Deletion test: deleting `bypassHint` puts the opted-in check, marker and wording
 ## 6. Assumed decisions
 
 - **A1** Once per pathway, not once in total (itm_9c8bb9473de4). Default: start and blocked each tell once. Trade: up to two mentions per repo. Rejected: once total, where the start hint would use up the refusal moment.
+  Verdict: stands — assumed: once per pathway, itm_9c8bb9473de4 open
 - **A2** The hint carries this repo's `classifier.log` count, last 30 days, when above 0 (itm_ab0f98d0bb1c). Trade: one read of a log under 300 KB at start; the count includes no-verdicts that re-ran, and a worktree's rows key elsewhere. Rejected: a plain hint.
+  Verdict: stands — assumed: the hint carries the 30-day classifier.log count when above 0, itm_ab0f98d0bb1c open
 - **A3** The marker is `bypass-told.json` in the pilot's store (L1), keyed by git toplevel like `bypass.json`; a worktree is its own key and is told once itself. Rejected: the deck's store, which needs the daemon.
+  Verdict: overturned: every crew slice runs in its own worktree, where the blocked pathway fires, so a toplevel key tells once per slice worktree, not once per repository; key the told marker by the main checkout (the git common dir's repository) so a run's worktrees share one mark
 - **A4** Spec 4 runs through the hook and the pilot both (itm_4a803332a644, posted by `main`). Default "Hook + pilot". Rejected: the pilot's prompt only, which never sees crew Bash denials and keeps no record across sessions.
+  Verdict: stands — assumed: Hook + pilot, itm_4a803332a644 open
 - **A5** QA runs on this machine, a throwaway repo and an isolated pilot home (itm_880d947539b5, posted by `main`). Rejected: the user's own repo and home.
+  Verdict: stands — assumed: throwaway repo + isolated home, itm_880d947539b5 open
 - **A6** `pilot bypass on` or `off` marks the repository told for both pathways, so a repo that chose never sees the hint again. Trade: a user who turned it off cannot be re-told. Rejected: telling an opted-out repo at its next refusal.
+  Verdict: stands — the ticket's line 2: a repository that chose gets none
+- A3's verdict: the marker and the classifier count key by `mainCheckout`, not the toplevel; S1 behaviour 7 pins a second worktree silent after the first was told.
 - red team: the hook tests post on the real home; S3 passes `deps.home` and its behaviour shows the real `~/.claude/pilot` untouched.
 - red team: a plain start's stderr is pinned not to match `/bypassed/` (L5).
 - red team: new tests spawn git (`aRepo`), moving the gate's pinned spawn ceiling (`scripts/gate.mjs:40`); each slice reports its delta.
