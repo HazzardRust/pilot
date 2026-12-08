@@ -42,9 +42,9 @@ Draft lines 1-6 from the ticket, sharpened against the code; 7 added (trust, mai
 | Seam | Interface | Folded behind it | Category |
 | --- | --- | --- | --- |
 | Steps reply owner (`deck/store-steps.mjs`) | `claimForExplorer(item): void` | the "first reply makes it the explorer's" rule, kept out of `addReply` | in-process |
-| Summons (`deck/explorer-summons.mjs`, new) | `summonExplorer(itemId, deps): { started: boolean, why?: string }`; `explorerArgs(reach, opts): string[]`; `explorerPrompt(item): string` | spawn, argv, stdin brief, one-per-thread latch and cap, hand-off on `spawn`, re-summons on exit | true external (`claude` CLI, stub spawn in tests) |
+| Summons (`deck/explorer-summons.mjs`, new) | `summonExplorer(itemId, deps): { started: boolean, why?: string }`; `explorerArgs({ home }): string[]`; `explorerPrompt(item): string` | spawn, argv, stdin brief, one-per-thread latch and cap, hand-off on `spawn`, re-summons on exit | true external (`claude` CLI, stub spawn in tests) |
 | Reply view (`deck/view/reply.mjs`) | `replyView(reads, { id })` unchanged | steps' box rule | in-process |
-| Pass carry (`deck/store-items.mjs`, or thread-transfer's `deck/items-pass.mjs`) | `heldOnPass(item, writer, to): Reply[]` | which replies a pass carries | in-process |
+| Pass carry (`deck/store-items.mjs`, or thread-transfer's `deck/items-pass.mjs`) | `heldOnPass(item, writer): Reply[]` | which replies a pass carries | in-process |
 | Owner fallback (`deck/store-runs.mjs`) | `fallbackDue(repo, now, quietAt)` unchanged | nothing new: steps reach it once not a record | local-substitutable (temp store) |
 
 Deletion test: `claimForExplorer` earns its place (else the rule lands in `addReply`, at its bar); the summons is the deck's second process start and must not live in the route; `heldOnPass` is one predicate both thread-transfer's receivers and this explorer use. No fold slice: each seam is created in the slice that uses it.
