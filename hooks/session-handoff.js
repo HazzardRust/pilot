@@ -588,6 +588,7 @@ async function run(input) {
   if (!deck.claim(name)) {
     deck.log('lane: skipped ' + item.id + ' (already claimed)');
     // Another start has the hand-off; what this directory is owed is still said, claiming nothing (resume-handed-needs spec 1).
+    // No yellow re-brief: that start, which holds the run, was given it.
     const served = await recordFor(cwd);
     return withLanes(withDigests(withOwed(null, served.owed), served.digests, payloadFor), served.lanes);
   }

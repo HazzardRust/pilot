@@ -65,5 +65,6 @@ test('a hand-off another start already claimed still leaves the held reply said'
   const context = result.payload.hookSpecificOutput.additionalContext;
   assert.ok(context.includes(question.id + ' held: "B"\n'), 'the held reply is said');
   assert.ok(!context.includes('--- begin ' + handoff.id), 'the claimed hand-off is not said twice');
+  assert.ok(!result.payload.systemMessage.includes('Picking the hand-off up'), 'nor announced');
   assert.deepStrictEqual(result.claimed, [], 'nothing claimed');
 });
