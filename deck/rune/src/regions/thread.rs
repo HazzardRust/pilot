@@ -11,9 +11,10 @@ use serde::Deserialize;
 use crate::act::{self, Action};
 use crate::app::{self, State, go};
 use crate::client::Query;
-use crate::regions::queue::hhmm;
+use crate::regions::queue::since;
 use crate::regions::reply::Echo;
 use crate::theme::{self, space};
+use std::time::SystemTime;
 
 /// A message's left rule and its dashes: a stroke's width, not a spacing (so off the 4 grid, like the graph's).
 const RULE: f32 = 2.0;
@@ -54,11 +55,40 @@ struct Nav {
     position: Option<String>,
 }
 
+/// Who has taken a user's reply and when, as raw data (`seenOf` in `deck/view/thread.mjs`, L3): Rune words it.
+#[derive(Debug, Clone, Deserialize)]
+pub struct Seen {
+    pub by: Vec<String>,
+    pub at: String,
+}
+
+/// The receipt under a delivered reply, as the HTML deck words it: "Seen by pilot · T+4m", or
+/// "Seen by qa and pilot" for a reply two kinds took.
+pub fn seen_line(seen: &Seen, dark: bool) -> El {
+    let words = match seen.by.as_slice() {
+        [one] => format!(
+            "Seen by {one} · {}",
+            since(Some(&seen.at), SystemTime::now())
+        ),
+        many => format!("Seen by {}", many.join(" and ")),
+    };
+    theme::content(
+        text(words)
+            .key("seen")
+            .font(type_::CAPTION)
+            .color(theme::tokens(dark).quiet),
+        dark,
+    )
+    .help(seen.at.as_str())
+}
+
 #[derive(Debug, Deserialize)]
 struct Message {
     by: String,
     at: Option<String>,
     text: String,
+    #[serde(default)]
+    seen: Option<Seen>,
 }
 
 #[derive(Debug, Default, Deserialize)]
@@ -179,9 +209,15 @@ fn leave_key(run: Option<String>) -> impl Fn(&mut State, &rune::KeyEvent, &mut r
 }
 
 /// The window's route for the same keys: nothing has focus when a thread has just opened, so the
-/// thread's own handler is not asked until a Tab. A focused field or control keeps its keys.
+/// thread's own handler is not asked until a Tab. A focused field or control keeps its keys, but
+/// Ctrl+, and Ctrl+. press the head's ‹ and › from anywhere, the reply box too (A4); at an end,
+/// where an arrow is drawn quiet, they do nothing.
 pub fn key(s: &mut State, ev: &rune::KeyEvent, tx: &mut rune::Tx) -> bool {
-    if tx.focused().is_some() {
+    let chord = match ev.key {
+        Key::Command(c @ (',' | '.')) if !ev.mods.alt => Some(c),
+        _ => None,
+    };
+    if chord.is_none() && tx.focused().is_some() {
         return false;
     }
     let Some(v) = s.view.regions.get("thread") else {
@@ -190,7 +226,24 @@ pub fn key(s: &mut State, ev: &rune::KeyEvent, tx: &mut rune::Tx) -> bool {
     let Ok(th) = Thread::deserialize(v) else {
         return false;
     };
+    if let Some(c) = chord {
+        let step = if c == ',' { th.nav.prev } else { th.nav.next };
+        if let Some(Step { id }) = step {
+            walk(s, id);
+        }
+        return true;
+    }
     leave_key(th.nav.run)(s, ev, tx)
+}
+
+/// To the thread `id` beside this one, as the HTML deck's ‹ and › go: the one press both an
+/// arrow and its key make.
+fn walk(s: &mut State, id: String) {
+    let query = Query {
+        id: Some(id),
+        ..s.query.clone()
+    };
+    go(s, query);
 }
 
 fn arrow(step: Option<Step>, glyph: &str, ink: Color, quiet: Color, dark: bool) -> El {
@@ -200,13 +253,7 @@ fn arrow(step: Option<Step>, glyph: &str, ink: Color, quiet: Color, dark: bool) 
             .font(type_::BODY)
             .color(ink)
             .role("link")
-            .on_press(move |s: &mut State| {
-                let query = Query {
-                    id: Some(id.clone()),
-                    ..s.query.clone()
-                };
-                go(s, query);
-            }),
+            .on_press(move |s: &mut State| walk(s, id.clone())),
     }
 }
 
@@ -231,7 +278,9 @@ fn dashes(text: &str, ink: Color) -> El {
     )
 }
 
-pub fn draw(v: &serde_json::Value, echo: Option<&Echo>, cx: &mut Cx<State>) -> El {
+/// The thread's head, the way back, its kind line, `‹ code ›` and X/N over a rule: drawn above the
+/// centre's viewport, so it stays put while the thread scrolls under it (spec 7, L5).
+pub fn head(v: &serde_json::Value, cx: &mut Cx<State>) -> El {
     // No thread on this screen, or one the view cannot be read as: nothing, never a dead window.
     let Ok(th) = Thread::deserialize(v) else {
         return el();
@@ -251,7 +300,6 @@ pub fn draw(v: &serde_json::Value, echo: Option<&Echo>, cx: &mut Cx<State>) -> E
         "unacknowledged" => k.state.unacknowledged,
         _ => k.state.waiting,
     };
-    let line = |words: &str| theme::content(text(words).font(type_::CAPTION).color(k.quiet), dark);
     // The kind line is as big as the tabs and title above it (the user, 2026-11-21).
     let said =
         |words: &str, ink: Color| theme::content(text(words).font(type_::BODY).color(ink), dark);
@@ -274,7 +322,11 @@ pub fn draw(v: &serde_json::Value, echo: Option<&Echo>, cx: &mut Cx<State>) -> E
         dot(),
         whole(&kl.kind, k.quiet, None),
         dot(),
-        whole(&hhmm(Some(&kl.at)), k.quiet, Some(&kl.at)),
+        whole(
+            &since(Some(&kl.at), SystemTime::now()),
+            k.quiet,
+            Some(&kl.at),
+        ),
     ];
     // The ticket line, as long as the ticket's title: one line cut with "…" before the nav, whole
     // on hover (spec 5); its "·" is in its text, so both give way together.
@@ -378,9 +430,8 @@ pub fn draw(v: &serde_json::Value, echo: Option<&Echo>, cx: &mut Cx<State>) -> E
         .child(arrow)
         .child(kind);
 
-    let mut page = col()
-        .key("thread")
-        .focusable(true)
+    // Escape or ← on a focused head control leaves, as on the thread below it.
+    col()
         .on_key(leave_key(th.nav.run))
         .gap(space::between)
         .child(
@@ -394,6 +445,23 @@ pub fn draw(v: &serde_json::Value, echo: Option<&Echo>, cx: &mut Cx<State>) -> E
                 .child(right),
         )
         .child(theme::separator(dark))
+}
+
+/// The rest of the thread under its `head`, in the centre's viewport: title, type note, body,
+/// steps, messages, the sent Reply's echo and the resolution.
+pub fn draw(v: &serde_json::Value, echo: Option<&Echo>, cx: &mut Cx<State>) -> El {
+    let Ok(th) = Thread::deserialize(v) else {
+        return el();
+    };
+    let dark = cx.system_dark();
+    let (t, k) = (tok::theme(dark), theme::tokens(dark));
+    let line = |words: &str| theme::content(text(words).font(type_::CAPTION).color(k.quiet), dark);
+
+    let mut page = col()
+        .key("thread")
+        .focusable(true)
+        .on_key(leave_key(th.nav.run))
+        .gap(space::between)
         .child(theme::content(
             text(&th.title).font(type_::HEADER).color(t.text),
             dark,
@@ -449,7 +517,7 @@ pub fn draw(v: &serde_json::Value, echo: Option<&Echo>, cx: &mut Cx<State>) -> E
             author => k.by.of(author),
         };
         let by = match &message.at {
-            Some(at) => format!("{name} · {}", hhmm(Some(at))),
+            Some(at) => format!("{name} · {}", since(Some(at), SystemTime::now())),
             None => name.to_string(),
         };
         let mut who = theme::content(text(&by).font(type_::CAPTION).color(ink), dark);
@@ -471,20 +539,27 @@ pub fn draw(v: &serde_json::Value, echo: Option<&Echo>, cx: &mut Cx<State>) -> E
             rule.clip_soft(space::s0)
                 .child(dashes(&message.text, k.rule))
         };
+        let said = if mine {
+            theme::markdown_as_typed(&message.text, dark)
+        } else {
+            theme::markdown(message.text, dark)
+        };
+        let mut body = col()
+            .grow(1.0)
+            .gap(space::within)
+            .padding(space::pad)
+            .child(who)
+            .child(said);
+        if let Some(seen) = &message.seen {
+            body = body.child(seen_line(seen, dark));
+        }
         page = page.child(
             row()
                 .key(format!("message-{i}"))
                 .w_full()
                 .gap(space::pad)
                 .child(rule)
-                .child(
-                    col()
-                        .grow(1.0)
-                        .gap(space::within)
-                        .padding(space::pad)
-                        .child(who)
-                        .child(theme::markdown(message.text, dark)),
-                ),
+                .child(body),
         );
     }
     // The echo: the user's own message, as quiet as a draft, marked sending until the deck has it.

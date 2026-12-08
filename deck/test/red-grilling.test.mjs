@@ -86,7 +86,7 @@ test('Sign off on that gate2 is refused by name until the blocking questions clo
 
   assert.throws(
     () => addReply(gate2.id, SIGN_OFF),
-    (error) => error instanceof DeckRefusal && error.message === `gate2 ${gate2.id} waits on 2 open blocking item(s) on ticket ${ticket.id}: ${first.id}, ${second.id}; answer them or press Assume the default first`,
+    (error) => error instanceof DeckRefusal && error.message === `gate2 ${gate2.id} waits on 2 open blocking item(s) on ticket ${ticket.id}: ${first.id}, ${second.id}; answer them first (Assume the default answers only one with a default)`,
   );
   assert.equal(chosenOf(reread(gate2.id)), null, 'nothing stored');
   addReply(gate2.id, NOT_YET);
@@ -109,7 +109,7 @@ test('a Sign off pressed before a question was posted is refused at resolve, by 
 
   assert.throws(
     () => resolveItem(gate2.id, 'signed off'),
-    (error) => error instanceof DeckRefusal && error.message === `gate2 ${gate2.id} waits on 1 open blocking item(s) on ticket ${ticket.id}: ${late.id}; answer them or press Assume the default first`,
+    (error) => error instanceof DeckRefusal && error.message === `gate2 ${gate2.id} waits on 1 open blocking item(s) on ticket ${ticket.id}: ${late.id}; answer them first (Assume the default answers only one with a default)`,
   );
   assert.equal(reread(gate2.id).resolvedAt, undefined, 'still open');
   answered(late);

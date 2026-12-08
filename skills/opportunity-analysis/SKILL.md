@@ -1,6 +1,6 @@
 ---
 name: opportunity-analysis
-description: Widen a finished problem analysis whose cause is confirmed into ranked, cited opportunities - candidate fixes that differ in kind, a priced ladder past the chosen fix, the same weakness found and sized elsewhere, and extensions rooted in the case - ending in one proposal. Use when a case with at least one confirmed cause is handed over; not for a problem with no confirmed cause, the fix itself, or a repository health sweep.
+description: Widen a finished problem analysis whose cause is confirmed into ranked, cited opportunities - candidate fixes that differ in kind, a priced ladder past the chosen fix, the same weakness found and sized elsewhere, and extensions rooted in the case - ending in one proposal. Use when a case with at least one confirmed cause (`case:`) or an idea whose deliverable is not named (`idea:`) is handed over; not for a problem with no confirmed cause, the fix itself, or a repository health sweep.
 metadata:
   origin: hazzard
   aimed-at: Opus
@@ -21,6 +21,13 @@ marks a bound of this package's own, which no method source grounds.
 - **In**: a case with at least one confirmed cause: a finished problem analysis handed over with
   its state thread, logbook and causes, each with its experiment and before value (KT-POA,
   where a problem is one way an opportunity is found; pilot).
+- **In**: an idea case (`idea:`), a chat message proposing something whose deliverable is not
+  named. It needs no confirmed cause, since nothing deviates: the method opens on options. Under
+  `## Case` the idea's thread is read in place of a logbook and its goal, with the MUSTs and
+  WANTs the message states, stands where a cause would; `## Candidates` designs the options for
+  that goal, the best-scored becomes the `option` row where a case has its `fix` row, and
+  `## Latent` searches for the same need elsewhere rather than a weakness. Every other step runs
+  as written (KT-POA, where an opportunity is found without a problem; pilot).
 - **Out**: a problem with no confirmed cause; its strategies stay with whoever holds the case,
   since an opportunity grown from a guessed cause is a guess too (pilot).
 - **Out**: the fix itself. Building and validating any row is its ticket's run, so this method
@@ -115,7 +122,8 @@ marks a bound of this package's own, which no method source grounds.
 
 ## Propose
 
-- Post one proposal per case, all kinds in one table: one `fix` row per confirmed cause, then
+- Post one proposal per case, all kinds in one table: one `fix` row per confirmed cause (an
+  idea: its `option` row, Kind `option`), then
   the `further`, `latent` and `extension` rows ranked by `## Rank`, every rung of `## Further`
   a row of its own, `later` and `never` ones included (pilot).
 - The proposal's form, its columns, its Found check and what happens on Yes or Change are
@@ -124,7 +132,9 @@ marks a bound of this package's own, which no method source grounds.
   row), **After bar**, written as `problem-analysis`'s `## Potential problems` writes it,
   **Value** (the gain of each rung on a `further` row), **Risk of acting**, **Risk of not
   acting** and **Owner**, the last three as `## Rank` has them, and **When** (`now`, `later` or
-  `never`, as `## Further` says it; `now` on every other row). On Yes only `now` rows become
+  `never`, as `## Further` says it; `now` on every other row). These columns are extra reading, in
+  the table after the question and decision lines `## The proposal` orders, and any that pass its
+  1200 characters go in the first reply (itm_a2f84d1cca4f led with them). On Yes only `now` rows become
   tickets; a `later` or `never` row's Found and Position are `–` (pilot).
 - A value that looks like a key, token or password is written `<redacted>` in the proposal
   and its tickets too (pilot).

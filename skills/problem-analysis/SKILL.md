@@ -156,7 +156,8 @@ own, which no method source grounds.
 - Post one proposal for the problem, one row per concern with a confirmed cause, each concern
   separately fixable (KT situation appraisal).
 - Each row gives the cause, an IS / IS NOT summary, the chosen fix, the rejected fixes, a risk
-  with its trigger, the before value, the after bar and an estimate (KT; Agans rule 9).
+  with its trigger, the before value, the after bar and an estimate (KT; Agans rule 9), in the
+  table after the question and decision lines `ticket-making`'s `## The proposal` orders.
 - The proposal's form, its Found column and what happens on Yes are `ticket-making`'s; follow
   its `## Check first` and `## The proposal`, and the logbook's text goes into each ticket body
   (pilot).
