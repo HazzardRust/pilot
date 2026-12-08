@@ -32,8 +32,10 @@ Of 397 user replies delivered to the pilot, 89 on threads now closed had no late
 - **L2**: a held reply is `threadState === 'the pilot has it'` on an open, non-record thread of the repository; chat and
   user threads keep `unanswered`. Rejected: an `answeredBy` field, since nothing follows the last message and it adds
   nothing.
-- **L3**: `held` rides a hand-off and never refuses it, so a pilot whose context is full can still hand off; the pilot's
-  first turn reads every thread reading `the pilot has it` by id. Rejected: refusing like `unanswered`.
+- **L3**: `held` never refuses a hand-off, so a pilot whose context is full can still hand off, and it stays out of the
+  hand-off item: the next start's owed block quotes it, and the pilot's first turn reads every thread reading
+  `the pilot has it` by id. Rejected: refusing like `unanswered`; a quoted row in the item body (assumed: deck default,
+  itm_c5e9575923dc).
 - **L4**: the user's words are quoted, never collapsed: JSON-quoted inside the owed fence, at most 1200 characters
   (`BODY_CLIP`), then `[…clipped, read <id>]`. Rejected: ADR 0144's 120-character one-liner.
 - **L5**: the daemon computes held, the digests and the open list and serves them on `/api/record`; the SessionStart

@@ -63,7 +63,7 @@ Deletion test: `digest.mjs` deleted puts the selection in a CommonJS hook that c
 
 - **L1** Spec 1-7 as above (pilot, 2026-12-06), line 4's gist pending A1.
 - **L2** A held reply is `threadState === 'the pilot has it'` on an open, non-record thread of the repo; chat and user threads keep `unanswered`. Rejected: `answeredBy` (nothing follows the last message, so it adds nothing).
-- **L3** `held` rides a hand-off, never refuses it (ADR 0144 amended): a full-context pilot must still hand off. Rejected: refuse like `unanswered`.
+- **L3** `held` never refuses a hand-off and stays out of its item (ADR 0144 amended): a full-context pilot must still hand off; the next start's owed block quotes it. Rejected: refuse like `unanswered`; a quoted row in the item body (assumed: deck default, itm_c5e9575923dc).
 - **L4** The user's words are quoted, never collapsed: JSON-quoted inside the owed fence, ≤ 1200 chars (`BODY_CLIP`), then `[…clipped, read <id>]`. Rejected: 120-char one-liner (yellow-lane A3, amended).
 - **L5** The daemon computes held, digests and the open list and serves them on `/api/record`; the hook only renders (ADR 0144's pattern). Rejected: the hook deriving them.
 - **L6** Left out counts non-report open threads past the limit; ids capped at 20; reports past `REPORT_CAP` are records, not counted.
