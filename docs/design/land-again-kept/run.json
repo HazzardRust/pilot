@@ -21,32 +21,25 @@
       ],
       "branch": "slice/land-again-kept-s2",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-land-again-kept-s2"
+    },
+    {
+      "slice": "land-again-kept",
+      "state": "refused: feat/land-again-kept merged red: 6198 pass, 0 fail; log C:\\Users\\jrylk\\.claude\\pilot\\logs\\20261208T060627403Z-feat-land-again-kept.log; hazzardrust-pilot not pushed"
+    },
+    {
+      "slice": "S3",
+      "state": "pushed 8ac8dcd",
+      "after": [
+        "S2"
+      ],
+      "branch": "slice/land-again-kept-s3",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-land-again-kept-s3"
     }
   ],
   "findings": [],
-  "next": "Gate 2 itm_3ce3b41f9972 posted at 30d09e3 (PR #215, checks green, trial clean); concluding lane holds it, waiting on the user's Sign off. On the press: spawn pilot-lander with the gate2 id; on landed, Findings reply on the report.",
-  "updatedAt": "2026-12-08T05:33:50.784Z",
+  "next": "S3 pushed 8ac8dcd (ceilings 13698 / 12220, ts reviewer APPROVE; re-pin assumed on deck default itm_3a6321913be2). pilot integrate S3 running. On pass: row integrated, pilot checks <sha> --wait, integrate --trial, fresh gate2 (pr \"#215\", checks line verbatim, \"Verdict: S<n> ...\" lines, Gate line, name the re-pin as assumed), new pilot-lander on its press. Old gate2 itm_3ce3b41f9972 superseded.",
+  "updatedAt": "2026-12-08T06:43:18.316Z",
   "friction": [
-    {
-      "kind": "drain",
-      "what": "third resync of the live co-pilot in 30 min after repeated clears; chat and Rune ticket re-read to place one spec line",
-      "size": 6000
-    },
-    {
-      "agent": "architect",
-      "what": "Why CI was missing on a conflicting PR is recorded nowhere in the repo",
-      "evidence": "needed gh run list --branch feat/blocking-bar to see dispatch-only runs"
-    },
-    {
-      "agent": "architect",
-      "what": "check-slices overview rules (no role names, <=20 words a sentence) found only by running it",
-      "evidence": "3 refusals on first run"
-    },
-    {
-      "agent": "architect",
-      "what": "A hook blocks sed -i on tracked files and Edit needs a fresh Read after any shell change",
-      "evidence": "2 failed edits"
-    },
     {
       "kind": "drain",
       "what": "architect handed back before a queued verdict message arrived; verdict sent twice",
@@ -227,6 +220,30 @@
       "kind": "drain",
       "what": "integrate refused: evidence trailer must read 'Evidence: B<n> test: <seen>'; the slices skill does not give the shape",
       "size": 2
+    },
+    {
+      "agent": "lander",
+      "what": "\"the cap holds\" (scripts/test/evidence-mutation.test.mjs:171) takes 51 s alone against a 60 s timeout, so it times out under full-suite load and cost a landing a whole rerun",
+      "evidence": "landing log 20261208T053649730Z: test timed out after 60000ms; alone 51040 ms; also red in S1's gate",
+      "size": 14
+    },
+    {
+      "agent": "lander",
+      "what": "S2's spawn ceilings were pinned from one reading; run-to-run variance of ~12 git spawns made the landing gate red with 0 failing tests",
+      "evidence": "landing 2 log: git 12202 over 12200; readings 12190, 12191, 12193, 12202",
+      "size": 30
+    },
+    {
+      "agent": "implementer",
+      "what": "Rust deck test act_deck::add_and_remove_deck_land failed once in the full suite (no scratch deck answered), passed alone",
+      "evidence": "S3 gate run; cargo test --test deck add_and_remove_deck_land 1 passed 1.97 s",
+      "size": 2
+    },
+    {
+      "agent": "implementer",
+      "what": "pilot wait-for returned exit 0 before the log held the match",
+      "evidence": "S3 gate run, confirmed by reading the log",
+      "size": 1
     }
   ],
   "trailers": {
@@ -250,6 +267,14 @@
         "Evidence: B2 test: \"a nested resolution survives too\" red before (landed b, second resolution discarded), green after (lands resolved again)",
         "Evidence: B3 test: \"a code commit still re-merges\" green before and after, a guard of unchanged behaviour (exit 3, kept worktree restarted at pilot tip)",
         "Evidence: B4 test: \"sync is unchanged\" green before and after, a guard of unchanged behaviour (resolution discarded, pilot unchanged)"
+      ]
+    },
+    "S3": {
+      "at": "8ac8dcdd5a281a7cf322b56e04023dbce517ca3b",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE",
+        "Evidence: B1 test: the gate is green at the measured counts; full suite read spawns 13668 (node 1048, git 12193, other 427) against ceilings 13698 / 12220, 6198 pass, 0 fail in the node suite; the landing's 13677 / 12202 also sits under them",
+        "Fixes: the landing gate (spawns 13677 / git over 12200): scripts/gate.mjs"
       ]
     }
   },
@@ -309,6 +334,24 @@
       "exit": 0,
       "minutes": 11.78,
       "at": "2026-12-08T05:11:41.587Z"
+    },
+    {
+      "where": "land",
+      "branch": "feat/land-again-kept",
+      "sha": "bafd6b0dbd43494779183f0583f7f8d7f4a4ea81",
+      "scope": null,
+      "exit": 1,
+      "minutes": 27.07,
+      "at": "2026-12-08T06:03:53.726Z"
+    },
+    {
+      "where": "land",
+      "branch": "feat/land-again-kept",
+      "sha": "dd610b36bf53322bf9e54a6fbd04f66e909bde90",
+      "scope": null,
+      "exit": 1,
+      "minutes": 15.23,
+      "at": "2026-12-08T06:21:41.360Z"
     }
   ]
 }
