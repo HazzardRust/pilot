@@ -31,6 +31,14 @@ export function reportCloses(deck, ticket, report) {
   else closeTicket(ticket, report.id, report.postedAt);
 }
 
+/**
+ * A steps thread's first owner (steps-thread-explorer L3, ADR NNNN): one with no stored owner becomes the explorer's, in
+ * the caller's write of the user's reply; one a pass or the fallback gave the pilot stays the pilot's. Any other item is untouched.
+ */
+export function claimForExplorer(item) {
+  if (item?.kind === KIND_STEPS && item.owner === undefined) item.owner = 'explorer';
+}
+
 /** Done (L4): the steps thread and its ticket in the caller's one write, with no reply and no `seq`, so no waiter is handed it. */
 export function doneOn(deck, steps, at) {
   Object.assign(steps, { resolution: CLOSED_BY_USER, resolvedAt: at });
@@ -72,7 +80,6 @@ export function postSteps({ ticket: ticketId, repo, title, steps }) {
     steps: texts.map((text) => ({ text })),
     ticket: ticket.id,
     repo: ticket.repo,
-    owner: 'pilot',
     postedAt: new Date().toISOString(),
     replies: [],
   };

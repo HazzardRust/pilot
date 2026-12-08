@@ -68,7 +68,8 @@ export function replyView(reads, { id }) {
   if (!isOpen(item)) return item.kind === KIND_STEPS ? NONE : { mode: 'reopen', id, options: [], dismiss: false };
   if (isRecord(item)) return NONE;
   const view = { mode: 'reply', id, options: optionsOf(item), dismiss: !isKnownKind(item.kind) || isGate(item.kind) };
-  return CLOSABLE_KINDS.includes(item.kind) ? { ...view, close: { confirm: true } } : view;
+  // A steps thread's box draws no Close: its Done, which the Rune deck draws from `steps`, is its one close (ADR NNNN).
+  return CLOSABLE_KINDS.includes(item.kind) && item.kind !== KIND_STEPS ? { ...view, close: { confirm: true } } : view;
 }
 
 export default ({ reads, query }) => (query.screen === 'thread' ? replyView(reads, query) : null);

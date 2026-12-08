@@ -22,6 +22,7 @@ import {
   KIND_QUESTION,
   KIND_REPORT,
   KIND_SIGNOFF,
+  KIND_STEPS,
   KIND_USER,
   KIND_WALKTHROUGH,
   SIGN_OFF,
@@ -462,9 +463,9 @@ function renderCloseConfirm(item) {
   );
 }
 
-/** The reply form's last line: Reply, and Close beside it on an open question or user thread. */
+/** The reply form's last line: Reply, and Close beside it on an open question or user thread; a steps thread's close is its own Done. */
 function renderSend(item) {
-  const close = CLOSABLE_KINDS.includes(item.kind) ? renderCloseConfirm(item) : '';
+  const close = CLOSABLE_KINDS.includes(item.kind) && item.kind !== KIND_STEPS ? renderCloseConfirm(item) : '';
   return `<div class="send"${close ? ' data-confirm-row' : ''}><button type="submit">Reply</button>${close}</div>`;
 }
 
