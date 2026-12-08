@@ -1,0 +1,132 @@
+{
+  "slug": "steps-thread-explorer",
+  "feature": "Steps thread answered by an explorer",
+  "ticket": "itm_884f3fe95c82",
+  "branch": "feat/steps-thread-explorer",
+  "base": "hazzardrust-pilot",
+  "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-steps-thread-explorer",
+  "artefact": "docs/design/steps-thread-explorer/architecture.md",
+  "slices": [
+    {
+      "slice": "S1",
+      "state": "pushed 3552a15",
+      "branch": "slice/steps-thread-explorer-s1",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-steps-thread-explorer-s1"
+    },
+    {
+      "slice": "S2",
+      "state": "planned",
+      "after": [
+        "S1"
+      ]
+    },
+    {
+      "slice": "S3",
+      "state": "planned",
+      "after": [
+        "S1"
+      ]
+    }
+  ],
+  "next": "S1 pushed 3552a15; integrate it, then spawn S2 and S3 in parallel from the feat tip.",
+  "updatedAt": "2026-12-08T11:59:49.335Z",
+  "friction": [
+    {
+      "agent": "problem-analyst",
+      "what": "`pilot store --help` says there is no store command; only the bare listing shows `pilot store export`",
+      "evidence": "analyst run on itm_642e371e1b80",
+      "size": 1
+    },
+    {
+      "agent": "problem-analyst",
+      "what": "opening snapshot is 450 lines: ~100 worktrees and ~300 branches, about half stale",
+      "evidence": "analyst logbook tables-logbook.md",
+      "size": 450
+    },
+    {
+      "agent": "architect",
+      "what": "items.mjs, store-runs.mjs and server-routes.mjs sit at 790-799 of the 800-line limit",
+      "evidence": "steps-thread-explorer cut",
+      "size": 3
+    },
+    {
+      "agent": "architect",
+      "what": "the 'a record takes no reply' rule is applied in six separate places",
+      "evidence": "RECORD_KINDS deck/items.mjs:134, hooks/lib/deck.js:378 and four more",
+      "size": 6
+    },
+    {
+      "agent": "architect",
+      "what": "Write tool files are CRLF and need an LF re-checkout",
+      "evidence": "second run to hit it this session",
+      "size": 1
+    },
+    {
+      "agent": "architect",
+      "what": "a shell sed on a tracked file is blocked by a hook; Edit used instead",
+      "evidence": "steps-thread-explorer design worktree",
+      "size": 1
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "`pilot deck --help` starts the deck CLI and opens the Rune exe against the user's deck on 4321 instead of printing help",
+      "evidence": "S1 implementer report"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "importing deck/testUtils.mjs deletes PILOT_DECK_DIR and redirects HOME, so a scratch-deck seed script writes to a temp suite home",
+      "evidence": "S1 implementer report: one wasted seed"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "S1's Files owned and verification missed three suites pinning RECORD_KINDS/OWNER_KINDS and postSteps' stored owner",
+      "evidence": "report-record.test.mjs:104, wait-as.test.mjs:238, owner.test.mjs found by reviewer and gate",
+      "size": 4
+    }
+  ],
+  "trailers": {
+    "S1": {
+      "at": "3552a1559d771bcb72bcaf315911941707d0d9bd",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: request-changes (both pinned tests fixed at 3552a15)",
+        "Reviewed-by: pilot:security-reviewer: approve",
+        "Evidence: B1 test: addReply on a postSteps thread refused as a record before; after, stored with owner and ownerOf explorer",
+        "Evidence: B2 test: addReply on a stored steps thread owned by pilot keeps pilot; a question item gains no owner",
+        "Evidence: B3 test: on the repliesSince reply ownerFilter('pilot') false, ownerFilter('explorer') true; PASS_KINDS lacks explorer",
+        "Evidence: B4 test: replyView {mode:'reply', options:[], dismiss:false}, no close; thread page has one /reply and one /close form, reply first",
+        "Evidence: B5 test: fallbackDue overdue [] at reply+29.999 s, [seq] at reply+30 s, explorer unheard",
+        "Evidence: B6 test: resolveItem refuses pilot, pilot:pilot-explorer, pilot:pilot-qa; thread stays open",
+        "Evidence: B7 look: scratch deck port 58026, headless Edge screenshot: 2 steps, Your reply box and Reply, Done below, no Close"
+      ]
+    }
+  },
+  "gate1At": "2026-12-08T09:09:12.042Z",
+  "agents": [
+    {
+      "agent": "pilot-implementer",
+      "slice": "S1",
+      "start": "2026-12-08T11:28:30.000Z",
+      "end": "2026-12-08T12:30:00.000Z"
+    }
+  ],
+  "tests": [
+    {
+      "where": "implementer",
+      "branch": "slice/steps-thread-explorer-s1",
+      "sha": "da866d8c8438e53ef49c0b1a848ce9ccda8549ac",
+      "scope": "full suite: selection is 60227 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 9.44,
+      "at": "2026-12-08T11:48:29.427Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/steps-thread-explorer-s1",
+      "sha": "3552a1559d771bcb72bcaf315911941707d0d9bd",
+      "scope": "full suite: selection is 60227 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 10.09,
+      "at": "2026-12-08T11:59:00.019Z"
+    }
+  ]
+}
