@@ -59,7 +59,7 @@ Deletion test: `claimForExplorer` earns its place (else the rule lands in `addRe
 
 ## 5. Locked decisions
 
-Grilling depth: `every` (default; itm_8cdaff4ff817 open, the pilot relays the answer). The run's ADR: `docs/adr/NNNN-steps-thread-explorer.md` (ADR NNNN), amending 0202 A4 and 0050.
+Grilling depth: `forks`, locked (itm_8cdaff4ff817, the user's word); overridden: the pilot recommended every because the deck starts an agent by itself from typed text. The run's ADR: `docs/adr/NNNN-steps-thread-explorer.md` (ADR NNNN), amending 0202 A4 and 0050.
 
 | L | Decision | Rationale | Rejected |
 | --- | --- | --- | --- |
@@ -77,18 +77,27 @@ Grilling depth: `every` (default; itm_8cdaff4ff817 open, the pilot relays the an
 
 - **A1** Explorer tools: Read, Grep, Glob, WebFetch, WebSearch; no Bash. Trades: cannot check a step's state with `git`/`gh`. Rejected: Bash. Posted itm_f4920b32111b.
   User: "Read + web, no Bash" (the default, 2026-12-08).
+  Verdict: overturned: an agent that reads the user's checkout and can also fetch URLs is an exfiltration path if text in the thread or a fetched page steers it; default Read, Grep, Glob only, no web, no Bash; the user's answer on itm_f4920b32111b decides
+  Reopened as itm_01ec8adaff1a with the new default, which the build takes until answered: `--tools Read,Grep,Glob`; no web, no Bash. Trades: no docs lookup for a step. Rejected: web on a headless agent that reads the checkout.
 - **A2** Working directory: the steps thread's repo (main checkout). Trades: sees whatever is checked out. Rejected: a throwaway worktree. Posted itm_eb31155483cb.
   User: "The steps' repo" (the default, 2026-12-08).
+  Verdict: stands — assumed: the steps thread's repo, main checkout, itm_eb31155483cb open
 - **A3** A fresh headless `claude -p` per reply, given the whole thread. Trades: tokens and start time per answer. Rejected: a long-lived waiting explorer. Posted itm_c4433aa429e5.
   User: "Fresh one per reply" (the default, 2026-12-08).
+  Verdict: stands — assumed: a fresh headless claude -p per reply, itm_c4433aa429e5 open
 - **A4** One live explorer per thread, two per deck; replies meanwhile wait for the next summons on exit. Trades: a burst queues. Rejected: no cap. Posted itm_f7c1d5eba832.
   User: "1 per thread, 2 per deck" (the default, 2026-12-08).
+  Verdict: stands — assumed: one live per thread, two per deck, itm_f7c1d5eba832 open
 - **A5** Headless, no window. Trades: cannot watch it. Rejected: a visible window. Posted itm_8f1c3e9d4c8e.
   User: "Invisible, deck reply only" (the default, 2026-12-08).
+  Verdict: stands — assumed: headless, no window, itm_8f1c3e9d4c8e open
 - **A6** Billing: the spawn env drops `ANTHROPIC_API_KEY`, `ANTHROPIC_AUTH_TOKEN`, `CLAUDE_CODE_USE_BEDROCK`/`_VERTEX`/`_FOUNDRY`, keeps `CLAUDE_CODE_OAUTH_TOKEN`, never `--bare`, so `-p` runs on the subscription login (docs: in `-p` an inherited key is used silently). Trades: no API routing for these; a settings `apiKeyHelper` still wins. Rejected: inheriting the deck env. Posted itm_19e8e41ee738.
   User: "Strip API-key vars" (the default, 2026-12-08).
+  Verdict: stands — assumed: strip the API key variables, keep the OAuth token, never --bare, itm_19e8e41ee738 open; matches the user's standing preference for subscription over metered credits
 - **A7** Queue order: thread-transfer lands first; this run merges it and S3 builds on its `items-pass.mjs`. Trades: this ticket waits a run. Rejected: landing first and making thread-transfer rebase its pass lines. Main's call.
+  Verdict: stands — the build lane already holds resume-handed-needs, then bypass-discoverable and thread-transfer ahead of this ticket, so waiting costs no extra run
 - **A8** QA environment: a scratch deck on this machine from a store export (itm_71bb2cc42cb7, main's).
+  Verdict: stands — the user chose Scratch deck on itm_71bb2cc42cb7
 - red team: the pass carries only never-handed replies (`store-items.mjs:406`), and the summons hands the reply on spawn, so the explorer's pass would wake no one. Became spec 4, L7, S3.
 - red team: `items.mjs` at 799: S1's two list edits rewrite lines in place; doc comments edited, not grown (net ≤ +1).
 - red team: `server-routes.mjs` at 790: S2's wiring ≤ 6 lines, the rest in `explorer-summons.mjs`.
