@@ -8,6 +8,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
+import { REASON } from '../hooks/lib/wrapper-log.js';
+
 const MINUTE = 60_000;
 const GAP = 10 * MINUTE;
 
@@ -67,15 +69,19 @@ const wrapperRow = (line) => {
 /** The read of `file` in `sources.logs`; null when it is missing or the logs were not read. */
 const logOf = (sources, file) => sources.logs?.[file] ?? null;
 
-/** The ledger's gap rule: a row after a previous row of the same agent within 10 min carries that gap as minutes. */
-function withGaps(rows, agentOf) {
+/**
+ * The ledger's gap rule: a row after a previous row of the same agent within 10 min carries that gap as minutes.
+ * `reasonOf(row)`, when given, is the event's `reason`; it must return one of this module's fixed codes.
+ */
+function withGaps(rows, agentOf, reasonOf) {
   const previous = new Map();
   return [...rows].sort((a, b) => a.at - b.at).map((row) => {
     const agent = agentOf(row);
     const gap = row.at - previous.get(agent);
     const follows = previous.has(agent) && gap <= GAP;
     previous.set(agent, row.at);
-    return { at: row.at, minutes: follows ? gap / MINUTE : 0 };
+    const event = { at: row.at, minutes: follows ? gap / MINUTE : 0 };
+    return reasonOf ? { ...event, reason: reasonOf(row) } : event;
   });
 }
 
@@ -107,7 +113,8 @@ const C5 = {
 
 /**
  * C6: a hand-off that failed or was let go; it waits from the trace row to its item's `resolvedAt`, 0 when that is
- * not by `to`. The item comes from the store union, where a resolved one lives in a month archive.
+ * not by `to`. The item comes from the store union, where a resolved one lives in a month archive. Each event is
+ * grouped by its step and carries the row's `reason` if it passes the writer's own `REASON`, else `unrecorded` (L4, L6).
  */
 const C6 = {
   id: 'C6',
@@ -121,19 +128,49 @@ const C6 = {
       .map((row) => {
         const resolved = time(byId.get(row.item)?.resolvedAt);
         const waited = resolved !== null && resolved <= to && resolved >= row.at;
-        return { at: row.at, minutes: waited ? (resolved - row.at) / MINUTE : 0, key: idOf(row.item), span: [row.at, waited ? resolved : row.at] };
+        const reason = typeof row.reason === 'string' && REASON.test(row.reason) ? row.reason : 'unrecorded';
+        return { at: row.at, minutes: waited ? (resolved - row.at) / MINUTE : 0, key: idOf(row.item), span: [row.at, waited ? resolved : row.at], group: row.step, reason };
       });
   },
 };
 
-/** C7: the deck did not answer a hand-off read, by the line's stamp; gaps are the log's own. */
+/** A refusal at most this long before a `deck started` trace row raced the deck's boot (L3, inclusive). */
+export const BOOT_WINDOW_MS = 5000;
+
+/**
+ * C7's reason for one wrapper.log line, always a literal from this function, never the line's text (L5, ADR 0253):
+ * a refusal reads `deck starting` within the boot window before a deck start (the trace's first row may be that
+ * start), else `unrecorded` before the trace's first row or with no trace, else `deck refused`, whatever else the
+ * line names; a `TimeoutError` reads `deck timeout`; anything else `deck error`.
+ */
+function deckReason(line, at, trace) {
+  if (/ECONNREFUSED/.test(line)) {
+    if (trace.starts.some((start) => start >= at && start - at <= BOOT_WINDOW_MS)) return 'deck starting';
+    return trace.first === null || at < trace.first ? 'unrecorded' : 'deck refused';
+  }
+  if (/TimeoutError/.test(line)) return 'deck timeout';
+  return 'deck error';
+}
+
+/** The trace's first row time and its `deck started` times, from `handoff-trace.jsonl` and its rotation. */
+function traceStarts(sources) {
+  const rows = logOf(sources, 'handoff-trace.jsonl')?.rows ?? [];
+  return {
+    first: rows.reduce((min, row) => (min === null || row.at < min ? row.at : min), null),
+    starts: rows.filter((row) => row.step === 'deck started').map((row) => row.at),
+  };
+}
+
+/** C7: the deck did not answer a hand-off read, by the line's stamp; gaps are the log's own; each carries a reason. */
 const C7 = {
   id: 'C7',
   label: 'deck not answering a hand-off read',
   events(sources) {
     const log = logOf(sources, 'wrapper.log');
     if (log === null) return { missing: 'wrapper.log' };
-    return withGaps(log.rows.filter((row) => /deck did not answer|deck read failed|ECONNREFUSED/.test(row.line)), () => '');
+    const trace = traceStarts(sources);
+    const rows = log.rows.filter((row) => /deck did not answer|deck read failed|ECONNREFUSED/.test(row.line));
+    return withGaps(rows, () => '', (row) => deckReason(row.line, row.at, trace));
   },
 };
 

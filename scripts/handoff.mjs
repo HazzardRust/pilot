@@ -131,8 +131,8 @@ function yellowTicket(yellow) {
 
 /**
  * The threads the deck says are owed (yellow-lane spec 9, 10; A3), read exactly as served on
- * `/api/record` `owed`: whatever the deck's rule, an `unanswered` one refuses the hand-off and every
- * other reason (`OWED_WHY`) rides the item. A deck that sends no `owed` (one older than yellow-lane) owes
+ * `/api/record` `owed`: whatever the deck's rule, an `unanswered` one refuses the hand-off, a `held` one is
+ * left to the next start's owed block, and every other reason (`OWED_WHY`) rides the item. A deck that sends no `owed` (one older than yellow-lane) owes
  * nothing; one that sends a list this cannot read refuses, so no thread slips through unread.
  */
 const readable = (thread) =>
@@ -165,7 +165,7 @@ function idleItem(idle) {
   return idleItemFor;
 }
 
-/** The idle hand-off's item given the `owed` threads listed below it: every one is listed, an unanswered one refused. */
+/** The idle hand-off's item given the `owed` threads listed below it (unanswered refused, held left out before this). */
 const idleItemFor = (owed) => ({
   title: 'Handoff: idle let-go',
   body: `The pilot let go idle: no run is live. ${owed.length > 0 ? 'Start from the deck and the threads below.' : 'Start from the deck.'}`,
@@ -205,13 +205,15 @@ export async function handoff({ cwd = process.cwd(), env = process.env, trailers
     // An idle hand-off has no live run, so no record to land (idle-listen spec 3).
     if (idleHandoff) landed = 'idle, so no run record committed';
     else landed = record ? landRecord(record, trailers) : "no run of this session's own, so nothing committed";
-    const item = idleHandoff ? idleHandoff(owed) : (record
+    // A held reply is the next start's owed block's, read there by id (resume-handed-needs L3): it never rides the item.
+    const listed = owed.filter(({ why }) => why !== 'held');
+    const item = idleHandoff ? idleHandoff(listed) : (record
       ? { title: `Handoff: ${record.feature || record.slug || 'the run'}`, body: record.next || 'Resume from the run record.' }
       : {
           title: `Handoff: co-pilot on ${ticket.title}`,
           body: `The main session holds no run of its own. A co-pilot may be live on ticket ${ticket.id}.`,
         });
-    for (const thread of owed.filter(({ why }) => why !== 'unanswered')) item.body += `\nOwed: ${thread.id} ${thread.why}: ${thread.line}`;
+    for (const thread of listed) item.body += `\nOwed: ${thread.id} ${thread.why}: ${thread.line}`;
     // The deck spells the lanes (idle-main-lane L2); a deck that sends none leaves the body as it was.
     const lines = [lanes?.planning, lanes?.concluding, lanes?.coPilot];
     if (lines.every((line) => typeof line === 'string')) item.body += `\n${lines.join('\n')}`;

@@ -102,7 +102,33 @@ function release(file) {
   }
 }
 
-function itemFor(step, ticket) {
+/** The sources auto mode stopped, the only ones the bypass hint is shown on (bypass-discoverable L2). */
+const AUTO_MODE = ['denied', 'no-verdict'];
+
+/**
+ * The bypass hint for an auto-mode step, or null: never for a refused prompt, and null on any failure (L4).
+ * `deps.home` is the home `bypassHint` and `recordHint` read.
+ */
+async function hintFor(step, deps) {
+  if (!AUTO_MODE.includes(step.source)) return null;
+  try {
+    const line = (await import('../../scripts/bypass.mjs')).bypassHint(step.repo, 'blocked', { home: deps && deps.home });
+    return typeof line === 'string' && line !== '' ? line : null;
+  } catch (_err) {
+    return null;
+  }
+}
+
+/** Mark the repository told at `blocked` once its hint has landed; never throws (L3, L4). */
+async function recordTold(step, deps) {
+  try {
+    (await import('../../scripts/bypass.mjs')).recordHint(step.repo, 'blocked', { home: deps && deps.home });
+  } catch (_err) {
+    // An unwritten mark tells the repository once more, nothing worse.
+  }
+}
+
+function itemFor(step, ticket, hint) {
   const item = {
     kind: 'question',
     title: 'Blocked: ' + step.command.slice(0, TITLE_MOST),
@@ -112,7 +138,8 @@ function itemFor(step, ticket) {
       'Command: ' + step.command.slice(0, COMMAND_MOST) + '\n\n' +
       'Reason: ' + (step.reason || 'none given').slice(0, COMMAND_MOST) + '\n\n' +
       'Agent: ' + step.agent + '\n\n' +
-      'Run it yourself and press ' + RAN + '.',
+      'Run it yourself and press ' + RAN + '.' +
+      (hint ? '\n\n' + hint : ''),
     options: [RAN, SKIP],
     recommended: SKIP,
     repo: step.repo,
@@ -139,7 +166,9 @@ function postedId(answer) {
  * `deps.deck` is the deck client (`./deck.js` by default), `deps.claims` the claim directory,
  * `deps.now` the clock a claim is aged by, `deps.live` true when the caller already found a
  * live run in `step.repo`, so the deck is not asked twice; `deps.onTicket`, when given, is
- * called with the ticket the step is filed under (null when none) before the post.
+ * called with the ticket the step is filed under (null when none) before the post. A `denied` or
+ * `no-verdict` item ends with the bypass hint while its repository is untold (bypass-discoverable L2),
+ * marked told only once the post lands; `deps.home` is the home the hint reads.
  */
 async function postBlocked(step, deps) {
   const deck = (deps && deps.deck) || client;
@@ -167,8 +196,10 @@ async function postBlocked(step, deps) {
       .then(function () { return deck.filedTicket(step.repo, String(step.agent)); })
       .catch(function () { return null; });
     if (deps && typeof deps.onTicket === 'function') deps.onTicket(ticket);
-    const id = postedId(await deck.post(itemFor(step, ticket)));
+    const hint = await hintFor(step, deps);
+    const id = postedId(await deck.post(itemFor(step, ticket, hint)));
     if (id === null) throw new Error('the deck named no item');
+    if (hint !== null) await recordTold(step, deps);
     return id;
   } catch (_err) {
     release(file); // not posted, so not claimed: the next denial of this command may post
