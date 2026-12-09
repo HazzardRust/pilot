@@ -1,0 +1,13 @@
+---
+status: proposed
+date: 2026-12-09
+tags: [deck, logging]
+supersedes: []
+superseded_by: []
+paths: [deck/call-log.mjs, deck/daemon.mjs, docs/INSTALL.md]
+---
+# The daemon keeps a call log, one row per model call, beside the usage log
+
+The usage log (ADR 0043) sums a half hour by model and repository, which cannot say whether a crew change cut spend in subagents, waits or large contexts. At 90% of the weekly limit by midweek, the owner asked for "literally anything, just write it to disk", with no agent writing it and no manual step (issue #246). So we decided the daemon also copies each model call's measurements out of the session transcripts into `<storeDir>/calls/calls-YYYY-MM.jsonl` at every half-hour boundary (`deck/call-log.mjs`). A row holds when and where, which agent (subagent type and depth from its `.meta.json`), the model and effort, every token kind, the tool names, each shell call as a category (wait, test, git, gh, other) and each Agent call as its subagent type. Prompts, replies, command text, tool inputs and agent descriptions are never copied, because transcripts hold secrets. The read is incremental, by byte offset per transcript in `calls/state.json`, so a deck that was down catches up on its next tick. The last call of a file is held until the file has been quiet for three minutes, so a call is never logged with half its tools. It obeys `pilot logging off` (ADR 0095): off collects nothing, and a call from before the switch was last turned on is never written. Rejected: a Windows scheduled task (the prototype), which works only on Windows, needs an install step and lives outside the plugin. Also rejected: an async `SubagentStop` or `SessionEnd` hook, which starts a process on every subagent stop and never fires for a session that crashed. Folding the rows into `usage.jsonl` was rejected too: its lines are windows, and a reader of either would have to tell two shapes apart.
+
+**Consequences**: the first tick after an upgrade reads every transcript on the machine. On the author's machine that was 3,809 transcripts and 114,897 calls over 19 days, read in 18 seconds, with the event loop never held past 50 ms, because each chunk read is awaited. Each later tick takes about half a second. The log grows by about 5 MB a day at that rate, roughly 2 GB a year, and nothing prunes the month files; retention is left for when the log has been read. Rows are written before offsets, so a crash repeats rows rather than losing them; dedupe on `msg` and `req`. A transcript Claude Code cleans up before the deck next runs is lost to the log. The run slug, ticket and lane are not on a row. A co-pilot's rows join to its ticket through `agentId`, which the hand-off trace records; other agents' rows do not yet join.
