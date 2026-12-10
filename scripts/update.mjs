@@ -110,7 +110,7 @@ export function runClaude(argv, { env = process.env } = {}) {
   });
 }
 
-/** Whether a deck session with an open run record is up: the store's pid-alive runs. */
+/** Whether a deck session with an open run record is up: the store's live runs, a pid handed on to another process not among them (#252). */
 async function anyLiveRun() {
   const { listLiveRuns } = await import('../deck/store-runs.mjs');
   return listLiveRuns().length > 0;

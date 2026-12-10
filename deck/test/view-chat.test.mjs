@@ -8,6 +8,7 @@ import './no-open.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import path from 'node:path';
+import { registered } from '../testUtils.mjs';
 
 const { chatView } = await import('../view/chat.mjs');
 const { renderStrips } = await import('../ui/render-rail.mjs');
@@ -17,7 +18,7 @@ const MINE = path.join('D:', 'work', 'pilot');
 const THEIRS = path.join('D:', 'work', 'other');
 const AT = '2026-11-20T09:00:00.000Z';
 
-const aRun = (id, repo) => ({ id, repo, name: path.basename(repo), pid: process.pid, startedAt: AT, slices: [] });
+const aRun = (id, repo) => registered({ id, repo, name: path.basename(repo), pid: process.pid, startedAt: AT, slices: [] });
 const aChat = (id, repo, replies) => ({ id, kind: 'chat', title: 'Chat', body: 'Say anything.', repo, postedAt: AT, replies });
 
 const said = [
