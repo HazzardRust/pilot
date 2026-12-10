@@ -189,6 +189,8 @@ test('the daemon tick collects into the deck store, and collects nothing with lo
   const s = scratch(t);
   fs.writeFileSync(s.file, assistant({ id: 'm1', req: 'r1', ts: '2026-12-09T01:00:00.000Z', content: [] }) + '\n');
   const at = Date.parse('2026-12-09T09:59:00.000Z');
+  // The stubbed clock is fixed, so the transcript's mtime must be too, or it reads as freshly written and is held back.
+  fs.utimesSync(s.file, new Date('2026-12-09T01:00:00.000Z'), new Date('2026-12-09T01:00:00.000Z'));
 
   fs.writeFileSync(path.join(storeDir(), 'usage-log.json'), JSON.stringify({ enabled: false, at: '2026-12-09T00:00:00.000Z' }));
   const off = stubbed(t, at, s.projects);
