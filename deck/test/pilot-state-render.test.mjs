@@ -9,6 +9,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import os from 'node:os';
 import path from 'node:path';
+import { registered } from '../testUtils.mjs';
 
 const { renderHomePage, renderStateLine } = await import('../ui/render-pages.mjs');
 
@@ -16,7 +17,7 @@ const MINE = path.join(os.tmpdir(), 'pilot-state-mine');
 const AT = '2026-10-15T09:00:00.000Z';
 const NOW = Date.parse('2026-10-15T09:30:00.000Z');
 
-const aRun = () => ({ id: 'run_000000000001', repo: MINE, name: 'pilot', pid: process.pid, startedAt: AT, lastSeenAt: AT, slices: [] });
+const aRun = () => registered({ id: 'run_000000000001', repo: MINE, name: 'pilot', pid: process.pid, startedAt: AT, lastSeenAt: AT, slices: [] });
 const aHandoff = { id: 'itm_00000000000h', kind: 'handoff', title: 'Hand-off', body: 'b', repo: MINE, postedAt: AT, owner: 'pilot' };
 const homeOf = (items) =>
   renderHomePage(items, [aRun()], MINE, false, {}, {}, NOW, [], null, null, { weekly: true }, { coPilots: {}, switches: {} }, {});
