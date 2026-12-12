@@ -24,6 +24,7 @@ import {
   switchOf,
 } from './items.mjs';
 import { answeredBy } from './items-answer.mjs';
+import { passedAt } from './items-pass.mjs';
 import {
   MAX_RUNS,
   RunRefusal,
@@ -205,14 +206,13 @@ export function markDelivered(handedOver, to) {
 
 /**
  * When the owner's time on this user reply runs out, or null when it never will (L6, L7):
- * unclaimed, `OWNER_PICK_UP_MS` after it arrived; handed to the owner and not answered on
- * the thread since, `OWNER_ANSWER_MS` after the hand-off. A Sign off reaches the pilot
- * anyway (L2), so it is never taken back once its owner has it.
+ * unclaimed, `OWNER_PICK_UP_MS` after it arrived, or after a pass carried it if later; handed to the owner and not answered on
+ * the thread since, `OWNER_ANSWER_MS` after the hand-off. A Sign off reaches the pilot anyway (L2), never taken back once its owner has it.
  */
 function ownersTimeUp(item, index, owner) {
   const reply = messagesOf(item)[index];
   if (reply.from !== 'user' || !Number.isInteger(reply.seq)) return null;
-  if (!reply.deliveredAt) return (Date.parse(reply.repliedAt) || 0) + OWNER_PICK_UP_MS;
+  if (!reply.deliveredAt) return Math.max(Date.parse(reply.repliedAt) || 0, Date.parse(passedAt(item, index)) || 0) + OWNER_PICK_UP_MS;
   if (reply.deliveredTo !== owner || isGateReply(item, reply)) return null;
   return answeredBy(item, index, owner) ? null : (Date.parse(reply.deliveredAt) || 0) + OWNER_ANSWER_MS;
 }

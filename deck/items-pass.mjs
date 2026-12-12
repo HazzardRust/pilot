@@ -8,7 +8,7 @@
  * walkthrough, a signoff, a handoff or a lesson stays with the kinds that answer for it.
  */
 
-import { KIND_CHAT, KIND_QUESTION, KIND_REPORT, KIND_USER, PASS_KINDS, ownerOf } from './items.mjs';
+import { KIND_CHAT, KIND_QUESTION, KIND_REPORT, KIND_USER, PASS_KINDS, messagesOf, ownerOf } from './items.mjs';
 
 /** The thread kinds a pass may carry beyond pilot and qa (A2). */
 export const PASS_THREAD_KINDS = Object.freeze([KIND_QUESTION, KIND_REPORT]);
@@ -19,6 +19,12 @@ const TAKES_ANY = Object.freeze(['pilot', 'qa']);
 /** The refusal of a writer that does not own `item`: it names the owner, so the agent refused knows where its point goes (spec 4). */
 export const ownerRefusal = (item) =>
   `item ${item.id} is owned by ${ownerOf(item)}; send your point to ${ownerOf(item)}, which says it here`;
+
+/** When the latest pass carrying the reply at `index` was said, or undefined when none carried it (§2). */
+export function passedAt(item, index) {
+  const { seq } = messagesOf(item)[index] ?? {};
+  return messagesOf(item).findLast((message) => Array.isArray(message.carries) && message.carries.includes(seq))?.repliedAt;
+}
 
 /**
  * Null when `writer` (an author kind) may pass `item` to `to`, else the refusal's text.
