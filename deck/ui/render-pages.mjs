@@ -6,7 +6,7 @@
  * becomes an `href` only when it is `http` or `https` (the rules `render-parts.mjs` states for the deck).
  */
 
-import { KIND_STEPS, accentOf, authorKind, isOpen, lastSaidAt, newestSaidFirst, ownerOf } from '../items.mjs';
+import { KIND_STEPS, accentOf, isOpen, lastSaidAt, newestSaidFirst, ownerOf } from '../items.mjs';
 import { foldedOf, queueOf, shownOf } from '../status.mjs';
 import { landingFor, tabFor, tabsOf } from '../tabs.mjs';
 import { pilotStateOf } from '../pilot-state.mjs';
@@ -440,10 +440,8 @@ export function renderThreadPage(item, items = [], runs = [], agents = {}, numbe
   // deck token on the readout rather than reading it off the address: a thread
   // page has no `?run=` and is still a page of exactly one deck.
   const tab = tabFor(theTabs, item.repo);
-  const { detail: renderDetail, detailFirst: qaFirst } = rendererFor(item.kind);
+  const { detail: renderDetail } = rendererFor(item.kind);
   const detail = renderDetail(item, items);
-  // Only QA's walkthrough leads with its steps; a wizard's keeps its body first (spec 9, L3).
-  const detailFirst = qaFirst && authorKind(item.author) === 'qa';
   return renderTemplate('thread.html', {
     HOME: OVERVIEW_HREF,
     // The arrow names the deck that owns the thread, the resolved tab and never the raw repo (ADR 0118, L1-L2).
@@ -474,11 +472,9 @@ export function renderThreadPage(item, items = [], runs = [], agents = {}, numbe
       // it renders the same way now (`renderPreview`), so the two agree and D8
       // is the one path a body reaches a page by. The type note sits above it, as on the card.
       renderTypeNote(item),
-      // A QA walkthrough's detail leads, so the table its body carries sits under the steps.
-      detailFirst ? detail : '',
       `<div class="body md">${renderByline(item.author)}${renderMarkdown(item.body)}</div>`,
       renderChainNote(item),
-      detailFirst ? '' : detail,
+      detail,
       renderMessages(item),
       renderResolution(item),
     ].join(''),
