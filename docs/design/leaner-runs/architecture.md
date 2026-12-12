@@ -1,127 +1,145 @@
-# leaner-runs: other plugins off in runs, Sonnet on security-only slices, 2.5-minute waits, live facts probed
+# leaner-runs: plugins on because a repository declares them, Sonnet on security-only slices, 2.5-minute waits, live facts probed
 
 ## Overview
 
-- **What changes**: A pilot session no longer loads the user's other plugins, unless the repository keeps one on. Slices whose only risk is security can run on the cheaper model. Idle waits check in every 2.5 minutes instead of 2. Plans record how each live fact was measured.
-- **Why**: Every call in a run carried about 12,700 tokens of plugins nobody used. Idle polling and the stronger model on routine security slices cost more than they returned.
-- **What you'll notice**: A run's first call is about a quarter smaller. Plain sessions keep every plugin. Plans list the facts nobody could confirm and who checks each.
-- **Can it be undone**: Two-way door. A revert restores today's settings, waits and model rule. Nothing stored changes shape.
+- **What changes**: A plugin is on in a repository because that repository says it needs it, not because it was switched on for every project. Before each planned job, a proposal lists what to add and what to drop, with the cost and the evidence. Routine security work can run on the cheaper model. Idle waits check in every 2.5 minutes instead of 2. Plans say how each live fact was measured.
+- **Why**: Plugins switched on once for everything load into every session in every repository. On this machine that is about 12,700 tokens per call that no job here uses.
+- **What you'll notice**: One proposal per planned job, answered Yes or Change. After it, sessions in each repository carry only what that repository needs.
+- **Can it be undone**: Two-way door. Each change is one settings entry that a revert or one command restores. Nothing changes before your Yes.
 
 ## 1. Problem
 
-A pilot run costs more than it must in four places (GitHub #245, #247, #249, #250). Its session loads every plugin the user enabled: 49.9k tokens on the first call, 37.2k with the seven unused ones off (#249). Slices that only hit the security trigger run on Opus; 48 of 98 Opus slices on one repository gave security as the reason (#250). In-turn idle waits poll every 2 minutes where 2.5 stays under Claude Code's 180 s backgrounding (#247). The architect pins numbers and column names on live systems it has not probed (#245).
+Plugins are enabled where they were installed, at user scope, so every session in every repository loads all of them, and every crew agent inherits its session's set. On this machine 8 user-scope plugins cost 12.7k tokens and 68 skills per call; none is used in this repository (#249). The first ticket answered that with a run-time deny list, a patch; the user asked for the mechanism: a plugin is on because something declares the need. The other three costs stand as drawn: Opus on slices that only hit the security trigger (#250), 2-minute idle waits (#247), unprobed live facts in plans (#245).
 
 ## 2. Spec
 
 | # | Behaviour | Evidence and bar |
 | --- | --- | --- |
-| 1 | A session opened by `pilot start` or the deck's Start gets `false` in its run settings for every other plugin it would load: keys `true` in `~/.claude/settings.json`, the repository's `.claude/settings.json` and `.claude/settings.local.json`, and every key in `~/.claude/plugins/installed_plugins.json` (an installed plugin with no entry loads by `defaultEnabled`). Only `start-settings.json` is written. *practitioner: Claude Code admin, enumerate what loads, not what is listed* | `runSettings` test, scratch home and repo: 3 enabled + 1 installed-only → all 4 `false`, `pilot@pilot` `true`; red before, green after. User settings byte-identical after a Start: 1 assertion. |
-| 2 | A plugin on the repository's keep list gets no key at all, so it stays as the user has it; a keep list never turns on a plugin the user disabled. *assumed A2, A3* | Same test: kept plugin absent from `enabledPlugins`; a kept plugin the user set `false` stays absent (not `true`). 2 cases. |
-| 3 | A pilot run session's first call is at most 38k tokens of context. | `claude -p --model haiku --settings <start-settings.json> --output-format json`, input + cache tokens summed: ≤ 38,000; before 49.9k on this machine. 1 measured call each side. |
-| 4 | A slice whose only bar to Sonnet is the security trigger says `Model: sonnet`, its `Reviewers:` still naming `pilot:security-reviewer`; Opus stays for an assumed spec line, a diff past the small-diff limit, or a choice left open. *assumed A1* | `check-slices` test: a security-reviewed sonnet slice passes (red today, rule `model-security`); skill text and its worked example say so; 0 `model-security` rules left. |
-| 5 | Every in-turn idle wait the plugin prescribes uses `--timeout 2.5`: `rules/orchestration.md`, `agents/pilot-implementer.md`, `pilot-evidence-runner.md`, `pilot-opportunity-analyst.md`, `pilot-problem-analyst.md`. | `crew-wait.test.mjs` with `IN_TURN_WAIT` at 2.5: red on today's bodies, green after; a grep for the 2-minute form over `rules/` and `agents/` returns 0 lines (5 today). |
-| 6 | A live idle `pilot wait-for --timeout 2.5` stays a foreground call and a marker still wakes it at once. | Exit 2 in < 180 s wall with no "moved to the background"; the existing mid-wait marker test in `deck/test/wait-for.test.mjs` stays green. |
-| 7 | In `agents/pilot-architect.md`, each spec number or mechanism resting on a live system carries the probe that measured it. | Read: the definition says so in at most 1 added paragraph; no prose pin test (crew-tests-behaviour L5). |
-| 8 | The architect lists facts it could not confirm, each assigned to a slice, and names a column in interface text only after a schema read. | Read: the definition says both rules, 2 sentences; `architect-deeper.test.mjs` stays green. |
-| 9 | The global rules copy picks up 2.5 on the first session after the release installs, with no new code. *practitioner: release engineer, the installed copy is what agents read* | `node scripts/install-rules.mjs --repair` against a scratch home with a stale root: `rules-root/.claude/rules/orchestration.md` holds `--timeout 2.5`: 1 file, 0 manual steps. |
+| 1 | `pilot plugins` prints, for the repository it runs in, every plugin that would load, each with the scopes that enable it (user, project, local), its skill count and MCP server count; it writes nothing. | Test, scratch home and repo: 4 plugins across 3 scopes → 4 rows with the right scopes and counts; every file byte-identical after. Run here: ≥ 8 rows. |
+| 2 | A plugin that loads from no settings scope is listed with the source it comes from (account sync, built-in store), or `source unknown`; switching it off stays the user's. *assumed A8* | Run here: the 8 extras named, each with a source; probe found `~/.claude/plugins/synced/<id>/` (3) and `plugins/store/cc-plugin-*` (built-in). 0 rows without a source column. |
+| 3 | Each plugin carries its evidence for this repository: used here (tool and skill names in this repository's and its worktrees' session transcripts, last 30 days, names only) and planned here (named in an open ticket or signed plan, or matching a dependency or root file). *practitioner: platform engineer, decide from use, not from install* *assumed A11* | Test with fixture transcripts holding a secret string: counts right, the secret in 0 output bytes; a fixture `package.json` with `@supabase/supabase-js` marks supabase planned here. |
+| 4 | When a ticket enters planning the pilot runs `pilot plugins --proposal` and posts one proposal thread, Yes / Change: add these, drop those, each with scope (committed by default) and cost; nothing changes before the Yes. | Read: `skills/pilot-planning/SKILL.md` step; run: the proposal for this repository lists ≥ 8 drops, 0 adds, each with a scope and a cost. |
+| 5 | On Yes, repository scopes are written with Claude Code's own `claude plugin enable\|disable --scope project\|local`: committed scope in the ticket's design tree, landing with its feature PR; local scope in the checkout. User scope is never written by the pilot: the proposal prints the commands the user runs at a terminal. *assumed A9* | Test: the proposal's command lines are argv-safe (`<name>@<market>` only) and 0 name `--scope user` as a pilot step; run: one committed declaration in a scratch repository's `.claude/settings.json`. |
+| 6 | On this machine, with the proposal for this repository applied, a pilot session's first call is at most 38k tokens. *assumed A5* | `claude -p --model haiku --output-format stream-json --verbose` with the proposal's state as a `--settings` overlay: ≤ 38,000 summed, ≤ 50 skills; before 49.5k, 113 skills (probe 2026-12-13). |
+| 7 | A slice whose only bar to Sonnet is the security trigger says `Model: sonnet`, its `Reviewers:` still naming `pilot:security-reviewer`; Opus stays for an assumed spec line, a diff past the small-diff limit, or a choice left open. *assumed A1* | `check-slices` test: a security-reviewed sonnet slice passes (red today, rule `model-security`); 0 `model-security` rules left. |
+| 8 | Every in-turn idle wait the plugin prescribes uses `--timeout 2.5`: `rules/orchestration.md`, `agents/pilot-implementer.md`, `pilot-evidence-runner.md`, `pilot-opportunity-analyst.md`, `pilot-problem-analyst.md`. | `crew-wait.test.mjs` pins 2.5: red today, green after; a grep for the 2-minute form over `rules/` and `agents/` returns 0 lines (5 today). |
+| 9 | A live idle `pilot wait-for --timeout 2.5` stays a foreground call and a marker still wakes it at once. | Exit 2 in < 180 s wall with no "moved to the background"; the mid-wait marker test in `deck/test/wait-for.test.mjs` stays green. |
+| 10 | In `agents/pilot-architect.md`, each spec number or mechanism resting on a live system carries the probe that measured it. | Read: at most 1 added paragraph; no prose pin test (crew-tests-behaviour L5). |
+| 11 | The architect lists facts it could not confirm, each assigned to a slice, and names a column in interface text only after a schema read. | Read: both rules, 2 sentences; `architect-deeper.test.mjs` stays green. |
+| 12 | The global rules copy picks up 2.5 on the first session after the release installs, with no new code. | `install-rules.mjs --repair` on a scratch home: its rules root's `orchestration.md` holds `--timeout 2.5`: 1 file, 0 manual steps. |
+| 13 | `agents/pilot-architect.md` and `agents/pilot-opportunity-analyst.md` each carry the agreed principle: "Design the mechanism, not the symptom. When a request names a symptom (too many, too slow, too costly), find what produces it and design that. A plan that only suppresses the symptom is named a patch and offered as the cheaper alternative with its cost, never as the default." | Read: 2 definitions hold it word for word. |
+
+Line map from the first cut: old 4-9 are 7-12; old 1-3 (deny list, keep list, 38k) are superseded by 1-6.
 
 ## 3. Findings
 
-- `deck/run-env.mjs:54-67` `runSettings(level, pluginRoot, { home, env })` builds `enabledPlugins: { 'pilot@pilot': true }`; `startArgs` (:80-93) writes it to one file, `~/.claude/pilot/start-settings.json`, renamed into place, and passes `--settings <file>`. Callers: `deck/session.mjs:128` (`argsFor(reach, { home, env, repo })`), `bin/pilot.mjs:360-361`; `runEnv` (:106) uses only `.env`.
-- Per-key merge, inferred from today: `~/.claude/settings.json` holds `"pilot@pilot": false` (probed 2026-12-13) and the flag's `true` loads the pilot, while the other plugins stay loaded (#249's 49.9k was a run session). The docs say `--settings` sits above user, project and local (code.claude.com/docs/en/settings) but not how object keys merge. The `false` direction is **unconfirmed**: S1 owns it (behaviour 3).
-- `~/.claude/plugins/installed_plugins.json` is `{ version: 2, plugins: { "<name>@<market>": [...] } }` here (11 keys, `github@anthropic-plugin-directory` installed with no `enabledPlugins` entry); an undocumented format, read leniently.
-- The crew names a non-pilot plugin's tools: `mcp__plugin_supabase_supabase` in `agents/pilot.md`, `pilot-implementer.md`, `pilot-qa.md` (7 hits); `chrome-devtools` and `deck` are the pilot's own.
-- `deck/test/start-session.test.mjs:308,314` compare the written file to `runSettings(level)` with the real home: on a machine with plugins the two would differ once S1 reads a home.
-- `scripts/check-slices.mjs:181-184` rule `model-security` refuses sonnet beside `pilot:security-reviewer`; pinned at `scripts/test/check-slices.test.mjs:207-215`. ADR 0150 lists "precision alone decides, security-trigger slices included" as rejected. `skills/vertical-slicing/SKILL.md:70` (Model row), :92 (worked example giving the trigger as its opus reason; `check-slices` checks that example). `agents/pilot.md:259` Models row stays true.
-- Waits: `rules/orchestration.md:77`, `agents/pilot-implementer.md:98`, `pilot-evidence-runner.md:88` (`wait-for --timeout 2`); `pilot-opportunity-analyst.md:104`, `pilot-problem-analyst.md:95` (`pilot wait --timeout 2`). `scripts/test/crew-wait.test.mjs:18` `IN_TURN_WAIT`. Both parsers take decimals: `deck/wait-for.mjs:69`, `deck/wait.mjs:344`.
-- Rules root: `hooks/hooks.json:43` runs `install-rules.mjs --repair` at SessionStart; `repairRules` (:284) reinstalls the plugin's rules into `rootRules({ home })` per the reach plan, ledger-guarded; a user-edited copy is named, never overwritten.
-- `agents/pilot-architect.md` (303 lines): no probe or schema-read rule today; `scripts/test/architect-deeper.test.mjs` pins only section order.
-- Overlap: gate-tooling S4 edits `agents/pilot-implementer.md` (our S3 changes one line there); PR #256 changes deck UI only; itm_70fd1fc9d460 (Stop hook) shares nothing.
+- **Per-key merge, probed** 2026-12-13, Claude Code 2.1.346, 4 Haiku calls, init event as ground truth (`notes.md`): none 49.5k / 113 skills / 407 tools; vercel `false` 43.3k / 72 / 145; all 8 user plugins `false` 36.8k / 45 / 105; `pilot@pilot` `true` 58.2k / 144 / 483. A higher scope's key wins per plugin, both ways.
+- **Standard files** (code.claude.com/docs/en/settings): project `.claude/settings.json` (committed, shared) and `.claude/settings.local.json` (git-ignored, personal) both take `enabledPlugins`; `extraKnownMarketplaces` in project settings lets a teammate be offered the marketplace, applied only after they trust the folder. `enabledPlugins` is not on the trust-gated list: a committed file already turns on any plugin a user has installed.
+- `claude plugin enable|disable [plugin] --scope user|project|local` exists (`claude plugin disable --help`, 2.1.346): Claude Code writes its own files. Where `--scope project` writes in a linked worktree is **unconfirmed**: S3 owns it.
+- Extras outside settings: `~/.claude/plugins/synced/<account>_<org>/` holds `cowork-plugin-management`, `mcpmarket-me`, `teach-me`; `~/.claude/plugins/store/` holds `cc-plugin-*` built-ins. 7 claude.ai connector servers load in every case; their switch is **unconfirmed**, reported by S1 as `source: claude.ai account`.
+- Per role is not possible: the sub-agents page says `mcpServers` and `hooks` frontmatter are ignored for plugin subagents and there is no `plugins` field, so crew agents inherit the session's set. Per session works (each Start passes its own `--settings`).
+- Transcripts: `~/.claude/projects/<path with separators as ->/*.jsonl`; worktrees get their own (`C--Users-jrylk-Projects-pilot-qa-ads-arch`). Tool calls carry `mcp__plugin_<plugin>_<server>__<tool>`; skills arrive as `<plugin>:<skill>`.
+- The crew names `mcp__plugin_supabase_supabase` in `agents/pilot.md`, `pilot-implementer.md`, `pilot-qa.md` (7 hits): a crew-declared need.
+- Writers of user settings today: `installSettings` via install and `pilot reach` only, run by the user, backup first, never overwriting a set value (`scripts/install-settings.mjs`).
+- `bin/pilot.mjs` 766 lines (`bypass` dispatch :396 is the pattern); planning steps live in `skills/pilot-planning/SKILL.md` (181 lines).
+- Lines 7-12: `scripts/check-slices.mjs:181-184` rule `model-security`, pinned at `check-slices.test.mjs:207-215`, rejected by ADR 0150; `skills/vertical-slicing/SKILL.md:70,92`. Waits at `rules/orchestration.md:77`, `pilot-implementer.md:98`, `pilot-evidence-runner.md:88`, `pilot-opportunity-analyst.md:104`, `pilot-problem-analyst.md:95`; `crew-wait.test.mjs:18`; parsers take decimals (`deck/wait-for.mjs:69`, `deck/wait.mjs:344`). Rules root refreshed by `hooks/hooks.json:43` → `repairRules`.
+- Overlap: gate-tooling S4 edits `agents/pilot-implementer.md` (one line here); PR #256 deck UI only; the Stop-hook ticket shares nothing.
 
 ### Seams
 
 | Seam | Interface | Folded behind it | Category |
 | --- | --- | --- | --- |
-| Run settings (`deck/run-env.mjs`) | `runSettings(level, pluginRoot, { home, env, repo })`, `startArgs(reach, { home, env, repo })` | plugin enumeration across 4 files, key validation, keep list read: one internal `pluginsOff` | local-substitutable (scratch home and repo) |
+| Plugin report (`scripts/plugins.mjs`) | `pluginReport({ home, repo, now })`, `proposal(report)`, `main(argv)` | scope reads, installed and synced reads, counts, evidence join, proposal lines | local-substitutable (scratch home and repo) |
+| Plugin evidence (`scripts/plugins-evidence.mjs`) | `usedHere({ home, repo, since })`, `plannedHere({ repo, texts })` | transcript scan (names only), dependency and root-file match | local-substitutable (fixture transcripts) |
 | Slice check (`scripts/check-slices.mjs`) | `checkSlice(text)` | the model rule | in-process |
-| Prose (rules, agents, skill) | headings and commands | — | no seam; `read`, plus the existing `crew-wait` pin |
+| Prose (rules, agents, skills) | headings and commands | — | no seam; `read`, the `crew-wait` pin |
 
-Deletion test: removing `runSettings` puts settings assembly back into two callers; it earns its keep. `pluginsOff` stays private: one adapter, no second caller. No fold slice.
+Deletion test: without `plugins.mjs` the planning step would re-derive scopes by hand per ticket; evidence is a second module because transcripts are a secret-bearing input reviewed on their own. No fold slice.
 
 ## 4. Ubiquitous language
 
-- **Run settings**: the JSON `startArgs` writes and passes as `--settings`; the only file a Start writes.
-- **Other plugin**: any plugin key but `pilot@pilot` the session would load.
-- **Keep list**: plugin names a repository leaves as the user has them in its runs.
+- **Declaration**: an `enabledPlugins` entry at project or local scope saying this repository needs a plugin.
+- **Plugin report**: `pilot plugins`'s table: what loads here, from which scope, at what cost, on what evidence.
+- **Plugin proposal**: the one Yes / Change thread posted at planning: adds and drops with scope and cost.
 - **In-turn wait**: a foreground `pilot wait-for` or `pilot wait` an agent repeats while its run is live.
-- **Probe**: the command or read that measured a live fact, cited beside the fact.
+- **Probe**: the command or read that measured a live fact, cited beside it.
 
 ## 5. Locked decisions
 
-- **L1**: other plugins go off by `false` keys in the run settings only; user and repository settings are read, never written. Rejected: editing user settings per run (shared with plain sessions and other runs).
-- **L2**: the set is the union of enabled keys in user, project and local settings and installed keys; unreadable or malformed files read as empty; a key not matching `<name>@<market>` (`[A-Za-z0-9._-]+@[A-Za-z0-9._-]+`) is dropped. Rejected: user settings alone, which misses project-enabled and `defaultEnabled` plugins.
-- **L3**: keeping means writing no key. Rejected: writing `true`, which would let a repository file turn on a plugin the user disabled.
-- **L4**: depth is forks (the user, itm_92dffa79e129): questions only where paths fork; the rest stand assumed.
-- **L5**: the rules root needs no change: SessionStart's repair refreshes it from the installed version (spec 9). Rejected: a refresh step in the release.
-- **L6**: the run settings stay one file; with a keep list it differs per repository, so two Starts in different repositories within the same second can race. Tradeoff accepted: the worst case is one session with a plugin on or off wrongly, no privilege. Rejected: a file per repository, which reshapes the archive's switch row (`deck/archive-kinds/switches.mjs`).
-- **L7**: the analysts' `pilot wait --timeout 2` counts as an in-turn wait; per-cell wait counts stay (ten waits now bound 25 min, not 20). Rejected: rescaling counts, more prose for 5 minutes.
-- **L8**: slug `leaner-runs` (main, 2026-12-13): `cheaper-crew` is taken by the run behind ADR 0150.
+- **L1**: a plugin is on because a scope declares it; the pilot changes no plugin at Start (the user, re-cut of Gate 1 itm_ac7d66196d2b). Rejected: the first cut's run-time deny list, a patch (L9).
+- **L2**: declarations live in both native scopes, committed `.claude/settings.json` by default, `.claude/settings.local.json` for personal or temporary (the user, itm_08c742757b6c). Rejected: `.claude/pilot.json`, a file only the pilot reads.
+- **L3**: evidence is what this repository's sessions used and what is about to be worked on here (the user, itm_1658ea99c1a2).
+- **L4**: the pilot runs the report when a ticket enters planning and posts one proposal; the user may run it any time; nothing changes before Yes (the user, itm_1658ea99c1a2).
+- **L5**: depth is forks (the user, itm_92dffa79e129).
+- **L6**: the rules root needs no change: SessionStart's repair refreshes it (spec 12).
+- **L7**: the analysts' `pilot wait` counts as an in-turn wait; per-cell wait counts stay (ten waits now bound 25 min).
+- **L8**: slug `leaner-runs` (main): `cheaper-crew` is the ADR 0150 run's.
+- **L9**: the principle line is in, both definitions (the user, itm_3a90561248a8).
+- **L10**: the other three jobs stay as drawn (the user, itm_27ec7ba225fb).
+- **L11**: writes go through `claude plugin enable|disable`, never a pilot JSON writer. Rejected: merging settings files ourselves, a second owner of Claude Code's format.
+- Superseded with the first cut: L1-L3 and L6 of 812cbf0d (deny keys, union enumeration, keep = no key, one shared settings file).
 - The run's ADR is `docs/adr/NNNN-leaner-runs.md` (ADR NNNN); the landing numbers it.
 
 ## 6. Assumed decisions
 
-- **A1**: line 4 is built: ADR 0150's rejection is amended, rule `model-security` deleted, the skill's Model row and worked example rewritten. Trades weaker authoring on auth and input slices, still gated by the security reviewer. Rejected: dropping line 4 (#250 stays open, implementer stays 31.8% of spend on Opus).
+- **A1**: line 7 is built: ADR 0150's rejection amended, rule `model-security` deleted. Rejected: dropping it.
   Verdict: stands — assumed: Amend the ADR, itm_a9079ac6cc09 open
-- **A2**: the keep list lives in the repository, `.claude/pilot.json` `{ "keepPlugins": ["<name>" | "<name>@<market>"] }`, shared with whoever clones it. Trades per-user control. Rejected: a home store keyed by repository like `bypass.json`, which needs a CLI writer and one more slice.
+- **A2**: *superseded by L2*: keep list in `.claude/pilot.json`.
   Verdict: stands — assumed: In the repo, itm_ada9b7d13ced open
-- **A3**: with no file, the keep list is the plugins whose MCP tools the crew's agent definitions name (today `supabase`), so QA keeps its database tool. Trades about one plugin's tokens where it is installed. Rejected: an empty default, which silently removes tools the crew lists.
+- **A3**: *superseded by L3 and spec 3*: with no file, keep what the crew names.
   Verdict: stands — assumed: Keep what the crew names, itm_7c00ae7bf835 open
-- **A4**: #250's and #247's "revert if" conditions go into the run's ADR as revisit triggers with the usage-log query to run; no code. Rejected: a `pilot doctor` check (#249's "Later").
+- **A4**: #250's and #247's "revert if" conditions go into the run's ADR as revisit triggers with the query to run; no code. Rejected: a `pilot doctor` check.
   Verdict: stands — assumed: In the ADR, itm_900b83cc6dfc open
-- **A5**: QA runs on this machine with its real plugins: the Start's settings file, two Haiku `claude -p` calls (about $0.01, 2 min) and one live 2.5-minute wait. Trades portability: the 49.9k baseline is this machine's. Rejected: a scratch home with fixture plugins, which measures nothing real.
-
-Questions (posted by main): A1 itm_a9079ac6cc09, A2 itm_ada9b7d13ced, A3 itm_7c00ae7bf835, A4 itm_900b83cc6dfc, A5 itm_f115d6b09f74.
-
-Security frontier: the Start reads `~/.claude/settings.json`, `installed_plugins.json` and the repository's `.claude/settings.json`, `settings.local.json` and `.claude/pilot.json` (repository-controlled). Nothing at Start writes any of them; `installSettings` writes user settings only on install or a reach change, as today. Values read only ever become `false` or are omitted (L3); keys are shape-checked (L2), so `__proto__` and paths cannot enter. A keep list can only withhold a `false`.
+- **A5**: QA on this machine with real settings; the 38k is measured with the proposal as a `--settings` overlay, then for real once the user has run their user-scope commands. Rejected: a fixture home, which measures nothing real.
   Verdict: stands — assumed: This machine, real settings, itm_f115d6b09f74 open
+- **A6**: reach is every session, per repository (deck default on itm_d437b22895cc). Rejected: runs only, the patch.
+- **A7**: no run-time enforcement layer: runs carry what the scopes declare (itm_0bb09ce6de3f). Trades heavy runs until the user applies a proposal. Rejected: the deny overlay, a patch costing 1 slice.
+- **A8**: plugins loading from no settings scope, and connectors, are found and reported with their source; switching them off stays the user's (itm_843b1e275942).
+- **A9**: on Yes the pilot writes repository scopes only, through `claude plugin`: committed in the ticket's design tree by the architect, local in the checkout's git-ignored file; user scope only by the user's own `claude plugin disable --scope user` at a terminal, printed in the proposal. Rejected: a pilot user-settings writer, even with a backup.
+- **A10**: cost is static: skill count and MCP server count from each plugin's installed files, plus the last measured tokens where a probe recorded them. Rejected: one Haiku probe per plugin per planning (8 calls a ticket).
+- **A11**: "used here" reads 30 days of this repository's and its `<repo>-*` worktrees' transcripts, tool and skill names only. Rejected: a usage hook, a broad-matcher hook the user's rules warn against.
+
+Security frontier: the report reads user, project and local settings, installed and synced plugin lists, and transcripts, which may hold secrets: only `tool_use` names and skill ids leave the parser, never message text, and nothing is written. The proposal's commands are argv with ids shape-checked `[A-Za-z0-9._-]+@[A-Za-z0-9._-]+`, no shell. The pilot writes no user settings; a committed declaration reaches main only through the feature PR the user merges.
 
 ## 7. Out of scope
 
-A `pilot doctor` regrowth check (#249 Later); co-pilot on Sonnet and usage thresholds (#250 Later); measuring the 40% share and spend savings (A4); a cross-repository ticket route (#245's aside); changing Claude Code's 180 s threshold.
+Turning off synced plugins and connectors (A8); a run-time deny layer (A7); per-role plugin sets (not possible); a `pilot doctor` regrowth check; measuring the 40% Sonnet share and savings (A4); a cross-repository ticket route.
 
 ## 8. Slices
 
-Width 4; longest stem 2.
+Width 3; longest stem 3.
 
 | Slice | Spec | Files owned | After | Reviewers | File |
 | --- | --- | --- | --- | --- | --- |
-| S1 A run session loads no other plugin | 1, 3 | `deck/run-env.mjs`, `deck/test/run-env-plugins.test.mjs` (new), `deck/test/start-session.test.mjs`, `docs/adr/NNNN-leaner-runs.md` (new) | – | `pilot:typescript-reviewer`, `pilot:security-reviewer` | [S1](slices/S1.md) |
-| S2 A repository keeps a plugin on in its runs | 2 | `deck/run-env.mjs`, `deck/test/run-env-plugins.test.mjs`, `docs/OPERATING.md`, `.claude/pilot.json` (new, this repo's own: empty list) | S1 (run-env.mjs `pluginsOff`) | `pilot:typescript-reviewer`, `pilot:security-reviewer` | [S2](slices/S2.md) |
-| S3 Idle waits check in every 2.5 minutes | 5, 6, 9 | `rules/orchestration.md`, `agents/pilot-implementer.md`, `agents/pilot-evidence-runner.md`, `agents/pilot-opportunity-analyst.md`, `agents/pilot-problem-analyst.md`, `scripts/test/crew-wait.test.mjs` | – | `pilot:typescript-reviewer`, `pilot:security-reviewer` | [S3](slices/S3.md) |
-| S4 A security-only slice runs on Sonnet | 4 | `skills/vertical-slicing/SKILL.md`, `scripts/check-slices.mjs`, `scripts/test/check-slices.test.mjs`, `docs/adr/0150-the-crews-model-is-chosen-per-role-and-per-slice.md` | – | `pilot:typescript-reviewer`, `pilot:security-reviewer` | [S4](slices/S4.md) |
-| S5 Plans cite the probe behind each live fact | 7, 8 | `agents/pilot-architect.md` | – | `pilot:security-reviewer` | [S5](slices/S5.md) |
+| S1 `pilot plugins` shows what loads here and why | 1, 2 | `scripts/plugins.mjs` (new), `scripts/test/plugins.test.mjs` (new), `bin/pilot.mjs`, `docs/adr/NNNN-leaner-runs.md` (new) | – | `pilot:typescript-reviewer`, `pilot:security-reviewer` | [S1](slices/S1.md) |
+| S2 Each plugin shows its evidence here | 3 | `scripts/plugins-evidence.mjs` (new), `scripts/test/plugins-evidence.test.mjs` (new), `scripts/plugins.mjs` | S1 (plugins.mjs `pluginReport`) | `pilot:typescript-reviewer`, `pilot:security-reviewer` | [S2](slices/S2.md) |
+| S3 Planning posts one plugin proposal | 4, 5, 6 | `scripts/plugins.mjs`, `scripts/test/plugins.test.mjs`, `skills/pilot-planning/SKILL.md`, `agents/pilot-architect.md`, `docs/OPERATING.md` | S2 (plugins.mjs), S6 (pilot-architect.md) | `pilot:typescript-reviewer`, `pilot:security-reviewer` | [S3](slices/S3.md) |
+| S4 Idle waits check in every 2.5 minutes | 8, 9, 12 | `rules/orchestration.md`, `agents/pilot-implementer.md`, `agents/pilot-evidence-runner.md`, `agents/pilot-opportunity-analyst.md`, `agents/pilot-problem-analyst.md`, `scripts/test/crew-wait.test.mjs` | – | `pilot:typescript-reviewer`, `pilot:security-reviewer` | [S4](slices/S4.md) |
+| S5 A security-only slice runs on Sonnet | 7 | `skills/vertical-slicing/SKILL.md`, `scripts/check-slices.mjs`, `scripts/test/check-slices.test.mjs`, `docs/adr/0150-the-crews-model-is-chosen-per-role-and-per-slice.md` | – | `pilot:typescript-reviewer`, `pilot:security-reviewer` | [S5](slices/S5.md) |
+| S6 Plans cite probes and design the mechanism | 10, 11, 13 | `agents/pilot-architect.md`, `agents/pilot-opportunity-analyst.md` | S4 (pilot-opportunity-analyst.md) | `pilot:security-reviewer` | [S6](slices/S6.md) |
 
-Walking skeleton: S1, the run settings read the real plugin files and a measured session shrinks.
+Walking skeleton: S1, the real scopes and plugin folders read into one table on this machine.
 
-red team: (1) S1 reading a home breaks `start-session.test.mjs:308,314`, which compare with the real home: S1 owns that file and passes the scratch home on both sides. (2) The `false` direction of the per-key merge is inferred: S1's behaviour 3 measures it before anything builds on it; if the measured call stays ~49.9k, S1 stops and reports. (3) S4 alone could leave `agents/pilot.md:259` contradicting the skill: re-read, it says "the slice's `Model:` line decides", still true. (4) S3 and gate-tooling S4 both edit `agents/pilot-implementer.md`: one line here, whichever lands second rebases. (5) S2 cannot add a second Start-time file read on the classifier path: `.claude/pilot.json` is read only in `pluginsOff`. (6) S5's file is 303 lines; one paragraph keeps any line bar.
+red team: (1) The first cut's S1 rested on an unprobed merge; probed now (§3), so S3's overlay measurement is sound. (2) `--scope project` in a linked worktree may write the main checkout's file: S3's first behaviour probes it in a scratch repository with a worktree before the architect step is written. (3) S3 and S6 both edit `pilot-architect.md`: S3 comes after S6. (4) S4 and S6 both edit `pilot-opportunity-analyst.md`: S6 after S4. (5) A transcript line can be megabytes: S2 streams lines and parses only those holding `tool_use`. (6) `bin/pilot.mjs` at 766 lines: S1 adds dispatch and help only, ≤ 15 lines. (7) "Planned here" by name match could flag `stripe` from an unrelated `stripe-ansi` dependency: S2 matches whole scoped package names and root entries, and the proposal shows the match so the user can say Change.
 
 ## 9. Acceptance evidence
 
-1. On this machine, `pilot start` writes `start-settings.json`; it names the 10 other installed plugins `false` and `supabase` absent, and `~/.claude/settings.json` is unchanged (spec 1, 2).
-2. `claude -p --model haiku --settings <that file> --output-format json "reply ok"` reports ≤ 38k context tokens (3).
-3. A repository with `.claude/pilot.json` keeping `vercel` gets no `vercel` key (2).
-4. `pilot wait-for --file x --match y --timeout 2.5` exits 2 in < 180 s, in the foreground (6).
-5. `grep` for the 2-minute wait form over `rules/` and `agents/` prints nothing; `install-rules --repair` on a scratch home puts 2.5 in the rules root (5, 9).
-6. `check-slices` passes a slice with `Model: sonnet` and `pilot:security-reviewer` (4).
-7. The architect definition's probe and unconfirmed-facts paragraph, read (7, 8).
+1. `pilot plugins` here lists the 8 user-scope plugins with scope `user`, the 8 extras with their source, counts beside each, and changes no file (spec 1, 2).
+2. Its evidence columns show 0 uses here for the 8 and supabase as crew-named (3).
+3. The planning proposal for a ticket here: 8 drops at user scope as printed commands, each with its cost; Yes on a scratch repository writes one declaration in its committed settings (4, 5).
+4. With the proposal as a `--settings` overlay, the first call is ≤ 38k (6).
+5. `check-slices` passes a sonnet slice with `pilot:security-reviewer` (7).
+6. `pilot wait-for --timeout 2.5` exits 2 in < 180 s, foreground; the 2-minute form greps to 0; the scratch rules root holds 2.5 (8, 9, 12).
+7. The architect and analyst definitions, read: probes, unconfirmed facts, the principle (10, 11, 13).
 
 ## 10. Status
 
 | Slice | State | Branch | PR | Worktree | After | Spec |
 | --- | --- | --- | --- | --- | --- | --- |
-| S1 | planned | – | – | – | – | 1, 3 |
-| S2 | planned | – | – | – | S1 | 2 |
-| S3 | planned | – | – | – | – | 5, 6, 9 |
-| S4 | planned | – | – | – | – | 4 |
-| S5 | planned | – | – | – | – | 7, 8 |
-| leaner-runs | planned | feat/leaner-runs | – | – | S1-S5 | 1-9 |
+| S1 | planned | – | – | – | – | 1, 2 |
+| S2 | planned | – | – | – | S1 | 3 |
+| S3 | planned | – | – | – | S2, S6 | 4, 5, 6 |
+| S4 | planned | – | – | – | – | 8, 9, 12 |
+| S5 | planned | – | – | – | – | 7 |
+| S6 | planned | – | – | – | S4 | 10, 11, 13 |
+| leaner-runs | planned | feat/leaner-runs | – | – | S1-S6 | 1-13 |

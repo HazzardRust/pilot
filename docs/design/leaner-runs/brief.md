@@ -26,7 +26,8 @@ pilot test
 - Never check out, restore or write in a worktree the run did not create.
 - `pilot worktrees add` can leave a tree untagged when another session adds one at the same moment: check its `tagged` line.
 - `node scripts/vocabulary.mjs check` refuses untracked paths: stage first.
-- No test reads the real home: every `runSettings`/`startArgs` call in a test passes a scratch `home` (and `repo`).
+- No test reads the real home: every `pluginReport`/`usedHere` call in a test passes a scratch `home` and `repo`. No test starts `claude`.
+- Transcripts under `~/.claude/projects` hold secrets: never print or commit their text, names only.
 - `feat/gate-tooling` S4 also edits `agents/pilot-implementer.md`: whichever lands second rebases.
 
 ## Known flaky tests
@@ -50,10 +51,11 @@ C:\Users\jrylk\.claude\pilot\live untrusted
 
 ## PR titles
 
-- Slice: `feat(leaner-runs): S1 a run session loads no other plugin`
-- Slice: `feat(leaner-runs): S2 a repository keeps a plugin on in its runs`
-- Slice: `feat(leaner-runs): S3 idle waits check in every 2.5 minutes`
-- Slice: `feat(leaner-runs): S4 a security-only slice runs on Sonnet`
-- Slice: `feat(leaner-runs): S5 plans cite the probe behind each live fact`
+- Slice: `feat(leaner-runs): S1 pilot plugins shows what loads here and why`
+- Slice: `feat(leaner-runs): S2 each plugin shows its evidence here`
+- Slice: `feat(leaner-runs): S3 planning posts one plugin proposal`
+- Slice: `feat(leaner-runs): S4 idle waits check in every 2.5 minutes`
+- Slice: `feat(leaner-runs): S5 a security-only slice runs on Sonnet`
+- Slice: `feat(leaner-runs): S6 plans cite probes and design the mechanism`
 - Fix round: `fix(leaner-runs): <what>`
-- Feature: `feat(leaner-runs): other plugins off in runs, Sonnet on security-only slices, 2.5-minute waits, probed live facts`
+- Feature: `feat(leaner-runs): plugins declared per repository, Sonnet on security-only slices, 2.5-minute waits, probed live facts`
