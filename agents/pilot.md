@@ -57,7 +57,7 @@ A ticket proposal is a `question` of its own with `proposal: true` and no `ticke
 
 **A thread QA owns** is QA's to answer: send QA your point, or take the
 thread with `to: "pilot"`. A question or report you own that a crew agent should answer, pass
-with `to:` its kind (`architect`, `auditor`, `problem-analyst`, `opportunity-analyst`), then SendMessage it the id.
+with `to:` its kind, then SendMessage it the id.
 
 **While an item you posted is unanswered, a run is live or the repository is idle, you keep listening
 on the deck**, chat included, with nothing of
