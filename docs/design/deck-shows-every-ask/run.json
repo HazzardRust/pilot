@@ -33,7 +33,7 @@
     },
     {
       "slice": "S5",
-      "state": "implementing",
+      "state": "pushed 51b6e3b",
       "after": [
         "S1",
         "S2"
@@ -43,7 +43,7 @@
     },
     {
       "slice": "S6",
-      "state": "pushed 52eec20",
+      "state": "integrated",
       "after": [
         "S1"
       ],
@@ -51,8 +51,8 @@
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-deck-shows-every-ask-s6"
     }
   ],
-  "next": "S6 integrating; S5 implementing; then full checks, fundamentalist + QA. Note: architecture.md:43 stale on markdown_as_typed scope",
-  "updatedAt": "2026-12-12T21:22:03.252Z",
+  "next": "S5 integrating (last slice); then full checks, base check, fundamentalist + QA",
+  "updatedAt": "2026-12-12T21:34:10.654Z",
   "friction": [
     {
       "agent": "pilot",
@@ -123,6 +123,26 @@
       "agent": "pilot:pilot-implementer",
       "what": "the shared checkout is on main, so the worktree needed npm ci before the first test run",
       "evidence": "S6 report"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "Claude-Session trailer differs between brief.md (session_01NXgSFrq2...) and the co-pilot brief (session_01NXgSFp79...)",
+      "evidence": "S5 report; both S5 commits carry Frq2"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "cold release build of Rune took 6m39s",
+      "evidence": "S5 report"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "Rune --snap of a long thread shows only its end; finding the --script wheel took about 6 tool calls, and --tree with no argument exits 2",
+      "evidence": "S5 report"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "the scratchpad folder is shared with other agents",
+      "evidence": "S5 report: gate.txt and int-s6.log were not its own"
     }
   ],
   "trailers": {
@@ -162,6 +182,17 @@
         "Evidence: B1 test: `the procedure says overview` failed before (\"the body is named an overview\") and passes after; it checks the procedure's body sentences for overview, six, and checks table…PR, and refuses the old \"what was built, the tip\" body",
         "Evidence: B2 test: `the procedure says batches` failed before (\"the first batch follows the post straight away\") and passes after; it checks for straight after post, deck_reply, at most three, `reply done`, and each `done`…next batch",
         "Evidence: B3 read: skills/pilot-concluding/SKILL.md step 8 now reads \"its body an overview of the stages, then at once a reply with the first at most three steps, and the next batch on each `done`\""
+      ]
+    },
+    "S5": {
+      "at": "51b6e3b",
+      "lines": [
+        "Reviewed-by: pilot:rust-reviewer: APPROVE",
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE",
+        "Evidence: B1 test: `the view sends the walkthrough's detail` (deck/test/view-thread.test.mjs) was red before (\"actual: undefined\" against {url, login, dir, steps[8]}) and green after, 20/20. Run on a scratch deck (port 4877): /api/view for a posted QA walkthrough returned walkthrough {url, login, dir, steps: 8}.",
+        "Evidence: B2 test: `a_walkthrough_draws_where_to_go_and_all_its_steps_after_the_messages` (deck/rune/tests/deck/thread_walkthrough.rs) was red before (panic at :47, the URL not drawn) and green after. It checks the order body < URL < login < first message, last message < \"All 8 steps\" < steps 1-8.",
+        "Evidence: B3 look: release Rune built from the branch, snapped headless against the scratch deck (temp PILOT_DECK_DIR, port 4877, now stopped), in light and dark.",
+        "Evidence: B3 look (cont.): Order seen: title, the overview, then URL / Login / Dir as one quiet-labelled block, QA's two batches, then \"All 8 steps\" and the numbered 1-8 list, above the reply box. Snaps: s5-top-light.png, s5-top-dark.png, s5-end-light.png, s5-end-dark.png in the scratchpad."
       ]
     },
     "S6": {
@@ -208,7 +239,8 @@
     {
       "agent": "pilot-implementer",
       "slice": "S5",
-      "start": "2026-12-12T21:15:00.000Z"
+      "start": "2026-12-12T21:15:00.000Z",
+      "end": "2026-12-12T21:33:51.000Z"
     },
     {
       "agent": "pilot-implementer",
@@ -262,6 +294,15 @@
       "exit": 0,
       "minutes": 4.85,
       "at": "2026-12-12T21:14:42.200Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/deck-shows-every-ask",
+      "sha": "61d0767449b2216138f36869197e8c415fc97bb8",
+      "scope": "selected 84 of 794 test files since 61d0767",
+      "exit": 0,
+      "minutes": 6.78,
+      "at": "2026-12-12T21:29:13.694Z"
     }
   ]
 }
