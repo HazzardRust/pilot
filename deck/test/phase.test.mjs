@@ -14,7 +14,7 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import path from 'node:path';
 
-import { aTicket as storedTicket, deckOnAPort, respelt, shapedTicketBody, tempDeck } from '../testUtils.mjs';
+import { aTicket as storedTicket, deckOnAPort, registered, respelt, shapedTicketBody, tempDeck } from '../testUtils.mjs';
 import { callTool, createDeckHttpServer } from '../server.mjs';
 
 const { KIND_TICKET, SIGN_OFF, liveTicketOf, livePhaseOf } = await import('../items.mjs');
@@ -28,7 +28,7 @@ const MINE = path.join('D:', 'work', 'pilot');
 const THEIRS = path.join('D:', 'work', 'kettle');
 const GATE1 = { artefact: 'docs/design/x/architecture.md', sha: '0305827', locked: 3, slices: '| S1 |', sliceCount: 3, branch: 'feat/x', surface: false };
 
-const aRun = (over = {}) => ({ id: 'run_000000000001', repo: MINE, pid: process.pid, startedAt: AT, ...over });
+const aRun = (over = {}) => registered({ id: 'run_000000000001', repo: MINE, pid: process.pid, startedAt: AT, ...over });
 const exitedPid = () => spawnSync(process.execPath, ['-e', '0']).pid;
 const aRow = (id, over = {}) => ({ id, kind: KIND_TICKET, title: id, body: 'b', repo: MINE, postedAt: AT, replies: [], ...over });
 
