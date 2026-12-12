@@ -16,7 +16,7 @@ import { PassThrough } from 'node:stream';
 
 import { KIND_GATE2, KIND_TICKET, NOT_YET, OWNER_ANSWER_MS, SIGN_OFF } from '../items.mjs';
 import { addReply, fallbackDue, listItems, postSteps } from '../store.mjs';
-import { explorerArgs, explorerEnv, explorerPrompt, summonExplorer } from '../explorer-summons.mjs';
+import { explorerArgs, explorerEnv, explorerPrompt, summonExplorer, withLiveExplorers } from '../explorer-summons.mjs';
 import { TOOLS } from '../tools.mjs';
 import { deckOnAPort, postStored, shapedTicketBody, tempDeck } from '../testUtils.mjs';
 
@@ -170,6 +170,22 @@ test('a second reply summons again', async (t) => {
 
   calls[1].child.emit('exit', 0, null);
   assert.equal(calls.length, 2, 'nothing left unhanded, nothing summoned');
+});
+
+test('a reply typed while its explorer lives waits for it, never the pilot', (t) => {
+  const { repo, deps, calls, steps } = aSummons(t);
+  addReply(steps.id, 'Which Vercel project?');
+  summonExplorer(steps.id, deps);
+  calls[0].child.emit('spawn');
+  addReply(steps.id, 'And which environment?');
+  summonExplorer(steps.id, deps);
+  const typedAt = Date.parse(reread(steps.id).replies.at(-1).repliedAt);
+  const quiet = withLiveExplorers((kind, itemId, reply) => Date.parse(reply.repliedAt));
+  const due = (at) => fallbackDue(repo, at, quiet).overdue.map((reply) => reply.text);
+
+  assert.deepEqual(due(typedAt + 31 * 1000), [], 'not the pilot\'s at + 31 s while the first child lives');
+  calls[0].child.emit('exit', 0, null);
+  assert.equal(calls.length, 2, 'its exit summons the next child for it');
 });
 
 test('only the page summons', async (t) => {

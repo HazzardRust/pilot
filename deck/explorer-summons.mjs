@@ -61,6 +61,16 @@ const explorerSettingsFile = (home = os.homedir()) => path.join(home, '.claude',
 /** The children alive now, by the thread they answer. In memory only: a daemon restart forgets them, and the fallback covers that. */
 const live = new Map();
 
+/** When each live child is ended at the latest: its spawn plus `OWNER_ANSWER_MS`, the timer below. */
+const endsBy = new WeakMap();
+
+/**
+ * The fallback's `quietAt` with a live explorer counted busy until it is ended (A4): a reply typed while its thread's child
+ * lives waits for that child's exit, which summons again, and never falls to the pilot at reply + 30 s meanwhile.
+ */
+export const withLiveExplorers = (quietAt) => (kind, itemId, reply) =>
+  (kind === 'explorer' && live.has(itemId) ? endsBy.get(live.get(itemId)) : undefined) ?? quietAt(kind, itemId, reply);
+
 /**
  * The environment a summoned child gets: a started session's (`sessionEnv`) less A6's names, matched without regard
  * to case, plus `PILOT_DECK_NO_RUN`, so its deck client registers no run and the deck never counts it as the pilot (S5).
@@ -186,6 +196,7 @@ export function summonExplorer(itemId, deps = {}) {
     env: explorerEnv(env),
   });
   live.set(itemId, child);
+  endsBy.set(child, Date.now() + OWNER_ANSWER_MS);
   let spawned = false;
   // A child still running when its reply falls back to the pilot is ended, so a hung one never holds its thread or a deck slot.
   const timer = setTimeout(() => child.kill?.(), OWNER_ANSWER_MS);
