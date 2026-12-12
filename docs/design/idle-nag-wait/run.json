@@ -1,0 +1,165 @@
+{
+  "slug": "idle-nag-wait",
+  "feature": "idle nag skips CI and gate waits",
+  "ticket": "itm_1ecf818dfd91",
+  "branch": "feat/idle-nag-wait",
+  "base": "feat/handoff-trace",
+  "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-idle-nag-wait",
+  "artefact": "docs/design/idle-nag-wait/architecture.md",
+  "slices": [
+    {
+      "slice": "S1",
+      "state": "integrated at 4456245, 6122 pass 0 fail, checks green",
+      "branch": "slice/idle-nag-wait-s1",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-idle-nag-wait-s1"
+    },
+    {
+      "slice": "S2",
+      "state": "integrated at 5f5c645, checks green",
+      "branch": "slice/idle-nag-wait-s2",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-idle-nag-wait-s2"
+    },
+    {
+      "slice": "idle-nag-wait",
+      "state": "refused: feat/idle-nag-wait merged red: 6126 pass, 0 fail; log C:\\Users\\jrylk\\.claude\\pilot\\logs\\20261208T004646504Z-feat-idle-nag-wait.log; hazzardrust-pilot not pushed"
+    }
+  ],
+  "humanSteps": [
+    {
+      "text": "idle-nag-wait: restart the deck daemon after landing so the new crew-hold route loads; until then gates behave as before"
+    }
+  ],
+  "next": "Gate2 itm_109c947e0f1f signed; landing refused: spawns 13257 over 13253 (0 test fails). Pilot branch merged in at be4b4aa. After bypass-opt-in lands (raises ceiling to 13331): git merge origin/hazzardrust-pilot into feat/idle-nag-wait, push, pilot checks --wait, spawn pilot-lander with the gate2 id to Land again. Still over: ask the user, do not raise the ceiling.",
+  "updatedAt": "2026-12-08T02:13:04.986Z",
+  "friction": [
+    {
+      "agent": "pilot-architect",
+      "what": "pilot base prints hazzardrust-pilot for a run stacked on unlanded feat/handoff-trace; a wrong rebase and a reflog reset",
+      "evidence": "brief.md §Base against pilot base output"
+    },
+    {
+      "agent": "pilot-architect",
+      "what": "design worktree made without node_modules, so pilot test fails in 0.02 min and the architect cannot run npm ci",
+      "evidence": "20261205T074915771Z-test-cli.log; pilot ran npm ci --ignore-scripts"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "First pilot test failed: node_modules missing in a fresh slice worktree, needed npm ci",
+      "evidence": "S2 report"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "pilot test printed `tests red` with no reason; cause only in the log file",
+      "evidence": "S2 report"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "Fact sheet placed CREW_IDLE_MS and armIdle in deck/agents.mjs; they are in deck/lanes.mjs:36 and deck/server-wait.mjs:523",
+      "evidence": "S1 report"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "Architecture §3 claimed a release re-arms armIdle with no edit; false once an episode was noted, caught as a runtime red in B1",
+      "evidence": "deck/agents.mjs:274 announce('crew-release')"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "Bare node --test prints no summary line under the default reporter; needed --test-reporter=tap",
+      "evidence": "S1 report"
+    }
+  ],
+  "trailers": {
+    "S1": {
+      "at": "d2e61271e5c2988ced84d0bf0fab8fb749f6feda",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: approve",
+        "Reviewed-by: pilot:security-reviewer: approve",
+        "Evidence: B1 test: `an open hold keeps the nag quiet and its end starts the clock`. Red on base e21e7e4b in a throwaway detached worktree (the import of `CREW_HOLD_MAX_MS`/`holdCrewSeen` fails). Green after: 0 new lines through T+60 min and at R+20 min-1 ms, 1 at R+20 min.",
+        "Evidence: B2 test: `a hold counts for at most the cap`. Reads S+30 at 30 min and S+60 at 61 min; release leaves S+60. Green.",
+        "Evidence: B3 test: `a killed command releases its hold`. Red on base (missing export). Green: a real child process calls `holdCrew` against a guarded deck on an ephemeral port, is killed, and the hold is released within 2 s.",
+        "Evidence: B4 test: `no deck, no change`. Against a closed port, `holdCrew` returned in under 1000 ms, stderr was empty, and the child exited 0. Green.",
+        "Evidence: B5 test: `checks and gates hold`. `main --wait 5` with a host pending twice opens exactly one hold and releases it once; with no `--wait` it opens none. Green.",
+        "Evidence: B6 test: `the route refuses without the secret`. 401 or 403 with no bearer and `crewSeenAt` unchanged; 400 on an empty cwd; 200 with the bearer opens the hold. Green.",
+        "Evidence: B7 read: docs/adr/0269-idle-nag-wait.md: ADR 0193 L5 stands because a gate hold is observed, not declared."
+      ]
+    },
+    "S2": {
+      "at": "851b94f479598c7be10e7e3c16e37bd7b1614bba",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE",
+        "Evidence: B1 run: SINCE=2026-11-26 UNTIL=2026-12-04 node docs/design/idle-nag-grant/recount.mjs <4 stores> printed `nags 51 near-grant 31 (not idle 8, other 23) later 20 (not idle 17, other 3) cites wait 17 since 2026-11-26T10:56:31.837Z`",
+        "Evidence: B2 run: SINCE=2026-12-04 UNTIL=2026-12-04 printed `nags 0 near-grant 0 (not idle 0, other 0) later 0 (not idle 0, other 0) cites wait 0 since 2026-12-04T00:00:00.000Z`",
+        "Evidence: B3 run: not run, nothing seen: the after-landing count is set 7 days after install (A2, signed at Gate 1); Gate 2 lists it as not yet shown"
+      ]
+    }
+  },
+  "principles": {
+    "ran": false,
+    "why": "short path: a plan of 2 slices or fewer has no fundamentalist"
+  },
+  "tests": [
+    {
+      "where": "implementer",
+      "branch": "slice/idle-nag-wait-s2",
+      "sha": "851b94f479598c7be10e7e3c16e37bd7b1614bba",
+      "scope": null,
+      "exit": 1,
+      "minutes": 0.02,
+      "at": "2026-12-06T15:57:36.447Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/idle-nag-wait-s2",
+      "sha": "851b94f479598c7be10e7e3c16e37bd7b1614bba",
+      "scope": "selected 39 of 760 test files since e21e7e4; deferred: docs/design/idle-nag-grant/recount.mjs reaches no test",
+      "exit": 0,
+      "minutes": 1.27,
+      "at": "2026-12-06T15:59:14.074Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/idle-nag-wait-s1",
+      "sha": "d2e61271e5c2988ced84d0bf0fab8fb749f6feda",
+      "scope": "selected 96 of 761 test files since e21e7e4; deferred: selection is 47708 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 4.07,
+      "at": "2026-12-06T16:08:55.621Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/idle-nag-wait",
+      "sha": "e21e7e4b69ae50b854c80e53c34c32daa1577ade",
+      "scope": "full suite: docs/design/idle-nag-grant/recount.mjs reaches no test",
+      "exit": 1,
+      "minutes": 13.96,
+      "at": "2026-12-06T16:14:31.976Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/idle-nag-wait",
+      "sha": "b3c5ac8d6686aaef837ac83ca3fcc6dd7f817698",
+      "scope": "full suite: docs/design/idle-nag-grant/recount.mjs reaches no test",
+      "exit": 0,
+      "minutes": 11.46,
+      "at": "2026-12-07T20:24:17.954Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/idle-nag-wait",
+      "sha": "5f5c6459bfaea2dc47817a7184300b3aeed2e4b2",
+      "scope": "full suite: selection is 46481 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 11.22,
+      "at": "2026-12-07T20:36:07.153Z"
+    },
+    {
+      "where": "land",
+      "branch": "feat/idle-nag-wait",
+      "sha": "6aa7c7ea426159dfa0a55fbecd21bc096179a83c",
+      "scope": null,
+      "exit": 1,
+      "minutes": 13.22,
+      "at": "2026-12-08T00:59:59.470Z"
+    }
+  ]
+}

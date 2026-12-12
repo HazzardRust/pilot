@@ -131,7 +131,7 @@ let sweeping = null;
  * What the daemon does when the roster changes: announce it to the pages, the
  * same way it announces a write. A listener rather than an import of
  * `server.mjs`, which imports this. It is called with its source: `roster-join`,
- * `roster-leave`, `wait-hold` or `wait-release` (press-read-once S2).
+ * `roster-leave`, `wait-hold`, `wait-release` (press-read-once S2) or `crew-release` (idle-nag-wait).
  */
 export function watchAgents(listener) {
   announce = listener;
@@ -229,17 +229,62 @@ export function lastActive(repo, kind) {
 }
 
 /**
- * When the yellow crew last made a tool call, per repository (yellow-never-idle L5): observed, never the stored
- * `live` flag. In memory and bounded like `activity`; a restart counts as a heartbeat, so unseen reads `startedAt`.
+ * When the yellow crew was last seen, per repository: its last tool call (yellow-never-idle L5), observed, never the
+ * stored `live` flag, or the last co-pilot grant there, whichever is later (idle-nag-grant L3). In memory and bounded
+ * like `activity`; a restart counts as a heartbeat, so unseen reads `startedAt`.
  */
 const crewSeen = new Map();
 
+/** The longest a gate hold counts as the crew seen (idle-nag-wait A3): `pilot checks --wait`'s own maximum. */
+export const CREW_HOLD_MAX_MS = 60 * 60_000;
+
+/**
+ * The open gate holds, each `{ key, repo, start }` (idle-nag-wait L1, L3): a running gate or CI wait's open request.
+ * Observed from a live process and never stored (ADR 0193 L5 stands); bounded at `MAX_AGENTS`.
+ */
+const crewHolds = new Set();
+
+const heldUntil = (hold, now) => Math.min(now, hold.start + CREW_HOLD_MAX_MS);
+
+/** The later of the last moment the crew was seen and, for each open hold here, now up to its cap (L3). */
 export function crewSeenAt(repo) {
-  return crewSeen.get(repoKey(repo)) ?? startedAt;
+  const key = repoKey(repo);
+  const now = Date.now();
+  let seen = crewSeen.get(key) ?? startedAt;
+  for (const hold of crewHolds) if (hold.key === key) seen = Math.max(seen, heldUntil(hold, now));
+  return seen;
+}
+
+/**
+ * Opens a gate hold in `cwd`'s repository, the grain heartbeats use (L4): the crew counts as seen until the release,
+ * which is good once and sees the crew at its own moment or at `start + CREW_HOLD_MAX_MS`, whichever is earlier.
+ */
+export function holdCrewSeen(cwd, now = Date.now()) {
+  const key = repoKey(directory(cwd));
+  if (crewHolds.size >= MAX_AGENTS) throw new AgentRefusal(`the deck holds ${MAX_AGENTS} gate holds at once and no more`);
+  const repo = repoOf(key) ?? key;
+  const hold = { key: repoKey(repo), repo, start: now };
+  crewHolds.add(hold);
+  return () => {
+    if (!crewHolds.delete(hold)) return;
+    const at = heldUntil(hold, Date.now());
+    if (crewSeen.get(hold.key) >= at) return;
+    seeCrew(repo, at);
+    // Told, so the idle timers re-arm for the moved moment: none may be armed, the last episode noted at or after the hold.
+    announce('crew-release');
+  };
 }
 
 function noteCrew(agentType, repo, now) {
-  if (!isYellowCrew(agentType)) return;
+  if (isYellowCrew(agentType)) seeCrew(repo, now);
+}
+
+/** A `deck_ticket co-pilot` grant in `repo` that succeeded: its moment counts as the crew seen (idle-nag-grant L3). */
+export function noteGrant(repo, now = Date.now()) {
+  seeCrew(repo, now);
+}
+
+function seeCrew(repo, now) {
   const key = repoKey(repo);
   crewSeen.delete(key);
   if (crewSeen.size >= MAX_AGENTS) crewSeen.delete(crewSeen.keys().next().value);
@@ -397,6 +442,7 @@ export function forgetAgents() {
   decks.clear();
   activity.clear();
   crewSeen.clear();
+  crewHolds.clear();
   held.clear();
   for (const { timer } of releasing.values()) clearTimeout(timer);
   releasing.clear();

@@ -26,6 +26,7 @@ each Claude session spawns. Read the modules in this order, then the rest as the
 | `awake.mjs` | the keep-awake hold: the in-flight rule, the per-OS holder, the tick |
 | `blocked-shape.mjs` | checks a ticketed `Blocked:` question or walkthrough is posted blocking |
 | `budget.mjs` | the per-session agent split set by `pilot budget` |
+| `call-log.mjs` | the call log: one row of token counts and tool names per model call, copied from the transcripts each half hour, never a prompt, reply or command (ADR 0275) |
 | `chain.mjs` | hands the next open ticket to a session when a run finishes cleanly |
 | `classifier-log.mjs` | the classifier log: one line per auto-mode denial, credentials withheld, newest 10,000 kept; a record, never a permission |
 | `client.mjs` | the stdio MCP server each session spawns; owns no state |
@@ -35,11 +36,14 @@ each Claude session spawns. Read the modules in this order, then the rest as the
 | `crew-settle.mjs` | the deck's crew-handoff closes: a `co-pilot` grant's, and the settle after every change, each traced |
 | `credential.mjs` | the one credential check, `findCredential`, for every deck post, land's output and the classifier log |
 | `daemon.mjs` | the deck process: starts the server over the store; holds a leash, or the idle rule on the user's deck |
+| `digest.mjs` | the start's digests: each long or crew-owned open thread of a directory with a user message and nothing owed, as its header, the user's last words and a gist line; served on `/api/record` |
 | `doctor-automode.mjs` | the doctor's `auto mode defaults` row: fails when a user autoMode list drops `"$defaults"`, never a write (classifier-env spec 8) |
+| `doctor-bypass.mjs` | the doctor's `bypass opt-ins` row: names every repository `pilot bypass on` opted in, or `none`; always a pass, never a write (bypass-opt-in spec 7) |
 | `doctor.mjs` | `pilot doctor`: one row per local check, `pass`, `fail` or `cannot tell` (Defender over the projects root and its admin step, Power from `power.mjs`, Node against engines, the deck dependency, the store directory writable, `gh`, `git`, `claude` on PATH); exit 1 on a fail; reads only, bar one temp file it removes (process-gc L12, daemon-lifecycle spec 10) |
 | `exit-route.mjs` | `POST /api/exit { version }`: 202 and the daemon's shutdown only for a newer caller, 409 for one not newer or while a landing runs (daemon-lifecycle L3, ADR 0156) |
 | `exported.mjs` | reads `exported.json`, never writes it: the deck start's one notice per export (remembered in `exported-noticed.json`) and `pilot doctor`'s `exported` row (portable-store spec 10) |
 | `gc.mjs` | `pilot gc`: stops each orphan `procs.mjs` names and nothing else, a test root as a tree; one line per stop, and `pilot land` runs it once landed (process-gc L11, L14) |
+| `gate-holds.mjs` | `gateHolds`: which open questions hold a gated kind's post and which its Sign-off press and signed close, read by both (gate1-over-plain-questions L4) |
 | `gate2-base.mjs` | the gate2 base check: refuses a gate2 whose sha does not merge clean onto pilot, local git only |
 | `gate2-checks.mjs` | the gate2 checks field: where CI is configured at its sha, a gate2 carries `pilot checks <sha>`'s line, green at that sha, local git only (ci-gate spec 4) |
 | `gate2-evidence.mjs` | the gate2 evidence check: a short-path ticket's gate2 carries a `Verdict:` per slice, a `Gate:` line and, for a surface, its walkthrough (short-path spec 2); a full run's gate2 naming no walkthrough carries the checks table and, on a plan with a surface, a `surface planned, no walkthrough:` reason line; a named walkthrough is a real one on the gate2's ticket; `walkthroughPlanGaps` refuses QA's walkthrough on a plan marked with no surface (walkthrough-surface spec 3-6); `recutGate1Gaps` refuses a re-cut ticket's gate1 without a `Changed since <sha7>:` line (never-stuck spec 15) |
@@ -49,6 +53,7 @@ each Claude session spawns. Read the modules in this order, then the rest as the
 | `host.mjs` | the host: reads `pilot.host` (unset is `github`) and hands back its **Host** adapter, or null at `none` (other-host spec 1-3) |
 | `idle.mjs` | the user's deck's idle rule: it exits after 10 minutes with no session, no landing and no request, reading the process table only when the other two hold (process-gc L2, ADR 0136) |
 | `items.mjs` | the item vocabulary: kinds, fields, open or closed, whose turn |
+| `items-answer.mjs` | `answeredBy`: whether a reply's owner kind answered it after the delivery |
 | `items-bounds.mjs` | the item vocabulary's bounds and field shapes: limits, the words the deck offers, `stepParts` |
 | `land-child.mjs` | a landing's land child: its land dir, its recorded pid, and whether that pid is still the deck's land |
 | `landing-replies.mjs` | the pilot's `Resolving` and `Land again` on a gate2 whose landing stopped on a conflict, and the check that the worktree land kept still holds |
@@ -82,6 +87,7 @@ each Claude session spawns. Read the modules in this order, then the rest as the
 | `run-env.mjs` | a pilot session's start: its settings and arguments (`runSettings`, `startArgs`) and environment (`runEnv`) |
 | `run-look.mjs` | the hand-off mod's look: one `Outcome` per op (`turn`, `cleared`) as a CLI the mod runs |
 | `run-prune.mjs` | `startRunPrune`: `pilot worktrees prune --run <slug> --stage planned\|abandoned` spawned on `deck_status` `finished` `planned` or `abandoned…`, its lines one note on the ticket (prune-worktrees spec 2, 4) |
+| `run-times.mjs` | the run record's times: `gateTimesOf` (the first Sign off and gate2 post, read off the deck's items), `agentTimes` (agent rows by agent and slice), `medianGate` (Gate 1 press to gate2 post) |
 | `rune-bin.mjs` | which Rune deck runs: the local build, else the pinned binary `pilot deck` downloads and verifies by sha256 |
 | `runs.mjs` | what a run is and whether its session is still there |
 | `schedule.mjs` | the co-pilot's scheduler: which slices of a run's record may start now, and from which tip |
@@ -101,6 +107,7 @@ each Claude session spawns. Read the modules in this order, then the rest as the
 | `stoppers.mjs` | `pilot stoppers --from <iso> --to <iso> [--blocking]`: the stopper ledger recounted read-only over `storeItems` (deck.json and the month archives), numbers and fixed labels only |
 | `stoppers-blocking.mjs` | `blockingReplay`: `--blocking`'s replay of answered blocking questions as if posted plain, under `store-defaults`' own `defaultable` and `DEFAULT_MS`, split `Blocked` and `decision` |
 | `stalled-waits.mjs` | the daemon's 5-minute scan: an unbounded wait shell past 50 minutes under a live run's `claude` is stopped through `gc`, and the run's repository told (wait-deadlines S3) |
+| `stash.mjs` | the stash seam: which held tickets the yield timers stash (`stashesDue`), the stash itself (`fireStash`), and the answer that resumes one and tells the pilot `Resumed <id>` (`resumeIn`) (stuck-stash S2) |
 | `status-command.mjs` | `pilot status`: the deck's url, pid, version against the plugin's, uptime, live agents, and deck.log's last 20 lines; reads only (daemon-lifecycle spec 8, 9) |
 | `status.mjs` | the slice table and its Yours column |
 | `store-archive.mjs` | the store's month archive: closed items over 30 days old moved to `deck.archive-YYYY-MM.json`, read back by id |

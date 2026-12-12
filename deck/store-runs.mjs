@@ -23,6 +23,7 @@ import {
   stateOf,
   switchOf,
 } from './items.mjs';
+import { answeredBy } from './items-answer.mjs';
 import {
   MAX_RUNS,
   RunRefusal,
@@ -35,9 +36,11 @@ import {
   recordFields,
   repoKey,
   sameRepo,
+  vouchFor,
   withHumanStep, withTestRuns,
 } from './runs.mjs';
 import { neverGranted } from './recut.mjs';
+import { gateTimesOf } from './run-times.mjs';
 import { SliceRefusal, mergeSliceTable } from './status.mjs';
 import {
   DeckRefusal,
@@ -211,8 +214,7 @@ function ownersTimeUp(item, index, owner) {
   if (reply.from !== 'user' || !Number.isInteger(reply.seq)) return null;
   if (!reply.deliveredAt) return (Date.parse(reply.repliedAt) || 0) + OWNER_PICK_UP_MS;
   if (reply.deliveredTo !== owner || isGateReply(item, reply)) return null;
-  const answered = messagesOf(item).slice(index + 1).some((message) => message.from === 'pilot');
-  return answered ? null : (Date.parse(reply.deliveredAt) || 0) + OWNER_ANSWER_MS;
+  return answeredBy(item, index, owner) ? null : (Date.parse(reply.deliveredAt) || 0) + OWNER_ANSWER_MS;
 }
 
 /**
@@ -287,8 +289,8 @@ export function listRuns(deck) {
  * (spec 6). `listRuns` is the other question, "who is here now", and it still answers
  * it for `/api/runs` and for the list of runs on `/items`.
  *
- * Whether a session is still up is not stored and never will be: it is `isRunning`
- * asked at the moment the question is put, which is what `tabsOf` does when it decides
+ * Whether a session is still up is not stored and never will be: it is `isLive` (its
+ * pid alive, and still the process that registered it) asked at the moment the question is put, which is what `tabsOf` does when it decides
  * whether a tab has ended. No heartbeat, no timer, nothing to expire.
  *
  * What a *stale* run is, on the other hand, is stored — two days of silence or a
@@ -304,7 +306,7 @@ export function listStoredRuns(deck = readDeck()) {
 }
 
 /**
- * The pid-alive runs, with no staleness or dismissal filter at all — `liveRuns`
+ * The live runs (`isLive`: the pid alive and not handed on since), with no staleness or dismissal filter at all — `liveRuns`
  * asked of the deck's raw run list, before `freshRuns` narrows it (D12, D13).
  *
  * `listRuns` is what a *page* shows and is right to hide a dismissed run; this
@@ -473,6 +475,9 @@ export function registerRun({ repo, pid, session }) {
     same.lastSeenAt = run.lastSeenAt;
     run = same;
   }
+  // The pid has just spoken for this session, so this process need never read the
+  // process table to tell it from a stranger that later inherits the number (#252).
+  vouchFor(run);
   const kept = runsOf(deck).filter(
     (existing) =>
       (existing.pid !== run.pid || !sameRepo(existing.repo, run.repo)) &&
@@ -657,8 +662,12 @@ function upsertRecord(deck, run, table, fields, name) {
   const records = recordsOf(deck);
   const mine = recordOf(run, fields.slug);
   const previous = records.find(mine)?.record ?? {};
+  // A press or post made before the record named its ticket is still its gate time (smaller-start-prompt S15).
+  const gates = gateTimesOf(deck.items, fields.ticket ?? previous.ticket);
   const record = withTestRuns(nextRecord(previous, {
     ...fields,
+    gate1At: previous.gate1At ?? gates.gate1At,
+    gate2At: previous.gate2At ?? gates.gate2At,
     feature: name ?? previous.feature,
     slices: table,
     updatedAt: new Date().toISOString(),

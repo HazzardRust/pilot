@@ -1,5 +1,5 @@
 //! The chat panel (spec 2, 3, 4): the selected deck's chat, oldest first, in a viewport stuck to
-//! its bottom, and a box whose Enter posts the draft as one `Action::Reply` to the chat thread,
+//! its bottom, and a box whose Ctrl+Enter posts the draft as one `Action::Reply` to the chat thread,
 //! the route every reply takes (`deck/view/chat.mjs` names the thread). The post goes through
 //! `act::send`, so the frame never waits on the deck; `answered`, from the window's poll, empties the
 //! draft once the deck has taken it, or keeps it and the deck's reason when it has not. The draft
@@ -11,10 +11,13 @@ use rune::{Cx, El, ScrollSpec, TextEdit, Tx, col, row, text, text_input};
 use serde::Deserialize;
 
 use super::notifications::open_thread;
-use super::reply::line_height;
+use super::queue::since;
+use super::reply::{SEND_HINT, line_height, send_chord};
+use super::thread::{self, Seen};
 use crate::act::{self, Action};
 use crate::app::State;
 use crate::theme::{self, space};
+use std::time::SystemTime;
 
 /// The messages' viewport, in lines.
 const LINES: f32 = 12.0;
@@ -43,6 +46,8 @@ struct Message {
     by: String,
     at: Option<String>,
     text: String,
+    #[serde(default)]
+    seen: Option<Seen>,
 }
 
 /// A thread Create opened, as `deck/view/chat.mjs` lists it.
@@ -80,8 +85,8 @@ fn thread_rows(threads: Vec<Thread>, dark: bool) -> impl Iterator<Item = El> {
     })
 }
 
-/// Enter in the box: the draft, trimmed, goes to thread `id` once; a blank draft or one already
-/// out sends nothing.
+/// Ctrl+Enter in the box, or Send: the draft, trimmed, goes to thread `id` once; a blank draft or
+/// one already out sends nothing.
 fn send(s: &mut State, id: &str) {
     let c = &mut s.regions.chat;
     let said = c.draft.text.trim().to_string();
@@ -143,25 +148,35 @@ pub fn draw(v: &serde_json::Value, local: &Local, cx: &mut Cx<State>) -> El {
         ));
     }
     for (i, message) in chat.messages.into_iter().enumerate() {
-        let by = match message.at {
-            Some(at) => format!("{} · {at}", message.by),
-            None => message.by,
+        // The age, the whole stamp on hover, as the thread's byline.
+        let by = match &message.at {
+            Some(at) => format!("{} · {}", message.by, since(Some(at), SystemTime::now())),
+            None => message.by.clone(),
         };
-        messages = messages.child(
-            col()
-                .key(format!("chat-{i}"))
-                .gap(space::within)
-                .padding(space::pad)
-                .child(theme::content(
-                    text(by).font(type_::CAPTION).color(k.quiet),
-                    dark,
-                ))
-                .child(theme::markdown(message.text, dark)),
-        );
+        let mut stamp = theme::content(text(by).font(type_::CAPTION).color(k.quiet), dark);
+        if let Some(at) = &message.at {
+            stamp = stamp.help(at.as_str());
+        }
+        // The user's lines as typed (QA-F2); an agent's markdown as it wrote it.
+        let said = if message.by == "you" {
+            theme::markdown_as_typed(&message.text, dark)
+        } else {
+            theme::markdown(message.text, dark)
+        };
+        let mut one = col()
+            .key(format!("chat-{i}"))
+            .gap(space::within)
+            .padding(space::pad)
+            .child(stamp)
+            .child(said);
+        if let Some(seen) = &message.seen {
+            one = one.child(thread::seen_line(seen, dark));
+        }
+        messages = messages.child(one);
     }
 
     // The page's `<textarea rows="3">` and its Send button: three lines tall to start, growing past
-    // them as the reply box does; Enter sends too, Shift+Enter breaks the line.
+    // them as the reply box does; Ctrl+Enter sends, Enter breaks the line, as in the reply box (S5).
     let to = id.clone();
     let draft = text_input(&local.draft, type_::BODY)
         .key("chat-draft")
@@ -169,7 +184,10 @@ pub fn draw(v: &serde_json::Value, local: &Local, cx: &mut Cx<State>) -> El {
         .w_full()
         .placeholder("Say anything to the pilot.", k.quiet)
         .on_edit(|s: &mut State| &mut s.regions.chat.draft)
-        .on_submit(move |s: &mut State, _: &mut Tx| send(s, &id))
+        .on_input_key(move |s: &mut State, ev: &rune::KeyEvent, tx: &mut Tx| {
+            send_chord(s, ev, tx, |s| send(s, &id))
+        })
+        .on_submit(|s: &mut State, _: &mut Tx| s.regions.chat.draft.insert("\n"))
         .wrap_anywhere()
         .min_h(3.0 * line_height(type_::BODY) + 2.0 * space::pad)
         .padding(space::pad)
@@ -185,6 +203,7 @@ pub fn draw(v: &serde_json::Value, local: &Local, cx: &mut Cx<State>) -> El {
             .child(text("Send").font(type_::CAPTION).color(t.text)),
         dark,
     )
+    .help(format!("Send ({SEND_HINT})"))
     .self_start()
     .disabled(local.sending())
     .on_press(move |s: &mut State| send(s, &to));

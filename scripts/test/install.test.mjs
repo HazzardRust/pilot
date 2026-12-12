@@ -280,6 +280,22 @@ test('the install replaces the old orchestration rule', (t) => {
   assert.deepEqual(entries(report, 'updated'), ['orchestration.md']);
 });
 
+test('an old copy of either always-loaded rule still updates', (t) => {
+  // smaller-start-prompt S6 (spec 1, 4): the bytes every machine holds before the two rules were trimmed.
+  let files;
+  try {
+    files = Object.fromEntries(['orchestration.md', 'vertical-execution.md'].map((rel) => [rel, execFileSync('git', ['-C', ROOT, 'show', `d732f62f:rules/${rel}`], { stdio: ['ignore', 'pipe', 'ignore'] })]));
+  } catch {
+    return t.skip('no git history to recover the shipped bytes from');
+  }
+  const target = staleTarget(t, files);
+
+  const report = installRules({ target });
+
+  assert.deepEqual(entries(report, 'updated'), ['orchestration.md', 'vertical-execution.md']);
+  assert.deepEqual(entries(report, 'differing'), [], 'neither is treated as edited');
+});
+
 test('a hand-edited file is left alone and named', (t) => {
   if (!hasHistory()) return t.skip('no git history to recover the shipped bytes from');
   const edited = Buffer.concat([shippedAt('orchestration.md'), Buffer.from('my line\n')]);
@@ -1026,7 +1042,7 @@ test('the README describes the crew that is here now, not the one that was', () 
   const shipped = fs.readdirSync(path.join(ROOT, 'agents')).filter((name) => name.endsWith('.md'));
 
   assert.doesNotMatch(row, /stub|in this slice/i, 'the stub pilot is long gone');
-  assert.equal(shipped.length, 27, 'twenty-seven agents: change the README row with this number');
+  assert.equal(shipped.length, 26, 'twenty-six agents: change the README row with this number');
 });
 
 // lint: every script the instructions name exists in this package

@@ -16,11 +16,12 @@ import { settleCrew } from './crew-settle.mjs';
 import { HANDOFF_ACK_MS, KIND_GATE2, KIND_HANDOFF, KIND_QUESTION, KIND_WALKTHROUGH, NOTE_SEPARATOR, PASS_KINDS, SIGN_OFF, isOpen, sameRepo } from './items.mjs';
 import { CONFLICT_TITLE } from './landing-replies.mjs';
 import { noteNotice } from './notice-tally.mjs';
-import { idleYellowOf, yieldsDue } from './lanes.mjs';
+import { idleYellowOf } from './lanes.mjs';
 import { PICKED_UP_MS, WORKING_MS } from './pilot-state.mjs';
+import { fireStash, stashesDue } from './stash.mjs';
 import {
   DeckRefusal, MAX_TEXT_BYTES, MAX_WAIT_REPLIES, deckLanes, fallBack, fallbackDue, listItems, listRuns, markDelivered, postItem,
-  deckSnapshot, repliesSince, yieldTicket,
+  deckSnapshot, repliesSince,
 } from './store.mjs';
 import { CONFLICT_TURN_MS } from './store-items.mjs';
 import { crewWaitsDue, noteCrewWait, noteIdle } from './store-tickets.mjs';
@@ -501,12 +502,7 @@ export function armYields() {
     console.error('[deck] the yield timers could not read the store:', err.message);
     return;
   }
-  const due = new Map();
-  for (const held of Object.values(coPilots)) {
-    const ticket = items.find((item) => item.id === held);
-    for (const { question, ticket: key, at } of yieldsDue(items, ticket?.repo, held, Infinity)) due.set(question, { key, at });
-  }
-  armOneShots(yieldTimers, due, (question, ticket) => yieldTicket(ticket, question), (err, _, ticket) => {
+  armOneShots(yieldTimers, stashesDue(items, coPilots), fireStash, (err, _, ticket) => {
     if (!(err instanceof DeckRefusal)) console.error(`[deck] the yield of ${ticket} could not be written:`, err.message);
   });
 }
@@ -516,9 +512,9 @@ const idleTimers = new Map();
 
 /**
  * One unref'd one-shot timer per live co-pilot's ticket `idleYellowOf` names, at its `at` (yellow-never-idle spec 7, 8;
- * L7), beside the yields; none once `noteIdle` has noted that crew moment. A crew heartbeat moves `at` without a write,
- * so a fire `noteIdle` refuses as not due is armed again at the new `at`; an arrival after a quiet spell announces
- * itself, which arms the next episode. On fire `noteIdle` checks the rule again.
+ * L7), beside the yields; none while `idleNoted >= seenAt` (idle-nag-grant L4). A crew heartbeat or a grant moves `at`
+ * without a write, so a fire `noteIdle` refuses as not due is armed again at the new `at`; an arrival after a quiet
+ * spell announces itself, which arms the next episode. On fire `noteIdle` checks the rule again.
  */
 export function armIdle() {
   let items;
@@ -535,7 +531,7 @@ export function armIdle() {
     const ticket = items.find((item) => item.id === held);
     const seenAt = ticket ? crewSeenAt(ticket.repo) : undefined;
     const idle = ticket ? idleYellowOf(items, ticket.repo, held, seenAt) : null;
-    if (idle && ticket.idleNoted !== seenAt) due.set(held, { key: seenAt, at: idle.at, repo: ticket.repo });
+    if (idle && !(ticket.idleNoted >= seenAt)) due.set(held, { key: seenAt, at: idle.at, repo: ticket.repo });
   }
   const seenNow = (id) => crewSeenAt(due.get(id).repo);
   armOneShots(idleTimers, due, (id) => noteIdle(id, seenNow(id)), (err, id, seenAt) => {

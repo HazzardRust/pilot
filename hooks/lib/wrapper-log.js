@@ -62,7 +62,7 @@ function step(row) {
     }
     // A `deck started` row's code directory, which a deep install path can take past 100 characters.
     if (typeof row.root === 'string' && row.root.length <= 1000) kept.root = row.root;
-    // A reason is a code from a fixed set (ADR NNNN), never deck or user text: anything else is dropped.
+    // A reason is a code from a fixed set (ADR 0265), never deck or user text: anything else is dropped.
     if (typeof row.reason === 'string' && REASON.test(row.reason)) kept.reason = row.reason;
     append(traceFile(), JSON.stringify(kept));
   } catch (err) { /* a trace that cannot be written costs nothing */ }

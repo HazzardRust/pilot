@@ -598,11 +598,12 @@ export function ticketQueueOf(items, repo, state = 'red') {
 }
 
 /**
- * A ticket the deck paused (blocked-yellow-yields spec 1, L1): open, green, with the question it yielded on. `yieldTicket`
- * writes `paused` and `resumeIn` and `pivotTicket` delete it; every read of it goes through this or `pausedOn`.
+ * A ticket the deck paused (blocked-yellow-yields spec 1, L1; stuck-stash L1): open, in any stage, with the question it
+ * yielded or stashed on. The co-pilot's release and `stashTicket` write `paused` and `resumeIn` and `pivotTicket` delete
+ * it; every read of it goes through this or `pausedOn`.
  */
 export function isPaused(ticket) {
-  return ticket?.kind === KIND_TICKET && isOpen(ticket) && stateOf(ticket) === 'green' && typeof ticket.paused?.question === 'string';
+  return ticket?.kind === KIND_TICKET && isOpen(ticket) && typeof ticket.paused?.question === 'string';
 }
 
 /** The question a paused ticket yielded on, or undefined. */
@@ -664,8 +665,8 @@ export function coPilotStateOf(items, repo, coPilotTicket, switching) {
 /**
  * Whether a thread waits behind the ticket in hand (overview-one-ticket L3, L16): it names an open ticket of its repository
  * not in the main deck's hand. Read at render time, never stored; it orders and folds, never hides (nothing-hidden L3):
- * home folds it unless it is an owed press (`foldedOf`). An unticketed thread, or one naming a closed ticket, is never
- * behind. A blocking question is no exception (spec 24, L19): it folds with its ticket. A yellow ticket's thread is never
+ * home folds it unless it is an owed press, a question or a walkthrough (`foldedOf`; stuck-stash S4). An unticketed thread, or one naming a closed ticket, is never
+ * behind. A blocking question is no exception (spec 24, L19): it is behind with its ticket. A yellow ticket's thread is never
  * behind either (yellow-agent spec 4, amending L20): the main deck never holds a yellow ticket, and
  * what its co-pilot passes up is the user's to answer while it builds.
  */

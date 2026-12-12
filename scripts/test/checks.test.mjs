@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
 import { githubHost } from '../../deck/host-github.mjs';
-import { checkLine, checksAt, checksGate, ciConfigured, parseCheckLine } from '../checks.mjs';
+import { checkedTip, checkLine, checksAt, checksGate, ciConfigured, parseCheckLine } from '../checks.mjs';
 
 const SHA = '5fef2abeeab467094301df1737d521b3898d1739';
 /** PR #121's head as `gh api …/check-runs` answered it live on 2026-11-20, kept to the fields the adapter reads. */
@@ -127,6 +127,28 @@ test('CI configured is a workflow file or .gitlab-ci.yml in the tree', () => {
   assert.throws(() => ciConfigured(BARE, '--output=x'), /full commit sha/);
 });
 
+test("another leg's failure does not count: with a leg only its gate job is read", () => {
+  const runs = [runAs(0, 'completed', 'success'), runAs(1, 'completed', 'failure'), { name: 'rune-deck', status: 'in_progress', conclusion: null }];
+  const leg = checksAt({ host: answering(runs), sha: SHA, leg: 'ubuntu-latest' });
+  assert.deepEqual(leg, { state: 'green', sha: SHA, failed: [], pending: [], leg: 'ubuntu-latest' });
+  assert.equal(checkLine(leg), 'checks green at 5fef2ab on ubuntu-latest');
+  assert.equal(verdictOf(answering(runs)).state, 'red', 'without a leg every check counts');
+  const red = checksAt({ host: answering(runs), sha: SHA, leg: 'windows-latest' });
+  assert.equal(checkLine(red), 'checks red at 5fef2ab on windows-latest: gate (windows-latest)');
+  assert.equal(checkLine(checksAt({ host: answering(runs), sha: SHA, leg: 'ubuntu' })), 'checks none at 5fef2ab on ubuntu', 'a leg matches its whole job name');
+  assert.equal(checkLine(checksAt({ host: null, sha: SHA, leg: 'ubuntu-latest' })), 'checks none at 5fef2ab on ubuntu-latest: no host');
+  for (const bad of ['', 'UBUNTU', '-x', 'a b', 'a)', 'x'.repeat(41)]) {
+    assert.throws(() => checksAt({ host: answering(runs), sha: SHA, leg: bad }), /not a leg/, JSON.stringify(bad));
+  }
+});
+
+test('a leg line is not a Check line', () => {
+  for (const state of ['green', 'red']) {
+    const line = checkLine({ state, sha: SHA, failed: [UBUNTU], pending: [], leg: 'ubuntu-latest' });
+    assert.equal(parseCheckLine(line), null, line);
+  }
+});
+
 test('the line round-trips', () => {
   const verdicts = [
     { state: 'red', sha: SHA, failed: [UBUNTU, MACOS], pending: [WINDOWS] },
@@ -140,4 +162,33 @@ test('the line round-trips', () => {
   for (const line of ['', 'checks blue at 5fef2ab', 'checks green at 5FEF2AB', 'checks green at 5fef2a', 'checks green 5fef2ab', 'checks red at 5fef2ab: ', ' checks green at 5fef2ab']) {
     assert.equal(parseCheckLine(line), null, JSON.stringify(line));
   }
+});
+
+// land-again-kept S1, spec 2; L2, L3. A tip with no checks whose commits past its nearest checked first-parent
+// ancestor touch only this run's run record lands on that ancestor's green. 0 processes start.
+const TIP = 'a1b2c3d4e5f60718293a4b5c6d7e8f9012345678';
+const PARENT = 'b2c3d4e5f60718293a4b5c6d7e8f901234567890';
+const RECORD = 'docs/design/kept/run.json';
+
+/** A host whose check-runs GET answers `runs[sha]`, an empty list for any other sha. */
+const bySha = (runs) => githubHost((args) => {
+  const sha = /\/commits\/([0-9a-f]{40})\/check-runs/.exec(args[1])?.[1];
+  const list = runs[sha] ?? [];
+  return JSON.stringify({ total_count: list.length, check_runs: list });
+});
+
+/** A fake `git` for a two-commit first-parent line, PARENT then TIP, whose diff names `changed` and whose `ls-tree` of the record gives `entry`. */
+const lineOf = ({ changed = [RECORD], entry = `100644 blob ${'c'.repeat(40)}\t${RECORD}\0` } = {}) => (args) => {
+  const said = args.join(' ');
+  if (said.startsWith('ls-tree -r -z --name-only')) return '.github/workflows/gate.yml\0';
+  if (said.startsWith('rev-list --first-parent')) return `${TIP}\n${PARENT}`;
+  if (said === `merge-base --is-ancestor ${PARENT} ${TIP}`) return '';
+  if (said === `diff --no-renames --ignore-submodules=none --name-only -z ${PARENT} ${TIP} --`) return changed.map((file) => `${file}\0`).join('');
+  if (said === `ls-tree -z ${TIP} -- ${RECORD}`) return entry;
+  return assert.fail(`unexpected git ${said}`);
+};
+
+test('a record-only tip takes its checked parent\'s green', () => {
+  const host = bySha({ [PARENT]: [runAs(0, 'completed', 'success')] });
+  assert.deepEqual(checkedTip({ host, git: lineOf(), sha: TIP, slug: 'kept' }), { ok: true, sha: PARENT, line: 'checks green at b2c3d4e (run record to a1b2c3d)' });
 });

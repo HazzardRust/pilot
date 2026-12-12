@@ -20,7 +20,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import path from 'node:path';
 
-import { deckOnAPort, tempDeck } from '../testUtils.mjs';
+import { deckOnAPort, registered, tempDeck } from '../testUtils.mjs';
 
 const {
   MAX_SLICES,
@@ -85,7 +85,7 @@ const anItem = (over = {}) => ({
 });
 
 /** A run as `registerRun` stores one, with a table on it. */
-const aRun = (over = {}) => ({
+const aRun = (over = {}) => registered({
   id: 'run_000000000001',
   repo: MINE,
   name: 'pilot',

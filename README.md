@@ -44,6 +44,10 @@ person gets wrong by hand (ADR 0002). [`docs/INSTALL.md`](docs/INSTALL.md) says 
 
 A second run changes nothing. To update, `claude plugin update pilot@pilot` is all there is.
 
+If auto mode's classifier keeps refusing or stalling the crew in a repository you trust, `pilot bypass on`, typed in
+a terminal there, makes its `pilot start` open with permissions bypassed. The cost: your deny and ask rules still bind,
+but nothing else checks what the crew runs. Only you turn it on (`pilot bypass off` reverts it); the pilot never does.
+
 On a Mac, macOS asks before a terminal reads `~/Desktop`, `~/Documents`, `~/Downloads` or iCloud Drive: keep
 repositories elsewhere, or give your terminal Full Disk Access in System Settings > Privacy & Security.
 
@@ -74,8 +78,8 @@ In the order they matter, each with what delivers it today:
    theirs reaches you through Teach me and QA's walkthrough, and the depth dial trades speed for accuracy.
 2. **Make sure you understand.** The grilling puts each load-bearing decision to you even when the pilot knows the answer,
    and Gate 1 waits on your press; turn the depth down when you would rather it decided.
-3. **Spend tokens and attention on purpose.** What repeats moves into deterministic scripts and refusals, a Haiku fact sheet
-   reads before an Opus implementer does, models are picked per role, and every agent reports its friction.
+3. **Spend tokens and attention on purpose.** What repeats moves into deterministic scripts and refusals, a Haiku helper
+   runs the fundamentalist's fixed checks, models are picked per role, and every agent reports its friction.
 4. **Keep a long memory.** Each run's record lives on the deck and mirrors into the repository, its decisions become ADRs,
    and friction rows survive every session.
 5. **Optimise on its own.** Each closing report ranks the crew's friction into "make agents cheaper here", and
@@ -100,9 +104,9 @@ Model and harness agnosticity is the intent for later; today Pilot is built on C
 - **Usage at a glance**: the deck's header and Claude Code's status line show how full the context is and how much of the five-hour and weekly limits is gone.
 - **Audit, offered on its own**: on a repository's first run and every 20 hand-offs after, the pilot asks whether to audit it for what slows agents; on yes it runs in the background.
 - **Permission refusal**: a crew permission prompt never stalls a run; it is refused and posted to the deck as a blocked item.
+- **Bypass opt-in**: `pilot bypass on`, typed by you in a terminal, starts one repository with permissions bypassed; deny and ask rules still bind, nothing else checks the crew, and `pilot doctor` says whether a repository uses it.
 - **Hand-off and recovery**: a context hands off at specific token caps (e.g. 230k tokens) to a fresh session rather than compact, and a crashed run recovers from its record.
 - **Observability**: CLI remains open on the terminal to inspect agents at the lower level whilst they work,
-- **Fact sheet**: before an implementer reads the code, a Haiku helper lists every symbol, call site and test its slice names.
 - **Landing from the deck**: a finished feature lands on your pilot branch (`<login>-pilot`, one per user of a repository) before QA, and your Gate 2 Sign off merges the last fixes and readies its PR.
 - **Closing report**: every run ends with its slices, its PRs and the crew's friction ranked into "make agents cheaper here".
 - **Mechanisms over habits**: a move agents keep re-deriving becomes a script, a record or a refusal.
@@ -158,7 +162,6 @@ flowchart TD
   opportunities(["the opportunities: the fix, a bit further, the same weakness elsewhere, extensions"])
   coPilot["pilot:pilot-co-pilot"]
   implementer["pilot:pilot-implementer"]
-  factsheet["pilot:pilot-fact-sheet"]
   helpers["`reviewers and helpers
     pilot:typescript-reviewer
     pilot:react-reviewer
@@ -209,7 +212,6 @@ flowchart TD
   gate1 -->|"your press queues the signed plan"| ticket
   ticket -->|"the next ticket, with queued work on the same files folded in"| coPilot
   coPilot -->|"the brief for one piece"| implementer
-  implementer <-->|"the piece's plan; back: every symbol, call site and test the plan names, with line numbers"| factsheet
   implementer <-->|"the finished change, for review; back: a review verdict"| helpers
   implementer -->|"TDD; tests written first, then the code"| gate
   gate -->|"all checks green: a draft pull request for the piece"| coPilot
@@ -242,7 +244,7 @@ Start here: [`docs/architecture.md`](docs/architecture.md) for how the directori
 | Path | What it is |
 | --- | --- |
 | `.claude-plugin/` | the plugin manifest and this repository's marketplace entry |
-| `agents/` | the pilot and its crew, the auditor `/pilot:audit` runs, and the fifteen reviewers and helpers they call |
+| `agents/` | the pilot and its crew, the auditor `/pilot:audit` runs, and the fourteen reviewers and helpers they call |
 | `bin/` | the `pilot` command and its launcher |
 | `deck/` | the deck: MCP server, HTTP server, JSON store, page; [`deck/README.md`](deck/README.md) maps its modules |
 | `hooks/` | the Claude Code hooks the plugin registers |

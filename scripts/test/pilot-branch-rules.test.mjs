@@ -9,10 +9,11 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { pilotProse } from './lib/pilot-prose.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const flat = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8').replace(/\s+/g, ' ');
-const pilot = flat('agents/pilot.md');
+const pilot = pilotProse().replace(/\s+/g, ' ');
 /** The text from one heading to the next heading of any level. */
 const section = (heading) => {
   const start = pilot.indexOf(heading);
@@ -46,6 +47,17 @@ test('step 9 offers no second Sign off', () => {
 test('the merge-conflict skill has its row', () => {
   // lint: the methodology table's resolving-merge-conflicts row exists
   assert.match(pilot, /\| `resolving-merge-conflicts` \|/, 'L8');
+});
+
+// pilot-branch-merge S1 (spec 1-3; L2, L3): out-of-run work reaches the pilot branch by a PR
+// the user merges, or by a ticket; the sentence names no merge command (the test above).
+test('the pilot hands out-of-run work to the user', () => {
+  // lint: the shape-of-a-run section carries the out-of-run rule's four facts
+  const rule = section('## The shape of a run').match(/[^.]*outside any run[^.]*\./)?.[0];
+  assert.ok(rule, 'names work from outside a run');
+  assert.match(rule, /PR to the pilot branch/, 'its PR targets the pilot branch');
+  assert.match(rule, /merge[^.]*the user/, 'the merge is the user\'s, never the pilot\'s');
+  assert.match(rule, /ticket/, 'a ticket is the reviewed route');
 });
 
 // Test 5 of the slice, "the pilot prompt stays inside its measured budget", is the existing

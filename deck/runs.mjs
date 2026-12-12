@@ -12,10 +12,16 @@
  * Windows as well as POSIX: no heartbeat to keep alive, no timer in the daemon,
  * no state to expire, and a session that is killed hard (which is how a Claude
  * Code session usually ends) disappears from the deck without having had to say
- * goodbye. What it buys with that is one inaccuracy: pids are reused, so a run
- * can be held up by an unrelated process that happened to inherit its number.
- * The cost of being wrong is a stale row on a page, which the next registration
- * clears.
+ * goodbye. Pids are reused, though, and the answer gates more than a row on a
+ * page: `pilot update` refuses while a run is live, a hook treats any session in
+ * a live run's repository as the pilot's, and the repository's tab cannot be
+ * removed. After a reboot a dead run's pid can belong to a system service for
+ * days (issue #252). So a live pid is the run's only if that process started no
+ * later than the run did: the pid is the stdio client's, which is up before it
+ * registers, so a process that started afterwards is somebody else's. The start
+ * comes from the process table once per run and pid, and is remembered, because
+ * a process's start never changes and reading the table on Windows costs a
+ * PowerShell.
  */
 
 import crypto from 'node:crypto';
@@ -25,7 +31,10 @@ import path from 'node:path';
 
 import { isPilotName } from '../scripts/pilot-branch.mjs';
 import { testRunsFor } from '../scripts/test-ledger.mjs';
+import { MAX_SLICE_TRAILERS, trailerRefusal } from '../scripts/trailers.mjs';
 import { MAX_HUMAN_STEPS, MAX_HUMAN_STEP_CHARS, MAX_REPORT_CHARS, isOneLine } from './items-bounds.mjs';
+import { processTable } from './procs.mjs';
+import { TimesRefusal, agentRows, agentTimes } from './run-times.mjs';
 import { MAX_STATE_CHARS } from './status.mjs';
 import { MAX_FEATURE_CHARS, MAX_FINDINGS, MAX_SLUG_CHARS } from './tools.mjs';
 
@@ -52,6 +61,15 @@ export class RunRefusal extends Error {
   constructor(message) {
     super(message);
     this.name = 'RunRefusal';
+  }
+}
+
+/** `fn()`, its times refusal answered as the record's own, so the store rewraps it the same way. */
+function asRunRefusal(fn) {
+  try {
+    return fn();
+  } catch (err) {
+    throw err instanceof TimesRefusal ? new RunRefusal(err.message) : err;
   }
 }
 
@@ -164,12 +182,116 @@ export function isRunning(pid) {
   }
 }
 
-/** Whether a run's session is still up: its pid asked now, never stored. */
-export const isLive = (run) => isRunning(run.pid);
+/**
+ * How far after a run's `startedAt` its pid's process may have started and still
+ * be the session that registered it: clock skew, and macOS `etime` counts whole
+ * seconds. The same slack as a landing's child (`land-child.mjs`).
+ */
+const START_SLACK_MS = 60_000;
 
-/** The runs whose sessions are still up, in the order they were registered. */
-export function liveRuns(runs) {
-  return runs.filter(isLive);
+/** How long one read of the host's process table answers for: each read on Windows starts a PowerShell. */
+const TABLE_REUSE_MS = 10_000;
+
+/** How long a process table that failed to read is not asked again. */
+const TABLE_RETRY_MS = 60_000;
+
+/**
+ * Whether a run's pid is its own process, by `<pid> <startedAt>`: true while it
+ * is, false once it is another's. A process's start never changes, so neither
+ * answer does while the pid stays alive; an entry is dropped when the pid is
+ * found dead.
+ */
+const ownerVerdicts = new Map();
+
+const ownerKey = (run) => `${run.pid} ${run.startedAt}`;
+
+/**
+ * Records that `run`'s pid is its session: the store calls it as the session
+ * registers, when the pid has just spoken for itself. Runs this process saw
+ * register never cost a table read.
+ */
+export function vouchFor(run, verdicts = ownerVerdicts) {
+  verdicts.set(ownerKey(run), true);
+}
+
+const hostTableState = { rows: null, at: -Infinity, failedAt: -Infinity };
+
+/**
+ * The host's process table, one read shared for `TABLE_REUSE_MS` (ages moved on
+ * by the time since it was read) and not asked again for `TABLE_RETRY_MS` after
+ * it fails.
+ */
+function hostTable() {
+  const now = Date.now();
+  if (now - hostTableState.failedAt < TABLE_RETRY_MS) throw new Error('the process table failed to read a moment ago');
+  if (now - hostTableState.at >= TABLE_REUSE_MS) {
+    try {
+      hostTableState.rows = processTable();
+      hostTableState.at = Date.now();
+    } catch (err) {
+      hostTableState.failedAt = Date.now();
+      throw err;
+    }
+  }
+  const moved = (Date.now() - hostTableState.at) / 1000;
+  return hostTableState.rows.map((row) => ({ ...row, ageS: row.ageS + moved }));
+}
+
+/**
+ * Whether a run's session is still up: its pid alive, asked now and never
+ * stored, and that process started no later than the run did (plus slack). The
+ * pid is the stdio client's, which is up before it registers, so a process that
+ * started afterwards is one the system handed the number to after the session
+ * died (issue #252).
+ *
+ * The start is found the cheapest way that answers: a run that began before the
+ * machine last booted is gone without asking anything; this process knows its
+ * own start; a run this process saw register is vouched for; only then is the
+ * process table read, once per pid and run.
+ *
+ * Each way the table cannot decide fails towards live, which was the answer
+ * before the start check existed: a table that cannot be read, a pid missing
+ * from it, or a `startedAt` that is not a date. Failing the other way would turn
+ * off a real run's Stop gate on the strength of a broken query; this way the
+ * worst case is the one #252 reported, and only while the table stays
+ * unreadable. Those answers are not remembered, so a later question asks again.
+ */
+export function isLive(
+  run,
+  { alive = isRunning, table = hostTable, now = Date.now(), bootedAt = now - os.uptime() * 1000, self = process, verdicts = ownerVerdicts } = {},
+) {
+  const key = ownerKey(run);
+  if (!alive(run.pid)) {
+    verdicts.delete(key);
+    return false;
+  }
+  const known = verdicts.get(key);
+  if (known !== undefined) return known;
+  const started = Date.parse(run.startedAt);
+  if (Number.isNaN(started)) return true;
+  const startedBy = (processStart) => {
+    const verdict = processStart <= started + START_SLACK_MS;
+    verdicts.set(key, verdict);
+    return verdict;
+  };
+  if (started + START_SLACK_MS < bootedAt) return startedBy(bootedAt);
+  if (run.pid === self.pid) return startedBy(now - self.uptime() * 1000);
+  let rows;
+  try {
+    rows = table();
+  } catch {
+    return true;
+  }
+  const row = rows.find((p) => p.pid === run.pid);
+  if (!row || !Number.isFinite(row.ageS)) return true;
+  return startedBy(now - row.ageS * 1000);
+}
+
+/** The runs whose sessions are still up, in the order they were registered: one table read between them, if any. */
+export function liveRuns(runs, { table = hostTable, ...rest } = {}) {
+  let rows;
+  const once = () => (rows ??= table());
+  return runs.filter((run) => isLive(run, { ...rest, table: once }));
 }
 
 /**
@@ -239,11 +361,12 @@ export function freshRuns(runs) {
  * among them: they are derived when the record is read (L6), because a stored
  * copy goes stale the moment a thread closes. `friction` is last but one because it
  * grows: the session-start hook clips the record at 16,000 characters, and the clip
- * falls on it rather than on `next`, `finished` or `report`. `qaComment` stays on the deck:
+ * falls on it rather than on `next`, `finished` or `report`. `trailers` follows it, a slice's
+ * recorded trailer lines, which run.json carries and the hook leaves out (evidence-trailers L2). `qaComment` stays on the deck:
  * neither the run.json mirror nor the session-start hook carries it. `principles` is last,
  * and its `report` likewise rides neither (fundamentalist-evidence L5).
  */
-const RECORD_ORDER = ['slug', 'feature', 'ticket', 'branch', 'base', 'worktree', 'qa', 'artefact', 'slices', 'findings', 'humanSteps', 'report', 'next', 'finished', 'finishedAt', 'updatedAt', 'friction', 'qaComment', 'principles'];
+const RECORD_ORDER = ['slug', 'feature', 'ticket', 'branch', 'base', 'worktree', 'qa', 'artefact', 'slices', 'findings', 'humanSteps', 'report', 'next', 'finished', 'finishedAt', 'updatedAt', 'friction', 'trailers', 'qaComment', 'principles', 'gate1At', 'gate2At', 'agents'];
 
 /** The one spelling of a clean finish: the only `finished` that chains the next ticket (L3). */
 export const FINISHED_CLEAN = 'closing report posted';
@@ -354,6 +477,49 @@ function frictionRow(field, row) {
     return reportObject(field, row, { kind: () => 'drain', what: reportText, size: reportSize });
   }
   return reportObject(field, row, { agent: reportText, what: reportText, evidence: reportText, size: reportSize }, ['size']);
+}
+
+/** A slice key of the recorded trailer lines, `S<n>`: at most 99 slices, so the field stays bounded. */
+const TRAILER_SLICE = /^S[1-9]\d?$/;
+
+/** One slice's recorded lines, each on the trailer rule (evidence-trailers spec 4, L4). */
+function trailerLines(field, lines) {
+  if (!Array.isArray(lines) || lines.length > MAX_SLICE_TRAILERS) {
+    throw new RunRefusal(`${field} must be a list of at most ${MAX_SLICE_TRAILERS} trailer lines`);
+  }
+  return lines.map((line, at) => {
+    const why = trailerRefusal(line);
+    if (why !== null) throw new RunRefusal(`${field}[${at}] ${why}`);
+    return line;
+  });
+}
+
+/** `{S<n>: {at, lines}}`: each slice's trailer lines and the tip they were reported at (evidence-trailers L2, A2). */
+function trailerMap(field, value) {
+  if (value === null || typeof value !== 'object' || Array.isArray(value)) {
+    throw new RunRefusal(`${field} must be an object of slice keys, {"S<n>": {at, lines}}`);
+  }
+  const checked = {};
+  for (const [slice, entry] of Object.entries(value)) {
+    if (!TRAILER_SLICE.test(slice)) throw new RunRefusal(`${field}.${slice} is not a slice key, S<n>`);
+    checked[slice] = reportObject(`${field}.${slice}`, entry, { at: reportSha, lines: trailerLines });
+  }
+  return checked;
+}
+
+/**
+ * The record's trailers with a call's laid over them, per slice (evidence-trailers L5): a sent
+ * slice replaces its entry whole, `lines: []` removes it, and the rest stay. Slices in number
+ * order, so the mirror's bytes do not move with the order they were sent in; none left is no field.
+ */
+function nextTrailers(kept, given) {
+  const merged = { ...(kept !== null && typeof kept === 'object' && !Array.isArray(kept) ? kept : {}) };
+  for (const [slice, entry] of Object.entries(given)) {
+    if (entry.lines.length === 0) delete merged[slice];
+    else merged[slice] = entry;
+  }
+  const slices = Object.keys(merged).sort((a, b) => Number(a.slice(1)) - Number(b.slice(1)));
+  return slices.length === 0 ? undefined : Object.fromEntries(slices.map((slice) => [slice, merged[slice]]));
 }
 
 /** How many rows of each kind the closing report ranks (yellow-lane A7). */
@@ -498,11 +664,11 @@ export function recordTicket(record) {
  * names no slug and so writes no record. Only the fields the call sent come back:
  * the store keeps the rest from the record it already holds.
  */
-export function recordFields({ slug, ticket, branch, base, worktree, qa, artefact, findings, principles: pass, friction, report, next, finished }) {
+export function recordFields({ slug, ticket, branch, base, worktree, qa, artefact, findings, principles: pass, friction, trailers, report, next, finished, agents }) {
   if (slug === undefined) {
     // A record field with no slug has no record to go in; dropping it quietly would
     // lose the pilot's next move, so it is refused like every other bad cell.
-    const sent = Object.entries({ ticket, branch, base, worktree, qa, artefact, findings, principles: pass, friction, report, next, finished }).find(([, v]) => v !== undefined);
+    const sent = Object.entries({ ticket, branch, base, worktree, qa, artefact, findings, principles: pass, friction, trailers, report, next, finished, agents }).find(([, v]) => v !== undefined);
     if (sent) throw new RunRefusal(`${sent[0]} belongs to the run record; send slug with it`);
     return null;
   }
@@ -540,8 +706,12 @@ export function recordFields({ slug, ticket, branch, base, worktree, qa, artefac
   if (pass !== undefined) fields.principles = principles('principles', pass);
   // A call's own rows; `nextRecord` appends them to the record's (L8).
   if (friction !== undefined) fields.friction = reportList('friction', friction, frictionRow);
+  // A call's slices; `nextRecord` lays them over the record's, per slice (evidence-trailers L5).
+  if (trailers !== undefined) fields.trailers = trailerMap('trailers', trailers);
   if (report?.friction !== undefined) throw new RunRefusal("report.friction is derived from the record's friction rows");
   if (report !== undefined) fields.report = reportObject('report', report, REPORT);
+  // A call's agent rows, checked here and laid over the record's by agent and slice in `nextRecord` (S8).
+  if (agents !== undefined) fields.agents = asRunRefusal(() => agentRows(agents));
   return fields;
 }
 
@@ -564,9 +734,9 @@ export function withHumanStep(fields, kept, step) {
 /**
  * The record as it is stored and mirrored: the one it replaces, overwritten by
  * what this call sent, in `RECORD_ORDER`, so the mirror's bytes do not move
- * because a field was sent in a different order. `friction` is the one field not
- * overwritten: the call's rows go after the record's, and only the newest
- * `MAX_FRICTION` are kept (yellow-lane L8, A6).
+ * because a field was sent in a different order. `friction` and `trailers` are the fields not
+ * overwritten: the call's friction rows go after the record's, and only the newest
+ * `MAX_FRICTION` are kept (yellow-lane L8, A6); the call's trailers replace only the slices it names.
  */
 export function nextRecord(previous, given) {
   // A record with a next move is not finished: a later call on the same slug that
@@ -577,6 +747,8 @@ export function nextRecord(previous, given) {
   if (given.friction !== undefined) {
     merged.friction = [...(Array.isArray(previous.friction) ? previous.friction : []), ...given.friction].slice(-MAX_FRICTION);
   }
+  if (given.trailers !== undefined) merged.trailers = nextTrailers(previous.trailers, given.trailers);
+  if (given.agents !== undefined) merged.agents = asRunRefusal(() => agentTimes(previous, given.agents)).agents;
   if (given.finished === FINISHED_CLEAN) assertCleanFinish(merged);
   // A finished record's report ranks every session's rows (spec 23); the caller never sends them.
   if (merged.finished !== undefined && merged.report !== undefined) merged.report = { ...merged.report, friction: rankFriction(merged.friction) };

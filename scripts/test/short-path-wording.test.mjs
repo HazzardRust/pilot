@@ -6,13 +6,14 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { pilotProse } from './lib/pilot-prose.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const ADR = 'docs/adr/0168-a-small-ticket-takes-the-short-path.md';
 
 test('the pilot keeps the short path headings and its ADR', () => {
   // lint: the headings the short path hangs on exist, and ADR 0168 exists
-  const pilot = fs.readFileSync(path.join(ROOT, 'agents/pilot.md'), 'utf8');
+  const pilot = pilotProse();
   for (const heading of ['## Yellow', '### 3. Grilling, with the user', '### 9. Gate 2 and ready']) {
     assert.ok(pilot.includes(`\n${heading}\n`), `agents/pilot.md lost its heading ${heading}`);
   }

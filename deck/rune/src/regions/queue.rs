@@ -2,10 +2,13 @@
 //! never a kind matched here (L2, spec 11).
 
 use std::collections::BTreeMap;
+use std::f32::consts::FRAC_PI_2;
+use std::time::{SystemTime, UNIX_EPOCH};
 
 use crate::theme::type_;
 use rune::tok;
-use rune::{Color, Cx, El, SpringPair, Transition, col, row, text};
+use rune::{Color, Cx, El, SpringPair, Transition, col, icon, row, text};
+use rune_kit::glyphs;
 use serde::Deserialize;
 
 use crate::act::{self, Action};
@@ -22,6 +25,8 @@ pub struct Local {
     pub sent: BTreeMap<String, String>,
     pub refused: BTreeMap<String, String>,
     pub confirming: Option<(String, String)>,
+    /// The fold under the cards, shut until its summary is pressed (spec 15); this window's only.
+    pub fold_open: bool,
 }
 
 /// A card's answered reply: a refusal puts its words on the card and its options back.
@@ -43,6 +48,8 @@ pub struct TabRef {
 pub struct Opt {
     pub label: String,
     pub confirm: bool,
+    /// The pilot's recommended answer, drawn with the quiet "(recommended)" mark (spec 10).
+    pub recommended: bool,
     pub ask: String,
     pub yes: String,
 }
@@ -87,6 +94,10 @@ struct Line {
 struct Queue {
     ended: Option<String>,
     cards: Vec<Card>,
+    /// The threads behind another ticket (ADR 0204), drawn under the cards behind `fold_summary`.
+    folded: Vec<Card>,
+    /// The fold's count in the HTML home's words (`foldSummary`, L7); absent with nothing folded.
+    fold_summary: Option<String>,
     state_lines: Vec<Line>,
 }
 
@@ -109,11 +120,45 @@ fn tone(t: &Tokens, name: &str) -> Color {
     }
 }
 
-/// The `HH:MM` (UTC) of an ISO stamp the deck writes (`2026-11-19T22:48:02.883Z`), empty when there is none.
-pub fn hhmm(iso: Option<&str>) -> String {
-    iso.and_then(|s| s.get(11..16))
-        .unwrap_or_default()
-        .to_string()
+/// Whole seconds since the epoch of an ISO stamp the deck writes (`2026-11-19T22:48:02.883Z`).
+fn epoch_secs(iso: &str) -> Option<i64> {
+    let b = iso.as_bytes();
+    let digits = |from: usize, to: usize| -> Option<i64> {
+        let part = b.get(from..to)?;
+        part.iter()
+            .all(u8::is_ascii_digit)
+            .then(|| part.iter().fold(0, |n, d| n * 10 + i64::from(d - b'0')))
+    };
+    let (y, m, d) = (digits(0, 4)?, digits(5, 7)?, digits(8, 10)?);
+    let (h, min, s) = (digits(11, 13)?, digits(14, 16)?, digits(17, 19)?);
+    if !(1..=12).contains(&m) || !(1..=31).contains(&d) || h > 23 || min > 59 || s > 60 {
+        return None;
+    }
+    // Days from the civil calendar (Hinnant), the year starting in March.
+    let y = if m <= 2 { y - 1 } else { y };
+    let era = y.div_euclid(400);
+    let yoe = y - era * 400;
+    let doy = (153 * (if m > 2 { m - 3 } else { m + 9 }) + 2) / 5 + d - 1;
+    let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
+    let days = era * 146_097 + doe - 719_468;
+    Some(days * 86_400 + h * 3_600 + min * 60 + s)
+}
+
+/// How long ago an ISO stamp was, as "T+4m", "T+2h5m" or "T+3d4h"; "T+0m" under a minute or in the
+/// future; empty when there is no stamp or it is not one the deck writes. The exact stamp stays on hover.
+pub fn since(iso: Option<&str>, now: SystemTime) -> String {
+    let Some(then) = iso.and_then(epoch_secs) else {
+        return String::new();
+    };
+    let now = now
+        .duration_since(UNIX_EPOCH)
+        .map_or(0, |d| i64::try_from(d.as_secs()).unwrap_or(i64::MAX));
+    let mins = (now - then).max(0) / 60;
+    match mins {
+        0..=59 => format!("T+{mins}m"),
+        60..=1_439 => format!("T+{}h{}m", mins / 60, mins % 60),
+        _ => format!("T+{}d{}h", mins / 1_440, mins % 1_440 / 60),
+    }
 }
 
 /// A card sends once, shown sent at once; its answer comes back through `answered`.
@@ -155,7 +200,7 @@ pub fn card(c: &Card, cx: &mut Cx<State>) -> El {
     if let Some(tab) = &c.tab {
         line = line.child(said(tab.code.clone(), t.quiet));
     }
-    let mut when = said(hhmm(c.at.as_deref()), t.quiet);
+    let mut when = said(since(c.at.as_deref(), SystemTime::now()), t.quiet);
     if let Some(at) = &c.at {
         when = when.help(at.as_str());
     }
@@ -236,6 +281,14 @@ pub fn card(c: &Card, cx: &mut Cx<State>) -> El {
                 .fold(row().gap(space::within), |options, (i, opt)| {
                     let sent = c.sent.as_deref() == Some(opt.label.as_str());
                     let mut button = button(format!("opt-{i}"), &opt.label, sent).disabled(spent);
+                    if opt.recommended {
+                        button = button.gap(space::within).child(
+                            text("(recommended)")
+                                .key(key(&format!("opt-{i}-recommended")))
+                                .font(type_::CAPTION)
+                                .color(t.quiet),
+                        );
+                    }
                     if !spent {
                         let (id, label, confirm) = (c.id.clone(), opt.label.clone(), opt.confirm);
                         // Instant: the press is shown in the frame it lands in, not eased toward (spec 5).
@@ -321,11 +374,18 @@ fn state_line(i: usize, l: &Line, t: &Tokens, ink: Color, dark: bool) -> El {
             dark,
         ))
         .child(theme::content(
-            text(hhmm(l.since.as_deref()))
-                .key(key("time"))
-                .font(type_::CAPTION.mono())
-                .color(t.quiet)
-                .w(space::cols.time_ch * ch),
+            {
+                // The age, the whole stamp on hover, as every other time in the window.
+                let time = text(since(l.since.as_deref(), SystemTime::now()))
+                    .key(key("time"))
+                    .font(type_::CAPTION.mono())
+                    .color(t.quiet)
+                    .w(space::cols.time_ch * ch);
+                match &l.since {
+                    Some(at) => time.help(at.as_str()),
+                    None => time,
+                }
+            },
             dark,
         ))
 }
@@ -343,7 +403,7 @@ pub fn draw(v: &serde_json::Value, local: &Local, cx: &mut Cx<State>) -> El {
         ));
     }
     let mut cards = col().w_full().gap(space::pad);
-    for c in &queue.cards {
+    let drawn = |cards: El, c: &Card, cx: &mut Cx<State>| {
         let mut c = c.clone();
         c.sent = local.sent.get(&c.id).cloned();
         c.refused = local.refused.get(&c.id).cloned();
@@ -353,7 +413,48 @@ pub fn draw(v: &serde_json::Value, local: &Local, cx: &mut Cx<State>) -> El {
             .filter(|(id, _)| *id == c.id)
             .map(|(_, label)| label.clone());
         // deck.css's `article`: a hairline under each.
-        cards = cards.child(card(&c, cx)).child(theme::separator(dark));
+        cards.child(card(&c, cx)).child(theme::separator(dark))
+    };
+    for c in &queue.cards {
+        cards = drawn(cards, c, cx);
+    }
+    // The fold under the cards (spec 15; render-pages.mjs `renderQueue`'s `<details class="fold">`): shut
+    // and counted in the view's words, its cards drawn once its summary is pressed.
+    if let Some(summary) = &queue.fold_summary {
+        // The pane header's chevron (layout.rs), turned to point right while the fold is shut: the
+        // caption face has no `▸`, which drew as a missing-glyph box in the walkthrough look.
+        let turn = if local.fold_open { 0.0 } else { -FRAC_PI_2 };
+        let ink = ui.text_secondary;
+        cards = cards.child(
+            theme::control(row(), dark)
+                .key("queue-fold")
+                .role("button")
+                .label(summary.as_str())
+                .gap(space::within)
+                .self_start()
+                .center_y()
+                .child(
+                    icon(&glyphs::CHEVRON_DOWN, space::s4)
+                        .key("queue-fold-arrow")
+                        .rotate(turn)
+                        .color(ink),
+                )
+                .child(
+                    text(summary)
+                        .key("queue-fold-summary")
+                        .font(type_::CAPTION)
+                        .color(ink),
+                )
+                .on_press(|s: &mut State| {
+                    let q = &mut s.regions.queue;
+                    q.fold_open = !q.fold_open;
+                }),
+        );
+        if local.fold_open {
+            for c in &queue.folded {
+                cards = drawn(cards, c, cx);
+            }
+        }
     }
     let lines = queue
         .state_lines
@@ -362,7 +463,8 @@ pub fn draw(v: &serde_json::Value, local: &Local, cx: &mut Cx<State>) -> El {
         .fold(col().w_full(), |lines, (i, l)| {
             lines.child(state_line(i, l, &t, ui.text_secondary, dark))
         });
-    if queue.cards.is_empty() && queue.ended.is_none() {
+    // Nothing waits only when cards and fold are both empty (spec 15), as the HTML home says it.
+    if queue.cards.is_empty() && queue.folded.is_empty() && queue.ended.is_none() {
         region = region.child(theme::empty(
             "Nothing is waiting on you.",
             "queue-none",

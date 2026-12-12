@@ -13,6 +13,7 @@ import path from 'node:path';
 import { atomicWriteFileSync, privateDir } from '../hooks/lib/atomic-write.js';
 import { hostPlatform } from '../hooks/lib/platform.js';
 import { findCredential } from './credential.mjs';
+import { gateHolds } from './gate-holds.mjs';
 import { readMachine, rootsOf, storeMachine } from './machine.mjs';
 import { fromStored, upgradeV3 } from './store-codec.mjs';
 import { stampLegacyGrants } from './recut.mjs';
@@ -21,9 +22,7 @@ import { isDeck, keepBackup, localDay, noteParsed, recoverStore } from './store-
 
 import {
   ASSUME_DEFAULT,
-  GATED_KINDS,
   KIND_CHAT,
-  KIND_GATE1,
   KIND_GATE2,
   KIND_QUESTION,
   KIND_TICKET,
@@ -32,8 +31,6 @@ import {
   authorKind,
   buttonsFor,
   extraFieldsFor,
-  gate2Blockers,
-  holdsGates,
   isOpen,
   mergeDecisionOf,
   specFor,
@@ -83,10 +80,13 @@ export class DeckRefusal extends Error {
   }
 }
 
-/** The one refusal a gate2's post and its Sign off share (yellow-lane L3): what holds it, and the way past. */
+/**
+ * The one refusal a gate2's post and its Sign off share (yellow-lane L3): what holds it, and the way past, true of a
+ * walkthrough and a debt step too, which offer no Assume the default (stuck-stash spec 5).
+ */
 export function gate2Refusal(gate, ticket, blocking) {
   return new DeckRefusal(
-    `${gate} waits on ${blocking.length} open blocking item(s) on ticket ${ticket}: ${blocking.join(', ')}; answer them or press ${ASSUME_DEFAULT} first`,
+    `${gate} waits on ${blocking.length} open blocking item(s) on ticket ${ticket}: ${blocking.join(', ')}; answer them first (${ASSUME_DEFAULT} answers only one with a default)`,
   );
 }
 
@@ -479,9 +479,10 @@ const KIND_SHAPE = /^[A-Za-z][A-Za-z0-9_-]{0,31}$/;
  * The fields this kind carries, validated. Anything the kind has no use for is
  * refused rather than dropped: a pilot that attaches screens to a question has
  * made a mistake, and a deck that silently stored them would render nothing and
- * say nothing, which is the one outcome that teaches the pilot nothing.
+ * say nothing, which is the one outcome that teaches the pilot nothing. A blocked step (`blockedStep`) may block
+ * with no `recommended`: a debt step has no default and waits on the user (stuck-stash spec 5, A2).
  */
-function detailOf(kind, given) {
+function detailOf(kind, given, blockedStep = false) {
   const spec = specFor(kind);
   const takes = extraFieldsFor(kind);
   const detail = {};
@@ -555,7 +556,7 @@ function detailOf(kind, given) {
       throw new DeckRefusal(`a ${kind}'s ${field.name} is ${field.only.join(' or ')} or left out, not ${JSON.stringify(value)}`);
     }
   }
-  if (detail.blocking && kind === KIND_QUESTION && (detail.recommended === undefined || detail.ticket === undefined)) {
+  if (detail.blocking && kind === KIND_QUESTION && ((detail.recommended === undefined && !blockedStep) || detail.ticket === undefined)) {
     throw new DeckRefusal(`a blocking question needs ticket, the one it blocks, and recommended, which ${ASSUME_DEFAULT} answers with`);
   }
   if (detail.blocking && detail.ticket === undefined) throw new DeckRefusal(`a blocking ${kind} needs ticket, the one it blocks`);
@@ -581,23 +582,13 @@ const bylineOf = (author) => (author === undefined ? {} : { author: authorKind(a
  * one back: a walkthrough, a hand-off or another sign-off is not an open decision.
  */
 function refuseOverOpenQuestions(deck, { kind, repo, ticket }) {
-  if (!GATED_KINDS.includes(kind)) return;
-  // A gate2 waits only for its own ticket's open blocking items, the rule its press reads too (yellow-lane L3).
-  if (kind === KIND_GATE2) {
-    const blocking = gate2Blockers(deck.items, ticket);
-    if (blocking.length === 0) return;
-    throw gate2Refusal('a gate2', ticket, blocking);
-  }
-  const open = deck.items
-    .filter((item) => holdsGates(item) && sameRepo(item.repo, repo))
-    // Another ticket's question never holds a gate1 (ticket-states spec 17); one naming no ticket still does.
-    .filter((item) => kind !== KIND_GATE1 || item.ticket === undefined || item.ticket === ticket)
-    .map((item) => item.id);
+  // Only a blocking question holds the post; a plain one holds the press (gate1-over-plain-questions L2, `gateHolds`).
+  const open = gateHolds(deck.items, { kind, repo, ticket }).post;
   if (open.length === 0) return;
+  if (kind === KIND_GATE2) throw gate2Refusal('a gate2', ticket, open);
   throw new DeckRefusal(
-    `a ${kind} waits for ${kind === KIND_GATE1 ? "its ticket's and every unticketed" : 'every'} open question in its directory; ` +
-      `answer and deck_resolve ${open.length === 1 ? 'this open question' : `these ${open.length} open questions`} ` +
-      `first: ${open.join(', ')}`,
+    `a ${kind} waits for the open blocking question${open.length === 1 ? '' : 's'} it would agree over; ` +
+      `answer ${open.length === 1 ? 'it' : 'them'} first (${ASSUME_DEFAULT} answers only one with a default): ${open.join(', ')}`,
   );
 }
 
