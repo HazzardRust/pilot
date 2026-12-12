@@ -13,6 +13,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { registered } from '../testUtils.mjs';
 
 const { blockersOf, graphOf, identifierOf, newSliceTable } = await import('../status.mjs');
 const { renderHomePage } = await import('../ui/render.mjs');
@@ -40,7 +41,7 @@ const edgesOf = (graph) =>
 
 const edge = (graph, name) => edgesOf(graph).find((found) => found.name === name);
 
-const aRun = (slices) => ({
+const aRun = (slices) => registered({
   id: 'run_000000000001',
   repo: path.join('D:', 'work', 'pilot'),
   name: 'pilot',

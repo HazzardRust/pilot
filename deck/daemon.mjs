@@ -48,6 +48,8 @@ import { deckSnapshot } from './store-snapshot.mjs';
 import { noticeExported } from './exported.mjs';
 import { defaultsDue } from './store-defaults.mjs';
 import { startMemoryLog } from './memory.mjs';
+import { startLoopSampler } from './slow-read.mjs';
+import { startCallLog } from './call-log.mjs';
 import { startUsageLog } from './telemetry.mjs';
 import { readUsageSwitch } from './usage-switch.mjs';
 import { storePid } from './store-restore.mjs';
@@ -257,7 +259,9 @@ export async function main() {
   };
 
   // Here and not in `startDaemon`, which the suite calls: a test daemon must never tick (L1).
+  startLoopSampler();
   startUsageLog();
+  startCallLog();
   startMemoryLog('daemon');
   // Before any press is read: a live land child is re-adopted (never-stuck spec 21) and every other landing reads
   // interrupted (spec 7), in adoptLandings' one sweep, so no second sweep can interrupt a child that exits between them.

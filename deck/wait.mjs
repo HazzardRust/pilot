@@ -121,11 +121,14 @@ function switchLine(marker) {
   return `SWITCH ${from} -> ${to}: stash, then deck_ticket take ${to}\n`;
 }
 
-/** One reply as printed: the thread, its title, the text, a fallback's note when there is one, and a switch's line. */
+/**
+ * One reply as printed: the thread, its title, the text, a fallback's note when there is one, and a switch's line.
+ * A reply the deck took as a default (`default: true`) is spelled `DEFAULT`, never as the user's `REPLY`.
+ */
 export function printed(reply) {
   const note = typeof reply.fallback === 'string' ? `${clip(reply.fallback, MAX_REPLY_CHARS)}\n` : '';
   const title = clip(reply.title, MAX_TITLE_CHARS).replace(/\s+/g, ' ');
-  return `REPLY ${clip(reply.itemId, 64)} "${title}"\n${clip(reply.text, MAX_REPLY_CHARS)}\n${note}${switchLine(reply.switch)}\n`;
+  return `${reply.default === true ? 'DEFAULT' : 'REPLY'} ${clip(reply.itemId, 64)} "${title}"\n${clip(reply.text, MAX_REPLY_CHARS)}\n${note}${switchLine(reply.switch)}\n`;
 }
 
 const runGit = (args, cwd) =>
@@ -175,7 +178,8 @@ function runnableText(lanes, owed) {
   const lines = LANE_LINES.map(([key, shape]) => (typeof lanes?.[key] === 'string' && shape.test(lanes[key]) ? lanes[key] : null));
   const said = lines.every((line) => line !== null) ? `Lanes now:\n${lines.join('\n')}\n` : '';
   const rows = (Array.isArray(owed) ? owed : [])
-    .filter((o) => typeof o?.id === 'string' && OWED_ID.test(o.id) && OWED_WHY.includes(o.why) && typeof o.line === 'string')
+    // A held reply is the next session's to be handed at its start (resume-handed-needs L2); a live wait's session was just handed it.
+    .filter((o) => typeof o?.id === 'string' && OWED_ID.test(o.id) && OWED_WHY.includes(o.why) && o.why !== 'held' && typeof o.line === 'string')
     .slice(0, MAX_OWED)
     // JSON leaves U+2028 and U+2029 literal, and a reader may break a line on either: escaped too.
     .map((o) => `${o.id} ${o.why}: ${JSON.stringify(clip(o.line, MAX_TITLE_CHARS)).replace(SEPARATORS, (c) => `\\u${c.charCodeAt(0).toString(16)}`)}`);

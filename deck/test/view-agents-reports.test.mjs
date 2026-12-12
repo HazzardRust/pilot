@@ -8,6 +8,7 @@ import './no-open.mjs';
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { registered } from '../testUtils.mjs';
 
 const { LIVE_WINDOW_MS, ROSTER_WINDOW_MS, forgetAgents, listAgents, noteAgent } = await import('../agents.mjs');
 const { agentsView } = await import('../view/agents.mjs');
@@ -21,7 +22,7 @@ const aReport = (id, over = {}) => ({
   id, kind: 'report', title: `report ${id}`, body: 'done', repo: MINE, postedAt: '2026-11-01T10:00:00.000Z', replies: [], standing: true, ...over,
 });
 
-const reads = (items, agents = {}) => ({ seq: 1, items, runs: [{ repo: MINE, startedAt: '2026-11-01T09:00:00.000Z', pid: process.pid }], numbers: {}, agents, added: [], lanes: { coPilots: {}, switches: {}, records: [] }, held: [], alerts: {} });
+const reads = (items, agents = {}) => ({ seq: 1, items, runs: [registered({ repo: MINE, startedAt: '2026-11-01T09:00:00.000Z', pid: process.pid })], numbers: {}, agents, added: [], lanes: { coPilots: {}, switches: {}, records: [] }, held: [], alerts: {} });
 
 const beat = (agentId, agentType, ageS) => noteAgent({ agentId, agentType, cwd: MINE }, NOW - ageS * 1000);
 
@@ -97,8 +98,8 @@ test('the overview groups by deck', () => {
   // A third deck with nobody live has no section, as the page drops a scope with no agents.
   three.runs = [
     ...three.runs,
-    { repo: OTHER, startedAt: '2026-11-01T09:30:00.000Z', pid: process.pid },
-    { repo: 'C:/work/idle', startedAt: '2026-11-01T09:45:00.000Z', pid: process.pid },
+    registered({ repo: OTHER, startedAt: '2026-11-01T09:30:00.000Z', pid: process.pid }),
+    registered({ repo: 'C:/work/idle', startedAt: '2026-11-01T09:45:00.000Z', pid: process.pid }),
   ];
 
   const { groups } = agentsView(three, { run: '' }, NOW);

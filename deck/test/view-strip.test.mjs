@@ -8,6 +8,7 @@ import './no-open.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import path from 'node:path';
+import { registered } from '../testUtils.mjs';
 
 const { stripView } = await import('../view/strip.mjs');
 const { viewOf } = await import('../view/index.mjs');
@@ -20,7 +21,7 @@ const ENDED = path.join('D:', 'work', 'ended');
 const GONE = path.join('D:', 'work', 'gone');
 const AT = '2026-11-01T10:00:00.000Z';
 
-const aRun = (repo, pid) => ({ id: `run_00000000000${pid === process.pid ? 1 : 2}`, repo, name: path.basename(repo), pid, startedAt: AT, slices: [] });
+const aRun = (repo, pid) => registered({ id: `run_00000000000${pid === process.pid ? 1 : 2}`, repo, name: path.basename(repo), pid, startedAt: AT, slices: [] });
 /** A ticket the ended deck holds: what makes its Start read Resume. */
 const held = { id: 'itm_0000000000t1', kind: 'ticket', state: 'yellow', live: true, title: 'Build it', body: '', repo: ENDED, postedAt: AT, replies: [] };
 

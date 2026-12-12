@@ -19,6 +19,7 @@ import { liveTicketOf } from './items.mjs';
 import { deckLanes, listItems, parkTicket, postItem, registerRun, storeFile } from './store.mjs';
 import { readMachine, rootsOf } from './machine.mjs';
 import { defaultRun, findRune } from './rune-bin.mjs';
+import { vouchFor } from './runs.mjs';
 import { PLUGIN_VERSION } from './version.mjs';
 import { fromStored } from './store-codec.mjs';
 import { install } from './ui/js/page.mjs';
@@ -56,6 +57,15 @@ export async function freePort() {
   const { port } = server.address();
   await new Promise((resolve) => server.close(resolve));
   return port;
+}
+
+/**
+ * `run`, as one this process saw register: a fixture's live session on this process's pid,
+ * dated before this process started, would otherwise be a pid handed on (#252).
+ */
+export function registered(run) {
+  vouchFor(run);
+  return run;
 }
 
 /**
