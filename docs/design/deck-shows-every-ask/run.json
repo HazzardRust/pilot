@@ -21,7 +21,7 @@
     },
     {
       "slice": "S3",
-      "state": "pushed f9f3f3b",
+      "state": "integrated",
       "branch": "feat/deck-shows-every-ask-s3",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-deck-shows-every-ask-s3"
     },
@@ -40,8 +40,8 @@
       ]
     }
   ],
-  "next": "integrating S3, then S2, S4, S1; then S5 and added S6 (chat.rs agent messages as typed)",
-  "updatedAt": "2026-12-12T20:21:08.980Z",
+  "next": "integrate S2, S4, S1; then S5 and added S6 (chat.rs agent messages as typed)",
+  "updatedAt": "2026-12-12T20:31:08.633Z",
   "friction": [
     {
       "agent": "pilot",
@@ -159,6 +159,17 @@
       "slice": "S4",
       "start": "2026-12-12T20:04:50.000Z",
       "end": "2026-12-12T20:15:30.000Z"
+    }
+  ],
+  "tests": [
+    {
+      "where": "integrate",
+      "branch": "feat/deck-shows-every-ask",
+      "sha": "15c76efd757f4e426b0e6430d8dde471d209df95",
+      "scope": "full suite: selection is 44657 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 19.55,
+      "at": "2026-12-12T20:30:55.514Z"
     }
   ]
 }
