@@ -95,7 +95,7 @@ Deletion test: without `plugins.mjs` the planning step would re-derive scopes by
 - **A6**: reach is every session, per repository (deck default on itm_d437b22895cc). Rejected: runs only, the patch.
   Verdict: stands — deck default on itm_d437b22895cc, not a press
 - **A7**: no run-time enforcement layer: runs carry what the scopes declare (itm_0bb09ce6de3f). Trades heavy runs until the user applies a proposal. Rejected: the deny overlay, a patch costing 1 slice.
-  Verdict: stands — assumed: System only, itm_0bb09ce6de3f open
+  Verdict: stands — the user pressed System only, itm_0bb09ce6de3f
 - **A8**: plugins loading from no settings scope, and connectors, are found and reported with their source; switching them off stays the user's (itm_843b1e275942).
   Verdict: stands — deck default on itm_843b1e275942, not a press
 - **A9**: on Yes the pilot writes repository scopes only, through `claude plugin`: committed in the ticket's design tree by the architect, local in the checkout's git-ignored file; user scope only by the user's own `claude plugin disable --scope user` at a terminal, printed in the proposal. Rejected: a pilot user-settings writer, even with a backup.
