@@ -1,8 +1,10 @@
 /**
  * Text into HTML, safely. This module holds the deck's escaping, the two URL
  * schemes a link may ever have, and the whitelisted markdown renderer that
- * turns a body or a message into the headings, emphasis, code, lists and
- * paragraphs the pilot typed (D8).
+ * turns a body or a message into the headings, emphasis, code, lists, tables
+ * and paragraphs the pilot typed (D8). A table is the GFM shape with its
+ * delimiter row, or two or more edge rows of one width without it, the shape
+ * agents write when they leave the dashes out (ADR NNNN).
  *
  * The escaping used to live in `ui/render.mjs`, and it moved here because
  * `safeHref` is the one gate a link may pass through and this module now needs
@@ -234,14 +236,50 @@ function isBodyRow(lines, index) {
 }
 
 /**
+ * An edge row: trimmed, it starts and ends with `|` and splits into two or more
+ * cells. The only row a rows-only table is made of. Edge pipes are required
+ * here, unlike in a delimiter table, so `a | b` prose and log lines stay text,
+ * and one cell is not enough, so `| x |` pipe-art boxes stay text (ADR NNNN).
+ */
+function isEdgeRow(line) {
+  const trimmed = line.trim();
+  return trimmed.length > 1 && trimmed.startsWith('|') && trimmed.endsWith('|') && splitRow(line).length >= 2;
+}
+
+/**
+ * The head of a rows-only table: two edge rows of equal width at `index` and
+ * `index + 1`, the shape an agent writes when it leaves the delimiter row out.
+ * A delimiter table wins: if either line is a delimiter head, this is not a
+ * rows-only head, so an edge row above a delimiter table stays text and a
+ * bodyless delimiter head is never read as a table of dashes. Nor is either line
+ * a row that opens with a delimiter cell (`| --- | notdash |`): that is a
+ * delimiter row gone wrong, which is text today and stays text, rather than a
+ * head or first row of dashes. Two lines and two `looksLikeTableHead` checks,
+ * so O(1), as `startsATable` below requires.
+ */
+function looksLikeRowsOnlyHead(lines, index) {
+  if (index + 1 >= lines.length || !isEdgeRow(lines[index]) || !isEdgeRow(lines[index + 1])) return false;
+  const first = splitRow(lines[index]);
+  const second = splitRow(lines[index + 1]);
+  return (
+    first.length === second.length &&
+    !DELIMITER_CELL.test(first[0]) &&
+    !DELIMITER_CELL.test(second[0]) &&
+    !looksLikeTableHead(lines, index) &&
+    !looksLikeTableHead(lines, index + 1)
+  );
+}
+
+/**
  * A table starts where a table's head is followed by at least one row of its
  * own. The row is required because a table is its rows: a card's preview cuts
  * the *source* at six lines (`render.mjs`'s `renderPreview`), so a body that
  * opens with a table puts that cut between the delimiter row and the first row
  * of data, and read as a table the remainder is `<tbody></tbody>` — a header
  * with nothing under it, which tells the reader the table is empty when the
- * truth is that there is more of it to read. Without a row this is text,
- * exactly as a delimiter row of the wrong width already is.
+ * truth is that there is more of it to read. Without a row a delimiter head is
+ * text, exactly as a delimiter row of the wrong width already is. A rows-only
+ * head is two rows by definition, so it always has one.
  *
  * Every question here is O(1) and none of them recurses, which is the whole
  * reason `looksLikeTableHead` is a function of its own. Asking instead whether
@@ -253,22 +291,38 @@ function isBodyRow(lines, index) {
  * whole deck hung. Measured at QA, 2026-09-22.
  */
 function startsATable(lines, index) {
-  return looksLikeTableHead(lines, index) && isBodyRow(lines, index + 2);
+  return (looksLikeTableHead(lines, index) && isBodyRow(lines, index + 2)) || looksLikeRowsOnlyHead(lines, index);
 }
 
 /**
+ * A row of a rows-only table: an edge row of the head's width that is not the
+ * head of a delimiter table. Narrower than `isBodyRow` on purpose: a delimiter
+ * table's body keeps admitting any pipe line, so no text that renders today
+ * changes, and a row of another width ends a rows-only table there.
+ */
+const isRowsOnlyRow = (lines, index, width) =>
+  index < lines.length &&
+  isEdgeRow(lines[index]) &&
+  splitRow(lines[index]).length === width &&
+  !looksLikeTableHead(lines, index);
+
+/**
  * A table, to the first line that is blank, starts another block, starts
- * another table, or has no pipe in it. Column alignment from the delimiter
- * row is read and then dropped — the spec allows either, and dropping costs
- * nothing an evidence line asks for. Each cell goes through `renderInline`,
- * the same pass a paragraph's text takes, so a hostile cell escapes exactly
- * as a hostile paragraph does (the module's rule 1).
+ * another table, or has no pipe in it; a rows-only table also to the first row
+ * that is not an edge row of its head's width. Column alignment from the
+ * delimiter row is read and then dropped — the spec allows either, and
+ * dropping costs nothing an evidence line asks for. Each cell goes through
+ * `renderInline`, the same pass a paragraph's text takes, so a hostile cell
+ * escapes exactly as a hostile paragraph does (the module's rule 1).
  */
 function readTable(lines, start) {
-  const heading = splitRow(lines[start]).map((cell) => `<th>${renderInline(cell)}</th>`).join('');
-  let index = start + 2;
+  const head = splitRow(lines[start]);
+  const heading = head.map((cell) => `<th>${renderInline(cell)}</th>`).join('');
+  const delimited = looksLikeTableHead(lines, start);
+  const isRow = delimited ? isBodyRow : (rows, at) => isRowsOnlyRow(rows, at, head.length);
+  let index = delimited ? start + 2 : start + 1;
   const rows = [];
-  while (isBodyRow(lines, index)) {
+  while (isRow(lines, index)) {
     const cells = splitRow(lines[index]).map((cell) => `<td>${renderInline(cell)}</td>`).join('');
     rows.push(`<tr>${cells}</tr>`);
     index += 1;

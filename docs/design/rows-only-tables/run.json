@@ -1,0 +1,86 @@
+{
+  "slug": "rows-only-tables",
+  "feature": "rows-only tables",
+  "ticket": "itm_f7cc175f6541",
+  "base": "hazzardrust-pilot",
+  "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-rows-only-tables",
+  "artefact": "docs/design/rows-only-tables/architecture.md",
+  "slices": [
+    {
+      "slice": "S1",
+      "state": "pushed 9090bb7",
+      "branch": "slice/rows-only-tables-s1",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-rows-only-tables-s1"
+    }
+  ],
+  "next": "S1 pushed 9090bb7, reviewers approve; first integrate refused on trailer shape (Evidence: B<n> <kind>: ...), trailers re-sent; re-run pilot integrate, then pilot checks, pilot integrate --trial, walkthrough + gate2 (short path), assumed A4 dash-cell rule listed.",
+  "updatedAt": "2026-12-12T11:11:35.885Z",
+  "friction": [
+    {
+      "agent": "pilot-implementer S1",
+      "what": "scratch deck died when the Bash call that started it ended (leashed to the shell pid)",
+      "evidence": "log: leashed to pid 15120; fixed with a sleeping background shell"
+    },
+    {
+      "agent": "pilot-implementer S1",
+      "what": "brief and slice file disagree on the gate (pilot test --scope slice vs npm test once); ran both",
+      "evidence": "about 25 minutes added"
+    },
+    {
+      "agent": "pilot-implementer S1",
+      "what": "Chrome DevTools MCP unavailable; drove headless Chrome by script",
+      "evidence": "implementer report"
+    },
+    {
+      "agent": "pilot-implementer S1",
+      "what": "slice selection always deferred",
+      "evidence": "selection is 42238 characters of argv, over 24000"
+    },
+    {
+      "agent": "pilot-implementer S1",
+      "what": "architecture red-team missed the `| --- | notdash |` shape; signed Interface could not keep existing tests green, forcing an extra refusal rule",
+      "evidence": "existing tests :295-316"
+    },
+    {
+      "agent": "pilot",
+      "what": "pilot integrate refused the first trailers: Evidence lines need the shape `Evidence: B1 test: <seen>`, which pilot-slices does not spell out",
+      "evidence": "NOT integrated slice/rows-only-tables-s1: S1: B1 has no --trailer \"Evidence: B1 test: <what was seen>\""
+    }
+  ],
+  "trailers": {
+    "S1": {
+      "at": "9090bb780e1f75408620bbc5298938b062fac938",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: approve",
+        "Reviewed-by: pilot:security-reviewer: approve",
+        "Evidence: B1 test: `a stored rows-only reply renders as a table` red (whole input was one <p>), green; one <table> after the <p> ending ESTIMATE (USD/mo):",
+        "Evidence: B2 test: existing table tests (old :237-398) pass unedited (+0/-0 in that range); |x|y| above a delimiter table gives today's output; green both sides",
+        "Evidence: B3 test: five non-table shapes give the same strings as base 47e71bdc; a sixth (head row opening with ---) added after review",
+        "Evidence: B4 test: `a later row of another width ends a rows-only table` red, green; 2-row table then <p>| x | y | z |</p>",
+        "Evidence: B5 test: two rows-only hostile inputs green; 8000 alternating rows in 70-121 ms, 8000 one-width rows in 89 ms, under the 5000 ms pin",
+        "Evidence: B6 look: scratch deck thread <table> count 0 to 1; screenshot rows-only-table.png shows a ruled table with a bold head row"
+      ]
+    }
+  },
+  "gate1At": "2026-12-08T09:56:06.054Z",
+  "tests": [
+    {
+      "where": "implementer",
+      "branch": "slice/rows-only-tables-s1",
+      "sha": "60a10ab8d0303c7c671b9f2ecff6f0a56e2a23cb",
+      "scope": "selected 44 of 790 test files since 47e71bd; deferred: selection is 42238 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 1.53,
+      "at": "2026-12-12T10:41:07.079Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/rows-only-tables-s1",
+      "sha": "9090bb780e1f75408620bbc5298938b062fac938",
+      "scope": "selected 44 of 790 test files since 47e71bd; deferred: selection is 42238 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 1.49,
+      "at": "2026-12-12T10:45:21.873Z"
+    }
+  ]
+}
