@@ -15,7 +15,7 @@
     },
     {
       "slice": "S2 A passed thread whose new owner is quiet comes back to the pilot",
-      "state": "pushed 078c229",
+      "state": "integrated",
       "after": [
         "S1 A question passes to the opportunity analyst, which answers there"
       ],
@@ -48,8 +48,8 @@
       "what": "S4-r1 the 'real window' test lays out mono in Inter, not bundled JetBrains Mono — a truer test changes its numbers; outside this feature, not a defect"
     }
   ],
-  "next": "S2 integrating; then S3 (868b4f6) and S4 (5a33dd1) integrate in turn; then full checks, fundamentalist + QA.",
-  "updatedAt": "2026-12-12T12:45:49.221Z",
+  "next": "S2 integrated at fca8a319; checks ubuntu-latest on it; integrating S3 (868b4f6), then S4 (5a33dd1); then full checks, fundamentalist + QA.",
+  "updatedAt": "2026-12-12T12:50:37.636Z",
   "friction": [
     {
       "agent": "pilot-architect",
@@ -291,6 +291,15 @@
       "exit": 0,
       "minutes": 1.72,
       "at": "2026-12-12T12:42:21.604Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/thread-transfer",
+      "sha": "7e41a7f7b327bcbe2d88e770c9d52df51e78618a",
+      "scope": "full suite: selection is 43176 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 21.29,
+      "at": "2026-12-12T12:50:10.714Z"
     }
   ]
 }
