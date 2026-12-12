@@ -34,8 +34,8 @@ export function reportCloses(deck, ticket, report) {
 /**
  * A steps thread's first owner (steps-thread-explorer L3, ADR NNNN): one with no stored owner becomes the explorer's, in
  * the caller's write of the user's reply; one a pass or the fallback gave the pilot stays the pilot's. A thread posted before
- * this feature is stored the pilot's with no reply, and a pass or fallback always follows a user reply, so on its first reply it
- * is claimed too. Any other item is untouched.
+ * this feature is stored the pilot's, so one with no earlier user reply is claimed too: the fallback and the explorer's pass
+ * follow a user reply (a pilot-to-qa-and-back pass before any reply is the accepted miss). Any other item is untouched.
  */
 export function claimForExplorer(item) {
   if (item?.kind !== KIND_STEPS) return;

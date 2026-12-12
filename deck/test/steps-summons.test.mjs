@@ -186,6 +186,8 @@ test('a reply typed while its explorer lives waits for it, never the pilot', (t)
   assert.deepEqual(due(typedAt + 31 * 1000), [], 'not the pilot\'s at + 31 s while the first child lives');
   calls[0].child.emit('exit', 0, null);
   assert.equal(calls.length, 2, 'its exit summons the next child for it');
+  calls[1].child.emit('spawn');
+  assert.equal(reread(steps.id).replies.at(-1).deliveredTo, 'explorer', 'and hands it the queued reply');
 });
 
 test('only the page summons', async (t) => {
