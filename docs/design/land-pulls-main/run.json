@@ -23,8 +23,8 @@
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-land-pulls-main-s2"
     },
     {
-      "slice": "S3 The spawn pins are measured with the landing's main merge (added)",
-      "state": "failed gate: NOT integrated slice/land-pulls-main-s3: Fixes: checks red at f798732 is not a failed check at f798732 (no proof test exists for a ceiling red, #244)",
+      "slice": "S3 the spawn pins are measured with the landing's main merge (added)",
+      "state": "integrated 3c26f13 (by hand, user's allow itm_8d6f376f92ad)",
       "after": [
         "S2"
       ],
@@ -32,8 +32,8 @@
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-land-pulls-main-s3"
     }
   ],
-  "next": "Stopped, released from yellow: blocking question itm_8d6f376f92ad (Skip it / Merge S3 by hand) waits on the user's own press; a timer default is not acted on for the hand merge. Skip it: park until gate-tooling itm_195003daf738 lands, then integrate S3. Merge by hand: merge eb9d24f into feat with trailers, push, checks, trial, gate2 (pr #232, surface false).",
-  "updatedAt": "2026-12-12T14:30:45.872Z",
+  "next": "CI on 3c26f136 and pilot integrate --trial in pilot-feat-land-pulls-main; green: post gate2 (short path, surface false) with the sha trial prints",
+  "updatedAt": "2026-12-12T20:01:59.739Z",
   "friction": [
     {
       "agent": "pilot-architect",
