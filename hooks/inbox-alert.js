@@ -314,19 +314,13 @@ function notePost(input) {
   if (found) deck.recordPosted(input.session_id, found[1]);
 }
 
-/**
- * The agent types a pilot main session carries: `pilot start`'s `--agent pilot:pilot`, or `pilot`. Twin of
- * `PILOT_AGENT_TYPES` in post-tool.js, which loads this module, so it is not imported from there: change both.
- */
-const PILOT_SESSION = ['pilot:pilot', 'pilot'];
-
 /** The lane, as `post-tool.js` calls it: the hook payload in, something to say or null out. */
 async function run(input) {
   if (!input) return null;
   if (input.agent_id) return null; // a crew agent is not the pilot
-  // Nor is a main session started as another agent: the deck's summoned `--agent pilot:pilot-explorer`
-  // carries no agent_id, only its agent_type (steps-thread-explorer S5). A plain session names none.
-  if (typeof input.agent_type === 'string' && input.agent_type !== '' && PILOT_SESSION.indexOf(input.agent_type) === -1) return null;
+  // Nor is the deck's summoned explorer, a main session with no agent_id: its env carries the summons'
+  // PILOT_DECK_NO_RUN, which its hooks inherit (steps-thread-explorer S5).
+  if (process.env.PILOT_DECK_NO_RUN) return null;
 
   notePost(input);
 
