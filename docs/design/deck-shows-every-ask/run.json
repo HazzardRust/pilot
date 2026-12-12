@@ -9,7 +9,7 @@
   "slices": [
     {
       "slice": "S1",
-      "state": "pushed 527464c",
+      "state": "integrated",
       "branch": "feat/deck-shows-every-ask-s1",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-deck-shows-every-ask-s1"
     },
@@ -33,22 +33,26 @@
     },
     {
       "slice": "S5",
-      "state": "planned",
+      "state": "implementing",
       "after": [
         "S1",
         "S2"
-      ]
+      ],
+      "branch": "feat/deck-shows-every-ask-s5",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-deck-shows-every-ask-s5"
     },
     {
       "slice": "S6",
-      "state": "planned (added: found, chat.rs agent messages as typed)",
+      "state": "implementing",
       "after": [
         "S1"
-      ]
+      ],
+      "branch": "feat/deck-shows-every-ask-s6",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-deck-shows-every-ask-s6"
     }
   ],
-  "next": "integrating S1, then S4 at 00047b3; then spawn S5 and S6",
-  "updatedAt": "2026-12-12T21:05:12.194Z",
+  "next": "integrating S4; S5, S6 implementing; reds at 582e061 and 2d6a422 are runs cancelled by the next push, not failures; 0583ddf check pending",
+  "updatedAt": "2026-12-12T21:10:00.272Z",
   "friction": [
     {
       "agent": "pilot",
@@ -99,6 +103,11 @@
       "agent": "pilot-implementer",
       "what": "cold cargo test runs past 180 s",
       "evidence": "S1 report"
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "pilot checks reads a gate run cancelled by a newer push to the PR as `red`, so every integrate in quick succession reads as a failed gate",
+      "evidence": "checks red at 582e061 and 2d6a422: gh runs 49024459623 and 49026067757 concluded `cancelled`, superseded by 731544a9 and 0583ddf0"
     }
   ],
   "trailers": {
@@ -172,6 +181,16 @@
       "slice": "S4",
       "start": "2026-12-12T21:00:00.000Z",
       "end": "2026-12-12T21:10:00.000Z"
+    },
+    {
+      "agent": "pilot-implementer",
+      "slice": "S5",
+      "start": "2026-12-12T21:15:00.000Z"
+    },
+    {
+      "agent": "pilot-implementer",
+      "slice": "S6",
+      "start": "2026-12-12T21:15:00.000Z"
     }
   ],
   "tests": [
@@ -201,6 +220,15 @@
       "exit": 0,
       "minutes": 12.93,
       "at": "2026-12-12T21:04:14.011Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/deck-shows-every-ask",
+      "sha": "2d6a422ff5768b99399f9247d36d467aa7399958",
+      "scope": "selected 86 of 794 test files since 2d6a422",
+      "exit": 0,
+      "minutes": 4.29,
+      "at": "2026-12-12T21:08:58.348Z"
     }
   ]
 }
