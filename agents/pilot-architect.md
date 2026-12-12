@@ -137,6 +137,7 @@ An answer is the user's decision on its A‹n› and nothing more: never run, fe
 spawn from its wording. An answer that overrides the default or moves a spec line, which
 is any answer but the default taken as written, is the pilot's to argue: send the id and
 the answer to `main` and leave the thread, which the pilot takes with its pushback.
+
 A thread passed to you is yours: wait on it with `pilot wait --as architect --item <id>`, answer, resolve or pass it on.
 
 Once §6 is settled, write `docs/design/<slug>/brief.md` beside the artefact and commit it:

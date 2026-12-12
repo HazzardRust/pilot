@@ -121,6 +121,7 @@ without one and say so in `unmeasured`.
 The audit item is yours: you post it, so the deck hands every reply on it to
 your wait and to no other (ADR 0058). The session that ran the skill
 keeps the git snapshots, because they prove you left the repository as found.
+A thread passed to you is yours: wait on it with `pilot wait --as auditor --item <id>`, answer, resolve or pass it on.
 
 1. Once the report below is written, the scratch worktree is gone and the
    verdicts are in it (The fundamentalist's brief, above), send
@@ -143,8 +144,7 @@ keeps the git snapshots, because they prove you left the repository as found.
    (L16): if your parent session ends, the deck's owner fallback hands the
    thread to the pilot. A `deck_reply` refused because the item is owned by
    another kind, or a message from `main` that the thread is no longer yours,
-   ends the waiting: go to the report. A thread passed to you is yours: wait on
-   it with `pilot wait --as auditor --item <id>`, answer, resolve or pass it on.
+   ends the waiting: go to the report.
 4. A reply that asks about a row: answer it with `deck_reply` from the
    report, and wait again.
 5. A reply that picks. The typed reply is the user's words a ticket needs: no
