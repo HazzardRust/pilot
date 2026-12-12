@@ -1,0 +1,73 @@
+{
+  "slug": "leaner-runs",
+  "feature": "leaner-runs",
+  "ticket": "itm_02c15e7e4532",
+  "branch": "feat/leaner-runs",
+  "base": "hazzardrust-pilot",
+  "worktree": "C:/Users/jrylk/Projects/pilot-feat-leaner-runs",
+  "artefact": "docs/design/leaner-runs/architecture.md",
+  "slices": [
+    {
+      "slice": "S1",
+      "state": "planned"
+    },
+    {
+      "slice": "S2",
+      "state": "planned",
+      "after": [
+        "S1"
+      ]
+    },
+    {
+      "slice": "S3",
+      "state": "planned"
+    },
+    {
+      "slice": "S4",
+      "state": "planned"
+    },
+    {
+      "slice": "S5",
+      "state": "planned"
+    }
+  ],
+  "next": "Architect (a96d80b) re-cutting on model B; on its cut: verdicts, revised gate1 (itm_ac7d66196d2b withdrawn). Open: itm_0bb09ce6de3f. Owed now: Land again steps-thread itm_534fad9508bc (checks green at aa8382b), then land-pulls-main itm_6734f0a7bc0a (land dir cleared). Chat: Explore options first? on analyst trigger. gate-tooling queued behind co-pilot of itm_0fb3c651062f.",
+  "updatedAt": "2026-12-12T21:13:19.555Z",
+  "friction": [
+    {
+      "agent": "pilot",
+      "what": "pilot doctor slug said free for a slug whose docs/design/<slug>/ already exists on the pilot branch; the first deck_status then wrote into the old run's record",
+      "evidence": "free cheaper-crew; deck answered: 6 slices saved; run.json not written: the recorded worktree is gone"
+    },
+    {
+      "agent": "pilot-architect",
+      "what": "pilot test in a fresh design worktree fails until npm ci is run there",
+      "evidence": "node_modules missing: run npm ci, 0.02 min"
+    },
+    {
+      "agent": "pilot-architect",
+      "what": "the gate's foreground call was moved to the background at exactly 180 s",
+      "evidence": "architect's leaner-runs report; matches #247's threshold"
+    },
+    {
+      "kind": "drain",
+      "what": "pilot read four step skills in full (planning, concluding, ticket-making, problems) in one session, about 450 lines",
+      "size": 450
+    },
+    {
+      "kind": "drain",
+      "what": "every pilot wait exit cost a Read of its output plus a restart; about 30 cycles, 60 tool calls",
+      "size": 60
+    },
+    {
+      "agent": "pilot",
+      "what": "a deck_status on a feat worktree rewrites run.json there, re-dirtying a tree just cleaned for a landing",
+      "evidence": "pilot-feat-steps-thread-explorer: M run.json after deck_status"
+    },
+    {
+      "agent": "pilot-lander",
+      "what": "a stale kept landing worktree from 12-06 made a clean signed landing read as a conflict; neither lander nor pilot may clear it without the user",
+      "evidence": "NOT landed: finish and commit the resolution in pilot-land-land-pulls-main; merge-tree of current tips clean"
+    }
+  ]
+}
