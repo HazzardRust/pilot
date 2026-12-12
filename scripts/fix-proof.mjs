@@ -6,7 +6,7 @@
  * (L6), the slice leaves it as the tip has it (L5), and it passes on the merge.
  *
  * The Proof test is a path an agent supplies that then gets executed, so it is bounded before any
- * process starts: posix-relative, normalised, no `..` segment, no leading `-`, matching `TEST_GLOB`,
+ * process starts: posix-relative, normalised, no `..` segment, no leading `-`, `@` or `+`, matching `TEST_GLOB`,
  * within the safe charset (L10), and a regular file tracked at the tip, a file already reviewed onto it.
  * It runs under the Proof command (`proofCommand`: `pilot.fixproof`, else `node --test --`) by argv,
  * no shell (ADR 0110), cwd the worktree.
@@ -60,7 +60,7 @@ const FILE = '{file}';
 /**
  * The Proof command (spec 1; A1, L10): `git config --local --no-includes pilot.fixproof`, split at
  * whitespace with no quoting, configured; unset or empty, `node --test --`. Never a shell: the argv
- * is spawned as it is, with the Proof test standing for a `{file}` element or appended.
+ * starts unchanged, the Proof test standing for a `{file}` element or appended.
  */
 export function proofCommand(cwd) {
   const config = spawnSync('git', ['config', '--local', '--no-includes', '--get', 'pilot.fixproof'], { cwd, encoding: 'utf8', windowsHide: true });
@@ -98,7 +98,7 @@ function runProof(cwd, argv, file) {
 
 /**
  * The tip run (L3, L4, L6): `{ ok, line }`. Ok when `claim.check` is in `said.failed`, the file is in
- * bounds and a regular file tracked at `said.sha`, and `node --test -- <file>` exits non-zero there,
+ * bounds and a regular file tracked at `said.sha`, and the Proof command on it exits non-zero there,
  * after `install(cwd)` where `package.json` exists and `node_modules` does not. A run killed or never
  * started proves nothing. `line` names why not, or `<file> red at <tip7>`.
  */
@@ -137,7 +137,7 @@ export function proveAtTip({ cwd, git, claim, said, install }) {
 
 /**
  * The merge run (L5): `{ ok, line }`. Ok when the merge in hand leaves the file as `start` has it and
- * `node --test -- <file>` exits 0. `line` names why not, or `<file> green on merge`.
+ * the Proof command on it exits 0. `line` names why not, or `<file> green on merge`.
  */
 export function proveOnMerge({ cwd, git, claim, start }) {
   const no = (why) => ({ ok: false, line: `Fixes: ${why}` });
