@@ -560,7 +560,7 @@ export function integrate(branch, options = {}) {
       view(['merge', '--no-ff', '--no-commit', sliceSha ?? shortRef(runRef(runs, slice))]);
     } catch (err) {
       // A conflict leaves a merge to undo, its unmerged paths named before the reset; a branch that does not exist leaves none.
-      const stopped = spawnSync('git', ['diff', '--name-only', '--diff-filter=U', '-z'], { cwd, encoding: 'utf8', windowsHide: true }).stdout?.split('\0').filter(Boolean).join(', ');
+      const stopped = spawnSync('git', ['diff', '--name-only', '--diff-filter=U', '-z'], { cwd, encoding: 'utf8', windowsHide: true }).stdout?.split('\0').filter(Boolean).join(', ').replace(/[\x01-\x1f\x7f]/g, '?'); // one line, whatever a path holds
       return fail(`${not}: the merge stopped${stopped ? ` on ${stopped}` : ''} (${firstLine(err)})`);
     }
     const merging = holdsIn(view, ['rev-parse', '-q', '--verify', 'MERGE_HEAD']);

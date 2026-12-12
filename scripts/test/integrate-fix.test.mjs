@@ -111,7 +111,10 @@ test('a Fixes trailer is one check and one test file', () => {
   assert.equal(fixClaim(['Reviewed-by: x: approve']), null);
   assert.deepEqual(fixClaim([`Fixes: a: b: test/x.test.mjs`]), { check: 'a: b', file: 'test/x.test.mjs' });
   assert.throws(() => fixClaim(['Fixes: test/x.test.mjs']), /not "Fixes: <check>: <test file>"/);
-  assert.throws(() => fixClaim([claimOf('test/a.test.mjs'), claimOf('test/b.test.mjs')]), /2 Fixes trailers/);
+  assert.throws(() => fixClaim([claimOf('test/a.test.mjs'), claimOf('test/b.test.mjs')]), (err) => /2 Fixes trailers/.test(err.message) && err.message.endsWith(`; ${ACCEPTED}`));
+  // The one wording lists four forms, the last two the file-less proofs.
+  assert.equal(ACCEPTED.split(' | ').length, 4);
+  assert.deepEqual(ACCEPTED.split(' | ').slice(2), ['suite', 'ci']);
 });
 
 test('a malformed claim is refused naming the four forms', (t) => {
