@@ -431,6 +431,12 @@ test('a later row of another width ends a rows-only table, and reads as before',
     '<table><thead><tr><th>a</th><th>b</th></tr></thead><tbody><tr><td>1</td><td>2</td></tr></tbody></table>' +
       '<p>| x | y | z |</p>',
   );
+  assert.equal(
+    renderMarkdown(['| a | b |', '| 1 | 2 |', 'after'].join('\n')),
+    '<table><thead><tr><th>a</th><th>b</th></tr></thead><tbody><tr><td>1</td><td>2</td></tr></tbody></table>' +
+      '<p>after</p>',
+    'a line that is no edge row ends it too',
+  );
 });
 
 test('an edge row above a delimiter table stays text, and the table below renders as today', () => {
@@ -450,6 +456,7 @@ test('shapes that are not a rows-only table stay the text they are today', () =>
     ['pipe lines without edge pipes', 'a | b\nc | d', '<p>a | b<br />c | d</p>'],
     ['single-cell rows', '| x |\n| y |', '<p>| x |<br />| y |</p>'],
     ['rows inside a fence', '```\n| a | b |\n| c | d |\n```', '<pre><code>| a | b |\n| c | d |\n</code></pre>'],
+    ['a head row opening with a delimiter cell', '| --- | x |\n| a | b |', '<p>| --- | x |<br />| a | b |</p>'],
   ];
   for (const [what, text, expected] of today) {
     assert.equal(renderMarkdown(text), expected, what);
@@ -475,6 +482,19 @@ test('alternating widths of edge rows render as one paragraph, in linear time', 
   assert.equal((html.match(/<table>/g) ?? []).length, 0, 'no two neighbours share a width');
   assert.match(html, /^<p>\| a \| b \|<br \/>/);
   assert.ok(took < 5000, `rendering ${lines} edge rows took ${took.toFixed(0)}ms`);
+});
+
+test('a rows-only table of 8000 rows is one table, read in linear time', () => {
+  const lines = 8000;
+  const body = Array(lines).fill('| a | b |').join('\n');
+
+  const began = performance.now();
+  const html = renderMarkdown(body);
+  const took = performance.now() - began;
+
+  assert.equal((html.match(/<table>/g) ?? []).length, 1);
+  assert.equal((html.match(/<tr>/g) ?? []).length, lines, 'every row is read, the head included');
+  assert.ok(took < 5000, `rendering ${lines} rows of one table took ${took.toFixed(0)}ms`);
 });
 
 test('a * inside a code span is a star, and a backtick inside emphasis is a backtick', () => {
