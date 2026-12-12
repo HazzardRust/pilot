@@ -119,7 +119,7 @@ test('a slice that edits its Proof test is refused', (t) => {
   const result = integrate('slice/gut', { cwd: work, test: passing, install: () => {}, host: red, trailers: [claimOf('test/fix.test.mjs')] });
 
   assert.equal(result.ok, false);
-  assert.equal(result.line, 'NOT integrated slice/gut: Fixes: the slice changes test/fix.test.mjs; not pushed');
+  assert.equal(result.line, 'NOT integrated slice/gut: Fixes: the slice changes test/fix.test.mjs and no "Reviewed-by: <reviewer>: <verdict>" names it; not pushed');
   assert.equal(git(work, 'rev-parse', 'HEAD'), tip, 'the merge undone');
   assert.equal(git(work, 'status', '--porcelain'), '', 'nothing left behind');
   assert.equal(git(origin, 'rev-parse', 'feat/x'), tip, 'nothing pushed');
