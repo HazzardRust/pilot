@@ -139,20 +139,20 @@ const REVIEWED = 'Reviewed-by: ';
 
 /**
  * The **Review stand-in** (spec 3; L7, A3): the first `Reviewed-by: <reviewer>: <verdict>` line among
- * `trailers` whose verdict does not start `block` (any case) and holds `file` whole, as one
- * whitespace-separated word once quotes, brackets and trailing punctuation are stripped: never a
- * basename, never a longer path. Null with none. The one agent-asserted step, taken only where no
- * experiment can stand in.
+ * `trailers` whose verdict holds `file` whole, as one whitespace-separated word once quotes, brackets
+ * and trailing punctuation are stripped (never a basename, never a longer path), when no verdict
+ * naming it starts `block` (any case): a block vetoes. Null with none. The one agent-asserted step,
+ * taken only where no experiment can stand in.
  */
 export function reviewStandIn(trailers, file) {
-  return trailers.map(String).find((line) => {
+  const naming = trailers.map(String).filter((line) => {
     if (!line.startsWith(REVIEWED)) return false;
     const value = line.slice(REVIEWED.length);
     const at = value.indexOf(': ');
-    const verdict = at > 0 ? value.slice(at + 2).trim() : '';
-    if (!verdict || /^block/i.test(verdict)) return false;
-    return verdict.split(/\s+/).some((word) => word.replace(/^["'`(<[]+|["'`)>\],;:.!?]+$/g, '') === file);
-  }) ?? null;
+    return at > 0 && value.slice(at + 2).split(/\s+/).some((word) => word.replace(/^["'`(<[]+|["'`)>\],;:.!?]+$/g, '') === file);
+  });
+  const blocks = (line) => /^block/i.test(line.slice(line.indexOf(': ', REVIEWED.length) + 2).trim());
+  return naming.length && !naming.some(blocks) ? naming[0] : null;
 }
 
 /**

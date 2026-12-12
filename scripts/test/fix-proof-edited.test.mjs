@@ -67,6 +67,9 @@ test('a blocking review is no stand-in', () => {
   assert.equal(reviewStandIn([`Reviewed-by: pilot:security-reviewer: block: ${FILE} drops an assertion`], FILE), null);
   assert.equal(reviewStandIn([`Reviewed-by: pilot:security-reviewer: Block; ${FILE} drops an assertion`], FILE), null, 'any case');
   assert.equal(reviewStandIn([approve], FILE), approve);
+  // A block naming the file vetoes, whatever approves beside it.
+  assert.equal(reviewStandIn([`Reviewed-by: pilot:security-reviewer: block: ${FILE} drops an assertion`, approve], FILE), null);
+  assert.equal(reviewStandIn([`Reviewed-by: approve ${FILE}`, 'Reviewed-by: pilot:typescript-reviewer: '], FILE), null, 'no verdict');
   // The full path, never a basename or a longer path holding it.
   assert.equal(reviewStandIn(['Reviewed-by: pilot:typescript-reviewer: approve; fix.test.mjs corrected'], FILE), null);
   assert.equal(reviewStandIn([`Reviewed-by: pilot:typescript-reviewer: approve; scripts/${FILE} corrected`], FILE), null);
