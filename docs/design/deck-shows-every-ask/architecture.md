@@ -22,14 +22,14 @@ Met before this run, at the base (stuck-stash, PR #237 into `hazzardrust-pilot`,
 | 1 | A question on a ticket not in hand is a home card, never folded | e33e3fe5: `deck/status.mjs:500-501` `ASKING_KINDS`; HTML home `render-pages.mjs:279`, Rune queue `view/queue.mjs:81` | `deck/test/nothing-hidden.test.mjs` |
 | 2 | The default clock runs only on a question that is shown | follows from 1; the clock still starts at `postedAt` (stuck-stash spec 4, locked) | as 1 |
 | 3 | `pilot wait` prints a deck default as `DEFAULT`, not `REPLY` | `deck/wait.mjs` `printed` | `deck/test/wait-default.test.mjs` |
-| 4 | `deck_post` warns on a question naming a ticket not in hand | moot, since its cause (the fold) is gone; out of scope, *assumed* A3 | – |
+| 4 | `deck_post` warns on a question naming a ticket not in hand | moot, since its cause (the fold) is gone; out of scope by the user's choice (A3) | – |
 
 This run delivers:
 
 | # | Behaviour | Evidence | Bar |
 | --- | --- | --- | --- |
 | 1 | A QA walkthrough's body is an overview: what the user will do, in order, one line per stage. Then one line names what was built and the tip, and one line says the checks table is on the feature PR. It carries no evidence. | `agents/pilot-qa.md` § The procedure and `skills/pilot-concluding` step 8 say so, pinned by `scripts/test/pilot-agents.test.mjs`; the scratch-deck walkthrough | overview at most 6 lines, body at most 8 non-blank lines |
-| 2 | Straight after posting, QA's first reply on the walkthrough names at most 3 steps, each one action written `where → what good looks like`, ending `reply done`. Each `done` brings the next batch, until the steps run out. *assumed* A1. *practitioner: runbook author: one action per step, with the result to see* | definition test; scratch-deck thread | reply 1 at most 3 numbered steps; batch 2 posted after a `done` |
+| 2 | Straight after posting, QA's first reply on the walkthrough names at most 3 steps, each one action written `where → what good looks like`, ending `reply done`. Each `done` brings the next batch, until the steps run out.. *practitioner: runbook author: one action per step, with the result to see* | definition test; scratch-deck thread | reply 1 at most 3 numbered steps; batch 2 posted after a `done` |
 | 3 | On the HTML thread page a QA walkthrough's overview leads. Its full step list sits under it, collapsed as `All N steps`, so the batches in the messages are what is read. A wizard's walkthrough is unchanged. | `walkthrough-render.test.mjs` on `renderThreadPage` | QA: body before steps, and steps inside a closed `<details>` whose summary reads `All 8 steps`; wizard: steps open, body first |
 | 4 | Rune draws a thread's body and every message with their single newlines kept, as the HTML page does. | Rust test on Rune's thread `draw` | 8-line body → 8 drawn lines, red before; same for an agent message |
 | 5 | A body line `Differences: <id>` reads `Differences:` once where the linked title starts with it. | `view-thread.test.mjs` on `threadView` | `Differences:` count 1 in `body`, red before; a title with no such prefix keeps its full text |
@@ -74,12 +74,12 @@ No shallow module is in the path, so there is no fold slice.
 
 ## 6. Assumed decisions
 
-- **A1** QA sends the batches as replies (default). Rejected: the deck reveals `screens` 3 at a time on a Done press, which a test could pin but which is not an agent's message. The tradeoff: prompt-only enforcement, and a QA turn per batch. Question itm_16b80d4dfe42.
-  Verdict: stands — assumed: QA posts the batches as replies, itm_16b80d4dfe42 open
-- **A2** QA runs on a scratch deck (temp `PILOT_DECK_DIR`, own port) with Rune built locally from the branch, never 127.0.0.1:4321. The tradeoff: a second window. Question itm_d0fd5478cf14.
-  Verdict: stands — assumed: scratch deck plus a local Rune build, never the live deck, itm_d0fd5478cf14 open
-- **A3** draft 4 (the `deck_post` warning) is out of scope. The pilot's question: itm_130c24819130, default "Yes, #254 only".
-  Verdict: stands — assumed: #254 only, itm_130c24819130 open
+- **A1** QA sends the batches as replies (default). Rejected: the deck reveals `screens` 3 at a time on a Done press, which a test could pin but which is not an agent's message. The tradeoff: prompt-only enforcement, and a QA turn per batch. Question itm_16b80d4dfe42. Answered: the user chose "QA sends batches" (2026-12-12).
+  Verdict: stands — the user chose "QA sends batches" on itm_16b80d4dfe42
+- **A2** QA runs on a scratch deck (temp `PILOT_DECK_DIR`, own port) with Rune built locally from the branch, never 127.0.0.1:4321. The tradeoff: a second window. Question itm_d0fd5478cf14. Answered: the user chose "Scratch deck + local Rune" (2026-12-12).
+  Verdict: stands — the user chose "Scratch deck + local Rune" on itm_d0fd5478cf14
+- **A3** draft 4 (the `deck_post` warning) is out of scope. The pilot's question: itm_130c24819130, default "Yes, #254 only". Answered: the user chose "Yes, #254 only".
+  Verdict: stands — the user chose "Yes, #254 only" on itm_130c24819130
 - **A4** #245's side note (posting a ticket to another repository's deck) is out of scope. itm_87a3be30a23a closed as assumed.
   Verdict: stands — the side note is not one of the issues' asks; the proposal the user pressed Yes on left it out, and no queued ticket holds it
 
