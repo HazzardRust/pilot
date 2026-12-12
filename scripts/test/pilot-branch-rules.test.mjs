@@ -49,5 +49,16 @@ test('the merge-conflict skill has its row', () => {
   assert.match(pilot, /\| `resolving-merge-conflicts` \|/, 'L8');
 });
 
+// pilot-branch-merge S1 (spec 1-3; L2, L3): out-of-run work reaches the pilot branch by a PR
+// the user merges, or by a ticket; the sentence names no merge command (the test above).
+test('the pilot hands out-of-run work to the user', () => {
+  // lint: the shape-of-a-run section carries the out-of-run rule's four facts
+  const rule = section('## The shape of a run').match(/[^.]*outside any run[^.]*\./)?.[0];
+  assert.ok(rule, 'names work from outside a run');
+  assert.match(rule, /PR to the pilot branch/, 'its PR targets the pilot branch');
+  assert.match(rule, /merge[^.]*the user/, 'the merge is the user\'s, never the pilot\'s');
+  assert.match(rule, /ticket/, 'a ticket is the reviewed route');
+});
+
 // Test 5 of the slice, "the pilot prompt stays inside its measured budget", is the existing
 // pin in measure-prompt.test.mjs, which S5 lowers to its measured figure; one pin, not two.

@@ -36,6 +36,7 @@ import {
   recordFields,
   repoKey,
   sameRepo,
+  vouchFor,
   withHumanStep, withTestRuns,
 } from './runs.mjs';
 import { neverGranted } from './recut.mjs';
@@ -288,8 +289,8 @@ export function listRuns(deck) {
  * (spec 6). `listRuns` is the other question, "who is here now", and it still answers
  * it for `/api/runs` and for the list of runs on `/items`.
  *
- * Whether a session is still up is not stored and never will be: it is `isRunning`
- * asked at the moment the question is put, which is what `tabsOf` does when it decides
+ * Whether a session is still up is not stored and never will be: it is `isLive` (its
+ * pid alive, and still the process that registered it) asked at the moment the question is put, which is what `tabsOf` does when it decides
  * whether a tab has ended. No heartbeat, no timer, nothing to expire.
  *
  * What a *stale* run is, on the other hand, is stored — two days of silence or a
@@ -305,7 +306,7 @@ export function listStoredRuns(deck = readDeck()) {
 }
 
 /**
- * The pid-alive runs, with no staleness or dismissal filter at all — `liveRuns`
+ * The live runs (`isLive`: the pid alive and not handed on since), with no staleness or dismissal filter at all — `liveRuns`
  * asked of the deck's raw run list, before `freshRuns` narrows it (D12, D13).
  *
  * `listRuns` is what a *page* shows and is right to hide a dismissed run; this
@@ -474,6 +475,9 @@ export function registerRun({ repo, pid, session }) {
     same.lastSeenAt = run.lastSeenAt;
     run = same;
   }
+  // The pid has just spoken for this session, so this process need never read the
+  // process table to tell it from a stranger that later inherits the number (#252).
+  vouchFor(run);
   const kept = runsOf(deck).filter(
     (existing) =>
       (existing.pid !== run.pid || !sameRepo(existing.repo, run.repo)) &&

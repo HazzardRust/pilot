@@ -13,7 +13,8 @@
  * socket and emits no HTML, so both of those depend on it and neither depends
  * on the other. The one thing it asks of the operating system it asks through
  * `runs.mjs`: whether a session is still there, which is the whole of the
- * landing rule and is `isRunning` at the moment the question is put.
+ * landing rule and is `isLive` at the moment the question is put (which may read
+ * the process table, once per run, to tell a session from a process that inherited its pid).
  */
 
 import { liveRuns, repoKey, runName, sameRepo } from './runs.mjs';

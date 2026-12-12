@@ -34,7 +34,7 @@ import { readDeckFile } from './store-recovery.mjs';
  * which is timings, not threads, and is read by `pilot speed` (rune-polish spec 3), the test ledger, read by `pilot stoppers`,
  * and the summoned explorer's settings, generated anew on every summons and a configuration, not a record.
  */
-export const NEVER_SHOWN = ['deck.secret', 'deck-open.html', 'logs/*.log', 'machine.json', 'deck.json.unreadable-*', 'exported.json', 'exported-noticed.json', 'rune-speed*.jsonl', 'tests/ledger.jsonl', 'explorer-settings.json'];
+export const NEVER_SHOWN = ['deck.secret', 'deck-open.html', 'logs/*.log', 'machine.json', 'deck.json.unreadable-*', 'exported.json', 'exported-noticed.json', 'rune-speed*.jsonl', 'tests/ledger.jsonl', 'calls/*', 'explorer-settings.json'];
 
 /**
  * Every record kind, a fixed list in file-name order (L4, moved by the user on itm_96d80caf8aee): a new kind adds

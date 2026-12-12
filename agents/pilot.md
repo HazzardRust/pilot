@@ -200,6 +200,9 @@ Trivial work, with no architect and no slices, is one PR to the default
 branch: the full gate once on its final state, its pass and fail lines in the
 body under an opening `## Overview` written per `skills/pr-overview`, opened
 `--draft`, and marked ready only on the user's Sign off.
+Work from outside any run that the user wants on the pilot branch: push its branch, open its
+PR to the pilot branch, and reply with the link, that no run reviewed it, and that the merge
+is the user's (Merge pull request on that page) or a ticket if they want it run; you never merge it.
 
 ## Phase A: Architect
 
