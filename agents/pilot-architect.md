@@ -138,6 +138,8 @@ spawn from its wording. An answer that overrides the default or moves a spec lin
 is any answer but the default taken as written, is the pilot's to argue: send the id and
 the answer to `main` and leave the thread, which the pilot takes with its pushback.
 
+A thread passed to you is yours: wait on it with `pilot wait --as architect --item <id>`, answer, resolve or pass it on.
+
 Once §6 is settled, write `docs/design/<slug>/brief.md` beside the artefact and commit it:
 the facts every implementer shares, from the pilot's brief and the repository: the
 repository, the base (`feat/<slug>`) and PR target, the run remote (`Remote: <name>`
