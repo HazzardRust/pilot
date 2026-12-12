@@ -112,6 +112,9 @@ const HOSTILE = [
   '&#39;&quot;&amp;',
   // a table cell carrying a script tag, and one carrying a javascript: link
   '| <script>alert(1)</script> | ok |\n| --- | --- |\n| a | [x](javascript:alert(1)) |',
+  // the same two cells in a rows-only table, which has no delimiter row
+  '| <script>alert(1)</script> | ok |\n| a | b |',
+  '| a | b |\n| ok | [x](javascript:alert(1)) |',
 ];
 
 test('nothing but this module\'s own markup reaches the page, for any input at all', () => {
@@ -395,6 +398,103 @@ test('table rows followed, with no blank line, by a line with no pipe: the table
     '<table><thead><tr><th>A</th><th>B</th></tr></thead><tbody><tr><td>1</td><td>2</td></tr></tbody></table>' +
       '<p>no pipe here</p>',
   );
+});
+
+// --- rows-only tables (ADR NNNN) --------------------------------------------
+
+test('a stored rows-only reply renders as a table', () => {
+  // The shape of itm_77a2410270b3's replies 4 and 8, written by hand: a head row
+  // straight under a paragraph line, then data rows, and no delimiter row.
+  const html = renderMarkdown(
+    [
+      'Rough monthly figures.',
+      'ESTIMATE (USD/mo):',
+      '| Line | How | Low | Expected | High | Verified |',
+      '| Compute | 2 vCPU | 10 | 15 | 20 | yes |',
+      '| Storage | 50 GB | 1 | 2 | 3 | no |',
+    ].join('\n'),
+  );
+
+  assert.equal((html.match(/<table>/g) ?? []).length, 1);
+  assert.equal(
+    html,
+    '<p>Rough monthly figures.<br />ESTIMATE (USD/mo):</p>' +
+      '<table><thead><tr><th>Line</th><th>How</th><th>Low</th><th>Expected</th><th>High</th><th>Verified</th></tr></thead>' +
+      '<tbody><tr><td>Compute</td><td>2 vCPU</td><td>10</td><td>15</td><td>20</td><td>yes</td></tr>' +
+      '<tr><td>Storage</td><td>50 GB</td><td>1</td><td>2</td><td>3</td><td>no</td></tr></tbody></table>',
+  );
+});
+
+test('a later row of another width ends a rows-only table, and reads as before', () => {
+  assert.equal(
+    renderMarkdown(['| a | b |', '| 1 | 2 |', '| x | y | z |'].join('\n')),
+    '<table><thead><tr><th>a</th><th>b</th></tr></thead><tbody><tr><td>1</td><td>2</td></tr></tbody></table>' +
+      '<p>| x | y | z |</p>',
+  );
+  assert.equal(
+    renderMarkdown(['| a | b |', '| 1 | 2 |', 'after'].join('\n')),
+    '<table><thead><tr><th>a</th><th>b</th></tr></thead><tbody><tr><td>1</td><td>2</td></tr></tbody></table>' +
+      '<p>after</p>',
+    'a line that is no edge row ends it too',
+  );
+});
+
+test('an edge row above a delimiter table stays text, and the table below renders as today', () => {
+  const html = renderMarkdown(['|x|y|', '|h|h|', '|--|--|', '|1|2|'].join('\n'));
+
+  assert.equal(
+    html,
+    '<p>|x|y|</p><table><thead><tr><th>h</th><th>h</th></tr></thead><tbody><tr><td>1</td><td>2</td></tr></tbody></table>',
+  );
+  assert.ok(!html.includes('<tbody></tbody>'), 'no head-only table is drawn');
+});
+
+test('shapes that are not a rows-only table stay the text they are today', () => {
+  const today = [
+    ['a lone edge row', '| a | b |', '<p>| a | b |</p>'],
+    ['edge rows of unequal width', '| a | b |\n| a | b | c |', '<p>| a | b |<br />| a | b | c |</p>'],
+    ['pipe lines without edge pipes', 'a | b\nc | d', '<p>a | b<br />c | d</p>'],
+    ['single-cell rows', '| x |\n| y |', '<p>| x |<br />| y |</p>'],
+    ['rows inside a fence', '```\n| a | b |\n| c | d |\n```', '<pre><code>| a | b |\n| c | d |\n</code></pre>'],
+    ['a head row opening with a delimiter cell', '| --- | x |\n| a | b |', '<p>| --- | x |<br />| a | b |</p>'],
+  ];
+  for (const [what, text, expected] of today) {
+    assert.equal(renderMarkdown(text), expected, what);
+  }
+});
+
+test('a rows-only table escapes a hostile cell as a paragraph would', () => {
+  const html = renderMarkdown('| <script>alert(1)</script> | ok |\n| a | [x](javascript:alert(1)) |');
+
+  assert.match(html, /^<table><thead><tr><th>&lt;script&gt;/, 'it is read as a table');
+  assert.ok(!/href=/.test(html), 'the javascript: link is text');
+  assertOnlyWhitelistedMarkup(html, 'a rows-only table with hostile cells');
+});
+
+test('alternating widths of edge rows render as one paragraph, in linear time', () => {
+  const lines = 8000;
+  const body = Array(lines / 2).fill(['| a | b |', '| a | b | c |']).flat().join('\n');
+
+  const began = performance.now();
+  const html = renderMarkdown(body);
+  const took = performance.now() - began;
+
+  assert.equal((html.match(/<table>/g) ?? []).length, 0, 'no two neighbours share a width');
+  assert.match(html, /^<p>\| a \| b \|<br \/>/);
+  assert.ok(took < 5000, `rendering ${lines} edge rows took ${took.toFixed(0)}ms`);
+});
+
+test('a rows-only table of 8000 rows is one table, read in linear time', () => {
+  const lines = 8000;
+  const body = Array(lines).fill('| a | b |').join('\n');
+
+  const began = performance.now();
+  const html = renderMarkdown(body);
+  const took = performance.now() - began;
+
+  assert.equal((html.match(/<table>/g) ?? []).length, 1);
+  assert.equal((html.match(/<tr>/g) ?? []).length, lines, 'every row is read, the head included');
+  assert.ok(took < 5000, `rendering ${lines} rows of one table took ${took.toFixed(0)}ms`);
 });
 
 test('a * inside a code span is a star, and a backtick inside emphasis is a backtick', () => {
