@@ -20,8 +20,14 @@ import { FULL_SHA } from '../deck/host-github.mjs';
 import { TEST_GLOB } from './select-tests.mjs';
 
 const KEY = 'Fixes: ';
+/** The proof forms that name no file: the Suite proof and the CI proof (spec 4, 9; L1). */
+const PROOFS = new Set(['suite', 'ci']);
+/** A path whose change alters what CI runs: a slice changing one needs a review naming it (spec 4; A3). */
+const CI_PATH = /^(?:\.github\/|\.gitlab-ci\.yml$)/;
 /** A Proof test still running after this is killed, and a killed run proves nothing: integrate never hangs on one. */
 const PROOF_TIMEOUT_MS = 10 * 60_000;
+/** The full suite's own bound at the tip: longer than one file's, still never a hang. */
+const SUITE_TIMEOUT_MS = 30 * 60_000;
 
 /** Whether `git diff --quiet <args>` says the same; a git failure other than a difference throws, naming itself. */
 function unchanged(git, args) {
@@ -35,8 +41,8 @@ function unchanged(git, args) {
 }
 
 /**
- * The one Fix claim among `trailers` as `{ check, file }`, split at the last `": "` (a check name may
- * hold one, a path may not), or null with none. Throws on a `Fixes:` line that is not `<check>: <file>`,
+ * The one Fix claim among `trailers` as `{ check, file }`, or `{ check, proof }` for `suite` or `ci`,
+ * split at the last `": "` (a check name may hold one, a path may not), or null with none. Throws on a `Fixes:` line that is not `<check>: <file>`,
  * or on two: one slice proves one claim.
  */
 export function fixClaim(trailers) {
@@ -48,7 +54,8 @@ export function fixClaim(trailers) {
   const check = at > 0 ? value.slice(0, at).trim() : '';
   const file = at > 0 ? value.slice(at + 2).trim() : '';
   if (!check || !file) throw new Error(`the Fixes trailer is not "Fixes: <check>: <test file>"`);
-  return { check, file };
+  // `suite` and `ci` hold no extension, so no test file is ever read as one (L1).
+  return PROOFS.has(file) ? { check, proof: file } : { check, file };
 }
 
 /** With `pilot.fixproof` set, a spec file is a Proof test too (A2); `TEST_GLOB` itself is unchanged (L3). */
@@ -96,30 +103,38 @@ function runProof(cwd, argv, file) {
   return { status: run.error || typeof run.status !== 'number' ? null : run.status };
 }
 
+/** A git failure's first line, for a refusal. */
+const gitWhy = (err) => String(err.stderr?.trim() || err.message).split('\n')[0];
+
 /**
- * The tip run (L3, L4, L6): `{ ok, line }`. Ok when `claim.check` is in `said.failed`, the file is in
- * bounds and a regular file tracked at `said.sha`, and the Proof command on it exits non-zero there,
- * after `install(cwd)` where `package.json` exists and `node_modules` does not. A run killed or never
- * started proves nothing. `line` names why not, or `<file> red at <tip7>`.
+ * The tip run (L3, L4, L6, L9, L11): `{ ok, line }`, never a host write (L4). Every form needs
+ * `claim.check` in `said.failed`. A test file: in bounds, a regular file tracked at `said.sha`, and the
+ * Proof command on it exits non-zero there. `suite`: `runSuite(cwd)`, the full test command, exits
+ * non-zero there. Both run after `install(cwd)` where `package.json` exists and `node_modules` does not;
+ * a run killed or never started proves nothing. `ci` (`ciProof`) runs nothing. `line` names why not,
+ * or `<file> red at <tip7>`, `suite red at <tip7>`, `ci green at <slice7>`.
  */
-export function proveAtTip({ cwd, git, claim, said, install }) {
+export function proveAtTip({ cwd, git, claim, said, install, host, sliceSha, runSuite, trailers = [] }) {
   const tip7 = String(said.sha).slice(0, 7);
   const no = (why) => ({ ok: false, line: `Fixes: ${why}` });
   if (!said.failed?.includes(claim.check)) return no(`${claim.check} is not a failed check at ${tip7}`);
-  const { argv, configured } = proofCommand(cwd);
-  const out = outOfBounds(claim.file, configured);
-  if (out) return no(out);
   if (!FULL_SHA.test(said.sha)) return no(`${said.sha} is not a full sha`);
-  let entry = '';
-  try {
-    entry = git(['ls-tree', said.sha, '--', claim.file]);
-  } catch {}
-  if (!/^100(?:644|755) blob /.test(entry)) return no(`${claim.file} is not tracked at ${tip7}`);
-  // The red must be the tip's own: the file that runs is the file the tip tracks.
-  try {
-    if (!unchanged(git, [said.sha, '--', claim.file])) return no(`${claim.file} differs from ${tip7} here`);
-  } catch (err) {
-    return no(`git diff failed (${String(err.stderr?.trim() || err.message).split('\n')[0]})`);
+  if (claim.proof === 'ci') return ciProof({ git, claim, tip: said.sha, host, sliceSha, trailers, no });
+  const { argv, configured } = proofCommand(cwd);
+  if (claim.proof !== 'suite') {
+    const out = outOfBounds(claim.file, configured);
+    if (out) return no(out);
+    let entry = '';
+    try {
+      entry = git(['ls-tree', said.sha, '--', claim.file]);
+    } catch {}
+    if (!/^100(?:644|755) blob /.test(entry)) return no(`${claim.file} is not tracked at ${tip7}`);
+    // The red must be the tip's own: the file that runs is the file the tip tracks.
+    try {
+      if (!unchanged(git, [said.sha, '--', claim.file])) return no(`${claim.file} differs from ${tip7} here`);
+    } catch (err) {
+      return no(`git diff failed (${gitWhy(err)})`);
+    }
   }
   if (fs.existsSync(path.join(cwd, 'package.json')) && !fs.existsSync(path.join(cwd, 'node_modules'))) {
     try {
@@ -128,11 +143,62 @@ export function proveAtTip({ cwd, git, claim, said, install }) {
       return no(`npm ci failed before the tip run (${err.message})`);
     }
   }
+  if (claim.proof === 'suite') {
+    const status = runSuite(cwd);
+    if (typeof status !== 'number') return no(`the suite did not finish at ${tip7}`);
+    if (status === 0) return no(`suite passes at ${tip7}`);
+    return { ok: true, line: `suite red at ${tip7}` };
+  }
   const { status, unstarted } = runProof(cwd, argv, claim.file);
   if (unstarted) return no(unstarted);
   if (status === null) return no(`${claim.file} did not finish at ${tip7}`);
   if (status === 0) return no(`${claim.file} passes at ${tip7}`);
   return { ok: true, line: `${claim.file} red at ${tip7}` };
+}
+
+/**
+ * The **CI proof** (spec 4; L4, L11): ok when every CI file `tip...sliceSha` changes has a Review
+ * stand-in among `trailers`, and the host's checks on `sliceSha` itself, read only, hold `claim.check`
+ * and every one of that name passed. Absent, pending or failed is refused naming which.
+ */
+function ciProof({ git, claim, tip, host, sliceSha, trailers, no }) {
+  if (typeof sliceSha !== 'string' || !FULL_SHA.test(sliceSha)) return no(`${sliceSha} is not a full sha`);
+  const slice7 = sliceSha.slice(0, 7);
+  let changed;
+  try {
+    // `-z`: a name git would quote is printed raw; `--no-renames`: a file moved out of `.github/` still names it.
+    changed = git(['diff', '--name-only', '--no-renames', '-z', `${tip}...${sliceSha}`, '--']).split('\0').filter(Boolean);
+  } catch (err) {
+    return no(`git diff failed (${gitWhy(err)})`);
+  }
+  // The run this proof trusts is one the slice may have changed: a review names each such file.
+  const unreviewed = changed.find((file) => CI_PATH.test(file) && !reviewStandIn(trailers, file));
+  if (unreviewed) return no(`the slice changes ${unreviewed} and no "Reviewed-by: <reviewer>: <verdict>" names it`);
+  if (!host) return no(`no host to read ${claim.check} at ${slice7}`);
+  let checks;
+  try {
+    checks = host.checks(sliceSha);
+    if (!Array.isArray(checks)) throw new Error('an answer that is not a list');
+  } catch (err) {
+    return no(`the host did not answer for ${slice7} (${gitWhy(err)})`);
+  }
+  const outcomes = checks.filter((check) => check?.name === claim.check).map((check) => check.outcome);
+  if (outcomes.length === 0) return no(`${claim.check} has not run at ${slice7}`);
+  if (outcomes.includes('fail')) return no(`${claim.check} failed at ${slice7}`);
+  if (!outcomes.every((outcome) => outcome === 'pass')) return no(`${claim.check} is pending at ${slice7}`);
+  return { ok: true, line: `ci green at ${slice7}` };
+}
+
+/**
+ * `runSuite` as integrate injects it (spec 9; L5, L9): `command`, the repository's full test command,
+ * run in `cwd` through the shell as the integrate gate runs it, its exit code, or null when it never
+ * exited with one. The command is the repository's own (`testCommand`), never an argument.
+ */
+export function suiteStatus(cwd, command) {
+  if (typeof command !== 'string' || !command) return null;
+  const { NODE_TEST_CONTEXT, ...env } = process.env;
+  const run = spawnSync(command, { cwd, env, shell: true, stdio: 'ignore', windowsHide: true, timeout: SUITE_TIMEOUT_MS });
+  return run.error || typeof run.status !== 'number' ? null : run.status;
 }
 
 const REVIEWED = 'Reviewed-by: ';
