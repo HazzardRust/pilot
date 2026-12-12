@@ -87,6 +87,63 @@ export function checksGate({ host, git, sha }) {
   return { ok: false, line: checkLine(verdict) };
 }
 
+/** A run's slug as `feat/<slug>` names it: one path segment, so the run record's path is fixed (land-again-kept L2). */
+const SLUG = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
+
+/** How many first-parent ancestors `checkedTip` reads for a checked commit before it refuses. */
+const WALK = 20;
+
+/**
+ * True when `to` is **Record-only** past `from` (land-again-kept L2): `from` is an ancestor of `to`, and the tree diff,
+ * renames off, names exactly this run's record `docs/design/<slug>/run.json`, a regular 100644 blob at `to`. A tree
+ * diff, never authorship. Anything git cannot answer is false.
+ */
+export function runRecordOnly(git, from, to, slug) {
+  fullSha(from);
+  fullSha(to);
+  if (typeof slug !== 'string' || !SLUG.test(slug) || slug.includes('..')) return false;
+  const record = `docs/design/${slug}/run.json`;
+  try {
+    git(['merge-base', '--is-ancestor', from, to]);
+    // `-z`: a name git would quote is printed raw; `--no-renames`: a file moved into the record still names its old path;
+    // `--ignore-submodules=none`: a `diff.ignoreSubmodules` setting cannot hide a gitlink changed at another path.
+    const changed = git(['diff', '--no-renames', '--ignore-submodules=none', '--name-only', '-z', from, to, '--']).split('\0').filter(Boolean);
+    if (changed.length !== 1 || changed[0] !== record) return false;
+    const entry = git(['ls-tree', '-z', to, '--', record]).split('\0').filter(Boolean);
+    return entry.length === 1 && /^100644 blob [0-9a-f]{40,64}\t/.test(entry[0]) && entry[0].endsWith(`\t${record}`);
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * The commit whose checks a landing of `sha` stands on (land-again-kept L3): `sha` itself by `checksGate`, and only
+ * when `sha` reads none with CI configured, its nearest first-parent ancestor C with any checks, within `WALK`, if
+ * `sha` is record-only past C and C passes `checksGate`. Red, pending or unread at `sha` refuse as `checksGate` does.
+ */
+export function checkedTip({ host, git, sha, slug }) {
+  const gate = checksGate({ host, git, sha });
+  const refused = { ok: false, sha, line: gate.line };
+  if (gate.ok) return { ok: true, sha, line: gate.line };
+  if (parseCheckLine(gate.line)?.state !== 'none') return refused;
+  let ancestors;
+  try {
+    ancestors = git(['rev-list', '--first-parent', `--max-count=${WALK + 1}`, sha]).split(/\r?\n/).filter(Boolean);
+  } catch {
+    return refused;
+  }
+  if (ancestors[0] !== sha) return refused;
+  for (const at of ancestors.slice(1)) {
+    if (!FULL_SHA.test(at)) return refused;
+    if (checksAt({ host, sha: at }).state === 'none') continue;
+    if (!runRecordOnly(git, at, sha, slug)) return refused;
+    const there = checksGate({ host, git, sha: at });
+    const line = `${there.line} (run record to ${sha.slice(0, 7)})`;
+    return there.ok ? { ok: true, sha: at, line } : { ok: false, sha, line };
+  }
+  return refused;
+}
+
 /** At least this many Gate jobs, one per OS, before a run proves anything (cheap-suite A2). */
 const PROOF_JOBS = 3;
 

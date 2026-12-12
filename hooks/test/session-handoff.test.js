@@ -231,7 +231,8 @@ test('a second /clear says nothing, because the first answer claimed the item', 
   const second = await lane.run(starting({ session_id: 'a-different-session' }));
 
   assert.strictEqual(second, null, 'the second gets silence, even under a fresh session id');
-  assert.strictEqual(calls.records.length, 1, 'and the claimed hand-off costs no second record read');
+  // One record read for what the directory is owed (resume-handed-needs spec 1); with nothing owed, still silence.
+  assert.strictEqual(calls.records.length, 2, 'the claimed hand-off is not said again, only what is owed is asked');
 });
 
 test('a claimed newest handoff does not fall back to an older one', async function (t) {

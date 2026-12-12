@@ -51,6 +51,26 @@ test('a committed resolution in the sync worktree is tested and pushed', (t) => 
   assert.equal(fs.existsSync(dir), false, 'the worktree is removed');
 });
 
+test('sync is unchanged', (t) => {
+  const { origin, work, sha, gitIn, dir } = conflicted(t);
+  fs.writeFileSync(path.join(dir, 'shared.txt'), 'resolved\n');
+  git(dir, 'add', 'shared.txt');
+  git(dir, '-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-q', '--no-edit');
+  // Main moves by a run record only: sync passes no `stale`, so the resolution of the older main is discarded (land-again-kept L5).
+  git(work, 'checkout', '-q', '-B', 'moving', 'origin/main');
+  fs.mkdirSync(path.join(work, 'docs/design/x'), { recursive: true });
+  fs.writeFileSync(path.join(work, 'docs/design/x/run.json'), '{}\n');
+  git(work, 'add', 'docs/design/x/run.json');
+  git(work, '-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-q', '-m', 'chore(x): run record');
+  git(work, 'push', '-q', 'origin', 'HEAD:main');
+  const moved = git(work, 'rev-parse', 'HEAD');
+
+  assert.throws(() => sync({ cwd: work, git: gitIn, test: passing }), (err) => err.exitCode === 3);
+  assert.equal(git(dir, 'rev-parse', 'HEAD'), sha.pilot, 'the resolution is discarded and the merge begun again on pilot');
+  assert.equal(git(dir, 'rev-parse', 'MERGE_HEAD'), moved, "main's new tip is what is merged");
+  assert.equal(git(origin, 'rev-parse', 'pilot'), sha.pilot, 'pilot unchanged');
+});
+
 test('a sync worktree still mid-merge is refused and kept', (t) => {
   const { origin, work, sha, gitIn, dir } = conflicted(t);
   const pilotTip = sha.pilot;
