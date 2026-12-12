@@ -36,13 +36,13 @@
     },
     {
       "slice": "S5",
-      "state": "pushed fd1e491",
+      "state": "integrated",
       "branch": "feat/gate-tooling-s5",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-gate-tooling-s5"
     },
     {
       "slice": "S6",
-      "state": "implementing",
+      "state": "pushed cfde915",
       "branch": "feat/gate-tooling-s6",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-gate-tooling-s6"
     },
@@ -61,8 +61,8 @@
       "pr": 257
     }
   ],
-  "next": "integrate S5 fd1e491; S1, S6 implementing",
-  "updatedAt": "2026-12-12T22:21:54.567Z",
+  "next": "integrate S6 cfde915; S1 implementing",
+  "updatedAt": "2026-12-12T22:24:15.189Z",
   "friction": [
     {
       "agent": "pilot-architect",
@@ -79,6 +79,18 @@
       "what": "pilot worktrees add output arrived late; a fresh worktree has no node_modules so pilot test failed until npm ci",
       "evidence": "S5 report: staged deletions on first read, 'node_modules missing: run npm ci'",
       "size": 1
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "S6's slice file did not name the existing pin (checks-cli.test.mjs:185, integrate-linux-leg spec 7) that spec 8 contradicts; one round trip to the co-pilot",
+      "evidence": "S6 report: question on checks-cli.test.mjs:185 runeOnly fixture, decided S6-a1",
+      "size": 1
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "pilot worktrees remove printed usage with --force, then kept dirty on a throwaway tree",
+      "evidence": "S6 report",
+      "size": 1
     }
   ],
   "trailers": {
@@ -88,6 +100,15 @@
         "Reviewed-by: pilot:typescript-reviewer: APPROVE",
         "Evidence: B1 test: 'the gate workflow runs the full gate' pins npm ci, node scripts/vocabulary.mjs check, the logind step, then npm test; red with the workflow reverted (1 fail, 10 pass), green after the Vocabulary guard step (11 of 11)",
         "Evidence: B2 look: left to the feature PR's CI log; the step is Vocabulary guard at gate.yml:51, after Install dependencies, before the logind step and Test suite"
+      ]
+    },
+    "S6": {
+      "at": "cfde915f2da317afe06cde2164306db6a18a4b01",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: approve",
+        "Evidence: B1 test: 'a missing leg reads the whole commit' red on base 6ce1e650 ({state:'none', leg:'ubuntu-latest'}), green after: red with failed ['unit'] and no leg; green with no leg; an empty host still gives none with the leg",
+        "Evidence: B2 test: 'the CLI exits on the verdict, not none' red on base, green after: exit 1 with 'checks red at 5fef2ab: unit', then exit 0 with 'checks green at 5fef2ab'",
+        "Evidence: B3 test: 'another leg's failure does not count' not in the diff and stays green; leg ubuntu while other gate legs are present gives none on the leg line"
       ]
     }
   },
@@ -107,7 +128,8 @@
     {
       "agent": "pilot-implementer",
       "slice": "S6",
-      "start": "2026-12-12T22:19:30.000Z"
+      "start": "2026-12-12T22:19:30.000Z",
+      "end": "2026-12-12T22:31:00.000Z"
     }
   ]
 }
