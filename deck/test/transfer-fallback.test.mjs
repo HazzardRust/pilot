@@ -77,10 +77,9 @@ test('passedAt reads only the carrying pass', (t) => {
   assert.equal(passedAt(item, carriedIndex), firstPass.repliedAt);
 
   // A reply carried twice: the receiver passes it on before picking it up.
-  const file = storeFile();
-  const deck = JSON.parse(fs.readFileSync(file, 'utf8'));
-  const second = { from: 'pilot', text: 'On again.', repliedAt: '2099-01-01T00:00:00.000Z', carries: [seq] };
-  deck.items.find((candidate) => candidate.id === id).replies.push(second);
-  fs.writeFileSync(file, JSON.stringify(deck));
-  assert.equal(passedAt(stored(id), carriedIndex), second.repliedAt, 'the later pass');
+  addPilotMessage(id, 'On again.', 'pilot:pilot-opportunity-analyst', 'pilot');
+  const again = messagesOf(stored(id));
+  const second = again.find((message) => message.text === 'On again.');
+  const recarried = again.findIndex((message) => message.text === 'answer for the analyst');
+  assert.equal(passedAt(stored(id), recarried), second.repliedAt, 'the later pass');
 });

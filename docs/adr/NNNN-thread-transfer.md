@@ -15,8 +15,8 @@ We decided:
 - **Who passes is unchanged (L1).** The owner, or the pilot on any thread it does not already own to the receiver; a receiver, being the owner, may pass on. Ownership stays by kind, not agent instance (L2), and `author` stays hook-stamped (L3).
 - **Receivers are every owner kind but the teacher (A1).** `PASS_KINDS = ['pilot', 'qa', 'architect', 'auditor', 'problem-analyst', 'opportunity-analyst']`, the `to` enum of `deck_reply`. The teacher still owns only the lessons it posts, so a decision never drifts onto a thread the pilot does not close (ADR 0053).
 - **Beyond pilot and QA only a question or a report passes (A2).** `PASS_THREAD_KINDS = ['question', 'report']`; a gate2, walkthrough, signoff, handoff, crew-handoff or lesson keeps today's rule, since a receiver that owns a thread can resolve it.
-- **One copy of the rule (L4).** `passRefusal(item, writer, to)` in `deck/items-pass.mjs` returns null or the refusal's text; `addPilotMessage` throws that text and `mayWrite` reads its null. `PASS_KINDS` stays declared in `items.mjs`.
-- **The fallback note follows the rule.** A thread that fell back to the pilot offers the pass back to its owner kind only where `passRefusal` would take it: an architect's question offers `to: "architect"`, an auditor's `audit` item offers none.
+- **One copy of the rule (L4).** `passRefusal(item, writer, to)` in `deck/items-pass.mjs` returns null or the refusal's text, and `addPilotMessage` throws that text; `passesTo(to, kind)` is its receiver and thread-kind half. `PASS_KINDS` stays declared in `items.mjs`.
+- **The fallback note follows the rule.** A thread that fell back to the pilot offers the pass back to its owner kind only where `passesTo` takes it: an architect's question offers `to: "architect"`, an auditor's `audit` item offers none.
 
 Rejected:
 - Analysts only as receivers: the architect and auditor are owner kinds with waits of their own, and a second list would drift from `OWNER_KINDS`.

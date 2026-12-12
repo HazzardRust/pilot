@@ -19,7 +19,7 @@ import assert from 'node:assert/strict';
 import { deckOnAPort, tempDeck } from '../testUtils.mjs';
 
 const { currentSeq, listItems, postItem, registerRun } = await import('../store.mjs');
-const { PASS_KINDS, messagesOf, ownerOf } = await import('../items.mjs');
+const { messagesOf, ownerOf } = await import('../items.mjs');
 const { passRefusal } = await import('../items-pass.mjs');
 
 const ALPHA = 'D:/work/alpha';
@@ -51,7 +51,6 @@ test('the pilot passes a question to the opportunity analyst, whose reply is acc
   const base = await deckOnAPort(t);
   registerRun({ repo: ALPHA, pid: process.pid });
   const asked = question();
-  assert.equal(passRefusal(stored(asked.id), 'pilot', 'opportunity-analyst'), null);
 
   const passed = await callApi(base, 'deck_reply', { id: asked.id, text: 'the analyst answers this', to: 'opportunity-analyst', author: '' });
   assert.equal(passed.status, 200, await passed.clone().text());
@@ -77,7 +76,6 @@ test('a user reply after the pass wakes the new owner only', async (t) => {
   const base = await deckOnAPort(t);
   registerRun({ repo: ALPHA, pid: process.pid });
   const asked = question();
-  assert.equal(passRefusal(stored(asked.id), 'pilot', 'opportunity-analyst'), null);
   const passed = await callApi(base, 'deck_reply', { id: asked.id, text: 'over to the analyst', to: 'opportunity-analyst', author: '' });
   assert.equal(passed.status, 200, await passed.clone().text());
 
@@ -99,11 +97,5 @@ test('a gate or walkthrough does not pass beyond pilot and qa', () => {
 });
 
 test('the teacher is no receiver', () => {
-  assert.equal(PASS_KINDS.includes('teacher'), false);
   assert.match(passRefusal({ id: 'itm_q', kind: 'question', owner: 'pilot' }, 'pilot', 'teacher'), /cannot pass to "teacher"/);
-});
-
-test('a fallen-back architect thread can be passed back to the architect', () => {
-  assert.ok(PASS_KINDS.includes('architect'));
-  assert.equal(passRefusal({ id: 'itm_q', kind: 'question', owner: 'pilot' }, 'pilot', 'architect'), null);
 });

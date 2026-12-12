@@ -386,7 +386,7 @@ export function addPilotMessage(id, text, author, to, promise) {
     const repliedAt = new Date().toISOString();
     // The pilot's Resolving and Land again on a landing conflict are its whoever owns the gate2 (L7).
     const landingWord = to === undefined && landingReply(item, text, writerKind(author), repliedAt);
-    if (!landingWord && !mayWrite(item, writerKind(author), to)) throw notTheOwner(item);
+    if (to === undefined && !landingWord && !mayWrite(item, writerKind(author))) throw notTheOwner(item);
     // The pilot's one reply on a record, the Findings: reply, asks nothing either (ADR 0148, A3).
     if (isRecord(item)) refuseAsks(reportAskGaps(text, [], 'reply'));
     // The pilot's findings go into its report, which they close (gate2-frees-lane spec 4, reports-out-of-start L2).
@@ -530,14 +530,12 @@ const writerKind = (author) => (author === undefined ? 'pilot' : authorKind(auth
 const notTheOwner = (item) => new DeckRefusal(ownerRefusal(item));
 
 /**
- * Only a thread's owner writes on it (ADR 0041), with two ways past: the pilot may pass
- * any thread to take it back (A4), which a pass to the owner it already has is not; and a
- * helper may reply, never pass, on a thread the pilot owns (A5). A short landing's line is the
- * pilot's whoever owns the gate2, so the pilot answers it there without taking the thread (L7).
+ * Only a thread's owner writes on it (ADR 0041), passes aside (`passRefusal`): a helper may
+ * reply on a thread the pilot owns (A5). A short landing's line is the pilot's whoever owns
+ * the gate2, so the pilot answers it there without taking the thread (L7).
  */
-function mayWrite(item, kind, to) {
+function mayWrite(item, kind) {
   const owner = ownerOf(item);
-  if (to !== undefined) return passRefusal(item, kind, to) === null;
   if (kind === owner) return true;
   if (kind === 'pilot' && lastSaid(item)?.from === 'deck') return true;
   return owner === 'pilot' && HELPER_KINDS.includes(kind);
