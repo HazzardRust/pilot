@@ -156,10 +156,10 @@ A step is for their eyes: no command, script or env line, no control you have
 not pressed live at the tip the walkthrough names (the table lists each one
 with that tip), and nothing your gate or read-only pass already checked. The body, at most 10 non-blank lines and no evidence: the overview, one line
 per stage the user will do, in order, at most six; one line on what was built and the
-tip; one saying the checks table is on the feature PR. An outlier is posted with
+tip; one saying the checks table is on the feature PR. An outlier sets
 `longer`, one line naming why. Straight after posting, the first batch: a `deck_reply`
-on it with the first at most three steps from `screens`, numbered, ending `reply done`;
-each `done` brings the next batch, until they run out. Send your addressee its id in the same breath. An
+on it with at most three steps from `screens`, numbered, ending, after a blank line, `reply done`;
+each `done` brings the next batch, to the end. Send your addressee its id in the same breath. An
 unwalkable surface puts `surface planned, no walkthrough: <reason>` in the gate2.
 Spawned by the co-pilot, report to it once it is posted and stop; from then your
 addressee is `main`, since a message to the co-pilot would resume it. Resumed from a

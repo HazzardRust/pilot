@@ -765,8 +765,6 @@ test('the procedure says overview', () => {
   assert.match(body, /overview/i, 'the body is named an overview');
   assert.match(body, /\b(six|6)\b|half a dozen/i, "the overview's six-line bound is stated");
   assert.match(body, /checks table[^.]*\bPR\b|\bPR\b[^.]*checks table/i,'a body line says the checks table is on the feature PR');
-  // lint: forbidden pattern, the old detail-only body
-  assert.doesNotMatch(body, /body is at most 10 non-blank lines: what was built, the tip/i, 'what was built and the tip is no longer the whole body');
 });
 
 test('the procedure says batches', () => {
@@ -777,6 +775,8 @@ test('the procedure says batches', () => {
   assert.match(batches, /deck_reply/, 'the batch is a reply on the walkthrough');
   assert.match(batches, /(at most|up to|no more than) (three|3)\b/i,'a batch names at most three steps');
   assert.match(batches, /reply done/, 'a batch ends `reply done`');
+  // QA-F1: with no blank line, CommonMark reads `reply done` as step 3's lazy continuation, so Rune drew it inside the list.
+  assert.match(batches, /after a blank line,? `reply done`/, '`reply done` stands after a blank line, outside the list');
   assert.match(batches, /each `?done`?[^.]*next batch|next batch[^.]*each `?done`?/i, 'each `done` brings the next batch');
 });
 

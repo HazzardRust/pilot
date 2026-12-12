@@ -107,7 +107,7 @@ struct Thread {
 }
 
 /// A walkthrough's where and who and its whole step list, as `threadView` sends it (spec 6, L5).
-#[derive(Debug, Default, Deserialize)]
+#[derive(Debug, Deserialize)]
 struct Walkthrough {
     url: Option<String>,
     login: Option<String>,
@@ -507,7 +507,11 @@ pub fn draw(v: &serde_json::Value, echo: Option<&Echo>, cx: &mut Cx<State>) -> E
         .as_ref()
         .filter(|w| w.url.is_some() || w.login.is_some() || w.dir.is_some())
     {
-        let fields = [("URL", &w.url), ("Login", &w.login), ("Dir", &w.dir)];
+        let fields = [
+            ("URL", &w.url),
+            ("Login", &w.login),
+            ("Working directory", &w.dir),
+        ];
         let lines = fields
             .into_iter()
             .filter_map(|(label, said)| Some((label, said.as_deref()?)))
@@ -516,7 +520,10 @@ pub fn draw(v: &serde_json::Value, echo: Option<&Echo>, cx: &mut Cx<State>) -> E
                 |lines, (label, said)| {
                     lines.child(
                         row()
-                            .key(format!("walkthrough-{}", label.to_lowercase()))
+                            .key(format!(
+                                "walkthrough-{}",
+                                label.to_lowercase().replace(' ', "-")
+                            ))
                             .items_center()
                             .gap(space::within)
                             .child(line(label))
@@ -659,7 +666,7 @@ pub fn draw(v: &serde_json::Value, echo: Option<&Echo>, cx: &mut Cx<State>) -> E
                 .key("resolution")
                 .gap(space::within)
                 .child(line("closed"))
-                .child(theme::markdown(resolution, dark)),
+                .child(theme::markdown_as_typed(&resolution, dark)),
         );
     }
     page

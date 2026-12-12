@@ -1,16 +1,7 @@
 //! deck-shows-every-ask S5 (spec 6, L5): a walkthrough thread draws where to go and who to be under
 //! its body, and its whole step list after the last message, under a quiet `All N steps`.
 
-use pilot_deck::app::State;
-use pilot_deck::client::View;
-use pilot_deck::regions;
-use rune::{Cx, El, Env, Runtime};
-
-fn thread_only(s: &State, cx: &mut Cx<State>) -> El {
-    let none = serde_json::Value::Null;
-    let v = s.view.regions.get("thread").unwrap_or(&none);
-    regions::thread::draw(v, s.regions.reply.echo(), cx)
-}
+use crate::support::texts_of;
 
 /// Every text the thread draws, in the order drawn, after one frame.
 fn drawn(walkthrough: Option<serde_json::Value>) -> Vec<String> {
@@ -29,15 +20,7 @@ fn drawn(walkthrough: Option<serde_json::Value>) -> Vec<String> {
     if let Some(w) = walkthrough {
         thread["walkthrough"] = w;
     }
-    let mut view = View::default();
-    view.regions.insert("thread".into(), thread);
-    let s = State {
-        view,
-        ..State::default()
-    };
-    let mut rt = Runtime::new(s, thread_only, (1280.0, 800.0), Env::new(true, 1.0));
-    rt.frame(0.0);
-    rt.elements().into_iter().filter_map(|e| e.text).collect()
+    texts_of(thread)
 }
 
 fn at(texts: &[String], wanted: &str) -> usize {
@@ -76,6 +59,10 @@ fn a_walkthrough_draws_where_to_go_and_all_its_steps_after_the_messages() {
     assert!(
         texts.iter().any(|t| t.contains("D:\\work\\pilot")),
         "the dir line: {texts:?}"
+    );
+    assert!(
+        texts.iter().any(|t| t == "Working directory"),
+        "the dir line's label matches the HTML page's: {texts:?}"
     );
     for n in 1..=8 {
         let step = at(&texts, &format!("{n}. Screen {n} → it shows {n}"));

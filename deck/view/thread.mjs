@@ -28,7 +28,9 @@ const escaped = (title) => String(title).replace(/\s*[\r\n]+\s*/g, ' ').replace(
 const withoutSaidPrefix = (title, before) => {
   const lead = /^(\S+?:)\s+(?=\S)/.exec(title.trim());
   const said = before.trimEnd();
-  return lead && said.endsWith(lead[1]) && !/\w/.test(said.slice(-lead[1].length - 1, -lead[1].length)) ?title.trim().slice(lead[0].length) : title;
+  if (!lead || !said.endsWith(lead[1])) return title;
+  const glued = /\w$/.test(said.slice(0, -lead[1].length));
+  return glued ? title : title.trim().slice(lead[0].length);
 };
 
 const linked = (prose, items) =>

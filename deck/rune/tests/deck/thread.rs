@@ -11,14 +11,7 @@ use std::sync::{Arc, mpsc};
 use std::time::Duration;
 
 use rune::{Cx, El, Env, Key, KeyEvent, Mods, Runtime};
-
-fn thread_only(s: &State, cx: &mut Cx<State>) -> El {
-    let none = serde_json::Value::Null;
-    let v = s.view.regions.get("thread").unwrap_or(&none);
-    rune::col()
-        .child(regions::thread::head(v, cx))
-        .child(regions::thread::draw(v, s.regions.reply.echo(), cx))
-}
+use support::thread_only;
 
 fn press(rt: &mut Runtime<State>, key: Key) {
     rt.key(KeyEvent {
