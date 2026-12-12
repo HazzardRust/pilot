@@ -965,7 +965,7 @@ fn a_reply_the_pilot_read_draws_seen_by_from_the_deck() {
 }
 
 /// rune-read-receipts spec 11/12 (QA-F2): a reply typed over two lines draws on two lines, as it
-/// was posted; an agent's message keeps markdown's soft break.
+/// was posted; an agent's message now does too (deck-shows-every-ask S1).
 #[test]
 fn a_user_reply_draws_its_line_breaks() {
     let thread = serde_json::json!({
@@ -993,8 +993,8 @@ fn a_user_reply_draws_its_line_breaks() {
         "the user's two lines: {drawn:?}"
     );
     assert!(
-        drawn.iter().any(|t| t == "wrapped prose"),
-        "the agent's soft break: {drawn:?}"
+        drawn.iter().any(|t| t == "wrapped\nprose"),
+        "the agent's typed break (deck-shows-every-ask S1): {drawn:?}"
     );
 }
 

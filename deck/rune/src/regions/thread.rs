@@ -469,7 +469,7 @@ pub fn draw(v: &serde_json::Value, echo: Option<&Echo>, cx: &mut Cx<State>) -> E
     if let Some(note) = &th.type_note {
         page = page.child(line(note));
     }
-    page = page.child(theme::markdown(th.body, dark).key("body"));
+    page = page.child(theme::markdown_as_typed(&th.body, dark).key("body"));
     if let Some(steps) = th.steps {
         let list = steps.texts.iter().enumerate().fold(
             col().key("steps").gap(space::within),
@@ -539,11 +539,7 @@ pub fn draw(v: &serde_json::Value, echo: Option<&Echo>, cx: &mut Cx<State>) -> E
             rule.clip_soft(space::s0)
                 .child(dashes(&message.text, k.rule))
         };
-        let said = if mine {
-            theme::markdown_as_typed(&message.text, dark)
-        } else {
-            theme::markdown(message.text, dark)
-        };
+        let said = theme::markdown_as_typed(&message.text, dark);
         let mut body = col()
             .grow(1.0)
             .gap(space::within)
