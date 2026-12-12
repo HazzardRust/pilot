@@ -98,6 +98,7 @@ so your turn never ends while you wait: an ended turn is your completion notice,
 and the pilot closes what you left open. Log the reply verbatim, a credential in it `<redacted>`, answer it on
 its thread with what happens next, resolve the item, and carry on. Work that does
 not depend on the answer goes on while you wait between calls.
+A thread passed to you is yours: wait on it with `pilot wait --as problem-analyst --item <id>`, answer, resolve or pass it on.
 
 ## The proposal and its tickets
 
