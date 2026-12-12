@@ -74,10 +74,14 @@ No shallow module is in the path, so there is no fold slice.
 
 ## 6. Assumed decisions
 
-- A1: QA sends the batches as replies (default). Rejected: the deck reveals `screens` 3 at a time on a Done press, which a test could pin but which is not an agent's message. The tradeoff: prompt-only enforcement, and a QA turn per batch. Question itm_16b80d4dfe42.
-- A2: QA runs on a scratch deck (temp `PILOT_DECK_DIR`, own port) with Rune built locally from the branch, never 127.0.0.1:4321. The tradeoff: a second window. Question itm_d0fd5478cf14.
-- A3: draft 4 (the `deck_post` warning) is out of scope. The pilot's question: itm_130c24819130, default "Yes, #254 only".
-- A4: #245's side note (posting a ticket to another repository's deck) is out of scope. itm_87a3be30a23a closed as assumed.
+- **A1** QA sends the batches as replies (default). Rejected: the deck reveals `screens` 3 at a time on a Done press, which a test could pin but which is not an agent's message. The tradeoff: prompt-only enforcement, and a QA turn per batch. Question itm_16b80d4dfe42.
+  Verdict: stands — assumed: QA posts the batches as replies, itm_16b80d4dfe42 open
+- **A2** QA runs on a scratch deck (temp `PILOT_DECK_DIR`, own port) with Rune built locally from the branch, never 127.0.0.1:4321. The tradeoff: a second window. Question itm_d0fd5478cf14.
+  Verdict: stands — assumed: scratch deck plus a local Rune build, never the live deck, itm_d0fd5478cf14 open
+- **A3** draft 4 (the `deck_post` warning) is out of scope. The pilot's question: itm_130c24819130, default "Yes, #254 only".
+  Verdict: stands — assumed: #254 only, itm_130c24819130 open
+- **A4** #245's side note (posting a ticket to another repository's deck) is out of scope. itm_87a3be30a23a closed as assumed.
+  Verdict: stands — the side note is not one of the issues' asks; the proposal the user pressed Yes on left it out, and no queued ticket holds it
 
 ## 7. Out of scope
 
