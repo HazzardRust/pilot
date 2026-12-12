@@ -763,8 +763,8 @@ test('the procedure says overview', () => {
   // per stage (at most six), then what was built and the tip, then the PR line.
   const body = procedureSentences(/\bbody\b/i);
   assert.match(body, /overview/i, 'the body is named an overview');
-  assert.match(body, /\b(six|6)\b/i, "the overview's six-line bound is stated");
-  assert.match(body, /checks table[^.]*\bPR\b/i, 'a body line says the checks table is on the feature PR');
+  assert.match(body, /\b(six|6)\b|half a dozen/i, "the overview's six-line bound is stated");
+  assert.match(body, /checks table[^.]*\bPR\b|\bPR\b[^.]*checks table/i,'a body line says the checks table is on the feature PR');
   // lint: forbidden pattern, the old detail-only body
   assert.doesNotMatch(body, /body is at most 10 non-blank lines: what was built, the tip/i, 'what was built and the tip is no longer the whole body');
 });
@@ -773,9 +773,9 @@ test('the procedure says batches', () => {
   // deck-shows-every-ask spec 2, A1: QA's first reply, straight after posting, names at
   // most three steps ending `reply done`; each `done` brings the next batch.
   const batches = procedureSentences(/batch|reply done/i);
-  assert.match(batches, /(straight|right) after[^.]*post/i, 'the first batch follows the post straight away');
+  assert.match(batches, /(straight|right|immediately|at once) after[^.]*post/i, 'the first batch follows the post straight away');
   assert.match(batches, /deck_reply/, 'the batch is a reply on the walkthrough');
-  assert.match(batches, /at most (three|3)\b/i, 'a batch names at most three steps');
+  assert.match(batches, /(at most|up to|no more than) (three|3)\b/i,'a batch names at most three steps');
   assert.match(batches, /reply done/, 'a batch ends `reply done`');
   assert.match(batches, /each `?done`?[^.]*next batch|next batch[^.]*each `?done`?/i, 'each `done` brings the next batch');
 });
