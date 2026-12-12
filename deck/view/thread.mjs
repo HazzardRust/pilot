@@ -147,7 +147,7 @@ const step = (item) => (item ? { id: item.id, title: item.title } : undefined);
  * A walkthrough's where and who, and its whole step list (deck-shows-every-ask spec 6, L5): each field
  * as posted, a missing one left out, so Rune draws a URL, login and dir line under the body and the
  * numbered `screens` after the messages. `login` names where the account is, never a credential: the
- * store's check refuses one before it is held.
+ * store refuses what looks like one before it is held (`store-items.mjs` `refuseCredentials`).
  */
 const walkthroughOf = (item) => ({
   ...Object.fromEntries(['url', 'login', 'dir'].filter((name) => typeof item[name] === 'string').map((name) => [name, item[name]])),

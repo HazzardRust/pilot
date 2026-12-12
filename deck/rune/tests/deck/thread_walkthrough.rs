@@ -87,7 +87,7 @@ fn a_walkthrough_draws_where_to_go_and_all_its_steps_after_the_messages() {
 fn a_thread_with_no_walkthrough_draws_no_step_list() {
     let texts = drawn(None);
     assert!(
-        !texts.iter().any(|t| t.contains("steps")),
+        !texts.iter().any(|t| t.starts_with("All ")),
         "no step list: {texts:?}"
     );
 }

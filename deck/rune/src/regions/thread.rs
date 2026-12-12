@@ -116,7 +116,7 @@ struct Walkthrough {
     steps: Vec<String>,
 }
 
-/// A numbered list, `1. text` a line each, keyed `<key>` and `<key>-<n>` (`step` per line): a
+/// A numbered list, `1. text` a line each, the list keyed `key` and each line `<step>-<n>`: a
 /// steps thread's list and a walkthrough's draw alike.
 fn numbered(texts: &[String], key: &str, step: &str, ink: Color, dark: bool) -> El {
     texts
@@ -502,7 +502,11 @@ pub fn draw(v: &serde_json::Value, echo: Option<&Echo>, cx: &mut Cx<State>) -> E
     page = page.child(theme::markdown_as_typed(&th.body, dark).key("body"));
     // A walkthrough's where to go and who to be, under its overview as on the HTML page: a quiet
     // label, then the words as posted, each line its own, the lines held together as one block.
-    if let Some(w) = &th.walkthrough {
+    if let Some(w) = th
+        .walkthrough
+        .as_ref()
+        .filter(|w| w.url.is_some() || w.login.is_some() || w.dir.is_some())
+    {
         let fields = [("URL", &w.url), ("Login", &w.login), ("Dir", &w.dir)];
         let lines = fields
             .into_iter()
