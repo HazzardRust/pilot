@@ -1,0 +1,165 @@
+{
+  "slug": "thread-transfer",
+  "feature": "thread-transfer",
+  "ticket": "itm_0002c3daa4b7",
+  "branch": "feat/thread-transfer",
+  "base": "hazzardrust-pilot",
+  "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-thread-transfer",
+  "artefact": "docs/design/thread-transfer/architecture.md",
+  "slices": [
+    {
+      "slice": "S1 A question passes to the opportunity analyst, which answers there",
+      "state": "failed gate: NOT integrated slice/thread-transfer-s1: merged red: 6269 pass, 0 fail (node green; rune cargo test thread::the_kind_line_holds_in_the_real_window failed, S1 touches no Rust)",
+      "branch": "slice/thread-transfer-s1",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-thread-transfer-s1"
+    },
+    {
+      "slice": "S2 A passed thread whose new owner is quiet comes back to the pilot",
+      "state": "planned",
+      "after": [
+        "S1 A question passes to the opportunity analyst, which answers there"
+      ]
+    },
+    {
+      "slice": "S3 Crew definitions say who passes, and the incident replays clean",
+      "state": "planned",
+      "after": [
+        "S2 A passed thread whose new owner is quiet comes back to the pilot"
+      ]
+    }
+  ],
+  "findings": [
+    {
+      "source": "reviewer",
+      "decision": "kept",
+      "what": "S1-gate failed: S1's deck_reply schema (PASS_KINDS enum + longer `to` description, deck/tools.mjs:237) pushes pilot-explorer 2567.25>2527, pilot-architect 10981.5>10941.25, QA over 5596 own-share pins; fix on slice/thread-transfer-s1: restore the `to` description to 'pass the thread to' (removal first), then re-measure and raise only the pins the A1 enum still exceeds, citing A1"
+    },
+    {
+      "source": "security",
+      "decision": "kept",
+      "what": "S1 LOW accepted: pilot can pass an architect's merge question to another kind whose resolve then counts as the merge decision; recorded in the ADR's Consequences, only the pilot can pass"
+    }
+  ],
+  "next": "Probing whether rune thread::the_kind_line_holds_in_the_real_window fails on feat ef067868 alone (throwaway worktree pilot-probe-tt-feat); base red means a Fixes slice on the base, then re-integrate S1, then S2.",
+  "updatedAt": "2026-12-12T12:01:50.889Z",
+  "friction": [
+    {
+      "agent": "pilot-architect",
+      "what": "four deck files sit at the 800-line limit, forcing a new module for any change",
+      "evidence": "items.mjs 798, store-items.mjs 799, server-wait.mjs 799, store-runs.mjs 790"
+    },
+    {
+      "agent": "pilot-architect",
+      "what": "four tests and three ADRs pin PASS_KINDS to pilot and qa",
+      "evidence": "owner.test:198, architect-relay:34, architect-owner:111, auditor-owner:123; ADRs 0053, 0058"
+    },
+    {
+      "agent": "pilot-architect",
+      "what": "question posts refused for no Research: line, a rule its brief does not name",
+      "evidence": "two deck_post refusals, ADR 0119"
+    },
+    {
+      "agent": "pilot-architect",
+      "what": "mistyped a ticket id into a slice file; pilot caught it",
+      "evidence": "itm_dcd13c09ca0f for itm_dc8b67e26cd8, fixed at 4c793ae3"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "four modules sit at the 800-line bar, so every edit had to be line-neutral",
+      "evidence": "items.mjs 798, server-wait.mjs 799"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "its definition says to spawn a fact sheet that ADR 0261 deletes",
+      "evidence": "docs/adr/0261-smaller-start-prompt.md, hand-offs table"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "the pass rule was pinned as ['pilot','qa'] in four test files, so one decision meant four edits",
+      "evidence": "owner, architect-relay, architect-owner, auditor-owner tests"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "context compacted mid-slice; re-read state from git",
+      "evidence": "S1 report"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "slice gate deferred: selection over the argv limit",
+      "evidence": "deferred: selection is 54348 characters of argv, over 24000"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "the brief named a fourth failing pin only as 'same family'; finding recut-prose `pins hold` took a sweep of 14 own-share test files",
+      "evidence": "S1 fix report"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "the brief asked for an ADR 0251 entry that the ADR's frozen-history rule forbids; settled by reading the ADR and its guard",
+      "evidence": "docs/adr/0251-pin-history.md L2, A1"
+    }
+  ],
+  "trailers": {
+    "S1": {
+      "at": "c22c4c12c064471817cf3e286af82c4e21eb26a7",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE",
+        "Reviewed-by: pilot:security-reviewer: APPROVE",
+        "Evidence: B1 test: red — passRefusal for pilot→opportunity-analyst on a question returned `cannot pass to \"opportunity-analyst\": a thread passes to one of pilot, qa`; green — null, the HTTP pass 200, the analyst's deck_reply 200, messages [pilot pass, analyst answer].",
+        "Evidence: B2 test: passRefusal for an architect passing a pilot-owned question to qa returns `owned by pilot; send your point to pilot` (green before and after; the move into items-pass.mjs kept it).",
+        "Evidence: B3 test: red as B1; green — the analyst's deck_wait got ['go with B'], the pilot's wait got [].",
+        "Evidence: B4 test: red — gate2 got the PASS_KINDS refusal, not A2's; green — gate2, walkthrough, signoff, handoff and lesson to opportunity-analyst are refused with A2's text, and a walkthrough qa→pilot returns null.",
+        "Evidence: B5 test: passRefusal with to: 'teacher' returns `cannot pass to \"teacher\"` (green before and after); teacher is not in PASS_KINDS.",
+        "Evidence: B6 test: red — PASS_KINDS lacked architect; green, and architect-owner.test's fallback note now matches to: \"architect\".",
+        "Fixes: own-share pins red-then-green: red on the merged tip with S1's description: fail 4 (explorer 2567.25 > 2527, architect 10981.5 > 10941.25, QA 5635 > 5596, recut-prose `pins hold`); still fail 4 after the description removal alone; green 65/65 after the raise (explorer 2542.5, architect 10956.75, qa 5610.25)."
+      ]
+    }
+  },
+  "gate1At": "2026-12-06T15:05:25.263Z",
+  "agents": [
+    {
+      "agent": "pilot-implementer",
+      "slice": "S1",
+      "start": "2026-12-12T11:39:44.000Z",
+      "end": "2026-12-12T11:46:16.000Z"
+    }
+  ],
+  "tests": [
+    {
+      "where": "implementer",
+      "branch": "slice/thread-transfer-s1",
+      "sha": "7232466d2489a0fd012165d84315b1f82596a31f",
+      "scope": "selected 273 of 766 test files since bfe10ca; deferred: selection is 54348 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 2.7,
+      "at": "2026-12-07T09:38:01.345Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/thread-transfer",
+      "sha": "c3589c08c1896deea2b472a55bec7458e54da7ce",
+      "scope": "full suite: selection is 53470 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 17.57,
+      "at": "2026-12-07T09:56:52.950Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/thread-transfer-s1",
+      "sha": "cb1f57f98f1edb1a087598438e9aca57b755960c",
+      "scope": "selected 275 of 793 test files since ef06786; deferred: selection is 57168 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 3.64,
+      "at": "2026-12-12T11:45:31.052Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/thread-transfer",
+      "sha": "ef06786817d4c67370d620b8df05a71f465177cc",
+      "scope": "full suite: selection is 54732 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 14.62,
+      "at": "2026-12-12T12:01:15.289Z"
+    }
+  ]
+}
