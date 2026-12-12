@@ -45,6 +45,8 @@ export const PARENT_MARKERS = Object.freeze([
   'CLAUDE_CODE_MESSAGING_TOKEN',
   'CLAUDE_CODE_EXECPATH',
   'CLAUDE_CODE_DISABLE_BG_SHELL_PRESSURE_REAP',
+  // A summoned explorer's (S5): a deck its client started inherits it, and a pilot started from there must register.
+  'PILOT_DECK_NO_RUN',
 ]);
 const DROPPED = new Set(PARENT_MARKERS);
 
