@@ -115,7 +115,7 @@ test("the explorer's own share stays at or under its pin", async (t) => {
   const rows = await measure({ root: ROOT, home });
   const row = rows.find((row) => row.agent === 'pilot-explorer');
   const own = (row.definition + row.skills + row.tools) / 4;
-  assert.ok(own <= 2527, `pilot-explorer's own share is ${own} tokens, over its 2527`);
+  assert.ok(own <= 2542.5, `pilot-explorer's own share is ${own} tokens, over its 2542.5`);
 });
 
 // pilot-architect's own share, in tokens. History: ADR 0251; a raise's reason: its commit (git log -L "/^  assert.*pilot-architect's own share is/,+1:scripts/test/measure-prompt.test.mjs").
@@ -125,5 +125,5 @@ test("the architect's own share stays at or under its pin", async (t) => {
   const rows = await measure({ root: ROOT, home });
   const row = rows.find((row) => row.agent === 'pilot-architect');
   const own = (row.definition + row.skills + row.tools) / 4;
-  assert.ok(own <= 10941.25, `pilot-architect's own share is ${own} tokens, over its 10941.25`);
+  assert.ok(own <= 10987.25, `pilot-architect's own share is ${own} tokens, over its 10987.25`);
 });

@@ -121,6 +121,7 @@ without one and say so in `unmeasured`.
 The audit item is yours: you post it, so the deck hands every reply on it to
 your wait and to no other (ADR 0058). The session that ran the skill
 keeps the git snapshots, because they prove you left the repository as found.
+A thread passed to you is yours: wait on it with `pilot wait --as auditor --item <id>`, answer, resolve or pass it on.
 
 1. Once the report below is written, the scratch worktree is gone and the
    verdicts are in it (The fundamentalist's brief, above), send

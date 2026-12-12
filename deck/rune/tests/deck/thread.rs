@@ -660,7 +660,13 @@ fn the_kind_line_holds_in_the_real_window() {
             .expect("the ticket line")
             .rect,
     );
-    let full = rune::text::measure(code, &[], pilot_deck::theme::type_::BODY.mono(), None).0;
+    // The code's whole width in the fonts these windows draw with, `Runtime::new`'s own text system.
+    // A bare `measure` takes the fonts of whichever window was opened last in the process, and a test
+    // on another thread opening the app's (JetBrains Mono for mono) makes it 202.8 against the
+    // window's 155.3 in Inter.
+    let full = rune::text::lend(&mut rune::text::TextSystem::default(), || {
+        rune::text::measure(code, &[], pilot_deck::theme::type_::BODY.mono(), None).0
+    });
     assert!(
         ticket[2] > 0.0 && (whole_code[2] - full).abs() <= 0.5,
         "at 1280 the ticket line {ticket:?} and the code {whole_code:?}, whole {full}"
