@@ -24,10 +24,19 @@ export const plainTitled = (text, items) =>
 // CommonMark 2.4: any ASCII punctuation backslash-escaped reads as itself, so a title is never markup inside its link.
 const escaped = (title) => String(title).replace(/\s*[\r\n]+\s*/g, ' ').replace(/[!-/:-@[-`{-~]/g, '\\$&');
 
+// A title's leading `<Word>:` is dropped from its link text when the prose just before the id already ends with it.
+const withoutSaidPrefix = (title, before) => {
+  const lead = /^(\S+?:)\s+(?=\S)/.exec(title.trim());
+  const said = before.trimEnd();
+  return lead && said.endsWith(lead[1]) && !/\w/.test(said.slice(-lead[1].length - 1, -lead[1].length)) ?title.trim().slice(lead[0].length) : title;
+};
+
 const linked = (prose, items) =>
-  prose.replace(HELD_ID, (said, _path, id) => {
+  prose.replace(HELD_ID, (said, _path, id, at) => {
     const title = titleOf(items, id);
-    return typeof title === 'string' && title.trim() !== '' ? `[${escaped(title)}](/thread/${id})` : said;
+    return typeof title === 'string' && title.trim() !== ''
+      ? `[${escaped(withoutSaidPrefix(title, prose.slice(0, at)))}](/thread/${id})`
+      : said;
   });
 
 /** Ids in link text read as their escaped titles, never a link inside a link. */

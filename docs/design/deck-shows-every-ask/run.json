@@ -1,0 +1,191 @@
+{
+  "slug": "deck-shows-every-ask",
+  "feature": "walkthroughs in small steps",
+  "ticket": "itm_0fb3c651062f",
+  "branch": "feat/deck-shows-every-ask",
+  "base": "hazzardrust-pilot",
+  "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-deck-shows-every-ask",
+  "artefact": "docs/design/deck-shows-every-ask/architecture.md",
+  "slices": [
+    {
+      "slice": "S1",
+      "state": "pushed 527464c",
+      "branch": "feat/deck-shows-every-ask-s1",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-deck-shows-every-ask-s1"
+    },
+    {
+      "slice": "S2",
+      "state": "integrated",
+      "branch": "feat/deck-shows-every-ask-s2",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-deck-shows-every-ask-s2"
+    },
+    {
+      "slice": "S3",
+      "state": "integrated",
+      "branch": "feat/deck-shows-every-ask-s3",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-deck-shows-every-ask-s3"
+    },
+    {
+      "slice": "S4",
+      "state": "pushed f5f52e8; conflicts with base c11e68a4 in scripts/test/qa-preview.test.mjs",
+      "branch": "feat/deck-shows-every-ask-s4",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-deck-shows-every-ask-s4"
+    },
+    {
+      "slice": "S5",
+      "state": "planned",
+      "after": [
+        "S1",
+        "S2"
+      ]
+    },
+    {
+      "slice": "S6",
+      "state": "planned (added: found, chat.rs agent messages as typed)",
+      "after": [
+        "S1"
+      ]
+    }
+  ],
+  "next": "taking base c11e68a4 into feat; S4 merge conflicts on qa-preview.test.mjs, its implementer resolves; then integrate S1, spawn S5 and S6",
+  "updatedAt": "2026-12-12T20:51:14.228Z",
+  "friction": [
+    {
+      "agent": "pilot",
+      "what": "pilot sync ran over 20 min with no output during planning preflight; architect started without waiting",
+      "evidence": "background run moved off the 120 s foreground limit, output file empty past the base line"
+    },
+    {
+      "agent": "pilot-architect",
+      "what": "#235's file:line anchors were from 0.9.17 and stale (questions stopped folding in e33e3fe5)",
+      "evidence": "4 reads"
+    },
+    {
+      "agent": "pilot-architect",
+      "what": "#254 does not name the client; its faults are Rune's plus the view's id swap, not HTML",
+      "evidence": "one explorer run to locate"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "gate selection deferred: argv over limit",
+      "evidence": "pilot test said \"deferred: selection is 43765 characters of argv, over 24000\""
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "pilot wait-for on a not-yet-written log ran the full wait and was backgrounded",
+      "evidence": "S2 report: bare pilot wait-for on a log file not yet written ran for the full wait"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "S3: sed -i on a tracked file refused by hook; redone with Edit",
+      "evidence": "S3 report"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "QA own-share pin in qa-preview.test.mjs had about 1 token of headroom at base, so any QA prompt slice must raise it; the S4 cut did not own that file",
+      "evidence": "S4 raised the pin 5596 -> 5637.25 (ADR 0251 A2)"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "git status during a backgrounded worktrees add showed all 3725 files as staged deletions until checkout finished",
+      "evidence": "S4 report"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "a fresh worktree without npm ci makes 101 Rust deck tests fail at support/mod.rs:91 with a node error that reads like a regression",
+      "evidence": "S1 report"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "cold cargo test runs past 180 s",
+      "evidence": "S1 report"
+    }
+  ],
+  "trailers": {
+    "S1": {
+      "at": "527464cf2d70d43f7d1b23bd155fc898fff5f031",
+      "lines": [
+        "Reviewed-by: pilot:rust-reviewer: APPROVE",
+        "Evidence: B1 test: red before, `a_bodys_eight_typed_lines_draw_as_eight` drew \"step 1 step 2 ... step 8\" as one text; green after, the 8 lines kept their \"\\n\" breaks under the `body` key",
+        "Evidence: B2 test: red before, `an_agent_message_keeps_its_lines` drew \"first second third\"; green after, \"first\\nsecond\\nthird\"",
+        "Evidence: B3 look: Rune built from the branch on a scratch deck (temp dir, port 53906): an 8-line walkthrough body read as 8 separate lines in the thread screen; screenshot C:/Users/jrylk/AppData/Local/Temp/claude/s/437281553609/scratchpad/s1-c664.png"
+      ]
+    },
+    "S2": {
+      "at": "7bf811af49a2d61b22ada54b343ecc509372e4d9",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE",
+        "Evidence: B1 test: red before, `titled` gave `Differences: [Differences\\: Account note vs\\. reference](...)`; green after: `Differences: [Account note vs\\. reference](/thread/itm_...)`",
+        "Evidence: B2 test: `See <id>` keeps `[Differences\\: X]`; green before too, as a keep-whole case should be",
+        "Evidence: B3 test: red before, green after; a walkthrough's thread.body holds `Differences:` once, counting the escaped `\\:` form"
+      ]
+    },
+    "S3": {
+      "at": "f9f3f3bbbddb5f0953e7fccf91c0bd9fe51a8499",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: approve",
+        "Evidence: B1 test: the QA walkthrough with 8 screens was red before, with no <details class=\"all-steps\">; green after, body first and <ol class=\"steps\"> inside a closed `All 8 steps` fold",
+        "Evidence: B2 test: wizard walkthroughs (no author, and pilot:pilot) have the body first and no fold",
+        "Evidence: B3 test: a report authored by pilot:pilot-qa has its body before the steps and no fold",
+        "Evidence: B4 look: partly done; chrome-devtools unavailable, no screenshot; on a scratch deck (temp PILOT_DECK_DIR, port 4987) curl of the QA thread showed the body, then the table, then the closed fold with its steps; CSS and phone width left to QA"
+      ]
+    },
+    "S4": {
+      "at": "f5f52e85512156120e79b495be083010321638af",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: approve",
+        "Reviewed-by: pilot:security-reviewer: approve",
+        "Evidence: B1 test: `the procedure says overview` failed before (\"the body is named an overview\") and passes after; it checks the procedure's body sentences for overview, six, and checks table…PR, and refuses the old \"what was built, the tip\" body",
+        "Evidence: B2 test: `the procedure says batches` failed before (\"the first batch follows the post straight away\") and passes after; it checks for straight after post, deck_reply, at most three, `reply done`, and each `done`…next batch",
+        "Evidence: B3 read: skills/pilot-concluding/SKILL.md step 8 now reads \"its body an overview of the stages, then at once a reply with the first at most three steps, and the next batch on each `done`\""
+      ]
+    }
+  },
+  "gate1At": "2026-12-12T20:01:31.141Z",
+  "agents": [
+    {
+      "agent": "pilot-implementer",
+      "slice": "S1",
+      "start": "2026-12-12T20:04:50.000Z",
+      "end": "2026-12-12T20:20:30.000Z"
+    },
+    {
+      "agent": "pilot-implementer",
+      "slice": "S2",
+      "start": "2026-12-12T20:04:50.000Z",
+      "end": "2026-12-12T20:11:30.000Z"
+    },
+    {
+      "agent": "pilot-implementer",
+      "slice": "S3",
+      "start": "2026-12-12T20:04:50.000Z",
+      "end": "2026-12-12T20:20:00.000Z"
+    },
+    {
+      "agent": "pilot-implementer",
+      "slice": "S4",
+      "start": "2026-12-12T20:04:50.000Z",
+      "end": "2026-12-12T20:15:30.000Z"
+    }
+  ],
+  "tests": [
+    {
+      "where": "integrate",
+      "branch": "feat/deck-shows-every-ask",
+      "sha": "15c76efd757f4e426b0e6430d8dde471d209df95",
+      "scope": "full suite: selection is 44657 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 19.55,
+      "at": "2026-12-12T20:30:55.514Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/deck-shows-every-ask",
+      "sha": "f0fee40eebb1c6e11c1e6b135a6beec78b16c6d7",
+      "scope": "full suite: selection is 47830 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 16.96,
+      "at": "2026-12-12T20:48:18.641Z"
+    }
+  ]
+}

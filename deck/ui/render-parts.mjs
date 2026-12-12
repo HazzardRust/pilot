@@ -188,13 +188,20 @@ function renderSteps(screens, { shell, dir } = {}) {
   return `<ol class="steps">${items.join('')}</ol>`;
 }
 
+/** QA's walkthrough folds its steps under `All N steps`, closed, so the thread opens on its overview; every other author's list stays open. */
+function renderStepsFold(item) {
+  const steps = renderSteps(item.screens, item);
+  if (item.kind !== KIND_WALKTHROUGH || authorKind(item.author) !== 'qa') return steps;
+  return `<details class="all-steps"><summary>All ${item.screens.length} steps</summary>${steps}</details>`;
+}
+
 /** What a walkthrough is: where it runs from, where to go, who to be, and what to do there. */
 function renderWalkthroughDetail(item) {
   const rows = [
     item.dir === undefined ? '' : renderRow('working directory:', code(item.dir)),
     item.url === undefined ? '' : renderRow('URL', renderUrl(item.url)),
     item.login === undefined ? '' : renderRow('Login', escapeHtml(item.login)),
-    item.screens === undefined ? '' : renderRow('Steps', renderSteps(item.screens, item)),
+    item.screens === undefined ? '' : renderRow('Steps', renderStepsFold(item)),
   ].join('');
   return rows ? `<dl class="detail">${rows}</dl>` : '';
 }
@@ -424,7 +431,7 @@ const KIND_RENDERERS = {
   [KIND_SIGNOFF]: { detail: renderAsked, choices: renderChoices },
   [KIND_GATE1]: { detail: renderGateDetail, choices: renderChoices },
   [KIND_GATE2]: { detail: renderGateDetail, choices: renderChoices },
-  [KIND_WALKTHROUGH]: { detail: renderWalkthroughDetail, choices: renderWalkthroughChoices, detailFirst: true },
+  [KIND_WALKTHROUGH]: { detail: renderWalkthroughDetail, choices: renderWalkthroughChoices },
   // A closing report is a walkthrough's shape with nothing to sign off (spec 6).
   [KIND_REPORT]: { detail: renderWalkthroughDetail, choices: nothing },
   [KIND_AUDIT]: { detail: nothing, choices: renderOwnChoices },

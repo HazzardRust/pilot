@@ -34,6 +34,7 @@ This run delivers:
 | 4 | Rune draws a thread's body and every message with their single newlines kept, as the HTML page does. | Rust test on Rune's thread `draw` | 8-line body → 8 drawn lines, red before; same for an agent message |
 | 5 | A body line `Differences: <id>` reads `Differences:` once where the linked title starts with it. | `view-thread.test.mjs` on `threadView` | `Differences:` count 1 in `body`, red before; a title with no such prefix keeps its full text |
 | 6 | *(added: found)* Rune's walkthrough thread shows its URL, login, working directory and step list. The view sends none of them today (`view/thread.mjs:150-175`). | `view-thread.test.mjs`; Rust test; scratch deck in Rune | 4 fields in the view; URL line and `All N steps` drawn |
+| 7 | *(added: found)* Rune's chat panel draws an agent's message with its single newlines kept, as the thread does (L3). Today `chat.rs:162-164` keeps them only for the user's lines. | Rust test on the chat region | 3-line agent message → 3 drawn lines, red before |
 
 ## 3. Findings
 
@@ -98,6 +99,7 @@ Width 4; longest stem 2
 | S3 | The HTML walkthrough leads with its overview | 3 | `deck/ui/render-parts.mjs` (:158-200, :427), `deck/ui/render-pages.mjs` (:443-481), `deck/ui/deck.css`, `deck/test/walkthrough-render.test.mjs` | – | `pilot:typescript-reviewer` | [S3](slices/S3.md) |
 | S4 | QA writes an overview and sends steps in batches | 1, 2 | `agents/pilot-qa.md`, `skills/pilot-concluding/SKILL.md`, `scripts/test/pilot-agents.test.mjs`, `docs/adr/NNNN-deck-shows-every-ask.md` (new) | – | `pilot:typescript-reviewer`, `pilot:security-reviewer` | [S4](slices/S4.md) |
 | S5 | Rune shows a walkthrough's URL, login and steps | 6 | `deck/view/thread.mjs`, `deck/test/view-thread.test.mjs`, `deck/rune/src/regions/thread.rs`, `deck/rune/tests/deck/thread_walkthrough.rs` (new), `deck/rune/tests/deck/main.rs` | S1 (`thread.rs`, `main.rs`), S2 (`view/thread.mjs`, its test) | `pilot:rust-reviewer`, `pilot:typescript-reviewer` | [S5](slices/S5.md) |
+| S6 | *(added)* Rune's chat panel keeps an agent's typed line breaks | 7 | `deck/rune/src/regions/chat.rs`, `deck/rune/tests/deck/chat.rs` | S1 | `pilot:rust-reviewer` | [S6](slices/S6.md) |
 
 S1 is the walking skeleton: a body posted to a deck, through `threadView`, drawn by Rune with its lines kept.
 
@@ -124,4 +126,5 @@ On the scratch deck (A2), in a browser and in Rune built from `feat/deck-shows-e
 | S3 | planned | – | – | – | – | 3 |
 | S4 | planned | – | – | – | – | 1, 2 |
 | S5 | planned | – | – | – | S1, S2 | 6 |
-| feature | planned | feat/deck-shows-every-ask | – | – | S1-S5 | 1-6 |
+| S6 | planned (added) | – | – | – | S1 | 7 |
+| feature | planned | feat/deck-shows-every-ask | – | – | S1-S6 | 1-7 |
