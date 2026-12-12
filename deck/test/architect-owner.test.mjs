@@ -111,3 +111,27 @@ test("the architect's quiet thread falls back to the pilot", async (t) => {
   assert.match(reply.fallback, /to: "architect"/, 'thread-transfer A1: the note offers the pass back to the architect');
   assert.equal(ownerOf(stored(item.id)), 'pilot');
 });
+
+test('an unheard reply offers the pass back where one is taken; a lesson\'s does not (thread-transfer QA-1)', async (t) => {
+  const base = await deckOnAPort(t);
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'], now: START });
+  forgetAgents();
+  t.after(() => forgetAgents());
+  // Both owners busy elsewhere, neither parked on its thread: each reply is unheard.
+  noteActive({ cwd: ALPHA, kind: 'architect' }, Date.now());
+  noteActive({ cwd: ALPHA, kind: 'teacher' }, Date.now());
+  const merge = mergeThread();
+  const lesson = postItem({ kind: 'lesson', title: 'Lesson: Which?', body: `Teaching ${merge.id}. What do you know?`, options: ['x', 'y'], repo: ALPHA, author: 'pilot:pilot-teacher' });
+  addReply(merge.id, 'Merge none');
+  addReply(lesson.id, 'x');
+
+  const wait = await park(base, { since: currentSeq(), timeout: 120_000, repo: ALPHA });
+  t.mock.timers.tick(PICK_UP);
+  await settleLoop();
+  assert.equal(wait.done(), true, 'at 30 s the pilot is handed both replies');
+  const fallbackOn = async (id) => (await wait.reply).replies.find((reply) => reply.itemId === id).fallback;
+  assert.match(await fallbackOn(merge.id), /^unheard by architect/);
+  assert.match(await fallbackOn(merge.id), /to: "architect"/);
+  assert.match(await fallbackOn(lesson.id), /^unheard by teacher/);
+  assert.doesNotMatch(await fallbackOn(lesson.id), /to: "teacher"/);
+});

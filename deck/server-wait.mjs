@@ -751,8 +751,11 @@ function waitForReplies({ since, timeoutMs, signal, heard, take, untaken = false
 const fellBackNote = ({ kind, owner }) =>
   `This was ${owner}'s thread, and ${owner} did not pick this reply up in time, so the deck has ` +
   (passesTo(owner, kind)
-    ? `handed the thread to you: answer it, or pass it back to your ${owner} agent with deck_reply and to: "${owner}".`
+    ? `handed the thread to you: answer it, or ${passBack(owner)}`
     : `handed the thread to you: answer it; a thread cannot be passed back to ${owner}.`);
+const passBack = (owner) => `pass it back to your ${owner} agent with deck_reply and to: "${owner}".`;
+/** An unheard reply's note: its owner, and the pass back where `passesTo` takes it (thread-transfer QA-1). */
+const unheardNote = ({ kind, owner }) => `unheard by ${owner}` + (passesTo(owner, kind) ? `: answer it, or ${passBack(owner)}` : '');
 
 /**
  * The pilot's half of a thread falling back (spec 5, L6, L7, A7): the replies in `repo`
@@ -783,7 +786,7 @@ function fallbackFor(repo) {
     if (taken.size) queueMicrotask(() => announceChange('fallback'));
     return due.overdue
       .filter((reply) => taken.has(reply.itemId))
-      .map((reply) => ({ ...reply, fallback: unheard.has(reply.seq) ? `unheard by ${reply.owner}` : fellBackNote(reply) }));
+      .map((reply) => ({ ...reply, fallback: unheard.has(reply.seq) ? unheardNote(reply) : fellBackNote(reply) }));
   };
   return { claim, next: () => nextAt };
 }
