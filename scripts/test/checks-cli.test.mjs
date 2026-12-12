@@ -18,7 +18,10 @@ const ANSWERS = {
   // The three gate legs as PR #121's run names them, with the Linux one settled first.
   linuxGreen: [check('gate (ubuntu-latest)', 'pass'), check('gate (macos-latest)', 'pending'), check('gate (windows-latest)', 'pending')],
   linuxRed: [check('gate (ubuntu-latest)', 'fail'), check('gate (macos-latest)', 'pending'), check('gate (windows-latest)', 'pending')],
-  runeOnly: [check('rune-deck', 'pass')],
+  macosOnly: [check('gate (macos-latest)', 'pending'), check('rune-deck', 'pass')],
+  // A self-hosted repository's own job names, with no `gate` job at all (gate-tooling spec 8).
+  selfRed: [check('unit', 'fail'), check('e2e', 'pass')],
+  selfGreen: [check('unit', 'pass'), check('e2e', 'pass')],
   // A sha whose gate job was skipped whole (gate.yml's `if`): the host maps `skipped` to pass, as it did for 057f8a8.
   gateSkipped: [check('gate', 'pass'), check('rune-deck', 'pass')],
   gateSkippedLegRed: [check('gate', 'pass'), check('gate (ubuntu-latest)', 'fail')],
@@ -183,10 +186,17 @@ test("the leg's failure ends the wait at once", async (t) => {
 });
 
 test('a leg not yet registered waits, then ends none at its bound', async (t) => {
-  const host = fakeHost('runeOnly');
+  const host = fakeHost('macosOnly');
   const run = await runChecks(t, ['--wait', '1', '--leg', 'ubuntu-latest'], host);
   assert.deepEqual([run.code, run.out], [5, 'checks none at 5fef2ab on ubuntu-latest\n']);
   assert.deepEqual([host.asked.length, run.slept], [2, [30_000]], 'polled to the bound');
+});
+
+test('the CLI exits on the verdict, not none', async (t) => {
+  const red = await runChecks(t, ['--wait', '--leg', 'ubuntu-latest'], fakeHost('selfRed'));
+  assert.deepEqual([red.code, red.out, red.slept], [1, 'checks red at 5fef2ab: unit\n', []]);
+  const green = await runChecks(t, ['--wait', '--leg', 'ubuntu-latest'], fakeHost('selfGreen'));
+  assert.deepEqual([green.code, green.out, green.slept], [0, 'checks green at 5fef2ab\n', []]);
 });
 
 test('a skipped gate is the leg\'s answer', async (t) => {

@@ -16,6 +16,8 @@ const CI_FILE = /^(?:\.github\/workflows\/[^/]+\.ya?ml|\.gitlab-ci\.yml)$/;
 const LINE = /^checks (green|red|pending|none|unread) at ([0-9a-f]{7})(?:: (\S.*))?$/;
 /** A **leg**: the `<os>` of one `gate (<os>)` job, as GitHub's runner labels spell it (`ubuntu-latest`). */
 export const LEG = /^[a-z0-9][a-z0-9.-]{0,39}$/;
+/** A gate job's check: the bare `gate` of a gate skipped whole, or one leg's `gate (<os>)`. */
+const GATE_JOB = /^gate(?: \(.*\))?$/;
 
 /** `sha`, or a throw when it is not a full commit sha, before any host or git call (spec 10). */
 function fullSha(sha) {
@@ -29,11 +31,13 @@ const firstLine = (err) => String(err?.stderr?.trim() || (err?.message ?? err)).
 /**
  * The **Verdict** on `sha` (L3): red if any check failed, else pending if any is, else green; none at zero. With a
  * `leg`, only the check named `gate (<leg>)` counts (or, with none, the bare `gate` of a gate skipped whole) and the
- * verdict carries the leg, so its line marks itself. The leg is matched here, after the read: it never reaches the host.
+ * verdict carries the leg, so its line marks itself; where checks ran but no gate job of any leg did, the whole verdict
+ * answers without the leg. The leg is matched here, after the read: it never reaches the host.
  */
-export function checksAt({ host, sha, leg }) {
+export function checksAt({ host, sha, leg: asked }) {
   fullSha(sha);
-  if (leg !== undefined && (typeof leg !== 'string' || !LEG.test(leg))) throw new TypeError(`checks: ${JSON.stringify(leg)} is not a leg`);
+  if (asked !== undefined && (typeof asked !== 'string' || !LEG.test(asked))) throw new TypeError(`checks: ${JSON.stringify(asked)} is not a leg`);
+  let leg = asked;
   const verdict = (state, failed = [], pending = [], why = undefined) => ({
     state, sha, failed, pending, ...(why === undefined ? {} : { why }), ...(leg === undefined ? {} : { leg }),
   });
@@ -47,7 +51,10 @@ export function checksAt({ host, sha, leg }) {
   } catch (err) {
     return verdict('unread', [], [], firstLine(err));
   }
-  if (leg !== undefined) {
+  if (leg !== undefined && checks.length > 0 && !checks.some((check) => GATE_JOB.test(check.name))) {
+    // No gate job of any leg (gate-tooling L6, A4): a self-hosted repository's own jobs; the whole verdict answers, plain.
+    leg = undefined;
+  } else if (leg !== undefined) {
     const legChecks = checks.filter((check) => check.name === `gate (${leg})`);
     // No such leg, but the whole `gate` job ran as one check (skipped by gate.yml's `if`): that check is the answer.
     checks = legChecks.length > 0 ? legChecks : checks.filter((check) => check.name === 'gate');
