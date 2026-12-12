@@ -120,6 +120,11 @@ export function proveAtTip({ cwd, git, claim, said, install, host, sliceSha, run
   if (!said.failed?.includes(claim.check)) return no(`${claim.check} is not a failed check at ${tip7}`);
   if (!FULL_SHA.test(said.sha)) return no(`${said.sha} is not a full sha`);
   if (claim.proof === 'ci') return ciProof({ git, claim, tip: said.sha, host, sliceSha, trailers, no });
+  if (claim.proof === 'suite') {
+    // The suite's own command is the experiment: a slice changing it needs a review naming it, before any process (S3-a1).
+    const edited = unreviewed({ git, tip: said.sha, sliceSha, trailers, edits: (file) => file === 'package.json' });
+    if (edited) return no(edited);
+  }
   const { argv, configured } = claim.proof === 'suite' ? {} : proofCommand(cwd);
   if (claim.proof !== 'suite') {
     const out = outOfBounds(claim.file, configured);
@@ -144,9 +149,6 @@ export function proveAtTip({ cwd, git, claim, said, install, host, sliceSha, run
     }
   }
   if (claim.proof === 'suite') {
-    // The suite's own command is the experiment: a slice changing it needs a review naming it (S3-a1).
-    const edited = unreviewed({ git, tip: said.sha, sliceSha, trailers, edits: (file) => file === 'package.json' });
-    if (edited) return no(edited);
     const status = runSuite(cwd);
     if (typeof status !== 'number') return no(`the suite did not finish at ${tip7}`);
     if (status === 0) return no(`suite passes at ${tip7}`);
