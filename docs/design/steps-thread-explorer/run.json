@@ -5,6 +5,14 @@
   "branch": "feat/steps-thread-explorer",
   "base": "hazzardrust-pilot",
   "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-steps-thread-explorer",
+  "qa": {
+    "branch": "qa/steps-thread-explorer",
+    "worktree": "C:\\Users\\jrylk\\Projects\\pilot-qa-steps-thread-explorer",
+    "url": "http://127.0.0.1:52242",
+    "dir": "C:\\Users\\jrylk\\AppData\\Local\\Temp\\pilot-scratch-Op8cg8",
+    "pid": 24564,
+    "command": "pilot deck --scratch --seed-run docs/design/steps-thread-explorer/run.json --seed-store C:/Users/jrylk/AppData/Local/Temp/claude/s/540230004595/scratchpad/export/store.pilotstore"
+  },
   "artefact": "docs/design/steps-thread-explorer/architecture.md",
   "slices": [
     {
@@ -15,7 +23,7 @@
     },
     {
       "slice": "S2",
-      "state": "pushed 26c9974; integrating onto feat a18f842",
+      "state": "integrated b9d3818",
       "after": [
         "S1"
       ],
@@ -39,18 +47,27 @@
       ],
       "branch": "slice/steps-thread-explorer-s4",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-steps-thread-explorer-s4"
+    },
+    {
+      "slice": "S5",
+      "state": "pushed 447c53f",
+      "after": [
+        "S4"
+      ],
+      "branch": "slice/steps-thread-explorer-s5",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-steps-thread-explorer-s5"
     }
   ],
   "findings": [
     {
-      "source": "security",
+      "source": "reviewer",
       "decision": "kept",
-      "what": "S2-SEC1 deck_reply reach: built in added S4 f901a10 (pass confined to steps threads and the pilot); residual reply-only reach on pilot threads kept for A5",
-      "fixed": "f901a10"
+      "what": "CI2 defect — checks red at ea2fb33: gate (ubuntu-latest): deck/test/steps-pass.test.mjs:90 'an answered reply is not carried' — the explorer's answer lands in the same ms as the delivery and answeredBy (items-answer.mjs, strict >) reads it unanswered; a test timing race, sent to QA with a Fixes: row",
+      "fixed": "f9ab368"
     }
   ],
-  "next": "S4 integrated at a18f842; integrating S2 26c9974 (last slice), then full checks, fundamentalist + QA.",
-  "updatedAt": "2026-12-08T14:58:28.971Z",
+  "next": "S5 pushed 447c53f (ts+sec approve); integrating, then CI all legs, fundamentalist + fresh QA.",
+  "updatedAt": "2026-12-12T14:45:14.406Z",
   "friction": [
     {
       "agent": "problem-analyst",
@@ -133,6 +150,48 @@
       "what": "c23893d shipped with glossary.test red (126 terms, pin 125); S2's slice-scoped gate missed glossary.test.mjs on a GLOSSARY.md change and integrate caught it",
       "evidence": "integrate log 20261208T142735960Z-slice-steps-thread-explorer-s2.log; fix 26c9974",
       "size": 20
+    },
+    {
+      "agent": "pilot:pilot-fundamentalist",
+      "what": "diff coverage and diff mutation could not run: selection 64425 chars over pilot evidence's 24000-char argv limit, so no mutation evidence for the summons logic; knip without config scans the whole repo (1238 lines)",
+      "evidence": "evidence runner output on b9d38189",
+      "size": 1
+    },
+    {
+      "agent": "pilot:pilot-qa",
+      "what": "QA hit its first context notice (225k) before the walkthrough: four fix rounds plus live probes on headless Edge without chrome-devtools MCP; a fresh QA resumes from its handoff",
+      "evidence": "QA handoff at f9ab368a: specs 1,2,3,5,6,7 pass live, 4 waits on S5, test gate never completed",
+      "size": 1
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "`pilot deck --help` starts or opens the deck (launched a Rune window) instead of printing help; importing deck/testUtils.mjs from a script silently repoints HOME and deletes PILOT_DECK_DIR",
+      "evidence": "S5 pause report 06f978c",
+      "size": 1
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "`pilot deck --help` runs the deck instead of printing help; it deleted the cached Rune exe (sha mismatch) and opened the user's deck page",
+      "evidence": "S5 report: 'pilot-deck-win32-x64.exe changed on disk ... deleted'",
+      "size": 2
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "the retired-verb lint catches ordinary English ('a pilot run') in comments and test messages",
+      "evidence": "no-pilot-run.test.mjs: 3 hits in S5 diff",
+      "size": 1
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "the summoned child runs the installed plugin, so no slice can show its hook or client change live before a release",
+      "evidence": "grep PILOT_DECK_NO_RUN in 0.9.19 cache: none",
+      "size": 2
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "throwaway worktree name pilot-s5-red collided with an older run's; a chained checkout wrote into it",
+      "evidence": "S5 report incident 1; restored to its HEAD 01cd9dfa, clean",
+      "size": 1
     }
   ],
   "trailers": {
@@ -186,7 +245,23 @@
         "Evidence: B2 test: red before, green after: to:'qa' pass on the explorer's own steps thread throws, thread unchanged, ownerOf still explorer",
         "Evidence: B3 test: guard green before and after: explorer answer stored, pass to pilot sets owner pilot, carries [held seq] without the answered one"
       ]
+    },
+    "S5": {
+      "at": "447c53ff90550c077f698b4379bdaa02208cac03",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: approve",
+        "Reviewed-by: pilot:security-reviewer: approve",
+        "Evidence: B1 test: explorer session (agent_type pilot:pilot-explorer) gets nothing after the reply; the pilot's next call still carries it; red before (explorer got the SYSTEM NOTICE), green after",
+        "Evidence: B2 test: agent_type pilot:pilot still takes its reply; green before (control) and after",
+        "Evidence: B3 test: ensureOnTheDeck under PILOT_DECK_NO_RUN gives true and listRuns() is empty; red before (listRuns 1), green after",
+        "Evidence: B4 test: explorerEnv holds PILOT_DECK_NO_RUN:'1' and sessionEnv drops it; red before (both asserts), green after",
+        "Evidence: B5 run (worktree code): scratch deck 52689; deck/client.mjs spawned with explorerEnv (pid 21704) and plain env (pid 4148); /api/runs holds only 4148; a real claude -p child runs the installed 0.9.19 plugin, so the end-to-end B5 is QA's after a reinstall from the feature"
+      ]
     }
+  },
+  "principles": {
+    "ran": true,
+    "at": "b9d38189401f58059f5893ffb20944cb4fe02c0e"
   },
   "gate1At": "2026-12-08T09:09:12.042Z",
   "agents": [
@@ -219,6 +294,28 @@
       "slice": "S2",
       "start": "2026-12-08T14:45:00.000Z",
       "end": "2026-12-08T15:05:00.000Z"
+    },
+    {
+      "agent": "pilot-fundamentalist",
+      "start": "2026-12-08T16:05:00.000Z",
+      "end": "2026-12-08T16:40:00.000Z"
+    },
+    {
+      "agent": "pilot-qa",
+      "start": "2026-12-08T16:05:00.000Z",
+      "end": "2026-12-08T16:50:00.000Z"
+    },
+    {
+      "agent": "pilot-implementer",
+      "slice": "S5",
+      "start": "2026-12-08T15:45:00.000Z",
+      "end": "2026-12-08T16:30:00.000Z"
+    },
+    {
+      "agent": "pilot-implementer",
+      "slice": "S5",
+      "start": "2026-12-12T14:33:00.000Z",
+      "end": "2026-12-12T14:44:00.000Z"
     }
   ],
   "tests": [
@@ -311,6 +408,42 @@
       "exit": 0,
       "minutes": 13.6,
       "at": "2026-12-08T14:58:04.124Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/steps-thread-explorer",
+      "sha": "a18f8424502d5b027bdabf4ddf450b84bd5c48e3",
+      "scope": "full suite: selection is 45003 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 20.21,
+      "at": "2026-12-08T15:18:53.560Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/steps-thread-explorer-s5",
+      "sha": "e19c577f18e9e75db8e0e93ce661d0584be23559",
+      "scope": "selected 57 of 796 test files since d88d21f; deferred: selection is 45453 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 1.29,
+      "at": "2026-12-12T14:39:53.835Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/steps-thread-explorer-s5",
+      "sha": "e19c577f18e9e75db8e0e93ce661d0584be23559",
+      "scope": "selected 57 of 796 test files since d88d21f; deferred: selection is 45453 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 1.32,
+      "at": "2026-12-12T14:41:41.275Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/steps-thread-explorer-s5",
+      "sha": "83e0f1c615bab836f09c2548046a82c8622fce8a",
+      "scope": "selected 57 of 796 test files since d88d21f; deferred: selection is 45453 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 1.26,
+      "at": "2026-12-12T14:44:25.330Z"
     }
   ]
 }
