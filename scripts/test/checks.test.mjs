@@ -142,6 +142,17 @@ test("another leg's failure does not count: with a leg only its gate job is read
   }
 });
 
+test('a missing leg reads the whole commit', () => {
+  // gate-tooling spec 8 (L6, A4): a self-hosted repository names its jobs its own way, with no `gate` job at all.
+  const run = (name, conclusion) => ({ name, status: 'completed', conclusion });
+  const red = checksAt({ host: answering([run('unit', 'failure'), run('e2e', 'success')]), sha: SHA, leg: 'ubuntu-latest' });
+  assert.deepEqual(red, { state: 'red', sha: SHA, failed: ['unit'], pending: [] });
+  assert.equal(checkLine(red), 'checks red at 5fef2ab: unit');
+  const green = checksAt({ host: answering([run('unit', 'success'), run('e2e', 'success')]), sha: SHA, leg: 'ubuntu-latest' });
+  assert.deepEqual(green, { state: 'green', sha: SHA, failed: [], pending: [] });
+  assert.deepEqual(checksAt({ host: answering([]), sha: SHA, leg: 'ubuntu-latest' }), { state: 'none', sha: SHA, failed: [], pending: [], leg: 'ubuntu-latest' }, 'nothing registered is still the leg\'s none');
+});
+
 test('a leg line is not a Check line', () => {
   for (const state of ['green', 'red']) {
     const line = checkLine({ state, sha: SHA, failed: [UBUNTU], pending: [], leg: 'ubuntu-latest' });
