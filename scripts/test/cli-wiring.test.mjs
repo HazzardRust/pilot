@@ -110,6 +110,12 @@ test('pilot --help lists the budget usage line, and no --sub anywhere (yellow-ag
   assert.doesNotMatch(out, /--sub\b/);
 });
 
+test('pilot --help lists every kind pilot wait takes as --as (thread-transfer S3-s1)', async (t) => {
+  const { OWNER_KINDS } = await import('../../deck/items.mjs');
+  const { out } = await pilot(scratch(t), '--help');
+  assert.match(out, new RegExp(`^ {2}pilot wait \\[--as ${OWNER_KINDS.join('\\|')}\\] `, 'm'));
+});
+
 test('pilot --help lists prune --run <slug> (clean-landing K12)', async (t) => {
   const { out } = await pilot(scratch(t), '--help');
   assert.match(out, /^ {2}pilot worktrees \[prune\] \[--repo <dir>\] \[--base <ref>\] \[--dry-run\] \[--run <slug>\]$/m);
