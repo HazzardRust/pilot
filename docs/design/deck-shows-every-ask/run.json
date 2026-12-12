@@ -27,7 +27,7 @@
     },
     {
       "slice": "S4",
-      "state": "pushed f5f52e8; conflicts with base c11e68a4 in scripts/test/qa-preview.test.mjs",
+      "state": "pushed 00047b3",
       "branch": "feat/deck-shows-every-ask-s4",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-deck-shows-every-ask-s4"
     },
@@ -47,8 +47,8 @@
       ]
     }
   ],
-  "next": "taking base c11e68a4 into feat; S4 merge conflicts on qa-preview.test.mjs, its implementer resolves; then integrate S1, spawn S5 and S6",
-  "updatedAt": "2026-12-12T20:51:14.228Z",
+  "next": "integrating S1, then S4 at 00047b3; then spawn S5 and S6",
+  "updatedAt": "2026-12-12T21:05:12.194Z",
   "friction": [
     {
       "agent": "pilot",
@@ -131,7 +131,7 @@
       ]
     },
     "S4": {
-      "at": "f5f52e85512156120e79b495be083010321638af",
+      "at": "00047b301ec267c3adf184200b20f9b05584ee31",
       "lines": [
         "Reviewed-by: pilot:typescript-reviewer: approve",
         "Reviewed-by: pilot:security-reviewer: approve",
@@ -166,6 +166,12 @@
       "slice": "S4",
       "start": "2026-12-12T20:04:50.000Z",
       "end": "2026-12-12T20:15:30.000Z"
+    },
+    {
+      "agent": "pilot-implementer",
+      "slice": "S4",
+      "start": "2026-12-12T21:00:00.000Z",
+      "end": "2026-12-12T21:10:00.000Z"
     }
   ],
   "tests": [
@@ -186,6 +192,15 @@
       "exit": 0,
       "minutes": 16.96,
       "at": "2026-12-12T20:48:18.641Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/deck-shows-every-ask",
+      "sha": "776a13e8226bae75fa403bd10bb04918e0a08fee",
+      "scope": "full suite: selection is 61102 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 12.93,
+      "at": "2026-12-12T21:04:14.011Z"
     }
   ]
 }
