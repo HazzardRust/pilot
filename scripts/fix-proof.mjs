@@ -73,7 +73,8 @@ function outOfBounds(file, configured) {
   if (/[\0\r\n\\]/.test(file) || path.posix.isAbsolute(file) || /^[A-Za-z]:/.test(file)) return `${file} is not a posix-relative path`;
   if (file.split('/').includes('..')) return `${file} has a .. segment`;
   if (path.posix.normalize(file) !== file) return `${file} is not normalised`;
-  if (file.startsWith('-')) return `${file} starts with -`;
+  // A runner may read a leading `-` as an option, `@` as a response file, `+` as a directive.
+  if (/^[-@+]/.test(file)) return `${file} starts with ${file[0]}`;
   // `node --test` expands a glob operand and git reads `:` as pathspec magic: one literal file only.
   if (/[*?[\]{}()!]/.test(file) || file.startsWith(':')) return `${file} is not a plain file name`;
   if (!SAFE_PATH.test(file)) return `${file} holds a character outside [A-Za-z0-9._/@+-]`;

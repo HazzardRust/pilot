@@ -53,6 +53,11 @@ const configure = (work, command) => git(work, 'config', '--local', 'pilot.fixpr
 test('a configured runner proves a fix node --test cannot', (t) => {
   const { origin, work, tip } = scratchRepos(t);
   const tip7 = tip.slice(0, 7);
+  // A runner named only through an include is not the repository's own config: unset still.
+  const included = path.join(path.dirname(work), 'included.gitconfig');
+  fs.writeFileSync(included, '[pilot]\n\tfixproof = node runner.mjs {file}\n');
+  git(work, 'config', '--local', 'include.path', included);
+  assert.equal(git(work, 'config', '--get', 'pilot.fixproof'), 'node runner.mjs {file}', 'the include is read by a plain git config');
 
   const unset = fix(work, 'test/a.test.mjs');
   assert.equal(unset.line, `NOT integrated slice/fix: Fixes: test/a.test.mjs passes at ${tip7}; nothing merged or pushed`);
@@ -86,6 +91,8 @@ test('a path outside the safe charset is refused before any process', (t) => {
     const result = fix(work, file);
     assert.equal(result.line, `NOT integrated slice/fix: Fixes: ${file} holds a character outside [A-Za-z0-9._/@+-]; nothing merged or pushed`);
   }
+  // In the charset, but a runner may read a leading @ as a response file.
+  assert.equal(fix(work, '@a.test.mjs').line, 'NOT integrated slice/fix: Fixes: @a.test.mjs starts with @; nothing merged or pushed');
   assert.equal(fs.existsSync(path.join(work, 'ran.txt')), false, 'the runner never ran');
   assert.equal(git(origin, 'rev-parse', 'feat/x'), tip, 'nothing pushed');
 });

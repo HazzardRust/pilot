@@ -25,7 +25,7 @@ ADR 0244 proved a fix only by one test file under a hard-coded `node --test`. A 
 - **L7** ADR 0201 L11 stands: each form is an experiment or a host read; the review stand-in is the one agent-asserted step, only where no experiment exists (amends ADR 0244 L5).
 - **L8** Questions were posted only where the paths forked; the rest stand assumed.
 - **L9** `Fixes: <check>: suite` is in: the repository's full test command red at the tip, green on the merge.
-- **L10** The Proof command is `git config --local --no-includes pilot.fixproof "<cmd> [{file}]"`, split at whitespace with no quoting, spawned by argv with no shell, the Proof test standing for a `{file}` element or appended; unset, `node --test --`. The path is also bound to `[A-Za-z0-9._/@+-]`. A command that does not start (a Windows `.cmd` shim) is refused naming that.
+- **L10** The Proof command is `git config --local --no-includes pilot.fixproof "<cmd> [{file}]"`, split at whitespace with no quoting, spawned by argv with no shell, the Proof test standing for a `{file}` element or appended; unset, `node --test --`. The path is also bound to `[A-Za-z0-9._/@+-]`, configured or not, and may not start with `-`, `@` or `+`. The config is trusted operator state, the same principal as `pilot.test` and `npm test`. A command that does not start (a Windows `.cmd` shim) is refused naming that.
 - **L11** CI reaches a slice tip by the implementer's `gh workflow run <workflow> --ref <slice>`; integrate only reads.
 - **L12** #244's Stop-hook successor loop is its own ticket.
 - **L13** QA runs scratch fixture repositories, the feature PR's CI run and the f798732 replay.
