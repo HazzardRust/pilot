@@ -3,6 +3,7 @@
  * 6; red-lands-on-pilot spec 1, 3, 4; L2, L7). Run in the `feat/<slug>` worktree:
  *
  *   refuse unless HEAD is a feat/ branch; fast-forward to origin/feat/<slug> (`catchUp`);
+ *   merge origin's default branch into pilot first when pilot lacks it (`mainStep`, through `sync`);
  *   push feat/<slug> to origin, never
  *   forced; move its own PR onto pilot (`retargetOwn`); merge its tip into pilot with `mergeIntoPilot` (a temporary worktree at the run
  *   remote's pilot, `Merge feat/<slug> into pilot`, the tests, a push never forced, or the
@@ -33,7 +34,7 @@ import { afterGreen } from './land-adr.mjs';
 import { releasePr } from './release.mjs';
 import { runRef, runRemote } from './remotes.mjs';
 import { runOwns } from './run-names.mjs';
-import { isWorktreeOf, mergeIntoPilot, removeWorktree, resume } from './sync.mjs';
+import { isWorktreeOf, mergeIntoPilot, removeWorktree, resume, sync } from './sync.mjs';
 import { holderFrom, prune, runRecord, WORKTREE_LIST } from './worktrees.mjs';
 
 const fail = (message, exitCode = 1) => Object.assign(new Error(`NOT landed: ${message}`), { exitCode });
@@ -69,8 +70,9 @@ const reason = (err) =>
  * `(args) => string` run in `cwd`, `host` the **Host** (`hostFor(cwd)` by default, null at `none`,
  * where nothing is commented or retargeted), `test` the
  * shell command, the repository's own by default. Answers `{ head, sha, retried, already, adr, host,
- * commentFailed?, stillOpen?, retargeted, main, pushSkipped?, featMoved?, deleted, kept, deleteFailed?, cleared }`, whatever the
+ * commentFailed?, stillOpen?, retargeted, main, pushSkipped?, featMoved?, deleted, kept, deleteFailed?, cleared, synced }`, whatever the
  * record base (landed-pr-closed spec 1). `sha` is pilot's tip after, `already` that the feature was on it,
+ * `synced` the main step's line when it merged main into pilot first (`mainStep`), '' when main was already in,
  * `retargeted` `retargetOwn`'s lines, made before pilot is pushed, then `retarget`'s (none off origin), a chained feature refused first by `chainGuard`,
  * `adr` the `{ from, to }` the landing allocated or null, `featMoved` that the number went onto a main-cut feature on origin,
  * `commentFailed` why `landed on pilot at <sha>` is not on the feature's PR, `stillOpen` the PR numbers
@@ -115,13 +117,15 @@ export function land({ cwd = process.cwd(), git: run = (args) => gitAt(cwd, ...a
   const { moved } = catchUp({ cwd, git, head });
   // Said above the landing's line, red or green: the worktree moved either way.
   const caughtUp = moved > 0 ? `caught up ${moved} commits from origin/${head}\n` : '';
+  // The main step's line, set once main is merged and pushed: a later failure still says it (land-pulls-main spec 5).
+  const step = { synced: '' };
   try {
-    const landed = landCaughtUp({ cwd, git, host, test, head, name, wait, sleep });
+    const landed = landCaughtUp({ cwd, git, host, test, head, name, wait, sleep, step });
     const branches = deleteRunBranches({ git, host, head });
     const cleared = clear({ cwd, git, head, name, holder, remove });
     return { ...landed, ...branches, host, name, caughtUp, cleared: [...cleared, ...collect(gc)] };
   } catch (err) {
-    throw Object.assign(err, { caughtUp });
+    throw Object.assign(err, { caughtUp: `${caughtUp}${step.synced ? `${step.synced}\n` : ''}` });
   }
 }
 
@@ -244,8 +248,8 @@ function collect(gc) {
   }
 }
 
-/** The landing once the worktree is caught up: push the feature, merge it into pilot. */
-function landCaughtUp({ cwd, git, host, test, head, name, wait, sleep }) {
+/** The landing once the worktree is caught up: push the feature, merge it into pilot. `step.synced` takes the main step's line once main is pushed. */
+function landCaughtUp({ cwd, git, host, test, head, name, wait, sleep, step }) {
   let runs;
   try {
     runs = runRemote(git);
@@ -266,6 +270,9 @@ function landCaughtUp({ cwd, git, host, test, head, name, wait, sleep }) {
   } catch (err) {
     proof = { tree: null, line: `no ci proof: ${firstLine(err)}` };
   }
+  // Main into pilot before anything of the feature is pushed, so a refusal here pushes nothing of it (A3).
+  const synced = mainStep({ cwd, git, test, name, runs });
+  step.synced = synced;
   // A record base of the pilot branch, or the legacy pilot it moved from (L8), is a legacy run, and so is a record with no base, or no record: it keeps the release PR (audit-f14 A3).
   const recorded = recordBase(cwd, head);
   const legacy = recorded === undefined || isPilotBase(recorded, name);
@@ -304,7 +311,7 @@ function landCaughtUp({ cwd, git, host, test, head, name, wait, sleep }) {
     // The merge's worktree, and `afterGreen`'s number on feat, wrote outside the view (L3).
     git.forget();
     // `featMoved`: `afterGreen` pushed the number onto a main-cut feature, so the local feat is behind origin's.
-    const landed = { head, sha: merge.sha, retried, already: !merge.merged, adr: merge.adr ?? null, proof: proof.line, ...(pushSkipped && { pushSkipped }), ...(!legacy && merge.adr && { featMoved: true }) };
+    const landed = { head, sha: merge.sha, synced, retried, already: !merge.merged, adr: merge.adr ?? null, proof: proof.line, ...(pushSkipped && { pushSkipped }), ...(!legacy && merge.adr && { featMoved: true }) };
     // A feature already on pilot comments on nothing (spec 2), nor does one with no host (other-host
     // A1). Landed already: neither a refused comment nor an unreadable PR list reads as a failed landing.
     if (host !== null) {
@@ -322,6 +329,27 @@ function landCaughtUp({ cwd, git, host, test, head, name, wait, sleep }) {
     // Only now, pilot pushed, and on an already-landed feature too: main gets pilot through one PR (A1).
     return { ...landed, retargeted, main: releasePr({ git, host, name, already: !merge.merged }) };
   }
+}
+
+/**
+ * The main step (land-pulls-main A1-A5): merges origin's default branch into the pilot branch `name` through
+ * `sync`, on the view `catchUp` fetched (origin; the run remote `runs` is fetched here when it is another),
+ * before anything of the feature is pushed. Answers sync's `synced` line when it merged, '' when main was already
+ * in. Throws sync's refusal as `NOT landed:`, its exit code kept; a rejected push (pilot moved) asks for the
+ * landing again (A4).
+ */
+function mainStep({ cwd, git, test, name, runs }) {
+  let step;
+  try {
+    // `catchUp` fetched origin only: a run remote of its own is fetched once here, so sync reads its pilot fresh.
+    if (runs !== null && runs !== 'origin') git(['fetch', '-q', '--prune', runs]);
+    step = sync({ cwd, git, test, fetched: true });
+  } catch (err) {
+    if (err.pushRejected) throw fail(`${name} moved during the main step; run pilot land again`);
+    const said = err.message.startsWith('NOT synced: ') ? err.message.slice('NOT synced: '.length) : `${firstLine(err)}; nothing pushed`;
+    throw Object.assign(new Error(`NOT landed: ${said}`, { cause: err }), { exitCode: err.exitCode ?? 1 });
+  }
+  return step.merged ? step.line : '';
 }
 
 /**
@@ -529,7 +557,7 @@ export function main(argv, inject = {}) {
   const table = inject.read && once(inject.read);
   const shared = table ? { holder: holderFrom(table), gc: inject.gc && (() => inject.gc(table)) } : {};
   try {
-    const { head, sha, retried, already, adr, featMoved, host, name, main: mainPr, pushSkipped, commentFailed, stillOpen = [], retargeted = [], deleted, kept, deleteFailed, caughtUp, cleared, proof } = land({ ...inject, ...shared });
+    const { head, sha, retried, already, adr, featMoved, host, name, main: mainPr, pushSkipped, commentFailed, stillOpen = [], retargeted = [], deleted, kept, deleteFailed, caughtUp, synced, cleared, proof } = land({ ...inject, ...shared });
     const said = already ? `${head} already on ${name}` : `landed ${head} on ${name}`;
     // Above the main line: what the test run trusted (cheap-suite spec 5), the comment that failed, then the number the landing allocated (S8).
     const above = `${proof}\n${commentFailed === undefined ? '' : `pr comment failed: ${commentFailed}\n`}${stillOpen.map((number) => `feature PR #${number} still reads open\n`).join('')}${adr ? `ADR ${adr.from} is ${adr.to}\n` : ''}${featMoved ? `${head} moved on origin: git pull --ff-only before a fix\n` : ''}`;
@@ -543,7 +571,7 @@ export function main(argv, inject = {}) {
       ...(pushSkipped === undefined ? [] : [pushSkipped]),
       ...retargeted,
     ];
-    process.stdout.write(`${caughtUp}${[...branches, ...cleared].map((line) => `${line}\n`).join('')}${said} at ${sha.slice(0, 7)}${retried ? ` (${name} moved; merged again once)` : ''}\n${above}${labelLine(mainPr)}${mainLine({ ...mainPr, host })}\n`);
+    process.stdout.write(`${caughtUp}${synced ? `${synced}\n` : ''}${[...branches, ...cleared].map((line) => `${line}\n`).join('')}${said} at ${sha.slice(0, 7)}${retried ? ` (${name} moved; merged again once)` : ''}\n${above}${labelLine(mainPr)}${mainLine({ ...mainPr, host })}\n`);
     return 0;
   } catch (err) {
     process.stdout.write(`${err.caughtUp ?? ''}${err.message}\n`);
