@@ -80,11 +80,15 @@ Deletion test: deleting `fix-proof.mjs` puts every proof form back into integrat
 ## 6. Assumed decisions
 
 - **A1**: the Proof command comes only from `pilot.fixproof`; no derivation from `package.json` or `pilot.test`. Trades one config line per vitest repo; rejected derivation, since `npm test -- <f>` here is `gate.mjs <f>` and would silently change every repository's proof.
+  Verdict: stands — the ticket's line 1 offers a configured command or a derived one; no queued ticket or recorded preference asks for derivation, and a silent change to every repo's proof is the larger risk
 - **A2**: `*.spec.*` widens only with `pilot.fixproof` set (the repo has named its runner). Rejected: a second glob key.
+  Verdict: stands — TEST_GLOB is shared with gate.mjs, whose ceilings land-pulls-main is re-pinning; widening only under pilot.fixproof leaves that run untouched
 - **A3**: the review stand-in is a `Reviewed-by:` whose verdict names the file and does not start `block`. A bare Reviewed-by is on every slice, so it would prove nothing. Rejected: requiring the edited test also red at the tip, which refuses a fix whose test was the bug.
+  Verdict: stands — the user chose the stricter path on the same trust line (No shell, itm_ef00363209e9); a named-file review also covers a ci fix that edits its own check
 - **A4**: line 8 is read as "answer with the whole verdict", not "make the skills name another leg".
 
 Security frontier: `pilot.fixproof` is set by whoever writes `.git/config`, the same principal as `pilot.test` and `npm test` today, read `--local --no-includes`. The new untrusted input is the path in an agent's trailer: bounded as today (posix-relative, no `..`, no leading `-`, no glob or pathspec characters, tracked at the tip) and to the L10 charset and passed as one argv element, no shell. A CI proof trusts host check runs on a sha; a slice that edits a CI file to pass its own check is caught by the A3 line, not by experiment.
+  Verdict: stands — the fallback meets line 8's evidence (a verdict, not exit 5) and leaves skills/pilot-slices alone, which the queued Cheaper crew ticket itm_02c15e7e4532 also edits
 
 ## 7. Out of scope
 
