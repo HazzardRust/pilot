@@ -103,7 +103,9 @@ Deletion test: without `plugins.mjs` the planning step would re-derive scopes by
 - **A10**: cost is static: skill count and MCP server count from each plugin's installed files, plus the last measured tokens where a probe recorded them. Rejected: one Haiku probe per plugin per planning (8 calls a ticket).
   Verdict: stands
 - **A11**: 30 days of transcripts, tool and skill names only, nothing written: this repository's and its `<repo>-*` worktrees' for used here; all the user's projects for the personal set (used everywhere, counted in projects). Rejected: a usage hook, a broad-matcher hook the user's rules warn against.
+  Verdict: stands — widened to all projects for the personal set on the user's words (itm_0bb09ce6de3f); names only, no hook
 - **A12**: "a list exists" means the `enabledPlugins` key is present in the committed `.claude/settings.json`, even as `{}`, so a repository that declared it needs nothing is not asked again; a local-only list does not count. Rejected: non-empty only, which would re-ask a repository that declared none every ticket.
+  Verdict: stands — the user's "if no list already exists"; an empty committed list counts, so a repo is asked once
 
 Security frontier: the report reads user, project and local settings, installed and synced plugin lists, and transcripts across all projects, which may hold secrets: only `tool_use` names and skill ids leave the parser, never message text, and nothing is written. The proposal's commands are argv with ids shape-checked `[A-Za-z0-9._-]+@[A-Za-z0-9._-]+`, no shell. The pilot writes no user settings; a committed declaration reaches main only through the feature PR the user merges.
 
