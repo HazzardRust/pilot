@@ -15,7 +15,7 @@
     },
     {
       "slice": "S2",
-      "state": "pushed 7bf811a",
+      "state": "integrated",
       "branch": "feat/deck-shows-every-ask-s2",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-deck-shows-every-ask-s2"
     },
@@ -27,7 +27,7 @@
     },
     {
       "slice": "S4",
-      "state": "pushed f5f52e8",
+      "state": "pushed f5f52e8; conflicts with base c11e68a4 in scripts/test/qa-preview.test.mjs",
       "branch": "feat/deck-shows-every-ask-s4",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-deck-shows-every-ask-s4"
     },
@@ -38,10 +38,17 @@
         "S1",
         "S2"
       ]
+    },
+    {
+      "slice": "S6",
+      "state": "planned (added: found, chat.rs agent messages as typed)",
+      "after": [
+        "S1"
+      ]
     }
   ],
-  "next": "integrate S2, S4, S1; then S5 and added S6 (chat.rs agent messages as typed)",
-  "updatedAt": "2026-12-12T20:31:08.633Z",
+  "next": "taking base c11e68a4 into feat; S4 merge conflicts on qa-preview.test.mjs, its implementer resolves; then integrate S1, spawn S5 and S6",
+  "updatedAt": "2026-12-12T20:51:14.228Z",
   "friction": [
     {
       "agent": "pilot",
@@ -170,6 +177,15 @@
       "exit": 0,
       "minutes": 19.55,
       "at": "2026-12-12T20:30:55.514Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/deck-shows-every-ask",
+      "sha": "f0fee40eebb1c6e11c1e6b135a6beec78b16c6d7",
+      "scope": "full suite: selection is 47830 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 16.96,
+      "at": "2026-12-12T20:48:18.641Z"
     }
   ]
 }
