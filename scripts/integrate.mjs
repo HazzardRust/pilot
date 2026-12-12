@@ -45,9 +45,9 @@ import { RUN_BASE } from '../deck/runs.mjs';
 import { privateDir } from '../hooks/lib/atomic-write.js';
 import { deleteMerged } from './branches.mjs';
 import { keptLine, removeTree, worktrees } from './worktree-remove.mjs';
-import { checkLine, checksAt } from './checks.mjs';
+import { checksAt } from './checks.mjs';
 import { holdCrew } from './crew-hold.mjs';
-import { fixClaim, proveAtTip, proveOnMerge, suiteStatus } from './fix-proof.mjs';
+import { fixClaim, proveAtTip, proveOnMerge, refusalLine, suiteStatus } from './fix-proof.mjs';
 import { takeSlot } from './gate-slots.mjs';
 import { gitView, holdsIn, tipOf } from './git-view.mjs';
 import { mergeIntoPilot } from './sync.mjs';
@@ -531,7 +531,7 @@ export function integrate(branch, options = {}) {
       } catch (err) {
         return refuse(firstLine(err));
       }
-      if (!claim) return refuse(`${checkLine(said)}; land its fix with --trailer "Fixes: <check>: <test file>" (a test red here, green on the merge)`);
+      if (!claim) return refuse(refusalLine(said));
       const runSuite = (dir) => suiteStatus(dir, testCommand(dir)?.command); // full, never selected (L5)
       const atTip = proveAtTip({ cwd, git: view, claim, said, install, host: read, sliceSha, runSuite, trailers });
       if (!atTip.ok) return refuse(atTip.line);
@@ -559,8 +559,9 @@ export function integrate(branch, options = {}) {
     try {
       view(['merge', '--no-ff', '--no-commit', sliceSha ?? shortRef(runRef(runs, slice))]);
     } catch (err) {
-      // A conflict leaves a merge to undo; a branch that does not exist leaves none.
-      return fail(`${not}: the merge stopped (${firstLine(err)})`);
+      // A conflict leaves a merge to undo, its unmerged paths named before the reset; a branch that does not exist leaves none.
+      const stopped = spawnSync('git', ['diff', '--name-only', '--diff-filter=U', '-z'], { cwd, encoding: 'utf8', windowsHide: true }).stdout?.split('\0').filter(Boolean).join(', ');
+      return fail(`${not}: the merge stopped${stopped ? ` on ${stopped}` : ''} (${firstLine(err)})`);
     }
     const merging = holdsIn(view, ['rev-parse', '-q', '--verify', 'MERGE_HEAD']);
     if (!merging) {

@@ -17,9 +17,16 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 import { FULL_SHA } from '../deck/host-github.mjs';
+import { checkLine } from './checks.mjs';
 import { TEST_GLOB } from './select-tests.mjs';
 
 const KEY = 'Fixes: ';
+/** The four proof forms, the one wording every refusal ends with (gate-tooling spec 5). */
+export const ACCEPTED = 'accepted: Fixes: <check>: <test file> (red here, green on merge) | <test file> edited + a Reviewed-by naming it | suite | ci';
+/** The red tip's refusal of a slice with no Fix claim: its checks, then what would be taken. */
+export const refusalLine = (said) => `${checkLine(said)}; land its fix with --trailer "Fixes: <check>: <proof>"; ${ACCEPTED}`;
+/** A proof refused: why, then what would be taken. */
+const refused = (why) => ({ ok: false, line: `Fixes: ${why}; ${ACCEPTED}` });
 /** The proof forms that name no file: the Suite proof and the CI proof (spec 4, 9; L1). */
 const PROOFS = new Set(['suite', 'ci']);
 /** A path whose change alters what CI runs: a slice changing one needs a review naming it (spec 4; A3). */
@@ -48,12 +55,12 @@ function unchanged(git, args) {
 export function fixClaim(trailers) {
   const lines = trailers.map(String).filter((line) => line.startsWith(KEY));
   if (lines.length === 0) return null;
-  if (lines.length > 1) throw new Error(`${lines.length} Fixes trailers; one slice proves one claim`);
+  if (lines.length > 1) throw new Error(`${lines.length} Fixes trailers; one slice proves one claim; ${ACCEPTED}`);
   const value = lines[0].slice(KEY.length);
   const at = value.lastIndexOf(': ');
   const check = at > 0 ? value.slice(0, at).trim() : '';
   const file = at > 0 ? value.slice(at + 2).trim() : '';
-  if (!check || !file) throw new Error(`the Fixes trailer is not "Fixes: <check>: <test file>"`);
+  if (!check || !file) throw new Error(`the Fixes trailer is not "Fixes: <check>: <test file>"; ${ACCEPTED}`);
   // `suite` and `ci` hold no extension, so no test file is ever read as one (L1).
   return PROOFS.has(file) ? { check, proof: file } : { check, file };
 }
@@ -116,7 +123,7 @@ const gitWhy = (err) => String(err.stderr?.trim() || err.message).split('\n')[0]
  */
 export function proveAtTip({ cwd, git, claim, said, install, host, sliceSha, runSuite, trailers = [] }) {
   const tip7 = String(said.sha).slice(0, 7);
-  const no = (why) => ({ ok: false, line: `Fixes: ${why}` });
+  const no = refused;
   if (!said.failed?.includes(claim.check)) return no(`${claim.check} is not a failed check at ${tip7}`);
   if (!FULL_SHA.test(said.sha)) return no(`${said.sha} is not a full sha`);
   if (claim.proof === 'ci') return ciProof({ git, claim, tip: said.sha, host, sliceSha, trailers, no });
@@ -241,7 +248,7 @@ export function reviewStandIn(trailers, file) {
  * `trailers` (spec 3). `line` names why not, or `<file> green on merge`, `(edited, reviewed)` after it.
  */
 export function proveOnMerge({ cwd, git, claim, start, trailers = [] }) {
-  const no = (why) => ({ ok: false, line: `Fixes: ${why}` });
+  const no = refused;
   let edited;
   try {
     // The working tree against the tip: an edited test runs as the slice has it, so a review names it.

@@ -18,6 +18,8 @@ import path from 'node:path';
 
 const { integrate, runTests } = await import('../integrate.mjs');
 const { githubHost } = await import('../../deck/host-github.mjs');
+const { ACCEPTED } = await import('../fix-proof.mjs');
+const TAIL = `; ${ACCEPTED}; nothing merged or pushed`;
 
 const git = (cwd, ...args) => execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true }).trim();
 
@@ -83,7 +85,7 @@ test('a suite green at the tip is refused', (t) => {
   const result = integrate('slice/fix', { cwd: s.work, install: () => {}, host: hostWith(s.tip), trailers: [`Fixes: ${CHECK}: suite`] });
 
   assert.equal(result.ok, false);
-  assert.equal(result.line, `NOT integrated slice/fix: Fixes: suite passes at ${s.tip.slice(0, 7)}; nothing merged or pushed`);
+  assert.equal(result.line, `NOT integrated slice/fix: Fixes: suite passes at ${s.tip.slice(0, 7)}${TAIL}`);
   assert.equal(git(s.origin, 'rev-parse', 'feat/x'), s.tip, 'nothing pushed');
 });
 
@@ -96,7 +98,7 @@ test('a suite fix that edits package.json needs the review stand-in', (t) => {
   const refused = fix('Reviewed-by: pilot:security-reviewer: approve');
 
   assert.equal(refused.ok, false);
-  assert.equal(refused.line, 'NOT integrated slice/fix: Fixes: the slice changes package.json and no "Reviewed-by: <reviewer>: <verdict>" names it; nothing merged or pushed');
+  assert.equal(refused.line, `NOT integrated slice/fix: Fixes: the slice changes package.json and no "Reviewed-by: <reviewer>: <verdict>" names it${TAIL}`);
   assert.deepEqual(s.started(), [], 'no suite run');
   assert.deepEqual(installs, [], 'no install: refused before any process starts');
   assert.equal(git(s.origin, 'rev-parse', 'feat/x'), s.tip, 'nothing pushed');
@@ -144,7 +146,7 @@ test('a ci fix needs its check passed on the slice tip', async (t) => {
       const result = integrate('slice/fix', { cwd: s.work, test: passing, install: () => {}, host: hostWith(s.tip, () => answer), trailers: [`Fixes: ${CHECK}: ci`] });
 
       assert.equal(result.ok, false);
-      assert.equal(result.line, `NOT integrated slice/fix: Fixes: ${why} ${s.slice.slice(0, 7)}; nothing merged or pushed`);
+      assert.equal(result.line, `NOT integrated slice/fix: Fixes: ${why} ${s.slice.slice(0, 7)}${TAIL}`);
       assert.equal(git(s.work, 'rev-parse', 'HEAD'), s.tip, 'nothing merged');
       assert.equal(git(s.origin, 'rev-parse', 'feat/x'), s.tip, 'nothing pushed');
     });
@@ -159,7 +161,7 @@ test('a ci fix that edits a CI file needs the review stand-in', (t) => {
   const refused = fix('Reviewed-by: pilot:security-reviewer: approve');
 
   assert.equal(refused.ok, false);
-  assert.equal(refused.line, `NOT integrated slice/fix: Fixes: the slice changes ${WORKFLOW} and no "Reviewed-by: <reviewer>: <verdict>" names it; nothing merged or pushed`);
+  assert.equal(refused.line, `NOT integrated slice/fix: Fixes: the slice changes ${WORKFLOW} and no "Reviewed-by: <reviewer>: <verdict>" names it${TAIL}`);
   assert.equal(git(s.origin, 'rev-parse', 'feat/x'), s.tip, 'nothing pushed');
 
   const reviewed = fix(`Reviewed-by: pilot:security-reviewer: approve; ${WORKFLOW} runs the same jobs`);
