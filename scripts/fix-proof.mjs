@@ -110,7 +110,7 @@ const gitWhy = (err) => String(err.stderr?.trim() || err.message).split('\n')[0]
  * The tip run (L3, L4, L6, L9, L11): `{ ok, line }`, never a host write (L4). Every form needs
  * `claim.check` in `said.failed`. A test file: in bounds, a regular file tracked at `said.sha`, and the
  * Proof command on it exits non-zero there. `suite`: `runSuite(cwd)`, the full test command, exits
- * non-zero there. Both run after `install(cwd)` where `package.json` exists and `node_modules` does not;
+ * non-zero there, and a `package.json` the slice changes has a Review stand-in among `trailers`. Both run after `install(cwd)` where `package.json` exists and `node_modules` does not;
  * a run killed or never started proves nothing. `ci` (`ciProof`) runs nothing. `line` names why not,
  * or `<file> red at <tip7>`, `suite red at <tip7>`, `ci green at <slice7>`.
  */
@@ -144,6 +144,9 @@ export function proveAtTip({ cwd, git, claim, said, install, host, sliceSha, run
     }
   }
   if (claim.proof === 'suite') {
+    // The suite's own command is the experiment: a slice changing it needs a review naming it (S3-a1).
+    const edited = unreviewed({ git, tip: said.sha, sliceSha, trailers, edits: (file) => file === 'package.json' });
+    if (edited) return no(edited);
     const status = runSuite(cwd);
     if (typeof status !== 'number') return no(`the suite did not finish at ${tip7}`);
     if (status === 0) return no(`suite passes at ${tip7}`);
@@ -157,23 +160,32 @@ export function proveAtTip({ cwd, git, claim, said, install, host, sliceSha, run
 }
 
 /**
+ * Why the slice `tip...sliceSha` may not stand as its own proof, or null: the first file it changes
+ * that `edits` the experiment and no Review stand-in among `trailers` names (spec 4; S3-a1).
+ */
+function unreviewed({ git, tip, sliceSha, trailers, edits }) {
+  if (typeof sliceSha !== 'string' || !FULL_SHA.test(sliceSha)) return `${sliceSha} is not a full sha`;
+  let changed;
+  try {
+    // `-z`: a name git would quote is printed raw; `--no-renames`: a file moved away still names its old path.
+    changed = git(['diff', '--name-only', '--no-renames', '-z', `${tip}...${sliceSha}`, '--']).split('\0').filter(Boolean);
+  } catch (err) {
+    return `git diff failed (${gitWhy(err)})`;
+  }
+  const file = changed.find((name) => edits(name) && !reviewStandIn(trailers, name));
+  return file ? `the slice changes ${file} and no "Reviewed-by: <reviewer>: <verdict>" names it` : null;
+}
+
+/**
  * The **CI proof** (spec 4; L4, L11): ok when every CI file `tip...sliceSha` changes has a Review
  * stand-in among `trailers`, and the host's checks on `sliceSha` itself, read only, hold `claim.check`
  * and every one of that name passed. Absent, pending or failed is refused naming which.
  */
 function ciProof({ git, claim, tip, host, sliceSha, trailers, no }) {
-  if (typeof sliceSha !== 'string' || !FULL_SHA.test(sliceSha)) return no(`${sliceSha} is not a full sha`);
-  const slice7 = sliceSha.slice(0, 7);
-  let changed;
-  try {
-    // `-z`: a name git would quote is printed raw; `--no-renames`: a file moved out of `.github/` still names it.
-    changed = git(['diff', '--name-only', '--no-renames', '-z', `${tip}...${sliceSha}`, '--']).split('\0').filter(Boolean);
-  } catch (err) {
-    return no(`git diff failed (${gitWhy(err)})`);
-  }
   // The run this proof trusts is one the slice may have changed: a review names each such file.
-  const unreviewed = changed.find((file) => CI_PATH.test(file) && !reviewStandIn(trailers, file));
-  if (unreviewed) return no(`the slice changes ${unreviewed} and no "Reviewed-by: <reviewer>: <verdict>" names it`);
+  const edited = unreviewed({ git, tip, sliceSha, trailers, edits: (file) => CI_PATH.test(file) });
+  if (edited) return no(edited);
+  const slice7 = sliceSha.slice(0, 7);
   if (!host) return no(`no host to read ${claim.check} at ${slice7}`);
   let checks;
   try {

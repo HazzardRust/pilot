@@ -87,6 +87,22 @@ test('a suite green at the tip is refused', (t) => {
   assert.equal(git(s.origin, 'rev-parse', 'feat/x'), s.tip, 'nothing pushed');
 });
 
+// S3-a1: a slice that edits the suite's own command edits the experiment, as a CI file does.
+test('a suite fix that edits package.json needs the review stand-in', (t) => {
+  const s = scratch(t, { extra: { 'package.json': PACKAGE.replace('"s3"', '"s3-fixed"') } });
+  const fix = (review) => integrate('slice/fix', { cwd: s.work, install: () => {}, host: hostWith(s.tip), trailers: [`Fixes: ${CHECK}: suite`, review] });
+
+  const refused = fix('Reviewed-by: pilot:security-reviewer: approve');
+
+  assert.equal(refused.ok, false);
+  assert.equal(refused.line, 'NOT integrated slice/fix: Fixes: the slice changes package.json and no "Reviewed-by: <reviewer>: <verdict>" names it; nothing merged or pushed');
+  assert.equal(git(s.origin, 'rev-parse', 'feat/x'), s.tip, 'nothing pushed');
+
+  const reviewed = fix('Reviewed-by: pilot:security-reviewer: approve; package.json keeps the full test script');
+
+  assert.equal(reviewed.ok, true, reviewed.line);
+});
+
 test("a suite fix's merge gate is full", (t) => {
   const s = scratch(t);
   // The implementer's gate in a slice clone writes a green row for the merge's exact tree, as reuse wants.
