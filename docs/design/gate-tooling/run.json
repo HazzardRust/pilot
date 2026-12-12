@@ -1,0 +1,113 @@
+{
+  "slug": "gate-tooling",
+  "feature": "gate-tooling",
+  "ticket": "itm_195003daf738",
+  "branch": "feat/gate-tooling",
+  "base": "hazzardrust-pilot",
+  "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-gate-tooling",
+  "artefact": "docs/design/gate-tooling/architecture.md",
+  "slices": [
+    {
+      "slice": "S1",
+      "state": "implementing",
+      "branch": "feat/gate-tooling-s1",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-gate-tooling-s1"
+    },
+    {
+      "slice": "S2",
+      "state": "planned",
+      "after": [
+        "S1"
+      ]
+    },
+    {
+      "slice": "S3",
+      "state": "planned",
+      "after": [
+        "S2"
+      ]
+    },
+    {
+      "slice": "S4",
+      "state": "planned",
+      "after": [
+        "S3"
+      ]
+    },
+    {
+      "slice": "S5",
+      "state": "pushed fd1e491",
+      "branch": "feat/gate-tooling-s5",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-gate-tooling-s5"
+    },
+    {
+      "slice": "S6",
+      "state": "implementing",
+      "branch": "feat/gate-tooling-s6",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-gate-tooling-s6"
+    },
+    {
+      "slice": "gate-tooling",
+      "state": "implementing",
+      "after": [
+        "S1",
+        "S2",
+        "S3",
+        "S4",
+        "S5",
+        "S6"
+      ],
+      "branch": "feat/gate-tooling",
+      "pr": 257
+    }
+  ],
+  "next": "integrate S5 fd1e491; S1, S6 implementing",
+  "updatedAt": "2026-12-12T22:21:54.567Z",
+  "friction": [
+    {
+      "agent": "pilot-architect",
+      "what": "pilot worktrees add left the design tree untagged when a concurrent session added a tree at the same moment",
+      "evidence": "printed: found 2 new trees, not one; the tree, if added, is untagged"
+    },
+    {
+      "agent": "pilot-architect",
+      "what": "vocabulary.mjs check refuses untracked paths, so files must be staged before the check",
+      "evidence": "printed: no tracked file under"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "pilot worktrees add output arrived late; a fresh worktree has no node_modules so pilot test failed until npm ci",
+      "evidence": "S5 report: staged deletions on first read, 'node_modules missing: run npm ci'",
+      "size": 1
+    }
+  ],
+  "trailers": {
+    "S5": {
+      "at": "fd1e4918b9ca2c959837198fd0cbac51bfb0b68f",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE",
+        "Evidence: B1 test: 'the gate workflow runs the full gate' pins npm ci, node scripts/vocabulary.mjs check, the logind step, then npm test; red with the workflow reverted (1 fail, 10 pass), green after the Vocabulary guard step (11 of 11)",
+        "Evidence: B2 look: left to the feature PR's CI log; the step is Vocabulary guard at gate.yml:51, after Install dependencies, before the logind step and Test suite"
+      ]
+    }
+  },
+  "gate1At": "2026-12-12T20:23:14.065Z",
+  "agents": [
+    {
+      "agent": "pilot-implementer",
+      "slice": "S1",
+      "start": "2026-12-12T22:19:30.000Z"
+    },
+    {
+      "agent": "pilot-implementer",
+      "slice": "S5",
+      "start": "2026-12-12T22:19:30.000Z",
+      "end": "2026-12-12T22:25:00.000Z"
+    },
+    {
+      "agent": "pilot-implementer",
+      "slice": "S6",
+      "start": "2026-12-12T22:19:30.000Z"
+    }
+  ]
+}
