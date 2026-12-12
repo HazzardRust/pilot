@@ -9,16 +9,18 @@
   "slices": [
     {
       "slice": "S1",
-      "state": "implementing",
+      "state": "pushed 8f4ea45",
       "branch": "feat/gate-tooling-s1",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-gate-tooling-s1"
     },
     {
       "slice": "S2",
-      "state": "planned",
+      "state": "implementing",
       "after": [
         "S1"
-      ]
+      ],
+      "branch": "feat/gate-tooling-s2",
+      "worktree": "C:/Users/jrylk/Projects/pilot-feat-gate-tooling-s2"
     },
     {
       "slice": "S3",
@@ -42,7 +44,7 @@
     },
     {
       "slice": "S6",
-      "state": "pushed cfde915",
+      "state": "integrated",
       "branch": "feat/gate-tooling-s6",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-gate-tooling-s6"
     },
@@ -61,8 +63,8 @@
       "pr": 257
     }
   ],
-  "next": "integrate S6 cfde915; S1 implementing",
-  "updatedAt": "2026-12-12T22:24:15.189Z",
+  "next": "S1 integrating; S2 implementing from S1 tip 8f4ea45; send S2 the new tip once S1 is integrated",
+  "updatedAt": "2026-12-12T22:45:14.984Z",
   "friction": [
     {
       "agent": "pilot-architect",
@@ -91,9 +93,44 @@
       "what": "pilot worktrees remove printed usage with --force, then kept dirty on a throwaway tree",
       "evidence": "S6 report",
       "size": 1
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "S6 integrate ran the full suite (~15 min) because the checks.mjs selection exceeded the argv cap",
+      "evidence": "integrated feat/gate-tooling-s6 at 5f5956db: 6282 pass, 0 fail; full suite: selection is 43942 characters of argv, over 24000",
+      "size": 15
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "pilot worktrees add --run exited 1 'found 2 new trees, not one; the tree, if added, is untagged' when three slices added trees at once",
+      "evidence": "S1 report",
+      "size": 1
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "hidden-spawns.test.mjs pattern-matches comment prose ('spawned as it'); one extra full gate run",
+      "evidence": "S1 report: red at 02d432f, ~8.5 min",
+      "size": 9
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "pilot test prints nothing until it finishes (~8 min); 2-minute waits return empty",
+      "evidence": "S1 report",
+      "size": 2
     }
   ],
   "trailers": {
+    "S1": {
+      "at": "8f4ea45342f90d1eca3e842b91b65e3fc95bac5e",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: approve with nits",
+        "Reviewed-by: pilot:security-reviewer: approve with nits",
+        "Evidence: B1 test: 'a configured runner proves a fix node --test cannot' red at base 6ce1e650 (set case refused 'passes at'); after: refused 'passes at <tip7>' with the config unset or only in an include, integrated with the config set, line ending 'fixes gate (ubuntu-latest) (test/a.test.mjs red at <tip7>, green on merge)'",
+        "Evidence: B2 test: 'a spec file is a test file only once configured' red at base (set case refused 'not a test file'); after: e2e/x.spec.ts refused 'not a test file' unset, integrated set",
+        "Evidence: B3 test: 'a path outside the safe charset is refused before any process' red at base; after: 'test/a b.test.mjs' and 'test/a;b.test.mjs' refused 'holds a character outside [A-Za-z0-9._/@+-]', '@a.test.mjs' refused 'starts with @', runner marker absent, nothing pushed",
+        "Evidence: B4 test: 'a runner that cannot start proves nothing' red at base; after: refused 'the proof command nonexistent-bin did not start (ENOENT)', HEAD and origin still at the tip"
+      ]
+    },
     "S5": {
       "at": "fd1e4918b9ca2c959837198fd0cbac51bfb0b68f",
       "lines": [
@@ -117,7 +154,8 @@
     {
       "agent": "pilot-implementer",
       "slice": "S1",
-      "start": "2026-12-12T22:19:30.000Z"
+      "start": "2026-12-12T22:19:30.000Z",
+      "end": "2026-12-12T22:50:00.000Z"
     },
     {
       "agent": "pilot-implementer",
@@ -130,6 +168,22 @@
       "slice": "S6",
       "start": "2026-12-12T22:19:30.000Z",
       "end": "2026-12-12T22:31:00.000Z"
+    },
+    {
+      "agent": "pilot-implementer",
+      "slice": "S2",
+      "start": "2026-12-12T22:52:00.000Z"
+    }
+  ],
+  "tests": [
+    {
+      "where": "integrate",
+      "branch": "feat/gate-tooling",
+      "sha": "fbbe755942de0b3f65daf7e6c37e18a7781757e0",
+      "scope": "full suite: selection is 43942 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 16.27,
+      "at": "2026-12-12T22:40:40.913Z"
     }
   ]
 }
