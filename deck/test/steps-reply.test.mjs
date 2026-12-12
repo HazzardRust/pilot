@@ -46,14 +46,25 @@ test('a steps thread takes a user reply', (t) => {
 test('a pilot-owned steps thread stays the pilot\'s', (t) => {
   tempDeck(t);
   const { id, ticket } = anOpenSteps();
-  // A thread a pass or the fallback gave the pilot, as the store holds it; postStored writes `owner: 'pilot'`.
-  const passed = postStored({ kind: KIND_STEPS, title: 'Human steps', body: 'Do these by hand, then press Done.', steps: STEPS, ticket, repo: REPO });
+  // A thread a pass or the fallback gave the pilot, as the store holds it: after a user reply; postStored writes `owner: 'pilot'`.
+  const replies = [{ from: 'user', text: 'Which project?', repliedAt: new Date().toISOString(), seq: 1, deliveredAt: new Date().toISOString(), deliveredTo: 'pilot' }];
+  const passed = postStored({ kind: KIND_STEPS, title: 'Human steps', body: 'Do these by hand, then press Done.', steps: STEPS, ticket, repo: REPO, replies });
   assert.notEqual(passed.id, id);
   addReply(passed.id, 'Can you check step 1?');
   assert.equal(reread(passed.id).owner, 'pilot');
   const question = { id: 'itm_0123456789ab', kind: 'question', replies: [] };
   claimForExplorer(question);
   assert.equal(Object.hasOwn(question, 'owner'), false, 'any other kind untouched');
+});
+
+test('a steps thread posted before the explorer, stored the pilot\'s with no reply, is the explorer\'s on its first', (t) => {
+  tempDeck(t);
+  const { ticket } = anOpenSteps();
+  // As postSteps stored every steps thread until this feature: `owner: 'pilot'` (postStored's default), no reply yet.
+  const old = postStored({ kind: KIND_STEPS, title: 'Human steps', body: 'Do these by hand, then press Done.', steps: STEPS, ticket, repo: REPO });
+  assert.equal(reread(old.id).owner, 'pilot');
+  addReply(old.id, 'Where is the Vercel env page?');
+  assert.equal(reread(old.id).owner, 'explorer');
 });
 
 test('the pilot\'s wait is not handed it', (t) => {
