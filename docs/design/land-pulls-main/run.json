@@ -9,22 +9,31 @@
   "slices": [
     {
       "slice": "S1 A landing brings main into the pilot branch first",
-      "state": "integrated at 80415ae; checks green by skip: CI gate job skipped (draft PR #232, base feat/handoff-trace), suite not run in CI",
+      "state": "integrated at 80415ae; CI gate skipped (draft PR #232, base feat/handoff-trace)",
       "branch": "slice/land-pulls-main-s1",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-land-pulls-main-s1"
     },
     {
       "slice": "S2 A main conflict stops the landing for the lander, who lands it again",
-      "state": "integrated",
+      "state": "integrated at 71837a9; CI gate skipped; trial conflicts with hazzardrust-pilot in GLOSSARY-LOG.md (inherited from feat/handoff-trace)",
       "after": [
-        "S1"
+        "S1 A landing brings main into the pilot branch first"
       ],
       "branch": "slice/land-pulls-main-s2",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-land-pulls-main-s2"
+    },
+    {
+      "slice": "S3 The spawn pins are measured with the landing's main merge (added)",
+      "state": "failed gate: NOT integrated slice/land-pulls-main-s3: Fixes: checks red at f798732 is not a failed check at f798732 (no proof test exists for a ceiling red, #244)",
+      "after": [
+        "S2"
+      ],
+      "branch": "slice/land-pulls-main-s3",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-land-pulls-main-s3"
     }
   ],
-  "next": "S2 pushed 9722730, both reviewers approve on that head; pilot integrate slice/land-pulls-main-s2 running in C:/Users/jrylk/Projects/pilot-feat-land-pulls-main. On pass: post gate2 from pilot integrate --trial (Verdict per slice, Gate line; CI skipped on a draft PR based on feat/handoff-trace; spec 7 not shown; ADR still NNNN; landing will meet the base glossary red).",
-  "updatedAt": "2026-12-06T17:10:33.947Z",
+  "next": "Stopped, released from yellow: blocking question itm_8d6f376f92ad (Skip it / Merge S3 by hand) waits on the user's own press; a timer default is not acted on for the hand merge. Skip it: park until gate-tooling itm_195003daf738 lands, then integrate S3. Merge by hand: merge eb9d24f into feat with trailers, push, checks, trial, gate2 (pr #232, surface false).",
+  "updatedAt": "2026-12-12T14:30:45.872Z",
   "friction": [
     {
       "agent": "pilot-architect",
@@ -78,6 +87,26 @@
       "agent": "pilot-implementer",
       "what": "Fact sheet proposed keptDir(checkout, head, 'sync') for the -sync dir; sync.mjs:322 builds `${checkout}-sync` directly",
       "evidence": "scripts/sync.mjs:322"
+    },
+    {
+      "agent": "pilot",
+      "what": "A ticket chained on a parked red base builds and integrates both slices, then stops at the trial on the base's own conflict; nothing warned at take",
+      "evidence": "pilot integrate --trial exit 3: feat/land-pulls-main conflicts with hazzardrust-pilot in GLOSSARY-LOG.md"
+    },
+    {
+      "kind": "drain",
+      "what": "Four question items closed by the 20-minute timer and re-read in full to tell the deck's default from a user's press",
+      "size": 6000
+    },
+    {
+      "agent": "pilot-implementer S3",
+      "what": "a fresh worktree has no node_modules; the gate said run npm ci only after a full wait",
+      "evidence": "implementer report"
+    },
+    {
+      "agent": "pilot",
+      "what": "feat tip red in CI with 0 failing tests: suite spawn ceilings in scripts/gate.mjs exceeded after the base moved 572 commits",
+      "evidence": "spawns 13984 over 13897; git over 12419 (run 48982869897)"
     }
   ],
   "trailers": {
@@ -104,8 +133,19 @@
         "Evidence: B5 read: bin/pilot.mjs help, docs/OPERATING.md:29-30, agents/pilot-lander.md and the new ADR each say land merges main first and a main conflict is kept in `<checkout>-sync` for landing again",
         "Evidence: B6 run: not run, nothing seen: the release PR's `mergeable` can only be read after a live landing; no real `pilot land` was run against this repository; Gate 2 lists spec 7 as not yet shown"
       ]
+    },
+    "S3": {
+      "at": "eb9d24f491dcb048a030f2af44a3403a6b5ae3ab",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE",
+        "Fixes: checks red at f798732: gate (ubuntu-latest)",
+        "Evidence: B1 test: full run on f7987322 read spawns 14267 (node 1049, git 12779, other 439), 6270 pass, 0 fail; land-main 156, land-main-conflict 161, land-suite +18",
+        "Evidence: B2 test: pins 13897/12419 to 14288/12797 (max + range 12 + Windows delta 9/6), clearing CI's 13984/12611",
+        "Evidence: B3 test: gate-spawns.test.mjs 7 pass, 0 fail; it imports the constants, nothing pins them"
+      ]
     }
   },
+  "gate1At": "2026-12-06T15:30:31.057Z",
   "tests": [
     {
       "where": "implementer",
