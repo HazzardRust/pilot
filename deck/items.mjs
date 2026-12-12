@@ -374,8 +374,8 @@ export function authorKind(type) {
  */
 export const OWNER_KINDS = Object.freeze(['pilot', 'qa', 'teacher', 'auditor', 'architect', 'problem-analyst', 'opportunity-analyst']);
 
-/** The kinds a thread may be passed to (A3): a teacher, an auditor, an architect or either analyst owns only what it posts itself. */
-export const PASS_KINDS = Object.freeze(['pilot', 'qa']);
+/** The kinds a thread may be passed to (thread-transfer A1): every owner kind but the teacher; `items-pass.mjs` holds who may pass what. */
+export const PASS_KINDS = Object.freeze(['pilot', 'qa', 'architect', 'auditor', 'problem-analyst', 'opportunity-analyst']);
 
 /**
  * How long a user reply waits on its owner kind before the pilot takes the thread,
