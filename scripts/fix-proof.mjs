@@ -120,7 +120,7 @@ export function proveAtTip({ cwd, git, claim, said, install, host, sliceSha, run
   if (!said.failed?.includes(claim.check)) return no(`${claim.check} is not a failed check at ${tip7}`);
   if (!FULL_SHA.test(said.sha)) return no(`${said.sha} is not a full sha`);
   if (claim.proof === 'ci') return ciProof({ git, claim, tip: said.sha, host, sliceSha, trailers, no });
-  const { argv, configured } = proofCommand(cwd);
+  const { argv, configured } = claim.proof === 'suite' ? {} : proofCommand(cwd);
   if (claim.proof !== 'suite') {
     const out = outOfBounds(claim.file, configured);
     if (out) return no(out);
