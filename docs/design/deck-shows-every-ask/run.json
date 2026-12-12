@@ -27,7 +27,7 @@
     },
     {
       "slice": "S4",
-      "state": "pushed 00047b3",
+      "state": "integrated",
       "branch": "feat/deck-shows-every-ask-s4",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-deck-shows-every-ask-s4"
     },
@@ -43,7 +43,7 @@
     },
     {
       "slice": "S6",
-      "state": "implementing",
+      "state": "pushed 52eec20",
       "after": [
         "S1"
       ],
@@ -51,8 +51,8 @@
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-deck-shows-every-ask-s6"
     }
   ],
-  "next": "integrating S4; S5, S6 implementing; reds at 582e061 and 2d6a422 are runs cancelled by the next push, not failures; 0583ddf check pending",
-  "updatedAt": "2026-12-12T21:10:00.272Z",
+  "next": "S6 integrating; S5 implementing; then full checks, fundamentalist + QA. Note: architecture.md:43 stale on markdown_as_typed scope",
+  "updatedAt": "2026-12-12T21:22:03.252Z",
   "friction": [
     {
       "agent": "pilot",
@@ -108,6 +108,21 @@
       "agent": "pilot-co-pilot",
       "what": "pilot checks reads a gate run cancelled by a newer push to the PR as `red`, so every integrate in quick succession reads as a failed gate",
       "evidence": "checks red at 582e061 and 2d6a422: gh runs 49024459623 and 49026067757 concluded `cancelled`, superseded by 731544a9 and 0583ddf0"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "first cargo test took more than 180s and was moved to the background",
+      "evidence": "S6 report"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "cold cargo clippy took 2m37s",
+      "evidence": "S6 report"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "the shared checkout is on main, so the worktree needed npm ci before the first test run",
+      "evidence": "S6 report"
     }
   ],
   "trailers": {
@@ -147,6 +162,14 @@
         "Evidence: B1 test: `the procedure says overview` failed before (\"the body is named an overview\") and passes after; it checks the procedure's body sentences for overview, six, and checks table…PR, and refuses the old \"what was built, the tip\" body",
         "Evidence: B2 test: `the procedure says batches` failed before (\"the first batch follows the post straight away\") and passes after; it checks for straight after post, deck_reply, at most three, `reply done`, and each `done`…next batch",
         "Evidence: B3 read: skills/pilot-concluding/SKILL.md step 8 now reads \"its body an overview of the stages, then at once a reply with the first at most three steps, and the next batch on each `done`\""
+      ]
+    },
+    "S6": {
+      "at": "52eec20",
+      "lines": [
+        "Reviewed-by: pilot:rust-reviewer: APPROVE",
+        "Evidence: B1 test: the pilot message \"one\\ntwo\\nthree\" was red before the fix (0 passed, 1 failed on the filtered run). It is green after, with the drawn text equal to \"one\\ntwo\\nthree\".",
+        "Evidence: B2 test: the `you` message \"line1\\nline2\" assertion in the same test stays green."
       ]
     }
   },
@@ -190,7 +213,8 @@
     {
       "agent": "pilot-implementer",
       "slice": "S6",
-      "start": "2026-12-12T21:15:00.000Z"
+      "start": "2026-12-12T21:15:00.000Z",
+      "end": "2026-12-12T21:21:18.000Z"
     }
   ],
   "tests": [
@@ -229,6 +253,15 @@
       "exit": 0,
       "minutes": 4.29,
       "at": "2026-12-12T21:08:58.348Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/deck-shows-every-ask",
+      "sha": "0583ddf067ef7011add436115d766822aa0a4650",
+      "scope": "selected 109 of 794 test files since 0583ddf",
+      "exit": 0,
+      "minutes": 4.85,
+      "at": "2026-12-12T21:14:42.200Z"
     }
   ]
 }
