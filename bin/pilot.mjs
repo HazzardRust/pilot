@@ -301,7 +301,7 @@ const usage = () => `pilot — the deck for piloted runs
   pilot doctor defender advised <install|item id>
                  record in the store that the advice was given, once per machine, so
                  \`due\` is quiet after it; exit 2 and write nothing on any other <where>
-  pilot wait [--as pilot|qa|teacher|auditor|architect] [--item <id>] [--timeout <minutes>]
+  pilot wait [--as pilot|qa|teacher|auditor|architect|problem-analyst|opportunity-analyst] [--item <id>] [--timeout <minutes>]
                  run in the background; exit the moment a user reply this kind owns
                  (default pilot) is waiting for this repository, take it, print it,
                  and exit 0 (default timeout 50 minutes)
