@@ -135,20 +135,43 @@ export function proveAtTip({ cwd, git, claim, said, install }) {
   return { ok: true, line: `${claim.file} red at ${tip7}` };
 }
 
+const REVIEWED = 'Reviewed-by: ';
+
 /**
- * The merge run (L5): `{ ok, line }`. Ok when the merge in hand leaves the file as `start` has it and
- * the Proof command on it exits 0. `line` names why not, or `<file> green on merge`.
+ * The **Review stand-in** (spec 3; L7, A3): the first `Reviewed-by: <reviewer>: <verdict>` line among
+ * `trailers` whose verdict does not start `block` (any case) and holds `file` whole, as one
+ * whitespace-separated word once quotes, brackets and trailing punctuation are stripped: never a
+ * basename, never a longer path. Null with none. The one agent-asserted step, taken only where no
+ * experiment can stand in.
  */
-export function proveOnMerge({ cwd, git, claim, start }) {
+export function reviewStandIn(trailers, file) {
+  return trailers.map(String).find((line) => {
+    if (!line.startsWith(REVIEWED)) return false;
+    const value = line.slice(REVIEWED.length);
+    const at = value.indexOf(': ');
+    const verdict = at > 0 ? value.slice(at + 2).trim() : '';
+    if (!verdict || /^block/i.test(verdict)) return false;
+    return verdict.split(/\s+/).some((word) => word.replace(/^["'`(<[]+|["'`)>\],;:.!?]+$/g, '') === file);
+  }) ?? null;
+}
+
+/**
+ * The merge run (L5): `{ ok, line }`. Ok when the Proof command on the file exits 0 on the merge in
+ * hand, which leaves the file as `start` has it, or changes it beside a Review stand-in among
+ * `trailers` (spec 3). `line` names why not, or `<file> green on merge`, `(edited, reviewed)` after it.
+ */
+export function proveOnMerge({ cwd, git, claim, start, trailers = [] }) {
   const no = (why) => ({ ok: false, line: `Fixes: ${why}` });
+  let edited;
   try {
-    // The working tree against the tip: what the run below executes is the test as the tip has it.
-    if (!unchanged(git, [start, '--', claim.file])) return no(`the slice changes ${claim.file}`);
+    // The working tree against the tip: an edited test runs as the slice has it, so a review names it.
+    edited = !unchanged(git, [start, '--', claim.file]);
   } catch (err) {
     return no(`git diff failed (${String(err.stderr?.trim() || err.message).split('\n')[0]})`);
   }
+  if (edited && !reviewStandIn(trailers, claim.file)) return no(`the slice changes ${claim.file} and no "Reviewed-by: <reviewer>: <verdict>" names it`);
   const { status, unstarted } = runProof(cwd, proofCommand(cwd).argv, claim.file);
   if (unstarted) return no(unstarted);
   if (status !== 0) return no(`${claim.file} is not green on the merge`);
-  return { ok: true, line: `${claim.file} green on merge` };
+  return { ok: true, line: `${claim.file} green on merge${edited ? ' (edited, reviewed)' : ''}` };
 }

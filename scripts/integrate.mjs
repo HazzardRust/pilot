@@ -514,7 +514,7 @@ export function integrate(branch, options = {}) {
   // the rest is refused before anything merges or pushes. Only red refuses; green, pending, none and unread
   // leave the line as it was. A host that cannot be built reads as none.
   let claim = null;
-  let redAtTip;
+  let proved;
   if (slice && runs !== null) {
     let said;
     try {
@@ -532,7 +532,7 @@ export function integrate(branch, options = {}) {
       if (!claim) return refuse(`${checkLine(said)}; land its fix with --trailer "Fixes: <check>: <test file>" (a test red here, green on the merge)`);
       const atTip = proveAtTip({ cwd, git: view, claim, said, install });
       if (!atTip.ok) return refuse(atTip.line);
-      redAtTip = atTip.line;
+      proved = atTip.line;
     }
   }
 
@@ -572,8 +572,9 @@ export function integrate(branch, options = {}) {
   }
   // The Fix proof's merge run, before the gate: the claimed test, unchanged, green on the merge (L5).
   if (claim) {
-    const onMerge = proveOnMerge({ cwd, git: view, claim, start });
+    const onMerge = proveOnMerge({ cwd, git: view, claim, start, trailers });
     if (!onMerge.ok) return fail(`${not}: ${onMerge.line}; not pushed`);
+    proved += `,${onMerge.line.slice(claim.file.length)}`; // both runs, as the line names them
   }
   const merged = slice ?? taken;
   let run;
@@ -626,7 +627,7 @@ export function integrate(branch, options = {}) {
   if (push) said = pushed ? 'pushed' : 'nothing to push';
   // A feature branch merged in is not a slice: only a run branch's is ever deleted here.
   const pruned = slice && pushed && runs !== null && !/^feat\//i.test(slice) ? pruneSlice(cwd, host, slice, head, view, holder) : '';
-  const fixes = claim ? `; fixes ${claim.check} (${redAtTip}, green on merge)` : '';
+  const fixes = claim ? `; fixes ${claim.check} (${proved})` : '';
   return { ok: true, line: `${what(`at ${tip}`)}: ${counts}; ${said}${pruned}${fixes}`, failing: [] };
 }
 
