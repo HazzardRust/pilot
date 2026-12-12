@@ -148,6 +148,7 @@ test("sessionEnv drops the parent session's markers", (t) => {
     'CLAUDE_CODE_MESSAGING_TOKEN',
     'CLAUDE_CODE_EXECPATH',
     'CLAUDE_CODE_DISABLE_BG_SHELL_PRESSURE_REAP',
+    'PILOT_DECK_NO_RUN',
   ]);
   const kept = {
     PILOT_DECK_PORT: '4397',
@@ -163,6 +164,8 @@ test("sessionEnv drops the parent session's markers", (t) => {
   startSession(aDir(t), { spawn, ...startDeps({ env: anEnv({ CLAUDECODE: '1', PILOT_DECK_PORT: '4397' }) }) });
   assert.equal(calls[0].options.env.CLAUDECODE, undefined, 'the spawn is handed the scrubbed environment');
   assert.equal(calls[0].options.env.PILOT_DECK_PORT, '4397');
+  // A deck an explorer's client started inherits the explorer's no-run marker; a pilot it starts must still register (S5).
+  assert.equal(sessionEnv({ PILOT_DECK_NO_RUN: '1', PATH: 'C:\\bin' }).PILOT_DECK_NO_RUN, undefined, 'a started pilot is a run');
 });
 
 test('a POST with a foreign Origin, or with none, is 403 and spawns nothing', async (t) => {

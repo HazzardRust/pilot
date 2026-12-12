@@ -450,7 +450,8 @@ export function ensureOnTheDeck({ startTimeoutMs } = {}) {
     try {
       const mayStart = starts++ < JOIN_ATTEMPTS;
       if (await (mayStart ? ensureDaemon({ startTimeoutMs }) : isDeckUp())) {
-        await registerSession();
+        // A session the deck summoned (the steps thread's explorer) talks to the deck but is no run on it (S5).
+        if (!process.env.PILOT_DECK_NO_RUN) await registerSession();
         return true;
       }
       if (!mayStart) console.error(`[deck] this session is not on the deck: no deck answered ${deckUrl()}`);

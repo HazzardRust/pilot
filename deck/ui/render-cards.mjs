@@ -32,7 +32,7 @@ const BLOCKING_BADGE = '<span class="blocking">blocking</span>';
  * offers beside it. An unknown kind offers Dismiss (S17): the deck has no
  * rendering, and so no reply, for one of its own. A question and a user
  * thread offer Close (spec 7; 2026-09-28). A signoff and a walkthrough offer nothing: a gate is passed by the
- * user's word (L11). A record offers nothing at all: it takes no reply (ADR 0148).
+ * user's word (L11). A record offers nothing at all: it takes no reply (ADR 0148). A steps thread, its box above Done.
  */
 function renderReplySlot(item) {
   if (item.kind === KIND_STEPS) return renderStepsDone(item);
@@ -50,12 +50,13 @@ export function renderHumanSteps(item) {
 }
 
 /**
- * A steps thread's numbered steps and its one Done (human-steps A2, L4): a plain post to `/close`, which
- * closes the thread and its ticket. It takes no reply: it is a record.
+ * A steps thread's numbered steps, its reply box and its one Done below the box (human-steps A2, L4; ADR NNNN): Done is a
+ * plain post to `/close`, which closes the thread and its ticket, so the box draws no Close of its own.
  */
 function renderStepsDone(item) {
   return (
     renderHumanSteps(item) +
+    renderReplyForm(item) +
     '<form class="close" method="post" action="/close" data-in-place>' +
     `<input type="hidden" name="id" value="${escapeHtml(item.id)}" /><button type="submit">Done</button></form>`
   );

@@ -5,7 +5,7 @@
  */
 
 import { MAX_HUMAN_STEPS, MAX_HUMAN_STEP_CHARS, isOneLine } from './items-bounds.mjs';
-import { CLOSED_BY_USER, KIND_STEPS, KIND_TICKET, isOpen, sameRepo, stateOf } from './items.mjs';
+import { CLOSED_BY_USER, KIND_STEPS, KIND_TICKET, isOpen, messagesOf, sameRepo, stateOf } from './items.mjs';
 import { DeckRefusal, newItemId, readDeck, refuseCredentials, requireText, touchRuns, writeDeck } from './store-core.mjs';
 
 /** A ticket no longer held: neither live (L9) nor its walkthrough's to conclude (yellow-never-idle). */
@@ -29,6 +29,18 @@ const openStepsOn = (items, ticketId) => items.find((each) => each?.kind === KIN
 export function reportCloses(deck, ticket, report) {
   if (openStepsOn(deck.items, ticket.id)) releaseTicket(ticket);
   else closeTicket(ticket, report.id, report.postedAt);
+}
+
+/**
+ * A steps thread's first owner (steps-thread-explorer L3, ADR NNNN): one with no stored owner becomes the explorer's, in
+ * the caller's write of the user's reply; one a pass or the fallback gave the pilot stays the pilot's. A thread posted before
+ * this feature is stored the pilot's, so one with no earlier user reply is claimed too: the fallback and the explorer's pass
+ * follow a user reply (a pilot-to-qa-and-back pass before any reply is the accepted miss). Any other item is untouched.
+ */
+export function claimForExplorer(item) {
+  if (item?.kind !== KIND_STEPS) return;
+  const firstReply = messagesOf(item).filter((message) => message?.from === 'user').length <= 1;
+  if (item.owner === undefined || (item.owner === 'pilot' && firstReply)) item.owner = 'explorer';
 }
 
 /** Done (L4): the steps thread and its ticket in the caller's one write, with no reply and no `seq`, so no waiter is handed it. */
@@ -72,7 +84,6 @@ export function postSteps({ ticket: ticketId, repo, title, steps }) {
     steps: texts.map((text) => ({ text })),
     ticket: ticket.id,
     repo: ticket.repo,
-    owner: 'pilot',
     postedAt: new Date().toISOString(),
     replies: [],
   };

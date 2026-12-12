@@ -373,9 +373,9 @@ function isStanding(item) {
 /**
  * The record kinds (report-record L2, ADR 0148): a record takes no reply from the user, and
  * one stored there before the store refused it waits on no pilot. `deck/items.mjs`
- * `RECORD_KINDS` spelled for the hooks; `join.test.js` pins both.
+ * `RECORD_KINDS` spelled for the hooks; `join.test.js` pins both. A steps thread takes replies (ADR NNNN).
  */
-const RECORD_KINDS = ['report', 'steps'];
+const RECORD_KINDS = ['report'];
 
 function isRecord(item) {
   return Boolean(item && RECORD_KINDS.indexOf(item.kind) !== -1);

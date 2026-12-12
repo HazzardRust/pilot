@@ -376,6 +376,10 @@ _Avoid_: Summary, closing item, walkthrough, Audit report
 An item kind (`ticket`, `report`) that is never the user's next action: shown in its own section, never in the waiting list, never holding a turn at the Stop gate.
 _Avoid_: Passive item, note
 
+**Summons**:
+The deck starting one headless, read-only `pilot-explorer` in a steps thread's repository on a user reply from its own page, handing it the reply once it runs. At most one per thread and two per deck.
+_Avoid_: Launch, wake, spawn the explorer
+
 ### The audit
 
 **Audit**:

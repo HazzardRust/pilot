@@ -84,7 +84,7 @@ test('no agent closes or posts a steps thread', (t) => {
   tempDeck(t);
   const ticket = aLandedTicket();
   const steps = aSteps(ticket.id);
-  for (const author of ['pilot', 'pilot:pilot-lander', 'pilot:pilot-qa']) {
+  for (const author of ['pilot', 'pilot:pilot-lander', 'pilot:pilot-qa', 'pilot:pilot-explorer']) {
     assert.throws(() => resolveItem(steps.id, 'done', author), refused(steps.id, 'Done'), author);
   }
   assert.equal(reread(steps.id).resolvedAt, undefined, 'the thread stays open');
@@ -104,7 +104,7 @@ test('the ticket holds no lane and is owed nothing', (t) => {
 
 test('the Stop gate does not hold for it', () => {
   assert.equal(isStanding({ kind: KIND_STEPS }), true);
-  assert.equal(isRecord({ kind: KIND_STEPS }), true);
+  assert.equal(isRecord({ kind: KIND_STEPS }), false, 'it takes replies (steps-thread-explorer L1)');
 });
 
 test('postSteps refuses a ticket not open green and steps out of shape', (t) => {

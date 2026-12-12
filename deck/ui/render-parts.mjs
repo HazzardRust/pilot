@@ -22,6 +22,7 @@ import {
   KIND_QUESTION,
   KIND_REPORT,
   KIND_SIGNOFF,
+  KIND_STEPS,
   KIND_USER,
   KIND_WALKTHROUGH,
   SIGN_OFF,
@@ -462,9 +463,9 @@ function renderCloseConfirm(item) {
   );
 }
 
-/** The reply form's last line: Reply, and Close beside it on an open question or user thread. */
+/** The reply form's last line: Reply, and Close beside it on an open question or user thread; a steps thread's close is its own Done. */
 function renderSend(item) {
-  const close = CLOSABLE_KINDS.includes(item.kind) ? renderCloseConfirm(item) : '';
+  const close = CLOSABLE_KINDS.includes(item.kind) && item.kind !== KIND_STEPS ? renderCloseConfirm(item) : '';
   return `<div class="send"${close ? ' data-confirm-row' : ''}><button type="submit">Reply</button>${close}</div>`;
 }
 
@@ -472,10 +473,13 @@ function renderSend(item) {
 const SIGNED_GATE_LABEL = 'Signed off. The press stands; what you type is a comment for the pilot.';
 const SIGNED_GATE_PLACEHOLDER = 'A comment for the pilot.';
 
+/** A steps thread's box (ADR NNNN): the summoned explorer answers it, not the pilot. */
+const STEPS_PROMPT = { label: 'Your question', placeholder: 'Stuck on a step? Ask here; a read-only helper answers on this thread.', rows: 3 };
+
 function renderReplyForm(item) {
   const prompt = isGate(item.kind) && chosenOf(item) === SIGN_OFF
     ? { ...replyPrompt(item.kind), label: SIGNED_GATE_LABEL, placeholder: SIGNED_GATE_PLACEHOLDER }
-    : replyPrompt(item.kind);
+    : item.kind === KIND_STEPS ? STEPS_PROMPT : replyPrompt(item.kind);
   return [
     '<form method="post" action="/reply" data-in-place>',
     `<input type="hidden" name="id" value="${escapeHtml(item.id)}" />`,

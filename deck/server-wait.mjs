@@ -25,6 +25,7 @@ import {
 } from './store.mjs';
 import { CONFLICT_TURN_MS } from './store-items.mjs';
 import { crewWaitsDue, noteCrewWait, noteIdle } from './store-tickets.mjs';
+import { withLiveExplorers } from './explorer-summons.mjs';
 import { defaultsDue, takeDefault } from './store-defaults.mjs';
 import { cookieName, deckDir, ensureSecret, secretFile } from '../hooks/lib/deck-secret.js';
 import { DECK_HOST } from './tools.mjs';
@@ -773,7 +774,7 @@ function fallbackFor(repo) {
       unheard.add(reply.seq);
       return now;
     };
-    const due = fallbackDue(repo, now, quiet);
+    const due = fallbackDue(repo, now, withLiveExplorers(quiet));
     nextAt = due.nextAt;
     const taken = new Set();
     for (const id of new Set(due.overdue.map((reply) => reply.itemId))) {

@@ -73,7 +73,8 @@ import {
   writeDeck,
 } from './store-core.mjs';
 import { archivedItem } from './store-archive.mjs';
-import { doneOn, reportCloses } from './store-steps.mjs';
+import { answeredBy } from './items-answer.mjs';
+import { claimForExplorer, doneOn, reportCloses } from './store-steps.mjs';
 
 /** Who may post a gate, by stamped kind (three-lanes spec 14, L14): the pilot or the architect posts planning's (architect-runs-red L4), and the pilot or QA concluding's. A kind absent here is anyone's; an unstamped call is the pilot's. */
 const POSTERS = Object.freeze({ [KIND_GATE1]: Object.freeze(['pilot', 'architect']), [KIND_GATE2]: Object.freeze(['pilot', 'qa']) });
@@ -343,6 +344,7 @@ export function addReply(id, said) {
     deck.seq = seqOf(deck) + 1;
     const reply = { from: 'user', text, repliedAt: new Date().toISOString(), seq: deck.seq };
     item.replies.push(reply);
+    claimForExplorer(item); // a steps thread's first reply makes it the explorer's, in this write (steps-thread-explorer L3)
     if (assumed) delete item.blocking;
     // The user's answer resumes a ticket it paused, in this same write (blocked-yellow-yields spec 3, A3).
     resumeIn(deck, item);
@@ -370,6 +372,19 @@ export function addReply(id, said) {
 }
 
 /**
+ * The user replies a pass carries to its new owner (spec 5; steps-thread-explorer spec 4): those nobody was handed, and, when the
+ * explorer passes (only ever to the pilot), those it was handed and has not answered. The caller unhands a held one, so the pilot's
+ * untaken wait takes it as it takes one nobody was handed; a pilot-owned thread never falls back. Pure; asked
+ * before the pass message is pushed, which would itself read as the explorer's answer.
+ */
+export function heldOnPass(item, writer) {
+  const unanswered = (reply, index) => writer === 'explorer' && [reply.deliveredTo].flat().includes(writer) && !answeredBy(item, index, writer);
+  return item.replies.filter(
+    (reply, index) => reply.from === 'user' && Number.isInteger(reply.seq) && (!reply.deliveredAt || unanswered(reply, index)),
+  );
+}
+
+/**
  * The pilot's own message in a thread it posted — the push-back that makes an item an argument rather than a form. It carries no
  * sequence number, and that is the mechanism rather than an omission: a sequence number is what wakes a waiting session, and no session
  * may be woken by its own words. A pass does wake one — the new owner, with the user's words it carries. `promise: true` is stored on
@@ -391,6 +406,8 @@ export function addPilotMessage(id, text, author, to, promise) {
     // The pilot's Resolving and Land again on a landing conflict are its whoever owns the gate2 (L7).
     const landingWord = to === undefined && landingReply(item, text, writerKind(author), repliedAt);
     if (!landingWord && !mayWrite(item, writerKind(author), to)) throw notTheOwner(item);
+    // The summoned explorer hands its steps thread back to the pilot and nothing else (steps-thread-explorer S4, A1).
+    if (to !== undefined && writerKind(author) === 'explorer' && (to !== 'pilot' || item.kind !== KIND_STEPS)) throw new DeckRefusal(`item ${id}: the explorer passes only its steps thread, and only to the pilot`);
     // The pilot's one reply on a record, the Findings: reply, asks nothing either (ADR 0148, A3).
     if (isRecord(item)) refuseAsks(reportAskGaps(text, [], 'reply'));
     // The pilot's findings go into its report, which they close (gate2-frees-lane spec 4, reports-out-of-start L2).
@@ -403,8 +420,11 @@ export function addPilotMessage(id, text, author, to, promise) {
       // A user reply nobody has been handed goes with the thread (spec 5): fresh sequence
       // numbers put it past every cursor, so the new owner's next wait or read hands it
       // over, and the pass names what it carries so the state reads through to it.
-      const inFlight = item.replies.filter((reply) => reply.from === 'user' && Number.isInteger(reply.seq) && !reply.deliveredAt);
-      for (const reply of inFlight) reply.seq = deck.seq = seqOf(deck) + 1;
+      const inFlight = heldOnPass(item, writerKind(author));
+      for (const reply of inFlight) {
+        reply.seq = deck.seq = seqOf(deck) + 1;
+        delete reply.deliveredAt; delete reply.deliveredTo; // unhanded: the new owner's untaken wait takes it (Q4)
+      }
       if (inFlight.length) message.carries = inFlight.map((reply) => reply.seq);
     }
     item.replies.push(message);

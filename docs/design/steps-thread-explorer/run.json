@@ -1,0 +1,449 @@
+{
+  "slug": "steps-thread-explorer",
+  "feature": "Steps thread answered by an explorer",
+  "ticket": "itm_884f3fe95c82",
+  "branch": "feat/steps-thread-explorer",
+  "base": "hazzardrust-pilot",
+  "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-steps-thread-explorer",
+  "qa": {
+    "branch": "qa/steps-thread-explorer",
+    "worktree": "C:\\Users\\jrylk\\Projects\\pilot-qa-steps-thread-explorer",
+    "url": "http://127.0.0.1:52242",
+    "dir": "C:\\Users\\jrylk\\AppData\\Local\\Temp\\pilot-scratch-Op8cg8",
+    "pid": 24564,
+    "command": "pilot deck --scratch --seed-run docs/design/steps-thread-explorer/run.json --seed-store C:/Users/jrylk/AppData/Local/Temp/claude/s/540230004595/scratchpad/export/store.pilotstore"
+  },
+  "artefact": "docs/design/steps-thread-explorer/architecture.md",
+  "slices": [
+    {
+      "slice": "S1",
+      "state": "integrated 56ecdd0",
+      "branch": "slice/steps-thread-explorer-s1",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-steps-thread-explorer-s1"
+    },
+    {
+      "slice": "S2",
+      "state": "integrated b9d3818",
+      "after": [
+        "S1"
+      ],
+      "branch": "slice/steps-thread-explorer-s2",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-steps-thread-explorer-s2"
+    },
+    {
+      "slice": "S3",
+      "state": "integrated 7571127",
+      "after": [
+        "S1"
+      ],
+      "branch": "slice/steps-thread-explorer-s3",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-steps-thread-explorer-s3"
+    },
+    {
+      "slice": "S4",
+      "state": "integrated a18f842",
+      "after": [
+        "S3"
+      ],
+      "branch": "slice/steps-thread-explorer-s4",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-steps-thread-explorer-s4"
+    },
+    {
+      "slice": "S5",
+      "state": "pushed 447c53f",
+      "after": [
+        "S4"
+      ],
+      "branch": "slice/steps-thread-explorer-s5",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-steps-thread-explorer-s5"
+    }
+  ],
+  "findings": [
+    {
+      "source": "reviewer",
+      "decision": "kept",
+      "what": "CI2 defect — checks red at ea2fb33: gate (ubuntu-latest): deck/test/steps-pass.test.mjs:90 'an answered reply is not carried' — the explorer's answer lands in the same ms as the delivery and answeredBy (items-answer.mjs, strict >) reads it unanswered; a test timing race, sent to QA with a Fixes: row",
+      "fixed": "f9ab368"
+    }
+  ],
+  "next": "S5 pushed 447c53f (ts+sec approve); integrating, then CI all legs, fundamentalist + fresh QA.",
+  "updatedAt": "2026-12-12T14:45:14.406Z",
+  "friction": [
+    {
+      "agent": "problem-analyst",
+      "what": "`pilot store --help` says there is no store command; only the bare listing shows `pilot store export`",
+      "evidence": "analyst run on itm_642e371e1b80",
+      "size": 1
+    },
+    {
+      "agent": "problem-analyst",
+      "what": "opening snapshot is 450 lines: ~100 worktrees and ~300 branches, about half stale",
+      "evidence": "analyst logbook tables-logbook.md",
+      "size": 450
+    },
+    {
+      "agent": "architect",
+      "what": "items.mjs, store-runs.mjs and server-routes.mjs sit at 790-799 of the 800-line limit",
+      "evidence": "steps-thread-explorer cut",
+      "size": 3
+    },
+    {
+      "agent": "architect",
+      "what": "the 'a record takes no reply' rule is applied in six separate places",
+      "evidence": "RECORD_KINDS deck/items.mjs:134, hooks/lib/deck.js:378 and four more",
+      "size": 6
+    },
+    {
+      "agent": "architect",
+      "what": "Write tool files are CRLF and need an LF re-checkout",
+      "evidence": "second run to hit it this session",
+      "size": 1
+    },
+    {
+      "agent": "architect",
+      "what": "a shell sed on a tracked file is blocked by a hook; Edit used instead",
+      "evidence": "steps-thread-explorer design worktree",
+      "size": 1
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "`pilot deck --help` starts the deck CLI and opens the Rune exe against the user's deck on 4321 instead of printing help",
+      "evidence": "S1 implementer report"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "importing deck/testUtils.mjs deletes PILOT_DECK_DIR and redirects HOME, so a scratch-deck seed script writes to a temp suite home",
+      "evidence": "S1 implementer report: one wasted seed"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "S1's Files owned and verification missed three suites pinning RECORD_KINDS/OWNER_KINDS and postSteps' stored owner",
+      "evidence": "report-record.test.mjs:104, wait-as.test.mjs:238, owner.test.mjs found by reviewer and gate",
+      "size": 4
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "the Bash hook blocks sed -i on tracked files, so a red-before check cost a revert-and-redo",
+      "evidence": "S3 implementer report",
+      "size": 1
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "the slice test selection exceeded the argv cap (45264 > 24000 chars) and was deferred",
+      "evidence": "S3 gate line: deferred: selection is 45264 characters of argv",
+      "size": 1
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "agents/pilot-explorer.md had 0 tokens headroom under its 2527 pin; the new section cost three trimmed phrases elsewhere",
+      "evidence": "S2 report: measures 2526.75 against 2527",
+      "size": 3
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "a foreground `pilot worktrees add` moved to the background mid-checkout; an interim git status showed 3,720 staged deletions that looked like a corrupt index",
+      "evidence": "S4 report; clean once the add finished",
+      "size": 1
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "c23893d shipped with glossary.test red (126 terms, pin 125); S2's slice-scoped gate missed glossary.test.mjs on a GLOSSARY.md change and integrate caught it",
+      "evidence": "integrate log 20261208T142735960Z-slice-steps-thread-explorer-s2.log; fix 26c9974",
+      "size": 20
+    },
+    {
+      "agent": "pilot:pilot-fundamentalist",
+      "what": "diff coverage and diff mutation could not run: selection 64425 chars over pilot evidence's 24000-char argv limit, so no mutation evidence for the summons logic; knip without config scans the whole repo (1238 lines)",
+      "evidence": "evidence runner output on b9d38189",
+      "size": 1
+    },
+    {
+      "agent": "pilot:pilot-qa",
+      "what": "QA hit its first context notice (225k) before the walkthrough: four fix rounds plus live probes on headless Edge without chrome-devtools MCP; a fresh QA resumes from its handoff",
+      "evidence": "QA handoff at f9ab368a: specs 1,2,3,5,6,7 pass live, 4 waits on S5, test gate never completed",
+      "size": 1
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "`pilot deck --help` starts or opens the deck (launched a Rune window) instead of printing help; importing deck/testUtils.mjs from a script silently repoints HOME and deletes PILOT_DECK_DIR",
+      "evidence": "S5 pause report 06f978c",
+      "size": 1
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "`pilot deck --help` runs the deck instead of printing help; it deleted the cached Rune exe (sha mismatch) and opened the user's deck page",
+      "evidence": "S5 report: 'pilot-deck-win32-x64.exe changed on disk ... deleted'",
+      "size": 2
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "the retired-verb lint catches ordinary English ('a pilot run') in comments and test messages",
+      "evidence": "no-pilot-run.test.mjs: 3 hits in S5 diff",
+      "size": 1
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "the summoned child runs the installed plugin, so no slice can show its hook or client change live before a release",
+      "evidence": "grep PILOT_DECK_NO_RUN in 0.9.19 cache: none",
+      "size": 2
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "throwaway worktree name pilot-s5-red collided with an older run's; a chained checkout wrote into it",
+      "evidence": "S5 report incident 1; restored to its HEAD 01cd9dfa, clean",
+      "size": 1
+    }
+  ],
+  "trailers": {
+    "S1": {
+      "at": "3552a1559d771bcb72bcaf315911941707d0d9bd",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: request-changes (both pinned tests fixed at 3552a15)",
+        "Reviewed-by: pilot:security-reviewer: approve",
+        "Evidence: B1 test: addReply on a postSteps thread refused as a record before; after, stored with owner and ownerOf explorer",
+        "Evidence: B2 test: addReply on a stored steps thread owned by pilot keeps pilot; a question item gains no owner",
+        "Evidence: B3 test: on the repliesSince reply ownerFilter('pilot') false, ownerFilter('explorer') true; PASS_KINDS lacks explorer",
+        "Evidence: B4 test: replyView {mode:'reply', options:[], dismiss:false}, no close; thread page has one /reply and one /close form, reply first",
+        "Evidence: B5 test: fallbackDue overdue [] at reply+29.999 s, [seq] at reply+30 s, explorer unheard",
+        "Evidence: B6 test: resolveItem refuses pilot, pilot:pilot-explorer, pilot:pilot-qa; thread stays open",
+        "Evidence: B7 look: scratch deck port 58026, headless Edge screenshot: 2 steps, Your reply box and Reply, Done below, no Close"
+      ]
+    },
+    "S2": {
+      "at": "26c997428f9474480ccc19eb87244a6e84a3900a",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: approve (nits fixed)",
+        "Reviewed-by: pilot:security-reviewer: request-changes (tools, env, settings race fixed; deck_reply reach kept as added S4)",
+        "Reviewed-by: pilot:typescript-reviewer: approve (rework 26c9974)",
+        "Evidence: B1 test: red as ERR_MODULE_NOT_FOUND; green: one stub spawn, absolute claude, cwd the repo, shell false, literal argv, reply text on stdin and in no argv word",
+        "Evidence: B2 test: no deliveredAt until stub emits spawn, then deliveredTo explorer; after error unhanded and the latch released",
+        "Evidence: B3 test: second reply while child lives gives started:false, 1 spawn; on exit a 2nd spawn with the new reply on stdin; final exit spawns nothing",
+        "Evidence: B4 test: /reply with no Origin 303 and 0 summons; same-origin 303 and summons [id]; red (actual []) before the route wiring",
+        "Evidence: B5 test: bypass.json names the repo, argv has no bypassPermissions or --bare; ANTHROPIC_API_KEY, AUTH_TOKEN, CLAUDE_CODE_USE_* stripped; NO_START started:false; settings deny every deck tool but deck_reply",
+        "Evidence: B6 test: after hand-off and exit 1, fallbackDue [] at +4 min and lists the reply at +5 min",
+        "Evidence: B7 run: scratch deck ports 60100/60764, claude 2.1.339: two same-Origin replies answered on the thread by explorer; asked to run git it replied no Bash here",
+        "Evidence: F1 test: archive-coverage red after the merge (explorer-settings.json unviewed), green with it in NEVER_SHOWN (deck/archive.mjs:37)",
+        "Evidence: F2 test: glossary.test red 126 !== 125, green with the pin at 126; GLOSSARY.md adds only Summons over the merge base, no duplicate",
+        "Fixes: deck/test/archive-coverage.test.mjs:119 \"every store file is viewed or never shown\"; scripts/test/glossary.test.mjs:63 \"the repository's glossary is clean\""
+      ]
+    },
+    "S3": {
+      "at": "82af1406af5490bf029718bf535cf4e1bba2d9fa",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: approve",
+        "Evidence: B1 test: heldOnPass(explorer->pilot) returns the unanswered handed reply; after the pass ownerFilter('pilot') hands it and carries names its new seq; red with the held rule off (pilot wait handed [])",
+        "Evidence: B2 test: once pilot:pilot-explorer answered, heldOnPass returns [], the pass has no carries and the pilot wait hands []",
+        "Evidence: B3 test: a later reply stays owner pilot (claimForExplorer leaves it), explorer gets [], pilot gets it; pilot->qa pass carries only never-handed replies; pass.test.mjs green"
+      ]
+    },
+    "S4": {
+      "at": "f901a10d83671694e61bab73b4c2e0c162a62e14",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: approve",
+        "Reviewed-by: pilot:security-reviewer: approve",
+        "Evidence: B1 test: explorer pass on a non-steps thread red before (Missing expected exception), green after: throws 'the explorer passes only its steps thread, and only to the pilot'; stored thread deep-equals its clone",
+        "Evidence: B2 test: red before, green after: to:'qa' pass on the explorer's own steps thread throws, thread unchanged, ownerOf still explorer",
+        "Evidence: B3 test: guard green before and after: explorer answer stored, pass to pilot sets owner pilot, carries [held seq] without the answered one"
+      ]
+    },
+    "S5": {
+      "at": "447c53ff90550c077f698b4379bdaa02208cac03",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: approve",
+        "Reviewed-by: pilot:security-reviewer: approve",
+        "Evidence: B1 test: explorer session (agent_type pilot:pilot-explorer) gets nothing after the reply; the pilot's next call still carries it; red before (explorer got the SYSTEM NOTICE), green after",
+        "Evidence: B2 test: agent_type pilot:pilot still takes its reply; green before (control) and after",
+        "Evidence: B3 test: ensureOnTheDeck under PILOT_DECK_NO_RUN gives true and listRuns() is empty; red before (listRuns 1), green after",
+        "Evidence: B4 test: explorerEnv holds PILOT_DECK_NO_RUN:'1' and sessionEnv drops it; red before (both asserts), green after",
+        "Evidence: B5 run (worktree code): scratch deck 52689; deck/client.mjs spawned with explorerEnv (pid 21704) and plain env (pid 4148); /api/runs holds only 4148; a real claude -p child runs the installed 0.9.19 plugin, so the end-to-end B5 is QA's after a reinstall from the feature"
+      ]
+    }
+  },
+  "principles": {
+    "ran": true,
+    "at": "b9d38189401f58059f5893ffb20944cb4fe02c0e"
+  },
+  "gate1At": "2026-12-08T09:09:12.042Z",
+  "agents": [
+    {
+      "agent": "pilot-implementer",
+      "slice": "S1",
+      "start": "2026-12-08T11:28:30.000Z",
+      "end": "2026-12-08T12:30:00.000Z"
+    },
+    {
+      "agent": "pilot-implementer",
+      "slice": "S2",
+      "start": "2026-12-08T12:36:00.000Z",
+      "end": "2026-12-08T12:55:00.000Z"
+    },
+    {
+      "agent": "pilot-implementer",
+      "slice": "S3",
+      "start": "2026-12-08T12:36:00.000Z",
+      "end": "2026-12-08T12:42:00.000Z"
+    },
+    {
+      "agent": "pilot-implementer",
+      "slice": "S4",
+      "start": "2026-12-08T12:50:00.000Z",
+      "end": "2026-12-08T13:10:00.000Z"
+    },
+    {
+      "agent": "pilot-implementer",
+      "slice": "S2",
+      "start": "2026-12-08T14:45:00.000Z",
+      "end": "2026-12-08T15:05:00.000Z"
+    },
+    {
+      "agent": "pilot-fundamentalist",
+      "start": "2026-12-08T16:05:00.000Z",
+      "end": "2026-12-08T16:40:00.000Z"
+    },
+    {
+      "agent": "pilot-qa",
+      "start": "2026-12-08T16:05:00.000Z",
+      "end": "2026-12-08T16:50:00.000Z"
+    },
+    {
+      "agent": "pilot-implementer",
+      "slice": "S5",
+      "start": "2026-12-08T15:45:00.000Z",
+      "end": "2026-12-08T16:30:00.000Z"
+    },
+    {
+      "agent": "pilot-implementer",
+      "slice": "S5",
+      "start": "2026-12-12T14:33:00.000Z",
+      "end": "2026-12-12T14:44:00.000Z"
+    }
+  ],
+  "tests": [
+    {
+      "where": "implementer",
+      "branch": "slice/steps-thread-explorer-s1",
+      "sha": "da866d8c8438e53ef49c0b1a848ce9ccda8549ac",
+      "scope": "full suite: selection is 60227 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 9.44,
+      "at": "2026-12-08T11:48:29.427Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/steps-thread-explorer-s1",
+      "sha": "3552a1559d771bcb72bcaf315911941707d0d9bd",
+      "scope": "full suite: selection is 60227 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 10.09,
+      "at": "2026-12-08T11:59:00.019Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/steps-thread-explorer-s3",
+      "sha": "82af1406af5490bf029718bf535cf4e1bba2d9fa",
+      "scope": "selected 49 of 787 test files since 56ecdd0; deferred: selection is 45264 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 1.21,
+      "at": "2026-12-08T12:04:31.277Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/steps-thread-explorer-s2",
+      "sha": "56ecdd026b5a7ee963d3447e03b2290a5139356f",
+      "scope": "selected 44 of 787 test files since 56ecdd0; deferred: selection is 43605 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 1.73,
+      "at": "2026-12-08T12:15:10.979Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/steps-thread-explorer",
+      "sha": "56ecdd026b5a7ee963d3447e03b2290a5139356f",
+      "scope": "full suite: selection is 45208 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 22.59,
+      "at": "2026-12-08T12:29:59.825Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/steps-thread-explorer",
+      "sha": "56ecdd026b5a7ee963d3447e03b2290a5139356f",
+      "scope": "full suite: selection is 45208 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 21.97,
+      "at": "2026-12-08T12:52:31.370Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/steps-thread-explorer",
+      "sha": "ab6e9fcd91220156c9d5fc66ae5b2bb7c25d9777",
+      "scope": "full suite: selection is 45570 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 12.37,
+      "at": "2026-12-08T14:26:54.030Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/steps-thread-explorer",
+      "sha": "7571127f0955d3a49e3099b2bcdb0f822dd25d39",
+      "scope": "full suite: selection is 43989 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 16.01,
+      "at": "2026-12-08T14:43:36.800Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/steps-thread-explorer-s2",
+      "sha": "3c2f4f662c8fca8021c2af021c5e3cb3cec516b5",
+      "scope": "selected 55 of 793 test files since 7571127; deferred: selection is 44839 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 1.19,
+      "at": "2026-12-08T14:46:19.173Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/steps-thread-explorer",
+      "sha": "7571127f0955d3a49e3099b2bcdb0f822dd25d39",
+      "scope": "full suite: selection is 45756 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 13.6,
+      "at": "2026-12-08T14:58:04.124Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/steps-thread-explorer",
+      "sha": "a18f8424502d5b027bdabf4ddf450b84bd5c48e3",
+      "scope": "full suite: selection is 45003 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 20.21,
+      "at": "2026-12-08T15:18:53.560Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/steps-thread-explorer-s5",
+      "sha": "e19c577f18e9e75db8e0e93ce661d0584be23559",
+      "scope": "selected 57 of 796 test files since d88d21f; deferred: selection is 45453 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 1.29,
+      "at": "2026-12-12T14:39:53.835Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/steps-thread-explorer-s5",
+      "sha": "e19c577f18e9e75db8e0e93ce661d0584be23559",
+      "scope": "selected 57 of 796 test files since d88d21f; deferred: selection is 45453 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 1.32,
+      "at": "2026-12-12T14:41:41.275Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/steps-thread-explorer-s5",
+      "sha": "83e0f1c615bab836f09c2548046a82c8622fce8a",
+      "scope": "selected 57 of 796 test files since d88d21f; deferred: selection is 45453 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 1.26,
+      "at": "2026-12-12T14:44:25.330Z"
+    }
+  ]
+}
