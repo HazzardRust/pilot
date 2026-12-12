@@ -47,9 +47,13 @@ function passedQuestion({ before = 0 } = {}) {
 
 test('a passed thread with an unclaimed reply falls back to the pilot', (t) => {
   tempDeck(t);
-  const { seq, passAt } = passedQuestion();
-  const { overdue } = fallbackDue(ALPHA, passAt + 60 * MINUTE, never);
-  assert.deepEqual(overdue.map((reply) => reply.seq), [seq]);
+  const { id } = passedQuestion();
+  addReply(id, 'typed after the pass'); // not carried: its own clock runs from when it was typed
+  const later = stored(id).replies.at(-1);
+  const typedAt = Date.parse(later.repliedAt);
+  assert.deepEqual(fallbackDue(ALPHA, typedAt + PICK_UP - SECOND, never).overdue.map((reply) => reply.seq).includes(later.seq), false);
+  const { overdue } = fallbackDue(ALPHA, typedAt + 60 * MINUTE, never);
+  assert.equal(overdue.map((reply) => reply.seq).includes(later.seq), true);
 });
 
 test("a carried reply's pick-up clock starts at the pass", (t) => {

@@ -212,7 +212,7 @@ export function markDelivered(handedOver, to) {
 function ownersTimeUp(item, index, owner) {
   const reply = messagesOf(item)[index];
   if (reply.from !== 'user' || !Number.isInteger(reply.seq)) return null;
-  if (!reply.deliveredAt) return Math.max(Date.parse(reply.repliedAt) || 0, Date.parse(passedAt(item, index)) || 0) + OWNER_PICK_UP_MS;
+  if (!reply.deliveredAt) return Math.max(...[reply.repliedAt, passedAt(item, index)].map((at) => Date.parse(at) || 0)) + OWNER_PICK_UP_MS;
   if (reply.deliveredTo !== owner || isGateReply(item, reply)) return null;
   return answeredBy(item, index, owner) ? null : (Date.parse(reply.deliveredAt) || 0) + OWNER_ANSWER_MS;
 }
