@@ -8,13 +8,13 @@
   "slices": [
     {
       "slice": "S1",
-      "state": "pushed 9090bb7",
+      "state": "integrated",
       "branch": "slice/rows-only-tables-s1",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-rows-only-tables-s1"
     }
   ],
-  "next": "S1 pushed 9090bb7, reviewers approve; first integrate refused on trailer shape (Evidence: B<n> <kind>: ...), trailers re-sent; re-run pilot integrate, then pilot checks, pilot integrate --trial, walkthrough + gate2 (short path), assumed A4 dash-cell rule listed.",
-  "updatedAt": "2026-12-12T11:11:35.885Z",
+  "next": "Gate 2 itm_2e1b8bc3a73c posted (PR #242, sha 4977026, CI green all legs, walkthrough itm_c7018743ac5e). Waiting on the user's Sign off; on the press spawn pilot-lander with the gate2 id; on landed, reply Findings: on the closing report. A user find on the look: added slice by a pilot-implementer.",
+  "updatedAt": "2026-12-12T11:53:19.448Z",
   "friction": [
     {
       "agent": "pilot-implementer S1",
@@ -45,6 +45,16 @@
       "agent": "pilot",
       "what": "pilot integrate refused the first trailers: Evidence lines need the shape `Evidence: B1 test: <seen>`, which pilot-slices does not spell out",
       "evidence": "NOT integrated slice/rows-only-tables-s1: S1: B1 has no --trailer \"Evidence: B1 test: <what was seen>\""
+    },
+    {
+      "agent": "pilot",
+      "what": "pilot checks reported red on a commit whose CI run was cancelled by a later push to the same branch",
+      "evidence": "checks red at e998f51 on ubuntu-latest; gh run list shows run 48969478398 conclusion cancelled"
+    },
+    {
+      "agent": "pilot",
+      "what": "gate2 post refused four times on format (checks line, one-line checks, pr as #n, Verdict: line shape), each learnt only from the refusal",
+      "evidence": "four NOT posted lines before itm_2e1b8bc3a73c"
     }
   ],
   "trailers": {
@@ -63,6 +73,7 @@
     }
   },
   "gate1At": "2026-12-08T09:56:06.054Z",
+  "gate2At": "2026-12-12T11:53:11.786Z",
   "tests": [
     {
       "where": "implementer",
@@ -81,6 +92,15 @@
       "exit": 0,
       "minutes": 1.49,
       "at": "2026-12-12T10:45:21.873Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/rows-only-tables",
+      "sha": "47e71bdc2ab6d685633505f9cfd7e78957850aa2",
+      "scope": "full suite: selection is 42554 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 23.87,
+      "at": "2026-12-12T11:35:54.258Z"
     }
   ]
 }
