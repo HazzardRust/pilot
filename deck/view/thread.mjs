@@ -5,7 +5,7 @@
  * `threadView` is pure; `seeThread` is the one write, the notice clear `GET /thread/<id>` makes.
  */
 import {
-  KIND_STEPS, KIND_TICKET, KIND_USER, OWNER_KINDS, accentOf, isBlocking, isOpen, lastSaidAt, messagesOf, noteFor, ownerOf, repoKey,
+  KIND_STEPS, KIND_TICKET, KIND_USER, KIND_WALKTHROUGH, OWNER_KINDS, accentOf, isBlocking, isOpen, lastSaidAt, messagesOf, noteFor, ownerOf, repoKey,
   standingOf, threadState, ticketWornBy, waitingOn,
 } from '../items.mjs';
 import { clearNotice, deckSnapshot } from '../store.mjs';
@@ -143,6 +143,17 @@ export function seenOf(message) {
 
 const step = (item) => (item ? { id: item.id, title: item.title } : undefined);
 
+/**
+ * A walkthrough's where and who, and its whole step list (deck-shows-every-ask spec 6, L5): each field
+ * as posted, a missing one left out, so Rune draws a URL, login and dir line under the body and the
+ * numbered `screens` after the messages. `login` names where the account is, never a credential: the
+ * store's check refuses one before it is held.
+ */
+const walkthroughOf = (item) => ({
+  ...Object.fromEntries(['url', 'login', 'dir'].filter((name) => typeof item[name] === 'string').map((name) => [name, item[name]])),
+  steps: (item.screens ?? []).map(String),
+});
+
 /** `query` is `{ id, all }`; null for an id the deck does not hold. */
 export function threadView(reads, { id, all = false }) {
   const { items, lanes } = reads;
@@ -180,6 +191,7 @@ export function threadView(reads, { id, all = false }) {
     resolution: isOpen(item) ? undefined : titled(item.resolution, items),
     // A steps thread's list, with Done while it is open (L5): drawn by the thread region, not the reply box.
     ...(item.kind === KIND_STEPS ? { steps: { texts: (item.steps ?? []).map((each) => String(each?.text ?? '')), open: isOpen(item) } } : {}),
+    ...(item.kind === KIND_WALKTHROUGH ? { walkthrough: walkthroughOf(item) } : {}),
     archived: false,
   };
 }

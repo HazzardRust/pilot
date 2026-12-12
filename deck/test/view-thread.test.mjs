@@ -275,6 +275,32 @@ test('the notification line stays plain', () => {
   assert.equal(threadModule.plainTitled('see /thread/itm_0123456789ab', items), 'see a [b] \\c');
 });
 
+// deck-shows-every-ask S5 (spec 6): Rune draws where a walkthrough goes, who to be and its whole step list.
+test('the view sends the walkthrough\'s detail', () => {
+  const screens = Array.from({ length: 8 }, (_, i) => `Screen ${i + 1} → it shows ${i + 1}`);
+  const walkthrough = anItem({
+    kind: 'walkthrough',
+    title: 'Try the quote page',
+    url: 'http://127.0.0.1:5173/quotes',
+    login: 'the QA account in .env.local',
+    dir: 'D:\\work\\pilot',
+    screens,
+  });
+  const question = anItem();
+  const reads = readsOf([walkthrough, question]);
+
+  assert.deepEqual(threadView(reads, { id: walkthrough.id }).walkthrough, {
+    url: 'http://127.0.0.1:5173/quotes',
+    login: 'the QA account in .env.local',
+    dir: 'D:\\work\\pilot',
+    steps: screens,
+  });
+  assert.equal('walkthrough' in threadView(reads, { id: question.id }), false, 'a question sends none');
+
+  const bare = anItem({ kind: 'walkthrough', title: 'Bare' });
+  assert.deepEqual(threadView(readsOf([bare]), { id: bare.id }).walkthrough, { steps: [] }, 'no field, no key');
+});
+
 const SEEN_AT = '2026-11-20T09:05:00.000Z';
 const aReply = (over = {}) => ({ from: 'user', text: 'go ahead', repliedAt: AT, ...over });
 
