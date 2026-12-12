@@ -9,18 +9,18 @@
   "slices": [
     {
       "slice": "S1",
-      "state": "pushed 8f4ea45",
+      "state": "integrated (ubuntu green c1571f9)",
       "branch": "feat/gate-tooling-s1",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-gate-tooling-s1"
     },
     {
       "slice": "S2",
-      "state": "implementing",
+      "state": "pushed 6a7f2ff",
       "after": [
         "S1"
       ],
       "branch": "feat/gate-tooling-s2",
-      "worktree": "C:/Users/jrylk/Projects/pilot-feat-gate-tooling-s2"
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-gate-tooling-s2"
     },
     {
       "slice": "S3",
@@ -38,13 +38,13 @@
     },
     {
       "slice": "S5",
-      "state": "integrated",
+      "state": "integrated (ubuntu green fbbe755)",
       "branch": "feat/gate-tooling-s5",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-gate-tooling-s5"
     },
     {
       "slice": "S6",
-      "state": "integrated",
+      "state": "integrated (ubuntu green 5f5956d)",
       "branch": "feat/gate-tooling-s6",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-gate-tooling-s6"
     },
@@ -63,8 +63,8 @@
       "pr": 257
     }
   ],
-  "next": "S1 integrating; S2 implementing from S1 tip 8f4ea45; send S2 the new tip once S1 is integrated",
-  "updatedAt": "2026-12-12T22:45:14.984Z",
+  "next": "integrate S2 6a7f2ff; then pipeline S3",
+  "updatedAt": "2026-12-12T23:02:25.032Z",
   "friction": [
     {
       "agent": "pilot-architect",
@@ -117,6 +117,18 @@
       "what": "pilot test prints nothing until it finishes (~8 min); 2-minute waits return empty",
       "evidence": "S1 report",
       "size": 2
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "context compacted before anything was built; S2 restarted from zero",
+      "evidence": "S2 status message: no worktree or branch after compaction",
+      "size": 1
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "S2 moved a pin in integrate-fix.test.mjs:122 (owned by S4) because spec 3's refusal wording changed; slice file did not list it",
+      "evidence": "S2 report",
+      "size": 1
     }
   ],
   "trailers": {
@@ -129,6 +141,16 @@
         "Evidence: B2 test: 'a spec file is a test file only once configured' red at base (set case refused 'not a test file'); after: e2e/x.spec.ts refused 'not a test file' unset, integrated set",
         "Evidence: B3 test: 'a path outside the safe charset is refused before any process' red at base; after: 'test/a b.test.mjs' and 'test/a;b.test.mjs' refused 'holds a character outside [A-Za-z0-9._/@+-]', '@a.test.mjs' refused 'starts with @', runner marker absent, nothing pushed",
         "Evidence: B4 test: 'a runner that cannot start proves nothing' red at base; after: refused 'the proof command nonexistent-bin did not start (ENOENT)', HEAD and origin still at the tip"
+      ]
+    },
+    "S2": {
+      "at": "6a7f2ff5968655e855a33e7f6a20b4852e7ed961",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: approve with nits",
+        "Reviewed-by: pilot:security-reviewer: approve with nits",
+        "Evidence: B1 test: 'an edited test lands with a review naming it' red on S1 tip 8f4ea45 (refused 'the slice changes test/fix.test.mjs'); green after: integrated, the line ends 'green on merge (edited, reviewed))', origin's feat moved",
+        "Evidence: B2 test: 'an edited test without the review is refused' red (refusal lacked the review line); green after: refused 'the slice changes test/fix.test.mjs and no \"Reviewed-by: <reviewer>: <verdict>\" names it; not pushed', HEAD at the tip, origin unchanged",
+        "Evidence: B3 test: 'a blocking review is no stand-in' red (reviewStandIn not a function); green after: block and Block verdicts, a block beside an approval, a basename, a longer path, a .bak suffix, the path in the reviewer slot or another trailer, and no verdict all give null"
       ]
     },
     "S5": {
@@ -172,7 +194,8 @@
     {
       "agent": "pilot-implementer",
       "slice": "S2",
-      "start": "2026-12-12T22:52:00.000Z"
+      "start": "2026-12-12T22:52:00.000Z",
+      "end": "2026-12-12T23:10:00.000Z"
     }
   ],
   "tests": [
@@ -184,6 +207,15 @@
       "exit": 0,
       "minutes": 16.27,
       "at": "2026-12-12T22:40:40.913Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/gate-tooling",
+      "sha": "5f5956db6d7c9776e4f9512f98143acda51668e7",
+      "scope": "selected 207 of 795 test files since 5f5956d",
+      "exit": 0,
+      "minutes": 7.95,
+      "at": "2026-12-12T22:53:01.069Z"
     }
   ]
 }
