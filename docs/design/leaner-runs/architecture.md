@@ -71,14 +71,19 @@ Deletion test: removing `runSettings` puts settings assembly back into two calle
 ## 6. Assumed decisions
 
 - **A1**: line 4 is built: ADR 0150's rejection is amended, rule `model-security` deleted, the skill's Model row and worked example rewritten. Trades weaker authoring on auth and input slices, still gated by the security reviewer. Rejected: dropping line 4 (#250 stays open, implementer stays 31.8% of spend on Opus).
+  Verdict: stands — assumed: Amend the ADR, itm_a9079ac6cc09 open
 - **A2**: the keep list lives in the repository, `.claude/pilot.json` `{ "keepPlugins": ["<name>" | "<name>@<market>"] }`, shared with whoever clones it. Trades per-user control. Rejected: a home store keyed by repository like `bypass.json`, which needs a CLI writer and one more slice.
+  Verdict: stands — assumed: In the repo, itm_ada9b7d13ced open
 - **A3**: with no file, the keep list is the plugins whose MCP tools the crew's agent definitions name (today `supabase`), so QA keeps its database tool. Trades about one plugin's tokens where it is installed. Rejected: an empty default, which silently removes tools the crew lists.
+  Verdict: stands — assumed: Keep what the crew names, itm_7c00ae7bf835 open
 - **A4**: #250's and #247's "revert if" conditions go into the run's ADR as revisit triggers with the usage-log query to run; no code. Rejected: a `pilot doctor` check (#249's "Later").
+  Verdict: stands — assumed: In the ADR, itm_900b83cc6dfc open
 - **A5**: QA runs on this machine with its real plugins: the Start's settings file, two Haiku `claude -p` calls (about $0.01, 2 min) and one live 2.5-minute wait. Trades portability: the 49.9k baseline is this machine's. Rejected: a scratch home with fixture plugins, which measures nothing real.
 
 Questions (posted by main): A1 itm_a9079ac6cc09, A2 itm_ada9b7d13ced, A3 itm_7c00ae7bf835, A4 itm_900b83cc6dfc, A5 itm_f115d6b09f74.
 
 Security frontier: the Start reads `~/.claude/settings.json`, `installed_plugins.json` and the repository's `.claude/settings.json`, `settings.local.json` and `.claude/pilot.json` (repository-controlled). Nothing at Start writes any of them; `installSettings` writes user settings only on install or a reach change, as today. Values read only ever become `false` or are omitted (L3); keys are shape-checked (L2), so `__proto__` and paths cannot enter. A keep list can only withhold a `false`.
+  Verdict: stands — assumed: This machine, real settings, itm_f115d6b09f74 open
 
 ## 7. Out of scope
 
