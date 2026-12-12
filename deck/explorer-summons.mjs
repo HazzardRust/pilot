@@ -61,9 +61,13 @@ const explorerSettingsFile = (home = os.homedir()) => path.join(home, '.claude',
 /** The children alive now, by the thread they answer. In memory only: a daemon restart forgets them, and the fallback covers that. */
 const live = new Map();
 
-/** The environment a summoned child gets: a started session's (`sessionEnv`) less A6's names, matched without regard to case. */
+/**
+ * The environment a summoned child gets: a started session's (`sessionEnv`) less A6's names, matched without regard
+ * to case, plus `PILOT_DECK_NO_RUN`, so its deck client registers no run and the deck never counts it as the pilot (S5).
+ */
 export function explorerEnv(env) {
-  return Object.fromEntries(Object.entries(sessionEnv(env)).filter(([name]) => !DROPPED.has(name.toUpperCase())));
+  const kept = Object.entries(sessionEnv(env)).filter(([name]) => !DROPPED.has(name.toUpperCase()));
+  return { ...Object.fromEntries(kept), PILOT_DECK_NO_RUN: '1' };
 }
 
 /**

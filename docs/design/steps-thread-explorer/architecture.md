@@ -24,6 +24,7 @@ Draft lines 1-6 from the ticket, sharpened against the code; 7 added (trust, mai
 | 5 | Done stays the one close: neither the explorer nor the pilot resolves a steps thread. | `human-steps.test.mjs` close tests green; its resolve-refusal loop gains `pilot:pilot-explorer`. | 0 resolves |
 | 6 | An explorer that never starts falls back to the pilot within 30 s; one that dies after taking the reply, 5 min after the hand-off plus the quiet window, with the fallback note naming the explorer. | `steps-summons.test.mjs`: spawn `error` → reply not handed, `fallbackDue` overdue at reply + 30 s; handed and unanswered → overdue at hand-off + 5 min, not before. | 30 s; 5 min |
 | 7 | *(added)* Only a reply whose Origin matches the deck's Host starts a process; `PILOT_DECK_NO_START` stops it; the typed reply reaches the explorer as fenced data on stdin, never argv; the explorer has no Bash, no write, never `bypassPermissions`, even in an opted-in repo. | `steps-summons.test.mjs`: no-Origin reply → 0 spawns; `NO_START` → 0 spawns; argv has no reply text, has `--tools` (A1's list) and `--permission-mode dontAsk`, never `bypassPermissions` with the repo opted in; the child env holds no `ANTHROPIC_API_KEY` (A6). | 4 refusals, 0 key vars |
+| 8 | *(added)* The summoned explorer session never registers as a pilot run nor takes a reply through the inbox hook; the pilot's wait still gets every reply meant for it. | `hooks/test/inbox.test.js`: an `agent_type` `pilot:pilot-explorer` main session is delivered nothing and the pilot still is; `deck/test/startup.test.mjs`: under the child's `PILOT_DECK_NO_RUN` no run row. Live on a scratch deck: no run by the child, `pilot wait --as pilot --item` prints the carried reply. | 0 runs, 0 replies taken |
 
 ## 3. Findings
 
@@ -117,6 +118,7 @@ Width 2; longest stem 2.
 | S1 | A user replies on a steps thread, and the explorer kind holds it | 1, 5, 6 (30 s) | `deck/items.mjs`, `hooks/lib/deck.js`, `deck/store-steps.mjs`, `deck/store-items.mjs`, `deck/view/reply.mjs`, `deck/ui/render-cards.mjs`, `deck/test/steps-reply.test.mjs` (new), `deck/test/human-steps.test.mjs`, `docs/adr/NNNN-steps-thread-explorer.md` (new), `docs/adr/0202-human-steps.md` | – | typescript, security | [S1](slices/S1.md) |
 | S2 | The deck summons a read-only explorer that answers there | 2, 3, 6, 7 | `deck/explorer-summons.mjs` (new), `deck/server-routes.mjs`, `agents/pilot-explorer.md`, `GLOSSARY.md`, `deck/README.md`, `deck/test/steps-summons.test.mjs` (new) | S1 (`OWNER_KINDS` explorer, `claimForExplorer`) | typescript, security | [S2](slices/S2.md) |
 | S3 | The explorer's pass takes the user's question to the pilot | 4 | `deck/store-items.mjs` or `deck/items-pass.mjs`, `deck/test/steps-pass.test.mjs` (new) | S1 (`deck/store-items.mjs`) | typescript | [S3](slices/S3.md) |
+| S5 | The summoned explorer never takes the pilot's replies *(added)* | 8 | `hooks/inbox-alert.js`, `deck/client.mjs`, `deck/explorer-summons.mjs`, `deck/session.mjs`, their tests | S2 | typescript, security | [S5](slices/S5.md) |
 
 ## 9. Acceptance evidence
 

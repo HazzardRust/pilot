@@ -205,8 +205,9 @@ test('the trust limits hold', (t) => {
     PATH: 'C:\\bin', ANTHROPIC_API_KEY: 'sk-ant-x', anthropic_auth_token: 'y', CLAUDE_CODE_USE_BEDROCK: '1',
     CLAUDE_CODE_USE_VERTEX: '1', CLAUDE_CODE_USE_FOUNDRY: '1', CLAUDE_CODE_OAUTH_TOKEN: 'keep', CLAUDECODE: '1', PILOT_DECK_PORT: '4999',
   });
-  assert.deepEqual(env, { PATH: 'C:\\bin', CLAUDE_CODE_OAUTH_TOKEN: 'keep', PILOT_DECK_PORT: '4999' });
-  assert.deepEqual(calls[0].options.env, { PATH: 'C:\\bin' }, 'the summoned child has no key variable');
+  // PILOT_DECK_NO_RUN: the child's deck client registers no run, so the deck never counts it as the pilot (S5).
+  assert.deepEqual(env, { PATH: 'C:\\bin', CLAUDE_CODE_OAUTH_TOKEN: 'keep', PILOT_DECK_PORT: '4999', PILOT_DECK_NO_RUN: '1' });
+  assert.deepEqual(calls[0].options.env, { PATH: 'C:\\bin', PILOT_DECK_NO_RUN: '1' }, 'the summoned child has no key variable');
 
   addReply(steps.id, 'Another?');
   calls[0].child.emit('exit', 0, null);

@@ -769,6 +769,32 @@ test('a crew agent is not the pilot, and does not eat its reply', async function
   assert.match(contextOf(await toolCall(home, deck.port)), /meant for the pilot/, 'it is still there for the pilot');
 });
 
+test('a summoned explorer session is not the pilot, and does not take its reply (S5)', async function (t) {
+  const home = makeHome(t);
+  const deck = await deckFor(t);
+  const id = await postItem(deck.port);
+  await establish(home, deck);
+
+  // `claude -p --agent pilot:pilot-explorer` is a main session: no agent_id, its agent_type named (probed on 2.1.339).
+  const explorer = { session_id: 'session-explorer', agent_type: 'pilot:pilot-explorer' };
+  assert.equal(contextOf(await toolCall(home, deck.port, explorer)), '', 'its first tool call');
+  await replyInBrowser(deck.port, id, 'meant for the pilot, not the explorer');
+  assert.equal(contextOf(await toolCall(home, deck.port, explorer)), '', 'the reply is not delivered into the explorer');
+
+  assert.match(contextOf(await toolCall(home, deck.port)), /meant for the pilot, not the explorer/, 'it is still there for the pilot');
+});
+
+test('a pilot started as `--agent pilot:pilot` still takes its reply (S5)', async function (t) {
+  const home = makeHome(t);
+  const deck = await deckFor(t);
+  const id = await postItem(deck.port);
+  const pilot = { agent_type: 'pilot:pilot' };
+  await establish(home, deck, pilot);
+  await replyInBrowser(deck.port, id, 'for the started pilot');
+
+  assert.match(contextOf(await toolCall(home, deck.port, pilot)), /for the started pilot/);
+});
+
 test('a session in a repository with no run on the deck is left alone', async function (t) {
   const home = makeHome(t);
   const deck = await deckFor(t);
