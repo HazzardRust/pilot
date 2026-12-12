@@ -8,6 +8,7 @@ import './no-open.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import path from 'node:path';
+import { registered } from '../testUtils.mjs';
 
 const { chatView } = await import('../view/chat.mjs');
 const { renderStrips } = await import('../ui/render-rail.mjs');
@@ -17,7 +18,7 @@ const MINE = path.join('D:', 'work', 'pilot');
 const THEIRS = path.join('D:', 'work', 'other');
 const AT = '2026-11-20T09:00:00.000Z';
 
-const aRun = (id, repo) => ({ id, repo, name: path.basename(repo), pid: process.pid, startedAt: AT, slices: [] });
+const aRun = (id, repo) => registered({ id, repo, name: path.basename(repo), pid: process.pid, startedAt: AT, slices: [] });
 const aChat = (id, repo, replies) => ({ id, kind: 'chat', title: 'Chat', body: 'Say anything.', repo, postedAt: AT, replies });
 
 const said = [
@@ -103,4 +104,15 @@ test('the threads are listed with no chat open too', () => {
   assert.equal(view.id, undefined);
   assert.deepEqual(view.messages, []);
   assert.deepEqual(view.threads.map((thread) => thread.id), [open.id]);
+});
+
+test('a delivered reply in the chat carries its receipt; an undelivered one none', () => {
+  const SEEN_AT = '2026-11-20T09:05:00.000Z';
+  const chat = aChat('itm_0000000000d1', MINE, [
+    { from: 'user', text: 'taken', repliedAt: AT, deliveredAt: SEEN_AT, deliveredTo: ['pilot', 'nobody'] },
+    { from: 'user', text: 'waiting', repliedAt: AT },
+  ]);
+  const [taken, waiting] = chatView(readsOf([chat]), { run: MINE }).messages;
+  assert.deepEqual(taken.seen, { by: ['pilot'], at: SEEN_AT });
+  assert.equal('seen' in waiting, false);
 });

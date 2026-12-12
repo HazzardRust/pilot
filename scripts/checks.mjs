@@ -4,7 +4,7 @@
  * starts a process of its own. A host that cannot answer is **Unread**, never green.
  *
  * @typedef {{ state: 'green'|'red'|'pending'|'none'|'unread', sha: string, failed: string[], pending: string[],
- *   why?: string }} Verdict
+ *   why?: string, leg?: string }} Verdict
  */
 
 import { FULL_SHA } from '../deck/host-github.mjs';
@@ -14,6 +14,8 @@ const OUTCOMES = new Set(['pass', 'fail', 'pending']);
 /** A workflow file GitHub runs (top level of `.github/workflows`) or GitLab's one file. */
 const CI_FILE = /^(?:\.github\/workflows\/[^/]+\.ya?ml|\.gitlab-ci\.yml)$/;
 const LINE = /^checks (green|red|pending|none|unread) at ([0-9a-f]{7})(?:: (\S.*))?$/;
+/** A **leg**: the `<os>` of one `gate (<os>)` job, as GitHub's runner labels spell it (`ubuntu-latest`). */
+export const LEG = /^[a-z0-9][a-z0-9.-]{0,39}$/;
 
 /** `sha`, or a throw when it is not a full commit sha, before any host or git call (spec 10). */
 function fullSha(sha) {
@@ -24,10 +26,17 @@ function fullSha(sha) {
 /** The first line a failure says: the CLI's stderr before the error's own message, which only names the command. */
 const firstLine = (err) => String(err?.stderr?.trim() || (err?.message ?? err)).split(/\r?\n/)[0] || 'no answer';
 
-/** The **Verdict** on `sha` (L3): red if any check failed, else pending if any is, else green; none at zero. */
-export function checksAt({ host, sha }) {
+/**
+ * The **Verdict** on `sha` (L3): red if any check failed, else pending if any is, else green; none at zero. With a
+ * `leg`, only the check named `gate (<leg>)` counts (or, with none, the bare `gate` of a gate skipped whole) and the
+ * verdict carries the leg, so its line marks itself. The leg is matched here, after the read: it never reaches the host.
+ */
+export function checksAt({ host, sha, leg }) {
   fullSha(sha);
-  const verdict = (state, failed = [], pending = [], why = undefined) => ({ state, sha, failed, pending, ...(why === undefined ? {} : { why }) });
+  if (leg !== undefined && (typeof leg !== 'string' || !LEG.test(leg))) throw new TypeError(`checks: ${JSON.stringify(leg)} is not a leg`);
+  const verdict = (state, failed = [], pending = [], why = undefined) => ({
+    state, sha, failed, pending, ...(why === undefined ? {} : { why }), ...(leg === undefined ? {} : { leg }),
+  });
   if (host === null) return verdict('none', [], [], 'no host');
   let checks;
   try {
@@ -37,6 +46,11 @@ export function checksAt({ host, sha }) {
     }
   } catch (err) {
     return verdict('unread', [], [], firstLine(err));
+  }
+  if (leg !== undefined) {
+    const legChecks = checks.filter((check) => check.name === `gate (${leg})`);
+    // No such leg, but the whole `gate` job ran as one check (skipped by gate.yml's `if`): that check is the answer.
+    checks = legChecks.length > 0 ? legChecks : checks.filter((check) => check.name === 'gate');
   }
   const named = (outcome) => checks.filter((check) => check.outcome === outcome).map((check) => check.name);
   const [failed, pending] = [named('fail'), named('pending')];
@@ -71,6 +85,63 @@ export function checksGate({ host, git, sha }) {
     if (!configured) return pass({ ...verdict, why: 'no CI configured' });
   }
   return { ok: false, line: checkLine(verdict) };
+}
+
+/** A run's slug as `feat/<slug>` names it: one path segment, so the run record's path is fixed (land-again-kept L2). */
+const SLUG = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
+
+/** How many first-parent ancestors `checkedTip` reads for a checked commit before it refuses. */
+const WALK = 20;
+
+/**
+ * True when `to` is **Record-only** past `from` (land-again-kept L2): `from` is an ancestor of `to`, and the tree diff,
+ * renames off, names exactly this run's record `docs/design/<slug>/run.json`, a regular 100644 blob at `to`. A tree
+ * diff, never authorship. Anything git cannot answer is false.
+ */
+export function runRecordOnly(git, from, to, slug) {
+  fullSha(from);
+  fullSha(to);
+  if (typeof slug !== 'string' || !SLUG.test(slug) || slug.includes('..')) return false;
+  const record = `docs/design/${slug}/run.json`;
+  try {
+    git(['merge-base', '--is-ancestor', from, to]);
+    // `-z`: a name git would quote is printed raw; `--no-renames`: a file moved into the record still names its old path;
+    // `--ignore-submodules=none`: a `diff.ignoreSubmodules` setting cannot hide a gitlink changed at another path.
+    const changed = git(['diff', '--no-renames', '--ignore-submodules=none', '--name-only', '-z', from, to, '--']).split('\0').filter(Boolean);
+    if (changed.length !== 1 || changed[0] !== record) return false;
+    const entry = git(['ls-tree', '-z', to, '--', record]).split('\0').filter(Boolean);
+    return entry.length === 1 && /^100644 blob [0-9a-f]{40,64}\t/.test(entry[0]) && entry[0].endsWith(`\t${record}`);
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * The commit whose checks a landing of `sha` stands on (land-again-kept L3): `sha` itself by `checksGate`, and only
+ * when `sha` reads none with CI configured, its nearest first-parent ancestor C with any checks, within `WALK`, if
+ * `sha` is record-only past C and C passes `checksGate`. Red, pending or unread at `sha` refuse as `checksGate` does.
+ */
+export function checkedTip({ host, git, sha, slug }) {
+  const gate = checksGate({ host, git, sha });
+  const refused = { ok: false, sha, line: gate.line };
+  if (gate.ok) return { ok: true, sha, line: gate.line };
+  if (parseCheckLine(gate.line)?.state !== 'none') return refused;
+  let ancestors;
+  try {
+    ancestors = git(['rev-list', '--first-parent', `--max-count=${WALK + 1}`, sha]).split(/\r?\n/).filter(Boolean);
+  } catch {
+    return refused;
+  }
+  if (ancestors[0] !== sha) return refused;
+  for (const at of ancestors.slice(1)) {
+    if (!FULL_SHA.test(at)) return refused;
+    if (checksAt({ host, sha: at }).state === 'none') continue;
+    if (!runRecordOnly(git, at, sha, slug)) return refused;
+    const there = checksGate({ host, git, sha: at });
+    const line = `${there.line} (run record to ${sha.slice(0, 7)})`;
+    return there.ok ? { ok: true, sha: at, line } : { ok: false, sha, line };
+  }
+  return refused;
 }
 
 /** At least this many Gate jobs, one per OS, before a run proves anything (cheap-suite A2). */
@@ -115,10 +186,13 @@ export function provenTree({ host, git, sha, base }) {
   return { tree, line: `ci proved ${tree.slice(0, 7)} on ${rows.length} jobs` };
 }
 
-/** The **Check line**: `checks <state> at <sha7>[: <names>]`, the failed or pending names, else the why. */
-export function checkLine({ state, sha, failed = [], pending = [], why }) {
+/**
+ * The **Check line**: `checks <state> at <sha7>[: <names>]`, the failed or pending names, else the why. A verdict read
+ * with a leg prints the **leg line**, ` on <leg>` after the sha7, which `parseCheckLine` refuses (L2).
+ */
+export function checkLine({ state, sha, failed = [], pending = [], why, leg }) {
   const names = state === 'red' ? failed : state === 'pending' ? pending : why === undefined ? [] : [why];
-  return `checks ${state} at ${sha.slice(0, 7)}${names.length > 0 ? `: ${names.join(', ')}` : ''}`;
+  return `checks ${state} at ${sha.slice(0, 7)}${leg === undefined ? '' : ` on ${leg}`}${names.length > 0 ? `: ${names.join(', ')}` : ''}`;
 }
 
 /** A **Check line** read back, or null when `line` is not one. A name holding `, ` reads back as two. */

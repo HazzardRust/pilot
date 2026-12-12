@@ -7,6 +7,7 @@ import './no-open.mjs';
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { registered } from '../testUtils.mjs';
 
 const { ticketsView } = await import('../view/tickets.mjs');
 const { viewOf } = await import('../view/index.mjs');
@@ -22,7 +23,7 @@ const aTicket = (id, state, over = {}) => ({
 });
 
 const reads = (items, switches = {}) => ({
-  seq: 1, items, runs: [{ repo: MINE, startedAt: AT, pid: process.pid }], numbers: {}, agents: {}, added: [],
+  seq: 1, items, runs: [registered({ repo: MINE, startedAt: AT, pid: process.pid })], numbers: {}, agents: {}, added: [],
   lanes: { coPilots: {}, switches, records: [] }, held: [], alerts: {},
 });
 

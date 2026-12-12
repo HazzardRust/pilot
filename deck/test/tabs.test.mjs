@@ -25,7 +25,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { aSandbox, deckOnAPort, freePort, tempDeck } from '../testUtils.mjs';
+import { aSandbox, deckOnAPort, freePort, registered, tempDeck } from '../testUtils.mjs';
 import { install as installEscape } from '../ui/js/escape.mjs';
 
 // A port of this file's own, never one a scratch deck might hold.
@@ -53,7 +53,7 @@ let exited;
 const exitedPid = () => (exited ??= spawnSync(process.execPath, ['-e', '0']).pid);
 
 /** A run as `registerRun` stores one, with a table on it. */
-const aRun = (over = {}) => ({
+const aRun = (over = {}) => registered({
   id: 'run_000000000001',
   repo: MINE,
   name: 'pilot',

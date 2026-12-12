@@ -22,7 +22,8 @@ import {
 import { postFilled } from './closing-report.mjs';
 import { closeCrewHandoffs } from './crew-settle.mjs';
 import { assertOnPilotTip, assertTested, assertVerdicts } from './lineage.mjs';
-import { selectItems } from './read.mjs';
+import { openWindow, selectItems } from './read.mjs';
+import { loopDelayMax, noteToolTime } from './slow-read.mjs';
 import { laneOf, lanesOf } from './lanes.mjs';
 import { MAX_FRICTION, RunRefusal, repoKey, repoOf, sameRepo } from './runs.mjs';
 import { announceChange, fallbackFor, handOff, waitForReplies } from './server-wait.mjs';
@@ -419,8 +420,10 @@ export function callTool(name, args, deps = {}) {
       ? listItems()
       : listItems().filter((item) => sameRepo(item?.repo, repo));
     const newest = selectItems(items, { id, open: onlyOpen, limit, brief, messages });
+    // A capped open read names the open threads it did not return (resume-handed-needs spec 5).
+    const leftOut = onlyOpen && id === undefined ? openWindow(items, limit).leftOut : undefined;
     // A brief read shows no message, so it hands none over (spec 2): never more than the full read.
-    if (brief) return asText(JSON.stringify({ url: deckUrl(), seq: currentSeq(), total: items.length, items: newest, ...(capped && { capped }) }));
+    if (brief) return asText(JSON.stringify({ url: deckUrl(), seq: currentSeq(), total: items.length, items: newest, ...(capped && { capped }), ...(leftOut && { leftOut }) }));
     // A thread this read just took is in its answer however old it is, or its note is never said.
     // It comes back whole, never windowed: the claim already recorded every reply it took as the
     // pilot's (`fallBack`), so a window would hide replies the store calls delivered.
@@ -429,6 +432,8 @@ export function callTool(name, args, deps = {}) {
       open: onlyOpen,
       limit: Infinity,
     });
+    // A thread it took is shown, so it is not also left out (resume-handed-needs spec 5).
+    const shownLeftOut = taken.length && leftOut ? openWindow(items, limit, new Set(taken.map((item) => item.id))).leftOut : leftOut;
     const whole = new Map(items.filter((item) => notes.has(item.id)).map((item) => [item.id, item]));
     const handed = [...taken, ...newest]
       .map((item) => whole.get(item.id) ?? item)
@@ -448,7 +453,7 @@ export function callTool(name, args, deps = {}) {
     }
     return asText(
       JSON.stringify(
-        { url: deckUrl(), seq: currentSeq(), total: items.length, items: handed, ...(capped && { capped }) },
+        { url: deckUrl(), seq: currentSeq(), total: items.length, items: handed, ...(capped && { capped }), ...(shownLeftOut && { leftOut: shownLeftOut }) },
         null,
         2,
       ),
@@ -703,6 +708,15 @@ function releaseWaits(body) {
 
 /** Every tool, including the one that parks. `signal` is the client hanging up. */
 async function runTool(name, args, signal) {
+  if (name === 'deck_read') {
+    // A slow read leaves a line in deck.log (handoff-trace spec 5); the loop's max resets per read.
+    const started = performance.now();
+    try {
+      return await callTool(name, args);
+    } finally {
+      noteToolTime(name, performance.now() - started, loopDelayMax());
+    }
+  }
   if (name !== 'deck_wait') return callTool(name, args);
 
   const timeoutMs = waitTimeout(args);

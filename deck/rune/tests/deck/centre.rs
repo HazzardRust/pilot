@@ -235,13 +235,11 @@ fn the_kind_line_is_one_centred_row_with_the_pager_on_the_centre() {
     let clock = texts
         .iter()
         .find(|e| {
-            e.text.as_deref().is_some_and(|t| {
-                t.len() == 5
-                    && t.as_bytes()[2] == b':'
-                    && t.chars().filter(char::is_ascii_digit).count() == 4
-            })
+            e.text
+                .as_deref()
+                .is_some_and(|t| t.starts_with("T+") && t.ends_with(|c: char| c.is_alphabetic()))
         })
-        .expect("the time as HH:MM");
+        .expect("the time as T+");
     assert!(
         clock.help.as_deref().is_some_and(|h| h.contains('T')),
         "the full time is on its help: {:?}",
@@ -250,7 +248,8 @@ fn the_kind_line_is_one_centred_row_with_the_pager_on_the_centre() {
     // The walkthrough of 2026-11-21 moved `‹ code ›` to the centre, as the page's header grid; X/N
     // reads from the right edge.
     let (nav, position) = (by_key(&rt, "nav"), by_key(&rt, "position"));
-    let page = by_key(&rt, "thread");
+    // The head above the viewport (rune-read-receipts S4), the row the pager centres in.
+    let page = by_key(&rt, "thread-head");
     let middle = |r: [f32; 4]| r[0] + r[2] / 2.0;
     assert!(
         (middle(nav.rect) - middle(page.rect)).abs() <= 1.0,

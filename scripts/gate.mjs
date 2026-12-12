@@ -110,10 +110,39 @@ const POLL_MS = 1_000;
  *   +36 / +11 over the pins, 5973 pass, 0 fail; growth over CI's 13137 unexplained. Both re-pinned to that reading (itm_e4160ff64855, the deck's default after 20 min, assumed).
  * 2026-12-05, gate1-over-plain-questions S3 on 74363ed7: `spawns 13176 (node 1019, git 11734, other 423)` at integrate, +3 / +3 over the line above; gate1-supersede.test.mjs and ticket-state.test.mjs each measure 0 under `node scripts/gate.mjs <file>`, so the +3 git is not theirs and is unattributed; both re-pinned to that reading, exact.
  * 2026-12-06, analyst-proposal-shape landing gate on merge 23597d77 (hazzardrust-pilot d4e27341 merged in), this machine: `spawns 13181`, git 11737, 6013 pass, 0 fail; idle-nag-grant's landing read 13178 / 11736 on 2026-12-05; the feature's tests run in-process and add no spawns, so the +2 to +5 is run-to-run drift over exact pins. Both re-pinned with about 0.5% headroom, 13250 / 11800, so drift no longer blocks a landing (itm_95a1d0efbdbb, the deck's default after 20 min, assumed); the unexplained +36 of 2026-12-05 is still open.
+ * 2026-12-07, pins-remeasured S4 on 01cd9dfa, this machine: five runs read 13217-13222 (git 11775-11778); the ceilings are max + range + Windows-CI delta, 13222+5+9 / 11778+3+6 (A4). The +36 was CI against this machine on the same tests (a1ab4e76 13212, fc146bd8 13215, residual 0); drift is doctor-defender.test.mjs (git) and gate-census.test.mjs (other). Both tables: docs/design/pins-remeasured/spawns.md.
+ * 2026-12-07, pins-remeasured S4 on merge 841d8593 (feat 799e240f: base 4b5b83b8, S5, S6), this machine: five runs read 13239 (git 11777), range 0;
+ *   the ceilings are 13239+0+9 / 11777+0+6 (A4). The +20 over 01cd9dfa is the base's tests, residual 0: 22 new Rune deck tests' scratch-deck node (+15),
+ *   start-text.test.mjs (+3), install.test.mjs (+2). Table: docs/design/pins-remeasured/spawns.md.
+ * 2026-12-07, pins-remeasured principles round: the range is taken over all ten measured runs (01cd9dfa's five, range 5 / 3, and 841d8593's five),
+ *   so the ceilings are 13239+5+9 / 11777+3+6 (A4).
+ * 2026-12-08, bypass-opt-in S1 on eda115b7 (feat d051adcd merged in), this machine: one full run read `spawns 13287 (node 1040, git 11824, other 423)`,
+ *   +34 / +38 over the 13253 / 11786 pins. bypass.test.mjs (17, all git) and start-bypass.test.mjs (24, all git) measure 41 under `node scripts/gate.mjs <file>`,
+ *   which accounts for the growth. They are git init plus the code's own rev-parse calls, so a shared fixture would not cut most of them.
+ *   The ceilings are 13287+5+9 / 11824+3+6, taking the range 5 / 3 of the ten runs above (A4).
+ * 2026-12-08, bypass-opt-in S2 on e11bcad2 (feat a7b4e362 merged in), this machine: one full run read `spawns 13317 (node 1040, git 11854, other 423)`,
+ *   +30 over the 13287 / 11824 S1 pins. bypass-off.test.mjs (19, all git) and doctor-bypass.test.mjs (11, all git) measure 30 under `node scripts/gate.mjs <file>`,
+ *   which accounts for the growth (git init plus the code's own rev-parse calls).
+ *   The ceilings are 13317+5+9 / 11854+3+6, the same rule as the S1 line.
+ * 2026-12-08, bypass-discoverable S4 on 51136882 (S1-S3 integrated), this machine: four full runs read `spawns 13533 (node 1048, git 12061, other 424)`, 13533 (git 12061), 13536 (git 12064, other 424), 13536 (git 12064), range 3 / 3 so the file's 5 / 3 stands;
+ *   the ceilings are 13536+5+9 / 12064+3+6 (A4).
+ * 2026-12-08, land-again-kept S1 on merge 22d86ff7 (feat a1caa0da merged in), this machine: one full run read `spawns 13439 (node 1048, git 11966, other 425)`,
+ *   6181 pass, 0 fail, +108 / +103 over the 13331 / 11863 pins. land-checks-record.test.mjs is the slice's, 110 (git 109, other 1) under
+ *   `node scripts/gate.mjs <file>` at 8de78884; the rest is the base's growth since e11bcad2, unattributed here.
+ *   The ceilings are 13439+5+9 / 11966+3+6, the same rule as the S1 line.
+ * 2026-12-08, land-again-kept S2 on 0fb083e9, this machine: one full run read `spawns 13666 (node 1048, git 12191, other 427)`,
+ *   6198 pass, 0 fail, +227 / +225 over S1's measured 13439 / 11966. land-conflict.test.mjs with sync-resume.test.mjs measure
+ *   603 (git 596) under `node scripts/gate.mjs <files>`, 373 (git 368) at 0fb083e9: +230 / +228, the four new land and sync fixtures.
+ *   The ceilings are 13666+5+9 / 12191+3+6, the same rule as the S1 line.
+ * 2026-12-08, land-again-kept S3, this machine, S2's code, same tests: four full runs read spawns 13666, 13665, 13668, 13677 and git 12191, 12190, 12193, 12202
+ *   (the landing gate read 13677 / 12202, red over the S2 pins). The ceilings are max + range + Windows-CI delta, 13677+12+9 / 12202+12+6 (A4).
+ * 2026-12-08, land-again-kept landing merge onto ff7a5302 (bypass-discoverable landed), both features' tests together: bypass-discoverable's measured max
+ *   13536 / 12064 plus land-again-kept's own files as measured above, 110 / 109 (land-checks-record) and 230 / 228 (land and sync fixtures), is 13876 / 12401.
+ *   The ceilings are 13876+12+9 / 12401+12+6, land-again-kept S3's range of 12 (A4).
  */
-export const SPAWN_CEILING = 13250;
+export const SPAWN_CEILING = 13897;
 /** The most git processes a full suite may start (land-batching S7, S6, test-body-git S13, prune-worktrees, prune-run-trees, remote-run-branches); see the dated lines above. */
-export const GIT_CEILING = 11800;
+export const GIT_CEILING = 12419;
 /** The preload every node of the suite loads, so a grandchild's spawns count too. */
 const COUNTER = pathToFileURL(fileURLToPath(new URL('./count-spawns.mjs', import.meta.url))).href;
 

@@ -17,6 +17,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { registered } from '../testUtils.mjs';
 
 const { renderHomePage, renderThreadPage } = await import('../ui/render.mjs');
 const { repoKey } = await import('../items.mjs');
@@ -29,7 +30,7 @@ const MINE = path.join('D:', 'work', 'pilot');
 const THEIRS = path.join('D:', 'work', 'kettle');
 const NUMBERS = { [repoKey(MINE)]: 1, [repoKey(THEIRS)]: 2 };
 
-const runOn = (repo, id, name) => ({ id, repo, name, pid: process.pid, startedAt: AT, slices: [] });
+const runOn = (repo, id, name) => registered({ id, repo, name, pid: process.pid, startedAt: AT, slices: [] });
 const RUNS = [runOn(MINE, 'run_000000000001', 'pilot'), runOn(THEIRS, 'run_000000000002', 'kettle')];
 
 let minted = 0;

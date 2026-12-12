@@ -9,6 +9,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import os from 'node:os';
 import path from 'node:path';
+import { registered } from '../testUtils.mjs';
 
 const { renderHomePage } = await import('../ui/render-pages.mjs');
 
@@ -17,7 +18,7 @@ const BRAVO = path.join(os.tmpdir(), 'pilot-state-bravo');
 const AT = '2026-10-15T09:00:00.000Z';
 const NOW = Date.parse('2026-10-15T09:30:00.000Z');
 
-const aRun = (n, repo, name) => ({ id: `run_00000000000${n}`, repo, name, pid: process.pid, startedAt: AT, lastSeenAt: AT, slices: [] });
+const aRun = (n, repo, name) => registered({ id: `run_00000000000${n}`, repo, name, pid: process.pid, startedAt: AT, lastSeenAt: AT, slices: [] });
 // Bravo's run first, so the strip (store order) is not alphabetical and an order the line drew for itself shows.
 const RUNS = [aRun(1, BRAVO, 'bravo'), aRun(2, ALPHA, 'alpha')];
 const STRIP = ['pilot-state-bravo', 'pilot-state-alpha'];

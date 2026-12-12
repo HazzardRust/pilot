@@ -17,11 +17,12 @@ import { HANDOFF_ACK_MS, KIND_GATE2, KIND_HANDOFF, KIND_QUESTION, KIND_WALKTHROU
 import { passRefusal } from './items-pass.mjs';
 import { CONFLICT_TITLE } from './landing-replies.mjs';
 import { noteNotice } from './notice-tally.mjs';
-import { idleYellowOf, yieldsDue } from './lanes.mjs';
+import { idleYellowOf } from './lanes.mjs';
 import { PICKED_UP_MS, WORKING_MS } from './pilot-state.mjs';
+import { fireStash, stashesDue } from './stash.mjs';
 import {
   DeckRefusal, MAX_TEXT_BYTES, MAX_WAIT_REPLIES, deckLanes, fallBack, fallbackDue, listItems, listRuns, markDelivered, postItem,
-  deckSnapshot, repliesSince, yieldTicket,
+  deckSnapshot, repliesSince,
 } from './store.mjs';
 import { CONFLICT_TURN_MS } from './store-items.mjs';
 import { crewWaitsDue, noteCrewWait, noteIdle } from './store-tickets.mjs';
@@ -502,12 +503,7 @@ export function armYields() {
     console.error('[deck] the yield timers could not read the store:', err.message);
     return;
   }
-  const due = new Map();
-  for (const held of Object.values(coPilots)) {
-    const ticket = items.find((item) => item.id === held);
-    for (const { question, ticket: key, at } of yieldsDue(items, ticket?.repo, held, Infinity)) due.set(question, { key, at });
-  }
-  armOneShots(yieldTimers, due, (question, ticket) => yieldTicket(ticket, question), (err, _, ticket) => {
+  armOneShots(yieldTimers, stashesDue(items, coPilots), fireStash, (err, _, ticket) => {
     if (!(err instanceof DeckRefusal)) console.error(`[deck] the yield of ${ticket} could not be written:`, err.message);
   });
 }

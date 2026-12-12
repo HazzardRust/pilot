@@ -254,8 +254,16 @@ A post whose `author` the deck-author hook set; hooks over HTTP, the deck itself
 _Avoid_: Agent post, signed post
 
 **Blocked step**:
-A `Blocked:` question on a ticket, recommending `Skip it`.
+A `Blocked:` question on a ticket; it recommends `Skip it` only when every segment of its command is check-only, else it is a debt step.
 _Avoid_: Denied command, stuck step
+
+**Debt step**:
+A blocked step whose command would leave work owed if skipped: it offers `I ran it` alone, has no default, and its ticket stashes.
+_Avoid_: Unskippable step, hard block
+
+**Stash**:
+The deck's move of a ticket stuck on an unanswered blocking item off its lane: `paused` set, `live` cleared, its items left open; the last answer resumes it at the head of its stage.
+_Avoid_: Park, shelve
 
 **Deck skip**:
 A blocked step the deck closed with its default; the step was not run.
@@ -264,6 +272,14 @@ _Avoid_: Auto-skip, timeout
 **Defaultable**:
 An open item the deck will answer by itself at 20 min.
 _Avoid_: Expiring, auto-answered
+
+**Plain question**:
+An open question that is not blocking: a gate1 or signoff posts over it, and its Sign off waits for it.
+_Avoid_: Soft question, non-blocking ask
+
+**Press set**:
+The open questions a gate's Sign off waits on, as `gateHolds` reads them: a gate2's blocking items, a gate1's or signoff's plain questions too.
+_Avoid_: Hold list, blockers
 
 **Roster**:
 The agents live for a deck, observed from their tool calls by the context guard hook and held in the daemon's memory; live means a tool call within the liveness window.
@@ -276,6 +292,22 @@ _Avoid_: Hand-off (that is the context sense)
 **Hand-off**:
 A crew agent stashing its work and returning at the context guard's hard threshold so a fresh agent finishes the slice; never the deck's delivery of a reply.
 _Avoid_: Delivery, handover, checkpoint
+
+**Reason code**:
+A short lower-case literal from a fixed set on a trace row, checked by `step`; never deck or user text.
+_Avoid_: Why, message, cause text
+
+**Held row**:
+A `held` trace step: a turn end that declined to clear this session's posted hand-off, with its reason code. It does not advance the hand-off.
+_Avoid_: Decline step, skip row
+
+**One-shot read**:
+The look's `turn` or `cleared` deck read, as against the 30 s wake poll.
+_Avoid_: Poll, wake read
+
+**Slow read**:
+A `deck_read` the deck handled in over 1 s, or one met with an event-loop delay over 1 s; it leaves one line in the deck's log.
+_Avoid_: Timeout (that is the client giving up)
 
 **Idle**:
 A repository's pilot with no live main-lane ticket and no live co-pilot, as `/api/record` serves it in `idle`; its clock is the repository's newest posting, reply or resolve, never the session's turns.
