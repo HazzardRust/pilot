@@ -85,21 +85,27 @@ Deletion test: without `plugins.mjs` the planning step would re-derive scopes by
 - **A1**: line 7 is built: ADR 0150's rejection amended, rule `model-security` deleted. Rejected: dropping it.
   Verdict: stands — assumed: Amend the ADR, itm_a9079ac6cc09 open
 - **A2**: *superseded by L2*: keep list in `.claude/pilot.json`.
-  Verdict: stands — assumed: In the repo, itm_ada9b7d13ced open
+  Verdict: overturned: superseded by L2, declarations live in the native settings scopes
 - **A3**: *superseded by L3 and spec 3*: with no file, keep what the crew names.
-  Verdict: stands — assumed: Keep what the crew names, itm_7c00ae7bf835 open
+  Verdict: overturned: superseded by L3 and spec 3, evidence decides, no crew-named keep list
 - **A4**: #250's and #247's "revert if" conditions go into the run's ADR as revisit triggers with the query to run; no code. Rejected: a `pilot doctor` check.
   Verdict: stands — assumed: In the ADR, itm_900b83cc6dfc open
 - **A5**: QA on this machine with real settings; the 38k is measured with the proposal as a `--settings` overlay, then for real once the user has run their user-scope commands. Rejected: a fixture home, which measures nothing real.
   Verdict: stands — assumed: This machine, real settings, itm_f115d6b09f74 open
 - **A6**: reach is every session, per repository (deck default on itm_d437b22895cc). Rejected: runs only, the patch.
+  Verdict: stands — deck default on itm_d437b22895cc, not a press
 - **A7**: no run-time enforcement layer: runs carry what the scopes declare (itm_0bb09ce6de3f). Trades heavy runs until the user applies a proposal. Rejected: the deny overlay, a patch costing 1 slice.
+  Verdict: stands — assumed: System only, itm_0bb09ce6de3f open
 - **A8**: plugins loading from no settings scope, and connectors, are found and reported with their source; switching them off stays the user's (itm_843b1e275942).
+  Verdict: stands — deck default on itm_843b1e275942, not a press
 - **A9**: on Yes the pilot writes repository scopes only, through `claude plugin`: committed in the ticket's design tree by the architect, local in the checkout's git-ignored file; user scope only by the user's own `claude plugin disable --scope user` at a terminal, printed in the proposal. Rejected: a pilot user-settings writer, even with a backup.
+  Verdict: stands — the proposal names each file its Yes writes, the shared checkout's git-ignored .claude/settings.local.json included
 - **A10**: cost is static: skill count and MCP server count from each plugin's installed files, plus the last measured tokens where a probe recorded them. Rejected: one Haiku probe per plugin per planning (8 calls a ticket).
+  Verdict: stands
 - **A11**: "used here" reads 30 days of this repository's and its `<repo>-*` worktrees' transcripts, tool and skill names only. Rejected: a usage hook, a broad-matcher hook the user's rules warn against.
 
 Security frontier: the report reads user, project and local settings, installed and synced plugin lists, and transcripts, which may hold secrets: only `tool_use` names and skill ids leave the parser, never message text, and nothing is written. The proposal's commands are argv with ids shape-checked `[A-Za-z0-9._-]+@[A-Za-z0-9._-]+`, no shell. The pilot writes no user settings; a committed declaration reaches main only through the feature PR the user merges.
+  Verdict: stands — names only, no hook, as the user's rules ask
 
 ## 7. Out of scope
 
