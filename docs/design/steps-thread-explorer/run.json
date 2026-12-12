@@ -8,10 +8,10 @@
   "qa": {
     "branch": "qa/steps-thread-explorer",
     "worktree": "C:\\Users\\jrylk\\Projects\\pilot-qa-steps-thread-explorer",
-    "url": "http://127.0.0.1:52242",
-    "dir": "C:\\Users\\jrylk\\AppData\\Local\\Temp\\pilot-scratch-Op8cg8",
-    "pid": 24564,
-    "command": "pilot deck --scratch --seed-run docs/design/steps-thread-explorer/run.json --seed-store C:/Users/jrylk/AppData/Local/Temp/claude/s/540230004595/scratchpad/export/store.pilotstore"
+    "url": "http://127.0.0.1:52945",
+    "dir": "C:\\Users\\jrylk\\AppData\\Local\\Temp\\pilot-scratch-2YMiVO",
+    "pid": 10284,
+    "command": "pilot deck --scratch --seed-store C:\\Users\\jrylk\\AppData\\Local\\Temp\\claude\\s\\324370540252\\scratchpad\\qa2-ste\\bundle.json"
   },
   "artefact": "docs/design/steps-thread-explorer/architecture.md",
   "slices": [
@@ -50,24 +50,46 @@
     },
     {
       "slice": "S5",
-      "state": "pushed 447c53f",
+      "state": "integrated 13310fd",
       "after": [
         "S4"
       ],
       "branch": "slice/steps-thread-explorer-s5",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-steps-thread-explorer-s5"
+    },
+    {
+      "slice": "feature",
+      "state": "gate2 itm_534fad9508bc posted at 7e8567c (checks green); waiting on Sign off"
     }
   ],
   "findings": [
     {
-      "source": "reviewer",
+      "source": "fundamentalist",
       "decision": "kept",
-      "what": "CI2 defect — checks red at ea2fb33: gate (ubuntu-latest): deck/test/steps-pass.test.mjs:90 'an answered reply is not carried' — the explorer's answer lands in the same ms as the delivery and answeredBy (items-answer.mjs, strict >) reads it unanswered; a test timing race, sent to QA with a Fixes: row",
-      "fixed": "f9ab368"
+      "what": "F1 needed (defect) — a reply queued while a child lives falls to the pilot after 30 s; give it the explorer's clock and re-summon on exit; test at reply+31 s",
+      "fixed": "dd761a01"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "F2 simplify — inbox-alert gates on the PILOT_DECK_NO_RUN env the child carries, not a third copy of the pilot agent-type list",
+      "fixed": "175049d8"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "F3 simplify — S5.md after-reason and behaviour-symbol for check-slices",
+      "fixed": "175049d8"
+    },
+    {
+      "source": "qa",
+      "decision": "kept",
+      "what": "Q1 needed (defect) — every existing steps thread is stored owner 'pilot' (base postSteps store-steps.mjs:75); claimForExplorer claims only owner undefined, so after landing no existing open thread (12 in the user's store) ever summons the explorer; claim a 'pilot' steps thread with no user reply yet",
+      "fixed": "8f321805"
     }
   ],
-  "next": "S5 pushed 447c53f (ts+sec approve); integrating, then CI all legs, fundamentalist + fresh QA.",
-  "updatedAt": "2026-12-12T14:45:14.406Z",
+  "next": "Concluding (queued on the lane): QA's gate2 itm_534fad9508bc at 7e8567c (PR #241, CI green, checked) awaits the user's Sign off. QA adc921a5f32226f71 torn down, worktree pilot-qa-steps-thread-explorer kept: resume it on the press or a user find. On the press: pilot-lander with the gate2 id; on landed, Findings: (N3 dropped: plan pinned; PR body/spec 8 evidence stale after F2).",
+  "updatedAt": "2026-12-12T15:52:19.061Z",
   "friction": [
     {
       "agent": "problem-analyst",
@@ -192,6 +214,67 @@
       "what": "throwaway worktree name pilot-s5-red collided with an older run's; a chained checkout wrote into it",
       "evidence": "S5 report incident 1; restored to its HEAD 01cd9dfa, clean",
       "size": 1
+    },
+    {
+      "agent": "pilot:pilot-qa",
+      "what": "`node bin/pilot.mjs deck --help` runs the deck: opened the user's 4321 page and deleted a stale Rune exe (second agent today)",
+      "evidence": "QA qa-refs note",
+      "size": 1
+    },
+    {
+      "agent": "pilot:pilot-fundamentalist",
+      "what": "whole-feature selection 64608 chars over the 24000 argv cap: coverage and mutation not run, second review in a row; knip/eslint/jscpd unscoped to changed lines",
+      "evidence": "pilot evidence --base origin/hazzardrust-pilot",
+      "size": 3
+    },
+    {
+      "agent": "pilot:pilot-qa",
+      "what": "on a seeded store whose lane state is idle, `pilot wait --as pilot` returns client-side on LET GO (deck/wait.mjs:304-307) before parking, so it cannot probe the fallback; a raw deck_wait POST was needed",
+      "evidence": "QA F1 re-probe at 10c077b7",
+      "size": 2
+    },
+    {
+      "agent": "pilot:pilot-qa",
+      "what": "existing steps threads in an export are stored owner 'pilot', so the feature could not be tested on the seed without repacking the bundle (became Q1)",
+      "evidence": "QA bundle3.json repack",
+      "size": 1
+    },
+    {
+      "agent": "pilot:pilot-qa",
+      "what": "the summoned child always loads the installed plugin; showing a branch live needed a PATH shim (csc-built claude.exe adding --plugin-dir and a settings copy)",
+      "evidence": "QA shim.log",
+      "size": 2
+    },
+    {
+      "agent": "pilot:pilot-qa",
+      "what": "full gate ~13 min per run; the selection falls back to the full suite (argv over 24000 chars)",
+      "evidence": "QA gate2.log",
+      "size": 2
+    },
+    {
+      "agent": "implementer, qa",
+      "what": "pilot deck --help acts instead of printing help: opened the live deck page and deleted a Rune exe failing its checksum pin",
+      "evidence": "co-pilot hand-back, steps-thread-explorer"
+    },
+    {
+      "agent": "implementer S5",
+      "what": "a chained checkout wrote four test files into another run's worktree (pilot-s5-red) and restored them",
+      "evidence": "co-pilot hand-back"
+    },
+    {
+      "agent": "fundamentalist, qa",
+      "what": "feature test selection over the 24000-character argv cap: no coverage or mutation run, full suite about 13 min",
+      "evidence": "co-pilot hand-back"
+    },
+    {
+      "agent": "implementer, qa",
+      "what": "the summoned child loads the installed plugin, so showing a branch live needs a PATH shim",
+      "evidence": "co-pilot hand-back"
+    },
+    {
+      "agent": "implementer",
+      "what": "the retired-verb lint catches the plain English 'a pilot run'",
+      "evidence": "co-pilot hand-back"
     }
   ],
   "trailers": {
@@ -261,9 +344,10 @@
   },
   "principles": {
     "ran": true,
-    "at": "b9d38189401f58059f5893ffb20944cb4fe02c0e"
+    "at": "13310fdd50c343d1d6c2ed6e3d5619a23685f8b5"
   },
   "gate1At": "2026-12-08T09:09:12.042Z",
+  "gate2At": "2026-12-12T15:49:44.921Z",
   "agents": [
     {
       "agent": "pilot-implementer",
@@ -316,6 +400,16 @@
       "slice": "S5",
       "start": "2026-12-12T14:33:00.000Z",
       "end": "2026-12-12T14:44:00.000Z"
+    },
+    {
+      "agent": "pilot-fundamentalist",
+      "start": "2026-12-12T14:58:00.000Z",
+      "end": "2026-12-12T15:20:00.000Z"
+    },
+    {
+      "agent": "pilot-qa",
+      "start": "2026-12-12T14:58:00.000Z",
+      "end": "2026-12-12T16:05:00.000Z"
     }
   ],
   "tests": [
@@ -444,6 +538,33 @@
       "exit": 0,
       "minutes": 1.26,
       "at": "2026-12-12T14:44:25.330Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/steps-thread-explorer",
+      "sha": "d88d21fd277ebe700d20dcc6a09a763c07303894",
+      "scope": "full suite: selection is 45862 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 12.93,
+      "at": "2026-12-12T14:58:18.945Z"
+    },
+    {
+      "where": "qa",
+      "branch": "qa/steps-thread-explorer",
+      "sha": "10c077b77e78b5442e783a0268d4baf1bd514fb0",
+      "scope": "full suite: selection is 60486 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 12.99,
+      "at": "2026-12-12T15:28:20.203Z"
+    },
+    {
+      "where": "qa",
+      "branch": "qa/steps-thread-explorer",
+      "sha": "7e8567c9d2e1606d3ff35097d9abf01c2d97aded",
+      "scope": "full suite: selection is 60486 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 12.75,
+      "at": "2026-12-12T15:41:53.778Z"
     }
   ]
 }
