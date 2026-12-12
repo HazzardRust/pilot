@@ -23,7 +23,6 @@ import {
   KIND_TICKET,
   KIND_USER,
   KIND_WALKTHROUGH,
-  PASS_KINDS,
   SIGN_OFF,
   SILENT_KINDS,
   authorKind,
@@ -42,6 +41,7 @@ import {
 } from './items.mjs';
 import { LANDER_LINE } from '../scripts/merge-generated.mjs';
 import { sameRepo } from './runs.mjs';
+import { ownerRefusal, passRefusal } from './items-pass.mjs';
 import { gateHolds } from './gate-holds.mjs';
 import { keptWorktree, landerDue, landingReply } from './landing-replies.mjs';
 import { blockedShapeGaps, blockedStepFields, hasDefault, isBlockedTitle, isPilotClose, isVetoed, mayPilotClose, pilotCloseClaimed } from './blocked-shape.mjs';
@@ -379,14 +379,10 @@ export function addPilotMessage(id, text, author, to, promise) {
   requireText('message', text);
   refuseCredentials('this message', text);
   if (promise !== undefined && promise !== true) throw new DeckRefusal('promise is true or left out');
-  if (to !== undefined && !PASS_KINDS.includes(to)) {
-    throw new DeckRefusal(`item ${id} cannot pass to ${JSON.stringify(to)}: a thread passes to one of ${PASS_KINDS.join(', ')}`);
-  }
 
   return writeToThread(id, (deck, item) => {
-    if (to !== undefined && (item.kind === KIND_CHAT || item.kind === KIND_USER)) {
-      throw new DeckRefusal(`item ${id} is a ${item.kind} thread, and one is always the pilot's`);
-    }
+    const refusal = to === undefined ? null : passRefusal(item, writerKind(author), to);
+    if (refusal) throw new DeckRefusal(refusal);
     const repliedAt = new Date().toISOString();
     // The pilot's Resolving and Land again on a landing conflict are its whoever owns the gate2 (L7).
     const landingWord = to === undefined && landingReply(item, text, writerKind(author), repliedAt);
@@ -531,8 +527,7 @@ function refuseLanding(gate2) {
 const writerKind = (author) => (author === undefined ? 'pilot' : authorKind(author));
 
 /** The refusal names the owner, so the agent refused knows where its point goes (spec 4). */
-const notTheOwner = (item) =>
-  new DeckRefusal(`item ${item.id} is owned by ${ownerOf(item)}; send your point to ${ownerOf(item)}, which says it here`);
+const notTheOwner = (item) => new DeckRefusal(ownerRefusal(item));
 
 /**
  * Only a thread's owner writes on it (ADR 0041), with two ways past: the pilot may pass
@@ -542,8 +537,8 @@ const notTheOwner = (item) =>
  */
 function mayWrite(item, kind, to) {
   const owner = ownerOf(item);
+  if (to !== undefined) return passRefusal(item, kind, to) === null;
   if (kind === owner) return true;
-  if (to !== undefined) return kind === 'pilot' && to !== owner;
   if (kind === 'pilot' && lastSaid(item)?.from === 'deck') return true;
   return owner === 'pilot' && HELPER_KINDS.includes(kind);
 }

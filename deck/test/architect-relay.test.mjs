@@ -1,7 +1,7 @@
 /**
  * S9 of three-lanes (spec 9, L5): the architect carries the planning relay. Its stashed question,
  * posted with the live planning ticket's id, is accepted and the architect's own thread; the pilot's
- * pushback takes it by the existing pass (`to: "pilot"`), so `PASS_KINDS` stays pilot and qa.
+ * pushback takes it by the existing pass (`to: "pilot"`); `PASS_KINDS` is A1's six (thread-transfer).
  */
 
 import './no-open.mjs';
@@ -31,5 +31,9 @@ test("an architect question on a live planning ticket is accepted and the pilot'
   assert.equal(after.owner, 'pilot', "the pilot's pushback takes the thread by the pass");
   assert.equal(messagesOf(after).at(-1).text, 'That closes the migration path; still drop it?', 'the pass and its message are one write');
   assert.equal(stored(ticket.id).state, 'red', 'the ticket stays planning');
-  assert.deepEqual([...PASS_KINDS], ['pilot', 'qa'], 'L5: the architect cannot be passed to');
+  assert.deepEqual(
+    [...PASS_KINDS],
+    ['pilot', 'qa', 'architect', 'auditor', 'problem-analyst', 'opportunity-analyst'],
+    'thread-transfer A1: the pilot may pass a question back to the architect',
+  );
 });
