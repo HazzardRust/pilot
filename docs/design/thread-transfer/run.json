@@ -1,0 +1,314 @@
+{
+  "slug": "thread-transfer",
+  "feature": "thread-transfer",
+  "ticket": "itm_0002c3daa4b7",
+  "branch": "feat/thread-transfer",
+  "base": "hazzardrust-pilot",
+  "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-thread-transfer",
+  "artefact": "docs/design/thread-transfer/architecture.md",
+  "slices": [
+    {
+      "slice": "S1 A question passes to the opportunity analyst, which answers there",
+      "state": "integrated",
+      "branch": "slice/thread-transfer-s1",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-thread-transfer-s1"
+    },
+    {
+      "slice": "S2 A passed thread whose new owner is quiet comes back to the pilot",
+      "state": "integrated",
+      "after": [
+        "S1 A question passes to the opportunity analyst, which answers there"
+      ],
+      "branch": "slice/thread-transfer-s2",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-thread-transfer-s2"
+    },
+    {
+      "slice": "S3 Crew definitions say who passes, and the incident replays clean",
+      "state": "integrated",
+      "after": [
+        "S2 A passed thread whose new owner is quiet comes back to the pilot"
+      ],
+      "branch": "slice/thread-transfer-s3",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-thread-transfer-s3"
+    },
+    {
+      "slice": "S4 The kind line test holds on every run (added)",
+      "state": "pushed 5a33dd1",
+      "after": [
+        "S1 A question passes to the opportunity analyst, which answers there"
+      ],
+      "branch": "slice/thread-transfer-s4",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-thread-transfer-s4"
+    }
+  ],
+  "findings": [
+    {
+      "source": "reviewer",
+      "decision": "dropped",
+      "what": "S4-r1 the 'real window' test lays out mono in Inter, not bundled JetBrains Mono — a truer test changes its numbers; outside this feature, not a defect"
+    }
+  ],
+  "next": "S3 integrated at 3af8d11a; checks ubuntu-latest on it; integrating S4 (5a33dd1, last); then full checks, fundamentalist + QA.",
+  "updatedAt": "2026-12-12T12:55:22.036Z",
+  "friction": [
+    {
+      "agent": "pilot-architect",
+      "what": "four deck files sit at the 800-line limit, forcing a new module for any change",
+      "evidence": "items.mjs 798, store-items.mjs 799, server-wait.mjs 799, store-runs.mjs 790"
+    },
+    {
+      "agent": "pilot-architect",
+      "what": "four tests and three ADRs pin PASS_KINDS to pilot and qa",
+      "evidence": "owner.test:198, architect-relay:34, architect-owner:111, auditor-owner:123; ADRs 0053, 0058"
+    },
+    {
+      "agent": "pilot-architect",
+      "what": "question posts refused for no Research: line, a rule its brief does not name",
+      "evidence": "two deck_post refusals, ADR 0119"
+    },
+    {
+      "agent": "pilot-architect",
+      "what": "mistyped a ticket id into a slice file; pilot caught it",
+      "evidence": "itm_dcd13c09ca0f for itm_dc8b67e26cd8, fixed at 4c793ae3"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "four modules sit at the 800-line bar, so every edit had to be line-neutral",
+      "evidence": "items.mjs 798, server-wait.mjs 799"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "its definition says to spawn a fact sheet that ADR 0261 deletes",
+      "evidence": "docs/adr/0261-smaller-start-prompt.md, hand-offs table"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "the pass rule was pinned as ['pilot','qa'] in four test files, so one decision meant four edits",
+      "evidence": "owner, architect-relay, architect-owner, auditor-owner tests"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "context compacted mid-slice; re-read state from git",
+      "evidence": "S1 report"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "slice gate deferred: selection over the argv limit",
+      "evidence": "deferred: selection is 54348 characters of argv, over 24000"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "the brief named a fourth failing pin only as 'same family'; finding recut-prose `pins hold` took a sweep of 14 own-share test files",
+      "evidence": "S1 fix report"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "the brief asked for an ADR 0251 entry that the ADR's frozen-history rule forbids; settled by reading the ADR and its guard",
+      "evidence": "docs/adr/0251-pin-history.md L2, A1"
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "first integrate of S1 merged red on a rune test S1 does not touch (thread::the_kind_line_holds_in_the_real_window); it passed alone on the base and on the re-run integrate, a flake costing a 13-minute re-run",
+      "evidence": "C:/Users/jrylk/.claude/pilot/logs/20261212T114637920Z-slice-thread-transfer-s1.log, tests/deck/thread.rs:664",
+      "size": 13
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "addPilotMessage already writes carries, so tests build a real pass and shift timestamps by editing the store file",
+      "evidence": "deck/test/transfer-fallback.test.mjs"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "pilot.md has a second budget (start-text.test.mjs chars) the brief did not name; found only when the gate went red",
+      "evidence": "start-text.test.mjs PINS.pilot 22769 -> 22920"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "context compacted before any S3 work was saved; restarted from a clean worktree",
+      "evidence": "S3 report"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "gate printed 'deferred: selection is 47044 characters of argv, over 24000' while green, without saying what was deferred",
+      "evidence": "pilot test --scope slice output"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "first cold cargo build in a new worktree took 5m15s with no shared CARGO_TARGET_DIR, clippy 2m48s more; slice selection runs no Rust",
+      "evidence": "S4 report",
+      "size": 8
+    }
+  ],
+  "trailers": {
+    "S1": {
+      "at": "c22c4c12c064471817cf3e286af82c4e21eb26a7",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE",
+        "Reviewed-by: pilot:security-reviewer: APPROVE",
+        "Evidence: B1 test: red — passRefusal for pilot→opportunity-analyst on a question returned `cannot pass to \"opportunity-analyst\": a thread passes to one of pilot, qa`; green — null, the HTTP pass 200, the analyst's deck_reply 200, messages [pilot pass, analyst answer].",
+        "Evidence: B2 test: passRefusal for an architect passing a pilot-owned question to qa returns `owned by pilot; send your point to pilot` (green before and after; the move into items-pass.mjs kept it).",
+        "Evidence: B3 test: red as B1; green — the analyst's deck_wait got ['go with B'], the pilot's wait got [].",
+        "Evidence: B4 test: red — gate2 got the PASS_KINDS refusal, not A2's; green — gate2, walkthrough, signoff, handoff and lesson to opportunity-analyst are refused with A2's text, and a walkthrough qa→pilot returns null.",
+        "Evidence: B5 test: passRefusal with to: 'teacher' returns `cannot pass to \"teacher\"` (green before and after); teacher is not in PASS_KINDS.",
+        "Evidence: B6 test: red — PASS_KINDS lacked architect; green, and architect-owner.test's fallback note now matches to: \"architect\".",
+        "Fixes: own-share pins red-then-green: red on the merged tip with S1's description: fail 4 (explorer 2567.25 > 2527, architect 10981.5 > 10941.25, QA 5635 > 5596, recut-prose `pins hold`); still fail 4 after the description removal alone; green 65/65 after the raise (explorer 2542.5, architect 10956.75, qa 5610.25)."
+      ]
+    },
+    "S2": {
+      "at": "078c229a3fe58991fd2c781d0703017bd9b85a69",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: WARN",
+        "Evidence: B1 test: a reply typed after a pass is overdue through fallbackDue at its own typed time + 30 s and not at +29 s. It passed before the change too (guard only, the uncarried path is unchanged).",
+        "Evidence: B2 test: a reply typed 10 min before the pass, analyst unheard: red before (assertion \"not at once\" failed: overdue at pass + 29 s), green after (overdue [] at pass + 29 s, [seq] at pass + 30 s).",
+        "Evidence: B3 test: passedAt is undefined for an uncarried reply; it returns the carrying pass's repliedAt; with a second pass carrying the same seq it returns the later pass's time."
+      ]
+    },
+    "S3": {
+      "at": "868b4f63685ee4b53a26e7c7d63f84f82e35c0bd",
+      "lines": [
+        "Reviewed-by: pilot:security-reviewer: APPROVE",
+        "Evidence: B1 read: pilot.md:59-60, the \"A thread QA owns\" paragraph, now has: \"A question or report you own that a crew agent should answer, pass with `to:` its kind (`architect`, `auditor`, `problem-analyst`, `opportunity-analyst`), then SendMessage it the id.\"",
+        "Evidence: B1 read (cont.): each of pilot-architect.md, pilot-auditor.md, pilot-opportunity-analyst.md and pilot-problem-analyst.md has \"A thread passed to you is yours: wait on it with `pilot wait --as <its kind> --item <id>`, answer, resolve or pass it on.\" pilot-agents.test.mjs green.",
+        "Evidence: B2 run: on a scratch deck (`pilot deck --scratch --port 4391`, stopped afterwards), POST /api/tool: deck_post question as pilot 200 \"Posted itm_a550e8097fa1\"; the pilot's pass, deck_reply to:\"opportunity-analyst\", 200; the analyst's deck_reply (author pilot:pilot-opportunity-analyst) 200. \"is owned by pilot\" in any response: false.",
+        "Evidence: B3 look: headless Chrome on the scratch deck at /thread/itm_a550e8097fa1 shows the header \"OPPORTUNITY-ANALYST · REPLIED · QUESTION · NOW\", the analyst's reply under the pilot's pass. Screenshot: C:/Users/jrylk/AppData/Local/Temp/claude/s/324370540252/scratchpad/s3-header.png."
+      ]
+    },
+    "S4": {
+      "at": "5a33dd1f20c2be6aa5158d0b234c6721564aeb13",
+      "lines": [
+        "Reviewed-by: pilot:rust-reviewer: approve",
+        "Evidence: B1 test: a thread opening the app's headless runtime between the layout and the measure reproduced the failure number for number (\"at 1280 the ticket line [644.7656, 140.125, 9.03125, 16.25] and the code [736.8594, 140.125, 155.29688, 16.25], whole 202.8125\"). Old measure: red 30/30. New measure: green 30/30. Plain loop before the fix: 30/30 green alone.",
+        "Evidence: B2 read: unchanged, thread.rs \"ticket[2] > 0.0 && (whole_code[2] - full).abs() <= 0.5\".",
+        "Fixes: rune thread::the_kind_line_holds_in_the_real_window cross-test font race: `full` measured inside rune::text::lend(&mut TextSystem::default(), ...), deck/rune/tests/deck/thread.rs:663; cargo test --test deck 350 passed, 0 failed."
+      ]
+    }
+  },
+  "gate1At": "2026-12-06T15:05:25.263Z",
+  "agents": [
+    {
+      "agent": "pilot-implementer",
+      "slice": "S1",
+      "start": "2026-12-12T11:39:44.000Z",
+      "end": "2026-12-12T11:46:16.000Z"
+    },
+    {
+      "agent": "pilot-implementer",
+      "slice": "S2",
+      "start": "2026-12-12T12:23:42.000Z",
+      "end": "2026-12-12T12:28:24.000Z"
+    },
+    {
+      "agent": "pilot-implementer",
+      "slice": "S4",
+      "start": "2026-12-12T12:23:42.000Z",
+      "end": "2026-12-12T12:45:39.000Z"
+    },
+    {
+      "agent": "pilot-implementer",
+      "slice": "S3",
+      "start": "2026-12-12T12:29:08.000Z",
+      "end": "2026-12-12T12:38:22.000Z"
+    }
+  ],
+  "tests": [
+    {
+      "where": "implementer",
+      "branch": "slice/thread-transfer-s1",
+      "sha": "7232466d2489a0fd012165d84315b1f82596a31f",
+      "scope": "selected 273 of 766 test files since bfe10ca; deferred: selection is 54348 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 2.7,
+      "at": "2026-12-07T09:38:01.345Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/thread-transfer",
+      "sha": "c3589c08c1896deea2b472a55bec7458e54da7ce",
+      "scope": "full suite: selection is 53470 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 17.57,
+      "at": "2026-12-07T09:56:52.950Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/thread-transfer-s1",
+      "sha": "cb1f57f98f1edb1a087598438e9aca57b755960c",
+      "scope": "selected 275 of 793 test files since ef06786; deferred: selection is 57168 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 3.64,
+      "at": "2026-12-12T11:45:31.052Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/thread-transfer",
+      "sha": "ef06786817d4c67370d620b8df05a71f465177cc",
+      "scope": "full suite: selection is 54732 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 14.62,
+      "at": "2026-12-12T12:01:15.289Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/thread-transfer",
+      "sha": "ef06786817d4c67370d620b8df05a71f465177cc",
+      "scope": "full suite: selection is 54732 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 15.42,
+      "at": "2026-12-12T12:22:27.433Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/thread-transfer-s2",
+      "sha": "7e41a7f7b327bcbe2d88e770c9d52df51e78618a",
+      "scope": "selected 44 of 794 test files since 7e41a7f; deferred: selection is 43131 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 1.79,
+      "at": "2026-12-12T12:26:48.084Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/thread-transfer-s3",
+      "sha": "eb1b41ba0718e9f5113b40a0fc84dad26ee4199c",
+      "scope": "selected 45 of 794 test files since 7e41a7f; deferred: selection is 47044 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 1.34,
+      "at": "2026-12-12T12:34:13.157Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/thread-transfer-s3",
+      "sha": "868b4f63685ee4b53a26e7c7d63f84f82e35c0bd",
+      "scope": "selected 45 of 794 test files since 7e41a7f; deferred: selection is 47044 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 1.21,
+      "at": "2026-12-12T12:36:39.521Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/thread-transfer-s4",
+      "sha": "5a33dd1f20c2be6aa5158d0b234c6721564aeb13",
+      "scope": "selected 43 of 793 test files since 7e41a7f",
+      "exit": 0,
+      "minutes": 1.72,
+      "at": "2026-12-12T12:42:21.604Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/thread-transfer",
+      "sha": "7e41a7f7b327bcbe2d88e770c9d52df51e78618a",
+      "scope": "full suite: selection is 43176 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 21.29,
+      "at": "2026-12-12T12:50:10.714Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/thread-transfer",
+      "sha": "fca8a319a31bac766cc575050be60e865c7a4b34",
+      "scope": "selected 135 of 794 test files since fca8a31",
+      "exit": 0,
+      "minutes": 4.15,
+      "at": "2026-12-12T12:54:58.712Z"
+    }
+  ]
+}
