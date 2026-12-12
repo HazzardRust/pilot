@@ -67,6 +67,8 @@ A ticket whose signed plan has 2 slices or fewer takes the **short path**: the p
 
 A repository with no `test:changed` script, or one tested by `git config pilot.test`, runs its own full test command at every step. The Linux referee and CI run `node scripts/gate.mjs`, full, unchanged (ADR 0166).
 
+A Fix proof (ADR 0244) runs its Proof test under `node --test --` unless the repository names its own runner with `git config pilot.fixproof "<cmd> [{file}]"`, for example `node node_modules/vitest/vitest.mjs run {file}`. It is read from the repository's own config only (`--local --no-includes`), split at whitespace with no quoting, and spawned by argv with no shell: the Proof test takes the place of a `{file}` argument, or is appended. A Windows `.cmd` shim such as `npx` does not start without a shell, so name `node` and the CLI's script; a command that does not start is refused, naming that. With it set, a `*.spec.*` file is a Proof test too (ADR NNNN).
+
 ## Your pilot branch
 
 Gate 2 lands on your pilot branch, `<login>-pilot`, never on a branch shared with another user, so two people on

@@ -6,9 +6,10 @@
  * (L6), the slice leaves it as the tip has it (L5), and it passes on the merge.
  *
  * The Proof test is a path an agent supplies that then gets executed, so it is bounded before any
- * process starts: posix-relative, normalised, no `..` segment, no leading `-`, matching `TEST_GLOB`,
- * and a regular file tracked at the tip, a file already reviewed onto it. It runs as
- * `node --test -- <file>` by argv, no shell (ADR 0110), cwd the worktree.
+ * process starts: posix-relative, normalised, no `..` segment, no leading `-`, `@` or `+`, matching `TEST_GLOB`,
+ * within the safe charset (L10), and a regular file tracked at the tip, a file already reviewed onto it.
+ * It runs under the Proof command (`proofCommand`: `pilot.fixproof`, else `node --test --`) by argv,
+ * no shell (ADR 0110), cwd the worktree.
  */
 
 import { spawnSync } from 'node:child_process';
@@ -50,29 +51,54 @@ export function fixClaim(trailers) {
   return { check, file };
 }
 
-/** Why `file` is outside the Proof test bounds (L3), or null inside them. Checked before any git or node. */
-function outOfBounds(file) {
+/** With `pilot.fixproof` set, a spec file is a Proof test too (A2); `TEST_GLOB` itself is unchanged (L3). */
+export const SPEC_GLOB = '**/*.spec.{js,mjs,cjs,ts,mts,cts}';
+/** Every character a Proof test path may hold (L10): it becomes one argv element of a configured command. */
+export const SAFE_PATH = /^[A-Za-z0-9._/@+-]+$/;
+const FILE = '{file}';
+
+/**
+ * The Proof command (spec 1; A1, L10): `git config --local --no-includes pilot.fixproof`, split at
+ * whitespace with no quoting, configured; unset or empty, `node --test --`. Never a shell: the argv
+ * starts unchanged, the Proof test standing for a `{file}` element or appended.
+ */
+export function proofCommand(cwd) {
+  const config = spawnSync('git', ['config', '--local', '--no-includes', '--get', 'pilot.fixproof'], { cwd, encoding: 'utf8', windowsHide: true });
+  const argv = config.status === 0 ? config.stdout.trim().split(/\s+/).filter(Boolean) : [];
+  return argv.length ? { argv, configured: true } : { argv: [process.execPath, '--test', '--'], configured: false };
+}
+
+/** Why `file` is outside the Proof test bounds (L3, L10), or null inside them. Checked before any process runs it. */
+function outOfBounds(file, configured) {
   if (/[\0\r\n\\]/.test(file) || path.posix.isAbsolute(file) || /^[A-Za-z]:/.test(file)) return `${file} is not a posix-relative path`;
   if (file.split('/').includes('..')) return `${file} has a .. segment`;
   if (path.posix.normalize(file) !== file) return `${file} is not normalised`;
-  if (file.startsWith('-')) return `${file} starts with -`;
+  // A runner may read a leading `-` as an option, `@` as a response file, `+` as a directive.
+  if (/^[-@+]/.test(file)) return `${file} starts with ${file[0]}`;
   // `node --test` expands a glob operand and git reads `:` as pathspec magic: one literal file only.
   if (/[*?[\]{}()!]/.test(file) || file.startsWith(':')) return `${file} is not a plain file name`;
-  if (!path.posix.matchesGlob(file, TEST_GLOB)) return `${file} is not a test file`;
+  if (!SAFE_PATH.test(file)) return `${file} holds a character outside [A-Za-z0-9._/@+-]`;
+  if (!path.posix.matchesGlob(file, TEST_GLOB) && !(configured && path.posix.matchesGlob(file, SPEC_GLOB))) return `${file} is not a test file`;
   return null;
 }
 
-/** `node --test -- <file>` in `cwd`, by argv with no shell: its exit code, or null when it never exited with one. */
-function runProof(cwd, file) {
+/**
+ * `argv` with `file` for its `{file}` element, or appended, run in `cwd` by argv with no shell:
+ * `{ status }`, its exit code or null when it never exited with one, or `{ unstarted }` naming why
+ * the command never started (a missing binary, a Windows `.cmd` shim with no shell; L10).
+ */
+function runProof(cwd, argv, file) {
+  const args = argv.includes(FILE) ? argv.map((arg) => (arg === FILE ? file : arg)) : [...argv, file];
   // Without NODE_TEST_CONTEXT, or a run inside another node --test reports to that parent instead.
   const { NODE_TEST_CONTEXT, ...env } = process.env;
-  const run = spawnSync(process.execPath, ['--test', '--', file], { cwd, env, stdio: 'ignore', windowsHide: true, timeout: PROOF_TIMEOUT_MS });
-  return run.error || typeof run.status !== 'number' ? null : run.status;
+  const run = spawnSync(args[0], args.slice(1), { cwd, env, stdio: 'ignore', windowsHide: true, timeout: PROOF_TIMEOUT_MS });
+  if (run.error && run.error.code !== 'ETIMEDOUT') return { unstarted: `the proof command ${args[0]} did not start (${run.error.code ?? run.error.message})` };
+  return { status: run.error || typeof run.status !== 'number' ? null : run.status };
 }
 
 /**
  * The tip run (L3, L4, L6): `{ ok, line }`. Ok when `claim.check` is in `said.failed`, the file is in
- * bounds and a regular file tracked at `said.sha`, and `node --test -- <file>` exits non-zero there,
+ * bounds and a regular file tracked at `said.sha`, and the Proof command on it exits non-zero there,
  * after `install(cwd)` where `package.json` exists and `node_modules` does not. A run killed or never
  * started proves nothing. `line` names why not, or `<file> red at <tip7>`.
  */
@@ -80,7 +106,8 @@ export function proveAtTip({ cwd, git, claim, said, install }) {
   const tip7 = String(said.sha).slice(0, 7);
   const no = (why) => ({ ok: false, line: `Fixes: ${why}` });
   if (!said.failed?.includes(claim.check)) return no(`${claim.check} is not a failed check at ${tip7}`);
-  const out = outOfBounds(claim.file);
+  const { argv, configured } = proofCommand(cwd);
+  const out = outOfBounds(claim.file, configured);
   if (out) return no(out);
   if (!FULL_SHA.test(said.sha)) return no(`${said.sha} is not a full sha`);
   let entry = '';
@@ -101,7 +128,8 @@ export function proveAtTip({ cwd, git, claim, said, install }) {
       return no(`npm ci failed before the tip run (${err.message})`);
     }
   }
-  const status = runProof(cwd, claim.file);
+  const { status, unstarted } = runProof(cwd, argv, claim.file);
+  if (unstarted) return no(unstarted);
   if (status === null) return no(`${claim.file} did not finish at ${tip7}`);
   if (status === 0) return no(`${claim.file} passes at ${tip7}`);
   return { ok: true, line: `${claim.file} red at ${tip7}` };
@@ -109,7 +137,7 @@ export function proveAtTip({ cwd, git, claim, said, install }) {
 
 /**
  * The merge run (L5): `{ ok, line }`. Ok when the merge in hand leaves the file as `start` has it and
- * `node --test -- <file>` exits 0. `line` names why not, or `<file> green on merge`.
+ * the Proof command on it exits 0. `line` names why not, or `<file> green on merge`.
  */
 export function proveOnMerge({ cwd, git, claim, start }) {
   const no = (why) => ({ ok: false, line: `Fixes: ${why}` });
@@ -119,7 +147,8 @@ export function proveOnMerge({ cwd, git, claim, start }) {
   } catch (err) {
     return no(`git diff failed (${String(err.stderr?.trim() || err.message).split('\n')[0]})`);
   }
-  const status = runProof(cwd, claim.file);
+  const { status, unstarted } = runProof(cwd, proofCommand(cwd).argv, claim.file);
+  if (unstarted) return no(unstarted);
   if (status !== 0) return no(`${claim.file} is not green on the merge`);
   return { ok: true, line: `${claim.file} green on merge` };
 }
