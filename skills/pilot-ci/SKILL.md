@@ -8,7 +8,7 @@ metadata:
 
 A landing waits on CI once: QA's wait before the gate2. Every other wait runs in the background and blocks
 nothing, since `pilot integrate` refuses all but a `Fixes:` slice at a `red` tip (its proof one of four: a test
-file red at the tip under `pilot.fixproof`, that file edited with a `Reviewed-by` naming it, `suite`, `ci`) and `pilot land` refuses a tip
+file that fails at the tip under `pilot.fixproof`, that file edited with a `Reviewed-by` naming it, `suite`, `ci`) and `pilot land` refuses a tip
 whose checks are not `green` (or `none` with no CI configured). A wait after an integrate reads the
 `ubuntu-latest` leg alone; the co-pilot's one full wait on the tip and QA's read every leg.
 

@@ -47,7 +47,7 @@ Read steps 4 to 8: 4 and 5 in `${CLAUDE_PLUGIN_ROOT}/skills/pilot-slices/SKILL.m
   it blocks nothing, so keep integrating over a pending check (`${CLAUDE_PLUGIN_ROOT}/skills/pilot-ci/SKILL.md`).
   A `red` line sets the row `failed gate: <its line>` and becomes an added slice whose implementer reports a
   `Fixes:` row, recorded with its lines; integrate refuses any other slice at a `red` tip. A `Fixes:` proof is
-  one of four: a test file red at the tip under `pilot.fixproof` (else `node --test`), that file edited with a
+  one of four: a test file that fails at the tip under `pilot.fixproof` (else `node --test`), that file edited with a
   `Reviewed-by` naming it, `suite`, or `ci`; a refusal lists them, so read it instead of probing file by file.
 - Once, when the last slice is integrated and before the spawns below, run the full wait over every leg,
   `pilot checks <tip> --wait 45` on the feat tip with `run_in_background`; it blocks nothing either, and a
