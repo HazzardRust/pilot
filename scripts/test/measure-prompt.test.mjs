@@ -35,6 +35,7 @@ function fixture(t) {
   write(path.join(root, 'agents', 'pilot-plain.md'),
     '---\nname: pilot-plain\ntools: Agent(a, b), mcp__plugin_pilot_deck\nskills:\n- one\n- one\n---\n' + 'x'.repeat(8));
   write(path.join(root, 'agents', 'reviewer.md'), '---\nname: reviewer\n---\n' + 'r'.repeat(999));
+  write(path.join(root, 'agents', 'bug-finder.md'), '---\nname: bug-finder\n---\n' + 'f'.repeat(16));
   write(path.join(root, 'skills', 'lead', 'SKILL.md'), '---\nname: lead\n---\n' + 'l'.repeat(200));
   write(path.join(root, 'skills', 'one', 'SKILL.md'), '---\nname: one\n---\n' + 'o'.repeat(12));
   write(path.join(root, 'skills', 'two', 'SKILL.md'), 't'.repeat(20));
@@ -52,11 +53,12 @@ const RULES = 50 + 27 + 30;
 
 test('every crew agent gets a row, and only the crew', async (t) => {
   const rows = await measure(fixture(t));
-  assert.deepEqual(rows.map((row) => row.agent), ['pilot', 'pilot-helper', 'pilot-plain']);
+  // The bug finder is crew (code-review-overhaul S4): the pilot's children spawn it on every slice.
+  assert.deepEqual(rows.map((row) => row.agent), ['bug-finder', 'pilot', 'pilot-helper', 'pilot-plain']);
 });
 
 test('the lead row adds its body, its initialPrompt skill, the rules and its granted deck tools', async (t) => {
-  const [lead] = await measure(fixture(t));
+  const [, lead] = await measure(fixture(t));
   assert.deepEqual(lead, {
     agent: 'pilot',
     definition: 100,
@@ -68,7 +70,7 @@ test('the lead row adds its body, its initialPrompt skill, the rules and its gra
 });
 
 test('skills inline or as a block are summed once each, and a bare server grant takes every deck tool', async (t) => {
-  const [, helper, plain] = await measure(fixture(t));
+  const [, , helper, plain] = await measure(fixture(t));
   assert.deepEqual([helper.definition, helper.skills, helper.tools], [40, 12 + 20, toolBytes(TOOL_B)]);
   assert.deepEqual([plain.definition, plain.skills, plain.tools], [8, 12, toolBytes(TOOL_A) + toolBytes(TOOL_B)]);
   assert.equal(plain.total, 8 + 12 + RULES + plain.tools);
@@ -95,7 +97,7 @@ test('the command prints the table, and --json prints the rows', (t) => {
   assert.match(table.stdout, /^\| Agent \| Definition \| Preloaded skills \| Unconditional rules \| Deck tool schemas \| Total \|$/m);
   const json = run('--json');
   assert.equal(json.status, 0, json.stderr);
-  assert.deepEqual(JSON.parse(json.stdout).map((row) => row.rules), [RULES, RULES, RULES]);
+  assert.deepEqual(JSON.parse(json.stdout).map((row) => row.rules), [RULES, RULES, RULES, RULES]);
 });
 
 // pilot's own share, in tokens. History: ADR 0251; a raise's reason: its commit (git log -L '/own <= /,+1:scripts/test/measure-prompt.test.mjs').

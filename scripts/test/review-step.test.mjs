@@ -30,6 +30,16 @@ test('the review step verifies blocking rows', () => {
   assert.ok(p.includes('`Refuted: <n> of <m> blocking`'), 'names the report line');
 });
 
+test('every slice spawns the bug finder (S4, spec 12)', () => {
+  // lint: the sentence naming `pilot:bug-finder` carries no condition, and it is an allowed child type
+  const p = reviewParagraph();
+  const sentences = p.replace(/\s+/g, ' ').split(/(?<=\.) /).filter((s) => s.includes('`pilot:bug-finder`'));
+  assert.ok(sentences.length > 0, 'the review paragraph names `pilot:bug-finder`');
+  assert.doesNotMatch(sentences[0], /\b(if|when|unless|where)\b/, `its spawn is conditional: ${sentences[0]}`);
+  const types = p.slice(p.indexOf('only these types'));
+  assert.ok(types.includes('`pilot:bug-finder`'), 'the child types allow `pilot:bug-finder`');
+});
+
 test('the validator is no new agent type', () => {
   // lint: no validator agent is named among the child types
   assert.doesNotMatch(reviewParagraph(), /pilot:[\w-]*validat/);

@@ -41,6 +41,14 @@ test('every reviewer preloads the contract (S2, spec 7)', () => {
   assert.deepEqual(missing, [], `these reviewers do not list code-review in skills: ${missing.join(', ')}`);
 });
 
+test('the bug finder is a crew reviewer: 10 of 10 on the contract (S4, spec 7, 12)', () => {
+  const names = reviewerAgents(ROOT);
+  assert.ok(names.includes('bug-finder'), names.join(', '));
+  const onContract = names.filter((name) => listOf(agent(ROOT, name).front, 'skills').includes('code-review'));
+  assert.equal(`${onContract.length} of ${names.length}`, '10 of 10');
+  assert.deepEqual(listOf(agent(ROOT, 'bug-finder').front, 'model'), ['opus']);
+});
+
 test('no reviewer keeps its own report format (S2, spec 8)', () => {
   const own = reviewerAgents(ROOT).filter((name) => /^## Report format\s*$/m.test(agent(ROOT, name).body));
   assert.deepEqual(own, [], `these reviewers still carry their own ## Report format: ${own.join(', ')}`);
