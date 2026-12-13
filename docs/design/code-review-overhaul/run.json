@@ -43,7 +43,7 @@
     },
     {
       "slice": "S4",
-      "state": "pushed c336bc8",
+      "state": "integrated",
       "after": [
         "S3",
         "S5",
@@ -55,17 +55,21 @@
     },
     {
       "slice": "S6",
-      "state": "planned",
+      "state": "integrating d3ffa71",
       "after": [
         "S4"
-      ]
+      ],
+      "branch": "slice/code-review-overhaul-s6",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-code-review-overhaul-s6"
     },
     {
       "slice": "S7",
-      "state": "planned",
+      "state": "pushed ecad335",
       "after": [
         "S6"
-      ]
+      ],
+      "branch": "slice/code-review-overhaul-s7",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-code-review-overhaul-s7"
     },
     {
       "slice": "S8",
@@ -127,8 +131,8 @@
       "what": "S5-rr-L3 drop — pin the pilot clauses: a prose pin, ADR 0180"
     }
   ],
-  "next": "S4 integrating; then S6, S7. Open for main: spec 4's bar likely fails on the frozen diff (after 2 LOW vs before 1 MEDIUM 2 LOW) — QA's call (L6).",
-  "updatedAt": "2026-12-13T12:33:56.987Z",
+  "next": "S6 integrating; then record A7 (itm_234ea3c15a23 closed Keep as built: S6 departs from A5, blocking rows in git, dropped count in the slice report only) in architecture.md §6 on feat; integrate S7 ecad335; full checks; fundamentalist + QA",
+  "updatedAt": "2026-12-13T13:42:11.584Z",
   "friction": [
     {
       "agent": "architect",
@@ -292,6 +296,53 @@
       "what": "a reviewer's background npm test outlived its verdict and the implementer could not TaskStop it",
       "evidence": "S4 typescript-reviewer",
       "size": 1
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "integrate-record-trailers fails 5/5 under bare node --test ('no pilot branch name'); passes only with PILOT_BRANCH=pilot, which gate.mjs:215 sets",
+      "evidence": "S6, 2 probes",
+      "size": 1
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "the windowsHide rule (hidden-spawns.test.mjs:89) is unnamed in briefs; the gate caught it at the cost of a fix commit and a re-verdict round",
+      "evidence": "S6 gate at 31c7cb97",
+      "size": 1
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "the running deck refuses Review: in deck_status trailers (keys Evidence, Reviewed-by, Fixes only), so S6's rows cannot reach git until the deck runs this feature's code; spec 15's live log (S7 B5) depends on it",
+      "evidence": "deck_status error trailers.S6.lines[7]",
+      "size": 2
+    },
+    {
+      "kind": "drain",
+      "what": "co-pilot polled remote branches and integrate logs with bounded sleep loops while waiting on children (~30 calls)",
+      "size": 2
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "the only way to read the spawn line is a full gate run (~12 min); after the S6 fix git is 2 and total 5 under the ceilings, so the next fixture-adding slice trips them",
+      "evidence": "spawns 14773 (git 13247) vs 14778 / 13249",
+      "size": 1
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "a lines: [] slip in a pushed deck_status dropped S6's recorded trailers until re-sent",
+      "evidence": "D3 S6 trailers re-sent at d3ffa717",
+      "size": 1
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "pilot worktrees add printed 3833 lines of checkout progress and has no quiet flag",
+      "evidence": "S7 worktree add",
+      "size": 1
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "the co-pilot's hello arrived before any work existed and was answered with a stub",
+      "evidence": "S7 first message",
+      "size": 1
     }
   ],
   "trailers": {
@@ -349,6 +400,33 @@
         "Evidence: B2 run: build-vendor-ledger --check exit 0 (VENDOR.md is current); check-provenance agents/ skills/ rules/ exit 0 (148 vendored files); THIRD-PARTY-NOTICES has the MIT row and full text for claude-code-security-review 0c6a49f",
         "Evidence: B3 run: measure-prompt (scratch wrapper) security-reviewer total 4723 -> 6375 tokens, +1652 (preloaded skills 1429 -> 3055, definition 1888 -> 1915)",
         "Evidence: re-review: fresh pilot:security-reviewer on 3655d0b8...3410e254 confirmed the five earlier fixes, WARN on 5 kept rows; fixed in 2d35af93 as 5 pilot clauses, checked by the co-pilot against each row; ledger, provenance, 30 tests pass"
+      ]
+    },
+    "S6": {
+      "at": "d3ffa717ad609109cf13ab3365dfed497d62f2dc",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE",
+        "Reviewed-by: pilot:security-reviewer: APPROVE",
+        "Reviewed-by: pilot:bug-finder: APPROVE",
+        "Evidence: B1 test: review-stats 'a review row is a recorded trailer': red at d350286b (Review is a recorded key), green at 33865eff",
+        "Evidence: B2 test: review-stats 'counts and tokens per reviewer' (2 slices, run-record and Merge base repeats skipped): red at d350286b (not built), green at 33865eff",
+        "Evidence: B3 test: review-stats 'old runs are said, not invented' (verdicts, type-month tokens, bare and duplicate legacy lines, the not-recorded note): red at d350286b, green at 33865eff",
+        "Evidence: B4 test: review-step 'the implementer writes rows': red at d350286b (names the Review: row grammar), green at 33865eff",
+        "Evidence: B5 run: not run here; S6.md puts it after S7's review, in S7's report. Live preview over all history: 6 reviewer rows, validators: 0, 607 slices with only Reviewed-by noted; --since nope exits 2",
+        "Evidence: S6's 16 Review: rows are in its report only: the installed deck (0.9.19) refuses the Review key in deck_status trailers, so they do not reach this commit",
+        "Evidence: fix round: B1-B3 rerun, scripts/test/review-stats.test.mjs red at f4e26b0c (ERR_MODULE_NOT_FOUND for scripts/review-stats.mjs), 5/5 green at d3ffa717",
+        "Evidence: spawn ceiling run: `spawns 14773 (node 1064, git 13247, other 462)`, against ceilings 14778 / 13249 (was 14780 / 13254); full gate on d3ffa717 merged with origin/hazzardrust-pilot 367d81d9 exit 0, 6406 pass, 0 fail",
+        "Fixes: spawn ceiling (scripts/gate.mjs SPAWN_CEILING/GIT_CEILING): scripts/test/review-stats.test.mjs"
+      ]
+    },
+    "S7": {
+      "at": "ecad335e7d4b9397430d424885770684a11afe1e",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE",
+        "Reviewed-by: pilot:bug-finder: APPROVE",
+        "Evidence: B1 run: tip was 0.9.19 (read at build time, f4e26b0c). `npm run bump 0.9.20`, then `grep '\"version\"' package.json .claude-plugin/plugin.json` printed 0.9.20 in both. The package-lock.json diff is exactly its top `version` and `packages[\"\"]`, 0.9.19 to 0.9.20.",
+        "Evidence: B2 run: `node bin/pilot.mjs review-stats --since origin/feat/gate-tooling` printed only `pilot:security-reviewer` (era before, 13 spawns) and `pilot:typescript-reviewer` (era before, 14 spawns). It has no `pilot:bug-finder` row and none for this slice, because the Review: rows reach git only at integration. Re-run it after integrating.",
+        "Evidence: S7's 2 Review: rows (typescript-reviewer aa0187e45681adf1b LOW argued package.json:3; bug-finder a5de8308e41b2151c none) are in its report only: the installed deck (0.9.19) refuses the Review key in deck_status trailers"
       ]
     },
     "S8": {
@@ -464,6 +542,24 @@
       "slice": "S4",
       "start": "2026-12-13T12:42:00.000Z",
       "end": "2026-12-13T13:25:00.000Z"
+    },
+    {
+      "agent": "pilot-implementer",
+      "slice": "S6",
+      "start": "2026-12-13T13:52:00.000Z",
+      "end": "2026-12-13T14:40:00.000Z"
+    },
+    {
+      "agent": "pilot-implementer",
+      "slice": "S6",
+      "start": "2026-12-13T13:22:40.000Z",
+      "end": "2026-12-13T13:52:00.000Z"
+    },
+    {
+      "agent": "pilot-implementer",
+      "slice": "S7",
+      "start": "2026-12-13T13:38:50.000Z",
+      "end": "2026-12-13T13:58:00.000Z"
     }
   ],
   "tests": [
@@ -655,6 +751,51 @@
       "exit": 0,
       "minutes": 0.78,
       "at": "2026-12-13T12:31:10.112Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/code-review-overhaul",
+      "sha": "c2e93fd4fe38cbce1cd25b0813d9d34d5249985e",
+      "scope": "full suite: selection is 56576 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 12.85,
+      "at": "2026-12-13T12:46:55.630Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/code-review-overhaul-s6",
+      "sha": "31c7cb9754a00b9da88c211e929d31b3eb1606b2",
+      "scope": "selected 53 of 808 test files since d350286; deferred: selection is 55697 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 0.82,
+      "at": "2026-12-13T12:58:58.408Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/code-review-overhaul-s6",
+      "sha": "33865eff6e42595ce1c40e078eccbfb1f37e63b8",
+      "scope": "selected 53 of 808 test files since d350286; deferred: selection is 55697 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 0.8,
+      "at": "2026-12-13T13:00:10.572Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/code-review-overhaul",
+      "sha": "f4e26b0c3d6ef88b7df741cfefaedafab2016da1",
+      "scope": "full suite: selection is 57427 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 17.27,
+      "at": "2026-12-13T13:19:26.749Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/code-review-overhaul-s7",
+      "sha": "ecad335e7d4b9397430d424885770684a11afe1e",
+      "scope": "selected 53 of 808 test files since f4e26b0; deferred: package.json changed, selection is 56398 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 1.17,
+      "at": "2026-12-13T13:40:49.517Z"
     }
   ]
 }
