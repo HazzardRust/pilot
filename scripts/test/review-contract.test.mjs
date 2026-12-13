@@ -1,6 +1,6 @@
 // code-review-overhaul: every reviewer preloads the one review contract, `skills/code-review`,
 // and reports by its `## Report` rather than a format of its own (spec 7, 8; L1).
-// S1 pins the TypeScript reviewer; later slices widen the set to every reviewer.
+// S1 pinned the TypeScript reviewer; S2 widens the pins to every reviewer.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -33,11 +33,16 @@ test('reviewerAgents finds the language reviewers and the silent-failure hunter,
   assert.ok(names.every((name) => name.endsWith('-reviewer') || name === 'silent-failure-hunter' || name === 'bug-finder'), names.join(', '));
 });
 
-test('the TypeScript reviewer preloads the contract and carries no report format of its own (S1, spec 7, 8)', () => {
-  assert.ok(reviewerAgents(ROOT).includes('typescript-reviewer'));
-  const { front, body } = agent(ROOT, 'typescript-reviewer');
-  assert.ok(listOf(front, 'skills').includes('code-review'), 'typescript-reviewer does not list code-review in skills:');
-  assert.ok(!/^## Report format\s*$/m.test(body), 'typescript-reviewer still carries its own ## Report format');
+test('every reviewer preloads the contract (S2, spec 7)', () => {
+  const names = reviewerAgents(ROOT);
+  assert.ok(names.length >= 9, `only ${names.length} reviewers found: ${names.join(', ')}`);
+  const missing = names.filter((name) => !listOf(agent(ROOT, name).front, 'skills').includes('code-review'));
+  assert.deepEqual(missing, [], `these reviewers do not list code-review in skills: ${missing.join(', ')}`);
+});
+
+test('no reviewer keeps its own report format (S2, spec 8)', () => {
+  const own = reviewerAgents(ROOT).filter((name) => /^## Report format\s*$/m.test(agent(ROOT, name).body));
+  assert.deepEqual(own, [], `these reviewers still carry their own ## Report format: ${own.join(', ')}`);
 });
 
 test('the contract has the six sections the reviewers load, in order', () => {
