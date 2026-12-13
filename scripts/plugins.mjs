@@ -15,16 +15,20 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
+import { plannedHere, useByProject, usedEverywhere, usedHere } from './plugins-evidence.mjs';
+
 /** A plugin id as Claude Code writes it, `<name>@<market>`; anything else (`__proto__`, `a/b@c`) is no row. */
 const ID = /^[A-Za-z0-9._-]+@[A-Za-z0-9._-]+$/;
 const NAME = /^[A-Za-z0-9._-]+$/;
 /** Lowest first: a later scope's value wins per plugin (probed both ways, architecture §3). */
 const SCOPES = ['user', 'project', 'local'];
-const SOURCES = ['settings', 'synced', 'built-in', 'claude.ai account', 'source unknown'];
+const SOURCES = ['settings', 'synced', 'built-in', 'claude.ai account', 'source unknown', 'not loaded'];
 const USAGE = 'usage: pilot plugins [--json]\n';
 
 /** A JSON file larger than this is read as empty: a planted huge file cannot exhaust memory. */
 const MAX_JSON_BYTES = 16 * 1024 * 1024;
+/** Use older than this does not count as use here (spec 3). */
+const USE_WINDOW_MS = 30 * 24 * 60 * 60 * 1000;
 
 /** The path's stat after links, or null where it is missing or unreadable for any reason. */
 const statOf = (file) => {
@@ -154,10 +158,12 @@ const connectorNames = (claudeJson) => {
 /**
  * Every plugin that would load in `repo` for the user at `home`, one row each: settings-scoped plugins with
  * their scopes and the highest scope's value, then synced, built-in and claude.ai connector rows (A8).
- * @param {{ home: string, repo: string }} where
- * @returns {Array<{ id: string, scopes: string[], value: boolean, source: string, skills: number, mcpServers: number, tokens?: number }>}
+ * Each row carries its evidence (spec 3): calls in this repository's transcripts since `since` (`used`), the
+ * project folders that called it (`everywhere`), and why planned work needs it, or null (`planned`).
+ * @param {{ home: string, repo: string, since?: number, texts?: Array<{ id: string, text: string }> }} where
+ * @returns {Array<{ id: string, scopes: string[], value: boolean, source: string, skills: number, mcpServers: number, tokens?: number, used: number, everywhere: number, planned: string | null }>}
  */
-export function pluginReport({ home, repo }) {
+export function pluginReport({ home, repo, since = Date.now() - USE_WINDOW_MS, texts = [] }) {
   const pluginsRoot = path.join(home, '.claude', 'plugins');
   const files = {
     user: path.join(home, '.claude', 'settings.json'),
@@ -186,7 +192,21 @@ export function pluginReport({ home, repo }) {
   const unique = new Map();
   for (const row of rows) if (!unique.has(row.id)) unique.set(row.id, row);
   const byId = (a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
-  return [...unique.values()].sort((a, b) => SOURCES.indexOf(a.source) - SOURCES.indexOf(b.source) || byId(a, b));
+  // Evidence joins onto rows by plugin name only; a used name with no row is never printed (no transcript text leaves).
+  const projects = useByProject({ home, since });
+  const used = usedHere({ home, repo, since, projects });
+  const everywhere = usedEverywhere({ home, since, projects });
+  const planned = plannedHere({ repo, texts });
+  const joined = [...unique.values()].map((row) => {
+    const name = row.id.split('@')[0];
+    return { ...row, used: used.get(name) ?? 0, everywhere: everywhere.get(name) ?? 0, planned: planned.get(name) ?? null };
+  });
+  // A plugin planned work needs that nothing loads is its own row: its name and why come from the repository, never a transcript.
+  const loaded = new Set(joined.map((row) => row.id.split('@')[0]));
+  for (const [name, why] of planned) {
+    if (!loaded.has(name)) joined.push({ id: name, scopes: [], value: false, source: 'not loaded', skills: 0, mcpServers: 0, used: used.get(name) ?? 0, everywhere: everywhere.get(name) ?? 0, planned: why });
+  }
+  return joined.sort((a, b) => SOURCES.indexOf(a.source) - SOURCES.indexOf(b.source) || byId(a, b));
 }
 
 /** The repository root holding `cwd`: the nearest folder with a `.git` entry, else `cwd` itself. */
@@ -198,8 +218,18 @@ const repoRoot = (cwd) => {
 };
 
 const table = (rows) => {
-  const header = ['plugin', 'on', 'scopes', 'source', 'skills', 'mcp'];
-  const lines = rows.map((row) => [row.id, row.value ? 'on' : 'off', row.scopes.join(',') || '-', row.source, String(row.skills), String(row.mcpServers)]);
+  const header = ['plugin', 'on', 'scopes', 'source', 'skills', 'mcp', 'used', 'everywhere', 'planned'];
+  const lines = rows.map((row) => [
+    row.id,
+    row.value ? 'on' : 'off',
+    row.scopes.join(',') || '-',
+    row.source,
+    String(row.skills),
+    String(row.mcpServers),
+    String(row.used),
+    String(row.everywhere),
+    row.planned ?? '-',
+  ]);
   const widths = header.map((h, i) => Math.max(h.length, ...lines.map((line) => line[i].length)));
   return [header, ...lines].map((line) => line.map((cell, i) => cell.padEnd(widths[i])).join('  ').trimEnd()).join('\n') + '\n';
 };

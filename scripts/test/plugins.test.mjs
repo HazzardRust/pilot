@@ -204,7 +204,7 @@ test('pilot plugins --json prints the rows; an unknown argument is a usage error
   let err = '';
   const io = { out: (s) => (out += s), err: (s) => (err += s), home, cwd: repo };
   assert.equal(main(['--json'], io), 0);
-  assert.deepEqual(JSON.parse(out), [{ id: 'alpha@market', scopes: ['user'], value: true, source: 'settings', skills: 0, mcpServers: 0 }]);
+  assert.deepEqual(JSON.parse(out), [{ id: 'alpha@market', scopes: ['user'], value: true, source: 'settings', skills: 0, mcpServers: 0, used: 0, everywhere: 0, planned: null }]);
 
   out = '';
   assert.equal(main(['--bogus'], io), 2);
