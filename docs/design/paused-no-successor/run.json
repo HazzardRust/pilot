@@ -15,16 +15,16 @@
     },
     {
       "slice": "S2 The pilot's paused rule stops at a blocked release",
-      "state": "pushed 01b6513",
+      "state": "integrated",
       "after": [
         "S1"
       ],
       "branch": "slice/paused-no-successor-s2",
-      "worktree": "C:/Users/jrylk/Projects/pilot-paused-no-successor-s2"
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-paused-no-successor-s2"
     }
   ],
-  "next": "Short path. S1 (778e57c) integrate re-running into feat (first try refused on trailer shape). S2 pushed 01b6513 on S1's tip, security approve, seam change: shorter sentence, no pin raise. On S1 in: rebase S2 onto feat tip (implementer a760a5cf56cd7de56 or me), edit slices/S2.md Interface on feat, trailers, integrate S2, integrate --trial, gate2 by pilot.",
-  "updatedAt": "2026-12-13T17:45:16.294Z",
+  "next": "Short path. S1 in (88271fb2), feat 68b4511f. S2 rebased ed8cd036, security approve: pilot integrate running. Then pilot integrate --trial in the feat worktree, ubuntu checks, and gate2 by the pilot (surface false): Verdict per slice, Gate line, the S2 seam change, spec 1 worded 'no successor ask'.",
+  "updatedAt": "2026-12-13T17:55:08.879Z",
   "friction": [
     {
       "agent": "pilot-architect",
@@ -78,6 +78,14 @@
         "Evidence: B4 test: successor-owed 'no owed row or crew wait while blocked'; red on base (owed row returned), green after",
         "Evidence: B5 read: docs/adr/NNNN-paused-no-successor.md L1-L3 and A1"
       ]
+    },
+    "S2": {
+      "at": "ed8cd0360677fc668425ebab5dcac9a2b11832a0",
+      "lines": [
+        "Reviewed-by: pilot:security-reviewer: approve",
+        "Evidence: B1 read: agents/pilot.md:135 'deck_ticket release; on blocked: <ticket> on <question> stop till answered; else deck_ticket co-pilot, then spawn its successor'; grant and spawn only after else",
+        "Evidence: B2 read: git diff -U0 is one hunk at line 135, one file, 1+/1-; start-text and measure-prompt 18 pass, 0 fail; check-references exit 0"
+      ]
     }
   },
   "gate1At": "2026-12-13T13:01:15.521Z",
@@ -117,6 +125,15 @@
       "exit": 0,
       "minutes": 1.11,
       "at": "2026-12-13T17:44:08.775Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/paused-no-successor",
+      "sha": "60b08133ec7915f630c9646b4d7dd0a7df86fbad",
+      "scope": "full suite: selection is 48388 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 13.78,
+      "at": "2026-12-13T17:53:55.586Z"
     }
   ]
 }
