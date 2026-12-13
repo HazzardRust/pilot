@@ -63,7 +63,7 @@ Deletion test: each survives (no other place states its rule). No fold changes c
 - **L3 The architect classifies, the pilot judges**: each A‹n› carries a level tag; the verdict pass may overturn it. Rejected: the pilot classifying alone (it sees the A‹n› only after the architect posted it).
 - **L4 Compatibility is one sentence**, not a migration: depth acts in steps 1-3 and on a re-cut, so only re-cuts of in-flight runs read an old answer. Rejected: rewriting recorded answers.
 - **L5 Architect pin raised by the added sentence (≤ 60 tokens)**, reason in the commit. Rejected: trimming unrelated architect text to fit (out of scope).
-- **L6 Grilling level**: pending the pilot's depth question.
+- **L6 Grilling depth: forks** *assumed: deck timer default, not a press (itm_e1267f27c468)*. Only decisions whose paths produce materially different deliverables are asked; no Gate 1 walk. This run plans under the old levels it replaces (spec 7).
 - **L7 QA environment**: pending the pilot's question.
 
 ## 6. Assumed decisions
