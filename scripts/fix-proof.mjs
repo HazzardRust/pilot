@@ -66,9 +66,9 @@ export function fixClaim(trailers) {
 }
 
 /** With `pilot.fixproof` set, a spec file is a Proof test too (A2); `TEST_GLOB` itself is unchanged (L3). */
-export const SPEC_GLOB = '**/*.spec.{js,mjs,cjs,ts,mts,cts}';
+const SPEC_GLOB = '**/*.spec.{js,mjs,cjs,ts,mts,cts}';
 /** Every character a Proof test path may hold (L10): it becomes one argv element of a configured command. */
-export const SAFE_PATH = /^[A-Za-z0-9._/@+-]+$/;
+const SAFE_PATH = /^[A-Za-z0-9._/@+-]+$/;
 const FILE = '{file}';
 
 /**
@@ -76,7 +76,7 @@ const FILE = '{file}';
  * whitespace with no quoting, configured; unset or empty, `node --test --`. Never a shell: the argv
  * starts unchanged, the Proof test standing for a `{file}` element or appended.
  */
-export function proofCommand(cwd) {
+function proofCommand(cwd) {
   const config = spawnSync('git', ['config', '--local', '--no-includes', '--get', 'pilot.fixproof'], { cwd, encoding: 'utf8', windowsHide: true });
   const argv = config.status === 0 ? config.stdout.trim().split(/\s+/).filter(Boolean) : [];
   return argv.length ? { argv, configured: true } : { argv: [process.execPath, '--test', '--'], configured: false };
@@ -123,49 +123,52 @@ const gitWhy = (err) => String(err.stderr?.trim() || err.message).split('\n')[0]
  */
 export function proveAtTip({ cwd, git, claim, said, install, host, sliceSha, runSuite, trailers = [] }) {
   const tip7 = String(said.sha).slice(0, 7);
-  const no = refused;
-  if (!said.failed?.includes(claim.check)) return no(`${claim.check} is not a failed check at ${tip7}`);
-  if (!FULL_SHA.test(said.sha)) return no(`${said.sha} is not a full sha`);
-  if (claim.proof === 'ci') return ciProof({ git, claim, tip: said.sha, host, sliceSha, trailers, no });
+  if (!said.failed?.includes(claim.check)) return refused(`${claim.check} is not a failed check at ${tip7}`);
+  if (!FULL_SHA.test(said.sha)) return refused(`${said.sha} is not a full sha`);
+  if (claim.proof === 'ci') return ciProof({ git, claim, tip: said.sha, host, sliceSha, trailers });
   if (claim.proof === 'suite') {
     // The suite's own command is the experiment: a slice changing it needs a review naming it, before any process (S3-a1).
     const edited = unreviewed({ git, tip: said.sha, sliceSha, trailers, edits: (file) => file === 'package.json' });
-    if (edited) return no(edited);
-  }
-  const { argv, configured } = claim.proof === 'suite' ? {} : proofCommand(cwd);
-  if (claim.proof !== 'suite') {
-    const out = outOfBounds(claim.file, configured);
-    if (out) return no(out);
-    let entry = '';
-    try {
-      entry = git(['ls-tree', said.sha, '--', claim.file]);
-    } catch {}
-    if (!/^100(?:644|755) blob /.test(entry)) return no(`${claim.file} is not tracked at ${tip7}`);
-    // The red must be the tip's own: the file that runs is the file the tip tracks.
-    try {
-      if (!unchanged(git, [said.sha, '--', claim.file])) return no(`${claim.file} differs from ${tip7} here`);
-    } catch (err) {
-      return no(`git diff failed (${gitWhy(err)})`);
-    }
-  }
-  if (fs.existsSync(path.join(cwd, 'package.json')) && !fs.existsSync(path.join(cwd, 'node_modules'))) {
-    try {
-      install(cwd);
-    } catch (err) {
-      return no(`npm ci failed before the tip run (${err.message})`);
-    }
-  }
-  if (claim.proof === 'suite') {
+    if (edited) return refused(edited);
+    const uninstalled = installed(cwd, install);
+    if (uninstalled) return refused(uninstalled);
     const status = runSuite(cwd);
-    if (typeof status !== 'number') return no(`the suite did not finish at ${tip7}`);
-    if (status === 0) return no(`suite passes at ${tip7}`);
+    if (typeof status !== 'number') return refused(`the suite did not finish at ${tip7}`);
+    if (status === 0) return refused(`suite passes at ${tip7}`);
     return { ok: true, line: `suite red at ${tip7}` };
   }
+  const { argv, configured } = proofCommand(cwd);
+  const out = outOfBounds(claim.file, configured);
+  if (out) return refused(out);
+  let entry = '';
+  try {
+    entry = git(['ls-tree', said.sha, '--', claim.file]);
+  } catch {}
+  if (!/^100(?:644|755) blob /.test(entry)) return refused(`${claim.file} is not tracked at ${tip7}`);
+  // The red must be the tip's own: the file that runs is the file the tip tracks.
+  try {
+    if (!unchanged(git, [said.sha, '--', claim.file])) return refused(`${claim.file} differs from ${tip7} here`);
+  } catch (err) {
+    return refused(`git diff failed (${gitWhy(err)})`);
+  }
+  const uninstalled = installed(cwd, install);
+  if (uninstalled) return refused(uninstalled);
   const { status, unstarted } = runProof(cwd, argv, claim.file);
-  if (unstarted) return no(unstarted);
-  if (status === null) return no(`${claim.file} did not finish at ${tip7}`);
-  if (status === 0) return no(`${claim.file} passes at ${tip7}`);
+  if (unstarted) return refused(unstarted);
+  if (status === null) return refused(`${claim.file} did not finish at ${tip7}`);
+  if (status === 0) return refused(`${claim.file} passes at ${tip7}`);
   return { ok: true, line: `${claim.file} red at ${tip7}` };
+}
+
+/** `install(cwd)` where `package.json` exists and `node_modules` does not: null, or why it failed. */
+function installed(cwd, install) {
+  if (!fs.existsSync(path.join(cwd, 'package.json')) || fs.existsSync(path.join(cwd, 'node_modules'))) return null;
+  try {
+    install(cwd);
+    return null;
+  } catch (err) {
+    return `npm ci failed before the tip run (${err.message})`;
+  }
 }
 
 /**
@@ -190,23 +193,23 @@ function unreviewed({ git, tip, sliceSha, trailers, edits }) {
  * stand-in among `trailers`, and the host's checks on `sliceSha` itself, read only, hold `claim.check`
  * and every one of that name passed. Absent, pending or failed is refused naming which.
  */
-function ciProof({ git, claim, tip, host, sliceSha, trailers, no }) {
+function ciProof({ git, claim, tip, host, sliceSha, trailers }) {
   // The run this proof trusts is one the slice may have changed: a review names each such file.
   const edited = unreviewed({ git, tip, sliceSha, trailers, edits: (file) => CI_PATH.test(file) });
-  if (edited) return no(edited);
+  if (edited) return refused(edited);
   const slice7 = sliceSha.slice(0, 7);
-  if (!host) return no(`no host to read ${claim.check} at ${slice7}`);
+  if (!host) return refused(`no host to read ${claim.check} at ${slice7}`);
   let checks;
   try {
     checks = host.checks(sliceSha);
     if (!Array.isArray(checks)) throw new Error('an answer that is not a list');
   } catch (err) {
-    return no(`the host did not answer for ${slice7} (${gitWhy(err)})`);
+    return refused(`the host did not answer for ${slice7} (${gitWhy(err)})`);
   }
   const outcomes = checks.filter((check) => check?.name === claim.check).map((check) => check.outcome);
-  if (outcomes.length === 0) return no(`${claim.check} has not run at ${slice7}`);
-  if (outcomes.includes('fail')) return no(`${claim.check} failed at ${slice7}`);
-  if (!outcomes.every((outcome) => outcome === 'pass')) return no(`${claim.check} is pending at ${slice7}`);
+  if (outcomes.length === 0) return refused(`${claim.check} has not run at ${slice7}`);
+  if (outcomes.includes('fail')) return refused(`${claim.check} failed at ${slice7}`);
+  if (!outcomes.every((outcome) => outcome === 'pass')) return refused(`${claim.check} is pending at ${slice7}`);
   return { ok: true, line: `ci green at ${slice7}` };
 }
 
@@ -257,22 +260,21 @@ function unreviewedLine(trailers, file) {
 }
 
 /**
- * The merge run (L5): `{ ok, line }`. Ok when the Proof command on the file exits 0 on the merge in
- * hand, which leaves the file as `start` has it, or changes it beside a Review stand-in among
- * `trailers` (spec 3). `line` names why not, or `<file> green on merge`, `(edited, reviewed)` after it.
+ * The merge run (L5): `{ ok, edited }`, or `{ ok: false, line }` naming why not. Ok when the Proof
+ * command on the file exits 0 on the merge in hand, which leaves the file as `start` has it (`edited`
+ * false), or changes it beside a Review stand-in among `trailers` (spec 3; `edited` true).
  */
 export function proveOnMerge({ cwd, git, claim, start, trailers = [] }) {
-  const no = refused;
   let edited;
   try {
     // The working tree against the tip: an edited test runs as the slice has it, so a review names it.
     edited = !unchanged(git, [start, '--', claim.file]);
   } catch (err) {
-    return no(`git diff failed (${gitWhy(err)})`);
+    return refused(`git diff failed (${gitWhy(err)})`);
   }
-  if (edited && !reviewStandIn(trailers, claim.file)) return no(unreviewedLine(trailers, claim.file));
+  if (edited && !reviewStandIn(trailers, claim.file)) return refused(unreviewedLine(trailers, claim.file));
   const { status, unstarted } = runProof(cwd, proofCommand(cwd).argv, claim.file);
-  if (unstarted) return no(unstarted);
-  if (status !== 0) return no(`${claim.file} is not green on the merge`);
-  return { ok: true, line: `${claim.file} green on merge${edited ? ' (edited, reviewed)' : ''}` };
+  if (unstarted) return refused(unstarted);
+  if (status !== 0) return refused(`${claim.file} is not green on the merge`);
+  return { ok: true, edited };
 }

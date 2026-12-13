@@ -519,7 +519,8 @@ export function integrate(branch, options = {}) {
   if (slice && runs !== null) {
     let said, read;
     try {
-      said = checksAt({ host: (read = host === undefined ? hostFor(cwd, { git: view }) : host), sha: start });
+      read = host === undefined ? hostFor(cwd, { git: view }) : host;
+      said = checksAt({ host: read, sha: start });
     } catch {
       said = { state: 'none' };
     }
@@ -578,7 +579,7 @@ export function integrate(branch, options = {}) {
   if (claim?.file) {
     const onMerge = proveOnMerge({ cwd, git: view, claim, start, trailers });
     if (!onMerge.ok) return fail(`${not}: ${onMerge.line}; not pushed`);
-    proved += `,${onMerge.line.slice(claim.file.length)}`; // both runs, as the line names them
+    proved += `, green on merge${onMerge.edited ? ' (edited, reviewed)' : ''}`; // both runs, as the line names them
   }
   const merged = slice ?? taken;
   // A Suite proof's merge run is this gate, full and never reused (L5): a selection can skip the red it fixes.
