@@ -23,8 +23,8 @@
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-paused-no-successor-s2"
     }
   ],
-  "next": "Short path. S1 in (88271fb2), feat 68b4511f. S2 rebased ed8cd036, security approve: pilot integrate running. Then pilot integrate --trial in the feat worktree, ubuntu checks, and gate2 by the pilot (surface false): Verdict per slice, Gate line, the S2 seam change, spec 1 worded 'no successor ask'.",
-  "updatedAt": "2026-12-13T17:55:08.879Z",
+  "next": "Gate 2 itm_7bb91ce401c3 posted at f3b49c5d (PR #264), CI green, trial clean; waits on the user's Sign off. On the press: spawn pilot-lander with that gate2 id; on report due, Findings reply.",
+  "updatedAt": "2026-12-13T18:20:36.061Z",
   "friction": [
     {
       "agent": "pilot-architect",
@@ -88,7 +88,12 @@
       ]
     }
   },
+  "principles": {
+    "ran": false,
+    "why": "short path (2 slices): no fundamentalist runs; S1 had a typescript reviewer, S2 a security reviewer"
+  },
   "gate1At": "2026-12-13T13:01:15.521Z",
+  "gate2At": "2026-12-13T18:20:25.271Z",
   "tests": [
     {
       "where": "implementer",
@@ -134,6 +139,15 @@
       "exit": 0,
       "minutes": 13.78,
       "at": "2026-12-13T17:53:55.586Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/paused-no-successor",
+      "sha": "68b4511f371cbc28d51d74628d1bb879eff3beaa",
+      "scope": "selected 123 of 806 test files since 68b4511",
+      "exit": 0,
+      "minutes": 2.95,
+      "at": "2026-12-13T17:58:16.445Z"
     }
   ]
 }
