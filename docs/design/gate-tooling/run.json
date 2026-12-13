@@ -15,7 +15,7 @@
     },
     {
       "slice": "S2",
-      "state": "failed gate: checks red at 3e505bc: gate (windows-latest)",
+      "state": "integrated (Windows ceiling red at 3e505bc fixed by S7, S8)",
       "after": [
         "S1"
       ],
@@ -24,7 +24,7 @@
     },
     {
       "slice": "S3",
-      "state": "pushed 9391601 (integrate refused: tip red)",
+      "state": "integrated 8e202b6",
       "after": [
         "S2"
       ],
@@ -77,7 +77,7 @@
     },
     {
       "slice": "S8 take base e43b9d72 and re-pin the ceilings for the combined tree (added)",
-      "state": "pushed b175479",
+      "state": "integrated b175479 (drift merge, feat fast-forwarded)",
       "after": [
         "S7 re-pin the spawn ceilings to the Windows reading (added)"
       ],
@@ -92,8 +92,8 @@
       "what": "S8-r1 LOW tidy — S8.md lacks Verification/Evidence/Prohibited/Done-when fields and names after: S7 with no S7.md in tree: a record-format nit on an added slice, the evidence lives in the run record trailers; a fix is a commit after the merge for no behaviour"
     }
   ],
-  "next": "Fast-forward feat/gate-tooling to S8 b175479 (the drift merge), push, send main the sha; then integrate S3 then S4.",
-  "updatedAt": "2026-12-13T08:02:52.309Z",
+  "next": "Integrate S4 on 8e202b6; then the full wait over every leg, then fundamentalist and QA in one message.",
+  "updatedAt": "2026-12-13T08:10:48.110Z",
   "friction": [
     {
       "agent": "pilot-architect",
@@ -369,6 +369,15 @@
       "exit": 0,
       "minutes": 7.95,
       "at": "2026-12-12T22:53:01.069Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/gate-tooling",
+      "sha": "b17547904cf8d4ae1a3ecba9f05f50eefb8b6cc8",
+      "scope": "selected 205 of 803 test files since b175479",
+      "exit": 0,
+      "minutes": 7.32,
+      "at": "2026-12-13T08:10:34.910Z"
     }
   ]
 }
