@@ -15,7 +15,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-import { plannedHere, useByProject, usedEverywhere, usedHere } from './plugins-evidence.mjs';
+import { isHere, plannedHere, projectKey, useByProject, usedEverywhere, usedHere } from './plugins-evidence.mjs';
 
 /** A plugin id as Claude Code writes it, `<name>@<market>`; anything else (`__proto__`, `a/b@c`) is no row. */
 const ID = /^[A-Za-z0-9._-]+@[A-Za-z0-9._-]+$/;
@@ -23,7 +23,7 @@ const NAME = /^[A-Za-z0-9._-]+$/;
 /** Lowest first: a later scope's value wins per plugin (probed both ways, architecture §3). */
 const SCOPES = ['user', 'project', 'local'];
 const SOURCES = ['settings', 'synced', 'built-in', 'claude.ai account', 'source unknown', 'not loaded'];
-const USAGE = 'usage: pilot plugins [--json]\n';
+const USAGE = 'usage: pilot plugins [--proposal] [--json] | --declared\n';
 
 /** A JSON file larger than this is read as empty: a planted huge file cannot exhaust memory. */
 const MAX_JSON_BYTES = 16 * 1024 * 1024;
@@ -159,9 +159,10 @@ const connectorNames = (claudeJson) => {
  * Every plugin that would load in `repo` for the user at `home`, one row each: settings-scoped plugins with
  * their scopes and the highest scope's value, then synced, built-in and claude.ai connector rows (A8).
  * Each row carries its evidence (spec 3): calls in this repository's transcripts since `since` (`used`), the
- * project folders that called it (`everywhere`), and why planned work needs it, or null (`planned`).
+ * project folders that called it (`everywhere`) and those outside this repository by folder name
+ * (`elsewhere`), and why planned work needs it, or null (`planned`).
  * @param {{ home: string, repo: string, since?: number, texts?: Array<{ id: string, text: string }> }} where
- * @returns {Array<{ id: string, scopes: string[], value: boolean, source: string, skills: number, mcpServers: number, tokens?: number, used: number, everywhere: number, planned: string | null }>}
+ * @returns {Array<{ id: string, scopes: string[], value: boolean, source: string, skills: number, mcpServers: number, tokens?: number, used: number, everywhere: number, elsewhere: string[], planned: string | null }>}
  */
 export function pluginReport({ home, repo, since = Date.now() - USE_WINDOW_MS, texts = [] }) {
   const pluginsRoot = path.join(home, '.claude', 'plugins');
@@ -197,17 +198,86 @@ export function pluginReport({ home, repo, since = Date.now() - USE_WINDOW_MS, t
   const used = usedHere({ home, repo, since, projects });
   const everywhere = usedEverywhere({ home, since, projects });
   const planned = plannedHere({ repo, texts });
+  // Project folders outside this repository (and its `<key>-*` worktrees) that called each plugin: folder names only.
+  const key = projectKey(repo);
+  const elsewhereOf = (name) => projects.filter((p) => !isHere(p.name, key) && p.counts.has(name)).map((p) => p.name);
+  const evidence = (name) => ({ used: used.get(name) ?? 0, everywhere: everywhere.get(name) ?? 0, elsewhere: elsewhereOf(name) });
   const joined = [...unique.values()].map((row) => {
     const name = row.id.split('@')[0];
-    return { ...row, used: used.get(name) ?? 0, everywhere: everywhere.get(name) ?? 0, planned: planned.get(name) ?? null };
+    return { ...row, ...evidence(name), planned: planned.get(name) ?? null };
   });
   // A plugin planned work needs that nothing loads is its own row: its name and why come from the repository, never a transcript.
   const loaded = new Set(joined.map((row) => row.id.split('@')[0]));
   for (const [name, why] of planned) {
-    if (!loaded.has(name)) joined.push({ id: name, scopes: [], value: false, source: 'not loaded', skills: 0, mcpServers: 0, used: used.get(name) ?? 0, everywhere: everywhere.get(name) ?? 0, planned: why });
+    if (!loaded.has(name)) joined.push({ id: name, scopes: [], value: false, source: 'not loaded', skills: 0, mcpServers: 0, ...evidence(name), planned: why });
   }
   return joined.sort((a, b) => SOURCES.indexOf(a.source) - SOURCES.indexOf(b.source) || byId(a, b));
 }
+
+/**
+ * The plugin proposal (spec 4, 5; A9): report rows turned into scoped add and drop lines, each with the
+ * settings file its Yes writes and the `claude plugin` argv that writes it (L11: Claude Code owns the
+ * format). A plugin used in 2 or more projects stays at user scope, with a project drop where this repository
+ * neither uses nor plans it; any other enabled user-scope plugin is a
+ * user drop, plus a project add where this repository uses or plans it; an unused local or project
+ * declaration is a drop at its own scope. User-scope lines are for the user to run: the pilot runs none.
+ * Only settings-sourced rows with a `<name>@<market>` id give lines, so every argv word is fixed or that id.
+ * @param {ReturnType<typeof pluginReport>} rows
+ * @param {{ home: string, repo: string }} where
+ */
+export function proposal(rows, { home, repo }) {
+  const files = { user: path.join(home, '.claude', 'settings.json'), project: path.join(repo, '.claude', 'settings.json'), local: path.join(repo, '.claude', 'settings.local.json') };
+  const line = (row, verb, scope, why) => ({
+    id: row.id,
+    scope,
+    why,
+    cost: `${row.skills} skills, ${row.mcpServers} MCP${row.tokens === undefined ? '' : `, ${row.tokens} tokens`}`,
+    file: files[scope],
+    argv: ['claude', 'plugin', verb, row.id, '--scope', scope],
+  });
+  const adds = [];
+  const drops = [];
+  // In the home folder a project line would write the user file, which the pilot never writes (A9).
+  const atHome = path.resolve(repo) === path.resolve(home);
+  for (const row of rows) {
+    if (row.source !== 'settings' || !ID.test(row.id) || row.scopes.length === 0) continue;
+    const top = row.scopes.at(-1);
+    const wanted = row.used > 0 || row.planned !== null;
+    const why = row.used > 0 ? `used ${row.used} times here` : row.planned !== null ? `planned: ${row.planned}` : null;
+    if (top !== 'user') {
+      if (row.value && !wanted) drops.push(line(row, 'disable', top, 'no use here in 30 days and no plan'));
+      continue;
+    }
+    if (row.everywhere >= 2) {
+      if (row.value && !wanted) drops.push(line(row, 'disable', 'project', `no use here; stays at user scope for ${row.everywhere} other projects`));
+      continue;
+    }
+    if (row.value) {
+      const reason = why !== null ? `${why}; declare it at project scope here` : row.elsewhere.length > 0 ? `used only in ${row.elsewhere[0]}; declare it there` : 'no use in 30 days and no plan';
+      drops.push(line(row, 'disable', 'user', reason));
+    }
+    if (why !== null) adds.push(line(row, 'enable', 'project', why));
+  }
+  const allowed = (l) => !atHome || l.scope === 'user';
+  return { adds: adds.filter(allowed), drops: drops.filter(allowed) };
+}
+
+/** True when the committed `.claude/settings.json` holds an `enabledPlugins` object, even `{}` (A12); a local-only list is not one. */
+export function hasDeclaration({ repo }) {
+  const settings = readJson(path.join(repo, '.claude', 'settings.json'));
+  return isObject(settings) && isObject(settings.enabledPlugins);
+}
+
+const proposalText = ({ adds, drops }) => {
+  const show = (l) => `${l.argv[2] === 'enable' ? 'add ' : 'drop'}  ${l.scope.padEnd(7)}  ${l.id}  (${l.cost}): ${l.why}\n      ${l.argv.join(' ')}   # writes ${l.file}\n`;
+  const repoLines = [...adds, ...drops].filter((l) => l.scope !== 'user');
+  const userLines = drops.filter((l) => l.scope === 'user');
+  if (repoLines.length + userLines.length === 0) return 'No changes proposed.\n';
+  return [
+    repoLines.length > 0 ? `On Yes, the pilot runs:\n${repoLines.map(show).join('')}` : '',
+    userLines.length > 0 ? `Run these yourself at a terminal (user scope; the pilot runs none):\n${userLines.map(show).join('')}` : '',
+  ].filter(Boolean).join('\n');
+};
 
 /** The repository root holding `cwd`: the nearest folder with a `.git` entry, else `cwd` itself. */
 const repoRoot = (cwd) => {
@@ -235,20 +305,25 @@ const table = (rows) => {
 };
 
 /**
- * `pilot plugins [--json]`: prints the report for the repository holding `cwd`; writes nothing.
- * @returns {number} 0, or 2 on a usage error
+ * `pilot plugins [--proposal] [--json]` prints the report, or the proposal, for the repository holding
+ * `cwd`; `pilot plugins --declared` exits 0 when it has a committed list and 1 when not, reading one file.
+ * Writes nothing.
+ * @returns {number} 0, 1 for `--declared` with no list, or 2 on a usage error
  */
 export function main(argv, { out, err, home = os.homedir(), cwd = process.cwd() }) {
   if (argv.length === 1 && (argv[0] === '--help' || argv[0] === '-h')) {
     out(USAGE);
     return 0;
   }
-  const json = argv.length === 1 && argv[0] === '--json';
-  if (argv.length > 0 && !json) {
+  const repo = repoRoot(cwd);
+  if (argv.length === 1 && argv[0] === '--declared') return hasDeclaration({ repo }) ? 0 : 1;
+  const flags = new Set(argv);
+  if (flags.size !== argv.length || argv.some((arg) => arg !== '--json' && arg !== '--proposal')) {
     err(USAGE);
     return 2;
   }
-  const rows = pluginReport({ home, repo: repoRoot(cwd) });
-  out(json ? `${JSON.stringify(rows, null, 2)}\n` : table(rows));
+  const rows = pluginReport({ home, repo });
+  const result = flags.has('--proposal') ? proposal(rows, { home, repo }) : rows;
+  out(flags.has('--json') ? `${JSON.stringify(result, null, 2)}\n` : flags.has('--proposal') ? proposalText(result) : table(rows));
   return 0;
 }
