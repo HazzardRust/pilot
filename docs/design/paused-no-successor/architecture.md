@@ -71,13 +71,14 @@ Deletion test: `successorDue` earns its keep (two callers, one rule); a separate
 - **L3** `skipReasonOf` checks `blocked on` before `orphaned`, so the lane names the question. Rejected: a successor-only branch, which would leave `orphaned` on the line and the question unnamed.
 - **L4** With nothing held, no successor and nothing runnable, `yellowClause` reads `Yellow: empty, blocked: <blocked list>` when the list is non-empty. Rejected: `Yellow: empty`, which leaves the release answer silent on why.
 - **L5** No hook code changes: the hooks echo deck strings already in their accepted shapes.
-- **L6** Grilling depth `forks` — timer/assumed: itm_43b6270fb211 unanswered, its default taken by the pilot. QA environment: this machine, assumed.
+- **L6** Grilling depth `forks` — the user pressed Forks on itm_43b6270fb211 (2026-12-13T10:12Z). QA environment: this machine, assumed.
 - **L7** The ADR is `docs/adr/NNNN-paused-no-successor.md`, numbered at landing.
 
 ## 6. Assumed decisions
 
 - **A1** `deck_ticket co-pilot` on a blocked ticket stays unrefused. Default taken: no refusal. Trade: a pilot granting by hand spends one spawn before the 20-min yield. Rejected: a refusal in `setCoPilot` with a Continue-switch exemption (~20 lines, a new refusal path). Posted itm_c1c9ca869ec9 (plain).
   Verdict: stands — assumed: grant on a blocked ticket left unrefused, itm_c1c9ca869ec9 open
+  Answer (user, 2026-12-13T10:12Z, itm_c1c9ca869ec9): "No refusal (default)": the default as written.
 
 ## 7. Out of scope
 
