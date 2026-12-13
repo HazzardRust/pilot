@@ -160,7 +160,11 @@ Width 2; longest stem 6
 | S4 | An Opus bug finder reviews every slice | 4, 12, 14 | `agents/bug-finder.md` (new), `agents/pilot.md`, `agents/pilot-co-pilot.md`, `deck/lane-ticket.mjs`, `agents/pilot-implementer.md`, `rules/orchestration.md`, `scripts/shipped-rules.json`, `scripts/test/review-step.test.mjs`, `scripts/test/review-contract.test.mjs`, `docs/design/code-review-overhaul/evidence/after.md` (new) | S3 (`pilot-implementer.md`, `orchestration.md`), S5 (the after-run reads every reviewer) | typescript, security | [S4](slices/S4.md) |
 | S6 | Every review finding is logged and `pilot review-stats` counts them | 15 | `scripts/trailers.mjs`, `scripts/review-stats.mjs` (new), `bin/pilot.mjs`, `agents/pilot-implementer.md`, `agents/pilot-co-pilot.md`, `scripts/test/review-stats.test.mjs` (new), `scripts/test/review-step.test.mjs` | S4 (`pilot-implementer.md`, `pilot-co-pilot.md`, `review-step.test.mjs`) | typescript, security | [S6](slices/S6.md) |
 | S7 | Version bump | 15, 16 | `package.json`, `package-lock.json`, `.claude-plugin/plugin.json` | S6 (its review is the first one logged by `review-stats`) | typescript | [S7](slices/S7.md) |
+| S8 | *added*: the silent-failure hunter keeps error-path findings under the contract | 8 | `agents/silent-failure-hunter.md`, `vendor/toolbox.md`, `VENDOR.md` | S2 | typescript, security | [S8](slices/S8.md) |
+| S9 | *added*: a checklist's security items survive the contract's input-dependence line | 9 | `skills/code-review/SKILL.md`, `vendor/review.md`, `VENDOR.md` | S2 | typescript, security | [S9](slices/S9.md) |
+| S10 | *added*: merge the pilot branch after gate-tooling landed | – | the merge commit, `scripts/shipped-rules.json` | S5 | typescript | [S10](slices/S10.md) |
 | S11 | *added*: a second frozen diff that holds a known defect | 4 | `docs/design/code-review-overhaul/evidence/{second-diff,before-2,after-2}.md` (new) | S7 | typescript | [S11](slices/S11.md) |
+| S12 | *added*: the reviewers preload the review contract, not Claude Code's built-in `code-review` skill; both after-runs re-run | 4, 7 | `agents/*-reviewer.md`, `agents/bug-finder.md`, `skills/code-review` (its slice file is authoritative) | S11 | typescript, security | S12 |
 
 S1 is the walking skeleton. Its implementer runs the before review first, then the contract reaches one real reviewer
 and is vendored end to end. S4's after-run needs the whole review, so it follows S3 and S5. S7 is the first slice
@@ -193,11 +197,16 @@ lines plus about 200 lines of verbatim Apache-2.0 text; the licence text does no
 
 | Slice | State | Branch | PR | Worktree | After | Spec |
 | --- | --- | --- | --- | --- | --- | --- |
-| S1 | planned | `slice/code-review-overhaul-s1` | – | – | – | 1, 2, 4, 5, 6, 7, 9, 10, 14 |
-| S2 | planned | `slice/code-review-overhaul-s2` | – | – | S1 | 7, 8, 9, 14 |
-| S3 | planned | `slice/code-review-overhaul-s3` | – | – | S1 | 11, 14 |
-| S5 | planned | `slice/code-review-overhaul-s5` | – | – | S1, S2 | 6, 13, 14 |
-| S4 | planned | `slice/code-review-overhaul-s4` | – | – | S3, S5 | 4, 12, 14 |
-| S6 | planned | `slice/code-review-overhaul-s6` | – | – | S4 | 15 |
-| S7 | planned | `slice/code-review-overhaul-s7` | – | – | S6 | 15, 16 |
-| feature | planned | `feat/code-review-overhaul` | – | – | S1–S7 | 1–16 |
+| S1 | integrated | `slice/code-review-overhaul-s1` | – | – | – | 1, 2, 4, 5, 6, 7, 9, 10, 14 |
+| S2 | integrated | `slice/code-review-overhaul-s2` | – | – | S1 | 7, 8, 9, 14 |
+| S3 | integrated | `slice/code-review-overhaul-s3` | – | – | S1 | 11, 14 |
+| S5 | integrated | `slice/code-review-overhaul-s5` | – | – | S1, S2 | 6, 13, 14 |
+| S4 | integrated | `slice/code-review-overhaul-s4` | – | – | S3, S5 | 4, 12, 14 |
+| S6 | integrated | `slice/code-review-overhaul-s6` | – | – | S4 | 15 |
+| S7 | integrated | `slice/code-review-overhaul-s7` | – | – | S6 | 15, 16 |
+| S8 | integrated (added) | `slice/code-review-overhaul-s8` | – | – | S2 | 8 |
+| S9 | integrated (added) | `slice/code-review-overhaul-s9` | – | – | S2 | 9 |
+| S10 | integrated (added) | `slice/code-review-overhaul-s10` | – | – | S5 | – |
+| S11 | integrated (added) | `slice/code-review-overhaul-s11` | – | – | S7 | 4 |
+| S12 | implementing (added) | `slice/code-review-overhaul-s12` | – | – | S11 | 4, 7 |
+| feature | QA | `feat/code-review-overhaul` | #261 | – | S1–S12 | 1–16 |
