@@ -3,14 +3,14 @@ name: security-reviewer
 description: Security vulnerability detection and remediation specialist. Use PROACTIVELY after writing code that handles user input, authentication, API endpoints, sensitive data, a process start, or agent configuration. Flags secrets, SSRF, injection, unsafe crypto, and OWASP Top 10 vulnerabilities.
 tools: Read, Grep, Glob, Bash
 model: sonnet
-skills: [code-review]
+skills: [code-review, security-precedents]
 ---
 
 <!-- provenance
 upstream: ECC 2.2.0 - agents/security-reviewer.md
 copyright: Copyright (c) 2026 Affaan Mustafa
 licence: MIT - see THIRD-PARTY-NOTICES.md
-adapted: the `security-review` skill reference dropped (not vendored, A7); its own report format replaced by the preloaded review contract, `skills/code-review`, which says what counts and how to report it (code-review-overhaul S2); the eslint security-plugin run dropped (it downloads eslint and a plugin on a repo that has neither) and `npm audit` runs only when the diff touches a package manifest or lockfile; an agent-configuration checklist added (hook commands, allow-lists, MCP servers, secrets, skills that run commands), one report row per item; the description names a process start and agent configuration among its triggers; the two shell rules added under `## Shell` (crew-refusals S2, spec 3, 4)
+adapted: the `security-review` skill reference dropped (not vendored, A7); its own report format replaced by the preloaded review contract, `skills/code-review`, which says what counts and how to report it (code-review-overhaul S2); the eslint security-plugin run dropped (it downloads eslint and a plugin on a repo that has neither) and `npm audit` runs only when the diff touches a package manifest or lockfile; an agent-configuration checklist added (hook commands, allow-lists, MCP servers, secrets, skills that run commands), one report row per item; the description names a process start and agent configuration among its triggers; the two shell rules added under `## Shell` (crew-refusals S2, spec 3, 4); the excluded classes and precedents preloaded from `skills/security-precedents`, and the rate-limiting pattern row they exclude dropped (code-review-overhaul S5)
 ledger: vendor/toolbox.md
 -->
 
@@ -80,7 +80,6 @@ Flag these patterns immediately:
 | Plaintext password comparison | CRITICAL | Use `bcrypt.compare()` |
 | No auth check on route | CRITICAL | Add authentication middleware |
 | Balance check without lock | CRITICAL | Use `FOR UPDATE` in transaction |
-| No rate limiting | HIGH | Add `express-rate-limit` |
 | Logging passwords/secrets | MEDIUM | Sanitize log output |
 
 ## Agent configuration

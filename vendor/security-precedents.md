@@ -1,0 +1,59 @@
+# Vendoring ledger: the security precedents
+
+`skills/security-precedents/SKILL.md`, adapted from Anthropic's **claude-code-security-review**
+at commit `0c6a49f` (<https://github.com/anthropics/claude-code-security-review>,
+`.claude/commands/security-review.md`, last changed in `c19afa7`), MIT, Copyright (c) 2025 Anthropic.
+The upstream has no release tags, so the commit stands in for the version.
+
+The header and row formats are the ones `vendor/methodology.md` defines. This is its own
+fragment, and the precedents their own skill rather than a section of the review contract,
+because `scripts/build-vendor-ledger.mjs` and `check-provenance` allow one upstream per
+fragment and per header (code-review-overhaul A4). The MIT text travels in `THIRD-PARTY-NOTICES.md`.
+
+## Vetting
+
+| Checked | Found |
+| --- | --- |
+| Licence | `LICENSE` at the root: MIT, Copyright (c) 2025 Anthropic |
+| What the repository ships | a GitHub Action (`action.yml`), a Python package (`claudecode/`, including `findings_filter.py`), scripts, tests, docs, examples, and the slash command `.claude/commands/security-review.md` |
+| Hooks, `.mcp.json` | none in the command; the command's `allowed-tools` frontmatter grants read-only `git` and file tools, not taken |
+| Credentials, network | the Action and `findings_filter.py` call the Anthropic API with an API key (metered, L4); neither is taken. The command itself makes no network call |
+| What is taken | prompt text only: the hard exclusions and the precedents |
+
+## What was not taken
+
+| Left behind | Why |
+| --- | --- |
+| The GitHub Action, `findings_filter.py` and its API call | they need an API key; pilot runs on the subscription (L4) |
+| The git-context preamble, the objective, the categories to examine, the methodology phases | the security reviewer's own checklist and the review contract already say what to look for |
+| The per-finding filter sub-tasks and the confidence threshold of 8 | the review contract's `## Verify` is the one validation step |
+| The markdown output format and severity guidelines | the review contract's `## Report` is the one report |
+| "Do not use the bash tool or write to any files" | the reviewer may run tests in the worktree it reviews; it already changes no file |
+
+## Pilot's narrowings
+
+Upstream numbers two exclusions 16; the skill numbers them 1 to 18 in upstream order, so
+upstream's 16 (documentation) and 17 (audit logs) are the skill's 17 and 18. Five lines keep
+a trust boundary of pilot's in scope, each marked *pilot* in the skill and appended to the
+upstream sentence, which is left as written:
+
+| Line | Narrowing | Why |
+| --- | --- | --- |
+| Exclusion 9, outdated libraries | a dependency the diff adds or upgrades stays in scope | the agent runs `npm audit` when the diff touches a manifest |
+| Exclusion 14, user content in AI prompts | prompt injection into agent configuration stays a finding | the slice's prohibited shortcut: no exclusion covers it (S5) |
+| Exclusion 17, insecure documentation | markdown under `agents/`, `skills/`, `rules/`, `commands/`, `hooks/` and `CLAUDE.md` is agent configuration | pilot's agents and skills are markdown; the exclusion would void the agent-configuration checklist |
+| Precedent 3, env vars and CLI flags trusted | hook input and agent-built CLI arguments are not | a hook reads tool input on stdin; an agent builds CLI arguments from text it read |
+| Precedent 12, shell command injection | a hook command is not a shell script in this sense | it runs on tool input |
+
+## Vendored files
+
+| File | Upstream | Adapted | What changed and why |
+| --- | --- | --- | --- |
+| `skills/security-precedents/SKILL.md` | `.claude/commands/security-review.md` | yes | A slash command that runs a review pipeline became a skill the security reviewer preloads beside the review contract. Kept as written: the hard exclusions and the precedents. Added: one paragraph on precedence (this list wins over the reviewer's checklist, except its agent-configuration checklist) and five *pilot* narrowings (see above). Dropped: everything else (A4, L4) |
+
+## Re-syncing
+
+This upstream is not a Claude Code plugin, so `scripts/check-upstream.mjs` cannot find it
+and reports it as missing until you clone it and pass
+`--root claude-code-security-review=<clone>`. Diff `.claude/commands/security-review.md`
+against `c19afa7` and re-apply only changes to the two lists.

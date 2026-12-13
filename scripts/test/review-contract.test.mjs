@@ -45,6 +45,11 @@ test('no reviewer keeps its own report format (S2, spec 8)', () => {
   assert.deepEqual(own, [], `these reviewers still carry their own ## Report format: ${own.join(', ')}`);
 });
 
+test('the security reviewer preloads the precedents (S5, spec 13)', () => {
+  assert.ok(reviewerAgents(ROOT).includes('security-reviewer'));
+  assert.ok(listOf(agent(ROOT, 'security-reviewer').front, 'skills').includes('security-precedents'));
+});
+
 test('the contract has the six sections the reviewers load, in order', () => {
   assert.deepEqual(contractHeadings(ROOT), ['What to flag', 'What not to flag', 'Rules to check', 'Spec', 'Report', 'Verify']);
 });
