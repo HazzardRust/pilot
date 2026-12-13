@@ -40,17 +40,19 @@ test('every slice spawns the bug finder (S4, spec 12)', () => {
   assert.ok(types.includes('`pilot:bug-finder`'), 'the child types allow `pilot:bug-finder`');
 });
 
-test('the implementer writes rows (S6, spec 15)', () => {
-  // lint: the report section names the `Review:` row grammar and the `none` row
+test('the implementer writes one row per spawn (S13, spec 15)', () => {
+  // lint: the report section names the count row grammar, and no per-finding `none` row
   const text = read('agents/pilot-implementer.md');
   const start = text.indexOf('\n## Report\n');
   assert.ok(start >= 0, 'the report section exists');
   const report = text.slice(start, text.indexOf('\n## ', start + 1));
   assert.ok(
-    report.includes('`Review: <reviewer> <agentId> <CRITICAL|HIGH|MEDIUM|LOW|PRE-EXISTING|none> <confirmed|refuted|unverified|-> <fixed|argued|recorded|-> <file:line|->`'),
-    'names the Review: row grammar',
+    report.includes('`Review: <reviewer> <agentId> <C>/<H>/<M>/<L>/<P> <confirmed> <refuted> <fixed> <argued>`'),
+    'names the Review: count row grammar',
   );
-  assert.match(report, /`Review: <reviewer> <agentId> none - - -`/, 'names the none row');
+  assert.doesNotMatch(report, /`Review: <reviewer> <agentId> none/, 'names no none row');
+  assert.doesNotMatch(report, /<file:line\|->/, 'names no per-finding file:line');
+  assert.doesNotMatch(report, /past \d+ recorded lines/, 'names no past-cap count (A7 fell away)');
   // QA-F1: a bare `typescript-reviewer` split one reviewer into two rows of review-stats.
   assert.ok(report.includes('`<reviewer>` the subagent type as spawned (`pilot:typescript-reviewer`)'), 'names the reviewer as its subagent type');
 });
