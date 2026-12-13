@@ -7,7 +7,6 @@
  */
 
 import os from 'node:os';
-import path from 'node:path';
 
 import { startHeadless, headlessArgs } from './headless-start.mjs';
 import { KIND_CREW_HANDOFF, KIND_GATE2, KIND_REPORT, SIGN_OFF, authorKind, isOpen, messagesOf, repoKey, sameRepo } from './items.mjs';
@@ -75,16 +74,10 @@ const landerSpec = (repo, addDirs = []) => ({
 /** The brief's fixed words before a gate2 id whose kept worktree its start added (S9), so the lander can tell a restart that added it. */
 export const ADDED_KEPT = 'Kept worktree added to your reach for ';
 
-/** Whether `dir` is `repo` or holds it: never added, whatever its `.git` file says. */
-const holdsRepo = (dir, repo) => {
-  const rel = path.relative(dir, repo);
-  return rel === '' || !(rel === '..' || rel.startsWith(`..${path.sep}`) || path.isAbsolute(rel));
-};
-
 /**
  * Each due gate2's kept conflict worktree (spec 8 as itm_323219edb19d changed it, L9): its `landing.conflict.dir`
- * when `keptWorktree` still holds it, no control character and neither the repo nor a dir that holds it; press order,
- * deduped. As `{ id, dir }`, so the brief can name each by its gate2.
+ * when `keptWorktree` still holds it (never the repo, a dir holding it, or a path with a control character); press
+ * order, deduped. As `{ id, dir }`, so the brief can name each by its gate2.
  */
 function keptOfDue(items, repo) {
   const due = landerDue(items, repo);
@@ -92,7 +85,7 @@ function keptOfDue(items, repo) {
   for (const id of due) {
     const item = items.find((one) => one?.id === id);
     const dir = keptWorktree(item?.landing?.conflict?.dir, item);
-    if (dir === undefined || /[\0-\x1f\x7f]/.test(dir) || holdsRepo(dir, repo) || kept.some((one) => sameRepo(one.dir, dir))) continue;
+    if (dir === undefined || kept.some((one) => sameRepo(one.dir, dir))) continue;
     kept.push({ id, dir });
   }
   return kept;

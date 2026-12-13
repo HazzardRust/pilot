@@ -20,15 +20,22 @@ export const LAND_AGAIN = /^Land again\b/;
 /** The deck's own conflict question's title before its worktree: posted with no author, the title is what names it. */
 export const CONFLICT_TITLE = 'Resolve the landing conflict in ';
 
+/** Whether `dir` is `repo` or a directory holding it, whatever its `.git` file says (S9: a crafted parent reads back as a worktree). */
+const holdsRepo = (dir, repo) => {
+  const rel = path.relative(dir, repo);
+  return !(rel === '..' || rel.startsWith(`..${path.sep}`) || path.isAbsolute(rel));
+};
+
 /**
- * `dir` when it is an absolute, linked worktree of the gate2's repository, never the checkout itself, because it is
+ * `dir` when it is an absolute, linked worktree of the gate2's repository, never the checkout itself nor a dir holding it, because it is
  * handed to an agent as its worktree and land runs again on its word; otherwise undefined.
  */
 export function keptWorktree(dir, gate2) {
   // Absolute, already normal, and never a share: everything below reads the disk at it.
-  if (typeof dir !== 'string' || !path.isAbsolute(dir) || path.resolve(dir) !== dir || /^[\\/]{2}/.test(dir)) return undefined;
+  // No control character either: it reaches an agent's argv and brief as one line.
+  if (typeof dir !== 'string' || !path.isAbsolute(dir) || path.resolve(dir) !== dir || /^[\\/]{2}/.test(dir) || /[\0-\x1f\x7f]/.test(dir)) return undefined;
   const repo = repoOf(gate2.repo) ?? gate2.repo;
-  if (!sameRepo(repoOf(dir), repo) || sameRepo(dir, repo)) return undefined;
+  if (!sameRepo(repoOf(dir), repo) || holdsRepo(dir, repo)) return undefined;
   try {
     // A real directory, no link, that the repository names back as its worktree, as `git worktree add` wrote it.
     if (!fs.lstatSync(dir).isDirectory()) return undefined;

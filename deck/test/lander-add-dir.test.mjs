@@ -16,6 +16,7 @@ import { fileURLToPath } from 'node:url';
 
 import { KIND_GATE2, SIGN_OFF } from '../items.mjs';
 import { ADDED_KEPT, ensureLander, landerAddDirs, landerArgs, landerBrief } from '../lander.mjs';
+import { keptWorktree } from '../landing-replies.mjs';
 import { addReply, listItems, postItem, settleLanding } from '../store.mjs';
 import { tempDeck, withTicket } from '../testUtils.mjs';
 
@@ -135,6 +136,20 @@ test('nothing else is ever added', (t) => {
   for (const bad of ['relative/dir', '--dangerously-skip-permissions', `${kept}\nx`, '']) {
     assert.throws(() => landerArgs(repo, scratch(t, 'h'), [bad]), /cannot start/, JSON.stringify(bad));
   }
+});
+
+test("keptWorktree refuses the repo's parent made to read back as its worktree, and a path with a line break", (t) => {
+  const parent = scratch(t, 'kept-parent');
+  const repo = path.join(parent, 'repo');
+  fs.mkdirSync(path.join(repo, '.git'), { recursive: true });
+  const kept = path.join(parent, 'repo-land-x');
+  fs.mkdirSync(kept);
+  linkWorktree(repo, kept, 'land-x');
+  linkWorktree(repo, parent, 'up');
+
+  assert.equal(keptWorktree(kept, { repo }), kept, 'the control: a sibling land worktree holds');
+  assert.equal(keptWorktree(parent, { repo }), undefined, 'a dir holding the repo is never its kept worktree');
+  assert.equal(keptWorktree(`${kept}\n`, { repo }), undefined, 'a control character');
 });
 
 test('the argv stays closed: each --add-dir pair sits before a non-variadic flag, and the rest is unchanged', (t) => {
