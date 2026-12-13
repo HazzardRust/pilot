@@ -68,6 +68,7 @@ Deletion test: each survives (no other place states its rule). No fold changes c
 ## 6. Assumed decisions
 
 - **A1 The line between higher- and low-level** (itm_3e0ac5cb11b6). Default: spec 3's rule, unsure asked. Trades: some borderline technical questions still reach the user at Functionality. Rejected: a fixed list; "ask only if it forks".
+  Answer: default taken, on the deck's timer default, not a press (itm_3e0ac5cb11b6).
 - **A2 Gate 1 walk only at Technical + functionality** (itm_a74bdf968af4). Default: walk there; Functionality gets the gate1 alone. Trades: no second look, item by item, at higher-level decisions already answered. Rejected: a walk of higher-level decisions at Functionality.
   Answer: default taken, on the deck's timer default, not a press (itm_a74bdf968af4).
 - **A3 The recommendation** (itm_d9d64110bc16). Default: spec 6. Trades: schema, auth, money and a public API no longer force the deeper level, since Functionality covers them. Rejected: always Functionality; today's trigger list.
