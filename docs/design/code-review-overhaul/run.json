@@ -4,26 +4,32 @@
   "ticket": "itm_ee39d944b58c",
   "branch": "feat/code-review-overhaul",
   "base": "feat/gate-tooling",
-  "worktree": "C:/Users/jrylk/Projects/pilot-feat-code-review-overhaul",
+  "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-code-review-overhaul",
   "artefact": "docs/design/code-review-overhaul/architecture.md",
   "slices": [
     {
       "slice": "S1",
-      "state": "planned"
+      "state": "pushed 0df3fa8",
+      "branch": "slice/code-review-overhaul-s1",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-code-review-overhaul-s1"
     },
     {
       "slice": "S2",
-      "state": "planned",
+      "state": "implementing",
       "after": [
         "S1"
-      ]
+      ],
+      "branch": "slice/code-review-overhaul-s2",
+      "worktree": "C:/Users/jrylk/Projects/pilot-code-review-overhaul-s2"
     },
     {
       "slice": "S3",
-      "state": "planned",
+      "state": "implementing",
       "after": [
         "S1"
-      ]
+      ],
+      "branch": "slice/code-review-overhaul-s3",
+      "worktree": "C:/Users/jrylk/Projects/pilot-code-review-overhaul-s3"
     },
     {
       "slice": "S5",
@@ -56,8 +62,8 @@
       ]
     }
   ],
-  "next": "drift: taking base feat/gate-tooling (81e01785, carries hazzardrust-pilot e43b9d72 with gate.mjs pins resolved) via pilot integrate; then spawn S1",
-  "updatedAt": "2026-12-13T09:39:17.326Z",
+  "next": "S1 integrating; S2, S3 implementing from S1's tip; on integrate send them the feat tip",
+  "updatedAt": "2026-12-13T09:59:14.016Z",
   "friction": [
     {
       "agent": "architect",
@@ -73,7 +79,86 @@
       "agent": "architect",
       "what": "no before-findings table at design time: architect and pilot may not spawn toolbox reviewers",
       "evidence": "moved to S1's implementer (L7)"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "measure-prompt.mjs measures only agents/pilot*.md, yet S1, S2 and S5 name a reviewer measure-prompt row as evidence; S1 used a scratch-root wrapper",
+      "evidence": "scripts/measure-prompt.mjs:87 filter /^pilot(-.+)?\\.md$/",
+      "size": 1
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "vendor/methodology.md line totals cannot be recomputed without each upstream file; mattpocock 1.2.3 had to be fetched",
+      "evidence": "vendor/methodology.md:56",
+      "size": 1
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "context compacted twice mid-slice; the worktree was recreated from the brief after the first summary",
+      "evidence": "S1 report",
+      "size": 2
     }
   ],
-  "gate1At": "2026-12-13T06:10:17.049Z"
+  "trailers": {
+    "S1": {
+      "at": "0df3fa85b60d51aa37822ca1ee28c8825bd151be",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: WARN",
+        "Reviewed-by: pilot:security-reviewer: APPROVE",
+        "Evidence: B1 run: today's typescript-reviewer (agents/typescript-reviewer.md at f04cded5) on git diff 7e41a7f7...6ee8dfdf returned 1 MEDIUM, 2 LOW, Verdict: WARN, copied into evidence/before.md, committed first (958440b4)",
+        "Evidence: B2 test: review-contract.test.mjs red at d76f392a (typescript-reviewer does not list code-review in skills:), green at f81c2ffa/0df3fa85 (3 pass); with methodology-skills and toolbox 28 pass, 0 fail",
+        "Evidence: B3 run: node scripts/check-provenance.mjs agents/ skills/ rules/ exit 0, 147 vendored file(s) with a header and a ledger row; node scripts/build-vendor-ledger.mjs --check exit 0, VENDOR.md is current; THIRD-PARTY-NOTICES.md carries the upstream LICENSE verbatim",
+        "Evidence: B4 run: typescript-reviewer per spawn, before own share 2643 total 4049, after own share 3797 total 5202, net +1154 tokens",
+        "Evidence: B5 read: git diff origin/feat/code-review-overhaul...HEAD | grep -cE 'ANTHROPIC_API_KEY|claude-api-key|\\.github/workflows' -> 0"
+      ]
+    }
+  },
+  "gate1At": "2026-12-13T06:10:17.049Z",
+  "agents": [
+    {
+      "agent": "pilot-implementer",
+      "slice": "S1",
+      "start": "2026-12-13T09:47:30.000Z",
+      "end": "2026-12-13T09:58:20.000Z"
+    },
+    {
+      "agent": "pilot-implementer",
+      "slice": "S2",
+      "start": "2026-12-13T09:59:00.000Z"
+    },
+    {
+      "agent": "pilot-implementer",
+      "slice": "S3",
+      "start": "2026-12-13T09:59:00.000Z"
+    }
+  ],
+  "tests": [
+    {
+      "where": "integrate",
+      "branch": "feat/code-review-overhaul",
+      "sha": "2739fc70488c5dbad5970d7ffcbfffcb0df0765b",
+      "scope": "full suite: scripts/gate.mjs changed",
+      "exit": 0,
+      "minutes": 10.33,
+      "at": "2026-12-13T09:47:28.263Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/code-review-overhaul-s1",
+      "sha": "f81c2ffaada45d9a3f4e49aefaa731d13ef0f0f1",
+      "scope": "selected 65 of 804 test files since f3cab51",
+      "exit": 0,
+      "minutes": 1.01,
+      "at": "2026-12-13T09:55:48.582Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/code-review-overhaul-s1",
+      "sha": "0df3fa85b60d51aa37822ca1ee28c8825bd151be",
+      "scope": "selected 65 of 804 test files since f3cab51",
+      "exit": 0,
+      "minutes": 1.22,
+      "at": "2026-12-13T09:57:32.222Z"
+    }
+  ]
 }
