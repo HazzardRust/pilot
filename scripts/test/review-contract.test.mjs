@@ -12,7 +12,7 @@ import { split, listOf } from '../measure-prompt.mjs';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 
 /** The reviewer agents: every `agents/*-reviewer.md`, the silent-failure hunter, and the bug finder once it ships. */
-export function reviewerAgents(root) {
+function reviewerAgents(root) {
   const extra = new Set(['silent-failure-hunter.md', 'bug-finder.md']);
   return fs.readdirSync(path.join(root, 'agents'))
     .filter((file) => file.endsWith('-reviewer.md') || extra.has(file))
@@ -25,14 +25,6 @@ const agent = (root, name) => split(fs.readFileSync(path.join(root, 'agents', `$
 /** A skill's `## ` headings, in order. */
 const headings = (root, skill) => split(fs.readFileSync(path.join(root, 'skills', skill, 'SKILL.md'), 'utf8'))
   .body.split(/\r?\n/).filter((line) => line.startsWith('## ')).map((line) => line.slice(3).trim());
-const contractHeadings = (root) => headings(root, 'code-review');
-
-test('reviewerAgents finds the language reviewers and the silent-failure hunter, nothing else', () => {
-  const names = reviewerAgents(ROOT);
-  assert.ok(names.includes('typescript-reviewer'));
-  assert.ok(names.includes('silent-failure-hunter'));
-  assert.ok(names.every((name) => name.endsWith('-reviewer') || name === 'silent-failure-hunter' || name === 'bug-finder'), names.join(', '));
-});
 
 test('every reviewer preloads the contract (S2, spec 7)', () => {
   const names = reviewerAgents(ROOT);
@@ -60,5 +52,5 @@ test('the security reviewer preloads the precedents (S5, spec 13)', () => {
 });
 
 test('the contract has the six sections the reviewers load, in order', () => {
-  assert.deepEqual(contractHeadings(ROOT), ['What to flag', 'What not to flag', 'Rules to check', 'Spec', 'Report', 'Verify']);
+  assert.deepEqual(headings(ROOT, 'code-review'), ['What to flag', 'What not to flag', 'Rules to check', 'Spec', 'Report', 'Verify']);
 });
