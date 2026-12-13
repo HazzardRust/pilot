@@ -55,7 +55,7 @@
     },
     {
       "slice": "S6",
-      "state": "integrating d3ffa71",
+      "state": "integrated",
       "after": [
         "S4"
       ],
@@ -64,7 +64,7 @@
     },
     {
       "slice": "S7",
-      "state": "pushed ecad335",
+      "state": "integrating ecad335",
       "after": [
         "S6"
       ],
@@ -131,8 +131,8 @@
       "what": "S5-rr-L3 drop — pin the pilot clauses: a prose pin, ADR 0180"
     }
   ],
-  "next": "S6 integrating; then record A7 (itm_234ea3c15a23 closed Keep as built: S6 departs from A5, blocking rows in git, dropped count in the slice report only) in architecture.md §6 on feat; integrate S7 ecad335; full checks; fundamentalist + QA",
-  "updatedAt": "2026-12-13T13:42:11.584Z",
+  "next": "S7 integrating on feat 73b2f5a6 (A7 recorded); then review-stats re-run, full checks, fundamentalist + QA",
+  "updatedAt": "2026-12-13T13:53:29.164Z",
   "friction": [
     {
       "agent": "architect",
@@ -796,6 +796,15 @@
       "exit": 0,
       "minutes": 1.17,
       "at": "2026-12-13T13:40:49.517Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/code-review-overhaul",
+      "sha": "9350afbf313fbd4c6e9a4f3ec783c05792fd4305",
+      "scope": "full suite: scripts/select-tests.mjs changed",
+      "exit": 0,
+      "minutes": 14.12,
+      "at": "2026-12-13T13:52:47.758Z"
     }
   ]
 }
