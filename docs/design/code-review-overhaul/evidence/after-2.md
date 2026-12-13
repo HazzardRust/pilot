@@ -150,9 +150,18 @@ The `code-review` skill copy in this worktree has no `## Verify` section. Other 
 | Rows | 5 LOW | TypeScript 3 (`important`, `nit`, `pre_existing`); bug finder 0 |
 | Blocking rows | 0 | 1, so 1 validator: Confirmed |
 | Verdicts | APPROVE | Block, APPROVE |
-| Rows naming a known defect (D1-D3 in `second-diff.md`) | as QA judges | as QA judges |
+| Rows naming a known defect (D1-D3 in `second-diff.md`) | 0 | 0 |
 
-QA judges each row of both tables as a real defect or a false positive (L6). The implementer does not.
+No row in either table cites `sync.mjs:251`, `:254`, `:256` or `:308`, or describes the dropped path, the trimmed
+`-z` list or the "kept as it was" claim. The bug finder's checked list names the mode-0 entry (D1) and calls it
+unreachable. The line numbers in the after rows are the reviewers' own, in the worktree at `b9259ec6`. So on this
+diff too, no review found a known defect; that is a finding for Gate 2 (rail 4), not a restated bar.
+
+`second-diff.md`'s rule states no tie-break among the diffs that qualify; the pick among them was the implementer's,
+made and committed before either run. It is left as committed so the pick stays ahead of the result.
+
+QA judges each row of both tables as a real defect or a false positive (L6), including the after-run's confirmed
+`ofSource` row, which names no known defect. The implementer does not.
 
 ## Tokens (spec 12, 14)
 
