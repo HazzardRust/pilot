@@ -20,6 +20,7 @@ them have drifted from the upstream installed on this machine.
 | mattpocock-skills 1.2.3 | MIT, Copyright (c) 2026 Matt Pocock | 14 | [`vendor/methodology.md`](vendor/methodology.md) |
 | mattpocock-skills 1.3.2 | MIT, Copyright (c) 2026 Matt Pocock | 1 | [`vendor/pr-overview.md`](vendor/pr-overview.md) |
 | code-review 1.0.1 | Apache-2.0, none stated (the LICENSE appendix is unfilled); author Anthropic, per its .claude-plugin/plugin.json | 1 | [`vendor/review.md`](vendor/review.md) |
+| claude-code-security-review 0c6a49f | MIT, Copyright (c) 2025 Anthropic | 1 | [`vendor/security-precedents.md`](vendor/security-precedents.md) |
 | claude-code-workflows 6a65344 | MIT, Copyright (c) 2025 Patrick Ellis | 1 | [`vendor/taste.md`](vendor/taste.md) |
 | ECC 2.2.0 | MIT, Copyright (c) 2026 Affaan Mustafa | 130 | [`vendor/toolbox.md`](vendor/toolbox.md) |
 
@@ -66,6 +67,16 @@ not taken, and how to re-sync.
 | --- | --- | --- | --- |
 | `skills/code-review/SKILL.md` | `commands/code-review.md` | yes | A slash command that runs a PR pipeline became the contract one reviewer preloads. Kept: the high-signal rule, the six false-positive kinds, quoting the exact rule broken with only path-scoped `CLAUDE.md` files applying, and one validator's job (confirm with high confidence or drop), which becomes `## Verify`. Changed: rules are also the root `REVIEW.md`, read from the base (L5); the Spec section judges the slice file's behaviours; pre-existing issues may be listed as `PRE-EXISTING` rows that never count; the output is pilot's table and `Verdict:` line, whose words stay (L3); a security item the reviewer's own checklist names is a rule, so an exploitable path from untrusted input is a finding though it depends on that input (S9). The mattpocock two-axis process and the Fowler smell baseline it replaced are gone (A3). |
 
+## Vendoring ledger: the security precedents
+
+1 file(s) from **claude-code-security-review 0c6a49f**, MIT, Copyright (c) 2025 Anthropic.
+[`vendor/security-precedents.md`](vendor/security-precedents.md) carries the rest: the header format, what was deliberately
+not taken, and how to re-sync.
+
+| File | Upstream | Adapted | What changed and why |
+| --- | --- | --- | --- |
+| `skills/security-precedents/SKILL.md` | `.claude/commands/security-review.md` | yes | A slash command that runs a review pipeline became a skill the security reviewer preloads beside the review contract. Kept as written: the hard exclusions and the precedents. Added: one paragraph on precedence (this list wins over the reviewer's checklist, except its agent-configuration checklist) and thirteen *pilot* narrowings (see above). Dropped: everything else (A4, L4) |
+
 ## Vendoring ledger: the taste pass
 
 1 file(s) from **claude-code-workflows 6a65344**, MIT, Copyright (c) 2025 Patrick Ellis.
@@ -94,7 +105,7 @@ not taken, and how to re-sync.
 | `agents/react-build-resolver.md` | `agents/react-build-resolver.md` | yes | the reference to a build resolver this package does not ship dropped (A7); sibling agent addressed `pilot:`; the skills and slash commands under `## Related` dropped |
 | `agents/react-reviewer.md` | `agents/react-reviewer.md` | yes | sibling agents addressed `pilot:`; the skills and slash commands under `## Related` dropped (not vendored, A7); its own report format replaced by the preloaded review contract, `skills/code-review`, which says what counts and how to report it (code-review-overhaul S2) |
 | `agents/rust-reviewer.md` | `agents/rust-reviewer.md` | yes | the two shell rules added under `## Shell` (crew-refusals S2, spec 3, 4); on the crew for Go, Rust and C++ slices (deck-press-feedback S11, spec 21); preloads the review contract, `skills/code-review`, which says what counts and how to report it (code-review-overhaul S2) |
-| `agents/security-reviewer.md` | `agents/security-reviewer.md` | yes | the `security-review` skill reference dropped (not vendored, A7); its own report format replaced by the preloaded review contract, `skills/code-review`, which says what counts and how to report it (code-review-overhaul S2); the eslint security-plugin run dropped (it downloads eslint and a plugin on a repo that has neither) and `npm audit` runs only when the diff touches a package manifest or lockfile; an agent-configuration checklist added (hook commands, allow-lists, MCP servers, secrets, skills that run commands), one report row per item; the description names a process start and agent configuration among its triggers |
+| `agents/security-reviewer.md` | `agents/security-reviewer.md` | yes | the `security-review` skill reference dropped (not vendored, A7); its own report format replaced by the preloaded review contract, `skills/code-review`, which says what counts and how to report it (code-review-overhaul S2); the eslint security-plugin run dropped (it downloads eslint and a plugin on a repo that has neither) and `npm audit` runs only when the diff touches a package manifest or lockfile; an agent-configuration checklist added (hook commands, allow-lists, MCP servers, secrets, skills that run commands), one report row per item; the description names a process start and agent configuration among its triggers; the excluded classes and precedents preloaded from `skills/security-precedents`, and the rate-limiting pattern row they exclude dropped (code-review-overhaul S5) |
 | `agents/silent-failure-hunter.md` | `agents/silent-failure-hunter.md` | yes | its own report format replaced by the preloaded review contract, `skills/code-review`, which says what counts and how to report it (code-review-overhaul S2); a closing paragraph keeps its error-path findings under the contract's input-dependence exclusion (code-review-overhaul S8) |
 | `agents/typescript-reviewer.md` | `agents/typescript-reviewer.md` | yes | the patterns-skill references and the `/react-review` command dropped (none is vendored or registered, A7); sibling agent addressed `pilot:`; its own report format replaced by the preloaded review contract, `skills/code-review`, which says what counts and how to report it (code-review-overhaul S1) |
 | `skills/architecture-decision-records/SKILL.md` | `skills/architecture-decision-records/SKILL.md` | yes | the two agents under `## Integration with Other Skills` replaced by the crew that actually writes ADRs here (A7) |
