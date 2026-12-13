@@ -1,7 +1,7 @@
 /**
- * Every review finding is a `Review:` trailer row, and `pilot review-stats` counts them per
- * reviewer, before and after the first bug-finder row, joined to the calls log on `agentId`
- * (code-review-overhaul spec 15, A5). Runs from before the rows existed carry only
+ * Every reviewer spawn is one `Review:` trailer row with its counts (S13), and `pilot review-stats`
+ * adds them per reviewer, before and after the first bug-finder row, joined to the calls log on
+ * `agentId` (code-review-overhaul spec 15). Runs from before the rows existed carry only
  * `Reviewed-by:`: their verdicts are counted and their tokens joined by reviewer type and month.
  */
 import { test } from 'node:test';
@@ -58,16 +58,16 @@ const row = (reviewer, era, fields) => ({
 });
 
 test('a review row is a recorded trailer', () => {
-  assert.equal(trailerRefusal('Review: pilot:typescript-reviewer a6bc66b5f2bd46df7 HIGH refuted - scripts/x.mjs:3'), null);
-  assert.equal(trailerRefusal('Review: pilot:bug-finder a444 none - - -'), null);
-  assert.match(trailerRefusal('Review: pilot:bug-finder a444 none - - -\nCo-Authored-By: x <x@x>'), /line break/);
-  assert.match(trailerRefusal(`Review: pilot:bug-finder a444 LOW unverified argued ${'x'.repeat(400)}`), /longer than 400/);
+  assert.equal(trailerRefusal('Review: pilot:typescript-reviewer a6bc66b5f2bd46df7 0/1/2/0/0 0 1 1 1'), null);
+  assert.match(trailerRefusal('Review: pilot:bug-finder a444 0/0/0/0/0 0 0 0 0\nCo-Authored-By: x <x@x>'), /line break/);
+  assert.match(trailerRefusal(`Review: pilot:bug-finder a444 0/0/0/1/0 0 0 0 1 ${'x'.repeat(400)}`), /longer than 400/);
 });
 
+// One row per reviewer spawn (S13, A5 overturned): findings by C/H/M/L/P, then confirmed, refuted, fixed, argued.
 const SLICE_B = [
-  'Review: pilot:typescript-reviewer a333 none - - -',
-  'Review: pilot:bug-finder a444 CRITICAL confirmed fixed scripts/y.mjs:1',
-  'Review: validator a555 CRITICAL confirmed - scripts/y.mjs:1',
+  'Review: pilot:typescript-reviewer a333 0/0/0/0/0 0 0 0 0',
+  'Review: pilot:bug-finder a444 1/0/0/0/0 1 0 1 0',
+  'Review: validator a555 1/0/0/0/0 1 0 0 0',
   'Reviewed-by: pilot:typescript-reviewer: APPROVE',
   'Reviewed-by: pilot:bug-finder: WARN one fixed',
   'Evidence: B1 test: red then green',
@@ -76,10 +76,8 @@ const SLICE_B = [
 test('counts and tokens per reviewer', (t) => {
   const root = fixtureRepo(t, [
     { date: '2026-11-20T10:00:00Z', subject: 'feat(x): S1 one', trailers: [
-      'Review: pilot:typescript-reviewer a111 HIGH refuted - scripts/x.mjs:3',
-      'Review: pilot:typescript-reviewer a111 LOW unverified fixed scripts/x.mjs:9',
-      'Review: pilot:typescript-reviewer a111 MEDIUM unverified argued scripts/x.mjs:12',
-      'Review: validator a222 HIGH refuted - scripts/x.mjs:3',
+      'Review: pilot:typescript-reviewer a111 0/1/1/1/0 0 1 1 1',
+      'Review: validator a222 0/1/0/0/0 0 1 0 0',
       'Reviewed-by: pilot:typescript-reviewer: APPROVE',
       'Evidence: B1 test: red then green',
     ] },
@@ -161,11 +159,11 @@ test('a bare reviewer name is the pilot type, and a bug-finder verdict alone sta
     { date: '2026-12-01T10:00:00Z', subject: 'feat(x): S1 one', trailers: ['Reviewed-by: pilot:typescript-reviewer: APPROVE'] },
     // QA's scratch S1: the bug finder reviewed it, but recorded no Review: row of its own.
     { date: '2026-12-02T10:00:00Z', subject: 'feat(x): S2 two', trailers: [
-      'Review: typescript-reviewer a111 LOW unverified fixed lib/math.mjs:5',
+      'Review: typescript-reviewer a111 0/0/0/1/0 0 0 1 0',
       'Reviewed-by: pilot:typescript-reviewer: APPROVE',
       'Reviewed-by: pilot:bug-finder: APPROVE',
     ] },
-    { date: '2026-12-03T10:00:00Z', subject: 'feat(x): S3 three', trailers: ['Review: bug-finder a222 none - - -', 'Review: validator a333 HIGH refuted - lib/math.mjs:5'] },
+    { date: '2026-12-03T10:00:00Z', subject: 'feat(x): S3 three', trailers: ['Review: bug-finder a222 0/0/0/0/0 0 0 0 0', 'Review: validator a333 0/1/0/0/0 0 1 0 0'] },
   ]);
   const { rows } = reviewStats({ root, callsDir: tmp(t) });
   assert.deepEqual(rows.map((r) => `${r.reviewer} ${r.era} ${r.spawns}`), [
@@ -195,7 +193,7 @@ test('a row whose old spawns joined no tokens says so', (t) => {
 });
 
 test('a calls line that is not JSON is said and skipped; an unknown option exits 2', (t) => {
-  const root = fixtureRepo(t, [{ date: '2026-12-02T10:00:00Z', subject: 'one', trailers: ['Review: pilot:bug-finder a444 none - - -'] }]);
+  const root = fixtureRepo(t, [{ date: '2026-12-02T10:00:00Z', subject: 'one', trailers: ['Review: pilot:bug-finder a444 0/0/0/0/0 0 0 0 0'] }]);
   const callsDir = tmp(t);
   fs.writeFileSync(path.join(callsDir, 'calls-2026-12.jsonl'), '{"agentId":"a444", torn\n');
   const { notes } = reviewStats({ root, callsDir });
@@ -209,7 +207,7 @@ test('a calls line that is not JSON is said and skipped; an unknown option exits
 test('since a ref counts only the commits after it; a bad ref exits 2', (t) => {
   const root = fixtureRepo(t, [
     { date: '2026-11-10T10:00:00Z', subject: 'one', trailers: ['Reviewed-by: pilot:typescript-reviewer: APPROVE'] },
-    { date: '2026-12-02T10:00:00Z', subject: 'two', trailers: ['Review: pilot:bug-finder a444 none - - -'] },
+    { date: '2026-12-02T10:00:00Z', subject: 'two', trailers: ['Review: pilot:bug-finder a444 0/0/0/0/0 0 0 0 0'] },
   ]);
   const callsDir = tmp(t);
   const { rows } = reviewStats({ root, callsDir, since: 'HEAD~1' });
@@ -221,11 +219,14 @@ test('since a ref counts only the commits after it; a bad ref exits 2', (t) => {
   assert.match(said, /no-such-ref/);
 });
 
-test('the table says when no validator ran and when no calls log is found', (t) => {
+test('an old per-finding row is said, not counted; the table says when no validator ran and when no calls log is found', (t) => {
   const root = fixtureRepo(t, [{ date: '2026-12-02T10:00:00Z', subject: 'one', trailers: [
-    'Review: pilot:bug-finder a444 none - - -',
-    'Review: pilot:bug-finder a444 SEVERE - - -',
-    'Review: \x1b[31mpilot:bug-finder a444 LOW - - -',
+    'Review: pilot:bug-finder a444 0/0/0/0/0 0 0 0 0',
+    // S6's grammar, one row per finding and a none row (A5, overturned by S13): skipped under the note.
+    'Review: pilot:bug-finder a666 HIGH confirmed fixed scripts/x.mjs:3',
+    'Review: pilot:bug-finder a777 none - - -',
+    'Review: pilot:bug-finder a444 0/0/0/0 0 0 0 0',
+    'Review: \x1b[31mpilot:bug-finder a444 0/0/0/1/0 0 0 0 0',
   ] }]);
   const callsDir = path.join(tmp(t), 'missing');
   let printed = '';
@@ -234,9 +235,9 @@ test('the table says when no validator ran and when no calls log is found', (t) 
   assert.match(printed, /^pilot:bug-finder\s+after\s+1\b/m);
   assert.match(printed, /^validators: 0$/m);
   assert.match(printed, /no calls log/);
-  assert.match(printed, /2 Review: rows did not follow the row grammar/);
+  assert.match(printed, /4 Review: rows did not follow the row grammar/);
   assert.doesNotMatch(printed, /\x1b/);
   let json = '';
   main(['--json'], { cwd: root, callsDir, out: { write: (s) => { json += s; } }, err: { write: () => {} } });
-  assert.deepEqual(JSON.parse(json).rows.map((r) => r.reviewer), ['pilot:bug-finder']);
+  assert.deepEqual(JSON.parse(json).rows.map((r) => [r.reviewer, r.spawns, r.findings, r.confirmed, r.fixed]), [['pilot:bug-finder', 1, {}, 0, 0]]);
 });
