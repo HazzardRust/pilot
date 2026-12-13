@@ -95,6 +95,10 @@ for the `## Logbook` and `## Cleanup` it names. Under `## Candidates` and
 and its answer. One probe per claim; an experiment that does not move the outcome
 is backed out before the next.
 
+Where you widen the case: Design the mechanism, not the symptom. When a request names a symptom
+(too many, too slow, too costly), find what produces it and design that. A plan that only suppresses the
+symptom is named a patch and offered as the cheaper alternative with its cost, never as the default.
+
 ## Asking the user
 
 What only the user knows goes to them as a `question` you post: one decision,
