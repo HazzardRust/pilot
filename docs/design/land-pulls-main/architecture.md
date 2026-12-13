@@ -1,6 +1,6 @@
 # land-pulls-main: a landing brings main into the pilot branch first
 
-Ticket `itm_f9078a8ccf50` · base `feat/handoff-trace` (cdd453aa) · proposal `itm_487d6aa1c036` · ADR NNNN (`docs/adr/NNNN-land-pulls-main.md`)
+Ticket `itm_f9078a8ccf50` · base `feat/handoff-trace` (cdd453aa) · proposal `itm_487d6aa1c036` · ADR 0279 (`docs/adr/0279-land-pulls-main.md`)
 
 ## Overview
 
@@ -73,7 +73,7 @@ pilot or main), or a rebase of the pilot branch.
 
 - **L1** The user's ask, Yes pressed on `itm_487d6aa1c036` with its costs named: every landing gains a fetch and a
   merge check, and a main conflict blocks a landing that would land today.
-- **L2** The run's ADR is `docs/adr/NNNN-land-pulls-main.md`, amending ADR 0167's "`pilot land` runs no sync" line
+- **L2** The run's ADR is `docs/adr/0279-land-pulls-main.md`, amending ADR 0167's "`pilot land` runs no sync" line
   (and its restatement in ADR 0083's amendment); the landing numbers it.
 
 ## 6. Assumed decisions
@@ -124,7 +124,7 @@ Width 1; longest stem 2
 | Slice | Title | Spec | Files owned | After | Reviewers | File |
 | --- | --- | --- | --- | --- | --- | --- |
 | S1 | A landing brings main into the pilot branch first | 1, 4, 6 | `scripts/land.mjs`, `scripts/sync.mjs`, `scripts/test/land-main.test.mjs` (new), `scripts/test/land-pin.test.mjs` | – | typescript | [S1](slices/S1.md) |
-| S2 | A main conflict stops the landing for the lander, who lands it again | 2, 3, 5, 7, 8 | `scripts/land.mjs`, `scripts/test/land-main-conflict.test.mjs` (new), `bin/pilot.mjs`, `docs/OPERATING.md`, `agents/pilot-lander.md`, `docs/adr/NNNN-land-pulls-main.md` (new) | S1 (`scripts/land.mjs`, the main step) | typescript, security | [S2](slices/S2.md) |
+| S2 | A main conflict stops the landing for the lander, who lands it again | 2, 3, 5, 7, 8 | `scripts/land.mjs`, `scripts/test/land-main-conflict.test.mjs` (new), `bin/pilot.mjs`, `docs/OPERATING.md`, `agents/pilot-lander.md`, `docs/adr/0279-land-pulls-main.md` (new) | S1 (`scripts/land.mjs`, the main step) | typescript, security | [S2](slices/S2.md) |
 
 S1 is the walking skeleton: a real `land` in temp repositories takes a real main commit through `sync` onto the
 pilot branch.

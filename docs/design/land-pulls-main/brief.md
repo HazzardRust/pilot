@@ -52,7 +52,7 @@ C:\Users\jrylk\.claude\pilot\live untrusted
 
 `docs/design/land-pulls-main/architecture.md`, slices in `slices/S<n>.md`. Terms (§4) are fixed; locked decisions
 §5 are not moved by a slice. S2 reads S1's main step in `scripts/land.mjs` from the integration branch. The run's ADR
-is `docs/adr/NNNN-land-pulls-main.md` (S2); the landing numbers it.
+is `docs/adr/0279-land-pulls-main.md` (S2); the landing numbers it.
 
 ## Tests
 
