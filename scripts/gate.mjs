@@ -139,10 +139,15 @@ const POLL_MS = 1_000;
  * 2026-12-08, land-again-kept landing merge onto ff7a5302 (bypass-discoverable landed), both features' tests together: bypass-discoverable's measured max
  *   13536 / 12064 plus land-again-kept's own files as measured above, 110 / 109 (land-checks-record) and 230 / 228 (land and sync fixtures), is 13876 / 12401.
  *   The ceilings are 13876+12+9 / 12401+12+6, land-again-kept S3's range of 12 (A4).
+ * 2026-12-13, land-pulls-main S3 on f7987322 (feat, hazzardrust-pilot a5741938 merged in), this machine: one full run read `spawns 14267 (node 1049, git 12779, other 439)`,
+ *   6270 pass, 0 fail, +370 / +360 over the 13897 / 12419 pins; CI ubuntu read 13984 (git 12611) on the same tip (Gate run 48982869897), red over them.
+ *   The feature's own tests under `node scripts/gate.mjs <file>`: land-main.test.mjs 156 (git 150), land-main-conflict.test.mjs 161 (git 157), land-suite.test.mjs +18 over its pre-feature 145;
+ *   each case builds its own scratch origin and clones, so a shared fixture would share state between tests and was not cut. The rest of the growth is the base's, unattributed.
+ *   The ceilings are 14267+12+9 / 12779+12+6, land-again-kept S3's range of 12 (A4).
  */
-export const SPAWN_CEILING = 13897;
+export const SPAWN_CEILING = 14288;
 /** The most git processes a full suite may start (land-batching S7, S6, test-body-git S13, prune-worktrees, prune-run-trees, remote-run-branches); see the dated lines above. */
-export const GIT_CEILING = 12419;
+export const GIT_CEILING = 12797;
 /** The preload every node of the suite loads, so a grandchild's spawns count too. */
 const COUNTER = pathToFileURL(fileURLToPath(new URL('./count-spawns.mjs', import.meta.url))).href;
 

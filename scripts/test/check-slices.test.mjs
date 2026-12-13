@@ -203,15 +203,19 @@ test('sonnet and opus with reasons pass', () => {
   assert.deepEqual(modelLine(withModel('Model: opus — `agents/` hits the security trigger (A2).')), []);
 });
 
-// cheaper-crew A2: a slice the security reviewer reads hits the security trigger, so it runs on Opus.
-test('a security-reviewed slice on sonnet is refused', () => {
-  const reviewed = (reviewers, model) =>
-    fixture('good.md').replace(MODEL, `Reviewers: ${reviewers}\nModel: ${model} — a reason.\n`);
-  const problems = checkSlice(reviewed('`pilot:typescript-reviewer`, `pilot:security-reviewer`', 'sonnet'));
-  assert.deepEqual(problems.map(({ line, rule }) => ({ line, rule })), [{ line: 5, rule: 'model-security' }]);
-  assert.match(problems[0].message, /pilot:security-reviewer/);
-  assert.deepEqual(checkSlice(reviewed('`pilot:typescript-reviewer`, `pilot:security-reviewer`', 'opus')), []);
-  assert.deepEqual(checkSlice(reviewed('`pilot:typescript-reviewer`', 'sonnet')), []);
+// leaner-runs spec 7 (A1): the security trigger adds pilot:security-reviewer, not opus.
+const SECURITY = '`pilot:typescript-reviewer`, `pilot:security-reviewer`';
+
+test('a security-reviewed sonnet slice passes', () => {
+  const reviewed = (model) =>
+    fixture('good.md').replace(MODEL, `Reviewers: ${SECURITY}\nModel: ${model} — a reason.\n`);
+  assert.deepEqual(checkSlice(reviewed('sonnet')), []);
+  assert.deepEqual(checkSlice(reviewed('opus')), []);
+});
+
+test('the model line is still required', () => {
+  const unmodelled = fixture('good.md').replace(MODEL, `\nReviewers: ${SECURITY}\n`);
+  assert.deepEqual(checkSlice(unmodelled).map(({ line, rule }) => ({ line, rule })), [{ line: 1, rule: 'model-line' }]);
 });
 
 // spec-first S1 (spec 3, 8; L1, L5): a slice file lists behaviours, each with the kind of evidence it takes.

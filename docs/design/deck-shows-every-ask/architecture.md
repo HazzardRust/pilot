@@ -42,7 +42,7 @@ This run delivers:
 - HTML body: `deck/ui/markdown.mjs:355-371` `readParagraph` keeps single newlines as `<br />`, so the HTML thread page has no fault 4. Checked: `renderMarkdown('a\nb\nc')` → `<p>a<br />b<br />c</p>`.
 - Rune body: `deck/rune/src/regions/thread.rs:472` draws `th.body` with `theme::markdown`, and rune-kit reads a soft break as a space. `theme::markdown_as_typed` (`theme.rs:485`, via `thread_table.rs:33` `typed_breaks`) was used only for the user's own messages (`thread.rs:542-546`) before this run; after S6 and QA's fixes it draws the body, every thread and chat message, the resolution and an archived reply.
 - Ids to titles: `deck/view/thread.mjs:27-31` `linked` writes `[title](/thread/id)` for every held id. The HTML body links no ids. `Differences:` is the walkthrough line QA must carry on a surface plan (`gate2-evidence.mjs:113`, `agents/pilot-qa.md:147`).
-- Walkthrough detail: HTML `render-parts.mjs:192-200` `renderWalkthroughDetail` draws dir, URL, login and the steps. `KIND_RENDERERS` gives the walkthrough `detailFirst: true` (`:427`). `render-pages.mjs:443-446` applies it only when the author is QA, and `:477-481` puts the detail above the body (walkthrough-taste L1: so the checks table in the body sat under the steps). The table has since moved to the PR, so L1's reason is gone; ADR NNNN supersedes it. Rune gets none of it (the view's `threadView` has no such field).
+- Walkthrough detail: HTML `render-parts.mjs:192-200` `renderWalkthroughDetail` draws dir, URL, login and the steps. `KIND_RENDERERS` gives the walkthrough `detailFirst: true` (`:427`). `render-pages.mjs:443-446` applies it only when the author is QA, and `:477-481` puts the detail above the body (walkthrough-taste L1: so the checks table in the body sat under the steps). The table has since moved to the PR, so L1's reason is gone; ADR 0280 supersedes it. Rune gets none of it (the view's `threadView` has no such field).
 - QA's checks table is the `comment`, which goes only to the run record and the feature PR (`server-tools.mjs:369`), never onto the thread. The walkthrough body is capped at 10 non-blank lines (`walkthrough-shape.mjs:47`). Steps may not be commands (ADR 0090).
 - In flight: #241 (`feat/steps-thread-explorer`) edits `render-parts.mjs` at :22 and :462-480 and `items.mjs`; `feat/rows-only-tables` edits `markdown.mjs`. This run touches neither hunk nor `markdown.mjs`.
 
@@ -71,7 +71,7 @@ No shallow module is in the path, so there is no fold slice.
 - L3: Rune draws bodies and agent messages as typed, matching `markdown.mjs`. Rejected: walkthrough bodies only, since the HTML page keeps breaks for every kind.
 - L4: the prefix rule is generic: a title's leading `<Word>:` is dropped from the link text when the prose just before the id ends with the same `<Word>:`. Rejected: special-casing `Differences`.
 - L5: Rune draws the step list after the messages, under a quiet `All N steps` line, so the batches lead as on HTML. Rejected: above the body, which recreates the wall.
-- ADR `docs/adr/NNNN-deck-shows-every-ask.md`: the overview-and-batches shape (L2, A1); the landing numbers it.
+- ADR `docs/adr/0280-deck-shows-every-ask.md`: the overview-and-batches shape (L2, A1); the landing numbers it.
 
 ## 6. Assumed decisions
 
@@ -97,7 +97,7 @@ Width 4; longest stem 2
 | S1 | Rune keeps a thread's typed line breaks | 4 | `deck/rune/src/regions/thread.rs`, `deck/rune/tests/deck/thread_breaks.rs` (new), `deck/rune/tests/deck/main.rs` | – | `pilot:rust-reviewer` | [S1](slices/S1.md) |
 | S2 | A linked title never repeats the line's prefix | 5 | `deck/view/thread.mjs`, `deck/test/view-thread.test.mjs` | – | `pilot:typescript-reviewer` | [S2](slices/S2.md) |
 | S3 | The HTML walkthrough leads with its overview | 3 | `deck/ui/render-parts.mjs` (:158-200, :427), `deck/ui/render-pages.mjs` (:443-481), `deck/ui/deck.css`, `deck/test/walkthrough-render.test.mjs` | – | `pilot:typescript-reviewer` | [S3](slices/S3.md) |
-| S4 | QA writes an overview and sends steps in batches | 1, 2 | `agents/pilot-qa.md`, `skills/pilot-concluding/SKILL.md`, `scripts/test/pilot-agents.test.mjs`, `docs/adr/NNNN-deck-shows-every-ask.md` (new) | – | `pilot:typescript-reviewer`, `pilot:security-reviewer` | [S4](slices/S4.md) |
+| S4 | QA writes an overview and sends steps in batches | 1, 2 | `agents/pilot-qa.md`, `skills/pilot-concluding/SKILL.md`, `scripts/test/pilot-agents.test.mjs`, `docs/adr/0280-deck-shows-every-ask.md` (new) | – | `pilot:typescript-reviewer`, `pilot:security-reviewer` | [S4](slices/S4.md) |
 | S5 | Rune shows a walkthrough's URL, login and steps | 6 | `deck/view/thread.mjs`, `deck/test/view-thread.test.mjs`, `deck/rune/src/regions/thread.rs`, `deck/rune/tests/deck/thread_walkthrough.rs` (new), `deck/rune/tests/deck/main.rs` | S1 (`thread.rs`, `main.rs`), S2 (`view/thread.mjs`, its test) | `pilot:rust-reviewer`, `pilot:typescript-reviewer` | [S5](slices/S5.md) |
 | S6 | *(added)* Rune's chat panel keeps an agent's typed line breaks | 7 | `deck/rune/src/regions/chat.rs`, `deck/rune/tests/deck/chat.rs` | S1 | `pilot:rust-reviewer` | [S6](slices/S6.md) |
 

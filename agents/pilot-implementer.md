@@ -95,7 +95,7 @@ checklist behind it:
    the one way you run them: it records the run in the test ledger, which you never
    write, and `tests reused` means this tree already passed. Only the failures
    the brief names are allowed. Run it with `run_in_background` and wait on it in-turn with
-   repeated foreground `pilot wait-for --file <its output file> --match <its end marker> --timeout 2`
+   repeated foreground `pilot wait-for --file <its output file> --match <its end marker> --timeout 2.5`
    calls, each under 3 minutes (exit 2: wait again). Never end your turn while your own run is live, since that hands you back to your addressee with
    the report unsent. Then read its log to the pass and fail counts. A test red in that run is rerun alone once, `node --test <file>` on the file holding each name it printed, before you change code; report both results and call each `flake` (green alone) or `regression` (red alone). On a `regression`, or any red still red after one fix, load the bug path with the Skill tool, `pilot:diagnosing-bugs`, before you change code again.
 4. Build.

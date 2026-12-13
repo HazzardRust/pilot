@@ -64,3 +64,9 @@ Each change to `GLOSSARY.md`, one row per term added, changed or removed, with t
 | 2026-12-08 | stuck-stash | changed | Blocked step |
 | 2026-12-08 | stuck-stash | added | Debt step |
 | 2026-12-08 | stuck-stash | added | Stash |
+| 2026-12-09 | steps-thread-explorer | added | Summons |
+| 2026-12-13 | leaner-runs | added | In-turn wait |
+| 2026-12-13 | leaner-runs | added | Probe |
+| 2026-12-13 | leaner-runs | added | Declaration |
+| 2026-12-13 | leaner-runs | added | Plugin report |
+| 2026-12-13 | leaner-runs | added | Plugin proposal |

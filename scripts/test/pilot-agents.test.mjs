@@ -759,7 +759,7 @@ test('the walkthrough body carries no deployment notes', () => {
 const procedureSentences = (re) => qaProcedure().split(/(?<=\.)\s+/).filter((s) => re.test(s)).join(' ');
 
 test('the procedure says overview', () => {
-  // deck-shows-every-ask spec 1, ADR NNNN: the walkthrough body is an overview, one line
+  // deck-shows-every-ask spec 1, ADR 0280: the walkthrough body is an overview, one line
   // per stage (at most six), then what was built and the tip, then the PR line.
   const body = procedureSentences(/\bbody\b/i);
   assert.match(body, /overview/i, 'the body is named an overview');
