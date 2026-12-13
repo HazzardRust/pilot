@@ -4,7 +4,7 @@
  */
 
 import { CREW_WAIT_MS } from './crew-wait.mjs';
-import { HANDOFF_FAILED, KIND_CREW_HANDOFF, KIND_TICKET, chosenOf, isOpen, messagesOf, sameRepo, stateOf } from './items.mjs';
+import { HANDOFF_FAILED, KIND_CREW_HANDOFF, KIND_TICKET, chosenOf, isOpen, messagesOf, sameRepo, stateOf, unansweredBlockers } from './items.mjs';
 
 /**
  * The user pressed Handoff failed and the pilot has not written since (handoff-self-close spec 6, A1): the press is
@@ -40,14 +40,22 @@ export function settledCrewHandoffsOf(items) {
 }
 
 /**
- * `repo`'s open crew-handoffs owed a successor (spec 4, §3.1 C3): each names an open yellow ticket of `repo` that
+ * The one successor rule (paused-no-successor L1, L2): `ticketId` names an open yellow ticket of `repo` that no
+ * blocking item the user has not answered holds, so a successor co-pilot on it has something it may do.
+ */
+export function successorDue(items, ticketId, repo) {
+  return items.some((ticket) => ticket?.id === ticketId && ticket.kind === KIND_TICKET && isOpen(ticket) && stateOf(ticket) === 'yellow' && sameRepo(ticket.repo, repo)) &&
+    unansweredBlockers(items, ticketId).length === 0;
+}
+
+/**
+ * `repo`'s open crew-handoffs owed a successor (spec 4, §3.1 C3): each names a ticket `successorDue` passes that
  * `coPilot` (`coPilotFor`'s `{ ticket, live }` or null) does not hold live.
  */
 export function successorOwedOf(items, repo, coPilot) {
   const held = coPilot?.live === true ? coPilot.ticket : undefined;
   return items.filter((item) => item?.kind === KIND_CREW_HANDOFF && isOpen(item) && sameRepo(item.repo, repo) &&
-    typeof item.ticket === 'string' && item.ticket !== held &&
-    items.some((ticket) => ticket?.id === item.ticket && ticket.kind === KIND_TICKET && stateOf(ticket) === 'yellow' && sameRepo(ticket.repo, repo)));
+    typeof item.ticket === 'string' && item.ticket !== held && successorDue(items, item.ticket, repo));
 }
 
 export { CREW_WAIT_MS };

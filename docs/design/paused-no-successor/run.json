@@ -1,0 +1,153 @@
+{
+  "slug": "paused-no-successor",
+  "feature": "Paused: no successor ask",
+  "ticket": "itm_70fd1fc9d460",
+  "branch": "feat/paused-no-successor",
+  "base": "hazzardrust-pilot",
+  "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-paused-no-successor",
+  "artefact": "docs/design/paused-no-successor/architecture.md",
+  "slices": [
+    {
+      "slice": "S1 A blocked released ticket gets no successor ask",
+      "state": "integrated",
+      "branch": "slice/paused-no-successor-s1",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-paused-no-successor-s1"
+    },
+    {
+      "slice": "S2 The pilot's paused rule stops at a blocked release",
+      "state": "integrated",
+      "after": [
+        "S1"
+      ],
+      "branch": "slice/paused-no-successor-s2",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-paused-no-successor-s2"
+    }
+  ],
+  "next": "Gate 2 itm_7bb91ce401c3 posted at f3b49c5d (PR #264), CI green, trial clean; waits on the user's Sign off. On the press: spawn pilot-lander with that gate2 id; on report due, Findings reply.",
+  "updatedAt": "2026-12-13T18:20:36.061Z",
+  "friction": [
+    {
+      "agent": "pilot-architect",
+      "what": "deck/items.mjs at 799 of 800 lines (facades cap) forced the new predicate into crew-handoff.mjs",
+      "evidence": "paused-no-successor design, a77f1dca"
+    },
+    {
+      "agent": "pilot-architect",
+      "what": "the word paused means two things (deck yield vs co-pilot self-pause); told apart only by tracing finishYieldIn",
+      "evidence": "hooks/lib/guard-advice.js:55 vs deck/lanes.mjs"
+    },
+    {
+      "agent": "pilot-architect",
+      "what": "a fresh worktree has no node_modules, so the first gate fails in 0.02 min with 'run npm ci'",
+      "evidence": "logs/20261213T100524580Z-test-cli.log"
+    },
+    {
+      "agent": "pilot-architect",
+      "what": "Python text-mode writes on Windows leave CRLF the gate catches (line-endings.test.mjs) but the commit hides",
+      "evidence": "paused-no-successor architecture.md working copy"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "stop-gate.js has three holds ahead of the lane refusal that neither the slice Interface nor the architecture names",
+      "evidence": "B1 took two extra red runs to find idle-listen, user-reply and open-question holds"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "pilot worktrees remove keeps a dirty worktree without naming the dirty files",
+      "evidence": "throwaway proof worktree for S1"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "the signed S2 Interface sentence was never measured against the pilot's two size pins at design; the brief named one pin, not the start-text char pin",
+      "evidence": "signed 7710.75 of 7701 tokens; first trim 22940 of 22920 chars; two extra gate and wording rounds"
+    },
+    {
+      "agent": "pilot",
+      "what": "pilot integrate refused S1 for an evidence trailer missing the colon after 'test'; the required shape is only in the refusal",
+      "evidence": "NOT integrated slice/paused-no-successor-s1: B1 has no --trailer \"Evidence: B1 test: ...\""
+    }
+  ],
+  "trailers": {
+    "S1": {
+      "at": "778e57c815bbe93c91c5b90107d9a3709d14f9d6",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: approve",
+        "Evidence: B1 test: stop-gate-idle-lane 'the Stop hook asks no successor for a blocked released ticket'; red on base (is released refusal), green after",
+        "Evidence: B2 test: ticket-tool-lanes 'the release answer names the blocker, not a successor'; red on base (Yellow: empty, successor T), green after",
+        "Evidence: B3 test: lanes-why 'the lane names the question'; red on base (co-pilot: empty -> successor itm_y1), green after",
+        "Evidence: B4 test: successor-owed 'no owed row or crew wait while blocked'; red on base (owed row returned), green after",
+        "Evidence: B5 read: docs/adr/0284-paused-no-successor.md L1-L3 and A1"
+      ]
+    },
+    "S2": {
+      "at": "ed8cd0360677fc668425ebab5dcac9a2b11832a0",
+      "lines": [
+        "Reviewed-by: pilot:security-reviewer: approve",
+        "Evidence: B1 read: agents/pilot.md:135 'deck_ticket release; on blocked: <ticket> on <question> stop till answered; else deck_ticket co-pilot, then spawn its successor'; grant and spawn only after else",
+        "Evidence: B2 read: git diff -U0 is one hunk at line 135, one file, 1+/1-; start-text and measure-prompt 18 pass, 0 fail; check-references exit 0"
+      ]
+    }
+  },
+  "principles": {
+    "ran": false,
+    "why": "short path (2 slices): no fundamentalist runs; S1 had a typescript reviewer, S2 a security reviewer"
+  },
+  "gate1At": "2026-12-13T13:01:15.521Z",
+  "gate2At": "2026-12-13T18:20:25.271Z",
+  "tests": [
+    {
+      "where": "implementer",
+      "branch": "slice/paused-no-successor-s1",
+      "sha": "60b08133ec7915f630c9646b4d7dd0a7df86fbad",
+      "scope": "selected 71 of 806 test files since 60b0813; deferred: selection is 45303 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 0.84,
+      "at": "2026-12-13T17:36:19.823Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/paused-no-successor-s1",
+      "sha": "60b08133ec7915f630c9646b4d7dd0a7df86fbad",
+      "scope": "selected 71 of 806 test files since 60b0813; deferred: selection is 45303 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 0.8,
+      "at": "2026-12-13T17:38:42.891Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/paused-no-successor-s2",
+      "sha": "778e57c815bbe93c91c5b90107d9a3709d14f9d6",
+      "scope": "selected 71 of 806 test files since 60b0813; deferred: selection is 47963 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 1.2,
+      "at": "2026-12-13T17:42:18.488Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/paused-no-successor-s2",
+      "sha": "778e57c815bbe93c91c5b90107d9a3709d14f9d6",
+      "scope": "selected 71 of 806 test files since 60b0813; deferred: selection is 47963 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 1.11,
+      "at": "2026-12-13T17:44:08.775Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/paused-no-successor",
+      "sha": "60b08133ec7915f630c9646b4d7dd0a7df86fbad",
+      "scope": "full suite: selection is 48388 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 13.78,
+      "at": "2026-12-13T17:53:55.586Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/paused-no-successor",
+      "sha": "68b4511f371cbc28d51d74628d1bb879eff3beaa",
+      "scope": "selected 123 of 806 test files since 68b4511",
+      "exit": 0,
+      "minutes": 2.95,
+      "at": "2026-12-13T17:58:16.445Z"
+    }
+  ]
+}
