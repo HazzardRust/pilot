@@ -216,6 +216,7 @@ test('the gate workflow runs the full gate', () => {
   const text = workflowText();
   assert.deepEqual(values(text, 'run'), [
     'npm ci',
+    'node scripts/vocabulary.mjs check',
     `echo "$RULE" | sudo tee /etc/polkit-1/rules.d/49-pilot-ci-inhibit.rules && echo PILOT_REQUIRE_LINUX_HOLDER=1 >> "$GITHUB_ENV"`,
     'npm test',
     'node scripts/check-references.mjs',
