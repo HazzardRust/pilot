@@ -33,7 +33,7 @@
     },
     {
       "slice": "S5",
-      "state": "pushed 2d35af9",
+      "state": "integrated",
       "after": [
         "S1",
         "S2"
@@ -47,7 +47,8 @@
       "after": [
         "S3",
         "S5",
-        "S9"
+        "S9",
+        "S10"
       ]
     },
     {
@@ -81,6 +82,15 @@
       ],
       "branch": "slice/code-review-overhaul-s9",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-code-review-overhaul-s9"
+    },
+    {
+      "slice": "S10",
+      "state": "pushed 8f3bbca",
+      "after": [
+        "S5"
+      ],
+      "branch": "slice/code-review-overhaul-s10",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-code-review-overhaul-s10"
     }
   ],
   "findings": [
@@ -115,8 +125,8 @@
       "what": "S5-rr-L3 drop — pin the pilot clauses: a prose pin, ADR 0180"
     }
   ],
-  "next": "S5 integrating; then S4 (after S3+S5+S9), S6, S7.",
-  "updatedAt": "2026-12-13T11:36:51.830Z",
+  "next": "S10 (drift merge) integrating; then send main the sha; then S4 (after S10), S6, S7.",
+  "updatedAt": "2026-12-13T11:43:49.257Z",
   "friction": [
     {
       "agent": "architect",
@@ -235,6 +245,12 @@
       "what": "measure-prompt only reads agents/pilot*.md; security-reviewer measured through a scratch wrapper",
       "evidence": "scripts/measure-prompt.mjs:87",
       "size": 1
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "a fresh slice worktree has no node_modules; the first pilot test exits red with 'node_modules missing: run npm ci'",
+      "evidence": "S10 gate",
+      "size": 1
     }
   ],
   "trailers": {
@@ -299,6 +315,15 @@
         "Reviewed-by: pilot:security-reviewer: APPROVE",
         "Evidence: B1 run: pilot:go-reviewer on a Go handler concatenating r.URL.Query().Get(\"name\") into db.Query; before the sentence: 1 LOW (no spec), Verdict: APPROVE, injection dropped; after: CRITICAL b1demo/handler.go:11 SQL injection + 1 LOW, Verdict: BLOCK",
         "Evidence: B2 run: check-provenance.mjs agents/ skills/ rules/ exit 0; build-vendor-ledger.mjs --check exit 0; review-contract.test.mjs 4 of 4 pass (rerun after rebase onto 21fe7f7b)"
+      ]
+    },
+    "S10": {
+      "at": "8f3bbca0",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE",
+        "Evidence: B1 run: git merge origin/hazzardrust-pilot (74e877dd) auto-merged agents/pilot-implementer.md and rules/orchestration.md, S3's validator text kept in both; only conflict scripts/shipped-rules.json",
+        "Evidence: B2 run: build-rules-ledger.mjs rewrote the orchestration.md row with 7a246acc (ours), 7d9fc380 (theirs), 821b4f9f (merged); --check: shipped-rules.json is current, exit 0; merge-base --is-ancestor origin/hazzardrust-pilot HEAD exit 0",
+        "Evidence: B3 run: pilot test --scope slice 852 pass, 0 fail (68 of 807 files)"
       ]
     }
   },
@@ -375,6 +400,12 @@
       "slice": "S5",
       "start": "2026-12-13T11:59:00.000Z",
       "end": "2026-12-13T12:02:00.000Z"
+    },
+    {
+      "agent": "pilot-implementer",
+      "slice": "S10",
+      "start": "2026-12-13T12:12:00.000Z",
+      "end": "2026-12-13T12:16:00.000Z"
     }
   ],
   "tests": [
@@ -512,6 +543,33 @@
       "exit": 0,
       "minutes": 4.03,
       "at": "2026-12-13T11:33:05.234Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/code-review-overhaul",
+      "sha": "3655d0b8b805019295bceb25d74bf1f359b90b9b",
+      "scope": "selected 108 of 805 test files since 3655d0b",
+      "exit": 0,
+      "minutes": 2.92,
+      "at": "2026-12-13T11:39:55.000Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/code-review-overhaul-s10",
+      "sha": "8f3bbca0f9ed677f83ca99dccda00926404afdba",
+      "scope": null,
+      "exit": 1,
+      "minutes": 0.01,
+      "at": "2026-12-13T11:42:05.613Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/code-review-overhaul-s10",
+      "sha": "8f3bbca0f9ed677f83ca99dccda00926404afdba",
+      "scope": "selected 68 of 807 test files since 6860281; deferred: scripts/gate.mjs changed, selection is 61231 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 1.08,
+      "at": "2026-12-13T11:43:24.449Z"
     }
   ]
 }
