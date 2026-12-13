@@ -297,8 +297,8 @@ export function resume({ cwd, dir, pilotTip, source, message, side, refuse, conf
     const [, p1, p2, more] = out(dir, 'rev-list', '--parents', '-n', '1', commit).split(' ');
     if (!p2 || more || !below(p1, pilotTip)) return false;
     if (p2 === source) return true;
-    // A resolution in the chain is no ancestor of `source`; an ancestor is its bottom feature commit, a merge of
-    // the feature's own included, so only it can read stale, and the chain is not followed below it.
+    // A resolution in the chain is no ancestor of `source`, so it is followed down. The first ancestor of `source`
+    // ends the chain, a feature merge included: only it can read stale, and nothing below it is tested.
     if (!below(p2, source)) return ofSource(p2);
     if (from === null && stale?.(p2)) from = p2;
     return from === p2;
