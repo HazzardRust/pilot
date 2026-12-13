@@ -150,10 +150,11 @@ const POLL_MS = 1_000;
  * 2026-12-13, gate-tooling S8 on feat fc8fdca9 with hazzardrust-pilot e43b9d72 merged in, plus feat/gate-tooling-s4 6eafb90d (S3 and S4) merged on top, this machine: one full run read
  *   `spawns 14737 (node 1063, git 13212, other 462)`, 6344 pass; the one red, 'a run over either ceiling is red', was the 99999 placeholder pin under measurement, not a count.
  *   The ceilings are 14737+12+9 / 13212+12+6, the standing range of 12 (A4) and the recorded Windows-CI delta of 9 / 6 (S7).
+ * 2026-12-13, gate-tooling land on merge c6191e32 (hazzardrust-pilot a4c46a55 with leaner-runs, feat a5807634), this machine: one full run read `spawns 14757 (node 1064, git 13231, other 462)`, 6389 pass, 0 fail; the ceilings are 14757+12+9 / 13231+12+6 (A4, S7).
  */
-export const SPAWN_CEILING = 14758;
+export const SPAWN_CEILING = 14778;
 /** The most git processes a full suite may start (land-batching S7, S6, test-body-git S13, prune-worktrees, prune-run-trees, remote-run-branches); see the dated lines above. */
-export const GIT_CEILING = 13230;
+export const GIT_CEILING = 13249;
 /** The preload every node of the suite loads, so a grandchild's spawns count too. */
 const COUNTER = pathToFileURL(fileURLToPath(new URL('./count-spawns.mjs', import.meta.url))).href;
 
