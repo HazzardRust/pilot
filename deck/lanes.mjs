@@ -10,6 +10,7 @@ import {
   sameRepo, stateOf, switchOf, ticketQueueOf, unansweredBlockers,
 } from './items.mjs';
 import { crewSeenAt } from './agents.mjs';
+import { successorDue } from './crew-handoff.mjs';
 import { isLiveCoPilot, readDeck, storedCoPilot, switchesOf } from './store-core.mjs';
 import { defaultable } from './store-defaults.mjs';
 
@@ -77,15 +78,16 @@ export const LANE_LINES = [
 
 /**
  * Why the co-pilot lane skips a queued yellow ticket (never-stuck spec 9, 19), or null for a runnable one: `draining`
- * while it yields, `orphaned` once a co-pilot was granted on its plan and none holds it (a `'legacy'` stamp cannot say
- * so), else `blocked on` its first unanswered blocking item. Ids and fixed words only: the hook echoes this verbatim.
+ * while it yields, `blocked on` its first unanswered blocking item (named before an orphan's reason, paused-no-successor
+ * L3), else `orphaned` once a co-pilot was granted on its plan and none holds it (a `'legacy'` stamp cannot say so).
+ * Ids and fixed words only: the hook echoes this verbatim.
  */
 function skipReasonOf(items, ticket) {
   if (ticket.yielding) return 'draining';
-  const grantedAt = ticket.plan?.grantedAt;
-  if (typeof grantedAt === 'string' && grantedAt !== 'legacy') return 'orphaned';
   const [blocker] = unansweredBlockers(items, ticket.id);
-  return blocker ? `blocked on ${blocker}` : null;
+  if (blocker) return `blocked on ${blocker}`;
+  const grantedAt = ticket.plan?.grantedAt;
+  return typeof grantedAt === 'string' && grantedAt !== 'legacy' ? 'orphaned' : null;
 }
 
 /**
@@ -120,7 +122,7 @@ export function laneOf(items, repo, lane, { switching } = {}) {
  * to stop for its `/clear` must stop. Each lane is spelled alike: its ticket, else its next. The yellow next is the
  * first runnable ticket; with yellow queued and none runnable, the co-pilot line names each skipped one with its reason
  * (never-stuck spec 9, 19) and `blocked` the blocked ones on their question for `pilot wait` (blocked-yellow-yields
- * spec 2), else it is null. A held ticket that yields reads `draining`; a re-cut planning pick reads `(re-cut)`.
+ * spec 2), else it is null; the yellow clause then reads `blocked:` that list. A held ticket that yields reads `draining`; a re-cut planning pick reads `(re-cut)`.
  * Last, a held ticket `idleYellowOf` finds idle by `now` is refused (yellow-never-idle spec 5); `crewSeenAt` is
  * optional, and a caller without it never reads idle.
  */
@@ -132,10 +134,10 @@ export function lanesFrom(items, repo, { switching, coPilot, crewSeenAt, now = D
   const queued = coPilotStateOf(items, repo, held, switching) === 'queued';
   const planned = queued ? runnableYellowOf(items, repo)[0] : undefined;
   const short = planned ? isShortPath(planned) : false;
-  // A released co-pilot's ticket, still open and yellow, is owed a successor ahead of any other next (the re-brief names
-  // it); one that is itself the next runnable reads `next` as before.
-  const successor = queued && coPilot?.live === false && coPilot.ticket !== planned?.id
-    ? items.find((item) => item?.id === coPilot.ticket && item.kind === KIND_TICKET && isOpen(item) && stateOf(item) === 'yellow' && sameRepo(item.repo, repo))
+  // A released co-pilot's ticket that `successorDue` passes is owed a successor ahead of any other next (the re-brief
+  // names it); one that is itself the next runnable reads `next` as before, and a blocked one is skipped like any other.
+  const successor = queued && coPilot?.live === false && coPilot.ticket !== planned?.id && successorDue(items, coPilot.ticket, repo)
+    ? items.find((item) => item?.id === coPilot.ticket)
     : undefined;
   const plannedLine = planned ? `next ${planned.id}${short ? ' (short path)' : ''}` : '';
   // No yellow ticket runnable (spec 2; never-stuck spec 9): each skipped one named with why, and nothing refused.
@@ -167,7 +169,7 @@ export function lanesFrom(items, repo, { switching, coPilot, crewSeenAt, now = D
       : successor ? `co-pilot: empty → successor ${successor.id}${planned ? `; ${plannedLine}` : ''}`
         : planned ? `co-pilot: empty → ${plannedLine}` : reasons ? `co-pilot: none runnable: ${reasons}` : 'co-pilot: none',
     stageClause: `${clause('Planning', planning)}. ${clause('Concluding', concluding)}`,
-    yellowClause: held ? `Yellow: held by ${held}` : successor ? `Yellow: empty, successor ${successor.id}` : planned ? `Yellow: empty, next ${planned.id}` : 'Yellow: empty',
+    yellowClause: held ? `Yellow: held by ${held}` : successor ? `Yellow: empty, successor ${successor.id}` : planned ? `Yellow: empty, next ${planned.id}` : blocked ? `Yellow: empty, blocked: ${blocked}` : 'Yellow: empty',
     refusal: handedOff ? null : refusal,
     blocked,
   };
