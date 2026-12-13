@@ -9,27 +9,27 @@
   "slices": [
     {
       "slice": "S1",
-      "state": "pushed 0df3fa8",
+      "state": "integrated",
       "branch": "slice/code-review-overhaul-s1",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-code-review-overhaul-s1"
     },
     {
       "slice": "S2",
-      "state": "implementing",
+      "state": "pushed 25d80fc",
       "after": [
         "S1"
       ],
       "branch": "slice/code-review-overhaul-s2",
-      "worktree": "C:/Users/jrylk/Projects/pilot-code-review-overhaul-s2"
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-code-review-overhaul-s2"
     },
     {
       "slice": "S3",
-      "state": "implementing",
+      "state": "pushed 165171c",
       "after": [
         "S1"
       ],
       "branch": "slice/code-review-overhaul-s3",
-      "worktree": "C:/Users/jrylk/Projects/pilot-code-review-overhaul-s3"
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-code-review-overhaul-s3"
     },
     {
       "slice": "S5",
@@ -62,8 +62,8 @@
       ]
     }
   ],
-  "next": "S1 integrating; S2, S3 implementing from S1's tip; on integrate send them the feat tip",
-  "updatedAt": "2026-12-13T09:59:14.016Z",
+  "next": "S2 integrating; then integrate S3 (165171c); add S8 silent-failure-hunter keeps error-path findings; ready S5",
+  "updatedAt": "2026-12-13T10:07:57.100Z",
   "friction": [
     {
       "agent": "architect",
@@ -97,6 +97,30 @@
       "what": "context compacted twice mid-slice; the worktree was recreated from the brief after the first summary",
       "evidence": "S1 report",
       "size": 2
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "gate red showed only 'tests red: exit 1'; the cause 'ledger stale: VENDOR.md, rebuilt; commit it' took three reads to find",
+      "evidence": "S2 gate log",
+      "size": 1
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "check-provenance given vendor/ reports a false FAIL on vendor/methodology.md; CI passes agents/ skills/ rules/ only",
+      "evidence": ".github/workflows/gate.yml:74",
+      "size": 1
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "slice Files owned lists omit VENDOR.md though any vendor/toolbox.md edit forces its rebuild",
+      "evidence": "slices/S2.md Files owned",
+      "size": 1
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "S3 gate background run stopped and rerun because review fixes and the rebase landed during it",
+      "evidence": "S3 report",
+      "size": 1
     }
   ],
   "trailers": {
@@ -111,6 +135,26 @@
         "Evidence: B4 run: typescript-reviewer per spawn, before own share 2643 total 4049, after own share 3797 total 5202, net +1154 tokens",
         "Evidence: B5 read: git diff origin/feat/code-review-overhaul...HEAD | grep -cE 'ANTHROPIC_API_KEY|claude-api-key|\\.github/workflows' -> 0"
       ]
+    },
+    "S2": {
+      "at": "25d80fc9b725cd8f92edd4446e6fc99bf8961369",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE",
+        "Reviewed-by: pilot:security-reviewer: WARN",
+        "Evidence: B1 test: every reviewer preloads the contract, red at 99b84bc9 (cpp, database, go, python, react, rust, security, silent-failure-hunter lacked code-review), green at ea1d3130 (9 of 9)",
+        "Evidence: B2 test: no reviewer keeps its own report format, red at 99b84bc9 (database, python, react, security, silent-failure-hunter), green at ea1d3130 (0 left)",
+        "Evidence: B3 run: measure-prompt on a scratch root, tokens per spawn before -> after: cpp 1094->2554, database 1696->2850, go 1044->2504, python 1468->2620, react 3168->4320, rust 1512->2972, security 2083->3240, silent-failure-hunter 908->2060"
+      ]
+    },
+    "S3": {
+      "at": "165171c1b204344e1c6fc5b21a767879772539bc",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE",
+        "Reviewed-by: pilot:security-reviewer: APPROVE",
+        "Evidence: B1 test: scripts/test/review-step.test.mjs failed at 841c8703 (not ok 1 - the review step verifies blocking rows), passes at 165171c (2 pass, 0 fail); the review paragraph names ## Verify, the cap of 3 and Refuted: <n> of <m> blocking",
+        "Evidence: B2 test: scripts/shipped-rules.json rebuilt with build-rules-ledger.mjs, --check current; install.test, rules-ledger.test and review-step 114 pass, 0 fail",
+        "Evidence: B3 run: not run here; it needs S4's after-run reporting Refuted: <n>"
+      ]
     }
   },
   "gate1At": "2026-12-13T06:10:17.049Z",
@@ -124,7 +168,8 @@
     {
       "agent": "pilot-implementer",
       "slice": "S2",
-      "start": "2026-12-13T09:59:00.000Z"
+      "start": "2026-12-13T09:59:00.000Z",
+      "end": "2026-12-13T10:06:30.000Z"
     },
     {
       "agent": "pilot-implementer",
@@ -159,6 +204,42 @@
       "exit": 0,
       "minutes": 1.22,
       "at": "2026-12-13T09:57:32.222Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/code-review-overhaul-s2",
+      "sha": "3c857b8f485036bc11465a7cffb590951a399afe",
+      "scope": "selected 68 of 804 test files since f3cab51",
+      "exit": 1,
+      "minutes": 1.04,
+      "at": "2026-12-13T10:03:20.912Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/code-review-overhaul",
+      "sha": "504264931ebb6bf10ac0de301100e3ce3c81cb13",
+      "scope": "selected 107 of 804 test files since 5042649",
+      "exit": 0,
+      "minutes": 5.16,
+      "at": "2026-12-13T10:04:01.920Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/code-review-overhaul-s2",
+      "sha": "57191aa3318e7eb4fbabb0f06f2193eeb19a81b0",
+      "scope": "selected 49 of 804 test files since 0df3fa8",
+      "exit": 0,
+      "minutes": 1.37,
+      "at": "2026-12-13T10:05:40.359Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/code-review-overhaul-s3",
+      "sha": "165171c1b204344e1c6fc5b21a767879772539bc",
+      "scope": "selected 62 of 805 test files since 9cfa9bb",
+      "exit": 0,
+      "minutes": 1.52,
+      "at": "2026-12-13T10:07:17.913Z"
     }
   ]
 }
