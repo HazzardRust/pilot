@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-import { main, pluginReport } from '../plugins.mjs';
+import { hasDeclaration, main, pluginReport, proposal } from '../plugins.mjs';
 
 const aTemp = (t, prefix) => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), prefix));
@@ -204,12 +204,12 @@ test('pilot plugins --json prints the rows; an unknown argument is a usage error
   let err = '';
   const io = { out: (s) => (out += s), err: (s) => (err += s), home, cwd: repo };
   assert.equal(main(['--json'], io), 0);
-  assert.deepEqual(JSON.parse(out), [{ id: 'alpha@market', scopes: ['user'], value: true, source: 'settings', skills: 0, mcpServers: 0, used: 0, everywhere: 0, planned: null }]);
+  assert.deepEqual(JSON.parse(out), [{ id: 'alpha@market', scopes: ['user'], value: true, source: 'settings', skills: 0, mcpServers: 0, used: 0, everywhere: 0, elsewhere: [], planned: null }]);
 
   out = '';
   assert.equal(main(['--bogus'], io), 2);
   assert.equal(out, '');
-  assert.match(err, /usage: pilot plugins \[--json\]/);
+  assert.match(err, /usage: pilot plugins/);
 });
 
 test('bad files read as empty: malformed settings and installed_plugins.json, keys __proto__ and a/b@c, give no throw and none of them a row', (t) => {
@@ -291,4 +291,149 @@ test('bad installed entries read as empty: a non-array entry, a missing installP
   const rows = pluginReport({ home, repo });
 
   assert.deepEqual(rows.map((row) => [row.id, row.skills, row.mcpServers]), [['a@m', 0, 0], ['b@m', 0, 0], ['c@m', 0, 0]]);
+});
+
+/* leaner-runs S3: the plugin proposal (spec 4, 5; A9, A12). Transcript lines follow plugins-evidence.test.mjs. */
+
+const slug = (dir) => path.resolve(dir).replace(/[^A-Za-z0-9]/g, '-');
+/** One recent MCP call by `plugin` in the project folder `key`, the line shape Claude Code writes. */
+const usedIn = (home, key, plugin) => {
+  const file = path.join(home, '.claude', 'projects', key, 'session.jsonl');
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.appendFileSync(
+    file,
+    `${JSON.stringify({ type: 'assistant', timestamp: new Date().toISOString(), message: { role: 'assistant', content: [{ type: 'tool_use', id: 't1', name: `mcp__plugin_${plugin}_${plugin}__go`, input: {} }] } })}\n`,
+  );
+};
+
+test('unused user plugins become drops at user scope with cost and file; a plugin used only here is an add at project naming the repository settings', (t) => {
+  const home = aTemp(t, 'pilot-plugins-home-');
+  const repo = aTemp(t, 'pilot-plugins-repo-');
+  writeInstalled(home, { 'idle@m': install(home, 'idle@m', { skills: 3, servers: 1 }), 'spare@m': install(home, 'spare@m', { skills: 2 }), 'busy@m': install(home, 'busy@m') });
+  userSettings(home, { 'idle@m': true, 'spare@m': true, 'busy@m': true });
+  usedIn(home, slug(repo), 'busy');
+
+  const { adds, drops } = proposal(pluginReport({ home, repo }), { home, repo });
+  const userFile = path.join(home, '.claude', 'settings.json');
+
+  assert.deepEqual(drops.map((d) => [d.id, d.scope, d.file]).sort(), [['busy@m', 'user', userFile], ['idle@m', 'user', userFile], ['spare@m', 'user', userFile]]);
+  const idle = drops.find((d) => d.id === 'idle@m');
+  assert.equal(idle.cost, '3 skills, 1 MCP');
+  assert.deepEqual(idle.argv, ['claude', 'plugin', 'disable', 'idle@m', '--scope', 'user']);
+  assert.deepEqual(adds, [{ id: 'busy@m', scope: 'project', why: '1 calls here', cost: '0 skills, 0 MCP', file: path.join(repo, '.claude', 'settings.json'), argv: ['claude', 'plugin', 'enable', 'busy@m', '--scope', 'project'] }]);
+});
+
+test('the personal set follows common use: used in 2 projects stays with no line; used in 1 other project is a user drop naming it', (t) => {
+  const home = aTemp(t, 'pilot-plugins-home-');
+  const repo = aTemp(t, 'pilot-plugins-repo-');
+  userSettings(home, { 'common@m': true, 'theirs@m': true });
+  usedIn(home, 'C--work-alpha', 'common');
+  usedIn(home, 'C--work-beta', 'common');
+  usedIn(home, 'C--work-gamma', 'theirs');
+
+  const report = pluginReport({ home, repo });
+  const { adds, drops } = proposal(report, { home, repo });
+
+  assert.equal(report.find((r) => r.id === 'common@m').everywhere, 2);
+  assert.deepEqual(adds, []);
+  const userDrops = drops.filter((d) => d.scope === 'user');
+  assert.deepEqual(userDrops.map((d) => d.id), ['theirs@m'], 'no user line for the plugin used in 2 projects');
+  assert.match(userDrops[0].why, /C--work-gamma/);
+});
+
+test('a plugin kept at user scope that this repository neither uses nor plans is a project drop; used here, it has no line', (t) => {
+  const home = aTemp(t, 'pilot-plugins-home-');
+  const repo = aTemp(t, 'pilot-plugins-repo-');
+  userSettings(home, { 'common@m': true, 'mine@m': true });
+  for (const key of ['C--work-alpha', 'C--work-beta']) {
+    usedIn(home, key, 'common');
+    usedIn(home, key, 'mine');
+  }
+  usedIn(home, slug(repo), 'mine');
+
+  const { adds, drops } = proposal(pluginReport({ home, repo }), { home, repo });
+
+  assert.deepEqual(adds, []);
+  assert.deepEqual(drops.map((d) => [d.id, d.scope, d.file, d.argv.join(' ')]), [['common@m', 'project', path.join(repo, '.claude', 'settings.json'), 'claude plugin disable common@m --scope project']]);
+});
+
+test('run in the home folder, the proposal has no project or local line, since there they would write the user file', (t) => {
+  const home = aTemp(t, 'pilot-plugins-home-');
+  userSettings(home, { 'common@m': true, 'busy@m': true });
+  for (const key of ['C--work-alpha', 'C--work-beta']) usedIn(home, key, 'common');
+  usedIn(home, slug(home), 'busy');
+
+  const { adds, drops } = proposal(pluginReport({ home, repo: home }), { home, repo: home });
+
+  assert.deepEqual([...adds, ...drops].filter((l) => l.scope !== 'user'), []);
+  assert.deepEqual(drops.map((d) => d.id), [], 'a used plugin gets no user drop when its project add cannot be written');
+});
+
+test('a repository whose .claude folder links elsewhere gets no project or local line: Claude Code would write through the link', (t) => {
+  const home = aTemp(t, 'pilot-plugins-home-');
+  const repo = aTemp(t, 'pilot-plugins-repo-');
+  userSettings(home, { 'common@m': true, 'busy@m': true });
+  for (const key of ['C--work-alpha', 'C--work-beta']) usedIn(home, key, 'common');
+  usedIn(home, slug(repo), 'busy');
+  fs.symlinkSync(path.join(home, '.claude'), path.join(repo, '.claude'), 'junction');
+
+  const { adds, drops } = proposal(pluginReport({ home, repo }), { home, repo });
+
+  assert.deepEqual([...adds, ...drops], []);
+});
+
+test('argv is safe: every element is a fixed word or a <name>@<market> id, and a malformed id gets no line', () => {
+  const row = (id, extra = {}) => ({ id, scopes: ['user'], value: true, source: 'settings', skills: 0, mcpServers: 0, used: 0, everywhere: 0, planned: null, elsewhere: [], ...extra });
+  const rows = [row('ok@m'), row('a b@m'), row('x;rm -rf@m'), row('--help@m'), row('used@m', { used: 4 }), row('loc@m', { scopes: ['local'] }), row('plan', { source: 'not loaded', value: false, planned: 'package.json' })];
+
+  const { adds, drops } = proposal(rows, { home: 'H', repo: 'R' });
+  const fixed = new Set(['claude', 'plugin', 'enable', 'disable', '--scope', 'project', 'local', 'user']);
+  const lines = [...adds, ...drops];
+
+  assert.ok(lines.length >= 4);
+  for (const line of lines) for (const word of line.argv) assert.ok(fixed.has(word) || /^[A-Za-z0-9._-]+@[A-Za-z0-9._-]+$/.test(word), word);
+  assert.deepEqual(lines.map((l) => l.id).sort(), ['loc@m', 'ok@m', 'used@m', 'used@m']);
+  assert.equal(drops.find((d) => d.id === 'loc@m').file, path.join('R', '.claude', 'settings.local.json'));
+});
+
+test('once per repository: an enabledPlugins key in the committed settings, even {}, is a declaration; absent key, missing file or a local-only list is not', (t) => {
+  const repo = aTemp(t, 'pilot-plugins-repo-');
+  assert.equal(hasDeclaration({ repo }), false, 'no file');
+  localSettings(repo, { 'a@m': true });
+  assert.equal(hasDeclaration({ repo }), false, 'local-only list');
+  putJson(path.join(repo, '.claude', 'settings.json'), { permissions: {} });
+  assert.equal(hasDeclaration({ repo }), false, 'key absent');
+  for (const enabledPlugins of [null, [], 'x@m']) {
+    putJson(path.join(repo, '.claude', 'settings.json'), { enabledPlugins });
+    assert.equal(hasDeclaration({ repo }), false, `enabledPlugins ${JSON.stringify(enabledPlugins)}`);
+  }
+  put(path.join(repo, '.claude', 'settings.json'), '{ "enabledPlugins": {');
+  assert.equal(hasDeclaration({ repo }), false, 'a file that does not parse');
+  projectSettings(repo, {});
+  assert.equal(hasDeclaration({ repo }), true, 'empty committed list');
+});
+
+test('planned, switched off and project-declared rows: a plan alone moves a plugin to project, an off plugin has no drop, an unused project declaration is a project drop', () => {
+  const row = (id, extra) => ({ id, scopes: ['user'], value: true, source: 'settings', skills: 1, mcpServers: 0, used: 0, everywhere: 0, planned: null, elsewhere: [], ...extra });
+  const rows = [row('plan@m', { planned: 'dependency @supabase/supabase-js' }), row('off@m', { value: false }), row('proj@m', { scopes: ['project'] })];
+
+  const { adds, drops } = proposal(rows, { home: 'H', repo: 'R' });
+
+  assert.deepEqual(adds.map((l) => [l.id, l.scope]), [['plan@m', 'project']]);
+  assert.deepEqual(drops.map((l) => [l.id, l.scope]), [['plan@m', 'user'], ['proj@m', 'project']]);
+});
+
+test('pilot plugins --declared exits 0 with a committed list and 1 without; --proposal --json prints adds and drops', (t) => {
+  const home = aTemp(t, 'pilot-plugins-home-');
+  const repo = aTemp(t, 'pilot-plugins-repo-');
+  fs.mkdirSync(path.join(repo, '.git'));
+  userSettings(home, { 'idle@m': true });
+  let out = '';
+  const io = { out: (s) => (out += s), err: () => {}, home, cwd: repo };
+
+  assert.equal(main(['--declared'], io), 1);
+  assert.equal(main(['--proposal', '--json'], io), 0);
+  assert.deepEqual(JSON.parse(out).drops.map((d) => d.id), ['idle@m']);
+  projectSettings(repo, {});
+  assert.equal(main(['--declared'], io), 0);
 });

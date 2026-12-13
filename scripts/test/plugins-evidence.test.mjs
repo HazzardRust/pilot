@@ -214,7 +214,7 @@ test('a plugin planned work needs but nothing loads is a row of its own, off, wi
   let out = '';
   main(['--json'], { out: (s) => (out += s), err: () => {}, home, cwd: repo });
   assert.deepEqual(JSON.parse(out), [
-    { id: 'supabase', scopes: [], value: false, source: 'not loaded', skills: 0, mcpServers: 0, used: 0, everywhere: 0, planned: 'dependency @supabase/postgrest-js' },
+    { id: 'supabase', scopes: [], value: false, source: 'not loaded', skills: 0, mcpServers: 0, used: 0, everywhere: 0, elsewhere: [], planned: 'dependency @supabase/postgrest-js' },
   ]);
 });
 

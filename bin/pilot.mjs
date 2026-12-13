@@ -114,9 +114,10 @@ const usage = () => `pilot — the deck for piloted runs
   pilot bypass hint start|blocked
                  print the line naming pilot bypass on and its cost, once per repository
                  and place, or nothing where it was said or the repository chose; exit 0
-  pilot plugins [--json]
+  pilot plugins [--proposal] [--json] | --declared
                  every plugin that would load in this repository: its scopes, source and
-                 skill and MCP server counts; reads only
+                 skill and MCP server counts; --proposal the scoped add and drop commands;
+                 --declared exits 0 when the committed settings list plugins, 1 if not; reads only
   pilot handoff [--idle] [--trailer "<line>"]...
                  the pilot's hand-off, after its deck_status: commit and push run.json in
                  the feat worktree and post the handoff item; --idle at the wait's LET GO

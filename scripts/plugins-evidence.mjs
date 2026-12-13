@@ -46,7 +46,7 @@ const realOf = (file) => {
 const isObject = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
 
 /** The folder name Claude Code keys a project's transcripts by: every non-alphanumeric character a dash. */
-const projectKey = (repo) => path.resolve(repo).replace(/[^A-Za-z0-9]/g, '-');
+export const projectKey = (repo) => path.resolve(repo).replace(/[^A-Za-z0-9]/g, '-');
 
 /**
  * Text a line naming a plugin holds, as Claude Code writes a tool_use block's name (compact JSON); most
@@ -198,7 +198,7 @@ const projectDirs = (home) => {
 const toMs = (since) => (since instanceof Date ? since.getTime() : typeof since === 'number' ? since : 0);
 
 /** True for this repository's own folder and its worktrees' (`<key>-*`). */
-const isHere = (name, key) => name === key || name.startsWith(`${key}-`);
+export const isHere = (name, key) => name === key || name.startsWith(`${key}-`);
 
 const addAll = (into, from) => {
   for (const [name, n] of from) into.set(name, (into.get(name) ?? 0) + n);
