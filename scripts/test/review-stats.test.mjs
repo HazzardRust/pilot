@@ -76,7 +76,8 @@ const SLICE_B = [
 test('counts and tokens per reviewer', (t) => {
   const root = fixtureRepo(t, [
     { date: '2026-11-20T10:00:00Z', subject: 'feat(x): S1 one', trailers: [
-      'Review: pilot:typescript-reviewer a111 0/1/1/1/0 0 1 1 1',
+      // Distinct counts pin each severity's place in C/H/M/L/P; the bug finder's row pins C.
+      'Review: pilot:typescript-reviewer a111 0/1/2/3/4 0 1 1 1',
       'Review: validator a222 0/1/0/0/0 0 1 0 0',
       'Reviewed-by: pilot:typescript-reviewer: APPROVE',
       'Evidence: B1 test: red then green',
@@ -99,7 +100,7 @@ test('counts and tokens per reviewer', (t) => {
   ]);
   const { rows, notes } = reviewStats({ root, callsDir });
   assert.deepEqual(rows, [
-    row('pilot:typescript-reviewer', 'before', { findings: { HIGH: 1, LOW: 1, MEDIUM: 1 }, refuted: 1, fixed: 1, argued: 1, verdicts: { approve: 1 }, tokens: tokens(5, 100, 3000, 30) }),
+    row('pilot:typescript-reviewer', 'before', { findings: { HIGH: 1, MEDIUM: 2, LOW: 3, 'PRE-EXISTING': 4 }, refuted: 1, fixed: 1, argued: 1, verdicts: { approve: 1 }, tokens: tokens(5, 100, 3000, 30) }),
     // A validator's row is its spawn and its confirmed or refuted, not the finding's severity again.
     row('validator', 'before', { refuted: 1, tokens: tokens(1, 50, 500, 5) }),
     row('pilot:bug-finder', 'after', { findings: { CRITICAL: 1 }, confirmed: 1, fixed: 1, verdicts: { warn: 1 }, tokens: tokens(4, 400, 4000, 40) }),

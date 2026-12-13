@@ -52,6 +52,7 @@ test('the implementer writes one row per spawn (S13, spec 15)', () => {
   );
   assert.doesNotMatch(report, /`Review: <reviewer> <agentId> none/, 'names no none row');
   assert.doesNotMatch(report, /<file:line\|->/, 'names no per-finding file:line');
+  assert.doesNotMatch(report, /past \d+ recorded lines/, 'names no past-cap count (A7 fell away)');
   // QA-F1: a bare `typescript-reviewer` split one reviewer into two rows of review-stats.
   assert.ok(report.includes('`<reviewer>` the subagent type as spawned (`pilot:typescript-reviewer`)'), 'names the reviewer as its subagent type');
 });

@@ -231,7 +231,8 @@ one row per reviewer spawn, `Review: <reviewer> <agentId> <C>/<H>/<M>/<L>/<P> <c
 `<reviewer>` the subagent type as spawned (`pilot:typescript-reviewer`), `<agentId>` the id its spawn returned,
 then whole numbers: its findings by CRITICAL, HIGH, MEDIUM, LOW and PRE-EXISTING, how many of them a validator
 confirmed and refuted, and how many you fixed and argued (`0/1/2/0/0 0 1 1 1`; a reviewer with no findings
-writes all zeros), and one row per validator spawn with `<reviewer>` `validator`, counting the one row it checked,
+writes all zeros), and one row per validator spawn with `<reviewer>` `validator`, counting the one row it checked
+(`Review: validator <agentId> 0/1/0/0/0 0 1 0 0` for a refuted HIGH),
 which the pilot records as trailers too, and what QA should know (seed data, environment variables, a migration to
 apply). Leave the worktree in place; the pilot tears it down at the end of the run.
 

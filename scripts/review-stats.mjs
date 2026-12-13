@@ -13,6 +13,7 @@ import path from 'node:path';
 import { parseArgs } from 'node:util';
 
 import { callLogDir } from '../deck/call-log.mjs';
+import { isWindows } from '../hooks/lib/platform.js';
 
 const SEVERITIES = ['CRITICAL', 'HIGH', 'MEDIUM', 'LOW', 'PRE-EXISTING'];
 // One row per reviewer spawn (S13): `<reviewer> <agentId> <C>/<H>/<M>/<L>/<P> <confirmed> <refuted> <fixed> <argued>`.
@@ -60,13 +61,13 @@ function commitsOf(root, since) {
 /** A path as compared: `/` for `\`, no trailing slash, lower case on Windows. */
 const comparable = (p) => {
   const s = String(p).replace(/\\/g, '/').replace(/\/+$/, '');
-  return process.platform === 'win32' ? s.toLowerCase() : s;
+  return isWindows() ? s.toLowerCase() : s;
 };
 
 /**
  * The repository's checkouts, as `git worktree list` names them: the main one and each worktree.
  * A worktree removed since is not listed, but a subagent's call carries its session's cwd,
- * which for a pilot run is the main checkout (410 of 415 reviewer agents in calls-2026-12).
+ * which for a piloted feature is the main checkout (410 of 415 reviewer agents in calls-2026-12).
  */
 function checkoutsOf(root) {
   return git(root, ['worktree', 'list', '--porcelain']).split('\n')
