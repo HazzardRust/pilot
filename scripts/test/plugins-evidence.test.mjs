@@ -188,6 +188,33 @@ test('common use counts projects: vercel used in 2 of 3 project folders, 5 calls
   assert.equal(JSON.stringify(plain(everywhere)).includes(SECRET), false);
 });
 
+test('run from a linked worktree, the main checkout is here: its use counts, and checkout and worktree are one project', (t) => {
+  const home = aTemp(t, 'pe-home-');
+  const parent = aTemp(t, 'pe-parent-');
+  const repo = path.join(parent, 'app');
+  const worktree = path.join(parent, 'far', 'wt');
+  // The layout `git worktree add` writes: a `.git` file naming the admin folder, whose `commondir` leads back.
+  put(path.join(repo, '.git', 'worktrees', 'wt', 'commondir'), '../..\n');
+  put(path.join(worktree, '.git'), `gitdir: ${path.join(repo, '.git', 'worktrees', 'wt')}\n`);
+  transcript(home, slug(repo), [mcp('vercel'), mcp('supabase')]);
+  transcript(home, slug(worktree), [mcp('stripe'), mcp('supabase')]);
+  transcript(home, 'C--other', [mcp('supabase')]);
+
+  const { used, everywhere, elsewhere } = evidence({ home, repo: worktree, since: SINCE });
+  assert.deepEqual(plain(used), { stripe: 1, supabase: 2, vercel: 1 });
+  assert.deepEqual(plain(everywhere), { stripe: 1, supabase: 2, vercel: 1 });
+  assert.deepEqual(plain(elsewhere), { supabase: ['C--other'] });
+});
+
+test('the project folder matches in any case, as Claude Code keys it', (t) => {
+  const home = aTemp(t, 'pe-home-');
+  const repo = aTemp(t, 'pe-repo-');
+  transcript(home, slug(repo).toLowerCase(), [mcp('vercel')]);
+  transcript(home, `${slug(repo).toUpperCase()}-FEAT`, [mcp('stripe')]);
+
+  assert.deepEqual(plain(evidence({ home, repo, since: SINCE }).used), { stripe: 1, vercel: 1 });
+});
+
 test('planned work counts: a supabase dependency is named; stripe-ansi alone is no stripe', (t) => {
   const repo = aTemp(t, 'pe-repo-');
   put(path.join(repo, 'package.json'), JSON.stringify({ dependencies: { '@supabase/supabase-js': '^2.0.0', 'stripe-ansi': '^1.0.0' } }));

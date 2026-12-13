@@ -49,8 +49,30 @@ export const realOf = (file) => {
 
 export const isObject = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
 
-/** The folder name Claude Code keys a project's transcripts by: every non-alphanumeric character a dash. */
-const projectKey =(repo) => path.resolve(repo).replace(/[^A-Za-z0-9]/g, '-');
+/**
+ * The folder name Claude Code keys a project's transcripts by: every non-alphanumeric character a dash,
+ * compared in lower case (deck/transcripts.mjs `projectDir`'s rule), since a drive letter's case varies.
+ */
+const projectKey = (repo) => path.resolve(repo).replace(/[^A-Za-z0-9]/g, '-').toLowerCase();
+
+/**
+ * The main checkout of a linked worktree, the parent of its common git folder (`git rev-parse
+ * --git-common-dir`), read from the `.git` file and the admin folder's `commondir` without starting git;
+ * `repo` itself for a main checkout or anything unreadable.
+ */
+const mainCheckout = (repo) => {
+  const dotGit = path.join(repo, '.git');
+  if (!statOf(dotGit)?.isFile()) return repo;
+  try {
+    const gitdir = /^gitdir: (.+)$/m.exec(fs.readFileSync(dotGit, 'utf8'));
+    if (!gitdir) return repo;
+    const admin = path.resolve(repo, gitdir[1].trim());
+    const common = path.resolve(admin, fs.readFileSync(path.join(admin, 'commondir'), 'utf8').trim());
+    return path.basename(common) === '.git' ? path.dirname(common) : repo;
+  } catch {
+    return repo;
+  }
+};
 
 /**
  * Text a line naming a plugin holds, as Claude Code writes a tool_use block's name (compact JSON); most
@@ -201,27 +223,31 @@ const projectDirs = (home) => {
 
 const toMs = (since) => (since instanceof Date ? since.getTime() : typeof since === 'number' ? since : 0);
 
-/** True for this repository's own folder and its worktrees' (`<key>-*`). */
-const isHere = (name, key) => name === key || name.startsWith(`${key}-`);
+/** True for a folder keyed `key` or one of its `<key>-*` worktrees', in any case. */
+const isHere = (name, key) => {
+  const lower = name.toLowerCase();
+  return lower === key || lower.startsWith(`${key}-`);
+};
 
 /**
  * Plugin use at or after `since`, from one scan of `~/.claude/projects` (transcripts run to gigabytes). Names
- * only: `used` counts calls in this repository's folder and its worktrees'; `everywhere` counts the project
- * folders that called each plugin; `elsewhere` names those folders outside this repository.
+ * only. Here is this repository's folder, its main checkout's when `repo` is a linked worktree, and their
+ * `<key>-*` worktrees': `used` counts calls here; `everywhere` counts the projects that called each plugin,
+ * here as one; `elsewhere` names the folders outside here.
  * @param {{ home: string, repo: string, since?: number | Date }} where
  * @returns {{ used: Map<string, number>, everywhere: Map<string, number>, elsewhere: Map<string, string[]> }}
  */
 export function evidence({ home, repo, since }) {
   const ms = toMs(since);
-  const key = projectKey(repo);
+  const keys = [projectKey(repo), projectKey(mainCheckout(repo))];
   const used = new Map();
   const everywhere = new Map();
   const elsewhere = new Map();
   const add = (map, name, value) => map.set(name, map.has(name) ? map.get(name) + value : value);
   for (const { name: folder, dir } of projectDirs(home)) {
-    const here = isHere(folder, key);
+    const here = keys.some((key) => isHere(folder, key));
     for (const [name, n] of countDir(dir, ms)) {
-      add(everywhere, name, 1);
+      if (!here || !used.has(name)) add(everywhere, name, 1);
       if (here) add(used, name, n);
       else if (/^[A-Za-z0-9-]+$/.test(folder)) elsewhere.set(name, [...(elsewhere.get(name) ?? []), folder]);
     }
