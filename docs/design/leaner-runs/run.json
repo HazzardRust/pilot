@@ -38,7 +38,7 @@
     },
     {
       "slice": "S5",
-      "state": "pushed 0b4b6bd",
+      "state": "integrated",
       "branch": "slice/leaner-runs-s5",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-leaner-runs-s5"
     },
@@ -52,8 +52,8 @@
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-leaner-runs-s6"
     }
   ],
-  "next": "S5 integrating; then drift merge of origin/hazzardrust-pilot 0d097356; then S6 (c9f4b6d), S2 (e7988db); S3 after S2+S6",
-  "updatedAt": "2026-12-13T05:25:24.049Z",
+  "next": "S5 integrated at 0d58bcf4 (base 0d097356 merged at 83f8d20e); integrate S6 (c9f4b6d) then S2 (e7988db); then S3",
+  "updatedAt": "2026-12-13T05:34:19.625Z",
   "friction": [
     {
       "agent": "pilot",
@@ -368,6 +368,15 @@
       "exit": 0,
       "minutes": 3.42,
       "at": "2026-12-13T05:24:10.596Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/leaner-runs",
+      "sha": "83f8d20e27997481b9bbef65f5e8e001ed61d8e6",
+      "scope": "full suite: selection is 55804 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 17.3,
+      "at": "2026-12-13T05:33:41.672Z"
     }
   ]
 }
