@@ -77,3 +77,8 @@ Each change to `GLOSSARY.md`, one row per term added, changed or removed, with t
 | 2026-12-13 | gate-tooling | added | Suite proof |
 | 2026-12-13 | gate-tooling | added | CI proof |
 | 2026-12-13 | gate-tooling | added | Review stand-in |
+| 2026-12-13 | code-review-overhaul | added | Review contract |
+| 2026-12-13 | code-review-overhaul | added | High-signal rule |
+| 2026-12-13 | code-review-overhaul | added | Bug finder |
+| 2026-12-13 | code-review-overhaul | added | Validator |
+| 2026-12-13 | code-review-overhaul | added | Review row |

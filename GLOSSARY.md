@@ -232,6 +232,28 @@ The argv a Proof test runs under: `pilot.fixproof` from local git config, split 
 **Review stand-in**:
 A `Reviewed-by:` verdict that names a file whole and does not start `block`, standing in where no experiment can: an edited Proof test, a changed CI file, a changed package manifest under a Suite proof.
 
+### Slice review
+
+**Review contract**:
+`skills/code-review`, the one text every reviewer preloads: what to flag, what not to flag, the rules to check, the spec, the report and the verify brief. It binds a reviewer's report, not a seam, so it is not an Interface block.
+_Avoid_: Review checklist, report format
+
+**High-signal rule**:
+The review contract's bar for a finding: report only what is certainly wrong whatever the input, or a quoted rule broken.
+_Avoid_: Confidence threshold, nit filter
+
+**Bug finder**:
+`pilot:bug-finder`, the diff-only Opus reviewer spawned on every slice beside its language reviewer.
+_Avoid_: Bug hunter, second reviewer
+
+**Validator**:
+A fresh child of the reviewer's own type that confirms or refutes one CRITICAL or HIGH row before it is fixed, at most three per slice.
+_Avoid_: Verifier, filter agent
+
+**Review row**:
+One `Review:` trailer line on a slice commit: one finding with its reviewer as spawned, agent id, severity, verification and action.
+_Avoid_: Finding trailer, review log line
+
 ### The deck
 
 **Deck**:
