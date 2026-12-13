@@ -9,7 +9,7 @@
   "slices": [
     {
       "slice": "S1",
-      "state": "implementing",
+      "state": "integrated",
       "branch": "slice/long-wait-cache-s1",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-long-wait-cache-s1"
     },
@@ -25,8 +25,8 @@
       "text": "long-wait-cache, after the release reaches this machine: run `node docs/design/long-wait-cache/ttl-sum.mjs <that month's calls jsonl> deck/prices.json`; 1h writes must be > 0 for pilot-qa, pilot-architect, pilot-co-pilot and 0.00M for pilot-implementer (spec 3, unproven until then)."
     }
   ],
-  "next": "Short path, co-pilot lane held. S2 pushed ad86861, integrating; S1 implementing (Opus, ts + security reviewers). After both: pilot checks on ubuntu, pilot integrate --trial, post gate2 (surface false) with a Verdict line per slice. A1 auditor 5m open on itm_4034ce72a74e. Then release the lane and resume code-review-overhaul itm_ee39d944b58c.",
-  "updatedAt": "2026-12-13T10:24:13.899Z",
+  "next": "Short path. S2 integrated 957e0875 (ubuntu check waiting); S1.md seam change 7634fcb2; S1 pushed 958e33f, integrating. Then pilot checks, pilot integrate --trial, post gate2 (surface false, Verdict per slice, B3 post-release step listed). A1 auditor 5m open itm_4034ce72a74e. Then release lane, resume code-review-overhaul itm_ee39d944b58c.",
+  "updatedAt": "2026-12-13T10:42:02.240Z",
   "friction": [
     {
       "agent": "architect",
@@ -52,9 +52,29 @@
       "agent": "architect",
       "what": "vocabulary guard red on a quoted CLI flag in a probe command",
       "evidence": "architecture.md:43, one gate round 4.9 min"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "tree-census flags any new test that reads a folder, only at gate time; cost one 2.5-min gate run and a question round trip",
+      "evidence": "long-wait-cache S1, tree-census.test.mjs"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "pilot test's second run did not print its log path, so the stale run-1 log was read first",
+      "evidence": "long-wait-cache S1 gate run 2"
     }
   ],
   "trailers": {
+    "S1": {
+      "at": "958e33f79a1bd1edf55861d168bba23ae5d4b260",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: approve",
+        "Reviewed-by: pilot:security-reviewer: approve",
+        "Evidence: B1 test: exactly the long waiters ask for the hour: red on base f0ddf9b0 (agents/pilot-architect.md experimental.cacheTtl undefined !== '1h'), green after (pass 2, fail 0)",
+        "Evidence: B2 test: the key sits inside the map, nowhere else: red on base (agents/pilot-qa.md block-form map), green after",
+        "Evidence: B3 read: git diff --stat lists the 6 owned files only, 114 insertions; 0 under hooks/, 0 settings*.json, 0 CACHE_TTL strings"
+      ]
+    },
     "S2": {
       "at": "ad8686142f3a0afeeedc0519dbf0ca5fcc96ad45",
       "lines": [
@@ -84,6 +104,24 @@
       "exit": 1,
       "minutes": 2.51,
       "at": "2026-12-13T10:23:57.353Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/long-wait-cache-s1",
+      "sha": "958e33f79a1bd1edf55861d168bba23ae5d4b260",
+      "scope": "selected 48 of 803 test files since f0ddf9b; deferred: scripts/select-tests.mjs changed, selection is 51525 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 1.68,
+      "at": "2026-12-13T10:27:38.653Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/long-wait-cache",
+      "sha": "f0ddf9b03e751e129a541633813175f035617672",
+      "scope": "full suite: docs/design/long-wait-cache/ttl-sum.mjs reaches no test",
+      "exit": 0,
+      "minutes": 16.31,
+      "at": "2026-12-13T10:40:50.451Z"
     }
   ]
 }
