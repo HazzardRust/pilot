@@ -236,14 +236,17 @@ function failureOf(cause) {
 const heldFor = (what) => (what === 'TimeoutError' ? 'deck timeout' : what === 'ECONNREFUSED' ? 'deck refused' : 'deck error');
 
 /** One one-shot read, timed on the monotonic clock and its answer logged with the item count (handoff-trace L4). */
-async function timedRead(op, read, clock) {
+async function timedRead(op, read, clock, timeoutMs = 0) {
   const started = clock(); // monotonic, like the abort's timer: the wall clock can read the same wait a ms short
   try {
     const items = await read();
     log(`mod: deck read ${op} answered in ${Math.ceil(clock() - started)} ms (${Array.isArray(items) ? items.length : 0} items)`);
     return { items };
   } catch (cause) {
-    return { what: String(failureOf(cause)), ms: Math.ceil(clock() - started) };
+    const what = String(failureOf(cause));
+    const measured = Math.ceil(clock() - started);
+    // the abort's timer can fire a fraction of a ms early against the clock: a timeout never logs under its own bound
+    return { what, ms: what === 'TimeoutError' ? Math.max(measured, timeoutMs) : measured };
   }
 }
 
@@ -276,7 +279,7 @@ async function turn(repo, pid, { read, now, clock }) {
   }
   const held = (reason) => ({ item: posted, reason });
   if (at - clearedAt(repo) < CLEAR_COOLDOWN_MS) return noClear(pid, 'cleared less than 5 minutes ago', held('cooldown')); // asked before the deck
-  const { items, what, ms } = await timedRead('turn', read, clock);
+  const { items, what, ms } = await timedRead('turn', read, clock, TURN_READ_TIMEOUT_MS);
   if (what !== undefined) return noClear(pid, `the deck did not answer: ${what} after ${ms} ms`, held(heldFor(what)));
   const handoff = pickup(items, repo);
   if (!handoff) return noClear(pid, `${posted} was closed before the turn ended`, held('closed'));
