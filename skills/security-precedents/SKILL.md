@@ -6,7 +6,7 @@ description: "The vulnerability classes the security reviewer does not report an
 upstream: claude-code-security-review 0c6a49f - .claude/commands/security-review.md
 copyright: Copyright (c) 2025 Anthropic
 licence: MIT - see THIRD-PARTY-NOTICES.md
-adapted: only the hard exclusions and the precedents are taken, as a skill the security reviewer preloads; the pipeline (git context, sub-tasks, confidence threshold, output format) is dropped; exclusions 9, 14 and the documentation one and precedents 3 and 12 are narrowed so agent configuration, hook input and agent-built CLI arguments stay in scope (code-review-overhaul A4, S5)
+adapted: only the hard exclusions and the precedents are taken, as a skill the security reviewer preloads; the pipeline (git context, per-finding filter agents, confidence threshold, output format) is dropped; exclusions 2, 9, 12, 14, 15 and the documentation one and precedents 3 and 12 are narrowed so committed secrets, agent configuration, hook input and output, and agent-built CLI arguments stay in scope (code-review-overhaul A4, S5)
 ledger: vendor/security-precedents.md
 -->
 
@@ -15,7 +15,7 @@ Before a security finding goes into the report, drop it if it matches a hard exc
 ## Hard exclusions
 
 1. Denial of Service (DOS) vulnerabilities or resource exhaustion attacks.
-2. Secrets or credentials stored on disk if they are otherwise secured.
+2. Secrets or credentials stored on disk if they are otherwise secured. *pilot*: a credential in a tracked file, a run record or a transcript is never otherwise secured.
 3. Rate limiting concerns or service overload scenarios.
 4. Memory consumption or CPU exhaustion issues.
 5. Lack of input validation on non-security-critical fields without proven security impact.
@@ -25,12 +25,12 @@ Before a security finding goes into the report, drop it if it matches a hard exc
 9. Vulnerabilities related to outdated third-party libraries. These are managed separately and should not be reported here. *pilot*: a dependency the diff itself adds or upgrades is new code and stays in scope.
 10. Memory safety issues such as buffer overflows or use-after-free-vulnerabilities are impossible in rust. Do not report memory safety issues in rust or any other memory safe languages.
 11. Files that are only unit tests or only used as part of running tests.
-12. Log spoofing concerns. Outputting un-sanitized user input to logs is not a vulnerability.
+12. Log spoofing concerns. Outputting un-sanitized user input to logs is not a vulnerability. *pilot*: a log, ledger or run record an agent later reads and acts on is agent input, judged under exclusion 14.
 13. SSRF vulnerabilities that only control the path. SSRF is only a concern if it can control the host or protocol.
-14. Including user-controlled content in AI system prompts is not a vulnerability. *pilot*: prompt injection into agent configuration is: untrusted text (a tool result, a fetched page, repository content, a deck message) that can become an agent definition, a skill, a hook, a settings or `.mcp.json` entry, a `CLAUDE.md`, or a brief an agent acts on with tools.
-15. Regex injection. Injecting untrusted content into a regex is not a vulnerability.
+14. Including user-controlled content in AI system prompts is not a vulnerability. *pilot*: prompt injection into agent configuration is: untrusted text (a tool result, a fetched page, repository content, a deck message) that can become an agent definition, a skill, a hook, a settings or `.mcp.json` entry, a `CLAUDE.md`, a brief an agent acts on with tools, hook output injected into an agent's context (`additionalContext`, `systemMessage`), or the argument of an agent's next tool call.
+15. Regex injection. Injecting untrusted content into a regex is not a vulnerability. *pilot*: untrusted text that becomes a hook matcher or a permission rule is agent configuration.
 16. Regex DOS concerns.
-17. Insecure documentation. Do not report any findings in documentation files such as markdown files. *pilot*: markdown under `agents/`, `skills/`, `rules/`, `commands/` or `hooks/`, and any `CLAUDE.md`, is agent configuration, not documentation.
+17. Insecure documentation. Do not report any findings in documentation files such as markdown files. *pilot*: markdown under `agents/`, `skills/`, `rules/`, `commands/` or `hooks/`, and any `CLAUDE.md`, is agent configuration, not documentation; so is any markdown an agent reads and acts on, such as a brief, a slice or ticket file under `docs/design/`, or a file under `.claude/`.
 18. A lack of audit logs is not a vulnerability.
 
 ## Precedents
