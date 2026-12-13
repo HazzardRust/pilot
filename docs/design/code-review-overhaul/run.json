@@ -8,9 +8,9 @@
   "qa": {
     "branch": "qa/code-review-overhaul",
     "worktree": "C:\\Users\\jrylk\\Projects\\pilot-qa-code-review-overhaul",
-    "url": "http://127.0.0.1:50430",
-    "dir": "C:\\Users\\jrylk\\AppData\\Local\\Temp\\pilot-scratch-2iM9vW",
-    "pid": 23172,
+    "url": "http://127.0.0.1:61422",
+    "dir": "C:\\Users\\jrylk\\AppData\\Local\\Temp\\pilot-scratch-psFj1f",
+    "pid": 27520,
     "command": "pilot deck --scratch --seed-run docs/design/code-review-overhaul/run.json"
   },
   "artefact": "docs/design/code-review-overhaul/architecture.md",
@@ -123,7 +123,7 @@
     },
     {
       "slice": "S12",
-      "state": "pushed 68adc2c",
+      "state": "integrated",
       "after": [
         "S11"
       ],
@@ -138,33 +138,39 @@
       ],
       "branch": "slice/code-review-overhaul-s13",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-code-review-overhaul-s13"
+    },
+    {
+      "slice": "S14",
+      "state": "pushed 9e2b911",
+      "after": [
+        "S12",
+        "S13"
+      ],
+      "branch": "slice/code-review-overhaul-s14",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-code-review-overhaul-s14"
     }
   ],
   "findings": [
     {
       "source": "fundamentalist",
       "decision": "kept",
-      "what": "F4 consider — one count row per reviewer; user deck default itm_f424f19bcf43 (timer, not a press) overturns A5; A7 falls away; built as added S13"
+      "what": "F4 consider — one count row per reviewer; user deck default itm_f424f19bcf43 (timer, not a press) overturns A5; A7 falls away; built as added S13",
+      "fixed": "13339a41"
+    },
+    {
+      "source": "qa",
+      "decision": "kept",
+      "what": "Q1 spec 4 fails as committed on the final build (contract preload, L9 runs): diff 1 0 real defects before and after; diff 2 0 real after, 0 of 3 known (D1-D3) named by any run; the only real find (sync.mjs ofSource, after-2 TS row 1, validator-confirmed) came from the pre-S12 built-in-skill run and was lost on the contract rerun. Held for main before any gate2"
+    },
+    {
+      "source": "qa",
+      "decision": "kept",
+      "what": "Q2 real defect outside this feature: scripts/sync.mjs:296-303 ofSource recurses into a p2 feature merge M ancestor of source, so from lands on M^2 and reparent keeps a file the feature deleted; live on hazzardrust-pilot; out of this ticket's files, offered to main as a ticket"
     }
   ],
-  "next": "successor co-pilot: integrating S12 (68adc2c4) on feat at 9113cadd; then checks, QA judges the before/after pairs, gate2 by QA (surface false)",
-  "updatedAt": "2026-12-13T16:00:40.907Z",
+  "next": "integrating S14 (9e2b9110); then checks, then go gate2 to QA",
+  "updatedAt": "2026-12-13T16:56:12.554Z",
   "friction": [
-    {
-      "agent": "pilot-implementer",
-      "what": "measure-prompt only reads agents/pilot*.md, so reviewer token rows need a workaround",
-      "evidence": "scripts/measure-prompt.mjs:87"
-    },
-    {
-      "agent": "pilot-implementer",
-      "what": "a red gate printed only 'tests red: exit 1'; the cause (stale VENDOR.md) was one log line",
-      "evidence": "code-review-overhaul S2 gate run"
-    },
-    {
-      "agent": "pilot-implementer",
-      "what": "check-provenance on vendor/ reports a false FAIL on vendor/methodology.md",
-      "evidence": ".github/workflows/gate.yml:74"
-    },
     {
       "agent": "pilot-implementer",
       "what": "slice file lists omit VENDOR.md, which any vendor/toolbox.md edit forces a rebuild of",
@@ -379,6 +385,24 @@
       "what": "the vocabulary guard refuses a path copied exactly from a reviewer row (the word tasks)",
       "evidence": "S12 after-l9.md row 3",
       "size": 1
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "pilot test wrote nothing to its log for ~8 min, so wait-for took ~5 rounds a run",
+      "evidence": "S14 gate",
+      "size": 1
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "exact-pin spawn ceilings (headroom 21/18) force a gate.mjs seam change on any slice adding a git test",
+      "evidence": "S14 spawns 14831 / 13311 vs 14806 / 13283",
+      "size": 1
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "pilot worktrees remove refused the red throwaway (kept dirty); git worktree remove --force needed",
+      "evidence": "S14 B1",
+      "size": 1
     }
   ],
   "trailers": {
@@ -531,6 +555,18 @@
         "Evidence: fe54624's red on all three legs was two tests, platform-reads.test.mjs and no-pilot-run.test.mjs, both made green by 44e7735 (review-stats uses the isWindows() seam; comment reworded)",
         "Fixes: gate (ubuntu-latest): scripts/test/platform-reads.test.mjs"
       ]
+    },
+    "S14": {
+      "at": "9e2b9110f82b538123bdd1f9536436b443a06c99",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE",
+        "Reviewed-by: pilot:security-reviewer: APPROVE",
+        "Evidence: B1 test: red at c5ba1ed3 (resume answered true) / green at ac635df2",
+        "Evidence: B2 test: guard green at c5ba1ed3 logic and cb675fcf, resume re-parents onto (P2, source)",
+        "Evidence: B3 run: sync-* and land-* 133 pass, 0 fail at ac635df2",
+        "Evidence: gate: slice 1550 pass, 0 fail at cb675fcf; full 6412 pass, 0 fail, spawns 14831 (git 13311), ceilings re-pinned to 14852 / 13329",
+        "Evidence: S14's Review: rows (typescript-reviewer aaa3a07b7a4f595ea 0/0/0/3/0 0 0 2 1; security-reviewer ad5c29100f2fffb55 0/0/0/1/1 0 0 1 1) are in its report only: the installed deck (0.9.19) refuses the Review key"
+      ]
     }
   },
   "principles": {
@@ -659,7 +695,8 @@
     },
     {
       "agent": "pilot-qa",
-      "start": "2026-12-13T14:37:30.000Z"
+      "start": "2026-12-13T14:37:30.000Z",
+      "end": "2026-12-13T16:14:30.000Z"
     },
     {
       "agent": "pilot-implementer",
@@ -672,6 +709,16 @@
       "slice": "S13",
       "start": "2026-12-13T15:05:00.000Z",
       "end": "2026-12-13T15:27:00.000Z"
+    },
+    {
+      "agent": "pilot-qa",
+      "start": "2026-12-13T16:14:30.000Z"
+    },
+    {
+      "agent": "pilot-implementer",
+      "slice": "S14",
+      "start": "2026-12-13T16:19:00.000Z",
+      "end": "2026-12-13T16:55:40.000Z"
     }
   ],
   "tests": [
@@ -998,6 +1045,33 @@
       "exit": 0,
       "minutes": 0.84,
       "at": "2026-12-13T15:45:14.176Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/code-review-overhaul",
+      "sha": "9113cadd2bc82a6664e81cf8075ecf8ee9dc5e41",
+      "scope": "full suite: scripts/select-tests.mjs changed",
+      "exit": 0,
+      "minutes": 13.04,
+      "at": "2026-12-13T16:13:47.394Z"
+    },
+    {
+      "where": "qa",
+      "branch": "qa/code-review-overhaul",
+      "sha": "c5ba1ed3303f6e1310864eb4820e281baee57d52",
+      "scope": "full suite: package.json changed",
+      "exit": 0,
+      "minutes": 16.05,
+      "at": "2026-12-13T16:33:56.621Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/code-review-overhaul-s14",
+      "sha": "cb675fcfcac3df99e5db64930cad3247d642cf4a",
+      "scope": "selected 188 of 809 test files since c5ba1ed",
+      "exit": 0,
+      "minutes": 6.89,
+      "at": "2026-12-13T16:41:21.898Z"
     }
   ]
 }
