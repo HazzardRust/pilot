@@ -15,12 +15,12 @@
     },
     {
       "slice": "S2",
-      "state": "pushed 0bb9406",
+      "state": "integrated",
       "after": [
         "S1"
       ],
       "branch": "slice/standing-lander-s2",
-      "worktree": "C:/Users/jrylk/Projects/pilot-standing-lander-s2"
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-standing-lander-s2"
     },
     {
       "slice": "S3",
@@ -30,17 +30,21 @@
     },
     {
       "slice": "S4",
-      "state": "planned",
+      "state": "implementing",
       "after": [
         "S2"
-      ]
+      ],
+      "branch": "slice/standing-lander-s4",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-standing-lander-s4"
     },
     {
       "slice": "S5",
-      "state": "planned",
+      "state": "fixing (c6afdfe pushed; PILOT_LANDER env leak via session.mjs/headless-start, security LOW kept)",
       "after": [
         "S2"
-      ]
+      ],
+      "branch": "slice/standing-lander-s5",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-standing-lander-s5"
     },
     {
       "slice": "S6",
@@ -53,10 +57,21 @@
     },
     {
       "slice": "S7",
-      "state": "planned",
+      "state": "pushed 6b88660",
       "after": [
         "S2"
-      ]
+      ],
+      "branch": "slice/standing-lander-s7",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-standing-lander-s7"
+    },
+    {
+      "slice": "S8",
+      "state": "pushed fc664d1",
+      "after": [
+        "S2"
+      ],
+      "branch": "slice/standing-lander-s8",
+      "worktree": "C:/Users/jrylk/Projects/pilot-standing-lander-s8"
     }
   ],
   "findings": [
@@ -67,8 +82,8 @@
       "fixed": "5281776e3cbb7ce8d23b81b200dec34df6130e43"
     }
   ],
-  "next": "integrate S2 at 0bb9406; then S4, S5, S7 in parallel (S4 brief: a landed gate2 must stop being due / the lander's report and finished count as moves); then S6",
-  "updatedAt": "2026-12-13T19:14:03.426Z",
+  "next": "S7 integrating; then integrate S8 at fc664d1; S5 fixing env leak; S4 implementing; then S6",
+  "updatedAt": "2026-12-13T19:40:02.299Z",
   "friction": [
     {
       "agent": "pilot-architect",
@@ -178,6 +193,42 @@
       "what": "`packBundle` returns `{bytes, manifest}`, not bytes",
       "evidence": "store-bundle.mjs:60; one failed run",
       "size": 1
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "`pilot checks --wait` reports a run cancelled by a newer push as `red`",
+      "evidence": "\"checks red at 2acfd65 on ubuntu-latest: gate (ubuntu-latest)\" while gh shows run 49153333286 conclusion cancelled, superseded by cd68589",
+      "size": 1
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "`pilot wait-for --timeout 2` as a foreground Bash call hit the tool's 120 s timeout and was moved to background, an extra round per wait",
+      "evidence": "S8 implementer report",
+      "size": 1
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "the shell hook refuses heredoc appends to tracked files; a test append was redone with Edit",
+      "evidence": "S8 implementer report",
+      "size": 1
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "each docs push to feat cancels the running CI on the previous tip, and `pilot checks` reads the cancel as red",
+      "evidence": "cd68589, 94dbaba cancelled; checks printed red",
+      "size": 2
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "S7's cut predates the model-table pin in pilot-agents.test.mjs (lander cell vs pilot-lander.md model), one round-trip to move the cell to S6",
+      "evidence": "pilot-agents.test.mjs \"no crew agent is promoted above the model its own table budgets\"",
+      "size": 1
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "four gate runs for one result: a co-pilot message and a review fix each landed mid-gate",
+      "evidence": "s5-gate.log, s5-gate2.log, s5-gate3.log in the scratchpad",
+      "size": 6
     }
   ],
   "trailers": {
@@ -220,6 +271,28 @@
         "Evidence: B4 test: prune → `worktrees prune --run standing-lander --repo <repo>` from the gate2's record slug; `prune --run other-run` → exit 1, 0 runs; no record → exit 1",
         "Evidence: B1-B3 run: scratch PILOT_DECK_DIR plus real repo and kept worktree: `pilot lander <id> status` printed \"On branch land\" exit 0; `add a.txt` staged it, exit 0; `push origin` exit 1; `add ../x` exit 1; unknown id exit 2",
         "Evidence: B5 test: for commit and gate the child env drops GIT_CONFIG_GLOBAL/SYSTEM/NOSYSTEM, GIT_EXEC_PATH, GIT_DIR and a lower-case git_config_parameters, keeps PATH and GIT_AUTHOR_*/GIT_COMMITTER_*; red at 4f59ac3 (3 fail), green at 5281776 (13 pass)"
+      ]
+    },
+    "S7": {
+      "at": "6b886600",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: approve",
+        "Reviewed-by: pilot:security-reviewer: approve",
+        "Evidence: B1 test: new test \"a prompt carrying a lander line submits nothing; the bare literal is submitted\". It was red before (prompt.submit was called with the lander line) and is green after PROMPT=/^Pick up the hand-off on the deck\\.$/. handoff-mod plus wake: 18 pass, 0 fail.",
+        "Evidence: B2 read: grep -n \"lander due\\|Spawn pilot-lander\" agents/pilot.md skills/pilot-concluding/SKILL.md printed nothing (exit 1). pilot.md:5 still lists pilot:pilot-lander, for A7.",
+        "Evidence: security LOW fix read: cae042d7 adds only `typeof taken.prompt !== 'string'` before PROMPT.test at handoff-mod.mjs:88, a pure narrowing; read by the co-pilot against the diff after both reviews."
+      ]
+    },
+    "S8": {
+      "at": "fc664d16",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: approve",
+        "Evidence: B1 test: deck daemon + `claude.exe ... --agent pilot:pilot-lander ...` child gives one lander row, owner = deck pid, orphan null, worktree null. Red before (rows were just the daemon, no lander), green after.",
+        "Evidence: B2 test: main() over a stub table prints `50 lander owner 10 age 1:02 - live argv: <landerArgs(repo, tmpHome).join(' ')>`.",
+        "Evidence: B3 test (updated): lander with ppid 77 absent from the table is listed, owner 77, orphan null (`live`). Red with the old orphan line, green now.",
+        "Evidence: B3 test (new, deck/test/gc.test.mjs): sweep and landSweep over a lander row with a missing parent call kill never. Red with the old orphan line, green now.",
+        "Evidence: B4 test: claude with --agent pilot:pilot-architect, bare claude, the lander name under --append-system-prompt, and a node with the flag give no row.",
+        "Evidence: run: `node bin/pilot.mjs ps` exit 0, printed daemon, wait and holder rows as before, no lander live."
       ]
     }
   },
@@ -272,6 +345,28 @@
       "slice": "S2",
       "start": "2026-12-13T21:42:00.000Z",
       "end": "2026-12-13T22:30:00.000Z"
+    },
+    {
+      "agent": "pilot-implementer a3604be34946643c1",
+      "slice": "S4",
+      "start": "2026-12-13T23:05:00.000Z"
+    },
+    {
+      "agent": "pilot-implementer a24609280a5fa6a9d",
+      "slice": "S5",
+      "start": "2026-12-13T23:05:00.000Z"
+    },
+    {
+      "agent": "pilot-implementer a3fb0110eb0e356b0",
+      "slice": "S7",
+      "start": "2026-12-13T23:05:00.000Z",
+      "end": "2026-12-14T00:10:00.000Z"
+    },
+    {
+      "agent": "pilot-implementer a9dac53ab50e6f9c7",
+      "slice": "S8",
+      "start": "2026-12-13T23:05:00.000Z",
+      "end": "2026-12-14T00:30:00.000Z"
     }
   ],
   "tests": [
@@ -346,6 +441,60 @@
       "exit": 0,
       "minutes": 2.14,
       "at": "2026-12-13T19:02:22.584Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/standing-lander",
+      "sha": "c3ac0a7c618beea95d78e4f970a2fc5c323ea432",
+      "scope": "full suite: selection is 49127 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 13.32,
+      "at": "2026-12-13T19:27:31.661Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/standing-lander-s8",
+      "sha": "cd6858946d8943d26de716427b42a715688e7132",
+      "scope": "selected 92 of 809 test files since 367d81d; deferred: selection is 55076 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 2.87,
+      "at": "2026-12-13T19:33:55.728Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/standing-lander-s7",
+      "sha": "12ff3294dee1ec60228f16f2d1b22acb3cfd31fb",
+      "scope": "selected 89 of 809 test files since 367d81d; deferred: selection is 51689 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 2.83,
+      "at": "2026-12-13T19:34:14.611Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/standing-lander-s7",
+      "sha": "6b8866008a74afeb6bb28141ce42b649f27122df",
+      "scope": "selected 89 of 809 test files since 367d81d; deferred: selection is 51689 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 3.14,
+      "at": "2026-12-13T19:38:50.050Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/standing-lander-s5",
+      "sha": "cb67c64fc17b7474e8ac6d8a854a1f1a376ae60b",
+      "scope": "selected 104 of 811 test files since 367d81d; deferred: selection is 50171 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 3.29,
+      "at": "2026-12-13T19:38:55.011Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/standing-lander-s8",
+      "sha": "dcda0114bffc6ccc692523b8360e61d88ddf6c4a",
+      "scope": "selected 92 of 809 test files since 367d81d; deferred: selection is 55076 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 2.98,
+      "at": "2026-12-13T19:39:29.898Z"
     }
   ]
 }
