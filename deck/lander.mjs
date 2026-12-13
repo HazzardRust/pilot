@@ -9,11 +9,12 @@
 import os from 'node:os';
 
 import { startHeadless, headlessArgs } from './headless-start.mjs';
-import { KIND_CREW_HANDOFF, KIND_GATE2, SIGN_OFF, isOpen, messagesOf, repoKey, sameRepo } from './items.mjs';
+import { KIND_CREW_HANDOFF, KIND_GATE2, KIND_REPORT, SIGN_OFF, authorKind, isOpen, messagesOf, repoKey, sameRepo } from './items.mjs';
 import { landerDue } from './landing-replies.mjs';
-import { isRunning } from './runs.mjs';
+import { isRunning, repoOf } from './runs.mjs';
 import { readLander, writeLander } from './store-landers.mjs';
-import { listItems } from './store.mjs';
+import { processTable } from './procs.mjs';
+import { listItems, repliesSince } from './store.mjs';
 import { noteDeck } from './store-items.mjs';
 import { PLUGIN_ID } from '../scripts/reach.mjs';
 
@@ -91,11 +92,11 @@ export function landerBrief(items, repo) {
 }
 
 /** A lander deck write that changes a landing (A2): its `Resolving`, `Land again` or `Needs attention:` on a gate2. */
-const MOVE = /^(Resolving|Land again|Needs attention:)/;
+export const LANDER_MOVE = /^(Resolving|Land again|Needs attention:)/;
 
-/** A move by the lander in the repository since `since` (A2); the report and `deck_status finished` count once S4 stamps moves. */
+/** A move by the lander in the repository since `since` (A2); its report and `deck_status finished` stamp `lastMoveAt` (`noteLanderMove`). */
 const movedSince = (items, repo, since) => items.some((item) => item?.kind === KIND_GATE2 && sameRepo(item.repo, repo)
-  && messagesOf(item).some((message) => message?.author === 'lander' && MOVE.test(String(message.text)) && String(message.repliedAt) >= since));
+  && messagesOf(item).some((message) => message?.author === 'lander' && LANDER_MOVE.test(String(message.text)) && String(message.repliedAt) >= since));
 
 /** A user's Sign off on a due gate2 after `since`: a fresh press, which lifts the crash cap. */
 const pressedSince = (items, due, since) => items.some((item) => due.includes(item.id)
@@ -107,13 +108,14 @@ const pressedSince = (items, due, since) => items.some((item) => due.includes(it
  * when it made no move, and `ensureLander` runs again (L7). Never throws; `started: false` says why.
  */
 export function ensureLander(repo, deps = {}) {
-  const { now = () => new Date(), alive = isRunning } = deps;
+  const { now = () => new Date(), alive = isRunning, table = processTable } = deps;
   try {
     const items = listItems();
     const due = landerDue(items, repo);
     if (due.length === 0) return { started: false, why: 'no signed gate2 is due' };
     const record = readLander(repo);
-    if (record && alive(record.pid)) return { started: false, why: `lander ${record.pid} is live` };
+    // A recorded pid another process now holds is no lander; one the table cannot place is taken for live, never doubled.
+    if (record && landerOwner(record, { alive, table, now: now().getTime() }) !== 'gone') return { started: false, why: `lander ${record.pid} is live` };
     const capped = record !== null && record.moveless >= CRASH_CAP;
     if (capped && !pressedSince(items, due, record.startedAt)) return { started: false, why: `the lander exited ${CRASH_CAP} times with no move` };
     const moveless = capped || record === null ? 0 : record.moveless;
@@ -135,7 +137,12 @@ export function ensureLander(repo, deps = {}) {
       child.kill();
       throw err;
     }
-    child.once('exit', () => landerExited(repo, child.pid, deps));
+    // This daemon heard it start, so its pid is its own until it exits; `reconcileLanders` leaves its exit to this listener.
+    heard.add(child.pid);
+    child.once('exit', () => {
+      heard.delete(child.pid);
+      landerExited(repo, child.pid, deps);
+    });
     return { started: true };
   } catch (err) {
     console.error(`[deck] no lander started in ${repo}:`, err.message);
@@ -164,4 +171,186 @@ function landerExited(repo, pid, deps) {
     return;
   }
   ensureLander(repo, deps);
+}
+
+/** The pids of the landers this daemon started and whose exit it still listens for. */
+const heard = new Set();
+
+/** The idle clock (L3, A2): 55 min after the last move. */
+export const LANDER_IDLE_MS = 55 * 60_000;
+/** The backstop past the idle end: a lander still live then is hung, and its recorded pid is killed. */
+const BACKSTOP_MS = 5 * 60_000;
+
+/**
+ * The idle clock's length: 55 min, or `PILOT_LANDER_IDLE_MS` under the test env alone (`NODE_ENV=test`), so QA can run
+ * the end on a scratch deck and no user's deck is shortened by a stray variable.
+ */
+export function landerIdleMs(env = process.env) {
+  if (env.NODE_ENV !== 'test') return LANDER_IDLE_MS;
+  const asked = Number(env.PILOT_LANDER_IDLE_MS);
+  return Number.isInteger(asked) && asked > 0 ? asked : LANDER_IDLE_MS;
+}
+
+/** Milliseconds until the lander's idle end, `lastMoveAt` + the idle clock; 0 is the end. Pure. */
+export function landerWaitEnd(record, now, idleMs = landerIdleMs()) {
+  return Math.max(0, Date.parse(record.lastMoveAt) + idleMs - now);
+}
+
+/**
+ * The record with the deck's landing events folded into `lastMoveAt` (A2): a `landed` or `NOT landed` on a gate2 of its
+ * repository since it started is a move, read off the gate2's settled landing, so the store that settles it stamps nothing.
+ */
+export function withLandingMoves(record, items, repo) {
+  const settles = (Array.isArray(items) ? items : [])
+    .filter((item) => item?.kind === KIND_GATE2 && sameRepo(item.repo, repo) && ['landed', 'refused'].includes(item.landing?.state))
+    .map((item) => String(item.landing.at ?? ''))
+    .filter((at) => at > record.startedAt && at > record.lastMoveAt);
+  return settles.length === 0 ? record : { ...record, lastMoveAt: settles.sort().at(-1) };
+}
+
+/** A lander move in `repo` at `at` (A2): `lastMoveAt` moves forward, never back; a repository with no record is left alone. */
+export function noteLanderMove(repo, at) {
+  const record = readLander(repo);
+  if (record === null || !(at > Date.parse(record.lastMoveAt))) return;
+  writeLander(repo, { ...record, lastMoveAt: new Date(at).toISOString() });
+}
+
+/**
+ * A lander write the store took that changes a landing (A2) restarts its idle clock: `Resolving`, `Land again` or
+ * `Needs attention:` on a gate2, the closing report's post, and `deck_status` with `finished`. Reads and waits never do.
+ */
+export function noteLanderWrite(name, args) {
+  if (authorKind(args?.author) !== 'lander') return;
+  let repo = typeof args?.repo === 'string' ? repoOf(args.repo) ?? args.repo : undefined;
+  if (name === 'deck_reply') {
+    const gate = listItems().find((item) => item.id === args?.id && item.kind === KIND_GATE2);
+    if (!gate || !LANDER_MOVE.test(String(args?.text))) return;
+    repo = gate.repo;
+  } else if (!(name === 'deck_post' && args?.kind === KIND_REPORT) && !(name === 'deck_status' && args?.finished !== undefined)) {
+    return;
+  }
+  if (typeof repo === 'string') noteLanderMove(repo, Date.now());
+}
+
+/**
+ * The lander's `deck_wait` (S4; L3, A2): `{ due, settled, end?, seq }` for `repo`. It returns at once on a Sign off in
+ * its repo past `since` (the new id in `due`, `seq` past `since`), on a landing settled since its last move (`settled`,
+ * each stamped a move, so told once), or at its idle end (`end: 'idle'`; also with no record, since no standing lander
+ * waits without one); otherwise at `timeoutMs` with `seq` unmoved. A wait is never a move. `subscribe(fn)` hears the
+ * deck's changes and answers its unsubscribe.
+ */
+export function landerWait({ repo, since, timeoutMs, signal, subscribe, now = Date.now }) {
+  const look = () => {
+    const items = listItems();
+    const due = landerDue(items, repo);
+    const record = readLander(repo);
+    const settled = record === null ? [] : items
+      .filter((item) => item?.kind === KIND_GATE2 && sameRepo(item.repo, repo) && ['landed', 'refused'].includes(item.landing?.state)
+        && String(item.landing.at) > record.lastMoveAt && String(item.landing.at) > record.startedAt)
+      .map((item) => ({ id: item.id, line: String(item.landing.line ?? item.landing.state), at: item.landing.at }));
+    const pressed = repliesSince(since, Infinity).replies
+      .filter((reply) => reply.kind === KIND_GATE2 && reply.from === 'user' && reply.text === SIGN_OFF && due.includes(reply.itemId));
+    const left = record === null ? 0 : landerWaitEnd(withLandingMoves(record, items, repo), now());
+    const page = { due, settled: settled.map(({ id, line }) => ({ id, line })), ...(left === 0 ? { end: 'idle' } : {}), seq: Math.max(since, ...pressed.map((reply) => reply.seq)) };
+    return { page, woke: left === 0 || settled.length > 0 || pressed.length > 0, left, settled };
+  };
+  const told = ({ page, settled }) => {
+    for (const { at } of settled) noteLanderMove(repo, Date.parse(at));
+    return page;
+  };
+  const first = look();
+  if (first.woke) return Promise.resolve(told(first));
+  return new Promise((resolve) => {
+    let idle;
+    let unsubscribe = () => {};
+    const safeLook = () => {
+      try {
+        return look();
+      } catch (err) {
+        console.error("[deck] a lander's parked wait could not read the store:", err.message);
+        return null;
+      }
+    };
+    const settle = (seen) => {
+      clearTimeout(timer);
+      clearTimeout(idle);
+      unsubscribe();
+      signal?.removeEventListener('abort', onAbort);
+      resolve(told(seen));
+    };
+    const onChange = () => {
+      const seen = safeLook();
+      if (seen?.woke) settle(seen);
+    };
+    const onAbort = () => settle(safeLook() ?? first);
+    const timer = setTimeout(() => settle(safeLook() ?? first), timeoutMs);
+    if (first.left < timeoutMs) idle = setTimeout(onChange, first.left);
+    unsubscribe = subscribe(onChange);
+    signal?.addEventListener('abort', onAbort, { once: true });
+  });
+}
+
+/** How far a process's start may stand from its record's `startedAt` and still be that lander (as `land-child.mjs`). */
+const START_SLACK_MS = 60_000;
+
+/**
+ * Whether the record's pid is still its lander: 'ours' when it is live and the process table puts its start at the
+ * record's `startedAt`, 'gone' when it is dead or another process holds the number, 'unknown' when the table cannot be
+ * read. A pid this daemon started and still listens to is its own without a read.
+ */
+function landerOwner(record, { alive, table, now }) {
+  if (!alive(record.pid)) return 'gone';
+  if (heard.has(record.pid)) return 'ours';
+  // Read again each tick, never cached: a pid that died and was handed on between two ticks must not pass as the lander.
+  let row;
+  try {
+    row = table().find((p) => p.pid === record.pid);
+  } catch {
+    return 'unknown';
+  }
+  return row && Math.abs(now - row.ageS * 1000 - Date.parse(record.startedAt)) <= START_SLACK_MS ? 'ours' : 'gone';
+}
+
+/**
+ * The daemon's start and its 60 s tick (spec 10, A4): per repository with a gate2, a live recorded lander is adopted
+ * (pid and `startedAt` both match), never doubled; one hung past its idle end plus the backstop is killed by its
+ * recorded pid alone, never by name; a dead one whose exit no listener heard (a daemon restart) is counted as its exit
+ * was, which starts the next when a gate2 is due. `deps` carries `now` (ms), `alive`, `table` and `kill`, and
+ * `ensureLander`'s seams. Never throws.
+ */
+export function reconcileLanders(deps = {}) {
+  const { now = Date.now, alive = isRunning, table = processTable, kill = (pid) => process.kill(pid) } = deps;
+  const at = now();
+  const startDeps = { ...deps, now: () => new Date(now()) };
+  let items;
+  try {
+    items = listItems();
+  } catch (err) {
+    console.error('[deck] the landers could not be reconciled:', err.message);
+    return;
+  }
+  const repos = [];
+  for (const item of items) if (item?.kind === KIND_GATE2 && typeof item.repo === 'string' && !repos.some((repo) => sameRepo(repo, item.repo))) repos.push(item.repo);
+  for (const repo of repos) {
+    try {
+      const record = readLander(repo);
+      if (record === null) {
+        ensureLander(repo, startDeps);
+        continue;
+      }
+      const owner = landerOwner(record, { alive, table, now: at });
+      if (owner === 'unknown') continue; // never a second, never a kill, on a table that cannot be read
+      if (owner === 'ours') {
+        if (landerWaitEnd(withLandingMoves(record, items, repo), at, landerIdleMs() + BACKSTOP_MS) === 0) {
+          console.error(`[deck] the lander ${record.pid} in ${repo} made no move past its idle end: killed`);
+          kill(record.pid);
+        }
+        continue;
+      }
+      // Its exit is this daemon's own listener's while it listens; a pid no listener holds went unheard.
+      if (!heard.has(record.pid)) landerExited(repo, record.pid, startDeps);
+    } catch (err) {
+      console.error(`[deck] the lander in ${repo} could not be reconciled:`, err.message);
+    }
+  }
 }

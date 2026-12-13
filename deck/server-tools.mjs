@@ -12,6 +12,7 @@ import { holdWait, noteActive, noteGrant } from './agents.mjs';
 import { chainNext, isSuperseded } from './chain.mjs';
 import { cleanOnPilot, cleanRefusal } from './gate2-base.mjs';
 import { checksRefusal } from './gate2-checks.mjs';
+import { landerWait, noteLanderWrite } from './lander.mjs';
 import { startLanding } from './landing.mjs';
 import { LAND_AGAIN, LANDING_KINDS } from './landing-replies.mjs';
 import { startPrWrite } from './pr-writes.mjs';
@@ -26,7 +27,10 @@ import { openWindow, selectItems } from './read.mjs';
 import { loopDelayMax, noteToolTime } from './slow-read.mjs';
 import { laneOf, lanesOf } from './lanes.mjs';
 import { MAX_FRICTION, RunRefusal, repoKey, repoOf, sameRepo } from './runs.mjs';
-import { announceChange, fallbackFor, handOff, waitForReplies } from './server-wait.mjs';
+import { CHANGED_FOR_WAITER, announceChange, changes, fallbackFor, handOff, waitForReplies } from './server-wait.mjs';
+
+/** `fn` on every change a parked wait hears; the answer unsubscribes it (the lander's wait). */
+const onWaiterChange = (fn) => (changes.on(CHANGED_FOR_WAITER, fn), () => changes.off(CHANGED_FOR_WAITER, fn));
 import {
   DeckRefusal, addPilotMessage, coPilotFor, currentSeq, deckLanes, listItems, listStoredRuns, markDelivered, mergeTicket, moveTicket, needTicket,
   ownerFilter, parkedTicketOf, parkTicket, pivotTicket, recordFor, recordForTicket, recordVerdicts, refusePoster, repliesSince, resolveItem,
@@ -319,6 +323,12 @@ function rewordedSections(was, now, artefact) {
  * (lineage-slow-git L1). `ledgerHome` is the home whose test ledger a gate1's test check reads, for the tests; unset, the user's.
  */
 export function callTool(name, args, deps = {}) {
+  const result = storeTool(name, args, deps);
+  noteLanderWrite(name, args);
+  return result;
+}
+
+function storeTool(name, args, deps) {
   const {
     prWrite = (ticket, repo) => startPrWrite(ticket, repo, deps),
     runPrune = (ticket, repo, slug, stage) => startRunPrune(ticket, repo, slug, stage, deps),
@@ -722,6 +732,11 @@ async function runTool(name, args, signal) {
   const timeoutMs = waitTimeout(args);
   const since = Number.isInteger(args?.since) ? args.since : 0;
   const repo = readRepo(args);
+  // The lander owns no thread: its wait is its repository's due gate2s, their settles and its idle clock (standing-lander S4).
+  if (authorKind(args?.author) === 'lander') {
+    if (repo === null) throw new DeckRefusal("a lander's wait names its repository");
+    return asText(JSON.stringify(await landerWait({ repo: repoOf(repo) ?? repo, since, timeoutMs, signal, subscribe: onWaiterChange }), null, 2));
+  }
   // A run waits for its repository's answers, every thread of it (ADR 0039). The
   // cursor the wait hands back still counts the whole deck, so another run's reply is
   // read past rather than waited on again; and `deck/client.mjs` keeps polling on an

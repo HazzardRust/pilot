@@ -6,7 +6,7 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
-import { KIND_GATE2, KIND_TICKET, SIGN_OFF, chosenOf, isOpen } from './items.mjs';
+import { KIND_GATE2, KIND_REPORT, KIND_TICKET, SIGN_OFF, chosenOf, isOpen } from './items.mjs';
 import { landChildOf, landDir } from './land-child.mjs';
 import { repoOf, sameRepo } from './runs.mjs';
 import { DeckRefusal } from './store-core.mjs';
@@ -94,8 +94,11 @@ const ITEM_ID = /^itm_[0-9a-f]{12}$/;
 export function landerDue(items, repo) {
   const list = Array.isArray(items) ? items : [];
   const ticketOpen = (gate) => list.some((item) => item?.kind === KIND_TICKET && item.id === gate.ticket && isOpen(item));
+  // The closing report is the tail's last deck act (standing-lander S4 behaviour 6): once it names the ticket, the
+  // landing owes the lander nothing, though the ticket waits open on the pilot's findings.
+  const reported = (gate) => list.some((item) => item?.kind === KIND_REPORT && item.ticket === gate.ticket);
   // A landing needs the press, and a resolved gate2 has no `chosenOf`, so landed stands for signed.
-  const due = (item) => chosenOf(item) === SIGN_OFF || (item.landing?.state === 'landed' && ticketOpen(item));
+  const due = (item) => chosenOf(item) === SIGN_OFF || (item.landing?.state === 'landed' && ticketOpen(item) && !reported(item));
   return list
     .filter((item) => item?.kind === KIND_GATE2 && sameRepo(item.repo, repo) && due(item) && ITEM_ID.test(String(item.id)))
     .map((item) => item.id);
