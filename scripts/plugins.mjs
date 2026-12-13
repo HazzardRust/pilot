@@ -23,8 +23,25 @@ const SCOPES = ['user', 'project', 'local'];
 const SOURCES = ['settings', 'synced', 'built-in', 'claude.ai account', 'source unknown'];
 const USAGE = 'usage: pilot plugins [--json]\n';
 
-/** Parsed JSON, or null where the file is missing, unreadable or malformed. */
+/** A JSON file larger than this is read as empty: a planted huge file cannot exhaust memory. */
+const MAX_JSON_BYTES = 16 * 1024 * 1024;
+
+/** The path's stat after links, or null where it is missing or unreadable for any reason. */
+const statOf = (file) => {
+  try {
+    return fs.statSync(file, { throwIfNoEntry: false }) ?? null;
+  } catch {
+    return null;
+  }
+};
+
+const isFile = (file) => statOf(file)?.isFile() === true;
+const isDir = (file) => statOf(file)?.isDirectory() === true;
+
+/** Parsed JSON, or null where the file is missing, not a regular file (a FIFO hangs a read), too large, unreadable or malformed. */
 const readJson = (file) => {
+  const stat = statOf(file);
+  if (!stat?.isFile() || stat.size > MAX_JSON_BYTES) return null;
   try {
     return JSON.parse(fs.readFileSync(file, 'utf8'));
   } catch {
@@ -43,8 +60,6 @@ const entries = (dir) => {
   }
 };
 
-const isFile = (file) => fs.statSync(file, { throwIfNoEntry: false })?.isFile() === true;
-
 /** `enabledPlugins` of a settings file as [id, boolean] pairs, well-formed ids and boolean values only. */
 const enabledPlugins = (file) => {
   const settings = readJson(file);
@@ -55,8 +70,8 @@ const enabledPlugins = (file) => {
 
 /** Skill folders under `root/skills` holding a SKILL.md, plus `commands/*.md`, which Claude Code lists as skills too. */
 const countSkills = (root) =>
-  entries(path.join(root, 'skills')).filter((entry) => entry.isDirectory() && isFile(path.join(root, 'skills', entry.name, 'SKILL.md'))).length +
-  entries(path.join(root, 'commands')).filter((entry) => entry.isFile() && entry.name.endsWith('.md')).length;
+  entries(path.join(root, 'skills')).filter((entry) => isFile(path.join(root, 'skills', entry.name, 'SKILL.md'))).length +
+  entries(path.join(root, 'commands')).filter((entry) => entry.name.endsWith('.md') && isFile(path.join(root, 'commands', entry.name))).length;
 
 /** MCP server names in `.mcp.json` (wrapped in `mcpServers` or bare) and an inline manifest `mcpServers`. */
 const countMcpServers = (root) => {
@@ -70,10 +85,21 @@ const countMcpServers = (root) => {
 
 const counts = (root) => (root === null ? { skills: 0, mcpServers: 0 } : { skills: countSkills(root), mcpServers: countMcpServers(root) });
 
-/** True when `child` is `parent` or inside it, after resolving both. */
+/** The real path after links, or null where it cannot be resolved. */
+const realOf = (file) => {
+  try {
+    return fs.realpathSync(file);
+  } catch {
+    return null;
+  }
+};
+
+/** True when `child` resolves, links followed, to `parent` or a folder inside it. */
 const inside = (parent, child) => {
-  const rel = path.relative(path.resolve(parent), path.resolve(child));
-  return rel === '' || (!rel.startsWith('..') && !path.isAbsolute(rel));
+  const [realParent, realChild] = [realOf(parent), realOf(child)];
+  if (realParent === null || realChild === null) return false;
+  const rel = path.relative(realParent, realChild);
+  return rel === '' || (rel !== '..' && !rel.startsWith(`..${path.sep}`) && !path.isAbsolute(rel));
 };
 
 /** id → install folder from `installed_plugins.json`, only folders under the plugin root; a repo's own project install first. */
@@ -83,7 +109,9 @@ const installPaths = (pluginsRoot, repo) => {
   const found = new Map();
   for (const [id, installs] of Object.entries(plugins)) {
     if (!ID.test(id) || !Array.isArray(installs)) continue;
-    const usable = installs.filter((one) => isObject(one) && typeof one.installPath === 'string' && inside(pluginsRoot, one.installPath));
+    const usable = installs.filter(
+      (one) => isObject(one) && typeof one.installPath === 'string' && path.isAbsolute(one.installPath) && inside(pluginsRoot, one.installPath),
+    );
     const mine = usable.find((one) => typeof one.projectPath === 'string' && path.resolve(one.projectPath) === path.resolve(repo));
     const pick = mine ?? usable.find((one) => one.scope === 'user') ?? usable[0];
     if (pick) found.set(id, pick.installPath);
@@ -95,11 +123,10 @@ const installPaths = (pluginsRoot, repo) => {
 const syncedRows = (pluginsRoot) => {
   const rows = [];
   for (const account of entries(path.join(pluginsRoot, 'synced'))) {
-    if (!account.isDirectory()) continue;
     const dir = path.join(pluginsRoot, 'synced', account.name);
     for (const entry of entries(dir)) {
       const name = entry.name.replace(/~g\d+$/, '');
-      if (!entry.isDirectory() || !NAME.test(name) || !isFile(path.join(dir, `${entry.name}.meta.json`))) continue;
+      if (!NAME.test(name) || !isDir(path.join(dir, entry.name)) || !isFile(path.join(dir, `${entry.name}.meta.json`))) continue;
       rows.push({ id: `${name}@synced`, scopes: [], value: true, source: 'synced', ...counts(path.join(dir, entry.name)) });
     }
   }
@@ -137,8 +164,10 @@ export function pluginReport({ home, repo }) {
     project: path.join(repo, '.claude', 'settings.json'),
     local: path.join(repo, '.claude', 'settings.local.json'),
   };
+  // Run in the home folder itself, its `.claude/settings.json` is the user file, never a project one too.
+  const scopes = path.resolve(repo) === path.resolve(home) ? ['user'] : SCOPES;
   const declared = new Map();
-  for (const scope of SCOPES) {
+  for (const scope of scopes) {
     for (const [id, value] of enabledPlugins(files[scope])) {
       const row = declared.get(id) ?? { id, scopes: [], value };
       row.scopes.push(scope);
@@ -154,10 +183,10 @@ export function pluginReport({ home, repo }) {
     ...[...builtInIds(pluginsRoot, claudeJson)].map((id) => ({ id, scopes: [], value: true, source: 'built-in', skills: 0, mcpServers: 0 })),
     ...connectorNames(claudeJson).map((id) => ({ id, scopes: [], value: true, source: 'claude.ai account', skills: 0, mcpServers: 1 })),
   ];
-  const seen = new Set();
-  return rows
-    .filter((row) => !seen.has(row.id) && seen.add(row.id))
-    .sort((a, b) => SOURCES.indexOf(a.source) - SOURCES.indexOf(b.source) || a.id.localeCompare(b.id));
+  const unique = new Map();
+  for (const row of rows) if (!unique.has(row.id)) unique.set(row.id, row);
+  const byId = (a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+  return [...unique.values()].sort((a, b) => SOURCES.indexOf(a.source) - SOURCES.indexOf(b.source) || byId(a, b));
 }
 
 /** The repository root holding `cwd`: the nearest folder with a `.git` entry, else `cwd` itself. */

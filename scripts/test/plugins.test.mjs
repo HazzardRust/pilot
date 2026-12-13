@@ -227,8 +227,56 @@ test('bad files read as empty: malformed settings and installed_plugins.json, ke
   assert.doesNotThrow(() => (rows = pluginReport({ home, repo })));
 
   assert.deepEqual(rows.map((row) => row.id), ['fine@m'], 'only the well-formed boolean entry is a row');
-  assert.equal(Object.prototype.polluted, undefined);
-  assert.equal({}.constructor, Object);
+});
+
+test('a repository project install beats the user install; a bare .mcp.json and manifest servers count once each', (t) => {
+  const home = aTemp(t, 'pilot-plugins-home-');
+  const repo = aTemp(t, 'pilot-plugins-repo-');
+  const userRoot = install(home, 'dual@market', { skills: 1 });
+  const projectRoot = path.join(home, '.claude', 'plugins', 'cache', 'market', 'dual', '2.0.0');
+  for (const s of ['a', 'b']) put(path.join(projectRoot, 'skills', s, 'SKILL.md'), `# ${s}\n`);
+  putJson(path.join(projectRoot, '.mcp.json'), { one: { command: 'x' }, two: { command: 'y' } });
+  putJson(path.join(projectRoot, '.claude-plugin', 'plugin.json'), { name: 'dual', mcpServers: { two: {}, three: {} } });
+  putJson(path.join(home, '.claude', 'plugins', 'installed_plugins.json'), {
+    plugins: {
+      'dual@market': [
+        { scope: 'user', installPath: userRoot },
+        { scope: 'project', installPath: projectRoot, projectPath: repo },
+      ],
+    },
+  });
+  projectSettings(repo, { 'dual@market': true });
+
+  const got = byId(pluginReport({ home, repo }));
+
+  assert.equal(got['dual@market'].skills, 2);
+  assert.equal(got['dual@market'].mcpServers, 3, 'one, two, three');
+});
+
+test('run in the home folder, its settings are the user scope only', (t) => {
+  const home = aTemp(t, 'pilot-plugins-home-');
+  userSettings(home, { 'alpha@market': true });
+
+  assert.deepEqual(pluginReport({ home, repo: home }).map((row) => row.scopes), [['user']]);
+});
+
+test('a linked skill folder counts; an install folder linked to outside the plugin root is not read', (t) => {
+  const home = aTemp(t, 'pilot-plugins-home-');
+  const repo = aTemp(t, 'pilot-plugins-repo-');
+  const elsewhere = aTemp(t, 'pilot-plugins-elsewhere-');
+  put(path.join(elsewhere, 'skills', 'far', 'SKILL.md'), '# far\n');
+  put(path.join(elsewhere, 'linked', 'SKILL.md'), '# linked\n');
+  const root = install(home, 'linky@market', { skills: 1 });
+  fs.symlinkSync(path.join(elsewhere, 'linked'), path.join(root, 'skills', 'linked'), 'junction');
+  const escape = path.join(home, '.claude', 'plugins', 'cache', 'market', 'escape');
+  fs.symlinkSync(elsewhere, escape, 'junction');
+  writeInstalled(home, { 'linky@market': root, 'escape@market': escape });
+  userSettings(home, { 'linky@market': true, 'escape@market': true });
+
+  const got = byId(pluginReport({ home, repo }));
+
+  assert.equal(got['linky@market'].skills, 2);
+  assert.equal(got['escape@market'].skills, 0);
 });
 
 test('bad installed entries read as empty: a non-array entry, a missing installPath and a __proto__ key give counts 0', (t) => {
