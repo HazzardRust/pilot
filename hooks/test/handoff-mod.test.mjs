@@ -61,6 +61,7 @@ test('a look that fails, a malformed id or a prompt that is not the literal clea
     [{ turn: { act: 'none', why: 'this session posted no hand-off' } }, ['process.run']],
     [{ turn: { act: 'clear', id: 'itm_../x' } }, ['process.run']],
     [{ turn: { act: 'clear', id: ID }, cleared: { act: 'submit', id: ID, prompt: '/exit' } }, ['process.run', 'command.run', 'process.run']],
+    [{ turn: { act: 'clear', id: ID }, cleared: { act: 'submit', id: ID, prompt: [PROMPT] } }, ['process.run', 'command.run', 'process.run']],
     [{ turn: { act: 'clear', id: ID }, cleared: { act: 'said', id: ID, why: 'no marker' } }, ['process.run', 'command.run', 'process.run']],
   ];
   for (const [outcomes, expected] of cases) {
