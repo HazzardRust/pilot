@@ -60,6 +60,10 @@
     {
       "slice": "feature",
       "state": "gate2 itm_534fad9508bc posted at 7e8567c (checks green); waiting on Sign off"
+    },
+    {
+      "slice": "steps-thread-explorer",
+      "state": "refused: checks none at aa8382b; nothing pushed"
     }
   ],
   "findings": [
@@ -88,8 +92,8 @@
       "fixed": "8f321805"
     }
   ],
-  "next": "Concluding (queued on the lane): QA's gate2 itm_534fad9508bc at 7e8567c (PR #241, CI green, checked) awaits the user's Sign off. QA adc921a5f32226f71 torn down, worktree pilot-qa-steps-thread-explorer kept: resume it on the press or a user find. On the press: pilot-lander with the gate2 id; on landed, Findings: (N3 dropped: plan pinned; PR body/spec 8 evidence stale after F2).",
-  "updatedAt": "2026-12-12T15:52:19.061Z",
+  "next": "Gate 2 itm_534fad9508bc signed at 7e8567c; record commit aa8382b8 (docs only) pushed, feat tree clean. NOT landed: checks none at aa8382b (no CI ran on the push). Gate dispatched: run 49025108734. On green: resume lander a32e3e0 / spawn pilot-lander with the gate2 id to Land again; if the deck still refuses, ask the user a fresh Sign off. Then land-pulls-main's lander.",
+  "updatedAt": "2026-12-12T20:55:02.328Z",
   "friction": [
     {
       "agent": "problem-analyst",
@@ -275,6 +279,11 @@
       "agent": "implementer",
       "what": "the retired-verb lint catches the plain English 'a pilot run'",
       "evidence": "co-pilot hand-back"
+    },
+    {
+      "agent": "pilot",
+      "what": "a push to a feat branch started no CI run, so a docs-only record commit left the landing at checks none until a manual dispatch",
+      "evidence": "pilot checks aa8382b: checks none, exit 5; gh run list showed no run for aa8382b8"
     }
   ],
   "trailers": {
