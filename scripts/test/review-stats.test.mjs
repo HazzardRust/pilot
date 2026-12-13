@@ -24,15 +24,17 @@ const tmp = (t) => {
   return dir;
 };
 
+// The commits go in by one `git fast-import`, so a fixture costs two processes whatever its length.
 const fixtureRepo = (t, commits) => {
   const root = tmp(t);
-  const git = (args, env = {}) => execFileSync('git', ['-C', root, ...args], { env: { ...process.env, ...env }, stdio: 'pipe' });
-  git(['init', '-q', '-b', 'main']);
-  for (const { date, subject, trailers } of commits) {
-    const message = `${subject}\n\nWhy it changed.\n\n${trailers.join('\n')}\n`;
-    const env = { GIT_AUTHOR_DATE: date, GIT_COMMITTER_DATE: date, GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@t', GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't@t' };
-    git(['commit', '-q', '--allow-empty', '-m', message], env);
-  }
+  execFileSync('git', ['-C', root, 'init', '-q', '-b', 'main'], { stdio: 'pipe' });
+  const data = (text) => `data ${Buffer.byteLength(text)}\n${text}`;
+  const stream = commits.flatMap(({ date, subject, trailers }) => {
+    const when = `${Date.parse(date) / 1000} +0000`;
+    return ['commit refs/heads/main', `author t <t@t> ${when}`, `committer t <t@t> ${when}`,
+      data(`${subject}\n\nWhy it changed.\n\n${trailers.join('\n')}\n`), ''];
+  });
+  execFileSync('git', ['-C', root, 'fast-import', '--quiet', '--done'], { input: [...stream, 'done', ''].join('\n'), stdio: 'pipe' });
   return root;
 };
 
