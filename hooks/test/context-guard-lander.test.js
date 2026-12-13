@@ -98,6 +98,25 @@ test('the pilot\'s path is unchanged', async function (t) {
   }
 });
 
+test('a subagent under the lander\'s env is not the lander', async function (t) {
+  const home = scratch(t, '1');
+  // Its own transcript, where the harness puts it, past the hard mark.
+  const dir = path.join(home, 'projects', 'x', 'sess-lander', 'subagents');
+  fs.mkdirSync(dir, { recursive: true });
+  const usage = { input_tokens: 2, cache_creation_input_tokens: 1000, cache_read_input_tokens: HARD - 1002, output_tokens: 9 };
+  fs.writeFileSync(path.join(dir, 'agent-aCREW1.jsonl'), JSON.stringify({
+    type: 'assistant', agentId: 'aCREW1', message: { role: 'assistant', model: 'claude-fable-5', content: [], usage: usage },
+  }) + '\n', 'utf8');
+  const input = Object.assign(sessionAt(home, 1000), {
+    agent_id: 'aCREW1', agent_type: 'pilot:pilot-implementer',
+    transcript_path: path.join(home, 'projects', 'x', 'sess-lander.jsonl'),
+  });
+  const out = await said(input);
+  assert.ok(out, 'its crossing is said');
+  assert.ok(!out.includes(inJson(landerAdvice('hard'))), 'not the lander\'s text');
+  assert.match(out, /Wrap up now, in this order/, 'the words any agent off the deck gets: ' + out);
+});
+
 test('the successor is briefed with the hand-off', async function (t) {
   scratchEnv(t, { PILOT_DECK_DIR: DIR }); // importing the deck's modules touches no real store
   const { landerBrief } = await import('../../deck/lander.mjs');
