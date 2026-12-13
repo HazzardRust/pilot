@@ -141,14 +141,16 @@ const usage = () => `pilot — the deck for piloted runs
   pilot gh-stub [--dir <d>] [--powershell]
                  print the lines that put a stub gh first on PATH, answering reply.txt and logging calls.jsonl
   pilot sync
-                 at a ticket's take or by hand, never inside a landing: merge origin's default
+                 at a ticket's take, by hand, and first in every landing: merge origin's default
                  branch into your pilot branch in a temporary worktree, test the selection, push
                  it; prints <pilot branch> already has main@<sha7> and pushes nothing when the merge
                  would change no file; exit 1 red or failed, 3 a conflict
   pilot land
-                 in the feat/<slug> worktree: push the feature, move its own PR onto your pilot branch
-                 (retarget #<n> to <pilot branch>), merge only it into your pilot branch
-                 in a temporary worktree (no sync), run the full suite (the only full run), push it (merged again once if it moved),
+                 in the feat/<slug> worktree: merge origin's default branch into your pilot branch first,
+                 as pilot sync does (a conflict there pushes nothing and is kept in <checkout>-sync;
+                 land again once it is resolved), then push the feature, move its own PR onto your pilot branch
+                 (retarget #<n> to <pilot branch>), merge it into your pilot branch
+                 in a temporary worktree, run the full suite (the only full run), push it (merged again once if it moved),
                  and print the release PR last, main gets pilot: #<n> or why not; exit 3 a conflict
   pilot landing <gate2-id>
                  run in the background after a gate2's Sign off: wait for the landing the

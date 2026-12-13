@@ -26,8 +26,8 @@ A run needs only `pilot start`; the rest is what the agents call under it. Who r
 | `pilot integrate` | the co-pilot (and QA, or the pilot) | to merge each slice into `feat/<slug>` |
 | `pilot integrate --trial` | QA | before its gate2, to try the feature's tip on your pilot branch; merges nothing into it |
 | `pilot pr --ticket <itm_id>` | the deck | after a gate1, each `deck_status` of its ticket, and QA's walkthrough or gate2 comment, to open or update the feature PR and QA's one comment on it |
-| `pilot land` | the deck | after your Gate 2 Sign off, to merge only the feature into your pilot branch (no sync) and keep one open release PR from your pilot branch to main: `main gets pilot: #<n>`; a run cut from main before ADR 0231 has its open PR moved onto your pilot branch first (`retarget #<n> to <pilot>`), so the landing push merges it |
-| `pilot sync` | the pilot | at a ticket's take (or by hand), never inside a landing, to take the default branch into your pilot branch |
+| `pilot land` | the deck | after your Gate 2 Sign off, to merge main into your pilot branch first when it lacks main (a conflict there pushes nothing and is kept in `<checkout>-sync`; landing again resumes it), then the feature, and keep one open release PR from your pilot branch to main: `main gets pilot: #<n>`; a run cut from main before ADR 0231 has its open PR moved onto your pilot branch first (`retarget #<n> to <pilot>`), so the landing push merges it |
+| `pilot sync` | the pilot | at a ticket's take (or by hand), and first inside every landing, to take the default branch into your pilot branch |
 | `pilot handoff` | the pilot | when its context is full |
 | `pilot landing <gate2-id>` | whoever wants to watch it, in the background | after your Gate 2 Sign off; waits for the deck's landing and prints how it went |
 
