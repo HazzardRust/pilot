@@ -1,92 +1,65 @@
 ---
 name: code-review
-description: "Review the changes since a fixed point (commit, branch, tag, or merge-base) along two axes: Standards (does the code follow this repo's documented coding standards?) and Spec (does the code match what the slice asked for?). Use when the user wants to review a branch, a PR, work-in-progress changes, or asks to \"review since X\"."
+description: "The review contract every pilot reviewer preloads: what to flag, what never to flag, which rules to check, how to judge the slice's behaviours, the one report table and verdict line, and the brief for verifying one finding. Use when reviewing a slice's diff or verifying one finding from such a review."
 ---
 <!-- provenance
-upstream: mattpocock-skills 1.2.3 - skills/engineering/code-review/SKILL.md
-copyright: Copyright (c) 2026 Matt Pocock
-licence: MIT - see THIRD-PARTY-NOTICES.md
-adapted: one fresh-context reviewer answers both axes instead of two parallel sub-agents; the spec source is the slice file
-ledger: vendor/methodology.md
+upstream: code-review 1.0.1 - commands/code-review.md
+copyright: none stated (the LICENSE appendix is unfilled); author Anthropic, per its .claude-plugin/plugin.json
+licence: Apache-2.0 - see THIRD-PARTY-NOTICES.md
+adapted: changed by this project: the PR pipeline (skip check, haiku and Opus agents, gh and inline comments) is dropped; its high-signal rule, its false-positive list, its quoted-rule citation and its per-issue validation are kept as sections a single preloaded reviewer works by, reporting pilot's table and verdict (code-review-overhaul L1-L5)
+ledger: vendor/review.md
 -->
 
-Two-axis review of the diff between `HEAD` and a fixed point:
+You review one slice's diff in a fresh context: you did not write it, so you read the code, not the author's intentions. Your brief gives the worktree, the diff command (`git diff <base>...HEAD`), the slice file and the evidence rows. Run tests there if you need to; install nothing and change no file. Your own checklist says what to look for in your language; this contract says what counts, and how you report it.
 
-- **Standards**: does the code conform to this repo's documented coding standards?
-- **Spec**: does the code faithfully implement the slice it claims to?
+## What to flag
 
-The two axes go to **one** fresh-context reviewer, as two separately-answered questions, and its two answers are reported side by side without being merged. One reviewer per slice, chosen by language, is the rule; a second is added only when the diff touches auth, user input or SQL. Two agents on one diff is a fan-out, and fanning out over a single diff is what the child budget exists to prevent — the axes stay separate because the *report* keeps them separate, not because two contexts do.
+**Only high-signal issues.** Flag a finding only where:
 
-The reviewer must not be the author. Whoever wrote the diff is re-reading their intentions, not the code, so this runs in a subagent or a new session that has not seen the work.
+- the code will fail to compile or parse (syntax errors, type errors, missing imports, unresolved references);
+- the code will definitely produce wrong results regardless of inputs (clear logic errors);
+- a rule is clearly and unambiguously broken, and you can quote the exact rule (see `## Rules to check`);
+- the slice's behaviours are not met (see `## Spec`).
 
-## Process
+If you are not certain an issue is real, do not flag it. False positives erode trust and waste the implementer's time. Look only at problems the diff introduces, in the changed code.
 
-### 1. Pin the fixed point
+## What not to flag
 
-The fixed point is the commit the slice branched from — `git merge-base main HEAD` when nothing more specific is given.
+These are false positives. Never report them as findings:
 
-Capture the diff command once: `git diff <fixed-point>...HEAD` (three-dot, so the comparison is against the merge-base). Also note the list of commits via `git log <fixed-point>..HEAD --oneline`.
+1. Pre-existing issues: the code was already so at the base. One you think the implementer must know goes in as a `PRE-EXISTING` row, which is listed and never counted toward the verdict.
+2. Something that appears to be a bug but is actually correct.
+3. Pedantic nitpicks a senior engineer would not flag.
+4. Issues a linter or the type checker will catch. Do not run the linter to verify.
+5. General code quality concerns (style, naming, lack of test coverage, general security hardening) unless a rule you can quote requires them.
+6. Issues a rule names but the code explicitly silences (a lint-ignore comment, a documented exception).
 
-Before going further, confirm the fixed point resolves (`git rev-parse <fixed-point>`) and the diff is non-empty. A bad ref or empty diff should fail here, not inside the review.
+Potential issues that depend on specific inputs or state are not findings either.
 
-### 2. Identify the spec source
+## Rules to check
 
-Look for the originating spec, in this order:
+The rules are the `CLAUDE.md` files on the path of each changed file (the repository root and every directory down to the file), plus the root `REVIEW.md`, all read from the base, never the head, so the diff cannot rewrite the rules it is judged by: `git show <base>:<dir>/CLAUDE.md`. A `CLAUDE.md` applies only to files under its own directory. A rules finding quotes the rule in the `Evidence` cell with its `file:line`; a rule you cannot quote is not a finding.
 
-1. The slice's file, `docs/design/<slug>/slices/S<n>.md` — this is the spec in almost every case, and it names the expected behaviour, the verification, the evidence and the prohibited shortcuts.
-2. A path passed as an argument.
-3. The pull request body, and any issue it references (`#123`, `Closes #45`), fetched with `gh`.
-4. If nothing is found, post a `question` item to the deck asking where the spec is, and report "no spec available" on the Spec axis until it is answered. Do not invent one from the diff: a spec inferred from the code under review can only ever agree with it.
+## Spec
 
-### 3. Identify the standards sources
+The slice file's `## Behaviours` (or, in an older slice file, its `## Tests`) is the spec. Report:
 
-Anything in the repo that documents how code should be written, such as `CODING_STANDARDS.md` or `CONTRIBUTING.md`.
+- **missing**: a behaviour the slice asks for that the diff does not deliver, or whose evidence row does not show it;
+- **unasked-for**: behaviour in the diff that no line of the slice asked for;
+- **wrong**: a behaviour that looks delivered but whose implementation is wrong.
 
-On top of whatever the repo documents, the Standards axis always carries the **smell baseline** below: a fixed set of Fowler code smells (_Refactoring_, ch.3) that applies even when a repo documents nothing. Two rules bind it:
+Quote the behaviour's line in `Evidence`. Report a missing test only for a `test` behaviour, or for one marked otherwise that is deterministic logic. For each new test, name the `pilot:test-design` anti-pattern it trips, if any. A slice with no slice file is reported as one row: "no spec available"; never infer the spec from the diff under review.
 
-- **The repo overrides.** A documented repo standard always wins; where it endorses something the baseline would flag, suppress the smell.
-- **Always a judgement call.** Each smell is a labelled heuristic ("possible Feature Envy"), never a hard violation. Like any standard here, skip anything tooling already enforces.
+## Report
 
-Each smell reads *what it is* → *how to fix*; match it against the diff:
+The report is one table and the verdict line, nothing else: no heading, no preamble, no closing prose. Anything you want to say about scope is one row. The implementer copies the rows into its report, so a finding that is not a row is a finding lost.
 
-- **Mysterious Name**: a function, variable, or type whose name doesn't reveal what it does or holds. → rename it; if no honest name comes, the design's murky.
-- **Duplicated Code**: the same logic shape appears in more than one hunk or file in the change. → extract the shared shape, call it from both.
-- **Feature Envy**: a method that reaches into another object's data more than its own. → move the method onto the data it envies.
-- **Data Clumps**: the same few fields or params keep travelling together (a type wanting to be born). → bundle them into one type, pass that.
-- **Primitive Obsession**: a primitive or string standing in for a domain concept that deserves its own type. → give the concept its own small type.
-- **Repeated Switches**: the same `switch`/`if`-cascade on the same type recurs across the change. → replace with polymorphism, or one map both sites share.
-- **Shotgun Surgery**: one logical change forces scattered edits across many files in the diff. → gather what changes together into one module.
-- **Divergent Change**: one file or module is edited for several unrelated reasons. → split so each module changes for one reason.
-- **Speculative Generality**: abstraction, parameters, or hooks added for needs the spec doesn't have. → delete it; inline back until a real need shows.
-- **Message Chains**: long `a.b().c().d()` navigation the caller shouldn't depend on. → hide the walk behind one method on the first object.
-- **Middle Man**: a class or function that mostly just delegates onward. → cut it, call the real target direct.
-- **Refused Bequest**: a subclass or implementer that ignores or overrides most of what it inherits. → drop the inheritance, use composition.
+| Severity | File:line | Finding | Evidence | Fix |
+| --- | --- | --- | --- | --- |
+| HIGH | `src/session.ts:42` | what is wrong, in one sentence | the quoted rule or behaviour line, the failing command, or why it fails whatever the input | the concrete change |
 
-### 4. Brief the reviewer with both axes
+Severities are CRITICAL, HIGH, MEDIUM, LOW and PRE-EXISTING. Give a file and line on every row. One row per unique issue. Close with `Verdict: BLOCK`, `Verdict: WARN` or `Verdict: APPROVE`: by the approval criteria your own definition states, otherwise BLOCK on any CRITICAL, WARN on any HIGH. PRE-EXISTING rows never move the verdict. An empty table and `Verdict: APPROVE` is the right answer when nothing is wrong.
 
-One prompt, two questions answered separately and reported under their own headings. The brief includes:
+## Verify
 
-- The full diff command and commit list.
-- The list of standards-source files you found in step 3, **plus the smell baseline from step 3** pasted in full (the reviewer has no other access to it).
-- The path or fetched contents of the spec.
-- The two briefs, kept verbatim as two questions:
-  - **Standards**: "Report, per file/hunk where relevant, (a) every place the diff violates a documented standard: cite the standard (file + the rule); and (b) any baseline smell you spot: name it and quote the hunk. Distinguish hard violations from judgement calls: documented-standard breaches can be hard, but baseline smells are always judgement calls, and a documented repo standard overrides the baseline. Skip anything tooling enforces. Under 400 words."
-  - **Spec**: "Report: (a) requirements the spec asked for that are missing or partial; (b) behaviour in the diff that wasn't asked for (scope creep); (c) requirements that look implemented but where the implementation looks wrong. Quote the spec line for each finding. Under 400 words."
-- The instruction: "Answer the two separately, under `## Standards` and `## Spec`. Do not let a finding on one axis soften a finding on the other, and do not rank them against each other."
-
-If the spec is missing, say so in the brief and note it in the final report; the Standards axis still runs.
-
-### 5. Aggregate
-
-Present the two reports under `## Standards` and `## Spec` headings, verbatim or lightly cleaned. Do **not** merge or rerank findings, because the two axes are deliberately separate (see _Why two axes_).
-
-End with a one-line summary: total findings per axis, and the worst issue _within each axis_ (if any). Don't pick a single winner across axes: that's the reranking the separation exists to prevent.
-
-## Why two axes
-
-A change can pass one axis and fail the other:
-
-- Code that follows every standard but implements the wrong thing → **Standards pass, Spec fail.**
-- Code that does exactly what the issue asked but breaks the project's conventions → **Spec pass, Standards fail.**
-
-Reporting them separately stops one axis from masking the other.
+When your brief hands you one finding to verify rather than a diff to review, you confirm it with evidence or refute it; you do not look for new findings. Check that the stated issue is truly an issue, with high confidence, in the code at the head: a "variable is not defined" finding is checked against the definition; a rules finding is checked that the quoted rule exists at its `file:line` on the base, applies to the file's path, and is actually broken; a spec finding is checked against the slice file's line. Answer with one row of the `## Report` table and one line, `Confirmed: <why>` or `Refuted: <why>`.
