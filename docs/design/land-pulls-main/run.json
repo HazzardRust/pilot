@@ -30,10 +30,14 @@
       ],
       "branch": "slice/land-pulls-main-s3",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-land-pulls-main-s3"
+    },
+    {
+      "slice": "land-pulls-main",
+      "state": "refused: finish and commit the resolution in C:\\Users\\jrylk\\Projects\\pilot-land-land-pulls-main"
     }
   ],
-  "next": "CI on 3c26f136 and pilot integrate --trial in pilot-feat-land-pulls-main; green: post gate2 (short path, surface false) with the sha trial prints",
-  "updatedAt": "2026-12-12T20:01:59.739Z",
+  "next": "Gate 2 itm_6734f0a7bc0a signed; stale land dir cleared on the user's Clear it (itm_0e9df37a3186). Owed: lander \"Land again\" on it (resume its lander or spawn pilot-lander with the gate2 id) as soon as steps-thread's lander (itm_534fad9508bc, resumed) hands back; then Findings on its report.",
+  "updatedAt": "2026-12-12T20:54:04.944Z",
   "friction": [
     {
       "agent": "pilot-architect",
@@ -146,6 +150,7 @@
     }
   },
   "gate1At": "2026-12-06T15:30:31.057Z",
+  "gate2At": "2026-12-12T20:26:07.672Z",
   "tests": [
     {
       "where": "implementer",
