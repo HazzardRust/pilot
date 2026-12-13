@@ -75,7 +75,7 @@ not taken, and how to re-sync.
 
 | File | Upstream | Adapted | What changed and why |
 | --- | --- | --- | --- |
-| `skills/security-precedents/SKILL.md` | `.claude/commands/security-review.md` | yes | A slash command that runs a review pipeline became a skill the security reviewer preloads beside the review contract. Kept as written: the hard exclusions and the precedents. Added: one paragraph on precedence (this list wins over the reviewer's checklist, except its agent-configuration checklist) and eight *pilot* narrowings (see above). Dropped: everything else (A4, L4) |
+| `skills/security-precedents/SKILL.md` | `.claude/commands/security-review.md` | yes | A slash command that runs a review pipeline became a skill the security reviewer preloads beside the review contract. Kept as written: the hard exclusions and the precedents. Added: one paragraph on precedence (this list wins over the reviewer's checklist, except its agent-configuration checklist) and thirteen *pilot* narrowings (see above). Dropped: everything else (A4, L4) |
 
 ## Vendoring ledger: the taste pass
 
