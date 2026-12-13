@@ -135,6 +135,7 @@ type with the contract's `## Verify` brief.
 - **A6** The version bump is a patch: tip + 1 patch, through `npm run bump`, read from the tip at build time. Evidence: the last two landings bumped patch for feature work (`fdd862ee` "S2 version 0.9.19", `1375d7fe` 0.9.18). Trades away: a minor bump would better signal a new agent type. Rejected: a pinned number, because a run that lands first may bump too.
   Verdict: stands — fdd862ee and 1375d7fe were patch bumps for feature work (checked in git); reading the tip at build time survives leaner-runs or gate-tooling landing first
 - **A7** *assumed* (`itm_234ea3c15a23`, closed on the deck timer default "Keep as built", not a press). S6 departs from A5 on the dropped-row count: blocking `Review:` rows are kept in git, and the count of rows dropped past the trailer cap is in the slice report only, not one trailer row. Trades away: the past-cap count is not in git. Gate 2 lists it.
+- **A8** *assumed* (`main`, 2026-12-13, build-now rule; QA-4). The first frozen diff holds no real defect (QA: 0 real before, 0 after; false positives 3 to 2), so spec 4 gains a second before/after pair on a past slice diff with a known defect, built as added slice S11 under the rails in `slices/S11.md`. The first result stands as recorded. Moves neither L6 nor the bar. Trades away: about 0.5M subscription tokens and one slice.
 
 ## 7. Out of scope
 
@@ -159,6 +160,7 @@ Width 2; longest stem 6
 | S4 | An Opus bug finder reviews every slice | 4, 12, 14 | `agents/bug-finder.md` (new), `agents/pilot.md`, `agents/pilot-co-pilot.md`, `deck/lane-ticket.mjs`, `agents/pilot-implementer.md`, `rules/orchestration.md`, `scripts/shipped-rules.json`, `scripts/test/review-step.test.mjs`, `scripts/test/review-contract.test.mjs`, `docs/design/code-review-overhaul/evidence/after.md` (new) | S3 (`pilot-implementer.md`, `orchestration.md`), S5 (the after-run reads every reviewer) | typescript, security | [S4](slices/S4.md) |
 | S6 | Every review finding is logged and `pilot review-stats` counts them | 15 | `scripts/trailers.mjs`, `scripts/review-stats.mjs` (new), `bin/pilot.mjs`, `agents/pilot-implementer.md`, `agents/pilot-co-pilot.md`, `scripts/test/review-stats.test.mjs` (new), `scripts/test/review-step.test.mjs` | S4 (`pilot-implementer.md`, `pilot-co-pilot.md`, `review-step.test.mjs`) | typescript, security | [S6](slices/S6.md) |
 | S7 | Version bump | 15, 16 | `package.json`, `package-lock.json`, `.claude-plugin/plugin.json` | S6 (its review is the first one logged by `review-stats`) | typescript | [S7](slices/S7.md) |
+| S11 | *added*: a second frozen diff that holds a known defect | 4 | `docs/design/code-review-overhaul/evidence/{second-diff,before-2,after-2}.md` (new) | S7 | typescript | [S11](slices/S11.md) |
 
 S1 is the walking skeleton. Its implementer runs the before review first, then the contract reaches one real reviewer
 and is vendored end to end. S4's after-run needs the whole review, so it follows S3 and S5. S7 is the first slice
