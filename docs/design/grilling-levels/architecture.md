@@ -63,7 +63,6 @@ Deletion test: each survives (no other place states its rule). No fold changes c
 - **L3 The architect classifies, the pilot judges**: each A‹n› carries a level tag; the verdict pass may overturn it. Rejected: the pilot classifying alone (it sees the A‹n› only after the architect posted it).
 - **L4 Compatibility is one sentence**, not a migration: depth acts in steps 1-3 and on a re-cut, so only re-cuts of in-flight runs read an old answer. Rejected: rewriting recorded answers.
 - **L5 Architect pin raised by the added sentence (≤ 60 tokens)**, reason in the commit. Rejected: trimming unrelated architect text to fit (out of scope).
-- **L6 QA environment**: pending the pilot's question (an A‹n› instead if it closes on a default).
 
 ## 6. Assumed decisions
 
@@ -74,6 +73,7 @@ Deletion test: each survives (no other place states its rule). No fold changes c
 - **A3 The recommendation** (itm_d9d64110bc16). Default: spec 6. Trades: schema, auth, money and a public API no longer force the deeper level, since Functionality covers them. Rejected: always Functionality; today's trigger list.
   Answer: default taken, on the deck's timer default, not a press (itm_d9d64110bc16).
 - **A4 Grilling depth: forks** (itm_e1267f27c468, closed on the deck's timer default, not a press). Default: *forks*, only decisions whose paths produce materially different deliverables are asked, no Gate 1 walk; this run plans under the old levels it replaces (spec 7). Trades: fewer of this run's decisions reach the user item by item. Rejected: *every* (slower to Gate 1 on a prose-only change).
+- **A5 QA environment: this machine, scratch repo** (itm_e14552d3bdec, closed on the deck's timer default, not a press). Default: QA loads `feat/grilling-levels`' plugin in a throwaway repository on this machine and starts two planning runs on one draft, one per level, comparing the questions each posts. Trades: a scratch draft, not a real feature, so question kinds are judged on a small sample. Rejected: static reads only (show the text landed, not that a pilot sorts by kind).
 
 ## 7. Out of scope
 
