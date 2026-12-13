@@ -75,7 +75,7 @@ Deletion test: deleting `fix-proof.mjs` puts every proof form back into integrat
 - **L11** (the user, itm_eef1b1fe71a5): CI reaches a slice tip by the implementer's `gh workflow run <workflow> --ref <slice>` where dispatch exists; integrate only reads (L4). Rejected: a slice-branch push trigger, which charges CI to every slice.
 - **L12** (the user, itm_4061f96f3cce): #244's Stop-hook successor loop is out of this run, its own ticket.
 - **L13** (the user, itm_905f07bbb082): QA runs scratch fixture repositories and the feature PR's CI run, plus the f798732 replay.
-- The run's ADR is `docs/adr/NNNN-gate-tooling.md` (ADR NNNN), amending ADR 0244 L3/L5; the landing numbers it.
+- The run's ADR is `docs/adr/0282-gate-tooling.md` (ADR 0282), amending ADR 0244 L3/L5; the landing numbers it.
 
 ## 6. Assumed decisions
 
@@ -100,7 +100,7 @@ Width 3; longest stem 4. Six slices: the ticket was sized at 4; the stem is seri
 
 | Slice | Spec | Files owned | After | Reviewers | File |
 | --- | --- | --- | --- | --- | --- |
-| S1 A vitest-style test proves a fix under the configured runner | 1, 2 | `scripts/fix-proof.mjs`, `scripts/test/fix-proof-runner.test.mjs` (new), `docs/OPERATING.md`, `docs/adr/NNNN-gate-tooling.md` (new), `scripts/gate.mjs` (ceiling line) | – | `pilot:typescript-reviewer`, `pilot:security-reviewer` | [S1](slices/S1.md) |
+| S1 A vitest-style test proves a fix under the configured runner | 1, 2 | `scripts/fix-proof.mjs`, `scripts/test/fix-proof-runner.test.mjs` (new), `docs/OPERATING.md`, `docs/adr/0282-gate-tooling.md` (new), `scripts/gate.mjs` (ceiling line) | – | `pilot:typescript-reviewer`, `pilot:security-reviewer` | [S1](slices/S1.md) |
 | S2 A fix that edits its failing test lands with a review naming it | 3 | `scripts/fix-proof.mjs`, `scripts/integrate.mjs`, `scripts/test/fix-proof-edited.test.mjs` (new), `scripts/gate.mjs` (ceiling line) | S1 (fix-proof.mjs) | `pilot:typescript-reviewer`, `pilot:security-reviewer` | [S2](slices/S2.md) |
 | S3 A ceiling red or a CI-only red takes its fix | 4, 9 | `scripts/fix-proof.mjs`, `scripts/integrate.mjs`, `scripts/test/fix-proof-suite-ci.test.mjs` (new), `scripts/gate.mjs` (ceiling line) | S2 (fix-proof.mjs, integrate.mjs) | `pilot:typescript-reviewer`, `pilot:security-reviewer` | [S3](slices/S3.md) |
 | S4 Refusals name what is accepted; a conflict names its files | 5, 7 | `scripts/fix-proof.mjs`, `scripts/integrate.mjs`, `scripts/test/integrate-fix.test.mjs`, `scripts/test/integrate-checks.test.mjs`, `agents/pilot-implementer.md`, `agents/pilot-co-pilot.md`, `skills/pilot-ci/SKILL.md`, `scripts/gate.mjs` (ceiling line) | S3 (fix-proof.mjs, integrate.mjs) | `pilot:typescript-reviewer`, `pilot:security-reviewer` | [S4](slices/S4.md) |

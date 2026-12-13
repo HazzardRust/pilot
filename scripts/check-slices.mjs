@@ -9,8 +9,9 @@
  * the place of `## Tests` (spec-first L1, L5); `checkSlice` says what it checks. Each blocker in the header's
  * `after:` field names what it shares, `S<n> (<file or seam>)` (design-docs-only L8).
  * The header, above the first `## ` section, states the implementer's model and why:
- * `Model: sonnet — <reason>` or `Model: opus — <reason>` (cheaper-crew L2); a slice whose
- * `Reviewers:` line names `pilot:security-reviewer` hits the security trigger and says opus (A2).
+ * `Model: sonnet — <reason>` or `Model: opus — <reason>` (cheaper-crew L2). The model is left
+ * to the slice's precision: the security trigger adds `pilot:security-reviewer`, not opus
+ * (leaner-runs spec 7, ADR 0281).
  *
  * Usage: node scripts/check-slices.mjs <path>...
  *   A directory means its *.md files; a SKILL.md means its ````markdown worked example(s).
@@ -35,7 +36,6 @@ const AFTER_FIELD = /·\s*after:\s*(.*?)\s*(?:·|$)/;
 const REASONED = /^S\d+\w*\s+\(.*\S.*\)$/;
 const NONE = new Set(['', '–', '-', '—']);
 const MODEL_LINE = /^Model: (?:sonnet|opus) — \S/;
-const SECURITY_REVIEWED = /^Reviewers:.*\bpilot:security-reviewer\b/;
 
 /** Per line, true when it sits inside a ``` fence (the fence lines themselves included). */
 function fenced(lines) {
@@ -179,8 +179,6 @@ export function checkSlice(text) {
   const model = headerLines.findIndex((t, i) => !inFence[i] && MODEL_LINE.test(t));
   if (model === -1) {
     problem(1, 'model-line', 'the header has no "Model: sonnet|opus — <reason>" line above the first ## section');
-  } else if (lines[model].startsWith('Model: sonnet') && headerLines.some((t, i) => !inFence[i] && SECURITY_REVIEWED.test(t))) {
-    problem(model + 1, 'model-security', 'Reviewers names pilot:security-reviewer, so the slice hits the security trigger and runs on opus (A2)');
   }
 
   if (lines.length > MAX_LINES) {
