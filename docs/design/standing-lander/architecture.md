@@ -83,16 +83,25 @@ Cited: itm_7f60d7fbc1fc (user, via the proposal's Yes) for L1-L6. The run's ADR 
 ## 6. Assumed decisions
 
 - **A1** Start when a landing is due, not at ticket start (question itm_36fda1047a7d). Default: start on due. Trade-off: none lost; a ticket-start lander idles out at 55 min, hours before its gate2, a ~31k-token cache write for nothing. Rejected: the user's "spawn at the start of a ticket".
+  Verdict: stands — assumed: When a landing is due, itm_36fda1047a7d open
 - **A2** A move is: a lander deck write that changes a landing (`Resolving`, `Land again`, `Needs attention:`, the report post, `deck_status finished`) or a deck landing event (`landed`, `NOT landed`) on a due gate2 of its repo. Waits, reads and `pilot lander` reads are not. Trade-off: a long local resolve with no deck write could hit 55 min mid-hunk; the 15-min conflict clock makes that rare. Rejected: any tool call (waits would keep it alive for ever).
+  Verdict: stands — fits the user's "55 mins after last move"; waits not counting keeps an idle lander from living on
 - **A3** Stale landing worktree: the lander removes only its own run's, through `pilot lander <gate2> prune` (`pilot worktrees prune --run <slug>`) (question itm_e9cfa72998b3). Trade-off: a stale foreign kept dir still stops a landing and goes up as needs attention. Rejected: removing any `-land-` dir.
+  Verdict: stands — assumed: Only its own, itm_e9cfa72998b3 open
 - **A4** The lander record is persisted (`deck.json`, pid + startedAt), so a daemon restart adopts it and starts no second. Rejected: in memory, as the explorer.
+  Verdict: stands
 - **A5** The claim is the live lander record, not a `Resolving` reply; `landerDue` loses `claimed`. Rejected: keeping `claimed` (a dead lander blocks its successor).
+  Verdict: stands — the stale claim is what would have stranded today's queued landings
 - **A6** The context guard branches on `PILOT_LANDER=1`: at the hard mark, post a `crew-handoff` naming the gate2 in hand, then end the turn. Rejected: `agent_type` detection (unproven for `-p --agent`).
+  Verdict: stands
 - **A7** The pre-gate2 routes (QA's `integrate --trial` conflict, a standalone `pilot sync` conflict) stay pilot-spawned lander subagents; `agents/pilot.md` keeps `pilot:pilot-lander` in its Agent list (question itm_03ddf29873ec). Trade-off: the pilot still remembers one rare spawn. Rejected: the deck starting a lander with no signed gate2.
+  Verdict: stands — assumed: Pilot keeps these two, itm_03ddf29873ec open
 - **A8** One lander per repository (question itm_3296e3772ebe). Trade-off: two repos due, two processes. Rejected: one per deck.
+  Verdict: stands — assumed: One per repository, itm_3296e3772ebe open
 - **A9** Crash cap 3 moveless exits, then needs attention. Rejected: unbounded restart.
 
 Red team (each slice's first behaviour walked against the base files):
+  Verdict: stands
 - red team: S2 half-built with the pilot's `lander due` still live would start two landers in one repo; L11 moves both removals into S2.
 - red team: S2's skeleton runs today's lander definition under L9; its `pilot worktrees prune` and `SendMessage` are refused until S3 and S6. S2's run behaviour checks `landed` and the report, and its Misses names the refused prune.
 - red team: the context guard's on-deck check needs a registered run (`context-size-guard.js:500-543`); with no pilot session (spec 7) the lander would get the off-deck text. S5 branches on `PILOT_LANDER` before that check.
