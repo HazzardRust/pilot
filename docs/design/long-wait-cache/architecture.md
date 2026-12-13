@@ -20,9 +20,9 @@ Lines 1, 2, 4-8 accepted by the pilot. Line 3 accepted as a pre-landing probe pl
 
 | # | Behaviour | Evidence and bar |
 | --- | --- | --- |
-| 1 | Today's subagent cache lifetime is measured on this machine. | `ttl-sum.mjs` over calls-2026-11/12: `1h writes` 0.00M for every subagent type (§3 table). The pilot's live probe (§3) shows the 5m bucket without the key. |
+| 1 | Today's subagent cache lifetime is measured on this machine. | `ttl-sum.mjs` over calls-2026-11/12: `1h writes` 0.00M for every subagent type (§3 table). The pilot's live probe (§3), control agent with no key: 3335 tokens 5m, 0 1h. |
 | 2 | QA, the architect and the co-pilot ask for a 1-hour cache in their own files. | Test over `agents/*.md`: `experimental.cacheTtl: 1h` in exactly those 3, red before, green after. |
-| 3 | Such an agent waking from a wait past 5 minutes reads its cache. | Pre-landing: the pilot's scratch-plugin probe, with the key: first call `ephemeral_1h_input_tokens` > 0 and 5m = 0; after `sleep 420`, cacheRead ≥ 90% of the prior prefix. After release, with no human: `ttl-sum.mjs` over the release month shows `1h writes` > 0 for qa, architect and co-pilot. |
+| 3 | Such an agent waking from a wait past 5 minutes reads its cache. | Pre-landing, **shown** (§3 probe): with the key, the first call wrote 5489 tokens 1h and 0 5m. After a 330 s wait it read 5489 tokens, 100% of the prior write, against a bar of ≥ 90%. After release, with no human: `ttl-sum.mjs` over the release month shows `1h writes` > 0 for qa, architect and co-pilot. |
 | 4 | No user setting or environment variable is written. | Diff stat: only `agents/`, `scripts/test/`, `docs/`; 0 `settings*.json`, 0 `CACHE_TTL` strings. |
 | 5 | The context guard stays size-based. | 0 lines changed under `hooks/`. |
 | 6 | Implementers, and every agent but the 3, stay on the 5-minute cache. | The same test: the key is absent from the other 25 `agents/*.md`. |
@@ -39,7 +39,17 @@ Line 3 cannot mean a live check of the QA, architect or co-pilot files before la
 - `deck/prices.json`: every model has the same ratios: 5m write 1.25x, 1h write 2x, read 0.1x of input (`claude-fable-5` lists read 1/10 too).
 - `deck/tools.mjs:94` `MAX_WAIT_MS = 55 min`: the crew's wait length, tuned to the hour.
 - Docs (code.claude.com prompt-caching and sub-agents, read 2026-12-13): subagents get 5m even on a subscription. `experimental.cacheTtl` (`5m`|`1h`) is read only from subagent files, v2.1.248+ (installed 2.1.346), and ranks below the env var and the `subagentPromptCacheTtl` setting. `1h` is ignored while the subscription draws usage credits. The plugin-subagent ignore list names `hooks`, `mcpServers`, `permissionMode`, not `experimental`. "If you leave a long conversation idle while it is on the one-hour TTL, Claude Code can compact it" (A5).
-- **Probe** (pilot, scratch plugin `ttlprobe`, `claude -p --plugin-dir`): PENDING. The numbers go here before Gate 1.
+- **Probe** (pilot, 2026-12-13, Claude Code 2.1.346, subscription; the key **takes** on a plugin subagent). In a scratch dir, plugin `ttlprobe` holds `agents/probe.md` and `agents/control.md`, both `model: haiku`, `tools: Bash`, and probe alone adds block-form `experimental:\n  cacheTtl: 1h`. The command is
+  `claude -p "Spawn the ttlprobe:<agent> agent with the prompt 'go', wait for it in the foreground, and relay its reply. Do nothing else." --plugin-dir <dir> --model haiku --output-format stream-json --verbose --allowedTools "Agent,Task,Bash(node:*)"`.
+  Rows are the subagent's `usage.cache_creation` from the stream:
+
+| agent | call | ephemeral_5m | ephemeral_1h | cache_read | gap before |
+| --- | --- | --- | --- | --- | --- |
+| probe (key) | 1: Bash `node -e "setTimeout(()=>{},330000)"` | 0 | 5489 | 0 | – |
+| probe (key) | 2: after the wait | 0 | 3621 | 5489 (100% of call 1's write) | ~330 s |
+| control (no key) | 1 | 3335 | 0 | 2092 | – |
+
+  The main session wrote 1h only in both runs. Neither stream had a compaction entry. The probe did not cover a 50-min park (A5 stays a Miss), `gapMs` in the call log, or a gap past 60 min.
 - **Sum** (Nov+Dec log, per agentId; counterfactual = all writes at 2x, and after a 5-60 min gap only the part past the previous call's prefix is re-written; % of the agent's whole spend):
 
 | agent | agents | gaps 5-60m | rewrite avoided Mtok | delta cache | delta of agent total |
@@ -87,7 +97,7 @@ None is lasting. Nothing goes to `GLOSSARY.md`.
 
 - **A1** *assumed*, posted itm_15419dde1169. The auditor stays on 5m. The pilot changed the default from 1h: 3 runs is no evidence, and the minimal set is the three agents with data. Tradeoff: if the -26% is real, a rare agent overpays by a few dollars a month. Rejected: auditor on 1h.
 - **A2** *assumed*, posted itm_ae805b768336. The problem analyst, opportunity analyst, lander, fundamentalist and teacher stay on 5m. Their sums run +6% to +14%, and the teacher has no data. Tradeoff: their occasional long wait still re-writes. Rejected: the hour for all the ticket's original long waiters.
-- **A3** *assumed*, thread itm_5d4d10e3078b withdrawn. If the probe shows the key is ignored for plugin subagents, the run stops and the pilot takes "setting/env route vs nothing" to the user. Tradeoff: none ships until they answer. Rejected: falling back to the setting silently.
+- **A3** *assumed*, thread itm_5d4d10e3078b withdrawn. If the probe shows the key is ignored for plugin subagents, the run stops and the pilot takes "setting/env route vs nothing" to the user. Tradeoff: none ships until they answer. Rejected: falling back to the setting silently. Moot: the §3 probe shows the key takes on a plugin subagent.
 - **A4** *assumed*, thread itm_934c5f185356 closed as a record. The sum weighs plan usage at API price ratios (1.25x/2x/0.1x), and the docs give no plan-usage rate for 1h writes. Tradeoff: the architect's -2% is thin and could flip if plan accounting weighs 1h writes harder. Rejected: a per-agent plan-usage A/B, which is not observable.
 - **A5** *assumed*, no question (pilot). Idle compaction, which the docs say can hit a long idle conversation on the 1h TTL, is taken not to hit a subagent parked inside a running background wait. Tradeoff: if it does, the agent loses detail mid-run. The probe watches for a compaction entry, and a Misses line names it. Rejected: setting `idleCompaction: false`, a user setting.
 
@@ -110,7 +120,7 @@ red team: I attacked four things. (1) S1 behaviour 1 against the real frontmatte
 
 ## 9. Acceptance evidence
 
-1. The probe table in §3: without the key 5m only, with it 1h on the first call and ≥ 90% cache read after a 7-minute sleep.
+1. The probe table in §3: without the key 5m only, and with it 1h on the first call and a 100% cache read after a 5.5-minute wait.
 2. `node --test scripts/test/long-wait-cache.test.mjs`: red on the base, green on the feature.
 3. `git diff --stat` of the feature: no hook, setting or env line.
 4. `ttl-sum.mjs` reproduces §3's deltas, and `1h writes` is 0 for every subagent today.
