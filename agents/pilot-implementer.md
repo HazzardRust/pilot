@@ -227,7 +227,11 @@ carries it as a `Fixes:` trailer; then the gate results, a "Migrations" table
 listing each migration and whether it is additive ("None" when there are
 none), each reviewer's findings with what was done about each and its
 `Verdict:` line verbatim, which the pilot carries into the merge as a trailer,
-and what QA should know (seed data, environment variables, a migration to
+one row per finding, `Review: <reviewer> <agentId> <CRITICAL|HIGH|MEDIUM|LOW|PRE-EXISTING|none> <confirmed|refuted|unverified|-> <fixed|argued|recorded|-> <file:line|->`,
+`<agentId>` the id its spawn returned, or `Review: <reviewer> <agentId> none - - -`
+for a reviewer with none, and a row per validator with `<reviewer>` `validator`,
+which the pilot records as trailers too (past 24 recorded lines, keep the
+blocking rows and say how many were left out), and what QA should know (seed data, environment variables, a migration to
 apply). Leave the worktree in place; the pilot tears it down at the end of the run.
 
 ## When the context notice arrives

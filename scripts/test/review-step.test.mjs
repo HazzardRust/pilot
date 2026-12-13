@@ -40,6 +40,19 @@ test('every slice spawns the bug finder (S4, spec 12)', () => {
   assert.ok(types.includes('`pilot:bug-finder`'), 'the child types allow `pilot:bug-finder`');
 });
 
+test('the implementer writes rows (S6, spec 15)', () => {
+  // lint: the report section names the `Review:` row grammar and the `none` row
+  const text = read('agents/pilot-implementer.md');
+  const start = text.indexOf('\n## Report\n');
+  assert.ok(start >= 0, 'the report section exists');
+  const report = text.slice(start, text.indexOf('\n## ', start + 1));
+  assert.ok(
+    report.includes('`Review: <reviewer> <agentId> <CRITICAL|HIGH|MEDIUM|LOW|PRE-EXISTING|none> <confirmed|refuted|unverified|-> <fixed|argued|recorded|-> <file:line|->`'),
+    'names the Review: row grammar',
+  );
+  assert.match(report, /`Review: <reviewer> <agentId> none - - -`/, 'names the none row');
+});
+
 test('the validator is no new agent type', () => {
   // lint: no validator agent is named among the child types
   assert.doesNotMatch(reviewParagraph(), /pilot:[\w-]*validat/);
