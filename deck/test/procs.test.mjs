@@ -437,9 +437,10 @@ test('pilot ps prints the lander argv after its line', async (t) => {
   assert.equal(line, `50 lander owner 10 age 1:02 - live argv: ${landerArgs('C:/work/app', home).join(' ')}`);
 });
 
-test('a lander whose deck is gone is named an orphan', (t) => {
+test('a lander whose deck is gone is listed live, never an orphan', (t) => {
+  // A restarted deck adopts the lander (spec 10), so its ppid is the old deck: S4's backstop ends a hung one, not gc.
   const rows = pilotProcesses([proc(50, 77, landerCommand(aLanderHome(t)), 'claude.exe')], { userDeckPid: 10, exists: all });
-  assert.deepEqual(rows.map((row) => [row.kind, row.owner, row.orphan]), [['lander', 77, 'deck 77 gone']]);
+  assert.deepEqual(rows.map((row) => [row.kind, row.owner, row.orphan]), [['lander', 77, null]]);
 });
 
 test('a claude session that is not the lander is not listed', () => {

@@ -198,6 +198,8 @@ export const isClaude = (p) => /^claude(\.exe)?$/i.test(p.name);
  * ancestor chain reaches a live root with no `claude` in it.
  * A keep-awake holder's owner is the deck it watches; it is an orphan when that deck is gone or is
  * itself an orphan, so the user's deck's holder never is.
+ * A lander is a `claude` started with `--agent pilot:pilot-lander`: its owner is its parent (the deck), and it is
+ * never an orphan, since a restarted deck adopts it (spec 10) and S4's backstop ends a hung one, never `pilot gc`.
  */
 export function pilotProcesses(table, { userDeckPid, exists = fs.existsSync, holderFor: build = holderFor }) {
   const byPid = new Map(table.map((p) => [p.pid, p]));
@@ -260,7 +262,7 @@ export function pilotProcesses(table, { userDeckPid, exists = fs.existsSync, hol
     const argv = isClaude(p) ? words(p.command).slice(1) : [];
     const agent = argv.indexOf('--agent');
     if (agent === -1 || argv[agent + 1] !== LANDER_AGENT) continue;
-    owned.push({ ...p, kind: 'lander', owner: p.ppid, worktree: null, orphan: byPid.has(p.ppid) ? null : `deck ${p.ppid} gone`, argv });
+    owned.push({ ...p, kind: 'lander', owner: p.ppid, worktree: null, orphan: null, argv });
   }
   return owned;
 }
