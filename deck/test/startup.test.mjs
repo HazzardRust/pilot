@@ -261,6 +261,17 @@ test('a joined session is not joined twice', async (t) => {
   assert.equal(listRuns().length, 1, 'a success is remembered: the second call registers nothing');
 });
 
+test('a session the deck summoned (PILOT_DECK_NO_RUN) reaches the deck and registers no run (steps-thread-explorer S5)', async (t) => {
+  pointAt(t, new URL(await deckOnAPort(t)).port);
+  const before = process.env.PILOT_DECK_NO_RUN;
+  process.env.PILOT_DECK_NO_RUN = '1';
+  t.after(() => (before === undefined ? delete process.env.PILOT_DECK_NO_RUN : (process.env.PILOT_DECK_NO_RUN = before)));
+  const client = await freshClient();
+
+  assert.equal(await client.ensureOnTheDeck(), true, 'the deck is up for its deck_reply');
+  assert.equal(listRuns().length, 0, 'no run row: the summoned explorer is not the pilot');
+});
+
 test('startup gives up after JOIN_ATTEMPTS', async (t) => {
   const { JOIN_ATTEMPTS } = await freshClient();
   // A deck that is healthy, so nothing is spawned, and refuses and counts every register.
