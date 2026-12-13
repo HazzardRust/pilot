@@ -32,19 +32,19 @@
     },
     {
       "slice": "S4",
-      "state": "pushed 8d4b583",
+      "state": "integrated",
       "branch": "slice/leaner-runs-s4",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-leaner-runs-s4"
     },
     {
       "slice": "S5",
-      "state": "failed gate: merged red: 6279 pass, 2 fail; failing: the architect's own share stays at or under its pin, pins hold (11019.75 over 10987.25)",
+      "state": "pushed 0b4b6bd",
       "branch": "slice/leaner-runs-s5",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-leaner-runs-s5"
     },
     {
       "slice": "S6",
-      "state": "implementing",
+      "state": "pushed c9f4b6d",
       "after": [
         "S4"
       ],
@@ -52,8 +52,8 @@
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-leaner-runs-s6"
     }
   ],
-  "next": "S5 fixing architect prompt pin (resumed implementer); integrate S4 now; then S1; S6 awaiting feat tip; S2 implementing",
-  "updatedAt": "2026-12-13T05:08:52.970Z",
+  "next": "integrating S1; then S5 (0b4b6bd), S6 (c9f4b6d); S2 implementing; S3 after S2+S6",
+  "updatedAt": "2026-12-13T05:11:42.729Z",
   "friction": [
     {
       "agent": "pilot",
@@ -141,6 +141,18 @@
       "what": "architect prompt was already at its measure-prompt pin with zero headroom; S6 had to raise scripts/test/measure-prompt.test.mjs, and S3 will hit the same line",
       "evidence": "S6 report friction",
       "size": 1
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "slice-scoped test selection does not pick up the prompt-pin tests (measure-prompt, recut-prose) when a skill an agent loads changes; S5 passed its slice gate and went red at integrate",
+      "evidence": "S5 integrate log 20261213T044731387Z-slice-leaner-runs-s5.log: 2 fail, architect share 11019.75 over 10987.25",
+      "size": 2
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "plan did not price the architect prompt pin: zero headroom, and S3, S5, S6 all grow the architect's share, so each re-measures and raises one line",
+      "evidence": "S6 report: first measure -174.75; pin 10987.25 -> 11155.75",
+      "size": 2
     }
   ],
   "trailers": {
@@ -169,14 +181,27 @@
       ]
     },
     "S5": {
-      "at": "1d393f62",
+      "at": "0b4b6bd",
       "lines": [
         "Reviewed-by: pilot:typescript-reviewer: APPROVE",
         "Reviewed-by: pilot:security-reviewer: APPROVE",
         "Evidence: B1 test: `a security-reviewed sonnet slice passes`: checkSlice on `Model: sonnet` with pilot:security-reviewer was red on base a8cb3c6 (actual [{line 5, rule 'model-security'}], expected []) and is green after. The opus variant also gives [].",
         "Evidence: B2 test: `the model line is still required`: no Model line plus pilot:security-reviewer gives [{line 1, rule 'model-line'}], green before and after. It pins behaviour that did not change.",
-        "Evidence: B3 read: SKILL.md Model row: \"The security trigger above is a reviewer reason, not a model reason: it adds `pilot:security-reviewer`, and a precise auth slice still runs on Sonnet.\" Example: \"Model: opus — the Files owned leave the `drafts` RLS policy design open, a choice the slice does not settle.\"",
-        "Evidence: B4 run: `node scripts/check-slices.mjs skills/vertical-slicing/SKILL.md` printed \"1 slice file(s) checked\" and exited 0. The feature's own slices/ also pass: 6 checked, exit 0."
+        "Evidence: B3 read: SKILL.md Model row: \"The security trigger adds a reviewer, not Opus.\"; example: \"Model: opus — the RLS policy design is a choice left open.\"",
+        "Evidence: B4 run: `node scripts/check-slices.mjs skills/vertical-slicing/SKILL.md` printed \"1 slice file(s) checked\", exit 0.",
+        "Fixes: the architect's own share stays at or under its pin: scripts/test/measure-prompt.test.mjs",
+        "Fixes: pins hold: scripts/test/recut-prose.test.mjs"
+      ]
+    },
+    "S6": {
+      "at": "c9f4b6df",
+      "lines": [
+        "Reviewed-by: pilot:security-reviewer: approve",
+        "Evidence: B1 read: \"A spec number or mechanism that rests on a live system cites beside it the read-only probe that showed it: the command or query, filters included, credentials redacted.\"",
+        "Evidence: B2 read: \"A fact you could not confirm is listed in §3 as **unconfirmed**, each with the slice behaviour that owns confirming it.\"",
+        "Evidence: B3 read: \"Interface text names a column or field only after a schema, migration or file-format read that §3 cites.\"",
+        "Evidence: B4 run: grep -c \"Design the mechanism, not the symptom.\" prints agents/pilot-architect.md:1 and agents/pilot-opportunity-analyst.md:1.",
+        "Evidence: B5 run: node --test scripts/test/architect-deeper.test.mjs scripts/test/three-lanes-architect-wording.test.mjs: 3 pass, 0 fail, exit 0."
       ]
     }
   },
@@ -203,7 +228,8 @@
     {
       "agent": "pilot-implementer",
       "slice": "S6",
-      "start": "2026-12-13T04:51:50.000Z"
+      "start": "2026-12-13T05:13:00.000Z",
+      "end": "2026-12-13T05:20:00.000Z"
     },
     {
       "agent": "pilot-implementer",
@@ -213,7 +239,8 @@
     {
       "agent": "pilot-implementer",
       "slice": "S5",
-      "start": "2026-12-13T05:11:00.000Z"
+      "start": "2026-12-13T05:11:00.000Z",
+      "end": "2026-12-13T05:16:00.000Z"
     }
   ],
   "tests": [
@@ -288,6 +315,15 @@
       "exit": 1,
       "minutes": 20.8,
       "at": "2026-12-13T05:08:19.157Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/leaner-runs-s6",
+      "sha": "c9f4b6dfa9d396910e1182dac17d89201667de24",
+      "scope": "selected 65 of 794 test files since 2ac02cc",
+      "exit": 0,
+      "minutes": 1.37,
+      "at": "2026-12-13T05:11:11.980Z"
     }
   ]
 }
