@@ -30,7 +30,7 @@
     },
     {
       "slice": "S4",
-      "state": "pushed 190d890",
+      "state": "integrated",
       "after": [
         "S2"
       ],
@@ -44,16 +44,18 @@
         "S2"
       ],
       "branch": "slice/standing-lander-s5",
-      "worktree": "C:/Users/jrylk/Projects/pilot-standing-lander-s5"
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-standing-lander-s5"
     },
     {
       "slice": "S6",
-      "state": "planned",
+      "state": "implementing",
       "after": [
         "S2",
         "S3",
         "S4"
-      ]
+      ],
+      "branch": "slice/standing-lander-s6",
+      "worktree": "C:/Users/jrylk/Projects/pilot-standing-lander-s6"
     },
     {
       "slice": "S7",
@@ -82,8 +84,8 @@
       "fixed": "5281776e3cbb7ce8d23b81b200dec34df6130e43"
     }
   ],
-  "next": "S4 integrating; then S5 at ee90f91; then S6",
-  "updatedAt": "2026-12-13T20:16:59.637Z",
+  "next": "S5 integrating (ee90f91); S6 implementing; then the full checks wait, fundamentalist + QA",
+  "updatedAt": "2026-12-13T20:27:13.530Z",
   "friction": [
     {
       "agent": "pilot-architect",
@@ -421,6 +423,11 @@
       "slice": "S5",
       "start": "2026-12-14T01:35:00.000Z",
       "end": "2026-12-14T01:50:00.000Z"
+    },
+    {
+      "agent": "pilot-implementer a77067c8559852394",
+      "slice": "S6",
+      "start": "2026-12-14T02:05:00.000Z"
     }
   ],
   "tests": [
@@ -621,6 +628,15 @@
       "exit": 0,
       "minutes": 3.16,
       "at": "2026-12-13T20:16:33.794Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/standing-lander",
+      "sha": "33c138712e4c308989a22018f771ba2bdebad7ae",
+      "scope": "full suite: selection is 43937 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 13.48,
+      "at": "2026-12-13T20:26:17.963Z"
     }
   ]
 }
