@@ -113,6 +113,14 @@ test('the trust limits hold for every caller', (t) => {
   startHeadless(keyed.spec, keyed.deps);
   assert.deepEqual(keyed.calls[0].options.env, { PATH: 'C:\\bin', PILOT_DECK_NO_RUN: '1', PILOT_LANDER: '1' });
 
+  // The lander's marker comes from its spec alone: one the daemon inherited reaches no started child (S5).
+  const inherited = aStart(t, { env: { PATH: 'C:\\bin', pilot_lander: '1', PILOT_LANDER: '1' } });
+  startHeadless(inherited.spec, inherited.deps);
+  assert.deepEqual(inherited.calls[0].options.env, { PATH: 'C:\\bin', PILOT_DECK_NO_RUN: '1' });
+  const lander = aStart(t, { env: { PATH: 'C:\\bin', PILOT_LANDER: '1' }, extraEnv: { PILOT_LANDER: '1' } });
+  startHeadless(lander.spec, lander.deps);
+  assert.equal(lander.calls[0].options.env.PILOT_LANDER, '1');
+
   // A spec no caller may start: a flag smuggled in as a tool, no allowed tools, a path for a settings file, a bypass.
   for (const over of [
     { allowedTools: ['--dangerously-skip-permissions'] },
