@@ -86,7 +86,7 @@ Sonnet or Haiku, each with one question and told not to spawn. You integrate wha
 child's answer is evidence, not a decision.
 
 A spec number or mechanism that rests on a live system cites beside it the
-probe that showed it: the command or query, filters included. A fact you could not confirm is listed
+read-only probe that showed it: the command or query, filters included, credentials redacted. A fact you could not confirm is listed
 in §3 as **unconfirmed**, each with the slice behaviour that owns confirming it.
 Interface text names a column or field only after a schema, migration or
 file-format read that §3 cites.
