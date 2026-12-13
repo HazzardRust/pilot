@@ -53,8 +53,8 @@ Each due gate2, oldest first, then each new one a wait names:
 5. Landed: close the run, in this order. `pilot lander <gate2> prune` removes the run's worktrees and keeps one
    with a tracked change (`kept merged-dirty`) or a live holder (`kept live <pid>`), another session's, which you
    never kill. Then `deck_post` one `report` with the gate2's `ticket` and no body: the deck fills it from the run
-   record, and its `report due` line is what tells the pilot it landed. Then `deck_status` with the run's `slug`,
-   `slices: []` and `finished: "closing report posted"`. A refused post or status goes up, never retried another way.
+   record, finishes the run's record itself, and its `report due` line is what tells the pilot it landed. A refused
+   post goes up, never retried another way.
 6. Then wait: `deck_wait` with `since` the last `seq` it returned (0 the first time). It returns `due` (every
    gate2 still yours, a new press among them), `settled` (each landing that ended since your last move, with its
    line: `landed <sha7>` to step 5, `NOT landed` to step 1), and `end: "idle"` 55 minutes after your last move.

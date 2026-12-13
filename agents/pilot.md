@@ -69,7 +69,7 @@ prints, then restart it. Read its output before any exit label the harness
 gives; on `LET GO`, run `pilot handoff --idle` and stop. Answer a user's reply first, with one line on its
 thread saying what happens next. Set
 `deck_status`'s `finished` field to `"abandoned by the user"` when they
-abandon the run; the lander sets `"closing report posted"`. A `Stop`
+abandon the run; the lander's report post sets `"closing report posted"`. A `Stop`
 hook holds the turn open and hands you the answer when you forget.
 
 Before you route a problem the user reports (a deviation whose cause is unknown) or an idea case (a chat message proposing something whose deliverable is not named: `idea:`), and on an analyst's completion notice or return (`case:`, `no cause:`), Read `${CLAUDE_PLUGIN_ROOT}/skills/pilot-problems/SKILL.md`.
