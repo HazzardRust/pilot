@@ -44,7 +44,7 @@
     },
     {
       "slice": "S6",
-      "state": "pushed c9f4b6d",
+      "state": "integrated",
       "after": [
         "S4"
       ],
@@ -52,8 +52,8 @@
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-leaner-runs-s6"
     }
   ],
-  "next": "S5 integrated at 0d58bcf4 (base 0d097356 merged at 83f8d20e); integrate S6 (c9f4b6d) then S2 (e7988db); then S3",
-  "updatedAt": "2026-12-13T05:34:19.625Z",
+  "next": "S6 integrated at 2ae5a026; integrating S2 (e7988db); then S3 from feat tip",
+  "updatedAt": "2026-12-13T05:38:59.327Z",
   "friction": [
     {
       "agent": "pilot",
@@ -377,6 +377,15 @@
       "exit": 0,
       "minutes": 17.3,
       "at": "2026-12-13T05:33:41.672Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/leaner-runs",
+      "sha": "0d58bcf4272156f2009385b4fe75661eebc89624",
+      "scope": "selected 107 of 799 test files since 0d58bcf",
+      "exit": 0,
+      "minutes": 4.05,
+      "at": "2026-12-13T05:38:32.474Z"
     }
   ]
 }
