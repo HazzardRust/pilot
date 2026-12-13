@@ -18,6 +18,7 @@ import { fileURLToPath } from 'node:url';
 import { isWindows, killTree } from '../hooks/lib/platform.js';
 import { closeLanded } from './closing-report.mjs';
 import { KIND_GATE2, KIND_TICKET, isOpen, stateOf } from './items.mjs';
+import { ensureLander } from './lander.mjs';
 import { holdLanding, landChildOf, landDir, pidAlive } from './land-child.mjs';
 import { processTable } from './procs.mjs';
 import { driftLine, neverGranted, planDrift } from './recut.mjs';
@@ -243,6 +244,8 @@ function writerFor(gate, deps, opened = () => '') {
     if (said.ok) void driftAfterLanding(gate.id, deps).then((ids) => ids.length > 0 && logged(() => announce('landing-drift')));
     // The settle frees the repository: the oldest press queued there starts (spec 7).
     logged(() => startQueued(deps));
+    // A refusal is the lander's to retry or resolve: the deck starts one if none is live (standing-lander spec 1).
+    if (!said.ok) ensureLander(gate.repo);
   };
 }
 

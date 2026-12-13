@@ -244,8 +244,8 @@ test('PILOT_DECK_NO_LAND writes "landing is turned off on this deck" and spawns 
 
   assert.equal(await press(base, '/reply', { id: gate.id, choice: SIGN_OFF }), 303);
   assert.equal(fake.calls.length, 0);
-  // The press line names the lander the press made due (lander S8, spec 5).
-  assert.deepEqual(deckLines(gate.id), [`lander due: spawn pilot-lander ${gate.id}`, 'landing is turned off on this deck']);
+  // No press line names a lander: the deck starts it (standing-lander L11).
+  assert.deepEqual(deckLines(gate.id), ['landing is turned off on this deck']);
 });
 
 test('a child that cannot start, a spawn that throws, and a killed land each settle refused once', (t) => {
