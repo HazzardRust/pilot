@@ -97,7 +97,12 @@ diff and the files it names; for these items run nothing and install nothing.
 
 Give one row per item, never per file, in the review contract's `## Report` table, its
 `Finding` opening with the item's name (`Hook commands: clean`); a clean item's
-Severity is `–`, not LOW.
+Severity is `–`, not LOW, and its `Evidence` names the files read.
+
+Under the review contract, the patterns, the OWASP items and this checklist are
+this agent's rules, not general hardening: an exploitable path from untrusted
+input (injection, SSRF, a missing access check, a leaked secret) is a finding
+though it depends on that input.
 
 ## Key Principles
 
