@@ -61,14 +61,23 @@ const projectKey = (repo) => path.resolve(repo).replace(/[^A-Za-z0-9]/g, '-').to
  * `repo` itself for a main checkout or anything unreadable.
  */
 const mainCheckout = (repo) => {
+  // Both files are the repository's to plant: only small regular files are read (a FIFO hangs a read).
+  const small = (file) => {
+    const stat = statOf(file);
+    return stat?.isFile() === true && stat.size <= 4096;
+  };
   const dotGit = path.join(repo, '.git');
-  if (!statOf(dotGit)?.isFile()) return repo;
+  if (!small(dotGit)) return repo;
   try {
     const gitdir = /^gitdir: (.+)$/m.exec(fs.readFileSync(dotGit, 'utf8'));
     if (!gitdir) return repo;
     const admin = path.resolve(repo, gitdir[1].trim());
-    const common = path.resolve(admin, fs.readFileSync(path.join(admin, 'commondir'), 'utf8').trim());
-    return path.basename(common) === '.git' ? path.dirname(common) : repo;
+    const commondir = path.join(admin, 'commondir');
+    if (!small(commondir)) return repo;
+    const common = path.resolve(admin, fs.readFileSync(commondir, 'utf8').trim());
+    // Git's own layout only, `<common>/worktrees/<name>`, so a planted pair cannot name any `.git` it likes.
+    const genuine = path.basename(common) === '.git' && path.basename(path.dirname(admin)) === 'worktrees' && realOf(path.dirname(path.dirname(admin))) === realOf(common);
+    return genuine ? path.dirname(common) : repo;
   } catch {
     return repo;
   }

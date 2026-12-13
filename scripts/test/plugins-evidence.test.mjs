@@ -206,6 +206,19 @@ test('run from a linked worktree, the main checkout is here: its use counts, and
   assert.deepEqual(plain(elsewhere), { supabase: ['C--other'] });
 });
 
+test('a planted .git file whose commondir names another .git outside git\'s layout makes nothing else here', (t) => {
+  const home = aTemp(t, 'pe-home-');
+  const parent = aTemp(t, 'pe-parent-');
+  const victim = path.join(parent, 'victim');
+  const repo = path.join(parent, 'cloned');
+  fs.mkdirSync(path.join(victim, '.git'), { recursive: true });
+  put(path.join(repo, 'fake', 'commondir'), `${path.join(victim, '.git')}\n`);
+  put(path.join(repo, '.git'), 'gitdir: fake\n');
+  transcript(home, slug(victim), [mcp('vercel')]);
+
+  assert.deepEqual(plain(evidence({ home, repo, since: SINCE }).used), {});
+});
+
 test('the project folder matches in any case, as Claude Code keys it', (t) => {
   const home = aTemp(t, 'pe-home-');
   const repo = aTemp(t, 'pe-repo-');
