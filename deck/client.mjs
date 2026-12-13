@@ -461,6 +461,8 @@ export function ensureOnTheDeck({ startTimeoutMs } = {}) {
       if (await (mayStart ? ensureDaemon({ startTimeoutMs }) : isDeckUp())) {
         // A session the deck summoned (the steps thread's explorer) talks to the deck but is no run on it (S5).
         if (!process.env.PILOT_DECK_NO_RUN) await registerSession();
+        // The standing lander is no run either, but its posts name its repository: the cwd the deck started it in (standing-lander L8).
+        else if (process.env.PILOT_LANDER === '1') repo = process.cwd();
         return true;
       }
       if (!mayStart) console.error(`[deck] this session is not on the deck: no deck answered ${deckUrl()}`);
