@@ -26,16 +26,29 @@ import { sessionEnv } from './session.mjs';
  * The credential and routing variables a started child never inherits: in `-p` an inherited API key is used
  * silently, so these would bill the API instead of the subscription. `CLAUDE_CODE_OAUTH_TOKEN` is kept.
  */
-const DROPPED = new Set([
-  'ANTHROPIC_API_KEY',
-  'ANTHROPIC_AUTH_TOKEN',
-  'CLAUDE_CODE_USE_BEDROCK',
-  'CLAUDE_CODE_USE_VERTEX',
-  'CLAUDE_CODE_USE_FOUNDRY',
-]);
+const DROPPED = new Set(['ANTHROPIC_API_KEY', 'ANTHROPIC_AUTH_TOKEN']);
+const isKey = (name) => DROPPED.has(name.toUpperCase()) || name.toUpperCase().startsWith('CLAUDE_CODE_USE_');
 
 /** `env` less the dropped names, matched without regard to case. */
-const withoutKeys = (env) => Object.fromEntries(Object.entries(env ?? {}).filter(([name]) => !DROPPED.has(name.toUpperCase())));
+const withoutKeys = (env) => Object.fromEntries(Object.entries(env ?? {}).filter(([name]) => !isKey(name)));
+
+/**
+ * A caller's extra variables: only its own `PILOT_*` markers (the lander's `PILOT_LANDER`), never a `PILOT_DECK_*`
+ * the deck sets, a `PATH`, `NODE_OPTIONS` or a key variable.
+ */
+const extraOf = (env) => Object.fromEntries(Object.entries(env ?? {}).filter(([name]) => /^PILOT_/.test(name) && !/^PILOT_DECK_/.test(name)));
+
+/** Why `spec` cannot be started, or null: an argv word that reads as a flag, a settings file that is no file name, a bypass. */
+function specRefusal({ agent, tools, allowedTools, settings, settingsFile }) {
+  const words = [agent, tools, ...(Array.isArray(allowedTools) ? allowedTools : [])];
+  if (!Array.isArray(allowedTools) || allowedTools.length === 0) return 'no allowed tools';
+  if (words.some((word) => typeof word !== 'string' || word === '' || word.startsWith('-'))) return 'an argv word is empty or reads as a flag';
+  if (typeof settingsFile !== 'string' || !/^[\w-]+\.json$/.test(settingsFile)) return 'the settings file is not a plain .json file name';
+  if (settings?.permissions?.defaultMode !== undefined || /bypassPermissions|skipDangerousModePermissionPrompt/.test(JSON.stringify(settings ?? {}))) {
+    return 'the settings set a permission mode';
+  }
+  return null;
+}
 
 /** The environment a started child gets: `sessionEnv(env)` less the key variables, plus `PILOT_DECK_NO_RUN`. */
 export function headlessEnv(env) {
@@ -69,8 +82,11 @@ function writeSettings(file, settings) {
  * The child's argv, after writing its settings: `spec.settingsFile` is a file name under `<home>/.claude/pilot/`.
  * Exported for a caller that pins its own argv; `startHeadless` is the one that spawns.
  */
-export function headlessArgs({ agent, tools, allowedTools, settings, settingsFile, restricted = false }, home = os.homedir()) {
-  const file = path.join(home, '.claude', 'pilot', path.basename(settingsFile));
+export function headlessArgs(spec, home = os.homedir()) {
+  const refusal = specRefusal(spec);
+  if (refusal) throw new Error(`cannot start ${spec?.agent}: ${refusal}`);
+  const { agent, tools, allowedTools, settings, settingsFile, restricted = false } = spec;
+  const file = path.join(home, '.claude', 'pilot', settingsFile);
   writeSettings(file, settings);
   return [
     '-p', ...(restricted ? ['--restricted'] : []), '--agent', agent, '--settings', file, '--tools', tools,
@@ -88,6 +104,8 @@ export function startHeadless(spec, deps = {}) {
   if (env.PILOT_DECK_NO_START) return { started: false, why: 'starting an agent is turned off on this deck' };
   const claude = deps.claude ?? claudeBin(env, hostPlatform());
   if (!claude || !path.isAbsolute(claude)) return { started: false, why: 'claude was not found on the PATH' };
+  const refusal = specRefusal(spec);
+  if (refusal) return { started: false, why: refusal };
   const { spawn = spawnChild, home = os.homedir() } = deps;
   const args = headlessArgs(spec, home);
 
@@ -97,7 +115,7 @@ export function startHeadless(spec, deps = {}) {
     windowsHide: true,
     stdio: ['pipe', 'ignore', 'ignore'],
     // The daemon's stripped env (no relative PATH entry), never Start's unstripped one: `cwd` is a repository.
-    env: { ...headlessEnv(env), ...withoutKeys(spec.extraEnv), PILOT_DECK_NO_RUN: '1' },
+    env: { ...headlessEnv(env), ...extraOf(spec.extraEnv), PILOT_DECK_NO_RUN: '1' },
   });
   child.stdin?.on('error', (err) => console.error(`[deck] ${spec.agent} did not take its brief:`, err.message));
   child.stdin?.end(spec.brief);

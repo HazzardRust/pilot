@@ -125,6 +125,8 @@ function summonAgain(itemId, deps) {
  * waiting, and with no absolute `claude`. A refused reply stays unhanded, for the fallback.
  */
 export function summonExplorer(itemId, deps = {}) {
+  // First, as before the fold, so a turned-off deck says so whatever the thread holds; `startHeadless` refuses too.
+  if ((deps.env ?? process.env).PILOT_DECK_NO_START) return { started: false, why: 'starting an explorer is turned off on this deck' };
   if (live.has(itemId)) return { started: false, why: 'an explorer is already answering this thread' };
   if (live.size >= MAX_LIVE_EXPLORERS) return { started: false, why: `two explorers are already running on this deck` };
   const item = readDeck().items.find((candidate) => candidate?.id === itemId);

@@ -83,6 +83,12 @@ test('one seam starts both agents', async (t) => {
   assert.equal(args.some((word) => word.includes('itm_abc') || word.includes('push --force')), false, 'never in argv');
   assert.equal(args.includes('bypassPermissions') || args.includes('--bare'), false);
 
+  // An unchanged settings file is not rewritten, so a start never renames over the file a live child reads.
+  const marked = new Date('2020-01-01T00:00:00Z');
+  fs.utimesSync(settingsFile, marked, marked);
+  startHeadless(spec, deps);
+  assert.equal(fs.statSync(settingsFile).mtimeMs, marked.getTime(), 'the same settings leave the file alone');
+
   // The explorer's start: no `--restricted`, one allowed tool, the same fixed shape.
   const explorer = aStart(t, { restricted: undefined, agent: 'pilot:pilot-explorer', tools: 'Read,Grep,Glob', allowedTools: ['mcp__plugin_pilot_deck__deck_reply'], settingsFile: 'explorer-settings.json' });
   startHeadless(explorer.spec, explorer.deps);
@@ -96,12 +102,31 @@ test('the trust limits hold for every caller', (t) => {
   assert.deepEqual(headlessEnv({
     PATH: 'C:\\bin', ANTHROPIC_API_KEY: 'sk-ant-x', anthropic_auth_token: 'y', CLAUDE_CODE_USE_BEDROCK: '1',
     CLAUDE_CODE_USE_VERTEX: '1', CLAUDE_CODE_USE_FOUNDRY: '1', CLAUDE_CODE_OAUTH_TOKEN: 'keep', CLAUDECODE: '1',
+    CLAUDE_CODE_USE_MANTLE: '1',
   }), { PATH: 'C:\\bin', CLAUDE_CODE_OAUTH_TOKEN: 'keep', PILOT_DECK_NO_RUN: '1' });
 
-  // A caller's extra variables are added, but never a key variable back.
-  const keyed = aStart(t, { env: { PATH: 'C:\\bin', ANTHROPIC_API_KEY: 'sk-ant-x' }, extraEnv: { PILOT_LANDER: '1', ANTHROPIC_API_KEY: 'sk-ant-y' } });
+  // A caller's extra variables are its own `PILOT_*` markers only: never a key, a PATH, NODE_OPTIONS or a deck variable.
+  const keyed = aStart(t, {
+    env: { PATH: 'C:\\bin', ANTHROPIC_API_KEY: 'sk-ant-x' },
+    extraEnv: { PILOT_LANDER: '1', ANTHROPIC_API_KEY: 'sk-ant-y', PATH: '.', NODE_OPTIONS: '--require x', PILOT_DECK_NO_RUN: '0', PILOT_DECK_PORT: '1' },
+  });
   startHeadless(keyed.spec, keyed.deps);
   assert.deepEqual(keyed.calls[0].options.env, { PATH: 'C:\\bin', PILOT_DECK_NO_RUN: '1', PILOT_LANDER: '1' });
+
+  // A spec no caller may start: a flag smuggled in as a tool, no allowed tools, a path for a settings file, a bypass.
+  for (const over of [
+    { allowedTools: ['--dangerously-skip-permissions'] },
+    { allowedTools: [] },
+    { tools: '-x' },
+    { settingsFile: '..' },
+    { settingsFile: '../settings.json' },
+    { settings: { permissions: { defaultMode: 'bypassPermissions' } } },
+    { settings: { skipDangerousModePermissionPrompt: true } },
+  ]) {
+    const bad = aStart(t, over);
+    assert.equal(startHeadless(bad.spec, bad.deps).started, false, JSON.stringify(over));
+    assert.equal(bad.calls.length, 0);
+  }
 
   const off = aStart(t, { env: { PATH: 'C:\\bin', PILOT_DECK_NO_START: '1' } });
   const refused = startHeadless(off.spec, off.deps);
