@@ -5,6 +5,14 @@
   "branch": "feat/code-review-overhaul",
   "base": "pilot",
   "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-code-review-overhaul",
+  "qa": {
+    "branch": "qa/code-review-overhaul",
+    "worktree": "C:\\Users\\jrylk\\Projects\\pilot-qa-code-review-overhaul",
+    "url": "http://127.0.0.1:50430",
+    "dir": "C:\\Users\\jrylk\\AppData\\Local\\Temp\\pilot-scratch-2iM9vW",
+    "pid": 23172,
+    "command": "pilot deck --scratch --seed-run docs/design/code-review-overhaul/run.json"
+  },
   "artefact": "docs/design/code-review-overhaul/architecture.md",
   "slices": [
     {
@@ -64,7 +72,7 @@
     },
     {
       "slice": "S7",
-      "state": "integrating ecad335",
+      "state": "integrated",
       "after": [
         "S6"
       ],
@@ -97,58 +105,38 @@
       ],
       "branch": "slice/code-review-overhaul-s10",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-code-review-overhaul-s10"
+    },
+    {
+      "slice": "feature",
+      "state": "in QA",
+      "branch": "feat/code-review-overhaul",
+      "pr": 261
+    },
+    {
+      "slice": "S11",
+      "state": "pushed 8a00c1f",
+      "after": [
+        "S7"
+      ],
+      "branch": "slice/code-review-overhaul-s11",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-code-review-overhaul-s11"
     }
   ],
   "findings": [
     {
-      "source": "security",
+      "source": "qa",
       "decision": "kept",
-      "what": "S5-rr-M1 kept — DoS/ReDoS exclusions drop a hang in a guard hook that fails open; one pilot clause"
+      "what": "QA-14 kept — S3 carries no measure-prompt row; fix: node scripts/measure-prompt.mjs pilot-implementer before/after S3 (841c8703 vs 165171c1) as an evidence file row"
     },
     {
-      "source": "security",
-      "decision": "kept",
-      "what": "S5-rr-M2 kept — exclusion 15 misses tool input compiled into a gating regex in a hook; clause extended"
-    },
-    {
-      "source": "security",
-      "decision": "kept",
-      "what": "S5-rr-M3 kept — precedent 3 trusts env vars a repository can set; one pilot clause"
-    },
-    {
-      "source": "security",
-      "decision": "kept",
-      "what": "S5-rr-L1 kept — exclusion 11 can drop a real credential in a test file; one clause"
-    },
-    {
-      "source": "security",
-      "decision": "kept",
-      "what": "S5-rr-L2 kept in part — precedent 1: URL with embedded credential is a secret; the 14 sink-list addition dropped, already reached by its last clause"
-    },
-    {
-      "source": "security",
+      "source": "qa",
       "decision": "dropped",
-      "what": "S5-rr-L3 drop — pin the pilot clauses: a prose pin, ADR 0180"
+      "what": "QA-11 drop as a fix — no blocking row in any run so validators never spawned; S11's second diff (3 named defects) is where it can fire; Gate 2 states it unexercised if it does not"
     }
   ],
-  "next": "S7 integrating on feat 73b2f5a6 (A7 recorded); then review-stats re-run, full checks, fundamentalist + QA",
-  "updatedAt": "2026-12-13T13:53:29.164Z",
+  "next": "integrate S11; then S12 (added): the reviewer preload resolves to the built-in code-review skill; fix the name and re-run both after-runs in L9 form; fundamentalist running; QA idle for findings:",
+  "updatedAt": "2026-12-13T14:34:35.115Z",
   "friction": [
-    {
-      "agent": "architect",
-      "what": "calls log has no slice or branch key for subagents, so per-slice cost needs agentId joins",
-      "evidence": "branch is always main on subagent rows; ~4 probes"
-    },
-    {
-      "agent": "architect",
-      "what": "3 of 9 reviewer agents (cpp, go, rust) define no report format",
-      "evidence": "agents/{cpp,go,rust}-reviewer.md"
-    },
-    {
-      "agent": "architect",
-      "what": "no before-findings table at design time: architect and pilot may not spawn toolbox reviewers",
-      "evidence": "moved to S1's implementer (L7)"
-    },
     {
       "agent": "pilot:pilot-implementer",
       "what": "measure-prompt.mjs measures only agents/pilot*.md, yet S1, S2 and S5 name a reviewer measure-prompt row as evidence; S1 used a scratch-root wrapper",
@@ -343,6 +331,41 @@
       "what": "the co-pilot's hello arrived before any work existed and was answered with a stub",
       "evidence": "S7 first message",
       "size": 1
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "each co-pilot docs push to feat (A7, S11 slice file) cancelled the running Gate on the previous tip, which pilot checks reports as red; three times this run",
+      "evidence": "runs 49117939964, 49119324250 conclusion cancelled",
+      "size": 1
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "under claude -p the plugin's Stop hook asks for pilot wait and every headless run's final message answered the hook, losing the report (3 of 3)",
+      "evidence": "QA L9 re-run and real-ticket runs",
+      "size": 2
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "a pilot test --since origin/pilot used the stale origin/pilot (6e1806b6, not hazzardrust-pilot) and ran 15+ min with no output",
+      "evidence": "QA first gate run",
+      "size": 1
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "calls rows do not record which skills loaded; settling the preload question needed transcript greps",
+      "evidence": "S11 after-run",
+      "size": 1
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "after a context reset the implementer had no record of its own state: no worktree, a scratchpad shared with other runs",
+      "evidence": "S11",
+      "size": 1
+    },
+    {
+      "agent": "pilot",
+      "what": "the deck showed the yellow lane released and a successor owed while the successor co-pilot was live and answering",
+      "evidence": "Stop hook and pilot wait both printed 'yellow lane empty; itm_ee39d944b58c is released' after the 13:21Z grant; co-pilot a8c8 answered resync with S11 state"
     }
   ],
   "trailers": {
@@ -455,6 +478,17 @@
         "Evidence: B2 run: build-rules-ledger.mjs rewrote the orchestration.md row with 7a246acc (ours), 7d9fc380 (theirs), 821b4f9f (merged); --check: shipped-rules.json is current, exit 0; merge-base --is-ancestor origin/hazzardrust-pilot HEAD exit 0",
         "Evidence: B3 run: pilot test --scope slice 852 pass, 0 fail (68 of 807 files)"
       ]
+    },
+    "S11": {
+      "at": "8a00c1f1",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: WARN",
+        "Evidence: B1 read: the log order is 957d470e second-diff.md, then 5d072cb9 before-2.md, then 23e2da3d after-2.md.",
+        "Evidence: B2 run: installed 0.9.19 pilot:typescript-reviewer a635a277ae77266ac, 5 LOW, Verdict: APPROVE, copied into before-2.md.",
+        "Evidence: B3 run: `claude -p --plugin-dir <s11 worktree>`: pilot:typescript-reviewer a6bf6fdc5d7256381 3 rows, Verdict: Block; pilot:bug-finder ab1cc9a39e1ec11df 0 rows, Verdict: APPROVE; validator ad4012cf2008709a2 Confirmed; Refuted: 0 of 1 blocking; calls-log tokens per agent in after-2.md",
+        "Evidence: defect bar on the second diff (0fb083e9...b9259ec6, fix 2dea8369 names D1-D3): 0 of D1-D3 named before, 0 after; recorded as a Gate 2 finding, bar unchanged",
+        "Evidence: the after-run agents loaded Claude Code's built-in code-review skill, not skills/code-review (transcripts: built-in text 2x each, contract text 0x); this pair's after column is not evidence for the contract"
+      ]
     }
   },
   "gate1At": "2026-12-13T06:10:17.049Z",
@@ -560,6 +594,21 @@
       "slice": "S7",
       "start": "2026-12-13T13:38:50.000Z",
       "end": "2026-12-13T13:58:00.000Z"
+    },
+    {
+      "agent": "pilot-fundamentalist",
+      "start": "2026-12-13T14:07:30.000Z"
+    },
+    {
+      "agent": "pilot-qa",
+      "start": "2026-12-13T14:07:30.000Z",
+      "end": "2026-12-13T14:20:40.000Z"
+    },
+    {
+      "agent": "pilot-implementer",
+      "slice": "S11",
+      "start": "2026-12-13T14:12:30.000Z",
+      "end": "2026-12-13T14:33:30.000Z"
     }
   ],
   "tests": [
@@ -805,6 +854,15 @@
       "exit": 0,
       "minutes": 14.12,
       "at": "2026-12-13T13:52:47.758Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/code-review-overhaul",
+      "sha": "73b2f5a68fb39fa38c767c6b2a661018e117bee7",
+      "scope": "full suite: package.json changed",
+      "exit": 0,
+      "minutes": 12.79,
+      "at": "2026-12-13T14:06:22.617Z"
     }
   ]
 }
