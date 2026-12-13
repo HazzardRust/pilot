@@ -134,6 +134,7 @@ type with the contract's `## Verify` brief.
   Verdict: stands — rows in git reach every machine, which the user's two-device setup needs; the by-type-and-month limit on older runs is stated in the output
 - **A6** The version bump is a patch: tip + 1 patch, through `npm run bump`, read from the tip at build time. Evidence: the last two landings bumped patch for feature work (`fdd862ee` "S2 version 0.9.19", `1375d7fe` 0.9.18). Trades away: a minor bump would better signal a new agent type. Rejected: a pinned number, because a run that lands first may bump too.
   Verdict: stands — fdd862ee and 1375d7fe were patch bumps for feature work (checked in git); reading the tip at build time survives leaner-runs or gate-tooling landing first
+- **A7** *assumed* (`itm_234ea3c15a23`, closed on the deck timer default "Keep as built", not a press). S6 departs from A5 on the dropped-row count: blocking `Review:` rows are kept in git, and the count of rows dropped past the trailer cap is in the slice report only, not one trailer row. Trades away: the past-cap count is not in git. Gate 2 lists it.
 
 ## 7. Out of scope
 
