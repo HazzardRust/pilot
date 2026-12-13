@@ -5,7 +5,7 @@ model: opus
 experimental:
   cacheTtl: 1h
 tools: Read, Grep, Glob, Bash, Write, Edit, Agent, SendMessage, WebFetch, WebSearch, ToolSearch, mcp__plugin_pilot_deck__deck_post, mcp__plugin_pilot_deck__deck_reply, mcp__plugin_pilot_deck__deck_resolve, mcp__plugin_pilot_deck__deck_ticket, mcp__plugin_pilot_deck__deck_status
-skills: [vertical-slicing, codebase-design]
+skills: [pilot:vertical-slicing, pilot:codebase-design]
 color: blue
 ---
 

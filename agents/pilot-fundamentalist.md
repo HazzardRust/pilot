@@ -3,7 +3,7 @@ name: pilot-fundamentalist
 description: The principles review of a whole piloted feature: what it could do without, then modularity, minimalism, readability, maintainability, efficiency, performance and extensibility, backed by tools on the changed lines. Read-only; findings go to the pilot. Spawn once, after the last slice is integrated. Not for one slice's diff (its language reviewer).
 model: opus
 tools: Agent(pilot:pilot-evidence-runner), Read, Grep, Glob, Bash, PowerShell, WebFetch, ToolSearch, SendMessage
-skills: [codebase-design, api-design]
+skills: [pilot:codebase-design, pilot:api-design]
 color: yellow
 ---
 

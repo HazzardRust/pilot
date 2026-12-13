@@ -49,8 +49,15 @@ test('no reviewer keeps its own report format (S2, spec 8)', () => {
   assert.deepEqual(own, [], `these reviewers still carry their own ## Report format: ${own.join(', ')}`);
 });
 
+test('every agent preloads its skills plugin-qualified, so no built-in or user skill shadows them (S12)', () => {
+  const bare = fs.readdirSync(path.join(ROOT, 'agents')).filter((file) => file.endsWith('.md'))
+    .flatMap((file) => listOf(agent(ROOT, file.slice(0, -3)).front, 'skills').filter((name) => !name.startsWith('pilot:'))
+      .map((name) => `${file}: ${name}`));
+  assert.deepEqual(bare, []);
+});
+
 test('the security reviewer preloads the precedents (S5, spec 13)', () => {
-  assert.ok(listOf(agent(ROOT, 'security-reviewer').front, 'skills').includes('security-precedents'));
+  assert.ok(listOf(agent(ROOT, 'security-reviewer').front, 'skills').includes('pilot:security-precedents'));
   assert.deepEqual(headings(ROOT, 'security-precedents'), ['Hard exclusions', 'Precedents']);
 });
 
