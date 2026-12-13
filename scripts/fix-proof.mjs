@@ -254,8 +254,8 @@ const blocks = (line) => /^block/i.test(line.slice(line.indexOf(': ', REVIEWED.l
 
 /** The refusal of a slice that changes `file` with no Review stand-in: a naming review that blocks, or none naming it. */
 function unreviewedLine(trailers, file) {
-  return namingReviews(trailers, file).length
-    ? `the slice changes ${file} and a "Reviewed-by" naming it blocks`
+  return namingReviews(trailers, file).some(blocks)
+    ?`the slice changes ${file} and a "Reviewed-by" naming it blocks`
     : `the slice changes ${file} and no "Reviewed-by: <reviewer>: <verdict>" names it`;
 }
 
