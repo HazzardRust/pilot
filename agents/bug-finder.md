@@ -3,7 +3,7 @@ name: bug-finder
 description: Diff-only Opus reviewer beside the language reviewer on every slice: obvious bugs in the changed lines and in the code they introduce. Not for rules, spec or style (the language reviewer).
 model: opus
 tools: Read, Grep, Glob, Bash
-skills: [code-review]
+skills: [pilot:code-review]
 ---
 
 ## Shell

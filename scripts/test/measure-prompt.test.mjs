@@ -76,6 +76,13 @@ test('skills inline or as a block are summed once each, and a bare server grant 
   assert.equal(plain.total, 8 + 12 + RULES + plain.tools);
 });
 
+test('a plugin-qualified preload counts the plugin\'s own skill (code-review-overhaul S12)', async (t) => {
+  const paths = fixture(t);
+  write(path.join(paths.root, 'agents', 'bug-finder.md'), '---\nname: bug-finder\nskills: [pilot:one]\n---\n' + 'f'.repeat(16));
+  const [finder] = await measure(paths);
+  assert.equal(finder.skills, 12);
+});
+
 test('a preloaded skill with no SKILL.md fails loudly rather than counting as zero', async (t) => {
   const paths = fixture(t);
   fs.rmSync(path.join(paths.root, 'skills', 'two'), { recursive: true });
