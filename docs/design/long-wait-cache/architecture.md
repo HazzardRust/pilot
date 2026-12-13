@@ -93,6 +93,7 @@ None is lasting. Nothing goes to `GLOSSARY.md`.
 - **L4** The context guard stays size-based. No hook, setting or install change ships (spec 4, 5).
 - **L5** The sum's rule is that only the previous call's prefix can be saved by a longer cache. Rejected: counting the whole post-gap write as saved, which overstated QA's and the architect's savings about 3x and 6x.
 - **L6** Grilling depth is the default, forks (itm_1b92f08d0320). The user did not answer; the deck's timer closed it on the default, so it is assumed, not the user's press. Rejected: a full walk of the tree with the user.
+- **L7** QA environment is this Windows machine (itm_4d821cc78261, closed on the deck's timer default "This machine, probe + sum after release", so it is assumed, not a press). Before landing, the proof is the scratch-plugin probe (§3) plus S1's agents test. The real QA, architect and co-pilot files are proven by `ttl-sum.mjs` on the call log after the next released run (spec 3). A 50-minute park is not timed (A5). Rejected: timing a 50-minute park before landing.
 
 ## 6. Assumed decisions
 
