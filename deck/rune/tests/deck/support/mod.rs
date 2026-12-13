@@ -16,6 +16,32 @@ use pilot_deck::client::Client;
 use rune::{Env, Runtime};
 use serde_json::{Value, json};
 
+/// The thread screen's head and body alone, drawn from the view's `thread` region.
+pub fn thread_only(s: &State, cx: &mut rune::Cx<State>) -> rune::El {
+    let none = Value::Null;
+    let v = s.view.regions.get("thread").unwrap_or(&none);
+    rune::col()
+        .child(pilot_deck::regions::thread::head(v, cx))
+        .child(pilot_deck::regions::thread::draw(
+            v,
+            s.regions.reply.echo(),
+            cx,
+        ))
+}
+
+/// Every text `thread_only` draws for the region `thread`, in the order drawn, after one frame.
+pub fn texts_of(thread: Value) -> Vec<String> {
+    let mut view = pilot_deck::client::View::default();
+    view.regions.insert("thread".into(), thread);
+    let s = State {
+        view,
+        ..State::default()
+    };
+    let mut rt = Runtime::new(s, thread_only, (1280.0, 800.0), Env::new(true, 1.0));
+    rt.frame(0.0);
+    rt.elements().into_iter().filter_map(|e| e.text).collect()
+}
+
 pub struct Scratch {
     pub url: String,
     pub port: u16,
