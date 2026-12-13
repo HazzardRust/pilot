@@ -22,7 +22,7 @@ const ID = /^[A-Za-z0-9._-]+@[A-Za-z0-9._-]+$/;
 const NAME = /^[A-Za-z0-9._-]+$/;
 /** Lowest first: a later scope's value wins per plugin (probed both ways, architecture §3). */
 const SCOPES = ['user', 'project', 'local'];
-const SOURCES = ['settings', 'synced', 'built-in', 'claude.ai account', 'source unknown'];
+const SOURCES = ['settings', 'synced', 'built-in', 'claude.ai account', 'source unknown', 'not loaded'];
 const USAGE = 'usage: pilot plugins [--json]\n';
 
 /** A JSON file larger than this is read as empty: a planted huge file cannot exhaust memory. */
@@ -201,6 +201,11 @@ export function pluginReport({ home, repo, since = Date.now() - USE_WINDOW_MS, t
     const name = row.id.split('@')[0];
     return { ...row, used: used.get(name) ?? 0, everywhere: everywhere.get(name) ?? 0, planned: planned.get(name) ?? null };
   });
+  // A plugin planned work needs that nothing loads is its own row: its name and why come from the repository, never a transcript.
+  const loaded = new Set(joined.map((row) => row.id.split('@')[0]));
+  for (const [name, why] of planned) {
+    if (!loaded.has(name)) joined.push({ id: name, scopes: [], value: false, source: 'not loaded', skills: 0, mcpServers: 0, used: used.get(name) ?? 0, everywhere: everywhere.get(name) ?? 0, planned: why });
+  }
   return joined.sort((a, b) => SOURCES.indexOf(a.source) - SOURCES.indexOf(b.source) || byId(a, b));
 }
 

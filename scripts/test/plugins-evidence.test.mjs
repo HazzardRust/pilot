@@ -206,6 +206,18 @@ test('planned work counts: a root vercel.json, and a ticket naming stripe', (t) 
   assert.deepEqual(plain(plannedHere({ repo: aTemp(t, 'pe-none-'), texts: [] })), {});
 });
 
+test('a plugin planned work needs but nothing loads is a row of its own, off, with why', (t) => {
+  const home = aTemp(t, 'pe-home-');
+  const repo = aTemp(t, 'pe-repo-');
+  put(path.join(repo, 'package.json'), JSON.stringify({ dependencies: { '@supabase/postgrest-js': '^1.0.0' } }));
+
+  let out = '';
+  main(['--json'], { out: (s) => (out += s), err: () => {}, home, cwd: repo });
+  assert.deepEqual(JSON.parse(out), [
+    { id: 'supabase', scopes: [], value: false, source: 'not loaded', skills: 0, mcpServers: 0, used: 0, everywhere: 0, planned: 'dependency @supabase/postgrest-js' },
+  ]);
+});
+
 test('the report joins use and plans onto each row; the table shows them', (t) => {
   const home = aTemp(t, 'pe-home-');
   const repo = aTemp(t, 'pe-repo-');
