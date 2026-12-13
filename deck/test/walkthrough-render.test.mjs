@@ -23,13 +23,17 @@ const threadOf = (item) => renderThreadPage(item, [item], []);
 const post = (kind, fields = {}) =>
   postItem({ kind, title: `A ${kind}`, body: TABLE, repo: REPO, ...fields });
 
-test("a QA walkthrough's body table follows its steps", (t) => {
+test('a QA walkthrough opens with its overview, its steps in a closed fold', (t) => {
   tempDeck(t);
-  const page = threadOf(post(KIND_WALKTHROUGH, { screens: SCREENS, author: 'pilot:pilot-qa' }));
+  const screens = Array.from({ length: 8 }, (_, i) => `Step ${i + 1}`);
+  const page = threadOf(post(KIND_WALKTHROUGH, { screens, author: 'pilot:pilot-qa' }));
   const steps = page.indexOf('<ol class="steps">');
-  const table = page.indexOf('<table');
-  assert.ok(steps !== -1 && table !== -1);
-  assert.ok(steps < table, 'steps come before the body table');
+  const fold = page.indexOf('<details class="all-steps">');
+  assert.ok(page.indexOf('<table') !== -1 && steps !== -1);
+  assert.ok(page.indexOf('<table') < fold, 'the overview comes before the fold');
+  assert.ok(fold !== -1 && fold < steps, 'the steps sit inside the fold');
+  assert.ok(page.includes('<summary>All 8 steps</summary>'));
+  assert.ok(!/<details class="all-steps"[^>]*\sopen/.test(page), 'the fold is closed');
 });
 
 test("a wizard walkthrough keeps its body before its steps (spec 9, L3)", (t) => {
@@ -37,6 +41,7 @@ test("a wizard walkthrough keeps its body before its steps (spec 9, L3)", (t) =>
   for (const author of [undefined, 'pilot:pilot']) {
     const page = threadOf(post(KIND_WALKTHROUGH, { screens: SCREENS, author }));
     assert.ok(page.indexOf('<table') < page.indexOf('<ol class="steps">'), String(author));
+    assert.ok(!page.includes('<details class="all-steps"'), String(author));
   }
 });
 
@@ -50,8 +55,9 @@ test('a walkthrough with no steps draws the table alone', (t) => {
 
 test('a closing report and a gate keep the body first', (t) => {
   tempDeck(t);
-  const report = threadOf(post(KIND_REPORT, { screens: SCREENS }));
+  const report = threadOf(post(KIND_REPORT, { screens: SCREENS, author: 'pilot:pilot-qa' }));
   assert.ok(report.includes('<ol class="steps">'));
+  assert.ok(!report.includes('<details class="all-steps"'));
   assert.ok(report.indexOf('<table') < report.indexOf('<ol class="steps">'));
   const gate = threadOf(postItem({
     kind: KIND_GATE1, title: 'A gate1', body: `${TABLE}\nBase: pilot`, repo: REPO,

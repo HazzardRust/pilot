@@ -453,14 +453,14 @@ fn a_delivered_reply_in_the_chat_draws_seen_by_under_it() {
 }
 
 /// rune-read-receipts spec 11/12 (QA-F2): a message typed over two lines draws on two lines in the
-/// chat, as posted; the pilot's markdown keeps its soft break.
+/// chat, as posted; deck-shows-every-ask S6 (L3): an agent's message keeps its typed lines too.
 #[test]
-fn a_user_message_in_the_chat_draws_its_line_breaks() {
+fn a_chat_message_draws_its_line_breaks_whoever_typed_it() {
     let chat = json!({
         "id": "itm_000000000001",
         "messages": [
             { "by": "you", "at": "2026-11-21T11:23:00Z", "text": "line1\nline2" },
-            { "by": "pilot", "at": "2026-11-21T11:24:00Z", "text": "wrapped\nprose" }
+            { "by": "pilot", "at": "2026-11-21T11:24:00Z", "text": "one\ntwo\nthree" }
         ],
         "threads": []
     });
@@ -482,7 +482,7 @@ fn a_user_message_in_the_chat_draws_its_line_breaks() {
         "the user's two lines: {drawn:?}"
     );
     assert!(
-        drawn.iter().any(|t| t == "wrapped prose"),
-        "the pilot's soft break: {drawn:?}"
+        drawn.iter().any(|t| t == "one\ntwo\nthree"),
+        "the pilot's three lines: {drawn:?}"
     );
 }

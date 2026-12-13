@@ -16,7 +16,7 @@ import path from 'node:path';
 
 import { githubHost } from '../../deck/host-github.mjs';
 
-/** `repos(t, 'a')` with main moved on origin after pilot was cut, as two tests start (test-body-git S11). */
+/** `repos(t, 'a')` with main moved on origin after pilot was cut (test-body-git S11). */
 const mainMoved = (t) => gitFixture(t, 'land:main-moved', (dir) => {
   const built = buildRepos(dir, ['a']);
   commitFile(built.seed, 'm2.txt', 'm2\n', 'main moves');
@@ -30,23 +30,21 @@ const firstParents = (repo, rev) => git(repo, 'log', '--first-parent', '--format
   return { sha, subject, line: `${subject} ${parents}` };
 });
 
-// One landing, both checks (S8 of cheap-suite): main moves before it, as the second test had it.
-test('land merges the feature into pilot; land takes nothing from main', (t) => {
+// One landing, both checks (S8 of cheap-suite): main moves before it, so main is merged first (land-pulls-main S1).
+test('land merges main, then the feature, into pilot', (t) => {
   const { origin, gitIn, a: work } = mainMoved(t);
   const { host, calls } = fakeGh();
-  const [mainTip, before] = git(origin, 'rev-parse', 'main', 'pilot').split('\n');
-  const pilotTip = before;
+  const [mainTip, pilotTip] = git(origin, 'rev-parse', 'main', 'pilot').split('\n');
 
   const result = land({ cwd: work, git: gitIn(work), host, test: passing });
 
   const onPilot = firstParents(origin, 'pilot');
-  assert.equal(String(onPilot.findIndex(({ sha }) => sha === pilotTip)), '1', 'pilot gains one first-parent commit');
-  assert.equal(onPilot[0].subject, 'Merge feat/a into pilot');
-  assert.ok(!git(origin, 'log', '--format=%s', pilotTip + '..pilot').includes('Merge main into pilot'));
-  assert.ok(!isAncestor(origin, mainTip, 'pilot'), "main's new commit is not on pilot");
+  assert.equal(String(onPilot.findIndex(({ sha }) => sha === pilotTip)), '2', 'pilot gains two first-parent commits');
+  assert.equal(onPilot[1].line, `Merge main into pilot ${pilotTip} ${mainTip}`, 'main merged first');
+  assert.ok(isAncestor(origin, mainTip, 'pilot'), "main's new commit is on pilot");
 
   const tip = git(work, 'rev-parse', 'feat/a');
-  assert.equal(onPilot[0].line, `Merge feat/a into pilot ${before} ${tip}`, 'a merge with the feature tip as second parent');
+  assert.equal(onPilot[0].line, `Merge feat/a into pilot ${onPilot[1].sha} ${tip}`, 'a merge with the feature tip as second parent');
   const [pushed, pilot] = git(origin, 'rev-parse', 'feat/a', 'pilot').split('\n');
   assert.equal(pushed, tip, 'the feature is pushed');
   assert.equal(result.sha, pilot);
@@ -136,16 +134,6 @@ test('land refuses outside a feat/ branch', (t) => {
   const [pilotNow, mainNow] = git(origin, 'rev-parse', 'pilot', 'main').split('\n');
   assert.equal(pilotNow, pilotTip, 'pilot unmoved');
   assert.equal(mainNow, mainTip, 'main unmoved');
-});
-
-test('a red main does not stop the landing', (t) => {
-  const { origin, gitIn, a: work } = mainMoved(t);
-  // Red only if main's file is present, as it would be had main been merged.
-  const redIfMain = 'node -e "process.exit(require(\'fs\').existsSync(\'m2.txt\') ? 1 : 0)"';
-
-  land({ cwd: work, git: gitIn(work), host: fakeGh().host, test: redIfMain });
-
-  assert.equal(git(origin, 'rev-parse', 'pilot^2'), git(work, 'rev-parse', 'feat/a'));
 });
 
 test('an unusable pilot.remote stops land before anything is pushed', (t) => {

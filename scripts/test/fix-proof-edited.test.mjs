@@ -55,8 +55,18 @@ test('an edited test without the review is refused', (t) => {
   const result = fix(work, 'Reviewed-by: pilot:typescript-reviewer: approve');
 
   assert.equal(result.ok, false);
-  assert.match(result.line, /^NOT integrated slice\/fix: Fixes: the slice changes test\/fix\.test\.mjs and no "Reviewed-by: <reviewer>: <verdict>" names it; not pushed/, result.line);
+  assert.match(result.line, /^NOT integrated slice\/fix: Fixes: the slice changes test\/fix\.test\.mjs and no "Reviewed-by: <reviewer>: <verdict>" names it; accepted: .*; not pushed/, result.line);
   assert.equal(git(work, 'rev-parse', 'HEAD'), tip, 'the merge in hand is undone');
+  assert.equal(git(origin, 'rev-parse', 'feat/x'), tip, 'nothing pushed');
+});
+
+test('an edited test whose naming review blocks is refused saying so', (t) => {
+  const { origin, work, tip } = scratchRepos(t);
+
+  const result = fix(work, `Reviewed-by: pilot:security-reviewer: block: ${FILE} drops an assertion`);
+
+  assert.equal(result.ok, false);
+  assert.match(result.line, /^NOT integrated slice\/fix: Fixes: the slice changes test\/fix\.test\.mjs and a "Reviewed-by" naming it blocks; accepted: .*; not pushed/, result.line);
   assert.equal(git(origin, 'rev-parse', 'feat/x'), tip, 'nothing pushed');
 });
 

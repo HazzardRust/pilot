@@ -323,7 +323,7 @@ function runHook(script, home, port, input, env) {
   });
 }
 
-const toolCall = function (home, port, input) {
+const toolCall = function (home, port, input, env) {
   return runHook(POST_TOOL, home, port, Object.assign({
     session_id: 'session-a',
     transcript_path: path.join(home, 'transcript.jsonl'),
@@ -332,7 +332,7 @@ const toolCall = function (home, port, input) {
     tool_name: 'Read',
     tool_input: {},
     tool_response: {},
-  }, input));
+  }, input), env);
 };
 
 const stopping = function (home, port, input, env) {
@@ -767,6 +767,33 @@ test('a crew agent is not the pilot, and does not eat its reply', async function
   assert.equal(contextOf(subagent), '', 'the reply is not delivered into a subagent');
 
   assert.match(contextOf(await toolCall(home, deck.port)), /meant for the pilot/, 'it is still there for the pilot');
+});
+
+test('a summoned explorer session is not the pilot, and does not take its reply (S5)', async function (t) {
+  const home = makeHome(t);
+  const deck = await deckFor(t);
+  const id = await postItem(deck.port);
+  await establish(home, deck);
+
+  // `claude -p --agent pilot:pilot-explorer` is a main session (no agent_id) whose env carries the summons' marker.
+  const explorer = { session_id: 'session-explorer', agent_type: 'pilot:pilot-explorer' };
+  const summoned = { PILOT_DECK_NO_RUN: '1' };
+  assert.equal(contextOf(await toolCall(home, deck.port, explorer, summoned)), '', 'its first tool call');
+  await replyInBrowser(deck.port, id, 'meant for the pilot, not the explorer');
+  assert.equal(contextOf(await toolCall(home, deck.port, explorer, summoned)), '', 'the reply is not delivered into the explorer');
+
+  assert.match(contextOf(await toolCall(home, deck.port)), /meant for the pilot, not the explorer/, 'it is still there for the pilot');
+});
+
+test('a pilot started as `--agent pilot:pilot` still takes its reply (S5)', async function (t) {
+  const home = makeHome(t);
+  const deck = await deckFor(t);
+  const id = await postItem(deck.port);
+  const pilot = { agent_type: 'pilot:pilot' };
+  await establish(home, deck, pilot);
+  await replyInBrowser(deck.port, id, 'for the started pilot');
+
+  assert.match(contextOf(await toolCall(home, deck.port, pilot)), /for the started pilot/);
 });
 
 test('a session in a repository with no run on the deck is left alone', async function (t) {
