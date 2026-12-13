@@ -15,6 +15,7 @@ import { fileURLToPath } from 'node:url';
 import { hostPlatform } from '../../hooks/lib/platform.js';
 import './no-open.mjs';
 import { REASON, holderFor } from '../awake.mjs';
+import { landerArgs } from '../lander.mjs';
 import { elapsedSeconds, isDeckDaemon, main, pilotProcesses, processTable } from '../procs.mjs';
 
 const DAEMON = fileURLToPath(new URL('../daemon.mjs', import.meta.url));
@@ -408,4 +409,45 @@ test('pilot ps lists a real Windows holder by its watched pid', { skip: hostPlat
 
   const row = byPid(pilotProcesses(processTable(), { userDeckPid: watched.pid }), holder.pid);
   assert.deepEqual([row?.kind, row?.owner, row?.orphan], ['holder', watched.pid, null]);
+});
+
+// The lander (standing-lander S8): a headless `claude` the deck started, told apart by its agent.
+const landerCommand = (home) =>
+  ['claude.exe', ...landerArgs('C:/work/app', home)].map((a) => (/[\s"]/.test(a) ? `"${a.replaceAll('"', '\\"')}"` : a)).join(' ');
+const aLanderHome = (t) => {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'pilot-ps-lander-'));
+  t.after(() => fs.rmSync(home, { recursive: true, force: true }));
+  return home;
+};
+
+test('a deck-started lander is listed with its deck as owner', (t) => {
+  const table = [proc(10, 1, 'node /plugin/deck/daemon.mjs'), proc(50, 10, landerCommand(aLanderHome(t)), 'claude.exe')];
+  const rows = pilotProcesses(table, { userDeckPid: 10, exists: all });
+  assert.deepEqual(rows.map((row) => [row.pid, row.kind, row.owner, row.orphan]), [[10, 'daemon', null, null], [50, 'lander', 10, null]]);
+  assert.equal(rows[1].worktree, null);
+});
+
+test('pilot ps prints the lander argv after its line', async (t) => {
+  const lines = [];
+  t.mock.method(console, 'log', (line) => lines.push(line));
+  const home = aLanderHome(t);
+  const table = [proc(10, 1, 'node /plugin/deck/daemon.mjs'), proc(50, 10, landerCommand(home), 'claude.exe', 3720)];
+  assert.equal(await main({ read: () => table, probe: async () => 10 }), 0);
+  const line = lines.find((l) => l.startsWith('50 lander'));
+  assert.equal(line, `50 lander owner 10 age 1:02 - live argv: ${landerArgs('C:/work/app', home).join(' ')}`);
+});
+
+test('a lander whose deck is gone is named an orphan', (t) => {
+  const rows = pilotProcesses([proc(50, 77, landerCommand(aLanderHome(t)), 'claude.exe')], { userDeckPid: 10, exists: all });
+  assert.deepEqual(rows.map((row) => [row.kind, row.owner, row.orphan]), [['lander', 77, 'deck 77 gone']]);
+});
+
+test('a claude session that is not the lander is not listed', () => {
+  const table = [
+    proc(60, 1, 'claude.exe --agent pilot:pilot-architect', 'claude.exe'),
+    proc(61, 1, 'claude.exe', 'claude.exe'),
+    proc(62, 1, 'claude.exe -p --append-system-prompt pilot:pilot-lander', 'claude.exe'),
+    proc(63, 1, 'node /x/other.js --agent pilot:pilot-lander', 'node.exe'),
+  ];
+  assert.deepEqual(pilotProcesses(table, { userDeckPid: 10, exists: all }), []);
 });
