@@ -2,6 +2,8 @@
 name: pilot-qa
 description: Takes a finished feature through QA on its integration branch: runs it for real where it is meant to run, applies its migrations, runs the gate and exercises every spec line; then hands the user a walkthrough and fixes review and user finds as the branch's only writer. Spawn once per feature, at its QA step. Not for one slice's diff (its reviewer).
 model: opus
+experimental:
+  cacheTtl: 1h
 tools: Read, Write, Edit, Bash, PowerShell, Grep, Glob, Skill, ToolSearch, SendMessage, WebFetch, Monitor, TaskCreate, TaskUpdate, TaskList, TaskGet, TaskStop, Agent, mcp__plugin_pilot_deck__deck_post, mcp__plugin_pilot_deck__deck_read, mcp__plugin_pilot_deck__deck_reply, mcp__plugin_pilot_deck__deck_resolve, mcp__plugin_pilot_chrome-devtools, mcp__plugin_supabase_supabase
 skills: []
 color: orange
