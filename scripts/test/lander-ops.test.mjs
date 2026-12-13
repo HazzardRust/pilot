@@ -1,0 +1,165 @@
+// `pilot lander <gate2> <op>` (standing-lander S3, spec 8, L10, A3): the lander's git runs only in the kept worktree
+// the deck names, every other verb is refused, and prune is its own run's. The fixture seam first (git identity).
+import { gitFixture } from './lib/git-fixture.mjs';
+
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
+
+import { main } from '../lander.mjs';
+
+const ID = 'itm_0123456789ab';
+const TICKET = 'itm_ba9876543210';
+
+/** A repository and a real linked worktree of it, as `git worktree add` writes one. */
+const fixture = (t) => gitFixture(t, 'lander-ops', (dir) => {
+  const repo = path.join(dir, 'repo');
+  const kept = path.join(dir, 'repo-land-feature');
+  fs.mkdirSync(repo);
+  const git = (...args) => execFileSync('git', args, { cwd: repo, stdio: 'pipe' });
+  git('init', '-q', '-b', 'main');
+  git('commit', '-q', '--allow-empty', '-m', 'root');
+  git('worktree', 'add', '-q', '-b', 'land', kept);
+  return { repo, kept };
+});
+
+/** A gate2 as the deck holds it after an exit 3: refused, with the kept worktree on `landing.conflict.dir`. */
+const gate2 = (repo, dir) => ({
+  id: ID, kind: 'gate2', repo, ticket: TICKET,
+  landing: { state: 'refused', ...(dir === undefined ? {} : { conflict: { dir, at: '2026-12-14T00:00:00.000Z' } }) },
+});
+
+/** `main` with the deck read and every process start stubbed: the starts are recorded, never run. */
+function call(argv, { item, slug = 'feature' } = {}) {
+  const runs = [];
+  const lines = [];
+  const code = main(argv, {
+    gate2: (id) => (item && id === item.id ? item : undefined),
+    slugOf: () => slug,
+    run: (file, args, options) => {
+      runs.push({ file, args, cwd: options.cwd });
+      return 0;
+    },
+    err: (line) => lines.push(line),
+  });
+  return { code, runs, lines };
+}
+
+test('status runs git with cwd the kept worktree the deck names', (t) => {
+  const { repo, kept } = fixture(t);
+  const { code, runs } = call([ID, 'status'], { item: gate2(repo, kept) });
+  assert.equal(code, 0);
+  assert.equal(runs.length, 1);
+  assert.equal(runs[0].file, 'git');
+  assert.equal(runs[0].args[0], 'status');
+  assert.equal(runs[0].cwd, kept);
+});
+
+test('a gate2 with no kept worktree is refused with exit 1 and runs nothing', (t) => {
+  const { repo } = fixture(t);
+  const none = call([ID, 'status'], { item: gate2(repo, undefined) });
+  assert.equal(none.code, 1);
+  assert.deepEqual(none.runs, []);
+  // The checkout itself is no kept worktree either.
+  const checkout = call([ID, 'status'], { item: gate2(repo, repo) });
+  assert.equal(checkout.code, 1);
+  assert.deepEqual(checkout.runs, []);
+});
+
+test('an id the deck does not hold exits 2 and runs nothing', (t) => {
+  const { repo, kept } = fixture(t);
+  const unknown = call(['itm_ffffffffffff', 'status'], { item: gate2(repo, kept) });
+  assert.equal(unknown.code, 2);
+  assert.deepEqual(unknown.runs, []);
+  const malformed = call(['../x', 'status'], { item: gate2(repo, kept) });
+  assert.equal(malformed.code, 2);
+  assert.deepEqual(malformed.runs, []);
+});
+
+test('add refuses a path that leaves the kept worktree, relative or absolute, and runs nothing', (t) => {
+  const { repo, kept } = fixture(t);
+  const item = gate2(repo, kept);
+  for (const outside of ['../x', path.join(repo, 'x'), '-A', 'sub/../../x']) {
+    const { code, runs } = call([ID, 'add', 'ok.txt', outside], { item });
+    assert.equal(code, 1, `add ${outside}`);
+    assert.deepEqual(runs, [], `add ${outside}`);
+  }
+});
+
+test('add stages paths inside the kept worktree, after an end of options', (t) => {
+  const { repo, kept } = fixture(t);
+  const { code, runs } = call([ID, 'add', 'a.txt', path.join(kept, 'dir', 'b.txt')], { item: gate2(repo, kept) });
+  assert.equal(code, 0);
+  assert.deepEqual(runs, [{ file: 'git', args: ['--literal-pathspecs', 'add', '--', 'a.txt', path.join('dir', 'b.txt')], cwd: kept }]);
+});
+
+test('a verb outside the list, push among them, exits 1 and runs nothing', (t) => {
+  const { repo, kept } = fixture(t);
+  for (const verb of ['push', 'checkout', 'reset', undefined]) {
+    const { code, runs } = call(verb === undefined ? [ID] : [ID, verb, 'origin'], { item: gate2(repo, kept) });
+    assert.equal(code, 1, `verb ${verb}`);
+    assert.deepEqual(runs, [], `verb ${verb}`);
+  }
+});
+
+test('a listed verb given arguments it does not take is refused', (t) => {
+  const { repo, kept } = fixture(t);
+  for (const argv of [[ID, 'commit', '--amend'], [ID, 'show', '--output=x'], [ID, 'diff', '--output=../x']]) {
+    const { code, runs } = call(argv, { item: gate2(repo, kept) });
+    assert.equal(code, 1, argv.join(' '));
+    assert.deepEqual(runs, [], argv.join(' '));
+  }
+});
+
+test('show takes one revision after an end of options', (t) => {
+  const { repo, kept } = fixture(t);
+  const { code, runs } = call([ID, 'show', 'HEAD~1:a.txt'], { item: gate2(repo, kept) });
+  assert.equal(code, 0);
+  assert.deepEqual(runs[0].args.slice(-2), ['--end-of-options', 'HEAD~1:a.txt']);
+  assert.equal(runs[0].cwd, kept);
+});
+
+test('prune prunes the gate2 run by its own slug, never one named on argv', (t) => {
+  const { repo } = fixture(t);
+  // A landed gate2 keeps no worktree: prune runs from the repository the gate2 names.
+  const item = { id: ID, kind: 'gate2', repo, ticket: TICKET, landing: { state: 'landed', sha: 'abc1234' } };
+  const { code, runs } = call([ID, 'prune'], { item, slug: 'standing-lander' });
+  assert.equal(code, 0);
+  assert.equal(runs.length, 1);
+  assert.deepEqual(runs[0].args.slice(-5), ['prune', '--run', 'standing-lander', '--repo', repo]);
+  assert.equal(runs[0].cwd, repo);
+  const named = call([ID, 'prune', '--run', 'other-run'], { item, slug: 'standing-lander' });
+  assert.equal(named.code, 1);
+  assert.deepEqual(named.runs, []);
+});
+
+test('prune with no run record for the gate2 ticket is refused', (t) => {
+  const { repo } = fixture(t);
+  const item = { id: ID, kind: 'gate2', repo, ticket: TICKET, landing: { state: 'landed' } };
+  const { code, runs } = call([ID, 'prune'], { item, slug: null });
+  assert.equal(code, 1);
+  assert.deepEqual(runs, []);
+});
+
+test('commit, gate and regen run their fixed commands in the kept worktree', (t) => {
+  const { repo, kept } = fixture(t);
+  const item = gate2(repo, kept);
+  const commit = call([ID, 'commit'], { item });
+  assert.deepEqual(commit.runs, [{ file: 'git', args: ['commit', '--no-edit'], cwd: kept }]);
+  const gate = call([ID, 'gate'], { item });
+  assert.deepEqual(gate.runs[0].args.slice(-5), ['test', '--as', 'lander', '--since', 'HEAD^1']);
+  assert.equal(gate.runs[0].cwd, kept);
+  const regen = call([ID, 'regen'], { item });
+  assert.deepEqual(regen.runs[0].args.slice(-2), ['run', 'adr-index']);
+  assert.equal(regen.runs[0].cwd, kept);
+});
+
+test('a command that fails exits 1', (t) => {
+  const { repo, kept } = fixture(t);
+  const code = main([ID, 'commit'], {
+    gate2: () => gate2(repo, kept), slugOf: () => 'feature', run: () => 128, err: () => {},
+  });
+  assert.equal(code, 1);
+});
