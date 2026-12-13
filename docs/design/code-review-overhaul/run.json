@@ -24,7 +24,7 @@
     },
     {
       "slice": "S3",
-      "state": "pushed 165171c",
+      "state": "integrated",
       "after": [
         "S1"
       ],
@@ -76,8 +76,8 @@
       "what": "S3-sec-M2 drop — a security row dropped on one validator refutation: A1, verdicted by the user, drops refuted rows by design and the Refuted: line reaches the report"
     }
   ],
-  "next": "pausing for long-wait-cache: integrate S3 (165171c) as the drain, then hand back paused",
-  "updatedAt": "2026-12-13T10:13:22.970Z",
+  "next": "paused for long-wait-cache; feat/code-review-overhaul at 797baf8 (S1, S2, S3 integrated; S1, S2 ubuntu green, S3's check unread); no slice branch or worktree live; next: pilot checks 797baf81 --wait --leg ubuntu-latest, then pilot ready --slots 7 (S5 after S2, S8 added after S2), S4 after S3+S5, S6, S7",
+  "updatedAt": "2026-12-13T10:18:36.975Z",
   "friction": [
     {
       "agent": "architect",
@@ -264,6 +264,15 @@
       "exit": 0,
       "minutes": 5.49,
       "at": "2026-12-13T10:12:23.436Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/code-review-overhaul",
+      "sha": "c163974aed9b240d605fd1d36bd30e9a6b8fb9a3",
+      "scope": "selected 104 of 805 test files since c163974",
+      "exit": 0,
+      "minutes": 4.63,
+      "at": "2026-12-13T10:18:11.460Z"
     }
   ]
 }
