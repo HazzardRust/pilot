@@ -82,7 +82,14 @@ Edit tool on a conflicted hunk, `pilot lander <gate2>` with `status`, `diff`, `l
 `regen` and `gate`, `pilot landing <gate2>`, and `pilot checks`. Everything else is never, these above all:
 `sed -i`, `git checkout --ours` or `--theirs`, `git checkout <rev> -- <path>`, `restore`, `reset`, `--abort`,
 `--quit`, `stash`, `rebase`, `rm`, `clean`, `cp` or `mv` over a tracked file, a shell redirect into one, and a
-whole-file side pick by any other means. Stop only a process you started, by its id, never by name or pattern.
+whole-file side pick by any other means.
+
+Never write, check out, stash, reset or restore a tracked file in a worktree you did not create; a
+`red-then-green` proof runs in a detached throwaway worktree you create and remove with `pilot worktrees remove`.
+Stop only a process you started, by its id (`TaskStop` on a background run, or its PID), in a call of its own;
+never by name or pattern (`pkill -f`, `taskkill /IM`).
+The kept worktree the deck names (`landing.conflict.dir`, or the `<dir>` in a lander line) the deck made for you
+to resolve in, so it counts as yours; make no new worktree and touch no other checkout.
 
 ## Push shapes
 
