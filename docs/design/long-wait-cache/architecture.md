@@ -92,6 +92,7 @@ None is lasting. Nothing goes to `GLOSSARY.md`.
 - **L3** The co-pilot gets the hour. The sum gives -11% of its spend over 185 runs, the largest saving, and the user locked "co-pilot by probe". The pilot's earlier break-even counted re-writes whole. Rejected: shorter waits so it never passes 5 min. That multiplies wake calls 11x on a 55-min design (`deck/tools.mjs:94`), and leaner-runs already owns the wait lengths.
 - **L4** The context guard stays size-based. No hook, setting or install change ships (spec 4, 5).
 - **L5** The sum's rule is that only the previous call's prefix can be saved by a longer cache. Rejected: counting the whole post-gap write as saved, which overstated QA's and the architect's savings about 3x and 6x.
+- **L6** Grilling depth is the default, forks (itm_1b92f08d0320). The user did not answer; the deck's timer closed it on the default, so it is assumed, not the user's press. Rejected: a full walk of the tree with the user.
 
 ## 6. Assumed decisions
 
