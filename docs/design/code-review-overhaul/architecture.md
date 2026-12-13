@@ -123,11 +123,17 @@ type with the contract's `## Verify` brief.
 ## 6. Assumed decisions
 
 - **A1** *decided by the user* (`itm_094137763351`, "Blocking only, Sonnet (default)"). CRITICAL and HIGH findings only, each checked by a Sonnet validator of the reviewer's type, at most 3 per slice. `rules/orchestration.md` gains "plus one validator per blocking finding". Trades away: MEDIUM and LOW noise goes unverified. Rejected: every finding on Opus (about 3× the cost).
+  Verdict: stands — the user's own answer on itm_094137763351
 - **A2** *decided by the user* (`itm_c51215c3829b`, "Add Opus bug-finder per slice"; supersedes `itm_bb49b7c6d003`). `pilot:bug-finder` reviews every slice, and `orchestration.md` reads "one language reviewer plus one bug finder per slice". Trades away: about +150–300k Opus tokens per slice. Rejected: keeping one reviewer, which only filters and likely fails L6.
+  Verdict: stands — the user's own answer on itm_c51215c3829b
 - **A3** The 12-smell baseline is deleted from the contract. Default: delete it, because Anthropic excludes general code quality and the fundamentalist owns principles. Trades away: smell findings on each slice. Rejected: keeping it. Not a fork: posted, then withdrawn under "forks" (`itm_ece5dd89480e`).
+  Verdict: stands — the user's bar is real defects, not smells, and the fundamentalist still reviews principles on the whole feature; no queued ticket depends on the smell baseline
 - **A4** The security exclusions ship as their own preloaded skill, `skills/security-precedents`. Its upstream is MIT, so it gets a header of its own. Trades away: one more skill file. Rejected: folding them into the contract, which would need a mixed header.
+  Verdict: stands — the provenance check allows one upstream per header, and no other run touches skills/security-precedents
 - **A5** Review rows are kept as `Review:` trailer lines on the slice commit. `Review` is added to `RECORDED_KEYS` (`scripts/trailers.mjs:16`) and flows through `deck_status` trailers and `pilot integrate` the way `Reviewed-by:` does. Each row carries the spawned agent's id. A reviewer with no findings still writes one row, with severity `none`. `pilot review-stats` reads `git log` and joins `~/.claude/pilot/calls` on `agentId`. A call row carries no slice key: its `branch` is the session's, always `main`. Runs from before this one join only by reviewer type and month, and the output says so. Trades away: rows live only in git history, and the trailer cap of 24 per slice (`trailers.mjs:20`) limits how many are kept. Past the cap, the count goes in one row. Rejected: the run record's `findings` field, which lives in the deck store and is not in git on every machine.
+  Verdict: stands — rows in git reach every machine, which the user's two-device setup needs; the by-type-and-month limit on older runs is stated in the output
 - **A6** The version bump is a patch: tip + 1 patch, through `npm run bump`, read from the tip at build time. Evidence: the last two landings bumped patch for feature work (`fdd862ee` "S2 version 0.9.19", `1375d7fe` 0.9.18). Trades away: a minor bump would better signal a new agent type. Rejected: a pinned number, because a run that lands first may bump too.
+  Verdict: stands — fdd862ee and 1375d7fe were patch bumps for feature work (checked in git); reading the tip at build time survives leaner-runs or gate-tooling landing first
 
 ## 7. Out of scope
 
