@@ -69,16 +69,17 @@ function deckSlug(gate2) {
 }
 
 /**
- * The caller's git variables that pick another repository, index or object store, inject config, or start an
- * external diff; identity, `GIT_CONFIG_GLOBAL` and the like pass through, so a commit keeps its author.
+ * The caller's git variables that pick another repository, index or object store, swap or inject config (a config
+ * file can carry `core.hooksPath` or `core.fsmonitor`), move git's own helpers, or start an external diff. Identity
+ * passes through: `GIT_AUTHOR_*`, `GIT_COMMITTER_*`, and `HOME`'s `~/.gitconfig`, so a commit keeps its author.
  */
-const STEERING = /^GIT_(DIR|WORK_TREE|INDEX_FILE|COMMON_DIR|OBJECT_DIRECTORY|ALTERNATE_OBJECT_DIRECTORIES|NAMESPACE|PREFIX|CEILING_DIRECTORIES|DISCOVERY_ACROSS_FILESYSTEM|EXTERNAL_DIFF|CONFIG_PARAMETERS|CONFIG_COUNT|CONFIG_KEY_\d+|CONFIG_VALUE_\d+)$/i;
+const STEERING = /^GIT_(DIR|WORK_TREE|INDEX_FILE|COMMON_DIR|OBJECT_DIRECTORY|ALTERNATE_OBJECT_DIRECTORIES|NAMESPACE|PREFIX|CEILING_DIRECTORIES|DISCOVERY_ACROSS_FILESYSTEM|EXTERNAL_DIFF|EXEC_PATH|CONFIG_GLOBAL|CONFIG_SYSTEM|CONFIG_NOSYSTEM|CONFIG_PARAMETERS|CONFIG_COUNT|CONFIG_KEY_\d+|CONFIG_VALUE_\d+)$/i;
 /** The env without `STEERING`, so git works on `cwd` alone. */
 const gitless = (env) => Object.fromEntries(Object.entries(env).filter(([name]) => !STEERING.test(name)));
 
-/** Start `file` with `args` in `cwd`, no shell, its output the caller's; its exit code, 1 with the reason when it could not start or was killed. */
-function runInherited(file, args, { cwd }, err) {
-  const child = spawnSync(file, args, { cwd, env: gitless(process.env), stdio: 'inherit', shell: false, windowsHide: true });
+/** Start `file` with `args` in `cwd` under `env`, no shell, its output the caller's; its exit code, 1 with the reason when it could not start or was killed. */
+function runInherited(file, args, { cwd, env }, err) {
+  const child = spawnSync(file, args, { cwd, env, stdio: 'inherit', shell: false, windowsHide: true });
   const why = child.error?.message ?? (child.signal ? `killed by ${child.signal}` : undefined);
   if (why) err(`pilot lander: ${file} ${why}`);
   return why ? 1 : child.status;
@@ -102,8 +103,8 @@ function otherCommand(op, gate2, dir, slugOf) {
   return { file: process.execPath, args: [PILOT_BIN, 'worktrees', 'prune', '--run', slug, '--repo', gate2.repo], cwd: gate2.repo };
 }
 
-/** `pilot lander <gate2> <op> [args]`; the deck read, the slug and the process start are seams for the tests. */
-export function main(argv, { gate2: readGate2 = deckGate2, slugOf = deckSlug, run = runInherited, err = (line) => process.stderr.write(`${line}\n`) } = {}) {
+/** `pilot lander <gate2> <op> [args]`; the deck read, the slug, the env and the process start are seams for the tests. */
+export function main(argv, { gate2: readGate2 = deckGate2, slugOf = deckSlug, run = runInherited, env = process.env, err =(line) => process.stderr.write(`${line}\n`) } = {}) {
   const [id, op, ...args] = argv;
   if (!ITEM_ID.test(String(id ?? ''))) {
     err(`pilot lander: ${JSON.stringify(id ?? '')} is not a gate2 id\n${USAGE}`);
@@ -130,9 +131,10 @@ export function main(argv, { gate2: readGate2 = deckGate2, slugOf = deckSlug, ru
       const dir = keptWorktree(gate2.landing?.conflict?.dir, gate2);
       if (dir === undefined) throw new Refusal(`${id} keeps no landing worktree the deck can vouch for; nothing run`);
       const checked = checkedArgs(op, args, dir);
-      command = GIT_OPS[op] ? { file: 'git', args: GIT_OPS[op](checked), cwd: dir } : otherCommand(op, gate2, dir, slugOf);
+      // No pager: a lander has no terminal, and `core.pager` is one more command git would start.
+      command = GIT_OPS[op] ? { file: 'git', args: ['--no-pager', ...GIT_OPS[op](checked)], cwd: dir } : otherCommand(op, gate2, dir, slugOf);
     }
-    const code = run(command.file, command.args, { cwd: command.cwd }, err);
+    const code = run(command.file, command.args, { cwd: command.cwd, env: gitless(env) }, err);
     if (code !== 0) {
       err(`pilot lander: ${op} exited ${code}`);
       return 1;

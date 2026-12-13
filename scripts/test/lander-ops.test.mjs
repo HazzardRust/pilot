@@ -53,7 +53,7 @@ test('status runs git with cwd the kept worktree the deck names', (t) => {
   assert.equal(code, 0);
   assert.equal(runs.length, 1);
   assert.equal(runs[0].file, 'git');
-  assert.equal(runs[0].args[0], 'status');
+  assert.deepEqual(runs[0].args, ['--no-pager', 'status']);
   assert.equal(runs[0].cwd, kept);
 });
 
@@ -92,7 +92,7 @@ test('add stages paths inside the kept worktree, after an end of options', (t) =
   const { repo, kept } = fixture(t);
   const { code, runs } = call([ID, 'add', 'a.txt', path.join(kept, 'dir', 'b.txt')], { item: gate2(repo, kept) });
   assert.equal(code, 0);
-  assert.deepEqual(runs, [{ file: 'git', args: ['--literal-pathspecs', 'add', '--', 'a.txt', path.join('dir', 'b.txt')], cwd: kept }]);
+  assert.deepEqual(runs, [{ file: 'git', args: ['--no-pager', '--literal-pathspecs', 'add', '--', 'a.txt', path.join('dir', 'b.txt')], cwd: kept }]);
 });
 
 test('a verb outside the list, push among them, exits 1 and runs nothing', (t) => {
@@ -147,13 +147,36 @@ test('commit, gate and regen run their fixed commands in the kept worktree', (t)
   const { repo, kept } = fixture(t);
   const item = gate2(repo, kept);
   const commit = call([ID, 'commit'], { item });
-  assert.deepEqual(commit.runs, [{ file: 'git', args: ['commit', '--no-edit'], cwd: kept }]);
+  assert.deepEqual(commit.runs, [{ file: 'git', args: ['--no-pager', 'commit', '--no-edit'], cwd: kept }]);
   const gate = call([ID, 'gate'], { item });
   assert.deepEqual(gate.runs[0].args.slice(-5), ['test', '--as', 'lander', '--since', 'HEAD^1']);
   assert.equal(gate.runs[0].cwd, kept);
   const regen = call([ID, 'regen'], { item });
   assert.deepEqual(regen.runs[0].args.slice(-2), ['run', 'adr-index']);
   assert.equal(regen.runs[0].cwd, kept);
+});
+
+test('git config, helper and repository variables never reach the child, and identity does', (t) => {
+  const { repo, kept } = fixture(t);
+  const env = {
+    PATH: '/bin', GIT_CONFIG_GLOBAL: '/x/hooks.gitconfig', GIT_CONFIG_SYSTEM: '/x/sys', GIT_CONFIG_NOSYSTEM: '1',
+    GIT_EXEC_PATH: '/x/libexec', GIT_DIR: '/x/.git', git_config_parameters: "'core.hooksPath=/x'",
+    GIT_AUTHOR_NAME: 'a', GIT_AUTHOR_EMAIL: 'a@example.com', GIT_COMMITTER_NAME: 'c', GIT_COMMITTER_EMAIL: 'c@example.com',
+  };
+  for (const op of ['commit', 'gate']) {
+    let seen;
+    const code = main([ID, op], {
+      gate2: () => gate2(repo, kept), slugOf: () => 'feature', env, err: () => {},
+      run: (file, args, options) => {
+        seen = options.env;
+        return 0;
+      },
+    });
+    assert.equal(code, 0, op);
+    assert.deepEqual(seen, {
+      PATH: '/bin', GIT_AUTHOR_NAME: 'a', GIT_AUTHOR_EMAIL: 'a@example.com', GIT_COMMITTER_NAME: 'c', GIT_COMMITTER_EMAIL: 'c@example.com',
+    }, op);
+  }
 });
 
 test('a command that fails exits 1', (t) => {
