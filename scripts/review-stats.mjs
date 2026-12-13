@@ -15,8 +15,10 @@ import { parseArgs } from 'node:util';
 import { callLogDir } from '../deck/call-log.mjs';
 
 const SEVERITIES = ['CRITICAL', 'HIGH', 'MEDIUM', 'LOW', 'PRE-EXISTING'];
-const ROW = /^Review: (\S+) (\S+) (CRITICAL|HIGH|MEDIUM|LOW|PRE-EXISTING|none) (confirmed|refuted|unverified|-) (fixed|argued|recorded|-) (\S+)$/;
-const VERDICT = /^Reviewed-by: (\S+): (.*)$/;
+// A reviewer and an agent id are printable words, so no other author's trailer reaches the terminal as an escape.
+const ROW = /^Review: ([\w.:-]+) ([\w-]+) (CRITICAL|HIGH|MEDIUM|LOW|PRE-EXISTING|none) (confirmed|refuted|unverified|-) (fixed|argued|recorded|-) (\S+)$/;
+// Older slices carry a bare `Reviewed-by: <reviewer>` with no verdict: still a spawn.
+const VERDICT = /^Reviewed-by: ([\w.:-]+?)(?:: (.*))?$/;
 const RECORDED = /^(Review|Reviewed-by|Evidence|Fixes): /;
 const BUG_FINDER = 'pilot:bug-finder';
 const CALLS_FILE = /^calls-\d{4}-\d{2}\.jsonl$/;
@@ -112,7 +114,7 @@ export function reviewStats({ root, callsDir, since }) {
         rows.push({ reviewer: m[1], agentId: m[2], severity: m[3], verification: m[4], action: m[5] });
       }
     }
-    const verdicts = recorded.map((l) => VERDICT.exec(l)).filter(Boolean).map((m) => ({ reviewer: m[1], word: (/[A-Za-z]+/.exec(m[2].replace(/^verdict:?\s*/i, ''))?.[0] ?? '?').toLowerCase() }));
+    const verdicts = recorded.map((l) => VERDICT.exec(l)).filter(Boolean).map((m) => ({ reviewer: m[1], word: (/[A-Za-z]+/.exec((m[2] ?? '').replace(/^verdict:?\s*/i, ''))?.[0] ?? '?').toLowerCase() }));
     slices.push({ month: commit.month, rows, verdicts });
   }
   if (malformed) notes.push(`${malformed} Review: rows did not follow the row grammar and were skipped`);
@@ -138,7 +140,7 @@ export function reviewStats({ root, callsDir, since }) {
     const withRows = new Set(slice.rows.map((r) => r.reviewer));
     for (const v of slice.verdicts) {
       const s = statOf(v.reviewer, era);
-      s.verdicts[v.word] = (s.verdicts[v.word] ?? 0) + 1;
+      s.verdicts[v.word] = (Object.hasOwn(s.verdicts, v.word) ? s.verdicts[v.word] : 0) + 1;
       if (!withRows.has(v.reviewer)) {
         s.oldSpawns += 1;
         s.months.add(slice.month);

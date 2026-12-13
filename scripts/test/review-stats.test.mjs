@@ -114,6 +114,9 @@ test('old runs are said, not invented', (t) => {
     ] },
     { date: '2026-11-12T10:00:00Z', subject: 'feat(x): S2 two', trailers: [
       'Reviewed-by: pilot:typescript-reviewer: WARN',
+      // Older slices carry a bare reviewer with no verdict (0bba7932) and a verdict word that is an Object key.
+      'Reviewed-by: pilot:rust-reviewer',
+      'Reviewed-by: pilot:go-reviewer: constructor',
       'Evidence: B1 test: two',
     ] },
   ]);
@@ -125,6 +128,8 @@ test('old runs are said, not invented', (t) => {
   ]);
   const { rows, notes } = reviewStats({ root, callsDir });
   assert.deepEqual(rows, [
+    row('pilot:go-reviewer', 'before', { verdicts: { constructor: 1 } }),
+    row('pilot:rust-reviewer', 'before', { verdicts: { '?': 1 } }),
     row('pilot:security-reviewer', 'before', { verdicts: { block: 1 }, tokens: tokens(4, 40, 400, 4) }),
     row('pilot:typescript-reviewer', 'before', { spawns: 2, verdicts: { approve: 1, warn: 1 }, tokens: tokens(3, 30, 300, 3) }),
   ]);
@@ -149,7 +154,11 @@ test('since a ref counts only the commits after it; a bad ref exits 2', (t) => {
 });
 
 test('the table says when no validator ran and when no calls log is found', (t) => {
-  const root = fixtureRepo(t, [{ date: '2026-12-02T10:00:00Z', subject: 'one', trailers: ['Review: pilot:bug-finder a444 none - - -'] }]);
+  const root = fixtureRepo(t, [{ date: '2026-12-02T10:00:00Z', subject: 'one', trailers: [
+    'Review: pilot:bug-finder a444 none - - -',
+    'Review: pilot:bug-finder a444 SEVERE - - -',
+    'Review: \x1b[31mpilot:bug-finder a444 LOW - - -',
+  ] }]);
   const callsDir = path.join(tmp(t), 'missing');
   let printed = '';
   const code = main([], { cwd: root, callsDir, out: { write: (s) => { printed += s; } }, err: { write: () => {} } });
@@ -157,6 +166,8 @@ test('the table says when no validator ran and when no calls log is found', (t) 
   assert.match(printed, /^pilot:bug-finder\s+after\s+1\b/m);
   assert.match(printed, /^validators: 0$/m);
   assert.match(printed, /no calls log/);
+  assert.match(printed, /2 Review: rows did not follow the row grammar/);
+  assert.doesNotMatch(printed, /\x1b/);
   let json = '';
   main(['--json'], { cwd: root, callsDir, out: { write: (s) => { json += s; } }, err: { write: () => {} } });
   assert.deepEqual(JSON.parse(json).rows.map((r) => r.reviewer), ['pilot:bug-finder']);
