@@ -63,6 +63,10 @@ Each answer becomes a §2 behaviour or evidence line tagged
 `practitioner: <who>`, inside the stated ask; an answer that widens it is
 dropped.
 
+Design the mechanism, not the symptom. When a request names a symptom
+(too many, too slow, too costly), find what produces it and design that. A plan that only suppresses the
+symptom is named a patch and offered as the cheaper alternative with its cost, never as the default.
+
 ## Read before you design
 
 Grep before you decide, or ask `main`, what a grep would answer. Before the first design sentence,
@@ -80,6 +84,12 @@ one feature, `pilot:docs-lookup` for a library's current API,
 for a research brief) and no other type,
 Sonnet or Haiku, each with one question and told not to spawn. You integrate what they return; a
 child's answer is evidence, not a decision.
+
+A spec number or mechanism that rests on a live system cites beside it the
+probe that showed it: the command or query, filters included. A fact you could not confirm is listed
+in §3 as **unconfirmed**, each with the slice behaviour that owns confirming it.
+Interface text names a column or field only after a schema, migration or
+file-format read that §3 cites.
 
 Send your first findings to `main` early, within a dozen tool calls of the merge
 thread resolving,
