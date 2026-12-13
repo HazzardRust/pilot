@@ -33,18 +33,21 @@
     },
     {
       "slice": "S5",
-      "state": "planned",
+      "state": "implementing",
       "after": [
         "S1",
         "S2"
-      ]
+      ],
+      "branch": "slice/code-review-overhaul-s5",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-code-review-overhaul-s5"
     },
     {
       "slice": "S4",
       "state": "planned",
       "after": [
         "S3",
-        "S5"
+        "S5",
+        "S9"
       ]
     },
     {
@@ -63,21 +66,37 @@
     },
     {
       "slice": "S8",
-      "state": "planned (added)",
+      "state": "pushed edf5311",
       "after": [
         "S2"
-      ]
+      ],
+      "branch": "slice/code-review-overhaul-s8",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-code-review-overhaul-s8"
+    },
+    {
+      "slice": "S9",
+      "state": "pushed 3b01be2",
+      "after": [
+        "S2"
+      ],
+      "branch": "slice/code-review-overhaul-s9",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-code-review-overhaul-s9"
     }
   ],
   "findings": [
     {
+      "source": "reviewer",
+      "decision": "dropped",
+      "what": "S9-L1 drop — 'injection' unqualified may read as prompt injection: the sentence only adds findings, so a wider reading flags more, never less"
+    },
+    {
       "source": "security",
       "decision": "dropped",
-      "what": "S3-sec-M2 drop — a security row dropped on one validator refutation: A1, verdicted by the user, drops refuted rows by design and the Refuted: line reaches the report"
+      "what": "S9-L2 drop — item 6 lets a diff's lint-ignore silence a security item: predates S9, and line 13 already treats diff comments as evidence, an instruction there a finding"
     }
   ],
-  "next": "paused for long-wait-cache; feat/code-review-overhaul at 797baf8 (S1, S2, S3 integrated; S1, S2 ubuntu green, S3's check unread); no slice branch or worktree live; next: pilot checks 797baf81 --wait --leg ubuntu-latest, then pilot ready --slots 7 (S5 after S2, S8 added after S2), S4 after S3+S5, S6, S7",
-  "updatedAt": "2026-12-13T10:18:36.975Z",
+  "next": "S8 integrating; S9 pushed, rebase onto S8's tip then integrate; S5 implementing; S4 after S3+S5+S9; then S6, S7.",
+  "updatedAt": "2026-12-13T11:25:14.592Z",
   "friction": [
     {
       "agent": "architect",
@@ -135,29 +154,74 @@
       "what": "S3 gate background run stopped and rerun because review fixes and the rebase landed during it",
       "evidence": "S3 report",
       "size": 1
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "measure-prompt only reads agents/pilot*.md, so reviewer token rows need a workaround",
+      "evidence": "scripts/measure-prompt.mjs:87"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "a red gate printed only 'tests red: exit 1'; the cause (stale VENDOR.md) was one log line",
+      "evidence": "code-review-overhaul S2 gate run"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "check-provenance on vendor/ reports a false FAIL on vendor/methodology.md",
+      "evidence": ".github/workflows/gate.yml:74"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "slice file lists omit VENDOR.md, which any vendor/toolbox.md edit forces a rebuild of",
+      "evidence": "slices/S2.md"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "S1's context compacted twice mid-slice; worktree recreated",
+      "evidence": "S1 report"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "pilot worktrees remove refuses a throwaway worktree with an unpushed commit, which a red-then-green proof always has; removed with git worktree remove --force",
+      "evidence": "S8 B1",
+      "size": 1
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "a before/after run of a reviewer agent cannot use the installed plugin agent (0.9.19 predates the contract); contract and paragraph had to be pasted into the prompt",
+      "evidence": "S8 B1",
+      "size": 1
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "pilot worktrees remove has no force flag; a detached proof worktree with a demo commit needs git worktree remove --force",
+      "evidence": "S9 B1",
+      "size": 1
     }
   ],
   "trailers": {
     "S1": {
-      "at": "0df3fa85b60d51aa37822ca1ee28c8825bd151be",
+      "at": "be1eefd983159cc606b1a674d01284ed10395ea9",
       "lines": [
-        "Reviewed-by: pilot:typescript-reviewer: WARN",
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE",
         "Reviewed-by: pilot:security-reviewer: APPROVE",
         "Evidence: B1 run: today's typescript-reviewer (agents/typescript-reviewer.md at f04cded5) on git diff 7e41a7f7...6ee8dfdf returned 1 MEDIUM, 2 LOW, Verdict: WARN, copied into evidence/before.md, committed first (958440b4)",
         "Evidence: B2 test: review-contract.test.mjs red at d76f392a (typescript-reviewer does not list code-review in skills:), green at f81c2ffa/0df3fa85 (3 pass); with methodology-skills and toolbox 28 pass, 0 fail",
         "Evidence: B3 run: node scripts/check-provenance.mjs agents/ skills/ rules/ exit 0, 147 vendored file(s) with a header and a ledger row; node scripts/build-vendor-ledger.mjs --check exit 0, VENDOR.md is current; THIRD-PARTY-NOTICES.md carries the upstream LICENSE verbatim",
         "Evidence: B4 run: typescript-reviewer per spawn, before own share 2643 total 4049, after own share 3797 total 5202, net +1154 tokens",
-        "Evidence: B5 read: git diff origin/feat/code-review-overhaul...HEAD | grep -cE 'ANTHROPIC_API_KEY|claude-api-key|\\.github/workflows' -> 0"
+        "Evidence: B5 read: git diff origin/feat/code-review-overhaul...HEAD | grep -cE 'ANTHROPIC_API_KEY|claude-api-key|\\.github/workflows' -> 0",
+        "Evidence: re-review: fresh pilot:typescript-reviewer on the integrated diff be1eefd9^1..be1eefd9 (after 0df3fa85): Verdict: APPROVE, 2 LOW, 29 pass on re-run"
       ]
     },
     "S2": {
-      "at": "25d80fc9b725cd8f92edd4446e6fc99bf8961369",
+      "at": "bc3e118cc6add98262c73f238eb8c79ba57e9417",
       "lines": [
         "Reviewed-by: pilot:typescript-reviewer: APPROVE",
         "Reviewed-by: pilot:security-reviewer: WARN",
         "Evidence: B1 test: every reviewer preloads the contract, red at 99b84bc9 (cpp, database, go, python, react, rust, security, silent-failure-hunter lacked code-review), green at ea1d3130 (9 of 9)",
         "Evidence: B2 test: no reviewer keeps its own report format, red at 99b84bc9 (database, python, react, security, silent-failure-hunter), green at ea1d3130 (0 left)",
-        "Evidence: B3 run: measure-prompt on a scratch root, tokens per spawn before -> after: cpp 1094->2554, database 1696->2850, go 1044->2504, python 1468->2620, react 3168->4320, rust 1512->2972, security 2083->3240, silent-failure-hunter 908->2060"
+        "Evidence: B3 run: measure-prompt on a scratch root, tokens per spawn before -> after: cpp 1094->2554, database 1696->2850, go 1044->2504, python 1468->2620, react 3168->4320, rust 1512->2972, security 2083->3240, silent-failure-hunter 908->2060",
+        "Evidence: re-review: fresh pilot:security-reviewer on the integrated diff bc3e118c^1..bc3e118c (after 25d80fc9): Verdict: WARN, 1 MEDIUM (kept, added S9), 1 LOW (S8 covers it)"
       ]
     },
     "S3": {
@@ -168,6 +232,24 @@
         "Evidence: B1 test: scripts/test/review-step.test.mjs failed at 841c8703 (not ok 1 - the review step verifies blocking rows), passes at 165171c (2 pass, 0 fail); the review paragraph names ## Verify, the cap of 3 and Refuted: <n> of <m> blocking",
         "Evidence: B2 test: scripts/shipped-rules.json rebuilt with build-rules-ledger.mjs, --check current; install.test, rules-ledger.test and review-step 114 pass, 0 fail",
         "Evidence: B3 run: not run here; it needs S4's after-run reporting Refuted: <n>"
+      ]
+    },
+    "S8": {
+      "at": "edf53119e74e5d76ad6cfafb83de7079ab3c035f",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE",
+        "Reviewed-by: pilot:security-reviewer: APPROVE",
+        "Evidence: B1 run: catch {} that writes {} over settings; silent-failure-hunter, contract supplied in the prompt (installed 0.9.19 has no preload): before the paragraph CRITICAL kept, BLOCK; after CRITICAL kept, BLOCK. The exclusion did not bite here: the row survives, the paragraph is not shown to be what saves it",
+        "Evidence: B2 run: check-provenance agents/ skills/ rules/ exit 0 (147 vendored files); build-vendor-ledger --check exit 0 (VENDOR.md is current), after the rebase"
+      ]
+    },
+    "S9": {
+      "at": "3b01be2190e8df8f14beff43da21c0ce9e1d7ee6",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE",
+        "Reviewed-by: pilot:security-reviewer: APPROVE",
+        "Evidence: B1 run: pilot:go-reviewer on a Go handler concatenating r.URL.Query().Get(\"name\") into db.Query; before the sentence: 1 LOW (no spec), Verdict: APPROVE, injection dropped; after: CRITICAL b1demo/handler.go:11 SQL injection + 1 LOW, Verdict: BLOCK",
+        "Evidence: B2 run: check-provenance.mjs agents/ skills/ rules/ exit 0; build-vendor-ledger.mjs --check exit 0; review-contract.test.mjs 4 of 4 pass"
       ]
     }
   },
@@ -190,6 +272,35 @@
       "slice": "S3",
       "start": "2026-12-13T09:59:00.000Z",
       "end": "2026-12-13T10:07:45.000Z"
+    },
+    {
+      "agent": "pilot-implementer",
+      "slice": "S5",
+      "start": "2026-12-13T11:18:40.000Z"
+    },
+    {
+      "agent": "pilot-implementer",
+      "slice": "S8",
+      "start": "2026-12-13T11:18:40.000Z",
+      "end": "2026-12-13T11:27:00.000Z"
+    },
+    {
+      "agent": "typescript-reviewer",
+      "slice": "S1",
+      "start": "2026-12-13T11:19:30.000Z",
+      "end": "2026-12-13T11:20:10.000Z"
+    },
+    {
+      "agent": "security-reviewer",
+      "slice": "S2",
+      "start": "2026-12-13T11:19:30.000Z",
+      "end": "2026-12-13T11:20:00.000Z"
+    },
+    {
+      "agent": "pilot-implementer",
+      "slice": "S9",
+      "start": "2026-12-13T11:24:00.000Z",
+      "end": "2026-12-13T11:29:00.000Z"
     }
   ],
   "tests": [
@@ -273,6 +384,33 @@
       "exit": 0,
       "minutes": 4.63,
       "at": "2026-12-13T10:18:11.460Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/code-review-overhaul-s8",
+      "sha": "d6e5fe170e3a764a09d9cf0466b15dcdcfec87bd",
+      "scope": "selected 46 of 805 test files since d6e5fe1",
+      "exit": 0,
+      "minutes": 1.06,
+      "at": "2026-12-13T11:21:29.909Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/code-review-overhaul-s5",
+      "sha": "0a5b5c12bca9eb2ce8c75d7efad7758639973925",
+      "scope": "selected 66 of 805 test files since d6e5fe1",
+      "exit": 1,
+      "minutes": 1.18,
+      "at": "2026-12-13T11:23:16.691Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/code-review-overhaul-s9",
+      "sha": "aa7df9d0f7c4778eedc8f16770a67a940677fbf1",
+      "scope": "selected 65 of 805 test files since aa7df9d",
+      "exit": 0,
+      "minutes": 1.29,
+      "at": "2026-12-13T11:23:36.663Z"
     }
   ]
 }
