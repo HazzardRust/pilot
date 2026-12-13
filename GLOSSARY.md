@@ -222,7 +222,7 @@ The argv a Proof test runs under: `pilot.fixproof` from local git config, split 
 `Fixes: <check>: ci`: the claimed check passed on the slice tip's own host checks, read only.
 
 **Review stand-in**:
-A `Reviewed-by:` verdict that names a file whole and does not start `block`, standing in where no experiment can: an edited Proof test, a changed CI file.
+A `Reviewed-by:` verdict that names a file whole and does not start `block`, standing in where no experiment can: an edited Proof test, a changed CI file, a changed `package.json` under a Suite proof.
 
 ### The deck
 

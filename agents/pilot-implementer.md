@@ -210,8 +210,9 @@ then green instead); a slice that fixes a red feature tip adds one row,
 `Fixes: <check>: <proof>`, the red check and one of four proofs: a test file
 tracked at the tip that fails there under `pilot.fixproof` (else `node --test`);
 that file edited, with a `Reviewed-by` naming it; `suite`; or `ci`. Before
-reporting `ci`, run `gh workflow run gate.yml --ref <slice-branch>` (a slice push
-starts no CI) and wait until that check passes on the slice tip. The pilot
+reporting `ci`, push, run `gh workflow run gate.yml --ref <slice-branch>` (a slice
+push starts no CI) and wait until that check passes on the tip you report,
+dispatching again if it moves. The pilot
 carries it as a `Fixes:` trailer; then the gate results, a "Migrations" table
 listing each migration and whether it is additive ("None" when there are
 none), each reviewer's findings with what was done about each and its
