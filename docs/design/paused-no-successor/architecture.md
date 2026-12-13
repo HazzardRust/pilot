@@ -77,6 +77,7 @@ Deletion test: `successorDue` earns its keep (two callers, one rule); a separate
 ## 6. Assumed decisions
 
 - **A1** `deck_ticket co-pilot` on a blocked ticket stays unrefused. Default taken: no refusal. Trade: a pilot granting by hand spends one spawn before the 20-min yield. Rejected: a refusal in `setCoPilot` with a Continue-switch exemption (~20 lines, a new refusal path). Posted itm_c1c9ca869ec9 (plain).
+  Verdict: stands — assumed: grant on a blocked ticket left unrefused, itm_c1c9ca869ec9 open
 
 ## 7. Out of scope
 
