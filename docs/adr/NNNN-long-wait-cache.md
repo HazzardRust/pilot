@@ -17,8 +17,9 @@ is priced 2x input against 1.25x. We decided to ask for the hour only where it s
 ## Decision
 
 - **L1** The lifetime is set per agent in its own file, block form, after `model:`:
-  `experimental:` with `cacheTtl: 1h` indented under it. Rejected: the `subagentPromptCacheTtl` setting and the
-  `CLAUDE_CODE_SUBAGENT_PROMPT_CACHE_TTL` variable, which put every subagent on the hour and write a user setting.
+  `experimental:` with `cacheTtl: 1h` indented under it. Rejected: Claude Code's subagent cache-lifetime setting and its
+  environment variable (named in the architecture, §5 L1), which put every subagent on the hour and write a user
+  setting.
 - **L2** QA and the architect get the hour; implementers stay on 5 minutes.
 - **L3** The co-pilot gets the hour: the largest saving, about 11% over 185 runs. Rejected: shorter waits so it never
   passes 5 minutes, which multiplies wake calls about 11x and belongs to the wait lengths, not the cache.
