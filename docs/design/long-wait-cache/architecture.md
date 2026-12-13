@@ -40,7 +40,7 @@ Line 3 cannot mean a live check of the QA, architect or co-pilot files before la
 - `deck/tools.mjs:94` `MAX_WAIT_MS = 55 min`: the crew's wait length, tuned to the hour.
 - Docs (code.claude.com prompt-caching and sub-agents, read 2026-12-13): subagents get 5m even on a subscription. `experimental.cacheTtl` (`5m`|`1h`) is read only from subagent files, v2.1.248+ (installed 2.1.346), and ranks below the env var and the `subagentPromptCacheTtl` setting. `1h` is ignored while the subscription draws usage credits. The plugin-subagent ignore list names `hooks`, `mcpServers`, `permissionMode`, not `experimental`. "If you leave a long conversation idle while it is on the one-hour TTL, Claude Code can compact it" (A5).
 - **Probe** (pilot, 2026-12-13, Claude Code 2.1.346, subscription; the key **takes** on a plugin subagent). In a scratch dir, plugin `ttlprobe` holds `agents/probe.md` and `agents/control.md`, both `model: haiku`, `tools: Bash`, and probe alone adds block-form `experimental:\n  cacheTtl: 1h`. The command is
-  `claude -p "Spawn the ttlprobe:<agent> agent with the prompt 'go', wait for it in the foreground, and relay its reply. Do nothing else." --plugin-dir <dir> --model haiku --output-format stream-json --verbose --allowedTools "Agent,Task,Bash(node:*)"`.
+  `claude -p "Spawn the ttlprobe:<agent> agent with the prompt 'go', wait for it in the foreground, and relay its reply. Do nothing else." --plugin-dir <dir> --model haiku --output-format stream-json --verbose --allowedTools "Agent,<Agent's legacy alias>,Bash(node:*)"`.
   Rows are the subagent's `usage.cache_creation` from the stream:
 
 | agent | call | ephemeral_5m | ephemeral_1h | cache_read | gap before |
