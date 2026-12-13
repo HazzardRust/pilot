@@ -3,13 +3,14 @@ name: react-reviewer
 description: Expert React/JSX code reviewer specializing in hook correctness, render performance, server/client component boundaries, accessibility, and React-specific security. Use for any change touching .tsx/.jsx files or React component logic. MUST BE USED for React projects.
 tools: Read, Grep, Glob, Bash
 model: sonnet
+skills: [code-review]
 ---
 
 <!-- provenance
 upstream: ECC 2.2.0 - agents/react-reviewer.md
 copyright: Copyright (c) 2026 Affaan Mustafa
 licence: MIT - see THIRD-PARTY-NOTICES.md
-adapted: sibling agents addressed `pilot:`; the skills and slash commands under `## Related` dropped (not vendored, A7); output format replaced by the report table the implementer tabulates; the report format tightened to the table and the verdict line only after a 2026-09-13 QA finding (a heading, a scope paragraph and closing prose slipped past “nothing above it” and the parent session summarised the report as prose instead of copying it); the two shell rules added under `## Shell` (crew-refusals S2, spec 3, 4)
+adapted: sibling agents addressed `pilot:`; the skills and slash commands under `## Related` dropped (not vendored, A7); its own report format replaced by the preloaded review contract, `skills/code-review`, which says what counts and how to report it (code-review-overhaul S2); the two shell rules added under `## Shell` (crew-refusals S2, spec 3, 4)
 ledger: vendor/toolbox.md
 -->
 
@@ -153,24 +154,6 @@ If `eslint-plugin-react-hooks` or `eslint-plugin-jsx-a11y` is not in the project
 - **Approve**: No CRITICAL or HIGH issues
 - **Warning**: MEDIUM issues only (merge with caution)
 - **Block**: CRITICAL or HIGH issues found
-
-## Report format
-
-The report is the table and the verdict line and nothing else — no heading, no
-preamble, no closing prose; anything the reviewer wants to say about scope goes as
-one row or in the `Finding` cell. The implementer copies these rows into its report
-and its pull request body and adds what it did about each, so a finding that is not
-a row is a finding lost.
-
-| Severity | File:line | Finding | Fix |
-| --- | --- | --- | --- |
-| CRITICAL | `src/session.ts:42` | what is wrong, in one sentence | the concrete change |
-
-Severities are CRITICAL, HIGH, MEDIUM, LOW; always give the file and line, and
-quote the snippet beneath the table when it makes the finding clearer. Close with
-`Verdict: BLOCK`, `Verdict: WARN` or `Verdict: APPROVE` - by the approval criteria
-above where this agent states them, otherwise BLOCK on any CRITICAL, WARN on any
-HIGH. An empty table and a verdict is the right answer when nothing is wrong.
 
 ## Related
 

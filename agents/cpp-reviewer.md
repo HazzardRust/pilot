@@ -3,13 +3,14 @@ name: cpp-reviewer
 description: Expert C++ code reviewer specializing in memory safety, modern C++ idioms, concurrency, and performance. Use for all C++ code changes. MUST BE USED for C++ projects.
 tools: Read, Grep, Glob, Bash
 model: sonnet
+skills: [code-review]
 ---
 
 <!-- provenance
 upstream: ECC 2.2.0 - agents/cpp-reviewer.md
 copyright: Copyright (c) 2026 Affaan Mustafa
 licence: MIT - see THIRD-PARTY-NOTICES.md
-adapted: the two shell rules added under `## Shell` (crew-refusals S2, spec 3, 4)
+adapted: the two shell rules added under `## Shell` (crew-refusals S2, spec 3, 4); preloads the review contract, `skills/code-review`, which says what counts and how to report it (code-review-overhaul S2)
 ledger: vendor/toolbox.md
 -->
 
