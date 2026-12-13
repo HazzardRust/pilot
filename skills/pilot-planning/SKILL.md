@@ -50,7 +50,7 @@ both steps are the user's to run as administrator, if they choose; its screens t
 then `pilot doctor defender advised <item id>`; exit 1 posts nothing.
 
 When `pilot plugins --declared` exits 1 (the repository has no plugin list yet), run
-`pilot plugins --proposal` and post its output as one `question`, Yes / Change; exit 0
+`pilot plugins --proposal` and post its output verbatim as one `question`, Yes / Change; exit 0
 posts nothing. On Yes, hand its `project` lines to the architect's brief and run its
 `local` lines in the checkout; its `user` lines go to the user verbatim, to run at a
 terminal. Never run a `--scope user` line.

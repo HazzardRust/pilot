@@ -87,7 +87,7 @@ Either coverage or mutation can outrun the Bash tool's ten-minute foreground
 cap, so run both cells with `run_in_background` and wait on each in-turn with
 repeated foreground `pilot wait-for --file <its output file> --match "exited with code" --timeout 2.5`
 calls, each under 3 minutes (exit 2: wait again), at most ten per cell (twenty for the `pilot evidence` run); past
-that, its row reads `not run: still running after <20|40> minutes`.
+that, its row reads `not run: still running after <25|50> minutes`.
 That wait is the one command outside the table you run. Never end your turn while
 your own run is live, since that hands you back to the fundamentalist with no
 rows, and never look for a run with `pgrep` or `ps`.
