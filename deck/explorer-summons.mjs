@@ -17,14 +17,8 @@
  * lives waits for that child's exit, which summons again.
  */
 
-import { spawn as spawnChild } from 'node:child_process';
-import fs from 'node:fs';
-import os from 'node:os';
-import path from 'node:path';
-
-import { claudeBin, hostPlatform } from '../hooks/lib/platform.js';
+import { headlessArgs, headlessEnv, startHeadless } from './headless-start.mjs';
 import { KIND_STEPS, OWNER_ANSWER_MS, isOpen, messagesOf, ownerOf } from './items.mjs';
-import { sessionEnv } from './session.mjs';
 import { readDeck } from './store-core.mjs';
 import { markDelivered } from './store-runs.mjs';
 import { TOOLS } from './tools.mjs';
@@ -42,22 +36,6 @@ const EXPLORER_DENIED_BUILTINS = Object.freeze(['Bash', 'PowerShell', 'Edit', 'W
 /** How many explorers the deck runs at once (A4). */
 const MAX_LIVE_EXPLORERS = 2;
 
-/**
- * The credential and routing variables a summoned child never inherits (A6): in `-p` an inherited API key is used
- * silently, so these would bill the API instead of the subscription. `CLAUDE_CODE_OAUTH_TOKEN` is kept.
- */
-const EXPLORER_DROPPED_ENV = Object.freeze([
-  'ANTHROPIC_API_KEY',
-  'ANTHROPIC_AUTH_TOKEN',
-  'CLAUDE_CODE_USE_BEDROCK',
-  'CLAUDE_CODE_USE_VERTEX',
-  'CLAUDE_CODE_USE_FOUNDRY',
-]);
-const DROPPED = new Set(EXPLORER_DROPPED_ENV);
-
-/** Where `explorerArgs` writes the child's settings by default: one file, rewritten on every summons. */
-const explorerSettingsFile = (home = os.homedir()) => path.join(home, '.claude', 'pilot', 'explorer-settings.json');
-
 /** The children alive now, by the thread they answer. In memory only: a daemon restart forgets them, and the fallback covers that. */
 const live = new Map();
 
@@ -71,56 +49,34 @@ const endsBy = new WeakMap();
 export const withLiveExplorers = (quietAt) => (kind, itemId, reply) =>
   (kind === 'explorer' && live.has(itemId) ? endsBy.get(live.get(itemId)) : undefined) ?? quietAt(kind, itemId, reply);
 
-/**
- * The environment a summoned child gets: a started session's (`sessionEnv`) less A6's names, matched without regard
- * to case, plus `PILOT_DECK_NO_RUN`, so its deck client registers no run and the deck never counts it as the pilot (S5).
- */
-export function explorerEnv(env) {
-  const kept = Object.entries(sessionEnv(env)).filter(([name]) => !DROPPED.has(name.toUpperCase()));
-  return { ...Object.fromEntries(kept), PILOT_DECK_NO_RUN: '1' };
-}
+/** The summoned child's environment (A6, S5): `headlessEnv`, kept under its old name for its callers. */
+export const explorerEnv = headlessEnv;
 
 /**
- * The child's argv (L5), after writing its settings whole and renamed into place: the plugin enabled, and a deny
- * rule for every deck tool but `deck_reply`, for the plugin's browser, and for every built-in that runs, writes,
- * fetches or delegates, so the user's own allow rules (`Bash(git fetch *)`) reach none of them whatever `--tools`
- * leaves. The explorer needs none of the rules a reach level adds. An unchanged file is not rewritten, so a summons
- * never renames over the file a live child is reading.
+ * The explorer's start (L5) without the brief: the plugin enabled, and a deny rule for every deck tool but
+ * `deck_reply`, for the plugin's browser, and for every built-in that runs, writes, fetches or delegates, so the
+ * user's own allow rules (`Bash(git fetch *)`) reach none of them whatever `--tools` leaves. The explorer needs none
+ * of the rules a reach level adds.
  */
-export function explorerArgs({ home } = {}) {
-  const file = explorerSettingsFile(home);
-  const deny = [
-    ...TOOLS.map(({ name }) => `mcp__plugin_pilot_deck__${name}`).filter((name) => name !== EXPLORER_DECK_TOOL),
-    'mcp__plugin_pilot_chrome-devtools',
-    ...EXPLORER_DENIED_BUILTINS,
-  ];
-  const text = `${JSON.stringify({ enabledPlugins: { [PLUGIN_ID]: true }, permissions: { deny } }, null, 2)}\n`;
-  if (readOr(file) === text) return argsFor(file);
-  fs.mkdirSync(path.dirname(file), { recursive: true });
-  const partial = `${file}.${process.pid}.tmp`;
-  try {
-    fs.writeFileSync(partial, text);
-    fs.renameSync(partial, file);
-  } finally {
-    fs.rmSync(partial, { force: true });
-  }
-  return argsFor(file);
-}
+const explorerSpec = () => ({
+  agent: 'pilot:pilot-explorer',
+  tools: EXPLORER_TOOLS,
+  allowedTools: [EXPLORER_DECK_TOOL],
+  settings: {
+    enabledPlugins: { [PLUGIN_ID]: true },
+    permissions: {
+      deny: [
+        ...TOOLS.map(({ name }) => `mcp__plugin_pilot_deck__${name}`).filter((name) => name !== EXPLORER_DECK_TOOL),
+        'mcp__plugin_pilot_chrome-devtools',
+        ...EXPLORER_DENIED_BUILTINS,
+      ],
+    },
+  },
+  settingsFile: 'explorer-settings.json',
+});
 
-/** The fixed argv around the settings file (L5). */
-const argsFor = (file) => [
-  '-p', '--agent', 'pilot:pilot-explorer', '--settings', file, '--tools', EXPLORER_TOOLS,
-  '--allowedTools', EXPLORER_DECK_TOOL, '--permission-mode', 'dontAsk',
-];
-
-/** A file's text, or null when it cannot be read. */
-function readOr(file) {
-  try {
-    return fs.readFileSync(file, 'utf8');
-  } catch {
-    return null;
-  }
-}
+/** The child's argv (L5), after writing its settings to `<home>/.claude/pilot/explorer-settings.json`. */
+export const explorerArgs = ({ home } = {}) => headlessArgs(explorerSpec(), home);
 
 /** A backtick fence longer than any run of backticks in `text`, so nothing inside can close it. */
 function fenceFor(text) {
@@ -169,9 +125,8 @@ function summonAgain(itemId, deps) {
  * waiting, and with no absolute `claude`. A refused reply stays unhanded, for the fallback.
  */
 export function summonExplorer(itemId, deps = {}) {
-  const env = deps.env ?? process.env;
-  // Any value at all, as Start reads it: the one reason to set it is to stop a process starting.
-  if (env.PILOT_DECK_NO_START) return { started: false, why: 'starting an explorer is turned off on this deck' };
+  // First, as before the fold, so a turned-off deck says so whatever the thread holds; `startHeadless` refuses too.
+  if ((deps.env ?? process.env).PILOT_DECK_NO_START) return { started: false, why: 'starting an explorer is turned off on this deck' };
   if (live.has(itemId)) return { started: false, why: 'an explorer is already answering this thread' };
   if (live.size >= MAX_LIVE_EXPLORERS) return { started: false, why: `two explorers are already running on this deck` };
   const item = readDeck().items.find((candidate) => candidate?.id === itemId);
@@ -180,21 +135,10 @@ export function summonExplorer(itemId, deps = {}) {
   }
   const waiting = unhanded(item);
   if (waiting.length === 0) return { started: false, why: 'no reply is waiting' };
-  const { spawn = spawnChild, home = os.homedir() } = deps;
-  const claude = deps.claude ?? claudeBin(env, hostPlatform());
-  // Never the bare name: `cwd` is the repo, and a `claude.exe` checked into it would be what runs.
-  if (!claude || !path.isAbsolute(claude)) return { started: false, why: 'claude was not found on the PATH' };
-  const args = explorerArgs({ home });
-  const brief = explorerPrompt(item);
-
-  const child = spawn(claude, args, {
-    cwd: item.repo,
-    shell: false,
-    windowsHide: true,
-    stdio: ['pipe', 'ignore', 'ignore'],
-    // The daemon's stripped env (no relative PATH entry), never Start's unstripped one: `cwd` is the repo.
-    env: explorerEnv(env),
-  });
+  // The fixed argv, the brief on stdin, the env, `NO_START` and the absolute `claude` are `startHeadless`'s.
+  const start = startHeadless({ ...explorerSpec(), cwd: item.repo, brief: explorerPrompt(item) }, deps);
+  if (!start.started) return start;
+  const { child } = start;
   live.set(itemId, child);
   endsBy.set(child, Date.now() + OWNER_ANSWER_MS);
   let spawned = false;
@@ -222,7 +166,5 @@ export function summonExplorer(itemId, deps = {}) {
     if (code !== 0) console.error(`[deck] the explorer on ${itemId} exited with ${code}`);
     summonAgain(itemId, deps);
   });
-  child.stdin?.on('error', (err) => console.error(`[deck] the explorer on ${itemId} did not take its brief:`, err.message));
-  child.stdin?.end(brief);
   return { started: true };
 }
