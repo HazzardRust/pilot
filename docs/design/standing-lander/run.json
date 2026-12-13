@@ -1,0 +1,235 @@
+{
+  "slug": "standing-lander",
+  "feature": "Standing lander",
+  "ticket": "itm_9fc73d62a676",
+  "branch": "feat/standing-lander",
+  "base": "hazzardrust-pilot",
+  "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-standing-lander",
+  "artefact": "docs/design/standing-lander/architecture.md",
+  "slices": [
+    {
+      "slice": "S1",
+      "state": "pushed 0769a4b",
+      "branch": "slice/standing-lander-s1",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-standing-lander-s1"
+    },
+    {
+      "slice": "S2",
+      "state": "planned",
+      "after": [
+        "S1"
+      ]
+    },
+    {
+      "slice": "S3",
+      "state": "pushed 5281776",
+      "branch": "slice/standing-lander-s3",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-standing-lander-s3"
+    },
+    {
+      "slice": "S4",
+      "state": "planned",
+      "after": [
+        "S2"
+      ]
+    },
+    {
+      "slice": "S5",
+      "state": "planned",
+      "after": [
+        "S2"
+      ]
+    },
+    {
+      "slice": "S6",
+      "state": "planned",
+      "after": [
+        "S2",
+        "S3",
+        "S4"
+      ]
+    },
+    {
+      "slice": "S7",
+      "state": "planned",
+      "after": [
+        "S2"
+      ]
+    }
+  ],
+  "findings": [
+    {
+      "source": "security",
+      "decision": "kept",
+      "what": "S3-sec-1 MEDIUM — scripts/lander.mjs:73-77 GIT_CONFIG_GLOBAL/GIT_CONFIG_SYSTEM (and LOW GIT_EXEC_PATH, GIT_PAGER) pass to the child: config injection the strip removes elsewhere; comment on identity wrong",
+      "fixed": "5281776e3cbb7ce8d23b81b200dec34df6130e43"
+    }
+  ],
+  "next": "S1 integrate running; then integrate S3 at 5281776; S2 from the tip after S1; S6 security review checks the lander cannot prefix env (PATH/HOME) onto pilot lander",
+  "updatedAt": "2026-12-13T18:45:30.391Z",
+  "friction": [
+    {
+      "agent": "pilot-architect",
+      "what": "landing flow and context-size-guard spread over 6+ deck files took two explorers to map; a Read-only code-explorer could not read an unlanded branch (no git show)",
+      "evidence": "architect report, standing-lander: ~190k + 20k tokens"
+    },
+    {
+      "agent": "pilot",
+      "what": "posting a walkthrough for a user hand-merge step moved an implementing ticket to concluding",
+      "evidence": "itm_456c3f65e8a0: 'itm_195003daf738 is now green (concluding); the yellow lane is free'"
+    },
+    {
+      "kind": "drain",
+      "what": "pilot wait exits each cost a Read plus a restart; about 40 cycles this session",
+      "size": 80
+    },
+    {
+      "agent": "pilot",
+      "what": "a Sign off reply on a gate1 does not move the ticket; the pilot's deck_resolve on the gate does, undocumented in pilot-planning",
+      "evidence": "itm_713868f152d5: co-pilot refused 'ticket is red' until deck_resolve"
+    },
+    {
+      "agent": "pilot-lander",
+      "what": "a semantic-merge fix committed on top of the merge made the deck discard the resolution and re-merge from scratch",
+      "evidence": "lander report, itm_534fad9508bc: second NOT landed with the same conflicts"
+    },
+    {
+      "kind": "drain",
+      "what": "pilot session held 5 tickets across three lanes plus two ticket proposals; reached the 260k mark twice-summarised",
+      "size": 260
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "accepted departure: S1 passes the 150-line limit (~340 gross, net +162, mostly code moved from deck/explorer-summons.mjs to deck/headless-start.mjs); main accepted it as written on condition the reviewers' verdicts name the move checked behaviour-unchanged",
+      "evidence": "implementer S1 size report; main's acceptance 2026-12-13",
+      "size": 340
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "accepted departure: S3 passes the 150-line limit (314 changed: scripts/lander.mjs 138, bin/pilot.mjs +10, scripts/evidence.mjs npmCli export as in-rails seam change, test 165); main accepted it as written, refusal tests kept, on condition a security Verdict names the smuggling refusals checked against the code",
+      "evidence": "implementer S3 size report; main's acceptance 2026-12-13",
+      "size": 314
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "deck/README.md module pin (scripts/test/deck-readme.test.mjs) is named nowhere in the brief or slice file; any new deck/*.mjs trips it (S2 lander.mjs, S4 store-landers.mjs will too)",
+      "evidence": "S1 first gate run on cb4c1fde: 1 red, every deck module is listed"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "pilot worktrees remove keeps a detached worktree at an unpushed sha, so a red-proof worktree can only go after the push",
+      "evidence": "S1 report: kept unpushed"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "the deck HTTP API needs deck.secret and no CLI reads one deck item, so an agent with no deck MCP parsed deck.json to read A3",
+      "evidence": "curl /api/items → the deck wants its secret; pilot --help lists no item read"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "npm cannot start without a shell on Windows; the helper npmCli was private",
+      "evidence": "scripts/evidence.mjs:47"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "a context compaction lost the implementer's state; re-derived from git",
+      "evidence": "git worktree list showed no s3 worktree"
+    }
+  ],
+  "trailers": {
+    "S1": {
+      "at": "0769a4bdb87d51268a3441fb7db3fa47893f2c58",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: approve",
+        "Reviewed-by: pilot:security-reviewer: approve",
+        "Evidence: B1 test: one seam starts both agents; stub spawn once with the fixed argv (lander shape with --restricted, explorer without), shell:false, brief on stdin only, settings written whole and an unchanged file not rewritten; red ERR_MODULE_NOT_FOUND then green",
+        "Evidence: B2 test: headlessEnv drops ANTHROPIC_API_KEY, ANTHROPIC_AUTH_TOKEN, CLAUDE_CODE_USE_* and adds PILOT_DECK_NO_RUN=1; extraEnv cannot restore a key, PATH, NODE_OPTIONS or PILOT_DECK_*; NO_START, a relative/empty/missing claude and 7 bad specs start nothing; red on cb4c1fde, green on 0769a4bd",
+        "Evidence: B3 test: explorer unchanged; deck/test/steps-summons.test.mjs 11/11 green, unedited, argv and deny list byte-identical; both reviewers checked the move from explorer-summons.mjs to headless-start.mjs behaviour-unchanged"
+      ]
+    },
+    "S3": {
+      "at": "5281776e3cbb7ce8d23b81b200dec34df6130e43",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: approve",
+        "Reviewed-by: pilot:security-reviewer: approve",
+        "Evidence: B1 test: status runs git with cwd = the real kept worktree (git worktree add fixture); no kept dir, or the checkout itself → exit 1, 0 runs; 11 red against a stub main(){return 0}, 12 green after",
+        "Evidence: B2 test: add `../x`, `<repo>/x` (absolute outside), `-A`, `sub/../../x` → exit 1, 0 runs; inside paths → `--literal-pathspecs add -- <relative>` in the kept dir",
+        "Evidence: B3 test: push, checkout, reset and no verb → exit 1, 0 runs; extra args on commit/show/diff refused",
+        "Evidence: B4 test: prune → `worktrees prune --run standing-lander --repo <repo>` from the gate2's record slug; `prune --run other-run` → exit 1, 0 runs; no record → exit 1",
+        "Evidence: B1-B3 run: scratch PILOT_DECK_DIR plus real repo and kept worktree: `pilot lander <id> status` printed \"On branch land\" exit 0; `add a.txt` staged it, exit 0; `push origin` exit 1; `add ../x` exit 1; unknown id exit 2",
+        "Evidence: B5 test: for commit and gate the child env drops GIT_CONFIG_GLOBAL/SYSTEM/NOSYSTEM, GIT_EXEC_PATH, GIT_DIR and a lower-case git_config_parameters, keeps PATH and GIT_AUTHOR_*/GIT_COMMITTER_*; red at 4f59ac3 (3 fail), green at 5281776 (13 pass)"
+      ]
+    }
+  },
+  "gate1At": "2026-12-13T05:34:35.219Z",
+  "agents": [
+    {
+      "agent": "pilot-implementer ab0740a70b186d2d1",
+      "slice": "S1",
+      "start": "2026-12-13T18:21:53.000Z",
+      "end": "2026-12-13T18:28:52.000Z"
+    },
+    {
+      "agent": "pilot-implementer a21dbded8e3f8cb1a",
+      "slice": "S3",
+      "start": "2026-12-13T18:21:53.000Z",
+      "end": "2026-12-13T18:45:00.000Z"
+    },
+    {
+      "agent": "pilot:security-reviewer a7658a4b37a0cbdf3",
+      "slice": "S3",
+      "start": "2026-12-13T18:50:00.000Z",
+      "end": "2026-12-13T18:52:00.000Z"
+    },
+    {
+      "agent": "pilot-implementer a21dbded8e3f8cb1a",
+      "slice": "S3",
+      "start": "2026-12-13T18:52:00.000Z",
+      "end": "2026-12-13T19:05:00.000Z"
+    },
+    {
+      "agent": "pilot:security-reviewer a7658a4b37a0cbdf3",
+      "slice": "S3",
+      "start": "2026-12-13T19:05:00.000Z",
+      "end": "2026-12-13T19:08:00.000Z"
+    }
+  ],
+  "tests": [
+    {
+      "where": "implementer",
+      "branch": "slice/standing-lander-s1",
+      "sha": "b90a06df7e7144850aca500413c94f319e83f7ac",
+      "scope": "selected 45 of 807 test files since 367d81d; deferred: selection is 40908 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 0.83,
+      "at": "2026-12-13T18:25:28.702Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/standing-lander-s1",
+      "sha": "0769a4bdb87d51268a3441fb7db3fa47893f2c58",
+      "scope": "selected 45 of 807 test files since 367d81d; deferred: selection is 42116 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 1.16,
+      "at": "2026-12-13T18:28:24.887Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/standing-lander-s3",
+      "sha": "b90a06df7e7144850aca500413c94f319e83f7ac",
+      "scope": "selected 181 of 807 test files since 367d81d",
+      "exit": 0,
+      "minutes": 5.14,
+      "at": "2026-12-13T18:34:24.162Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/standing-lander-s3",
+      "sha": "4f59ac3618c65e0a901d6c1aabdab707733948fa",
+      "scope": "selected 181 of 807 test files since 367d81d",
+      "exit": 0,
+      "minutes": 5.2,
+      "at": "2026-12-13T18:44:25.432Z"
+    }
+  ]
+}
