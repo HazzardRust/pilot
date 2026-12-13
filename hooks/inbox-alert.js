@@ -318,6 +318,9 @@ function notePost(input) {
 async function run(input) {
   if (!input) return null;
   if (input.agent_id) return null; // a crew agent is not the pilot
+  // Nor is the deck's summoned explorer, a main session with no agent_id: its env carries the summons'
+  // PILOT_DECK_NO_RUN, which its hooks inherit (steps-thread-explorer S5).
+  if (process.env.PILOT_DECK_NO_RUN) return null;
 
   notePost(input);
 

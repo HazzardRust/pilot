@@ -30,7 +30,8 @@ import path from 'node:path';
 import { setAlertSwitch } from './alert-switch.mjs';
 import { AgentRefusal, holdCrewSeen, isAgentType, listAgents, noteAgent } from './agents.mjs';
 import { fillLanes } from './chain.mjs';
-import { HANDOFF_FAILED, KIND_CREW_HANDOFF, KIND_GATE2, KIND_HANDOFF, SIGN_OFF, chosenOf, isGate, ownerOf } from './items.mjs';
+import { HANDOFF_FAILED, KIND_CREW_HANDOFF, KIND_GATE2, KIND_HANDOFF, KIND_STEPS, SIGN_OFF, chosenOf, isGate, ownerOf } from './items.mjs';
+import { summonExplorer } from './explorer-summons.mjs';
 import { startLanding } from './landing.mjs';
 import { recordAnswer } from './record-answer.mjs';
 import { answerOpen } from './launch.mjs';
@@ -79,7 +80,7 @@ const fromOwnPage = (request) => request.headers.origin === `http://${request.he
 /** The guard's exemptions, by name and never by prefix (deck-token L4): `/open` checks its own key, the UI's files and health hold no deck data. */
 export const OPEN_ROUTES = (request, pathname) => request.method === 'GET' && (pathname === '/open' || pathname === '/api/health' || UI_ASSETS.has(pathname));
 
-async function route(request, response, open, start, land, exit, guard) {
+async function route(request, response, open, start, land, exit, guard, summon) {
   if (!isOwnHost(request)) {
     return send(
       response,
@@ -263,6 +264,8 @@ async function route(request, response, open, start, land, exit, guard) {
     } catch (err) {
       return landRefusedPress(request, response, answered, err);
     }
+    // A page reply on a steps thread summons its explorer (steps-thread-explorer L4); any other reply stays unhanded, for the fallback.
+    if (answered?.kind === KIND_STEPS && fromOwnPage(request)) try { summon(id); } catch (err) { console.error(`[deck] the reply on ${id} summoned nothing:`, err); }
     // The user's Handoff failed, stored, is the hand-off's last step (crew-handoff-trace spec 1): ids only, never the text,
     // and a reason derived from the trace itself, where it stalled (handoff-trace spec 1, A3).
     const handoff = answered?.kind === KIND_HANDOFF || answered?.kind === KIND_CREW_HANDOFF;
@@ -763,12 +766,12 @@ const isApi = (request) => {
  * press on Start asks for (ADR 0050, superseding ADR 0039 in part). `land` is the seam for a
  * gate2's Sign off, which starts `pilot land` (ADR 0111); tests inject a spawn through it. `exit` is the daemon's shutdown, which `POST /api/exit` runs (L3).
  */
-export function createDeckHttpServer({ secret, open = openDeck, start = startSession, land = startLanding, exit = () => {} } = {}) {
+export function createDeckHttpServer({ secret, open = openDeck, start = startSession, land = startLanding, summon = summonExplorer, exit = () => {} } = {}) {
   const guard = deckGuard(secret);
   // A hand-off posted before the daemon started still crosses on a page that is open now.
   armHandoffs();
   return http.createServer((request, response) => {
-    route(request, response, open, start, land, exit, guard).catch((err) => {
+    route(request, response, open, start, land, exit, guard, summon).catch((err) => {
       logRefusal(request, err);
       if (err instanceof UnsupportedMediaType) {
         return sendJson(response, 415, { error: err.message });
