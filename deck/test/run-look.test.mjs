@@ -552,6 +552,32 @@ test('the logged wait is never under the timeout it reports, whatever the wall c
   assert.ok(Number(ms) >= 5000, `${ms} ms`);
 });
 
+test('a timed-out read logs at least its timeout, even when the timer clock reads it short', async (t) => {
+  const claims = scratchHome(t);
+  stampPosted(claims, handoffItem().id);
+  const ticks = [10, 5008.6]; // the monotonic clock measures 4998.6 ms: the abort fired a fraction early
+  await look('turn', { repo: OURS }, {
+    ppid: PID,
+    clock: () => ticks.shift(),
+    read: async () => { throw Object.assign(new Error('timed out'), { name: 'TimeoutError' }); },
+  });
+
+  assert.match(noClears(claims)[0], /after 5000 ms\)$/);
+});
+
+test('a read that fails for another reason keeps its measured wait', async (t) => {
+  const claims = scratchHome(t);
+  stampPosted(claims, handoffItem().id);
+  const ticks = [10, 20.2];
+  await look('turn', { repo: OURS }, {
+    ppid: PID,
+    clock: () => ticks.shift(),
+    read: async () => { throw Object.assign(new Error('refused'), { code: 'ECONNREFUSED' }); },
+  });
+
+  assert.match(noClears(claims)[0], /ECONNREFUSED after 11 ms\)$/);
+});
+
 test('a throw from outside the deck read is not logged as the deck not answering', async (t) => {
   const claims = scratchHome(t);
   const handoff = handoffItem();
