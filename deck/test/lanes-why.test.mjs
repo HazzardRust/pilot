@@ -63,6 +63,21 @@ test('a released ticket is owed a successor, named ahead of the next planned one
   assert.equal(lanes([granted('itm_y1', { state: 'green' })], released).coPilot, 'co-pilot: none');
 });
 
+// paused-no-successor spec 3 (L3, L4): the question that holds a released ticket is named before `orphaned`.
+test('the lane names the question', () => {
+  const released = { ticket: 'itm_y1', live: false };
+  const read = lanes([granted('itm_y1'), blocking('itm_q1', 'itm_y1')], released);
+  assert.equal(read.coPilot, 'co-pilot: none runnable: itm_y1 blocked on itm_q1');
+  assert.equal(read.blocked, 'itm_y1 on itm_q1');
+  assert.equal(read.yellowClause, 'Yellow: empty, blocked: itm_y1 on itm_q1');
+  assert.equal(read.refusal, null);
+  assert.equal(echoed(read), `Lanes now:\n${read.planning}\n${read.concluding}\n${read.coPilot}`);
+  assert.equal(lanes([granted('itm_y1'), granted('itm_y2'), blocking('itm_q1', 'itm_y1')], released).coPilot,
+    'co-pilot: none runnable: itm_y1 blocked on itm_q1; itm_y2 orphaned', 'a granted unblocked ticket still reads orphaned');
+  const answered = { ...blocking('itm_q1', 'itm_y1'), replies: [{ from: 'user', text: 'Yes' }] };
+  assert.equal(lanes([granted('itm_y1'), answered], released).coPilot, 'co-pilot: empty → successor itm_y1');
+});
+
 test('a re-cut ticket reads (re-cut)', () => {
   const recut = ticket('itm_r1', 'red', { recut: { from: 'b'.repeat(40), why: 're-cut check due: b gone' } });
   assert.equal(lanes([recut]).planning, 'planning: empty → next itm_r1 (re-cut)');
