@@ -69,6 +69,7 @@ import { main as speed } from '../deck/speed-summary.mjs';
 import { main as stoppers } from '../deck/stoppers.mjs';
 import { openPilot } from '../deck/session.mjs';
 import { bypassedToplevel, bypassHint, main as bypassMain, recordHint } from '../scripts/bypass.mjs';
+import { main as pluginsMain } from '../scripts/plugins.mjs';
 import { runSettings, startArgs } from '../deck/run-env.mjs';
 import { readReach } from '../scripts/reach.mjs';
 import { hostPlatform } from '../hooks/lib/platform.js';
@@ -113,6 +114,9 @@ const usage = () => `pilot — the deck for piloted runs
   pilot bypass hint start|blocked
                  print the line naming pilot bypass on and its cost, once per repository
                  and place, or nothing where it was said or the repository chose; exit 0
+  pilot plugins [--json]
+                 every plugin that would load in this repository: its scopes, source and
+                 skill and MCP server counts; reads only
   pilot handoff [--idle] [--trailer "<line>"]...
                  the pilot's hand-off, after its deck_status: commit and push run.json in
                  the feat worktree and post the handoff item; --idle at the wait's LET GO
@@ -402,6 +406,12 @@ export async function run(argv, deps) {
       out: (text) => process.stdout.write(text),
       err: (text) => process.stderr.write(text),
     });
+    return undefined;
+  }
+
+  if (command === 'plugins') {
+    const io = { out: (text) => process.stdout.write(text), err: (text) => process.stderr.write(text) };
+    process.exitCode = pluginsMain(argv.slice(1), io);
     return undefined;
   }
 
