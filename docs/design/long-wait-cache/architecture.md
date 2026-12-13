@@ -96,10 +96,10 @@ None is lasting. Nothing goes to `GLOSSARY.md`.
 
 ## 6. Assumed decisions
 
-- **A1** *assumed*, posted itm_15419dde1169. The auditor stays on 5m. The pilot changed the default from 1h: 3 runs is no evidence, and the minimal set is the three agents with data. Tradeoff: if the -26% is real, a rare agent overpays by a few dollars a month. Rejected: auditor on 1h.
-  Verdict: stands — assumed: auditor stays 5m, itm_15419dde1169 open
+- **A1** *assumed*, posted itm_15419dde1169, reposted itm_4034ce72a74e with the 5m default. The auditor stays on 5m. The pilot changed the default from 1h: 3 runs is no evidence, and the minimal set is the three agents with data. Tradeoff: if the -26% is real, a rare agent overpays by a few dollars a month. Rejected: auditor on 1h.
+  Verdict: stands — assumed: auditor stays 5m, itm_4034ce72a74e open; itm_15419dde1169's timer close on its stale default "Auditor 1h" is no answer and is not followed
 - **A2** *assumed*, posted itm_ae805b768336. The problem analyst, opportunity analyst, lander, fundamentalist and teacher stay on 5m. Their sums run +6% to +14%, and the teacher has no data. Tradeoff: their occasional long wait still re-writes. Rejected: the hour for all the ticket's original long waiters.
-  Verdict: stands — assumed: they stay 5m, itm_ae805b768336 open
+  Verdict: stands — assumed: they stay 5m, itm_ae805b768336 closed on the timer default, not a press
 - **A3** *assumed*, thread itm_5d4d10e3078b withdrawn. If the probe shows the key is ignored for plugin subagents, the run stops and the pilot takes "setting/env route vs nothing" to the user. Tradeoff: none ships until they answer. Rejected: falling back to the setting silently. Moot: the §3 probe shows the key takes on a plugin subagent.
   Verdict: stands — moot: the pilot's probe showed the key takes for a plugin agent (1h write 5489, 5m 0)
 - **A4** *assumed*, thread itm_934c5f185356 closed as a record. The sum weighs plan usage at API price ratios (1.25x/2x/0.1x), and the docs give no plan-usage rate for 1h writes. Tradeoff: the architect's -2% is thin and could flip if plan accounting weighs 1h writes harder. Rejected: a per-agent plan-usage A/B, which is not observable.
