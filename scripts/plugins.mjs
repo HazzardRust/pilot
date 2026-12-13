@@ -15,7 +15,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-import { isHere, plannedHere, projectKey, useByProject, usedEverywhere, usedHere } from './plugins-evidence.mjs';
+import { entries, evidence, isObject, MAX_JSON_BYTES, plannedHere, realOf, statOf } from './plugins-evidence.mjs';
 
 /** A plugin id as Claude Code writes it, `<name>@<market>`; anything else (`__proto__`, `a/b@c`) is no row. */
 const ID = /^[A-Za-z0-9._-]+@[A-Za-z0-9._-]+$/;
@@ -25,19 +25,8 @@ const SCOPES = ['user', 'project', 'local'];
 const SOURCES = ['settings', 'synced', 'built-in', 'claude.ai account', 'source unknown', 'not loaded'];
 const USAGE = 'usage: pilot plugins [--proposal] [--json] | --declared\n';
 
-/** A JSON file larger than this is read as empty: a planted huge file cannot exhaust memory. */
-const MAX_JSON_BYTES = 16 * 1024 * 1024;
 /** Use older than this does not count as use here (spec 3). */
 const USE_WINDOW_MS = 30 * 24 * 60 * 60 * 1000;
-
-/** The path's stat after links, or null where it is missing or unreadable for any reason. */
-const statOf = (file) => {
-  try {
-    return fs.statSync(file, { throwIfNoEntry: false }) ?? null;
-  } catch {
-    return null;
-  }
-};
 
 const isFile = (file) => statOf(file)?.isFile() === true;
 const isDir = (file) => statOf(file)?.isDirectory() === true;
@@ -50,17 +39,6 @@ const readJson = (file) => {
     return JSON.parse(fs.readFileSync(file, 'utf8'));
   } catch {
     return null;
-  }
-};
-
-const isObject = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
-
-/** Directory entries, or none where it is missing or unreadable. */
-const entries = (dir) => {
-  try {
-    return fs.readdirSync(dir, { withFileTypes: true });
-  } catch {
-    return [];
   }
 };
 
@@ -88,15 +66,6 @@ const countMcpServers = (root) => {
 };
 
 const counts = (root) => (root === null ? { skills: 0, mcpServers: 0 } : { skills: countSkills(root), mcpServers: countMcpServers(root) });
-
-/** The real path after links, or null where it cannot be resolved. */
-const realOf = (file) => {
-  try {
-    return fs.realpathSync(file);
-  } catch {
-    return null;
-  }
-};
 
 /** True when `child` resolves, links followed, to `parent` or a folder inside it. */
 const inside = (parent, child) => {
@@ -194,22 +163,17 @@ export function pluginReport({ home, repo, since = Date.now() - USE_WINDOW_MS, t
   for (const row of rows) if (!unique.has(row.id)) unique.set(row.id, row);
   const byId = (a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
   // Evidence joins onto rows by plugin name only; a used name with no row is never printed (no transcript text leaves).
-  const projects = useByProject({ home, since });
-  const used = usedHere({ home, repo, since, projects });
-  const everywhere = usedEverywhere({ home, since, projects });
+  const { used, everywhere, elsewhere } = evidence({ home, repo, since });
   const planned = plannedHere({ repo, texts });
-  // Project folders outside this repository (and its `<key>-*` worktrees) that called each plugin: folder names only.
-  const key = projectKey(repo);
-  const elsewhereOf = (name) => projects.filter((p) => !isHere(p.name, key) && /^[A-Za-z0-9-]+$/.test(p.name) && p.counts.has(name)).map((p) => p.name);
-  const evidence = (name) => ({ used: used.get(name) ?? 0, everywhere: everywhere.get(name) ?? 0, elsewhere: elsewhereOf(name) });
+  const useOf = (name) => ({ used: used.get(name) ?? 0, everywhere: everywhere.get(name) ?? 0, elsewhere: elsewhere.get(name) ?? [] });
   const joined = [...unique.values()].map((row) => {
     const name = row.id.split('@')[0];
-    return { ...row, ...evidence(name), planned: planned.get(name) ?? null };
+    return { ...row, ...useOf(name), planned: planned.get(name) ?? null };
   });
   // A plugin planned work needs that nothing loads is its own row: its name and why come from the repository, never a transcript.
   const loaded = new Set(joined.map((row) => row.id.split('@')[0]));
   for (const [name, why] of planned) {
-    if (!loaded.has(name)) joined.push({ id: name, scopes: [], value: false, source: 'not loaded', skills: 0, mcpServers: 0, ...evidence(name), planned: why });
+    if (!loaded.has(name)) joined.push({ id: name, scopes: [], value: false, source: 'not loaded', skills: 0, mcpServers: 0, ...useOf(name), planned: why });
   }
   return joined.sort((a, b) => SOURCES.indexOf(a.source) - SOURCES.indexOf(b.source) || byId(a, b));
 }

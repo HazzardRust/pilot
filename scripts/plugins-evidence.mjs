@@ -17,9 +17,11 @@ const MCP = /^mcp__plugin_([^_]+)_/;
 const CHUNK = 1024 * 1024;
 /** A line still open past this many held bytes (so about this long, plus up to one chunk) is skipped unparsed: a planted huge line cannot exhaust memory. */
 const MAX_LINE_BYTES = 16 * 1024 * 1024;
-const MAX_JSON_BYTES = 16 * 1024 * 1024;
+/** A JSON file larger than this is read as empty: a planted huge file cannot exhaust memory. */
+export const MAX_JSON_BYTES = 16 * 1024 * 1024;
 
-const statOf = (file) => {
+/** The path's stat after links, or null where it is missing or unreadable for any reason. */
+export const statOf = (file) => {
   try {
     return fs.statSync(file, { throwIfNoEntry: false }) ?? null;
   } catch {
@@ -27,7 +29,8 @@ const statOf = (file) => {
   }
 };
 
-const entries = (dir) => {
+/** Directory entries, or none where it is missing or unreadable. */
+export const entries = (dir) => {
   try {
     return fs.readdirSync(dir, { withFileTypes: true });
   } catch {
@@ -35,7 +38,8 @@ const entries = (dir) => {
   }
 };
 
-const realOf = (file) => {
+/** The real path after links, or null where it cannot be resolved. */
+export const realOf = (file) => {
   try {
     return fs.realpathSync(file);
   } catch {
@@ -43,10 +47,10 @@ const realOf = (file) => {
   }
 };
 
-const isObject = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
+export const isObject = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
 
 /** The folder name Claude Code keys a project's transcripts by: every non-alphanumeric character a dash. */
-export const projectKey = (repo) => path.resolve(repo).replace(/[^A-Za-z0-9]/g, '-');
+const projectKey =(repo) => path.resolve(repo).replace(/[^A-Za-z0-9]/g, '-');
 
 /**
  * Text a line naming a plugin holds, as Claude Code writes a tool_use block's name (compact JSON); most
@@ -198,46 +202,31 @@ const projectDirs = (home) => {
 const toMs = (since) => (since instanceof Date ? since.getTime() : typeof since === 'number' ? since : 0);
 
 /** True for this repository's own folder and its worktrees' (`<key>-*`). */
-export const isHere = (name, key) => name === key || name.startsWith(`${key}-`);
-
-const addAll = (into, from) => {
-  for (const [name, n] of from) into.set(name, (into.get(name) ?? 0) + n);
-  return into;
-};
+const isHere = (name, key) => name === key || name.startsWith(`${key}-`);
 
 /**
- * Plugin calls per project folder at or after `since`: one scan that `usedHere` and `usedEverywhere` can
- * share, since transcripts run to gigabytes.
- * @param {{ home: string, since?: number | Date }} where
- * @returns {Array<{ name: string, counts: Map<string, number> }>}
+ * Plugin use at or after `since`, from one scan of `~/.claude/projects` (transcripts run to gigabytes). Names
+ * only: `used` counts calls in this repository's folder and its worktrees'; `everywhere` counts the project
+ * folders that called each plugin; `elsewhere` names those folders outside this repository.
+ * @param {{ home: string, repo: string, since?: number | Date }} where
+ * @returns {{ used: Map<string, number>, everywhere: Map<string, number>, elsewhere: Map<string, string[]> }}
  */
-export function useByProject({ home, since }, only = () => true) {
+export function evidence({ home, repo, since }) {
   const ms = toMs(since);
-  return projectDirs(home)
-    .filter(({ name }) => only(name))
-    .map(({ name, dir }) => ({ name, counts: countDir(dir, ms) }));
-}
-
-/**
- * Plugin calls in this repository's transcripts and its worktrees', at or after `since`. Names only.
- * @param {{ home: string, repo: string, since?: number | Date, projects?: ReturnType<typeof useByProject> }} where
- * @returns {Map<string, number>}
- */
-export function usedHere({ home, repo, since, projects }) {
   const key = projectKey(repo);
-  const scanned = projects ?? useByProject({ home, since }, (name) => isHere(name, key));
-  return scanned.filter(({ name }) => isHere(name, key)).reduce((all, { counts }) => addAll(all, counts), new Map());
-}
-
-/**
- * How many project folders under `~/.claude/projects` called each plugin at or after `since`. Names only.
- * @param {{ home: string, since?: number | Date, projects?: ReturnType<typeof useByProject> }} where
- * @returns {Map<string, number>}
- */
-export function usedEverywhere({ home, since, projects = useByProject({ home, since }) }) {
-  const count = new Map();
-  for (const { counts } of projects) for (const name of counts.keys()) count.set(name, (count.get(name) ?? 0) + 1);
-  return count;
+  const used = new Map();
+  const everywhere = new Map();
+  const elsewhere = new Map();
+  const add = (map, name, value) => map.set(name, map.has(name) ? map.get(name) + value : value);
+  for (const { name: folder, dir } of projectDirs(home)) {
+    const here = isHere(folder, key);
+    for (const [name, n] of countDir(dir, ms)) {
+      add(everywhere, name, 1);
+      if (here) add(used, name, n);
+      else if (/^[A-Za-z0-9-]+$/.test(folder)) elsewhere.set(name, [...(elsewhere.get(name) ?? []), folder]);
+    }
+  }
+  return { used, everywhere, elsewhere };
 }
 
 /** Signals that planned work needs a plugin: dependency names (exact or a scope) and root files. */

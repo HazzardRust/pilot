@@ -10,7 +10,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-import { usedHere, usedEverywhere, plannedHere } from '../plugins-evidence.mjs';
+import { evidence, plannedHere } from '../plugins-evidence.mjs';
 import { main } from '../plugins.mjs';
 
 const SECRET = 'sk-live-SECRET';
@@ -52,7 +52,7 @@ test('use is counted from tool and skill names: 3 vercel MCP calls and 1 supabas
   const repo = aTemp(t, 'pe-repo-');
   transcript(home, slug(repo), [mcp('vercel'), mcp('vercel'), said('hello'), mcp('vercel'), skill('supabase:setup'), toolUse('Read', { file_path: 'a' })]);
 
-  assert.deepEqual(plain(usedHere({ home, repo, since: SINCE })), { supabase: 1, vercel: 3 });
+  assert.deepEqual(plain(evidence({ home, repo, since: SINCE }).used), { supabase: 1, vercel: 3 });
 });
 
 test('a subagent transcript of a session counts too', (t) => {
@@ -60,7 +60,7 @@ test('a subagent transcript of a session counts too', (t) => {
   const repo = aTemp(t, 'pe-repo-');
   transcript(home, slug(repo), [skill('pilot:tdd-workflow')], path.join('sess', 'subagents', 'agent-1.jsonl'));
 
-  assert.deepEqual(plain(usedHere({ home, repo, since: SINCE })), { pilot: 1 });
+  assert.deepEqual(plain(evidence({ home, repo, since: SINCE }).used), { pilot: 1 });
 });
 
 test('no transcript text leaves: a secret in message text, tool input or a tool name is in 0 bytes of the output', (t) => {
@@ -93,7 +93,7 @@ test('a call on a line longer than the read chunk still counts once', (t) => {
   const pad = 'x'.repeat(2.5 * 1024 * 1024);
   transcript(home, slug(repo), [said(pad), toolUse('mcp__plugin_vercel_vercel__deploy', { note: pad }), skill('supabase:setup')]);
 
-  assert.deepEqual(plain(usedHere({ home, repo, since: SINCE })), { supabase: 1, vercel: 1 });
+  assert.deepEqual(plain(evidence({ home, repo, since: SINCE }).used), { supabase: 1, vercel: 1 });
 });
 
 test('a call line straddling the read chunk boundary counts, and so does the line after it', (t) => {
@@ -105,7 +105,7 @@ test('a call line straddling the read chunk boundary counts, and so does the lin
   assert.equal(JSON.stringify(first).length + 1, boundary - 20, 'the second line starts 20 bytes before the boundary');
   transcript(home, slug(repo), [first, mcp('vercel'), skill('supabase:setup')]);
 
-  assert.deepEqual(plain(usedHere({ home, repo, since: SINCE })), { supabase: 1, vercel: 1 });
+  assert.deepEqual(plain(evidence({ home, repo, since: SINCE }).used), { supabase: 1, vercel: 1 });
 });
 
 test('a last line with no newline still counts', (t) => {
@@ -113,7 +113,7 @@ test('a last line with no newline still counts', (t) => {
   const repo = aTemp(t, 'pe-repo-');
   put(path.join(home, '.claude', 'projects', slug(repo), 's.jsonl'), `${JSON.stringify(mcp('vercel'))}\n${JSON.stringify(skill('supabase:setup'))}`);
 
-  assert.deepEqual(plain(usedHere({ home, repo, since: SINCE })), { supabase: 1, vercel: 1 });
+  assert.deepEqual(plain(evidence({ home, repo, since: SINCE }).used), { supabase: 1, vercel: 1 });
 });
 
 test('a line over 16 MB is skipped unparsed and the next line counts; an over-long last line is dropped', (t) => {
@@ -122,7 +122,7 @@ test('a line over 16 MB is skipped unparsed and the next line counts; an over-lo
   const huge = JSON.stringify(toolUse('mcp__plugin_stripe_stripe__x', { pad: 'z'.repeat(17 * 1024 * 1024) }));
   put(path.join(home, '.claude', 'projects', slug(repo), 's.jsonl'), `${huge}\n${JSON.stringify(mcp('vercel'))}\n${huge}`);
 
-  assert.deepEqual(plain(usedHere({ home, repo, since: SINCE })), { vercel: 1 });
+  assert.deepEqual(plain(evidence({ home, repo, since: SINCE }).used), { vercel: 1 });
 });
 
 test('only this repository counts: <repo>-feat-x is read, a sibling <other>-feat-x is not', (t) => {
@@ -135,7 +135,7 @@ test('only this repository counts: <repo>-feat-x is read, a sibling <other>-feat
   transcript(home, `${slug(path.join(parent, 'other'))}-feat-x`, [mcp('vercel'), mcp('supabase')]);
   transcript(home, `${slug(repo)}x`, [mcp('supabase')]);
 
-  assert.deepEqual(plain(usedHere({ home, repo, since: SINCE })), { stripe: 1, vercel: 2 });
+  assert.deepEqual(plain(evidence({ home, repo, since: SINCE }).used), { stripe: 1, vercel: 2 });
 });
 
 test('old use is ignored: a call older than since counts 0', (t) => {
@@ -143,7 +143,7 @@ test('old use is ignored: a call older than since counts 0', (t) => {
   const repo = aTemp(t, 'pe-repo-');
   transcript(home, slug(repo), [mcp('vercel', OLD), skill('supabase:setup', OLD), mcp('stripe', RECENT), { ...mcp('vercel'), timestamp: 'never' }]);
 
-  const used = usedHere({ home, repo, since: SINCE });
+  const used = evidence({ home, repo, since: SINCE }).used;
   assert.equal(used.get('vercel') ?? 0, 0);
   assert.equal(used.get('supabase') ?? 0, 0);
   assert.equal(used.get('stripe'), 1);
@@ -157,8 +157,8 @@ test('unreadable and malformed transcripts read as no use; a folder named like a
   fs.mkdirSync(path.join(dir, 'folder.jsonl'));
   transcript(home, slug(repo), [mcp('vercel')], 'good.jsonl');
 
-  assert.deepEqual(plain(usedHere({ home, repo, since: SINCE })), { vercel: 1 });
-  assert.deepEqual(plain(usedHere({ home: aTemp(t, 'pe-empty-'), repo, since: SINCE })), {});
+  assert.deepEqual(plain(evidence({ home, repo, since: SINCE }).used), { vercel: 1 });
+  assert.deepEqual(plain(evidence({ home: aTemp(t, 'pe-empty-'), repo, since: SINCE }).used), {});
 });
 
 test('a transcript linked from outside the project folder is not read', (t) => {
@@ -174,7 +174,7 @@ test('a transcript linked from outside the project folder is not read', (t) => {
     return;
   }
 
-  assert.deepEqual(plain(usedHere({ home, repo, since: SINCE })), { supabase: 1 });
+  assert.deepEqual(plain(evidence({ home, repo, since: SINCE }).used), { supabase: 1 });
 });
 
 test('common use counts projects: vercel used in 2 of 3 project folders, 5 calls in one, is 2', (t) => {
@@ -183,7 +183,7 @@ test('common use counts projects: vercel used in 2 of 3 project folders, 5 calls
   transcript(home, 'C--b', [mcp('vercel'), said(SECRET)]);
   transcript(home, 'C--c', [skill('supabase:setup')]);
 
-  const everywhere = usedEverywhere({ home, since: SINCE });
+  const everywhere = evidence({ home, repo: aTemp(t, 'pe-repo-'), since: SINCE }).everywhere;
   assert.deepEqual(plain(everywhere), { supabase: 1, vercel: 2 });
   assert.equal(JSON.stringify(plain(everywhere)).includes(SECRET), false);
 });
