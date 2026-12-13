@@ -182,7 +182,7 @@ function unreviewed({ git, tip, sliceSha, trailers, edits }) {
     return `git diff failed (${gitWhy(err)})`;
   }
   const file = changed.find((name) => edits(name) && !reviewStandIn(trailers, name));
-  return file ? `the slice changes ${file} and no "Reviewed-by: <reviewer>: <verdict>" names it` : null;
+  return file ? unreviewedLine(trailers, file) : null;
 }
 
 /**
@@ -232,14 +232,28 @@ const REVIEWED = 'Reviewed-by: ';
  * taken only where no experiment can stand in.
  */
 export function reviewStandIn(trailers, file) {
-  const naming = trailers.map(String).filter((line) => {
+  const naming = namingReviews(trailers, file);
+  return naming.length && !naming.some(blocks) ? naming[0] : null;
+}
+
+/** The `Reviewed-by: <reviewer>: <verdict>` lines among `trailers` whose verdict names `file` whole. */
+function namingReviews(trailers, file) {
+  return trailers.map(String).filter((line) => {
     if (!line.startsWith(REVIEWED)) return false;
     const value = line.slice(REVIEWED.length);
     const at = value.indexOf(': ');
     return at > 0 && value.slice(at + 2).split(/\s+/).some((word) => word.replace(/^["'`(<[]+|["'`)>\],;:.!?]+$/g, '') === file);
   });
-  const blocks = (line) => /^block/i.test(line.slice(line.indexOf(': ', REVIEWED.length) + 2).trim());
-  return naming.length && !naming.some(blocks) ? naming[0] : null;
+}
+
+/** Whether a review's verdict starts `block` (any case): a veto. */
+const blocks = (line) => /^block/i.test(line.slice(line.indexOf(': ', REVIEWED.length) + 2).trim());
+
+/** The refusal of a slice that changes `file` with no Review stand-in: a naming review that blocks, or none naming it. */
+function unreviewedLine(trailers, file) {
+  return namingReviews(trailers, file).length
+    ? `the slice changes ${file} and a "Reviewed-by" naming it blocks`
+    : `the slice changes ${file} and no "Reviewed-by: <reviewer>: <verdict>" names it`;
 }
 
 /**
@@ -254,9 +268,9 @@ export function proveOnMerge({ cwd, git, claim, start, trailers = [] }) {
     // The working tree against the tip: an edited test runs as the slice has it, so a review names it.
     edited = !unchanged(git, [start, '--', claim.file]);
   } catch (err) {
-    return no(`git diff failed (${String(err.stderr?.trim() || err.message).split('\n')[0]})`);
+    return no(`git diff failed (${gitWhy(err)})`);
   }
-  if (edited && !reviewStandIn(trailers, claim.file)) return no(`the slice changes ${claim.file} and no "Reviewed-by: <reviewer>: <verdict>" names it`);
+  if (edited && !reviewStandIn(trailers, claim.file)) return no(unreviewedLine(trailers, claim.file));
   const { status, unstarted } = runProof(cwd, proofCommand(cwd).argv, claim.file);
   if (unstarted) return no(unstarted);
   if (status !== 0) return no(`${claim.file} is not green on the merge`);
