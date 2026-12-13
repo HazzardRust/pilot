@@ -108,7 +108,7 @@ test('nothing else is ever added', (t) => {
   const cases = {
     'no conflict': listItems(),
     'the repo itself': withConflictDir(gate.id, repo),
-    'a relative path': withConflictDir(gate.id, path.relative(process.cwd(), kept)),
+    'a relative path': withConflictDir(gate.id, path.join('..', path.basename(kept))),
     'a plain directory': withConflictDir(gate.id, plain),
     "another repo's worktree": withConflictDir(gate.id, othersWorktree),
     'a share': withConflictDir(gate.id, `\\\\host\\share\\${path.basename(kept)}`),
@@ -150,6 +150,33 @@ test("keptWorktree refuses the repo's parent made to read back as its worktree, 
   assert.equal(keptWorktree(kept, { repo }), kept, 'the control: a sibling land worktree holds');
   assert.equal(keptWorktree(parent, { repo }), undefined, 'a dir holding the repo is never its kept worktree');
   assert.equal(keptWorktree(`${kept}\n`, { repo }), undefined, 'a control character');
+  assert.equal(keptWorktree(`${kept} x`, { repo }), undefined, 'a line separator');
+  assert.equal(keptWorktree(`${kept}‮x`, { repo }), undefined, 'a bidi override (not on disk)');
+  // A real worktree whose name carries a bidi override: on disk and linked, refused for its name alone.
+  const bidi = path.join(parent, `repo-land-${String.fromCodePoint(0x202e)}z`);
+  fs.mkdirSync(bidi);
+  linkWorktree(repo, bidi, 'land-z');
+  assert.equal(keptWorktree(bidi, { repo }), undefined, 'a bidi override in a real worktree name');
+
+  // The repo spelled through a junction: the parent is refused on its real path, not its spelling.
+  const link = path.join(scratch(t, 'junction'), 'via');
+  fs.symlinkSync(parent, link, 'junction');
+  assert.equal(keptWorktree(parent, { repo: path.join(link, 'repo') }), undefined, 'a dir holding the repo, the repo named through a junction');
+});
+
+test('two due gate2s on one kept dir add it once; a refused dir before a good one is skipped, press order kept', (t) => {
+  tempDeck(t);
+  const { repo, kept } = aCheckout(t);
+  const second = linkWorktree(repo, scratch(t, 'land-y'), 'land-y');
+  const [a, b, c] = [aGate2(repo), aGate2(repo), aGate2(repo)];
+  const dirs = { [a.id]: path.join(repo, 'nope'), [b.id]: second, [c.id]: kept };
+  const withDirs = (map) => listItems().map((item) => (map[item.id] === undefined ? item
+    : { ...item, landing: { state: 'refused', at: new Date().toISOString(), conflict: { dir: map[item.id], at: new Date().toISOString() } } }));
+
+  assert.deepEqual(landerAddDirs(withDirs(dirs), repo), [second, kept], 'the refused one skipped, the rest in press order');
+  assert.deepEqual(landerAddDirs(withDirs({ [a.id]: kept, [b.id]: kept }), repo), [kept], 'one dir, once');
+  const brief = landerBrief(withDirs({ [a.id]: kept, [b.id]: kept }), repo);
+  assert.deepEqual(brief.split('\n').filter((line) => line.startsWith(ADDED_KEPT)), [`${ADDED_KEPT}${a.id}: ${kept}`]);
 });
 
 test('the argv stays closed: each --add-dir pair sits before a non-variadic flag, and the rest is unchanged', (t) => {
