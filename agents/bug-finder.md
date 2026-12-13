@@ -1,6 +1,6 @@
 ---
 name: bug-finder
-description: The diff-only Opus reviewer of one slice, spawned beside its language reviewer on every slice: obvious bugs in the changed lines and problems in the code the diff introduces, reported by the review contract. No style, rules or spec lens. Not for a slice's standards or behaviours (its language reviewer) or a whole feature (the fundamentalist).
+description: Diff-only Opus reviewer beside the language reviewer on every slice: obvious bugs in the changed lines and in the code they introduce. Not for rules, spec or style (the language reviewer).
 model: opus
 tools: Read, Grep, Glob, Bash
 skills: [code-review]
