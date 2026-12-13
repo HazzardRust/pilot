@@ -33,7 +33,7 @@
     },
     {
       "slice": "S5",
-      "state": "implementing",
+      "state": "pushed 01f93f8",
       "after": [
         "S1",
         "S2"
@@ -66,7 +66,7 @@
     },
     {
       "slice": "S8",
-      "state": "pushed edf5311",
+      "state": "integrated",
       "after": [
         "S2"
       ],
@@ -75,7 +75,7 @@
     },
     {
       "slice": "S9",
-      "state": "pushed 3b01be2",
+      "state": "pushed 262824c",
       "after": [
         "S2"
       ],
@@ -95,8 +95,8 @@
       "what": "S9-L2 drop — item 6 lets a diff's lint-ignore silence a security item: predates S9, and line 13 already treats diff comments as evidence, an instruction there a finding"
     }
   ],
-  "next": "S8 integrating; S9 pushed, rebase onto S8's tip then integrate; S5 implementing; S4 after S3+S5+S9; then S6, S7.",
-  "updatedAt": "2026-12-13T11:25:14.592Z",
+  "next": "S9 integrating; then S5 rebase + toolbox row + fresh security re-review, integrate; S4 after S3+S5+S9; S6, S7.",
+  "updatedAt": "2026-12-13T11:28:50.794Z",
   "friction": [
     {
       "agent": "architect",
@@ -197,6 +197,24 @@
       "what": "pilot worktrees remove has no force flag; a detached proof worktree with a demo commit needs git worktree remove --force",
       "evidence": "S9 B1",
       "size": 1
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "toolbox.test.mjs hard-codes its exempt ledgers, so every new upstream fragment turns the gate red; one gate run",
+      "evidence": "scripts/test/toolbox.test.mjs:183",
+      "size": 1
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "vocabulary guard's retired word matches inside ordinary compounds like 'sub-tasks'; one gate run",
+      "evidence": "S5 gate",
+      "size": 1
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "measure-prompt only reads agents/pilot*.md; security-reviewer measured through a scratch wrapper",
+      "evidence": "scripts/measure-prompt.mjs:87",
+      "size": 1
     }
   ],
   "trailers": {
@@ -234,6 +252,16 @@
         "Evidence: B3 run: not run here; it needs S4's after-run reporting Refuted: <n>"
       ]
     },
+    "S5": {
+      "at": "01f93f85",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: WARN",
+        "Reviewed-by: pilot:security-reviewer: WARN",
+        "Evidence: B1 test: the security reviewer preloads the precedents (S5, spec 13) failed before (security-precedents not in skills:), passes after; review-contract 5/5, also asserting the headings Hard exclusions, Precedents",
+        "Evidence: B2 run: build-vendor-ledger --check exit 0 (VENDOR.md is current); check-provenance agents/ skills/ rules/ exit 0 (148 vendored files); THIRD-PARTY-NOTICES has the MIT row and full text for claude-code-security-review 0c6a49f",
+        "Evidence: B3 run: measure-prompt (scratch wrapper) security-reviewer total 4723 -> 6375 tokens, +1652 (preloaded skills 1429 -> 3055, definition 1888 -> 1915)"
+      ]
+    },
     "S8": {
       "at": "edf53119e74e5d76ad6cfafb83de7079ab3c035f",
       "lines": [
@@ -244,12 +272,12 @@
       ]
     },
     "S9": {
-      "at": "3b01be2190e8df8f14beff43da21c0ce9e1d7ee6",
+      "at": "262824cef64ffc57a080998bd7e2ad77b70aaf27",
       "lines": [
         "Reviewed-by: pilot:typescript-reviewer: APPROVE",
         "Reviewed-by: pilot:security-reviewer: APPROVE",
         "Evidence: B1 run: pilot:go-reviewer on a Go handler concatenating r.URL.Query().Get(\"name\") into db.Query; before the sentence: 1 LOW (no spec), Verdict: APPROVE, injection dropped; after: CRITICAL b1demo/handler.go:11 SQL injection + 1 LOW, Verdict: BLOCK",
-        "Evidence: B2 run: check-provenance.mjs agents/ skills/ rules/ exit 0; build-vendor-ledger.mjs --check exit 0; review-contract.test.mjs 4 of 4 pass"
+        "Evidence: B2 run: check-provenance.mjs agents/ skills/ rules/ exit 0; build-vendor-ledger.mjs --check exit 0; review-contract.test.mjs 4 of 4 pass (rerun after rebase onto 21fe7f7b)"
       ]
     }
   },
@@ -276,7 +304,8 @@
     {
       "agent": "pilot-implementer",
       "slice": "S5",
-      "start": "2026-12-13T11:18:40.000Z"
+      "start": "2026-12-13T11:18:40.000Z",
+      "end": "2026-12-13T11:32:00.000Z"
     },
     {
       "agent": "pilot-implementer",
@@ -301,6 +330,12 @@
       "slice": "S9",
       "start": "2026-12-13T11:24:00.000Z",
       "end": "2026-12-13T11:29:00.000Z"
+    },
+    {
+      "agent": "pilot-implementer",
+      "slice": "S9",
+      "start": "2026-12-13T11:40:00.000Z",
+      "end": "2026-12-13T11:43:00.000Z"
     }
   ],
   "tests": [
@@ -411,6 +446,24 @@
       "exit": 0,
       "minutes": 1.29,
       "at": "2026-12-13T11:23:36.663Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/code-review-overhaul-s5",
+      "sha": "01f93f8516bd0a5ddaf9d866379864d54024c7fa",
+      "scope": "selected 66 of 805 test files since aa7df9d",
+      "exit": 0,
+      "minutes": 1.48,
+      "at": "2026-12-13T11:26:29.090Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/code-review-overhaul",
+      "sha": "e3c1374a31a6d7006acb95bdf2f732fe59146f1e",
+      "scope": "selected 88 of 805 test files since aa7df9d",
+      "exit": 0,
+      "minutes": 4.45,
+      "at": "2026-12-13T11:27:26.778Z"
     }
   ]
 }
