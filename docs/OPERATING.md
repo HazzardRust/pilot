@@ -94,6 +94,22 @@ one remote each land on their own line.
 
 A run's branches (your pilot branch, `design/`, `slice/`, `fix/` and `qa/`) go to `origin` by default, and all but the pilot branch are deleted from the remote they live on once they are merged, never before. `feat/<slug>`, the head of the feature PR, is always on `origin`, and is deleted there by `pilot branches prune` once its PR merges. The git setting `pilot.remote` moves the rest: `git config pilot.remote none` keeps run branches local, and `git config pilot.remote <name>` sends them to that remote instead (it must be a name `git remote` lists). `pilot branches prune --slug <slug>` deletes that run's merged ones that are still around; add `--dry-run` to see them first (ADR 0134).
 
+## Plugins in a repository
+
+A plugin is on in a repository because a settings scope says so. Claude Code reads three of them, and a higher scope's value wins per plugin:
+
+| Scope | File | Who writes it |
+| --- | --- | --- |
+| user | `~/.claude/settings.json` | you only, with `claude plugin enable\|disable <id> --scope user` |
+| project | `.claude/settings.json`, committed | the architect, in the ticket's design tree; it lands with the feature PR |
+| local | `.claude/settings.local.json`, git-ignored | the pilot, in the checkout |
+
+`pilot plugins` prints the report: every plugin that loads here, its scopes, its source, its skill and MCP server counts, and its evidence: calls in this repository's transcripts in the last 30 days (`used`), how many projects called it (`everywhere`), and why planned work needs it. It writes nothing.
+
+`pilot plugins --proposal` turns the report into lines, each with its scope, its cost, the settings file it writes and the `claude plugin` command that writes it. A plugin used in 2 or more projects stays at user scope, with a project drop where this repository does not use it. Every other plugin enabled at user scope is a user drop, and gets a project add if this repository uses or plans it. The pilot never writes user scope. User lines are printed for you to run at a terminal.
+
+When a ticket enters planning and `pilot plugins --declared` exits 1 (the committed `.claude/settings.json` has no `enabledPlugins` key), the pilot posts the proposal once, Yes / Change. An empty `"enabledPlugins": {}` counts as a list, so a repository is asked only once. A local-only list does not count. In a linked worktree, `claude plugin ... --scope project` writes that worktree's own `.claude/settings.json` (probed with Claude Code 2.1.346), which is why the architect runs those lines in the design tree.
+
 ## Two devices, one repo
 
 You can carry on work on one repository from a second device that has pilot and the same accounts signed in. Git is

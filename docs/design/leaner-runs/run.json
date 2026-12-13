@@ -1,0 +1,503 @@
+{
+  "slug": "leaner-runs",
+  "feature": "leaner-runs",
+  "ticket": "itm_02c15e7e4532",
+  "branch": "feat/leaner-runs",
+  "base": "hazzardrust-pilot",
+  "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-leaner-runs",
+  "artefact": "docs/design/leaner-runs/architecture.md",
+  "slices": [
+    {
+      "slice": "S1",
+      "state": "integrated",
+      "branch": "slice/leaner-runs-s1",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-leaner-runs-s1"
+    },
+    {
+      "slice": "S2",
+      "state": "integrated",
+      "after": [
+        "S1"
+      ],
+      "branch": "slice/leaner-runs-s2",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-leaner-runs-s2"
+    },
+    {
+      "slice": "S3",
+      "state": "pushed 387e64e",
+      "after": [
+        "S2",
+        "S6"
+      ],
+      "branch": "slice/leaner-runs-s3",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-leaner-runs-s3"
+    },
+    {
+      "slice": "S4",
+      "state": "integrated",
+      "branch": "slice/leaner-runs-s4",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-leaner-runs-s4"
+    },
+    {
+      "slice": "S5",
+      "state": "integrated",
+      "branch": "slice/leaner-runs-s5",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-leaner-runs-s5"
+    },
+    {
+      "slice": "S6",
+      "state": "integrated",
+      "after": [
+        "S4"
+      ],
+      "branch": "slice/leaner-runs-s6",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-leaner-runs-s6"
+    },
+    {
+      "slice": "S7",
+      "state": "integrated",
+      "branch": "slice/leaner-runs-s7",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-leaner-runs-s7"
+    }
+  ],
+  "next": "integrating S3 (387e64e3), the last slice; then full CI wait on tip, fundamentalist + QA in one message",
+  "updatedAt": "2026-12-13T06:15:58.212Z",
+  "friction": [
+    {
+      "agent": "pilot",
+      "what": "pilot doctor slug said free for a slug whose docs/design/<slug>/ already exists on the pilot branch; the first deck_status then wrote into the old run's record",
+      "evidence": "free cheaper-crew; deck answered: 6 slices saved; run.json not written: the recorded worktree is gone"
+    },
+    {
+      "agent": "pilot-architect",
+      "what": "pilot test in a fresh design worktree fails until npm ci is run there",
+      "evidence": "node_modules missing: run npm ci, 0.02 min"
+    },
+    {
+      "agent": "pilot-architect",
+      "what": "the gate's foreground call was moved to the background at exactly 180 s",
+      "evidence": "architect's leaner-runs report; matches #247's threshold"
+    },
+    {
+      "kind": "drain",
+      "what": "pilot read four step skills in full (planning, concluding, ticket-making, problems) in one session, about 450 lines",
+      "size": 450
+    },
+    {
+      "kind": "drain",
+      "what": "every pilot wait exit cost a Read of its output plus a restart; about 30 cycles, 60 tool calls",
+      "size": 60
+    },
+    {
+      "agent": "pilot",
+      "what": "a deck_status on a feat worktree rewrites run.json there, re-dirtying a tree just cleaned for a landing",
+      "evidence": "pilot-feat-steps-thread-explorer: M run.json after deck_status"
+    },
+    {
+      "agent": "pilot-lander",
+      "what": "a stale kept landing worktree from 12-06 made a clean signed landing read as a conflict; neither lander nor pilot may clear it without the user",
+      "evidence": "NOT landed: finish and commit the resolution in pilot-land-land-pulls-main; merge-tree of current tips clean"
+    },
+    {
+      "agent": "pilot",
+      "what": "resolving a withdrawn gate1 that carried a late Sign off reply moved its ticket to yellow on the rejected sha; needed a recut and take before the revised gate1 could post",
+      "evidence": "plan.sha 812cbf0d, state yellow after deck_resolve on itm_ac7d66196d2b; gate1 refused: ticket is yellow"
+    },
+    {
+      "agent": "pilot-architect",
+      "what": "revised gate1 refused 5 times on separate rules, one per post (A lines, green run, open gate1, red ticket, Changed-since sha length)",
+      "evidence": "architect reports for itm_713868f152d5"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "S5's slice file did not foresee the docs/adr/README.md index regeneration an ADR status change forces; gate summary printed 'deferred: selection is 53593 characters of argv, over 24000' without naming what was deferred",
+      "evidence": "S5 report, docs/adr/README.md outside Files owned",
+      "size": 1
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "install-rules --repair refused from a worktree ('not inside the plugin cache') and --target skips rules-root, so S4's B5 needed a cache-shaped scratch copy (two failed attempts)",
+      "evidence": "S4 report friction (1)",
+      "size": 2
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "slice worktree had no node_modules; first wait-for run died on ERR_MODULE_NOT_FOUND @modelcontextprotocol/sdk until npm ci",
+      "evidence": "S4 report friction (2)",
+      "size": 1
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "pilot test's stale-ledger exit 1 prints its reason only to the log, not the summary line; slice Files owned omitted scripts/shipped-rules.json, which any rules/ edit regenerates",
+      "evidence": "S4 report friction (3), pushback",
+      "size": 1
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "no file names which plugins load; spec 2's '8 extras' are not enumerable from disk, so B5 checks only that each extra row has a source",
+      "evidence": "S1 report friction; init event not recorded",
+      "size": 2
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "bin/pilot.mjs imports the deck eagerly, so `pilot plugins` crashed with ERR_MODULE_NOT_FOUND @modelcontextprotocol/sdk in a worktree without node_modules",
+      "evidence": "S1 report friction",
+      "size": 1
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "architect prompt was already at its measure-prompt pin with zero headroom; S6 had to raise scripts/test/measure-prompt.test.mjs, and S3 will hit the same line",
+      "evidence": "S6 report friction",
+      "size": 1
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "slice-scoped test selection does not pick up the prompt-pin tests (measure-prompt, recut-prose) when a skill an agent loads changes; S5 passed its slice gate and went red at integrate",
+      "evidence": "S5 integrate log 20261213T044731387Z-slice-leaner-runs-s5.log: 2 fail, architect share 11019.75 over 10987.25",
+      "size": 2
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "plan did not price the architect prompt pin: zero headroom, and S3, S5, S6 all grow the architect's share, so each re-measures and raises one line",
+      "evidence": "S6 report: first measure -174.75; pin 10987.25 -> 11155.75",
+      "size": 2
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "usedEverywhere scans all recent transcripts on every `pilot plugins` call: 3.6 GB / 4026 files, first wiring 54 s, tuned to 13-14 s by markers on tool_use name shape",
+      "evidence": "S2 report friction; live run ~14 s",
+      "size": 3
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "two slice gate runs stopped mid-way because the tree changed under them (rebase, review fixes), ~6 min lost; symlink-containment test skips on Windows without symlink privilege",
+      "evidence": "S2 report friction",
+      "size": 1
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "npm ci and a cat in one backgrounded Bash call cost a turn waiting on its output; npx eslint fails on a flat-config migration message and the repo has no lint script",
+      "evidence": "S7 report friction",
+      "size": 1
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "S3's Interface gave proposal(rows) without the home/repo paths Line.file needs: a seam round-trip; B7's 38k bar unreachable by plugin settings while claude.ai connectors load",
+      "evidence": "S3 report pushback; B7 40,332 tokens",
+      "size": 2
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "S2's used/everywhere treat worktree folders as separate projects: from a worktree, pilot@pilot shows used 0 / elsewhere 28",
+      "evidence": "S3 report friction",
+      "size": 2
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "pilot worktrees remove refuses a detached red-proof tree whose commit was never pushed; pilot worktrees add needs --run before --detach and its usage error does not say so",
+      "evidence": "S3 report friction; left at scratchpad/s3red",
+      "size": 1
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "deck_status refuses a trailer line over 400 characters, so a verbatim evidence row must be split; an integrate started before the trailer call landed was refused (no security verdict recorded)",
+      "evidence": "trailers.S3.lines[2] is longer than 400 characters; NOT integrated slice/leaner-runs-s3",
+      "size": 1
+    }
+  ],
+  "trailers": {
+    "S1": {
+      "at": "378e13cb",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: approve",
+        "Reviewed-by: pilot:security-reviewer: approve",
+        "Evidence: B1 test: `every loading plugin has a row` was red at 570f58cb with ERR_MODULE_NOT_FOUND for scripts/plugins.mjs. It is green at 378e13c: 5 rows, beta@market scopes [user, local] with value false (local false beats user true), the 4 settings rows source settings, teach-me@synced source synced. A companion test pins the override both ways.",
+        "Evidence: B2 test: `counts come from the installed files` is green: 3 skills/*/SKILL.md give skills 3; a 2-server .mcp.json gives mcpServers 2. A skills folder with no SKILL.md is not counted. commands/*.md count as skills (meter@market 2).",
+        "Evidence: B3 test: `it writes nothing` is green. Every file under the scratch home and repo has the same base64 bytes and mtimeMs after main([]) and main(['--json']), run from a repo subfolder, which also reads the root's project settings.",
+        "Evidence: B4 test: `bad files read as empty` is green. Malformed settings.json, installed_plugins.json `[[[`, .claude.json `null`, keys `__proto__` and `a/b@c`, the value \"yes\", an enabledPlugins array and a synced folder named `..evil name`: no throw, and only fine@m is a row. Bad installed entries count 0.",
+        "Evidence: B5 run: `node bin/pilot.mjs plugins` in the worktree printed 33 rows: 10 settings (the 8 on, plus neon and pilot@pilot off), 3 synced (cowork-plugin-management, mcpmarket-me, teach-me), 11 built-in (cc-plugin-*), 9 claude.ai account. Every row has a source. `--bad` gives `usage: pilot plugins [--json]` and exit 2."
+      ]
+    },
+    "S2": {
+      "at": "e7988db",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: WARNING",
+        "Reviewed-by: pilot:security-reviewer: APPROVE",
+        "Evidence: B1 test: `usedHere` on a fixture with 3 `mcp__plugin_vercel_vercel__*` calls, 1 `Skill supabase:setup` call and a Read returns {supabase:1, vercel:3}. Red because the module was missing, then green.",
+        "Evidence: B2 test: `sk-live-SECRET` sits in message text, tool input, a tool name and a skill id. It appears in 0 bytes of `main`'s table and `--json` output, while vercel still counts 1. Red against a naive join that gave used names rows of their own: \"secret leaked by the table\", from a `sk-live-SECRET@used` row. Green once use joins only onto existing rows.",
+        "Evidence: B3 test: `<repo>` and `<repo>-feat-x` count (vercel 2, stripe 1). `<other>-feat-x` and `<repo>x` are not read.",
+        "Evidence: B4 test: `@supabase/supabase-js` gives supabase `dependency @supabase/supabase-js`. `stripe-ansi` alone gives no stripe. A root `vercel.json` gives vercel `root vercel.json`. A ticket text naming Stripe gives stripe `ticket itm_abc123`.",
+        "Evidence: B5 test: calls older than `since`, or with an unparsable timestamp, count 0. A recent stripe call counts 1.",
+        "Evidence: B6 test: `usedEverywhere` over 3 fixture project folders returns vercel 2 (5 calls in one) and supabase 1. The secret line's text is absent from the output."
+      ]
+    },
+    "S3": {
+      "at": "387e64e3",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: approve",
+        "Reviewed-by: pilot:security-reviewer: approve",
+        "Evidence: B1 run: scratch repo + linked worktree, isolated CLAUDE_CONFIG_DIR, Claude Code 2.1.346. `claude plugin enable claude-meter@anthropic-plugin-directory --scope project` in the worktree wrote `<worktree>/.claude/settings.json` only.",
+        "Evidence: B1 run (cont.): The main checkout, the real ~/.claude/settings.json, installed_plugins.json and ~/.claude.json were byte-identical after. The architect step and OPERATING.md name the design tree.",
+        "Evidence: B2 test: red on the missing `proposal` export (whole file), green after. 2 unused user plugins give 2 user drops, each with cost (\"3 skills, 1 MCP\") and file ~/.claude/settings.json. The used-only-here plugin gives a project add naming <repo>/.claude/settings.json.",
+        "Evidence: B3 test: green after the same red. A plugin with everywhere 2 gets no user line. everywhere 1 in C--work-gamma gives a user drop whose why names C--work-gamma. The new rule, a project drop for a kept plugin unused here, was red then green alone.",
+        "Evidence: B4 test: every argv word is one of claude/plugin/enable/disable/--scope/<scope>, or an id matching `^[A-Za-z0-9._-]+@[A-Za-z0-9._-]+$` that starts with a letter or digit. Ids `a b@m`, `x;rm -rf@m`, `--help@m` and a bare `plan` get no line. The `--help@m` case was red before the fix.",
+        "Evidence: B5 test: hasDeclaration is true for a committed `enabledPlugins: {}`. It is false for: no file, local-only list, key absent, null, [], string, unparseable file. Live here: `pilot plugins --declared` exit 1. `pilot plugins --declared --json` exit 2 (usage).",
+        "Evidence: B6 read: skills/pilot-planning/SKILL.md step 1: \"When `pilot plugins --declared` exits 1 (the repository has no plugin list yet), run `pilot plugins --proposal` and post its output as one `question`, Yes / Change; exit 0 posts nothing.",
+        "Evidence: B6 read (cont.): On Yes, hand its `project` lines to the architect's brief and run its `local` lines in the checkout; its `user` lines go to the user verbatim, to run at a terminal. Never run a `--scope user` line.\"",
+        "Evidence: B7 run: `claude -p --model haiku --output-format stream-json --verbose --settings <overlay>`, first call, with the proposal's 8 drops (7 user + vercel at project) as the overlay: 40,332 tokens, 45 skills, 174 tools, against ≤38,000 / ≤50. Tokens MISS, skills pass.",
+        "Evidence: B7 run (cont.): With the 7-drop proposal: 52,640 / 86 skills / 476 tools. Left after the drops: claude.ai connectors (114 tools) and this repo's project chrome-devtools MCP (29 tools). Plugin settings can't reach either (A8)."
+      ]
+    },
+    "S4": {
+      "at": "8d4b583",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE",
+        "Reviewed-by: pilot:security-reviewer: APPROVE",
+        "Evidence: B1 test: crew-wait.test.mjs IN_TURN_WAIT at 2.5: 'the implementer and the evidence runner wait on their own runs in-turn' and 'the rule gives a subagent an in-turn wait on a test run' red on base bodies (actual `--timeout 2`), green after (4/4 pass).",
+        "Evidence: B2 test: new 'the analysts wait on their deck items in-turn for 2.5 minutes' (IN_TURN_DECK_WAIT, both analysts) red on base, green after.",
+        "Evidence: B3 run: grep -rnE \"timeout 2([^.0-9]|$)\" rules agents printed 0 lines (5 before).",
+        "Evidence: B4 run: node bin/pilot.mjs wait-for --file <scratch> --match never --timeout 2.5 in Bash foreground: \"timed out waiting for never ... after 2.5 min\", exit=2, wall=151s, no \"moved to the background\".",
+        "Evidence: B5 run: install-rules.mjs --repair from a copy at <scratch home>/.claude/plugins/cache/pilot/pilot/0.0.0-s4, HOME=USERPROFILE=<scratch home>, reach.json {\"level\":\"rules\"}: exit 0, rules-root/.claude/rules/orchestration.md:77 holds `pilot wait-for --timeout 2.5`."
+      ]
+    },
+    "S5": {
+      "at": "0b4b6bd",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE",
+        "Reviewed-by: pilot:security-reviewer: APPROVE",
+        "Evidence: B1 test: `a security-reviewed sonnet slice passes`: checkSlice on `Model: sonnet` with pilot:security-reviewer was red on base a8cb3c6 (actual [{line 5, rule 'model-security'}], expected []) and is green after. The opus variant also gives [].",
+        "Evidence: B2 test: `the model line is still required`: no Model line plus pilot:security-reviewer gives [{line 1, rule 'model-line'}], green before and after. It pins behaviour that did not change.",
+        "Evidence: B3 read: SKILL.md Model row: \"The security trigger adds a reviewer, not Opus.\"; example: \"Model: opus — the RLS policy design is a choice left open.\"",
+        "Evidence: B4 run: `node scripts/check-slices.mjs skills/vertical-slicing/SKILL.md` printed \"1 slice file(s) checked\", exit 0.",
+        "Fixes: the architect's own share stays at or under its pin: scripts/test/measure-prompt.test.mjs",
+        "Fixes: pins hold: scripts/test/recut-prose.test.mjs"
+      ]
+    },
+    "S6": {
+      "at": "c9f4b6df",
+      "lines": [
+        "Reviewed-by: pilot:security-reviewer: approve",
+        "Evidence: B1 read: \"A spec number or mechanism that rests on a live system cites beside it the read-only probe that showed it: the command or query, filters included, credentials redacted.\"",
+        "Evidence: B2 read: \"A fact you could not confirm is listed in §3 as **unconfirmed**, each with the slice behaviour that owns confirming it.\"",
+        "Evidence: B3 read: \"Interface text names a column or field only after a schema, migration or file-format read that §3 cites.\"",
+        "Evidence: B4 run: grep -c \"Design the mechanism, not the symptom.\" prints agents/pilot-architect.md:1 and agents/pilot-opportunity-analyst.md:1.",
+        "Evidence: B5 run: node --test scripts/test/architect-deeper.test.mjs scripts/test/three-lanes-architect-wording.test.mjs: 3 pass, 0 fail, exit 0."
+      ]
+    },
+    "S7": {
+      "at": "e49de37",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE",
+        "Evidence: B1 test: new test \"a timed-out read logs at least its timeout, even when the timer clock reads it short\" (clock measures 4998.6 ms, TimeoutError) was red before the fix (logged \"after 4999 ms\") and is green after (logs \"after 5000 ms\"); a sibling test shows an ECONNREFUSED failure keeps its measured 11 ms.",
+        "Evidence: B2 run: node --test deck/test/run-look.test.mjs is 52 pass, 0 fail, including \"a 6 s deck still says why\" and \"the logged wait is never under the timeout it reports, whatever the wall clock reads\".",
+        "Fixes: checks red at dcdc7b4 on ubuntu-latest: gate (ubuntu-latest): deck/test/run-look.test.mjs a 6 s deck still says why"
+      ]
+    }
+  },
+  "gate1At": "2026-12-12T21:21:43.371Z",
+  "agents": [
+    {
+      "agent": "pilot-implementer",
+      "slice": "S1",
+      "start": "2026-12-13T04:42:30.000Z",
+      "end": "2026-12-13T04:58:00.000Z"
+    },
+    {
+      "agent": "pilot-implementer",
+      "slice": "S4",
+      "start": "2026-12-13T04:42:30.000Z",
+      "end": "2026-12-13T05:00:00.000Z"
+    },
+    {
+      "agent": "pilot-implementer",
+      "slice": "S5",
+      "start": "2026-12-13T04:42:30.000Z",
+      "end": "2026-12-13T04:47:00.000Z"
+    },
+    {
+      "agent": "pilot-implementer",
+      "slice": "S6",
+      "start": "2026-12-13T05:13:00.000Z",
+      "end": "2026-12-13T05:20:00.000Z"
+    },
+    {
+      "agent": "pilot-implementer",
+      "slice": "S2",
+      "start": "2026-12-13T05:00:00.000Z",
+      "end": "2026-12-13T05:38:00.000Z"
+    },
+    {
+      "agent": "pilot-implementer",
+      "slice": "S5",
+      "start": "2026-12-13T05:11:00.000Z",
+      "end": "2026-12-13T05:16:00.000Z"
+    },
+    {
+      "agent": "pilot-implementer",
+      "slice": "S3",
+      "start": "2026-12-13T05:59:45.000Z",
+      "end": "2026-12-13T06:35:00.000Z"
+    },
+    {
+      "agent": "pilot-implementer",
+      "slice": "S7",
+      "start": "2026-12-13T06:06:40.000Z",
+      "end": "2026-12-13T06:16:00.000Z"
+    }
+  ],
+  "tests": [
+    {
+      "where": "implementer",
+      "branch": "slice/leaner-runs-s5",
+      "sha": "a8cb3c6b1db04008aa7c2d382bb8916d630bd8ba",
+      "scope": "selected 44 of 794 test files since a8cb3c6; deferred: selection is 53593 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 1.11,
+      "at": "2026-12-13T04:45:27.286Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/leaner-runs-s4",
+      "sha": "a8cb3c6b1db04008aa7c2d382bb8916d630bd8ba",
+      "scope": "selected 59 of 794 test files since a8cb3c6",
+      "exit": 1,
+      "minutes": 0.71,
+      "at": "2026-12-13T04:48:03.495Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/leaner-runs-s4",
+      "sha": "a8cb3c6b1db04008aa7c2d382bb8916d630bd8ba",
+      "scope": "selected 62 of 794 test files since a8cb3c6",
+      "exit": 0,
+      "minutes": 1.96,
+      "at": "2026-12-13T04:50:24.427Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/leaner-runs-s1",
+      "sha": "570f58cb659619833ec68cb7b49ff41404f6c137",
+      "scope": "selected 98 of 795 test files since a8cb3c6",
+      "exit": 0,
+      "minutes": 3.74,
+      "at": "2026-12-13T04:51:28.081Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/leaner-runs-s6",
+      "sha": "6e6f4f864b95b6492dbe6306ef16683395cfc21d",
+      "scope": "selected 81 of 794 test files since a8cb3c6",
+      "exit": 0,
+      "minutes": 1.88,
+      "at": "2026-12-13T04:55:32.049Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/leaner-runs-s1",
+      "sha": "13acb6ce9d5612644c5ffdbda35cafa34a2815de",
+      "scope": "selected 98 of 795 test files since a8cb3c6",
+      "exit": 0,
+      "minutes": 4.64,
+      "at": "2026-12-13T04:58:11.617Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/leaner-runs-s6",
+      "sha": "a869fc251794673bf6221d622b9c7cd0f67ad841",
+      "scope": "selected 81 of 794 test files since a8cb3c6",
+      "exit": 0,
+      "minutes": 2.47,
+      "at": "2026-12-13T04:58:25.921Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/leaner-runs",
+      "sha": "a8cb3c6b1db04008aa7c2d382bb8916d630bd8ba",
+      "scope": "full suite: selection is 51364 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 20.8,
+      "at": "2026-12-13T05:08:19.157Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/leaner-runs-s6",
+      "sha": "c9f4b6dfa9d396910e1182dac17d89201667de24",
+      "scope": "selected 65 of 794 test files since 2ac02cc",
+      "exit": 0,
+      "minutes": 1.37,
+      "at": "2026-12-13T05:11:11.980Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/leaner-runs",
+      "sha": "2ac02cca7c604223a88862f20e2a170dfba3f44c",
+      "scope": "selected 139 of 795 test files since 2ac02cc",
+      "exit": 0,
+      "minutes": 6.03,
+      "at": "2026-12-13T05:15:49.678Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/leaner-runs-s2",
+      "sha": "e7988dba538cc60e3392487e3c16f9aa5c2805ce",
+      "scope": "selected 99 of 796 test files since 1853607",
+      "exit": 0,
+      "minutes": 3.42,
+      "at": "2026-12-13T05:24:10.596Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/leaner-runs",
+      "sha": "83f8d20e27997481b9bbef65f5e8e001ed61d8e6",
+      "scope": "full suite: selection is 55804 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 17.3,
+      "at": "2026-12-13T05:33:41.672Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/leaner-runs",
+      "sha": "0d58bcf4272156f2009385b4fe75661eebc89624",
+      "scope": "selected 107 of 799 test files since 0d58bcf",
+      "exit": 0,
+      "minutes": 4.05,
+      "at": "2026-12-13T05:38:32.474Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/leaner-runs",
+      "sha": "d9284dd67e45abda7b4d915f9832944eca909d55",
+      "scope": "full suite: scripts/gate.mjs changed",
+      "exit": 0,
+      "minutes": 19.66,
+      "at": "2026-12-13T05:58:51.533Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/leaner-runs-s7",
+      "sha": "d9ca87c54dcaa9c5d3c780f80d1c3fcecafaaf30",
+      "scope": "selected 48 of 802 test files since d9ca87c",
+      "exit": 0,
+      "minutes": 0.99,
+      "at": "2026-12-13T06:09:08.084Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/leaner-runs-s3",
+      "sha": "a21f6d8386a6364dc80380f820bc0a8e50c25e04",
+      "scope": "selected 140 of 802 test files since d9ca87c",
+      "exit": 1,
+      "minutes": 2.76,
+      "at": "2026-12-13T06:10:57.073Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/leaner-runs-s3",
+      "sha": "387e64e3edbb23eb3e3032df140c5bdaaaadd506",
+      "scope": "selected 140 of 802 test files since d9bd026",
+      "exit": 0,
+      "minutes": 2.72,
+      "at": "2026-12-13T06:14:33.532Z"
+    }
+  ]
+}

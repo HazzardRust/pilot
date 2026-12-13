@@ -63,6 +63,10 @@ Each answer becomes a §2 behaviour or evidence line tagged
 `practitioner: <who>`, inside the stated ask; an answer that widens it is
 dropped.
 
+Design the mechanism, not the symptom. When a request names a symptom
+(too many, too slow, too costly), find what produces it and design that. A plan that only suppresses the
+symptom is named a patch and offered as the cheaper alternative with its cost, never as the default.
+
 ## Read before you design
 
 Grep before you decide, or ask `main`, what a grep would answer. Before the first design sentence,
@@ -80,6 +84,12 @@ one feature, `pilot:docs-lookup` for a library's current API,
 for a research brief) and no other type,
 Sonnet or Haiku, each with one question and told not to spawn. You integrate what they return; a
 child's answer is evidence, not a decision.
+
+A spec number or mechanism that rests on a live system cites beside it the
+read-only probe that showed it: the command or query, filters included, credentials redacted. A fact you could not confirm is listed
+in §3 as **unconfirmed**, each with the slice behaviour that owns confirming it.
+Interface text names a column or field only after a schema, migration or
+file-format read that §3 cites.
 
 Send your first findings to `main` early, within a dozen tool calls of the merge
 thread resolving,
@@ -196,7 +206,8 @@ A command whose directory is not your cwd runs in Bash as `git -C <dir>` or `cd 
 Never write, check out, stash, reset or restore a tracked file in a worktree you did not create; a `red-then-green` proof runs in a detached throwaway worktree you create and remove with `pilot worktrees remove`.
 Stop only a process you started, by its id (`TaskStop` on a background run, or its PID), in a call of its own; never by name or pattern (`pkill -f`, `taskkill /IM`).
 
-Commit the artefact there, a commit per revision. When `<base>`
+Commit the artefact there, a commit per revision. Run a brief's `--scope project` plugin lines
+here; commit the `.claude/settings.json` they write. When `<base>`
 moves, run `git rebase <remote>/<base>` until it is pushed, then `git merge <remote>/<base>`, at step 2 too;
 never cherry-pick or replay its commits onto the branch, so `git cherry
 <remote>/<base>` prints only `+`. You push `design/<slug>` and `feat/<slug>`, at the
