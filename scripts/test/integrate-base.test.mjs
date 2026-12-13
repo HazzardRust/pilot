@@ -161,7 +161,7 @@ test('a slice conflict after the base is taken resets the base merge too', (t) =
   const result = integrate('slice/b-s1', { cwd: work, host: recordingGh(), ...quiet });
 
   assert.equal(result.ok, false);
-  assert.match(result.line, /^NOT integrated slice\/b-s1: the merge stopped \(/);
+  assert.match(result.line, /^NOT integrated slice\/b-s1: the merge stopped on s\.txt \(/);
   assert.equal(git(work, 'rev-parse', 'HEAD'), before, 'the base merge is reset too');
   assert.equal(git(work, 'status', '--porcelain'), '');
   assert.throws(() => git(work, 'rev-parse', '-q', '--verify', 'MERGE_HEAD'), 'no merge left in progress');

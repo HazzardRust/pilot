@@ -14,7 +14,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const { integrate } = await import('../integrate.mjs');
-const { fixClaim, proveAtTip } = await import('../fix-proof.mjs');
+const { ACCEPTED, fixClaim, proveAtTip } = await import('../fix-proof.mjs');
 const { githubHost } = await import('../../deck/host-github.mjs');
 
 const git = (cwd, ...args) => execFileSync('git', args, { cwd, encoding: 'utf8' }).trim();
@@ -64,10 +64,10 @@ test('a claim whose test passes at the tip is refused', (t) => {
   const said = { state: 'red', sha: tip, failed: [CHECK], pending: [] };
 
   const proof = proveAtTip({ cwd: work, git: (args) => git(work, ...args), claim: { check: CHECK, file: 'test/ok.test.mjs' }, said, install: () => {} });
-  assert.deepEqual(proof, { ok: false, line: `Fixes: test/ok.test.mjs passes at ${tip.slice(0, 7)}` });
+  assert.deepEqual(proof, { ok: false, line: `Fixes: test/ok.test.mjs passes at ${tip.slice(0, 7)}; ${ACCEPTED}` });
 
   const result = integrate('slice/fix', { cwd: work, test: passing, install: () => {}, host: red, trailers: [claimOf('test/ok.test.mjs')] });
-  assert.equal(result.line, `NOT integrated slice/fix: Fixes: test/ok.test.mjs passes at ${tip.slice(0, 7)}; nothing merged or pushed`);
+  assert.equal(result.line, `NOT integrated slice/fix: Fixes: test/ok.test.mjs passes at ${tip.slice(0, 7)}; ${ACCEPTED}; nothing merged or pushed`);
   assert.equal(git(work, 'rev-parse', 'HEAD'), tip, 'nothing merged');
   assert.equal(git(origin, 'rev-parse', 'feat/x'), tip, 'nothing pushed');
 });
@@ -91,7 +91,8 @@ test('a claim outside the bounds is refused', (t) => {
   for (const [claim, why] of cases) {
     const proof = prove(claim);
     assert.equal(proof.ok, false, claim.file);
-    assert.match(proof.line, why);
+    assert.ok(proof.line.endsWith(`; ${ACCEPTED}`), proof.line);
+    assert.match(proof.line.slice(0, -ACCEPTED.length - 2), why);
   }
 });
 
@@ -103,14 +104,46 @@ test('a Proof test edited in the worktree proves nothing at the tip', (t) => {
 
   const proof = proveAtTip({ cwd: work, git: (args) => git(work, ...args), claim: { check: CHECK, file: 'test/ok.test.mjs' }, said, install: () => {} });
 
-  assert.deepEqual(proof, { ok: false, line: `Fixes: test/ok.test.mjs differs from ${tip.slice(0, 7)} here` });
+  assert.deepEqual(proof, { ok: false, line: `Fixes: test/ok.test.mjs differs from ${tip.slice(0, 7)} here; ${ACCEPTED}` });
 });
 
 test('a Fixes trailer is one check and one test file', () => {
   assert.equal(fixClaim(['Reviewed-by: x: approve']), null);
   assert.deepEqual(fixClaim([`Fixes: a: b: test/x.test.mjs`]), { check: 'a: b', file: 'test/x.test.mjs' });
   assert.throws(() => fixClaim(['Fixes: test/x.test.mjs']), /not "Fixes: <check>: <test file>"/);
-  assert.throws(() => fixClaim([claimOf('test/a.test.mjs'), claimOf('test/b.test.mjs')]), /2 Fixes trailers/);
+  assert.throws(() => fixClaim([claimOf('test/a.test.mjs'), claimOf('test/b.test.mjs')]), (err) => /2 Fixes trailers/.test(err.message) && err.message.endsWith(`; ${ACCEPTED}`));
+  // The one wording lists four forms, the last two the file-less proofs.
+  assert.equal(ACCEPTED.split(' | ').length, 4);
+  assert.deepEqual(ACCEPTED.split(' | ').slice(2), ['suite', 'ci']);
+});
+
+test('a malformed claim is refused naming the four forms', (t) => {
+  const { origin, work, tip } = scratchRepos(t);
+
+  const result = integrate('slice/fix', { cwd: work, test: passing, install: () => {}, host: red, trailers: ['Fixes: test/fix.test.mjs'] });
+
+  assert.equal(result.line, `NOT integrated slice/fix: the Fixes trailer is not "Fixes: <check>: <test file>"; ${ACCEPTED}; nothing merged or pushed`);
+  assert.equal(git(origin, 'rev-parse', 'feat/x'), tip, 'nothing pushed');
+});
+
+test('a conflict names its files and leaves the tree at the tip', (t) => {
+  const { origin, work, tip } = gitFixture(t, 'integrate-fix:conflict', (root) => {
+    const work = path.join(root, 'work');
+    const { origin, sha } = seed(root, [
+      { branch: 'base', files: { 'a.mjs': '0\n', 'b.mjs': '0\n' }, message: 'base' },
+      { branch: 'slice/c', from: 'base', files: { 'a.mjs': 'slice\n', 'b.mjs': 'slice\n' }, message: 'the slice' },
+      { branch: 'feat/x', from: 'base', files: { 'a.mjs': 'tip\n', 'b.mjs': 'tip\n' }, message: 'the tip' },
+    ], { main: 'feat/x', pilot: 'feat/x' });
+    git(root, 'clone', '-q', '-b', 'feat/x', origin, work);
+    return { origin, work, tip: sha['feat/x'] };
+  });
+
+  const result = integrate('slice/c', { cwd: work, test: passing, install: () => {}, host: hostWith(CHECK, 'pass') });
+
+  assert.match(result.line, /^NOT integrated slice\/c: the merge stopped on a\.mjs, b\.mjs \(/);
+  assert.equal(git(work, 'rev-parse', 'HEAD'), tip, 'back at the tip');
+  assert.equal(git(work, 'status', '--porcelain'), '', 'nothing left behind');
+  assert.equal(git(origin, 'rev-parse', 'feat/x'), tip, 'nothing pushed');
 });
 
 test('a slice that edits its Proof test is refused', (t) => {
@@ -119,7 +152,7 @@ test('a slice that edits its Proof test is refused', (t) => {
   const result = integrate('slice/gut', { cwd: work, test: passing, install: () => {}, host: red, trailers: [claimOf('test/fix.test.mjs')] });
 
   assert.equal(result.ok, false);
-  assert.equal(result.line, 'NOT integrated slice/gut: Fixes: the slice changes test/fix.test.mjs and no "Reviewed-by: <reviewer>: <verdict>" names it; not pushed');
+  assert.equal(result.line, `NOT integrated slice/gut: Fixes: the slice changes test/fix.test.mjs and no "Reviewed-by: <reviewer>: <verdict>" names it; ${ACCEPTED}; not pushed`);
   assert.equal(git(work, 'rev-parse', 'HEAD'), tip, 'the merge undone');
   assert.equal(git(work, 'status', '--porcelain'), '', 'nothing left behind');
   assert.equal(git(origin, 'rev-parse', 'feat/x'), tip, 'nothing pushed');
