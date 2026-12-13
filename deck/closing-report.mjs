@@ -239,7 +239,8 @@ function worktreesLeft(repo, slug) {
  * is no body: an MCP client may send one for an optional string (lander-tail spec 1). A report with a body is
  * posted as it came; a bodiless one before its gate2 has landed is refused: there is nothing to fill it from.
  * The fill posts the ticket's steps thread (`stepsOf`) first, unless one already names the ticket, and refuses
- * a second report on the ticket (human-steps L2, spec 8).
+ * a second report on the ticket (human-steps L2, spec 8). The filled report also finishes the ticket's record
+ * (`finishRecord`), the lander having no run id of its own for `deck_status`.
  */
 export function postFilled(fields) {
   const { kind, body, ticket, author, repo } = fields ?? {};
@@ -274,8 +275,8 @@ export function postFilled(fields) {
   }
   // Filed under the gate2's repository, as the deck's own report was, never the poster's worktree.
   const report = postItem({ ...fields, repo: gate.repo, ...closingReportOf(record, gate, left, pilotClosesOf(listItems(), ticket, gate.repo), blockedStepsOf(ticket)) });
-  finishRecord(gate.repo, ticket);
   noteDeck(report.id, REPORT_DUE);
+  finishRecord(gate.repo, ticket);
   return report;
 }
 

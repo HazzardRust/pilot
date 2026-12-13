@@ -44,6 +44,10 @@ when a landing succeeded and when it needs its attention (itm_9fc73d62a676).
   `pilot lander`, edits under the repository's `-land-` dirs and `Skill`, a deny list holding `SendMessage`, `Agent`,
   `Write`, `git push` and `pilot sync`, and `--permission-mode dontAsk`. Its definition's tools line equals that list.
   Git in a kept worktree runs only through `pilot lander <gate2> <op>`, whose dir comes from the deck.
+- **The deck finishes the landed run** (D3): the lander has no run id, so it sends no `deck_status`. When the deck
+  fills its bodiless closing report, it also stamps the ticket's record `finished: "closing report posted"`
+  itself (`deck/closing-report.mjs`). It does not re-ask the pilot's clean-finish check (principles, resolved
+  findings), because the user signed the gate2 and it has landed. Nothing chains and nothing is pruned there.
 - **The pre-gate2 routes stay pilot-spawned** (A7): a conflict from QA's `pilot integrate --trial` or a standalone
   sync is still a lander subagent the pilot spawns; it answers in its final message, and the pilot reruns `pilot sync`.
 
