@@ -200,7 +200,7 @@ export function pluginReport({ home, repo, since = Date.now() - USE_WINDOW_MS, t
   const planned = plannedHere({ repo, texts });
   // Project folders outside this repository (and its `<key>-*` worktrees) that called each plugin: folder names only.
   const key = projectKey(repo);
-  const elsewhereOf = (name) => projects.filter((p) => !isHere(p.name, key) && p.counts.has(name)).map((p) => p.name);
+  const elsewhereOf = (name) => projects.filter((p) => !isHere(p.name, key) && /^[A-Za-z0-9-]+$/.test(p.name) && p.counts.has(name)).map((p) => p.name);
   const evidence = (name) => ({ used: used.get(name) ?? 0, everywhere: everywhere.get(name) ?? 0, elsewhere: elsewhereOf(name) });
   const joined = [...unique.values()].map((row) => {
     const name = row.id.split('@')[0];
@@ -237,13 +237,27 @@ export function proposal(rows, { home, repo }) {
   });
   const adds = [];
   const drops = [];
-  // In the home folder a project line would write the user file, which the pilot never writes (A9).
-  const atHome = path.resolve(repo) === path.resolve(home);
+  // The pilot never writes the user file (A9): not from the home folder, whose project file it is, and not
+  // through a committed link or a linked `.claude` folder, which a cloned repository can carry.
+  const realRepo = realOf(repo) ?? path.resolve(repo);
+  const atHome = realRepo === (realOf(home) ?? path.resolve(home));
+  const plainFile = (file) => {
+    try {
+      return fs.lstatSync(file).isFile();
+    } catch (error) {
+      return error.code === 'ENOENT';
+    }
+  };
+  const ownDir = (realOf(path.join(repo, '.claude')) ?? path.join(realRepo, '.claude')) === path.join(realRepo, '.claude');
+  const writable = (scope) => scope === 'user' || (!atHome && ownDir && plainFile(files[scope]));
   for (const row of rows) {
-    if (row.source !== 'settings' || !ID.test(row.id) || row.scopes.length === 0) continue;
+    // A leading letter or digit keeps an id from reading as an option to `claude plugin`.
+    if (row.source !== 'settings' || !ID.test(row.id) || !/^[A-Za-z0-9]/.test(row.id) || row.scopes.length === 0) continue;
     const top = row.scopes.at(-1);
     const wanted = row.used > 0 || row.planned !== null;
-    const why = row.used > 0 ? `used ${row.used} times here` : row.planned !== null ? `planned: ${row.planned}` : null;
+    const why = row.used > 0 ? `${row.used} calls here` : row.planned !== null ? `planned: ${row.planned}` : null;
+    // Where this repository's add cannot be written, its user drop would leave a used plugin nowhere.
+    if (wanted && top === 'user' && !writable('project')) continue;
     if (top !== 'user') {
       if (row.value && !wanted) drops.push(line(row, 'disable', top, 'no use here in 30 days and no plan'));
       continue;
@@ -258,7 +272,7 @@ export function proposal(rows, { home, repo }) {
     }
     if (why !== null) adds.push(line(row, 'enable', 'project', why));
   }
-  const allowed = (l) => !atHome || l.scope === 'user';
+  const allowed = (l) => writable(l.scope);
   return { adds: adds.filter(allowed), drops: drops.filter(allowed) };
 }
 
