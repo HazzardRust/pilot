@@ -150,9 +150,10 @@ test('old runs are said, not invented', (t) => {
     row('pilot:security-reviewer', 'before', { verdicts: { block: 1 }, tokens: tokens(4, 40, 400, 4) }),
     row('pilot:typescript-reviewer', 'before', { spawns: 2, verdicts: { approve: 1, warn: 1 }, tokens: tokens(9, 36, 306, 9) }),
   ]);
-  assert.equal(notes.length, 1);
+  assert.equal(notes.length, 2);
   assert.match(notes[0], /4 slices carry only Reviewed-by/);
   assert.match(notes[0], /rows were not recorded/);
+  assert.match(notes[1], /^pilot:go-reviewer before, pilot:rust-reviewer before: tokens 0 for the 4 spawns from before the rows/);
 });
 
 test('a bare reviewer name is the pilot type, and a bug-finder verdict alone starts the after era', (t) => {
@@ -175,6 +176,22 @@ test('a bare reviewer name is the pilot type, and a bug-finder verdict alone sta
   ]);
   const ts = rows.find((r) => r.reviewer === 'pilot:typescript-reviewer' && r.era === 'after');
   assert.deepEqual([ts.findings, ts.fixed, ts.verdicts], [{ LOW: 1 }, 1, { approve: 1 }]);
+});
+
+test('a row whose old spawns joined no tokens says so', (t) => {
+  const root = fixtureRepo(t, [
+    { date: '2026-12-01T10:00:00Z', subject: 'feat(x): S1 one', trailers: ['Reviewed-by: pilot:typescript-reviewer: APPROVE'] },
+    { date: '2026-12-02T10:00:00Z', subject: 'feat(x): S2 two', trailers: ['Reviewed-by: pilot:bug-finder: APPROVE', 'Reviewed-by: pilot:typescript-reviewer: WARN'] },
+  ]);
+  // December's typescript-reviewer calls go to the before era, which claims the month first; the bug finder has none.
+  const callsDir = fixtureCalls(t, [['c1', 'pilot:typescript-reviewer', '2026-12-01T09:00:00Z', 1, 1, 1, 1]], root);
+  const { rows, notes } = reviewStats({ root, callsDir });
+  assert.deepEqual(rows.map((r) => `${r.reviewer} ${r.era} ${r.spawns} ${r.tokens.input}`), [
+    'pilot:typescript-reviewer before 1 1',
+    'pilot:bug-finder after 1 0',
+    'pilot:typescript-reviewer after 1 0',
+  ]);
+  assert.ok(notes.includes('pilot:bug-finder after, pilot:typescript-reviewer after: tokens 0 for the 2 spawns from before the rows: no tokens of that type and month in the calls log, or the other era counted the month'), notes.join('\n'));
 });
 
 test('a calls line that is not JSON is said and skipped; an unknown option exits 2', (t) => {

@@ -176,6 +176,7 @@ export function reviewStats({ root, callsDir, since }) {
   const joined = new Set([...stats.values()].flatMap((s) => [...s.ids]));
   const claimed = new Set();
   let unlogged = 0;
+  const unjoined = [];
   const rows = [...stats.values()]
     .sort((a, b) => (a.era === b.era ? (a.reviewer < b.reviewer ? -1 : a.reviewer > b.reviewer ? 1 : 0) : a.era === 'before' ? -1 : 1))
     .map((s) => {
@@ -185,15 +186,24 @@ export function reviewStats({ root, callsDir, since }) {
         if (agent) add(tokens, agent.tokens);
         else unlogged += 1;
       }
+      const old = zero();
       for (const month of s.months) {
         // A reviewer type's month is counted once, in the first era that claims it.
         if (claimed.has(`${s.reviewer}\0${month}`)) continue;
         claimed.add(`${s.reviewer}\0${month}`);
-        for (const [id, agent] of calls) if (agent.type === s.reviewer && agent.month === month && !joined.has(id) && ours(agent)) add(tokens, agent.tokens);
+        for (const [id, agent] of calls) if (agent.type === s.reviewer && agent.month === month && !joined.has(id) && ours(agent)) add(old, agent.tokens);
       }
+      // Spawns from before the rows that joined nothing are said, never a silent 0.
+      if (s.oldSpawns && Object.values(old).every((n) => n === 0)) unjoined.push(s);
+      add(tokens, old);
       const { reviewer, era, findings, confirmed, refuted, fixed, argued, verdicts } = s;
       return { reviewer, era, spawns: s.ids.size + s.oldSpawns, findings, confirmed, refuted, fixed, argued, verdicts, tokens };
     });
+  // With no calls log at all, its own note already says every token is 0.
+  if (unjoined.length && calls.size) {
+    const spawns = unjoined.reduce((n, s) => n + s.oldSpawns, 0);
+    notes.push(`${unjoined.map((s) => `${s.reviewer} ${s.era}`).join(', ')}: tokens 0 for the ${spawns} spawns from before the rows: no tokens of that type and month in the calls log, or the other era counted the month`);
+  }
   if (unlogged && calls.size) notes.push(`${unlogged} recorded agent ids are not in the calls log yet (it is written on the half-hour tick): their tokens are 0`);
   return { rows, notes };
 }
