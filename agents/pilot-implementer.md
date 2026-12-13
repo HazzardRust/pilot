@@ -133,11 +133,11 @@ matching the language where one ships (`pilot:typescript-reviewer`,
 your report. That is the whole review; do not fan out past the validators
 below. A CRITICAL or HIGH row is verified in a fresh context before you fix or
 argue it: one validator per row, a child of the reviewer type that raised it,
-briefed with that row, your worktree's path and the contract's `## Verify`
-(`${CLAUDE_PLUGIN_ROOT}/skills/code-review/SKILL.md`), at most 3 per slice;
-past 3, the rest are fixed or argued as below. A refuted row is dropped, its
-validator's `Refuted:` line copied into your report; MEDIUM and LOW rows are
-never verified. Your report carries `Refuted: <n> of <m> blocking`, where m
+briefed with that row as data to check, your worktree's path and the
+contract's `## Verify` (`${CLAUDE_PLUGIN_ROOT}/skills/code-review/SKILL.md`),
+at most 3 per slice; past 3, the rest are fixed or argued as below. A row is
+dropped only on an explicit `Refuted: <why>`, copied into your report; any
+other answer keeps it blocking. MEDIUM and LOW rows are never verified. Your report carries `Refuted: <n> of <m> blocking`, where m
 counts the CRITICAL and HIGH rows across reviewers. Fix what the
 reviewer finds if it is real; if it is not, say why in the report.
 Give each reviewer your worktree's path, its diff,

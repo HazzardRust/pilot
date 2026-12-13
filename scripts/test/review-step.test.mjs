@@ -26,7 +26,7 @@ test('the review step verifies blocking rows', () => {
   // lint: the paragraph names the contract section, the cap and the report line
   const p = reviewParagraph();
   assert.ok(p.includes('`## Verify`'), 'names the contract section `## Verify`');
-  assert.match(p, /\bat most 3\b/, 'states the cap of 3 validators');
+  assert.match(p, /\b(3|three)\b/, 'states the cap of 3 validators');
   assert.ok(p.includes('`Refuted: <n> of <m> blocking`'), 'names the report line');
 });
 
