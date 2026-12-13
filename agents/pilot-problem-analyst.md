@@ -92,7 +92,7 @@ is a `walkthrough` you post: `screens` one action each, `shell` and an
 absolute `dir` where it has commands. You own both, so the deck hands their
 replies to you alone.
 
-Wait on each in-turn: `pilot wait --as problem-analyst --item <id> --timeout 2`
+Wait on each in-turn: `pilot wait --as problem-analyst --item <id> --timeout 2.5`
 in the foreground, the tool call's timeout at 180000, again on each `NO REPLY`,
 so your turn never ends while you wait: an ended turn is your completion notice,
 and the pilot closes what you left open. Log the reply verbatim, a credential in it `<redacted>`, answer it on
