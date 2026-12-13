@@ -33,7 +33,7 @@
     },
     {
       "slice": "S5",
-      "state": "pushed 01f93f8",
+      "state": "pushed 2d35af9",
       "after": [
         "S1",
         "S2"
@@ -75,7 +75,7 @@
     },
     {
       "slice": "S9",
-      "state": "pushed 262824c",
+      "state": "integrated",
       "after": [
         "S2"
       ],
@@ -85,18 +85,38 @@
   ],
   "findings": [
     {
-      "source": "reviewer",
-      "decision": "dropped",
-      "what": "S9-L1 drop — 'injection' unqualified may read as prompt injection: the sentence only adds findings, so a wider reading flags more, never less"
+      "source": "security",
+      "decision": "kept",
+      "what": "S5-rr-M1 kept — DoS/ReDoS exclusions drop a hang in a guard hook that fails open; one pilot clause"
+    },
+    {
+      "source": "security",
+      "decision": "kept",
+      "what": "S5-rr-M2 kept — exclusion 15 misses tool input compiled into a gating regex in a hook; clause extended"
+    },
+    {
+      "source": "security",
+      "decision": "kept",
+      "what": "S5-rr-M3 kept — precedent 3 trusts env vars a repository can set; one pilot clause"
+    },
+    {
+      "source": "security",
+      "decision": "kept",
+      "what": "S5-rr-L1 kept — exclusion 11 can drop a real credential in a test file; one clause"
+    },
+    {
+      "source": "security",
+      "decision": "kept",
+      "what": "S5-rr-L2 kept in part — precedent 1: URL with embedded credential is a secret; the 14 sink-list addition dropped, already reached by its last clause"
     },
     {
       "source": "security",
       "decision": "dropped",
-      "what": "S9-L2 drop — item 6 lets a diff's lint-ignore silence a security item: predates S9, and line 13 already treats diff comments as evidence, an instruction there a finding"
+      "what": "S5-rr-L3 drop — pin the pilot clauses: a prose pin, ADR 0180"
     }
   ],
-  "next": "S9 integrating; then S5 rebase + toolbox row + fresh security re-review, integrate; S4 after S3+S5+S9; S6, S7.",
-  "updatedAt": "2026-12-13T11:28:50.794Z",
+  "next": "S5 integrating; then S4 (after S3+S5+S9), S6, S7.",
+  "updatedAt": "2026-12-13T11:36:51.830Z",
   "friction": [
     {
       "agent": "architect",
@@ -253,13 +273,14 @@
       ]
     },
     "S5": {
-      "at": "01f93f85",
+      "at": "2d35af93",
       "lines": [
         "Reviewed-by: pilot:typescript-reviewer: WARN",
         "Reviewed-by: pilot:security-reviewer: WARN",
         "Evidence: B1 test: the security reviewer preloads the precedents (S5, spec 13) failed before (security-precedents not in skills:), passes after; review-contract 5/5, also asserting the headings Hard exclusions, Precedents",
         "Evidence: B2 run: build-vendor-ledger --check exit 0 (VENDOR.md is current); check-provenance agents/ skills/ rules/ exit 0 (148 vendored files); THIRD-PARTY-NOTICES has the MIT row and full text for claude-code-security-review 0c6a49f",
-        "Evidence: B3 run: measure-prompt (scratch wrapper) security-reviewer total 4723 -> 6375 tokens, +1652 (preloaded skills 1429 -> 3055, definition 1888 -> 1915)"
+        "Evidence: B3 run: measure-prompt (scratch wrapper) security-reviewer total 4723 -> 6375 tokens, +1652 (preloaded skills 1429 -> 3055, definition 1888 -> 1915)",
+        "Evidence: re-review: fresh pilot:security-reviewer on 3655d0b8...3410e254 confirmed the five earlier fixes, WARN on 5 kept rows; fixed in 2d35af93 as 5 pilot clauses, checked by the co-pilot against each row; ledger, provenance, 30 tests pass"
       ]
     },
     "S8": {
@@ -336,6 +357,24 @@
       "slice": "S9",
       "start": "2026-12-13T11:40:00.000Z",
       "end": "2026-12-13T11:43:00.000Z"
+    },
+    {
+      "agent": "pilot-implementer",
+      "slice": "S5",
+      "start": "2026-12-13T11:50:00.000Z",
+      "end": "2026-12-13T11:55:00.000Z"
+    },
+    {
+      "agent": "security-reviewer",
+      "slice": "S5",
+      "start": "2026-12-13T11:56:00.000Z",
+      "end": "2026-12-13T11:58:00.000Z"
+    },
+    {
+      "agent": "pilot-implementer",
+      "slice": "S5",
+      "start": "2026-12-13T11:59:00.000Z",
+      "end": "2026-12-13T12:02:00.000Z"
     }
   ],
   "tests": [
@@ -464,6 +503,15 @@
       "exit": 0,
       "minutes": 4.45,
       "at": "2026-12-13T11:27:26.778Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/code-review-overhaul",
+      "sha": "21fe7f7b568a02ac74e19b2f86d5c3dcd7c64e02",
+      "scope": "selected 107 of 805 test files since 21fe7f7",
+      "exit": 0,
+      "minutes": 4.03,
+      "at": "2026-12-13T11:33:05.234Z"
     }
   ]
 }
