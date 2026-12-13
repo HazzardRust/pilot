@@ -3,7 +3,7 @@
   "feature": "code review overhaul",
   "ticket": "itm_ee39d944b58c",
   "branch": "feat/code-review-overhaul",
-  "base": "feat/gate-tooling",
+  "base": "pilot",
   "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-code-review-overhaul",
   "artefact": "docs/design/code-review-overhaul/architecture.md",
   "slices": [
@@ -43,13 +43,15 @@
     },
     {
       "slice": "S4",
-      "state": "planned",
+      "state": "pushed c336bc8",
       "after": [
         "S3",
         "S5",
         "S9",
         "S10"
-      ]
+      ],
+      "branch": "slice/code-review-overhaul-s4",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-code-review-overhaul-s4"
     },
     {
       "slice": "S6",
@@ -85,7 +87,7 @@
     },
     {
       "slice": "S10",
-      "state": "pushed 8f3bbca",
+      "state": "integrated",
       "after": [
         "S5"
       ],
@@ -125,8 +127,8 @@
       "what": "S5-rr-L3 drop — pin the pilot clauses: a prose pin, ADR 0180"
     }
   ],
-  "next": "S10 (drift merge) integrating; then send main the sha; then S4 (after S10), S6, S7.",
-  "updatedAt": "2026-12-13T11:43:49.257Z",
+  "next": "S4 integrating; then S6, S7. Open for main: spec 4's bar likely fails on the frozen diff (after 2 LOW vs before 1 MEDIUM 2 LOW) — QA's call (L6).",
+  "updatedAt": "2026-12-13T12:33:56.987Z",
   "friction": [
     {
       "agent": "architect",
@@ -251,6 +253,45 @@
       "what": "a fresh slice worktree has no node_modules; the first pilot test exits red with 'node_modules missing: run npm ci'",
       "evidence": "S10 gate",
       "size": 1
+    },
+    {
+      "agent": "pilot-lander",
+      "what": "a kept land dir is reused only when HEAD is the merge itself; a separate fix commit after the merge made two Land again tries discard the resolution",
+      "evidence": "scripts/sync.mjs:257-266, gate-tooling landing"
+    },
+    {
+      "agent": "pilot-lander",
+      "what": "a conflicting feature PR gets no CI on its tip, so land refuses 'checks none'; needed a manual gate.yml dispatch",
+      "evidence": "PR #257 at a5807634"
+    },
+    {
+      "kind": "drain",
+      "what": "pilot session past 225k after one pickup: 2 landings, 2 gates, a queue jump, 3 drift merges",
+      "size": 226000
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "pilot checks prints 'checks red' for a run GitHub cancelled because a later push superseded it; gh run list shows conclusion cancelled, not failure",
+      "evidence": "run 49106575623 at 63159276",
+      "size": 1
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "the calls log is written on the half-hour tick; B4 waited ~25 min for rows by agentId",
+      "evidence": "runs.jsonl 12:30:00",
+      "size": 2
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "adding an agent hits 4 pins (install count, readme-flow node, start-text agentList, measure-prompt crew); the artefact named 2",
+      "evidence": "S4 gate red 3",
+      "size": 1
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "a reviewer's background npm test outlived its verdict and the implementer could not TaskStop it",
+      "evidence": "S4 typescript-reviewer",
+      "size": 1
     }
   ],
   "trailers": {
@@ -286,6 +327,17 @@
         "Evidence: B1 test: scripts/test/review-step.test.mjs failed at 841c8703 (not ok 1 - the review step verifies blocking rows), passes at 165171c (2 pass, 0 fail); the review paragraph names ## Verify, the cap of 3 and Refuted: <n> of <m> blocking",
         "Evidence: B2 test: scripts/shipped-rules.json rebuilt with build-rules-ledger.mjs, --check current; install.test, rules-ledger.test and review-step 114 pass, 0 fail",
         "Evidence: B3 run: not run here; it needs S4's after-run reporting Refuted: <n>"
+      ]
+    },
+    "S4": {
+      "at": "c336bc8f",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE",
+        "Reviewed-by: pilot:security-reviewer: APPROVE",
+        "Evidence: B1 test: the bug finder is a crew reviewer, 10 of 10 on the contract (review-contract) and measure-prompt's every crew agent gets a row: red at 2e3e2f99, green at 2e62944c",
+        "Evidence: B2 test: every slice spawns the bug finder (review-step: names pilot:bug-finder unconditionally and in the child types): red at 2e3e2f99, green at 2e62944c",
+        "Evidence: B3 run: detached worktree at 6ee8dfdf, S1's brief word for word; typescript-reviewer (0.9.19 + contract pasted) 1 LOW, APPROVE; bug finder hosted on Explore/opus with bug-finder.md + contract pasted, 1 LOW, APPROVE; Refuted: 0 of 0 blocking; tables verbatim in evidence/after.md",
+        "Evidence: B4 run: calls by agentId: typescript-reviewer sonnet cacheRead 66481 cacheWrite 27500 out 1527; bug finder opus cacheRead 177433 cacheWrite 50097 out 2422 (~+230k Opus tokens per slice); validators 0; measure-prompt bug-finder 3491 tokens a spawn"
       ]
     },
     "S5": {
@@ -406,6 +458,12 @@
       "slice": "S10",
       "start": "2026-12-13T12:12:00.000Z",
       "end": "2026-12-13T12:16:00.000Z"
+    },
+    {
+      "agent": "pilot-implementer",
+      "slice": "S4",
+      "start": "2026-12-13T12:42:00.000Z",
+      "end": "2026-12-13T13:25:00.000Z"
     }
   ],
   "tests": [
@@ -570,6 +628,33 @@
       "exit": 0,
       "minutes": 1.08,
       "at": "2026-12-13T11:43:24.449Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/code-review-overhaul",
+      "sha": "6860281c00383c850affd3da20282e5b8a1a6f3f",
+      "scope": "full suite: scripts/gate.mjs changed",
+      "exit": 0,
+      "minutes": 13.02,
+      "at": "2026-12-13T11:56:58.575Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/code-review-overhaul-s4",
+      "sha": "d0fbcf09069c8b4a19fce5fde0beeb72b8ddbcf9",
+      "scope": "selected 51 of 807 test files since 5a5a5e0; deferred: selection is 53665 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 1.12,
+      "at": "2026-12-13T12:17:24.120Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/code-review-overhaul-s4",
+      "sha": "37899ce684a78145cf1cbe068a7bd37319425a72",
+      "scope": "selected 51 of 807 test files since c2e93fd; deferred: selection is 53665 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 0.78,
+      "at": "2026-12-13T12:31:10.112Z"
     }
   ]
 }
