@@ -15,7 +15,7 @@
     },
     {
       "slice": "S2",
-      "state": "pushed 25d80fc",
+      "state": "integrated",
       "after": [
         "S1"
       ],
@@ -60,10 +60,24 @@
       "after": [
         "S6"
       ]
+    },
+    {
+      "slice": "S8",
+      "state": "planned (added)",
+      "after": [
+        "S2"
+      ]
     }
   ],
-  "next": "S2 integrating; then integrate S3 (165171c); add S8 silent-failure-hunter keeps error-path findings; ready S5",
-  "updatedAt": "2026-12-13T10:07:57.100Z",
+  "findings": [
+    {
+      "source": "security",
+      "decision": "dropped",
+      "what": "S3-sec-M2 drop — a security row dropped on one validator refutation: A1, verdicted by the user, drops refuted rows by design and the Refuted: line reaches the report"
+    }
+  ],
+  "next": "pausing for long-wait-cache: integrate S3 (165171c) as the drain, then hand back paused",
+  "updatedAt": "2026-12-13T10:13:22.970Z",
   "friction": [
     {
       "agent": "architect",
@@ -174,7 +188,8 @@
     {
       "agent": "pilot-implementer",
       "slice": "S3",
-      "start": "2026-12-13T09:59:00.000Z"
+      "start": "2026-12-13T09:59:00.000Z",
+      "end": "2026-12-13T10:07:45.000Z"
     }
   ],
   "tests": [
@@ -240,6 +255,15 @@
       "exit": 0,
       "minutes": 1.52,
       "at": "2026-12-13T10:07:17.913Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/code-review-overhaul",
+      "sha": "9cfa9bbdc236311087d5532914f29d600dd86cd4",
+      "scope": "selected 91 of 804 test files since 9cfa9bb",
+      "exit": 0,
+      "minutes": 5.49,
+      "at": "2026-12-13T10:12:23.436Z"
     }
   ]
 }
