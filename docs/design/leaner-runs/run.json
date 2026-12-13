@@ -9,13 +9,13 @@
   "slices": [
     {
       "slice": "S1",
-      "state": "pushed 378e13c",
+      "state": "integrated",
       "branch": "slice/leaner-runs-s1",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-leaner-runs-s1"
     },
     {
       "slice": "S2",
-      "state": "implementing",
+      "state": "pushed e7988db",
       "after": [
         "S1"
       ],
@@ -52,8 +52,8 @@
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-leaner-runs-s6"
     }
   ],
-  "next": "integrating S1; then S5 (0b4b6bd), S6 (c9f4b6d); S2 implementing; S3 after S2+S6",
-  "updatedAt": "2026-12-13T05:11:42.729Z",
+  "next": "S5 integrating; then drift merge of origin/hazzardrust-pilot 0d097356; then S6 (c9f4b6d), S2 (e7988db); S3 after S2+S6",
+  "updatedAt": "2026-12-13T05:25:24.049Z",
   "friction": [
     {
       "agent": "pilot",
@@ -153,6 +153,18 @@
       "what": "plan did not price the architect prompt pin: zero headroom, and S3, S5, S6 all grow the architect's share, so each re-measures and raises one line",
       "evidence": "S6 report: first measure -174.75; pin 10987.25 -> 11155.75",
       "size": 2
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "usedEverywhere scans all recent transcripts on every `pilot plugins` call: 3.6 GB / 4026 files, first wiring 54 s, tuned to 13-14 s by markers on tool_use name shape",
+      "evidence": "S2 report friction; live run ~14 s",
+      "size": 3
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "two slice gate runs stopped mid-way because the tree changed under them (rebase, review fixes), ~6 min lost; symlink-containment test skips on Windows without symlink privilege",
+      "evidence": "S2 report friction",
+      "size": 1
     }
   ],
   "trailers": {
@@ -166,6 +178,19 @@
         "Evidence: B3 test: `it writes nothing` is green. Every file under the scratch home and repo has the same base64 bytes and mtimeMs after main([]) and main(['--json']), run from a repo subfolder, which also reads the root's project settings.",
         "Evidence: B4 test: `bad files read as empty` is green. Malformed settings.json, installed_plugins.json `[[[`, .claude.json `null`, keys `__proto__` and `a/b@c`, the value \"yes\", an enabledPlugins array and a synced folder named `..evil name`: no throw, and only fine@m is a row. Bad installed entries count 0.",
         "Evidence: B5 run: `node bin/pilot.mjs plugins` in the worktree printed 33 rows: 10 settings (the 8 on, plus neon and pilot@pilot off), 3 synced (cowork-plugin-management, mcpmarket-me, teach-me), 11 built-in (cc-plugin-*), 9 claude.ai account. Every row has a source. `--bad` gives `usage: pilot plugins [--json]` and exit 2."
+      ]
+    },
+    "S2": {
+      "at": "e7988db",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: WARNING",
+        "Reviewed-by: pilot:security-reviewer: APPROVE",
+        "Evidence: B1 test: `usedHere` on a fixture with 3 `mcp__plugin_vercel_vercel__*` calls, 1 `Skill supabase:setup` call and a Read returns {supabase:1, vercel:3}. Red because the module was missing, then green.",
+        "Evidence: B2 test: `sk-live-SECRET` sits in message text, tool input, a tool name and a skill id. It appears in 0 bytes of `main`'s table and `--json` output, while vercel still counts 1. Red against a naive join that gave used names rows of their own: \"secret leaked by the table\", from a `sk-live-SECRET@used` row. Green once use joins only onto existing rows.",
+        "Evidence: B3 test: `<repo>` and `<repo>-feat-x` count (vercel 2, stripe 1). `<other>-feat-x` and `<repo>x` are not read.",
+        "Evidence: B4 test: `@supabase/supabase-js` gives supabase `dependency @supabase/supabase-js`. `stripe-ansi` alone gives no stripe. A root `vercel.json` gives vercel `root vercel.json`. A ticket text naming Stripe gives stripe `ticket itm_abc123`.",
+        "Evidence: B5 test: calls older than `since`, or with an unparsable timestamp, count 0. A recent stripe call counts 1.",
+        "Evidence: B6 test: `usedEverywhere` over 3 fixture project folders returns vercel 2 (5 calls in one) and supabase 1. The secret line's text is absent from the output."
       ]
     },
     "S4": {
@@ -234,7 +259,8 @@
     {
       "agent": "pilot-implementer",
       "slice": "S2",
-      "start": "2026-12-13T05:00:00.000Z"
+      "start": "2026-12-13T05:00:00.000Z",
+      "end": "2026-12-13T05:38:00.000Z"
     },
     {
       "agent": "pilot-implementer",
@@ -324,6 +350,24 @@
       "exit": 0,
       "minutes": 1.37,
       "at": "2026-12-13T05:11:11.980Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/leaner-runs",
+      "sha": "2ac02cca7c604223a88862f20e2a170dfba3f44c",
+      "scope": "selected 139 of 795 test files since 2ac02cc",
+      "exit": 0,
+      "minutes": 6.03,
+      "at": "2026-12-13T05:15:49.678Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/leaner-runs-s2",
+      "sha": "e7988dba538cc60e3392487e3c16f9aa5c2805ce",
+      "scope": "selected 99 of 796 test files since 1853607",
+      "exit": 0,
+      "minutes": 3.42,
+      "at": "2026-12-13T05:24:10.596Z"
     }
   ]
 }
