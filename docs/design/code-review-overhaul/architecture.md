@@ -132,9 +132,11 @@ type with the contract's `## Verify` brief.
   Verdict: stands — the provenance check allows one upstream per header, and no other run touches skills/security-precedents
 - **A5** Review rows are kept as `Review:` trailer lines on the slice commit. `Review` is added to `RECORDED_KEYS` (`scripts/trailers.mjs:16`) and flows through `deck_status` trailers and `pilot integrate` the way `Reviewed-by:` does. Each row carries the spawned agent's id. A reviewer with no findings still writes one row, with severity `none`. `pilot review-stats` reads `git log` and joins `~/.claude/pilot/calls` on `agentId`. A call row carries no slice key: its `branch` is the session's, always `main`. Runs from before this one join only by reviewer type and month, and the output says so. Trades away: rows live only in git history, and the trailer cap of 24 per slice (`trailers.mjs:20`) limits how many are kept. Past the cap, the count goes in one row. Rejected: the run record's `findings` field, which lives in the deck store and is not in git on every machine.
   Verdict: stands — rows in git reach every machine, which the user's two-device setup needs; the by-type-and-month limit on older runs is stated in the output
+  Overturned (itm_f424f19bcf43, deck timer default, not a press): one Review: row per reviewer spawn with its counts; no none row. The row is `Review: <reviewer> <agentId> <C>/<H>/<M>/<L>/<P> <confirmed> <refuted> <fixed> <argued>`, built as S13.
 - **A6** The version bump is a patch: tip + 1 patch, through `npm run bump`, read from the tip at build time. Evidence: the last two landings bumped patch for feature work (`fdd862ee` "S2 version 0.9.19", `1375d7fe` 0.9.18). Trades away: a minor bump would better signal a new agent type. Rejected: a pinned number, because a run that lands first may bump too.
   Verdict: stands — fdd862ee and 1375d7fe were patch bumps for feature work (checked in git); reading the tip at build time survives leaner-runs or gate-tooling landing first
 - **A7** *assumed* (`itm_234ea3c15a23`, closed on the deck timer default "Keep as built", not a press). S6 departs from A5 on the dropped-row count: blocking `Review:` rows are kept in git, and the count of rows dropped past the trailer cap is in the slice report only, not one trailer row. Trades away: the past-cap count is not in git. Gate 2 lists it.
+  Fallen away: A5's overturn (itm_f424f19bcf43) writes one row per spawn, so no slice reaches the trailer cap and there is no dropped-row count.
 - **A8** *assumed* (`main`, 2026-12-13, build-now rule; QA-4). The first frozen diff holds no real defect (QA: 0 real before, 0 after; false positives 3 to 2), so spec 4 gains a second before/after pair on a past slice diff with a known defect, built as added slice S11 under the rails in `slices/S11.md`. The first result stands as recorded. Moves neither L6 nor the bar. Trades away: about 0.5M subscription tokens and one slice.
 
 ## 7. Out of scope
@@ -165,6 +167,7 @@ Width 2; longest stem 6
 | S10 | *added*: merge the pilot branch after gate-tooling landed | – | the merge commit, `scripts/shipped-rules.json` | S5 | typescript | [S10](slices/S10.md) |
 | S11 | *added*: a second frozen diff that holds a known defect | 4 | `docs/design/code-review-overhaul/evidence/{second-diff,before-2,after-2}.md` (new) | S7 | typescript | [S11](slices/S11.md) |
 | S12 | *added*: the reviewers preload the review contract, not Claude Code's built-in `code-review` skill; both after-runs re-run | 4, 7 | `agents/*-reviewer.md`, `agents/bug-finder.md`, `skills/code-review` (its slice file is authoritative) | S11 | typescript, security | S12 |
+| S13 | *added*: one review row per reviewer spawn | 15 | `agents/pilot-implementer.md`, `scripts/review-stats.mjs`, `scripts/test/review-stats.test.mjs`, `scripts/test/review-step.test.mjs`, `docs/design/code-review-overhaul/slices/S6.md` | S6 | typescript, security | [S13](slices/S13.md) |
 
 S1 is the walking skeleton. Its implementer runs the before review first, then the contract reaches one real reviewer
 and is vendored end to end. S4's after-run needs the whole review, so it follows S3 and S5. S7 is the first slice
@@ -209,4 +212,5 @@ lines plus about 200 lines of verbatim Apache-2.0 text; the licence text does no
 | S10 | integrated (added) | `slice/code-review-overhaul-s10` | – | – | S5 | – |
 | S11 | integrated (added) | `slice/code-review-overhaul-s11` | – | – | S7 | 4 |
 | S12 | implementing (added) | `slice/code-review-overhaul-s12` | – | – | S11 | 4, 7 |
+| S13 | implementing (added) | `slice/code-review-overhaul-s13` | – | – | S6 | 15 |
 | feature | QA | `feat/code-review-overhaul` | #261 | – | S1–S12 | 1–16 |
