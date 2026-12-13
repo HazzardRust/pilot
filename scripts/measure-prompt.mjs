@@ -84,7 +84,7 @@ export async function measure({ root = REPO, home = os.homedir() } = {}) {
   const { TOOLS } = await import(pathToFileURL(path.join(root, 'deck', 'tools.mjs')).href);
   const rules = unconditionalRuleBytes(home);
   const agents = fs.readdirSync(path.join(root, 'agents'))
-    .filter((file) => /^pilot(-.+)?\.md$/.test(file))
+    .filter((file) => /^(pilot(-.+)?|bug-finder)\.md$/.test(file))
     .sort((a, b) => a.slice(0, -3).localeCompare(b.slice(0, -3)));
   return agents.map((file) => {
     const { front, body } = split(fs.readFileSync(path.join(root, 'agents', file), 'utf8'));

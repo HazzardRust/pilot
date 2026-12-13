@@ -172,6 +172,7 @@ flowchart TD
     pilot:database-reviewer
     pilot:security-reviewer
     pilot:silent-failure-hunter
+    pilot:bug-finder
     pilot:build-error-resolver
     pilot:react-build-resolver
     pilot:code-explorer
