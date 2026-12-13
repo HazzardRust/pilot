@@ -1,0 +1,79 @@
+{
+  "slug": "code-review-overhaul",
+  "feature": "code review overhaul",
+  "ticket": "itm_ee39d944b58c",
+  "branch": "feat/code-review-overhaul",
+  "base": "feat/gate-tooling",
+  "worktree": "C:/Users/jrylk/Projects/pilot-feat-code-review-overhaul",
+  "artefact": "docs/design/code-review-overhaul/architecture.md",
+  "slices": [
+    {
+      "slice": "S1",
+      "state": "planned"
+    },
+    {
+      "slice": "S2",
+      "state": "planned",
+      "after": [
+        "S1"
+      ]
+    },
+    {
+      "slice": "S3",
+      "state": "planned",
+      "after": [
+        "S1"
+      ]
+    },
+    {
+      "slice": "S5",
+      "state": "planned",
+      "after": [
+        "S1",
+        "S2"
+      ]
+    },
+    {
+      "slice": "S4",
+      "state": "planned",
+      "after": [
+        "S3",
+        "S5"
+      ]
+    },
+    {
+      "slice": "S6",
+      "state": "planned",
+      "after": [
+        "S4"
+      ]
+    },
+    {
+      "slice": "S7",
+      "state": "planned",
+      "after": [
+        "S6"
+      ]
+    }
+  ],
+  "next": "drift: taking base feat/gate-tooling (81e01785, carries hazzardrust-pilot e43b9d72 with gate.mjs pins resolved) via pilot integrate; then spawn S1",
+  "updatedAt": "2026-12-13T09:39:17.326Z",
+  "friction": [
+    {
+      "agent": "architect",
+      "what": "calls log has no slice or branch key for subagents, so per-slice cost needs agentId joins",
+      "evidence": "branch is always main on subagent rows; ~4 probes"
+    },
+    {
+      "agent": "architect",
+      "what": "3 of 9 reviewer agents (cpp, go, rust) define no report format",
+      "evidence": "agents/{cpp,go,rust}-reviewer.md"
+    },
+    {
+      "agent": "architect",
+      "what": "no before-findings table at design time: architect and pilot may not spawn toolbox reviewers",
+      "evidence": "moved to S1's implementer (L7)"
+    }
+  ],
+  "gate1At": "2026-12-13T06:10:17.049Z"
+}
