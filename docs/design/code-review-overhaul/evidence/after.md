@@ -76,3 +76,4 @@ Prompt tokens per spawn, from `node scripts/measure-prompt.mjs` at the slice hea
 | --- | --- | --- | --- | --- |
 | `bug-finder` (new) | 569 | 1517 | 1405 | 3491 |
 | `pilot-implementer` definition | 3925.75 before, 3962 after (+36) | – | – | – |
+| `pilot-implementer`, S3 (QA, `--root` at `841c8703` before, `165171c1` after) | 3763 before, 3926 after (+163) | 2035 | 1405 | 7203 before, 7366 after |
