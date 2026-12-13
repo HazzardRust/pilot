@@ -21,6 +21,7 @@ const ROW = /^Review: ([\w.:-]+) ([\w-]+) (CRITICAL|HIGH|MEDIUM|LOW|PRE-EXISTING
 const VERDICT = /^Reviewed-by: ([\w.:-]+?)(?:: (.*))?$/;
 const RECORDED = /^(Review|Reviewed-by|Evidence|Fixes): /;
 const BUG_FINDER = 'pilot:bug-finder';
+const REPEAT = /^chore\([^)]+\): run record$|^Merge base /;
 const CALLS_FILE = /^calls-\d{4}-\d{2}\.jsonl$/;
 
 const zero = () => ({ input: 0, cacheWrite: 0, cacheRead: 0, output: 0 });
@@ -44,10 +45,10 @@ function commitsOf(root, since) {
     }
     range[0] = `${sha}..HEAD`;
   }
-  const log = git(root, ['log', '--reverse', '--format=%H%x1f%cI%x1f%(trailers:only,unfold)%x1e', ...range, '--']);
+  const log = git(root, ['log', '--reverse', '--format=%H%x1f%cI%x1f%s%x1f%(trailers:only,unfold)%x1e', ...range, '--']);
   return log.split('\x1e').map((s) => s.trim()).filter(Boolean).map((record) => {
-    const [sha, date, trailers = ''] = record.split('\x1f');
-    return { sha, month: new Date(date).toISOString().slice(0, 7), lines: trailers.split('\n').map((l) => l.trim()).filter(Boolean) };
+    const [sha, date, subject, trailers = ''] = record.split('\x1f');
+    return { sha, subject, month: new Date(date).toISOString().slice(0, 7), lines: trailers.split('\n').map((l) => l.trim()).filter(Boolean) };
   });
 }
 
@@ -94,17 +95,15 @@ function readCalls(callsDir, notes) {
  */
 export function reviewStats({ root, callsDir, since }) {
   const notes = [];
-  const seenSlices = new Set();
   const seenRows = new Set();
   const slices = [];
   let malformed = 0;
   for (const commit of commitsOf(root, since)) {
+    // Integrate's run-record commit (`chore(<slug>): run record`) and its base merge (`Merge base
+    // <ref>`) repeat the slice's lines: the slice is counted at its own commit only.
+    if (REPEAT.test(commit.subject)) continue;
     const recorded = commit.lines.filter((l) => RECORDED.test(l));
     if (!recorded.some((l) => l.startsWith('Review: ') || l.startsWith('Reviewed-by: '))) continue;
-    // The run-record commit after an integration repeats the slice's lines: one slice, once.
-    const key = recorded.join('\n');
-    if (seenSlices.has(key)) continue;
-    seenSlices.add(key);
     const rows = [];
     for (const line of recorded.filter((l) => l.startsWith('Review: '))) {
       const m = ROW.exec(line);

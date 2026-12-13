@@ -83,6 +83,8 @@ test('counts and tokens per reviewer', (t) => {
     { date: '2026-12-02T10:00:00Z', subject: 'feat(x): S2 two', trailers: SLICE_B },
     // The run-record commit after an integration carries the same lines again: counted once.
     { date: '2026-12-02T10:05:00Z', subject: 'chore(x): run record', trailers: SLICE_B },
+    // So does integrate's merge of the base into the feat branch (e3c1374a after 3bcb340f).
+    { date: '2026-12-02T10:06:00Z', subject: 'Merge base feat/y', trailers: SLICE_B },
   ]);
   const callsDir = fixtureCalls(t, [
     ['a111', 'pilot:typescript-reviewer', '2026-11-20T09:00:00Z', 2, 100, 1000, 10],
@@ -119,6 +121,9 @@ test('old runs are said, not invented', (t) => {
       'Reviewed-by: pilot:go-reviewer: constructor',
       'Evidence: B1 test: two',
     ] },
+    // Two QA fixes with the same lines are two slices (ec43b3e0, fc2e0f65), not a run record's repeat.
+    { date: '2026-11-13T10:00:00Z', subject: 'fix(x): QA: one', trailers: ['Reviewed-by: pilot:rust-reviewer'] },
+    { date: '2026-11-13T11:00:00Z', subject: 'fix(x): QA: two', trailers: ['Reviewed-by: pilot:rust-reviewer'] },
   ]);
   const callsDir = fixtureCalls(t, [
     ['b1', 'pilot:typescript-reviewer', '2026-11-10T09:00:00Z', 1, 10, 100, 1],
@@ -129,12 +134,12 @@ test('old runs are said, not invented', (t) => {
   const { rows, notes } = reviewStats({ root, callsDir });
   assert.deepEqual(rows, [
     row('pilot:go-reviewer', 'before', { verdicts: { constructor: 1 } }),
-    row('pilot:rust-reviewer', 'before', { verdicts: { '?': 1 } }),
+    row('pilot:rust-reviewer', 'before', { spawns: 3, verdicts: { '?': 3 } }),
     row('pilot:security-reviewer', 'before', { verdicts: { block: 1 }, tokens: tokens(4, 40, 400, 4) }),
     row('pilot:typescript-reviewer', 'before', { spawns: 2, verdicts: { approve: 1, warn: 1 }, tokens: tokens(3, 30, 300, 3) }),
   ]);
   assert.equal(notes.length, 1);
-  assert.match(notes[0], /2 slices carry only Reviewed-by/);
+  assert.match(notes[0], /4 slices carry only Reviewed-by/);
   assert.match(notes[0], /rows were not recorded/);
 });
 
