@@ -228,7 +228,7 @@ listing each migration and whether it is additive ("None" when there are
 none), each reviewer's findings with what was done about each and its
 `Verdict:` line verbatim, which the pilot carries into the merge as a trailer,
 one row per finding, `Review: <reviewer> <agentId> <CRITICAL|HIGH|MEDIUM|LOW|PRE-EXISTING|none> <confirmed|refuted|unverified|-> <fixed|argued|recorded|-> <file:line|->`,
-`<agentId>` the id its spawn returned, or `Review: <reviewer> <agentId> none - - -`
+`<reviewer>` the subagent type as spawned (`pilot:typescript-reviewer`), `<agentId>` the id its spawn returned, or `Review: <reviewer> <agentId> none - - -`
 for a reviewer with none, and a row per validator with `<reviewer>` `validator`,
 which the pilot records as trailers too (past 24 recorded lines, keep the
 blocking rows and say how many were left out), and what QA should know (seed data, environment variables, a migration to

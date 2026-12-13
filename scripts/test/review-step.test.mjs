@@ -51,6 +51,8 @@ test('the implementer writes rows (S6, spec 15)', () => {
     'names the Review: row grammar',
   );
   assert.match(report, /`Review: <reviewer> <agentId> none - - -`/, 'names the none row');
+  // QA-F1: a bare `typescript-reviewer` split one reviewer into two rows of review-stats.
+  assert.ok(report.includes('`<reviewer>` the subagent type as spawned (`pilot:typescript-reviewer`)'), 'names the reviewer as its subagent type');
 });
 
 test('the validator is no new agent type', () => {

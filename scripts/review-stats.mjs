@@ -19,8 +19,10 @@ const SEVERITIES = ['CRITICAL', 'HIGH', 'MEDIUM', 'LOW', 'PRE-EXISTING'];
 const ROW = /^Review: ([\w.:-]+) ([\w-]+) (CRITICAL|HIGH|MEDIUM|LOW|PRE-EXISTING|none) (confirmed|refuted|unverified|-) (fixed|argued|recorded|-) (\S+)$/;
 // Older slices carry a bare `Reviewed-by: <reviewer>` with no verdict: still a spawn.
 const VERDICT = /^Reviewed-by: ([\w.:-]+?)(?:: (.*))?$/;
-const RECORDED = /^(Review|Reviewed-by|Evidence|Fixes): /;
 const BUG_FINDER = 'pilot:bug-finder';
+const VALIDATOR = 'validator';
+/** A reviewer named without its plugin (`typescript-reviewer`, QA-F1) is the pilot's type; `validator` stays bare. */
+const qualified = (reviewer) => (reviewer === VALIDATOR || reviewer.includes(':') ? reviewer : `pilot:${reviewer}`);
 const REPEAT = /^chore\([^)]+\): run record$|^Merge base /;
 const CALLS_FILE = /^calls-\d{4}-\d{2}\.jsonl$/;
 
@@ -52,7 +54,23 @@ function commitsOf(root, since) {
   });
 }
 
-/** Each subagent in the calls log: its type, the month of its first call and its token totals. */
+/** A path as compared: `/` for `\`, no trailing slash, lower case on Windows. */
+const comparable = (p) => {
+  const s = String(p).replace(/\\/g, '/').replace(/\/+$/, '');
+  return process.platform === 'win32' ? s.toLowerCase() : s;
+};
+
+/**
+ * The repository's checkouts, as `git worktree list` names them: the main one and each worktree.
+ * A worktree removed since is not listed, but a subagent's call carries its session's cwd,
+ * which for a pilot run is the main checkout (410 of 415 reviewer agents in calls-2026-12).
+ */
+function checkoutsOf(root) {
+  return git(root, ['worktree', 'list', '--porcelain']).split('\n')
+    .filter((l) => l.startsWith('worktree ')).map((l) => comparable(l.slice('worktree '.length).trim())).filter(Boolean);
+}
+
+/** Each subagent in the calls log: its type, the month and cwd of its first call and its token totals. */
 function readCalls(callsDir, notes) {
   const byAgent = new Map();
   if (!fs.existsSync(callsDir)) {
@@ -73,7 +91,7 @@ function readCalls(callsDir, notes) {
       if (typeof call.agentId !== 'string') continue;
       let agent = byAgent.get(call.agentId);
       if (!agent) {
-        agent = { type: call.agentType ?? null, month: String(call.ts ?? '').slice(0, 7), tokens: zero() };
+        agent = { type: call.agentType ?? null, month: String(call.ts ?? '').slice(0, 7), cwd: comparable(call.cwd ?? ''), tokens: zero() };
         byAgent.set(call.agentId, agent);
       }
       add(agent.tokens, {
@@ -102,23 +120,25 @@ export function reviewStats({ root, callsDir, since }) {
     // Integrate's run-record commit (`chore(<slug>): run record`) and its base merge (`Merge base
     // <ref>`) repeat the slice's lines: the slice is counted at its own commit only.
     if (REPEAT.test(commit.subject)) continue;
-    const recorded = commit.lines.filter((l) => RECORDED.test(l));
-    if (!recorded.some((l) => l.startsWith('Review: ') || l.startsWith('Reviewed-by: '))) continue;
+    const rowLines = commit.lines.filter((l) => l.startsWith('Review: '));
+    const verdictLines = commit.lines.filter((l) => l.startsWith('Reviewed-by: '));
+    if (!rowLines.length && !verdictLines.length) continue;
     const rows = [];
-    for (const line of recorded.filter((l) => l.startsWith('Review: '))) {
+    for (const line of rowLines) {
       const m = ROW.exec(line);
       if (!m) malformed += 1;
       else if (!seenRows.has(line)) {
         seenRows.add(line);
-        rows.push({ reviewer: m[1], agentId: m[2], severity: m[3], verification: m[4], action: m[5] });
+        rows.push({ reviewer: qualified(m[1]), agentId: m[2], severity: m[3], verification: m[4], action: m[5] });
       }
     }
-    const verdicts = recorded.map((l) => VERDICT.exec(l)).filter(Boolean).map((m) => ({ reviewer: m[1], word: (/[A-Za-z]+/.exec((m[2] ?? '').replace(/^verdict:?\s*/i, ''))?.[0] ?? '?').toLowerCase() }));
+    const verdicts = verdictLines.map((l) => VERDICT.exec(l)).filter(Boolean).map((m) => ({ reviewer: qualified(m[1]), word: (/[A-Za-z]+/.exec((m[2] ?? '').replace(/^verdict:?\s*/i, ''))?.[0] ?? '?').toLowerCase() }));
     slices.push({ month: commit.month, rows, verdicts });
   }
   if (malformed) notes.push(`${malformed} Review: rows did not follow the row grammar and were skipped`);
 
-  const firstAfter = slices.findIndex((s) => s.rows.some((r) => r.reviewer === BUG_FINDER));
+  // The after era starts at the first slice the bug finder reviewed, by a row or by its verdict alone.
+  const firstAfter = slices.findIndex((s) => [...s.rows, ...s.verdicts].some((r) => r.reviewer === BUG_FINDER));
   const stats = new Map();
   const statOf = (reviewer, era) => {
     const k = `${era}\0${reviewer}`;
@@ -132,7 +152,8 @@ export function reviewStats({ root, callsDir, since }) {
     for (const r of slice.rows) {
       const s = statOf(r.reviewer, era);
       s.ids.add(r.agentId);
-      if (r.severity !== 'none') s.findings[r.severity] = (s.findings[r.severity] ?? 0) + 1;
+      // A validator checks a finding already counted under its reviewer: its row is the spawn and the outcome.
+      if (r.severity !== 'none' && r.reviewer !== VALIDATOR) s.findings[r.severity] = (s.findings[r.severity] ?? 0) + 1;
       if (r.verification === 'confirmed' || r.verification === 'refuted') s[r.verification] += 1;
       if (r.action === 'fixed' || r.action === 'argued') s[r.action] += 1;
     }
@@ -149,6 +170,9 @@ export function reviewStats({ root, callsDir, since }) {
   if (legacy) notes.push(`${legacy} slices carry only Reviewed-by: their rows were not recorded, so findings are not counted and tokens are joined by reviewer type and month`);
 
   const calls = readCalls(callsDir, notes);
+  // A type-and-month join takes only this repository's calls: a call's cwd is a checkout of it or inside one.
+  const checkouts = checkoutsOf(root);
+  const ours = (agent) => checkouts.some((dir) => agent.cwd === dir || agent.cwd.startsWith(`${dir}/`));
   const joined = new Set([...stats.values()].flatMap((s) => [...s.ids]));
   const claimed = new Set();
   let unlogged = 0;
@@ -165,7 +189,7 @@ export function reviewStats({ root, callsDir, since }) {
         // A reviewer type's month is counted once, in the first era that claims it.
         if (claimed.has(`${s.reviewer}\0${month}`)) continue;
         claimed.add(`${s.reviewer}\0${month}`);
-        for (const [id, agent] of calls) if (agent.type === s.reviewer && agent.month === month && !joined.has(id)) add(tokens, agent.tokens);
+        for (const [id, agent] of calls) if (agent.type === s.reviewer && agent.month === month && !joined.has(id) && ours(agent)) add(tokens, agent.tokens);
       }
       const { reviewer, era, findings, confirmed, refuted, fixed, argued, verdicts } = s;
       return { reviewer, era, spawns: s.ids.size + s.oldSpawns, findings, confirmed, refuted, fixed, argued, verdicts, tokens };
@@ -208,7 +232,7 @@ export function main(argv, { cwd = process.cwd(), callsDir = callLogDir(), out =
     return 0;
   }
   const lines = [table(stats.rows)];
-  if (!stats.rows.some((r) => r.reviewer === 'validator')) lines.push('validators: 0');
+  if (!stats.rows.some((r) => r.reviewer === VALIDATOR)) lines.push('validators: 0');
   for (const note of stats.notes) lines.push(`note: ${note}`);
   out.write(`${lines.join('\n')}\n`);
   return 0;
