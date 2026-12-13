@@ -278,13 +278,20 @@ export function landerWait({ repo, since, timeoutMs, signal, subscribe, now = Da
       signal?.removeEventListener('abort', onAbort);
       resolve(told(seen));
     };
+    const armIdle = (left) => {
+      clearTimeout(idle);
+      if (left < timeoutMs) idle = setTimeout(onChange, left);
+    };
     const onChange = () => {
       const seen = safeLook();
       if (seen?.woke) settle(seen);
+      else if (seen) armIdle(seen.left); // a move while parked moves the end; an early timer looks again
     };
-    const onAbort = () => settle(safeLook() ?? first);
+    // The caller is gone: nothing is stamped, so a settle it never read is told to the next wait.
+    const onAbort = () => settle({ page: first.page, settled: [] });
     const timer = setTimeout(() => settle(safeLook() ?? first), timeoutMs);
-    if (first.left < timeoutMs) idle = setTimeout(onChange, first.left);
+    if (signal?.aborted) return onAbort();
+    armIdle(first.left);
     unsubscribe = subscribe(onChange);
     signal?.addEventListener('abort', onAbort, { once: true });
   });
@@ -308,6 +315,8 @@ function landerOwner(record, { alive, table, now }) {
   } catch {
     return 'unknown';
   }
+  // A row with no start (procs reads a missing CreationDate as age 0) places nothing: never a second beside it.
+  if (row && !(row.ageS > 0)) return 'unknown';
   return row && Math.abs(now - row.ageS * 1000 - Date.parse(record.startedAt)) <= START_SLACK_MS ? 'ours' : 'gone';
 }
 

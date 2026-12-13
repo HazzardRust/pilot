@@ -126,6 +126,8 @@ test('a restart adopts the recorded lander and never doubles; a dead or reused p
   reconcileLanders(live);
   reconcileLanders(live);
   assert.equal(calls.length, 0, 'a live recorded pid is adopted: 0 spawns');
+  reconcileLanders({ ...live, now: () => T0 + 61 * MIN, table: () => { throw new Error('no table'); } });
+  assert.equal(calls.length, 0, 'a table that cannot be read: no spawn, and no kill though past 60');
 
   reconcileLanders({ ...live, table: tableWith(4242, T0 + 3 * MIN, now) });
   assert.equal(calls.length, 1, 'a pid another process now holds (started 3 min after the record) is not ours: 1 spawn');
@@ -163,6 +165,14 @@ test("the lander's wait wakes on a press in its repo with the new due id, and sa
   const idle = iso(Date.now() - 55 * MIN);
   writeLander(repo, { pid: 4242, startedAt: idle, lastMoveAt: idle, moveless: 0 });
   assert.equal((await asLander(repo, woke.seq, 1000)).end, 'idle', 'at 55:00 the wait ends');
+
+  // A deck landing event is a move (A2): on the page once, and it restarts the clock.
+  beginLanding(first.id, { worktree: `${repo}-land-x` });
+  settleLanding(first.id, { ok: false, line: 'NOT landed: npm test failed' });
+  const told = await asLander(repo, woke.seq, 1000);
+  assert.deepEqual(told.settled, [{ id: first.id, line: 'NOT landed: npm test failed' }], 'the settle is on the page');
+  assert.equal(told.end, undefined, 'the settle moved the end past now');
+  assert.deepEqual((await asLander(repo, woke.seq, 20)).settled, [], 'told once: the settle was stamped a move');
 });
 
 test('a landed gate2 whose ticket holds its closing report is not due, and starts no lander', (t) => {
