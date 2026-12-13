@@ -87,6 +87,15 @@ test('no transcript text leaves: a secret in message text, tool input or a tool 
   assert.equal(JSON.parse(json).find((row) => row.id === 'vercel@market').used, 1, 'the vercel call still counts');
 });
 
+test('a call on a line longer than the read chunk still counts once', (t) => {
+  const home = aTemp(t, 'pe-home-');
+  const repo = aTemp(t, 'pe-repo-');
+  const pad = 'x'.repeat(2.5 * 1024 * 1024);
+  transcript(home, slug(repo), [said(pad), toolUse('mcp__plugin_vercel_vercel__deploy', { note: pad }), skill('supabase:setup')]);
+
+  assert.deepEqual(plain(usedHere({ home, repo, since: SINCE })), { supabase: 1, vercel: 1 });
+});
+
 test('only this repository counts: <repo>-feat-x is read, a sibling <other>-feat-x is not', (t) => {
   const home = aTemp(t, 'pe-home-');
   const parent = aTemp(t, 'pe-parent-');
@@ -121,6 +130,22 @@ test('unreadable and malformed transcripts read as no use; a folder named like a
 
   assert.deepEqual(plain(usedHere({ home, repo, since: SINCE })), { vercel: 1 });
   assert.deepEqual(plain(usedHere({ home: aTemp(t, 'pe-empty-'), repo, since: SINCE })), {});
+});
+
+test('a transcript linked from outside the project folder is not read', (t) => {
+  const home = aTemp(t, 'pe-home-');
+  const repo = aTemp(t, 'pe-repo-');
+  const outside = path.join(aTemp(t, 'pe-out-'), 'elsewhere.jsonl');
+  put(outside, `${JSON.stringify(mcp('vercel'))}\n`);
+  transcript(home, slug(repo), [skill('supabase:setup')]);
+  try {
+    fs.symlinkSync(outside, path.join(home, '.claude', 'projects', slug(repo), 'linked.jsonl'), 'file');
+  } catch {
+    t.skip('symbolic links need a privilege this machine lacks');
+    return;
+  }
+
+  assert.deepEqual(plain(usedHere({ home, repo, since: SINCE })), { supabase: 1 });
 });
 
 test('common use counts projects: vercel used in 2 of 3 project folders, 5 calls in one, is 2', (t) => {
