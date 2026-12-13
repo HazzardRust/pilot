@@ -157,12 +157,8 @@ pub fn draw(v: &serde_json::Value, local: &Local, cx: &mut Cx<State>) -> El {
         if let Some(at) = &message.at {
             stamp = stamp.help(at.as_str());
         }
-        // The user's lines as typed (QA-F2); an agent's markdown as it wrote it.
-        let said = if message.by == "you" {
-            theme::markdown_as_typed(&message.text, dark)
-        } else {
-            theme::markdown(message.text, dark)
-        };
+        // Every message as typed (QA-F2, L3), the user's and an agent's alike.
+        let said = theme::markdown_as_typed(&message.text, dark);
         let mut one = col()
             .key(format!("chat-{i}"))
             .gap(space::within)
