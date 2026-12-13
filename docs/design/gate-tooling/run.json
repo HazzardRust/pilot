@@ -1,0 +1,383 @@
+{
+  "slug": "gate-tooling",
+  "feature": "gate-tooling",
+  "ticket": "itm_195003daf738",
+  "branch": "feat/gate-tooling",
+  "base": "hazzardrust-pilot",
+  "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-gate-tooling",
+  "artefact": "docs/design/gate-tooling/architecture.md",
+  "slices": [
+    {
+      "slice": "S1",
+      "state": "integrated (ubuntu green c1571f9)",
+      "branch": "feat/gate-tooling-s1",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-gate-tooling-s1"
+    },
+    {
+      "slice": "S2",
+      "state": "integrated (Windows ceiling red at 3e505bc fixed by S7, S8)",
+      "after": [
+        "S1"
+      ],
+      "branch": "feat/gate-tooling-s2",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-gate-tooling-s2"
+    },
+    {
+      "slice": "S3",
+      "state": "integrated 8e202b6",
+      "after": [
+        "S2"
+      ],
+      "branch": "feat/gate-tooling-s3",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-gate-tooling-s3"
+    },
+    {
+      "slice": "S4",
+      "state": "pushed 6eafb90 (on S3 9391601; not integrated, ticket paused)",
+      "after": [
+        "S3"
+      ],
+      "branch": "feat/gate-tooling-s4",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-gate-tooling-s4"
+    },
+    {
+      "slice": "S5",
+      "state": "integrated (ubuntu green fbbe755)",
+      "branch": "feat/gate-tooling-s5",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-gate-tooling-s5"
+    },
+    {
+      "slice": "S6",
+      "state": "integrated (ubuntu green 5f5956d)",
+      "branch": "feat/gate-tooling-s6",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-gate-tooling-s6"
+    },
+    {
+      "slice": "gate-tooling",
+      "state": "implementing",
+      "after": [
+        "S1",
+        "S2",
+        "S3",
+        "S4",
+        "S5",
+        "S6"
+      ],
+      "branch": "feat/gate-tooling",
+      "pr": 257
+    },
+    {
+      "slice": "S7 re-pin the spawn ceilings to the Windows reading (added)",
+      "state": "hand-merged by the user fc8fdca9",
+      "after": [
+        "S2"
+      ],
+      "branch": "feat/gate-tooling-s7",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-gate-tooling-s7"
+    },
+    {
+      "slice": "S8 take base e43b9d72 and re-pin the ceilings for the combined tree (added)",
+      "state": "integrated b175479 (drift merge, feat fast-forwarded)",
+      "after": [
+        "S7 re-pin the spawn ceilings to the Windows reading (added)"
+      ],
+      "branch": "feat/gate-tooling-s8",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-gate-tooling-s8"
+    }
+  ],
+  "findings": [
+    {
+      "source": "reviewer",
+      "decision": "dropped",
+      "what": "S8-r1 LOW tidy — S8.md lacks Verification/Evidence/Prohibited/Done-when fields and names after: S7 with no S7.md in tree: a record-format nit on an added slice, the evidence lives in the run record trailers; a fix is a commit after the merge for no behaviour"
+    }
+  ],
+  "next": "Integrate S4 on 8e202b6; then the full wait over every leg, then fundamentalist and QA in one message.",
+  "updatedAt": "2026-12-13T08:10:48.110Z",
+  "friction": [
+    {
+      "agent": "pilot-architect",
+      "what": "pilot worktrees add left the design tree untagged when a concurrent session added a tree at the same moment",
+      "evidence": "printed: found 2 new trees, not one; the tree, if added, is untagged"
+    },
+    {
+      "agent": "pilot-architect",
+      "what": "vocabulary.mjs check refuses untracked paths, so files must be staged before the check",
+      "evidence": "printed: no tracked file under"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "pilot worktrees add output arrived late; a fresh worktree has no node_modules so pilot test failed until npm ci",
+      "evidence": "S5 report: staged deletions on first read, 'node_modules missing: run npm ci'",
+      "size": 1
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "S6's slice file did not name the existing pin (checks-cli.test.mjs:185, integrate-linux-leg spec 7) that spec 8 contradicts; one round trip to the co-pilot",
+      "evidence": "S6 report: question on checks-cli.test.mjs:185 runeOnly fixture, decided S6-a1",
+      "size": 1
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "pilot worktrees remove printed usage with --force, then kept dirty on a throwaway tree",
+      "evidence": "S6 report",
+      "size": 1
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "S6 integrate ran the full suite (~15 min) because the checks.mjs selection exceeded the argv cap",
+      "evidence": "integrated feat/gate-tooling-s6 at 5f5956db: 6282 pass, 0 fail; full suite: selection is 43942 characters of argv, over 24000",
+      "size": 15
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "pilot worktrees add --run exited 1 'found 2 new trees, not one; the tree, if added, is untagged' when three slices added trees at once",
+      "evidence": "S1 report",
+      "size": 1
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "hidden-spawns.test.mjs pattern-matches comment prose ('spawned as it'); one extra full gate run",
+      "evidence": "S1 report: red at 02d432f, ~8.5 min",
+      "size": 9
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "pilot test prints nothing until it finishes (~8 min); 2-minute waits return empty",
+      "evidence": "S1 report",
+      "size": 2
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "context compacted before anything was built; S2 restarted from zero",
+      "evidence": "S2 status message: no worktree or branch after compaction",
+      "size": 1
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "S2 moved a pin in integrate-fix.test.mjs:122 (owned by S4) because spec 3's refusal wording changed; slice file did not list it",
+      "evidence": "S2 report",
+      "size": 1
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "co-pilot has no Edit/Write and the hook refuses shell edits of tracked files, so step 6 seam changes cannot be recorded in the owning slice file; recorded in the run record instead (S2 moved integrate-fix.test.mjs:122 pin owned by S4; S6-a1 leg fallback only with no gate/gate(*) check, checks-cli.test.mjs:185 fixture moved)",
+      "evidence": "PreToolUse:Bash hook: 'A shell edit (echo) of the tracked file ... slices/S4.md ... is not allowed'; ToolSearch select:Edit,Write found none",
+      "size": 1
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "S3 slice Interface omitted the trailers parameter proveAtTip needs for B4; context summarised mid-slice without worktree state",
+      "evidence": "S3 report: assumed optional trailers on proveAtTip; one recon round",
+      "size": 1
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "S4 Files owned omitted the S1-S3 refusal pins (fix-proof-runner, fix-proof-suite-ci, fix-proof-edited, integrate-base) that the ACCEPTED suffix moves",
+      "evidence": "S4 report: 4 test files touched outside the slice, pins only",
+      "size": 1
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "three-lanes-wording reads every skills/pilot-*/SKILL.md as pilot prose; 'red at the tip' failed it, one extra 9-min gate",
+      "evidence": "S4 report: three-lanes-wording 'no stage is called by a colour alone'",
+      "size": 9
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "full pilot test on this machine ends red on 'home store changed: deck.json; live deck up' while the shared live deck runs; a concurrent run read a bogus 'spawns 1600'",
+      "evidence": "S7 report",
+      "size": 2
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "a ceiling red at the feat tip had no honest Fixes proof under installed integrate 0.9.19; the run stalled on a user question (itm_5bf375427359) and yielded",
+      "evidence": "NOT integrated feat/gate-tooling-s3: checks red at 3e505bc: gate (windows-latest)",
+      "size": 60
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "pilot test buffers all output until the end; ~7 two-minute wait-for polls per 14-minute run with nothing to read",
+      "evidence": "S8 report",
+      "size": 2
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "a pilot test run on the tip left no log in ~/.claude/pilot/logs, so no spawns line was readable for it",
+      "evidence": "S8 report B3",
+      "size": 1
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "pilot worktrees remove kept a throwaway measuring tree as 'kept unpushed'; needed git worktree remove --force",
+      "evidence": "S8 report",
+      "size": 1
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "drift merge of hazzardrust-pilot into feat conflicted on the gate.mjs ceilings (land-pulls-main re-pinned the same lines); integrate takes the base first, so no slice could integrate until an added slice resolved it",
+      "evidence": "CONFLICT (content): Merge conflict in scripts/gate.mjs",
+      "size": 30
+    }
+  ],
+  "trailers": {
+    "S1": {
+      "at": "8f4ea45342f90d1eca3e842b91b65e3fc95bac5e",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: approve with nits",
+        "Reviewed-by: pilot:security-reviewer: approve with nits",
+        "Evidence: B1 test: 'a configured runner proves a fix node --test cannot' red at base 6ce1e650 (set case refused 'passes at'); after: refused 'passes at <tip7>' with the config unset or only in an include, integrated with the config set, line ending 'fixes gate (ubuntu-latest) (test/a.test.mjs red at <tip7>, green on merge)'",
+        "Evidence: B2 test: 'a spec file is a test file only once configured' red at base (set case refused 'not a test file'); after: e2e/x.spec.ts refused 'not a test file' unset, integrated set",
+        "Evidence: B3 test: 'a path outside the safe charset is refused before any process' red at base; after: 'test/a b.test.mjs' and 'test/a;b.test.mjs' refused 'holds a character outside [A-Za-z0-9._/@+-]', '@a.test.mjs' refused 'starts with @', runner marker absent, nothing pushed",
+        "Evidence: B4 test: 'a runner that cannot start proves nothing' red at base; after: refused 'the proof command nonexistent-bin did not start (ENOENT)', HEAD and origin still at the tip"
+      ]
+    },
+    "S2": {
+      "at": "6a7f2ff5968655e855a33e7f6a20b4852e7ed961",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: approve with nits",
+        "Reviewed-by: pilot:security-reviewer: approve with nits",
+        "Evidence: B1 test: 'an edited test lands with a review naming it' red on S1 tip 8f4ea45 (refused 'the slice changes test/fix.test.mjs'); green after: integrated, the line ends 'green on merge (edited, reviewed))', origin's feat moved",
+        "Evidence: B2 test: 'an edited test without the review is refused' red (refusal lacked the review line); green after: refused 'the slice changes test/fix.test.mjs and no \"Reviewed-by: <reviewer>: <verdict>\" names it; not pushed', HEAD at the tip, origin unchanged",
+        "Evidence: B3 test: 'a blocking review is no stand-in' red (reviewStandIn not a function); green after: block and Block verdicts, a block beside an approval, a basename, a longer path, a .bak suffix, the path in the reviewer slot or another trailer, and no verdict all give null"
+      ]
+    },
+    "S3": {
+      "at": "9391601be32f20fcb40c01a709ea8da0e62b96eb",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: approve with nits",
+        "Reviewed-by: pilot:security-reviewer: approve with nits",
+        "Evidence: B1 test: suite red at tip and green on merge integrates, line ends 'fixes gate (ubuntu-latest) (suite red at <tip7>, green on merge)'; green at tip refused 'Fixes: suite passes at <tip7>; nothing merged or pushed' (red on S2 tip 3e505bc9: 'Fixes: suite is not a test file')",
+        "Evidence: B2 test: with a green implementer ledger row and a test:changed script the count file reads ['full','full'] and the line has no 'tests reused'; removing the suite guard turns it red ('tests reused: implementer')",
+        "Evidence: B3 test: a pass on sliceSha integrates '(ci green at <slice7>)', host asked for the slice sha; pending, absent and failed each refused with their exact line, HEAD and origin unmoved",
+        "Evidence: B4 test: a change to .github/workflows/x.yml with a review not naming it is refused 'the slice changes .github/workflows/x.yml and no \"Reviewed-by: <reviewer>: <verdict>\" names it'; with a review naming it, integrates",
+        "Evidence: B5 test: tracking ref moved to slice/later inside host.checks, origin feat/x^2 is still the proved slice sha",
+        "Evidence: B6 test: (S3-a1) a suite slice changing package.json with a review not naming it is refused 'Fixes: the slice changes package.json and no \"Reviewed-by: <reviewer>: <verdict>\" names it', neither suite nor install runs, origin unmoved; with a review naming it, integrates; red before the guard (integrated), green after"
+      ]
+    },
+    "S4": {
+      "at": "6eafb90d567bd6a4554b928b73b0e3e4dbac984c",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: approve with nits",
+        "Reviewed-by: pilot:security-reviewer: approve with nits",
+        "Evidence: B1 test: 7 tests red on S3 tip 9391601 (ACCEPTED undefined); green after: 40 pass, 0 fail across integrate-fix, integrate-checks, fix-proof-runner, fix-proof-suite-ci, fix-proof-edited, integrate-base; every proof refusal ends with ACCEPTED, pinned to 4 forms ending 'suite | ci'",
+        "Evidence: B2 test: 'a conflict names its files and leaves the tree at the tip' red before ('the merge stopped (Command failed: git merge ...)'); green after: 'NOT integrated slice/c: the merge stopped on a.mjs, b.mjs (', HEAD at the tip, porcelain empty, nothing pushed",
+        "Evidence: B3 read: pilot-implementer.md:210, pilot-co-pilot.md:49-51, pilot-ci/SKILL.md:10-11 and :48 name the four proofs: a test file failing at the tip under pilot.fixproof (else node --test), that file edited with a Reviewed-by naming it, suite, ci"
+      ]
+    },
+    "S5": {
+      "at": "fd1e4918b9ca2c959837198fd0cbac51bfb0b68f",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE",
+        "Evidence: B1 test: 'the gate workflow runs the full gate' pins npm ci, node scripts/vocabulary.mjs check, the logind step, then npm test; red with the workflow reverted (1 fail, 10 pass), green after the Vocabulary guard step (11 of 11)",
+        "Evidence: B2 look: left to the feature PR's CI log; the step is Vocabulary guard at gate.yml:51, after Install dependencies, before the logind step and Test suite"
+      ]
+    },
+    "S6": {
+      "at": "cfde915f2da317afe06cde2164306db6a18a4b01",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: approve",
+        "Evidence: B1 test: 'a missing leg reads the whole commit' red on base 6ce1e650 ({state:'none', leg:'ubuntu-latest'}), green after: red with failed ['unit'] and no leg; green with no leg; an empty host still gives none with the leg",
+        "Evidence: B2 test: 'the CLI exits on the verdict, not none' red on base, green after: exit 1 with 'checks red at 5fef2ab: unit', then exit 0 with 'checks green at 5fef2ab'",
+        "Evidence: B3 test: 'another leg's failure does not count' not in the diff and stays green; leg ubuntu while other gate legs are present gives none on the leg line"
+      ]
+    },
+    "S7": {
+      "at": "f972c4ce9d1ae783dce84c3fc101a06d564f79fe",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE",
+        "Evidence: B1 measured: two full runs at 9391601 (S1-S3), both 'spawns 14302 (node 1057, git 12793, other 452)', 6300 pass, 0 fail; pins 14302+12+9 = 14323, 12793+12+6 = 12811, over CI windows 13941 / 12449 at 3e505bc",
+        "Evidence: B2 test: gate-spawns.test.mjs green in the slice run (716 pass, 0 fail), reading the constants symbolically"
+      ]
+    },
+    "S8": {
+      "at": "b17547904cf8d4ae1a3ecba9f05f50eefb8b6cc8",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: approve",
+        "Evidence: B1 read: tip is 'Merge origin/hazzardrust-pilot into feat/gate-tooling', parents fc8fdca9 and e43b9d72; gate.mjs keeps the S7 and land-pulls-main S3 dated lines plus one S8 line; the reviewer's --cc read showed one combined hunk (comment block and two pins), the rest auto-merge",
+        "Evidence: B2 run: throwaway tree = provisional merge (placeholder pins 99999) + merge of origin/feat/gate-tooling-s4 6eafb90d; full suite read 'spawns 14737 (node 1063, git 13212, other 462)', 6344 pass, 1 fail ('a run over either ceiling is red', the placeholder tripping its own fixture); pins SPAWN_CEILING 14758 (14737+12+9), GIT_CEILING 13230 (13212+12+6)",
+        "Evidence: B3 run: pilot test on the tip printed 'tests green: 6332 pass, 0 fail; 13.44 min'; no spawns line readable for the tip alone (its log not written to ~/.claude/pilot/logs)"
+      ]
+    }
+  },
+  "gate1At": "2026-12-12T20:23:14.065Z",
+  "agents": [
+    {
+      "agent": "pilot-implementer",
+      "slice": "S1",
+      "start": "2026-12-12T22:19:30.000Z",
+      "end": "2026-12-12T22:50:00.000Z"
+    },
+    {
+      "agent": "pilot-implementer",
+      "slice": "S5",
+      "start": "2026-12-12T22:19:30.000Z",
+      "end": "2026-12-12T22:25:00.000Z"
+    },
+    {
+      "agent": "pilot-implementer",
+      "slice": "S6",
+      "start": "2026-12-12T22:19:30.000Z",
+      "end": "2026-12-12T22:31:00.000Z"
+    },
+    {
+      "agent": "pilot-implementer",
+      "slice": "S2",
+      "start": "2026-12-12T22:52:00.000Z",
+      "end": "2026-12-12T23:00:00.000Z"
+    },
+    {
+      "agent": "pilot-implementer",
+      "slice": "S3",
+      "start": "2026-12-12T23:02:00.000Z",
+      "end": "2026-12-12T23:33:00.000Z"
+    },
+    {
+      "agent": "pilot-implementer",
+      "slice": "S4",
+      "start": "2026-12-12T23:35:00.000Z",
+      "end": "2026-12-13T00:10:00.000Z"
+    },
+    {
+      "agent": "pilot-implementer",
+      "slice": "S7",
+      "start": "2026-12-12T23:45:00.000Z",
+      "end": "2026-12-13T00:45:00.000Z"
+    },
+    {
+      "agent": "pilot-implementer",
+      "slice": "S8",
+      "start": "2026-12-13T06:05:00.000Z",
+      "end": "2026-12-13T06:35:00.000Z"
+    }
+  ],
+  "tests": [
+    {
+      "where": "integrate",
+      "branch": "feat/gate-tooling",
+      "sha": "fbbe755942de0b3f65daf7e6c37e18a7781757e0",
+      "scope": "full suite: selection is 43942 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 16.27,
+      "at": "2026-12-12T22:40:40.913Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/gate-tooling",
+      "sha": "5f5956db6d7c9776e4f9512f98143acda51668e7",
+      "scope": "selected 207 of 795 test files since 5f5956d",
+      "exit": 0,
+      "minutes": 7.95,
+      "at": "2026-12-12T22:53:01.069Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/gate-tooling",
+      "sha": "b17547904cf8d4ae1a3ecba9f05f50eefb8b6cc8",
+      "scope": "selected 205 of 803 test files since b175479",
+      "exit": 0,
+      "minutes": 7.32,
+      "at": "2026-12-13T08:10:34.910Z"
+    }
+  ]
+}

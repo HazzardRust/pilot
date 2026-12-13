@@ -48,6 +48,9 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Vocabulary guard
+        run: node scripts/vocabulary.mjs check
+
       # stay-awake S5: logind grants a sleep:idle inhibitor to a process in no login session, as the runner's
       # is, only with admin auth. This rule grants the two inhibit actions to the runner user on this CI
       # machine alone (the package ships no polkit file), and the flag makes the holder tests require it.

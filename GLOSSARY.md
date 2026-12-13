@@ -211,6 +211,27 @@ The tree at the sha holds a GitHub Actions workflow file or a GitLab CI file.
 **Unread**:
 The host could not answer; never `green`.
 
+**Fix claim**:
+The trailer `Fixes: <check>: <proof>` a slice carries onto a feature tip whose checks failed; `pilot integrate` takes the slice only when the claim is proved by experiment or a host read, never by the claim.
+
+**Proof form**:
+One of four ways a Fix claim is proved: a test file, an edited test plus a Review stand-in, `suite`, `ci`. Every Fix refusal names all four.
+
+**Proof test**:
+The test file a Fix claim names: tracked at the tip, inside the path bounds, failing there and passing on the merge.
+
+**Proof command**:
+The argv a Proof test runs under: `pilot.fixproof` from local git config, split at whitespace, never a shell; unset, `node --test --`.
+
+**Suite proof**:
+`Fixes: <check>: suite`: the repository's full test command failing at the tip and passing on the merge, full and never reused.
+
+**CI proof**:
+`Fixes: <check>: ci`: the claimed check passed on the slice tip's own host checks, read only.
+
+**Review stand-in**:
+A `Reviewed-by:` verdict that names a file whole and does not start `block`, standing in where no experiment can: an edited Proof test, a changed CI file, a changed package manifest under a Suite proof.
+
 ### The deck
 
 **Deck**:
