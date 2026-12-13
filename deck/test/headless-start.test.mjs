@@ -89,6 +89,12 @@ test('one seam starts both agents', async (t) => {
   startHeadless(spec, deps);
   assert.equal(fs.statSync(settingsFile).mtimeMs, marked.getTime(), 'the same settings leave the file alone');
 
+  // Each added dir is its own `--add-dir` pair, closed by `--agent`, a one-value flag (S9, A11).
+  const dirs = [path.join(home, 'kept-a'), path.join(home, 'kept-b')];
+  const added = aStart(t, { addDirs: dirs });
+  startHeadless(added.spec, added.deps);
+  assert.deepEqual(added.calls[0].args.slice(0, 7), ['-p', '--restricted', '--add-dir', dirs[0], '--add-dir', dirs[1], '--agent']);
+
   // The explorer's start: no `--restricted`, one allowed tool, the same fixed shape.
   const explorer = aStart(t, { restricted: undefined, agent: 'pilot:pilot-explorer', tools: 'Read,Grep,Glob', allowedTools: ['mcp__plugin_pilot_deck__deck_reply'], settingsFile: 'explorer-settings.json' });
   startHeadless(explorer.spec, explorer.deps);
@@ -130,6 +136,10 @@ test('the trust limits hold for every caller', (t) => {
     { settingsFile: '../settings.json' },
     { settings: { permissions: { defaultMode: 'bypassPermissions' } } },
     { settings: { skipDangerousModePermissionPrompt: true } },
+    { addDirs: ['relative/dir'] },
+    { addDirs: ['--dangerously-skip-permissions'] },
+    { addDirs: [`${os.tmpdir()}\nx`] },
+    { addDirs: os.tmpdir() },
   ]) {
     const bad = aStart(t, over);
     assert.equal(startHeadless(bad.spec, bad.deps).started, false, JSON.stringify(over));

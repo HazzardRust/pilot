@@ -37,6 +37,7 @@ Each due gate2, oldest first, then each new one a wait names:
    its last `NOT landed` line names the paths: `<checkout>-land-<slug>` when the feature conflicted,
    `<checkout>-sync` when main did, both resolved the same way. Git there is only `pilot lander <gate2> <op>`,
    which finds the dir from the deck: never `git -C`, never a path of your own.
+   A kept dir you cannot Read, with no `Kept worktree added to your reach for <that gate2>` line in your brief: reply nothing more on it and end your turn; the deck restarts you with it added. With that line and still unreadable: `Needs attention:`.
 3. Resolve: load `resolving-merge-conflicts` with the Skill tool. Read both sides with `pilot lander <gate2> diff`,
    `log` and `show <rev>`, then resolve each hunk with the Edit tool, keeping what each side meant. A hunk where
    the sides want different behaviour, and you cannot say which the feature needs, is not yours: `## Needs attention`.

@@ -7,10 +7,11 @@
  */
 
 import os from 'node:os';
+import path from 'node:path';
 
 import { startHeadless, headlessArgs } from './headless-start.mjs';
 import { KIND_CREW_HANDOFF, KIND_GATE2, KIND_REPORT, SIGN_OFF, authorKind, isOpen, messagesOf, repoKey, sameRepo } from './items.mjs';
-import { landerDue } from './landing-replies.mjs';
+import { keptWorktree, landerDue } from './landing-replies.mjs';
 import { isRunning, repoOf } from './runs.mjs';
 import { readLander, writeLander } from './store-landers.mjs';
 import { processTable } from './procs.mjs';
@@ -60,9 +61,10 @@ const settingsFileFor = (repo) => {
 };
 
 /** The lander's start spec (spec 8): restricted, the plugin enabled, L9's rules, `PILOT_LANDER=1` for its hooks. */
-const landerSpec = (repo) => ({
+const landerSpec = (repo, addDirs = []) => ({
   agent: LANDER_AGENT,
   restricted: true,
+  addDirs,
   tools: LANDER_TOOLS,
   allowedTools: allowFor(repo),
   settings: { enabledPlugins: { [PLUGIN_ID]: true }, permissions: { deny: [...DENY] } },
@@ -70,16 +72,47 @@ const landerSpec = (repo) => ({
   extraEnv: { PILOT_LANDER: '1' },
 });
 
-/** The lander's argv (spec 8, §5 L9), after writing its settings under `<home>/.claude/pilot/`. */
-export function landerArgs(repo, home = os.homedir()) {
-  return headlessArgs(landerSpec(repo), home);
+/** The brief's fixed words before a gate2 id whose kept worktree its start added (S9), so the lander can tell a restart that added it. */
+export const ADDED_KEPT = 'Kept worktree added to your reach for ';
+
+/** Whether `dir` is `repo` or holds it: never added, whatever its `.git` file says. */
+const holdsRepo = (dir, repo) => {
+  const rel = path.relative(dir, repo);
+  return rel === '' || !(rel === '..' || rel.startsWith(`..${path.sep}`) || path.isAbsolute(rel));
+};
+
+/**
+ * Each due gate2's kept conflict worktree (spec 8 as itm_323219edb19d changed it, L9): its `landing.conflict.dir`
+ * when `keptWorktree` still holds it, no control character and neither the repo nor a dir that holds it; press order,
+ * deduped. As `{ id, dir }`, so the brief can name each by its gate2.
+ */
+function keptOfDue(items, repo) {
+  const due = landerDue(items, repo);
+  const kept = [];
+  for (const id of due) {
+    const item = items.find((one) => one?.id === id);
+    const dir = keptWorktree(item?.landing?.conflict?.dir, item);
+    if (dir === undefined || /[\0-\x1f\x7f]/.test(dir) || holdsRepo(dir, repo) || kept.some((one) => sameRepo(one.dir, dir))) continue;
+    kept.push({ id, dir });
+  }
+  return kept;
+}
+
+/** The dirs the lander's start adds with `--add-dir` (S9): each due gate2's validated kept worktree, and nothing else. */
+export function landerAddDirs(items, repo) {
+  return keptOfDue(Array.isArray(items) ? items : [], repo).map(({ dir }) => dir);
+}
+
+/** The lander's argv (spec 8, §5 L9), after writing its settings under `<home>/.claude/pilot/`; `addDirs` validated by the caller. */
+export function landerArgs(repo, home = os.homedir(), addDirs = []) {
+  return headlessArgs(landerSpec(repo, addDirs), home);
 }
 
 /**
  * The brief on its stdin (spec 2, 4): the due gate2 ids oldest first, then any open crew hand-off a lander left in the
  * repository, in fixed words around ids only, so nothing a thread says reaches its prompt.
  */
-export function landerBrief(items, repo) {
+export function landerBrief(items, repo, kept = keptOfDue(Array.isArray(items) ? items : [], repo)) {
   const due = landerDue(items, repo);
   const handoffs = (Array.isArray(items) ? items : [])
     .filter((item) => item?.kind === KIND_CREW_HANDOFF && item.author === 'lander' && isOpen(item) && sameRepo(item.repo, repo))
@@ -88,6 +121,7 @@ export function landerBrief(items, repo) {
   return [
     `Land these signed gate2s, oldest first: ${due.join(', ')}.`,
     ...(handoffs.length === 0 ? [] : [`Pick up your crew hand-off first: ${handoffs.join(', ')}.`]),
+    ...kept.map(({ id, dir }) => `${ADDED_KEPT}${id}: ${dir}`),
   ].join('\n');
 }
 
@@ -120,7 +154,9 @@ export function ensureLander(repo, deps = {}) {
     if (capped && !pressedSince(items, due, record.startedAt)) return { started: false, why: `the lander exited ${CRASH_CAP} times with no move` };
     const moveless = capped || record === null ? 0 : record.moveless;
 
-    const start = startHeadless({ ...landerSpec(repo), cwd: repo, brief: landerBrief(items, repo) }, deps);
+    // Read once, so the argv adds exactly the dirs the brief names.
+    const kept = keptOfDue(items, repo);
+    const start = startHeadless({ ...landerSpec(repo, kept.map(({ dir }) => dir)), cwd: repo, brief: landerBrief(items, repo, kept) }, deps);
     if (!start.started) {
       // A signed gate2 with no lander is never silent: the refusal goes to the daemon's log.
       console.error(`[deck] no lander started in ${repo}: ${start.why}`);

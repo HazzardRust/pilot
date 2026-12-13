@@ -44,6 +44,11 @@ when a landing succeeded and when it needs its attention (itm_9fc73d62a676).
   `pilot lander`, edits under the repository's `-land-` dirs and `Skill`, a deny list holding `SendMessage`, `Agent`,
   `Write`, `git push` and `pilot sync`, and `--permission-mode dontAsk`. Its definition's tools line equals that list.
   Git in a kept worktree runs only through `pilot lander <gate2> <op>`, whose dir comes from the deck.
+- **It reaches its kept conflict worktree, and only that one** (D1, the user's press "Add the kept worktree only" on
+  itm_323219edb19d): `--restricted` confines file tools to the cwd, so the start adds `--add-dir <dir>` for each due
+  gate2's `landing.conflict.dir` that `keptWorktree` validates, never the repository or a dir holding it. Its brief
+  names each added dir by gate2; a dir the lander cannot read ends its turn so the restart adds it, and one already
+  named goes up as `Needs attention:`.
 - **The deck finishes the landed run** (D3): the lander has no run id, so it sends no `deck_status`. When the deck
   fills its bodiless closing report, it also stamps the ticket's record `finished: "closing report posted"`
   itself (`deck/closing-report.mjs`). It does not re-ask the pilot's clean-finish check (principles, resolved
