@@ -390,6 +390,8 @@ export function heldOnPass(item, writer) {
  * may be woken by its own words. A pass does wake one — the new owner, with the user's words it carries. `promise: true` is stored on
  * the message: the thread is owed until the pilot's next reply (yellow-lane A2, `deck/owed.mjs`).
  */
+const NEEDS_ATTENTION = /^Needs attention:/;
+
 export function addPilotMessage(id, text, author, to, promise) {
   requireText('message', text);
   refuseCredentials('this message', text);
@@ -401,6 +403,9 @@ export function addPilotMessage(id, text, author, to, promise) {
     const repliedAt = new Date().toISOString();
     // The pilot's Resolving and Land again on a landing conflict are its whoever owns the gate2 (L7).
     const landingWord = to === undefined && landingReply(item, text, writerKind(author), repliedAt);
+    // The lander has no SendMessage (standing-lander L5, L8): its `Needs attention:` on a gate2 is the deck line that wakes the pilot.
+    const attention = to === undefined && item.kind === KIND_GATE2 && writerKind(author) === 'lander' && NEEDS_ATTENTION.test(text);
+    if (attention) return void item.replies.push({ ...deckLine(deck, text, repliedAt), ...bylineOf(author) });
     if (to === undefined && !landingWord && !mayWrite(item, writerKind(author))) throw notTheOwner(item);
     // The summoned explorer hands its steps thread back to the pilot and nothing else (steps-thread-explorer S4, A1).
     if (to !== undefined && writerKind(author) === 'explorer' && (to !== 'pilot' || item.kind !== KIND_STEPS)) throw new DeckRefusal(`item ${id}: the explorer passes only its steps thread, and only to the pilot`);

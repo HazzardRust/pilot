@@ -266,7 +266,7 @@ Choose per ticket and say why in the brief (ADR 0150).
 | pilot-problem-analyst | Opus | a wrong cause costs a whole run |
 | pilot-opportunity-analyst | Opus | it chooses what the next runs are |
 | pilot-co-pilot | Opus | it makes the pilot's step-6 calls |
-| pilot-lander | Opus | deck-started; a hunk resolution is judgement |
+| pilot-lander | Sonnet | deck-started; an unsure hunk goes up as `Needs attention:`, never a guess |
 
 ### Briefs
 
