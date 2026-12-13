@@ -1,0 +1,37 @@
+/**
+ * The implementer's review step verifies each blocking row in a fresh context before it
+ * fixes or argues it (spec 11, 14; architecture A1). A CRITICAL or HIGH row goes to one
+ * validator of the same reviewer type, briefed with the code-review contract's `## Verify`,
+ * at most 3 per slice; a refuted row is dropped and the report counts it.
+ */
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
+const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8').replace(/\r\n/g, '\n');
+
+const reviewParagraph = () => {
+  const text = read('agents/pilot-implementer.md');
+  const start = text.indexOf('\nThen a fresh-context review');
+  assert.ok(start >= 0, 'the review paragraph exists');
+  const end = text.indexOf('\n## ', start);
+  assert.ok(end > start, 'the review paragraph ends at the next heading');
+  return text.slice(start, end);
+};
+
+test('the review step verifies blocking rows', () => {
+  // lint: the paragraph names the contract section, the cap and the report line
+  const p = reviewParagraph();
+  assert.ok(p.includes('`## Verify`'), 'names the contract section `## Verify`');
+  assert.match(p, /\bat most 3\b/, 'states the cap of 3 validators');
+  assert.ok(p.includes('`Refuted: <n> of <m> blocking`'), 'names the report line');
+});
+
+test('the validator is no new agent type', () => {
+  // lint: no validator agent is named among the child types
+  assert.doesNotMatch(reviewParagraph(), /pilot:[\w-]*validat/);
+  assert.ok(!fs.existsSync(path.join(ROOT, 'agents', 'validator.md')), 'no validator agent file');
+});
