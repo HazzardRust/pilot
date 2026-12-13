@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: amended
 date: 2026-10-14
 tags: [crew, models, cost]
 supersedes: []
@@ -9,6 +9,8 @@ paths: [agents/pilot.md, agents/pilot-co-pilot.md, rules/orchestration.md, agent
 # The crew's model is chosen per role and per slice
 
 We decided that each crew role has a default model with a stated reason in the pilot's Models table, that an implementer runs Sonnet 5.5 on a slice whose header says `Model: sonnet` and Opus otherwise, and that the two mechanical helpers run Haiku 5.5.
+
+Amended by ADR NNNN (leaner-runs): the security trigger adds `pilot:security-reviewer`, not Opus, so precision alone picks a slice's model.
 
 ## Context
 
