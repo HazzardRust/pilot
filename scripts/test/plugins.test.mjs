@@ -45,6 +45,7 @@ const localSettings = (repo, enabledPlugins) => putJson(path.join(repo, '.claude
 
 const synced = (home, name, { skills = 0 } = {}) => {
   const dir = path.join(home, '.claude', 'plugins', 'synced', 'acct_org', name);
+  fs.mkdirSync(dir, { recursive: true });
   for (let i = 0; i < skills; i += 1) put(path.join(dir, 'skills', `k${i}`, 'SKILL.md'), `# k${i}\n`);
   putJson(`${dir}.meta.json`, { marketplace_kind: 'account_uploads' });
 };
@@ -102,13 +103,18 @@ test('counts come from the installed files: 3 skills/*/SKILL.md and a 2-server .
   const root = install(home, 'counted@market', { skills: 3, servers: 2 });
   // A skills folder without SKILL.md is not a skill.
   fs.mkdirSync(path.join(root, 'skills', 'empty'), { recursive: true });
-  writeInstalled(home, { 'counted@market': root });
-  userSettings(home, { 'counted@market': true });
+  const meter = install(home, 'meter@market');
+  put(path.join(meter, 'commands', 'usage.md'), '# usage\n');
+  put(path.join(meter, 'commands', 'themes.md'), '# themes\n');
+  put(path.join(meter, 'commands', 'notes.txt'), 'not a command\n');
+  writeInstalled(home, { 'counted@market': root, 'meter@market': meter });
+  userSettings(home, { 'counted@market': true, 'meter@market': true });
   synced(home, 'mcpmarket-me', { skills: 2 });
 
   const got = byId(pluginReport({ home, repo }));
 
   assert.equal(got['counted@market'].skills, 3);
+  assert.equal(got['meter@market'].skills, 2, 'commands/*.md list as skills');
   assert.equal(got['counted@market'].mcpServers, 2);
   assert.equal(got['mcpmarket-me@synced'].skills, 2);
   assert.equal(got['mcpmarket-me@synced'].mcpServers, 0);
