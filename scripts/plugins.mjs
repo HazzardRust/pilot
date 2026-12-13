@@ -8,7 +8,6 @@
  * `<name>@<market>` is no row, and an install path outside `~/.claude/plugins` is never read.
  *
  * Cost is static (A10): skill folders holding a SKILL.md and MCP servers in `.mcp.json` or the manifest.
- * `tokens` is set only where a probe recorded them; no probe record exists yet, so no row carries it.
  */
 
 import fs from 'node:fs';
@@ -22,7 +21,7 @@ const ID = /^[A-Za-z0-9._-]+@[A-Za-z0-9._-]+$/;
 const NAME = /^[A-Za-z0-9._-]+$/;
 /** Lowest first: a later scope's value wins per plugin (probed both ways, architecture §3). */
 const SCOPES = ['user', 'project', 'local'];
-const SOURCES = ['settings', 'synced', 'built-in', 'claude.ai account', 'source unknown', 'not loaded'];
+const SOURCES = ['settings', 'synced', 'built-in', 'claude.ai account', 'not loaded'];
 const USAGE = 'usage: pilot plugins [--proposal] [--json] | --declared\n';
 
 /** Use older than this does not count as use here (spec 3). */
@@ -131,7 +130,7 @@ const connectorNames = (claudeJson) => {
  * project folders that called it (`everywhere`) and those outside this repository by folder name
  * (`elsewhere`), and why planned work needs it, or null (`planned`).
  * @param {{ home: string, repo: string, since?: number, texts?: Array<{ id: string, text: string }> }} where
- * @returns {Array<{ id: string, scopes: string[], value: boolean, source: string, skills: number, mcpServers: number, tokens?: number, used: number, everywhere: number, elsewhere: string[], planned: string | null }>}
+ * @returns {Array<{ id: string, scopes: string[], value: boolean, source: string, skills: number, mcpServers: number, used: number, everywhere: number, elsewhere: string[], planned: string | null }>}
  */
 export function pluginReport({ home, repo, since = Date.now() - USE_WINDOW_MS, texts = [] }) {
   const pluginsRoot = path.join(home, '.claude', 'plugins');
@@ -195,7 +194,7 @@ export function proposal(rows, { home, repo }) {
     id: row.id,
     scope,
     why,
-    cost: `${row.skills} skills, ${row.mcpServers} MCP${row.tokens === undefined ? '' : `, ${row.tokens} tokens`}`,
+    cost: `${row.skills} skills, ${row.mcpServers} MCP`,
     file: files[scope],
     argv: ['claude', 'plugin', verb, row.id, '--scope', scope],
   });

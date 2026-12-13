@@ -80,7 +80,6 @@ test('every loading plugin has a row: 2 user, 1 project, 1 local and 1 synced pl
   for (const id of ['alpha@market', 'beta@market', 'gamma@market', 'delta@market']) assert.equal(got[id].source, 'settings');
   assert.equal(got['teach-me@synced'].source, 'synced');
   assert.deepEqual(got['teach-me@synced'].scopes, []);
-  for (const row of rows) assert.equal('tokens' in row, false, 'no probe recorded tokens here');
 });
 
 test('a higher scope false wins both ways: project true over user false, local false over project true', (t) => {
