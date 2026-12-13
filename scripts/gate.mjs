@@ -139,10 +139,13 @@ const POLL_MS = 1_000;
  * 2026-12-08, land-again-kept landing merge onto ff7a5302 (bypass-discoverable landed), both features' tests together: bypass-discoverable's measured max
  *   13536 / 12064 plus land-again-kept's own files as measured above, 110 / 109 (land-checks-record) and 230 / 228 (land and sync fixtures), is 13876 / 12401.
  *   The ceilings are 13876+12+9 / 12401+12+6, land-again-kept S3's range of 12 (A4).
+ * 2026-12-13, gate-tooling S7 on 9391601 (feat gate-tooling's S1-S3), this machine: two full runs read `spawns 14302 (node 1057, git 12793, other 452)` both, 6300 pass, 0 fail, range 0;
+ *   CI windows-latest read `spawns 13941 (node 1057, git 12449, other 435)` on 3e505bc9 (run 49037805098), red over the 13897 / 12419 pins; the Windows-CI delta stays the recorded 9 / 6.
+ *   The ceilings are 14302+12+9 / 12793+12+6, the standing range of 12 (A4) over a measured range of 0.
  */
-export const SPAWN_CEILING = 13897;
+export const SPAWN_CEILING = 14323;
 /** The most git processes a full suite may start (land-batching S7, S6, test-body-git S13, prune-worktrees, prune-run-trees, remote-run-branches); see the dated lines above. */
-export const GIT_CEILING = 12419;
+export const GIT_CEILING = 12811;
 /** The preload every node of the suite loads, so a grandchild's spawns count too. */
 const COUNTER = pathToFileURL(fileURLToPath(new URL('./count-spawns.mjs', import.meta.url))).href;
 
