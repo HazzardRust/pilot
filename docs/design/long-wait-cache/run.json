@@ -1,0 +1,137 @@
+{
+  "slug": "long-wait-cache",
+  "feature": "long-wait cache",
+  "ticket": "itm_3ae4d030158b",
+  "branch": "feat/long-wait-cache",
+  "base": "hazzardrust-pilot",
+  "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-long-wait-cache",
+  "artefact": "docs/design/long-wait-cache/architecture.md",
+  "slices": [
+    {
+      "slice": "S1",
+      "state": "integrated",
+      "branch": "slice/long-wait-cache-s1",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-long-wait-cache-s1"
+    },
+    {
+      "slice": "S2",
+      "state": "integrated",
+      "branch": "slice/long-wait-cache-s2",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-long-wait-cache-s2"
+    }
+  ],
+  "humanSteps": [
+    {
+      "text": "long-wait-cache, after the release reaches this machine: run `node docs/design/long-wait-cache/ttl-sum.mjs <that month's calls jsonl> deck/prices.json`; 1h writes must be > 0 for pilot-qa, pilot-architect, pilot-co-pilot and 0.00M for pilot-implementer (spec 3, unproven until then)."
+    }
+  ],
+  "next": "Gate 2 itm_ca19dae99d2a posted by the pilot (short path), PR #262 at 08b3cbf5, checks green; waits on the user's Sign off. On press: spawn pilot-lander with that id; on landed, Findings reply. Pilot branch moved to 74e877dd since (no drift flagged). A1 auditor 5m assumed (itm_4034ce72a74e). Spec 3 unproven until release: step recorded.",
+  "updatedAt": "2026-12-13T11:58:08.301Z",
+  "friction": [
+    {
+      "agent": "architect",
+      "what": "fresh design worktree has no node_modules; pilot test exits 1 and the architect's Bash rule forbids npm ci, so the pilot must install",
+      "evidence": "20261213T062459232Z-test-cli.log; hit on both architect runs today"
+    },
+    {
+      "agent": "pilot",
+      "what": "claude -p reads the prompt as an --allowedTools value when the prompt comes after the flag",
+      "evidence": "first probe run exit 1, 0 lines"
+    },
+    {
+      "agent": "architect",
+      "what": "deck timer closed A1 on its stale recommended after a reply changed the default: a reply cannot change a thread's default",
+      "evidence": "itm_15419dde1169 closed Auditor 1h; reposted itm_4034ce72a74e"
+    },
+    {
+      "agent": "architect",
+      "what": "each docs-only edit after a green run forced a full gate, because gate1 needs a green run at the exact sha",
+      "evidence": "4 runs of 3-5 min"
+    },
+    {
+      "agent": "architect",
+      "what": "vocabulary guard red on a quoted CLI flag in a probe command",
+      "evidence": "architecture.md:43, one gate round 4.9 min"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "tree-census flags any new test that reads a folder, only at gate time; cost one 2.5-min gate run and a question round trip",
+      "evidence": "long-wait-cache S1, tree-census.test.mjs"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "pilot test's second run did not print its log path, so the stale run-1 log was read first",
+      "evidence": "long-wait-cache S1 gate run 2"
+    }
+  ],
+  "trailers": {
+    "S1": {
+      "at": "958e33f79a1bd1edf55861d168bba23ae5d4b260",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: approve",
+        "Reviewed-by: pilot:security-reviewer: approve",
+        "Evidence: B1 test: exactly the long waiters ask for the hour: red on base f0ddf9b0 (agents/pilot-architect.md experimental.cacheTtl undefined !== '1h'), green after (pass 2, fail 0)",
+        "Evidence: B2 test: the key sits inside the map, nowhere else: red on base (agents/pilot-qa.md block-form map), green after",
+        "Evidence: B3 read: git diff --stat lists the 6 owned files only, 114 insertions; 0 under hooks/, 0 settings*.json, 0 CACHE_TTL strings"
+      ]
+    },
+    "S2": {
+      "at": "ad8686142f3a0afeeedc0519dbf0ca5fcc96ad45",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: pass",
+        "Evidence: B1 run: ttl-sum on read-only copies cut at ts < 2026-12-13T12:00: co-pilot -10% (target -11%), qa -7%, architect -2%, implementer +4%",
+        "Evidence: B2 run: 1h writes 0.00M for 26 of 27 subagent rows; the exception is the pilot's own ttlprobe:probe agent (0.01M)",
+        "Evidence: B3 run: NOT SEEN, deferred: the slice sets it after release; before release the same run shows 1h writes 0.00M for pilot-qa, pilot-architect and pilot-co-pilot (B2). The >0 reading is a post-release human step, listed at Gate 2"
+      ]
+    }
+  },
+  "gate1At": "2026-12-13T09:55:17.065Z",
+  "gate2At": "2026-12-13T11:16:28.361Z",
+  "tests": [
+    {
+      "where": "implementer",
+      "branch": "slice/long-wait-cache-s2",
+      "sha": "f0ddf9b03e751e129a541633813175f035617672",
+      "scope": "selected 42 of 802 test files since f0ddf9b; deferred: docs/design/long-wait-cache/ttl-sum.mjs reaches no test",
+      "exit": 0,
+      "minutes": 1.16,
+      "at": "2026-12-13T10:21:47.631Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/long-wait-cache-s1",
+      "sha": "3b6573f2009d00982cea1e8e530dc610f6d2b447",
+      "scope": "selected 73 of 803 test files since f0ddf9b",
+      "exit": 1,
+      "minutes": 2.51,
+      "at": "2026-12-13T10:23:57.353Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/long-wait-cache-s1",
+      "sha": "958e33f79a1bd1edf55861d168bba23ae5d4b260",
+      "scope": "selected 48 of 803 test files since f0ddf9b; deferred: scripts/select-tests.mjs changed, selection is 51525 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 1.68,
+      "at": "2026-12-13T10:27:38.653Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/long-wait-cache",
+      "sha": "f0ddf9b03e751e129a541633813175f035617672",
+      "scope": "full suite: docs/design/long-wait-cache/ttl-sum.mjs reaches no test",
+      "exit": 0,
+      "minutes": 16.31,
+      "at": "2026-12-13T10:40:50.451Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/long-wait-cache",
+      "sha": "7634fcb2f2920e7330570a6ec8f708a5659ecb5d",
+      "scope": "full suite: scripts/select-tests.mjs changed",
+      "exit": 0,
+      "minutes": 16.1,
+      "at": "2026-12-13T10:58:16.667Z"
+    }
+  ]
+}
