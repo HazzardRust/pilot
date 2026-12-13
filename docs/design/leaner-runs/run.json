@@ -15,7 +15,7 @@
     },
     {
       "slice": "S2",
-      "state": "failed gate: checks red at dcdc7b4 on ubuntu-latest: gate (ubuntu-latest)",
+      "state": "integrated",
       "after": [
         "S1"
       ],
@@ -24,7 +24,7 @@
     },
     {
       "slice": "S3",
-      "state": "implementing",
+      "state": "pushed 387e64e",
       "after": [
         "S2",
         "S6"
@@ -55,13 +55,13 @@
     },
     {
       "slice": "S7",
-      "state": "pushed e49de37",
+      "state": "integrated",
       "branch": "slice/leaner-runs-s7",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-leaner-runs-s7"
     }
   ],
-  "next": "integrating S7 (e49de37, Fixes red at dcdc7b4); S3 implementing; then full CI wait, fundamentalist + QA",
-  "updatedAt": "2026-12-13T06:10:43.628Z",
+  "next": "integrating S3 (387e64e3), the last slice; then full CI wait on tip, fundamentalist + QA in one message",
+  "updatedAt": "2026-12-13T06:15:58.212Z",
   "friction": [
     {
       "agent": "pilot",
@@ -179,6 +179,30 @@
       "what": "npm ci and a cat in one backgrounded Bash call cost a turn waiting on its output; npx eslint fails on a flat-config migration message and the repo has no lint script",
       "evidence": "S7 report friction",
       "size": 1
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "S3's Interface gave proposal(rows) without the home/repo paths Line.file needs: a seam round-trip; B7's 38k bar unreachable by plugin settings while claude.ai connectors load",
+      "evidence": "S3 report pushback; B7 40,332 tokens",
+      "size": 2
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "S2's used/everywhere treat worktree folders as separate projects: from a worktree, pilot@pilot shows used 0 / elsewhere 28",
+      "evidence": "S3 report friction",
+      "size": 2
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "pilot worktrees remove refuses a detached red-proof tree whose commit was never pushed; pilot worktrees add needs --run before --detach and its usage error does not say so",
+      "evidence": "S3 report friction; left at scratchpad/s3red",
+      "size": 1
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "deck_status refuses a trailer line over 400 characters, so a verbatim evidence row must be split; an integrate started before the trailer call landed was refused (no security verdict recorded)",
+      "evidence": "trailers.S3.lines[2] is longer than 400 characters; NOT integrated slice/leaner-runs-s3",
+      "size": 1
     }
   ],
   "trailers": {
@@ -205,6 +229,23 @@
         "Evidence: B4 test: `@supabase/supabase-js` gives supabase `dependency @supabase/supabase-js`. `stripe-ansi` alone gives no stripe. A root `vercel.json` gives vercel `root vercel.json`. A ticket text naming Stripe gives stripe `ticket itm_abc123`.",
         "Evidence: B5 test: calls older than `since`, or with an unparsable timestamp, count 0. A recent stripe call counts 1.",
         "Evidence: B6 test: `usedEverywhere` over 3 fixture project folders returns vercel 2 (5 calls in one) and supabase 1. The secret line's text is absent from the output."
+      ]
+    },
+    "S3": {
+      "at": "387e64e3",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: approve",
+        "Reviewed-by: pilot:security-reviewer: approve",
+        "Evidence: B1 run: scratch repo + linked worktree, isolated CLAUDE_CONFIG_DIR, Claude Code 2.1.346. `claude plugin enable claude-meter@anthropic-plugin-directory --scope project` in the worktree wrote `<worktree>/.claude/settings.json` only.",
+        "Evidence: B1 run (cont.): The main checkout, the real ~/.claude/settings.json, installed_plugins.json and ~/.claude.json were byte-identical after. The architect step and OPERATING.md name the design tree.",
+        "Evidence: B2 test: red on the missing `proposal` export (whole file), green after. 2 unused user plugins give 2 user drops, each with cost (\"3 skills, 1 MCP\") and file ~/.claude/settings.json. The used-only-here plugin gives a project add naming <repo>/.claude/settings.json.",
+        "Evidence: B3 test: green after the same red. A plugin with everywhere 2 gets no user line. everywhere 1 in C--work-gamma gives a user drop whose why names C--work-gamma. The new rule, a project drop for a kept plugin unused here, was red then green alone.",
+        "Evidence: B4 test: every argv word is one of claude/plugin/enable/disable/--scope/<scope>, or an id matching `^[A-Za-z0-9._-]+@[A-Za-z0-9._-]+$` that starts with a letter or digit. Ids `a b@m`, `x;rm -rf@m`, `--help@m` and a bare `plan` get no line. The `--help@m` case was red before the fix.",
+        "Evidence: B5 test: hasDeclaration is true for a committed `enabledPlugins: {}`. It is false for: no file, local-only list, key absent, null, [], string, unparseable file. Live here: `pilot plugins --declared` exit 1. `pilot plugins --declared --json` exit 2 (usage).",
+        "Evidence: B6 read: skills/pilot-planning/SKILL.md step 1: \"When `pilot plugins --declared` exits 1 (the repository has no plugin list yet), run `pilot plugins --proposal` and post its output as one `question`, Yes / Change; exit 0 posts nothing.",
+        "Evidence: B6 read (cont.): On Yes, hand its `project` lines to the architect's brief and run its `local` lines in the checkout; its `user` lines go to the user verbatim, to run at a terminal. Never run a `--scope user` line.\"",
+        "Evidence: B7 run: `claude -p --model haiku --output-format stream-json --verbose --settings <overlay>`, first call, with the proposal's 8 drops (7 user + vercel at project) as the overlay: 40,332 tokens, 45 skills, 174 tools, against ≤38,000 / ≤50. Tokens MISS, skills pass.",
+        "Evidence: B7 run (cont.): With the 7-drop proposal: 52,640 / 86 skills / 476 tools. Left after the drops: claude.ai connectors (114 tools) and this repo's project chrome-devtools MCP (29 tools). Plugin settings can't reach either (A8)."
       ]
     },
     "S4": {
@@ -294,7 +335,8 @@
     {
       "agent": "pilot-implementer",
       "slice": "S3",
-      "start": "2026-12-13T05:59:45.000Z"
+      "start": "2026-12-13T05:59:45.000Z",
+      "end": "2026-12-13T06:35:00.000Z"
     },
     {
       "agent": "pilot-implementer",
@@ -438,6 +480,24 @@
       "exit": 0,
       "minutes": 0.99,
       "at": "2026-12-13T06:09:08.084Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/leaner-runs-s3",
+      "sha": "a21f6d8386a6364dc80380f820bc0a8e50c25e04",
+      "scope": "selected 140 of 802 test files since d9ca87c",
+      "exit": 1,
+      "minutes": 2.76,
+      "at": "2026-12-13T06:10:57.073Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/leaner-runs-s3",
+      "sha": "387e64e3edbb23eb3e3032df140c5bdaaaadd506",
+      "scope": "selected 140 of 802 test files since d9bd026",
+      "exit": 0,
+      "minutes": 2.72,
+      "at": "2026-12-13T06:14:33.532Z"
     }
   ]
 }
