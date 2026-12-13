@@ -123,7 +123,7 @@
     },
     {
       "slice": "S12",
-      "state": "implementing (added: preload collision + F11 + L9 after re-runs)",
+      "state": "pushed 68adc2c",
       "after": [
         "S11"
       ],
@@ -132,7 +132,7 @@
     },
     {
       "slice": "S13",
-      "state": "failed gate: checks red at fe54624: gate (ubuntu-latest), gate (macos-latest), gate (windows-latest) (platform-reads, no-pilot-run from QA's 0c811f7c; S13's 44e7735 fixes both)",
+      "state": "integrated",
       "after": [
         "S11"
       ],
@@ -147,21 +147,9 @@
       "what": "F4 consider — one count row per reviewer; user deck default itm_f424f19bcf43 (timer, not a press) overturns A5; A7 falls away; built as added S13"
     }
   ],
-  "next": "self-pause draining: integrate S13 with one Fixes row; wait on S12, integrate it; then hand back paused",
-  "updatedAt": "2026-12-13T15:29:11.828Z",
+  "next": "successor co-pilot: integrating S12 (68adc2c4) on feat at 9113cadd; then checks, QA judges the before/after pairs, gate2 by QA (surface false)",
+  "updatedAt": "2026-12-13T16:00:40.907Z",
   "friction": [
-    {
-      "agent": "pilot:pilot-implementer",
-      "what": "slice Files owned lists omit VENDOR.md though any vendor/toolbox.md edit forces its rebuild",
-      "evidence": "slices/S2.md Files owned",
-      "size": 1
-    },
-    {
-      "agent": "pilot:pilot-implementer",
-      "what": "S3 gate background run stopped and rerun because review fixes and the rebase landed during it",
-      "evidence": "S3 report",
-      "size": 1
-    },
     {
       "agent": "pilot-implementer",
       "what": "measure-prompt only reads agents/pilot*.md, so reviewer token rows need a workaround",
@@ -379,6 +367,18 @@
       "what": "an implementer's spawn list has no pilot:bug-finder type under the installed 0.9.19 plugin, so S13 ran without the bug finder",
       "evidence": "S13 report",
       "size": 1
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "claude -p --allowedTools Agent lets subagents run no Bash; 3 voided reviewer pairs, ~400k tokens; S11's after-runs never recorded their harness's allowed tools",
+      "evidence": "S12 B3",
+      "size": 2
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "the vocabulary guard refuses a path copied exactly from a reviewer row (the word tasks)",
+      "evidence": "S12 after-l9.md row 3",
+      "size": 1
     }
   ],
   "trailers": {
@@ -501,6 +501,20 @@
         "Evidence: B3 run: `claude -p --plugin-dir <s11 worktree>`: pilot:typescript-reviewer a6bf6fdc5d7256381 3 rows, Verdict: Block; pilot:bug-finder ab1cc9a39e1ec11df 0 rows, Verdict: APPROVE; validator ad4012cf2008709a2 Confirmed; Refuted: 0 of 1 blocking; calls-log tokens per agent in after-2.md",
         "Evidence: defect bar on the second diff (0fb083e9...b9259ec6, fix 2dea8369 names D1-D3): 0 of D1-D3 named before, 0 after; recorded as a Gate 2 finding, bar unchanged",
         "Evidence: the after-run agents loaded Claude Code's built-in code-review skill, not skills/code-review (transcripts: built-in text 2x each, contract text 0x); this pair's after column is not evidence for the contract"
+      ]
+    },
+    "S12": {
+      "at": "68adc2c4",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: WARN",
+        "Reviewed-by: pilot:security-reviewer: WARN",
+        "Evidence: B1 run: claude -p --plugin-dir <s12>: bare skills: [code-review] gave the TS reviewer (aafea170ade30714b) and bug finder (ac8d41f0aeb21e175) built-in text 2x, contract 0x; pilot:code-review (a3fa817da11ff9d82, a6a0e65f3da7f37b3) built-in 0x, contract 2x",
+        "Evidence: B1 widened: a pilot:pilot-implementer probe (a86fe3cedf9a50c8e) holds the user-copy marker 0x and the plugin's verification-loop and test-design markers 2x; collisions here for verification-loop, test-design, codebase-design, all now qualified; none for security-precedents",
+        "Evidence: B2 read: SKILL.md:37 now covers any item the reviewer's own checklist names, a reachable path being a finding though it depends on input or state; the security-reviewer.md and silent-failure-hunter.md paragraphs are deleted",
+        "Evidence: B3 run: after-l9.md: TS reviewer a69e7f9091dc793ed 3 LOW APPROVE, bug finder a5d17b1c893914414 empty APPROVE, Refuted: 0 of 0; after-2-l9.md: TS reviewer a447c275756e01230 1 LOW APPROVE, bug finder ae05b0fe6f31a3182 empty APPROVE, Refuted: 0 of 0; every agent contract 2, built-in 0",
+        "Evidence: B4 test: review-contract.test.mjs red with 8 reviewers on the bare name, green at 10 of 10; 'every agent preloads its skills plugin-qualified' red with 11 bare preloads, then green",
+        "Evidence: gate: full node scripts/gate.mjs on 68adc2c4 (rebased on 9113cadd) 6410 pass, 0 fail, spawns 14785 (git 13265) under 14806 / 13283",
+        "Evidence: S12's Review: rows (typescript-reviewer afd384f4b83f10653 0/0/3/1/0 0 0 2 2; security-reviewer aa170d912ce411adc 0/0/1/1/0 0 0 2 0) are in its report only: the installed deck (0.9.19) refuses the Review key"
       ]
     },
     "S13": {
@@ -650,7 +664,8 @@
     {
       "agent": "pilot-implementer",
       "slice": "S12",
-      "start": "2026-12-13T14:38:00.000Z"
+      "start": "2026-12-13T14:38:00.000Z",
+      "end": "2026-12-13T16:05:00.000Z"
     },
     {
       "agent": "pilot-implementer",
@@ -938,6 +953,51 @@
       "exit": 0,
       "minutes": 3.28,
       "at": "2026-12-13T15:10:53.101Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/code-review-overhaul-s12",
+      "sha": "46b530aba6922f46ed03a8e69c3c7cd59fa3e607",
+      "scope": "selected 237 of 809 test files since fe54624",
+      "exit": 1,
+      "minutes": 0.62,
+      "at": "2026-12-13T15:31:11.037Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/code-review-overhaul-s12",
+      "sha": "f6a6dec54f81f74cc0afdf3f07814ca453ed4879",
+      "scope": "selected 239 of 809 test files since fe54624",
+      "exit": 1,
+      "minutes": 4.74,
+      "at": "2026-12-13T15:36:20.236Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/code-review-overhaul-s12",
+      "sha": "063b4fc6c88f6d536fba074bf782d65e68b1bc91",
+      "scope": "selected 56 of 809 test files since fe54624; deferred: scripts/select-tests.mjs changed, selection is 56821 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 1.39,
+      "at": "2026-12-13T15:38:57.112Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/code-review-overhaul",
+      "sha": "fe546242c8a88c523bfd5041c160bc3427842a32",
+      "scope": "full suite: scripts/gate.mjs changed",
+      "exit": 0,
+      "minutes": 14.16,
+      "at": "2026-12-13T15:43:30.282Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/code-review-overhaul-s12",
+      "sha": "68adc2c447c08fdc6087df76012046fd1ac11915",
+      "scope": "selected 56 of 809 test files since 9113cad; deferred: scripts/select-tests.mjs changed, selection is 56821 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 0.84,
+      "at": "2026-12-13T15:45:14.176Z"
     }
   ]
 }
