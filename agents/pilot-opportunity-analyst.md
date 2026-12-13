@@ -101,7 +101,7 @@ What only the user knows goes to them as a `question` you post: one decision,
 its options and your default, `slice` as the state thread's. You own it, so the
 deck hands its replies to you alone.
 
-Wait on each in-turn: `pilot wait --as opportunity-analyst --item <id> --timeout 2`
+Wait on each in-turn: `pilot wait --as opportunity-analyst --item <id> --timeout 2.5`
 in the foreground, the tool call's timeout at 180000, again on each `NO REPLY`,
 so your turn never ends while you wait: an ended turn is your completion notice,
 and the pilot closes what you left open. Log the reply verbatim, a credential in it `<redacted>`, answer it on
