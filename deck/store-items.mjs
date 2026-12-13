@@ -43,7 +43,7 @@ import { LANDER_LINE } from '../scripts/merge-generated.mjs';
 import { sameRepo } from './runs.mjs';
 import { ownerRefusal, passRefusal } from './items-pass.mjs';
 import { gateHolds } from './gate-holds.mjs';
-import { keptWorktree, landerDue, landingReply } from './landing-replies.mjs';
+import { keptWorktree, landingReply } from './landing-replies.mjs';
 import { blockedShapeGaps, blockedStepFields, hasDefault, isBlockedTitle, isPilotClose, isVetoed, mayPilotClose, pilotCloseClaimed } from './blocked-shape.mjs';
 import { barGaps, proposalShapeGaps, questionShapeGaps } from './question-shape.mjs';
 import { reportAskGaps } from './report-shape.mjs';
@@ -464,20 +464,11 @@ export function beginLanding(gate2Id, { worktree }) {
 
 /**
  * What the press took live (gate2-frees-lane spec 1): one `from: 'deck'` line with a `seq` on the gate2, naming each
- * ticket `fillLanes` took, which wakes the pilot once, and the lander the press made due (lander spec 5, A1): the
- * pilot spawns `landerDue`'s head, or, with an open hand-off in the directory, it queues for the fresh session's first
- * prompt (`firstPrompt` in `deck/run-look.mjs`). An empty fill with no lander due writes nothing.
+ * ticket `fillLanes` took, which wakes the pilot once. The lander is the deck's to start, never the pilot's
+ * (standing-lander L1, L11: `ensureLander` in `deck/lander.mjs`), so no line names it. An empty fill writes nothing.
  */
 export function noteLaneFilled(gate2Id, taken) {
-  const { items } = readDeck();
-  const repo = items.find((item) => item.id === gate2Id)?.repo;
-  const [lander] = landerDue(items, repo);
-  const handingOff = items.some((item) => item.kind === KIND_HANDOFF && isOpen(item) && sameRepo(item.repo, repo));
-  const parts = [
-    ...(taken.length === 0 ? [] : [`lane freed: ${taken.join(', ')} taken live at the press`]),
-    ...(lander === undefined ? [] : [handingOff ? 'lander queued for the next session' : `lander due: spawn pilot-lander ${lander}`]),
-  ];
-  return parts.length === 0 ? undefined : noteDeck(gate2Id, parts.join(' · '));
+  return taken.length === 0 ? undefined : noteDeck(gate2Id, `lane freed: ${taken.join(', ')} taken live at the press`);
 }
 
 /** One `from: 'deck'` line with a `seq` on an item: it wakes the pilot once and never reads as the user (L7). */

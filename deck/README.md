@@ -59,6 +59,7 @@ each Claude session spawns. Read the modules in this order, then the rest as the
 | `items-pass.mjs` | `passRefusal`: who may pass a thread and to whom, the one copy of the pass rule; `passesTo`, whether a thread kind may go to a receiver at all (thread-transfer A1, A2) |
 | `items-bounds.mjs` | the item vocabulary's bounds and field shapes: limits, the words the deck offers, `stepParts` |
 | `land-child.mjs` | a landing's land child: its land dir, its recorded pid, and whether that pid is still the deck's land |
+| `lander.mjs` | `ensureLander`: the deck starts one restricted `pilot-lander` per repository while a signed gate2 is due, through `startHeadless`; restarts it on exit, stops after 3 moveless exits with one `Needs attention:` line (standing-lander S2) |
 | `landing-replies.mjs` | the pilot's `Resolving` and `Land again` on a gate2 whose landing stopped on a conflict, and the check that the worktree land kept still holds |
 | `landing-wait.mjs` | `pilot landing`: polls the deck until a gate2's landing settles and exits with its outcome |
 | `landing.mjs` | lands the feature when a gate2 is signed: starts `pilot land` in the run's worktree and records the outcome; counts the landings running; at start, retries or reports what a restart left owed |
@@ -121,6 +122,7 @@ each Claude session spawns. Read the modules in this order, then the rest as the
 | `store-dir.mjs` | where the deck keeps its files, loadable without the store |
 | `store-gone.mjs` | what an imported store keeps of the old machine: its landings in flight read interrupted, and each missing worktree gets a printed rebuild line |
 | `store-items.mjs` | the store's items: posting, replies, the gates, resolving, reopening and closing |
+| `store-landers.mjs` | the standing lander's record per repository in `deck.json`: pid, start, last move, moveless exits (standing-lander S2, A4) |
 | `store-move.mjs` | `pilot store export`: the bundle written, `exported.json` marked, and work on no remote listed |
 | `store-recovery.mjs` | the store's backup: `deck.json.bak` kept before each write, and a corrupt store set aside and recovered from it |
 | `store-restore.mjs` | `pilot store restore`: the backup swapped in by hand, refused while a deck serves the store on any port |
