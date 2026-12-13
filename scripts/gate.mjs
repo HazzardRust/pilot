@@ -151,10 +151,13 @@ const POLL_MS = 1_000;
  *   `spawns 14737 (node 1063, git 13212, other 462)`, 6344 pass; the one red, 'a run over either ceiling is red', was the 99999 placeholder pin under measurement, not a count.
  *   The ceilings are 14737+12+9 / 13212+12+6, the standing range of 12 (A4) and the recorded Windows-CI delta of 9 / 6 (S7).
  * 2026-12-13, gate-tooling land on merge c6191e32 (hazzardrust-pilot a4c46a55 with leaner-runs, feat a5807634), this machine: one full run read `spawns 14757 (node 1064, git 13231, other 462)`, 6389 pass, 0 fail; the ceilings are 14757+12+9 / 13231+12+6 (A4, S7).
+ * 2026-12-14, code-review-overhaul S13 at 44e7735 on feat fe546242, this machine: one full run read `spawns 14785 (node 1064, git 13265, other 456)`, 6408 pass, 0 fail, over 14778 / 13249.
+ *   Cause: the feature's own growth, QA's 0c811f7c (a `git worktree list` per reviewStats call and new review-stats tests); S13 adds 0 (its four test files read 36 / 35 at fe546242 and 44e7735).
+ *   The ceilings are 14785+12+9 / 13265+12+6 (A4, S7; co-pilot of itm_ee39d944b58c).
  */
-export const SPAWN_CEILING = 14778;
+export const SPAWN_CEILING = 14806;
 /** The most git processes a full suite may start (land-batching S7, S6, test-body-git S13, prune-worktrees, prune-run-trees, remote-run-branches); see the dated lines above. */
-export const GIT_CEILING = 13249;
+export const GIT_CEILING = 13283;
 /** The preload every node of the suite loads, so a grandchild's spawns count too. */
 const COUNTER = pathToFileURL(fileURLToPath(new URL('./count-spawns.mjs', import.meta.url))).href;
 
