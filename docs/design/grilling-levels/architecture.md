@@ -63,14 +63,14 @@ Deletion test: each survives (no other place states its rule). No fold changes c
 - **L3 The architect classifies, the pilot judges**: each A‹n› carries a level tag; the verdict pass may overturn it. Rejected: the pilot classifying alone (it sees the A‹n› only after the architect posted it).
 - **L4 Compatibility is one sentence**, not a migration: depth acts in steps 1-3 and on a re-cut, so only re-cuts of in-flight runs read an old answer. Rejected: rewriting recorded answers.
 - **L5 Architect pin raised by the added sentence (≤ 60 tokens)**, reason in the commit. Rejected: trimming unrelated architect text to fit (out of scope).
-- **L6 Grilling depth: forks** *assumed: deck timer default, not a press (itm_e1267f27c468)*. Only decisions whose paths produce materially different deliverables are asked; no Gate 1 walk. This run plans under the old levels it replaces (spec 7).
-- **L7 QA environment**: pending the pilot's question.
+- **L6 QA environment**: pending the pilot's question (an A‹n› instead if it closes on a default).
 
 ## 6. Assumed decisions
 
 - **A1 The line between higher- and low-level** (itm_3e0ac5cb11b6). Default: spec 3's rule, unsure asked. Trades: some borderline technical questions still reach the user at Functionality. Rejected: a fixed list; "ask only if it forks".
 - **A2 Gate 1 walk only at Technical + functionality** (itm_a74bdf968af4). Default: walk there; Functionality gets the gate1 alone. Trades: no second look, item by item, at higher-level decisions already answered. Rejected: a walk of higher-level decisions at Functionality.
 - **A3 The recommendation** (itm_d9d64110bc16). Default: spec 6. Trades: schema, auth, money and a public API no longer force the deeper level, since Functionality covers them. Rejected: always Functionality; today's trigger list.
+- **A4 Grilling depth: forks** (itm_e1267f27c468, closed on the deck's timer default, not a press). Default: *forks*, only decisions whose paths produce materially different deliverables are asked, no Gate 1 walk; this run plans under the old levels it replaces (spec 7). Trades: fewer of this run's decisions reach the user item by item. Rejected: *every* (slower to Gate 1 on a prose-only change).
 
 ## 7. Out of scope
 
