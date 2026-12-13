@@ -68,12 +68,17 @@ Deletion test: each survives (no other place states its rule). No fold changes c
 
 - **A1 The line between higher- and low-level** (itm_3e0ac5cb11b6). Default: spec 3's rule, unsure asked. Trades: some borderline technical questions still reach the user at Functionality. Rejected: a fixed list; "ask only if it forks".
   Answer: default taken, on the deck's timer default, not a press (itm_3e0ac5cb11b6).
+  Verdict: stands — deck default on itm_3e0ac5cb11b6, not a press; it keeps every item on the user's own list higher-level
 - **A2 Gate 1 walk only at Technical + functionality** (itm_a74bdf968af4). Default: walk there; Functionality gets the gate1 alone. Trades: no second look, item by item, at higher-level decisions already answered. Rejected: a walk of higher-level decisions at Functionality.
   Answer: default taken, on the deck's timer default, not a press (itm_a74bdf968af4).
+  Verdict: stands — deck default on itm_a74bdf968af4, not a press
 - **A3 The recommendation** (itm_d9d64110bc16). Default: spec 6. Trades: schema, auth, money and a public API no longer force the deeper level, since Functionality covers them. Rejected: always Functionality; today's trigger list.
   Answer: default taken, on the deck's timer default, not a press (itm_d9d64110bc16).
+  Verdict: stands — deck default on itm_d9d64110bc16, not a press
 - **A4 Grilling depth: forks** (itm_e1267f27c468, closed on the deck's timer default, not a press). Default: *forks*, only decisions whose paths produce materially different deliverables are asked, no Gate 1 walk; this run plans under the old levels it replaces (spec 7). Trades: fewer of this run's decisions reach the user item by item. Rejected: *every* (slower to Gate 1 on a prose-only change).
+  Verdict: stands — deck default on itm_e1267f27c468, not a press
 - **A5 QA environment: this machine, scratch repo** (itm_e14552d3bdec, closed on the deck's timer default, not a press). Default: QA loads `feat/grilling-levels`' plugin in a throwaway repository on this machine and starts two planning runs on one draft, one per level, comparing the questions each posts. Trades: a scratch draft, not a real feature, so question kinds are judged on a small sample. Rejected: static reads only (show the text landed, not that a pilot sorts by kind).
+  Verdict: stands — deck default on itm_e14552d3bdec, not a press: QA runs on this machine in a scratch repo
 
 ## 7. Out of scope
 
