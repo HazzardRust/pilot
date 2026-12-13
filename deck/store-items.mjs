@@ -384,14 +384,16 @@ export function heldOnPass(item, writer) {
   );
 }
 
+/** The standing lander's one word to the pilot (standing-lander L5). */
+const NEEDS_ATTENTION = /^Needs attention:/;
+
 /**
  * The pilot's own message in a thread it posted — the push-back that makes an item an argument rather than a form. It carries no
  * sequence number, and that is the mechanism rather than an omission: a sequence number is what wakes a waiting session, and no session
  * may be woken by its own words. A pass does wake one — the new owner, with the user's words it carries. `promise: true` is stored on
- * the message: the thread is owed until the pilot's next reply (yellow-lane A2, `deck/owed.mjs`).
+ * the message: the thread is owed until the pilot's next reply (yellow-lane A2, `deck/owed.mjs`). The lander's `Needs attention:` on a
+ * signed or landed gate2 is the other: a deck line under its byline, whoever owns the gate2, since it has no `SendMessage` (L8).
  */
-const NEEDS_ATTENTION = /^Needs attention:/;
-
 export function addPilotMessage(id, text, author, to, promise) {
   requireText('message', text);
   refuseCredentials('this message', text);
@@ -403,8 +405,10 @@ export function addPilotMessage(id, text, author, to, promise) {
     const repliedAt = new Date().toISOString();
     // The pilot's Resolving and Land again on a landing conflict are its whoever owns the gate2 (L7).
     const landingWord = to === undefined && landingReply(item, text, writerKind(author), repliedAt);
-    // The lander has no SendMessage (standing-lander L5, L8): its `Needs attention:` on a gate2 is the deck line that wakes the pilot.
-    const attention = to === undefined && item.kind === KIND_GATE2 && writerKind(author) === 'lander' && NEEDS_ATTENTION.test(text);
+    // The lander has no SendMessage (standing-lander L5, L8): its `Needs attention:` on a gate2 it lands is the deck line that wakes
+    // the pilot. No `touchRuns`: the lander is not the run's writer, so its line neither refreshes nor undismisses the run.
+    const landing = chosenOf(item) === SIGN_OFF || item.landing?.state === 'landed';
+    const attention = to === undefined && item.kind === KIND_GATE2 && landing && writerKind(author) === 'lander' && NEEDS_ATTENTION.test(text);
     if (attention) return void item.replies.push({ ...deckLine(deck, text, repliedAt), ...bylineOf(author) });
     if (to === undefined && !landingWord && !mayWrite(item, writerKind(author))) throw notTheOwner(item);
     // The summoned explorer hands its steps thread back to the pilot and nothing else (steps-thread-explorer S4, A1).

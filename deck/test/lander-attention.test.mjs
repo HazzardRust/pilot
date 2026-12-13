@@ -12,7 +12,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-import { KIND_GATE2, SIGN_OFF, handsTo } from '../items.mjs';
+import { KIND_GATE2, KIND_QUESTION, SIGN_OFF, handsTo } from '../items.mjs';
 import { callTool } from '../server-tools.mjs';
 import { addReply, listItems, postItem, settleLanding } from '../store.mjs';
 import { tempDeck, withTicket } from '../testUtils.mjs';
@@ -62,6 +62,21 @@ test("the pilot's own Needs attention wakes no one", (t) => {
 
   assert.equal(line.seq, undefined, 'no session is woken by its own words');
   assert.equal(handsTo(line, 'pilot'), false);
+});
+
+test("a lander's Needs attention off a signed gate2 wakes no one", (t) => {
+  tempDeck(t);
+  const repo = fs.mkdtempSync(path.join(os.tmpdir(), 'pilot-attention-'));
+  t.after(() => fs.rmSync(repo, { recursive: true, force: true }));
+  fs.mkdirSync(path.join(repo, '.git'));
+  const unsigned = postItem({ kind: KIND_GATE2, title: 'Gate 2', body: 'Walk it.', repo, author: 'qa', ...withTicket({ pr: '#2', sha: 'abc1235' }, repo, 'yellow') });
+  const question = postItem({ kind: KIND_QUESTION, title: 'Which?', body: 'A or B?', repo });
+
+  for (const item of [unsigned, question]) {
+    const before = replyCount(item.id);
+    assert.throws(() => reply(item.id, ATTENTION, 'pilot:pilot-lander'), { name: 'DeckRefusal' }, `${item.kind}: refused`);
+    assert.equal(replyCount(item.id), before, `${item.kind}: nothing stored`);
+  }
 });
 
 test('a lander line that only mentions needs attention takes no seq', (t) => {
