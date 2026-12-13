@@ -15,8 +15,11 @@ import { parseArgs } from 'node:util';
 import { callLogDir } from '../deck/call-log.mjs';
 
 const SEVERITIES = ['CRITICAL', 'HIGH', 'MEDIUM', 'LOW', 'PRE-EXISTING'];
-// A reviewer and an agent id are printable words, so no other author's trailer reaches the terminal as an escape.
-const ROW = /^Review: ([\w.:-]+) ([\w-]+) (CRITICAL|HIGH|MEDIUM|LOW|PRE-EXISTING|none) (confirmed|refuted|unverified|-) (fixed|argued|recorded|-) (\S+)$/;
+// One row per reviewer spawn (S13): `<reviewer> <agentId> <C>/<H>/<M>/<L>/<P> <confirmed> <refuted> <fixed> <argued>`.
+// A reviewer and an agent id are printable words and the rest are counts, so no other author's
+// trailer reaches the terminal as an escape. S6's per-finding rows never reached git: they are malformed.
+const COUNT = '(\\d{1,4})';
+const ROW = new RegExp(`^Review: ([\\w.:-]+) ([\\w-]+) ${SEVERITIES.map(() => COUNT).join('/')} ${COUNT} ${COUNT} ${COUNT} ${COUNT}$`);
 // Older slices carry a bare `Reviewed-by: <reviewer>` with no verdict: still a spawn.
 const VERDICT = /^Reviewed-by: ([\w.:-]+?)(?:: (.*))?$/;
 const BUG_FINDER = 'pilot:bug-finder';
@@ -129,7 +132,9 @@ export function reviewStats({ root, callsDir, since }) {
       if (!m) malformed += 1;
       else if (!seenRows.has(line)) {
         seenRows.add(line);
-        rows.push({ reviewer: qualified(m[1]), agentId: m[2], severity: m[3], verification: m[4], action: m[5] });
+        const [confirmed, refuted, fixed, argued] = m.slice(3 + SEVERITIES.length).map(Number);
+        const counts = Object.fromEntries(SEVERITIES.map((s, k) => [s, Number(m[3 + k])]));
+        rows.push({ reviewer: qualified(m[1]), agentId: m[2], counts, confirmed, refuted, fixed, argued });
       }
     }
     const verdicts = verdictLines.map((l) => VERDICT.exec(l)).filter(Boolean).map((m) => ({ reviewer: qualified(m[1]), word: (/[A-Za-z]+/.exec((m[2] ?? '').replace(/^verdict:?\s*/i, ''))?.[0] ?? '?').toLowerCase() }));
@@ -153,9 +158,10 @@ export function reviewStats({ root, callsDir, since }) {
       const s = statOf(r.reviewer, era);
       s.ids.add(r.agentId);
       // A validator checks a finding already counted under its reviewer: its row is the spawn and the outcome.
-      if (r.severity !== 'none' && r.reviewer !== VALIDATOR) s.findings[r.severity] = (s.findings[r.severity] ?? 0) + 1;
-      if (r.verification === 'confirmed' || r.verification === 'refuted') s[r.verification] += 1;
-      if (r.action === 'fixed' || r.action === 'argued') s[r.action] += 1;
+      if (r.reviewer !== VALIDATOR) {
+        for (const sev of SEVERITIES) if (r.counts[sev]) s.findings[sev] = (s.findings[sev] ?? 0) + r.counts[sev];
+      }
+      for (const k of ['confirmed', 'refuted', 'fixed', 'argued']) s[k] += r[k];
     }
     const withRows = new Set(slice.rows.map((r) => r.reviewer));
     for (const v of slice.verdicts) {
