@@ -232,18 +232,17 @@ test('planned work counts: a supabase dependency is named; stripe-ansi alone is 
   const repo = aTemp(t, 'pe-repo-');
   put(path.join(repo, 'package.json'), JSON.stringify({ dependencies: { '@supabase/supabase-js': '^2.0.0', 'stripe-ansi': '^1.0.0' } }));
 
-  const planned = plannedHere({ repo, texts: [] });
+  const planned = plannedHere({ repo });
   assert.equal(planned.get('supabase'), 'dependency @supabase/supabase-js');
   assert.equal(planned.has('stripe'), false);
 });
 
-test('planned work counts: a root vercel.json, and a ticket naming stripe', (t) => {
+test('planned work counts: a root vercel.json', (t) => {
   const repo = aTemp(t, 'pe-repo-');
   put(path.join(repo, 'vercel.json'), '{}');
 
-  const planned = plannedHere({ repo, texts: [{ id: 'itm_abc123', text: 'Take card payments with Stripe Checkout.' }, { id: 'itm_x', text: 'colour with stripe-ansi' }] });
-  assert.deepEqual(plain(planned), { stripe: 'ticket itm_abc123', vercel: 'root vercel.json' });
-  assert.deepEqual(plain(plannedHere({ repo: aTemp(t, 'pe-none-'), texts: [] })), {});
+  assert.deepEqual(plain(plannedHere({ repo })), { vercel: 'root vercel.json' });
+  assert.deepEqual(plain(plannedHere({ repo: aTemp(t, 'pe-none-') })), {});
 });
 
 test('a plugin planned work needs but nothing loads is a row of its own, off, with why', (t) => {

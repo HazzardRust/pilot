@@ -129,10 +129,10 @@ const connectorNames = (claudeJson) => {
  * Each row carries its evidence (spec 3): calls in this repository's transcripts since `since` (`used`), the
  * project folders that called it (`everywhere`) and those outside this repository by folder name
  * (`elsewhere`), and why planned work needs it, or null (`planned`).
- * @param {{ home: string, repo: string, since?: number, texts?: Array<{ id: string, text: string }> }} where
+ * @param {{ home: string, repo: string, since?: number }} where
  * @returns {Array<{ id: string, scopes: string[], value: boolean, source: string, skills: number, mcpServers: number, used: number, everywhere: number, elsewhere: string[], planned: string | null }>}
  */
-export function pluginReport({ home, repo, since = Date.now() - USE_WINDOW_MS, texts = [] }) {
+export function pluginReport({ home, repo, since = Date.now() - USE_WINDOW_MS }) {
   const pluginsRoot = path.join(home, '.claude', 'plugins');
   const files = {
     user: path.join(home, '.claude', 'settings.json'),
@@ -163,7 +163,7 @@ export function pluginReport({ home, repo, since = Date.now() - USE_WINDOW_MS, t
   const byId = (a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
   // Evidence joins onto rows by plugin name only; a used name with no row is never printed (no transcript text leaves).
   const { used, everywhere, elsewhere } = evidence({ home, repo, since });
-  const planned = plannedHere({ repo, texts });
+  const planned = plannedHere({ repo });
   const useOf = (name) => ({ used: used.get(name) ?? 0, everywhere: everywhere.get(name) ?? 0, elsewhere: elsewhere.get(name) ?? [] });
   const joined = [...unique.values()].map((row) => {
     const name = row.id.split('@')[0];

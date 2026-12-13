@@ -287,23 +287,18 @@ const dependencies = (repo) => {
     .filter((dep) => /^[@\w./-]{1,214}$/.test(dep));
 };
 
-/** A plugin name as a whole word: `stripe` in "Stripe Checkout", not in `stripe-ansi`. */
-const mentions = (text, plugin) => new RegExp(`(?<![\\w-])${plugin}(?![\\w-])`, 'i').test(text);
-
 /**
- * Plugins planned work needs, each with why: a dependency, a root file, or an open ticket or signed plan
- * naming it. `texts` are those bodies, passed in by the caller as `{ id, text }`.
- * @param {{ repo: string, texts?: Array<{ id: string, text: string }> }} where
+ * Plugins planned work needs, each with why: a dependency or a root file.
+ * @param {{ repo: string }} where
  * @returns {Map<string, string>}
  */
-export function plannedHere({ repo, texts = [] }) {
+export function plannedHere({ repo }) {
   const planned = new Map();
   const deps = dependencies(repo);
   for (const { plugin, deps: matches, files } of SIGNALS) {
     const dep = deps.find(matches);
     const file = files.find((one) => statOf(path.join(repo, one))?.isFile());
-    const ticket = texts.find((one) => isObject(one) && typeof one.text === 'string' && typeof one.id === 'string' && /^[\w-]{1,64}$/.test(one.id) && mentions(one.text, plugin));
-    const why = dep ? `dependency ${dep}` : file ? `root ${file}` : ticket ? `ticket ${ticket.id}` : null;
+    const why = dep ? `dependency ${dep}` : file ? `root ${file}` : null;
     if (why !== null) planned.set(plugin, why);
   }
   return planned;
