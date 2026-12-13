@@ -103,7 +103,7 @@ File overlaps elsewhere: `agents/pilot-architect.md` is edited in its body by le
 
 | Slice | Spec | Files owned | After | Reviewers | File |
 | --- | --- | --- | --- | --- | --- |
-| S1 QA, architect and co-pilot ask for the 1-hour cache | 2, 4, 5, 6, 7 | `agents/pilot-qa.md`, `agents/pilot-architect.md`, `agents/pilot-co-pilot.md`, `scripts/test/long-wait-cache.test.mjs` (new), `docs/adr/NNNN-long-wait-cache.md` (new) | – | `pilot:typescript-reviewer`, `pilot:security-reviewer` | [S1](slices/S1.md) |
+| S1 The long waiters ask for the 1-hour cache | 2, 4, 5, 6, 7 | `agents/pilot-qa.md`, `agents/pilot-architect.md`, `agents/pilot-co-pilot.md`, `scripts/test/long-wait-cache.test.mjs` (new), `docs/adr/NNNN-long-wait-cache.md` (new) | – | `pilot:typescript-reviewer`, `pilot:security-reviewer` | [S1](slices/S1.md) |
 | S2 One command re-runs the cache sum | 1, 3, 8 | `docs/design/long-wait-cache/ttl-sum.mjs` (new) | – | `pilot:typescript-reviewer` | [S2](slices/S2.md) |
 
 red team: I attacked four things. (1) S1 behaviour 1 against the real frontmatter. `frontmatterOf` returns raw lines (`measure-prompt.mjs` `split`), so a nested `experimental:` map needs the test to read the indented child. `fieldOf` alone would return `''` and pass vacuously. S1 behaviour 2 now pins the indentation. (2) The key could be honoured on a project agent and ignored on a plugin agent. The probe uses a plugin (`--plugin-dir`), not `.claude/agents/`, and A3 covers a miss. (3) Merge with leaner-runs: its architect hunk starts at line 63, S1's ends by line 9, so no conflict. (4) S2's bar is drift-prone as the log grows. It is cut at a timestamp and given a 1-point tolerance.
