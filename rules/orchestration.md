@@ -74,7 +74,7 @@ session that judged it writes the fix, and no finding reaches a fixer unjudged.
 - A subagent: never wait on it; act on its completion notice, never its output
   file.
 - A test run: `run_in_background`; the main session ends the turn, a subagent
-  repeats a foreground `pilot wait-for --timeout 2` (each under 3 minutes),
+  repeats a foreground `pilot wait-for --timeout 2.5` (each under 3 minutes),
   never ending its turn while its own run is live.
 - Exit 2 is a wake-up call: wait again, carry on or hand back. Each wait is a
   numbered report row, `wait <n> on <marker>: …`.
