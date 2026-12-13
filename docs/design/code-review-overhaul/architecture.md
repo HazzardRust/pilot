@@ -166,7 +166,7 @@ Width 2; longest stem 6
 | S9 | *added*: a checklist's security items survive the contract's input-dependence line | 9 | `skills/code-review/SKILL.md`, `vendor/review.md`, `VENDOR.md` | S2 | typescript, security | [S9](slices/S9.md) |
 | S10 | *added*: merge the pilot branch after gate-tooling landed | – | the merge commit, `scripts/shipped-rules.json` | S5 | typescript | [S10](slices/S10.md) |
 | S11 | *added*: a second frozen diff that holds a known defect | 4 | `docs/design/code-review-overhaul/evidence/{second-diff,before-2,after-2}.md` (new) | S7 | typescript | [S11](slices/S11.md) |
-| S12 | *added*: the reviewers preload the review contract, not Claude Code's built-in `code-review` skill; both after-runs re-run | 4, 7 | `agents/*-reviewer.md`, `agents/bug-finder.md`, `skills/code-review` (its slice file is authoritative) | S11 | typescript, security | S12 |
+| S12 | *added*: reviewers preload the plugin's review contract (`pilot:code-review`), not Claude Code's built-in `code-review` skill; F11; both after-runs re-run | 4, 7, 12, 14 | `agents/*-reviewer.md`, `agents/bug-finder.md`, `agents/silent-failure-hunter.md`, `skills/code-review`, `scripts/test/review-contract.test.mjs`, `evidence/after-l9.md`, `evidence/after-2-l9.md` | S11 | typescript, security | [S12](slices/S12.md) |
 | S13 | *added*: one review row per reviewer spawn | 15 | `agents/pilot-implementer.md`, `scripts/review-stats.mjs`, `scripts/test/review-stats.test.mjs`, `scripts/test/review-step.test.mjs`, `docs/design/code-review-overhaul/slices/S6.md` | S6 | typescript, security | [S13](slices/S13.md) |
 
 S1 is the walking skeleton. Its implementer runs the before review first, then the contract reaches one real reviewer
@@ -211,6 +211,6 @@ lines plus about 200 lines of verbatim Apache-2.0 text; the licence text does no
 | S9 | integrated (added) | `slice/code-review-overhaul-s9` | – | – | S2 | 9 |
 | S10 | integrated (added) | `slice/code-review-overhaul-s10` | – | – | S5 | – |
 | S11 | integrated (added) | `slice/code-review-overhaul-s11` | – | – | S7 | 4 |
-| S12 | implementing (added) | `slice/code-review-overhaul-s12` | – | – | S11 | 4, 7 |
+| S12 | implementing (added) | `slice/code-review-overhaul-s12` | – | – | S11 | 4, 7, 12, 14 |
 | S13 | implementing (added) | `slice/code-review-overhaul-s13` | – | – | S6 | 15 |
 | feature | QA | `feat/code-review-overhaul` | #261 | – | S1–S12 | 1–16 |

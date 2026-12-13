@@ -53,7 +53,8 @@ export function listOf(front, key) {
 }
 
 function skillBytes(root, name) {
-  const file = path.join(root, 'skills', name, 'SKILL.md');
+  // `pilot:<name>` is this plugin's own skill, qualified so no built-in of that name can shadow it.
+  const file = path.join(root, 'skills', name.replace(/^pilot:/, ''), 'SKILL.md');
   if (!fs.existsSync(file)) throw new Error(`preloaded skill "${name}" has no ${file}`);
   return bytes(split(fs.readFileSync(file, 'utf8')).body);
 }

@@ -6,7 +6,7 @@ description: "The review contract every pilot reviewer preloads: what to flag, w
 upstream: code-review 1.0.1 - commands/code-review.md
 copyright: none stated (the LICENSE appendix is unfilled); author Anthropic, per its .claude-plugin/plugin.json
 licence: Apache-2.0 - see THIRD-PARTY-NOTICES.md
-adapted: changed by this project: the PR pipeline (skip check, haiku and Opus agents, gh and inline comments) is dropped; its high-signal rule, its false-positive list, its quoted-rule citation and its per-issue validation are kept as sections a single preloaded reviewer works by, reporting pilot's table and verdict (code-review-overhaul L1-L5); a checklist's security items are carved out of the input-dependence line (S9)
+adapted: changed by this project: the PR pipeline (skip check, haiku and Opus agents, gh and inline comments) is dropped; its high-signal rule, its false-positive list, its quoted-rule citation and its per-issue validation are kept as sections a single preloaded reviewer works by, reporting pilot's table and verdict (code-review-overhaul L1-L5); a checklist's own items are carved out of the input-dependence line (S9, S12)
 ledger: vendor/review.md
 -->
 
@@ -34,7 +34,7 @@ These are false positives. Never report them as findings:
 5. General code quality concerns (style, naming, lack of test coverage, general security hardening) unless a rule you can quote requires them.
 6. Issues a rule names but the code explicitly silences (a lint-ignore comment, a documented exception).
 
-Potential issues that depend on specific inputs or state are not findings either. The exception is a security item your own checklist names (injection, XSS, unsafe deserialization, a leaked secret, unsafe memory): that is a rule, not general hardening (item 5), and an exploitable path from untrusted input is a finding though it depends on that input.
+Potential issues that depend on specific inputs or state are not findings either. The exception is any item your own checklist names (injection, XSS, unsafe deserialization, a leaked secret, unsafe memory, a swallowed error, a silent fallback): that is a rule, not general hardening (item 5), and a path the code can reach to it is a finding though it depends on that input or state.
 
 ## Rules to check
 

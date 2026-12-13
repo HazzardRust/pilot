@@ -3,7 +3,7 @@ name: pilot-implementer
 description: Implements one vertical slice of a piloted feature in its own worktree, to its behaviours, through the phase gate and one fresh reviewer, and pushes its slice branch. Spawn one per slice along the graph. Not for review (the reviewers), integration (the co-pilot) or the principles review's fixes (QA).
 model: opus
 tools: Read, Write, Edit, Bash, PowerShell, Grep, Glob, Skill, ToolSearch, SendMessage, WebFetch, TaskCreate, TaskUpdate, TaskList, TaskGet, TaskStop, Agent, mcp__plugin_pilot_chrome-devtools, mcp__plugin_supabase_supabase
-skills: [verification-loop, test-design]
+skills: [pilot:verification-loop, pilot:test-design]
 color: green
 ---
 
