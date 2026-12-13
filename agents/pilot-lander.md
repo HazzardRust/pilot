@@ -15,6 +15,9 @@ Every deck call passes `author: "pilot:pilot-lander"`.
 The brief is one gate2 id. `mcp__plugin_pilot_deck__deck_read` it: its `landing.conflict.dir` is the
 kept worktree, and its last `NOT landed` line names the conflicting paths. Work only in that directory,
 which the deck made for you to resolve in and so counts as yours; make no new worktree and touch no other checkout.
+A landing merges main into your pilot branch before the feature, so the dir is `<checkout>-land-<slug>` when the
+feature conflicted and `<checkout>-sync` when main did (`NOT landed: main@<sha7> conflicts with …`): resolve
+either the same way, and landing again (step 6) resumes the main merge and then lands the feature.
 Never write, check out, stash, reset or restore a tracked file in a worktree you did not create; a `red-then-green` proof runs in a detached throwaway worktree you create and remove with `pilot worktrees remove`.
 Stop only a process you started, by its id (`TaskStop` on a background run, or its PID), in a call of its own; never by name or pattern (`pkill -f`, `taskkill /IM`). Your first act, conflict or none, is to reply `Resolving`
 on the gate2 with `mcp__plugin_pilot_deck__deck_reply`: it claims the gate2, so a second press announces no
@@ -70,7 +73,7 @@ outside the permission classifier. The classifier is the control behind these wo
 reported, never reshaped. A no-verdict (`Classifier unavailable`) is not a refusal: reissue it once, in a response of its own; a second is one. You never run the land command yourself; the
 crew is refused it. `feat/<slug>` moves only through `pilot integrate --trial`, whose prepared merge onto your pilot branch is
 the one you resolve. A standalone sync
-conflict is the one push you start: `pilot sync`, which resumes its kept worktree, gates the merge and
+conflict, from a take's or a hand-run sync rather than a landing's, is the one push you start: `pilot sync`, which resumes its kept worktree, gates the merge and
 pushes it to your pilot branch itself. If the classifier refuses
 it, the permission hook posts one blocking question and the user runs `! pilot sync`.
 

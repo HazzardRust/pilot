@@ -103,6 +103,35 @@ struct Thread {
     messages: Vec<Message>,
     resolution: Option<String>,
     steps: Option<Steps>,
+    walkthrough: Option<Walkthrough>,
+}
+
+/// A walkthrough's where and who and its whole step list, as `threadView` sends it (spec 6, L5).
+#[derive(Debug, Deserialize)]
+struct Walkthrough {
+    url: Option<String>,
+    login: Option<String>,
+    dir: Option<String>,
+    #[serde(default)]
+    steps: Vec<String>,
+}
+
+/// A numbered list, `1. text` a line each, the list keyed `key` and each line `<step>-<n>`: a
+/// steps thread's list and a walkthrough's draw alike.
+fn numbered(texts: &[String], key: &str, step: &str, ink: Color, dark: bool) -> El {
+    texts
+        .iter()
+        .enumerate()
+        .fold(col().key(key).gap(space::within), |list, (i, words)| {
+            list.child(theme::content(
+                text(format!("{}. {words}", i + 1))
+                    .key(format!("{step}-{}", i + 1))
+                    .font(type_::BODY)
+                    .color(ink)
+                    .wrap(),
+                dark,
+            ))
+        })
 }
 
 /// A steps thread's list as `threadView` sends it, and whether Done is still to press (L5).
@@ -447,8 +476,9 @@ pub fn head(v: &serde_json::Value, cx: &mut Cx<State>) -> El {
         .child(theme::separator(dark))
 }
 
-/// The rest of the thread under its `head`, in the centre's viewport: title, type note, body,
-/// steps, messages, the sent Reply's echo and the resolution.
+/// The rest of the thread under its `head`, in the centre's viewport: title, type note, body, a
+/// walkthrough's URL, login and dir, steps, messages, the sent Reply's echo, a walkthrough's whole
+/// step list and the resolution.
 pub fn draw(v: &serde_json::Value, echo: Option<&Echo>, cx: &mut Cx<State>) -> El {
     let Ok(th) = Thread::deserialize(v) else {
         return el();
@@ -469,22 +499,45 @@ pub fn draw(v: &serde_json::Value, echo: Option<&Echo>, cx: &mut Cx<State>) -> E
     if let Some(note) = &th.type_note {
         page = page.child(line(note));
     }
-    page = page.child(theme::markdown(th.body, dark).key("body"));
+    page = page.child(theme::markdown_as_typed(&th.body, dark).key("body"));
+    // A walkthrough's where to go and who to be, under its overview as on the HTML page: a quiet
+    // label, then the words as posted, each line its own, the lines held together as one block.
+    if let Some(w) = th
+        .walkthrough
+        .as_ref()
+        .filter(|w| w.url.is_some() || w.login.is_some() || w.dir.is_some())
+    {
+        let fields = [
+            ("URL", &w.url),
+            ("Login", &w.login),
+            ("Working directory", &w.dir),
+        ];
+        let lines = fields
+            .into_iter()
+            .filter_map(|(label, said)| Some((label, said.as_deref()?)))
+            .fold(
+                col().key("walkthrough-where").gap(space::within),
+                |lines, (label, said)| {
+                    lines.child(
+                        row()
+                            .key(format!(
+                                "walkthrough-{}",
+                                label.to_lowercase().replace(' ', "-")
+                            ))
+                            .items_center()
+                            .gap(space::within)
+                            .child(line(label))
+                            .child(theme::content(
+                                text(said).font(type_::BODY).color(t.text).wrap(),
+                                dark,
+                            )),
+                    )
+                },
+            );
+        page = page.child(lines);
+    }
     if let Some(steps) = th.steps {
-        let list = steps.texts.iter().enumerate().fold(
-            col().key("steps").gap(space::within),
-            |list, (i, step)| {
-                list.child(theme::content(
-                    text(format!("{}. {step}", i + 1))
-                        .key(format!("step-{}", i + 1))
-                        .font(type_::BODY)
-                        .color(t.text)
-                        .wrap(),
-                    dark,
-                ))
-            },
-        );
-        page = page.child(list);
+        page = page.child(numbered(&steps.texts, "steps", "step", t.text, dark));
         if steps.open {
             page = page.child(
                 row().child(
@@ -539,11 +592,7 @@ pub fn draw(v: &serde_json::Value, echo: Option<&Echo>, cx: &mut Cx<State>) -> E
             rule.clip_soft(space::s0)
                 .child(dashes(&message.text, k.rule))
         };
-        let said = if mine {
-            theme::markdown_as_typed(&message.text, dark)
-        } else {
-            theme::markdown(message.text, dark)
-        };
+        let said = theme::markdown_as_typed(&message.text, dark);
         let mut body = col()
             .grow(1.0)
             .gap(space::within)
@@ -594,13 +643,30 @@ pub fn draw(v: &serde_json::Value, echo: Option<&Echo>, cx: &mut Cx<State>) -> E
                 ),
         );
     }
+    // The whole step list after the messages, under a quiet `All N steps` (L5), so QA's batches
+    // above it are what is read first, as on the HTML page; above the body it would be the wall again.
+    if let Some(w) = th.walkthrough.filter(|w| !w.steps.is_empty()) {
+        page = page.child(
+            col()
+                .key("walkthrough-steps")
+                .gap(space::within)
+                .child(line(&format!("All {} steps", w.steps.len())))
+                .child(numbered(
+                    &w.steps,
+                    "walkthrough-list",
+                    "walkthrough-step",
+                    t.text,
+                    dark,
+                )),
+        );
+    }
     if let Some(resolution) = th.resolution {
         page = page.child(
             col()
                 .key("resolution")
                 .gap(space::within)
                 .child(line("closed"))
-                .child(theme::markdown(resolution, dark)),
+                .child(theme::markdown_as_typed(&resolution, dark)),
         );
     }
     page

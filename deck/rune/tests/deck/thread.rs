@@ -11,14 +11,7 @@ use std::sync::{Arc, mpsc};
 use std::time::Duration;
 
 use rune::{Cx, El, Env, Key, KeyEvent, Mods, Runtime};
-
-fn thread_only(s: &State, cx: &mut Cx<State>) -> El {
-    let none = serde_json::Value::Null;
-    let v = s.view.regions.get("thread").unwrap_or(&none);
-    rune::col()
-        .child(regions::thread::head(v, cx))
-        .child(regions::thread::draw(v, s.regions.reply.echo(), cx))
-}
+use support::thread_only;
 
 fn press(rt: &mut Runtime<State>, key: Key) {
     rt.key(KeyEvent {
@@ -965,7 +958,7 @@ fn a_reply_the_pilot_read_draws_seen_by_from_the_deck() {
 }
 
 /// rune-read-receipts spec 11/12 (QA-F2): a reply typed over two lines draws on two lines, as it
-/// was posted; an agent's message keeps markdown's soft break.
+/// was posted; an agent's message now does too (deck-shows-every-ask S1).
 #[test]
 fn a_user_reply_draws_its_line_breaks() {
     let thread = serde_json::json!({
@@ -993,8 +986,8 @@ fn a_user_reply_draws_its_line_breaks() {
         "the user's two lines: {drawn:?}"
     );
     assert!(
-        drawn.iter().any(|t| t == "wrapped prose"),
-        "the agent's soft break: {drawn:?}"
+        drawn.iter().any(|t| t == "wrapped\nprose"),
+        "the agent's typed break (deck-shows-every-ask S1): {drawn:?}"
     );
 }
 

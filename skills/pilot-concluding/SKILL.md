@@ -58,7 +58,8 @@ the pilot's to judge with step 7's findings: a kept one goes back in
 pushed it re-probes what they touched and, unless the plan has
 `surface: false`, posts the **procedure** (kind `walkthrough`),
 a look for taste at what QA left running, GUI first, then plot, CLI, binary,
-notebook; else its checks table rides in the gate2. From then on it reads the user's replies
+notebook: its body an overview of the stages, then at once a reply with the first
+at most three steps, and the next batch on each `done`; else its checks table rides in the gate2. From then on it reads the user's replies
 on that thread itself, tells the pilot what came back, and is `feat/<slug>`'s
 only writer for the fixes they turn up. From `need` it carries concluding to the press.
 

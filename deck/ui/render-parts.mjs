@@ -22,6 +22,7 @@ import {
   KIND_QUESTION,
   KIND_REPORT,
   KIND_SIGNOFF,
+  KIND_STEPS,
   KIND_USER,
   KIND_WALKTHROUGH,
   SIGN_OFF,
@@ -188,13 +189,20 @@ function renderSteps(screens, { shell, dir } = {}) {
   return `<ol class="steps">${items.join('')}</ol>`;
 }
 
+/** QA's walkthrough folds its steps under `All N steps`, closed, so the thread opens on its overview; every other author's list stays open. */
+function renderStepsFold(item) {
+  const steps = renderSteps(item.screens, item);
+  if (item.kind !== KIND_WALKTHROUGH || authorKind(item.author) !== 'qa') return steps;
+  return `<details class="all-steps"><summary>All ${item.screens.length} steps</summary>${steps}</details>`;
+}
+
 /** What a walkthrough is: where it runs from, where to go, who to be, and what to do there. */
 function renderWalkthroughDetail(item) {
   const rows = [
     item.dir === undefined ? '' : renderRow('working directory:', code(item.dir)),
     item.url === undefined ? '' : renderRow('URL', renderUrl(item.url)),
     item.login === undefined ? '' : renderRow('Login', escapeHtml(item.login)),
-    item.screens === undefined ? '' : renderRow('Steps', renderSteps(item.screens, item)),
+    item.screens === undefined ? '' : renderRow('Steps', renderStepsFold(item)),
   ].join('');
   return rows ? `<dl class="detail">${rows}</dl>` : '';
 }
@@ -424,7 +432,7 @@ const KIND_RENDERERS = {
   [KIND_SIGNOFF]: { detail: renderAsked, choices: renderChoices },
   [KIND_GATE1]: { detail: renderGateDetail, choices: renderChoices },
   [KIND_GATE2]: { detail: renderGateDetail, choices: renderChoices },
-  [KIND_WALKTHROUGH]: { detail: renderWalkthroughDetail, choices: renderWalkthroughChoices, detailFirst: true },
+  [KIND_WALKTHROUGH]: { detail: renderWalkthroughDetail, choices: renderWalkthroughChoices },
   // A closing report is a walkthrough's shape with nothing to sign off (spec 6).
   [KIND_REPORT]: { detail: renderWalkthroughDetail, choices: nothing },
   [KIND_AUDIT]: { detail: nothing, choices: renderOwnChoices },
@@ -462,9 +470,9 @@ function renderCloseConfirm(item) {
   );
 }
 
-/** The reply form's last line: Reply, and Close beside it on an open question or user thread. */
+/** The reply form's last line: Reply, and Close beside it on an open question or user thread; a steps thread's close is its own Done. */
 function renderSend(item) {
-  const close = CLOSABLE_KINDS.includes(item.kind) ? renderCloseConfirm(item) : '';
+  const close = CLOSABLE_KINDS.includes(item.kind) && item.kind !== KIND_STEPS ? renderCloseConfirm(item) : '';
   return `<div class="send"${close ? ' data-confirm-row' : ''}><button type="submit">Reply</button>${close}</div>`;
 }
 
@@ -472,10 +480,13 @@ function renderSend(item) {
 const SIGNED_GATE_LABEL = 'Signed off. The press stands; what you type is a comment for the pilot.';
 const SIGNED_GATE_PLACEHOLDER = 'A comment for the pilot.';
 
+/** A steps thread's box (ADR 0278): the summoned explorer answers it, not the pilot. */
+const STEPS_PROMPT = { label: 'Your question', placeholder: 'Stuck on a step? Ask here; a read-only helper answers on this thread.', rows: 3 };
+
 function renderReplyForm(item) {
   const prompt = isGate(item.kind) && chosenOf(item) === SIGN_OFF
     ? { ...replyPrompt(item.kind), label: SIGNED_GATE_LABEL, placeholder: SIGNED_GATE_PLACEHOLDER }
-    : replyPrompt(item.kind);
+    : item.kind === KIND_STEPS ? STEPS_PROMPT : replyPrompt(item.kind);
   return [
     '<form method="post" action="/reply" data-in-place>',
     `<input type="hidden" name="id" value="${escapeHtml(item.id)}" />`,
