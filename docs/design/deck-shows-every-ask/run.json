@@ -5,6 +5,14 @@
   "branch": "feat/deck-shows-every-ask",
   "base": "hazzardrust-pilot",
   "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-deck-shows-every-ask",
+  "qa": {
+    "branch": "qa/deck-shows-every-ask",
+    "worktree": "C:\\Users\\jrylk\\Projects\\pilot-qa-deck-shows-every-ask",
+    "url": "http://127.0.0.1:50293",
+    "dir": "C:\\Users\\jrylk\\AppData\\Local\\Temp\\pilot-scratch-ggf422",
+    "pid": 12700,
+    "command": "pilot deck --scratch --seed-run docs/design/deck-shows-every-ask/run.json"
+  },
   "artefact": "docs/design/deck-shows-every-ask/architecture.md",
   "slices": [
     {
@@ -33,7 +41,7 @@
     },
     {
       "slice": "S5",
-      "state": "pushed 51b6e3b",
+      "state": "integrated",
       "after": [
         "S1",
         "S2"
@@ -49,10 +57,23 @@
       ],
       "branch": "feat/deck-shows-every-ask-s6",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-deck-shows-every-ask-s6"
+    },
+    {
+      "slice": "QA",
+      "state": "walkthrough posted itm_f858e671b18c",
+      "branch": "qa/deck-shows-every-ask",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-qa-deck-shows-every-ask"
     }
   ],
-  "next": "S5 integrating (last slice); then full checks, base check, fundamentalist + QA",
-  "updatedAt": "2026-12-12T21:34:10.654Z",
+  "findings": [
+    {
+      "source": "fundamentalist",
+      "decision": "dropped",
+      "what": "F1 full form (one drawing path, typed breaks everywhere) dropped — moves L3; assumed Leave as built on itm_bfa6b0979356, deck timer default, not a press"
+    }
+  ],
+  "next": "Gate 2 itm_d864b95190d8 SIGNED by the user (05:34Z), PR #256 still open at 32e6ab2: LANDER OWED, spawn pilot-lander with that gate2 id as soon as land-pulls-main's lander (on itm_6734f0a7bc0a) hands back; one per repo. Base moved to 0d097356 since QA's trial. QA tore down.",
+  "updatedAt": "2026-12-13T05:35:33.750Z",
   "friction": [
     {
       "agent": "pilot",
@@ -143,6 +164,56 @@
       "agent": "pilot:pilot-implementer",
       "what": "the scratchpad folder is shared with other agents",
       "evidence": "S5 report: gate.txt and int-s6.log were not its own"
+    },
+    {
+      "agent": "pilot:pilot-fundamentalist",
+      "what": "the evidence runner detects Rust only by a root Cargo.toml, so the crate under deck/rune/ (the bulk of this feature's logic) got no coverage, mutation or complexity row",
+      "evidence": "TOOLS row: `no tool for this stack`"
+    },
+    {
+      "agent": "pilot:pilot-fundamentalist",
+      "what": "pilot evidence took 19m39s over seven wait-for calls, with 5 baseline-red test files (audit-pick, chain, daemon, facades, check-syntax)",
+      "evidence": "fundamentalist report section 5"
+    },
+    {
+      "agent": "pilot:pilot-fundamentalist",
+      "what": "evidence install failed once on an empty scratch variable (mkdir: cannot create directory '/home')",
+      "evidence": "fundamentalist report section 5"
+    },
+    {
+      "agent": "pilot:pilot-fundamentalist",
+      "what": "jscpd reported a clone without its location",
+      "evidence": "\"1 exact clones with 7 duplicated lines\""
+    },
+    {
+      "agent": "pilot:pilot-qa",
+      "what": "Rune --snap shows only the end of a thread, and the --script wheel grammar is written only in crates/rune/src/tooling/script.rs",
+      "evidence": "4th run.json to log it (steps-in-previews, reply-markdown, deck-ui-keyboard-speed, this run); about 8 calls"
+    },
+    {
+      "agent": "pilot:pilot-qa",
+      "what": "Chrome DevTools MCP did not load, so HTML checks were on fetched DOM with no screenshots and no click on <details>",
+      "evidence": "ToolSearch found no chrome-devtools tools"
+    },
+    {
+      "agent": "pilot:pilot-qa",
+      "what": "scratch deck HTML/API needs the bearer secret and there is no CLI to post an item to a scratch deck",
+      "evidence": "QA wrote a scratchpad helper over hooks/lib/deck-secret.js"
+    },
+    {
+      "agent": "pilot:pilot-qa",
+      "what": "qa-preview token cap: a 4-word prose fix pushed pilot-qa over by 5 tokens",
+      "evidence": "3 trim rounds"
+    },
+    {
+      "agent": "pilot:pilot-qa",
+      "what": "`pilot deck --help` does not print help; it ensures the live deck is up and prints its exe",
+      "evidence": "first call"
+    },
+    {
+      "agent": "pilot:pilot-qa",
+      "what": "plan for a surface:true deck feature named no Reference:, so the walkthrough was refused without a Differences item and QA chose the HTML page on the spot",
+      "evidence": "Differences question itm_47a796a8cfd3"
     }
   ],
   "trailers": {
@@ -204,7 +275,12 @@
       ]
     }
   },
+  "principles": {
+    "ran": true,
+    "at": "90288808"
+  },
   "gate1At": "2026-12-12T20:01:31.141Z",
+  "gate2At": "2026-12-13T04:40:26.477Z",
   "agents": [
     {
       "agent": "pilot-implementer",
@@ -247,6 +323,16 @@
       "slice": "S6",
       "start": "2026-12-12T21:15:00.000Z",
       "end": "2026-12-12T21:21:18.000Z"
+    },
+    {
+      "agent": "pilot-fundamentalist",
+      "start": "2026-12-12T21:47:51.000Z",
+      "end": "2026-12-12T22:09:40.000Z"
+    },
+    {
+      "agent": "pilot-qa",
+      "start": "2026-12-12T21:47:51.000Z",
+      "end": "2026-12-12T22:16:42.000Z"
     }
   ],
   "tests": [
@@ -303,6 +389,24 @@
       "exit": 0,
       "minutes": 6.78,
       "at": "2026-12-12T21:29:13.694Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/deck-shows-every-ask",
+      "sha": "52a1839812baebeaafc1fd64b03d23a4bed0e074",
+      "scope": "full suite: selection is 43521 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 12.82,
+      "at": "2026-12-12T21:47:09.571Z"
+    },
+    {
+      "where": "qa",
+      "branch": "qa/deck-shows-every-ask",
+      "sha": "90288808f29a871779a4def561b0a92dddd2cf69",
+      "scope": "full suite: selection is 47460 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 20.52,
+      "at": "2026-12-12T22:08:53.270Z"
     }
   ]
 }
