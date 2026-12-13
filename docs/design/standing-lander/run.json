@@ -15,7 +15,7 @@
     },
     {
       "slice": "S2",
-      "state": "implementing",
+      "state": "pushed 0bb9406",
       "after": [
         "S1"
       ],
@@ -24,7 +24,7 @@
     },
     {
       "slice": "S3",
-      "state": "pushed 5281776",
+      "state": "integrated",
       "branch": "slice/standing-lander-s3",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-standing-lander-s3"
     },
@@ -67,8 +67,8 @@
       "fixed": "5281776e3cbb7ce8d23b81b200dec34df6130e43"
     }
   ],
-  "next": "S3 integrate running (5281776); S2 restarted from scratch (same implementer, brief re-sent); checks on 7c6a0d36 pending; after S2: S4, S5, S7 in parallel, then S6",
-  "updatedAt": "2026-12-13T18:47:46.799Z",
+  "next": "integrate S2 at 0bb9406; then S4, S5, S7 in parallel (S4 brief: a landed gate2 must stop being due / the lander's report and finished count as moves); then S6",
+  "updatedAt": "2026-12-13T19:14:03.426Z",
   "friction": [
     {
       "agent": "pilot-architect",
@@ -142,6 +142,42 @@
       "what": "S2 implementer reported its context compacted after 7 tool uses with nothing on disk; restarted S2 from scratch",
       "evidence": "no worktree pilot-standing-lander-s2, no slice/standing-lander-s2 local or on origin; feat at 7c6a0d36",
       "size": 1
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "`pilot deck --help` is not help: it ran `pilot deck` against the user's deck on 4321",
+      "evidence": "printed \"The deck is up at http://127.0.0.1:4321\"; no process from the worktree was left running",
+      "size": 1
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "the plugin's Stop hook fires in a headless lander and tells it to start `pilot wait` as if it were the pilot; the extra turn hid the B1 results and cost a second run",
+      "evidence": "B1 probe, stream-json output",
+      "size": 1
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "no harness for a live landing on a scratch deck: plain `pilot deck` dies with its parent pid, a press needs the page cookie, and a hand-seeded store lost its deck.json",
+      "evidence": "\"leash broke: pid N has exited; closing\"; \"400 POST /reply: no item itm_256ee72ef430 on the deck\"",
+      "size": 1
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "S2 implementer hit its context limit twice (compaction, then hard limit) on one slice",
+      "evidence": "236k tokens on the B6 attempt alone",
+      "size": 1
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "importing deck/testUtils.mjs deletes PILOT_DECK_DIR and moves HOME to a temp suite home, so a seed script that imports it writes a throwaway store",
+      "evidence": "testUtils.mjs:31-35; predecessor's press got `400 no item`",
+      "size": 1
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "`packBundle` returns `{bytes, manifest}`, not bytes",
+      "evidence": "store-bundle.mjs:60; one failed run",
+      "size": 1
     }
   ],
   "trailers": {
@@ -153,6 +189,24 @@
         "Evidence: B1 test: one seam starts both agents; stub spawn once with the fixed argv (lander shape with --restricted, explorer without), shell:false, brief on stdin only, settings written whole and an unchanged file not rewritten; red ERR_MODULE_NOT_FOUND then green",
         "Evidence: B2 test: headlessEnv drops ANTHROPIC_API_KEY, ANTHROPIC_AUTH_TOKEN, CLAUDE_CODE_USE_* and adds PILOT_DECK_NO_RUN=1; extraEnv cannot restore a key, PATH, NODE_OPTIONS or PILOT_DECK_*; NO_START, a relative/empty/missing claude and 7 bad specs start nothing; red on cb4c1fde, green on 0769a4bd",
         "Evidence: B3 test: explorer unchanged; deck/test/steps-summons.test.mjs 11/11 green, unedited, argv and deny list byte-identical; both reviewers checked the move from explorer-summons.mjs to headless-start.mjs behaviour-unchanged"
+      ]
+    },
+    "S2": {
+      "at": "0bb94067",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: approve",
+        "Reviewed-by: pilot:security-reviewer: approve",
+        "Evidence: B1 run: a real `claude` with landerArgs' exact argv (`-p --restricted --agent pilot:pilot-lander --settings …lander-30181625.json --tools Read,Grep,Glob,Edit,Bash,Skill --allowedTools <L9> --permission-mode dontAsk`), cwd the worktree, against a scratch deck on 4391.",
+        "Evidence: B1 run (cont.): its deck_read returned the scratch deck's 1 item (url 127.0.0.1:4391, plugin:pilot:deck connected). `git push --dry-run origin HEAD` was denied: \"Permission to use Bash with command git push --dry-run origin HEAD has been denied.\" No API key in the env.",
+        "Evidence: B1 run (cont.): the probe alone added `--output-format stream-json --verbose` so the tool results could be read.",
+        "Evidence: B2 test: ensureLander makes 1 stub spawn, argv = landerArgs and equal to the L9 literal, cwd the repo, `ANTHROPIC_API_KEY` and lowercase `anthropic_auth_token` dropped, `PILOT_LANDER=1`, no seq'd line naming a lander. Red at 7c6a0d36 (ERR_MODULE_NOT_FOUND deck/lander.mjs), green after.",
+        "Evidence: B3 test: a second press makes 0 spawns while the record is live; the exit starts the next with brief \"Land these signed gate2s, oldest first: <first>, <second>.\"",
+        "Evidence: B4 test: an unsigned gate2 gives landerDue [] and `started:false` \"no signed gate2 is due\"; `PILOT_DECK_NO_START` gives 0 spawns.",
+        "Evidence: B5 test: no 4th spawn after 3 moveless exits, 1 seq'd `Needs attention:` line on the due gate2 naming the repo; a fresh Sign off lifts the cap. A move between exits resets the count.",
+        "Evidence: B6 run: scratch deck on 4393 (--seed-store, every CLAUDE* var unset), page press on gate2 itm_3e4042a0d5e6 returned 303. The deck's land replied \"landed feat/x on pilot at 685b7de\" and scratch origin pilot is now 685b7de \"Merge feat/x into pilot\". The lander (pid 27204) posted report itm_17d77ea437aa \"Closing report: x\".",
+        "Evidence: B6 run: lander argv: claude.exe -p --restricted --agent pilot:pilot-lander --settings ~/.claude/pilot/lander-2265ecdb.json --tools Read,Grep,Glob,Edit,Bash,Skill --allowedTools <L9's 5 deck tools, 3 pilot verbs, Edit(<repo>-land-*/**), Skill> --permission-mode dontAsk.",
+        "Evidence: B6 run (cont.): one `landers` record. `pilot ps` does not list it, so the argv was read from Win32_Process.",
+        "Evidence: spec 11 test: hooks/test/inbox.test.js, a `pilot:pilot-lander` session with no NO_RUN takes no reply. Red with the check disabled (\"the reply is not delivered into the lander\"), green with it."
       ]
     },
     "S3": {
@@ -204,7 +258,20 @@
     {
       "agent": "pilot-implementer a7168de5d31785ccf",
       "slice": "S2",
-      "start": "2026-12-13T19:12:00.000Z"
+      "start": "2026-12-13T19:12:00.000Z",
+      "end": "2026-12-13T21:05:00.000Z"
+    },
+    {
+      "agent": "pilot-implementer a7168de5d31785ccf",
+      "slice": "S2",
+      "start": "2026-12-13T21:20:00.000Z",
+      "end": "2026-12-13T21:40:00.000Z"
+    },
+    {
+      "agent": "pilot-implementer afb695723b1dee26a",
+      "slice": "S2",
+      "start": "2026-12-13T21:42:00.000Z",
+      "end": "2026-12-13T22:30:00.000Z"
     }
   ],
   "tests": [
@@ -252,6 +319,33 @@
       "exit": 0,
       "minutes": 16.66,
       "at": "2026-12-13T18:45:54.351Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/standing-lander",
+      "sha": "7c6a0d36edb9375fcb379e2eff013e1ae1cf0a53",
+      "scope": "selected 141 of 808 test files since 7c6a0d3",
+      "exit": 0,
+      "minutes": 4.61,
+      "at": "2026-12-13T18:51:34.867Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/standing-lander-s2",
+      "sha": "4710f62334430ae8f998e351db4cef16a27b6274",
+      "scope": "selected 77 of 808 test files since 367d81d; deferred: selection is 49364 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 1.52,
+      "at": "2026-12-13T18:58:13.029Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/standing-lander-s2",
+      "sha": "0bb940679aa80c77db63526b2e44cf94c5fe2cda",
+      "scope": "selected 87 of 809 test files since 367d81d; deferred: selection is 49446 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 2.14,
+      "at": "2026-12-13T19:02:22.584Z"
     }
   ]
 }
