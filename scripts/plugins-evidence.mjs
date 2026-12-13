@@ -15,7 +15,7 @@ import path from 'node:path';
 const PLUGIN = /^[A-Za-z0-9.-]{1,100}$/;
 const MCP = /^mcp__plugin_([^_]+)_/;
 const CHUNK = 1024 * 1024;
-/** A transcript line longer than this is skipped unparsed: a planted huge line cannot exhaust memory. */
+/** A line still open past this many held bytes (so about this long, plus up to one chunk) is skipped unparsed: a planted huge line cannot exhaust memory. */
 const MAX_LINE_BYTES = 16 * 1024 * 1024;
 const MAX_JSON_BYTES = 16 * 1024 * 1024;
 
@@ -54,17 +54,22 @@ const projectKey = (repo) => path.resolve(repo).replace(/[^A-Za-z0-9]/g, '-');
  */
 const MARKERS = [Buffer.from('"name":"mcp__plugin_'), Buffer.from('"name":"Skill"')];
 
-/** Calls `onLine` once for each line in `data[from, to)` holding a marker, in order. */
+/**
+ * Calls `onLine` once for each line in `data[from, to)` holding a marker, in order. Each line is bounded
+ * once, so a long line packed with markers costs one pass, not one per marker.
+ */
 const markedLines = (data, from, to, onLine) => {
-  const starts = new Set();
+  const hits = [];
   for (const marker of MARKERS) {
-    for (let at = data.indexOf(marker, from); at !== -1 && at < to; at = data.indexOf(marker, at + marker.length)) {
-      starts.add(Math.max(from, data.lastIndexOf(10, at) + 1));
-    }
+    for (let at = data.indexOf(marker, from); at !== -1 && at < to; at = data.indexOf(marker, at + marker.length)) hits.push(at);
   }
-  for (const start of [...starts].sort((a, b) => a - b)) {
-    const end = data.indexOf(10, start);
-    onLine(data.subarray(start, end === -1 || end > to ? to : end));
+  let lineEnd = from;
+  for (const at of hits.sort((a, b) => a - b)) {
+    if (at < lineEnd) continue;
+    const start = Math.max(from, data.lastIndexOf(10, at) + 1);
+    const end = data.indexOf(10, at);
+    lineEnd = end === -1 || end > to ? to : end;
+    onLine(data.subarray(start, lineEnd));
   }
 };
 

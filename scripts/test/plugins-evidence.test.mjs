@@ -96,6 +96,35 @@ test('a call on a line longer than the read chunk still counts once', (t) => {
   assert.deepEqual(plain(usedHere({ home, repo, since: SINCE })), { supabase: 1, vercel: 1 });
 });
 
+test('a call line straddling the read chunk boundary counts, and so does the line after it', (t) => {
+  const home = aTemp(t, 'pe-home-');
+  const repo = aTemp(t, 'pe-repo-');
+  const boundary = 1024 * 1024;
+  const emptyPad = JSON.stringify(said('')).length + 1;
+  const first = said('y'.repeat(boundary - 20 - emptyPad));
+  assert.equal(JSON.stringify(first).length + 1, boundary - 20, 'the second line starts 20 bytes before the boundary');
+  transcript(home, slug(repo), [first, mcp('vercel'), skill('supabase:setup')]);
+
+  assert.deepEqual(plain(usedHere({ home, repo, since: SINCE })), { supabase: 1, vercel: 1 });
+});
+
+test('a last line with no newline still counts', (t) => {
+  const home = aTemp(t, 'pe-home-');
+  const repo = aTemp(t, 'pe-repo-');
+  put(path.join(home, '.claude', 'projects', slug(repo), 's.jsonl'), `${JSON.stringify(mcp('vercel'))}\n${JSON.stringify(skill('supabase:setup'))}`);
+
+  assert.deepEqual(plain(usedHere({ home, repo, since: SINCE })), { supabase: 1, vercel: 1 });
+});
+
+test('a line over 16 MB is skipped unparsed and the next line counts; an over-long last line is dropped', (t) => {
+  const home = aTemp(t, 'pe-home-');
+  const repo = aTemp(t, 'pe-repo-');
+  const huge = JSON.stringify(toolUse('mcp__plugin_stripe_stripe__x', { pad: 'z'.repeat(17 * 1024 * 1024) }));
+  put(path.join(home, '.claude', 'projects', slug(repo), 's.jsonl'), `${huge}\n${JSON.stringify(mcp('vercel'))}\n${huge}`);
+
+  assert.deepEqual(plain(usedHere({ home, repo, since: SINCE })), { vercel: 1 });
+});
+
 test('only this repository counts: <repo>-feat-x is read, a sibling <other>-feat-x is not', (t) => {
   const home = aTemp(t, 'pe-home-');
   const parent = aTemp(t, 'pe-parent-');
