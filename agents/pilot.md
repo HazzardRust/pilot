@@ -244,7 +244,7 @@ decided.
 
 ## Phase C: The feature as a whole
 
-Once a ticket's last slice is integrated, on a co-pilot's or QA's hand-back, on any gate2, landing or lander line, and on resuming a ticket past its last slice, Read `${CLAUDE_PLUGIN_ROOT}/skills/pilot-concluding/SKILL.md`.
+Once a ticket's last slice is integrated, on a co-pilot's or QA's hand-back, on any gate2 line, and on resuming a ticket past its last slice, Read `${CLAUDE_PLUGIN_ROOT}/skills/pilot-concluding/SKILL.md`.
 
 ## Running the crew
 
@@ -266,7 +266,7 @@ Choose per ticket and say why in the brief (ADR 0150).
 | pilot-problem-analyst | Opus | a wrong cause costs a whole run |
 | pilot-opportunity-analyst | Opus | it chooses what the next runs are |
 | pilot-co-pilot | Opus | it makes the pilot's step-6 calls |
-| pilot-lander | Opus | a hunk resolution is judgement |
+| pilot-lander | Opus | deck-started; a hunk resolution is judgement |
 
 ### Briefs
 

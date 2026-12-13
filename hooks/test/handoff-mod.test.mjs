@@ -70,6 +70,18 @@ test('a look that fails, a malformed id or a prompt that is not the literal clea
   }
 });
 
+// standing-lander S7 (spec 5): the deck starts the lander, so a prompt still asking the pilot to spawn one is refused.
+test('a prompt carrying a lander line submits nothing; the bare literal is submitted', async () => {
+  const landerLine = `${PROMPT} Spawn pilot-lander itm_0123456789ab.`;
+  const refused = host({ turn: { act: 'clear', id: ID }, cleared: { act: 'submit', id: ID, prompt: landerLine } });
+  await hookOf()(refused.$, turnEnd, next);
+  assert.deepEqual(refused.calls.map(({ call }) => call), ['process.run', 'command.run', 'process.run']);
+
+  const taken = host({ turn: { act: 'clear', id: ID }, cleared: { act: 'submit', id: ID, prompt: PROMPT } });
+  await hookOf()(taken.$, turnEnd, next);
+  assert.deepEqual(taken.calls.at(-1).input, { text: PROMPT });
+});
+
 // handoff-mod-reasons S1 (L1, L2): a `turn` or `cleared` look that comes back null is said by one `failed` look.
 test('a failed turn or cleared look is said by one failed look, and a failed failed look by nothing', async () => {
   const fails = {

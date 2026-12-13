@@ -10,13 +10,13 @@
  *
  * It reads no environment, fetches nothing and puts no deck text in an argv (A4): the argv is fixed, the look's
  * path is the module's own, and the one id passed on is shape-checked first. The submitted text is the fixed
- * literal plus the lander line, checked here too. The host lets a mod import nothing of Node's, so the path is
+ * literal alone, checked here too (standing-lander spec 5: the deck starts the lander). The host lets a mod import nothing of Node's, so the path is
  * worked out from `import.meta.url` by hand. The host's validator follows `$` only into functions declared at the
  * top of this file, so the session's state is passed beside it.
  */
 
 const ITEM_ID = /^itm_[0-9a-f]{1,40}$/;
-const PROMPT = /^Pick up the hand-off on the deck\.( Spawn pilot-lander itm_[0-9a-f]{1,40}\.)?$/;
+const PROMPT = /^Pick up the hand-off on the deck\.$/;
 
 /** `<root>/deck/run-look.mjs` from this file's `file:` URL, `<root>/hooks/handoff-mod.mjs`; null off a file. */
 function lookPath(url) {
