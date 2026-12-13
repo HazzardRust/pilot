@@ -47,7 +47,7 @@ import { deleteMerged } from './branches.mjs';
 import { keptLine, removeTree, worktrees } from './worktree-remove.mjs';
 import { checkLine, checksAt } from './checks.mjs';
 import { holdCrew } from './crew-hold.mjs';
-import { fixClaim, proveAtTip, proveOnMerge } from './fix-proof.mjs';
+import { fixClaim, proveAtTip, proveOnMerge, suiteStatus } from './fix-proof.mjs';
 import { takeSlot } from './gate-slots.mjs';
 import { gitView, holdsIn, tipOf } from './git-view.mjs';
 import { mergeIntoPilot } from './sync.mjs';
@@ -515,10 +515,11 @@ export function integrate(branch, options = {}) {
   // leave the line as it was. A host that cannot be built reads as none.
   let claim = null;
   let proved;
+  let sliceSha = recorded?.tip; // the sha a Fix proof reads is the sha merged
   if (slice && runs !== null) {
-    let said;
+    let said, read;
     try {
-      said = checksAt({ host: host === undefined ? hostFor(cwd, { git: view }) : host, sha: start });
+      said = checksAt({ host: (read = host === undefined ? hostFor(cwd, { git: view }) : host), sha: start });
     } catch {
       said = { state: 'none' };
     }
@@ -526,11 +527,13 @@ export function integrate(branch, options = {}) {
       const refuse = (why) => ({ ok: false, line: `${not}: ${why}; nothing merged or pushed`, failing: [] });
       try {
         claim = fixClaim(trailers);
+        if (claim) sliceSha ??= view(['rev-parse', `${shortRef(runRef(runs, slice))}^{commit}`]);
       } catch (err) {
         return refuse(firstLine(err));
       }
       if (!claim) return refuse(`${checkLine(said)}; land its fix with --trailer "Fixes: <check>: <test file>" (a test red here, green on the merge)`);
-      const atTip = proveAtTip({ cwd, git: view, claim, said, install });
+      const runSuite = (dir) => suiteStatus(dir, testCommand(dir)?.command); // full, never selected (L5)
+      const atTip = proveAtTip({ cwd, git: view, claim, said, install, host: read, sliceSha, runSuite, trailers });
       if (!atTip.ok) return refuse(atTip.line);
       proved = atTip.line;
     }
@@ -554,7 +557,7 @@ export function integrate(branch, options = {}) {
 
   if (slice) {
     try {
-      view(['merge', '--no-ff', '--no-commit', recorded?.tip ?? shortRef(runRef(runs, slice))]);
+      view(['merge', '--no-ff', '--no-commit', sliceSha ?? shortRef(runRef(runs, slice))]);
     } catch (err) {
       // A conflict leaves a merge to undo; a branch that does not exist leaves none.
       return fail(`${not}: the merge stopped (${firstLine(err)})`);
@@ -571,19 +574,21 @@ export function integrate(branch, options = {}) {
     return fail(`${not}: npm ci failed (${err.message}); not pushed`);
   }
   // The Fix proof's merge run, before the gate: the claimed test, unchanged, green on the merge (L5).
-  if (claim) {
+  if (claim?.file) {
     const onMerge = proveOnMerge({ cwd, git: view, claim, start, trailers });
     if (!onMerge.ok) return fail(`${not}: ${onMerge.line}; not pushed`);
     proved += `,${onMerge.line.slice(claim.file.length)}`; // both runs, as the line names them
   }
   const merged = slice ?? taken;
+  // A Suite proof's merge run is this gate, full and never reused (L5): a selection can skip the red it fixes.
+  const suite = claim?.proof === 'suite';
   let run;
   let reused;
   try {
-    const proven = provenRun(cwd, test, start, home);
+    const proven = suite ? { row: null } : provenRun(cwd, test, start, home);
     reused = proven.row;
     if (!reused) {
-      run = runChosen(cwd, test, start, merged, home, proven.tree);
+      run = runChosen(cwd, test, suite ? undefined : start, merged, home, proven.tree);
       view.forget(); // the test command is git's to touch too, outside the view (L3)
     }
   } catch (err) {
@@ -593,6 +598,7 @@ export function integrate(branch, options = {}) {
   if (run && run.status !== 0) {
     return fail(`${not}: ${redLine(merged, run)}; not pushed`, run.failing);
   }
+  if (suite) proved += ', green on merge';
   const counts = reused ? `tests reused: ${reused.where} ${String(reused.sha ?? reused.tree).slice(0, 7)}` : summaryOf(run);
 
   try {
