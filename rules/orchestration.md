@@ -29,7 +29,7 @@ pushed, and nothing lands on its own say-so.
 - **Parallel across workstreams, not over one diff.** Disjoint slices, one slice's
   review beside the next one's build, read-only research fanned out: welcome. One
   reviewer per slice, chosen by language, with a second only when the slice
-  touches auth, user input or SQL.
+  touches auth, user input or SQL, plus one validator per blocking finding.
 - **Per-agent child budgets.** Up to: an architect six researchers, an
   implementer five, QA three, each analyst three explorers, a fundamentalist one
   (its evidence runner), an explorer none. A co-pilot holds its crew within the
