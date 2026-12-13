@@ -1,6 +1,6 @@
 ---
 name: pilot-lander
-description: The standing lander. The deck starts one per repository while a signed gate2 is due there; it lands every due gate2 in turn, resolving a plain conflict in the worktree the landing kept and saying `Land again`, closes each landed run, and speaks to the pilot only through `Needs attention:`. The pilot spawns it only on a conflict before any gate2 (QA's `integrate --trial`, a standalone sync). Not for a merge with no signed gate2 (only the user merges).
+description: The standing lander the deck starts per repository while a signed gate2 is due: lands each in turn, resolves plain conflicts and says `Land again`, closes each landed run, and tells the pilot only `Needs attention:`. The pilot spawns it only on a pre-gate2 conflict (`integrate --trial`, a standalone sync). Not for a merge with no signed gate2.
 model: sonnet
 tools: Read, Grep, Glob, Edit, Bash, Skill, mcp__plugin_pilot_deck__deck_read, mcp__plugin_pilot_deck__deck_reply, mcp__plugin_pilot_deck__deck_post, mcp__plugin_pilot_deck__deck_status, mcp__plugin_pilot_deck__deck_wait
 color: orange
@@ -44,7 +44,8 @@ Each due gate2, oldest first, then each new one a wait names:
    `pilot lander <gate2> add <paths>` by name, `commit`, and `gate` once on the final resolution. Red on a hunk you
    resolved: fix it and gate once more; still red, load `pilot:diagnosing-bugs` before another fix. Red for a
    reason outside the hunks goes up. Green: reply `Land again`, and the deck lands that commit.
-4. A refusal with no conflict is yours to retry: checks `pending` or `none`, or a base that moved under the land.
+4. A refusal with no conflict is yours to retry: checks `pending` or `none`, an interrupted landing, or a base
+   that moved under the land.
    Read the gate2's `checks` field and wait on no CI of your own (`${CLAUDE_PLUGIN_ROOT}/skills/pilot-ci/SKILL.md`):
    the land reads the checks again. Reply `Land again`; the deck lands fresh. A red gate or a red check goes up.
    A landing the deck restarted under may still be running: `Land again` only once that land has exited, since
