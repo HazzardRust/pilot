@@ -151,20 +151,21 @@
     },
     {
       "slice": "S15",
-      "state": "pushed b45b2cb",
+      "state": "integrated (added) 4dfe1764; review rows re-stamped on c76105b4",
       "after": [
-        "S14"
+        "S13"
       ],
       "branch": "slice/code-review-overhaul-s15",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-code-review-overhaul-s15"
     },
     {
       "slice": "S16",
-      "state": "planned (added)",
+      "state": "pushed 14ecc1f, integrating with pilot branch 381c8a5b merged in",
       "after": [
         "S15"
       ],
-      "branch": "slice/code-review-overhaul-s16"
+      "branch": "slice/code-review-overhaul-s16",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-code-review-overhaul-s16"
     }
   ],
   "findings": [
@@ -187,33 +188,9 @@
       "fixed": "24f16cba"
     }
   ],
-  "next": "integrate S15 (b45b2cb), then spawn S16 from the new tip",
-  "updatedAt": "2026-12-14T02:54:45.029Z",
+  "next": "Co-pilot live: pilot integrate running on S16 (14ecc1f1) with origin/hazzardrust-pilot 381c8a5b merged in. Then CI on every leg, fundamentalist + QA together, fresh gate2. Spec 4 result for Gate 2: after-run names 1 of 2 known defects (TS reviewer LOW at server-tools.mjs:424; bug finder none), tokens 518,959 -> 1,751,112; QA judges. Frozen worktree pilot-cro-s16-frozen3 kept for QA.",
+  "updatedAt": "2026-12-14T03:32:57.536Z",
   "friction": [
-    {
-      "agent": "pilot-implementer",
-      "what": "pilot worktrees remove refuses a throwaway worktree with an unpushed commit, which a red-then-green proof always has; removed with git worktree remove --force",
-      "evidence": "S8 B1",
-      "size": 1
-    },
-    {
-      "agent": "pilot-implementer",
-      "what": "a before/after run of a reviewer agent cannot use the installed plugin agent (0.9.19 predates the contract); contract and paragraph had to be pasted into the prompt",
-      "evidence": "S8 B1",
-      "size": 1
-    },
-    {
-      "agent": "pilot-implementer",
-      "what": "pilot worktrees remove has no force flag; a detached proof worktree with a demo commit needs git worktree remove --force",
-      "evidence": "S9 B1",
-      "size": 1
-    },
-    {
-      "agent": "pilot-implementer",
-      "what": "toolbox.test.mjs hard-codes its exempt ledgers, so every new upstream fragment turns the gate red; one gate run",
-      "evidence": "scripts/test/toolbox.test.mjs:183",
-      "size": 1
-    },
     {
       "agent": "pilot-implementer",
       "what": "vocabulary guard's retired word matches inside ordinary compounds like 'sub-tasks'; one gate run",
@@ -424,6 +401,30 @@
       "what": "slice-local verification missed integrate-base.test.mjs (cuts step 7 at the first #) and qa-preview.test.mjs (QA own-share pin 1.75 tokens from cap); full suite run 3 times at ~12 min",
       "evidence": "S15 report: step 7 '## Verify' turned integrate-base red; QA pin raised 5652.75 -> 5750.25",
       "size": 25
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "S15 integrated with no trailers: deck_status refused on friction size type, integrate read the record first; security-verdict check skipped since the added slice's file arrives with the merge",
+      "evidence": "4dfe1764 message has no trailers; review-stats 0 rows; re-stamped at c76105b4",
+      "size": 10
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "pilot integrate reads the record at its start and its security-verdict check passes unread when an added slice brings its own slice file, so a refused deck_status (friction size as text) let S15 merge with no trailers",
+      "evidence": "4dfe1764 body is the subject only; re-stamped on empty commit c76105b4",
+      "size": 2
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "the deck read a co-pilot whose turn ended while its implementer was still live as released; the Stop hook asked the pilot for a successor, costing a re-grant and a resync",
+      "evidence": "Stop hook: 'yellow lane empty; itm_ee39d944b58c is released'; co-pilot sent no hand-back",
+      "size": 1
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "context compacted right after reading S16.md; restarted from zero. Calls log collects on the half-hour: ~20 min wait for after-run tokens",
+      "evidence": "S16 report friction rows",
+      "size": 30
     }
   ],
   "trailers": {
@@ -600,6 +601,17 @@
         "Evidence: B4 run: npm test 6419 pass, 0 fail, 33 skipped at b45b2cb; measure-prompt total implementer 7571->7535, co-pilot 5285->5313, qa 7056->7156, bug-finder 3499->3507",
         "Evidence: S15's Review: rows (typescript-reviewer a759972ddd5d32c0c 0/0/2/4/0 0 0 2 4; security-reviewer a5f628982df098377 0/0/1/1/0 0 0 2 0) are in its report only: the installed deck (0.9.19) refuses the Review key"
       ]
+    },
+    "S16": {
+      "at": "14ecc1f1",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE",
+        "Evidence: B1 read: feature-diff.md 7f625e98 before before-3.md 8c688c2a and after-3.md 14ecc1f1",
+        "Evidence: B2 run: installed 0.9.19 typescript-reviewer a21e3f5f564b5c2e9 on resume-handed-needs 176be973...81be5108, 4 LOW, APPROVE, 518959 tokens",
+        "Evidence: B3 run: plugin-dir typescript-reviewer a49737fb8c2d84e46 2 MEDIUM 8 LOW WARN 873714 tokens; bug-finder a9a4699533232f96e 1 LOW APPROVE 877398 tokens; Refuted: 0 of 0; contract grep 2/2",
+        "Evidence: gate: slice 592 pass, 0 fail at 14ecc1f1",
+        "Evidence: S16's Review: row (typescript-reviewer a96f12d0edaf26c88 0/0/0/3/0 0 0 0 3) is in its report only: the installed deck (0.9.19) refuses the Review key"
+      ]
     }
   },
   "principles": {
@@ -760,6 +772,12 @@
       "slice": "S15",
       "start": "2026-12-14T02:10:00.000Z",
       "end": "2026-12-14T02:51:00.000Z"
+    },
+    {
+      "agent": "pilot-implementer",
+      "slice": "S16",
+      "start": "2026-12-14T03:20:00.000Z",
+      "end": "2026-12-14T04:40:00.000Z"
     }
   ],
   "tests": [
@@ -1131,6 +1149,24 @@
       "exit": 0,
       "minutes": 13.59,
       "at": "2026-12-13T17:23:54.237Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/code-review-overhaul",
+      "sha": "3a3deeef6080673b0c5b58fec9a95499041f340a",
+      "scope": "selected 208 of 809 test files since 3a3deee",
+      "exit": 0,
+      "minutes": 5.17,
+      "at": "2026-12-14T02:56:52.445Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/code-review-overhaul-s16",
+      "sha": "14ecc1f18e6afe447639c51d71960d40dff586a0",
+      "scope": "selected 44 of 809 test files since c76105b",
+      "exit": 0,
+      "minutes": 1.06,
+      "at": "2026-12-14T03:31:43.563Z"
     }
   ]
 }
