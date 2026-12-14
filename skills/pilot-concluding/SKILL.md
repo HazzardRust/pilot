@@ -69,8 +69,7 @@ the pilot's to judge with step 7's findings: a kept one goes back in
 `findings:`, or as a hand-back once QA is the writer. Once its fixes are
 pushed it re-probes what they touched and, unless the plan has
 `surface: false`, posts the **procedure** (kind `walkthrough`),
-a look for taste at what QA left running, GUI first, then plot, CLI, binary,
-notebook: its body an overview of the stages, then at once a reply with the first
+a look for taste at what QA left running, by the walkthrough rule: its body an overview of the stages, then at once a reply with the first
 at most three steps, and the next batch on each `done`; else its checks table rides in the gate2. From then on it reads the user's replies
 on that thread itself, tells the pilot what came back, and is `feat/<slug>`'s
 only writer for the fixes they turn up. From `need` it carries concluding to the press.
@@ -94,7 +93,7 @@ as a thread of kind `gate2` with `ticket`, `pr`, `sha` and `walkthrough`
 (the signed one's id, if any), posted by QA once the procedure is clean or on its evidence if it posted none. You post one only if QA posts no gate2: the short path, or a hand-back naming no gate2, walkthrough or question,
 running `pilot integrate --trial` in the feat worktree, its `sha` the one it prints;
 a short-path one has a `Verdict:` line per slice, a `Gate:` line, and on `surface: true` the walkthrough you post
-from the implementer's live check.
+from the implementer's live check, by `${CLAUDE_PLUGIN_ROOT}/skills/pilot-walkthrough/SKILL.md`, `slice` set.
 Sign off on its walkthrough is not the feature's Gate 2; QA closes that thread and
 edits its QA comment. On QA's `signed <id>`, or your own gate2's press, the deck lands it and
 the press frees the lane: its line wakes you with what the deck took in place, and you run no `pilot landing`.

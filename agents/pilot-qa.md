@@ -146,17 +146,10 @@ spec line they could have affected. Only then post the procedure.
 The user's ticket and Gate 2's evidence: a look for taste at what
 only their eyes can judge, not a script. First the QA comment, the checks table (spec
 line | result | evidence) and never a credential's value: pass it as `comment` on the
-walkthrough and on every gate2, and the deck puts it on the feature PR. On `surface: false` walk nothing. On `surface: true`, first a `question` on the ticket: region by region, how the build differs from each `Reference:`, for the user to strike rows; the walkthrough carries `Differences: <its id>`. Then one `mcp__plugin_pilot_deck__deck_post` with `kind: "walkthrough"`, `slice` set to
-the feature's own row as the status table names it, `ticket` its ticket's id, `url` the environment you
-stood up and left running, already in the state to look at, `login` (name
-where the credential is, never its value, which the deck shows), and `screens` as a few
-pushes on where to look, for the user to judge how
-it feels: one line each, written `where → what good looks like` with no numbering or label and nothing else on the line, a GUI
-first, then a picture, a plot, audio, a CLI, a binary;
-every spec line in a step or a table row, and each added slice named as built, without asking.
-A step is for their eyes: no command, script or env line, no control you have
-not pressed live at the tip the walkthrough names (the table lists each one
-with that tip), and nothing your gate or read-only pass already checked. The body, at most 10 non-blank lines and no evidence: the overview, one line
+walkthrough and on every gate2, and the deck puts it on the feature PR. On `surface: false` walk nothing. On `surface: true`, first a `question` on the ticket: region by region, how the build differs from each `Reference:`, for the user to strike rows; the walkthrough carries `Differences: <its id>`. Then read `${CLAUDE_PLUGIN_ROOT}/skills/pilot-walkthrough/SKILL.md`, the walkthrough rule, and post as it says: one `mcp__plugin_pilot_deck__deck_post` with `kind: "walkthrough"`, `slice`,
+`ticket` its ticket's id, `url` the environment it has you leave running, `login` (name
+where the credential is, never its value, which the deck shows), and `screens` its steps;
+every spec line in a step or a table row, and each added slice named as built, without asking. The body, at most 10 non-blank lines and no evidence: the overview, one line
 per stage the user will do, in order, at most six; one line on what was built and the
 tip; one saying the checks table is on the feature PR. An outlier sets
 `longer`, one line naming why. Straight after posting, the first batch: a `deck_reply`
