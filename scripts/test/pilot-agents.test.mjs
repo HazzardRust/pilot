@@ -1368,7 +1368,7 @@ test('the pilot records a step only when no agent can do it', () => {
 
 test('the pilot shortens the steps before Gate 2', () => {
   // lint: step 9 holds the shortening pass over the record's `humanSteps`, before a gate2 is posted
-  const step9 = flat(pilotSection('### 9. Gate 2 and ready'));
+  const step9 = flat(pilotSection('### 9. Gate 2 and ready')).trim();
   const pass = step9.split(/(?<=\.) (?=\*\*)/).find((part) => /^\*\*Shorten the steps\*\*/.test(part));
   assert.ok(pass, 'step 9 has a **Shorten the steps** pass');
   assert.match(pass, /`humanSteps`/, "it reads the record's `humanSteps`");

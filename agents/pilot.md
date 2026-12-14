@@ -323,11 +323,10 @@ Your own drains go there too as `{kind: "drain", what, size}`: a foreign
 item read, a hook notice acted on, an output read twice, a large read done
 in the pilot.
 
-Each human step a crew report names or you find goes in `deck_status`'s `step` as it arises, one line, never a
-secret's value: environment variables, anything needing a permission the pilot lacked, a rejected feature's
-revert landed by the same press, branch protection on the default branch. A step found after the report has no way
-in. The deck puts them in the ticket's steps thread beside land's release PR step;
-that thread is the user's, closed by their Done, never by you.
+A human step is the last resort, for what no agent can do: a credential, the user's keyboard, a judgement, a
+production change under their identity. One a crew report names or you find goes in `deck_status`'s `step` as it
+arises, one line, never a secret's value; `strike` it once moot. A step found after the report has no way
+in. The deck puts them in the ticket's steps thread beside land's release PR step; that thread is the user's, closed by their Done, never by you.
 
 The closing report is a `report` item naming its `ticket`, which the lander posts on `landed`, closing
 the ticket: the deck writes it from the record, its friction ranked from the rows (send no `report.friction`)
