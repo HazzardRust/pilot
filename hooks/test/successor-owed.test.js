@@ -49,6 +49,22 @@ test('a closed or another repo\'s item is not owed', async function () {
   for (const [what, items] of cases) assert.deepStrictEqual(successorOwedOf(items, REPO, null), [], what);
 });
 
+// paused-no-successor spec 4, 5 (L1, L2): a ticket a blocking question holds is owed nothing until the user answers.
+test('no owed row or crew wait while blocked', async function () {
+  const { successorOwedOf, crewWaitOf, CREW_WAIT_MS } = await deckRule('crew-handoff.mjs');
+  const postedAt = '2026-12-13T10:00:00.000Z';
+  const question = { id: 'itm_qqqqqqqqqqqq', kind: 'question', title: 'Which way?', repo: REPO, ticket: 'itm_aaaaaaaaaaaa', blocking: true, replies: [] };
+  const items = [aTicket('itm_aaaaaaaaaaaa', 'yellow'), aCrewHandoff('itm_bbbbbbbbbbbb', 'itm_aaaaaaaaaaaa', { postedAt: postedAt }), question];
+  const due = Date.parse(postedAt) + CREW_WAIT_MS;
+  const released = { ticket: 'itm_aaaaaaaaaaaa', live: false };
+
+  assert.deepStrictEqual(successorOwedOf(items, REPO, released), [], 'blocked: no owed row');
+  assert.deepStrictEqual(crewWaitOf(items, REPO, released, due), [], 'blocked: no crew wait');
+  question.replies.push({ from: 'user', text: 'The first way' });
+  assert.deepStrictEqual(successorOwedOf(items, REPO, released).map((item) => item.id), ['itm_bbbbbbbbbbbb'], 'answered: owed again');
+  assert.deepStrictEqual(crewWaitOf(items, REPO, released, due).map((wait) => wait.item.id), ['itm_bbbbbbbbbbbb'], 'answered: the crew wait is due');
+});
+
 test('a session started on 11-19\'s state would have been told', async function () {
   const { owedThreadsOf } = await deckRule('owed.mjs');
   // §3.1 at 08:08:57: itm_64084fb89990 released at 08:08:31 with no successor, its crew-handoff still open (no S5 close),
