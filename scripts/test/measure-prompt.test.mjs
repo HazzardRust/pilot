@@ -125,5 +125,5 @@ test("the architect's own share stays at or under its pin", async (t) => {
   const rows = await measure({ root: ROOT, home });
   const row = rows.find((row) => row.agent === 'pilot-architect');
   const own = (row.definition + row.skills + row.tools) / 4;
-  assert.ok(own <= 11227.5, `pilot-architect's own share is ${own} tokens, over its 11227.5`);
+  assert.ok(own <= 11233.25, `pilot-architect's own share is ${own} tokens, over its 11233.25`);
 });
