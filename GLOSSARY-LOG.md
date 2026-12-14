@@ -78,3 +78,4 @@ Each change to `GLOSSARY.md`, one row per term added, changed or removed, with t
 | 2026-12-13 | gate-tooling | added | CI proof |
 | 2026-12-13 | gate-tooling | added | Review stand-in |
 | 2026-12-14 | standing-lander | added | Standing lander |
+| 2026-12-14 | grilling-levels | added | Grilling level |

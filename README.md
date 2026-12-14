@@ -203,8 +203,8 @@ flowchart TD
   opportunist -->|"posts one table: the fix and what it opens, ranked by value over cost"| opportunities
   opportunities -->|"your yes, which it posts as tickets"| opportunist
   pilot -->|"the problem in your words, and a first list of what the feature must do"| depth
-  depth -->|"every decision reaches you"| grilling
-  depth -->|"only the forks that change what gets built"| grilling
+  depth -->|"at technical + functionality, the low-level detail too"| grilling
+  depth -->|"at functionality, what it does and how it should feel, look and operate"| grilling
   depth -->|"the problem to solve; at no grilling, the pilot's recommended answers stand"| architect
   grilling -->|"the pilot posts each decision to you"| question
   question -->|"your answer, locked"| architect

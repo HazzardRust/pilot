@@ -27,13 +27,28 @@ disguise are moved to step 3. Every slice traces to the spec and step 8
 walks it, so a behaviour missing here goes unbuilt.
 
 **The run's first deck item asks how deep the user wants to be grilled**:
-a `question` with three options: *every*, where every locked decision
-reaches them as an item of its own; *forks*, only the ones whose paths
-produce materially different deliverables; *No grilling*, where once the spec
+a `question` with three options, the run's grilling level: *Functionality*,
+where they are asked what the feature does and every higher-level decision,
+API design, caching, basic data structures, resource allocation, and where and
+how security is enforced, for their taste and vision of how it should feel,
+look and operate, while each low-level decision stands *assumed* and is listed
+at Gate 1; *Technical + functionality*, all of that plus the low-level detail,
+each decision an item of its own; *No grilling*, where once the spec
 is agreed no design question is posted and step 3 is skipped, its standing
 question too, the architect's stashes stand *assumed* and the `gate1` is next.
-Recommend *every* when the draft spec touches schema or migrations, auth,
-money, a public API or irreversible data; *forks* otherwise.
+A decision is higher-level when its answer fixes something outside one module
+(what a user sees or does, a contract others build on, a cost or resource,
+where trust is enforced, existing data) and low-level when it sits behind one
+module's interface and could be swapped later with nothing outside noticing;
+one you are unsure of is asked as higher-level.
+At Functionality each question is put in the user's terms: each option says
+what they would see, feel or do differently, not the implementation word.
+Recommend Technical + functionality when the draft spec's bar is itself a
+low-level property (a latency or memory bound, a wire format, concurrency,
+migrating existing data); Functionality otherwise.
+A run whose level was recorded as *forks* or *every* finishes on it with no
+re-ask: *every* reads as Technical + functionality, and *forks* posts only the
+A‹n› whose paths fork, with no walk.
 Record the answer in the artefact's locked decisions, where Gate 1 reads it.
 It is a standing question of every run, like step 3's "what environment does
 QA run against", posted, waited on and closed the same way.
@@ -70,7 +85,7 @@ behaviour, what is evidence, what is a decision.
 ### 2. Research and the architecture artefact, AFK
 
 Spawn one `pilot-architect` agent. Its brief carries: the restated problem
-and the draft spec, the repository and the line `pilot base` prints, the worktree and
+and the draft spec, the grilling level, the repository and the line `pilot base` prints, the worktree and
 branch it creates (`design/<slug>`, in its own worktree), the
 path the artefact is written to inside it
 (`docs/design/<slug>/architecture.md` when the repo has a `docs/` tree,
@@ -108,8 +123,11 @@ depth, *No grilling* included, judge one line for each §6 A‹n›,
 cannot see: the queue, other runs' overlaps, the user's recorded preferences.
 An overturn that moves a slice resumes the architect to re-cut; any other the
 architect writes on `design/<slug>` from the verdict message. The overturned A‹n› stays with its
-verdict, and its replacement enters §5 as an L‹n›. At *forks* and *every*,
-only the standing A‹n› whose paths fork are posted.
+verdict, and its replacement enters §5 as an L‹n›. At Functionality only the
+standing A‹n› tagged `Level: functionality` are posted, a tag your verdict may
+overturn, and each `Level: technical` one stands *assumed*, listed in the
+`gate1` body beside its verdict; at Technical + functionality every standing
+A‹n› is posted.
 
 The spec is the first frontier. Until the user and the pilot agree on the
 numbered behaviours and their evidence, no architecture question is asked; the
@@ -165,11 +183,11 @@ decisions locked here go to `docs/adr/` unasked; the architect wrote each
 glossary term as it settled, and the press signs them.
 Find an ADR through `docs/adr/README.md` first.
 
-At the *every* depth Gate 1 is a walk before the `gate1`: one `question` item
+At Technical + functionality Gate 1 is a walk before the `gate1`: one `question` item
 per locked decision, in the order they were locked, each carrying the decision
 in a sentence, its default, what that default trades away and the path
 rejected, with "Teach me" for the rest. The `gate1` on the whole artefact comes
-last, not instead of the walk. At *forks* there is no walk and the `gate1` is the only item.
+last, not instead of the walk. At Functionality there is no walk and the `gate1` is the only item.
 
 **The handover is two calls.** Once every blocking question of the ticket is
 closed, record your verdicts with `deck_ticket verdicts`, then send the
