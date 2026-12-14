@@ -51,27 +51,31 @@ export function stepCommandWord(step) {
  * it names its `slice`, or QA wrote it. A wizard stage carries neither, and rightly keeps its commands.
  */
 export function isReviewWalkthrough({ kind, slice, author }) {
-  return kind === KIND_WALKTHROUGH && (Boolean(slice) || authorKind(author) === 'qa');
+  return kind === KIND_WALKTHROUGH && ((typeof slice === 'string' && slice.trim() !== '') || authorKind(author) === 'qa');
 }
 
 export const MAX_WALKTHROUGH_BODY_LINES = 10; // non-blank lines
 
-/** An http(s) url's `host:port` (the port only when not the default), or null for any other or unparsable url. */
+const DEFAULT_PORTS = { 'http:': '80', 'https:': '443' };
+
+/** An http(s) url's `host:port` (the port only when not the default) and its default port, or null for any other or unparsable url. */
 function addressOf(url) {
   if (typeof url !== 'string' || !URL.canParse(url)) return null;
-  const { protocol, host } = new URL(url);
-  return protocol === 'http:' || protocol === 'https:' ? host : null;
+  const { protocol, host, port } = new URL(url);
+  return Object.hasOwn(DEFAULT_PORTS, protocol) ? { host, defaultPort: port === '' ? DEFAULT_PORTS[protocol] : null } : null;
 }
 
 /**
  * The address gap (fewest-user-steps A4): the body names the url's `host:port`, as a whole word in any case,
- * so a clause can say what it is. The deck checks it is named, not that the clause explains it.
+ * so a clause can say what it is; a default port may be written or left out. The deck checks it is named,
+ * not that the clause explains it.
  */
 function addressGap(body, url) {
   const address = addressOf(url);
   if (address === null) return [];
-  const named = new RegExp(`(?<![\\w.-])${address.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\w-]|:\\d)`, 'i');
-  return named.test(body) ? [] : [`the body names ${address}, saying what it is`];
+  const written = address.defaultPort === null ? '' : `(?::${address.defaultPort})?`;
+  const named = new RegExp(`(?<![\\w.-])${address.host.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}${written}(?![\\w-]|:\\d)`, 'i');
+  return named.test(body) ? [] : [`the body names ${address.host}, saying what it is`];
 }
 
 /** The gaps in a review walkthrough, each worded as the refusal says it; [] when shaped. */

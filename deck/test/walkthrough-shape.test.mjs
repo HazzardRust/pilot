@@ -242,6 +242,11 @@ test("#267's walkthrough is refused", (t) => {
     (error) => error instanceof DeckRefusal && error.message === ADDRESS_GAP,
     'an unexplained address alone is refused',
   );
+  assert.throws(
+    () => postItem(review267({ screens: ACCOUNT_LOOK, body: lines(11).join('\n') })),
+    (error) => error instanceof DeckRefusal && error.message === `${ADDRESS_GAP}; ${BODY_GAP}`,
+    'with no step gap, the address and body gaps are refused together',
+  );
   assert.deepEqual(listItems(), []);
 });
 
@@ -252,6 +257,7 @@ test('a wizard stage is not checked', (t) => {
   assert.equal(isReviewWalkthrough({ ...wizard, slice }), true);
   assert.equal(isReviewWalkthrough({ ...wizard, author: 'pilot:pilot-qa' }), true, "QA's authorship alone is a review");
   assert.equal(isReviewWalkthrough({ ...wizard, slice: '' }), false, 'a blank slice is none');
+  assert.equal(isReviewWalkthrough({ ...wizard, slice: '  ' }), false, 'a whitespace slice is none');
   assert.equal(isReviewWalkthrough({ ...wizard, kind: 'report', slice }), false, 'only a walkthrough');
   assert.equal(postItem({ ...wizard, dir: '/srv/account' }).screens[0], SIGNIN_STEP);
 });
@@ -262,6 +268,10 @@ test('an explained address passes', () => {
   assert.deepEqual(walkthroughShapeGaps(ACCOUNT_LOOK, 'LOCALHOST:3242 is a test copy', undefined, ACCOUNT_URL), [], 'a host is named in any case');
   assert.deepEqual(walkthroughShapeGaps(ACCOUNT_LOOK, 'localhost:32420 is another app', undefined, ACCOUNT_URL), [ADDRESS_GAP], 'a longer port is not the address');
   assert.deepEqual(walkthroughShapeGaps(ACCOUNT_LOOK, 'Built.', undefined, 'https://kettle.test/x'), ['the body names kettle.test, saying what it is']);
+  assert.deepEqual(walkthroughShapeGaps(ACCOUNT_LOOK, 'kettle.test is the staging app', undefined, 'http://kettle.test/x'), [], 'a portless address');
+  assert.deepEqual(walkthroughShapeGaps(ACCOUNT_LOOK, 'localhost:80 is the app', undefined, 'http://localhost:80/'), [], 'the default port, written, names it');
+  assert.deepEqual(walkthroughShapeGaps(ACCOUNT_LOOK, 'kettle.test:443 is the app', undefined, 'https://kettle.test/'), [], 'https names :443');
+  assert.deepEqual(walkthroughShapeGaps(ACCOUNT_LOOK, 'kettle.test:8080 is another app', undefined, 'http://kettle.test/'), ['the body names kettle.test, saying what it is'], 'another port is not the address');
   assert.deepEqual(walkthroughShapeGaps(ACCOUNT_LOOK, 'Built.', undefined, 'file:///C:/x.html'), [], 'only an http(s) address');
   assert.deepEqual(walkthroughShapeGaps(ACCOUNT_LOOK, 'Built.', undefined, 'not a url'), [], 'an unparsable url names no address');
 });
