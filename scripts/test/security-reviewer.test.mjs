@@ -26,7 +26,7 @@ test('npm audit needs an npm lockfile and is skipped on a repository .npmrc', ()
   const section = /## Analysis Commands\n([\s\S]*?)\n## /.exec(AGENT);
   assert.ok(section, 'agents/security-reviewer.md has an Analysis Commands section');
   assert.match(section[1], /has `package-lock\.json` or `npm-shrinkwrap\.json`/, 'an npm lockfile is required');
-  assert.match(section[1], /has an `\.npmrc`, run nothing/, 'a repository .npmrc skips the audit');
+  assert.match(section[1], /has an\s+`\.npmrc` anywhere at head, one the diff adds included, run nothing/, 'a repository .npmrc skips the audit');
 });
 
 // Spec 6 (S3): agent configuration gets its own checklist, one report row per item.
