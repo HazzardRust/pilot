@@ -4,7 +4,15 @@
   "ticket": "itm_9fc73d62a676",
   "branch": "feat/standing-lander",
   "base": "hazzardrust-pilot",
-  "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-standing-lander",
+  "worktree": "C:/Users/jrylk/Projects/pilot-feat-standing-lander",
+  "qa": {
+    "branch": "qa/standing-lander",
+    "worktree": "C:\\Users\\jrylk\\Projects\\pilot-qa-standing-lander",
+    "url": "http://127.0.0.1:4411",
+    "dir": "C:\\Users\\jrylk\\AppData\\Local\\Temp\\pilot-scratch-l7Ad08",
+    "pid": 20484,
+    "command": "pilot deck --scratch --port 4411 --seed-store C:/Users/jrylk/AppData/Local/Temp/claude/s/413771137282/scratchpad/qa2/seed.bundle"
+  },
   "artefact": "docs/design/standing-lander/architecture.md",
   "slices": [
     {
@@ -86,87 +94,102 @@
     },
     {
       "slice": "S10",
-      "state": "pushed 17a0149",
+      "state": "integrated",
       "after": [
         "S9"
       ],
       "branch": "slice/standing-lander-s10",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-standing-lander-s10"
+    },
+    {
+      "slice": "standing-lander",
+      "state": "in QA: fixed at 63aabd6; trial clean on hazzardrust-pilot; checks green; nothing to walk (no surface); gate2 waits for need"
+    },
+    {
+      "slice": "feature",
+      "state": "in QA: gate2 itm_af90f4569b69 posted at 63aabd63, PR #260",
+      "branch": "feat/standing-lander",
+      "worktree": "C:/Users/jrylk/Projects/pilot-feat-standing-lander",
+      "pr": 260
     }
   ],
   "findings": [
     {
-      "source": "security",
+      "source": "fundamentalist",
       "decision": "kept",
-      "what": "S3-sec-1 MEDIUM — scripts/lander.mjs:73-77 GIT_CONFIG_GLOBAL/GIT_CONFIG_SYSTEM (and LOW GIT_EXEC_PATH, GIT_PAGER) pass to the child: config injection the strip removes elsewhere; comment on identity wrong",
-      "fixed": "5281776e3cbb7ce8d23b81b200dec34df6130e43"
+      "what": "F1 defect — lander crew-handoff's ticket: makes settleCrew close it unseen or successorOwedOf wake the pilot; drop ticket:, ensureLander resolves the hand-offs it briefs, test through callTool",
+      "fixed": "cb374cef"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "F2 simplify — delete pilot lander regen, npmCli, its usage, agent line and tests",
+      "fixed": "6efb9e39"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "F3 simplify — finishRecord through a runs.mjs finish helper shared with nextRecord",
+      "fixed": "c5050aab"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "F5 simplify — unexport the seven test-only/unused lander and explorer exports",
+      "fixed": "0c74ba60"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "F6 simplify — tautological argv asserts against landerArgs: assert the literal or drop",
+      "fixed": "0c74ba60"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "F7 simplify — GLOSSARY-LOG.md row for Standing lander",
+      "fixed": "3cd677ba"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "N1 simplify — delete the repeated specRefusal and PILOT_DECK_NO_RUN in headless-start",
+      "fixed": "0c74ba60"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "N2 simplify — delete explorer-summons' duplicate NO_START check",
+      "fixed": "0c74ba60"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "N5 simplify — S8 rows in architecture §8/§10; S10 Rewrite check and Misses lines",
+      "fixed": "3cd677ba"
+    },
+    {
+      "source": "reviewer",
+      "decision": "kept",
+      "what": "TS-H1 defect — idleAt stamped at exit, not idle end: a press or reply between is lost",
+      "fixed": "ae19e6bd"
+    },
+    {
+      "source": "reviewer",
+      "decision": "kept",
+      "what": "TS-M1 — ensureLander skips landerOwner on an idle record (reused pid)",
+      "fixed": "ae19e6bd"
+    },
+    {
+      "source": "reviewer",
+      "decision": "kept",
+      "what": "TS-L1..L3 — newsSince missing repliedAt; noteLanderWrite narrows deps; L12 clause for the backstop kill",
+      "fixed": "ae19e6bd"
     }
   ],
-  "next": "Integrate S10 at 17a0149 (last slice); then base check, all-legs CI (pilot checks --wait 45), fundamentalist + QA in one message.",
-  "updatedAt": "2026-12-14T00:31:56.953Z",
+  "next": "Gate2 itm_af90f4569b69 awaits Sign off; on press spawn pilot-lander, then stop QA scratch deck :4411 (pid 20484, leash 22232). Yellow free: co-pilot itm_ee39d944b58c (overhaul pivot, list on its thread), then itm_e8fb1619cb1a (short path, 2 slices), then itm_8f357ba59816 after overhaul lands. itm_4ef9baea51dd waits on user's S5 hand merge.",
+  "updatedAt": "2026-12-14T02:03:28.374Z",
   "friction": [
-    {
-      "agent": "pilot-architect",
-      "what": "landing flow and context-size-guard spread over 6+ deck files took two explorers to map; a Read-only code-explorer could not read an unlanded branch (no git show)",
-      "evidence": "architect report, standing-lander: ~190k + 20k tokens"
-    },
-    {
-      "agent": "pilot",
-      "what": "posting a walkthrough for a user hand-merge step moved an implementing ticket to concluding",
-      "evidence": "itm_456c3f65e8a0: 'itm_195003daf738 is now green (concluding); the yellow lane is free'"
-    },
-    {
-      "kind": "drain",
-      "what": "pilot wait exits each cost a Read plus a restart; about 40 cycles this session",
-      "size": 80
-    },
-    {
-      "agent": "pilot",
-      "what": "a Sign off reply on a gate1 does not move the ticket; the pilot's deck_resolve on the gate does, undocumented in pilot-planning",
-      "evidence": "itm_713868f152d5: co-pilot refused 'ticket is red' until deck_resolve"
-    },
-    {
-      "agent": "pilot-lander",
-      "what": "a semantic-merge fix committed on top of the merge made the deck discard the resolution and re-merge from scratch",
-      "evidence": "lander report, itm_534fad9508bc: second NOT landed with the same conflicts"
-    },
-    {
-      "kind": "drain",
-      "what": "pilot session held 5 tickets across three lanes plus two ticket proposals; reached the 260k mark twice-summarised",
-      "size": 260
-    },
-    {
-      "agent": "pilot-co-pilot",
-      "what": "accepted departure: S1 passes the 150-line limit (~340 gross, net +162, mostly code moved from deck/explorer-summons.mjs to deck/headless-start.mjs); main accepted it as written on condition the reviewers' verdicts name the move checked behaviour-unchanged",
-      "evidence": "implementer S1 size report; main's acceptance 2026-12-13",
-      "size": 340
-    },
-    {
-      "agent": "pilot-co-pilot",
-      "what": "accepted departure: S3 passes the 150-line limit (314 changed: scripts/lander.mjs 138, bin/pilot.mjs +10, scripts/evidence.mjs npmCli export as in-rails seam change, test 165); main accepted it as written, refusal tests kept, on condition a security Verdict names the smuggling refusals checked against the code",
-      "evidence": "implementer S3 size report; main's acceptance 2026-12-13",
-      "size": 314
-    },
-    {
-      "agent": "pilot-implementer",
-      "what": "deck/README.md module pin (scripts/test/deck-readme.test.mjs) is named nowhere in the brief or slice file; any new deck/*.mjs trips it (S2 lander.mjs, S4 store-landers.mjs will too)",
-      "evidence": "S1 first gate run on cb4c1fde: 1 red, every deck module is listed"
-    },
-    {
-      "agent": "pilot-implementer",
-      "what": "pilot worktrees remove keeps a detached worktree at an unpushed sha, so a red-proof worktree can only go after the push",
-      "evidence": "S1 report: kept unpushed"
-    },
-    {
-      "agent": "pilot-implementer",
-      "what": "the deck HTTP API needs deck.secret and no CLI reads one deck item, so an agent with no deck MCP parsed deck.json to read A3",
-      "evidence": "curl /api/items → the deck wants its secret; pilot --help lists no item read"
-    },
-    {
-      "agent": "pilot-implementer",
-      "what": "npm cannot start without a shell on Windows; the helper npmCli was private",
-      "evidence": "scripts/evidence.mjs:47"
-    },
     {
       "agent": "pilot-implementer",
       "what": "a context compaction lost the implementer's state; re-derived from git",
@@ -327,6 +350,69 @@
       "agent": "pilot-implementer",
       "what": "pilot test defers every slice selection as over 24000 characters of argv, so each integrate runs the full suite (~13 min)",
       "evidence": "S9/S10 gate lines; run.json tests rows 'deferred: selection is 4xxxx characters of argv'"
+    },
+    {
+      "agent": "pilot-fundamentalist",
+      "what": "the evidence runner took ~31 min (~20 in pilot evidence); mutation reached 10 of 108 mutants; its scratch dir deletion lost coverage detail; knip has no config",
+      "evidence": "fundamentalist report section 5"
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "scratch landers write settings files into the real ~/.claude/pilot; pilot deck --help opens the live deck window instead of help",
+      "evidence": "QA report housekeeping: lander-8543c85f.json"
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "the pilot can reply on a QA-owned gate2 only while its last message is a deck line (store-items.mjs mayWrite); a user's page answer first refuses the pilot's relay",
+      "evidence": "QA handoff after 24723166"
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "pilot deck --scratch leashes the daemon to its caller; on driver exit the lander's client.mjs respawns a daemon on the same dir",
+      "evidence": "QA handoff; scratchpad/qa/drive.log"
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "the successor QA ran one bare git stash/pop in its own worktree (its own uncommitted docs), restored clean",
+      "evidence": "QA fixed report at 63aabd63"
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "a QA child reviewer ran git apply -R and git checkout deck/lander.mjs in QA's worktree (tree verified intact)",
+      "evidence": "QA2 handoff at 63aabd63"
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "two QA agents hit the context advisory in one feature: the live scratch-deck probes are context-heavy; the scratch deck's leash breaks when its driver exits",
+      "evidence": "QA1 handoff at 24723166, QA2 handoff at 63aabd63"
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "/api/items needs deck.secret, so QA read the scratch threads from deck.json in the store dir",
+      "evidence": "QA3 report"
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "each integrate ran the full suite because the test selection's argv passed 24000 characters",
+      "evidence": "standing-lander hand-back",
+      "size": 3
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "three QA agents hit the context advisory on one ticket",
+      "evidence": "standing-lander hand-back",
+      "size": 3
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "a QA child reviewer ran git checkout in QA's worktree",
+      "evidence": "standing-lander hand-back",
+      "size": 1
+    },
+    {
+      "kind": "drain",
+      "what": "pilot answered five user questions on a gate2 thread from evidence files read in the pilot",
+      "size": 5
     }
   ],
   "trailers": {
@@ -461,7 +547,12 @@
       ]
     }
   },
+  "principles": {
+    "ran": true,
+    "at": "c1de72d7"
+  },
   "gate1At": "2026-12-13T05:34:35.219Z",
+  "gate2At": "2026-12-14T02:03:08.085Z",
   "agents": [
     {
       "agent": "pilot-implementer ab0740a70b186d2d1",
@@ -582,6 +673,26 @@
       "slice": "S10",
       "start": "2026-12-14T01:08:00.000Z",
       "end": "2026-12-14T01:40:00.000Z"
+    },
+    {
+      "agent": "pilot-fundamentalist",
+      "start": "2026-12-14T00:45:40.000Z",
+      "end": "2026-12-14T01:25:00.000Z"
+    },
+    {
+      "agent": "pilot-qa",
+      "start": "2026-12-14T00:45:43.000Z",
+      "end": "2026-12-14T02:20:00.000Z"
+    },
+    {
+      "agent": "pilot-qa",
+      "start": "2026-12-14T01:27:36.000Z",
+      "end": "2026-12-14T02:40:00.000Z"
+    },
+    {
+      "agent": "pilot-qa",
+      "start": "2026-12-14T02:00:01.000Z",
+      "end": "2026-12-14T02:55:00.000Z"
     }
   ],
   "tests": [
@@ -935,6 +1046,33 @@
       "exit": 0,
       "minutes": 0.74,
       "at": "2026-12-14T00:31:40.492Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/standing-lander",
+      "sha": "e1701242b8ac81331330a14bc31d604a66716acf",
+      "scope": "full suite: selection is 43487 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 12.82,
+      "at": "2026-12-14T00:44:53.788Z"
+    },
+    {
+      "where": "qa",
+      "branch": "qa/standing-lander",
+      "sha": "c1de72d7655f0bdfbaf37baf8bd04355781ca55b",
+      "scope": "full suite: selection is 58978 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 18.39,
+      "at": "2026-12-14T01:05:04.364Z"
+    },
+    {
+      "where": "qa",
+      "branch": "qa/standing-lander",
+      "sha": "63aabd63e5ae2d05754185273aa7eb9127cd0d51",
+      "scope": "full suite: selection is 58978 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 20.37,
+      "at": "2026-12-14T01:59:05.501Z"
     }
   ]
 }
