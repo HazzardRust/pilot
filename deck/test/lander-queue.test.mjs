@@ -1,7 +1,6 @@
 /**
- * lander S8 (spec 5; L5, L9, A1): a press makes a lander due on its gate2, derived from items and never stored.
- * The press line asks the pilot to spawn it, or, with an open hand-off in the directory, says it queues for the next
- * session, whose first prompt names it (`deck/test/run.test.mjs`). Every test takes its own store.
+ * lander S8 (spec 5; L5, L9, A1), standing-lander S2 (A5, L11): a press makes a lander due on its gate2, derived from
+ * items and never stored, with no claim; no press line asks the pilot for it. Every test takes its own store.
  */
 
 import './no-open.mjs';
@@ -48,29 +47,22 @@ test('a signed gate2 with no lander is due', (t) => {
 
   assert.equal(landingReply(itemOf(gate.id), 'Resolving', 'pilot', new Date().toISOString()), false, "the pilot's Resolving with no conflict stays plain");
   resolving(gate.id);
-  assert.deepEqual(landerDue(listItems(), repo), [], "the lander's Resolving claims it");
+  assert.deepEqual(landerDue(listItems(), repo), [gate.id], "the lander's Resolving claims nothing: the live record is the claim (A5)");
 });
 
-test('with the pilot at its hand-off the press queues the lander', (t) => {
+test('the press names no lander to the pilot, hand-off or none (standing-lander L11)', (t) => {
   tempDeck(t);
   const repo = aRepo(t);
   const gate = aSigned(repo);
   const before = itemOf(gate.id).replies.length;
 
   noteLaneFilled(gate.id, []);
-  const [due] = deckLines(gate.id, before);
-  assert.match(due.text, new RegExp(`lander due: spawn pilot-lander ${gate.id}`));
-
   postItem({ kind: KIND_HANDOFF, title: 'Handoff: the pilot is at 34%', body: 'Stash at docs/handoff/x.md.', repo });
-  const after = itemOf(gate.id).replies.length;
   noteLaneFilled(gate.id, []);
-  const lines = deckLines(gate.id, after);
-  assert.equal(lines.length, 1, 'one line');
-  assert.match(lines[0].text, /lander queued for the next session/);
-  assert.doesNotMatch(lines[0].text, /spawn/, 'no spawn line wakes the old session');
+  assert.deepEqual(deckLines(gate.id, before), [], 'no line: the deck starts the lander');
 });
 
-test('two due landers queue oldest first, and none while a lander works (the head alone: run.test.mjs)', (t) => {
+test('two due gate2s queue oldest first, and both stay due while a lander works', (t) => {
   tempDeck(t);
   const repo = aRepo(t);
   const first = aSigned(repo);
@@ -79,5 +71,5 @@ test('two due landers queue oldest first, and none while a lander works (the hea
   assert.deepEqual(landerDue(listItems(), repo), [first.id, second.id], 'oldest first');
 
   resolving(first.id);
-  assert.deepEqual(landerDue(listItems(), repo), [], 'one lander per repository: the second waits on the first');
+  assert.deepEqual(landerDue(listItems(), repo), [first.id, second.id], 'a dead claim never holds the queue (A5)');
 });

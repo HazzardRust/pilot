@@ -10,7 +10,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import path from 'node:path';
 
-import { aTicket, deckOnAPort, takeLive } from '../testUtils.mjs';
+import { aTicket, deckOnAPort, postStored, takeLive } from '../testUtils.mjs';
 
 const REPO = path.resolve('D:/work/pilot');
 
@@ -47,6 +47,19 @@ test('release with nothing queued says the lane is empty', async (t) => {
 
   await deckTicket(base, { id: building.id, action: 'co-pilot' });
   assert.equal(await deckTicket(base, { id: building.id, action: 'release' }), `Co-pilot ${building.id}: released. Yellow: empty, next ${building.id}. Planning: empty. Concluding: empty.`);
+});
+
+// paused-no-successor spec 2 (L4): a released ticket a blocking question holds is named blocked, never successor.
+test('the release answer names the blocker, not a successor', async (t) => {
+  const base = await deckOnAPort(t);
+  const paused = aTicket('paused', 'yellow', REPO);
+  const question = postStored({ kind: 'question', title: 'Which way?', body: 'Pick one.', repo: REPO, ticket: paused.id, blocking: true });
+
+  await deckTicket(base, { id: paused.id, action: 'co-pilot' });
+  assert.equal(await deckTicket(base, { id: paused.id, action: 'release' }), `Co-pilot ${paused.id}: released. Yellow: empty, blocked: ${paused.id} on ${question.id}. Planning: empty. Concluding: empty.`);
+  const runnable = aTicket('runnable', 'yellow', REPO);
+  await deckTicket(base, { id: paused.id, action: 'co-pilot' });
+  assert.equal(await deckTicket(base, { id: paused.id, action: 'release' }), `Co-pilot ${paused.id}: released. Yellow: empty, next ${runnable.id}. Planning: empty. Concluding: empty.`);
 });
 
 test('a second repository\'s ticket reads its own main lane', async (t) => {

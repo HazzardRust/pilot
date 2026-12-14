@@ -750,11 +750,19 @@ export function nextRecord(previous, given) {
   if (given.trailers !== undefined) merged.trailers = nextTrailers(previous.trailers, given.trailers);
   if (given.agents !== undefined) merged.agents = asRunRefusal(() => agentTimes(previous, given.agents)).agents;
   if (given.finished === FINISHED_CLEAN) assertCleanFinish(merged);
-  // A finished record's report ranks every session's rows (spec 23); the caller never sends them.
-  if (merged.finished !== undefined && merged.report !== undefined) merged.report = { ...merged.report, friction: rankFriction(merged.friction) };
+  return storedRecord(merged);
+}
+
+/**
+ * `merged` as the store keeps it, in `RECORD_ORDER`; a finished record's report ranks every session's friction rows
+ * (spec 23), which the caller never sends. Shared by `nextRecord` and the deck's own finish on a filled report.
+ */
+export function storedRecord(merged) {
+  const report = merged.finished !== undefined && merged.report !== undefined ? { ...merged.report, friction: rankFriction(merged.friction) } : merged.report;
   const record = {};
   for (const field of RECORD_ORDER) {
-    if (merged[field] !== undefined) record[field] = merged[field];
+    const value = field === 'report' ? report : merged[field];
+    if (value !== undefined) record[field] = value;
   }
   return record;
 }

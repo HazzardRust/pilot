@@ -149,6 +149,7 @@ test("sessionEnv drops the parent session's markers", (t) => {
     'CLAUDE_CODE_EXECPATH',
     'CLAUDE_CODE_DISABLE_BG_SHELL_PRESSURE_REAP',
     'PILOT_DECK_NO_RUN',
+    'PILOT_LANDER',
   ]);
   const kept = {
     PILOT_DECK_PORT: '4397',
@@ -166,6 +167,10 @@ test("sessionEnv drops the parent session's markers", (t) => {
   assert.equal(calls[0].options.env.PILOT_DECK_PORT, '4397');
   // A deck an explorer's client started inherits the explorer's no-run marker; a pilot it starts must still register (S5).
   assert.equal(sessionEnv({ PILOT_DECK_NO_RUN: '1', PATH: 'C:\\bin' }).PILOT_DECK_NO_RUN, undefined, 'a started pilot is a run');
+  // A daemon whose shell exported the lander's marker never makes a pilot a lander (standing-lander S5).
+  const pilot = aRecorder();
+  startSession(aDir(t), { spawn: pilot.spawn, ...startDeps({ env: anEnv({ PILOT_LANDER: '1' }) }) });
+  assert.equal(pilot.calls[0].options.env.PILOT_LANDER, undefined, 'a started pilot is never the lander');
 });
 
 test('a POST with a foreign Origin, or with none, is 403 and spawns nothing', async (t) => {

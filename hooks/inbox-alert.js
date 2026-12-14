@@ -321,6 +321,8 @@ async function run(input) {
   // Nor is the deck's summoned explorer, a main session with no agent_id: its env carries the summons'
   // PILOT_DECK_NO_RUN, which its hooks inherit (steps-thread-explorer S5).
   if (process.env.PILOT_DECK_NO_RUN) return null;
+  // Nor the deck's standing lander, by its agent type whatever its env (standing-lander spec 11).
+  if (input.agent_type === 'pilot:pilot-lander') return null;
 
   notePost(input);
 

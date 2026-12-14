@@ -42,6 +42,17 @@ async function onADeck(t) {
   return {
     repo: repo,
     session: session,
+    tool: function (name, args, signal) {
+      return fetch(base + '/api/tool', { method: 'POST', signal: signal, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name: name, arguments: args }) });
+    },
+    // A yellow ticket whose signed plan a co-pilot was granted on before (never-stuck L4).
+    granted: function (title) {
+      const plan = { sha: 'a'.repeat(40), branch: 'feat/x', artefact: 'docs/design/x/architecture.md', grantedAt: '2026-12-13T09:00:00.000Z' };
+      return utils.postStored({ kind: 'ticket', title: title, body: utils.shapedTicketBody(title), repo: repo, sliceCount: 3, state: 'yellow', plan: plan });
+    },
+    blocking: function (ticket) { return utils.postStored({ kind: 'question', title: 'Which way?', body: 'Pick one.', repo: repo, ticket: ticket, blocking: true }); },
+    // The user's answer and the pilot's word on it, so the reply hold has nothing left to say.
+    answer: function (id) { store.addReply(id, 'The first way'); store.addPilotMessage(id, 'Taking the first way.'); },
     aTicket: function (title, state) { return utils.aTicket(title, state, repo); },
     handoff: function () { return store.postItem({ kind: 'handoff', title: 'Handoff', body: 'Stash at docs/x.md.', repo: repo }); },
     stopping: function (given) {
@@ -75,6 +86,26 @@ test('nothing queued lets the turn end', async function (t) {
   const s = await onADeck(t); // an open yellow is the yellow lane's refusal (yellow-lane S1)
 
   assert.strictEqual(await stopGate.run(s.stopping()), null);
+});
+
+// paused-no-successor spec 1, 5 (L1, L2): a successor on a ticket a blocking question holds has nothing it may do.
+test('the Stop hook asks no successor for a blocked released ticket', async function (t) {
+  const s = await onADeck(t);
+  const paused = s.granted('Paused');
+  await s.tool('deck_ticket', { id: paused.id, action: 'co-pilot' });
+  await s.tool('deck_ticket', { id: paused.id, action: 'release' });
+  const question = s.blocking(paused.id);
+  const parked = new AbortController(); // the pilot's own wait, so the open question holds no idle-listen refusal
+  t.after(function () { parked.abort(); });
+  s.tool('deck_wait', { repo: s.repo, item: 'itm_parked', timeout: 120000 }, parked.signal).catch(function () { /* aborted at the end */ });
+
+  assert.strictEqual(await stopGate.run(s.stopping()), null, 'no successor ask while the question waits on the user');
+  assert.strictEqual(await stopGate.run(s.stopping()), null, 'nor on the next stop');
+  s.answer(question.id);
+  const said = await stopGate.run(s.stopping());
+
+  assert.strictEqual(said && said.decision, 'block');
+  assert.strictEqual(said.reason, 'yellow lane empty; ' + paused.id + ' is released — deck_ticket co-pilot it and spawn its successor first');
 });
 
 test('a crew agent\'s stop is never refused', async function (t) {

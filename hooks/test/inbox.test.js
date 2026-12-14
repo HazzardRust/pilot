@@ -785,6 +785,20 @@ test('a summoned explorer session is not the pilot, and does not take its reply 
   assert.match(contextOf(await toolCall(home, deck.port)), /meant for the pilot, not the explorer/, 'it is still there for the pilot');
 });
 
+test('the deck\'s standing lander takes no reply, by its agent type alone (standing-lander spec 11)', async function (t) {
+  const home = makeHome(t);
+  const deck = await deckFor(t);
+  const id = await postItem(deck.port);
+  await establish(home, deck);
+
+  // No PILOT_DECK_NO_RUN here: the agent type alone keeps it out.
+  const lander = { session_id: 'session-lander', agent_type: 'pilot:pilot-lander' };
+  await toolCall(home, deck.port, lander);
+  await replyInBrowser(deck.port, id, 'meant for the pilot, not the lander');
+  assert.equal(contextOf(await toolCall(home, deck.port, lander)), '', 'the reply is not delivered into the lander');
+  assert.match(contextOf(await toolCall(home, deck.port)), /meant for the pilot, not the lander/, 'it is still there for the pilot');
+});
+
 test('a pilot started as `--agent pilot:pilot` still takes its reply (S5)', async function (t) {
   const home = makeHome(t);
   const deck = await deckFor(t);
