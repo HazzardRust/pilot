@@ -97,8 +97,11 @@ Deletion test: each seam above earns its keep, and none is a pass-through. The w
   Verdict: stands — the user chose Scratch deck + window app on itm_60e1a456238c
 
 - **A10** Copy goes in both views, the web deck and the window app, because the user reads in both. Tradeoff: two slices, one of them Rust. Rejected: web only.
+  Verdict: stands — the user's own tickets on this run are about the window app, so a web-only button would miss where they read
 - **A11** A Human step's code span (A8) gets the same Copy, with no schema change: the step text is parsed for its span at render. Cost: about 30 lines across S9 and S10, and S10 comes after S7. Rejected: out of scope, since the step's command is what the user copies most.
+  Verdict: stands — Inline was chosen on itm_5398f35f5f7c, so the step's span is the command the user copies; no schema change
 - **A12** Inline code in prose gets no Copy. Tradeoff: a path in prose is copied by selection. Rejected: a button on every span, which is noise.
+  Verdict: stands — the user asked for the button on embedded code blocks, not on every code word
 
 ## 7. Out of scope
 
