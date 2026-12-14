@@ -52,7 +52,7 @@ export function bareCommand(step) {
 const SHELL_WORDS = ['PowerShell', 'pwsh', 'cmd', 'Git Bash', 'bash', 'WSL', 'sh'];
 const SHELL_NAMED = new RegExp(`(?<![\\w-])(?:${SHELL_WORDS.join('|')})(?![\\w-])`, 'i');
 const SHELL_LEAD = /^In [^:,`]{1,30}[:,]\s*/; // `In PowerShell: ` before the command, so a bare one after it is still bare
-const RUN_LEAD = /^(?:then )?run /i; // `Run node x`, `Then run git push`: an imperative before a bare command, still bare
+const RUN_LEAD = /^(?:then,? )?run\s+/i; // `Run node x`, `Then run git push`: an imperative before a bare command, still bare
 const LIST_MARKER =/^\s*(?:[-*+]|\d+[.)])\s+/;
 const FENCE_OPEN = /^ {0,3}(`{3,}|~{3,})(.*)$/;
 
@@ -75,7 +75,7 @@ export function unfencedGaps(body) {
       if (marker[2].trim() === '') gaps.push(`line ${index + 1} opens a fence naming no shell: write its shell after the backticks, as \`\`\`powershell`);
       return;
     }
-    const command = bareCommand(line.replace(LIST_MARKER, ''));
+    const command = bareCommand(line.replace(LIST_MARKER, '').replace(RUN_LEAD, ''));
     if (command !== null) gaps.push(`line ${index + 1} is a command outside a fenced block (\`${command.split(' ')[0]}\`): fence it, its shell as the info string`);
   });
   return gaps;

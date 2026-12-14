@@ -373,8 +373,8 @@ function fenceLines(lines, start) {
 export const copyButton = (escaped) => `<button type="button" class="copy" data-copy="${escaped}">Copy</button>`;
 
 // What a paste runs but the user cannot see: a control other than a line end or tab, a soft hyphen, a zero-width,
-// bidi or line-separator mark, a variation selector, a tag character, a byte-order mark. Rune's `copyable` class.
-const HIDDEN = /[\0-\x08\x0B\x0C\x0E-\x1F\x7F-\x9F\u{AD}\u{61C}\u{180E}\u{200B}-\u{200F}\u{2028}-\u{202E}\u{2060}-\u{2069}\u{FE00}-\u{FE0F}\u{FEFF}\u{E0000}-\u{E007F}]/u;
+// blank-drawn, bidi or line-separator mark, a variation selector, a tag character, a byte-order mark. Rune's `copyable` class.
+const HIDDEN = /[\0-\x08\x0B\x0C\x0E-\x1F\x7F-\x9F\u{AD}\u{34F}\u{61C}\u{115F}\u{1160}\u{17B4}\u{17B5}\u{180E}\u{200B}-\u{200F}\u{2028}-\u{202E}\u{2060}-\u{206F}\u{2800}\u{3164}\u{FE00}-\u{FE0F}\u{FEFF}\u{FFA0}\u{FFF9}-\u{FFFC}\u{1D173}-\u{1D17A}\u{E0000}-\u{E007F}\u{E0100}-\u{E01EF}]/u;
 
 /** Whether a Copy may carry `text`: not empty, and nothing in it hidden (as `thread_table::copyable`). */
 export const copyable = (text) => text !== '' && !HIDDEN.test(text);

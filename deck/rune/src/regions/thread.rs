@@ -167,9 +167,9 @@ struct Steps {
     texts: Vec<String>,
     #[serde(default)]
     done: Vec<bool>,
-    /// What is still owed, counted by the view as the card counts it (an older view: 0).
+    /// What is still owed, counted by the view as the card counts it; an older view sends none.
     #[serde(default)]
-    owed: usize,
+    owed: Option<usize>,
     open: bool,
 }
 
@@ -214,10 +214,16 @@ fn tick_box(n: u32, done: bool, open: bool, ink: Color, rule: Color, dark: bool)
 fn steps_list(steps: &Steps, ink: Color, k: &theme::Tokens, dark: bool) -> El {
     let ticked = |i: usize| steps.done.get(i).copied().unwrap_or(false);
     let owed = theme::content(
-        text(format!("{} of {} owed", steps.owed, steps.texts.len()))
-            .key("steps-owed")
-            .font(type_::CAPTION)
-            .color(k.quiet),
+        text(format!(
+            "{} of {} owed",
+            steps
+                .owed
+                .unwrap_or_else(|| (0..steps.texts.len()).filter(|&i| !ticked(i)).count()),
+            steps.texts.len()
+        ))
+        .key("steps-owed")
+        .font(type_::CAPTION)
+        .color(k.quiet),
         dark,
     );
     // Numbered from 1 as `/step` counts them; a step's place in the lists is its number less one.

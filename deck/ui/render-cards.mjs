@@ -74,7 +74,8 @@ function renderTick(item, step, n) {
 const renderStepText = (text) => {
   let first = true;
   return escapeHtml(text).replace(/`([^`]+)`/g, (_, span) => {
-    const button = first && copyable(span) ? copyButton(span) : '';
+    // A span drawn inline shows a line break as a space, so one holding a break gets no Copy.
+    const button = first && copyable(span) && !/[\r\n]/.test(span) ? copyButton(span) : '';
     first = false;
     return `<code>${span}</code>${button}`;
   });

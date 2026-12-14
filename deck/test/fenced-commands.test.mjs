@@ -124,7 +124,7 @@ test('a bare Human step command is refused, naming the command word', () => {
 });
 
 test('a bare command after an imperative Run is refused; spanned after its shell, kept', () => {
-  for (const text of ['Run node scripts/gcp/13-backup-alert.ps1', 'Then run git push', 'In PowerShell, run node x']) {
+  for (const text of ['Run node scripts/gcp/13-backup-alert.ps1', 'Then run git push', 'Then, run git push', 'Run\tnode x', 'In PowerShell, run node x']) {
     assert.throws(
       () => withHumanStep({ slug: SLUG }, [], text),
       (error) => error instanceof RunRefusal && /^step is a command outside a code span \(`(node|git)`\)/.test(error.message),
@@ -134,6 +134,10 @@ test('a bare command after an imperative Run is refused; spanned after its shell
   const text = 'In PowerShell: `node x`';
   assert.deepEqual(withHumanStep({ slug: SLUG }, [], text).humanSteps, [{ text }]);
   assert.deepEqual(withHumanStep({ slug: SLUG }, [], 'Run the backup alert once').humanSteps, [{ text: 'Run the backup alert once' }], 'prose after Run');
+  assert.deepEqual(withHumanStep({ slug: SLUG }, [], 'Open it, then run node x').humanSteps, [{ text: 'Open it, then run node x' }], 'run mid-line is prose');
+  assert.deepEqual(unfencedGaps('Set the secret:\nRun gh secret set X'), [
+    'line 2 is a command outside a fenced block (`gh`): fence it, its shell as the info string',
+  ], 'a wizard body reads the same lead');
 });
 
 test('a spanned Human step command with no shell word is refused', () => {

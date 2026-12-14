@@ -100,6 +100,10 @@ fn only_visible_text_is_copyable() {
         "a\u{2029}b",
         "tag\u{E0041}",
         "vs\u{FE0F}",
+        "a\u{3164}b",
+        "a\u{206F}b",
+        "vs\u{E0100}",
+        "a\u{1D173}b",
     ] {
         assert!(!thread_table::copyable(hidden), "{hidden:?}");
     }

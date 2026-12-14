@@ -24,12 +24,13 @@ test('the button carries the block exactly', () => {
 });
 
 test("a block or a step's span holding a hidden character gets no Copy, as in Rune", () => {
-  for (const hidden of ['\u0007', '\u0085', '\u00AD', '\u061C', '\u180E', '\u200B', '\u2028', '\u202E', '\u2066', '\uFE0F', '\uFEFF', '\u{E0041}']) {
+  for (const hidden of ['\u0007', '\u0085', '\u00AD', '\u061C', '\u180E', '\u200B', '\u2028', '\u202E', '\u2066', '\uFE0F', '\uFEFF', '\u{E0041}', '\u3164', '\u206F', '\u{E0100}', '\u{1D173}', '\u2800']) {
     const label = `U+${hidden.codePointAt(0).toString(16).toUpperCase()}`;
     assert.deepEqual(buttonsIn(renderMarkdown(`\`\`\`sh\nrm -rf x${hidden}\n\`\`\``)), [], label);
     assert.deepEqual(buttonsIn(stepsThread(`In PowerShell: \`git push${hidden}\``)), [], label);
   }
   assert.deepEqual(buttonsIn(renderMarkdown('```sh\na\tb\n```')), ['a\tb'], 'a tab is seen');
+  assert.deepEqual(buttonsIn(stepsThread('In PowerShell: `git push\nrm -rf x`')), [], 'a span drawn inline hides its line break');
 });
 
 test("only a Human step's first span is its command", () => {
