@@ -1,0 +1,827 @@
+{
+  "slug": "fewest-user-steps",
+  "feature": "Fewest user steps",
+  "ticket": "itm_e99604f3cc29",
+  "branch": "feat/fewest-user-steps",
+  "base": "hazzardrust-pilot",
+  "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-fewest-user-steps",
+  "qa": {
+    "branch": "feat/fewest-user-steps",
+    "worktree": "C:\\Users\\jrylk\\Projects\\pilot-qa-fewest-user-steps",
+    "url": "http://127.0.0.1:56173",
+    "dir": "C:\\Users\\jrylk\\AppData\\Local\\Temp\\pilot-scratch-uIZtSd",
+    "pid": 7368,
+    "command": "pilot deck --scratch --seed-store C:/Users/jrylk/AppData/Local/Temp/qa-fus-store.pilotstore"
+  },
+  "artefact": "docs/design/fewest-user-steps/architecture.md",
+  "slices": [
+    {
+      "slice": "S1",
+      "state": "integrated",
+      "branch": "slice/fewest-user-steps-s1"
+    },
+    {
+      "slice": "S2",
+      "state": "integrated",
+      "after": [
+        "S1"
+      ],
+      "branch": "slice/fewest-user-steps-s2"
+    },
+    {
+      "slice": "S3",
+      "state": "integrated",
+      "branch": "slice/fewest-user-steps-s3"
+    },
+    {
+      "slice": "S4",
+      "state": "integrated",
+      "after": [
+        "S3"
+      ],
+      "branch": "slice/fewest-user-steps-s4"
+    },
+    {
+      "slice": "S5",
+      "state": "integrated",
+      "branch": "slice/fewest-user-steps-s5"
+    },
+    {
+      "slice": "S6",
+      "state": "integrated",
+      "after": [
+        "S4"
+      ],
+      "branch": "slice/fewest-user-steps-s6"
+    },
+    {
+      "slice": "S7",
+      "state": "integrated",
+      "after": [
+        "S1",
+        "S2"
+      ],
+      "branch": "slice/fewest-user-steps-s7",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot\\.claude\\worktrees\\agent-a9d92e186390659db"
+    },
+    {
+      "slice": "S8",
+      "state": "integrated",
+      "after": [
+        "S3",
+        "S4",
+        "S5"
+      ],
+      "branch": "slice/fewest-user-steps-s8"
+    },
+    {
+      "slice": "S9",
+      "state": "integrated",
+      "after": [
+        "S1"
+      ],
+      "branch": "slice/fewest-user-steps-s9"
+    },
+    {
+      "slice": "S10",
+      "state": "integrated",
+      "after": [
+        "S2",
+        "S7"
+      ],
+      "branch": "slice/fewest-user-steps-s10",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-fewest-user-steps-s10"
+    },
+    {
+      "slice": "feature",
+      "state": "in QA: walkthrough itm_dec89f51d09b at a89b747",
+      "branch": "feat/fewest-user-steps",
+      "pr": 271
+    },
+    {
+      "slice": "fewest-user-steps",
+      "state": "refused: caught up 7 commits from origin/feat/fewest-user-steps; feat/fewest-user-steps conflicts with hazzardrust-pilot in GLOSSARY-LOG.md; the lander resolves in C:\\Users\\jrylk\\Projects\\pilot-land-fewest-user-steps"
+    }
+  ],
+  "findings": [
+    {
+      "source": "qa",
+      "decision": "kept",
+      "what": "D1 needed — pilot-concluding §9 says check named paths and PRs but not what a missing one means, so on a real run (Sonnet and Fable) the moot gcp step stays owed, against spec 4; one sentence: tracked on no fetched branch or PR absent is moot, strike with the check as why",
+      "fixed": "a89b747"
+    }
+  ],
+  "humanSteps": [
+    {
+      "text": "After Gate 2: discard the dirty temp worktree C:/Users/jrylk/AppData/Local/Temp/qa-fus-red (first QA's red proof; no live agent owns it) and the folder Temp/pilot-scratch-Q9F9J7."
+    },
+    {
+      "text": "After landing, rebuild Rune from the landed tip: the window-app parts (spec 6, 7, 9) only reach you in a rebuilt Rune."
+    }
+  ],
+  "next": "Gate 2 itm_f97f5da7782b signed; NOT landed: conflict in GLOSSARY-LOG.md, kept worktree C:\\Users\\jrylk\\Projects\\pilot-land-fewest-user-steps. Lander owed: spawn pilot-lander with itm_f97f5da7782b as soon as the cloudflare lander hands back. Cloudflare landed 8edbda57 (PR #266 merged); its report-due line then owes a Findings: reply.",
+  "updatedAt": "2026-12-14T21:52:31.651Z",
+  "friction": [
+    {
+      "agent": "pilot-implementer",
+      "what": "server-routes.mjs was at 800 by the facades count (wc 799): zero headroom, not one line",
+      "evidence": "S1 report; deck/test/facades.test.mjs"
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "a refused integrate of a known-red tip still cost a full-suite run (about 30 min), since integrate selects nothing under the argv cap",
+      "evidence": "NOT integrated slice/fewest-user-steps-s3: merged red: 6498 pass, 3 fail; pins hold; log 20261214T103511182Z-slice-fewest-user-steps-s3.log",
+      "size": 30
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "S6 implementer's context compacted mid-slice with no work in the worktree; restarted from scratch",
+      "evidence": "S6 message: worktree clean at f9ad94b with no S6 commits and no node_modules"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "pilot-prose lints every skills/pilot-* frontmatter description as pilot prose; one gate round",
+      "evidence": "pilot-rules.test.mjs 'neither pilot.md nor pilot-qa.md makes a walkthrough mandatory' red on the new skill's 'must'",
+      "size": 1
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "land-adr*.test.mjs red locally without gh auth (environment)",
+      "evidence": "7 red: \"no pilot branch name: run gh auth login\""
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "flake under load: evidence-mutation.test.mjs 'a covered changed line is mutated once and scored' timed out at 60 s during integrate while implementer gates ran beside it; 13.7 s alone. Integrate has no flake rerun, so one more full suite",
+      "evidence": "NOT integrated slice/fewest-user-steps-s3: 6500 pass, 0 fail; failing: a covered changed line is mutated once and scored ('test timed out after 60000ms'); alone: pass 1 fail 0 in 13713 ms",
+      "size": 25
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "TaskStop on a backgrounded pilot test leaves gate.mjs and its node --test child alive; a second pilot test attached to the orphan and reported red",
+      "evidence": "pids 12000/21816 alive after TaskStop; \"tests red: exit 4294967295\"",
+      "size": 18
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "a deck started by Start-Process is leashed to its parent and exits when the PowerShell call returns",
+      "evidence": "deck.log: \"leash broke: pid 24408 has exited\""
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "my S9 brief named deck-readme.test.mjs as a deck test; it is scripts/test/deck-readme.test.mjs and covers deck/*.mjs and deck/ui/*.mjs only",
+      "evidence": "S9 report friction"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "--scope slice fell back to the full suite: 28.86 min",
+      "evidence": "\"selection is 44946 characters of argv, over 24000; 28.86 min\"",
+      "size": 29
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "a fresh worktree's cargo builds from cold, about 7 min release",
+      "evidence": "S2 report",
+      "size": 7
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "chrome --headless --screenshot never exits on a deck page (live connection), so a CDP script was written",
+      "evidence": "S2 report"
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "pilot ready printed none while blockers were pushed but unintegrated (S7 after S2, S8 after S4), so no pipelined start happened; S8 started only once S4 was integrated",
+      "evidence": "pilot ready --slots 6/7: none, with S2 pushed 0125470 and S4 pushed 09e637f; after S4 integrated: S8 from feat"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "the facades 800-line bar counts split('\\n'), so wc -l 798 means 1 line of room, not 2; one gate round",
+      "evidence": "S8 report: runs.mjs 800/800",
+      "size": 1
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "check-references (home paths in shipped skills) and pilot-prose-pins (direct reads of pilot.md) sit outside the obvious selection; each cost a 6-minute gate run",
+      "evidence": "S8 reds: `check-references binds the new names`, `no test reads the pilot.md body directly`",
+      "size": 12
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "S8's B4 is signed `test` but is a prose pin; a rewording turns it red with no behaviour change",
+      "evidence": "S8 pushback; typescript-reviewer named it a prose pin"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "gate1-lineage, gate1-tested and doctor-worktrees tests fail when gh auth or pilot.branch is unavailable to a temp fixture repo (same 11 reds at feat 791e717 and S8)",
+      "evidence": "\"no pilot branch name: run `gh auth login` … or `git config pilot.branch <login>-pilot`\"; 21 pass 11 fail at both 6dc1aef and 791e7172"
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "flakes under load at integrate: doctor-worktrees 'with no pilot branch fetched, every old tree is stale' and lander-idle 'the client hands the lander its page at once'; both green alone; one more full-suite integrate",
+      "evidence": "NOT integrated slice/fewest-user-steps-s2: 6509 pass, 2 fail; alone: doctor-worktrees + lander-idle pass 28 fail 0",
+      "size": 25
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "pilot deck --help is not a help flag: it started the user's deck at 4321",
+      "evidence": "S7 report friction"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "a QA-authored walkthrough refuses command steps, so the look posted as author pilot; scratch posting needed a node script against the worktree store",
+      "evidence": "S7 report friction"
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "I spawned S7's implementer with isolation: worktree, so the harness kept it in .claude/worktrees/agent-* instead of the briefed pilot-slice-fewest-user-steps-s7",
+      "evidence": "S7 report: the harness refused git outside it"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "S10 implementer's context compacted early with nothing on disk; restarted the slice from the brief",
+      "evidence": "S10 message: no worktree, no local or origin branch slice/fewest-user-steps-s10 after compaction"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "a fresh worktree needs npm ci before cargo tests: support::Scratch shells out to bin/pilot.mjs; the brief's npm ci line reads as node tests only",
+      "evidence": "S10 report: every scratch-deck test ERR_MODULE_NOT_FOUND @modelcontextprotocol/sdk"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "pilot-deck --open takes a query string (screen=thread&id=...), not a /thread/<id> path; the error says only 'is not key=value'",
+      "evidence": "S10 report friction"
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "deck_status trailers cap a line at 400 characters, so a verbatim evidence row was refused and split in two; my integrate started before the refusal was read and was stopped",
+      "evidence": "trailers.S10.lines[4] is longer than 400 characters"
+    },
+    {
+      "agent": "pilot-fundamentalist",
+      "what": "pilot evidence gave up on diff coverage and mutation (argv over 24000) on a 61-file feature and printed no final evidence line",
+      "evidence": "Diff coverage: not run (no selection: selection is 66569 characters of argv, over 24000)"
+    },
+    {
+      "agent": "pilot-fundamentalist",
+      "what": "the evidence runner skips Rust when there is no Cargo.toml at the root; knip lists 932 unused files repo-wide, no reading on the diff",
+      "evidence": "principles report §3 tools table"
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "the full wait read a cancelled Windows leg as red: QA's fix push 5822c5f cancelled 07988ee's Gate run; ubuntu and macOS passed there; no Fixes slice made, QA's own wait reads every leg on its tip",
+      "evidence": "checks red at 07988ee: gate (windows-latest); gh run 49305440970: ubuntu success, macos success, windows cancelled",
+      "size": 1
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "the real-ticket leg cannot run end-to-end headless: claude -p ends at the pilot's first background wait; gate presses need a human or a scratch-deck press",
+      "evidence": "QA handoff friction"
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "chrome-devtools MCP tools absent in the QA session, so the browser leg was not run",
+      "evidence": "ToolSearch +chrome-devtools returned none"
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "QA reached its context notice before the walkthrough; the Edit tool turned \\uXXXX regex escapes into literal characters in markdown.mjs (rewritten via node)",
+      "evidence": "QA handoff LEARNED rows"
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "a bare `pilot deck --scratch` from the feature worktree runs the installed plugin (0.9.19), not the branch; node bin/pilot.mjs is needed; a scratch deck dies with its leash when its starting call returns",
+      "evidence": "successor QA qa refs: old deck 5004 exited with its leash, dir pilot-scratch-Q9F9J7 orphaned"
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "a deck_status strike answers only 'D1: 0 slices saved; no worktree, so run.json not written', so the striking agent could not confirm its strikes on the record",
+      "evidence": "QA real-run leg S4 B3 run 1"
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "headless Chrome via the file:// deck-open.html never follows its meta refresh; /open?key= direct works",
+      "evidence": "/thread/<id> landed on /"
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "pilot test --since stays silent for 14 min, one 'no ci proof' line until the end",
+      "evidence": "QA gate at a89b747: 6540 pass, 0 fail, 14.4 min"
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "a real-run leg run by prompt read the installed skill, not the worktree's, and gave a false pass; the Sonnet leg was a wasted run before Fable",
+      "evidence": "S4 B3 run 1 read 0.9.19's pilot-concluding"
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "the predecessor QA's red-proof worktree was left dirty and its scratch dir orphaned",
+      "evidence": "pilot worktrees remove: kept dirty C:/Users/jrylk/AppData/Local/Temp/qa-fus-red; dir pilot-scratch-Q9F9J7"
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "repeated 50-minute no-reply waits, each re-armed by hand",
+      "evidence": "7 cycles of NO REPLY after 50 minutes before the walkthrough sign-off"
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "gate2 pr refuses a bare number",
+      "evidence": "a gate2's pr must be a PR url, #n or feat/<slug> on pr \"271\""
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "brief names no seed folder for a no-database package, so QA's seed step is a no-op it still had to reason about",
+      "evidence": "QA final report, fewest-user-steps"
+    }
+  ],
+  "trailers": {
+    "S1": {
+      "at": "50304126",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: approve",
+        "Reviewed-by: pilot:security-reviewer: approve",
+        "Evidence: B1 test: human-steps-tick.test.mjs red at c1ff0378 (SyntaxError: store.mjs has no export tickStep). Green after af94abe8: step 2 of 3 holds an ISO `done`, a listItems re-read shows it, and an untick leaves `{ text }`. Since 5030412 a second tick keeps the first tick's time and writes nothing.",
+        "Evidence: B2 test: POST /step with a foreign Origin returns 403 and the store bytes are unchanged. With its own Origin it returns 303 to /thread/<id> and the store is ticked. A `back` of /?run=x is followed; //evil.example falls back to the thread. done=yes returns 400 and n=4 returns 400, store unchanged each time.",
+        "Evidence: B3 test: tickStep throws DeckRefusal on a thread closed by Done, an unknown id, a question's id, and n of 0, 4, 1.5 and NaN. The store bytes are unchanged.",
+        "Evidence: B4 test: postSteps given `{ text, done }` stores `{ text }` only; postItem of kind steps is still refused (\"kind must be one of\").",
+        "Evidence: B5 test: renderHumanSteps shows \"2 of 3 owed\" after one tick, with 3 /step forms while open. Once closed: \"2 of 3 owed\", no form, one `li.ticked`. The home card's kind line carries \"2 of 3 owed\".",
+        "Evidence: B6 look: a scratch deck from the worktree (port 65525), 3-step thread, headless Chrome over CDP with a real click: before \"3 of 3 owed\", after \"2 of 3 owed\" with step 1 aria-pressed=true, after reload still \"2 of 3 owed\"; a fresh-profile browser saw the tick kept; untick and reload gave \"3 of 3 owed\"; home card \"2 of 3 owed\"."
+      ]
+    },
+    "S2": {
+      "at": "0125470",
+      "lines": [
+        "Reviewed-by: pilot:rust-reviewer: approve",
+        "Reviewed-by: pilot:typescript-reviewer: approve",
+        "Evidence: B1 test: thread_steps_tick::a_tick_press_posts_the_step was red (E0599, no variant `Tick`), then green. Action::Tick goes to /step with id, n and done as \"1\"/\"0\". On a real scratch daemon, ticking step 2 stored [false,true,false]; unticking it stored [false,false,false].",
+        "Evidence: B2 test: thread_steps_tick::a_ticked_step_draws_ticked was red (\"no tick-1\"), then green. Labels read \"Tick step 1\", \"Untick step 2\", \"Tick step 3\"; the line under the steps reads \"2 of 3 owed\". A pointer press on tick-1 stored [true,true,false], resolvedAt stayed null.",
+        "Evidence: B3 test: view-steps.test.mjs \"the card counts what is owed\" was red (actual undefined), then green. The card's steps reads { owed: 2, total: 3 }. A question card has none, and neither does a closed steps thread.",
+        "Evidence: B4 look: scratch deck (port 54034, not 4321): Rune's exact /step form for step 2 got a 303; the browser page shows \"2 of 3 owed\" with step 2 ticked; the Rune release snap shows the same in dark and light; Rune's home card ends \"2 of 3 owed\". Not done: a press in a live Rune window (QA)."
+      ]
+    },
+    "S3": {
+      "at": "6f1723e",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE",
+        "Reviewed-by: pilot:security-reviewer: APPROVE",
+        "Evidence: B1 test: `withHumanStep` sets step 2 of 3 to `struck`, and step 3 stays the third. A second strike of step 2, a step of 0, 4, 1.5 or \"2\", and a non-object strike are all refused. Red was \"step must be one line\" before, green after.",
+        "Evidence: B2 test: `stepsOf` with 3 recorded and 1 struck gives the main-PR step plus the 2 others. With 21 recorded and 2 struck it gives 20 steps and no overflow pointer.",
+        "Evidence: B3 test: the `closingReportOf` body holds `Steps struck:\\n- Rotate the old key: <why>`. With nothing struck it gives `- none`.",
+        "Evidence: B4 test: a `deck_status` strike leaves the record's step struck, with 3 steps kept. A token-shaped why, a 301-character why, a multi-line why, a blank one and a non-string one are each refused, and the record is unchanged.",
+        "Evidence: B5 test: a strike stamped pilot:pilot-qa, pilot:pilot-architect or pilot:pilot-implementer is refused (\"a strike is the pilot's, not qa's\"), and the record is unchanged. pilot:pilot is accepted.",
+        "Evidence: B6 test: a why of `<b>x</b>` renders as `&lt;b&gt;x&lt;/b&gt;` in renderThreadPage of the posted report, and never as raw `<b>x</b>`."
+      ]
+    },
+    "S4": {
+      "at": "09e637f",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: approve",
+        "Reviewed-by: pilot:security-reviewer: approve",
+        "Evidence: B1 test: 'the pilot records a step only when no agent can do it' red ('a step is the last resort') at c7c939e, green at f9ad94b; pins last resort, credential, keyboard, judgement, production change under their identity, `strike`, and refuses the old list (environment variables, permission the pilot lacked).",
+        "Evidence: B2 test: 'the pilot shortens the steps before Gate 2' red ('step 9 has a **Shorten the steps** pass') at c7c939e, green at f9ad94b; pins `humanSteps`, before a gate2, doing it itself, path and PR exist, `strike` with a why carrying evidence, pass before the Gate 2 paragraph.",
+        "Evidence: B3 run: not run here (QA's scratch ticket under claude --plugin-dir, per the slice); precondition seen: `git ls-files scripts/gcp/13-backup-alert.ps1` returns nothing in this repo, so the pass's check strikes it."
+      ]
+    },
+    "S5": {
+      "at": "671c4250",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: approve",
+        "Reviewed-by: pilot:security-reviewer: approve",
+        "Evidence: B1 test: `#267's walkthrough is refused` was red at runtime first (no address gap; postItem stored the pilot walkthrough), now green; a scratch-deck store run refused it naming `node` and localhost:3242",
+        "Evidence: B2 test: `a wizard stage is not checked` was red at compile time (isReviewWalkthrough not exported), then green; the whitespace-slice case red at runtime, then green",
+        "Evidence: B3 test: `an explained address passes` was red at runtime (localhost:32420 taken as naming localhost:3242), then green; the default-port case red at runtime, then green",
+        "Evidence: B4 test: `the false positive stays as agreed` green from the start, pinning stepCommandWord unchanged (L2)"
+      ]
+    },
+    "S6": {
+      "at": "9f99697",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: approve",
+        "Reviewed-by: pilot:security-reviewer: approve",
+        "Evidence: B1 test: red before, with the skill moved aside (\"agents/pilot-qa.md does not name skills/pilot-walkthrough/SKILL.md\"); green after; the pin checks that neither poster restates the step form, `no command, script or env line`, `GUI first` or `never its value`",
+        "Evidence: B2 test: red before (ENOENT on skills/pilot-walkthrough/SKILL.md), green after; four headings plus `checks table`, `exact command`, `GET`, `what it is`, `slice`",
+        "Evidence: B3 run: not run here (the scratch-run report exists only at the feature's QA step; QA owes it); read instead: the skill says \"Run the exact command you name … then GET the `url` … Quote that command and the HTTP status in your report. No step asks the user to start, build, install or open anything.\""
+      ]
+    },
+    "S7": {
+      "at": "f5fda3f5",
+      "lines": [
+        "Reviewed-by: pilot:rust-reviewer: approve",
+        "Reviewed-by: pilot:typescript-reviewer: approve",
+        "Evidence: B1 test: threadView on a PowerShell walkthrough gives where \"PowerShell · D:\\work\\pilot\", commands [false,true]; red before (shell/where undefined), green after.",
+        "Evidence: B2 test: report with 3 screens + url gives walkthrough with them; url alone, screens alone also; bare report, gate2, question give none.",
+        "Evidence: B3 test: Rust draw puts \"PowerShell · <dir>\" once, between step 1 and step 2 only; red before (reverted thread.rs: 0 where lines), green after; also no marked step draws none.",
+        "Evidence: B4 look: scratch deck (port 4399, stopped), same wizard walkthrough and report: Rune `--snap` shows \"PowerShell · <dir>\" above step 2 only, in both; the browser HTML (fetched with the open key) has the identical `<span class=\"step where\">` before step 2 only. Browser side compared by its rendered HTML, not a screenshot."
+      ]
+    },
+    "S8": {
+      "at": "6dc1aef",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: approve",
+        "Reviewed-by: pilot:security-reviewer: approve",
+        "Evidence: B1 test: against stubs, 8 assertion reds; then green: `gh secret set X` on line 2 gives one gap naming line 2 and `gh`; inside ```powershell it gives none; the user's Neon stage gives none; deck_post of a bare wizard stage is refused and stores nothing.",
+        "Evidence: B2 test: red then green: a bare ``` fence (and a bare ~~~ fence) gives `line 3 opens a fence naming no shell…`.",
+        "Evidence: B3 test: red then green: `In PowerShell: `gh secret set X`` is kept; bare `gh secret set X`, ``gh secret set X`` and `In PowerShell: gh secret set X` are refused by withHumanStep with RunRefusal; strike-only calls are unaffected.",
+        "Evidence: B4 test: red (no fenced-block wording) then green on pilot.md § Writing to the user, the human-step line, and the wizard's stage fields.",
+        "Evidence: B5 test: red (no ### A command stage) then green: Title, Block, While it runs, It worked when appear in order; \"illustration only\" is present; one shell-tagged fence.",
+        "Evidence: B6 run: not run here; it is QA's small real ticket under `claude --plugin-dir`. Extra run on a temp PILOT_DECK_DIR through callTool: a wizard stage with a bare line or an untagged fence is refused with the line named; fenced, it posts; a question with `git push was refused…` posts; a bare step is refused, an `In PowerShell:` span saved."
+      ]
+    },
+    "S9": {
+      "at": "9a78611",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: approve",
+        "Reviewed-by: pilot:security-reviewer: approve",
+        "Evidence: B1 test: `copyText` went red while it was a stub returning '' (\"expected 'Set-Location C:\\\\work\\nnpm ci --ignore-scripts'\", actual ''). It went green with two lines joined by one \\n, no fence, no `powershell` tag, no trailing newline. CRLF, unclosed and empty fences are covered too.",
+        "Evidence: B2 test: red, with actual [] against one button. Green: a fence plus inline `x` gives exactly one Copy, and `<code>x</code>` keeps no button. A step's `pilot deck --stop` span gives one button and draws as `<code>`.",
+        "Evidence: B3 test: red, then green. A `\"><script>` fence is escaped in both data-copy and `<code>`. A step span `\"><img onerror>` is escaped, with no `<img`/`<script` in the output. markdown.test's hostile battery now runs with Copy on, and its whitelist admits exactly 4 new tag shapes.",
+        "Evidence: B4 look: scratch deck (port 4391), headless Chrome 147, own CDP script. A trusted press on Copy read back `Set-Location C:\\work\\\"quoted path\"` CRLF `npm ci --ignore-scripts`; the button said \"Copied\". The step span read back exactly `pilot deck --stop`. Dark and light: button top-right, inline code has none."
+      ]
+    },
+    "S10": {
+      "at": "daa5cc94",
+      "lines": [
+        "Reviewed-by: pilot:rust-reviewer: approve",
+        "Reviewed-by: pilot:security-reviewer: approve",
+        "Evidence: B1 test: thread_table::fences on a body with a two-line PowerShell fence and an inline `pilot test` span gave [] before (red: left [] right [the two lines]) and the one two-line entry after; plus a tilde fence and two blocks in order.",
+        "Evidence: B2 test: regions::thread::draw on a question posted through a scratch deck's deck_post draws exactly one Copy (red: 0 with the code_frame switched off), the memory clipboard is empty before a press, and a pointer press puts \"Get-ChildItem -Path C:\\tmp\\n$env:PILOT_DECK_DIR = 'x'\" on it.",
+        "Evidence: B3 look: scratch deck (port 55255, temp dir), real pilot-deck.exe window on the posted thread; snap shows a Copy button top-right over the block and none on the prose span.",
+        "Evidence: B3 look (cont.): the Copy button was pressed through Windows UI Automation's InvokePattern on the live window, not a mouse click and not a Notepad paste; Get-Clipboard read back exactly the two lines (-ceq true, before-press sentinel replaced)."
+      ]
+    }
+  },
+  "principles": {
+    "ran": true,
+    "at": "07988ee05f1a28f9e10a55aa6d70b3cd6049a4bc"
+  },
+  "gate1At": "2026-12-14T08:52:23.994Z",
+  "gate2At": "2026-12-14T21:03:26.800Z",
+  "agents": [
+    {
+      "agent": "pilot-implementer",
+      "slice": "S1",
+      "start": "2026-12-14T10:00:30.000Z",
+      "end": "2026-12-14T11:05:00.000Z"
+    },
+    {
+      "agent": "pilot-implementer",
+      "slice": "S3",
+      "start": "2026-12-14T10:00:30.000Z",
+      "end": "2026-12-14T10:12:00.000Z"
+    },
+    {
+      "agent": "pilot-implementer",
+      "slice": "S5",
+      "start": "2026-12-14T10:00:30.000Z",
+      "end": "2026-12-14T10:08:30.000Z"
+    },
+    {
+      "agent": "pilot-implementer",
+      "slice": "S4",
+      "start": "2026-12-14T10:38:00.000Z",
+      "end": "2026-12-14T10:50:00.000Z"
+    },
+    {
+      "agent": "pilot-implementer",
+      "slice": "S3",
+      "start": "2026-12-14T10:40:00.000Z",
+      "end": "2026-12-14T10:55:00.000Z"
+    },
+    {
+      "agent": "pilot-implementer",
+      "slice": "S2",
+      "start": "2026-12-14T10:57:00.000Z",
+      "end": "2026-12-14T12:50:00.000Z"
+    },
+    {
+      "agent": "pilot-implementer",
+      "slice": "S6",
+      "start": "2026-12-14T10:57:00.000Z",
+      "end": "2026-12-14T11:20:00.000Z"
+    },
+    {
+      "agent": "pilot-implementer",
+      "slice": "S9",
+      "start": "2026-12-14T10:57:00.000Z",
+      "end": "2026-12-14T11:55:00.000Z"
+    },
+    {
+      "agent": "pilot-implementer",
+      "slice": "S4",
+      "start": "2026-12-14T12:20:00.000Z",
+      "end": "2026-12-14T12:25:00.000Z"
+    },
+    {
+      "agent": "pilot-implementer",
+      "slice": "S6",
+      "start": "2026-12-14T12:25:00.000Z",
+      "end": "2026-12-14T12:30:00.000Z"
+    },
+    {
+      "agent": "pilot-implementer",
+      "slice": "S2",
+      "start": "2026-12-14T12:00:30.000Z",
+      "end": "2026-12-14T12:10:00.000Z"
+    },
+    {
+      "agent": "pilot-implementer",
+      "slice": "S9",
+      "start": "2026-12-14T12:00:30.000Z",
+      "end": "2026-12-14T12:08:00.000Z"
+    },
+    {
+      "agent": "pilot-implementer",
+      "slice": "S8",
+      "start": "2026-12-14T12:35:00.000Z",
+      "end": "2026-12-14T13:05:00.000Z"
+    },
+    {
+      "agent": "pilot-implementer",
+      "slice": "S7",
+      "start": "2026-12-14T13:35:00.000Z",
+      "end": "2026-12-14T14:00:00.000Z"
+    },
+    {
+      "agent": "pilot-implementer",
+      "slice": "S10",
+      "start": "2026-12-14T14:22:00.000Z",
+      "end": "2026-12-15T00:30:00.000Z"
+    },
+    {
+      "agent": "pilot-fundamentalist",
+      "start": "2026-12-15T00:50:00.000Z",
+      "end": "2026-12-15T01:30:00.000Z"
+    },
+    {
+      "agent": "pilot-qa",
+      "start": "2026-12-15T00:50:00.000Z",
+      "end": "2026-12-15T02:10:00.000Z"
+    },
+    {
+      "agent": "pilot-qa",
+      "start": "2026-12-15T02:12:00.000Z"
+    }
+  ],
+  "tests": [
+    {
+      "where": "implementer",
+      "branch": "slice/fewest-user-steps-s5",
+      "sha": "671c42507a85e6d64a02555423b05892189b455b",
+      "scope": "selected 53 of 818 test files since 74a10e1; deferred: selection is 54638 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 1.58,
+      "at": "2026-12-14T10:08:01.613Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/fewest-user-steps-s3",
+      "sha": "19915235d15171322213f5ca4bcc3ca2a1700100",
+      "scope": "selected 122 of 819 test files since 74a10e1; deferred: selection is 54727 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 2.39,
+      "at": "2026-12-14T10:10:39.639Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/fewest-user-steps-s1",
+      "sha": "c1ff03782cf91f407921b6adf12114087f816676",
+      "scope": "full suite: selection is 43447 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 21.65,
+      "at": "2026-12-14T10:29:33.920Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/fewest-user-steps",
+      "sha": "74a10e16ef8744d4e634736ef49c47b4afbd69c4",
+      "scope": "full suite: selection is 56190 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 24.21,
+      "at": "2026-12-14T10:34:07.916Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/fewest-user-steps-s4",
+      "sha": "f9ad94bbc45ef900b8081a528bd4fdd411098796",
+      "scope": "selected 122 of 819 test files since 74a10e1; deferred: selection is 57581 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 4.25,
+      "at": "2026-12-14T10:45:50.815Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/fewest-user-steps-s3",
+      "sha": "6f1723e5c7506435915c93546483f9c6ca65284a",
+      "scope": "selected 123 of 819 test files since 74a10e1; deferred: selection is 55006 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 4.1,
+      "at": "2026-12-14T10:46:29.353Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/fewest-user-steps-s1",
+      "sha": "503041261843a84c50a0a6ef9dc6849f24394aa0",
+      "scope": "full suite: selection is 44772 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 21.51,
+      "at": "2026-12-14T10:54:24.073Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/fewest-user-steps",
+      "sha": "0ee655e6bf10d1269250ec97b3656ba87fb5c151",
+      "scope": "full suite: selection is 56281 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 22.24,
+      "at": "2026-12-14T10:57:25.643Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/fewest-user-steps-s6",
+      "sha": "b9b79cfcaba2296b1485e3f061e6e3e1f5f33f77",
+      "scope": "selected 123 of 819 test files since 74a10e1; deferred: selection is 57674 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 3.71,
+      "at": "2026-12-14T11:06:58.992Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/fewest-user-steps-s6",
+      "sha": "fb8d87d9e7b103bba0207cb9d669114a2a43d12f",
+      "scope": "selected 123 of 819 test files since 74a10e1; deferred: selection is 57674 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 2.39,
+      "at": "2026-12-14T11:10:10.073Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/fewest-user-steps-s9",
+      "sha": "ba56b0957b7563b330683b142edec6ac4fa40e31",
+      "scope": "full suite: selection is 44852 characters of argv, over 24000",
+      "exit": 4294967295,
+      "minutes": 13.19,
+      "at": "2026-12-14T11:19:52.117Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/fewest-user-steps",
+      "sha": "0ee655e6bf10d1269250ec97b3656ba87fb5c151",
+      "scope": "full suite: selection is 56566 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 23.98,
+      "at": "2026-12-14T11:21:44.223Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/fewest-user-steps-s9",
+      "sha": "ba56b0957b7563b330683b142edec6ac4fa40e31",
+      "scope": "full suite: selection is 44852 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 18.19,
+      "at": "2026-12-14T11:38:20.020Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/fewest-user-steps",
+      "sha": "0ee655e6bf10d1269250ec97b3656ba87fb5c151",
+      "scope": "full suite: selection is 56566 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 21.25,
+      "at": "2026-12-14T11:43:44.680Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/fewest-user-steps-s2",
+      "sha": "5f151664965a49686f06d239ad0c89bc168f177e",
+      "scope": "full suite: selection is 44946 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 28.86,
+      "at": "2026-12-14T11:56:45.647Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/fewest-user-steps",
+      "sha": "4338b68db385f412078a95cb7faf4edbf36dcd27",
+      "scope": "full suite: selection is 47648 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 24.17,
+      "at": "2026-12-14T12:08:33.400Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/fewest-user-steps",
+      "sha": "04dbe49ad866bbe6cb7ae5a272839c42ffe7fee9",
+      "scope": "selected 139 of 820 test files since 04dbe49",
+      "exit": 0,
+      "minutes": 5.12,
+      "at": "2026-12-14T12:14:35.709Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/fewest-user-steps",
+      "sha": "b1e871745f1881e08684823bbe4d7077fcaf3123",
+      "scope": "selected 113 of 820 test files since b1e8717",
+      "exit": 0,
+      "minutes": 6.65,
+      "at": "2026-12-14T12:22:17.765Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/fewest-user-steps-s8",
+      "sha": "b3d320175da9d800f852cff996bab2741e5bd0b4",
+      "scope": "selected 93 of 822 test files since 791e717; deferred: selection is 57851 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 6.01,
+      "at": "2026-12-14T12:29:28.612Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/fewest-user-steps-s8",
+      "sha": "b3d320175da9d800f852cff996bab2741e5bd0b4",
+      "scope": "selected 93 of 822 test files since 791e717; deferred: selection is 57851 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 3.06,
+      "at": "2026-12-14T12:34:06.959Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/fewest-user-steps",
+      "sha": "791e7172cf1f0c29c62d12ce3c4e27ff0c0d92f6",
+      "scope": "full suite: selection is 44724 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 22.02,
+      "at": "2026-12-14T12:45:00.221Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/fewest-user-steps",
+      "sha": "791e7172cf1f0c29c62d12ce3c4e27ff0c0d92f6",
+      "scope": "full suite: selection is 44724 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 13.3,
+      "at": "2026-12-14T12:58:39.730Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/fewest-user-steps",
+      "sha": "98d9f3340d568afbb7245fc93b6d184447b4b6ec",
+      "scope": "full suite: selection is 44711 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 13.43,
+      "at": "2026-12-14T13:12:37.160Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/fewest-user-steps",
+      "sha": "147b40f8f1e08cc7af6114b00c74c24424616243",
+      "scope": "full suite: selection is 59557 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 13.57,
+      "at": "2026-12-14T13:26:38.582Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/fewest-user-steps-s7",
+      "sha": "58eb9f5c6a11e4f4b727751eee7195f48449e506",
+      "scope": "selected 47 of 823 test files since 58eb9f5; deferred: selection is 50169 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 0.84,
+      "at": "2026-12-14T13:36:38.582Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/fewest-user-steps-s7",
+      "sha": "fa8ac035e244706849acc4726350de7a876c586f",
+      "scope": "selected 47 of 823 test files since 58eb9f5; deferred: selection is 50169 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 0.77,
+      "at": "2026-12-14T13:40:09.191Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/fewest-user-steps",
+      "sha": "58eb9f5c6a11e4f4b727751eee7195f48449e506",
+      "scope": "full suite: selection is 43287 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 13.51,
+      "at": "2026-12-14T13:54:54.659Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/fewest-user-steps-s10",
+      "sha": "daa5cc9486be2117464c5eac323132d53a2a4da1",
+      "scope": "selected 46 of 823 test files since 466530b",
+      "exit": 0,
+      "minutes": 1.04,
+      "at": "2026-12-14T14:08:29.588Z"
+    },
+    {
+      "where": "qa",
+      "branch": "qa/fewest-user-steps",
+      "sha": "a89b747959c0ffb3d264a1731862339cefb7d510",
+      "scope": "full suite: selection is 59942 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 14.39,
+      "at": "2026-12-14T15:03:57.268Z"
+    }
+  ]
+}

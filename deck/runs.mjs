@@ -32,11 +32,13 @@ import path from 'node:path';
 import { isPilotName } from '../scripts/pilot-branch.mjs';
 import { testRunsFor } from '../scripts/test-ledger.mjs';
 import { MAX_SLICE_TRAILERS, trailerRefusal } from '../scripts/trailers.mjs';
+import { findCredential } from './credential.mjs';
 import { MAX_HUMAN_STEPS, MAX_HUMAN_STEP_CHARS, MAX_REPORT_CHARS, isOneLine } from './items-bounds.mjs';
 import { processTable } from './procs.mjs';
 import { TimesRefusal, agentRows, agentTimes } from './run-times.mjs';
 import { MAX_STATE_CHARS } from './status.mjs';
 import { MAX_FEATURE_CHARS, MAX_FINDINGS, MAX_SLUG_CHARS } from './tools.mjs';
+import { humanStepGap } from './walkthrough-shape.mjs';
 
 /**
  * The most runs the deck will keep. Dead runs are dropped on every
@@ -715,18 +717,30 @@ export function recordFields({ slug, ticket, branch, base, worktree, qa, artefac
   return fields;
 }
 
+/** `text` trimmed, when it is one line of 1-300 characters (a line or paragraph separator breaks a line to a renderer too). */
+function stepLine(name, text) {
+  const line = typeof text === 'string' ? text.trim() : '';
+  if (line !== '' && line.length <= MAX_HUMAN_STEP_CHARS && isOneLine(line)) return line;
+  throw new RunRefusal(`${name} must be one line of 1 to ${MAX_HUMAN_STEP_CHARS} characters`);
+}
+
 /**
- * `fields` with `step` appended to the record's human steps `kept`, as `{ text }` (human-steps L5,
- * A1): one trimmed line of 1-300 characters, at most 20 a record, and only beside a slug, since
- * only a record keeps them. A line or paragraph separator is a line break to a renderer too.
- */
-export function withHumanStep(fields, kept, step) {
-  if (fields === null) throw new RunRefusal('step belongs to the run record; send slug with it');
-  const text = typeof step === 'string' ? step.trim() : '';
-  if (text === '' || text.length > MAX_HUMAN_STEP_CHARS || !isOneLine(text)) {
-    throw new RunRefusal(`step must be one line of 1 to ${MAX_HUMAN_STEP_CHARS} characters`);
+ * `fields` with the record's human steps `kept`, `strike` marked and `step` appended as `{ text }`, its command spanned after its shell
+ * (human-steps L5, A1; fewest-user-steps L3, A8), only beside a slug; at most 20 a record. A strike `{ step, why }` marks the
+ * 1-based `step` `struck: why` in place, so every later step keeps its number; the why names no credential. */
+export function withHumanStep(fields, kept, step, strike) {
+  if (fields === null) throw new RunRefusal(`${step === undefined ? 'strike' : 'step'} belongs to the run record; send slug with it`);
+  const humanSteps = [...(Array.isArray(kept) ? kept : [])];
+  if (strike !== undefined) {
+    const at = strike?.step;
+    if (!Number.isInteger(at) || at < 1 || at > humanSteps.length) throw new RunRefusal(`strike.step must be a recorded step, 1 to ${humanSteps.length}`);
+    if (humanSteps[at - 1]?.struck !== undefined) throw new RunRefusal(`step ${at} is already struck`);
+    const why = stepLine('strike.why', strike.why);
+    if (findCredential(why)) throw new RunRefusal('strike.why names a credential-shaped value; say why without it');
+    humanSteps[at - 1] = { ...humanSteps[at - 1], struck: why };
   }
-  const humanSteps = [...(Array.isArray(kept) ? kept : []), { text }];
+  const gap = humanStepGap(step); if (gap) throw new RunRefusal(gap);
+  if (step !== undefined) humanSteps.push({ text: stepLine('step', step) });
   if (humanSteps.length > MAX_HUMAN_STEPS) throw new RunRefusal(`the record keeps at most ${MAX_HUMAN_STEPS} human steps, and it has them`);
   return { ...fields, humanSteps };
 }

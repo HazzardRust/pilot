@@ -799,6 +799,34 @@ test('the procedure says batches', () => {
   assert.match(batches, /each `?done`?[^.]*next batch|next batch[^.]*each `?done`?/i, 'each `done` brings the next batch');
 });
 
+const WALKTHROUGH_RULE = 'skills/pilot-walkthrough/SKILL.md';
+
+test('QA and the short-path pilot read one walkthrough rule and restate none of it', () => {
+  // fewest-user-steps spec 3, S6: the look rules live in one skill both posters read by path.
+  const posters = { 'agents/pilot-qa.md': qaProcedure(), 'skills/pilot-concluding/SKILL.md': flat(read('skills/pilot-concluding/SKILL.md')) };
+  for (const [file, text] of Object.entries(posters)) {
+    // lint: the poster names the rule's path, and the rule's step form is absent from it
+    assert.ok(text.includes(WALKTHROUGH_RULE), `${file} does not name ${WALKTHROUGH_RULE}`);
+    assert.doesNotMatch(text, /`where → what good looks like`/, `${file} restates the step form`);
+    assert.doesNotMatch(text, /no command, script or env line|GUI first|never its value/i, `${file} restates a look rule`);
+  }
+});
+
+test('the walkthrough rule says verified, running, explained, and its shape', () => {
+  // fewest-user-steps spec 3, the Interface of S6.
+  const rule = read(WALKTHROUGH_RULE);
+  // lint: the four headings exist
+  for (const heading of ['What is a step', 'What is running', 'Say what it is', 'Shape']) {
+    assert.match(rule, new RegExp(`^## ${heading}$`, 'm'), `## ${heading} is missing`);
+  }
+  for (const phrase of ['checks table', 'exact command', 'GET', 'what it is', '`slice`']) {
+    assert.ok(rule.includes(phrase), `the rule does not name ${phrase}`);
+  }
+  // lint: forbidden patterns kept from QA's procedure (walkthrough-taste spec 4 and 10)
+  assert.doesNotMatch(flat(rule), /forty|\b\d+ steps\b|up to \w+ steps/i, 'no step count is stated');
+  assert.doesNotMatch(flat(rule), /environment variables|apply-order|flags|eyeball/i, 'no deployment notes');
+});
+
 test('no pilot prompt or tool list names deck_launch or headless, and the explorer may answer on a thread (L10)', () => {
   // The daemon starts no session (ADR 0039), so no agent is granted a tool that
   // would start one and no pilot prompt tells it about a session nobody watches.
@@ -1367,4 +1395,38 @@ test('each QA fix is reviewed once', () => {
   assert.match(fixes, /150 changed lines or a third file/, 'the 150-line limit');
   assert.match(fixes, /`findings: <kept rows>`/, 'the kept findings are fixed here');
   assert.match(fixes, /`fixed <sha7>`/, 'and answered with the tip');
+});
+
+// --- fewest-user-steps S4 (spec 4; A1): the pilot owns the Human steps and keeps them short ---
+
+test('the pilot records a step only when no agent can do it', () => {
+  // lint: the paragraph that sends `deck_status` `step` names the four reasons only a user can act, and the strike
+  const paragraph = pilotSection('## Ending a run').split(/\n\n+/).map(flat).find((p) => p.includes("`deck_status`'s `step`"));
+  assert.ok(paragraph, "Ending a run has the paragraph that sends `deck_status`'s `step`");
+  assert.match(paragraph, /last resort|only when no agent can/i, 'a step is the last resort');
+  for (const [reason, pattern] of [
+    ['a credential', /credential/i],
+    ["the user's keyboard", /keyboard/i],
+    ['a judgement', /judg(e)?ment/i],
+    ['a production change under their identity', /production[^.;]*identity|identity[^.;]*production/i],
+  ]) assert.match(paragraph, pattern, `it names ${reason} as a reason`);
+  // lint: forbidden pattern, the old list of agent-doable kinds a step was recorded for
+  assert.doesNotMatch(paragraph, /environment variables|permission the pilot lacked/i, 'the four reasons are the only ones');
+  assert.match(paragraph, /`strike`/, 'and strikes a step that goes moot');
+});
+
+test('the pilot shortens the steps before Gate 2', () => {
+  // lint: step 9 holds the shortening pass over the record's `humanSteps`, before a gate2 is posted
+  const step9 = flat(pilotSection('### 9. Gate 2 and ready')).trim();
+  const start = step9.indexOf('**Shorten the steps**');
+  const gate2 = step9.indexOf('**Gate 2** is');
+  assert.ok(start > -1, 'step 9 has a **Shorten the steps** pass');
+  assert.ok(gate2 > start, 'the pass comes before the gate2 is asked');
+  const pass = step9.slice(start, gate2);
+  assert.match(pass, /`humanSteps`/, "it reads the record's `humanSteps`");
+  assert.match(pass, /before[^.]*gate2/i, 'before a gate2 is posted');
+  assert.match(pass, /yourself|itself|an agent can/i, 'it does a step itself where it can');
+  assert.match(pass, /path[^.]*PR[^.]*exist|PR[^.]*path[^.]*exist/i, 'it checks that named paths and PRs exist');
+  assert.match(pass, /`git log --all --oneline -- "<path>"`[^.]*PR does not exist[^.]*is moot/, 'a path on no fetched branch, or a missing PR, makes the step moot');
+  assert.match(pass, /`strike`[^.]*`?why`?[^.]*evidence/i, 'it strikes with a why carrying its evidence');
 });

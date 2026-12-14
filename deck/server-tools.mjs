@@ -495,6 +495,8 @@ function storeTool(name, args, deps) {
       const barred = ['finished', 'next', 'qa', 'worktree'].filter((field) => args[field] !== undefined);
       if (barred.length > 0) throw new DeckRefusal(`deck_status from the architect carries ticket, slices and feature only, not ${barred.join(', ')}`);
     }
+    // A strike takes a step off the user's thread, so it is the pilot's alone (fewest-user-steps L3), refused on the hook's stamp.
+    if (args?.strike !== undefined && args?.author !== undefined && authorKind(args.author) !== 'pilot') throw new DeckRefusal(`a strike is the pilot's, not ${authorKind(args.author)}'s`);
     // The deck this run is in, by the number the human reads on its tab, so an agent
     // can say which deck it means and be understood: "S2 in D4" (spec 10).
     // Checked before anything is stored: a worktree the daemon cannot write into is the
@@ -525,6 +527,7 @@ function storeTool(name, args, deps) {
         agents: args?.agents,
         report: args?.report,
         step: args?.step,
+        strike: args?.strike,
         next: args?.next,
         finished: args?.finished,
       });
