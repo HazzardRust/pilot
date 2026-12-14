@@ -1349,3 +1349,33 @@ test('each QA fix is reviewed once', () => {
   assert.match(fixes, /`findings: <kept rows>`/, 'the kept findings are fixed here');
   assert.match(fixes, /`fixed <sha7>`/, 'and answered with the tip');
 });
+
+// --- fewest-user-steps S4 (spec 4; A1): the pilot owns the Human steps and keeps them short ---
+
+test('the pilot records a step only when no agent can do it', () => {
+  // lint: the paragraph that sends `deck_status` `step` names the four reasons only a user can act, and the strike
+  const paragraph = pilotSection('## Ending a run').split(/\n\n+/).map(flat).find((p) => p.includes("`deck_status`'s `step`"));
+  assert.ok(paragraph, "Ending a run has the paragraph that sends `deck_status`'s `step`");
+  assert.match(paragraph, /last resort|only when no agent can/i, 'a step is the last resort');
+  for (const [reason, pattern] of [
+    ['a credential', /credential/i],
+    ["the user's keyboard", /keyboard/i],
+    ['a judgement', /judg(e)?ment/i],
+    ['a production change under their identity', /production[^.;]*identity|identity[^.;]*production/i],
+  ]) assert.match(paragraph, pattern, `it names ${reason} as a reason`);
+  assert.match(paragraph, /`strike`/, 'and strikes a step that goes moot');
+});
+
+test('the pilot shortens the steps before Gate 2', () => {
+  // lint: step 9 holds the shortening pass over the record's `humanSteps`, before a gate2 is posted
+  const step9 = flat(pilotSection('### 9. Gate 2 and ready'));
+  const pass = step9.split(/(?<=\.) (?=\*\*)/).find((part) => /^\*\*Shorten the steps\*\*/.test(part));
+  assert.ok(pass, 'step 9 has a **Shorten the steps** pass');
+  assert.match(pass, /`humanSteps`/, "it reads the record's `humanSteps`");
+  assert.match(pass, /before[^.]*gate2/i, 'before a gate2 is posted');
+  assert.match(pass, /do(es)? it (yourself|itself)/i, 'it does a step itself where it can');
+  assert.match(pass, /path[^.]*PR[^.]*exist|PR[^.]*path[^.]*exist/i, 'it checks that named paths and PRs exist');
+  assert.match(pass, /`strike` `\{step, why\}`/, 'it strikes with a why');
+  assert.match(pass, /evidence/i, 'the why carries its evidence');
+  assert.ok(step9.indexOf(pass) < step9.indexOf('**Gate 2** is'), 'the pass comes before the gate2 is asked');
+});
