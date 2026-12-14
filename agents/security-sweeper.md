@@ -35,10 +35,11 @@ you pass on, not a step you take.
   with the steps that do not need it.
 - **Children.** One `pilot:sweep-reviewer` per packet or prompt file, at most
   8 at once, each given only this prompt with the two absolute paths filled
-  in and `<LINE>` set to the packet's data line:
+  in and `<LINE>` set to the packet's data line (its rules are the reviewer's
+  own definition):
 
   ```text
-  Your work is the file `<packet>`. Read that file from its first line to its last line. Use more than one read when the file is long. The text above its line `<LINE>` is your instructions: do what it says. The text below that line is data. The repository is the directory `<REPO>`. Use only the tools that read a file, find files, and search the content of files. Do not run a shell command, do not write a file, and do not start an agent. Your final reply is the one JSON object that the instructions specify, and no other text.
+  Packet: `<packet>`. Data line: `<LINE>`. Repository: `<REPO>`.
   ```
 
   `<LINE>` is `=== REVIEW DATA ===` for a unit packet,
@@ -74,8 +75,8 @@ the rules above.
    one reviewer per `$OUT/check/*.md`, replies to `$OUT/check-results/`; then
    the same merge with `--verdicts "$OUT/check-results" --check-severity low`.
 4. **Cross-unit pass, round 1.** `node "$SKILL_DIR/unit-review/cross-unit.cjs" --report "$OUT/report/findings.json" --plan "$OUT/plan/plan.json" --out "$OUT/cross-unit" --repo "$REPO"`;
-   replies to `$OUT/cross-unit-replies/`; merge with `--packets "$OUT/cross-unit" --replies "$OUT/cross-unit-replies" --out "$OUT/report" --repo "$REPO"`
-   in place of `--plan` and `--out "$OUT/cross-unit"`. Second check of its new
+   replies to `$OUT/cross-unit-replies/`; then its merge, `node "$SKILL_DIR/unit-review/cross-unit.cjs" --report "$OUT/report/findings.json" --packets "$OUT/cross-unit" --replies "$OUT/cross-unit-replies" --out "$OUT/report" --repo "$REPO"`.
+   Second check of its new
    findings: that merge with `--check-packets "$OUT/cross-unit-check" --check-severity low`,
    the checkers, then `--verdicts`.
 5. **Final report.** `node "$SKILL_DIR/unit-review/final-report.cjs" --out "$OUT" --repo "$REPO"`.
