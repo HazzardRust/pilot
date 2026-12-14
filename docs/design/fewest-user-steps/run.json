@@ -40,7 +40,7 @@
     },
     {
       "slice": "S6",
-      "state": "pushed 9f99697",
+      "state": "integrated",
       "after": [
         "S4"
       ],
@@ -56,7 +56,7 @@
     },
     {
       "slice": "S8",
-      "state": "implementing",
+      "state": "pushed 6dc1aef",
       "after": [
         "S3",
         "S4",
@@ -87,8 +87,8 @@
       "pr": 271
     }
   ],
-  "next": "Integrating S6 9f99697; then S2 0125470, S9 9a78611; S8 implementing from feat b1e8717.",
-  "updatedAt": "2026-12-14T12:15:41.040Z",
+  "next": "Draining for self-pause: integrating S2 0125470 (retry after two flakes); then S9 9a78611, S8 6dc1aef; no spawn.",
+  "updatedAt": "2026-12-14T12:45:18.207Z",
   "friction": [
     {
       "agent": "pilot-architect",
@@ -247,6 +247,34 @@
       "agent": "pilot-co-pilot",
       "what": "pilot ready printed none while blockers were pushed but unintegrated (S7 after S2, S8 after S4), so no pipelined start happened; S8 started only once S4 was integrated",
       "evidence": "pilot ready --slots 6/7: none, with S2 pushed 0125470 and S4 pushed 09e637f; after S4 integrated: S8 from feat"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "the facades 800-line bar counts split('\\n'), so wc -l 798 means 1 line of room, not 2; one gate round",
+      "evidence": "S8 report: runs.mjs 800/800",
+      "size": 1
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "check-references (home paths in shipped skills) and pilot-prose-pins (direct reads of pilot.md) sit outside the obvious selection; each cost a 6-minute gate run",
+      "evidence": "S8 reds: `check-references binds the new names`, `no test reads the pilot.md body directly`",
+      "size": 12
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "S8's B4 is signed `test` but is a prose pin; a rewording turns it red with no behaviour change",
+      "evidence": "S8 pushback; typescript-reviewer named it a prose pin"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "gate1-lineage, gate1-tested and doctor-worktrees tests fail when gh auth or pilot.branch is unavailable to a temp fixture repo (same 11 reds at feat 791e717 and S8)",
+      "evidence": "\"no pilot branch name: run `gh auth login` … or `git config pilot.branch <login>-pilot`\"; 21 pass 11 fail at both 6dc1aef and 791e7172"
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "flakes under load at integrate: doctor-worktrees 'with no pilot branch fetched, every old tree is stale' and lander-idle 'the client hands the lander its page at once'; both green alone; one more full-suite integrate",
+      "evidence": "NOT integrated slice/fewest-user-steps-s2: 6509 pass, 2 fail; alone: doctor-worktrees + lander-idle pass 28 fail 0",
+      "size": 25
     }
   ],
   "trailers": {
@@ -316,6 +344,19 @@
         "Evidence: B1 test: red before, with the skill moved aside (\"agents/pilot-qa.md does not name skills/pilot-walkthrough/SKILL.md\"); green after; the pin checks that neither poster restates the step form, `no command, script or env line`, `GUI first` or `never its value`",
         "Evidence: B2 test: red before (ENOENT on skills/pilot-walkthrough/SKILL.md), green after; four headings plus `checks table`, `exact command`, `GET`, `what it is`, `slice`",
         "Evidence: B3 run: not run here (the scratch-run report exists only at the feature's QA step; QA owes it); read instead: the skill says \"Run the exact command you name … then GET the `url` … Quote that command and the HTTP status in your report. No step asks the user to start, build, install or open anything.\""
+      ]
+    },
+    "S8": {
+      "at": "6dc1aef",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: approve",
+        "Reviewed-by: pilot:security-reviewer: approve",
+        "Evidence: B1 test: against stubs, 8 assertion reds; then green: `gh secret set X` on line 2 gives one gap naming line 2 and `gh`; inside ```powershell it gives none; the user's Neon stage gives none; deck_post of a bare wizard stage is refused and stores nothing.",
+        "Evidence: B2 test: red then green: a bare ``` fence (and a bare ~~~ fence) gives `line 3 opens a fence naming no shell…`.",
+        "Evidence: B3 test: red then green: `In PowerShell: `gh secret set X`` is kept; bare `gh secret set X`, ``gh secret set X`` and `In PowerShell: gh secret set X` are refused by withHumanStep with RunRefusal; strike-only calls are unaffected.",
+        "Evidence: B4 test: red (no fenced-block wording) then green on pilot.md § Writing to the user, the human-step line, and the wizard's stage fields.",
+        "Evidence: B5 test: red (no ### A command stage) then green: Title, Block, While it runs, It worked when appear in order; \"illustration only\" is present; one shell-tagged fence.",
+        "Evidence: B6 run: not run here; it is QA's small real ticket under `claude --plugin-dir`. Extra run on a temp PILOT_DECK_DIR through callTool: a wizard stage with a bare line or an untagged fence is refused with the line named; fenced, it posts; a question with `git push was refused…` posts; a bare step is refused, an `In PowerShell:` span saved."
       ]
     },
     "S9": {
@@ -407,7 +448,8 @@
     {
       "agent": "pilot-implementer",
       "slice": "S8",
-      "start": "2026-12-14T12:35:00.000Z"
+      "start": "2026-12-14T12:35:00.000Z",
+      "end": "2026-12-14T13:05:00.000Z"
     }
   ],
   "tests": [
@@ -563,6 +605,42 @@
       "exit": 0,
       "minutes": 5.12,
       "at": "2026-12-14T12:14:35.709Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/fewest-user-steps",
+      "sha": "b1e871745f1881e08684823bbe4d7077fcaf3123",
+      "scope": "selected 113 of 820 test files since b1e8717",
+      "exit": 0,
+      "minutes": 6.65,
+      "at": "2026-12-14T12:22:17.765Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/fewest-user-steps-s8",
+      "sha": "b3d320175da9d800f852cff996bab2741e5bd0b4",
+      "scope": "selected 93 of 822 test files since 791e717; deferred: selection is 57851 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 6.01,
+      "at": "2026-12-14T12:29:28.612Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/fewest-user-steps-s8",
+      "sha": "b3d320175da9d800f852cff996bab2741e5bd0b4",
+      "scope": "selected 93 of 822 test files since 791e717; deferred: selection is 57851 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 3.06,
+      "at": "2026-12-14T12:34:06.959Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/fewest-user-steps",
+      "sha": "791e7172cf1f0c29c62d12ce3c4e27ff0c0d92f6",
+      "scope": "full suite: selection is 44724 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 22.02,
+      "at": "2026-12-14T12:45:00.221Z"
     }
   ]
 }
