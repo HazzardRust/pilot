@@ -1,5 +1,5 @@
 // lander S1 (spec 1; L2, L3, L4): lint on the lander's own definition. It never runs `pilot land`
-// or pushes, and is granted deck_post and deck_status. The wording of what it does is not pinned.
+// or pushes, and is granted deck_post but not deck_status. The wording of what it does is not pinned.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -45,7 +45,7 @@ test("the lander's tools line is L9's allow list and nothing more", (t) => {
   assert.deepEqual(frontmatter('tools').split(/,\s*/).sort(), expected);
 });
 
-test('the lander is granted deck_post and deck_status', () => {
-  // lint: the tools line grants the two deck tools the clean tail needs
-  assert.match(lander(), /^tools:.*deck__deck_post\b.*deck__deck_status\b/m, 'the lander is not granted deck_post and deck_status');
+test('the lander is granted deck_post', () => {
+  // lint: the tools line grants the deck tool the clean tail needs; the deck stamps the run finished (S6 D3, A12)
+  assert.match(lander(), /^tools:.*deck__deck_post\b/m, 'the lander is not granted deck_post');
 });

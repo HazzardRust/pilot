@@ -39,7 +39,7 @@ function ruleRoot(dir) {
 
 /** The allow list (§5 L9), in order: the deck tools it speaks with, its three `pilot` verbs, edits in this repo's kept land dirs, skills. */
 const allowFor = (repo) => [
-  ...['deck_read', 'deck_reply', 'deck_post', 'deck_status', 'deck_wait'].map(deckTool),
+  ...['deck_read', 'deck_reply', 'deck_post', 'deck_wait'].map(deckTool),
   'Bash(pilot landing *)', 'Bash(pilot checks *)', 'Bash(pilot lander *)',
   `Edit(${ruleRoot(repo)}-land-*/**)`,
   'Skill',
@@ -121,7 +121,7 @@ export function landerBrief(items, repo, kept = keptOfDue(Array.isArray(items) ?
 /** A lander deck write that changes a landing (A2): its `Resolving`, `Land again` or `Needs attention:` on a gate2. */
 export const LANDER_MOVE = /^(Resolving|Land again|Needs attention:)/;
 
-/** A move by the lander in the repository since `since` (A2); its report and `deck_status finished` stamp `lastMoveAt` (`noteLanderMove`). */
+/** A move by the lander in the repository since `since` (A2); its report stamps `lastMoveAt` (`noteLanderMove`). */
 const movedSince = (items, repo, since) => items.some((item) => item?.kind === KIND_GATE2 && sameRepo(item.repo, repo)
   && messagesOf(item).some((message) => message?.author === 'lander' && LANDER_MOVE.test(String(message.text)) && String(message.repliedAt) >= since));
 
@@ -246,7 +246,7 @@ export function noteLanderMove(repo, at) {
 
 /**
  * A lander write the store took that changes a landing (A2) restarts its idle clock: `Resolving`, `Land again` or
- * `Needs attention:` on a gate2, the closing report's post, and `deck_status` with `finished`. Reads and waits never do.
+ * `Needs attention:` on a gate2, and the closing report's post. Reads and waits never do.
  */
 export function noteLanderWrite(name, args) {
   if (authorKind(args?.author) !== 'lander') return;
@@ -255,7 +255,7 @@ export function noteLanderWrite(name, args) {
     const gate = listItems().find((item) => item.id === args?.id && item.kind === KIND_GATE2);
     if (!gate || !LANDER_MOVE.test(String(args?.text))) return;
     repo = gate.repo;
-  } else if (!(name === 'deck_post' && args?.kind === KIND_REPORT) && !(name === 'deck_status' && args?.finished !== undefined)) {
+  } else if (!(name === 'deck_post' && args?.kind === KIND_REPORT)) {
     return;
   }
   if (typeof repo === 'string') noteLanderMove(repo, Date.now());
