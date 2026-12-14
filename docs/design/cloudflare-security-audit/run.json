@@ -21,7 +21,7 @@
     },
     {
       "slice": "S2",
-      "state": "pushed 60f68fc",
+      "state": "integrated 39f48c0",
       "after": [
         "S1"
       ],
@@ -39,7 +39,7 @@
     },
     {
       "slice": "S3",
-      "state": "pushed 105322d",
+      "state": "pushed 5f70c1f",
       "after": [
         "S2",
         "S4"
@@ -48,8 +48,8 @@
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-cloudflare-security-audit-s3"
     },
     {
-      "slice": "Feature",
-      "state": "implementing",
+      "slice": "feature",
+      "state": "implementing: S4, S1, S5, S2 integrated; S3 pushed 105322d0, rebasing onto a0e4dcbe; PR #266",
       "after": [
         "S1",
         "S2",
@@ -61,8 +61,8 @@
       "pr": 266
     }
   ],
-  "next": "S2 integrating; then merge origin/hazzardrust-pilot 7dcfb9a3 (drift: grilling-levels), push, sha to main; S3 rebases onto it; integrate S3; full checks; fundamentalist + security reviewer + QA",
-  "updatedAt": "2026-12-14T07:38:37.820Z",
+  "next": "re-integrate S3 (5f70c1f1); full checks wait; fundamentalist + security reviewer + QA",
+  "updatedAt": "2026-12-14T08:15:16.817Z",
   "friction": [
     {
       "agent": "pilot-architect",
@@ -178,6 +178,38 @@
       "what": "Four repo-wide tests catch a new agent (README graph and count, install agent count, review-contract *-reviewer rule, glossary path lint) and no slice file names them",
       "evidence": "5 reds on S3's first gate run, all regressions of a new agent",
       "size": 5
+    },
+    {
+      "kind": "drain",
+      "what": "deck_status refused a `next` over 400 characters three times; re-sent shorter",
+      "size": 1
+    },
+    {
+      "kind": "drain",
+      "what": "the deck's `plan <sha> gone` drift line on a first grant fired for branches whose pushed merge the pilot had just replanned; read as lagging worktrees, cause not confirmed",
+      "size": 1
+    },
+    {
+      "agent": "pilot-lander",
+      "what": "the lander's deck_status finished was refused on a short-path run for a missing principles entry it had no value for; the pilot closed the run",
+      "evidence": "`\"closing report posted\" needs principles: {ran: true, at, report} or {ran: false, why}`, grilling-levels",
+      "size": 1
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "The S3 implementer could not be resumed for its integrate red (no transcript found after main's resync), so a fresh implementer re-establishes the slice for a two-line fix",
+      "evidence": "SendMessage: Agent could not be resumed: No transcript found"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "The shell-rule tests catch a new Bash agent only in the full suite at integrate, not in the slice-scope gate the implementer ran",
+      "evidence": "S3 slice gate 1534 pass 0 fail; integrate 6505 pass 2 fail on the same tree",
+      "size": 2
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "pilot test writes nothing until it ends, so a wait-for on its output times out on an empty file",
+      "evidence": "gate.txt 0 bytes at 2 min; S3 fix gate finished after the second wait"
     }
   ],
   "trailers": {
@@ -207,7 +239,7 @@
       ]
     },
     "S3": {
-      "at": "105322d0249785f3ccf80f0d498747c415b2846f",
+      "at": "5f70c1f10236988430a2e40c338529134b7d96ad",
       "lines": [
         "Reviewed-by: pilot:typescript-reviewer: WARNING",
         "Reviewed-by: pilot:security-reviewer: WARNING",
@@ -215,7 +247,9 @@
         "Evidence: B2 test: `the sweeper spawns only the sweep reviewer, within budget`. Red at base, green after: the Agent list is [pilot:sweep-reviewer], orchestration.md gives the security sweeper eight, and pilot.md lists both agents.",
         "Evidence: B3 run: swept a throwaway git copy of fixtures/security-sweep (PLANTED.md moved out); plan 1 unit / 5 files / 1 packet; driven by the sweeper's steps with 6 Opus Explore children each reading agents/sweep-reviewer.md as its role, Read/Grep/Glob only (installed 0.9.19 has neither agent; the depth limit rules out a real sweeper).",
         "Evidence: B3 run: FINAL-REPORT names `src/routes/reports.js:10` high, second check confirmed; the avatars.js twin is not flagged. Duration 390 s. Copied unchanged to docs/design/cloudflare-security-audit/evidence/sweep.md.",
-        "Evidence: B4 read: no scan-deps, advise or fetch was run. The report line reads `Not run: cross-unit pass, round 2; lifecycle pass; entry-point pass; variant search; dependency reachability; dependency parsers; dependency check.`"
+        "Evidence: B4 read: no scan-deps, advise or fetch was run. The report line reads `Not run: cross-unit pass, round 2; lifecycle pass; entry-point pass; variant search; dependency reachability; dependency parsers; dependency check.`",
+        "Evidence: rebased onto a0e4dcbe, slice gate 1534 pass 0 fail; GLOSSARY-LOG.md conflict resolved keeping both rows",
+        "Fixes: shell-rules: scripts/test/agents-worktrees.test.mjs (\"the shell rule holds everywhere\"), scripts/test/shell-rules.test.mjs (\"every shell agent carries both rules\")"
       ]
     },
     "S4": {
@@ -273,6 +307,12 @@
       "slice": "S3",
       "start": "2026-12-14T07:04:50.000Z",
       "end": "2026-12-14T07:37:05.000Z"
+    },
+    {
+      "agent": "pilot-implementer",
+      "slice": "S3",
+      "start": "2026-12-14T08:10:00.000Z",
+      "end": "2026-12-14T08:15:00.000Z"
     }
   ],
   "tests": [
@@ -311,6 +351,33 @@
       "exit": 0,
       "minutes": 18.69,
       "at": "2026-12-14T07:20:58.902Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/cloudflare-security-audit",
+      "sha": "29828f22340876281a4ffea080fad9cf0ff3bab2",
+      "scope": "full suite: scripts/select-tests.mjs changed",
+      "exit": 0,
+      "minutes": 27.48,
+      "at": "2026-12-14T07:48:52.023Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/cloudflare-security-audit",
+      "sha": "a0e4dcbedf5e8b48727fc9844dde46e00a16049c",
+      "scope": "full suite: fixtures/security-sweep/src/routes/avatars.js reaches no test",
+      "exit": 1,
+      "minutes": 14.75,
+      "at": "2026-12-14T08:09:43.392Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "fix/cloudflare-security-audit-s3",
+      "sha": "5f70c1f10236988430a2e40c338529134b7d96ad",
+      "scope": "selected 165 of 820 test files since a0e4dcb; deferred: fixtures/security-sweep/src/routes/avatars.js reaches no test",
+      "exit": 0,
+      "minutes": 3.7,
+      "at": "2026-12-14T08:14:43.908Z"
     }
   ]
 }
