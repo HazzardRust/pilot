@@ -108,7 +108,7 @@ test('a hand-edited record is held to the rule: a Co-Authored-By line is refused
   const result = run(work);
 
   assert.equal(result.ok, false);
-  assert.equal(result.line, 'NOT integrated slice/demo-s1: trailers.S1.lines[4] has the key Co-Authored-By, not one of Evidence, Reviewed-by, Fixes; nothing merged or pushed');
+  assert.equal(result.line, 'NOT integrated slice/demo-s1: trailers.S1.lines[4] has the key Co-Authored-By, not one of Evidence, Reviewed-by, Fixes, Review; nothing merged or pushed');
   assert.equal(git(work, 'rev-parse', 'HEAD'), before, 'HEAD unmoved');
   assert.equal(git(origin, 'rev-parse', 'feat/demo'), before, 'nothing pushed');
 });

@@ -3,13 +3,14 @@ name: rust-reviewer
 description: Expert Rust code reviewer specializing in ownership, lifetimes, error handling, unsafe usage, and idiomatic patterns. Use for all Rust code changes. MUST BE USED for Rust projects.
 tools: Read, Grep, Glob, Bash
 model: sonnet
+skills: [pilot:code-review]
 ---
 
 <!-- provenance
 upstream: ECC 2.2.0 - agents/rust-reviewer.md
 copyright: Copyright (c) 2026 Affaan Mustafa
 licence: MIT - see THIRD-PARTY-NOTICES.md
-adapted: the two shell rules added under `## Shell` (crew-refusals S2, spec 3, 4)
+adapted: the two shell rules added under `## Shell` (crew-refusals S2, spec 3, 4); preloads the review contract, `skills/code-review`, which says what counts and how to report it (code-review-overhaul S2)
 ledger: vendor/toolbox.md
 -->
 

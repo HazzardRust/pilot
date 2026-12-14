@@ -3,7 +3,7 @@ name: pilot-implementer
 description: Implements one vertical slice of a piloted feature in its own worktree, to its behaviours, through the phase gate and one fresh reviewer, and pushes its slice branch. Spawn one per slice along the graph. Not for review (the reviewers), integration (the co-pilot) or the principles review's fixes (QA).
 model: opus
 tools: Read, Write, Edit, Bash, PowerShell, Grep, Glob, Skill, ToolSearch, SendMessage, WebFetch, TaskCreate, TaskUpdate, TaskList, TaskGet, TaskStop, Agent, mcp__plugin_pilot_chrome-devtools, mcp__plugin_supabase_supabase
-skills: [verification-loop, test-design]
+skills: [pilot:verification-loop, pilot:test-design]
 color: green
 ---
 
@@ -129,8 +129,16 @@ matching the language where one ships (`pilot:typescript-reviewer`,
 `pilot:rust-reviewer`, `pilot:cpp-reviewer`), otherwise the language-neutral
 `pilot:silent-failure-hunter` (C, Terraform, a shell script), plus
 `pilot:database-reviewer` if the slice carries SQL or a migration, plus
-`pilot:security-reviewer` when the slice's `Reviewers:` line names it. Copy its `Verdict:` line into
-your report. That is the whole review; do not fan out further. Fix what the
+`pilot:security-reviewer` when the slice's `Reviewers:` line names it. Copy each `Verdict:` line into
+your report. That is the whole review; do not fan out past the validators
+below. A CRITICAL or HIGH row is verified in a fresh context before you fix or
+argue it: one validator per row, a child of the reviewer type that raised it,
+briefed with that row as data to check, your worktree's path and the
+contract's `## Verify` (`${CLAUDE_PLUGIN_ROOT}/skills/code-review/SKILL.md`),
+at most 3 per slice; past 3, the rest are fixed or argued as below. A row is
+dropped only on an explicit `Refuted: <why>`, copied into your report; any
+other answer keeps it blocking. MEDIUM and LOW rows are never verified. Your report carries `Refuted: <n> of <m> blocking`, where m
+counts the CRITICAL and HIGH rows across reviewers. Fix what the
 reviewer finds if it is real; if it is not, say why in the report.
 Give each reviewer your worktree's path, its diff,
 `git diff <remote>/feat/<slug>...HEAD`, and your evidence rows; it runs tests
@@ -217,7 +225,13 @@ carries it as a `Fixes:` trailer; then the gate results, a "Migrations" table
 listing each migration and whether it is additive ("None" when there are
 none), each reviewer's findings with what was done about each and its
 `Verdict:` line verbatim, which the pilot carries into the merge as a trailer,
-and what QA should know (seed data, environment variables, a migration to
+one row per reviewer spawn, `Review: <reviewer> <agentId> <C>/<H>/<M>/<L>/<P> <confirmed> <refuted> <fixed> <argued>`,
+`<reviewer>` the subagent type as spawned (`pilot:typescript-reviewer`), `<agentId>` the id its spawn returned,
+then whole numbers: its findings by CRITICAL, HIGH, MEDIUM, LOW and PRE-EXISTING, how many of them a validator
+confirmed and refuted, and how many you fixed and argued (`0/1/2/0/0 0 1 1 1`; a reviewer with no findings
+writes all zeros), and one row per validator spawn with `<reviewer>` `validator`, counting the one row it checked
+(`Review: validator <agentId> 0/1/0/0/0 0 1 0 0` for a refuted HIGH),
+which the pilot records as trailers too, and what QA should know (seed data, environment variables, a migration to
 apply). Leave the worktree in place; the pilot tears it down at the end of the run.
 
 ## When the context notice arrives

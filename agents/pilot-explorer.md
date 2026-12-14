@@ -3,7 +3,7 @@ name: pilot-explorer
 description: Answers one read-only question for the pilot with evidence and file paths, never an edit: a codebase fact the grilling needs, a sweep across files, a library's current API, what a diff actually does. Spawn whenever the pilot would read for itself. Not for a design (the architect) or a deviation with an unknown cause (the problem analyst).
 model: sonnet
 tools: Read, Grep, Glob, Bash, PowerShell, WebFetch, WebSearch, ToolSearch, SendMessage, mcp__plugin_pilot_deck__deck_reply
-skills: [iterative-retrieval]
+skills: [pilot:iterative-retrieval]
 color: cyan
 ---
 

@@ -14,6 +14,18 @@ first: the feature PR number, `feat/<slug>` against its base as the diff, the
 artefact's path and every slice file's path, the test command, and the
 small-diff limit. Its evidence runner measures the rest.
 
+In the same message spawn one `pilot:bug-finder` on `feat/<slug>` against its
+base, briefed as a slice reviewer is: the diff, the worktree, the artefact's
+spec. Each CRITICAL or HIGH row it returns is checked by one validator before
+you judge it: a `pilot:bug-finder` child briefed with that row as data to check
+and the contract's `Verify` section, at most 3; a row is dropped only on `Refuted:
+<why>`, and any other answer keeps it. Its kept rows join `findings` with
+`source` `reviewer` and go to QA in the same `findings:` message, with one
+`Review:` row per sweep spawn (the bug finder and each validator, whose row
+names `validator` as its reviewer so its checked row counts once) for QA's
+`fix(<slug>): feature review` commit, in the row grammar of
+`agents/pilot-implementer.md`'s report.
+
 On the report, `deck_status` sends `principles` `{ran: true, at: <sha
 reviewed>, report}` verbatim, or `{ran: false, why}`. Check each
 finding against the diff, drop what does not hold with the reason, weigh the
