@@ -4,7 +4,7 @@
   "ticket": "itm_9fc73d62a676",
   "branch": "feat/standing-lander",
   "base": "hazzardrust-pilot",
-  "worktree": "C:/Users/jrylk/Projects/pilot-feat-standing-lander",
+  "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-standing-lander",
   "qa": {
     "branch": "qa/standing-lander",
     "worktree": "C:\\Users\\jrylk\\Projects\\pilot-qa-standing-lander",
@@ -109,7 +109,7 @@
       "slice": "feature",
       "state": "in QA: gate2 itm_af90f4569b69 posted at 63aabd63, PR #260",
       "branch": "feat/standing-lander",
-      "worktree": "C:/Users/jrylk/Projects/pilot-feat-standing-lander",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-standing-lander",
       "pr": 260
     }
   ],
@@ -187,8 +187,8 @@
       "fixed": "ae19e6bd"
     }
   ],
-  "next": "Gate2 itm_af90f4569b69 awaits Sign off; on press spawn pilot-lander, then stop QA scratch deck :4411 (pid 20484, leash 22232). Yellow free: co-pilot itm_ee39d944b58c (overhaul pivot, list on its thread), then itm_e8fb1619cb1a (short path, 2 slices), then itm_8f357ba59816 after overhaul lands. itm_4ef9baea51dd waits on user's S5 hand merge.",
-  "updatedAt": "2026-12-14T02:03:28.374Z",
+  "next": "New pilot session holds the run. Gate2 itm_af90f4569b69 (63aabd63, PR #260; feat tip 7bfdf587 adds only the run record) awaits Sign off; on press spawn pilot-lander, then stop QA scratch deck :4411 (pid 20484, leash 22232). Yellow held by itm_ee39d944b58c (co-pilot live, overhaul pivot); then itm_e8fb1619cb1a (short path), then itm_8f357ba59816. itm_4ef9baea51dd waits on user's S5 hand merge.",
+  "updatedAt": "2026-12-14T02:05:25.180Z",
   "friction": [
     {
       "agent": "pilot-implementer",
