@@ -4,12 +4,14 @@
   "ticket": "itm_ad36da090586",
   "branch": "feat/plain-words",
   "base": "feat/cloudflare-security-audit",
-  "worktree": "C:/Users/jrylk/Projects/pilot-feat-plain-words",
+  "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-plain-words",
   "artefact": "docs/design/plain-words/architecture.md",
   "slices": [
     {
       "slice": "S1",
-      "state": "planned"
+      "state": "pushed e919d1f",
+      "branch": "slice/plain-words-s1",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-plain-words-s1"
     },
     {
       "slice": "S2",
@@ -20,7 +22,9 @@
     },
     {
       "slice": "S3",
-      "state": "planned"
+      "state": "pushed 407d81a",
+      "branch": "slice/plain-words-s3",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-plain-words-s3"
     },
     {
       "slice": "S4",
@@ -45,8 +49,8 @@
       ]
     }
   ],
-  "next": "Gate 1 itm_0c40dce920d5 at ed537a51 waits on Sign off (A1, A2 timer defaults); on press: finished: planned. Others: cloudflare gate2 itm_5433154b1646 (QA live, on signed spawn pilot-lander); fewest-user-steps walkthrough itm_dec89f51d09b + question itm_1cbdb2a29d06 (QA live, then gate2). handoff-rate waits on the user's S5 merge.",
-  "updatedAt": "2026-12-14T15:07:59.269Z",
+  "next": "co-pilot: S1 integrating; then integrate S3 407d81a; then pilot ready for S2, S6.",
+  "updatedAt": "2026-12-14T21:08:00.770Z",
   "friction": [
     {
       "agent": "pilot-architect",
@@ -72,6 +76,106 @@
       "kind": "drain",
       "what": "background pilot wait output read on every exit, 20+ times, most NO REPLY or a deck note",
       "size": 4000
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "the 11:52 exemplar reply is not in the repo; notes.md only says read from the deck store, so it was dug out of ~/.claude/pilot/deck.json",
+      "evidence": "three probes by repliedAt field"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "the selection gate printed deferred: selection is 50225 characters of argv, over 24000, but still ran green",
+      "evidence": "S1 gate output"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "check-provenance treats any provenance header as vendored, so the slice's 'provenance comment' wording was ambiguous",
+      "evidence": "scripts/check-provenance.mjs header regex; one read"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "the 80-line skill bound and the 20-line illustration took three rewrap passes",
+      "evidence": "skills/plain-words/SKILL.md at 79 lines"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "the 11:52 exemplar lives only in the live deck store, not as a fixture under docs/design/plain-words",
+      "evidence": "read from ~/.claude/pilot/deck.json"
+    }
+  ],
+  "trailers": {
+    "S1": {
+      "at": "e919d1f86e784cd41104522721cf052397b15267",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: warn",
+        "Reviewed-by: pilot:security-reviewer: warn",
+        "Evidence: B1 test: red was `SyntaxError: The requested module '../pr-overview.mjs' does not provide an export named 'PLAIN_MAX_CHARS'`. Green: `fixed at 36102bf0 in deck/store.mjs per FUND-F1 and itm_be82632810` gives 4 plain-token problems, one for each token.",
+        "Evidence: B2 test: QA's 11:52 reply, copied word for word from the deck store, gives 0 plain-token problems with roles empty.",
+        "Evidence: B3 test: a 200 KB body of `a/` repeats followed by hex gives one plain-long problem in about 2 ms. 3000 chars is still scanned and 3001 is plain-long.",
+        "Evidence: B4 test: the existing pr-overview and check-spec cases pass unchanged. Slice tests 25/25."
+      ]
+    },
+    "S3": {
+      "at": "407d81a4a9bffbd6529e5ca97a5e53e3e77ea3d6",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE",
+        "Reviewed-by: pilot:security-reviewer: APPROVE",
+        "Evidence: B1 read: skills/plain-words/SKILL.md is 79 lines (wc -l). It holds `## The rule` and `## Gate 2`, naming `Straight answer:`, `Better:`, `Worse or costlier:`, `How sure:`, `My read:` in that order, and one `## Illustration` marked \"Illustration only: never reuse its sentences.\". grep for sacrific|grammatical accuracy|less verbos|be brief|think less|less thinking finds nothing.",
+        "Evidence: B2 read: the skill's credit comment and the ADR both name https://github.com/mattpocock/skills, skills/productivity/caveman/SKILL.md at 221ffca96736afefdc08ca7cf0b3965e9ea83f41, with taken and not-taken lists. The diff is 4 files, none from that repo. check-provenance.mjs skills/ prints \"26 vendored file(s) with a header and a ledger row; 70 written here.\"; glossary.mjs check exits 0."
+      ]
+    }
+  },
+  "gate1At": "2026-12-14T20:58:11.604Z",
+  "agents": [
+    {
+      "agent": "pilot-implementer",
+      "slice": "S1",
+      "start": "2026-12-14T20:59:30.000Z",
+      "end": "2026-12-14T21:06:44.000Z"
+    },
+    {
+      "agent": "pilot-implementer",
+      "slice": "S3",
+      "start": "2026-12-14T20:59:30.000Z",
+      "end": "2026-12-14T21:07:52.000Z"
+    }
+  ],
+  "tests": [
+    {
+      "where": "implementer",
+      "branch": "slice/plain-words-s1",
+      "sha": "f1a2f623f6bdfeb3ffe75aca53ec89e58730331f",
+      "scope": "selected 46 of 820 test files since 40ae87a; deferred: selection is 50225 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 1.52,
+      "at": "2026-12-14T21:03:54.971Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/plain-words-s3",
+      "sha": "40ae87a2bfe8c1b464a11e7541e73e3b39d40742",
+      "scope": "selected 75 of 820 test files since 40ae87a",
+      "exit": 0,
+      "minutes": 1.68,
+      "at": "2026-12-14T21:04:41.555Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/plain-words-s1",
+      "sha": "e919d1f86e784cd41104522721cf052397b15267",
+      "scope": "selected 46 of 820 test files since 40ae87a; deferred: selection is 50225 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 1.25,
+      "at": "2026-12-14T21:06:07.973Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/plain-words-s3",
+      "sha": "407d81a4a9bffbd6529e5ca97a5e53e3e77ea3d6",
+      "scope": "selected 75 of 820 test files since 40ae87a",
+      "exit": 0,
+      "minutes": 1.37,
+      "at": "2026-12-14T21:07:18.504Z"
     }
   ]
 }
