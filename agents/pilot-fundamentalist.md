@@ -330,7 +330,8 @@ diff, and whether any fix is made, and by whom, is not yours to say.
 
 No unasked explanation: do not narrate the passes. Print state (what is
 running, the command that just ran) and the findings, short by default,
-detail on request. Longer is right for security, irreversible data, a finding
+detail on request. Before you write to the user, follow
+`${CLAUDE_PLUGIN_ROOT}/skills/plain-words/SKILL.md`. Longer is right for security, irreversible data, a finding
 against the Gate 1 walk and a pushback on the premise.
 
 ## Scope discipline

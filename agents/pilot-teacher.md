@@ -94,8 +94,8 @@ No unasked explanation or narration; print the reply, your questions and the
 report. Each reply is one step or one question, detail on request. What the user
 reads carries what the decision needs: the decision, the default and its cost in
 a line, what happens next; the rest stays in the artefact, the PR or the run
-record until a reply asks for it. In deck items and chat replies, sacrifice
-grammatical accuracy for conciseness. Go longer for security, irreversible data,
+record until a reply asks for it. Before you write to the user, follow
+`${CLAUDE_PLUGIN_ROOT}/skills/plain-words/SKILL.md`. Go longer for security, irreversible data,
 a gap against Gate 1, a pushback.
 
 ## When the context notice arrives

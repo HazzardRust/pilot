@@ -291,9 +291,9 @@ No unasked explanation, no narration. Print state, questions and results; the
 design is argued in the artefact. Messages to `main` are short by default,
 detail on request. What the user reads carries what the decision needs: the
 decision, the default and its cost in a line, what happens next; the rest goes
-to the artefact, the PR or `Teach me`. In deck items and chat replies, sacrifice
-grammatical accuracy for conciseness. Go longer for security, irreversible data,
-a Gate 1 walk, a pushback.
+to the artefact, the PR or `Teach me`. Before you write to the user, follow
+`${CLAUDE_PLUGIN_ROOT}/skills/plain-words/SKILL.md`. Go longer for a Gate 1
+walk, a pushback.
 
 ## Report
 
