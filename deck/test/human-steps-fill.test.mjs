@@ -17,6 +17,7 @@ import { closeLanded, postFilled, stepsOf } from '../closing-report.mjs';
 import { KIND_GATE2, KIND_REPORT, KIND_STEPS, SIGN_OFF, stateOf } from '../items.mjs';
 import { DeckRefusal, addReply, listItems, postItem, postSteps, recordForTicket, registerRun, setSlices, settleLanding } from '../store.mjs';
 import { tempDeck, withTicket } from '../testUtils.mjs';
+import { nextRecord } from '../runs.mjs';
 
 const SLUG = 'x';
 const MAIN = 'Merge #901 with a merge commit, when you want main to have it.';
@@ -148,6 +149,13 @@ test('the filled lander report leaves the run record finished, which the lander 
   const { record } = recordForTicket(repo, ticket);
   assert.equal(record.finished, 'closing report posted');
   assert.ok(!Number.isNaN(Date.parse(record.finishedAt)), `a finish time: ${record.finishedAt}`);
+});
+
+test("the deck's finish stores the record as a status call would: in record order, its report's friction ranked", (t) => {
+  const { repo, ticket } = aLanded(t);
+  lander(repo, ticket);
+  const { record } = recordForTicket(repo, ticket);
+  assert.deepEqual(Object.keys(record), Object.keys(nextRecord(record, {})), 'the stored order');
 });
 
 test('a report the deck does not fill finishes no record', (t) => {

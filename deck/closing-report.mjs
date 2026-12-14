@@ -16,7 +16,7 @@ import { findCredential } from './credential.mjs';
 import { MAX_HUMAN_STEPS, MAX_HUMAN_STEP_CHARS, REPORT_DUE } from './items-bounds.mjs';
 import { CONFLICT_TITLE, LANDING_KINDS } from './landing-replies.mjs';
 import { reportAskGaps } from './report-shape.mjs';
-import { FINISHED_CLEAN, rankFriction, repoKey, repoOf } from './runs.mjs';
+import { FINISHED_CLEAN, rankFriction, repoKey, repoOf, storedRecord } from './runs.mjs';
 import { DeckRefusal, readDeck, requireText, writeDeck } from './store-core.mjs';
 import { noteDeck, postItem, resolveItem } from './store-items.mjs';
 import { postSteps } from './store-steps.mjs';
@@ -290,6 +290,6 @@ function finishRecord(repo, ticket) {
   const entry = (Array.isArray(deck.records) ? deck.records : []).findLast((one) => one?.repo === repoKey(repo) && one?.record?.ticket === ticket);
   if (!entry) return;
   const at = new Date().toISOString();
-  entry.record = { ...entry.record, finished: FINISHED_CLEAN, finishedAt: at, updatedAt: at };
+  entry.record = storedRecord({ ...entry.record, finished: FINISHED_CLEAN, finishedAt: at, updatedAt: at });
   writeDeck(deck);
 }
