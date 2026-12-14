@@ -47,34 +47,69 @@ export function whatChangesOf(overviewText) {
   return /^\s*-\s*\*\*What changes\*\*:[ \t]*(\S.*)$/m.exec(String(overviewText))?.[1].trim() || null;
 }
 
-/** `{ line, rule, message }` for each place `text` breaks a rule; `roles` are the crew role words. */
-export function overviewProblems(text, roles) {
+/** Text longer than this is one `plain-long` problem and is not scanned: the patterns run over agent-written text (plain-words L3). */
+export const PLAIN_MAX_CHARS = 3000;
+/** A quoted token is cut to this many chars. */
+const QUOTE_MAX = 40;
+
+const words = (chunk) => chunk.split(/\s+/).filter((word) => /[\p{L}\p{N}]/u.test(word)).length;
+
+/** A run of hex that is a sha: 7 to 40 long, with a digit and a letter. */
+const isSha = (run) => run.length >= 7 && run.length <= 40 && /\d/.test(run) && /[a-f]/.test(run);
+/** A run of path characters that is a path: a `/`, and a last part `name.ext`, the extension opening with a letter. */
+const isPath = (run) => run.includes('/') && /^[\w-]+\.[A-Za-z]\w*$/.test(run.slice(run.lastIndexOf('/') + 1));
+
+/**
+ * The jargon tokens, one list for every plain check (plain-words L3). Each is `[what, pattern, keep?]`:
+ * every pattern holds one quantifier or a bounded one, no nested quantifier and no alternation that backtracks,
+ * so a scan is linear in the line; `keep` narrows a broad run in plain code instead of in the pattern.
+ */
+const tokenList = (roles) => [
+  ['a slice id', /(?<![\w-])S\d+(?![\w-])/g],
+  ['an item id', /(?<![\w-])itm_[0-9a-f]+/g],
+  ['a decision id', /(?<![\w-])[AL]\d+(?![\w-])/g],
+  ['an ADR number', /(?<![\w-])ADR \d{4}(?!\d)/g],
+  ['a sha', /(?<![\w-])[0-9a-f]+(?![\w-])/g, isSha],
+  ['a path', /[\w./-]+/g, isPath],
+  ['a finding id', /(?<![\w-])[A-Z]{2,8}[- ]F\d+(?![\w-])/g],
+  ...(roles.length === 0 ? [] : [['a crew role name', new RegExp(`(?<![\\w-])(?:${roles.map(escape).join('|')})(?![\\w-])`, 'gi')]]),
+];
+
+/**
+ * `{ line, rule, message }` for each place `text` is not plain: a jargon token (`plain-token`, quoted with backticks
+ * stripped, cut to 40 chars) or sentences averaging over 20 words (`plain-sentences`); over `PLAIN_MAX_CHARS`,
+ * one `plain-long` problem and nothing else. `roles` are the crew role words; empty, role names are not checked.
+ */
+export function plainProblems(text, roles) {
+  const body = String(text);
+  if (body.length > PLAIN_MAX_CHARS) return [{ line: 1, rule: 'plain-long', message: `${body.length} chars, at most ${PLAIN_MAX_CHARS}` }];
   const problems = [];
-  const lines = String(text).split(/\r?\n/);
-  const tokens = [
-    ['a slice id', /(?<![\w-])S\d+(?![\w-])/g],
-    ['an item id', /(?<![\w-])itm_[0-9a-f]+/g],
-    ['a decision id', /(?<![\w-])[AL]\d+(?![\w-])/g],
-    ['an ADR number', /(?<![\w-])ADR \d{4}(?!\d)/g],
-    ...(roles.length === 0 ? [] : [['a crew role name', new RegExp(`(?<![\\w-])(?:${roles.map(escape).join('|')})(?![\\w-])`, 'gi')]]),
-  ];
-  lines.forEach((content, at) => {
-    for (const [what, pattern] of tokens) {
+  const tokens = tokenList(roles);
+  body.split(/\r?\n/).forEach((content, at) => {
+    for (const [what, pattern, keep] of tokens) {
       for (const match of content.matchAll(pattern)) {
-        problems.push({ line: at + 1, rule: 'overview-token', message: `${what}: ${match[0]}` });
+        const token = match[0].replace(/\.+$/, ''); // a path's run takes the sentence's full stop; no other token ends in one
+        if (keep && !keep(token)) continue;
+        problems.push({ line: at + 1, rule: 'plain-token', message: `${what}: ${token.replaceAll('`', '').slice(0, QUOTE_MAX)}` });
       }
     }
   });
+  const total = words(body);
+  const sentences = body.split(/[.!?]+(?:\s+|$)/).filter((chunk) => words(chunk) > 0);
+  if (sentences.length > 0 && total / sentences.length > MAX_AVERAGE) {
+    problems.push({ line: 1, rule: 'plain-sentences', message: `sentences average ${(total / sentences.length).toFixed(1)} words, at most ${MAX_AVERAGE}` });
+  }
+  return problems.sort((a, b) => a.line - b.line);
+}
 
+/** `{ line, rule, message }` for each place `text` breaks a rule; `roles` are the crew role words. */
+export function overviewProblems(text, roles) {
+  const plain = plainProblems(text, roles).map((problem) => ({ ...problem, rule: problem.rule.replace(/^plain-/, 'overview-') }));
+  const problems = plain.filter((problem) => problem.rule !== 'overview-sentences');
   if (whatChangesOf(text) === null) problems.push({ line: 1, rule: 'overview-label', message: 'no `- **What changes**:` line' });
-
-  const words = (chunk) => chunk.split(/\s+/).filter((word) => /[\p{L}\p{N}]/u.test(word)).length;
   const total = words(String(text));
   if (total > MAX_WORDS) problems.push({ line: 1, rule: 'overview-long', message: `${total} words, at most ${MAX_WORDS}` });
-  const sentences = String(text).split(/[.!?]+(?:\s+|$)/).filter((chunk) => words(chunk) > 0);
-  if (sentences.length > 0 && total / sentences.length > MAX_AVERAGE) {
-    problems.push({ line: 1, rule: 'overview-sentences', message: `sentences average ${(total / sentences.length).toFixed(1)} words, at most ${MAX_AVERAGE}` });
-  }
+  problems.push(...plain.filter((problem) => problem.rule === 'overview-sentences'));
   return problems.sort((a, b) => a.line - b.line);
 }
 
