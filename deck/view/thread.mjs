@@ -11,7 +11,7 @@ import {
 import { clearNotice, deckSnapshot } from '../store.mjs';
 import { tabFor, tabsOf } from '../tabs.mjs';
 import { stepCommandWord } from '../walkthrough-shape.mjs';
-import { GATE_NAMES, STATE_BUCKETS } from '../ui/render-cards.mjs';
+import { GATE_NAMES, STATE_BUCKETS, stepsOwedOf } from '../ui/render-cards.mjs';
 import { sameDeckAs, threadWalk } from '../ui/render-pages.mjs';
 import { tabCode } from '../ui/render-strip.mjs';
 
@@ -156,7 +156,7 @@ const walkthroughOf = (item) => {
   const steps = (item.screens ?? []).map(String);
   const where = ['shell', 'dir'].map((name) => item[name]).filter((part) => typeof part === 'string').join(' · ');
   return {
-    ...Object.fromEntries(['url', 'login', 'dir', 'shell'].filter((name) => typeof item[name] === 'string').map((name) => [name, item[name]])),
+    ...Object.fromEntries(['url', 'login', 'dir'].filter((name) => typeof item[name] === 'string').map((name) => [name, item[name]])),
     ...(where === '' ? {} : { where }),
     steps,
     // `stepCommandWord` stays here: Rune draws `where` before the steps this marks (fewest-user-steps S7).
@@ -164,10 +164,10 @@ const walkthroughOf = (item) => {
   };
 };
 
-/** A steps thread's texts, ticks and whether it is open, the lists index for index. */
+/** A steps thread's texts, ticks, how many are owed (as the card counts them) and whether it is open, the lists index for index. */
 const stepsView = (item) => {
   const steps = Array.isArray(item.steps) ? item.steps : [];
-  return { texts: steps.map((each) => String(each?.text ?? '')), done: steps.map((each) => typeof each?.done === 'string'), open: isOpen(item) };
+  return { texts: steps.map((each) => String(each?.text ?? '')), done: steps.map((each) => typeof each?.done === 'string'), owed: stepsOwedOf(item).owed, open: isOpen(item) };
 };
 
 /** `query` is `{ id, all }`; null for an id the deck does not hold. */

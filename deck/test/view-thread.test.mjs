@@ -313,7 +313,7 @@ test('the view sends where a command runs', () => {
     screens: ['Open the app → the page shows', 'Run `npm test` → it passes'],
   });
   const sent = threadView(readsOf([wizard]), { id: wizard.id }).walkthrough;
-  assert.equal(sent.shell, 'PowerShell');
+  assert.equal('shell' in sent, false, 'Rune reads where, not shell');
   assert.equal(sent.where, 'PowerShell · D:\\work\\pilot');
   assert.deepEqual(sent.commands, [false, true]);
 });
