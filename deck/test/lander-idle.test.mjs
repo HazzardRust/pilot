@@ -175,6 +175,69 @@ test("the lander's wait wakes on a press in its repo with the new due id, and sa
   assert.deepEqual((await asLander(repo, woke.seq, 20)).settled, [], 'told once: the settle was stamped a move');
 });
 
+test('QA-F1: a landing that settles while the lander is mid-move is still told to its next wait, once', async (t) => {
+  tempDeck(t);
+  const repo = aRepo(t);
+  aSigned(repo);
+  const second = aSigned(repo);
+  const started = iso(Date.now() - 2 * MIN);
+  writeLander(repo, { pid: 4242, startedAt: started, lastMoveAt: started, moveless: 0 });
+  const since = repliesSince(0, Infinity).seq;
+  // The second refuses while the lander posts the first's report, whose move stamps a moment after that settle.
+  beginLanding(second.id, { worktree: `${repo}-land-y` });
+  settleLanding(second.id, { ok: false, line: 'NOT landed: feat/y conflicts with pilot in list.txt' });
+  noteLanderMove(repo, Date.parse(listItems().find((item) => item.id === second.id).landing.at) + 50);
+
+  const told = await asLander(repo, since, 20);
+  assert.deepEqual(told.settled, [{ id: second.id, line: 'NOT landed: feat/y conflicts with pilot in list.txt' }], 'the masked settle is on the page');
+  assert.deepEqual((await asLander(repo, since, 20)).settled, [], 'told once');
+});
+
+test('QA-F2: an idle end restarts nothing until a press, a settle or a reply; it never counts toward the crash cap', (t) => {
+  tempDeck(t);
+  const repo = aRepo(t);
+  const gate = aSigned(repo);
+  const { calls, deps } = aSpawn(t);
+  // The clock runs 55 min behind, so the idle end lands just after the press, and the reply below after that.
+  let clock = Date.now() + 2 - 55 * MIN;
+  const at = { ...deps, now: () => new Date(clock), alive: () => false, table: () => [] };
+  writeLander(repo, { pid: 4100, startedAt: iso(clock - MIN), lastMoveAt: iso(clock - MIN), moveless: 2 });
+
+  assert.equal(ensureLander(repo, at).started, true);
+  clock += 55 * MIN; // its wait said end: idle, and it ended its turn
+  calls[0].emit('exit');
+  assert.equal(calls.length, 1, 'the idle exit restarts nothing');
+  assert.equal(readLander(repo).moveless, 2, 'an idle exit is no crash');
+  assert.ok(readLander(repo).idleAt, 'the record says it ended idle');
+  assert.equal(listItems().find((item) => item.id === gate.id).replies.some((r) => /exited 3 times/.test(r.text)), false);
+  reconcileLanders({ ...at, now: () => clock + MIN });
+  assert.equal(calls.length, 1, 'nor does the tick, with nothing new');
+  assert.equal(ensureLander(repo, at).started, false, 'nor a bare call');
+
+  // The user's answer on the page: the route runs ensureLander after storing it.
+  for (const past = Date.parse(readLander(repo).idleAt) + 2; Date.now() < past;);
+  addReply(gate.id, 'Keep timeout 30.');
+  assert.equal(ensureLander(repo, at).started, true, "the user's reply on the due gate2 starts a lander");
+  assert.equal(calls.length, 2);
+  assert.equal(readLander(repo).idleAt, undefined, 'the fresh record is live, not idle');
+});
+
+test("QA-F2: the pilot's answer under the lander's `Needs attention:` wakes an idle-ended lander", (t) => {
+  tempDeck(t);
+  const repo = aRepo(t);
+  const gate = aSigned(repo);
+  const { calls, deps } = aSpawn(t);
+  const at = { ...deps, alive: () => false, table: () => [] };
+  callTool('deck_reply', { id: gate.id, text: 'Needs attention: config.txt:2, 90 or 30; default 30, because it is the feature', author: 'pilot:pilot-lander' }, at);
+  const idleAt = iso(Date.now());
+  writeLander(repo, { pid: 4100, startedAt: iso(Date.now() - 60 * MIN), lastMoveAt: iso(Date.now() - 56 * MIN), moveless: 0, idleAt });
+  assert.equal(ensureLander(repo, at).started, false, 'nothing new since the idle end');
+
+  for (const past = Date.parse(idleAt) + 2; Date.now() < past;);
+  callTool('deck_reply', { id: gate.id, text: 'The user says: keep timeout 30.', author: 'pilot:pilot' }, at);
+  assert.equal(calls.length, 1, "the pilot's reply on the gate2 started one lander");
+});
+
 test('a landed gate2 whose ticket holds its closing report is not due, and starts no lander', (t) => {
   tempDeck(t);
   const repo = aRepo(t);

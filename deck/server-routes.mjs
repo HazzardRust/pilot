@@ -285,6 +285,9 @@ async function route(request, response, open, start, land, exit, guard, summon) 
       land(id, { announce: announceChange });
       // The deck starts the lander, never the pilot (standing-lander L1): one per repository, while a signed gate2 is due.
       ensureLander(answered.repo);
+    } else if (answered?.kind === KIND_GATE2) {
+      // The user's answer on a gate2 wakes a lander that ended idle under its `Needs attention:` (QA-F2).
+      ensureLander(answered.repo);
     }
     announceChange('reply');
     // Back where the reply came from. A card's quick answer names its own page,

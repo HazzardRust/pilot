@@ -129,6 +129,19 @@ const movedSince = (items, repo, since) => items.some((item) => item?.kind === K
 const pressedSince = (items, due, since) => items.some((item) => due.includes(item.id)
   && messagesOf(item).some((message) => message?.from === 'user' && message.text === SIGN_OFF && String(message.repliedAt) > since));
 
+/** The landings of `repo`'s gate2s that settled after the lander's start and after `after` (A2; QA-F1, fund-F4). */
+const settlesAfter = (items, repo, record, after) => (Array.isArray(items) ? items : [])
+  .filter((item) => item?.kind === KIND_GATE2 && sameRepo(item.repo, repo) && ['landed', 'refused'].includes(item.landing?.state)
+    && String(item.landing.at ?? '') > record.startedAt && String(item.landing.at ?? '') > after);
+
+/**
+ * What wakes an idle-ended lander (QA-F2, itm_1e7c335a2cad): since `since`, a landing settled in `repo`, or the user or
+ * the pilot said something on a due gate2 (a press, or the answer under a `Needs attention:`).
+ */
+const newsSince = (items, due, repo, since) => items.some((item) => item?.kind === KIND_GATE2 && sameRepo(item.repo, repo)
+  && (String(item.landing?.at ?? '') > since || (due.includes(item.id) && messagesOf(item)
+    .some((message) => String(message?.repliedAt) > since && (message?.from === 'user' || authorKind(message?.author) === 'pilot')))));
+
 /**
  * Start `repo`'s lander when a signed gate2 is due there and none is live (spec 1, 8): one spawn through
  * `startHeadless`, cwd the repository, the brief on stdin. On its exit the record is cleared, or kept as a crash count
@@ -145,6 +158,7 @@ export function ensureLander(repo, deps = {}) {
     if (record && landerOwner(record, { alive, table, now: now().getTime() }) !== 'gone') return { started: false, why: `lander ${record.pid} is live` };
     const capped = record !== null && record.moveless >= CRASH_CAP;
     if (capped && !pressedSince(items, due, record.startedAt)) return { started: false, why: `the lander exited ${CRASH_CAP} times with no move` };
+    if (record?.idleAt !== undefined && !newsSince(items, due, repo, record.idleAt)) return { started: false, why: 'the lander ended idle and nothing is new' };
     const moveless = capped || record === null ? 0 : record.moveless;
 
     // Read once, so the argv adds exactly the dirs the brief names.
@@ -179,13 +193,22 @@ export function ensureLander(repo, deps = {}) {
   }
 }
 
-/** Its exit (L7, A9): a move resets the count and the record goes; a moveless exit counts, and the third says so once. */
+/**
+ * Its exit (L7, A9): a move resets the count and the record goes; a moveless exit counts, and the third says so once.
+ * An exit at its idle clock is no crash and restarts nothing: the record keeps `idleAt` until something is new (QA-F2).
+ */
 function landerExited(repo, pid, deps) {
   try {
     const record = readLander(repo);
     if (record === null || record.pid !== pid) return;
     const items = listItems();
     const moved = record.lastMoveAt > record.startedAt || movedSince(items, repo, record.startedAt);
+    const now = (deps.now ?? (() => new Date()))().getTime();
+    if (landerWaitEnd(withLandingMoves(record, items, repo), now) === 0) {
+      const idleAt = new Date(now).toISOString();
+      writeLander(repo, landerDue(items, repo).length === 0 ? null : { ...record, moveless: moved ? 0 : record.moveless, idleAt });
+      return;
+    }
     const moveless = moved ? 0 : record.moveless + 1;
     if (moveless === 0) writeLander(repo, null);
     else writeLander(repo, { ...record, moveless });
@@ -230,10 +253,7 @@ export function landerWaitEnd(record, now, idleMs = landerIdleMs()) {
  * repository since it started is a move, read off the gate2's settled landing, so the store that settles it stamps nothing.
  */
 export function withLandingMoves(record, items, repo) {
-  const settles = (Array.isArray(items) ? items : [])
-    .filter((item) => item?.kind === KIND_GATE2 && sameRepo(item.repo, repo) && ['landed', 'refused'].includes(item.landing?.state))
-    .map((item) => String(item.landing.at ?? ''))
-    .filter((at) => at > record.startedAt && at > record.lastMoveAt);
+  const settles = settlesAfter(items, repo, record, record.lastMoveAt).map((item) => String(item.landing.at));
   return settles.length === 0 ? record : { ...record, lastMoveAt: settles.sort().at(-1) };
 }
 
@@ -246,10 +266,17 @@ export function noteLanderMove(repo, at) {
 
 /**
  * A lander write the store took that changes a landing (A2) restarts its idle clock: `Resolving`, `Land again` or
- * `Needs attention:` on a gate2, and the closing report's post. Reads and waits never do.
+ * `Needs attention:` on a gate2, and the closing report's post. Reads and waits never do. The pilot's reply on a gate2
+ * (the user's answer under the lander's line) runs `ensureLander`, which wakes an idle-ended one (QA-F2).
  */
-export function noteLanderWrite(name, args) {
-  if (authorKind(args?.author) !== 'lander') return;
+export function noteLanderWrite(name, args, deps = {}) {
+  const kind = authorKind(args?.author);
+  if (name === 'deck_reply' && kind === 'pilot') {
+    const gate = listItems().find((item) => item.id === args?.id && item.kind === KIND_GATE2);
+    if (gate) ensureLander(gate.repo, deps);
+    return;
+  }
+  if (kind !== 'lander') return;
   let repo = typeof args?.repo === 'string' ? repoOf(args.repo) ?? args.repo : undefined;
   if (name === 'deck_reply') {
     const gate = listItems().find((item) => item.id === args?.id && item.kind === KIND_GATE2);
@@ -273,9 +300,8 @@ export function landerWait({ repo, since, timeoutMs, signal, subscribe, now = Da
     const items = listItems();
     const due = landerDue(items, repo);
     const record = readLander(repo);
-    const settled = record === null ? [] : items
-      .filter((item) => item?.kind === KIND_GATE2 && sameRepo(item.repo, repo) && ['landed', 'refused'].includes(item.landing?.state)
-        && String(item.landing.at) > record.lastMoveAt && String(item.landing.at) > record.startedAt)
+    // Filtered on what a wait has told, not on `lastMoveAt`: a settle the lander's own later move stamped past is still news (QA-F1).
+    const settled = record === null ? [] : settlesAfter(items, repo, record, record.toldAt ?? record.startedAt)
       .map((item) => ({ id: item.id, line: String(item.landing.line ?? item.landing.state), at: item.landing.at }));
     const pressed = repliesSince(since, Infinity).replies
       .filter((reply) => reply.kind === KIND_GATE2 && reply.from === 'user' && reply.text === SIGN_OFF && due.includes(reply.itemId));
@@ -285,6 +311,9 @@ export function landerWait({ repo, since, timeoutMs, signal, subscribe, now = Da
   };
   const told = ({ page, settled }) => {
     for (const { at } of settled) noteLanderMove(repo, Date.parse(at));
+    const newest = settled.map(({ at }) => String(at)).sort().at(-1);
+    const record = newest === undefined ? null : readLander(repo);
+    if (record !== null && !((record.toldAt ?? '') >= newest)) writeLander(repo, { ...record, toldAt: newest });
     return page;
   };
   const first = look();
@@ -372,7 +401,8 @@ export function reconcileLanders(deps = {}) {
   for (const repo of repos) {
     try {
       const record = readLander(repo);
-      if (record === null) {
+      // An idle-ended lander's pid is dead by design: `ensureLander` starts the next only on news (QA-F2).
+      if (record === null || record.idleAt !== undefined) {
         ensureLander(repo, startDeps);
         continue;
       }

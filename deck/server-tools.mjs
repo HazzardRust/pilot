@@ -325,7 +325,7 @@ function rewordedSections(was, now, artefact) {
 export function callTool(name, args, deps = {}) {
   const result = storeTool(name, args, deps);
   try {
-    noteLanderWrite(name, args);
+    noteLanderWrite(name, args, deps);
   } catch (err) {
     // The write stands: a refusal here would have the lander retry a reply or report the store already took.
     console.error('[deck] a lander move was not stamped:', err.message);
