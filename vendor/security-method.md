@@ -24,7 +24,7 @@ by path from outside its directory, and only to generate the method text.
 | Credentials, environment | none in any file. `delegate/run-agents.cjs:120` reads `XDG_CONFIG_HOME` and `deps/scan-deps.cjs:492` reads `GOPRIVATE`; neither is taken |
 | Network | `deps/scan-deps.cjs` alone calls `fetch(` (OSV and package registries); `bench/curate.py` and `bench/history.py` fetch too. No file requires `http`, `https` or `net`. No Cloudflare endpoint, no telemetry. None of these is taken |
 | Process starts | `git` through `execFileSync`, no shell, in `diff-review/build-packet.cjs`, `unit-review/plan-units.cjs` and `unit-review/cross-unit.cjs`; `advise.cjs` and `delegate/run-agents.cjs` start other processes and other agent CLIs. No script runs at review time (L2) |
-| What is taken | the diff method: `hostMethod()` of `diff-review/build-packet.cjs` and `reviewerSection()` of `attack-classes.cjs`, generated once at the pinned commit. The method tree: the 4 sweep scripts, the 6 scripts they load and the 26 markdown files they read, unchanged (L11). None calls `fetch(` or loads `http`, `https` or `net`; the scripts start only `git`, through `execFileSync` with no shell |
+| What is taken | the diff method: `hostMethod()` of `diff-review/build-packet.cjs` and `reviewerSection()` of `attack-classes.cjs`, generated once at the pinned commit. The method tree: the 4 sweep scripts, the 6 scripts they load and the 26 markdown files they read, unchanged (L11): ~678KB in all, the scripts ~372KB. None calls `fetch(` or loads `http`, `https` or `net`; the scripts start only `git`, through `execFileSync` with no shell |
 
 ## What was not taken
 
