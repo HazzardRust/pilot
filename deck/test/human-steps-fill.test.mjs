@@ -15,7 +15,7 @@ import path from 'node:path';
 
 import { closeLanded, postFilled, stepsOf } from '../closing-report.mjs';
 import { KIND_GATE2, KIND_REPORT, KIND_STEPS, SIGN_OFF, stateOf } from '../items.mjs';
-import { DeckRefusal, addReply, listItems, postItem, postSteps, registerRun, setSlices, settleLanding } from '../store.mjs';
+import { DeckRefusal, addReply, listItems, postItem, postSteps, recordForTicket, registerRun, setSlices, settleLanding } from '../store.mjs';
 import { tempDeck, withTicket } from '../testUtils.mjs';
 
 const SLUG = 'x';
@@ -137,6 +137,25 @@ test('a worktree path shaped like a credential still lets the thread and the rep
   assert.ok(thread && report, 'both posted');
   assert.ok(!JSON.stringify([thread, report]).includes(key), 'no credential stored');
   assert.ok(thread.steps.every((step) => !/^Remove /.test(step.text)), 'no removal step');
+});
+
+test('the filled lander report leaves the run record finished, which the lander never says itself', (t) => {
+  const { repo, ticket } = aLanded(t);
+  assert.equal(recordForTicket(repo, ticket).record.finished, undefined, 'not finished before the report');
+
+  lander(repo, ticket);
+
+  const { record } = recordForTicket(repo, ticket);
+  assert.equal(record.finished, 'closing report posted');
+  assert.ok(!Number.isNaN(Date.parse(record.finishedAt)), `a finish time: ${record.finishedAt}`);
+});
+
+test('a report the deck does not fill finishes no record', (t) => {
+  const { repo, ticket } = aLanded(t);
+
+  postFilled({ kind: KIND_REPORT, ticket, repo, author: 'pilot:pilot-lander', title: 'Report', body: 'Written by hand.' });
+
+  assert.equal(recordForTicket(repo, ticket).record.finished, undefined);
 });
 
 test('every main-line shape still yields its step', () => {

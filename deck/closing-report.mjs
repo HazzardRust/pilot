@@ -16,8 +16,8 @@ import { findCredential } from './credential.mjs';
 import { MAX_HUMAN_STEPS, MAX_HUMAN_STEP_CHARS, REPORT_DUE } from './items-bounds.mjs';
 import { CONFLICT_TITLE, LANDING_KINDS } from './landing-replies.mjs';
 import { reportAskGaps } from './report-shape.mjs';
-import { rankFriction, repoOf } from './runs.mjs';
-import { DeckRefusal, requireText } from './store-core.mjs';
+import { FINISHED_CLEAN, rankFriction, repoKey, repoOf } from './runs.mjs';
+import { DeckRefusal, readDeck, requireText, writeDeck } from './store-core.mjs';
 import { noteDeck, postItem, resolveItem } from './store-items.mjs';
 import { postSteps } from './store-steps.mjs';
 import { listItems, recordForTicket } from './store-runs.mjs';
@@ -200,7 +200,7 @@ const isLandingQuestion = (item, ticketId) => isBlocking(item) && item.ticket ==
 
 /**
  * Resolve a landed gate2 (spec 4, lander S15): the gate2 only, if it is open. It posts no report and
- * finishes no record: the lander does both. Null when there is nothing to resolve: no landed open gate2,
+ * finishes no record: the lander's report post does both (`postFilled`). Null when there is nothing to resolve: no landed open gate2,
  * its ticket already closed, or a blocked item open on it. Never `chainNext` (L3). A refusal from the
  * store throws to the caller.
  */
@@ -239,7 +239,8 @@ function worktreesLeft(repo, slug) {
  * is no body: an MCP client may send one for an optional string (lander-tail spec 1). A report with a body is
  * posted as it came; a bodiless one before its gate2 has landed is refused: there is nothing to fill it from.
  * The fill posts the ticket's steps thread (`stepsOf`) first, unless one already names the ticket, and refuses
- * a second report on the ticket (human-steps L2, spec 8).
+ * a second report on the ticket (human-steps L2, spec 8). The filled report also finishes the ticket's record
+ * (`finishRecord`), the lander having no run id of its own for `deck_status`.
  */
 export function postFilled(fields) {
   const { kind, body, ticket, author, repo } = fields ?? {};
@@ -275,5 +276,20 @@ export function postFilled(fields) {
   // Filed under the gate2's repository, as the deck's own report was, never the poster's worktree.
   const report = postItem({ ...fields, repo: gate.repo, ...closingReportOf(record, gate, left, pilotClosesOf(listItems(), ticket, gate.repo), blockedStepsOf(ticket)) });
   noteDeck(report.id, REPORT_DUE);
+  finishRecord(gate.repo, ticket);
   return report;
+}
+
+/**
+ * The deck's own finish on the filled report (standing-lander D3): `ticket`'s newest record in `repo` reads
+ * `finished: FINISHED_CLEAN`, since the lander has no run id for `deck_status`. The user signed the gate2 and it
+ * landed, so the pilot's clean-finish check is not asked again; nothing chains (L3) and nothing is pruned here.
+ */
+function finishRecord(repo, ticket) {
+  const deck = readDeck();
+  const entry = (Array.isArray(deck.records) ? deck.records : []).findLast((one) => one?.repo === repoKey(repo) && one?.record?.ticket === ticket);
+  if (!entry) return;
+  const at = new Date().toISOString();
+  entry.record = { ...entry.record, finished: FINISHED_CLEAN, finishedAt: at, updatedAt: at };
+  writeDeck(deck);
 }
