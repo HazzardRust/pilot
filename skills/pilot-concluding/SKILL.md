@@ -35,8 +35,8 @@ ticket's one security review; no slice spawns it. Each row it marks blocking
 `security` and `decision: kept`, sent to QA with the rest; the fix of such a row
 gets one `pilot:security-reviewer` on the fix's diff besides its language reviewer. Its other rows are
 weighed as any other. Its verdict rides in the gate2 as one line,
-`Security: <its Verdict, lower case>` (`approve`, `warn` or `block`, optionally
-`, <n> kept`); a diff that hits no trigger spawns none, and the gate2 says
+`Security: <its Verdict, lower case>`: `approve`, `warn` or `block, <n> kept`
+(the deck's grammar); a diff that hits no trigger spawns none, and the gate2 says
 `Security: not triggered`. This is the one statement of both rules; other files point here.
 
 On the report, `deck_status` sends `principles` `{ran: true, at: <sha

@@ -200,8 +200,8 @@ Write only a one-line row starting `Review: `; any other goes back to the pilot 
 Each fix is diagnosed with the Skill tool's
 `pilot:diagnosing-bugs` where it needs one, and fixed on your branch: a test that fails
 first, the minimal change, one fresh-context reviewer per fix, matched to the language
-(plus `pilot:database-reviewer` for SQL, `pilot:security-reviewer` for auth
-or input), targeted tests for the changed files. Gates run once, on the final state. Commit with the trailer from the brief and push each fix to
+(plus `pilot:database-reviewer` for SQL, `pilot:security-reviewer` for auth,
+input or a kept security row), targeted tests for the changed files. Gates run once, on the final state. Commit with the trailer from the brief and push each fix to
 `feat/<slug>` as it lands, with the new tip SHA in your next message to
 your addressee and where the user should look to see the fix. A fix that changes what a user sees rewrites the artefact's `## Overview` per `skills/pr-overview` on `feat/<slug>`. If a fix grows past a
 small diff (150 changed lines or a third file outside the feature's owned
