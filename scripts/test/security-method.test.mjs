@@ -88,7 +88,7 @@ test('nothing shipped in the method tree can reach the network', () => {
     // fetch is an English word in the scripts' help text, so only a call or a reference to the function counts.
     assert.doesNotMatch(text, /\bfetch\(|(?:[=(,][ \t]*|globalThis\s*[.[]\s*["']?)fetch\b(?![-:])|\b(?:XMLHttpRequest|WebSocket|EventSource)\b|process\.binding/, `${file} names a network API`);
     // The scripts start git and nothing else, with no shell (L11).
-    assert.doesNotMatch(text, /(?<![.\w])(?:exec|execSync|execFile|spawn|spawnSync|fork)\s*\(|\bshell\s*:/, `${file} starts a process other than by execFileSync`);
+    assert.doesNotMatch(text, /(?<![.\w])exec\s*\(|\b(?:execSync|execFile|spawn|spawnSync|fork)\s*\(|\bshell\s*:/, `${file} starts a process other than by execFileSync`);
     for (const [call] of text.matchAll(/\bexecFileSync\s*\([^,)]*/g)) {
       assert.match(call, /\(\s*["']git["']$/, `${file}: ${call} starts something other than git`);
     }
