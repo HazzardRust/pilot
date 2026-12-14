@@ -30,7 +30,7 @@
     },
     {
       "slice": "S4",
-      "state": "pushed 77da7a0",
+      "state": "integrated",
       "after": [
         "S2",
         "S3"
@@ -40,10 +40,12 @@
     },
     {
       "slice": "S5",
-      "state": "planned",
+      "state": "pushed 81eb44b",
       "after": [
         "S4"
-      ]
+      ],
+      "branch": "slice/plain-words-s5",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-plain-words-s5"
     },
     {
       "slice": "S6",
@@ -55,8 +57,8 @@
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-plain-words-s6"
     }
   ],
-  "next": "co-pilot: integrate S4 77da7a0; then S5 from the new tip, full checks, fundamentalist + QA (QA owes S4 B3 live gate2 and spec 7 before row).",
-  "updatedAt": "2026-12-14T23:02:24.918Z",
+  "next": "co-pilot: integrate S5 81eb44b; then full checks, fundamentalist + QA (QA owes S4 B3 live gate2 and spec 7 before row).",
+  "updatedAt": "2026-12-14T23:08:25.456Z",
   "friction": [
     {
       "agent": "pilot-architect",
@@ -163,6 +165,17 @@
       "agent": "pilot-implementer",
       "what": "pilot worktrees remove keeps a dirty throwaway red-proof worktree with no force flag",
       "evidence": "S4 red-proof worktree cleaned by hand"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "pilot worktrees remove on a red-proof throwaway leaves an empty directory (kept leftover), removed by hand",
+      "evidence": "S5 red-proof worktree"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "the grammar line wraps across lines in agent files, so a plain grep finds 3 of 6",
+      "evidence": "S5: sacrifice\\ngrammatical in 6 definitions",
+      "size": 1
     }
   ],
   "trailers": {
@@ -208,6 +221,15 @@
         "Evidence: gate: pilot test --scope slice 1039 pass / 0 fail; pins pilot 7721.5/7721.5, pilot-qa 5619.25/5620.5, none raised"
       ]
     },
+    "S5": {
+      "at": "81eb44ba98fc2a71cae42276fe47eabcb0d9da7f",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE",
+        "Reviewed-by: pilot:security-reviewer: APPROVE",
+        "Evidence: B1 test: the widened crew-voice.test.mjs was red on the base agent files in a throwaway worktree (TAP: pass 2, fail 2; \"agents/pilot-lander.md has no \"## Voice\" section\", \"agents/pilot-architect.md \"## Voice\" points at no plain-words skill\"). It is green after (crew-voice + measure-prompt: pass 14, fail 0). The pointer is in 12 of 12 definitions, and the grammar line is in none.",
+        "Evidence: B2 test: measure-prompt.test.mjs is green. Explorer went 2542.25 -> 2537.5 against a 2542.5 pin, and architect 11251 -> 11246.25 against 11259.75. Both pins are lowered to the new figures, and none is raised."
+      ]
+    },
     "S6": {
       "at": "76ce7e8f",
       "lines": [
@@ -249,6 +271,11 @@
       "slice": "S4",
       "start": "2026-12-14T22:55:30.000Z",
       "end": "2026-12-14T23:01:30.000Z"
+    },
+    {
+      "agent": "pilot-implementer",
+      "slice": "S5",
+      "start": "2026-12-14T23:04:00.000Z"
     }
   ],
   "tests": [
@@ -359,6 +386,24 @@
       "exit": 0,
       "minutes": 1.68,
       "at": "2026-12-14T23:00:38.319Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/plain-words-s5",
+      "sha": "a0d83db4713feb7306ddd9e9519d482c4e2c8714",
+      "scope": "selected 97 of 828 test files since a0d83db",
+      "exit": 0,
+      "minutes": 1.06,
+      "at": "2026-12-14T23:06:02.216Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/plain-words-s5",
+      "sha": "a0d83db4713feb7306ddd9e9519d482c4e2c8714",
+      "scope": "selected 97 of 828 test files since a0d83db",
+      "exit": 0,
+      "minutes": 1.03,
+      "at": "2026-12-14T23:07:47.129Z"
     }
   ]
 }
