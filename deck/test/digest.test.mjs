@@ -41,6 +41,15 @@ test('a long thread is 3 lines with the user\'s words', () => {
   assert.deepEqual(more, []);
 });
 
+test('a deck line after the agent\'s reply is not the gist (A1)', () => {
+  const thread = longThread('itm_deckline0001', 9);
+  thread.replies[7] = { from: 'architect', author: 'architect', text: 'Port kept.\nDetail follows.', repliedAt: at(7), seq: 8 };
+  thread.replies.push({ from: 'deck', author: 'deck', text: 'Paused: no reply.', repliedAt: at(9), seq: 9, default: true });
+  const [digest] = digestsOf([thread], REPO, []).digests;
+
+  assert.equal(digest.gist, 'Port kept.', 'the newest agent message, not the deck\'s line');
+});
+
 test('a short pilot thread is not digested, a crew-owned one is, and neither another repo\'s nor a closed one', () => {
   const short = longThread('itm_short0000001', 5);
   const crew = { ...longThread('itm_crew00000001', 3), owner: 'architect' };
