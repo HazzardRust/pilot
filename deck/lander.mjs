@@ -14,7 +14,7 @@ import { keptWorktree, landerDue } from './landing-replies.mjs';
 import { isRunning, repoOf } from './runs.mjs';
 import { readLander, writeLander } from './store-landers.mjs';
 import { processTable } from './procs.mjs';
-import { listItems, repliesSince } from './store.mjs';
+import { listItems, repliesSince, resolveItem } from './store.mjs';
 import { noteDeck } from './store-items.mjs';
 import { PLUGIN_ID } from '../scripts/reach.mjs';
 
@@ -101,16 +101,19 @@ export function landerArgs(repo, home = os.homedir(), addDirs = []) {
   return headlessArgs(landerSpec(repo, addDirs), home);
 }
 
+/** The open crew hand-offs a lander left in `repo`, by id: the ones a start's brief names, and closes once started (fund-F1). */
+const handoffsOf = (items, repo) => (Array.isArray(items) ? items : [])
+  .filter((item) => item?.kind === KIND_CREW_HANDOFF && item.author === 'lander' && isOpen(item) && sameRepo(item.repo, repo))
+  .map((item) => item.id)
+  .filter((id) => ITEM_ID.test(String(id)));
+
 /**
  * The brief on its stdin (spec 2, 4): the due gate2 ids oldest first, then any open crew hand-off a lander left in the
  * repository, in fixed words around ids only, so nothing a thread says reaches its prompt.
  */
 export function landerBrief(items, repo, kept = keptOfDue(Array.isArray(items) ? items : [], repo)) {
   const due = landerDue(items, repo);
-  const handoffs = (Array.isArray(items) ? items : [])
-    .filter((item) => item?.kind === KIND_CREW_HANDOFF && item.author === 'lander' && isOpen(item) && sameRepo(item.repo, repo))
-    .map((item) => item.id)
-    .filter((id) => ITEM_ID.test(String(id)));
+  const handoffs = handoffsOf(items, repo);
   return [
     `Land these signed gate2s, oldest first: ${due.join(', ')}.`,
     ...(handoffs.length === 0 ? [] : [`Pick up your crew hand-off first: ${handoffs.join(', ')}.`]),
@@ -187,6 +190,14 @@ export function ensureLander(repo, deps = {}) {
       heard.delete(child.pid);
       landerExited(repo, child.pid, deps);
     });
+    // Its brief named them, so they are handed: no lander resolves, and a ticketless one no settle closes.
+    for (const id of handoffsOf(items, repo)) {
+      try {
+        resolveItem(id, `briefed to the lander ${child.pid}`);
+      } catch (err) {
+        console.error(`[deck] the lander's crew-handoff ${id} left open:`, err.message);
+      }
+    }
     return { started: true };
   } catch (err) {
     console.error(`[deck] no lander started in ${repo}:`, err.message);

@@ -103,7 +103,7 @@ function landerAdvice(mark) {
   return 'You are the lander, and the landing in hand stops being finishable in the context that is left. ' +
     'Hand off to a fresh lander now, in this order:\n' +
     '1. Post one `deck_post` with `kind: "crew-handoff"`, `author: "pilot:pilot-lander"`, `repo:` this ' +
-    'repository, `ticket:` the ticket of the gate2 in hand, and a body of three lines in this order: ' +
+    'repository, and a body of three lines in this order: ' +
     '`Gate2: <the gate2 id in hand>`, `Committed: <what is committed in its land worktree, by sha, or nothing>`, ' +
     '`Next: <the exact next op>`.\n' +
     '2. End the turn. The deck starts a fresh lander on your exit and briefs it with this item\'s id.\n' +

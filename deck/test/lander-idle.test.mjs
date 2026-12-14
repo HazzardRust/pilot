@@ -19,6 +19,7 @@ import { KIND_GATE2, KIND_REPORT, SIGN_OFF, isOpen } from '../items.mjs';
 import { postSteps } from '../store-steps.mjs';
 import { ensureLander, landerWaitEnd, noteLanderMove, reconcileLanders } from '../lander.mjs';
 import { landerDue } from '../landing-replies.mjs';
+import { successorOwedOf } from '../crew-handoff.mjs';
 import { callTool, runTool } from '../server-tools.mjs';
 import { announceChange } from '../server-wait.mjs';
 import { readLander, writeLander } from '../store-landers.mjs';
@@ -263,6 +264,30 @@ test('a message with no stamp is no news to an idle-ended lander', (t) => {
   fs.writeFileSync(path.join(process.env.PILOT_DECK_DIR, 'deck.json'), JSON.stringify(doc));
   assert.equal(ensureLander(repo, { ...deps, alive: () => false, table: () => [] }).started, false, '"undefined" sorts after every stamp, but is none');
   assert.equal(calls.length, 0);
+});
+
+test("fund-F1: a lander's crew-handoff, posted as its advice says, owes no co-pilot and closes once a fresh lander is briefed with it", (t) => {
+  tempDeck(t);
+  const repo = aRepo(t);
+  const gate = aSigned(repo);
+  const { calls, deps } = aSpawn(t);
+  const briefs = [];
+  const spawn = (...args) => { const child = deps.spawn(...args); child.stdin = { on() {}, end(text) { briefs.push(text); } }; return child; };
+  const at = { ...deps, spawn, alive: () => false, table: () => [] };
+  const posted = callTool('deck_post', {
+    kind: 'crew-handoff', author: 'pilot:pilot-lander', repo, title: 'Lander hand-off',
+    body: `Gate2: ${gate.id}\nCommitted: nothing\nNext: pilot landing ${gate.id}`,
+  }, at);
+  const id = /itm_[0-9a-f]{12}/.exec(posted.content[0].text)[0];
+  announceChange('test');
+  const handoff = () => listItems().find((item) => item.id === id);
+  assert.equal(isOpen(handoff()), true, 'the settle leaves it open');
+  assert.equal(successorOwedOf(listItems(), repo, null).length, 0, 'no co-pilot successor is owed for it');
+
+  assert.equal(ensureLander(repo, at).started, true);
+  assert.equal(calls.length, 1);
+  assert.match(briefs[0], new RegExp(`Pick up your crew hand-off first: ${id}\\.`));
+  assert.equal(isOpen(handoff()), false, 'the start that briefed it closed it');
 });
 
 test("QA-F2: the pilot's answer under the lander's `Needs attention:` wakes an idle-ended lander", (t) => {

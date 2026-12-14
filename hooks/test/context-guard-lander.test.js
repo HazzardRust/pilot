@@ -126,7 +126,7 @@ test('the successor is briefed with the hand-off', async function (t) {
   const kind = /`kind: "([^"]+)"`/.exec(text);
   const author = /`author: "([^"]+)"`/.exec(text);
   assert.ok(kind && author, 'the text names the kind and author to post with: ' + text);
-  assert.match(text, /`ticket:`/, 'the ticket of the gate2 in hand');
+  assert.doesNotMatch(text, /`ticket:`/, 'no ticket: a ticketed crew-handoff reads as a co-pilot owed a successor');
   assert.match(text, /`repo:`/);
 
   // The body's three lines, gate2 id first.
