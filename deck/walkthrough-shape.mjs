@@ -1,12 +1,13 @@
 /**
- * Whether a QA walkthrough is a look rather than a script (walkthrough-taste spec 2, L2–L6,
- * ADR 0090): no step may ask the user to run a command. Pure: the steps in, the gaps out,
+ * Whether a review walkthrough is a look rather than a script (walkthrough-taste spec 2, L2–L6,
+ * ADR 0090; fewest-user-steps A3, A4): no step may ask the user to run a command, and the body
+ * names the url's address so it can say what it is. Pure: the steps in, the gaps out,
  * so `postItem` refuses before it reads the store. No step count is checked (L6). The body is
  * capped in lines, not characters (short-by-default spec 3, L3): the checks table goes in the PR's QA comment,
  * unless `longer` says in one line why it needs more room (L3, overridden on itm_03d153719048).
  */
 
-import { stepParts } from './items.mjs';
+import { KIND_WALKTHROUGH, authorKind, stepParts } from './items.mjs';
 
 const COMMANDS = ['npm', 'npx', 'node', 'pilot', 'git', 'gh', 'curl', 'cd', 'set', 'export', 'bash', 'sh', 'pwsh', 'powershell', 'python', 'pip', 'grep', 'cat', 'ls', 'rg'];
 const CODE_SPAN = /`([^`\n]+)`/g;
@@ -45,15 +46,42 @@ export function stepCommandWord(step) {
   return commandWord(instruction, true) ?? commandWord(result ?? '', false);
 }
 
+/**
+ * Whether a walkthrough is a review the user looks at, not a wizard stage they run (fewest-user-steps A3):
+ * it names its `slice`, or QA wrote it. A wizard stage carries neither, and rightly keeps its commands.
+ */
+export function isReviewWalkthrough({ kind, slice, author }) {
+  return kind === KIND_WALKTHROUGH && (Boolean(slice) || authorKind(author) === 'qa');
+}
+
 export const MAX_WALKTHROUGH_BODY_LINES = 10; // non-blank lines
 
-/** The gaps in a QA walkthrough, each worded as the refusal says it; [] when shaped. */
-export function walkthroughShapeGaps(screens, body = '', longer = undefined) {
+/** An http(s) url's `host:port` (the port only when not the default), or null for any other or unparsable url. */
+function addressOf(url) {
+  if (typeof url !== 'string' || !URL.canParse(url)) return null;
+  const { protocol, host } = new URL(url);
+  return protocol === 'http:' || protocol === 'https:' ? host : null;
+}
+
+/**
+ * The address gap (fewest-user-steps A4): the body names the url's `host:port`, as a whole word in any case,
+ * so a clause can say what it is. The deck checks it is named, not that the clause explains it.
+ */
+function addressGap(body, url) {
+  const address = addressOf(url);
+  if (address === null) return [];
+  const named = new RegExp(`(?<![\\w.-])${address.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\w-]|:\\d)`, 'i');
+  return named.test(body) ? [] : [`the body names ${address}, saying what it is`];
+}
+
+/** The gaps in a review walkthrough, each worded as the refusal says it; [] when shaped. */
+export function walkthroughShapeGaps(screens, body = '', longer = undefined, url = undefined) {
   const steps = screens.flatMap((step, index) => {
     const word = stepCommandWord(step);
     return word === null ? [] : [`step ${index + 1} has a command: \`${word}\``];
   });
+  const gaps = [...steps, ...addressGap(body, url)];
   const count = body.split(/[\r\n]/).filter((line) => line.trim() !== '').length;
-  if (longer || count <= MAX_WALKTHROUGH_BODY_LINES) return steps;
-  return [...steps, `the body is ${count} lines, at most ${MAX_WALKTHROUGH_BODY_LINES}; the checks table goes in the PR's QA comment; or say in one line why it needs more room, as longer`];
+  if (longer || count <= MAX_WALKTHROUGH_BODY_LINES) return gaps;
+  return [...gaps, `the body is ${count} lines, at most ${MAX_WALKTHROUGH_BODY_LINES}; the checks table goes in the PR's QA comment; or say in one line why it needs more room, as longer`];
 }

@@ -9,7 +9,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
 import { tempDeck } from '../testUtils.mjs';
-import { walkthroughShapeGaps } from '../walkthrough-shape.mjs';
+import { isReviewWalkthrough, stepCommandWord, walkthroughShapeGaps } from '../walkthrough-shape.mjs';
 
 const { DeckRefusal, listItems, postItem } = await import('../store.mjs');
 
@@ -32,10 +32,13 @@ const THE_LOOK = [
 
 const forty = (step) => Array.from({ length: 40 }, (unused, index) => step(index + 1));
 
+// A review walkthrough's body says what its url's address is (fewest-user-steps spec 2, A4).
+const NAMED = '127.0.0.1:4440 is a scratch deck on your PC, not your own.';
+
 const aWalkthrough = (over = {}) => ({
   kind: 'walkthrough',
   title: 'kettle-handle: look at the sub-deck',
-  body: "Built: the sub-deck; the checks are in the PR's QA comment.",
+  body: `${NAMED} Built: the sub-deck; the checks are in the PR's QA comment.`,
   url: 'http://127.0.0.1:4440',
   screens: THE_LOOK,
   ...over,
@@ -101,7 +104,7 @@ test('postItem refuses a QA walkthrough that fails the shape, and stores nothing
     () => postItem(aWalkthrough({ author: 'pilot:pilot-qa', screens: [THE_LOOK[0], SETUP_STEP] })),
     (error) =>
       error instanceof DeckRefusal &&
-      error.message === 'a QA walkthrough is a look, not a script; step 2 has a command: `node`',
+      error.message === 'a review walkthrough is a look, not a script; step 2 has a command: `node`',
   );
   assert.deepEqual(listItems(), []);
   assert.equal(postItem(aWalkthrough({ author: 'pilot:pilot-qa' })).screens.length, 7, 'the look itself is stored');
@@ -132,6 +135,8 @@ test('a QA walkthrough with no steps is stored: the body and Sign off alone (spe
 
 // short-by-default S1 (spec 3, L3): the body is a look's preface; the checks table goes in the PR's QA comment.
 const lines = (count) => Array.from({ length: count }, (unused, index) => `| check ${index + 1} | pass |`);
+// A posted QA body of `count` non-blank lines, its first naming the url's address.
+const qaBody = (count) => [NAMED, ...lines(count - 1)].join('\n');
 const BODY_GAP =
   "the body is 11 lines, at most 10; the checks table goes in the PR's QA comment; or say in one line why it needs more room, as longer";
 
@@ -149,7 +154,7 @@ test('a QA body of 10 non-blank lines with blank lines between passes', () => {
 test('postItem refuses an 11-line QA walkthrough and stores nothing', (t) => {
   tempDeck(t);
   assert.throws(
-    () => postItem(aWalkthrough({ author: 'pilot:pilot-qa', body: lines(11).join('\n') })),
+    () => postItem(aWalkthrough({ author: 'pilot:pilot-qa', body: qaBody(11) })),
     (error) => error instanceof DeckRefusal && error.message === BODY_GAP,
   );
   assert.deepEqual(listItems(), []);
@@ -158,8 +163,8 @@ test('postItem refuses an 11-line QA walkthrough and stores nothing', (t) => {
 test('postItem names a script when a step gap leads the body gap', (t) => {
   tempDeck(t);
   assert.throws(
-    () => postItem(aWalkthrough({ author: 'pilot:pilot-qa', screens: [SETUP_STEP], body: lines(11).join('\n') })),
-    (error) => error.message === `a QA walkthrough is a look, not a script; step 1 has a command: \`node\`; ${BODY_GAP}`,
+    () => postItem(aWalkthrough({ author: 'pilot:pilot-qa', screens: [SETUP_STEP], body: qaBody(11) })),
+    (error) => error.message === `a review walkthrough is a look, not a script; step 1 has a command: \`node\`; ${BODY_GAP}`,
   );
 });
 
@@ -178,7 +183,7 @@ test('longer lifts the body cap and nothing else', () => {
 
 test('an 11-line QA body posted with longer is stored, carrying longer trimmed', (t) => {
   tempDeck(t);
-  const item = postItem(aWalkthrough({ author: 'pilot:pilot-qa', body: lines(11).join('\n'), longer: `  ${WHY}  ` }));
+  const item = postItem(aWalkthrough({ author: 'pilot:pilot-qa', body: qaBody(11), longer: `  ${WHY}  ` }));
   assert.equal(item.longer, WHY);
   assert.equal(item.body.split('\n').length, 11);
   assert.equal(listItems().length, 1);
@@ -187,7 +192,7 @@ test('an 11-line QA body posted with longer is stored, carrying longer trimmed',
 test('a blank longer counts as absent: the 11-line body is refused, a short one stored without it', (t) => {
   tempDeck(t);
   assert.throws(
-    () => postItem(aWalkthrough({ author: 'pilot:pilot-qa', body: lines(11).join('\n'), longer: ' \n ' })),
+    () => postItem(aWalkthrough({ author: 'pilot:pilot-qa', body: qaBody(11), longer: ' \n ' })),
     (error) => error instanceof DeckRefusal && error.message === BODY_GAP,
   );
   assert.deepEqual(listItems(), []);
@@ -201,4 +206,69 @@ test("longer is a walkthrough's only; the pilot's wizard is unaffected", (t) => 
     () => postItem({ kind: 'report', title: 'r', body: 'b', longer: WHY }),
     (error) => error instanceof DeckRefusal && /takes no longer/.test(error.message),
   );
+});
+
+// fewest-user-steps S5 (spec 1, 2; L2, A3, A4): #267's walkthrough, a pilot-authored review with a
+// command step and an address its body never explained.
+const ACCOUNT_URL = 'http://localhost:3242/account';
+const SIGNIN_STEP = '`node --env-file=x scripts/live-signin.ts up owner` → it prints signed in';
+const ACCOUNT_LOOK = ['Open the account page → your name is at the top', 'Press Save → the page says Saved'];
+const ADDRESS_GAP = 'the body names localhost:3242, saying what it is';
+const review267 = (over = {}) => ({
+  kind: 'walkthrough',
+  title: 'account: look at the account page',
+  body: 'Built: the account page.',
+  author: 'pilot',
+  slice: 'S2 account page',
+  url: ACCOUNT_URL,
+  screens: [SIGNIN_STEP, ...ACCOUNT_LOOK],
+  ...over,
+});
+
+test("#267's walkthrough is refused", (t) => {
+  tempDeck(t);
+  assert.deepEqual(walkthroughShapeGaps(review267().screens, review267().body, undefined, ACCOUNT_URL), [
+    'step 1 has a command: `node`',
+    ADDRESS_GAP,
+  ]);
+  assert.throws(
+    () => postItem(review267()),
+    (error) =>
+      error instanceof DeckRefusal &&
+      error.message === `a review walkthrough is a look, not a script; step 1 has a command: \`node\`; ${ADDRESS_GAP}`,
+  );
+  assert.throws(
+    () => postItem(review267({ screens: ACCOUNT_LOOK })),
+    (error) => error instanceof DeckRefusal && error.message === ADDRESS_GAP,
+    'an unexplained address alone is refused',
+  );
+  assert.deepEqual(listItems(), []);
+});
+
+test('a wizard stage is not checked', (t) => {
+  tempDeck(t);
+  const { slice, ...wizard } = review267();
+  assert.equal(isReviewWalkthrough(wizard), false);
+  assert.equal(isReviewWalkthrough({ ...wizard, slice }), true);
+  assert.equal(isReviewWalkthrough({ ...wizard, author: 'pilot:pilot-qa' }), true, "QA's authorship alone is a review");
+  assert.equal(isReviewWalkthrough({ ...wizard, slice: '' }), false, 'a blank slice is none');
+  assert.equal(isReviewWalkthrough({ ...wizard, kind: 'report', slice }), false, 'only a walkthrough');
+  assert.equal(postItem({ ...wizard, dir: '/srv/account' }).screens[0], SIGNIN_STEP);
+});
+
+test('an explained address passes', () => {
+  const explained = 'localhost:3242 is a test copy of the app on your PC';
+  assert.deepEqual(walkthroughShapeGaps(ACCOUNT_LOOK, explained, undefined, ACCOUNT_URL), []);
+  assert.deepEqual(walkthroughShapeGaps(ACCOUNT_LOOK, 'LOCALHOST:3242 is a test copy', undefined, ACCOUNT_URL), [], 'a host is named in any case');
+  assert.deepEqual(walkthroughShapeGaps(ACCOUNT_LOOK, 'localhost:32420 is another app', undefined, ACCOUNT_URL), [ADDRESS_GAP], 'a longer port is not the address');
+  assert.deepEqual(walkthroughShapeGaps(ACCOUNT_LOOK, 'Built.', undefined, 'https://kettle.test/x'), ['the body names kettle.test, saying what it is']);
+  assert.deepEqual(walkthroughShapeGaps(ACCOUNT_LOOK, 'Built.', undefined, 'file:///C:/x.html'), [], 'only an http(s) address');
+  assert.deepEqual(walkthroughShapeGaps(ACCOUNT_LOOK, 'Built.', undefined, 'not a url'), [], 'an unparsable url names no address');
+});
+
+test('the false positive stays as agreed', () => {
+  assert.equal(stepCommandWord('Open `./scripts/x.ps1` → it runs'), './');
+  assert.equal(stepCommandWord('Open `deck/ui/x.mjs` → the view'), null);
+  assert.equal(stepCommandWord('Press **Done** → it closes'), null);
+  assert.equal(stepCommandWord('Set the theme to dark → the page turns dark'), null);
 });
