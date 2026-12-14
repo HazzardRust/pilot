@@ -206,6 +206,10 @@ const usage = () => `pilot — the deck for piloted runs
   pilot timings [--repo <dir>]
                  print the median minutes from a Gate 1 press to the gate2 post over this
                  directory's run records
+  pilot review-stats [--since <ref>] [--json]
+                 per reviewer, before and after the bug finder: spawns, findings by severity,
+                 confirmed, refuted, fixed, argued and tokens, from the Review: and Reviewed-by:
+                 trailers joined to the calls log; exit 2 on a bad ref
   pilot verdicts <artefact>
                  with the pilot's verdict message on stdin, one A<n> Verdict: line per
                  assumed decision: write each under its A<n> in the artefact's §6, in place;
@@ -590,6 +594,12 @@ export async function run(argv, deps) {
   if (command === 'timings') {
     const { main: timings } = await import('../scripts/timings.mjs');
     process.exitCode = timings(argv.slice(1));
+    return undefined;
+  }
+
+  if (command === 'review-stats') {
+    const { main: reviewStats } = await import('../scripts/review-stats.mjs');
+    process.exitCode = reviewStats(argv.slice(1));
     return undefined;
   }
 

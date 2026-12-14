@@ -12,8 +12,8 @@ const SECURITY = 'pilot:security-reviewer';
 /** One `Key: value` line, as `pilot integrate --trailer` has always taken it. */
 export const TRAILER = /^[A-Za-z][A-Za-z-]*: \S.*$/;
 
-/** The keys a recorded line may carry. */
-export const RECORDED_KEYS = Object.freeze(['Evidence', 'Reviewed-by', 'Fixes']);
+/** The keys a recorded line may carry; `Review` is one review finding's row (code-review-overhaul A5). */
+export const RECORDED_KEYS = Object.freeze(['Evidence', 'Reviewed-by', 'Fixes', 'Review']);
 
 /** The longest recorded line, in characters, and the most lines one slice records. */
 export const MAX_TRAILER_CHARS = 400;

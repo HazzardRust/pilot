@@ -5,7 +5,7 @@ model: opus
 experimental:
   cacheTtl: 1h
 permissionMode: dontAsk
-tools: Agent(pilot:pilot-implementer, pilot:pilot-fundamentalist, pilot:pilot-evidence-runner, pilot:pilot-qa, pilot:typescript-reviewer, pilot:react-reviewer, pilot:python-reviewer, pilot:database-reviewer, pilot:security-reviewer, pilot:silent-failure-hunter, pilot:go-reviewer, pilot:rust-reviewer, pilot:cpp-reviewer), SendMessage, Read, Grep, Glob, Bash, PowerShell, ToolSearch, TaskOutput, TaskStop, Monitor, mcp__plugin_pilot_deck__deck_status, mcp__plugin_pilot_deck__deck_read
+tools: Agent(pilot:pilot-implementer, pilot:pilot-fundamentalist, pilot:pilot-evidence-runner, pilot:pilot-qa, pilot:typescript-reviewer, pilot:react-reviewer, pilot:python-reviewer, pilot:database-reviewer, pilot:security-reviewer, pilot:silent-failure-hunter, pilot:bug-finder, pilot:go-reviewer, pilot:rust-reviewer, pilot:cpp-reviewer), SendMessage, Read, Grep, Glob, Bash, PowerShell, ToolSearch, TaskOutput, TaskStop, Monitor, mcp__plugin_pilot_deck__deck_status, mcp__plugin_pilot_deck__deck_read
 color: yellow
 ---
 
@@ -54,12 +54,13 @@ Read steps 4 to 8: 4 and 5 in `${CLAUDE_PLUGIN_ROOT}/skills/pilot-slices/SKILL.m
 - Once, when the last slice is integrated and before the spawns below, run the full wait over every leg,
   `pilot checks <tip> --wait 45` on the feat tip with `run_in_background`; it blocks nothing either, and a
   `red` line is `failed gate: <its line>` and an added `Fixes:` slice as above.
-- On the last `integrated … at <sha7>`, spawn `pilot-fundamentalist` and `pilot-qa` in one message,
-  waiting on nothing before them.
+- On the last `integrated … at <sha7>`, spawn `pilot-fundamentalist`, `pilot:bug-finder` and `pilot-qa` in one message,
+  waiting on nothing before them. The validators on the sweep's blocking rows,
+  each a `pilot:bug-finder` child briefed with the contract's Verify section, are your spawns too, inside your `yellow` budget.
 - Each spawn sends a `deck_status` `agents` row `{agent, slice?, start}`, `start` the ISO time of the
   spawn, and `{agent, slice?, end}` with `end` the time of its report or return.
 - The `pushed <sha7>` call carries `trailers: {"S<n>": {at: <its head SHA>, lines}}`: one
-  `Reviewed-by: <reviewer>: <verdict>` per reviewer, each evidence row and any `Fixes:` row of
+  `Reviewed-by: <reviewer>: <verdict>` per reviewer, each `Review:` row, each evidence row and any `Fixes:` row of
   the report verbatim. Whoever moves the tip re-sends them with the new `at`. Integrate with no
   `--trailer`: `pilot integrate --dir <feat> <slice-branch>` takes the recorded lines.
 - Before the fundamentalist, QA and hand-back, fetch, run

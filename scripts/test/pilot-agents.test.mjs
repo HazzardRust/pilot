@@ -462,7 +462,7 @@ test('every skill a crew agent preloads is one this package ships', () => {
     const declared = fieldOf(agentSource(name), 'skills');
     if (!declared) continue;
     for (const skill of declared.replace(/[[\]]/g, '').split(',')) {
-      const clean = skill.trim();
+      const clean = skill.trim().replace(/^pilot:/, '');
       if (!clean) continue;
       assert.ok(
         fs.existsSync(path.join(ROOT, 'skills', clean, 'SKILL.md')),

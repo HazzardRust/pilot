@@ -17,14 +17,16 @@ them have drifted from the upstream installed on this machine.
 
 | Upstream | Licence | Files | Fragment |
 | --- | --- | --- | --- |
-| mattpocock-skills 1.2.3 | MIT, Copyright (c) 2026 Matt Pocock | 15 | [`vendor/methodology.md`](vendor/methodology.md) |
+| mattpocock-skills 1.2.3 | MIT, Copyright (c) 2026 Matt Pocock | 14 | [`vendor/methodology.md`](vendor/methodology.md) |
 | mattpocock-skills 1.3.2 | MIT, Copyright (c) 2026 Matt Pocock | 1 | [`vendor/pr-overview.md`](vendor/pr-overview.md) |
+| code-review 1.0.1 | Apache-2.0, none stated (the LICENSE appendix is unfilled); author Anthropic, per its .claude-plugin/plugin.json | 1 | [`vendor/review.md`](vendor/review.md) |
+| claude-code-security-review 0c6a49f | MIT, Copyright (c) 2025 Anthropic | 1 | [`vendor/security-precedents.md`](vendor/security-precedents.md) |
 | claude-code-workflows 6a65344 | MIT, Copyright (c) 2025 Patrick Ellis | 1 | [`vendor/taste.md`](vendor/taste.md) |
 | ECC 2.2.0 | MIT, Copyright (c) 2026 Affaan Mustafa | 130 | [`vendor/toolbox.md`](vendor/toolbox.md) |
 
 ## Vendoring ledger: the methodology skills
 
-15 file(s) from **mattpocock-skills 1.2.3**, MIT, Copyright (c) 2026 Matt Pocock.
+14 file(s) from **mattpocock-skills 1.2.3**, MIT, Copyright (c) 2026 Matt Pocock.
 [`vendor/methodology.md`](vendor/methodology.md) carries the rest: the header format, what was deliberately
 not taken, and how to re-sync.
 
@@ -44,7 +46,6 @@ not taken, and how to re-sync.
 | `skills/test-design/tests.md` | `skills/engineering/tdd/tests.md` | verbatim | Nothing. |
 | `skills/test-design/mocking.md` | `skills/engineering/tdd/mocking.md` | verbatim | Nothing. |
 | `skills/teaching-a-decision/SKILL.md` | `skills/productivity/teach/SKILL.md` | yes | Not a copy: no upstream text is here, and the row exists for the credit rather than for a diff. Five of `/teach`'s principles are used by name — why this matters before what it is, teach inside what the learner already knows, one tangible win, small enough to hold in working memory, cite the source rather than memory. Everything else is dropped: `/teach` is a multi-session workspace with a mission file, a learning record, one lesson file per session and a retention schedule, and this is one decision taught in a deck thread now: a diagnostic question, one step per reply, an explain-back held to a criterion, and a worked step on "just tell me" — six rules the body cites from the tutoring literature, not from `/teach` (D24, ADR 0020; L14, ADR 0032). Its `## Teaching moves` beside them come from a second source, the user's own `teach-me` skill, section 2 ("How to teach in the moment"), which is not vendored and lives outside this package: the moves are credited and reworded for one decision, and none of its text, its cross-session plan and records, or its personal setup is here (teacher-method L3, L4). |
-| `skills/code-review/SKILL.md` | `skills/engineering/code-review/SKILL.md` | yes | The two axes go to one fresh-context reviewer as two separately-answered questions instead of two parallel sub-agents, because fanning out over a single diff is what the child budget exists to prevent; the separation that matters is in the report, and step 5 keeps it. The spec source is the slice file, and the issue-tracker lookup — which pointed at a setup command that is not vendored — is replaced by the PR and `gh`. Fowler's smell baseline is untouched. |
 
 ## Vendoring ledger: the PR overview skill
 
@@ -55,6 +56,26 @@ not taken, and how to re-sync.
 | File | Upstream | Adapted | What changed and why |
 | --- | --- | --- | --- |
 | `skills/pr-overview/SKILL.md` | `skills/engineering/pr/SKILL.md` | yes | Three lines kept: "skip all preambles and keep prose brief", "use the user's domain language from `GLOSSARY.md`", and the one-way or two-way door with its blast radius, which becomes the overview's last line. Upstream's reader is the reviewer and its template is a diagram Summary, Evidence and Merge Danger; here the reader is a person outside the build, so the diagram Summary (credited upstream to Dex Horthy's `show-me`, so not vendored) and Evidence (the PR's tables carry it) are not taken, and `agents/openai.yaml` and `CREDITS.md` are not copied. The four labelled lines, the 150-word and 20-words-a-sentence bounds, and the banned ids and crew role names are this package's, checked by `check-slices` rule `overview-plain` (pr-overview A2, A3, L6). |
+
+## Vendoring ledger: the review contract
+
+1 file(s) from **code-review 1.0.1**, Apache-2.0, none stated (the LICENSE appendix is unfilled); author Anthropic, per its .claude-plugin/plugin.json.
+[`vendor/review.md`](vendor/review.md) carries the rest: the header format, what was deliberately
+not taken, and how to re-sync.
+
+| File | Upstream | Adapted | What changed and why |
+| --- | --- | --- | --- |
+| `skills/code-review/SKILL.md` | `commands/code-review.md` | yes | A slash command that runs a PR pipeline became the contract one reviewer preloads. Kept: the high-signal rule, the six false-positive kinds, quoting the exact rule broken with only path-scoped `CLAUDE.md` files applying, and one validator's job (confirm with high confidence or drop), which becomes `## Verify`. Changed: rules are also the root `REVIEW.md`, read from the base (L5); the Spec section judges the slice file's behaviours; pre-existing issues may be listed as `PRE-EXISTING` rows that never count; the output is pilot's table and `Verdict:` line, whose words stay (L3); any item the reviewer's own checklist names is a rule, so a reachable path to it is a finding though it depends on input or state (S9, S12). The mattpocock two-axis process and the Fowler smell baseline it replaced are gone (A3). |
+
+## Vendoring ledger: the security precedents
+
+1 file(s) from **claude-code-security-review 0c6a49f**, MIT, Copyright (c) 2025 Anthropic.
+[`vendor/security-precedents.md`](vendor/security-precedents.md) carries the rest: the header format, what was deliberately
+not taken, and how to re-sync.
+
+| File | Upstream | Adapted | What changed and why |
+| --- | --- | --- | --- |
+| `skills/security-precedents/SKILL.md` | `.claude/commands/security-review.md` | yes | A slash command that runs a review pipeline became a skill the security reviewer preloads beside the review contract. Kept as written: the hard exclusions and the precedents. Added: one paragraph on precedence (this list wins over the reviewer's checklist, except its agent-configuration checklist) and thirteen *pilot* narrowings (see above). Dropped: everything else (A4, L4) |
 
 ## Vendoring ledger: the taste pass
 
@@ -76,17 +97,17 @@ not taken, and how to re-sync.
 | --- | --- | --- | --- |
 | `agents/build-error-resolver.md` | `agents/build-error-resolver.md` | yes | the four agents under `## When NOT to Use` that this package does not ship dropped (A7); the one it does ship addressed `pilot:` |
 | `agents/code-explorer.md` | `agents/code-explorer.md` | verbatim | nothing - reference content, copied as it stands |
-| `agents/cpp-reviewer.md` | `agents/cpp-reviewer.md` | yes | the two shell rules added under `## Shell` (crew-refusals S2, spec 3, 4); on the crew for Go, Rust and C++ slices (deck-press-feedback S11, spec 21) |
-| `agents/database-reviewer.md` | `agents/database-reviewer.md` | yes | the `postgres-patterns` and `database-migrations` skill references dropped (neither is vendored, A7); findings return as the report table the implementer tabulates; the report format tightened to the table and the verdict line only after a 2026-09-13 QA finding (a heading, a scope paragraph and closing prose slipped past “nothing above it” and the parent session summarised the report as prose instead of copying it) |
+| `agents/cpp-reviewer.md` | `agents/cpp-reviewer.md` | yes | the two shell rules added under `## Shell` (crew-refusals S2, spec 3, 4); on the crew for Go, Rust and C++ slices (deck-press-feedback S11, spec 21); preloads the review contract, `skills/code-review`, which says what counts and how to report it (code-review-overhaul S2) |
+| `agents/database-reviewer.md` | `agents/database-reviewer.md` | yes | the `postgres-patterns` and `database-migrations` skill references dropped (neither is vendored, A7); its own report format replaced by the preloaded review contract, `skills/code-review`, which says what counts and how to report it (code-review-overhaul S2) |
 | `agents/docs-lookup.md` | `agents/docs-lookup.md` | yes | this package declares no Context7 server (L7: only `deck` and `chrome-devtools`), so `WebFetch` against the library's own docs is the stated primary path and the `mcp__context7__*` tool names are removed; `Read` and `Grep` stay dropped, because an agent that both reads this machine and fetches a URL can be talked into carrying one to the other |
-| `agents/go-reviewer.md` | `agents/go-reviewer.md` | yes | the two shell rules added under `## Shell` (crew-refusals S2, spec 3, 4); on the crew for Go, Rust and C++ slices (deck-press-feedback S11, spec 21) |
-| `agents/python-reviewer.md` | `agents/python-reviewer.md` | yes | the `python-patterns` skill reference dropped (not vendored, A7); output format replaced by the report table the implementer tabulates; the report format tightened to the table and the verdict line only after a 2026-09-13 QA finding (a heading, a scope paragraph and closing prose slipped past “nothing above it” and the parent session summarised the report as prose instead of copying it) |
+| `agents/go-reviewer.md` | `agents/go-reviewer.md` | yes | the two shell rules added under `## Shell` (crew-refusals S2, spec 3, 4); on the crew for Go, Rust and C++ slices (deck-press-feedback S11, spec 21); preloads the review contract, `skills/code-review`, which says what counts and how to report it (code-review-overhaul S2) |
+| `agents/python-reviewer.md` | `agents/python-reviewer.md` | yes | the `python-patterns` skill reference dropped (not vendored, A7); its own report format replaced by the preloaded review contract, `skills/code-review`, which says what counts and how to report it (code-review-overhaul S2) |
 | `agents/react-build-resolver.md` | `agents/react-build-resolver.md` | yes | the reference to a build resolver this package does not ship dropped (A7); sibling agent addressed `pilot:`; the skills and slash commands under `## Related` dropped |
-| `agents/react-reviewer.md` | `agents/react-reviewer.md` | yes | sibling agents addressed `pilot:`; the skills and slash commands under `## Related` dropped (not vendored, A7); output format replaced by the report table the implementer tabulates; the report format tightened to the table and the verdict line only after a 2026-09-13 QA finding (a heading, a scope paragraph and closing prose slipped past “nothing above it” and the parent session summarised the report as prose instead of copying it) |
-| `agents/rust-reviewer.md` | `agents/rust-reviewer.md` | yes | the two shell rules added under `## Shell` (crew-refusals S2, spec 3, 4); on the crew for Go, Rust and C++ slices (deck-press-feedback S11, spec 21) |
-| `agents/security-reviewer.md` | `agents/security-reviewer.md` | yes | the `security-review` skill reference dropped (not vendored, A7); findings return as the report table the implementer tabulates; the report format tightened to the table and the verdict line only after a 2026-09-13 QA finding (a heading, a scope paragraph and closing prose slipped past “nothing above it” and the parent session summarised the report as prose instead of copying it); the eslint security-plugin run dropped (it downloads eslint and a plugin on a repo that has neither) and `npm audit` runs only when the diff touches a package manifest or lockfile; an agent-configuration checklist added (hook commands, allow-lists, MCP servers, secrets, skills that run commands), one report row per item; the description names a process start and agent configuration among its triggers |
-| `agents/silent-failure-hunter.md` | `agents/silent-failure-hunter.md` | yes | output format replaced by the report table the implementer tabulates; the report format tightened to the table and the verdict line only after a 2026-09-13 QA finding (a heading, a scope paragraph and closing prose slipped past “nothing above it” and the parent session summarised the report as prose instead of copying it) |
-| `agents/typescript-reviewer.md` | `agents/typescript-reviewer.md` | yes | the patterns-skill references and the `/react-review` command dropped (none is vendored or registered, A7); sibling agent addressed `pilot:`; findings return as the report table the implementer tabulates; the report format tightened to the table and the verdict line only after a 2026-09-13 QA finding (a heading, a scope paragraph and closing prose slipped past “nothing above it” and the parent session summarised the report as prose instead of copying it) |
+| `agents/react-reviewer.md` | `agents/react-reviewer.md` | yes | sibling agents addressed `pilot:`; the skills and slash commands under `## Related` dropped (not vendored, A7); its own report format replaced by the preloaded review contract, `skills/code-review`, which says what counts and how to report it (code-review-overhaul S2) |
+| `agents/rust-reviewer.md` | `agents/rust-reviewer.md` | yes | the two shell rules added under `## Shell` (crew-refusals S2, spec 3, 4); on the crew for Go, Rust and C++ slices (deck-press-feedback S11, spec 21); preloads the review contract, `skills/code-review`, which says what counts and how to report it (code-review-overhaul S2) |
+| `agents/security-reviewer.md` | `agents/security-reviewer.md` | yes | the `security-review` skill reference dropped (not vendored, A7); its own report format replaced by the preloaded review contract, `skills/code-review`, which says what counts and how to report it (code-review-overhaul S2); the eslint security-plugin run dropped (it downloads eslint and a plugin on a repo that has neither) and `npm audit` runs only when the diff touches a package manifest or lockfile; an agent-configuration checklist added (hook commands, allow-lists, MCP servers, secrets, skills that run commands), one report row per item; the description names a process start and agent configuration among its triggers; the excluded classes and precedents preloaded from `skills/security-precedents`, and the rate-limiting pattern row they exclude dropped (code-review-overhaul S5) |
+| `agents/silent-failure-hunter.md` | `agents/silent-failure-hunter.md` | yes | its own report format replaced by the preloaded review contract, `skills/code-review`, which says what counts and how to report it (code-review-overhaul S2) |
+| `agents/typescript-reviewer.md` | `agents/typescript-reviewer.md` | yes | the patterns-skill references and the `/react-review` command dropped (none is vendored or registered, A7); sibling agent addressed `pilot:`; its own report format replaced by the preloaded review contract, `skills/code-review`, which says what counts and how to report it (code-review-overhaul S1) |
 | `skills/architecture-decision-records/SKILL.md` | `skills/architecture-decision-records/SKILL.md` | yes | the two agents under `## Integration with Other Skills` replaced by the crew that actually writes ADRs here (A7) |
 | `skills/browser-qa/SKILL.md` | `skills/browser-qa/SKILL.md` | yes | the three candidate browser MCPs replaced by the one this package declares, `chrome-devtools-mcp@1.9.0` under `mcp__plugin_pilot_chrome-devtools__*` (L7); the `/canary-watch` command dropped; Web Vitals, dark mode and the breakpoint sweep only when the spec names them, and the QA Report format kept, with `design-review`'s table as its findings section (independence L11) |
 | `skills/context-budget/SKILL.md` | `skills/context-budget/SKILL.md` | yes | upstream `metadata.origin` dropped; the provenance header records the origin instead |

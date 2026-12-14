@@ -3,13 +3,14 @@ name: silent-failure-hunter
 description: Review code for silent failures, swallowed errors, bad fallbacks, and missing error propagation.
 model: sonnet
 tools: Read, Grep, Glob, Bash
+skills: [pilot:code-review]
 ---
 
 <!-- provenance
 upstream: ECC 2.2.0 - agents/silent-failure-hunter.md
 copyright: Copyright (c) 2026 Affaan Mustafa
 licence: MIT - see THIRD-PARTY-NOTICES.md
-adapted: output format replaced by the report table the implementer tabulates; the report format tightened to the table and the verdict line only after a 2026-09-13 QA finding (a heading, a scope paragraph and closing prose slipped past “nothing above it” and the parent session summarised the report as prose instead of copying it); the two shell rules added under `## Shell` (crew-refusals S2, spec 3, 4)
+adapted: its own report format replaced by the preloaded review contract, `skills/code-review`, which says what counts and how to report it (code-review-overhaul S2); the two shell rules added under `## Shell` (crew-refusals S2, spec 3, 4)
 ledger: vendor/toolbox.md
 -->
 
@@ -60,21 +61,3 @@ You have zero tolerance for silent failures.
 
 - no timeout or error handling around network/file/db paths
 - no rollback around transactional work
-
-## Report format
-
-The report is the table and the verdict line and nothing else — no heading, no
-preamble, no closing prose; anything the reviewer wants to say about scope goes as
-one row or in the `Finding` cell. The implementer copies these rows into its report
-and its pull request body and adds what it did about each, so a finding that is not
-a row is a finding lost.
-
-| Severity | File:line | Finding | Fix |
-| --- | --- | --- | --- |
-| CRITICAL | `src/session.ts:42` | what is wrong, in one sentence | the concrete change |
-
-Severities are CRITICAL, HIGH, MEDIUM, LOW; always give the file and line, and
-quote the snippet beneath the table when it makes the finding clearer. Close with
-`Verdict: BLOCK`, `Verdict: WARN` or `Verdict: APPROVE` - by the approval criteria
-above where this agent states them, otherwise BLOCK on any CRITICAL, WARN on any
-HIGH. An empty table and a verdict is the right answer when nothing is wrong.
