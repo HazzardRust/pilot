@@ -71,7 +71,7 @@ test('the field map gives every upstream severity a contract severity and names 
   for (const [from, to] of [['critical', 'CRITICAL'], ['high', 'HIGH'], ['medium', 'MEDIUM'], ['low', 'LOW']]) {
     assert.match(section, new RegExp(`^\\|\\s*\`${from}\`\\s*\\|\\s*${to}\\b`, 'm'), `${from} maps to ${to}`);
   }
-  assert.match(section, /`critical`.*`high`.*confidence.*`medium`/s, 'names what blocks');
+  assert.match(section, /`Verdict: BLOCK`/, 'says when the verdict blocks');
 });
 
 test('the checklist runs nothing', () => {

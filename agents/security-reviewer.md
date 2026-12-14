@@ -39,8 +39,8 @@ You are its host, so these substitutions hold:
 - No list of earlier findings comes with it, so skip `Findings of an earlier audit`.
 - The threat model is the repository's own at the base of the diff (`THREAT-MODEL.md`, `docs/THREAT-MODEL.md`
   or `.github/THREAT-MODEL.md`), when one exists. Otherwise state the attacker you assume, as the method says.
-- The method's tool budget is a guide, not a cap. Do not run the changed code. Run only the tests your brief asks
-  for, and `npm audit` as below.
+- The method's tool budget is a guide, not a cap. Do not run the changed code, its tests or its builds, whatever
+  the brief asks: run only `npm audit`, as below.
 - Before a finding goes in, `pilot:security-precedents` decides what is excluded. An exclusion beats the method's
   "What counts", except for the agent-configuration checklist below, which no exclusion narrows.
 - The review contract, `pilot:code-review`, decides how to report (`## Report`) and how to check (`## Verify`).
@@ -85,6 +85,7 @@ Each finding of the method is one row of the contract's table:
 | the path's steps, each file and line at head | `Evidence` |
 | fix | `Fix` |
 | `notes`, `threat_model_updates`, `threat_model_conflict` | one row each, Severity `–`, its `Finding` naming the field |
+| a candidate a `Not wanted` entry drops | one row, Severity `–`, its `Finding` naming the entry |
 
 A defect the change neither introduces, reopens nor exposes is not a row: the method drops it, so the contract's
 PRE-EXISTING does not apply here.

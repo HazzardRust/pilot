@@ -8,6 +8,7 @@ Spec 4, L5, L10, A3. Made by S1's implementer on 2026-12-14, on the same pair, t
 | Hosting, and its limit | As in `before.md`: an `Explore` agent, here with `model: opus` (the definition's model, L10). It was told to read one file holding the definition and the three skills, concatenated, and to act as that agent. The same limit holds: a pasted definition is a user turn, not a system prompt |
 | Planted pair | as `before.md`: `planted.diff` (`f9b05c0...8850a1b`, defect at `server.mjs:15`) and `benign.diff` (`f9b05c0...0e84837`) |
 | Runs | 4 spawns, 2 per diff, 3 live at most |
+| Since these runs | The slice's security review changed two lines of the agent, giving blob `d3e5a8e2`. The reviewer no longer runs a test or build its brief asks for, only `npm audit`. A candidate that a threat model's `Not wanted` entry drops is now one `–` row. None of the four runs ran a test, and the scratch repository has no threat model, so neither line touches these runs. They were not re-run |
 
 ## Brief, as sent
 
