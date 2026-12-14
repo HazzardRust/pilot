@@ -30,17 +30,19 @@ When the feature diff hits the security trigger (the list in
 `skills/vertical-slicing/SKILL.md`, read on `git diff <base>...feat/<slug>`), in
 the same message spawn one `pilot:security-reviewer` on that diff, briefed as a
 slice reviewer is: the diff, the worktree, the artefact's spec. It is the
-ticket's one security review; no slice spawns it. Each CRITICAL or HIGH row it
-returns is kept by rule, never weighed away: a `findings` row with `source`
-`security` and `decision: kept`, sent to QA with the rest. Its lower rows are
+ticket's one security review; no slice spawns it. Each row it marks blocking
+(its approval criteria) is kept by rule, never weighed away: a `findings` row with `source`
+`security` and `decision: kept`, sent to QA with the rest; the fix of such a row
+gets one `pilot:security-reviewer` on the fix's diff besides its language reviewer. Its other rows are
 weighed as any other. Its verdict rides in the gate2 as one line,
-`Security: approve` or `Security: block, <n> kept`; a diff that hits no
-trigger spawns none, and the gate2 says `Security: not triggered`.
+`Security: <its Verdict, lower case>` (`approve`, `warn` or `block`, optionally
+`, <n> kept`); a diff that hits no trigger spawns none, and the gate2 says
+`Security: not triggered`. This is the one statement of both rules; other files point here.
 
 On the report, `deck_status` sends `principles` `{ran: true, at: <sha
 reviewed>, report}` verbatim, or `{ran: false, why}`. Check each
 finding against the diff, drop what does not hold with the reason (never a
-security CRITICAL or HIGH row), weigh the rest. Each drop or simplify row is one `findings`
+security row kept by rule), weigh the rest. Each drop or simplify row is one `findings`
 `{source, decision: kept|dropped, what: '<id> <verdict> — <what|reason>'}`,
 `source` fundamentalist|qa|security|reviewer|user; a needed row gets none.
 After the fixes a kept one gains `fixed: <sha>` or `notFixed: <why>`.
