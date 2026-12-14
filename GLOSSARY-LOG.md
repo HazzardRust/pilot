@@ -87,3 +87,7 @@ Each change to `GLOSSARY.md`, one row per term added, changed or removed, with t
 | 2026-12-14 | code-review-overhaul | changed | Validator |
 | 2026-12-14 | code-review-overhaul | changed | Review row |
 | 2026-12-14 | grilling-levels | added | Grilling level |
+| 2026-12-14 | fewest-user-steps | added | Review walkthrough |
+| 2026-12-14 | fewest-user-steps | added | Owed step |
+| 2026-12-14 | fewest-user-steps | added | Strike |
+| 2026-12-14 | fewest-user-steps | added | Tick |

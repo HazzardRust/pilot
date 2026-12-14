@@ -4,7 +4,7 @@ date: 2026-12-14
 tags: [workflow, walkthrough, human-steps, deck]
 supersedes: []
 superseded_by: []
-paths: [skills/pilot-walkthrough/SKILL.md, agents/pilot-qa.md, skills/pilot-concluding/SKILL.md, deck/walkthrough-shape.mjs, deck/store-steps.mjs, deck/runs.mjs, deck/closing-report.mjs, docs/design/fewest-user-steps/architecture.md]
+paths: [skills/pilot-walkthrough/SKILL.md, agents/pilot-qa.md, skills/pilot-concluding/SKILL.md, deck/walkthrough-shape.mjs, deck/store-steps.mjs, deck/step-route.mjs, deck/ui/js/copy.mjs, deck/runs.mjs, deck/closing-report.mjs, docs/design/fewest-user-steps/architecture.md]
 ---
 # Walkthroughs scoped to what is reviewed; Human steps owned, short, current and checked
 
