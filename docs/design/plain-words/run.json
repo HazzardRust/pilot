@@ -15,7 +15,7 @@
     },
     {
       "slice": "S2",
-      "state": "pushed 0ad7f73",
+      "state": "integrated",
       "after": [
         "S1"
       ],
@@ -30,7 +30,7 @@
     },
     {
       "slice": "S4",
-      "state": "planned",
+      "state": "planned: waits on feat/fewest-user-steps landing (not in hazzardrust-pilot at 21:55Z)",
       "after": [
         "S2",
         "S3"
@@ -45,14 +45,16 @@
     },
     {
       "slice": "S6",
-      "state": "planned",
+      "state": "pushed 76ce7e8",
       "after": [
         "S2"
-      ]
+      ],
+      "branch": "slice/plain-words-s6",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-plain-words-s6"
     }
   ],
-  "next": "co-pilot: integrate S2 0ad7f73; record the answer-end seam (Verdict:/Gate: also end it) in S2.md; then pilot ready for S6; S4/S5 wait on feat/fewest-user-steps.",
-  "updatedAt": "2026-12-14T21:40:43.099Z",
+  "next": "co-pilot: integrate S6 76ce7e8; spec 7 before row owed by QA from a copy of deck.json; S4/S5 wait on feat/fewest-user-steps landing.",
+  "updatedAt": "2026-12-14T22:12:47.103Z",
   "friction": [
     {
       "agent": "pilot-architect",
@@ -113,6 +115,21 @@
       "agent": "pilot-implementer",
       "what": "pilot worktrees remove kept a dirty throwaway red worktree (node_modules copied in), so it needed git worktree remove --force",
       "evidence": "S2 red-then-green proof worktree"
+    },
+    {
+      "kind": "drain",
+      "what": "S2 seam (answer also ends at Verdict:/Gate:) not written into slices/S2.md: co-pilot has no Edit/Write tool and the hook refuses sed -i; carried in this record, S6's brief and S4's brief instead",
+      "size": 500
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "grep -cP in byte mode counted an arrow as a word, so the hand word count was off by one until recounted with (*UTF)",
+      "evidence": "426 vs 425 words on the S6 fixture"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "pilot worktrees remove answers kept dirty on a throwaway red-proof worktree and leaves it, so implementers fall back to git worktree remove --force",
+      "evidence": "S2 and S6 red-proof worktrees"
     }
   ],
   "trailers": {
@@ -146,6 +163,15 @@
         "Evidence: B1 read: skills/plain-words/SKILL.md is 79 lines (wc -l). It holds `## The rule` and `## Gate 2`, naming `Straight answer:`, `Better:`, `Worse or costlier:`, `How sure:`, `My read:` in that order, and one `## Illustration` marked \"Illustration only: never reuse its sentences.\". grep for sacrific|grammatical accuracy|less verbos|be brief|think less|less thinking finds nothing.",
         "Evidence: B2 read: the skill's credit comment and the ADR both name https://github.com/mattpocock/skills, skills/productivity/caveman/SKILL.md at 221ffca96736afefdc08ca7cf0b3965e9ea83f41, with taken and not-taken lists. The diff is 4 files, none from that repo. check-provenance.mjs skills/ prints \"26 vendored file(s) with a header and a ledger row; 70 written here.\"; glossary.mjs check exits 0."
       ]
+    },
+    "S6": {
+      "at": "76ce7e8f",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE",
+        "Reviewed-by: pilot:security-reviewer: APPROVE",
+        "Evidence: B1 test: `wordingCounts` on the 3-item fixture (old gate2, answer-first gate2, question) gives gate2 {items 2, answerFirst 1, jargonPer100 4.47} = hand count 19 tokens / 425 words; question {1, 3, 23.08}; red ERR_MODULE_NOT_FOUND for scripts/measure-wording.mjs before, green 6/6 after (kind-whitelist test red at 221bc5ae in a throwaway worktree, green at 76ce7e8f)",
+        "Evidence: B2 run: `node scripts/measure-wording.mjs --store <scratch store from the two gate2 fixtures>` printed `| gate2 | 2 | 12 | 4.71 | 1 of 2 |` and `| question | 1 | 2.5 | 20 | |`, exit 0, no body text; missing store and no args exit 2; today's-store before row not run (live store barred by brief; QA owes it)"
+      ]
     }
   },
   "gate1At": "2026-12-14T20:58:11.604Z",
@@ -167,6 +193,12 @@
       "slice": "S2",
       "start": "2026-12-14T21:16:30.000Z",
       "end": "2026-12-14T21:52:00.000Z"
+    },
+    {
+      "agent": "pilot-implementer",
+      "slice": "S6",
+      "start": "2026-12-14T21:56:00.000Z",
+      "end": "2026-12-14T22:20:00.000Z"
     }
   ],
   "tests": [
@@ -241,6 +273,33 @@
       "exit": 0,
       "minutes": 1.4,
       "at": "2026-12-14T21:39:00.970Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/plain-words",
+      "sha": "fae21d0de48232574fe42b77714f691247f48e02",
+      "scope": "full suite: selection is 43843 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 21.53,
+      "at": "2026-12-14T22:02:30.050Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/plain-words-s6",
+      "sha": "221bc5ae977160fc2200b17a30af2ea30c7c8879",
+      "scope": "selected 46 of 822 test files since fb6c2fb",
+      "exit": 0,
+      "minutes": 1.89,
+      "at": "2026-12-14T22:09:55.453Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/plain-words-s6",
+      "sha": "76ce7e8fb2e687fcd3f92ffa8a266139e8797d10",
+      "scope": "selected 46 of 822 test files since fb6c2fb",
+      "exit": 0,
+      "minutes": 1.73,
+      "at": "2026-12-14T22:12:13.054Z"
     }
   ]
 }
