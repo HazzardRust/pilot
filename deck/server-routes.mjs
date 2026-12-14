@@ -32,6 +32,7 @@ import { AgentRefusal, holdCrewSeen, isAgentType, listAgents, noteAgent } from '
 import { fillLanes } from './chain.mjs';
 import { HANDOFF_FAILED, KIND_CREW_HANDOFF, KIND_GATE2, KIND_HANDOFF, KIND_STEPS, SIGN_OFF, chosenOf, isGate, ownerOf } from './items.mjs';
 import { summonExplorer } from './explorer-summons.mjs';
+import { ensureLander } from './lander.mjs';
 import { startLanding } from './landing.mjs';
 import { recordAnswer } from './record-answer.mjs';
 import { answerOpen } from './launch.mjs';
@@ -282,6 +283,11 @@ async function route(request, response, open, start, land, exit, guard, summon) 
     if (answered?.kind === KIND_GATE2 && pressed) {
       try { noteLaneFilled(id, fillLanes(answered.repo)); } catch (err) { console.error(`[deck] the press on ${id} filled no lane:`, err); }
       land(id, { announce: announceChange });
+      // The deck starts the lander, never the pilot (standing-lander L1): one per repository, while a signed gate2 is due.
+      ensureLander(answered.repo);
+    } else if (answered?.kind === KIND_GATE2) {
+      // The user's answer on a gate2 wakes a lander that ended idle under its `Needs attention:` (QA-F2).
+      ensureLander(answered.repo);
     }
     announceChange('reply');
     // Back where the reply came from. A card's quick answer names its own page,

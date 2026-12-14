@@ -795,5 +795,5 @@ function fallbackFor(repo) {
 export {
   UI_ASSETS, THREAD_PATH, threadIdIn, replyFrom, backPath, readFormBody, readJsonBody, UnsupportedMediaType, send,
   sendJson, isTrustedOrigin, isOwnHost, isAuthorized, deckGuard, refuseWithoutSecret, changes, announceChange, armHandoffs, handOff, watchForChanges,
-  landRefusal, landRefusedPress, waitForReplies, fallbackFor,
+  landRefusal, landRefusedPress, waitForReplies, fallbackFor, CHANGED_FOR_WAITER,
 };

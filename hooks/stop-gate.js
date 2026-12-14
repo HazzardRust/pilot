@@ -315,6 +315,7 @@ async function run(input) {
   if (!input) return null;
   if (input.stop_hook_active === true) return null; // told once already; a gate that repeats is a trap
   if (input.agent_id) return null; // a crew agent's turn is not the pilot's
+  if (process.env.PILOT_LANDER === '1') return null; // nor is the headless lander's the deck starts (standing-lander A6)
 
   const sessionId = input.session_id;
   const state = deck.readState(sessionId);

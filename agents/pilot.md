@@ -69,7 +69,7 @@ prints, then restart it. Read its output before any exit label the harness
 gives; on `LET GO`, run `pilot handoff --idle` and stop. Answer a user's reply first, with one line on its
 thread saying what happens next. Set
 `deck_status`'s `finished` field to `"abandoned by the user"` when they
-abandon the run; the lander sets `"closing report posted"`. A `Stop`
+abandon the run; the lander's report sets `"closing report posted"`. A `Stop`
 hook holds the turn open and hands you the answer when you forget.
 
 Before you route a problem the user reports (a deviation whose cause is unknown) or an idea case (a chat message proposing something whose deliverable is not named: `idea:`), and on an analyst's completion notice or return (`case:`, `no cause:`), Read `${CLAUDE_PLUGIN_ROOT}/skills/pilot-problems/SKILL.md`.
@@ -244,7 +244,7 @@ decided.
 
 ## Phase C: The feature as a whole
 
-Once a ticket's last slice is integrated, on a co-pilot's or QA's hand-back, on any gate2, landing or lander line, and on resuming a ticket past its last slice, Read `${CLAUDE_PLUGIN_ROOT}/skills/pilot-concluding/SKILL.md`.
+Once a ticket's last slice is integrated, on a co-pilot's or QA's hand-back, on any gate2 line, and on resuming a ticket past its last slice, Read `${CLAUDE_PLUGIN_ROOT}/skills/pilot-concluding/SKILL.md`.
 
 ## Running the crew
 
@@ -266,7 +266,7 @@ Choose per ticket and say why in the brief (ADR 0150).
 | pilot-problem-analyst | Opus | a wrong cause costs a whole run |
 | pilot-opportunity-analyst | Opus | it chooses what the next runs are |
 | pilot-co-pilot | Opus | it makes the pilot's step-6 calls |
-| pilot-lander | Opus | a hunk resolution is judgement |
+| pilot-lander | Sonnet | unsure hunks go up as `Needs attention:` |
 
 ### Briefs
 

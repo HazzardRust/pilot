@@ -29,10 +29,11 @@ export const PATH_FIELDS = Object.freeze([
   'coPilots{}',
   'switches{}',
   'budgets{}',
+  'landers{}',
 ]);
 
 /** The fields held folded in memory, so a decoded value is re-folded by `pathKey` (F3). */
-const FOLDED = new Set(['records[].repo', 'decks{}', 'coPilots{}', 'switches{}', 'budgets{}']);
+const FOLDED = new Set(['records[].repo', 'decks{}', 'coPilots{}', 'switches{}', 'budgets{}', 'landers{}']);
 
 const WIN_ABS = /^[A-Za-z]:[\\/]/;
 const DRIVE_ROOT = /^drive-([a-z])$/;
