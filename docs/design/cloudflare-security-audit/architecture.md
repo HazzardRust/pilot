@@ -35,6 +35,7 @@ security trigger.
 | 9 | Every Gate 2 says what the per-ticket security review found. | `deck/gate2-evidence.mjs` refuses a gate2 with 0 `Security:` lines, on both paths (test); the line is a verdict or `not triggered`. |
 | 10 | A short-path ticket gets the same review, spawned by the pilot before its gate2 (L12). | `agents/pilot.md`'s short path names the spawn; a blocking finding becomes 1 added fix slice (read). |
 | 11 | The per-ticket diff review runs on one real pull request of the user's, for a qualitative look (L13). | QA, in a throwaway read-only worktree of `electrical-sales`: 1 PR reviewed, its findings reported (0 is an acceptable outcome), 0 files changed or fixed there (`git status --porcelain` empty before and after). No sweep is run there. |
+| 12 | *added* (per-ticket security review, MEDIUM): a gate2 saying `Security: not triggered` is refused when the feature diff changes a path the trigger names; a malformed `Security:` value is refused. | `deck/test/gate2-evidence.test.mjs`: red then green on a diff touching `agents/`, a docs-only diff passes, `Security: TODO` refused (S6). |
 
 Agreed with `main` as the working spec. A1, A2 and A7 were settled by the user (L10-L12). Main accepted 7 as an
 implied line. The user reversed 8 (`itm_0b4f84759fe0`), and 9 and 10 follow from it. 11 is the user's QA environment (L13).
@@ -227,4 +228,5 @@ QA (L13): the planted pair as the bar (L5), then one `electrical-sales` PR read-
 | S2 | planned | – | – | – | S1 | 2, 7 |
 | S5 | planned | – | – | – | S4 | 8 |
 | S3 | planned | – | – | – | S2, S4 | 5 |
+| S6 | added | – | – | – | S4, S5 | 12 |
 | Feature | planned | `feat/cloudflare-security-audit` | – | – | S1-S5 | 1-11 |
