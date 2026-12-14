@@ -1,0 +1,240 @@
+{
+  "slug": "cloudflare-security-audit",
+  "feature": "Cloudflare security audit",
+  "ticket": "itm_8f357ba59816",
+  "branch": "feat/cloudflare-security-audit",
+  "base": "hazzardrust-pilot",
+  "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-cloudflare-security-audit",
+  "artefact": "docs/design/cloudflare-security-audit/architecture.md",
+  "slices": [
+    {
+      "slice": "S1",
+      "state": "pushed 5fb0031",
+      "branch": "feat/cloudflare-security-audit-s1",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-cloudflare-security-audit-s1"
+    },
+    {
+      "slice": "S4",
+      "state": "pushed 2dafdd6 (integrate red on a load flake, re-running)",
+      "branch": "feat/cloudflare-security-audit-s4",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-cloudflare-security-audit-s4"
+    },
+    {
+      "slice": "S2",
+      "state": "pushed a47bb6c (rebase pending on S1's integration)",
+      "after": [
+        "S1"
+      ],
+      "branch": "feat/cloudflare-security-audit-s2",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-cloudflare-security-audit-s2"
+    },
+    {
+      "slice": "S5",
+      "state": "pushed 07c7e6f (rebase pending on S4's integration)",
+      "after": [
+        "S4"
+      ],
+      "branch": "feat/cloudflare-security-audit-s5",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-cloudflare-security-audit-s5"
+    },
+    {
+      "slice": "S3",
+      "state": "planned",
+      "after": [
+        "S2",
+        "S4"
+      ]
+    },
+    {
+      "slice": "Feature",
+      "state": "implementing",
+      "after": [
+        "S1",
+        "S2",
+        "S3",
+        "S4",
+        "S5"
+      ],
+      "branch": "feat/cloudflare-security-audit",
+      "pr": 266
+    }
+  ],
+  "next": "S4 integrate re-running; then S1; then S2 and S5 rebase onto the tip and integrate; then S3",
+  "updatedAt": "2026-12-14T06:55:04.254Z",
+  "friction": [
+    {
+      "agent": "pilot-architect",
+      "what": "three forwarded user decisions inside ~10 minutes forced one full rewrite of the artefact's sections 5-10",
+      "evidence": "architect report, cloudflare-security-audit",
+      "size": 1
+    },
+    {
+      "agent": "pilot-architect",
+      "what": "PreToolUse hook blocks sed -i on tracked files in the agent's own worktree",
+      "evidence": "~15 Edit calls instead of one sed",
+      "size": 15
+    },
+    {
+      "agent": "pilot-architect",
+      "what": "upstream skill ~1MB with a truncated GitHub tree API page; a shallow clone was cheaper than fetches",
+      "evidence": "architect report",
+      "size": 1
+    },
+    {
+      "kind": "drain",
+      "what": "deck notices label question defaults and yields as 'a landing ended short' and ask for a gate2 reply that does not exist",
+      "size": 4
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "A fresh slice worktree has no node_modules, so the first pilot test fails until npm ci",
+      "evidence": "log 20261214T055734995Z-test-implementer.log: node_modules missing: run npm ci"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "Two separate pins on agents/pilot.md (bytes/4 in measure-prompt, characters in start-text) with 1-6 units of headroom: a one-line rule costs cuts elsewhere",
+      "evidence": "pilot 7695/7701 at base; start-text 22937 vs pin 22920 red on 23ed6436"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "An unscoped deck/test run gives load-induced failures, so a base comparison needs a throwaway base worktree",
+      "evidence": "node --test deck/test/*.test.mjs: 124 fail; the 43-file subset 4 at a time: 6 fail on base",
+      "size": 124
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "Context compacted at the start of the slice, with no state recoverable",
+      "evidence": "S1 implementer's first status reply after the co-pilot's hello"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "A gate rerun after each fix costs 3-6 min",
+      "evidence": "slice-scope runs took 6.09, 3.14 and 2.86 min",
+      "size": 12
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "The toolbox test hard-codes the list of non-ECC ledgers, so every new vendor fragment edits a test outside its slice",
+      "evidence": "scripts/test/toolbox.test.mjs:183"
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "pilot integrate ran the full suite (node + rust, ~27 min) and went red on a load flake in deck/test/daemon-replace.test.mjs that passes 3/3 alone",
+      "evidence": "log 20261214T060916742Z-feat-cloudflare-security-audit-s4.log: 6494 pass, 1 fail, 'an older deck is asked once and replaced'",
+      "size": 27
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "tree-census rule: a new tree-walking test must be listed in scripts/select-tests.mjs TREE_TESTS, which no slice file names; cost one gate run",
+      "evidence": "tree-census 'every tree walker is listed' red on 64e2432, fixed in a47bb6c",
+      "size": 4
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "Upstream's tests fail 24 times on Windows (symlink EPERM, file names, separators), so B5 needed Docker node:22 --network none",
+      "evidence": "Windows node 26.12.1: 364 pass, 24 fail, 12 skipped; Docker: 400/400"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "The selected gate defers past 24000 characters of argv, so full coverage waits for land",
+      "evidence": "pilot test --scope slice: 53 of 819 files, selection reported deferred"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "An integrate test run alone with node --test fails without PILOT_BRANCH=pilot",
+      "evidence": "every integrate case refused \"no pilot branch name ...\"; 3 runs lost",
+      "size": 3
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "pilot test writes nothing to its log until it ends, so a wait cannot tell queued from hung",
+      "evidence": "log stayed 0 bytes for more than 6 minutes; first run b7zs7m3ht stopped",
+      "size": 6
+    }
+  ],
+  "trailers": {
+    "S1": {
+      "at": "5fb0031d",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: WARN",
+        "Reviewed-by: pilot:security-reviewer: APPROVE",
+        "Evidence: B1 read: evidence/before.md, base reviewer (blob 7f4a4831 + code-review + security-precedents), 2 runs x 2 diffs, captured before any agent file changed. Planted path traversal HIGH at server.mjs:15 in 2/2 but Verdict WARN 2/2. Benign 0 FP, APPROVE 2/2",
+        "Evidence: B2 test: security-method.test.mjs red (ENOENT, no ledger or skill), then green 2/2. A 1-byte edit to skills/security-diff-method/SKILL.md turned \"every pinned file hashes to its recorded sha256\" red, and restoring it turned it green",
+        "Evidence: B3 test: 3 new tests in security-reviewer.test.mjs red on the base agent (4 pass, 3 fail), green 7/7 after the rewrite",
+        "Evidence: B4 read: evidence/after.md, planted HIGH (confidence high) at server.mjs:15, Verdict BLOCK 2/2. Benign 0 FP, APPROVE 2/2. Bar met (blocking 2/2; FP 0 <= 0)",
+        "Evidence: B5 run: `node scripts/build-vendor-ledger.mjs --check` exit 0; `node scripts/check-provenance.mjs agents/ skills/ rules/` exit 0 (149 vendored)"
+      ]
+    },
+    "S2": {
+      "at": "a47bb6cba383c52493bbfd414a576815cb3889a2",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: approve",
+        "Reviewed-by: pilot:security-reviewer: approve",
+        "Evidence: B1 test: red at 5fb0031d (\"every file of the method tree has a pinned row\": scandir ENOENT) and red before the rows existed (\"AI-AND-LLM.md ... has no row\"). Green 5/5. Probes: appending 1 byte to unit-review/plan-units.cjs fails \"drifted from its pin\"; an added unlisted unit-review/extra.md fails \"has no row\"",
+        "Evidence: B2 test: red at 5fb0031d (Cannot find module .../diff-review/build-packet.cjs). Green: SKILL.md ends with hostMethod() and reviewerSection() of the pinned tree, with {{BUDGET}} set to 40. Probe: a 1-word edit to diff-review/instructions.md fails it",
+        "Evidence: B3 test: red at 5fb0031d (scandir ENOENT). Green. Probes: copying in deps/scan-deps.cjs fails; so do require(\"dns\"), require(n), globalThis.fetch, execFileSync(\"curl\"), require(\"child_process\").spawn(\"sh\"), import(\"node:https\") and an x.sh file",
+        "Evidence: B4 run: node --require <guard refusing fetch/net/tls/http/https/dns> plan-units.cjs --repo <S2 worktree> --out <scratch> exited 0: \"54 units, 418 files, 54 packets\". No network call refused; only git status/ls-files/rev-parse started",
+        "Evidence: B5 run: upstream node --test skills/security-audit/**/*.test.cjs at b76cf16 in Docker node:22 --network none: 400 pass, 0 fail; on Windows 364 pass, 24 fail (symlink EPERM, file names, separators), 12 skipped"
+      ]
+    },
+    "S4": {
+      "at": "2dafdd6f8f6768dfdf809cc982dbc671a4d7edd1",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: WARN",
+        "Reviewed-by: pilot:security-reviewer: WARN",
+        "Evidence: B1 test: gate2EvidenceGaps names the missing `Security:` line for a short-path ({sliceCount:1}) and a full-path ({sliceCount:6, surface:true}) ticket; three new tests in deck/test/gate2-evidence.test.mjs red before (actual []) and green after",
+        "Evidence: B2 test: `Security: not triggered` gives no gap on either path (guard: passed before and after)",
+        "Evidence: B3 read: skills/pilot-concluding/SKILL.md step 7 spawns one `pilot:security-reviewer` on `git diff <base>...feat/<slug>` when the feature diff hits the trigger, in the same message; CRITICAL or HIGH rows kept by rule; the `consider` paragraph and the fundamentalist's `consider` row are gone",
+        "Evidence: B4 read: agents/pilot.md short path names `pilot:security-reviewer` (step 5), kept rows fix slices; skills/pilot-slices/SKILL.md step 5 spawns it after the last integration and before the gate2, each CRITICAL/HIGH row one added slice",
+        "Evidence: gate: pilot test --scope slice 673 pass 0 fail; verification 10 pass 0 fail; vocabulary clean"
+      ]
+    },
+    "S5": {
+      "at": "07c7e6fd8ae8b3895cd883e4ab8b2ab8b5eff2b2",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: approve",
+        "Reviewed-by: pilot:security-reviewer: warn",
+        "Evidence: B1 test: integrate-slice-commit \"a slice naming the security reviewer integrates without its trailer\" red before (refused \"S1 names pilot:security-reviewer and no --trailer ...\") and green after assertSecurityVerdict was removed",
+        "Evidence: B2 test: check-slices \"a sonnet slice with no security reviewer passes\" green before and after; checkSlice had no security rule since ADR 0281, so it could not go red",
+        "Evidence: B3 read: the grep prints 1 line, skills/pilot-slices/SKILL.md:44, which is S4's per-ticket review kept by the brief; no per-slice spawn is left"
+      ]
+    }
+  },
+  "gate1At": "2026-12-14T00:11:39.412Z",
+  "agents": [
+    {
+      "agent": "pilot-implementer",
+      "slice": "S1",
+      "start": "2026-12-14T05:48:13.000Z",
+      "end": "2026-12-14T06:12:41.000Z"
+    },
+    {
+      "agent": "pilot-implementer",
+      "slice": "S4",
+      "start": "2026-12-14T05:48:13.000Z",
+      "end": "2026-12-14T06:08:25.000Z"
+    },
+    {
+      "agent": "pilot-implementer",
+      "slice": "S2",
+      "start": "2026-12-14T06:33:30.000Z",
+      "end": "2026-12-14T06:54:34.000Z"
+    },
+    {
+      "agent": "pilot-implementer",
+      "slice": "S5",
+      "start": "2026-12-14T06:33:30.000Z"
+    }
+  ],
+  "tests": [
+    {
+      "where": "integrate",
+      "branch": "feat/cloudflare-security-audit",
+      "sha": "ae9aed34ad242dac7859b4165eb584a8502f6037",
+      "scope": "full suite: selection is 54753 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 23.12,
+      "at": "2026-12-14T06:32:24.082Z"
+    }
+  ]
+}
