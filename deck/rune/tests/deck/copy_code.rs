@@ -73,6 +73,45 @@ fn a_copy_press_copies_the_stored_block() {
 }
 
 #[test]
+fn each_fence_in_order_tilde_too() {
+    assert_eq!(
+        thread_table::fences("```sh\nls\n```\n\n~~~\ncd C:/a\ngit status\n~~~\n"),
+        vec!["ls".to_string(), "cd C:/a\ngit status".to_string()]
+    );
+}
+
+/// What gets a button: text a user can see whole. Empty, or holding a bidi override, a zero-width
+/// character or a control other than a line end or tab, gets none (a block that pastes other than
+/// it reads).
+#[test]
+fn only_visible_text_is_copyable() {
+    assert!(thread_table::copyable("cd C:/a\r\n\tgit status"));
+    for hidden in [
+        "",
+        "ls \u{202E}fdp",
+        "rm\u{200B} -rf",
+        "a\u{2066}b",
+        "echo \u{1b}[2J",
+        "\u{FEFF}ls",
+    ] {
+        assert!(!thread_table::copyable(hidden), "{hidden:?}");
+    }
+}
+
+/// A Human step's command (A8): its first code span; a step without one, or whose span hides
+/// characters, gets no Copy.
+#[test]
+fn a_step_gives_its_first_span() {
+    assert_eq!(
+        thread_table::step_span("In PowerShell: `npm ci` then `npm test`"),
+        Some("npm ci".to_string())
+    );
+    assert_eq!(thread_table::step_span("Open the page by hand."), None);
+    assert_eq!(thread_table::step_span("In bash: `unclosed"), None);
+    assert_eq!(thread_table::step_span("In bash: `ls \u{202E}fdp`"), None);
+}
+
+#[test]
 fn a_body_without_a_fence_gives_none() {
     assert!(
         thread_table::fences("Only `inline` code and prose.\n\n    indented, not fenced\n")

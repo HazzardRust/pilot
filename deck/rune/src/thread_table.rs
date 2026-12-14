@@ -72,12 +72,25 @@ pub fn fences(source: &str) -> Vec<String> {
     out
 }
 
+/// Whether a Copy button may carry `text`: not empty, and nothing in it the user cannot see that
+/// changes what a paste runs (a control other than a line end or tab, a zero-width or bidi mark,
+/// a byte-order mark), since a block is agent-authored and pasted into a shell.
+pub fn copyable(text: &str) -> bool {
+    !text.is_empty()
+        && !text.chars().any(|c| {
+            (c.is_control() && !matches!(c, '\n' | '\r' | '\t'))
+                || matches!(c, '\u{200B}'..='\u{200F}' | '\u{202A}'..='\u{202E}' | '\u{2060}'..='\u{2069}' | '\u{FEFF}')
+        })
+}
+
 /// A Human step's command (fewest-user-steps A8): its first code span's text, as written.
 pub fn step_span(step: &str) -> Option<String> {
-    parse(step).find_map(|(event, _)| match event {
-        Event::Code(code) => Some(code.into_string()),
-        _ => None,
-    })
+    parse(step)
+        .find_map(|(event, _)| match event {
+            Event::Code(code) => Some(code.into_string()),
+            _ => None,
+        })
+        .filter(|span| copyable(span))
 }
 
 /// `source` with each `<br>` inside a table cell turned into a line separator; the rest as written.

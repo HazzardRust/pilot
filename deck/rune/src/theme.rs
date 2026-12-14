@@ -472,7 +472,8 @@ pub fn empty(sentence: &str, key: &str, dark: bool) -> El {
 ///
 /// A fenced block draws a Copy button over it (fewest-user-steps S10), which copies that block as
 /// `thread_table::fences` reads it from the source; a block the source and rune-kit disagree on,
-/// an indented block, and inline code get none.
+/// one not `thread_table::copyable`, an indented block, and inline code get none. Only a source
+/// with a fence takes the frame, which, like the link handler, turns off rune-kit's parse cache.
 pub fn markdown(source: impl Into<String>, dark: bool) -> El {
     let source: std::rc::Rc<str> = source.into().into();
     let drawn = crate::thread_table::draws_breaks(&source);
@@ -480,11 +481,16 @@ pub fn markdown(source: impl Into<String>, dark: bool) -> El {
     if source.contains("](") {
         md = md.on_link_tx(open_link);
     }
-    let fences = crate::thread_table::fences(&source);
+    // Drawn every view build: a body with no fence marker pays one scan and no parse.
+    let fences = match source.contains("```") || source.contains("~~~") {
+        true => crate::thread_table::fences(&source),
+        false => Vec::new(),
+    };
     if !fences.is_empty() {
         md = md.code_frame(move |card, c| {
             let shown = c.source.strip_suffix('\n').unwrap_or(c.source);
-            match fences.iter().find(|f| f.as_str() == shown) {
+            let same = |f: &&String| f.as_str() == shown && crate::thread_table::copyable(f);
+            match fences.iter().find(same) {
                 Some(block) => rune::col()
                     .key(format!("code-{}", c.index))
                     .gap(space::within)
