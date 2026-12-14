@@ -739,7 +739,7 @@ export function withHumanStep(fields, kept, step, strike) {
     if (findCredential(why)) throw new RunRefusal('strike.why names a credential-shaped value; say why without it');
     humanSteps[at - 1] = { ...humanSteps[at - 1], struck: why };
   }
-  if (humanStepGap(step) !== null) throw new RunRefusal(humanStepGap(step));
+  const gap = humanStepGap(step); if (gap) throw new RunRefusal(gap);
   if (step !== undefined) humanSteps.push({ text: stepLine('step', step) });
   if (humanSteps.length > MAX_HUMAN_STEPS) throw new RunRefusal(`the record keeps at most ${MAX_HUMAN_STEPS} human steps, and it has them`);
   return { ...fields, humanSteps };

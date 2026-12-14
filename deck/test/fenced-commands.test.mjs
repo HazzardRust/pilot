@@ -11,7 +11,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
 import { tempDeck } from '../testUtils.mjs';
-import { SHELL_WORDS, unfencedGaps } from '../walkthrough-shape.mjs';
+import { unfencedGaps } from '../walkthrough-shape.mjs';
 
 const { RunRefusal, withHumanStep } = await import('../runs.mjs');
 const { DeckRefusal, listItems, postItem } = await import('../store.mjs');
@@ -97,7 +97,6 @@ test('each shell a Human step may name keeps its spanned command', () => {
     const text = `In ${shell}: \`git push\``;
     assert.deepEqual(withHumanStep({ slug: SLUG }, [], text).humanSteps, [{ text }], text);
   }
-  assert.ok(Object.isFrozen(SHELL_WORDS));
 });
 
 test('a command after a shell word but outside a span is refused', () => {
@@ -122,6 +121,19 @@ test('a bare Human step command is refused, naming the command word', () => {
       error instanceof RunRefusal &&
       error.message === 'step is a command outside a code span (`gh`): write it as In PowerShell: `…`',
   );
+});
+
+test('a bare command after an imperative Run is refused; spanned after its shell, kept', () => {
+  for (const text of ['Run node scripts/gcp/13-backup-alert.ps1', 'Then run git push', 'In PowerShell, run node x']) {
+    assert.throws(
+      () => withHumanStep({ slug: SLUG }, [], text),
+      (error) => error instanceof RunRefusal && /^step is a command outside a code span \(`(node|git)`\)/.test(error.message),
+      text,
+    );
+  }
+  const text = 'In PowerShell: `node x`';
+  assert.deepEqual(withHumanStep({ slug: SLUG }, [], text).humanSteps, [{ text }]);
+  assert.deepEqual(withHumanStep({ slug: SLUG }, [], 'Run the backup alert once').humanSteps, [{ text: 'Run the backup alert once' }], 'prose after Run');
 });
 
 test('a spanned Human step command with no shell word is refused', () => {

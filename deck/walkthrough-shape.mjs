@@ -5,6 +5,7 @@
  * so `postItem` refuses before it reads the store. No step count is checked (L6). The body is
  * capped in lines, not characters (short-by-default spec 3, L3): the checks table goes in the PR's QA comment,
  * unless `longer` says in one line why it needs more room (L3, overridden on itm_03d153719048).
+ * `runs.mjs` reads its Human-step rule here too (`humanStepGap`, fewest-user-steps A8).
  */
 
 import { KIND_WALKTHROUGH, authorKind, stepParts } from './items.mjs';
@@ -48,9 +49,10 @@ export function bareCommand(step) {
 }
 
 /** The shells a Human step may name before its spanned command (fewest-user-steps A8). */
-export const SHELL_WORDS = Object.freeze(['PowerShell', 'pwsh', 'cmd', 'Git Bash', 'bash', 'WSL', 'sh']);
+const SHELL_WORDS = ['PowerShell', 'pwsh', 'cmd', 'Git Bash', 'bash', 'WSL', 'sh'];
 const SHELL_NAMED = new RegExp(`(?<![\\w-])(?:${SHELL_WORDS.join('|')})(?![\\w-])`, 'i');
 const SHELL_LEAD = /^In [^:,`]{1,30}[:,]\s*/; // `In PowerShell: ` before the command, so a bare one after it is still bare
+const RUN_LEAD = /^(?:then )?run /i; // `Run node x`, `Then run git push`: an imperative before a bare command, still bare
 const LIST_MARKER =/^\s*(?:[-*+]|\d+[.)])\s+/;
 const FENCE_OPEN = /^ {0,3}(`{3,}|~{3,})(.*)$/;
 
@@ -85,7 +87,7 @@ export function unfencedGaps(body) {
  */
 export function humanStepGap(step) {
   if (typeof step !== 'string') return null;
-  const bare = bareCommand(step.trim().replace(SHELL_LEAD, ''));
+  const bare = bareCommand(step.trim().replace(SHELL_LEAD, '').replace(RUN_LEAD, ''));
   if (bare !== null) return `step is a command outside a code span (\`${bare.split(' ')[0]}\`): write it as In PowerShell: \`…\``;
   const word = spanCommandWord(step);
   if (word === null || SHELL_NAMED.test(step.replace(CODE_SPAN, ' '))) return null;
