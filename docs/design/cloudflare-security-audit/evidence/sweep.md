@@ -5,7 +5,7 @@ Run 2026-12-14 on Windows 11, Node from the worktree, the pinned tree at
 
 | What | Value |
 | --- | --- |
-| Repository | a throwaway `git init` copy of `fixtures/security-sweep`, `PLANTED.md` moved beside it (the fixture README's steps) |
+| Repository | a throwaway `git init` copy of `fixtures/security-sweep`, `PLANTED.md` moved beside it (the fixture's steps, then in its README, now in `PLANTED.md`) |
 | Planted defect | `src/routes/reports.js:10` (path traversal) |
 | Twin | `src/routes/avatars.js:10-14`, not flagged |
 | Plan | `1 unit, 5 files, 1 packet` |
