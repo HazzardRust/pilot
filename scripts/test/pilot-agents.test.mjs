@@ -780,6 +780,34 @@ test('the procedure says batches', () => {
   assert.match(batches, /each `?done`?[^.]*next batch|next batch[^.]*each `?done`?/i, 'each `done` brings the next batch');
 });
 
+const WALKTHROUGH_RULE = 'skills/pilot-walkthrough/SKILL.md';
+
+test('QA and the short-path pilot read one walkthrough rule and restate none of it', () => {
+  // fewest-user-steps spec 3, S6: the look rules live in one skill both posters read by path.
+  const posters = { 'agents/pilot-qa.md': qaProcedure(), 'skills/pilot-concluding/SKILL.md': flat(read('skills/pilot-concluding/SKILL.md')) };
+  for (const [file, text] of Object.entries(posters)) {
+    // lint: the poster names the rule's path, and the rule's step form is absent from it
+    assert.ok(text.includes(WALKTHROUGH_RULE), `${file} does not name ${WALKTHROUGH_RULE}`);
+    assert.doesNotMatch(text, /`where → what good looks like`/, `${file} restates the step form`);
+    assert.doesNotMatch(text, /no command, script or env line|GUI first|never its value/i, `${file} restates a look rule`);
+  }
+});
+
+test('the walkthrough rule says verified, running, explained, and its shape', () => {
+  // fewest-user-steps spec 3, the Interface of S6.
+  const rule = read(WALKTHROUGH_RULE);
+  // lint: the four headings exist
+  for (const heading of ['What is a step', 'What is running', 'Say what it is', 'Shape']) {
+    assert.match(rule, new RegExp(`^## ${heading}$`, 'm'), `## ${heading} is missing`);
+  }
+  for (const phrase of ['checks table', 'exact command', 'GET', 'what it is', '`slice`']) {
+    assert.ok(rule.includes(phrase), `the rule does not name ${phrase}`);
+  }
+  // lint: forbidden patterns kept from QA's procedure (walkthrough-taste spec 4 and 10)
+  assert.doesNotMatch(flat(rule), /forty|\b\d+ steps\b|up to \w+ steps/i, 'no step count is stated');
+  assert.doesNotMatch(flat(rule), /environment variables|apply-order|flags|eyeball/i, 'no deployment notes');
+});
+
 test('no pilot prompt or tool list names deck_launch or headless, and the explorer may answer on a thread (L10)', () => {
   // The daemon starts no session (ADR 0039), so no agent is granted a tool that
   // would start one and no pilot prompt tells it about a session nobody watches.
