@@ -5,11 +5,11 @@
 
 use crate::theme::type_;
 use rune::tok;
-use rune::{Color, Cx, El, Key, col, el, row, text};
+use rune::{col, el, row, text, Color, Cx, El, Key};
 use serde::Deserialize;
 
 use crate::act::{self, Action};
-use crate::app::{self, State, go};
+use crate::app::{self, go, State};
 use crate::client::Query;
 use crate::regions::queue::since;
 use crate::regions::reply::Echo;
@@ -112,17 +112,43 @@ struct Walkthrough {
     url: Option<String>,
     login: Option<String>,
     dir: Option<String>,
+    /// `<shell> · <dir>`, worded by the view; drawn before each step `commands` marks (S7).
+    #[serde(rename = "where")]
+    runs_in: Option<String>,
     #[serde(default)]
     steps: Vec<String>,
+    #[serde(default)]
+    commands: Vec<bool>,
 }
 
 /// A numbered list, `1. text` a line each, the list keyed `key` and each line `<step>-<n>`: a
-/// steps thread's list and a walkthrough's draw alike.
-fn numbered(texts: &[String], key: &str, step: &str, ink: Color, dark: bool) -> El {
+/// steps thread's list and a walkthrough's draw alike. `runs_in` is the line a command step runs
+/// in (`commands[i]` marks step `i`), drawn quiet above that step.
+fn numbered(
+    texts: &[String],
+    key: &str,
+    step: &str,
+    ink: Color,
+    quiet: Color,
+    runs_in: Option<(&str, &[bool])>,
+    dark: bool,
+) -> El {
     texts
         .iter()
         .enumerate()
         .fold(col().key(key).gap(space::within), |list, (i, words)| {
+            let list = match runs_in {
+                Some((line, commands)) if commands.get(i) == Some(&true) => {
+                    list.child(theme::content(
+                        text(line)
+                            .key(format!("{step}-{}-where", i + 1))
+                            .font(type_::CAPTION)
+                            .color(quiet),
+                        dark,
+                    ))
+                }
+                _ => list,
+            };
             list.child(theme::content(
                 text(format!("{}. {words}", i + 1))
                     .key(format!("{step}-{}", i + 1))
@@ -733,6 +759,10 @@ pub fn draw(v: &serde_json::Value, echo: Option<&Echo>, cx: &mut Cx<State>) -> E
                     "walkthrough-list",
                     "walkthrough-step",
                     t.text,
+                    k.quiet,
+                    w.runs_in
+                        .as_deref()
+                        .map(|line| (line, w.commands.as_slice())),
                     dark,
                 )),
         );

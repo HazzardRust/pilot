@@ -71,6 +71,31 @@ fn a_walkthrough_draws_where_to_go_and_all_its_steps_after_the_messages() {
 }
 
 #[test]
+fn a_command_step_is_drawn_after_the_line_it_runs_in() {
+    let texts = drawn(Some(serde_json::json!({
+        "dir": "D:\\work\\pilot",
+        "shell": "PowerShell",
+        "where": "PowerShell · D:\\work\\pilot",
+        "steps": ["Open the app → the page shows", "Run `npm test` → it passes"],
+        "commands": [false, true]
+    })));
+
+    let wheres: Vec<usize> = texts
+        .iter()
+        .enumerate()
+        .filter(|(_, t)| *t == "PowerShell · D:\\work\\pilot")
+        .map(|(i, _)| i)
+        .collect();
+    assert_eq!(wheres.len(), 1, "the where line is drawn once: {texts:?}");
+    let first = at(&texts, "1. Open the app");
+    let second = at(&texts, "2. Run `npm test`");
+    assert!(
+        first < wheres[0] && wheres[0] < second,
+        "the where line sits before step 2 only: {texts:?}"
+    );
+}
+
+#[test]
 fn a_thread_with_no_walkthrough_draws_no_step_list() {
     let texts = drawn(None);
     assert!(
