@@ -174,6 +174,14 @@ _Avoid_: Plan approval, sign-off
 The user pressing Sign off on the whole feature, running where it is meant to run, after the procedure, on the pilot's `gate2` thread citing the signed walkthrough when there is one.
 _Avoid_: Acceptance, QA pass
 
+**Plain answer**:
+The opening of a gate2: its five labelled parts, Straight answer, Better, Worse or costlier, How sure and My read, in that order, up to the first table, Security line or second-level heading; the checks stay below it.
+_Avoid_: Summary, TL;DR, executive summary
+
+**Jargon token**:
+A sha, a file path, an item, slice, decision or finding id, or an ADR number in text a person reads; a plain answer holds none.
+_Avoid_: Technical term, identifier
+
 **Grilling level**:
 The run's answer to its first question: *Functionality*, what the feature does and every higher-level decision; *Technical + functionality*, those plus the low-level detail and the Gate 1 walk; or *No grilling*.
 _Avoid_: Depth mode, grilling depth
