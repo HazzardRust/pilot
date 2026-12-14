@@ -1408,5 +1408,6 @@ test('the pilot shortens the steps before Gate 2', () => {
   assert.match(pass, /before[^.]*gate2/i, 'before a gate2 is posted');
   assert.match(pass, /yourself|itself|an agent can/i, 'it does a step itself where it can');
   assert.match(pass, /path[^.]*PR[^.]*exist|PR[^.]*path[^.]*exist/i, 'it checks that named paths and PRs exist');
+  assert.match(pass, /`git log --all --oneline -- "<path>"`[^.]*PR does not exist[^.]*is moot/, 'a path on no fetched branch, or a missing PR, makes the step moot');
   assert.match(pass, /`strike`[^.]*`?why`?[^.]*evidence/i, 'it strikes with a why carrying its evidence');
 });
