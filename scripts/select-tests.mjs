@@ -76,6 +76,7 @@ export const TREE_TESTS = Object.freeze([
   'scripts/test/hidden-spawns.test.mjs',
   'scripts/test/install.test.mjs',
   'scripts/test/line-endings.test.mjs',
+  'scripts/test/long-wait-cache.test.mjs',
   'scripts/test/methodology-skills.test.mjs',
   'scripts/test/no-pilot-run.test.mjs',
   'scripts/test/one-branch-name.test.mjs',

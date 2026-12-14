@@ -13,7 +13,8 @@ import { fileURLToPath } from 'node:url';
 
 import { crewSeenAt, quietAt, watchAgents } from './agents.mjs';
 import { settleCrew } from './crew-settle.mjs';
-import { HANDOFF_ACK_MS, KIND_GATE2, KIND_HANDOFF, KIND_QUESTION, KIND_WALKTHROUGH, NOTE_SEPARATOR, PASS_KINDS, SIGN_OFF, isOpen, sameRepo } from './items.mjs';
+import { HANDOFF_ACK_MS, KIND_GATE2, KIND_HANDOFF, KIND_QUESTION, KIND_WALKTHROUGH, NOTE_SEPARATOR, SIGN_OFF, isOpen, sameRepo } from './items.mjs';
+import { passesTo } from './items-pass.mjs';
 import { CONFLICT_TITLE } from './landing-replies.mjs';
 import { noteNotice } from './notice-tally.mjs';
 import { idleYellowOf } from './lanes.mjs';
@@ -25,6 +26,7 @@ import {
 } from './store.mjs';
 import { CONFLICT_TURN_MS } from './store-items.mjs';
 import { crewWaitsDue, noteCrewWait, noteIdle } from './store-tickets.mjs';
+import { withLiveExplorers } from './explorer-summons.mjs';
 import { defaultsDue, takeDefault } from './store-defaults.mjs';
 import { cookieName, deckDir, ensureSecret, secretFile } from '../hooks/lib/deck-secret.js';
 import { DECK_HOST } from './tools.mjs';
@@ -745,14 +747,16 @@ function waitForReplies({ since, timeoutMs, signal, heard, take, untaken = false
 /**
  * What a reply handed over by the fallback says beside its text (ADR 0045), so the pilot
  * knows it holds another kind's thread: every path that hands it one prints this as given.
- * It names the owner kind, and offers a pass back only to a kind a thread can be passed to
- * (`PASS_KINDS`): a teacher's or an auditor's thread stays the pilot's (ADR 0058).
+ * It names the owner kind, and offers a pass back only where `passesTo` takes it (thread-transfer A1, A2).
  */
-const fellBackNote = (owner) =>
+const fellBackNote = ({ kind, owner }) =>
   `This was ${owner}'s thread, and ${owner} did not pick this reply up in time, so the deck has ` +
-  (PASS_KINDS.includes(owner)
-    ? `handed the thread to you: answer it, or pass it back to your ${owner} agent with deck_reply and to: "${owner}".`
+  (passesTo(owner, kind)
+    ? `handed the thread to you: answer it, or ${passBack(owner)}`
     : `handed the thread to you: answer it; a thread cannot be passed back to ${owner}.`);
+const passBack = (owner) => `pass it back to your ${owner} agent with deck_reply and to: "${owner}".`;
+/** An unheard reply's note: its owner, and the pass back where `passesTo` takes it (thread-transfer QA-1). */
+const unheardNote = ({ kind, owner }) => `unheard by ${owner}` + (passesTo(owner, kind) ? `: answer it, or ${passBack(owner)}` : '');
 
 /**
  * The pilot's half of a thread falling back (spec 5, L6, L7, A7): the replies in `repo`
@@ -773,7 +777,7 @@ function fallbackFor(repo) {
       unheard.add(reply.seq);
       return now;
     };
-    const due = fallbackDue(repo, now, quiet);
+    const due = fallbackDue(repo, now, withLiveExplorers(quiet));
     nextAt = due.nextAt;
     const taken = new Set();
     for (const id of new Set(due.overdue.map((reply) => reply.itemId))) {
@@ -783,7 +787,7 @@ function fallbackFor(repo) {
     if (taken.size) queueMicrotask(() => announceChange('fallback'));
     return due.overdue
       .filter((reply) => taken.has(reply.itemId))
-      .map((reply) => ({ ...reply, fallback: unheard.has(reply.seq) ? `unheard by ${reply.owner}` : fellBackNote(reply.owner) }));
+      .map((reply) => ({ ...reply, fallback: unheard.has(reply.seq) ? unheardNote(reply) : fellBackNote(reply) }));
   };
   return { claim, next: () => nextAt };
 }
@@ -791,5 +795,5 @@ function fallbackFor(repo) {
 export {
   UI_ASSETS, THREAD_PATH, threadIdIn, replyFrom, backPath, readFormBody, readJsonBody, UnsupportedMediaType, send,
   sendJson, isTrustedOrigin, isOwnHost, isAuthorized, deckGuard, refuseWithoutSecret, changes, announceChange, armHandoffs, handOff, watchForChanges,
-  landRefusal, landRefusedPress, waitForReplies, fallbackFor,
+  landRefusal, landRefusedPress, waitForReplies, fallbackFor, CHANGED_FOR_WAITER,
 };

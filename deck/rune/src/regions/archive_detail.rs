@@ -169,7 +169,7 @@ pub fn draw(detail: &Option<Detail>, cx: &mut Cx<State>) -> El {
                 col()
                     .gap(space::within)
                     .child(heading(&format!("{} · {}", r.who, r.at), cx))
-                    .child(theme::markdown(r.body.clone(), dark)),
+                    .child(theme::markdown_as_typed(&r.body, dark)),
             );
         }
     }

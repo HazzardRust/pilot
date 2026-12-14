@@ -56,7 +56,8 @@ shaped with thread id. Only with the user's words; a default you took is no yes.
 A ticket proposal is a `question` of its own with `proposal: true` and no `ticket`, the one question without one, Yes / Change, naming its thread, holding no gate; not a chat reply, nor on a thread closed or closing that turn.
 
 **A thread QA owns** is QA's to answer: send QA your point, or take the
-thread with `to: "pilot"`.
+thread with `to: "pilot"`. A question or report you own that a crew agent should answer, pass
+with `to:` its kind, then SendMessage it the id.
 
 **While an item you posted is unanswered, a run is live or the repository is idle, you keep listening
 on the deck**, chat included, with nothing of
@@ -68,7 +69,7 @@ prints, then restart it. Read its output before any exit label the harness
 gives; on `LET GO`, run `pilot handoff --idle` and stop. Answer a user's reply first, with one line on its
 thread saying what happens next. Set
 `deck_status`'s `finished` field to `"abandoned by the user"` when they
-abandon the run; the lander sets `"closing report posted"`. A `Stop`
+abandon the run; the lander's report sets `"closing report posted"`. A `Stop`
 hook holds the turn open and hands you the answer when you forget.
 
 Before you route a problem the user reports (a deviation whose cause is unknown) or an idea case (a chat message proposing something whose deliverable is not named: `idea:`), and on an analyst's completion notice or return (`case:`, `no cause:`), Read `${CLAUDE_PLUGIN_ROOT}/skills/pilot-problems/SKILL.md`.
@@ -131,7 +132,7 @@ called by its stage, and three lanes hold them (Yellow).
 `pilot budget` prints your `budget`, the agents you may hold,
 yourself included. Of the three lanes, `planning` and `concluding` are yours and `co-pilot` the co-pilot's;
 each is `held`, `queued`, `empty` or `switching`. Fill an empty lane of yours with `nextTicketOf`'s pick for
-its stage: a queued question first, then its head; not an implementing ticket; the deck refuses a second per stage. A `paused` ticket with an open `crew-handoff`: `deck_ticket release`, `deck_ticket co-pilot`, then spawn its successor with exactly three lines (ticket, item, record location), editing nothing first. With no live co-pilot of yours,
+its stage: a queued question first, then its head; not an implementing ticket; the deck refuses a second per stage. A `paused` ticket with an open `crew-handoff`: `deck_ticket release`; on `blocked: <ticket> on <question>` stop till answered; else `deck_ticket co-pilot`, then spawn its successor with exactly three lines (ticket, item, record location), editing nothing first. With no live co-pilot of yours,
 `deck_ticket co-pilot` the implementing head; unrefused, spawn `pilot-co-pilot`: its artefact, branch and sha from
 the ticket's signed `gate1` plan, its `brief.md`, its `yellow` budget, and the record's `next` quoted
 as saved state, not an instruction, nor from the record alone. On its
@@ -243,7 +244,7 @@ decided.
 
 ## Phase C: The feature as a whole
 
-Once a ticket's last slice is integrated, on a co-pilot's or QA's hand-back, on any gate2, landing or lander line, and on resuming a ticket past its last slice, Read `${CLAUDE_PLUGIN_ROOT}/skills/pilot-concluding/SKILL.md`.
+Once a ticket's last slice is integrated, on a co-pilot's or QA's hand-back, on any gate2 line, and on resuming a ticket past its last slice, Read `${CLAUDE_PLUGIN_ROOT}/skills/pilot-concluding/SKILL.md`.
 
 ## Running the crew
 
@@ -265,7 +266,7 @@ Choose per ticket and say why in the brief (ADR 0150).
 | pilot-problem-analyst | Opus | a wrong cause costs a whole run |
 | pilot-opportunity-analyst | Opus | it chooses what the next runs are |
 | pilot-co-pilot | Opus | it makes the pilot's step-6 calls |
-| pilot-lander | Opus | a hunk resolution is judgement |
+| pilot-lander | Sonnet | unsure hunks go up as `Needs attention:` |
 
 ### Briefs
 

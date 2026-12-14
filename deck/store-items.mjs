@@ -23,7 +23,6 @@ import {
   KIND_TICKET,
   KIND_USER,
   KIND_WALKTHROUGH,
-  PASS_KINDS,
   SIGN_OFF,
   SILENT_KINDS,
   authorKind,
@@ -42,8 +41,9 @@ import {
 } from './items.mjs';
 import { LANDER_LINE } from '../scripts/merge-generated.mjs';
 import { sameRepo } from './runs.mjs';
+import { ownerRefusal, passRefusal } from './items-pass.mjs';
 import { gateHolds } from './gate-holds.mjs';
-import { keptWorktree, landerDue, landingReply } from './landing-replies.mjs';
+import { keptWorktree, landingReply } from './landing-replies.mjs';
 import { blockedShapeGaps, blockedStepFields, hasDefault, isBlockedTitle, isPilotClose, isVetoed, mayPilotClose, pilotCloseClaimed } from './blocked-shape.mjs';
 import { barGaps, proposalShapeGaps, questionShapeGaps } from './question-shape.mjs';
 import { reportAskGaps } from './report-shape.mjs';
@@ -73,7 +73,8 @@ import {
   writeDeck,
 } from './store-core.mjs';
 import { archivedItem } from './store-archive.mjs';
-import { doneOn, reportCloses } from './store-steps.mjs';
+import { answeredBy } from './items-answer.mjs';
+import { claimForExplorer, doneOn, reportCloses } from './store-steps.mjs';
 
 /** Who may post a gate, by stamped kind (three-lanes spec 14, L14): the pilot or the architect posts planning's (architect-runs-red L4), and the pilot or QA concluding's. A kind absent here is anyone's; an unstamped call is the pilot's. */
 const POSTERS = Object.freeze({ [KIND_GATE1]: Object.freeze(['pilot', 'architect']), [KIND_GATE2]: Object.freeze(['pilot', 'qa']) });
@@ -343,6 +344,7 @@ export function addReply(id, said) {
     deck.seq = seqOf(deck) + 1;
     const reply = { from: 'user', text, repliedAt: new Date().toISOString(), seq: deck.seq };
     item.replies.push(reply);
+    claimForExplorer(item); // a steps thread's first reply makes it the explorer's, in this write (steps-thread-explorer L3)
     if (assumed) delete item.blocking;
     // The user's answer resumes a ticket it paused, in this same write (blocked-yellow-yields spec 3, A3).
     resumeIn(deck, item);
@@ -370,27 +372,47 @@ export function addReply(id, said) {
 }
 
 /**
+ * The user replies a pass carries to its new owner (spec 5; steps-thread-explorer spec 4): those nobody was handed, and, when the
+ * explorer passes (only ever to the pilot), those it was handed and has not answered. The caller unhands a held one, so the pilot's
+ * untaken wait takes it as it takes one nobody was handed; a pilot-owned thread never falls back. Pure; asked
+ * before the pass message is pushed, which would itself read as the explorer's answer.
+ */
+export function heldOnPass(item, writer) {
+  const unanswered = (reply, index) => writer === 'explorer' && [reply.deliveredTo].flat().includes(writer) && !answeredBy(item, index, writer);
+  return item.replies.filter(
+    (reply, index) => reply.from === 'user' && Number.isInteger(reply.seq) && (!reply.deliveredAt || unanswered(reply, index)),
+  );
+}
+
+/** The standing lander's one word to the pilot (standing-lander L5). */
+const NEEDS_ATTENTION = /^Needs attention:/;
+
+/**
  * The pilot's own message in a thread it posted — the push-back that makes an item an argument rather than a form. It carries no
  * sequence number, and that is the mechanism rather than an omission: a sequence number is what wakes a waiting session, and no session
  * may be woken by its own words. A pass does wake one — the new owner, with the user's words it carries. `promise: true` is stored on
- * the message: the thread is owed until the pilot's next reply (yellow-lane A2, `deck/owed.mjs`).
+ * the message: the thread is owed until the pilot's next reply (yellow-lane A2, `deck/owed.mjs`). The lander's `Needs attention:` on a
+ * signed or landed gate2 is the other: a deck line under its byline, whoever owns the gate2, since it has no `SendMessage` (L8).
  */
 export function addPilotMessage(id, text, author, to, promise) {
   requireText('message', text);
   refuseCredentials('this message', text);
   if (promise !== undefined && promise !== true) throw new DeckRefusal('promise is true or left out');
-  if (to !== undefined && !PASS_KINDS.includes(to)) {
-    throw new DeckRefusal(`item ${id} cannot pass to ${JSON.stringify(to)}: a thread passes to one of ${PASS_KINDS.join(', ')}`);
-  }
 
   return writeToThread(id, (deck, item) => {
-    if (to !== undefined && (item.kind === KIND_CHAT || item.kind === KIND_USER)) {
-      throw new DeckRefusal(`item ${id} is a ${item.kind} thread, and one is always the pilot's`);
-    }
+    const refusal = to === undefined ? null : passRefusal(item, writerKind(author), to);
+    if (refusal) throw new DeckRefusal(refusal);
     const repliedAt = new Date().toISOString();
     // The pilot's Resolving and Land again on a landing conflict are its whoever owns the gate2 (L7).
     const landingWord = to === undefined && landingReply(item, text, writerKind(author), repliedAt);
-    if (!landingWord && !mayWrite(item, writerKind(author), to)) throw notTheOwner(item);
+    // The lander has no SendMessage (standing-lander L5, L8): its `Needs attention:` on a gate2 it lands is the deck line that wakes
+    // the pilot. No `touchRuns`: the lander is not the run's writer, so its line neither refreshes nor undismisses the run.
+    const landing = chosenOf(item) === SIGN_OFF || item.landing?.state === 'landed';
+    const attention = to === undefined && item.kind === KIND_GATE2 && landing && writerKind(author) === 'lander' && NEEDS_ATTENTION.test(text);
+    if (attention) return void item.replies.push({ ...deckLine(deck, text, repliedAt), ...bylineOf(author) });
+    if (to === undefined && !landingWord && !mayWrite(item, writerKind(author))) throw notTheOwner(item);
+    // The summoned explorer hands its steps thread back to the pilot and nothing else (steps-thread-explorer S4, A1).
+    if (to !== undefined && writerKind(author) === 'explorer' && (to !== 'pilot' || item.kind !== KIND_STEPS)) throw new DeckRefusal(`item ${id}: the explorer passes only its steps thread, and only to the pilot`);
     // The pilot's one reply on a record, the Findings: reply, asks nothing either (ADR 0148, A3).
     if (isRecord(item)) refuseAsks(reportAskGaps(text, [], 'reply'));
     // The pilot's findings go into its report, which they close (gate2-frees-lane spec 4, reports-out-of-start L2).
@@ -403,8 +425,11 @@ export function addPilotMessage(id, text, author, to, promise) {
       // A user reply nobody has been handed goes with the thread (spec 5): fresh sequence
       // numbers put it past every cursor, so the new owner's next wait or read hands it
       // over, and the pass names what it carries so the state reads through to it.
-      const inFlight = item.replies.filter((reply) => reply.from === 'user' && Number.isInteger(reply.seq) && !reply.deliveredAt);
-      for (const reply of inFlight) reply.seq = deck.seq = seqOf(deck) + 1;
+      const inFlight = heldOnPass(item, writerKind(author));
+      for (const reply of inFlight) {
+        reply.seq = deck.seq = seqOf(deck) + 1;
+        delete reply.deliveredAt; delete reply.deliveredTo; // unhanded: the new owner's untaken wait takes it (Q4)
+      }
       if (inFlight.length) message.carries = inFlight.map((reply) => reply.seq);
     }
     item.replies.push(message);
@@ -448,20 +473,11 @@ export function beginLanding(gate2Id, { worktree }) {
 
 /**
  * What the press took live (gate2-frees-lane spec 1): one `from: 'deck'` line with a `seq` on the gate2, naming each
- * ticket `fillLanes` took, which wakes the pilot once, and the lander the press made due (lander spec 5, A1): the
- * pilot spawns `landerDue`'s head, or, with an open hand-off in the directory, it queues for the fresh session's first
- * prompt (`firstPrompt` in `deck/run-look.mjs`). An empty fill with no lander due writes nothing.
+ * ticket `fillLanes` took, which wakes the pilot once. The lander is the deck's to start, never the pilot's
+ * (standing-lander L1, L11: `ensureLander` in `deck/lander.mjs`), so no line names it. An empty fill writes nothing.
  */
 export function noteLaneFilled(gate2Id, taken) {
-  const { items } = readDeck();
-  const repo = items.find((item) => item.id === gate2Id)?.repo;
-  const [lander] = landerDue(items, repo);
-  const handingOff = items.some((item) => item.kind === KIND_HANDOFF && isOpen(item) && sameRepo(item.repo, repo));
-  const parts = [
-    ...(taken.length === 0 ? [] : [`lane freed: ${taken.join(', ')} taken live at the press`]),
-    ...(lander === undefined ? [] : [handingOff ? 'lander queued for the next session' : `lander due: spawn pilot-lander ${lander}`]),
-  ];
-  return parts.length === 0 ? undefined : noteDeck(gate2Id, parts.join(' · '));
+  return taken.length === 0 ? undefined : noteDeck(gate2Id, `lane freed: ${taken.join(', ')} taken live at the press`);
 }
 
 /** One `from: 'deck'` line with a `seq` on an item: it wakes the pilot once and never reads as the user (L7). */
@@ -531,19 +547,16 @@ function refuseLanding(gate2) {
 const writerKind = (author) => (author === undefined ? 'pilot' : authorKind(author));
 
 /** The refusal names the owner, so the agent refused knows where its point goes (spec 4). */
-const notTheOwner = (item) =>
-  new DeckRefusal(`item ${item.id} is owned by ${ownerOf(item)}; send your point to ${ownerOf(item)}, which says it here`);
+const notTheOwner = (item) => new DeckRefusal(ownerRefusal(item));
 
 /**
- * Only a thread's owner writes on it (ADR 0041), with two ways past: the pilot may pass
- * any thread to take it back (A4), which a pass to the owner it already has is not; and a
- * helper may reply, never pass, on a thread the pilot owns (A5). A short landing's line is the
- * pilot's whoever owns the gate2, so the pilot answers it there without taking the thread (L7).
+ * Only a thread's owner writes on it (ADR 0041), passes aside (`passRefusal`): a helper may
+ * reply on a thread the pilot owns (A5). A short landing's line is the pilot's whoever owns
+ * the gate2, so the pilot answers it there without taking the thread (L7).
  */
-function mayWrite(item, kind, to) {
+function mayWrite(item, kind) {
   const owner = ownerOf(item);
   if (kind === owner) return true;
-  if (to !== undefined) return kind === 'pilot' && to !== owner;
   if (kind === 'pilot' && lastSaid(item)?.from === 'deck') return true;
   return owner === 'pilot' && HELPER_KINDS.includes(kind);
 }

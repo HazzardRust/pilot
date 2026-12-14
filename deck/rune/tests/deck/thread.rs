@@ -11,14 +11,7 @@ use std::sync::{Arc, mpsc};
 use std::time::Duration;
 
 use rune::{Cx, El, Env, Key, KeyEvent, Mods, Runtime};
-
-fn thread_only(s: &State, cx: &mut Cx<State>) -> El {
-    let none = serde_json::Value::Null;
-    let v = s.view.regions.get("thread").unwrap_or(&none);
-    rune::col()
-        .child(regions::thread::head(v, cx))
-        .child(regions::thread::draw(v, s.regions.reply.echo(), cx))
-}
+use support::thread_only;
 
 fn press(rt: &mut Runtime<State>, key: Key) {
     rt.key(KeyEvent {
@@ -660,7 +653,13 @@ fn the_kind_line_holds_in_the_real_window() {
             .expect("the ticket line")
             .rect,
     );
-    let full = rune::text::measure(code, &[], pilot_deck::theme::type_::BODY.mono(), None).0;
+    // The code's whole width in the fonts these windows draw with, `Runtime::new`'s own text system.
+    // A bare `measure` takes the fonts of whichever window was opened last in the process, and a test
+    // on another thread opening the app's (JetBrains Mono for mono) makes it 202.8 against the
+    // window's 155.3 in Inter.
+    let full = rune::text::lend(&mut rune::text::TextSystem::default(), || {
+        rune::text::measure(code, &[], pilot_deck::theme::type_::BODY.mono(), None).0
+    });
     assert!(
         ticket[2] > 0.0 && (whole_code[2] - full).abs() <= 0.5,
         "at 1280 the ticket line {ticket:?} and the code {whole_code:?}, whole {full}"
@@ -959,7 +958,7 @@ fn a_reply_the_pilot_read_draws_seen_by_from_the_deck() {
 }
 
 /// rune-read-receipts spec 11/12 (QA-F2): a reply typed over two lines draws on two lines, as it
-/// was posted; an agent's message keeps markdown's soft break.
+/// was posted; an agent's message now does too (deck-shows-every-ask S1).
 #[test]
 fn a_user_reply_draws_its_line_breaks() {
     let thread = serde_json::json!({
@@ -987,8 +986,8 @@ fn a_user_reply_draws_its_line_breaks() {
         "the user's two lines: {drawn:?}"
     );
     assert!(
-        drawn.iter().any(|t| t == "wrapped prose"),
-        "the agent's soft break: {drawn:?}"
+        drawn.iter().any(|t| t == "wrapped\nprose"),
+        "the agent's typed break (deck-shows-every-ask S1): {drawn:?}"
     );
 }
 

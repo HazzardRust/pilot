@@ -186,6 +186,14 @@ _Avoid_: Dead term, orphan term
 The history of each glossary term, added, changed or removed, with the run that did it; read one term or the newest few at a time, never whole.
 _Avoid_: Changelog, term history file
 
+**In-turn wait**:
+A foreground `pilot wait-for` or `pilot wait` an agent repeats, `--timeout 2.5` each, while its own run is live.
+_Avoid_: Poll, sleep loop
+
+**Probe**:
+The read-only command or read that measured a live fact, cited beside the fact in a plan.
+_Avoid_: Spot check
+
 ### CI checks
 
 **Check**:
@@ -202,6 +210,27 @@ The tree at the sha holds a GitHub Actions workflow file or a GitLab CI file.
 
 **Unread**:
 The host could not answer; never `green`.
+
+**Fix claim**:
+The trailer `Fixes: <check>: <proof>` a slice carries onto a feature tip whose checks failed; `pilot integrate` takes the slice only when the claim is proved by experiment or a host read, never by the claim.
+
+**Proof form**:
+One of four ways a Fix claim is proved: a test file, an edited test plus a Review stand-in, `suite`, `ci`. Every Fix refusal names all four.
+
+**Proof test**:
+The test file a Fix claim names: tracked at the tip, inside the path bounds, failing there and passing on the merge.
+
+**Proof command**:
+The argv a Proof test runs under: `pilot.fixproof` from local git config, split at whitespace, never a shell; unset, `node --test --`.
+
+**Suite proof**:
+`Fixes: <check>: suite`: the repository's full test command failing at the tip and passing on the merge, full and never reused.
+
+**CI proof**:
+`Fixes: <check>: ci`: the claimed check passed on the slice tip's own host checks, read only.
+
+**Review stand-in**:
+A `Reviewed-by:` verdict that names a file whole and does not start `block`, standing in where no experiment can: an edited Proof test, a changed CI file, a changed package manifest under a Suite proof.
 
 ### The deck
 
@@ -376,6 +405,14 @@ _Avoid_: Summary, closing item, walkthrough, Audit report
 An item kind (`ticket`, `report`) that is never the user's next action: shown in its own section, never in the waiting list, never holding a turn at the Stop gate.
 _Avoid_: Passive item, note
 
+**Standing lander**:
+The one deck-started `pilot-lander` process live in a repository: it lands every due gate2 there in turn, ends 55 minutes after its last move, and speaks to the pilot only by `Needs attention:` (ADR 0285).
+_Avoid_: Landing session, lander subagent, per-press lander
+
+**Summons**:
+The deck starting one headless, read-only `pilot-explorer` in a steps thread's repository on a user reply from its own page, handing it the reply once it runs. At most one per thread and two per deck.
+_Avoid_: Launch, wake, spawn the explorer
+
 ### The audit
 
 **Audit**:
@@ -503,3 +540,15 @@ _Avoid_: Update, upgrade, pull
 **Install prompt**:
 The text a friend pastes into Claude Code to install the package; Claude does the rest.
 _Avoid_: Setup script, installer, bootstrap
+
+**Declaration**:
+An `enabledPlugins` entry at project or local scope saying a repository needs a plugin.
+_Avoid_: Keep list
+
+**Plugin report**:
+`pilot plugins`'s table: every plugin that loads in a repository, its scopes, source, static cost and evidence.
+_Avoid_: Plugin audit
+
+**Plugin proposal**:
+The one Yes / Change question posted at planning while a repository has no plugin list: scoped adds and drops, each with its cost.
+_Avoid_: Plugin cleanup

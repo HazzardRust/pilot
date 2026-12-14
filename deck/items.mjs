@@ -129,9 +129,9 @@ export function isStanding(item) {
 
 /**
  * The record kinds (report-record L2, ADR 0148): a record takes no reply from the user, so `addReply` refuses one, its page draws
- * no reply box and no pilot is handed one stored on it. The closing report and a steps thread (human-steps); a ticket still takes Add's comments.
+ * no reply box and no pilot is handed one stored on it. The closing report; a steps thread takes replies (ADR 0278), a ticket Add's comments.
  */
-export const RECORD_KINDS = [KIND_REPORT, KIND_STEPS];
+export const RECORD_KINDS = [KIND_REPORT];
 
 export function isRecord(item) {
   return RECORD_KINDS.includes(item?.kind);
@@ -369,13 +369,13 @@ export function authorKind(type) {
 }
 
 /**
- * The kinds a thread can belong to (ADR 0041, A1; ADR 0053; ADR 0058; ADR 0063; debugging-workflow L5):
- * the seven that wait on the deck. A user reply is handed to its thread's owner kind and to no other.
+ * The kinds a thread can belong to (ADR 0041, A1; ADR 0053; ADR 0058; ADR 0063; debugging-workflow L5; ADR 0278: a steps thread's
+ * explorer). A user reply is handed to its thread's owner kind and to no other.
  */
-export const OWNER_KINDS = Object.freeze(['pilot', 'qa', 'teacher', 'auditor', 'architect', 'problem-analyst', 'opportunity-analyst']);
+export const OWNER_KINDS = Object.freeze(['pilot', 'qa', 'teacher', 'auditor', 'architect', 'problem-analyst', 'opportunity-analyst', 'explorer']);
 
-/** The kinds a thread may be passed to (A3): a teacher, an auditor, an architect or either analyst owns only what it posts itself. */
-export const PASS_KINDS = Object.freeze(['pilot', 'qa']);
+/** The kinds a thread may be passed to (thread-transfer A1): every owner kind but the teacher and the explorer, which owns only what it holds; `items-pass.mjs` holds who may pass what. */
+export const PASS_KINDS = Object.freeze(['pilot', 'qa', 'architect', 'auditor', 'problem-analyst', 'opportunity-analyst']);
 
 /**
  * How long a user reply waits on its owner kind before the pilot takes the thread,

@@ -2,6 +2,8 @@
 name: pilot-co-pilot
 description: Directs one implementing ticket from signed plan to concluding, writing no code: spawns the implementers along the slice graph, integrates each slice, runs the principles review and its fix round, and starts QA. Spawn one per implementing ticket that holds no live co-pilot. Not for writing code (the implementer) or passing a gate (only the user).
 model: opus
+experimental:
+  cacheTtl: 1h
 permissionMode: dontAsk
 tools: Agent(pilot:pilot-implementer, pilot:pilot-fundamentalist, pilot:pilot-evidence-runner, pilot:pilot-qa, pilot:typescript-reviewer, pilot:react-reviewer, pilot:python-reviewer, pilot:database-reviewer, pilot:security-reviewer, pilot:silent-failure-hunter, pilot:go-reviewer, pilot:rust-reviewer, pilot:cpp-reviewer), SendMessage, Read, Grep, Glob, Bash, PowerShell, ToolSearch, TaskOutput, TaskStop, Monitor, mcp__plugin_pilot_deck__deck_status, mcp__plugin_pilot_deck__deck_read
 color: yellow
@@ -46,7 +48,9 @@ Read steps 4 to 8: 4 and 5 in `${CLAUDE_PLUGIN_ROOT}/skills/pilot-slices/SKILL.m
 - After each `integrated … at <sha7>`, run `pilot checks <sha7> --wait --leg ubuntu-latest` in the feat worktree with `run_in_background`;
   it blocks nothing, so keep integrating over a pending check (`${CLAUDE_PLUGIN_ROOT}/skills/pilot-ci/SKILL.md`).
   A `red` line sets the row `failed gate: <its line>` and becomes an added slice whose implementer reports a
-  `Fixes:` row, recorded with its lines; integrate refuses any other slice at a `red` tip.
+  `Fixes:` row, recorded with its lines; integrate refuses any other slice at a `red` tip. A `Fixes:` proof is
+  one of four: a test file that fails at the tip under `pilot.fixproof` (else `node --test`), that file edited with a
+  `Reviewed-by` naming it, `suite`, or `ci`; a refusal lists them, so read it instead of probing file by file.
 - Once, when the last slice is integrated and before the spawns below, run the full wait over every leg,
   `pilot checks <tip> --wait 45` on the feat tip with `run_in_background`; it blocks nothing either, and a
   `red` line is `failed gate: <its line>` and an added `Fixes:` slice as above.

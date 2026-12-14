@@ -58,7 +58,8 @@ the pilot's to judge with step 7's findings: a kept one goes back in
 pushed it re-probes what they touched and, unless the plan has
 `surface: false`, posts the **procedure** (kind `walkthrough`),
 a look for taste at what QA left running, GUI first, then plot, CLI, binary,
-notebook; else its checks table rides in the gate2. From then on it reads the user's replies
+notebook: its body an overview of the stages, then at once a reply with the first
+at most three steps, and the next batch on each `done`; else its checks table rides in the gate2. From then on it reads the user's replies
 on that thread itself, tells the pilot what came back, and is `feat/<slug>`'s
 only writer for the fixes they turn up. From `need` it carries concluding to the press.
 
@@ -77,8 +78,6 @@ edits its QA comment. On QA's `signed <id>`, or your own gate2's press, the deck
 the press frees the lane: its line wakes you with what the deck took in place, and you run no `pilot landing`.
 On `landed` its `report due` line asks for your `Findings:` (Ending a run).
 A `NOT landed: built on feat/<N>` waits for N's lander while N's gate2 is pressed; for a dropped N it is an added slice reverting N's commits on `feat/<slug>`, `deck_status` `base: pilot` alone (the deck retargets the PR), then a fresh gate2; a moved N is a plain `git merge`.
-Every press, a clean one too, and every `NOT landed` but that get one `pilot-lander` whose brief is the gate2 id: it resolves
-with `resolving-merge-conflicts`, says `Land again` and the deck lands, then prunes and hands you one line; its
-trade-off is one question from you. A `lander due` line asks for that spawn; with no room in `pilot budget`, spawn
-it, as that line names it, as soon as a slot frees. At your hand-off spawn none: it queues, and the next session's first
-prompt names it, a gate2 landed clean meanwhile too, which still owes its clean tail. When a lander hands back, read the deck for a gate2 pressed while it worked.
+The deck starts the lander for every press and every other `NOT landed`, and restarts it; you spawn none for a landing.
+You hear `report due` or `Needs attention:`: a trade-off or a user-only step it raises is one question from you,
+and you reply the user's answer on the gate2, under that line, where the lander reads it and the deck wakes one.

@@ -480,8 +480,7 @@ pub fn markdown(source: impl Into<String>, dark: bool) -> El {
         .selection_copy(move |sel| crate::thread_table::copy(&source, sel))
 }
 
-/// A user's message as `markdown`, each line they typed drawn as its own line, as it was posted;
-/// an agent's message keeps markdown's soft break.
+/// A thread's body or message as `markdown`, each line typed drawn as its own line, as it was posted.
 pub fn markdown_as_typed(source: &str, dark: bool) -> El {
     markdown(crate::thread_table::typed_breaks(source), dark)
 }

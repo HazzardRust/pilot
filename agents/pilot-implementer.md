@@ -95,7 +95,7 @@ checklist behind it:
    the one way you run them: it records the run in the test ledger, which you never
    write, and `tests reused` means this tree already passed. Only the failures
    the brief names are allowed. Run it with `run_in_background` and wait on it in-turn with
-   repeated foreground `pilot wait-for --file <its output file> --match <its end marker> --timeout 2`
+   repeated foreground `pilot wait-for --file <its output file> --match <its end marker> --timeout 2.5`
    calls, each under 3 minutes (exit 2: wait again). Never end your turn while your own run is live, since that hands you back to your addressee with
    the report unsent. Then read its log to the pass and fail counts. A test red in that run is rerun alone once, `node --test <file>` on the file holding each name it printed, before you change code; report both results and call each `flake` (green alone) or `regression` (red alone). On a `regression`, or any red still red after one fix, load the bug path with the Skill tool, `pilot:diagnosing-bugs`, before you change code again.
 4. Build.
@@ -207,9 +207,13 @@ do now and which spec lines that delivers, the files it owns, one evidence row
 per behaviour, `B<k> <kind>: <what was seen>`, which the pilot carries into the
 merge as an `Evidence:` trailer (an old-shape slice lists its Tests names red
 then green instead); a slice that fixes a red feature tip adds one row,
-`Fixes: <check>: <test file>`, the red check and its Proof test, a test file
-tracked at the tip that fails there and that the slice leaves unchanged, which
-the pilot carries as a `Fixes:` trailer; then the gate results, a "Migrations" table
+`Fixes: <check>: <proof>`, the red check and one of four proofs: a test file
+tracked at the tip that fails there under `pilot.fixproof` (else `node --test`);
+that file edited, with a `Reviewed-by` naming it; `suite`; or `ci`. Before
+reporting `ci`, push, run `gh workflow run gate.yml --ref <slice-branch>` (a slice
+push starts no CI) and wait until that check passes on the tip you report,
+dispatching again if it moves. The pilot
+carries it as a `Fixes:` trailer; then the gate results, a "Migrations" table
 listing each migration and whether it is additive ("None" when there are
 none), each reviewer's findings with what was done about each and its
 `Verdict:` line verbatim, which the pilot carries into the merge as a trailer,

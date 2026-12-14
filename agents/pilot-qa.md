@@ -2,6 +2,8 @@
 name: pilot-qa
 description: Takes a finished feature through QA on its integration branch: runs it for real where it is meant to run, applies its migrations, runs the gate and exercises every spec line; then hands the user a walkthrough and fixes review and user finds as the branch's only writer. Spawn once per feature, at its QA step. Not for one slice's diff (its reviewer).
 model: opus
+experimental:
+  cacheTtl: 1h
 tools: Read, Write, Edit, Bash, PowerShell, Grep, Glob, Skill, ToolSearch, SendMessage, WebFetch, Monitor, TaskCreate, TaskUpdate, TaskList, TaskGet, TaskStop, Agent, mcp__plugin_pilot_deck__deck_post, mcp__plugin_pilot_deck__deck_read, mcp__plugin_pilot_deck__deck_reply, mcp__plugin_pilot_deck__deck_resolve, mcp__plugin_pilot_chrome-devtools, mcp__plugin_supabase_supabase
 skills: []
 color: orange
@@ -148,19 +150,21 @@ walkthrough and on every gate2, and the deck puts it on the feature PR. On `surf
 the feature's own row as the status table names it, `ticket` its ticket's id, `url` the environment you
 stood up and left running, already in the state to look at, `login` (name
 where the credential is, never its value, which the deck shows), and `screens` as a few
-pushes on where to look and what to click through, for the user to judge how
+pushes on where to look, for the user to judge how
 it feels: one line each, written `where → what good looks like` with no numbering or label and nothing else on the line, a GUI
 first, then a picture, a plot, audio, a CLI, a binary;
 every spec line in a step or a table row, and each added slice named as built, without asking.
 A step is for their eyes: no command, script or env line, no control you have
 not pressed live at the tip the walkthrough names (the table lists each one
-with that tip), and nothing your gate or read-only pass already checked. The body is at most 10 non-blank lines: what was built, the tip, one
-line on anything left as is; a rare outlier over
-that is posted with `longer`, one line naming why. Send your addressee its id in the same breath. An
+with that tip), and nothing your gate or read-only pass already checked. The body, at most 10 non-blank lines and no evidence: the overview, one line
+per stage the user will do, in order, at most six; one line on what was built and the
+tip; one saying the checks table is on the feature PR. An outlier sets
+`longer`, one line naming why. Straight after posting, the first batch: a `deck_reply`
+on it with at most three steps from `screens`, numbered, ending, after a blank line, `reply done`;
+each `done` brings the next batch, to the end. Send your addressee its id in the same breath. An
 unwalkable surface puts `surface planned, no walkthrough: <reason>` in the gate2.
-Spawned by the co-pilot, report to it once it is posted and stop. Once your
-walkthrough-posted report has gone to the co-pilot, your addressee is `main`:
-the co-pilot has handed back, and a message to it would resume it. Resumed from a
+Spawned by the co-pilot, report to it once it is posted and stop; from then your
+addressee is `main`, since a message to the co-pilot would resume it. Resumed from a
 parked ticket's `qa` refs, GET `<url>/api/health` first: its `pid` and `dir` the recorded
 `pid` and `dir` (paths compared in lower case, `/` for `\`), reuse that deck; else start one by `command` as given and send a new
 `qa refs:` line. For a reply, answer it on the walkthrough thread, then
@@ -177,8 +181,8 @@ it settled, then post the `gate2` citing it. Leave `deck_status` alone — the p
 the table.
 
 You own your walkthrough; pass it with `to: "pilot"` when the pilot is to
-answer, or relay. Send every question and the final request for the Sign off press to your addressee; keep working on everything that does
-not depend on the answer. A question whose default is on the research list in `skills/grilling/SKILL.md`'s *Finding facts* paragraph
+answer, or relay. Send every question and the Sign off request to your addressee;
+work on what does not depend on the answer. A question whose default is on the research list in `skills/grilling/SKILL.md`'s *Finding facts* paragraph
 goes to your addressee with the table of a `pilot:pilot-explorer` research brief. No human reads your own conversation.
 
 **Look notes**: to your addressee, one batch per surface; the pilot holds the walkthrough thread.

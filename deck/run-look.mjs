@@ -26,7 +26,6 @@ import { StringDecoder } from 'node:string_decoder';
 import { pathToFileURL } from 'node:url';
 
 import { isOpen, repoKey, sameRepo } from './items.mjs';
-import { landerDue } from './landing-replies.mjs';
 import { claimDir, claimNameFor, isIdleHandoff, laneMarked, postedFile, reportedFile, takeClaim, unmarkIdleHandoff } from './run-claim.mjs';
 import { deckUrl } from './tools.mjs';
 import { listeningRepo } from './wait.mjs';
@@ -83,14 +82,8 @@ const FAILED_WHY = ['exited', 'unparsed', 'threw'];
 /** How recent another session's posted stamp must be for "this session posted no hand-off" to be said (A1). */
 const FOREIGN_POST_MS = 60 * 60 * 1000;
 
-/**
- * The fresh session's first prompt: the fixed literal, and the lander a press queued while the old session
- * handed off, the head of `landerDue` (lander spec 5, L5), so the fresh session spawns it first.
- */
-function firstPrompt(items, cwd) {
-  const [lander] = landerDue(items, cwd);
-  return `Pick up the hand-off on the deck.${lander ? ` Spawn pilot-lander ${lander}.` : ''}`;
-}
+/** The fresh session's first prompt, a fixed literal: the lander is the deck's to start, never a session's (standing-lander L11). */
+const FIRST_PROMPT = 'Pick up the hand-off on the deck.';
 
 /**
  * The one hand-off this directory should act on, or null. Newest first, and the newest is the only candidate:
@@ -236,14 +229,17 @@ function failureOf(cause) {
 const heldFor = (what) => (what === 'TimeoutError' ? 'deck timeout' : what === 'ECONNREFUSED' ? 'deck refused' : 'deck error');
 
 /** One one-shot read, timed on the monotonic clock and its answer logged with the item count (handoff-trace L4). */
-async function timedRead(op, read, clock) {
+async function timedRead(op, read, clock, timeoutMs = 0) {
   const started = clock(); // monotonic, like the abort's timer: the wall clock can read the same wait a ms short
   try {
     const items = await read();
     log(`mod: deck read ${op} answered in ${Math.ceil(clock() - started)} ms (${Array.isArray(items) ? items.length : 0} items)`);
     return { items };
   } catch (cause) {
-    return { what: String(failureOf(cause)), ms: Math.ceil(clock() - started) };
+    const what = String(failureOf(cause));
+    const measured = Math.ceil(clock() - started);
+    // the abort's timer can fire a fraction of a ms early against the clock: a timeout never logs under its own bound
+    return { what, ms: what === 'TimeoutError' ? Math.max(measured, timeoutMs) : measured };
   }
 }
 
@@ -276,7 +272,7 @@ async function turn(repo, pid, { read, now, clock }) {
   }
   const held = (reason) => ({ item: posted, reason });
   if (at - clearedAt(repo) < CLEAR_COOLDOWN_MS) return noClear(pid, 'cleared less than 5 minutes ago', held('cooldown')); // asked before the deck
-  const { items, what, ms } = await timedRead('turn', read, clock);
+  const { items, what, ms } = await timedRead('turn', read, clock, TURN_READ_TIMEOUT_MS);
   if (what !== undefined) return noClear(pid, `the deck did not answer: ${what} after ${ms} ms`, held(heldFor(what)));
   const handoff = pickup(items, repo);
   if (!handoff) return noClear(pid, `${posted} was closed before the turn ended`, held('closed'));
@@ -333,7 +329,7 @@ async function cleared(repo, pid, id, read, settleMs, clock) {
   if (what !== undefined) log(`mod: deck read cleared: the deck did not answer: ${what} after ${ms} ms`);
   log(`mod: submitted ${id}`);
   step({ step: 'submitted', kind: HANDOFF_KIND, item: id });
-  return { act: 'submit', id, prompt: firstPrompt(items, repo) };
+  return { act: 'submit', id, prompt: FIRST_PROMPT };
 }
 
 /**

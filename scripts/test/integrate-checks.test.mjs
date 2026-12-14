@@ -13,6 +13,7 @@ import path from 'node:path';
 
 const { integrate } = await import('../integrate.mjs');
 const { githubHost } = await import('../../deck/host-github.mjs');
+const { ACCEPTED } = await import('../fix-proof.mjs');
 
 const git = (cwd, ...args) => execFileSync('git', args, { cwd, encoding: 'utf8' }).trim();
 
@@ -42,7 +43,7 @@ test('an unclaimed slice is refused with the way out', (t) => {
   assert.equal(result.ok, false);
   assert.equal(
     result.line,
-    `NOT integrated slice/a: checks red at ${before.slice(0, 7)}: ci / unit; land its fix with --trailer "Fixes: <check>: <test file>" (a test red here, green on the merge); nothing merged or pushed`,
+    `NOT integrated slice/a: checks red at ${before.slice(0, 7)}: ci / unit; land its fix with --trailer "Fixes: <check>: <proof>"; ${ACCEPTED}; nothing merged or pushed`,
   );
   assert.deepEqual(result.failing, []);
   assert.equal(git(work, 'rev-parse', 'HEAD'), before, 'HEAD is at start');
