@@ -9,9 +9,7 @@
     "branch": "qa/code-review-overhaul",
     "worktree": "C:\\Users\\jrylk\\Projects\\pilot-qa-code-review-overhaul",
     "url": "http://127.0.0.1:59763",
-    "dir": "C:\\Users\\jrylk\\AppData\\Local\\Temp\\pilot-scratch-q471WO",
-    "pid": 13244,
-    "command": "pilot deck --scratch --seed-run docs/design/code-review-overhaul/run.json"
+    "pid": 13244
   },
   "artefact": "docs/design/code-review-overhaul/architecture.md",
   "slices": [
@@ -108,7 +106,7 @@
     },
     {
       "slice": "feature",
-      "state": "in QA: fix round pushed at 5ab788fa (Q4, F1'-F4', F6', S-1, Q5); gate2 after S17",
+      "state": "in QA: gate2 itm_29db5d608662 posted at 0c7cad84, PR #261; spec 4 NOT met",
       "branch": "feat/code-review-overhaul",
       "pr": 261
     },
@@ -169,7 +167,7 @@
     },
     {
       "slice": "S17",
-      "state": "pushed 86217cb, integrating (added: slice files pass check-slices, principles F5)",
+      "state": "integrated (added) 0c7cad84",
       "after": [
         "S16"
       ],
@@ -241,7 +239,8 @@
     {
       "source": "fundamentalist",
       "decision": "kept",
-      "what": "F5' needed — check-slices red on S11-S16: added slice S17"
+      "what": "F5' needed — check-slices red on S11-S16: added slice S17",
+      "fixed": "0c7cad84"
     },
     {
       "source": "fundamentalist",
@@ -271,19 +270,9 @@
       "what": "C1 consider — step-7 peak concurrency is governed by co-pilot.md's live count against yellow; no change"
     }
   ],
-  "next": "Co-pilot live: integrating S17 (docs-only, 86217cbe) onto feat 5ab788fa (pilot branch 381c8a5b already merged, QA fixes in). Then it sends QA the tip; QA re-runs checks and posts the fresh gate2 with the five spec-4 pairs. On QA's hand-back: deck_ticket need itm_ee39d944b58c, then co-pilot itm_e8fb1619cb1a (short path, 2 slices).",
-  "updatedAt": "2026-12-14T04:35:14.116Z",
+  "next": "Gate2 itm_29db5d608662 (0c7cad84, PR #261, spec 4 FAIL on all five pairs) awaits the user's press; QA live and owns the thread. On press: spawn pilot-lander with the gate2 id, stop QA scratch deck :59763 (pid 13244), Findings: on the report. Then itm_8f357ba59816 may build.",
+  "updatedAt": "2026-12-14T05:00:28.330Z",
   "friction": [
-    {
-      "agent": "pilot-lander",
-      "what": "a kept land dir is reused only when HEAD is the merge itself; a separate fix commit after the merge made two Land again tries discard the resolution",
-      "evidence": "scripts/sync.mjs:257-266, gate-tooling landing"
-    },
-    {
-      "agent": "pilot-lander",
-      "what": "a conflicting feature PR gets no CI on its tip, so land refuses 'checks none'; needed a manual gate.yml dispatch",
-      "evidence": "PR #257 at a5807634"
-    },
     {
       "kind": "drain",
       "what": "pilot session past 225k after one pickup: 2 landings, 2 gates, a queue jump, 3 drift merges",
@@ -508,6 +497,18 @@
       "what": "S17's HIGH row was fixed without a validator (A1 asks one per blocking row) and the reviewer was not re-run; reported verdict 'changes requested' is outside BLOCK/WARN/APPROVE",
       "evidence": "S17 report: Verdict: changes requested; Review row counts trailing 0 0 0 0 though 4 fixed",
       "size": 2
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "the yellow lane lapsed while the co-pilot waited idle on a live implementer between notifications",
+      "evidence": "main's resync: deck showed itm_ee39d944b58c released with no hand-back",
+      "size": 5
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "deck_status `findings` replaces the whole array; one call wiped three earlier findings, restored from the committed record",
+      "evidence": "co-pilot hand-back, itm_ee39d944b58c",
+      "size": 1
     }
   ],
   "trailers": {
@@ -1307,6 +1308,15 @@
       "exit": 0,
       "minutes": 14.26,
       "at": "2026-12-14T04:32:14.992Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/code-review-overhaul",
+      "sha": "5ab788fadeb59cf6c0c5851f6cbfb757d2d73c1e",
+      "scope": "selected 86 of 818 test files since 5ab788f",
+      "exit": 0,
+      "minutes": 2.87,
+      "at": "2026-12-14T04:37:38.792Z"
     }
   ]
 }
