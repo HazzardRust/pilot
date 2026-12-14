@@ -1,6 +1,6 @@
 ---
 name: pilot-walkthrough
-description: The rule for a review walkthrough, the one QA posts and the one the pilot posts on the short path - what a step is, what must already be running, how an address is explained and the shape of each step. Read by path from agents/pilot-qa.md and skills/pilot-concluding/SKILL.md just before the walkthrough is posted; not for a wizard stage.
+description: The rule for a review walkthrough, the one QA posts and the one the pilot posts on the short path - what a step is, what is left running first, how an address is explained and the shape of each step. Read by path from agents/pilot-qa.md and skills/pilot-concluding/SKILL.md just before the walkthrough is posted; not for a wizard stage.
 disable-model-invocation: true
 metadata:
   origin: hazzard
