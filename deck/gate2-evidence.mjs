@@ -1,8 +1,10 @@
 /**
  * A short-path ticket's gate2 carries its evidence in the body (short-path spec 2, L4, A2): one `Verdict:` line per
  * slice of the signed plan, a `Gate:` line, and a walkthrough when the plan changes a screen. A long-path gate2
- * with no walkthrough carries QA's checks table (walkthrough-surface spec 3, 4). Pure: the ticket and the gate2's fields in, the gaps out, so `postItem` refuses before it writes.
+ * with no walkthrough carries QA's checks table (walkthrough-surface spec 3, 4). Pure but for `featureChangedNames`, the one git read, injected: the ticket and the gate2's fields in, the gaps out, so `postItem` refuses before it writes.
  */
+
+import { execFileSync } from 'node:child_process';
 
 import { KIND_QUESTION, KIND_WALKTHROUGH, isShortPath, sameRepo } from './items.mjs';
 
@@ -57,22 +59,75 @@ function fullRunGaps(surface, body, walkthrough) {
 }
 
 /**
- * The gap when a gate2's body has no `Security:` line with a value (cloudflare-security-audit spec 9, A8): the
- * per-ticket security review's verdict, or `not triggered` when the feature diff hit no trigger. The value's wording
- * is the reviewer's, so only its presence is read.
+ * The changed paths in `names` that are agent configuration, the path half of the security trigger (cloudflare-security-audit
+ * spec 12; `skills/vertical-slicing/SKILL.md`): an `agents/` or `skills/` directory, or a settings*.json, .mcp.json or
+ * CLAUDE.md file (unquoted, so archive-coverage's store-name scan skips them), at any depth (a plugin's `plugins/x/agents/`), and `hooks/` only at the root or under a `.claude/`, since
+ * an app's `src/hooks/` is not agent configuration.
  */
-function securityGaps(body) {
-  const said = body.split('\n').some((line) => /^Security:\s*\S/.test(line.trimStart()));
-  return said ? [] : ["a gate2 carries a Security: line, the feature's security verdict or `not triggered`"];
+export function pathTriggerHits(names) {
+  return names.filter((name) => {
+    const path = String(name).replace(/\\/g, '/');
+    const base = path.split('/').at(-1);
+    // Case-blind: on Windows and macOS `Agents/` and `claude.md` are the same files to the tool.
+    return /(?:^|\/)(?:agents|skills)\//i.test(path) || /^(?:(?:.*\/)?\.claude\/)?hooks\//i.test(path) || /^(?:settings.*\.json|\.mcp\.json|claude\.md)$/i.test(base);
+  });
+}
+
+const SECURITY_GRAMMAR = "a gate2's Security: value is `approve | warn | block`, optionally `, <n> kept`, or `not triggered`";
+
+/** `null` for a `Security:` value in the grammar `approve | warn | block, <n> kept | not triggered`, else the grammar (spec 12). */
+export const securityValueGap = (value) => (/^(?:(?:approve|warn|block)(?:, \d+ kept)?|not triggered)$/i.test(String(value).trim()) ? null : SECURITY_GRAMMAR);
+
+/**
+ * The gaps in a gate2's `Security:` line (cloudflare-security-audit spec 9, 12; A8): it is there, in the grammar, and a
+ * `not triggered` holds only while `changedNames()`, the feature diff's paths, hits no path trigger. A reader that
+ * throws, or none, is a gap: the trigger unread is never a pass. The judgement half stays the reviewer's.
+ */
+function securityGaps(body, changedNames) {
+  const value = body.split('\n').map((line) => /^Security:\s*(\S.*)$/.exec(line.trimStart())?.[1]).find((said) => said !== undefined);
+  if (value === undefined) return ["a gate2 carries a Security: line, the feature's security verdict or `not triggered`"];
+  const malformed = securityValueGap(value);
+  if (malformed) return [malformed];
+  if (value.trim().toLowerCase() !== 'not triggered') return []; // case-blind as the grammar, so `NOT TRIGGERED` cannot skip the read
+  let hits;
+  try {
+    if (typeof changedNames !== 'function') throw new Error('no reader');
+    hits = pathTriggerHits(changedNames());
+  } catch (err) {
+    return [`a gate2 says \`Security: not triggered\` and the feature diff could not be read (${err.message}): run the security review or post again`];
+  }
+  if (hits.length === 0) return [];
+  const named = hits.slice(0, 3).map((path) => path.replace(/[\u0000-\u001f\u007f]/g, '?').slice(0, 200)).join(', ') + (hits.length > 3 ? ` and ${hits.length - 3} more` : '');
+  return [`a gate2 says \`Security: not triggered\` while the feature diff changes ${named}: run the security review`];
+}
+
+/** How long reading a feature's changed names may hold the deck. */
+const DIFF_MS = 30_000;
+
+/**
+ * The paths `git diff --name-only <base>...<sha>` names in `repo`: an argument array, never a shell (as
+ * `deck/landing.mjs`); throws, saying why, on a base or sha that is not a plain ref or on any git failure.
+ */
+export function featureChangedNames(repo, base, sha) {
+  if (typeof sha !== 'string' || !/^[0-9a-f]{7,40}$/i.test(sha)) throw new Error('the gate2 names no sha');
+  if (typeof base !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9._/-]*$/.test(base) || base.includes('..')) throw new Error('its run record names no base');
+  if (typeof repo !== 'string' || repo === '') throw new Error('the gate2 names no repository');
+  try {
+    const out = execFileSync('git', ['diff', '--name-only', '--no-renames', '-z', `${base}...${sha}`, '--'], { cwd: repo, encoding: 'utf8', shell: false, timeout: DIFF_MS, maxBuffer: 64 * 1024 * 1024, stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, GIT_TERMINAL_PROMPT: '0' }, windowsHide: true });
+    return out.split('\0').filter(Boolean);
+  } catch {
+    throw new Error(`git diff ${base}...${sha.slice(0, 7)} failed`);
+  }
 }
 
 /**
  * The gaps in a gate2 on `ticket`: a short path's evidence lines, or a full run's checks table on a plan that names
- * `surface`, then on either path its `Security:` line; `[]` for a plan signed before `surface` existed, or no plan.
+ * `surface`, then on either path its `Security:` line, read against `changedNames`; `[]` for a plan signed before
+ * `surface` existed, or no plan.
  */
-export function gate2EvidenceGaps(ticket, { body, walkthrough }) {
-  if (!isShortPath(ticket)) return typeof ticket?.plan?.surface === 'boolean' ? [...fullRunGaps(ticket.plan.surface, body, walkthrough), ...securityGaps(body)] : [];
-  return [...shortPathGaps(ticket.plan, body, walkthrough), ...securityGaps(body)];
+export function gate2EvidenceGaps(ticket, { body, walkthrough }, changedNames) {
+  if (!isShortPath(ticket)) return typeof ticket?.plan?.surface === 'boolean' ? [...fullRunGaps(ticket.plan.surface, body, walkthrough), ...securityGaps(body, changedNames)] : [];
+  return [...shortPathGaps(ticket.plan, body, walkthrough), ...securityGaps(body, changedNames)];
 }
 
 /** A short path's evidence lines: one `Verdict:` per slice, a `Gate:` line, a walkthrough on a surface. */
