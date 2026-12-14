@@ -77,7 +77,7 @@ Teach the shape by these parts, not by copying a stage. One illustration, from a
 **Step 4 of 7: copy the data to Neon**
 
 ```powershell
-cd C:\Users\you\Projects\linn-neon
+cd D:\work\linn-neon
 .\scripts\neon-copy.ps1 -Direction ToNeon -Branch main
 ```
 

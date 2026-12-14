@@ -7,7 +7,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { flat, read, sectionOf } from './lib/area-file.mjs';
+import { flat, read } from './lib/area-file.mjs';
+import { pilotProse, sectionOf as pilotSection } from './lib/pilot-prose.mjs';
 
 const WIZARD = 'skills/wizard/SKILL.md';
 
@@ -20,13 +21,13 @@ function subsectionOf(source, heading) {
 }
 
 test("the pilot's Writing to the user puts a command in a fenced block naming its shell", () => {
-  const rule = flat(sectionOf(read('agents/pilot.md'), 'Writing to the user'));
+  const rule = flat(pilotSection('## Writing to the user'));
   assert.match(rule, /fenced block/);
   assert.match(rule, /shell/);
 });
 
 test("the pilot's human step holds its command as a code span after a shell word (A8)", () => {
-  const steps = flat(read('agents/pilot.md')).match(/A human step is the last resort[^]*?never a secret's value/)?.[0] ?? '';
+  const steps = flat(pilotProse()).match(/A human step is the last resort[^]*?never a secret's value/)?.[0] ?? '';
   assert.match(steps, /code span/);
   assert.match(steps, /shell/);
 });

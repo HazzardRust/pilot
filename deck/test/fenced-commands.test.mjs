@@ -24,7 +24,7 @@ const NEON = [
   '**Step 4 of 7: copy the data to Neon**',
   '',
   `${FENCE}powershell`,
-  'cd C:\\Users\\jrylk\\Projects\\linn-neon',
+  'cd D:\\work\\linn-neon',
   '.\\scripts\\neon-copy.ps1 -Direction ToNeon -Branch main',
   FENCE,
   '',
@@ -92,9 +92,21 @@ test('a question with a bare command line is not checked (A9)', (t) => {
   assert.equal(postItem({ kind: 'question', title: 'Push refused', body, author: 'pilot' }).body, body);
 });
 
-test('the shell words are the ones a Human step may name', () => {
-  assert.deepEqual([...SHELL_WORDS], ['PowerShell', 'pwsh', 'cmd', 'Git Bash', 'bash', 'WSL', 'sh']);
+test('each shell a Human step may name keeps its spanned command', () => {
+  for (const shell of ['pwsh', 'cmd', 'WSL', 'sh', 'bash']) {
+    const text = `In ${shell}: \`git push\``;
+    assert.deepEqual(withHumanStep({ slug: SLUG }, [], text).humanSteps, [{ text }], text);
+  }
   assert.ok(Object.isFrozen(SHELL_WORDS));
+});
+
+test('a command after a shell word but outside a span is refused', () => {
+  assert.throws(
+    () => withHumanStep({ slug: SLUG }, [], 'In PowerShell: gh secret set X'),
+    (error) =>
+      error instanceof RunRefusal &&
+      error.message === 'step is a command outside a code span (`gh`): write it as In PowerShell: `…`',
+  );
 });
 
 test('a Human step whose command is a span after its shell is kept', () => {

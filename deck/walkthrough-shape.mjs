@@ -50,7 +50,8 @@ export function bareCommand(step) {
 /** The shells a Human step may name before its spanned command (fewest-user-steps A8). */
 export const SHELL_WORDS = Object.freeze(['PowerShell', 'pwsh', 'cmd', 'Git Bash', 'bash', 'WSL', 'sh']);
 const SHELL_NAMED = new RegExp(`(?<![\\w-])(?:${SHELL_WORDS.join('|')})(?![\\w-])`, 'i');
-const LIST_MARKER = /^\s*(?:[-*+]|\d+[.)])\s+/;
+const SHELL_LEAD = /^In [^:,`]{1,30}[:,]\s*/; // `In PowerShell: ` before the command, so a bare one after it is still bare
+const LIST_MARKER =/^\s*(?:[-*+]|\d+[.)])\s+/;
 const FENCE_OPEN = /^ {0,3}(`{3,}|~{3,})(.*)$/;
 
 /**
@@ -84,7 +85,7 @@ export function unfencedGaps(body) {
  */
 export function humanStepGap(step) {
   if (typeof step !== 'string') return null;
-  const bare = bareCommand(step.trim());
+  const bare = bareCommand(step.trim().replace(SHELL_LEAD, ''));
   if (bare !== null) return `step is a command outside a code span (\`${bare.split(' ')[0]}\`): write it as In PowerShell: \`…\``;
   const word = spanCommandWord(step);
   if (word === null || SHELL_NAMED.test(step.replace(CODE_SPAN, ' '))) return null;
