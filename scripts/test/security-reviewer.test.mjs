@@ -1,8 +1,7 @@
 /**
  * The security reviewer installs nothing: a reviewer spawned on any repo must not run a
  * command that downloads a package. `npx eslint . --plugin security` fetched eslint and
- * a plugin on repos that had neither, so it is cut, and `npm audit` runs only when the
- * diff touches a package manifest or lockfile.
+ * a plugin on repos that had neither, so it is cut; `npm audit` is cut too (no network).
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -19,11 +18,6 @@ test('the security reviewer runs no npx', () => {
   const body = AGENT.split('\n-->\n')[1];
   assert.ok(body, 'the header closes');
   assert.doesNotMatch(body, /\b(npx|bunx|pnpm dlx|yarn dlx|npm (exec|install|i)\b)/);
-});
-
-test('npm audit runs only when the diff touches a package manifest or lockfile', () => {
-  // lint: no step runs npm audit on a lockfile alone
-  assert.doesNotMatch(AGENT, /`npm audit` where a lockfile exists/, 'no step runs it on a lockfile alone');
 });
 
 // Spec 6 (S3): agent configuration gets its own checklist, one report row per item.

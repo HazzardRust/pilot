@@ -43,7 +43,7 @@ upstream sentence, which is left as written:
 | Exclusion 11, test files | a real credential in a test or fixture file is still exclusion 2's | a push publishes it wherever it sits |
 | Precedent 1, logging URLs | a URL with an embedded credential is a secret | a query token or userinfo is a credential in the log |
 | Exclusion 2, secrets on disk | a credential in a tracked file, run record or transcript is never otherwise secured | a push publishes it; the reviewer's hardcoded-secrets row sits outside the precedence exception |
-| Exclusion 9, outdated libraries | a dependency the diff adds or upgrades stays in scope | the agent runs `npm audit` when the diff touches a manifest |
+| Exclusion 9, outdated libraries | a dependency the diff adds or upgrades stays in scope | the change itself adds it; the reviewer reads it, with no network (`npm audit` dropped, FUND-F1) |
 | Exclusion 12, log spoofing | a log, ledger or run record an agent reads back is agent input | agents read run records and ledgers and act on them |
 | Exclusion 14, user content in AI prompts | prompt injection into agent configuration stays a finding, hook output into context and an agent's next tool call included | the slice's prohibited shortcut: no exclusion covers it (S5) |
 | Exclusion 15, regex injection | text that becomes a hook matcher, a permission rule, or a pattern gating a tool call, path or permission is agent configuration | a widened matcher bypasses a gate |

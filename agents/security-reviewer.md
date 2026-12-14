@@ -10,7 +10,7 @@ skills: [pilot:code-review, pilot:security-precedents, pilot:security-diff-metho
 upstream: ECC 2.2.0 - agents/security-reviewer.md
 copyright: Copyright (c) 2026 Affaan Mustafa
 licence: MIT - see THIRD-PARTY-NOTICES.md
-adapted: the `security-review` skill reference dropped (not vendored, A7); its own report format replaced by the preloaded review contract, `skills/code-review`, which says what counts and how to report it (code-review-overhaul S2); the eslint security-plugin run dropped (it downloads eslint and a plugin on a repo that has neither) and `npm audit` runs only when the diff touches a package manifest or lockfile; an agent-configuration checklist added (hook commands, allow-lists, MCP servers, secrets, skills that run commands), one report row per item; the description names a process start and agent configuration among its triggers; the two shell rules added under `## Shell` (crew-refusals S2, spec 3, 4); the excluded classes and precedents preloaded from `skills/security-precedents` (code-review-overhaul S5); the role line, core responsibilities, initial scan, OWASP list, code pattern table, key principles, false positives, emergency response, when-to-run, success metrics and closing line replaced by the preloaded diff method, `skills/security-diff-method` (Cloudflare's, pinned), with a field map to the contract's report and Opus as the model (cloudflare-security-audit S1, L10, A3)
+adapted: the `security-review` skill reference dropped (not vendored, A7); its own report format replaced by the preloaded review contract, `skills/code-review`, which says what counts and how to report it (code-review-overhaul S2); the eslint security-plugin run dropped (it downloads eslint and a plugin on a repo that has neither) and `npm audit` dropped (it reaches the network the preloaded method forbids; cloudflare-security-audit FUND-F1); an agent-configuration checklist added (hook commands, allow-lists, MCP servers, secrets, skills that run commands), one report row per item; the description names a process start and agent configuration among its triggers; the two shell rules added under `## Shell` (crew-refusals S2, spec 3, 4); the excluded classes and precedents preloaded from `skills/security-precedents` (code-review-overhaul S5); the role line, core responsibilities, initial scan, OWASP list, code pattern table, key principles, false positives, emergency response, when-to-run, success metrics and closing line replaced by the preloaded diff method, `skills/security-diff-method` (Cloudflare's, pinned), with a field map to the contract's report and Opus as the model (cloudflare-security-audit S1, L10, A3)
 ledger: vendor/toolbox.md
 -->
 
@@ -40,19 +40,11 @@ You are its host, so these substitutions hold:
 - The threat model is the repository's own at the base of the diff (`THREAT-MODEL.md`, `docs/THREAT-MODEL.md`
   or `.github/THREAT-MODEL.md`), when one exists. Otherwise state the attacker you assume, as the method says.
 - The method's tool budget is a guide, not a cap. Do not run the changed code, its tests or its builds, whatever
-  the brief asks: run only `npm audit`, as below.
+  the brief asks, and reach no network.
 - Before a finding goes in, `pilot:security-precedents` decides what is excluded. An exclusion beats the method's
   "What counts", except for the agent-configuration checklist below, which no exclusion narrows.
 - The review contract, `pilot:code-review`, decides how to report (`## Report`) and how to check (`## Verify`).
   The method names no output format, and its fields go into the contract's table by the field map below.
-
-## Analysis Commands
-
-Run only when the diff touches a package manifest or lockfile; install nothing:
-
-```bash
-npm audit --audit-level=high
-```
 
 ## Agent configuration
 
