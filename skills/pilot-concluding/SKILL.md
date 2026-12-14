@@ -79,4 +79,5 @@ the press frees the lane: its line wakes you with what the deck took in place, a
 On `landed` its `report due` line asks for your `Findings:` (Ending a run).
 A `NOT landed: built on feat/<N>` waits for N's lander while N's gate2 is pressed; for a dropped N it is an added slice reverting N's commits on `feat/<slug>`, `deck_status` `base: pilot` alone (the deck retargets the PR), then a fresh gate2; a moved N is a plain `git merge`.
 The deck starts the lander for every press and every other `NOT landed`, and restarts it; you spawn none for a landing.
-You hear `report due` or `Needs attention:`: a trade-off or a user-only step it raises is one question from you.
+You hear `report due` or `Needs attention:`: a trade-off or a user-only step it raises is one question from you,
+and you reply the user's answer on the gate2, under that line, where the lander reads it and the deck wakes one.
