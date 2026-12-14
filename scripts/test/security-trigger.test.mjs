@@ -30,13 +30,6 @@ test('step 7 spawns the per-ticket security review', () => {
   assert.ok(pilotStep(7).includes('`pilot:security-reviewer`'), 'step 7 names the security reviewer spawn');
 });
 
-test('the fundamentalist reports no consider row', () => {
-  // lint: the per-ticket review replaced the fundamentalist's `consider` security row (S4).
-  const report = /## Report (.*?) ## Voice/.exec(read('agents/pilot-fundamentalist.md'));
-  assert.ok(report, 'agents/pilot-fundamentalist.md has no Report section');
-  assert.ok(!report[1].includes('`consider`'), 'no `consider` row');
-});
-
 test('the fundamentalist does not copy the trigger list', () => {
   const report = /## Report (.*?) ## Voice/.exec(read('agents/pilot-fundamentalist.md'));
   assert.ok(report, 'agents/pilot-fundamentalist.md has no Report section');

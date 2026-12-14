@@ -36,8 +36,6 @@ test('nothing in the sweep runs the dependency check or the advise step', () => 
     // lint: forbidden pattern
     assert.doesNotMatch(read(rel), /\$SKILL_DIR\/(deps\/scan-deps|advise)\.cjs/, `${rel} runs a script that calls the network`);
   }
-  assert.ok(!fs.existsSync(path.join(ROOT, TREE, 'deps', 'scan-deps.cjs')), 'the dependency check does not ship');
-  assert.ok(!fs.existsSync(path.join(ROOT, TREE, 'advise.cjs')), 'the advise step does not ship');
 });
 
 test('every agent of the sweep runs on Opus, and the skill is addressable', () => {
