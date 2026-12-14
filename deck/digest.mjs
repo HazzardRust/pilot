@@ -40,7 +40,7 @@ function isDigested(item, repo, owedIds) {
 function digestOf(item) {
   const messages = messagesWithPost(item);
   const head = `${item.id} ${item.kind} ${ownerOf(item)} ${threadState(item)} ${messages.length} msgs: ${String(item.title ?? '').replace(/\s+/g, ' ').trim()}`;
-  const agent = messages.findLast((message) => message?.from !== 'user' && message?.from !== 'deck' && typeof message?.text === 'string' && message.text.trim());
+  const agent = messages.findLast((message) => message?.from !== 'user' && message?.from !== 'deck' && message?.author !== 'deck' && typeof message?.text === 'string' && message.text.trim());
   const firstLine = agent ? agent.text.split(/\r?\n/).find((line) => line.trim()).trim() : '';
   return {
     id: item.id,

@@ -48,6 +48,9 @@ test('a deck line after the agent\'s reply is not the gist (A1)', () => {
   const [digest] = digestsOf([thread], REPO, []).digests;
 
   assert.equal(digest.gist, 'Port kept.', 'the newest agent message, not the deck\'s line');
+
+  thread.replies.push({ from: 'pilot', author: 'deck', text: 'landing interrupted on host', repliedAt: at(10) });
+  assert.equal(digestsOf([thread], REPO, []).digests[0].gist, 'Port kept.', 'a deck line posted as the pilot is the deck\'s too');
 });
 
 test('a short pilot thread is not digested, a crew-owned one is, and neither another repo\'s nor a closed one', () => {
