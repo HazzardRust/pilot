@@ -17,15 +17,22 @@ const ENV_ASSIGNMENT = /(?<![\w$:])([A-Z][A-Z0-9_]*=)\S/;
 // An optional action label first, so `Check: grep -o x` is still a command and `Note: cat photos` prose.
 const LEADING_COMMAND = new RegExp(`^(?:(?:Check|Run|Try|Verify|Type|Then): )?((?:${COMMANDS.join('|')}) .*)`);
 
-/** The word that makes `half` a command, or null. Never the half's text (L5). */
-function commandWord(half, isInstruction) {
-  for (const [, span] of half.matchAll(CODE_SPAN)) {
+/** The word that makes a code span in `text` a command, or null. */
+function spanCommandWord(text) {
+  for (const [, span] of text.matchAll(CODE_SPAN)) {
     const code = span.trim();
     const first = code.split(/\s+/)[0];
     if (COMMANDS.includes(first)) return first;
     const prefix = SPAN_PREFIX.exec(code);
     if (prefix) return prefix[1];
   }
+  return null;
+}
+
+/** The word that makes `half` a command, or null. Never the half's text (L5). */
+function commandWord(half, isInstruction) {
+  const spanned = spanCommandWord(half);
+  if (spanned) return spanned;
   const assignment = ENV_ASSIGNMENT.exec(half);
   if (assignment) return assignment[1];
   if (half.includes('$env:')) return '$env:';
@@ -38,6 +45,51 @@ function commandWord(half, isInstruction) {
 /** A step's instruction when it is itself a command outside any code span, its label dropped; else null. */
 export function bareCommand(step) {
   return LEADING_COMMAND.exec(stepParts(step).instruction)?.[1] ?? null;
+}
+
+/** The shells a Human step may name before its spanned command (fewest-user-steps A8). */
+export const SHELL_WORDS = Object.freeze(['PowerShell', 'pwsh', 'cmd', 'Git Bash', 'bash', 'WSL', 'sh']);
+const SHELL_NAMED = new RegExp(`(?<![\\w-])(?:${SHELL_WORDS.join('|')})(?![\\w-])`, 'i');
+const SHELL_LEAD = /^In [^:,`]{1,30}[:,]\s*/; // `In PowerShell: ` before the command, so a bare one after it is still bare
+const LIST_MARKER =/^\s*(?:[-*+]|\d+[.)])\s+/;
+const FENCE_OPEN = /^ {0,3}(`{3,}|~{3,})(.*)$/;
+
+/**
+ * Why a wizard stage's body cannot be copied whole into a named shell (fewest-user-steps spec 8, A9): a line
+ * outside a fence that `bareCommand` reads as a command, a list marker dropped first, and a fence whose info
+ * string names no shell. Each gap names its 1-based line and the command word, never the line (L5); [] when fenced.
+ */
+export function unfencedGaps(body) {
+  const gaps = [];
+  let fence = null; // the open fence's marker, its closing line the same character at least as long
+  String(body ?? '').split(/\r\n|[\r\n]/).forEach((line, index) => {
+    const marker = FENCE_OPEN.exec(line);
+    if (fence !== null) {
+      if (marker && marker[1][0] === fence[0] && marker[1].length >= fence.length && marker[2].trim() === '') fence = null;
+      return;
+    }
+    if (marker) {
+      fence = marker[1];
+      if (marker[2].trim() === '') gaps.push(`line ${index + 1} opens a fence naming no shell: write its shell after the backticks, as \`\`\`powershell`);
+      return;
+    }
+    const command = bareCommand(line.replace(LIST_MARKER, ''));
+    if (command !== null) gaps.push(`line ${index + 1} is a command outside a fenced block (\`${command.split(' ')[0]}\`): fence it, its shell as the info string`);
+  });
+  return gaps;
+}
+
+/**
+ * Why a Human step's command cannot be copied into a named shell (fewest-user-steps A8), or null: it is a bare
+ * command, or its code span is one with no shell word outside the spans. A non-string is left for the caller.
+ */
+export function humanStepGap(step) {
+  if (typeof step !== 'string') return null;
+  const bare = bareCommand(step.trim().replace(SHELL_LEAD, ''));
+  if (bare !== null) return `step is a command outside a code span (\`${bare.split(' ')[0]}\`): write it as In PowerShell: \`…\``;
+  const word = spanCommandWord(step);
+  if (word === null || SHELL_NAMED.test(step.replace(CODE_SPAN, ' '))) return null;
+  return `step names no shell for \`${word}\`: write it as In PowerShell: \`…\``;
 }
 
 /** The word that makes a step a command, its instruction read first, or null: the one rule QA's refusal, the shell check and the prefix line use. */

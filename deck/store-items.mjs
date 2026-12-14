@@ -49,7 +49,7 @@ import { barGaps, proposalShapeGaps, questionShapeGaps } from './question-shape.
 import { reportAskGaps } from './report-shape.mjs';
 import { findingsOn } from './closing-report.mjs';
 import { ticketShapeGaps } from './ticket-shape.mjs';
-import { isReviewWalkthrough, walkthroughShapeGaps } from './walkthrough-shape.mjs';
+import { isReviewWalkthrough, unfencedGaps, walkthroughShapeGaps } from './walkthrough-shape.mjs';
 import { placeSteps } from './step-shell.mjs';
 import { concludeOn, deckLine, enterStage } from './store-stage.mjs';
 import { resumeIn } from './stash.mjs';
@@ -140,8 +140,8 @@ export function postItem({ kind, title, body, author, longer, ...given }) {
     throw new DeckRefusal(`a gate1 of ${detail.sliceCount} slices names surface: true or false`);
   }
   refuseCredentials('this item', `${title}\n${body}\n${wordsOf(detail)}`);
-  // A review walkthrough is a look, not a script, its address explained (walkthrough-taste L3, L5; fewest-user-steps A3, A4): after the credential check, so a secret is refused as one before a gap could name it. A wizard stage is not checked.
-  const scripted = isReviewWalkthrough({ kind, slice: detail.slice, author }) ? walkthroughShapeGaps(detail.screens ?? [], body, detail.longer, detail.url) : [];
+  // A review walkthrough is a look, not a script, its address explained (walkthrough-taste L3, L5; fewest-user-steps A3, A4): after the credential check, so a secret is refused as one before a gap could name it. A wizard stage's body keeps its commands fenced, each fence naming its shell (spec 8, A9).
+  const scripted = isReviewWalkthrough({ kind, slice: detail.slice, author }) ? walkthroughShapeGaps(detail.screens ?? [], body, detail.longer, detail.url) : kind === KIND_WALKTHROUGH ? unfencedGaps(body) : [];
   // Gaps with no step gap are the body's own refusal, not a script's.
   if (scripted.length > 0) throw new DeckRefusal(scripted[0].startsWith('step ') ? `a review walkthrough is a look, not a script; ${scripted.join('; ')}` : scripted.join('; '));
   // A closing report is a record and asks the user nothing (ADR 0148, L4); after the credential check, like the walkthrough's.

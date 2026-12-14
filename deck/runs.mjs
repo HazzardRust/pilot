@@ -38,6 +38,7 @@ import { processTable } from './procs.mjs';
 import { TimesRefusal, agentRows, agentTimes } from './run-times.mjs';
 import { MAX_STATE_CHARS } from './status.mjs';
 import { MAX_FEATURE_CHARS, MAX_FINDINGS, MAX_SLUG_CHARS } from './tools.mjs';
+import { humanStepGap } from './walkthrough-shape.mjs';
 
 /**
  * The most runs the deck will keep. Dead runs are dropped on every
@@ -724,10 +725,9 @@ function stepLine(name, text) {
 }
 
 /**
- * `fields` with the record's human steps `kept`, `strike` marked and `step` appended as `{ text }` (human-steps L5, A1;
- * fewest-user-steps L3), only beside a slug, since only a record keeps them; at most 20 a record. A strike `{ step, why }`
- * marks the 1-based `step` `struck: why` in place, so every later step keeps its number; the why names no credential.
- */
+ * `fields` with the record's human steps `kept`, `strike` marked and `step` appended as `{ text }`, its command spanned after its shell
+ * (human-steps L5, A1; fewest-user-steps L3, A8), only beside a slug; at most 20 a record. A strike `{ step, why }` marks the
+ * 1-based `step` `struck: why` in place, so every later step keeps its number; the why names no credential. */
 export function withHumanStep(fields, kept, step, strike) {
   if (fields === null) throw new RunRefusal(`${step === undefined ? 'strike' : 'step'} belongs to the run record; send slug with it`);
   const humanSteps = [...(Array.isArray(kept) ? kept : [])];
@@ -739,6 +739,7 @@ export function withHumanStep(fields, kept, step, strike) {
     if (findCredential(why)) throw new RunRefusal('strike.why names a credential-shaped value; say why without it');
     humanSteps[at - 1] = { ...humanSteps[at - 1], struck: why };
   }
+  if (humanStepGap(step) !== null) throw new RunRefusal(humanStepGap(step));
   if (step !== undefined) humanSteps.push({ text: stepLine('step', step) });
   if (humanSteps.length > MAX_HUMAN_STEPS) throw new RunRefusal(`the record keeps at most ${MAX_HUMAN_STEPS} human steps, and it has them`);
   return { ...fields, humanSteps };
