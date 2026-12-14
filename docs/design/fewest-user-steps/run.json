@@ -14,7 +14,7 @@
     },
     {
       "slice": "S2",
-      "state": "implementing",
+      "state": "pushed 9bb2af5",
       "after": [
         "S1"
       ],
@@ -22,12 +22,12 @@
     },
     {
       "slice": "S3",
-      "state": "pushed 6f1723e (integrating, retry after a load flake)",
+      "state": "integrated",
       "branch": "slice/fewest-user-steps-s3"
     },
     {
       "slice": "S4",
-      "state": "pushed f9ad94b (on S3 1991523, rebase pending)",
+      "state": "pushed 09e637f",
       "after": [
         "S3"
       ],
@@ -40,7 +40,7 @@
     },
     {
       "slice": "S6",
-      "state": "pushed fb8d87d (on S4 f9ad94b, rebase pending)",
+      "state": "pushed 9f99697",
       "after": [
         "S4"
       ],
@@ -65,7 +65,7 @@
     },
     {
       "slice": "S9",
-      "state": "pushed ba56b09 (on S1 5030412, rebase pending)",
+      "state": "pushed ba56b09",
       "after": [
         "S1"
       ],
@@ -86,8 +86,8 @@
       "pr": 271
     }
   ],
-  "next": "Integrating S3 6f1723e (retry); then S1 5030412; then S4, S6, S9 rebase and integrate; S2 implementing.",
-  "updatedAt": "2026-12-14T11:39:14.197Z",
+  "next": "Integrating S1 5030412; then S2, S9 rebase onto feat; S4 09e637f, S6 9f99697 to integrate.",
+  "updatedAt": "2026-12-14T11:58:02.523Z",
   "friction": [
     {
       "agent": "pilot-architect",
@@ -224,6 +224,23 @@
       "agent": "pilot-co-pilot",
       "what": "my S9 brief named deck-readme.test.mjs as a deck test; it is scripts/test/deck-readme.test.mjs and covers deck/*.mjs and deck/ui/*.mjs only",
       "evidence": "S9 report friction"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "--scope slice fell back to the full suite: 28.86 min",
+      "evidence": "\"selection is 44946 characters of argv, over 24000; 28.86 min\"",
+      "size": 29
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "a fresh worktree's cargo builds from cold, about 7 min release",
+      "evidence": "S2 report",
+      "size": 7
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "chrome --headless --screenshot never exits on a deck page (live connection), so a CDP script was written",
+      "evidence": "S2 report"
     }
   ],
   "trailers": {
@@ -240,6 +257,17 @@
         "Evidence: B6 look: a scratch deck from the worktree (port 65525), 3-step thread, headless Chrome over CDP with a real click: before \"3 of 3 owed\", after \"2 of 3 owed\" with step 1 aria-pressed=true, after reload still \"2 of 3 owed\"; a fresh-profile browser saw the tick kept; untick and reload gave \"3 of 3 owed\"; home card \"2 of 3 owed\"."
       ]
     },
+    "S2": {
+      "at": "9bb2af5",
+      "lines": [
+        "Reviewed-by: pilot:rust-reviewer: approve",
+        "Reviewed-by: pilot:typescript-reviewer: approve",
+        "Evidence: B1 test: thread_steps_tick::a_tick_press_posts_the_step was red (E0599, no variant `Tick`), then green. Action::Tick goes to /step with id, n and done as \"1\"/\"0\". On a real scratch daemon, ticking step 2 stored [false,true,false]; unticking it stored [false,false,false].",
+        "Evidence: B2 test: thread_steps_tick::a_ticked_step_draws_ticked was red (\"no tick-1\"), then green. Labels read \"Tick step 1\", \"Untick step 2\", \"Tick step 3\"; the line under the steps reads \"2 of 3 owed\". A pointer press on tick-1 stored [true,true,false], resolvedAt stayed null.",
+        "Evidence: B3 test: view-steps.test.mjs \"the card counts what is owed\" was red (actual undefined), then green. The card's steps reads { owed: 2, total: 3 }. A question card has none, and neither does a closed steps thread.",
+        "Evidence: B4 look: scratch deck (port 54034, not 4321): Rune's exact /step form for step 2 got a 303; the browser page shows \"2 of 3 owed\" with step 2 ticked; the Rune release snap shows the same in dark and light; Rune's home card ends \"2 of 3 owed\". Not done: a press in a live Rune window (QA)."
+      ]
+    },
     "S3": {
       "at": "6f1723e",
       "lines": [
@@ -254,7 +282,7 @@
       ]
     },
     "S4": {
-      "at": "f9ad94b",
+      "at": "09e637f",
       "lines": [
         "Reviewed-by: pilot:typescript-reviewer: approve",
         "Reviewed-by: pilot:security-reviewer: approve",
@@ -275,7 +303,7 @@
       ]
     },
     "S6": {
-      "at": "fb8d87d",
+      "at": "9f99697",
       "lines": [
         "Reviewed-by: pilot:typescript-reviewer: approve",
         "Reviewed-by: pilot:security-reviewer: approve",
@@ -331,7 +359,8 @@
     {
       "agent": "pilot-implementer",
       "slice": "S2",
-      "start": "2026-12-14T10:57:00.000Z"
+      "start": "2026-12-14T10:57:00.000Z",
+      "end": "2026-12-14T12:50:00.000Z"
     },
     {
       "agent": "pilot-implementer",
@@ -344,6 +373,18 @@
       "slice": "S9",
       "start": "2026-12-14T10:57:00.000Z",
       "end": "2026-12-14T11:55:00.000Z"
+    },
+    {
+      "agent": "pilot-implementer",
+      "slice": "S4",
+      "start": "2026-12-14T12:20:00.000Z",
+      "end": "2026-12-14T12:25:00.000Z"
+    },
+    {
+      "agent": "pilot-implementer",
+      "slice": "S6",
+      "start": "2026-12-14T12:25:00.000Z",
+      "end": "2026-12-14T12:30:00.000Z"
     }
   ],
   "tests": [
@@ -463,6 +504,24 @@
       "exit": 0,
       "minutes": 18.19,
       "at": "2026-12-14T11:38:20.020Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/fewest-user-steps",
+      "sha": "0ee655e6bf10d1269250ec97b3656ba87fb5c151",
+      "scope": "full suite: selection is 56566 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 21.25,
+      "at": "2026-12-14T11:43:44.680Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/fewest-user-steps-s2",
+      "sha": "5f151664965a49686f06d239ad0c89bc168f177e",
+      "scope": "full suite: selection is 44946 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 28.86,
+      "at": "2026-12-14T11:56:45.647Z"
     }
   ]
 }
