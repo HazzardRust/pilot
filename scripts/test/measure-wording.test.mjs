@@ -43,6 +43,25 @@ test('counts per kind: gate2 answer-first 1 of 2 and jargon per 100 words matchi
   assert.deepEqual(rows.find((row) => row.kind === 'question'), { kind: 'question', items: 1, wordsPerSentence: 3, jargonPer100: 23.08 });
 });
 
+test("a gate2's answer is counted alone, role names exempt, the checks below it left out", () => {
+  const body = [
+    'Straight answer: better, see 1a2b3c4d.',
+    'Better: QA ran it.',
+    'Worse or costlier: none.',
+    'How sure: sure.',
+    'My read: Sign off.',
+    '',
+    '| check | evidence |',
+    '| --- | --- |',
+    '| 0123abcd | deck/x.mjs |',
+  ].join('\n');
+  const [row] = wordingCounts([{ kind: 'gate2', body, replies: [] }, { kind: 'gate2', body: fixture('gate2-old-body.md'), replies: [] }], ['qa']);
+  // Hand count over the answer only: 5 + 4 + 4 + 3 + 4 = 20 words, 1 token (the sha; `QA` is exempt, A7); the old body has no answer.
+  assert.equal(row.answerJargonPer100, 5);
+  // No answer at all is no count, not a clean 0.
+  assert.equal(wordingCounts([{ kind: 'gate2', body: fixture('gate2-old-body.md'), replies: [] }], [])[0].answerJargonPer100, null);
+});
+
 test('a store with no pilot words counts zero, not NaN', () => {
   const rows = wordingCounts([{ kind: 'question', author: 'user', body: 'S6 in deck/a.mjs?', replies: [{ from: 'user', text: 'S7.' }] }], []);
   assert.deepEqual(rows, [{ kind: 'question', items: 1, wordsPerSentence: 0, jargonPer100: 0 }]);

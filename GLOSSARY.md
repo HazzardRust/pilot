@@ -175,7 +175,7 @@ The user pressing Sign off on the whole feature, running where it is meant to ru
 _Avoid_: Acceptance, QA pass
 
 **Plain answer**:
-The opening of a gate2: its five labelled parts, Straight answer, Better, Worse or costlier, How sure and My read, in that order, up to the first table, Security line or second-level heading; the checks stay below it.
+The opening of a gate2: its five labelled parts, Straight answer, Better, Worse or costlier, How sure and My read, in that order, up to the first table, Security line, Verdict or Gate line, or second-level heading; the checks stay below it.
 _Avoid_: Summary, TL;DR, executive summary
 
 **Jargon token**:

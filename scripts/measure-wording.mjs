@@ -13,8 +13,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { PLAIN_MAX_CHARS, crewRoles, plainProblems } from './pr-overview.mjs';
-import { gate2AnswerGaps } from '../deck/gate2-answer.mjs';
+import { crewRoles, jargonTokens, words } from './pr-overview.mjs';
+import { answerOf, gate2AnswerGaps } from '../deck/gate2-answer.mjs';
 import * as deckItems from '../deck/items.mjs';
 
 const { KIND_GATE2, authorKind } = deckItems;
@@ -23,40 +23,15 @@ const { KIND_GATE2, authorKind } = deckItems;
 const KNOWN_KINDS = new Set(Object.entries(deckItems).filter(([name]) => name.startsWith('KIND_')).map(([, kind]) => kind));
 const OTHER_KIND = 'other';
 
-const isWord = (word) => /[\p{L}\p{N}]/u.test(word);
-const wordsOf = (text) => text.split(/\s+/).filter(isWord).length;
-
 /** A sentence ends at `.`, `!` or `?` before a space or the end, and at a line break: a bullet or a table row is one. */
 const sentenceLengths = (text) =>
   text
     .split(/\r?\n/)
     .flatMap((line) => line.split(/[.!?](?=\s|$)/))
-    .map(wordsOf)
+    .map(words)
     .filter((count) => count > 0);
 
-/**
- * `text` cut at line breaks into pieces `plainProblems` scans (at most `PLAIN_MAX_CHARS`), a longer line cut at the
- * bound. A token cut in two at that bound may go uncounted; it is a count, not a check.
- */
-function chunksOf(text) {
-  const chunks = [];
-  let current = '';
-  for (const line of text.split(/\r?\n/)) {
-    for (let at = 0; at < Math.max(line.length, 1); at += PLAIN_MAX_CHARS) {
-      const piece = line.slice(at, at + PLAIN_MAX_CHARS);
-      if (current !== '' && current.length + 1 + piece.length > PLAIN_MAX_CHARS) {
-        chunks.push(current);
-        current = '';
-      }
-      current = current === '' ? piece : `${current}\n${piece}`;
-    }
-  }
-  if (current !== '') chunks.push(current);
-  return chunks;
-}
-
-const tokensIn = (text, roles) =>
-  chunksOf(text).reduce((sum, chunk) => sum + plainProblems(chunk, roles).filter((problem) => problem.rule === 'plain-token').length, 0);
+const tokensIn = (text, roles) => jargonTokens(text, roles).length;
 
 /** An item's author unset is the pilot, as the deck stamps it; a reply's `from` is a crew kind, else the user's or the deck's. */
 const byPilot = (author) => typeof author === 'string' && author !== '' && author !== 'user' && authorKind(author) !== 'other';
@@ -82,32 +57,40 @@ function median(values) {
 
 /**
  * One row per kind, sorted by kind: `items`, `wordsPerSentence` (the median, one place), `jargonPer100` (two places)
- * over the pilot authors' texts; for gate2, `answerFirst`, the gate2s whose `gate2AnswerGaps(body)` is empty.
- * `roles` are the crew role words, counted as jargon; empty, they are not.
+ * over the pilot authors' texts; for gate2, `answerFirst`, the gate2s whose `gate2AnswerGaps(body)` is empty, and
+ * `answerJargonPer100` (two places) over the plain answers alone (`answerOf`), role names exempt as the deck's check (A7),
+ * null when no gate2 has an answer.
+ * `roles` are the crew role words, counted as jargon elsewhere; empty, they are not.
  */
 export function wordingCounts(items, roles) {
   const byKind = new Map();
+  const per100 = (tokens, count) => (count === 0 ? 0 : round((tokens * 100) / count, 2));
   for (const item of items) {
     if (item === null || typeof item !== 'object') continue;
     const kind = KNOWN_KINDS.has(item.kind) ? item.kind : OTHER_KIND;
-    const row = byKind.get(kind) ?? { kind, items: 0, lengths: [], words: 0, tokens: 0, answerFirst: 0 };
+    const row = byKind.get(kind) ?? { kind, items: 0, lengths: [], words: 0, tokens: 0, answerFirst: 0, answerWords: 0, answerTokens: 0 };
     byKind.set(kind, row);
     row.items += 1;
     for (const text of pilotTexts(item)) {
       for (const length of sentenceLengths(text)) row.lengths.push(length); // no spread: a huge body would overflow the call
-      row.words += wordsOf(text);
+      row.words += words(text);
       row.tokens += tokensIn(text, roles);
     }
-    if (item.kind === KIND_GATE2 && gate2AnswerGaps(item.body ?? '').length === 0) row.answerFirst += 1;
+    if (item.kind !== KIND_GATE2) continue;
+    if (gate2AnswerGaps(item.body ?? '').length === 0) row.answerFirst += 1;
+    const answer = answerOf(item.body ?? '');
+    if (answer === null) continue;
+    row.answerWords += words(answer);
+    row.answerTokens += tokensIn(answer, []);
   }
   return [...byKind.values()]
     .sort((a, b) => (a.kind < b.kind ? -1 : a.kind > b.kind ? 1 : 0))
-    .map(({ kind, items: count, lengths, words, tokens, answerFirst }) => ({
-      kind,
-      items: count,
-      wordsPerSentence: round(median(lengths), 1),
-      jargonPer100: words === 0 ? 0 : round((tokens * 100) / words, 2),
-      ...(kind === KIND_GATE2 ? { answerFirst } : {}),
+    .map((row) => ({
+      kind: row.kind,
+      items: row.items,
+      wordsPerSentence: round(median(row.lengths), 1),
+      jargonPer100: per100(row.tokens, row.words),
+      ...(row.kind === KIND_GATE2 ? { answerFirst: row.answerFirst, answerJargonPer100: row.answerWords === 0 ? null : per100(row.answerTokens, row.answerWords) } : {}),
     }));
 }
 
@@ -125,8 +108,9 @@ function argsOf(argv) {
 }
 
 function table(rows) {
-  const head = ['kind', 'items', 'words/sentence', 'jargon/100 words', 'gate2 answer first'];
-  const lines = rows.map((row) => [row.kind, row.items, row.wordsPerSentence, row.jargonPer100, row.answerFirst === undefined ? '' : `${row.answerFirst} of ${row.items}`]);
+  const head = ['kind', 'items', 'words/sentence', 'jargon/100 words', 'gate2 answer first', 'answer jargon/100 words'];
+  const gate2 = (row, cell) => (row.answerFirst === undefined ? '' : cell);
+  const lines = rows.map((row) => [row.kind, row.items, row.wordsPerSentence, row.jargonPer100, gate2(row, `${row.answerFirst} of ${row.items}`), gate2(row, row.answerJargonPer100 ?? '–')]);
   return [head, head.map(() => '---'), ...lines].map((cells) => `| ${cells.join(' | ')} |`).join('\n');
 }
 

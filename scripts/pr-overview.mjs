@@ -52,7 +52,8 @@ export const PLAIN_MAX_CHARS = 3000;
 /** A quoted token is cut to this many chars. */
 const QUOTE_MAX = 40;
 
-const words = (chunk) => chunk.split(/\s+/).filter((word) => /[\p{L}\p{N}]/u.test(word)).length;
+/** The words in `chunk`: whitespace-split runs holding a letter or a digit. */
+export const words = (chunk) => chunk.split(/\s+/).filter((word) => /[\p{L}\p{N}]/u.test(word)).length;
 
 /** A run of hex that is a sha: 7 to 40 long, with a digit and a letter. */
 const isSha = (run) => run.length >= 7 && run.length <= 40 && /\d/.test(run) && /[a-f]/.test(run);
@@ -86,6 +87,24 @@ const tokenList = (roles) => [
 ];
 
 /**
+ * `{ line, what, token }` for each jargon token in `text`, line by line and with no length bound: every pattern is
+ * linear in its line. `roles` are the crew role words; empty, role names are not tokens.
+ */
+export function jargonTokens(text, roles) {
+  const found = [];
+  const tokens = tokenList(roles);
+  String(text).split(/\r?\n/).forEach((content, at) => {
+    for (const [what, pattern, keep] of tokens) {
+      for (const match of content.matchAll(pattern)) {
+        const token = trimDots(match[0]); // a path's run takes the sentence's full stop; no other token ends in one
+        if (!keep || keep(token)) found.push({ line: at + 1, what, token });
+      }
+    }
+  });
+  return found;
+}
+
+/**
  * `{ line, rule, message }` for each place `text` is not plain: a jargon token (`plain-token`, quoted with backticks
  * stripped, cut to 40 chars) or sentences averaging over 20 words (`plain-sentences`); over `PLAIN_MAX_CHARS`,
  * one `plain-long` problem and nothing else. `roles` are the crew role words; empty, role names are not checked.
@@ -93,17 +112,7 @@ const tokenList = (roles) => [
 export function plainProblems(text, roles) {
   const body = String(text);
   if (body.length > PLAIN_MAX_CHARS) return [{ line: 1, rule: 'plain-long', message: `${body.length} chars, at most ${PLAIN_MAX_CHARS}` }];
-  const problems = [];
-  const tokens = tokenList(roles);
-  body.split(/\r?\n/).forEach((content, at) => {
-    for (const [what, pattern, keep] of tokens) {
-      for (const match of content.matchAll(pattern)) {
-        const token = trimDots(match[0]); // a path's run takes the sentence's full stop; no other token ends in one
-        if (keep && !keep(token)) continue;
-        problems.push({ line: at + 1, rule: 'plain-token', message: `${what}: ${token.replaceAll('`', '').slice(0, QUOTE_MAX)}` });
-      }
-    }
-  });
+  const problems = jargonTokens(body, roles).map(({ line, what, token }) => ({ line, rule: 'plain-token', message: `${what}: ${token.replaceAll('`', '').slice(0, QUOTE_MAX)}` }));
   const total = words(body);
   const sentences = body.split(/[.!?](?=\s|$)/).filter((chunk) => words(chunk) > 0);
   if (sentences.length > 0 && total / sentences.length > MAX_AVERAGE) {

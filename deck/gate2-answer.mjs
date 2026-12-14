@@ -26,25 +26,33 @@ const endsAnswer = (line) => isTableLine(line) || isSecurityLine(line) || line.s
 const quoted = (text) => text.replace(/[<>&"'\u0000-\u001f\u007f]/g, '?');
 
 /**
- * The gaps in a gate2's plain answer: one naming the five labels when a part is missing, out of order, or follows a
- * table or `Security:` line; else one per jargon token in the answer, quoted, or one for an answer over
- * `PLAIN_MAX_CHARS`. Crew role names are not jargon here (A7), and the sentence average is the cold read's, not the deck's.
+ * A gate2's plain answer, from `Straight answer:` to the line that ends it; null when a part is missing, out of
+ * order, or follows a table or `Security:` line.
  */
-export function gate2AnswerGaps(body) {
+export function answerOf(body) {
   const lines = String(body).split(/\r?\n/).map((line) => line.trimStart());
   let from = 0;
   const at = [];
   for (const label of ANSWER_PARTS) {
     const found = lines.findIndex((line, i) => i >= from && line.startsWith(label));
-    if (found === -1) return [SHAPE_GAP];
+    if (found === -1) return null;
     at.push(found);
     from = found + 1;
   }
-  const start = at[0];
   const myRead = at.at(-1);
-  if (lines.slice(0, myRead).some((line) => isTableLine(line) || isSecurityLine(line))) return [SHAPE_GAP];
+  if (lines.slice(0, myRead).some((line) => isTableLine(line) || isSecurityLine(line))) return null;
   const end = lines.findIndex((line, i) => i > myRead && endsAnswer(line));
-  const answer = lines.slice(start, end === -1 ? lines.length : end).join('\n');
+  return lines.slice(at[0], end === -1 ? lines.length : end).join('\n');
+}
+
+/**
+ * The gaps in a gate2's plain answer: one naming the five labels when a part is missing, out of order, or follows a
+ * table or `Security:` line; else one per jargon token in the answer, quoted, or one for an answer over
+ * `PLAIN_MAX_CHARS`. Crew role names are not jargon here (A7), and the sentence average is the cold read's, not the deck's.
+ */
+export function gate2AnswerGaps(body) {
+  const answer = answerOf(body);
+  if (answer === null) return [SHAPE_GAP];
   if (answer.length > PLAIN_MAX_CHARS) return [`a gate2's plain answer is too long: ${answer.length} chars, at most ${PLAIN_MAX_CHARS}`];
   const gaps = plainProblems(answer, [])
     .filter((problem) => problem.rule === 'plain-token')
