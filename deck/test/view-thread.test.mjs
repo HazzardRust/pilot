@@ -327,6 +327,13 @@ test('a report\'s steps reach the window app', () => {
   const sent = threadView(reads, { id: report.id }).walkthrough;
   assert.equal(sent.url, 'http://127.0.0.1:5173/');
   assert.deepEqual(sent.steps, screens);
+  const sentOf = (over) => {
+    const only = anItem({ kind: 'report', title: 'Only', ...over });
+    return 'walkthrough' in threadView(readsOf([only]), { id: only.id });
+  };
+  assert.equal(sentOf({ url: 'http://127.0.0.1:5173/' }), true, 'a url alone is enough');
+  assert.equal(sentOf({ screens: ['Open it → it loads'] }), true, 'screens alone are enough');
+  assert.equal(sentOf({}), false, 'a bare report sends none');
   assert.equal('walkthrough' in threadView(reads, { id: gate2.id }), false, 'a gate2 sends none');
   assert.equal('walkthrough' in threadView(reads, { id: question.id }), false, 'a question sends none');
 });

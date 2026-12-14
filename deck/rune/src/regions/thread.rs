@@ -5,11 +5,11 @@
 
 use crate::theme::type_;
 use rune::tok;
-use rune::{col, el, row, text, Color, Cx, El, Key};
+use rune::{Color, Cx, El, Key, col, el, row, text};
 use serde::Deserialize;
 
 use crate::act::{self, Action};
-use crate::app::{self, go, State};
+use crate::app::{self, State, go};
 use crate::client::Query;
 use crate::regions::queue::since;
 use crate::regions::reply::Echo;

@@ -96,6 +96,19 @@ fn a_command_step_is_drawn_after_the_line_it_runs_in() {
 }
 
 #[test]
+fn no_command_step_draws_no_where_line() {
+    let texts = drawn(Some(serde_json::json!({
+        "where": "PowerShell · D:\\work\\pilot",
+        "steps": ["Open the app → the page shows", "Press Save → it saves"],
+        "commands": [false]
+    })));
+    assert!(
+        !texts.iter().any(|t| t.starts_with("PowerShell")),
+        "no step is marked a command: {texts:?}"
+    );
+}
+
+#[test]
 fn a_thread_with_no_walkthrough_draws_no_step_list() {
     let texts = drawn(None);
     assert!(
