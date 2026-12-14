@@ -30,11 +30,13 @@
     },
     {
       "slice": "S4",
-      "state": "planned: waits on feat/fewest-user-steps landing (not in hazzardrust-pilot at 21:55Z)",
+      "state": "pushed 77da7a0",
       "after": [
         "S2",
         "S3"
-      ]
+      ],
+      "branch": "slice/plain-words-s4",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-plain-words-s4"
     },
     {
       "slice": "S5",
@@ -45,7 +47,7 @@
     },
     {
       "slice": "S6",
-      "state": "pushed 76ce7e8",
+      "state": "integrated",
       "after": [
         "S2"
       ],
@@ -53,8 +55,8 @@
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-plain-words-s6"
     }
   ],
-  "next": "co-pilot: integrate S6 76ce7e8; spec 7 before row owed by QA from a copy of deck.json; S4/S5 wait on feat/fewest-user-steps landing.",
-  "updatedAt": "2026-12-14T22:12:47.103Z",
+  "next": "co-pilot: integrate S4 77da7a0; then S5 from the new tip, full checks, fundamentalist + QA (QA owes S4 B3 live gate2 and spec 7 before row).",
+  "updatedAt": "2026-12-14T23:02:24.918Z",
   "friction": [
     {
       "agent": "pilot-architect",
@@ -130,6 +132,37 @@
       "agent": "pilot-implementer",
       "what": "pilot worktrees remove answers kept dirty on a throwaway red-proof worktree and leaves it, so implementers fall back to git worktree remove --force",
       "evidence": "S2 and S6 red-proof worktrees"
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "co-pilot has no Edit/Write and the hook refuses sed -i, so a seam change it found could not be written into the slice file",
+      "evidence": "S2 seam (28b74686) written by the pilot at 61ee7c3c"
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "pilot ready listed S4 as ready though its slice Waits: line names an unlanded feature",
+      "evidence": "pilot ready printed 'S4 from feat' at 22:35Z; feat/fewest-user-steps not in origin/hazzardrust-pilot"
+    },
+    {
+      "agent": "pilot-lander",
+      "what": "GitHub runs no PR checks while the feature PR conflicts with its base, so a caught-up run-record commit left the landing at checks none",
+      "evidence": "PR #271 mergeable CONFLICTING, checks none at 2b1102d; gate.yml dispatched by hand, run 49407226264"
+    },
+    {
+      "agent": "pilot-lander",
+      "what": "land worktree had no node_modules, so the lander gate's first run ran no tests",
+      "evidence": "lander ran npm ci, then 6561 pass 0 fail in 23.9 min"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "pilot.md pin had 0.25 tokens of headroom, so S4's pointer and gate2 wording had to be paid for by cuts; three measure rounds",
+      "evidence": "S4 report: pilot 7721.5 of 7721.5, pilot-qa 5619.25 of 5620.5",
+      "size": 3
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "pilot worktrees remove keeps a dirty throwaway red-proof worktree with no force flag",
+      "evidence": "S4 red-proof worktree cleaned by hand"
     }
   ],
   "trailers": {
@@ -162,6 +195,17 @@
         "Reviewed-by: pilot:security-reviewer: APPROVE",
         "Evidence: B1 read: skills/plain-words/SKILL.md is 79 lines (wc -l). It holds `## The rule` and `## Gate 2`, naming `Straight answer:`, `Better:`, `Worse or costlier:`, `How sure:`, `My read:` in that order, and one `## Illustration` marked \"Illustration only: never reuse its sentences.\". grep for sacrific|grammatical accuracy|less verbos|be brief|think less|less thinking finds nothing.",
         "Evidence: B2 read: the skill's credit comment and the ADR both name https://github.com/mattpocock/skills, skills/productivity/caveman/SKILL.md at 221ffca96736afefdc08ca7cf0b3965e9ea83f41, with taken and not-taken lists. The diff is 4 files, none from that repo. check-provenance.mjs skills/ prints \"26 vendored file(s) with a header and a ledger row; 70 written here.\"; glossary.mjs check exits 0."
+      ]
+    },
+    "S4": {
+      "at": "77da7a0c",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE",
+        "Reviewed-by: pilot:security-reviewer: APPROVE",
+        "Evidence: B1 test: plain-words-skill.test.mjs, skill § Gate 2 labels deepEqual ANSWER_PARTS; red with Better:/How sure: swapped in a throwaway worktree (0 pass / 1 fail), green 1 pass",
+        "Evidence: B2 test: crew-voice.test.mjs red before the agent edits (3 pass / 1 fail, pilot.md points at no plain-words skill), green after (4 verification files 19 pass / 0 fail)",
+        "Evidence: B3 run: partial, gate2AnswerGaps on a short-path body (answer, Verdict:, Gate:, Security:, table) returned [] and the shape gap with parts out of order; live gate2 under claude --plugin-dir owed by QA",
+        "Evidence: gate: pilot test --scope slice 1039 pass / 0 fail; pins pilot 7721.5/7721.5, pilot-qa 5619.25/5620.5, none raised"
       ]
     },
     "S6": {
@@ -199,6 +243,12 @@
       "slice": "S6",
       "start": "2026-12-14T21:56:00.000Z",
       "end": "2026-12-14T22:20:00.000Z"
+    },
+    {
+      "agent": "pilot-implementer",
+      "slice": "S4",
+      "start": "2026-12-14T22:55:30.000Z",
+      "end": "2026-12-14T23:01:30.000Z"
     }
   ],
   "tests": [
@@ -300,6 +350,15 @@
       "exit": 0,
       "minutes": 1.73,
       "at": "2026-12-14T22:12:13.054Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/plain-words-s4",
+      "sha": "c47850d7352ed1285c233c600357c16f6f8b7896",
+      "scope": "selected 104 of 828 test files since c47850d",
+      "exit": 0,
+      "minutes": 1.68,
+      "at": "2026-12-14T23:00:38.319Z"
     }
   ]
 }
