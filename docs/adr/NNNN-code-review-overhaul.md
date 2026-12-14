@@ -64,6 +64,8 @@ The user asked how Anthropic reviews code, from primary sources, and how pilot d
 
 ## Consequences
 
+The Opus bug finder was first built per slice (S4); the user's pivot (ticket thread, 2026-12-13) moved it to one sweep per feature at step 7, beside the principles review, with its validators on its CRITICAL and HIGH rows (S15). Its `Review:` rows ride QA's feature-review commit (A10), and the validators on a slice reviewer's rows stay per slice (A9).
+
 A reviewer spawn costs the contract's tokens on top of its checklist (measured per slice with
 `node scripts/measure-prompt.mjs`). The before table on a frozen diff is in
 `docs/design/code-review-overhaul/evidence/before.md`, so the after-run can be judged against it.

@@ -32,7 +32,7 @@ review should then be overhauled on what the comparison shows, and signed at Gat
 | 9 | A finding must pass the high-signal rule, and the six false-positive kinds are never reported. | Read: the contract's `## What to flag` and `## What not to flag`; the after table has 0 rows of an excluded kind. |
 | 10 | A rules finding quotes the rule it breaks, from a `CLAUDE.md` on the changed file's path or the root `REVIEW.md`. | Read: the contract's `## Rules to check`; every rules row in the after table (all of them, 0 exceptions) quotes a file and line. |
 | 11 | Each CRITICAL or HIGH finding is confirmed by a fresh validator before anyone fixes it, and a refuted finding is dropped and counted (user, A1). | The slice report carries `Refuted: <n>`; at most 3 validators per slice. |
-| 12 | A diff-only Opus bug finder reviews every slice beside its language reviewer (user, A2). | S4: the after-run has 1 `Reviewed-by: pilot:bug-finder` row; `measure-prompt` gives its prompt tokens; the token delta is stated. |
+| 12 | *reworded by the user's pivot (ticket thread, 2026-12-13; replaces A2)*: a diff-only Opus bug finder reviews the whole feature once, beside the principles review, each CRITICAL or HIGH row it raises checked by a validator. | S15: `review-step.test.mjs` pins that no slice spawns it and step 7 does; S16: the after-run on a whole-feature diff has 1 `pilot:bug-finder` row; `measure-prompt` gives its prompt tokens; the token delta per feature is stated. |
 | 13 | The security reviewer drops the vulnerability classes Anthropic's security review excludes. | Read: the 17 exclusions and 12 precedents are in `skills/security-precedents`; the security reviewer preloads them. |
 | 14 | practitioner: Anthropic's review team. Each adopted change states its token delta per slice, measured where it can be. | Each of the 5 slices S1–S5 has 1 evidence row: `node scripts/measure-prompt.mjs` before and after, as prompt tokens per spawn. |
 | 15 | *user, added*: "automatic logging in place so we can quantitatively analyse whether this was a good decision". Every review finding is recorded per row (reviewer, severity, confirmed/refuted/unverified, fixed/argued) with no manual step, and one command prints per-reviewer counts and tokens across runs, joined to the calls log, before against after the bug finder. | After S7's real review, `pilot review-stats` prints at least 1 row each for the language reviewer, the bug finder and a validator (or says 0 validators ran); runs before the bug finder show their verdicts and tokens, or a line saying their rows were not recorded. |
@@ -126,6 +126,7 @@ type with the contract's `## Verify` brief.
   Verdict: stands — the user's own answer on itm_094137763351
 - **A2** *decided by the user* (`itm_c51215c3829b`, "Add Opus bug-finder per slice"; supersedes `itm_bb49b7c6d003`). `pilot:bug-finder` reviews every slice, and `orchestration.md` reads "one language reviewer plus one bug finder per slice". Trades away: about +150–300k Opus tokens per slice. Rejected: keeping one reviewer, which only filters and likely fails L6.
   Verdict: stands — the user's own answer on itm_c51215c3829b
+  Overturned by the user's pivot (ticket thread on itm_2093ddeeebe3, 2026-12-13, typed, not a default): one bug finder sweep per feature at step 7, with its validators; built as S15.
 - **A3** The 12-smell baseline is deleted from the contract. Default: delete it, because Anthropic excludes general code quality and the fundamentalist owns principles. Trades away: smell findings on each slice. Rejected: keeping it. Not a fork: posted, then withdrawn under "forks" (`itm_ece5dd89480e`).
   Verdict: stands — the user's bar is real defects, not smells, and the fundamentalist still reviews principles on the whole feature; no queued ticket depends on the smell baseline
 - **A4** The security exclusions ship as their own preloaded skill, `skills/security-precedents`. Its upstream is MIT, so it gets a header of its own. Trades away: one more skill file. Rejected: folding them into the contract, which would need a mixed header.
@@ -138,6 +139,8 @@ type with the contract's `## Verify` brief.
 - **A7** *assumed* (`itm_234ea3c15a23`, closed on the deck timer default "Keep as built", not a press). S6 departs from A5 on the dropped-row count: blocking `Review:` rows are kept in git, and the count of rows dropped past the trailer cap is in the slice report only, not one trailer row. Trades away: the past-cap count is not in git. Gate 2 lists it.
   Fallen away: A5's overturn (itm_f424f19bcf43) writes one row per spawn, so no slice reaches the trailer cap and there is no dropped-row count.
 - **A8** *assumed* (`main`, 2026-12-13, build-now rule; QA-4). The first frozen diff holds no real defect (QA: 0 real before, 0 after; false positives 3 to 2), so spec 4 gains a second before/after pair on a past slice diff with a known defect, built as added slice S11 under the rails in `slices/S11.md`. The first result stands as recorded. Moves neither L6 nor the bar. Trades away: about 0.5M subscription tokens and one slice.
+- **A9** *assumed* (co-pilot, 2026-12-14). "Its validators" in the pivot are the bug finder's: validators on a slice reviewer's CRITICAL and HIGH rows stay per slice, so spec 11 and A1 hold unchanged. Trades away: per-slice validator tokens stay (~225k Sonnet per blocking row, at most 3). Gate 2 lists it.
+- **A10** *assumed* (co-pilot, 2026-12-14). The sweep has no slice commit, so its `Review:` rows ride QA's `fix(<slug>): feature review` commit on `feat/<slug>`, empty when nothing is kept; `pilot review-stats` reads it unchanged (it skips only run-record and base-merge commits). Trades away: those rows are written by QA from the pilot's message, not passed through `trailerRefusal` by `pilot integrate`; the after era starts at the feature's end, not its first slice; the sweep's validators are `pilot:bug-finder` children, so Opus, not Sonnet. Gate 2 lists it.
 
 ## 7. Out of scope
 
@@ -168,6 +171,8 @@ Width 2; longest stem 6
 | S11 | *added*: a second frozen diff that holds a known defect | 4 | `docs/design/code-review-overhaul/evidence/{second-diff,before-2,after-2}.md` (new) | S7 | typescript | [S11](slices/S11.md) |
 | S12 | *added*: reviewers preload the plugin's review contract (`pilot:code-review`), not Claude Code's built-in `code-review` skill; F11; both after-runs re-run | 4, 7, 12, 14 | `agents/*-reviewer.md`, `agents/bug-finder.md`, `agents/silent-failure-hunter.md`, `skills/code-review`, `scripts/test/review-contract.test.mjs`, `evidence/after-l9.md`, `evidence/after-2-l9.md` | S11 | typescript, security | [S12](slices/S12.md) |
 | S13 | *added*: one review row per reviewer spawn | 15 | `agents/pilot-implementer.md`, `scripts/review-stats.mjs`, `scripts/test/review-stats.test.mjs`, `scripts/test/review-step.test.mjs`, `docs/design/code-review-overhaul/slices/S6.md` | S6 | typescript, security | [S13](slices/S13.md) |
+| S15 | *added*: the bug finder sweeps the whole feature once (the user's pivot) | 11, 12, 15 | (this file's list) | S14 | typescript, security | [S15](slices/S15.md) |
+| S16 | *added*: spec 4 re-measured on a whole-feature diff with known defects | 4, 12 | `docs/design/code-review-overhaul/evidence/{feature-diff,before-3,after-3}.md` (new) | S15 | typescript | [S16](slices/S16.md) |
 
 S1 is the walking skeleton. Its implementer runs the before review first, then the contract reaches one real reviewer
 and is vendored end to end. S4's after-run needs the whole review, so it follows S3 and S5. S7 is the first slice
@@ -211,6 +216,9 @@ lines plus about 200 lines of verbatim Apache-2.0 text; the licence text does no
 | S9 | integrated (added) | `slice/code-review-overhaul-s9` | – | – | S2 | 9 |
 | S10 | integrated (added) | `slice/code-review-overhaul-s10` | – | – | S5 | – |
 | S11 | integrated (added) | `slice/code-review-overhaul-s11` | – | – | S7 | 4 |
-| S12 | implementing (added) | `slice/code-review-overhaul-s12` | – | – | S11 | 4, 7, 12, 14 |
-| S13 | implementing (added) | `slice/code-review-overhaul-s13` | – | – | S6 | 15 |
-| feature | QA | `feat/code-review-overhaul` | #261 | – | S1–S12 | 1–16 |
+| S12 | integrated (added) | `slice/code-review-overhaul-s12` | – | – | S11 | 4, 7, 12, 14 |
+| S13 | integrated (added) | `slice/code-review-overhaul-s13` | – | – | S6 | 15 |
+| S14 | integrated (added) | `slice/code-review-overhaul-s14` | – | – | S13 | – |
+| S15 | planned (added) | `slice/code-review-overhaul-s15` | – | – | S14 | 11, 12, 15 |
+| S16 | planned (added) | `slice/code-review-overhaul-s16` | – | – | S15 | 4, 12 |
+| feature | rework (pivot) | `feat/code-review-overhaul` | #261 | – | S1–S16 | 1–16 |

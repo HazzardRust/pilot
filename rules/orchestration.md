@@ -28,9 +28,9 @@ pushed, and nothing lands on its own say-so.
   the ceiling, not the target: count before you spawn.
 - **Parallel across workstreams, not over one diff.** Disjoint slices, one slice's
   review beside the next one's build, read-only research fanned out: welcome. One
-  language reviewer plus one bug finder per slice, with a second reviewer only
-  when the slice touches auth, user input or SQL, plus one validator per blocking
-  finding.
+  language reviewer per slice, with a second reviewer only when the slice touches
+  auth, user input or SQL, plus one validator per blocking finding; one bug finder
+  per feature, once its last slice is integrated.
 - **Per-agent child budgets.** Up to: an architect six researchers, an
   implementer five, QA three, each analyst three explorers, a fundamentalist one
   (its evidence runner), an explorer none. A co-pilot holds its crew within the
