@@ -1034,7 +1034,7 @@ test('the README never tells a friend to run the install again after an update',
   assert.doesNotMatch(README(), /run it again/i);
 });
 
-// lint: the README's agents row names no stub, and the shipped agent count stays 27 (26 + the bug finder, code-review-overhaul S4)
+// lint: the README's agents row names no stub, and the shipped agent count stays 29 (26 + the bug finder, code-review-overhaul S4, + the security sweeper and its reviewer, cloudflare-security-audit S3)
 test('the README describes the crew that is here now, not the one that was', () => {
   // It said "in this slice, one stub pilot" five slices after the stub was replaced.
   // A layout table is read by exactly the person who has not looked in the directory.
@@ -1042,7 +1042,7 @@ test('the README describes the crew that is here now, not the one that was', () 
   const shipped = fs.readdirSync(path.join(ROOT, 'agents')).filter((name) => name.endsWith('.md'));
 
   assert.doesNotMatch(row, /stub|in this slice/i, 'the stub pilot is long gone');
-  assert.equal(shipped.length, 27, 'twenty-seven agents: change the README row with this number');
+  assert.equal(shipped.length, 29, 'twenty-nine agents: change the README row with this number');
 });
 
 // lint: every script the instructions name exists in this package

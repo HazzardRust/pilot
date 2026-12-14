@@ -242,8 +242,8 @@ Write it to the path in the brief, inside that worktree. It opens with `## Overv
 8. **Slices**: a table, one row per slice — title, spec lines delivered,
    files owned, the slices it comes after, its reviewers, and a link to its slice file
    — walking skeleton first, so that every spec line is delivered by some slice
-   and no slice delivers none. Reviewers put `pilot:security-reviewer` on any
-   slice that hits the security trigger (`vertical-slicing`). Slices on side-by-side lanes own disjoint files.
+   and no slice delivers none. Security is reviewed once per feature, never on a
+   slice's Reviewers. Slices on side-by-side lanes own disjoint files.
    Cut for width: slices that share no owned file and no seam get no `after`
    between them, and a stem is as long as its shared files make it. Write each blocker as `S<n> (<shared file or seam>)`, in the after
    column and the slice file's header, and put `Width <n>; longest stem <m>`

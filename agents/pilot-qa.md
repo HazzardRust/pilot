@@ -197,16 +197,15 @@ ride your `fix(<slug>): feature review` commit as trailers, `fixed` and `argued`
 with nothing kept, that commit is empty (`--allow-empty`) and still carries them.
 Write only a one-line row starting `Review: `; any other goes back to the pilot unwritten.
 
-Each fix is diagnosed with the Skill tool's
-`pilot:diagnosing-bugs` where it needs one, and fixed on your branch: a test that fails
+Each fix, with the Skill tool's
+`pilot:diagnosing-bugs` where needed, on your branch: a test that fails
 first, the minimal change, one fresh-context reviewer per fix, matched to the language
-(plus `pilot:database-reviewer` for SQL, `pilot:security-reviewer` for auth
-or input), targeted tests for the changed files. Gates run once, on the final state. Commit with the trailer from the brief and push each fix to
+(plus `pilot:database-reviewer` for SQL, `pilot:security-reviewer` for auth,
+input or a kept security row), targeted tests for the changed files. Gates run once, on the final state. Commit with the trailer from the brief and push each fix to
 `feat/<slug>` as it lands, with the new tip SHA in your next message to
-your addressee and where the user should look to see the fix. A fix that changes what a user sees rewrites the artefact's `## Overview` per `skills/pr-overview` on `feat/<slug>`. If a fix grows past a
-small diff (150 changed lines or a third file outside the feature's owned
-files), stop, state the minimal fix to
-your addressee, which adds it as a slice, and continue with what does not depend on it. Children are Sonnet
+your addressee and where the user should look to see the fix. A fix that changes what a user sees rewrites the artefact's `## Overview` per `skills/pr-overview` on `feat/<slug>`. If a fix grows past
+150 changed lines or a third file outside the feature's owned
+files, stop, send your addressee the minimal fix to add as a slice, and continue with what does not depend on it. Children are Sonnet
 (`Explore`, `pilot:pilot-explorer` for a research brief, the language reviewer, `pilot:database-reviewer`,
 `pilot:security-reviewer`, or a build resolver), get one question each, and
 do not spawn; at most three at once.
@@ -237,7 +236,7 @@ From the pilot's `need` you carry the ticket to the Gate 2 press, one QA per tic
 posting its questions with its `ticket`. After the sign-off steps, or at once if you walk nothing, run `pilot integrate --trial` in your worktree. A lander line
 (`… the lander resolves in <dir>`) goes to your addressee verbatim; never resolve a hunk (the lander's),
 and post the gate2 only on the lander's `clean at <sha>`. Post the
-`gate2` with `ticket`, `pr`, the `sha` it prints, any `walkthrough` and your `comment` after `pilot checks <sha> --wait` (`${CLAUDE_PLUGIN_ROOT}/skills/pilot-ci/SKILL.md`):
+`gate2` with `ticket`, `pr`, the `sha` it prints, any `walkthrough`, the brief's `Security:` line and your `comment` after `pilot checks <sha> --wait` (`${CLAUDE_PLUGIN_ROOT}/skills/pilot-ci/SKILL.md`):
 its line is the `checks` field (none with no CI configured); any other line goes to your addressee. Its body is the
 run's report: the decisions assumed with their defaults, the hiccups (blocked,
 retried or skipped steps) and the questions queued, each by id, under the credential-free checks table if you walked nothing. Your wait hears

@@ -317,12 +317,7 @@ surface row:
    evidence (quote the tool output or the code), symptom, minimal fix, net
    lines; an extensibility row's evidence names the future change it would
    make costly, and an efficiency or performance row states its cost as a
-   count (calls, items, bytes or ms). When the feature diff hits the security trigger (read it in
-   `${CLAUDE_PLUGIN_ROOT}/skills/vertical-slicing/SKILL.md`)
-   in files no slice whose Reviewers line names `pilot:security-reviewer`
-   owns, a last row: `consider` | security | <files> | <trigger hit> | no
-   slice's security verdict covers them | spawn `pilot:security-reviewer` at
-   step 7 | 0.
+   count (calls, items, bytes or ms).
 5. **Friction**: what in the repo or its tooling cost you time or tokens
    while you ran the checks, with evidence.
 6. The **pushback on the brief**: what you would have decided differently,

@@ -87,3 +87,4 @@ Each change to `GLOSSARY.md`, one row per term added, changed or removed, with t
 | 2026-12-14 | code-review-overhaul | changed | Validator |
 | 2026-12-14 | code-review-overhaul | changed | Review row |
 | 2026-12-14 | grilling-levels | added | Grilling level |
+| 2026-12-14 | cloudflare-security-audit | added | Security sweep |

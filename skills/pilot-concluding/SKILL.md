@@ -26,16 +26,27 @@ names `validator` as its reviewer so its checked row counts once) for QA's
 `fix(<slug>): feature review` commit, in the row grammar of
 `agents/pilot-implementer.md`'s report.
 
+When the feature diff hits the security trigger (the list in
+`skills/vertical-slicing/SKILL.md`, read on `git diff <base>...feat/<slug>`), in
+the same message spawn one `pilot:security-reviewer` on that diff, briefed as a
+slice reviewer is: the diff, the worktree, the artefact's spec. It is the
+ticket's one security review; no slice spawns it. Each row it marks blocking
+(its approval criteria) is kept by rule, never weighed away: a `findings` row with `source`
+`security` and `decision: kept`, sent to QA with the rest; the fix of such a row
+gets one `pilot:security-reviewer` on the fix's diff besides its language reviewer. Its other rows are
+weighed as any other. Its verdict rides in the gate2 as one line,
+`Security: <its Verdict, lower case>`: `approve`, `warn` or `block, <n> kept`
+(the deck's grammar); a diff that hits no trigger spawns none, and the gate2 says
+`Security: not triggered`. This is the one statement of both rules; other files point here.
+
 On the report, `deck_status` sends `principles` `{ran: true, at: <sha
 reviewed>, report}` verbatim, or `{ran: false, why}`. Check each
-finding against the diff, drop what does not hold with the reason, weigh the
-rest. Each drop or simplify row is one `findings`
+finding against the diff, drop what does not hold with the reason (never a
+security row kept by rule), weigh the rest. Each drop or simplify row is one `findings`
 `{source, decision: kept|dropped, what: '<id> <verdict> — <what|reason>'}`,
 `source` fundamentalist|qa|security|reviewer|user; a needed row gets none.
 After the fixes a kept one gains `fixed: <sha>` or `notFixed: <why>`.
-A `consider` row is not
-triaged away: spawn `pilot:security-reviewer` on its files and weigh its
-findings with the rest — a finding is worth
+A finding is worth
 fixing when its stated consequence (change amplification, cognitive load,
 unknown unknowns, or an assertion the tests are missing) outweighs the diff
 it costs, and a removal at equal consequence beats an addition. A finding
@@ -83,6 +94,7 @@ only writer for the fixes they turn up. From `need` it carries concluding to the
 as a thread of kind `gate2` with `ticket`, `pr`, `sha` and `walkthrough`
 (the signed one's id, if any), posted by QA once the procedure is clean or on its evidence if it posted none. You post one only if QA posts no gate2: the short path, or a hand-back naming no gate2, walkthrough or question,
 running `pilot integrate --trial` in the feat worktree, its `sha` the one it prints;
+every gate2 carries step 7's `Security:` line, and the deck refuses one without it;
 a short-path one has a `Verdict:` line per slice, a `Gate:` line, and on `surface: true` the walkthrough you post
 from the implementer's live check.
 Sign off on its walkthrough is not the feature's Gate 2; QA closes that thread and

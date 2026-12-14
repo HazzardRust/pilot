@@ -55,7 +55,8 @@ Read steps 4 to 8: 4 and 5 in `${CLAUDE_PLUGIN_ROOT}/skills/pilot-slices/SKILL.m
   `pilot checks <tip> --wait 45` on the feat tip with `run_in_background`; it blocks nothing either, and a
   `red` line is `failed gate: <its line>` and an added `Fixes:` slice as above.
 - On the last `integrated … at <sha7>`, spawn `pilot-fundamentalist`, `pilot:bug-finder` and `pilot-qa` in one message,
-  waiting on nothing before them. The validators on the sweep's blocking rows,
+  waiting on nothing before them, and in it, when `git diff <base>...feat/<slug>` hits the security trigger, the
+  ticket's one `pilot:security-reviewer` on that diff (step 7), whose blocking rows you keep by rule. The validators on the sweep's blocking rows,
   each a `pilot:bug-finder` child briefed with the contract's Verify section, are your spawns too, inside your `yellow` budget.
 - Each spawn sends a `deck_status` `agents` row `{agent, slice?, start}`, `start` the ISO time of the
   spawn, and `{agent, slice?, end}` with `end` the time of its report or return.
@@ -75,7 +76,7 @@ Read steps 4 to 8: 4 and 5 in `${CLAUDE_PLUGIN_ROOT}/skills/pilot-slices/SKILL.m
 - The verdicts of step 7 are yours: judge each finding before QA sees it. Send
   QA the kept rows with `SendMessage`, `findings: <kept rows>` (`findings: none`
   when none is kept), a defect, not a tidy, marked `pilot:diagnosing-bugs` so QA
-  need not re-derive the call; spawn no implementer for them. QA answers
+  need not re-derive the call, and step 7's `Security:` line for its gate2; spawn no implementer for them. QA answers
   `fixed <sha7>`; a fix it stops on past 150 changed lines or a third file is an added slice,
   integrated only after that answer, then its tip sent to QA, so one writer moves the branch at a time.
 - On the fundamentalist's report, one `deck_status` sends `principles`
@@ -145,6 +146,8 @@ posted, or everything left stands on an open blocking question, or the work
 is finished with nothing to walk (the plan's `surface: false`). Then send `main` one table and stop:
 
 | ticket | outcome: walkthrough, blocked, nothing to walk or paused | questions, by id | assumed, with defaults | blocked steps: command, why |
+
+Under it, the gate2's `Security:` line as step 7 states it.
 
 When `main` sends you the pause, start nothing, wait on every live child and
 integrate each slice it finishes through its gate and review, bring its rows

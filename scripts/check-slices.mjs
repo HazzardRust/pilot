@@ -10,8 +10,8 @@
  * `after:` field names what it shares, `S<n> (<file or seam>)` (design-docs-only L8).
  * The header, above the first `## ` section, states the implementer's model and why:
  * `Model: sonnet — <reason>` or `Model: opus — <reason>` (cheaper-crew L2). The model is left
- * to the slice's precision: the security trigger adds `pilot:security-reviewer`, not opus
- * (leaner-runs spec 7, ADR 0281).
+ * to the slice's precision (leaner-runs spec 7, ADR 0281); no rule reads the Reviewers line, and
+ * security is reviewed once per feature (cloudflare-security-audit spec 8).
  *
  * Usage: node scripts/check-slices.mjs <path>...
  *   A directory means its *.md files; a SKILL.md means its ````markdown worked example(s).
