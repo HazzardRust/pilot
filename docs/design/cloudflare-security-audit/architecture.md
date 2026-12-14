@@ -93,7 +93,7 @@ re-read it at the cut (red team).
 | Shell rules | `:26-29` | – | keep |
 | Role line | `:31-33` | instructions.md rules | delete, upstream's |
 | Core Responsibilities | `:35-42` | "What counts" | delete, upstream's |
-| `npm audit` on a manifest change | `:44-50` | dependency check (network) | keep, upstream's not taken; assumed: delete npm audit, itm_e2580f313675 timer default |
+| `npm audit` on a manifest change | `:44-50` | dependency check (network) | delete (signed keep; assumed: delete npm audit, itm_e2580f313675 timer default) |
 | Initial scan | `:54-56` | "Method" | delete, upstream's |
 | OWASP Top 10 list | `:58-68` | attack-class reviewer section | delete, upstream's |
 | Code pattern table | `:70-83` | attack-class reviewer section | delete, upstream's |
