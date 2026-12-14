@@ -6,6 +6,7 @@
 
 import { execFileSync } from 'node:child_process';
 
+import { gate2AnswerGaps } from './gate2-answer.mjs';
 import { KIND_QUESTION, KIND_WALKTHROUGH, isShortPath, sameRepo } from './items.mjs';
 
 /** Lines of `body` that start with `label`, leading space aside. */
@@ -121,13 +122,13 @@ export function featureChangedNames(repo, base, sha) {
 }
 
 /**
- * The gaps in a gate2 on `ticket`: a short path's evidence lines, or a full run's checks table on a plan that names
- * `surface`, then on either path its `Security:` line, read against `changedNames`; `[]` for a plan signed before
- * `surface` existed, or no plan.
+ * The gaps in a gate2 on `ticket`: its plain answer first (plain-words L2), then a short path's evidence lines, or a
+ * full run's checks table on a plan that names `surface`, then on either path its `Security:` line, read against
+ * `changedNames`; `[]` for a plan signed before `surface` existed, or no plan.
  */
 export function gate2EvidenceGaps(ticket, { body, walkthrough }, changedNames) {
-  if (!isShortPath(ticket)) return typeof ticket?.plan?.surface === 'boolean' ? [...fullRunGaps(ticket.plan.surface, body, walkthrough), ...securityGaps(body, changedNames)] : [];
-  return [...shortPathGaps(ticket.plan, body, walkthrough), ...securityGaps(body, changedNames)];
+  if (!isShortPath(ticket)) return typeof ticket?.plan?.surface === 'boolean' ? [...gate2AnswerGaps(body), ...fullRunGaps(ticket.plan.surface, body, walkthrough), ...securityGaps(body, changedNames)] : [];
+  return [...gate2AnswerGaps(body), ...shortPathGaps(ticket.plan, body, walkthrough), ...securityGaps(body, changedNames)];
 }
 
 /** A short path's evidence lines: one `Verdict:` per slice, a `Gate:` line, a walkthrough on a surface. */

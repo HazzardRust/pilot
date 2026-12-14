@@ -12,10 +12,12 @@ import path from 'node:path';
 
 import { KIND_GATE1, KIND_GATE2, KIND_TICKET, KIND_WALKTHROUGH, SIGN_OFF } from '../items.mjs';
 import { DeckRefusal, addReply, beginLanding, coPilotFor, listItems, postItem, resolveItem, setCoPilot } from '../store.mjs';
+import { ANSWER_PARTS } from '../gate2-answer.mjs';
 import { renderThreadPage } from '../ui/render.mjs';
 import { shapedTicketBody, takeLive, tempDeck } from '../testUtils.mjs';
 
 const REPO = path.resolve('D:/work/short');
+const ANSWER = ANSWER_PARTS.map((part) => `${part} plain.`).join('\n');
 const reread = (id) => listItems().find((item) => item.id === id);
 const refused = (message) => (error) => error instanceof DeckRefusal && error.message === message;
 
@@ -36,8 +38,9 @@ function signedPlan(sliceCount, surface) {
   return reread(ticket.id);
 }
 
-const gate2 = (ticket, body, extra = {}) =>
-  postItem({ kind: KIND_GATE2, title: 'Gate 2', body, repo: REPO, pr: '#250', sha: '0305827', ticket: ticket.id, ...extra });
+/** A gate2 whose `checks` follow its plain answer (plain-words S2). */
+const gate2 = (ticket, checks, extra = {}) =>
+  postItem({ kind: KIND_GATE2, title: 'Gate 2', body: `${ANSWER}\n\n## Checks\n${checks}`, repo: REPO, pr: '#250', sha: '0305827', ticket: ticket.id, ...extra });
 
 const gate2s = () => listItems().filter((item) => item.kind === KIND_GATE2);
 
