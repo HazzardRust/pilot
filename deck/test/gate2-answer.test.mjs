@@ -80,6 +80,18 @@ test('a jargon token in the answer is refused, quoting it; the same in the check
   assert.deepEqual(gate2AnswerGaps(`Seen at itm_0a1b2c3d4e5f.\n${answer()}`), [], 'text before Straight answer: is not the answer');
 });
 
+test("a short path's Verdict: and Gate: lines end the answer, with no heading between", () => {
+  assert.deepEqual(gate2AnswerGaps(`${answer()}\nVerdict: S1 clean\nGate: 6511 pass, 0 fail\nSecurity: approve`), []);
+  assert.deepEqual(gate2AnswerGaps(`${answer()}\nGate: 6511 pass at 0305827\nVerdict: S1 clean`), []);
+});
+
+test('many jargon tokens name the first five and count the rest', () => {
+  const gaps = gate2AnswerGaps(answer(Array.from({ length: 8 }, (_, i) => `x/f${i}.mjs`).join(' ')));
+  assert.equal(gaps.length, 6);
+  assert.equal(gaps[0], "a gate2's plain answer holds a path: x/f0.mjs; say it in plain words");
+  assert.equal(gaps[5], 'and 3 more jargon tokens in the plain answer');
+});
+
 test('a long answer is one refusal, never scanned, answered fast', () => {
   const long = answer(`${'a/'.repeat(50_000)}${'0123456789abcdef'.repeat(6_250)}`);
   const started = performance.now();

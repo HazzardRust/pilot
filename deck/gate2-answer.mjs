@@ -1,7 +1,7 @@
 /**
  * A gate2 opens with its plain answer (plain-words spec 1, 2; L2-L4, A7): five labelled parts at line start, in order,
  * with no table line and no `Security:` line before `My read:`, and no jargon token from `Straight answer:` to the
- * first table, `Security:` or `## ` line. Text before `Straight answer:` is allowed (L4). Pure: a body in, the gaps out.
+ * first table, `Security:`, `## `, `Verdict:` or `Gate:` line after `My read:`. Text before `Straight answer:` is allowed (L4). Pure: a body in, the gaps out.
  */
 
 import { PLAIN_MAX_CHARS, plainProblems } from '../scripts/pr-overview.mjs';
@@ -11,10 +11,16 @@ export const ANSWER_PARTS = Object.freeze(['Straight answer:', 'Better:', 'Worse
 
 const SHAPE_GAP = `a gate2 opens with its plain answer: ${ANSWER_PARTS.join(', ')}`;
 
+/** At most this many token gaps are named; the rest are counted, so a hostile answer cannot swell the refusal. */
+const MAX_TOKEN_GAPS = 5;
+
 const isTableLine = (line) => line.startsWith('|');
 const isSecurityLine = (line) => line.startsWith('Security:');
-/** A line that ends the answer: a table, the `Security:` line, or a `## ` heading. */
-const endsAnswer = (line) => isTableLine(line) || isSecurityLine(line) || line.startsWith('## ');
+/**
+ * A line that ends the answer: a table, the `Security:` line, a `## ` heading, or a short path's `Verdict:` or `Gate:`
+ * evidence line, which names its slices and so is checks, not answer.
+ */
+const endsAnswer = (line) => isTableLine(line) || isSecurityLine(line) || line.startsWith('## ') || line.startsWith('Verdict:') || line.startsWith('Gate:');
 
 /** A quoted token never carries markup or control characters to a page or a terminal that shows the refusal. */
 const quoted = (text) => text.replace(/[<>&"'\u0000-\u001f\u007f]/g, '?');
@@ -40,7 +46,8 @@ export function gate2AnswerGaps(body) {
   const end = lines.findIndex((line, i) => i > myRead && endsAnswer(line));
   const answer = lines.slice(start, end === -1 ? lines.length : end).join('\n');
   if (answer.length > PLAIN_MAX_CHARS) return [`a gate2's plain answer is too long: ${answer.length} chars, at most ${PLAIN_MAX_CHARS}`];
-  return plainProblems(answer, [])
+  const gaps = plainProblems(answer, [])
     .filter((problem) => problem.rule === 'plain-token')
     .map((problem) => `a gate2's plain answer holds ${quoted(problem.message)}; say it in plain words`);
+  return gaps.length > MAX_TOKEN_GAPS ? [...gaps.slice(0, MAX_TOKEN_GAPS), `and ${gaps.length - MAX_TOKEN_GAPS} more jargon tokens in the plain answer`] : gaps;
 }
