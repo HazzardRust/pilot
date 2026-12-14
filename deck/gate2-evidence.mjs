@@ -68,7 +68,8 @@ export function pathTriggerHits(names) {
   return names.filter((name) => {
     const path = String(name).replace(/\\/g, '/');
     const base = path.split('/').at(-1);
-    return /(?:^|\/)(?:agents|skills)\//.test(path) || /^(?:(?:.*\/)?\.claude\/)?hooks\//.test(path) || /^settings.*\.json$/.test(base) || base === '.mcp.json' || base === 'CLAUDE.md';
+    // Case-blind: on Windows and macOS `Agents/` and `claude.md` are the same files to the tool.
+    return /(?:^|\/)(?:agents|skills)\//i.test(path) || /^(?:(?:.*\/)?\.claude\/)?hooks\//i.test(path) || /^(?:settings.*\.json|\.mcp\.json|claude\.md)$/i.test(base);
   });
 }
 
@@ -96,7 +97,7 @@ function securityGaps(body, changedNames) {
     return [`a gate2 says \`Security: not triggered\` and the feature diff could not be read (${err.message}): run the security review or post again`];
   }
   if (hits.length === 0) return [];
-  const named = hits.slice(0, 3).join(', ') + (hits.length > 3 ? ` and ${hits.length - 3} more` : '');
+  const named = hits.slice(0, 3).map((path) => path.replace(/[\u0000-\u001f\u007f]/g, '?').slice(0, 200)).join(', ') + (hits.length > 3 ? ` and ${hits.length - 3} more` : '');
   return [`a gate2 says \`Security: not triggered\` while the feature diff changes ${named}: run the security review`];
 }
 
@@ -112,7 +113,7 @@ export function featureChangedNames(repo, base, sha) {
   if (typeof base !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9._/-]*$/.test(base) || base.includes('..')) throw new Error('its run record names no base');
   if (typeof repo !== 'string' || repo === '') throw new Error('the gate2 names no repository');
   try {
-    const out = execFileSync('git', ['diff', '--name-only', '-z', `${base}...${sha}`, '--'], { cwd: repo, encoding: 'utf8', shell: false, timeout: DIFF_MS, stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, GIT_TERMINAL_PROMPT: '0' }, windowsHide: true });
+    const out = execFileSync('git', ['diff', '--name-only', '--no-renames', '-z', `${base}...${sha}`, '--'], { cwd: repo, encoding: 'utf8', shell: false, timeout: DIFF_MS, maxBuffer: 64 * 1024 * 1024, stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, GIT_TERMINAL_PROMPT: '0' }, windowsHide: true });
     return out.split('\0').filter(Boolean);
   } catch {
     throw new Error(`git diff ${base}...${sha.slice(0, 7)} failed`);

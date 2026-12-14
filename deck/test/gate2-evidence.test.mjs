@@ -56,7 +56,7 @@ test('a gate2 saying not triggered on a diff changing agents/ is refused naming 
 });
 
 test('the path trigger reads agent configuration, and not an app hook or a file named agents', () => {
-  const hits = ['hooks/a.mjs', '.claude/hooks/h.mjs', 'skills/s/SKILL.md', '.claude/agents/r.md', 'plugins/p/agents/a.md', 'x/.claude/settings.local.json', 'settings.json', '.mcp.json', 'sub/CLAUDE.md'];
+  const hits = ['hooks/a.mjs', '.claude/hooks/h.mjs', 'skills/s/SKILL.md', '.claude/agents/r.md', 'plugins/p/agents/a.md', 'x/.claude/settings.local.json', 'settings.json', '.mcp.json', 'sub/CLAUDE.md', 'Agents/x.md', 'claude.md'];
   const misses = ['src/hooks/useX.ts', 'deck/agents.mjs', 'README.md'];
   assert.deepEqual(pathTriggerHits([...misses, ...hits]), hits);
 });
