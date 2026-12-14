@@ -39,7 +39,7 @@
     },
     {
       "slice": "S3",
-      "state": "pushed 5f70c1f",
+      "state": "integrated c085893",
       "after": [
         "S2",
         "S4"
@@ -48,21 +48,122 @@
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-cloudflare-security-audit-s3"
     },
     {
-      "slice": "feature",
-      "state": "implementing: S4, S1, S5, S2 integrated; S3 pushed 105322d0, rebasing onto a0e4dcbe; PR #266",
+      "slice": "Feature",
+      "state": "in QA: fixes at 82954dc0 (pin trim, FUND-F1 assumed delete)",
       "after": [
         "S1",
         "S2",
         "S3",
         "S4",
-        "S5"
+        "S5",
+        "S6"
       ],
       "branch": "feat/cloudflare-security-audit",
       "pr": 266
+    },
+    {
+      "slice": "S6",
+      "state": "pushed dc0ea8e; integrating on d7be6345",
+      "after": [
+        "S4",
+        "S5"
+      ],
+      "branch": "feat/cloudflare-security-audit-s6",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-cloudflare-security-audit-s6"
     }
   ],
-  "next": "re-integrate S3 (5f70c1f1); full checks wait; fundamentalist + security reviewer + QA",
-  "updatedAt": "2026-12-14T08:15:16.817Z",
+  "findings": [
+    {
+      "source": "security",
+      "decision": "dropped",
+      "what": "SEC-1 MEDIUM integrate.mjs:461 — kept security rows can reach gate2 unfixed: dropped, notFixed is allowed by design so a deck check would test bookkeeping only, and reading run-record findings in gate2-evidence couples two modules; the Security: line and the user at Gate 2 carry it"
+    },
+    {
+      "source": "security",
+      "decision": "kept",
+      "what": "SEC-2 MEDIUM gate2-evidence.mjs:65 — the co-pilot alone decides `not triggered`: kept as added slice S6 (deck refuses `not triggered` when the feature diff changes a path trigger)"
+    },
+    {
+      "source": "security",
+      "decision": "kept",
+      "what": "SEC-3 MEDIUM pilot-slices/SKILL.md:44 — a fix of a kept security row gets no security look: kept, one sentence naming pilot:security-reviewer on the fix diff (QA fix round)",
+      "fixed": "75478754"
+    },
+    {
+      "source": "security",
+      "decision": "kept",
+      "what": "SEC-4 LOW gate2-evidence.mjs:65 — any Security: value passes: kept, folded into S6 with FUND-F3"
+    },
+    {
+      "source": "qa",
+      "decision": "kept",
+      "what": "QA-F2 security-sweeper.md:76-78 — step 4 names merge-units with --packets; it means cross-unit.cjs: kept, prose fix (QA)",
+      "fixed": "f82a9df5"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "FUND-F1 simplify — security-reviewer npm audit contradicts the method's no-network rule: kept; assumed: delete npm audit, itm_e2580f313675 timer default (QA fix round; Gate 2 lists it as a change to a signed keep row)",
+      "fixed": "82954dc0"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "FUND-F2 simplify — keep-by-rule set and Security: words disagree across 4 files: kept, the line is `Security: <the reviewer's Verdict>` or `not triggered`, rows the reviewer marks blocking kept by rule, stated once in pilot-concluding (QA)",
+      "fixed": "75478754"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "FUND-F3 simplify — presence-only Security: regex: kept, folded into S6"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "FUND-F4 — fixture README leaks the planted defect: kept, move its fixture section into PLANTED.md (QA)",
+      "fixed": "404e2122"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "FUND-F5 — pilot-qa.md never names the Security: line: kept, one clause at :240 within its pin (QA)",
+      "fixed": "2a03dbeb"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "FUND-N1 simplify — sweeper child prompt restates reviewer rules: kept, prompt carries packet path, LINE and REPO only (QA)",
+      "fixed": "404e2122"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "FUND-N2 simplify — duplicate scan-deps assertion: kept, delete security-sweep.test.mjs:39-40 (QA)",
+      "fixed": "c2d5514f"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "FUND-N3 simplify — test pins a removed word: kept, delete security-trigger.test.mjs:33-38 (QA)",
+      "fixed": "c2d5514f"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "FUND-N4 — L11 size ~370KB is 678KB shipped: kept, correct L11 and the ledger (QA)",
+      "fixed": "44de28fe"
+    }
+  ],
+  "humanSteps": [
+    {
+      "text": "After the plugin is reinstalled with this feature: run a real /pilot:security-sweep on fixtures/security-sweep (QA could only hand-drive it on 0.9.19)."
+    },
+    {
+      "text": "electrical-sales repo: reset its `trial` branch — QA's note on PR #181 says it holds a copy of live data."
+    }
+  ],
+  "next": "integrating S6 (dc0ea8e) on d7be6345; then checks ubuntu leg + full checks wait on the tip, send QA the tip",
+  "updatedAt": "2026-12-14T09:22:42.517Z",
   "friction": [
     {
       "agent": "pilot-architect",
@@ -210,6 +311,79 @@
       "agent": "pilot-implementer",
       "what": "pilot test writes nothing until it ends, so a wait-for on its output times out on an empty file",
       "evidence": "gate.txt 0 bytes at 2 min; S3 fix gate finished after the second wait"
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "A Bash brace group holding two heredocs failed to parse at its end but had already run the heredocs, leaving a half-done edit to finish by hand",
+      "evidence": "eval: syntax error near unexpected token `}`; S6.md and architecture.md written, commit not made"
+    },
+    {
+      "kind": "drain",
+      "what": "about 90 two-minute wait-for ticks on integrate runs (~25 min each, full suite node + rust) re-sent the co-pilot's context each tick",
+      "size": 90
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "a self-pause handed off with the fundamentalist and QA spawned but no principles report or qa refs in the record, so the successor re-runs both after the added slice",
+      "evidence": "run.json at 08:38: agents rows without end, no principles, no qa field",
+      "size": 2
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "an added slice row in state `added (not started)` reads as not planned, so pilot ready printed none until the row was set to planned",
+      "evidence": "pilot ready --slots 7: none; after state planned: S6 from feat",
+      "size": 1
+    },
+    {
+      "agent": "pilot-fundamentalist",
+      "what": "pilot evidence instruments every changed line, most in the pinned tree no test covers, so the run took ~16 min",
+      "evidence": "diff coverage 53 of 4711 changed lines; vocabulary.mjs:41 already exempts skills/security-sweep/method/",
+      "size": 16
+    },
+    {
+      "agent": "pilot-fundamentalist",
+      "what": "glossary-diff prints 137.9KB of avoid candidates, nearly all prose in VENDOR.md and THIRD-PARTY-NOTICES.md, 0 kept",
+      "evidence": "glossary-diff output 137.9KB"
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "A gate with scripts/select-tests.mjs changed runs the full suite (no ci proof), 20.83 min",
+      "evidence": "pilot test --as qa: 6507 pass 0 fail, no ci proof: scripts/select-tests.mjs changed",
+      "size": 21
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "The full checks wait over every leg went red on macOS/Windows jobs cancelled by the co-pilot's own push of an added slice file",
+      "evidence": "checks red at c085893: gate (macos-latest), gate (windows-latest); check-runs: both cancelled, ubuntu success"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "a deck refusal on a field every gate2 fixture omits breaks fixtures outside the slice's Files owned, costing a question",
+      "evidence": "S6 B4: 5 deck/test files, 9 lines `Security: not triggered` -> `approve`"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "a background task move mid-wait left the gate run's output in a 0-byte log, so the gate was rerun",
+      "evidence": "S6 implementer's first gate run",
+      "size": 1
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "QA's fix round ran only targeted tests, so a token pin on its own prompt went red only at the next integrate's full suite",
+      "evidence": "qa-preview.test.mjs:52 pilot-qa 5763 > 5750.25 at 404e2122",
+      "size": 1
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "the slice-scope gate missed a repo-wide test that scans deck/ for store file names, caught only at integrate's full suite (~17 min)",
+      "evidence": "archive-coverage.test.mjs:120: .mcp.json, settings*.json; slice gate 729 pass 0 fail",
+      "size": 17
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "a QA push crossed the co-pilot's hold, so an integrate already running on the old tip was stopped and restarted (its orphaned test run killed by PID, its staged merge reset as integrate's own stop does)",
+      "evidence": "feat 82954dc0 -> d7be6345 during integrate of S6",
+      "size": 2
     }
   ],
   "trailers": {
@@ -274,7 +448,25 @@
         "Evidence: B3 read: the grep prints 1 line, skills/pilot-slices/SKILL.md:44, which is S4's per-ticket review kept by the brief; no per-slice spawn is left",
         "Evidence: rebased onto 8b19b8a4, slice gate 875 pass 0 fail"
       ]
+    },
+    "S6": {
+      "at": "dc0ea8ed086f243fa9eda8dffedad1e291071485",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: warn",
+        "Reviewed-by: pilot:security-reviewer: warn",
+        "Evidence: B1 test: `a gate2 saying not triggered on a diff changing agents/ is refused naming the path`: red against a stub returning [], then green. It also covers a `NOT Triggered` spelling.",
+        "Evidence: B2 test: `a gate2 with Security: not triggered on docs only passes`: `pathTriggerHits(['docs/x.md'])` gives [] and there is no gap. Not red first, since the stub already returned [].",
+        "Evidence: B3 test: `a malformed Security value is refused with the grammar`: red, then green. `TODO` and `approve, kept` give the grammar; `warn`, `APPROVE`, `block, 2 kept` and `not triggered` give null.",
+        "Evidence: B4 test: `an unreadable feature diff is a gap, never a pass`: red, then green, for a reader that throws and for no reader.",
+        "Evidence: run: `featureChangedNames` on this worktree against origin/hazzardrust-pilot gave one gap naming agents/pilot-architect.md and 2 more, \"and 46 more\". Base `nosuchbranch` gave the unreadable gap. Base `--output=x` was refused before git ran. In a scratch repo, `git mv agents/x.md docs.md`: plain `git diff --name-only` lists only docs.md, and the reader names agents/x.md.",
+        "Evidence: gate: pilot test --scope slice 729 pass 0 fail (61 of 820 files); after rebase onto 404e2122, archive-coverage + gate2-evidence 15 pass 0 fail",
+        "Fixes: every store file is viewed or never shown: deck/test/archive-coverage.test.mjs"
+      ]
     }
+  },
+  "principles": {
+    "ran": true,
+    "at": "c0858938d8586a54ce75d53e79ea08b779318708"
   },
   "gate1At": "2026-12-14T00:11:39.412Z",
   "agents": [
@@ -313,6 +505,37 @@
       "slice": "S3",
       "start": "2026-12-14T08:10:00.000Z",
       "end": "2026-12-14T08:15:00.000Z"
+    },
+    {
+      "agent": "pilot-fundamentalist",
+      "start": "2026-12-14T08:32:30.000Z",
+      "end": "2026-12-14T09:05:00.000Z"
+    },
+    {
+      "agent": "security-reviewer",
+      "start": "2026-12-14T08:32:30.000Z",
+      "end": "2026-12-14T08:37:00.000Z"
+    },
+    {
+      "agent": "pilot-qa",
+      "start": "2026-12-14T08:32:30.000Z",
+      "end": "2026-12-14T08:55:00.000Z"
+    },
+    {
+      "agent": "pilot-implementer",
+      "slice": "S6",
+      "start": "2026-12-14T08:56:20.000Z",
+      "end": "2026-12-14T09:03:50.000Z"
+    },
+    {
+      "agent": "pilot-qa",
+      "start": "2026-12-14T09:00:40.000Z"
+    },
+    {
+      "agent": "pilot-implementer",
+      "slice": "S6",
+      "start": "2026-12-14T08:56:20.000Z",
+      "end": "2026-12-14T09:20:00.000Z"
     }
   ],
   "tests": [
@@ -378,6 +601,33 @@
       "exit": 0,
       "minutes": 3.7,
       "at": "2026-12-14T08:14:43.908Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/cloudflare-security-audit",
+      "sha": "a0e4dcbedf5e8b48727fc9844dde46e00a16049c",
+      "scope": "full suite: fixtures/security-sweep/src/routes/avatars.js reaches no test",
+      "exit": 0,
+      "minutes": 16.53,
+      "at": "2026-12-14T08:31:57.425Z"
+    },
+    {
+      "where": "qa",
+      "branch": "qa/cloudflare-security-audit",
+      "sha": "c0858938d8586a54ce75d53e79ea08b779318708",
+      "scope": "full suite: scripts/select-tests.mjs changed",
+      "exit": 0,
+      "minutes": 20.83,
+      "at": "2026-12-14T08:54:43.895Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/cloudflare-security-audit",
+      "sha": "404e21227666b2fa75768b5018a9a4b14ddc5c39",
+      "scope": "full suite: selection is 50167 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 14.24,
+      "at": "2026-12-14T09:19:05.905Z"
     }
   ]
 }
