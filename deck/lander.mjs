@@ -140,7 +140,7 @@ const settlesAfter = (items, repo, record, after) => (Array.isArray(items) ? ite
  */
 const newsSince = (items, due, repo, since) => items.some((item) => item?.kind === KIND_GATE2 && sameRepo(item.repo, repo)
   && (String(item.landing?.at ?? '') > since || (due.includes(item.id) && messagesOf(item)
-    .some((message) => String(message?.repliedAt) > since && (message?.from === 'user' || authorKind(message?.author) === 'pilot')))));
+    .some((message) => String(message?.repliedAt ?? '') > since && (message?.from === 'user' || authorKind(message?.author) === 'pilot')))));
 
 /**
  * Start `repo`'s lander when a signed gate2 is due there and none is live (spec 1, 8): one spawn through
@@ -155,7 +155,8 @@ export function ensureLander(repo, deps = {}) {
     if (due.length === 0) return { started: false, why: 'no signed gate2 is due' };
     const record = readLander(repo);
     // A recorded pid another process now holds is no lander; one the table cannot place is taken for live, never doubled.
-    if (record && landerOwner(record, { alive, table, now: now().getTime() }) !== 'gone') return { started: false, why: `lander ${record.pid} is live` };
+    // An idle-ended record's lander is gone by design, so its pid is never asked about.
+    if (record && record.idleAt === undefined && landerOwner(record, { alive, table, now: now().getTime() }) !== 'gone') return { started: false, why: `lander ${record.pid} is live` };
     const capped = record !== null && record.moveless >= CRASH_CAP;
     if (capped && !pressedSince(items, due, record.startedAt)) return { started: false, why: `the lander exited ${CRASH_CAP} times with no move` };
     if (record?.idleAt !== undefined && !newsSince(items, due, repo, record.idleAt)) return { started: false, why: 'the lander ended idle and nothing is new' };
@@ -195,7 +196,8 @@ export function ensureLander(repo, deps = {}) {
 
 /**
  * Its exit (L7, A9): a move resets the count and the record goes; a moveless exit counts, and the third says so once.
- * An exit at its idle clock is no crash and restarts nothing: the record keeps `idleAt` until something is new (QA-F2).
+ * An exit at its idle clock is no crash: the record keeps `idleAt`, its idle end, and the next starts only on news since
+ * then (QA-F2). The backstop's kill lands past the idle end, so it takes this branch too (L12).
  */
 function landerExited(repo, pid, deps) {
   try {
@@ -204,18 +206,20 @@ function landerExited(repo, pid, deps) {
     const items = listItems();
     const moved = record.lastMoveAt > record.startedAt || movedSince(items, repo, record.startedAt);
     const now = (deps.now ?? (() => new Date()))().getTime();
-    if (landerWaitEnd(withLandingMoves(record, items, repo), now) === 0) {
-      const idleAt = new Date(now).toISOString();
+    const folded = withLandingMoves(record, items, repo);
+    if (landerWaitEnd(folded, now) === 0) {
+      // Stamped at the idle end its wait reported, not the exit, so a press or reply between the two is news.
+      const idleAt = new Date(Date.parse(folded.lastMoveAt) + landerIdleMs()).toISOString();
       writeLander(repo, landerDue(items, repo).length === 0 ? null : { ...record, moveless: moved ? 0 : record.moveless, idleAt });
-      return;
-    }
-    const moveless = moved ? 0 : record.moveless + 1;
-    if (moveless === 0) writeLander(repo, null);
-    else writeLander(repo, { ...record, moveless });
-    const [head] = landerDue(items, repo);
-    if (moveless >= CRASH_CAP) {
-      if (head !== undefined) noteDeck(head, `Needs attention: the lander in ${repo} exited ${CRASH_CAP} times with no move; none restarts until the next Sign off`);
-      return;
+    } else {
+      const moveless = moved ? 0 : record.moveless + 1;
+      if (moveless === 0) writeLander(repo, null);
+      else writeLander(repo, { ...record, moveless });
+      const [head] = landerDue(items, repo);
+      if (moveless >= CRASH_CAP) {
+        if (head !== undefined) noteDeck(head, `Needs attention: the lander in ${repo} exited ${CRASH_CAP} times with no move; none restarts until the next Sign off`);
+        return;
+      }
     }
   } catch (err) {
     // No restart on an unrecorded exit: with no count stored, a restart here could loop unbounded.
@@ -264,6 +268,10 @@ export function noteLanderMove(repo, at) {
   writeLander(repo, { ...record, lastMoveAt: new Date(at).toISOString() });
 }
 
+/** `ensureLander`'s own seams out of a caller's deps, so a store seam of the same name never reaches the lander. */
+const landerSeams = ({ now, alive, table, env, claude, spawn, home } = {}) =>
+  Object.fromEntries(Object.entries({ now, alive, table, env, claude, spawn, home }).filter(([, value]) => value !== undefined));
+
 /**
  * A lander write the store took that changes a landing (A2) restarts its idle clock: `Resolving`, `Land again` or
  * `Needs attention:` on a gate2, and the closing report's post. Reads and waits never do. The pilot's reply on a gate2
@@ -273,7 +281,7 @@ export function noteLanderWrite(name, args, deps = {}) {
   const kind = authorKind(args?.author);
   if (name === 'deck_reply' && kind === 'pilot') {
     const gate = listItems().find((item) => item.id === args?.id && item.kind === KIND_GATE2);
-    if (gate) ensureLander(gate.repo, deps);
+    if (gate) ensureLander(gate.repo, landerSeams(deps));
     return;
   }
   if (kind !== 'lander') return;

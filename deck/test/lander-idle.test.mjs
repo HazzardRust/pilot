@@ -222,6 +222,49 @@ test('QA-F2: an idle end restarts nothing until a press, a settle or a reply; it
   assert.equal(readLander(repo).idleAt, undefined, 'the fresh record is live, not idle');
 });
 
+test('a reply between the idle end and the exit is news: the exit starts the next lander', (t) => {
+  tempDeck(t);
+  const repo = aRepo(t);
+  const gate = aSigned(repo);
+  const { calls, deps } = aSpawn(t);
+  // Started so its idle end fell 20 ms ago; the user answers now, and the lander exits a minute later.
+  let clock = Date.now() - 55 * MIN - 20;
+  const at = { ...deps, now: () => new Date(clock), alive: () => false, table: () => [] };
+  assert.equal(ensureLander(repo, at).started, true);
+  addReply(gate.id, 'Keep timeout 30.');
+  clock = Date.now() + MIN;
+  calls[0].emit('exit');
+  assert.equal(calls.length, 2, 'the reply after the idle end, before the exit, started the next lander');
+  assert.equal(readLander(repo).idleAt, undefined, 'its record is live');
+});
+
+test('an idle-ended record whose pid another process holds blocks no start, even on a table that cannot be read', (t) => {
+  tempDeck(t);
+  const repo = aRepo(t);
+  const gate = aSigned(repo);
+  const { calls, deps } = aSpawn(t);
+  const idleAt = iso(Date.now() - 1000);
+  writeLander(repo, { pid: 4100, startedAt: iso(Date.now() - 60 * MIN), lastMoveAt: iso(Date.now() - 56 * MIN), moveless: 0, idleAt });
+  addReply(gate.id, 'Keep timeout 30.');
+  const at = { ...deps, alive: () => true, table: () => { throw new Error('no table'); } };
+  assert.equal(ensureLander(repo, at).started, true, 'the reused pid is no lander: an idle end left none');
+  assert.equal(calls.length, 1);
+});
+
+test('a message with no stamp is no news to an idle-ended lander', (t) => {
+  tempDeck(t);
+  const repo = aRepo(t);
+  const gate = aSigned(repo);
+  const { calls, deps } = aSpawn(t);
+  writeLander(repo, { pid: 4100, startedAt: iso(Date.now() - 60 * MIN), lastMoveAt: iso(Date.now() - 56 * MIN), moveless: 0, idleAt: iso(Date.now() + MIN) });
+  const doc = JSON.parse(fs.readFileSync(path.join(process.env.PILOT_DECK_DIR, 'deck.json'), 'utf8'));
+  const item = doc.items.find((one) => one.id === gate.id);
+  item.replies.push({ from: 'user', text: 'unstamped' });
+  fs.writeFileSync(path.join(process.env.PILOT_DECK_DIR, 'deck.json'), JSON.stringify(doc));
+  assert.equal(ensureLander(repo, { ...deps, alive: () => false, table: () => [] }).started, false, '"undefined" sorts after every stamp, but is none');
+  assert.equal(calls.length, 0);
+});
+
 test("QA-F2: the pilot's answer under the lander's `Needs attention:` wakes an idle-ended lander", (t) => {
   tempDeck(t);
   const repo = aRepo(t);
