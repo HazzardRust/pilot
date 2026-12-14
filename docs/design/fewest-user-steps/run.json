@@ -27,7 +27,7 @@
     },
     {
       "slice": "S4",
-      "state": "pushed 09e637f",
+      "state": "integrated",
       "after": [
         "S3"
       ],
@@ -56,12 +56,13 @@
     },
     {
       "slice": "S8",
-      "state": "planned",
+      "state": "implementing",
       "after": [
         "S3",
         "S4",
         "S5"
-      ]
+      ],
+      "branch": "slice/fewest-user-steps-s8"
     },
     {
       "slice": "S9",
@@ -86,8 +87,8 @@
       "pr": 271
     }
   ],
-  "next": "Integrating S4 09e637f; then S2 0125470, S9 9a78611, S6 9f99697 in turn; then pilot ready for S7, S8.",
-  "updatedAt": "2026-12-14T12:10:47.006Z",
+  "next": "Integrating S6 9f99697; then S2 0125470, S9 9a78611; S8 implementing from feat b1e8717.",
+  "updatedAt": "2026-12-14T12:15:41.040Z",
   "friction": [
     {
       "agent": "pilot-architect",
@@ -241,6 +242,11 @@
       "agent": "pilot-implementer",
       "what": "chrome --headless --screenshot never exits on a deck page (live connection), so a CDP script was written",
       "evidence": "S2 report"
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "pilot ready printed none while blockers were pushed but unintegrated (S7 after S2, S8 after S4), so no pipelined start happened; S8 started only once S4 was integrated",
+      "evidence": "pilot ready --slots 6/7: none, with S2 pushed 0125470 and S4 pushed 09e637f; after S4 integrated: S8 from feat"
     }
   ],
   "trailers": {
@@ -309,7 +315,7 @@
         "Reviewed-by: pilot:security-reviewer: approve",
         "Evidence: B1 test: red before, with the skill moved aside (\"agents/pilot-qa.md does not name skills/pilot-walkthrough/SKILL.md\"); green after; the pin checks that neither poster restates the step form, `no command, script or env line`, `GUI first` or `never its value`",
         "Evidence: B2 test: red before (ENOENT on skills/pilot-walkthrough/SKILL.md), green after; four headings plus `checks table`, `exact command`, `GET`, `what it is`, `slice`",
-        "Evidence: B3 read (swapped from run: the scratch-run report only exists when QA runs at the feature's QA step): the skill says \"Run the exact command you name … then GET the `url` … Quote that command and the HTTP status in your report. No step asks the user to start, build, install or open anything.\" QA has to show the run itself."
+        "Evidence: B3 run: not run here (the scratch-run report exists only at the feature's QA step; QA owes it); read instead: the skill says \"Run the exact command you name … then GET the `url` … Quote that command and the HTTP status in your report. No step asks the user to start, build, install or open anything.\""
       ]
     },
     "S9": {
@@ -397,6 +403,11 @@
       "slice": "S9",
       "start": "2026-12-14T12:00:30.000Z",
       "end": "2026-12-14T12:08:00.000Z"
+    },
+    {
+      "agent": "pilot-implementer",
+      "slice": "S8",
+      "start": "2026-12-14T12:35:00.000Z"
     }
   ],
   "tests": [
@@ -543,6 +554,15 @@
       "exit": 0,
       "minutes": 24.17,
       "at": "2026-12-14T12:08:33.400Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/fewest-user-steps",
+      "sha": "04dbe49ad866bbe6cb7ae5a272839c42ffe7fee9",
+      "scope": "selected 139 of 820 test files since 04dbe49",
+      "exit": 0,
+      "minutes": 5.12,
+      "at": "2026-12-14T12:14:35.709Z"
     }
   ]
 }
