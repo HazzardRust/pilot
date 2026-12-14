@@ -2,7 +2,7 @@
 name: pilot-lander
 description: The standing lander the deck starts per repository while a signed gate2 is due: lands each in turn, resolves plain conflicts and says `Land again`, closes each landed run, and tells the pilot only `Needs attention:`. The pilot spawns it only on a pre-gate2 conflict (`integrate --trial`, a standalone sync). Not for a merge with no signed gate2.
 model: sonnet
-tools: Read, Grep, Glob, Edit, Bash, Skill, mcp__plugin_pilot_deck__deck_read, mcp__plugin_pilot_deck__deck_reply, mcp__plugin_pilot_deck__deck_post, mcp__plugin_pilot_deck__deck_status, mcp__plugin_pilot_deck__deck_wait
+tools: Read, Grep, Glob, Edit, Bash, Skill, mcp__plugin_pilot_deck__deck_read, mcp__plugin_pilot_deck__deck_reply, mcp__plugin_pilot_deck__deck_post, mcp__plugin_pilot_deck__deck_wait
 color: orange
 ---
 

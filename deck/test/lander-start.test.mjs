@@ -108,7 +108,7 @@ test('the argv is spec 8 and L9 word for word, the settings deny what L9 denies'
     '--tools', 'Read,Grep,Glob,Edit,Bash,Skill',
     '--allowedTools',
     'mcp__plugin_pilot_deck__deck_read', 'mcp__plugin_pilot_deck__deck_reply', 'mcp__plugin_pilot_deck__deck_post',
-    'mcp__plugin_pilot_deck__deck_status', 'mcp__plugin_pilot_deck__deck_wait',
+    'mcp__plugin_pilot_deck__deck_wait',
     'Bash(pilot landing *)', 'Bash(pilot checks *)', 'Bash(pilot lander *)',
     'Edit(//c/work/app-land-*/**)', 'Skill',
     '--permission-mode', 'dontAsk',
@@ -125,6 +125,12 @@ test('the argv is spec 8 and L9 word for word, the settings deny what L9 denies'
   assert.ok(landerArgs('/srv/app', home).includes('Edit(//srv/app-land-*/**)'), 'a POSIX checkout');
   assert.notEqual(landerArgs('/srv/other', home)[5], landerArgs('/srv/app', home)[5], 'one settings file per repository');
   assert.throws(() => landerArgs('/srv/a*b', home), /Edit rule/, 'a glob in the path never widens the rule');
+});
+
+test('the lander cannot write a run record', (t) => {
+  const args = landerArgs('C:\\work\\app', aHome(t));
+  const allowed = args.slice(args.indexOf('--allowedTools') + 1, args.indexOf('--permission-mode'));
+  assert.ok(!allowed.includes('mcp__plugin_pilot_deck__deck_status'), 'deck_status is not allowed (A12)');
 });
 
 test('a second press starts none while the lander lives; its exit starts the next with both ids in press order', (t) => {
