@@ -117,7 +117,7 @@ export function landerBrief(items, repo, kept = keptOfDue(Array.isArray(items) ?
 }
 
 /** A lander deck write that changes a landing (A2): its `Resolving`, `Land again` or `Needs attention:` on a gate2. */
-const LANDER_MOVE =/^(Resolving|Land again|Needs attention:)/;
+const LANDER_MOVE = /^(Resolving|Land again|Needs attention:)/;
 
 /** A move by the lander in the repository since `since` (A2); its report stamps `lastMoveAt` (`noteLanderMove`). */
 const movedSince = (items, repo, since) => items.some((item) => item?.kind === KIND_GATE2 && sameRepo(item.repo, repo)
@@ -240,7 +240,7 @@ function landerExited(repo, pid, deps) {
 const heard = new Set();
 
 /** The idle clock (L3, A2): 55 min after the last move. */
-const LANDER_IDLE_MS =55 * 60_000;
+const LANDER_IDLE_MS = 55 * 60_000;
 /** The backstop past the idle end: a lander still live then is hung, and its recorded pid is killed. */
 const BACKSTOP_MS = 5 * 60_000;
 
