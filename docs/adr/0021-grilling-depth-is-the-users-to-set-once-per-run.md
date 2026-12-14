@@ -1,9 +1,9 @@
 ---
-status: accepted
+status: superseded
 date: 2026-09-19
 tags: [workflow]
 supersedes: []
-superseded_by: []
+superseded_by: [0287]
 paths: []
 ---
 # Grilling depth is the user's to set, once per run

@@ -1,0 +1,178 @@
+{
+  "slug": "grilling-levels",
+  "feature": "Grilling levels",
+  "ticket": "itm_e8fb1619cb1a",
+  "branch": "feat/grilling-levels",
+  "base": "hazzardrust-pilot",
+  "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-grilling-levels",
+  "artefact": "docs/design/grilling-levels/architecture.md",
+  "slices": [
+    {
+      "slice": "S1 The depth question offers Functionality and Technical + functionality",
+      "state": "integrated 84be21a",
+      "branch": "slice/grilling-levels-s1",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-grilling-levels-s1"
+    },
+    {
+      "slice": "S2 The architect posts only higher-level stashes at Functionality",
+      "state": "integrated 40ba683",
+      "branch": "slice/grilling-levels-s2",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-grilling-levels-s2"
+    },
+    {
+      "slice": "feature",
+      "state": "gate2 itm_9e3c9fcfb881 posted at fe2173b, PR #265; full suite runs at the landing",
+      "branch": "feat/grilling-levels",
+      "pr": 265
+    }
+  ],
+  "findings": [
+    {
+      "source": "reviewer",
+      "decision": "dropped",
+      "what": "S1-TS-M1 — lint allows any one sentence naming the old levels: pinning the compat sentence's words would be a phrase pin (ADR 0180); B2's read covers it"
+    },
+    {
+      "source": "reviewer",
+      "decision": "dropped",
+      "what": "S1-TS-L1, L2 — one-sentence limit and README edge coverage: structural lints, reviewer called them acceptable"
+    },
+    {
+      "source": "security",
+      "decision": "dropped",
+      "what": "S1-SEC-L1 — secrets/input validation could be tagged low-level at Functionality: SKILL.md:165 still probes security on every run and every assumed A<n> is listed in the gate1 body"
+    },
+    {
+      "source": "security",
+      "decision": "kept",
+      "what": "S2-SEC-M1 defect — the architect tagged levels without spec 3's rule, so a trust-boundary decision could go unposted",
+      "fixed": "708038df"
+    },
+    {
+      "source": "security",
+      "decision": "dropped",
+      "what": "S2-SEC-L2 — a destructive choice inside one module could still be tagged technical: the pilot's verdict pass and the gate1 listing back it up; adding `irreversible` needs the 60-token cap raised; listed at Gate 2"
+    },
+    {
+      "source": "reviewer",
+      "decision": "dropped",
+      "what": "S2-TS-L1 — pin number written twice in assert and message: neighbouring tests do the same"
+    }
+  ],
+  "next": "Gate2 itm_9e3c9fcfb881 (fe2173bc, PR #265) awaits the user's press; on press spawn pilot-lander with the gate2 id, then Findings: on its report. Pilot branch moved to 5e19b944 after the gate2: if the press is refused or lands short, git merge it into feat/grilling-levels and re-trial. Yellow: itm_8f357ba59816, co-pilot live (cloudflare-security-audit, feat dc5f5f06, PR #266).",
+  "updatedAt": "2026-12-14T05:46:59.046Z",
+  "friction": [
+    {
+      "agent": "pilot-architect",
+      "what": "a lint for the old depth names hits noise: forks and every are common words",
+      "evidence": "repo grep: 312 hits in 205 files, most in docs/design"
+    },
+    {
+      "agent": "pilot-architect",
+      "what": "architect prompt pin sits at headroom 0, so any architect-prompt change costs a pin raise",
+      "evidence": "own-share pin 11174.5; S2 raises it up to 60 tokens"
+    },
+    {
+      "agent": "pilot-architect",
+      "what": "python write() on Windows wrote CRLF into the artefact; git warns on every commit",
+      "evidence": "design/grilling-levels commits"
+    },
+    {
+      "kind": "drain",
+      "what": "pilot read leaner-runs' record, PR and branch itself before sending an explorer (4 tool calls)",
+      "size": 4
+    },
+    {
+      "agent": "pilot-architect",
+      "what": "a fresh design worktree has no node_modules, so the gate needed npm ci first",
+      "evidence": "design/grilling-levels gate run"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "a prose-anchored test outside S1's Files owned and the architecture's Findings cost one gate cycle",
+      "evidence": "glossary-prose.test.mjs:46 regex `(?= At the \\*every\\* depth)`; fixed in 8a03e981",
+      "size": 1
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "pilot test prints nothing until exit, so a red needed a second full gate run after the fix",
+      "evidence": "s1-gate.log, s1-gate2.log one summary line each",
+      "size": 1
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "the architect does not preload skills/pilot-planning, so spec 3's rule had to be restated inside S2's 60-token cap (58.75 used)",
+      "evidence": "pilot-architect.md frontmatter `skills: [vertical-slicing, codebase-design]`",
+      "size": 1
+    },
+    {
+      "kind": "drain",
+      "what": "pilot resolved a GLOSSARY-LOG.md append conflict by hand twice in one session (every landing appends at the same spot)",
+      "size": 1
+    }
+  ],
+  "trailers": {
+    "S1": {
+      "at": "8a03e9811381aa521d17f4b85dc641adb0ab5878",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: approve",
+        "Reviewed-by: pilot:security-reviewer: approve",
+        "Evidence: B1 test: `no shipped text offers forks or every as a depth` red on the base listing 5 sentences naming *every*/*forks*; green after, pilot-agents.test.mjs 83/83; only the compatibility sentence still names them",
+        "Evidence: B2 read: step 1 offers Functionality with its higher-level list; the level rule ends \"one you are unsure of is asked as higher-level\"; the user-terms clause reads \"each option says what they would see, feel or do differently, not the implementation word\"",
+        "Evidence: B3 read: \"At Technical + functionality Gate 1 is a walk before the gate1\"; at Functionality only A<n> tagged Level: functionality are posted, each Level: technical one stands assumed, listed in the gate1 body",
+        "Evidence: B4 run: npm run adr-index rewrote the index (277 ADRs), row 0021 superseded; glossary.mjs match grilling level printed its entry; vocabulary.mjs check exit 0; glossary.mjs check GLOSSARY.md exit 0",
+        "Evidence: gate: slice-scope tests 990 pass, 0 fail at 8a03e98 (run 1 red on glossary-prose.test.mjs:46, fixed in 8a03e981)"
+      ]
+    },
+    "S2": {
+      "at": "708038df6ad95b94d476741ae786443f0950f5d3",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE",
+        "Reviewed-by: pilot:security-reviewer: APPROVE",
+        "Evidence: B1 test: with the sentence added and the pin still at 11174.5, the test failed with \"pilot-architect's own share is 11227.5 tokens, over its 11174.5\"; pin 11233.25 after the review fix, test passes; raise 58.75 tokens, under the cap of 60",
+        "Evidence: B2 read: agents/pilot-architect.md:144-145, one sentence: Tag each A<n> `Level: technical` if swappable behind one module's interface, else (unsure too) `Level: functionality`; at the brief's grilling level Functionality post only functionality ones; technical ones stand assumed, tagged",
+        "Evidence: gate: tests green: 676 pass, 0 fail; selected 65 of 815 test files, at 708038d"
+      ]
+    }
+  },
+  "gate1At": "2026-12-13T23:35:39.558Z",
+  "gate2At": "2026-12-14T05:46:10.855Z",
+  "tests": [
+    {
+      "where": "implementer",
+      "branch": "slice/grilling-levels-s1",
+      "sha": "485917cd5cf2e83408d3b3ee2177d31f57cb7ae6",
+      "scope": "selected 87 of 815 test files since 15866d0",
+      "exit": 1,
+      "minutes": 1.84,
+      "at": "2026-12-14T05:04:38.806Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/grilling-levels-s1",
+      "sha": "8a03e9811381aa521d17f4b85dc641adb0ab5878",
+      "scope": "selected 87 of 815 test files since 15866d0",
+      "exit": 0,
+      "minutes": 1.79,
+      "at": "2026-12-14T05:06:58.811Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/grilling-levels-s2",
+      "sha": "fb2045b76585acf90489bf52da42e5c67e2f9880",
+      "scope": "selected 65 of 815 test files since 84be21a",
+      "exit": 0,
+      "minutes": 0.94,
+      "at": "2026-12-14T05:10:25.452Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/grilling-levels-s2",
+      "sha": "708038df6ad95b94d476741ae786443f0950f5d3",
+      "scope": "selected 65 of 815 test files since 84be21a",
+      "exit": 0,
+      "minutes": 1.75,
+      "at": "2026-12-14T05:12:56.855Z"
+    }
+  ]
+}
