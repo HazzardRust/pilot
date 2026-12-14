@@ -128,8 +128,8 @@ matching the language where one ships (`pilot:typescript-reviewer`,
 `pilot:react-reviewer`, `pilot:python-reviewer`, `pilot:go-reviewer`,
 `pilot:rust-reviewer`, `pilot:cpp-reviewer`), otherwise the language-neutral
 `pilot:silent-failure-hunter` (C, Terraform, a shell script), plus
-`pilot:database-reviewer` if the slice carries SQL or a migration, plus
-`pilot:security-reviewer` when the slice's `Reviewers:` line names it. Copy each `Verdict:` line into
+`pilot:database-reviewer` if the slice carries SQL or a migration; security
+is reviewed once on the feature's diff, not here. Copy each `Verdict:` line into
 your report. That is the whole review; do not fan out past the validators
 below. A CRITICAL or HIGH row is verified in a fresh context before you fix or
 argue it: one validator per row, a child of the reviewer type that raised it,
@@ -149,7 +149,7 @@ is deterministic logic, and names the anti-pattern in
 Children are Sonnet, get one question each,
 and do not spawn. At most five children at once,
 and only these types: `Explore`, the
-language reviewers, `pilot:database-reviewer`, `pilot:security-reviewer`,
+language reviewers, `pilot:database-reviewer`,
 `pilot:silent-failure-hunter`, and `pilot:build-error-resolver` or
 `pilot:react-build-resolver` when a build breaks.
 

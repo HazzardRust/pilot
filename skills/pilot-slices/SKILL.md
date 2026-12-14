@@ -29,9 +29,7 @@ Sequential along the DAG is the default; two relaxations need no asking:
 ### 5. Integrate the slice, AFK
 
 When a slice's branch is pushed and its reviewers have cleared it, the
-pilot **integrates**. A slice whose Reviewers line names `pilot:security-reviewer`
-with no `Verdict:` line from it in the implementer's report waits: no security verdict, no integration; spawn
-`pilot:security-reviewer` on the slice branch first. Then send `deck_status` with `slug`, the current `next` and the slice's row
+pilot **integrates**: send `deck_status` with `slug`, the current `next` and the slice's row
 alone, state `integrated`, and the deck writes `docs/design/<slug>/run.json`
 into your `feat/<slug>` worktree once `worktree` has been named. The report's `pushed <sha7>` call
 sends `trailers: {"S<n>": {at: <head SHA>, lines}}`: `Reviewed-by: <reviewer>: <verdict>` per

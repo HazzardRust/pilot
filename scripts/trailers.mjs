@@ -7,8 +7,6 @@
 
 import { behavioursOf } from './check-slices.mjs';
 
-const SECURITY = 'pilot:security-reviewer';
-
 /** One `Key: value` line, as `pilot integrate --trailer` has always taken it. */
 export const TRAILER = /^[A-Za-z][A-Za-z-]*: \S.*$/;
 
@@ -34,21 +32,6 @@ export function trailerRefusal(line, keys = RECORDED_KEYS) {
   const key = line.slice(0, line.indexOf(':'));
   if (!keys.includes(key)) return `has the key ${key}, not one of ${keys.join(', ')}`;
   return null;
-}
-
-/**
- * Throws when the slice file has a `Reviewers:` line naming `pilot:security-reviewer` and no
- * trailer is that reviewer's `Reviewed-by:`, or its verdict starts `block`: no security verdict,
- * no integration. No slice file: no check.
- */
-export function assertSecurityVerdict(sliceFile, trailers) {
-  if (!sliceFile) return;
-  const { n, text } = sliceFile;
-  if (!/^Reviewers:.*\bpilot:security-reviewer\b/m.test(text)) return;
-  const prefix = `Reviewed-by: ${SECURITY}: `;
-  const verdicts = trailers.map(String).filter((line) => line.startsWith(prefix)).map((line) => line.slice(prefix.length));
-  if (!verdicts.length) throw new Error(`${n} names ${SECURITY} and no --trailer "${prefix}<verdict>"`);
-  if (verdicts.some((v) => /^block/i.test(v))) throw new Error(`${n}: ${SECURITY}'s verdict is block`);
 }
 
 /**

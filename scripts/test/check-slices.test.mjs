@@ -203,19 +203,11 @@ test('sonnet and opus with reasons pass', () => {
   assert.deepEqual(modelLine(withModel('Model: opus — `agents/` hits the security trigger (A2).')), []);
 });
 
-// leaner-runs spec 7 (A1): the security trigger adds pilot:security-reviewer, not opus.
-const SECURITY = '`pilot:typescript-reviewer`, `pilot:security-reviewer`';
-
-test('a security-reviewed sonnet slice passes', () => {
-  const reviewed = (model) =>
-    fixture('good.md').replace(MODEL, `Reviewers: ${SECURITY}\nModel: ${model} — a reason.\n`);
-  assert.deepEqual(checkSlice(reviewed('sonnet')), []);
-  assert.deepEqual(checkSlice(reviewed('opus')), []);
-});
-
-test('the model line is still required', () => {
-  const unmodelled = fixture('good.md').replace(MODEL, `\nReviewers: ${SECURITY}\n`);
-  assert.deepEqual(checkSlice(unmodelled).map(({ line, rule }) => ({ line, rule })), [{ line: 1, rule: 'model-line' }]);
+// cloudflare-security-audit S5 (spec 8): security is reviewed once per feature, so a slice's
+// Reviewers line need not name the security reviewer, whatever its model.
+test('a sonnet slice with no security reviewer passes', () => {
+  const sliceText = fixture('good.md').replace(MODEL, 'Reviewers: `pilot:typescript-reviewer`\nModel: sonnet — the brief leaves no choice open.\n');
+  assert.deepEqual(checkSlice(sliceText), []);
 });
 
 // spec-first S1 (spec 3, 8; L1, L5): a slice file lists behaviours, each with the kind of evidence it takes.
