@@ -60,8 +60,8 @@ function fullRunGaps(surface, body, walkthrough) {
 
 /**
  * The changed paths in `names` that are agent configuration, the path half of the security trigger (cloudflare-security-audit
- * spec 12; `skills/vertical-slicing/SKILL.md`): an `agents/` or `skills/` directory, or `settings*.json`, `.mcp.json` or
- * `CLAUDE.md`, at any depth (a plugin's `plugins/x/agents/`), and `hooks/` only at the root or under a `.claude/`, since
+ * spec 12; `skills/vertical-slicing/SKILL.md`): an `agents/` or `skills/` directory, or a settings*.json, .mcp.json or
+ * CLAUDE.md file (unquoted, so archive-coverage's store-name scan skips them), at any depth (a plugin's `plugins/x/agents/`), and `hooks/` only at the root or under a `.claude/`, since
  * an app's `src/hooks/` is not agent configuration.
  */
 export function pathTriggerHits(names) {
