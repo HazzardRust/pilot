@@ -39,8 +39,8 @@ honest. The five parts, in this order: `Straight answer:`, `Better:`, `Worse or 
 - `Straight answer:` one or two sentences: better or worse overall, and at what cost. Say "not a
   regression" only for what you measured.
 - `Better:` one bullet per gain the user gets, each with its evidence in plain words.
-- `Worse or costlier:` every cost: money per run, time, anything removed, risk moved later. If
-  nothing got worse, say what you measured to know that.
+- `Worse or costlier:` every cost, a security risk first: money per run, time, anything removed,
+  risk moved later. If nothing got worse, say what you measured to know that.
 - `How sure:` how much the evidence covers, in numbers, and what it cannot show.
 - `My read:` what you would press, Sign off or Not yet, and on what condition.
 
@@ -73,7 +73,7 @@ Worse or costlier:
 - `npm audit` is gone (your question timed out to "delete"). A diff that adds a vulnerable package version is no longer checked against advisories.
 - Review is now once per ticket, not per slice, so a bad slice is caught later.
 
-How sure: not very. The before/after is 8 runs on 1 toy diff of 1 bug class. The real-PR look (electrical-sales) found nothing to fix. That fits "no harm", but it can't show a gain.
+How sure: not very. The before/after is 8 runs on 1 toy diff of 1 bug class. The real-PR look found nothing to fix. That fits "no harm", but it can't show a gain.
 
 My read: sign off if the extra Opus cost per review is acceptable to you. If you want proof first, Not yet and I'd ask for a bigger eval: 5+ bug classes, real PRs.
 ```
