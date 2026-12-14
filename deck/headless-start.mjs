@@ -2,7 +2,7 @@
  * The deck's one start for a headless agent (standing-lander §3 Seams, spec 8, ADR 0278 A6): the explorer is its first
  * caller and the lander its second. What every caller gets, whatever it asks for:
  *
- * - The argv is fixed: `claude -p [--restricted] --agent <agent> --settings <file> --tools <tools> --allowedTools <...>
+ * - The argv is fixed: `claude -p [--restricted] [--add-dir <dir>]… --agent <agent> --settings <file> --tools <tools> --allowedTools <...>
  *   --permission-mode dontAsk`, no shell, no window. Never `bypassPermissions`, whatever the repo's opt-in, and never
  *   `--bare`, so the subscription login is what runs.
  * - The brief reaches the child on stdin, never the command line.
@@ -38,10 +38,14 @@ const withoutKeys = (env) => Object.fromEntries(Object.entries(env ?? {}).filter
  */
 const extraOf = (env) => Object.fromEntries(Object.entries(env ?? {}).filter(([name]) => /^PILOT_/.test(name) && !/^PILOT_DECK_/.test(name)));
 
+/** An `--add-dir` operand: an absolute, normal path with no control character, so it can neither read as a flag nor widen past itself. */
+const isAddDir = (dir) => typeof dir === 'string' && path.isAbsolute(dir) && path.resolve(dir) === dir && !/[\0-\x1f\x7f]/.test(dir);
+
 /** Why `spec` cannot be started, or null: an argv word that reads as a flag, a settings file that is no file name, a bypass. */
-function specRefusal({ agent, tools, allowedTools, settings, settingsFile }) {
+function specRefusal({ agent, tools, allowedTools, settings, settingsFile, addDirs = [] }) {
   const words = [agent, tools, ...(Array.isArray(allowedTools) ? allowedTools : [])];
   if (!Array.isArray(allowedTools) || allowedTools.length === 0) return 'no allowed tools';
+  if (!Array.isArray(addDirs) || !addDirs.every(isAddDir)) return 'an added directory is not an absolute path';
   if (words.some((word) => typeof word !== 'string' || word === '' || word.startsWith('-'))) return 'an argv word is empty or reads as a flag';
   if (typeof settingsFile !== 'string' || !/^[\w-]+\.json$/.test(settingsFile)) return 'the settings file is not a plain .json file name';
   if (settings?.permissions?.defaultMode !== undefined || /bypassPermissions|skipDangerousModePermissionPrompt/.test(JSON.stringify(settings ?? {}))) {
@@ -85,11 +89,12 @@ function writeSettings(file, settings) {
 export function headlessArgs(spec, home = os.homedir()) {
   const refusal = specRefusal(spec);
   if (refusal) throw new Error(`cannot start ${spec?.agent}: ${refusal}`);
-  const { agent, tools, allowedTools, settings, settingsFile, restricted = false } = spec;
+  const { agent, tools, allowedTools, settings, settingsFile, restricted = false, addDirs = [] } = spec;
   const file = path.join(home, '.claude', 'pilot', settingsFile);
   writeSettings(file, settings);
+  // `--add-dir` takes a list: each dir its own pair, and `--agent`, a one-value flag, closes the last (A11).
   return [
-    '-p', ...(restricted ? ['--restricted'] : []), '--agent', agent, '--settings', file, '--tools', tools,
+    '-p', ...(restricted ? ['--restricted'] : []), ...addDirs.flatMap((dir) => ['--add-dir', dir]), '--agent', agent, '--settings', file, '--tools', tools,
     '--allowedTools', ...allowedTools, '--permission-mode', 'dontAsk',
   ];
 }

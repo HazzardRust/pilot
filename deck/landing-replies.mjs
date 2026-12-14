@@ -21,15 +21,30 @@ export const LAND_AGAIN = /^Land again\b/;
 export const CONFLICT_TITLE = 'Resolve the landing conflict in ';
 
 /**
- * `dir` when it is an absolute, linked worktree of the gate2's repository, never the checkout itself, because it is
+ * Whether `dir` is `repo` or a directory holding it, whatever its `.git` file says (S9: a crafted parent reads back as a
+ * worktree), on real paths, so no junction, 8.3 or `subst` spelling of either slips past. Throws when either is gone.
+ */
+const holdsRepo = (dir, repo) => {
+  const rel = path.relative(fs.realpathSync.native(dir), fs.realpathSync.native(repo));
+  return !(rel === '..' || rel.startsWith(`..${path.sep}`) || path.isAbsolute(rel));
+};
+
+/** Code point ranges that would break a path out of its one line in an agent's brief: controls, zero-width, line and paragraph separators, bidi marks. */
+const UNSAFE_RANGES = [[0x00, 0x1f], [0x7f, 0x9f], [0x200b, 0x200f], [0x2028, 0x202e], [0x2066, 0x2069], [0xfeff, 0xfeff]];
+const unsafeInBrief = (text) => [...text].some((char) => UNSAFE_RANGES.some(([low, high]) => char.codePointAt(0) >= low && char.codePointAt(0) <= high));
+
+/**
+ * `dir` when it is an absolute, linked worktree of the gate2's repository, never the checkout itself nor a dir holding it, because it is
  * handed to an agent as its worktree and land runs again on its word; otherwise undefined.
  */
 export function keptWorktree(dir, gate2) {
   // Absolute, already normal, and never a share: everything below reads the disk at it.
-  if (typeof dir !== 'string' || !path.isAbsolute(dir) || path.resolve(dir) !== dir || /^[\\/]{2}/.test(dir)) return undefined;
+  // Nothing `unsafeInBrief` either: it reaches an agent's argv and brief as one line.
+  if (typeof dir !== 'string' || !path.isAbsolute(dir) || path.resolve(dir) !== dir || /^[\\/]{2}/.test(dir) || unsafeInBrief(dir)) return undefined;
   const repo = repoOf(gate2.repo) ?? gate2.repo;
-  if (!sameRepo(repoOf(dir), repo) || sameRepo(dir, repo)) return undefined;
+  if (!sameRepo(repoOf(dir), repo)) return undefined;
   try {
+    if (holdsRepo(dir, repo)) return undefined;
     // A real directory, no link, that the repository names back as its worktree, as `git worktree add` wrote it.
     if (!fs.lstatSync(dir).isDirectory()) return undefined;
     const gitdir = path.resolve(dir, /^gitdir:\s*(.+?)\s*$/m.exec(fs.readFileSync(path.join(dir, '.git'), 'utf8'))[1]);
