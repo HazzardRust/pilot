@@ -51,7 +51,8 @@ You are its host, so these substitutions hold:
 
 Run only when the diff touches `package.json`, `package-lock.json` or `npm-shrinkwrap.json` and the repository
 has `package-lock.json` or `npm-shrinkwrap.json`; install nothing. It sends the dependency tree to the registry
-and writes only npm's cache. When the repository has an `.npmrc`, run nothing and report a `–` row naming the
+and writes only npm's cache. Run it from the repository root, at the diff's head. When the repository has an
+`.npmrc` anywhere at head, one the diff adds included, run nothing and report a `–` row naming the
 skipped audit: a repository's `.npmrc` can point the registry at another host and send your tokens to it.
 
 ```bash
