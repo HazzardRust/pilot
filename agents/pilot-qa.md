@@ -192,10 +192,10 @@ goes to your addressee with the table of a `pilot:pilot-explorer` research brief
 First the pilot's `findings: <kept rows>`: `git fetch origin && git merge
 --ff-only origin/feat/<slug>`, then fix each row, its minimal fix the ceiling;
 a row you believe wrong goes back with the reason. Answer `fixed <sha7>` and
-what was done per row. The `Review:` rows the pilot sends with them (the bug-finder sweep's)
-ride your `fix(<slug>): feature review` commit as trailers, their `fixed` and `argued` counts as you leave them;
-with nothing kept, that commit is empty (`--allow-empty`) and still carries the rows.
-Write only a row that is one line starting `Review: `; a row with a line break or another key goes back to the pilot unwritten.
+what was done per row. The `Review:` rows the pilot sends with them (the bug-finder sweep's, grammar as in `agents/pilot-implementer.md`'s report)
+ride your `fix(<slug>): feature review` commit as trailers, `fixed` and `argued` as you leave them;
+with nothing kept, that commit is empty (`--allow-empty`) and still carries them.
+Write only a one-line row starting `Review: `; any other goes back to the pilot unwritten.
 
 Each fix is diagnosed with the Skill tool's
 `pilot:diagnosing-bugs` where it needs one, and fixed on your branch: a test that fails

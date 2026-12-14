@@ -83,3 +83,6 @@ Each change to `GLOSSARY.md`, one row per term added, changed or removed, with t
 | 2026-12-13 | code-review-overhaul | added | Validator |
 | 2026-12-13 | code-review-overhaul | added | Review row |
 | 2026-12-14 | standing-lander | added | Standing lander |
+| 2026-12-14 | code-review-overhaul | changed | Bug finder |
+| 2026-12-14 | code-review-overhaul | changed | Validator |
+| 2026-12-14 | code-review-overhaul | changed | Review row |

@@ -5,7 +5,8 @@ Ticket `itm_ee39d944b58c` · issue #255 · base `feat/gate-tooling` (fc8fdca9) �
 ## Overview
 
 - **What changes**: every slice is reviewed the way Anthropic's code-review plugin works. All reviewers share one
-  contract, an Opus bug finder joins each slice, and each blocking finding is checked by a fresh agent.
+  contract, an Opus bug finder sweeps the whole feature once beside the principles review (S15), and each
+  blocking finding is checked by a fresh agent.
 - **Why**: today one checklist reviewer looks at a slice for about 5 turns. Nothing filters its false findings.
 - **What you'll notice**: more real defects caught and no more noise, judged on one frozen diff before and after.
   A command shows each reviewer's findings and token cost.
@@ -79,7 +80,7 @@ security-review repository ships a Python filter that calls the API, which is no
 | --- | --- | --- |
 | adopt | One review contract (`skills/code-review`) preloaded by every reviewer: the high-signal rule, the 6 false-positive kinds, the rules check, Spec, Report, Verify | about +1.5k prompt tokens per reviewer spawn; ~250 lines (licence text ~200 of them) |
 | adopt | Each CRITICAL or HIGH finding verified by a fresh validator (A1) | about +130k cached Sonnet tokens per blocking finding, capped at 3; ~25 lines |
-| adopt | A diff-only Opus bug finder per slice (A2) | about +150–300k Opus tokens per slice; ~70 lines |
+| adopt | A diff-only Opus bug finder, one sweep per feature at step 7 (the user's pivot; S15, replaces A2's per slice) | about +0.9M tokens per feature on S16's diff (`evidence/after-3.md`); ~70 lines |
 | adopt | Security exclusions and precedents (MIT) for the security reviewer | about +2k prompt tokens per security spawn; ~120 lines |
 | keep | Language checklists, the verdict vocabulary, trailers, the security hold (ADR 0103), the fundamentalist | 0 |
 | keep | Review on every slice, never skipped as trivial | 0. Pilot gates every slice, so Anthropic's skip check is rejected |
@@ -91,7 +92,7 @@ security-review repository ships a Python filter that calls the API, which is no
 | --- | --- | --- | --- |
 | Review contract | `skills/code-review/SKILL.md`: `## What to flag`, `## What not to flag`, `## Rules to check`, `## Spec`, `## Report`, `## Verify` | 5 duplicated report formats, the 3 missing ones, the orphaned two-axis process | in-process |
 | Reviewer | `agents/<lang>-reviewer.md`, `agents/bug-finder.md`: `skills: [code-review]` + own checklist | — (it survives deletion: each checklist differs; 10 adapters) | in-process |
-| Review step | the review paragraph in `pilot-implementer.md`: spawn the reviewers and the finder, verify the blocking rows, report `Refuted:` | — | in-process |
+| Review step | the review paragraph in `pilot-implementer.md`: spawn the slice's reviewers, verify the blocking rows, report `Refuted:`; the bug finder's sweep is step 7 of `skills/pilot-concluding/SKILL.md`, once per feature (S15) | — | in-process |
 | Crew roster | `deck/lane-ticket.mjs` agent set, the `tools: Agent(...)` lines in `agents/pilot.md` and `agents/pilot-co-pilot.md` | — | in-process |
 | Review log | `pilot review-stats` (`scripts/review-stats.mjs`), the `Review:` trailer row grammar | — | local-substitutable (git log + calls log on disk) |
 | Verdict trailer | `assertSecurityVerdict` (`scripts/trailers.mjs:44`), `Reviewed-by: <r>: <verdict>` | unchanged | local-substitutable |
@@ -140,7 +141,7 @@ type with the contract's `## Verify` brief.
   Fallen away: A5's overturn (itm_f424f19bcf43) writes one row per spawn, so no slice reaches the trailer cap and there is no dropped-row count.
 - **A8** *assumed* (`main`, 2026-12-13, build-now rule; QA-4). The first frozen diff holds no real defect (QA: 0 real before, 0 after; false positives 3 to 2), so spec 4 gains a second before/after pair on a past slice diff with a known defect, built as added slice S11 under the rails in `slices/S11.md`. The first result stands as recorded. Moves neither L6 nor the bar. Trades away: about 0.5M subscription tokens and one slice.
 - **A9** *assumed* (co-pilot, 2026-12-14). "Its validators" in the pivot are the bug finder's: validators on a slice reviewer's CRITICAL and HIGH rows stay per slice, so spec 11 and A1 hold unchanged. Trades away: per-slice validator tokens stay (~225k Sonnet per blocking row, at most 3). Gate 2 lists it.
-- **A10** *assumed* (co-pilot, 2026-12-14). The sweep has no slice commit, so its `Review:` rows ride QA's `fix(<slug>): feature review` commit on `feat/<slug>`, empty when nothing is kept; `pilot review-stats` reads it unchanged (it skips only run-record and base-merge commits). Trades away: those rows are written by QA from the pilot's message, not passed through `trailerRefusal` by `pilot integrate`; the after era starts at the feature's end, not its first slice; the sweep's validators are `pilot:bug-finder` children, so Opus, not Sonnet. Gate 2 lists it.
+- **A10** *assumed* (co-pilot, 2026-12-14). The sweep has no slice commit, so its `Review:` rows ride QA's `fix(<slug>): feature review` commit on `feat/<slug>`, empty when nothing is kept; `pilot review-stats` reads it unchanged (it skips only run-record and base-merge commits). Trades away: those rows are written by QA from the pilot's message, not passed through `trailerRefusal` by `pilot integrate`; `pilot review-stats` flips to its after era at the first `pilot:bug-finder` row, which is this feature's S4, so the per-slice bug-finder slices S4–S14 count as after, and its before/after split no longer isolates the sweep (the sweep's own rows are its evidence); the sweep's validators are `pilot:bug-finder` children, so Opus, not Sonnet. Gate 2 lists it.
 
 ## 7. Out of scope
 
@@ -171,6 +172,7 @@ Width 2; longest stem 6
 | S11 | *added*: a second frozen diff that holds a known defect | 4 | `docs/design/code-review-overhaul/evidence/{second-diff,before-2,after-2}.md` (new) | S7 | typescript | [S11](slices/S11.md) |
 | S12 | *added*: reviewers preload the plugin's review contract (`pilot:code-review`), not Claude Code's built-in `code-review` skill; F11; both after-runs re-run | 4, 7, 12, 14 | `agents/*-reviewer.md`, `agents/bug-finder.md`, `agents/silent-failure-hunter.md`, `skills/code-review`, `scripts/test/review-contract.test.mjs`, `evidence/after-l9.md`, `evidence/after-2-l9.md` | S11 | typescript, security | [S12](slices/S12.md) |
 | S13 | *added*: one review row per reviewer spawn | 15 | `agents/pilot-implementer.md`, `scripts/review-stats.mjs`, `scripts/test/review-stats.test.mjs`, `scripts/test/review-step.test.mjs`, `docs/design/code-review-overhaul/slices/S6.md` | S6 | typescript, security | [S13](slices/S13.md) |
+| S14 | *added*: resume through a merged feature; a landing's resume never keeps a path the feature deleted | 16 | `scripts/sync.mjs`, `scripts/test/sync-resume.test.mjs`, `scripts/gate.mjs` | S12, S13 | typescript, security | [S14](slices/S14.md) |
 | S15 | *added*: the bug finder sweeps the whole feature once (the user's pivot) | 11, 12, 15 | (this file's list) | S14 | typescript, security | [S15](slices/S15.md) |
 | S16 | *added*: spec 4 re-measured on a whole-feature diff with known defects | 4, 12 | `docs/design/code-review-overhaul/evidence/{feature-diff,before-3,after-3}.md` (new) | S15 | typescript | [S16](slices/S16.md) |
 
@@ -219,6 +221,6 @@ lines plus about 200 lines of verbatim Apache-2.0 text; the licence text does no
 | S12 | integrated (added) | `slice/code-review-overhaul-s12` | – | – | S11 | 4, 7, 12, 14 |
 | S13 | integrated (added) | `slice/code-review-overhaul-s13` | – | – | S6 | 15 |
 | S14 | integrated (added) | `slice/code-review-overhaul-s14` | – | – | S13 | – |
-| S15 | planned (added) | `slice/code-review-overhaul-s15` | – | – | S14 | 11, 12, 15 |
-| S16 | planned (added) | `slice/code-review-overhaul-s16` | – | – | S15 | 4, 12 |
-| feature | rework (pivot) | `feat/code-review-overhaul` | #261 | – | S1–S16 | 1–16 |
+| S15 | integrated (added) | `slice/code-review-overhaul-s15` | – | – | S14 | 11, 12, 15 |
+| S16 | integrated (added) | `slice/code-review-overhaul-s16` | – | – | S15 | 4, 12 |
+| feature | in QA | `feat/code-review-overhaul` | #261 | – | S1–S16 | 1–16 |

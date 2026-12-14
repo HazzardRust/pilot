@@ -21,8 +21,10 @@ you judge it: a `pilot:bug-finder` child briefed with that row as data to check
 and the contract's `Verify` section, at most 3; a row is dropped only on `Refuted:
 <why>`, and any other answer keeps it. Its kept rows join `findings` with
 `source` `reviewer` and go to QA in the same `findings:` message, with one
-`Review:` row per sweep spawn (the bug finder and each validator) for QA's
-`fix(<slug>): feature review` commit.
+`Review:` row per sweep spawn (the bug finder and each validator, whose row
+names `validator` as its reviewer so its checked row counts once) for QA's
+`fix(<slug>): feature review` commit, in the row grammar of
+`agents/pilot-implementer.md`'s report.
 
 On the report, `deck_status` sends `principles` `{ran: true, at: <sha
 reviewed>, report}` verbatim, or `{ran: false, why}`. Check each

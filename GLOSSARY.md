@@ -244,14 +244,14 @@ _Avoid_: Confidence threshold, nit filter
 
 **Bug finder**:
 `pilot:bug-finder`, the diff-only Opus reviewer of the whole feature, spawned once beside the principles review.
-_Avoid_: Bug hunter, second reviewer
+_Avoid_: Bug hunter
 
 **Validator**:
-A fresh child of the reviewer's own type that confirms or refutes one CRITICAL or HIGH row before it is fixed, at most three per slice.
+A fresh child of the reviewer's own type that confirms or refutes one CRITICAL or HIGH row before it is fixed: per slice on a reviewer's blocking rows, and in the bug finder's sweep, at most three each.
 _Avoid_: Verifier, filter agent
 
 **Review row**:
-One `Review:` trailer line on a slice commit: one finding with its reviewer as spawned, agent id, severity, verification and action.
+One `Review:` trailer line per reviewer spawn, with its counts by severity, confirmed, refuted, fixed and argued, on the slice commit or on QA's feature-review commit.
 _Avoid_: Finding trailer, review log line
 
 ### The deck
