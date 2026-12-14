@@ -66,7 +66,7 @@
     },
     {
       "slice": "S9",
-      "state": "pushed 9a78611",
+      "state": "integrated",
       "after": [
         "S1"
       ],
@@ -87,8 +87,8 @@
       "pr": 271
     }
   ],
-  "next": "Draining for self-pause: S2 integrated 98d9f33; integrating S9 9a78611; then S8 6dc1aef; no spawn.",
-  "updatedAt": "2026-12-14T12:59:01.877Z",
+  "next": "Draining for self-pause: S9 integrated 147b40f; integrating S8 6dc1aef; no spawn.",
+  "updatedAt": "2026-12-14T13:12:54.879Z",
   "friction": [
     {
       "agent": "pilot-architect",
@@ -650,6 +650,15 @@
       "exit": 0,
       "minutes": 13.3,
       "at": "2026-12-14T12:58:39.730Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/fewest-user-steps",
+      "sha": "98d9f3340d568afbb7245fc93b6d184447b4b6ec",
+      "scope": "full suite: selection is 44711 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 13.43,
+      "at": "2026-12-14T13:12:37.160Z"
     }
   ]
 }
