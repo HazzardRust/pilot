@@ -9,13 +9,15 @@
   "slices": [
     {
       "slice": "S1 The depth question offers Functionality and Technical + functionality",
-      "state": "integrated",
+      "state": "integrated 84be21a",
       "branch": "slice/grilling-levels-s1",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-grilling-levels-s1"
     },
     {
       "slice": "S2 The architect posts only higher-level stashes at Functionality",
-      "state": "planned"
+      "state": "integrated",
+      "branch": "slice/grilling-levels-s2",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-grilling-levels-s2"
     }
   ],
   "findings": [
@@ -32,11 +34,27 @@
     {
       "source": "security",
       "decision": "dropped",
-      "what": "S1-SEC-L1 — secrets/input validation could be tagged low-level at Functionality: SKILL.md:165 still probes security on every run and every assumed A<n> is listed in the gate1 body; no regression from forks"
+      "what": "S1-SEC-L1 — secrets/input validation could be tagged low-level at Functionality: SKILL.md:165 still probes security on every run and every assumed A<n> is listed in the gate1 body"
+    },
+    {
+      "source": "security",
+      "decision": "kept",
+      "what": "S2-SEC-M1 defect — the architect tagged levels without spec 3's rule, so a trust-boundary decision could go unposted",
+      "fixed": "708038df"
+    },
+    {
+      "source": "security",
+      "decision": "dropped",
+      "what": "S2-SEC-L2 — a destructive choice inside one module could still be tagged technical: the pilot's verdict pass and the gate1 listing back it up; adding `irreversible` needs the 60-token cap raised; listed at Gate 2"
+    },
+    {
+      "source": "reviewer",
+      "decision": "dropped",
+      "what": "S2-TS-L1 — pin number written twice in assert and message: neighbouring tests do the same"
     }
   ],
-  "next": "Short path. S1 pushed 8a03e981 (both reviewers approve, security verdict in); pilot integrate running into feat/grilling-levels (15866d0d). On pass: checks ubuntu in background, spawn S2 implementer (Opus) from the new tip; S2 must add no *forks*/*every* to agents/pilot-architect.md (S1's lint reads it). Then gate2 from pilot integrate --trial.",
-  "updatedAt": "2026-12-14T05:07:59.042Z",
+  "next": "Short path. S2 pushed 708038df (both reviewers APPROVE, security verdict in); pilot integrate running into feat/grilling-levels (84be21af). On pass: checks; when code-review-overhaul's landing drifts in, git merge the pilot branch, push, replan; then pilot integrate --trial and post gate2 (Verdict line per slice, Gate line; surface false; list S2-SEC-L2 and the A1-A5 defaults).",
+  "updatedAt": "2026-12-14T05:13:56.434Z",
   "friction": [
     {
       "agent": "pilot-architect",
@@ -74,6 +92,12 @@
       "what": "pilot test prints nothing until exit, so a red needed a second full gate run after the fix",
       "evidence": "s1-gate.log, s1-gate2.log one summary line each",
       "size": 1
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "the architect does not preload skills/pilot-planning, so spec 3's rule had to be restated inside S2's 60-token cap (58.75 used)",
+      "evidence": "pilot-architect.md frontmatter `skills: [vertical-slicing, codebase-design]`",
+      "size": 1
     }
   ],
   "trailers": {
@@ -87,6 +111,16 @@
         "Evidence: B3 read: \"At Technical + functionality Gate 1 is a walk before the gate1\"; at Functionality only A<n> tagged Level: functionality are posted, each Level: technical one stands assumed, listed in the gate1 body",
         "Evidence: B4 run: npm run adr-index rewrote the index (277 ADRs), row 0021 superseded; glossary.mjs match grilling level printed its entry; vocabulary.mjs check exit 0; glossary.mjs check GLOSSARY.md exit 0",
         "Evidence: gate: slice-scope tests 990 pass, 0 fail at 8a03e98 (run 1 red on glossary-prose.test.mjs:46, fixed in 8a03e981)"
+      ]
+    },
+    "S2": {
+      "at": "708038df6ad95b94d476741ae786443f0950f5d3",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE",
+        "Reviewed-by: pilot:security-reviewer: APPROVE",
+        "Evidence: B1 test: with the sentence added and the pin still at 11174.5, the test failed with \"pilot-architect's own share is 11227.5 tokens, over its 11174.5\"; pin 11233.25 after the review fix, test passes; raise 58.75 tokens, under the cap of 60",
+        "Evidence: B2 read: agents/pilot-architect.md:144-145, one sentence: Tag each A<n> `Level: technical` if swappable behind one module's interface, else (unsure too) `Level: functionality`; at the brief's grilling level Functionality post only functionality ones; technical ones stand assumed, tagged",
+        "Evidence: gate: tests green: 676 pass, 0 fail; selected 65 of 815 test files, at 708038d"
       ]
     }
   },
@@ -109,6 +143,24 @@
       "exit": 0,
       "minutes": 1.79,
       "at": "2026-12-14T05:06:58.811Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/grilling-levels-s2",
+      "sha": "fb2045b76585acf90489bf52da42e5c67e2f9880",
+      "scope": "selected 65 of 815 test files since 84be21a",
+      "exit": 0,
+      "minutes": 0.94,
+      "at": "2026-12-14T05:10:25.452Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/grilling-levels-s2",
+      "sha": "708038df6ad95b94d476741ae786443f0950f5d3",
+      "scope": "selected 65 of 815 test files since 84be21a",
+      "exit": 0,
+      "minutes": 1.75,
+      "at": "2026-12-14T05:12:56.855Z"
     }
   ]
 }
