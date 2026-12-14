@@ -45,7 +45,7 @@ function usage(message) {
 }
 
 /** npm's own entry, run by this node so no shell resolves `npm.cmd` on Windows; null when not found. */
-export function npmCli() {
+function npmCli() {
   const bin = path.dirname(process.execPath);
   const candidates = [
     process.env.npm_execpath,

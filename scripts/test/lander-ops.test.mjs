@@ -143,7 +143,7 @@ test('prune with no run record for the gate2 ticket is refused', (t) => {
   assert.deepEqual(runs, []);
 });
 
-test('commit, gate and regen run their fixed commands in the kept worktree', (t) => {
+test('commit and gate run their fixed commands in the kept worktree', (t) => {
   const { repo, kept } = fixture(t);
   const item = gate2(repo, kept);
   const commit = call([ID, 'commit'], { item });
@@ -151,9 +151,6 @@ test('commit, gate and regen run their fixed commands in the kept worktree', (t)
   const gate = call([ID, 'gate'], { item });
   assert.deepEqual(gate.runs[0].args.slice(-5), ['test', '--as', 'lander', '--since', 'HEAD^1']);
   assert.equal(gate.runs[0].cwd, kept);
-  const regen = call([ID, 'regen'], { item });
-  assert.deepEqual(regen.runs[0].args.slice(-2), ['run', 'adr-index']);
-  assert.equal(regen.runs[0].cwd, kept);
 });
 
 test('git config, helper and repository variables never reach the child, and identity does', (t) => {

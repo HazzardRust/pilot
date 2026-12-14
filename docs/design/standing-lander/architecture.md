@@ -48,7 +48,7 @@ Landing is two halves: the deck runs `pilot land` on a Sign off press (ADR 0111)
 | Headless start (`deck/headless-start.mjs`, new, S1 fold) | `startHeadless(spec, deps): { started, why?, child? }`; `headlessEnv(env): Env` | absolute `claude`, settings write-rename, API-key drop, `NO_START`, spawn options, stdin brief; explorer-summons becomes its first adapter, the lander its second | true external (stub spawn) |
 | Standing lander (`deck/lander.mjs`, new) | `ensureLander(repo, deps): { started, why? }`; `landerArgs(repo, home): string[]`; `landerBrief(items, repo): string`; `noteLanderMove(repo, at)`; `landerWaitEnd(record, now): number`; `reconcileLanders(deps)` | when to start, live record, exit→restart, crash cap, idle clock, backstop kill, adoption | true external + local-substitutable (temp store) |
 | Lander record (`deck/store-landers.mjs`, new) | `readLander(repo)`, `writeLander(repo, record \| null)` | `{ pid, startedAt, lastMoveAt, moveless }` in `deck.json` | local-substitutable |
-| Lander ops (`scripts/lander.mjs`, new) | `pilot lander <gate2> status\|diff\|log\|show\|add <paths>\|commit\|gate\|regen\|prune` | the dir from the gate2's kept worktree (`keptWorktree`), fixed git argv, the slug from the run | true external (git) |
+| Lander ops (`scripts/lander.mjs`, new) | `pilot lander <gate2> status\|diff\|log\|show\|add <paths>\|commit\|gate\|prune` | the dir from the gate2's kept worktree (`keptWorktree`), fixed git argv, the slug from the run | true external (git) |
 | Landing queue (`deck/landing-replies.mjs`) | `landerDue(items, repo)` | loses `claimed` | in-process |
 | Context guard (`hooks/context-size-guard.js`) | its advice for `PILOT_LANDER=1` | — | in-process |
 

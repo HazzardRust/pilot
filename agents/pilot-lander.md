@@ -41,8 +41,7 @@ Each due gate2, oldest first, then each new one a wait names:
 3. Resolve: load `resolving-merge-conflicts` with the Skill tool. Read both sides with `pilot lander <gate2> diff`,
    `log` and `show <rev>`, then resolve each hunk with the Edit tool, keeping what each side meant. A hunk where
    the sides want different behaviour, and you cannot say which the feature needs, is not yours: `## Needs attention`.
-   A generated file is regenerated (`pilot lander <gate2> regen`), never hand-merged. Then
-   `pilot lander <gate2> add <paths>` by name, `commit`, and `gate` once on the final resolution. Red on a hunk you
+   Then `pilot lander <gate2> add <paths>` by name, `commit`, and `gate` once on the final resolution. Red on a hunk you
    resolved: fix it and gate once more; still red, load `pilot:diagnosing-bugs` before another fix. Red for a
    reason outside the hunks goes up. Green: reply `Land again`, and the deck lands that commit.
 4. A refusal with no conflict is yours to retry: checks `pending` or `none`, an interrupted landing, or a base
@@ -79,8 +78,8 @@ gate2's thread on each later wait; the reply under your line that settles it is 
 ## Never mid-merge
 
 A merge in progress is unfinished work, so you never destroy it: mid-merge the only things you run are the
-Edit tool on a conflicted hunk, `pilot lander <gate2>` with `status`, `diff`, `log`, `show`, `add`, `commit`,
-`regen` and `gate`, `pilot landing <gate2>`, and `pilot checks`. Everything else is never, these above all:
+Edit tool on a conflicted hunk, `pilot lander <gate2>` with `status`, `diff`, `log`, `show`, `add`, `commit`
+and `gate`, `pilot landing <gate2>`, and `pilot checks`. Everything else is never, these above all:
 `sed -i`, `git checkout --ours` or `--theirs`, `git checkout <rev> -- <path>`, `restore`, `reset`, `--abort`,
 `--quit`, `stash`, `rebase`, `rm`, `clean`, `cp` or `mv` over a tracked file, a shell redirect into one, and a
 whole-file side pick by any other means.

@@ -181,7 +181,7 @@ const usage = () => `pilot — the deck for piloted runs
   pilot worktrees add --run <slug> [--repo <dir>] <git worktree add args...>
                  git worktree add, then the tree tagged to run <slug>, so a landed
                  prune --run finds it wherever it lives; git's exit, 2 usage
-  pilot lander <gate2> status | diff | log | show [rev] | add <path>... | commit | gate | regen | prune
+  pilot lander <gate2> status | diff | log | show [rev] | add <path>... | commit | gate | prune
                  the standing lander's git, run only in the worktree the deck kept for <gate2>'s
                  landing; add takes paths inside it, prune prunes the gate2's own run; exit 0
                  done, 1 refused or failed, 2 deck or id error

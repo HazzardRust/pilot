@@ -15,9 +15,8 @@ import { keptWorktree } from '../deck/landing-replies.mjs';
 import { isSlug } from '../deck/runs.mjs';
 import { readDeck, readOnlyStore } from '../deck/store-core.mjs';
 import { recordForTicket } from '../deck/store-runs.mjs';
-import { npmCli } from './evidence.mjs';
 
-const USAGE = 'usage: pilot lander <gate2> status | diff | log | show [rev] | add <path>... | commit | gate | regen | prune';
+const USAGE = 'usage: pilot lander <gate2> status | diff | log | show [rev] | add <path>... | commit | gate | prune';
 const PILOT_BIN = fileURLToPath(new URL('../bin/pilot.mjs', import.meta.url));
 /** An item id as the deck mints it. */
 const ITEM_ID = /^itm_[0-9a-f]{12}$/;
@@ -34,7 +33,7 @@ const GIT_OPS = {
   add: (paths) => ['--literal-pathspecs', 'add', '--', ...paths],
   commit: () => ['commit', '--no-edit'],
 };
-const OPS = [...Object.keys(GIT_OPS), 'gate', 'regen', 'prune'];
+const OPS = [...Object.keys(GIT_OPS), 'gate', 'prune'];
 
 class Refusal extends Error {}
 
@@ -88,11 +87,6 @@ function runInherited(file, args, { cwd, env }, err) {
 /** The command for a non-git op, from the deck's gate2 alone. */
 function otherCommand(op, gate2, dir, slugOf) {
   if (op === 'gate') return { file: process.execPath, args: [PILOT_BIN, 'test', '--as', 'lander', '--since', 'HEAD^1'], cwd: dir };
-  if (op === 'regen') {
-    const npm = npmCli();
-    if (npm === null) throw new Refusal('npm-cli.js is not beside this node; nothing run');
-    return { file: process.execPath, args: [npm, 'run', 'adr-index'], cwd: dir };
-  }
   let slug;
   try {
     slug = slugOf(gate2);
