@@ -48,15 +48,17 @@
     },
     {
       "slice": "S7",
-      "state": "planned",
+      "state": "pushed f5fda3f",
       "after": [
         "S1",
         "S2"
-      ]
+      ],
+      "branch": "slice/fewest-user-steps-s7",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot\\.claude\\worktrees\\agent-a9d92e186390659db"
     },
     {
       "slice": "S8",
-      "state": "pushed 6dc1aef",
+      "state": "integrated",
       "after": [
         "S3",
         "S4",
@@ -87,8 +89,8 @@
       "pr": 271
     }
   ],
-  "next": "Draining for self-pause: S9 integrated 147b40f; integrating S8 6dc1aef; no spawn.",
-  "updatedAt": "2026-12-14T13:12:54.879Z",
+  "next": "S7 pushed f5fda3f, reviewers approve: integrating S7, then S10 (opus) from feat",
+  "updatedAt": "2026-12-14T13:41:13.906Z",
   "friction": [
     {
       "agent": "pilot-architect",
@@ -275,6 +277,21 @@
       "what": "flakes under load at integrate: doctor-worktrees 'with no pilot branch fetched, every old tree is stale' and lander-idle 'the client hands the lander its page at once'; both green alone; one more full-suite integrate",
       "evidence": "NOT integrated slice/fewest-user-steps-s2: 6509 pass, 2 fail; alone: doctor-worktrees + lander-idle pass 28 fail 0",
       "size": 25
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "pilot deck --help is not a help flag: it started the user's deck at 4321",
+      "evidence": "S7 report friction"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "a QA-authored walkthrough refuses command steps, so the look posted as author pilot; scratch posting needed a node script against the worktree store",
+      "evidence": "S7 report friction"
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "I spawned S7's implementer with isolation: worktree, so the harness kept it in .claude/worktrees/agent-* instead of the briefed pilot-slice-fewest-user-steps-s7",
+      "evidence": "S7 report: the harness refused git outside it"
     }
   ],
   "trailers": {
@@ -344,6 +361,17 @@
         "Evidence: B1 test: red before, with the skill moved aside (\"agents/pilot-qa.md does not name skills/pilot-walkthrough/SKILL.md\"); green after; the pin checks that neither poster restates the step form, `no command, script or env line`, `GUI first` or `never its value`",
         "Evidence: B2 test: red before (ENOENT on skills/pilot-walkthrough/SKILL.md), green after; four headings plus `checks table`, `exact command`, `GET`, `what it is`, `slice`",
         "Evidence: B3 run: not run here (the scratch-run report exists only at the feature's QA step; QA owes it); read instead: the skill says \"Run the exact command you name … then GET the `url` … Quote that command and the HTTP status in your report. No step asks the user to start, build, install or open anything.\""
+      ]
+    },
+    "S7": {
+      "at": "f5fda3f5",
+      "lines": [
+        "Reviewed-by: pilot:rust-reviewer: approve",
+        "Reviewed-by: pilot:typescript-reviewer: approve",
+        "Evidence: B1 test: threadView on a PowerShell walkthrough gives where \"PowerShell · D:\\work\\pilot\", commands [false,true]; red before (shell/where undefined), green after.",
+        "Evidence: B2 test: report with 3 screens + url gives walkthrough with them; url alone, screens alone also; bare report, gate2, question give none.",
+        "Evidence: B3 test: Rust draw puts \"PowerShell · <dir>\" once, between step 1 and step 2 only; red before (reverted thread.rs: 0 where lines), green after; also no marked step draws none.",
+        "Evidence: B4 look: scratch deck (port 4399, stopped), same wizard walkthrough and report: Rune `--snap` shows \"PowerShell · <dir>\" above step 2 only, in both; the browser HTML (fetched with the open key) has the identical `<span class=\"step where\">` before step 2 only. Browser side compared by its rendered HTML, not a screenshot."
       ]
     },
     "S8": {
@@ -450,6 +478,12 @@
       "slice": "S8",
       "start": "2026-12-14T12:35:00.000Z",
       "end": "2026-12-14T13:05:00.000Z"
+    },
+    {
+      "agent": "pilot-implementer",
+      "slice": "S7",
+      "start": "2026-12-14T13:35:00.000Z",
+      "end": "2026-12-14T14:00:00.000Z"
     }
   ],
   "tests": [
@@ -659,6 +693,33 @@
       "exit": 0,
       "minutes": 13.43,
       "at": "2026-12-14T13:12:37.160Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/fewest-user-steps",
+      "sha": "147b40f8f1e08cc7af6114b00c74c24424616243",
+      "scope": "full suite: selection is 59557 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 13.57,
+      "at": "2026-12-14T13:26:38.582Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/fewest-user-steps-s7",
+      "sha": "58eb9f5c6a11e4f4b727751eee7195f48449e506",
+      "scope": "selected 47 of 823 test files since 58eb9f5; deferred: selection is 50169 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 0.84,
+      "at": "2026-12-14T13:36:38.582Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/fewest-user-steps-s7",
+      "sha": "fa8ac035e244706849acc4726350de7a876c586f",
+      "scope": "selected 47 of 823 test files since 58eb9f5; deferred: selection is 50169 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 0.77,
+      "at": "2026-12-14T13:40:09.191Z"
     }
   ]
 }
