@@ -1,5 +1,6 @@
 /**
- * security-reviewer S1, S4 (spec 3, 4; A2, A4): the security trigger list lives in the skill.
+ * security-reviewer S1, S4 (spec 3, 4; A2, A4): the security trigger list lives in the skill;
+ * cloudflare-security-audit S4 moved the review it gates from step 5 to the per-ticket step 7.
  * What stays is the forbidden-pattern lints and the fundamentalist's tool grant; the phrase
  * pins that once held the trigger wording are gone (crew-tests-behaviour S10, L5): prose is
  * not a test target.
@@ -24,9 +25,16 @@ const pilotStep = (n) => {
   return sectionOf(heading[0]).replace(/\s+/g, ' ');
 };
 
-test('step 5 holds on the Reviewers line alone', () => {
-  // lint: step 5 does not hold on the diff hitting the trigger
-  assert.doesNotMatch(pilotStep(5), /diff hits the security trigger/, 'step 5 holds on the Reviewers line alone');
+test('step 7 spawns the per-ticket security review', () => {
+  // lint: the agent type is named among step 7's spawns (cloudflare-security-audit S4, spec 8, L9)
+  assert.ok(pilotStep(7).includes('`pilot:security-reviewer`'), 'step 7 names the security reviewer spawn');
+});
+
+test('the fundamentalist reports no consider row', () => {
+  // lint: the per-ticket review replaced the fundamentalist's `consider` security row (S4).
+  const report = /## Report (.*?) ## Voice/.exec(read('agents/pilot-fundamentalist.md'));
+  assert.ok(report, 'agents/pilot-fundamentalist.md has no Report section');
+  assert.ok(!report[1].includes('`consider`'), 'no `consider` row');
 });
 
 test('the fundamentalist does not copy the trigger list', () => {

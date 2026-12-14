@@ -57,12 +57,26 @@ function fullRunGaps(surface, body, walkthrough) {
 }
 
 /**
+ * The gap when a gate2's body has no `Security:` line with a value (cloudflare-security-audit spec 9, A8): the
+ * per-ticket security review's verdict, or `not triggered` when the feature diff hit no trigger. The value's wording
+ * is the reviewer's, so only its presence is read.
+ */
+function securityGaps(body) {
+  const said = body.split('\n').some((line) => /^Security:\s*\S/.test(line.trimStart()));
+  return said ? [] : ["a gate2 carries a Security: line, the feature's security verdict or `not triggered`"];
+}
+
+/**
  * The gaps in a gate2 on `ticket`: a short path's evidence lines, or a full run's checks table on a plan that names
- * `surface`; `[]` for a plan signed before `surface` existed, or no plan.
+ * `surface`, then on either path its `Security:` line; `[]` for a plan signed before `surface` existed, or no plan.
  */
 export function gate2EvidenceGaps(ticket, { body, walkthrough }) {
-  if (!isShortPath(ticket)) return typeof ticket?.plan?.surface === 'boolean' ? fullRunGaps(ticket.plan.surface, body, walkthrough) : [];
-  const { sliceCount, surface } = ticket.plan;
+  if (!isShortPath(ticket)) return typeof ticket?.plan?.surface === 'boolean' ? [...fullRunGaps(ticket.plan.surface, body, walkthrough), ...securityGaps(body)] : [];
+  return [...shortPathGaps(ticket.plan, body, walkthrough), ...securityGaps(body)];
+}
+
+/** A short path's evidence lines: one `Verdict:` per slice, a `Gate:` line, a walkthrough on a surface. */
+function shortPathGaps({ sliceCount, surface }, body, walkthrough) {
   const verdicts = linesStarting(body, 'Verdict:');
   if (verdicts < sliceCount) return [`a short-path gate2 carries one Verdict: line per slice: ${verdicts} for ${sliceCount} slices`];
   if (linesStarting(body, 'Gate:') === 0) return ["a short-path gate2 carries a Gate: line, the slice gate's pass and fail counts"];
