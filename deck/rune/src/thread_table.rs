@@ -74,12 +74,24 @@ pub fn fences(source: &str) -> Vec<String> {
 
 /// Whether a Copy button may carry `text`: not empty, and nothing in it the user cannot see that
 /// changes what a paste runs (a control other than a line end or tab, a zero-width or bidi mark,
-/// a byte-order mark), since a block is agent-authored and pasted into a shell.
+/// a byte-order mark, a soft hyphen, a line or paragraph separator, a variation selector, a tag
+/// character), since a block is agent-authored and pasted into a shell. The web deck's `copyable` is the same class.
 pub fn copyable(text: &str) -> bool {
     !text.is_empty()
         && !text.chars().any(|c| {
             (c.is_control() && !matches!(c, '\n' | '\r' | '\t'))
-                || matches!(c, '\u{200B}'..='\u{200F}' | '\u{202A}'..='\u{202E}' | '\u{2060}'..='\u{2069}' | '\u{FEFF}')
+                || matches!(
+                    c,
+                    '\u{00AD}'
+                        | '\u{061C}'
+                        | '\u{180E}'
+                        | '\u{200B}'..='\u{200F}'
+                        | '\u{2028}'..='\u{202E}'
+                        | '\u{2060}'..='\u{2069}'
+                        | '\u{FE00}'..='\u{FE0F}'
+                        | '\u{FEFF}'
+                        | '\u{E0000}'..='\u{E007F}'
+                )
         })
 }
 

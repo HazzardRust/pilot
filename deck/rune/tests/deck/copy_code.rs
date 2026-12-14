@@ -93,6 +93,13 @@ fn only_visible_text_is_copyable() {
         "a\u{2066}b",
         "echo \u{1b}[2J",
         "\u{FEFF}ls",
+        "a\u{061C}b",
+        "soft\u{00AD}hyphen",
+        "a\u{180E}b",
+        "a\u{2028}b",
+        "a\u{2029}b",
+        "tag\u{E0041}",
+        "vs\u{FE0F}",
     ] {
         assert!(!thread_table::copyable(hidden), "{hidden:?}");
     }
