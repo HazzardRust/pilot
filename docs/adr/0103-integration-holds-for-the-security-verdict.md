@@ -1,5 +1,5 @@
 ---
-status: accepted
+status: superseded
 date: 2026-10-08
 tags: [review, security, git, runs]
 supersedes: []
