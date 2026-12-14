@@ -47,6 +47,11 @@ const ALLOWED = [
   /^<\/?(?:p|br|code|pre|strong|em|h3|h4|h5|h6|ul|ol|li|table|thead|tbody|tr|th|td)\s?\/?>$/,
   /^<a href="[^"<>]*" rel="noreferrer noopener">$/,
   /^<\/a>$/,
+  // A fence's Copy (fewest-user-steps S9): the block's source, escaped, in one attribute.
+  /^<div class="fence">$/,
+  /^<\/div>$/,
+  /^<button type="button" class="copy" data-copy="[^"<>]*">$/,
+  /^<\/button>$/,
 ];
 
 /** Every `<…>` in a string. Escaping first means each one is this module's own. */
@@ -234,7 +239,7 @@ test('headings, emphasis, code, lists and paragraphs render', () => {
 test('a line that starts a new block ends the paragraph above it, blank line or not', () => {
   assert.equal(renderMarkdown('Do this:\n- one\n- two'), '<p>Do this:</p><ul><li>one</li><li>two</li></ul>');
   assert.equal(renderMarkdown('text\n# h'), '<p>text</p><h3>h</h3>');
-  assert.equal(renderMarkdown('text\n```\ncode\n```'), '<p>text</p><pre><code>code\n</code></pre>');
+  assert.equal(renderMarkdown('text\n```\ncode\n```', { copy: false }), '<p>text</p><pre><code>code\n</code></pre>');
 });
 
 // --- tables (S11) -----------------------------------------------------------
@@ -459,7 +464,7 @@ test('shapes that are not a rows-only table stay the text they are today', () =>
     ['a head row opening with a delimiter cell', '| --- | x |\n| a | b |', '<p>| --- | x |<br />| a | b |</p>'],
   ];
   for (const [what, text, expected] of today) {
-    assert.equal(renderMarkdown(text), expected, what);
+    assert.equal(renderMarkdown(text, { copy: false }), expected, what);
   }
 });
 
