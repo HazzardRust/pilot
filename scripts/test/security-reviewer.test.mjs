@@ -2,7 +2,7 @@
  * The security reviewer installs nothing: a reviewer spawned on any repo must not run a
  * command that downloads a package. `npx eslint . --plugin security` fetched eslint and
  * a plugin on repos that had neither, so it is cut, and `npm audit` runs only when the
- * diff touches a package manifest or lockfile.
+ * diff touches an npm manifest or lockfile, an npm lockfile exists and no repository `.npmrc` does.
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -21,9 +21,12 @@ test('the security reviewer runs no npx', () => {
   assert.doesNotMatch(body, /\b(npx|bunx|pnpm dlx|yarn dlx|npm (exec|install|i)\b)/);
 });
 
-test('npm audit runs only when the diff touches a package manifest or lockfile', () => {
-  // lint: no step runs npm audit on a lockfile alone
-  assert.doesNotMatch(AGENT, /`npm audit` where a lockfile exists/, 'no step runs it on a lockfile alone');
+test('npm audit needs an npm lockfile and is skipped on a repository .npmrc', () => {
+  // lint: the audit's guard; a repository's .npmrc can redirect the registry and send the reviewer's tokens
+  const section = /## Analysis Commands\n([\s\S]*?)\n## /.exec(AGENT);
+  assert.ok(section, 'agents/security-reviewer.md has an Analysis Commands section');
+  assert.match(section[1], /has `package-lock\.json` or `npm-shrinkwrap\.json`/, 'an npm lockfile is required');
+  assert.match(section[1], /has an `\.npmrc`, run nothing/, 'a repository .npmrc skips the audit');
 });
 
 // Spec 6 (S3): agent configuration gets its own checklist, one report row per item.

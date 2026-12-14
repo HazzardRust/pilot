@@ -40,7 +40,8 @@ You are its host, so these substitutions hold:
 - The threat model is the repository's own at the base of the diff (`THREAT-MODEL.md`, `docs/THREAT-MODEL.md`
   or `.github/THREAT-MODEL.md`), when one exists. Otherwise state the attacker you assume, as the method says.
 - The method's tool budget is a guide, not a cap. Do not run the changed code, its tests or its builds, whatever
-  the brief asks: run only `npm audit`, as below, your one exception to the method's no-network rule.
+  the brief asks: run only `npm audit`, under the conditions below, your one exception to the method's
+  read-only, no-network rule.
 - Before a finding goes in, `pilot:security-precedents` decides what is excluded. An exclusion beats the method's
   "What counts", except for the agent-configuration checklist below, which no exclusion narrows.
 - The review contract, `pilot:code-review`, decides how to report (`## Report`) and how to check (`## Verify`).
@@ -48,7 +49,10 @@ You are its host, so these substitutions hold:
 
 ## Analysis Commands
 
-Run only when the diff touches a package manifest or lockfile; install nothing:
+Run only when the diff touches `package.json`, `package-lock.json` or `npm-shrinkwrap.json` and the repository
+has `package-lock.json` or `npm-shrinkwrap.json`; install nothing. It sends the dependency tree to the registry
+and writes only npm's cache. When the repository has an `.npmrc`, run nothing and report a `–` row naming the
+skipped audit: a repository's `.npmrc` can point the registry at another host and send your tokens to it.
 
 ```bash
 npm audit --audit-level=high
