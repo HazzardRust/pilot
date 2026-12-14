@@ -243,7 +243,7 @@ The review contract's bar for a finding: report only what is certainly wrong wha
 _Avoid_: Confidence threshold, nit filter
 
 **Bug finder**:
-`pilot:bug-finder`, the diff-only Opus reviewer spawned on every slice beside its language reviewer.
+`pilot:bug-finder`, the diff-only Opus reviewer of the whole feature, spawned once beside the principles review.
 _Avoid_: Bug hunter, second reviewer
 
 **Validator**:

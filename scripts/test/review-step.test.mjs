@@ -30,14 +30,40 @@ test('the review step verifies blocking rows', () => {
   assert.ok(p.includes('`Refuted: <n> of <m> blocking`'), 'names the report line');
 });
 
-test('every slice spawns the bug finder (S4, spec 12)', () => {
-  // lint: the sentence naming `pilot:bug-finder` carries no condition, and it is an allowed child type
+test('no slice spawns the bug finder (S15, spec 12: the sweep moved to step 7)', () => {
+  // lint: the implementer's review paragraph and its child types do not name `pilot:bug-finder`
   const p = reviewParagraph();
-  const sentences = p.replace(/\s+/g, ' ').split(/(?<=\.) /).filter((s) => s.includes('`pilot:bug-finder`'));
-  assert.ok(sentences.length > 0, 'the review paragraph names `pilot:bug-finder`');
-  assert.doesNotMatch(sentences[0], /\b(if|when|unless|where)\b/, `its spawn is conditional: ${sentences[0]}`);
+  assert.ok(!p.includes('pilot:bug-finder'), 'the review paragraph names `pilot:bug-finder`');
+  assert.doesNotMatch(p, /bug finder/i, 'the review paragraph speaks of a bug finder');
   const types = p.slice(p.indexOf('only these types'));
-  assert.ok(types.includes('`pilot:bug-finder`'), 'the child types allow `pilot:bug-finder`');
+  assert.ok(types.includes('`pilot:silent-failure-hunter`'), 'the child types list is found');
+});
+
+const section = (text, from, to) => {
+  const start = text.indexOf(from);
+  assert.ok(start >= 0, `${from} exists`);
+  return text.slice(start, text.indexOf(to, start + 1));
+};
+
+test('step 7 sweeps with the bug finder and its validators (S15, spec 12)', () => {
+  // lint: step 7 spawns `pilot:bug-finder` beside the fundamentalist, validates its blocking rows, and the co-pilot may spawn it
+  const step7 = section(read('skills/pilot-concluding/SKILL.md'), '### 7.', '### 8.').replace(/\s+/g, ' ');
+  assert.ok(step7.includes('`pilot:bug-finder`'), 'step 7 names `pilot:bug-finder`');
+  // no `#` here: integrate-base.test.mjs cuts step 7 at the first one
+  assert.ok(step7.includes('`Verify` section'), 'its validators are briefed with the contract\'s `Verify` section');
+  assert.match(step7, /at most 3/, 'states the cap of 3 validators');
+  assert.ok(step7.includes('`Refuted: <why>`'), 'a row is dropped only on `Refuted: <why>`');
+  assert.ok(step7.includes('`Review:`'), 'step 7 names the sweep\'s `Review:` rows');
+  const coPilot = read('agents/pilot-co-pilot.md').replace(/\s+/g, ' ');
+  assert.match(coPilot, /last `integrated[^.]*spawn `pilot-fundamentalist`, `pilot:bug-finder`/, 'the co-pilot spawns the sweep with the fundamentalist');
+});
+
+test('QA carries the sweep\'s Review: rows on its feature-review commit (S15, A10)', () => {
+  // lint: QA's Fixes section puts the pilot's `Review:` rows on `fix(<slug>): feature review`, empty when nothing is kept
+  const fixes = section(read('agents/pilot-qa.md'), '\n## Fixes\n', '\n## ').replace(/\s+/g, ' ');
+  assert.ok(fixes.includes('`fix(<slug>): feature review`'), 'names the feature-review commit');
+  assert.ok(fixes.includes('`Review:`'), 'names the `Review:` rows');
+  assert.ok(fixes.includes('`--allow-empty`'), 'the commit may be empty');
 });
 
 test('the implementer writes one row per spawn (S13, spec 15)', () => {

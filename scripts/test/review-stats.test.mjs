@@ -177,6 +177,16 @@ test('a bare reviewer name is the pilot type, and a bug-finder verdict alone sta
   assert.deepEqual([ts.findings, ts.fixed, ts.verdicts], [{ LOW: 1 }, 1, { approve: 1 }]);
 });
 
+test('a feature-review commit\'s Review: rows are counted, as the sweep\'s rows ride it (S15, A10)', (t) => {
+  const root = fixtureRepo(t, [
+    { date: '2026-12-02T10:00:00Z', subject: 'feat(x): S1 one', trailers: ['Review: pilot:typescript-reviewer a111 0/0/0/0/0 0 0 0 0'] },
+    { date: '2026-12-03T10:00:00Z', subject: 'fix(x): feature review', trailers: ['Review: pilot:bug-finder a222 0/1/0/0/0 1 0 1 0', 'Review: pilot:bug-finder a333 0/0/0/0/0 0 0 0 0'] },
+  ]);
+  const { rows } = reviewStats({ root, callsDir: tmp(t) });
+  const bug = rows.find((r) => r.reviewer === 'pilot:bug-finder' && r.era === 'after');
+  assert.deepEqual([bug.spawns, bug.findings, bug.confirmed, bug.fixed], [2, { HIGH: 1 }, 1, 1]);
+});
+
 test('a row whose old spawns joined no tokens says so', (t) => {
   const root = fixtureRepo(t, [
     { date: '2026-12-01T10:00:00Z', subject: 'feat(x): S1 one', trailers: ['Reviewed-by: pilot:typescript-reviewer: APPROVE'] },

@@ -129,9 +129,7 @@ matching the language where one ships (`pilot:typescript-reviewer`,
 `pilot:rust-reviewer`, `pilot:cpp-reviewer`), otherwise the language-neutral
 `pilot:silent-failure-hunter` (C, Terraform, a shell script), plus
 `pilot:database-reviewer` if the slice carries SQL or a migration, plus
-`pilot:security-reviewer` when the slice's `Reviewers:` line names it. Beside
-them, on every slice, `pilot:bug-finder`: the diff-only Opus reviewer, briefed
-like the others. Copy each `Verdict:` line into
+`pilot:security-reviewer` when the slice's `Reviewers:` line names it. Copy each `Verdict:` line into
 your report. That is the whole review; do not fan out past the validators
 below. A CRITICAL or HIGH row is verified in a fresh context before you fix or
 argue it: one validator per row, a child of the reviewer type that raised it,
@@ -148,11 +146,11 @@ there, installs nothing and changes no file there, judges the diff against the s
 reports a missing test only for a `test` behaviour or one marked otherwise that
 is deterministic logic, and names the anti-pattern in
 `${CLAUDE_PLUGIN_ROOT}/skills/test-design/SKILL.md` each new test trips.
-Children are Sonnet, the bug finder Opus, get one question each,
+Children are Sonnet, get one question each,
 and do not spawn. At most five children at once,
 and only these types: `Explore`, the
 language reviewers, `pilot:database-reviewer`, `pilot:security-reviewer`,
-`pilot:silent-failure-hunter`, `pilot:bug-finder`, and `pilot:build-error-resolver` or
+`pilot:silent-failure-hunter`, and `pilot:build-error-resolver` or
 `pilot:react-build-resolver` when a build breaks.
 
 ## Commit, push, report

@@ -54,8 +54,8 @@ Read steps 4 to 8: 4 and 5 in `${CLAUDE_PLUGIN_ROOT}/skills/pilot-slices/SKILL.m
 - Once, when the last slice is integrated and before the spawns below, run the full wait over every leg,
   `pilot checks <tip> --wait 45` on the feat tip with `run_in_background`; it blocks nothing either, and a
   `red` line is `failed gate: <its line>` and an added `Fixes:` slice as above.
-- On the last `integrated … at <sha7>`, spawn `pilot-fundamentalist` and `pilot-qa` in one message,
-  waiting on nothing before them.
+- On the last `integrated … at <sha7>`, spawn `pilot-fundamentalist`, `pilot:bug-finder` and `pilot-qa` in one message,
+  waiting on nothing before them. The validators on the sweep's blocking rows are your spawns too, inside your `yellow` budget.
 - Each spawn sends a `deck_status` `agents` row `{agent, slice?, start}`, `start` the ISO time of the
   spawn, and `{agent, slice?, end}` with `end` the time of its report or return.
 - The `pushed <sha7>` call carries `trailers: {"S<n>": {at: <its head SHA>, lines}}`: one
