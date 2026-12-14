@@ -34,7 +34,7 @@ test('the skill and the sweeper run only scripts the pinned tree holds', () => {
 test('nothing in the sweep runs the dependency check or the advise step', () => {
   for (const rel of FILES) {
     // lint: forbidden pattern
-    assert.doesNotMatch(read(rel), /node [^\n`]*(scan-deps|advise)\.cjs/, `${rel} runs a script that calls the network`);
+    assert.doesNotMatch(read(rel), /\$SKILL_DIR\/(deps\/scan-deps|advise)\.cjs/, `${rel} runs a script that calls the network`);
   }
   assert.ok(!fs.existsSync(path.join(ROOT, TREE, 'deps', 'scan-deps.cjs')), 'the dependency check does not ship');
   assert.ok(!fs.existsSync(path.join(ROOT, TREE, 'advise.cjs')), 'the advise step does not ship');

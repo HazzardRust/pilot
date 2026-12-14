@@ -30,8 +30,11 @@ this session's context.
 2. **The repository.** `<repo>` from the request, else
    `git rev-parse --show-toplevel` from the session's directory. It must be a
    git checkout (the planner lists files with `git ls-files`): when it is not,
-   say so and stop. Each `--scope` is a path inside it that exists, with no
-   `..`, no leading `-` and nothing absolute; refuse any other.
+   say so and stop. Each `--scope` is a path inside it that exists and
+   matches `^[A-Za-z0-9._][A-Za-z0-9._/-]*$`, with no `..`; refuse any other,
+   since a repository names its own files. A `--base`, `--head` or commit the
+   user names must match `^[A-Za-z0-9][A-Za-z0-9._/-]*$`; refuse any other.
+   Every value is passed double-quoted.
 3. **An untrusted clone runs in a sandbox.** The planner reads a threat-model
    file through symlinks and every reviewer reads every file. A repository
    you do not trust is swept inside a sandbox or a throwaway machine, never on
@@ -47,7 +50,7 @@ this session's context.
 Run, as one command, with each `--scope` the user gave:
 
 ```bash
-node "$SKILL_DIR/unit-review/plan-units.cjs" --repo "$REPO" --out "$OUT/plan" [--scope <dir>]...
+node "$SKILL_DIR/unit-review/plan-units.cjs" --repo "$REPO" --out "$OUT/plan" [--scope "<dir>"]...
 ```
 
 Its printed line (units, files, packets) is all you need: do not read a

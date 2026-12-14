@@ -19,7 +19,8 @@ the implementer drove the sweep by `agents/security-sweeper.md`'s steps, and eac
 reviewer was an `Explore` child on Opus told to read `agents/sweep-reviewer.md`
 as its role and to use only Read, Grep and Glob. Each reply was saved once with a
 quoted heredoc; the transport showed `<` and `>` as `&lt;` and `&gt;`, which were
-written back as `<` and `>`. Upstream's own tests were not run (they are not
+written back as `<` and `>`; the `&lt;` and `&gt;` in the report below are the
+merge's own escaping of reviewer text. Upstream's own tests were not run (they are not
 pinned); the planner, merge, cross-unit and final-report scripts ran on Windows
 with no error on this fixture, which has no symlink and no unusual file name.
 

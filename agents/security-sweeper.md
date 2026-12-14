@@ -26,7 +26,8 @@ you pass on, not a step you take.
   `--read` or round 2 (`--unresolved`) on a directory the user did not name.
   Each such step is a gap: say so in your return.
 - **No refs of your own.** Pass `--base`, `--head` or a commit only when your
-  brief carries one the user named.
+  brief carries one the user named, double-quoted, and only when it matches
+  `^[A-Za-z0-9][A-Za-z0-9._/-]*$`.
 - **The scripts are the only planner, merge and report.** Never write a
   packet, a prompt, a merge or a report of your own, never edit a packet or a
   reply, and never replace `FINAL-REPORT.md`. When a script fails or has a

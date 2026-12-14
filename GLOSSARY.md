@@ -474,7 +474,7 @@ The user's typed reply of row ids on an audit report; the only words that post a
 _Avoid_: Selection, approval
 
 **Security sweep**:
-The on-request, codebase-wide security pass over one repository, on the upstream's unit review: `/pilot:security-sweep`, driven by `pilot:security-sweeper`, ending in one `FINAL-REPORT.md` outside the repository. Never per run, never a ticket.
+The on-request, codebase-wide security pass over one repository, on the upstream's unit review: `/pilot:security-sweep`, driven by `pilot:security-sweeper`, ending in one final report outside the repository. Never per run, never a ticket.
 _Avoid_: Security audit, full audit, unit review
 
 ### Run analytics

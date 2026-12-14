@@ -11,11 +11,15 @@ import { split, listOf } from '../measure-prompt.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 
-/** The reviewer agents: every `agents/*-reviewer.md`, the silent-failure hunter, and the bug finder once it ships. */
+/**
+ * The reviewer agents: every `agents/*-reviewer.md`, the silent-failure hunter, and the bug finder once it ships.
+ * The sweep reviewer is not one: it answers in its packet's JSON schema, which the sweep's merge reads
+ * (cloudflare-security-audit S3).
+ */
 function reviewerAgents(root) {
   const extra = new Set(['silent-failure-hunter.md', 'bug-finder.md']);
   return fs.readdirSync(path.join(root, 'agents'))
-    .filter((file) => file.endsWith('-reviewer.md') || extra.has(file))
+    .filter((file) => (file.endsWith('-reviewer.md') && file !== 'sweep-reviewer.md') || extra.has(file))
     .map((file) => file.slice(0, -3))
     .sort();
 }

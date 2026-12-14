@@ -173,6 +173,8 @@ flowchart TD
     pilot:security-reviewer
     pilot:silent-failure-hunter
     pilot:bug-finder
+    pilot:security-sweeper
+    pilot:sweep-reviewer
     pilot:build-error-resolver
     pilot:react-build-resolver
     pilot:code-explorer
@@ -245,7 +247,7 @@ Start here: [`docs/architecture.md`](docs/architecture.md) for how the directori
 | Path | What it is |
 | --- | --- |
 | `.claude-plugin/` | the plugin manifest and this repository's marketplace entry |
-| `agents/` | the pilot and its crew, the auditor `/pilot:audit` runs, and the fifteen reviewers and helpers they call |
+| `agents/` | the pilot and its crew, the auditor `/pilot:audit` runs, and the seventeen reviewers and helpers they call |
 | `bin/` | the `pilot` command and its launcher |
 | `deck/` | the deck: MCP server, HTTP server, JSON store, page; [`deck/README.md`](deck/README.md) maps its modules |
 | `hooks/` | the Claude Code hooks the plugin registers |
