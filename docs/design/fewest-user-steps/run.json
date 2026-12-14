@@ -5,6 +5,14 @@
   "branch": "feat/fewest-user-steps",
   "base": "hazzardrust-pilot",
   "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-fewest-user-steps",
+  "qa": {
+    "branch": "feat/fewest-user-steps",
+    "worktree": "C:\\Users\\jrylk\\Projects\\pilot-qa-fewest-user-steps",
+    "url": "http://127.0.0.1:56173",
+    "dir": "C:\\Users\\jrylk\\AppData\\Local\\Temp\\pilot-scratch-uIZtSd",
+    "pid": 7368,
+    "command": "pilot deck --scratch --seed-store C:/Users/jrylk/AppData/Local/Temp/qa-fus-store.pilotstore"
+  },
   "artefact": "docs/design/fewest-user-steps/architecture.md",
   "slices": [
     {
@@ -76,7 +84,7 @@
     },
     {
       "slice": "S10",
-      "state": "pushed daa5cc9",
+      "state": "integrated",
       "after": [
         "S2",
         "S7"
@@ -86,96 +94,34 @@
     },
     {
       "slice": "feature",
-      "state": "implementing",
+      "state": "in QA: walkthrough itm_dec89f51d09b at a89b747",
       "branch": "feat/fewest-user-steps",
       "pr": 271
+    },
+    {
+      "slice": "fewest-user-steps",
+      "state": "refused: caught up 7 commits from origin/feat/fewest-user-steps; feat/fewest-user-steps conflicts with hazzardrust-pilot in GLOSSARY-LOG.md; the lander resolves in C:\\Users\\jrylk\\Projects\\pilot-land-fewest-user-steps"
     }
   ],
-  "next": "S10 pushed daa5cc9, reviewers approve: integrate S10 (last slice), then full checks wait, base check, fundamentalist + QA in one message",
-  "updatedAt": "2026-12-14T14:09:37.326Z",
+  "findings": [
+    {
+      "source": "qa",
+      "decision": "kept",
+      "what": "D1 needed — pilot-concluding §9 says check named paths and PRs but not what a missing one means, so on a real run (Sonnet and Fable) the moot gcp step stays owed, against spec 4; one sentence: tracked on no fetched branch or PR absent is moot, strike with the check as why",
+      "fixed": "a89b747"
+    }
+  ],
+  "humanSteps": [
+    {
+      "text": "After Gate 2: discard the dirty temp worktree C:/Users/jrylk/AppData/Local/Temp/qa-fus-red (first QA's red proof; no live agent owns it) and the folder Temp/pilot-scratch-Q9F9J7."
+    },
+    {
+      "text": "After landing, rebuild Rune from the landed tip: the window-app parts (spec 6, 7, 9) only reach you in a rebuilt Rune."
+    }
+  ],
+  "next": "Gate 2 itm_f97f5da7782b signed; NOT landed: conflict in GLOSSARY-LOG.md, kept worktree C:\\Users\\jrylk\\Projects\\pilot-land-fewest-user-steps. Lander owed: spawn pilot-lander with itm_f97f5da7782b as soon as the cloudflare lander hands back. Cloudflare landed 8edbda57 (PR #266 merged); its report-due line then owes a Findings: reply.",
+  "updatedAt": "2026-12-14T21:52:31.651Z",
   "friction": [
-    {
-      "agent": "pilot-architect",
-      "what": "the Human steps flow spans 5 modules with no single doc naming them",
-      "evidence": "runs.mjs:723, store-runs.mjs:576, closing-report.mjs:273, store-steps.mjs:58, view/thread.mjs:195; store-items.mjs also at 792 of 800"
-    },
-    {
-      "agent": "pilot-implementer",
-      "what": "pilot test deferred the slice selection: argv over 24000 characters",
-      "evidence": "S5 report: \"deferred: selection is 54638 characters of argv, over 24000\""
-    },
-    {
-      "agent": "pilot-implementer",
-      "what": "S5's B2 line omits placeSteps' dir requirement for a wizard fixture; one red run",
-      "evidence": "S5 report: wizard fixture failed on placeSteps \"name its directory as dir\"",
-      "size": 1
-    },
-    {
-      "agent": "pilot-implementer",
-      "what": "S3's verification names a deck_status call but not its required `slices`; one extra red run",
-      "evidence": "S3 report: first red run failed \"slices must be a list of rows\"",
-      "size": 1
-    },
-    {
-      "agent": "pilot-implementer",
-      "what": "runs.mjs went 785 to 802 lines and doc comments were compressed to stay under the 800 bar; 2 lines of headroom left for S8",
-      "evidence": "S3 report: wc -l runs.mjs 798 after",
-      "size": 17
-    },
-    {
-      "agent": "pilot-co-pilot",
-      "what": "pilot integrate fell back to the full suite (argv over 24000) and took about 24 minutes for a 3-file slice, concurrent with S1's own full gate",
-      "evidence": "integrated slice/fewest-user-steps-s5 at 9acf69ad: 6495 pass, 0 fail; full suite: selection is 56190 characters of argv, over 24000",
-      "size": 24
-    },
-    {
-      "agent": "pilot-co-pilot",
-      "what": "pilot checks read a cancelled PR run (superseded by a later push to feat) as red",
-      "evidence": "checks red at 9acf69a on ubuntu-latest: gate (ubuntu-latest); gh run 49266316193: Canceling since a higher priority waiting request for gate-refs/pull/271/merge exists"
-    },
-    {
-      "agent": "pilot-implementer",
-      "what": "S3's slice gate selection missed scripts/test/measure-prompt.test.mjs, which its deck/tools.mjs schema text turns red",
-      "evidence": "measure-prompt.test.mjs:117,137 fail at 1991523: pilot 7755.5 > 7701, pilot-architect 11293.75 > 11233.25; found by S4's implementer"
-    },
-    {
-      "agent": "pilot-implementer",
-      "what": "S4's B2 Interface named literal wording that the slice's rewrite check then contradicts; pins moved to a label plus loose terms",
-      "evidence": "S4 report pushback; typescript-reviewer MED: B2 a prose pin failing the rewrite check"
-    },
-    {
-      "agent": "pilot-implementer",
-      "what": "wait loop of 3 x 2 min for a 4.25 min gate run",
-      "evidence": "S4 report friction",
-      "size": 2
-    },
-    {
-      "agent": "pilot-implementer",
-      "what": "flake: deck/test/lander-idle.test.mjs 'the client hands the lander its page at once on end: idle' red in the full selection, green alone",
-      "evidence": "S3 gate on 6f1723e 1374 pass 1 fail; rerun alone 14 pass 0 fail"
-    },
-    {
-      "agent": "pilot-implementer",
-      "what": "prompt-share pins had 0 tokens headroom (architect) at the base, so any deck_status schema field forces a pin raise",
-      "evidence": "measure(): pilot 7695 of 7701, architect 11233.25 of 11233.25; S3 raised to 7721.5 and 11259.75",
-      "size": 26
-    },
-    {
-      "agent": "pilot-implementer",
-      "what": "pilot worktrees add left the S1 worktree untagged",
-      "evidence": "\"found 2 new trees, not one; the tree, if added, is untagged\""
-    },
-    {
-      "agent": "pilot-implementer",
-      "what": "--scope slice ran the full suite (argv cap), about 21.5 min per run, three runs",
-      "evidence": "S1 gate: 6496 pass, 0 fail, 21.5 min, full suite",
-      "size": 64
-    },
-    {
-      "agent": "pilot-implementer",
-      "what": "testUtils.mjs deletes PILOT_DECK_DIR at import, so a seed script cannot reuse postStored on a scratch deck",
-      "evidence": "S1 report"
-    },
     {
       "agent": "pilot-implementer",
       "what": "server-routes.mjs was at 800 by the facades count (wc 799): zero headroom, not one line",
@@ -309,6 +255,82 @@
       "agent": "pilot-co-pilot",
       "what": "deck_status trailers cap a line at 400 characters, so a verbatim evidence row was refused and split in two; my integrate started before the refusal was read and was stopped",
       "evidence": "trailers.S10.lines[4] is longer than 400 characters"
+    },
+    {
+      "agent": "pilot-fundamentalist",
+      "what": "pilot evidence gave up on diff coverage and mutation (argv over 24000) on a 61-file feature and printed no final evidence line",
+      "evidence": "Diff coverage: not run (no selection: selection is 66569 characters of argv, over 24000)"
+    },
+    {
+      "agent": "pilot-fundamentalist",
+      "what": "the evidence runner skips Rust when there is no Cargo.toml at the root; knip lists 932 unused files repo-wide, no reading on the diff",
+      "evidence": "principles report §3 tools table"
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "the full wait read a cancelled Windows leg as red: QA's fix push 5822c5f cancelled 07988ee's Gate run; ubuntu and macOS passed there; no Fixes slice made, QA's own wait reads every leg on its tip",
+      "evidence": "checks red at 07988ee: gate (windows-latest); gh run 49305440970: ubuntu success, macos success, windows cancelled",
+      "size": 1
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "the real-ticket leg cannot run end-to-end headless: claude -p ends at the pilot's first background wait; gate presses need a human or a scratch-deck press",
+      "evidence": "QA handoff friction"
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "chrome-devtools MCP tools absent in the QA session, so the browser leg was not run",
+      "evidence": "ToolSearch +chrome-devtools returned none"
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "QA reached its context notice before the walkthrough; the Edit tool turned \\uXXXX regex escapes into literal characters in markdown.mjs (rewritten via node)",
+      "evidence": "QA handoff LEARNED rows"
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "a bare `pilot deck --scratch` from the feature worktree runs the installed plugin (0.9.19), not the branch; node bin/pilot.mjs is needed; a scratch deck dies with its leash when its starting call returns",
+      "evidence": "successor QA qa refs: old deck 5004 exited with its leash, dir pilot-scratch-Q9F9J7 orphaned"
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "a deck_status strike answers only 'D1: 0 slices saved; no worktree, so run.json not written', so the striking agent could not confirm its strikes on the record",
+      "evidence": "QA real-run leg S4 B3 run 1"
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "headless Chrome via the file:// deck-open.html never follows its meta refresh; /open?key= direct works",
+      "evidence": "/thread/<id> landed on /"
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "pilot test --since stays silent for 14 min, one 'no ci proof' line until the end",
+      "evidence": "QA gate at a89b747: 6540 pass, 0 fail, 14.4 min"
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "a real-run leg run by prompt read the installed skill, not the worktree's, and gave a false pass; the Sonnet leg was a wasted run before Fable",
+      "evidence": "S4 B3 run 1 read 0.9.19's pilot-concluding"
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "the predecessor QA's red-proof worktree was left dirty and its scratch dir orphaned",
+      "evidence": "pilot worktrees remove: kept dirty C:/Users/jrylk/AppData/Local/Temp/qa-fus-red; dir pilot-scratch-Q9F9J7"
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "repeated 50-minute no-reply waits, each re-armed by hand",
+      "evidence": "7 cycles of NO REPLY after 50 minutes before the walkthrough sign-off"
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "gate2 pr refuses a bare number",
+      "evidence": "a gate2's pr must be a PR url, #n or feat/<slug> on pr \"271\""
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "brief names no seed folder for a no-database package, so QA's seed step is a no-op it still had to reason about",
+      "evidence": "QA final report, fewest-user-steps"
     }
   ],
   "trailers": {
@@ -427,7 +449,12 @@
       ]
     }
   },
+  "principles": {
+    "ran": true,
+    "at": "07988ee05f1a28f9e10a55aa6d70b3cd6049a4bc"
+  },
   "gate1At": "2026-12-14T08:52:23.994Z",
+  "gate2At": "2026-12-14T21:03:26.800Z",
   "agents": [
     {
       "agent": "pilot-implementer",
@@ -518,6 +545,20 @@
       "slice": "S10",
       "start": "2026-12-14T14:22:00.000Z",
       "end": "2026-12-15T00:30:00.000Z"
+    },
+    {
+      "agent": "pilot-fundamentalist",
+      "start": "2026-12-15T00:50:00.000Z",
+      "end": "2026-12-15T01:30:00.000Z"
+    },
+    {
+      "agent": "pilot-qa",
+      "start": "2026-12-15T00:50:00.000Z",
+      "end": "2026-12-15T02:10:00.000Z"
+    },
+    {
+      "agent": "pilot-qa",
+      "start": "2026-12-15T02:12:00.000Z"
     }
   ],
   "tests": [
@@ -772,6 +813,15 @@
       "exit": 0,
       "minutes": 1.04,
       "at": "2026-12-14T14:08:29.588Z"
+    },
+    {
+      "where": "qa",
+      "branch": "qa/fewest-user-steps",
+      "sha": "a89b747959c0ffb3d264a1731862339cefb7d510",
+      "scope": "full suite: selection is 59942 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 14.39,
+      "at": "2026-12-14T15:03:57.268Z"
     }
   ]
 }
