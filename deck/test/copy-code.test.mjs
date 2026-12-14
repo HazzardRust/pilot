@@ -8,7 +8,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
 import { copyText, renderMarkdown } from '../ui/markdown.mjs';
-import { renderHumanSteps } from '../ui/render-cards.mjs';
+import { renderCard, renderHumanSteps } from '../ui/render-cards.mjs';
 
 const BUTTON = /<button type="button" class="copy" data-copy="([^"]*)">Copy<\/button>/g;
 const buttonsIn = (html) => [...html.matchAll(BUTTON)].map(([, text]) => text);
@@ -34,6 +34,21 @@ test('every fence gets one, prose code none', () => {
   });
   assert.deepEqual(buttonsIn(steps), ['pilot deck --stop'], "one button, on the step's span");
   assert.match(steps, /In PowerShell: <code>pilot deck --stop<\/code>/, 'the span draws as code');
+});
+
+test("the button's text is copyText's, read back from the attribute", () => {
+  const block = '```powershell\n$name = "a & b"\nWrite-Output \'<ok>\'\n```';
+  const [attribute] = buttonsIn(renderMarkdown(block));
+  const read = attribute.replace(/&(amp|lt|gt|quot|#39);/g, (_, e) => ({ amp: '&', lt: '<', gt: '>', quot: '"', '#39': "'" })[e]);
+  assert.equal(read, copyText(block));
+});
+
+test("a card's preview, a cut of the body, draws its fence with no Copy", () => {
+  const body = '```powershell\none\ntwo\nthree\nfour\nfive\nsix\nseven\n```';
+  assert.deepEqual(buttonsIn(renderMarkdown(body, { copy: false })), []);
+  const card = renderCard({ id: 'itm_0123456789ab', kind: 'question', title: 'Q', body, repo: 'D:/work/x', postedAt: new Date().toISOString(), replies: [], owner: 'pilot' });
+  assert.match(card, /<pre><code>one\n/, 'the preview draws the block');
+  assert.doesNotMatch(card, /class="copy"/);
 });
 
 test('a hostile block stays text', () => {
