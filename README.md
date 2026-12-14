@@ -266,6 +266,9 @@ from two MIT-licensed projects rather than depended on:
 - the methodology skills from [Matt Pocock's skills](https://github.com/mattpocock/mattpocock-skills) (Copyright (c) 2026 Matt Pocock);
 - the reviewer agents, six skills and the whole rules tree from [ECC](https://github.com/affaan-m/ECC) by Affaan Mustafa (Copyright (c) 2026 Affaan Mustafa).
 
+The security reviewer's diff method is generated from [Cloudflare's security-audit-skill](https://github.com/cloudflare/security-audit-skill)
+(MIT, Copyright (c) 2025-2026 Cloudflare, Inc.) at a pinned commit, and a test checks its hash.
+
 Both notices travel whole in [`THIRD-PARTY-NOTICES.md`](THIRD-PARTY-NOTICES.md). [`VENDOR.md`](VENDOR.md) is the
 ledger of what was taken and changed, and why; every copied file carries a provenance header, and
 `node scripts/check-upstream.mjs` reports which have drifted from the upstream on your machine.

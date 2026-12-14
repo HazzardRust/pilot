@@ -41,6 +41,39 @@ test('the security reviewer carries the agent-configuration checklist', () => {
   }
 });
 
+// cloudflare-security-audit S1: the diff method replaces the generic checklist; pilot's
+// own sections stay, and a field map turns the method's fields into the contract's rows.
+const headings = () => AGENT.split('\n').filter((l) => /^#{1,3} /.test(l)).map((l) => l.replace(/^#+ /, ''));
+const frontmatter = () => AGENT.split('\n---\n')[0];
+
+test('the reviewer keeps its kept sections and drops the generic checklist', () => {
+  // lint: section headings present and absent (architecture.md §3 Comparison)
+  const h = headings();
+  for (const kept of ['Prompt Defense Baseline', 'Shell', 'Agent configuration', 'Field map']) {
+    assert.ok(h.includes(kept), `keeps ## ${kept}`);
+  }
+  assert.ok(!h.some((x) => /OWASP/i.test(x)), 'no OWASP list');
+  assert.ok(!h.some((x) => /Code Pattern/i.test(x)), 'no code pattern section');
+  assert.doesNotMatch(AGENT, /^\|\s*Pattern\s*\|\s*Severity\s*\|/m, 'no pattern table');
+});
+
+test('the reviewer preloads the diff method and runs on Opus', () => {
+  // lint: frontmatter fields (Interface block; L10)
+  const fm = frontmatter();
+  assert.match(fm, /^skills: \[pilot:code-review, pilot:security-precedents, pilot:security-diff-method\]$/m);
+  assert.match(fm, /^model: opus$/m);
+});
+
+test('the field map gives every upstream severity a contract severity and names the blocking rule', () => {
+  // lint: one table row per upstream severity, each to a contract severity (A3)
+  const section = AGENT.split('\n## Field map\n')[1]?.split('\n## ')[0];
+  assert.ok(section, 'a ## Field map section');
+  for (const [from, to] of [['critical', 'CRITICAL'], ['high', 'HIGH'], ['medium', 'MEDIUM'], ['low', 'LOW']]) {
+    assert.match(section, new RegExp(`^\\|\\s*\`${from}\`\\s*\\|\\s*${to}\\b`, 'm'), `${from} maps to ${to}`);
+  }
+  assert.match(section, /`Verdict: BLOCK`/, 'says when the verdict blocks');
+});
+
 test('the checklist runs nothing', () => {
   // lint: no scanner or install command in the checklist
   assert.doesNotMatch(configSection(), /\bnpx\b|npm install|agentshield|semgrep|trufflehog|gitleaks|snyk/i);
