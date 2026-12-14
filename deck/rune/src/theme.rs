@@ -469,6 +469,10 @@ pub fn empty(sentence: &str, key: &str, dark: bool) -> El {
 /// and any other goes to the browser through `Tx::open_url`, which refuses every scheme past http,
 /// https and mailto. Only a source with a written link takes the handler, which turns off rune-kit's
 /// parse cache for it.
+///
+/// A fenced block draws a Copy button over it (fewest-user-steps S10), which copies that block as
+/// `thread_table::fences` reads it from the source; a block the source and rune-kit disagree on,
+/// an indented block, and inline code get none.
 pub fn markdown(source: impl Into<String>, dark: bool) -> El {
     let source: std::rc::Rc<str> = source.into().into();
     let drawn = crate::thread_table::draws_breaks(&source);
@@ -476,8 +480,40 @@ pub fn markdown(source: impl Into<String>, dark: bool) -> El {
     if source.contains("](") {
         md = md.on_link_tx(open_link);
     }
+    let fences = crate::thread_table::fences(&source);
+    if !fences.is_empty() {
+        md = md.code_frame(move |card, c| {
+            let shown = c.source.strip_suffix('\n').unwrap_or(c.source);
+            match fences.iter().find(|f| f.as_str() == shown) {
+                Some(block) => rune::col()
+                    .key(format!("code-{}", c.index))
+                    .gap(space::within)
+                    .child(rune::row().justify_end().child(copy_button(
+                        "copy",
+                        block.clone(),
+                        dark,
+                    )))
+                    .child(card),
+                None => card,
+            }
+        });
+    }
     md.render(&markdown_style(dark))
         .selection_copy(move |sel| crate::thread_table::copy(&source, sel))
+}
+
+/// A Copy button keyed `key`: a press, and only a press, puts `copied` on the clipboard as given.
+pub fn copy_button(key: &str, copied: String, dark: bool) -> El {
+    let ink = rune::tok::theme(dark).text;
+    control(rune::row(), dark)
+        .key(key)
+        .role("button")
+        .label("Copy")
+        .help("Copy to the clipboard")
+        .padding(space::pad)
+        .border(1.0, tokens(dark).rule)
+        .child(rune::text("Copy").font(type_::CAPTION).color(ink))
+        .on_press_tx(move |_: &mut crate::app::State, tx: &mut rune::Tx| tx.copy(copied.clone()))
 }
 
 /// A thread's body or message as `markdown`, each line typed drawn as its own line, as it was posted.

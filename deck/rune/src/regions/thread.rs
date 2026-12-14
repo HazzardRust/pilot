@@ -232,13 +232,16 @@ fn steps_list(steps: &Steps, ink: Color, k: &theme::Tokens, dark: bool) -> El {
             if done {
                 said = said.strike(0, line.len(), None);
             }
-            list.child(
-                row()
-                    .items_start()
-                    .gap(space::within)
-                    .child(tick_box(n, done, steps.open, ink, k.rule, dark))
-                    .child(theme::content(said, dark).grow(1.0).min_w(space::s0)),
-            )
+            let mut step = row()
+                .items_start()
+                .gap(space::within)
+                .child(tick_box(n, done, steps.open, ink, k.rule, dark))
+                .child(theme::content(said, dark).grow(1.0).min_w(space::s0));
+            // A step's command (A8) copies as its span holds it (S10, A11).
+            if let Some(span) = crate::thread_table::step_span(words) {
+                step = step.child(theme::copy_button(&format!("step-{n}-copy"), span, dark));
+            }
+            list.child(step)
         },
     );
     col().gap(space::within).child(owed).child(list)

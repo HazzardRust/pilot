@@ -9,7 +9,7 @@
 
 use std::collections::BTreeSet;
 
-use pulldown_cmark::{Event, Options, Parser, Tag, TagEnd};
+use pulldown_cmark::{CodeBlockKind, Event, Options, Parser, Tag, TagEnd};
 use rune::TextSelection;
 
 /// What a cell's `<br>` is drawn as.
@@ -46,6 +46,38 @@ pub fn typed_breaks(source: &str) -> String {
     }
     out.push_str(&source[from..]);
     out
+}
+
+/// Every fenced code block in `source`, in document order: its lines joined by `\n`, without the
+/// fence, the info string or the trailing newline (S10, what a Copy press puts on the clipboard).
+pub fn fences(source: &str) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    let mut open: Option<String> = None;
+    for (event, _) in parse(source) {
+        match event {
+            Event::Start(Tag::CodeBlock(CodeBlockKind::Fenced(_))) => open = Some(String::new()),
+            Event::Text(code) => {
+                if let Some(block) = open.as_mut() {
+                    block.push_str(&code);
+                }
+            }
+            Event::End(TagEnd::CodeBlock) => {
+                if let Some(block) = open.take() {
+                    out.push(block.strip_suffix('\n').unwrap_or(&block).to_string());
+                }
+            }
+            _ => {}
+        }
+    }
+    out
+}
+
+/// A Human step's command (fewest-user-steps A8): its first code span's text, as written.
+pub fn step_span(step: &str) -> Option<String> {
+    parse(step).find_map(|(event, _)| match event {
+        Event::Code(code) => Some(code.into_string()),
+        _ => None,
+    })
 }
 
 /// `source` with each `<br>` inside a table cell turned into a line separator; the rest as written.
