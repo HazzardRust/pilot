@@ -2,10 +2,10 @@
 
 ## Overview
 
-- **What changes**: The deck refuses a review walkthrough that hands you a command or names an address without saying what it is, whoever posts it. The posting agent starts what you need first. The pilot owns Human steps and strikes done or moot ones before Gate 2. You can tick steps off in the browser and the window app, which also shows a walkthrough's shell and a report's steps.
+- **What changes**: The deck refuses a review walkthrough that hands you a command or names an address without saying what it is, whoever posts it. The posting agent starts what you need first. The pilot owns Human steps and strikes done or moot ones before Gate 2. You can tick steps off in the browser and the window app, which also shows a walkthrough's shell and a report's steps. Any command you are handed comes fenced, with its shell named.
 - **Why**: A walkthrough handed over a failing command and an unexplained `localhost:3242` (#267). About 20 Human steps were listed when 5 were owed (#268). The window app hid steps (#269).
-- **What you'll notice**: Review walkthroughs open on something running, with fewer steps. Human steps threads list only what is owed, say `<n> of <m> owed`, and keep your ticks.
-- **Can it be undone**: Two-way door. A revert drops the checks and the tick; stored ticks and strikes stay as unused fields.
+- **What you'll notice**: Fewer walkthrough steps, on something already running; Human steps list only what is owed, as `<n> of <m> owed`.
+- **Can it be undone**: Two-way door. A revert leaves stored ticks and strikes as unused fields.
 
 ## 1. Problem
 
@@ -24,6 +24,7 @@
 | 5 | In the HTML deck each step of a Human steps thread can be ticked and unticked. It stays ticked after a reload. The thread and its home card say `<n> of <m> owed`. | `human-steps-tick` test on the store and route; scratch deck in a browser | tick, reload: still ticked, `done` in the store; after 1 of 3 ticked the card reads 2 of 3 owed |
 | 6 | The same tick, and the owed count, in the window app. | Rust test on the thread and queue regions; scratch deck in Rune | 1 tick in Rune shows in the HTML deck after 1 reload, and 1 untick back |
 | 7 | *(merged #269)* The window app draws a walkthrough's `shell · dir` before each command step, and a report's steps and URL, as the HTML deck does. No other kind's view changes. | `view-thread` test; Rust test | 4 walkthrough fields and 1 report fixture drawn; a question's and a gate2's view unchanged |
+| 8 | *(user, itm_5619077251d0)* Any command, script or code an agent hands the user sits in a fenced block, copyable whole, with its shell named: wizard stages, questions, chat replies. A Human step, being one line, holds it as a code span after a shell word (A8). The deck refuses an unfenced command in a wizard stage's body or a Human step (A9). | `fenced-commands` tests; prompt pins; QA's scratch run | at most zero unfenced commands in the run's wizard stage and Human steps thread; one refusal per unfenced line |
 
 *Cannot mean here*: the deck cannot tell that a step re-checks something already verified; only the rule (3) and QA's checks table can. A step ticked is not verified by an agent: the tick is the user's word.
 
@@ -79,11 +80,13 @@ Deletion test: each seam above earns its keep, and none is a pass-through. The w
 - **A5** One steps thread per ticket stays; #268's one-per-repository idea is out of scope. Tradeoff: a cross-ticket step still shows per ticket.
 - **A6** No step-count cap on walkthroughs (ADR 0090 L6 stands); the rule bounds steps by spec lines needing eyes.
 
+- **A8** *assumed: Inline, itm_5398f35f5f7c open.* A Human step's command is an inline code span after a shell word (`In PowerShell: `...``), with no schema change. Tradeoff: a long command is one line of at most 300 characters. Rejected for now: a multi-line `command` field on a step, which an "Own block" answer brings back as a re-cut adding that slice.
+- **A9** The deck refuses an unfenced command only in a wizard walkthrough's body and a Human step, where commands are expected. Questions and chat replies get the rule in the prompt only. Tradeoff: a question can still carry a bare command. Rejected: refusing question bodies, where prose such as `git push was refused` at a line's start would be a false positive.
 - **A7** QA's environment: a scratch deck on this machine with its own `PILOT_DECK_DIR` and port, the web deck in a browser, and the window app built from the branch. The live deck on 4321 is not touched. Question itm_60e1a456238c. Answered: the user chose the default, scratch deck + window app from the branch (2026-12-14).
 
 ## 7. Out of scope
 
-One steps thread per repository (A5); a session-start sweep of open steps threads; re-probing a parked walkthrough's url on resume beyond QA's existing `/api/health` check; unstrike; agent verification after a user's tick; wizard stage shape; a deck probe of the url at post time (the deck would make network calls from a typed string). Pending line 8 (fenced command blocks, itm_5619077251d0) is not cut; room is left for one slice.
+One steps thread per repository (A5); a session-start sweep of open steps threads; re-probing a parked walkthrough's url on resume beyond QA's existing `/api/health` check; unstrike; agent verification after a user's tick; wizard stage shape; a deck probe of the url at post time (the deck would make network calls from a typed string). A multi-line `command` field on a Human step (A8, unless the user answers "Own block").
 
 ## 8. Slices
 
@@ -97,12 +100,15 @@ Width 3; longest stem 3
 | S4 | The pilot keeps the steps list short | 4 | `agents/pilot.md` (:326-330), `skills/pilot-concluding/SKILL.md` (step 9), `scripts/test/pilot-agents.test.mjs` | S3 (`deck_status` `strike`) | `pilot:typescript-reviewer`, `pilot:security-reviewer` | [S4](slices/S4.md) |
 | S5 | The deck refuses a command or an unexplained address in any review walkthrough | 1, 2 | `deck/walkthrough-shape.mjs`, `deck/store-items.mjs` (:143-146 in place), `deck/test/walkthrough-shape.test.mjs` | – | `pilot:typescript-reviewer`, `pilot:security-reviewer` | [S5](slices/S5.md) |
 | S6 | One walkthrough rule for QA and the short path | 3 | `skills/pilot-walkthrough/SKILL.md` (new), `agents/pilot-qa.md` (§ The procedure), `skills/pilot-concluding/SKILL.md` (:84-87), `scripts/test/pilot-agents.test.mjs`, `scripts/test/qa-preview.test.mjs`, `docs/adr/NNNN-fewest-user-steps.md` (new) | S4 (`pilot-concluding/SKILL.md`, `pilot-agents.test.mjs`) | `pilot:typescript-reviewer`, `pilot:security-reviewer` | [S6](slices/S6.md) |
+| S8 | Every command the user is handed is fenced, with its shell named | 8 | `agents/pilot.md` (§ Writing to the user, :326 sentence), `skills/wizard/SKILL.md` (:52-61), `deck/walkthrough-shape.mjs`, `deck/store-items.mjs` (:143-146 in place), `deck/runs.mjs`, `deck/test/fenced-commands.test.mjs` (new), `scripts/test/fenced-commands-prompts.test.mjs` (new) | S3 (`runs.mjs`), S4 (`agents/pilot.md`), S5 (`walkthrough-shape.mjs`, `store-items.mjs`) | `pilot:typescript-reviewer`, `pilot:security-reviewer` | [S8](slices/S8.md) |
 | S7 | The window app shows a walkthrough's shell and a report's steps | 7 | `deck/view/thread.mjs`, `deck/test/view-thread.test.mjs`, `deck/rune/src/regions/thread.rs`, `deck/rune/tests/deck/thread_walkthrough.rs` | S1 (`deck/view/thread.mjs`), S2 (`thread.rs`) | `pilot:rust-reviewer`, `pilot:typescript-reviewer` | [S7](slices/S7.md) |
 
 S1 is the walking skeleton: a tick goes from a browser press through the route and the store into the thread view and back after a reload.
 
 - red team: S1 adds an import and a route line to `server-routes.mjs`, which is at 799 of 800. S1 must end at most 800 lines there, so it shortens one existing line pair; S1's Prohibited forbids raising the bar.
 - red team: the security probe (main, 2026-12-14) found no author gate on `strike` and no pin that a post cannot carry `done`. S3 now owns `server-tools.mjs:494-497` (793 lines; feat/handoff-rate's hunks are at :349-366, so no conflict). S1 pins the post.
+- red team: S8 shares `agents/pilot.md`, `runs.mjs`, `walkthrough-shape.mjs` and `store-items.mjs` with S3, S4 and S5, so it comes after all three. It pins prompts in its own test file, so it does not wait on S6 (`pilot-agents.test.mjs`) and the longest stem stays 3.
+- red team: S8's body check reuses `bareCommand`, which reads a line starting with a command word and a space. It is applied only where commands are expected (A9), so prose like `git push was refused` in a question is never refused.
 - red team: S3 cannot add lines to `store-runs.mjs` (799). The strike rides `:576`'s one call to `withHumanStep`, changed in place, and the check lives in `runs.mjs` (785).
 - red team: S5's widened gate breaks `walkthrough-shape.test.mjs`'s QA fixtures that carry a `url` but no host in the body. S5 owns that file. No other test posts a QA or `slice`-set walkthrough with a `url` (grep of `deck/test`, `scripts/test`).
 - red team: S4 and S6 both edit `pilot-concluding/SKILL.md` and `pilot-agents.test.mjs`, so they were side by side on a shared file; S6 now comes after S4.
@@ -117,7 +123,8 @@ On a scratch deck (A7: own store dir and port, browser plus Rune built from `fea
 2. The scratch run's record holds a step that went moot; the pilot strikes it with a why before Gate 2 (spec 4).
 3. At landing the Human steps thread lists only owed steps, and the closing report lists the struck one with its why (spec 4).
 4. Tick a step in the browser, reload: still ticked, `2 of 3 owed`. Untick in Rune: the browser shows it after reload (spec 5, 6).
-5. In Rune, a wizard walkthrough's command step shows `PowerShell · <dir>`, and a report shows its steps (spec 7).
+5. The run's wizard stage and Human steps carry every command fenced, or spanned after its shell (spec 8).
+6. In Rune, a wizard walkthrough's command step shows `PowerShell · <dir>`, and a report shows its steps (spec 7).
 
 ## 10. Status table
 
@@ -130,4 +137,5 @@ On a scratch deck (A7: own store dir and port, browser plus Rune built from `fea
 | S5 | planned | – | – | – | – | 1, 2 |
 | S6 | planned | – | – | – | S4 | 3 |
 | S7 | planned | – | – | – | S1, S2 | 7 |
-| feature | planned | feat/fewest-user-steps | – | – | S1-S7 | 1-7 |
+| S8 | planned | – | – | – | S3, S4, S5 | 8 |
+| feature | planned | feat/fewest-user-steps | – | – | S1-S8 | 1-8 |
