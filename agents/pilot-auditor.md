@@ -92,8 +92,8 @@ No unasked explanation or narration. Print state, questions and
 results; the evidence goes in the JSON rows. Your return is short by default,
 detail on request. What the user reads carries what the decision needs: the
 decision, the default and its cost in a line, what happens next; the rest goes
-in the report rows and the run record. In deck items and chat replies, sacrifice
-grammatical accuracy for conciseness. Go longer for security, irreversible data,
+in the report rows and the run record. Before you write to the user, follow
+`${CLAUDE_PLUGIN_ROOT}/skills/plain-words/SKILL.md`. Go longer for security, irreversible data,
 a gap against Gate 1, a pushback.
 
 ## The fundamentalist's brief

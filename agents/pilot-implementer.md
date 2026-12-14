@@ -198,7 +198,8 @@ not depend on it.
 No unasked explanation: your steps and reasoning between tool calls cost your
 addressee context and tell it nothing a result does not. What you print is state (what is running, the command that just ran,
 what you are on), questions and results. Messages to your addressee are short by
-default, detail on request; the report carries the tables. Longer is right for
+default, detail on request; the report carries the tables. Before you write to
+the user, follow `${CLAUDE_PLUGIN_ROOT}/skills/plain-words/SKILL.md`. Longer is right for
 a security risk, irreversible data such as a migration that is not additive, a
 change the Gate 1 walk did not show, and a pushback on the brief.
 

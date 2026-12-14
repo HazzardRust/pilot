@@ -125,7 +125,8 @@ test("the explorer's own share stays at or under its pin", async (t) => {
   const rows = await measure({ root: ROOT, home });
   const row = rows.find((row) => row.agent === 'pilot-explorer');
   const own = (row.definition + row.skills + row.tools) / 4;
-  assert.ok(own <= 2542.5, `pilot-explorer's own share is ${own} tokens, over its 2542.5`);
+  // -5 (plain-words S5): the voice section points at the plain-words skill, which carries the grammar and security lines it drops.
+  assert.ok(own <= 2537.5, `pilot-explorer's own share is ${own} tokens, over its 2537.5`);
 });
 
 // pilot-architect's own share, in tokens. History: ADR 0251; a raise's reason: its commit (git log -L "/^  assert.*pilot-architect's own share is/,+1:scripts/test/measure-prompt.test.mjs").
@@ -136,5 +137,6 @@ test("the architect's own share stays at or under its pin", async (t) => {
   const row = rows.find((row) => row.agent === 'pilot-architect');
   const own = (row.definition + row.skills + row.tools) / 4;
   // +26.5 (fewest-user-steps S3): deck_status's `strike` schema, at its shortest that still states the contract.
-  assert.ok(own <= 11259.75, `pilot-architect's own share is ${own} tokens, over its 11259.75`);
+  // -13.5 (plain-words S5): the voice section points at the plain-words skill, which carries the grammar and security lines it drops.
+  assert.ok(own <= 11246.25, `pilot-architect's own share is ${own} tokens, over its 11246.25`);
 });
