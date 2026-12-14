@@ -66,8 +66,8 @@ and silently.
 | --- | --- |
 | **Source spec** | Points at the design or ADR section this slice implements, so the agent resolves ambiguity by reading the spec rather than inventing an answer. |
 | **Dependencies** | Names the slices that must be green first, each with the file or seam it shares, which is what makes the list a DAG and lets a ticket be picked up independently. |
-| **Reviewers** | A `Reviewers:` line under the header naming every reviewer the implementer spawns: the language reviewer, `pilot:database-reviewer` for SQL or a migration, and `pilot:security-reviewer` for a slice that hits the security trigger: auth, user input, secrets, an API boundary (a route, a hook input, a CLI argument), a process start, or agent configuration (`agents/`, `hooks/`, `skills/`, `settings*.json`, `.mcp.json`, `CLAUDE.md`). Gate 1 then shows who reviews each slice. |
-| **Model** | A `Model: sonnet — <reason>` or `Model: opus — <reason>` line under the header: the implementer's model, chosen here so Gate 1 sees it and no brief re-derives it. Sonnet only for a **precise** slice: its Interface, Behaviours and Files owned leave no choice open, its estimated diff is within the small-diff limit, and none of its spec lines is *assumed*. Anything else is Opus. The security trigger adds a reviewer, not Opus. `check-slices` refuses a header without the line. |
+| **Reviewers** | A `Reviewers:` line under the header naming every reviewer the implementer spawns: the language reviewer, and `pilot:database-reviewer` for SQL or a migration. Gate 1 then shows who reviews each slice. Security is reviewed once, on the feature's whole diff, when that diff hits the security trigger: auth, user input, secrets, an API boundary (a route, a hook input, a CLI argument), a process start, or agent configuration (`agents/`, `hooks/`, `skills/`, `settings*.json`, `.mcp.json`, `CLAUDE.md`). |
+| **Model** | A `Model: sonnet — <reason>` or `Model: opus — <reason>` line under the header: the implementer's model, chosen here so Gate 1 sees it and no brief re-derives it. Sonnet only for a **precise** slice: its Interface, Behaviours and Files owned leave no choice open, its estimated diff is within the small-diff limit, and none of its spec lines is *assumed*. Anything else is Opus. The security trigger does not make a slice Opus. `check-slices` refuses a header without the line. |
 | **Files owned** | One line per file, as `` `<path>`: <role, one line> `` (`(new)` marks a created file), so two slices running in parallel cannot collide and scope creep is visible as an unlisted file. |
 | **Interface** | A fenced block with the seams this slice creates or changes — signatures, types, routes, CLI flags, hook payloads, or for a prompt file its headings and field names — as they stand after the slice, and the shapes crossing them, or a ubiquitous-language term that names one. |
 | **Behaviours** | What a user can watch happen, in order, each as `` <k>. `<name>` (<kind>): <evidence> ``, the kind being the evidence it takes: `test`, `run`, `look` or `read`. A `test` line reads `` `<Interface symbol>` → <observable result> `` with the symbol in this slice's Interface block and brings one `Rewrite check:` line, what stays true if the implementation were replaced. Every slice has one `Misses:` line, what the behaviours cannot catch and who reads it instead. `node "${CLAUDE_PLUGIN_ROOT}/scripts/check-slices.mjs" <path>` checks the shape. |
@@ -88,7 +88,7 @@ A worked slice from the web example, filled in as its own `slices/S3.md`:
 # S3 A student can save a draft and reopen it
 
 Feature `learnhub` · delivers spec 2, 4 · source: `../architecture.md` §2, §4 · after: S1 (the Supabase client), S2 (the signed-in session)
-Reviewers: `pilot:typescript-reviewer`, `pilot:database-reviewer`, `pilot:security-reviewer`
+Reviewers: `pilot:typescript-reviewer`, `pilot:database-reviewer`
 Model: opus — the RLS policy design is a choice left open.
 
 ## Files owned
