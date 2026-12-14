@@ -77,7 +77,7 @@
     },
     {
       "slice": "S9",
-      "state": "integrating 5467d56",
+      "state": "integrated",
       "after": [
         "S6"
       ],
@@ -86,7 +86,7 @@
     },
     {
       "slice": "S10",
-      "state": "implementing (added: A12 deck_status drop + A13 + docs batch), pipelined on S9",
+      "state": "pushed 17a0149",
       "after": [
         "S9"
       ],
@@ -102,8 +102,8 @@
       "fixed": "5281776e3cbb7ce8d23b81b200dec34df6130e43"
     }
   ],
-  "next": "S9 integrating; S10 implementing on S9's tip, rebase onto the new feat tip after; then base check, all-legs CI, fundamentalist + QA.",
-  "updatedAt": "2026-12-14T00:17:28.170Z",
+  "next": "Integrate S10 at 17a0149 (last slice); then base check, all-legs CI (pilot checks --wait 45), fundamentalist + QA in one message.",
+  "updatedAt": "2026-12-14T00:31:56.953Z",
   "friction": [
     {
       "agent": "pilot-architect",
@@ -317,6 +317,16 @@
       "agent": "pilot-implementer",
       "what": "re-orientation after two context summaries; it looked for an S9 worktree that was never made",
       "evidence": "S9 report friction row"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "pilot worktrees add ran in the background and printed nothing; the worktree was found by listing the directory",
+      "evidence": "S10 report friction row"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "pilot test defers every slice selection as over 24000 characters of argv, so each integrate runs the full suite (~13 min)",
+      "evidence": "S9/S10 gate lines; run.json tests rows 'deferred: selection is 4xxxx characters of argv'"
     }
   ],
   "trailers": {
@@ -440,6 +450,15 @@
         "Evidence: B5 run: on 5467d561, scratch deck 4396: first lander no --add-dir; `NOT landed: feat/y conflicts with pilot in list.txt`; `Resolving`; restarted lander's argv held exactly one --add-dir for repo-land-y; `Land again`; `landed feat/y on pilot at 8d8419f`.",
         "Evidence: found test: keptWorktree accepted the repo's parent with a crafted .git file (probe confirmed); now refuses any dir holding the repo, on real paths (junction case), and bidi/line-separator names; red before, green after (bidi case not run red alone)."
       ]
+    },
+    "S10": {
+      "at": "17a0149da9211bf8790503aac776ec5a2c8b4f8d",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: WARN",
+        "Evidence: B1 test: deck/test/lander-start.test.mjs 'the lander cannot write a run record': landerArgs has no deck_status in --allowedTools; red before (deck_status still allowed), green after the allowFor edit.",
+        "Evidence: B2 test: scripts/test/lander-wording.test.mjs tools-line equality green with deck_status gone from the line and the argv; red when only the test side changed.",
+        "Evidence: B3 read: L9 and A2 lose deck_status; §6 gains A12 (timer default on itm_1e8f27769944, not a press) and A13 (-sync conflict: Read, no Edit rule); §8 S5/S6/S10 rows; §10 S10; S6.md seams; ADR D3 bullet notes A12."
+      ]
     }
   },
   "gate1At": "2026-12-13T05:34:35.219Z",
@@ -561,7 +580,8 @@
     {
       "agent": "pilot-implementer",
       "slice": "S10",
-      "start": "2026-12-14T01:08:00.000Z"
+      "start": "2026-12-14T01:08:00.000Z",
+      "end": "2026-12-14T01:40:00.000Z"
     }
   ],
   "tests": [
@@ -879,6 +899,42 @@
       "exit": 0,
       "minutes": 0.77,
       "at": "2026-12-14T00:15:31.001Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/standing-lander-s10",
+      "sha": "692cf9ec260fa44865b20044d699f54b78ed635f",
+      "scope": "selected 53 of 815 test files since 9473792; deferred: selection is 43663 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 1.07,
+      "at": "2026-12-14T00:19:55.035Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/standing-lander-s10",
+      "sha": "692cf9ec260fa44865b20044d699f54b78ed635f",
+      "scope": "selected 53 of 815 test files since 9473792; deferred: selection is 43663 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 1,
+      "at": "2026-12-14T00:21:11.071Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/standing-lander",
+      "sha": "94737920fc2dfd3cd35a0b9757150876dc101cd2",
+      "scope": "full suite: selection is 46213 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 13.13,
+      "at": "2026-12-14T00:30:24.560Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/standing-lander-s10",
+      "sha": "17a0149da9211bf8790503aac776ec5a2c8b4f8d",
+      "scope": "selected 49 of 815 test files since e170124; deferred: selection is 40785 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 0.74,
+      "at": "2026-12-14T00:31:40.492Z"
     }
   ]
 }
