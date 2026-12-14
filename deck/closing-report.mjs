@@ -124,12 +124,12 @@ export function stepsOf(record, gate) {
 const humanStepsOf = (record) => (Array.isArray(record?.humanSteps) ? record.humanSteps : []);
 
 /**
- * The report's `Steps struck:` section (fewest-user-steps L3): each struck step as `- <text>: <why>`, both through
- * `said()` and `stepText()`, so a why is a line of text and a credential-shaped one is withheld; or `- none`.
+ * The report's `Steps struck:` section (fewest-user-steps L3): each struck step as `- <text>: <why>`, each part through
+ * `said()` and `stepText()` on its own, so a why is a line of text, clipped alone, and a credential-shaped one withheld; or `- none`.
  */
 function struckLines(record) {
   const struck = humanStepsOf(record).filter((step) => step?.struck !== undefined);
-  const lines = struck.map((step) => `- ${said(stepText(`${String(step?.text ?? '')}: ${String(step.struck)}`))}`);
+  const lines = struck.map((step) => `- ${said(stepText(String(step?.text ?? '')))}: ${said(stepText(String(step.struck)))}`);
   return ['Steps struck:', ...(lines.length > 0 ? lines : ['- none'])];
 }
 
