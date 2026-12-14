@@ -52,6 +52,12 @@ test('a tick is stored and survives a reload', (t) => {
   assert.equal(after[2].done, undefined, 'step 3 is still owed');
   assert.equal(after[1].text, 'Set STRIPE_KEY in Vercel.', 'the text is untouched');
 
+  const first = after[1].done;
+  const again = stored();
+  tickStep(steps.id, 2, true);
+  assert.equal(reread(steps.id).steps[1].done, first, 'a second tick keeps the first tick\'s time');
+  assert.equal(stored(), again, 'and writes nothing');
+
   tickStep(steps.id, 2, false);
   assert.deepEqual(reread(steps.id).steps[1], { text: 'Set STRIPE_KEY in Vercel.' }, 'an untick removes the field');
 });
@@ -81,6 +87,8 @@ test('the route ticks behind the trusted origin', async (t) => {
   const unsure = stored();
   const neither = await press(base, { id: steps.id, n: '1', done: 'yes' }, { origin: base });
   assert.equal(neither.status, 400, 'done is "1" or "0"');
+  const outside = await press(base, { id: steps.id, n: '4', done: '1' }, { origin: base });
+  assert.equal(outside.status, 400, 'a step the thread does not have is refused');
   assert.equal(stored(), unsure);
 });
 

@@ -64,7 +64,8 @@ export function tickStep(id, n, done) {
   if (!isOpen(item)) throw new DeckRefusal(`${id} is closed, so its ticks are kept as they were`);
   const steps = Array.isArray(item.steps) ? item.steps : [];
   if (!Number.isInteger(n) || n < 1 || n > steps.length) throw new DeckRefusal(`a step of ${id} is 1 to ${steps.length}, not ${n}`);
-  const { done: _was, ...step } = steps[n - 1] ?? {};
+  const { done: was, ...step } = steps[n - 1];
+  if (done === (typeof was === 'string')) return item; // already as asked: a second press keeps the first tick's time
   steps[n - 1] = done ? { ...step, done: new Date().toISOString() } : step;
   writeDeck(deck);
   return item;
