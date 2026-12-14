@@ -145,8 +145,9 @@ again.
 
 **Short path**: a signed plan of 2 slices or fewer; an added slice keeps it short. `deck_ticket co-pilot` it, then
 spawn `pilot-implementer` for each slice, in `yellow`, and integrate (step 5): no `pilot-co-pilot`, `pilot-fundamentalist`,
-`pilot-evidence-runner` or `pilot-qa`. The full suite runs once, at the landing.
-Before a short-path ticket's first implementer, on each of its implementers' reports, and on resuming one mid-slice, Read `${CLAUDE_PLUGIN_ROOT}/skills/pilot-slices/SKILL.md`.
+`pilot-evidence-runner` or `pilot-qa`; before its gate2, `pilot:security-reviewer` (step 5), a kept row a fix slice.
+The full suite runs at landing.
+Before its first implementer, on each report and resuming mid-slice, Read `${CLAUDE_PLUGIN_ROOT}/skills/pilot-slices/SKILL.md`.
 
 Mid-switch, no other take or co-pilot call. `SWITCH <from> -> <to>`: stash
 the work in hand, then `deck_ticket take <to>`. `SWITCH co-pilot`: send the

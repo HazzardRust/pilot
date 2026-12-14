@@ -41,3 +41,8 @@ is no package.json; it takes the base first. On a pass it pushes and commits the
 `chore(<slug>): run record`. On a failure it pushes nothing: send the row's real state and route its line.
 On the short path, then run `pilot checks <sha7> --wait --leg ubuntu-latest` on the sha it printed, in the background, blocking nothing
 (`${CLAUDE_PLUGIN_ROOT}/skills/pilot-ci/SKILL.md`): a `red` line is the row `failed gate: <its line>` and an added `Fixes:` slice.
+On the short path, after the last slice is integrated and before the gate2, the ticket's one security review:
+when `git diff <base>...feat/<slug>` hits the security trigger (the list in `vertical-slicing`), spawn one
+`pilot:security-reviewer` on that diff in the feat worktree. Its CRITICAL and HIGH rows are kept by rule, each
+fixed by one added slice integrated as above; the gate2 then carries `Security: approve` or
+`Security: block, <n> kept`, or `Security: not triggered` when the diff hits none, and the deck refuses a gate2 without it.
