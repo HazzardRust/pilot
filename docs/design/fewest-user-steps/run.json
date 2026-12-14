@@ -14,7 +14,7 @@
     },
     {
       "slice": "S2",
-      "state": "pushed 0125470",
+      "state": "integrated",
       "after": [
         "S1"
       ],
@@ -87,8 +87,8 @@
       "pr": 271
     }
   ],
-  "next": "Draining for self-pause: integrating S2 0125470 (retry after two flakes); then S9 9a78611, S8 6dc1aef; no spawn.",
-  "updatedAt": "2026-12-14T12:45:18.207Z",
+  "next": "Draining for self-pause: S2 integrated 98d9f33; integrating S9 9a78611; then S8 6dc1aef; no spawn.",
+  "updatedAt": "2026-12-14T12:59:01.877Z",
   "friction": [
     {
       "agent": "pilot-architect",
@@ -641,6 +641,15 @@
       "exit": 1,
       "minutes": 22.02,
       "at": "2026-12-14T12:45:00.221Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/fewest-user-steps",
+      "sha": "791e7172cf1f0c29c62d12ce3c4e27ff0c0d92f6",
+      "scope": "full suite: selection is 44724 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 13.3,
+      "at": "2026-12-14T12:58:39.730Z"
     }
   ]
 }
