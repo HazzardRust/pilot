@@ -1,0 +1,13 @@
+---
+status: proposed
+date: 2026-12-14
+tags: [workflow, grilling]
+supersedes: [0021]
+superseded_by: []
+paths: [skills/pilot-planning/SKILL.md, agents/pilot-architect.md, docs/design/grilling-levels/architecture.md]
+---
+# The grilling level sorts decisions by kind, Functionality or Technical + functionality
+
+ADR 0021 had step 1 ask the depth once per run as *every* or *forks*, sorting decisions by whether their paths fork. That let a decision about how the feature should feel go unasked when it did not fork, and asked an internal detail that happened to. We decided the run's first question offers *Functionality*, *Technical + functionality* or *No grilling*. At Functionality the user is asked what the feature does and every higher-level decision (API design, caching, basic data structures, resource allocation, where and how security is enforced), in their own terms, for their taste and vision of how it should feel, look and operate; each low-level decision stands assumed and is listed at Gate 1. At Technical + functionality they are asked all of that plus the low-level detail, and Gate 1 is the per-decision walk before the `gate1`. A decision is higher-level when its answer fixes something outside one module (what a user sees or does, a contract others build on, a cost or resource, where trust is enforced, existing data) and low-level when it sits behind one module's interface and could be swapped later unnoticed; unsure is asked as higher-level. The architect tags each assumed decision `Level: functionality` or `Level: technical` and the pilot's verdict pass may overturn the tag. The pilot recommends Technical + functionality when the draft spec's bar is itself low-level (a latency or memory bound, a wire format, concurrency, migrating existing data), Functionality otherwise, never *No grilling*. As in ADR 0021, the levels live in the pilot's own files and the vendored `grilling` skill is not edited. Rejected: a fixed list of low-level kinds (it misses the next one); keeping "ask only if it forks" (the gap this closes); rewriting recorded answers (a run recorded at *forks* or *every* finishes on it, *every* read as Technical + functionality).
+
+**Consequences**: a Functionality run asks fewer questions than an *every* run did but more of the ones the user cares about, and some borderline technical questions still reach the user under the unsure rule; schema, auth, money and a public API no longer force the deeper level, since Functionality covers them as higher-level decisions; no mechanical check refuses a low-level question at Functionality, so the sorting rests on the pilot's and the architect's reading of the rule.

@@ -43,7 +43,7 @@ test('nobody batches terms after the press, nobody reads the whole file', () => 
   const writes = glossarySentences('agents/pilot.md').filter((s) => /\b(go(es)? to|writes?|wrote|written|adds?)\b/.test(s));
   assert.ok(writes.length > 0, 'pilot.md says who writes the glossary');
   for (const sentence of writes) assert.match(sentence, /architect/, `a glossary write the architect does not own: ${sentence}`);
-  const gate1 = pilotProse().replace(/\s+/g, ' ').match(/\*\*Gate 1\*\* is the user signing off(.*?)(?= At the \*every\* depth)/)?.[1];
+  const gate1 = pilotProse().replace(/\s+/g, ' ').match(/\*\*Gate 1\*\* is the user signing off(.*?)(?= At Technical \+ functionality Gate 1)/)?.[1];
   assert.ok(gate1, 'pilot.md has the Gate 1 paragraph');
   assert.match(gate1, /glossary[^.]*architect|architect[^.]*glossary/, 'the Gate 1 paragraph names the architect as the writer');
   for (const sentence of glossarySentences('agents/pilot.md')) {

@@ -954,6 +954,24 @@ test('the pilot asks how deep to grill once per run, and recommends a depth from
   assert.doesNotMatch(text, /Recommend[^.]*No grilling/, 'the user picks No grilling; the pilot never recommends it (A1)');
 });
 
+test('no shipped text offers forks or every as a depth', () => {
+  // grilling-levels spec 1, 8: the depth question sorts decisions by kind (Functionality,
+  // Technical + functionality), not by whether their paths fork. One sentence may still name
+  // the old levels: the one that lets a run already recorded at *forks* or *every* finish on
+  // its answer (spec 7). Any other is an agent being told to offer an old level.
+  const prose = [pilotProse(), read('agents/pilot-architect.md')].join('\n').replace(/\s+/g, ' ');
+  const naming = prose.split(/(?<=[.!?])\s+/).filter((sentence) => /\*(?:every|forks)\*/.test(sentence));
+  // lint: forbidden pattern, outside one compatibility sentence
+  assert.ok(naming.length <= 1, `old depth names outside the one compatibility sentence:\n${naming.join('\n')}`);
+
+  // lint: forbidden pattern
+  assert.doesNotMatch(
+    read('README.md'),
+    /depth -->\|"[^"]*\b(?:every decision|forks)\b/,
+    'the README diagram routes the depth question by the two levels, not every decision or the forks',
+  );
+});
+
 test('vertical-execution.md defines Gate 1 and Gate 2 in one section, with no exception to either', () => {
   // S7 (spec 17, 20): the two gates are defined once, in rules/vertical-execution.md's
   // "The two human gates" section. ticket-states S11 (spec 10) retired the small ticket, the
