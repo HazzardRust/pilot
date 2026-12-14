@@ -48,7 +48,7 @@
     },
     {
       "slice": "S7",
-      "state": "pushed f5fda3f",
+      "state": "integrated",
       "after": [
         "S1",
         "S2"
@@ -76,11 +76,13 @@
     },
     {
       "slice": "S10",
-      "state": "planned",
+      "state": "pushed daa5cc9",
       "after": [
         "S2",
         "S7"
-      ]
+      ],
+      "branch": "slice/fewest-user-steps-s10",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-fewest-user-steps-s10"
     },
     {
       "slice": "feature",
@@ -89,14 +91,9 @@
       "pr": 271
     }
   ],
-  "next": "S7 pushed f5fda3f, reviewers approve: integrating S7, then S10 (opus) from feat",
-  "updatedAt": "2026-12-14T13:41:13.906Z",
+  "next": "S10 pushed daa5cc9, reviewers approve: integrate S10 (last slice), then full checks wait, base check, fundamentalist + QA in one message",
+  "updatedAt": "2026-12-14T14:09:37.326Z",
   "friction": [
-    {
-      "agent": "pilot-architect",
-      "what": "deck/server-routes.mjs and store-runs.mjs sit at the facade line bar, so a new route needs a new module",
-      "evidence": "799/800 lines against facades.test.mjs"
-    },
     {
       "agent": "pilot-architect",
       "what": "the Human steps flow spans 5 modules with no single doc naming them",
@@ -292,6 +289,26 @@
       "agent": "pilot-co-pilot",
       "what": "I spawned S7's implementer with isolation: worktree, so the harness kept it in .claude/worktrees/agent-* instead of the briefed pilot-slice-fewest-user-steps-s7",
       "evidence": "S7 report: the harness refused git outside it"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "S10 implementer's context compacted early with nothing on disk; restarted the slice from the brief",
+      "evidence": "S10 message: no worktree, no local or origin branch slice/fewest-user-steps-s10 after compaction"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "a fresh worktree needs npm ci before cargo tests: support::Scratch shells out to bin/pilot.mjs; the brief's npm ci line reads as node tests only",
+      "evidence": "S10 report: every scratch-deck test ERR_MODULE_NOT_FOUND @modelcontextprotocol/sdk"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "pilot-deck --open takes a query string (screen=thread&id=...), not a /thread/<id> path; the error says only 'is not key=value'",
+      "evidence": "S10 report friction"
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "deck_status trailers cap a line at 400 characters, so a verbatim evidence row was refused and split in two; my integrate started before the refusal was read and was stopped",
+      "evidence": "trailers.S10.lines[4] is longer than 400 characters"
     }
   ],
   "trailers": {
@@ -397,6 +414,17 @@
         "Evidence: B3 test: red, then green. A `\"><script>` fence is escaped in both data-copy and `<code>`. A step span `\"><img onerror>` is escaped, with no `<img`/`<script` in the output. markdown.test's hostile battery now runs with Copy on, and its whitelist admits exactly 4 new tag shapes.",
         "Evidence: B4 look: scratch deck (port 4391), headless Chrome 147, own CDP script. A trusted press on Copy read back `Set-Location C:\\work\\\"quoted path\"` CRLF `npm ci --ignore-scripts`; the button said \"Copied\". The step span read back exactly `pilot deck --stop`. Dark and light: button top-right, inline code has none."
       ]
+    },
+    "S10": {
+      "at": "daa5cc94",
+      "lines": [
+        "Reviewed-by: pilot:rust-reviewer: approve",
+        "Reviewed-by: pilot:security-reviewer: approve",
+        "Evidence: B1 test: thread_table::fences on a body with a two-line PowerShell fence and an inline `pilot test` span gave [] before (red: left [] right [the two lines]) and the one two-line entry after; plus a tilde fence and two blocks in order.",
+        "Evidence: B2 test: regions::thread::draw on a question posted through a scratch deck's deck_post draws exactly one Copy (red: 0 with the code_frame switched off), the memory clipboard is empty before a press, and a pointer press puts \"Get-ChildItem -Path C:\\tmp\\n$env:PILOT_DECK_DIR = 'x'\" on it.",
+        "Evidence: B3 look: scratch deck (port 55255, temp dir), real pilot-deck.exe window on the posted thread; snap shows a Copy button top-right over the block and none on the prose span.",
+        "Evidence: B3 look (cont.): the Copy button was pressed through Windows UI Automation's InvokePattern on the live window, not a mouse click and not a Notepad paste; Get-Clipboard read back exactly the two lines (-ceq true, before-press sentinel replaced)."
+      ]
     }
   },
   "gate1At": "2026-12-14T08:52:23.994Z",
@@ -484,6 +512,12 @@
       "slice": "S7",
       "start": "2026-12-14T13:35:00.000Z",
       "end": "2026-12-14T14:00:00.000Z"
+    },
+    {
+      "agent": "pilot-implementer",
+      "slice": "S10",
+      "start": "2026-12-14T14:22:00.000Z",
+      "end": "2026-12-15T00:30:00.000Z"
     }
   ],
   "tests": [
@@ -720,6 +754,24 @@
       "exit": 0,
       "minutes": 0.77,
       "at": "2026-12-14T13:40:09.191Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/fewest-user-steps",
+      "sha": "58eb9f5c6a11e4f4b727751eee7195f48449e506",
+      "scope": "full suite: selection is 43287 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 13.51,
+      "at": "2026-12-14T13:54:54.659Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/fewest-user-steps-s10",
+      "sha": "daa5cc9486be2117464c5eac323132d53a2a4da1",
+      "scope": "selected 46 of 823 test files since 466530b",
+      "exit": 0,
+      "minutes": 1.04,
+      "at": "2026-12-14T14:08:29.588Z"
     }
   ]
 }
