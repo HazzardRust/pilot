@@ -25,6 +25,7 @@
 | 6 | The same tick, and the owed count, in the window app. | Rust test on the thread and queue regions; scratch deck in Rune | 1 tick in Rune shows in the HTML deck after 1 reload, and 1 untick back |
 | 7 | *(merged #269)* The window app draws a walkthrough's `shell · dir` before each command step, and a report's steps and URL, as the HTML deck does. No other kind's view changes. | `view-thread` test; Rust test | 4 walkthrough fields and 1 report fixture drawn; a question's and a gate2's view unchanged |
 | 8 | *(user, itm_5619077251d0)* Any command, script or code an agent hands the user sits in a fenced block, copyable whole, with its shell named: wizard stages, questions, chat replies. A Human step, being one line, holds it as a code span after a shell word (A8). The deck refuses an unfenced command in a wizard stage's body or a Human step (A9). | `fenced-commands` tests; prompt pins; QA's scratch run, whose wizard stage has the four parts of L9 in order | at most zero unfenced commands in the run's wizard stage and Human steps thread; one refusal per unfenced line; 4 of 4 parts in order |
+| 9 | *(user, itm_0bfcf27836de)* Every fenced block the deck shows (thread bodies, replies, walkthrough and wizard stages) has a Copy button, in the web deck and the window app, that puts the block's exact text on the clipboard: no fence, no shell tag, no trailing newline. A Human step's code span gets the same button (A11). Inline code in prose gets none (A12). | `copy-code` tests in both; scratch deck look | a 2-line PowerShell block read back from the clipboard equal to the block, in both views |
 
 *Cannot mean here*: the deck cannot tell that a step re-checks something already verified; only the rule (3) and QA's checks table can. A step ticked is not verified by an agent: the tick is the user's word.
 
@@ -69,6 +70,7 @@ Deletion test: each seam above earns its keep, and none is a pass-through. The w
 - **L5** The tick is a plain form post to `POST /step` behind the deck's trusted-origin check, as `/close` is. It has its own module for the line bar.
 - **L7** Trust. `POST /step` sits behind `isTrustedOrigin` (`server-routes.mjs:107`), as `/close` does. `tickStep` takes only an open `steps` item and an integer `n` in range. It does no repository check: the deck's page serves every repository, and `/close` does none either. `tickStep` is the only writer of `done`. `postSteps` copies `text` alone (`store-steps.mjs:84`), and `deck_post` refuses kind `steps` (ADR 0202 L3), so no agent sets a tick. A `strike` is the pilot's alone, refused for any other stamped author kind (`server-tools.mjs:494-497`, as the architect's barred list is). Its `why` is one line of 1-300 characters with credentials refused. It reaches the report through `said()` and the HTML markdown renderer, which escapes it, and Rune draws text only. Rejected: `fromOwnPage` for `/step`, stricter than `/close`, which closes more.
 - **L9** A command stage has four parts, in order (the user, itm_0bfcf27836de: "this image shows what an ideal step in a walkthrough should look like. can we just have it as an exemplar rather than 1 shot?"). (1) A bold title, `Step <n> of <m>: <goal in plain words>`. (2) One fenced block holding only `cd <absolute dir>` and the command, tagged with its shell. (3) At most a few bullets on what the user will see and must do while it runs, an expected error named with its reason. (4) One closing line: `It worked when … . Reply with …`. The wizard skill names the four parts as the shape and gives the user's `Step 4 of 7: copy the data to Neon` stage as its one illustration, its repository names marked as illustration only. The shared walkthrough rule (S6) takes parts (1) and (4) for a batch step. Reading noted: "exemplar rather than 1 shot" means the shape is taught by its named parts with one illustration, not by a lone example copied verbatim. Line 1 stands: a review walkthrough still has no command step.
+- **L10** Copy writes the clipboard only on the user's press, with text taken from the stored item's source (the fence's lines, or the step's span), never from rendered HTML or drawn text. Today neither view has a copy button: the web deck has no clipboard code (`deck/ui/`), and Rune copies only a selection (`deck/rune/src/thread_table.rs:157`).
 - **L6** The window app gets per-step `commands: boolean[]` and `where` from the view. Rejected: porting `stepCommandWord` to Rust (two copies of one rule).
 - The run's ADR is `docs/adr/NNNN-fewest-user-steps.md` (ADR NNNN); the landing numbers it. It amends ADR 0090 (command check scope), ADR 0202 (owner, tick, strike) and ADR 0280 (the procedure's home).
 
@@ -94,13 +96,17 @@ Deletion test: each seam above earns its keep, and none is a pass-through. The w
 - **A7** QA's environment: a scratch deck on this machine with its own `PILOT_DECK_DIR` and port, the web deck in a browser, and the window app built from the branch. The live deck on 4321 is not touched. Question itm_60e1a456238c. Answered: the user chose the default, scratch deck + window app from the branch (2026-12-14).
   Verdict: stands — the user chose Scratch deck + window app on itm_60e1a456238c
 
+- **A10** Copy goes in both views, the web deck and the window app, because the user reads in both. Tradeoff: two slices, one of them Rust. Rejected: web only.
+- **A11** A Human step's code span (A8) gets the same Copy, with no schema change: the step text is parsed for its span at render. Cost: about 30 lines across S9 and S10, and S10 comes after S7. Rejected: out of scope, since the step's command is what the user copies most.
+- **A12** Inline code in prose gets no Copy. Tradeoff: a path in prose is copied by selection. Rejected: a button on every span, which is noise.
+
 ## 7. Out of scope
 
 One steps thread per repository (A5); a session-start sweep of open steps threads; re-probing a parked walkthrough's url on resume beyond QA's existing `/api/health` check; unstrike; agent verification after a user's tick; wizard stage shape; a deck probe of the url at post time (the deck would make network calls from a typed string). A multi-line `command` field on a Human step (A8).
 
 ## 8. Slices
 
-Width 3; longest stem 3
+Width 4; longest stem 4
 
 | Slice | Title | Spec | Files owned | After | Reviewers | File |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -111,6 +117,8 @@ Width 3; longest stem 3
 | S5 | The deck refuses a command or an unexplained address in any review walkthrough | 1, 2 | `deck/walkthrough-shape.mjs`, `deck/store-items.mjs` (:143-146 in place), `deck/test/walkthrough-shape.test.mjs` | – | `pilot:typescript-reviewer`, `pilot:security-reviewer` | [S5](slices/S5.md) |
 | S6 | One walkthrough rule for QA and the short path | 3 | `skills/pilot-walkthrough/SKILL.md` (new), `agents/pilot-qa.md` (§ The procedure), `skills/pilot-concluding/SKILL.md` (:84-87), `scripts/test/pilot-agents.test.mjs`, `scripts/test/qa-preview.test.mjs`, `docs/adr/NNNN-fewest-user-steps.md` (new) | S4 (`pilot-concluding/SKILL.md`, `pilot-agents.test.mjs`) | `pilot:typescript-reviewer`, `pilot:security-reviewer` | [S6](slices/S6.md) |
 | S8 | Every command the user is handed is fenced, with its shell named | 8 | `agents/pilot.md` (§ Writing to the user, :326 sentence), `skills/wizard/SKILL.md` (:52-61), `deck/walkthrough-shape.mjs`, `deck/store-items.mjs` (:143-146 in place), `deck/runs.mjs`, `deck/test/fenced-commands.test.mjs` (new), `scripts/test/fenced-commands-prompts.test.mjs` (new) | S3 (`runs.mjs`), S4 (`agents/pilot.md`), S5 (`walkthrough-shape.mjs`, `store-items.mjs`) | `pilot:typescript-reviewer`, `pilot:security-reviewer` | [S8](slices/S8.md) |
+| S9 | A fenced block in the web deck has a copy button | 9 | `deck/ui/markdown.mjs`, `deck/ui/js/copy.mjs` (new), `deck/ui/js/deck.mjs`, `deck/ui/render-cards.mjs`, `deck/ui/deck.css`, `deck/test/copy-code.test.mjs` (new) | S1 (`render-cards.mjs`, `deck.css`) | `pilot:typescript-reviewer`, `pilot:security-reviewer` | [S9](slices/S9.md) |
+| S10 | A fenced block in the window app has a copy button | 9 | `deck/rune/src/theme.rs`, `deck/rune/src/thread_table.rs`, `deck/rune/src/regions/thread.rs`, `deck/rune/tests/deck/copy_code.rs` (new), `deck/rune/tests/deck/main.rs` | S2 (`thread.rs`), S7 (`thread.rs`, `main.rs`) | `pilot:rust-reviewer`, `pilot:security-reviewer` | [S10](slices/S10.md) |
 | S7 | The window app shows a walkthrough's shell and a report's steps | 7 | `deck/view/thread.mjs`, `deck/test/view-thread.test.mjs`, `deck/rune/src/regions/thread.rs`, `deck/rune/tests/deck/thread_walkthrough.rs` | S1 (`deck/view/thread.mjs`), S2 (`thread.rs`) | `pilot:rust-reviewer`, `pilot:typescript-reviewer` | [S7](slices/S7.md) |
 
 S1 is the walking skeleton: a tick goes from a browser press through the route and the store into the thread view and back after a reload.
@@ -119,6 +127,7 @@ S1 is the walking skeleton: a tick goes from a browser press through the route a
 - red team: the security probe (main, 2026-12-14) found no author gate on `strike` and no pin that a post cannot carry `done`. S3 now owns `server-tools.mjs:494-497` (793 lines; feat/handoff-rate's hunks are at :349-366, so no conflict). S1 pins the post.
 - red team: S8 shares `agents/pilot.md`, `runs.mjs`, `walkthrough-shape.mjs` and `store-items.mjs` with S3, S4 and S5, so it comes after all three. It pins prompts in its own test file, so it does not wait on S6 (`pilot-agents.test.mjs`) and the longest stem stays 3.
 - red team: S8's body check reuses `bareCommand`, which reads a line starting with a command word and a space. It is applied only where commands are expected (A9), so prose like `git push was refused` in a question is never refused.
+- red team: S10 shares `thread.rs` with S2 and S7, which makes the longest stem 4 (S1→S2→S7→S10). If rune-kit's markdown has no per-block hook, S10 draws fences from the source itself, as `thread_table.rs` already does for tables.
 - red team: S3 cannot add lines to `store-runs.mjs` (799). The strike rides `:576`'s one call to `withHumanStep`, changed in place, and the check lives in `runs.mjs` (785).
 - red team: S5's widened gate breaks `walkthrough-shape.test.mjs`'s QA fixtures that carry a `url` but no host in the body. S5 owns that file. No other test posts a QA or `slice`-set walkthrough with a `url` (grep of `deck/test`, `scripts/test`).
 - red team: S4 and S6 both edit `pilot-concluding/SKILL.md` and `pilot-agents.test.mjs`, so they were side by side on a shared file; S6 now comes after S4.
@@ -134,7 +143,8 @@ On a scratch deck (A7: own store dir and port, browser plus Rune built from `fea
 3. At landing the Human steps thread lists only owed steps, and the closing report lists the struck one with its why (spec 4).
 4. Tick a step in the browser, reload: still ticked, `2 of 3 owed`. Untick in Rune: the browser shows it after reload (spec 5, 6).
 5. The run's wizard stage and Human steps carry every command fenced, or spanned after its shell. The stage reads title, block, bullets, then the closing line (spec 8, L9).
-6. In Rune, a wizard walkthrough's command step shows `PowerShell · <dir>`, and a report shows its steps (spec 7).
+6. A two-line PowerShell block copied with Copy, in the browser and in Rune, pastes back equal (spec 9).
+7. In Rune, a wizard walkthrough's command step shows `PowerShell · <dir>`, and a report shows its steps (spec 7).
 
 ## 10. Status table
 
@@ -148,4 +158,6 @@ On a scratch deck (A7: own store dir and port, browser plus Rune built from `fea
 | S6 | planned | – | – | – | S4 | 3 |
 | S7 | planned | – | – | – | S1, S2 | 7 |
 | S8 | planned | – | – | – | S3, S4, S5 | 8 |
-| feature | planned | feat/fewest-user-steps | – | – | S1-S8 | 1-8 |
+| S9 | planned | – | – | – | S1 | 9 |
+| S10 | planned | – | – | – | S2, S7 | 9 |
+| feature | planned | feat/fewest-user-steps | – | – | S1-S10 | 1-9 |
