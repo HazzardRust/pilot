@@ -86,8 +86,8 @@ Deletion test: each seam above earns its keep, and none is a pass-through. The w
 - **A6** No step-count cap on walkthroughs (ADR 0090 L6 stands); the rule bounds steps by spec lines needing eyes.
   Verdict: stands — spec 1 and 3 shorten the list by what is asked, not by a cap
 
-- **A8** *assumed: Inline, itm_5398f35f5f7c open.* A Human step's command is an inline code span after a shell word (`In PowerShell: `...``), with no schema change. Tradeoff: a long command is one line of at most 300 characters. Rejected for now: a multi-line `command` field on a step, which an "Own block" answer brings back as a re-cut adding that slice.
-  Verdict: stands — assumed: Inline, itm_5398f35f5f7c open
+- **A8** A Human step's command is an inline code span after a shell word (`In PowerShell: `...``), with no schema change. Tradeoff: a long command is one line of at most 300 characters. Rejected: a multi-line `command` field on a step. Question itm_5398f35f5f7c. Answered: the user chose "Inline" (2026-12-14).
+  Verdict: stands — the user chose Inline on itm_5398f35f5f7c
 - **A9** The deck refuses an unfenced command only in a wizard walkthrough's body and a Human step, where commands are expected. Questions and chat replies get the rule in the prompt only. Tradeoff: a question can still carry a bare command. Rejected: refusing question bodies, where prose such as `git push was refused` at a line's start would be a false positive.
   Verdict: stands — the user asked for a directive; a refusal on prose would block chat replies on false positives
 - **A7** QA's environment: a scratch deck on this machine with its own `PILOT_DECK_DIR` and port, the web deck in a browser, and the window app built from the branch. The live deck on 4321 is not touched. Question itm_60e1a456238c. Answered: the user chose the default, scratch deck + window app from the branch (2026-12-14).
@@ -95,7 +95,7 @@ Deletion test: each seam above earns its keep, and none is a pass-through. The w
 
 ## 7. Out of scope
 
-One steps thread per repository (A5); a session-start sweep of open steps threads; re-probing a parked walkthrough's url on resume beyond QA's existing `/api/health` check; unstrike; agent verification after a user's tick; wizard stage shape; a deck probe of the url at post time (the deck would make network calls from a typed string). A multi-line `command` field on a Human step (A8, unless the user answers "Own block").
+One steps thread per repository (A5); a session-start sweep of open steps threads; re-probing a parked walkthrough's url on resume beyond QA's existing `/api/health` check; unstrike; agent verification after a user's tick; wizard stage shape; a deck probe of the url at post time (the deck would make network calls from a typed string). A multi-line `command` field on a Human step (A8).
 
 ## 8. Slices
 
