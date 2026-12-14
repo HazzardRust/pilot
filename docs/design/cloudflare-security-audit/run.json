@@ -30,7 +30,7 @@
     },
     {
       "slice": "S5",
-      "state": "pushed 7127e0a",
+      "state": "integrated 29828f2",
       "after": [
         "S4"
       ],
@@ -39,13 +39,13 @@
     },
     {
       "slice": "S3",
-      "state": "implementing",
+      "state": "pushed 105322d",
       "after": [
         "S2",
         "S4"
       ],
       "branch": "feat/cloudflare-security-audit-s3",
-      "worktree": "C:/Users/jrylk/Projects/pilot-feat-cloudflare-security-audit-s3"
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-cloudflare-security-audit-s3"
     },
     {
       "slice": "Feature",
@@ -61,8 +61,8 @@
       "pr": 266
     }
   ],
-  "next": "S5 integrating onto 44d6a912; then S2 (60f68fcd); S3 implementing from S2's tip, rebases on the tip I send",
-  "updatedAt": "2026-12-14T07:05:05.130Z",
+  "next": "S2 integrating; then merge origin/hazzardrust-pilot 7dcfb9a3 (drift: grilling-levels), push, sha to main; S3 rebases onto it; integrate S3; full checks; fundamentalist + security reviewer + QA",
+  "updatedAt": "2026-12-14T07:38:37.820Z",
   "friction": [
     {
       "agent": "pilot-architect",
@@ -157,6 +157,27 @@
       "agent": "pilot-co-pilot",
       "what": "pilot checks --leg ubuntu-latest prints `red` for a run GitHub cancelled because the next integration pushed to the feature PR, so every pipelined integrate reads as a failed gate",
       "evidence": "`checks red at 8b19b8a on ubuntu-latest: gate (ubuntu-latest)`; check-runs API: all 4 jobs of run 49231075196 conclusion cancelled"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "The installed plugin (0.9.19) lacks a run's new agents, so a live run of a new agent's command is hand-driven until reinstall",
+      "evidence": "S3 B3 driven by hand with 6 Explore children reading agents/sweep-reviewer.md"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "Agent replies arrive HTML-escaped (&lt; &gt;), so saving a reply unchanged needs decoding",
+      "evidence": "S3 evidence/sweep.md note on the merge's own escaping"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "final-report.cjs counts every optional step as no gap, so the gaps count is 0 with the dependency check not run",
+      "evidence": "FINAL-REPORT gaps 0 beside its Not run line"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "Four repo-wide tests catch a new agent (README graph and count, install agent count, review-contract *-reviewer rule, glossary path lint) and no slice file names them",
+      "evidence": "5 reds on S3's first gate run, all regressions of a new agent",
+      "size": 5
     }
   ],
   "trailers": {
@@ -183,6 +204,18 @@
         "Evidence: B4 run: node --require <guard refusing fetch/net/tls/http/https/dns> plan-units.cjs --repo <S2 worktree> --out <scratch> exited 0: \"54 units, 418 files, 54 packets\". No network call refused; only git status/ls-files/rev-parse started",
         "Evidence: B5 run: upstream node --test skills/security-audit/**/*.test.cjs at b76cf16 in Docker node:22 --network none: 400 pass, 0 fail; on Windows 364 pass, 24 fail (symlink EPERM, file names, separators), 12 skipped",
         "Evidence: rebased onto 44d6a912, slice gate 657 pass 0 fail"
+      ]
+    },
+    "S3": {
+      "at": "105322d0249785f3ccf80f0d498747c415b2846f",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: WARNING",
+        "Reviewed-by: pilot:security-reviewer: WARNING",
+        "Evidence: B1 test: `the sweep reviewer cannot write or run`. Red at base (agents/sweep-reviewer.md ENOENT, in a detached throwaway worktree, removed). Green after: tools exactly [Glob, Grep, Read].",
+        "Evidence: B2 test: `the sweeper spawns only the sweep reviewer, within budget`. Red at base, green after: the Agent list is [pilot:sweep-reviewer], orchestration.md gives the security sweeper eight, and pilot.md lists both agents.",
+        "Evidence: B3 run: swept a throwaway git copy of fixtures/security-sweep (PLANTED.md moved out); plan 1 unit / 5 files / 1 packet; driven by the sweeper's steps with 6 Opus Explore children each reading agents/sweep-reviewer.md as its role, Read/Grep/Glob only (installed 0.9.19 has neither agent; the depth limit rules out a real sweeper).",
+        "Evidence: B3 run: FINAL-REPORT names `src/routes/reports.js:10` high, second check confirmed; the avatars.js twin is not flagged. Duration 390 s. Copied unchanged to docs/design/cloudflare-security-audit/evidence/sweep.md.",
+        "Evidence: B4 read: no scan-deps, advise or fetch was run. The report line reads `Not run: cross-unit pass, round 2; lifecycle pass; entry-point pass; variant search; dependency reachability; dependency parsers; dependency check.`"
       ]
     },
     "S4": {
@@ -238,7 +271,8 @@
     {
       "agent": "pilot-implementer",
       "slice": "S3",
-      "start": "2026-12-14T07:04:50.000Z"
+      "start": "2026-12-14T07:04:50.000Z",
+      "end": "2026-12-14T07:37:05.000Z"
     }
   ],
   "tests": [
@@ -268,6 +302,15 @@
       "exit": 0,
       "minutes": 4.85,
       "at": "2026-12-14T07:01:56.209Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/cloudflare-security-audit",
+      "sha": "44d6a9120d27117bc8aa0cd1fc1c4620a18cf3b9",
+      "scope": "full suite: selection is 64372 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 18.69,
+      "at": "2026-12-14T07:20:58.902Z"
     }
   ]
 }
