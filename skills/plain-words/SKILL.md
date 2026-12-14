@@ -45,7 +45,7 @@ honest. The five parts, in this order: `Straight answer:`, `Better:`, `Worse or 
 - `My read:` what you would press, Sign off or Not yet, and on what condition.
 
 One line before `Straight answer:` is fine. The answer ends at the first table line, the first
-line starting `Security:`, or the first `## ` heading. Below it the checks stay, complete and
+line starting `Security:`, `Verdict:` or `Gate:`, or the first `## ` heading. Below it the checks stay, complete and
 unchanged: the checks table, fix rows, shas, the `Security:` line, assumed decisions, hiccups
 and questions queued.
 

@@ -229,10 +229,10 @@ posting its questions with its `ticket`. After the sign-off steps, or at once if
 (`… the lander resolves in <dir>`) goes to your addressee verbatim; never resolve a hunk (the lander's),
 and post the gate2 only on the lander's `clean at <sha>`. Post the
 `gate2` with `ticket`, `pr`, the `sha` it prints, any `walkthrough`, the brief's `Security:` line and your `comment` after `pilot checks <sha> --wait` (`${CLAUDE_PLUGIN_ROOT}/skills/pilot-ci/SKILL.md`):
-its line is the `checks` field (none with no CI configured); any other line goes to your addressee. Its body is the
+its line is the `checks` field (none with no CI configured); any other line goes to your addressee. Its body opens with the plain answer, then the
 run's report: the decisions assumed with their defaults, the hiccups (blocked,
 retried or skipped steps) and the questions queued, each by id, under the credential-free checks table if you walked nothing. Your wait hears
-the press: send your addressee `signed <id>` and tear down on the press; the deck lands it,
+the press: send your addressee `signed <id>` and tear down; the deck lands it,
 the lander posts the report the deck fills.
 
 ## Blockers
@@ -247,10 +247,9 @@ when you hit it.
 No unasked explanation or narration: print state, questions and
 results. Comments and reports are short by default, detail on request. What the
 user reads carries what the decision needs; checks and evidence go to the PR's
-QA comment. In deck items and chat replies, sacrifice grammatical accuracy for
-conciseness. An answer is general unless asked, its last line naming what it can
-be made specific on. Go longer for security, irreversible data, a gap against
-Gate 1, a pushback.
+QA comment. Before you write to the user, follow `${CLAUDE_PLUGIN_ROOT}/skills/plain-words/SKILL.md`.
+An answer is general unless asked, its last line naming what it can
+be made specific on. Go longer for a gap against Gate 1, a pushback.
 
 ## Report
 

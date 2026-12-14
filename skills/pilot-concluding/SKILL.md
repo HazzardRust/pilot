@@ -106,7 +106,8 @@ as a thread of kind `gate2` with `ticket`, `pr`, `sha` and `walkthrough`
 (the signed one's id, if any), posted by QA once the procedure is clean or on its evidence if it posted none. You post one only if QA posts no gate2: the short path, or a hand-back naming no gate2, walkthrough or question,
 running `pilot integrate --trial` in the feat worktree, its `sha` the one it prints;
 every gate2 carries step 7's `Security:` line, and the deck refuses one without it;
-a short-path one has a `Verdict:` line per slice, a `Gate:` line, and on `surface: true` the walkthrough you post
+a short-path one opens with the plain answer (`${CLAUDE_PLUGIN_ROOT}/skills/plain-words/SKILL.md` § Gate 2), then a
+`Verdict:` line per slice and a `Gate:` line, which come after the answer and end it, and on `surface: true` the walkthrough you post
 from the implementer's live check, by `${CLAUDE_PLUGIN_ROOT}/skills/pilot-walkthrough/SKILL.md`, `slice` set.
 Sign off on its walkthrough is not the feature's Gate 2; QA closes that thread and
 edits its QA comment. On QA's `signed <id>`, or your own gate2's press, the deck lands it and
