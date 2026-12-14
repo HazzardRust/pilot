@@ -57,7 +57,7 @@ test('the steps view carries its steps', (t) => {
   const question = postItem({ kind: 'question', title: 'Which?', body: 'A or B', repo: REPO, author: '' });
 
   const open = threadView(readDeck(), { id: steps.id });
-  assert.deepEqual(open.steps, { texts: STEPS.map(({ text }) => text), open: true });
+  assert.deepEqual(open.steps, { texts: STEPS.map(({ text }) => text), done: STEPS.map(() => false), open: true });
   assert.equal(threadView(readDeck(), { id: question.id }).steps, undefined, 'a question has no steps');
 
   closeItem(steps.id);

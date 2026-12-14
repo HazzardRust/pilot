@@ -51,6 +51,26 @@ export function doneOn(deck, steps, at) {
 }
 
 /**
+ * The user's tick on step `n` (1-based) of an open steps thread (fewest-user-steps L4, L5): `done` stores the tick's
+ * ISO time on that step, and `false` removes it. The one writer of a step's `done`; it closes nothing (A2), so Done
+ * stays the thread's one close. Refuses anything but an open steps thread and an integer `n` among its steps.
+ */
+export function tickStep(id, n, done) {
+  if (typeof done !== 'boolean') throw new DeckRefusal('a tick is done or not done');
+  const deck = readDeck();
+  const item = deck.items.find((each) => each?.id === id);
+  if (!item) throw new DeckRefusal(`no item ${id} to tick`);
+  if (item.kind !== KIND_STEPS) throw new DeckRefusal(`${id} is not a steps thread, so it has no steps to tick`);
+  if (!isOpen(item)) throw new DeckRefusal(`${id} is closed, so its ticks are kept as they were`);
+  const steps = Array.isArray(item.steps) ? item.steps : [];
+  if (!Number.isInteger(n) || n < 1 || n > steps.length) throw new DeckRefusal(`a step of ${id} is 1 to ${steps.length}, not ${n}`);
+  const { done: _was, ...step } = steps[n - 1] ?? {};
+  steps[n - 1] = done ? { ...step, done: new Date().toISOString() } : step;
+  writeDeck(deck);
+  return item;
+}
+
+/**
  * Post a ticket's human steps (L2, L3, L5): the one writer of a steps thread, which `deck_post` refuses. The ticket
  * is an open green one in `repo` with no open steps thread; 1 to 20 steps, each one trimmed line of 1 to 300
  * characters, none carrying a credential. Stored as `{ text }` so a later tick is a field (L5).
