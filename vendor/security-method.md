@@ -39,7 +39,7 @@ by path from outside its directory, and only to generate the method text.
 | `bench/`, the CI examples | a Python harness and pipelines pilot does not run |
 | Every `*.test.cjs` and `*.test.py` | the upstream's own tests; pilot runs none of them (they ran green at the pin when it was taken) |
 | `validate-findings.cjs`, `validate-coverage-ledger.cjs`, `report-schema.json`, `diff-review/review-schema.json` | the six-phase audit's validators; no sweep script loads them |
-| `SKILL.md`, `DIFF-REVIEW.md`, `UNIT-REVIEW.md`, `DELEGATION.md`, `HUNTING.md`, `RECONNAISSANCE.md`, `THREAT-MODEL.md`, `VALIDATION-AND-REPORTING.md`, `ORG-CONTEXT-TEMPLATE.md` | guidance for a person or a driver; no sweep script reads them |
+| `SKILL.md`, `DIFF-REVIEW.md`, `UNIT-REVIEW.md`, `DELEGATION.md`, `HUNTING.md`, `RECONNAISSANCE.md`, `THREAT-MODEL.md`, `VALIDATION-AND-REPORTING.md`, `ORG-CONTEXT-TEMPLATE.md` | guidance for a person or a driver; no sweep script reads them. UNIT-REVIEW.md's "In an agent session" is adapted, not copied, as `skills/security-sweep/SKILL.md` (S3) |
 | `diff-review/instructions.host.md` | `build-packet.cjs --write-host-instructions` writes it; no script reads it |
 
 ## Vendored files
@@ -47,6 +47,7 @@ by path from outside its directory, and only to generate the method text.
 | File | Upstream | Adapted | What changed and why |
 | --- | --- | --- | --- |
 | `skills/security-diff-method/SKILL.md` | `security-audit-skill b76cf16 - skills/security-audit/diff-review/instructions.md` | yes | Generated, never hand-edited. The body is `hostMethod()` (instructions.md before `## Output`, with `prompt-parts.md` in place), a blank line, then `reviewerSection()` of `attack-classes.cjs`. `{{BUDGET}}` is set to 40 tool calls, the upstream's `BUDGET_MAX`. A skill frontmatter and the provenance header sit above it. The security reviewer preloads it and maps its fields to the contract's report (L2, A3) |
+| `skills/security-sweep/SKILL.md` | `security-audit-skill b76cf16 - skills/security-audit/UNIT-REVIEW.md` | yes | The section "In an agent session" and the steps it drives, rewritten for Claude Code subagents on the subscription (L3). The advise step is dropped, because `advise.cjs` loads the dependency check (A6). The session plans and asks the user; one `pilot:security-sweeper` drives the rest with `pilot:sweep-reviewer` children, at most 8 at once (A4). The output goes outside the repository, and the session gets its path and counts, with no deck item and no tickets (A5). The dependency check, its passes and round 2 are gaps, never run (A6). Every agent runs on Opus (L10) |
 
 ## Pinned files
 

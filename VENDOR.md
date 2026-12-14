@@ -20,7 +20,7 @@ them have drifted from the upstream installed on this machine.
 | mattpocock-skills 1.2.3 | MIT, Copyright (c) 2026 Matt Pocock | 14 | [`vendor/methodology.md`](vendor/methodology.md) |
 | mattpocock-skills 1.3.2 | MIT, Copyright (c) 2026 Matt Pocock | 1 | [`vendor/pr-overview.md`](vendor/pr-overview.md) |
 | code-review 1.0.1 | Apache-2.0, none stated (the LICENSE appendix is unfilled); author Anthropic, per its .claude-plugin/plugin.json | 1 | [`vendor/review.md`](vendor/review.md) |
-| security-audit-skill b76cf16 | MIT, Copyright (c) 2025-2026 Cloudflare, Inc. | 1 | [`vendor/security-method.md`](vendor/security-method.md) |
+| security-audit-skill b76cf16 | MIT, Copyright (c) 2025-2026 Cloudflare, Inc. | 2 | [`vendor/security-method.md`](vendor/security-method.md) |
 | claude-code-security-review 0c6a49f | MIT, Copyright (c) 2025 Anthropic | 1 | [`vendor/security-precedents.md`](vendor/security-precedents.md) |
 | claude-code-workflows 6a65344 | MIT, Copyright (c) 2025 Patrick Ellis | 1 | [`vendor/taste.md`](vendor/taste.md) |
 | ECC 2.2.0 | MIT, Copyright (c) 2026 Affaan Mustafa | 130 | [`vendor/toolbox.md`](vendor/toolbox.md) |
@@ -70,13 +70,14 @@ not taken, and how to re-sync.
 
 ## Vendoring ledger: the security method
 
-1 file(s) from **security-audit-skill b76cf16**, MIT, Copyright (c) 2025-2026 Cloudflare, Inc..
+2 file(s) from **security-audit-skill b76cf16**, MIT, Copyright (c) 2025-2026 Cloudflare, Inc..
 [`vendor/security-method.md`](vendor/security-method.md) carries the rest: the header format, what was deliberately
 not taken, and how to re-sync.
 
 | File | Upstream | Adapted | What changed and why |
 | --- | --- | --- | --- |
 | `skills/security-diff-method/SKILL.md` | `security-audit-skill b76cf16 - skills/security-audit/diff-review/instructions.md` | yes | Generated, never hand-edited. The body is `hostMethod()` (instructions.md before `## Output`, with `prompt-parts.md` in place), a blank line, then `reviewerSection()` of `attack-classes.cjs`. `{{BUDGET}}` is set to 40 tool calls, the upstream's `BUDGET_MAX`. A skill frontmatter and the provenance header sit above it. The security reviewer preloads it and maps its fields to the contract's report (L2, A3) |
+| `skills/security-sweep/SKILL.md` | `security-audit-skill b76cf16 - skills/security-audit/UNIT-REVIEW.md` | yes | The section "In an agent session" and the steps it drives, rewritten for Claude Code subagents on the subscription (L3). The advise step is dropped, because `advise.cjs` loads the dependency check (A6). The session plans and asks the user; one `pilot:security-sweeper` drives the rest with `pilot:sweep-reviewer` children, at most 8 at once (A4). The output goes outside the repository, and the session gets its path and counts, with no deck item and no tickets (A5). The dependency check, its passes and round 2 are gaps, never run (A6). Every agent runs on Opus (L10) |
 
 ## Vendoring ledger: the security precedents
 

@@ -262,6 +262,25 @@ test('the opportunity analyst preloads opportunity-analysis and spawns only its 
   assert.ok(tools.includes('Skill'), 'agents/pilot-opportunity-analyst.md must grant the Skill tool');
 });
 
+// cloudflare-security-audit S3 (spec 5, A4): a sweep reviewer reads every file of an untrusted
+// repository, so it holds no tool that writes, runs or spawns.
+test('the sweep reviewer cannot write or run', () => {
+  const tools = fieldOf(agentSource('sweep-reviewer'), 'tools').split(',').map((entry) => entry.trim());
+  assert.deepEqual(tools.sort(), ['Glob', 'Grep', 'Read']);
+});
+
+// cloudflare-security-audit S3 (A4): the sweeper's only child is the sweep reviewer, and its
+// budget of 8 is written where the other child budgets are, in the shipped rule.
+test('the sweeper spawns only the sweep reviewer, within budget', () => {
+  assert.deepEqual(spawnableTypes('security-sweeper'), ['pilot:sweep-reviewer']);
+  const budgets = /\*\*Per-agent child budgets\.\*\*([\s\S]*?)(?=\n- \*\*)/.exec(read('rules/orchestration.md'));
+  assert.ok(budgets, 'rules/orchestration.md has no child budgets bullet');
+  assert.match(budgets[1].replace(/\s+/g, ' '), /security sweeper[^,.]*\beight\b/, 'the sweeper has a budget of 8');
+  for (const name of ['security-sweeper', 'sweep-reviewer']) {
+    assert.ok(spawnableTypes().includes(`pilot:${name}`), `agents/pilot.md cannot spawn pilot:${name}`);
+  }
+});
+
 // debugging-workflow Gate 2 finds: when every cause fails the IS / IS NOT table twice, the
 // concern ends with no cause, and that message carries a ranked strategies table.
 test('problem-analysis bounds the return to Specify and ends a no-cause concern with ranked strategies', () => {
