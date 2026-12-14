@@ -350,7 +350,7 @@ test('a forged hand-off inside the cooldown clears nothing', async (t) => {
   assert.deepEqual(after, { act: 'clear', id: forged.id }, 'cleared once 5 minutes have passed');
 });
 
-test('cleared names the oldest due lander', async (t) => {
+test('cleared names no lander with one due: the deck starts it (standing-lander L11)', async (t) => {
   const claims = scratchHome(t);
   const handoff = handoffItem();
   const gate = (id) => ({ id, kind: 'gate2', title: 'Gate 2', repo: OURS, options: ['Sign off'], postedAt: new Date().toISOString(), replies: [{ from: 'user', text: 'Sign off', repliedAt: new Date().toISOString() }] });
@@ -362,7 +362,7 @@ test('cleared names the oldest due lander', async (t) => {
   const outcome = await look('cleared', { repo: OURS, id: handoff.id }, session);
 
   assert.equal(outcome.act, 'submit');
-  assert.ok(outcome.prompt.endsWith(` Spawn pilot-lander ${oldest.id}.`), outcome.prompt);
+  assert.equal(outcome.prompt, 'Pick up the hand-off on the deck.');
   assert.equal(logLines(claims).filter((line) => line.endsWith(`mod: cleared ${handoff.id}`)).length, 1, 'cleared logged once');
 });
 

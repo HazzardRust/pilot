@@ -16,7 +16,7 @@ const GATES = {
   'pilot-implementer': ['The loop'],
   'pilot-co-pilot': null,
   'pilot-qa': ['The read-only pass', 'Fixes'],
-  'pilot-lander': ['Resolve', 'Never mid-merge'],
+  'pilot-lander': ['The loop', 'Never mid-merge'],
 };
 
 test('no crew gate runs the full suite', () => {

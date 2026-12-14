@@ -88,11 +88,35 @@ function workAdvice(work) {
     ' since the last hand-off: hand off now if idle (pilot handoff)';
 }
 
+/**
+ * What the headless lander the deck starts with `PILOT_LANDER=1` is told at its marks (standing-lander spec 4, A6,
+ * L4). It has no pilot, no `main` and no run record: its hand-off is one `crew-handoff` item, posted as itself so
+ * the deck's next start finds it (`deck/lander.mjs` `landerBrief` reads kind, author, repo and open, and names the
+ * id). It never runs the pilot's hand-off command and never messages anyone. Fixed words: nothing from the payload.
+ */
+function landerAdvice(mark) {
+  if (mark === 'advisory') {
+    return 'You are the lander. Finish the op in hand and start no new landing. At the hard mark you will be ' +
+      'asked to post one `crew-handoff` naming the gate2 in hand and end the turn, so keep its id, what is ' +
+      'committed and the next op to hand. This is said once.';
+  }
+  return 'You are the lander, and the landing in hand stops being finishable in the context that is left. ' +
+    'Hand off to a fresh lander now, in this order:\n' +
+    '1. Post one `deck_post` with `kind: "crew-handoff"`, `author: "pilot:pilot-lander"`, `repo:` this ' +
+    'repository, and a body of three lines in this order: ' +
+    '`Gate2: <the gate2 id in hand>`, `Committed: <what is committed in its land worktree, by sha, or nothing>`, ' +
+    '`Next: <the exact next op>`.\n' +
+    '2. End the turn. The deck starts a fresh lander on your exit and briefs it with this item\'s id.\n' +
+    'Run no hand-off command and message no one: the item is the hand-off. This is advice and never a block. ' +
+    'Said once.';
+}
+
 module.exports = {
   coPilotItem: coPilotItem,
   coPilotTicketOf: coPilotTicketOf,
   handoffNowIfIdle: handoffNowIfIdle,
   howFull: howFull,
+  landerAdvice: landerAdvice,
   whatComesNext: whatComesNext,
   WORK_CEILING: WORK_CEILING,
   workAdvice: workAdvice,

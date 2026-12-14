@@ -43,7 +43,7 @@ import { LANDER_LINE } from '../scripts/merge-generated.mjs';
 import { sameRepo } from './runs.mjs';
 import { ownerRefusal, passRefusal } from './items-pass.mjs';
 import { gateHolds } from './gate-holds.mjs';
-import { keptWorktree, landerDue, landingReply } from './landing-replies.mjs';
+import { keptWorktree, landingReply } from './landing-replies.mjs';
 import { blockedShapeGaps, blockedStepFields, hasDefault, isBlockedTitle, isPilotClose, isVetoed, mayPilotClose, pilotCloseClaimed } from './blocked-shape.mjs';
 import { barGaps, proposalShapeGaps, questionShapeGaps } from './question-shape.mjs';
 import { reportAskGaps } from './report-shape.mjs';
@@ -384,11 +384,15 @@ export function heldOnPass(item, writer) {
   );
 }
 
+/** The standing lander's one word to the pilot (standing-lander L5). */
+const NEEDS_ATTENTION = /^Needs attention:/;
+
 /**
  * The pilot's own message in a thread it posted — the push-back that makes an item an argument rather than a form. It carries no
  * sequence number, and that is the mechanism rather than an omission: a sequence number is what wakes a waiting session, and no session
  * may be woken by its own words. A pass does wake one — the new owner, with the user's words it carries. `promise: true` is stored on
- * the message: the thread is owed until the pilot's next reply (yellow-lane A2, `deck/owed.mjs`).
+ * the message: the thread is owed until the pilot's next reply (yellow-lane A2, `deck/owed.mjs`). The lander's `Needs attention:` on a
+ * signed or landed gate2 is the other: a deck line under its byline, whoever owns the gate2, since it has no `SendMessage` (L8).
  */
 export function addPilotMessage(id, text, author, to, promise) {
   requireText('message', text);
@@ -401,6 +405,11 @@ export function addPilotMessage(id, text, author, to, promise) {
     const repliedAt = new Date().toISOString();
     // The pilot's Resolving and Land again on a landing conflict are its whoever owns the gate2 (L7).
     const landingWord = to === undefined && landingReply(item, text, writerKind(author), repliedAt);
+    // The lander has no SendMessage (standing-lander L5, L8): its `Needs attention:` on a gate2 it lands is the deck line that wakes
+    // the pilot. No `touchRuns`: the lander is not the run's writer, so its line neither refreshes nor undismisses the run.
+    const landing = chosenOf(item) === SIGN_OFF || item.landing?.state === 'landed';
+    const attention = to === undefined && item.kind === KIND_GATE2 && landing && writerKind(author) === 'lander' && NEEDS_ATTENTION.test(text);
+    if (attention) return void item.replies.push({ ...deckLine(deck, text, repliedAt), ...bylineOf(author) });
     if (to === undefined && !landingWord && !mayWrite(item, writerKind(author))) throw notTheOwner(item);
     // The summoned explorer hands its steps thread back to the pilot and nothing else (steps-thread-explorer S4, A1).
     if (to !== undefined && writerKind(author) === 'explorer' && (to !== 'pilot' || item.kind !== KIND_STEPS)) throw new DeckRefusal(`item ${id}: the explorer passes only its steps thread, and only to the pilot`);
@@ -464,20 +473,11 @@ export function beginLanding(gate2Id, { worktree }) {
 
 /**
  * What the press took live (gate2-frees-lane spec 1): one `from: 'deck'` line with a `seq` on the gate2, naming each
- * ticket `fillLanes` took, which wakes the pilot once, and the lander the press made due (lander spec 5, A1): the
- * pilot spawns `landerDue`'s head, or, with an open hand-off in the directory, it queues for the fresh session's first
- * prompt (`firstPrompt` in `deck/run-look.mjs`). An empty fill with no lander due writes nothing.
+ * ticket `fillLanes` took, which wakes the pilot once. The lander is the deck's to start, never the pilot's
+ * (standing-lander L1, L11: `ensureLander` in `deck/lander.mjs`), so no line names it. An empty fill writes nothing.
  */
 export function noteLaneFilled(gate2Id, taken) {
-  const { items } = readDeck();
-  const repo = items.find((item) => item.id === gate2Id)?.repo;
-  const [lander] = landerDue(items, repo);
-  const handingOff = items.some((item) => item.kind === KIND_HANDOFF && isOpen(item) && sameRepo(item.repo, repo));
-  const parts = [
-    ...(taken.length === 0 ? [] : [`lane freed: ${taken.join(', ')} taken live at the press`]),
-    ...(lander === undefined ? [] : [handingOff ? 'lander queued for the next session' : `lander due: spawn pilot-lander ${lander}`]),
-  ];
-  return parts.length === 0 ? undefined : noteDeck(gate2Id, parts.join(' · '));
+  return taken.length === 0 ? undefined : noteDeck(gate2Id, `lane freed: ${taken.join(', ')} taken live at the press`);
 }
 
 /** One `from: 'deck'` line with a `seq` on an item: it wakes the pilot once and never reads as the user (L7). */

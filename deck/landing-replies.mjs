@@ -6,7 +6,7 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
-import { KIND_GATE2, KIND_TICKET, SIGN_OFF, chosenOf, isOpen, messagesOf } from './items.mjs';
+import { KIND_GATE2, KIND_REPORT, KIND_TICKET, SIGN_OFF, chosenOf, isOpen } from './items.mjs';
 import { landChildOf, landDir } from './land-child.mjs';
 import { repoOf, sameRepo } from './runs.mjs';
 import { DeckRefusal } from './store-core.mjs';
@@ -21,15 +21,30 @@ export const LAND_AGAIN = /^Land again\b/;
 export const CONFLICT_TITLE = 'Resolve the landing conflict in ';
 
 /**
- * `dir` when it is an absolute, linked worktree of the gate2's repository, never the checkout itself, because it is
+ * Whether `dir` is `repo` or a directory holding it, whatever its `.git` file says (S9: a crafted parent reads back as a
+ * worktree), on real paths, so no junction, 8.3 or `subst` spelling of either slips past. Throws when either is gone.
+ */
+const holdsRepo = (dir, repo) => {
+  const rel = path.relative(fs.realpathSync.native(dir), fs.realpathSync.native(repo));
+  return !(rel === '..' || rel.startsWith(`..${path.sep}`) || path.isAbsolute(rel));
+};
+
+/** Code point ranges that would break a path out of its one line in an agent's brief: controls, zero-width, line and paragraph separators, bidi marks. */
+const UNSAFE_RANGES = [[0x00, 0x1f], [0x7f, 0x9f], [0x200b, 0x200f], [0x2028, 0x202e], [0x2066, 0x2069], [0xfeff, 0xfeff]];
+const unsafeInBrief = (text) => [...text].some((char) => UNSAFE_RANGES.some(([low, high]) => char.codePointAt(0) >= low && char.codePointAt(0) <= high));
+
+/**
+ * `dir` when it is an absolute, linked worktree of the gate2's repository, never the checkout itself nor a dir holding it, because it is
  * handed to an agent as its worktree and land runs again on its word; otherwise undefined.
  */
 export function keptWorktree(dir, gate2) {
   // Absolute, already normal, and never a share: everything below reads the disk at it.
-  if (typeof dir !== 'string' || !path.isAbsolute(dir) || path.resolve(dir) !== dir || /^[\\/]{2}/.test(dir)) return undefined;
+  // Nothing `unsafeInBrief` either: it reaches an agent's argv and brief as one line.
+  if (typeof dir !== 'string' || !path.isAbsolute(dir) || path.resolve(dir) !== dir || /^[\\/]{2}/.test(dir) || unsafeInBrief(dir)) return undefined;
   const repo = repoOf(gate2.repo) ?? gate2.repo;
-  if (!sameRepo(repoOf(dir), repo) || sameRepo(dir, repo)) return undefined;
+  if (!sameRepo(repoOf(dir), repo)) return undefined;
   try {
+    if (holdsRepo(dir, repo)) return undefined;
     // A real directory, no link, that the repository names back as its worktree, as `git worktree add` wrote it.
     if (!fs.lstatSync(dir).isDirectory()) return undefined;
     const gitdir = path.resolve(dir, /^gitdir:\s*(.+?)\s*$/m.exec(fs.readFileSync(path.join(dir, '.git'), 'utf8'))[1]);
@@ -50,7 +65,7 @@ export function landingReply(item, text, kind, at) {
   if (item.kind !== KIND_GATE2 || !(again || RESOLVING.test(text))) return false;
   const { landing } = item;
   const mayLand = LANDING_KINDS.includes(kind);
-  // The lander's Resolving claims any signed gate2, conflict or none (lander L9): `landerDue` reads it off the thread.
+  // The lander's Resolving claims any signed gate2, conflict or none (lander L9); `landerDue` no longer reads it (standing-lander A5).
   const claim = !again && kind === 'lander' && chosenOf(item) === SIGN_OFF;
   // Without a conflict another author's words are plain; the pilot's or lander's Land again is still refused below.
   if (!landing?.conflict && !(again && mayLand) && !claim) return false;
@@ -85,21 +100,21 @@ export function landingReply(item, text, kind, at) {
 /** An item id as the deck mints it: the look's `firstPrompt` puts it in a session's first prompt, so nothing else gets that far. */
 const ITEM_ID = /^itm_[0-9a-f]{12}$/;
 
-/** The lander's `Resolving` on this gate2, as `landingReply` stored it (L9). */
-const claimed = (item) => messagesOf(item).some((message) => message?.author === 'lander' && RESOLVING.test(String(message.text ?? '')));
-
 /**
- * The signed gate2s in `repo` that wait on a lander, oldest first as the deck lists them (spec 5, L5, L9): signed, no
- * lander's `Resolving` on them, and open, or landed with their ticket open, since a clean landing resolves the gate2
- * but only the lander's report closes the ticket. Derived from items, never stored. One lander per repository, so while
- * one has claimed a due gate2 there, none is: the next waits on its hand-back, and a lander that dies after its claim
- * holds the queue until that gate2 stops being due. The claim trusts the reply's author kind, as `Land again` does. Pure.
+ * The signed gate2s in `repo` that wait on a lander, oldest first as the deck lists them (spec 1, 2): signed and open,
+ * or landed with their ticket open, since a clean landing resolves the gate2 but only the lander's report closes the
+ * ticket. Derived from items, never stored. No claim (standing-lander A5): the one standing lander lands them all, and
+ * whether one is live is its record's (`deck/store-landers.mjs`), so a dead lander never holds the queue. Pure.
  */
 export function landerDue(items, repo) {
   const list = Array.isArray(items) ? items : [];
   const ticketOpen = (gate) => list.some((item) => item?.kind === KIND_TICKET && item.id === gate.ticket && isOpen(item));
+  // The closing report is the tail's last deck act (standing-lander S4 behaviour 6): once it names the ticket, the
+  // landing owes the lander nothing, though the ticket waits open on the pilot's findings.
+  const reported = (gate) => list.some((item) => item?.kind === KIND_REPORT && item.ticket === gate.ticket);
   // A landing needs the press, and a resolved gate2 has no `chosenOf`, so landed stands for signed.
-  const due = (item) => chosenOf(item) === SIGN_OFF || (item.landing?.state === 'landed' && ticketOpen(item));
-  const signed = list.filter((item) => item?.kind === KIND_GATE2 && sameRepo(item.repo, repo) && due(item) && ITEM_ID.test(String(item.id)));
-  return signed.some(claimed) ? [] : signed.map((item) => item.id);
+  const due = (item) => chosenOf(item) === SIGN_OFF || (item.landing?.state === 'landed' && ticketOpen(item) && !reported(item));
+  return list
+    .filter((item) => item?.kind === KIND_GATE2 && sameRepo(item.repo, repo) && due(item) && ITEM_ID.test(String(item.id)))
+    .map((item) => item.id);
 }
