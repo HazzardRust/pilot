@@ -1,0 +1,188 @@
+{
+  "slug": "fewest-user-steps",
+  "feature": "Fewest user steps",
+  "ticket": "itm_e99604f3cc29",
+  "branch": "feat/fewest-user-steps",
+  "base": "hazzardrust-pilot",
+  "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-fewest-user-steps",
+  "artefact": "docs/design/fewest-user-steps/architecture.md",
+  "slices": [
+    {
+      "slice": "S1",
+      "state": "implementing",
+      "branch": "slice/fewest-user-steps-s1"
+    },
+    {
+      "slice": "S2",
+      "state": "planned",
+      "after": [
+        "S1"
+      ]
+    },
+    {
+      "slice": "S3",
+      "state": "pushed 1991523",
+      "branch": "slice/fewest-user-steps-s3"
+    },
+    {
+      "slice": "S4",
+      "state": "planned",
+      "after": [
+        "S3"
+      ]
+    },
+    {
+      "slice": "S5",
+      "state": "pushed 671c425",
+      "branch": "slice/fewest-user-steps-s5"
+    },
+    {
+      "slice": "S6",
+      "state": "planned",
+      "after": [
+        "S4"
+      ]
+    },
+    {
+      "slice": "S7",
+      "state": "planned",
+      "after": [
+        "S1",
+        "S2"
+      ]
+    },
+    {
+      "slice": "S8",
+      "state": "planned",
+      "after": [
+        "S3",
+        "S4",
+        "S5"
+      ]
+    },
+    {
+      "slice": "S9",
+      "state": "planned",
+      "after": [
+        "S1"
+      ]
+    },
+    {
+      "slice": "S10",
+      "state": "planned",
+      "after": [
+        "S2",
+        "S7"
+      ]
+    },
+    {
+      "slice": "feature",
+      "state": "implementing",
+      "branch": "feat/fewest-user-steps",
+      "pr": 271
+    }
+  ],
+  "next": "S5 integrating; S3 pushed 1991523 to integrate next; S1 implementing.",
+  "updatedAt": "2026-12-14T10:11:32.444Z",
+  "friction": [
+    {
+      "agent": "pilot-architect",
+      "what": "deck/server-routes.mjs and store-runs.mjs sit at the facade line bar, so a new route needs a new module",
+      "evidence": "799/800 lines against facades.test.mjs"
+    },
+    {
+      "agent": "pilot-architect",
+      "what": "the Human steps flow spans 5 modules with no single doc naming them",
+      "evidence": "runs.mjs:723, store-runs.mjs:576, closing-report.mjs:273, store-steps.mjs:58, view/thread.mjs:195; store-items.mjs also at 792 of 800"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "pilot test deferred the slice selection: argv over 24000 characters",
+      "evidence": "S5 report: \"deferred: selection is 54638 characters of argv, over 24000\""
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "S5's B2 line omits placeSteps' dir requirement for a wizard fixture; one red run",
+      "evidence": "S5 report: wizard fixture failed on placeSteps \"name its directory as dir\"",
+      "size": 1
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "S3's verification names a deck_status call but not its required `slices`; one extra red run",
+      "evidence": "S3 report: first red run failed \"slices must be a list of rows\"",
+      "size": 1
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "runs.mjs went 785 to 802 lines and doc comments were compressed to stay under the 800 bar; 2 lines of headroom left for S8",
+      "evidence": "S3 report: wc -l runs.mjs 798 after",
+      "size": 17
+    }
+  ],
+  "trailers": {
+    "S3": {
+      "at": "1991523",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE",
+        "Reviewed-by: pilot:security-reviewer: APPROVE",
+        "Evidence: B1 test: `withHumanStep` sets step 2 of 3 to `struck`, and step 3 stays the third. A second strike of step 2, a step of 0, 4, 1.5 or \"2\", and a non-object strike are all refused. Red was \"step must be one line\" before, green after.",
+        "Evidence: B2 test: `stepsOf` with 3 recorded and 1 struck gives the main-PR step plus the 2 others. With 21 recorded and 2 struck it gives 20 steps and no overflow pointer.",
+        "Evidence: B3 test: the `closingReportOf` body holds `Steps struck:\\n- Rotate the old key: <why>`. With nothing struck it gives `- none`.",
+        "Evidence: B4 test: a `deck_status` strike leaves the record's step struck, with 3 steps kept. A token-shaped why, a 301-character why, a multi-line why, a blank one and a non-string one are each refused, and the record is unchanged.",
+        "Evidence: B5 test: a strike stamped pilot:pilot-qa, pilot:pilot-architect or pilot:pilot-implementer is refused (\"a strike is the pilot's, not qa's\"), and the record is unchanged. pilot:pilot is accepted.",
+        "Evidence: B6 test: a why of `<b>x</b>` renders as `&lt;b&gt;x&lt;/b&gt;` in renderThreadPage of the posted report, and never as raw `<b>x</b>`."
+      ]
+    },
+    "S5": {
+      "at": "671c4250",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: approve",
+        "Reviewed-by: pilot:security-reviewer: approve",
+        "Evidence: B1 test: `#267's walkthrough is refused` was red at runtime first (no address gap; postItem stored the pilot walkthrough), now green; a scratch-deck store run refused it naming `node` and localhost:3242",
+        "Evidence: B2 test: `a wizard stage is not checked` was red at compile time (isReviewWalkthrough not exported), then green; the whitespace-slice case red at runtime, then green",
+        "Evidence: B3 test: `an explained address passes` was red at runtime (localhost:32420 taken as naming localhost:3242), then green; the default-port case red at runtime, then green",
+        "Evidence: B4 test: `the false positive stays as agreed` green from the start, pinning stepCommandWord unchanged (L2)"
+      ]
+    }
+  },
+  "gate1At": "2026-12-14T08:52:23.994Z",
+  "agents": [
+    {
+      "agent": "pilot-implementer",
+      "slice": "S1",
+      "start": "2026-12-14T10:00:30.000Z"
+    },
+    {
+      "agent": "pilot-implementer",
+      "slice": "S3",
+      "start": "2026-12-14T10:00:30.000Z",
+      "end": "2026-12-14T10:12:00.000Z"
+    },
+    {
+      "agent": "pilot-implementer",
+      "slice": "S5",
+      "start": "2026-12-14T10:00:30.000Z",
+      "end": "2026-12-14T10:08:30.000Z"
+    }
+  ],
+  "tests": [
+    {
+      "where": "implementer",
+      "branch": "slice/fewest-user-steps-s5",
+      "sha": "671c42507a85e6d64a02555423b05892189b455b",
+      "scope": "selected 53 of 818 test files since 74a10e1; deferred: selection is 54638 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 1.58,
+      "at": "2026-12-14T10:08:01.613Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/fewest-user-steps-s3",
+      "sha": "19915235d15171322213f5ca4bcc3ca2a1700100",
+      "scope": "selected 122 of 819 test files since 74a10e1; deferred: selection is 54727 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 2.39,
+      "at": "2026-12-14T10:10:39.639Z"
+    }
+  ]
+}
