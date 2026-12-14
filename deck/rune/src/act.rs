@@ -142,6 +142,12 @@ pub enum Action {
     DismissRun {
         id: String,
     },
+    /// The user's tick on step `n` (1-based) of a steps thread, or its untick: it closes nothing.
+    Tick {
+        id: String,
+        n: u32,
+        done: bool,
+    },
 }
 
 impl Form for Action {
@@ -152,6 +158,7 @@ impl Form for Action {
             Action::Reopen { .. } => "/reopen",
             Action::DismissItem { .. } => "/dismiss-item",
             Action::DismissRun { .. } => "/dismiss",
+            Action::Tick { .. } => "/step",
         }
     }
 
@@ -168,6 +175,11 @@ impl Form for Action {
             | Action::Reopen { id }
             | Action::DismissItem { id }
             | Action::DismissRun { id } => vec![("id", id.clone())],
+            Action::Tick { id, n, done } => vec![
+                ("id", id.clone()),
+                ("n", n.to_string()),
+                ("done", if *done { "1" } else { "0" }.to_string()),
+            ],
         }
     }
 }

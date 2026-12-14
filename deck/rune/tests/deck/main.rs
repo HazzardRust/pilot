@@ -35,6 +35,7 @@ mod table;
 mod theme;
 mod thread;
 mod thread_breaks;
+mod thread_steps_tick;
 mod thread_table;
 mod thread_walkthrough;
 mod tickets;

@@ -13,7 +13,7 @@ import path from 'node:path';
 import { KIND_TICKET } from '../items.mjs';
 import { postStored, shapedTicketBody, tempDeck } from '../testUtils.mjs';
 
-const { closeItem, postItem, postSteps } = await import('../store.mjs');
+const { closeItem, postItem, postSteps, tickStep } = await import('../store.mjs');
 const { cardOf } = await import('../view/queue.mjs');
 const { threadView } = await import('../view/thread.mjs');
 const { readDeck } = await import('../view/reads.mjs');
@@ -49,6 +49,20 @@ test('the view marks a steps card done', (t) => {
 
   closeItem(steps.id);
   assert.equal(aCard(readDeck(), steps.id).done, false, 'a closed steps thread');
+});
+
+test('the card counts what is owed', (t) => {
+  tempDeck(t);
+  const steps = postSteps({ ticket: aTicket('Land it').id, repo: REPO, title: 'Human steps: land it', steps: STEPS });
+  const question = postItem({ kind: 'question', title: 'Which?', body: 'A or B', repo: REPO, author: '' });
+  tickStep(steps.id, 2, true);
+
+  const reads = readDeck();
+  assert.deepEqual(aCard(reads, steps.id).steps, { owed: 2, total: 3 }, 'one of three ticked');
+  assert.equal(aCard(reads, question.id).steps, undefined, 'a question has no count');
+
+  closeItem(steps.id);
+  assert.equal(aCard(readDeck(), steps.id).steps, undefined, 'closed, nothing is owed, as the HTML card says none');
 });
 
 test('the steps view carries its steps', (t) => {

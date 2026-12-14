@@ -54,6 +54,13 @@ pub struct Opt {
     pub yes: String,
 }
 
+/// How many of a steps thread's steps the user has still to tick, of how many (fewest-user-steps spec 6).
+#[derive(Debug, Clone, Copy, Default, Deserialize)]
+pub struct Owed {
+    pub owed: u32,
+    pub total: u32,
+}
+
 /// One card as the view sends it; `sent`, `refused` and `confirming` are this window's, set from `Local`.
 #[derive(Debug, Clone, Default, Deserialize)]
 #[serde(default)]
@@ -72,6 +79,8 @@ pub struct Card {
     pub options: Vec<Opt>,
     /// An open steps thread: the card draws a Done that closes it and its ticket.
     pub done: bool,
+    /// The same open steps thread's count, drawn `<owed> of <total> owed` on its kind line.
+    pub steps: Option<Owed>,
     #[serde(skip)]
     pub sent: Option<String>,
     #[serde(skip)]
@@ -207,6 +216,10 @@ pub fn card(c: &Card, cx: &mut Cx<State>) -> El {
     line = line.child(said(c.kind.clone(), t.quiet)).child(when);
     if let Some(ticket) = &c.ticket {
         line = line.child(said(ticket.clone(), t.quiet).key(key("ticket")));
+    }
+    // Last on the line, as the HTML card's kind line ends with it.
+    if let Some(Owed { owed, total }) = c.steps {
+        line = line.child(said(format!("{owed} of {total} owed"), t.quiet).key(key("owed")));
     }
     // The way into the thread: the title and the kind line above it, one target under one hover
     // (the walkthrough of 2026-11-21; the page's link is the title alone).

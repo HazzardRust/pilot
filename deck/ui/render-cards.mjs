@@ -45,9 +45,14 @@ function renderReplySlot(item) {
 
 /** A steps thread's steps, and `<n> of <m> owed`: a step is owed until the user ticks it (fewest-user-steps spec 5). */
 const stepsOf = (item) => (Array.isArray(item.steps) ? item.steps : []);
-const owedLine = (item) => {
+/** How many of a steps thread's steps are still owed, of how many: the one count the page and the Rune view share. */
+export const stepsOwedOf = (item) => {
   const steps = stepsOf(item);
-  return `${steps.filter((step) => typeof step?.done !== 'string').length} of ${steps.length} owed`;
+  return { owed: steps.filter((step) => typeof step?.done !== 'string').length, total: steps.length };
+};
+const owedLine = (item) => {
+  const { owed, total } = stepsOwedOf(item);
+  return `${owed} of ${total} owed`;
 };
 
 /** One step's tick: a plain post to `/step` (L5), the press flipping it; Done stays the thread's one close (A2). */
