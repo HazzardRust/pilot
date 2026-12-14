@@ -74,15 +74,24 @@ Deletion test: each seam above earns its keep, and none is a pass-through. The w
 ## 6. Assumed decisions
 
 - **A1** The Human steps owner is the pilot (default), not the lander. Tradeoff: the pilot's prompt grows a pass before Gate 2. Rejected: the lander. It needs `deck_status`, `gh` and `git` added to a headless allow list (a trust-boundary change), and it lacks the run's context to judge a step moot.
+  Verdict: stands — the user's "i think it is the lander" was a guess at today's writer; the lander's deny list holds deck_ticket and its allow list no deck_status, checked in deck/lander.mjs
 - **A2** When every step is ticked, nothing closes; Done stays the one close. Tradeoff: one press per ticket. Rejected: the last tick closes thread and ticket, since a close has no Reopen. Question itm_d9b8682355cc. Answered: the user chose "Keep Done" (2026-12-14).
+  Verdict: stands — the user chose Keep Done on itm_d9b8682355cc
 - **A3** A review walkthrough is told from a wizard stage by `slice` being set, or by QA's authorship. Tradeoff: a poster that omits `slice` escapes the check, which the rule (3) and the pilot-agents pin guard. Rejected: by author alone, which would catch the pilot's wizard stages, which rightly carry commands.
+  Verdict: stands — wizard stages rightly carry commands, and no queued ticket changes who posts a review walkthrough
 - **A4** The url check is "the body names the url's `host:port`", with no new field. Tradeoff: the deck checks the address is named, not that the clause explains it; the reviewer and QA read that. Rejected: a new `urlIs` field across the schema, store, HTML and Rune.
+  Verdict: stands — a new field would touch the walkthrough shape the merged window-app ticket just drew
 - **A5** One steps thread per ticket stays; #268's one-per-repository idea is out of scope. Tradeoff: a cross-ticket step still shows per ticket.
+  Verdict: stands — per-repository steps is not in the user's words on #268
 - **A6** No step-count cap on walkthroughs (ADR 0090 L6 stands); the rule bounds steps by spec lines needing eyes.
+  Verdict: stands — spec 1 and 3 shorten the list by what is asked, not by a cap
 
 - **A8** *assumed: Inline, itm_5398f35f5f7c open.* A Human step's command is an inline code span after a shell word (`In PowerShell: `...``), with no schema change. Tradeoff: a long command is one line of at most 300 characters. Rejected for now: a multi-line `command` field on a step, which an "Own block" answer brings back as a re-cut adding that slice.
+  Verdict: stands — assumed: Inline, itm_5398f35f5f7c open
 - **A9** The deck refuses an unfenced command only in a wizard walkthrough's body and a Human step, where commands are expected. Questions and chat replies get the rule in the prompt only. Tradeoff: a question can still carry a bare command. Rejected: refusing question bodies, where prose such as `git push was refused` at a line's start would be a false positive.
+  Verdict: stands — the user asked for a directive; a refusal on prose would block chat replies on false positives
 - **A7** QA's environment: a scratch deck on this machine with its own `PILOT_DECK_DIR` and port, the web deck in a browser, and the window app built from the branch. The live deck on 4321 is not touched. Question itm_60e1a456238c. Answered: the user chose the default, scratch deck + window app from the branch (2026-12-14).
+  Verdict: stands — the user chose Scratch deck + window app on itm_60e1a456238c
 
 ## 7. Out of scope
 
