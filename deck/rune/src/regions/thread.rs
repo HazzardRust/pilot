@@ -145,9 +145,10 @@ struct Steps {
 }
 
 /// A step's tick (fewest-user-steps spec 6): a box to press while the thread is open, posting the
-/// flip to `/step` under its own key, one press in flight; the live reader brings back the stored
-/// tick. A tick closes nothing: Done stays the thread's one close (A2).
-fn tick_box(n: usize, done: bool, open: bool, ink: Color, rule: Color, dark: bool) -> El {
+/// flip to `/step` under its own key, so a second press while the first is out sends nothing; the
+/// live reader brings back the stored tick. A tick closes nothing: Done stays the thread's one
+/// close (A2).
+fn tick_box(n: u32, done: bool, open: bool, ink: Color, rule: Color, dark: bool) -> El {
     let words = format!("{} step {n}", if done { "Untick" } else { "Tick" });
     let mut tick = el()
         .key(format!("tick-{n}"))
@@ -170,7 +171,6 @@ fn tick_box(n: usize, done: bool, open: bool, ink: Color, rule: Color, dark: boo
         .help(words.as_str())
         .on_press(move |s: &mut State| {
             if let Some(id) = s.query.id.clone() {
-                let n = u32::try_from(n).unwrap_or(u32::MAX);
                 act::send(
                     &mut s.pending,
                     &format!("tick-{id}-{n}"),
@@ -184,21 +184,22 @@ fn tick_box(n: usize, done: bool, open: bool, ink: Color, rule: Color, dark: boo
 /// step quiet and struck so what is owed stands out, as the HTML page draws it.
 fn steps_list(steps: &Steps, ink: Color, k: &theme::Tokens, dark: bool) -> El {
     let ticked = |i: usize| steps.done.get(i).copied().unwrap_or(false);
-    let owed = (0..steps.texts.len()).filter(|&i| !ticked(i)).count();
+    let still_owed = (0..steps.texts.len()).filter(|&i| !ticked(i)).count();
     let owed = theme::content(
-        text(format!("{owed} of {} owed", steps.texts.len()))
+        text(format!("{still_owed} of {} owed", steps.texts.len()))
             .key("steps-owed")
             .font(type_::CAPTION)
             .color(k.quiet),
         dark,
     );
-    let list = steps.texts.iter().enumerate().fold(
+    // Numbered from 1 as `/step` counts them; a step's place in the lists is its number less one.
+    let list = steps.texts.iter().zip(1u32..).enumerate().fold(
         col().key("steps").gap(space::within),
-        |list, (i, words)| {
+        |list, (i, (words, n))| {
             let done = ticked(i);
-            let line = format!("{}. {words}", i + 1);
+            let line = format!("{n}. {words}");
             let mut said = text(&line)
-                .key(format!("step-{}", i + 1))
+                .key(format!("step-{n}"))
                 .font(type_::BODY)
                 .color(if done { k.quiet } else { ink })
                 .wrap();
@@ -209,7 +210,7 @@ fn steps_list(steps: &Steps, ink: Color, k: &theme::Tokens, dark: bool) -> El {
                 row()
                     .items_start()
                     .gap(space::within)
-                    .child(tick_box(i + 1, done, steps.open, ink, k.rule, dark))
+                    .child(tick_box(n, done, steps.open, ink, k.rule, dark))
                     .child(theme::content(said, dark).grow(1.0).min_w(space::s0)),
             )
         },
