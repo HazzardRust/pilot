@@ -43,11 +43,41 @@ function renderReplySlot(item) {
   return renderReplyForm(item) + (dismissable ? renderDismissForm(item) : '');
 }
 
-/** A steps thread's numbered steps, open or closed (human-steps spec 1). */
-export function renderHumanSteps(item) {
-  const steps = (Array.isArray(item.steps) ? item.steps : []).map((step) => `<li>${escapeHtml(step?.text ?? '')}</li>`).join('');
-  return `<ol class="human-steps">${steps}</ol>`;
+/** A steps thread's steps, and `<n> of <m> owed`: a step is owed until the user ticks it (fewest-user-steps spec 5). */
+const stepsOf = (item) => (Array.isArray(item.steps) ? item.steps : []);
+const owedLine = (item) => {
+  const steps = stepsOf(item);
+  return `${steps.filter((step) => typeof step?.done !== 'string').length} of ${steps.length} owed`;
+};
+
+/** One step's tick: a plain post to `/step` (L5), the press flipping it; Done stays the thread's one close (A2). */
+function renderTick(item, step, n) {
+  const done = typeof step?.done === 'string';
+  return (
+    '<form class="tick" method="post" action="/step" data-in-place>' +
+    `<input type="hidden" name="id" value="${escapeHtml(item.id)}" /><input type="hidden" name="n" value="${n}" />` +
+    `<input type="hidden" name="done" value="${done ? '0' : '1'}" />` +
+    `<button type="submit" aria-pressed="${done}" aria-label="${done ? 'Untick' : 'Tick'} step ${n}" title="${done ? 'Untick' : 'Tick'} step ${n}"></button></form>`
+  );
 }
+
+/**
+ * A steps thread's numbered steps, open or closed (human-steps spec 1), under what is still owed: a tick form per step
+ * while it is open, and its ticks drawn read-only once it is closed, since Done closed it for good (fewest-user-steps 5).
+ */
+export function renderHumanSteps(item) {
+  const open = isOpen(item);
+  const steps = stepsOf(item)
+    .map((step, index) => {
+      const ticked = typeof step?.done === 'string' ? ' class="ticked"' : '';
+      return `<li${ticked}>${open ? renderTick(item, step, index + 1) : ''}${escapeHtml(step?.text ?? '')}</li>`;
+    })
+    .join('');
+  return `<p class="steps-owed">${owedLine(item)}</p><ol class="human-steps">${steps}</ol>`;
+}
+
+/** An open steps thread's card says what is still owed beside its kind line (fewest-user-steps spec 5). */
+const renderStepsOwed = (item) => (item.kind === KIND_STEPS && isOpen(item) ? ` · <span class="owed">${owedLine(item)}</span>` : '');
 
 /**
  * A steps thread's numbered steps, its reply box and its one Done below the box (human-steps A2, L4; ADR 0278): Done is a
@@ -339,7 +369,7 @@ function renderCard(item, { tab = null, back = OVERVIEW_HREF, all = false, items
     // Its ticket's accent (ticket-state-accents spec 3, L11): the stripe. The card sits inside the queue region, never one.
     `<article${isOpen(item) ? '' : ' class="settled"'} data-accent="${accentOf(item, items)}">`,
     `<span class="kind">${renderThreadState(item)} · ` +
-      `${renderCardRun(tab, all)}${renderKind(item)} · ${renderTime(lastSaidAt(item))}${renderTicketStanding(item, items, lanes)}${renderReportOwed(item, items)}</span>`,
+      `${renderCardRun(tab, all)}${renderKind(item)} · ${renderTime(lastSaidAt(item))}${renderTicketStanding(item, items, lanes)}${renderReportOwed(item, items)}${renderStepsOwed(item)}</span>`,
     `<h2><a href="/thread/${encodeURIComponent(item.id)}">${titleOf(item, items)}</a></h2>`,
     renderChainNote(item),
     renderTypeNote(item),

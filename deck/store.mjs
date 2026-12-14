@@ -31,7 +31,7 @@ export {
   LANDING_INTERRUPTED, addPilotMessage, addReply, beginLanding, clearAllNotices, clearNotice, closeItem, dismissItem,
   interruptLandings, noteLaneFilled, postItem, refusePoster, reopenItem, resolveItem, settleLanding,
 } from './store-items.mjs';
-export { postSteps } from './store-steps.mjs';
+export { postSteps, tickStep } from './store-steps.mjs';
 export { deckSnapshot } from './store-snapshot.mjs';
 export { archiveOld, archivedItem } from './store-archive.mjs';
 export {

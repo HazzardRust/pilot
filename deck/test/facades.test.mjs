@@ -47,7 +47,7 @@ const FACADES = {
     'parkedTicketOf', 'pivotTicket', 'postItem', 'postSteps', 'recordFor', 'recordForTicket', 'recordVerdicts', 'recordsFor', 'refuseLaneSwitch', 'refusePoster',
     'registerRun', 'releaseCoPilot', 'removeDeck', 'reopenItem', 'repliesSince', 'requestSwitch', 'resolveItem',
     'resumableRecordFor', 'setBudget', 'setCoPilot', 'setQaComment', 'setSlices', 'settleLanding', 'storeDir', 'storeFile',
-    'storedTabFor', 'takeTicket', 'yellowHeadOf', 'yieldTicket',
+    'storedTabFor', 'takeTicket', 'tickStep', 'yellowHeadOf', 'yieldTicket',
   ],
   'ui/render.mjs': [
     'OVERVIEW_HREF', 'RECENT_DAYS', 'TICKET_MAKING_TITLE', 'capRefusal', 'daySections', 'renderDeckPage',

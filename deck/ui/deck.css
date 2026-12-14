@@ -444,6 +444,22 @@ a { color: inherit; }
 .state[data-state="unacknowledged"], .unacked { color: var(--state-unacknowledged); }
 .unacked { margin-left: 0.5rem; letter-spacing: 0; text-transform: none; }
 
+/*
+ * A human step's tick (fewest-user-steps spec 5): a box before each step while the thread is open, a bare mark after
+ * Done. A ticked step reads quiet and struck, so what is still owed is what stands out; the count says it in words.
+ */
+.steps-owed { color: var(--quiet); margin: 0.5rem 0 0; }
+ol.human-steps li { margin: 0.35rem 0; }
+form.tick { display: inline; margin: 0 0.5rem 0 0; }
+form.tick button {
+  display: inline-grid; place-items: center; width: 1.15rem; height: 1.15rem; padding: 0; vertical-align: -0.2rem;
+  line-height: 1; border: 1px solid currentColor; border-radius: 0.2rem; background: transparent; color: inherit; cursor: pointer;
+}
+form.tick button:hover { background: var(--rule); }
+form.tick button[aria-pressed="true"]::after, ol.human-steps li.ticked:not(:has(form))::before { content: "\2713"; }
+ol.human-steps li.ticked:not(:has(form))::before { margin-right: 0.5rem; }
+ol.human-steps li.ticked { color: var(--quiet); text-decoration: line-through; }
+
 article { border-bottom: 1px solid var(--rule); padding: 1.75rem 0; }
 article.thread { border-bottom: 0; }
 

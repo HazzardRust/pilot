@@ -156,6 +156,12 @@ const walkthroughOf = (item) => ({
   steps: (item.screens ?? []).map(String),
 });
 
+/** A steps thread's texts, ticks and whether it is open, the lists index for index. */
+const stepsView = (item) => {
+  const steps = Array.isArray(item.steps) ? item.steps : [];
+  return { texts: steps.map((each) => String(each?.text ?? '')), done: steps.map((each) => typeof each?.done === 'string'), open: isOpen(item) };
+};
+
 /** `query` is `{ id, all }`; null for an id the deck does not hold. */
 export function threadView(reads, { id, all = false }) {
   const { items, lanes } = reads;
@@ -191,8 +197,9 @@ export function threadView(reads, { id, all = false }) {
       return { by: byOf(message), at: message.repliedAt, text: titled(message.text, items), ...(seen && { seen }) };
     }),
     resolution: isOpen(item) ? undefined : titled(item.resolution, items),
-    // A steps thread's list, with Done while it is open (L5): drawn by the thread region, not the reply box.
-    ...(item.kind === KIND_STEPS ? { steps: { texts: (item.steps ?? []).map((each) => String(each?.text ?? '')), open: isOpen(item) } } : {}),
+    // A steps thread's list, with Done while it is open (L5): drawn by the thread region, not the reply box. `done` is each
+    // step's tick, the user's alone (fewest-user-steps L4), beside its text.
+    ...(item.kind === KIND_STEPS ? { steps: stepsView(item) } : {}),
     ...(item.kind === KIND_WALKTHROUGH ? { walkthrough: walkthroughOf(item) } : {}),
     archived: false,
   };
