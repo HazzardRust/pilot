@@ -9,7 +9,7 @@
 
 use std::collections::BTreeSet;
 
-use pulldown_cmark::{Event, Options, Parser, Tag, TagEnd};
+use pulldown_cmark::{CodeBlockKind, Event, Options, Parser, Tag, TagEnd};
 use rune::TextSelection;
 
 /// What a cell's `<br>` is drawn as.
@@ -46,6 +46,51 @@ pub fn typed_breaks(source: &str) -> String {
     }
     out.push_str(&source[from..]);
     out
+}
+
+/// Every fenced code block in `source`, in document order: its lines joined by `\n`, without the
+/// fence, the info string or the trailing newline (S10, what a Copy press puts on the clipboard).
+pub fn fences(source: &str) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    let mut open: Option<String> = None;
+    for (event, _) in parse(source) {
+        match event {
+            Event::Start(Tag::CodeBlock(CodeBlockKind::Fenced(_))) => open = Some(String::new()),
+            Event::Text(code) => {
+                if let Some(block) = open.as_mut() {
+                    block.push_str(&code);
+                }
+            }
+            Event::End(TagEnd::CodeBlock) => {
+                if let Some(block) = open.take() {
+                    out.push(block.strip_suffix('\n').unwrap_or(&block).to_string());
+                }
+            }
+            _ => {}
+        }
+    }
+    out
+}
+
+/// Whether a Copy button may carry `text`: not empty, and nothing in it the user cannot see that
+/// changes what a paste runs (a control other than a line end or tab, a zero-width or bidi mark,
+/// a byte-order mark), since a block is agent-authored and pasted into a shell.
+pub fn copyable(text: &str) -> bool {
+    !text.is_empty()
+        && !text.chars().any(|c| {
+            (c.is_control() && !matches!(c, '\n' | '\r' | '\t'))
+                || matches!(c, '\u{200B}'..='\u{200F}' | '\u{202A}'..='\u{202E}' | '\u{2060}'..='\u{2069}' | '\u{FEFF}')
+        })
+}
+
+/// A Human step's command (fewest-user-steps A8): its first code span's text, as written.
+pub fn step_span(step: &str) -> Option<String> {
+    parse(step)
+        .find_map(|(event, _)| match event {
+            Event::Code(code) => Some(code.into_string()),
+            _ => None,
+        })
+        .filter(|span| copyable(span))
 }
 
 /// `source` with each `<br>` inside a table cell turned into a line separator; the rest as written.
