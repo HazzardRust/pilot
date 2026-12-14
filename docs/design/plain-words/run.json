@@ -1,0 +1,77 @@
+{
+  "slug": "plain-words",
+  "feature": "plain words, Gate 2 answers first",
+  "ticket": "itm_ad36da090586",
+  "branch": "feat/plain-words",
+  "base": "feat/cloudflare-security-audit",
+  "worktree": "C:/Users/jrylk/Projects/pilot-feat-plain-words",
+  "artefact": "docs/design/plain-words/architecture.md",
+  "slices": [
+    {
+      "slice": "S1",
+      "state": "planned"
+    },
+    {
+      "slice": "S2",
+      "state": "planned",
+      "after": [
+        "S1"
+      ]
+    },
+    {
+      "slice": "S3",
+      "state": "planned"
+    },
+    {
+      "slice": "S4",
+      "state": "planned",
+      "after": [
+        "S2",
+        "S3"
+      ]
+    },
+    {
+      "slice": "S5",
+      "state": "planned",
+      "after": [
+        "S4"
+      ]
+    },
+    {
+      "slice": "S6",
+      "state": "planned",
+      "after": [
+        "S2"
+      ]
+    }
+  ],
+  "next": "Gate 1 itm_0c40dce920d5 at ed537a51 waits on Sign off (A1, A2 timer defaults); on press: finished: planned. Others: cloudflare gate2 itm_5433154b1646 (QA live, on signed spawn pilot-lander); fewest-user-steps walkthrough itm_dec89f51d09b + question itm_1cbdb2a29d06 (QA live, then gate2). handoff-rate waits on the user's S5 merge.",
+  "updatedAt": "2026-12-14T15:07:59.269Z",
+  "friction": [
+    {
+      "agent": "pilot-architect",
+      "what": "prompt-size pins leave almost no headroom, so every prompt edit trades words",
+      "evidence": "explorer 0.25 tokens, qa 1, pilot 5.5, architect 8.75 under measure-prompt pins"
+    },
+    {
+      "agent": "pilot-architect",
+      "what": "no CLI or tool for an architect to read a deck item by id; it read the store file with node",
+      "evidence": "exemplar reply on itm_be8263281036 read from ~/.claude/pilot/deck.json"
+    },
+    {
+      "agent": "pilot-architect",
+      "what": "pilot base printed a different base inside the design worktree than at the repository root, stopping the architect before its push",
+      "evidence": "root: feat/cloudflare-security-audit 36102bf0; architect's run: hazzardrust-pilot 7dcfb9a3; row in docs/design/plain-words/notes.md"
+    },
+    {
+      "kind": "drain",
+      "what": "pilot read three step skills and ticket-making in full, plus pilot tickets --open output and a gate2 thread with its QA comment",
+      "size": 14000
+    },
+    {
+      "kind": "drain",
+      "what": "background pilot wait output read on every exit, 20+ times, most NO REPLY or a deck note",
+      "size": 4000
+    }
+  ]
+}
