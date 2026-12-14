@@ -108,7 +108,7 @@
     },
     {
       "slice": "feature",
-      "state": "in QA",
+      "state": "rework (pivot): S15, S16 added",
       "branch": "feat/code-review-overhaul",
       "pr": 261
     },
@@ -141,13 +141,30 @@
     },
     {
       "slice": "S14",
-      "state": "pushed 9e2b911",
+      "state": "integrated",
       "after": [
         "S12",
         "S13"
       ],
       "branch": "slice/code-review-overhaul-s14",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-code-review-overhaul-s14"
+    },
+    {
+      "slice": "S15",
+      "state": "pushed b45b2cb",
+      "after": [
+        "S14"
+      ],
+      "branch": "slice/code-review-overhaul-s15",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-code-review-overhaul-s15"
+    },
+    {
+      "slice": "S16",
+      "state": "planned (added)",
+      "after": [
+        "S15"
+      ],
+      "branch": "slice/code-review-overhaul-s16"
     }
   ],
   "findings": [
@@ -160,27 +177,19 @@
     {
       "source": "qa",
       "decision": "kept",
-      "what": "Q1 spec 4 fails as committed on the final build (contract preload, L9 runs): diff 1 0 real defects before and after; diff 2 0 real after, 0 of 3 known (D1-D3) named by any run; the only real find (sync.mjs ofSource, after-2 TS row 1, validator-confirmed) came from the pre-S12 built-in-skill run and was lost on the contract rerun. Held for main before any gate2"
+      "what": "Q1 spec 4 fails as committed on the final build (contract preload, L9 runs): diff 1 0 real defects before and after; diff 2 0 real after, 0 of 3 known (D1-D3) named by any run; the only real find (sync.mjs ofSource, after-2 TS row 1, validator-confirmed) came from the pre-S12 built-in-skill run and was lost on the contract rerun. Stated plainly in the gate2, title 'spec 4 NOT met' (main's call)",
+      "notFixed": "a measured result, not a defect; the user judges at Gate 2"
     },
     {
       "source": "qa",
       "decision": "kept",
-      "what": "Q2 real defect outside this feature: scripts/sync.mjs:296-303 ofSource recurses into a p2 feature merge M ancestor of source, so from lands on M^2 and reparent keeps a file the feature deleted; live on hazzardrust-pilot; out of this ticket's files, offered to main as a ticket"
+      "what": "Q2 real defect outside this feature: scripts/sync.mjs:296-303 ofSource recursed into a p2 feature merge M ancestor of source, so from landed on M^2 and reparent kept a file the feature deleted; built as added S14 (red reproduced at c5ba1ed3)",
+      "fixed": "24f16cba"
     }
   ],
-  "next": "integrating S14 (9e2b9110); then checks, then go gate2 to QA",
-  "updatedAt": "2026-12-13T16:56:12.554Z",
+  "next": "integrate S15 (b45b2cb), then spawn S16 from the new tip",
+  "updatedAt": "2026-12-14T02:54:45.029Z",
   "friction": [
-    {
-      "agent": "pilot-implementer",
-      "what": "slice file lists omit VENDOR.md, which any vendor/toolbox.md edit forces a rebuild of",
-      "evidence": "slices/S2.md"
-    },
-    {
-      "agent": "pilot-implementer",
-      "what": "S1's context compacted twice mid-slice; worktree recreated",
-      "evidence": "S1 report"
-    },
     {
       "agent": "pilot-implementer",
       "what": "pilot worktrees remove refuses a throwaway worktree with an unpushed commit, which a red-then-green proof always has; removed with git worktree remove --force",
@@ -403,6 +412,18 @@
       "what": "pilot worktrees remove refused the red throwaway (kept dirty); git worktree remove --force needed",
       "evidence": "S14 B1",
       "size": 1
+    },
+    {
+      "agent": "pilot",
+      "what": "after a pivot, replan's refusal says `deck_ticket recut`, which recut then refuses for a ticket with a posted gate2; the pilot paused and resumed a live co-pilot on that advice",
+      "evidence": "server-tools.mjs:282,296 vs store-tickets.mjs:500-501; itm_ee39d944b58c",
+      "size": 2
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "slice-local verification missed integrate-base.test.mjs (cuts step 7 at the first #) and qa-preview.test.mjs (QA own-share pin 1.75 tokens from cap); full suite run 3 times at ~12 min",
+      "evidence": "S15 report: step 7 '## Verify' turned integrate-base red; QA pin raised 5652.75 -> 5750.25",
+      "size": 25
     }
   ],
   "trailers": {
@@ -567,6 +588,18 @@
         "Evidence: gate: slice 1550 pass, 0 fail at cb675fcf; full 6412 pass, 0 fail, spawns 14831 (git 13311), ceilings re-pinned to 14852 / 13329",
         "Evidence: S14's Review: rows (typescript-reviewer aaa3a07b7a4f595ea 0/0/0/3/0 0 0 2 1; security-reviewer ad5c29100f2fffb55 0/0/0/1/1 0 0 1 1) are in its report only: the installed deck (0.9.19) refuses the Review key"
       ]
+    },
+    "S15": {
+      "at": "b45b2cb4",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: WARN",
+        "Reviewed-by: pilot:security-reviewer: WARN",
+        "Evidence: B1 test: no slice spawns the bug finder, red on the old implementer paragraph / green at b45b2cb",
+        "Evidence: B2 test: step 7 sweeps with bug finder, cap 3, Refuted, Review rows, Verify; co-pilot spawn line; red / green at b45b2cb",
+        "Evidence: B3 test: QA carries the sweep's Review rows (feature review commit, --allow-empty) red / green; review-stats fixture green before and after",
+        "Evidence: B4 run: npm test 6419 pass, 0 fail, 33 skipped at b45b2cb; measure-prompt total implementer 7571->7535, co-pilot 5285->5313, qa 7056->7156, bug-finder 3499->3507",
+        "Evidence: S15's Review: rows (typescript-reviewer a759972ddd5d32c0c 0/0/2/4/0 0 0 2 4; security-reviewer a5f628982df098377 0/0/1/1/0 0 0 2 0) are in its report only: the installed deck (0.9.19) refuses the Review key"
+      ]
     }
   },
   "principles": {
@@ -574,6 +607,7 @@
     "at": "981913711d54f9f6025569f63fd0a87dfa43db46"
   },
   "gate1At": "2026-12-13T06:10:17.049Z",
+  "gate2At": "2026-12-13T17:27:51.072Z",
   "agents": [
     {
       "agent": "pilot-implementer",
@@ -712,13 +746,20 @@
     },
     {
       "agent": "pilot-qa",
-      "start": "2026-12-13T16:14:30.000Z"
+      "start": "2026-12-13T16:14:30.000Z",
+      "end": "2026-12-13T17:31:00.000Z"
     },
     {
       "agent": "pilot-implementer",
       "slice": "S14",
       "start": "2026-12-13T16:19:00.000Z",
       "end": "2026-12-13T16:55:40.000Z"
+    },
+    {
+      "agent": "pilot-implementer",
+      "slice": "S15",
+      "start": "2026-12-14T02:10:00.000Z",
+      "end": "2026-12-14T02:51:00.000Z"
     }
   ],
   "tests": [
@@ -1072,6 +1113,24 @@
       "exit": 0,
       "minutes": 6.89,
       "at": "2026-12-13T16:41:21.898Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/code-review-overhaul",
+      "sha": "c5ba1ed3303f6e1310864eb4820e281baee57d52",
+      "scope": "full suite: scripts/gate.mjs changed",
+      "exit": 0,
+      "minutes": 13.13,
+      "at": "2026-12-13T17:09:29.815Z"
+    },
+    {
+      "where": "qa",
+      "branch": "qa/code-review-overhaul",
+      "sha": "dbd43680edde13e5a1187d63c1e820bf23dad2dc",
+      "scope": "full suite: package.json changed",
+      "exit": 0,
+      "minutes": 13.59,
+      "at": "2026-12-13T17:23:54.237Z"
     }
   ]
 }
