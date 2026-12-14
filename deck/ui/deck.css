@@ -563,6 +563,16 @@ pre { margin: 0 0 1rem; white-space: pre-wrap; word-wrap: break-word; }
 .md pre { border-left: 2px solid var(--rule); padding: 0 0 0 0.9rem; }
 .md pre code { background: none; padding: 0; }
 
+/* A fenced block's Copy (fewest-user-steps S9): the block carries the margin its
+   pre had, and the button sits in its top right corner, clear of the first line.
+   A Human step's command span draws as code with the same button after it. */
+.fence { margin: 0 0 1rem; position: relative; }
+.fence > pre { margin: 0; padding-right: 4.5rem; }
+.fence > .copy { position: absolute; right: 0; top: 0; }
+button.copy { font-size: 0.8rem; padding: 0.05rem 0.5rem; }
+.human-steps code { background: var(--rule); border-radius: 2px; padding: 0.05rem 0.3rem; }
+.human-steps .copy { margin-left: 0.5ch; vertical-align: baseline; }
+
 .resolved {
   border: 1px solid var(--rule);
   margin: 1.5rem 0;

@@ -21,7 +21,7 @@ import {
   threadState,
 } from '../items.mjs';
 import { isReportOwed } from '../owed.mjs';
-import { escapeHtml, renderMarkdown } from './markdown.mjs';
+import { copyButton, escapeHtml, renderMarkdown } from './markdown.mjs';
 import { renderTime, code, titleOf, renderTicketStanding, renderAsked, renderChoice, renderChoiceRow, rendererFor, renderReplyForm, renderDismissForm, renderCloseForm, renderCardClose } from './render-parts.mjs';
 
 /** The badge a blocking question and its ticket's row carry (ticket-states spec 17, S18). */
@@ -62,6 +62,13 @@ function renderTick(item, step, n) {
 }
 
 /**
+ * A step's text with its command (`In PowerShell: `...``, A8) drawn as code under a Copy carrying the span's own
+ * text (A11). Escaped first, then read, as `renderMarkdown` does, so the span is already safe in the attribute.
+ */
+const renderStepText = (text) =>
+  escapeHtml(text).replace(/`([^`]+)`/g, (_, span) => `<code>${span}</code>${copyButton(span)}`);
+
+/**
  * A steps thread's numbered steps, open or closed (human-steps spec 1), under what is still owed: a tick form per step
  * while it is open, and its ticks drawn read-only once it is closed, since Done closed it for good (fewest-user-steps 5).
  */
@@ -70,7 +77,7 @@ export function renderHumanSteps(item) {
   const steps = stepsOf(item)
     .map((step, index) => {
       const ticked = typeof step?.done === 'string' ? ' class="ticked"' : '';
-      return `<li${ticked}>${open ? renderTick(item, step, index + 1) : ''}${escapeHtml(step?.text ?? '')}</li>`;
+      return `<li${ticked}>${open ? renderTick(item, step, index + 1) : ''}${renderStepText(step?.text ?? '')}</li>`;
     })
     .join('');
   return `<p class="steps-owed">${owedLine(item)}</p><ol class="human-steps">${steps}</ol>`;
@@ -194,7 +201,7 @@ function renderPreview(body) {
   // it, which would put it inside the last paragraph and read as the pilot's
   // own sentence trailing off.
   const more = preview === text ? '' : '<p class="more">…</p>';
-  return `<div class="preview md">${renderMarkdown(preview)}${more}</div>`;
+  return `<div class="preview md">${renderMarkdown(preview, { copy: false })}${more}</div>`;
 }
 
 /**
