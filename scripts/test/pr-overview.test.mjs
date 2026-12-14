@@ -71,12 +71,13 @@ test('plainProblems names each jargon token, one plain-token problem each', () =
   for (const token of ['36102bf0', 'deck/store.mjs', 'FUND-F1', 'itm_be82632810']) assert.match(messages, new RegExp(token.replace('.', '\\.')), token);
   assert.equal(plainProblems('QA F2 still stands.', []).length, 1, 'a QA finding id');
   assert.equal(plainProblems('A run of 1234567 or deadbeef, and before/after, is plain.', []).length, 0, 'hex needs a digit and a letter; a path needs an extension');
+  assert.deepEqual(plainProblems('see scripts/test/pr-overview.test.mjs', []).map((p) => p.message), ['a path: scripts/test/pr-overview.test.mjs'], 'a name with dots');
+  assert.deepEqual(plainProblems('see abc1234/x.mjs', []).map((p) => p.message), ['a path: abc1234/x.mjs'], 'one token, not a sha and a path');
 });
 
 test('a token is quoted with backticks stripped, cut to 40 chars', () => {
-  const sha = 'a1'.repeat(20);
-  const [problem] = plainProblems(`at \`${sha}\` now`, []);
-  assert.ok(!problem.message.includes('`'), problem.message);
+  const [role] = plainProblems('ask `qa` now', ['`qa`']);
+  assert.equal(role.message, 'a crew role name: qa');
   const long = `deck/${'x'.repeat(60)}.mjs`;
   const [path] = plainProblems(`see ${long}.`, []);
   assert.ok(path.message.endsWith(long.slice(0, 40)), path.message);
@@ -115,6 +116,16 @@ test('a hostile body is one plain-long problem, answered within 1 s', () => {
   assert.deepEqual(found.map((p) => [p.line, p.rule]), [[1, 'plain-long']]);
   assert.ok(took < 1000, `${took} ms`);
   assert.equal(plainProblems('x'.repeat(PLAIN_MAX_CHARS), []).length, 0, 'at the bound the text is scanned');
+  assert.deepEqual(plainProblems('x'.repeat(PLAIN_MAX_CHARS + 1), []).map((p) => p.rule), ['plain-long'], 'one past it is not');
+});
+
+test('an overview over the bound is one overview-long, never passed', () => {
+  const found = overviewProblems(`- **What changes**: ${'word '.repeat(PLAIN_MAX_CHARS / 5)}S2.`, ROLES);
+  assert.deepEqual(found.map((p) => p.rule), ['overview-long']);
+  assert.match(found[0].message, /chars/);
+  const started = performance.now();
+  assert.deepEqual(overviewProblems(' \n'.repeat(100_000), ROLES).map((p) => p.rule), ['overview-long'], 'a whitespace body is not read for its label');
+  assert.ok(performance.now() - started < 1000);
 });
 
 test('crewRoles lists agents/pilot-*.md minus the prefix', () => {
