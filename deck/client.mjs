@@ -381,17 +381,26 @@ export async function waitForReply(args, pollMs = MAX_POLL_MS, onEmptyPoll) {
 
   for (;;) {
     const left = deadline - Date.now();
+    const sent = cursorOf(kind);
     const result = await post('/api/tool', {
       name: 'deck_wait',
       arguments: withSessionIdentity('deck_wait', {
         ...args,
-        since: cursorOf(kind),
+        since: sent,
         timeout: Math.max(1, Math.min(pollMs, left)),
       }),
     });
     // The daemon's "stop listening: <reason>" is the whole answer, not a page to poll past.
     if (result.content[0].text.startsWith('stop listening:')) return result;
     const payload = JSON.parse(result.content[0].text);
+    // The lander's page (standing-lander S4) has no replies: it is news on its idle end, a settle, or a press past `sent`.
+    if (Array.isArray(payload?.due)) {
+      if (ours && Number.isInteger(payload.seq)) cursors.set(kind, Math.max(sent, payload.seq));
+      if (payload.end !== undefined || payload.settled?.length > 0 || payload.seq > sent || Date.now() >= deadline) return result;
+      polls += 1;
+      onEmptyPoll?.(polls);
+      continue;
+    }
 
     // Only a wait may move the cursor. `deck_read` reports the deck's own seq, counted
     // over every item it holds, while the payload it returns is windowed to the newest
@@ -452,6 +461,8 @@ export function ensureOnTheDeck({ startTimeoutMs } = {}) {
       if (await (mayStart ? ensureDaemon({ startTimeoutMs }) : isDeckUp())) {
         // A session the deck summoned (the steps thread's explorer) talks to the deck but is no run on it (S5).
         if (!process.env.PILOT_DECK_NO_RUN) await registerSession();
+        // The standing lander is no run either, but its posts name its repository: the cwd the deck started it in (standing-lander L8).
+        else if (process.env.PILOT_LANDER === '1') repo = process.cwd();
         return true;
       }
       if (!mayStart) console.error(`[deck] this session is not on the deck: no deck answered ${deckUrl()}`);

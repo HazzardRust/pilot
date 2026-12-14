@@ -396,6 +396,7 @@ export const TOOLS = [
         },
         untaken: { type: 'boolean' },
         item: { type: 'string' },
+        since: { type: 'integer', minimum: 0, description: "the lander's last returned seq" },
         author: AUTHOR,
       },
       additionalProperties: false,

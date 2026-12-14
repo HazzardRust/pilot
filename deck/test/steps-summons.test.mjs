@@ -16,7 +16,8 @@ import { PassThrough } from 'node:stream';
 
 import { KIND_GATE2, KIND_TICKET, NOT_YET, OWNER_ANSWER_MS, SIGN_OFF } from '../items.mjs';
 import { addReply, fallbackDue, listItems, postSteps } from '../store.mjs';
-import { explorerArgs, explorerEnv, explorerPrompt, summonExplorer, withLiveExplorers } from '../explorer-summons.mjs';
+import { explorerArgs, explorerPrompt, summonExplorer, withLiveExplorers } from '../explorer-summons.mjs';
+import { headlessEnv } from '../headless-start.mjs';
 import { TOOLS } from '../tools.mjs';
 import { deckOnAPort, postStored, shapedTicketBody, tempDeck } from '../testUtils.mjs';
 
@@ -219,7 +220,7 @@ test('the trust limits hold', (t) => {
   assert.equal(calls[0].args.includes('bypassPermissions'), false);
   assert.equal(calls[0].args.includes('--bare'), false);
 
-  const env = explorerEnv({
+  const env = headlessEnv({
     PATH: 'C:\\bin', ANTHROPIC_API_KEY: 'sk-ant-x', anthropic_auth_token: 'y', CLAUDE_CODE_USE_BEDROCK: '1',
     CLAUDE_CODE_USE_VERTEX: '1', CLAUDE_CODE_USE_FOUNDRY: '1', CLAUDE_CODE_OAUTH_TOKEN: 'keep', CLAUDECODE: '1', PILOT_DECK_PORT: '4999',
   });

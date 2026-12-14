@@ -15,7 +15,8 @@ const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
 const toolsOf = (source) => /^tools:(.*)$/m.exec(source)?.[1] ?? '';
 
 test('no crew agent file tells its agent to wait inside deck_wait', () => {
-  const crew = fs.readdirSync(path.join(ROOT, 'agents')).filter((f) => /^pilot-.+\.md$/.test(f));
+  // The standing lander is a top-level process, not a crew child: its wait is its own `deck_wait` (standing-lander L9, S4).
+  const crew = fs.readdirSync(path.join(ROOT, 'agents')).filter((f) => /^pilot-.+\.md$/.test(f) && f !== 'pilot-lander.md');
   assert.ok(crew.length >= 7, `the crew files are found (${crew.length})`);
   for (const file of crew) {
     const source = read(`agents/${file}`);
