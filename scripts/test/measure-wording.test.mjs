@@ -48,6 +48,14 @@ test('a store with no pilot words counts zero, not NaN', () => {
   assert.deepEqual(rows, [{ kind: 'question', items: 1, wordsPerSentence: 0, jargonPer100: 0 }]);
 });
 
+test('a kind the deck does not name is counted as other, so no store string reaches the output', () => {
+  const rows = wordingCounts([{ kind: '\u001b[31msecret words', body: 'Hi there.', replies: [] }, { kind: 'chat', body: 'Done.', replies: [] }], []);
+  assert.deepEqual(rows, [
+    { kind: 'chat', items: 1, wordsPerSentence: 1, jargonPer100: 0 },
+    { kind: 'other', items: 1, wordsPerSentence: 2, jargonPer100: 0 },
+  ]);
+});
+
 test('a body over the plain check bound is still counted, line by line', () => {
   const body = Array.from({ length: 400 }, () => 'See S6 now.').join('\n');
   const [row] = wordingCounts([{ kind: 'report', body, replies: [] }], []);

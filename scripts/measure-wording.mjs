@@ -12,10 +12,16 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { PLAIN_MAX_CHARS, crewRoles, plainProblems } from './pr-overview.mjs';
 import { gate2AnswerGaps } from '../deck/gate2-answer.mjs';
-import { KIND_GATE2, authorKind } from '../deck/items.mjs';
+import * as deckItems from '../deck/items.mjs';
+
+const { KIND_GATE2, authorKind } = deckItems;
+
+/** Every kind the deck names (its `KIND_*` exports); any other `kind` in a store is counted as `other`, so no store string is printed. */
+const KNOWN_KINDS = new Set(Object.entries(deckItems).filter(([name]) => name.startsWith('KIND_')).map(([, kind]) => kind));
+const OTHER_KIND = 'other';
 
 const isWord = (word) => /[\p{L}\p{N}]/u.test(word);
 const wordsOf = (text) => text.split(/\s+/).filter(isWord).length;
@@ -53,7 +59,7 @@ const tokensIn = (text, roles) =>
   chunksOf(text).reduce((sum, chunk) => sum + plainProblems(chunk, roles).filter((problem) => problem.rule === 'plain-token').length, 0);
 
 /** An item's author unset is the pilot, as the deck stamps it; a reply's `from` is a crew kind, else the user's or the deck's. */
-const byPilot = (author) => typeof author === 'string' && author !== 'user' && authorKind(author) !== 'other';
+const byPilot = (author) => typeof author === 'string' && author !== '' && author !== 'user' && authorKind(author) !== 'other';
 
 /** The texts a pilot author wrote on `item`: its body, then its replies. */
 function pilotTexts(item) {
@@ -82,12 +88,13 @@ function median(values) {
 export function wordingCounts(items, roles) {
   const byKind = new Map();
   for (const item of items) {
-    if (item === null || typeof item !== 'object' || typeof item.kind !== 'string') continue;
-    const row = byKind.get(item.kind) ?? { kind: item.kind, items: 0, lengths: [], words: 0, tokens: 0, answerFirst: 0 };
-    byKind.set(item.kind, row);
+    if (item === null || typeof item !== 'object') continue;
+    const kind = KNOWN_KINDS.has(item.kind) ? item.kind : OTHER_KIND;
+    const row = byKind.get(kind) ?? { kind, items: 0, lengths: [], words: 0, tokens: 0, answerFirst: 0 };
+    byKind.set(kind, row);
     row.items += 1;
     for (const text of pilotTexts(item)) {
-      row.lengths.push(...sentenceLengths(text));
+      for (const length of sentenceLengths(text)) row.lengths.push(length); // no spread: a huge body would overflow the call
       row.words += wordsOf(text);
       row.tokens += tokensIn(text, roles);
     }
@@ -147,4 +154,4 @@ function main(argv) {
   return 0;
 }
 
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) process.exitCode = main(process.argv.slice(2));
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) process.exitCode = main(process.argv.slice(2));
