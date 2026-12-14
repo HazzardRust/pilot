@@ -157,10 +157,13 @@ const POLL_MS = 1_000;
  * 2026-12-14, code-review-overhaul S14 at cb675fcf on feat c5ba1ed3, this machine: one full run read `spawns 14831 (node 1064, git 13311, other 456)`, 6412 pass, 0 fail, +46 / +46 over S13's.
  *   Cause: S14's two resume tests in sync-resume.test.mjs (110 / 109 at c5ba1ed3, 154 / 153 at cb675fcf) and one `merge-base --is-ancestor` per chain level in `resume` (+2 across land-*.test.mjs).
  *   The ceilings are 14831+12+9 / 13311+12+6 (A4, S7; co-pilot of itm_ee39d944b58c).
+ * 2026-12-14, code-review-overhaul QA at 3ea6db98 (S16, with base merge b6270a32), this machine: one full run read `spawns 14853 (node 1068, git 13329, other 456)`, 6489 pass, 0 fail, over 14852.
+ *   Cause: b6270a32's standing-lander tests (lander-ops.test.mjs and the lander's land-* cases), measured after S14's pin.
+ *   The ceilings are 14853+12+9 / 13329+12+6 (A4, S7; QA, finding Q5).
  */
-export const SPAWN_CEILING = 14852;
+export const SPAWN_CEILING = 14874;
 /** The most git processes a full suite may start (land-batching S7, S6, test-body-git S13, prune-worktrees, prune-run-trees, remote-run-branches); see the dated lines above. */
-export const GIT_CEILING = 13329;
+export const GIT_CEILING = 13347;
 /** The preload every node of the suite loads, so a grandchild's spawns count too. */
 const COUNTER = pathToFileURL(fileURLToPath(new URL('./count-spawns.mjs', import.meta.url))).href;
 
