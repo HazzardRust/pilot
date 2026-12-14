@@ -67,13 +67,21 @@ Deletion test: removing `plainProblems` would put two copies of the token list b
 ## 6. Assumed decisions
 
 - **A1** The checks go below the answer with no fold (default). Cost: they are on screen on the thread page. Rejected: a "Show the checks" fold in the web deck and the window app, about 2 more slices on screens fewest-user-steps is changing. Question itm_e751ee5f134f. Answered: closed on its default, "Under the answer" (deck `DEFAULT`, 2026-12-14), not by the user's press.
+  Verdict: stands — assumed: under the answer, no fold; itm_e751ee5f134f closed on its timer, not the user's press
 - **A2** Agents write short full sentences in everyday words. The grammar line is deleted from all 8 definitions, and only caveman's "substance stays, fluff goes" and its clarity exception are taken. Cost: notes run a little longer. Rejected: caveman style (fragments, abbreviations, arrows), which saves words but reads worse cold. Question itm_26301accc16b. Answered: closed on its default, "Full sentences" (deck `DEFAULT`, 2026-12-14), not by the user's press.
+  Verdict: stands — assumed: full sentences, grammar line deleted; itm_26301accc16b closed on its timer, not the user's press; the user asked to "speak plainly", and caveman was named as inspiration only
 - **A3** A gate2 posted from an older prompt after this lands is refused, naming the five labels, and its poster rewrites it. A gate2 already open is not re-checked. Cost: one refused post per in-flight run. Rejected: a grace window keyed on the plan's date.
+  Verdict: stands — a refusal naming the five labels is recoverable, and no open gate2 is re-checked
 - **A4** Each Voice section points at the rule ("before you write to the user, follow `${CLAUDE_PLUGIN_ROOT}/skills/plain-words/SKILL.md`") instead of preloading it. Cost: an agent may skip the read; QA's cold read and the count (spec 7) catch it. Rejected: preloading into 12 agents, which adds the skill to every pin.
+  Verdict: stands — the prompt pins have under 1 token of headroom on two agents, so a pointer is the only edit that fits
 - **A5** The deck refuses non-plain words only in a gate2 answer. Other kinds get the rule in the prompt, and the count measures them. Rejected: refusing questions or reports, which legitimately carry `Research:` lines, ids and paths.
+  Verdict: stands — the user asked for a readable Gate 2 first; a refusal on every kind would block chat replies on false positives
 - **A6** The implementer, fundamentalist and co-pilot get the rule too, since `main` relays their hand-backs. Cost: a few tokens per definition.
+  Verdict: stands — their reports are relayed to the user, so the user reads their words too
 - **A7** Crew role names ("QA", "the pilot") are not jargon in the gate2 answer. The user meets both names on the deck, and the exemplar speaks as "I". Rejected: the overview's role ban there.
+  Verdict: stands — the exemplar the user praised says QA and I; it must pass unedited
 - **A8** QA's environment: a scratch deck with its own `PILOT_DECK_DIR` and port, and a small real ticket run under `claude --plugin-dir` on `feat/plain-words`. The live deck on 4321 is read only by the spec 7 count, as a file copy.
+  Verdict: stands — the user chose a scratch deck for the sibling ticket on itm_60e1a456238c today; the count only reads a local copy
 - red team: S2 changes how every planned-ticket gate2 is posted. Six test files post one (`gate2-checks-table`, `gate2-evidence`, `short-path-gate2`, `phase`, `ticket-state`, `replan`), so S2 owns their fixtures. The other gate2 tests post on unplanned tickets, which are not checked (grep `surface: (true|false)|sliceCount`, 2026-12-14).
 - red team: the 11:52 reply has `Security: not triggered` inside a bullet. The answer's end is a line starting `Security:`, so a bullet does not end it. It also names `/pilot:security-sweep` and `agents/, hooks/`: the path token needs a `dir/name.ext` shape, so neither is jargon. S2's fixture is the reply unedited.
 - red team: S1 adds sha and path tokens to the shared list, which changes the overview check. Existing artefacts are checked only when re-run. `check-spec.test.mjs` fixtures carry no sha or path (S1 checks this); a token in an overview was already against `skills/pr-overview` ("No file paths").
