@@ -15,9 +15,15 @@
     },
     {
       "slice": "S2 The architect posts only higher-level stashes at Functionality",
-      "state": "integrated",
+      "state": "integrated 40ba683",
       "branch": "slice/grilling-levels-s2",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-grilling-levels-s2"
+    },
+    {
+      "slice": "feature",
+      "state": "gate2 itm_9e3c9fcfb881 posted at fe2173b, PR #265; full suite runs at the landing",
+      "branch": "feat/grilling-levels",
+      "pr": 265
     }
   ],
   "findings": [
@@ -53,8 +59,8 @@
       "what": "S2-TS-L1 — pin number written twice in assert and message: neighbouring tests do the same"
     }
   ],
-  "next": "Short path. S2 pushed 708038df (both reviewers APPROVE, security verdict in); pilot integrate running into feat/grilling-levels (84be21af). On pass: checks; when code-review-overhaul's landing drifts in, git merge the pilot branch, push, replan; then pilot integrate --trial and post gate2 (Verdict line per slice, Gate line; surface false; list S2-SEC-L2 and the A1-A5 defaults).",
-  "updatedAt": "2026-12-14T05:13:56.434Z",
+  "next": "Gate2 itm_9e3c9fcfb881 (fe2173bc, PR #265) awaits the user's press; on press spawn pilot-lander with the gate2 id, then Findings: on its report. Pilot branch moved to 5e19b944 after the gate2: if the press is refused or lands short, git merge it into feat/grilling-levels and re-trial. Yellow: itm_8f357ba59816, co-pilot live (cloudflare-security-audit, feat dc5f5f06, PR #266).",
+  "updatedAt": "2026-12-14T05:46:59.046Z",
   "friction": [
     {
       "agent": "pilot-architect",
@@ -98,6 +104,11 @@
       "what": "the architect does not preload skills/pilot-planning, so spec 3's rule had to be restated inside S2's 60-token cap (58.75 used)",
       "evidence": "pilot-architect.md frontmatter `skills: [vertical-slicing, codebase-design]`",
       "size": 1
+    },
+    {
+      "kind": "drain",
+      "what": "pilot resolved a GLOSSARY-LOG.md append conflict by hand twice in one session (every landing appends at the same spot)",
+      "size": 1
     }
   ],
   "trailers": {
@@ -125,6 +136,7 @@
     }
   },
   "gate1At": "2026-12-13T23:35:39.558Z",
+  "gate2At": "2026-12-14T05:46:10.855Z",
   "tests": [
     {
       "where": "implementer",
