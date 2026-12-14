@@ -1,0 +1,114 @@
+{
+  "slug": "grilling-levels",
+  "feature": "Grilling levels",
+  "ticket": "itm_e8fb1619cb1a",
+  "branch": "feat/grilling-levels",
+  "base": "hazzardrust-pilot",
+  "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-grilling-levels",
+  "artefact": "docs/design/grilling-levels/architecture.md",
+  "slices": [
+    {
+      "slice": "S1 The depth question offers Functionality and Technical + functionality",
+      "state": "integrated",
+      "branch": "slice/grilling-levels-s1",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-grilling-levels-s1"
+    },
+    {
+      "slice": "S2 The architect posts only higher-level stashes at Functionality",
+      "state": "planned"
+    }
+  ],
+  "findings": [
+    {
+      "source": "reviewer",
+      "decision": "dropped",
+      "what": "S1-TS-M1 — lint allows any one sentence naming the old levels: pinning the compat sentence's words would be a phrase pin (ADR 0180); B2's read covers it"
+    },
+    {
+      "source": "reviewer",
+      "decision": "dropped",
+      "what": "S1-TS-L1, L2 — one-sentence limit and README edge coverage: structural lints, reviewer called them acceptable"
+    },
+    {
+      "source": "security",
+      "decision": "dropped",
+      "what": "S1-SEC-L1 — secrets/input validation could be tagged low-level at Functionality: SKILL.md:165 still probes security on every run and every assumed A<n> is listed in the gate1 body; no regression from forks"
+    }
+  ],
+  "next": "Short path. S1 pushed 8a03e981 (both reviewers approve, security verdict in); pilot integrate running into feat/grilling-levels (15866d0d). On pass: checks ubuntu in background, spawn S2 implementer (Opus) from the new tip; S2 must add no *forks*/*every* to agents/pilot-architect.md (S1's lint reads it). Then gate2 from pilot integrate --trial.",
+  "updatedAt": "2026-12-14T05:07:59.042Z",
+  "friction": [
+    {
+      "agent": "pilot-architect",
+      "what": "a lint for the old depth names hits noise: forks and every are common words",
+      "evidence": "repo grep: 312 hits in 205 files, most in docs/design"
+    },
+    {
+      "agent": "pilot-architect",
+      "what": "architect prompt pin sits at headroom 0, so any architect-prompt change costs a pin raise",
+      "evidence": "own-share pin 11174.5; S2 raises it up to 60 tokens"
+    },
+    {
+      "agent": "pilot-architect",
+      "what": "python write() on Windows wrote CRLF into the artefact; git warns on every commit",
+      "evidence": "design/grilling-levels commits"
+    },
+    {
+      "kind": "drain",
+      "what": "pilot read leaner-runs' record, PR and branch itself before sending an explorer (4 tool calls)",
+      "size": 4
+    },
+    {
+      "agent": "pilot-architect",
+      "what": "a fresh design worktree has no node_modules, so the gate needed npm ci first",
+      "evidence": "design/grilling-levels gate run"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "a prose-anchored test outside S1's Files owned and the architecture's Findings cost one gate cycle",
+      "evidence": "glossary-prose.test.mjs:46 regex `(?= At the \\*every\\* depth)`; fixed in 8a03e981",
+      "size": 1
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "pilot test prints nothing until exit, so a red needed a second full gate run after the fix",
+      "evidence": "s1-gate.log, s1-gate2.log one summary line each",
+      "size": 1
+    }
+  ],
+  "trailers": {
+    "S1": {
+      "at": "8a03e9811381aa521d17f4b85dc641adb0ab5878",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: approve",
+        "Reviewed-by: pilot:security-reviewer: approve",
+        "Evidence: B1 test: `no shipped text offers forks or every as a depth` red on the base listing 5 sentences naming *every*/*forks*; green after, pilot-agents.test.mjs 83/83; only the compatibility sentence still names them",
+        "Evidence: B2 read: step 1 offers Functionality with its higher-level list; the level rule ends \"one you are unsure of is asked as higher-level\"; the user-terms clause reads \"each option says what they would see, feel or do differently, not the implementation word\"",
+        "Evidence: B3 read: \"At Technical + functionality Gate 1 is a walk before the gate1\"; at Functionality only A<n> tagged Level: functionality are posted, each Level: technical one stands assumed, listed in the gate1 body",
+        "Evidence: B4 run: npm run adr-index rewrote the index (277 ADRs), row 0021 superseded; glossary.mjs match grilling level printed its entry; vocabulary.mjs check exit 0; glossary.mjs check GLOSSARY.md exit 0",
+        "Evidence: gate: slice-scope tests 990 pass, 0 fail at 8a03e98 (run 1 red on glossary-prose.test.mjs:46, fixed in 8a03e981)"
+      ]
+    }
+  },
+  "gate1At": "2026-12-13T23:35:39.558Z",
+  "tests": [
+    {
+      "where": "implementer",
+      "branch": "slice/grilling-levels-s1",
+      "sha": "485917cd5cf2e83408d3b3ee2177d31f57cb7ae6",
+      "scope": "selected 87 of 815 test files since 15866d0",
+      "exit": 1,
+      "minutes": 1.84,
+      "at": "2026-12-14T05:04:38.806Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/grilling-levels-s1",
+      "sha": "8a03e9811381aa521d17f4b85dc641adb0ab5878",
+      "scope": "selected 87 of 815 test files since 15866d0",
+      "exit": 0,
+      "minutes": 1.79,
+      "at": "2026-12-14T05:06:58.811Z"
+    }
+  ]
+}
