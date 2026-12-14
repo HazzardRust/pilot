@@ -9,16 +9,18 @@
   "slices": [
     {
       "slice": "S1",
-      "state": "pushed e919d1f",
+      "state": "integrated",
       "branch": "slice/plain-words-s1",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-plain-words-s1"
     },
     {
       "slice": "S2",
-      "state": "planned",
+      "state": "implementing",
       "after": [
         "S1"
-      ]
+      ],
+      "branch": "slice/plain-words-s2",
+      "worktree": "C:/Users/jrylk/Projects/pilot-plain-words-s2"
     },
     {
       "slice": "S3",
@@ -49,8 +51,8 @@
       ]
     }
   ],
-  "next": "co-pilot: S1 integrating; then integrate S3 407d81a; then pilot ready for S2, S6.",
-  "updatedAt": "2026-12-14T21:08:00.770Z",
+  "next": "co-pilot: S2 implementing from 4f21a68e; S3 407d81a integrating; then send S2 the new tip; S6 after S2; S4/S5 wait on feat/fewest-user-steps landing.",
+  "updatedAt": "2026-12-14T21:27:13.162Z",
   "friction": [
     {
       "agent": "pilot-architect",
@@ -138,6 +140,11 @@
       "slice": "S3",
       "start": "2026-12-14T20:59:30.000Z",
       "end": "2026-12-14T21:07:52.000Z"
+    },
+    {
+      "agent": "pilot-implementer",
+      "slice": "S2",
+      "start": "2026-12-14T21:16:30.000Z"
     }
   ],
   "tests": [
@@ -176,6 +183,15 @@
       "exit": 0,
       "minutes": 1.37,
       "at": "2026-12-14T21:07:18.504Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/plain-words",
+      "sha": "40ae87a2bfe8c1b464a11e7541e73e3b39d40742",
+      "scope": "full suite: selection is 51918 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 19.11,
+      "at": "2026-12-14T21:26:25.521Z"
     }
   ]
 }
