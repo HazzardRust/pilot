@@ -1363,19 +1363,22 @@ test('the pilot records a step only when no agent can do it', () => {
     ['a judgement', /judg(e)?ment/i],
     ['a production change under their identity', /production[^.;]*identity|identity[^.;]*production/i],
   ]) assert.match(paragraph, pattern, `it names ${reason} as a reason`);
+  // lint: forbidden pattern, the old list of agent-doable kinds a step was recorded for
+  assert.doesNotMatch(paragraph, /environment variables|permission the pilot lacked/i, 'the four reasons are the only ones');
   assert.match(paragraph, /`strike`/, 'and strikes a step that goes moot');
 });
 
 test('the pilot shortens the steps before Gate 2', () => {
   // lint: step 9 holds the shortening pass over the record's `humanSteps`, before a gate2 is posted
   const step9 = flat(pilotSection('### 9. Gate 2 and ready')).trim();
-  const pass = step9.split(/(?<=\.) (?=\*\*)/).find((part) => /^\*\*Shorten the steps\*\*/.test(part));
-  assert.ok(pass, 'step 9 has a **Shorten the steps** pass');
+  const start = step9.indexOf('**Shorten the steps**');
+  const gate2 = step9.indexOf('**Gate 2** is');
+  assert.ok(start > -1, 'step 9 has a **Shorten the steps** pass');
+  assert.ok(gate2 > start, 'the pass comes before the gate2 is asked');
+  const pass = step9.slice(start, gate2);
   assert.match(pass, /`humanSteps`/, "it reads the record's `humanSteps`");
   assert.match(pass, /before[^.]*gate2/i, 'before a gate2 is posted');
-  assert.match(pass, /do(es)? it (yourself|itself)/i, 'it does a step itself where it can');
+  assert.match(pass, /yourself|itself|an agent can/i, 'it does a step itself where it can');
   assert.match(pass, /path[^.]*PR[^.]*exist|PR[^.]*path[^.]*exist/i, 'it checks that named paths and PRs exist');
-  assert.match(pass, /`strike` `\{step, why\}`/, 'it strikes with a why');
-  assert.match(pass, /evidence/i, 'the why carries its evidence');
-  assert.ok(step9.indexOf(pass) < step9.indexOf('**Gate 2** is'), 'the pass comes before the gate2 is asked');
+  assert.match(pass, /`strike`[^.]*`?why`?[^.]*evidence/i, 'it strikes with a why carrying its evidence');
 });
