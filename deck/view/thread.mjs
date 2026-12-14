@@ -5,11 +5,12 @@
  * `threadView` is pure; `seeThread` is the one write, the notice clear `GET /thread/<id>` makes.
  */
 import {
-  KIND_STEPS, KIND_TICKET, KIND_USER, KIND_WALKTHROUGH, OWNER_KINDS, accentOf, isBlocking, isOpen, lastSaidAt, messagesOf, noteFor, ownerOf, repoKey,
+  KIND_REPORT, KIND_STEPS, KIND_TICKET, KIND_USER, KIND_WALKTHROUGH, OWNER_KINDS, accentOf, isBlocking, isOpen, lastSaidAt, messagesOf, noteFor, ownerOf, repoKey,
   standingOf, threadState, ticketWornBy, waitingOn,
 } from '../items.mjs';
 import { clearNotice, deckSnapshot } from '../store.mjs';
 import { tabFor, tabsOf } from '../tabs.mjs';
+import { stepCommandWord } from '../walkthrough-shape.mjs';
 import { GATE_NAMES, STATE_BUCKETS } from '../ui/render-cards.mjs';
 import { sameDeckAs, threadWalk } from '../ui/render-pages.mjs';
 import { tabCode } from '../ui/render-strip.mjs';
@@ -151,10 +152,17 @@ const step = (item) => (item ? { id: item.id, title: item.title } : undefined);
  * numbered `screens` after the messages. `login` names where the account is, never a credential: the
  * store refuses what looks like one before it is held (`store-items.mjs` `refuseCredentials`).
  */
-const walkthroughOf = (item) => ({
-  ...Object.fromEntries(['url', 'login', 'dir'].filter((name) => typeof item[name] === 'string').map((name) => [name, item[name]])),
-  steps: (item.screens ?? []).map(String),
-});
+const walkthroughOf = (item) => {
+  const steps = (item.screens ?? []).map(String);
+  const where = ['shell', 'dir'].map((name) => item[name]).filter((part) => typeof part === 'string').join(' · ');
+  return {
+    ...Object.fromEntries(['url', 'login', 'dir', 'shell'].filter((name) => typeof item[name] === 'string').map((name) => [name, item[name]])),
+    ...(where === '' ? {} : { where }),
+    steps,
+    // `stepCommandWord` stays here: Rune draws `where` before the steps this marks (fewest-user-steps S7).
+    commands: steps.map((step) => stepCommandWord(step) !== null),
+  };
+};
 
 /** A steps thread's texts, ticks and whether it is open, the lists index for index. */
 const stepsView = (item) => {
@@ -200,7 +208,9 @@ export function threadView(reads, { id, all = false }) {
     // A steps thread's list, with Done while it is open (L5): drawn by the thread region, not the reply box. `done` is each
     // step's tick, the user's alone (fewest-user-steps L4), beside its text.
     ...(item.kind === KIND_STEPS ? { steps: stepsView(item) } : {}),
-    ...(item.kind === KIND_WALKTHROUGH ? { walkthrough: walkthroughOf(item) } : {}),
+    ...(item.kind === KIND_WALKTHROUGH || (item.kind === KIND_REPORT && (item.url !== undefined || (item.screens ?? []).length > 0))
+      ? { walkthrough: walkthroughOf(item) }
+      : {}),
     archived: false,
   };
 }

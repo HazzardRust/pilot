@@ -293,12 +293,49 @@ test('the view sends the walkthrough\'s detail', () => {
     url: 'http://127.0.0.1:5173/quotes',
     login: 'the QA account in .env.local',
     dir: 'D:\\work\\pilot',
+    where: 'D:\\work\\pilot',
     steps: screens,
+    commands: screens.map(() => false),
   });
   assert.equal('walkthrough' in threadView(reads, { id: question.id }), false, 'a question sends none');
 
   const bare = anItem({ kind: 'walkthrough', title: 'Bare' });
-  assert.deepEqual(threadView(readsOf([bare]), { id: bare.id }).walkthrough, { steps: [] }, 'no field, no key');
+  assert.deepEqual(threadView(readsOf([bare]), { id: bare.id }).walkthrough, { steps: [], commands: [] }, 'no field, no key');
+});
+
+// fewest-user-steps S7 (spec 7): the window app draws the shell line the browser draws above a command step.
+test('the view sends where a command runs', () => {
+  const wizard = anItem({
+    kind: 'walkthrough',
+    title: 'Run it',
+    shell: 'PowerShell',
+    dir: 'D:\\work\\pilot',
+    screens: ['Open the app → the page shows', 'Run `npm test` → it passes'],
+  });
+  const sent = threadView(readsOf([wizard]), { id: wizard.id }).walkthrough;
+  assert.equal(sent.shell, 'PowerShell');
+  assert.equal(sent.where, 'PowerShell · D:\\work\\pilot');
+  assert.deepEqual(sent.commands, [false, true]);
+});
+
+test('a report\'s steps reach the window app', () => {
+  const screens = ['Open the page → it loads', 'Press Save → it saves', 'Reload → it stays'];
+  const report = anItem({ kind: 'report', title: 'Done', url: 'http://127.0.0.1:5173/', screens });
+  const gate2 = anItem({ kind: 'gate2', title: 'Sign off' });
+  const question = anItem();
+  const reads = readsOf([report, gate2, question]);
+  const sent = threadView(reads, { id: report.id }).walkthrough;
+  assert.equal(sent.url, 'http://127.0.0.1:5173/');
+  assert.deepEqual(sent.steps, screens);
+  const sentOf = (over) => {
+    const only = anItem({ kind: 'report', title: 'Only', ...over });
+    return 'walkthrough' in threadView(readsOf([only]), { id: only.id });
+  };
+  assert.equal(sentOf({ url: 'http://127.0.0.1:5173/' }), true, 'a url alone is enough');
+  assert.equal(sentOf({ screens: ['Open it → it loads'] }), true, 'screens alone are enough');
+  assert.equal(sentOf({}), false, 'a bare report sends none');
+  assert.equal('walkthrough' in threadView(reads, { id: gate2.id }), false, 'a gate2 sends none');
+  assert.equal('walkthrough' in threadView(reads, { id: question.id }), false, 'a question sends none');
 });
 
 const SEEN_AT = '2026-11-20T09:05:00.000Z';
