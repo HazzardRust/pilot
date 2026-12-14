@@ -7,19 +7,35 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { copyText, renderMarkdown } from '../ui/markdown.mjs';
+import { renderMarkdown } from '../ui/markdown.mjs';
 import { renderCard, renderHumanSteps } from '../ui/render-cards.mjs';
 
 const BUTTON = /<button type="button" class="copy" data-copy="([^"]*)">Copy<\/button>/g;
 const buttonsIn = (html) => [...html.matchAll(BUTTON)].map(([, text]) => text);
+const stepsThread = (...texts) => renderHumanSteps({ id: 'itm_0123456789ab', kind: 'steps', steps: texts.map((text) => ({ text })) });
 
 test('the button carries the block exactly', () => {
-  const block = "```powershell\nSet-Location C:\\work\nnpm ci --ignore-scripts\n```\n";
+  const copied = (block) => buttonsIn(renderMarkdown(block));
+  assert.deepEqual(copied("```powershell\nSet-Location C:\\work\nnpm ci --ignore-scripts\n```\n"), ['Set-Location C:\\work\nnpm ci --ignore-scripts']);
+  assert.deepEqual(copied('```\none\r\ntwo\r\n```'), ['one\ntwo'], 'CRLF source reads as LF lines');
+  assert.deepEqual(copied('```sh\nunclosed\nrest'), ['unclosed\nrest'], 'an unclosed fence is the rest of the text');
+  assert.deepEqual(copied('````md\na\n```\nb\n````\nafter'), ['a\n```\nb'], 'a shorter marker inside is a line, up to its own close');
+  assert.deepEqual(copied('```\n```'), [], 'an empty block has nothing to copy');
+});
 
-  assert.equal(copyText(block), 'Set-Location C:\\work\nnpm ci --ignore-scripts');
-  assert.equal(copyText('```\none\r\ntwo\r\n```'), 'one\ntwo', 'CRLF source reads as LF lines');
-  assert.equal(copyText('```sh\nunclosed'), 'unclosed', 'an unclosed fence is the rest of the text, as the renderer reads it');
-  assert.equal(copyText('```\n```'), '', 'an empty block copies nothing');
+test("a block or a step's span holding a hidden character gets no Copy, as in Rune", () => {
+  for (const hidden of ['\u0007', '\u0085', '\u00AD', '\u061C', '\u180E', '\u200B', '\u2028', '\u202E', '\u2066', '\uFE0F', '\uFEFF', '\u{E0041}']) {
+    const label = `U+${hidden.codePointAt(0).toString(16).toUpperCase()}`;
+    assert.deepEqual(buttonsIn(renderMarkdown(`\`\`\`sh\nrm -rf x${hidden}\n\`\`\``)), [], label);
+    assert.deepEqual(buttonsIn(stepsThread(`In PowerShell: \`git push${hidden}\``)), [], label);
+  }
+  assert.deepEqual(buttonsIn(renderMarkdown('```sh\na\tb\n```')), ['a\tb'], 'a tab is seen');
+});
+
+test("only a Human step's first span is its command", () => {
+  const html = stepsThread('In PowerShell: `git push` then check `origin/main`');
+  assert.deepEqual(buttonsIn(html), ['git push']);
+  assert.match(html, /<code>origin\/main<\/code>/, 'the later span still draws as code');
 });
 
 test('every fence gets one, prose code none', () => {
@@ -36,11 +52,11 @@ test('every fence gets one, prose code none', () => {
   assert.match(steps, /In PowerShell: <code>pilot deck --stop<\/code>/, 'the span draws as code');
 });
 
-test("the button's text is copyText's, read back from the attribute", () => {
+test("the button's text, read back from the attribute, is the block's source", () => {
   const block = '```powershell\n$name = "a & b"\nWrite-Output \'<ok>\'\n```';
   const [attribute] = buttonsIn(renderMarkdown(block));
   const read = attribute.replace(/&(amp|lt|gt|quot|#39);/g, (_, e) => ({ amp: '&', lt: '<', gt: '>', quot: '"', '#39': "'" })[e]);
-  assert.equal(read, copyText(block));
+  assert.equal(read, '$name = "a & b"\nWrite-Output \'<ok>\'');
 });
 
 test("a card's preview, a cut of the body, draws its fence with no Copy", () => {

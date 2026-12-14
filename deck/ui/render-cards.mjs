@@ -21,7 +21,7 @@ import {
   threadState,
 } from '../items.mjs';
 import { isReportOwed } from '../owed.mjs';
-import { copyButton, escapeHtml, renderMarkdown } from './markdown.mjs';
+import { copyButton, copyable, escapeHtml, renderMarkdown } from './markdown.mjs';
 import { renderTime, code, titleOf, renderTicketStanding, renderAsked, renderChoice, renderChoiceRow, rendererFor, renderReplyForm, renderDismissForm, renderCloseForm, renderCardClose } from './render-parts.mjs';
 
 /** The badge a blocking question and its ticket's row carry (ticket-states spec 17, S18). */
@@ -69,9 +69,16 @@ function renderTick(item, step, n) {
 /**
  * A step's text with its command (`In PowerShell: `...``, A8) drawn as code under a Copy carrying the span's own
  * text (A11). Escaped first, then read, as `renderMarkdown` does, so the span is already safe in the attribute.
+ * Only the first span is the command (A8: one a step), as Rune's `step_span`, and only a `copyable` one.
  */
-const renderStepText = (text) =>
-  escapeHtml(text).replace(/`([^`]+)`/g, (_, span) => `<code>${span}</code>${copyButton(span)}`);
+const renderStepText = (text) => {
+  let first = true;
+  return escapeHtml(text).replace(/`([^`]+)`/g, (_, span) => {
+    const button = first && copyable(span) ? copyButton(span) : '';
+    first = false;
+    return `<code>${span}</code>${button}`;
+  });
+};
 
 /**
  * A steps thread's numbered steps, open or closed (human-steps spec 1), under what is still owed: a tick form per step

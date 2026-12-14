@@ -372,22 +372,21 @@ function fenceLines(lines, start) {
  */
 export const copyButton = (escaped) => `<button type="button" class="copy" data-copy="${escaped}">Copy</button>`;
 
+// What a paste runs but the user cannot see: a control other than a line end or tab, a soft hyphen, a zero-width,
+// bidi or line-separator mark, a variation selector, a tag character, a byte-order mark. Rune's `copyable` class.
+const HIDDEN = /[\0-\x08\x0B\x0C\x0E-\x1F\x7F-\x9F\u{AD}\u{61C}\u{180E}\u{200B}-\u{200F}\u{2028}-\u{202E}\u{2060}-\u{2069}\u{FE00}-\u{FE0F}\u{FEFF}\u{E0000}-\u{E007F}]/u;
+
+/** Whether a Copy may carry `text`: not empty, and nothing in it hidden (as `thread_table::copyable`). */
+export const copyable = (text) => text !== '' && !HIDDEN.test(text);
+
 function readFence(lines, start, copy) {
   const { body, next } = fenceLines(lines, start);
   // The trailing newline is the convention for `<pre>` content and the reason a
   // one-line block does not read as if the code ran into the closing tag.
   const pre = `<pre><code>${body.map((line) => `${line}\n`).join('')}</code></pre>`;
-  return { html: copy ? `<div class="fence">${pre}${copyButton(body.join('\n'))}</div>` : pre, next };
-}
-
-/**
- * What a fence's Copy puts on the clipboard: its lines joined by `\n`, with no fence, no info string and no
- * trailing newline (fewest-user-steps spec 9). Read by the same rule `renderMarkdown` draws the block by, so the
- * button and the block cannot disagree about where the block ends.
- */
-export function copyText(block) {
-  const lines = String(block ?? '').replace(/\r\n?/g, '\n').split('\n');
-  return FENCE.test(lines[0]) ? fenceLines(lines, 0).body.join('\n') : lines.join('\n');
+  // The clipboard's text: the lines joined by `\n`, with no fence, no info string and no trailing newline (spec 9).
+  const text = body.join('\n');
+  return { html: copy && copyable(text) ? `<div class="fence">${pre}${copyButton(text)}</div>` : pre, next };
 }
 
 /**
