@@ -141,7 +141,7 @@ type with the contract's `## Verify` brief.
   Fallen away: A5's overturn (itm_f424f19bcf43) writes one row per spawn, so no slice reaches the trailer cap and there is no dropped-row count.
 - **A8** *assumed* (`main`, 2026-12-13, build-now rule; QA-4). The first frozen diff holds no real defect (QA: 0 real before, 0 after; false positives 3 to 2), so spec 4 gains a second before/after pair on a past slice diff with a known defect, built as added slice S11 under the rails in `slices/S11.md`. The first result stands as recorded. Moves neither L6 nor the bar. Trades away: about 0.5M subscription tokens and one slice.
 - **A9** *assumed* (co-pilot, 2026-12-14). "Its validators" in the pivot are the bug finder's: validators on a slice reviewer's CRITICAL and HIGH rows stay per slice, so spec 11 and A1 hold unchanged. Trades away: per-slice validator tokens stay (~225k Sonnet per blocking row, at most 3). Gate 2 lists it.
-- **A10** *assumed* (co-pilot, 2026-12-14). The sweep has no slice commit, so its `Review:` rows ride QA's `fix(<slug>): feature review` commit on `feat/<slug>`, empty when nothing is kept; `pilot review-stats` reads it unchanged (it skips only run-record and base-merge commits). Trades away: those rows are written by QA from the pilot's message, not passed through `trailerRefusal` by `pilot integrate`; `pilot review-stats` flips to its after era at the first `pilot:bug-finder` row, which is this feature's S4, so the per-slice bug-finder slices S4–S14 count as after, and its before/after split no longer isolates the sweep (the sweep's own rows are its evidence); the sweep's validators are `pilot:bug-finder` children, so Opus, not Sonnet. Gate 2 lists it.
+- **A10** *assumed* (co-pilot, 2026-12-14). The sweep has no slice commit, so its `Review:` rows ride QA's `fix(<slug>): feature review` commit on `feat/<slug>`, empty when nothing is kept; `pilot review-stats` reads it unchanged (it skips only run-record and base-merge commits). Trades away: those rows are written by QA from the pilot's message, not passed through `trailerRefusal` by `pilot integrate`; `pilot review-stats` flips to its after era at the first slice carrying a `pilot:bug-finder` row or verdict, this feature's S6 (`eb76106a`), so the slices integrated from it on (S6, S7, S11–S16) count as after, and its before/after split no longer isolates the sweep (the sweep's own rows are its evidence); the sweep's validators are `pilot:bug-finder` children, so Opus, not Sonnet. Gate 2 lists it.
 
 ## 7. Out of scope
 
@@ -220,7 +220,7 @@ lines plus about 200 lines of verbatim Apache-2.0 text; the licence text does no
 | S11 | integrated (added) | `slice/code-review-overhaul-s11` | – | – | S7 | 4 |
 | S12 | integrated (added) | `slice/code-review-overhaul-s12` | – | – | S11 | 4, 7, 12, 14 |
 | S13 | integrated (added) | `slice/code-review-overhaul-s13` | – | – | S6 | 15 |
-| S14 | integrated (added) | `slice/code-review-overhaul-s14` | – | – | S13 | – |
+| S14 | integrated (added) | `slice/code-review-overhaul-s14` | – | – | S12, S13 | 16 |
 | S15 | integrated (added) | `slice/code-review-overhaul-s15` | – | – | S14 | 11, 12, 15 |
 | S16 | integrated (added) | `slice/code-review-overhaul-s16` | – | – | S15 | 4, 12 |
 | feature | in QA | `feat/code-review-overhaul` | #261 | – | S1–S16 | 1–16 |
