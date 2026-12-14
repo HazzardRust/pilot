@@ -20,7 +20,7 @@ const REPO = path.resolve('D:/work/checks');
 const TABLE_GAP = 'a gate2 with no walkthrough carries the checks table: | spec line | result | evidence |';
 const WALKTHROUGH_GAP = 'a gate2 on a plan with a surface names its walkthrough or says why not: surface planned, no walkthrough: <reason>';
 const REASON = 'surface planned, no walkthrough: the screen QA planned to show did not change';
-const SECURITY = 'Security: not triggered'; // every gate2 carries one (cloudflare-security-audit S4)
+const SECURITY = 'Security: approve'; // every gate2 carries one (cloudflare-security-audit S4)
 const TABLE = [
   '| Spec line | Result | Evidence |',
   '| --- | --- | --- |',

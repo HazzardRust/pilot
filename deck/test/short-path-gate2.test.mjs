@@ -69,17 +69,17 @@ test('a short gate2 carries a Verdict per slice and a Gate line', (t) => {
   assert.equal(ticket.plan.sliceCount, 2);
 
   assert.throws(
-    () => gate2(ticket, 'S1 typescript-reviewer\nVerdict: approve\nGate: 1210 pass, 0 fail\nSecurity: not triggered'),
+    () => gate2(ticket, 'S1 typescript-reviewer\nVerdict: approve\nGate: 1210 pass, 0 fail\nSecurity: approve'),
     refused('a short-path gate2 carries one Verdict: line per slice: 1 for 2 slices'),
   );
   assert.throws(
-    () => gate2(ticket, 'Verdict: approve\nVerdict: approve\nSecurity: not triggered'),
+    () => gate2(ticket, 'Verdict: approve\nVerdict: approve\nSecurity: approve'),
     refused("a short-path gate2 carries a Gate: line, the slice gate's pass and fail counts"),
   );
   assert.equal(gate2s().length, 0, 'nothing stored');
   assert.equal(reread(ticket.id).state, 'yellow', 'the refused post moved nothing');
 
-  const posted = gate2(ticket, 'Verdict: approve\nVerdict: approve\nGate: 1210 pass, 0 fail\nSecurity: not triggered');
+  const posted = gate2(ticket, 'Verdict: approve\nVerdict: approve\nGate: 1210 pass, 0 fail\nSecurity: approve');
   assert.equal(posted.walkthrough, undefined, 'no surface, no walkthrough');
 });
 
@@ -87,7 +87,7 @@ test('a surface needs its walkthrough', (t) => {
   tempDeck(t);
   const ticket = signedPlan(1, true);
   assert.equal(ticket.plan.surface, true, 'the plan carries the gate1 surface');
-  const body = 'Verdict: approve\nGate: 1210 pass, 0 fail\nSecurity: not triggered';
+  const body = 'Verdict: approve\nGate: 1210 pass, 0 fail\nSecurity: approve';
 
   assert.throws(() => gate2(ticket, body), refused('a short-path gate2 with a surface names its walkthrough'));
   assert.equal(gate2s().length, 0, 'nothing stored');
@@ -102,7 +102,7 @@ test('a short gate2 lands as any other', (t) => {
   setCoPilot(ticket.id, true);
   assert.equal(coPilotFor(REPO).live, true);
 
-  const gate = gate2(ticket, 'Verdict: approve\nVerdict: approve\nGate: 1210 pass, 0 fail\nSecurity: not triggered');
+  const gate = gate2(ticket, 'Verdict: approve\nVerdict: approve\nGate: 1210 pass, 0 fail\nSecurity: approve');
   assert.equal(reread(ticket.id).state, 'green');
   assert.equal(coPilotFor(REPO).live, false, 'the lane claim is released');
 
