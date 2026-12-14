@@ -4,14 +4,14 @@ Ticket `itm_8f357ba59816` · base `hazzardrust-pilot` (12da6d06; the build is cu
 
 ## Overview
 
-- **What changes**: the security check on each change now follows Cloudflare's published method. A new
-  command sweeps a whole repository for security defects on request.
-- **Why**: today's security check is a generic checklist. It was never measured, and nothing can look at a
-  whole codebase at once.
-- **What you'll notice**: security findings name the attacker, the path and the missing control. A sweep
-  takes a repository and hands back one report.
+- **What changes**: security is checked once per feature, on its whole change, by Cloudflare's published
+  method. A new command sweeps a whole repository for security defects on request.
+- **Why**: today a generic checklist runs on most parts of a feature. It was never measured, and nothing
+  can look at a whole codebase at once.
+- **What you'll notice**: fewer security checks, each naming the attacker, the path and the missing control.
+  The final sign-off says what the security check found. A sweep hands back one report.
 - **Can it be undone**: two-way door. Prompt files, two helper roles and a pinned copy of Cloudflare's
-  scripts are added; no data moves. Security checks and sweeps use more of the subscription.
+  scripts are added; no data moves. Parts of a feature now merge before any security look.
 
 ## 1. Problem
 
@@ -25,15 +25,20 @@ security trigger.
 | # | Behaviour | Evidence and bar |
 | --- | --- | --- |
 | 1 | The upstream is vetted at a pinned commit before anything is adopted. | `vendor/security-method.md` vetting table covers ships, hooks, credentials, network, process starts and licence, at commit `b76cf16`; `THIRD-PARTY-NOTICES.md` has 1 new MIT row with the full text; `node scripts/build-vendor-ledger.mjs --check` exits 0. |
-| 2 | *assumed (A1)*: nothing adopted calls the network, carries a credential or adds a hook. | 0 new entries in `hooks/hooks.json`. In the shipped upstream files: 0 hits for `fetch(`, `require("http")`, `require("https")` or `require("net")`, and 1 URL literal (gate.cjs's SARIF `$schema`), listed as data. `scan-deps.cjs`, `advise.cjs`, `run-agents.cjs`, `delegate/`, `bench/` and the CI examples: 0 files shipped. |
+| 2 | Nothing adopted calls the network, carries a credential or adds a hook. | 0 new entries in `hooks/hooks.json`. In the shipped upstream files: 0 hits for `fetch(`, `require("http")`, `require("https")` or `require("net")`, and 1 URL literal (gate.cjs's SARIF `$schema`), listed as data. `scan-deps.cjs`, `advise.cjs`, `run-agents.cjs`, `delegate/`, `bench/` and the CI examples: 0 files shipped. |
 | 3 | Today's security reviewer is compared with the upstream piece by piece, each with adopt, keep or delete. | §3 Comparison: every section of `agents/security-reviewer.md` on `feat/code-review-overhaul@dbd4368` has a row anchored file:line (17 rows), signed at Gate 1. |
 | 4 | The security reviewer reviews a diff by the upstream's method. practitioner: AppSec eval lead (precision on a benign change counts as much as recall). | Before/after on 2 frozen diffs, a planted defect and its benign twin, 2 runs per arm per diff (8 spawns). Bar: after flags the planted defect at its file:line, blocking, in 2 of 2 runs, and after's false positives on the benign twin are no more than before's. |
-| 5 | *assumed (A1)*: `/pilot:security-sweep` runs the upstream unit review on a repository on request. | Run on `fixtures/security-sweep/` (1 planted defect). Bar: `FINAL-REPORT.md` names the defect at its file:line; the report lists every step as run or as a gap; 0 network calls (the dependency check is never run). |
+| 5 | `/pilot:security-sweep` runs the upstream unit review on a repository on request. | Run on `fixtures/security-sweep/` (1 planted defect). Bar: `FINAL-REPORT.md` names the defect at its file:line; the report lists every step as run or as a gap; 0 network calls (the dependency check is never run). |
 | 6 | Built after code-review-overhaul lands. | `git merge-base --is-ancestor <overhaul merge sha> feat/cloudflare-security-audit` exits 0. |
 | 7 | The adopted upstream text cannot drift unseen. practitioner: upstream's host contract (DIFF-REVIEW.md:163, "check their hashes"). | `scripts/test/security-method.test.mjs` fails when 1 byte of a pinned file changes (shown red, then green); the diff method's text equals `hostMethod()` + `reviewerSection()` of the pinned tree. |
-| 8 | The security trigger and the per-slice security hold are unchanged. | `scripts/test/integrate-slice-commit.test.mjs` and `check-slices.test.mjs` pass with 0 changed lines; 0 lines of ADR 0103 or `scripts/trailers.mjs` change. |
+| 8 | *reversed by L9*: security review runs once per ticket, on the whole feature diff, beside the principles review; no slice spawns `pilot:security-reviewer`. | A feature whose diff hits the trigger gets exactly 1 security-reviewer spawn after its last slice (shown on this run's own conclusion); `integrate` lands a slice with 0 security trailers (test); 0 `pilot:security-reviewer` mentions in `vertical-slicing`'s Reviewers field and the implementer's review step. |
+| 9 | Every Gate 2 says what the per-ticket security review found. | `deck/gate2-evidence.mjs` refuses a gate2 with 0 `Security:` lines, on both paths (test); the line is a verdict or `not triggered`. |
+| 10 | A short-path ticket gets the same review, spawned by the pilot before its gate2 (L12). | `agents/pilot.md`'s short path names the spawn; a blocking finding becomes 1 added fix slice (read). |
+| 11 | *assumed (A9)*: the sweep and the diff review work on a real repository of the user's. | QA, in a throwaway read-only worktree of `electrical-sales` (858 tracked files, ~119k code lines): one sweep and one diff review of a recent real PR, findings reported, 0 files changed in that repository (`git status --porcelain` empty before and after). |
 
-Agreed with `main` as the working spec, subject to A1 and A2; 7 and 8 are implied lines main accepted.
+Agreed with `main` as the working spec. A1, A2 and A7 were settled by the user (L10-L12). Main accepted 7 as an
+implied line. The user reversed 8 (`itm_0b4f84759fe0`), and 9 and 10 follow from it. 11 is the QA environment's
+working shape (A9).
 Grilling depth: forks (`itm_3d7a2b430181`).
 Cannot mean here: upstream's CI gate and SARIF/Code Quality uploads, the six-phase audit (sandbox, 120-150
 agents), the threat-model writer mode, the dependency check.
@@ -61,11 +66,28 @@ pattern is `vendor/security-precedents.md`, with provenance headers checked by `
 (markdown `<!-- provenance -->` only). No executable file has ever been vendored (`vendor/toolbox.md:34`).
 `scripts/vocabulary.mjs:57-64` retires a word that 29 upstream lines use.
 
+Per-slice security sites L9 removes (all at dbd4368): `skills/vertical-slicing/SKILL.md:69` (the Reviewers field),
+`agents/pilot-implementer.md:132,154`, `agents/pilot-architect.md:243-244`, `skills/pilot-slices/SKILL.md:32-34`
+(the hold), `scripts/trailers.mjs:10,40-47` and `scripts/integrate.mjs:61,462` (`assertSecurityVerdict`),
+`agents/pilot-fundamentalist.md:320-324` and `skills/pilot-concluding/SKILL.md:24-26` (the `consider` row and
+its spawn), and the tests `integrate-slice-commit.test.mjs:127-140,223-233`, `integrate-record-trailers.test.mjs`,
+`security-trigger.test.mjs` and `check-slices.test.mjs:206-207`. The whole-feature step is
+`skills/pilot-concluding/SKILL.md:12-16`: the co-pilot spawns the fundamentalist and QA in one message. The short
+path (`agents/pilot.md:146-149`, ADR 0168) spawns neither. `deck/gate2-evidence.mjs:64-68` checks a gate2's
+lines, `Gate:` on the short path. Kept: QA's fix reviews (`agents/pilot-qa.md:200,208`) and the security items
+in the language checklists.
+
+**Overlap with code-review-overhaul's pivot** (bug finder moved to one whole-feature pass; not yet on its
+pushed branch): the same step (`skills/pilot-concluding/SKILL.md`, `agents/pilot-co-pilot.md`), the same
+per-slice removals (`agents/pilot-implementer.md` review step, `skills/pilot-slices/SKILL.md`), `agents/pilot.md`
+and `deck/lane-ticket.mjs`. This run is cut after it lands, so S4 and S5 are written against its landed text and
+re-read it at the cut (red team).
+
 **Comparison** (spec 3; pilot column is `agents/security-reviewer.md` at dbd4368)
 
 | Piece | Pilot | Upstream | Verdict |
 | --- | --- | --- | --- |
-| Model | `:5` sonnet | strongest model, high effort | adopt Opus (A2) |
+| Model | `:5` sonnet | strongest model, high effort | adopt Opus (L10) |
 | Preloads | `:6` code-review, security-precedents | – | keep, add `pilot:security-diff-method` |
 | Prompt Defense Baseline | `:17-24` | – | keep |
 | Shell rules | `:26-29` | – | keep |
@@ -89,7 +111,9 @@ pattern is `vendor/security-precedents.md`, with provenance headers checked by `
 
 | Seam | Interface | Folded behind it | Category |
 | --- | --- | --- | --- |
-| Security reviewer | `pilot:security-reviewer` spawned on a diff → contract `## Report` rows + `Reviewed-by` verdict | the diff method, precedents, contract, agent-config checklist, field map | in-process |
+| Per-ticket security review | spawned once on `feat/<slug>` against its base after the last slice (co-pilot beside the principles review; pilot on the short path) → kept findings to QA or a fix slice; a `Security:` line on the gate2 | the per-slice hold, the `consider` row, the trigger on a slice | in-process |
+| Gate 2 evidence | `gate2EvidenceGaps(ticket, { body, walkthrough })` in `deck/gate2-evidence.mjs` → gaps, now including a missing `Security:` line | – | in-process |
+| Security reviewer | `pilot:security-reviewer` spawned on a diff → contract `## Report` rows + a verdict | the diff method, precedents, contract, agent-config checklist, field map | in-process |
 | Diff method | `skills/security-diff-method/SKILL.md`, preloaded; equals `hostMethod()` + `reviewerSection()` | upstream rules, method, severity, attack classes | in-process |
 | Pinned method tree | `plan-units.cjs`, `merge-units.cjs`, `cross-unit.cjs`, `final-report.cjs` CLIs: `--repo`, `--out`, exit codes, `next:` line | unit planning, merge, dedupe, report | local-substitutable (git, fs) |
 | Sweep driver | `/pilot:security-sweep [<repo>] [--scope <dir>]` → `FINAL-REPORT.md` path + counts | plan, spawn in groups, save replies, merge, passes | in-process over the tree |
@@ -107,69 +131,90 @@ schema breaks the merge, UNIT-REVIEW.md:38). No shallow module needs a fold, so 
 - **Sweep reviewer**: the read-only agent that reviews one packet and returns one JSON object.
 - **Planted defect / benign twin**: a frozen diff with one known defect, and the same change made safe.
 
+
 ## 5. Locked decisions
 
 - **L1** Grilling depth is forks (`itm_3d7a2b430181`): only questions whose paths fork are posted.
-- **L2** The diff review takes the upstream's documented host route (DIFF-REVIEW.md:159-173): method text only, no packet builder or gate at review time. Rejected: running `build-packet.cjs` and `gate.cjs` on each slice, which starts a process per review and returns a second report format.
+- **L2** The diff review takes the upstream's documented host route (DIFF-REVIEW.md:159-173): method text only, no packet builder or gate at review time. Rejected: running `build-packet.cjs` and `gate.cjs` per review, which starts a process each time and returns a second report format.
 - **L3** Everything runs as Claude Code subagents on the subscription; `run-agents.cjs` and every API-key path are left out. Rejected: the upstream's delegate runner, which starts other agent CLIs.
 - **L4** The upstream text is pinned by sha256 in `vendor/security-method.md`, and a test fails on drift (spec 7). Rejected: unpinned re-sync by `check-upstream.mjs`, which reads an installed copy this machine does not have.
-- **L5** The security trigger and the per-slice hold (ADR 0103) are unchanged (spec 8), pending `itm_0b4f84759fe0` (per slice, per ticket or both), which `main` owns.
+- **L5** The planted-defect pair (a defect and its harmless twin, in a scratch repository on this machine) is the pass/fail bar for spec 4 and 5. Rejected: a real repository as the bar, because its true defects are unknown.
 - **L6** The canonical term is **Security sweep**. Rejected: "security audit", which **Audit** already names.
 - **L7** No path names the upstream (ADR 0011): `skills/security-diff-method/`, `skills/security-sweep/`, `vendor/security-method.md`.
 - **L8** Nothing a Gate 1 sign-off needs lives only in a slice file.
+- **L9** Per ticket only (`itm_0b4f84759fe0`, "we already have enough review per-slice"). Security review runs once per ticket on the whole feature diff with the diff method, beside the principles review. The per-slice `pilot:security-reviewer` spawn and its integrate hold are removed, and ADR NNNN supersedes ADR 0103. The per-slice language reviewers and their checklists' security items stay.
+  overridden: the pilot recommended Both — a slice touching hooks, shell, auth or input merges with no dedicated security look and findings arrive after later slices build on it
+- **L10** Opus for the per-ticket security review and the sweep's reviewers (`itm_81695c398954`, the user's press). Trades away: more subscription per spawn. Rejected: Sonnet.
+- **L11** Sweep delivery (`itm_779f7860344b`, the user's press, A1's default): the 4 sweep scripts and the 6 helpers they load ship unchanged, pinned, ~370KB. `scan-deps.cjs`, `advise.cjs`, `run-agents.cjs`, `delegate/`, `bench/` and the CI examples do not ship. The pinned files carry no per-file provenance header, because one would change bytes the scripts hash and embed (a header in `instructions.md` would also land in `hostMethod()`). Provenance sits in the ledger's `## Pinned files` table; ADR NNNN records the narrow exception to ADR 0011. Rejected: a prompt-only port, a user-installed copy, diff review only.
+- **L12** A short-path ticket gets the per-ticket review too (`itm_99ccd584c603`, the user's press, A7's default). The pilot spawns it after the last integration and before the gate2. A blocking finding becomes one added fix slice, and the ticket stays short. Rejected: no security review on the short path.
 
-The run's ADR is `docs/adr/NNNN-cloudflare-security-audit.md` (ADR NNNN), written by S1.
+The run's ADR is `docs/adr/NNNN-cloudflare-security-audit.md` (ADR NNNN), written by S1, superseding ADR 0103.
 
 ## 6. Assumed decisions
 
-- **A1** Sweep delivery (`itm_779f7860344b`, blocking). Default: ship the 4 sweep scripts and the 6 helpers they load, unchanged, pinned, ~370KB. Trades away: "prompt text only", since foreign code that starts `git` processes ships in the plugin. Rejected: a prompt-only port (upstream calls it unsupported, and it loses dedupe and the baseline); a user-installed copy (not restorable from the plugin); diff review only (drops spec 5).
-  Consequence: the pinned files carry no per-file provenance header, because a header would change bytes the scripts hash and embed into packets. Provenance sits in the ledger's `## Pinned files` table, with one header on each adapted file. This is a narrow exception to ADR 0011's "header in every vendored file", recorded in ADR NNNN. red team: a header in `instructions.md` would also land in `hostMethod()`, which is the diff method's text.
-- **A2** Reviewer model (`itm_81695c398954`, plain; taken by `main` with `itm_0b4f84759fe0`). Default: Opus for `pilot:security-reviewer` and the sweep reviewer. Trades away: more subscription per security spawn (~30k tokens on Opus instead of Sonnet). Rejected: keep Sonnet.
+- **A1** Settled as L11.
+- **A2** Settled as L10.
 - **A3** Contract clash (not a fork). Default: the contract's `## Report` and `## Verify` win. The upstream's severity maps 1:1 to CRITICAL-LOW. Blocking is critical, or high at confidence medium or above. Attacker, path and missing control go in the `Finding` cell. The 17 exclusions stay, and an exclusion beats the upstream's "What counts". Trades away: the upstream's JSON output and its own second check. Rejected: the upstream's JSON as a second report.
-- **A4** The sweep has a driver agent, `pilot:security-sweeper` (Opus), and a reviewer agent, `pilot:sweep-reviewer` (Read, Grep, Glob only, Opus), at most 8 reviewers at once under the 13-agent ceiling. Rejected: the main session driving, which floods its context.
-- **A5** The sweep writes outside the repository (`<scratchpad>/security-sweep-<repo>-<time>/`) and returns the `FINAL-REPORT.md` path and counts to the session that asked. No deck item and no tickets. Rejected: tickets from findings, as the **Audit** does, which is a later ticket.
+- **A4** The sweep has a driver agent, `pilot:security-sweeper` (Opus), and a reviewer agent, `pilot:sweep-reviewer` (Read, Grep, Glob only, Opus), with at most 8 reviewers at once under the 13-agent ceiling. Rejected: the main session driving, which floods its context.
+- **A5** The sweep writes outside the repository (`<scratchpad>/security-sweep-<repo>-<time>/`) and returns the `FINAL-REPORT.md` path and counts to the session that asked. No deck item, no tickets. Rejected: tickets from findings, as the **Audit** does, which is a later ticket.
 - **A6** The driver follows each `next:` the merge prints, except a step that fetches (dependency check, round-2 dependency sources), which it lists as a gap. Rejected: advise.cjs's plan, because advise.cjs loads `scan-deps.cjs`.
+- **A7** Settled as L12.
+- **A8** The per-ticket review runs only when the feature diff hits the security trigger (the trigger list in `vertical-slicing` now reads on the feature diff). The gate2 then says `Security: not triggered`. A blocking finding is a kept finding by rule, never weighed away. On the full path it goes to QA; on the short path it becomes a fix slice. Trades away: no security look at all on a feature that touches none of the trigger. Rejected: every ticket, a spawn on pure docs work.
+- **A9** QA environment (`itm_a107c9c30806`, open on full sweep vs one area first). Working shape: QA runs one sweep and one diff review of a recent real PR on `electrical-sales` (`C:/Users/jrylk/Projects/electrical-sales`) in a throwaway worktree. It works read-only, reports findings and changes nothing there; the planted pair stays the bar (L5). Trades away: up to 1-2.5 h and 50-65+ Opus agents for a full sweep of ~119k lines. Rejected: the scratch repository alone (the user took it back).
 
 ## 7. Out of scope
 
 The dependency check and any registry fetch; the six-phase audit; the threat-model writer; SARIF, Code Quality
-and CI pipelines; the baseline feeding slice reviews; tickets from sweep findings; narrowing the security
-trigger (a separate ticket, raised on `itm_81695c398954`); the bug finder and the language reviewers.
+and CI pipelines; the baseline feeding reviews; tickets from sweep findings; narrowing the trigger list; the bug
+finder and the language reviewers; QA's fix reviews (`agents/pilot-qa.md:200,208`) are unchanged.
 
 ## 8. Slices
 
-Width 1; longest stem 3
+Width 2; longest stem 3
 
 | Slice | Title | Spec | Files owned | After | Reviewers | File |
 | --- | --- | --- | --- | --- | --- | --- |
-| S1 | The security reviewer reviews a diff by Cloudflare's method | 1, 2, 3, 4, 7, 8 | `vendor/security-method.md` (new), `THIRD-PARTY-NOTICES.md`, `VENDOR.md`, `README.md`, `skills/security-diff-method/SKILL.md` (new), `agents/security-reviewer.md`, `vendor/toolbox.md`, `scripts/test/security-reviewer.test.mjs`, `scripts/test/security-method.test.mjs` (new), `docs/adr/NNNN-cloudflare-security-audit.md` (new), `docs/design/cloudflare-security-audit/evidence/` (new) | – | `pilot:typescript-reviewer`, `pilot:security-reviewer` | [S1](slices/S1.md) |
+| S1 | The security reviewer reviews a diff by Cloudflare's method | 1, 2, 3, 4, 6, 7 | `vendor/security-method.md` (new), `THIRD-PARTY-NOTICES.md`, `VENDOR.md`, `README.md`, `skills/security-diff-method/SKILL.md` (new), `agents/security-reviewer.md`, `vendor/toolbox.md`, `scripts/test/security-reviewer.test.mjs`, `scripts/test/security-method.test.mjs` (new), `docs/adr/NNNN-cloudflare-security-audit.md` (new), `docs/design/cloudflare-security-audit/evidence/` (new) | – | `pilot:typescript-reviewer`, `pilot:security-reviewer` | [S1](slices/S1.md) |
+| S4 | A feature's whole diff gets one security review, and Gate 2 says what it found | 8, 9, 10 | `skills/pilot-concluding/SKILL.md`, `agents/pilot-co-pilot.md`, `agents/pilot-fundamentalist.md`, `agents/pilot.md`, `skills/pilot-slices/SKILL.md`, `deck/gate2-evidence.mjs`, `deck/test/gate2-evidence.test.mjs`, `scripts/test/security-trigger.test.mjs` | – | `pilot:typescript-reviewer`, `pilot:security-reviewer` | [S4](slices/S4.md) |
 | S2 | The pinned method tree plans units on a real repository | 2, 7 | `skills/security-sweep/method/**` (new), `vendor/security-method.md`, `VENDOR.md`, `scripts/vocabulary.mjs`, `scripts/test/security-method.test.mjs` | S1 (`vendor/security-method.md`, `security-method.test.mjs`) | `pilot:typescript-reviewer`, `pilot:security-reviewer` | [S2](slices/S2.md) |
-| S3 | A security sweep names a planted defect | 5 | `skills/security-sweep/SKILL.md` (new), `agents/security-sweeper.md` (new), `agents/sweep-reviewer.md` (new), `agents/pilot.md`, `rules/orchestration.md`, `scripts/shipped-rules.json`, `scripts/test/pilot-agents.test.mjs`, `scripts/test/security-sweep.test.mjs` (new), `fixtures/security-sweep/**` (new), `vendor/security-method.md`, `VENDOR.md`, `GLOSSARY.md`, `GLOSSARY-LOG.md` | S2 (pinned method tree, `vendor/security-method.md`) | `pilot:typescript-reviewer`, `pilot:security-reviewer` | [S3](slices/S3.md) |
+| S5 | A slice integrates with no security verdict | 8 | `scripts/trailers.mjs`, `scripts/integrate.mjs`, `scripts/test/integrate-slice-commit.test.mjs`, `scripts/test/integrate-record-trailers.test.mjs`, `skills/pilot-slices/SKILL.md`, `agents/pilot-implementer.md`, `skills/vertical-slicing/SKILL.md`, `agents/pilot-architect.md`, `scripts/check-slices.mjs`, `scripts/test/check-slices.test.mjs`, `docs/adr/0103-integration-holds-for-the-security-verdict.md` | S4 (`skills/pilot-slices/SKILL.md`; the per-ticket review exists before the hold goes) | `pilot:typescript-reviewer`, `pilot:security-reviewer` | [S5](slices/S5.md) |
+| S3 | A security sweep names a planted defect | 5, 11 | `skills/security-sweep/SKILL.md` (new), `agents/security-sweeper.md` (new), `agents/sweep-reviewer.md` (new), `agents/pilot.md`, `rules/orchestration.md`, `scripts/shipped-rules.json`, `scripts/test/pilot-agents.test.mjs`, `scripts/test/security-sweep.test.mjs` (new), `fixtures/security-sweep/**` (new), `vendor/security-method.md`, `VENDOR.md`, `GLOSSARY.md`, `GLOSSARY-LOG.md` | S2 (pinned method tree, `vendor/security-method.md`), S4 (`agents/pilot.md`) | `pilot:typescript-reviewer`, `pilot:security-reviewer` | [S3](slices/S3.md) |
 
 S1 is the walking skeleton: vetting, licence, method text, the agent and the before/after, end to end on one
-reviewer. S2 and S3 share `vendor/security-method.md` and the pinned tree, so the stem is the whole run.
-Spec 6 is the base, set when `feat/<slug>` is cut, and S1's verification checks it.
+reviewer. S4 runs beside it: it moves where the reviewer is spawned, not what it reads. S5 removes the hold only
+after S4 has added the per-ticket review, so no integrated state has neither. Spec 6 is the base, set when
+`feat/<slug>` is cut, and S1's verification checks it. This run's own slices still name the security reviewer,
+because they run under the installed plugin, which keeps the per-slice rule until this run lands.
 
-red team: the vocabulary guard scans every tracked file (`scripts/vocabulary.mjs:85`), and 29 upstream lines
-use a retired word, so S2 owns an exception for `skills/security-sweep/method/`. Second find: `advise.cjs`
-loads `scan-deps.cjs`, so it is out (A6). Third: `check-references.mjs`'s `skills?:` pattern matches only the
-upstream `SKILL.md`, which is not shipped (0 hits in the shipped .md). Fourth: S1 must capture "before" on
-the unchanged agent, so its first behaviour is the before run.
+red team:
+- The vocabulary guard scans every tracked file (`scripts/vocabulary.mjs:85`), and 29 upstream lines use a retired word, so S2 owns an exception for `skills/security-sweep/method/`.
+- `advise.cjs` loads `scan-deps.cjs`, so it stays out (A6).
+- `check-references.mjs`'s `skills?:` pattern matches only the upstream `SKILL.md`, which does not ship (0 hits in the shipped .md).
+- S1 must capture "before" on the unchanged agent, so its first behaviour is the before run.
+- S4 and S5 both edit `skills/pilot-slices/SKILL.md` (short path, hold), hence the `after`.
+- S3 and S4 both edit `agents/pilot.md` (Agent list, short path), hence the `after`.
+- The overhaul's pivot edits the same concluding step and per-slice review text. S4 and S5 re-read the landed text at the cut, and a pivot that removes the `consider` row first shrinks S4.
 
 ## 9. Acceptance evidence
 
+QA (A9): the planted pair as the bar (L5), then `electrical-sales` read-only in a throwaway worktree, on the subscription.
+
 1. `vendor/security-method.md` and `THIRD-PARTY-NOTICES.md` read; `build-vendor-ledger --check` exits 0.
 2. §3 Comparison read at Gate 1.
-3. `evidence/before.md` and `after.md`: the planted defect flagged after, 2 of 2 runs, benign false positives no higher.
+3. `evidence/before.md` and `after.md`: the planted defect flagged after in 2 of 2 runs; benign false positives no higher.
 4. `node --test scripts/test/security-method.test.mjs`: red on a 1-byte edit, green restored.
-5. `/pilot:security-sweep fixtures/security-sweep` in a session: `FINAL-REPORT.md` names the planted defect.
-6. `git merge-base --is-ancestor` of the overhaul's merge on `feat/cloudflare-security-audit`.
+5. A feature in the scratch repo: its slices integrate with no security trailer; one security review on the whole diff flags the planted defect; the gate2 is refused without a `Security:` line.
+6. `/pilot:security-sweep` on the scratch repo: `FINAL-REPORT.md` names the planted defect, and the twin is not flagged.
+7. On `electrical-sales`: the sweep's `FINAL-REPORT.md` and one real PR's diff review, with `git status` unchanged there.
+8. `git merge-base --is-ancestor` of the overhaul's merge on `feat/cloudflare-security-audit`.
 
 ## 10. Status
 
 | Slice | State | Branch | PR | Worktree | After | Spec |
 | --- | --- | --- | --- | --- | --- | --- |
-| S1 | planned | – | – | – | – | 1, 2, 3, 4, 7, 8 |
+| S1 | planned | – | – | – | – | 1, 2, 3, 4, 6, 7 |
+| S4 | planned | – | – | – | – | 8, 9, 10 |
 | S2 | planned | – | – | – | S1 | 2, 7 |
-| S3 | planned | – | – | – | S2 | 5 |
-| Feature | planned | `feat/cloudflare-security-audit` | – | – | S1-S3 | 1-8 |
+| S5 | planned | – | – | – | S4 | 8 |
+| S3 | planned | – | – | – | S2, S4 | 5, 11 |
+| Feature | planned | `feat/cloudflare-security-audit` | – | – | S1-S5 | 1-11 |
