@@ -154,14 +154,23 @@ The run's ADR is `docs/adr/NNNN-cloudflare-security-audit.md` (ADR NNNN), writte
 ## 6. Assumed decisions
 
 - **A1** Settled as L11.
+  Verdict: stands — settled by the user's press on itm_779f7860344b, L11
 - **A2** Settled as L10.
+  Verdict: stands — settled by the user's press on itm_81695c398954, L10
 - **A3** Contract clash (not a fork). Default: the contract's `## Report` and `## Verify` win. The upstream's severity maps 1:1 to CRITICAL-LOW. Blocking is critical, or high at confidence medium or above. Attacker, path and missing control go in the `Finding` cell. The 17 exclusions stay, and an exclusion beats the upstream's "What counts". Trades away: the upstream's JSON output and its own second check. Rejected: the upstream's JSON as a second report.
+  Verdict: stands — the user kept the review contract and its exclusions in the code-review-overhaul pivot, so the contract's Report and Verify are what every reviewer reports by
 - **A4** The sweep has a driver agent, `pilot:security-sweeper` (Opus), and a reviewer agent, `pilot:sweep-reviewer` (Read, Grep, Glob only, Opus), with at most 8 reviewers at once under the 13-agent ceiling. Rejected: the main session driving, which floods its context.
+  Verdict: stands — a sweep is run on request, outside a run; 8 reviewers plus its driver stay under the thirteen-agent ceiling only then, so the skill says not to start one while a run is live
 - **A5** The sweep writes outside the repository (`<scratchpad>/security-sweep-<repo>-<time>/`) and returns the `FINAL-REPORT.md` path and counts to the session that asked. No deck item, no tickets. Rejected: tickets from findings, as the **Audit** does, which is a later ticket.
+  Verdict: stands — the user asked for findings as a report with nothing changed (itm_a107c9c30806); a report is a record, not tickets
 - **A6** The driver follows each `next:` the merge prints, except a step that fetches (dependency check, round-2 dependency sources), which it lists as a gap. Rejected: advise.cjs's plan, because advise.cjs loads `scan-deps.cjs`.
+  Verdict: stands — the user's standing rule is no network call back to a vendor; a skipped fetching step logged as a gap keeps it visible
 - **A7** Settled as L12.
+  Verdict: stands — settled on itm_99ccd584c603, L12
 - **A8** The per-ticket review runs only when the feature diff hits the security trigger (the trigger list in `vertical-slicing` now reads on the feature diff). The gate2 then says `Security: not triggered`. A blocking finding is a kept finding by rule, never weighed away. On the full path it goes to QA; on the short path it becomes a fix slice. Trades away: no security look at all on a feature that touches none of the trigger. Rejected: every ticket, a spawn on pure docs work.
+  Verdict: stands — the user chose per ticket only for cost (itm_0b4f84759fe0); a ticket whose diff trips no trigger pays nothing and its gate2 says so
 - **A9** Settled as L13. The planted pair stays the pass/fail bar for spec 4 and 5 (L5; `main`'s assumption, not objected to).
+  Verdict: stands — settled by the user's words on itm_a107c9c30806, L13
 
 ## 7. Out of scope
 
