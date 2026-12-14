@@ -1,6 +1,6 @@
 # cloudflare-security-audit: Cloudflare's security method in the review and as an on-request sweep
 
-Ticket `itm_8f357ba59816` · base `hazzardrust-pilot` (12da6d06; the build is cut after code-review-overhaul lands) · ADR NNNN
+Ticket `itm_8f357ba59816` · base `hazzardrust-pilot` (12da6d06; the build is cut after code-review-overhaul lands) · ADR 0288
 
 ## Overview
 
@@ -142,15 +142,15 @@ schema breaks the merge, UNIT-REVIEW.md:38). No shallow module needs a fold, so 
 - **L6** The canonical term is **Security sweep**. Rejected: "security audit", which **Audit** already names.
 - **L7** No path names the upstream (ADR 0011): `skills/security-diff-method/`, `skills/security-sweep/`, `vendor/security-method.md`.
 - **L8** Nothing a Gate 1 sign-off needs lives only in a slice file.
-- **L9** Per ticket only (`itm_0b4f84759fe0`, "we already have enough review per-slice"). Security review runs once per ticket on the whole feature diff with the diff method, beside the principles review. The per-slice `pilot:security-reviewer` spawn and its integrate hold are removed, and ADR NNNN supersedes ADR 0103. The per-slice language reviewers and their checklists' security items stay.
+- **L9** Per ticket only (`itm_0b4f84759fe0`, "we already have enough review per-slice"). Security review runs once per ticket on the whole feature diff with the diff method, beside the principles review. The per-slice `pilot:security-reviewer` spawn and its integrate hold are removed, and ADR 0288 supersedes ADR 0103. The per-slice language reviewers and their checklists' security items stay.
   overridden: the pilot recommended Both — a slice touching hooks, shell, auth or input merges with no dedicated security look and findings arrive after later slices build on it
 - **L10** Opus for the per-ticket security review and the sweep's reviewers (`itm_81695c398954`, the user's press). Trades away: more subscription per spawn. Rejected: Sonnet.
-- **L11** Sweep delivery (`itm_779f7860344b`, the user's press, A1's default): the 4 sweep scripts and the 6 helpers they load ship unchanged, pinned, with the 26 markdown files they read: ~678KB shipped (the 10 scripts ~372KB; ~370KB was the scripts alone, corrected at QA, FUND-N4). `scan-deps.cjs`, `advise.cjs`, `run-agents.cjs`, `delegate/`, `bench/` and the CI examples do not ship. The pinned files carry no per-file provenance header, because one would change bytes the scripts hash and embed (a header in `instructions.md` would also land in `hostMethod()`). Provenance sits in the ledger's `## Pinned files` table; ADR NNNN records the narrow exception to ADR 0011. Rejected: a prompt-only port, a user-installed copy, diff review only.
+- **L11** Sweep delivery (`itm_779f7860344b`, the user's press, A1's default): the 4 sweep scripts and the 6 helpers they load ship unchanged, pinned, with the 26 markdown files they read: ~678KB shipped (the 10 scripts ~372KB; ~370KB was the scripts alone, corrected at QA, FUND-N4). `scan-deps.cjs`, `advise.cjs`, `run-agents.cjs`, `delegate/`, `bench/` and the CI examples do not ship. The pinned files carry no per-file provenance header, because one would change bytes the scripts hash and embed (a header in `instructions.md` would also land in `hostMethod()`). Provenance sits in the ledger's `## Pinned files` table; ADR 0288 records the narrow exception to ADR 0011. Rejected: a prompt-only port, a user-installed copy, diff review only.
 - **L12** A short-path ticket gets the per-ticket review too (`itm_99ccd584c603`, the user's press, A7's default). The pilot spawns it after the last integration and before the gate2. A blocking finding becomes one added fix slice, and the ticket stays short. Rejected: no security review on the short path.
 
 - **L13** QA environment (`itm_a107c9c30806`, the user's words): the per-ticket diff security review on one real pull request of `C:/Users/jrylk/Projects/electrical-sales`, read-only in a throwaway worktree, as a qualitative look. Findings are reported, and nothing there is changed or fixed. No sweep runs there (the user refused its cost, ~90-120 Opus agents). Rejected: a full or one-area sweep of that repository.
 
-The run's ADR is `docs/adr/NNNN-cloudflare-security-audit.md` (ADR NNNN), written by S1, superseding ADR 0103.
+The run's ADR is `docs/adr/0288-cloudflare-security-audit.md` (ADR 0288), written by S1, superseding ADR 0103.
 
 ## 6. Assumed decisions
 
@@ -185,7 +185,7 @@ Width 2; longest stem 3
 
 | Slice | Title | Spec | Files owned | After | Reviewers | File |
 | --- | --- | --- | --- | --- | --- | --- |
-| S1 | The security reviewer reviews a diff by Cloudflare's method | 1, 2, 3, 4, 6, 7 | `vendor/security-method.md` (new), `THIRD-PARTY-NOTICES.md`, `VENDOR.md`, `README.md`, `skills/security-diff-method/SKILL.md` (new), `agents/security-reviewer.md`, `vendor/toolbox.md`, `scripts/test/security-reviewer.test.mjs`, `scripts/test/security-method.test.mjs` (new), `docs/adr/NNNN-cloudflare-security-audit.md` (new), `docs/design/cloudflare-security-audit/evidence/` (new) | – | `pilot:typescript-reviewer`, `pilot:security-reviewer` | [S1](slices/S1.md) |
+| S1 | The security reviewer reviews a diff by Cloudflare's method | 1, 2, 3, 4, 6, 7 | `vendor/security-method.md` (new), `THIRD-PARTY-NOTICES.md`, `VENDOR.md`, `README.md`, `skills/security-diff-method/SKILL.md` (new), `agents/security-reviewer.md`, `vendor/toolbox.md`, `scripts/test/security-reviewer.test.mjs`, `scripts/test/security-method.test.mjs` (new), `docs/adr/0288-cloudflare-security-audit.md` (new), `docs/design/cloudflare-security-audit/evidence/` (new) | – | `pilot:typescript-reviewer`, `pilot:security-reviewer` | [S1](slices/S1.md) |
 | S4 | A feature's whole diff gets one security review, and Gate 2 says what it found | 8, 9, 10, 11 | `skills/pilot-concluding/SKILL.md`, `agents/pilot-co-pilot.md`, `agents/pilot-fundamentalist.md`, `agents/pilot.md`, `skills/pilot-slices/SKILL.md`, `deck/gate2-evidence.mjs`, `deck/test/gate2-evidence.test.mjs`, `scripts/test/security-trigger.test.mjs` | – | `pilot:typescript-reviewer`, `pilot:security-reviewer` | [S4](slices/S4.md) |
 | S2 | The pinned method tree plans units on a real repository | 2, 7 | `skills/security-sweep/method/**` (new), `vendor/security-method.md`, `VENDOR.md`, `scripts/vocabulary.mjs`, `scripts/test/security-method.test.mjs` | S1 (`vendor/security-method.md`, `security-method.test.mjs`) | `pilot:typescript-reviewer`, `pilot:security-reviewer` | [S2](slices/S2.md) |
 | S5 | A slice integrates with no security verdict | 8 | `scripts/trailers.mjs`, `scripts/integrate.mjs`, `scripts/test/integrate-slice-commit.test.mjs`, `scripts/test/integrate-record-trailers.test.mjs`, `skills/pilot-slices/SKILL.md`, `agents/pilot-implementer.md`, `skills/vertical-slicing/SKILL.md`, `agents/pilot-architect.md`, `scripts/check-slices.mjs`, `scripts/test/check-slices.test.mjs`, `docs/adr/0103-integration-holds-for-the-security-verdict.md` | S4 (`skills/pilot-slices/SKILL.md`; the per-ticket review exists before the hold goes) | `pilot:typescript-reviewer`, `pilot:security-reviewer` | [S5](slices/S5.md) |

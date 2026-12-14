@@ -56,11 +56,36 @@ Each item:
 - `url`: the stage's locator (a URL, a file path, a host), rather than in the body
 - `dir`: the working directory, whenever the stage's step is a command
 - `shell`: where that command runs: PowerShell, cmd, Git Bash, WSL or a named cloud CLI; left out, the deck fills PowerShell on Windows, the login shell elsewhere. Write the command in that shell's syntax, and give a step needing another shell a stage of its own
-- `body`: the numbered clicks, then exactly what to reply with — the value, or `done` for a pure action
+- `body`: the numbered clicks, then exactly what to reply with — the value, or `done` for a pure action. Every command, script or code in it goes in a fenced block tagged with its shell (```` ```powershell ````), so the human copies it whole and knows where to paste it; the deck refuses a bare command line or an untagged fence. A stage that is a command takes the shape below
 
 Hold the bar the terminal version held. Give the URL before asking for the value that lives behind it. Say what a secret stage's command is rather than asking for the secret. Say plainly, in the body, when a stage is irreversible, and make that stage's reply a confirmation on its own — do not bundle an irreversible action with a value to copy, because the human will skim to the paste box. Keep a stage to one focused ticket.
 
 Between stages, do the writing yourself: upsert public values into the ignored env file, run `gh variable set` for CI variables, and re-read what you wrote.
+
+### A command stage
+
+A stage whose step is a command has four parts, in this order, and nothing else:
+
+1. **Title**: one bold line, `Step <n> of <m>: <goal in plain words>`.
+2. **Block**: one fenced block tagged with its shell, holding only `cd <absolute dir>` and the command.
+3. **While it runs**: at most a few bullets on what they will see and must do meanwhile; an error to expect is named with its reason, so they do not stop on it.
+4. **It worked when**: one closing line, `It worked when <the sign they see>. Reply with <what to send back>.`
+
+Teach the shape by these parts, not by copying a stage. One illustration, from a real migration (its repository, script and names are illustration only):
+
+````markdown
+**Step 4 of 7: copy the data to Neon**
+
+```powershell
+cd D:\work\linn-neon
+.\scripts\neon-copy.ps1 -Direction ToNeon -Branch main
+```
+
+- It prints `from:` and `to:`, then asks you to confirm. Type `main` and press Enter.
+- An early `password authentication failed for user "linn_owner"` is expected: the script tries the stored password first.
+
+It worked when its last lines say `0 tables differ`, then `deleted C:\...\neon-copy-...`. Reply with its last few lines.
+````
 
 ### 4. Verify and hand off
 

@@ -106,6 +106,7 @@ each Claude session spawns. Read the modules in this order, then the rest as the
 | `slug-clash.mjs` | whether origin, the run remote or an open review already holds a slug's `feat/` or `design/` branch, read live |
 | `spawn-root.mjs` | which root a client spawns the daemon from and its version: the installed plugin for a checkout on 4321, else its own root (ADR 0165) |
 | `speed-summary.mjs` | `pilot speed`: reads Rune's speed log (`rune-speed.1.jsonl` then `rune-speed.jsonl`) and prints nearest-rank p50, p95 and max per timing, numbers only |
+| `step-route.mjs` | `POST /step`: the user's tick on one human step, behind the trusted-origin check; a 303 back to `back` or the thread (fewest-user-steps L5) |
 | `step-shell.mjs` | where a wizard's or a report's command steps run: a command step without a `dir` is refused, and a missing `shell` is the daemon's platform default (walkthrough-surface spec 9) |
 | `stopper-kinds.mjs` | the stopper kinds C1-C9 and `ledgerRows`: each kind's events, filtered on one event time in the window, with summed minutes, per-ticket union minutes and the last-24h count |
 | `stopper-logs.mjs` | the log stopper kinds C4-C8 and `readLogs`, which `stoppers.mjs` calls once to read each log in the store dir with its rotation (`classifier.log`, `tests/ledger.jsonl`, `handoff-trace.jsonl(.old)`, `wrapper.log(.old)`), names a missing file, and counts the lines it could not read; times, verdicts, minutes and ids only |

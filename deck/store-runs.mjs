@@ -573,7 +573,7 @@ export function setSlices(runId, slices, feature, given = {}) {
     const previous = fields === null ? undefined : recordsOf(deck).find(recordOf(run, fields.slug))?.record;
     const under = fields === null ? run.slices : (previous?.slices ?? []);
     table = mergeSliceTable(under, slices);
-    if (given.step !== undefined) fields = withHumanStep(fields, previous?.humanSteps, given.step);
+    if (given.step !== undefined || given.strike !== undefined) fields = withHumanStep(fields, previous?.humanSteps, given.step, given.strike);
   } catch (err) {
     // Same shape as a malformed run: the caller's mistake comes back as the refusal
     // every other bad input does, so one path answers the client.

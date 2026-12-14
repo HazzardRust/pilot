@@ -4,7 +4,7 @@ import { pilotStateOf } from '../pilot-state.mjs';
 import { foldedOf, queueOf, shownOf } from '../status.mjs';
 import { landingFor, tabFor, tabsOf } from '../tabs.mjs';
 import {
-  BLOCKING_BADGE, PREVIEW_CHARS, PREVIEW_LINES, STATE_BUCKETS, hrefFor, renderCardDone, renderKind,
+  BLOCKING_BADGE, PREVIEW_CHARS, PREVIEW_LINES, STATE_BUCKETS, hrefFor, renderCardDone, renderKind, stepsOwedOf,
 } from '../ui/render-cards.mjs';
 import { foldSummary } from '../ui/render-pages.mjs';
 import { renderByline, renderCardClose } from '../ui/render-parts.mjs';
@@ -32,6 +32,7 @@ function excerptOf(body) {
 export function cardOf(item, { items, lanes, tab, back, all }) {
   const state = threadState(item);
   const ticket = ticketLineOf(item, items, lanes);
+  const done = renderCardDone(item, back) !== '';
   return {
     id: item.id,
     title: String(item.title ?? ''),
@@ -51,7 +52,9 @@ export function cardOf(item, { items, lanes, tab, back, all }) {
     options: isOpen(item) ? cardOptions(item) : [],
     closable: renderCardClose(item, back) !== '',
     // An open steps thread: the card's Done, one press closing it and its ticket (steps-done-prune).
-    done: renderCardDone(item, back) !== '',
+    done,
+    // The same open steps thread's `<owed> of <total> owed`, as the HTML card's kind line counts it (fewest-user-steps 5).
+    ...(done ? { steps: stepsOwedOf(item) } : {}),
   };
 }
 

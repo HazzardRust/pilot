@@ -21,7 +21,7 @@ import {
   threadState,
 } from '../items.mjs';
 import { isReportOwed } from '../owed.mjs';
-import { escapeHtml, renderMarkdown } from './markdown.mjs';
+import { copyButton, copyable, escapeHtml, renderMarkdown } from './markdown.mjs';
 import { renderTime, code, titleOf, renderTicketStanding, renderAsked, renderChoice, renderChoiceRow, rendererFor, renderReplyForm, renderDismissForm, renderCloseForm, renderCardClose } from './render-parts.mjs';
 
 /** The badge a blocking question and its ticket's row carry (ticket-states spec 17, S18). */
@@ -43,11 +43,61 @@ function renderReplySlot(item) {
   return renderReplyForm(item) + (dismissable ? renderDismissForm(item) : '');
 }
 
-/** A steps thread's numbered steps, open or closed (human-steps spec 1). */
-export function renderHumanSteps(item) {
-  const steps = (Array.isArray(item.steps) ? item.steps : []).map((step) => `<li>${escapeHtml(step?.text ?? '')}</li>`).join('');
-  return `<ol class="human-steps">${steps}</ol>`;
+/** A steps thread's steps, and `<n> of <m> owed`: a step is owed until the user ticks it (fewest-user-steps spec 5). */
+const stepsOf = (item) => (Array.isArray(item.steps) ? item.steps : []);
+/** How many of a steps thread's steps are still owed, of how many: the one count the page and the Rune view share. */
+export const stepsOwedOf = (item) => {
+  const steps = stepsOf(item);
+  return { owed: steps.filter((step) => typeof step?.done !== 'string').length, total: steps.length };
+};
+const owedLine = (item) => {
+  const { owed, total } = stepsOwedOf(item);
+  return `${owed} of ${total} owed`;
+};
+
+/** One step's tick: a plain post to `/step` (L5), the press flipping it; Done stays the thread's one close (A2). */
+function renderTick(item, step, n) {
+  const done = typeof step?.done === 'string';
+  return (
+    '<form class="tick" method="post" action="/step" data-in-place>' +
+    `<input type="hidden" name="id" value="${escapeHtml(item.id)}" /><input type="hidden" name="n" value="${n}" />` +
+    `<input type="hidden" name="done" value="${done ? '0' : '1'}" />` +
+    `<button type="submit" aria-pressed="${done}" aria-label="${done ? 'Untick' : 'Tick'} step ${n}" title="${done ? 'Untick' : 'Tick'} step ${n}"></button></form>`
+  );
 }
+
+/**
+ * A step's text with its command (`In PowerShell: `...``, A8) drawn as code under a Copy carrying the span's own
+ * text (A11). Escaped first, then read, as `renderMarkdown` does, so the span is already safe in the attribute.
+ * Only the first span is the command (A8: one a step), as Rune's `step_span`, and only a `copyable` one.
+ */
+const renderStepText = (text) => {
+  let first = true;
+  return escapeHtml(text).replace(/`([^`]+)`/g, (_, span) => {
+    // A span drawn inline shows a line break as a space, so one holding a break gets no Copy.
+    const button = first && copyable(span) && !/[\r\n]/.test(span) ? copyButton(span) : '';
+    first = false;
+    return `<code>${span}</code>${button}`;
+  });
+};
+
+/**
+ * A steps thread's numbered steps, open or closed (human-steps spec 1), under what is still owed: a tick form per step
+ * while it is open, and its ticks drawn read-only once it is closed, since Done closed it for good (fewest-user-steps 5).
+ */
+export function renderHumanSteps(item) {
+  const open = isOpen(item);
+  const steps = stepsOf(item)
+    .map((step, index) => {
+      const ticked = typeof step?.done === 'string' ? ' class="ticked"' : '';
+      return `<li${ticked}>${open ? renderTick(item, step, index + 1) : ''}${renderStepText(step?.text ?? '')}</li>`;
+    })
+    .join('');
+  return `<p class="steps-owed">${owedLine(item)}</p><ol class="human-steps">${steps}</ol>`;
+}
+
+/** An open steps thread's card says what is still owed beside its kind line (fewest-user-steps spec 5). */
+const renderStepsOwed = (item) => (item.kind === KIND_STEPS && isOpen(item) ? ` · <span class="owed">${owedLine(item)}</span>` : '');
 
 /**
  * A steps thread's numbered steps, its reply box and its one Done below the box (human-steps A2, L4; ADR 0278): Done is a
@@ -164,7 +214,7 @@ function renderPreview(body) {
   // it, which would put it inside the last paragraph and read as the pilot's
   // own sentence trailing off.
   const more = preview === text ? '' : '<p class="more">…</p>';
-  return `<div class="preview md">${renderMarkdown(preview)}${more}</div>`;
+  return `<div class="preview md">${renderMarkdown(preview, { copy: false })}${more}</div>`;
 }
 
 /**
@@ -339,7 +389,7 @@ function renderCard(item, { tab = null, back = OVERVIEW_HREF, all = false, items
     // Its ticket's accent (ticket-state-accents spec 3, L11): the stripe. The card sits inside the queue region, never one.
     `<article${isOpen(item) ? '' : ' class="settled"'} data-accent="${accentOf(item, items)}">`,
     `<span class="kind">${renderThreadState(item)} · ` +
-      `${renderCardRun(tab, all)}${renderKind(item)} · ${renderTime(lastSaidAt(item))}${renderTicketStanding(item, items, lanes)}${renderReportOwed(item, items)}</span>`,
+      `${renderCardRun(tab, all)}${renderKind(item)} · ${renderTime(lastSaidAt(item))}${renderTicketStanding(item, items, lanes)}${renderReportOwed(item, items)}${renderStepsOwed(item)}</span>`,
     `<h2><a href="/thread/${encodeURIComponent(item.id)}">${titleOf(item, items)}</a></h2>`,
     renderChainNote(item),
     renderTypeNote(item),

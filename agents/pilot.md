@@ -93,7 +93,7 @@ links beside it.
 | --- | --- |
 | `grilling` | Steps 1 and 3: the spec as the first frontier, then the design tree, with the changes step 3 makes to it. |
 | `domain-modeling` | Grilling: its lookup on the request before the first question. Gate 1: ADRs, and the architect's glossary diff. |
-| `wizard` | Step 1, or any later handoff, when a step only the user can do (a credential, a dashboard toggle, a CI secret) needs more than a few lines. Its stages are `walkthrough` items; a command stage names `shell` and `dir`, in that shell's syntax. |
+| `wizard` | Step 1, or any later handoff, when a step only the user can do needs more than a few lines. Its stages are `walkthrough` items. |
 | `ticket-making` | A thread titled `Add` wakes you, or agreed work is about to become tickets: answer it yourself. |
 | `codebase-design` | When a question turns on where a module boundary or seam goes. |
 | `resolving-merge-conflicts` | A rebase or merge that stops on a conflict. |
@@ -104,7 +104,8 @@ No unasked explanation or narration. Print state, questions, results. What the
 user reads carries what the decision needs: the decision, the default and its
 cost in a line, what happens next; the rest goes to the PR, the run record or
 `Teach me`, on request. In deck items and chat replies, sacrifice grammatical
-accuracy for conciseness. An answer is general unless asked, its last line
+accuracy for conciseness. A command, script or code goes in a fenced block, its
+shell the info string. An answer is general unless asked, its last line
 naming what it can be made specific on. Go longer for security, irreversible
 data, a Gate 1 walk, a pushback.
 
@@ -324,11 +325,10 @@ Your own drains go there too as `{kind: "drain", what, size}`: a foreign
 item read, a hook notice acted on, an output read twice, a large read done
 in the pilot.
 
-Each human step a crew report names or you find goes in `deck_status`'s `step` as it arises, one line, never a
-secret's value: environment variables, anything needing a permission the pilot lacked, a rejected feature's
-revert landed by the same press, branch protection on the default branch. A step found after the report has no way
-in. The deck puts them in the ticket's steps thread beside land's release PR step;
-that thread is the user's, closed by their Done, never by you.
+A human step is the last resort, for what no agent can do: a credential, the user's keyboard, a judgement, a
+production change under their identity. One a crew report names or you find goes in `deck_status`'s `step` as it
+arises, one line, a command a code span after its shell, never a secret's value; `strike` it once moot. A step found after the report has no way
+in. The deck puts them in the ticket's steps thread beside land's release PR step; that thread is the user's, closed by their Done, never by you.
 
 The closing report is a `report` item naming its `ticket`, which the lander posts on `landed`, closing
 the ticket: the deck writes it from the record, its friction ranked from the rows (send no `report.friction`)

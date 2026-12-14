@@ -447,6 +447,22 @@ _Avoid_: Landing session, lander subagent, per-press lander
 The deck starting one headless, read-only `pilot-explorer` in a steps thread's repository on a user reply from its own page, handing it the reply once it runs. At most one per thread and two per deck.
 _Avoid_: Launch, wake, spawn the explorer
 
+**Review walkthrough**:
+A walkthrough with `slice` set, or posted by QA, asking the user to look at built work; the deck refuses a command step in one and a `url` whose address the body does not name. Not a wizard stage, which keeps its commands.
+_Avoid_: Procedure, test script, wizard stage
+
+**Owed step**:
+A Human step neither struck by the pilot nor ticked by the user; a steps thread and its card say `<n> of <m> owed`.
+_Avoid_: Open step, pending step, todo
+
+**Strike**:
+The pilot's mark on a recorded Human step, with a one-line why: the step stays in the run record, never reaches the steps thread, and is listed under the closing report's `Steps struck:`.
+_Avoid_: Delete, remove, cross out
+
+**Tick**:
+The user's mark on one step of a steps thread, stored as its `done` time; it can be undone and closes nothing, Done staying the thread's one close. Not a usage Window's interval.
+_Avoid_: Check, complete, verify
+
 ### The audit
 
 **Audit**:

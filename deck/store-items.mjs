@@ -49,7 +49,7 @@ import { barGaps, proposalShapeGaps, questionShapeGaps } from './question-shape.
 import { reportAskGaps } from './report-shape.mjs';
 import { findingsOn } from './closing-report.mjs';
 import { ticketShapeGaps } from './ticket-shape.mjs';
-import { walkthroughShapeGaps } from './walkthrough-shape.mjs';
+import { isReviewWalkthrough, unfencedGaps, walkthroughShapeGaps } from './walkthrough-shape.mjs';
 import { placeSteps } from './step-shell.mjs';
 import { concludeOn, deckLine, enterStage } from './store-stage.mjs';
 import { resumeIn } from './stash.mjs';
@@ -140,10 +140,10 @@ export function postItem({ kind, title, body, author, longer, ...given }) {
     throw new DeckRefusal(`a gate1 of ${detail.sliceCount} slices names surface: true or false`);
   }
   refuseCredentials('this item', `${title}\n${body}\n${wordsOf(detail)}`);
-  // QA's walkthrough is a look, not a script (walkthrough-taste L3, L5): after the credential check, so a secret is refused as one before a gap could name it. The pilot's wizard is not checked.
-  const scripted = kind === KIND_WALKTHROUGH && authorKind(author) === 'qa' ? walkthroughShapeGaps(detail.screens ?? [], body, detail.longer) : [];
-  // The body-length gap, alone, is the body's own refusal, not a script's.
-  if (scripted.length > 0) throw new DeckRefusal(scripted[0].startsWith('step ') ? `a QA walkthrough is a look, not a script; ${scripted.join('; ')}` : scripted[0]);
+  // A review walkthrough is a look, not a script, its address explained (walkthrough-taste L3, L5; fewest-user-steps A3, A4): after the credential check, so a secret is refused as one before a gap could name it. A wizard stage's body keeps its commands fenced, each fence naming its shell (spec 8, A9).
+  const scripted = isReviewWalkthrough({ kind, slice: detail.slice, author }) ? walkthroughShapeGaps(detail.screens ?? [], body, detail.longer, detail.url) : kind === KIND_WALKTHROUGH ? unfencedGaps(body) : [];
+  // Gaps with no step gap are the body's own refusal, not a script's.
+  if (scripted.length > 0) throw new DeckRefusal(scripted[0].startsWith('step ') ? `a review walkthrough is a look, not a script; ${scripted.join('; ')}` : scripted.join('; '));
   // A closing report is a record and asks the user nothing (ADR 0148, L4); after the credential check, like the walkthrough's.
   if (isRecord({ kind })) refuseAsks([...reportAskGaps(title, [], 'title'), ...reportAskGaps(body, detail.screens)]);
 

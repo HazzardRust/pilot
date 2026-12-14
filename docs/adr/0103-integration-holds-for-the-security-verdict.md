@@ -3,7 +3,7 @@ status: superseded
 date: 2026-10-08
 tags: [review, security, git, runs]
 supersedes: []
-superseded_by: [NNNN]
+superseded_by: [0288]
 paths: [docs/design/security-reviewer/architecture.md, agents/pilot.md, agents/pilot-fundamentalist.md]
 ---
 # Integration holds for the security verdict
