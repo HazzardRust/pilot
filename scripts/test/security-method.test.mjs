@@ -74,12 +74,24 @@ test('nothing shipped in the method tree can reach the network', () => {
   for (const name of ['scan-deps.cjs', 'advise.cjs', 'run-agents.cjs']) {
     assert.ok(!files.some((f) => path.posix.basename(f) === name), `${name} does not ship`);
   }
-  // Code is what can call out; the markdown names fetch( as a sink to look for, which is prose.
-  for (const file of files.filter((f) => /\.c?js$/.test(f))) {
+  // Only scripts and their markdown ship; any other kind of file is a re-pin to look at.
+  for (const file of files) assert.match(file, /\.(?:cjs|md)$/, `${file}: the tree holds .cjs and .md only`);
+  // An allowlist, not a denylist: code is what can call out (the markdown names fetch( as a sink, which is prose).
+  const ALLOWED = /^(?:(?:node:)?(?:fs|path|crypto|child_process)|\.{1,2}\/[\w./-]+)$/;
+  for (const file of files.filter((f) => f.endsWith('.cjs'))) {
     const text = fs.readFileSync(path.join(ROOT, file), 'utf8');
-    assert.doesNotMatch(text, /\bfetch\(/, `${file} calls fetch(`);
-    assert.doesNotMatch(text, /require\(\s*["'](?:node:)?(?:https?|http2|net|tls|dgram)["']\s*\)/, `${file} loads a network module`);
-    assert.doesNotMatch(text, /\bimport\b[^;]*["'](?:node:)?(?:https?|http2|net|tls|dgram)["']/, `${file} imports a network module`);
+    for (const [, arg] of text.matchAll(/\brequire\s*\(([^)]*)\)/g)) {
+      const literal = /^\s*["']([^"']+)["']\s*$/.exec(arg);
+      assert.ok(literal && ALLOWED.test(literal[1]), `${file} requires ${arg.trim()}: only fs, path, crypto, child_process and its own files`);
+    }
+    assert.doesNotMatch(text, /\bimport\s*\(|^\s*import\s/m, `${file} imports a module`);
+    // fetch is an English word in the scripts' help text, so only a call or a reference to the function counts.
+    assert.doesNotMatch(text, /\bfetch\(|(?:[=(,][ \t]*|globalThis\s*[.[]\s*["']?)fetch\b(?![-:])|\b(?:XMLHttpRequest|WebSocket|EventSource)\b|process\.binding/, `${file} names a network API`);
+    // The scripts start git and nothing else, with no shell (L11).
+    assert.doesNotMatch(text, /(?<![.\w])(?:exec|execSync|execFile|spawn|spawnSync|fork)\s*\(|\bshell\s*:/, `${file} starts a process other than by execFileSync`);
+    for (const [call] of text.matchAll(/\bexecFileSync\s*\([^,)]*/g)) {
+      assert.match(call, /\(\s*["']git["']$/, `${file}: ${call} starts something other than git`);
+    }
   }
 });
 
