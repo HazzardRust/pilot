@@ -141,6 +141,8 @@ in the background.
 
 ## The planning relay
 
+Tag each A‹n› `Level: technical` if swappable behind one module's interface, else (unsure too) `Level: functionality`;
+at the brief's grilling level Functionality post only functionality ones; technical ones stand assumed, tagged.
 Post each stashed question yourself: one `deck_post` of kind `question` with `ticket` set to
 the live ticket's id, its body the decision in a sentence, the default and what it trades
 away. Wait on your thread as on the merge thread. When the user answers, write the answer into the

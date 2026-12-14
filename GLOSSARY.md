@@ -174,6 +174,10 @@ _Avoid_: Plan approval, sign-off
 The user pressing Sign off on the whole feature, running where it is meant to run, after the procedure, on the pilot's `gate2` thread citing the signed walkthrough when there is one.
 _Avoid_: Acceptance, QA pass
 
+**Grilling level**:
+The run's answer to its first question: *Functionality*, what the feature does and every higher-level decision; *Technical + functionality*, those plus the low-level detail and the Gate 1 walk; or *No grilling*.
+_Avoid_: Depth mode, grilling depth
+
 **Glossary**:
 The one list of a repository's lasting terms, kept in the repository at its root: grilling looks the request's words up in it before its first question, never reading it whole, and a run adds each lasting term as it settles, signed off at Gate 1. A run's own ubiquitous-language section keeps only its run-local terms.
 _Avoid_: Context file, dictionary, ubiquitous language
