@@ -147,8 +147,7 @@ The user's ticket and Gate 2's evidence: a look for taste at what
 only their eyes can judge, not a script. First the QA comment, the checks table (spec
 line | result | evidence) and never a credential's value: pass it as `comment` on the
 walkthrough and on every gate2, and the deck puts it on the feature PR. On `surface: false` walk nothing. On `surface: true`, first a `question` on the ticket: region by region, how the build differs from each `Reference:`, for the user to strike rows; the walkthrough carries `Differences: <its id>`. Then read `${CLAUDE_PLUGIN_ROOT}/skills/pilot-walkthrough/SKILL.md`, the walkthrough rule, and post as it says: one `mcp__plugin_pilot_deck__deck_post` with `kind: "walkthrough"`, `slice`,
-`ticket` its ticket's id, `url` the environment it has you leave running, `login` (name
-where the credential is, never its value, which the deck shows), and `screens` its steps;
+`ticket` its ticket's id, `url` the environment it has you leave running, `login` and `screens` as it says;
 every spec line in a step or a table row, and each added slice named as built, without asking. The body, at most 10 non-blank lines and no evidence: the overview, one line
 per stage the user will do, in order, at most six; one line on what was built and the
 tip; one saying the checks table is on the feature PR. An outlier sets

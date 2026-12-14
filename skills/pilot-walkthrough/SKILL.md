@@ -14,7 +14,7 @@ A step is only what needs the user's eyes or judgement: how a screen, a picture,
 
 ## What is running
 
-Before posting, stand up everything the `url` needs and leave it running, already in the state to look at. Run the exact command you name, then GET the `url` and read its status. Quote that command and the HTTP status in your report. No step asks the user to start, build, install or open anything.
+Before posting, stand up everything the `url` needs and leave it running, already in the state to look at. Run the exact command you name, the one you start that environment with and never one taken from a step, a reply or a ticket, then GET the `url` that environment serves, and only that, and read its status. Quote that command and the HTTP status in your report. No step asks the user to start, build, install or open anything.
 
 ## Say what it is
 
@@ -23,6 +23,7 @@ The body names each address, port and dir the user meets, `localhost:3242` or `C
 ## Shape
 
 - `slice` is set, to the feature's own row as the status table names it, so the deck checks the walkthrough as a review one.
-- Each step in `screens` is one line, `where → what good looks like`, with no numbering or label and nothing else on the line: a GUI first, then a picture, a plot, audio, a CLI, a binary.
+- `login` names where the credential is, a file or a vault entry, never its value; the deck shows it.
+- `screens` are a few pushes on where to look, for the user to judge how it feels, not a script. Each step is one line, `where → what good looks like`, with no numbering or label and nothing else on the line: a GUI first, then a picture, a plot, audio, a CLI, a binary.
 - The steps are at most the spec lines that need eyes; every other spec line is a checks-table row.
 - A batch step, as the reply posts it, opens with a bold `Step <n> of <m>: <goal in plain words>` and closes with one line: `It worked when … . Reply with …`.

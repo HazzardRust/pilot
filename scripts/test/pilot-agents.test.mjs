@@ -789,6 +789,7 @@ test('QA and the short-path pilot read one walkthrough rule and restate none of 
     // lint: the poster names the rule's path, and the rule's step form is absent from it
     assert.ok(text.includes(WALKTHROUGH_RULE), `${file} does not name ${WALKTHROUGH_RULE}`);
     assert.doesNotMatch(text, /`where → what good looks like`/, `${file} restates the step form`);
+    assert.doesNotMatch(text, /no command, script or env line|GUI first|never its value/i, `${file} restates a look rule`);
   }
 });
 
