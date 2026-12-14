@@ -73,7 +73,7 @@ Deletion test: each seam above earns its keep, and none is a pass-through. The w
 ## 6. Assumed decisions
 
 - **A1** The Human steps owner is the pilot (default), not the lander. Tradeoff: the pilot's prompt grows a pass before Gate 2. Rejected: the lander. It needs `deck_status`, `gh` and `git` added to a headless allow list (a trust-boundary change), and it lacks the run's context to judge a step moot.
-- **A2** When every step is ticked, nothing closes; Done stays the one close. Tradeoff: one press per ticket. Rejected: the last tick closes thread and ticket, since a close has no Reopen. Question itm_d9b8682355cc.
+- **A2** When every step is ticked, nothing closes; Done stays the one close. Tradeoff: one press per ticket. Rejected: the last tick closes thread and ticket, since a close has no Reopen. Question itm_d9b8682355cc. Answered: the user chose "Keep Done" (2026-12-14).
 - **A3** A review walkthrough is told from a wizard stage by `slice` being set, or by QA's authorship. Tradeoff: a poster that omits `slice` escapes the check, which the rule (3) and the pilot-agents pin guard. Rejected: by author alone, which would catch the pilot's wizard stages, which rightly carry commands.
 - **A4** The url check is "the body names the url's `host:port`", with no new field. Tradeoff: the deck checks the address is named, not that the clause explains it; the reviewer and QA read that. Rejected: a new `urlIs` field across the schema, store, HTML and Rune.
 - **A5** One steps thread per ticket stays; #268's one-per-repository idea is out of scope. Tradeoff: a cross-ticket step still shows per ticket.
