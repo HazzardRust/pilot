@@ -109,14 +109,28 @@ const stepText = (text) => {
  * A landing's human steps: the main-PR step land's `main gets pilot:` line names, then the record's recorded
  * steps. A worktree left is the report's to name, never a step. Past 20 the recorded steps' overflow folds into
  * a pointer to the record. Each one line of at most 300 characters; one naming a credential-shaped value is a
- * neutral pointer, since `postSteps` would refuse the thread.
+ * neutral pointer, since `postSteps` would refuse the thread. A struck step is the report's (`struckLines`), never the
+ * thread's, so the overflow counts unstruck steps only (fewest-user-steps L3).
  */
 export function stepsOf(record, gate) {
-  const recorded = (Array.isArray(record?.humanSteps) ? record.humanSteps : []).map((step) => String(step?.text ?? '').trim()).filter(Boolean);
+  const recorded = humanStepsOf(record).filter((step) => step?.struck === undefined).map((step) => String(step?.text ?? '').trim()).filter(Boolean);
   const room = MAX_HUMAN_STEPS - 1;
   const kept = recorded.length > room ? [...recorded.slice(0, room - 1), `${recorded.length - room + 1} more steps are in the run record's humanSteps.`] : recorded;
   const [, number, byHand, merged] = mainLineOf(gate);
   return [mainStep(number, byHand, merged), ...kept].map((text) => ({ text: stepText(text) }));
+}
+
+/** The record's human steps, struck ones too: none when it holds no list. */
+const humanStepsOf = (record) => (Array.isArray(record?.humanSteps) ? record.humanSteps : []);
+
+/**
+ * The report's `Steps struck:` section (fewest-user-steps L3): each struck step as `- <text>: <why>`, both through
+ * `said()` and `stepText()`, so a why is a line of text and a credential-shaped one is withheld; or `- none`.
+ */
+function struckLines(record) {
+  const struck = humanStepsOf(record).filter((step) => step?.struck !== undefined);
+  const lines = struck.map((step) => `- ${said(stepText(`${String(step?.text ?? '')}: ${String(step.struck)}`))}`);
+  return ['Steps struck:', ...(lines.length > 0 ? lines : ['- none'])];
 }
 
 /** The `left` line of a git that could not list: the cause's first line when there is one. */
@@ -165,6 +179,8 @@ export function closingReportOf(record, gate, left, closes = [], blocked = block
     ...(Array.isArray(left) ? list(left.map((dir) => (findCredential(dir) ? LEFT_WITHHELD : said(dir))), 'none') : [noneRecorded(left)]),
     '',
     ...closedByPilotLines(closes),
+    '',
+    ...struckLines(record),
     '',
     ...blocked,
     '',

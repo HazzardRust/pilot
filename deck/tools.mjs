@@ -318,6 +318,12 @@ export const TOOLS = [
             "never friction, which the deck ranks from the record's rows",
         },
         step: { type: 'string', maxLength: MAX_HUMAN_STEP_CHARS, description: 'a human step, one line, never a secret' },
+        strike: {
+          type: 'object',
+          properties: { step: { type: 'integer', minimum: 1 }, why: { type: 'string', maxLength: MAX_HUMAN_STEP_CHARS } },
+          required: ['step', 'why'],
+          description: "the pilot's only: struck off the steps thread, kept on the record; why one line",
+        },
         next: { type: 'string', maxLength: MAX_STATE_CHARS, description: 'the next move, one line' },
         finished: {
           type: 'string',
