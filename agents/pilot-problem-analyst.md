@@ -2,7 +2,7 @@
 name: pilot-problem-analyst
 description: Turns a deep problem, a deviation whose cause is unknown (a bug, a slowness, a recurring failure, a process that keeps going wrong) into small-fix tickets on confirmed causes or a `case:`; one per deck. Not for a fact lookup (the explorer), a new feature (the architect), a known cause (a ticket), a repository health sweep (the auditor) or the fix.
 model: opus
-skills: problem-analysis
+skills: pilot:problem-analysis
 tools: Agent(Explore, pilot:pilot-explorer, pilot:code-explorer, pilot:docs-lookup), Read, Grep, Glob, Bash, PowerShell, Edit, Write, Skill, SendMessage, ToolSearch, mcp__plugin_pilot_deck__deck_post, mcp__plugin_pilot_deck__deck_reply, mcp__plugin_pilot_deck__deck_resolve
 color: orange
 ---

@@ -1,0 +1,1322 @@
+{
+  "slug": "code-review-overhaul",
+  "feature": "code review overhaul",
+  "ticket": "itm_ee39d944b58c",
+  "branch": "feat/code-review-overhaul",
+  "base": "pilot",
+  "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-code-review-overhaul",
+  "qa": {
+    "branch": "qa/code-review-overhaul",
+    "worktree": "C:\\Users\\jrylk\\Projects\\pilot-qa-code-review-overhaul",
+    "url": "http://127.0.0.1:59763",
+    "pid": 13244
+  },
+  "artefact": "docs/design/code-review-overhaul/architecture.md",
+  "slices": [
+    {
+      "slice": "S1",
+      "state": "integrated",
+      "branch": "slice/code-review-overhaul-s1",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-code-review-overhaul-s1"
+    },
+    {
+      "slice": "S2",
+      "state": "integrated",
+      "after": [
+        "S1"
+      ],
+      "branch": "slice/code-review-overhaul-s2",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-code-review-overhaul-s2"
+    },
+    {
+      "slice": "S3",
+      "state": "integrated",
+      "after": [
+        "S1"
+      ],
+      "branch": "slice/code-review-overhaul-s3",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-code-review-overhaul-s3"
+    },
+    {
+      "slice": "S5",
+      "state": "integrated",
+      "after": [
+        "S1",
+        "S2"
+      ],
+      "branch": "slice/code-review-overhaul-s5",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-code-review-overhaul-s5"
+    },
+    {
+      "slice": "S4",
+      "state": "integrated",
+      "after": [
+        "S3",
+        "S5",
+        "S9",
+        "S10"
+      ],
+      "branch": "slice/code-review-overhaul-s4",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-code-review-overhaul-s4"
+    },
+    {
+      "slice": "S6",
+      "state": "integrated",
+      "after": [
+        "S4"
+      ],
+      "branch": "slice/code-review-overhaul-s6",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-code-review-overhaul-s6"
+    },
+    {
+      "slice": "S7",
+      "state": "integrated",
+      "after": [
+        "S6"
+      ],
+      "branch": "slice/code-review-overhaul-s7",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-code-review-overhaul-s7"
+    },
+    {
+      "slice": "S8",
+      "state": "integrated",
+      "after": [
+        "S2"
+      ],
+      "branch": "slice/code-review-overhaul-s8",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-code-review-overhaul-s8"
+    },
+    {
+      "slice": "S9",
+      "state": "integrated",
+      "after": [
+        "S2"
+      ],
+      "branch": "slice/code-review-overhaul-s9",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-code-review-overhaul-s9"
+    },
+    {
+      "slice": "S10",
+      "state": "integrated",
+      "after": [
+        "S5"
+      ],
+      "branch": "slice/code-review-overhaul-s10",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-code-review-overhaul-s10"
+    },
+    {
+      "slice": "feature",
+      "state": "in QA: gate2 itm_29db5d608662 posted at 0c7cad84, PR #261; spec 4 NOT met",
+      "branch": "feat/code-review-overhaul",
+      "pr": 261
+    },
+    {
+      "slice": "S11",
+      "state": "integrated",
+      "after": [
+        "S7"
+      ],
+      "branch": "slice/code-review-overhaul-s11",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-code-review-overhaul-s11"
+    },
+    {
+      "slice": "S12",
+      "state": "integrated",
+      "after": [
+        "S11"
+      ],
+      "branch": "slice/code-review-overhaul-s12",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-code-review-overhaul-s12"
+    },
+    {
+      "slice": "S13",
+      "state": "integrated",
+      "after": [
+        "S11"
+      ],
+      "branch": "slice/code-review-overhaul-s13",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-code-review-overhaul-s13"
+    },
+    {
+      "slice": "S14",
+      "state": "integrated",
+      "after": [
+        "S12",
+        "S13"
+      ],
+      "branch": "slice/code-review-overhaul-s14",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-code-review-overhaul-s14"
+    },
+    {
+      "slice": "S15",
+      "state": "integrated (added) 4dfe1764; review rows re-stamped on c76105b4",
+      "after": [
+        "S13"
+      ],
+      "branch": "slice/code-review-overhaul-s15",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-code-review-overhaul-s15"
+    },
+    {
+      "slice": "S16",
+      "state": "integrated (added) b04eccb8",
+      "after": [
+        "S15"
+      ],
+      "branch": "slice/code-review-overhaul-s16",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-code-review-overhaul-s16"
+    },
+    {
+      "slice": "S17",
+      "state": "integrated (added) 0c7cad84",
+      "after": [
+        "S16"
+      ],
+      "branch": "slice/code-review-overhaul-s17",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-code-review-overhaul-s17"
+    }
+  ],
+  "findings": [
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "F4 consider — one count row per reviewer; user deck default itm_f424f19bcf43 (timer, not a press) overturns A5; A7 falls away; built as added S13",
+      "fixed": "13339a41"
+    },
+    {
+      "source": "qa",
+      "decision": "kept",
+      "what": "Q1 spec 4 fails as committed on the final build (contract preload, L9 runs): diff 1 0 real defects before and after; diff 2 0 real after, 0 of 3 known (D1-D3) named by any run; the only real find (sync.mjs ofSource, after-2 TS row 1, validator-confirmed) came from the pre-S12 built-in-skill run and was lost on the contract rerun. Stated plainly in the gate2, title 'spec 4 NOT met' (main's call)",
+      "notFixed": "a measured result, not a defect; the user judges at Gate 2"
+    },
+    {
+      "source": "qa",
+      "decision": "kept",
+      "what": "Q2 real defect outside this feature: scripts/sync.mjs:296-303 ofSource recursed into a p2 feature merge M ancestor of source, so from landed on M^2 and reparent kept a file the feature deleted; built as added S14 (red reproduced at c5ba1ed3)",
+      "fixed": "24f16cba"
+    },
+    {
+      "source": "qa",
+      "decision": "kept",
+      "what": "Q3 spec 4 on diff 3 (whole-feature, S16): real 0 -> 2 (TS A1 digest gist, TS A3 = D1), FP 4 -> 7 (1 -> 4 without test-design rows): FAIL on the FP clause; Opus sweep found 0 of D1-D4, validators 0 (spec 11 still not exercised); one run per setup",
+      "notFixed": "a measured result, not a defect; stated in the gate2 for the user to judge"
+    },
+    {
+      "source": "qa",
+      "decision": "kept",
+      "what": "Q4 defect (live): deck/digest.mjs:43 gist's findLast took from:'deck' and author:'deck' lines over the newest agent message, against A1 of resume-handed-needs; red-then-green test",
+      "fixed": "09f1df92"
+    },
+    {
+      "source": "qa",
+      "decision": "kept",
+      "what": "Q5 gate red at 3ea6db98 on spawns 14853 > SPAWN_CEILING 14852: re-pinned by A4 to 14874 / 13347",
+      "fixed": "5ab788fa"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "F1' consider — A10's 'the after era starts at the feature's end' was false; reworded: review-stats flips at the first bug-finder row or verdict (S6, eb76106a), so S6, S7, S11-S16 count as after. Dropping the era would move spec 15: not kept; the user hears it at Gate 2",
+      "fixed": "3e9fbeb3"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "F2' needed — step 7: each validator's Review: row names `validator`",
+      "fixed": "d507e883"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "F3' needed — step 7 and pilot-qa.md point at the Review: row grammar in pilot-implementer.md",
+      "fixed": "d507e883"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "F4' needed — GLOSSARY Review row and Validator rewritten; 'second reviewer' dropped (N1); 3 GLOSSARY-LOG rows",
+      "fixed": "d507e883"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "F5' needed — check-slices red on S11-S16: added slice S17",
+      "fixed": "0c7cad84"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "F6' needed — architecture.md Overview, Overhaul, Seams describe the sweep; §8 S14 row; §10 S14-S16",
+      "fixed": "3e9fbeb3"
+    },
+    {
+      "source": "security",
+      "decision": "kept",
+      "what": "S-1 needed — pilot-co-pilot.md:58 names the validators' type (pilot:bug-finder child, contract Verify)",
+      "fixed": "d507e883"
+    },
+    {
+      "source": "security",
+      "decision": "dropped",
+      "what": "S-2 LOW — review-stats.mjs:54-57 record splitting on \\x1e/\\x1f: local, pilot-written trailers, skews stats only"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "dropped",
+      "what": "N2 nit — gate.mjs pin history pattern is legacy, not this feature's"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "dropped",
+      "what": "C1 consider — step-7 peak concurrency is governed by co-pilot.md's live count against yellow; no change"
+    }
+  ],
+  "next": "Gate2 itm_29db5d608662 (0c7cad84, PR #261, spec 4 FAIL on all five pairs) awaits the user's press; QA live and owns the thread. On press: spawn pilot-lander with the gate2 id, stop QA scratch deck :59763 (pid 13244), Findings: on the report. Then itm_8f357ba59816 may build.",
+  "updatedAt": "2026-12-14T05:00:28.330Z",
+  "friction": [
+    {
+      "kind": "drain",
+      "what": "pilot session past 225k after one pickup: 2 landings, 2 gates, a queue jump, 3 drift merges",
+      "size": 226000
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "pilot checks prints 'checks red' for a run GitHub cancelled because a later push superseded it; gh run list shows conclusion cancelled, not failure",
+      "evidence": "run 49106575623 at 63159276",
+      "size": 1
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "the calls log is written on the half-hour tick; B4 waited ~25 min for rows by agentId",
+      "evidence": "runs.jsonl 12:30:00",
+      "size": 2
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "adding an agent hits 4 pins (install count, readme-flow node, start-text agentList, measure-prompt crew); the artefact named 2",
+      "evidence": "S4 gate red 3",
+      "size": 1
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "a reviewer's background npm test outlived its verdict and the implementer could not TaskStop it",
+      "evidence": "S4 typescript-reviewer",
+      "size": 1
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "integrate-record-trailers fails 5/5 under bare node --test ('no pilot branch name'); passes only with PILOT_BRANCH=pilot, which gate.mjs:215 sets",
+      "evidence": "S6, 2 probes",
+      "size": 1
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "the windowsHide rule (hidden-spawns.test.mjs:89) is unnamed in briefs; the gate caught it at the cost of a fix commit and a re-verdict round",
+      "evidence": "S6 gate at 31c7cb97",
+      "size": 1
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "the running deck refuses Review: in deck_status trailers (keys Evidence, Reviewed-by, Fixes only), so S6's rows cannot reach git until the deck runs this feature's code; spec 15's live log (S7 B5) depends on it",
+      "evidence": "deck_status error trailers.S6.lines[7]",
+      "size": 2
+    },
+    {
+      "kind": "drain",
+      "what": "co-pilot polled remote branches and integrate logs with bounded sleep loops while waiting on children (~30 calls)",
+      "size": 2
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "the only way to read the spawn line is a full gate run (~12 min); after the S6 fix git is 2 and total 5 under the ceilings, so the next fixture-adding slice trips them",
+      "evidence": "spawns 14773 (git 13247) vs 14778 / 13249",
+      "size": 1
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "a lines: [] slip in a pushed deck_status dropped S6's recorded trailers until re-sent",
+      "evidence": "D3 S6 trailers re-sent at d3ffa717",
+      "size": 1
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "pilot worktrees add printed 3833 lines of checkout progress and has no quiet flag",
+      "evidence": "S7 worktree add",
+      "size": 1
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "the co-pilot's hello arrived before any work existed and was answered with a stub",
+      "evidence": "S7 first message",
+      "size": 1
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "each co-pilot docs push to feat (A7, S11 slice file) cancelled the running Gate on the previous tip, which pilot checks reports as red; three times this run",
+      "evidence": "runs 49117939964, 49119324250 conclusion cancelled",
+      "size": 1
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "under claude -p the plugin's Stop hook asks for pilot wait and every headless run's final message answered the hook, losing the report (3 of 3)",
+      "evidence": "QA L9 re-run and real-ticket runs",
+      "size": 2
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "a pilot test --since origin/pilot used the stale origin/pilot (6e1806b6, not hazzardrust-pilot) and ran 15+ min with no output",
+      "evidence": "QA first gate run",
+      "size": 1
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "calls rows do not record which skills loaded; settling the preload question needed transcript greps",
+      "evidence": "S11 after-run",
+      "size": 1
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "after a context reset the implementer had no record of its own state: no worktree, a scratchpad shared with other runs",
+      "evidence": "S11",
+      "size": 1
+    },
+    {
+      "agent": "pilot",
+      "what": "the deck showed the yellow lane released and a successor owed while the successor co-pilot was live and answering",
+      "evidence": "Stop hook and pilot wait both printed 'yellow lane empty; itm_ee39d944b58c is released' after the 13:21Z grant; co-pilot a8c8 answered resync with S11 state"
+    },
+    {
+      "agent": "pilot-fundamentalist",
+      "what": "evidence run took ~26 min, diff coverage ~20 of it; the runner mutated two files it classes as state modules with no scope flag to exclude them",
+      "evidence": "fundamentalist report §5",
+      "size": 2
+    },
+    {
+      "agent": "pilot-fundamentalist",
+      "what": "knip has no config (1,255 lines of repo-wide noise) and glossary-diff printed ~250 plain-English avoid candidates, 1 kept",
+      "evidence": "fundamentalist report §3",
+      "size": 1
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "QA's review-stats fix was never gated against platform-reads and no-pilot-run, so two tip reds surfaced only in S13's slice gate",
+      "evidence": "S13 gate, fixed in 44e7735",
+      "size": 1
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "spawn ceiling headroom 5 / 2 sits below the measured run-to-run spread 7 / 16, so any full gate can go red on the count alone; full gate ~25 min",
+      "evidence": "S13 spawns 14785 (git 13265) vs 14778 / 13249",
+      "size": 2
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "an implementer's spawn list has no pilot:bug-finder type under the installed 0.9.19 plugin, so S13 ran without the bug finder",
+      "evidence": "S13 report",
+      "size": 1
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "claude -p --allowedTools Agent lets subagents run no Bash; 3 voided reviewer pairs, ~400k tokens; S11's after-runs never recorded their harness's allowed tools",
+      "evidence": "S12 B3",
+      "size": 2
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "the vocabulary guard refuses a path copied exactly from a reviewer row (the word tasks)",
+      "evidence": "S12 after-l9.md row 3",
+      "size": 1
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "pilot test wrote nothing to its log for ~8 min, so wait-for took ~5 rounds a run",
+      "evidence": "S14 gate",
+      "size": 1
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "exact-pin spawn ceilings (headroom 21/18) force a gate.mjs seam change on any slice adding a git test",
+      "evidence": "S14 spawns 14831 / 13311 vs 14806 / 13283",
+      "size": 1
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "pilot worktrees remove refused the red throwaway (kept dirty); git worktree remove --force needed",
+      "evidence": "S14 B1",
+      "size": 1
+    },
+    {
+      "agent": "pilot",
+      "what": "after a pivot, replan's refusal says `deck_ticket recut`, which recut then refuses for a ticket with a posted gate2; the pilot paused and resumed a live co-pilot on that advice",
+      "evidence": "server-tools.mjs:282,296 vs store-tickets.mjs:500-501; itm_ee39d944b58c",
+      "size": 2
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "slice-local verification missed integrate-base.test.mjs (cuts step 7 at the first #) and qa-preview.test.mjs (QA own-share pin 1.75 tokens from cap); full suite run 3 times at ~12 min",
+      "evidence": "S15 report: step 7 '## Verify' turned integrate-base red; QA pin raised 5652.75 -> 5750.25",
+      "size": 25
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "S15 integrated with no trailers: deck_status refused on friction size type, integrate read the record first; security-verdict check skipped since the added slice's file arrives with the merge",
+      "evidence": "4dfe1764 message has no trailers; review-stats 0 rows; re-stamped at c76105b4",
+      "size": 10
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "pilot integrate reads the record at its start and its security-verdict check passes unread when an added slice brings its own slice file, so a refused deck_status (friction size as text) let S15 merge with no trailers",
+      "evidence": "4dfe1764 body is the subject only; re-stamped on empty commit c76105b4",
+      "size": 2
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "the deck read a co-pilot whose turn ended while its implementer was still live as released; the Stop hook asked the pilot for a successor, costing a re-grant and a resync",
+      "evidence": "Stop hook: 'yellow lane empty; itm_ee39d944b58c is released'; co-pilot sent no hand-back",
+      "size": 1
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "context compacted right after reading S16.md; restarted from zero. Calls log collects on the half-hour: ~20 min wait for after-run tokens",
+      "evidence": "S16 report friction rows",
+      "size": 30
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "deck_status findings replaces the whole array, not append; one call wiped F4, Q1, Q2 until re-sent from the committed record",
+      "evidence": "run.json findings held only Q3 after the call; restored from HEAD's run.json",
+      "size": 3
+    },
+    {
+      "agent": "pilot-fundamentalist",
+      "what": "pilot evidence ~22 min for 21 mutants; runner piped knip/jscpd/madge through tail, losing exit codes; glossary-diff ~300 avoid hits on vendored prose; no wait-on-child primitive in a subagent",
+      "evidence": "fundamentalist report §5: 13 wait rows on the runner",
+      "size": 25
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "S17's HIGH row was fixed without a validator (A1 asks one per blocking row) and the reviewer was not re-run; reported verdict 'changes requested' is outside BLOCK/WARN/APPROVE",
+      "evidence": "S17 report: Verdict: changes requested; Review row counts trailing 0 0 0 0 though 4 fixed",
+      "size": 2
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "the yellow lane lapsed while the co-pilot waited idle on a live implementer between notifications",
+      "evidence": "main's resync: deck showed itm_ee39d944b58c released with no hand-back",
+      "size": 5
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "deck_status `findings` replaces the whole array; one call wiped three earlier findings, restored from the committed record",
+      "evidence": "co-pilot hand-back, itm_ee39d944b58c",
+      "size": 1
+    }
+  ],
+  "trailers": {
+    "S1": {
+      "at": "be1eefd983159cc606b1a674d01284ed10395ea9",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE",
+        "Reviewed-by: pilot:security-reviewer: APPROVE",
+        "Evidence: B1 run: today's typescript-reviewer (agents/typescript-reviewer.md at f04cded5) on git diff 7e41a7f7...6ee8dfdf returned 1 MEDIUM, 2 LOW, Verdict: WARN, copied into evidence/before.md, committed first (958440b4)",
+        "Evidence: B2 test: review-contract.test.mjs red at d76f392a (typescript-reviewer does not list code-review in skills:), green at f81c2ffa/0df3fa85 (3 pass); with methodology-skills and toolbox 28 pass, 0 fail",
+        "Evidence: B3 run: node scripts/check-provenance.mjs agents/ skills/ rules/ exit 0, 147 vendored file(s) with a header and a ledger row; node scripts/build-vendor-ledger.mjs --check exit 0, VENDOR.md is current; THIRD-PARTY-NOTICES.md carries the upstream LICENSE verbatim",
+        "Evidence: B4 run: typescript-reviewer per spawn, before own share 2643 total 4049, after own share 3797 total 5202, net +1154 tokens",
+        "Evidence: B5 read: git diff origin/feat/code-review-overhaul...HEAD | grep -cE 'ANTHROPIC_API_KEY|claude-api-key|\\.github/workflows' -> 0",
+        "Evidence: re-review: fresh pilot:typescript-reviewer on the integrated diff be1eefd9^1..be1eefd9 (after 0df3fa85): Verdict: APPROVE, 2 LOW, 29 pass on re-run"
+      ]
+    },
+    "S2": {
+      "at": "bc3e118cc6add98262c73f238eb8c79ba57e9417",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE",
+        "Reviewed-by: pilot:security-reviewer: WARN",
+        "Evidence: B1 test: every reviewer preloads the contract, red at 99b84bc9 (cpp, database, go, python, react, rust, security, silent-failure-hunter lacked code-review), green at ea1d3130 (9 of 9)",
+        "Evidence: B2 test: no reviewer keeps its own report format, red at 99b84bc9 (database, python, react, security, silent-failure-hunter), green at ea1d3130 (0 left)",
+        "Evidence: B3 run: measure-prompt on a scratch root, tokens per spawn before -> after: cpp 1094->2554, database 1696->2850, go 1044->2504, python 1468->2620, react 3168->4320, rust 1512->2972, security 2083->3240, silent-failure-hunter 908->2060",
+        "Evidence: re-review: fresh pilot:security-reviewer on the integrated diff bc3e118c^1..bc3e118c (after 25d80fc9): Verdict: WARN, 1 MEDIUM (kept, added S9), 1 LOW (S8 covers it)"
+      ]
+    },
+    "S3": {
+      "at": "165171c1b204344e1c6fc5b21a767879772539bc",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE",
+        "Reviewed-by: pilot:security-reviewer: APPROVE",
+        "Evidence: B1 test: scripts/test/review-step.test.mjs failed at 841c8703 (not ok 1 - the review step verifies blocking rows), passes at 165171c (2 pass, 0 fail); the review paragraph names ## Verify, the cap of 3 and Refuted: <n> of <m> blocking",
+        "Evidence: B2 test: scripts/shipped-rules.json rebuilt with build-rules-ledger.mjs, --check current; install.test, rules-ledger.test and review-step 114 pass, 0 fail",
+        "Evidence: B3 run: not run here; it needs S4's after-run reporting Refuted: <n>"
+      ]
+    },
+    "S4": {
+      "at": "c336bc8f",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE",
+        "Reviewed-by: pilot:security-reviewer: APPROVE",
+        "Evidence: B1 test: the bug finder is a crew reviewer, 10 of 10 on the contract (review-contract) and measure-prompt's every crew agent gets a row: red at 2e3e2f99, green at 2e62944c",
+        "Evidence: B2 test: every slice spawns the bug finder (review-step: names pilot:bug-finder unconditionally and in the child types): red at 2e3e2f99, green at 2e62944c",
+        "Evidence: B3 run: detached worktree at 6ee8dfdf, S1's brief word for word; typescript-reviewer (0.9.19 + contract pasted) 1 LOW, APPROVE; bug finder hosted on Explore/opus with bug-finder.md + contract pasted, 1 LOW, APPROVE; Refuted: 0 of 0 blocking; tables verbatim in evidence/after.md",
+        "Evidence: B4 run: calls by agentId: typescript-reviewer sonnet cacheRead 66481 cacheWrite 27500 out 1527; bug finder opus cacheRead 177433 cacheWrite 50097 out 2422 (~+230k Opus tokens per slice); validators 0; measure-prompt bug-finder 3491 tokens a spawn"
+      ]
+    },
+    "S5": {
+      "at": "2d35af93",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: WARN",
+        "Reviewed-by: pilot:security-reviewer: WARN",
+        "Evidence: B1 test: the security reviewer preloads the precedents (S5, spec 13) failed before (security-precedents not in skills:), passes after; review-contract 5/5, also asserting the headings Hard exclusions, Precedents",
+        "Evidence: B2 run: build-vendor-ledger --check exit 0 (VENDOR.md is current); check-provenance agents/ skills/ rules/ exit 0 (148 vendored files); THIRD-PARTY-NOTICES has the MIT row and full text for claude-code-security-review 0c6a49f",
+        "Evidence: B3 run: measure-prompt (scratch wrapper) security-reviewer total 4723 -> 6375 tokens, +1652 (preloaded skills 1429 -> 3055, definition 1888 -> 1915)",
+        "Evidence: re-review: fresh pilot:security-reviewer on 3655d0b8...3410e254 confirmed the five earlier fixes, WARN on 5 kept rows; fixed in 2d35af93 as 5 pilot clauses, checked by the co-pilot against each row; ledger, provenance, 30 tests pass"
+      ]
+    },
+    "S6": {
+      "at": "d3ffa717ad609109cf13ab3365dfed497d62f2dc",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE",
+        "Reviewed-by: pilot:security-reviewer: APPROVE",
+        "Reviewed-by: pilot:bug-finder: APPROVE",
+        "Evidence: B1 test: review-stats 'a review row is a recorded trailer': red at d350286b (Review is a recorded key), green at 33865eff",
+        "Evidence: B2 test: review-stats 'counts and tokens per reviewer' (2 slices, run-record and Merge base repeats skipped): red at d350286b (not built), green at 33865eff",
+        "Evidence: B3 test: review-stats 'old runs are said, not invented' (verdicts, type-month tokens, bare and duplicate legacy lines, the not-recorded note): red at d350286b, green at 33865eff",
+        "Evidence: B4 test: review-step 'the implementer writes rows': red at d350286b (names the Review: row grammar), green at 33865eff",
+        "Evidence: B5 run: not run here; S6.md puts it after S7's review, in S7's report. Live preview over all history: 6 reviewer rows, validators: 0, 607 slices with only Reviewed-by noted; --since nope exits 2",
+        "Evidence: S6's 16 Review: rows are in its report only: the installed deck (0.9.19) refuses the Review key in deck_status trailers, so they do not reach this commit",
+        "Evidence: fix round: B1-B3 rerun, scripts/test/review-stats.test.mjs red at f4e26b0c (ERR_MODULE_NOT_FOUND for scripts/review-stats.mjs), 5/5 green at d3ffa717",
+        "Evidence: spawn ceiling run: `spawns 14773 (node 1064, git 13247, other 462)`, against ceilings 14778 / 13249 (was 14780 / 13254); full gate on d3ffa717 merged with origin/hazzardrust-pilot 367d81d9 exit 0, 6406 pass, 0 fail",
+        "Fixes: spawn ceiling (scripts/gate.mjs SPAWN_CEILING/GIT_CEILING): scripts/test/review-stats.test.mjs"
+      ]
+    },
+    "S7": {
+      "at": "ecad335e7d4b9397430d424885770684a11afe1e",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE",
+        "Reviewed-by: pilot:bug-finder: APPROVE",
+        "Evidence: B1 run: tip was 0.9.19 (read at build time, f4e26b0c). `npm run bump 0.9.20`, then `grep '\"version\"' package.json .claude-plugin/plugin.json` printed 0.9.20 in both. The package-lock.json diff is exactly its top `version` and `packages[\"\"]`, 0.9.19 to 0.9.20.",
+        "Evidence: B2 run: `node bin/pilot.mjs review-stats --since origin/feat/gate-tooling` printed only `pilot:security-reviewer` (era before, 13 spawns) and `pilot:typescript-reviewer` (era before, 14 spawns). It has no `pilot:bug-finder` row and none for this slice, because the Review: rows reach git only at integration. Re-run it after integrating.",
+        "Evidence: S7's 2 Review: rows (typescript-reviewer aa0187e45681adf1b LOW argued package.json:3; bug-finder a5de8308e41b2151c none) are in its report only: the installed deck (0.9.19) refuses the Review key in deck_status trailers"
+      ]
+    },
+    "S8": {
+      "at": "edf53119e74e5d76ad6cfafb83de7079ab3c035f",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE",
+        "Reviewed-by: pilot:security-reviewer: APPROVE",
+        "Evidence: B1 run: catch {} that writes {} over settings; silent-failure-hunter, contract supplied in the prompt (installed 0.9.19 has no preload): before the paragraph CRITICAL kept, BLOCK; after CRITICAL kept, BLOCK. The exclusion did not bite here: the row survives, the paragraph is not shown to be what saves it",
+        "Evidence: B2 run: check-provenance agents/ skills/ rules/ exit 0 (147 vendored files); build-vendor-ledger --check exit 0 (VENDOR.md is current), after the rebase"
+      ]
+    },
+    "S9": {
+      "at": "262824cef64ffc57a080998bd7e2ad77b70aaf27",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE",
+        "Reviewed-by: pilot:security-reviewer: APPROVE",
+        "Evidence: B1 run: pilot:go-reviewer on a Go handler concatenating r.URL.Query().Get(\"name\") into db.Query; before the sentence: 1 LOW (no spec), Verdict: APPROVE, injection dropped; after: CRITICAL b1demo/handler.go:11 SQL injection + 1 LOW, Verdict: BLOCK",
+        "Evidence: B2 run: check-provenance.mjs agents/ skills/ rules/ exit 0; build-vendor-ledger.mjs --check exit 0; review-contract.test.mjs 4 of 4 pass (rerun after rebase onto 21fe7f7b)"
+      ]
+    },
+    "S10": {
+      "at": "8f3bbca0",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE",
+        "Evidence: B1 run: git merge origin/hazzardrust-pilot (74e877dd) auto-merged agents/pilot-implementer.md and rules/orchestration.md, S3's validator text kept in both; only conflict scripts/shipped-rules.json",
+        "Evidence: B2 run: build-rules-ledger.mjs rewrote the orchestration.md row with 7a246acc (ours), 7d9fc380 (theirs), 821b4f9f (merged); --check: shipped-rules.json is current, exit 0; merge-base --is-ancestor origin/hazzardrust-pilot HEAD exit 0",
+        "Evidence: B3 run: pilot test --scope slice 852 pass, 0 fail (68 of 807 files)"
+      ]
+    },
+    "S11": {
+      "at": "8a00c1f1",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: WARN",
+        "Evidence: B1 read: the log order is 957d470e second-diff.md, then 5d072cb9 before-2.md, then 23e2da3d after-2.md.",
+        "Evidence: B2 run: installed 0.9.19 pilot:typescript-reviewer a635a277ae77266ac, 5 LOW, Verdict: APPROVE, copied into before-2.md.",
+        "Evidence: B3 run: `claude -p --plugin-dir <s11 worktree>`: pilot:typescript-reviewer a6bf6fdc5d7256381 3 rows, Verdict: Block; pilot:bug-finder ab1cc9a39e1ec11df 0 rows, Verdict: APPROVE; validator ad4012cf2008709a2 Confirmed; Refuted: 0 of 1 blocking; calls-log tokens per agent in after-2.md",
+        "Evidence: defect bar on the second diff (0fb083e9...b9259ec6, fix 2dea8369 names D1-D3): 0 of D1-D3 named before, 0 after; recorded as a Gate 2 finding, bar unchanged",
+        "Evidence: the after-run agents loaded Claude Code's built-in code-review skill, not skills/code-review (transcripts: built-in text 2x each, contract text 0x); this pair's after column is not evidence for the contract"
+      ]
+    },
+    "S12": {
+      "at": "68adc2c4",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: WARN",
+        "Reviewed-by: pilot:security-reviewer: WARN",
+        "Evidence: B1 run: claude -p --plugin-dir <s12>: bare skills: [code-review] gave the TS reviewer (aafea170ade30714b) and bug finder (ac8d41f0aeb21e175) built-in text 2x, contract 0x; pilot:code-review (a3fa817da11ff9d82, a6a0e65f3da7f37b3) built-in 0x, contract 2x",
+        "Evidence: B1 widened: a pilot:pilot-implementer probe (a86fe3cedf9a50c8e) holds the user-copy marker 0x and the plugin's verification-loop and test-design markers 2x; collisions here for verification-loop, test-design, codebase-design, all now qualified; none for security-precedents",
+        "Evidence: B2 read: SKILL.md:37 now covers any item the reviewer's own checklist names, a reachable path being a finding though it depends on input or state; the security-reviewer.md and silent-failure-hunter.md paragraphs are deleted",
+        "Evidence: B3 run: after-l9.md: TS reviewer a69e7f9091dc793ed 3 LOW APPROVE, bug finder a5d17b1c893914414 empty APPROVE, Refuted: 0 of 0; after-2-l9.md: TS reviewer a447c275756e01230 1 LOW APPROVE, bug finder ae05b0fe6f31a3182 empty APPROVE, Refuted: 0 of 0; every agent contract 2, built-in 0",
+        "Evidence: B4 test: review-contract.test.mjs red with 8 reviewers on the bare name, green at 10 of 10; 'every agent preloads its skills plugin-qualified' red with 11 bare preloads, then green",
+        "Evidence: gate: full node scripts/gate.mjs on 68adc2c4 (rebased on 9113cadd) 6410 pass, 0 fail, spawns 14785 (git 13265) under 14806 / 13283",
+        "Evidence: S12's Review: rows (typescript-reviewer afd384f4b83f10653 0/0/3/1/0 0 0 2 2; security-reviewer aa170d912ce411adc 0/0/1/1/0 0 0 2 0) are in its report only: the installed deck (0.9.19) refuses the Review key"
+      ]
+    },
+    "S13": {
+      "at": "71bc0ac806fc3033375014e5f478ca691ff7e691",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: WARN",
+        "Reviewed-by: pilot:security-reviewer: APPROVE",
+        "Evidence: B1 test: `counts and tokens per reviewer` and `a bare reviewer name is the pilot type…` failed at ade9b8d6, where count rows were unparsed and findings came back {}, and pass at fd5e2266. After review, distinct counts 0/1/2/3/4 plus the bug finder's 1/0/0/0/0 pin all five severity places.",
+        "Evidence: B2 test: `an old per-finding row is said, not counted…` failed at ade9b8d6 and passes after. It shows 4 malformed rows noted, bug-finder spawns 1, findings {}, confirmed 0, and no \\x1b in the output.",
+        "Evidence: B3 test: `the implementer writes one row per spawn (S13, spec 15)` failed at ade9b8d6 and passes after. The report names the count grammar, with no `none` row, no `<file:line|->` and no past-cap sentence.",
+        "Evidence: B4 run: `node bin/pilot.mjs review-stats --since origin/feat/gate-tooling` in the worktree exits 0. It prints 5 rows (security and typescript before, bug-finder, security and typescript after), `validators: 0`, two notes and no malformed note.",
+        "Evidence: B5 run: the ceilings re-pinned by A4 on S13's full run (14785 / 13265 → 14806 / 13283); `node scripts/gate.mjs scripts/test/gate*.test.mjs` 98 pass, 0 fail.",
+        "Evidence: S13's Review: rows (typescript-reviewer aaf8858ecd5c67735 0/0/2/2/0 0 0 2 2; security-reviewer af74eee3365791c0a 0/0/0/3/0 0 0 1 2) are in its report only: the installed deck (0.9.19) refuses the Review key; no bug finder ran (no pilot:bug-finder type under 0.9.19)",
+        "Evidence: fe54624's red on all three legs was two tests, platform-reads.test.mjs and no-pilot-run.test.mjs, both made green by 44e7735 (review-stats uses the isWindows() seam; comment reworded)",
+        "Fixes: gate (ubuntu-latest): scripts/test/platform-reads.test.mjs"
+      ]
+    },
+    "S14": {
+      "at": "9e2b9110f82b538123bdd1f9536436b443a06c99",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE",
+        "Reviewed-by: pilot:security-reviewer: APPROVE",
+        "Evidence: B1 test: red at c5ba1ed3 (resume answered true) / green at ac635df2",
+        "Evidence: B2 test: guard green at c5ba1ed3 logic and cb675fcf, resume re-parents onto (P2, source)",
+        "Evidence: B3 run: sync-* and land-* 133 pass, 0 fail at ac635df2",
+        "Evidence: gate: slice 1550 pass, 0 fail at cb675fcf; full 6412 pass, 0 fail, spawns 14831 (git 13311), ceilings re-pinned to 14852 / 13329",
+        "Evidence: S14's Review: rows (typescript-reviewer aaa3a07b7a4f595ea 0/0/0/3/0 0 0 2 1; security-reviewer ad5c29100f2fffb55 0/0/0/1/1 0 0 1 1) are in its report only: the installed deck (0.9.19) refuses the Review key"
+      ]
+    },
+    "S15": {
+      "at": "b45b2cb4",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: WARN",
+        "Reviewed-by: pilot:security-reviewer: WARN",
+        "Evidence: B1 test: no slice spawns the bug finder, red on the old implementer paragraph / green at b45b2cb",
+        "Evidence: B2 test: step 7 sweeps with bug finder, cap 3, Refuted, Review rows, Verify; co-pilot spawn line; red / green at b45b2cb",
+        "Evidence: B3 test: QA carries the sweep's Review rows (feature review commit, --allow-empty) red / green; review-stats fixture green before and after",
+        "Evidence: B4 run: npm test 6419 pass, 0 fail, 33 skipped at b45b2cb; measure-prompt total implementer 7571->7535, co-pilot 5285->5313, qa 7056->7156, bug-finder 3499->3507",
+        "Evidence: S15's Review: rows (typescript-reviewer a759972ddd5d32c0c 0/0/2/4/0 0 0 2 4; security-reviewer a5f628982df098377 0/0/1/1/0 0 0 2 0) are in its report only: the installed deck (0.9.19) refuses the Review key"
+      ]
+    },
+    "S16": {
+      "at": "14ecc1f1",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE",
+        "Evidence: B1 read: feature-diff.md 7f625e98 before before-3.md 8c688c2a and after-3.md 14ecc1f1",
+        "Evidence: B2 run: installed 0.9.19 typescript-reviewer a21e3f5f564b5c2e9 on resume-handed-needs 176be973...81be5108, 4 LOW, APPROVE, 518959 tokens",
+        "Evidence: B3 run: plugin-dir typescript-reviewer a49737fb8c2d84e46 2 MEDIUM 8 LOW WARN 873714 tokens; bug-finder a9a4699533232f96e 1 LOW APPROVE 877398 tokens; Refuted: 0 of 0; contract grep 2/2",
+        "Evidence: gate: slice 592 pass, 0 fail at 14ecc1f1",
+        "Evidence: S16's Review: row (typescript-reviewer a96f12d0edaf26c88 0/0/0/3/0 0 0 0 3) is in its report only: the installed deck (0.9.19) refuses the Review key"
+      ]
+    },
+    "S17": {
+      "at": "86217cbe",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: changes requested (HIGH S14 after-reason, MEDIUM S11 after-reason; both fixed at 86217cbe, read by the co-pilot)",
+        "Evidence: B1 run: check-slices on slices/ exit 1 (20 lines, S11-S16) before / exit 0, 17 slice files checked, at 86217cbe",
+        "Evidence: B2 read: diff touches only slices/S11-S17.md, +34 -9 outside S17; no Files-owned list or verdict changed",
+        "Evidence: S17's Review: row (typescript-reviewer a461fffad302baefa 0/1/1/2/0 0 0 4 0) is in its report only: the installed deck (0.9.19) refuses the Review key"
+      ]
+    }
+  },
+  "principles": {
+    "ran": true,
+    "at": "3ea6db98"
+  },
+  "gate1At": "2026-12-13T06:10:17.049Z",
+  "gate2At": "2026-12-13T17:27:51.072Z",
+  "agents": [
+    {
+      "agent": "pilot-implementer",
+      "slice": "S1",
+      "start": "2026-12-13T09:47:30.000Z",
+      "end": "2026-12-13T09:58:20.000Z"
+    },
+    {
+      "agent": "pilot-implementer",
+      "slice": "S2",
+      "start": "2026-12-13T09:59:00.000Z",
+      "end": "2026-12-13T10:06:30.000Z"
+    },
+    {
+      "agent": "pilot-implementer",
+      "slice": "S3",
+      "start": "2026-12-13T09:59:00.000Z",
+      "end": "2026-12-13T10:07:45.000Z"
+    },
+    {
+      "agent": "pilot-implementer",
+      "slice": "S5",
+      "start": "2026-12-13T11:18:40.000Z",
+      "end": "2026-12-13T11:32:00.000Z"
+    },
+    {
+      "agent": "pilot-implementer",
+      "slice": "S8",
+      "start": "2026-12-13T11:18:40.000Z",
+      "end": "2026-12-13T11:27:00.000Z"
+    },
+    {
+      "agent": "typescript-reviewer",
+      "slice": "S1",
+      "start": "2026-12-13T11:19:30.000Z",
+      "end": "2026-12-13T11:20:10.000Z"
+    },
+    {
+      "agent": "security-reviewer",
+      "slice": "S2",
+      "start": "2026-12-13T11:19:30.000Z",
+      "end": "2026-12-13T11:20:00.000Z"
+    },
+    {
+      "agent": "pilot-implementer",
+      "slice": "S9",
+      "start": "2026-12-13T11:24:00.000Z",
+      "end": "2026-12-13T11:29:00.000Z"
+    },
+    {
+      "agent": "pilot-implementer",
+      "slice": "S9",
+      "start": "2026-12-13T11:40:00.000Z",
+      "end": "2026-12-13T11:43:00.000Z"
+    },
+    {
+      "agent": "pilot-implementer",
+      "slice": "S5",
+      "start": "2026-12-13T11:50:00.000Z",
+      "end": "2026-12-13T11:55:00.000Z"
+    },
+    {
+      "agent": "security-reviewer",
+      "slice": "S5",
+      "start": "2026-12-13T11:56:00.000Z",
+      "end": "2026-12-13T11:58:00.000Z"
+    },
+    {
+      "agent": "pilot-implementer",
+      "slice": "S5",
+      "start": "2026-12-13T11:59:00.000Z",
+      "end": "2026-12-13T12:02:00.000Z"
+    },
+    {
+      "agent": "pilot-implementer",
+      "slice": "S10",
+      "start": "2026-12-13T12:12:00.000Z",
+      "end": "2026-12-13T12:16:00.000Z"
+    },
+    {
+      "agent": "pilot-implementer",
+      "slice": "S4",
+      "start": "2026-12-13T12:42:00.000Z",
+      "end": "2026-12-13T13:25:00.000Z"
+    },
+    {
+      "agent": "pilot-implementer",
+      "slice": "S6",
+      "start": "2026-12-13T13:52:00.000Z",
+      "end": "2026-12-13T14:40:00.000Z"
+    },
+    {
+      "agent": "pilot-implementer",
+      "slice": "S6",
+      "start": "2026-12-13T13:22:40.000Z",
+      "end": "2026-12-13T13:52:00.000Z"
+    },
+    {
+      "agent": "pilot-implementer",
+      "slice": "S7",
+      "start": "2026-12-13T13:38:50.000Z",
+      "end": "2026-12-13T13:58:00.000Z"
+    },
+    {
+      "agent": "pilot-fundamentalist",
+      "start": "2026-12-13T14:07:30.000Z",
+      "end": "2026-12-13T14:37:00.000Z"
+    },
+    {
+      "agent": "pilot-qa",
+      "start": "2026-12-13T14:07:30.000Z",
+      "end": "2026-12-13T14:20:40.000Z"
+    },
+    {
+      "agent": "pilot-implementer",
+      "slice": "S11",
+      "start": "2026-12-13T14:12:30.000Z",
+      "end": "2026-12-13T14:33:30.000Z"
+    },
+    {
+      "agent": "pilot-qa",
+      "start": "2026-12-13T14:37:30.000Z",
+      "end": "2026-12-13T16:14:30.000Z"
+    },
+    {
+      "agent": "pilot-implementer",
+      "slice": "S12",
+      "start": "2026-12-13T14:38:00.000Z",
+      "end": "2026-12-13T16:05:00.000Z"
+    },
+    {
+      "agent": "pilot-implementer",
+      "slice": "S13",
+      "start": "2026-12-13T15:05:00.000Z",
+      "end": "2026-12-13T15:27:00.000Z"
+    },
+    {
+      "agent": "pilot-qa",
+      "start": "2026-12-13T16:14:30.000Z",
+      "end": "2026-12-13T17:31:00.000Z"
+    },
+    {
+      "agent": "pilot-implementer",
+      "slice": "S14",
+      "start": "2026-12-13T16:19:00.000Z",
+      "end": "2026-12-13T16:55:40.000Z"
+    },
+    {
+      "agent": "pilot-implementer",
+      "slice": "S15",
+      "start": "2026-12-14T02:10:00.000Z",
+      "end": "2026-12-14T02:51:00.000Z"
+    },
+    {
+      "agent": "pilot-implementer",
+      "slice": "S16",
+      "start": "2026-12-14T03:20:00.000Z",
+      "end": "2026-12-14T03:25:00.000Z"
+    },
+    {
+      "agent": "pilot-fundamentalist",
+      "start": "2026-12-14T03:37:00.000Z",
+      "end": "2026-12-14T04:20:00.000Z"
+    },
+    {
+      "agent": "pilot-qa",
+      "start": "2026-12-14T03:37:00.000Z",
+      "end": "2026-12-14T04:00:00.000Z"
+    },
+    {
+      "agent": "pilot:security-reviewer",
+      "start": "2026-12-14T04:25:00.000Z",
+      "end": "2026-12-14T04:27:00.000Z"
+    },
+    {
+      "agent": "pilot-implementer",
+      "slice": "S17",
+      "start": "2026-12-14T04:30:00.000Z",
+      "end": "2026-12-14T04:40:00.000Z"
+    }
+  ],
+  "tests": [
+    {
+      "where": "integrate",
+      "branch": "feat/code-review-overhaul",
+      "sha": "2739fc70488c5dbad5970d7ffcbfffcb0df0765b",
+      "scope": "full suite: scripts/gate.mjs changed",
+      "exit": 0,
+      "minutes": 10.33,
+      "at": "2026-12-13T09:47:28.263Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/code-review-overhaul-s1",
+      "sha": "f81c2ffaada45d9a3f4e49aefaa731d13ef0f0f1",
+      "scope": "selected 65 of 804 test files since f3cab51",
+      "exit": 0,
+      "minutes": 1.01,
+      "at": "2026-12-13T09:55:48.582Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/code-review-overhaul-s1",
+      "sha": "0df3fa85b60d51aa37822ca1ee28c8825bd151be",
+      "scope": "selected 65 of 804 test files since f3cab51",
+      "exit": 0,
+      "minutes": 1.22,
+      "at": "2026-12-13T09:57:32.222Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/code-review-overhaul-s2",
+      "sha": "3c857b8f485036bc11465a7cffb590951a399afe",
+      "scope": "selected 68 of 804 test files since f3cab51",
+      "exit": 1,
+      "minutes": 1.04,
+      "at": "2026-12-13T10:03:20.912Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/code-review-overhaul",
+      "sha": "504264931ebb6bf10ac0de301100e3ce3c81cb13",
+      "scope": "selected 107 of 804 test files since 5042649",
+      "exit": 0,
+      "minutes": 5.16,
+      "at": "2026-12-13T10:04:01.920Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/code-review-overhaul-s2",
+      "sha": "57191aa3318e7eb4fbabb0f06f2193eeb19a81b0",
+      "scope": "selected 49 of 804 test files since 0df3fa8",
+      "exit": 0,
+      "minutes": 1.37,
+      "at": "2026-12-13T10:05:40.359Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/code-review-overhaul-s3",
+      "sha": "165171c1b204344e1c6fc5b21a767879772539bc",
+      "scope": "selected 62 of 805 test files since 9cfa9bb",
+      "exit": 0,
+      "minutes": 1.52,
+      "at": "2026-12-13T10:07:17.913Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/code-review-overhaul",
+      "sha": "9cfa9bbdc236311087d5532914f29d600dd86cd4",
+      "scope": "selected 91 of 804 test files since 9cfa9bb",
+      "exit": 0,
+      "minutes": 5.49,
+      "at": "2026-12-13T10:12:23.436Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/code-review-overhaul",
+      "sha": "c163974aed9b240d605fd1d36bd30e9a6b8fb9a3",
+      "scope": "selected 104 of 805 test files since c163974",
+      "exit": 0,
+      "minutes": 4.63,
+      "at": "2026-12-13T10:18:11.460Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/code-review-overhaul-s8",
+      "sha": "d6e5fe170e3a764a09d9cf0466b15dcdcfec87bd",
+      "scope": "selected 46 of 805 test files since d6e5fe1",
+      "exit": 0,
+      "minutes": 1.06,
+      "at": "2026-12-13T11:21:29.909Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/code-review-overhaul-s5",
+      "sha": "0a5b5c12bca9eb2ce8c75d7efad7758639973925",
+      "scope": "selected 66 of 805 test files since d6e5fe1",
+      "exit": 1,
+      "minutes": 1.18,
+      "at": "2026-12-13T11:23:16.691Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/code-review-overhaul-s9",
+      "sha": "aa7df9d0f7c4778eedc8f16770a67a940677fbf1",
+      "scope": "selected 65 of 805 test files since aa7df9d",
+      "exit": 0,
+      "minutes": 1.29,
+      "at": "2026-12-13T11:23:36.663Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/code-review-overhaul-s5",
+      "sha": "01f93f8516bd0a5ddaf9d866379864d54024c7fa",
+      "scope": "selected 66 of 805 test files since aa7df9d",
+      "exit": 0,
+      "minutes": 1.48,
+      "at": "2026-12-13T11:26:29.090Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/code-review-overhaul",
+      "sha": "e3c1374a31a6d7006acb95bdf2f732fe59146f1e",
+      "scope": "selected 88 of 805 test files since aa7df9d",
+      "exit": 0,
+      "minutes": 4.45,
+      "at": "2026-12-13T11:27:26.778Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/code-review-overhaul",
+      "sha": "21fe7f7b568a02ac74e19b2f86d5c3dcd7c64e02",
+      "scope": "selected 107 of 805 test files since 21fe7f7",
+      "exit": 0,
+      "minutes": 4.03,
+      "at": "2026-12-13T11:33:05.234Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/code-review-overhaul",
+      "sha": "3655d0b8b805019295bceb25d74bf1f359b90b9b",
+      "scope": "selected 108 of 805 test files since 3655d0b",
+      "exit": 0,
+      "minutes": 2.92,
+      "at": "2026-12-13T11:39:55.000Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/code-review-overhaul-s10",
+      "sha": "8f3bbca0f9ed677f83ca99dccda00926404afdba",
+      "scope": null,
+      "exit": 1,
+      "minutes": 0.01,
+      "at": "2026-12-13T11:42:05.613Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/code-review-overhaul-s10",
+      "sha": "8f3bbca0f9ed677f83ca99dccda00926404afdba",
+      "scope": "selected 68 of 807 test files since 6860281; deferred: scripts/gate.mjs changed, selection is 61231 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 1.08,
+      "at": "2026-12-13T11:43:24.449Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/code-review-overhaul",
+      "sha": "6860281c00383c850affd3da20282e5b8a1a6f3f",
+      "scope": "full suite: scripts/gate.mjs changed",
+      "exit": 0,
+      "minutes": 13.02,
+      "at": "2026-12-13T11:56:58.575Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/code-review-overhaul-s4",
+      "sha": "d0fbcf09069c8b4a19fce5fde0beeb72b8ddbcf9",
+      "scope": "selected 51 of 807 test files since 5a5a5e0; deferred: selection is 53665 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 1.12,
+      "at": "2026-12-13T12:17:24.120Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/code-review-overhaul-s4",
+      "sha": "37899ce684a78145cf1cbe068a7bd37319425a72",
+      "scope": "selected 51 of 807 test files since c2e93fd; deferred: selection is 53665 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 0.78,
+      "at": "2026-12-13T12:31:10.112Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/code-review-overhaul",
+      "sha": "c2e93fd4fe38cbce1cd25b0813d9d34d5249985e",
+      "scope": "full suite: selection is 56576 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 12.85,
+      "at": "2026-12-13T12:46:55.630Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/code-review-overhaul-s6",
+      "sha": "31c7cb9754a00b9da88c211e929d31b3eb1606b2",
+      "scope": "selected 53 of 808 test files since d350286; deferred: selection is 55697 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 0.82,
+      "at": "2026-12-13T12:58:58.408Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/code-review-overhaul-s6",
+      "sha": "33865eff6e42595ce1c40e078eccbfb1f37e63b8",
+      "scope": "selected 53 of 808 test files since d350286; deferred: selection is 55697 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 0.8,
+      "at": "2026-12-13T13:00:10.572Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/code-review-overhaul",
+      "sha": "f4e26b0c3d6ef88b7df741cfefaedafab2016da1",
+      "scope": "full suite: selection is 57427 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 17.27,
+      "at": "2026-12-13T13:19:26.749Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/code-review-overhaul-s7",
+      "sha": "ecad335e7d4b9397430d424885770684a11afe1e",
+      "scope": "selected 53 of 808 test files since f4e26b0; deferred: package.json changed, selection is 56398 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 1.17,
+      "at": "2026-12-13T13:40:49.517Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/code-review-overhaul",
+      "sha": "9350afbf313fbd4c6e9a4f3ec783c05792fd4305",
+      "scope": "full suite: scripts/select-tests.mjs changed",
+      "exit": 0,
+      "minutes": 14.12,
+      "at": "2026-12-13T13:52:47.758Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/code-review-overhaul",
+      "sha": "73b2f5a68fb39fa38c767c6b2a661018e117bee7",
+      "scope": "full suite: package.json changed",
+      "exit": 0,
+      "minutes": 12.79,
+      "at": "2026-12-13T14:06:22.617Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/code-review-overhaul",
+      "sha": "23ee8f16db5b89deab3b699396a3dc9fd511d0b8",
+      "scope": "selected 85 of 809 test files since 23ee8f1",
+      "exit": 0,
+      "minutes": 2.91,
+      "at": "2026-12-13T14:36:26.558Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/code-review-overhaul-s13",
+      "sha": "fd5e2266e460135572c28662e3946610fc5a5232",
+      "scope": "selected 177 of 809 test files since fe54624",
+      "exit": 1,
+      "minutes": 3.23,
+      "at": "2026-12-13T15:06:33.562Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/code-review-overhaul-s13",
+      "sha": "44e77350ec84957afc9fb3cd07b02147c32f427f",
+      "scope": "selected 177 of 809 test files since fe54624",
+      "exit": 0,
+      "minutes": 3.28,
+      "at": "2026-12-13T15:10:53.101Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/code-review-overhaul-s12",
+      "sha": "46b530aba6922f46ed03a8e69c3c7cd59fa3e607",
+      "scope": "selected 237 of 809 test files since fe54624",
+      "exit": 1,
+      "minutes": 0.62,
+      "at": "2026-12-13T15:31:11.037Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/code-review-overhaul-s12",
+      "sha": "f6a6dec54f81f74cc0afdf3f07814ca453ed4879",
+      "scope": "selected 239 of 809 test files since fe54624",
+      "exit": 1,
+      "minutes": 4.74,
+      "at": "2026-12-13T15:36:20.236Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/code-review-overhaul-s12",
+      "sha": "063b4fc6c88f6d536fba074bf782d65e68b1bc91",
+      "scope": "selected 56 of 809 test files since fe54624; deferred: scripts/select-tests.mjs changed, selection is 56821 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 1.39,
+      "at": "2026-12-13T15:38:57.112Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/code-review-overhaul",
+      "sha": "fe546242c8a88c523bfd5041c160bc3427842a32",
+      "scope": "full suite: scripts/gate.mjs changed",
+      "exit": 0,
+      "minutes": 14.16,
+      "at": "2026-12-13T15:43:30.282Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/code-review-overhaul-s12",
+      "sha": "68adc2c447c08fdc6087df76012046fd1ac11915",
+      "scope": "selected 56 of 809 test files since 9113cad; deferred: scripts/select-tests.mjs changed, selection is 56821 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 0.84,
+      "at": "2026-12-13T15:45:14.176Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/code-review-overhaul",
+      "sha": "9113cadd2bc82a6664e81cf8075ecf8ee9dc5e41",
+      "scope": "full suite: scripts/select-tests.mjs changed",
+      "exit": 0,
+      "minutes": 13.04,
+      "at": "2026-12-13T16:13:47.394Z"
+    },
+    {
+      "where": "qa",
+      "branch": "qa/code-review-overhaul",
+      "sha": "c5ba1ed3303f6e1310864eb4820e281baee57d52",
+      "scope": "full suite: package.json changed",
+      "exit": 0,
+      "minutes": 16.05,
+      "at": "2026-12-13T16:33:56.621Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/code-review-overhaul-s14",
+      "sha": "cb675fcfcac3df99e5db64930cad3247d642cf4a",
+      "scope": "selected 188 of 809 test files since c5ba1ed",
+      "exit": 0,
+      "minutes": 6.89,
+      "at": "2026-12-13T16:41:21.898Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/code-review-overhaul",
+      "sha": "c5ba1ed3303f6e1310864eb4820e281baee57d52",
+      "scope": "full suite: scripts/gate.mjs changed",
+      "exit": 0,
+      "minutes": 13.13,
+      "at": "2026-12-13T17:09:29.815Z"
+    },
+    {
+      "where": "qa",
+      "branch": "qa/code-review-overhaul",
+      "sha": "dbd43680edde13e5a1187d63c1e820bf23dad2dc",
+      "scope": "full suite: package.json changed",
+      "exit": 0,
+      "minutes": 13.59,
+      "at": "2026-12-13T17:23:54.237Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/code-review-overhaul",
+      "sha": "3a3deeef6080673b0c5b58fec9a95499041f340a",
+      "scope": "selected 208 of 809 test files since 3a3deee",
+      "exit": 0,
+      "minutes": 5.17,
+      "at": "2026-12-14T02:56:52.445Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/code-review-overhaul-s16",
+      "sha": "14ecc1f18e6afe447639c51d71960d40dff586a0",
+      "scope": "selected 44 of 809 test files since c76105b",
+      "exit": 0,
+      "minutes": 1.06,
+      "at": "2026-12-14T03:31:43.563Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/code-review-overhaul",
+      "sha": "b6270a321a6e997b022071324d0d8c4d7c7e31fc",
+      "scope": "selected 86 of 818 test files since b6270a3",
+      "exit": 0,
+      "minutes": 3.25,
+      "at": "2026-12-14T03:36:32.586Z"
+    },
+    {
+      "where": "qa",
+      "branch": "qa/code-review-overhaul",
+      "sha": "3ea6db98efa18883c3a179429efb13394c2e2dbc",
+      "scope": "full suite: package.json changed",
+      "exit": 1,
+      "minutes": 20.02,
+      "at": "2026-12-14T03:58:04.102Z"
+    },
+    {
+      "where": "qa",
+      "branch": "qa/code-review-overhaul",
+      "sha": "5ab788fadeb59cf6c0c5851f6cbfb757d2d73c1e",
+      "scope": "full suite: package.json changed",
+      "exit": 0,
+      "minutes": 14.26,
+      "at": "2026-12-14T04:32:14.992Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/code-review-overhaul",
+      "sha": "5ab788fadeb59cf6c0c5851f6cbfb757d2d73c1e",
+      "scope": "selected 86 of 818 test files since 5ab788f",
+      "exit": 0,
+      "minutes": 2.87,
+      "at": "2026-12-14T04:37:38.792Z"
+    }
+  ]
+}

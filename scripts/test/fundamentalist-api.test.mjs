@@ -23,8 +23,8 @@ const reportItem = (n) => itemsOf(sectionOf(source, 'Report')).get(n) ?? '';
 
 test('the fundamentalist preloads api-design', () => {
   const skills = (fieldOf(source, 'skills') ?? '').replace(/[[\]]/g, '').split(',').map((s) => s.trim());
-  assert.ok(skills.includes('codebase-design'), 'skills: no longer lists codebase-design');
-  assert.ok(skills.includes('api-design'), 'skills: does not list api-design');
+  assert.ok(skills.includes('pilot:codebase-design'), 'skills: no longer lists pilot:codebase-design');
+  assert.ok(skills.includes('pilot:api-design'), 'skills: does not list pilot:api-design');
 });
 
 test('the API walk sits between decisions and subtraction', () => {
