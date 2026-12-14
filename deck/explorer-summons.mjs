@@ -17,7 +17,7 @@
  * lives waits for that child's exit, which summons again.
  */
 
-import { headlessArgs, headlessEnv, startHeadless } from './headless-start.mjs';
+import { headlessArgs, startHeadless } from './headless-start.mjs';
 import { KIND_STEPS, OWNER_ANSWER_MS, isOpen, messagesOf, ownerOf } from './items.mjs';
 import { readDeck } from './store-core.mjs';
 import { markDelivered } from './store-runs.mjs';
@@ -48,9 +48,6 @@ const endsBy = new WeakMap();
  */
 export const withLiveExplorers = (quietAt) => (kind, itemId, reply) =>
   (kind === 'explorer' && live.has(itemId) ? endsBy.get(live.get(itemId)) : undefined) ?? quietAt(kind, itemId, reply);
-
-/** The summoned child's environment (A6, S5): `headlessEnv`, kept under its old name for its callers. */
-export const explorerEnv = headlessEnv;
 
 /**
  * The explorer's start (L5) without the brief: the plugin enabled, and a deny rule for every deck tool but
@@ -120,13 +117,11 @@ function summonAgain(itemId, deps) {
 }
 
 /**
- * Start one explorer on steps thread `itemId` (L4-L6, A4). Refuses under `PILOT_DECK_NO_START`, while a child lives
- * on the thread, at the deck cap, for a thread that is not an open explorer-owned steps thread, with no reply
- * waiting, and with no absolute `claude`. A refused reply stays unhanded, for the fallback.
+ * Start one explorer on steps thread `itemId` (L4-L6, A4). Refuses while a child lives on the thread, at the deck
+ * cap, for a thread that is not an open explorer-owned steps thread, with no reply waiting, and as `startHeadless`
+ * does (`PILOT_DECK_NO_START`, no absolute `claude`). A refused reply stays unhanded, for the fallback.
  */
 export function summonExplorer(itemId, deps = {}) {
-  // First, as before the fold, so a turned-off deck says so whatever the thread holds; `startHeadless` refuses too.
-  if ((deps.env ?? process.env).PILOT_DECK_NO_START) return { started: false, why: 'starting an explorer is turned off on this deck' };
   if (live.has(itemId)) return { started: false, why: 'an explorer is already answering this thread' };
   if (live.size >= MAX_LIVE_EXPLORERS) return { started: false, why: `two explorers are already running on this deck` };
   const item = readDeck().items.find((candidate) => candidate?.id === itemId);

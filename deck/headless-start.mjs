@@ -109,10 +109,13 @@ export function startHeadless(spec, deps = {}) {
   if (env.PILOT_DECK_NO_START) return { started: false, why: 'starting an agent is turned off on this deck' };
   const claude = deps.claude ?? claudeBin(env, hostPlatform());
   if (!claude || !path.isAbsolute(claude)) return { started: false, why: 'claude was not found on the PATH' };
-  const refusal = specRefusal(spec);
-  if (refusal) return { started: false, why: refusal };
   const { spawn = spawnChild, home = os.homedir() } = deps;
-  const args = headlessArgs(spec, home);
+  let args;
+  try {
+    args = headlessArgs(spec, home);
+  } catch (err) {
+    return { started: false, why: err.message };
+  }
 
   const child = spawn(claude, args, {
     cwd: spec.cwd,
@@ -120,7 +123,7 @@ export function startHeadless(spec, deps = {}) {
     windowsHide: true,
     stdio: ['pipe', 'ignore', 'ignore'],
     // The daemon's stripped env (no relative PATH entry), never Start's unstripped one: `cwd` is a repository.
-    env: { ...headlessEnv(env), ...extraOf(spec.extraEnv), PILOT_DECK_NO_RUN: '1' },
+    env: { ...headlessEnv(env), ...extraOf(spec.extraEnv) },
   });
   child.stdin?.on('error', (err) => console.error(`[deck] ${spec.agent} did not take its brief:`, err.message));
   child.stdin?.end(spec.brief);

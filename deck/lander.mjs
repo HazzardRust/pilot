@@ -18,11 +18,11 @@ import { listItems, repliesSince, resolveItem } from './store.mjs';
 import { noteDeck } from './store-items.mjs';
 import { PLUGIN_ID } from '../scripts/reach.mjs';
 
-export const LANDER_AGENT = 'pilot:pilot-lander';
+const LANDER_AGENT = 'pilot:pilot-lander';
 /** Its built-ins (L9): no Write, no web, no delegation. */
-export const LANDER_TOOLS = 'Read,Grep,Glob,Edit,Bash,Skill';
+const LANDER_TOOLS = 'Read,Grep,Glob,Edit,Bash,Skill';
 /** Moveless exits in a row before the deck stops restarting it (A9). */
-export const CRASH_CAP = 3;
+const CRASH_CAP = 3;
 
 const deckTool = (name) => `mcp__plugin_pilot_deck__${name}`;
 /** An item id as the deck mints it: nothing else reaches the brief. */
@@ -91,11 +91,6 @@ function keptOfDue(items, repo) {
   return kept;
 }
 
-/** The dirs the lander's start adds with `--add-dir` (S9): each due gate2's validated kept worktree, and nothing else. */
-export function landerAddDirs(items, repo) {
-  return keptOfDue(Array.isArray(items) ? items : [], repo).map(({ dir }) => dir);
-}
-
 /** The lander's argv (spec 8, §5 L9), after writing its settings under `<home>/.claude/pilot/`; `addDirs` validated by the caller. */
 export function landerArgs(repo, home = os.homedir(), addDirs = []) {
   return headlessArgs(landerSpec(repo, addDirs), home);
@@ -122,7 +117,7 @@ export function landerBrief(items, repo, kept = keptOfDue(Array.isArray(items) ?
 }
 
 /** A lander deck write that changes a landing (A2): its `Resolving`, `Land again` or `Needs attention:` on a gate2. */
-export const LANDER_MOVE = /^(Resolving|Land again|Needs attention:)/;
+const LANDER_MOVE =/^(Resolving|Land again|Needs attention:)/;
 
 /** A move by the lander in the repository since `since` (A2); its report stamps `lastMoveAt` (`noteLanderMove`). */
 const movedSince = (items, repo, since) => items.some((item) => item?.kind === KIND_GATE2 && sameRepo(item.repo, repo)
@@ -190,7 +185,8 @@ export function ensureLander(repo, deps = {}) {
       heard.delete(child.pid);
       landerExited(repo, child.pid, deps);
     });
-    // Its brief named them, so they are handed: no lander resolves, and a ticketless one no settle closes.
+    // Its brief named them, so they are handed: no lander resolves, and a ticketless one no settle closes. Closed once
+    // the brief is written, not read: a child dead before reading it loses only the resume lines, since its gate2 stays due.
     for (const id of handoffsOf(items, repo)) {
       try {
         resolveItem(id, `briefed to the lander ${child.pid}`);
@@ -244,7 +240,7 @@ function landerExited(repo, pid, deps) {
 const heard = new Set();
 
 /** The idle clock (L3, A2): 55 min after the last move. */
-export const LANDER_IDLE_MS = 55 * 60_000;
+const LANDER_IDLE_MS =55 * 60_000;
 /** The backstop past the idle end: a lander still live then is hung, and its recorded pid is killed. */
 const BACKSTOP_MS = 5 * 60_000;
 

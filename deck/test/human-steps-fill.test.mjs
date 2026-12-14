@@ -151,7 +151,7 @@ test('the filled lander report leaves the run record finished, which the lander 
   assert.ok(!Number.isNaN(Date.parse(record.finishedAt)), `a finish time: ${record.finishedAt}`);
 });
 
-test("the deck's finish stores the record as a status call would: in record order, its report's friction ranked", (t) => {
+test("the deck's finish stores the record as a status call would, in record order", (t) => {
   const { repo, ticket } = aLanded(t);
   lander(repo, ticket);
   const { record } = recordForTicket(repo, ticket);

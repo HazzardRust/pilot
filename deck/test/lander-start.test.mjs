@@ -86,7 +86,7 @@ test('a press with none live starts one: argv the fixed list, cwd the repo, no k
   assert.equal(calls.length, 1, 'one spawn');
   const [{ command, args, options, brief }] = calls;
   assert.equal(command, CLAUDE);
-  assert.deepEqual(args, landerArgs(repo, deps.home));
+  assert.deepEqual(args.slice(0, 4), ['-p', '--restricted', '--agent', 'pilot:pilot-lander'], 'the next test pins the rest word for word');
   assert.equal(options.cwd, repo);
   assert.equal(options.shell, false);
   assert.equal(options.env.ANTHROPIC_API_KEY, undefined, 'the API key is dropped');
