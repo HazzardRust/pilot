@@ -79,6 +79,8 @@ Deletion test: each seam above earns its keep, and none is a pass-through. The w
 - **A5** One steps thread per ticket stays; #268's one-per-repository idea is out of scope. Tradeoff: a cross-ticket step still shows per ticket.
 - **A6** No step-count cap on walkthroughs (ADR 0090 L6 stands); the rule bounds steps by spec lines needing eyes.
 
+- **A7** QA's environment: a scratch deck on this machine with its own `PILOT_DECK_DIR` and port, the web deck in a browser, and the window app built from the branch. The live deck on 4321 is not touched. Question itm_60e1a456238c. Answered: the user chose the default, scratch deck + window app from the branch (2026-12-14).
+
 ## 7. Out of scope
 
 One steps thread per repository (A5); a session-start sweep of open steps threads; re-probing a parked walkthrough's url on resume beyond QA's existing `/api/health` check; unstrike; agent verification after a user's tick; wizard stage shape; a deck probe of the url at post time (the deck would make network calls from a typed string). Pending line 8 (fenced command blocks, itm_5619077251d0) is not cut; room is left for one slice.
@@ -110,7 +112,7 @@ S1 is the walking skeleton: a tick goes from a browser press through the route a
 
 ## 9. Acceptance evidence
 
-On a scratch deck, with Rune built from `feat/fewest-user-steps` and a small real ticket run under `claude --plugin-dir`:
+On a scratch deck (A7: own store dir and port, browser plus Rune built from `feat/fewest-user-steps`; live deck untouched) and a small real ticket run under `claude --plugin-dir`:
 1. A walkthrough rebuilt from #267's item is refused for its command and for `localhost:3242`; its fixed version opens on a running app with no start step (spec 1, 2, 3).
 2. The scratch run's record holds a step that went moot; the pilot strikes it with a why before Gate 2 (spec 4).
 3. At landing the Human steps thread lists only owed steps, and the closing report lists the struck one with its why (spec 4).
