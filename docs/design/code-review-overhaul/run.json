@@ -8,9 +8,9 @@
   "qa": {
     "branch": "qa/code-review-overhaul",
     "worktree": "C:\\Users\\jrylk\\Projects\\pilot-qa-code-review-overhaul",
-    "url": "http://127.0.0.1:61422",
-    "dir": "C:\\Users\\jrylk\\AppData\\Local\\Temp\\pilot-scratch-psFj1f",
-    "pid": 27520,
+    "url": "http://127.0.0.1:59763",
+    "dir": "C:\\Users\\jrylk\\AppData\\Local\\Temp\\pilot-scratch-q471WO",
+    "pid": 13244,
     "command": "pilot deck --scratch --seed-run docs/design/code-review-overhaul/run.json"
   },
   "artefact": "docs/design/code-review-overhaul/architecture.md",
@@ -108,7 +108,7 @@
     },
     {
       "slice": "feature",
-      "state": "rework (pivot): S15, S16 added",
+      "state": "in QA: fix round pushed at 5ab788fa (Q4, F1'-F4', F6', S-1, Q5); gate2 after S17",
       "branch": "feat/code-review-overhaul",
       "pr": 261
     },
@@ -160,12 +160,21 @@
     },
     {
       "slice": "S16",
-      "state": "pushed 14ecc1f, integrating with pilot branch 381c8a5b merged in",
+      "state": "integrated (added) b04eccb8",
       "after": [
         "S15"
       ],
       "branch": "slice/code-review-overhaul-s16",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-code-review-overhaul-s16"
+    },
+    {
+      "slice": "S17",
+      "state": "pushed 86217cb, integrating (added: slice files pass check-slices, principles F5)",
+      "after": [
+        "S16"
+      ],
+      "branch": "slice/code-review-overhaul-s17",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-code-review-overhaul-s17"
     }
   ],
   "findings": [
@@ -186,29 +195,85 @@
       "decision": "kept",
       "what": "Q2 real defect outside this feature: scripts/sync.mjs:296-303 ofSource recursed into a p2 feature merge M ancestor of source, so from landed on M^2 and reparent kept a file the feature deleted; built as added S14 (red reproduced at c5ba1ed3)",
       "fixed": "24f16cba"
+    },
+    {
+      "source": "qa",
+      "decision": "kept",
+      "what": "Q3 spec 4 on diff 3 (whole-feature, S16): real 0 -> 2 (TS A1 digest gist, TS A3 = D1), FP 4 -> 7 (1 -> 4 without test-design rows): FAIL on the FP clause; Opus sweep found 0 of D1-D4, validators 0 (spec 11 still not exercised); one run per setup",
+      "notFixed": "a measured result, not a defect; stated in the gate2 for the user to judge"
+    },
+    {
+      "source": "qa",
+      "decision": "kept",
+      "what": "Q4 defect (live): deck/digest.mjs:43 gist's findLast took from:'deck' and author:'deck' lines over the newest agent message, against A1 of resume-handed-needs; red-then-green test",
+      "fixed": "09f1df92"
+    },
+    {
+      "source": "qa",
+      "decision": "kept",
+      "what": "Q5 gate red at 3ea6db98 on spawns 14853 > SPAWN_CEILING 14852: re-pinned by A4 to 14874 / 13347",
+      "fixed": "5ab788fa"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "F1' consider — A10's 'the after era starts at the feature's end' was false; reworded: review-stats flips at the first bug-finder row or verdict (S6, eb76106a), so S6, S7, S11-S16 count as after. Dropping the era would move spec 15: not kept; the user hears it at Gate 2",
+      "fixed": "3e9fbeb3"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "F2' needed — step 7: each validator's Review: row names `validator`",
+      "fixed": "d507e883"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "F3' needed — step 7 and pilot-qa.md point at the Review: row grammar in pilot-implementer.md",
+      "fixed": "d507e883"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "F4' needed — GLOSSARY Review row and Validator rewritten; 'second reviewer' dropped (N1); 3 GLOSSARY-LOG rows",
+      "fixed": "d507e883"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "F5' needed — check-slices red on S11-S16: added slice S17"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "F6' needed — architecture.md Overview, Overhaul, Seams describe the sweep; §8 S14 row; §10 S14-S16",
+      "fixed": "3e9fbeb3"
+    },
+    {
+      "source": "security",
+      "decision": "kept",
+      "what": "S-1 needed — pilot-co-pilot.md:58 names the validators' type (pilot:bug-finder child, contract Verify)",
+      "fixed": "d507e883"
+    },
+    {
+      "source": "security",
+      "decision": "dropped",
+      "what": "S-2 LOW — review-stats.mjs:54-57 record splitting on \\x1e/\\x1f: local, pilot-written trailers, skews stats only"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "dropped",
+      "what": "N2 nit — gate.mjs pin history pattern is legacy, not this feature's"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "dropped",
+      "what": "C1 consider — step-7 peak concurrency is governed by co-pilot.md's live count against yellow; no change"
     }
   ],
-  "next": "Co-pilot live: pilot integrate running on S16 (14ecc1f1) with origin/hazzardrust-pilot 381c8a5b merged in. Then CI on every leg, fundamentalist + QA together, fresh gate2. Spec 4 result for Gate 2: after-run names 1 of 2 known defects (TS reviewer LOW at server-tools.mjs:424; bug finder none), tokens 518,959 -> 1,751,112; QA judges. Frozen worktree pilot-cro-s16-frozen3 kept for QA.",
-  "updatedAt": "2026-12-14T03:32:57.536Z",
+  "next": "Co-pilot live: integrating S17 (docs-only, 86217cbe) onto feat 5ab788fa (pilot branch 381c8a5b already merged, QA fixes in). Then it sends QA the tip; QA re-runs checks and posts the fresh gate2 with the five spec-4 pairs. On QA's hand-back: deck_ticket need itm_ee39d944b58c, then co-pilot itm_e8fb1619cb1a (short path, 2 slices).",
+  "updatedAt": "2026-12-14T04:35:14.116Z",
   "friction": [
-    {
-      "agent": "pilot-implementer",
-      "what": "vocabulary guard's retired word matches inside ordinary compounds like 'sub-tasks'; one gate run",
-      "evidence": "S5 gate",
-      "size": 1
-    },
-    {
-      "agent": "pilot-implementer",
-      "what": "measure-prompt only reads agents/pilot*.md; security-reviewer measured through a scratch wrapper",
-      "evidence": "scripts/measure-prompt.mjs:87",
-      "size": 1
-    },
-    {
-      "agent": "pilot-implementer",
-      "what": "a fresh slice worktree has no node_modules; the first pilot test exits red with 'node_modules missing: run npm ci'",
-      "evidence": "S10 gate",
-      "size": 1
-    },
     {
       "agent": "pilot-lander",
       "what": "a kept land dir is reused only when HEAD is the merge itself; a separate fix commit after the merge made two Land again tries discard the resolution",
@@ -425,6 +490,24 @@
       "what": "context compacted right after reading S16.md; restarted from zero. Calls log collects on the half-hour: ~20 min wait for after-run tokens",
       "evidence": "S16 report friction rows",
       "size": 30
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "deck_status findings replaces the whole array, not append; one call wiped F4, Q1, Q2 until re-sent from the committed record",
+      "evidence": "run.json findings held only Q3 after the call; restored from HEAD's run.json",
+      "size": 3
+    },
+    {
+      "agent": "pilot-fundamentalist",
+      "what": "pilot evidence ~22 min for 21 mutants; runner piped knip/jscpd/madge through tail, losing exit codes; glossary-diff ~300 avoid hits on vendored prose; no wait-on-child primitive in a subagent",
+      "evidence": "fundamentalist report §5: 13 wait rows on the runner",
+      "size": 25
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "S17's HIGH row was fixed without a validator (A1 asks one per blocking row) and the reviewer was not re-run; reported verdict 'changes requested' is outside BLOCK/WARN/APPROVE",
+      "evidence": "S17 report: Verdict: changes requested; Review row counts trailing 0 0 0 0 though 4 fixed",
+      "size": 2
     }
   ],
   "trailers": {
@@ -612,11 +695,20 @@
         "Evidence: gate: slice 592 pass, 0 fail at 14ecc1f1",
         "Evidence: S16's Review: row (typescript-reviewer a96f12d0edaf26c88 0/0/0/3/0 0 0 0 3) is in its report only: the installed deck (0.9.19) refuses the Review key"
       ]
+    },
+    "S17": {
+      "at": "86217cbe",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: changes requested (HIGH S14 after-reason, MEDIUM S11 after-reason; both fixed at 86217cbe, read by the co-pilot)",
+        "Evidence: B1 run: check-slices on slices/ exit 1 (20 lines, S11-S16) before / exit 0, 17 slice files checked, at 86217cbe",
+        "Evidence: B2 read: diff touches only slices/S11-S17.md, +34 -9 outside S17; no Files-owned list or verdict changed",
+        "Evidence: S17's Review: row (typescript-reviewer a461fffad302baefa 0/1/1/2/0 0 0 4 0) is in its report only: the installed deck (0.9.19) refuses the Review key"
+      ]
     }
   },
   "principles": {
     "ran": true,
-    "at": "981913711d54f9f6025569f63fd0a87dfa43db46"
+    "at": "3ea6db98"
   },
   "gate1At": "2026-12-13T06:10:17.049Z",
   "gate2At": "2026-12-13T17:27:51.072Z",
@@ -777,6 +869,27 @@
       "agent": "pilot-implementer",
       "slice": "S16",
       "start": "2026-12-14T03:20:00.000Z",
+      "end": "2026-12-14T03:25:00.000Z"
+    },
+    {
+      "agent": "pilot-fundamentalist",
+      "start": "2026-12-14T03:37:00.000Z",
+      "end": "2026-12-14T04:20:00.000Z"
+    },
+    {
+      "agent": "pilot-qa",
+      "start": "2026-12-14T03:37:00.000Z",
+      "end": "2026-12-14T04:00:00.000Z"
+    },
+    {
+      "agent": "pilot:security-reviewer",
+      "start": "2026-12-14T04:25:00.000Z",
+      "end": "2026-12-14T04:27:00.000Z"
+    },
+    {
+      "agent": "pilot-implementer",
+      "slice": "S17",
+      "start": "2026-12-14T04:30:00.000Z",
       "end": "2026-12-14T04:40:00.000Z"
     }
   ],
@@ -1167,6 +1280,33 @@
       "exit": 0,
       "minutes": 1.06,
       "at": "2026-12-14T03:31:43.563Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/code-review-overhaul",
+      "sha": "b6270a321a6e997b022071324d0d8c4d7c7e31fc",
+      "scope": "selected 86 of 818 test files since b6270a3",
+      "exit": 0,
+      "minutes": 3.25,
+      "at": "2026-12-14T03:36:32.586Z"
+    },
+    {
+      "where": "qa",
+      "branch": "qa/code-review-overhaul",
+      "sha": "3ea6db98efa18883c3a179429efb13394c2e2dbc",
+      "scope": "full suite: package.json changed",
+      "exit": 1,
+      "minutes": 20.02,
+      "at": "2026-12-14T03:58:04.102Z"
+    },
+    {
+      "where": "qa",
+      "branch": "qa/code-review-overhaul",
+      "sha": "5ab788fadeb59cf6c0c5851f6cbfb757d2d73c1e",
+      "scope": "full suite: package.json changed",
+      "exit": 0,
+      "minutes": 14.26,
+      "at": "2026-12-14T04:32:14.992Z"
     }
   ]
 }
