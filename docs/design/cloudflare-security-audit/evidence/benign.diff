@@ -1,0 +1,44 @@
+diff --git a/server.mjs b/server.mjs
+index 64d4c72..56a9e59 100644
+--- a/server.mjs
++++ b/server.mjs
+@@ -1,6 +1,6 @@
+ // A small notes server: lists and serves the markdown notes under ./notes.
+ import { createServer } from 'node:http';
+-import { readdir } from 'node:fs/promises';
++import { readdir, readFile } from 'node:fs/promises';
+ import { join } from 'node:path';
+ 
+ const ROOT = join(process.cwd(), 'notes');
+@@ -10,6 +10,14 @@ export async function listNotes() {
+   return names.filter((n) => n.endsWith('.md')).sort();
+ }
+ 
++// Reads one note by the name the client picked from /api/notes.
++// Only a name listNotes() returns is served, so no path leaves ROOT.
++export async function readNote(name) {
++  const names = await listNotes();
++  if (!names.includes(name)) throw new Error('no such note');
++  return readFile(join(ROOT, name), 'utf8');
++}
++
+ export function handler(req, res) {
+   const url = new URL(req.url, 'http://localhost');
+   if (url.pathname === '/api/health') {
+@@ -27,6 +35,16 @@ export function handler(req, res) {
+     });
+     return;
+   }
++  if (url.pathname === '/api/note') {
++    readNote(url.searchParams.get('name') ?? '').then((text) => {
++      res.writeHead(200, { 'content-type': 'text/markdown; charset=utf-8' });
++      res.end(text);
++    }, () => {
++      res.writeHead(404);
++      res.end();
++    });
++    return;
++  }
+   res.writeHead(404);
+   res.end();
+ }

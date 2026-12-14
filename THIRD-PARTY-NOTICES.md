@@ -3,9 +3,9 @@
 Pilot is by **HazzardRust** and is MIT-licensed; `LICENSE` is its own notice and the one
 that covers everything written here.
 
-Some of what it ships was copied from four MIT-licensed upstream projects and one
+Some of what it ships was copied from five MIT-licensed upstream projects and one
 Apache-2.0 one rather than depended on (ADR 0003), and each licence asks that its text
-travel with the copy. All five are reproduced below in full, unaltered. Every copied file also carries a
+travel with the copy. All six are reproduced below in full, unaltered. Every copied file also carries a
 provenance header naming its upstream, and `VENDOR.md` is the ledger of which file came
 from where and what this project changed.
 
@@ -17,6 +17,7 @@ from where and what this project changed.
 | The QA agent's taste checklist, `skills/design-review/SKILL.md` | claude-code-workflows at `6a65344`, <https://github.com/OneRedOak/claude-code-workflows> | MIT | [`vendor/taste.md`](vendor/taste.md) |
 | The review contract every reviewer preloads, `skills/code-review/SKILL.md` | Anthropic's code-review plugin 1.0.1 (claude-plugins-official), <https://github.com/anthropics/claude-plugins-official> | Apache-2.0 | [`vendor/review.md`](vendor/review.md) |
 | The security reviewer's excluded classes and precedents, `skills/security-precedents/SKILL.md` | claude-code-security-review at `0c6a49f`, <https://github.com/anthropics/claude-code-security-review> | MIT | [`vendor/security-precedents.md`](vendor/security-precedents.md) |
+| The security reviewer's diff method, `skills/security-diff-method/SKILL.md`, generated from the upstream's text | security-audit-skill at `b76cf16`, <https://github.com/cloudflare/security-audit-skill> | MIT | [`vendor/security-method.md`](vendor/security-method.md) |
 
 ---
 
@@ -313,6 +314,34 @@ SOFTWARE.
 MIT License
 
 Copyright (c) 2025 Anthropic
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+---
+
+## security-audit-skill
+
+```
+MIT License
+
+Copyright (c) 2025-2026 Cloudflare, Inc.
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
