@@ -36,6 +36,7 @@ import { bearer } from '../hooks/lib/deck-secret.js';
 import { OWNER_KINDS, sameRepo } from './items.mjs';
 import { BLOCKED_LIST, LANE_LINES } from './lanes.mjs';
 import { holdLeash, sessionPid } from './leash.mjs';
+import { mediaLines } from './media-lines.mjs';
 import { startMemoryLog } from './memory.mjs';
 import { OWED_WHY } from './owed.mjs';
 import { MAX_POLL_MS, deckUrl } from './tools.mjs';
@@ -128,7 +129,9 @@ function switchLine(marker) {
 export function printed(reply) {
   const note = typeof reply.fallback === 'string' ? `${clip(reply.fallback, MAX_REPLY_CHARS)}\n` : '';
   const title = clip(reply.title, MAX_TITLE_CHARS).replace(/\s+/g, ' ');
-  return `${reply.default === true ? 'DEFAULT' : 'REPLY'} ${clip(reply.itemId, 64)} "${title}"\n${clip(reply.text, MAX_REPLY_CHARS)}\n${note}${switchLine(reply.switch)}\n`;
+  // A reply's files follow its words as paths and heads (deck-media S4), inside the same clip.
+  const said = [typeof reply.text === 'string' ? reply.text : '', mediaLines(reply.files)].filter(Boolean).join('\n');
+  return `${reply.default === true ? 'DEFAULT' : 'REPLY'} ${clip(reply.itemId, 64)} "${title}"\n${clip(said, MAX_REPLY_CHARS)}\n${note}${switchLine(reply.switch)}\n`;
 }
 
 const runGit = (args, cwd) =>

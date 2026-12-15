@@ -6,6 +6,7 @@
 
 import { KIND_REPORT, KIND_TICKET, isOpen, messagesOf, ownerOf, threadState } from './items.mjs';
 import { answeredBy } from './items-answer.mjs';
+import { mediaLines } from './media-lines.mjs';
 import { DeckRefusal, archivedItem } from './store.mjs';
 import { MAX_READ_ITEMS } from './tools.mjs';
 
@@ -17,7 +18,16 @@ import { MAX_READ_ITEMS } from './tools.mjs';
  */
 export function selectItems(items, { id, open = false, limit = MAX_READ_ITEMS, brief, messages } = {}) {
   const chosen = pick(items, id, open, limit);
-  return brief ? chosen.map(briefLine) : chosen.map((item) => windowOf(item, messages));
+  return brief ? chosen.map(briefLine) : chosen.map((item) => withMediaLines(windowOf(item, messages)));
+}
+
+/** A message's `files` as an agent reads them (deck-media S4): `mediaLines`, a path and a head, never the descriptors. */
+const shown = (message) => (Array.isArray(message?.files) && message.files.length ? { ...message, files: mediaLines(message.files) } : message);
+
+/** An item as a read hands it over: its post's files and each reply's as `mediaLines`; the stored item is not changed. */
+export function withMediaLines(item) {
+  const post = shown(item);
+  return Array.isArray(item?.replies) ? { ...post, replies: item.replies.map(shown) } : post;
 }
 
 /** An open read keeps at most this many reports, the newest (reports-out-of-start spec 2, L3). */

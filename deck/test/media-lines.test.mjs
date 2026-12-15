@@ -13,6 +13,8 @@ import test from 'node:test';
 
 import { mediaLines } from '../media-lines.mjs';
 import { ingest } from '../media-store.mjs';
+import { selectItems } from '../read.mjs';
+import { addReply, listItems } from '../store.mjs';
 import { postStored, tempDeck } from '../testUtils.mjs';
 
 const PNG = path.join(import.meta.dirname, '..', 'rune', 'assets', 'icon.png');
@@ -65,6 +67,18 @@ test('a picture gives one line', async (t) => {
   assert.equal(lines.split('\n').filter(Boolean).length, 1, lines);
   assert.match(lines, /^\[file\] .+ · image\/png · /);
   assert.deepEqual(fs.readFileSync(pathIn(lines)), fs.readFileSync(PNG), 'an agent can Read it at that path');
+});
+
+test('a read hands a reply its file lines, and the store keeps the descriptor', async (t) => {
+  tempDeck(t);
+  const thread = aThread();
+  const shot = await ingest(thread.id, { path: PNG, name: 'shot.png' }, 'user');
+  addReply(thread.id, 'here it is', [shot]);
+
+  const [read] = selectItems(listItems(), { id: thread.id });
+
+  assert.equal(read.replies.at(-1).files, mediaLines([shot]));
+  assert.deepEqual(listItems().find((item) => item.id === thread.id).replies.at(-1).files, [shot], 'no file text in deck.json');
 });
 
 test('a removed file says so', async (t) => {

@@ -25,7 +25,7 @@ import { postFilled } from './closing-report.mjs';
 import { closeCrewHandoffs } from './crew-settle.mjs';
 import { assertOnPilotTip, assertTested, assertVerdicts } from './lineage.mjs';
 import { withFiles } from './media-attach.mjs';
-import { openWindow, selectItems } from './read.mjs';
+import { openWindow, selectItems, withMediaLines } from './read.mjs';
 import { loopDelayMax, noteToolTime } from './slow-read.mjs';
 import { laneOf, lanesOf } from './lanes.mjs';
 import { MAX_FRICTION, RunRefusal, repoKey, repoOf, sameRepo } from './runs.mjs';
@@ -453,7 +453,7 @@ function storeTool(name, args, deps) {
     const shownLeftOut = taken.length && leftOut ? openWindow(items, limit, new Set(taken.map((item) => item.id))).leftOut : leftOut;
     const whole = new Map(items.filter((item) => notes.has(item.id)).map((item) => [item.id, item]));
     const handed = [...taken, ...newest]
-      .map((item) => whole.get(item.id) ?? item)
+      .map((item) => (whole.has(item.id) ? withMediaLines(whole.get(item.id)) : item))
       // A record's stored user reply is read on its page and handed to no pilot (report-record L3).
       .map((item) => (isRecord(item) ? { ...item, replies: messagesOf(item).filter((message) => message.from !== 'user') } : item))
       .map((item) => ({ ...item, owner: ownerOf(item), ...(notes.has(item.id) && { fallback: notes.get(item.id) }) }));
