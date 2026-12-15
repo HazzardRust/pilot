@@ -23,8 +23,8 @@ it would cause a fitting bias on the architect". The pilot's slice guess reaches
 | 1 | The architect searches every spec line through 8 named categories: unsupported input, at and past a limit, empty, repeated, interrupted mid-action, failure halfway, more than one at once, old data or an older version (*assumed A1*; practitioner: test design, boundary values). | Read: the categories in one skill file, named once; a plan on the changed plugin has a §2.1 table whose rows each name 1 of the 8. |
 | 2 | Each edge case says what the user sees: where it shows, what it says, what they can do next (*assumed A2*: the user is whoever meets it). | Test through `edgeCaseGaps`: 3 of 3 fixtures with one empty feedback cell refused by check-slices and by the deck at gate1, naming row and column. |
 | 3 | Gate 1 shows the table, each row tied to a spec line and a slice. | Look: the feature PR a gate1 opens carries §2.1 (it carries all of §2, `scripts/feature-pr.mjs:70-85`); 0 rows without a spec line or slice. |
-| 4 | Every row names evidence (`test` or `look`) and a slice in §8; a row with neither, or a slice not in §8, is refused. A spec line with no case is listed on a `None found:` line instead (*assumed A3*). | Test through `edgeCaseGaps`: 4 fixtures (no evidence, no slice, unknown slice, spec line in no row and not on `None found:`) refused, 1 good plan accepted. |
-| 5 | QA runs each row for real and reports it by row: its gate2 comment has one `E<n>` line per row; a QA gate2 missing one is refused (*assumed A4*). | Test through `qaRowGaps`: a comment missing E2 of 3 → refused naming E2; a plan with no table → no check. |
+| 4 | Every row names evidence (`test` or `look`) and a slice in §8; a row with neither, or a slice not in §8, is refused. A spec line with no case is listed on a `None found:` line instead (L7). | Test through `edgeCaseGaps`: 4 fixtures (no evidence, no slice, unknown slice, spec line in no row and not on `None found:`) refused, 1 good plan accepted. |
+| 5 | QA runs each row for real and reports it by row: its gate2 comment has one `E<n>` line per row; a QA gate2 missing one is refused (L8). | Test through `qaRowGaps`: a comment missing E2 of 3 → refused naming E2; a plan with no table → no check. |
 | 6 | The added words fit the prompt-size pins: no pin raised. | `node --test scripts/test/measure-prompt.test.mjs` green; before/after per changed agent in §3 (before: architect 11246.25, pilot 7721.5, QA 5619.25 of 5620.5). |
 | 7 | The search has a more-than-one-at-once category, with the status line as its worked case and the question that would have caught it. | Read: the skill's worked case quotes "where does it source the values from when multiple session are open? multiple decks?" and lists 3 rows from status-line-truth §2.1. |
 | 8 | A ticket post carries no size: the deck refuses `sliceCount` on a ticket, and ticket-making's proposal has no Estimate (*assumed A5*). | Test: an unsized ticket accepted (before: refused, `deck/test/estimate.test.mjs:340`); a sized one refused with "the architect sizes a ticket". |
@@ -46,7 +46,7 @@ it would cause a fitting bias on the architect". The pilot's slice guess reaches
 | E6 | 4 | repeated | Two rows with the same E id | same | `E2 is given twice` | renumber | S1 | test |
 | E7 | 5 | failure halfway | QA's gate2 comment leaves out E2 | QA's deck_post refusal | `the comment has no line for E2 of the plan's edge cases` | run E2, add its line, post again | S3 | test |
 | E8 | 5 | old data | A gate2 on a plan signed before this change (no table) | nothing: the gate2 posts | – no refusal | carry on as today | S3 | test |
-| E9 | 2 | old data | A re-cut gate1 of a plan with no table | the gate1 refusal | as E4 | add the table (*assumed A7*) | S2 | test |
+| E9 | 2 | old data | A re-cut gate1 of a plan with no table | the gate1 refusal | as E4 | add the table (L9) | S2 | test |
 | E10 | 5 | more than one at once | A gate2 posted by the pilot, not QA, with no comment | nothing: only QA's gate2 is checked | – | carry on as today | S3 | test |
 | E11 | 2 | more than one at once | The deck daemon still runs the old plugin after an update | check-slices still refuses at the architect | as E1 | `pilot update` restarts the deck | S1 | look |
 | E12 | 8 | old data | A ticket stored with a size before this change | the Tickets tab | "sized at Gate 1" (the old number not drawn) | nothing to do | S6 | test |
@@ -98,17 +98,19 @@ Deletion test: `edge-cases.mjs` deleted, the grammar reappears in check-slices a
 - **L4** One parser, `scripts/edge-cases.mjs`, read by check-slices and the deck, as `scripts/verdicts.mjs` is today. Rejected: a regex per caller.
 - **L5** The categories and the worked case live in `skills/edge-cases/SKILL.md`, read by path; the directives gain a pointer only, offset by cuts. Rejected: a pin raise (spec 6).
 - **L6** Nothing is built on the short path; itm_820462de450e removes it.
+- **L7** A spec line with no case goes on a `None found:` line (the user, itm_546d2e42f763). Rejected: a row per line, which pads.
+- **L8** QA's gate2 is refused on a missing E id (the user, itm_97b9c1af5e99). Rejected: directive text only.
+- **L9** A re-cut of a table-less plan must add the table (the user, itm_bf775f8c201d). Rejected: exempt re-cuts.
+- **L10** QA runs on a scratch deck on the feature branch with fixture plans, plus one real plan read (the user, itm_e7ba385380a1).
 
 ## 6. Assumed decisions
 
 - **A1** Eighth category, old data or an older version. Default: in. Trades: one more category per line. Rejected: seven. Level: functionality.
 - **A2** "The user" is whoever meets the case, the agent on an agent-facing surface. Default: so. Rejected: human only, which empties most rows here. Level: functionality.
-- **A3** A spec line with no case goes on a `None found:` line. Default: so (itm_546d2e42f763). Rejected: a row per line, which pads. Level: functionality.
-- **A4** QA's gate2 is refused on a missing E id. Default: refuse (itm_97b9c1af5e99). Rejected: directive text only. Level: functionality.
 - **A5** A sized ticket is refused. Default: refuse (itm_4aa571aa8467). Trades: no size on queued tickets; about 35 test files change. Rejected: accept and hide. Level: functionality.
+  Answer: the user chose "Refuse a size" (itm_4aa571aa8467), the default.
 - **A6** The architect reads before trivial is called and reports `trivial: yes|no` with lines and files. Default: so (itm_6636a4fddb95). Trades: an architect start per ticket. Rejected: an explorer read. Level: functionality.
-- **A7** A re-cut of a table-less plan must add the table. Default: so (itm_bf775f8c201d). Level: functionality.
-- **A8** QA runs on a scratch deck on the feature branch with fixture plans, plus one real plan read. Default: so (itm_e7ba385380a1). Level: functionality.
+  Answer: the user chose "The architect" (itm_6636a4fddb95), the default.
 - **A9** The deck check and check-slices share one parser. Default: so. Level: technical.
 - red team: S2 and S3 both reached for `deck/server-tools.mjs` (797 lines); moved into `lineage.mjs` and `store-items.mjs:174`'s existing line. S5's test sweep and S6's Rune test both own `deck/rune/tests/deck/tickets.rs`: S6 after S5. S4's skill quotes S1's row grammar: S4 after S1. S7 edits the architect's Report, S4 its artefact section: S7 after S4. S2's refusal turns away every gate1 test fixture with no table (`deck/test/gate1-verdicts`, `gate1-lineage`, `gate1-tested`, `landing-recut`, `plan-drift`, `replan`, `lineage-base`, `verdict-record`); S2 owns a shared fixture plan and those files, and S5's sweep edits the same files, so S2 comes after S5.
 
