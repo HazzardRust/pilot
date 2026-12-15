@@ -7,7 +7,7 @@
 
 use std::collections::HashMap;
 use std::path::PathBuf;
-use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::sync::{Arc, OnceLock};
 
@@ -99,7 +99,7 @@ pub struct MediaCache {
     fetched: (Sender<Fetched>, Receiver<Fetched>),
     saved: (Sender<Saved>, Receiver<Saved>),
     uploaded: (Sender<Uploaded>, Receiver<Uploaded>),
-    ticking: Arc<AtomicBool>,
+    ticking: Arc<AtomicU64>,
 }
 
 impl Default for MediaCache {
@@ -118,7 +118,7 @@ impl Default for MediaCache {
 
 impl Drop for MediaCache {
     fn drop(&mut self) {
-        self.ticking.store(false, Ordering::Relaxed);
+        self.ticking.store(0, Ordering::Relaxed);
     }
 }
 
@@ -176,8 +176,7 @@ pub fn step_seek(player: &Player, step: i32) {
 }
 
 /// Play on a clip (spec 3): the first press fetches it to a file of the window's own and plays it once
-/// `poll` has made its player (E11: nothing loads before); later presses play and pause. A clip that
-/// broke or was removed is fetched again.
+/// `poll` has made its player (E11: nothing loads before); later presses play and pause.
 pub fn play(s: &mut State, file: &Descriptor) {
     let (deck, wake) = (s.pending.deck.clone(), s.pending.wake.clone());
     let cache = &mut s.regions.media;
@@ -306,19 +305,24 @@ fn clock(seconds: f64) -> String {
     format!("{}:{:02}:{:02}", s / 3600, s / 60 % 60, s % 60)
 }
 
-/// Wakes the window four times a second while a clip plays, so its time and track move.
+/// Wakes the window four times a second while a clip plays, so its time and track move. `ticking` holds
+/// the running ticker's number, 0 for none: a ticker whose number is no longer there stops, so a pause
+/// and a play within one sleep leave one ticker, not two.
 fn tick(cache: &MediaCache, playing: bool, wake: &Option<Waker>) {
+    static NEXT_TICKER: AtomicU64 = AtomicU64::new(1);
     if !playing {
-        cache.ticking.store(false, Ordering::Relaxed);
+        cache.ticking.store(0, Ordering::Relaxed);
         return;
     }
     let Some(wake) = wake.clone() else { return };
-    if cache.ticking.swap(true, Ordering::Relaxed) {
+    if cache.ticking.load(Ordering::Relaxed) != 0 {
         return;
     }
+    let mine = NEXT_TICKER.fetch_add(1, Ordering::Relaxed);
+    cache.ticking.store(mine, Ordering::Relaxed);
     let ticking = cache.ticking.clone();
     let ticker = move || {
-        while ticking.load(Ordering::Relaxed) {
+        while ticking.load(Ordering::Relaxed) == mine {
             std::thread::sleep(std::time::Duration::from_millis(250));
             wake();
         }
@@ -328,7 +332,7 @@ fn tick(cache: &MediaCache, playing: bool, wake: &Option<Waker>) {
         .spawn(ticker)
         .is_err()
     {
-        cache.ticking.store(false, Ordering::Relaxed);
+        cache.ticking.store(0, Ordering::Relaxed);
     }
 }
 
@@ -646,7 +650,8 @@ fn track(key: String, label: &str, frac: f32, width: Option<f32>, dark: bool) ->
         0.0
     };
     let line = row()
-        .h(4.0)
+        // A fifth of the row it sits in: thin as a line, the row around it the hit area.
+        .h(space::row / 5.0)
         .grow(1.0)
         .radius(2.0)
         .child(el().grow(frac).fill(k.accent.blue))
@@ -654,7 +659,7 @@ fn track(key: String, label: &str, frac: f32, width: Option<f32>, dark: bool) ->
     let track = row()
         .key(key)
         .label(label)
-        .h(20.0)
+        .h(space::row)
         .items_center()
         .child(line);
     theme::control(
