@@ -523,7 +523,7 @@ pub fn center(s: &State, cx: &mut Cx<State>) -> El {
         .padding(theme::RING_ROOM)
         .gap(space::between);
     if s.query.screen == "home" {
-        body = body.child(regions::queue::draw(region("queue"), &r.queue, cx));
+        body = body.child(regions::queue::draw(region("queue"), &r.queue, &r.drafts, cx));
     }
     // The archive has no thread or reply: their empty slots would each still take a `between` gap
     // above it, 48 px between the tabs and the archive's bar (archive-page S18).

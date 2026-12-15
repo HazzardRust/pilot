@@ -487,6 +487,11 @@ const KEPT: usize = 20;
 pub struct Drafts(Vec<(String, Local)>);
 
 impl Drafts {
+    /// Whether thread `id`'s box was left holding words not yet sent.
+    pub fn holds(&self, id: &str) -> bool {
+        self.0.iter().any(|(at, local)| at == id && !local.blank())
+    }
+
     /// The box left with its press still out: the deck's answer is that box's, not the open one's
     /// (`act::send` holds one press of the box at a time).
     pub fn out(&mut self) -> Option<&mut Local> {

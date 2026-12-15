@@ -14,6 +14,7 @@ use serde::Deserialize;
 use crate::act::{self, Action};
 use crate::app::State;
 use crate::regions::notifications::open_thread;
+use crate::regions::reply::Drafts;
 use crate::theme::{self, Tokens, motion, size, space};
 
 /// The `act::send` key a card's reply goes under, before the card's id.
@@ -27,7 +28,12 @@ pub struct Local {
     pub confirming: Option<(String, String)>,
     /// The fold under the cards, shut until its summary is pressed (spec 15); this window's only.
     pub fold_open: bool,
+    /// The card whose Close is asking, as the thread page's Close does before it posts.
+    pub closing: Option<String>,
 }
+
+const TEACH_ME: &str = "Teach me";
+const UNSENT: &str = "Your unsent reply will be dropped.";
 
 /// A card's answered reply: a refusal puts its words on the card and its options back.
 pub fn answered(q: &mut Local, key: &str, refused: Option<String>) {
@@ -81,6 +87,10 @@ pub struct Card {
     pub done: bool,
     /// The same open steps thread's count, drawn `<owed> of <total> owed` on its kind line.
     pub steps: Option<Owed>,
+    /// An open user thread: the card draws a Close that asks first (spec 13).
+    pub closable: bool,
+    #[serde(skip)]
+    pub closing: bool,
     #[serde(skip)]
     pub sent: Option<String>,
     #[serde(skip)]
@@ -194,8 +204,79 @@ fn done(s: &mut State, id: &str) {
     act::send(&mut s.pending, &format!("{SENT}{id}"), close);
 }
 
-/// One card, reused by the history region (S18).
+/// The indices of a card's options in drawn order: the deck's own Teach me last, as inside the thread.
+fn drawn_order(c: &Card) -> Vec<usize> {
+    let (teach, rest): (Vec<usize>, Vec<usize>) =
+        (0..c.options.len()).partition(|&i| c.options[i].label == TEACH_ME);
+    rest.into_iter().chain(teach).collect()
+}
+
+/// A card's option labels in the order they are drawn, Teach me last when present.
+pub fn card_buttons(c: &Card) -> Vec<String> {
+    drawn_order(c)
+        .into_iter()
+        .map(|i| c.options[i].label.clone())
+        .collect()
+}
+
+/// A user thread's Close on its card (spec 13): it asks first, as the thread page's does, and says so
+/// when that thread's reply box holds words not sent. `None` unless the view marked the card closable.
+pub fn card_close(c: &Card, drafts: &Drafts, dark: bool) -> Option<El> {
+    if !c.closable {
+        return None;
+    }
+    let (t, ui) = (theme::tokens(dark), tok::theme(dark));
+    let key = |part: &str| format!("card-{}-{part}", c.id);
+    let button = |part: &str, label: &str| {
+        theme::control(row(), dark)
+            .key(key(part))
+            .role("button")
+            .label(label)
+            .padding(space::pad)
+            .border(1.0, t.rule)
+            .fill(ui.card)
+            .child(text(label).font(type_::CAPTION).color(ui.text))
+    };
+    let id = c.id.clone();
+    if !c.closing {
+        return Some(row().child(button("close", "Close").on_press_tx(
+            move |s: &mut State, tx: &mut rune::Tx| {
+                tx.instant();
+                s.regions.queue.closing = Some(id.clone());
+            },
+        )));
+    }
+    let ask = if drafts.holds(&c.id) {
+        format!("Close this thread? {UNSENT}")
+    } else {
+        "Close this thread?".to_string()
+    };
+    let yes = button("close-yes", "Confirm")
+        .autofocus()
+        .on_press_tx(move |s: &mut State, tx: &mut rune::Tx| {
+            tx.instant();
+            s.regions.queue.closing = None;
+            done(s, &id);
+        });
+    Some(
+        row()
+            .key(key("close-confirm"))
+            .gap(space::within)
+            .child(text(ask).key(key("close-sure")).font(type_::CAPTION).color(ui.text))
+            .child(yes)
+            .modal_tx(true, |s: &mut State, tx: &mut rune::Tx| {
+                tx.instant();
+                s.regions.queue.closing = None;
+            }),
+    )
+}
+
+/// One card, reused by the history region (S18): a settled card has no box of its own to warn of.
 pub fn card(c: &Card, cx: &mut Cx<State>) -> El {
+    card_with(c, &Drafts::default(), cx)
+}
+
+fn card_with(c: &Card, drafts: &Drafts, cx: &mut Cx<State>) -> El {
     let dark = cx.system_dark();
     let (t, ui) = (theme::tokens(dark), tok::theme(dark));
     let key = |part: &str| format!("card-{}-{part}", c.id);
@@ -288,9 +369,9 @@ pub fn card(c: &Card, cx: &mut Cx<State>) -> El {
         );
     } else if !c.options.is_empty() {
         let options =
-            c.options
-                .iter()
-                .enumerate()
+            drawn_order(c)
+                .into_iter()
+                .map(|i| (i, &c.options[i]))
                 .fold(row().gap(space::within), |options, (i, opt)| {
                     let sent = c.sent.as_deref() == Some(opt.label.as_str());
                     let mut button = button(format!("opt-{i}"), &opt.label, sent).disabled(spent);
@@ -325,6 +406,9 @@ pub fn card(c: &Card, cx: &mut Cx<State>) -> El {
             .label("Done")
             .on_press(move |s: &mut State| done(s, &id));
         body = body.child(row().child(press));
+    }
+    if let Some(close) = card_close(c, drafts, dark) {
+        body = body.child(close);
     }
     if let Some(reason) = &c.refused {
         body = body.child(theme::content(
@@ -403,7 +487,7 @@ fn state_line(i: usize, l: &Line, t: &Tokens, ink: Color, dark: bool) -> El {
         ))
 }
 
-pub fn draw(v: &serde_json::Value, local: &Local, cx: &mut Cx<State>) -> El {
+pub fn draw(v: &serde_json::Value, local: &Local, drafts: &Drafts, cx: &mut Cx<State>) -> El {
     // A region the view cannot be read as draws empty rather than taking the window down.
     let queue = Queue::deserialize(v).unwrap_or_default();
     let dark = cx.system_dark();
@@ -425,8 +509,9 @@ pub fn draw(v: &serde_json::Value, local: &Local, cx: &mut Cx<State>) -> El {
             .as_ref()
             .filter(|(id, _)| *id == c.id)
             .map(|(_, label)| label.clone());
+        c.closing = local.closing.as_deref() == Some(c.id.as_str());
         // deck.css's `article`: a hairline under each.
-        cards.child(card(&c, cx)).child(theme::separator(dark))
+        cards.child(card_with(&c, drafts, cx)).child(theme::separator(dark))
     };
     for c in &queue.cards {
         cards = drawn(cards, c, cx);
