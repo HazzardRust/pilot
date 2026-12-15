@@ -385,13 +385,18 @@ async function recordBench(base, headers, repo, parses) {
   console.log(`record median ${ms(median(records))}  health max ${ms(health)}  (${records.length} record asks, ${parses.main + parses.otherMain - counted} main-thread store reads)`);
 }
 
+// NO_START: a signed gate2 in the copied store would otherwise start a lander in the user's real repository.
+export function daemonEnv(dir, port) {
+  return { ...process.env, PILOT_DECK_DIR: dir, PILOT_DECK_PORT: String(port), PILOT_DECK_NO_OPEN: '1', PILOT_DECK_NO_START: '1' };
+}
+
 async function main() {
   const { store, waits, runs, clients, daemon: entry, press, record, repo, presses: pressCount, gap, crew, agents, polls } = argsOf(process.argv.slice(2));
   const { dir, chat, items } = copyStore(store);
   const port = await freePort();
   const base = `http://127.0.0.1:${port}`;
   const daemon = spawn(process.execPath, ['--import', `data:text/javascript,${encodeURIComponent(PRELOAD)}`, entry], {
-    env: { ...process.env, PILOT_DECK_DIR: dir, PILOT_DECK_PORT: String(port), PILOT_DECK_NO_OPEN: '1' },
+    env: daemonEnv(dir, port),
     stdio: ['ignore', 'ignore', 'pipe'],
     windowsHide: true,
   });
@@ -515,7 +520,9 @@ async function main() {
   }
 }
 
-main().catch((err) => {
-  console.error(`bench-deck: ${err.message}`);
-  process.exitCode = 1;
-});
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  main().catch((err) => {
+    console.error(`bench-deck: ${err.message}`);
+    process.exitCode = 1;
+  });
+}
