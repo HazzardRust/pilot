@@ -28,9 +28,11 @@ import http from 'node:http';
 import path from 'node:path';
 
 import { setAlertSwitch } from './alert-switch.mjs';
-import { AgentRefusal, isAgentType, listAgents, noteAgent } from './agents.mjs';
+import { AgentRefusal, holdCrewSeen, isAgentType, listAgents, noteAgent } from './agents.mjs';
 import { fillLanes } from './chain.mjs';
-import { HANDOFF_FAILED, KIND_CREW_HANDOFF, KIND_GATE2, KIND_HANDOFF, SIGN_OFF, chosenOf, isGate, ownerOf } from './items.mjs';
+import { HANDOFF_FAILED, KIND_CREW_HANDOFF, KIND_GATE2, KIND_HANDOFF, KIND_STEPS, SIGN_OFF, chosenOf, isGate, ownerOf } from './items.mjs';
+import { summonExplorer } from './explorer-summons.mjs';
+import { ensureLander } from './lander.mjs';
 import { startLanding } from './landing.mjs';
 import { recordAnswer } from './record-answer.mjs';
 import { answerOpen } from './launch.mjs';
@@ -59,12 +61,13 @@ import { SCREENS } from './view/index.mjs';
 import { viewReply } from './view-pool.mjs';
 import { readDeck } from './view/reads.mjs';
 import { seeThread } from './view/thread.mjs';
-
+import { stepRoute } from './step-route.mjs';
 import { deckUrl } from './tools.mjs';
 import { healthOf } from './health.mjs';
 import { logRefusal } from './refusal-log.mjs';
 import { exitRoute } from './exit-route.mjs';
 import { step } from '../hooks/lib/wrapper-log.js';
+import { failedReason, traceRows } from './trace.mjs';
 
 // --- routes ----------------------------------------------------------------
 
@@ -78,7 +81,7 @@ const fromOwnPage = (request) => request.headers.origin === `http://${request.he
 /** The guard's exemptions, by name and never by prefix (deck-token L4): `/open` checks its own key, the UI's files and health hold no deck data. */
 export const OPEN_ROUTES = (request, pathname) => request.method === 'GET' && (pathname === '/open' || pathname === '/api/health' || UI_ASSETS.has(pathname));
 
-async function route(request, response, open, start, land, exit, guard) {
+async function route(request, response, open, start, land, exit, guard, summon) {
   if (!isOwnHost(request)) {
     return send(
       response,
@@ -102,12 +105,7 @@ async function route(request, response, open, start, land, exit, guard) {
   const isWrite = request.method === 'POST';
 
   if (isWrite && !isTrustedOrigin(request)) {
-    return send(
-      response,
-      403,
-      'text/plain; charset=utf-8',
-      'the deck only accepts replies posted from its own page\n',
-    );
+    return send(response, 403, 'text/plain; charset=utf-8', 'the deck only accepts replies posted from its own page\n');
   }
   if (!OPEN_ROUTES(request, pathname) && !isAuthorized(request, guard.secret())) return refuseWithoutSecret(response, pathname, guard.file);
   if (request.method === 'GET' && pathname === '/open') return answerOpen(request, response, query.get('key'), guard);
@@ -262,15 +260,29 @@ async function route(request, response, open, start, land, exit, guard) {
     } catch (err) {
       return landRefusedPress(request, response, answered, err);
     }
-    // The user's Handoff failed, stored, is the hand-off's last step (crew-handoff-trace spec 1): ids only, never the text.
+    // A page reply on a steps thread summons its explorer (steps-thread-explorer L4); any other reply stays unhanded, for the fallback.
+    if (answered?.kind === KIND_STEPS && fromOwnPage(request)) try { summon(id); } catch (err) { console.error(`[deck] the reply on ${id} summoned nothing:`, err); }
+    // The user's Handoff failed, stored, is the hand-off's last step (crew-handoff-trace spec 1): ids only, never the text,
+    // and a reason derived from the trace itself, where it stalled (handoff-trace spec 1, A3).
     const handoff = answered?.kind === KIND_HANDOFF || answered?.kind === KIND_CREW_HANDOFF;
     if (handoff && chosen === HANDOFF_FAILED) {
-      step({ step: 'failed', kind: answered.kind, item: answered.id, ticket: answered.ticket });
+      let reason = 'no trace';
+      try {
+        reason = failedReason(traceRows(), answered.id);
+      } catch (err) {
+        console.error(`[deck] the press on ${answered.id} read no trace:`, err);
+      }
+      step({ step: 'failed', kind: answered.kind, item: answered.id, ticket: answered.ticket, reason });
     }
     // The page's stored Sign off on a gate2 fills each queued lane in place, never by chainNext (gate2-frees-lane L2), then lands (gate2-lands L1).
     if (answered?.kind === KIND_GATE2 && pressed) {
       try { noteLaneFilled(id, fillLanes(answered.repo)); } catch (err) { console.error(`[deck] the press on ${id} filled no lane:`, err); }
       land(id, { announce: announceChange });
+      // The deck starts the lander, never the pilot (standing-lander L1): one per repository, while a signed gate2 is due.
+      ensureLander(answered.repo);
+    } else if (answered?.kind === KIND_GATE2) {
+      // The user's answer on a gate2 wakes a lander that ended idle under its `Needs attention:` (QA-F2).
+      ensureLander(answered.repo);
     }
     announceChange('reply');
     // Back where the reply came from. A card's quick answer names its own page,
@@ -565,6 +577,7 @@ async function route(request, response, open, start, land, exit, guard) {
 
   if (request.method === 'GET' && pathname === '/api/health') return sendJson(response, 200, healthOf());
   if (isWrite && pathname === '/api/exit') return exitRoute(request, response, { exit });
+  if (isWrite && pathname === '/step') return stepRoute(request, response); // a human step's tick, behind isTrustedOrigin above
 
   // Who is live, read-only, for `pilot status` (L6): not on health, which a starting client polls every 100 ms.
   if (request.method === 'GET' && pathname === '/api/agents') return sendJson(response, 200, { agents: listAgents() });
@@ -690,6 +703,20 @@ async function route(request, response, open, start, land, exit, guard) {
     announceChange('started');
     return sendJson(response, 200, { released });
   }
+  // A running gate or CI wait's gate hold (idle-nag-wait L1, L4), behind the bearer: the crew counts as seen in its
+  // repository from the 200's headers until this request closes, however its holder ends.
+  if (isWrite && pathname === '/api/crew-hold') {
+    let release;
+    try {
+      release = holdCrewSeen(((await readJsonBody(request)) ?? {}).cwd);
+    } catch (err) {
+      throw err instanceof AgentRefusal ? new DeckRefusal(err.message) : err;
+    }
+    response.once('close', release);
+    if (request.socket.destroyed) return release(); // a holder gone while its body was read has no close left to fire
+    response.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' });
+    return response.flushHeaders();
+  }
   // The TaskStop hook's let-go of a stopped `pilot wait` (idle-listen S6): its body is `releaseWaits`, behind the bearer.
   if (isWrite && pathname === '/api/release-wait') return sendJson(response, 200, releaseWaits(await readJsonBody(request)));
 
@@ -741,12 +768,12 @@ const isApi = (request) => {
  * press on Start asks for (ADR 0050, superseding ADR 0039 in part). `land` is the seam for a
  * gate2's Sign off, which starts `pilot land` (ADR 0111); tests inject a spawn through it. `exit` is the daemon's shutdown, which `POST /api/exit` runs (L3).
  */
-export function createDeckHttpServer({ secret, open = openDeck, start = startSession, land = startLanding, exit = () => {} } = {}) {
+export function createDeckHttpServer({ secret, open = openDeck, start = startSession, land = startLanding, summon = summonExplorer, exit = () => {} } = {}) {
   const guard = deckGuard(secret);
   // A hand-off posted before the daemon started still crosses on a page that is open now.
   armHandoffs();
   return http.createServer((request, response) => {
-    route(request, response, open, start, land, exit, guard).catch((err) => {
+    route(request, response, open, start, land, exit, guard, summon).catch((err) => {
       logRefusal(request, err);
       if (err instanceof UnsupportedMediaType) {
         return sendJson(response, 415, { error: err.message });

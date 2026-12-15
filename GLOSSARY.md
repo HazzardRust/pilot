@@ -174,6 +174,18 @@ _Avoid_: Plan approval, sign-off
 The user pressing Sign off on the whole feature, running where it is meant to run, after the procedure, on the pilot's `gate2` thread citing the signed walkthrough when there is one.
 _Avoid_: Acceptance, QA pass
 
+**Plain answer**:
+The opening of a gate2: its five labelled parts, Straight answer, Better, Worse or costlier, How sure and My read, in that order, up to the first table, Security line, Verdict or Gate line, or second-level heading; the checks stay below it.
+_Avoid_: Summary, TL;DR, executive summary
+
+**Jargon token**:
+A sha, a file path, an item, slice, decision or finding id, or an ADR number in text a person reads; a plain answer holds none.
+_Avoid_: Technical term, identifier
+
+**Grilling level**:
+The run's answer to its first question: *Functionality*, what the feature does and every higher-level decision; *Technical + functionality*, those plus the low-level detail and the Gate 1 walk; or *No grilling*.
+_Avoid_: Depth mode, grilling depth
+
 **Glossary**:
 The one list of a repository's lasting terms, kept in the repository at its root: grilling looks the request's words up in it before its first question, never reading it whole, and a run adds each lasting term as it settles, signed off at Gate 1. A run's own ubiquitous-language section keeps only its run-local terms.
 _Avoid_: Context file, dictionary, ubiquitous language
@@ -185,6 +197,14 @@ _Avoid_: Dead term, orphan term
 **Glossary log**:
 The history of each glossary term, added, changed or removed, with the run that did it; read one term or the newest few at a time, never whole.
 _Avoid_: Changelog, term history file
+
+**In-turn wait**:
+A foreground `pilot wait-for` or `pilot wait` an agent repeats, `--timeout 2.5` each, while its own run is live.
+_Avoid_: Poll, sleep loop
+
+**Probe**:
+The read-only command or read that measured a live fact, cited beside the fact in a plan.
+_Avoid_: Spot check
 
 ### CI checks
 
@@ -202,6 +222,49 @@ The tree at the sha holds a GitHub Actions workflow file or a GitLab CI file.
 
 **Unread**:
 The host could not answer; never `green`.
+
+**Fix claim**:
+The trailer `Fixes: <check>: <proof>` a slice carries onto a feature tip whose checks failed; `pilot integrate` takes the slice only when the claim is proved by experiment or a host read, never by the claim.
+
+**Proof form**:
+One of four ways a Fix claim is proved: a test file, an edited test plus a Review stand-in, `suite`, `ci`. Every Fix refusal names all four.
+
+**Proof test**:
+The test file a Fix claim names: tracked at the tip, inside the path bounds, failing there and passing on the merge.
+
+**Proof command**:
+The argv a Proof test runs under: `pilot.fixproof` from local git config, split at whitespace, never a shell; unset, `node --test --`.
+
+**Suite proof**:
+`Fixes: <check>: suite`: the repository's full test command failing at the tip and passing on the merge, full and never reused.
+
+**CI proof**:
+`Fixes: <check>: ci`: the claimed check passed on the slice tip's own host checks, read only.
+
+**Review stand-in**:
+A `Reviewed-by:` verdict that names a file whole and does not start `block`, standing in where no experiment can: an edited Proof test, a changed CI file, a changed package manifest under a Suite proof.
+
+### Slice review
+
+**Review contract**:
+`skills/code-review`, the one text every reviewer preloads: what to flag, what not to flag, the rules to check, the spec, the report and the verify brief. It binds a reviewer's report, not a seam, so it is not an Interface block.
+_Avoid_: Review checklist, report format
+
+**High-signal rule**:
+The review contract's bar for a finding: report only what is certainly wrong whatever the input, or a quoted rule broken.
+_Avoid_: Confidence threshold, nit filter
+
+**Bug finder**:
+`pilot:bug-finder`, the diff-only Opus reviewer of the whole feature, spawned once beside the principles review.
+_Avoid_: Bug hunter
+
+**Validator**:
+A fresh child of the reviewer's own type that confirms or refutes one CRITICAL or HIGH row before it is fixed: per slice on a reviewer's blocking rows, and in the bug finder's sweep, at most three each.
+_Avoid_: Verifier, filter agent
+
+**Review row**:
+One `Review:` trailer line per reviewer spawn, with its counts by severity, confirmed, refuted, fixed and argued, on the slice commit or on QA's feature-review commit.
+_Avoid_: Finding trailer, review log line
 
 ### The deck
 
@@ -254,8 +317,16 @@ A post whose `author` the deck-author hook set; hooks over HTTP, the deck itself
 _Avoid_: Agent post, signed post
 
 **Blocked step**:
-A `Blocked:` question on a ticket, recommending `Skip it`.
+A `Blocked:` question on a ticket; it recommends `Skip it` only when every segment of its command is check-only, else it is a debt step.
 _Avoid_: Denied command, stuck step
+
+**Debt step**:
+A blocked step whose command would leave work owed if skipped: it offers `I ran it` alone, has no default, and its ticket stashes.
+_Avoid_: Unskippable step, hard block
+
+**Stash**:
+The deck's move of a ticket stuck on an unanswered blocking item off its lane: `paused` set, `live` cleared, its items left open; the last answer resumes it at the head of its stage.
+_Avoid_: Park, shelve
 
 **Deck skip**:
 A blocked step the deck closed with its default; the step was not run.
@@ -284,6 +355,22 @@ _Avoid_: Hand-off (that is the context sense)
 **Hand-off**:
 A crew agent stashing its work and returning at the context guard's hard threshold so a fresh agent finishes the slice; never the deck's delivery of a reply.
 _Avoid_: Delivery, handover, checkpoint
+
+**Reason code**:
+A short lower-case literal from a fixed set on a trace row, checked by `step`; never deck or user text.
+_Avoid_: Why, message, cause text
+
+**Held row**:
+A `held` trace step: a turn end that declined to clear this session's posted hand-off, with its reason code. It does not advance the hand-off.
+_Avoid_: Decline step, skip row
+
+**One-shot read**:
+The look's `turn` or `cleared` deck read, as against the 30 s wake poll.
+_Avoid_: Poll, wake read
+
+**Slow read**:
+A `deck_read` the deck handled in over 1 s, or one met with an event-loop delay over 1 s; it leaves one line in the deck's log.
+_Avoid_: Timeout (that is the client giving up)
 
 **Idle**:
 A repository's pilot with no live main-lane ticket and no live co-pilot, as `/api/record` serves it in `idle`; its clock is the repository's newest posting, reply or resolve, never the session's turns.
@@ -352,6 +439,30 @@ _Avoid_: Summary, closing item, walkthrough, Audit report
 An item kind (`ticket`, `report`) that is never the user's next action: shown in its own section, never in the waiting list, never holding a turn at the Stop gate.
 _Avoid_: Passive item, note
 
+**Standing lander**:
+The one deck-started `pilot-lander` process live in a repository: it lands every due gate2 there in turn, ends 55 minutes after its last move, and speaks to the pilot only by `Needs attention:` (ADR 0285).
+_Avoid_: Landing session, lander subagent, per-press lander
+
+**Summons**:
+The deck starting one headless, read-only `pilot-explorer` in a steps thread's repository on a user reply from its own page, handing it the reply once it runs. At most one per thread and two per deck.
+_Avoid_: Launch, wake, spawn the explorer
+
+**Review walkthrough**:
+A walkthrough with `slice` set, or posted by QA, asking the user to look at built work; the deck refuses a command step in one and a `url` whose address the body does not name. Not a wizard stage, which keeps its commands.
+_Avoid_: Procedure, test script, wizard stage
+
+**Owed step**:
+A Human step neither struck by the pilot nor ticked by the user; a steps thread and its card say `<n> of <m> owed`.
+_Avoid_: Open step, pending step, todo
+
+**Strike**:
+The pilot's mark on a recorded Human step, with a one-line why: the step stays in the run record, never reaches the steps thread, and is listed under the closing report's `Steps struck:`.
+_Avoid_: Delete, remove, cross out
+
+**Tick**:
+The user's mark on one step of a steps thread, stored as its `done` time; it can be undone and closes nothing, Done staying the thread's one close. Not a usage Window's interval.
+_Avoid_: Check, complete, verify
+
 ### The audit
 
 **Audit**:
@@ -385,6 +496,10 @@ _Avoid_: Prompt, nag
 **Pick**:
 The user's typed reply of row ids on an audit report; the only words that post a `ticket` from it.
 _Avoid_: Selection, approval
+
+**Security sweep**:
+The on-request, codebase-wide security pass over one repository, on the upstream's unit review: `/pilot:security-sweep`, driven by `pilot:security-sweeper`, ending in one final report outside the repository. Never per run, never a ticket.
+_Avoid_: Security audit, full audit, unit review
 
 ### Run analytics
 
@@ -479,3 +594,15 @@ _Avoid_: Update, upgrade, pull
 **Install prompt**:
 The text a friend pastes into Claude Code to install the package; Claude does the rest.
 _Avoid_: Setup script, installer, bootstrap
+
+**Declaration**:
+An `enabledPlugins` entry at project or local scope saying a repository needs a plugin.
+_Avoid_: Keep list
+
+**Plugin report**:
+`pilot plugins`'s table: every plugin that loads in a repository, its scopes, source, static cost and evidence.
+_Avoid_: Plugin audit
+
+**Plugin proposal**:
+The one Yes / Change question posted at planning while a repository has no plugin list: scoped adds and drops, each with its cost.
+_Avoid_: Plugin cleanup

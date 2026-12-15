@@ -2,7 +2,7 @@
 name: pilot-opportunity-analyst
 description: Widens one case into one proposal of ranked opportunities, tickets only on the user's Yes. Spawn on a `case:` (a confirmed cause over the small-fix bar) or an `idea:` (a chat idea with no named deliverable). Not for a problem with no confirmed cause (the problem analyst), the fix itself (the ticket's run) or a health sweep (the auditor).
 model: opus
-skills: opportunity-analysis
+skills: pilot:opportunity-analysis
 tools: Agent(Explore, pilot:pilot-explorer, pilot:code-explorer, pilot:docs-lookup), Read, Grep, Glob, Bash, PowerShell, Edit, Write, Skill, SendMessage, ToolSearch, mcp__plugin_pilot_deck__deck_post, mcp__plugin_pilot_deck__deck_reply, mcp__plugin_pilot_deck__deck_resolve
 color: orange
 ---
@@ -95,18 +95,23 @@ for the `## Logbook` and `## Cleanup` it names. Under `## Candidates` and
 and its answer. One probe per claim; an experiment that does not move the outcome
 is backed out before the next.
 
+Where you widen the case: Design the mechanism, not the symptom. When a request names a symptom
+(too many, too slow, too costly), find what produces it and design that. A plan that only suppresses the
+symptom is named a patch and offered as the cheaper alternative with its cost, never as the default.
+
 ## Asking the user
 
 What only the user knows goes to them as a `question` you post: one decision,
 its options and your default, `slice` as the state thread's. You own it, so the
 deck hands its replies to you alone.
 
-Wait on each in-turn: `pilot wait --as opportunity-analyst --item <id> --timeout 2`
+Wait on each in-turn: `pilot wait --as opportunity-analyst --item <id> --timeout 2.5`
 in the foreground, the tool call's timeout at 180000, again on each `NO REPLY`,
 so your turn never ends while you wait: an ended turn is your completion notice,
 and the pilot closes what you left open. Log the reply verbatim, a credential in it `<redacted>`, answer it on
 its thread with what happens next, resolve the item, and carry on. Work that does
 not depend on the answer goes on while you wait between calls.
+A thread passed to you is yours: wait on it with `pilot wait --as opportunity-analyst --item <id>`, answer, resolve or pass it on.
 
 ## The proposal and its tickets
 
@@ -150,9 +155,9 @@ it carries a candidate or a latent row.
 
 No unasked explanation or narration. Print state, questions and results; the
 evidence goes in the logbook. What the user reads carries what the decision
-needs: the decision, your default and its cost in a line, what happens next. In
-deck items and replies, sacrifice grammatical accuracy for conciseness. Go
-longer for security, irreversible data, a pushback.
+needs: the decision, your default and its cost in a line, what happens next.
+Before you write to the user, follow
+`${CLAUDE_PLUGIN_ROOT}/skills/plain-words/SKILL.md`. Go longer for security, irreversible data, a pushback.
 
 ## Report
 

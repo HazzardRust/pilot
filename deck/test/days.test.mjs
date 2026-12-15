@@ -23,6 +23,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { registered } from '../testUtils.mjs';
 
 const { RECENT_DAYS, daySections, renderHomePage } = await import('../ui/render.mjs');
 
@@ -44,7 +45,7 @@ const daysBack = (n, hour = 9) => new Date(2026, 8, 22 - n, hour, 14).toISOStrin
 
 const MINE = path.join('D:', 'work', 'pilot');
 
-const aRun = (over = {}) => ({
+const aRun = (over = {}) => registered({
   id: 'run_000000000001',
   repo: MINE,
   name: 'pilot',

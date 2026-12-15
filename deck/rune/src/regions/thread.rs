@@ -103,13 +103,156 @@ struct Thread {
     messages: Vec<Message>,
     resolution: Option<String>,
     steps: Option<Steps>,
+    walkthrough: Option<Walkthrough>,
 }
 
-/// A steps thread's list as `threadView` sends it, and whether Done is still to press (L5).
+/// A walkthrough's where and who and its whole step list, as `threadView` sends it (spec 6, L5).
+#[derive(Debug, Deserialize)]
+struct Walkthrough {
+    url: Option<String>,
+    login: Option<String>,
+    dir: Option<String>,
+    /// `<shell> · <dir>`, worded by the view; drawn before each step `commands` marks (S7).
+    #[serde(rename = "where")]
+    runs_in: Option<String>,
+    #[serde(default)]
+    steps: Vec<String>,
+    #[serde(default)]
+    commands: Vec<bool>,
+}
+
+/// A numbered list, `1. text` a line each, the list keyed `key` and each line `<step>-<n>`: a
+/// steps thread's list and a walkthrough's draw alike. `runs_in` is the line a command step runs
+/// in (`commands[i]` marks step `i`), drawn quiet above that step.
+fn numbered(
+    texts: &[String],
+    key: &str,
+    step: &str,
+    ink: Color,
+    quiet: Color,
+    runs_in: Option<(&str, &[bool])>,
+    dark: bool,
+) -> El {
+    texts
+        .iter()
+        .enumerate()
+        .fold(col().key(key).gap(space::within), |list, (i, words)| {
+            let list = match runs_in {
+                Some((line, commands)) if commands.get(i) == Some(&true) => {
+                    list.child(theme::content(
+                        text(line)
+                            .key(format!("{step}-{}-where", i + 1))
+                            .font(type_::CAPTION)
+                            .color(quiet),
+                        dark,
+                    ))
+                }
+                _ => list,
+            };
+            list.child(theme::content(
+                text(format!("{}. {words}", i + 1))
+                    .key(format!("{step}-{}", i + 1))
+                    .font(type_::BODY)
+                    .color(ink)
+                    .wrap(),
+                dark,
+            ))
+        })
+}
+
+/// A steps thread's list as `threadView` sends it, each step's tick beside its text
+/// (fewest-user-steps L4), and whether Done is still to press (L5).
 #[derive(Debug, Default, Deserialize)]
 struct Steps {
     texts: Vec<String>,
+    #[serde(default)]
+    done: Vec<bool>,
+    /// What is still owed, counted by the view as the card counts it; an older view sends none.
+    #[serde(default)]
+    owed: Option<usize>,
     open: bool,
+}
+
+/// A step's tick (fewest-user-steps spec 6): a box to press while the thread is open, posting the
+/// flip to `/step` under its own key, so a second press while the first is out sends nothing; the
+/// live reader brings back the stored tick. A tick closes nothing: Done stays the thread's one
+/// close (A2).
+fn tick_box(n: u32, done: bool, open: bool, ink: Color, rule: Color, dark: bool) -> El {
+    let words = format!("{} step {n}", if done { "Untick" } else { "Tick" });
+    let mut tick = el()
+        .key(format!("tick-{n}"))
+        .size(theme::size::badge, theme::size::badge)
+        .min_w(theme::size::badge)
+        .justify_center()
+        .items_center()
+        .border(1.0, rule);
+    if done {
+        tick = tick.child(text("✓").font(type_::CAPTION).color(ink));
+    }
+    if !open {
+        // Closed by Done, the ticks are kept as they were: drawn, never pressed.
+        return tick.label(if done { "Ticked" } else { "Not ticked" });
+    }
+    theme::control(tick, dark)
+        .role("checkbox")
+        .checked(done)
+        .label(words.as_str())
+        .help(words.as_str())
+        .on_press(move |s: &mut State| {
+            if let Some(id) = s.query.id.clone() {
+                act::send(
+                    &mut s.pending,
+                    &format!("tick-{id}-{n}"),
+                    Action::Tick { id, n, done: !done },
+                );
+            }
+        })
+}
+
+/// A steps thread's list under what is still owed, each step's tick before its text, a ticked
+/// step quiet and struck so what is owed stands out, as the HTML page draws it.
+fn steps_list(steps: &Steps, ink: Color, k: &theme::Tokens, dark: bool) -> El {
+    let ticked = |i: usize| steps.done.get(i).copied().unwrap_or(false);
+    let owed = theme::content(
+        text(format!(
+            "{} of {} owed",
+            steps
+                .owed
+                .unwrap_or_else(|| (0..steps.texts.len()).filter(|&i| !ticked(i)).count()),
+            steps.texts.len()
+        ))
+        .key("steps-owed")
+        .font(type_::CAPTION)
+        .color(k.quiet),
+        dark,
+    );
+    // Numbered from 1 as `/step` counts them; a step's place in the lists is its number less one.
+    let list = steps.texts.iter().zip(1u32..).enumerate().fold(
+        col().key("steps").gap(space::within),
+        |list, (i, (words, n))| {
+            let done = ticked(i);
+            let line = format!("{n}. {words}");
+            let mut said = text(&line)
+                .key(format!("step-{n}"))
+                .font(type_::BODY)
+                .color(if done { k.quiet } else { ink })
+                .wrap();
+            if done {
+                said = said.strike(0, line.len(), None);
+            }
+            let mut step = row()
+                .items_start()
+                .gap(space::within)
+                .child(tick_box(n, done, steps.open, ink, k.rule, dark))
+                .child(theme::content(said, dark).grow(1.0).min_w(space::s0));
+            // A step's command (A8) copies as its span holds it (S10, A11).
+            if let Some(span) = crate::thread_table::step_span(words) {
+                step = step.child(theme::copy_button(&format!("step-{n}-copy"), span, dark));
+            }
+            list.child(step)
+        },
+    );
+    col().gap(space::within).child(owed).child(list)
 }
 
 /// The least widths the header's parts keep (S11), so a narrow window takes its room in order: the
@@ -447,8 +590,9 @@ pub fn head(v: &serde_json::Value, cx: &mut Cx<State>) -> El {
         .child(theme::separator(dark))
 }
 
-/// The rest of the thread under its `head`, in the centre's viewport: title, type note, body,
-/// steps, messages, the sent Reply's echo and the resolution.
+/// The rest of the thread under its `head`, in the centre's viewport: title, type note, body, a
+/// walkthrough's URL, login and dir, steps, messages, the sent Reply's echo, a walkthrough's whole
+/// step list and the resolution.
 pub fn draw(v: &serde_json::Value, echo: Option<&Echo>, cx: &mut Cx<State>) -> El {
     let Ok(th) = Thread::deserialize(v) else {
         return el();
@@ -469,22 +613,45 @@ pub fn draw(v: &serde_json::Value, echo: Option<&Echo>, cx: &mut Cx<State>) -> E
     if let Some(note) = &th.type_note {
         page = page.child(line(note));
     }
-    page = page.child(theme::markdown(th.body, dark).key("body"));
+    page = page.child(theme::markdown_as_typed(&th.body, dark).key("body"));
+    // A walkthrough's where to go and who to be, under its overview as on the HTML page: a quiet
+    // label, then the words as posted, each line its own, the lines held together as one block.
+    if let Some(w) = th
+        .walkthrough
+        .as_ref()
+        .filter(|w| w.url.is_some() || w.login.is_some() || w.dir.is_some())
+    {
+        let fields = [
+            ("URL", &w.url),
+            ("Login", &w.login),
+            ("Working directory", &w.dir),
+        ];
+        let lines = fields
+            .into_iter()
+            .filter_map(|(label, said)| Some((label, said.as_deref()?)))
+            .fold(
+                col().key("walkthrough-where").gap(space::within),
+                |lines, (label, said)| {
+                    lines.child(
+                        row()
+                            .key(format!(
+                                "walkthrough-{}",
+                                label.to_lowercase().replace(' ', "-")
+                            ))
+                            .items_center()
+                            .gap(space::within)
+                            .child(line(label))
+                            .child(theme::content(
+                                text(said).font(type_::BODY).color(t.text).wrap(),
+                                dark,
+                            )),
+                    )
+                },
+            );
+        page = page.child(lines);
+    }
     if let Some(steps) = th.steps {
-        let list = steps.texts.iter().enumerate().fold(
-            col().key("steps").gap(space::within),
-            |list, (i, step)| {
-                list.child(theme::content(
-                    text(format!("{}. {step}", i + 1))
-                        .key(format!("step-{}", i + 1))
-                        .font(type_::BODY)
-                        .color(t.text)
-                        .wrap(),
-                    dark,
-                ))
-            },
-        );
-        page = page.child(list);
+        page = page.child(steps_list(&steps, t.text, &k, dark));
         if steps.open {
             page = page.child(
                 row().child(
@@ -539,11 +706,7 @@ pub fn draw(v: &serde_json::Value, echo: Option<&Echo>, cx: &mut Cx<State>) -> E
             rule.clip_soft(space::s0)
                 .child(dashes(&message.text, k.rule))
         };
-        let said = if mine {
-            theme::markdown_as_typed(&message.text, dark)
-        } else {
-            theme::markdown(message.text, dark)
-        };
+        let said = theme::markdown_as_typed(&message.text, dark);
         let mut body = col()
             .grow(1.0)
             .gap(space::within)
@@ -594,13 +757,34 @@ pub fn draw(v: &serde_json::Value, echo: Option<&Echo>, cx: &mut Cx<State>) -> E
                 ),
         );
     }
+    // The whole step list after the messages, under a quiet `All N steps` (L5), so QA's batches
+    // above it are what is read first, as on the HTML page; above the body it would be the wall again.
+    if let Some(w) = th.walkthrough.filter(|w| !w.steps.is_empty()) {
+        page = page.child(
+            col()
+                .key("walkthrough-steps")
+                .gap(space::within)
+                .child(line(&format!("All {} steps", w.steps.len())))
+                .child(numbered(
+                    &w.steps,
+                    "walkthrough-list",
+                    "walkthrough-step",
+                    t.text,
+                    k.quiet,
+                    w.runs_in
+                        .as_deref()
+                        .map(|line| (line, w.commands.as_slice())),
+                    dark,
+                )),
+        );
+    }
     if let Some(resolution) = th.resolution {
         page = page.child(
             col()
                 .key("resolution")
                 .gap(space::within)
                 .child(line("closed"))
-                .child(theme::markdown(resolution, dark)),
+                .child(theme::markdown_as_typed(&resolution, dark)),
         );
     }
     page

@@ -76,6 +76,36 @@ fn a_markdown_field_draws_as_markdown() {
     );
 }
 
+/// deck-shows-every-ask QA round 2, F1: an archived thread's reply keeps the lines it was typed with.
+#[test]
+fn an_archived_reply_keeps_its_typed_lines() {
+    let detail = json!({
+        "id": "itm_0123456789ab", "title": "A question", "kind": "question", "plan": null, "report": null,
+        "fields": [],
+        "replies": [{ "who": "pilot", "at": "2026-11-21T11:24", "body": "first\nsecond\nthird" }],
+    });
+    let mut state = State {
+        view: View {
+            screen: "archive".into(),
+            seq: 1,
+            regions: [("archiveDetail".to_string(), detail)]
+                .into_iter()
+                .collect(),
+        },
+        ..State::default()
+    };
+    state.query.screen = "archive".into();
+    state.query.id = Some("itm_0123456789ab".into());
+    let mut rt = Runtime::new(state, app::view, (1280.0, 800.0), Env::new(true, 1.0));
+    rt.frame(0.0);
+
+    let drawn = texts(&rt);
+    assert!(
+        drawn.iter().any(|t| t == "first\nsecond\nthird"),
+        "the reply's three lines: {drawn:?}"
+    );
+}
+
 #[test]
 fn a_press_opens_the_detail_and_back_returns() {
     let deck = Scratch::start();

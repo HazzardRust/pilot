@@ -240,10 +240,102 @@ test('a title with brackets stays one link', () => {
   assert.equal(titled('itm_0123456789ab', marked), '[\\*not\\* \\`code\\` \\<b\\>](/thread/itm_0123456789ab)');
 });
 
+test('Differences: once', () => {
+  const items = [{ id: HELD, title: 'Differences: Account note vs. reference' }];
+  const out = titled(`Differences: ${HELD}`, items);
+  assert.equal(out.match(/Differences\\?:/g).length, 1, 'the prefix is said once');
+  assert.equal(out, `Differences: [Account note vs\\. reference](/thread/${HELD})`, 'the link reads the title without its prefix');
+});
+
+test('an unmatched prefix keeps the whole title', () => {
+  const items = [{ id: HELD, title: 'Differences: X' }];
+  assert.equal(titled(`See ${HELD}`, items), `See [Differences\\: X](/thread/${HELD})`);
+  assert.equal(titled(`Notes: ${HELD}`, items), `Notes: [Differences\\: X](/thread/${HELD})`, 'a different word before');
+});
+
+test('any word repeats once; a glued word, a bare prefix or a different case keeps the title whole', () => {
+  const as = (title, text) => titled(text, [{ id: HELD, title }]);
+  assert.equal(as('Summary: Foo', `Summary: ${HELD}`), `Summary: [Foo](/thread/${HELD})`);
+  assert.equal(as('Differences: X', `NotDifferences: ${HELD}`), `NotDifferences: [Differences\\: X](/thread/${HELD})`, 'a glued word');
+  assert.equal(as('Differences:', `Differences: ${HELD}`), `Differences: [Differences\\:](/thread/${HELD})`, 'a title that is only the prefix');
+  assert.equal(as('Differences: X', `differences: ${HELD}`), `differences: [Differences\\: X](/thread/${HELD})`, 'a different case');
+});
+
+test('the view\'s body carries it', (t) => {
+  tempDeck(t);
+  const list = postItem({ kind: 'question', title: 'Differences: Account note vs. reference', body: '?', repo: MINE, author: '' });
+  const posted = postItem({ kind: 'question', title: 'Walk', body: `1. Differences: ${list.id}`, repo: MINE, author: '' });
+  const view = threadView(readDeck(), { id: posted.id, all: false });
+  assert.equal(view.body.match(/Differences\\?:/g).length, 1);
+});
+
 test('the notification line stays plain', () => {
   const items = [{ id: HELD, title: 'a [b] \\c' }];
   assert.equal(threadModule.plainTitled('see itm_0123456789ab', items), 'see a [b] \\c');
   assert.equal(threadModule.plainTitled('see /thread/itm_0123456789ab', items), 'see a [b] \\c');
+});
+
+// deck-shows-every-ask S5 (spec 6): Rune draws where a walkthrough goes, who to be and its whole step list.
+test('the view sends the walkthrough\'s detail', () => {
+  const screens = Array.from({ length: 8 }, (_, i) => `Screen ${i + 1} → it shows ${i + 1}`);
+  const walkthrough = anItem({
+    kind: 'walkthrough',
+    title: 'Try the quote page',
+    url: 'http://127.0.0.1:5173/quotes',
+    login: 'the QA account in .env.local',
+    dir: 'D:\\work\\pilot',
+    screens,
+  });
+  const question = anItem();
+  const reads = readsOf([walkthrough, question]);
+
+  assert.deepEqual(threadView(reads, { id: walkthrough.id }).walkthrough, {
+    url: 'http://127.0.0.1:5173/quotes',
+    login: 'the QA account in .env.local',
+    dir: 'D:\\work\\pilot',
+    where: 'D:\\work\\pilot',
+    steps: screens,
+    commands: screens.map(() => false),
+  });
+  assert.equal('walkthrough' in threadView(reads, { id: question.id }), false, 'a question sends none');
+
+  const bare = anItem({ kind: 'walkthrough', title: 'Bare' });
+  assert.deepEqual(threadView(readsOf([bare]), { id: bare.id }).walkthrough, { steps: [], commands: [] }, 'no field, no key');
+});
+
+// fewest-user-steps S7 (spec 7): the window app draws the shell line the browser draws above a command step.
+test('the view sends where a command runs', () => {
+  const wizard = anItem({
+    kind: 'walkthrough',
+    title: 'Run it',
+    shell: 'PowerShell',
+    dir: 'D:\\work\\pilot',
+    screens: ['Open the app → the page shows', 'Run `npm test` → it passes'],
+  });
+  const sent = threadView(readsOf([wizard]), { id: wizard.id }).walkthrough;
+  assert.equal('shell' in sent, false, 'Rune reads where, not shell');
+  assert.equal(sent.where, 'PowerShell · D:\\work\\pilot');
+  assert.deepEqual(sent.commands, [false, true]);
+});
+
+test('a report\'s steps reach the window app', () => {
+  const screens = ['Open the page → it loads', 'Press Save → it saves', 'Reload → it stays'];
+  const report = anItem({ kind: 'report', title: 'Done', url: 'http://127.0.0.1:5173/', screens });
+  const gate2 = anItem({ kind: 'gate2', title: 'Sign off' });
+  const question = anItem();
+  const reads = readsOf([report, gate2, question]);
+  const sent = threadView(reads, { id: report.id }).walkthrough;
+  assert.equal(sent.url, 'http://127.0.0.1:5173/');
+  assert.deepEqual(sent.steps, screens);
+  const sentOf = (over) => {
+    const only = anItem({ kind: 'report', title: 'Only', ...over });
+    return 'walkthrough' in threadView(readsOf([only]), { id: only.id });
+  };
+  assert.equal(sentOf({ url: 'http://127.0.0.1:5173/' }), true, 'a url alone is enough');
+  assert.equal(sentOf({ screens: ['Open it → it loads'] }), true, 'screens alone are enough');
+  assert.equal(sentOf({}), false, 'a bare report sends none');
+  assert.equal('walkthrough' in threadView(reads, { id: gate2.id }), false, 'a gate2 sends none');
+  assert.equal('walkthrough' in threadView(reads, { id: question.id }), false, 'a question sends none');
 });
 
 const SEEN_AT = '2026-11-20T09:05:00.000Z';

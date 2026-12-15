@@ -51,6 +51,7 @@ import { main as checks } from '../scripts/checks-cli.mjs';
 import { main as sync } from '../scripts/sync.mjs';
 import { searchPathOnly } from '../scripts/pilot-branch.mjs';
 import { main as worktrees } from '../scripts/worktrees.mjs';
+import { main as lander } from '../scripts/lander.mjs';
 import { main as liveRoot } from '../scripts/live-root.mjs';
 import { parseVerdictMessage, writeVerdicts } from '../scripts/verdicts.mjs';
 import { writeLessonReport } from '../scripts/lesson-report.mjs';
@@ -68,6 +69,8 @@ import { main as waitForFile } from '../deck/wait-for.mjs';
 import { main as speed } from '../deck/speed-summary.mjs';
 import { main as stoppers } from '../deck/stoppers.mjs';
 import { openPilot } from '../deck/session.mjs';
+import { bypassedToplevel, bypassHint, main as bypassMain, recordHint } from '../scripts/bypass.mjs';
+import { main as pluginsMain } from '../scripts/plugins.mjs';
 import { runSettings, startArgs } from '../deck/run-env.mjs';
 import { readReach } from '../scripts/reach.mjs';
 import { hostPlatform } from '../hooks/lib/platform.js';
@@ -100,7 +103,22 @@ const usage = () => `pilot — the deck for piloted runs
   pilot deck --stop <pid>
                  stop a scratch deck by the pid --scratch printed and remove its dir;
                  refuses any other pid, the user's deck included
-  pilot start    open a pilot session in a new window (any reach)
+  pilot start    open a pilot session in a new window (any reach); titled pilot (bypassed),
+                 and said on stderr, where pilot bypass on opted the repository in; in a
+                 repository that never chose, its first start names pilot bypass on, once
+  pilot bypass on
+                 opt this repository in: its starts run with permissions bypassed; refuses
+                 (exit 2) unless typed in a terminal outside Claude Code
+  pilot bypass   print on or off: whether this repository is opted in
+  pilot bypass off
+                 drop this repository's opt-in; its next start runs as before
+  pilot bypass hint start|blocked
+                 print the line naming pilot bypass on and its cost, once per repository
+                 and place, or nothing where it was said or the repository chose; exit 0
+  pilot plugins [--proposal] [--json] | --declared
+                 every plugin that would load in this repository: its scopes, source and
+                 skill and MCP server counts; --proposal the scoped add and drop commands;
+                 --declared exits 0 when the committed settings list plugins, 1 if not; reads only
   pilot handoff [--idle] [--trailer "<line>"]...
                  the pilot's hand-off, after its deck_status: commit and push run.json in
                  the feat worktree and post the handoff item; --idle at the wait's LET GO
@@ -129,23 +147,26 @@ const usage = () => `pilot — the deck for piloted runs
   pilot gh-stub [--dir <d>] [--powershell]
                  print the lines that put a stub gh first on PATH, answering reply.txt and logging calls.jsonl
   pilot sync
-                 at a ticket's take or by hand, never inside a landing: merge origin's default
+                 at a ticket's take, by hand, and first in every landing: merge origin's default
                  branch into your pilot branch in a temporary worktree, test the selection, push
                  it; prints <pilot branch> already has main@<sha7> and pushes nothing when the merge
                  would change no file; exit 1 red or failed, 3 a conflict
   pilot land
-                 in the feat/<slug> worktree: push the feature, move its own PR onto your pilot branch
-                 (retarget #<n> to <pilot branch>), merge only it into your pilot branch
-                 in a temporary worktree (no sync), run the full suite (the only full run), push it (merged again once if it moved),
+                 in the feat/<slug> worktree: merge origin's default branch into your pilot branch first,
+                 as pilot sync does (a conflict there pushes nothing and is kept in <checkout>-sync;
+                 land again once it is resolved), then push the feature, move its own PR onto your pilot branch
+                 (retarget #<n> to <pilot branch>), merge it into your pilot branch
+                 in a temporary worktree, run the full suite (the only full run), push it (merged again once if it moved),
                  and print the release PR last, main gets pilot: #<n> or why not; exit 3 a conflict
   pilot landing <gate2-id>
                  run in the background after a gate2's Sign off: wait for the landing the
                  deck runs, print its line; exit 0 landed, 1 not, 2 no deck or no such gate2
                  (gives up after 40 minutes)
-  pilot checks [<ref>] [--wait <min>]
+  pilot checks [<ref>] [--wait [<min>]] [--leg <os>]
                  print the CI on <ref> (default HEAD) as one check line; exit 0 green, 1 red,
                  4 pending, 5 none, 6 unread, 2 usage; --wait polls every 30 s while pending,
-                 up to <min> minutes (default 20, 1..60)
+                 up to <min> minutes (default 20, 1..60); --leg reads only the gate (<os>) job
+                 and prints "at <sha7> on <os>", a line no gate2 accepts
   pilot worktrees [prune] [--repo <dir>] [--base <ref>] [--dry-run] [--run <slug>]
                  list every worktree as main, merged-clean, merged-dirty, open or locked
                  against the fetched base (default origin/main); prune removes only the
@@ -160,6 +181,10 @@ const usage = () => `pilot — the deck for piloted runs
   pilot worktrees add --run <slug> [--repo <dir>] <git worktree add args...>
                  git worktree add, then the tree tagged to run <slug>, so a landed
                  prune --run finds it wherever it lives; git's exit, 2 usage
+  pilot lander <gate2> status | diff | log | show [rev] | add <path>... | commit | gate | prune
+                 the standing lander's git, run only in the worktree the deck kept for <gate2>'s
+                 landing; add takes paths inside it, prune prunes the gate2's own run; exit 0
+                 done, 1 refused or failed, 2 deck or id error
   pilot live-root [--dir <name>]
                  print the trusted live root ~/.claude/pilot/live and whether Claude Code
                  trusts it; --dir makes a plain subdirectory there for a live check
@@ -181,6 +206,10 @@ const usage = () => `pilot — the deck for piloted runs
   pilot timings [--repo <dir>]
                  print the median minutes from a Gate 1 press to the gate2 post over this
                  directory's run records
+  pilot review-stats [--since <ref>] [--json]
+                 per reviewer, before and after the bug finder: spawns, findings by severity,
+                 confirmed, refuted, fixed, argued and tokens, from the Review: and Reviewed-by:
+                 trailers joined to the calls log; exit 2 on a bad ref
   pilot verdicts <artefact>
                  with the pilot's verdict message on stdin, one A<n> Verdict: line per
                  assumed decision: write each under its A<n> in the artefact's §6, in place;
@@ -288,7 +317,7 @@ const usage = () => `pilot — the deck for piloted runs
   pilot doctor defender advised <install|item id>
                  record in the store that the advice was given, once per machine, so
                  \`due\` is quiet after it; exit 2 and write nothing on any other <where>
-  pilot wait [--as pilot|qa|teacher|auditor|architect] [--item <id>] [--timeout <minutes>]
+  pilot wait [--as pilot|qa|teacher|auditor|architect|problem-analyst|opportunity-analyst|explorer] [--item <id>] [--timeout <minutes>]
                  run in the background; exit the moment a user reply this kind owns
                  (default pilot) is waiting for this repository, take it, print it,
                  and exit 0 (default timeout 50 minutes)
@@ -299,12 +328,14 @@ const usage = () => `pilot — the deck for piloted runs
 Any command can be given as \`pilot --dir <path> <command> …\` to run it in <path>.
 
 The deck is normally started by the first Claude session that needs it; run it by
-hand when you want to watch it. Five environment variables change how it behaves:
+hand when you want to watch it. Seven environment variables change how it behaves:
 
   PILOT_BRANCH         overrides pilot.branch, the pilot branch (default <login>-pilot; never the default branch)
   PILOT_DECK_DIR       where the deck keeps its store (default ~/.claude/pilot)
   PILOT_DECK_PORT      the port it serves on (default ${DECK_PORT}; only for tests and hand checks)
   PILOT_DECK_NO_OPEN   set it to stop the deck opening a browser when a session starts
+  PILOT_DECK_NO_RUN    the deck sets it on an explorer it summons: no run registered, no reply taken; never set it yourself
+  PILOT_LANDER         the deck sets it on the lander it starts: the lander's hand-off texts, no Stop hold; never set it yourself
   PILOT_STOP_HOLD_MS   how long the Stop hook holds for a reply (default 570000 ms; raise it with the hook timeout in hooks/hooks.json)
 `;
 
@@ -318,8 +349,10 @@ const shellWord = (word) => (/^[\w@%+=:,./-]+$/.test(word) ? word : `'${word.rep
  *
  * First it prints the `slugs` row when it is not `pass` (two-devices spec 4): a warning on stderr, never a refusal
  * and never an exit code (A2, A4). `readView`, `git`, `hostFor` and `openPilot` are a test's stubs.
+ * Then, only when stderr is a terminal (where the user typed it), the bypass hint once per repository
+ * (bypass-discoverable spec 2, L3): printed, then marked told. `isTTY` is a test's stand-in for that terminal.
  */
-async function start(args, { platform = hostPlatform(), home, readView, git, hostFor, openPilot: open = openPilot, ...deps } = {}) {
+async function start(args, { platform = hostPlatform(), home, readView, git, hostFor, openPilot: open = openPilot, isTTY = Boolean(process.stderr.isTTY), ...deps } = {}) {
   if (args.length) {
     process.stderr.write('usage: pilot start\n');
     process.exitCode = 2;
@@ -328,15 +361,27 @@ async function start(args, { platform = hostPlatform(), home, readView, git, hos
   const cwd = process.cwd();
   const warning = await slugsWarning({ cwd, readView, git, hostFor });
   if (warning !== null) process.stderr.write(`${warning}\n`);
+  const hint = isTTY ? bypassHint(cwd, 'start', { home }) : null;
+  if (hint !== null) {
+    process.stderr.write(`pilot start: ${hint}\n`);
+    recordHint(cwd, 'start', { home });
+  }
   const reach = deps.reach ?? readReach({ home });
+  // A bypassed start is said where the user typed it, once (bypass-opt-in spec 6); one toplevel lookup names it.
+  const sayBypassed = () => {
+    const top = bypassedToplevel(cwd, { home });
+    if (top !== null) process.stderr.write(`pilot start: permissions bypassed in ${top}\n`);
+  };
   try {
     if (platform !== 'win32') {
       // What the window's process gets (`runEnv`), as a POSIX shell line: the env first, every unsafe word single-quoted.
       const env = Object.entries(runSettings(reach.level, undefined, { home }).env).map(([name, value]) => `${name}=${shellWord(value)}`);
-      console.log([...env, ...['claude', ...startArgs(reach, { home })].map(shellWord)].join(' '));
+      console.log([...env, ...['claude', ...startArgs(reach, { home, repo: cwd })].map(shellWord)].join(' '));
+      sayBypassed();
       return undefined;
     }
     const child = open(cwd, { ...deps, platform, home, reach });
+    sayBypassed();
     // A spawn that fails does so after this returns; said, never thrown at a prompt already given back.
     child.on('error', (err) => {
       process.stderr.write(`pilot start: could not open the window: ${err.message}\n`);
@@ -365,6 +410,24 @@ export async function run(argv, deps) {
   const [command, flag] = argv;
 
   if (command === 'start') return start(argv.slice(1), deps);
+
+  if (command === 'bypass') {
+    // The process's own terminal and environment, never a caller's: only a user at a terminal opts in (spec 8, A2).
+    process.exitCode = bypassMain(argv.slice(1), {
+      cwd: process.cwd(),
+      isTTY: Boolean(process.stdin.isTTY && process.stdout.isTTY),
+      env: process.env,
+      out: (text) => process.stdout.write(text),
+      err: (text) => process.stderr.write(text),
+    });
+    return undefined;
+  }
+
+  if (command === 'plugins') {
+    const io = { out: (text) => process.stdout.write(text), err: (text) => process.stderr.write(text) };
+    process.exitCode = pluginsMain(argv.slice(1), io);
+    return undefined;
+  }
 
   if (command === 'deck' && flag === '--foreground') return serveDeck();
 
@@ -503,6 +566,11 @@ export async function run(argv, deps) {
     return undefined;
   }
 
+  if (command === 'lander') {
+    process.exitCode = lander(argv.slice(1));
+    return undefined;
+  }
+
   if (command === 'live-root') {
     process.exitCode = liveRoot(argv.slice(1));
     return undefined;
@@ -526,6 +594,12 @@ export async function run(argv, deps) {
   if (command === 'timings') {
     const { main: timings } = await import('../scripts/timings.mjs');
     process.exitCode = timings(argv.slice(1));
+    return undefined;
+  }
+
+  if (command === 'review-stats') {
+    const { main: reviewStats } = await import('../scripts/review-stats.mjs');
+    process.exitCode = reviewStats(argv.slice(1));
     return undefined;
   }
 

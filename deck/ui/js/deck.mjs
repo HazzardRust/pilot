@@ -6,14 +6,17 @@
  *
  * It is the only module that touches `window`: it hands it to `page.mjs`,
  * which installs every region, and then starts the usage readout, whose poll
- * a test of anything else would only have to wait out.
+ * a test of anything else would only have to wait out, and Copy, which writes
+ * the clipboard on a press (fewest-user-steps L10).
  */
 
 import { install } from './page.mjs';
 import { install as installUsage } from './usage.mjs';
+import { install as installCopy } from './copy.mjs';
 
 install(window);
 installUsage(window);
+installCopy(window);
 
 /*
  * A deck serving from a checkout says so on every page (deck-spawn-root spec 8, L7); an

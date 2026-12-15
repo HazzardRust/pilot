@@ -41,6 +41,17 @@ const kindLine = (row) => (row.missing !== undefined
   ? `${row.id} missing ${row.missing} ${row.label}`
   : `${row.id} ${row.count} ${row.minutes} ${row.union ?? '-'} ${row.last24} ${row.label}`);
 
+/**
+ * A kind's reason line under its kind line, or null when the row has no `reasons`: `C7 reasons deck timeout 12,
+ * unrecorded 11`, or by group, `C6 reasons letgo 5 (idle 5); failed 3 (...)`. The codes are the kinds' fixed labels.
+ */
+export function reasonLine(row) {
+  if (!Array.isArray(row.reasons) || row.reasons.length === 0) return null;
+  const tally = (by) => by.map(({ reason, count }) => `${reason} ${count}`).join(', ');
+  const groups = row.reasons.map(({ group, count, by }) => (group === null ? tally(by) : `${group} ${count} (${tally(by)})`));
+  return `${row.id} reasons ${groups.join('; ')}`;
+}
+
 /** `pilot stoppers` over the store in `dir`: exit 0, 2 on a usage error, 1 when deck.json is missing or unreadable. */
 export function main(argv, { dir, out, err }) {
   const blocking = argv.filter((arg) => arg === BLOCKING).length;
@@ -60,7 +71,7 @@ export function main(argv, { dir, out, err }) {
   const skipped = skippedLines(sources);
   const lines = [
     `stoppers ${new Date(window.from).toISOString()} .. ${new Date(window.to).toISOString()}: kind count minutes union last24h label`,
-    ...rows.map(kindLine),
+    ...rows.flatMap((row) => [kindLine(row), reasonLine(row)].filter((line) => line !== null)),
     ...(blocking ? replayLines(blockingReplay(sources.items, window)) : []),
     ...(skipped > 0 ? [`skipped ${skipped} unreadable lines`] : []),
   ];

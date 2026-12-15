@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: amended
 date: 2026-10-14
 tags: [crew, models, cost]
 supersedes: []
@@ -9,6 +9,10 @@ paths: [agents/pilot.md, agents/pilot-co-pilot.md, rules/orchestration.md, agent
 # The crew's model is chosen per role and per slice
 
 We decided that each crew role has a default model with a stated reason in the pilot's Models table, that an implementer runs Sonnet 5.5 on a slice whose header says `Model: sonnet` and Opus otherwise, and that the two mechanical helpers run Haiku 5.5.
+
+Amended by ADR 0281 (leaner-runs): the security trigger adds `pilot:security-reviewer`, not Opus, so precision alone picks a slice's model.
+
+Amended by ADR 0285 (standing-lander): the Models table's lander row is Sonnet, since its unsure hunk goes up as `Needs attention:` rather than being settled by a stronger model.
 
 ## Context
 
@@ -28,7 +32,7 @@ Anthropic's pages, re-read on 2026-10-14 and quoted as fetched:
 
 - **The slice file carries the model** (cheaper-crew L2): the architect writes `Model: sonnet|opus — <why>` under each slice header and `check-slices` refuses a slice without it. A slice is precise when its Interface, Tests and Files owned leave no choice open, its estimated diff is within the small-diff limit, none of its spec lines is assumed, and it does not hit the security trigger (A2); only a precise slice says `sonnet`.
 - **Both orchestrators copy the line**: the pilot's and the co-pilot's implementer brief carries the slice's `Model:` line and its reason, and the spawn runs that model.
-- **The Models table says why**: pilot Fable; architect, co-pilot, fundamentalist and QA Opus, each with one line of reason; the implementer "Opus; Sonnet on a precise slice"; `pilot-fact-sheet` and `pilot-evidence-runner` Haiku. `rules/orchestration.md` "Pick the model per ticket" says the same.
+- **The Models table says why**: pilot Fable; architect, co-pilot, fundamentalist and QA Opus, each with one line of reason; the implementer "Opus; Sonnet on a precise slice"; `pilot-fact-sheet` and `pilot-evidence-runner` Haiku; the lander Sonnet (ADR 0285), an unsure hunk going up as `Needs attention:`. `rules/orchestration.md` "Pick the model per ticket" says the same.
 
 ## Rejected
 

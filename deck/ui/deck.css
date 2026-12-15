@@ -444,6 +444,22 @@ a { color: inherit; }
 .state[data-state="unacknowledged"], .unacked { color: var(--state-unacknowledged); }
 .unacked { margin-left: 0.5rem; letter-spacing: 0; text-transform: none; }
 
+/*
+ * A human step's tick (fewest-user-steps spec 5): a box before each step while the thread is open, a bare mark after
+ * Done. A ticked step reads quiet and struck, so what is still owed is what stands out; the count says it in words.
+ */
+.steps-owed { color: var(--quiet); margin: 0.5rem 0 0; }
+ol.human-steps li { margin: 0.35rem 0; }
+form.tick { display: inline; margin: 0 0.5rem 0 0; }
+form.tick button {
+  display: inline-grid; place-items: center; width: 1.15rem; height: 1.15rem; padding: 0; vertical-align: -0.2rem;
+  line-height: 1; border: 1px solid currentColor; border-radius: 0.2rem; background: transparent; color: inherit; cursor: pointer;
+}
+form.tick button:hover { background: var(--rule); }
+form.tick button[aria-pressed="true"]::after, ol.human-steps li.ticked:not(:has(form))::before { content: "\2713"; }
+ol.human-steps li.ticked:not(:has(form))::before { margin-right: 0.5rem; }
+ol.human-steps li.ticked { color: var(--quiet); text-decoration: line-through; }
+
 article { border-bottom: 1px solid var(--rule); padding: 1.75rem 0; }
 article.thread { border-bottom: 0; }
 
@@ -485,6 +501,8 @@ article.settled h2 a { color: var(--quiet); }
    line under the cards, styled as a day heading so it reads as one press away. */
 .fold > summary { color: var(--quiet); cursor: pointer; letter-spacing: 0.08em; padding: 0.8rem 0; text-transform: uppercase; }
 .fold[open] > summary { color: inherit; }
+.all-steps > summary { color: var(--quiet); cursor: pointer; padding: 0.4rem 0; }
+.all-steps[open] > summary { color: inherit; }
 .day > summary .tally { color: var(--quiet); font-weight: 700; }
 .day > summary .tally::before { content: " · "; font-weight: 400; }
 
@@ -544,6 +562,16 @@ pre { margin: 0 0 1rem; white-space: pre-wrap; word-wrap: break-word; }
 .md code { background: var(--rule); border-radius: 2px; padding: 0.05rem 0.3rem; }
 .md pre { border-left: 2px solid var(--rule); padding: 0 0 0 0.9rem; }
 .md pre code { background: none; padding: 0; }
+
+/* A fenced block's Copy (fewest-user-steps S9): the block carries the margin its
+   pre had, and the button sits in its top right corner, clear of the first line.
+   A Human step's command span draws as code with the same button after it. */
+.fence { margin: 0 0 1rem; position: relative; }
+.fence > pre { margin: 0; padding-right: 4.5rem; }
+.fence > .copy { position: absolute; right: 0; top: 0; }
+button.copy { font-size: 0.8rem; padding: 0.05rem 0.5rem; }
+.human-steps code { background: var(--rule); border-radius: 2px; padding: 0.05rem 0.3rem; }
+.human-steps .copy { margin-left: 0.5ch; vertical-align: baseline; }
 
 .resolved {
   border: 1px solid var(--rule);

@@ -616,8 +616,8 @@ fn a_state_line_time_hovers_its_stamp() {
     );
 }
 
-/// A live ticket on `repo`, a second queued behind it, and a question naming the queued one, which
-/// the deck folds (ADR 0204); answers the question's id.
+/// A live ticket on `repo`, a second queued behind it, and a crew handoff naming the queued one, which
+/// the deck folds (ADR 0204; a question never folds since stuck-stash S4); answers the crew handoff's id.
 pub fn behind_queued(deck: &Scratch, repo: &str) -> String {
     let body = "> fix the thing\n\n1. It is done. *The test shows it.*\n\nThread itm_d2f9ed260436.";
     let ticket = |title: &str| {
@@ -633,11 +633,20 @@ pub fn behind_queued(deck: &Scratch, repo: &str) -> String {
         "deck_ticket",
         json!({ "action": "take", "id": live, "repo": repo, "author": "" }),
     );
-    post(
-        deck,
-        json!({ "kind": "question", "title": "Behind?", "body": "A or B", "repo": repo, "author": "",
-                "options": ["A", "B"], "ticket": queued }),
-    )
+    // Seeded, not posted: the deck closes a crew handoff posted on a ticket that is not live.
+    let out = std::process::Command::new("node")
+        .arg(support::manifest_dir().join("tests/deck/support/seed-crew-handoff.mjs"))
+        .arg(&deck.dir)
+        .arg(repo)
+        .arg(&queued)
+        .output()
+        .expect("node is on PATH");
+    assert!(
+        out.status.success(),
+        "seed-crew-handoff: {}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    support::id_in(&String::from_utf8_lossy(&out.stdout))
 }
 
 /// Spec 15: the fold is drawn under the cards, shut and counted in the view's words; a press on its

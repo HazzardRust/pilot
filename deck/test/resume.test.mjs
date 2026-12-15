@@ -13,7 +13,7 @@ import path from 'node:path';
 import { KIND_QUESTION, KIND_TICKET, ticketQueueOf } from '../items.mjs';
 import { YIELD_MS } from '../lanes.mjs';
 import { addPilotMessage, addReply, listItems, setCoPilot, yieldTicket } from '../store.mjs';
-import { resumeIn } from '../store-items.mjs';
+import { resumeIn } from '../stash.mjs';
 import { postStored, shapedTicketBody, tempDeck } from '../testUtils.mjs';
 
 const REPO = path.join('D:', 'work', 'pilot');

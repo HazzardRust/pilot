@@ -60,7 +60,7 @@ const { lastAssistantUsage } = require('./lib/transcript-tail.js');
 const { windowFor } = require('./lib/model-windows.js');
 const { MAX_STATUS_INPUT_CHARS, statusRows, tokens } = require('./lib/guard-status.js');
 const {
-  coPilotItem, handoffNowIfIdle, howFull, whatComesNext, WORK_CEILING, workAdvice,
+  coPilotItem, handoffNowIfIdle, howFull, landerAdvice, whatComesNext, WORK_CEILING, workAdvice,
 } = require('./lib/guard-advice.js');
 
 /**
@@ -131,6 +131,15 @@ function marksFor(size) {
  */
 function isSubagent(input) {
   return Boolean(input && input.agent_id);
+}
+
+/**
+ * The headless lander the deck starts (standing-lander A6): its own top-level session, keyed only on the exact
+ * `PILOT_LANDER=1` its start sets, never on `agent_type` (unproven for `-p --agent`). Not a subagent of it, which
+ * would inherit the env. It has no registered run of its own, so it is asked before the on-deck test.
+ */
+function isLander(input) {
+  return !isSubagent(input) && process.env.PILOT_LANDER === '1';
 }
 
 /** The one crew agent whose crossing is a pause rather than a stash (co-pilot-successor L4). */
@@ -671,7 +680,8 @@ async function run(input) {
   }
 
   const threshold = seen.used >= marks.hard ? marks.hard : (seen.used >= marks.advisory ? marks.advisory : 0);
-  if (threshold === 0) return isSubagent(input) ? null : workLane(input, key);
+  // The work lane is the pilot's hand-off advice; the lander has none.
+  if (threshold === 0) return isSubagent(input) || isLander(input) ? null : workLane(input, key);
 
   // Claim the advisory alongside the hard one, so an agent that crosses both
   // between two tool calls cannot be handed the milder text afterwards as a
@@ -684,6 +694,19 @@ async function run(input) {
   const claimed = names.filter(function (name, i) { return won[i]; });
 
   deck.sweep();
+  const rollback = function () { claimed.forEach(deck.unclaim); };
+  if (isLander(input)) {
+    // Before the on-deck test: the lander has no run, and posts its own crew-handoff (A6).
+    const hard = threshold === marks.hard;
+    return {
+      systemMessage: '⚠ Context ' + tokens(seen.used) + ' tokens — ' +
+        (hard ? 'post your crew-handoff and end the turn.' : 'finish the op in hand.'),
+      additionalContext: 'SYSTEM NOTICE: you are at ' + howFull(seen) + ', past the ' +
+        tokens(hard ? marks.hard : marks.advisory) + ' token ' + (hard ? 'mark' : 'advisory') + '. ' +
+        landerAdvice(hard ? 'hard' : 'advisory'),
+      rollback: rollback,
+    };
+  }
   // One lookup, two uses: whether there is a run here decides both whether the
   // pilot is told and which words the agent is told in. It is asked only on a
   // crossing, which a claim has just made at most once per agent per threshold.
@@ -697,7 +720,7 @@ async function run(input) {
     // The claim is taken before the harness has the bytes, so give it back if
     // the write never landed: an agent warned twice is a nuisance, and an agent
     // that was never warned is the thing this exists to prevent.
-    rollback: function () { claimed.forEach(deck.unclaim); },
+    rollback: rollback,
   };
 }
 

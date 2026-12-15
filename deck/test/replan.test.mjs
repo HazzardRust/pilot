@@ -13,6 +13,7 @@ import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 
+import { ANSWER_PARTS } from '../gate2-answer.mjs';
 import { KIND_GATE1, KIND_GATE2, KIND_TICKET, SIGN_OFF } from '../items.mjs';
 import { numberedSections, planChanges } from '../recut.mjs';
 import { DeckRefusal, addReply, coPilotFor, listItems, pivotTicket, postItem, resolveItem, setCoPilot } from '../store.mjs';
@@ -189,7 +190,7 @@ test('a ticket with no signed plan, or one a gate2 names, is never replanned', a
   tempDeck(t);
   const { work, first, same } = repo(t);
   const built = signed(work, first);
-  const gate2 = postItem({ kind: KIND_GATE2, title: 'Gate 2', body: 'Verdict: approve\nGate: 1210 pass, 0 fail', repo: work, pr: '#250', sha: first, ticket: built.id });
+  const gate2 = postItem({ kind: KIND_GATE2, title: 'Gate 2', body: `${ANSWER_PARTS.map((part) => `${part} plain.`).join('\n')}\nVerdict: approve\nGate: 1210 pass, 0 fail\nSecurity: approve`, repo: work, pr: '#250', sha: first, ticket: built.id });
   pivotTicket(built.id);
   await assert.rejects(async () => replan(built.id, same), refusedNaming(built.id, gate2.id));
   assert.throws(() => replanTicket(built.id, same), refusedNaming(built.id, gate2.id));

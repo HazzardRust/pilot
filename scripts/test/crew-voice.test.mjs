@@ -20,6 +20,8 @@ const DEFINITIONS = [
   'pilot-problem-analyst',
   'pilot-opportunity-analyst',
   'pilot-fundamentalist',
+  'pilot-lander',
+  'pilot-co-pilot',
 ];
 
 test('every crew definition keeps its voice section', () => {
@@ -27,6 +29,22 @@ test('every crew definition keeps its voice section', () => {
     const heading = name === 'pilot' ? 'Writing to the user' : 'Voice';
     // lint: voice section exists
     assert.ok(sectionOf(read(`agents/${name}.md`), heading), `agents/${name}.md has no "## ${heading}" section`);
+  }
+});
+
+// Every crew definition (plain-words S4 and S5, A2): its voice section points at the plain-words skill,
+// by path, or by skill name for the lander, and the grammar-sacrificing line it replaces is gone from the whole definition.
+const POINTER = /\$\{CLAUDE_PLUGIN_ROOT\}\/skills\/plain-words\/SKILL\.md/;
+const LANDER_POINTER = /`pilot:plain-words`/;
+
+test('every crew definition points at the plain-words skill and keeps its grammar', () => {
+  for (const name of DEFINITIONS) {
+    const heading = name === 'pilot' ? 'Writing to the user' : 'Voice';
+    const source = read(`agents/${name}.md`);
+    // lint: the voice section names the skill
+    assert.match(sectionOf(source, heading), name === 'pilot-lander' ? LANDER_POINTER : POINTER,`agents/${name}.md "## ${heading}" points at no plain-words skill`);
+    // lint: the line telling the writer to drop grammar is absent
+    assert.doesNotMatch(flat(source), /sacrifice grammatical accuracy/i, `agents/${name}.md still sacrifices grammar`);
   }
 });
 

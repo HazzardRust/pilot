@@ -19,6 +19,9 @@ const { deckDir } = require('./deck-secret.js');
 
 const MAX_LOG_BYTES = 512 * 1024;
 
+/** The shape of a trace row's reason code (handoff-trace L2): lower-case words, at most 40 characters. */
+const REASON = /^[a-z][a-z ]{0,39}$/;
+
 /** The one rotation: a file at half a megabyte moves to `.old` before the line lands. */
 function append(file, line) {
   try {
@@ -61,8 +64,10 @@ function step(row) {
     if (typeof row.root === 'string' && row.root.length <= 1000) kept.root = row.root;
     // A hand-off's token figure (handoff-rate L4): a count, never text, so only a bounded integer.
     if (Number.isSafeInteger(row.tokens) && row.tokens >= 0 && row.tokens <= 10000000) kept.tokens = row.tokens;
+    // A reason is a code from a fixed set (ADR 0265), never deck or user text: anything else is dropped.
+    if (typeof row.reason === 'string' && REASON.test(row.reason)) kept.reason = row.reason;
     append(traceFile(), JSON.stringify(kept));
   } catch (err) { /* a trace that cannot be written costs nothing */ }
 }
 
-module.exports = { log: log, step: step, traceFile: traceFile };
+module.exports = { REASON: REASON, log: log, step: step, traceFile: traceFile };

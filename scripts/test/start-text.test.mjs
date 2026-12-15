@@ -21,8 +21,9 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '.
  * The start pins, in chars: each part's measure after S4-S6 (`node scripts/measure-start.mjs`:
  * pilot 22106, rules 7747, agentList 10668) plus 3%, rounded down (A8). The total's ceiling is
  * L14's target, from 74,447 in a real session's first request (transcript 05f9ece5).
+ * agentList grew by 457 for the security sweeper and its reviewer (cloudflare-security-audit S3).
  */
-const PINS = { pilot: 22769, rules: 7979, agentList: 10988 };
+const PINS = { pilot: 22920, rules: 7979, agentList: 11445 };
 const TARGET = 60000;
 
 const tmpRoot = (t, files) => {

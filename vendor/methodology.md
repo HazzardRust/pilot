@@ -53,8 +53,9 @@ including the tables in this section — is documentation and nothing else.
 
 ## Vendored files
 
-Fourteen copied files: 861 lines in the upstream originals, 807 after adaptation, of which
-103 differ from upstream. The reasoning in every one of them is upstream's and is left
+Thirteen copied files: 774 lines in the upstream originals, 722 after adaptation, of which
+67 differ from upstream. `skills/code-review/SKILL.md` left this fragment for
+`vendor/review.md` when it was rewritten as the review contract (code-review-overhaul L2). The reasoning in every one of them is upstream's and is left
 alone; what changed is the output shape and the transport.
 
 The fifteenth row is not a copy. `skills/teaching-a-decision/SKILL.md` carries no upstream
@@ -78,8 +79,6 @@ principles, not diffing the file.
 | `skills/test-design/tests.md` | `skills/engineering/tdd/tests.md` | verbatim | Nothing. |
 | `skills/test-design/mocking.md` | `skills/engineering/tdd/mocking.md` | verbatim | Nothing. |
 | `skills/teaching-a-decision/SKILL.md` | `skills/productivity/teach/SKILL.md` | yes | Not a copy: no upstream text is here, and the row exists for the credit rather than for a diff. Five of `/teach`'s principles are used by name — why this matters before what it is, teach inside what the learner already knows, one tangible win, small enough to hold in working memory, cite the source rather than memory. Everything else is dropped: `/teach` is a multi-session workspace with a mission file, a learning record, one lesson file per session and a retention schedule, and this is one decision taught in a deck thread now: a diagnostic question, one step per reply, an explain-back held to a criterion, and a worked step on "just tell me" — six rules the body cites from the tutoring literature, not from `/teach` (D24, ADR 0020; L14, ADR 0032). Its `## Teaching moves` beside them come from a second source, the user's own `teach-me` skill, section 2 ("How to teach in the moment"), which is not vendored and lives outside this package: the moves are credited and reworded for one decision, and none of its text, its cross-session plan and records, or its personal setup is here (teacher-method L3, L4). |
-| `skills/code-review/SKILL.md` | `skills/engineering/code-review/SKILL.md` | yes | The two axes go to one fresh-context reviewer as two separately-answered questions instead of two parallel sub-agents, because fanning out over a single diff is what the child budget exists to prevent; the separation that matters is in the report, and step 5 keeps it. The spec source is the slice file, and the issue-tracker lookup — which pointed at a setup command that is not vendored — is replaced by the PR and `gh`. Fowler's smell baseline is untouched. |
-
 ## What was deliberately not taken
 
 | Not taken | Why |

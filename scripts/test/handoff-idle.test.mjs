@@ -100,12 +100,14 @@ test('an idle hand-off carries the open threads (spec 3)', async (t) => {
 });
 
 test('an idle hand-off with no owed threads promises none', async (t) => {
-  const deck = await stubDeck(t, { record: null, owed: [], lanes: LANES, idle: { idle: true, since: past(61 * 60_000), letGoAt: past(60_000), limitMinutes: 60 } });
+  for (const owed of [[], [{ id: 'itm_eeee99990000', why: 'held', line: 'B' }]]) {
+    const deck = await stubDeck(t, { record: null, owed, lanes: LANES, idle: { idle: true, since: past(61 * 60_000), letGoAt: past(60_000), limitMinutes: 60 } });
 
-  const result = await handoff({ cwd: scratchDir(t), env, idle: true, version: '2.1.326' });
+    const result = await handoff({ cwd: scratchDir(t), env, idle: true, version: '2.1.326' });
 
-  assert.equal(result.ok, true, result.line);
-  assert.doesNotMatch(deck.posts[0].arguments.body, /threads below/);
+    assert.equal(result.ok, true, result.line);
+    assert.doesNotMatch(deck.posts[0].arguments.body, /threads below/, `owed ${owed.length}`);
+  }
 });
 
 test('a live run refuses, and nothing is posted (L9)', async (t) => {

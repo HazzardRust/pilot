@@ -1,0 +1,200 @@
+{
+  "slug": "stoppers-reasons",
+  "feature": "pilot stoppers: reasons for C6, C7",
+  "ticket": "itm_8a5dbccb5efc",
+  "branch": "feat/stoppers-reasons",
+  "base": "hazzardrust-pilot",
+  "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-stoppers-reasons",
+  "artefact": "docs/design/stoppers-reasons/architecture.md",
+  "slices": [
+    {
+      "slice": "S1 C7 reason line",
+      "state": "integrated 7afad40, checks green",
+      "branch": "slice/stoppers-reasons-s1 (deleted)",
+      "worktree": "removed"
+    },
+    {
+      "slice": "S2 C6 letgo/failed split",
+      "state": "integrated da5d2a7, checks green",
+      "after": [
+        "S1 C7 reason line"
+      ],
+      "branch": "slice/stoppers-reasons-s2 (deleted)",
+      "worktree": "removed"
+    },
+    {
+      "slice": "stoppers-reasons",
+      "state": "landing started in C:\\Users\\jrylk\\Projects\\pilot-feat-stoppers-reasons"
+    }
+  ],
+  "findings": [
+    {
+      "source": "security",
+      "decision": "kept",
+      "what": "S1 LOW approve — reasonLine prints reason and group unchecked: S2 must gate C6 reason on REASON (L4) and add a marker test through C6",
+      "fixed": "da5d2a70"
+    }
+  ],
+  "next": "gate2 itm_d95287fde915 posted at da5d2a7 (CI green, trial clean). On the user's Sign off press: spawn pilot-lander with that gate2 id; on report due, reply Findings: on the report.",
+  "updatedAt": "2026-12-08T03:32:14.284Z",
+  "friction": [
+    {
+      "agent": "architect",
+      "what": "Ticket evidence from handoff-trace architect's C7 claim not backed by live data (counted lane/mod pairs without checking the gap)",
+      "evidence": "live probe: 10 deck starting, not 25 of 37"
+    },
+    {
+      "agent": "architect",
+      "what": "REASON exists only on unlanded feat/handoff-trace, forcing C7-first slice order",
+      "evidence": "hooks/lib/wrapper-log.js on feat/handoff-trace only"
+    },
+    {
+      "agent": "problem-analyst",
+      "what": "`pilot deck --help` prints no help; it opens or focuses the live deck",
+      "evidence": "output: The deck is up at http://127.0.0.1:4321 / open ...pilot-deck-*.exe"
+    },
+    {
+      "agent": "problem-analyst",
+      "what": "`pilot deck --scratch` puts its store in %TEMP%\\pilot-scratch-*, and /api/view needs that dir's Bearer secret",
+      "evidence": "first curl: {\"error\":\"the deck wants its secret...\"}"
+    },
+    {
+      "agent": "problem-analyst",
+      "what": "Rune test build from a cold target is the main cost of any Rune experiment",
+      "evidence": "Finished `test` profile in 4m 51s"
+    },
+    {
+      "agent": "problem-analyst",
+      "what": "`pilot worktrees remove` refuses a tree with a probe file left in it",
+      "evidence": "kept dirty; probe backed out by hand"
+    },
+    {
+      "agent": "architect",
+      "what": "A hook blocks `sed -i` on tracked files",
+      "evidence": "one retry with Edit"
+    },
+    {
+      "agent": "architect",
+      "what": "Architect handed back before the pilot's verdict lines arrived, leaving gate1 unposted",
+      "evidence": "hand-back at 3c5a6392, nothing pushed"
+    },
+    {
+      "kind": "drain",
+      "what": "ticket-making skill read whole; analyst ticket body with logbook read in the pilot",
+      "size": 6000
+    },
+    {
+      "agent": "architect",
+      "what": "Design worktree had no node_modules, so the first pilot test run stopped",
+      "evidence": "node_modules missing; npm ci --ignore-scripts, rerun 1258 pass"
+    },
+    {
+      "agent": "architect",
+      "what": "deck_status refused the 41-character feature name and an S1 row beside the existing named row",
+      "evidence": "tab carries 'stoppers reasons'; row updated in place"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "open.test.mjs guard matches the text daemon.mjs anywhere in a deck test file, comments included; a provenance comment cost one full gate rerun",
+      "evidence": "S1 report: run 1 972 pass 1 fail, log 20261205T130509325Z-test-implementer.log",
+      "size": 2
+    },
+    {
+      "kind": "drain",
+      "what": "deck-written idle and worktree-removal notes arrive as landings to answer on tickets with no gate2",
+      "size": 2
+    },
+    {
+      "kind": "drain",
+      "what": "a pilot wait from the previous session exited into this one; its output read",
+      "size": 1
+    },
+    {
+      "kind": "drain",
+      "what": "pilot integrate ran the full suite (scripts/gate.mjs changed on base) past the 10 min foreground timeout; hand-off held 10 min so it would not commit into the same worktree",
+      "size": 3
+    },
+    {
+      "kind": "drain",
+      "what": "pilot wait printed the deck's Assumed default as REPLY forks; item read to tell it from a user answer",
+      "size": 2
+    },
+    {
+      "kind": "drain",
+      "what": "session reached the 260k hand-off mark about 25 tool rounds after /clear; hand-off notice, agent list and four presses at once are most of it",
+      "size": 3
+    },
+    {
+      "agent": "architect",
+      "what": "recount of 311 user messages needed a sonnet judge pass; lexical pass alone gave 40 candidates",
+      "evidence": "architect message: 28 fires, 2.8/week"
+    },
+    {
+      "kind": "drain",
+      "what": "hand-off notice named a live co-pilot and architect with no agent id; liveness rebuilt from deck reads, worktree list and run.json",
+      "size": 15
+    },
+    {
+      "kind": "drain",
+      "what": "compaction mid-turn dropped what was spawned; state re-read from the deck",
+      "size": 6
+    },
+    {
+      "agent": "implementer",
+      "what": "Bash hook blocks heredoc edits to tracked files; Edit needs a prior Read and a cat does not count",
+      "evidence": "one retry on S2"
+    }
+  ],
+  "trailers": {
+    "S2": {
+      "at": "81469203d4f556b3bde6640b84cdc42cb95e7f61",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE",
+        "Evidence: B1 test: red then green; main prints `C6 reasons letgo 5 (idle 5); failed 3 (deck timeout 2, stalled before handed 1)`",
+        "Evidence: B2 test: red then green; prints `failed 1 (unrecorded 1)`",
+        "Evidence: B3 test: red then green; `Deck Said: <marker>` prints `unrecorded 1`, marker absent from stdout, through C6 via main",
+        "Evidence: B4 test: red then green; by = [cooldown 2, closed 1] across handoff-trace.jsonl.old and live"
+      ]
+    }
+  },
+  "gate1At": "2026-12-05T03:40:28.692Z",
+  "gate2At": "2026-12-08T03:32:06.491Z",
+  "tests": [
+    {
+      "where": "implementer",
+      "branch": "slice/stoppers-reasons-s1",
+      "sha": "fe61d67ebce2669f6caaf4066b8d08502608a7a0",
+      "scope": "selected 94 of 752 test files since 6b53c42",
+      "exit": 1,
+      "minutes": 2.54,
+      "at": "2026-12-05T13:07:41.496Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/stoppers-reasons-s1",
+      "sha": "dbcd5da4f9189088741b383a8c9baeaf89849920",
+      "scope": "selected 94 of 752 test files since 6b53c42",
+      "exit": 0,
+      "minutes": 2.5,
+      "at": "2026-12-05T13:10:48.304Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/stoppers-reasons",
+      "sha": "19877cfe34417eba58227d5cbf59f99925dc0212",
+      "scope": "full suite: scripts/gate.mjs changed",
+      "exit": 0,
+      "minutes": 13.77,
+      "at": "2026-12-05T13:25:56.124Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/stoppers-reasons-s2",
+      "sha": "cb5f21e475e22d315395c132a49194bbf1345e4c",
+      "scope": "selected 99 of 780 test files since cb5f21e",
+      "exit": 0,
+      "minutes": 1.64,
+      "at": "2026-12-08T03:01:51.770Z"
+    }
+  ]
+}

@@ -16,8 +16,8 @@ import { findCredential } from './credential.mjs';
 import { MAX_HUMAN_STEPS, MAX_HUMAN_STEP_CHARS, REPORT_DUE } from './items-bounds.mjs';
 import { CONFLICT_TITLE, LANDING_KINDS } from './landing-replies.mjs';
 import { reportAskGaps } from './report-shape.mjs';
-import { rankFriction, repoOf } from './runs.mjs';
-import { DeckRefusal, requireText } from './store-core.mjs';
+import { FINISHED_CLEAN, rankFriction, repoKey, repoOf, storedRecord } from './runs.mjs';
+import { DeckRefusal, readDeck, requireText, writeDeck } from './store-core.mjs';
 import { noteDeck, postItem, resolveItem } from './store-items.mjs';
 import { postSteps } from './store-steps.mjs';
 import { listItems, recordForTicket } from './store-runs.mjs';
@@ -109,14 +109,28 @@ const stepText = (text) => {
  * A landing's human steps: the main-PR step land's `main gets pilot:` line names, then the record's recorded
  * steps. A worktree left is the report's to name, never a step. Past 20 the recorded steps' overflow folds into
  * a pointer to the record. Each one line of at most 300 characters; one naming a credential-shaped value is a
- * neutral pointer, since `postSteps` would refuse the thread.
+ * neutral pointer, since `postSteps` would refuse the thread. A struck step is the report's (`struckLines`), never the
+ * thread's, so the overflow counts unstruck steps only (fewest-user-steps L3).
  */
 export function stepsOf(record, gate) {
-  const recorded = (Array.isArray(record?.humanSteps) ? record.humanSteps : []).map((step) => String(step?.text ?? '').trim()).filter(Boolean);
+  const recorded = humanStepsOf(record).filter((step) => step?.struck === undefined).map((step) => String(step?.text ?? '').trim()).filter(Boolean);
   const room = MAX_HUMAN_STEPS - 1;
   const kept = recorded.length > room ? [...recorded.slice(0, room - 1), `${recorded.length - room + 1} more steps are in the run record's humanSteps.`] : recorded;
   const [, number, byHand, merged] = mainLineOf(gate);
   return [mainStep(number, byHand, merged), ...kept].map((text) => ({ text: stepText(text) }));
+}
+
+/** The record's human steps, struck ones too: none when it holds no list. */
+const humanStepsOf = (record) => (Array.isArray(record?.humanSteps) ? record.humanSteps : []);
+
+/**
+ * The report's `Steps struck:` section (fewest-user-steps L3): each struck step as `- <text>: <why>`, each part through
+ * `said()` and `stepText()` on its own, so a why is a line of text, clipped alone, and a credential-shaped one withheld; or `- none`.
+ */
+function struckLines(record) {
+  const struck = humanStepsOf(record).filter((step) => step?.struck !== undefined);
+  const lines = struck.map((step) => `- ${said(stepText(String(step?.text ?? '')))}: ${said(stepText(String(step.struck)))}`);
+  return ['Steps struck:', ...(lines.length > 0 ? lines : ['- none'])];
 }
 
 /** The `left` line of a git that could not list: the cause's first line when there is one. */
@@ -166,6 +180,8 @@ export function closingReportOf(record, gate, left, closes = [], blocked = block
     '',
     ...closedByPilotLines(closes),
     '',
+    ...struckLines(record),
+    '',
     ...blocked,
     '',
     'Friction:',
@@ -200,7 +216,7 @@ const isLandingQuestion = (item, ticketId) => isBlocking(item) && item.ticket ==
 
 /**
  * Resolve a landed gate2 (spec 4, lander S15): the gate2 only, if it is open. It posts no report and
- * finishes no record: the lander does both. Null when there is nothing to resolve: no landed open gate2,
+ * finishes no record: the lander's report post does both (`postFilled`). Null when there is nothing to resolve: no landed open gate2,
  * its ticket already closed, or a blocked item open on it. Never `chainNext` (L3). A refusal from the
  * store throws to the caller.
  */
@@ -239,7 +255,8 @@ function worktreesLeft(repo, slug) {
  * is no body: an MCP client may send one for an optional string (lander-tail spec 1). A report with a body is
  * posted as it came; a bodiless one before its gate2 has landed is refused: there is nothing to fill it from.
  * The fill posts the ticket's steps thread (`stepsOf`) first, unless one already names the ticket, and refuses
- * a second report on the ticket (human-steps L2, spec 8).
+ * a second report on the ticket (human-steps L2, spec 8). The filled report also finishes the ticket's record
+ * (`finishRecord`), the lander having no run id of its own for `deck_status`.
  */
 export function postFilled(fields) {
   const { kind, body, ticket, author, repo } = fields ?? {};
@@ -275,5 +292,20 @@ export function postFilled(fields) {
   // Filed under the gate2's repository, as the deck's own report was, never the poster's worktree.
   const report = postItem({ ...fields, repo: gate.repo, ...closingReportOf(record, gate, left, pilotClosesOf(listItems(), ticket, gate.repo), blockedStepsOf(ticket)) });
   noteDeck(report.id, REPORT_DUE);
+  finishRecord(gate.repo, ticket);
   return report;
+}
+
+/**
+ * The deck's own finish on the filled report (standing-lander D3): `ticket`'s newest record in `repo` reads
+ * `finished: FINISHED_CLEAN`, since the lander has no run id for `deck_status`. The user signed the gate2 and it
+ * landed, so the pilot's clean-finish check is not asked again; nothing chains (L3) and nothing is pruned here.
+ */
+function finishRecord(repo, ticket) {
+  const deck = readDeck();
+  const entry = (Array.isArray(deck.records) ? deck.records : []).findLast((one) => one?.repo === repoKey(repo) && one?.record?.ticket === ticket);
+  if (!entry) return;
+  const at = new Date().toISOString();
+  entry.record = storedRecord({ ...entry.record, finished: FINISHED_CLEAN, finishedAt: at, updatedAt: at });
+  writeDeck(deck);
 }

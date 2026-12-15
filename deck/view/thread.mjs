@@ -5,12 +5,13 @@
  * `threadView` is pure; `seeThread` is the one write, the notice clear `GET /thread/<id>` makes.
  */
 import {
-  KIND_STEPS, KIND_TICKET, KIND_USER, OWNER_KINDS, accentOf, isBlocking, isOpen, lastSaidAt, messagesOf, noteFor, ownerOf, repoKey,
+  KIND_REPORT, KIND_STEPS, KIND_TICKET, KIND_USER, KIND_WALKTHROUGH, OWNER_KINDS, accentOf, isBlocking, isOpen, lastSaidAt, messagesOf, noteFor, ownerOf, repoKey,
   standingOf, threadState, ticketWornBy, waitingOn,
 } from '../items.mjs';
 import { clearNotice, deckSnapshot } from '../store.mjs';
 import { tabFor, tabsOf } from '../tabs.mjs';
-import { GATE_NAMES, STATE_BUCKETS } from '../ui/render-cards.mjs';
+import { stepCommandWord } from '../walkthrough-shape.mjs';
+import { GATE_NAMES, STATE_BUCKETS, stepsOwedOf } from '../ui/render-cards.mjs';
 import { sameDeckAs, threadWalk } from '../ui/render-pages.mjs';
 import { tabCode } from '../ui/render-strip.mjs';
 
@@ -24,10 +25,21 @@ export const plainTitled = (text, items) =>
 // CommonMark 2.4: any ASCII punctuation backslash-escaped reads as itself, so a title is never markup inside its link.
 const escaped = (title) => String(title).replace(/\s*[\r\n]+\s*/g, ' ').replace(/[!-/:-@[-`{-~]/g, '\\$&');
 
+// A title's leading `<Word>:` is dropped from its link text when the prose just before the id already ends with it.
+const withoutSaidPrefix = (title, before) => {
+  const lead = /^(\S+?:)\s+(?=\S)/.exec(title.trim());
+  const said = before.trimEnd();
+  if (!lead || !said.endsWith(lead[1])) return title;
+  const glued = /\w$/.test(said.slice(0, -lead[1].length));
+  return glued ? title : title.trim().slice(lead[0].length);
+};
+
 const linked = (prose, items) =>
-  prose.replace(HELD_ID, (said, _path, id) => {
+  prose.replace(HELD_ID, (said, _path, id, at) => {
     const title = titleOf(items, id);
-    return typeof title === 'string' && title.trim() !== '' ? `[${escaped(title)}](/thread/${id})` : said;
+    return typeof title === 'string' && title.trim() !== ''
+      ? `[${escaped(withoutSaidPrefix(title, prose.slice(0, at)))}](/thread/${id})`
+      : said;
   });
 
 /** Ids in link text read as their escaped titles, never a link inside a link. */
@@ -134,6 +146,30 @@ export function seenOf(message) {
 
 const step = (item) => (item ? { id: item.id, title: item.title } : undefined);
 
+/**
+ * A walkthrough's where and who, and its whole step list (deck-shows-every-ask spec 6, L5): each field
+ * as posted, a missing one left out, so Rune draws a URL, login and dir line under the body and the
+ * numbered `screens` after the messages. `login` names where the account is, never a credential: the
+ * store refuses what looks like one before it is held (`store-items.mjs` `refuseCredentials`).
+ */
+const walkthroughOf = (item) => {
+  const steps = (item.screens ?? []).map(String);
+  const where = ['shell', 'dir'].map((name) => item[name]).filter((part) => typeof part === 'string').join(' · ');
+  return {
+    ...Object.fromEntries(['url', 'login', 'dir'].filter((name) => typeof item[name] === 'string').map((name) => [name, item[name]])),
+    ...(where === '' ? {} : { where }),
+    steps,
+    // `stepCommandWord` stays here: Rune draws `where` before the steps this marks (fewest-user-steps S7).
+    commands: steps.map((step) => stepCommandWord(step) !== null),
+  };
+};
+
+/** A steps thread's texts, ticks, how many are owed (as the card counts them) and whether it is open, the lists index for index. */
+const stepsView = (item) => {
+  const steps = Array.isArray(item.steps) ? item.steps : [];
+  return { texts: steps.map((each) => String(each?.text ?? '')), done: steps.map((each) => typeof each?.done === 'string'), owed: stepsOwedOf(item).owed, open: isOpen(item) };
+};
+
 /** `query` is `{ id, all }`; null for an id the deck does not hold. */
 export function threadView(reads, { id, all = false }) {
   const { items, lanes } = reads;
@@ -169,8 +205,12 @@ export function threadView(reads, { id, all = false }) {
       return { by: byOf(message), at: message.repliedAt, text: titled(message.text, items), ...(seen && { seen }) };
     }),
     resolution: isOpen(item) ? undefined : titled(item.resolution, items),
-    // A steps thread's list, with Done while it is open (L5): drawn by the thread region, not the reply box.
-    ...(item.kind === KIND_STEPS ? { steps: { texts: (item.steps ?? []).map((each) => String(each?.text ?? '')), open: isOpen(item) } } : {}),
+    // A steps thread's list, with Done while it is open (L5): drawn by the thread region, not the reply box. `done` is each
+    // step's tick, the user's alone (fewest-user-steps L4), beside its text.
+    ...(item.kind === KIND_STEPS ? { steps: stepsView(item) } : {}),
+    ...(item.kind === KIND_WALKTHROUGH || (item.kind === KIND_REPORT && (item.url !== undefined || (item.screens ?? []).length > 0))
+      ? { walkthrough: walkthroughOf(item) }
+      : {}),
     archived: false,
   };
 }

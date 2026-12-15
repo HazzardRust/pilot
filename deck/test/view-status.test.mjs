@@ -8,6 +8,7 @@ import './no-open.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import path from 'node:path';
+import { registered } from '../testUtils.mjs';
 
 const { statusView } = await import('../view/status.mjs');
 const { viewOf } = await import('../view/index.mjs');
@@ -19,7 +20,7 @@ const MINE = path.join('D:', 'work', 'pilot');
 const AT = '2026-10-15T10:00:00.000Z';
 
 const aTicket = (id, state, over = {}) => ({ id, kind: 'ticket', state, title: `ticket ${id}`, body: '', repo: MINE, postedAt: AT, replies: [], ...over });
-const aRun = () => ({ id: 'run_000000000001', repo: MINE, name: 'pilot', pid: process.pid, startedAt: AT, slices: [] });
+const aRun = () => registered({ id: 'run_000000000001', repo: MINE, name: 'pilot', pid: process.pid, startedAt: AT, slices: [] });
 
 const red = aTicket('itm_0000000000c1', 'red', { live: true, title: 'Plan the kettle' });
 const yellow = aTicket('itm_0000000000c2', 'yellow', { title: 'Build the kettle' });

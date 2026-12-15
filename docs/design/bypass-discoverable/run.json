@@ -1,0 +1,326 @@
+{
+  "slug": "bypass-discoverable",
+  "feature": "Bypass opt-in is discoverable",
+  "ticket": "itm_c217c2945869",
+  "branch": "feat/bypass-discoverable",
+  "base": "hazzardrust-pilot",
+  "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-bypass-discoverable",
+  "artefact": "docs/design/bypass-discoverable/architecture.md",
+  "slices": [
+    {
+      "slice": "S1",
+      "state": "integrated 76d9921",
+      "branch": "feat/bypass-discoverable-s1",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-bypass-discoverable-s1"
+    },
+    {
+      "slice": "S2",
+      "state": "integrated 1a0088a",
+      "branch": "feat/bypass-discoverable-s2",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-bypass-discoverable-s2"
+    },
+    {
+      "slice": "S3",
+      "state": "integrated d089b0b",
+      "after": [
+        "S1"
+      ],
+      "branch": "feat/bypass-discoverable-s3",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-bypass-discoverable-s3"
+    },
+    {
+      "slice": "bypass-discoverable",
+      "state": "implementing",
+      "after": [
+        "S1",
+        "S2",
+        "S3",
+        "S4"
+      ],
+      "branch": "feat/bypass-discoverable",
+      "pr": 240
+    },
+    {
+      "slice": "S4",
+      "state": "pushed 259e23d",
+      "after": [
+        "S3"
+      ],
+      "branch": "feat/bypass-discoverable-s4",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-bypass-discoverable-s4"
+    }
+  ],
+  "next": "integrate S4 at 259e23d; then full CI wait, fundamentalist and QA",
+  "updatedAt": "2026-12-08T10:02:20.063Z",
+  "friction": [
+    {
+      "agent": "pilot",
+      "what": "pilot base / pilot checks print 'CI red' on the pilot branch tip when the only non-success run is a cancelled duplicate pull_request Gate run",
+      "evidence": "176be973: gh run list shows Gate push success, Gate pull_request success, Gate pull_request cancelled; pilot checks 176be97 says red on all three legs",
+      "size": 2
+    },
+    {
+      "agent": "architect",
+      "what": "docs/INSTALL.md names `pilot run`, a verb that does not exist",
+      "evidence": "10 lines; `pilot run` prints there is no run command",
+      "size": 1
+    },
+    {
+      "agent": "architect",
+      "what": "doctor's bypass row ignores cwd",
+      "evidence": "deck/doctor.mjs:727",
+      "size": 1
+    },
+    {
+      "agent": "architect",
+      "what": "hook tests have no HOME redirect",
+      "evidence": "unlike deck/testUtils.mjs:31",
+      "size": 1
+    },
+    {
+      "agent": "architect",
+      "what": "no single list of one-time notice markers; each found by grep",
+      "evidence": "defender-advised.json, exported-noticed.json",
+      "size": 1
+    },
+    {
+      "agent": "architect",
+      "what": "pilot prompt pin has ~157 tokens of room",
+      "evidence": "pin 7701, now 7543.5",
+      "size": 1
+    },
+    {
+      "agent": "architect",
+      "what": "Write tool leaves CRLF files in the working copy on Windows; CRLF pin fails until re-checked out; sed -i blocked",
+      "evidence": "pilot test --since red on 'this checkout has none', green after LF re-checkout",
+      "size": 1
+    },
+    {
+      "agent": "architect",
+      "what": "fresh worktree needs npm ci before the gate",
+      "evidence": "design/bypass-discoverable worktree",
+      "size": 1
+    },
+    {
+      "agent": "architect",
+      "what": "architect has no TaskStop, cannot stop its own background waits by id",
+      "evidence": "two waits left running on itm_9c8bb9473de4, itm_ab0f98d0bb1c",
+      "size": 1
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "pilot worktrees add for a red-proof worktree was slow and printed 3673 progress lines",
+      "evidence": "S2 report, red-proof worktree"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "pilot worktrees remove refused a throwaway as kept dirty after a test file was copied in",
+      "evidence": "S2 report; restored with git checkout in the throwaway, then removed"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "pilot test wrote nothing to its redirected log until the end, so wait-for timed out twice",
+      "evidence": "S2 report, slice gate 4.91 min"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "pilot live-root reported ~/.claude/pilot/live untrusted, so the live check ran in the slice worktree",
+      "evidence": "S1 report: `C:\\Users\\jrylk\\.claude\\pilot\\live untrusted ...\\bypass-discoverable-s1`"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "no way to give a captured child a TTY; winpty fails 'stdin is not a tty' under the Bash tool; B8 needed a conhost window and a console-buffer reader, about 6 calls",
+      "evidence": "S1 report, B8"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "co-pilot brief named feat/<slug>-s<n> branches while brief.md names slice/<slug>-s<n>",
+      "evidence": "S1 report; followed the co-pilot's names"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "spawn pin had 14/9 headroom, so any git-spawning test breaks it; a review fix cost a second set of four readings",
+      "evidence": "S1 report: re-pinned 13412/11944, +81 git"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "a slice's file-only spawn re-pin misses sibling slices' tests on the feat tip; only integrate's full run shows it, so four full readings cannot be met inside a slice without 12-16 min per reading",
+      "evidence": "S1 integrate: spawns 13494 over its file-delta pin 13412; one refused integrate, ~20 min"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "context summarised before the worktree existed, one round to re-establish state",
+      "evidence": "S3 report"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "baseline spawn count of two existing hook test files needed a throwaway worktree plus npm ci, about 3 min",
+      "evidence": "S3 report, pins +39/+39"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "git worktree prune listed pilot-s3-base-probe, a detached worktree it did not make",
+      "evidence": "S3 report"
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "pilot checks reads a cancelled Gate run as red: a docs push to the feature PR cancelled d089b0b's run and the check printed red",
+      "evidence": "checks red at d089b0b on ubuntu-latest: gate (ubuntu-latest); gh run 48021315495 conclusion cancelled, superseded by 48021463384 on 51136882"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "four full-suite runs took 16-18 min each, over an hour; 2-min foreground wait cap cost ~9 wait calls per run",
+      "evidence": "S4 report, four readings 13533-13536"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "Rust deck test thread::the_kind_line_holds_in_the_real_window failed once in four full runs (tests\\deck\\thread.rs:664), outside this feature",
+      "evidence": "S4 run 3: at 1280 the ticket line [644.7656, 140.125, 9.03125, 16.25] and the code [736.8594, ...]; runs 1, 2, 4 green"
+    }
+  ],
+  "trailers": {
+    "S1": {
+      "at": "8228bb193e3e6142d72a84270ba89d45ba767191",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: approve",
+        "Reviewed-by: pilot:security-reviewer: approve",
+        "Evidence: B1 test: bypassHint gives a line for a temp repo; after recordHint(start) null; blocked still a line; red at 4dd8c3e3 (missing export), green at 82c2a7fa",
+        "Evidence: B2 test: null at both pathways for an opted-in repo, after main(['off']), and after main(['on']) then setBypass off",
+        "Evidence: B3 test: log seeded by appendRefusal: \"Auto mode stopped 3 calls here in 30 days.\" (a subdir row and a no-verdict row counted; the 31-day row and 2 other-repo rows left out); empty log, no digit",
+        "Evidence: B4 test: the plain line and the counted line both doesNotMatch /bypassed/",
+        "Evidence: B5 test: run(['--dir',repo,'start']) with isTTY true: one `pilot start: pilot bypass on, ...` line, none on the second start; isTTY false: no line and no mark; start-bypass.test.mjs unedited and green",
+        "Evidence: B6 test: `on` exits 2 without a TTY and with CLAUDECODE; `hint start` prints once, then nothing (exit 0); bypass.json sha unchanged; `hint sideways` exits 2",
+        "Evidence: B7 test: real `git worktree add`: told at the main checkout, the worktree is silent, and the reverse; one marker record; a worktree's classifier row counts for the main checkout; a worktree of a repo opted in at the main checkout gets none",
+        "Evidence: B8 run: in a real conhost console, scratch USERPROFILE, claude off PATH, `node bin/pilot.mjs start` twice. First start: `pilot start: pilot bypass on, typed by you in a terminal, starts this repository's pilot sessions without auto mode's checks: deny and ask rules still bind, and nothing else checks the crew's calls.`",
+        "Evidence: B8 run: Second start: no hint, only the slugs and \"claude was not found\" lines. 3 of 4 fresh-home runs matched; the first run's capture had no hint line but its marker was written. Cause not found.",
+        "Fixes: spawn ceilings: scripts/gate.mjs re-pinned from integrate's full reading 13494 / 12022 + range 5/3 + Windows-CI 9/6 = SPAWN_CEILING 13508, GIT_CEILING 12031. My earlier file-only comment is replaced by one dated line, marked temporary until S3 takes four full-suite readings.",
+        "Fixes: `the cap holds` timeout: scripts/test/evidence-mutation.test.mjs:171 now has `{ timeout: 120_000 }`, like its sibling at line 135."
+      ]
+    },
+    "S2": {
+      "at": "2cf0c686e665e1c03e0cfa201ae919e82e14f589",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE",
+        "Evidence: B1 test: on the base, the 3 doctor tests were red 0 pass / 3 fail in a detached throwaway worktree. On the branch, 3 of 3 are green. The pin shows `on` plus `pilot bypass off` for an opted-in repo (including from a subdirectory), `off` plus `pilot bypass on` for a plain one, `[]` outside a repo and for an unreadable file, and `detail` unchanged.",
+        "Evidence: B2 test: on the base, `scripts/test/bypass-docs.test.mjs` was red 0 pass / 2 fail. On the branch it is green. INSTALL.md step 10 and the README Install section each contain `pilot bypass on` and \"deny and ask\". Step 10 also says \"you never\".",
+        "Evidence: B3 test: on the base, this docs-pin test was red (both of its tests failed on the base). On the branch it is green, with 0 lines in INSTALL.md matching `` `pilot run ``.",
+        "Evidence: B4 run: `node bin/pilot.mjs doctor` in a scratch repo with a scratch HOME printed `pass  bypass opt-ins: none` then `    this repository: off; pilot bypass on, typed in a terminal, opts it in`. After seeding `bypass.json` it printed `…: <repo>` then `    this repository: on; pilot bypass off reverts it`. From `/tmp`, outside a repo, it printed no step.",
+        "Evidence: B5 read: INSTALL.md step 10 reads: \"Only they turn it on or off (`pilot bypass off`): they type it, you never do, and it refuses to run from inside Claude Code. Run nothing for it and ask no question about it.\" The cost clause reads: \"their deny and ask rules still bind, but nothing else checks what the crew runs\"."
+      ]
+    },
+    "S3": {
+      "at": "688a13ebeeb5eab207d35e25c98c9ea3a9bde57e",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: approve with comments",
+        "Reviewed-by: pilot:security-reviewer: approve with comments",
+        "Evidence: B1 test: first denied post body ends with '\\n\\n'+bypassHint line, second has no `pilot bypass on`; red before (not ok 1, endsWith false), green after (5/5).",
+        "Evidence: B2 test: a refused post carries no hint and bypassHint(repo,'blocked') is still non-null after it.",
+        "Evidence: B3 test: a deck naming no item gives null and the repo stays untold; the next post carries the hint; red before (not ok 3), green after.",
+        "Evidence: B4 test: no hint after setBypass(opted,true) or after main(['off']) in another repo; both posts land itm_h1.",
+        "Evidence: B5 test: sha of the real ~/.claude/pilot/bypass-told.json is equal before and after the file (absent both). Live hook run: absent before and after.",
+        "Evidence: B6 read: agents/pilot.md:168 \"...one question with its default, plus what `pilot bypass hint blocked` prints, if anything.\"; pilot share 7558 <= 7701, measure-prompt 9/9 green."
+      ]
+    },
+    "S4": {
+      "at": "259e23d8646d3ffec528a805ccf783c9c88517dd",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE",
+        "Evidence: B1 run: four full-suite runs printed 13533/git 12061, 13533/12061, 13536/12064, 13536/12064, with node 1048 and other 424 in all four.",
+        "Evidence: B2 read: the diff of `scripts/gate.mjs` swaps S1's and S3's two temporary dated lines for one 2026-12-08 line naming the four readings. It sets SPAWN_CEILING 13550 and GIT_CEILING 12073.",
+        "Evidence: B3 test: `node --test scripts/test/gate-spawns.test.mjs` read pass 7, fail 0 on the new pins."
+      ]
+    }
+  },
+  "gate1At": "2026-12-08T05:24:52.381Z",
+  "agents": [
+    {
+      "agent": "pilot-implementer",
+      "slice": "S1",
+      "start": "2026-12-08T07:05:50.000Z",
+      "end": "2026-12-08T07:30:40.000Z"
+    },
+    {
+      "agent": "pilot-implementer",
+      "slice": "S2",
+      "start": "2026-12-08T07:05:50.000Z",
+      "end": "2026-12-08T07:16:20.000Z"
+    },
+    {
+      "agent": "pilot-implementer",
+      "slice": "S2",
+      "start": "2026-12-08T07:36:00.000Z",
+      "end": "2026-12-08T07:38:30.000Z"
+    },
+    {
+      "agent": "pilot-implementer",
+      "slice": "S1",
+      "start": "2026-12-08T08:00:00.000Z",
+      "end": "2026-12-08T08:12:00.000Z"
+    },
+    {
+      "agent": "pilot-implementer",
+      "slice": "S3",
+      "start": "2026-12-08T08:20:00.000Z",
+      "end": "2026-12-08T08:37:00.000Z"
+    },
+    {
+      "agent": "pilot-implementer",
+      "slice": "S3",
+      "start": "2026-12-08T08:47:00.000Z",
+      "end": "2026-12-08T08:50:00.000Z"
+    },
+    {
+      "agent": "pilot-implementer",
+      "slice": "S4",
+      "start": "2026-12-08T09:20:00.000Z",
+      "end": "2026-12-08T10:03:00.000Z"
+    }
+  ],
+  "tests": [
+    {
+      "where": "integrate",
+      "branch": "feat/bypass-discoverable",
+      "sha": "d7ebed7ab466cb2d72c150325f1dc194c482fdae",
+      "scope": "selected 165 of 781 test files since d7ebed7",
+      "exit": 1,
+      "minutes": 9.39,
+      "at": "2026-12-08T07:26:01.680Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/bypass-discoverable",
+      "sha": "d7ebed7ab466cb2d72c150325f1dc194c482fdae",
+      "scope": "selected 165 of 781 test files since d7ebed7",
+      "exit": 0,
+      "minutes": 11.02,
+      "at": "2026-12-08T07:38:12.758Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/bypass-discoverable",
+      "sha": "1a0088a2cbffc1dfe0beef24868f15c20e51a961",
+      "scope": "full suite: scripts/gate.mjs changed",
+      "exit": 1,
+      "minutes": 19,
+      "at": "2026-12-08T07:57:48.728Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/bypass-discoverable",
+      "sha": "1a0088a2cbffc1dfe0beef24868f15c20e51a961",
+      "scope": "full suite: scripts/gate.mjs changed",
+      "exit": 0,
+      "minutes": 17.83,
+      "at": "2026-12-08T08:19:51.924Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/bypass-discoverable",
+      "sha": "76d99211cb076273ff7d3fd5090c260d1d574282",
+      "scope": "full suite: scripts/gate.mjs changed",
+      "exit": 0,
+      "minutes": 16.07,
+      "at": "2026-12-08T08:37:05.673Z"
+    }
+  ]
+}

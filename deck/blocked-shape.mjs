@@ -5,7 +5,8 @@
  * out, so `postItem` refuses before it reads the store and never sets the flag itself.
  */
 
-import { CLOSED_WITH, KIND_QUESTION, KIND_WALKTHROUGH, authorKind, isOpen, lastSaid, messagesOf } from './items.mjs';
+import { CLOSED_WITH, KIND_QUESTION, KIND_WALKTHROUGH, authorKind, isBlocking, isOpen, lastSaid, messagesOf } from './items.mjs';
+import { COMMAND_MOST } from '../hooks/lib/blocked.js';
 
 const CHECKED = new Set([KIND_QUESTION, KIND_WALKTHROUGH]);
 const GAP = 'a blocked step is a blocking item: post it with blocking: true';
@@ -15,6 +16,74 @@ const SKIP_ONLY = 'a blocked step recommends Skip it, the only default the deck 
 export const SKIP_IT = 'Skip it';
 
 export const isBlockedTitle = (title) => typeof title === 'string' && title.startsWith('Blocked:');
+
+/** A blocking item Assume the default can answer: one with a `recommended`, so never a debt step (stuck-stash spec 5, QA-F1). */
+export const hasDefault = (item) => isBlocking(item) && typeof item.recommended === 'string';
+
+/** A positional argument: never a flag (`-`), an argument file (`@`), or a boolean a flag takes (tsc's `--noEmit false`). */
+const ARG = '(?!(?:true|false)(?:\\s|$))[^\\s@-]\\S*';
+/** A flag that takes a value, as `--flag=value` or `--flag value`. */
+const valued = (names) => `(?:${names})(?:=\\S+|\\s+${ARG})`;
+/** `head` followed only by positional arguments and the read-only `flags` it names; any other flag fails the family. */
+const only = (head, flags) => new RegExp(`^${head}(?:\\s+(?:${flags ? `${flags}|` : ''}${ARG}))*$`);
+
+/**
+ * The check-only command families (stuck-stash spec 5, A2 narrowed per itm_762dbb5901b1), one per family, matched on a
+ * trimmed segment: each only reads or measures, so skipping it leaves nothing owed. An allowlist twice over: of
+ * families, and of the read-only flags each family that runs code may take, so an unknown family or flag is a stash,
+ * not debt. The readers' flags cannot write or run anything; a family whose flags can (rg, git, a linter, a suite) stashes.
+ */
+const CHECK_ONLY = Object.freeze([
+  /^cd(\s|$)/,
+  /^(ls|cat|head|tail|wc|grep)(\s|$)/,
+  only('npx\\s+madge', `-c|--circular|--warning|--json|--no-spinner|--no-color|${valued('--extensions')}`),
+  only('npx\\s+jscpd', `--silent|${valued('--min-lines|--min-tokens|--threshold|--format|--ignore|--pattern')}`),
+  only('npx\\s+@action-validator\\/cli'),
+]);
+
+/** The hook's cut of a title: one this long may hide an owed tail, as may a `Command:` line at its `COMMAND_MOST`. */
+const TITLE_MOST = 80;
+/** A whole-word redirection that only merges or discards output, replaced by a space so no words join. */
+const HARMLESS_REDIRECT = /(^|\s)\d?>(&\d|\s*\/dev\/null)(?=\s|$)/g;
+/**
+ * What may write or run anything inside a segment, or hide a flag from the allowlists: any other redirect, a
+ * substitution or expansion (`$IFS` splits one word into a flag), a glob, a group, a quote or escape, or a control character.
+ */
+const UNCHECKABLE = /['"\\<>`$*?[(){}\x00-\x08\x0b-\x1f\x7f\x85\p{Zl}\p{Zp}]/u;
+
+/** Whether skipping `command` leaves nothing owed: every segment split on `&&`, `||`, `;`, `|`, `&` or a newline is check-only. */
+export function skipLeavesNothing(command) {
+  if (typeof command !== 'string' || command.length >= COMMAND_MOST) return false;
+  const bare = command.replace(HARMLESS_REDIRECT, ' ');
+  return !UNCHECKABLE.test(bare) && bare.split(/&&|\|\||[;|&\n]/).every((segment) => CHECK_ONLY.some((family) => family.test(segment.trim())));
+}
+
+/**
+ * A blocked step's command: the body from `Command:` to the hook's last `Reason:` line, else the title after `Blocked:`
+ * (none when the title may have been cut). Never the first line alone, since a command may span lines; whatever else is
+ * swept in only fails `CHECK_ONLY`.
+ */
+function commandOf(title, body) {
+  const from = typeof body === 'string' ? /^Command: ([\s\S]*)/m.exec(body)?.[1] : undefined;
+  if (!from) return title.length >= 'Blocked: '.length + TITLE_MOST ? '' : title.slice('Blocked:'.length).trim();
+  const reason = from.lastIndexOf('\n\nReason: ');
+  return reason === -1 ? from : from.slice(0, reason);
+}
+
+/**
+ * A post's fields with a debt step's Skip it taken out (stuck-stash spec 5, A2): a ticketed `Blocked:` question whose
+ * command is not `skipLeavesNothing` loses `SKIP_IT` from `options` and as `recommended`, so it never defaults and its
+ * ticket yields. Any other post is returned as is, and so is a recommendation other than Skip it, which
+ * `blockedShapeGaps` refuses: the deck strips only its own default, never one it was not offered.
+ */
+export function blockedStepFields(fields) {
+  const { kind, title, body, ticket, options, recommended, ...rest } = fields;
+  if (kind !== KIND_QUESTION || ticket === undefined || !isBlockedTitle(title) || skipLeavesNothing(commandOf(title, body))) return fields;
+  const kept = { kind, title, body, ticket, ...rest };
+  const left = Array.isArray(options) ? options.filter((option) => option !== SKIP_IT) : options;
+  if (left !== undefined && left?.length !== 0) kept.options = left; // never an empty list, which the deck would refuse
+  return recommended === undefined || recommended === SKIP_IT ? kept : { ...kept, recommended };
+}
 
 /**
  * The gaps in a post's fields, `[]` unless it is a ticketed `Blocked:` question or walkthrough not marked blocking, or

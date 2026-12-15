@@ -44,6 +44,10 @@ person gets wrong by hand (ADR 0002). [`docs/INSTALL.md`](docs/INSTALL.md) says 
 
 A second run changes nothing. To update, `claude plugin update pilot@pilot` is all there is.
 
+If auto mode's classifier keeps refusing or stalling the crew in a repository you trust, `pilot bypass on`, typed in
+a terminal there, makes its `pilot start` open with permissions bypassed. The cost: your deny and ask rules still bind,
+but nothing else checks what the crew runs. Only you turn it on (`pilot bypass off` reverts it); the pilot never does.
+
 On a Mac, macOS asks before a terminal reads `~/Desktop`, `~/Documents`, `~/Downloads` or iCloud Drive: keep
 repositories elsewhere, or give your terminal Full Disk Access in System Settings > Privacy & Security.
 
@@ -100,6 +104,7 @@ Model and harness agnosticity is the intent for later; today Pilot is built on C
 - **Usage at a glance**: the deck's header and Claude Code's status line show how full the context is and how much of the five-hour and weekly limits is gone.
 - **Audit, offered on its own**: on a repository's first run and every 20 hand-offs after, the pilot asks whether to audit it for what slows agents; on yes it runs in the background.
 - **Permission refusal**: a crew permission prompt never stalls a run; it is refused and posted to the deck as a blocked item.
+- **Bypass opt-in**: `pilot bypass on`, typed by you in a terminal, starts one repository with permissions bypassed; deny and ask rules still bind, nothing else checks the crew, and `pilot doctor` says whether a repository uses it.
 - **Hand-off and recovery**: a context hands off at specific token caps (e.g. 230k tokens) to a fresh session rather than compact, and a crashed run recovers from its record.
 - **Observability**: CLI remains open on the terminal to inspect agents at the lower level whilst they work,
 - **Landing from the deck**: a finished feature lands on your pilot branch (`<login>-pilot`, one per user of a repository) before QA, and your Gate 2 Sign off merges the last fixes and readies its PR.
@@ -167,6 +172,9 @@ flowchart TD
     pilot:database-reviewer
     pilot:security-reviewer
     pilot:silent-failure-hunter
+    pilot:bug-finder
+    pilot:security-sweeper
+    pilot:sweep-reviewer
     pilot:build-error-resolver
     pilot:react-build-resolver
     pilot:code-explorer
@@ -198,8 +206,8 @@ flowchart TD
   opportunist -->|"posts one table: the fix and what it opens, ranked by value over cost"| opportunities
   opportunities -->|"your yes, which it posts as tickets"| opportunist
   pilot -->|"the problem in your words, and a first list of what the feature must do"| depth
-  depth -->|"every decision reaches you"| grilling
-  depth -->|"only the forks that change what gets built"| grilling
+  depth -->|"at technical + functionality, the low-level detail too"| grilling
+  depth -->|"at functionality, what it does and how it should feel, look and operate"| grilling
   depth -->|"the problem to solve; at no grilling, the pilot's recommended answers stand"| architect
   grilling -->|"the pilot posts each decision to you"| question
   question -->|"your answer, locked"| architect
@@ -239,7 +247,7 @@ Start here: [`docs/architecture.md`](docs/architecture.md) for how the directori
 | Path | What it is |
 | --- | --- |
 | `.claude-plugin/` | the plugin manifest and this repository's marketplace entry |
-| `agents/` | the pilot and its crew, the auditor `/pilot:audit` runs, and the fourteen reviewers and helpers they call |
+| `agents/` | the pilot and its crew, the auditor `/pilot:audit` runs, and the seventeen reviewers and helpers they call |
 | `bin/` | the `pilot` command and its launcher |
 | `deck/` | the deck: MCP server, HTTP server, JSON store, page; [`deck/README.md`](deck/README.md) maps its modules |
 | `hooks/` | the Claude Code hooks the plugin registers |
@@ -259,6 +267,9 @@ from two MIT-licensed projects rather than depended on:
 
 - the methodology skills from [Matt Pocock's skills](https://github.com/mattpocock/mattpocock-skills) (Copyright (c) 2026 Matt Pocock);
 - the reviewer agents, six skills and the whole rules tree from [ECC](https://github.com/affaan-m/ECC) by Affaan Mustafa (Copyright (c) 2026 Affaan Mustafa).
+
+The security reviewer's diff method is generated from [Cloudflare's security-audit-skill](https://github.com/cloudflare/security-audit-skill)
+(MIT, Copyright (c) 2025-2026 Cloudflare, Inc.) at a pinned commit, and a test checks its hash.
 
 Both notices travel whole in [`THIRD-PARTY-NOTICES.md`](THIRD-PARTY-NOTICES.md). [`VENDOR.md`](VENDOR.md) is the
 ledger of what was taken and changed, and why; every copied file carries a provenance header, and

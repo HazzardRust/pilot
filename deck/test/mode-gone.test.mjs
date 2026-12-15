@@ -52,7 +52,7 @@ test('a deck.json with a stored mode entry still loads', async (t) => {
   // `idle` carries the moment the ticket was posted (idle-listen S1), so it is left out of the whole-shape check.
   const { idle, ...record } = await (await fetch(`${base}/api/record?repo=${encodeURIComponent(MAIN)}`)).json();
   assert.equal(idle.idle, true);
-  assert.deepEqual(record, { record: null, yellow: null, budget: 5, coPilot: null, lanes: { planning: 'planning: empty', concluding: 'concluding: empty', coPilot: `co-pilot: empty → next ${ticket.id}`, stageClause: 'Planning: empty. Concluding: empty', yellowClause: `Yellow: empty, next ${ticket.id}`, refusal: `yellow lane empty; ${ticket.id} is planned — deck_ticket co-pilot it first`, blocked: null }, owed: [], work: { landings: 0, designs: 0, since: null }, listening: false }, 'the entry is ignored: no mode is reported');
+  assert.deepEqual(record, { record: null, yellow: null, budget: 5, coPilot: null, lanes: { planning: 'planning: empty', concluding: 'concluding: empty', coPilot: `co-pilot: empty → next ${ticket.id}`, stageClause: 'Planning: empty. Concluding: empty', yellowClause: `Yellow: empty, next ${ticket.id}`, refusal: `yellow lane empty; ${ticket.id} is planned — deck_ticket co-pilot it first`, blocked: null }, owed: [], work: { landings: 0, designs: 0, since: null }, listening: false, digests: { digests: [], more: [] }, openThreads: { ids: [ticket.id] } }, 'the entry is ignored: no mode is reported');
   registerRun({ repo: MAIN, pid: process.pid });
   assert.doesNotMatch(await page(base, MAIN), /<li data-state="yellow" class="in-hand">/, 'the main deck does not take the yellow head');
 });

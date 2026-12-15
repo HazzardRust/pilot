@@ -1,0 +1,427 @@
+{
+  "slug": "land-again-kept",
+  "feature": "Land again keeps the resolution",
+  "ticket": "itm_a0a4651d4703",
+  "branch": "feat/land-again-kept",
+  "base": "hazzardrust-pilot",
+  "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-land-again-kept",
+  "artefact": "docs/design/land-again-kept/architecture.md",
+  "slices": [
+    {
+      "slice": "S1",
+      "state": "integrated",
+      "branch": "slice/land-again-kept-s1 (deleted)",
+      "worktree": "removed"
+    },
+    {
+      "slice": "S2",
+      "state": "integrated",
+      "after": [
+        "S1"
+      ],
+      "branch": "slice/land-again-kept-s2",
+      "worktree": "removed"
+    },
+    {
+      "slice": "land-again-kept",
+      "state": "gate2 itm_5d948439d1ca signed at 925204d; rerun: lander spawned 13:12Z after bypass landed ff7a530",
+      "pr": 215
+    },
+    {
+      "slice": "S3",
+      "state": "integrated",
+      "after": [
+        "S2"
+      ],
+      "branch": "slice/land-again-kept-s3",
+      "worktree": "removed"
+    },
+    {
+      "slice": "S4",
+      "state": "integrated",
+      "after": [
+        "S3"
+      ],
+      "branch": "slice/land-again-kept-s4 (deleted)",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-land-again-kept-s4 (kept dirty)"
+    }
+  ],
+  "findings": [],
+  "next": "Lander live on gate2 itm_5d948439d1ca (Land again; gate.mjs pins / cap-holds conflict vs ff7a530). On landed: Findings on its report, then SendMessage steps-thread co-pilot (itm_884f3fe95c82, holding) \"base moved\". Bypass landed ff7a530, Findings done. thread-transfer itm_0002c3daa4b7 paused at S1 failed gate, queued. Gate1 itm_32c76ad2d45a awaits press.",
+  "updatedAt": "2026-12-08T13:10:12.280Z",
+  "friction": [
+    {
+      "kind": "drain",
+      "what": "run.json grep for findings also returned 40 friction rows",
+      "size": 3000
+    },
+    {
+      "kind": "drain",
+      "what": "session start: system prompt, tool schemas and agent list filled most of the window before the first read; sizes here are estimates in tokens",
+      "size": 200000
+    },
+    {
+      "agent": "lander",
+      "what": "land checks CI on the feat tip, a run-record commit with no CI run, not on the gate2's green sha; a resolved landing was refused",
+      "evidence": "NOT landed: checks none at 5528804; pilot checks 7b1b6aa green"
+    },
+    {
+      "kind": "drain",
+      "what": "auto mode refused the first pilot-lander spawn after a Sign off press; one extra question to the user and a second spawn",
+      "size": 3
+    },
+    {
+      "kind": "drain",
+      "what": "gate2 post refused four times in a row (checks wording, branch field, pr format), each a full re-send of the body",
+      "size": 4
+    },
+    {
+      "agent": "implementer",
+      "what": "every spawn-pin re-measure costs one full suite (~12 min) outside the test ledger, because pilot test --scope slice defers the full run when gate.mjs changes",
+      "evidence": "S1 report: one full run on 22d86ff7, 6181 pass"
+    },
+    {
+      "agent": "implementer",
+      "what": "exact-argv fake git in checks.test.mjs broke on a one-flag hardening change",
+      "evidence": "one extra test cycle on S1"
+    },
+    {
+      "agent": "implementer",
+      "what": "full gate takes ~14 min; no per-file spawn counts, so attributing spawn growth needed a throwaway base worktree and npm ci",
+      "evidence": "S2: 603 vs 373 spawns in two test files, ceilings re-pinned 13680 / 12200",
+      "size": 14
+    },
+    {
+      "kind": "drain",
+      "what": "integrate refused: evidence trailer must read 'Evidence: B<n> test: <seen>'; the slices skill does not give the shape",
+      "size": 2
+    },
+    {
+      "agent": "lander",
+      "what": "\"the cap holds\" (scripts/test/evidence-mutation.test.mjs:171) takes 51 s alone against a 60 s timeout, so it times out under full-suite load and cost a landing a whole rerun",
+      "evidence": "landing log 20261208T053649730Z: test timed out after 60000ms; alone 51040 ms; also red in S1's gate",
+      "size": 14
+    },
+    {
+      "agent": "lander",
+      "what": "S2's spawn ceilings were pinned from one reading; run-to-run variance of ~12 git spawns made the landing gate red with 0 failing tests",
+      "evidence": "landing 2 log: git 12202 over 12200; readings 12190, 12191, 12193, 12202",
+      "size": 30
+    },
+    {
+      "agent": "implementer",
+      "what": "Rust deck test act_deck::add_and_remove_deck_land failed once in the full suite (no scratch deck answered), passed alone",
+      "evidence": "S3 gate run; cargo test --test deck add_and_remove_deck_land 1 passed 1.97 s",
+      "size": 2
+    },
+    {
+      "agent": "implementer",
+      "what": "pilot wait-for returned exit 0 before the log held the match",
+      "evidence": "S3 gate run, confirmed by reading the log",
+      "size": 1
+    },
+    {
+      "kind": "drain",
+      "what": "gate2 post refused 4 times on field shapes (branch not taken, pr as #n, checks line verbatim from pilot checks <sha> with all legs, Verdict: at line start)",
+      "size": 4
+    },
+    {
+      "kind": "drain",
+      "what": "an unsigned gate1 whose sha moved cannot be replanned; a second gate1 had to be posted and the first stays open (itm_3de7ed9fdd3e)",
+      "size": 3
+    },
+    {
+      "agent": "co-pilot",
+      "what": "first QA on resume-handed-needs ran past its context advisory; a successor finished",
+      "evidence": "co-pilot hand-back, itm_49cf6d73f2e1",
+      "size": 1
+    },
+    {
+      "agent": "co-pilot",
+      "what": "handoff-lineage-remote.test.mjs fails 2 standalone in a plain shell (no gh auth), green under pilot test",
+      "evidence": "gate2 itm_c274b85c1a8a hiccups",
+      "size": 2
+    },
+    {
+      "agent": "lander",
+      "what": "the known 'the cap holds' timeout under full-suite load failed a third landing of this feature",
+      "evidence": "log 20261208T090944538Z lines 6661-6662: 60077.6 ms against 60000 ms",
+      "size": 40
+    },
+    {
+      "agent": "lander",
+      "what": "pilot landing piped through tail showed no output until exit; deck read needed to confirm the land was running",
+      "evidence": "12 two-minute pilot wait-for timeouts before the result",
+      "size": 12
+    },
+    {
+      "kind": "drain",
+      "what": "a pilot wait and a CI wait left by the previous session completed into this one; both outputs read",
+      "size": 2
+    },
+    {
+      "agent": "lander",
+      "what": "rerun landing red on two wall-clock tests under full-suite load: the cap holds (60050 ms) and lane-deadline.test.js:135 (4610 ms deadline)",
+      "evidence": "log 20261208T094459450Z lines 6682-6700",
+      "size": 40
+    },
+    {
+      "agent": "lander",
+      "what": "waiting on a land takes ~40 min a run",
+      "evidence": "12 and 15 two-minute waits",
+      "size": 80
+    },
+    {
+      "agent": "implementer",
+      "what": "the cap holds runs 40 mutants each through npm test (~0.8 s npm start-up of each 1.4 s); 58-80 s alone, so the 60 s default had no margin even unloaded",
+      "evidence": "S4 timing table; fix needs scripts/evidence.mjs to stop calling npm test",
+      "size": 40
+    },
+    {
+      "agent": "implementer",
+      "what": "Rust preview::a_long_draft_is_styled_within_a_frame failed once in the full gate (16.4 ms past a 60 Hz frame), passed alone",
+      "evidence": "tests/deck/preview.rs:260, S4 gate",
+      "size": 2
+    },
+    {
+      "agent": "qa",
+      "what": "gate.mjs in a feature's diff forces the full suite on every gate, 15-27 min each",
+      "evidence": "bypass-discoverable QA, two full runs",
+      "size": 40
+    },
+    {
+      "agent": "qa",
+      "what": "gate2 post refuses a bare PR number and a body without the checks table when there is no walkthrough",
+      "evidence": "two refused posts",
+      "size": 2
+    },
+    {
+      "agent": "qa",
+      "what": "S1 console-capture recipe loses earlier lines on a default buffer; needs a 3000-row buffer",
+      "evidence": "first run lost rows; 4/4 with 3000 rows",
+      "size": 2
+    },
+    {
+      "agent": "co-pilot",
+      "what": "run record had no address for the predecessor's QA agent; successor found its id in subagent metadata files",
+      "evidence": "bypass-discoverable successor hand-back",
+      "size": 2
+    },
+    {
+      "kind": "drain",
+      "what": "pilot session passed the 225k advisory in one pick-up: three landings' logs, four tickets' planning and two co-pilot hand-backs relayed",
+      "size": 226000
+    },
+    {
+      "agent": "lander",
+      "what": "a refused land's out/err logs are deleted on settle, so a 30-minute timeout leaves no test name or log line to report",
+      "evidence": "~/.claude/pilot/landings holds only itm_1d389fd2ac7a after the timeout",
+      "size": 30
+    },
+    {
+      "agent": "lander",
+      "what": "landing ran the full 30-minute limit while another ticket's full-suite gate ran on the same machine; first refusal by the clock",
+      "evidence": "land child pid 22820 killed 12:39:41Z, started 12:09:40Z",
+      "size": 30
+    },
+    {
+      "agent": "lander",
+      "what": "pilot landing wait backgrounded after 180 s; 14 two-minute wait-for polls to cover one land",
+      "evidence": "lander hand-back",
+      "size": 14
+    },
+    {
+      "agent": "co-pilot",
+      "what": "the cap holds 60 s timeout on the base refused two integrates of steps-thread S3 with 6223 pass; the fix sits in two unlanded features",
+      "evidence": "logs 20261208T120724477Z and 20261208T123033036Z slice-steps-thread-explorer-s3",
+      "size": 40
+    },
+    {
+      "kind": "drain",
+      "what": "one feature's landing refused five times in a day (two timing flakes, spawn pin, 30-min clock); each refusal a deck reply, a question and a lander round in the pilot",
+      "size": 30000
+    },
+    {
+      "kind": "drain",
+      "what": "deck lines (drift, PR opened, default taken, stashed) arrive worded as a landing ended short on a gate2; each needed reading to tell it from a user answer",
+      "size": 12
+    },
+    {
+      "kind": "drain",
+      "what": "handoff named co-pilot a9982a90f1531c62b live; SendMessage found no transcript, lane released",
+      "size": 1
+    },
+    {
+      "kind": "drain",
+      "what": "handoff next said spawn land-again lander; process list showed the deck already running the bypass landing, order inverted",
+      "size": 2
+    },
+    {
+      "agent": "lander",
+      "what": "run record not written at close: prune removes the worktree run.json is written into before the final deck_status",
+      "evidence": "deck_status: run.json not written: the recorded worktree is gone"
+    },
+    {
+      "agent": "lander",
+      "what": "pilot landing prints nothing until the landing ends",
+      "evidence": "waits 1 and 2 exit 124 with no output, 170 s each"
+    },
+    {
+      "kind": "drain",
+      "what": "a pilot wait left by the previous session completed into this one with a stale yellow-lane line",
+      "size": 1
+    }
+  ],
+  "trailers": {
+    "S1": {
+      "at": "5810a8a46d5d02ffd1afe959c4032a20dbfa4a5b",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE",
+        "Reviewed-by: pilot:security-reviewer: APPROVE",
+        "Evidence: B1 test: checks.test.mjs \"a record-only tip takes its checked parent's green\": checkedTip -> { ok: true, sha: <parent> }, line \"checks green at <p7> (run record to <t7>)\"; green at 5810a8a4 (red-before recorded by the prior session, not re-run)",
+        "Evidence: B2 test: land-checks-record.test.mjs \"anything else past the checked commit refuses\": 11 rows (other path, symlink, executable, submodule, rename, other slug, red tip, pending tip, C red, C pending, C none) all refuse over real git; green",
+        "Evidence: B3 test: land-checks-record.test.mjs \"a record-only tip lands\": main([], inject) exits 0, no \"checks none\" line, feat/a and pilot^2 at the record tip; green, also under a bare node --test",
+        "Evidence: B4 read: docs/adr/0273-land-again-kept.md states the record-only rule, the 11 refusals, and in L9 \"a crafted base steers whether the landing is legacy ... and what the chain guard compares, within the values RUN_BASE admits\""
+      ]
+    },
+    "S2": {
+      "at": "2dea83693a59e8a69a69db50f0d5b980f1536b9d",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: approve",
+        "Reviewed-by: pilot:security-reviewer: approve",
+        "Evidence: B1 test: \"a resolution survives a run-record commit\" red before (exit 3, resolution discarded, conflict again), green after (exit 0, shared.txt resolved, feat/b ancestor of pilot, tree differs only at run.json)",
+        "Evidence: B2 test: \"a nested resolution survives too\" red before (landed b, second resolution discarded), green after (lands resolved again)",
+        "Evidence: B3 test: \"a code commit still re-merges\" green before and after, a guard of unchanged behaviour (exit 3, kept worktree restarted at pilot tip)",
+        "Evidence: B4 test: \"sync is unchanged\" green before and after, a guard of unchanged behaviour (resolution discarded, pilot unchanged)"
+      ]
+    },
+    "S3": {
+      "at": "8ac8dcdd5a281a7cf322b56e04023dbce517ca3b",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE",
+        "Evidence: B1 test: the gate is green at the measured counts; full suite read spawns 13668 (node 1048, git 12193, other 427) against ceilings 13698 / 12220, 6198 pass, 0 fail in the node suite; the landing's 13677 / 12202 also sits under them",
+        "Fixes: the landing gate (spawns 13677 / git over 12200): scripts/gate.mjs"
+      ]
+    },
+    "S4": {
+      "at": "04e2e35a30cd80f38fb37f12e4aba0e13afb7a3f",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: approve",
+        "Evidence: B1 test: \"the cap holds\" alone took 66.1, 60.3 and 58.6 s before and 71.6, 72.3 and 80.5 s after the change, with its limit now 180 s (2.2× the slowest reading). The full gate on the final state had it green, with all assertions unchanged.",
+        "Fixes: the \"the cap holds\" 60 s timeout in four landing gates (logs 20261208T090944538Z line 6661 and 20261208T094459450Z line 6699; no tracked test file fails at the tip, so no Proof test)."
+      ]
+    }
+  },
+  "gate1At": "2026-12-05T04:07:44.347Z",
+  "gate2At": "2026-12-08T05:32:52.933Z",
+  "tests": [
+    {
+      "where": "implementer",
+      "branch": "slice/land-again-kept-s1",
+      "sha": "9d102d43c6c3df0672b5ee943d6f6684164fffa2",
+      "scope": "selected 63 of 752 test files since 9d102d4; deferred: selection is 43806 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 2.48,
+      "at": "2026-12-05T13:48:39.256Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/land-again-kept",
+      "sha": "b3a31b962c7fcd83f53761c498dd7ecdd72d6fa7",
+      "scope": "full suite: scripts/gate.mjs changed",
+      "exit": 1,
+      "minutes": 12.64,
+      "at": "2026-12-05T14:02:47.893Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/land-again-kept-s1",
+      "sha": "b6681f9bd3d3815b72bdaaa537a96aec3515192b",
+      "scope": null,
+      "exit": 1,
+      "minutes": 32.43,
+      "at": "2026-12-05T15:30:19.191Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/land-again-kept-s1",
+      "sha": "5810a8a46d5d02ffd1afe959c4032a20dbfa4a5b",
+      "scope": "selected 77 of 780 test files since a1caa0d; deferred: scripts/gate.mjs changed, selection is 46480 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 1.82,
+      "at": "2026-12-08T03:50:07.075Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/land-again-kept",
+      "sha": "6758f2303173acf57e294d4774c6d4d73f0f7a98",
+      "scope": "full suite: scripts/gate.mjs changed",
+      "exit": 0,
+      "minutes": 11.54,
+      "at": "2026-12-08T04:02:44.590Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/land-again-kept",
+      "sha": "0fb083e9bc63d6226a5a5d1fa2c7ac3092b1e0b1",
+      "scope": "full suite: scripts/gate.mjs changed",
+      "exit": 0,
+      "minutes": 11.78,
+      "at": "2026-12-08T05:11:41.587Z"
+    },
+    {
+      "where": "land",
+      "branch": "feat/land-again-kept",
+      "sha": "bafd6b0dbd43494779183f0583f7f8d7f4a4ea81",
+      "scope": null,
+      "exit": 1,
+      "minutes": 27.07,
+      "at": "2026-12-08T06:03:53.726Z"
+    },
+    {
+      "where": "land",
+      "branch": "feat/land-again-kept",
+      "sha": "dd610b36bf53322bf9e54a6fbd04f66e909bde90",
+      "scope": null,
+      "exit": 1,
+      "minutes": 15.23,
+      "at": "2026-12-08T06:21:41.360Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/land-again-kept",
+      "sha": "3eeeebb65cdb19206895fb25dd8d115056fe9c9e",
+      "scope": "full suite: scripts/gate.mjs changed",
+      "exit": 0,
+      "minutes": 16.55,
+      "at": "2026-12-08T07:00:02.828Z"
+    },
+    {
+      "where": "land",
+      "branch": "feat/land-again-kept",
+      "sha": "827f459003f9093559edc8b4af630ecb13a0e922",
+      "scope": null,
+      "exit": 1,
+      "minutes": 27.86,
+      "at": "2026-12-08T09:37:35.985Z"
+    },
+    {
+      "where": "land",
+      "branch": "feat/land-again-kept",
+      "sha": "651e5005afac3eff182051537d2cc457e1450d8c",
+      "scope": null,
+      "exit": 1,
+      "minutes": 22.44,
+      "at": "2026-12-08T10:07:26.156Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/land-again-kept",
+      "sha": "c919cf1b068c928947191bb4ea01bc36465fab36",
+      "scope": "full suite: docs/design/resume-handed-needs/recount.mjs reaches no test",
+      "exit": 0,
+      "minutes": 18.46,
+      "at": "2026-12-08T11:12:54.692Z"
+    }
+  ]
+}

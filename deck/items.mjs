@@ -129,9 +129,9 @@ export function isStanding(item) {
 
 /**
  * The record kinds (report-record L2, ADR 0148): a record takes no reply from the user, so `addReply` refuses one, its page draws
- * no reply box and no pilot is handed one stored on it. The closing report and a steps thread (human-steps); a ticket still takes Add's comments.
+ * no reply box and no pilot is handed one stored on it. The closing report; a steps thread takes replies (ADR 0278), a ticket Add's comments.
  */
-export const RECORD_KINDS = [KIND_REPORT, KIND_STEPS];
+export const RECORD_KINDS = [KIND_REPORT];
 
 export function isRecord(item) {
   return RECORD_KINDS.includes(item?.kind);
@@ -369,13 +369,13 @@ export function authorKind(type) {
 }
 
 /**
- * The kinds a thread can belong to (ADR 0041, A1; ADR 0053; ADR 0058; ADR 0063; debugging-workflow L5):
- * the seven that wait on the deck. A user reply is handed to its thread's owner kind and to no other.
+ * The kinds a thread can belong to (ADR 0041, A1; ADR 0053; ADR 0058; ADR 0063; debugging-workflow L5; ADR 0278: a steps thread's
+ * explorer). A user reply is handed to its thread's owner kind and to no other.
  */
-export const OWNER_KINDS = Object.freeze(['pilot', 'qa', 'teacher', 'auditor', 'architect', 'problem-analyst', 'opportunity-analyst']);
+export const OWNER_KINDS = Object.freeze(['pilot', 'qa', 'teacher', 'auditor', 'architect', 'problem-analyst', 'opportunity-analyst', 'explorer']);
 
-/** The kinds a thread may be passed to (A3): a teacher, an auditor, an architect or either analyst owns only what it posts itself. */
-export const PASS_KINDS = Object.freeze(['pilot', 'qa']);
+/** The kinds a thread may be passed to (thread-transfer A1): every owner kind but the teacher and the explorer, which owns only what it holds; `items-pass.mjs` holds who may pass what. */
+export const PASS_KINDS = Object.freeze(['pilot', 'qa', 'architect', 'auditor', 'problem-analyst', 'opportunity-analyst']);
 
 /**
  * How long a user reply waits on its owner kind before the pilot takes the thread,
@@ -598,11 +598,12 @@ export function ticketQueueOf(items, repo, state = 'red') {
 }
 
 /**
- * A ticket the deck paused (blocked-yellow-yields spec 1, L1): open, green, with the question it yielded on. `yieldTicket`
- * writes `paused` and `resumeIn` and `pivotTicket` delete it; every read of it goes through this or `pausedOn`.
+ * A ticket the deck paused (blocked-yellow-yields spec 1, L1; stuck-stash L1): open, in any stage, with the question it
+ * yielded or stashed on. The co-pilot's release and `stashTicket` write `paused` and `resumeIn` and `pivotTicket` delete
+ * it; every read of it goes through this or `pausedOn`.
  */
 export function isPaused(ticket) {
-  return ticket?.kind === KIND_TICKET && isOpen(ticket) && stateOf(ticket) === 'green' && typeof ticket.paused?.question === 'string';
+  return ticket?.kind === KIND_TICKET && isOpen(ticket) && typeof ticket.paused?.question === 'string';
 }
 
 /** The question a paused ticket yielded on, or undefined. */
@@ -664,8 +665,8 @@ export function coPilotStateOf(items, repo, coPilotTicket, switching) {
 /**
  * Whether a thread waits behind the ticket in hand (overview-one-ticket L3, L16): it names an open ticket of its repository
  * not in the main deck's hand. Read at render time, never stored; it orders and folds, never hides (nothing-hidden L3):
- * home folds it unless it is an owed press (`foldedOf`). An unticketed thread, or one naming a closed ticket, is never
- * behind. A blocking question is no exception (spec 24, L19): it folds with its ticket. A yellow ticket's thread is never
+ * home folds it unless it is an owed press, a question or a walkthrough (`foldedOf`; stuck-stash S4). An unticketed thread, or one naming a closed ticket, is never
+ * behind. A blocking question is no exception (spec 24, L19): it is behind with its ticket. A yellow ticket's thread is never
  * behind either (yellow-agent spec 4, amending L20): the main deck never holds a yellow ticket, and
  * what its co-pilot passes up is the user's to answer while it builds.
  */

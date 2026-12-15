@@ -24,6 +24,7 @@ import {
   switchOf,
 } from './items.mjs';
 import { answeredBy } from './items-answer.mjs';
+import { passedAt } from './items-pass.mjs';
 import {
   MAX_RUNS,
   RunRefusal,
@@ -36,6 +37,7 @@ import {
   recordFields,
   repoKey,
   sameRepo,
+  vouchFor,
   withHumanStep, withTestRuns,
 } from './runs.mjs';
 import { neverGranted } from './recut.mjs';
@@ -204,14 +206,13 @@ export function markDelivered(handedOver, to) {
 
 /**
  * When the owner's time on this user reply runs out, or null when it never will (L6, L7):
- * unclaimed, `OWNER_PICK_UP_MS` after it arrived; handed to the owner and not answered on
- * the thread since, `OWNER_ANSWER_MS` after the hand-off. A Sign off reaches the pilot
- * anyway (L2), so it is never taken back once its owner has it.
+ * unclaimed, `OWNER_PICK_UP_MS` after it arrived, or after a pass carried it if later; handed to the owner and not answered on
+ * the thread since, `OWNER_ANSWER_MS` after the hand-off. A Sign off reaches the pilot anyway (L2), never taken back once its owner has it.
  */
 function ownersTimeUp(item, index, owner) {
   const reply = messagesOf(item)[index];
   if (reply.from !== 'user' || !Number.isInteger(reply.seq)) return null;
-  if (!reply.deliveredAt) return (Date.parse(reply.repliedAt) || 0) + OWNER_PICK_UP_MS;
+  if (!reply.deliveredAt) return Math.max(...[reply.repliedAt, passedAt(item, index)].map((at) => Date.parse(at) || 0)) + OWNER_PICK_UP_MS;
   if (reply.deliveredTo !== owner || isGateReply(item, reply)) return null;
   return answeredBy(item, index, owner) ? null : (Date.parse(reply.deliveredAt) || 0) + OWNER_ANSWER_MS;
 }
@@ -232,7 +233,7 @@ function waitingOnForeign(repo, quietAt) {
       const timeUp = ownersTimeUp(item, index, owner);
       if (timeUp === null) return;
       const dueAt = Math.max(timeUp, quietAt(owner, item.id, reply));
-      waiting.push({ reply: { itemId: item.id, title: item.title, repo: item.repo, owner, ...reply }, dueAt });
+      waiting.push({ reply: { itemId: item.id, title: item.title, repo: item.repo, owner, kind: item.kind, ...reply }, dueAt });
     });
   }
   return waiting;
@@ -288,8 +289,8 @@ export function listRuns(deck) {
  * (spec 6). `listRuns` is the other question, "who is here now", and it still answers
  * it for `/api/runs` and for the list of runs on `/items`.
  *
- * Whether a session is still up is not stored and never will be: it is `isRunning`
- * asked at the moment the question is put, which is what `tabsOf` does when it decides
+ * Whether a session is still up is not stored and never will be: it is `isLive` (its
+ * pid alive, and still the process that registered it) asked at the moment the question is put, which is what `tabsOf` does when it decides
  * whether a tab has ended. No heartbeat, no timer, nothing to expire.
  *
  * What a *stale* run is, on the other hand, is stored — two days of silence or a
@@ -305,7 +306,7 @@ export function listStoredRuns(deck = readDeck()) {
 }
 
 /**
- * The pid-alive runs, with no staleness or dismissal filter at all — `liveRuns`
+ * The live runs (`isLive`: the pid alive and not handed on since), with no staleness or dismissal filter at all — `liveRuns`
  * asked of the deck's raw run list, before `freshRuns` narrows it (D12, D13).
  *
  * `listRuns` is what a *page* shows and is right to hide a dismissed run; this
@@ -474,6 +475,9 @@ export function registerRun({ repo, pid, session }) {
     same.lastSeenAt = run.lastSeenAt;
     run = same;
   }
+  // The pid has just spoken for this session, so this process need never read the
+  // process table to tell it from a stranger that later inherits the number (#252).
+  vouchFor(run);
   const kept = runsOf(deck).filter(
     (existing) =>
       (existing.pid !== run.pid || !sameRepo(existing.repo, run.repo)) &&
@@ -569,7 +573,7 @@ export function setSlices(runId, slices, feature, given = {}) {
     const previous = fields === null ? undefined : recordsOf(deck).find(recordOf(run, fields.slug))?.record;
     const under = fields === null ? run.slices : (previous?.slices ?? []);
     table = mergeSliceTable(under, slices);
-    if (given.step !== undefined) fields = withHumanStep(fields, previous?.humanSteps, given.step);
+    if (given.step !== undefined || given.strike !== undefined) fields = withHumanStep(fields, previous?.humanSteps, given.step, given.strike);
   } catch (err) {
     // Same shape as a malformed run: the caller's mistake comes back as the refusal
     // every other bad input does, so one path answers the client.

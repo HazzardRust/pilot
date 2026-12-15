@@ -318,6 +318,7 @@ export const TOOLS = [
             "never friction, which the deck ranks from the record's rows",
         },
         step: { type: 'string', maxLength: MAX_HUMAN_STEP_CHARS, description: 'a human step, one line, never a secret' },
+        strike: { type: 'object', description: "pilot only: {step: the record's 1-based number, why: one line}" }, // why's 300 cap is withHumanStep's refusal, at no prompt cost
         next: { type: 'string', maxLength: MAX_STATE_CHARS, description: 'the next move, one line' },
         finished: {
           type: 'string',
@@ -396,6 +397,7 @@ export const TOOLS = [
         },
         untaken: { type: 'boolean' },
         item: { type: 'string' },
+        since: { type: 'integer', minimum: 0, description: "the lander's last returned seq" },
         author: AUTHOR,
       },
       additionalProperties: false,

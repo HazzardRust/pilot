@@ -28,7 +28,7 @@ const ROWS = [{ slice: 'S1 One thing', state: 'pushed', branch: 'slice/demo-s1' 
 const SLICE_FILE = [
   '# S1 One thing',
   '',
-  'Reviewers: `pilot:typescript-reviewer`, `pilot:security-reviewer`',
+  'Reviewers: `pilot:typescript-reviewer`',
   '',
   '## Behaviours',
   '',
@@ -40,7 +40,6 @@ const SLICE_FILE = [
 /** The lines an implementer reported, as the pilot sends them in its `pushed` call. */
 const LINES = [
   'Reviewed-by: pilot:typescript-reviewer: approve',
-  'Reviewed-by: pilot:security-reviewer: approve',
   'Evidence: B1 test: lookup red before, green after',
   'Evidence: B2 look: the list showed three words',
 ];
@@ -90,7 +89,6 @@ test('argv wins whole: a --trailer given leaves every recorded line out', (t) =>
   deckRecord(work, { S1: { at: tip, lines: LINES } });
   const argv = [
     'Reviewed-by: pilot:typescript-reviewer: approve, from argv',
-    'Reviewed-by: pilot:security-reviewer: approve, from argv',
     'Evidence: B1 test: argv red then green',
     'Evidence: B2 look: argv saw the list',
   ];
@@ -108,7 +106,7 @@ test('a hand-edited record is held to the rule: a Co-Authored-By line is refused
   const result = run(work);
 
   assert.equal(result.ok, false);
-  assert.equal(result.line, 'NOT integrated slice/demo-s1: trailers.S1.lines[4] has the key Co-Authored-By, not one of Evidence, Reviewed-by, Fixes; nothing merged or pushed');
+  assert.equal(result.line, 'NOT integrated slice/demo-s1: trailers.S1.lines[3] has the key Co-Authored-By, not one of Evidence, Reviewed-by, Fixes, Review; nothing merged or pushed');
   assert.equal(git(work, 'rev-parse', 'HEAD'), before, 'HEAD unmoved');
   assert.equal(git(origin, 'rev-parse', 'feat/demo'), before, 'nothing pushed');
 });

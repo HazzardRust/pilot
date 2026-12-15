@@ -10,9 +10,12 @@
  * through the snapshot throws instead of reaching the next reader.
  */
 
+import { digestsOf } from './digest.mjs';
+import { KIND_CHAT, sameRepo } from './items.mjs';
 import { lanesOf } from './lanes.mjs';
 import { idleRecordOf } from './listen-idle.mjs';
 import { owedThreadsOf } from './owed.mjs';
+import { openWindow } from './read.mjs';
 import { deckSnapshot } from './store-snapshot.mjs';
 import { budgetFor, coPilotFor, recordForTicket, resumableRecordFor, yellowHeadOf } from './store-runs.mjs';
 import { workSince } from './work.mjs';
@@ -32,11 +35,26 @@ export function recordAnswer(query, deck = deckSnapshot()) {
   // And the threads the pilot still owes it (yellow-lane L6), so the hooks need not compute them,
   // and the gates it has signed since its last hand-off (yellow-lane A5), for the guard's work lane.
   // And whether its pilot is idle and when it lets go (idle-listen L2), and whether a wait is parked for it (`listening`).
+  // And the start's digests of its long and crew threads, none owed, and its open threads (resume-handed-needs L5).
   const { items } = deck;
   const coPilot = coPilotFor(repo, deck);
+  const owed = owedThreadsOf(items, repo, coPilot);
   return {
     ...found, budget: budgetFor(repo, deck).main, coPilot, lanes: lanesOf(repo, deck),
-    owed: owedThreadsOf(items, repo, coPilot), work: workSince(items, repo),
+    owed, work: workSince(items, repo),
     ...idleRecordOf(items, repo, coPilot, deck), // its `wakes` are left untaken: nothing here marks a reply
+    digests: digestsOf(items, repo, owed), openThreads: openThreadsOf(items, repo),
   };
+}
+
+/** How many open threads a start lists, the hook's own read's limit (`hooks/session-handoff.js` MAX_ITEMS). */
+const OPEN_THREADS = 20;
+
+/**
+ * `repo`'s open threads as a start lists them (spec 5, L6): the chat left out, then `openWindow`'s newest 20 with
+ * REPORT_CAP reports, by id; `leftOut` names those the limit cut, absent when none.
+ */
+function openThreadsOf(items, repo) {
+  const window = openWindow(items.filter((item) => sameRepo(item?.repo, repo) && item.kind !== KIND_CHAT), OPEN_THREADS);
+  return { ids: window.items.map((item) => item.id), ...(window.leftOut ? { leftOut: window.leftOut } : {}) };
 }

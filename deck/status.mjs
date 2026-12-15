@@ -33,7 +33,7 @@
  * would go in `store.postItem`, and the page would not have to change.
  */
 
-import { KIND_GATE1, KIND_GATE2, KIND_SIGNOFF, KIND_STEPS, KIND_USER, MAX_SLICE_CHARS, appearsInYours, isBehind, isQueued, newestSaidFirst, repoKey } from './items.mjs';
+import { KIND_GATE1, KIND_GATE2, KIND_QUESTION, KIND_SIGNOFF, KIND_STEPS, KIND_USER, KIND_WALKTHROUGH, MAX_SLICE_CHARS, appearsInYours, isBehind, isQueued, newestSaidFirst, repoKey } from './items.mjs';
 
 /**
  * What a slice may be called, in characters. The number lives in `items.mjs`
@@ -496,11 +496,13 @@ export const queueOf = (items) =>
 
 /** The owed presses (nothing-hidden L1; ADR 0204): a press the user owes, a card whichever ticket it names; a steps thread's Done since steps-in-previews L2. */
 const OWED_KINDS = [KIND_GATE1, KIND_GATE2, KIND_SIGNOFF, KIND_STEPS];
-const isFolded = (item, behind) => !OWED_KINDS.includes(item.kind) && behind;
+/** What asks the user something (stuck-stash S4, spec 2, 4; A3): a card whichever ticket it names, so a long gap hides none. */
+const ASKING_KINDS = [KIND_QUESTION, KIND_WALKTHROUGH];
+const isFolded = (item, behind) => behind && !OWED_KINDS.includes(item.kind) && !ASKING_KINDS.includes(item.kind);
 
 /**
  * The cards (nothing-hidden L1, amending overview-one-ticket L3, L4; ADR 0204): a queue, the deck's or a
- * tab's, less what folds behind another ticket (`foldedOf`). Every owed press stays a card, behind or not;
+ * tab's, less what folds behind another ticket (`foldedOf`). Every owed press, question and walkthrough stays a card, behind or not;
  * non-user threads first, then what is not behind before what is, each in queue order. Home draws these
  * above the fold and the thread arrows walk them first; `queueOf` stays whole, and the strip counts it.
  */
@@ -511,5 +513,5 @@ export function shownOf(queue, items) {
   return queue.filter((item) => !isFolded(item, behind.get(item))).sort((a, b) => rank(a) - rank(b));
 }
 
-/** The fold (nothing-hidden L1; ADR 0204): the rest of the queue, behind and not an owed press, in queue order. */
+/** The fold (nothing-hidden L1; ADR 0204; stuck-stash S4): the rest of the queue, behind and asking nothing, in queue order. */
 export const foldedOf = (queue, items) => queue.filter((item) => isFolded(item, isBehind(item, items)));

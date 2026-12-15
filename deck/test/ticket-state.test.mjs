@@ -15,6 +15,7 @@ import path from 'node:path';
 import { KIND_GATE1, KIND_GATE2, KIND_REPORT, KIND_TICKET, NOT_YET, SIGN_OFF, TICKET_STATES, stateOf, ticketQueueOf } from '../items.mjs';
 import { DeckRefusal, addReply, dismissItem, listItems, moveTicket, postItem, reopenItem, resolveItem, storeFile } from '../store.mjs';
 import { renderHomePage } from '../ui/render.mjs';
+import { ANSWER_PARTS } from '../gate2-answer.mjs';
 import { postStored, shapedTicketBody, takeLive, tempDeck } from '../testUtils.mjs';
 
 const REPO = path.join('D:', 'work', 'pilot');
@@ -29,7 +30,7 @@ const merged = (ticket) =>
 const aTicket = (words = 'fix the thing') =>
   postItem({ kind: KIND_TICKET, sliceCount: 60, title: words, body: shapedTicketBody(words), repo: REPO });
 const aGate1 = (ticket) => postItem({ kind: KIND_GATE1, title: 'Gate 1', body: 'The design.\nBase: pilot', repo: REPO, ...EVIDENCE, ticket });
-const CHECKS = 'Walk it.\n\n| spec | result | evidence |\n| --- | --- | --- |\n| 1 | pass | ok |';
+const CHECKS = `${ANSWER_PARTS.map((part) => `${part} plain.`).join('\n')}\n\n| spec | result | evidence |\n| --- | --- | --- |\n| 1 | pass | ok |\n\nSecurity: approve`; // the plain answer first (plain-words S2)
 const aGate2 = (ticket) => postItem({ kind: KIND_GATE2, title: 'Gate 2', body: CHECKS, repo: REPO, pr: '#250', sha: '0305827', ticket });
 const aReport = (ticket) => postItem({ kind: KIND_REPORT, title: 'Closing report', body: 'Done.', repo: REPO, ticket });
 const stored = (title, state) => postStored({ kind: KIND_TICKET, title, body: shapedTicketBody(title), repo: REPO, state });

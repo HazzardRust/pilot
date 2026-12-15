@@ -44,6 +44,7 @@ const NOT_A_STORE_FILE = new Map([
   ['context-usage-state.json', 'written under ~/.claude, beside the store, not in it'],
   ['pilot-scratch-${pid}.json', 'a scratch deck\'s registry in the OS temp dir'],
   ['agent-${id}.meta.json', 'a session transcript\'s sidecar, owned by Claude Code'],
+  ['.meta.json', 'the suffix of a subagent transcript\'s sidecar, owned by Claude Code'],
   ['.jsonl', 'a transcript extension, not a name'],
   ['.json', 'an extension, not a name'],
   ['.bak', 'an extension in a comment, not a name'],

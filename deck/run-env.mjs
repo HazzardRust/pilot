@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
+import { isBypassed } from '../scripts/bypass.mjs';
 import { unstrippedEnv } from '../scripts/pilot-branch.mjs';
 import { PLUGIN_ID, rulesPlan, rulesRoot } from '../scripts/reach.mjs';
 import { statusLineSetting, subagentStatusLineSetting } from '../scripts/install-settings.mjs';
@@ -73,8 +74,10 @@ export const startSettingsFile = (home = os.homedir()) => path.join(home, '.clau
  * but in a file, because `cmd`'s `start` line cannot carry a JSON string intact (A9), and with no
  * prompt, so the pilot waits for the user (L12). Writes the file and answers the argv.
  * The file is written whole and renamed into place, so a session reading it never sees half.
+ * For a `repo` the user opted in (`pilot bypass on`), the argv ends with the permission mode
+ * (bypass-opt-in L2); any other start's argv is today's, with no mode at all (L3).
  */
-export function startArgs(reach, { settingsFile, home, env = process.env } = {}) {
+export function startArgs(reach, { settingsFile, home, env = process.env, repo } = {}) {
   const file = settingsFile ?? startSettingsFile(home);
   const { settings, addDirs } = runSettings(reach.level, PLUGIN_ROOT, { home, env });
   fs.mkdirSync(path.dirname(file), { recursive: true });
@@ -85,7 +88,8 @@ export function startArgs(reach, { settingsFile, home, env = process.env } = {})
   } finally {
     fs.rmSync(partial, { force: true });
   }
-  return [...addDirs.flatMap((dir) => ['--add-dir', dir]), '--agent', 'pilot:pilot', '--settings', file];
+  const mode = repo !== undefined && isBypassed(repo, { home }) ? ['--permission-mode', 'bypassPermissions'] : [];
+  return [...addDirs.flatMap((dir) => ['--add-dir', dir]), '--agent', 'pilot:pilot', '--settings', file, ...mode];
 }
 
 /**

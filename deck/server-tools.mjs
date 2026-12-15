@@ -12,6 +12,7 @@ import { holdWait, noteActive, noteGrant } from './agents.mjs';
 import { chainNext, isSuperseded } from './chain.mjs';
 import { cleanOnPilot, cleanRefusal } from './gate2-base.mjs';
 import { checksRefusal } from './gate2-checks.mjs';
+import { landerWait, noteLanderWrite } from './lander.mjs';
 import { startLanding } from './landing.mjs';
 import { LAND_AGAIN, LANDING_KINDS } from './landing-replies.mjs';
 import { postedStep } from './posted-step.mjs';
@@ -23,10 +24,14 @@ import {
 import { postFilled } from './closing-report.mjs';
 import { closeCrewHandoffs } from './crew-settle.mjs';
 import { assertOnPilotTip, assertTested, assertVerdicts } from './lineage.mjs';
-import { selectItems } from './read.mjs';
+import { openWindow, selectItems } from './read.mjs';
+import { loopDelayMax, noteToolTime } from './slow-read.mjs';
 import { laneOf, lanesOf } from './lanes.mjs';
 import { MAX_FRICTION, RunRefusal, repoKey, repoOf, sameRepo } from './runs.mjs';
-import { announceChange, fallbackFor, handOff, waitForReplies } from './server-wait.mjs';
+import { CHANGED_FOR_WAITER, announceChange, changes, fallbackFor, handOff, waitForReplies } from './server-wait.mjs';
+
+/** `fn` on every change a parked wait hears; the answer unsubscribes it (the lander's wait). */
+const onWaiterChange = (fn) => (changes.on(CHANGED_FOR_WAITER, fn), () => changes.off(CHANGED_FOR_WAITER, fn));
 import {
   DeckRefusal, addPilotMessage, coPilotFor, currentSeq, deckLanes, listItems, listStoredRuns, markDelivered, mergeTicket, moveTicket, needTicket,
   ownerFilter, parkedTicketOf, parkTicket, pivotTicket, recordFor, recordForTicket, recordVerdicts, refusePoster, repliesSince, resolveItem,
@@ -319,6 +324,17 @@ function rewordedSections(was, now, artefact) {
  * (lineage-slow-git L1). `ledgerHome` is the home whose test ledger a gate1's test check reads, for the tests; unset, the user's.
  */
 export function callTool(name, args, deps = {}) {
+  const result = storeTool(name, args, deps);
+  try {
+    noteLanderWrite(name, args, deps);
+  } catch (err) {
+    // The write stands: a refusal here would have the lander retry a reply or report the store already took.
+    console.error('[deck] a lander move was not stamped:', err.message);
+  }
+  return result;
+}
+
+function storeTool(name, args, deps) {
   const {
     prWrite = (ticket, repo) => startPrWrite(ticket, repo, deps),
     runPrune = (ticket, repo, slug, stage) => startRunPrune(ticket, repo, slug, stage, deps),
@@ -420,8 +436,10 @@ export function callTool(name, args, deps = {}) {
       ? listItems()
       : listItems().filter((item) => sameRepo(item?.repo, repo));
     const newest = selectItems(items, { id, open: onlyOpen, limit, brief, messages });
+    // A capped open read names the open threads it did not return (resume-handed-needs spec 5).
+    const leftOut = onlyOpen && id === undefined ? openWindow(items, limit).leftOut : undefined;
     // A brief read shows no message, so it hands none over (spec 2): never more than the full read.
-    if (brief) return asText(JSON.stringify({ url: deckUrl(), seq: currentSeq(), total: items.length, items: newest, ...(capped && { capped }) }));
+    if (brief) return asText(JSON.stringify({ url: deckUrl(), seq: currentSeq(), total: items.length, items: newest, ...(capped && { capped }), ...(leftOut && { leftOut }) }));
     // A thread this read just took is in its answer however old it is, or its note is never said.
     // It comes back whole, never windowed: the claim already recorded every reply it took as the
     // pilot's (`fallBack`), so a window would hide replies the store calls delivered.
@@ -430,6 +448,8 @@ export function callTool(name, args, deps = {}) {
       open: onlyOpen,
       limit: Infinity,
     });
+    // A thread it took is shown, so it is not also left out (resume-handed-needs spec 5).
+    const shownLeftOut = taken.length && leftOut ? openWindow(items, limit, new Set(taken.map((item) => item.id))).leftOut : leftOut;
     const whole = new Map(items.filter((item) => notes.has(item.id)).map((item) => [item.id, item]));
     const handed = [...taken, ...newest]
       .map((item) => whole.get(item.id) ?? item)
@@ -449,7 +469,7 @@ export function callTool(name, args, deps = {}) {
     }
     return asText(
       JSON.stringify(
-        { url: deckUrl(), seq: currentSeq(), total: items.length, items: handed, ...(capped && { capped }) },
+        { url: deckUrl(), seq: currentSeq(), total: items.length, items: handed, ...(capped && { capped }), ...(shownLeftOut && { leftOut: shownLeftOut }) },
         null,
         2,
       ),
@@ -476,6 +496,8 @@ export function callTool(name, args, deps = {}) {
       const barred = ['finished', 'next', 'qa', 'worktree'].filter((field) => args[field] !== undefined);
       if (barred.length > 0) throw new DeckRefusal(`deck_status from the architect carries ticket, slices and feature only, not ${barred.join(', ')}`);
     }
+    // A strike takes a step off the user's thread, so it is the pilot's alone (fewest-user-steps L3), refused on the hook's stamp.
+    if (args?.strike !== undefined && args?.author !== undefined && authorKind(args.author) !== 'pilot') throw new DeckRefusal(`a strike is the pilot's, not ${authorKind(args.author)}'s`);
     // The deck this run is in, by the number the human reads on its tab, so an agent
     // can say which deck it means and be understood: "S2 in D4" (spec 10).
     // Checked before anything is stored: a worktree the daemon cannot write into is the
@@ -506,6 +528,7 @@ export function callTool(name, args, deps = {}) {
         agents: args?.agents,
         report: args?.report,
         step: args?.step,
+        strike: args?.strike,
         next: args?.next,
         finished: args?.finished,
       });
@@ -704,11 +727,25 @@ function releaseWaits(body) {
 
 /** Every tool, including the one that parks. `signal` is the client hanging up. */
 async function runTool(name, args, signal) {
+  if (name === 'deck_read') {
+    // A slow read leaves a line in deck.log (handoff-trace spec 5); the loop's max resets per read.
+    const started = performance.now();
+    try {
+      return await callTool(name, args);
+    } finally {
+      noteToolTime(name, performance.now() - started, loopDelayMax());
+    }
+  }
   if (name !== 'deck_wait') return callTool(name, args);
 
   const timeoutMs = waitTimeout(args);
   const since = Number.isInteger(args?.since) ? args.since : 0;
   const repo = readRepo(args);
+  // The lander owns no thread: its wait is its repository's due gate2s, their settles and its idle clock (standing-lander S4).
+  if (authorKind(args?.author) === 'lander') {
+    if (repo === null) throw new DeckRefusal("a lander's wait names its repository");
+    return asText(JSON.stringify(await landerWait({ repo: repoOf(repo) ?? repo, since, timeoutMs, signal, subscribe: onWaiterChange }), null, 2));
+  }
   // A run waits for its repository's answers, every thread of it (ADR 0039). The
   // cursor the wait hands back still counts the whole deck, so another run's reply is
   // read past rather than waited on again; and `deck/client.mjs` keeps polling on an

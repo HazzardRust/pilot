@@ -1,5 +1,5 @@
 /**
- * The eight vendored methodology skills: that they invoke under `pilot:`, that every
+ * The seven vendored methodology skills: that they invoke under `pilot:`, that every
  * copied file is attributed, and that the three adaptations the slice names actually
  * changed the output shape rather than only the prose around it.
  */
@@ -15,8 +15,8 @@ import { frontmatterOf, bodyOf } from './lib/area-file.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 
+// `code-review` left this list for the review contract (code-review-overhaul S1, vendor/review.md).
 const VENDORED_SKILLS = [
-  'code-review',
   'codebase-design',
   'diagnosing-bugs',
   'domain-modeling',
@@ -48,7 +48,7 @@ test('the skills tree passes the slice verification command', () => {
   );
 });
 
-test('the eight methodology skills each invoke under their own directory name', () => {
+test('the seven methodology skills each invoke under their own directory name', () => {
   for (const name of VENDORED_SKILLS) {
     const source = readSkill(name);
     const frontmatter = frontmatterOf(source);
@@ -63,7 +63,7 @@ test('the eight methodology skills each invoke under their own directory name', 
   }
 });
 
-test('skills/ holds every one of the eight skills this slice vendors', () => {
+test('skills/ holds every one of the seven skills this slice vendors', () => {
   // Slice 8 vendors the toolbox skills beside these, so the directory is a
   // superset: assert presence, not exclusivity.
   const found = fs

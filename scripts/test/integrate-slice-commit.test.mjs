@@ -123,31 +123,6 @@ test('a trailer with a line break or off the Key: value form is refused, naming 
   }
 });
 
-test('a slice whose Reviewers line names security integrates only with its Reviewed-by trailer', (t) => {
-  const { origin, work, before } = scratchRepos(t, 'security', '# S1 One thing\n\nReviewers: `pilot:typescript-reviewer`, `pilot:security-reviewer`\n');
-  const typescript = 'Reviewed-by: pilot:typescript-reviewer: approve';
-
-  const refused = integrate('slice/demo-s1', { cwd: work, test: passing, install: () => {}, host: recordingGh().host, trailers: [typescript] });
-
-  assert.equal(refused.ok, false);
-  assert.equal(refused.line, 'NOT integrated slice/demo-s1: S1 names pilot:security-reviewer and no --trailer "Reviewed-by: pilot:security-reviewer: <verdict>"; nothing merged or pushed');
-  assert.equal(git(work, 'rev-parse', 'HEAD'), before, 'HEAD unmoved');
-  assert.equal(git(origin, 'rev-parse', 'feat/demo'), before, 'nothing pushed');
-
-  const blocked = integrate('slice/demo-s1', { cwd: work, test: passing, install: () => {}, host: recordingGh().host, trailers: [typescript, 'Reviewed-by: pilot:security-reviewer: Block, two HIGH'] });
-
-  assert.equal(blocked.ok, false);
-  assert.equal(blocked.line, "NOT integrated slice/demo-s1: S1: pilot:security-reviewer's verdict is block; nothing merged or pushed");
-  assert.equal(git(work, 'rev-parse', 'HEAD'), before, 'HEAD unmoved');
-  assert.equal(git(origin, 'rev-parse', 'feat/demo'), before, 'nothing pushed');
-
-  const trailers = [typescript, 'Reviewed-by: pilot:security-reviewer: approve'];
-  const passed = integrate('slice/demo-s1', { cwd: work, test: passing, install: () => {}, host: recordingGh().host, push: false, trailers });
-
-  assert.equal(passed.ok, true, passed.line);
-  assert.equal(git(work, 'log', '--first-parent', '-1', '--format=%s'), 'feat(demo): S1 one thing');
-});
-
 const BEHAVIOURS = [
   '# S1 One thing',
   '',
@@ -219,20 +194,21 @@ test('an old-shape slice needs no evidence', (t) => {
   assert.doesNotMatch(git(work, 'log', '--first-parent', '-1', '--format=%b'), /^Evidence:/m);
 });
 
-test('the security refusal still holds', (t) => {
-  const { origin, work, before } = scratchRepos(t, 'security-behaviours', BEHAVIOURS.replace('`pilot:typescript-reviewer`', '`pilot:typescript-reviewer`, `pilot:security-reviewer`'));
+// cloudflare-security-audit S5 (spec 8): security is reviewed once per feature, so a slice that
+// still names the security reviewer (an in-flight run) integrates on its language verdict alone.
+test('a slice naming the security reviewer integrates without its trailer', (t) => {
+  const { work } = scratchRepos(t, 'security', BEHAVIOURS.replace('`pilot:typescript-reviewer`', '`pilot:typescript-reviewer`, `pilot:security-reviewer`'));
   const trailers = [
     'Reviewed-by: pilot:typescript-reviewer: approve',
     'Evidence: B1 test: lookup red before, green after',
     'Evidence: B2 look: the list showed three words',
   ];
 
-  const result = integrate('slice/demo-s1', { cwd: work, test: passing, install: () => {}, host: recordingGh().host, trailers });
+  const result = integrate('slice/demo-s1', { cwd: work, test: passing, install: () => {}, host: recordingGh().host, push: false, trailers });
 
-  assert.equal(result.ok, false);
-  assert.equal(result.line, 'NOT integrated slice/demo-s1: S1 names pilot:security-reviewer and no --trailer "Reviewed-by: pilot:security-reviewer: <verdict>"; nothing merged or pushed');
-  assert.equal(git(work, 'rev-parse', 'HEAD'), before, 'HEAD unmoved');
-  assert.equal(git(origin, 'rev-parse', 'feat/demo'), before, 'nothing pushed');
+  assert.equal(result.ok, true, result.line);
+  assert.equal(git(work, 'log', '--first-parent', '-1', '--format=%s'), 'feat(demo): S1 one thing');
+  assert.doesNotMatch(git(work, 'log', '--first-parent', '-1', '--format=%b'), /pilot:security-reviewer/);
 });
 
 test('the subject lower-cases the title\'s first letter', () => {

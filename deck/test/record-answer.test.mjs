@@ -11,10 +11,12 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { mock, test } from 'node:test';
 
+import { digestsOf } from '../digest.mjs';
 import { KIND_CHAT, KIND_HANDOFF } from '../items.mjs';
 import { lanesOf } from '../lanes.mjs';
 import { idleRecordOf } from '../listen-idle.mjs';
 import { owedThreadsOf } from '../owed.mjs';
+import { openWindow } from '../read.mjs';
 import { callTool } from '../server.mjs';
 import {
   addReply, budgetFor, coPilotFor, listItems, recordForTicket, registerRun, resumableRecordFor, yellowHeadOf,
@@ -76,10 +78,13 @@ function freshAnswer(repo, ticket) {
     : recordForTicket(repo, ticket);
   const items = listItems();
   const coPilot = coPilotFor(repo);
+  const owed = owedThreadsOf(items, repo, coPilot);
   return JSON.parse(JSON.stringify({
     ...found, budget: budgetFor(repo).main, coPilot, lanes: lanesOf(repo),
-    owed: owedThreadsOf(items, repo, coPilot), work: workSince(items, repo),
+    owed, work: workSince(items, repo),
     ...idleRecordOf(items, repo, coPilot),
+    digests: digestsOf(items, repo, owed),
+    openThreads: { ids: openWindow(items.filter((item) => item.repo === repo && item.kind !== KIND_CHAT), 20).items.map((item) => item.id) },
   }));
 }
 
@@ -110,6 +115,9 @@ test('the answer is unchanged: yellow head, ticket record, owed, idle with wakes
   assert.equal(plain.idle.idle, true);
   assert.deepEqual(plain.idle.wakes, [chat.id], 'idle with wakes');
   assert.equal(plain.lanes.coPilot.startsWith('co-pilot: '), true, 'lanes');
+  const handoff = listItems().find((item) => item.kind === KIND_HANDOFF);
+  assert.deepEqual(plain.openThreads, { ids: [ticket.id, handoff.id] }, 'open threads: the chat left out, nothing cut');
+  assert.deepEqual(plain.digests, { digests: [], more: [] }, 'the owed chat is never digested');
   assert.deepEqual(plain, freshAnswer(REPO));
 
   const byTicket = await ask(base, `${query}&ticket=${ticket.id}`);

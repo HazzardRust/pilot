@@ -61,7 +61,7 @@ test('a navigation Sign off on a gate2 with an open question lands on its thread
   const where = landing(answer);
   assert.equal(where.pathname, `/thread/${gate.id}`);
   assert.equal(where.hash, '#reply');
-  assert.equal(where.searchParams.get('refused'), `gate2 ${gate.id} waits on 1 open blocking item(s) on ticket ${ticket.id}: ${question.id}; answer them or press Assume the default first`);
+  assert.equal(where.searchParams.get('refused'), `gate2 ${gate.id} waits on 1 open blocking item(s) on ticket ${ticket.id}: ${question.id}; answer them first (Assume the default answers only one with a default)`);
   assert.equal(chosenOf(reread(gate.id)), null, 'nothing stored');
 });
 
@@ -78,7 +78,7 @@ test('the same press without Sec-Fetch-Mode navigate is the 400 it always was', 
   const { ticket, question, gate } = aWaitingGate2();
   const answer = await press(base, '/reply', { id: gate.id, choice: SIGN_OFF });
   assert.equal(answer.status, 400);
-  assert.equal(answer.text, `gate2 ${gate.id} waits on 1 open blocking item(s) on ticket ${ticket.id}: ${question.id}; answer them or press Assume the default first\n`);
+  assert.equal(answer.text, `gate2 ${gate.id} waits on 1 open blocking item(s) on ticket ${ticket.id}: ${question.id}; answer them first (Assume the default answers only one with a default)\n`);
 });
 
 test('an unknown id is a 400, never a redirect', async (t) => {

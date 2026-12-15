@@ -98,12 +98,36 @@ function unionMinutes(events) {
   return Math.round(total);
 }
 
-/** One row per kind: count, minutes, union and last-24h of the events with `from <= at <= to`. */
+/** Count desc, then name. */
+const byCount = (a, b) => b.count - a.count || a.name.localeCompare(b.name, 'en');
+
+/**
+ * The events' `reason` tally, grouped by their optional `group` (null when none): each group and each reason within
+ * it most common first, ties by name; undefined when no event carries a reason.
+ */
+function reasonGroups(events) {
+  const reasoned = events.filter((event) => typeof event.reason === 'string');
+  if (reasoned.length === 0) return undefined;
+  const groups = [...Map.groupBy(reasoned, (event) => (typeof event.group === 'string' ? event.group : null))]
+    .map(([group, list]) => ({
+      group,
+      name: group ?? '',
+      count: list.length,
+      by: [...Map.groupBy(list, (event) => event.reason)]
+        .map(([reason, same]) => ({ reason, name: reason, count: same.length }))
+        .sort(byCount)
+        .map(({ reason, count }) => ({ reason, count })),
+    }));
+  return groups.sort(byCount).map(({ group, count, by }) => ({ group, count, by }));
+}
+
+/** One row per kind: count, minutes, union, last-24h and reason tally of the events with `from <= at <= to`. */
 export function ledgerRows(sources, window) {
   return KINDS.map((kind) => {
     const got = kind.events(sources, window);
     if (!Array.isArray(got)) return { id: kind.id, label: kind.label, count: null, minutes: null, union: null, last24: null, missing: got.missing };
     const events = got.filter((event) => event.at >= window.from && event.at <= window.to);
+    const reasons = reasonGroups(events);
     return {
       id: kind.id,
       label: kind.label,
@@ -111,6 +135,7 @@ export function ledgerRows(sources, window) {
       minutes: Math.round(events.reduce((sum, event) => sum + event.minutes, 0)),
       union: unionMinutes(events),
       last24: events.filter((event) => event.at > window.to - DAY).length,
+      ...(reasons === undefined ? {} : { reasons }),
     };
   });
 }

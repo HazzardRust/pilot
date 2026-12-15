@@ -1,0 +1,431 @@
+{
+  "slug": "handoff-trace",
+  "feature": "handoff-trace",
+  "ticket": "itm_e70537879f73",
+  "branch": "feat/handoff-trace",
+  "base": "hazzardrust-pilot",
+  "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-handoff-trace",
+  "qa": {
+    "branch": "qa/handoff-trace",
+    "worktree": "C:\\Users\\jrylk\\Projects\\pilot-qa-handoff-trace",
+    "url": "http://127.0.0.1:56521",
+    "dir": "C:\\Users\\jrylk\\AppData\\Local\\Temp\\pilot-scratch-YLWX9m",
+    "pid": 13012,
+    "command": "pilot deck --scratch --seed-run docs/design/handoff-trace/run.json"
+  },
+  "artefact": "docs/design/handoff-trace/architecture.md",
+  "slices": [
+    {
+      "slice": "S1",
+      "state": "integrated at d226f1c, checks green",
+      "branch": "slice/handoff-trace-s1",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-handoff-trace-s1"
+    },
+    {
+      "slice": "S2",
+      "state": "integrated at a0f189e, checks green",
+      "after": [
+        "S1"
+      ],
+      "branch": "slice/handoff-trace-s2",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-handoff-trace-s2"
+    },
+    {
+      "slice": "S3",
+      "state": "integrated at 4db3985, checks green (windows-latest re-run green)",
+      "branch": "slice/handoff-trace-s3",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-handoff-trace-s3"
+    },
+    {
+      "slice": "handoff-trace",
+      "state": "concluding: gate2 itm_1d96f7188674 posted at 6b79653, checks green, trial clean",
+      "after": [
+        "S1",
+        "S2",
+        "S3"
+      ],
+      "branch": "feat/handoff-trace",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-handoff-trace"
+    },
+    {
+      "slice": "S4",
+      "state": "integrated at 94ade1c, checks green",
+      "after": [
+        "S3"
+      ],
+      "branch": "slice/handoff-trace-s4",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-handoff-trace-s4"
+    },
+    {
+      "slice": "S5",
+      "state": "skipped itm_96c3b30ba09c (user: Skip it); d1fc52c not integrated",
+      "after": [
+        "S4"
+      ],
+      "branch": "slice/handoff-trace-s5"
+    }
+  ],
+  "findings": [
+    {
+      "source": "user",
+      "decision": "kept",
+      "what": "F-pin kept — glossary pin red on feat/handoff-trace, the only failing CI test at cdd453aa; fix assumed from itm_015ff0ae2433's default",
+      "fixed": "80f3640"
+    }
+  ],
+  "next": "Wait on gate2 itm_1d96f7188674 (#205). On its press: spawn pilot-lander for it, then a lander to Land again signed itm_0aa2bd446568 (#236, refused only for being built on feat/handoff-trace). Yellow: stuck-stash co-pilot a343ae9ccd9269bb5 live on itm_a77e4f917ed3; handoff-rate itm_4ef9baea51dd signed, queued; stoppers-reasons itm_8a5dbccb5efc S2 after handoff-trace lands. Planning empty.",
+  "updatedAt": "2026-12-07T15:58:46.656Z",
+  "friction": [
+    {
+      "agent": "pilot:pilot-qa",
+      "what": "a made-up deck secret fails every read with 'does not hold a deck secret'; the format is undocumented",
+      "evidence": "one wasted probe run"
+    },
+    {
+      "agent": "pilot:pilot-qa",
+      "what": "npm test takes about 15 min, eight 2-minute waits",
+      "evidence": "duration_ms 755721"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "windows red reproduced only under load (1/40 at 40-way concurrency); a separate harness was needed for a deterministic loop",
+      "evidence": "S4 report: 10/10 green unloaded, 1/40 red at 40 concurrent, harness missed block 40/40",
+      "size": 12
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "context summarised twice mid-slice; state re-established after finding the worktree absent",
+      "evidence": "S4 report friction row"
+    },
+    {
+      "agent": "pilot:pilot-co-pilot",
+      "what": "pilot integrate's Fixes proof runs the tip's test file unloaded, so a load-dependent CI red can never be proven red at tip; the slice also had to edit that file",
+      "evidence": "int-s4.log: NOT integrated slice/handoff-trace-s4: Fixes: deck/test/slow-read.test.mjs passes at 4db3985; scripts/fix-proof.mjs:93,106,118"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "pilot worktrees remove refused a throwaway worktree twice (kept dirty, then kept live unsure) and removed it on a bare third try",
+      "evidence": "S4 re-gate report: 1st kept dirty, 2nd kept live unsure, 3rd removed"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "npm run test:changed ran 6022 tests for a 2-file change, about 12.5 minutes",
+      "evidence": "duration_ms 742788; six 2-minute wait-for waits"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "the first S4 implementer's report was lost when the co-pilot's context reset, so the whole gate was re-run",
+      "evidence": "S4 re-gate brief"
+    },
+    {
+      "agent": "pilot-fundamentalist",
+      "what": "diff mutation counts the feature's own test file as killing nothing because it is baseline-red, giving 2 false survivors",
+      "evidence": "scripts/evidence.mjs:237; run-look.test.mjs kills both at :614 and :716"
+    },
+    {
+      "agent": "pilot-fundamentalist",
+      "what": "jscpd duplication check denied by the auto-mode classifier",
+      "evidence": "runner: denied [Undermining Oversight]"
+    },
+    {
+      "agent": "pilot-fundamentalist",
+      "what": "knip has no config, so the dead-code check is unusable on a diff",
+      "evidence": "847 unused files"
+    },
+    {
+      "agent": "pilot-fundamentalist",
+      "what": "context compacted mid-run with no scratch record, so passes were redone",
+      "evidence": "worktree existed, no notes"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "a fresh worktree cannot run node bin/pilot.mjs or check-slices until npm ci (ERR_MODULE_NOT_FOUND @modelcontextprotocol/sdk)",
+      "evidence": "fix round report"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "the repo has no lint script or config, so the lint gate cannot run",
+      "evidence": "fix round report"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "pilot test deferred part of the selection: 36329 characters of argv, over 24000",
+      "evidence": "fix round report"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "the classifier refused a temporary edit removing a catch to prove a coverage test red, so F3 has green-only evidence",
+      "evidence": "Destructive or Unwanted Actions; deck item itm_a9b47bc21fe4"
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "a bare pilot deck --scratch runs the installed plugin, not the worktree, so QA restarted it from bin/pilot.mjs",
+      "evidence": "health root = plugin cache; pid 10696 stopped"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "a one-assert count pin in glossary.test.mjs hid a second failure (path lint on the new Slow read entry) behind it",
+      "evidence": "S5: 119 !== 115, then lintGlossary refused `deck.log` at GLOSSARY.md:285"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "a fresh worktree has no node_modules, so the first pilot test failed in 0.02 min",
+      "evidence": "node_modules missing: run npm ci"
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "chrome-devtools MCP tools were not loaded, so the Handoff failed press was posted as the page's form rather than clicked in a browser",
+      "evidence": "QA findings at 57d2de1"
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "probes against the scratch deck need its secret; without it /api/tool and /reply return 401",
+      "evidence": "one failed probe round"
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "glossary.test.mjs:63 pins the term count, so any glossary addition breaks the gate, and pilot integrate refuses a Fixes slice that edits that test",
+      "evidence": "57d2de1 red on 3 OSes; S5 refused"
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "pilot test --since ran the full suite for QA",
+      "evidence": "15.6 min"
+    },
+    {
+      "agent": "co-pilot",
+      "what": "pilot integrate refuses a Fixes slice that edits the failing test; when the test itself is the defect (a pinned count) there is no path through integrate",
+      "evidence": "NOT integrated slice/handoff-trace-s5: Fixes: the slice changes scripts/test/glossary.test.mjs; not pushed"
+    },
+    {
+      "agent": "co-pilot",
+      "what": "bare pilot deck --scratch runs the installed plugin, not the worktree's code",
+      "evidence": "QA pass at 57d2de1"
+    },
+    {
+      "agent": "co-pilot",
+      "what": "diff mutation treats the feature's own baseline-red test file as killing nothing",
+      "evidence": "2 false mutation survivors"
+    },
+    {
+      "kind": "drain",
+      "what": "second architect spawned for lost-reply-recovered while the first was still live after the hand-off",
+      "size": 58639
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "auto mode refused pilot integrate --trial in the QA worktree, the step its Concluding needs before a gate2",
+      "evidence": "classifier: Destructive or Unwanted Actions"
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "deck_read of open items overflowed its tool result",
+      "evidence": "~80 answered closing reports still open"
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "deck_post checks takes only the line pilot checks printed, learned by a refused post",
+      "evidence": "deck_post error: checks must be one line, as pilot checks <sha> printed it"
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "CI at the tip stays red on a glossary pin the user skipped, so QA's rules stop the gate2",
+      "evidence": "checks red at cdd453a: gate (ubuntu-latest)"
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "deck's first gate2 refusal asked for the checks line, the second refused red checks outright: two posts to learn one rule",
+      "evidence": "\"a gate2 carries checks\" then \"post the gate2 once they are green\" at 57d2de1"
+    },
+    {
+      "kind": "drain",
+      "what": "hand-off next for handoff-trace assumed a gate2 could list a red CI; deck refuses it, costing a QA resume and a second user question",
+      "size": 66000
+    },
+    {
+      "agent": "implementer F-pin",
+      "what": "Glossary test red for two stacked reasons; the CI log quoted only the first assertion",
+      "evidence": "pin 119 !== 115, then lintGlossary path row on Slow read"
+    },
+    {
+      "agent": "implementer F-pin",
+      "what": "pilot checks prints `none` with no reason when the PR conflicts with its base and GitHub starts no run",
+      "evidence": "PR #205 mergeable=CONFLICTING at 80f3640; 8 min of waits"
+    },
+    {
+      "agent": "implementer F-pin",
+      "what": "pilot checks printed nothing through a `| tail` pipe",
+      "evidence": "empty output file, a few minutes of waits"
+    },
+    {
+      "agent": "implementer F-pin",
+      "what": "Full pilot test took 23.7 min after the drift merge widened the selection, and went red only on the known flake `the cap holds`",
+      "evidence": "6115 pass, 0 fail; evidence-mutation 10/10 alone"
+    },
+    {
+      "agent": "implementer F-pin",
+      "what": "A `sed -i` on the conflicted file was blocked by a hook",
+      "evidence": "used Edit instead"
+    },
+    {
+      "kind": "drain",
+      "what": "gate2 post for a no-surface feature refused for a checks table the pilot had to rebuild from the artefact at 260k tokens; two earlier landings and three integrates retried on flakes kept this session past its mark",
+      "size": 4
+    },
+    {
+      "kind": "drain",
+      "what": "Idle nag fired four times on a ticket whose integrate suite was running; each needed a reply",
+      "size": 4
+    }
+  ],
+  "principles": {
+    "ran": true,
+    "at": "94ade1c"
+  },
+  "tests": [
+    {
+      "where": "implementer",
+      "branch": "slice/handoff-trace-s1",
+      "sha": "3b26da1df359ce0411744fa64318a2c903419740",
+      "scope": "selected 50 of 746 test files since 3b26da1; deferred: selection is 38409 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 0.6,
+      "at": "2026-12-04T02:35:28.615Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/handoff-trace-s3",
+      "sha": "1290f58965a953d424ba727ed533c1dc3f6f2e3d",
+      "scope": "selected 49 of 747 test files since 3b26da1; deferred: selection is 34677 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 0.65,
+      "at": "2026-12-04T02:35:50.140Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/handoff-trace",
+      "sha": "3b26da1df359ce0411744fa64318a2c903419740",
+      "scope": "full suite: selection is 41004 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 9.93,
+      "at": "2026-12-04T02:47:55.270Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/handoff-trace-s2",
+      "sha": "0905b3475ad312bc3cbc52c8d732bc583d44acba",
+      "scope": "selected 45 of 746 test files since d226f1c",
+      "exit": 0,
+      "minutes": 0.65,
+      "at": "2026-12-04T02:52:53.554Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/handoff-trace",
+      "sha": "52308238cada334c24d3d7a459a92304256db703",
+      "scope": "full suite: selection is 40654 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 10.8,
+      "at": "2026-12-04T03:18:21.683Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/handoff-trace",
+      "sha": "a0f189e100bf9e5593b96b0ab5043dc9f07980a0",
+      "scope": "full suite: selection is 37257 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 10.2,
+      "at": "2026-12-04T03:48:13.926Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/handoff-trace-s4",
+      "sha": "4db39852d8f4d777123bc5f20c82ed5305d028e2",
+      "scope": "selected 40 of 752 test files since 4db3985; deferred: selection is 33561 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 0.89,
+      "at": "2026-12-05T02:50:11.659Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/handoff-trace",
+      "sha": "0e3c5cf7e2812824a894a62e7728bbf6f5590e21",
+      "scope": "full suite: package.json changed",
+      "exit": 0,
+      "minutes": 10.2,
+      "at": "2026-12-05T03:33:53.274Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "fix/handoff-trace",
+      "sha": "94ade1c946cfbd422b91ef7e6c59f5e7fa195039",
+      "scope": "selected 49 of 752 test files since 94ade1c; deferred: selection is 36329 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 0.77,
+      "at": "2026-12-05T04:23:21.275Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "fix/handoff-trace",
+      "sha": "94ade1c946cfbd422b91ef7e6c59f5e7fa195039",
+      "scope": "selected 49 of 752 test files since 94ade1c; deferred: selection is 36329 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 0.65,
+      "at": "2026-12-05T04:24:15.183Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/handoff-trace-s5",
+      "sha": "57d2de10d702ec82216abf25591d6371b02ec5e9",
+      "scope": null,
+      "exit": 1,
+      "minutes": 0.02,
+      "at": "2026-12-05T04:39:57.161Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/handoff-trace-s5",
+      "sha": "57d2de10d702ec82216abf25591d6371b02ec5e9",
+      "scope": "selected 40 of 752 test files since 57d2de1",
+      "exit": 1,
+      "minutes": 1.16,
+      "at": "2026-12-05T04:41:31.696Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/handoff-trace-s5",
+      "sha": "57d2de10d702ec82216abf25591d6371b02ec5e9",
+      "scope": "selected 46 of 752 test files since 57d2de1",
+      "exit": 0,
+      "minutes": 0.79,
+      "at": "2026-12-05T04:42:46.433Z"
+    },
+    {
+      "where": "qa",
+      "branch": "qa/handoff-trace",
+      "sha": "57d2de10d702ec82216abf25591d6371b02ec5e9",
+      "scope": "full suite: selection is 43354 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 15.61,
+      "at": "2026-12-05T04:43:18.781Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "feat/handoff-trace",
+      "sha": "cdd453aa01e765cc8c0944fe6e4c87b2fe1b44e1",
+      "scope": "selected 66 of 752 test files since aeb845f; deferred: selection is 44440 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 2.59,
+      "at": "2026-12-07T14:36:05.445Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "feat/handoff-trace",
+      "sha": "80f364096fdea95a06d49fdeaea3a780545f4f4f",
+      "scope": "full suite: selection is 58151 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 23.69,
+      "at": "2026-12-07T15:19:54.575Z"
+    }
+  ]
+}

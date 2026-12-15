@@ -48,6 +48,10 @@ Each change to `GLOSSARY.md`, one row per term added, changed or removed, with t
 | 2026-12-03 | opportunity-analyst | added | Rung |
 | 2026-12-03 | opportunity-analyst | added | Latent gain |
 | 2026-12-04 | stoppers-recount | added | Stopper kind |
+| 2026-12-05 | handoff-trace | added | Reason code |
+| 2026-12-05 | handoff-trace | added | Held row |
+| 2026-12-05 | handoff-trace | added | One-shot read |
+| 2026-12-05 | handoff-trace | added | Slow read |
 | 2026-12-05 | gate1-over-plain-questions | added | Plain question |
 | 2026-12-05 | gate1-over-plain-questions | added | Press set |
 | 2026-12-05 | gate1-over-plain-questions | removed | Plain question |
@@ -57,3 +61,37 @@ Each change to `GLOSSARY.md`, one row per term added, changed or removed, with t
 | 2026-12-07 | smaller-start-prompt | added | Idea case |
 | 2026-12-07 | pins-remeasured | added | Plain question |
 | 2026-12-07 | pins-remeasured | added | Press set |
+| 2026-12-08 | stuck-stash | changed | Blocked step |
+| 2026-12-08 | stuck-stash | added | Debt step |
+| 2026-12-08 | stuck-stash | added | Stash |
+| 2026-12-09 | steps-thread-explorer | added | Summons |
+| 2026-12-13 | leaner-runs | added | In-turn wait |
+| 2026-12-13 | leaner-runs | added | Probe |
+| 2026-12-13 | leaner-runs | added | Declaration |
+| 2026-12-13 | leaner-runs | added | Plugin report |
+| 2026-12-13 | leaner-runs | added | Plugin proposal |
+| 2026-12-13 | gate-tooling | added | Fix claim |
+| 2026-12-13 | gate-tooling | added | Proof form |
+| 2026-12-13 | gate-tooling | added | Proof test |
+| 2026-12-13 | gate-tooling | added | Proof command |
+| 2026-12-13 | gate-tooling | added | Suite proof |
+| 2026-12-13 | gate-tooling | added | CI proof |
+| 2026-12-13 | gate-tooling | added | Review stand-in |
+| 2026-12-13 | code-review-overhaul | added | Review contract |
+| 2026-12-13 | code-review-overhaul | added | High-signal rule |
+| 2026-12-13 | code-review-overhaul | added | Bug finder |
+| 2026-12-13 | code-review-overhaul | added | Validator |
+| 2026-12-13 | code-review-overhaul | added | Review row |
+| 2026-12-14 | standing-lander | added | Standing lander |
+| 2026-12-14 | code-review-overhaul | changed | Bug finder |
+| 2026-12-14 | code-review-overhaul | changed | Validator |
+| 2026-12-14 | code-review-overhaul | changed | Review row |
+| 2026-12-14 | grilling-levels | added | Grilling level |
+| 2026-12-14 | cloudflare-security-audit | added | Security sweep |
+| 2026-12-14 | fewest-user-steps | added | Review walkthrough |
+| 2026-12-14 | fewest-user-steps | added | Owed step |
+| 2026-12-14 | fewest-user-steps | added | Strike |
+| 2026-12-14 | fewest-user-steps | added | Tick |
+| 2026-12-15 | plain-words | added | Plain answer |
+| 2026-12-15 | plain-words | added | Jargon token |
+| 2026-12-15 | plain-words | changed | Plain answer |

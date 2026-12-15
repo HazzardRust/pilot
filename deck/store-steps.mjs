@@ -5,7 +5,7 @@
  */
 
 import { MAX_HUMAN_STEPS, MAX_HUMAN_STEP_CHARS, isOneLine } from './items-bounds.mjs';
-import { CLOSED_BY_USER, KIND_STEPS, KIND_TICKET, isOpen, sameRepo, stateOf } from './items.mjs';
+import { CLOSED_BY_USER, KIND_STEPS, KIND_TICKET, isOpen, messagesOf, sameRepo, stateOf } from './items.mjs';
 import { DeckRefusal, newItemId, readDeck, refuseCredentials, requireText, touchRuns, writeDeck } from './store-core.mjs';
 
 /** A ticket no longer held: neither live (L9) nor its walkthrough's to conclude (yellow-never-idle). */
@@ -31,11 +31,44 @@ export function reportCloses(deck, ticket, report) {
   else closeTicket(ticket, report.id, report.postedAt);
 }
 
+/**
+ * A steps thread's first owner (steps-thread-explorer L3, ADR 0278): one with no stored owner becomes the explorer's, in
+ * the caller's write of the user's reply; one a pass or the fallback gave the pilot stays the pilot's. A thread posted before
+ * this feature is stored the pilot's, so one with no earlier user reply is claimed too: the fallback and the explorer's pass
+ * follow a user reply (a pilot-to-qa-and-back pass before any reply is the accepted miss). Any other item is untouched.
+ */
+export function claimForExplorer(item) {
+  if (item?.kind !== KIND_STEPS) return;
+  const firstReply = messagesOf(item).filter((message) => message?.from === 'user').length <= 1;
+  if (item.owner === undefined || (item.owner === 'pilot' && firstReply)) item.owner = 'explorer';
+}
+
 /** Done (L4): the steps thread and its ticket in the caller's one write, with no reply and no `seq`, so no waiter is handed it. */
 export function doneOn(deck, steps, at) {
   Object.assign(steps, { resolution: CLOSED_BY_USER, resolvedAt: at });
   const ticket = deck.items.find((each) => each?.kind === KIND_TICKET && each.id === steps.ticket);
   if (ticket && isOpen(ticket)) closeTicket(ticket, steps.id, at);
+}
+
+/**
+ * The user's tick on step `n` (1-based) of an open steps thread (fewest-user-steps L4, L5): `done` stores the tick's
+ * ISO time on that step, and `false` removes it. The one writer of a step's `done`; it closes nothing (A2), so Done
+ * stays the thread's one close. Refuses anything but an open steps thread and an integer `n` among its steps.
+ */
+export function tickStep(id, n, done) {
+  if (typeof done !== 'boolean') throw new DeckRefusal('a tick is done or not done');
+  const deck = readDeck();
+  const item = deck.items.find((each) => each?.id === id);
+  if (!item) throw new DeckRefusal(`no item ${id} to tick`);
+  if (item.kind !== KIND_STEPS) throw new DeckRefusal(`${id} is not a steps thread, so it has no steps to tick`);
+  if (!isOpen(item)) throw new DeckRefusal(`${id} is closed, so its ticks are kept as they were`);
+  const steps = Array.isArray(item.steps) ? item.steps : [];
+  if (!Number.isInteger(n) || n < 1 || n > steps.length) throw new DeckRefusal(`a step of ${id} is 1 to ${steps.length}, not ${n}`);
+  const { done: was, ...step } = steps[n - 1];
+  if (done === (typeof was === 'string')) return item; // already as asked: a second press keeps the first tick's time
+  steps[n - 1] = done ? { ...step, done: new Date().toISOString() } : step;
+  writeDeck(deck);
+  return item;
 }
 
 /**
@@ -72,7 +105,6 @@ export function postSteps({ ticket: ticketId, repo, title, steps }) {
     steps: texts.map((text) => ({ text })),
     ticket: ticket.id,
     repo: ticket.repo,
-    owner: 'pilot',
     postedAt: new Date().toISOString(),
     replies: [],
   };

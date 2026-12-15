@@ -34,6 +34,7 @@ import { healthOf } from './health.mjs';
 import { writeOpenFile } from './launch.mjs';
 import { createDeckHttpServer, DECK_HOST, deckPort, deckUrl } from './server.mjs';
 import { holdIdle } from './idle.mjs';
+import { reconcileLanders } from './lander.mjs';
 import { adoptLandings, closeLandedAtStart, landingsRunning, startQueued } from './landing.mjs';
 import { announceChange } from './server-wait.mjs';
 import { oneLine } from './one-line.mjs';
@@ -48,6 +49,8 @@ import { deckSnapshot } from './store-snapshot.mjs';
 import { noticeExported } from './exported.mjs';
 import { defaultsDue } from './store-defaults.mjs';
 import { startMemoryLog } from './memory.mjs';
+import { startLoopSampler } from './slow-read.mjs';
+import { startCallLog } from './call-log.mjs';
 import { startUsageLog } from './telemetry.mjs';
 import { readUsageSwitch } from './usage-switch.mjs';
 import { storePid } from './store-restore.mjs';
@@ -58,6 +61,8 @@ const ARCHIVE_EVERY_MS = 24 * 60 * 60 * 1000;
 
 /** How often the stalled-wait scan runs (wait-deadlines A4): a stalled wait goes within 55 minutes. */
 const STALL_SCAN_MS = 5 * 60 * 1000;
+/** How often the landers are reconciled: an unheard exit or a hung lander is acted on within a minute (standing-lander A4). */
+const LANDER_RECONCILE_MS = 60 * 1000;
 
 /**
  * The stall age this deck scans with: `PILOT_DECK_STALL_AGE_S` on a leashed deck with its own store only, a scratch
@@ -257,11 +262,17 @@ export async function main() {
   };
 
   // Here and not in `startDaemon`, which the suite calls: a test daemon must never tick (L1).
+  startLoopSampler();
   startUsageLog();
+  startCallLog();
   startMemoryLog('daemon');
   // Before any press is read: a live land child is re-adopted (never-stuck spec 21) and every other landing reads
   // interrupted (spec 7), in adoptLandings' one sweep, so no second sweep can interrupt a child that exits between them.
   void adoptLandings({ announce: announceChange });
+  // The recorded lander is adopted, never doubled, and a hung one killed by its pid; each minute after, the same pass
+  // hears an exit this daemon has no listener for (standing-lander spec 10, A4).
+  reconcileLanders();
+  setInterval(reconcileLanders, LANDER_RECONCILE_MS).unref();
   // Old closed items move to the month archive here and daily, never from writeDeck or startDaemon (store-durability L4).
   const archive = () => {
     try {

@@ -112,6 +112,13 @@ test('gc never stops itself or an ancestor it runs under', () => {
   assert.deepEqual(lines, ['could not stop 900100: gc runs under it', `stopped 900200 test - (parent 8 gone)`]);
 });
 
+test('no sweep stops a lander, even one whose deck is gone', () => {
+  const lander = proc(50, 77, 'claude.exe -p --restricted --agent pilot:pilot-lander --permission-mode dontAsk', 'claude.exe');
+  const calls = [];
+  for (const run of [sweep, landSweep]) run({ userDeckPid: 10, read: () => [lander], kill: killsInto(calls) });
+  assert.deepEqual(calls, []);
+});
+
 test("land's sweep never stops a wait, even one read as an orphan", () => {
   // A `pilot wait` under the Bash tool: its chain is broken and no claude is above it.
   const table = [

@@ -469,6 +469,11 @@ pub fn empty(sentence: &str, key: &str, dark: bool) -> El {
 /// and any other goes to the browser through `Tx::open_url`, which refuses every scheme past http,
 /// https and mailto. Only a source with a written link takes the handler, which turns off rune-kit's
 /// parse cache for it.
+///
+/// A fenced block draws a Copy button over it (fewest-user-steps S10), which copies that block as
+/// `thread_table::fences` reads it from the source; a block the source and rune-kit disagree on,
+/// one not `thread_table::copyable`, an indented block, and inline code get none. Only a source
+/// with a fence takes the frame, which, like the link handler, turns off rune-kit's parse cache.
 pub fn markdown(source: impl Into<String>, dark: bool) -> El {
     let source: std::rc::Rc<str> = source.into().into();
     let drawn = crate::thread_table::draws_breaks(&source);
@@ -476,12 +481,48 @@ pub fn markdown(source: impl Into<String>, dark: bool) -> El {
     if source.contains("](") {
         md = md.on_link_tx(open_link);
     }
+    // Drawn every view build: a body with no fence marker pays one scan and no parse.
+    let fences = match source.contains("```") || source.contains("~~~") {
+        true => crate::thread_table::fences(&source),
+        false => Vec::new(),
+    };
+    if !fences.is_empty() {
+        md = md.code_frame(move |card, c| {
+            let shown = c.source.strip_suffix('\n').unwrap_or(c.source);
+            let same = |f: &&String| f.as_str() == shown && crate::thread_table::copyable(f);
+            match fences.iter().find(same) {
+                Some(block) => rune::col()
+                    .key(format!("code-{}", c.index))
+                    .gap(space::within)
+                    .child(rune::row().justify_end().child(copy_button(
+                        "copy",
+                        block.clone(),
+                        dark,
+                    )))
+                    .child(card),
+                None => card,
+            }
+        });
+    }
     md.render(&markdown_style(dark))
         .selection_copy(move |sel| crate::thread_table::copy(&source, sel))
 }
 
-/// A user's message as `markdown`, each line they typed drawn as its own line, as it was posted;
-/// an agent's message keeps markdown's soft break.
+/// A Copy button keyed `key`: a press, and only a press, puts `copied` on the clipboard as given.
+pub fn copy_button(key: &str, copied: String, dark: bool) -> El {
+    let ink = rune::tok::theme(dark).text;
+    control(rune::row(), dark)
+        .key(key)
+        .role("button")
+        .label("Copy")
+        .help("Copy to the clipboard")
+        .padding(space::pad)
+        .border(1.0, tokens(dark).rule)
+        .child(rune::text("Copy").font(type_::CAPTION).color(ink))
+        .on_press_tx(move |_: &mut crate::app::State, tx: &mut rune::Tx| tx.copy(copied.clone()))
+}
+
+/// A thread's body or message as `markdown`, each line typed drawn as its own line, as it was posted.
 pub fn markdown_as_typed(source: &str, dark: bool) -> El {
     markdown(crate::thread_table::typed_breaks(source), dark)
 }

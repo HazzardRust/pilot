@@ -39,8 +39,8 @@ broke something while it is still cheap to unpick.
 
 Review runs in a **fresh context**, on two axes: standards and spec. One reviewer
 per slice, matched to its language, plus a second only when the slice touches auth,
-user input, or SQL. Under the pilot the fundamentalist reviews the whole feature
-once, after the last slice is integrated.
+user input, or SQL. Under the pilot the fundamentalist and the bug finder review
+the whole feature once, after the last slice is integrated.
 
 ## The two human gates
 

@@ -55,12 +55,12 @@ test('a blocking walkthrough holds post and press', (t) => {
   const ticket = liveTicket('Held');
   const blocker = walk(ticket, { blocking: true });
   assert.deepEqual(gate2Blockers(listItems(), ticket.id), [blocker.id]);
-  assert.throws(() => aGate2(ticket), refusedNaming('blocking', blocker.id, 'answer them or press Assume the default first'), 'the post');
+  assert.throws(() => aGate2(ticket), refusedNaming('blocking', blocker.id, 'answer them first (Assume the default answers only one with a default)'), 'the post');
 
   addReply(blocker.id, '- step 1 worked');
   resolveItem(blocker.id, 'walked');
   const gate2 = aGate2(ticket);
   const late = walk(ticket, { blocking: true });
-  assert.throws(() => addReply(gate2.id, SIGN_OFF), refusedNaming('blocking', gate2.id, late.id, 'answer them or press Assume the default first'), 'the press');
+  assert.throws(() => addReply(gate2.id, SIGN_OFF), refusedNaming('blocking', gate2.id, late.id, 'answer them first (Assume the default answers only one with a default)'), 'the press');
   assert.equal(chosenOf(reread(gate2.id)), null, 'not signed');
 });

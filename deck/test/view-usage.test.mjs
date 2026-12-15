@@ -11,6 +11,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { registered } from '../testUtils.mjs';
 
 const { usageView } = await import('../view/usage.mjs');
 const { renderUsage } = await import('../ui/render-rail.mjs');
@@ -42,7 +43,7 @@ const aSnapshot = () => ({
   decks: { [repoKey(MINE)]: { ctx: 19, at: new Date().toISOString() } },
 });
 
-const aRun = { id: 'run_000000000001', repo: MINE, name: 'kettle', pid: process.pid, startedAt: AT, slices: [] };
+const aRun = registered({ id: 'run_000000000001', repo: MINE, name: 'kettle', pid: process.pid, startedAt: AT, slices: [] });
 
 /** No run is the overview: a single live tab would be landed on instead (`landingFor`). */
 const reads = (runs = [aRun]) => ({

@@ -117,7 +117,7 @@ test("a wait with no author is the pilot's", async (t) => {
   // No `any`-shaped default: a kind that owns nothing is not made the pilot.
   const refused = await callApi(base, 'deck_wait', { since: 0, timeout: 50, repo: ALPHA, author: 'pilot:pilot-implementer' });
   assert.equal(refused.status, 400);
-  assert.match((await refused.json()).error, /pilot, qa, teacher, auditor, architect, problem-analyst and opportunity-analyst/);
+  assert.match((await refused.json()).error, /pilot, qa, teacher, auditor, architect, problem-analyst, opportunity-analyst and explorer/);
 });
 
 const OPPORTUNITY = 'pilot:pilot-opportunity-analyst';
@@ -195,7 +195,11 @@ test("deck_read and deck_wait take the stamped author, and a pass names only PAS
   const schema = (name) => TOOLS.find((tool) => tool.name === name).inputSchema.properties;
   for (const name of ['deck_read', 'deck_wait']) assert.ok(schema(name).author, `${name} declares author`);
   assert.deepEqual(schema('deck_reply').to.enum, PASS_KINDS);
-  assert.deepEqual(PASS_KINDS, ['pilot', 'qa'], 'a lesson is posted by its teacher, never passed to one');
+  assert.deepEqual(
+    PASS_KINDS,
+    ['pilot', 'qa', 'architect', 'auditor', 'problem-analyst', 'opportunity-analyst'],
+    'thread-transfer A1: a lesson is posted by its teacher, never passed to one',
+  );
 });
 
 test('past MAX_AGENTS repositories, a new one counts from the daemon start', async (t) => {
