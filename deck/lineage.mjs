@@ -6,6 +6,7 @@
 
 import path from 'node:path';
 
+import { edgeCaseGaps } from '../scripts/edge-cases.mjs';
 import { gitUnder, isPilotName, pilotBranch, pilotLineage } from '../scripts/pilot-branch.mjs';
 import { runRef, runRemote, shortRef } from '../scripts/remotes.mjs';
 import { ledgerHome, reusableRun } from '../scripts/test-ledger.mjs';
@@ -78,7 +79,8 @@ export function assertOnPilotTip(repo, branch, { timeout = LINEAGE_MS, base } = 
 
 /**
  * Refuses a gate1 whose artefact, read at the gate's `sha` and never from the working file,
- * holds an assumed decision (A‹n›) with no verdict, or whose `body` leaves an A‹n› id out
+ * has an edge-case gap (`edgeCaseGaps`, edge-cases-in-plans spec 2, 4; L4, L9), holds an
+ * assumed decision (A‹n›) with no verdict, or whose `body` leaves an A‹n› id out
  * (verdict-pass spec 3, 5; L2-L6, A2). Its Verdict lines must equal `record`, the ticket's
  * verdict record, id for id, whoever posts it; an A‹n› with no record is refused
  * (architect-runs-red spec 4; L2, A1). An artefact unreadable at `sha` is refused, naming
@@ -101,6 +103,11 @@ export function assertVerdicts(repo, { sha: given, artefact, body } = {}, { reco
   }
   if (read.status !== 0) {
     throw new DeckRefusal(`a gate1's artefact ${artefact} could not be read at ${sha} in ${repo}; commit it and post the sha that holds it`);
+  }
+  // The same read holds the plan's edge cases; a re-cut is held to them too (edge-cases-in-plans L4, L9).
+  const gaps = edgeCaseGaps(read.stdout);
+  if (gaps.length > 0) {
+    throw new DeckRefusal(`a gate1's artefact has edge-case gaps at ${sha.slice(0, 7)}: ${gaps.join('; ')}; fix them, commit, and post again`);
   }
   const open = unverdicted(read.stdout);
   if (open.length > 0) {

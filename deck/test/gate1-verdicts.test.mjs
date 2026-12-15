@@ -20,13 +20,14 @@ import { KIND_GATE1 } from '../items.mjs';
 import { assertVerdicts } from '../lineage.mjs';
 import { DeckRefusal, listItems, postItem, recordVerdicts, resolveItem } from '../store.mjs';
 import { tempDeck, withTicket } from '../testUtils.mjs';
+import { plan } from './lib/plan-fixture.mjs';
 
 const { callTool } = await import('../server.mjs');
 
 const git = (cwd, ...args) => execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
 const ARTEFACT = 'docs/design/x/architecture.md';
 
-const section6 = (...bullets) => `# X\n\n## 5. Locked decisions\n\n- **L1 Y.** z\n\n## 6. Assumed decisions\n\n${bullets.join('\n')}\n\n## 7. Out of scope\n\n- **A9 Not here.** w\n`;
+const section6 = (...bullets) => plan(`## 5. Locked decisions\n\n- **L1 Y.** z\n\n## 6. Assumed decisions\n\n${bullets.join('\n')}\n\n## 7. Out of scope\n\n- **A9 Not here.** w\n`);
 
 test('both bullet shapes are read', () => {
   assert.deepEqual(assumedIds(section6('- **A1** x', '- **A3 Title.** y')), ['A1', 'A3']);
