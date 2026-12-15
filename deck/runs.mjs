@@ -462,7 +462,7 @@ function reportList(field, value, check) {
 }
 
 function reportSize(field, value) {
-  if (!Number.isFinite(value) || value < 0) throw new RunRefusal(`${field} must be a number, 0 or more`);
+  if (!Number.isFinite(value) || value < 0) throw new RunRefusal(`${field} must be a number of thousands of tokens, 0 or more`);
   return value;
 }
 

@@ -318,8 +318,8 @@ nothing about the run lives only in the pilot's head.
 
 Every crew report carries a **friction** row: what in the repo or its
 tooling cost the agent time or tokens, with evidence. Send each in `deck_status`'s `friction` as it arrives; the deck
-appends it to the record's rows, so every session's rows reach the close.
-Your own drains go there too as `{kind: "drain", what, size}`: a foreign
+keeps every session's rows to the close.
+Your drains too, `{kind: "drain", what, size}`, size in thousands of tokens: a foreign
 item read, a hook notice acted on, an output read twice, a large read done
 in the pilot.
 

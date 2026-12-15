@@ -34,6 +34,12 @@ test('rows append across calls', () => {
   assert.deepEqual(untouched.friction, second.friction, 'a call without friction keeps the rows');
 });
 
+test('a word size is refused with a message naming the unit', () => {
+  for (const friction of [[{ kind: 'drain', what: 'big read', size: 'large' }], [{ ...row(1), size: 'large' }]]) {
+    assert.throws(() => recordFields({ slug: 'x', friction }), (err) => err instanceof RunRefusal && /friction\[0\]\.size .*thousands of tokens/.test(err.message));
+  }
+});
+
 test('a malformed row is refused', () => {
   const refused = (friction, pattern) => assert.throws(() => recordFields({ slug: 'x', friction }), pattern);
 
@@ -43,7 +49,7 @@ test('a malformed row is refused', () => {
   refused([{ ...row(1), colour: 'red' }], /friction\[0\]/);
   refused([{ ...row(1), size: 'big' }], /friction\[0\]\.size/);
   refused('slow', /friction/);
-  refused([{ ...row(1), size: -1 }], /friction\[0\]\.size must be a number, 0 or more/);
+  refused([{ ...row(1), size: -1 }], /friction\[0\]\.size must be a number of thousands of tokens, 0 or more/);
   refused([drain(-1)], /friction\[0\]\.size/);
   assert.throws(() => recordFields({ slug: 'x', friction: [null] }), (err) => err instanceof RunRefusal && /friction\[0\]/.test(err.message),
     'a null row is a refusal, never a TypeError');

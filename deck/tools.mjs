@@ -306,7 +306,7 @@ export const TOOLS = [
           type: 'array',
           maxItems: MAX_FINDINGS,
           items: { type: 'object' },
-          description: 'rows appended to the record, newest 40 kept: {agent, what, evidence, size?} or {kind: "drain", what, size}',
+          description: 'rows, newest 40 kept: {agent, what, evidence, size?} or {kind: "drain", what, size}; size: a number, thousands of tokens',
         },
         trailers: { type: 'object', description: '{"S<n>": {at: tip sha, lines: ["Evidence: ..."]}}, replaces that slice\'s; lines [] drops it' },
         agents: { type: 'array', description: '[{agent, slice?, start?, end?}], ISO times' },
