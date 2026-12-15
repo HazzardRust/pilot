@@ -5,6 +5,14 @@
   "branch": "feat/deck-media",
   "base": "hazzardrust-pilot",
   "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-deck-media",
+  "qa": {
+    "branch": "qa/deck-media",
+    "worktree": "C:\\Users\\jrylk\\Projects\\pilot-qa-deck-media",
+    "url": "http://127.0.0.1:62395",
+    "dir": "C:\\Users\\jrylk\\AppData\\Local\\Temp\\pilot-scratch-5LN831",
+    "pid": 12248,
+    "command": "pilot deck --scratch --seed-run docs/design/deck-media/run.json"
+  },
   "artefact": "docs/design/deck-media/architecture.md",
   "slices": [
     {
@@ -34,7 +42,7 @@
     },
     {
       "slice": "S4",
-      "state": "pushed c899766; integrate refused on a timeout in daemon-replace.test.mjs (flaky file, not S4's); integrating again",
+      "state": "integrated (feat 47c5f66f), CI green on every leg",
       "after": [
         "S1",
         "S3"
@@ -123,6 +131,109 @@
       ],
       "branch": "slice/deck-media-s13",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-deck-media-s13"
+    },
+    {
+      "slice": "feature",
+      "state": "in QA; principles review in, judged",
+      "branch": "feat/deck-media",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-deck-media"
+    },
+    {
+      "slice": "S14",
+      "state": "pushed 6b20493; integrating",
+      "after": [
+        "S6",
+        "S7"
+      ],
+      "branch": "slice/deck-media-s14",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-deck-media-s14"
+    }
+  ],
+  "findings": [
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "F1 simplify — media layout re-encoded in 7 modules; media-store owns url, path and owner (mediaUrl, parseMediaUrl, removeMedia); over the small-diff limit, added slice S15"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "F2 simplify — TYPES in media-store repeats KINDS; use the limits' type by extension (S15)"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "F4 simplify — owner travels as a URL position (store-items.mjs:152); pass it as a field so the closing report posts files once and deck.json is not rewritten twice (S15)"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "dropped",
+      "what": "F5 drop — the archive read runs only on the refusal path for a non-live id and keeps E15's closed-thread sentence (409) for an archived thread; consequence below the cost of changing a §2a answer"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "F6 simplify — folder-wide quota walk twice per ingest; check only the owner's quota before commit (S15)"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "F7 needed — a video descriptor never carries ms though media-lines and Rune read it; add ms (S15)"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "F8 simplify — the kept set is computed two ways; the sweep calls gate2Files (S15)"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "dropped",
+      "what": "F9 drop — refuted: card_buttons is called by deck/rune/tests/deck/queue_card.rs:7,91, the test seam for Teach me last (spec 14)"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "F12 simplify — S2.md Interface says 5e6/50e6/2e9, the code uses MiB; one line in S2.md (QA)"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "F14 simplify — GLOSSARY.md lacks Owner (media) and Descriptor (QA; no tool-description words)"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "N1 simplify — core modules import sizeLabel from ui/render-media.mjs; move it into media-limits (S15, with QA's F2 and F3)"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "N2 simplify — deck_read's files turns from an array into a string; name it fileLines (S15)"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "dropped",
+      "what": "N3 drop — sweepMedia complexity 38: S15's F8 rewrites its kept-set branch; a split on top is a tidy past its consequence"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "N4 simplify — same as QA's F4: SKILL.md:31 wrongly says contents are never scanned (QA)"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "N5 simplify — a played clip stays in %TEMP% for the window's life; delete it when its cache entry is dropped (QA, media.rs)"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "N6 simplify — media-lines' storeDir parameter is used only by a test; drop it (S15)"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "P3 simplify — artefact §6 A10 still says streams; the built fetch-then-play is only in S7.md:48; one line in architecture.md (QA)"
     }
   ],
   "humanSteps": [
@@ -133,49 +244,9 @@
       "text": "Install ffmpeg system-wide and restart the chrome-devtools MCP server, so QA can record web pages (A7)"
     }
   ],
-  "next": "Re-integrating S4, the last slice; then the full CI wait, fundamentalist, bug finder, security reviewer and QA.",
-  "updatedAt": "2026-12-15T11:01:31.533Z",
+  "next": "S14 integrating. Then S15 (media-store owns the layout: F1, F2, F4, F6, F7, F8, N1, N2, N6, QA F2, F3, F5) on its own branch, and a fresh QA with findings: F1, F4/N4, F7, N5, F12, F14, P3.",
+  "updatedAt": "2026-12-15T11:53:16.252Z",
   "friction": [
-    {
-      "agent": "pilot:pilot-co-pilot",
-      "what": "pilot checks reported red for a CI run cancelled by the next push (known flaky, recurring)",
-      "evidence": "checks red at 3ad61a2 on ubuntu-latest: gate; gh run list: Gate and Rune deck both conclusion cancelled"
-    },
-    {
-      "agent": "pilot:pilot-co-pilot",
-      "what": "Co-pilot has no Edit/Write tool and the hook refuses heredoc edits of tracked files, so a seam change cannot be recorded in the owning slice file on feat by the co-pilot; routed through the slice's implementer",
-      "evidence": "PreToolUse:Bash hook error: A shell edit (heredoc) of the tracked file ...slices\\S5.md is not allowed"
-    },
-    {
-      "agent": "pilot:pilot-implementer",
-      "what": "No ffmpeg and no real GIF/WebP/MP3/M4A/OGG/MP4 on the machine; fixtures hand-built from header layouts; QA must play a real recording",
-      "evidence": "S2 typescript-reviewer MEDIUM, argued"
-    },
-    {
-      "agent": "pilot:pilot-implementer",
-      "what": "/create on a scratch deck refuses, so a live run posts its thread through /api/tool deck_post",
-      "evidence": "start a pilot there once first"
-    },
-    {
-      "agent": "pilot:pilot-implementer",
-      "what": "Slice Interface said 5e6 bytes while sizeLabel prints binary MB; would print contradictory sentences; settled on binary MB",
-      "evidence": "S2.md Interface vs S1 sizeLabel / route test huge.png is 6 MB"
-    },
-    {
-      "agent": "pilot:pilot-implementer",
-      "what": "pilot deck --help prints no help: it reported the deck up at 4321 and tried to open this worktree's Rune exe against the user's deck",
-      "evidence": "node bin/pilot.mjs deck --help -> The deck is up at 4321 (S6); no process left running, checked by path"
-    },
-    {
-      "agent": "pilot:pilot-implementer",
-      "what": "S6 implementer ran out of context before live look, release build and reviews; handed off at wip",
-      "evidence": "slice/deck-media-s6 @ f1e945c9 wip"
-    },
-    {
-      "agent": "pilot:pilot-implementer",
-      "what": "No Chrome DevTools MCP tools in the implementer (second slice); drove headless Chrome over CDP with ~6 scripts",
-      "evidence": "S5 report: ToolSearch found none"
-    },
     {
       "agent": "pilot:pilot-implementer",
       "what": "No ffmpeg: 40 min audio was a generated 8 kHz WAV, video recorded with MediaRecorder, both written into the store by hand",
@@ -355,6 +426,54 @@
       "what": "Flaky under load: daemon-replace.test.mjs 'a newer caller stops the daemon through its shutdown' timed out at 30 s during S4's full-suite integrate; S4 does not touch the daemon",
       "evidence": "log 20261215T103331806Z-slice-deck-media-s4.log line 7176",
       "size": 4
+    },
+    {
+      "agent": "pilot:pilot-qa",
+      "what": "chrome-devtools MCP tools did not load in the QA session; QA drove headless Chrome over CDP by hand",
+      "evidence": "QA surface 1 report",
+      "size": 3
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "Rune --snap alone draws one frame before a picture's fetch finishes, showing only the file name; --at 3 is needed",
+      "evidence": "S14 report B3",
+      "size": 1
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "pilot deck --scratch through the installed plugin-cache pilot rejects files on a question; node bin/pilot.mjs deck --scratch from the worktree is needed",
+      "evidence": "S14 report",
+      "size": 1
+    },
+    {
+      "agent": "pilot:pilot-qa",
+      "what": "pilot deck --stop <pid> on a --scratch deck deletes its dir, so the seeded store and media went with it",
+      "evidence": "QA spec 8 report",
+      "size": 2
+    },
+    {
+      "agent": "pilot:pilot-qa",
+      "what": "Importing deck/testUtils.mjs silently moves HOME and drops PILOT_DECK_DIR; a fixture build went to a temp home",
+      "evidence": "QA spec 8 report",
+      "size": 2
+    },
+    {
+      "agent": "pilot:pilot-qa",
+      "what": "QA reached its context advisory in 40 min on the read-only pass; pilot test --as qa printed only 'no ci proof: gate (windows-latest) concluded in_progress' for 35 min",
+      "evidence": "QA hand-off",
+      "size": 5
+    },
+    {
+      "agent": "pilot:pilot-fundamentalist",
+      "what": "pilot evidence spent its budget with 116 of 156 test files unrun: diff coverage 11% and mutation 6 of 6 timed out prove nothing; about 33 min",
+      "evidence": "fundamentalist report section 3",
+      "size": 5
+    },
+    {
+      "agent": "pilot:pilot-fundamentalist",
+      "what": "The evidence runner picks a stack from the root manifest, so deck/rune's ~1,500 changed Rust lines got no evidence",
+      "evidence": "fundamentalist report section 3",
+      "size": 3
     }
   ],
   "trailers": {
@@ -540,7 +659,23 @@
         "Evidence: B2 run: cargo test --test deck queue_card runs teach_me_is_last_on_a_rune_card, rune_draws_close_only_when_closable, a_closing_card_asks_before_it_posts, an_unsent_reply_is_warned_of, all ok",
         "Fixes: gate (ubuntu-latest): scripts/test/rune-one-binary.test.mjs"
       ]
+    },
+    "S14": {
+      "at": "6b20493e98b1dacf13499bed57bbf023b60512fc",
+      "lines": [
+        "Reviewed-by: pilot:rust-reviewer: approve",
+        "Reviewed-by: pilot:typescript-reviewer: approve",
+        "Review: pilot:rust-reviewer a8a45db75b787b3b8 0/0/0/1/0 0 0 0 1",
+        "Review: pilot:typescript-reviewer a86ce98d57f27169c 0/0/0/1/0 0 0 0 1",
+        "Evidence: B1 test: red TypeError, view.files undefined; green deck/test/view-thread.test.mjs 24/24, threadView carries the files of a post itself, and a post with no files has no files key",
+        "Evidence: B2 test: red media_post::a_posts_own_picture_is_listed_fetched_and_drawn timed out with the draw loop disabled; green in 4.8 s: media::files lists 1, element media-<id> has role image and sits below body",
+        "Evidence: B3 look: scratch deck, a deck_post question with walk.png, pilot-deck --open screen=thread&id=<id> --at 3 --snap shows the picture under the body text, above the reply box (s14-snap2.png)"
+      ]
     }
+  },
+  "principles": {
+    "ran": true,
+    "at": "47c5f66f"
   },
   "gate1At": "2026-12-15T05:33:25.580Z",
   "agents": [
@@ -657,6 +792,32 @@
       "slice": "S13",
       "start": "2026-12-15T09:47:50.000Z",
       "end": "2026-12-15T09:54:30.000Z"
+    },
+    {
+      "agent": "pilot:pilot-fundamentalist",
+      "start": "2026-12-15T11:18:00.000Z",
+      "end": "2026-12-15T12:00:00.000Z"
+    },
+    {
+      "agent": "pilot:bug-finder",
+      "start": "2026-12-15T11:18:00.000Z",
+      "end": "2026-12-15T11:22:00.000Z"
+    },
+    {
+      "agent": "pilot:security-reviewer",
+      "start": "2026-12-15T11:18:00.000Z",
+      "end": "2026-12-15T11:20:30.000Z"
+    },
+    {
+      "agent": "pilot:pilot-qa",
+      "start": "2026-12-15T11:18:00.000Z",
+      "end": "2026-12-15T11:58:00.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S14",
+      "start": "2026-12-15T11:24:00.000Z",
+      "end": "2026-12-15T11:48:00.000Z"
     }
   ],
   "tests": [
@@ -1046,6 +1207,24 @@
       "exit": 1,
       "minutes": 24.96,
       "at": "2026-12-15T10:58:29.252Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/deck-media",
+      "sha": "01ec6f3059253f46e00698850956df2b9770c822",
+      "scope": "full suite: selection is 43273 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 18.42,
+      "at": "2026-12-15T11:17:15.908Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/deck-media-s14",
+      "sha": "47c5f66f4c22070e63626b892e35159cb45ddb75",
+      "scope": "selected 48 of 844 test files since 47c5f66; deferred: selection is 38191 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 1.91,
+      "at": "2026-12-15T11:48:19.053Z"
     }
   ]
 }
