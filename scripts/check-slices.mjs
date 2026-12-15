@@ -24,6 +24,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { crewRoles, overviewOf, overviewProblems } from './pr-overview.mjs';
+import { edgeCaseGapsAt, isEdgeCaseHeading } from './edge-cases.mjs';
 
 /** The plugin's own `agents/`, whose `pilot-<role>.md` names are the overview's banned role words. */
 const AGENTS = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'agents');
@@ -250,11 +251,15 @@ function specLines(body) {
  * Problems with an architecture artefact's text: rule `spec-bar` for each §2 line with no bar,
  * `spec-practitioner` when §2 holds no `practitioner:` tag and `spec-red-team` when §6 and §8
  * hold no `red team:` line (spec 4, A1); a marker inside a code span or a fence does not count.
+ * Spec lines stop at `### 2.1 Edge cases`, whose rows need no bar; rule `edge-case` names each
+ * `edgeCaseGaps` sentence at its row's line (edge-cases-in-plans spec 2, 4, 13).
  */
 export function checkSpec(markdown) {
   const lines = markdown.replace(/(?:\r?\n)+$/, '').split(/\r?\n/);
   const second = sectionLines(lines, 2);
-  const spec = specLines(second);
+  const inFence = fenced(lines);
+  const edge = second.findIndex(({ line, text }) => !inFence[line - 1] && isEdgeCaseHeading(text));
+  const spec = specLines(edge === -1 ? second : second.slice(0, edge));
   if (spec.length === 0) return [{ line: 1, rule: 'spec-bar', message: 'no `## 2` section with spec lines (a list or a table)' }];
   const problems = spec
     .filter(({ text }) => !hasBar(text))
@@ -263,8 +268,7 @@ export function checkSpec(markdown) {
       rule: 'spec-bar',
       message: 'carries no bar: a numeral outside code and identifiers, a number word or a bound phrase such as "at most"',
     }));
-  const inFence = fenced(lines);
-  const marked = (body, marker) => body.some(({ line, text }) => !inFence[line - 1] && marker.test(text.replace(/`[^`]*`/g, ' ')));
+  const marked =(body, marker) => body.some(({ line, text }) => !inFence[line - 1] && marker.test(text.replace(/`[^`]*`/g, ' ')));
   if (!marked(second, /\bpractitioner:/i)) {
     problems.push({ line: second[0].line - 1, rule: 'spec-practitioner', message: '§2 carries no `practitioner:` tag from the depth step' });
   }
@@ -272,7 +276,8 @@ export function checkSpec(markdown) {
   if (!marked([...sixth, ...sectionLines(lines, 8)], /\bred team:/i)) {
     problems.push({ line: sixth.length ? sixth[0].line - 1 : 1, rule: 'spec-red-team', message: '§6 and §8 carry no `red team:` line' });
   }
-  return [...problems, ...overviewPlain(lines, inFence)];
+  const edgeGaps = edgeCaseGapsAt(markdown).map(({ line, message }) => ({ line, rule: 'edge-case', message }));
+  return [...problems, ...edgeGaps, ...overviewPlain(lines, inFence)];
 }
 
 /**

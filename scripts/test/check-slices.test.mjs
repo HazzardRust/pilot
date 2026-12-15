@@ -10,7 +10,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { behavioursOf, checkSlice } from '../check-slices.mjs';
+import { behavioursOf, checkSlice, checkSpec } from '../check-slices.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const FIXTURES = 'scripts/test/fixtures/slices';
@@ -251,4 +251,43 @@ test('behaviours are read in order with their kind', () => {
   );
   assert.deepEqual(behavioursOf(fixture('good.md')), [], 'the old shape has no behaviours');
   assert.deepEqual(behavioursOf(''), []);
+});
+
+/** edge-cases-in-plans S1 (spec 13): a plan whose §2.1 rows hold no numeral outside code. */
+const edgePlan = (line2) =>
+  [
+    '# t', '', '## Overview', '', '- **What changes**: the deck pauses a ticket that waits too long.', '',
+    '## 2. Spec', '', '| # | Behaviour | Bar |', '| --- | --- | --- |',
+    '| 1 | A ticket pauses after 20 minutes. practitioner: an on-call engineer | Test: 1 of 1 |',
+    `| 2 | ${line2} | Read it. |`, '',
+    '### 2.1 Edge cases', '',
+    '| # | Spec | Category | Case | Where it shows | What it says | What they can do next | Slice | Evidence |',
+    '| --- | --- | --- | --- | --- | --- | --- | --- | --- |',
+    '| E1 | `1` | empty | no ticket at all | the rail | nothing waits | post a ticket | S1 | test |',
+    '| E2 | `1` | repeated | the same ticket twice | the rail | already paused | carry on | S1 | test |',
+    '| E3 | `1` | failure halfway | the clock stops | the log | the clock is down | restart it | S1 | look |', '',
+    'None found: 2; categories tried: empty.', '',
+    '## 6. Assumed decisions', '', 'red team: none found.', '',
+    '## 8. Slices', '', '| Slice | Spec |', '| --- | --- |', '| S1 pause | 1 |', '',
+  ].join('\n');
+
+test('edge rows need no bar', () => {
+  assert.deepEqual(checkSpec(edgePlan('A paused ticket shows within 5 seconds.')), []);
+  assert.deepEqual(
+    checkSpec(edgePlan('It works.')).map(({ line, rule }) => ({ line, rule })),
+    [{ line: 12, rule: 'spec-bar' }],
+    'a §2 spec line with no bar is still flagged',
+  );
+});
+
+test('an edge-case gap is named at its row', () => {
+  const plan = edgePlan('A paused ticket shows within 5 seconds.').replace('| already paused |', '|  |');
+  const problems = checkSpec(plan);
+  assert.deepEqual(problems.map(({ line, rule }) => ({ line, rule })), [{ line: 19, rule: 'edge-case' }]);
+  assert.match(problems[0].message, /E2.*What it says/);
+});
+
+test('the CLI passes this run’s own plan', () => {
+  const run = cli('docs/design/edge-cases-in-plans/architecture.md');
+  assert.equal(run.status, 0, run.stdout + run.stderr);
 });

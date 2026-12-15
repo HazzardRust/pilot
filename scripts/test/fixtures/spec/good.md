@@ -16,6 +16,10 @@ The ticket's lines 1 to 3 against this artefact's lines.
 
 - *added*: the guard pins exactly 3 paths. practitioner: a site reliability engineer
 
+### 2.1 Edge cases
+
+None found: 1-3; categories tried: empty, repeated.
+
 ## 3. Findings
 
 - It works.
