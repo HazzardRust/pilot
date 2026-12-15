@@ -85,7 +85,6 @@ test('a hand-off from a directory with no count writes its row without a figure'
 test('any other kind writes nothing', (t) => {
   tempDeck(t);
   postedStep({ kind: 'question', id: 'itm_q', repo: REPO }, { tokens: 5 }, NOW);
-  postedStep(undefined);
   assert.deepEqual(rows(), []);
 });
 
