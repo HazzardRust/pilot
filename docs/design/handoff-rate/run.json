@@ -5,6 +5,14 @@
   "branch": "feat/handoff-rate",
   "base": "hazzardrust-pilot",
   "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-handoff-rate",
+  "qa": {
+    "branch": "feat/handoff-rate",
+    "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-handoff-rate",
+    "url": "http://127.0.0.1:50834",
+    "dir": "C:\\Users\\jrylk\\AppData\\Local\\Temp\\pilot-scratch-gwiTyL",
+    "pid": 29044,
+    "command": "pilot deck --scratch --seed-run docs/design/handoff-rate/run.json"
+  },
   "artefact": "docs/design/handoff-rate/architecture.md",
   "slices": [
     {
@@ -30,13 +38,13 @@
     },
     {
       "slice": "S4",
-      "state": "integrating onto b5d6b4e",
+      "state": "integrated at 5f87dd7",
       "after": [
         "S2",
         "S3"
       ],
       "branch": "slice/handoff-rate-s4",
-      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-handoff-rate-s4"
+      "worktree": "-"
     },
     {
       "slice": "S5 count-at test holds on POSIX (added)",
@@ -46,10 +54,109 @@
       ],
       "branch": "slice/handoff-rate-s5",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-handoff-rate-s5"
+    },
+    {
+      "slice": "handoff-rate",
+      "state": "in QA at 57bc487 (checks green, all legs): walkthrough itm_a5c18d17fbb0 posted",
+      "after": [
+        "S1",
+        "S2",
+        "S3",
+        "S4",
+        "S5 count-at test holds on POSIX (added)"
+      ],
+      "branch": "feat/handoff-rate",
+      "pr": 238
     }
   ],
-  "next": "S2 integrated at b5d6b4e (6606 pass); integrating S4 (last slice); then full checks, fundamentalist + QA.",
-  "updatedAt": "2026-12-15T02:10:54.510Z",
+  "findings": [
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "F1 finding — count a ticketless crew hand-off in its day and list; only the per-ticket tally needs an itm_ ticket; add crew to totals, drop the Rust sum (handoff_rate.rs:197); test asserts days crew",
+      "fixed": "81f94195"
+    },
+    {
+      "source": "qa",
+      "decision": "kept",
+      "what": "QA-F1 finding — same defect as F1 (12-13 crew 2 vs hand count 3, itm_5e4fb05f027a); fixed with F1",
+      "fixed": "81f94195"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "F2 finding — draw each Newest row's local time (MM-DD HH:MM) from `at`, so a row can be matched to its hand-off (§9.4); drop the unread `ticket` from listed rows and ALLOWED",
+      "fixed": "80c14e71"
+    },
+    {
+      "source": "qa",
+      "decision": "kept",
+      "what": "QA-L2 look — Newest rows have no time or id; fixed with F2",
+      "fixed": "80c14e71"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "F3 finding — delete the `early` option of rateOf; call underAdvisory directly",
+      "fixed": "80c14e71"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "F4 finding — remove test lines 217-218 with F3",
+      "fixed": "80c14e71"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "F6 finding — widen GLOSSARY.md Hand-off entry to both kinds, add Outcome, Token figure, Early, Rate; GLOSSARY-LOG row",
+      "fixed": "01ea9000"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "N2 nit — use dayOfCounts' returned object (:85-87)",
+      "fixed": "81f94195"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "N3 nit — unexport FRESH_MS",
+      "fixed": "daf5662a"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "N4 nit — drop the unreachable ?. guards and test line 88",
+      "fixed": "daf5662a"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "N5 nit — correct architecture.md L4's mechanism text: the client strip (client.mjs:328) is the guard, the schema is advice; the decision itself is unchanged",
+      "fixed": "01ea9000"
+    },
+    {
+      "source": "qa",
+      "decision": "kept",
+      "what": "QA-L1 look — day table headings cut at default width; shorten or abbreviate so all seven read whole",
+      "fixed": "80c14e71"
+    },
+    {
+      "source": "qa",
+      "decision": "kept",
+      "what": "QA-L3 look — Newest outcome words are raw keys (letgo, completed); use the head's words (Let go, Done)",
+      "fixed": "80c14e71"
+    },
+    {
+      "source": "user",
+      "decision": "kept",
+      "what": "U1 user — lock L7: early is judged against the 1M-window 225k mark, the trace holds no window (itm_325437cb43b0); sent to QA as a doc user find",
+      "fixed": "01ea9000"
+    }
+  ],
+  "next": "Concluding, taken by pilot. QA live, owns walkthrough itm_a5c18d17fbb0 (user pressed Sign off on it 03:31Z) and question itm_84e2b60cd1df (open); QA posts gate2 at feat/handoff-rate 57bc487a (PR #238, all checks pass). On QA's signed line or a lander due line: spawn pilot-lander with the gate2 id. Scratch deck 127.0.0.1:50834 pid 29044 is QA's.",
+  "updatedAt": "2026-12-15T03:32:25.885Z",
   "friction": [
     {
       "agent": "architect",
@@ -175,6 +282,46 @@
       "agent": "pilot-co-pilot",
       "what": "scripts/fix-proof.mjs has no route for a red that happens on one platform only",
       "evidence": "handoff-rate S5: count-at.test.js red on ubuntu and macos, green on this Windows host"
+    },
+    {
+      "agent": "pilot:pilot-qa",
+      "what": "`pilot deck --help` is not a help flag: it fetched the Rune release binary and opened a Rune window on the user's deck at 4321",
+      "evidence": "node bin/pilot.mjs deck --help from the feat worktree; no writes"
+    },
+    {
+      "agent": "pilot:pilot-fundamentalist",
+      "what": "Evidence run took ~26 min and still left 23 mutants over budget, 5 timed out; knip truncates over the whole repo; the runner skipped Rust (Cargo.toml not at root)",
+      "evidence": "Diff mutation: 1 killed of 6 mutants (5 timed out, 23 left over budget); knip 955 unused files"
+    },
+    {
+      "agent": "pilot:pilot-qa",
+      "what": "a scratch deck is leashed to the shell that ran --scratch; a foreground Bash call ends it within minutes",
+      "evidence": "deck died mid-QA; restarted twice, held now by a background shell"
+    },
+    {
+      "agent": "pilot:pilot-qa",
+      "what": "--stop <pid> refuses unless HOME matches the one the deck was started with, with no hint",
+      "evidence": "one refusal"
+    },
+    {
+      "agent": "pilot:pilot-qa",
+      "what": "pilot test --since ran the full suite both times (no CI proof; argv over 24000)",
+      "evidence": "26 + 18 min"
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "accidentally detached the feat/handoff-rate worktree, switched back at once",
+      "evidence": "hand-back, branch and run record unchanged"
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "pilot deck --help is not a help flag and opened a Rune window on the live deck",
+      "evidence": "port 4321, nothing written; second agent to hit this today"
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "deck/test/daemon-replace.test.mjs:329 30 s timeout flakes on Windows CI, also on the pilot branch",
+      "evidence": "runs 49235833523, 49220862098; red at 5f87dd7, green at 57bc487"
     }
   ],
   "trailers": {
@@ -233,7 +380,22 @@
       ]
     }
   },
+  "principles": {
+    "ran": true,
+    "at": "5f87dd72"
+  },
   "gate1At": "2026-12-07T14:39:48.748Z",
+  "agents": [
+    {
+      "agent": "pilot:pilot-fundamentalist",
+      "start": "2026-12-15T02:26:30.000Z",
+      "end": "2026-12-15T02:59:00.000Z"
+    },
+    {
+      "agent": "pilot:pilot-qa",
+      "start": "2026-12-15T02:26:30.000Z"
+    }
+  ],
   "tests": [
     {
       "where": "integrate",
@@ -360,6 +522,33 @@
       "exit": 0,
       "minutes": 15.85,
       "at": "2026-12-15T02:10:38.229Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/handoff-rate",
+      "sha": "b5d6b4ea149c31993d11381b4e927013af4fc47a",
+      "scope": "full suite: selection is 41082 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 14.57,
+      "at": "2026-12-15T02:25:37.783Z"
+    },
+    {
+      "where": "qa",
+      "branch": "feat/handoff-rate",
+      "sha": "5f87dd72d107c2862db932218b4eb641c245b85b",
+      "scope": "full suite: selection is 51307 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 25.73,
+      "at": "2026-12-15T02:52:45.069Z"
+    },
+    {
+      "where": "qa",
+      "branch": "feat/handoff-rate",
+      "sha": "57bc487a34d6e0f40dddb5a36279372b943534d3",
+      "scope": "full suite: selection is 51724 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 17.77,
+      "at": "2026-12-15T03:27:35.706Z"
     }
   ]
 }
