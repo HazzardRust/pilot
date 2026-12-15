@@ -135,19 +135,33 @@ Deletion test: every seam is new. None of the existing modules is shallow enough
 ## 6. Assumed decisions
 
 - **A1** The descriptor is inline on the message or item. Cost: about 150 bytes per attachment in `deck.json`. Rejected: a media registry in the store, which needs a lookup per render.
+  Verdict: stands
 - **A2** Limits: image ≤5 MB, audio ≤50 MB, text ≤5 MB, user video ≤50 MB, agent recording MP4 ≤30 s, ≤10 MB and ≤3 per ticket, ≤4 files per reply, ≤200 MB per ticket, ≤2 GB for the whole folder. Cost: a long screen capture must be cut. Rejected: no folder cap.
+  Verdict: stands — the numbers are the pilot's guess, shown plainly at Gate 1
 - **A3** Kept means shown on the ticket's Gate 2 thread, in its body or a reply. The closing report lists the same files. Everything else of the owner goes at close. An item with no ticket keeps nothing at its close. Rejected: the agent tags each file "keep", which is one more thing to forget.
+  Verdict: stands
 - **A4** Kept media is deleted 90 days after close (the pilot's question itm_19fb2d77ccd9). Rejected: forever until the folder cap evicts.
+  Verdict: stands — assumed: 90 days after close, itm_19fb2d77ccd9 open
 - **A5** An agent may attach only from this run's worktrees (`git worktree list` of the posting repo) and a Claude scratchpad under the OS temp folder. A name like `.env*`, `*.pem`, `*.key`, `id_*`, `deck.secret` or `credentials*` is refused (the pilot's question itm_9844a3eb0a8b).
+  Verdict: stands — assumed: run folders only, itm_9844a3eb0a8b open
 - **A6** QA runs on a scratch deck seeded from a store copy plus 500 generated media, with Rune built from the feature branch (the pilot's question itm_669342ff51e8).
+  Verdict: stands — assumed: scratch deck plus Rune build, itm_669342ff51e8 open
 - **A7** Recordings come from chrome-devtools-mcp's screencast with `--experimentalScreencast`, after the user installs ffmpeg, and are of web pages only. Without ffmpeg, screenshots only (question itm_6a8816cb8c6c).
+  Verdict: stands — assumed: web pages only via screencast and ffmpeg, itm_6a8816cb8c6c open
 - **A8** A text file is inlined whole for an agent up to 4 KB. Above that it gets the path, size and first 20 lines, up to 1,500 chars, read from disk when delivered, never stored.
+  Verdict: stands
 - **A9** Every text file is scanned for credentials once, at ingest, and refused on a match (E14). Cost: one scan of up to 5 MB per drop.
+  Verdict: stands
 - **A10** Rune streams media over loopback HTTP with the Bearer (`Player::request(..).header`), with images fetched as bytes, both cached by media id. Rejected: a file path in the view, which breaks ADR 0206's one-view-over-loopback rule.
+  Verdict: stands
 - **A11** The web player uses native controls plus our own speed chips (0.5, 1, 1.5, 2), because Chromium hides audio speed in a menu. `preload="none"`, and images use `loading="lazy"`.
+  Verdict: stands
 - **A12** A store bundle export (ADR 0230) carries no media. Moving machines loses kept media. That is a ticket, not this run.
+  Verdict: stands
 - **A13** The failure answers are the HTTP codes and plain sentences in §2a and §3's API table. A refusal names the file and its number, never a path on the daemon's side.
+  Verdict: stands
 - **A14** A user video is held to size only (≤50 MB). Length and count limits apply to agent recordings, because the user asked for limits on what agents make.
+  Verdict: stands
 - red team: S1 and S3 both edit `store-items.mjs` (792 of 800). S1 adds `files` to `addReply` (about 3 lines), and S3 adds it to `addPilotMessage` and `postItem` through the detail fields (about 3 more). S3 comes after S1, and both stay under 800 or move the push into `media-store`'s `withFiles`.
 - red team: `server-wait.mjs` is at 799, so no slice touches it. The upload reads its own stream in `media-route.mjs`, not `readJsonBody`.
 - red team: the web swap at `live.mjs:329` skips a region that holds focus. A player's controls take focus, and the old rule would freeze the whole thread region while a video plays. S5's `keepMedia` swaps the region and moves the live nodes in, so updates still arrive.
