@@ -1,7 +1,8 @@
 //! The Hand-offs panel as `deck/view/handoff-rate.mjs` resolved it (handoff-rate S1, S2): one row per local day,
 //! newest first, with how many pilot hand-offs were posted, how each ended and how many crew hand-offs there
-//! were, then the totals of every day the trace holds, then each ticket with its crew hand-offs. The region
-//! carries counts, day strings and ticket item ids only (L2); one that does not parse draws as none.
+//! were, then the totals of every day the trace holds, then each ticket with its crew hand-offs, then the
+//! newest hand-offs with their token figures, those under the advisory mark marked early (S4). The region
+//! carries counts, day strings, item ids and token figures only (L2); one that does not parse draws as none.
 
 use rune::tok;
 use rune::{Cx, El, col, row, text};
@@ -40,8 +41,23 @@ struct TicketCount {
     crew: u64,
 }
 
+#[derive(Debug, Deserialize)]
+struct Handoff {
+    id: String,
+    #[serde(default)]
+    kind: String,
+    #[serde(default)]
+    outcome: Option<String>,
+    #[serde(default)]
+    tokens: Option<u64>,
+    #[serde(default)]
+    early: bool,
+}
+
 #[derive(Debug, Default, Deserialize)]
 struct Rate {
+    #[serde(default)]
+    handoffs: Vec<Handoff>,
     #[serde(default)]
     days: Vec<Day>,
     #[serde(default)]
@@ -115,6 +131,41 @@ fn ticket_line(
         .child(text(crew).font(font).color(ink))
 }
 
+/// A token count with thousands separators (`231,000`), or `–` for a hand-off whose row holds none.
+fn figure(tokens: Option<u64>) -> String {
+    let Some(n) = tokens else {
+        return "–".into();
+    };
+    let digits = n.to_string();
+    let mut out = String::new();
+    for (i, c) in digits.chars().enumerate() {
+        if i > 0 && (digits.len() - i) % 3 == 0 {
+            out.push(',');
+        }
+        out.push(c);
+    }
+    out
+}
+
+/// One hand-off's line: its kind, how it ended, its token figure, and `early` when it was made under the mark.
+fn handoff_line(h: &Handoff, font: rune::TextStyle, ink: rune::Color) -> El {
+    let cell = |s: &str, share: f32| {
+        text(s)
+            .font(font)
+            .color(ink)
+            .min_w(0.0)
+            .truncate()
+            .grow(share)
+    };
+    theme::list_row(row())
+        .key(format!("handoffs-row-{}", h.id))
+        .gap(space::within)
+        .child(cell(&h.kind, 0.8))
+        .child(cell(h.outcome.as_deref().unwrap_or("–"), 1.6))
+        .child(cell(&figure(h.tokens), 1.2))
+        .child(cell(if h.early { "early" } else { "" }, 0.8))
+}
+
 pub fn draw(v: &serde_json::Value, cx: &mut Cx<State>) -> El {
     let rate = Rate::deserialize(v).unwrap_or_default();
     let dark = cx.system_dark();
@@ -167,6 +218,18 @@ pub fn draw(v: &serde_json::Value, cx: &mut Cx<State>) -> El {
             let key = format!("handoffs-ticket-{}", ticket.ticket);
             let crew = ticket.crew.to_string();
             panel = panel.child(ticket_line(key, &ticket.ticket, &crew, body, t.text));
+        }
+    }
+    if !rate.handoffs.is_empty() {
+        panel = panel
+            .child(theme::rule(theme::Rule::Group, dark).key("handoffs-list-rule"))
+            .child(
+                theme::list_row(row())
+                    .key("handoffs-list-head")
+                    .child(text("Newest").font(type_::CAPTION).color(t.text_secondary)),
+            );
+        for h in &rate.handoffs {
+            panel = panel.child(handoff_line(h, body, t.text));
         }
     }
     panel
