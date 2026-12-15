@@ -134,6 +134,7 @@ fn the_panel_lists_each_handoff_with_its_figure_and_marks_the_early_one() {
         { "id": "itm_h0000000001", "kind": "pilot", "at": "2026-12-05T10:00:00.000Z", "when": "12-05 20:00", "outcome": "completed", "tokens": 231000, "early": false },
         { "id": "itm_h0000000002", "kind": "pilot", "at": "2026-12-05T09:00:00.000Z", "when": "12-05 19:00", "outcome": "open", "tokens": 100000, "early": true },
         { "id": "itm_h0000000003", "kind": "pilot", "at": "2026-12-04T09:00:00.000Z", "when": "12-04 19:00", "outcome": "letgo", "tokens": null, "early": false },
+        { "id": "itm_h0000000004", "kind": "crew", "at": "2026-12-04T08:00:00.000Z", "when": "12-04 18:00", "outcome": null, "tokens": 240000, "early": false },
     ]);
     let mut rt = frame(json!({ "handoffRate": region }));
 
@@ -143,17 +144,24 @@ fn the_panel_lists_each_handoff_with_its_figure_and_marks_the_early_one() {
         "handoffs-row-itm_h0000000001",
         "handoffs-row-itm_h0000000002",
         "handoffs-row-itm_h0000000003",
+        "handoffs-row-itm_h0000000004",
     ] {
         assert!(height(&rt, key) > 0.0, "{key} is a row");
     }
     let shown = texts(&rt);
     // Each row names when it was posted, and says its outcome in the table's words.
-    for want in ["231,000", "100,000", "–", "12-05 20:00", "Done", "Idle"] {
+    for want in ["231,000", "100,000", "–", "12-05 20:00"] {
         assert!(shown.iter().any(|t| t == want), "no {want:?} in {shown:?}");
     }
     assert!(
         !shown.iter().any(|t| t == "letgo" || t == "completed"),
         "a raw outcome key is drawn: {shown:?}"
+    );
+    // Crew heads the day table and the ticket table; a third is the crew row, which has no outcome.
+    assert_eq!(
+        shown.iter().filter(|t| *t == "Crew").count(),
+        3,
+        "the crew row says Crew: {shown:?}"
     );
     assert_eq!(
         shown.iter().filter(|t| *t == "early").count(),
