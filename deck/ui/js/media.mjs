@@ -263,6 +263,17 @@ export function watchPlayers(document, fetch) {
     var chips = figure.querySelectorAll('[data-rate]');
     for (var at = 0; at < chips.length; at += 1) chips[at].setAttribute('aria-pressed', String(chips[at] === chip));
   });
+  // A long recording is walked by keys on its focused player (E11): arrows step 5 s, PageUp and PageDown a minute.
+  // Heard on the way down, so the browser's own step (Chromium moves 1% of the length) is called off before it runs.
+  var STEPS = { ArrowLeft: -5, ArrowRight: 5, PageUp: 60, PageDown: -60 };
+  document.addEventListener('keydown', function (event) {
+    var media = event.target;
+    var step = Object.prototype.hasOwnProperty.call(STEPS, event.key) ? STEPS[event.key] : 0;
+    if (!step || !media || !media.matches || !media.matches('audio, video') || !media.closest('[data-media]')) return;
+    event.preventDefault();
+    var end = Number.isFinite(media.duration) ? media.duration : Infinity;
+    media.currentTime = Math.min(end, Math.max(0, media.currentTime + step));
+  }, true);
   document.addEventListener(
     'error',
     function (event) {

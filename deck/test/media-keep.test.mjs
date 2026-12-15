@@ -122,8 +122,8 @@ function aDocument() {
   return {
     heard,
     addEventListener: (type, listener, capture) => heard.push({ type, listener, capture: Boolean(capture) }),
-    fire(type, target) {
-      for (const one of heard) if (one.type === type) one.listener({ type, target });
+    fire(type, target, more = {}) {
+      for (const one of heard) if (one.type === type) one.listener({ type, target, ...more });
     },
   };
 }
@@ -164,6 +164,32 @@ test('a file still there that will not play shows the could-not-be-shown box, an
 
   assert.equal(there.getAttribute('data-state'), 'broken');
   assert.equal(gone.getAttribute('data-state'), 'broken');
+});
+
+test('a focused player steps 5 s on the arrows and a minute on PageUp and PageDown, never past either end (E11)', () => {
+  const document = aDocument();
+  watchPlayers(document, () => Promise.resolve({ status: 200 }));
+  const audio = aPlayer('med_0123456789ab', { currentTime: 1200, duration: 2400 }).querySelector('audio');
+  const press = (key) => {
+    let prevented = false;
+    document.fire('keydown', audio, { key, preventDefault: () => (prevented = true) });
+    return prevented;
+  };
+
+  assert.equal(press('PageUp'), true, 'the step is ours, not the browser scrolling the page');
+  assert.equal(audio.currentTime, 1260);
+  press('ArrowLeft');
+  press('PageDown');
+  assert.equal(audio.currentTime, 1195);
+  press('ArrowRight');
+  assert.equal(audio.currentTime, 1200);
+  audio.currentTime = 2390;
+  press('PageUp');
+  assert.equal(audio.currentTime, 2400);
+  audio.currentTime = 3;
+  press('ArrowLeft');
+  assert.equal(audio.currentTime, 0);
+  assert.equal(press('Enter'), false);
 });
 
 test('a speed chip sets the player to its rate and is the one pressed', () => {
