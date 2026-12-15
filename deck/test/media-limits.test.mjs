@@ -177,4 +177,14 @@ test('MP4 length reads without ffmpeg', (t) => {
   assert.equal(mp4Ms(at('none.mp4', box('ftyp', Buffer.from('isom\0\0\0\0'), Buffer.alloc(4)))), null, 'no moov');
   assert.equal(mp4Ms(at('cut.mp4', mp4().subarray(0, 40))), null, 'a moov cut short');
   assert.equal(mp4Ms(path.join(dir, 'missing.mp4')), null);
+
+  // A fragmented file: mvhd says 0, `moov/mvex/mehd` holds the length. Then a 64-bit box size and a last box sized 0.
+  const ftyp = box('ftyp', Buffer.from('isom\0\0\0\0'));
+  const unsaid = box('mvhd', Buffer.alloc(4), Buffer.alloc(8), u32(1000), u32(0), Buffer.alloc(80));
+  assert.equal(mp4Ms(at('frag.mp4', Buffer.concat([ftyp, box('moov', unsaid, box('mvex', box('mehd', Buffer.alloc(4), u32(12_000))))]))), 12_000);
+  assert.equal(mp4Ms(at('nomehd.mp4', Buffer.concat([ftyp, box('moov', unsaid)]))), null, 'no length anywhere');
+  const large = Buffer.concat([u32(1), Buffer.from('free'), Buffer.from([0, 0, 0, 0, 0, 0, 0, 24]), Buffer.alloc(8)]);
+  const moov = box('moov', box('mvhd', Buffer.alloc(4), Buffer.alloc(8), u32(1000), u32(7000), Buffer.alloc(80)));
+  assert.equal(mp4Ms(at('large.mp4', Buffer.concat([ftyp, large, moov]))), 7000, 'a 64-bit size is stepped over');
+  assert.equal(mp4Ms(at('zero.mp4', Buffer.concat([ftyp, u32(0), moov.subarray(4)]))), 7000, 'a moov sized 0 runs to the end');
 });
