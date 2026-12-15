@@ -25,12 +25,12 @@ test('only a user card is closable', () => {
 test('Teach me is the last button on a card of each option-bearing kind', () => {
   for (const kind of [KIND_QUESTION, KIND_SIGNOFF, KIND_GATE1]) {
     const labels = labelsOf(renderCardAnswers(open(kind), '/'));
+    assert.ok(labels.includes(TEACH_ME), `${kind}: ${labels}`);
     assert.equal(labels.at(-1), TEACH_ME, `${kind}: ${labels}`);
   }
 });
 
-test('a card that carries Reply keeps it before Teach me', () => {
-  // The Reply link rides in the row as an extra: if a kind both offers Teach me and carries it, Teach me stays last.
-  const labels = labelsOf(renderCardAnswers(open(KIND_QUESTION, { options: ['A', 'Teach me'] }), '/'));
+test('an option spelled Teach me is drawn once, last', () => {
+  const labels = labelsOf(renderCardAnswers(open(KIND_QUESTION, { options: ['Teach me', 'A'] }), '/'));
   assert.deepEqual(labels, ['A', TEACH_ME]);
 });
