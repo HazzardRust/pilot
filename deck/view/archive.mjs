@@ -40,12 +40,15 @@ export function archiveAsk(params = {}) {
 export function archiveView(query = {}, now = Date.now()) {
   // With a row's `id` the detail draws instead of the list (F2), so the list is not built.
   if (query.screen !== 'archive' || query.id) return {};
+  const start = performance.now();
   const rows = unscannedRows();
   const page = archivePage(archiveAsk(query.archive), rows, now);
+  // Rune's speed log reads it (archive-speed spec 7): how long this build took, scan and sort included, not the warm below.
+  const buildMs = Math.round(performance.now() - start);
   // The memo warms in the view worker's idle time once the page is served (A4); a main-thread caller, a script
   // or a test, is not held open by it.
   if (!isMainThread) warmWithheld(rows).catch((err) => console.error('pilot deck: archive memo not warmed:', err));
-  return page;
+  return { ...page, buildMs };
 }
 
 export default ({ query }) => archiveView(query);
