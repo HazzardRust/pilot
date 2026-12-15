@@ -55,7 +55,7 @@ it would cause a fitting bias on the architect". The pilot's slice guess reaches
 | E15 | 10 | at the limit | A signed plan of 1 slice | the Tickets tab | "1 slice" | nothing | S6 | test |
 | E16 | 6 | at and past a limit | An added sentence puts the architect 1 token over its pin | `measure-prompt.test.mjs` fails in the slice gate | `pilot-architect's own share is N tokens, over its 11246.25` | cut words to fit; no pin raise | S4, S7 | test |
 
-None found: 3, 7, 11, 12, 13, prose or a read with no input of their own; categories tried: empty, repeated, more than one at once.
+None found: 1, 3, 7, 11, 12, 13, prose or a read with no input of their own; categories tried: empty, repeated, more than one at once.
 
 ## 3. Findings
 
