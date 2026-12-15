@@ -27,6 +27,25 @@ fn a_route_parses_into_the_start_query() {
     );
 }
 
+/// archive-speed S1: a snap can open archive sections and widen one; a `more` it cannot read is refused.
+#[test]
+fn a_route_opens_archive_sections() {
+    let start = Start::from_args(args(&[
+        "--open",
+        "screen=archive&open=2026-12-15,,2026-11&more=2026-11:200",
+    ]))
+    .unwrap();
+    assert_eq!(start.query.archive.open, ["2026-12-15", "2026-11"]);
+    assert_eq!(start.query.archive.more.get("2026-11"), Some(&200));
+    for bad in ["more=2026-11", "more=2026-11:x"] {
+        let route = format!("screen=archive&{bad}");
+        assert!(
+            Start::from_args(args(&["--open", &route])).is_err(),
+            "{bad} is refused"
+        );
+    }
+}
+
 #[test]
 fn no_flags_start_on_home() {
     let start = Start::from_args(Vec::new()).unwrap();

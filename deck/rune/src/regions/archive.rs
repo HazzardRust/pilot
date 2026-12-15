@@ -178,7 +178,9 @@ impl List {
                 let id = day["rows"][*r]["id"].as_str().unwrap_or_default();
                 key(format!("archive-item-{id}"));
             }
-            if open && day["more"].as_u64().unwrap_or(0) > 0 {
+            // Only a section the view served open: one opened here waits for its rows first.
+            if open && day["open"].as_bool() == Some(true) && day["more"].as_u64().unwrap_or(0) > 0
+            {
                 items.push(Item::More { section });
                 key(format!("archive-item-more-{day_key}"));
             }

@@ -305,7 +305,13 @@ fn route(text: &str) -> Result<Query, String> {
             "ticket" => query.ticket = Some(value.into()),
             "id" => query.id = Some(value.into()),
             // The archive's open sections and widened ones, as the client sends them (archive-speed S1).
-            "open" => query.archive.open = value.split(',').map(str::to_string).collect(),
+            "open" => {
+                query.archive.open = value
+                    .split(',')
+                    .filter(|key| !key.is_empty())
+                    .map(str::to_string)
+                    .collect()
+            }
             "more" => {
                 for pair in value.split(',') {
                     let (section, n) = pair
