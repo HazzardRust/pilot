@@ -49,6 +49,7 @@ test('the directives point at the skill and copy no category list', () => {
   const qa = text('agents/pilot-qa.md');
   assert.ok(qa.includes('E<n>'), 'QA reports an E<n> row per edge case');
   for (const [rel, body] of [['agents/pilot-architect.md', architect], ['agents/pilot-qa.md', qa]]) {
+    // Only the multi-word names: "empty" and "repeated" are common words a directive may use for itself.
     for (const name of CATEGORIES.filter((c) => c.includes(' '))) {
       assert.equal(count(body, name), 0, `${rel} copies the category "${name}"; it lives in ${SKILL}`);
     }

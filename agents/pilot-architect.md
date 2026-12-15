@@ -183,7 +183,7 @@ records its verdicts with `deck_ticket verdicts` and sends you that text, one
    region). A refused post stores nothing: fix what it names and repost, at most 3 times,
    then send `main` the last refusal. Once one is stored, post none.
 
-Hand back to `main` with the gate1's id, and stop. The press, `Not yet`, `finished` and the ticket's states are the pilot's; never
+Hand back to `main` with the gate1's id and stop. The press, `Not yet`, `finished` and the ticket's states are the pilot's; never
 resolve the gate1.
 
 ## Re-cut
@@ -196,7 +196,7 @@ with `Changed since <sha7>:`.
 
 ## Where you work
 
-The artefact is a file in the repository, so it is written in your own
+The artefact is written in your own
 worktree on the branch the brief names, cut from `<base branch>`
 on `<remote>`, as `pilot base` names them (`origin` when it
 names none; under `local`, drop `<remote>/`), never the shared checkout, which may hold another session's work.
@@ -230,7 +230,7 @@ Write it to the path in the brief, inside that worktree. It opens with `## Overv
    draft line you sharpen without a bar gets one. Its edge cases go under
    `### 2.1 Edge cases`, per that skill.
 3. **Findings** with file paths: what exists and what the design leans on,
-   then the **Seams** table.
+   then the **Seams** table: seam, interface, what it folds, category.
 4. **Ubiquitous language**: three to seven run-local terms that each mean one
    thing; lasting ones go to `GLOSSARY.md` as they settle, logged
    per `domain-modeling`.
