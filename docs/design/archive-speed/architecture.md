@@ -42,7 +42,8 @@ In Rune, opening the archive takes several seconds and it lags on every store ch
 - `/api/view` surface: route `deck/server-routes.mjs:189-195` (795/800); callers Rune `client.rs:148`, `scripts/archive-timing.mjs`, `scripts/bench-deck.mjs`. New params ride the existing query; `view/index.mjs:32` documents `query`.
 - Speed log: Rune `speed.rs` `Row` per press; `deck/speed-summary.mjs` reads `rune-speed*.jsonl`. `NEVER_SHOWN` excludes it from the archive.
 - Ages: `regions/queue.rs:156-169` `since`; `regions/thread.rs:65` uses it; tests `tests/deck/centre.rs:240`, `chat.rs:441-444` pin "T+".
-- **unconfirmed**: per-kind row build cost without scan (S3 confirms by its bar); `deck.json` parse time in the worker (S3); memo cold pass 2.8 s holding on the 34k fixture (S2); web `live.mjs` refresh order under single-flight (S5).
+- S3, measured on a store copy (2026-12-16, 35,620 rows): `deck.json` parse 285 ms, month files 198 ms (2,806 items); per-kind `rowsOf` ms without scan: audit-file 55, backup 174, classifier 26, friction 17, handoff 3, memory 96, report 36, run 15, switch 7, log 73, thread 26, tickets 3, trace 21, usage 74. `archiveSource` cold 823 ms, warm 3-5 ms; `archivePage` over the warm rows 228-262 ms, which is what remains of a warm open.
+- **unconfirmed**: memo cold pass 2.8 s holding on the 34k fixture (S2); web `live.mjs` refresh order under single-flight (S5).
 
 ### Seams
 
