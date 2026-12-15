@@ -103,9 +103,10 @@ test('what is not a PNG or JPEG is refused at ingest and leaves nothing (E1, E10
     ingest(thread.id, { bytes: streamOf(html), length: html.length, name: 'evil.png' }, 'user'),
     (err) => err.status === 415 && err.said === 'evil.png is not a PNG: its contents are not a kind the deck shows.',
   );
+  const zip = Buffer.from([0x50, 0x4b, 0x03, 0x04, 0x0a, 0, 0, 0, 0, 0]);
   await assert.rejects(
-    ingest(thread.id, { bytes: streamOf(html), length: html.length, name: 'page.html' }, 'user'),
-    (err) => err.status === 415 && /^page\.html can't be attached\. Allowed: PNG, JPEG\.$/.test(err.said),
+    ingest(thread.id, { bytes: streamOf(zip), length: zip.length, name: 'bundle.zip' }, 'user'),
+    (err) => err.status === 415 && /^bundle\.zip can't be attached\. Allowed: PNG, JPEG, /.test(err.said),
   );
   await assert.rejects(ingest(thread.id, { bytes: streamOf(Buffer.alloc(0)), length: 0, name: 'none.png' }, 'user'), (err) => err.status === 400 && err.said === 'none.png is empty.');
   const folder = path.join(dir, 'media', thread.id);

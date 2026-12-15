@@ -73,6 +73,7 @@ each Claude session spawns. Read the modules in this order, then the rest as the
 | `listen-idle.mjs` | `listenIdleOf`, the one idle rule of a repository's listener: idle, since, and the let-go time `/api/record` serves as `idle` (idle-listen L2) |
 | `look.mjs` | `pilot look`: reads a surface's `surface.json` and captures a screen by route with one argv-started process; `apply` lays a playground export onto the token file |
 | `machine.mjs` | `machine.json`: the store's machine-bound state (sessions, leases, switches, live tickets, landing pids) and root overrides |
+| `media-limits.mjs` | what the deck takes: `sniff` a kind from its first bytes, `LIMITS` per kind, owner and folder, `limitRefusal` and `recordingRefusal` sentences (§2a), `mp4Ms` from the `mvhd` box (deck-media S2) |
 | `media-route.mjs` | `mediaRoute`: `POST /api/media` takes an upload's bytes and `GET /media/<owner>/<file>` serves a file found from the URL alone; `filesOfForm` reads a reply's `files` ids (deck-media S1) |
 | `media-sweep.mjs` | the media sweep in the archive pass: a closed owner keeps only its gate2's files, in `kept.json`, for 90 days; an unsent upload goes after 24 h (deck-media L5, A3, A4) |
 | `media-store.mjs` | the media store: `ingest` into `<store>/media/<owner>/` through a `.part`, `openMedia` by fixed patterns, `descriptorsFor` a reply's ids (deck-media L2, L3) |

@@ -9,16 +9,18 @@
   "slices": [
     {
       "slice": "S1",
-      "state": "pushed b9c9797",
+      "state": "integrated, CI ubuntu green at 0129330",
       "branch": "slice/deck-media-s1",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-deck-media-s1"
     },
     {
       "slice": "S2",
-      "state": "planned",
+      "state": "pushed 010fe9f",
       "after": [
         "S1"
-      ]
+      ],
+      "branch": "slice/deck-media-s2",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-deck-media-s2"
     },
     {
       "slice": "S3",
@@ -38,24 +40,30 @@
     },
     {
       "slice": "S11",
-      "state": "planned",
+      "state": "implementing",
       "after": [
         "S1"
-      ]
+      ],
+      "branch": "slice/deck-media-s11",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-deck-media-s11"
     },
     {
       "slice": "S5",
-      "state": "planned",
+      "state": "pushed 4a9cd6d",
       "after": [
         "S1"
-      ]
+      ],
+      "branch": "slice/deck-media-s5",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-deck-media-s5"
     },
     {
       "slice": "S6",
-      "state": "planned",
+      "state": "pushed 5e5fb59",
       "after": [
         "S1"
-      ]
+      ],
+      "branch": "slice/deck-media-s6",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-deck-media-s6"
     },
     {
       "slice": "S7",
@@ -67,10 +75,12 @@
     },
     {
       "slice": "S8",
-      "state": "planned",
+      "state": "implementing",
       "after": [
         "S1"
-      ]
+      ],
+      "branch": "slice/deck-media-s8",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-deck-media-s8"
     },
     {
       "slice": "S9",
@@ -87,8 +97,8 @@
       ]
     }
   ],
-  "next": "integrate S1 at b9c9797, record seam notes, then pilot ready",
-  "updatedAt": "2026-12-15T07:00:56.415Z",
+  "next": "S2 integrating, then S5, S6; S7 brief adds E10 Open in browser in Rune; S8, S11 implementing",
+  "updatedAt": "2026-12-15T07:51:41.838Z",
   "friction": [
     {
       "kind": "drain",
@@ -226,6 +236,62 @@
       "what": "pilot test --scope slice did not select notifications.test.mjs for a live.mjs change (reached only via loadPage -> page.mjs -> live.mjs), so a 9-test regression surfaced only at integrate",
       "evidence": "selected 61 of 834 test files since bbe99fa; deferred: selection is 42033 characters of argv, over 24000; integrate log 20261215T063213445Z-slice-deck-media-s1.log 9 fail",
       "size": 9
+    },
+    {
+      "agent": "pilot:pilot-co-pilot",
+      "what": "pilot checks reported red for a CI run cancelled by the next push (known flaky, recurring)",
+      "evidence": "checks red at 3ad61a2 on ubuntu-latest: gate; gh run list: Gate and Rune deck both conclusion cancelled"
+    },
+    {
+      "agent": "pilot:pilot-co-pilot",
+      "what": "Co-pilot has no Edit/Write tool and the hook refuses heredoc edits of tracked files, so a seam change cannot be recorded in the owning slice file on feat by the co-pilot; routed through the slice's implementer",
+      "evidence": "PreToolUse:Bash hook error: A shell edit (heredoc) of the tracked file ...slices\\S5.md is not allowed"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "No ffmpeg and no real GIF/WebP/MP3/M4A/OGG/MP4 on the machine; fixtures hand-built from header layouts; QA must play a real recording",
+      "evidence": "S2 typescript-reviewer MEDIUM, argued"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "/create on a scratch deck refuses, so a live run posts its thread through /api/tool deck_post",
+      "evidence": "start a pilot there once first"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "Slice Interface said 5e6 bytes while sizeLabel prints binary MB; would print contradictory sentences; settled on binary MB",
+      "evidence": "S2.md Interface vs S1 sizeLabel / route test huge.png is 6 MB"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "pilot deck --help prints no help: it reported the deck up at 4321 and tried to open this worktree's Rune exe against the user's deck",
+      "evidence": "node bin/pilot.mjs deck --help -> The deck is up at 4321 (S6); no process left running, checked by path"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "S6 implementer ran out of context before live look, release build and reviews; handed off at wip",
+      "evidence": "slice/deck-media-s6 @ f1e945c9 wip"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "No Chrome DevTools MCP tools in the implementer (second slice); drove headless Chrome over CDP with ~6 scripts",
+      "evidence": "S5 report: ToolSearch found none"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "No ffmpeg: 40 min audio was a generated 8 kHz WAV, video recorded with MediaRecorder, both written into the store by hand",
+      "evidence": "S5 report, B4"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "Rune --open takes the query form screen=thread&id=<id>, not /thread/<id>, and Git Bash rewrites /thread/... into a Windows path (MSYS_NO_PATHCONV=1); a report thread has no reply box; 3 wasted runs",
+      "evidence": "script: no element with key reply",
+      "size": 3
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "Flaky Rust test media_drop folder/fifth: the stand-in deck answered before reading the body, Windows reset the socket; fixed in fixture",
+      "evidence": "first cargo test red 'the first f1 went up', 3/3 green alone"
     }
   ],
   "trailers": {
@@ -244,6 +310,50 @@
         "Evidence: B5 look: headless Chrome on a scratch deck, real drop via Input.dispatchDragEvent: chip \"deck.png 237 KB Remove\", reply sent, image rendered 1439x933; 4 files no words sent and shown; chip held across a live change (1-chip.png, 2-sent.png, 5-light.png, 6-held.png)",
         "Evidence: B6 look: folder \"Folders can't be attached; drop the files inside.\"; duplicate \"p1.png is already attached.\"; fifth not uploaded, note \"A reply takes at most 4 files.\"; closed thread \"This thread is closed. Reopen it to attach.\" (409) (3-refusals.png, 4-closed.png)"
       ]
+    },
+    "S2": {
+      "at": "010fe9f7",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: approve",
+        "Reviewed-by: pilot:security-reviewer: approve",
+        "Review: pilot:typescript-reviewer afcd45a661b0fae9b 0/0/1/2/0 0 0 1 2",
+        "Review: pilot:security-reviewer a065f37ba01f9abd3 0/0/0/0/0 0 0 0 0",
+        "Evidence: B1 test: a ZIP named shot.png / clip.mp4 / page.gif gets 415 and the E10 text; bundle.zip gets the E1 text; no file is left. Red: \"clip.mp4 can't be attached. Allowed: PNG, JPEG.\" Green after. Live: a real ZIP renamed holiday.png got 415 with the E10 text.",
+        "Evidence: B2 test: 6 MB PNG, 51 MB WAV, 6 MB text and 51 MB MP4 each 413 with their number; exactly 5 MB taken; empty 400; full owner (200 MB) and full folder (2 GB) 409 with E8 text. Live: \"long-alarm.wav is 62.3 MB. Audio can be at most 50 MB.\" and \"empty.wav is empty.\"",
+        "Evidence: B3 test: agent 42 s MP4 \"recording is 42 s; at most 30 s.\"; 11 MB recording 413; WAV refused MP4 only; three 20 s 3 MB MP4s taken, fourth \"this ticket already has 3 recordings.\"; a user's 42 s video taken.",
+        "Evidence: B4 test: two 6 MB uploads onto 190 MB give one fulfilled and one 409 E8; with the commit checkQuota removed both fulfilled (red).",
+        "Evidence: B5 test: a 160 KB log with a Bearer ghp_ line 422 \"ci.log looks like it holds a credential, so it was not attached.\", no file left; \"the token field is nullable\" taken. Live: GITHUB_TOKEN log 422 same sentence.",
+        "Evidence: B6 test: mp4Ms 5000 for the 5 s fixture, v1 mvhd 5000, fragmented mehd 12000, 7000 past a 64-bit box and zero-sized moov, null with no moov, cut or missing file. Passed when first run (written before its test).",
+        "Evidence: live gate: scratch deck :4393 on the worktree code took real img100.jpg, Alarm01.wav, icon.png, notes.txt (201, sniffed types); GET of .txt text/plain with nosniff and sandbox CSP."
+      ]
+    },
+    "S5": {
+      "at": "4a9cd6d4e9c881b3b8b291d2c4f128473ba2aeca",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: warn",
+        "Reviewed-by: pilot:security-reviewer: approve",
+        "Review: pilot:typescript-reviewer a596e681671381b6f 0/0/2/5/0 0 0 5 2",
+        "Review: pilot:security-reviewer a521aad63687b3575 0/0/0/0/0 0 0 0 0",
+        "Evidence: B1 test: media-range.test.mjs red at 297b69b3 (200 where 206 or 416 expected), green after; bytes=100-199 206, 100 bytes, bytes 100-199/4748; bytes=999999- 416 with bytes */4748; HEAD without secret 401; HEAD outside the layout 404",
+        "Evidence: B2 test: media-keep.test.mjs red at abf77bae (no keepMedia export), green after; the node at currentTime 12 is the same node in next, and the reply text around it is updated",
+        "Evidence: B3 test: through watchPlayers: a load error sends HEAD; 404 sets data-state=removed and renderFiles carries \"call.mp3 (3 MB) was removed when its ticket closed.\"; 200 or a failed fetch gives broken",
+        "Evidence: B4 look: headless Chrome, scratch deck :4391: 40 min WAV sought to 20:00, volume 0.3, speed 1.5 by mouse click, focus in player; 3+4 replies landed while playing; same node, one play event, no pause, time 1201.5 to 1227.9 (final tip rerun 1201.5 to 1228.9); MP4 at 2x same through 3+3 updates (play-t0.png, play-t1.png, video-t1.png, video-light.png)",
+        "Evidence: B5 look: home / with a thread holding media: 25 requests, 0 under /media/; thread page 0 media requests before play; both players preload=none"
+      ]
+    },
+    "S6": {
+      "at": "5e5fb59e",
+      "lines": [
+        "Reviewed-by: pilot:rust-reviewer: warn",
+        "Reviewed-by: pilot:security-reviewer: approve",
+        "Review: pilot:rust-reviewer ab280971a3b0e6c6a 0/0/3/4/0 0 0 1 6",
+        "Review: pilot:security-reviewer a717c15d8f73ce31d 0/0/0/0/0 0 0 0 0",
+        "Evidence: B1 test: viewOf thread screen for a reply with a PNG has files[0].url and no bytes (deck/test/view-thread.test.mjs); red at wip as TypeError at :378 message.files undefined, then green 23/23",
+        "Evidence: B2 test: media_drop::a_folder_or_a_fifth_file_is_refused_before_upload: folder \"Folders can't be attached; drop the files inside.\"; fifth \"A reply takes at most 4 files.\"; repeat \"f1.png is already attached.\"; stand-in saw only f1-f4; red at compile (unresolved regions::media), green",
+        "Evidence: B3 test: media_drop::a_refusal_from_the_deck_shows_on_the_chip: real scratch deck's 415 \"notes.png is not a PNG: its contents are not a kind the deck shows.\" drawn on the chip word for word; red at compile, green",
+        "Evidence: B4 look: release pilot-deck.exe on scratch deck :53903, question thread: drop of a 320x200 PNG gave chip \"gradient.png 103 KB Remove\"; send drew the gradient under the message (b4-chip.png, b4-sent.png)",
+        "Evidence: B5 look: deleted the media file and reopened: \"gradient.png (103 KB) was removed when its ticket closed.\" (b5-removed.png)"
+      ]
     }
   },
   "gate1At": "2026-12-15T05:33:25.580Z",
@@ -259,6 +369,40 @@
       "slice": "S1",
       "start": "2026-12-15T06:43:30.000Z",
       "end": "2026-12-15T07:00:00.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S2",
+      "start": "2026-12-15T07:20:00.000Z",
+      "end": "2026-12-15T08:05:00.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S5",
+      "start": "2026-12-15T07:20:00.000Z",
+      "end": "2026-12-15T08:20:00.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S6",
+      "start": "2026-12-15T07:20:00.000Z",
+      "end": "2026-12-15T08:10:00.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S6",
+      "start": "2026-12-15T08:12:00.000Z",
+      "end": "2026-12-15T08:45:00.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S8",
+      "start": "2026-12-15T08:25:00.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S11",
+      "start": "2026-12-15T08:25:00.000Z"
     }
   ],
   "tests": [
@@ -288,6 +432,69 @@
       "exit": 1,
       "minutes": 26.75,
       "at": "2026-12-15T06:58:58.395Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/deck-media",
+      "sha": "bbe99fa12238aee4dbf5629ad8828ce71b8955ec",
+      "scope": "full suite: selection is 44711 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 16.16,
+      "at": "2026-12-15T07:17:20.511Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/deck-media-s2",
+      "sha": "0129330921f935351345a8350d681a7de06334c7",
+      "scope": "selected 47 of 835 test files since 0129330; deferred: selection is 36836 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 1.28,
+      "at": "2026-12-15T07:25:29.255Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/deck-media-s5",
+      "sha": "515c049b98925ffac0a5905eddb33318eb9fc598",
+      "scope": "selected 50 of 836 test files since 0129330; deferred: selection is 38749 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 1.01,
+      "at": "2026-12-15T07:30:14.564Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/deck-media-s2",
+      "sha": "010fe9f7759c20f0b14422941fee1efc57f1442d",
+      "scope": "selected 47 of 835 test files since 0129330; deferred: selection is 38216 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 0.98,
+      "at": "2026-12-15T07:31:38.252Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/deck-media-s5",
+      "sha": "4a9cd6d4e9c881b3b8b291d2c4f128473ba2aeca",
+      "scope": "selected 50 of 836 test files since 0129330; deferred: selection is 38749 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 1.37,
+      "at": "2026-12-15T07:34:30.126Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/deck-media-s8",
+      "sha": "27f9457b475412047545ff19ebbdf58dfbede145",
+      "scope": "selected 70 of 835 test files since 0129330; deferred: selection is 40514 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 1.69,
+      "at": "2026-12-15T07:47:21.529Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/deck-media-s6",
+      "sha": "f1e945c9a986e7a7a86fd3a0db424043b1216313",
+      "scope": "selected 49 of 834 test files since 0129330; deferred: selection is 37397 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 1.61,
+      "at": "2026-12-15T07:47:28.177Z"
     }
   ]
 }
