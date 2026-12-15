@@ -9,21 +9,23 @@
   "slices": [
     {
       "slice": "S1 The archive opens with every heading and only open sections' rows",
-      "state": "pushed e51814a",
+      "state": "integrated",
       "branch": "slice/archive-speed-s1",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-archive-speed-s1"
     },
     {
       "slice": "S2 Search, kind and sort find every row",
-      "state": "planned",
+      "state": "implementing",
       "after": [
         "S1",
         "S5"
-      ]
+      ],
+      "branch": "slice/archive-speed-s2",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-archive-speed-s2"
     },
     {
       "slice": "S3 The worker keeps archive rows between opens",
-      "state": "pushed 0c99cd4",
+      "state": "pushed 1da5300",
       "after": [
         "S1"
       ],
@@ -47,7 +49,7 @@
     },
     {
       "slice": "S6 No screen draws another screen's regions",
-      "state": "pushed dfa8795",
+      "state": "pushed 6bf74d5",
       "branch": "slice/archive-speed-s6",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-archive-speed-s6"
     },
@@ -59,11 +61,13 @@
     },
     {
       "slice": "S8 Archive build times in pilot speed",
-      "state": "planned",
+      "state": "pushed 45d8a53",
       "after": [
         "S1",
         "S5"
-      ]
+      ],
+      "branch": "slice/archive-speed-s8",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-archive-speed-s8"
     },
     {
       "slice": "S9 A warm archive open pages under 0.3 s",
@@ -79,8 +83,8 @@
       "text": "Optional: drop nine unused user-scope plugins; PowerShell `pilot plugins --proposal` prints each `claude plugin disable <name> --scope user` line to run"
     }
   ],
-  "next": "co-pilot: integrating S1 e51814a; then S3 and S4 rebase (S4 rewords to the brief's trailer), S6, S7; S2, S8 after S1.",
-  "updatedAt": "2026-12-15T14:57:49.541Z",
+  "next": "co-pilot: integrating S3 1da5300; then S6 6bf74d5, S7 afd039a, S8 45d8a53, S4 (rebase); S2 implementing; S9 after S2+S3.",
+  "updatedAt": "2026-12-15T15:22:15.264Z",
   "friction": [
     {
       "agent": "pilot-architect",
@@ -181,6 +185,11 @@
       "agent": "pilot:pilot-implementer",
       "what": "`npm run test:changed` ignored --since and ran all 6655 tests, after ~10 min waiting for a slot held by other worktrees; a `timeout 500` killed it while waiting and `tail` hid that as exit 0",
       "evidence": "S4 implementer report"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "cold cargo build --release 7m54s and clippy 2m34s per fresh slice worktree",
+      "evidence": "S8 implementer report"
     }
   ],
   "trailers": {
@@ -199,7 +208,7 @@
       ]
     },
     "S3": {
-      "at": "0c99cd4",
+      "at": "1da5300",
       "lines": [
         "Reviewed-by: pilot:typescript-reviewer: WARN",
         "Review: pilot:typescript-reviewer abab9195bb77714f8 0/2/0/6/0 2 0 2 4",
@@ -239,14 +248,15 @@
       ]
     },
     "S6": {
-      "at": "dfa8795",
+      "at": "6bf74d5",
       "lines": [
         "Reviewed-by: pilot:rust-reviewer: APPROVE",
         "Review: pilot:rust-reviewer a520ce51587fa78f8 0/0/0/3/1 0 0 1 2",
         "Evidence: B1 test: centre_region returned the old thread from the archive query; red on the two nav tests with the accessor ungated, green with the gate; no kind, thread-back or thread-head drawn after it.",
         "Evidence: B2 test: same red then green; thread and reply are Null on a home query.",
         "Evidence: B3 test: thread_to_thread_is_unchanged passes; the same screen draws the old view's regions.",
-        "Evidence: B4 run: pressing_archive_in_a_thread_never_draws_the_thread_head (nav.rs) on a scratch deck with a temp PILOT_DECK_DIR: open a thread, press Archive, no frame has the thread head until the archive view lands. No GUI window look."
+        "Evidence: B4 run: pressing_archive_in_a_thread_never_draws_the_thread_head (nav.rs) on a scratch deck with a temp PILOT_DECK_DIR: open a thread, press Archive, no frame has the thread head until the archive view lands. No GUI window look.",
+        "Evidence: rustfmt fix 6bf74d5: cargo fmt --check clean; cargo test --test deck nav 25/25."
       ]
     },
     "S7": {
@@ -257,6 +267,18 @@
         "Evidence: B1 test: tests/deck/thread.rs since_reads_the_age_as_a_value_alone red (cargo test --test deck since_reads: 0 passed, 1 failed, table still \"T+4m\") then green after the three format strings changed; asserts \"4m\", \"2h5m\", \"3d4h\", plus 0m, 59m, 1h0m, 23h59m, 1d0h and the Feb/Mar edge",
         "Evidence: B2 run: `git grep -nF \"T+\" -- deck ':!**/test/**' ':!deck/rune/tests/**' ':!*.ttf'` prints 0 lines (without the font exclusion git adds 4 \"Binary file\" lines)",
         "Evidence: B3 look: not looked at in a window. Seen as drawn element text through the Rune runtime: \"you · 4m\" (byline), \"Seen by pilot · 2m\" (receipt) in a_drawn_message_reads_an_age; card time starts with a digit in queue.rs's scratch-deck test; receipt from a real deck_read matches \"Seen by pilot · …m\" (all green). QA looks once."
+      ]
+    },
+    "S8": {
+      "at": "45d8a53",
+      "lines": [
+        "Reviewed-by: pilot:rust-reviewer: APPROVE",
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE",
+        "Review: pilot:rust-reviewer a9a24f1175110d3fe 0/0/0/0/0 0 0 0 0",
+        "Review: pilot:typescript-reviewer a9c33f70915947ec6 0/0/0/1/0 0 0 0 1",
+        "Evidence: B1 test: red was the cargo test --lib an_archive_view compile error, archive_built not found. Green is speed::tests::an_archive_view_leaves_a_row: one line whose keys are exactly action, at, buildMs, viewBytes, action archive-view, buildMs 37, viewBytes 5000.",
+        "Evidence: B2 test: red was 2 failed, 13 passed; green 15 pass. summarise returns archive {n:100,p50:50,p95:95} over archive rows only, null with none; count and fields unchanged for press rows. pilot speed prints the archive line last.",
+        "Evidence: B3 run: scratch deck on its own port, temp PILOT_DECK_DIR (empty store); /api/view?screen=archive three times gave buildMs 30, 8, 6; pilot speed over those rows printed archive build p50 8 ms p95 30 ms (3 builds). Rune writing the rows not run in a window; the writer is covered by B1."
       ]
     }
   },
@@ -290,13 +312,30 @@
       "agent": "pilot:pilot-implementer",
       "slice": "S3",
       "start": "2026-12-16T00:30:00.000Z",
-      "end": "2026-12-16T01:20:00.000Z"
+      "end": "2026-12-16T02:55:00.000Z"
     },
     {
       "agent": "pilot:pilot-implementer",
       "slice": "S4",
       "start": "2026-12-16T01:30:00.000Z",
       "end": "2026-12-16T02:35:00.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S2",
+      "start": "2026-12-16T02:50:00.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S8",
+      "start": "2026-12-16T02:50:00.000Z",
+      "end": "2026-12-16T03:55:00.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S6",
+      "start": "2026-12-16T03:20:00.000Z",
+      "end": "2026-12-16T03:30:00.000Z"
     }
   ],
   "tests": [
@@ -362,6 +401,42 @@
       "exit": 0,
       "minutes": 19.95,
       "at": "2026-12-15T14:36:42.266Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/archive-speed",
+      "sha": "60934a1e9e718d3550a400d346179d662e88ee3b",
+      "scope": "full suite: selection is 43051 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 20.24,
+      "at": "2026-12-15T14:58:32.961Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/archive-speed",
+      "sha": "c9abe3b0b456e8cb47909161d299ad3b949ac61f",
+      "scope": "selected 88 of 832 test files since c9abe3b",
+      "exit": 1,
+      "minutes": 4.24,
+      "at": "2026-12-15T15:03:50.057Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/archive-speed-s8",
+      "sha": "c9abe3b0b456e8cb47909161d299ad3b949ac61f",
+      "scope": "selected 47 of 832 test files since c9abe3b; deferred: selection is 38465 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 3.14,
+      "at": "2026-12-15T15:11:12.380Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/archive-speed-s2",
+      "sha": "21d68977e08cc2880b58c798e337c3bb56a45f9a",
+      "scope": "selected 48 of 833 test files since c9abe3b; deferred: selection is 38870 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 2.23,
+      "at": "2026-12-15T15:20:50.757Z"
     }
   ]
 }
