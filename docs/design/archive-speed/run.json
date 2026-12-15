@@ -15,7 +15,7 @@
     },
     {
       "slice": "S2 Search, kind and sort find every row",
-      "state": "implementing",
+      "state": "pushed 2c5d4f2 (759 lines; size asked of main)",
       "after": [
         "S1",
         "S5"
@@ -25,7 +25,7 @@
     },
     {
       "slice": "S3 The worker keeps archive rows between opens",
-      "state": "pushed 1da5300",
+      "state": "integrated",
       "after": [
         "S1"
       ],
@@ -34,7 +34,7 @@
     },
     {
       "slice": "S4 A row's detail reads one row",
-      "state": "pushed d852227",
+      "state": "pushed 901b02d",
       "after": [
         "S3"
       ],
@@ -83,8 +83,8 @@
       "text": "Optional: drop nine unused user-scope plugins; PowerShell `pilot plugins --proposal` prints each `claude plugin disable <name> --scope user` line to run"
     }
   ],
-  "next": "co-pilot: integrating S3 1da5300; then S6 6bf74d5, S7 afd039a, S8 45d8a53, S4 (rebase); S2 implementing; S9 after S2+S3.",
-  "updatedAt": "2026-12-15T15:22:15.264Z",
+  "next": "co-pilot: integrating S6 6bf74d5; then S4, S7, S8; S2 2c5d4f2 waits on main's size answer; S9 after S2.",
+  "updatedAt": "2026-12-15T15:33:53.552Z",
   "friction": [
     {
       "agent": "pilot-architect",
@@ -190,6 +190,11 @@
       "agent": "pilot:pilot-implementer",
       "what": "cold cargo build --release 7m54s and clippy 2m34s per fresh slice worktree",
       "evidence": "S8 implementer report"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "`pilot test` printed 'deferred: selection is 38870 characters of argv, over 24000' while reporting green; unclear what was deferred",
+      "evidence": "S2 implementer report"
     }
   ],
   "trailers": {
@@ -205,6 +210,21 @@
         "Evidence: B3 test: a seeded sk- key in a served row reads `<withheld: credential>`. A getter stub on title saw exactly the 100 served rows. Red, then green.",
         "Evidence: B4 run: node scripts/archive-timing.mjs on a store copy (35,568 rows): 83,767 B, was 16.6-17.2 MB. Warm 0.53-1.18 s, cold first open 0.98-1.41 s, so the 1 s bar is not reliably met; row read 0.39-0.96 s (S3's cache removes it), paging 0.12-0.17 s.",
         "Evidence: B5 look: Rune release build on a scratch deck (store copy, port 62471). screen=archive drew every heading with its count, today 4125, with 100 rows. screen=archive&open=2026-11 drew Nov 2026 (10685) open with its rows. Fold and Show more pinned by an_older_day_opens_by_asking_and_show_more_widens_it."
+      ]
+    },
+    "S2": {
+      "at": "2c5d4f2",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: WARN",
+        "Reviewed-by: pilot:rust-reviewer: WARN",
+        "Review: pilot:typescript-reviewer a4732ecbed6e5bf6c 0/0/1/3/0 0 0 1 3",
+        "Review: pilot:rust-reviewer a1679354ac8474fc6 0/0/2/2/0 0 0 3 1",
+        "Evidence: B1 test: archivePage on the 34k fixture, q \"quokka\" on a 45-day-old row's field: one month section, count 1, rows [] while closed, the row served when opened. Red (counted all 34k) then green.",
+        "Evidence: B2 test: a ghp_ token seeded in a title and a field. q \"ghp_\", \"ghp_A1b2\", \"A1b2A1b2\" and \"deploy with\" each give 0. q \"withheld\" finds both rows, and no served string holds the token. Red then green.",
+        "Evidence: B3 test: kind usage gives 11334 rows, usage only, in every section. On a 6-row fixture, title asc and desc, kind, and date desc order rows; date asc also reverses the sections. Red then green.",
+        "Evidence: B4 test: warmWithheld on a fresh 34k fixture, then archivePage with q under 0.5 s. Red (warmWithheld is not a function) then green.",
+        "Evidence: B5 look (partial): scratch deck with the store's archive files; q=\"yellow lane refuses\" gave 2026-11 count 2 at ~0.8 s and served the old ticket when opened; q=ghp_ found only a prose thread. Rune --snap drew the bar and each section's count.",
+        "Evidence: B5 headless: the Rune test types on a scratch deck: 1-2 requests, q in the query, Alt+Left lands on home. Typing in a real window not driven."
       ]
     },
     "S3": {
@@ -223,7 +243,7 @@
       ]
     },
     "S4": {
-      "at": "d852227",
+      "at": "901b02d",
       "lines": [
         "Reviewed-by: pilot:typescript-reviewer: APPROVE",
         "Review: pilot:typescript-reviewer a50c5b28d759a7918 0/0/0/4/0 0 0 0 4",
@@ -318,12 +338,13 @@
       "agent": "pilot:pilot-implementer",
       "slice": "S4",
       "start": "2026-12-16T01:30:00.000Z",
-      "end": "2026-12-16T02:35:00.000Z"
+      "end": "2026-12-16T04:20:00.000Z"
     },
     {
       "agent": "pilot:pilot-implementer",
       "slice": "S2",
-      "start": "2026-12-16T02:50:00.000Z"
+      "start": "2026-12-16T02:50:00.000Z",
+      "end": "2026-12-16T04:30:00.000Z"
     },
     {
       "agent": "pilot:pilot-implementer",
@@ -437,6 +458,24 @@
       "exit": 0,
       "minutes": 2.23,
       "at": "2026-12-15T15:20:50.757Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/archive-speed",
+      "sha": "c9abe3b0b456e8cb47909161d299ad3b949ac61f",
+      "scope": "full suite: selection is 47421 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 24.75,
+      "at": "2026-12-15T15:28:58.768Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/archive-speed-s2",
+      "sha": "2c5d4f23c3eb85ba39afe0e11e138feea03c15ec",
+      "scope": "selected 48 of 833 test files since c9abe3b; deferred: selection is 38870 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 1.41,
+      "at": "2026-12-15T15:32:56.747Z"
     }
   ]
 }
