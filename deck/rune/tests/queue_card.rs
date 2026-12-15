@@ -65,7 +65,9 @@ fn an_unsent_reply_is_warned_of() {
     asking.closing = true;
     let shown = texts(card_close(&asking, &drafts, true));
     assert!(
-        shown.iter().any(|t| t.contains("Your unsent reply will be dropped.")),
+        shown
+            .iter()
+            .any(|t| t.contains("Your unsent reply will be dropped.")),
         "{shown:?}"
     );
 

@@ -252,18 +252,23 @@ pub fn card_close(c: &Card, drafts: &Drafts, dark: bool) -> Option<El> {
     } else {
         "Close this thread?".to_string()
     };
-    let yes = button("close-yes", "Confirm")
-        .autofocus()
-        .on_press_tx(move |s: &mut State, tx: &mut rune::Tx| {
+    let yes = button("close-yes", "Confirm").autofocus().on_press_tx(
+        move |s: &mut State, tx: &mut rune::Tx| {
             tx.instant();
             s.regions.queue.closing = None;
             done(s, &id);
-        });
+        },
+    );
     Some(
         row()
             .key(key("close-confirm"))
             .gap(space::within)
-            .child(text(ask).key(key("close-sure")).font(type_::CAPTION).color(ui.text))
+            .child(
+                text(ask)
+                    .key(key("close-sure"))
+                    .font(type_::CAPTION)
+                    .color(ui.text),
+            )
             .child(yes)
             .modal_tx(true, |s: &mut State, tx: &mut rune::Tx| {
                 tx.instant();
@@ -369,35 +374,34 @@ fn card_with(c: &Card, drafts: &Drafts, cx: &mut Cx<State>) -> El {
                 }),
         );
     } else if !c.options.is_empty() {
-        let options =
-            drawn_order(c)
-                .into_iter()
-                .map(|i| (i, &c.options[i]))
-                .fold(row().gap(space::within), |options, (i, opt)| {
-                    let sent = c.sent.as_deref() == Some(opt.label.as_str());
-                    let mut button = button(format!("opt-{i}"), &opt.label, sent).disabled(spent);
-                    if opt.recommended {
-                        button = button.gap(space::within).child(
-                            text("(recommended)")
-                                .key(key(&format!("opt-{i}-recommended")))
-                                .font(type_::CAPTION)
-                                .color(t.quiet),
-                        );
-                    }
-                    if !spent {
-                        let (id, label, confirm) = (c.id.clone(), opt.label.clone(), opt.confirm);
-                        // Instant: the press is shown in the frame it lands in, not eased toward (spec 5).
-                        button = button.on_press_tx(move |s: &mut State, tx: &mut rune::Tx| {
-                            tx.instant();
-                            if confirm {
-                                s.regions.queue.confirming = Some((id.clone(), label.clone()));
-                            } else {
-                                press(s, &id, &label);
-                            }
-                        });
-                    }
-                    options.child(button)
-                });
+        let options = drawn_order(c).into_iter().map(|i| (i, &c.options[i])).fold(
+            row().gap(space::within),
+            |options, (i, opt)| {
+                let sent = c.sent.as_deref() == Some(opt.label.as_str());
+                let mut button = button(format!("opt-{i}"), &opt.label, sent).disabled(spent);
+                if opt.recommended {
+                    button = button.gap(space::within).child(
+                        text("(recommended)")
+                            .key(key(&format!("opt-{i}-recommended")))
+                            .font(type_::CAPTION)
+                            .color(t.quiet),
+                    );
+                }
+                if !spent {
+                    let (id, label, confirm) = (c.id.clone(), opt.label.clone(), opt.confirm);
+                    // Instant: the press is shown in the frame it lands in, not eased toward (spec 5).
+                    button = button.on_press_tx(move |s: &mut State, tx: &mut rune::Tx| {
+                        tx.instant();
+                        if confirm {
+                            s.regions.queue.confirming = Some((id.clone(), label.clone()));
+                        } else {
+                            press(s, &id, &label);
+                        }
+                    });
+                }
+                options.child(button)
+            },
+        );
         body = body.child(options);
     }
     if c.done {
@@ -512,7 +516,9 @@ pub fn draw(v: &serde_json::Value, local: &Local, drafts: &Drafts, cx: &mut Cx<S
             .map(|(_, label)| label.clone());
         c.closing = local.closing.as_deref() == Some(c.id.as_str());
         // deck.css's `article`: a hairline under each.
-        cards.child(card_with(&c, drafts, cx)).child(theme::separator(dark))
+        cards
+            .child(card_with(&c, drafts, cx))
+            .child(theme::separator(dark))
     };
     for c in &queue.cards {
         cards = drawn(cards, c, cx);
