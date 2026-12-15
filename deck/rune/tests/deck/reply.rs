@@ -259,6 +259,10 @@ fn the_recommended_option_draws_the_pages_quiet_mark() {
             seq: 1,
             regions: [("reply".to_string(), reply)].into_iter().collect(),
         },
+        query: pilot_deck::client::Query {
+            screen: "thread".into(),
+            ..Default::default()
+        },
         ..State::default()
     };
     let mut rt = rune::Runtime::new(state, app::view, (1280.0, 800.0), rune::Env::new(true, 1.0));
@@ -308,6 +312,7 @@ fn moving_to_another_thread_gives_it_a_box_of_its_own() {
             .collect(),
         },
         query: Query {
+            screen: "thread".into(),
             id: Some(ID.into()),
             ..Query::default()
         },
@@ -396,6 +401,7 @@ fn a_press_on_a_view_not_yet_refreshed_posts_to_the_thread_it_shows() {
         // The query has moved on to the next thread, and a view read for the first one has landed
         // after it (a refetch already under way when the arrow was pressed).
         query: Query {
+            screen: "thread".into(),
             id: Some(next.clone()),
             ..Query::default()
         },
@@ -651,6 +657,10 @@ fn box_of(
             seq: 1,
             regions: [("reply".to_string(), reply)].into_iter().collect(),
         },
+        query: pilot_deck::client::Query {
+            screen: "thread".into(),
+            ..Default::default()
+        },
         ..State::default()
     };
     state.regions.reply = local;
@@ -678,6 +688,10 @@ fn the_light_window_draws_the_draft_in_its_ink() {
             screen: "thread".into(),
             seq: 1,
             regions: [("reply".to_string(), reply)].into_iter().collect(),
+        },
+        query: pilot_deck::client::Query {
+            screen: "thread".into(),
+            ..Default::default()
         },
         ..State::default()
     };
@@ -865,6 +879,10 @@ fn the_kind_line_is_dotted_and_the_pager_centred() {
             seq: 1,
             regions: [("thread".to_string(), thread)].into_iter().collect(),
         },
+        query: pilot_deck::client::Query {
+            screen: "thread".into(),
+            ..Default::default()
+        },
         ..State::default()
     };
     let mut rt = rune::Runtime::new(state, app::view, (1280.0, 800.0), rune::Env::new(true, 1.0));
@@ -936,6 +954,10 @@ fn holding_box(
             ]
             .into_iter()
             .collect(),
+        },
+        query: pilot_deck::client::Query {
+            screen: "thread".into(),
+            ..Default::default()
         },
         ..State::default()
     };
