@@ -48,6 +48,7 @@ each Claude session spawns. Read the modules in this order, then the rest as the
 | `gate2-answer.mjs` | the gate2 plain answer: a planned gate2 opens with `ANSWER_PARTS` at line start, in order, before any table or `Security:` line, and the answer holds no jargon token (plain-words spec 1, 2) |
 | `gate2-base.mjs` | the gate2 base check: refuses a gate2 whose sha does not merge clean onto pilot, local git only |
 | `gate2-checks.mjs` | the gate2 checks field: where CI is configured at its sha, a gate2 carries `pilot checks <sha>`'s line, green at that sha, local git only (ci-gate spec 4) |
+| `handoff-rate.mjs` | pilot hand-offs per local day and how each ended, and crew hand-offs per day and per ticket, counted from the hand-off trace alone into counts, day strings and ticket item ids, cached on the files' size and mtime (handoff-rate L2, L3, L6) |
 | `gate2-evidence.mjs` | the gate2 evidence check: a short-path ticket's gate2 carries a `Verdict:` per slice, a `Gate:` line and, for a surface, its walkthrough (short-path spec 2); a full run's gate2 naming no walkthrough carries the checks table and, on a plan with a surface, a `surface planned, no walkthrough:` reason line; a named walkthrough is a real one on the gate2's ticket; `walkthroughPlanGaps` refuses QA's walkthrough on a plan marked with no surface (walkthrough-surface spec 3-6); `recutGate1Gaps` refuses a re-cut ticket's gate1 without a `Changed since <sha7>:` line (never-stuck spec 15) |
 | `health.mjs` | `GET /api/health`'s answer: pid, url, cursor, rss, and the plugin version with when this daemon started (daemon-lifecycle spec 3) |
 | `headless-start.mjs` | `startHeadless`: the deck's one start for a headless agent, fixed argv, brief on stdin, key variables dropped, absolute `claude` only; the explorer and the lander call it (standing-lander S1) |
@@ -78,6 +79,7 @@ each Claude session spawns. Read the modules in this order, then the rest as the
 | `open.mjs` | opens the deck page in a browser when a run registers |
 | `owed.mjs` | the threads the pilot still owes a directory: unanswered, or promised with `deck_reply`'s `promise`; served on `/api/record` |
 | `pilot-state.mjs` | `pilotStateOf`: the pilot's state for a repository, read at render time from items, runs and held waits and stored nowhere, in the precedence ADR 0149 records |
+| `posted-step.mjs` | `postedStep`: a hand-off's one `posted` trace row, for `deck_post` and the chain, with the token figure the deck chose (handoff-rate L4) |
 | `power.mjs` | the doctor's `Power` row: per-OS reads of the power source, the lid and power-button actions and Modern Standby, never a write (stay-awake spec 4, 9) |
 | `pr-writes.mjs` | `startPrWrite`: the deck write, `pilot pr --ticket <id>` spawned on a gate1 and each status of its ticket, one in flight per ticket plus one rerun, a failure one line on the ticket (deck-writes-github spec 2, 7) |
 | `probe.mjs` | `probeDeck`: the one answer to who holds a url, a deck by pid and version, nothing, or not a deck (daemon-lifecycle §3) |

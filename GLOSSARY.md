@@ -353,8 +353,24 @@ The moment `deck_wait` gives the user's reply to the session that asked, recorde
 _Avoid_: Hand-off (that is the context sense)
 
 **Hand-off**:
-A crew agent stashing its work and returning at the context guard's hard threshold so a fresh agent finishes the slice; never the deck's delivery of a reply.
+A session passing its work to a fresh one at the context guard's mark: a pilot's is one `handoff` item, a crew agent's (stashing its work and returning so a fresh agent finishes the slice) one `crew-handoff` item, each keyed by its item id across its trace rows; never the deck's delivery of a reply.
 _Avoid_: Delivery, handover, checkpoint
+
+**Outcome**:
+The one bucket a pilot hand-off falls in on the Hand-offs panel: failed if any `failed` row, else let go if any `letgo`, else completed if `resolved`, else open.
+_Avoid_: Status, result
+
+**Token figure**:
+The `tokens` field of a hand-off's `posted` trace row: the handing session's context count when it was posted, recorded by the deck, never passed by an agent.
+_Avoid_: Usage, context size
+
+**Early**:
+A hand-off whose token figure is under the guard's advisory mark (`marksFor(null).advisory`).
+_Avoid_: Premature
+
+**Rate**:
+The Hand-offs panel's data: hand-offs per local day with their outcomes and crew count, the totals, crew hand-offs per ticket, and the newest hand-offs.
+_Avoid_: Frequency, stats
 
 **Reason code**:
 A short lower-case literal from a fixed set on a trace row, checked by `step`; never deck or user text.

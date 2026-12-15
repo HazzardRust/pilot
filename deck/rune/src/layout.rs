@@ -62,16 +62,22 @@ static ARCHIVE: Icon = line_icon!(
     "deck-archive",
     r#"<path d="M3 4h18v4H3z"/><path d="M5 8v12h14V8"/><path d="M10 12h4"/>"#
 );
+/// Hand-offs as two arrows passing each other: one session handing to the next (handoff-rate S1).
+static HANDOFFS: Icon = line_icon!(
+    "deck-handoffs",
+    r#"<path d="M4 8h15M15 4l4 4-4 4"/><path d="M20 16H5M9 12l-4 4 4 4"/>"#
+);
 
 /// The icon bar, top to bottom, as the page's rail: each panel's name in the prefs, its label and
 /// its icon. The side area stacks the open ones in the same order.
-static PANELS: [(&str, &str, &Icon); 6] = [
+static PANELS: [(&str, &str, &Icon); 7] = [
     ("notifications", "Notifications", &BELL),
     ("chat", "Chat", &BUBBLE),
     ("status", "Status", &GRAPH),
     ("agents", "Agents", &PERSON),
     ("tickets", "Tickets", &TICKET),
     ("reports", "Closing reports", &REPORT),
+    ("handoffs", "Hand-offs", &HANDOFFS),
 ];
 
 /// Open on a first start, before the user has opened or shut anything.
@@ -254,6 +260,7 @@ fn content(s: &State, panel: &str, cx: &mut Cx<State>) -> El {
         "tickets" => {
             regions::tickets::draw(region("tickets"), &r.tickets, &s.prefs, &s.pending, cx)
         }
+        "handoffs" => regions::handoff_rate::draw(region("handoffRate"), cx),
         _ => regions::reports::draw(region("reports"), &s.prefs, cx),
     }
 }

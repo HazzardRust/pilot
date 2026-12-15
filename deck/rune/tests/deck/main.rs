@@ -14,6 +14,7 @@ mod chat;
 mod copy_code;
 mod empty;
 mod graph;
+mod handoff_rate;
 mod header;
 mod history;
 mod hover;
