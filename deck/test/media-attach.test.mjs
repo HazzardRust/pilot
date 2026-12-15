@@ -88,6 +88,12 @@ test('outside the roots is refused, nothing posted', async (t) => {
   assert.deepEqual(mediaFiles(dir), []);
 });
 
+test('a network path is refused before it is touched', async (t) => {
+  tempDeck(t);
+  // A host that would hang the call if it were stat'd: the refusal comes first, so it answers at once.
+  await assert.rejects(attachPaths(['//192.0.2.1/share/a.png'], { repo: aRepo(t), owner: 'itm_000000000001', author: 'pilot' }), refusal(`files[0]: ${OUTSIDE}`));
+});
+
 test('a symlink out of a root is refused', async (t) => {
   const dir = tempDeck(t);
   const repo = aRepo(t);

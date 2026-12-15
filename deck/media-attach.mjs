@@ -65,6 +65,8 @@ function allowedPaths(paths, repo) {
   return paths.map((given, at) => {
     const say = (why) => new MediaRefusal(400, `files[${at}]: ${why}`);
     if (typeof given !== 'string' || !path.isAbsolute(given)) throw say('give the absolute path of a file.');
+    // Never stat'd: a UNC or device path makes the OS open an SMB connection, which can send NTLM credentials (as `addDeck`).
+    if (/^[\\/]{2}/.test(given)) throw say(OUTSIDE);
     const found = real(given);
     if (found === null) throw say(`${given} does not exist.`);
     if ([given, found].some((name) => SECRET_NAME.test(path.basename(name)))) throw say(`${path.basename(given)} is a name that may hold a secret, so it was not attached.`);
