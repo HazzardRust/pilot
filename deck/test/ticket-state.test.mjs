@@ -358,15 +358,15 @@ test('any sliceCount on a ticket is refused, a whole number or not', (t) => {
 
 const PLAN = { artefact: 'docs/design/x/architecture.md', sliceCount: 11, gate1: 'itm_abc123' };
 
-test(`an unplanned row reads "8 slices"; a planned row reads the plan's count; a ticket with no count shows no size`, () => {
-  assert.match(sizeRow({ sliceCount: 8 }), /<span class="ticket-slices">8 slices<\/span>/);
-  assert.match(sizeRow({ sliceCount: 1 }), /<span class="ticket-slices">1 slice<\/span>/);
+test(`an unplanned row reads "sized at Gate 1" whatever count it holds; a planned row reads the plan's count`, () => {
+  assert.match(sizeRow({ sliceCount: 8 }), /<span class="ticket-slices">sized at Gate 1<\/span>/);
+  assert.doesNotMatch(sizeRow({ sliceCount: 1 }), /\d+ slices?\b/, 'no stored count');
   const planned = sizeRow({ sliceCount: 8, state: 'yellow', plan: PLAN });
   assert.match(planned, /<span class="ticket-slices">11 slices<\/span>/);
   assert.doesNotMatch(planned, /8 slices/, "the plan's count, not the posted one");
   const bare = sizeRow({});
   assert.ok(bare.includes('>Apple</a>'));
-  assert.doesNotMatch(bare, /ticket-slices|\d+ slices?\b/, 'no size');
+  assert.doesNotMatch(bare, /\d+ slices?\b/, 'no count');
 });
 
 test('a stored ticket with estimate reads back without it, and a second read changes nothing', (t) => {
