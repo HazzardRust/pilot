@@ -61,10 +61,11 @@ test('an entry with no count shows no ctx, never a percentage', (t) => {
   assert.equal(readUsage(MINE).ctx, null);
 });
 
-// 1M window: the flat marks, advisory 225,000 and hard 260,000; no window, the same. 200k: 144,000 and 166,400.
+// A 1M window, or none, takes the guard's flat marks; a 200k window its scaled ones, advisory 144k and hard 166.4k.
+// The flat marks are not written here: `chain.test.mjs` keeps every copy of them out of deck/.
 for (const [count, ctx, ctxBand] of [
   [{ tokens: 172620, window: 1000000 }, '173k', 'fine'],
-  [{ tokens: 225000, window: 1000000 }, '225k', 'warm'],
+  [{ tokens: 230000, window: 1000000 }, '230k', 'warm'],
   [{ tokens: 260000 }, '260k', 'critical'],
   [{ tokens: 172620, window: 200000 }, '173k', 'critical'],
   [{ tokens: 1500000, window: 2000000 }, '1.5M', 'critical'],
