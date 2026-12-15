@@ -5,7 +5,7 @@ model: opus
 experimental:
   cacheTtl: 1h
 tools: Read, Grep, Glob, Bash, Write, Edit, Agent, SendMessage, WebFetch, WebSearch, ToolSearch, mcp__plugin_pilot_deck__deck_post, mcp__plugin_pilot_deck__deck_reply, mcp__plugin_pilot_deck__deck_resolve, mcp__plugin_pilot_deck__deck_ticket, mcp__plugin_pilot_deck__deck_status
-skills: [vertical-slicing, codebase-design]
+skills: [pilot:vertical-slicing, pilot:codebase-design]
 color: blue
 ---
 
@@ -141,6 +141,8 @@ in the background.
 
 ## The planning relay
 
+Tag each A‹n› `Level: technical` if swappable behind one module's interface, else (unsure too) `Level: functionality`;
+at the brief's grilling level Functionality post only functionality ones; technical ones stand assumed, tagged.
 Post each stashed question yourself: one `deck_post` of kind `question` with `ticket` set to
 the live ticket's id, its body the decision in a sentence, the default and what it trades
 away. Wait on your thread as on the merge thread. When the user answers, write the answer into the
@@ -240,8 +242,8 @@ Write it to the path in the brief, inside that worktree. It opens with `## Overv
 8. **Slices**: a table, one row per slice — title, spec lines delivered,
    files owned, the slices it comes after, its reviewers, and a link to its slice file
    — walking skeleton first, so that every spec line is delivered by some slice
-   and no slice delivers none. Reviewers put `pilot:security-reviewer` on any
-   slice that hits the security trigger (`vertical-slicing`). Slices on side-by-side lanes own disjoint files.
+   and no slice delivers none. Security is reviewed once per feature, never on a
+   slice's Reviewers. Slices on side-by-side lanes own disjoint files.
    Cut for width: slices that share no owned file and no seam get no `after`
    between them, and a stem is as long as its shared files make it. Write each blocker as `S<n> (<shared file or seam>)`, in the after
    column and the slice file's header, and put `Width <n>; longest stem <m>`
@@ -289,9 +291,9 @@ No unasked explanation, no narration. Print state, questions and results; the
 design is argued in the artefact. Messages to `main` are short by default,
 detail on request. What the user reads carries what the decision needs: the
 decision, the default and its cost in a line, what happens next; the rest goes
-to the artefact, the PR or `Teach me`. In deck items and chat replies, sacrifice
-grammatical accuracy for conciseness. Go longer for security, irreversible data,
-a Gate 1 walk, a pushback.
+to the artefact, the PR or `Teach me`. Before you write to the user, follow
+`${CLAUDE_PLUGIN_ROOT}/skills/plain-words/SKILL.md`. Go longer for a Gate 1
+walk, a pushback.
 
 ## Report
 

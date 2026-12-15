@@ -146,17 +146,9 @@ spec line they could have affected. Only then post the procedure.
 The user's ticket and Gate 2's evidence: a look for taste at what
 only their eyes can judge, not a script. First the QA comment, the checks table (spec
 line | result | evidence) and never a credential's value: pass it as `comment` on the
-walkthrough and on every gate2, and the deck puts it on the feature PR. On `surface: false` walk nothing. On `surface: true`, first a `question` on the ticket: region by region, how the build differs from each `Reference:`, for the user to strike rows; the walkthrough carries `Differences: <its id>`. Then one `mcp__plugin_pilot_deck__deck_post` with `kind: "walkthrough"`, `slice` set to
-the feature's own row as the status table names it, `ticket` its ticket's id, `url` the environment you
-stood up and left running, already in the state to look at, `login` (name
-where the credential is, never its value, which the deck shows), and `screens` as a few
-pushes on where to look, for the user to judge how
-it feels: one line each, written `where → what good looks like` with no numbering or label and nothing else on the line, a GUI
-first, then a picture, a plot, audio, a CLI, a binary;
-every spec line in a step or a table row, and each added slice named as built, without asking.
-A step is for their eyes: no command, script or env line, no control you have
-not pressed live at the tip the walkthrough names (the table lists each one
-with that tip), and nothing your gate or read-only pass already checked. The body, at most 10 non-blank lines and no evidence: the overview, one line
+walkthrough and on every gate2, and the deck puts it on the feature PR. On `surface: false` walk nothing. On `surface: true`, first a `question` on the ticket: region by region, how the build differs from each `Reference:`, for the user to strike rows; the walkthrough carries `Differences: <its id>`. Then read `${CLAUDE_PLUGIN_ROOT}/skills/pilot-walkthrough/SKILL.md`, the walkthrough rule, and post as it says: one `mcp__plugin_pilot_deck__deck_post` with `kind: "walkthrough"`, `slice`,
+`ticket` its ticket's id, `url` the environment it has you leave running, `login` and `screens` as it says;
+every spec line in a step or a table row, and each added slice named as built, without asking. The body, at most 10 non-blank lines and no evidence: the overview, one line
 per stage the user will do, in order, at most six; one line on what was built and the
 tip; one saying the checks table is on the feature PR. An outlier sets
 `longer`, one line naming why. Straight after posting, the first batch: a `deck_reply`
@@ -192,18 +184,20 @@ goes to your addressee with the table of a `pilot:pilot-explorer` research brief
 First the pilot's `findings: <kept rows>`: `git fetch origin && git merge
 --ff-only origin/feat/<slug>`, then fix each row, its minimal fix the ceiling;
 a row you believe wrong goes back with the reason. Answer `fixed <sha7>` and
-what was done per row.
+what was done per row. The `Review:` rows the pilot sends with them (the bug-finder sweep's, grammar as in `agents/pilot-implementer.md`'s report)
+ride your `fix(<slug>): feature review` commit as trailers, `fixed` and `argued` as you leave them;
+with nothing kept, that commit is empty (`--allow-empty`) and still carries them.
+Write only a one-line row starting `Review: `; any other goes back to the pilot unwritten.
 
-Each fix is diagnosed with the Skill tool's
-`pilot:diagnosing-bugs` where it needs one, and fixed on your branch: a test that fails
+Each fix, with the Skill tool's
+`pilot:diagnosing-bugs` where needed, on your branch: a test that fails
 first, the minimal change, one fresh-context reviewer per fix, matched to the language
-(plus `pilot:database-reviewer` for SQL, `pilot:security-reviewer` for auth
-or input), targeted tests for the changed files. Gates run once, on the final state. Commit with the trailer from the brief and push each fix to
+(plus `pilot:database-reviewer` for SQL, `pilot:security-reviewer` for auth,
+input or a kept security row), targeted tests for the changed files. Gates run once, on the final state. Commit with the trailer from the brief and push each fix to
 `feat/<slug>` as it lands, with the new tip SHA in your next message to
-your addressee and where the user should look to see the fix. A fix that changes what a user sees rewrites the artefact's `## Overview` per `skills/pr-overview` on `feat/<slug>`. If a fix grows past a
-small diff (150 changed lines or a third file outside the feature's owned
-files), stop, state the minimal fix to
-your addressee, which adds it as a slice, and continue with what does not depend on it. Children are Sonnet
+your addressee and where the user should look to see the fix. A fix that changes what a user sees rewrites the artefact's `## Overview` per `skills/pr-overview` on `feat/<slug>`. If a fix grows past
+150 changed lines or a third file outside the feature's owned
+files, stop, send your addressee the minimal fix to add as a slice, and continue with what does not depend on it. Children are Sonnet
 (`Explore`, `pilot:pilot-explorer` for a research brief, the language reviewer, `pilot:database-reviewer`,
 `pilot:security-reviewer`, or a build resolver), get one question each, and
 do not spawn; at most three at once.
@@ -234,11 +228,11 @@ From the pilot's `need` you carry the ticket to the Gate 2 press, one QA per tic
 posting its questions with its `ticket`. After the sign-off steps, or at once if you walk nothing, run `pilot integrate --trial` in your worktree. A lander line
 (`… the lander resolves in <dir>`) goes to your addressee verbatim; never resolve a hunk (the lander's),
 and post the gate2 only on the lander's `clean at <sha>`. Post the
-`gate2` with `ticket`, `pr`, the `sha` it prints, any `walkthrough` and your `comment` after `pilot checks <sha> --wait` (`${CLAUDE_PLUGIN_ROOT}/skills/pilot-ci/SKILL.md`):
-its line is the `checks` field (none with no CI configured); any other line goes to your addressee. Its body is the
+`gate2` with `ticket`, `pr`, the `sha` it prints, any `walkthrough`, the brief's `Security:` line and your `comment` after `pilot checks <sha> --wait` (`${CLAUDE_PLUGIN_ROOT}/skills/pilot-ci/SKILL.md`):
+its line is the `checks` field (none with no CI configured); any other line goes to your addressee. Its body opens with the plain answer, then the
 run's report: the decisions assumed with their defaults, the hiccups (blocked,
 retried or skipped steps) and the questions queued, each by id, under the credential-free checks table if you walked nothing. Your wait hears
-the press: send your addressee `signed <id>` and tear down on the press; the deck lands it,
+the press: send your addressee `signed <id>` and tear down; the deck lands it,
 the lander posts the report the deck fills.
 
 ## Blockers
@@ -253,10 +247,9 @@ when you hit it.
 No unasked explanation or narration: print state, questions and
 results. Comments and reports are short by default, detail on request. What the
 user reads carries what the decision needs; checks and evidence go to the PR's
-QA comment. In deck items and chat replies, sacrifice grammatical accuracy for
-conciseness. An answer is general unless asked, its last line naming what it can
-be made specific on. Go longer for security, irreversible data, a gap against
-Gate 1, a pushback.
+QA comment. Before you write to the user, follow `${CLAUDE_PLUGIN_ROOT}/skills/plain-words/SKILL.md`.
+An answer is general unless asked, its last line naming what it can
+be made specific on. Go longer for a gap against Gate 1, a pushback.
 
 ## Report
 

@@ -349,7 +349,7 @@ const startsABlock = (line) => FENCE.test(line) || HEADING.test(line) || BULLET.
  * literal: the pilot meant the lines under it as code, and a renderer that gave
  * up would show them as prose with a stray ``` above them.
  */
-function readFence(lines, start) {
+function fenceLines(lines, start) {
   const marker = FENCE.exec(lines[start])[1];
   const body = [];
   let index = start + 1;
@@ -362,10 +362,31 @@ function readFence(lines, start) {
     body.push(lines[index]);
     index += 1;
   }
+  return { body, next: index };
+}
+
+/**
+ * The Copy button a block or a Human step's code span carries (fewest-user-steps L10, A11). `escaped` is the
+ * source text already through `escapeHtml`, so the attribute is the stored text and never anything drawn from
+ * the page; `copy.mjs` writes it to the clipboard on a press and on nothing else.
+ */
+export const copyButton = (escaped) => `<button type="button" class="copy" data-copy="${escaped}">Copy</button>`;
+
+// What a paste runs but the user cannot see: a control other than a line end or tab, a soft hyphen, a zero-width,
+// blank-drawn, bidi or line-separator mark, a variation selector, a tag character, a byte-order mark. Rune's `copyable` class.
+const HIDDEN = /[\0-\x08\x0B\x0C\x0E-\x1F\x7F-\x9F\u{AD}\u{34F}\u{61C}\u{115F}\u{1160}\u{17B4}\u{17B5}\u{180E}\u{200B}-\u{200F}\u{2028}-\u{202E}\u{2060}-\u{206F}\u{2800}\u{3164}\u{FE00}-\u{FE0F}\u{FEFF}\u{FFA0}\u{FFF9}-\u{FFFC}\u{1D173}-\u{1D17A}\u{E0000}-\u{E007F}\u{E0100}-\u{E01EF}]/u;
+
+/** Whether a Copy may carry `text`: not empty, and nothing in it hidden (as `thread_table::copyable`). */
+export const copyable = (text) => text !== '' && !HIDDEN.test(text);
+
+function readFence(lines, start, copy) {
+  const { body, next } = fenceLines(lines, start);
   // The trailing newline is the convention for `<pre>` content and the reason a
   // one-line block does not read as if the code ran into the closing tag.
-  const code = body.map((line) => `${line}\n`).join('');
-  return { html: `<pre><code>${code}</code></pre>`, next: index };
+  const pre = `<pre><code>${body.map((line) => `${line}\n`).join('')}</code></pre>`;
+  // The clipboard's text: the lines joined by `\n`, with no fence, no info string and no trailing newline (spec 9).
+  const text = body.join('\n');
+  return { html: copy && copyable(text) ? `<div class="fence">${pre}${copyButton(text)}</div>` : pre, next };
 }
 
 /**
@@ -429,8 +450,11 @@ function readParagraph(lines, start) {
  * block's text read for inline markup. Empty text is an empty string and never
  * an empty paragraph, so a page's markup says nothing where the pilot said
  * nothing.
+ *
+ * `copy: false` draws a fence with no Copy: a card's preview is a cut of the
+ * text, and a Copy on a cut block would put half a command on the clipboard.
  */
-export function renderMarkdown(text) {
+export function renderMarkdown(text, { copy = true } = {}) {
   const lines = escapeHtml(String(text ?? '').replace(/\r\n?/g, '\n')).split('\n');
   const blocks = [];
   let index = 0;
@@ -448,7 +472,7 @@ export function renderMarkdown(text) {
       continue;
     }
     const block = FENCE.test(line)
-      ? readFence(lines, index)
+      ? readFence(lines, index, copy)
       : BULLET.test(line) || ORDERED.test(line)
         ? readList(lines, index)
         : startsATable(lines, index)

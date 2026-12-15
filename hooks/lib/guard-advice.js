@@ -68,6 +68,8 @@ async function coPilotItem(seen, repo) {
       "On `paused`, the main session spawns its successor with this item's id. " +
       'Handoff failed: spawn a fresh co-pilot from the plan.',
     repo: repo,
+    // The co-pilot's count at the crossing, the hand-off's token figure: the deck traces it and stores it nowhere (handoff-rate L4).
+    tokens: seen.used,
   };
   // The deck's own ticket id, so the successor's grant closes this item (crew-handoff-trace spec 5).
   if (ticket) item[deck.STORED.field] = ticket;

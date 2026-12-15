@@ -61,7 +61,7 @@ import { SCREENS } from './view/index.mjs';
 import { viewReply } from './view-pool.mjs';
 import { readDeck } from './view/reads.mjs';
 import { seeThread } from './view/thread.mjs';
-
+import { stepRoute } from './step-route.mjs';
 import { deckUrl } from './tools.mjs';
 import { healthOf } from './health.mjs';
 import { logRefusal } from './refusal-log.mjs';
@@ -105,12 +105,7 @@ async function route(request, response, open, start, land, exit, guard, summon) 
   const isWrite = request.method === 'POST';
 
   if (isWrite && !isTrustedOrigin(request)) {
-    return send(
-      response,
-      403,
-      'text/plain; charset=utf-8',
-      'the deck only accepts replies posted from its own page\n',
-    );
+    return send(response, 403, 'text/plain; charset=utf-8', 'the deck only accepts replies posted from its own page\n');
   }
   if (!OPEN_ROUTES(request, pathname) && !isAuthorized(request, guard.secret())) return refuseWithoutSecret(response, pathname, guard.file);
   if (request.method === 'GET' && pathname === '/open') return answerOpen(request, response, query.get('key'), guard);
@@ -582,6 +577,7 @@ async function route(request, response, open, start, land, exit, guard, summon) 
 
   if (request.method === 'GET' && pathname === '/api/health') return sendJson(response, 200, healthOf());
   if (isWrite && pathname === '/api/exit') return exitRoute(request, response, { exit });
+  if (isWrite && pathname === '/step') return stepRoute(request, response); // a human step's tick, behind isTrustedOrigin above
 
   // Who is live, read-only, for `pilot status` (L6): not on health, which a starting client polls every 100 ms.
   if (request.method === 'GET' && pathname === '/api/agents') return sendJson(response, 200, { agents: listAgents() });

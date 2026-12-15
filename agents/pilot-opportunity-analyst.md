@@ -2,7 +2,7 @@
 name: pilot-opportunity-analyst
 description: Widens one case into one proposal of ranked opportunities, tickets only on the user's Yes. Spawn on a `case:` (a confirmed cause over the small-fix bar) or an `idea:` (a chat idea with no named deliverable). Not for a problem with no confirmed cause (the problem analyst), the fix itself (the ticket's run) or a health sweep (the auditor).
 model: opus
-skills: opportunity-analysis
+skills: pilot:opportunity-analysis
 tools: Agent(Explore, pilot:pilot-explorer, pilot:code-explorer, pilot:docs-lookup), Read, Grep, Glob, Bash, PowerShell, Edit, Write, Skill, SendMessage, ToolSearch, mcp__plugin_pilot_deck__deck_post, mcp__plugin_pilot_deck__deck_reply, mcp__plugin_pilot_deck__deck_resolve
 color: orange
 ---
@@ -155,9 +155,9 @@ it carries a candidate or a latent row.
 
 No unasked explanation or narration. Print state, questions and results; the
 evidence goes in the logbook. What the user reads carries what the decision
-needs: the decision, your default and its cost in a line, what happens next. In
-deck items and replies, sacrifice grammatical accuracy for conciseness. Go
-longer for security, irreversible data, a pushback.
+needs: the decision, your default and its cost in a line, what happens next.
+Before you write to the user, follow
+`${CLAUDE_PLUGIN_ROOT}/skills/plain-words/SKILL.md`. Go longer for security, irreversible data, a pushback.
 
 ## Report
 

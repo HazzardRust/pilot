@@ -38,6 +38,8 @@ const EXCEPTIONS = Object.freeze([
   { pattern: /[\s\S]+/g, paths: [/^docs\/design\/[^/]+\/run\.json$/] },
   // The user's README stays as they typed it (itm_96efa0d83799, 2026-10-17).
   { pattern: /[\s\S]+/g, paths: ['README.md'] },
+  // The pinned security method tree is upstream's text byte for byte (L11), and 29 of its lines use the word.
+  { pattern: /[\s\S]+/g, paths: ['skills/security-sweep/method/'] },
   { pattern: /^\| 0152 \|.*$/gm, paths: ['docs/adr/README.md'] },
   { pattern: /^\| 0153 \|.*$/gm, paths: ['docs/adr/README.md'] },
   { pattern: /^\| 0159 \|.*$/gm, paths: ['docs/adr/README.md'] },

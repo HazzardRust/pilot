@@ -262,6 +262,25 @@ test('the opportunity analyst preloads opportunity-analysis and spawns only its 
   assert.ok(tools.includes('Skill'), 'agents/pilot-opportunity-analyst.md must grant the Skill tool');
 });
 
+// cloudflare-security-audit S3 (spec 5, A4): a sweep reviewer reads every file of an untrusted
+// repository, so it holds no tool that writes, runs or spawns.
+test('the sweep reviewer cannot write or run', () => {
+  const tools = fieldOf(agentSource('sweep-reviewer'), 'tools').split(',').map((entry) => entry.trim());
+  assert.deepEqual(tools.sort(), ['Glob', 'Grep', 'Read']);
+});
+
+// cloudflare-security-audit S3 (A4): the sweeper's only child is the sweep reviewer, and its
+// budget of 8 is written where the other child budgets are, in the shipped rule.
+test('the sweeper spawns only the sweep reviewer, within budget', () => {
+  assert.deepEqual(spawnableTypes('security-sweeper'), ['pilot:sweep-reviewer']);
+  const budgets = /\*\*Per-agent child budgets\.\*\*([\s\S]*?)(?=\n- \*\*)/.exec(read('rules/orchestration.md'));
+  assert.ok(budgets, 'rules/orchestration.md has no child budgets bullet');
+  assert.match(budgets[1].replace(/\s+/g, ' '), /security sweeper[^,.]*\beight\b/, 'the sweeper has a budget of 8');
+  for (const name of ['security-sweeper', 'sweep-reviewer']) {
+    assert.ok(spawnableTypes().includes(`pilot:${name}`), `agents/pilot.md cannot spawn pilot:${name}`);
+  }
+});
+
 // debugging-workflow Gate 2 finds: when every cause fails the IS / IS NOT table twice, the
 // concern ends with no cause, and that message carries a ranked strategies table.
 test('problem-analysis bounds the return to Specify and ends a no-cause concern with ranked strategies', () => {
@@ -462,7 +481,7 @@ test('every skill a crew agent preloads is one this package ships', () => {
     const declared = fieldOf(agentSource(name), 'skills');
     if (!declared) continue;
     for (const skill of declared.replace(/[[\]]/g, '').split(',')) {
-      const clean = skill.trim();
+      const clean = skill.trim().replace(/^pilot:/, '');
       if (!clean) continue;
       assert.ok(
         fs.existsSync(path.join(ROOT, 'skills', clean, 'SKILL.md')),
@@ -780,6 +799,34 @@ test('the procedure says batches', () => {
   assert.match(batches, /each `?done`?[^.]*next batch|next batch[^.]*each `?done`?/i, 'each `done` brings the next batch');
 });
 
+const WALKTHROUGH_RULE = 'skills/pilot-walkthrough/SKILL.md';
+
+test('QA and the short-path pilot read one walkthrough rule and restate none of it', () => {
+  // fewest-user-steps spec 3, S6: the look rules live in one skill both posters read by path.
+  const posters = { 'agents/pilot-qa.md': qaProcedure(), 'skills/pilot-concluding/SKILL.md': flat(read('skills/pilot-concluding/SKILL.md')) };
+  for (const [file, text] of Object.entries(posters)) {
+    // lint: the poster names the rule's path, and the rule's step form is absent from it
+    assert.ok(text.includes(WALKTHROUGH_RULE), `${file} does not name ${WALKTHROUGH_RULE}`);
+    assert.doesNotMatch(text, /`where → what good looks like`/, `${file} restates the step form`);
+    assert.doesNotMatch(text, /no command, script or env line|GUI first|never its value/i, `${file} restates a look rule`);
+  }
+});
+
+test('the walkthrough rule says verified, running, explained, and its shape', () => {
+  // fewest-user-steps spec 3, the Interface of S6.
+  const rule = read(WALKTHROUGH_RULE);
+  // lint: the four headings exist
+  for (const heading of ['What is a step', 'What is running', 'Say what it is', 'Shape']) {
+    assert.match(rule, new RegExp(`^## ${heading}$`, 'm'), `## ${heading} is missing`);
+  }
+  for (const phrase of ['checks table', 'exact command', 'GET', 'what it is', '`slice`']) {
+    assert.ok(rule.includes(phrase), `the rule does not name ${phrase}`);
+  }
+  // lint: forbidden patterns kept from QA's procedure (walkthrough-taste spec 4 and 10)
+  assert.doesNotMatch(flat(rule), /forty|\b\d+ steps\b|up to \w+ steps/i, 'no step count is stated');
+  assert.doesNotMatch(flat(rule), /environment variables|apply-order|flags|eyeball/i, 'no deployment notes');
+});
+
 test('no pilot prompt or tool list names deck_launch or headless, and the explorer may answer on a thread (L10)', () => {
   // The daemon starts no session (ADR 0039), so no agent is granted a tool that
   // would start one and no pilot prompt tells it about a session nobody watches.
@@ -952,6 +999,24 @@ test('the pilot asks how deep to grill once per run, and recommends a depth from
 
   // lint: the step exists, and a forbidden pattern is absent
   assert.doesNotMatch(text, /Recommend[^.]*No grilling/, 'the user picks No grilling; the pilot never recommends it (A1)');
+});
+
+test('no shipped text offers forks or every as a depth', () => {
+  // grilling-levels spec 1, 8: the depth question sorts decisions by kind (Functionality,
+  // Technical + functionality), not by whether their paths fork. One sentence may still name
+  // the old levels: the one that lets a run already recorded at *forks* or *every* finish on
+  // its answer (spec 7). Any other is an agent being told to offer an old level.
+  const prose = [pilotProse(), read('agents/pilot-architect.md')].join('\n').replace(/\s+/g, ' ');
+  const naming = prose.split(/(?<=[.!?])\s+/).filter((sentence) => /\*(?:every|forks)\*/.test(sentence));
+  // lint: forbidden pattern, outside one compatibility sentence
+  assert.ok(naming.length <= 1, `old depth names outside the one compatibility sentence:\n${naming.join('\n')}`);
+
+  // lint: forbidden pattern
+  assert.doesNotMatch(
+    read('README.md'),
+    /depth -->\|"[^"]*\b(?:every decision|forks)\b/,
+    'the README diagram routes the depth question by the two levels, not every decision or the forks',
+  );
 });
 
 test('vertical-execution.md defines Gate 1 and Gate 2 in one section, with no exception to either', () => {
@@ -1330,4 +1395,38 @@ test('each QA fix is reviewed once', () => {
   assert.match(fixes, /150 changed lines or a third file/, 'the 150-line limit');
   assert.match(fixes, /`findings: <kept rows>`/, 'the kept findings are fixed here');
   assert.match(fixes, /`fixed <sha7>`/, 'and answered with the tip');
+});
+
+// --- fewest-user-steps S4 (spec 4; A1): the pilot owns the Human steps and keeps them short ---
+
+test('the pilot records a step only when no agent can do it', () => {
+  // lint: the paragraph that sends `deck_status` `step` names the four reasons only a user can act, and the strike
+  const paragraph = pilotSection('## Ending a run').split(/\n\n+/).map(flat).find((p) => p.includes("`deck_status`'s `step`"));
+  assert.ok(paragraph, "Ending a run has the paragraph that sends `deck_status`'s `step`");
+  assert.match(paragraph, /last resort|only when no agent can/i, 'a step is the last resort');
+  for (const [reason, pattern] of [
+    ['a credential', /credential/i],
+    ["the user's keyboard", /keyboard/i],
+    ['a judgement', /judg(e)?ment/i],
+    ['a production change under their identity', /production[^.;]*identity|identity[^.;]*production/i],
+  ]) assert.match(paragraph, pattern, `it names ${reason} as a reason`);
+  // lint: forbidden pattern, the old list of agent-doable kinds a step was recorded for
+  assert.doesNotMatch(paragraph, /environment variables|permission the pilot lacked/i, 'the four reasons are the only ones');
+  assert.match(paragraph, /`strike`/, 'and strikes a step that goes moot');
+});
+
+test('the pilot shortens the steps before Gate 2', () => {
+  // lint: step 9 holds the shortening pass over the record's `humanSteps`, before a gate2 is posted
+  const step9 = flat(pilotSection('### 9. Gate 2 and ready')).trim();
+  const start = step9.indexOf('**Shorten the steps**');
+  const gate2 = step9.indexOf('**Gate 2** is');
+  assert.ok(start > -1, 'step 9 has a **Shorten the steps** pass');
+  assert.ok(gate2 > start, 'the pass comes before the gate2 is asked');
+  const pass = step9.slice(start, gate2);
+  assert.match(pass, /`humanSteps`/, "it reads the record's `humanSteps`");
+  assert.match(pass, /before[^.]*gate2/i, 'before a gate2 is posted');
+  assert.match(pass, /yourself|itself|an agent can/i, 'it does a step itself where it can');
+  assert.match(pass, /path[^.]*PR[^.]*exist|PR[^.]*path[^.]*exist/i, 'it checks that named paths and PRs exist');
+  assert.match(pass, /`git log --all --oneline -- "<path>"`[^.]*PR does not exist[^.]*is moot/, 'a path on no fetched branch, or a missing PR, makes the step moot');
+  assert.match(pass, /`strike`[^.]*`?why`?[^.]*evidence/i, 'it strikes with a why carrying its evidence');
 });

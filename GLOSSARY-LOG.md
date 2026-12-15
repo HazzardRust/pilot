@@ -77,4 +77,26 @@ Each change to `GLOSSARY.md`, one row per term added, changed or removed, with t
 | 2026-12-13 | gate-tooling | added | Suite proof |
 | 2026-12-13 | gate-tooling | added | CI proof |
 | 2026-12-13 | gate-tooling | added | Review stand-in |
+| 2026-12-13 | code-review-overhaul | added | Review contract |
+| 2026-12-13 | code-review-overhaul | added | High-signal rule |
+| 2026-12-13 | code-review-overhaul | added | Bug finder |
+| 2026-12-13 | code-review-overhaul | added | Validator |
+| 2026-12-13 | code-review-overhaul | added | Review row |
 | 2026-12-14 | standing-lander | added | Standing lander |
+| 2026-12-14 | code-review-overhaul | changed | Bug finder |
+| 2026-12-14 | code-review-overhaul | changed | Validator |
+| 2026-12-14 | code-review-overhaul | changed | Review row |
+| 2026-12-14 | grilling-levels | added | Grilling level |
+| 2026-12-14 | cloudflare-security-audit | added | Security sweep |
+| 2026-12-14 | fewest-user-steps | added | Review walkthrough |
+| 2026-12-14 | fewest-user-steps | added | Owed step |
+| 2026-12-14 | fewest-user-steps | added | Strike |
+| 2026-12-14 | fewest-user-steps | added | Tick |
+| 2026-12-15 | plain-words | added | Plain answer |
+| 2026-12-15 | plain-words | added | Jargon token |
+| 2026-12-15 | plain-words | changed | Plain answer |
+| 2026-12-15 | handoff-rate | changed | Hand-off |
+| 2026-12-15 | handoff-rate | added | Outcome |
+| 2026-12-15 | handoff-rate | added | Token figure |
+| 2026-12-15 | handoff-rate | added | Early |
+| 2026-12-15 | handoff-rate | added | Rate |

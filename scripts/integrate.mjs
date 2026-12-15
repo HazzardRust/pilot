@@ -58,7 +58,7 @@ import { CARGO_DEFERRED, scopeOf } from './select-tests.mjs';
 import { headOf, ledgerHome, RECORDS, recordRun, reusableRun, worktreeTree } from './test-ledger.mjs';
 import { holderFrom, runRecord } from './worktrees.mjs';
 
-import { MAX_SLICE_TRAILERS, TRAILER, assertEvidence, assertSecurityVerdict, trailerRefusal } from './trailers.mjs';
+import { MAX_SLICE_TRAILERS, TRAILER, assertEvidence, trailerRefusal } from './trailers.mjs';
 
 export { git, TRAILER };
 
@@ -458,9 +458,7 @@ export function integrate(branch, options = {}) {
     if (slice) {
       if (!argv.length) recorded = recordedOf(cwd, head, slice);
       if (recorded) trailers = recorded.lines;
-      const sliceFile = sliceFileOf(cwd, head, slice);
-      assertSecurityVerdict(sliceFile, trailers);
-      assertEvidence(sliceFile, trailers);
+      assertEvidence(sliceFileOf(cwd, head, slice), trailers);
     }
   } catch (err) {
     return { ok: false, line: `${not}: ${firstLine(err)}; nothing merged or pushed`, failing: [] };

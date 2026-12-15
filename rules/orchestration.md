@@ -28,11 +28,12 @@ pushed, and nothing lands on its own say-so.
   the ceiling, not the target: count before you spawn.
 - **Parallel across workstreams, not over one diff.** Disjoint slices, one slice's
   review beside the next one's build, read-only research fanned out: welcome. One
-  reviewer per slice, chosen by language, with a second only when the slice
-  touches auth, user input or SQL.
+  language reviewer per slice, with a second reviewer only when the slice touches
+  auth, user input or SQL, plus one validator per blocking finding; one bug finder
+  per feature, once its last slice is integrated.
 - **Per-agent child budgets.** Up to: an architect six researchers, an
   implementer five, QA three, each analyst three explorers, a fundamentalist one
-  (its evidence runner), an explorer none. A co-pilot holds its crew within the
+  (its evidence runner), a security sweeper eight sweep reviewers, an explorer none. A co-pilot holds its crew within the
   `yellow` half of `pilot budget`, itself included. Helpers do not spawn. The main
   session's `Agent(...)` type list is inherited by every agent it spawns, so it
   lists every agent the crew names.

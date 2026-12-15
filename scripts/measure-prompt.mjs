@@ -53,7 +53,8 @@ export function listOf(front, key) {
 }
 
 function skillBytes(root, name) {
-  const file = path.join(root, 'skills', name, 'SKILL.md');
+  // `pilot:<name>` is this plugin's own skill, qualified so no built-in of that name can shadow it.
+  const file = path.join(root, 'skills', name.replace(/^pilot:/, ''), 'SKILL.md');
   if (!fs.existsSync(file)) throw new Error(`preloaded skill "${name}" has no ${file}`);
   return bytes(split(fs.readFileSync(file, 'utf8')).body);
 }
@@ -84,7 +85,7 @@ export async function measure({ root = REPO, home = os.homedir() } = {}) {
   const { TOOLS } = await import(pathToFileURL(path.join(root, 'deck', 'tools.mjs')).href);
   const rules = unconditionalRuleBytes(home);
   const agents = fs.readdirSync(path.join(root, 'agents'))
-    .filter((file) => /^pilot(-.+)?\.md$/.test(file))
+    .filter((file) => /^(pilot(-.+)?|bug-finder)\.md$/.test(file))
     .sort((a, b) => a.slice(0, -3).localeCompare(b.slice(0, -3)));
   return agents.map((file) => {
     const { front, body } = split(fs.readFileSync(path.join(root, 'agents', file), 'utf8'));

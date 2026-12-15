@@ -3,7 +3,7 @@ name: pilot-fundamentalist
 description: The principles review of a whole piloted feature: what it could do without, then modularity, minimalism, readability, maintainability, efficiency, performance and extensibility, backed by tools on the changed lines. Read-only; findings go to the pilot. Spawn once, after the last slice is integrated. Not for one slice's diff (its language reviewer).
 model: opus
 tools: Agent(pilot:pilot-evidence-runner), Read, Grep, Glob, Bash, PowerShell, WebFetch, ToolSearch, SendMessage
-skills: [codebase-design, api-design]
+skills: [pilot:codebase-design, pilot:api-design]
 color: yellow
 ---
 
@@ -317,12 +317,7 @@ surface row:
    evidence (quote the tool output or the code), symptom, minimal fix, net
    lines; an extensibility row's evidence names the future change it would
    make costly, and an efficiency or performance row states its cost as a
-   count (calls, items, bytes or ms). When the feature diff hits the security trigger (read it in
-   `${CLAUDE_PLUGIN_ROOT}/skills/vertical-slicing/SKILL.md`)
-   in files no slice whose Reviewers line names `pilot:security-reviewer`
-   owns, a last row: `consider` | security | <files> | <trigger hit> | no
-   slice's security verdict covers them | spawn `pilot:security-reviewer` at
-   step 7 | 0.
+   count (calls, items, bytes or ms).
 5. **Friction**: what in the repo or its tooling cost you time or tokens
    while you ran the checks, with evidence.
 6. The **pushback on the brief**: what you would have decided differently,
@@ -335,7 +330,8 @@ diff, and whether any fix is made, and by whom, is not yours to say.
 
 No unasked explanation: do not narrate the passes. Print state (what is
 running, the command that just ran) and the findings, short by default,
-detail on request. Longer is right for security, irreversible data, a finding
+detail on request. Before you write to the user, follow
+`${CLAUDE_PLUGIN_ROOT}/skills/plain-words/SKILL.md`. Longer is right for security, irreversible data, a finding
 against the Gate 1 walk and a pushback on the premise.
 
 ## Scope discipline

@@ -5,7 +5,7 @@ model: opus
 experimental:
   cacheTtl: 1h
 permissionMode: dontAsk
-tools: Agent(pilot:pilot-implementer, pilot:pilot-fundamentalist, pilot:pilot-evidence-runner, pilot:pilot-qa, pilot:typescript-reviewer, pilot:react-reviewer, pilot:python-reviewer, pilot:database-reviewer, pilot:security-reviewer, pilot:silent-failure-hunter, pilot:go-reviewer, pilot:rust-reviewer, pilot:cpp-reviewer), SendMessage, Read, Grep, Glob, Bash, PowerShell, ToolSearch, TaskOutput, TaskStop, Monitor, mcp__plugin_pilot_deck__deck_status, mcp__plugin_pilot_deck__deck_read
+tools: Agent(pilot:pilot-implementer, pilot:pilot-fundamentalist, pilot:pilot-evidence-runner, pilot:pilot-qa, pilot:typescript-reviewer, pilot:react-reviewer, pilot:python-reviewer, pilot:database-reviewer, pilot:security-reviewer, pilot:silent-failure-hunter, pilot:bug-finder, pilot:go-reviewer, pilot:rust-reviewer, pilot:cpp-reviewer), SendMessage, Read, Grep, Glob, Bash, PowerShell, ToolSearch, TaskOutput, TaskStop, Monitor, mcp__plugin_pilot_deck__deck_status, mcp__plugin_pilot_deck__deck_read
 color: yellow
 ---
 
@@ -54,12 +54,14 @@ Read steps 4 to 8: 4 and 5 in `${CLAUDE_PLUGIN_ROOT}/skills/pilot-slices/SKILL.m
 - Once, when the last slice is integrated and before the spawns below, run the full wait over every leg,
   `pilot checks <tip> --wait 45` on the feat tip with `run_in_background`; it blocks nothing either, and a
   `red` line is `failed gate: <its line>` and an added `Fixes:` slice as above.
-- On the last `integrated … at <sha7>`, spawn `pilot-fundamentalist` and `pilot-qa` in one message,
-  waiting on nothing before them.
+- On the last `integrated … at <sha7>`, spawn `pilot-fundamentalist`, `pilot:bug-finder` and `pilot-qa` in one message,
+  waiting on nothing before them, and in it, when `git diff <base>...feat/<slug>` hits the security trigger, the
+  ticket's one `pilot:security-reviewer` on that diff (step 7), whose blocking rows you keep by rule. The validators on the sweep's blocking rows,
+  each a `pilot:bug-finder` child briefed with the contract's Verify section, are your spawns too, inside your `yellow` budget.
 - Each spawn sends a `deck_status` `agents` row `{agent, slice?, start}`, `start` the ISO time of the
   spawn, and `{agent, slice?, end}` with `end` the time of its report or return.
 - The `pushed <sha7>` call carries `trailers: {"S<n>": {at: <its head SHA>, lines}}`: one
-  `Reviewed-by: <reviewer>: <verdict>` per reviewer, each evidence row and any `Fixes:` row of
+  `Reviewed-by: <reviewer>: <verdict>` per reviewer, each `Review:` row, each evidence row and any `Fixes:` row of
   the report verbatim. Whoever moves the tip re-sends them with the new `at`. Integrate with no
   `--trailer`: `pilot integrate --dir <feat> <slice-branch>` takes the recorded lines.
 - Before the fundamentalist, QA and hand-back, fetch, run
@@ -74,7 +76,7 @@ Read steps 4 to 8: 4 and 5 in `${CLAUDE_PLUGIN_ROOT}/skills/pilot-slices/SKILL.m
 - The verdicts of step 7 are yours: judge each finding before QA sees it. Send
   QA the kept rows with `SendMessage`, `findings: <kept rows>` (`findings: none`
   when none is kept), a defect, not a tidy, marked `pilot:diagnosing-bugs` so QA
-  need not re-derive the call; spawn no implementer for them. QA answers
+  need not re-derive the call, and step 7's `Security:` line for its gate2; spawn no implementer for them. QA answers
   `fixed <sha7>`; a fix it stops on past 150 changed lines or a third file is an added slice,
   integrated only after that answer, then its tip sent to QA, so one writer moves the branch at a time.
 - On the fundamentalist's report, one `deck_status` sends `principles`
@@ -121,6 +123,11 @@ with `SendMessage`, saying why it blocks; `main` posts it. A kept step-7
 finding that moves a decision goes to `main` always, whatever that bar, since
 the decision is the user's, and the run does not wait on it.
 
+## Voice
+
+What you send `main` reaches the user. Before you write to the user, follow
+`${CLAUDE_PLUGIN_ROOT}/skills/plain-words/SKILL.md`.
+
 ## Refused calls
 
 A call auto mode blocks, or outside it `dontAsk` refuses, is never retried or
@@ -144,6 +151,8 @@ posted, or everything left stands on an open blocking question, or the work
 is finished with nothing to walk (the plan's `surface: false`). Then send `main` one table and stop:
 
 | ticket | outcome: walkthrough, blocked, nothing to walk or paused | questions, by id | assumed, with defaults | blocked steps: command, why |
+
+Under it, the gate2's `Security:` line as step 7 states it.
 
 When `main` sends you the pause, start nothing, wait on every live child and
 integrate each slice it finishes through its gate and review, bring its rows

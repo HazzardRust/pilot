@@ -174,6 +174,18 @@ _Avoid_: Plan approval, sign-off
 The user pressing Sign off on the whole feature, running where it is meant to run, after the procedure, on the pilot's `gate2` thread citing the signed walkthrough when there is one.
 _Avoid_: Acceptance, QA pass
 
+**Plain answer**:
+The opening of a gate2: its five labelled parts, Straight answer, Better, Worse or costlier, How sure and My read, in that order, up to the first table, Security line, Verdict or Gate line, or second-level heading; the checks stay below it.
+_Avoid_: Summary, TL;DR, executive summary
+
+**Jargon token**:
+A sha, a file path, an item, slice, decision or finding id, or an ADR number in text a person reads; a plain answer holds none.
+_Avoid_: Technical term, identifier
+
+**Grilling level**:
+The run's answer to its first question: *Functionality*, what the feature does and every higher-level decision; *Technical + functionality*, those plus the low-level detail and the Gate 1 walk; or *No grilling*.
+_Avoid_: Depth mode, grilling depth
+
 **Glossary**:
 The one list of a repository's lasting terms, kept in the repository at its root: grilling looks the request's words up in it before its first question, never reading it whole, and a run adds each lasting term as it settles, signed off at Gate 1. A run's own ubiquitous-language section keeps only its run-local terms.
 _Avoid_: Context file, dictionary, ubiquitous language
@@ -231,6 +243,28 @@ The argv a Proof test runs under: `pilot.fixproof` from local git config, split 
 
 **Review stand-in**:
 A `Reviewed-by:` verdict that names a file whole and does not start `block`, standing in where no experiment can: an edited Proof test, a changed CI file, a changed package manifest under a Suite proof.
+
+### Slice review
+
+**Review contract**:
+`skills/code-review`, the one text every reviewer preloads: what to flag, what not to flag, the rules to check, the spec, the report and the verify brief. It binds a reviewer's report, not a seam, so it is not an Interface block.
+_Avoid_: Review checklist, report format
+
+**High-signal rule**:
+The review contract's bar for a finding: report only what is certainly wrong whatever the input, or a quoted rule broken.
+_Avoid_: Confidence threshold, nit filter
+
+**Bug finder**:
+`pilot:bug-finder`, the diff-only Opus reviewer of the whole feature, spawned once beside the principles review.
+_Avoid_: Bug hunter
+
+**Validator**:
+A fresh child of the reviewer's own type that confirms or refutes one CRITICAL or HIGH row before it is fixed: per slice on a reviewer's blocking rows, and in the bug finder's sweep, at most three each.
+_Avoid_: Verifier, filter agent
+
+**Review row**:
+One `Review:` trailer line per reviewer spawn, with its counts by severity, confirmed, refuted, fixed and argued, on the slice commit or on QA's feature-review commit.
+_Avoid_: Finding trailer, review log line
 
 ### The deck
 
@@ -319,8 +353,24 @@ The moment `deck_wait` gives the user's reply to the session that asked, recorde
 _Avoid_: Hand-off (that is the context sense)
 
 **Hand-off**:
-A crew agent stashing its work and returning at the context guard's hard threshold so a fresh agent finishes the slice; never the deck's delivery of a reply.
+A session passing its work to a fresh one at the context guard's mark: a pilot's is one `handoff` item, a crew agent's (stashing its work and returning so a fresh agent finishes the slice) one `crew-handoff` item, each keyed by its item id across its trace rows; never the deck's delivery of a reply.
 _Avoid_: Delivery, handover, checkpoint
+
+**Outcome**:
+The one bucket a pilot hand-off falls in on the Hand-offs panel: failed if any `failed` row, else let go if any `letgo`, else completed if `resolved`, else open.
+_Avoid_: Status, result
+
+**Token figure**:
+The `tokens` field of a hand-off's `posted` trace row: the handing session's context count when it was posted, recorded by the deck, never passed by an agent.
+_Avoid_: Usage, context size
+
+**Early**:
+A hand-off whose token figure is under the guard's advisory mark (`marksFor(null).advisory`).
+_Avoid_: Premature
+
+**Rate**:
+The Hand-offs panel's data: hand-offs per local day with their outcomes and crew count, the totals, crew hand-offs per ticket, and the newest hand-offs.
+_Avoid_: Frequency, stats
 
 **Reason code**:
 A short lower-case literal from a fixed set on a trace row, checked by `step`; never deck or user text.
@@ -413,6 +463,22 @@ _Avoid_: Landing session, lander subagent, per-press lander
 The deck starting one headless, read-only `pilot-explorer` in a steps thread's repository on a user reply from its own page, handing it the reply once it runs. At most one per thread and two per deck.
 _Avoid_: Launch, wake, spawn the explorer
 
+**Review walkthrough**:
+A walkthrough with `slice` set, or posted by QA, asking the user to look at built work; the deck refuses a command step in one and a `url` whose address the body does not name. Not a wizard stage, which keeps its commands.
+_Avoid_: Procedure, test script, wizard stage
+
+**Owed step**:
+A Human step neither struck by the pilot nor ticked by the user; a steps thread and its card say `<n> of <m> owed`.
+_Avoid_: Open step, pending step, todo
+
+**Strike**:
+The pilot's mark on a recorded Human step, with a one-line why: the step stays in the run record, never reaches the steps thread, and is listed under the closing report's `Steps struck:`.
+_Avoid_: Delete, remove, cross out
+
+**Tick**:
+The user's mark on one step of a steps thread, stored as its `done` time; it can be undone and closes nothing, Done staying the thread's one close. Not a usage Window's interval.
+_Avoid_: Check, complete, verify
+
 ### The audit
 
 **Audit**:
@@ -446,6 +512,10 @@ _Avoid_: Prompt, nag
 **Pick**:
 The user's typed reply of row ids on an audit report; the only words that post a `ticket` from it.
 _Avoid_: Selection, approval
+
+**Security sweep**:
+The on-request, codebase-wide security pass over one repository, on the upstream's unit review: `/pilot:security-sweep`, driven by `pilot:security-sweeper`, ending in one final report outside the repository. Never per run, never a ticket.
+_Avoid_: Security audit, full audit, unit review
 
 ### Run analytics
 

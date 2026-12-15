@@ -16,6 +16,7 @@ import { createRequire } from 'node:module';
 
 import { CLOSED, CLOSED_WITH, KIND_HANDOFF, REOPENED, isChainHandoff, isOpen, nextTicketOf, repoKey } from './items.mjs';
 import { laneOf } from './lanes.mjs';
+import { postedStep } from './posted-step.mjs';
 import { FINISHED_CLEAN } from './runs.mjs';
 import { DeckRefusal, MAX_TEXT_BYTES, deckLanes, listItems, postItem, recordFor, takeTicket } from './store.mjs';
 
@@ -105,6 +106,8 @@ export function chainNext(repo, { pastMark = pastAdvisoryAt } = {}) {
   const handed = body.endsWith(named) ? taken : [head.id];
   const others = handed.slice(1);
   const handoff = postItem({ kind: KIND_HANDOFF, repo, title: `Next run: ${head.title}`, body, next: head.id, also: others.length ? others : undefined });
+  // The chain's hand-off is traced as a posted one is (handoff-rate spec 7).
+  postedStep(handoff);
   for (const id of handed) takeTicket(id);
   return { handoff, taken: handed };
 }

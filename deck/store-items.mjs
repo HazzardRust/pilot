@@ -49,11 +49,11 @@ import { barGaps, proposalShapeGaps, questionShapeGaps } from './question-shape.
 import { reportAskGaps } from './report-shape.mjs';
 import { findingsOn } from './closing-report.mjs';
 import { ticketShapeGaps } from './ticket-shape.mjs';
-import { walkthroughShapeGaps } from './walkthrough-shape.mjs';
+import { isReviewWalkthrough, unfencedGaps, walkthroughShapeGaps } from './walkthrough-shape.mjs';
 import { placeSteps } from './step-shell.mjs';
 import { concludeOn, deckLine, enterStage } from './store-stage.mjs';
 import { resumeIn } from './stash.mjs';
-import { baseGate1Gaps, gate2EvidenceGaps, namedWalkthroughGaps, ownBranchGaps, recutGate1Gaps, surfaceGate1Gaps, walkthroughPlanGaps } from './gate2-evidence.mjs';
+import { baseGate1Gaps, featureChangedNames, gate2EvidenceGaps, namedWalkthroughGaps, ownBranchGaps, recutGate1Gaps, surfaceGate1Gaps, walkthroughPlanGaps } from './gate2-evidence.mjs';
 import { MAX_QUESTION_CHARS, POSTABLE_KINDS, andList } from './tools.mjs';
 import {
   DeckRefusal,
@@ -140,10 +140,10 @@ export function postItem({ kind, title, body, author, longer, ...given }) {
     throw new DeckRefusal(`a gate1 of ${detail.sliceCount} slices names surface: true or false`);
   }
   refuseCredentials('this item', `${title}\n${body}\n${wordsOf(detail)}`);
-  // QA's walkthrough is a look, not a script (walkthrough-taste L3, L5): after the credential check, so a secret is refused as one before a gap could name it. The pilot's wizard is not checked.
-  const scripted = kind === KIND_WALKTHROUGH && authorKind(author) === 'qa' ? walkthroughShapeGaps(detail.screens ?? [], body, detail.longer) : [];
-  // The body-length gap, alone, is the body's own refusal, not a script's.
-  if (scripted.length > 0) throw new DeckRefusal(scripted[0].startsWith('step ') ? `a QA walkthrough is a look, not a script; ${scripted.join('; ')}` : scripted[0]);
+  // A review walkthrough is a look, not a script, its address explained (walkthrough-taste L3, L5; fewest-user-steps A3, A4): after the credential check, so a secret is refused as one before a gap could name it. A wizard stage's body keeps its commands fenced, each fence naming its shell (spec 8, A9).
+  const scripted = isReviewWalkthrough({ kind, slice: detail.slice, author }) ? walkthroughShapeGaps(detail.screens ?? [], body, detail.longer, detail.url) : kind === KIND_WALKTHROUGH ? unfencedGaps(body) : [];
+  // Gaps with no step gap are the body's own refusal, not a script's.
+  if (scripted.length > 0) throw new DeckRefusal(scripted[0].startsWith('step ') ? `a review walkthrough is a look, not a script; ${scripted.join('; ')}` : scripted.join('; '));
   // A closing report is a record and asks the user nothing (ADR 0148, L4); after the credential check, like the walkthrough's.
   if (isRecord({ kind })) refuseAsks([...reportAskGaps(title, [], 'title'), ...reportAskGaps(body, detail.screens)]);
 
@@ -171,7 +171,7 @@ export function postItem({ kind, title, body, author, longer, ...given }) {
   if (kind === KIND_GATE1 && ticket) refuseUnmerged(deck.items, ticket);
   // QA's walkthrough on a plan marked with no surface is refused naming it (L3), on one with a surface without its Differences: line (ui-design-workflow L3); a walkthrough's ticket is optional. A re-cut's gate1 says what changed (never-stuck L5), a surface gate1 its look lines.
   const walked = kind === KIND_WALKTHROUGH ? deck.items.find((each) => each.id === item.ticket) : undefined;
-  const unproven = kind === KIND_GATE2 ? [...namedWalkthroughGaps(deck.items, item), ...gate2EvidenceGaps(ticket, item)] : kind === KIND_GATE1 ? [...recutGate1Gaps(ticket, body), ...surfaceGate1Gaps(item.surface, body), ...baseGate1Gaps(deck.records, ticket, body)] : walkthroughPlanGaps(walked, authorKind(author), body, deck.items);
+  const unproven = kind === KIND_GATE2 ? [...namedWalkthroughGaps(deck.items, item), ...gate2EvidenceGaps(ticket, item, () => featureChangedNames(item.repo, deck.records?.findLast((entry) => sameRepo(entry?.repo, item.repo) && entry?.record?.ticket === ticket?.id)?.record?.base, item.sha))] : kind === KIND_GATE1 ? [...recutGate1Gaps(ticket, body), ...surfaceGate1Gaps(item.surface, body), ...baseGate1Gaps(deck.records, ticket, body)] : walkthroughPlanGaps(walked, authorKind(author), body, deck.items);
   if (unproven.length > 0) throw new DeckRefusal(unproven.join('; ')); // every gap at once, so one retry can fix them all
   // Posting a gate2, or a concluding walkthrough on its open yellow ticket here (yellow-never-idle L2, L3; never refused for a lane, L8), turns its ticket green, and posting the closing report closes and resolves it, in this same write (ticket-states spec 1, L3, A1); signing the gate2 moves nothing.
   if (kind === KIND_GATE2) concludeOn(deck, ticket);

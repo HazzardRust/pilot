@@ -1,0 +1,554 @@
+{
+  "slug": "handoff-rate",
+  "feature": "Hand-off rate on the deck",
+  "ticket": "itm_4ef9baea51dd",
+  "branch": "feat/handoff-rate",
+  "base": "hazzardrust-pilot",
+  "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-handoff-rate",
+  "qa": {
+    "branch": "feat/handoff-rate",
+    "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-handoff-rate",
+    "url": "http://127.0.0.1:50834",
+    "dir": "C:\\Users\\jrylk\\AppData\\Local\\Temp\\pilot-scratch-gwiTyL",
+    "pid": 29044,
+    "command": "pilot deck --scratch --seed-run docs/design/handoff-rate/run.json"
+  },
+  "artefact": "docs/design/handoff-rate/architecture.md",
+  "slices": [
+    {
+      "slice": "S1",
+      "state": "integrated at 3cec284",
+      "branch": "slice/handoff-rate-s1",
+      "worktree": "-"
+    },
+    {
+      "slice": "S2",
+      "state": "integrated at b5d6b4e",
+      "after": [
+        "S1"
+      ],
+      "branch": "slice/handoff-rate-s2",
+      "worktree": "-"
+    },
+    {
+      "slice": "S3",
+      "state": "integrated (CI fixed by S5)",
+      "branch": "slice/handoff-rate-s3",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-handoff-rate-s3"
+    },
+    {
+      "slice": "S4",
+      "state": "integrated at 5f87dd7",
+      "after": [
+        "S2",
+        "S3"
+      ],
+      "branch": "slice/handoff-rate-s4",
+      "worktree": "-"
+    },
+    {
+      "slice": "S5 count-at test holds on POSIX (added)",
+      "state": "integrated at 2d98a4d (user's fast-forward)",
+      "after": [
+        "S3"
+      ],
+      "branch": "slice/handoff-rate-s5",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-handoff-rate-s5"
+    },
+    {
+      "slice": "handoff-rate",
+      "state": "in QA at 57bc487 (checks green, all legs): walkthrough itm_a5c18d17fbb0 posted",
+      "after": [
+        "S1",
+        "S2",
+        "S3",
+        "S4",
+        "S5 count-at test holds on POSIX (added)"
+      ],
+      "branch": "feat/handoff-rate",
+      "pr": 238
+    }
+  ],
+  "findings": [
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "F1 finding — count a ticketless crew hand-off in its day and list; only the per-ticket tally needs an itm_ ticket; add crew to totals, drop the Rust sum (handoff_rate.rs:197); test asserts days crew",
+      "fixed": "81f94195"
+    },
+    {
+      "source": "qa",
+      "decision": "kept",
+      "what": "QA-F1 finding — same defect as F1 (12-13 crew 2 vs hand count 3, itm_5e4fb05f027a); fixed with F1",
+      "fixed": "81f94195"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "F2 finding — draw each Newest row's local time (MM-DD HH:MM) from `at`, so a row can be matched to its hand-off (§9.4); drop the unread `ticket` from listed rows and ALLOWED",
+      "fixed": "80c14e71"
+    },
+    {
+      "source": "qa",
+      "decision": "kept",
+      "what": "QA-L2 look — Newest rows have no time or id; fixed with F2",
+      "fixed": "80c14e71"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "F3 finding — delete the `early` option of rateOf; call underAdvisory directly",
+      "fixed": "80c14e71"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "F4 finding — remove test lines 217-218 with F3",
+      "fixed": "80c14e71"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "F6 finding — widen GLOSSARY.md Hand-off entry to both kinds, add Outcome, Token figure, Early, Rate; GLOSSARY-LOG row",
+      "fixed": "01ea9000"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "N2 nit — use dayOfCounts' returned object (:85-87)",
+      "fixed": "81f94195"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "N3 nit — unexport FRESH_MS",
+      "fixed": "daf5662a"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "N4 nit — drop the unreachable ?. guards and test line 88",
+      "fixed": "daf5662a"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "N5 nit — correct architecture.md L4's mechanism text: the client strip (client.mjs:328) is the guard, the schema is advice; the decision itself is unchanged",
+      "fixed": "01ea9000"
+    },
+    {
+      "source": "qa",
+      "decision": "kept",
+      "what": "QA-L1 look — day table headings cut at default width; shorten or abbreviate so all seven read whole",
+      "fixed": "80c14e71"
+    },
+    {
+      "source": "qa",
+      "decision": "kept",
+      "what": "QA-L3 look — Newest outcome words are raw keys (letgo, completed); use the head's words (Let go, Done)",
+      "fixed": "80c14e71"
+    },
+    {
+      "source": "user",
+      "decision": "kept",
+      "what": "U1 user — lock L7: early is judged against the 1M-window 225k mark, the trace holds no window (itm_325437cb43b0); sent to QA as a doc user find",
+      "fixed": "01ea9000"
+    }
+  ],
+  "next": "Concluding, taken by pilot. QA live, owns walkthrough itm_a5c18d17fbb0 (user pressed Sign off on it 03:31Z) and question itm_84e2b60cd1df (open); QA posts gate2 at feat/handoff-rate 57bc487a (PR #238, all checks pass). On QA's signed line or a lander due line: spawn pilot-lander with the gate2 id. Scratch deck 127.0.0.1:50834 pid 29044 is QA's.",
+  "updatedAt": "2026-12-15T03:32:25.885Z",
+  "friction": [
+    {
+      "agent": "architect",
+      "what": "The token count's owner spans four files and two module systems",
+      "evidence": "statusline writes it, guard entryCount/pastAdvisoryAt reads it, deck reaches it via createRequire (chain.mjs:23), crew count only in guard seen.used"
+    },
+    {
+      "agent": "architect",
+      "what": "Three separate trace readers",
+      "evidence": "deck/trace.mjs rowsOf (unexported), archive-kinds/trace.mjs via json-lines, stopper-logs readLog"
+    },
+    {
+      "agent": "architect",
+      "what": "pilot base names a parked-red branch; the brief had to override it by hand",
+      "evidence": "base feat/handoff-trace cdd453aa, CI red"
+    },
+    {
+      "agent": "architect",
+      "what": "gate1 post refused once because the body did not name every A<n>; no TaskStop in its tools, so its own background wait was left running",
+      "evidence": "second post stored as itm_f6280f9a66a0; wait on itm_c423443fc866"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "Getting pilot handoff to post on a scratch deck took four tries: needs a run registered over POST /api/runs then deck_status with that run; --idle refuses on a fresh deck; undocumented for a live check",
+      "evidence": "refusals: 'the deck sent no let-go time', a 400 from deck_status without run, 'no run record ... call deck_status first'"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "The deck README pin fails only at the gate, not in the slice's own test list",
+      "evidence": "first gate run 892 pass, 1 fail (every deck module is listed)"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "L4 says an agent's tokens is 'refused by the schema', but the MCP inputSchema is advice only; the client strip in deck/client.mjs was needed and cost a security round",
+      "evidence": "security-reviewer MEDIUM, fixed in 3e26a610"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "Region-list pins are spread over 3 test files plus the README lint, none named in the slice's owned files",
+      "evidence": "first S1 gate red 7, then live.rs:198"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "A Rune pane closed to nothing is still drawn, so rt.find sees its rows",
+      "evidence": "first Rune test failed on 'shut before the press'"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "A scratch daemon started with PILOT_DECK_PORT is leashed to its parent pid and dies when the PowerShell call ends",
+      "evidence": "[deck] leashed to pid 22104, then no health answer"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "pilot live-root reported untrusted for the slice worktree, so the look ran on a temp PILOT_DECK_DIR",
+      "evidence": "C:\\Users\\jrylk\\.claude\\pilot\\live untrusted ...\\live\\handoff-rate-s1"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "A red probe left a stale debug binary; first screenshot drew 'no reports' until cargo build",
+      "evidence": "S1 B5 first capture"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "node bin/pilot.mjs deck --help does not print help; it fetched a Rune binary and reported deck up at 4321",
+      "evidence": "S2 implementer run"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "The Rune snap needs rune-deck.json with open_panels: [\"handoffs\"] in the scratch PILOT_DECK_DIR, undocumented",
+      "evidence": "S2 B3 look"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "GET /api/view through curl on the scratch deck returned [\"error\"], so the snap was the only live evidence",
+      "evidence": "S2 B3 look"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "No Linux host reachable (WSL has only docker-desktop, no node), so a Linux-only CI red cannot be proven red locally; fix-proof has no route for a platform-only red",
+      "evidence": "S5: wsl -l lists docker-desktop only; scripts/fix-proof.mjs:79-125 needs a local red"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "Pushed with both reviewers' verdicts negative (BLOCK, CHANGES REQUESTED) and no re-review after its fix commit",
+      "evidence": "S4 report: 'I did not rerun the reviewer after the fixes'"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "Python heredoc and cat >> edits blocked by a hook; python3 absent; Edit needed a fresh Read per file",
+      "evidence": "S4 report friction"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "Did not answer the co-pilot hello, reading its addressee as whoever spawned it",
+      "evidence": "S4 report last line"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "S4 slice file cites chain.mjs:23; the line is 24",
+      "evidence": "S4 report"
+    },
+    {
+      "kind": "drain",
+      "what": "five landings each refused at least once for a cause the previous landing created (stale placeholder ADR, glossary pin, spawn ceiling, checks-cli conflict); each cost a merge, a CI wait and a lander round",
+      "size": 5
+    },
+    {
+      "kind": "drain",
+      "what": "idle nag and stop hook asked for a successor on tickets whose only next step was the user's, twice forcing a spawn decision",
+      "size": 4
+    },
+    {
+      "agent": "pilot-lander",
+      "what": "pilot worktrees prune --run refused by the auto-mode classifier",
+      "evidence": "handoff-trace lander: Destructive or Unwanted Actions"
+    },
+    {
+      "agent": "pilot-lander",
+      "what": "deck_status finished refused on a short-path ticket for lacking principles",
+      "evidence": "integrate-linux-leg: needs principles {ran:false, why}"
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "scripts/fix-proof.mjs has no route for a red that happens on one platform only",
+      "evidence": "handoff-rate S5: count-at.test.js red on ubuntu and macos, green on this Windows host"
+    },
+    {
+      "agent": "pilot:pilot-qa",
+      "what": "`pilot deck --help` is not a help flag: it fetched the Rune release binary and opened a Rune window on the user's deck at 4321",
+      "evidence": "node bin/pilot.mjs deck --help from the feat worktree; no writes"
+    },
+    {
+      "agent": "pilot:pilot-fundamentalist",
+      "what": "Evidence run took ~26 min and still left 23 mutants over budget, 5 timed out; knip truncates over the whole repo; the runner skipped Rust (Cargo.toml not at root)",
+      "evidence": "Diff mutation: 1 killed of 6 mutants (5 timed out, 23 left over budget); knip 955 unused files"
+    },
+    {
+      "agent": "pilot:pilot-qa",
+      "what": "a scratch deck is leashed to the shell that ran --scratch; a foreground Bash call ends it within minutes",
+      "evidence": "deck died mid-QA; restarted twice, held now by a background shell"
+    },
+    {
+      "agent": "pilot:pilot-qa",
+      "what": "--stop <pid> refuses unless HOME matches the one the deck was started with, with no hint",
+      "evidence": "one refusal"
+    },
+    {
+      "agent": "pilot:pilot-qa",
+      "what": "pilot test --since ran the full suite both times (no CI proof; argv over 24000)",
+      "evidence": "26 + 18 min"
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "accidentally detached the feat/handoff-rate worktree, switched back at once",
+      "evidence": "hand-back, branch and run record unchanged"
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "pilot deck --help is not a help flag and opened a Rune window on the live deck",
+      "evidence": "port 4321, nothing written; second agent to hit this today"
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "deck/test/daemon-replace.test.mjs:329 30 s timeout flakes on Windows CI, also on the pilot branch",
+      "evidence": "runs 49235833523, 49220862098; red at 5f87dd7, green at 57bc487"
+    }
+  ],
+  "trailers": {
+    "S1": {
+      "at": "e457f825f44ecc8512bb5b0583213609db3ae262",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: approve",
+        "Reviewed-by: pilot:rust-reviewer: approve",
+        "Reviewed-by: pilot:security-reviewer: approve",
+        "Evidence: B1 test: `rateOf` on 6 items over 2 days reads posted 4/2 and outcomes failed 1, letgo 1, completed 1, open 1, each day summing to posted. Red was the module missing (ERR_MODULE_NOT_FOUND); now green. An added case shows failed outranks let go and resolved.",
+        "Evidence: B2 test: rows at 00:30 and 23:30 local on 12-05 (with TZ pinned to Australia/Brisbane) both count on 12-05. A probe with a UTC `slice(0,10)` cut split them across 12-05 and 12-04. The test also passes with `TZ=UTC`.",
+        "Evidence: B3 test: `handoffRate` reads rows written by the real `step()` carrying session, root and agent. Every key is in {days, totals, day, posted, completed, failed, letgo, open}, and no session, root, agent or item string reaches the output.",
+        "Evidence: B4 test: a second call returns the same object; after an append it returns a new one with posted 2. Red was the module missing; now green.",
+        "Evidence: B5 look: Rune ran on a scratch deck (temp PILOT_DECK_DIR, port 47311) with a fixture trace. The Hand-offs pane showed day rows 12-08 3/1/1/0/1, 12-07 3/2/0/1/0, 12-06 1/1/0/0/0, All 7/4/1/1/1, seen in light and dark with no session or root text; the Rune test the_handoff_rate_icon_opens_a_pane_of_day_rows goes red with the content() arm removed and green with it."
+      ]
+    },
+    "S2": {
+      "at": "46ffb90c862a6148cf74d61fc9b2c5967dc5db29",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: approve",
+        "Reviewed-by: pilot:rust-reviewer: approve",
+        "Evidence: B1 test: red first. With the old code the crew test failed on `tickets` being undefined. After the change it is green: `tickets` = [{itm_ta,2},{itm_tb,1}], day crew counts 2 and 1, and 4 ticket-only stopped/spawned/granted rows add nothing.",
+        "Evidence: B2 test: red first. With the old code `rateOf` returned `tickets` undefined, where the test expects `[{itm_ok,1}]`. After the change it is green: ticket `\"x y\"` is dropped and `itm_ok` stays.",
+        "Evidence: B3 look: Rune on a scratch deck (own PILOT_DECK_DIR, port 4733) with a seeded trace, `pilot-deck --snap`: the Hand-offs pane shows a Crew column (12-08: 2, 12-06: 1, All: 3) and a Ticket/Crew list (itm_aaaa00000001 2, itm_bbbb00000002 1); the 4 ticket-only rows were not counted."
+      ]
+    },
+    "S3": {
+      "at": "3e26a6100131144a537df90765c0212f251559c2",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: approve",
+        "Reviewed-by: pilot:security-reviewer: approve",
+        "Evidence: B1 test: `step` keeps `tokens` 231000 and 0, and drops `\"231000\"`, -1, 1e12, 1.5, 10000001 and NaN. Red (`actual: undefined, expected: 231000`), then green 6/6.",
+        "Evidence: B2 test: `countAt` finds a lower-cased, slash-spelled key and returns `{used, size, at}`. It returns null for no entry, a percentage only, a non-number count, no decks map and no file, and reads the file when no snapshot is passed. Red (`guard.countAt is not a function` x3), then green 3/3. `pastAdvisoryAt` keeps its old answers: context-size passes 94/94.",
+        "Evidence: B3 test: `postedStep` on a handoff with an entry 2 minutes old writes `tokens: 231000` and ignores `given.tokens: 5`. An entry 11 minutes old writes the row with no `tokens`. A repo with no entry writes no `tokens`. Other kinds write nothing. Red was compile-time (`ERR_MODULE_NOT_FOUND deck/posted-step.mjs`), then green.",
+        "Evidence: B4 test: `deck_post` of a crew-handoff with `tokens: 262000` gives a posted row with `tokens: 262000`, and the stored item has no `tokens` field. Red (`DeckRefusal: a crew-handoff item takes no tokens`), then green. A forged `tokens: 1` through `client.callDeckTool` reaches no row: red (`actual: true`), then green.",
+        "Evidence: B5 test: `chainNext` over the mark gives one `posted` row for the chained item, with `tokens: 240000`. Red (`actual: 0, expected: 1`), then green.",
+        "Evidence: B6 run: on a scratch daemon (temp PILOT_DECK_DIR, port 47123, temp HOME holding a state file at 231000), `pilot handoff` from a scratch repo printed `handed off: ... posted itm_d59d7e1f0fd8`. The new trace line was {\"at\":\"2026-12-07T19:13:23.509Z\",\"step\":\"posted\",\"kind\":\"handoff\",\"item\":\"itm_d59d7e1f0fd8\",\"tokens\":231000}."
+      ]
+    },
+    "S4": {
+      "at": "6882320eeabf8b1ec14d43fa6d158a0f1000cfab",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: approve",
+        "Reviewed-by: pilot:rust-reviewer: approve",
+        "Evidence: B1 test: red first, when `rate.handoffs` was undefined (TypeError on the new tests), then green at 15 of 15. A `posted` row with `tokens: 231000` lists 231000; one without it, or with `'lots'`, lists null; a crew row carries its ticket and a null outcome.",
+        "Evidence: B2 test: red then green, through `rateOf`. 100000 is early; 230000, null and a missing figure are not. A custom `early` option overrides the default. The mark comes from `marksFor(null).advisory` via `createRequire`, with no 225000 literal in `deck/`.",
+        "Evidence: B3 look: Rune on a scratch deck on port 43987, screenshot read: the Newest list shows `crew – 150,000 early`, `pilot open –`, `pilot completed 231,000`, `pilot completed 100,000 early`."
+      ]
+    },
+    "S5": {
+      "at": "2d98a4db2bca4ca8126696d6d94918713f5f67e0",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: approve",
+        "Evidence: B1 run: the platform rule is the win32-only case fold. The test passes on Windows. With process.platform overridden to linux, the positive lookup and the new negative assertion also pass.",
+        "Evidence: B2 run: the new assertion, skipped on win32, passes under the linux override; a case-changed key is not found (countAt returns null)."
+      ]
+    }
+  },
+  "principles": {
+    "ran": true,
+    "at": "5f87dd72"
+  },
+  "gate1At": "2026-12-07T14:39:48.748Z",
+  "agents": [
+    {
+      "agent": "pilot:pilot-fundamentalist",
+      "start": "2026-12-15T02:26:30.000Z",
+      "end": "2026-12-15T02:59:00.000Z"
+    },
+    {
+      "agent": "pilot:pilot-qa",
+      "start": "2026-12-15T02:26:30.000Z"
+    }
+  ],
+  "tests": [
+    {
+      "where": "integrate",
+      "branch": "feat/handoff-rate",
+      "sha": "828e6dbb5f30047e96a89b3c76c4e0de0e254780",
+      "scope": "full suite: selection is 40157 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 11.56,
+      "at": "2026-12-07T19:08:03.908Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/handoff-rate-s3",
+      "sha": "25e9e842b2371b417680012eda3a0d02ed0e4343",
+      "scope": "selected 72 of 770 test files since 2894b60; deferred: selection is 42352 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 0.88,
+      "at": "2026-12-07T19:14:40.438Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/handoff-rate-s3",
+      "sha": "3e26a6100131144a537df90765c0212f251559c2",
+      "scope": "selected 78 of 770 test files since 2894b60; deferred: selection is 43696 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 0.96,
+      "at": "2026-12-07T19:16:49.712Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/handoff-rate-s1",
+      "sha": "71481f6f546604d9125bf1437b4293e038993a8a",
+      "scope": "selected 53 of 769 test files since 2894b60; deferred: selection is 37505 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 1.18,
+      "at": "2026-12-07T19:22:42.312Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/handoff-rate-s1",
+      "sha": "c1c05e79af048eead0e3c3e15db3eab15442e8cf",
+      "scope": "selected 57 of 769 test files since 2894b60; deferred: selection is 38849 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 1.07,
+      "at": "2026-12-07T19:25:36.701Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/handoff-rate",
+      "sha": "2894b60b4ae950dc6e1cff50e36cf48ee614e228",
+      "scope": "full suite: selection is 43075 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 13.83,
+      "at": "2026-12-07T19:32:36.353Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/handoff-rate-s2",
+      "sha": "46ffb90c862a6148cf74d61fc9b2c5967dc5db29",
+      "scope": "selected 57 of 769 test files since 2894b60; deferred: selection is 38849 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 0.77,
+      "at": "2026-12-07T19:41:33.220Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/handoff-rate-s5",
+      "sha": "19594120fd4178660fc87c884f8fbbaa92bf0e40",
+      "scope": "selected 43 of 770 test files since 1959412",
+      "exit": 0,
+      "minutes": 0.83,
+      "at": "2026-12-07T19:54:03.611Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/handoff-rate-s4",
+      "sha": "587a84968346d3a41f46388458124b3cef3e3e33",
+      "scope": "selected 57 of 771 test files since 1959412; deferred: selection is 38932 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 1.19,
+      "at": "2026-12-07T20:02:43.665Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/handoff-rate-s4",
+      "sha": "587a84968346d3a41f46388458124b3cef3e3e33",
+      "scope": "selected 57 of 771 test files since 1959412; deferred: selection is 38932 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 1.46,
+      "at": "2026-12-07T20:02:43.826Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/handoff-rate-s4",
+      "sha": "587a84968346d3a41f46388458124b3cef3e3e33",
+      "scope": "selected 57 of 771 test files since 1959412; deferred: selection is 38932 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 0.99,
+      "at": "2026-12-07T20:04:33.230Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/handoff-rate-s4",
+      "sha": "bd320d1ec273ab38510e90697828d672dbbe6936",
+      "scope": "selected 57 of 771 test files since 1959412; deferred: selection is 38932 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 0.87,
+      "at": "2026-12-07T20:07:48.751Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/handoff-rate",
+      "sha": "3a22b17d74a54dcdd1387cc1e255916dcd89d4f6",
+      "scope": "full suite: selection is 42364 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 26.52,
+      "at": "2026-12-15T01:54:11.262Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/handoff-rate",
+      "sha": "3cec284f98ba7c68fb91da1a59efd9d331342b36",
+      "scope": "full suite: selection is 42196 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 15.85,
+      "at": "2026-12-15T02:10:38.229Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/handoff-rate",
+      "sha": "b5d6b4ea149c31993d11381b4e927013af4fc47a",
+      "scope": "full suite: selection is 41082 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 14.57,
+      "at": "2026-12-15T02:25:37.783Z"
+    },
+    {
+      "where": "qa",
+      "branch": "feat/handoff-rate",
+      "sha": "5f87dd72d107c2862db932218b4eb641c245b85b",
+      "scope": "full suite: selection is 51307 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 25.73,
+      "at": "2026-12-15T02:52:45.069Z"
+    },
+    {
+      "where": "qa",
+      "branch": "feat/handoff-rate",
+      "sha": "57bc487a34d6e0f40dddb5a36279372b943534d3",
+      "scope": "full suite: selection is 51724 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 17.77,
+      "at": "2026-12-15T03:27:35.706Z"
+    }
+  ]
+}

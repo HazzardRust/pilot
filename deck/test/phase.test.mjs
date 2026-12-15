@@ -35,7 +35,8 @@ const aRow = (id, over = {}) => ({ id, kind: KIND_TICKET, title: id, body: 'b', 
 const aTicket = (words = 'fix the thing', repo = MINE) =>
   postItem({ kind: KIND_TICKET, sliceCount: 60, title: words, body: shapedTicketBody(words), repo });
 const aGate1 = (ticket, repo = MINE) => postItem({ kind: 'gate1', title: 'Gate 1', body: 'The design.\nBase: pilot', repo, ...GATE1, ticket });
-const CHECKS = 'Walk it.\n\n| spec | result | evidence |\n| --- | --- | --- |\n| 1 | pass | ok |';
+const { ANSWER_PARTS } = await import('../gate2-answer.mjs');
+const CHECKS = `${ANSWER_PARTS.map((part) => `${part} plain.`).join('\n')}\n\n| spec | result | evidence |\n| --- | --- | --- |\n| 1 | pass | ok |\n\nSecurity: approve`; // the plain answer first (plain-words S2)
 const aGate2 = (ticket) => postItem({ kind: 'gate2', title: 'Gate 2', body: CHECKS, repo: MINE, pr: '#1', sha: '0305827', ticket });
 const reread = (id) => listItems().find((item) => item.id === id);
 const sign = (gate) => (addReply(gate.id, SIGN_OFF), resolveItem(gate.id, 'Signed off.'));
