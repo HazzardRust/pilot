@@ -69,10 +69,10 @@ function handoffBody(ticket, tail = '') {
  * the next ticket itself and a chain too would `/clear` it mid-start; abandoned, stopped or crashed never
  * does (spec 5), and no run finishes `blocked` (L19).
  * A session's start chains nothing (handoff-mod L12): it only releases the directory's co-pilot, `POST /api/started`.
- * `pastMark` reads the context guard's own advisory mark for `repo`, on the entry of its runs' sessions (spec 1b);
- * tests inject it.
+ * `pastMark` reads the context guard's own advisory mark for `repo`, on the finishing run's `session` entry when
+ * known, else its runs' sessions (spec 1b, S6); tests inject it.
  */
-export function chainNext(repo, { pastMark = pastAdvisoryFor } = {}) {
+export function chainNext(repo, { pastMark = pastAdvisoryFor, session } = {}) {
   // `recordFor` throws its own refusal, worded for `GET /api/record` (QA F5); worded here for the chain instead.
   if (typeof repo !== 'string' || repo.trim() === '') {
     throw new DeckRefusal('repo must be the path of the repository whose next ticket should chain');
@@ -93,7 +93,7 @@ export function chainNext(repo, { pastMark = pastAdvisoryFor } = {}) {
   // Under the guard's advisory mark the finishing session has room for the heads, so they are taken in place and
   // nothing is posted for the mod to /clear on (handoff-over-mark L1, ADR 0117). Only `false` is under:
   // no reading hands off as before (L9).
-  if (pastMark(repo) === false) return { handoff: null, reason: 'under the mark', taken: fillLanes(repo) };
+  if (pastMark(repo, session) === false) return { handoff: null, reason: 'under the mark', taken: fillLanes(repo) };
 
   // One hand-off (A4): the first head's spec, naming every other ticket it took. A body with no room left to name
   // them takes the first head alone, and the rest stay queued rather than live and unnamed.
@@ -104,7 +104,7 @@ export function chainNext(repo, { pastMark = pastAdvisoryFor } = {}) {
   const others = handed.slice(1);
   const handoff = postItem({ kind: KIND_HANDOFF, repo, title: `Next run: ${head.title}`, body, next: head.id, also: others.length ? others : undefined });
   // The chain's hand-off is traced as a posted one is (handoff-rate spec 7).
-  postedStep(handoff);
+  postedStep(handoff, { session });
   for (const id of handed) takeTicket(id);
   return { handoff, taken: handed };
 }
