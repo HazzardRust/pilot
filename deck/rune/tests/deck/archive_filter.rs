@@ -1,5 +1,6 @@
-//! archive-page S3 (spec 4, 9; A4, A5): the archive's rows sort by a column, filter by kind and search,
-//! all in the window over the rows it holds, on a view `deck/view/archive.mjs` itself recorded.
+//! archive-page S3 (spec 4, 9; A4, A5), archive-speed S2 (spec 2): the archive's rows sort by a column,
+//! filter by kind and search, all on the deck over every row, asked by the params the window sends; the
+//! views are ones `deck/view/archive.mjs` itself served.
 
 use crate::archive_bar::ScratchPrefs;
 use crate::support;
@@ -14,9 +15,7 @@ use std::time::{Duration, Instant};
 use pilot_deck::app::{self, State};
 use pilot_deck::client::View;
 use pilot_deck::prefs::{ArchiveSort, Column};
-use pilot_deck::regions::archive::{Day, filter_rows, sort_rows};
 use rune::{Env, Runtime, TextEdit};
-use serde::Deserialize;
 use serde_json::{Value, json};
 use support::{ENV, Scratch, frame_until, id_in, manifest_dir, tool};
 
@@ -92,14 +91,30 @@ fn view_of(closed: &[Closed], ask: Option<&Value>) -> Value {
     serde_json::from_slice(&out.stdout).expect("the view's json")
 }
 
-fn days_of(region: &Value) -> Vec<Day<'_>> {
-    Vec::<Day>::deserialize(&region["days"]).expect("the region's days")
+/// Each section's served rows' titles, in the order the view serves them.
+fn titles(region: &Value) -> Vec<Vec<&str>> {
+    region["days"]
+        .as_array()
+        .expect("the region's days")
+        .iter()
+        .map(|d| {
+            d["rows"]
+                .as_array()
+                .expect("a section's rows")
+                .iter()
+                .map(|r| r["title"].as_str().expect("a row's title"))
+                .collect()
+        })
+        .collect()
 }
 
-fn titles<'a>(days: &[Day<'a>]) -> Vec<Vec<&'a str>> {
-    days.iter()
-        .map(|d| d.rows.iter().map(|r| r.title).collect())
-        .collect()
+/// Every section of the view asked open with all its rows, beside `ask`'s other params.
+fn served_open(closed: &[Closed], ask: Value) -> Value {
+    let keys = ["2026-11-20", "2026-11-19", "2026-11-18"];
+    let mut ask = ask;
+    ask["open"] = json!(keys.join(","));
+    ask["more"] = json!(keys.map(|k| format!("{k}:1000")).join(","));
+    served(closed, &ask)
 }
 
 fn closed(title: &'static str, day: u32, hour: u32) -> Closed<'static> {
@@ -111,19 +126,16 @@ fn closed(title: &'static str, day: u32, hour: u32) -> Closed<'static> {
 }
 
 #[test]
-fn a_date_sort_gives_the_exact_order_both_ways() {
-    let region = recorded(&[
+fn the_deck_sorts_by_the_params_the_window_sends() {
+    let rows = [
         closed("Alpha", 20, 10),
         closed("Bravo", 20, 13),
         closed("Charlie", 19, 12),
         closed("Delta", 19, 9),
         closed("Echo", 18, 11),
-    ]);
-    let days = days_of(&region);
-    assert_eq!(days.len(), 3, "three day sections");
-
+    ];
     assert_eq!(
-        titles(&sort_rows(&days, Column::Date, true)),
+        titles(&served_open(&rows, json!({ "sort": "date", "asc": "1" }))),
         [
             vec!["Echo"],
             vec!["Delta", "Charlie"],
@@ -131,27 +143,16 @@ fn a_date_sort_gives_the_exact_order_both_ways() {
         ],
     );
     assert_eq!(
-        titles(&sort_rows(&days, Column::Date, false)),
+        titles(&served_open(&rows, json!({}))),
         [
             vec!["Bravo", "Alpha"],
             vec!["Charlie", "Delta"],
             vec!["Echo"]
         ],
     );
-    // A section a search has emptied keeps its date's place, both ways.
-    let searched = filter_rows(&days, None, "Delta");
-    let empty: Vec<&str> = vec![];
-    assert_eq!(
-        titles(&sort_rows(&searched, Column::Date, true)),
-        [empty.clone(), vec!["Delta"], empty.clone()],
-    );
-    assert_eq!(
-        titles(&sort_rows(&searched, Column::Date, false)),
-        [empty.clone(), vec!["Delta"], empty],
-    );
     // Any other column orders inside a section and keeps every section where it was (A4).
     assert_eq!(
-        titles(&sort_rows(&days, Column::Title, true)),
+        titles(&served_open(&rows, json!({ "sort": "title", "asc": "1" }))),
         [
             vec!["Alpha", "Bravo"],
             vec!["Charlie", "Delta"],
@@ -161,45 +162,33 @@ fn a_date_sort_gives_the_exact_order_both_ways() {
 }
 
 #[test]
-fn search_leaves_exactly_a_tickets_rows() {
-    let region = recorded(&[
+fn the_deck_searches_and_filters_by_the_params_the_window_sends() {
+    let rows = [
         closed("Rework the login page", 20, 10),
         closed("Bravo", 20, 13),
         closed("Charlie", 19, 12),
         Closed("Delta", "C:/work/beta", "2026-11-19T09:00:00.000Z".into()),
         closed("Rework the login page", 18, 11),
-    ]);
-    let days = days_of(&region);
-
-    let found = filter_rows(&days, None, "LOGIN page");
+    ];
     assert_eq!(
-        titles(&found),
-        [
-            vec!["Rework the login page"],
-            vec![],
-            vec!["Rework the login page"]
-        ],
-        "both of its rows, every other section emptied and none dropped"
+        titles(&served_open(&rows, json!({ "q": "LOGIN page" }))),
+        [vec!["Rework the login page"], vec!["Rework the login page"]],
+        "both of its rows, in the two sections that hold them"
     );
     assert_eq!(
-        titles(&filter_rows(&days, None, "c:/WORK/beta")),
-        [vec![], vec!["Delta"], vec![]],
+        titles(&served_open(&rows, json!({ "q": "c:/WORK/beta" }))),
+        [vec!["Delta"]],
         "a field's value is searched too"
     );
-}
-
-#[test]
-fn a_kind_filter_shows_exactly_its_count() {
-    let region = recorded(&[
-        closed("Alpha", 20, 10),
-        closed("Bravo", 19, 12),
-        closed("Charlie", 18, 11),
-    ]);
-    let days = days_of(&region);
-    let rows = |days: &[Day]| days.iter().map(|d| d.rows.len() as u64).sum::<u64>();
-
-    assert_eq!(rows(&filter_rows(&days, Some("tickets"), "")), 3);
-    assert_eq!(rows(&filter_rows(&days, Some("logs"), "")), 0);
+    let count = |region: &Value| {
+        region["days"].as_array().map_or(0, |days| {
+            days.iter()
+                .map(|d| d["count"].as_u64().unwrap_or(0))
+                .sum::<u64>()
+        })
+    };
+    assert_eq!(count(&served(&rows, &json!({ "kind": "tickets" }))), 5);
+    assert_eq!(count(&served(&rows, &json!({ "kind": "logs" }))), 0);
 }
 
 fn keys(rt: &Runtime<State>) -> Vec<String> {
@@ -253,7 +242,7 @@ fn counting_relay(deck: &Scratch) -> (u16, Arc<AtomicUsize>) {
 }
 
 #[test]
-fn typing_filters_with_no_request() {
+fn typing_searches_the_deck_and_back_leaves_the_archive() {
     let deck = Scratch::start();
     let body = "> fix the thing\n\n1. It is done. *The test shows it.*\n\nThread itm_d2f9ed260436.";
     let ids: Vec<String> = ["Alpha search target", "Bravo other"]
@@ -317,7 +306,10 @@ fn typing_filters_with_no_request() {
     rt.pointer_down(x, y);
     rt.pointer_up(x, y);
     rt.frame(0.0);
-    rt.paste("SEARCH target");
+    // Two edits, as two keystrokes are.
+    rt.paste("SEARCH");
+    rt.frame(0.0);
+    rt.paste(" target");
     rt.frame(0.0);
     settle(&mut rt);
 
@@ -325,12 +317,20 @@ fn typing_filters_with_no_request() {
     assert!(drawn.contains(&row(&ids[0])), "the match stays: {drawn:?}");
     assert!(
         !drawn.contains(&row(&ids[1])),
-        "the other row goes: {drawn:?}"
+        "the deck left the other row out: {drawn:?}"
     );
+    assert_eq!(rt.state.query.archive.q, "SEARCH target");
+    let asked = requests.load(Ordering::SeqCst) - before;
+    assert!(
+        (1..=2).contains(&asked),
+        "typing asked the deck once per edit at most: {asked} requests"
+    );
+
+    rt.update(|s, _| app::back(s));
+    rt.frame(0.0);
     assert_eq!(
-        requests.load(Ordering::SeqCst),
-        before,
-        "typing asked the deck nothing"
+        rt.state.query.screen, "home",
+        "Back leaves the archive, not the last keystroke"
     );
 }
 
@@ -357,13 +357,12 @@ fn archive_window_at(region: Value, width: f32) -> Runtime<State> {
 fn a_frame_stays_under_50_ms_at_real_scale() {
     // 10,000 rows over 50 days, 200 a day, Today's open and every other folded (A5).
     let titles: Vec<String> = (0..10_000).map(|i| format!("Ticket number {i}")).collect();
-    let region = recorded(
-        &titles
-            .iter()
-            .enumerate()
-            .map(|(i, title)| Closed(title.as_str(), "C:/work/alpha", stamp(i / 200, i % 200)))
-            .collect::<Vec<_>>(),
-    );
+    let closed: Vec<Closed> = titles
+        .iter()
+        .enumerate()
+        .map(|(i, title)| Closed(title.as_str(), "C:/work/alpha", stamp(i / 200, i % 200)))
+        .collect();
+    let region = recorded(&closed);
     assert_eq!(
         region["days"].as_array().map(|d| d
             .iter()
@@ -371,7 +370,12 @@ fn a_frame_stays_under_50_ms_at_real_scale() {
             .sum::<usize>()),
         Some(10_000)
     );
-    let mut rt = archive_window(region);
+    // The deck's answer to a search and a title sort, Today's every match served.
+    let searched = served(
+        &closed,
+        &json!({ "q": "NUMBER 1", "sort": "title", "asc": "1", "open": "2026-11-20", "more": "2026-11-20:1000" }),
+    );
+    let mut rt = archive_window(region.clone());
     rt.frame(0.0);
     // The bar is a release build's, as the window ships (`cargo build --release`): the gate's debug build
     // draws every row and prints its times, and `cargo test --release` holds them to 50 ms: a debug Rune,
@@ -382,20 +386,13 @@ fn a_frame_stays_under_50_ms_at_real_scale() {
         ("release", Some(Duration::from_millis(50)))
     };
     // Today holds tickets 0 to 199; "number 1" is in 1, 10 to 19 and 100 to 199.
-    for (case, search, drawn) in [
-        ("view order", "", 200),
-        ("searched and sorted", "NUMBER 1", 111),
+    for (case, region, drawn) in [
+        ("view order", region, 200),
+        ("searched and sorted", searched, 111),
     ] {
-        rt.update(|s, _| {
-            s.regions.archive.search = TextEdit::new(search);
-            s.prefs.archive_sort = if search.is_empty() {
-                ArchiveSort::default()
-            } else {
-                ArchiveSort {
-                    column: Column::Title,
-                    ascending: true,
-                }
-            };
+        rt.update(move |s, _| {
+            s.view.regions.insert("archive".into(), region);
+            s.regions.archive.new_view();
         });
         rt.frame(1.0 / 60.0);
         assert_eq!(

@@ -4,8 +4,11 @@
  * screen, and beside a row's detail, `{}`. The rows are `unscannedRows`' own, read off disk and never through the
  * view's `readDeck` (L3), and scanned only where served.
  */
+import { isMainThread } from 'node:worker_threads';
+
 import { archivePage } from '../archive-page.mjs';
 import { unscannedRows } from '../archive.mjs';
+import { warmWithheld } from '../archive-withheld.mjs';
 
 const SORTS = new Set(['date', 'kind', 'title']);
 /** The most rows one section may ask for: a bad `more` is bounded rather than serving every row. */
@@ -37,7 +40,12 @@ export function archiveAsk(params = {}) {
 export function archiveView(query = {}, now = Date.now()) {
   // With a row's `id` the detail draws instead of the list (F2), so the list is not built.
   if (query.screen !== 'archive' || query.id) return {};
-  return archivePage(archiveAsk(query.archive), unscannedRows(), now);
+  const rows = unscannedRows();
+  const page = archivePage(archiveAsk(query.archive), rows, now);
+  // The memo warms in the view worker's idle time once the page is served (A4); a main-thread caller, a script
+  // or a test, is not held open by it.
+  if (!isMainThread) warmWithheld(rows).catch((err) => console.error('pilot deck: archive memo not warmed:', err));
+  return page;
 }
 
 export default ({ query }) => archiveView(query);
