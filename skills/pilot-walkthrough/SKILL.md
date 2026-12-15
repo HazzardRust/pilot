@@ -20,6 +20,17 @@ Before posting, stand up everything the `url` needs and leave it running, alread
 
 The body names each address, port and dir the user meets, `localhost:3242` or `C:/work/app`, with a clause saying what it is: "the scratch deck this run started", "the feature's worktree". An address with no clause is refused by the deck when it is the `url`, and is a question to the user wherever it is.
 
+## Pictures and recordings
+
+A file you attach can save the user a step; it never saves them a judgement.
+
+- A screenshot replaces a step whose only job is to show a static result: a screen in its finished state, a plot, a CLI's output. Take it at the tip the checks table names; a Rune window comes from its `--snap`.
+- A recording replaces a step that shows a short flow: a click through two or three screens, a page that changes as it loads. It is an MP4 of a web page only, from chrome-devtools' screencast, which needs ffmpeg on the machine; without ffmpeg, a screenshot or a step. The deck holds an agent recording to 30 s, 10 MB and 3 per ticket, and refuses one past any of them.
+- Neither replaces a step that asks for the user's judgement of feel, sound or timing: how a drag feels, how audio sounds, whether an animation is too slow. That stays a step, and a file beside it is context, not the answer.
+- Attach them with `files` on the walkthrough post, so they stay on the Gate 2 thread: absolute paths in your worktree or scratchpad.
+- Before you capture, clear the screen of secrets: no token, key, `.env` value or signed-in account the user did not ask to see. Crop or retake rather than post one.
+- A text file the user would read is attached whole; you read a big one by range (`offset`, `limit`), never whole into your context.
+
 ## Shape
 
 - `slice` is set, to the feature's own row as the status table names it, so the deck checks the walkthrough as a review one.
