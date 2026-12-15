@@ -98,10 +98,14 @@ None is lasting; nothing goes to `GLOSSARY.md`.
 
 - **A1** *assumed*, Level: functionality, posted itm_4d5483c434b1. The deck header (web and Rune) shows ctx as a token count banded on the guard's marks, as the status line does (ADR 0264's follow-on). Tradeoff: one more slice and a Rune edit. Rejected: keep the percentage and drop spec 4.
   Answer (user, 2026-12-15T09:10:58Z): "Count, like the status line", the default.
+  Verdict: stands — answered on itm_4d5483c434b1
 - **A2** *assumed*, Level: functionality, posted itm_91937b837c74. A scratch deck shows only its own sessions' usage, "unknown" until one reports. Tradeoff: true account limits hidden on a fresh scratch deck. Rejected: scratch deck reads live limits, own ctx only.
   Answer (user, 2026-12-15T09:11:04Z): "Only its own sessions", the default.
+  Verdict: stands — pressed by the user on itm_91937b837c74
 - **A3** *assumed*, Level: technical. `entryFor` returns the newest entry in the tab's folder that is the owner's or unowned. Tradeoff: an unregistered session in the same folder with the pilot status line could show if it is newer than the owner's. Rejected: owner only, which reads "unknown" after every `/clear` hand-off until the session restarts.
+  Verdict: stands
 - **A4** *assumed*, Level: technical. Entries without `dir` (the old folder-keyed shape) are ignored by every new reader. Tradeoff: a session still on an older plugin shows "unknown" on the deck until it restarts. Rejected: reading old entries by folder, which brings E1 back.
+  Verdict: stands
 
 ## 7. Out of scope
 
