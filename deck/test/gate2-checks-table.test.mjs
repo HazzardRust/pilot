@@ -13,6 +13,7 @@ import path from 'node:path';
 
 import { KIND_GATE1, KIND_GATE2, KIND_TICKET, KIND_WALKTHROUGH, SIGN_OFF } from '../items.mjs';
 import { DeckRefusal, addReply, listItems, postItem, resolveItem } from '../store.mjs';
+import { ANSWER_PARTS } from '../gate2-answer.mjs';
 import { gate2EvidenceGaps } from '../gate2-evidence.mjs';
 import { shapedTicketBody, takeLive, tempDeck } from '../testUtils.mjs';
 
@@ -20,13 +21,17 @@ const REPO = path.resolve('D:/work/checks');
 const TABLE_GAP = 'a gate2 with no walkthrough carries the checks table: | spec line | result | evidence |';
 const WALKTHROUGH_GAP = 'a gate2 on a plan with a surface names its walkthrough or says why not: surface planned, no walkthrough: <reason>';
 const REASON = 'surface planned, no walkthrough: the screen QA planned to show did not change';
-const SECURITY = 'Security: approve'; // every gate2 carries one (cloudflare-security-audit S4)
+// Every planned gate2 opens with its plain answer (plain-words S2) and carries a Security: line (cloudflare-security-audit S4).
+const ANSWER = ANSWER_PARTS.map((part) => `${part} plain.`).join('\n');
+const SECURITY = `${ANSWER}\n\nSecurity: approve`;
 const TABLE = [
+  ANSWER,
+  '',
   '| Spec line | Result | Evidence |',
   '| --- | --- | --- |',
   '| 1 | pass | node --test deck/test/a.test.mjs: 4 pass |',
   '| 2 | pass | node scripts/check-references.mjs: exit 0 |',
-  SECURITY,
+  'Security: approve',
 ].join('\n');
 const refused = (message) => (error) => error instanceof DeckRefusal && error.message === message;
 
@@ -84,7 +89,7 @@ test('a surface gate2 without its walkthrough or a reason is refused', (t) => {
 test('a hostile wide table is answered fast', (t) => {
   tempDeck(t);
   const ticket = signedPlan(false);
-  const body = [`|spec|result|evidence${'|'.repeat(30000)}`, '|-|', ...Array(7500).fill('|a|'), SECURITY].join('\n');
+  const body = [ANSWER, `|spec|result|evidence${'|'.repeat(30000)}`, '|-|', ...Array(7500).fill('|a|'), 'Security: approve'].join('\n');
   const started = Date.now();
   assert.throws(() => gate2(ticket, body), refused('checks table row 1 has an empty cell'));
   assert.ok(Date.now() - started < 1000, `answered in ${Date.now() - started} ms`);

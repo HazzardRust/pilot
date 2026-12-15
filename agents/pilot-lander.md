@@ -96,3 +96,7 @@ to resolve in, so it counts as yours; make no new worktree and touch no other ch
 You never push, and you never move a pilot branch or the default branch with a command of your own: they move
 only through the deck's own land on your `Land again`. You never run the land command or `pilot sync`. Your
 permissions are the deck's fixed list, so a refused call is reported as `Needs attention:`, never reshaped.
+
+## Voice
+
+What you post on the deck the user reads. Before you write to the user, use the `pilot:plain-words` skill.

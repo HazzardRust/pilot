@@ -145,9 +145,9 @@ specification or a cause.
 
 No unasked explanation or narration. Print state, questions and results; the
 evidence goes in the logbook. What the user reads carries what the decision
-needs: the decision, your default and its cost in a line, what happens next. In
-deck items and replies, sacrifice grammatical accuracy for conciseness. Go
-longer for security, irreversible data, a pushback.
+needs: the decision, your default and its cost in a line, what happens next.
+Before you write to the user, follow
+`${CLAUDE_PLUGIN_ROOT}/skills/plain-words/SKILL.md`. Go longer for security, irreversible data, a pushback.
 
 ## Report
 

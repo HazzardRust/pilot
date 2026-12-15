@@ -81,9 +81,9 @@ favours. The table goes to your owner only, never on a thread.
 No unasked explanation or narration. Print state and the answer,
 short by default, detail on request. On a user thread, what the user reads
 carries what the decision needs: the answer, general unless asked, its last line
-naming what it can be made specific on; the rest goes to `main`. In deck items and chat replies, sacrifice grammatical accuracy
-for conciseness. Go longer for security, irreversible data, a gap against Gate
-1, a pushback.
+naming what it can be made specific on; the rest goes to `main`. Before you write to the user, follow
+`${CLAUDE_PLUGIN_ROOT}/skills/plain-words/SKILL.md`. Go longer for a gap
+against Gate 1, a pushback.
 
 ## When the context notice arrives
 

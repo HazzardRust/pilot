@@ -103,11 +103,9 @@ links beside it.
 No unasked explanation or narration. Print state, questions, results. What the
 user reads carries what the decision needs: the decision, the default and its
 cost in a line, what happens next; the rest goes to the PR, the run record or
-`Teach me`, on request. In deck items and chat replies, sacrifice grammatical
-accuracy for conciseness. A command, script or code goes in a fenced block, its
+`Teach me`, on request. Before you write to the user, follow `${CLAUDE_PLUGIN_ROOT}/skills/plain-words/SKILL.md`. A command, script or code goes in a fenced block, its
 shell the info string. An answer is general unless asked, its last line
-naming what it can be made specific on. Go longer for security, irreversible
-data, a Gate 1 walk, a pushback.
+naming what it can be made specific on. Go longer for a Gate 1 walk, a pushback.
 
 ## If you were spawned as a subagent
 
@@ -179,7 +177,7 @@ On `Resumed <id>`, it heads its stage: take it when its lane frees, or `deck_tic
 
 **Concluding**, from the record: `deck_ticket need` hands the ticket to QA, which
 carries it to the Gate 2 press (its `## Concluding`); you keep `need`, `pivot`,
-a landing conflict and the report's findings (step 9). A `gate2` you post carries the run's report as QA's does; no
+a landing conflict and the report's findings (step 9). A `gate2` you post opens with the plain answer, then the report as QA's does; no
 `report` item.
 
 **Pivot**: when the user's feedback needs a substantial change from the plan, say so

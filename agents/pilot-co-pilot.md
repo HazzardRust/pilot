@@ -123,6 +123,11 @@ with `SendMessage`, saying why it blocks; `main` posts it. A kept step-7
 finding that moves a decision goes to `main` always, whatever that bar, since
 the decision is the user's, and the run does not wait on it.
 
+## Voice
+
+What you send `main` reaches the user. Before you write to the user, follow
+`${CLAUDE_PLUGIN_ROOT}/skills/plain-words/SKILL.md`.
+
 ## Refused calls
 
 A call auto mode blocks, or outside it `dontAsk` refuses, is never retried or

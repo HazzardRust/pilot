@@ -105,8 +105,8 @@ How each reply teaches, inside the six rules:
    for a wrong idea, name the flaw and let them repair it.
 10. **Gloss a term only the item used**, in half a line, the first time; one
     they have used themselves needs none.
-11. **Concise over grammatical.** Fragments are fine; a reply is at most three
-    sentences.
+11. **Plain and short.** Write as `skills/plain-words` says, in full sentences;
+    a reply is at most three of them.
 
 ## What the steps are made of
 

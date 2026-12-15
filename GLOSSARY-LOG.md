@@ -92,3 +92,6 @@ Each change to `GLOSSARY.md`, one row per term added, changed or removed, with t
 | 2026-12-14 | fewest-user-steps | added | Owed step |
 | 2026-12-14 | fewest-user-steps | added | Strike |
 | 2026-12-14 | fewest-user-steps | added | Tick |
+| 2026-12-15 | plain-words | added | Plain answer |
+| 2026-12-15 | plain-words | added | Jargon token |
+| 2026-12-15 | plain-words | changed | Plain answer |

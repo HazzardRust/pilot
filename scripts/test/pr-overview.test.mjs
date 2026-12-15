@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-import { builtLine, crewRoles, overviewBlock, overviewOf, overviewProblems as allProblems, whatChangesOf } from '../pr-overview.mjs';
+import { builtLine, crewRoles, overviewBlock, overviewOf, overviewProblems as allProblems, PLAIN_MAX_CHARS, plainProblems, whatChangesOf } from '../pr-overview.mjs';
 
 // The token and length pins below speak of the other rules; the label rule has its own test.
 const overviewProblems = (text, roles) => allProblems(text, roles).filter((p) => p.rule !== 'overview-label');
@@ -61,6 +61,71 @@ test('a What changes label is read, and its absence is a problem', () => {
   assert.equal(whatChangesOf('- **What changes**:\n- **Why**: x.'), null, 'an empty label does not borrow the next line');
   assert.deepEqual(allProblems('- **What change**: the deck is faster.', ROLES).map((p) => [p.line, p.rule]), [[1, 'overview-label']]);
   assert.deepEqual(allProblems('- **What changes**: the deck is faster.', ROLES), []);
+});
+
+// plain-words S1: the one token list both plain checks use.
+test('plainProblems names each jargon token, one plain-token problem each', () => {
+  const found = plainProblems('fixed at 36102bf0 in deck/store.mjs per FUND-F1 and itm_be82632810', []);
+  assert.deepEqual(found.map((p) => p.rule), ['plain-token', 'plain-token', 'plain-token', 'plain-token']);
+  const messages = found.map((p) => p.message).join('\n');
+  for (const token of ['36102bf0', 'deck/store.mjs', 'FUND-F1', 'itm_be82632810']) assert.match(messages, new RegExp(token.replace('.', '\\.')), token);
+  assert.equal(plainProblems('QA F2 still stands.', []).length, 1, 'a QA finding id');
+  assert.equal(plainProblems('A run of 1234567 or deadbeef, and before/after, is plain.', []).length, 0, 'hex needs a digit and a letter; a path needs an extension');
+  assert.deepEqual(plainProblems('see scripts/test/pr-overview.test.mjs', []).map((p) => p.message), ['a path: scripts/test/pr-overview.test.mjs'], 'a name with dots');
+  assert.deepEqual(plainProblems('see abc1234/x.mjs', []).map((p) => p.message), ['a path: abc1234/x.mjs'], 'one token, not a sha and a path');
+});
+
+test('a token is quoted with backticks stripped, cut to 40 chars', () => {
+  const [role] = plainProblems('ask `qa` now', ['`qa`']);
+  assert.equal(role.message, 'a crew role name: qa');
+  const long = `deck/${'x'.repeat(60)}.mjs`;
+  const [path] = plainProblems(`see ${long}.`, []);
+  assert.ok(path.message.endsWith(long.slice(0, 40)), path.message);
+});
+
+// QA's reply on the 2026-12-14 security ticket, read from the deck store: the illustration a plain answer is held to.
+const EXEMPLAR = [
+  'Straight answer: a modest improvement, on thin evidence, at a real cost. Not a regression in anything I measured.',
+  '',
+  'Better:',
+  '- Same planted path traversal: the old reviewer found it but let it through (WARN). The new one blocked it, 2 of 2 runs. Same harmless twin: neither flagged it, 0 false positives both arms.',
+  "- New `/pilot:security-sweep` (whole repo, on request) found the fixture's planted bug at its line and left the safe twin alone.",
+  '- A gate2 can no longer claim `Security: not triggered` when the feature touched agents/, hooks/, skills/ or settings.',
+  '',
+  'Worse or costlier:',
+  '- Reviewer moved Sonnet → Opus: each review costs more.',
+  '- 678KB of pinned third-party method ships in the plugin: more to carry and re-pin.',
+  '- `npm audit` is gone (your question timed out to "delete"). A diff that adds a vulnerable package version is no longer checked against advisories.',
+  '- Review is now once per ticket, not per slice, so a bad slice is caught later.',
+  '',
+  "How sure: not very. The before/after is 8 runs on 1 toy diff of 1 bug class. The real-PR look (electrical-sales) found nothing to fix. That fits \"no harm\", but it can't show a gain.",
+  '',
+  "My read: sign off if the extra Opus cost per review is acceptable to you. If you want proof first, Not yet and I'd ask for a bigger eval: 5+ bug classes, real PRs.",
+].join('\n');
+
+test('the exemplar answer has no jargon token', () => {
+  assert.deepEqual(plainProblems(EXEMPLAR, []).filter((p) => p.rule === 'plain-token'), []);
+});
+
+test('a hostile body is one plain-long problem, answered within 1 s', () => {
+  const body = `${'a/'.repeat(50_000)}${'0123456789abcdef'.repeat(6_250)}`;
+  assert.ok(body.length >= 200_000);
+  const started = performance.now();
+  const found = plainProblems(body, ROLES);
+  const took = performance.now() - started;
+  assert.deepEqual(found.map((p) => [p.line, p.rule]), [[1, 'plain-long']]);
+  assert.ok(took < 1000, `${took} ms`);
+  assert.equal(plainProblems('x'.repeat(PLAIN_MAX_CHARS), []).length, 0, 'at the bound the text is scanned');
+  assert.deepEqual(plainProblems('x'.repeat(PLAIN_MAX_CHARS + 1), []).map((p) => p.rule), ['plain-long'], 'one past it is not');
+});
+
+test('an overview over the bound is one overview-long, never passed', () => {
+  const found = overviewProblems(`- **What changes**: ${'word '.repeat(PLAIN_MAX_CHARS / 5)}S2.`, ROLES);
+  assert.deepEqual(found.map((p) => p.rule), ['overview-long']);
+  assert.match(found[0].message, /chars/);
+  const started = performance.now();
+  assert.deepEqual(overviewProblems(' \n'.repeat(100_000), ROLES).map((p) => p.rule), ['overview-long'], 'a whitespace body is not read for its label');
+  assert.ok(performance.now() - started < 1000);
 });
 
 test('crewRoles lists agents/pilot-*.md minus the prefix', () => {
