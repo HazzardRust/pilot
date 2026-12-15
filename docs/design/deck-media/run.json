@@ -24,7 +24,7 @@
     },
     {
       "slice": "S3",
-      "state": "implementing",
+      "state": "pushed 5ad7cc7",
       "after": [
         "S1",
         "S2"
@@ -51,7 +51,7 @@
     },
     {
       "slice": "S5",
-      "state": "pushed 4a9cd6d",
+      "state": "integrated",
       "after": [
         "S1"
       ],
@@ -99,19 +99,9 @@
       ]
     }
   ],
-  "next": "S5 integrating, then S6, S8, S11; S3 implementing; S9 after S6; S7 after S5+S6",
-  "updatedAt": "2026-12-15T08:02:49.531Z",
+  "next": "S6 integrating, then S8, S11, S3; S4, S10 after S3; S7, S9 after S6",
+  "updatedAt": "2026-12-15T08:16:42.268Z",
   "friction": [
-    {
-      "agent": "pilot-architect",
-      "what": "check-slices reads any table inside section 2 as spec rows",
-      "evidence": "the edge-case table had to become its own section 2a"
-    },
-    {
-      "agent": "pilot-problem-analyst",
-      "what": "pilot deck --help has no help flag and focused the user's Rune window instead",
-      "evidence": "PID 5260 focused; nothing started"
-    },
     {
       "agent": "pilot-problem-analyst",
       "what": "pilot store export writes exported.json into the store it exports",
@@ -306,6 +296,17 @@
       "what": "cargo clippy, test and release build take about 12 min together on a cold target",
       "evidence": "S11 report",
       "size": 12
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "Slice files name neither structural rule that went red at the gate: deck/README row per module and the process.platform seam (third slice hitting the README row)",
+      "evidence": "S3 gate: platform-reads 'only the seam reads process.platform', deck-readme 'every deck module is listed'",
+      "size": 2
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "deck_reply has no repo and the client stamps none; ctx.repo for a reply must be the thread's stored repo, which the slice file did not say",
+      "evidence": "S3 typescript-reviewer HIGH, validator confirmed"
     }
   ],
   "trailers": {
@@ -339,6 +340,21 @@
         "Evidence: B5 test: a 160 KB log with a Bearer ghp_ line 422 \"ci.log looks like it holds a credential, so it was not attached.\", no file left; \"the token field is nullable\" taken. Live: GITHUB_TOKEN log 422 same sentence.",
         "Evidence: B6 test: mp4Ms 5000 for the 5 s fixture, v1 mvhd 5000, fragmented mehd 12000, 7000 past a 64-bit box and zero-sized moov, null with no moov, cut or missing file. Passed when first run (written before its test).",
         "Evidence: live gate: scratch deck :4393 on the worktree code took real img100.jpg, Alarm01.wav, icon.png, notes.txt (201, sniffed types); GET of .txt text/plain with nosniff and sandbox CSP."
+      ]
+    },
+    "S3": {
+      "at": "5ad7cc73e739e9b085f27be1985123bc19f3bec9",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: warn",
+        "Reviewed-by: pilot:security-reviewer: approve",
+        "Review: pilot:typescript-reviewer a96f1d444cfc8c3e6 0/1/2/3/0 1 0 5 1",
+        "Review: validator a8ea2c6adb02f8ff1 0/1/0/0/0 1 0 1 0",
+        "Review: pilot:security-reviewer a8b1c474637ab85f0 0/0/1/0/0 0 0 1 0",
+        "Evidence: B1 test: a scratchpad PNG gives one descriptor; the item posted with files carries them, owned by the item; a reply attaches a file from its thread's worktree: 4/4 red against a stub, then green; reply test red with the item.repo line removed",
+        "Evidence: B2 test: outside the roots is refused, nothing posted: C:/Windows/win.ini gives \"files[0]: only files under this run's worktrees or your scratchpad can be attached.\", no new item, no media file; red then green",
+        "Evidence: B3 test: a symlink out of a root is refused: a junction in the repo to the home folder refused the same way, media folder empty; red then green",
+        "Evidence: B4 test: missing path \"files[0]: <path> does not exist.\"; .env refused by name; a later refused path leaves no earlier file; a post refused after copy leaves no file; a network path refused before it is touched (red took 21 s SMB attempt, then green)",
+        "Evidence: B5 look: scratch deck :4391: a headless-Chrome screenshot PNG attached by real deck_post (walkthrough, pilot:pilot-qa) and deck_reply through /api/tool: 200, 200; item.files 1 descriptor at /media/<item id>/med_....png; the thread page drew the reply's screenshot (naturalWidth 978); post-level picture drawn once S8 is in; E13 refusals 400 with exact sentences"
       ]
     },
     "S5": {
@@ -455,7 +471,8 @@
     {
       "agent": "pilot:pilot-implementer",
       "slice": "S3",
-      "start": "2026-12-15T09:05:00.000Z"
+      "start": "2026-12-15T09:05:00.000Z",
+      "end": "2026-12-15T10:05:00.000Z"
     }
   ],
   "tests": [
@@ -584,6 +601,42 @@
       "exit": 0,
       "minutes": 1.56,
       "at": "2026-12-15T07:59:13.225Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/deck-media-s3",
+      "sha": "55744c49f9b7e6310fb17678184283e963c1e7d4",
+      "scope": "selected 86 of 836 test files since 2b99611; deferred: selection is 51252 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 1.6,
+      "at": "2026-12-15T08:11:23.656Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/deck-media",
+      "sha": "2b99611de2988aa281f0e9dadf921b6620e7aed6",
+      "scope": "full suite: selection is 41925 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 19.63,
+      "at": "2026-12-15T08:13:44.175Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/deck-media-s3",
+      "sha": "47364cd17b81ec75350c3cd878bf6ba0a56a5fc8",
+      "scope": "selected 86 of 836 test files since 2b99611; deferred: selection is 52145 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 1.89,
+      "at": "2026-12-15T08:14:07.906Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/deck-media-s3",
+      "sha": "5ad7cc73e739e9b085f27be1985123bc19f3bec9",
+      "scope": "selected 86 of 838 test files since 015093a; deferred: selection is 52220 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 1.49,
+      "at": "2026-12-15T08:16:00.320Z"
     }
   ]
 }

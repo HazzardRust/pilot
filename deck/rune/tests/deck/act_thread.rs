@@ -41,6 +41,7 @@ fn reply(id: &str, text: &str, choice: Option<&str>) -> Action {
         id: id.into(),
         text: text.into(),
         choice: choice.map(str::to_string),
+        files: Vec::new(),
     }
 }
 
