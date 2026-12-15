@@ -304,8 +304,8 @@ function writeToThread(id, change, deck = readDeck()) {
  * direction to fail in — the thread is open afterwards, so the user pressing the button again gets their words in, which is exactly
  * what the closed thread would not let them do.
  */
-export function addReply(id, said) {
-  requireText('reply', said);
+export function addReply(id, said, files = []) {
+  if (!files.length || typeof said !== 'string' || said.trim()) requireText('reply', said); // files alone need no words (deck-media E17)
   refuseCredentials('this reply', said);
 
   const read = readDeck();
@@ -330,7 +330,7 @@ export function addReply(id, said) {
   // Before the repeat check: a double-clicked Sign off on a gate2 is refused, not a second landing,
   // and any press on a landed, landing or queued gate2 is refused, so it cannot withdraw that Sign off (gate-stays-signed spec 3).
   if (choice !== null && thread.kind === KIND_GATE2) refuseLanding(thread);
-  if (last?.from === 'user' && (last.text === text || last.text === answer) && Date.now() - Date.parse(last.repliedAt) < REPEAT_MS) {
+  if (!files.length && last?.from === 'user' && (last.text === text || last.text === answer) && Date.now() - Date.parse(last.repliedAt) < REPEAT_MS) {
     return thread;
   }
 
@@ -342,7 +342,7 @@ export function addReply(id, said) {
 
   return writeToThread(id, (deck, item) => {
     deck.seq = seqOf(deck) + 1;
-    const reply = { from: 'user', text, repliedAt: new Date().toISOString(), seq: deck.seq };
+    const reply = { from: 'user', text, repliedAt: new Date().toISOString(), seq: deck.seq, ...(files.length ? { files } : {}) };
     item.replies.push(reply);
     claimForExplorer(item); // a steps thread's first reply makes it the explorer's, in this write (steps-thread-explorer L3)
     if (assumed) delete item.blocking;

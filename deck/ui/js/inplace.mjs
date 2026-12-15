@@ -15,6 +15,7 @@
  */
 
 import { forEach } from './dom.mjs';
+import { dropFiles, sentFiles, uploading } from './media.mjs';
 
 export function install(env, refresh, settle) {
   var document = env.document;
@@ -56,12 +57,21 @@ export function install(env, refresh, settle) {
     if (at !== -1) flying.splice(at, 1);
   };
 
+  // A reply box takes dropped files from the first drag over it (deck-media S1); a box a swap redrew is taken the same way.
+  document.addEventListener('dragover', function (event) {
+    var form = event.target && typeof event.target.closest === 'function' ? event.target.closest('form[action="/reply"]') : null;
+    if (!form) return;
+    event.preventDefault(); // this first drag's drop is allowed; the form's own listeners take every one after
+    dropFiles(form);
+  });
+
   document.addEventListener('submit', function (event) {
     var form = event.target;
     // A trigger's first press is `confirm.mjs`'s, which has already called it off (L4).
     if (event.defaultPrevented || !form || form.getAttribute('data-in-place') === null) return;
     event.preventDefault();
-    if (flying.indexOf(form) !== -1) return;
+    // Send waits on the files still going up (deck-media E6); its button is off until they land.
+    if (flying.indexOf(form) !== -1 || uploading(form)) return;
     flying.push(form);
     var pressed = event.submitter;
 
@@ -95,6 +105,7 @@ export function install(env, refresh, settle) {
           forEach(form.querySelectorAll('textarea'), function (box) {
             box.value = '';
           });
+          sentFiles(form, body.get('files')); // the files it carried leave the box with the words
           return settle();
         }
         if (answer.redirected) history.pushState(null, '', answer.url);

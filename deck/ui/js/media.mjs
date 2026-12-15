@@ -1,0 +1,271 @@
+/*
+ * Files dropped on a reply box (deck-media spec 1, §2a E3 E5 E6 E7 E15 E18; ADR NNNN). `dropFiles(form)` makes a reply
+ * form take drops: each file gets a chip under the box (name, size, state), uploads at once to `POST /api/media`, and
+ * once taken its id joins the hidden `files` field the reply posts. A refused chip turns red with the deck's own
+ * sentence and a Remove; the other chips still send. While any upload runs, Send is off and says how far along it is.
+ *
+ * It reads its globals off the form's own document and window, never a page-wide one, so a test hands it a stand-in
+ * form (`deck/test/media-drop.test.mjs`). Names are only ever set as text, never as markup.
+ */
+
+var MAX_FILES = 4;
+var FOLDER = "Folders can't be attached; drop the files inside.";
+var TOO_MANY = 'A reply takes at most 4 files.';
+
+var sizeLabel = function (bytes) {
+  return bytes >= 1024 * 1024 ? (bytes / (1024 * 1024)).toFixed(1).replace(/\.0$/, '') + ' MB' : Math.max(1, Math.round(bytes / 1024)) + ' KB';
+};
+
+var stateOf = function (form) {
+  return form.deckMedia;
+};
+
+/** Whether any of this form's files is still on its way up: Send waits on it (E6). */
+export function uploading(form) {
+  var state = stateOf(form);
+  if (!state) return false;
+  for (var at = 0; at < state.chips.length; at += 1) if (state.chips[at].state === 'uploading') return true;
+  return false;
+}
+
+/** The chips whose ids a reply just carried, taken away; a chip dropped while it was in flight stays for the next (E6). */
+export function sentFiles(form, sent) {
+  var state = stateOf(form);
+  if (!state || !sent) return;
+  var ids = String(sent).split(',');
+  state.chips.slice().forEach(function (chip) {
+    if (chip.id && ids.indexOf(chip.id) !== -1) remove(state, chip);
+  });
+  state.note.textContent = '';
+}
+
+function remove(state, chip) {
+  var at = state.chips.indexOf(chip);
+  if (at !== -1) state.chips.splice(at, 1);
+  // A file removed on its way up is called off, so the deck deletes its `.part` rather than keep an unsent file.
+  if (chip.abort) chip.abort.abort();
+  if (chip.el.parentNode) chip.el.parentNode.removeChild(chip.el);
+  sync(state);
+}
+
+/** The hidden field, the box's `required`, and Send, from the chips as they stand. */
+function sync(state) {
+  var taken = [];
+  var flying = 0;
+  state.chips.forEach(function (chip) {
+    if (chip.state === 'done') taken.push(chip.id);
+    if (chip.state === 'uploading') flying += 1;
+  });
+  state.field.value = taken.join(',');
+  // A reply of files alone needs no words (E17), so the box stops asking for them while a file is attached.
+  if (state.box) {
+    if (taken.length || flying) state.box.removeAttribute('required');
+    else if (state.boxRequired) state.box.setAttribute('required', '');
+  }
+  if (state.send) {
+    state.send.disabled = flying > 0;
+    state.send.textContent = flying > 0 ? 'Uploading ' + (taken.length + 1) + ' of ' + (taken.length + flying) + '…' : state.sendLabel;
+  }
+}
+
+function paint(state, chip, why, retry) {
+  var document = state.document;
+  chip.el.setAttribute('data-state', chip.state);
+  chip.why.textContent = why || '';
+  while (chip.actions.firstChild) chip.actions.removeChild(chip.actions.firstChild);
+  if (retry) {
+    var again = document.createElement('button');
+    again.type = 'button';
+    again.textContent = 'Retry';
+    again.addEventListener('click', function () {
+      send(state, chip);
+    });
+    chip.actions.appendChild(again);
+  }
+  var off = document.createElement('button');
+  off.type = 'button';
+  off.textContent = 'Remove';
+  off.addEventListener('click', function () {
+    remove(state, chip);
+  });
+  chip.actions.appendChild(off);
+  sync(state);
+}
+
+function chipFor(state, name, size) {
+  var document = state.document;
+  var el = document.createElement('li');
+  el.className = 'chip';
+  var label = document.createElement('span');
+  label.className = 'chip-name';
+  label.textContent = name;
+  el.appendChild(label);
+  if (size !== null) {
+    var weight = document.createElement('span');
+    weight.className = 'chip-size';
+    weight.textContent = sizeLabel(size);
+    el.appendChild(weight);
+  }
+  var why = document.createElement('span');
+  why.className = 'chip-why';
+  el.appendChild(why);
+  var actions = document.createElement('span');
+  actions.className = 'chip-actions';
+  el.appendChild(actions);
+  state.list.appendChild(el);
+  var chip = { el: el, why: why, actions: actions, name: name, size: size, state: 'refused', id: null, file: null };
+  state.chips.push(chip);
+  return chip;
+}
+
+function refuse(state, name, size, why) {
+  var chip = chipFor(state, name, size);
+  paint(state, chip, why, false);
+}
+
+function send(state, chip) {
+  var item = state.item ? state.item.value : '';
+  var stopped = 'Upload of ' + chip.name + ' stopped.';
+  chip.state = 'uploading';
+  chip.abort = state.AbortController ? new state.AbortController() : null;
+  paint(state, chip, 'Uploading…', false);
+  state
+    .fetch('/api/media?item=' + encodeURIComponent(item) + '&name=' + encodeURIComponent(chip.name), {
+      method: 'POST',
+      headers: { 'content-type': 'application/octet-stream' },
+      body: chip.file,
+      signal: chip.abort ? chip.abort.signal : undefined,
+    })
+    .then(function (answer) {
+      return answer.json().then(
+        function (said) {
+          return { ok: answer.status === 201, said: said };
+        },
+        function () {
+          return { ok: false, said: {} };
+        },
+      );
+    })
+    .then(
+      function (got) {
+        chip.abort = null;
+        if (state.chips.indexOf(chip) === -1) return; // removed while it flew
+        if (got.ok && got.said && typeof got.said.id === 'string') {
+          chip.state = 'done';
+          chip.id = got.said.id;
+          return paint(state, chip, '', false);
+        }
+        chip.state = 'refused';
+        // The deck's own sentence when it gave one (E15 among them), else the stop the user can retry (E7).
+        var why = got.said && typeof got.said.error === 'string' ? got.said.error : stopped;
+        paint(state, chip, why, why === stopped);
+      },
+      function () {
+        if (state.chips.indexOf(chip) === -1) return;
+        chip.state = 'refused';
+        paint(state, chip, stopped, true);
+      },
+    );
+}
+
+/** What one drop holds: each a file, or a folder the browser says is one (E5). */
+function droppedOf(transfer) {
+  var found = [];
+  var items = transfer && transfer.items;
+  if (items && items.length) {
+    for (var at = 0; at < items.length; at += 1) {
+      var item = items[at];
+      if (item.kind !== 'file') continue;
+      var entry = typeof item.webkitGetAsEntry === 'function' ? item.webkitGetAsEntry() : null;
+      var file = item.getAsFile();
+      if (entry && entry.isDirectory) found.push({ folder: true, name: (file && file.name) || entry.name });
+      else if (file) found.push({ file: file });
+    }
+    return found;
+  }
+  var files = (transfer && transfer.files) || [];
+  for (var index = 0; index < files.length; index += 1) found.push({ file: files[index] });
+  return found;
+}
+
+function take(state, transfer) {
+  state.note.textContent = '';
+  droppedOf(transfer).forEach(function (dropped) {
+    if (dropped.folder) return refuse(state, dropped.name, null, FOLDER);
+    var file = dropped.file;
+    var same = state.chips.some(function (chip) {
+      return chip.state !== 'refused' && chip.file && chip.file.name === file.name && chip.file.size === file.size && chip.file.lastModified === file.lastModified;
+    });
+    if (same) return refuse(state, file.name, file.size, file.name + ' is already attached.');
+    var held = state.chips.filter(function (chip) {
+      return chip.state !== 'refused';
+    }).length;
+    // A fifth is not uploaded at all; the note says why (E3).
+    if (held >= MAX_FILES) {
+      state.note.textContent = TOO_MANY;
+      return;
+    }
+    var chip = chipFor(state, file.name, file.size);
+    chip.file = file;
+    send(state, chip);
+  });
+}
+
+/** Make `form` take dropped files. Safe to call again: a form already taking drops is left as it is. */
+export function dropFiles(form) {
+  if (!form || stateOf(form)) return;
+  var document = form.ownerDocument;
+  var view = document.defaultView;
+  var list = document.createElement('ul');
+  list.className = 'chips';
+  var note = document.createElement('p');
+  note.className = 'chips-note';
+  var field = document.createElement('input');
+  field.type = 'hidden';
+  field.name = 'files';
+  field.value = '';
+  var box = form.querySelector('textarea');
+  var send = form.querySelector('button[type="submit"]');
+  var row = form.querySelector('.send');
+  form.insertBefore(field, row || null);
+  form.insertBefore(list, row || null);
+  form.insertBefore(note, row || null);
+  var state = {
+    document: document,
+    fetch: function (url, options) {
+      return view.fetch(url, options);
+    },
+    AbortController: view.AbortController,
+    chips: [],
+    list: list,
+    note: note,
+    field: field,
+    item: form.querySelector('input[name="id"]'),
+    box: box,
+    boxRequired: Boolean(box && box.hasAttribute('required')),
+    send: send,
+    sendLabel: send ? send.textContent : '',
+  };
+  form.deckMedia = state;
+
+  var holdsFiles = function (event) {
+    var types = (event.dataTransfer && event.dataTransfer.types) || [];
+    for (var at = 0; at < types.length; at += 1) if (types[at] === 'Files') return true;
+    return false;
+  };
+  form.addEventListener('dragover', function (event) {
+    if (!holdsFiles(event)) return;
+    event.preventDefault();
+    if (event.dataTransfer) event.dataTransfer.dropEffect = 'copy';
+    form.setAttribute('data-dropping', '');
+  });
+  form.addEventListener('dragleave', function () {
+    form.removeAttribute('data-dropping');
+  });
+  form.addEventListener('drop', function (event) {
+    if (!holdsFiles(event)) return;
+    event.preventDefault();
+    form.removeAttribute('data-dropping');
+    take(state, event.dataTransfer);
+  });
+}

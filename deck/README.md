@@ -73,6 +73,8 @@ each Claude session spawns. Read the modules in this order, then the rest as the
 | `listen-idle.mjs` | `listenIdleOf`, the one idle rule of a repository's listener: idle, since, and the let-go time `/api/record` serves as `idle` (idle-listen L2) |
 | `look.mjs` | `pilot look`: reads a surface's `surface.json` and captures a screen by route with one argv-started process; `apply` lays a playground export onto the token file |
 | `machine.mjs` | `machine.json`: the store's machine-bound state (sessions, leases, switches, live tickets, landing pids) and root overrides |
+| `media-route.mjs` | `mediaRoute`: `POST /api/media` takes an upload's bytes and `GET /media/<owner>/<file>` serves a file found from the URL alone; `filesOfForm` reads a reply's `files` ids (deck-media S1) |
+| `media-store.mjs` | the media store: `ingest` into `<store>/media/<owner>/` through a `.part`, `openMedia` by fixed patterns, `descriptorsFor` a reply's ids (deck-media L2, L3) |
 | `memory.mjs` | each deck process's memory readings, one JSON line each |
 | `notice-tally.mjs` | `noteNotice`, `noticeTally`: each change notice counted by its source, sent and unwritten (no store write since the notice before), in memory and served on `/api/health` |
 | `one-line.mjs` | `oneLine`: text from a peer or caller made one printable line, for logs and stderr |
@@ -147,6 +149,7 @@ each Claude session spawns. Read the modules in this order, then the rest as the
 | `ui/markdown.mjs` | escaping, link schemes and the whitelisted markdown renderer |
 | `ui/render-cards.mjs` | the cards, previews and run list |
 | `ui/render-parts.mjs` | the thread parts, forms and per-kind renderers |
+| `ui/render-media.mjs` | `renderFiles`: a message's files from their descriptors, an image inline and lazy, linked full size (deck-media S1) |
 | `ui/render-strip.mjs` | the status table, git graph and tab strip with its forms |
 | `ui/render-rail.mjs` | the ticket rows and queue, reports, agents, notices, chat and usage |
 | `ui/render-pages.mjs` | the day sections, the queue, and the home, deck and thread pages |

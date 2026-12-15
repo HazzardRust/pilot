@@ -55,6 +55,7 @@ export function install(env, notices, sizes, stamp, resent, chat) {
    */
   var busy = function (region) {
     if (region.contains(document.activeElement)) return true;
+    if (region.querySelectorAll('.chips li').length) return true; // files dropped and not yet sent (deck-media S1)
     var boxes = region.querySelectorAll('textarea');
     for (var index = 0; index < boxes.length; index += 1) {
       if (boxes[index].value !== '') return true;

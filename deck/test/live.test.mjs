@@ -577,6 +577,16 @@ test('a box with text in it is skipped even after the user has clicked away', as
   );
 });
 
+test('a reply box holding dropped files is skipped though its words are empty (deck-media S1)', async () => {
+  const chip = {};
+  const reply = { ...aRegion('reply', '<form>the box, a chip</form>', aBox('')), querySelectorAll: (selector) => (selector === '.chips li' ? [chip] : []) };
+  const page = aPage([reply]);
+
+  await page.changed([aRegion('reply', '<form>a fresh box</form>')]);
+
+  assert.equal(reply.innerHTML, '<form>the box, a chip</form>', 'a swap would take the uploaded files out of the reply');
+});
+
 test('the owed change is taken the moment the region goes clean (D1)', async () => {
   const box = aBox('half a reply');
   const reply = aRegion('reply', '<form>the box</form>', box);
