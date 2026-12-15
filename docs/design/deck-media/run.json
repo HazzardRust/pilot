@@ -44,7 +44,7 @@
     },
     {
       "slice": "S11",
-      "state": "failed gate: checks red at 18c0091 on ubuntu-latest: gate (ubuntu-latest)",
+      "state": "integrated (feat 18c00915); its red CI fixed by S13",
       "after": [
         "S1"
       ],
@@ -71,7 +71,7 @@
     },
     {
       "slice": "S7",
-      "state": "pushed 39e3ad6; integrate refused at the red tip (rune-one-binary.test.mjs: queue_card.rs is a second test binary, from S11); waits on S13",
+      "state": "pushed 39e3ad6; integrating",
       "after": [
         "S6",
         "S5"
@@ -117,7 +117,7 @@
     },
     {
       "slice": "S13",
-      "state": "pushed a60b872; integrating",
+      "state": "integrated (feat 90e63c69), CI ubuntu green",
       "after": [
         "S11"
       ],
@@ -133,8 +133,8 @@
       "text": "Install ffmpeg system-wide and restart the chrome-devtools MCP server, so QA can record web pages (A7)"
     }
   ],
-  "next": "Integrate S13 (Fixes slice, in flight), then S7, S8, S9, S12, S10, S4.",
-  "updatedAt": "2026-12-15T09:55:11.595Z",
+  "next": "Integrate S7 (in flight), then S8, S9, S12, S10, S4.",
+  "updatedAt": "2026-12-15T10:01:09.763Z",
   "friction": [
     {
       "agent": "pilot:pilot-implementer",
