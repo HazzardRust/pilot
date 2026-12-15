@@ -89,8 +89,8 @@ fn the_handoff_rate_icon_opens_a_pane_of_day_rows() {
         "HAND-OFFS",
         "12-05",
         "12-04",
-        "Posted",
-        "Let go",
+        "Sent",
+        "Idle",
         "All",
         "6",
         // The All row's crew is the totals', not the tickets' sum (3): a crew hand-off with no ticket counts too.
@@ -131,9 +131,9 @@ fn the_panel_lists_each_handoff_with_its_figure_and_marks_the_early_one() {
     let _scratch = ScratchPrefs::new("handoff-rate-list");
     let mut region = rate();
     region["handoffs"] = json!([
-        { "id": "itm_h0000000001", "kind": "pilot", "at": "2026-12-05T10:00:00.000Z", "outcome": "completed", "ticket": null, "tokens": 231000, "early": false },
-        { "id": "itm_h0000000002", "kind": "pilot", "at": "2026-12-05T09:00:00.000Z", "outcome": "open", "ticket": null, "tokens": 100000, "early": true },
-        { "id": "itm_h0000000003", "kind": "pilot", "at": "2026-12-04T09:00:00.000Z", "outcome": "open", "ticket": null, "tokens": null, "early": false },
+        { "id": "itm_h0000000001", "kind": "pilot", "at": "2026-12-05T10:00:00.000Z", "when": "12-05 20:00", "outcome": "completed", "tokens": 231000, "early": false },
+        { "id": "itm_h0000000002", "kind": "pilot", "at": "2026-12-05T09:00:00.000Z", "when": "12-05 19:00", "outcome": "open", "tokens": 100000, "early": true },
+        { "id": "itm_h0000000003", "kind": "pilot", "at": "2026-12-04T09:00:00.000Z", "when": "12-04 19:00", "outcome": "letgo", "tokens": null, "early": false },
     ]);
     let mut rt = frame(json!({ "handoffRate": region }));
 
@@ -147,9 +147,14 @@ fn the_panel_lists_each_handoff_with_its_figure_and_marks_the_early_one() {
         assert!(height(&rt, key) > 0.0, "{key} is a row");
     }
     let shown = texts(&rt);
-    for want in ["231,000", "100,000", "–"] {
+    // Each row names when it was posted, and says its outcome in the table's words.
+    for want in ["231,000", "100,000", "–", "12-05 20:00", "Done", "Idle"] {
         assert!(shown.iter().any(|t| t == want), "no {want:?} in {shown:?}");
     }
+    assert!(
+        !shown.iter().any(|t| t == "letgo" || t == "completed"),
+        "a raw outcome key is drawn: {shown:?}"
+    );
     assert_eq!(
         shown.iter().filter(|t| *t == "early").count(),
         1,

@@ -34,6 +34,12 @@ function localDay(iso) {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
 
+/** A listed hand-off's local time, `MM-DD HH:MM`, cut as its day is (A7), so a row names when it was posted. */
+function localWhen(iso) {
+  const d = new Date(iso);
+  return `${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
 /** A4: failed if any `failed` row, else let go if any `letgo`, else completed if `resolved`, else open. */
 function outcomeOf(steps) {
   if (steps.has('failed')) return 'failed';
@@ -48,7 +54,7 @@ const zero = () => ({ posted: 0, completed: 0, failed: 0, letgo: 0, open: 0 });
 const ITEM_ID = /^itm_\w+$/;
 
 /** The rate of `rows` (trace rows in file order; nulls skipped): the newest 14 days, newest first, and the totals. */
-export function rateOf(rows, { dayOf = localDay, early = underAdvisory } = {}) {
+export function rateOf(rows, { dayOf = localDay, whenOf = localWhen } = {}) {
   const handoffs = new Map();
   const crews = new Map();
   for (const row of rows) {
@@ -65,13 +71,10 @@ export function rateOf(rows, { dayOf = localDay, early = underAdvisory } = {}) {
     let handoff = handoffs.get(row.item);
     if (!handoff) {
       if (typeof row.at !== 'string' || Number.isNaN(Date.parse(row.at))) continue;
-      handoff = { day: dayOf(row.at), at: row.at, steps: new Set(), ticket: null, tokens: null };
+      handoff = { day: dayOf(row.at), at: row.at, steps: new Set(), tokens: null };
       handoffs.set(row.item, handoff);
     }
-    if (row.step === 'posted' && !handoff.steps.has('posted')) {
-      handoff.tokens = tokensOf(row);
-      handoff.ticket = typeof row.ticket === 'string' && ITEM_ID.test(row.ticket) ? row.ticket : null;
-    }
+    if (row.step === 'posted' && !handoff.steps.has('posted')) handoff.tokens = tokensOf(row);
     handoff.steps.add(row.step);
   }
   const byDay = new Map();
@@ -99,12 +102,12 @@ export function rateOf(rows, { dayOf = localDay, early = underAdvisory } = {}) {
   const days = [...byDay.values()].sort((a, b) => (a.day < b.day ? 1 : a.day > b.day ? -1 : 0)).slice(0, DAYS);
   // Only an item id names a row (spec 5): a trace row whose `item` is any other string is counted above but not listed.
   const listed = [
-    ...[...handoffs].map(([id, h]) => ({ id, kind: 'pilot', at: h.at, outcome: outcomeOf(h.steps), ticket: h.ticket, tokens: h.tokens })),
-    ...[...crews].map(([id, c]) => ({ id, kind: 'crew', at: c.at, outcome: null, ticket: c.ticket, tokens: c.tokens })),
+    ...[...handoffs].map(([id, h]) => ({ id, kind: 'pilot', at: h.at, outcome: outcomeOf(h.steps), tokens: h.tokens })),
+    ...[...crews].map(([id, c]) => ({ id, kind: 'crew', at: c.at, outcome: null, tokens: c.tokens })),
   ].filter((h) => ITEM_ID.test(h.id))
     .sort((a, b) => Date.parse(b.at) - Date.parse(a.at))
     .slice(0, HANDOFFS)
-    .map((h) => ({ ...h, early: h.tokens !== null && early(h.tokens) }));
+    .map((h) => ({ ...h, when: whenOf(h.at), early: h.tokens !== null && underAdvisory(h.tokens) }));
   return { days, totals, tickets, handoffs: listed };
 }
 

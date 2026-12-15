@@ -101,7 +101,7 @@ function writeInto(dir, rows) {
 }
 
 const ALLOWED = new Set(['days', 'totals', 'tickets', 'day', 'ticket', 'crew', 'posted', 'completed', 'failed', 'letgo', 'open',
-  'handoffs', 'id', 'kind', 'at', 'outcome', 'tokens', 'early']);
+  'handoffs', 'id', 'kind', 'at', 'when', 'outcome', 'tokens', 'early']);
 
 function everyEntry(value, seen = []) {
   if (Array.isArray(value)) value.forEach((v) => everyEntry(v, seen));
@@ -130,7 +130,7 @@ test('nothing but counts and day strings leaves the reader', () => {
   assert.equal(rate.totals.posted, 1);
   for (const { key, value } of everyEntry(rate)) {
     assert.ok(ALLOWED.has(key), `key ${key} is outside the allow-list`);
-    if (typeof value === 'string') assert.match(value, /^(\d{4}-\d{2}-\d{2}(T[\d:.]+Z)?|itm_\w+|pilot|crew|completed|failed|letgo|open)$/);
+    if (typeof value === 'string') assert.match(value, /^(\d{4}-\d{2}-\d{2}(T[\d:.]+Z)?|\d{2}-\d{2} \d{2}:\d{2}|itm_\w+|pilot|crew|completed|failed|letgo|open)$/);
     else if (typeof value !== 'object') assert.ok(['number', 'boolean'].includes(typeof value));
   }
   const text = JSON.stringify(rate);
@@ -213,9 +213,18 @@ test('a row shows the token figure its posted line holds', () => {
   assert.equal(byId.itm_without.tokens, null);
   assert.equal(byId.itm_odd.tokens, null);
   assert.deepEqual(
-    [byId.itm_crew.kind, byId.itm_crew.outcome, byId.itm_crew.ticket, byId.itm_crew.tokens],
-    ['crew', null, 'itm_t', 5000],
+    [byId.itm_crew.kind, byId.itm_crew.outcome, byId.itm_crew.tokens],
+    ['crew', null, 5000],
   );
+});
+
+test('a listed row names its local time and no ticket', () => {
+  const at = '2026-12-05T10:07:00.000Z';
+  const [crewRow] = rateOf([posted('itm_c', at, 5000, 'crew-handoff', 'itm_t')], { dayOf: utcDay }).handoffs;
+  const d = new Date(at);
+  const pad = (n) => String(n).padStart(2, '0');
+  assert.equal(crewRow.when, `${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`);
+  assert.equal('ticket' in crewRow, false);
 });
 
 test('only a figure under the advisory mark is early', () => {
@@ -223,8 +232,6 @@ test('only a figure under the advisory mark is early', () => {
   const rate = rateOf([posted('itm_a', at, 100000), posted('itm_b', at, 230000), posted('itm_c', at, undefined)], { dayOf: utcDay });
   const early = Object.fromEntries(rate.handoffs.map((h) => [h.id, h.early]));
   assert.deepEqual(early, { itm_a: true, itm_b: false, itm_c: false });
-  const custom = rateOf([posted('itm_a', at, 100000)], { dayOf: utcDay, early: () => false });
-  assert.equal(custom.handoffs[0].early, false);
 });
 
 test('only an item id names a listed row, and the first posted line holds the figure', () => {

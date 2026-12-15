@@ -44,6 +44,9 @@ struct TicketCount {
 #[derive(Debug, Deserialize)]
 struct Handoff {
     id: String,
+    /// Its local time, `MM-DD HH:MM`, as the region resolved it.
+    #[serde(default)]
+    when: String,
     #[serde(default)]
     kind: String,
     #[serde(default)]
@@ -66,16 +69,28 @@ struct Rate {
     tickets: Vec<TicketCount>,
 }
 
-/// The columns after the day, in the order each row draws its counts.
-const HEADS: [&str; 6] = ["Posted", "Done", "Failed", "Let go", "Open", "Crew"];
+/// The columns after the day, in the order each row draws its counts: words short enough to read whole
+/// at the side area's default width. A let-go hand-off is an idle one (A4).
+const HEADS: [&str; 6] = ["Sent", "Done", "Fail", "Idle", "Open", "Crew"];
+
+/// A listed hand-off in the table's words: a pilot one by its outcome, a crew one (which has none) as
+/// Crew, so one column says both what it was and how it ended.
+fn outcome_word(h: &Handoff) -> &str {
+    match h.outcome.as_deref() {
+        Some("completed") => HEADS[1],
+        Some("failed") => HEADS[2],
+        Some("letgo") => HEADS[3],
+        Some("open") => HEADS[4],
+        Some(other) => other,
+        None if h.kind == "crew" => HEADS[5],
+        None => "–",
+    }
+}
 
 /// The day column's width in glyphs: a day draws as `MM-DD`, since the panel's 14 days need no year.
 const DAY_CH: f32 = 5.0;
 /// A glyph's advance as a share of the mono face's size, rounded up so a day is never cut (`tabs.rs`).
 const DAY_ADVANCE: f32 = 0.7;
-/// Posted's share of the counts' width, the others' being 1: the widest heading, so it is not cut at
-/// the side area's default width.
-const POSTED_SHARE: f32 = 1.4;
 
 /// One line of the table: `first` (the day, or a heading) in the day column, then six cells sharing
 /// the rest of the width.
@@ -88,12 +103,12 @@ fn line(
 ) -> El {
     let cell = |s: &str| text(s).font(font).color(ink).min_w(0.0).truncate();
     let day_w = DAY_CH * type_::BODY.mono().size * DAY_ADVANCE;
-    cells.iter().enumerate().fold(
+    cells.iter().fold(
         theme::list_row(row())
             .key(key)
-            .gap(space::within)
+            .gap(space::s2)
             .child(cell(first).w(day_w)),
-        |line, (i, value)| line.child(cell(value).grow(if i == 0 { POSTED_SHARE } else { 1.0 })),
+        |line, value| line.child(cell(value).grow(1.0)),
     )
 }
 
@@ -147,7 +162,9 @@ fn figure(tokens: Option<u64>) -> String {
     out
 }
 
-/// One hand-off's line: its kind, how it ended, its token figure, and `early` when it was made under the mark.
+/// One hand-off's line: when it was posted, what it was or how it ended (in the table's words), its
+/// token figure, and `early` when it was made under the mark. Each cell's share is its widest text in
+/// mono glyphs (`MM-DD HH:MM`, `Done`, `231,000`, `early`), so the line reads whole at the default width.
 fn handoff_line(h: &Handoff, font: rune::TextStyle, ink: rune::Color) -> El {
     let cell = |s: &str, share: f32| {
         text(s)
@@ -159,11 +176,11 @@ fn handoff_line(h: &Handoff, font: rune::TextStyle, ink: rune::Color) -> El {
     };
     theme::list_row(row())
         .key(format!("handoffs-row-{}", h.id))
-        .gap(space::within)
-        .child(cell(&h.kind, 0.8))
-        .child(cell(h.outcome.as_deref().unwrap_or("–"), 1.6))
-        .child(cell(&figure(h.tokens), 1.2))
-        .child(cell(if h.early { "early" } else { "" }, 0.8))
+        .gap(space::s2)
+        .child(cell(&h.when, 11.0))
+        .child(cell(outcome_word(h), 4.0))
+        .child(cell(&figure(h.tokens), 7.0))
+        .child(cell(if h.early { "early" } else { "" }, 5.0))
 }
 
 pub fn draw(v: &serde_json::Value, cx: &mut Cx<State>) -> El {
@@ -186,13 +203,7 @@ pub fn draw(v: &serde_json::Value, cx: &mut Cx<State>) -> El {
     for day in &rate.days {
         let key = format!("handoffs-day-{}", day.day);
         let shown = short_day(&day.day);
-        panel = panel.child(line(
-            key,
-            shown,
-            figures(&day.counts),
-            body,
-            t.text,
-        ));
+        panel = panel.child(line(key, shown, figures(&day.counts), body, t.text));
     }
     panel = panel
         .child(theme::rule(theme::Rule::Group, dark).key("handoffs-rule"))
