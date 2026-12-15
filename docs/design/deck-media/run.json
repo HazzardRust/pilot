@@ -1,0 +1,99 @@
+{
+  "slug": "deck-media",
+  "feature": "Media in deck threads",
+  "ticket": "itm_779d90aedb4c",
+  "branch": "feat/deck-media",
+  "base": "hazzardrust-pilot",
+  "worktree": "C:\\Users\\jrylk\\Projects\\pilot-design-deck-media",
+  "artefact": "docs/design/deck-media/architecture.md",
+  "slices": [
+    {
+      "slice": "S1",
+      "state": "planned"
+    },
+    {
+      "slice": "S2",
+      "state": "planned",
+      "after": [
+        "S1"
+      ]
+    },
+    {
+      "slice": "S3",
+      "state": "planned",
+      "after": [
+        "S2"
+      ]
+    },
+    {
+      "slice": "S4",
+      "state": "planned",
+      "after": [
+        "S3"
+      ]
+    },
+    {
+      "slice": "S11",
+      "state": "planned"
+    }
+  ],
+  "next": "Architect live, posts gate1 (plan b68a03b6, 11 slices, Forks). Open: itm_19fb2d77ccd9, itm_9844a3eb0a8b, itm_669342ff51e8, itm_6a8816cb8c6c: forward answers to it. OWED: spawn pilot-opportunity-analyst on `case: itm_c37771ffbeda` (logbook scratchpad\\archive-lag-logbook.md, causes A, B, E; bar checked). Yellow: handoff-rate co-pilot live. Queued: itm_968fdd8afead.",
+  "updatedAt": "2026-12-15T01:39:47.651Z",
+  "friction": [
+    {
+      "kind": "drain",
+      "what": "pilot base prints CI red for the pilot tip when the push run was only cancelled and the PR run on the same sha is green",
+      "size": 1
+    },
+    {
+      "agent": "pilot-architect",
+      "what": "the 800-line facade bar with four deck modules at 792-799 lines forces every new route into a new module",
+      "evidence": "server-wait 799, server-tools 796, server-routes 795, store-items 792"
+    },
+    {
+      "agent": "pilot-architect",
+      "what": "QA prompt pin history in ADR 0251 is stale against the test, so headroom must be measured",
+      "evidence": "5596 in the ADR vs 5620.5 in the test"
+    },
+    {
+      "agent": "pilot-architect",
+      "what": "check-slices reads any table inside section 2 as spec rows",
+      "evidence": "the edge-case table had to become its own section 2a"
+    },
+    {
+      "agent": "pilot-problem-analyst",
+      "what": "pilot deck --help has no help flag and focused the user's Rune window instead",
+      "evidence": "PID 5260 focused; nothing started"
+    },
+    {
+      "agent": "pilot-problem-analyst",
+      "what": "pilot store export writes exported.json into the store it exports",
+      "evidence": "exported from a copy to keep the live store untouched"
+    },
+    {
+      "agent": "pilot-problem-analyst",
+      "what": "pilot deck --stop refused a scratch deck until TMP matched the one it was started with",
+      "evidence": "PID 25060"
+    },
+    {
+      "agent": "pilot-problem-analyst",
+      "what": "a fresh worktree needs npm ci, and the first Rust test build took 6 minutes",
+      "evidence": "analyst worktree, 2026-12-15"
+    },
+    {
+      "kind": "drain",
+      "what": "pilot read ticket-making, pilot-planning, pilot-problems and pilot-context-full in full, plus a gate2 item with its QA comment",
+      "size": 12000
+    },
+    {
+      "kind": "drain",
+      "what": "background pilot wait output read on every exit, 40+ times; most turns were crew no-reply notices needing no action",
+      "size": 8000
+    },
+    {
+      "kind": "drain",
+      "what": "the new session took QA's threads at pickup, so two live QA agents missed their presses and the pilot relayed them by hand",
+      "size": 3
+    }
+  ]
+}
