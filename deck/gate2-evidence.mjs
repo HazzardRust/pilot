@@ -7,7 +7,8 @@
 import { execFileSync } from 'node:child_process';
 
 import { gate2AnswerGaps } from './gate2-answer.mjs';
-import { KIND_QUESTION, KIND_WALKTHROUGH, isShortPath, sameRepo } from './items.mjs';
+import { KIND_QUESTION, KIND_WALKTHROUGH, authorKind, isShortPath, sameRepo } from './items.mjs';
+import { edgeCaseIds } from '../scripts/edge-cases.mjs';
 
 /** Lines of `body` that start with `label`, leading space aside. */
 const linesStarting = (body, label) => body.split('\n').filter((line) => line.trimStart().startsWith(label)).length;
@@ -202,6 +203,38 @@ export function baseGate1Gaps(records, ticket, body) {
   const named = /^[ \t]*Base:[ \t]*(\S+)[ \t]*$/m.exec(String(body))?.[1];
   if (named !== undefined && (typeof base !== 'string' || named === base)) return [];
   return [`a gate1 names its run's base: add \`Base: ${typeof base === 'string' ? base : '<base>'}\``];
+}
+
+/**
+ * The gaps in QA's gate2 against its plan's edge cases (edge-cases-in-plans spec 5, L8; E7, E8, E10): one per `E<n>`
+ * of the signed plan's §2.1 table with no comment line starting `| E<n> |` or `E<n>`. Another poster's gate2, a ticket
+ * with no signed plan, a plan with no table and a plan `readPlan` cannot read (null, or a throw) are not checked.
+ */
+export function qaRowGaps(ticket, item, readPlan) {
+  const { artefact, sha } = ticket?.plan ?? {};
+  if (authorKind(item?.author) !== 'qa' || typeof artefact !== 'string' || typeof sha !== 'string') return [];
+  let plan;
+  try {
+    plan = readPlan(ticket.repo ?? item.repo, sha, artefact);
+  } catch {
+    return [];
+  }
+  if (typeof plan !== 'string') return [];
+  const lines = String(item.comment ?? '').split('\n').map((line) => line.trim());
+  const ids = edgeCaseIds(plan).map((id) => id.replace(/[*_`]/g, '')).filter((id) => /^E\d+$/.test(id));
+  return [...new Set(ids)]
+    .filter((id) => !lines.some((line) => new RegExp(`^(?:\\|\\s*${id}\\s*\\||${id}\\b)`).test(line)))
+    .map((id) => `the comment has no line for ${id} of the plan's edge cases; run it and add its line`);
+}
+
+/** The text of `file` at `sha` in `repo` (`git show`, an argument array, never a shell), or null on any failure. */
+export function planAt(repo, sha, file) {
+  if (typeof repo !== 'string' || repo === '' || !/^[0-9a-f]{7,40}$/i.test(String(sha)) || typeof file !== 'string' || file.startsWith('-')) return null;
+  try {
+    return execFileSync('git', ['show', `${sha}:${file.replaceAll('\\', '/')}`], { cwd: repo, encoding: 'utf8', shell: false, timeout: DIFF_MS, maxBuffer: 16 * 1024 * 1024, stdio: ['ignore', 'pipe', 'ignore'], env: { ...process.env, GIT_TERMINAL_PROMPT: '0' }, windowsHide: true });
+  } catch {
+    return null;
+  }
 }
 
 /** A gate2 naming a branch (host none, other-host spec 3) names its ticket's own, from its run record (QA F1). */
