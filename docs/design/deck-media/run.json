@@ -4,12 +4,14 @@
   "ticket": "itm_779d90aedb4c",
   "branch": "feat/deck-media",
   "base": "hazzardrust-pilot",
-  "worktree": "C:\\Users\\jrylk\\Projects\\pilot-design-deck-media",
+  "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-deck-media",
   "artefact": "docs/design/deck-media/architecture.md",
   "slices": [
     {
       "slice": "S1",
-      "state": "planned"
+      "state": "pushed b9c9797",
+      "branch": "slice/deck-media-s1",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-deck-media-s1"
     },
     {
       "slice": "S2",
@@ -85,8 +87,8 @@
       ]
     }
   ],
-  "next": "Original architect a1697190ef9cc32da live: fixes S11 reviewers cell, posts gate1 (11 slices, Forks); duplicate stood down, changed nothing. Open: itm_19fb2d77ccd9, itm_9844a3eb0a8b, itm_669342ff51e8, itm_6a8816cb8c6c: forward answers. Opportunity analyst a79822875b333facc resumed at Candidates on case: itm_c37771ffbeda. Yellow: handoff-rate co-pilot live. Queued: itm_968fdd8afead.",
-  "updatedAt": "2026-12-15T01:43:21.632Z",
+  "next": "integrate S1 at b9c9797, record seam notes, then pilot ready",
+  "updatedAt": "2026-12-15T07:00:56.415Z",
   "friction": [
     {
       "kind": "drain",
@@ -162,6 +164,130 @@
       "agent": "pilot-opportunity-analyst",
       "what": "git branch -a makes each logbook snapshot about 420 lines, mostly old pilot branches",
       "evidence": "archive-lag-opportunity-logbook.md"
+    },
+    {
+      "agent": "pilot-architect",
+      "what": "line-endings test fails on any CRLF working copy, and a shell sed or Python edit writes CRLF under core.autocrlf=true",
+      "evidence": "cost one full check run on deck-media"
+    },
+    {
+      "agent": "pilot-architect",
+      "what": "three concurrent pilot test runs in one worktree turned land-clear.test.mjs red at 63 s; alone it was green",
+      "evidence": "c234fa31, 1595 pass / 0 fail on the solo run"
+    },
+    {
+      "kind": "drain",
+      "what": "hook notices label deck-default answers and the feature-PR-opened line as 'a landing ended short' and ask for a reply on a gate2 that does not exist",
+      "size": 4
+    },
+    {
+      "kind": "drain",
+      "what": "two pilot wait processes were live at once after the hand-off; each exit read separately",
+      "size": 2
+    },
+    {
+      "agent": "pilot-opportunity-analyst",
+      "what": "pilot tickets --open printed 452 lines, mostly unrelated closed-green tickets, to find two that touch the case",
+      "evidence": "archive-lag-opportunity-logbook.md"
+    },
+    {
+      "agent": "pilot-opportunity-analyst",
+      "what": "one round lost to a stand-down main misaddressed to it",
+      "evidence": "state thread itm_f100c55b87fb stopped, second one opened"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "Chrome DevTools MCP tools not loaded in the implementer; drove headless Chrome over raw CDP with a scratch script",
+      "evidence": "S1 report, B5 look"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "A deck started from PowerShell is leashed to its parent pid and exits; needs --leash <chrome pid>",
+      "evidence": "deck.log: leash broke: pid 19728 has exited"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "pilot live-root printed untrusted for the slice dir; live run used a temp PILOT_DECK_DIR on port 4517",
+      "evidence": "C:\\Users\\jrylk\\.claude\\pilot\\live untrusted C:\\Users\\jrylk\\.claude\\pilot\\live\\deck-media-s1"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "Gate printed a deferral without saying what was deferred",
+      "evidence": "deferred: selection is 42033 characters of argv, over 24000"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "Slice file omitted live.mjs though the reply box sits in a live region; a swap wiped chips (HIGH, fixed in busy())",
+      "evidence": "S1 typescript-reviewer HIGH, validator confirmed",
+      "size": 1
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "pilot test --scope slice did not select notifications.test.mjs for a live.mjs change (reached only via loadPage -> page.mjs -> live.mjs), so a 9-test regression surfaced only at integrate",
+      "evidence": "selected 61 of 834 test files since bbe99fa; deferred: selection is 42033 characters of argv, over 24000; integrate log 20261215T063213445Z-slice-deck-media-s1.log 9 fail",
+      "size": 9
+    }
+  ],
+  "trailers": {
+    "S1": {
+      "at": "b9c97971f03b82032350059877a86bb2a546d6f3",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: warn",
+        "Reviewed-by: pilot:security-reviewer: approve",
+        "Review: pilot:typescript-reviewer af7137463b5c665f6 0/1/2/5/0 1 0 5 2",
+        "Review: pilot:security-reviewer abff7dfc34908305f 0/0/0/0/0 0 0 0 0",
+        "Review: validator a0cd5a7353ed0f8c4 0/1/0/0/0 1 0 0 0",
+        "Evidence: B1 test: media-store.test.mjs red at fb63233e (ERR_MODULE_NOT_FOUND), then green; a 4,748-byte PNG ingested to media/<owner>/<med_id>.png; deck.json grows 1-300 bytes over a twin reply, no PNG bytes in deck.json",
+        "Evidence: B2 test: media-route.test.mjs red at 95ce1a48 (404 on every route), then green; valid GET 200 image/png, nosniff, private max-age=31536000 immutable; encoded .., bad id, .json file, extra segment 404; no secret 401 on GET and upload; cross-site Origin 403",
+        "Evidence: B3 test: descriptorsFor with 5 ids throws \"A reply takes at most 4 files.\" (400); /reply with 5 ids 400, nothing stored",
+        "Evidence: B4 test: a stream ending at half its length and one destroyed mid-upload leave the owner folder empty: no file, no .part",
+        "Evidence: B5 look: headless Chrome on a scratch deck, real drop via Input.dispatchDragEvent: chip \"deck.png 237 KB Remove\", reply sent, image rendered 1439x933; 4 files no words sent and shown; chip held across a live change (1-chip.png, 2-sent.png, 5-light.png, 6-held.png)",
+        "Evidence: B6 look: folder \"Folders can't be attached; drop the files inside.\"; duplicate \"p1.png is already attached.\"; fifth not uploaded, note \"A reply takes at most 4 files.\"; closed thread \"This thread is closed. Reopen it to attach.\" (409) (3-refusals.png, 4-closed.png)"
+      ]
+    }
+  },
+  "gate1At": "2026-12-15T05:33:25.580Z",
+  "agents": [
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S1",
+      "start": "2026-12-15T06:14:10.000Z",
+      "end": "2026-12-15T06:31:40.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S1",
+      "start": "2026-12-15T06:43:30.000Z",
+      "end": "2026-12-15T07:00:00.000Z"
+    }
+  ],
+  "tests": [
+    {
+      "where": "implementer",
+      "branch": "slice/deck-media-s1",
+      "sha": "5e7f8d566b92a352c361c2bfdd28ec663bf887de",
+      "scope": "selected 60 of 834 test files since bbe99fa; deferred: selection is 40735 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 1.22,
+      "at": "2026-12-15T06:26:22.745Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/deck-media-s1",
+      "sha": "836c1e8b647901126b9bec7400eaec24a2899c32",
+      "scope": "selected 61 of 834 test files since bbe99fa; deferred: selection is 42033 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 1.26,
+      "at": "2026-12-15T06:30:43.633Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/deck-media",
+      "sha": "bbe99fa12238aee4dbf5629ad8828ce71b8955ec",
+      "scope": "full suite: selection is 44711 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 26.75,
+      "at": "2026-12-15T06:58:58.395Z"
     }
   ]
 }
