@@ -9,7 +9,7 @@
   "slices": [
     {
       "slice": "S1",
-      "state": "pushed 203bafb",
+      "state": "integrated",
       "branch": "slice/edge-cases-in-plans-s1",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-edge-cases-in-plans-s1"
     },
@@ -23,21 +23,25 @@
     },
     {
       "slice": "S3",
-      "state": "planned",
+      "state": "pushed e16c931",
       "after": [
         "S1"
-      ]
+      ],
+      "branch": "slice/edge-cases-in-plans-s3",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-edge-cases-in-plans-s3"
     },
     {
       "slice": "S4",
-      "state": "planned",
+      "state": "pushed 33f5277",
       "after": [
         "S1"
-      ]
+      ],
+      "branch": "slice/edge-cases-in-plans-s4",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-edge-cases-in-plans-s4"
     },
     {
       "slice": "S5",
-      "state": "implementing",
+      "state": "pushed e2d9eee",
       "branch": "slice/edge-cases-in-plans-s5",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-edge-cases-in-plans-s5"
     },
@@ -70,8 +74,8 @@
       "branch": "feat/edge-cases-in-plans"
     }
   ],
-  "next": "co-pilot: integrate S1 (203bafb); S5 implementing; then pilot ready for S3/S4.",
-  "updatedAt": "2026-12-15T22:27:07.749Z",
+  "next": "co-pilot: S5 integrating; then integrate S3 (e16c931) and S4 (33f5277); then S6, S2, S7.",
+  "updatedAt": "2026-12-15T23:01:56.009Z",
   "friction": [
     {
       "agent": "pilot-architect",
@@ -103,6 +107,51 @@
       "agent": "pilot-implementer",
       "what": "checkSpec's rule tests live in check-spec.test.mjs, not the slice's check-slices.test.mjs; a new rule broke 13 tests in an unowned file",
       "evidence": "scripts/test/check-spec.test.mjs"
+    },
+    {
+      "kind": "drain",
+      "what": "pilot integrate of S1 fell back to the full suite (selection 59064 chars of argv, over 24000) and took ~19 min",
+      "size": 1
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "S5's Interface named a symbol (ticketsText) and a line anchor (estimate.test.mjs:340) that do not exist",
+      "evidence": "real seam tickets(), ticket-state.test.mjs:340; ~4 calls"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "pilot test printed nothing until it ended (0-byte log for 17 min), so waits ran blind",
+      "evidence": "7 blind waits in S5's gate"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "the slice's file list named 27 JS test files but 43 needed an edit (testUtils withTicket reaches every gate test)",
+      "evidence": "S5 diff, 267 changed lines"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "pilot live-root for the slice printed the untrusted line, so B5 ran on a temporary PILOT_DECK_DIR in the worktree",
+      "evidence": "pilot live-root --dir edge-cases-in-plans-s3 -> 'live untrusted'"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "pilot test ends on one summary line with no node pass lines; counts read from that line",
+      "evidence": "S3 gate output"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "the architect's prompt pin has 0 headroom, so each pointer had to be paid for byte by byte; S7 inherits 0 room",
+      "evidence": "measure-prompt: pilot-architect 11246.25/11246.25"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "status-line-truth's artefact is not in this tree; found only through git log --all",
+      "evidence": "git show 3bba75ec:docs/design/status-line-truth/architecture.md"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "context compacted before any write; slice restarted from a clean tree",
+      "evidence": "S3 and S4 both reported it"
     }
   ],
   "trailers": {
@@ -117,6 +166,43 @@
         "Evidence: B4 test: checkSpec on a plan with 3 §2.1 rows holding no numeral outside code → []; the §2 line \"It works.\" → spec-bar at line 12. At base the same plan got 3 spec-bar problems at lines 18-20, matching spec 13's \"before: 3\". Also checkSpec → `{line 19, rule edge-case}` for E2's empty \"What it says\".",
         "Evidence: B5 run: `node scripts/check-slices.mjs docs/design/edge-cases-in-plans/architecture.md` → \"1 file(s) checked\", exit 0."
       ]
+    },
+    "S3": {
+      "at": "e16c93150c1ed7f44899531de7118b4429d6fe5d",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE",
+        "Review: pilot:typescript-reviewer a6bef039ea6436911 0/0/0/1/0 0 0 0 1",
+        "Evidence: B1 test: `a missing row is refused` failed against a `() => []` stub and passes now. It gives one gap, \"the comment has no line for E2 of the plan's edge cases; run it and add its line\", for the real plan cut to E1-E3 and a comment with E1 and E3. readPlan is called once with (repo, sha, artefact). `an E1 line does not stand for E10` also failed first and passes now.",
+        "Evidence: B2 test: `every row passes` gives [] for a comment with `| E1 |`, `| E2 |` and an indented `E3` line. It passed against the stub as well; a silence test can only fail against an implementation that refuses everything.",
+        "Evidence: B3 test: `an old plan is not checked` gives [] for the plan with its table removed and for readPlan returning null. `a plan that cannot be read is not checked` gives [] for a readPlan that throws. Both passed against the stub too, as in B2.",
+        "Evidence: B4 test: `only QA's gate2` gives [] for authors pilot:pilot and pilot, and readPlan is never called. It passed against the stub too, as in B2.",
+        "Evidence: B5 run: on a temporary deck, through the real postItem, QA's gate2 against this feature's architecture.md at ace8a916 (16 rows) with E2 left out was refused: \"refused: the comment has no line for E2 of the plan's edge cases; run it and add its line\". With every row present it posted (itm_722cbd9f32ff)."
+      ]
+    },
+    "S4": {
+      "at": "33f5277d8e439b1df2dc6f922dff7b34dd47fd2c",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE",
+        "Review: pilot:typescript-reviewer a24f82f0e05ebfc69 0/0/0/2/0 0 0 2 0",
+        "Evidence: B1 test: edge-cases-prose.test.mjs failed 0/3 before the skill existed (ENOENT) and passed 3/3 after. It counts each of S1's 8 CATEGORIES exactly once under ## Categories.",
+        "Evidence: B2 read: architect: \"failure and partial failure (search each spec line per `${CLAUDE_PLUGIN_ROOT}/skills/edge-cases/SKILL.md`)\"; §2 item: \"Its edge cases go under `### 2.1 Edge cases`, per that skill.\"; QA: \"plus an `E<n>` row per `### 2.1 Edge cases` row, run as it says\".",
+        "Evidence: B3 read: the skill quotes \"where does it source the values from when multiple session are open? multiple decks?\" and gives 3 rows from status-line-truth §2.1 (two sessions in one folder; a limit 1 s past reset; old and new plugin versions writing at once).",
+        "Evidence: B4 test: measure-prompt.test.mjs green, no pin changed. Architect 11246.25 / 11246.25, QA 5619.75 / 5620.5, recorded in architecture.md §3."
+      ]
+    },
+    "S5": {
+      "at": "e2d9eee76a4ab24700905987c264df1c498ead76",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: WARN",
+        "Reviewed-by: pilot:rust-reviewer: APPROVE",
+        "Review: pilot:typescript-reviewer ae84fae2cf8df25da 0/0/1/1/0 0 0 0 2",
+        "Review: pilot:rust-reviewer a94158e88f526b02a 0/0/0/0/0 0 0 0 0",
+        "Evidence: B1 test: unsized ticket posts, red 400 then green",
+        "Evidence: B2 test: sized ticket refused with the architect line, red 200 then green",
+        "Evidence: B3 test: pilot tickets prints only the plan's count, red then green",
+        "Evidence: B4 test: merge reply \"Merged X into Y.\", red \"12 slices\" then green",
+        "Evidence: B5 run: gate 6614/0, cargo 368/0"
+      ]
     }
   },
   "gate1At": "2026-12-15T10:39:33.624Z",
@@ -130,7 +216,20 @@
     {
       "agent": "pilot-implementer",
       "slice": "S5",
-      "start": "2026-12-15T22:17:30.000Z"
+      "start": "2026-12-15T22:17:30.000Z",
+      "end": "2026-12-15T22:55:00.000Z"
+    },
+    {
+      "agent": "pilot-implementer",
+      "slice": "S3",
+      "start": "2026-12-15T22:48:20.000Z",
+      "end": "2026-12-15T23:30:00.000Z"
+    },
+    {
+      "agent": "pilot-implementer",
+      "slice": "S4",
+      "start": "2026-12-15T22:48:20.000Z",
+      "end": "2026-12-15T23:45:00.000Z"
     }
   ],
   "tests": [
@@ -151,6 +250,51 @@
       "exit": 0,
       "minutes": 1.04,
       "at": "2026-12-15T22:26:17.540Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/edge-cases-in-plans",
+      "sha": "a69d3a2b049460626e6f2226d94c3cf6dedfafda",
+      "scope": "full suite: selection is 59064 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 19.71,
+      "at": "2026-12-15T22:47:06.073Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/edge-cases-in-plans-s5",
+      "sha": "a69d3a2b049460626e6f2226d94c3cf6dedfafda",
+      "scope": "full suite: selection is 61534 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 17.45,
+      "at": "2026-12-15T22:47:13.347Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/edge-cases-in-plans-s3",
+      "sha": "e16c93150c1ed7f44899531de7118b4429d6fe5d",
+      "scope": "selected 59 of 833 test files since ace8a91; deferred: selection is 47740 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 1.55,
+      "at": "2026-12-15T22:52:33.973Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/edge-cases-in-plans-s4",
+      "sha": "ace8a916be827b0c7b5af8a25aa002412ac684cb",
+      "scope": "selected 165 of 833 test files since ace8a91",
+      "exit": 0,
+      "minutes": 4.41,
+      "at": "2026-12-15T22:55:28.602Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/edge-cases-in-plans-s4",
+      "sha": "8bda1a75663f20e597f4534ad5a3c72c53636171",
+      "scope": "selected 165 of 833 test files since ace8a91",
+      "exit": 0,
+      "minutes": 4.54,
+      "at": "2026-12-15T23:01:19.004Z"
     }
   ]
 }
