@@ -9,7 +9,9 @@
   "slices": [
     {
       "slice": "S1 An expired limit disappears from the deck, the line and the alert",
-      "state": "planned"
+      "state": "pushed 6f0c4b3",
+      "branch": "slice/status-line-truth-s1",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-status-line-truth-s1"
     },
     {
       "slice": "S2 Each tab shows its own session's context",
@@ -33,8 +35,8 @@
       ]
     }
   ],
-  "next": "Gate 1 itm_a11fa5424ea7 at 3bba75ec waits on Sign off; on the press deck_resolve the gate1 (turns the ticket yellow), finished: planned, take the next planning ticket. Media itm_779d90aedb4c: successor co-pilot live; on hand-back deck_ticket need, then co-pilot itm_6f474cbd3bed (its S1 also commits the vercel project-scope disable).",
-  "updatedAt": "2026-12-15T09:24:24.330Z",
+  "next": "S1 pushed 6f0c4b3 with fixture fix; integrate, then S2 and S3 in parallel.",
+  "updatedAt": "2026-12-15T18:38:09.878Z",
   "friction": [
     {
       "agent": "pilot-opportunity-analyst",
@@ -80,6 +82,73 @@
       "kind": "drain",
       "what": "co-pilot crew-handoff read as a false lane release; old co-pilot resumed past its context mark before the handoff item was read",
       "size": 6
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "pilot worktrees remove refused a throwaway red-then-green worktree as kept dirty after test files were copied in; had to revert and delete them first",
+      "evidence": "S1 report: 'kept dirty'"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "repo has no tsc, lint or build script; implementer probed npx tsc and npm run lint to find out",
+      "evidence": "S1 report: both no-ops"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "slice selection missed deck/test/telemetry-line.test.mjs, a fixture with a hand-typed reset date now past; integrate's run caught it",
+      "evidence": "integrate: 6617 pass, 1 fail, telemetry-line.test.mjs:201"
+    }
+  ],
+  "trailers": {
+    "S1": {
+      "at": "6f0c4b3ca584a59a1546e2505bd1cd91444354d7",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE",
+        "Review: pilot:typescript-reviewer a7f6b1feb2539197d 0/0/0/1/0 0 0 0 1",
+        "Evidence: B1 test: red on the base in a detached throwaway worktree, green after. readUsage and readSnapshot return session: null for a limit 1 s past reset, and the live weekly beside it stays.",
+        "Evidence: B2 test: red then green. context-usage-alert.js spawned on a 95% limit 1 s past reset prints nothing and leaves no claim files.",
+        "Evidence: B3 test: red then green. Stored 85% with a payload of 40% in the same window writes 85%. A later window at 3% writes 3%. A stored limit past reset with no payload limit writes null.",
+        "Evidence: B4 test: red then green. buildLine with a past session limit and a live weekly one gives `Opus repo | wk 20%`.",
+        "Evidence: B5 test: green. {pct: 50, resetsAt: null} is kept. It was not red on the base, because the base never dropped anything.",
+        "Evidence: B6 test: red then green. With PILOT_USAGE_FILE set, the status line writes there, nothing is written under HOME, and readUsage reads 61.",
+        "Evidence: gate pilot test --as implementer --scope slice: 810 pass, 0 fail.",
+        "Evidence: fixture fix deck/test/telemetry-line.test.mjs resetsAt 2026-09-01 -> 2100-01-01 (past reset under spec 2); telemetry-line, view-usage, inbox: 91 pass, 0 fail."
+      ]
+    }
+  },
+  "gate1At": "2026-12-15T10:11:36.525Z",
+  "agents": [
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S1",
+      "start": "2026-12-15T18:11:50.000Z",
+      "end": "2026-12-15T18:40:00.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S1",
+      "start": "2026-12-15T18:58:00.000Z",
+      "end": "2026-12-15T19:10:00.000Z"
+    }
+  ],
+  "tests": [
+    {
+      "where": "implementer",
+      "branch": "slice/status-line-truth-s1",
+      "sha": "9161386360f41c3c27703d415f8b27e5955a27af",
+      "scope": "selected 49 of 832 test files since 9161386; deferred: selection is 40920 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 0.95,
+      "at": "2026-12-15T18:16:16.834Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/status-line-truth",
+      "sha": "9161386360f41c3c27703d415f8b27e5955a27af",
+      "scope": "full suite: selection is 44067 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 15.07,
+      "at": "2026-12-15T18:32:42.038Z"
     }
   ]
 }
