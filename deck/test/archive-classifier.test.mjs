@@ -66,7 +66,9 @@ test('a token is withheld on the page', async (t) => {
   assert.equal(field(row, 'Command'), '<withheld: credential>');
 
   const page = async (query) => (await fetch(`${base}/api/view?${query}`, { headers: bearer() })).text();
-  const list = await page('screen=archive');
+  // Every section opened, so the refusal's is served whatever its day (archive-speed S1).
+  const keys = JSON.parse(await page('screen=archive')).regions.archive.days.map((day) => day.key);
+  const list = await page(`screen=archive&open=${keys.join(',')}`);
   const opened = await page(`screen=archive&id=${encodeURIComponent(row.id)}`);
   assert.ok(list.includes('refused: Bash'), 'the refusal is on the page');
   assert.ok(opened.includes('<withheld: credential>'), 'the opened row shows the command withheld');

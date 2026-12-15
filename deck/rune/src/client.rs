@@ -2,6 +2,7 @@
 //! secret (spec 9). The secret is read from its file on every request, as every client the package
 //! ships does, and appears in no error, log or panic: an error names the file only.
 
+use std::collections::BTreeMap;
 use std::fmt;
 use std::io::{BufRead, BufReader};
 use std::path::PathBuf;
@@ -62,6 +63,17 @@ pub struct Query {
     pub all: bool,
     pub ticket: Option<String>,
     pub id: Option<String>,
+    /// The archive page's ask (archive-speed spec 1): which sections the window has open and how many
+    /// rows Show more has asked for in each; empty, the deck opens today's.
+    pub archive: ArchiveAsk,
+}
+
+/// The archive's open sections by key, and each widened section's row count, sent as `open=k1,k2`
+/// and `more=k1:200` (`deck/view/archive.mjs` `archiveAsk`).
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct ArchiveAsk {
+    pub open: Vec<String>,
+    pub more: BTreeMap<String, u32>,
 }
 
 impl Default for Query {
@@ -72,6 +84,7 @@ impl Default for Query {
             all: false,
             ticket: None,
             id: None,
+            archive: ArchiveAsk::default(),
         }
     }
 }
@@ -157,6 +170,18 @@ impl Client {
         }
         if q.all {
             request = request.query("all", "1");
+        }
+        if !q.archive.open.is_empty() {
+            request = request.query("open", q.archive.open.join(","));
+        }
+        if !q.archive.more.is_empty() {
+            let more: Vec<String> = q
+                .archive
+                .more
+                .iter()
+                .map(|(k, n)| format!("{k}:{n}"))
+                .collect();
+            request = request.query("more", more.join(","));
         }
         let mut response = request
             .header("Authorization", format!("Bearer {}", self.read_secret()?))

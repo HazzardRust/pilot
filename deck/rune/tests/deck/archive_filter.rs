@@ -31,8 +31,18 @@ static RECORDS: AtomicUsize = AtomicUsize::new(0);
 pub(crate) struct Closed<'a>(pub &'a str, pub &'a str, pub String);
 
 /// The archive region `deck/view/archive.mjs` serves at `NOW` over a store holding exactly `closed`: the
-/// producer's own output, never a region typed here.
+/// producer's own output, never a region typed here. Every section's every row, each section's `open` as
+/// the view says unasked (archive-speed S1): these pins are of the window over the rows it holds.
 pub(crate) fn recorded(closed: &[Closed]) -> Value {
+    view_of(closed, None)
+}
+
+/// The archive page `deck/view/archive.mjs` serves at `NOW` for `ask`, the route's params as an object.
+pub(crate) fn served(closed: &[Closed], ask: &Value) -> Value {
+    view_of(closed, Some(ask))
+}
+
+fn view_of(closed: &[Closed], ask: Option<&Value>) -> Value {
     let dir = std::env::temp_dir().join(format!(
         "pilot-archive-filter-{}-{}",
         std::process::id(),
@@ -51,14 +61,28 @@ pub(crate) fn recorded(closed: &[Closed]) -> Value {
         .expect("the scratch store's deck.json");
     let script = "const { pathToFileURL } = await import('node:url'); \
         const { archiveView } = await import(pathToFileURL(process.env.ARCHIVE_VIEW).href); \
-        process.stdout.write(JSON.stringify(archiveView({ screen: 'archive' }, Date.parse(process.env.ARCHIVE_NOW))));";
-    let out = Command::new("node")
-        .args(["--input-type=module", "-e", script])
+        const now = Date.parse(process.env.ARCHIVE_NOW); \
+        if (process.env.ARCHIVE_ASK) { \
+          const archive = JSON.parse(process.env.ARCHIVE_ASK); \
+          process.stdout.write(JSON.stringify(archiveView({ screen: 'archive', archive }, now))); \
+          process.exit(0); \
+        } \
+        const first = archiveView({ screen: 'archive' }, now); \
+        const keys = first.days.map((day) => day.key); \
+        const archive = { open: keys.join(','), more: keys.map((key) => `${key}:100000`).join(',') }; \
+        const all = archiveView({ screen: 'archive', archive }, now); \
+        all.days.forEach((day, i) => { day.open = first.days[i].open; }); \
+        process.stdout.write(JSON.stringify(all));";
+    let mut node = Command::new("node");
+    node.args(["--input-type=module", "-e", script])
         .env("PILOT_DECK_DIR", &dir)
         .env("ARCHIVE_VIEW", manifest_dir().join("../view/archive.mjs"))
-        .env("ARCHIVE_NOW", NOW)
-        .output()
-        .expect("node is on PATH");
+        .env("ARCHIVE_NOW", NOW);
+    match ask {
+        Some(ask) => node.env("ARCHIVE_ASK", ask.to_string()),
+        None => node.env_remove("ARCHIVE_ASK"),
+    };
+    let out = node.output().expect("node is on PATH");
     let _ = std::fs::remove_dir_all(&dir);
     assert!(
         out.status.success(),
