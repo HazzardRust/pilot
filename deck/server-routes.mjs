@@ -189,7 +189,7 @@ async function route(request, response, open, start, land, exit, guard, summon) 
   if (request.method === 'GET' && pathname === '/api/view') {
     const screen = query.get('screen') ?? 'home';
     if (!SCREENS.has(screen)) return sendJson(response, 404, { error: `no screen ${screen}` });
-    const asked = { screen, run: query.get('run'), all: query.get('all') === '1', ticket: query.get('ticket'), id: query.get('id') };
+    const asked = { screen, run: query.get('run'), all: query.get('all') === '1', ticket: query.get('ticket'), id: query.get('id'), archive: Object.fromEntries(query) };
     // Reading a thread is seeing it, as `GET /thread/<id>` below: its notice clears before the read (S8).
     if (screen === 'thread') seeThread(asked.id, announceChange);
     return viewReply(response, asked);

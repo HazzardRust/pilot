@@ -1,7 +1,8 @@
-//! The archive screen's list (archive-page L6, L11): `deck/view/archive.mjs` computes every row, its
-//! display strings and its day section; this file only draws them. Each day folds as history's do, the
-//! open one by the view's word; a row shows its kind, local time, title and `label: value` fields, and a
-//! press asks for that row's detail on the same screen (`&id=`), which never opens a thread.
+//! The archive screen's list (archive-page L6, L11; archive-speed L3, L7): `deck/view/archive.mjs` serves
+//! every section's heading and count and the rows of the open ones; this file only draws them. Each day
+//! folds as history's do, the open one by the view's word, and a fold or Show more asks the deck again
+//! through [`requery`]; a row shows its kind, local time, title and `label: value` fields, and a press
+//! asks for that row's detail on the same screen (`&id=`), which never opens a thread.
 
 use std::borrow::Cow;
 use std::cell::RefCell;
@@ -13,14 +14,14 @@ use serde::Deserialize;
 use serde_json::Value;
 
 use crate::app::{State, go};
-use crate::client::Query;
+use crate::client::{ArchiveAsk, Query};
 use crate::prefs::{ArchiveSort, Column};
 use crate::regions::notifications::keep;
 use crate::theme::{self, space, type_};
 
-/// This window's folds (day key to open, over the view's own `open`), and its search and kind filter
-/// (L6), which with the column sort the prefs keep (S18) act on the rows the window holds, so none of
-/// them asks the deck anything.
+/// This window's folds (day key to open, over the view's own `open`), which ask the deck for an opened
+/// section's rows, and its search and kind filter (L6), which with the column sort the prefs keep (S18)
+/// act on the rows the window holds.
 #[derive(Debug, Default)]
 pub struct Local {
     pub folded: BTreeMap<String, bool>,
@@ -97,6 +98,8 @@ enum Item {
         row: usize,
         last: bool,
     },
+    /// An open section's Show more, under its rows while the view holds more of it than it served.
+    More { section: usize },
 }
 
 impl List {
@@ -174,6 +177,10 @@ impl List {
                 });
                 let id = day["rows"][*r]["id"].as_str().unwrap_or_default();
                 key(format!("archive-item-{id}"));
+            }
+            if open && day["more"].as_u64().unwrap_or(0) > 0 {
+                items.push(Item::More { section });
+                key(format!("archive-item-more-{day_key}"));
             }
         }
         self.items = items;
@@ -320,6 +327,67 @@ pub fn filter_rows<'a>(days: &[Day<'a>], kind: Option<&str>, search: &str) -> Ve
         .collect()
 }
 
+/// The one way the archive asks the deck again (L7): folds and Show more replace the query in place, so
+/// they ask live but leave no step for Back to walk through.
+pub fn requery(s: &mut State, query: Query) {
+    if query == s.query {
+        return;
+    }
+    if let Some(live) = &s.live {
+        live.ask(&query);
+    }
+    s.query = query;
+}
+
+/// The sections open in this window: each of the view's whose fold says so, or the view's own word
+/// where the window has not folded it.
+fn open_sections(s: &State) -> Vec<String> {
+    let folded = &s.regions.archive.folded;
+    let days = s
+        .view
+        .regions
+        .get("archive")
+        .and_then(|v| v["days"].as_array());
+    days.into_iter()
+        .flatten()
+        .filter_map(|day| {
+            let key = day["key"].as_str()?;
+            let open = (folded.get(key).copied())
+                .unwrap_or_else(|| day["open"].as_bool().unwrap_or(false));
+            open.then(|| key.to_string())
+        })
+        .collect()
+}
+
+/// The query with the archive asking for `open_sections` and `more`.
+fn asking(s: &State, more: BTreeMap<String, u32>) -> Query {
+    Query {
+        archive: ArchiveAsk {
+            open: open_sections(s),
+            more,
+        },
+        ..s.query.clone()
+    }
+}
+
+/// A heading's press: the section folds or opens here at once, and the deck is asked for its rows.
+fn fold(s: &mut State, key: &str, open: bool) {
+    s.regions.archive.folded.insert(key.to_string(), open);
+    let query = asking(s, s.query.archive.more.clone());
+    requery(s, query);
+}
+
+/// Show more's press: the section asks for `WINDOW` rows past the ones it was served.
+fn show_more(s: &mut State, key: &str, served: usize) {
+    let mut more = s.query.archive.more.clone();
+    more.insert(key.to_string(), (served + WINDOW) as u32);
+    let query = asking(s, more);
+    requery(s, query);
+}
+
+/// How many more rows one Show more asks for (`deck/archive-page.mjs` `WINDOW`).
+const WINDOW: usize = 100;
+
 /// A row's press: the same screen, asking for its detail.
 fn ask(s: &mut State, id: &str) {
     let query = Query {
@@ -415,9 +483,7 @@ fn heading(day: &Value, count: usize, open: bool, dark: bool) -> El {
                 .role("button")
                 .font(type_::CAPTION)
                 .color(ui.text)
-                .on_press(move |s: &mut State| {
-                    s.regions.archive.folded.insert(key.clone(), !open);
-                }),
+                .on_press(move |s: &mut State| fold(s, &key, !open)),
         )
         .child(theme::content(
             text(count.to_string())
@@ -426,6 +492,19 @@ fn heading(day: &Value, count: usize, open: bool, dark: bool) -> El {
                 .color(t.quiet),
             dark,
         ))
+}
+
+/// An open section's Show more, naming how many rows the view holds past the ones it served.
+fn more_button(day: &Value, dark: bool) -> El {
+    let key = day["key"].as_str().unwrap_or_default().to_string();
+    let served = day["rows"].as_array().map_or(0, Vec::len);
+    let left = day["more"].as_u64().unwrap_or(0);
+    theme::control(text(format!("Show more ({left} left)")), dark)
+        .key(format!("archive-more-{key}"))
+        .role("button")
+        .font(type_::CAPTION)
+        .color(theme::tokens(dark).quiet)
+        .on_press(move |s: &mut State| show_more(s, &key, served))
 }
 
 /// The list's item `i`, read from the view as it is built: only the items near the viewport are
@@ -443,7 +522,16 @@ fn item(s: &State, i: usize, dark: bool) -> El {
             rows,
         }) => {
             let (d, kept) = &list.sections[section];
-            heading(&days[*d], kept.len(), open, dark)
+            // The view counts every row of the section, served or not; a filter here counts what it kept.
+            let filtered = list
+                .from
+                .as_ref()
+                .is_some_and(|f| f.kind.is_some() || !f.search.trim().is_empty());
+            let count = match days[*d]["count"].as_u64() {
+                Some(n) if !filtered => n as usize,
+                _ => kept.len(),
+            };
+            heading(&days[*d], count, open, dark)
                 .pt(if first { 0.0 } else { space::between })
                 .pb(if rows { space::pad } else { 0.0 })
         }
@@ -458,6 +546,11 @@ fn item(s: &State, i: usize, dark: bool) -> El {
                     .child(theme::separator(dark)),
                 Err(_) => col(),
             }
+        }
+        Some(Item::More { section }) => {
+            let day = &days[list.sections[section].0];
+            // In a row of its own: the list keys each item's outermost element.
+            row().w_full().pt(space::pad).child(more_button(day, dark))
         }
         None => col(),
     }

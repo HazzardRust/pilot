@@ -45,6 +45,7 @@ fn every_query_field_rides_the_route() {
             all: true,
             ticket: Some("itm_t".into()),
             id: None,
+            ..Query::default()
         }
     );
 }

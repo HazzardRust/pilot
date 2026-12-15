@@ -96,9 +96,11 @@ test("rows sit in daySections' sections", async (t) => {
   const todayKey = new Date().toLocaleDateString('sv-SE');
   const expected = daySections([today, yesterday, old, chat]).map(({ key, label, items }) => ({ key, heading: label, count: items.length + (key === todayKey ? 2 : 0) }));
   assert.equal(expected.length, 3, 'today, yesterday and a month');
-  assert.deepEqual(regions.archive.days.map(({ key, heading, rows }) => ({ key, heading, count: rows.length })), expected);
+  assert.deepEqual(regions.archive.days.map(({ key, heading, count }) => ({ key, heading, count })), expected);
   assert.deepEqual(regions.archive.days.map((day) => day.open), [true, false, false], 'only today is served open');
-  const byKind = Object.groupBy(regions.archive.days.flatMap((day) => day.rows), (row) => row.kind);
+  // Every section asked open serves its rows (archive-speed S1).
+  const all = await view(base, `screen=archive&open=${expected.map(({ key }) => key).join(',')}`);
+  const byKind = Object.groupBy(all.regions.archive.days.flatMap((day) => day.rows), (row) => row.kind);
   assert.deepEqual(
     Object.entries(byKind).map(([kind, rows]) => [kind, rows.length]).sort(),
     [['backup', 2], ['thread', 1], ['tickets', 3]],

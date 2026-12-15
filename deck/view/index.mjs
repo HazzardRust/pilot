@@ -29,7 +29,7 @@ export const REGIONS = { agents, archive, archiveDetail, chat, graph, handoffRat
 
 export const SCREENS = new Set(['home', 'thread', 'items', 'archive']);
 
-/** `query` is `{ screen, run, all, ticket, id }`, each as the URL gave it; null for the overview. */
+/** `query` is `{ screen, run, all, ticket, id, archive }`, each as the URL gave it (`archive` every param); null for the overview. */
 export function viewOf(reads, query) {
   const { screen, run = null, all = false } = query;
   const theTabs = tabsOf(reads.runs, reads.items, reads.numbers, reads.agents, reads.added, reads.lanes);

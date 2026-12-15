@@ -20,6 +20,8 @@ each Claude session spawns. Read the modules in this order, then the rest as the
 | `alert-switch.mjs` | the Weekly alerts on/off switch file |
 | `analytics.mjs` | `pilot analytics`: a run's tokens, tool calls, time and cost per agent |
 | `archive-detail.mjs` | the read-only join of an archived item with its plan and closing report, for the detail view |
+| `archive-page.mjs` | the archive page: every section's heading and count, rows only for the open ones, scanned as served |
+| `archive-withheld.mjs` | shown text: a row's strings through the credential scan, memoised by string value |
 | `archive-time.mjs` | the archive's one local time format, `YYYY-MM-DD HH:MM`, for every row and the view alike |
 | `archive.mjs` | the archive's one read-only seam: every record kind's rows off the store files, credentials withheld |
 | `audit.mjs` | the housekeeping audit report: checked, ranked, rendered, kept in the store |

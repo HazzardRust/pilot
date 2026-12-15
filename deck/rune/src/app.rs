@@ -304,9 +304,20 @@ fn route(text: &str) -> Result<Query, String> {
             "run" => query.run = Some(value.into()),
             "ticket" => query.ticket = Some(value.into()),
             "id" => query.id = Some(value.into()),
+            // The archive's open sections and widened ones, as the client sends them (archive-speed S1).
+            "open" => query.archive.open = value.split(',').map(str::to_string).collect(),
+            "more" => {
+                for pair in value.split(',') {
+                    let (section, n) = pair
+                        .rsplit_once(':')
+                        .and_then(|(k, n)| Some((k, n.parse::<u32>().ok()?)))
+                        .ok_or_else(|| format!("{OPEN} {text}: more {pair} is not key:n"))?;
+                    query.archive.more.insert(section.into(), n);
+                }
+            }
             _ => {
                 return Err(format!(
-                    "{OPEN} {text}: {key}={value} is not screen, run, all=1, ticket or id"
+                    "{OPEN} {text}: {key}={value} is not screen, run, all=1, ticket, id, open or more"
                 ));
             }
         }
