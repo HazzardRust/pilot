@@ -431,6 +431,7 @@ pub fn poll(s: &mut State, _: f64, tx: &mut Tx) -> bool {
     regions::tickets::carry(s);
     let settled = !answered.is_empty();
     regions::usage::poll(s, tx);
+    regions::archive::poll(s);
     let fed = match s.live.as_ref().and_then(live::Inbox::take) {
         Some(Feed::View(view)) => {
             // Data the server brought lands instantly unless asked: a card arriving live springs in (spec 5).
@@ -562,12 +563,7 @@ pub fn center(s: &State, cx: &mut Cx<State>) -> El {
     }
     // The archive withholds history's rows (archive-page L11).
     if archive_list {
-        body = body.child(regions::archive::draw(
-            region("archive"),
-            &r.archive,
-            s.prefs.archive_sort,
-            cx,
-        ));
+        body = body.child(regions::archive::draw(region("archive"), &r.archive, cx));
     } else if s.query.screen == "archive" {
         let detail = regions::archive_detail::Detail::of(region("archiveDetail"));
         body = body.child(regions::archive_detail::draw(&detail, cx));
