@@ -143,8 +143,8 @@ test("a finish chains on the finishing run's own count, not a newer sibling's (s
   const own = twoLiveRuns(t);
   const ticket = postStored({ kind: KIND_TICKET, sliceCount: 60, title: 'Next', body: shapedTicketBody('spec'), repo: REPO });
 
-  const said = callTool('deck_status', { run: own.id, slices: [], slug: 'feature-one', finished: FINISHED_CLEAN, principles: { ran: false, why: 'fixture: no principles pass' } });
-  assert.match(JSON.stringify(said), new RegExp(`took ${ticket.id} live here`), 'under its own mark: taken in place');
+  callTool('deck_status', { run: own.id, slices: [], slug: 'feature-one', finished: FINISHED_CLEAN, principles: { ran: false, why: 'fixture: no principles pass' } });
+  assert.equal(listItems().find((item) => item.id === ticket.id).live, true, 'under its own mark: taken in place');
   assert.equal(listItems().filter((item) => item.kind === KIND_HANDOFF).length, 0, 'no hand-off on the sibling\'s 900k');
 });
 
