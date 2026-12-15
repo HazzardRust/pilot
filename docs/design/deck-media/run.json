@@ -81,7 +81,7 @@
     },
     {
       "slice": "S8",
-      "state": "pushed ae8089a; integrating",
+      "state": "integrated (feat c37f7f75)",
       "after": [
         "S1"
       ],
@@ -90,7 +90,7 @@
     },
     {
       "slice": "S9",
-      "state": "pushed 0ba9673; not integrated",
+      "state": "pushed 0ba9673; integrating",
       "after": [
         "S6"
       ],
@@ -133,8 +133,8 @@
       "text": "Install ffmpeg system-wide and restart the chrome-devtools MCP server, so QA can record web pages (A7)"
     }
   ],
-  "next": "Integrating in order S8, S9, S12, S10, S4 (one chain, stops on the first refusal).",
-  "updatedAt": "2026-12-15T10:13:02.996Z",
+  "next": "Integrating in order S9, S12, S10, S4 (chain in flight).",
+  "updatedAt": "2026-12-15T10:20:23.020Z",
   "friction": [
     {
       "agent": "pilot:pilot-implementer",
@@ -1001,6 +1001,15 @@
       "exit": 0,
       "minutes": 5.82,
       "at": "2026-12-15T10:01:47.129Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/deck-media",
+      "sha": "eb2dce05685eb5cbf0a468c7374eb70d5ef73ba2",
+      "scope": "full suite: selection is 44801 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 17.53,
+      "at": "2026-12-15T10:20:04.902Z"
     }
   ]
 }
