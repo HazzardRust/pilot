@@ -11,6 +11,7 @@ import { foldedOf, queueOf, shownOf } from '../status.mjs';
 import { landingFor, tabFor, tabsOf } from '../tabs.mjs';
 import { pilotStateOf } from '../pilot-state.mjs';
 import { escapeHtml, renderMarkdown } from './markdown.mjs';
+import { renderFiles } from './render-media.mjs';
 import {
   renderTemplate,
   renderTime,
@@ -472,7 +473,7 @@ export function renderThreadPage(item, items = [], runs = [], agents = {}, numbe
       // it renders the same way now (`renderPreview`), so the two agree and D8
       // is the one path a body reaches a page by. The type note sits above it, as on the card.
       renderTypeNote(item),
-      `<div class="body md">${renderByline(item.author)}${renderMarkdown(item.body)}</div>`,
+      `<div class="body md">${renderByline(item.author)}${renderMarkdown(item.body)}${renderFiles(item.files)}</div>`,
       renderChainNote(item),
       detail,
       renderMessages(item),
