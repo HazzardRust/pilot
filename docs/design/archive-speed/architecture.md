@@ -21,7 +21,7 @@ In Rune, opening the archive takes several seconds and it lags on every store ch
 | --- | --- | --- | --- |
 | 1 | Opening the archive serves every section heading (day or month) with its row count, and rows only for the sections the window has open, at most 100 each with "Show more" adding 100. The credential scan runs on served rows only, through a memo by string value held in the view worker. *practitioner: data-grid engineer: page the rows, never the headings* | `archivePage` tests on a 34k-row fixture; live on a store copy | open <1 s and <1 MB (before 5.7-6.6 s, 16.6-17.2 MB); a seeded credential row shows withheld; 100 rows per open section *a* (A1) |
 | 2 | Search, the kind filter and sort run on the deck over every row, matching the withheld text, never the raw. | `archivePage` test: a match in a closed older section is counted and served when opened; a credential's prefix finds nothing | 34k fixture: match found; warm search <0.5 s; 0 rows found by a credential prefix *a* (A3) |
-| 3 | A burst of store changes costs each client one fetch in flight and at most one queued, never one per change, with no added delay for a lone change. *practitioner: client engineer: single-flight, latest wins* | Rune `Dirty` test and web `singleFlight` test; replay of the case's 16 events over 90 s | fetches ≤ bursts + 1 (before 16 serial, max lag 7.8 s); lone change fetched at once *a* (A2) |
+| 3 | A burst of store changes costs each client one fetch in flight and at most one queued, never one per change, with no added delay for a lone change. *practitioner: client engineer: single-flight, latest wins* | Rune `Dirty` test and web `singleFlight` test; replay of the case's 16 events over 90 s | fetches ≤ 2 × bursts, and never more than one per change (before 16 serial, max lag 7.8 s); lone change fetched at once *a* (A2, A7) |
 | 4 | Rune draws centre regions only from a view built for the screen on show, so no screen shows another's regions while its own view is on the way. | `centre_region` test; probe from-thread | from-thread draws [] (before ["kind","thread-back","thread-head"]); thread to home: 0 old head or body; thread to thread unchanged |
 | 5 | Opening an archive row reads that one row from the worker's index, not every row. | `archiveDetail` test; live on the store copy | warm <0.3 s (before 5.9-6.1 s for 794 bytes) |
 | 6 | The view worker keeps archive rows in memory between builds: JSON-lines files read on from their last byte offset, month files held until their size or mtime moves, live-store kinds rebuilt per change. | `archiveSource` tests; live warm open on the store copy | warm open <0.3 s (spec 1 alone about 0.9 s) |
@@ -89,6 +89,7 @@ Deletion test: `view/archive.mjs` and `view/archive-detail.mjs` stay thin, as ev
 - **A5** `Level: technical` Build time travels as `buildMs` on the archive region. Rejected: Rune's round-trip time alone, which hides where time goes.
   Verdict: stands — default taken unanswered on itm_3a8358e2da8c
 - **A6** `Level: technical` Detail finds a row by id alone through `byId`. Rejected: kind and id in the URL (changes a press's query).
+- **A7** `Level: functionality` Spec 3's bar reads "fetches ≤ 2 × bursts, and never more than one per change", A2's own trade; "bursts + 1" needs the debounce A2 rejected (S5's replay: 2 per burst). Asked on itm_a2db289574c1, closed on this default.
   Verdict: stands — default taken unanswered on itm_b9d4d7505420
 - red team: S1 and S2 both write `withheld`'s module and `archive.mjs`. Moved the memo into `deck/archive-withheld.mjs` (S1 creates, S2 owns warming) so S3 alone owns `archive.mjs` after S1.
 - red team: S8 writes its row where the view lands in `live.rs`, which S5 rewrites; S8 comes after S5.
@@ -112,6 +113,7 @@ Width 4; longest stem 3
 | S5 | A burst of changes is one fetch | 3 | `deck/rune/src/live.rs`, `deck/ui/js/live.mjs`, `deck/rune/tests/deck/live.rs`, `deck/test/live.test.mjs` | – | `pilot:rust-reviewer`, `pilot:typescript-reviewer` | [S5](slices/S5.md) |
 | S6 | No screen draws another screen's regions | 4 | `deck/rune/src/app.rs`, `deck/rune/tests/deck/nav.rs` | – | `pilot:rust-reviewer` | [S6](slices/S6.md) |
 | S7 | Ages without "T+" | 8 | `deck/rune/src/regions/queue.rs` (`since`), `deck/rune/src/regions/thread.rs` (doc line), `deck/rune/tests/deck/centre.rs`, `deck/rune/tests/deck/chat.rs` | – | `pilot:rust-reviewer` | [S7](slices/S7.md) |
+| S9 | A warm archive open pages under 0.3 s (added) | 1, 6 | `deck/archive-page.mjs`, `deck/test/archive-page-warm.test.mjs` (new) | S2 (`archive-page.mjs`), S3 (`archiveSource`) | `pilot:typescript-reviewer` | [S9](slices/S9.md) |
 | S8 | Archive build times in `pilot speed` | 7 | `deck/view/archive.mjs` (`buildMs`), `deck/rune/src/speed.rs`, `deck/rune/src/live.rs` (one call), `deck/speed-summary.mjs`, `deck/test/speed-summary.test.mjs` | S1 (`view/archive.mjs`), S5 (`live.rs`) | `pilot:rust-reviewer`, `pilot:typescript-reviewer` | [S8](slices/S8.md) |
 
 Walking skeleton: S1, the deck's paged archive drawn by Rune end to end. Ready at start: S1, S5, S6, S7. Security is reviewed once on the feature's diff (credential handling, the route's query).
@@ -120,7 +122,7 @@ Neighbour deck-media (`feat/deck-media`, lands first) owns `deck/ui/js/live.mjs`
 
 ## 9. Acceptance evidence
 
-On a copy of the live store with Rune: (1) open the archive from home: headings with counts, today's rows, under 1 s, then under 0.3 s on the second open; (2) open an older day: its first 100 rows, Show more adds 100; (3) search a word from a month-old record: it is found; a seeded credential row shows withheld and its prefix finds nothing; (4) open a row: detail under 0.3 s; (5) press Archive inside a thread: no thread head at any frame; (6) post 16 replies in a burst: Rune and the web deck refresh at most bursts + 1 times; (7) a card reads "4m", a receipt "Seen by pilot · 4m"; (8) `pilot speed` prints archive build p50 and p95.
+On a copy of the live store with Rune: (1) open the archive from home: headings with counts, today's rows, under 1 s, then under 0.3 s on the second open; (2) open an older day: its first 100 rows, Show more adds 100; (3) search a word from a month-old record: it is found; a seeded credential row shows withheld and its prefix finds nothing; (4) open a row: detail under 0.3 s; (5) press Archive inside a thread: no thread head at any frame; (6) post 16 replies in a burst: Rune and the web deck refresh at most twice per burst, never more than once per change; (7) a card reads "4m", a receipt "Seen by pilot · 4m"; (8) `pilot speed` prints archive build p50 and p95.
 
 ## 10. Status table
 
@@ -134,4 +136,5 @@ On a copy of the live store with Rune: (1) open the archive from home: headings 
 | S6 | planned | – | – | – | – | 4 |
 | S7 | planned | – | – | – | – | 8 |
 | S8 | planned | – | – | – | S1, S5 | 7 |
-| archive-speed | planned | feat/archive-speed | – | – | S1-S8 | 1-8 |
+| S9 | planned (added) | – | – | – | S2, S3 | 1, 6 |
+| archive-speed | planned | feat/archive-speed | – | – | S1-S9 | 1-8 |
