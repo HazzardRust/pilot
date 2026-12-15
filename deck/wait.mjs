@@ -129,9 +129,27 @@ function switchLine(marker) {
 export function printed(reply) {
   const note = typeof reply.fallback === 'string' ? `${clip(reply.fallback, MAX_REPLY_CHARS)}\n` : '';
   const title = clip(reply.title, MAX_TITLE_CHARS).replace(/\s+/g, ' ');
-  // A reply's files follow its words as paths and heads (deck-media S4), inside the same clip.
-  const said = [typeof reply.text === 'string' ? reply.text : '', mediaLines(reply.files)].filter(Boolean).join('\n');
-  return `${reply.default === true ? 'DEFAULT' : 'REPLY'} ${clip(reply.itemId, 64)} "${title}"\n${clip(said, MAX_REPLY_CHARS)}\n${note}${switchLine(reply.switch)}\n`;
+  return `${reply.default === true ? 'DEFAULT' : 'REPLY'} ${clip(reply.itemId, 64)} "${title}"\n${saidWithFiles(reply)}\n${note}${switchLine(reply.switch)}\n`;
+}
+
+/**
+ * A reply's words, then its files as paths and heads (deck-media S4), inside the one clip. Every file keeps its `[file]`
+ * line; the words get the room left after those, and a head that does not fit in what remains is left out whole, so the
+ * clip never cuts inside a fence and leaves what follows reading as file text.
+ */
+function saidWithFiles(reply) {
+  const entries = (Array.isArray(reply.files) ? reply.files : []).map((file) => mediaLines([file]));
+  const lines = entries.map((entry) => entry.split('\n')[0]);
+  let room = MAX_REPLY_CHARS - lines.reduce((sum, line) => sum + line.length + 1, 0);
+  const words = clip(reply.text, Math.max(room, 0));
+  room -= words.length;
+  const shown = entries.map((entry, at) => {
+    const head = entry.length - lines[at].length;
+    if (head > room) return lines[at];
+    room -= head;
+    return entry;
+  });
+  return [words, ...shown].filter(Boolean).join('\n');
 }
 
 const runGit = (args, cwd) =>

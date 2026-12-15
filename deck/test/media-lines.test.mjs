@@ -16,6 +16,7 @@ import { ingest } from '../media-store.mjs';
 import { selectItems } from '../read.mjs';
 import { addReply, listItems } from '../store.mjs';
 import { postStored, tempDeck } from '../testUtils.mjs';
+import { printed } from '../wait.mjs';
 
 const PNG = path.join(import.meta.dirname, '..', 'rune', 'assets', 'icon.png');
 
@@ -77,8 +78,28 @@ test('a read hands a reply its file lines, and the store keeps the descriptor', 
 
   const [read] = selectItems(listItems(), { id: thread.id });
 
-  assert.equal(read.replies.at(-1).files, mediaLines([shot]));
+  assert.match(read.replies.at(-1).files, /^\[file\] \S+med_[0-9a-f]{12}\.png · image\/png · 5 KB$/);
   assert.deepEqual(listItems().find((item) => item.id === thread.id).replies.at(-1).files, [shot], 'no file text in deck.json');
+});
+
+test('a long reply keeps every path inside the clip and never cuts a fence', async (t) => {
+  const dir = tempDeck(t);
+  const log = await attached(dir, 'build.log', Array.from({ length: 200 }, (_, n) => `line ${n + 1} ${'y'.repeat(60)}`).join('\n'));
+  const shot = await ingest(aThread().id, { path: PNG, name: 'shot.png' }, 'pilot');
+
+  const said = printed({ itemId: 'itm_0123456789ab', title: 'T', text: 'w'.repeat(1900), files: [log, shot] });
+
+  assert.equal((said.match(/\[file\] /g) ?? []).length, 2, 'both paths');
+  assert.equal((said.match(/^`{3,}$/gm) ?? []).length % 2, 0, 'every fence closed');
+  assert.ok(said.length <= 2100, `inside the clip and its marker: ${said.length}`);
+  assert.doesNotThrow(() => printed({ itemId: 'itm_0123456789ab', title: 'T', text: 'x', files: 5 }));
+});
+
+test('text holding a fence of its own cannot close the one around it', async (t) => {
+  const dir = tempDeck(t);
+  const notes = await attached(dir, 'notes.txt', 'before\n`````\nafter');
+
+  assert.match(mediaLines([notes]), /\n``````\nbefore\n`````\nafter\n``````$/);
 });
 
 test('a removed file says so', async (t) => {
