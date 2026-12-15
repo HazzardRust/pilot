@@ -7,12 +7,12 @@
 
 use std::collections::HashMap;
 use std::path::PathBuf;
-use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::mpsc::{self, Receiver, Sender};
+use std::sync::{Arc, OnceLock};
 
 use rune::image::Image;
-use rune::{El, ImageCache, Waker, col, el, row, text};
+use rune::{El, ImageCache, Player, PlayerState, SurfaceFit, Waker, col, el, row, text};
 use serde::Deserialize;
 
 use crate::app::State;
@@ -76,25 +76,49 @@ enum Shown {
     Broken,
 }
 
+/// A clip (S7) as the window holds it: fetched on Play to a file of the window's own, then played.
+enum Clip {
+    Fetching,
+    Ready(Player),
+    /// The deck answered 404: cleanup removed it (E9).
+    Removed,
+    /// It could not be fetched (E10).
+    Broken,
+}
+
 type Fetched = (String, Shown);
 type Uploaded = (u64, Result<Descriptor, Refusal>);
+type Saved = (String, client::Result<(PathBuf, bool)>);
 
-/// The window's pictures by media id, and the answers its fetches and uploads leave for `poll`.
+/// The window's pictures and players by media id, and the answers its fetches and uploads leave for `poll`.
+/// A player is kept here across view refetches, so an update elsewhere never restarts it.
 pub struct MediaCache {
     images: HashMap<String, Shown>,
+    clips: HashMap<String, Clip>,
     decoder: Option<Arc<ImageCache>>,
     fetched: (Sender<Fetched>, Receiver<Fetched>),
+    saved: (Sender<Saved>, Receiver<Saved>),
     uploaded: (Sender<Uploaded>, Receiver<Uploaded>),
+    ticking: Arc<AtomicU64>,
 }
 
 impl Default for MediaCache {
     fn default() -> MediaCache {
         MediaCache {
             images: HashMap::new(),
+            clips: HashMap::new(),
             decoder: None,
             fetched: mpsc::channel(),
+            saved: mpsc::channel(),
             uploaded: mpsc::channel(),
+            ticking: Arc::default(),
         }
+    }
+}
+
+impl Drop for MediaCache {
+    fn drop(&mut self) {
+        self.ticking.store(0, Ordering::Relaxed);
     }
 }
 
@@ -102,7 +126,213 @@ impl std::fmt::Debug for MediaCache {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("MediaCache")
             .field("images", &self.images.len())
+            .field("clips", &self.clips.len())
             .finish_non_exhaustive()
+    }
+}
+
+impl MediaCache {
+    /// The player of clip `id`, once Play fetched it.
+    pub fn player(&self, id: &str) -> Option<&Player> {
+        match self.clips.get(id) {
+            Some(Clip::Ready(player)) => Some(player),
+            _ => None,
+        }
+    }
+
+    /// Whether clip `id` could not be shown (E10): its fetch failed other than 404, or it would not open.
+    pub fn is_broken(&self, id: &str) -> bool {
+        match self.clips.get(id) {
+            Some(Clip::Broken) => true,
+            Some(Clip::Ready(player)) => matches!(player.state(), PlayerState::Failed(_)),
+            _ => false,
+        }
+    }
+}
+
+/// The speed chips, in order (spec 3).
+const SPEEDS: [f32; 4] = [0.5, 1.0, 1.5, 2.0];
+
+/// The rate of speed chip `chip`; past the last, the last.
+pub fn speed_of(chip: usize) -> f32 {
+    SPEEDS[chip.min(SPEEDS.len() - 1)]
+}
+
+/// Moves `player` to `frac` of its length, clamped to 0..1; nothing before its length is known.
+pub fn seek_to(player: &Player, frac: f32) {
+    if let Some(length) = player.duration() {
+        player.seek(f64::from(frac.clamp(0.0, 1.0)) * length);
+    }
+}
+
+/// The seek track's keys (E11): each step of ±1 is 5 s, each ten (PageUp, PageDown) 60 s, clamped to the clip.
+pub fn step_seek(player: &Player, step: i32) {
+    let Some(length) = player.duration() else {
+        return;
+    };
+    let (tens, ones) = (step / 10, step % 10);
+    let by = f64::from(tens * 60 + ones * 5);
+    player.seek((player.time() + by).clamp(0.0, length));
+}
+
+/// Play on a clip (spec 3): the first press fetches it to a file of the window's own and plays it once
+/// `poll` has made its player (E11: nothing loads before); later presses play and pause.
+pub fn play(s: &mut State, file: &Descriptor) {
+    let (deck, wake) = (s.pending.deck.clone(), s.pending.wake.clone());
+    let cache = &mut s.regions.media;
+    match cache.clips.get(&file.id) {
+        Some(Clip::Ready(player)) if player.is_playing() => player.pause(),
+        Some(Clip::Ready(player)) => player.play(),
+        Some(Clip::Fetching) => {}
+        _ => save(cache, file.clone(), deck, wake),
+    }
+}
+
+/// The dir a window keeps its clips in, `pilot-deck-media-<pid>` under the OS temp folder, with a
+/// `held` file open for the window's life: on Windows nothing else can delete it while the window runs.
+fn clip_dir() -> Option<&'static PathBuf> {
+    static DIR: OnceLock<Option<(PathBuf, std::fs::File)>> = OnceLock::new();
+    let made = DIR.get_or_init(|| {
+        let dir = std::env::temp_dir().join(format!("{CLIP_DIR}{}", std::process::id()));
+        let mut open = std::fs::OpenOptions::new();
+        open.write(true).create(true).truncate(true);
+        #[cfg(windows)]
+        std::os::windows::fs::OpenOptionsExt::share_mode(&mut open, 1); // FILE_SHARE_READ: no delete
+        let held = std::fs::create_dir_all(&dir).and_then(|()| open.open(dir.join("held")));
+        match held {
+            Ok(held) => Some((dir, held)),
+            Err(err) => {
+                eprintln!("pilot-deck: no dir for clips: {err}");
+                None
+            }
+        }
+    });
+    made.as_ref().map(|(dir, _)| dir)
+}
+
+const CLIP_DIR: &str = "pilot-deck-media-";
+
+/// At window start: removes every clip dir of a window no longer running, so a crash leaves no copies past
+/// the next start. A running window's `held` file will not delete, so its dir stays. Windows only: elsewhere
+/// an open file deletes, and a live window's dir would go.
+pub fn sweep_clips() {
+    if !cfg!(windows) {
+        return;
+    }
+    let ours = format!("{CLIP_DIR}{}", std::process::id());
+    let Ok(entries) = std::fs::read_dir(std::env::temp_dir()) else {
+        return;
+    };
+    for dir in entries.flatten() {
+        let name = dir.file_name().to_string_lossy().into_owned();
+        if !name.starts_with(CLIP_DIR) || name == ours {
+            continue;
+        }
+        let path = dir.path();
+        let free = match std::fs::remove_file(path.join("held")) {
+            Ok(()) => true,
+            Err(err) => err.kind() == std::io::ErrorKind::NotFound,
+        };
+        if free && let Err(err) = std::fs::remove_dir_all(&path) {
+            eprintln!("pilot-deck: {} was not removed: {err}", path.display());
+        }
+    }
+}
+
+/// Streams `file` with the deck secret into the window's clip dir on a thread of its own, and leaves the
+/// path, or the deck's refusal, for `poll`.
+fn save(cache: &mut MediaCache, file: Descriptor, deck: Option<Arc<Client>>, wake: Option<Waker>) {
+    // The url passed `is_media_url` in `files`, so its last part is `med_<hex>.<ext>`: never a path of the view's.
+    let Some(dir) = clip_dir() else {
+        cache.clips.insert(file.id, Clip::Broken);
+        return;
+    };
+    let to = dir.join(file.url.rsplit('/').next().unwrap_or_default());
+    cache.clips.insert(file.id.clone(), Clip::Fetching);
+    let (saved, failed) = (cache.saved.0.clone(), cache.saved.0.clone());
+    let id = file.id.clone();
+    let work = move || {
+        let answer = deck_of(deck).and_then(|deck| deck.save_media(&file.url, &to));
+        let answer = match answer {
+            Ok(_) => Ok((to, file.kind.starts_with("video/"))),
+            Err(err) => {
+                let _ = std::fs::remove_file(&to);
+                Err(err)
+            }
+        };
+        let _ = saved.send((file.id, answer));
+        wake_up(&wake);
+    };
+    if let Err(err) = std::thread::Builder::new()
+        .name("pilot-deck-clip".into())
+        .spawn(work)
+    {
+        let _ = failed.send((
+            id,
+            Err(Error::Http(format!("the fetch did not start: {err}"))),
+        ));
+    }
+}
+
+/// A clip's answer, taken in `poll`: its player is made there, never in a draw.
+fn clip_of(answer: client::Result<(PathBuf, bool)>, wake: &Option<Waker>, url: &str) -> Clip {
+    match answer {
+        Ok((path, video)) => {
+            let player = if video {
+                let player = Player::file(path);
+                player.set_muted(false);
+                player
+            } else {
+                Player::audio(path)
+            };
+            if let Some(wake) = wake {
+                player.set_waker(wake.clone());
+            }
+            player.play();
+            Clip::Ready(player)
+        }
+        Err(Error::Status(404)) => Clip::Removed,
+        Err(err) => {
+            eprintln!("pilot-deck: {url} was not fetched: {err}");
+            Clip::Broken
+        }
+    }
+}
+
+/// `h:mm:ss`, as E11 says a long clip's time.
+fn clock(seconds: f64) -> String {
+    let s = seconds.max(0.0) as u64;
+    format!("{}:{:02}:{:02}", s / 3600, s / 60 % 60, s % 60)
+}
+
+/// Wakes the window four times a second while a clip plays, so its time and track move. `ticking` holds
+/// the running ticker's number, 0 for none: a ticker whose number is no longer there stops, so a pause
+/// and a play within one sleep leave one ticker, not two.
+fn tick(cache: &MediaCache, playing: bool, wake: &Option<Waker>) {
+    static NEXT_TICKER: AtomicU64 = AtomicU64::new(1);
+    if !playing {
+        cache.ticking.store(0, Ordering::Relaxed);
+        return;
+    }
+    let Some(wake) = wake.clone() else { return };
+    if cache.ticking.load(Ordering::Relaxed) != 0 {
+        return;
+    }
+    let mine = NEXT_TICKER.fetch_add(1, Ordering::Relaxed);
+    cache.ticking.store(mine, Ordering::Relaxed);
+    let ticking = cache.ticking.clone();
+    let ticker = move || {
+        while ticking.load(Ordering::Relaxed) == mine {
+            std::thread::sleep(std::time::Duration::from_millis(250));
+            wake();
+        }
+    };
+    if std::thread::Builder::new()
+        .name("pilot-deck-tick".into())
+        .spawn(ticker)
+        .is_err()
+    {
+        cache.ticking.store(0, Ordering::Relaxed);
     }
 }
 
@@ -132,9 +362,9 @@ fn wake_up(wake: &Option<Waker>) {
     }
 }
 
-/// Every picture the view's thread lists under a message: a descriptor that does not parse, is not
-/// an image or names no media url is passed over.
-fn pictures(view: &client::View) -> Vec<Descriptor> {
+/// Every file the view's thread lists under a message: a descriptor that does not parse or names no
+/// media url is passed over.
+fn files(view: &client::View) -> Vec<Descriptor> {
     let Some(messages) = view
         .regions
         .get("thread")
@@ -148,8 +378,12 @@ fn pictures(view: &client::View) -> Vec<Descriptor> {
         .filter_map(|message| message.get("files")?.as_array())
         .flatten()
         .filter_map(|file| Descriptor::deserialize(file).ok())
-        .filter(|file| file.kind.starts_with("image/") && client::is_media_url(&file.url))
+        .filter(|file| client::is_media_url(&file.url))
         .collect()
+}
+
+fn is_clip(file: &Descriptor) -> bool {
+    file.kind.starts_with("audio/") || file.kind.starts_with("video/")
 }
 
 /// Fetches `file` on a thread of its own and leaves what it made for `poll`.
@@ -286,9 +520,10 @@ pub fn remove(s: &mut State, key: u64) {
 pub fn poll(s: &mut State) -> bool {
     let (deck, wake) = (s.pending.deck.clone(), s.pending.wake.clone());
     let cache = &mut s.regions.media;
-    for file in pictures(&s.view) {
-        if !cache.images.contains_key(&file.id) {
-            fetch(cache, file, deck.clone(), wake.clone());
+    let shown = files(&s.view);
+    for file in &shown {
+        if file.kind.starts_with("image/") && !cache.images.contains_key(&file.id) {
+            fetch(cache, file.clone(), deck.clone(), wake.clone());
         }
     }
     let mut changed = false;
@@ -296,6 +531,32 @@ pub fn poll(s: &mut State) -> bool {
         cache.images.insert(id, shown);
         changed = true;
     }
+    let saved: Vec<Saved> = cache.saved.1.try_iter().collect();
+    for (id, answer) in saved {
+        let url = shown
+            .iter()
+            .find(|file| file.id == id)
+            .map_or("a clip", |file| file.url.as_str());
+        let clip = clip_of(answer, &wake, url);
+        cache.clips.insert(id, clip);
+        changed = true;
+    }
+    // A clip plays while its thread is open; leaving it pauses the clip, which keeps its place.
+    let mut playing = false;
+    for (id, clip) in &cache.clips {
+        if let Clip::Ready(player) = clip
+            && player.is_playing()
+        {
+            if shown.iter().any(|file| &file.id == id && is_clip(file)) {
+                playing = true;
+            } else {
+                player.pause();
+                changed = true;
+            }
+        }
+    }
+    tick(cache, playing, &wake);
+    changed |= playing;
     for shown in cache.images.values_mut() {
         if let Shown::Picture { image, seen_ready } = shown
             && !*seen_ready
@@ -348,6 +609,191 @@ fn quiet_box(key: String, words: String, dark: bool) -> El {
     )
 }
 
+/// The thread's own page in the default browser, with no secret in the link (E10): a browser without
+/// the deck's cookie gets the deck's refusal page.
+fn open_thread(s: &mut State, tx: &mut rune::Tx, owner: &str) {
+    match deck_of(s.pending.deck.clone()) {
+        Ok(deck) => {
+            if let Err(err) = tx.open_url(&format!("{}/thread/{owner}", deck.base)) {
+                eprintln!("pilot-deck: the thread did not open: {err}");
+            }
+        }
+        Err(err) => eprintln!("pilot-deck: the thread did not open: {err}"),
+    }
+}
+
+/// E10's box: the file could not be shown here, and Open in browser shows its thread on the web page.
+fn broken_box(file: &Descriptor, key: String, dark: bool) -> El {
+    let k = theme::tokens(dark);
+    // The url passed `is_media_url`: `/media/itm_<hex>/…`, the thread that owns it.
+    let owner = file.url.split('/').nth(2).unwrap_or_default().to_string();
+    let open = theme::control(
+        row()
+            .key(format!("{key}-browser"))
+            .role("button")
+            .label("Open in browser")
+            .padding(space::pad)
+            .border(1.0, k.rule)
+            .child(text("Open in browser").font(type_::CAPTION).color(k.text)),
+        dark,
+    )
+    .on_press_tx(move |s: &mut State, tx| open_thread(s, tx, &owner));
+    quiet_box(key, format!("{} could not be shown.", file.name), dark).child(open)
+}
+
+/// A track someone drags or steps (seek, volume): filled to `frac` of its width.
+fn track(key: String, label: &str, frac: f32, width: Option<f32>, dark: bool) -> El {
+    let k = theme::tokens(dark);
+    let frac = if frac.is_finite() {
+        frac.clamp(0.0, 1.0)
+    } else {
+        0.0
+    };
+    let line = row()
+        // A fifth of the row it sits in: thin as a line, the row around it the hit area.
+        .h(space::row / 5.0)
+        .grow(1.0)
+        .radius(2.0)
+        .child(el().grow(frac).fill(k.accent.blue))
+        .child(el().grow(1.0 - frac).fill(k.rule));
+    let track = row()
+        .key(key)
+        .label(label)
+        .h(space::row)
+        .items_center()
+        .child(line);
+    theme::control(
+        match width {
+            Some(w) => track.w(w),
+            None => track.grow(1.0),
+        },
+        dark,
+    )
+}
+
+/// A small button of the player: Play, Pause, a speed chip.
+fn player_button(key: String, label: &str, on: bool, dark: bool) -> El {
+    let k = theme::tokens(dark);
+    theme::control(
+        row()
+            .key(key)
+            .role("button")
+            .label(label)
+            .padding(space::pad)
+            .border(1.0, if on { k.accent.blue } else { k.rule })
+            .child(text(label).font(type_::CAPTION).color(k.text)),
+        dark,
+    )
+}
+
+/// A clip's player (spec 3, E11): a video's picture, then Play or Pause, the seek track (drag; arrows ±5 s,
+/// PageUp and PageDown ±60 s), the time in h:mm:ss, the volume track and the speed chips. It reads the
+/// player only; `poll` made it.
+fn player_el(
+    file: &Descriptor,
+    player: Option<&Player>,
+    loading: bool,
+    key: String,
+    dark: bool,
+) -> El {
+    let k = theme::tokens(dark);
+    let mut whole = col().key(key.clone()).gap(space::within);
+    if let Some(player) = player.filter(|player| !player.is_audio()) {
+        let (w, h) = player.natural_size().unwrap_or((16, 9));
+        let width = (w as f32).min(PICTURE_W);
+        whole = whole.child(
+            el().key(format!("{key}-video"))
+                .w(width)
+                .h(width * h as f32 / (w as f32).max(1.0))
+                .video(player, SurfaceFit::Fit),
+        );
+    }
+    let size = size_label(file.bytes);
+    whole = whole.child(theme::content(
+        text(format!("{} ({size})", file.name))
+            .font(type_::CAPTION)
+            .color(k.quiet),
+        dark,
+    ));
+    let label = match player {
+        _ if loading => "Loading…",
+        Some(player) if player.is_playing() => "Pause",
+        _ => "Play",
+    };
+    let pressed = file.clone();
+    let mut controls = row().gap(space::pad).items_center().child(
+        player_button(format!("{key}-play"), label, false, dark)
+            .on_press(move |s: &mut State| play(s, &pressed)),
+    );
+    if let Some(player) = player {
+        let (time, length) = (player.time(), player.duration().unwrap_or(0.0));
+        let id = file.id.clone();
+        let (drag, step) = (id.clone(), id.clone());
+        let seek = track(
+            format!("{key}-seek"),
+            "Seek",
+            (time / length.max(1e-9)) as f32,
+            None,
+            dark,
+        )
+        .range_value(time, 0.0, length)
+        .on_drag(move |s: &mut State, d, _| {
+            if let Some(player) = s.regions.media.player(&drag) {
+                seek_to(player, d.x / d.w.max(1.0));
+            }
+        })
+        .on_step(move |s: &mut State, n, _| {
+            if let Some(player) = s.regions.media.player(&step) {
+                step_seek(player, n);
+            }
+        });
+        let (drag, step) = (id.clone(), id.clone());
+        let volume = track(
+            format!("{key}-volume"),
+            "Volume",
+            player.volume(),
+            Some(80.0),
+            dark,
+        )
+        .range_value(f64::from(player.volume()), 0.0, 1.0)
+        .on_drag(move |s: &mut State, d, _| {
+            if let Some(player) = s.regions.media.player(&drag) {
+                player.set_volume(d.x / d.w.max(1.0));
+            }
+        })
+        .on_step(move |s: &mut State, n, _| {
+            if let Some(player) = s.regions.media.player(&step) {
+                player.set_volume(player.volume() + n as f32 / 10.0);
+            }
+        });
+        controls = controls
+            .child(seek)
+            .child(
+                text(format!("{} / {}", clock(time), clock(length)))
+                    .font(type_::CAPTION)
+                    .color(k.quiet),
+            )
+            .child(volume);
+        for chip in 0..SPEEDS.len() {
+            let (rate, id) = (speed_of(chip), id.clone());
+            controls = controls.child(
+                player_button(
+                    format!("{key}-speed-{chip}"),
+                    &format!("{rate}×"),
+                    (player.rate() - rate).abs() < 0.01,
+                    dark,
+                )
+                .on_press(move |s: &mut State| {
+                    if let Some(player) = s.regions.media.player(&id) {
+                        player.set_rate(rate);
+                    }
+                }),
+            );
+        }
+    }
+    whole.child(controls)
+}
+
 /// One file under a message (spec 1, 3): a picture once fetched and decoded, the removed box when the
 /// deck no longer holds it (E9), "could not be shown" when it would not decode (E10), else its name and
 /// size. The draw reads `cache` only; `poll` fetches.
@@ -364,18 +810,32 @@ pub fn media_el(file: &Descriptor, cache: &MediaCache, dark: bool) -> El {
             dark,
         )
     };
-    if !file.kind.starts_with("image/") || !client::is_media_url(&file.url) {
+    if !client::is_media_url(&file.url) {
         return named();
     }
-    match cache.images.get(&file.id) {
-        Some(Shown::Removed) => quiet_box(
+    let removed = |key| {
+        quiet_box(
             key,
             format!("{} ({size}) was removed when its ticket closed.", file.name),
             dark,
-        ),
-        Some(Shown::Broken) => quiet_box(key, format!("{} could not be shown.", file.name), dark),
+        )
+    };
+    if is_clip(file) {
+        return match cache.clips.get(&file.id) {
+            Some(Clip::Removed) => removed(key),
+            _ if cache.is_broken(&file.id) => broken_box(file, key, dark),
+            Some(Clip::Fetching) => player_el(file, None, true, key, dark),
+            _ => player_el(file, cache.player(&file.id), false, key, dark),
+        };
+    }
+    if !file.kind.starts_with("image/") {
+        return named();
+    }
+    match cache.images.get(&file.id) {
+        Some(Shown::Removed) => removed(key),
+        Some(Shown::Broken) => broken_box(file, key, dark),
         Some(Shown::Picture { image, .. }) if image.error().is_some() => {
-            quiet_box(key, format!("{} could not be shown.", file.name), dark)
+            broken_box(file, key, dark)
         }
         Some(Shown::Picture { image, .. }) => match image.size() {
             // Its own width up to `PICTURE_W`; the height follows its aspect.

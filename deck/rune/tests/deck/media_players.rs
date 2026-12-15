@@ -1,0 +1,203 @@
+//! deck-media S7 (spec 3, 15; §2a E10, E11): Rune's players. A clip's player is kept by media id across view
+//! refetches, its controls' arithmetic clamps to the clip, and a clip the window cannot show offers the thread
+//! in the browser with no secret in the link.
+
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
+use std::time::{Duration, Instant};
+
+use crate::support;
+
+use pilot_deck::act::Action;
+use pilot_deck::app::State;
+use pilot_deck::client::{Descriptor, Query};
+use pilot_deck::regions::media::{self, seek_to, speed_of, step_seek};
+use rune::{Env, Player, Runtime};
+
+/// A mono 8-bit 8 kHz WAV of `seconds` of a quiet square tone.
+fn wav(seconds: u32) -> Vec<u8> {
+    let rate = 8000u32;
+    let data = rate * seconds;
+    let mut out = Vec::with_capacity(44 + data as usize);
+    out.extend_from_slice(b"RIFF");
+    out.extend_from_slice(&(36 + data).to_le_bytes());
+    out.extend_from_slice(b"WAVEfmt ");
+    out.extend_from_slice(&16u32.to_le_bytes());
+    out.extend_from_slice(&1u16.to_le_bytes()); // PCM
+    out.extend_from_slice(&1u16.to_le_bytes()); // mono
+    out.extend_from_slice(&rate.to_le_bytes());
+    out.extend_from_slice(&rate.to_le_bytes()); // bytes per second
+    out.extend_from_slice(&1u16.to_le_bytes()); // block align
+    out.extend_from_slice(&8u16.to_le_bytes()); // bits
+    out.extend_from_slice(b"data");
+    out.extend_from_slice(&data.to_le_bytes());
+    out.extend((0..data).map(|n| if (n / 20) % 2 == 0 { 120u8 } else { 136u8 }));
+    out
+}
+
+fn scratch_file(name: &str, bytes: &[u8]) -> PathBuf {
+    let dir = std::env::temp_dir().join(format!("pilot-rune-players-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).expect("a scratch dir");
+    let path = dir.join(name);
+    std::fs::write(&path, bytes).expect("a scratch file");
+    path
+}
+
+/// A question thread on a scratch deck with one reply carrying `name`: the deck, the thread's id and the
+/// window's state with the thread's view.
+fn thread_with_clip(name: &str, bytes: Vec<u8>) -> (support::Scratch, String, Descriptor, State) {
+    let deck = support::Scratch::start();
+    let id = support::question(&deck, "C:/work/alpha");
+    let client = Arc::new(support::client_for(&deck));
+    let file = client
+        .upload(&id, name, bytes)
+        .expect("the deck takes the clip");
+    client
+        .act(&Action::Reply {
+            id: id.clone(),
+            text: "the recording".into(),
+            choice: None,
+            files: vec![file.id.clone()],
+        })
+        .expect("the reply posts");
+    let mut s = State::default();
+    s.pending.deck = Some(client);
+    s.view = view_of(&s, &id);
+    (deck, id, file, s)
+}
+
+fn view_of(s: &State, id: &str) -> pilot_deck::client::View {
+    let query = Query {
+        screen: "thread".into(),
+        id: Some(id.to_string()),
+        ..Query::default()
+    };
+    s.pending
+        .deck
+        .as_ref()
+        .expect("a client")
+        .view(&query)
+        .expect("the thread's view")
+}
+
+fn poll_until(s: &mut State, what: &str, done: impl Fn(&State) -> bool) {
+    let start = Instant::now();
+    while !done(s) {
+        media::poll(s);
+        assert!(
+            start.elapsed() < Duration::from_secs(10),
+            "{what} within 10 s"
+        );
+        std::thread::sleep(Duration::from_millis(20));
+    }
+}
+
+#[test]
+fn a_refetch_keeps_the_same_player() {
+    let (_deck, id, file, mut s) = thread_with_clip("tone.wav", wav(4));
+    media::poll(&mut s);
+    assert!(
+        s.regions.media.player(&file.id).is_none(),
+        "nothing loads until play (E11)"
+    );
+
+    media::play(&mut s, &file);
+    poll_until(&mut s, "the clip is fetched", |s| {
+        s.regions.media.player(&file.id).is_some()
+    });
+    let first = s.regions.media.player(&file.id).expect("a player").clone();
+    first.set_volume(0.25);
+
+    for _ in 0..2 {
+        s.view = view_of(&s, &id);
+        media::poll(&mut s);
+    }
+    let kept = s.regions.media.player(&file.id).expect("still a player");
+    // A player made afresh would start at full volume.
+    assert_eq!(kept.volume(), 0.25, "the same player across two refetches");
+}
+
+/// A 40-minute clip of the window's own making, opened as the window opens a fetched one.
+fn forty_minutes() -> Player {
+    let path: &Path = &scratch_file("forty.wav", &wav(40 * 60));
+    let player = Player::audio(path);
+    assert_eq!(
+        player.duration().map(f64::round),
+        Some(2400.0),
+        "a 40 min clip"
+    );
+    player
+}
+
+#[test]
+fn seek_arithmetic_clamps() {
+    // A headless runtime on this thread gives the clip its clock.
+    let _rt = Runtime::new(
+        (),
+        |_: &(), _: &mut rune::Cx<()>| rune::el(),
+        (100.0, 100.0),
+        Env::new(true, 1.0),
+    );
+    let player = forty_minutes();
+    seek_to(&player, 1.2);
+    assert_eq!(player.time().round(), 2400.0, "past the end is the end");
+    seek_to(&player, -0.5);
+    assert_eq!(player.time().round(), 0.0, "before the start is the start");
+    seek_to(&player, 0.5);
+    assert_eq!(player.time().round(), 1200.0, "the middle");
+
+    player.seek(180.0);
+    step_seek(&player, 10);
+    assert_eq!(player.time().round(), 240.0, "PageUp at 3:00 is 4:00");
+    step_seek(&player, -1);
+    assert_eq!(player.time().round(), 235.0, "Left is 5 s back");
+    player.seek(2398.0);
+    step_seek(&player, 10);
+    assert_eq!(
+        player.time().round(),
+        2400.0,
+        "a step past the end stops at it"
+    );
+}
+
+#[test]
+fn four_speeds() {
+    assert_eq!([0, 1, 2, 3].map(speed_of), [0.5, 1.0, 1.5, 2.0]);
+}
+
+#[test]
+fn a_clip_that_cannot_be_shown_opens_the_thread_without_the_key() {
+    // §2a E10: the broken box's "Open in browser" names the thread's page, never `/open?key=`.
+    let (deck, id, file, mut s) = thread_with_clip("tone.wav", wav(1));
+    // A deck that hangs up: the clip's fetch fails other than 404.
+    let gone = std::net::TcpListener::bind("127.0.0.1:0").expect("a port");
+    let dead = gone.local_addr().expect("its address").port();
+    drop(gone);
+    s.pending.deck = Some(Arc::new(support::client_on(&deck, dead)));
+    media::play(&mut s, &file);
+    poll_until(&mut s, "the clip is broken", |s| {
+        s.regions.media.is_broken(&file.id)
+    });
+
+    let mut rt = Runtime::new(
+        s,
+        support::thread_only,
+        (1280.0, 800.0),
+        Env::new(true, 1.0),
+    );
+    rt.frame(0.0);
+    let key = format!("media-{}-browser", file.id);
+    let (x, y) = rt.find(&key).expect("the broken box offers the browser");
+    rt.pointer_move(x, y);
+    rt.pointer_down(x, y);
+    rt.pointer_up(x, y);
+    rt.frame(0.0);
+    let secret = support::secret(&deck);
+    let asked = rt.take_url_requests();
+    assert_eq!(asked, [format!("http://127.0.0.1:{dead}/thread/{id}")]);
+    assert!(
+        !asked[0].contains(&secret) && !asked[0].contains("key"),
+        "no secret in {}",
+        asked[0]
+    );
+}

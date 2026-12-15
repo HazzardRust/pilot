@@ -245,10 +245,32 @@ impl Client {
     /// status the deck answered (404 when the file was removed). Only a URL in the media layout is
     /// asked for (L3), so text in the view never becomes a request elsewhere or a path on disk.
     pub fn get_bytes(&self, url: &str) -> Result<Vec<u8>> {
+        self.get_media(url)?
+            .body_mut()
+            .with_config()
+            .limit(MEDIA_LIMIT)
+            .read_to_vec()
+            .map_err(|err| Error::Http(err.to_string()))
+    }
+
+    /// `get_bytes`, streamed into `to` rather than held (deck-media S7: a clip plays from a file of the
+    /// window's own, since Media Foundation sends no headers). `to` is the caller's path, never the view's.
+    pub fn save_media(&self, url: &str, to: &std::path::Path) -> Result<u64> {
+        let mut response = self.get_media(url)?;
+        let mut file = std::fs::File::create(to).map_err(|err| Error::Http(err.to_string()))?;
+        let mut body = response
+            .body_mut()
+            .with_config()
+            .limit(MEDIA_LIMIT)
+            .reader();
+        std::io::copy(&mut body, &mut file).map_err(|err| Error::Http(err.to_string()))
+    }
+
+    fn get_media(&self, url: &str) -> Result<ureq::http::Response<ureq::Body>> {
         if !is_media_url(url) {
             return Err(Error::Http(format!("{url:?} is not a media address")));
         }
-        let mut response = self
+        let response = self
             .agent
             .get(format!("{}{url}", self.base))
             .header("Authorization", format!("Bearer {}", self.read_secret()?))
@@ -260,12 +282,7 @@ impl Client {
         if response.status() != 200 {
             return Err(Error::Status(response.status().as_u16()));
         }
-        response
-            .body_mut()
-            .with_config()
-            .limit(MEDIA_LIMIT)
-            .read_to_vec()
-            .map_err(|err| Error::Http(err.to_string()))
+        Ok(response)
     }
 
     /// `POST /api/media?item=&name=` with `bytes` as the body (deck-media §3): the deck's descriptor,
