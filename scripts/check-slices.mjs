@@ -268,7 +268,7 @@ export function checkSpec(markdown) {
       rule: 'spec-bar',
       message: 'carries no bar: a numeral outside code and identifiers, a number word or a bound phrase such as "at most"',
     }));
-  const marked =(body, marker) => body.some(({ line, text }) => !inFence[line - 1] && marker.test(text.replace(/`[^`]*`/g, ' ')));
+  const marked = (body, marker) => body.some(({ line, text }) => !inFence[line - 1] && marker.test(text.replace(/`[^`]*`/g, ' ')));
   if (!marked(second, /\bpractitioner:/i)) {
     problems.push({ line: second[0].line - 1, rule: 'spec-practitioner', message: '§2 carries no `practitioner:` tag from the depth step' });
   }

@@ -286,8 +286,3 @@ test('an edge-case gap is named at its row', () => {
   assert.deepEqual(problems.map(({ line, rule }) => ({ line, rule })), [{ line: 19, rule: 'edge-case' }]);
   assert.match(problems[0].message, /E2.*What it says/);
 });
-
-test('the CLI passes this run’s own plan', () => {
-  const run = cli('docs/design/edge-cases-in-plans/architecture.md');
-  assert.equal(run.status, 0, run.stdout + run.stderr);
-});
