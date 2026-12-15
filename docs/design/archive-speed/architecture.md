@@ -79,11 +79,17 @@ Deletion test: `view/archive.mjs` and `view/archive-detail.mjs` stay thin, as ev
 ## 6. Assumed decisions
 
 - **A1** `Level: functionality` A page is a section window: every heading with its count, 100 rows per open section, +100 per Show more. Trades: a fold press is a fetch (~0.3 s warm). Rejected: a flat first-N page (memory alone is ~1000 rows a day, so older days need many presses); a scroll window (folds break offsets). Asked on itm_a406816e7809.
+  Verdict: stands — default taken unanswered on itm_a406816e7809
 - **A2** `Level: functionality` Coalescing is client single-flight in Rune and the web deck. Trades: up to two fetches per burst instead of one. Rejected: a 100-250 ms emitter debounce (adds delay to every change, still queues when changes come slower than a fetch, and `server-wait.mjs` is 799/800). Asked on itm_a3edcf05f74c.
+  Verdict: stands — default taken unanswered on itm_a3edcf05f74c
 - **A3** `Level: functionality` Search matches shown text. Trades: a cold first search scans every string once (~2.8 s measured). Rejected: raw text. Asked on itm_4141d77211d5.
+  Verdict: stands — default taken unanswered on itm_4141d77211d5
 - **A4** `Level: technical` The memo warms in the worker's idle time in ≤20 ms chunks after a page is served, and is cleared past 500k entries. Rejected: no warming (first search ~3 s).
+  Verdict: stands — default taken unanswered on itm_0bf4a1fabd02
 - **A5** `Level: technical` Build time travels as `buildMs` on the archive region. Rejected: Rune's round-trip time alone, which hides where time goes.
+  Verdict: stands — default taken unanswered on itm_3a8358e2da8c
 - **A6** `Level: technical` Detail finds a row by id alone through `byId`. Rejected: kind and id in the URL (changes a press's query).
+  Verdict: stands — default taken unanswered on itm_b9d4d7505420
 - red team: S1 and S2 both write `withheld`'s module and `archive.mjs`. Moved the memo into `deck/archive-withheld.mjs` (S1 creates, S2 owns warming) so S3 alone owns `archive.mjs` after S1.
 - red team: S8 writes its row where the view lands in `live.rs`, which S5 rewrites; S8 comes after S5.
 - red team: S2's per-keystroke ask through `go` would push history per key; L7 and S1's `requery` replace it.
