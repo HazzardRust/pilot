@@ -185,10 +185,14 @@ fn refetch(
     let query = asked.lock().unwrap_or_else(PoisonError::into_inner).clone();
     match client.view(&query) {
         Ok(view) => {
+            let archive = view.regions.get("archive").and_then(archive_build);
             let delivered = put(slot, asked, Some(query), Feed::View(view), wake);
             // The speed row's view: stamped on this reader's thread, never the UI's (rune-polish spec 3).
             if let (Some(()), Some(dir)) = (delivered, client.store_dir()) {
                 crate::speed::viewed(dir);
+                if let Some((build_ms, bytes)) = archive {
+                    crate::speed::archive_built(dir, build_ms, bytes);
+                }
             }
             delivered.map(|()| true)
         }
@@ -197,6 +201,13 @@ fn refetch(
             put(slot, asked, None, Feed::Down, wake).map(|()| false)
         }
     }
+}
+
+/// An archive region that carries its `buildMs` (the list was built, not `{}`): that time and the
+/// region's size in bytes.
+fn archive_build(region: &serde_json::Value) -> Option<(u64, u64)> {
+    let build_ms = region.get("buildMs")?.as_u64()?;
+    Some((build_ms, region.to_string().len() as u64))
 }
 
 /// The stream reader: marks `dirty` on connect and per `changed`, and never fetches itself, so a

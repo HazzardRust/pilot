@@ -128,6 +128,29 @@ test('a log that cannot be read for any reason but absence is an error, not no r
   assert.throws(() => readRows(dir), { code: 'EISDIR' });
 });
 
+/** An archive row as `archive_built` writes it (deck/rune/src/speed.rs). */
+const archiveRow = (buildMs) => ({ at: '2026-12-16T10:00:00.000Z', action: 'archive-view', buildMs, viewBytes: 5000 });
+
+test('archive builds are summarised apart from presses', () => {
+  const presses = [row({ postMs: 10 }), row({ postMs: 20 })];
+  const builds = Array.from({ length: 100 }, (_, i) => archiveRow(((i * 37) % 100) + 1));
+  const s = summarise([...presses, ...builds]);
+  assert.deepEqual(s.archive, { n: 100, p50: 50, p95: 95 });
+  assert.equal(s.count, 2, 'archive rows are not presses');
+  assert.deepEqual(s.fields, summarise(presses).fields);
+  assert.equal(summarise(presses).archive, null);
+});
+
+test('pilot speed prints an archive line over archive rows only', (t) => {
+  const dir = tempDir(t);
+  const rows = [line({ postMs: 5 }), ...[30, 10, 20].map((ms) => JSON.stringify(archiveRow(ms)))];
+  fs.writeFileSync(path.join(dir, 'rune-speed.jsonl'), rows.join('\n'));
+  const lines = speed([], dir).out.trimEnd().split('\n');
+  assert.equal(lines.length, 5);
+  assert.equal(lines[0], 'postMs p50 5 ms p95 5 ms max 5 ms (1 rows, 0 missing)');
+  assert.equal(lines[4], 'archive build p50 20 ms p95 30 ms (3 builds)');
+});
+
 test('the pilot speed command exits 2 on a usage error', (t) => {
   const dir = tempDir(t);
   const cli = fileURLToPath(new URL('../../bin/pilot.mjs', import.meta.url));
