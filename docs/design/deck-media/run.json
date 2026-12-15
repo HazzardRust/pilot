@@ -81,7 +81,7 @@
     },
     {
       "slice": "S8",
-      "state": "integrated (feat c37f7f75)",
+      "state": "integrated (feat c37f7f75); CI run cancelled by S9's push (read red by pilot checks), covered by the run on ba8d55c7",
       "after": [
         "S1"
       ],
@@ -90,7 +90,7 @@
     },
     {
       "slice": "S9",
-      "state": "pushed 0ba9673; integrating",
+      "state": "integrated (feat ba8d55c7)",
       "after": [
         "S6"
       ],
@@ -108,7 +108,7 @@
     },
     {
       "slice": "S12",
-      "state": "pushed 90c1104 (added); not integrated",
+      "state": "pushed 90c1104; integrating",
       "after": [
         "S9"
       ],
@@ -133,15 +133,9 @@
       "text": "Install ffmpeg system-wide and restart the chrome-devtools MCP server, so QA can record web pages (A7)"
     }
   ],
-  "next": "Integrating in order S9, S12, S10, S4 (chain in flight).",
-  "updatedAt": "2026-12-15T10:20:23.020Z",
+  "next": "Integrating in order S12, S10, S4 (chain in flight).",
+  "updatedAt": "2026-12-15T10:28:15.999Z",
   "friction": [
-    {
-      "agent": "pilot:pilot-implementer",
-      "what": "Slice file omitted live.mjs though the reply box sits in a live region; a swap wiped chips (HIGH, fixed in busy())",
-      "evidence": "S1 typescript-reviewer HIGH, validator confirmed",
-      "size": 1
-    },
     {
       "agent": "pilot:pilot-implementer",
       "what": "pilot test --scope slice did not select notifications.test.mjs for a live.mjs change (reached only via loadPage -> page.mjs -> live.mjs), so a 9-test regression surfaced only at integrate",
@@ -355,6 +349,12 @@
       "what": "cargo test in deck/rune took 4m28s on a cold target dir, over the 180 s foreground limit",
       "evidence": "S13 report",
       "size": 2
+    },
+    {
+      "agent": "pilot:pilot-co-pilot",
+      "what": "pilot checks read a cancelled Gate run as red at c37f7f7; the next integrate's push cancelled it",
+      "evidence": "gh run 49517382889 completed cancelled; checks red at c37f7f7 on ubuntu-latest: gate (ubuntu-latest)",
+      "size": 1
     }
   ],
   "trailers": {
@@ -1010,6 +1010,15 @@
       "exit": 0,
       "minutes": 17.53,
       "at": "2026-12-15T10:20:04.902Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/deck-media",
+      "sha": "c37f7f752243b4099ccd523fd463a2c2c40e7f3e",
+      "scope": "selected 163 of 841 test files since c37f7f7",
+      "exit": 0,
+      "minutes": 4.72,
+      "at": "2026-12-15T10:25:10.394Z"
     }
   ]
 }
