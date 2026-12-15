@@ -486,11 +486,23 @@ mod tests {
         fs::remove_dir_all(&dir).unwrap();
         assert_eq!(text.lines().count(), 1);
         let row: serde_json::Value = serde_json::from_str(text.trim_end()).unwrap();
-        let mut keys: Vec<&str> = row.as_object().unwrap().keys().map(String::as_str).collect();
+        let mut keys: Vec<&str> = row
+            .as_object()
+            .unwrap()
+            .keys()
+            .map(String::as_str)
+            .collect();
         keys.sort_unstable();
-        assert_eq!(keys, ["action", "at", "buildMs", "viewBytes"], "nothing of a title or id");
+        assert_eq!(
+            keys,
+            ["action", "at", "buildMs", "viewBytes"],
+            "nothing of a title or id"
+        );
         assert_eq!(row["action"], "archive-view");
-        assert_eq!((row["buildMs"].as_u64(), row["viewBytes"].as_u64()), (Some(37), Some(5000)));
+        assert_eq!(
+            (row["buildMs"].as_u64(), row["viewBytes"].as_u64()),
+            (Some(37), Some(5000))
+        );
     }
 
     #[test]
