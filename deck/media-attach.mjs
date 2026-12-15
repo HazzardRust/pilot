@@ -118,16 +118,19 @@ export async function attachPaths(paths, ctx) {
  */
 export async function withFiles(name, args, call) {
   if ((name !== 'deck_post' && name !== 'deck_reply') || args?.files === undefined) return call(args);
+  // A post's roots are its caller's repository, stamped by the client; a reply's are its thread's, since none is stamped.
   let owner;
+  let repo = args.repo;
   if (name === 'deck_post') owner = ID.test(String(args.ticket)) ? args.ticket : `itm_${crypto.randomBytes(6).toString('hex')}`;
   else {
     const item = listItems().find((each) => each.id === args.id);
     if (!item) throw new DeckRefusal('id must be the item id deck_post gave you');
     owner = ID.test(String(item.ticket)) ? item.ticket : item.id;
+    repo = item.repo;
   }
-  const files = await attachPaths(args.files, { repo: args.repo, owner, author: args.author });
+  const files = await attachPaths(args.files, { repo, owner, author: args.author });
   try {
-    return call({ ...args, files });
+    return await call({ ...args, files });
   } catch (err) {
     discard(files);
     throw err;

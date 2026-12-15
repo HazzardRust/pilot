@@ -130,14 +130,14 @@ export const MAX_QUESTION_CHARS = 1200;
  */
 const AUTHOR = { type: 'string', description: 'pilot:<your agent name>, as your definition says' };
 
+/** An agent's attachments (deck-media S3): absolute paths under its worktrees or scratchpad, copied in by the deck. */
+const FILES = { type: 'array', items: { type: 'string' }, maxItems: 4, description: 'absolute paths in your worktree or scratchpad' };
+
 /**
  * Every word below is paid on every turn of every agent granted the tool (spec 9 of
  * independence), so a description says what the call does and what it refuses, and
  * leaves the rest to the refusal the daemon gives.
  */
-/** An agent's attachments (deck-media S3): absolute paths under its worktrees or scratchpad, copied in by the deck. */
-const FILES = { type: 'array', items: { type: 'string' }, maxItems: 4, description: 'absolute paths in your worktree or scratchpad' };
-
 export const TOOLS = [
   {
     name: 'deck_post',
