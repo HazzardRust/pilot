@@ -13,7 +13,7 @@ fn gate1(deck: &support::Scratch, repo: &str) -> String {
     let ticket = id_in(&tool(
         deck,
         "deck_post",
-        json!({ "kind": "ticket", "title": "The ticket", "body": body, "repo": repo, "author": "", "sliceCount": 1 }),
+        json!({ "kind": "ticket", "title": "The ticket", "body": body, "repo": repo, "author": "" }),
     ));
     tool(
         deck,

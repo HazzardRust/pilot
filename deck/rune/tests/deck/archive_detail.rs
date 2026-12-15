@@ -113,7 +113,7 @@ fn a_press_opens_the_detail_and_back_returns() {
     let id = id_in(&tool(
         &deck,
         "deck_post",
-        json!({ "kind": "ticket", "title": "The detailed ticket", "body": body, "repo": "C:/work/alpha", "author": "", "sliceCount": 1 }),
+        json!({ "kind": "ticket", "title": "The detailed ticket", "body": body, "repo": "C:/work/alpha", "author": "" }),
     ));
     tool(
         &deck,

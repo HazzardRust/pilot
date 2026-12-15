@@ -22,7 +22,7 @@ const { callTool } = await import('../server.mjs');
 const REPO = path.join('D:', 'work', 'pilot');
 const GATE1 = { artefact: 'docs/design/x/architecture.md', sha: '0305827', locked: 3, slices: '| S1 |', sliceCount: 3, branch: 'feat/x', surface: false };
 const reread = (id) => listItems().find((item) => item.id === id);
-const aTicket = () => takeLive(postItem({ kind: KIND_TICKET, sliceCount: 60, title: 'Apple', body: shapedTicketBody(), repo: REPO }).id);
+const aTicket = () => takeLive(postItem({ kind: KIND_TICKET, title: 'Apple', body: shapedTicketBody(), repo: REPO }).id);
 const aGate1 = (ticket) => postItem({ kind: KIND_GATE1, title: 'Gate 1', body: 'The design.\nBase: pilot', repo: REPO, ...GATE1, ticket });
 const resolve = (id) => callTool('deck_resolve', { id, resolution: 'Signed off.' });
 const refusedForThePress = (id, kind) => (error) =>

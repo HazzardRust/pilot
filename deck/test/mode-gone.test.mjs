@@ -64,6 +64,6 @@ test('a deck.json with a stored mode has none after the next write', (t) => {
   deck.mode = { [repoKey(MAIN)]: { mode: 'autonomous' } };
   fs.writeFileSync(storeFile(), JSON.stringify(deck));
 
-  postItem({ kind: KIND_TICKET, title: 'Any write', body: shapedTicketBody('Any write'), repo: MAIN, sliceCount: 1 });
+  postItem({ kind: KIND_TICKET, title: 'Any write', body: shapedTicketBody('Any write'), repo: MAIN });
   assert.equal('mode' in JSON.parse(fs.readFileSync(storeFile(), 'utf8')), false, 'the write stores no mode');
 });

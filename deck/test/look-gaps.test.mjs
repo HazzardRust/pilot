@@ -43,7 +43,7 @@ test("QA's walkthrough names its difference list", () => {
 
 test('the post path refuses', (t) => {
   tempDeck(t);
-  const ticket = takeLive(postItem({ kind: KIND_TICKET, title: 'Look', body: shapedTicketBody('look'), repo: REPO, sliceCount: 3 }).id);
+  const ticket = takeLive(postItem({ kind: KIND_TICKET, title: 'Look', body: shapedTicketBody('look'), repo: REPO }).id);
   const gate1 = (body) => postItem({
     kind: KIND_GATE1, title: 'Gate 1', body, repo: REPO, artefact: ARTEFACT,
     sha: '31efcb0', locked: 1, slices: '| S1 |', sliceCount: 3, branch: 'feat/x', ticket: ticket.id, surface: true,

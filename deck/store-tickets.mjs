@@ -279,7 +279,7 @@ export function cancelSwitch(repo, to) {
 /**
  * Fold an open red ticket into its directory's live planning one (ticket-states spec 11, L15, A2),
  * in one write: the host gains one pilot reply carrying the absorbed title, body and comments,
- * and the sum of the two slice counts (slice-estimates L5); its body is never edited. The absorbed ticket closes as
+ * and no slice count, which is the signed plan's (edge-cases-in-plans A5); its body is never edited. The absorbed ticket closes as
  * merged into the host. A yellow ticket was signed on its own plan and never merges, either way
  * round. Returns both.
  */
@@ -300,9 +300,6 @@ export function mergeTicket(id, author) {
   requireText('merged reply', text);
   if (!Array.isArray(host.replies)) host.replies = [];
   host.replies.push({ from: 'pilot', ...bylineOf(author), text, repliedAt: now });
-  // Two tickets with no count (stored minutes, dropped on read, L11) stay with none rather than "0 slices".
-  const counts = [host.sliceCount, merged.sliceCount].filter(Number.isInteger);
-  if (counts.length > 0) host.sliceCount = counts.reduce((sum, count) => sum + count, 0);
   merged.state = 'closed';
   merged.mergedInto = host.id;
   merged.resolution = `merged into ${host.id}`;

@@ -20,7 +20,7 @@ const GATE1 = { artefact: 'docs/design/x/architecture.md', sha: '0305827', locke
 
 test('a Sign off press is the record\'s gate1At at its next status write, and a second press keeps the first', async (t) => {
   const base = await deckOnAPort(t);
-  const ticket = takeLive(postItem({ kind: KIND_TICKET, sliceCount: 60, title: 'Apple', body: shapedTicketBody(), repo: REPO }).id);
+  const ticket = takeLive(postItem({ kind: KIND_TICKET, title: 'Apple', body: shapedTicketBody(), repo: REPO }).id);
   const run = registerRun({ repo: REPO, pid: 4242 });
   setSlices(run.id, [], undefined, { slug: 'x', ticket: ticket.id });
   const gate = postItem({ kind: KIND_GATE1, title: 'Gate 1', body: 'The design.\nBase: pilot', repo: REPO, ...GATE1, ticket: ticket.id });
@@ -43,7 +43,7 @@ test('a Sign off press is the record\'s gate1At at its next status write, and a 
 
 test('a Sign off pressed before the ticket has a record is on the record its first status writes (S15)', async (t) => {
   const base = await deckOnAPort(t);
-  const ticket = takeLive(postItem({ kind: KIND_TICKET, sliceCount: 60, title: 'Apple', body: shapedTicketBody(), repo: REPO }).id);
+  const ticket = takeLive(postItem({ kind: KIND_TICKET, title: 'Apple', body: shapedTicketBody(), repo: REPO }).id);
   const run = registerRun({ repo: REPO, pid: 4242 });
   const gate = postItem({ kind: KIND_GATE1, title: 'Gate 1', body: 'The design.\nBase: pilot', repo: REPO, ...GATE1, ticket: ticket.id });
   const before = new Date().toISOString();
