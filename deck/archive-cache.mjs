@@ -9,7 +9,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-import { liveDeck, shownKinds, unionOnce } from './archive.mjs';
+import { filePattern, liveDeck, shownKinds, unionOnce } from './archive.mjs';
 import { isOpen } from './items.mjs';
 import { isMonthFile, monthItems } from './store-archive.mjs';
 
@@ -21,7 +21,6 @@ const MOST_DIRS = 4;
 const stores = new Map();
 
 const settledOf = (items) => items.filter((item) => !isOpen(item));
-const segmentPattern = (segment) => new RegExp(`^${segment.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replaceAll('*', '[^/]*')}$`, 'i');
 
 /** `readdirSync` of a store-relative directory, asked once per call; [] where it cannot be listed. */
 function lister(dir) {
@@ -44,7 +43,7 @@ function lister(dir) {
 function signature(dir, patterns, list) {
   const found = new Set();
   const walk = ([segment, ...rest], rel) => {
-    const pattern = segmentPattern(segment);
+    const pattern = filePattern(segment);
     for (const entry of list(rel)) {
       if (!pattern.test(entry.name)) continue;
       const name = rel ? `${rel}/${entry.name}` : entry.name;
@@ -117,19 +116,8 @@ export function archiveSource(dir) {
 
   let items = null;
   const allItems = () => (items ??= unionOnce(held.live.items, months.flatMap((month) => month.items)));
-  // Built only when a kind outside the four item kinds asks for the deck or the items.
-  const whole = {
-    dir,
-    get deck() {
-      return held.live.deck;
-    },
-    get months() {
-      return months.flatMap((month) => month.items);
-    },
-    get settled() {
-      return settledOf(allItems());
-    },
-  };
+  // A kind outside the four item kinds reads its own files or the live deck, never the months.
+  const whole = { dir, deck: held.live.deck };
 
   const rows = kinds.flatMap((kind, index) => {
     if (kind.files.includes(MONTHS)) {

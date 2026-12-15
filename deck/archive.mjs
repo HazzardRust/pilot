@@ -22,7 +22,7 @@ import tickets from './archive-kinds/tickets.mjs';
 import trace from './archive-kinds/trace.mjs';
 import usage from './archive-kinds/usage.mjs';
 import { archiveSource } from './archive-cache.mjs';
-import { shownRow, withheld } from './archive-withheld.mjs';
+import { shownRow } from './archive-withheld.mjs';
 import { archivedItems } from './store-archive.mjs';
 import { storeDir } from './store-dir.mjs';
 import { readDeckFile } from './store-recovery.mjs';
@@ -38,6 +38,7 @@ export const NEVER_SHOWN = ['deck.secret', 'deck-open.html', 'logs/*.log', 'mach
 /**
  * Every record kind, a fixed list in file-name order (L4, moved by the user on itm_96d80caf8aee): a new kind adds
  * its import here, and a kind module that fails to load fails the deck's start instead of vanishing from the page.
+ * A kind's `rowsOf` reads only its `files`; they key its cache (`archive-cache.mjs`).
  */
 const KINDS = [audits, backups, classifier, friction, handoffs, memory, reports, runs, switches, textlogs, threads, tickets, trace, usage];
 
@@ -45,15 +46,16 @@ export function archiveKinds() {
   return KINDS;
 }
 
-const NEVER = NEVER_SHOWN.map((pattern) => new RegExp(`^${pattern.replaceAll('.', '\\.').replaceAll('*', '[^/]*')}$`, 'i'));
+/** A store file name pattern, `*` any run of characters but `/`, as a case-blind regular expression. */
+export const filePattern = (pattern) => new RegExp(`^${pattern.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replaceAll('*', '[^/]*')}$`, 'i');
+
+const NEVER = NEVER_SHOWN.map(filePattern);
 
 /**
  * Whether a store file name, relative to the store, is one the archive never opens; `./` and `..` are resolved
  * first. A kind module is repository code: its `files` are what review holds it to, and this refuses by name.
  */
 const neverShown = (file) => NEVER.some((pattern) => pattern.test(path.posix.normalize(file.replaceAll('\\', '/'))));
-
-export { withheld };
 
 /** The live store as it stands on disk, or an empty one where it is missing or unreadable: never recovered here. */
 export function liveDeck(dir) {
