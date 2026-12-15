@@ -71,7 +71,7 @@
     },
     {
       "slice": "S9 A warm archive open pages under 0.3 s",
-      "state": "pushed 82b9d64",
+      "state": "integrated",
       "after": [
         "S2",
         "S3"
@@ -85,8 +85,8 @@
       "text": "Optional: drop nine unused user-scope plugins; PowerShell `pilot plugins --proposal` prints each `claude plugin disable <name> --scope user` line to run"
     }
   ],
-  "next": "co-pilot: S4 integrated at 554e6ec; integrating S9 82b9d64, then S7 afd039a, S8 45d8a53; then full CI wait and step 7.",
-  "updatedAt": "2026-12-15T16:07:25.597Z",
+  "next": "co-pilot: S9 integrated at 416628d; integrating S7 afd039a, then S8 45d8a53; then full CI wait and step 7.",
+  "updatedAt": "2026-12-15T16:22:39.696Z",
   "friction": [
     {
       "agent": "pilot-architect",
@@ -536,6 +536,15 @@
       "exit": 0,
       "minutes": 15.41,
       "at": "2026-12-15T16:07:06.772Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/archive-speed",
+      "sha": "554e6ec48f9bacf23fa38f422cc06f2da5e65a75",
+      "scope": "full suite: selection is 41928 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 14.75,
+      "at": "2026-12-15T16:22:20.926Z"
     }
   ]
 }
