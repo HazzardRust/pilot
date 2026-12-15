@@ -182,7 +182,7 @@ const pilotNotice = () => {
       items: [{ id: 'itm_fixture', kind: 'question', title: 'work on the deck', repo: cwd }],
       files: {
         '.claude/context-usage-state.json': JSON.stringify({
-          ctx: 26, session_id: 'sess-pilot', decks: { [cwd]: { ctx: 26, tokens: 260000, session_id: 'sess-pilot' } },
+          ctx: 26, session_id: 'sess-pilot', decks: { 'sess-pilot': { dir: cwd, ctx: 26, tokens: 260000 } },
         }),
       },
     };

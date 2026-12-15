@@ -40,7 +40,7 @@ const aSnapshot = () => ({
   ctx: 74,
   session: { pct: 47, resetsAt: Math.floor((Date.now() + 2.5 * HOUR_MS) / 1000) },
   weekly: { pct: 91, resetsAt: Math.floor((Date.now() + 3 * 24 * HOUR_MS) / 1000) },
-  decks: { [repoKey(MINE)]: { ctx: 19, at: new Date().toISOString() } },
+  decks: { 'sess-mine': { dir: repoKey(MINE), ctx: 19, at: new Date().toISOString() } },
 });
 
 const aRun = registered({ id: 'run_000000000001', repo: MINE, name: 'kettle', pid: process.pid, startedAt: AT, slices: [] });

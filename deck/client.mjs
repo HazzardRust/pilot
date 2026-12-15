@@ -139,9 +139,13 @@ let repo = null;
 /**
  * Which session this process is, minted once at load and sent at every registration
  * (session-row A1), so a register retried after a client timeout is the run the first
- * one made rather than a fresh row.
+ * one made rather than a fresh row. It is the Claude session's own id when the
+ * environment carries one (L2), the key the status line files its reading under,
+ * so a tab finds its own session's context; else a random one, as before.
  */
-const SESSION_KEY = crypto.randomUUID();
+const SESSION_KEY = /^[\w-]{1,200}$/.test(process.env.CLAUDE_CODE_SESSION_ID ?? '')
+  ? process.env.CLAUDE_CODE_SESSION_ID
+  : crypto.randomUUID();
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 

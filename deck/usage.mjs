@@ -30,9 +30,10 @@
 import fs from 'node:fs';
 
 import { repoKey } from './runs.mjs';
+import { listStoredRuns } from './store.mjs';
 import usageState from '../hooks/lib/usage-state.js';
 
-const { statePath, ENTRY_WINDOW_MS, liveLimit } = usageState;
+const { statePath, ENTRY_WINDOW_MS, liveLimit, entryFor } = usageState;
 
 /**
  * The path, the twelve-hour window and when a limit has expired are
@@ -74,14 +75,36 @@ function limitOf(stored) {
 const DECK_WINDOW_MS = ENTRY_WINDOW_MS;
 
 /**
- * One deck's context reading: the entry the status line of the session in that
- * directory last wrote, or `null` (spec 31, L31).
+ * Who owns a reading in `dir` (L2): `owners`, the session keys of the stored runs
+ * in that directory, and `owned`, every stored run's. The chain and the posted
+ * row pass the same two to the guard, so a tab, the chain and the hand-off figure
+ * read one entry (spec 1b). A store that cannot be read is `null`, which every
+ * caller reads as no reading: with no owners known, any entry could be a sibling's.
+ */
+export function runOwners(dir, runs = null) {
+  let all = runs;
+  if (all === null) {
+    try {
+      all = listStoredRuns();
+    } catch {
+      return null;
+    }
+  }
+  const sessions = (list) => list.map((run) => run?.session).filter((id) => typeof id === 'string');
+  const key = typeof dir === 'string' && dir.trim() !== '' ? repoKey(dir) : null;
+  return { owners: sessions(all.filter((run) => typeof run?.repo === 'string' && repoKey(run.repo) === key)), owned: sessions(all) };
+}
+
+/**
+ * One deck's context reading: the entry `entryFor` picks for the runs in that
+ * directory, or `null` (spec 1, L1, A3).
  *
- * Null covers four cases the page reads the same way, and deliberately so: a
+ * Null covers the cases the page reads the same way, and deliberately so: a
  * directory the map says nothing about, a session that finished long enough ago
  * that its figure has stopped being true (L33), a snapshot written before the
- * map existed, and a deck nobody asked about. A percentage would be a claim in
- * every one of them, and the one the deck must never make is another deck's.
+ * map was keyed by session (A4), only a sibling run's entry, and a deck nobody
+ * asked about. A percentage would be a claim in every one of them, and the one
+ * the deck must never make is another session's.
  *
  * A blank path names no deck, for the reason `namesATab` refuses one
  * (`deck/tabs.mjs`): `path.resolve('')` is the *current* directory, so a blank
@@ -89,16 +112,10 @@ const DECK_WINDOW_MS = ENTRY_WINDOW_MS;
  * started in.
  */
 function ctxFor(state, deck) {
-  if (typeof deck !== 'string' || deck.trim() === '') return null;
-  const decks = state?.decks;
-  // Absence and nothing else: a `decks` that is not a map — this file is half a
-  // JSON object as often as a whole one — indexes to `undefined` and falls out
-  // at the `Date.parse` below, where every other kind of nonsense falls out.
-  if (!decks) return null;
-  const entry = decks[repoKey(deck)];
-  const at = Date.parse(entry?.at);
-  if (!Number.isFinite(at) || Date.now() - at > DECK_WINDOW_MS) return null;
-  return percent(entry.ctx);
+  if (typeof deck !== 'string' || deck.trim() === '' || !isObject(state?.decks)) return null;
+  const who = runOwners(deck);
+  const entry = who && entryFor(state.decks, { dir: deck, ...who }, Date.now());
+  return entry ? percent(entry.ctx) : null;
 }
 
 /**
@@ -158,8 +175,14 @@ export function readSnapshot() {
     return { snapshot: null, snapshotError: err?.code === 'ENOENT' ? 'absent' : 'malformed' };
   }
   if (!isObject(state)) return { snapshot: null, snapshotError: 'malformed' };
-  const decks = Object.entries(isObject(state.decks) ? state.decks : {})
-    .filter(([, entry]) => Date.now() - Date.parse(entry?.at) <= DECK_WINDOW_MS && percent(entry.ctx) !== null)
-    .map(([dir, entry]) => [dir, percent(entry.ctx)]);
-  return { snapshot: { at, session: limitOf(state.session), weekly: limitOf(state.weekly), decks: Object.fromEntries(decks) } };
+  // Folder → ctx, the newest session's per folder (L7): the map is keyed by session id, and no id reaches the log.
+  const newest = new Map();
+  for (const entry of Object.values(isObject(state.decks) ? state.decks : {})) {
+    const when = Date.parse(entry?.at);
+    if (typeof entry?.dir !== 'string' || !(Date.now() - when <= DECK_WINDOW_MS) || percent(entry.ctx) === null) continue;
+    // The folder as the writer spelled it (`repoKey`), so the log's key is unchanged from the folder-keyed map.
+    if (!(newest.get(entry.dir)?.when >= when)) newest.set(entry.dir, { when, ctx: percent(entry.ctx) });
+  }
+  const decks = Object.fromEntries([...newest].map(([dir, { ctx }]) => [dir, ctx]));
+  return { snapshot: { at, session: limitOf(state.session), weekly: limitOf(state.weekly), decks } };
 }

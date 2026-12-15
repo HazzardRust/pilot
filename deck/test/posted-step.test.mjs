@@ -24,7 +24,8 @@ import { callTool } from '../server.mjs';
 const { traceFile } = createRequire(import.meta.url)('../../hooks/lib/wrapper-log.js');
 
 const REPO = path.resolve('D:/work/alpha');
-const NOW = Date.parse('2026-12-08T12:00:00.000Z');
+// Now, not a fixed date: an entry past the twelve-hour window is no reading (status-line-truth S2).
+const NOW = Date.now();
 const MINUTE = 60_000;
 
 /** A home of this test's own whose status line last counted `tokens` for `REPO` at `at`. */
@@ -41,8 +42,8 @@ function countedAt(t, tokens, at) {
     fs.rmSync(home, { recursive: true, force: true });
   });
   fs.mkdirSync(path.join(home, '.claude'));
-  const entry = { ctx: 20, tokens, window: 1_000_000, at: new Date(at).toISOString(), session_id: 's1' };
-  fs.writeFileSync(path.join(home, '.claude', 'context-usage-state.json'), JSON.stringify({ decks: { [REPO]: entry } }));
+  const entry = { dir: REPO, ctx: 20, tokens, window: 1_000_000, at: new Date(at).toISOString() };
+  fs.writeFileSync(path.join(home, '.claude', 'context-usage-state.json'), JSON.stringify({ decks: { s1: entry } }));
 }
 
 const rows = () => {
