@@ -90,7 +90,7 @@
     },
     {
       "slice": "S9",
-      "state": "integrated (feat ba8d55c7)",
+      "state": "integrated (feat ba8d55c7); CI run cancelled by S12's push, covered by the later tip",
       "after": [
         "S6"
       ],
@@ -99,7 +99,7 @@
     },
     {
       "slice": "S10",
-      "state": "pushed 3ce367a; must merge origin/feat/deck-media after S3 is integrated (resume its implementer), then integrate",
+      "state": "pushed 3ce367a; integrating",
       "after": [
         "S3"
       ],
@@ -108,7 +108,7 @@
     },
     {
       "slice": "S12",
-      "state": "pushed 90c1104; integrating",
+      "state": "integrated (feat ee869072)",
       "after": [
         "S9"
       ],
@@ -133,8 +133,8 @@
       "text": "Install ffmpeg system-wide and restart the chrome-devtools MCP server, so QA can record web pages (A7)"
     }
   ],
-  "next": "Integrating in order S12, S10, S4 (chain in flight).",
-  "updatedAt": "2026-12-15T10:28:15.999Z",
+  "next": "Integrating S10 then S4 (chain in flight); then the full CI wait, fundamentalist, bug finder, security reviewer and QA.",
+  "updatedAt": "2026-12-15T10:31:58.508Z",
   "friction": [
     {
       "agent": "pilot:pilot-implementer",
@@ -1019,6 +1019,15 @@
       "exit": 0,
       "minutes": 4.72,
       "at": "2026-12-15T10:25:10.394Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/deck-media",
+      "sha": "ba8d55c743d33b016a2b9f47b57af20f0659c501",
+      "scope": "selected 88 of 842 test files since ba8d55c",
+      "exit": 0,
+      "minutes": 3.4,
+      "at": "2026-12-15T10:28:55.667Z"
     }
   ]
 }
