@@ -4,7 +4,7 @@
 
 - **What changes**: The deck gets a Hand-offs panel. It shows how many session hand-offs happened each day and how each one ended, plus the crew hand-offs per day and per ticket. Each new hand-off also records how full the session's context was when it handed off.
 - **Why**: Hand-offs are logged, but nothing on the deck counts them. On 2026-12-05 there were 41 by local day, against 1 to 11 a day before that, and the only way to see it was to count the log by hand.
-- **What you'll notice**: A new rail icon opens the panel. It lists one row per day, then the newest hand-offs, each with its token count. A hand-off made under the 225k advisory mark is marked early.
+- **What you'll notice**: A new rail icon opens the panel. It lists one row per day (sent, done, failed, idle, open, crew), then the newest hand-offs, each with its time and token count. A hand-off made under the 225k advisory mark is marked early.
 - **Can it be undone**: Two-way door. A revert removes the panel. Trace rows already written keep their `tokens` field, which older readers ignore.
 
 ## 1. Problem
@@ -83,11 +83,12 @@ Deletion test:
 - **L4 The token figure is the count the deck records at the `posted` write. An agent's value is never taken.**
   - For a `handoff`, the deck reads the guard's per-repo count: `countAt(item.repo)`, used only when its `at` is within 10 minutes (A9).
   - For a `crew-handoff`, the deck takes `tokens` from the post's arguments. Only the guard sends it, over the bearer-authenticated `/api/tool`.
-  - `tokens` is not added to the MCP `deck_post` schema, so an agent's call carrying it is refused by the schema. A `tokens` argument on a `handoff` post is ignored.
+  - `tokens` is not added to the MCP `deck_post` schema, but a tool's schema is advice to the model, not a guard (`deck/client.mjs:356-361`). What refuses an agent's `tokens` is the client's strip: `withSessionIdentity` sends every `deck_post` with `tokens` undefined (`deck/client.mjs:328`). A `tokens` argument on a `handoff` post is ignored as well.
   - The argument is stripped before the store, as `run` is.
   - Rejected: stamping `tokens` in `hooks/deck-author.js` through `updatedInput`. That voids auto-mode review of the other calls in the same response (author-passthrough spec 1).
 - **L5 `deck/trace.mjs` is not touched.** feat/handoff-trace rewrites it. `rateOf` reads through `deck/archive-kinds/json-lines.mjs`.
 - **L6 The rate is cached on each file's size and mtime.** Every region runs on every `/api/view`, and two files of up to 512 KB would otherwise be parsed on each poll. `index.mjs`'s header is amended to name the trace.
+- **L7 Early is judged against the 1M-window advisory mark** (`marksFor(null)`, 225,000), not the session's own window: the trace holds no window. The user's answer on itm_325437cb43b0.
 
 ## 6. Assumed decisions
 
