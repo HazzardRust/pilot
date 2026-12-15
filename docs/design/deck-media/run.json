@@ -34,7 +34,7 @@
     },
     {
       "slice": "S4",
-      "state": "implementing",
+      "state": "pushed c899766",
       "after": [
         "S1",
         "S3"
@@ -44,7 +44,7 @@
     },
     {
       "slice": "S11",
-      "state": "pushed e97ba8d",
+      "state": "failed gate: checks red at 18c0091 on ubuntu-latest: gate (ubuntu-latest)",
       "after": [
         "S1"
       ],
@@ -71,7 +71,7 @@
     },
     {
       "slice": "S7",
-      "state": "pushed 39e3ad6",
+      "state": "pushed 39e3ad6; integrate refused at the red tip (rune-one-binary.test.mjs: queue_card.rs is a second test binary, from S11); waits on S13",
       "after": [
         "S6",
         "S5"
@@ -114,6 +114,15 @@
       ],
       "branch": "slice/deck-media-s12",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-deck-media-s12"
+    },
+    {
+      "slice": "S13",
+      "state": "pushed a60b872; integrating",
+      "after": [
+        "S11"
+      ],
+      "branch": "slice/deck-media-s13",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-deck-media-s13"
     }
   ],
   "humanSteps": [
@@ -124,34 +133,9 @@
       "text": "Install ffmpeg system-wide and restart the chrome-devtools MCP server, so QA can record web pages (A7)"
     }
   ],
-  "next": "Integrate S11 (in flight), then S7, S8, S9, S12, S10; S4 implementing.",
-  "updatedAt": "2026-12-15T09:36:47.822Z",
+  "next": "Integrate S13 (Fixes slice, in flight), then S7, S8, S9, S12, S10, S4.",
+  "updatedAt": "2026-12-15T09:55:11.595Z",
   "friction": [
-    {
-      "agent": "pilot-opportunity-analyst",
-      "what": "one round lost to a stand-down main misaddressed to it",
-      "evidence": "state thread itm_f100c55b87fb stopped, second one opened"
-    },
-    {
-      "agent": "pilot:pilot-implementer",
-      "what": "Chrome DevTools MCP tools not loaded in the implementer; drove headless Chrome over raw CDP with a scratch script",
-      "evidence": "S1 report, B5 look"
-    },
-    {
-      "agent": "pilot:pilot-implementer",
-      "what": "A deck started from PowerShell is leashed to its parent pid and exits; needs --leash <chrome pid>",
-      "evidence": "deck.log: leash broke: pid 19728 has exited"
-    },
-    {
-      "agent": "pilot:pilot-implementer",
-      "what": "pilot live-root printed untrusted for the slice dir; live run used a temp PILOT_DECK_DIR on port 4517",
-      "evidence": "C:\\Users\\jrylk\\.claude\\pilot\\live untrusted C:\\Users\\jrylk\\.claude\\pilot\\live\\deck-media-s1"
-    },
-    {
-      "agent": "pilot:pilot-implementer",
-      "what": "Gate printed a deferral without saying what was deferred",
-      "evidence": "deferred: selection is 42033 characters of argv, over 24000"
-    },
     {
       "agent": "pilot:pilot-implementer",
       "what": "Slice file omitted live.mjs though the reply box sits in a live region; a swap wiped chips (HIGH, fixed in busy())",
@@ -341,6 +325,36 @@
       "what": "Cold debug plus release Rune build took about 20 min",
       "evidence": "S7 report",
       "size": 4
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "`node bin/pilot.mjs deck --help` treats --help as a start: pinged the user's deck on 4321 and launched a Rune exe",
+      "evidence": "S4 report",
+      "size": 2
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "A scratch deck started from PowerShell leashes to that process and exits; must start in the same Bash call as the probe",
+      "evidence": "S4 report",
+      "size": 2
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "S4's line format had no room for the user's file name; an agent sees med_*.txt, never build.log",
+      "evidence": "S4 pushback; S4.md Interface",
+      "size": 1
+    },
+    {
+      "agent": "pilot:pilot-co-pilot",
+      "what": "S11's integrate selection did not pick scripts/test/rune-one-binary.test.mjs though S11 added a Rune test file; the tip went red on CI and blocked every other slice",
+      "evidence": "integrate S11 at 18c00915 selected 89 of 839; S7 integrate log 20261215T093941843Z line 1027",
+      "size": 3
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "cargo test in deck/rune took 4m28s on a cold target dir, over the 180 s foreground limit",
+      "evidence": "S13 report",
+      "size": 2
     }
   ],
   "trailers": {
@@ -392,6 +406,23 @@
         "Evidence: B4 test: missing path \"files[0]: <path> does not exist.\"; .env refused by name; a later refused path leaves no earlier file; a post refused after copy leaves no file; a network path refused before it is touched (red took 21 s SMB attempt, then green)",
         "Evidence: B5 look: scratch deck :4391: a headless-Chrome screenshot PNG attached by real deck_post (walkthrough, pilot:pilot-qa) and deck_reply through /api/tool: 200, 200; item.files 1 descriptor at /media/<item id>/med_....png; the thread page drew the reply's screenshot (naturalWidth 978); post-level picture drawn once S8 is in; E13 refusals 400 with exact sentences",
         "Evidence: prompt pins: qa-preview and measure-prompt green after the schema trim: pilot 7679.25/7721.5, architect 11210.25/11246.25, explorer 2533/2537.5, qa 5589.5/5620.5 (was 5682.25, red at 5ad7cc73)"
+      ]
+    },
+    "S4": {
+      "at": "c899766202aede423d049e4d147cb0254a3c4f81",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: warn",
+        "Reviewed-by: pilot:security-reviewer: approve",
+        "Reviewed-by: pilot:security-reviewer: approve",
+        "Review: pilot:typescript-reviewer ad2e36c0bc81623cb 0/0/1/3/0 0 0 2 2",
+        "Review: pilot:security-reviewer a997872c14c46cd40 0/0/0/1/0 0 0 1 0",
+        "Review: pilot:security-reviewer ada86153860d69a5b 0/0/0/2/0 0 0 2 0",
+        "Evidence: B1 test: red first (ERR_MODULE_NOT_FOUND), then green; a 5 MB build.log gives at most 1,500 chars, an absolute path, · build.log · text/plain, 5 MB, line 1 present and line 21 absent; red with no name before the seam change, green after",
+        "Evidence: B2 test: a 1 KB, 30-row notes.txt appears fenced in full",
+        "Evidence: B3 test: the PNG gives one [file] <path> · shot.png · image/png · … line, and the path reads back the same bytes; red with no name, green after",
+        "Evidence: B4 test: a deleted file gives [file removed] shot.png",
+        "Evidence: B5 run: scratch deck on 4391, a user reply with a 5 MB log and a PNG made pilot wait print 1,781 chars and exit 0 (run on 95830da, before the name; not rerun)",
+        "Evidence: extra tests red then green: a stored name reaches the line with no line break or escape; a long reply keeps every path inside the clip and never cuts a fence; a read hands a reply its file lines and the store keeps the descriptor; text holding a fence of its own cannot close the one around it"
       ]
     },
     "S5": {
@@ -498,6 +529,16 @@
         "Review: pilot:typescript-reviewer acd6cbdcbd9921182 0/0/0/0/0 0 0 0 0",
         "Evidence: B1 test: scripts/test/bench-deck-env.test.mjs \"bench-deck's scratch daemon starts no lander\" red first (SyntaxError: no export named 'daemonEnv'), green after: PILOT_DECK_NO_START === '1' and DIR, PORT, NO_OPEN still set",
         "Evidence: live run: node scripts/bench-deck.mjs --store <temp deck.json, one chat item> --waits 1 --runs 1 in 2.5 s printed: view 9  reply 38  press-to-refetch 53  parses/change main=1 worker=1"
+      ]
+    },
+    "S13": {
+      "at": "a60b872b09b97f2b6e20403e1af18a6b6c9ea444",
+      "lines": [
+        "Reviewed-by: pilot:rust-reviewer: approve",
+        "Review: pilot:rust-reviewer a789018b5ab0f2d89 0/0/0/1/0 0 0 0 0",
+        "Evidence: B1 run: node --test scripts/test/rune-one-binary.test.mjs red at 18c0091 in a detached throwaway worktree (actual ['deck/main.rs','queue_card.rs'], expected ['deck/main.rs']), green after (1 pass, 0 fail)",
+        "Evidence: B2 run: cargo test --test deck queue_card runs teach_me_is_last_on_a_rune_card, rune_draws_close_only_when_closable, a_closing_card_asks_before_it_posts, an_unsent_reply_is_warned_of, all ok",
+        "Fixes: gate (ubuntu-latest): scripts/test/rune-one-binary.test.mjs"
       ]
     }
   },
@@ -608,7 +649,14 @@
     {
       "agent": "pilot:pilot-implementer",
       "slice": "S4",
-      "start": "2026-12-15T09:30:50.000Z"
+      "start": "2026-12-15T09:30:50.000Z",
+      "end": "2026-12-15T09:50:00.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S13",
+      "start": "2026-12-15T09:47:50.000Z",
+      "end": "2026-12-15T09:54:30.000Z"
     }
   ],
   "tests": [
@@ -890,6 +938,60 @@
       "exit": 0,
       "minutes": 28.16,
       "at": "2026-12-15T09:29:32.573Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/deck-media",
+      "sha": "cb3e2d3f6aa244d2d49b090a710f93bcb20bd86d",
+      "scope": "selected 89 of 839 test files since cb3e2d3",
+      "exit": 0,
+      "minutes": 7.28,
+      "at": "2026-12-15T09:38:34.424Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/deck-media-s4",
+      "sha": "bf6aca8790491ccfc65b93f1fe42d07779bf72e6",
+      "scope": "selected 85 of 839 test files since cb3e2d3; deferred: selection is 39255 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 1.95,
+      "at": "2026-12-15T09:41:04.910Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/deck-media-s4",
+      "sha": "95830dac6a248e102ed39868934f5836517bc233",
+      "scope": "selected 85 of 839 test files since cb3e2d3; deferred: selection is 40635 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 2.27,
+      "at": "2026-12-15T09:43:57.798Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/deck-media",
+      "sha": "18c00915f40877c1268d77f7dd2ed44b57add15f",
+      "scope": "selected 89 of 839 test files since 18c0091",
+      "exit": 1,
+      "minutes": 7.55,
+      "at": "2026-12-15T09:47:14.841Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/deck-media-s4",
+      "sha": "c899766202aede423d049e4d147cb0254a3c4f81",
+      "scope": "selected 85 of 839 test files since cb3e2d3; deferred: selection is 40635 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 2.18,
+      "at": "2026-12-15T09:49:40.685Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/deck-media-s13",
+      "sha": "18c00915f40877c1268d77f7dd2ed44b57add15f",
+      "scope": "selected 47 of 839 test files since 18c0091",
+      "exit": 0,
+      "minutes": 1.05,
+      "at": "2026-12-15T09:54:28.272Z"
     }
   ]
 }
