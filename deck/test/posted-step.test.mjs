@@ -119,6 +119,35 @@ test("an agent's deck_post cannot set a crew hand-off's figure", async (t) => {
   assert.equal('tokens' in posted, false, "an agent's tokens never reaches the trace");
 });
 
+/** Two live runs in REPO, the owner's entry 100k and a minute old, the sibling's 900k and a second old (S6). */
+function twoLiveRuns(t) {
+  tempDeck(t);
+  countedAt(t, 0, NOW);
+  const file = path.join(process.env.HOME, '.claude', 'context-usage-state.json');
+  const entry = (k, ago) => ({ dir: REPO, ctx: null, tokens: k * 1000, at: new Date(Date.now() - ago).toISOString() });
+  fs.writeFileSync(file, JSON.stringify({ decks: { 'sess-own': entry(100, MINUTE), 'sess-sib': entry(900, 1000) } }));
+  const own = registerRun({ repo: REPO, pid: process.pid, session: 'sess-own' });
+  registerRun({ repo: REPO, pid: process.ppid, session: 'sess-sib' });
+  return own;
+}
+
+test("deck_post's posted row carries the posting run's count, not a newer sibling's (status-line-truth S6)", (t) => {
+  const own = twoLiveRuns(t);
+
+  callTool('deck_post', { kind: KIND_HANDOFF, title: 'Next run: x', body: 'spec', repo: REPO, run: own.id });
+  const [posted] = postedOf(listItems().find((item) => item.kind === KIND_HANDOFF).id);
+  assert.equal(posted.tokens, 100000);
+});
+
+test("a finish chains on the finishing run's own count, not a newer sibling's (status-line-truth S6)", (t) => {
+  const own = twoLiveRuns(t);
+  const ticket = postStored({ kind: KIND_TICKET, sliceCount: 60, title: 'Next', body: shapedTicketBody('spec'), repo: REPO });
+
+  const said = callTool('deck_status', { run: own.id, slices: [], slug: 'feature-one', finished: FINISHED_CLEAN, principles: { ran: false, why: 'fixture: no principles pass' } });
+  assert.match(JSON.stringify(said), new RegExp(`took ${ticket.id} live here`), 'under its own mark: taken in place');
+  assert.equal(listItems().filter((item) => item.kind === KIND_HANDOFF).length, 0, 'no hand-off on the sibling\'s 900k');
+});
+
 test('a chained hand-off writes its posted row', (t) => {
   tempDeck(t);
   countedAt(t, 240000, Date.now());

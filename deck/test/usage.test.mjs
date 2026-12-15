@@ -1008,3 +1008,32 @@ test('the tab, the posted row and the chain read one entry through countFor (sta
     .find((row) => row.step === 'posted' && row.item === 'itm_s5');
   assert.equal(posted.tokens, 19000, "and the posted row carries that entry's figure");
 });
+
+test("two live runs in one folder: the chain and the posted row read the finishing run's own session (status-line-truth S6)", async (t) => {
+  tempDeck(t);
+  const { registerRun } = await import('../store.mjs');
+  const { postedStep } = await import('../posted-step.mjs');
+  const { KIND_HANDOFF } = await import('../items.mjs');
+  const { traceFile } = (await import('node:module')).createRequire(import.meta.url)('../../hooks/lib/wrapper-log.js');
+  registerRun({ repo: THE_DECK, pid: process.pid, session: 'sess-own' });
+  registerRun({ repo: THE_DECK, pid: process.ppid, session: 'sess-sib' });
+  aStateFile(t)({
+    ctx: null, session: null, weekly: null,
+    decks: {
+      'sess-own': { dir: repoKey(THE_DECK), ...anEntry(100, 60000) },
+      'sess-sib': { dir: repoKey(THE_DECK), ...anEntry(900, 1000) },
+    },
+  });
+  const postedFor = (session, id) => {
+    postedStep({ kind: KIND_HANDOFF, id, repo: THE_DECK }, { session }, Date.now());
+    return fs.readFileSync(traceFile(), 'utf8').split('\n').filter(Boolean).map((line) => JSON.parse(line))
+      .find((row) => row.step === 'posted' && row.item === id).tokens;
+  };
+
+  assert.equal(usageModule.pastAdvisoryFor(THE_DECK, 'sess-own'), false, "the owner's chain reads its own 100k, not the newer sibling's");
+  assert.equal(usageModule.countFor(THE_DECK, undefined, 'sess-own').used, 100000);
+  assert.equal(postedFor('sess-own', 'itm_s6_own'), 100000, "the owner's posted row carries its own count");
+  assert.equal(usageModule.pastAdvisoryFor(THE_DECK, 'sess-sib'), true, "the sibling's run reads its own 900k");
+  assert.equal(postedFor('sess-sib', 'itm_s6_sib'), 900000);
+  assert.equal(usageModule.countFor(THE_DECK).used, 900000, 'with no session known, the folder pick stands: the newest live entry');
+});

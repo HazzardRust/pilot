@@ -98,17 +98,26 @@ export function runOwners(dir, runs = null) {
 }
 
 /**
- * The guard's count for `dir`, picked by the run owners: the one call the chain, the
- * posted row and the tab's own lookup share (spec 1b). Null is no reading, an unreadable store too.
+ * `runOwners`, narrowed to one run's `session` when the caller knows it (spec 1b, S6): two live runs
+ * in one folder each read their own entry, never the newer sibling's. `owned` stays every stored run's.
  */
-export function countFor(dir, snapshot = undefined) {
+function ownersFor(dir, session) {
   const who = runOwners(dir);
+  return who && typeof session === 'string' && session !== '' ? { ...who, owners: [session] } : who;
+}
+
+/**
+ * The guard's count for `dir`, picked by the run owners, or by `session` alone when given: the one call
+ * the chain, the posted row and the tab's own lookup share (spec 1b). Null is no reading, an unreadable store too.
+ */
+export function countFor(dir, snapshot = undefined, session = undefined) {
+  const who = ownersFor(dir, session);
   return who && countAt(dir, snapshot, who);
 }
 
 /** Whether the session in `dir` is past the guard's advisory mark, on `countFor`'s entry; null is no reading. */
-export function pastAdvisoryFor(dir) {
-  const who = runOwners(dir);
+export function pastAdvisoryFor(dir, session = undefined) {
+  const who = ownersFor(dir, session);
   return who ? pastAdvisoryAt(dir, undefined, who) : null;
 }
 

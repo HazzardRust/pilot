@@ -14,16 +14,19 @@ import { step } from '../hooks/lib/wrapper-log.js';
 /** How old a status-line count may be and still be a hand-off's figure (A9). */
 const FRESH_MS = 10 * 60 * 1000;
 
-/** The directory's count when it was taken within FRESH_MS of `now`, else undefined. */
-function freshCount(repo, now) {
-  const count = countFor(repo);
+/** The posting run's count (`session`, else the directory's pick) when taken within FRESH_MS of `now`, else undefined. */
+function freshCount(repo, now, session) {
+  const count = countFor(repo, undefined, session);
   const at = Date.parse(count?.at);
   return count && Number.isFinite(at) && Math.abs(now - at) <= FRESH_MS ? count.used : undefined;
 }
 
-/** Write the hand-off's `posted` row: ids and kinds only (crew-handoff-trace spec 7), and its token figure. */
+/**
+ * Write the hand-off's `posted` row: ids and kinds only (crew-handoff-trace spec 7), and its token figure.
+ * `given.session` is the posting run's session, so a pilot hand-off carries that session's count (S6).
+ */
 export function postedStep(item, given = {}, now = Date.now()) {
   if (item.kind !== KIND_HANDOFF && item.kind !== KIND_CREW_HANDOFF) return;
-  const tokens = item.kind === KIND_HANDOFF ? freshCount(item.repo, now) : given.tokens;
+  const tokens = item.kind === KIND_HANDOFF ? freshCount(item.repo, now, given.session) : given.tokens;
   step({ step: 'posted', kind: item.kind, item: item.id, ticket: item.ticket, tokens });
 }
