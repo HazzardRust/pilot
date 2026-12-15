@@ -40,7 +40,8 @@ import test from 'node:test';
 import { aSandbox, deckOnAPort, loadPage, tempDeck } from '../testUtils.mjs';
 import { install as installUsage } from '../ui/js/usage.mjs';
 
-const { readUsage, readSnapshot, usageFile } = await import('../usage.mjs');
+const usageModule = await import('../usage.mjs');
+const { readUsage, readSnapshot, usageFile } = usageModule;
 const { repoKey } = await import('../runs.mjs');
 const { renderDeckPage, renderHomePage, renderThreadPage } = await import('../ui/render.mjs');
 
@@ -82,9 +83,9 @@ const ANOTHER_DECK = path.join(os.tmpdir(), 'pilot-usage-neighbour');
 /** One entry of that map: a session's reading, and when its status line wrote it. */
 const anEntry = (ctx, agoMs = 0) => ({ ctx, at: new Date(Date.now() - agoMs).toISOString() });
 
-/** A `decks` map, keyed the way the deck keys a directory everywhere else. */
+/** A `decks` map as the status line writes it (L1): one session per directory, keyed by its id, the folder on the entry. */
 const decksOf = (entries) =>
-  Object.fromEntries(Object.entries(entries).map(([dir, entry]) => [repoKey(dir), entry]));
+  Object.fromEntries(Object.entries(entries).map(([dir, entry], i) => [`sess-${i}`, { dir: repoKey(dir), ...entry }]));
 
 /** A snapshot shaped exactly as `hooks/context-usage-statusline.js` writes one. */
 const aSnapshot = (resetsIn = 2 * HOUR_MS) => ({
@@ -904,4 +905,40 @@ test('an expired limit is gone from the deck', (t) => {
   assert.equal(readUsage(THE_DECK).session, null, 'the reading is gone');
   assert.equal(readUsage(THE_DECK).weekly.pct, 7, 'the live one beside it stays');
   assert.equal(readSnapshot().snapshot.session, null, 'and the usage log is told the same');
+});
+
+// --- one entry per session (status-line-truth S2, L1, L7) ----------------------
+
+test('the usage log holds folders, not sessions', (t) => {
+  const write = aStateFile(t);
+  const older = '2979bd59-0000-4000-8000-0000000000aa';
+  const newer = '2979bd59-0000-4000-8000-0000000000bb';
+  write({
+    ctx: null,
+    session: null,
+    weekly: null,
+    session_id: newer,
+    decks: {
+      [older]: { dir: repoKey(THE_DECK), ctx: 30, at: new Date(Date.now() - 60000).toISOString() },
+      [newer]: { dir: repoKey(THE_DECK), ctx: 55, at: new Date(Date.now() - 1000).toISOString() },
+      [repoKey(ANOTHER_DECK)]: anEntry(74),
+    },
+  });
+
+  const { snapshot } = readSnapshot();
+  assert.deepEqual(snapshot.decks, { [repoKey(THE_DECK)]: 55 }, 'one folder key, the newest session\'s ctx; an old folder-keyed entry is no figure (A4)');
+  const line = JSON.stringify(snapshot);
+  assert.ok(!line.includes(older) && !line.includes(newer), 'no session id in the log (ADR 0043)');
+});
+
+test('a run\'s owners are the sessions of the runs in its folder', () => {
+  const runs = [
+    { repo: THE_DECK, session: 'sess-a' },
+    { repo: `${THE_DECK}${path.sep}`, session: 'sess-b' },
+    { repo: ANOTHER_DECK, session: 'sess-c' },
+    { repo: ANOTHER_DECK },
+  ];
+  const { runOwners } = usageModule;
+  assert.deepEqual(runOwners(THE_DECK, runs), { owners: ['sess-a', 'sess-b'], owned: ['sess-a', 'sess-b', 'sess-c'] });
+  assert.deepEqual(runOwners('', runs).owners, [], 'a blank folder owns nothing');
 });

@@ -10,6 +10,7 @@
 import { createRequire } from 'node:module';
 
 import { KIND_CREW_HANDOFF, KIND_HANDOFF } from './items.mjs';
+import { runOwners } from './usage.mjs';
 import { step } from '../hooks/lib/wrapper-log.js';
 
 // The guard owns the count's lookup, as it owns the mark (handoff-over-mark L3): asked, never copied into deck/.
@@ -20,7 +21,8 @@ const FRESH_MS = 10 * 60 * 1000;
 
 /** The directory's count when it was taken within FRESH_MS of `now`, else undefined. */
 function freshCount(repo, now) {
-  const count = countAt(repo);
+  const { owners, owned } = runOwners(repo);
+  const count = countAt(repo, undefined, owners, owned);
   const at = Date.parse(count?.at);
   return count && Number.isFinite(at) && Math.abs(now - at) <= FRESH_MS ? count.used : undefined;
 }

@@ -674,21 +674,20 @@ test('the reading is written under this session’s own directory as well as at 
   );
 });
 
-test('the entry records the session that wrote it, not just the figure', function () {
+test('the entry is filed under the session that wrote it, with its directory', function () {
   // The context-size guard tells two sessions in the same directory apart by
-  // this field: a fresh session after a hand-off must not read a figure the
-  // session before it left behind as its own.
+  // this key (status-line-truth L1): a fresh session after a hand-off must not
+  // read a figure the session before it left behind as its own.
   const dir = path.join(os.tmpdir(), 'ctxusage-writer');
   const next = statusline.buildState({}, 41, NO_LIMITS, 'sess-a', dir);
-  const entry = Object.values(next.decks)[0];
-  assert.strictEqual(entry.session_id, 'sess-a');
+  assert.deepStrictEqual(Object.keys(next.decks), ['sess-a']);
+  assert.ok(next.decks['sess-a'].dir.endsWith('ctxusage-writer'));
 });
 
-test('an entry written with no session id records null, not a missing field', function () {
+test('a refresh with no session id writes no entry, since nobody could own it', function () {
   const dir = path.join(os.tmpdir(), 'ctxusage-no-writer');
   const next = statusline.buildState({}, 41, NO_LIMITS, undefined, dir);
-  const entry = Object.values(next.decks)[0];
-  assert.strictEqual(entry.session_id, null);
+  assert.deepStrictEqual(next.decks, {});
 });
 
 test('the top-level keys are exactly what they were before the map arrived', function () {
@@ -790,7 +789,7 @@ test('the window the writer prunes on is the window the reader hides on', async 
     88, NO_LIMITS, 'sess-b', outside
   );
   Object.keys(snapshot.decks).forEach(function (key) {
-    const hours = key.endsWith('parked-over-lunch') ? 11 : 13;
+    const hours = snapshot.decks[key].dir.endsWith('parked-over-lunch') ? 11 : 13;
     snapshot.decks[key].at = new Date(Date.now() - hours * HOUR_MS).toISOString();
   });
   seedState(home, snapshot);
@@ -812,9 +811,9 @@ test('the window the writer prunes on is the window the reader hides on', async 
     session_id: 'sess-third',
     workspace: { current_dir: path.join(home, 'work', 'somewhere-else') },
   })));
-  const kept = Object.keys(JSON.parse(
+  const kept = Object.values(JSON.parse(
     fs.readFileSync(path.join(home, '.claude', 'context-usage-state.json'), 'utf8')
-  ).decks);
+  ).decks).map(function (entry) { return entry.dir; });
 
   assert.strictEqual(
     kept.some(function (key) { return key.endsWith('parked-over-lunch'); }),
