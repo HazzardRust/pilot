@@ -1295,3 +1295,15 @@ form[data-dropping] textarea { outline: 1px dashed var(--quiet); }
 .chips-note:empty { display: none; }
 .files { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.5rem; }
 .files .image img { display: block; max-width: min(100%, 28rem); max-height: 20rem; border: 1px solid var(--rule); }
+/* Players (deck-media S5): the browser's own controls, our speed chips under them, and two quiet boxes for a file that will not load. */
+.files .media { margin: 0; }
+.files .player { display: flex; flex-direction: column; gap: 0.3rem; width: min(100%, 28rem); }
+.player audio { width: 100%; }
+.player video { width: 100%; max-height: 20rem; background: #000; border: 1px solid var(--rule); }
+.player figcaption { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.5rem; color: var(--quiet); }
+.speed { display: inline-flex; gap: 0.25rem; }
+.speed button { padding: 0 0.4rem; }
+.speed button[aria-pressed="true"] { border-color: currentColor; font-weight: 600; color: inherit; }
+.media-removed, .media-broken { display: none; margin: 0; border: 1px solid var(--rule); padding: 0.4rem 0.6rem; color: var(--quiet); }
+.media[data-state] > :not(.media-removed):not(.media-broken) { display: none; }
+.media[data-state="removed"] .media-removed, .media[data-state="broken"] .media-broken { display: block; }

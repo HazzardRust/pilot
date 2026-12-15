@@ -211,6 +211,80 @@ function take(state, transfer) {
   });
 }
 
+/*
+ * Players (deck-media S5, spec 3, §2a E9 E10 E11, A11). `render-media.mjs` draws each picture and player in a
+ * `<figure data-media="<id>">` holding its two quiet boxes, hidden.
+ */
+
+/** Whether a figure's player has been touched: playing, played, loaded, sped up, or already showing a box. */
+var started = function (figure) {
+  if (figure.hasAttribute('data-state')) return true;
+  var media = figure.querySelector('audio, video');
+  return Boolean(media) && (!media.paused || media.currentTime > 0 || media.readyState > 0 || media.playbackRate !== 1);
+};
+
+/**
+ * A page update must not stop a player (spec 3): each `[data-media]` node in `old` that has been started replaces its
+ * twin, the node with the same id in the same order, in `next`, which is then what the page shows. A node is moved,
+ * never copied, so what it is playing, where and how fast go with it; one never played is left for the fresh copy.
+ */
+export function keepMedia(old, next) {
+  var twins = {};
+  var listed = next.querySelectorAll('[data-media]');
+  for (var at = 0; at < listed.length; at += 1) {
+    var id = listed[at].getAttribute('data-media');
+    if (!Object.prototype.hasOwnProperty.call(twins, id)) twins[id] = [];
+    twins[id].push(listed[at]);
+  }
+  var playing = old.querySelectorAll('[data-media]');
+  for (var index = 0; index < playing.length; index += 1) {
+    var node = playing[index];
+    var mine = node.getAttribute('data-media');
+    var twin = Object.prototype.hasOwnProperty.call(twins, mine) ? twins[mine].shift() : undefined;
+    if (twin && started(node)) twin.parentNode.replaceChild(node, twin);
+  }
+}
+
+/**
+ * The players' two behaviours, on the whole document so a figure an update brings in needs nothing of its own: a speed
+ * chip sets its player's rate (A11), and a file that will not load asks the deck why, by HEAD: 404 is a file cleanup
+ * removed (E9), anything else one that is there and will not play (E10). A load error does not bubble, so it is heard on
+ * the way down.
+ */
+export function watchPlayers(document, fetch) {
+  document.addEventListener('click', function (event) {
+    var chip = event.target && event.target.closest ? event.target.closest('[data-rate]') : null;
+    var figure = chip ? chip.closest('[data-media]') : null;
+    var media = figure ? figure.querySelector('audio, video') : null;
+    if (!media) return;
+    var rate = Number(chip.getAttribute('data-rate'));
+    media.defaultPlaybackRate = rate;
+    media.playbackRate = rate;
+    var chips = figure.querySelectorAll('[data-rate]');
+    for (var at = 0; at < chips.length; at += 1) chips[at].setAttribute('aria-pressed', String(chips[at] === chip));
+  });
+  document.addEventListener(
+    'error',
+    function (event) {
+      var target = event.target;
+      var figure = target && target.closest && target.matches && target.matches('audio, video, img') ? target.closest('[data-media]') : null;
+      if (!figure || figure.hasAttribute('data-state')) return;
+      var show = function (state) {
+        figure.setAttribute('data-state', state);
+      };
+      fetch(target.getAttribute('src'), { method: 'HEAD' }).then(
+        function (answer) {
+          show(answer.status === 404 ? 'removed' : 'broken');
+        },
+        function () {
+          show('broken');
+        },
+      );
+    },
+    true,
+  );
+}
+
 /** Make `form` take dropped files. Safe to call again: a form already taking drops is left as it is. */
 export function dropFiles(form) {
   if (!form || stateOf(form)) return;
