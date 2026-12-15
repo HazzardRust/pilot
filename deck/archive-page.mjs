@@ -38,6 +38,36 @@ function ordered(items, sort, asc) {
   return keyed.sort(([a], [b]) => (a < b ? -sign : a > b ? sign : 0)).map(([, item]) => item);
 }
 
+/** The asks one rows array holds sections for; past it the oldest is dropped. */
+const ASKS = 16;
+/** Sections by ask key, held while `archiveSource` hands back the same rows array (S3), dropped when it changes. */
+let held = { rows: null, asks: new Map() };
+
+/**
+ * The sections of `rows` for `ask` (archive-speed S9): filtered, sorted and cut into days once per ask and local
+ * day (a section's heading and whether it is today's turn on `now`'s date), kept for the next call with the same
+ * rows array; with each open section's rows in `ask.sort` order, ordered on first serve and kept beside it.
+ */
+function sectionsFor(ask, rows, now) {
+  const needle = ask.q.trim().toLowerCase();
+  const day = new Date(now);
+  const key = JSON.stringify([ask.kind, needle, ask.sort, ask.asc, day.getFullYear(), day.getMonth(), day.getDate()]);
+  if (held.rows !== rows) held = { rows, asks: new Map() };
+  const hit = held.asks.get(key);
+  if (hit) return hit;
+  const matching = ask.kind === null && needle === '' ? rows : rows.filter(kept(ask.kind, needle));
+  // Newest first before `daySections` sorts each section the same way: its comparator parses both stamps per
+  // comparison, about 400 ms over 35k rows in any other order, and an ordered run costs it one pass.
+  const newest = matching
+    .map((row) => ({ postedAt: row.at, row, ms: Date.parse(row.at) || 0 }))
+    .sort((a, b) => b.ms - a.ms);
+  const byDate = daySections(newest, now);
+  const entry = { sections: ask.sort === 'date' && ask.asc ? byDate.toReversed() : byDate, orders: new Map() };
+  if (held.asks.size >= ASKS) held.asks.delete(held.asks.keys().next().value);
+  held.asks.set(key, entry);
+  return entry;
+}
+
 /**
  * `rows` (unscanned) as the archive page for `ask`: the rows `ask.kind` and `ask.q` keep, over every row, cut into
  * the sections `daySections` makes, newest first (oldest first for an ascending date sort), each with its key,
@@ -46,19 +76,15 @@ function ordered(items, sort, asc) {
  * holds past them.
  */
 export function archivePage(ask, rows, now = Date.now()) {
-  const needle = ask.q.trim().toLowerCase();
-  const matching = ask.kind === null && needle === '' ? rows : rows.filter(kept(ask.kind, needle));
-  // Newest first before `daySections` sorts each section the same way: its comparator parses both stamps per
-  // comparison, about 400 ms over 35k rows in any other order, and an ordered run costs it one pass.
-  const newest = matching
-    .map((row) => ({ postedAt: row.at, row, ms: Date.parse(row.at) || 0 }))
-    .sort((a, b) => b.ms - a.ms);
-  const byDate = daySections(newest, now);
-  const sections = ask.sort === 'date' && ask.asc ? byDate.toReversed() : byDate;
+  const { sections, orders } = sectionsFor(ask, rows, now);
   const open = new Set(ask.open.length ? ask.open : sections.filter((section) => section.open).map(({ key }) => key));
+  const inOrder = (key, items) => {
+    if (!orders.has(key)) orders.set(key, ordered(items, ask.sort, ask.asc));
+    return orders.get(key);
+  };
   const days = sections.map(({ key, label, items }) => {
     // Only an open section is ordered: a closed one serves no row, and its count does not depend on the order.
-    const served = open.has(key) ? ordered(items, ask.sort, ask.asc).slice(0, ask.more[key] ?? WINDOW) : [];
+    const served = open.has(key) ? inOrder(key, items).slice(0, ask.more[key] ?? WINDOW) : [];
     return {
       key,
       heading: label,
