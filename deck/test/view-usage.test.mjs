@@ -52,7 +52,7 @@ const aSnapshot = (count = { tokens: 172620, window: 1000000 }) => ({
 test('a count with no percentage still shows', (t) => {
   aStateFile(t, aSnapshot({ tokens: 172620, window: 1000000 }));
 
-  assert.deepEqual(readUsage(MINE).ctx, { tokens: 172620, window: 1000000, band: 'fine', text: '173k' });
+  assert.deepEqual(readUsage(MINE).ctx, { band: 'fine', text: '173k' }, 'the text and band, and nothing no client reads');
 });
 
 test('an entry with no count shows no ctx, never a percentage', (t) => {

@@ -28,23 +28,16 @@
  */
 
 import fs from 'node:fs';
-import { createRequire } from 'node:module';
 
-import { repoKey } from './runs.mjs';
-import { listStoredRuns } from './store.mjs';
+import { freshRuns, repoKey } from './runs.mjs';
+import { deckSnapshot } from './store-snapshot.mjs';
 import usageState from '../hooks/lib/usage-state.js';
+import guardStatus from '../hooks/lib/guard-status.js';
 
-const { statePath, ENTRY_WINDOW_MS, liveLimit, entryFor } = usageState;
-const require = createRequire(import.meta.url);
-const { marksFor } = require('../hooks/context-size-guard.js');
-const { tokens: tokensText } = require('../hooks/lib/guard-status.js');
-
-/**
- * The path, the twelve-hour window and when a limit has expired are
- * `hooks/lib/usage-state.js`'s, the one place the writer, the alert hook and
- * this reader share. `usageFile` stays for the callers that import it.
- */
-export const usageFile = statePath;
+// The path, the twelve-hour window and when a limit has expired are `hooks/lib/usage-state.js`'s,
+// the one place the writer, the alert hook and this reader share.
+const { statePath, readState, ENTRY_WINDOW_MS, liveLimit, entryFor } = usageState;
+const { bandFor, tokens: tokensText } = guardStatus;
 
 /**
  * A percentage, as the status line shows it. Rounded, because the figure on the
@@ -75,45 +68,45 @@ function limitOf(stored) {
   return pct === null ? null : { pct, resetsAt: stampOf(block.resetsAt) };
 }
 
-/** How long an entry in the `decks` map is a reading (A11): the writer prunes on the same number. */
-const DECK_WINDOW_MS = ENTRY_WINDOW_MS;
-
 /**
- * Who owns a reading in `dir` (L2): `owners`, the session keys of the stored runs
- * in that directory, and `owned`, every stored run's. The chain and the posted
- * row pass the same two to the guard, so a tab, the chain and the hand-off figure
- * read one entry (spec 1b). A store that cannot be read is `null`, which every
- * caller reads as no reading: with no owners known, any entry could be a sibling's.
+ * Who owns a reading in `dir` (L2): `owners`, the session keys of the served runs
+ * in that directory, and `owned`, every stored run's, a dismissed or stale one's
+ * too, so its session is a sibling's and never an unowned entry (A3). The chain and
+ * the posted row pass the same two to the guard, so a tab, the chain and the
+ * hand-off figure read one entry (spec 1b). The runs are the store's cached parse
+ * (`deckSnapshot`), not a fresh read per call. A store that cannot be read is
+ * `null`, which every caller reads as no reading: with no owners known, any entry
+ * could be a sibling's.
  */
 export function runOwners(dir, runs = null) {
   let all = runs;
   if (all === null) {
     try {
-      all = listStoredRuns();
+      const stored = deckSnapshot().runs;
+      all = Array.isArray(stored) ? stored : [];
     } catch {
       return null;
     }
   }
   const sessions = (list) => list.map((run) => run?.session).filter((id) => typeof id === 'string');
   const key = typeof dir === 'string' && dir.trim() !== '' ? repoKey(dir) : null;
-  return { owners: sessions(all.filter((run) => typeof run?.repo === 'string' && repoKey(run.repo) === key)), owned: sessions(all) };
+  const here = freshRuns(all).filter((run) => typeof run?.repo === 'string' && repoKey(run.repo) === key);
+  return { owners: sessions(here), owned: sessions(all) };
 }
 
 const isCount = (n) => typeof n === 'number' && Number.isFinite(n) && n >= 0;
 
 /**
- * An entry's context as the status line shows it (ADR 0264, A1): its token count,
- * the line's own `tokens` text for it, and the band the line's `colourFor` puts it
- * in, on the guard's marks for its window. An entry with no count is no reading:
- * the line shows no `ctx` for it either, and a percentage of the window is the
- * figure ADR 0264 dropped.
+ * An entry's context as the status line shows it (ADR 0264, A1): the line's own
+ * `tokens` text for its count, and the band the line colours it by (`bandFor`), on
+ * the guard's marks for its window. An entry with no count is no reading: the line
+ * shows no `ctx` for it either, and a percentage of the window is the figure ADR
+ * 0264 dropped.
  */
 function countOf(entry) {
   if (!isCount(entry?.tokens)) return null;
   const window = isCount(entry.window) && entry.window > 0 ? entry.window : null;
-  const marks = marksFor(window);
-  const band = entry.tokens >= marks.hard ? 'critical' : entry.tokens >= marks.advisory ? 'warm' : 'fine';
-  return { tokens: entry.tokens, window, band, text: tokensText(entry.tokens) };
+  return { band: bandFor(entry.tokens, window), text: tokensText(entry.tokens) };
 }
 
 /**
@@ -156,17 +149,12 @@ function ctxFor(state, deck) {
  * directory on the machine and no business of a page that asked about one, and
  * never the `session_id` of whichever session wrote the file last.
  *
- * `ctx` is `{ tokens, window, band, text }` (`countOf`): the browser cannot load
- * the hook's formatter, so the text comes with the count. It carries no
- * `resetsAt`: a context window is compacted, not reset on a clock.
+ * `ctx` is `{ band, text }` (`countOf`): the browser cannot load the hook's
+ * formatter, so the text comes made. It carries no `resetsAt`: a context window
+ * is compacted, not reset on a clock.
  */
 export function readUsage(deck = null) {
-  let state;
-  try {
-    state = JSON.parse(fs.readFileSync(usageFile(), 'utf8'));
-  } catch {
-    state = null;
-  }
+  const state = readState();
   return {
     ctx: ctxFor(state, deck),
     session: limitOf(state?.session),
@@ -178,7 +166,7 @@ const isObject = (value) => value !== null && typeof value === 'object' && !Arra
 
 /**
  * The whole snapshot, for the usage log (ADR 0043): the two limits, every deck's
- * context reading still inside `DECK_WINDOW_MS`, and the file's mtime as `at`,
+ * context reading still inside `ENTRY_WINDOW_MS`, and the file's mtime as `at`,
  * because the hook stamps nothing of its own and carries the limits forward, so
  * a limit is only as fresh as the last write. Never the `session_id`. A file
  * that is not there is `absent`; one that does not read as a JSON object, which
@@ -188,7 +176,7 @@ export function readSnapshot() {
   let at;
   let state;
   try {
-    const file = usageFile();
+    const file = statePath();
     at = fs.statSync(file).mtime.toISOString();
     state = JSON.parse(fs.readFileSync(file, 'utf8'));
   } catch (err) {
@@ -199,9 +187,11 @@ export function readSnapshot() {
   const newest = new Map();
   for (const entry of Object.values(isObject(state.decks) ? state.decks : {})) {
     const when = Date.parse(entry?.at);
-    if (typeof entry?.dir !== 'string' || !(Date.now() - when <= DECK_WINDOW_MS) || percent(entry.ctx) === null) continue;
+    if (typeof entry?.dir !== 'string' || !Number.isFinite(when) || Date.now() - when > ENTRY_WINDOW_MS) continue;
+    if (percent(entry.ctx) === null) continue;
     // The folder as the writer spelled it (`repoKey`), so the log's key is unchanged from the folder-keyed map.
-    if (!(newest.get(entry.dir)?.when >= when)) newest.set(entry.dir, { when, ctx: percent(entry.ctx) });
+    const held = newest.get(entry.dir);
+    if (held === undefined || when > held.when) newest.set(entry.dir, { when, ctx: percent(entry.ctx) });
   }
   const decks = Object.fromEntries([...newest].map(([dir, { ctx }]) => [dir, ctx]));
   return { snapshot: { at, session: limitOf(state.session), weekly: limitOf(state.weekly), decks } };

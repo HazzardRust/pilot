@@ -155,18 +155,6 @@ function readLimits(data) {
   return { session: readLimit(rl.five_hour), weekly: readLimit(rl.seven_day) };
 }
 
-// The `decks` map holds every session's last reading under its own session id,
-// with the folder it was taken in (L1): two sessions in one folder are two
-// entries, and the deck, the guard and the chain pick one by its run
-// (`entryFor`). `tokens` and `window` are the count `contextTokens` read, on
-// the entry only when the payload carried them; `ctx` stays for the display.
-function decksFor(previous, ctx, dir, sessionId, count) {
-  const tokens = count && typeof count.tokens === 'number' ? count.tokens : undefined;
-  const window = count && typeof count.window === 'number' ? count.window : undefined;
-  const key = typeof dir === 'string' && dir.trim() !== '' ? repoKey(dir) : null;
-  return nextDecks(previous, { sessionId, dir: key, ctx, tokens, window }, Date.now());
-}
-
 // A plain snapshot — no history, no thresholds. The alert hook derives
 // everything it needs from this, so there is no shared state to keep in sync.
 //
@@ -180,15 +168,28 @@ function decksFor(previous, ctx, dir, sessionId, count) {
 // `decks` is added beside those four and never instead of them: the guard reads
 // the top level and belongs to another slice, so an older reader of this file
 // goes on reading exactly what it always read (L31).
+//
+// The `decks` map holds every session's last reading under its own session id,
+// with the folder it was taken in (L1): two sessions in one folder are two
+// entries, and the deck, the guard and the chain pick one by its run
+// (`entryFor`). `tokens` and `window` are the count `contextTokens` read, on
+// the entry only when the payload carried them; `ctx` stays for the display.
 function buildState(prev, ctx, limits, sessionId, dir, count) {
   const old = (prev && typeof prev === 'object') ? prev : {};
   const now = Date.now();
+  const reading = {
+    sessionId,
+    dir: typeof dir === 'string' && dir.trim() !== '' ? repoKey(dir) : null,
+    ctx,
+    tokens: count && typeof count.tokens === 'number' ? count.tokens : undefined,
+    window: count && typeof count.window === 'number' ? count.window : undefined,
+  };
   return {
     ctx: typeof ctx === 'number' ? ctx : (old.ctx ?? null),
     session: mergeLimit(old.session, limits.session, now),
     weekly: mergeLimit(old.weekly, limits.weekly, now),
     session_id: typeof sessionId === 'string' && sessionId !== '' ? sessionId : null,
-    decks: decksFor(old.decks, ctx, dir, sessionId, count),
+    decks: nextDecks(old.decks, reading, now),
   };
 }
 
@@ -299,7 +300,7 @@ function main() {
 
     try {
       writeState(
-        buildState(readState() || {}, ctx, limits, data && data.session_id, workspaceDir(data), count)
+        buildState(readState(), ctx, limits, data && data.session_id, workspaceDir(data), count)
       );
     } catch (err) {
       // Never let state bookkeeping break the status line itself.

@@ -26,9 +26,9 @@ function statePath() {
 }
 
 // The parsed snapshot, or null for a file that is absent, empty or half written.
-function readState(file) {
+function readState() {
   try {
-    return JSON.parse(fs.readFileSync(file || statePath(), 'utf8'));
+    return JSON.parse(fs.readFileSync(statePath(), 'utf8'));
   } catch (err) {
     return null;
   }

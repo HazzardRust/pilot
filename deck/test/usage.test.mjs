@@ -41,7 +41,8 @@ import { aSandbox, deckOnAPort, loadPage, tempDeck } from '../testUtils.mjs';
 import { install as installUsage } from '../ui/js/usage.mjs';
 
 const usageModule = await import('../usage.mjs');
-const { readUsage, readSnapshot, usageFile } = usageModule;
+const { readUsage, readSnapshot } = usageModule;
+const { statePath } = (await import('../../hooks/lib/usage-state.js')).default;
 const { repoKey } = await import('../runs.mjs');
 const { renderDeckPage, renderHomePage, renderThreadPage } = await import('../ui/render.mjs');
 
@@ -84,7 +85,7 @@ const ANOTHER_DECK = path.join(os.tmpdir(), 'pilot-usage-neighbour');
 const anEntry = (k, agoMs = 0) => ({ ctx: null, tokens: k * 1000, at: new Date(Date.now() - agoMs).toISOString() });
 
 /** The ctx `readUsage` answers for an entry with no window: the line's `tokens` text, banded on the flat marks. */
-const aCount = (tokens, text, band = 'fine') => ({ tokens, window: null, band, text });
+const aCount = (tokens, text, band = 'fine') => ({ band, text });
 
 /** A `decks` map as the status line writes it (L1): one session per directory, keyed by its id, the folder on the entry. */
 const decksOf = (entries) =>
@@ -317,7 +318,7 @@ test('with PILOT_USAGE_FILE unset, the file is the one the status line writes', 
     else process.env.PILOT_USAGE_FILE = previous;
   });
 
-  assert.equal(usageFile(), path.join(os.homedir(), '.claude', 'context-usage-state.json'));
+  assert.equal(statePath(), path.join(os.homedir(), '.claude', 'context-usage-state.json'));
 });
 
 // --- the route --------------------------------------------------------------
@@ -963,4 +964,21 @@ test('a run\'s owners are the sessions of the runs in its folder', () => {
   const { runOwners } = usageModule;
   assert.deepEqual(runOwners(THE_DECK, runs), { owners: ['sess-a', 'sess-b'], owned: ['sess-a', 'sess-b', 'sess-c'] });
   assert.deepEqual(runOwners('', runs).owners, [], 'a blank folder owns nothing');
+});
+
+test('a dismissed sibling run\'s newer entry never shows on the owner\'s tab', async (t) => {
+  tempDeck(t);
+  const { dismissRun, registerRun } = await import('../store.mjs');
+  registerRun({ repo: THE_DECK, pid: process.pid, session: 'sess-own' });
+  dismissRun(registerRun({ repo: THE_DECK, pid: process.ppid, session: 'sess-sib' }).id);
+  const write = aStateFile(t);
+  write({
+    ctx: null, session: null, weekly: null,
+    decks: {
+      'sess-own': { dir: repoKey(THE_DECK), ...anEntry(19, 60000) },
+      'sess-sib': { dir: repoKey(THE_DECK), ...anEntry(74, 1000) },
+    },
+  });
+
+  assert.deepEqual(readUsage(THE_DECK).ctx, aCount(19000, '19k'), 'the owner\'s, though the dismissed sibling wrote later');
 });
