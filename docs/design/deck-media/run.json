@@ -71,7 +71,7 @@
     },
     {
       "slice": "S7",
-      "state": "pushed 39e3ad6; integrating",
+      "state": "integrated (feat eb2dce05), CI ubuntu green",
       "after": [
         "S6",
         "S5"
@@ -81,7 +81,7 @@
     },
     {
       "slice": "S8",
-      "state": "pushed ae8089a (kept.json NEVER_SHOWN fix); not integrated",
+      "state": "pushed ae8089a; integrating",
       "after": [
         "S1"
       ],
@@ -133,8 +133,8 @@
       "text": "Install ffmpeg system-wide and restart the chrome-devtools MCP server, so QA can record web pages (A7)"
     }
   ],
-  "next": "Integrate S7 (in flight), then S8, S9, S12, S10, S4.",
-  "updatedAt": "2026-12-15T10:01:09.763Z",
+  "next": "Integrating in order S8, S9, S12, S10, S4 (one chain, stops on the first refusal).",
+  "updatedAt": "2026-12-15T10:13:02.996Z",
   "friction": [
     {
       "agent": "pilot:pilot-implementer",
@@ -992,6 +992,15 @@
       "exit": 0,
       "minutes": 1.05,
       "at": "2026-12-15T09:54:28.272Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/deck-media",
+      "sha": "90e63c69b9513ec369068d74f89626e84d73e2b6",
+      "scope": "selected 89 of 839 test files since 90e63c6",
+      "exit": 0,
+      "minutes": 5.82,
+      "at": "2026-12-15T10:01:47.129Z"
     }
   ]
 }
