@@ -28,6 +28,7 @@
  */
 
 import fs from 'node:fs';
+import { createRequire } from 'node:module';
 
 import { freshRuns, repoKey } from './runs.mjs';
 import { deckSnapshot } from './store-snapshot.mjs';
@@ -36,8 +37,10 @@ import guardStatus from '../hooks/lib/guard-status.js';
 
 // The path, the twelve-hour window and when a limit has expired are `hooks/lib/usage-state.js`'s,
 // the one place the writer, the alert hook and this reader share.
-const { statePath, readState, ENTRY_WINDOW_MS, liveLimit, entryFor } = usageState;
+const { statePath, readState, ENTRY_WINDOW_MS, liveLimit } = usageState;
 const { bandFor, tokens: tokensText } = guardStatus;
+// The guard owns the count's lookup and the mark (handoff-over-mark L3): asked, never copied into deck/.
+const { countAt, pastAdvisoryAt } = createRequire(import.meta.url)('../hooks/context-size-guard.js');
 
 /**
  * A percentage, as the status line shows it. Rounded, because the figure on the
@@ -94,19 +97,30 @@ export function runOwners(dir, runs = null) {
   return { owners: sessions(here), owned: sessions(all) };
 }
 
-const isCount = (n) => typeof n === 'number' && Number.isFinite(n) && n >= 0;
+/**
+ * The guard's count for `dir`, picked by the run owners: the one call the chain, the
+ * posted row and the tab's own lookup share (spec 1b). Null is no reading, an unreadable store too.
+ */
+export function countFor(dir, snapshot = undefined) {
+  const who = runOwners(dir);
+  return who && countAt(dir, snapshot, who);
+}
+
+/** Whether the session in `dir` is past the guard's advisory mark, on `countFor`'s entry; null is no reading. */
+export function pastAdvisoryFor(dir) {
+  const who = runOwners(dir);
+  return who ? pastAdvisoryAt(dir, undefined, who) : null;
+}
 
 /**
- * An entry's context as the status line shows it (ADR 0264, A1): the line's own
+ * A count's context as the status line shows it (ADR 0264, A1): the line's own
  * `tokens` text for its count, and the band the line colours it by (`bandFor`), on
  * the guard's marks for its window. An entry with no count is no reading: the line
  * shows no `ctx` for it either, and a percentage of the window is the figure ADR
  * 0264 dropped.
  */
-function countOf(entry) {
-  if (!isCount(entry?.tokens)) return null;
-  const window = isCount(entry.window) && entry.window > 0 ? entry.window : null;
-  return { band: bandFor(entry.tokens, window), text: tokensText(entry.tokens) };
+function countOf(count) {
+  return count && { band: bandFor(count.used, count.size), text: tokensText(count.used) };
 }
 
 /**
@@ -127,9 +141,7 @@ function countOf(entry) {
  */
 function ctxFor(state, deck) {
   if (typeof deck !== 'string' || deck.trim() === '' || !isObject(state?.decks)) return null;
-  const who = runOwners(deck);
-  const entry = who && entryFor(state.decks, { dir: deck, ...who }, Date.now());
-  return entry ? countOf(entry) : null;
+  return countOf(countFor(deck, state));
 }
 
 /**

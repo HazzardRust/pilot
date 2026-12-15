@@ -49,10 +49,10 @@ test('the chain reads the finishing session', function () {
       [B]: { dir: DIR, tokens: marks.advisory + 50000, window: 1000000, at: ago(1000) },
     },
   };
-  assert.deepStrictEqual(guard.countAt(DIR, read, [A], [A, B]),
+  assert.deepStrictEqual(guard.countAt(DIR, read, { owners: [A], owned: [A, B] }),
     { used: marks.advisory - 1, size: 1000000, at: read.decks[A].at }, 'the owner\'s count, not the newer sibling\'s');
-  assert.strictEqual(guard.pastAdvisoryAt(DIR, read, [A], [A, B]), false, 'and the owner is under the mark');
-  assert.strictEqual(guard.pastAdvisoryAt(DIR, read, [B], [A, B]), true, 'the sibling\'s own run reads its own');
+  assert.strictEqual(guard.pastAdvisoryAt(DIR, read, { owners: [A], owned: [A, B] }), false, 'and the owner is under the mark');
+  assert.strictEqual(guard.pastAdvisoryAt(DIR, read, { owners: [B], owned: [A, B] }), true, 'the sibling\'s own run reads its own');
 });
 
 test('no entry, no count, no snapshot: no count', function (t) {

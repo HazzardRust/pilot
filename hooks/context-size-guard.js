@@ -249,7 +249,7 @@ function entryCount(entry) {
  * deck's chain asks this on a clean finish, so a session with room left takes
  * the next ticket in place instead of being cleared (handoff-over-mark L3, ADR
  * 0117). The mark stays here, the one place it lives. The entry is `countAt`'s,
- * picked by the run owners the deck passes.
+ * picked by the run owners the deck passes (`who`).
  * Null is no reading — no snapshot, no `decks` entry, no token count — and the
  * chain hands off on null, as it did before it asked (L9). That is the
  * conservative answer for an entry with a `ctx` percentage and no count: the
@@ -257,22 +257,21 @@ function entryCount(entry) {
  * (see `reading`), so it hands off rather than risk taking a ticket in place on
  * a context it cannot measure.
  */
-function pastAdvisoryAt(dir, snapshot, owners, owned) {
-  const count = countAt(dir, snapshot, owners, owned);
+function pastAdvisoryAt(dir, snapshot, who) {
+  const count = countAt(dir, snapshot, who);
   if (!count) return null;
   return count.used >= marksFor(count.size).advisory;
 }
 
 /**
  * The status line's count for the session working in `dir`, `{ used, size, at }`, or null for no
- * reading: `entryFor`'s pick, the one the deck's tab shows (spec 1b). `owners` are the sessions of
- * the runs in `dir`, `owned` every run's (default `owners`); none given, the newest entry there.
+ * reading: `entryFor`'s pick, the one the deck's tab shows (spec 1b). `who` is `{ owners, owned }`: the sessions of
+ * the runs in `dir` and every run's; none given, the newest entry there.
  * Entries past ENTRY_WINDOW_MS are no reading; the caller judges a fresher `at` (handoff-rate A9).
  */
-function countAt(dir, snapshot, owners, owned) {
+function countAt(dir, snapshot, who) {
   const read = snapshot === undefined ? readState() : snapshot;
-  const mine = owners || [];
-  const entry = entryFor(read && read.decks, { dir: dir, owners: mine, owned: owned || mine }, Date.now());
+  const entry = entryFor(read && read.decks, { dir: dir, owners: who && who.owners, owned: who && who.owned }, Date.now());
   const count = entryCount(entry);
   return count && { used: count.used, size: count.size, at: entry.at };
 }
