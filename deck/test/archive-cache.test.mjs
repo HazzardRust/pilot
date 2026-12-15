@@ -176,3 +176,22 @@ test('a replaced file is read whole', (t) => {
 
   assert.deepEqual(jsonLines(file), [{ r: 1 }, { r: 2 }, { r: 3 }, { r: 4 }, null]);
 });
+
+test('a corrupt month file holds no rows and is named on stderr', (t) => {
+  const { dir } = store(t);
+  const before = archiveSource(dir).rows.length;
+  fs.writeFileSync(path.join(dir, 'deck.archive-2025-01.json'), '{not json');
+  const errors = t.mock.method(console, 'error', () => {});
+
+  assert.equal(archiveSource(dir).rows.length, before);
+  assert.ok(errors.mock.calls.some((call) => String(call.arguments[0]).includes('deck.archive-2025-01.json')), 'the file is named');
+});
+
+test('a JSON-lines file gone between its stat and its read gives []', (t) => {
+  const file = linesFile(t, 3);
+  t.mock.method(fs, 'openSync', () => {
+    throw Object.assign(new Error('gone'), { code: 'ENOENT' });
+  });
+
+  assert.deepEqual(jsonLines(file), []);
+});
