@@ -33,7 +33,8 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 
-const STATE_PATH = path.join(os.homedir(), '.claude', 'context-usage-state.json');
+const { readState, liveLimit } = require('./lib/usage-state.js');
+
 const CLAIM_DIR = path.join(os.homedir(), '.claude', 'context-usage-claims');
 
 const TRACKS = [
@@ -147,12 +148,9 @@ function formatReset(resetsAt) {
 }
 
 function run(sessionId, agentId, hookEventName) {
-  let state;
-  try {
-    state = JSON.parse(fs.readFileSync(STATE_PATH, 'utf8'));
-  } catch (err) {
-    return null;
-  }
+  const state = readState();
+  if (!state) return null;
+  const nowMs = Date.now();
 
   const claimed = [];
   const parts = [];
@@ -161,7 +159,7 @@ function run(sessionId, agentId, hookEventName) {
 
   for (const track of TRACKS) {
     if (track.name === 'weekly' && !weeklyOn) continue;
-    const limit = state && state[track.name];
+    const limit = liveLimit(state[track.name], nowMs);
     if (!limit || typeof limit.pct !== 'number') continue;
     const threshold = band(limit.pct, track.name);
     if (threshold === 0) continue;
@@ -267,6 +265,6 @@ function main() {
   process.stdin.on('end', emit);
 }
 
-module.exports = { run, band, formatReset, claim, unclaim, sessionKey, TRACKS, STATE_PATH, CLAIM_DIR };
+module.exports = { run, band, formatReset, claim, unclaim, sessionKey, TRACKS, CLAIM_DIR };
 
 if (require.main === module) main();

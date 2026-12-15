@@ -40,7 +40,7 @@ const { colourFor, tokens } = require('./lib/guard-status.js');
 const { lastAssistantUsage } = require('./lib/transcript-tail.js');
 const { windowFor } = require('./lib/model-windows.js');
 
-const STATE_PATH = path.join(os.homedir(), '.claude', 'context-usage-state.json');
+const { statePath, readState, ENTRY_WINDOW_MS, liveLimit, mergeLimit } = require('./lib/usage-state.js');
 
 const DECK_FILENAME = 'deck.json';
 
@@ -155,12 +155,9 @@ function readLimits(data) {
   return { session: readLimit(rl.five_hour), weekly: readLimit(rl.seven_day) };
 }
 
-// How long a directory's reading stays in the map (A11). Long enough that a
-// session parked over a lunch or a meeting still shows its figure, short enough
-// that yesterday's run does not. `deck/usage.mjs` hides an entry older than this
-// and declares the same twelve hours for the reason it re-declares the path;
-// this comment is the join, so change one and change the other.
-const DECK_WINDOW_MS = 12 * 60 * 60 * 1000;
+// How long a directory's reading stays in the map (A11): `ENTRY_WINDOW_MS`, the
+// one number the deck's reader hides on too (`hooks/lib/usage-state.js`).
+const DECK_WINDOW_MS = ENTRY_WINDOW_MS;
 
 // Every session's last reading, under its own working directory (spec 31, L31).
 //
@@ -225,10 +222,11 @@ function decksWith(previous, ctx, dir, sessionId, count) {
 // goes on reading exactly what it always read (L31).
 function buildState(prev, ctx, limits, sessionId, dir, count) {
   const old = (prev && typeof prev === 'object') ? prev : {};
+  const now = Date.now();
   return {
     ctx: typeof ctx === 'number' ? ctx : (old.ctx ?? null),
-    session: limits.session || old.session || null,
-    weekly: limits.weekly || old.weekly || null,
+    session: mergeLimit(old.session, limits.session, now),
+    weekly: mergeLimit(old.weekly, limits.weekly, now),
     session_id: typeof sessionId === 'string' && sessionId !== '' ? sessionId : null,
     decks: decksWith(old.decks, ctx, dir, sessionId, count),
   };
@@ -238,18 +236,10 @@ function buildState(prev, ctx, limits, sessionId, dir, count) {
 // otherwise be able to catch a half-written file.
 function writeState(state) {
   try {
-    fs.mkdirSync(path.dirname(STATE_PATH), { recursive: true });
-    atomicWriteFileSync(STATE_PATH, JSON.stringify(state));
+    fs.mkdirSync(path.dirname(statePath()), { recursive: true });
+    atomicWriteFileSync(statePath(), JSON.stringify(state));
   } catch (err) {
     // Best effort. A failed write just means no alert until the next refresh.
-  }
-}
-
-function readState() {
-  try {
-    return JSON.parse(fs.readFileSync(STATE_PATH, 'utf8'));
-  } catch (err) {
-    return {};
   }
 }
 
@@ -301,11 +291,15 @@ function buildLine(data, count, limits, deckNumber) {
   const model = (data && data.model && (data.model.display_name || data.model.id)) || 'claude';
   const parts = [model + ' ' + path.basename(workspaceDir(data))];
   const l = limits || {};
+  const now = Date.now();
+  const session = liveLimit(l.session, now);
+  const weekly = liveLimit(l.weekly, now);
 
-  // A segment whose reading is unknown is left out rather than shown as 0.
+  // A segment whose reading is unknown, or whose window has ended, is left out
+  // rather than shown as 0.
   if (count && typeof count.tokens === 'number') parts.push(countSegment(count));
-  if (l.session) parts.push(segment('ses', l.session.pct));
-  if (l.weekly) parts.push(segment('wk', l.weekly.pct));
+  if (session) parts.push(segment('ses', session.pct));
+  if (weekly) parts.push(segment('wk', weekly.pct));
   if (typeof deckNumber === 'number') parts.push(deckNumberSegment(deckNumber));
 
   return parts.join(' | ');
@@ -345,7 +339,7 @@ function main() {
 
     try {
       writeState(
-        buildState(readState(), ctx, limits, data && data.session_id, workspaceDir(data), count)
+        buildState(readState() || {}, ctx, limits, data && data.session_id, workspaceDir(data), count)
       );
     } catch (err) {
       // Never let state bookkeeping break the status line itself.
@@ -372,7 +366,6 @@ function main() {
 module.exports = {
   computePercentage, readLimits, buildState, buildLine, shownCount,
   deckFile, readDeck, deckNumberFor,
-  STATE_PATH,
 };
 
 if (require.main === module) main();
