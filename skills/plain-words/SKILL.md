@@ -5,7 +5,7 @@ description: The one rule for any text the user reads - questions, walkthroughs,
 <!-- credit, not vendored
 ideas from: https://github.com/mattpocock/skills, skills/productivity/caveman/SKILL.md at commit 221ffca96736afefdc08ca7cf0b3965e9ea83f41 (MIT, Matt Pocock)
 taken, in this package's own words: substance stays and filler goes; literal text stays exact; full prose where a misread costs most
-not taken: fragments, abbreviations, arrows for cause, dropped articles, a persistent mode and its trigger phrases; no text copied, so no vendor ledger row (ADR NNNN, plain-words)
+not taken: fragments, abbreviations, arrows for cause, dropped articles, a persistent mode and its trigger phrases; no text copied, so no vendor ledger row (ADR 0290, plain-words)
 -->
 
 # Plain words
