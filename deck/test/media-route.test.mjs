@@ -76,6 +76,16 @@ test('the upload refuses in plain sentences: a closed thread, no item, a cross-s
   assert.deepEqual(await lie.json(), { error: 'evil.png is not a PNG: its contents are not a kind the deck shows.' });
 });
 
+test('a file over the size cap reads its sentence, not a dropped connection (E2)', async (t) => {
+  const base = await deckOnAPort(t, { secret: SECRET });
+  const big = Buffer.concat([PNG, Buffer.alloc(6 * 1024 * 1024)]);
+
+  const answer = await upload(base, aThread().id, 'huge.png', big);
+
+  assert.equal(answer.status, 413);
+  assert.deepEqual(await answer.json(), { error: 'huge.png is 6 MB. Images can be at most 5 MB.' });
+});
+
 test('a reply sends its files by id, and a fifth id is refused with nothing posted', async (t) => {
   const base = await deckOnAPort(t, { secret: SECRET });
   const thread = aThread();

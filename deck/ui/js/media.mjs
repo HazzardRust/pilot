@@ -42,6 +42,8 @@ export function sentFiles(form, sent) {
 function remove(state, chip) {
   var at = state.chips.indexOf(chip);
   if (at !== -1) state.chips.splice(at, 1);
+  // A file removed on its way up is called off, so the deck deletes its `.part` rather than keep an unsent file.
+  if (chip.abort) chip.abort.abort();
   if (chip.el.parentNode) chip.el.parentNode.removeChild(chip.el);
   sync(state);
 }
@@ -125,12 +127,14 @@ function send(state, chip) {
   var item = state.item ? state.item.value : '';
   var stopped = 'Upload of ' + chip.name + ' stopped.';
   chip.state = 'uploading';
+  chip.abort = state.AbortController ? new state.AbortController() : null;
   paint(state, chip, 'Uploading…', false);
   state
     .fetch('/api/media?item=' + encodeURIComponent(item) + '&name=' + encodeURIComponent(chip.name), {
       method: 'POST',
       headers: { 'content-type': 'application/octet-stream' },
       body: chip.file,
+      signal: chip.abort ? chip.abort.signal : undefined,
     })
     .then(function (answer) {
       return answer.json().then(
@@ -144,6 +148,7 @@ function send(state, chip) {
     })
     .then(
       function (got) {
+        chip.abort = null;
         if (state.chips.indexOf(chip) === -1) return; // removed while it flew
         if (got.ok && got.said && typeof got.said.id === 'string') {
           chip.state = 'done';
@@ -230,6 +235,7 @@ export function dropFiles(form) {
     fetch: function (url, options) {
       return view.fetch(url, options);
     },
+    AbortController: view.AbortController,
     chips: [],
     list: list,
     note: note,

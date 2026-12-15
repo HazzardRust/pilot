@@ -95,11 +95,13 @@ export async function ingest(owner, source, by) {
     }
 
     const descriptor = { id, type: TYPES[ext], name, bytes: length, url: `/media/${owner}/${id}.${ext}` };
-    fs.renameSync(part, path.join(folder, `${id}.${ext}`));
+    // The descriptor first: a file is never on disk without one, and a descriptor without its file is not held.
     fs.writeFileSync(path.join(folder, `${id}.json`), JSON.stringify({ ...descriptor, by: String(by), at: new Date().toISOString() }));
+    fs.renameSync(part, path.join(folder, `${id}.${ext}`));
     return descriptor;
   } catch (err) {
     removeQuietly(part);
+    removeQuietly(path.join(folder, `${id}.json`));
     if (err instanceof MediaRefusal) throw err;
     if (fromPath) throw err;
     throw new MediaRefusal(400, `Upload of ${name} stopped.`);
@@ -134,7 +136,7 @@ export function descriptorsFor(owner, ids) {
       try {
         stored = JSON.parse(fs.readFileSync(path.join(folderOf(owner), `${id}.json`), 'utf8'));
       } catch (err) {
-        if (err.code !== 'ENOENT') throw err;
+        if (err.code !== 'ENOENT' && !(err instanceof SyntaxError)) throw err; // a torn descriptor is not held
       }
     }
     if (!stored || !openMedia(owner, stored.url.split('/').at(-1))) throw new MediaRefusal(400, 'A file on this reply is not one this thread holds. Attach it again.');

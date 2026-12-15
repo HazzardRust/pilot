@@ -20,15 +20,19 @@ const ID = /^itm_[0-9a-f]{12}$/;
 /** The owner of an item's media: its ticket when it has one, else the item itself (§4). */
 const ownerOf = (item) => (ID.test(String(item.ticket)) ? item.ticket : item.id);
 
-const answer = (response, status, payload, close = false) => {
-  response.writeHead(status, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...(close ? { connection: 'close' } : {}) });
+const answer = (response, status, payload) => {
+  response.writeHead(status, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' });
   response.end(JSON.stringify(payload));
 };
 
 async function upload(request, response, query) {
   const id = query.get('item') ?? '';
-  // Refused before a byte is read; the body left unread closes with the connection.
-  const refuse = (status, said) => answer(response, status, { error: said }, true);
+  // A refusal before the body is read drains it, so the browser finishes sending and reads the sentence rather than a
+  // reset connection; a body the stream already took is spent, and resuming it is a no-op.
+  const refuse = (status, said) => {
+    request.resume();
+    answer(response, status, { error: said });
+  };
   const live = ID.test(id) ? deckSnapshot().items.find((item) => item.id === id) : undefined;
   const item = live ?? (ID.test(id) ? archivedItem(id) : null);
   if (!item) return refuse(404, 'That thread is not on the deck.');

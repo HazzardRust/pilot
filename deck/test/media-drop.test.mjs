@@ -29,7 +29,7 @@ function anElement(tag) {
 
 /** A reply form as `renderReplyForm` draws one, on a document whose window's fetch is the test's. */
 function aForm(fetch) {
-  const document = { createElement: anElement, defaultView: { fetch } };
+  const document = { createElement: anElement, defaultView: { fetch, AbortController } };
   const form = anElement('form');
   const id = Object.assign(anElement('input'), { value: 'itm_0123456789ab' });
   const box = anElement('textarea');
@@ -112,6 +112,23 @@ test("the deck's refusal is the chip's words (E15), and an upload that never arr
   assert.equal(chip.why.textContent, 'Upload of cut.png stopped.');
   assert.deepEqual(chip.actions.children.map((button) => button.textContent), ['Retry', 'Remove']);
   assert.equal(lost.form.deckMedia.field.value, '', 'a refused file is never sent');
+});
+
+test('a file removed on its way up is called off, and Send comes back', () => {
+  let signal = null;
+  const { form, send } = aForm((url, options) => {
+    signal = options.signal;
+    return new Promise(() => {});
+  });
+  dropFiles(form);
+  drop(form, asItem(aFile('slow.png')));
+  assert.equal(send.disabled, true);
+
+  const [chip] = form.deckMedia.chips;
+  chip.actions.children.find((button) => button.textContent === 'Remove').fire('click');
+
+  assert.equal(signal.aborted, true);
+  assert.deepEqual({ disabled: send.disabled, label: send.textContent, chips: form.deckMedia.chips.length }, { disabled: false, label: 'Reply', chips: 0 });
 });
 
 test('a sent reply draws its image lazily, linked full size, and a name is text, never markup', () => {
