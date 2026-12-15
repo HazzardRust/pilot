@@ -23,6 +23,7 @@ mod left_panes;
 mod live;
 mod media_drop;
 mod media_players;
+mod media_post;
 mod nav;
 mod no_wait;
 mod notifications;

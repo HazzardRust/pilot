@@ -203,6 +203,7 @@ export function threadView(reads, { id, all = false }) {
     },
     typeNote: noteFor(item) ?? undefined,
     body: titled(item.body, items),
+    ...filesOf(item), // the post's own files (an agent's deck_post), under the body as a message's are under its words
     messages: messagesOf(item).map((message) => {
       const seen = seenOf(message);
       return { by: byOf(message), at: message.repliedAt, text: titled(message.text, items), ...(seen && { seen }), ...filesOf(message) };

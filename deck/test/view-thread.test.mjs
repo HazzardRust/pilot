@@ -381,3 +381,28 @@ test('the thread view carries descriptors', async (t) => {
   assert.equal(message.files[0].bytes, png.length, 'its size, not its contents');
   assert.equal(JSON.stringify(message).includes(png.toString('base64')), false, 'no file contents ride the view');
 });
+
+// deck-media S14 behaviour 1: the files an agent posts with a deck_post reach Rune on the thread itself, not only on a message.
+test('threadView carries the files of a post itself', async (t) => {
+  tempDeck(t);
+  const { runTool } = await import('../server-tools.mjs');
+  const { default: fs } = await import('node:fs');
+  const { default: os } = await import('node:os');
+  fs.mkdirSync(path.join(os.tmpdir(), 'claude'), { recursive: true });
+  const session = fs.mkdtempSync(path.join(os.tmpdir(), 'claude', 'pilot-view-'));
+  t.after(() => fs.rmSync(session, { recursive: true, force: true }));
+  const pad = path.join(session, 'scratchpad');
+  fs.mkdirSync(pad);
+  const shot = path.join(pad, 'walk.png');
+  fs.copyFileSync(path.join(import.meta.dirname, '..', 'rune', 'assets', 'icon.png'), shot);
+  const said = await runTool('deck_post', { kind: 'question', title: 'Here is the page', body: 'It renders.', files: [shot], author: 'pilot:pilot-qa' });
+  const id = said.content[0].text.match(/itm_[0-9a-f]{12}/)[0];
+  const plain = postItem({ kind: 'question', title: 'No files', body: 'none', repo: MINE, author: 'pilot' });
+
+  const view = threadView(readDeck(), { id });
+
+  assert.equal(view.files.length, 1);
+  assert.equal(view.files[0].name, 'walk.png');
+  assert.match(view.files[0].url, new RegExp(`^/media/${id}/med_[0-9a-f]{12}\\.png$`));
+  assert.equal('files' in threadView(readDeck(), { id: plain.id }), false, 'a post with none carries no files field');
+});

@@ -104,6 +104,9 @@ struct Thread {
     nav: Nav,
     type_note: Option<String>,
     body: String,
+    /// The post's own files (an agent's `deck_post`), as a message's are: S1's descriptors, parsed alone.
+    #[serde(default)]
+    files: Vec<serde_json::Value>,
     #[serde(default)]
     messages: Vec<Message>,
     resolution: Option<String>,
@@ -624,6 +627,12 @@ pub fn draw(
         page = page.child(line(note));
     }
     page = page.child(theme::markdown_as_typed(&th.body, dark).key("body"));
+    // The post's own files under its body (deck-media spec 3, 4), as a message's are under its words.
+    for file in &th.files {
+        if let Ok(file) = Descriptor::deserialize(file) {
+            page = page.child(media_el(&file, media, dark));
+        }
+    }
     // A walkthrough's where to go and who to be, under its overview as on the HTML page: a quiet
     // label, then the words as posted, each line its own, the lines held together as one block.
     if let Some(w) = th
