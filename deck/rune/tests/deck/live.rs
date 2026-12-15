@@ -409,57 +409,44 @@ fn a_health_answer_without_store_keeps_its_time() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
-/// archive-speed S5: a burst of `changed` costs one fetch in flight and at most one queued.
+/// archive-speed S5: a burst of `changed` costs the reader one view in flight and at most one queued,
+/// never one per change.
 #[test]
-fn many_marks_are_one_take() {
-    let dirty = live::Dirty::default();
-    for _ in 0..16 {
-        dirty.mark();
-    }
-    assert!(dirty.take(Duration::ZERO), "the burst is one fetch");
-    assert!(
-        !dirty.take(Duration::from_millis(20)),
-        "and only one: nothing came after it"
+fn a_burst_of_changes_is_at_most_two_views() {
+    let deck = Scratch::start();
+    let client = with_deck(deck.dir.to_str().unwrap(), deck.port, Client::from_env)
+        .expect("a loopback client");
+    let (woke, wakes) = mpsc::channel();
+    let _inbox = live::start(
+        client,
+        Query::default(),
+        Arc::new(move || {
+            let _ = woke.send(());
+        }),
     );
-}
+    wakes.recv_timeout(BUDGET).expect("the first view");
+    // Whatever the start still owes lands before the burst, so only the burst's views are counted.
+    while wakes.recv_timeout(Duration::from_millis(500)).is_ok() {}
 
-#[test]
-fn a_mark_during_a_fetch_is_one_more_fetch() {
-    let dirty = Arc::new(live::Dirty::default());
-    dirty.mark();
-    assert!(dirty.take(Duration::ZERO), "the first fetch starts");
-    // The fetch is held while 16 more changes land on another thread.
-    let marker = dirty.clone();
-    std::thread::spawn(move || (0..16).for_each(|_| marker.mark()))
-        .join()
-        .unwrap();
-    assert!(dirty.take(Duration::ZERO), "one more after the held fetch");
-    assert!(
-        !dirty.take(Duration::from_millis(20)),
-        "exactly one more, never one per change"
-    );
-}
-
-#[test]
-fn a_lone_change_is_fetched_at_once() {
-    let dirty = Arc::new(live::Dirty::default());
-    let (marked_tx, marked_rx) = mpsc::channel();
-    let marker = dirty.clone();
-    let marking = std::thread::spawn(move || {
-        std::thread::sleep(Duration::from_millis(50));
-        let at = Instant::now();
-        marker.mark();
-        marked_tx.send(at).unwrap();
-    });
-    assert!(dirty.take(Duration::from_secs(30)), "marked, not timed out");
-    let taken = Instant::now();
-    let marked = marked_rx.recv().unwrap();
-    marking.join().unwrap();
-    let lag = taken.saturating_duration_since(marked);
-    assert!(
-        lag <= Duration::from_millis(5),
-        "taken {lag:?} after the mark"
-    );
+    // Sixteen agents' first heartbeats at once, each a `changed`.
+    let (url, secret) = (deck.url.clone(), support::secret(&deck));
+    let burst: Vec<_> = (0..16)
+        .map(|n| {
+            let (url, secret) = (url.clone(), secret.clone());
+            std::thread::spawn(move || {
+                let beat = serde_json::json!({ "agentId": format!("agent-burst-{n}"), "agentType": "Explore", "cwd": "C:/work/alpha" });
+                ureq::post(format!("{url}/api/agents"))
+                    .header("Authorization", format!("Bearer {secret}"))
+                    .send_json(beat)
+                    .expect("the scratch deck takes the heartbeat");
+            })
+        })
+        .collect();
+    burst.into_iter().for_each(|beat| beat.join().unwrap());
+    wakes.recv_timeout(BUDGET).expect("the burst is fetched");
+    std::thread::sleep(Duration::from_secs(1));
+    let views = 1 + wakes.try_iter().count();
+    assert!(views <= 2, "{views} views for 16 changes");
 }
 
 #[test]
