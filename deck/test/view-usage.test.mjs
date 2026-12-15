@@ -14,9 +14,11 @@ import path from 'node:path';
 import { registered } from '../testUtils.mjs';
 
 const { usageView } = await import('../view/usage.mjs');
+const { readUsage } = await import('../usage.mjs');
 const { renderUsage } = await import('../ui/render-rail.mjs');
 const { tabFor, tabsOf } = await import('../tabs.mjs');
 const { repoKey } = await import('../runs.mjs');
+const { default: usageState } = await import('../../hooks/lib/usage-state.js');
 
 const HOUR_MS = 60 * 60 * 1000;
 const MINE = path.join(os.tmpdir(), 'pilot-view-usage-deck');
@@ -35,13 +37,47 @@ function aStateFile(t, contents) {
   if (contents !== null) fs.writeFileSync(file, JSON.stringify(contents));
 }
 
+/** This deck's entry as the writer's own `nextDecks` makes it from a status-line count. */
+const decksWith = (count) =>
+  usageState.nextDecks({}, { sessionId: 'sess-mine', dir: repoKey(MINE), ctx: null, ...count }, Date.now());
+
 /** Shaped as `hooks/context-usage-statusline.js` writes it: whole-second resets, a `decks` map. */
-const aSnapshot = () => ({
+const aSnapshot = (count = { tokens: 172620, window: 1000000 }) => ({
   ctx: 74,
   session: { pct: 47, resetsAt: Math.floor((Date.now() + 2.5 * HOUR_MS) / 1000) },
   weekly: { pct: 91, resetsAt: Math.floor((Date.now() + 3 * 24 * HOUR_MS) / 1000) },
-  decks: { 'sess-mine': { dir: repoKey(MINE), ctx: 19, at: new Date().toISOString() } },
+  decks: decksWith(count),
 });
+
+test('a count with no percentage still shows', (t) => {
+  aStateFile(t, aSnapshot({ tokens: 172620, window: 1000000 }));
+
+  assert.deepEqual(readUsage(MINE).ctx, { tokens: 172620, window: 1000000, band: 'fine', text: '173k' });
+});
+
+test('an entry with no count shows no ctx, never a percentage', (t) => {
+  aStateFile(t, { decks: usageState.nextDecks({}, { sessionId: 'sess-mine', dir: repoKey(MINE), ctx: 19 }, Date.now()) });
+
+  assert.equal(readUsage(MINE).ctx, null);
+});
+
+// A 1M window, or none, takes the guard's flat marks; a 200k window its scaled ones, advisory 144k and hard 166.4k.
+// The flat marks are not written here: `chain.test.mjs` keeps every copy of them out of deck/.
+for (const [count, ctx, ctxBand] of [
+  [{ tokens: 172620, window: 1000000 }, '173k', 'fine'],
+  [{ tokens: 230000, window: 1000000 }, '230k', 'warm'],
+  [{ tokens: 260000 }, '260k', 'critical'],
+  [{ tokens: 172620, window: 200000 }, '173k', 'critical'],
+  [{ tokens: 1500000, window: 2000000 }, '1.5M', 'critical'],
+]) {
+  test(`the deck and the line say the same figure: ${JSON.stringify(count)} is ${ctx} ${ctxBand}`, (t) => {
+    aStateFile(t, aSnapshot(count));
+
+    const view = usageView(reads(), { run: MINE });
+
+    assert.deepEqual([view.ctx, view.ctxBand], [ctx, ctxBand]);
+  });
+}
 
 const aRun = registered({ id: 'run_000000000001', repo: MINE, name: 'kettle', pid: process.pid, startedAt: AT, slices: [] });
 
@@ -70,7 +106,7 @@ test("a deck's figures are the page's readings for it, its own ctx among them", 
 
   const view = usageView(reads(), { run: MINE });
 
-  assert.deepEqual(view, { ctx: 19, session: 47, weekly: 91, resets: 'in 2 hrs' });
+  assert.deepEqual(view, { ctx: '173k', ctxBand: 'fine', session: 47, weekly: 91, resets: 'in 2 hrs' });
   assert.deepEqual(pageReadings(MINE), ['ctx', 'session', 'weekly']);
 });
 
