@@ -362,20 +362,20 @@ fn wake_up(wake: &Option<Waker>) {
     }
 }
 
-/// Every file the view's thread lists under a message: a descriptor that does not parse or names no
-/// media url is passed over.
-fn files(view: &client::View) -> Vec<Descriptor> {
-    let Some(messages) = view
-        .regions
-        .get("thread")
-        .and_then(|thread| thread.get("messages"))
-        .and_then(serde_json::Value::as_array)
-    else {
+/// Every file the view's thread lists, on the post itself and under each message: a descriptor that
+/// does not parse or names no media url is passed over.
+pub fn files(view: &client::View) -> Vec<Descriptor> {
+    let Some(thread) = view.regions.get("thread") else {
         return Vec::new();
     };
-    messages
-        .iter()
-        .filter_map(|message| message.get("files")?.as_array())
+    let messages = thread
+        .get("messages")
+        .and_then(serde_json::Value::as_array)
+        .into_iter()
+        .flatten();
+    std::iter::once(thread)
+        .chain(messages)
+        .filter_map(|holder| holder.get("files")?.as_array())
         .flatten()
         .filter_map(|file| Descriptor::deserialize(file).ok())
         .filter(|file| client::is_media_url(&file.url))
