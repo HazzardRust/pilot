@@ -142,7 +142,8 @@ fn box_drawn(local: Local) -> rune::Runtime<pilot_deck::app::State> {
     });
     let mut state = State {
         view: View {
-            screen: "thread".into(),
+            // The page the box is drawn on is the query's: the overview, as it always was here.
+            screen: "home".into(),
             seq: 1,
             regions: [("reply".to_string(), reply)].into_iter().collect(),
         },

@@ -21,6 +21,7 @@ fn drawn(deck: &Scratch, query: &Query) -> Runtime<State> {
     let view = client.view(query).expect("the scratch deck's view");
     let mut state = State {
         view,
+        query: query.clone(),
         ..State::default()
     };
     state.pending.deck = Some(Arc::new(client));

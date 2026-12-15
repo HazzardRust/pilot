@@ -701,3 +701,100 @@ fn nothing_at_an_end_or_on_home() {
         assert_eq!(rt.state.query, Query::default(), "Ctrl+{c} on home stays");
     }
 }
+
+// archive-speed S6: no screen draws another screen's regions.
+
+/// A window on `query` that still holds the thread view's regions (the old view, mid-visit).
+fn old_thread_view(query: Query) -> State {
+    let mut view = View {
+        screen: "thread".into(),
+        seq: 1,
+        ..View::default()
+    };
+    view.regions.insert(
+        "thread".into(),
+        json!({
+            "title": "Which port?",
+            "kindLine": { "accent": "plain", "state": "waiting", "tone": "unacknowledged",
+                "kind": "question", "at": "2026-11-21T11:20:00Z", "owner": "pilot" },
+            "nav": { "code": "D1", "position": "1/4", "run": "C:/work/alpha" },
+            "body": "Fixture.",
+            "messages": []
+        }),
+    );
+    view.regions.insert("reply".into(), json!({ "mode": "reply" }));
+    State {
+        view,
+        query,
+        ..State::default()
+    }
+}
+
+fn on_screen(screen: &str) -> Query {
+    Query {
+        screen: screen.into(),
+        ..Query::default()
+    }
+}
+
+#[test]
+fn from_a_thread_to_the_archive_draws_nothing_old() {
+    let s = old_thread_view(on_screen("archive"));
+    assert!(app::centre_region(&s, "thread").is_null());
+    let rt = drawn(s);
+    for key in ["kind", "thread-back", "thread-head"] {
+        assert!(
+            rt.elements().iter().all(|e| e.key.as_deref() != Some(key)),
+            "the old thread's {key} is drawn on the archive"
+        );
+    }
+}
+
+/// On a real scratch deck: from an open thread, Archive is pressed and no frame until the archive's
+/// view lands draws the thread's head.
+#[test]
+fn pressing_archive_in_a_thread_never_draws_the_thread_head() {
+    let deck = support::Scratch::start();
+    let id = support::question(&deck, "C:/work/alpha");
+    let mut rt = support::live_window(&deck);
+    app::go(&mut rt.state, on_thread(&id));
+    support::frame_until(&mut rt, "the thread's view", |rt| {
+        rt.state.view.screen == "thread" && rt.find("thread-head").is_some()
+    });
+
+    let (x, y) = rt.find("icon-archive").expect("the Archive icon");
+    rt.pointer_move(x, y);
+    rt.pointer_down(x, y);
+    rt.pointer_up(x, y);
+    let old = |rt: &Runtime<State>| {
+        rt.elements().iter().any(|e| {
+            !e.exiting
+                && matches!(
+                    e.key.as_deref(),
+                    Some("thread-head" | "thread-back" | "kind")
+                )
+        })
+    };
+    rt.frame(0.0);
+    assert_eq!(rt.state.query.screen, "archive");
+    assert!(!old(&rt), "the old thread's head is drawn on the first frame");
+    support::frame_until(&mut rt, "the archive's view", |rt| {
+        assert!(!old(rt), "the old thread's head is drawn mid-visit");
+        rt.state.view.screen == "archive"
+    });
+}
+
+#[test]
+fn from_a_thread_to_home_draws_no_old_body() {
+    let s = old_thread_view(on_screen("home"));
+    assert!(app::centre_region(&s, "thread").is_null());
+    assert!(app::centre_region(&s, "reply").is_null());
+}
+
+#[test]
+fn thread_to_thread_is_unchanged() {
+    let s = old_thread_view(on_screen("thread"));
+    assert!(!app::centre_region(&s, "thread").is_null());
+    assert!(!app::centre_region(&s, "reply").is_null());
+    assert!(app::centre_region(&s, "absent").is_null());
+}

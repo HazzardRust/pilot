@@ -441,14 +441,24 @@ pub fn view(s: &State, cx: &mut Cx<State>) -> El {
     layout::strips(s, cx)
 }
 
+/// A centre region of the view in hand, or Null. Between two screens the window holds the old
+/// view's regions until the new one lands; a region of another screen is never drawn (S6).
+pub fn centre_region<'a>(s: &'a State, name: &str) -> &'a serde_json::Value {
+    static NULL: serde_json::Value = serde_json::Value::Null;
+    // A view that names no screen has not landed from the deck (the deck's always do): not gated.
+    if !s.view.screen.is_empty() && s.view.screen != s.query.screen {
+        return &NULL;
+    }
+    s.view.regions.get(name).unwrap_or(&NULL)
+}
+
 /// The centre column's region slots, top to bottom; the side panels are `layout`'s. The tabs
 /// header stays put and the rest scrolls in one viewport (L4, A5): a thread's from its bottom,
 /// following new messages while there, every other screen's from its top.
 pub fn center(s: &State, cx: &mut Cx<State>) -> El {
     let dark = cx.system_dark();
     let t = tok::theme(dark);
-    let none = serde_json::Value::Null;
-    let region = |name: &str| s.view.regions.get(name).unwrap_or(&none);
+    let region = |name: &str| centre_region(s, name);
     let r = &s.regions;
     // The page's top inset (deck.css `--top`, 2.5rem): with the content row's own `pad`, the
     // header starts 40 px under the title bar's rule, not against it.
@@ -500,7 +510,8 @@ pub fn center(s: &State, cx: &mut Cx<State>) -> El {
     // A thread's head stays put above the viewport while its messages scroll (spec 7, L5), inset as
     // the viewport's content is, so its back arrow's ring draws whole and it lines up with the title.
     // Every view holds a `thread` region, null on a screen that withholds it: no head, and no gap.
-    if let Some(thread) = s.view.regions.get("thread").filter(|v| !v.is_null()) {
+    let thread = centre_region(s, "thread");
+    if !thread.is_null() {
         screen = screen.child(
             col()
                 .px(theme::RING_ROOM)
