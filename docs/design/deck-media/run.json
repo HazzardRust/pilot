@@ -9,13 +9,13 @@
   "slices": [
     {
       "slice": "S1",
-      "state": "integrated, CI ubuntu green at 0129330",
+      "state": "integrated (feat d85b1919), CI ubuntu green",
       "branch": "slice/deck-media-s1",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-deck-media-s1"
     },
     {
       "slice": "S2",
-      "state": "integrated",
+      "state": "integrated (feat aae9cef3), CI ubuntu green",
       "after": [
         "S1"
       ],
@@ -24,7 +24,7 @@
     },
     {
       "slice": "S3",
-      "state": "pushed 5ad7cc7",
+      "state": "pushed d915ba9 (prompt-pin trim reviewed); not integrated",
       "after": [
         "S1",
         "S2"
@@ -34,15 +34,16 @@
     },
     {
       "slice": "S4",
-      "state": "planned",
+      "state": "planned; after S3 integrated; no words on deck_reply (explorer 4.5 tokens headroom); server-tools.mjs 2 lines left",
       "after": [
         "S1",
         "S3"
-      ]
+      ],
+      "branch": "slice/deck-media-s4"
     },
     {
       "slice": "S11",
-      "state": "pushed 2f1dc32",
+      "state": "pushed e97ba8d",
       "after": [
         "S1"
       ],
@@ -51,7 +52,7 @@
     },
     {
       "slice": "S5",
-      "state": "integrated",
+      "state": "integrated (feat e35ff9d7), CI ubuntu green",
       "after": [
         "S1"
       ],
@@ -60,7 +61,7 @@
     },
     {
       "slice": "S6",
-      "state": "pushed 5e5fb59",
+      "state": "integrated (feat d548b464), CI ubuntu green",
       "after": [
         "S1"
       ],
@@ -69,15 +70,17 @@
     },
     {
       "slice": "S7",
-      "state": "planned",
+      "state": "pushed 39e3ad6",
       "after": [
         "S6",
         "S5"
-      ]
+      ],
+      "branch": "slice/deck-media-s7",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-deck-media-s7"
     },
     {
       "slice": "S8",
-      "state": "pushed c0c96f4",
+      "state": "pushed ae8089a (kept.json NEVER_SHOWN fix); not integrated",
       "after": [
         "S1"
       ],
@@ -86,97 +89,43 @@
     },
     {
       "slice": "S9",
-      "state": "planned",
+      "state": "pushed 0ba9673; not integrated",
       "after": [
         "S6"
-      ]
+      ],
+      "branch": "slice/deck-media-s9",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-deck-media-s9"
     },
     {
       "slice": "S10",
-      "state": "planned",
+      "state": "pushed 3ce367a; must merge origin/feat/deck-media after S3 is integrated (resume its implementer), then integrate",
       "after": [
         "S3"
-      ]
+      ],
+      "branch": "slice/deck-media-s10",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-deck-media-s10"
+    },
+    {
+      "slice": "S12",
+      "state": "pushed 90c1104 (added); not integrated",
+      "after": [
+        "S9"
+      ],
+      "branch": "slice/deck-media-s12",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-deck-media-s12"
     }
   ],
-  "next": "S6 integrating, then S8, S11, S3; S4, S10 after S3; S7, S9 after S6",
-  "updatedAt": "2026-12-15T08:16:42.268Z",
+  "humanSteps": [
+    {
+      "text": "Install ffmpeg system-wide (on PATH, not in a repo folder) and restart the chrome-devtools MCP server, so QA can record web pages (A7); until then, screenshots only"
+    },
+    {
+      "text": "Install ffmpeg system-wide and restart the chrome-devtools MCP server, so QA can record web pages (A7)"
+    }
+  ],
+  "next": "Integrate S3 (in flight), then S11 (e97ba8d), S7 (39e3ad6), S8, S9, S12, S10 (merge after S3); spawn S4 after S3.",
+  "updatedAt": "2026-12-15T09:05:22.020Z",
   "friction": [
-    {
-      "agent": "pilot-problem-analyst",
-      "what": "pilot store export writes exported.json into the store it exports",
-      "evidence": "exported from a copy to keep the live store untouched"
-    },
-    {
-      "agent": "pilot-problem-analyst",
-      "what": "pilot deck --stop refused a scratch deck until TMP matched the one it was started with",
-      "evidence": "PID 25060"
-    },
-    {
-      "agent": "pilot-problem-analyst",
-      "what": "a fresh worktree needs npm ci, and the first Rust test build took 6 minutes",
-      "evidence": "analyst worktree, 2026-12-15"
-    },
-    {
-      "kind": "drain",
-      "what": "pilot read ticket-making, pilot-planning, pilot-problems and pilot-context-full in full, plus a gate2 item with its QA comment",
-      "size": 12000
-    },
-    {
-      "kind": "drain",
-      "what": "background pilot wait output read on every exit, 40+ times; most turns were crew no-reply notices needing no action",
-      "size": 8000
-    },
-    {
-      "kind": "drain",
-      "what": "the new session took QA's threads at pickup, so two live QA agents missed their presses and the pilot relayed them by hand",
-      "size": 3
-    },
-    {
-      "kind": "drain",
-      "what": "hand-off record said architect live while the owed row said architect owed; pilot checked branches and respawned one to finish the gate1 handover",
-      "size": 2
-    },
-    {
-      "kind": "drain",
-      "what": "hand-off record said architect live but the owed row said spawn one; pilot spawned a duplicate, then misaddressed its stand-down to the opportunity analyst by swapping two agent ids",
-      "size": 4
-    },
-    {
-      "agent": "pilot-architect",
-      "what": "no CLI or tool lets an architect list a ticket's open items, so it cannot check whether a gate1 is already posted",
-      "evidence": "duplicate architect, 2026-12-15"
-    },
-    {
-      "agent": "pilot-opportunity-analyst",
-      "what": "git branch -a makes each logbook snapshot about 420 lines, mostly old pilot branches",
-      "evidence": "archive-lag-opportunity-logbook.md"
-    },
-    {
-      "agent": "pilot-architect",
-      "what": "line-endings test fails on any CRLF working copy, and a shell sed or Python edit writes CRLF under core.autocrlf=true",
-      "evidence": "cost one full check run on deck-media"
-    },
-    {
-      "agent": "pilot-architect",
-      "what": "three concurrent pilot test runs in one worktree turned land-clear.test.mjs red at 63 s; alone it was green",
-      "evidence": "c234fa31, 1595 pass / 0 fail on the solo run"
-    },
-    {
-      "kind": "drain",
-      "what": "hook notices label deck-default answers and the feature-PR-opened line as 'a landing ended short' and ask for a reply on a gate2 that does not exist",
-      "size": 4
-    },
-    {
-      "kind": "drain",
-      "what": "two pilot wait processes were live at once after the hand-off; each exit read separately",
-      "size": 2
-    },
-    {
-      "agent": "pilot-opportunity-analyst",
-      "what": "pilot tickets --open printed 452 lines, mostly unrelated closed-green tickets, to find two that touch the case",
-      "evidence": "archive-lag-opportunity-logbook.md"
-    },
     {
       "agent": "pilot-opportunity-analyst",
       "what": "one round lost to a stand-down main misaddressed to it",
@@ -307,6 +256,90 @@
       "agent": "pilot:pilot-implementer",
       "what": "deck_reply has no repo and the client stamps none; ctx.repo for a reply must be the thread's stored repo, which the slice file did not say",
       "evidence": "S3 typescript-reviewer HIGH, validator confirmed"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "Rune rev 7cba77c fails any Player with request headers on Windows, so A10's Player::request(url).header(Bearer) cannot play; S7 fetches on Play to a window-owned temp file instead (assumed, A10 mechanism changed)",
+      "evidence": "rune-media/src/video/windows/mod.rs:110-115: request headers aren't supported for clips on Windows yet"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "S3 slice gate did not select scripts/test/qa-preview.test.mjs for a deck/tools.mjs schema change; QA prompt pin went 61.75 tokens over, found by S10",
+      "evidence": "pilot-qa's own share is 5682.25 tokens (limit 5620.5) at 5ad7cc73",
+      "size": 62
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "Slice selection follows static imports only; scripts/measure-prompt.mjs:85 loads deck/tools.mjs by dynamic import, so a tools.mjs or agents/*.md change never selects qa-preview or measure-prompt tests",
+      "evidence": "S3 implementer log: 0 lines from either test; 4 agents over pins at 5ad7cc73"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "Headless chrome --screenshot of the deck never finishes (the live connection keeps the page loading); switched to the DevTools port",
+      "evidence": "S10 report, 2 tries",
+      "size": 2
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "Shared machine made the bench noisy (0 runs swung 67 to 187 ms home); one pair is not a bar; ran six pairs",
+      "evidence": "architecture.md section 3, pair 3 home 329.1 vs 84.8 ms",
+      "size": 6
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "Slice selection takes 3.5 to 4.7 min and a wait-for timed out twice",
+      "evidence": "S9 report",
+      "size": 2
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "bench-deck.mjs called main() at import, so nothing in it was testable; needs a chat item in the store; check-syntax.mjs needs --experimental-vm-modules and a cwd argument",
+      "evidence": "S12 report: holds no chat to reply on"
+    },
+    {
+      "kind": "drain",
+      "what": "yellow lane showed released while its co-pilot was live and waiting on background integrations; Stop hook blocked the turn until re-granted",
+      "size": 3
+    },
+    {
+      "agent": "pilot:pilot-co-pilot",
+      "what": "Flaky under load: deck/test/wait-for.test.mjs 'the real command ends' took 5919 ms against a 5000 ms bar during integrate",
+      "evidence": "log 20261215T082930291Z-slice-deck-media-s8.log, wait-for.test.mjs:116"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "Slice selection never picks text-scanning tests (archive-coverage.test.mjs, the deck module-index test); S8's kept.json regression surfaced only at integrate",
+      "evidence": "gate log 20261215T075407964Z-test-implementer.log mentions archive-coverage 0 times"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "S11 pushed with cargo fmt --check failing on its own lines; caught only at integrate after a 4-minute selection",
+      "evidence": "log 20261215T085413690Z-slice-deck-media-s11.log lines 1039-1170",
+      "size": 2
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "pilot worktrees add exited 1 when S9 and S10 trees were created at the same moment: found 2 new trees, not one; the tree is untagged",
+      "evidence": "S7 report",
+      "size": 1
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "A10 rested on a Rune .header() player path that fails on Windows; never checked before Gate 1, so clips are fetched whole to a temp file first",
+      "evidence": "rune-media/src/video/windows/mod.rs:110-115; S7.md seam change",
+      "size": 6
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "theme::no_region_spaces_by_hand lint not named in the brief; surfaced only in the full cargo suite",
+      "evidence": "S7 report gate",
+      "size": 2
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "Cold debug plus release Rune build took about 20 min",
+      "evidence": "S7 report",
+      "size": 4
     }
   ],
   "trailers": {
@@ -343,18 +376,21 @@
       ]
     },
     "S3": {
-      "at": "5ad7cc73e739e9b085f27be1985123bc19f3bec9",
+      "at": "d915ba96b2961d59e04be838579e34f812040cdc",
       "lines": [
         "Reviewed-by: pilot:typescript-reviewer: warn",
         "Reviewed-by: pilot:security-reviewer: approve",
+        "Reviewed-by: pilot:typescript-reviewer: approve",
         "Review: pilot:typescript-reviewer a96f1d444cfc8c3e6 0/1/2/3/0 1 0 5 1",
         "Review: validator a8ea2c6adb02f8ff1 0/1/0/0/0 1 0 1 0",
         "Review: pilot:security-reviewer a8b1c474637ab85f0 0/0/1/0/0 0 0 1 0",
+        "Review: pilot:typescript-reviewer a15bc2c8c9978a53b 0/0/0/2/0 0 0 1 1",
         "Evidence: B1 test: a scratchpad PNG gives one descriptor; the item posted with files carries them, owned by the item; a reply attaches a file from its thread's worktree: 4/4 red against a stub, then green; reply test red with the item.repo line removed",
         "Evidence: B2 test: outside the roots is refused, nothing posted: C:/Windows/win.ini gives \"files[0]: only files under this run's worktrees or your scratchpad can be attached.\", no new item, no media file; red then green",
         "Evidence: B3 test: a symlink out of a root is refused: a junction in the repo to the home folder refused the same way, media folder empty; red then green",
         "Evidence: B4 test: missing path \"files[0]: <path> does not exist.\"; .env refused by name; a later refused path leaves no earlier file; a post refused after copy leaves no file; a network path refused before it is touched (red took 21 s SMB attempt, then green)",
-        "Evidence: B5 look: scratch deck :4391: a headless-Chrome screenshot PNG attached by real deck_post (walkthrough, pilot:pilot-qa) and deck_reply through /api/tool: 200, 200; item.files 1 descriptor at /media/<item id>/med_....png; the thread page drew the reply's screenshot (naturalWidth 978); post-level picture drawn once S8 is in; E13 refusals 400 with exact sentences"
+        "Evidence: B5 look: scratch deck :4391: a headless-Chrome screenshot PNG attached by real deck_post (walkthrough, pilot:pilot-qa) and deck_reply through /api/tool: 200, 200; item.files 1 descriptor at /media/<item id>/med_....png; the thread page drew the reply's screenshot (naturalWidth 978); post-level picture drawn once S8 is in; E13 refusals 400 with exact sentences",
+        "Evidence: prompt pins: qa-preview and measure-prompt green after the schema trim: pilot 7679.25/7721.5, architect 11210.25/11246.25, explorer 2533/2537.5, qa 5589.5/5620.5 (was 5682.25, red at 5ad7cc73)"
       ]
     },
     "S5": {
@@ -385,8 +421,21 @@
         "Evidence: B5 look: deleted the media file and reopened: \"gradient.png (103 KB) was removed when its ticket closed.\" (b5-removed.png)"
       ]
     },
+    "S7": {
+      "at": "39e3ad68d8551dc462f80f76a05c83bc20f7f556",
+      "lines": [
+        "Reviewed-by: pilot:rust-reviewer: warn",
+        "Review: pilot:rust-reviewer a6bd2a4280bed074f 0/0/2/5/1 0 0 3 4",
+        "Evidence: B1 test: a_refetch_keeps_the_same_player red (\"the clip is fetched within 10 s\", stub) then green; volume 0.25 survives two real View refetches from a scratch deck, and nothing loads before Play",
+        "Evidence: B2 test: seek_arithmetic_clamps red (left 0.0, right 2400.0) then green; seek_to 1.2 on a 40-min WAV lands at 2400 s; step_seek +10 at 3:00 lands at 4:00; -1 steps back 5 s; both ends clamp",
+        "Evidence: B3 test: four_speeds red ([0,0,0,0]) then green: [0.5, 1.0, 1.5, 2.0]",
+        "Evidence: B4 look: Rune release build on a scratch deck, --realtime --script: Play, seek middle, PageUp, volume half, 1.5x while 8 posts landed on another thread; --snap at 11.5 s shows Pause, 0:21:12 / 0:40:00, volume half, 1.5x; kept playing from 21:00 with no restart (scratchpad/s7-final.png)",
+        "Evidence: B5 look: headless realtime snap of rune.mp4 playing with frames at 0:00:06 / 0:00:54 (scratchpad/s7-video.png); not verified: sound in a real window",
+        "Evidence: E10 test: a_clip_that_cannot_be_shown_opens_the_thread_without_the_key asserts the URL is exactly http://127.0.0.1:<port>/thread/<id> and holds no secret and no key"
+      ]
+    },
     "S8": {
-      "at": "c0c96f4c6ddd3ba5e425713eaa56d812b8976302",
+      "at": "ae8089af710d69db9d4653a913c4aa635d3857bf",
       "lines": [
         "Reviewed-by: pilot:typescript-reviewer: warn",
         "Reviewed-by: pilot:security-reviewer: approve",
@@ -397,12 +446,36 @@
         "Evidence: B3 test: an unsent upload goes after 24 h: a 25 h unreferenced file and sidecar deleted; a 1 h file and a file shown on a thread stay; a .part older than process start and an orphan sidecar deleted",
         "Evidence: B4 test: a held file is skipped, not fatal: injected EBUSY gives skipped = 1, the rest runs, next pass deletes it",
         "Evidence: B5 test: kept media opens after the item leaves deck.json: red (a file the gate2 never showed still opened), green once archiveOld calls the sweep; openMedia opens the kept file after ticket and gate2 archive",
-        "Evidence: extra test: the lander's filled closing report carries files: [shown] and a Media: line, red then green",
-        "Evidence: B6 look: temp store, daemon on :47318: start-up archive pass deleted 2 of 4 files, kept.json {closedAt, kept:[2 ids]}; headless Chrome: report page drew both pictures 256x256 under Media:; link served image/png"
+        "Evidence: B6 look: temp store, daemon on :47318: start-up archive pass deleted 2 of 4 files, kept.json {closedAt, kept:[2 ids]}; headless Chrome: report page drew both pictures 256x256 under Media:; link served image/png",
+        "Evidence: archive-coverage.test.mjs red at merge (kept.json neither viewed nor NEVER_SHOWN), green after kept.json added to NEVER_SHOWN in deck/archive.mjs: archive*.test.mjs 66 pass 0 fail"
+      ]
+    },
+    "S9": {
+      "at": "0ba9673ae50f538237139afe0805a68b85c26842",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: block",
+        "Review: pilot:typescript-reviewer af9933250c2d2e3d3 0/1/0/5/0 1 0 1 1",
+        "Review: validator a8e7371285070dd4f 0/1/0/0/0 1 0 0 0",
+        "Evidence: B1 test: red first, ERR_MODULE_NOT_FOUND for scripts/media-bench.mjs; green after: 50 media add well under 15,000 bytes; measured at 500 media +81,767 bytes, 164 each",
+        "Evidence: B2 test: benchMedia returns p50 and p90 (p90 >= p50, finite, > 0) for home, thread and mediaGet; summary pinned to literals (odd, even, 10 values, 1 value)",
+        "Evidence: B3 run: six 0/500 pairs on a copy of the real store (440 items, 4.7 MB), all in architecture.md section 3; pair 1 home 68.3 vs 120.1 ms, thread 105.0 vs 162.4 ms meets the 10% bar; 5 of 6 pairs meet it on both routes; pair 3 home 329.1 vs 84.8 ms misses, cause not isolated (shared machine)",
+        "Evidence: review HIGH (copied store could start a lander in the user's repo) confirmed by validator, fixed by PILOT_DECK_NO_START=1 at scripts/media-bench.mjs:124, checked by the co-pilot; no lander started in pairs 1-5: all 13 gate2 in the copied store resolved and landing stripped, landerDue empty"
+      ]
+    },
+    "S10": {
+      "at": "3ce367a8",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: approve",
+        "Reviewed-by: pilot:security-reviewer: approve",
+        "Review: pilot:typescript-reviewer a27bf26a88b80bb9b 0/0/0/3/1 0 0 0 2",
+        "Review: pilot:security-reviewer aff79d340d14ec7e2 0/0/0/4/1 0 0 3 1",
+        "Evidence: B1 test: 'the rule names the deck's own recording limits' red at 674f6d00 (no ## Pictures and recordings section), green at 40fd15d1: 30 s, 10 MB and 3 equal LIMITS.recording",
+        "Evidence: B2 test: 'QA's prompt pin is not raised' passes at 5620.5; qa-preview.test.mjs passes at that limit after merging S3's f7a5417b; S10 adds 0 tokens to QA (skill read by path)",
+        "Evidence: B3 read: scratch deck :62600: walkthrough itm_e6f2801586c5 posted as pilot:pilot-qa with a real 1280x860 screenshot via files, step \"the attached picture of the board -> it says Nothing is waiting on you\" in place of a look step; /media/itm_e6f2801586c5/med_b6ba19be0f94.png GET 200 image/png 27866 bytes; inline drawing comes with S8"
       ]
     },
     "S11": {
-      "at": "2f1dc328",
+      "at": "e97ba8d68e7d68f99549a9d6eb79496d6867d63c",
       "lines": [
         "Reviewed-by: pilot:rust-reviewer: approve",
         "Reviewed-by: pilot:typescript-reviewer: warn",
@@ -413,8 +486,17 @@
         "Evidence: B3 test: queue_card.rs rune_draws_close_only_when_closable: red by construction (card_close and Card.closable absent, compile failure), green after",
         "Evidence: B4 test: teach_me_is_last_on_a_rune_card: options [Teach me, 4321, 4322] drawn [4321, 4322, Teach me]",
         "Evidence: B5 test: an_unsent_reply_is_warned_of: a draft for itm_user shows \"Your unsent reply will be dropped.\"; another thread's card does not",
-        "Evidence: B6 look, Rune: --snap shows a question card ending on Teach me and a user card with Close; script click Close shows \"Close this thread? Confirm\"; Confirm resolved the thread (\"Closed by you.\") (s11-rune-home.png, s11-rune-ask.png)",
-        "Evidence: B6 look, web: headless Chrome via CDP on scratch deck :4398: crew-handoff card \"Handoff failed | Reply\" no Close; question card \"4321 | 4322 | Teach me\"; user card Close; Close then Confirm pressed for real, thread resolved; thread page 4321, 4322, Teach me, then Reply and Close (web-home.png, web-home-confirm.png, web-thread.png)"
+        "Evidence: B6 look: Rune: question card ends on Teach me, user card has Close, Close then Confirm resolved it; web (headless Chrome :4398): user card Close, crew card none, question card 4321 | 4322 | Teach me, Close then Confirm resolved it; thread page Teach me before Reply and Close (s11-*.png, web-*.png)",
+        "Evidence: fmt run: cargo fmt --check clean on e97ba8d; cargo test --test queue_card 4 of 4; cargo clippy --all-targets clean"
+      ]
+    },
+    "S12": {
+      "at": "90c1104ef12fcdc482f83ea279d4a9591b46b859",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: approve",
+        "Review: pilot:typescript-reviewer acd6cbdcbd9921182 0/0/0/0/0 0 0 0 0",
+        "Evidence: B1 test: scripts/test/bench-deck-env.test.mjs \"bench-deck's scratch daemon starts no lander\" red first (SyntaxError: no export named 'daemonEnv'), green after: PILOT_DECK_NO_START === '1' and DIR, PORT, NO_OPEN still set",
+        "Evidence: live run: node scripts/bench-deck.mjs --store <temp deck.json, one chat item> --waits 1 --runs 1 in 2.5 s printed: view 9  reply 38  press-to-refetch 53  parses/change main=1 worker=1"
       ]
     }
   },
@@ -473,6 +555,54 @@
       "slice": "S3",
       "start": "2026-12-15T09:05:00.000Z",
       "end": "2026-12-15T10:05:00.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S7",
+      "start": "2026-12-15T08:30:00.000Z",
+      "end": "2026-12-15T09:04:00.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S9",
+      "start": "2026-12-15T10:30:00.000Z",
+      "end": "2026-12-15T11:45:00.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S10",
+      "start": "2026-12-15T10:30:00.000Z",
+      "end": "2026-12-15T11:30:00.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S3",
+      "start": "2026-12-15T10:50:00.000Z",
+      "end": "2026-12-15T11:20:00.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S12",
+      "start": "2026-12-15T11:50:00.000Z",
+      "end": "2026-12-15T11:55:00.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S8",
+      "start": "2026-12-15T08:56:00.000Z",
+      "end": "2026-12-15T09:00:00.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S11",
+      "start": "2026-12-15T09:05:00.000Z",
+      "end": "2026-12-15T09:12:00.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S11",
+      "start": "2026-12-15T08:59:00.000Z",
+      "end": "2026-12-15T09:01:00.000Z"
     }
   ],
   "tests": [
@@ -637,6 +767,114 @@
       "exit": 0,
       "minutes": 1.49,
       "at": "2026-12-15T08:16:00.320Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/deck-media",
+      "sha": "015093a19bec3736d57faa9b96ca4ecbeccfef49",
+      "scope": "full suite: selection is 40614 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 14.68,
+      "at": "2026-12-15T08:28:58.525Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/deck-media-s3",
+      "sha": "f7a5417b0f4fbcba127a1610544b2ed1f8544a41",
+      "scope": "selected 86 of 838 test files since 6f024ba; deferred: selection is 52220 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 3.04,
+      "at": "2026-12-15T08:39:57.748Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/deck-media-s10",
+      "sha": "40fd15d18c2e3a4079bb1d80841ecd72b79e59c4",
+      "scope": "selected 87 of 839 test files since 015093a; deferred: selection is 53955 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 2.82,
+      "at": "2026-12-15T08:40:24.662Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/deck-media-s9",
+      "sha": "6f024ba7bd66c7604cbd2d63aec8ee514c2e8fdb",
+      "scope": "selected 124 of 838 test files since 6f024ba",
+      "exit": 0,
+      "minutes": 4.7,
+      "at": "2026-12-15T08:42:01.920Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/deck-media-s10",
+      "sha": "3ce367a83f13acd8df797e5ab71280d626fb95ae",
+      "scope": "selected 87 of 839 test files since 6f024ba; deferred: selection is 53955 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 1.7,
+      "at": "2026-12-15T08:44:14.138Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/deck-media-s9",
+      "sha": "6f024ba7bd66c7604cbd2d63aec8ee514c2e8fdb",
+      "scope": "selected 124 of 838 test files since 6f024ba",
+      "exit": 0,
+      "minutes": 3.54,
+      "at": "2026-12-15T08:46:59.439Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/deck-media-s12",
+      "sha": "6f024ba7bd66c7604cbd2d63aec8ee514c2e8fdb",
+      "scope": "selected 46 of 838 test files since 6f024ba",
+      "exit": 0,
+      "minutes": 1.91,
+      "at": "2026-12-15T08:51:18.822Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/deck-media",
+      "sha": "6f024ba7bd66c7604cbd2d63aec8ee514c2e8fdb",
+      "scope": "full suite: selection is 44723 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 23.62,
+      "at": "2026-12-15T08:53:07.496Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/deck-media-s7",
+      "sha": "8d4530b4889561b969d1ac9ccde7b2145b1e399b",
+      "scope": "selected 47 of 837 test files since 6f024ba",
+      "exit": 0,
+      "minutes": 1.81,
+      "at": "2026-12-15T08:55:53.016Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/deck-media-s8",
+      "sha": "ae8089af710d69db9d4653a913c4aa635d3857bf",
+      "scope": "selected 79 of 838 test files since 6f024ba; deferred: selection is 42045 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 2.03,
+      "at": "2026-12-15T08:56:07.190Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/deck-media",
+      "sha": "6f024ba7bd66c7604cbd2d63aec8ee514c2e8fdb",
+      "scope": "selected 89 of 838 test files since 6f024ba",
+      "exit": 1,
+      "minutes": 5.96,
+      "at": "2026-12-15T09:00:11.542Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/deck-media-s7",
+      "sha": "8d4530b4889561b969d1ac9ccde7b2145b1e399b",
+      "scope": "selected 47 of 837 test files since 6f024ba",
+      "exit": 0,
+      "minutes": 1.39,
+      "at": "2026-12-15T09:03:35.539Z"
     }
   ]
 }
