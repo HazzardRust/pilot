@@ -982,3 +982,29 @@ test('a dismissed sibling run\'s newer entry never shows on the owner\'s tab', a
 
   assert.deepEqual(readUsage(THE_DECK).ctx, aCount(19000, '19k'), 'the owner\'s, though the dismissed sibling wrote later');
 });
+
+test('the tab, the posted row and the chain read one entry through countFor (status-line-truth S5)', async (t) => {
+  tempDeck(t);
+  const { dismissRun, registerRun } = await import('../store.mjs');
+  const { postedStep } = await import('../posted-step.mjs');
+  const { KIND_HANDOFF } = await import('../items.mjs');
+  const { traceFile } = (await import('node:module')).createRequire(import.meta.url)('../../hooks/lib/wrapper-log.js');
+  registerRun({ repo: THE_DECK, pid: process.pid, session: 'sess-own' });
+  dismissRun(registerRun({ repo: THE_DECK, pid: process.ppid, session: 'sess-sib' }).id);
+  aStateFile(t)({
+    ctx: null, session: null, weekly: null,
+    decks: {
+      'sess-own': { dir: repoKey(THE_DECK), ...anEntry(19, 60000) },
+      'sess-sib': { dir: repoKey(THE_DECK), ...anEntry(274, 1000) },
+    },
+  });
+
+  const count = usageModule.countFor(THE_DECK);
+  assert.equal(count.used, 19000, "the owner's entry, though the sibling's is newer and over the mark");
+  assert.deepEqual(readUsage(THE_DECK).ctx, aCount(19000, '19k'), 'the tab shows that entry');
+  assert.equal(usageModule.pastAdvisoryFor(THE_DECK), false, "the chain's mark reads that entry");
+  postedStep({ kind: KIND_HANDOFF, id: 'itm_s5', repo: THE_DECK }, {}, Date.parse(count.at));
+  const posted = fs.readFileSync(traceFile(), 'utf8').split('\n').filter(Boolean).map((line) => JSON.parse(line))
+    .find((row) => row.step === 'posted' && row.item === 'itm_s5');
+  assert.equal(posted.tokens, 19000, "and the posted row carries that entry's figure");
+});

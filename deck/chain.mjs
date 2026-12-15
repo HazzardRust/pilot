@@ -12,17 +12,12 @@
  * process, so nothing can land between the checks and the writes.
  */
 
-import { createRequire } from 'node:module';
-
 import { CLOSED, CLOSED_WITH, KIND_HANDOFF, REOPENED, isChainHandoff, isOpen, nextTicketOf, repoKey } from './items.mjs';
 import { laneOf } from './lanes.mjs';
 import { postedStep } from './posted-step.mjs';
 import { FINISHED_CLEAN } from './runs.mjs';
 import { DeckRefusal, MAX_TEXT_BYTES, deckLanes, listItems, postItem, recordFor, takeTicket } from './store.mjs';
-import { runOwners } from './usage.mjs';
-
-// The guard owns the mark (handoff-over-mark L3): asked, never copied into deck/.
-const { pastAdvisoryAt } = createRequire(import.meta.url)('../hooks/context-size-guard.js');
+import { pastAdvisoryFor } from './usage.mjs';
 
 /** A reply somebody said, as against the deck's own close and reopen markers (items.mjs). */
 const isComment = ({ text }) => text !== CLOSED && text !== REOPENED && !text.startsWith(CLOSED_WITH);
@@ -77,7 +72,7 @@ function handoffBody(ticket, tail = '') {
  * `pastMark` reads the context guard's own advisory mark for `repo`, on the entry of its runs' sessions (spec 1b);
  * tests inject it.
  */
-export function chainNext(repo, { pastMark = pastAdvisoryAt } = {}) {
+export function chainNext(repo, { pastMark = pastAdvisoryFor } = {}) {
   // `recordFor` throws its own refusal, worded for `GET /api/record` (QA F5); worded here for the chain instead.
   if (typeof repo !== 'string' || repo.trim() === '') {
     throw new DeckRefusal('repo must be the path of the repository whose next ticket should chain');
@@ -98,8 +93,7 @@ export function chainNext(repo, { pastMark = pastAdvisoryAt } = {}) {
   // Under the guard's advisory mark the finishing session has room for the heads, so they are taken in place and
   // nothing is posted for the mod to /clear on (handoff-over-mark L1, ADR 0117). Only `false` is under:
   // no reading hands off as before (L9).
-  const who = runOwners(repo);
-  if (who && pastMark(repo, undefined, who.owners, who.owned) === false) return { handoff: null, reason: 'under the mark', taken: fillLanes(repo) };
+  if (pastMark(repo) === false) return { handoff: null, reason: 'under the mark', taken: fillLanes(repo) };
 
   // One hand-off (A4): the first head's spec, naming every other ticket it took. A body with no room left to name
   // them takes the first head alone, and the rest stay queued rather than live and unnamed.
