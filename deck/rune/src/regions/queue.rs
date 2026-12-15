@@ -153,7 +153,7 @@ fn epoch_secs(iso: &str) -> Option<i64> {
     Some(days * 86_400 + h * 3_600 + min * 60 + s)
 }
 
-/// How long ago an ISO stamp was, as "T+4m", "T+2h5m" or "T+3d4h"; "T+0m" under a minute or in the
+/// How long ago an ISO stamp was, as "4m", "2h5m" or "3d4h"; "0m" under a minute or in the
 /// future; empty when there is no stamp or it is not one the deck writes. The exact stamp stays on hover.
 pub fn since(iso: Option<&str>, now: SystemTime) -> String {
     let Some(then) = iso.and_then(epoch_secs) else {
@@ -164,9 +164,9 @@ pub fn since(iso: Option<&str>, now: SystemTime) -> String {
         .map_or(0, |d| i64::try_from(d.as_secs()).unwrap_or(i64::MAX));
     let mins = (now - then).max(0) / 60;
     match mins {
-        0..=59 => format!("T+{mins}m"),
-        60..=1_439 => format!("T+{}h{}m", mins / 60, mins % 60),
-        _ => format!("T+{}d{}h", mins / 1_440, mins % 1_440 / 60),
+        0..=59 => format!("{mins}m"),
+        60..=1_439 => format!("{}h{}m", mins / 60, mins % 60),
+        _ => format!("{}d{}h", mins / 1_440, mins % 1_440 / 60),
     }
 }
 
