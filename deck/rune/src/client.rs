@@ -76,6 +76,57 @@ impl Default for Query {
     }
 }
 
+/// A media file as a message carries it (deck-media §4 Descriptor, S1's `ingest`): `url` is relative
+/// to the deck, never a path on disk.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct Descriptor {
+    pub id: String,
+    #[serde(rename = "type")]
+    pub kind: String,
+    pub name: String,
+    pub bytes: u64,
+    pub url: String,
+    #[serde(default)]
+    pub ms: Option<u64>,
+}
+
+/// Why an upload was not taken: the deck's own sentence (§2a), or a stop with no sentence (E7).
+#[derive(Debug, Clone, PartialEq)]
+pub enum Refusal {
+    Said(String),
+    /// What went wrong, for the log; the chip says "Upload of <name> stopped." and offers Retry.
+    Stopped(String),
+}
+
+/// An upload or a picture's fetch: longer than a view's five seconds, since a file is up to 50 MB.
+const MEDIA_TIMEOUT: Duration = Duration::from_secs(120);
+/// The most a picture's fetch reads: the deck's largest media file (deck-media A2) and some room.
+const MEDIA_LIMIT: u64 = 64 * 1024 * 1024;
+
+/// Whether `url` is in the media layout (deck-media L3): `/media/itm_<12 hex>/med_<12 hex>.<ext>`.
+pub fn is_media_url(url: &str) -> bool {
+    let hex12 = |s: &str| {
+        s.len() == 12
+            && s.bytes()
+                .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+    };
+    let Some(rest) = url.strip_prefix("/media/itm_") else {
+        return false;
+    };
+    let Some((owner, file)) = rest.split_once("/med_") else {
+        return false;
+    };
+    let Some((id, ext)) = file.split_once('.') else {
+        return false;
+    };
+    hex12(owner)
+        && hex12(id)
+        && [
+            "png", "jpg", "gif", "webp", "mp3", "wav", "m4a", "ogg", "mp4", "txt",
+        ]
+        .contains(&ext)
+}
+
 /// The store's dir: `PILOT_DECK_DIR` (`~/.claude/pilot` unset or blank).
 pub fn deck_dir() -> Result<PathBuf> {
     match std::env::var("PILOT_DECK_DIR") {
@@ -188,6 +239,71 @@ impl Client {
             return Err(Error::Status(response.status().as_u16()));
         }
         Ok(BufReader::new(response.into_body().into_reader()))
+    }
+
+    /// `GET <url>` of a media file the view named, behind the secret (deck-media A10): its bytes, or the
+    /// status the deck answered (404 when the file was removed). Only a URL in the media layout is
+    /// asked for (L3), so text in the view never becomes a request elsewhere or a path on disk.
+    pub fn get_bytes(&self, url: &str) -> Result<Vec<u8>> {
+        if !is_media_url(url) {
+            return Err(Error::Http(format!("{url:?} is not a media address")));
+        }
+        let mut response = self
+            .agent
+            .get(format!("{}{url}", self.base))
+            .header("Authorization", format!("Bearer {}", self.read_secret()?))
+            .config()
+            .timeout_global(Some(MEDIA_TIMEOUT))
+            .build()
+            .call()
+            .map_err(|err| Error::Http(err.to_string()))?;
+        if response.status() != 200 {
+            return Err(Error::Status(response.status().as_u16()));
+        }
+        response
+            .body_mut()
+            .with_config()
+            .limit(MEDIA_LIMIT)
+            .read_to_vec()
+            .map_err(|err| Error::Http(err.to_string()))
+    }
+
+    /// `POST /api/media?item=&name=` with `bytes` as the body (deck-media §3): the deck's descriptor,
+    /// or its refusal in its own sentence. A failure with no sentence is `Stopped` (E7), retryable.
+    pub fn upload(
+        &self,
+        item: &str,
+        name: &str,
+        bytes: Vec<u8>,
+    ) -> std::result::Result<Descriptor, Refusal> {
+        let stopped = |why: String| Refusal::Stopped(why);
+        let secret = self.read_secret().map_err(|err| stopped(err.to_string()))?;
+        let mut response = self
+            .agent
+            .post(format!("{}/api/media", self.base))
+            .query("item", item)
+            .query("name", name)
+            .header("Authorization", format!("Bearer {secret}"))
+            // Origin == http://<Host>, as every write from the deck's own page carries it.
+            .header("Origin", self.base.as_str())
+            .header("Content-Type", "application/octet-stream")
+            .config()
+            .timeout_global(Some(MEDIA_TIMEOUT))
+            .build()
+            .send(&bytes[..])
+            .map_err(|err| stopped(err.to_string()))?;
+        let status = response.status().as_u16();
+        let body: serde_json::Value = response
+            .body_mut()
+            .read_json()
+            .map_err(|err| stopped(format!("the deck answered {status}: {err}")))?;
+        if status == 201 {
+            return serde_json::from_value(body).map_err(|err| stopped(err.to_string()));
+        }
+        match body.get("error").and_then(serde_json::Value::as_str) {
+            Some(said) => Err(Refusal::Said(said.to_string())),
+            None => Err(stopped(format!("the deck answered {status}"))),
+        }
     }
 
     /// The store's secret, 64 hex characters, read now so a replaced file is taken at once.

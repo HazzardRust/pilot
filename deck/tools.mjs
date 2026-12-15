@@ -128,10 +128,10 @@ export const MAX_QUESTION_CHARS = 1200;
  * call it stamps, over whatever the agent put here (L1, L2, ADR 0027). On a read or a
  * wait it names the owner kind that is asking (ADR 0041).
  */
-const AUTHOR = { type: 'string', description: 'pilot:<your agent name>, as your definition says' };
+const AUTHOR = { type: 'string', description: 'pilot:<your agent name>' };
 
-/** An agent's attachments (deck-media S3): absolute paths under its worktrees or scratchpad, copied in by the deck. */
-const FILES = { type: 'array', items: { type: 'string' }, maxItems: 4, description: 'absolute paths in your worktree or scratchpad' };
+/** An agent's attachments (deck-media S3): absolute paths under its worktrees or scratchpad, copied in by the deck; the refusal says so, not a description (every byte is paid per turn). */
+const FILES = { type: 'array', items: { type: 'string' }, maxItems: 4 };
 
 /**
  * Every word below is paid on every turn of every agent granted the tool (spec 9 of
@@ -142,18 +142,18 @@ export const TOOLS = [
   {
     name: 'deck_post',
     description:
-      'Post one item for the human. gate1 needs artefact, sha, locked, slices, sliceCount, branch, ticket; gate2 pr, sha, ' +
+      'One item for the human. gate1 needs artefact, sha, locked, slices, sliceCount, branch, ticket; gate2 pr, sha, ' +
       'walkthrough if any. Refused: a signoff or gate1 ' +
       "over a blocking question, a gate2 while its ticket's blocking one is; a ticket off ticket-making's shape. Never post a credential.",
     inputSchema: {
       type: 'object',
       properties: {
-        kind: { enum: POSTABLE_KINDS, description: 'the thread type' },
+        kind: { enum: POSTABLE_KINDS },
         title: { type: 'string', description: 'one line' },
         author: AUTHOR,
         body: {
           type: 'string',
-          description: `the ask and your default; a question's at most ${MAX_QUESTION_CHARS} chars; a ticketed report may omit it`,
+          description: `the ask and your default; a question's ≤${MAX_QUESTION_CHARS} chars; a ticketed report may omit it`,
         },
         slice: {
           type: 'string',
@@ -175,13 +175,13 @@ export const TOOLS = [
         },
         login: {
           type: 'string',
-          description: `${kindsWith('login')} only: how to reach it; name where a credential is, never its value`,
+          description: `${kindsWith('login')} only: how to reach it; where a credential is, never its value`,
         },
         screens: {
           type: 'array',
           items: { type: 'string' },
           maxItems: MAX_SCREENS,
-          description: `${kindsWith('screens')} only: one step per action, in order`,
+          description: `${kindsWith('screens')} only: one step per action`,
         },
         longer: { type: 'string', description: `${kindsWith('longer')} only: why its body needs over ${MAX_WALKTHROUGH_BODY_LINES} lines` },
         dir: { type: 'string', description: `${kindsWith('dir')} only: absolute; steps' cwd or a ticket's worktree` },
@@ -232,13 +232,13 @@ export const TOOLS = [
   {
     name: 'deck_reply',
     description:
-      'Reply on a thread you own; the human sees it at once.',
+      'Reply on a thread you own; the human sees it now.',
     inputSchema: {
       type: 'object',
       properties: {
-        id: { type: 'string', description: 'the id deck_post returned' },
-        text: { type: 'string', description: 'your words' },
-        to: { enum: PASS_KINDS, description: 'pass the thread to' },
+        id: { type: 'string', description: 'item id' },
+        text: { type: 'string' },
+        to: { enum: PASS_KINDS, description: 'pass it to' },
         promise: { const: true },
         author: AUTHOR,
         files: FILES,
@@ -250,13 +250,13 @@ export const TOOLS = [
   {
     name: 'deck_resolve',
     description:
-      'Close a thread with what was decided; a reply is not agreement. ' +
-      'Never a chat or a thread the user opened: answer those with deck_reply.',
+      'Close a thread with its decision; a reply is not agreement. ' +
+      'Not a chat or a thread the user opened: deck_reply those.',
     inputSchema: {
       type: 'object',
       properties: {
-        id: { type: 'string', description: 'the id deck_post returned' },
-        resolution: { type: 'string', description: 'what was decided, in a line or two' },
+        id: { type: 'string', description: 'item id' },
+        resolution: { type: 'string', description: 'the decision, a line or two' },
         author: AUTHOR,
       },
       required: ['id', 'resolution'],

@@ -342,6 +342,7 @@ fn say_and_redraw(rt: &mut Runtime<State>, client: &Client, repo: &str, id: &str
                 id: id.into(),
                 text: text.into(),
                 choice: None,
+                files: Vec::new(),
             })
             .expect("an answer"),
     );
@@ -370,6 +371,7 @@ fn a_new_message_follows_the_reader_at_the_bottom_and_leaves_one_scrolled_up_in_
                     id: id.clone(),
                     text: format!("line {n}"),
                     choice: None,
+                    files: Vec::new(),
                 })
                 .expect("an answer"),
         );
