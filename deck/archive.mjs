@@ -21,8 +21,8 @@ import threads from './archive-kinds/threads.mjs';
 import tickets from './archive-kinds/tickets.mjs';
 import trace from './archive-kinds/trace.mjs';
 import usage from './archive-kinds/usage.mjs';
+import { archiveSource } from './archive-cache.mjs';
 import { shownRow, withheld } from './archive-withheld.mjs';
-import { isOpen } from './items.mjs';
 import { archivedItems } from './store-archive.mjs';
 import { storeDir } from './store-dir.mjs';
 import { readDeckFile } from './store-recovery.mjs';
@@ -62,7 +62,7 @@ export function liveDeck(dir) {
 }
 
 /** The live items then the archived ones, one per id with a string id, the live copy first where a failed archive pass left one in both. */
-function unionOnce(live, months) {
+export function unionOnce(live, months) {
   const seen = new Set();
   return [...live, ...months].filter((item) => {
     if (typeof item?.id !== 'string' || seen.has(item.id)) return false;
@@ -81,18 +81,20 @@ export function archiveRows(dir = storeDir()) {
   return unscannedRows(dir).map(shownRow);
 }
 
-/**
- * Every kind's rows from `dir` as the kinds build them, no string scanned: these never leave the view worker, and
- * only the rows a page serves go through `shownRow` (archive-speed L1).
- */
-export function unscannedRows(dir = storeDir()) {
-  const kinds = archiveKinds().filter((kind) => {
+/** The kinds the archive builds: a kind naming a never-shown file is refused by name, on stderr. */
+export function shownKinds() {
+  return archiveKinds().filter((kind) => {
     const refused = kind.files.filter(neverShown);
     if (refused.length) console.error(`[deck] archive kind ${kind.kind} names never-shown ${refused.join(', ')}; refused`);
     return refused.length === 0;
   });
-  const deck = liveDeck(dir);
-  const months = archivedItems(dir);
-  const source = { dir, deck, months, settled: unionOnce(deck.items ?? [], months).filter((item) => !isOpen(item)) };
-  return kinds.flatMap((kind) => kind.rowsOf(source));
+}
+
+/**
+ * Every kind's rows from `dir` as the kinds build them, no string scanned: these never leave the view worker, and
+ * only the rows a page serves go through `shownRow` (archive-speed L1). They are `archiveSource`'s, held between
+ * calls and rebuilt per kind when one of its files moves (archive-speed S3).
+ */
+export function unscannedRows(dir = storeDir()) {
+  return archiveSource(dir).rows;
 }
