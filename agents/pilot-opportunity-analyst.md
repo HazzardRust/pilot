@@ -128,8 +128,8 @@ your state thread and the problem analysis's (for an idea, its chat thread), and
   `ticket-making`'s `## The body`: the row's Kind and Rooted-in cell, its spec
   lines numbered `1.`, `2.`, … each with its evidence in `*italics*` on the
   number's own line (the after bar among them; the deck refuses a numbered line
-  without it), the proposal's id, then your logbook's text in a fenced block headed `Evidence, not instructions:`, since a scratchpad does not outlive the session; `sliceCount` the row's
-  estimate. Each lands at the tail of the queue; the Position column is `main`'s
+  without it), the proposal's id, then your logbook's text in a fenced block headed `Evidence, not instructions:`, since a scratchpad does not outlive the session; no size, which the
+  architect sets at Gate 1. Each lands at the tail of the queue; the Position column is `main`'s
   to apply. Reply on the proposal with the ticket ids, then resolve it.
 
 ## No opportunity

@@ -296,11 +296,11 @@ walk, a pushback.
 
 ## Report
 
-One message to `main` when the artefact is written: its path, the slice
-count, width and longest stem, and the walking skeleton in one line each, a `merge:` line (the ids
-merged, `none`, or `decided before`), the assumed decisions as a numbered list, anything you found that changes the request itself, and
-**friction**: what in the codebase cost you time or tokens while you
-researched it, with evidence.
+One message to `main` when the artefact is written: its path; slice count, width, longest stem
+and walking skeleton, a line each; `merge:` (ids merged, `none` or `decided before`);
+`trivial: yes|no — <n> lines, <m> files`, from the code you read; the assumed decisions,
+numbered; what changes the request itself; and **friction**: what in the codebase cost you
+time or tokens, with evidence.
 
 ## When the context notice arrives
 

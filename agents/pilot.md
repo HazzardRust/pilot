@@ -197,10 +197,10 @@ the pilot branch, merged by the landing push. Every slice is a pushed branch, re
 own fresh language reviewer and merged into `feat/<slug>` by the pilot; no
 PR ever targets `feat/<slug>`. QA and the principles review each run once,
 on the whole feature, after the last slice; the feature lands on the Sign off press at Gate 2.
-Trivial work, with no architect and no slices, is one PR to the default
-branch: the full gate once on its final state, its pass and fail lines in the
-body under an opening `## Overview` written per `skills/pr-overview`, opened
-`--draft`, and marked ready only on the user's Sign off.
+Trivial work, called only on the architect's `trivial: yes` read, has no slices: one PR to the default
+branch, the full gate once on its final state, pass and fail lines in the
+body under an opening `## Overview` written per `skills/pr-overview`,
+`--draft` until the user's Sign off.
 Work from outside any run that the user wants on the pilot branch: push its branch, open its
 PR to the pilot branch, and reply with the link, that no run reviewed it, and that the merge
 is the user's (Merge pull request on that page) or a ticket if they want it run; you never merge it.
