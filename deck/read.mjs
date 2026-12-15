@@ -21,8 +21,12 @@ export function selectItems(items, { id, open = false, limit = MAX_READ_ITEMS, b
   return brief ? chosen.map(briefLine) : chosen.map((item) => withMediaLines(windowOf(item, messages)));
 }
 
-/** A message's `files` as an agent reads them (deck-media S4): `mediaLines`, a path and a head, never the descriptors. */
-const shown = (message) => (Array.isArray(message?.files) && message.files.length ? { ...message, files: mediaLines(message.files) } : message);
+/** A message's `files` as an agent reads them (deck-media S4): `fileLines`, a path and a head each, never the descriptors (N2). */
+function shown(message) {
+  if (!Array.isArray(message?.files) || message.files.length === 0) return message;
+  const { files, ...rest } = message;
+  return { ...rest, fileLines: mediaLines(files) };
+}
 
 /** An item as a read hands it over: its post's files and each reply's as `mediaLines`; the stored item is not changed. */
 export function withMediaLines(item) {

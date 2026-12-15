@@ -139,11 +139,22 @@ test("the lander's filled closing report carries its gate2's files and lists the
   addReply(gate.id, SIGN_OFF);
   settleLanding(gate.id, { ok: true, sha: '1a2b3c4', line: 'landed feat/x on pilot at 1a2b3c4\nmain gets pilot: #901' });
   closeLanded(gate.id);
+  // Every deck.json write the post makes, as the report stands in it (F4: its files go in the write that posts it).
+  const written = [];
+  const write = fs.writeFileSync;
+  const spy = t.mock.method(fs, 'writeFileSync', (file, contents, ...rest) => {
+    if (/deck\.json\.\d+\.tmp$/.test(String(file))) written.push(JSON.parse(contents).items?.find((item) => item.kind === 'report' && item.ticket === evidence.ticket));
+    return write(file, contents, ...rest);
+  });
 
   callTool('deck_post', { kind: 'report', ticket: evidence.ticket, repo });
+  spy.mock.restore();
 
   const report = listItems().find((item) => item.kind === 'report' && item.ticket === evidence.ticket);
   assert.deepEqual(report.files, [shown]);
+  const holding = written.filter(Boolean);
+  assert.ok(holding.length > 0, 'the post wrote the report');
+  assert.deepEqual(holding.map((one) => one.files), holding.map(() => [shown]), 'no write holds the report without its files');
   assert.match(report.body, new RegExp(`\\nMedia:\\n- page\\.png \\(${shown.url.replace(/\./g, '\\.')}\\)\\n`));
 });
 

@@ -10,7 +10,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { pipeline } from 'node:stream/promises';
 
-import { FOLDER_FULL, HEAD_BYTES, LIMITS, OWNER_FULL, claimedKind, limitRefusal, mp4Ms, recordingRefusal, sniff } from './media-limits.mjs';
+import { FOLDER_FULL, HEAD_BYTES, KINDS, LIMITS, OWNER_FULL, claimedKind, limitRefusal, mp4Ms, recordingRefusal, sniff } from './media-limits.mjs';
 import { DeckRefusal, findCredential } from './store-core.mjs';
 import { storeDir } from './store-dir.mjs';
 
@@ -26,8 +26,19 @@ export class MediaRefusal extends DeckRefusal {
 export const MAX_FILES = LIMITS.perReply;
 const OWNER = /^itm_[0-9a-f]{12}$/;
 const MEDIA_ID = /^med_[0-9a-f]{12}$/;
-const FILE = /^(med_[0-9a-f]{12})\.(png|jpg|gif|webp|mp3|wav|m4a|ogg|mp4|txt)$/;
-const TYPES = { png: 'image/png', jpg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp', mp3: 'audio/mpeg', wav: 'audio/wav', m4a: 'audio/mp4', ogg: 'audio/ogg', mp4: 'video/mp4', txt: 'text/plain; charset=utf-8' };
+const EXTS = Object.keys(KINDS).join('|');
+const FILE = new RegExp(`^(med_[0-9a-f]{12})\\.(${EXTS})$`);
+/** The layout's url, `/media/<owner>/<med_id>.<ext>`: the one pattern every other deck module reads it through. */
+const URL_OF = new RegExp(`^\\/media\\/(itm_[0-9a-f]{12})\\/(med_[0-9a-f]{12})\\.(${EXTS})$`);
+
+/** The url a descriptor carries for `file` (`<med_id>.<ext>`) of `owner`. */
+export const mediaUrl = (owner, file) => `/media/${owner}/${file}`;
+
+/** `{ owner, id, ext }` of a url in the layout, or null for anything else, so stored text never becomes a path. */
+export function parseMediaUrl(url) {
+  const match = URL_OF.exec(String(url));
+  return match ? { owner: match[1], id: match[2], ext: match[3] } : null;
+}
 
 const mediaRoot = () => path.join(storeDir(), 'media');
 const folderOf = (owner) => path.join(mediaRoot(), owner);
@@ -45,9 +56,10 @@ function bytesIn(folder) {
   return names.filter((name) => FILE.test(name)).reduce((sum, name) => sum + fs.statSync(path.join(folder, name)).size, 0);
 }
 
-/** E8: refused when `adding` more bytes would pass the owner's or the whole folder's quota. */
-function checkQuota(owner, adding) {
+/** E8: refused when `adding` more bytes would pass the owner's quota, or with `folder` the whole folder's too (one walk, at commit). */
+function checkQuota(owner, adding, folder) {
   if (bytesIn(folderOf(owner)) + adding > LIMITS.perOwner) throw new MediaRefusal(409, OWNER_FULL);
+  if (!folder) return;
   const owners = fs.existsSync(mediaRoot()) ? fs.readdirSync(mediaRoot()).filter((name) => OWNER.test(name)) : [];
   if (owners.reduce((sum, name) => sum + bytesIn(folderOf(name)), 0) + adding > LIMITS.folder) throw new MediaRefusal(409, FOLDER_FULL);
 }
@@ -58,7 +70,7 @@ function recordingsHeld(owner) {
   return fs.readdirSync(folder).filter((name) => MEDIA_ID.test(name.slice(0, -5)) && name.endsWith('.json')).filter((name) => {
     try {
       const stored = JSON.parse(fs.readFileSync(path.join(folder, name), 'utf8'));
-      return stored.by !== 'user' && stored.type === TYPES.mp4 && fs.existsSync(path.join(folder, `${stored.id}.mp4`));
+      return stored.by !== 'user' && stored.type === KINDS.mp4.type && fs.existsSync(path.join(folder, `${stored.id}.mp4`));
     } catch (err) {
       if (err.code === 'ENOENT' || err instanceof SyntaxError) return false; // a torn or swept descriptor holds nothing
       throw err;
@@ -137,11 +149,12 @@ export async function ingest(owner, source, by) {
     if (found.kind === 'text' && findCredential(fs.readFileSync(part, 'utf8'))) {
       throw new MediaRefusal(422, `${name} looks like it holds a credential, so it was not attached.`);
     }
-    if (agent && found.kind === 'video') refuse(recordingRefusal(name, length, found, mp4Ms(part), recordingsHeld(owner)));
-    checkQuota(owner, length);
+    const ms = found.kind === 'video' ? mp4Ms(part) : null;
+    if (agent && found.kind === 'video') refuse(recordingRefusal(name, length, found, ms, recordingsHeld(owner)));
+    checkQuota(owner, length, true);
 
-    const { ext } = found;
-    const descriptor = { id, type: TYPES[ext], name, bytes: length, url: `/media/${owner}/${id}.${ext}` };
+    const { ext, type } = found;
+    const descriptor = { id, type, name, bytes: length, url: mediaUrl(owner, `${id}.${ext}`), ...(ms ? { ms } : {}) };
     // The descriptor first: a file is never on disk without one, and a descriptor without its file is not held.
     fs.writeFileSync(path.join(folder, `${id}.json`), JSON.stringify({ ...descriptor, by: String(by), at: new Date().toISOString() }));
     fs.renameSync(part, path.join(folder, `${id}.${ext}`));
@@ -172,7 +185,7 @@ export function openMedia(owner, file) {
   } catch {
     return null;
   }
-  return stat.isFile() ? { path: at, type: TYPES[match[2]], size: stat.size } : null;
+  return stat.isFile() ? { path: at, type: KINDS[match[2]].type, size: stat.size } : null;
 }
 
 /** The descriptors of `ids`, each one this owner holds, at most four (E3). Throws `MediaRefusal` (400) otherwise. */
@@ -188,8 +201,9 @@ export function descriptorsFor(owner, ids) {
         if (err.code !== 'ENOENT' && !(err instanceof SyntaxError)) throw err; // a torn descriptor is not held
       }
     }
-    if (!stored || !openMedia(owner, stored.url.split('/').at(-1))) throw new MediaRefusal(400, 'A file on this reply is not one this thread holds. Attach it again.');
-    const { id: own, type, name, bytes, url } = stored;
-    return { id: own, type, name, bytes, url };
+    const at = parseMediaUrl(stored?.url);
+    if (!at || at.owner !== owner || !openMedia(owner, `${at.id}.${at.ext}`)) throw new MediaRefusal(400, 'A file on this reply is not one this thread holds. Attach it again.');
+    const { id: own, type, name, bytes, url, ms } = stored;
+    return { id: own, type, name, bytes, url, ...(ms ? { ms } : {}) };
   });
 }

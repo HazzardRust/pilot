@@ -15,6 +15,7 @@ import { KIND_GATE2, KIND_REPORT, KIND_STEPS, KIND_TICKET, authorKind, gate2Bloc
 import { findCredential } from './credential.mjs';
 import { MAX_HUMAN_STEPS, MAX_HUMAN_STEP_CHARS, REPORT_DUE } from './items-bounds.mjs';
 import { CONFLICT_TITLE, LANDING_KINDS } from './landing-replies.mjs';
+import { parseMediaUrl } from './media-store.mjs';
 import { reportAskGaps } from './report-shape.mjs';
 import { FINISHED_CLEAN, rankFriction, repoKey, repoOf, storedRecord } from './runs.mjs';
 import { DeckRefusal, readDeck, requireText, writeDeck } from './store-core.mjs';
@@ -152,16 +153,13 @@ function testRunsLine(tests) {
   return ['', `test runs: ${tests.length} local, ${Math.round(minutes * 10) / 10} min (${places.join(', ')})`];
 }
 
-/** A media descriptor's URL as the store writes it (deck-media L2): nothing else is listed or carried. */
-const MEDIA_URL = /^\/media\/itm_[0-9a-f]{12}\/med_[0-9a-f]{12}\.[a-z0-9]{1,5}$/;
-
 /**
  * The files the gate2 shows, in its body or a reply, once each (deck-media A3): the ones the media sweep keeps, so the
- * report carries what the user signed off on looking at.
+ * report carries what the user signed off on looking at. Only a url in the store's layout (L2) is listed or carried.
  */
 export function gate2Files(gate) {
   const said = [gate?.files, ...(Array.isArray(gate?.replies) ? gate.replies.map((reply) => reply?.files) : [])];
-  const files = said.flatMap((list) => (Array.isArray(list) ? list : [])).filter((file) => MEDIA_URL.test(String(file?.url)));
+  const files = said.flatMap((list) => (Array.isArray(list) ? list : [])).filter((file) => parseMediaUrl(file?.url));
   return files.filter((file, at) => files.findIndex((other) => other.url === file.url) === at);
 }
 
@@ -308,28 +306,22 @@ export function postFilled(fields) {
     postSteps({ ticket, repo: gate.repo, title: `Human steps: ${said(record.feature ?? record.slug)}`, steps: stepsOf(record, gate) });
   }
   // Filed under the gate2's repository, as the deck's own report was, never the poster's worktree.
-  const { files, ...filled } = closingReportOf(record, gate, left, pilotClosesOf(listItems(), ticket, gate.repo), blockedStepsOf(ticket));
-  const report = postItem({ ...fields, repo: gate.repo, ...filled });
+  // The gate2's `files` (deck-media S8) are the deck's own field, never a poster's, and go in the post's own write (F4).
+  const report = postItem({ ...fields, repo: gate.repo, ...closingReportOf(record, gate, left, pilotClosesOf(listItems(), ticket, gate.repo), blockedStepsOf(ticket)) });
   noteDeck(report.id, REPORT_DUE);
-  finishRecord(gate.repo, ticket, report.id, files);
-  return files ? { ...report, files } : report;
+  finishRecord(gate.repo, ticket);
+  return report;
 }
 
 /**
  * The deck's own finish on the filled report (standing-lander D3): `ticket`'s newest record in `repo` reads
  * `finished: FINISHED_CLEAN`, since the lander has no run id for `deck_status`. The user signed the gate2 and it
- * landed, so the pilot's clean-finish check is not asked again; nothing chains (L3) and nothing is pruned here. The same
- * write puts the gate2's `files` on report `reportId` (deck-media S8), the deck's own field, never a poster's.
+ * landed, so the pilot's clean-finish check is not asked again; nothing chains (L3) and nothing is pruned here.
  */
-function finishRecord(repo, ticket, reportId, files) {
+function finishRecord(repo, ticket) {
   const deck = readDeck();
-  const report = files ? deck.items.find((item) => item.id === reportId) : undefined;
-  if (report) report.files = files;
   const entry = (Array.isArray(deck.records) ? deck.records : []).findLast((one) => one?.repo === repoKey(repo) && one?.record?.ticket === ticket);
-  if (!entry) {
-    if (report) writeDeck(deck);
-    return;
-  }
+  if (!entry) return;
   const at = new Date().toISOString();
   entry.record = storedRecord({ ...entry.record, finished: FINISHED_CLEAN, finishedAt: at, updatedAt: at });
   writeDeck(deck);

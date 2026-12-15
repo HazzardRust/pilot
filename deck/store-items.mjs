@@ -48,6 +48,7 @@ import { blockedShapeGaps, blockedStepFields, hasDefault, isBlockedTitle, isPilo
 import { barGaps, proposalShapeGaps, questionShapeGaps } from './question-shape.mjs';
 import { reportAskGaps } from './report-shape.mjs';
 import { findingsOn } from './closing-report.mjs';
+import { parseMediaUrl } from './media-store.mjs';
 import { ticketShapeGaps } from './ticket-shape.mjs';
 import { isReviewWalkthrough, unfencedGaps, walkthroughShapeGaps } from './walkthrough-shape.mjs';
 import { placeSteps } from './step-shell.mjs';
@@ -86,7 +87,7 @@ export function refusePoster(kind, author) {
 }
 
 /** Post one item to the deck. Returns the stored item. */
-export function postItem({ kind, title, body, author, longer, files = [], ...given }) {
+export function postItem({ kind, title, body, author, longer, files = [], mediaOwner, ...given }) {
   requireText('kind', kind);
   if (!KIND_SHAPE.test(kind)) {
     throw new DeckRefusal(`kind must be a short name like question or walkthrough, not ${JSON.stringify(kind)}`);
@@ -148,8 +149,8 @@ export function postItem({ kind, title, body, author, longer, files = [], ...giv
   if (isRecord({ kind })) refuseAsks([...reportAskGaps(title, [], 'title'), ...reportAskGaps(body, detail.screens)]);
 
   const item = {
-    // An agent's files (deck-media S3): owned by the ticket, else by this item, whose id `withFiles` minted in their url.
-    id: files.length && files[0].url.split('/')[2] !== given.ticket ? files[0].url.split('/')[2] : newItemId(),
+    // An agent's files (deck-media S3): owned by the ticket, else by this item, whose id `withFiles` minted as `mediaOwner` (F4); one their url does not name is never an id.
+    id: files.length && mediaOwner !== given.ticket && parseMediaUrl(files[0].url)?.owner === mediaOwner ? mediaOwner : newItemId(),
     kind,
     title,
     body,

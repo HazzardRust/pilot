@@ -16,7 +16,7 @@ import { Readable } from 'node:stream';
 import test from 'node:test';
 
 import { LIMITS, mp4Ms, sniff } from '../media-limits.mjs';
-import { ingest } from '../media-store.mjs';
+import { descriptorsFor, ingest } from '../media-store.mjs';
 import { postStored, tempDeck } from '../testUtils.mjs';
 
 const MB = 1024 * 1024;
@@ -142,6 +142,16 @@ test('an agent recording past a limit is refused (E16, A14)', async (t) => {
   assert.ok((await upload(owner, mp4({ ms: 42_000 }), 'mine.mp4', 'user')).id, "a user's video is held to size only");
   assert.ok((await upload(owner, FIXTURES.png, 'shot.png', agent)).id, 'a screenshot is not a recording');
   assert.equal(held(dir, owner).filter((file) => file.endsWith('.mp4')).length, 4);
+});
+
+test("a video's descriptor carries its length, a picture's none (F7)", async (t) => {
+  tempDeck(t);
+  const owner = aThread();
+
+  const clip = await upload(owner, mp4(), 'clip.mp4');
+  assert.equal(clip.ms, 5000);
+  assert.deepEqual(descriptorsFor(owner, [clip.id])[0], clip, 'a reply carries the same length');
+  assert.equal('ms' in (await upload(owner, PNG, 'shot.png')), false);
 });
 
 test('two commits racing the quota give one refusal (E12)', async (t) => {
