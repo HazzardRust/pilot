@@ -43,7 +43,7 @@ test('Handoff failed on an unacknowledged hand-off carries no pickedUpAt', (t) =
 
 test("a chain hand-off's Handoff failed still un-resolves its ticket", (t) => {
   tempDeck(t);
-  const ticket = postItem({ kind: 'ticket', sliceCount: 60, title: 'Run 2', body: shapedTicketBody(), repo: REPO });
+  const ticket = postItem({ kind: 'ticket', title: 'Run 2', body: shapedTicketBody(), repo: REPO });
   const chain = postItem({ kind: KIND_HANDOFF, title: 'Next run: Run 2', body: ticket.body, repo: REPO, next: ticket.id });
   resolveItem(ticket.id, `taken by ${chain.id}`);
   addPilotMessage(chain.id, 'I hold the run.');

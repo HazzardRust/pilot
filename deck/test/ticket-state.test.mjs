@@ -28,7 +28,7 @@ const merged = (ticket) =>
   resolveItem(postItem({ kind: 'question', title: 'Merge?', body: 'Nothing shares its surface.', repo: REPO, ticket, author: ARCHITECT }).id, 'merged nothing', ARCHITECT);
 
 const aTicket = (words = 'fix the thing') =>
-  postItem({ kind: KIND_TICKET, sliceCount: 60, title: words, body: shapedTicketBody(words), repo: REPO });
+  postItem({ kind: KIND_TICKET, title: words, body: shapedTicketBody(words), repo: REPO });
 const aGate1 = (ticket) => postItem({ kind: KIND_GATE1, title: 'Gate 1', body: 'The design.\nBase: pilot', repo: REPO, ...EVIDENCE, ticket });
 const CHECKS = `${ANSWER_PARTS.map((part) => `${part} plain.`).join('\n')}\n\n| spec | result | evidence |\n| --- | --- | --- |\n| 1 | pass | ok |\n\nSecurity: approve`; // the plain answer first (plain-words S2)
 const aGate2 = (ticket) => postItem({ kind: KIND_GATE2, title: 'Gate 2', body: CHECKS, repo: REPO, pr: '#250', sha: '0305827', ticket });
@@ -337,24 +337,23 @@ const sizeRow = (extra) => {
   return page.slice(page.lastIndexOf('<li', end), page.indexOf('</li>', end));
 };
 
-test('a ticket posted without sliceCount is refused: a ticket needs sliceCount', (t) => {
+// edge-cases-in-plans spec 8, A5: a ticket carries no size; the architect sizes it at Gate 1.
+test('a ticket posted without sliceCount is stored with none', (t) => {
   tempDeck(t);
-  assert.throws(
-    () => postItem({ kind: KIND_TICKET, title: 'No count', body: shapedTicketBody(), repo: REPO }),
-    refusedNaming('a ticket needs sliceCount'),
-  );
+  const stored = postItem({ kind: KIND_TICKET, title: 'No count', body: shapedTicketBody(), repo: REPO });
+  assert.equal('sliceCount' in stored, false);
 });
 
-test('a non-count sliceCount is refused', (t) => {
+test('any sliceCount on a ticket is refused, a whole number or not', (t) => {
   tempDeck(t);
-  for (const sliceCount of ['90', -5, 1.5, null, 1e21]) {
+  for (const sliceCount of ['90', -5, 1.5, null, 1e21, 0, 150]) {
     assert.throws(
       () => postItem({ kind: KIND_TICKET, title: 'Bad', body: shapedTicketBody(), repo: REPO, sliceCount }),
-      refusedNaming('sliceCount', 'whole number'),
-      `${JSON.stringify(sliceCount)} is not a slice count`,
+      refusedNaming('a ticket carries no size', 'architect'),
+      `${JSON.stringify(sliceCount)} is refused`,
     );
   }
-  assert.equal(postItem({ kind: KIND_TICKET, title: 'Good', body: shapedTicketBody(), repo: REPO, sliceCount: 150 }).sliceCount, 150);
+  assert.equal(listItems().some((item) => item.title === 'Bad'), false, 'nothing stored');
 });
 
 const PLAN = { artefact: 'docs/design/x/architecture.md', sliceCount: 11, gate1: 'itm_abc123' };
@@ -378,6 +377,6 @@ test('a stored ticket with estimate reads back without it, and a second read cha
   assert.equal('estimate' in first, false);
   assert.deepEqual(listItems(), listItems(), 'a second read changes nothing');
   assert.equal(reread(ticket.id).title, 'Old', 'a ticket without one is untouched');
-  postItem({ kind: KIND_TICKET, sliceCount: 2, title: 'Write', body: shapedTicketBody(), repo: REPO });
+  postItem({ kind: KIND_TICKET, title: 'Write', body: shapedTicketBody(), repo: REPO });
   assert.equal(fs.readFileSync(storeFile(), 'utf8').includes('"estimate"'), false, 'gone from the file after the next write');
 });

@@ -126,7 +126,7 @@ fn a_deck_with_tickets_but_none_in_a_queue_keeps_its_queues() {
     support::tool(
         &deck,
         "deck_post",
-        json!({ "kind": "ticket", "title": "Head", "body": body, "repo": REPO, "author": "", "sliceCount": 1 }),
+        json!({ "kind": "ticket", "title": "Head", "body": body, "repo": REPO, "author": "" }),
     );
     let mut rt = live_window(&deck);
     rt.update(|s, _| {

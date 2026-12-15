@@ -20,7 +20,7 @@ const BETA = 'D:/work/beta';
 const ARCHITECT = 'pilot:pilot-architect';
 const GATE1 = { artefact: 'docs/design/x/architecture.md', sha: '31efcb0', locked: 3, slices: '| S1 | x | 1 |', sliceCount: 1, surface: false, branch: 'feat/x' };
 
-const ticket = (title, repo = ALPHA) => postItem({ kind: 'ticket', title, body: shapedTicketBody(title), repo, sliceCount: 30 });
+const ticket = (title, repo = ALPHA) => postItem({ kind: 'ticket', title, body: shapedTicketBody(title), repo });
 const gate1 = (ticketId, repo = ALPHA) => postItem({ kind: 'gate1', title: 'Gate 1', body: 'The artefact.\nBase: pilot', repo, ticket: ticketId, ...GATE1 });
 // `author` undefined is the pilot: the inbox and Stop hooks call unstamped (A8).
 const mergeThread = (ticketId, author) =>

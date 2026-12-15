@@ -79,7 +79,7 @@ function aLandedGate2(repo) {
 
 /** A ticket in `repo` signed through its own gate1 at `plan`, as the user signs one: yellow, never granted. */
 function signed(repo, plan) {
-  const ticket = postItem({ kind: KIND_TICKET, sliceCount: 60, title: 'queued plan', body: shapedTicketBody('queued plan'), repo });
+  const ticket = postItem({ kind: KIND_TICKET, title: 'queued plan', body: shapedTicketBody('queued plan'), repo });
   takeLive(ticket.id);
   const gate = postItem({ kind: KIND_GATE1, title: 'Gate 1', body: 'The design.\nBase: pilot', repo, ...plan, locked: 3, slices: '| S1 |', sliceCount: 1, surface: false, ticket: ticket.id });
   addReply(gate.id, SIGN_OFF);
