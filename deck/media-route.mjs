@@ -5,7 +5,8 @@
  * - `POST /api/media?item=<id>&name=<n>`: the request body is the file's bytes, `Content-Length` required. 201 with the
  *   descriptor, or the refusal's status with `{ error }`, one plain sentence (§2a).
  * - `GET /media/<owner>/<med_id>.<ext>`: the file, found from the URL alone through `openMedia`'s patterns, never by a
- *   store read. The path is taken still percent-encoded, so `..%2F` is text the patterns refuse, not a separator.
+ *   store read. The path is taken still percent-encoded, so `..%2F` is text the patterns refuse, not a separator. A
+ *   `Range` gets 206 and only that span, streamed (S5), one it cannot serve 416; HEAD answers the same headers, no body.
  */
 
 import fs from 'node:fs';
@@ -49,21 +50,48 @@ async function upload(request, response, query) {
   }
 }
 
-async function serve(response, owner, file) {
+/**
+ * The one byte span a `Range` header names in a file of `size` bytes: `{ start, end }` inclusive, or null when the deck
+ * cannot serve it (S5). Only `bytes=a-b`, `bytes=a-` and `bytes=-n`; several spans, another unit or a span starting past
+ * the end are null, and the route answers 416. An end past the file is cut to its last byte (RFC 9110 §14.1.2).
+ */
+function spanOf(header, size) {
+  const match = /^bytes=(\d{0,15})-(\d{0,15})$/.exec(header);
+  if (!match || (match[1] === '' && match[2] === '')) return null;
+  if (match[1] === '') {
+    const suffix = Number(match[2]);
+    return suffix > 0 && size > 0 ? { start: Math.max(0, size - suffix), end: size - 1 } : null;
+  }
+  const start = Number(match[1]);
+  const end = match[2] === '' ? size - 1 : Math.min(Number(match[2]), size - 1);
+  return start < size && start <= end ? { start, end } : null;
+}
+
+async function serve(request, response, owner, file) {
   const found = openMedia(owner, file);
   if (!found) {
     response.writeHead(404, { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' });
     return response.end('no such file on the deck\n');
   }
-  response.writeHead(200, {
+  const headers = {
     'content-type': found.type,
-    'content-length': found.size,
+    'accept-ranges': 'bytes',
     'x-content-type-options': 'nosniff',
     'cache-control': 'private, max-age=31536000, immutable',
     'content-security-policy': "default-src 'none'; sandbox",
-  });
-  // A reader gone mid-file ends the pipe; that is theirs to retry, not a deck failure.
-  return pipeline(fs.createReadStream(found.path), response).catch(() => {});
+  };
+  const range = request.headers.range;
+  const span = range === undefined ? { start: 0, end: found.size - 1 } : spanOf(range, found.size);
+  if (!span) {
+    response.writeHead(416, { ...headers, 'content-range': `bytes */${found.size}`, 'content-length': 0 });
+    return response.end();
+  }
+  const length = found.size === 0 ? 0 : span.end - span.start + 1;
+  if (range === undefined) response.writeHead(200, { ...headers, 'content-length': length });
+  else response.writeHead(206, { ...headers, 'content-length': length, 'content-range': `bytes ${span.start}-${span.end}/${found.size}` });
+  if (request.method === 'HEAD' || length === 0) return response.end();
+  // Only the span is read off the disk, streamed; a reader gone mid-file ends the pipe, theirs to retry, not a deck failure.
+  return pipeline(fs.createReadStream(found.path, { start: span.start, end: span.end }), response).catch(() => {});
 }
 
 /** Answers the media routes; true when it answered, false when the request is someone else's. */
@@ -71,7 +99,7 @@ export function mediaRoute(request, response, pathname, query) {
   if (request.method === 'POST' && pathname === '/api/media') return upload(request, response, query).then(() => true);
   if ((request.method === 'GET' || request.method === 'HEAD') && pathname.startsWith('/media/')) {
     const parts = pathname.split('/');
-    return serve(response, parts.length === 4 ? parts[2] : '', parts.length === 4 ? parts[3] : '').then(() => true);
+    return serve(request, response, parts.length === 4 ? parts[2] : '', parts.length === 4 ? parts[3] : '').then(() => true);
   }
   return false;
 }
