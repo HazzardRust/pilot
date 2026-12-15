@@ -722,7 +722,8 @@ fn old_thread_view(query: Query) -> State {
             "messages": []
         }),
     );
-    view.regions.insert("reply".into(), json!({ "mode": "reply" }));
+    view.regions
+        .insert("reply".into(), json!({ "mode": "reply" }));
     State {
         view,
         query,
@@ -777,7 +778,10 @@ fn pressing_archive_in_a_thread_never_draws_the_thread_head() {
     };
     rt.frame(0.0);
     assert_eq!(rt.state.query.screen, "archive");
-    assert!(!old(&rt), "the old thread's head is drawn on the first frame");
+    assert!(
+        !old(&rt),
+        "the old thread's head is drawn on the first frame"
+    );
     support::frame_until(&mut rt, "the archive's view", |rt| {
         assert!(!old(rt), "the old thread's head is drawn mid-visit");
         rt.state.view.screen == "archive"
