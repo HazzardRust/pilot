@@ -15,7 +15,7 @@
     },
     {
       "slice": "S2 Search, kind and sort find every row",
-      "state": "pushed 2c5d4f2 (759 lines; size asked of main)",
+      "state": "pushed 2c5d4f2",
       "after": [
         "S1",
         "S5"
@@ -49,7 +49,7 @@
     },
     {
       "slice": "S6 No screen draws another screen's regions",
-      "state": "pushed 6bf74d5",
+      "state": "integrated",
       "branch": "slice/archive-speed-s6",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-archive-speed-s6"
     },
@@ -83,8 +83,8 @@
       "text": "Optional: drop nine unused user-scope plugins; PowerShell `pilot plugins --proposal` prints each `claude plugin disable <name> --scope user` line to run"
     }
   ],
-  "next": "co-pilot: integrating S6 6bf74d5; then S4, S7, S8; S2 2c5d4f2 waits on main's size answer; S9 after S2.",
-  "updatedAt": "2026-12-15T15:33:53.552Z",
+  "next": "co-pilot: S6 integrated at 683b080; feat 54b6811 (A8); integrating S2 2c5d4f2, then start S9; then S4, S7, S8.",
+  "updatedAt": "2026-12-15T15:35:41.643Z",
   "friction": [
     {
       "agent": "pilot-architect",
@@ -476,6 +476,15 @@
       "exit": 0,
       "minutes": 1.41,
       "at": "2026-12-15T15:32:56.747Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/archive-speed",
+      "sha": "dbeaee786bbacbb05f8c7425ab7529010200e23e",
+      "scope": "selected 88 of 833 test files since dbeaee7",
+      "exit": 0,
+      "minutes": 5.41,
+      "at": "2026-12-15T15:35:06.012Z"
     }
   ]
 }
