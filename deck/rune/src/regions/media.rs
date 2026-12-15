@@ -79,11 +79,36 @@ enum Shown {
 /// A clip (S7) as the window holds it: fetched on Play to a file of the window's own, then played.
 enum Clip {
     Fetching,
-    Ready(Player),
+    Ready(Played),
     /// The deck answered 404: cleanup removed it (E9).
     Removed,
     /// It could not be fetched (E10).
     Broken,
+}
+
+/// A fetched clip's player and the window's copy it plays, deleted when the clip is dropped (N5).
+struct Played {
+    player: Option<Player>,
+    copy: PathBuf,
+}
+
+impl Played {
+    fn player(&self) -> &Player {
+        self.player
+            .as_ref()
+            .expect("a clip's player lives until it drops")
+    }
+}
+
+impl Drop for Played {
+    fn drop(&mut self) {
+        // The player first: on Windows its open file would not delete. A clip still on screen has a clone in the
+        // last frame's tree, which keeps the file open; that copy goes at the next window start (`sweep_clips`).
+        drop(self.player.take());
+        if let Err(err) = std::fs::remove_file(&self.copy) {
+            eprintln!("pilot-deck: {} was not removed: {err}", self.copy.display());
+        }
+    }
 }
 
 type Fetched = (String, Shown);
@@ -135,7 +160,7 @@ impl MediaCache {
     /// The player of clip `id`, once Play fetched it.
     pub fn player(&self, id: &str) -> Option<&Player> {
         match self.clips.get(id) {
-            Some(Clip::Ready(player)) => Some(player),
+            Some(Clip::Ready(played)) => Some(played.player()),
             _ => None,
         }
     }
@@ -144,7 +169,7 @@ impl MediaCache {
     pub fn is_broken(&self, id: &str) -> bool {
         match self.clips.get(id) {
             Some(Clip::Broken) => true,
-            Some(Clip::Ready(player)) => matches!(player.state(), PlayerState::Failed(_)),
+            Some(Clip::Ready(played)) => matches!(played.player().state(), PlayerState::Failed(_)),
             _ => false,
         }
     }
@@ -181,11 +206,16 @@ pub fn play(s: &mut State, file: &Descriptor) {
     let (deck, wake) = (s.pending.deck.clone(), s.pending.wake.clone());
     let cache = &mut s.regions.media;
     match cache.clips.get(&file.id) {
-        Some(Clip::Ready(player)) if player.is_playing() => player.pause(),
-        Some(Clip::Ready(player)) => player.play(),
+        Some(Clip::Ready(played)) if played.player().is_playing() => played.player().pause(),
+        Some(Clip::Ready(played)) => played.player().play(),
         Some(Clip::Fetching) => {}
         _ => save(cache, file.clone(), deck, wake),
     }
+}
+
+/// Drops every clip the window holds, from the window's close and quit hooks.
+pub fn forget_clips(s: &mut State) {
+    s.regions.media.clips.clear();
 }
 
 /// The dir a window keeps its clips in, `pilot-deck-media-<pid>` under the OS temp folder, with a
@@ -279,17 +309,20 @@ fn clip_of(answer: client::Result<(PathBuf, bool)>, wake: &Option<Waker>, url: &
     match answer {
         Ok((path, video)) => {
             let player = if video {
-                let player = Player::file(path);
+                let player = Player::file(path.clone());
                 player.set_muted(false);
                 player
             } else {
-                Player::audio(path)
+                Player::audio(path.clone())
             };
             if let Some(wake) = wake {
                 player.set_waker(wake.clone());
             }
             player.play();
-            Clip::Ready(player)
+            Clip::Ready(Played {
+                player: Some(player),
+                copy: path,
+            })
         }
         Err(Error::Status(404)) => Clip::Removed,
         Err(err) => {
@@ -544,9 +577,10 @@ pub fn poll(s: &mut State) -> bool {
     // A clip plays while its thread is open; leaving it pauses the clip, which keeps its place.
     let mut playing = false;
     for (id, clip) in &cache.clips {
-        if let Clip::Ready(player) = clip
-            && player.is_playing()
+        if let Clip::Ready(played) = clip
+            && played.player().is_playing()
         {
+            let player = played.player();
             if shown.iter().any(|file| &file.id == id && is_clip(file)) {
                 playing = true;
             } else {

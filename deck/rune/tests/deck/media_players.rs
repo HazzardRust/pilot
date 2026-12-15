@@ -117,6 +117,27 @@ fn a_refetch_keeps_the_same_player() {
     assert_eq!(kept.volume(), 0.25, "the same player across two refetches");
 }
 
+#[test]
+fn a_dropped_clip_leaves_no_copy() {
+    // N5: the copy Play fetched goes with its player, at the latest when the window closes.
+    let (_deck, _id, file, mut s) = thread_with_clip("tone.wav", wav(1));
+    media::play(&mut s, &file);
+    poll_until(&mut s, "the clip is fetched", |s| {
+        s.regions.media.player(&file.id).is_some()
+    });
+    let copy = std::env::temp_dir()
+        .join(format!("pilot-deck-media-{}", std::process::id()))
+        .join(file.url.rsplit('/').next().expect("a file name"));
+    assert!(copy.exists(), "Play fetched {}", copy.display());
+
+    media::forget_clips(&mut s);
+    assert!(
+        s.regions.media.player(&file.id).is_none(),
+        "the player went"
+    );
+    assert!(!copy.exists(), "{} is deleted", copy.display());
+}
+
 /// A 40-minute clip of the window's own making, opened as the window opens a fetched one.
 fn forty_minutes() -> Player {
     let path: &Path = &scratch_file("forty.wav", &wav(40 * 60));

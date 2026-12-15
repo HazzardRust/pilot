@@ -173,7 +173,7 @@ Deletion test: every seam is new. None of the existing modules is shallow enough
   Verdict: stands
 - **A9** Every text file is scanned for credentials once, at ingest, and refused on a match (E14). Cost: one scan of up to 5 MB per drop.
   Verdict: stands
-- **A10** Rune streams media over loopback HTTP with the Bearer (`Player::request(..).header`), with images fetched as bytes, both cached by media id. Rejected: a file path in the view, which breaks ADR 0206's one-view-over-loopback rule.
+- **A10** Rune fetches media over loopback HTTP with the Bearer: images as bytes, and a clip on its first Play whole to a window-owned temp file it then plays, deleted when the clip is dropped or the window closes (S7; Rune's `Player::request(..).header` fails on Windows), both cached by media id. Rejected: a file path in the view, which breaks ADR 0206's one-view-over-loopback rule.
   Verdict: stands
 - **A11** The web player uses native controls plus our own speed chips (0.5, 1, 1.5, 2), because Chromium hides audio speed in a menu. `preload="none"`, and images use `loading="lazy"`.
   Verdict: stands

@@ -378,6 +378,9 @@ pub fn app() -> rune::App<State> {
         // Centred on its monitor when it opens: the OS's cascade put its close button off a
         // 1440-wide screen.
         .on_window(|window| window.center())
+        // A fast exit runs no destructors: the window's clip copies go here (deck-media N5).
+        .on_close(|s, _| crate::regions::media::forget_clips(s))
+        .on_quit(|s, _| crate::regions::media::forget_clips(s))
 }
 
 /// Starts the live reader on the window's query; a client refused here leaves `load`'s word.

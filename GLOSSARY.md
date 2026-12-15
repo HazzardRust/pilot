@@ -288,6 +288,14 @@ _Avoid_: Action, todo
 The deck's JSON on disk in the pilot's folder of the user's Claude home. The daemon is its only writer.
 _Avoid_: Database, state file
 
+**Owner (media)**:
+The ticket a media file belongs to, or the item itself when it has no ticket; its files sit in one folder of the store's media folder and go at its close unless kept.
+_Avoid_: Uploader, poster
+
+**Descriptor**:
+`{id, type, name, bytes, url, ms?}` on a message or item, the only trace of a media file in the store.
+_Avoid_: Attachment record, media entry
+
 **Bundle**:
 The one file `pilot store export` writes and `pilot store import` reads.
 _Avoid_: Archive, which is the month archive (`deck.archive-YYYY-MM.json`)
