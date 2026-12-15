@@ -790,8 +790,8 @@ test('the window the writer prunes on is the window the reader hides on', async 
   // Both entries written by the writer, so they are keyed its way, then aged by
   // hand — which is the only part of a twelve-hour claim a test cannot wait for.
   const snapshot = statusline.buildState(
-    statusline.buildState({}, 33, NO_LIMITS, 'sess-a', inside),
-    88, NO_LIMITS, 'sess-b', outside
+    statusline.buildState({}, 33, NO_LIMITS, 'sess-a', inside, { tokens: 33_000, window: 1_000_000 }),
+    88, NO_LIMITS, 'sess-b', outside, { tokens: 88_000, window: 1_000_000 }
   );
   Object.keys(snapshot.decks).forEach(function (key) {
     const hours = snapshot.decks[key].dir.endsWith('parked-over-lunch') ? 11 : 13;
@@ -799,9 +799,9 @@ test('the window the writer prunes on is the window the reader hides on', async 
   });
   seedState(home, snapshot);
 
-  assert.deepStrictEqual(
-    (await readUsageIn(home, inside)).ctx,
-    { pct: 33 },
+  assert.strictEqual(
+    (await readUsageIn(home, inside)).ctx?.text,
+    '33k',
     'eleven hours old is still a reading to the deck'
   );
   assert.strictEqual(
@@ -843,7 +843,7 @@ test('two sessions in two directories each leave their own figure, and the deck 
   const aRun = (id, dir, tokens) => JSON.stringify(Object.assign({}, SAMPLE_PAYLOAD, {
     session_id: id,
     workspace: { current_dir: dir },
-    context_window: { total_input_tokens: tokens, context_window_size: 200_000 },
+    context_window: { total_input_tokens: tokens, context_window_size: 200_000, current_usage: { input_tokens: tokens } },
   }));
 
   assert.strictEqual((await runStatusline(home, aRun('sess-alpha', one, 60_000))).err, '');
@@ -855,8 +855,8 @@ test('two sessions in two directories each leave their own figure, and the deck 
   assert.strictEqual(written.ctx, 10, 'the top level is still the last writer’s, untouched');
   assert.strictEqual(written.session_id, 'sess-beta');
 
-  assert.deepStrictEqual((await readUsageIn(home, one)).ctx, { pct: 30 }, 'alpha’s own figure');
-  assert.deepStrictEqual((await readUsageIn(home, two)).ctx, { pct: 10 }, 'beta’s own figure');
+  assert.strictEqual((await readUsageIn(home, one)).ctx?.text, '60k', 'alpha’s own figure');
+  assert.strictEqual((await readUsageIn(home, two)).ctx?.text, '20k', 'beta’s own figure');
   assert.strictEqual(
     (await readUsageIn(home, path.join(home, 'work', 'never-run'))).ctx,
     null,
