@@ -5,6 +5,14 @@
   "branch": "feat/archive-speed",
   "base": "hazzardrust-pilot",
   "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-archive-speed",
+  "qa": {
+    "branch": "feat/archive-speed",
+    "worktree": "C:\\Users\\jrylk\\Projects\\pilot-qa-archive-speed",
+    "url": "http://127.0.0.1:4391",
+    "dir": "C:\\Users\\jrylk\\AppData\\Local\\Temp\\pilot-scratch-sEZUnp",
+    "pid": 18312,
+    "command": "pilot deck --scratch --port 4391 --seed-run docs/design/archive-speed/run.json --seed-store C:/Users/jrylk/AppData/Local/Temp/claude/s/089653358120/scratchpad/qa-store.pilotstore"
+  },
   "artefact": "docs/design/archive-speed/architecture.md",
   "slices": [
     {
@@ -61,7 +69,7 @@
     },
     {
       "slice": "S8 Archive build times in pilot speed",
-      "state": "pushed 919245b",
+      "state": "integrated",
       "after": [
         "S1",
         "S5"
@@ -78,6 +86,30 @@
       ],
       "branch": "slice/archive-speed-s9",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-archive-speed-s9"
+    },
+    {
+      "slice": "archive-speed",
+      "state": "in QA: walkthrough itm_b98faa0896b7 posted at 63a7276",
+      "after": [
+        "S1",
+        "S2",
+        "S3",
+        "S4",
+        "S5",
+        "S6",
+        "S7",
+        "S8",
+        "S9"
+      ],
+      "branch": "feat/archive-speed"
+    }
+  ],
+  "findings": [
+    {
+      "source": "reviewer",
+      "decision": "kept",
+      "what": "R1+R2 (rust-reviewer on 9105c1ec) — restore the deterministic many_marks_are_one_take and a_mark_during_a_fetch_is_one_more_fetch tests; make the live::start burst test timing-robust (R3 folded)",
+      "fixed": "63a72769"
     }
   ],
   "humanSteps": [
@@ -85,8 +117,8 @@
       "text": "Optional: drop nine unused user-scope plugins; PowerShell `pilot plugins --proposal` prints each `claude plugin disable <name> --scope user` line to run"
     }
   ],
-  "next": "pilot integrate --dir feat slice/archive-speed-s8 at 919245b; then checks --wait 45 on the tip, base check, step 7 spawns (fundamentalist, bug-finder, QA, security-reviewer).",
-  "updatedAt": "2026-12-15T16:44:58.576Z",
+  "next": "Concluding with QA: walkthrough itm_b98faa0896b7 and differences question itm_73e60082aedb wait on the user; QA posts gate2 at 63a72769 (PR #277) after the walkthrough Sign off. Plugin-list step is moot: vercel is disabled at user scope, the project-scope command wrote no settings.json, nothing to commit. Scratch deck pid 18312 (:4391) and Rune pid 20980 are QA's.",
+  "updatedAt": "2026-12-15T18:10:43.899Z",
   "friction": [
     {
       "agent": "pilot-architect",
@@ -217,6 +249,41 @@
       "agent": "pilot:pilot-implementer",
       "what": "cargo fmt --check is not in the slice's own gate, so a Rust test edit went in unformatted and only integration caught it",
       "evidence": "S8 integration red on speed.rs:486 with Node 6632 pass, 0 fail; fixed at 919245b"
+    },
+    {
+      "agent": "pilot:pilot-qa",
+      "what": "QA started its scratch deck by hand (node deck/daemon.mjs with a scratchpad PILOT_DECK_DIR), so deck_status refused its qa refs' dir and command, which must be a pilot-scratch-* dir and `pilot deck --scratch`",
+      "evidence": "deck_status: qa.dir must be the scratch deck's own dir; qa.command must be \"pilot deck --scratch\""
+    },
+    {
+      "agent": "pilot:pilot-fundamentalist",
+      "what": "evidence runner reads the root manifest only, so deck/rune's 22 changed Rust files got no coverage or mutation; runner took ~32 min for 10 of 71 mutants",
+      "evidence": "fundamentalist report, TOOLS table"
+    },
+    {
+      "agent": "pilot:pilot-qa",
+      "what": "`pilot deck --help` does not print help: it reported the user's deck on 4321 and printed a Rune window path",
+      "evidence": "QA report"
+    },
+    {
+      "agent": "pilot:pilot-qa",
+      "what": "QA reached its context advisory after the read-only pass and the fix round, before the Rust review, final gates, re-probe and walkthrough; a successor QA was spawned",
+      "evidence": "QA handoff at c1515f9e"
+    },
+    {
+      "agent": "pilot:pilot-qa",
+      "what": "deck/test/daemon-replace.test.mjs 'a newer caller stops the daemon through its shutdown' timed out at 30 s in the full suite, green alone in 0.53 s (a sibling of the brief's known daemon-replace flake)",
+      "evidence": "QA pilot test --as qa at 63a72769: 6634 pass, 1 red"
+    },
+    {
+      "agent": "pilot:pilot-qa",
+      "what": "`pilot deck --stop` printed 'not a scratch deck' for a deck started with `--scratch --port`, yet the deck exited",
+      "evidence": "successor QA report"
+    },
+    {
+      "kind": "drain",
+      "what": "plugin-list step carried across two hand-offs was moot: vercel already disabled at user scope, project-scope disable wrote nothing",
+      "size": 4
     }
   ],
   "trailers": {
@@ -337,6 +404,10 @@
       ]
     }
   },
+  "principles": {
+    "ran": true,
+    "at": "8e021171"
+  },
   "gate1At": "2026-12-15T08:48:35.999Z",
   "agents": [
     {
@@ -404,6 +475,31 @@
       "slice": "S8",
       "start": "2026-12-15T16:44:00.000Z",
       "end": "2026-12-15T16:55:00.000Z"
+    },
+    {
+      "agent": "pilot:pilot-fundamentalist",
+      "start": "2026-12-15T17:02:00.000Z",
+      "end": "2026-12-15T17:52:00.000Z"
+    },
+    {
+      "agent": "pilot:bug-finder",
+      "start": "2026-12-15T17:02:00.000Z",
+      "end": "2026-12-15T17:07:00.000Z"
+    },
+    {
+      "agent": "pilot:security-reviewer",
+      "start": "2026-12-15T17:02:00.000Z",
+      "end": "2026-12-15T17:04:00.000Z"
+    },
+    {
+      "agent": "pilot:pilot-qa",
+      "start": "2026-12-15T17:01:28.000Z",
+      "end": "2026-12-15T18:10:00.000Z"
+    },
+    {
+      "agent": "pilot:pilot-qa",
+      "start": "2026-12-15T17:44:12.000Z",
+      "end": "2026-12-15T18:08:00.000Z"
     }
   ],
   "tests": [
@@ -586,6 +682,33 @@
       "exit": 1,
       "minutes": 13.46,
       "at": "2026-12-15T16:42:42.792Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/archive-speed",
+      "sha": "4ac6c0e80712ee65bd7677d51e29ecf8ae25dad3",
+      "scope": "full suite: selection is 41760 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 15.3,
+      "at": "2026-12-15T17:00:26.425Z"
+    },
+    {
+      "where": "qa",
+      "branch": "qa/archive-speed",
+      "sha": "8e021171022e972b910b9a53e577fbdbe8616935",
+      "scope": "full suite: scripts/archive-timing.mjs reaches no test",
+      "exit": 0,
+      "minutes": 26.97,
+      "at": "2026-12-15T17:29:23.677Z"
+    },
+    {
+      "where": "qa",
+      "branch": "qa/archive-speed",
+      "sha": "63a72769f4b48b5af3cf2ffb3fe2f6da29e15764",
+      "scope": "full suite: scripts/archive-timing.mjs reaches no test",
+      "exit": 1,
+      "minutes": 16.63,
+      "at": "2026-12-15T18:06:06.527Z"
     }
   ]
 }
