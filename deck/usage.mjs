@@ -78,7 +78,8 @@ const DECK_WINDOW_MS = ENTRY_WINDOW_MS;
  * Who owns a reading in `dir` (L2): `owners`, the session keys of the stored runs
  * in that directory, and `owned`, every stored run's. The chain and the posted
  * row pass the same two to the guard, so a tab, the chain and the hand-off figure
- * read one entry (spec 1b). A store that cannot be read owns nothing.
+ * read one entry (spec 1b). A store that cannot be read is `null`, which every
+ * caller reads as no reading: with no owners known, any entry could be a sibling's.
  */
 export function runOwners(dir, runs = null) {
   let all = runs;
@@ -86,7 +87,7 @@ export function runOwners(dir, runs = null) {
     try {
       all = listStoredRuns();
     } catch {
-      all = [];
+      return null;
     }
   }
   const sessions = (list) => list.map((run) => run?.session).filter((id) => typeof id === 'string');
@@ -111,8 +112,9 @@ export function runOwners(dir, runs = null) {
  * started in.
  */
 function ctxFor(state, deck) {
-  if (typeof deck !== 'string' || deck.trim() === '') return null;
-  const entry = entryFor(state?.decks, { dir: deck, ...runOwners(deck) }, Date.now());
+  if (typeof deck !== 'string' || deck.trim() === '' || !isObject(state?.decks)) return null;
+  const who = runOwners(deck);
+  const entry = who && entryFor(state.decks, { dir: deck, ...who }, Date.now());
   return entry ? percent(entry.ctx) : null;
 }
 

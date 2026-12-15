@@ -98,8 +98,8 @@ export function chainNext(repo, { pastMark = pastAdvisoryAt } = {}) {
   // Under the guard's advisory mark the finishing session has room for the heads, so they are taken in place and
   // nothing is posted for the mod to /clear on (handoff-over-mark L1, ADR 0117). Only `false` is under:
   // no reading hands off as before (L9).
-  const { owners, owned } = runOwners(repo);
-  if (pastMark(repo, undefined, owners, owned) === false) return { handoff: null, reason: 'under the mark', taken: fillLanes(repo) };
+  const who = runOwners(repo);
+  if (who && pastMark(repo, undefined, who.owners, who.owned) === false) return { handoff: null, reason: 'under the mark', taken: fillLanes(repo) };
 
   // One hand-off (A4): the first head's spec, naming every other ticket it took. A body with no room left to name
   // them takes the first head alone, and the rest stay queued rather than live and unnamed.

@@ -21,8 +21,8 @@ const FRESH_MS = 10 * 60 * 1000;
 
 /** The directory's count when it was taken within FRESH_MS of `now`, else undefined. */
 function freshCount(repo, now) {
-  const { owners, owned } = runOwners(repo);
-  const count = countAt(repo, undefined, owners, owned);
+  const who = runOwners(repo);
+  const count = who && countAt(repo, undefined, who.owners, who.owned);
   const at = Date.parse(count?.at);
   return count && Number.isFinite(at) && Math.abs(now - at) <= FRESH_MS ? count.used : undefined;
 }

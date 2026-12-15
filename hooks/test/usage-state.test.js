@@ -68,12 +68,16 @@ test('two sessions in one folder both stay', function () {
   assert.deepStrictEqual(Object.keys(decks).sort(), [A, B]);
   assert.strictEqual(decks[A].tokens, 100000, 'the first writer keeps its own figure');
   assert.strictEqual(decks[A].dir, FOLDER, 'and the folder it was taken in');
-  assert.deepStrictEqual(Object.keys(usageState.nextDecks(null, { dir: FOLDER, ctx: 5 }, Date.now())), [],
-    'no session id, no entry');
+});
 
+test('a reading with no session id writes no entry', function () {
+  assert.deepStrictEqual(usageState.nextDecks(null, { dir: FOLDER, ctx: 5 }, Date.now()), {});
+});
+
+test('the status line keeps two sessions in one folder', function () {
   const first = statusline.buildState(null, 10, NO_LIMITS, A, FOLDER, { tokens: 100000, window: 1000000 });
   const second = statusline.buildState(first, 30, NO_LIMITS, B, FOLDER, { tokens: 300000, window: 1000000 });
-  assert.deepStrictEqual(Object.keys(second.decks).sort(), [A, B], 'the status line keeps both');
+  assert.deepStrictEqual(Object.keys(second.decks).sort(), [A, B]);
 });
 
 test('a tab shows its owner, not the newer sibling', function () {
