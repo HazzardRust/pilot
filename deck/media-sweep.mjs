@@ -40,8 +40,14 @@ function unitsIn(folder) {
   for (const entry of fs.readdirSync(folder, { withFileTypes: true })) {
     const match = UNIT.exec(entry.name);
     if (!match || !entry.isFile()) continue;
+    let mtimeMs;
+    try {
+      ({ mtimeMs } = fs.statSync(path.join(folder, entry.name)));
+    } catch (err) {
+      if (err.code === 'ENOENT') continue; // renamed or deleted since the listing: an upload committing its `.part`
+      throw err;
+    }
     const unit = units.get(match[1]) ?? { names: [], newest: 0, parts: [] };
-    const { mtimeMs } = fs.statSync(path.join(folder, entry.name));
     (match[2] === 'part' ? unit.parts : unit.names).push({ name: entry.name, mtimeMs });
     unit.newest = Math.max(unit.newest, mtimeMs);
     units.set(match[1], unit);
@@ -100,6 +106,7 @@ export function sweepMedia(items, now, dir = storeDir()) {
       continue;
     }
     const units = unitsIn(folder);
+    const held = result.skipped.length;
     // A `.part` is an upload in flight only if this process could be writing it (E7).
     for (const { parts } of units.values()) {
       for (const part of parts) if (part.mtimeMs < STARTED || now - part.mtimeMs > DAY_MS) remove(part.name);
@@ -116,17 +123,17 @@ export function sweepMedia(items, now, dir = storeDir()) {
     }
     if (!kept && !item) continue; // an owner this pass cannot judge: left until it can
 
-    if (!kept) {
+    const closedAt = item && Number.isFinite(Date.parse(item.resolvedAt)) ? new Date(Date.parse(item.resolvedAt)).toISOString() : kept?.closedAt;
+    // First pass after a close, or a close after a reopen the sweep never saw: the set is the gate2s' now, plus what was kept.
+    if (item && (!kept || kept.closedAt !== closedAt)) {
       const gates = live.filter((one) => one?.kind === KIND_GATE2 && one?.ticket === owner);
       const keep = [...shownBy(gates)].filter((ref) => ref.startsWith(`${owner}/`)).map((ref) => ref.slice(owner.length + 1));
-      const closedAt = Number.isFinite(Date.parse(item.resolvedAt)) ? new Date(Date.parse(item.resolvedAt)).toISOString() : new Date(now).toISOString();
-      kept = { closedAt, kept: keep };
+      kept = { closedAt: closedAt ?? new Date(now).toISOString(), kept: [...new Set([...(kept?.kept ?? []), ...keep])] };
       atomicWriteFileSync(path.join(folder, KEPT), `${JSON.stringify(kept)}\n`); // before any delete, so the set outlives the gate2
     }
 
     const expired = now - Date.parse(kept.closedAt) > KEPT_DAYS * DAY_MS;
     const keep = new Set(expired ? [] : kept.kept);
-    const held = result.skipped.length;
     for (const [id, unit] of units) {
       const names = unit.names.map((one) => one.name);
       if (keep.has(id)) result.kept.push(...names.map((name) => `${owner}/${name}`));

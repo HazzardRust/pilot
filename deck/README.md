@@ -74,6 +74,7 @@ each Claude session spawns. Read the modules in this order, then the rest as the
 | `look.mjs` | `pilot look`: reads a surface's `surface.json` and captures a screen by route with one argv-started process; `apply` lays a playground export onto the token file |
 | `machine.mjs` | `machine.json`: the store's machine-bound state (sessions, leases, switches, live tickets, landing pids) and root overrides |
 | `media-route.mjs` | `mediaRoute`: `POST /api/media` takes an upload's bytes and `GET /media/<owner>/<file>` serves a file found from the URL alone; `filesOfForm` reads a reply's `files` ids (deck-media S1) |
+| `media-sweep.mjs` | the media sweep in the archive pass: a closed owner keeps only its gate2's files, in `kept.json`, for 90 days; an unsent upload goes after 24 h (deck-media L5, A3, A4) |
 | `media-store.mjs` | the media store: `ingest` into `<store>/media/<owner>/` through a `.part`, `openMedia` by fixed patterns, `descriptorsFor` a reply's ids (deck-media L2, L3) |
 | `memory.mjs` | each deck process's memory readings, one JSON line each |
 | `notice-tally.mjs` | `noteNotice`, `noticeTally`: each change notice counted by its source, sent and unwritten (no store write since the notice before), in memory and served on `/api/health` |
