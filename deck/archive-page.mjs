@@ -38,7 +38,7 @@ function ordered(items, sort, asc) {
   return keyed.sort(([a], [b]) => (a < b ? -sign : a > b ? sign : 0)).map(([, item]) => item);
 }
 
-/** The asks one rows array holds sections for; past it the oldest is dropped. */
+/** The asks one rows array holds sections for; past it the one asked longest ago is dropped. */
 const ASKS = 16;
 /** Sections by ask key, held while `archiveSource` hands back the same rows array (S3), dropped when it changes. */
 let held = { rows: null, asks: new Map() };
@@ -54,7 +54,12 @@ function sectionsFor(ask, rows, now) {
   const key = JSON.stringify([ask.kind, needle, ask.sort, ask.asc, day.getFullYear(), day.getMonth(), day.getDate()]);
   if (held.rows !== rows) held = { rows, asks: new Map() };
   const hit = held.asks.get(key);
-  if (hit) return hit;
+  if (hit) {
+    // Moved to the newest end, so the ask dropped past `ASKS` is the one asked longest ago.
+    held.asks.delete(key);
+    held.asks.set(key, hit);
+    return hit;
+  }
   const matching = ask.kind === null && needle === '' ? rows : rows.filter(kept(ask.kind, needle));
   // Newest first before `daySections` sorts each section the same way: its comparator parses both stamps per
   // comparison, about 400 ms over 35k rows in any other order, and an ordered run costs it one pass.

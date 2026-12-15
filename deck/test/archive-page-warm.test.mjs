@@ -62,18 +62,22 @@ test('an unchanged ask reuses its sections', (t) => {
   const old = seed();
   const rows = unscannedRows();
   const now = Date.now();
+  const asks = [{}, { q: 'ticket' }, { sort: 'title', asc: '1' }, { sort: 'title' }, { kind: 'tickets' }];
+  // Each fresh page is made first, on an array of its own, so the stubbed array's asks follow one another.
+  const fresh = asks.map((params) => archivePage(archiveAsk(params), [...rows], now));
   const { stubbed, reads } = counted(rows);
 
-  for (const params of [{}, { q: 'ticket' }, { sort: 'title', asc: '1' }]) {
+  asks.forEach((params, at) => {
     reads.clear();
-    archivePage(archiveAsk(params), stubbed, now);
+    assert.deepEqual(archivePage(archiveAsk(params), stubbed, now), fresh[at], `the first ${JSON.stringify(params)} page`);
     assert.ok(readsOf(reads, old) > 0, `the first ${JSON.stringify(params)} page reads the closed section's rows`);
-
+  });
+  asks.forEach((params, at) => {
     reads.clear();
     const again = archivePage(archiveAsk(params), stubbed, now);
     assert.equal(readsOf(reads, old), 0, `a second ${JSON.stringify(params)} page sorts and sections nothing again`);
-    assert.deepEqual(again, archivePage(archiveAsk(params), [...rows], now), 'and is the page a fresh call makes');
-  }
+    assert.deepEqual(again, fresh[at], 'and is the page a fresh call makes');
+  });
 });
 
 test('a new rows array or a new search recomputes', (t) => {
@@ -88,17 +92,22 @@ test('a new rows array or a new search recomputes', (t) => {
   closed('a ticket closed since', HOUR / 2);
   const after = unscannedRows();
   assert.notEqual(after, before, 'the store changed, so the source hands back a new rows array');
+  // The fresh pages are made first, on arrays of their own, so every call on `after` below follows the one before.
+  const freshPage = archivePage(ask, [...after], now);
+  const freshSearch = archivePage(archiveAsk({ q: 'old ticket' }), [...after], now);
+  const freshTomorrow = archivePage(ask, [...after], now + DAY);
+
   const page = archivePage(ask, after, now);
   assert.equal(today(page).count, first.count + 1, 'no stale count');
   assert.ok(today(page).rows.some((row) => row.title === 'a ticket closed since'));
-  assert.deepEqual(page, archivePage(ask, [...after], now), 'the page a fresh call makes');
+  assert.deepEqual(page, freshPage, 'the page a fresh call makes');
 
   const searched = archivePage(archiveAsk({ q: 'OLD ticket ' }), after, now);
   assert.deepEqual(searched.days.map(({ count }) => count), [3], 'a new search counts only its matches');
-  assert.deepEqual(searched, archivePage(archiveAsk({ q: 'old ticket' }), [...after], now));
+  assert.deepEqual(searched, freshSearch);
 
-  // A day later the same rows section against another today: yesterday's section is no longer served open.
+  // A day later the same rows section against another today: today's section is no longer served open.
   const tomorrow = archivePage(ask, after, now + DAY);
-  assert.deepEqual(tomorrow, archivePage(ask, [...after], now + DAY), 'a new day recomputes');
+  assert.deepEqual(tomorrow, freshTomorrow, 'a new day recomputes');
   assert.ok(!tomorrow.days.some((day) => day.open && day.key === today(page).key));
 });
