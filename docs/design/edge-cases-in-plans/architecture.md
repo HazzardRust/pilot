@@ -106,12 +106,17 @@ Deletion test: `edge-cases.mjs` deleted, the grammar reappears in check-slices a
 ## 6. Assumed decisions
 
 - **A1** Eighth category, old data or an older version. Default: in. Trades: one more category per line. Rejected: seven. Level: functionality.
+  Verdict: stands — assumed: Add it, itm_958c0b65b8f5 open
 - **A2** "The user" is whoever meets the case, the agent on an agent-facing surface. Default: so. Rejected: human only, which empties most rows here. Level: functionality.
+  Verdict: stands — assumed: Whoever meets it, itm_f51ce13739bb open
 - **A5** A sized ticket is refused. Default: refuse (itm_4aa571aa8467). Trades: no size on queued tickets; about 35 test files change. Rejected: accept and hide. Level: functionality.
   Answer: the user chose "Refuse a size" (itm_4aa571aa8467), the default.
+  Verdict: stands — pressed by the user on itm_4aa571aa8467
 - **A6** The architect reads before trivial is called and reports `trivial: yes|no` with lines and files. Default: so (itm_6636a4fddb95). Trades: an architect start per ticket. Rejected: an explorer read. Level: functionality.
   Answer: the user chose "The architect" (itm_6636a4fddb95), the default.
+  Verdict: stands — pressed by the user on itm_6636a4fddb95
 - **A9** The deck check and check-slices share one parser. Default: so. Level: technical.
+  Verdict: stands
 - red team: S2 and S3 both reached for `deck/server-tools.mjs` (797 lines); moved into `lineage.mjs` and `store-items.mjs:174`'s existing line. S5's test sweep and S6's Rune test both own `deck/rune/tests/deck/tickets.rs`: S6 after S5. S4's skill quotes S1's row grammar: S4 after S1. S7 edits the architect's Report, S4 its artefact section: S7 after S4. S2's refusal turns away every gate1 test fixture with no table (`deck/test/gate1-verdicts`, `gate1-lineage`, `gate1-tested`, `landing-recut`, `plan-drift`, `replan`, `lineage-base`, `verdict-record`); S2 owns a shared fixture plan and those files, and S5's sweep edits the same files, so S2 comes after S5.
 
 ## 7. Out of scope
