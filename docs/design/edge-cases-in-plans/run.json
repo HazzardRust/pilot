@@ -25,7 +25,7 @@
     },
     {
       "slice": "S3",
-      "state": "pushed e16c931",
+      "state": "integrated",
       "after": [
         "S1"
       ],
@@ -80,8 +80,8 @@
       "branch": "feat/edge-cases-in-plans"
     }
   ],
-  "next": "co-pilot: S3 integrating, then S2, S4, S6, S7; QA covers S6's Rune and web look on two decks.",
-  "updatedAt": "2026-12-15T23:28:01.121Z",
+  "next": "co-pilot: S3 integrated at 7666b73e; integrating S2, S4, S6, S7 in turn; then full checks and the concluding spawns.",
+  "updatedAt": "2026-12-15T23:29:50.267Z",
   "friction": [
     {
       "agent": "pilot-architect",
@@ -434,6 +434,15 @@
       "exit": 0,
       "minutes": 6.49,
       "at": "2026-12-15T23:25:02.243Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/edge-cases-in-plans",
+      "sha": "444f781be5e95a4f4a251f9431ab429f4ad70aa2",
+      "scope": "full suite: selection is 47765 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 21.6,
+      "at": "2026-12-15T23:29:31.819Z"
     }
   ]
 }
