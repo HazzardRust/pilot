@@ -142,7 +142,7 @@ const aRegion = (live, html, notices, pages) => {
       region.notices = pages.has(value) ? pages.get(value) : [];
       if (region.bookmark) region.bookmark.notices = region.notices;
     },
-    querySelectorAll: (selector) => (selector === 'textarea' || selector === '.chips li' ? [] : region.notices),
+    querySelectorAll: (selector) => (selector === 'textarea' || selector === '.chips li' || selector === '[data-media]' ? [] : region.notices),
     contains: () => false,
   };
   pages.set(html, notices);

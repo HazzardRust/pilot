@@ -11,6 +11,7 @@ use serde::Deserialize;
 
 use crate::act::{self, Acted, Action};
 use crate::app::State;
+use crate::regions::media::{self, Chip, ChipState};
 use crate::table::Table;
 use crate::theme::{self, space};
 
@@ -83,6 +84,13 @@ pub struct Local {
     /// The last Reply, drawn in the thread until the deck's copy is listed there (A4). A refusal
     /// or a box of another thread drops it from the screen too.
     sending: Option<Echo>,
+    /// The files dropped on the box, in the order dropped (deck-media spec 1).
+    pub chips: Vec<Chip>,
+    /// The note under the chips: a fifth file was not taken (E3).
+    pub note: Option<String>,
+    /// The chips the press that is out carried: a taken answer clears these, and a chip dropped
+    /// since waits for the next reply (E6).
+    posted_files: Vec<u64>,
 }
 
 /// A sent Reply as the thread draws it at once, before the deck answers (spec 4a, A4).
@@ -337,17 +345,43 @@ impl Local {
     fn out(&mut self, label: &str, action: Action) -> Option<Action> {
         self.escape();
         self.sent = Some(label.to_string());
-        self.posted = match &action {
-            Action::Reply { text, .. } => Some(text.clone()),
-            _ => None,
+        (self.posted, self.posted_files) = match &action {
+            Action::Reply { text, .. } => (
+                Some(text.clone()),
+                self.taken().map(|(key, _)| key).collect(),
+            ),
+            _ => (None, Vec::new()),
         };
         Some(action)
+    }
+
+    /// The chips the deck has taken, each with its media id: what a reply sent now carries.
+    fn taken(&self) -> impl Iterator<Item = (u64, String)> + '_ {
+        self.chips.iter().filter_map(|chip| match &chip.state {
+            ChipState::Taken(file) => Some((chip.key, file.id.clone())),
+            _ => None,
+        })
+    }
+
+    /// The media ids a reply sent now carries (`files=`).
+    fn files(&self) -> Vec<String> {
+        self.taken().map(|(_, id)| id).collect()
+    }
+
+    /// How many chips are taken and how many still on the way up: Send waits on the second (E6).
+    pub fn uploads(&self) -> (usize, usize) {
+        let flying = self
+            .chips
+            .iter()
+            .filter(|chip| chip.state == ChipState::Uploading)
+            .count();
+        (self.taken().count(), flying)
     }
 
     /// An option pressed: a locked one posts nothing; a confirming one asks first and posts on its
     /// Confirm; any other posts, with what the box holds as its text.
     pub fn press(&mut self, id: &str, option: &Opt) -> Option<Action> {
-        if self.sent.is_some() || option.locked {
+        if self.sent.is_some() || option.locked || self.uploads().1 > 0 {
             return None;
         }
         let armed = !self.closing
@@ -364,6 +398,7 @@ impl Local {
             id: id.to_string(),
             text: self.text(),
             choice: Some(option.label.clone()),
+            files: self.files(),
         };
         self.out(&option.label, action)
     }
@@ -414,9 +449,11 @@ impl Local {
         self.out(CLOSE, Action::Close { id: id.to_string() })
     }
 
-    /// Reply: the typed text alone; an empty box sends nothing, as the page's required field does.
+    /// Reply: the typed text and the taken files; an empty box with no file sends nothing, as the
+    /// page's required field does, and nothing sends while a file is on its way up (E6, E17).
     pub fn send(&mut self, id: &str) -> Option<Action> {
-        if self.sent.is_some() || self.blank() {
+        let (taken, flying) = self.uploads();
+        if self.sent.is_some() || flying > 0 || (self.blank() && taken == 0) {
             return None;
         }
         let text = self.text();
@@ -428,6 +465,7 @@ impl Local {
             id: id.to_string(),
             text,
             choice: None,
+            files: self.files(),
         };
         self.out("Reply", action)
     }
@@ -458,12 +496,16 @@ impl Local {
     fn settle(&mut self, refused: Option<String>) {
         self.sent = None;
         let posted = self.posted.take();
+        let files = std::mem::take(&mut self.posted_files);
         match refused {
             None => {
                 if posted.as_deref() == Some(self.text().as_str()) {
                     self.draft.replace_text("");
                     self.tables.clear();
                 }
+                // The files the reply carried go with it; one dropped since stays for the next (E6).
+                self.chips.retain(|chip| !files.contains(&chip.key));
+                self.note = None;
                 self.refused = None;
             }
             // A refused Reply is withdrawn from the thread; its words stay in the box. A refused
@@ -495,6 +537,11 @@ impl Drafts {
             .map(|(_, local)| local)
             .find(|local| local.sent.is_some())
     }
+
+    /// Every kept box: an upload's answer finds its chip in the box it was dropped on.
+    pub fn locals_mut(&mut self) -> impl Iterator<Item = &mut Local> {
+        self.0.iter_mut().map(|(_, local)| local)
+    }
 }
 
 /// Moving from thread `from` to thread `to`: the open box is kept for `from` unless it holds
@@ -508,7 +555,7 @@ pub fn switch(drafts: &mut Drafts, local: &mut Local, from: Option<&str>, to: Op
     if let Some(from) = from {
         drafts.0.retain(|(id, _)| id != from);
         left.escape();
-        if !left.blank() || left.sent.is_some() {
+        if !left.blank() || left.sent.is_some() || !left.chips.is_empty() {
             drafts.0.push((from.to_string(), left));
             if drafts.0.len() > KEPT {
                 drafts.0.remove(0);
@@ -603,6 +650,7 @@ pub fn draw(v: &serde_json::Value, local: &Local, cx: &mut Cx<State>) -> El {
     };
     let pressed = |label: &str| local.sent.as_deref() == Some(label);
     let id = reply.id;
+    let drop_at = id.clone();
 
     if reply.mode == "reopen" {
         // Reopen at its own width, a button rather than a bar across the column (rune-polish S11).
@@ -685,14 +733,22 @@ pub fn draw(v: &serde_json::Value, local: &Local, cx: &mut Cx<State>) -> El {
     // The walkthrough of 2026-11-21: Reply, the one primary button, then Close, each in one place on
     // every thread, Reply the first stop on Tab from the box, as the page's `.send` row; every other
     // button is one group of its own at the right, so options come and go without moving either.
+    // While a file is on its way up, Reply says how far along it is and takes no press (E6).
+    let (taken, flying) = local.uploads();
     let reply_button = {
         let fill = if pressed("Reply") {
             k.state.pilot
         } else {
             r.primary
         };
-        theme::control(button("Reply", "send".into(), r.surface, fill), dark)
+        let label = if flying > 0 {
+            format!("Uploading {} of {}…", taken + 1, taken + flying)
+        } else {
+            "Reply".to_string()
+        };
+        theme::control(button(&label, "send".into(), r.surface, fill), dark)
             .help(format!("Reply ({SEND_HINT})"))
+            .disabled(flying > 0)
             .on_press(move |s: &mut State| send_now(s, &at))
     };
     // Ctrl+Enter in a prose part is Reply pressed; any other key is the editor's.
@@ -771,6 +827,12 @@ pub fn draw(v: &serde_json::Value, local: &Local, cx: &mut Cx<State>) -> El {
         .on_key(|s: &mut State, ev: &rune::KeyEvent, _: &mut Tx| {
             matches!(ev.key, Key::Escape) && s.regions.reply.escape()
         })
+        // Files dropped anywhere on the box attach to this thread's reply (deck-media spec 1).
+        .on_drop_files(
+            move |s: &mut State, paths: &[std::path::PathBuf], _: &mut Tx| {
+                media::drop_files(s, &drop_at, paths)
+            },
+        )
         // The page's hairline above the box (deck.css:225).
         .child(theme::separator(dark))
         .child(
@@ -928,6 +990,10 @@ pub fn draw(v: &serde_json::Value, local: &Local, cx: &mut Cx<State>) -> El {
                 })
                 .wrap_anywhere(),
         );
+    }
+    // The chips under the box, as the page draws them under its textarea (deck-media §2a).
+    if !local.chips.is_empty() || local.note.is_some() {
+        box_ = box_.child(media::chips_el(&local.chips, local.note.as_deref(), dark));
     }
     // The deck's refusal sits right above Reply, where the press was, not under the box, past the
     // window's foot at 800 px (QA, 2026-11-30).
