@@ -6,9 +6,10 @@
 
 import fs from 'node:fs';
 
-import { sizeLabel } from './ui/render-media.mjs';
-
 const MB = 1024 * 1024;
+
+/** A size as the deck shows it: KB under a megabyte, else MB to one place. */
+export const sizeLabel = (bytes) => (bytes >= MB ? `${(bytes / MB).toFixed(1).replace(/\.0$/, '')} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`);
 
 /** Byte limits are in the MB `sizeLabel` prints, so "is 6 MB … at most 5 MB" never reads 4.9 MB over a limit. */
 export const LIMITS = Object.freeze({
@@ -29,7 +30,8 @@ const PLURAL = { image: 'Images', audio: 'Audio', text: 'Text files', video: 'Vi
 const KIND_NAMES = { png: 'a PNG', jpg: 'a JPEG', jpeg: 'a JPEG', gif: 'a GIF', webp: 'a WebP', mp3: 'an MP3', wav: 'a WAV', m4a: 'an M4A', ogg: 'an OGG', mp4: 'an MP4' };
 const ALLOWED = 'PNG, JPEG, GIF, WebP, MP3, WAV, M4A, OGG, MP4, text';
 
-const KINDS = {
+/** Each extension the deck stores, its served type and its kind: the one table (the store's layout takes its names). */
+export const KINDS = Object.freeze({
   png: { type: 'image/png', kind: 'image' },
   jpg: { type: 'image/jpeg', kind: 'image' },
   gif: { type: 'image/gif', kind: 'image' },
@@ -40,7 +42,7 @@ const KINDS = {
   ogg: { type: 'audio/ogg', kind: 'audio' },
   mp4: { type: 'video/mp4', kind: 'video' },
   txt: { type: 'text/plain; charset=utf-8', kind: 'text' },
-};
+});
 
 const PNG_MAGIC = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 const ascii = (head, at, length) => head.toString('latin1', at, at + length);

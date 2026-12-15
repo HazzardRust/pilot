@@ -53,7 +53,7 @@ test('a small text is inlined whole', async (t) => {
   const text = Array.from({ length: 30 }, (_, n) => `row ${n + 1} of the notes`).join('\n').padEnd(1024, '.');
   const notes = await attached(dir, 'notes.txt', text);
 
-  const lines = mediaLines([notes], dir);
+  const lines = mediaLines([notes]);
 
   assert.ok(lines.includes(`\n${text}\n`), 'the whole text, all 30 rows');
   assert.match(lines, /^`{3,}\n/m, 'fenced');
@@ -79,7 +79,8 @@ test('a read hands a reply its file lines, and the store keeps the descriptor', 
 
   const [read] = selectItems(listItems(), { id: thread.id });
 
-  assert.match(read.replies.at(-1).files, /^\[file\] \S+med_[0-9a-f]{12}\.png · shot\.png · image\/png · 5 KB$/);
+  assert.equal(read.replies.at(-1).files, undefined, 'the descriptors are not handed over');
+  assert.match(read.replies.at(-1).fileLines, /^\[file\] \S+med_[0-9a-f]{12}\.png · shot\.png · image\/png · 5 KB$/);
   assert.deepEqual(listItems().find((item) => item.id === thread.id).replies.at(-1).files, [shot], 'no file text in deck.json');
 });
 

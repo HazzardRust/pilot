@@ -13,7 +13,7 @@ import path from 'node:path';
 import { Readable } from 'node:stream';
 import test from 'node:test';
 
-import { descriptorsFor, ingest, openMedia } from '../media-store.mjs';
+import { descriptorsFor, ingest, mediaUrl, openMedia, parseMediaUrl } from '../media-store.mjs';
 import { addReply, listItems, storeFile } from '../store.mjs';
 import { postStored, tempDeck } from '../testUtils.mjs';
 
@@ -117,5 +117,16 @@ test('openMedia finds nothing from a name outside the layout', (t) => {
   tempDeck(t);
   for (const [owner, file] of [['itm_000000000000', '../deck.json'], ['..', 'med_000000000000.png'], ['itm_000000000000', 'med_000000000000.png'], ['itm_000000000000', 'med_000000000000.exe']]) {
     assert.equal(openMedia(owner, file), null, `${owner}/${file}`);
+  }
+});
+
+test('the media layout has one owner: no other deck module holds a /media/ path pattern (F1)', () => {
+  const deck = path.join(import.meta.dirname, '..');
+  const modules = [...fs.readdirSync(deck),...fs.readdirSync(path.join(deck, 'ui')).map((name) => `ui/${name}`)];
+  const holders = modules.filter((name) => name.endsWith('.mjs') && name !== 'media-store.mjs' && fs.readFileSync(path.join(deck, name), 'utf8').includes('\\/media\\/'));
+  assert.deepEqual(holders, []);
+  assert.deepEqual(parseMediaUrl(mediaUrl('itm_0123456789ab', 'med_0123456789ab.mp4')), { owner: 'itm_0123456789ab', id: 'med_0123456789ab', ext: 'mp4' });
+  for (const url of ['/media/itm_0123456789ab/med_0123456789ab.exe', '/media/itm_0123456789ab/../deck.json', '/media/itm_0123456789ab/med_0123456789ab.png/x', 'x/media/itm_0123456789ab/med_0123456789ab.png', null]) {
+    assert.equal(parseMediaUrl(url), null, String(url));
   }
 });

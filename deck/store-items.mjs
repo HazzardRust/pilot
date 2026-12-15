@@ -86,7 +86,7 @@ export function refusePoster(kind, author) {
 }
 
 /** Post one item to the deck. Returns the stored item. */
-export function postItem({ kind, title, body, author, longer, files = [], ...given }) {
+export function postItem({ kind, title, body, author, longer, files = [], mediaOwner, ...given }) {
   requireText('kind', kind);
   if (!KIND_SHAPE.test(kind)) {
     throw new DeckRefusal(`kind must be a short name like question or walkthrough, not ${JSON.stringify(kind)}`);
@@ -148,8 +148,8 @@ export function postItem({ kind, title, body, author, longer, files = [], ...giv
   if (isRecord({ kind })) refuseAsks([...reportAskGaps(title, [], 'title'), ...reportAskGaps(body, detail.screens)]);
 
   const item = {
-    // An agent's files (deck-media S3): owned by the ticket, else by this item, whose id `withFiles` minted in their url.
-    id: files.length && files[0].url.split('/')[2] !== given.ticket ? files[0].url.split('/')[2] : newItemId(),
+    // An agent's files (deck-media S3): owned by the ticket, else by this item, whose id `withFiles` minted as `mediaOwner` (F4).
+    id: files.length && mediaOwner !== undefined && mediaOwner !== given.ticket ? mediaOwner : newItemId(),
     kind,
     title,
     body,

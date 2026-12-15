@@ -4,7 +4,7 @@
  *
  * - `POST /api/media?item=<id>&name=<n>`: the request body is the file's bytes, `Content-Length` required. 201 with the
  *   descriptor, or the refusal's status with `{ error }`, one plain sentence (§2a).
- * - `GET /media/<owner>/<med_id>.<ext>`: the file, found from the URL alone through `openMedia`'s patterns, never by a
+ * - `GET /media/<owner>/<med_id>.<ext>`: the file, found from the URL alone through `parseMediaUrl`, never by a
  *   store read. The path is taken still percent-encoded, so `..%2F` is text the patterns refuse, not a separator. A
  *   `Range` gets 206 and only that span, streamed (S5), one it cannot serve 416; HEAD answers the same headers, no body.
  */
@@ -13,7 +13,7 @@ import fs from 'node:fs';
 import { pipeline } from 'node:stream/promises';
 
 import { isOpen } from './items.mjs';
-import { MediaRefusal, descriptorsFor, ingest, openMedia } from './media-store.mjs';
+import { MediaRefusal, descriptorsFor, ingest, openMedia, parseMediaUrl } from './media-store.mjs';
 import { archivedItem, deckSnapshot } from './store.mjs';
 
 const ID = /^itm_[0-9a-f]{12}$/;
@@ -98,8 +98,8 @@ async function serve(request, response, owner, file) {
 export function mediaRoute(request, response, pathname, query) {
   if (request.method === 'POST' && pathname === '/api/media') return upload(request, response, query).then(() => true);
   if ((request.method === 'GET' || request.method === 'HEAD') && pathname.startsWith('/media/')) {
-    const parts = pathname.split('/');
-    return serve(request, response, parts.length === 4 ? parts[2] : '', parts.length === 4 ? parts[3] : '').then(() => true);
+    const at = parseMediaUrl(pathname);
+    return serve(request, response, at?.owner ?? '', at ? `${at.id}.${at.ext}` : '').then(() => true);
   }
   return false;
 }

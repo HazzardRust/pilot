@@ -16,7 +16,7 @@ import os from 'node:os';
 import path from 'node:path';
 
 import { isWindows } from '../hooks/lib/platform.js';
-import { MAX_FILES, MediaRefusal, ingest, openMedia } from './media-store.mjs';
+import { MAX_FILES, MediaRefusal, ingest, openMedia, parseMediaUrl } from './media-store.mjs';
 import { DeckRefusal, listItems } from './store.mjs';
 
 const ID = /^itm_[0-9a-f]{12}$/;
@@ -81,8 +81,8 @@ function allowedPaths(paths, repo) {
 /** Remove what `attachPaths` copied in, file and descriptor, when the post they were for is refused. */
 function discard(files) {
   for (const file of files) {
-    const [, , owner, name] = file.url.split('/');
-    const found = openMedia(owner, name);
+    const at = parseMediaUrl(file.url);
+    const found = at && openMedia(at.owner, `${at.id}.${at.ext}`);
     if (!found) continue;
     fs.rmSync(found.path, { force: true });
     fs.rmSync(path.join(path.dirname(found.path), `${file.id}.json`), { force: true });
@@ -117,7 +117,7 @@ export async function attachPaths(paths, ctx) {
 /**
  * `runTool`'s one call: a `deck_post` or `deck_reply` with `files` has them copied in, then `call` runs with their
  * descriptors; a refused call removes them, so a refused post leaves no file. A post's files belong to its ticket, or
- * to the item itself, whose id is minted here and taken by `postItem` (`ownerOf` in `media-route.mjs`).
+ * to the item itself, whose id is minted here and handed to `postItem` as `mediaOwner` (`ownerOf` in `media-route.mjs`).
  */
 export async function withFiles(name, args, call) {
   if ((name !== 'deck_post' && name !== 'deck_reply') || args?.files === undefined) return call(args);
@@ -133,7 +133,7 @@ export async function withFiles(name, args, call) {
   }
   const files = await attachPaths(args.files, { repo, owner, author: args.author });
   try {
-    return await call({ ...args, files });
+    return await call(name === 'deck_post' ? { ...args, files, mediaOwner: owner } : { ...args, files });
   } catch (err) {
     discard(files);
     throw err;
