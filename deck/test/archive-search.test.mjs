@@ -117,3 +117,13 @@ test('warming makes search fast', async () => {
   assert.ok(total(days) >= 1, 'the search found its row');
   assert.ok(ms < 500, `a warm search over ${ROWS} rows took ${ms.toFixed(0)} ms`);
 });
+
+test('a second warm of the same rows scans nothing', async () => {
+  let reads = 0;
+  const rows = [{ kind: 'run', id: 'once', at: null, get title() { reads += 1; return 'warmed once'; }, fields: [] }];
+  await warmWithheld(rows);
+  const first = reads;
+  await warmWithheld(rows);
+  assert.equal(first, 1, 'the first warm read the row');
+  assert.equal(reads, first, 'the second warm of the same array read nothing');
+});

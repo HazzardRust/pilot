@@ -28,6 +28,8 @@ const CHUNK_MS = 20;
 /** The rows asked to be warmed while a warm runs, the latest ask's alone; and the warm running, if any. */
 let pending = null;
 let running = null;
+/** The last rows warmed to the end: the source hands back the same array until a file moves, so it is not walked again. */
+let warmed = null;
 
 /** Every string `withheld` would be asked about for `row`, as `shownRow` and search ask. */
 function* stringsOf(row) {
@@ -57,6 +59,7 @@ async function warm() {
           started = performance.now();
         }
       }
+      warmed = rows;
     }
   } finally {
     // A warm that threw rejects its callers, and the next call starts afresh.
@@ -68,9 +71,10 @@ async function warm() {
  * Fills the memo with every string of `rows` in chunks of at most `CHUNK_MS`, yielding to the worker's next job
  * between them (A4), so the first search after a page finds its strings scanned. Resolves when every string is
  * memoised; a call while a warm runs joins it, and its rows replace any still waiting, to be warmed after the ones
- * in hand.
+ * in hand. The array last warmed to its end returns at once.
  */
 export function warmWithheld(rows) {
+  if (rows === warmed) return running ?? Promise.resolve();
   pending = rows;
   running ??= warm();
   return running;
