@@ -1,9 +1,9 @@
 /**
  * A message's files as an agent is handed them (deck-media spec 2, A8): one `[file]` line each, with the absolute
- * path it can Read, the type, the size and a recording's length. A text file of 4 KB or less comes whole, fenced; a
- * longer one comes as its first 20 lines, the whole entry at most 1,500 chars. The text is read from disk when the
- * lines are made and never stored, so `deck.json` keeps only the descriptor. A file no longer on disk is one line,
- * `[file removed] <name>`.
+ * path it can Read, the user's file name, the type, the size and a recording's length. A text file of 4 KB or less
+ * comes whole, fenced; a longer one comes as its first 20 lines, the whole entry at most 1,500 chars. The text is read
+ * from disk when the lines are made and never stored, so `deck.json` keeps only the descriptor. A file no longer on
+ * disk is one line, `[file removed] <name>`.
  */
 
 import fs from 'node:fs';
@@ -72,7 +72,7 @@ function entryAt(file, dir, name) {
 
   const type = oneLine(file.type);
   const length = Number.isFinite(file.ms) && file.ms > 0 ? ` · ${duration(file.ms)}` : '';
-  const line = `[file] ${at} · ${type} · ${sizeLabel(size)}${length}`;
+  const line = `[file] ${at} · ${name} · ${type} · ${sizeLabel(size)}${length}`;
   if (!type.startsWith('text/')) return line;
   if (size <= WHOLE_BYTES) return `${line}\n${fenced(headOf(at, size).replace(CONTROL, ''))}`;
 

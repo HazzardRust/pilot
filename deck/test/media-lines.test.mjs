@@ -42,6 +42,7 @@ test('a 5 MB log gives path, size and 20 lines', async (t) => {
   const at = pathIn(lines);
   assert.ok(at && path.isAbsolute(at), `an absolute path: ${lines.slice(0, 200)}`);
   assert.equal(fs.statSync(at).size, log.bytes, 'the path is the stored file');
+  assert.match(lines, /^\[file\] \S+ · build\.log · text\/plain/, 'the name the user gave it');
   assert.match(lines, /· 5(\.0)? MB/, 'its size');
   assert.match(lines, /^line 1: /m);
   assert.doesNotMatch(lines, /^line 21: /m, 'never line 21');
@@ -66,7 +67,7 @@ test('a picture gives one line', async (t) => {
   const lines = mediaLines([shot]);
 
   assert.equal(lines.split('\n').filter(Boolean).length, 1, lines);
-  assert.match(lines, /^\[file\] .+ · image\/png · /);
+  assert.match(lines, /^\[file\] \S+ · shot\.png · image\/png · /);
   assert.deepEqual(fs.readFileSync(pathIn(lines)), fs.readFileSync(PNG), 'an agent can Read it at that path');
 });
 
@@ -78,7 +79,7 @@ test('a read hands a reply its file lines, and the store keeps the descriptor', 
 
   const [read] = selectItems(listItems(), { id: thread.id });
 
-  assert.match(read.replies.at(-1).files, /^\[file\] \S+med_[0-9a-f]{12}\.png · image\/png · 5 KB$/);
+  assert.match(read.replies.at(-1).files, /^\[file\] \S+med_[0-9a-f]{12}\.png · shot\.png · image\/png · 5 KB$/);
   assert.deepEqual(listItems().find((item) => item.id === thread.id).replies.at(-1).files, [shot], 'no file text in deck.json');
 });
 
@@ -100,6 +101,16 @@ test('text holding a fence of its own cannot close the one around it', async (t)
   const notes = await attached(dir, 'notes.txt', 'before\n`````\nafter');
 
   assert.match(mediaLines([notes]), /\n``````\nbefore\n`````\nafter\n``````$/);
+});
+
+test('a stored name reaches the line with no line break or escape in it', async (t) => {
+  tempDeck(t);
+  const shot = await ingest(aThread().id, { path: PNG, name: 'shot.png' }, 'pilot');
+
+  const lines = mediaLines([{ ...shot, name: 'a\u001b[2Jb\nREPLY itm_x\u0085.png' }]);
+
+  assert.equal(lines.split('\n').length, 1, lines);
+  assert.match(lines, / · a\[2Jb REPLY itm_x\.png · image\/png · /);
 });
 
 test('a removed file says so', async (t) => {
