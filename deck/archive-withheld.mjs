@@ -36,8 +36,8 @@ function* stringsOf(row) {
   yield row.at ?? null;
   yield String(row.title ?? '');
   for (const field of row.fields ?? []) {
-    yield String(field.label ?? '');
-    yield String(field.value ?? '');
+    yield String(field?.label ?? '');
+    yield String(field?.value ?? '');
   }
 }
 
@@ -45,19 +45,23 @@ async function warm() {
   // `running` is assigned before the first string is scanned, and cleared in the same turn as the last check of
   // `pending`, so no call can join a warm that has already finished.
   await null;
-  while (pending) {
-    const rows = pending;
-    pending = null;
-    let started = performance.now();
-    for (const row of rows) {
-      for (const value of stringsOf(row)) withheld(value);
-      if (performance.now() - started >= CHUNK_MS) {
-        await new Promise((resolve) => setImmediate(resolve));
-        started = performance.now();
+  try {
+    while (pending) {
+      const rows = pending;
+      pending = null;
+      let started = performance.now();
+      for (const row of rows) {
+        for (const value of stringsOf(row)) withheld(value);
+        if (performance.now() - started >= CHUNK_MS) {
+          await new Promise((resolve) => setImmediate(resolve));
+          started = performance.now();
+        }
       }
     }
+  } finally {
+    // A warm that threw rejects its callers, and the next call starts afresh.
+    running = null;
   }
-  running = null;
 }
 
 /**

@@ -175,7 +175,7 @@ impl List {
 
 /// Every section of `v` with every row it serves, as places in it, in the view's own order: the deck has
 /// already searched, filtered and sorted them (L3). `Err` when a row cannot be read, so no part of a list
-/// that cannot be read is drawn.
+/// holding such a row is drawn.
 fn sections(v: &Value) -> Result<Vec<(usize, Vec<usize>)>, serde_json::Error> {
     let days = v["days"].as_array().map_or(&[][..], Vec::as_slice);
     days.iter()

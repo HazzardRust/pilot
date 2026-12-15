@@ -188,7 +188,7 @@ fn the_deck_searches_and_filters_by_the_params_the_window_sends() {
         })
     };
     assert_eq!(count(&served(&rows, &json!({ "kind": "tickets" }))), 5);
-    assert_eq!(count(&served(&rows, &json!({ "kind": "logs" }))), 0);
+    assert_eq!(count(&served(&rows, &json!({ "kind": "log" }))), 0);
 }
 
 fn keys(rt: &Runtime<State>) -> Vec<String> {
@@ -326,11 +326,36 @@ fn typing_searches_the_deck_and_back_leaves_the_archive() {
         "typing asked the deck once per edit at most: {asked} requests"
     );
 
+    // A kind's press and a sort's ask the deck too, which leaves out what the kind does not hold.
+    let before = requests.load(Ordering::SeqCst);
+    click(&mut rt, "archive-sort-title", 1280.0);
+    click(&mut rt, "archive-kind-log", 1280.0);
+    settle(&mut rt);
+    let ask = &rt.state.query.archive;
+    assert_eq!(ask.kind.as_deref(), Some("log"));
+    assert_eq!(
+        ask.sort,
+        ArchiveSort {
+            column: Column::Title,
+            ascending: true
+        }
+    );
+    let asked = requests.load(Ordering::SeqCst) - before;
+    assert!(
+        (1..=2).contains(&asked),
+        "a sort and a kind asked once each at most: {asked} requests"
+    );
+    let drawn = keys(&rt);
+    assert!(
+        !drawn.contains(&row(&ids[0])),
+        "the deck kept only the kind's rows: {drawn:?}"
+    );
+
     rt.update(|s, _| app::back(s));
     rt.frame(0.0);
     assert_eq!(
         rt.state.query.screen, "home",
-        "Back leaves the archive, not the last keystroke"
+        "Back leaves the archive, not the last keystroke, kind or sort"
     );
 }
 
