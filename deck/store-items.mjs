@@ -48,6 +48,7 @@ import { blockedShapeGaps, blockedStepFields, hasDefault, isBlockedTitle, isPilo
 import { barGaps, proposalShapeGaps, questionShapeGaps } from './question-shape.mjs';
 import { reportAskGaps } from './report-shape.mjs';
 import { findingsOn } from './closing-report.mjs';
+import { parseMediaUrl } from './media-store.mjs';
 import { ticketShapeGaps } from './ticket-shape.mjs';
 import { isReviewWalkthrough, unfencedGaps, walkthroughShapeGaps } from './walkthrough-shape.mjs';
 import { placeSteps } from './step-shell.mjs';
@@ -148,8 +149,8 @@ export function postItem({ kind, title, body, author, longer, files = [], mediaO
   if (isRecord({ kind })) refuseAsks([...reportAskGaps(title, [], 'title'), ...reportAskGaps(body, detail.screens)]);
 
   const item = {
-    // An agent's files (deck-media S3): owned by the ticket, else by this item, whose id `withFiles` minted as `mediaOwner` (F4).
-    id: files.length && mediaOwner !== undefined && mediaOwner !== given.ticket ? mediaOwner : newItemId(),
+    // An agent's files (deck-media S3): owned by the ticket, else by this item, whose id `withFiles` minted as `mediaOwner` (F4); one their url does not name is never an id.
+    id: files.length && mediaOwner !== given.ticket && parseMediaUrl(files[0].url)?.owner === mediaOwner ? mediaOwner : newItemId(),
     kind,
     title,
     body,

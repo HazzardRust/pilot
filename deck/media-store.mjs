@@ -70,7 +70,7 @@ function recordingsHeld(owner) {
   return fs.readdirSync(folder).filter((name) => MEDIA_ID.test(name.slice(0, -5)) && name.endsWith('.json')).filter((name) => {
     try {
       const stored = JSON.parse(fs.readFileSync(path.join(folder, name), 'utf8'));
-      return stored.by !== 'user' && stored.type === KINDS.mp4.type &&fs.existsSync(path.join(folder, `${stored.id}.mp4`));
+      return stored.by !== 'user' && stored.type === KINDS.mp4.type && fs.existsSync(path.join(folder, `${stored.id}.mp4`));
     } catch (err) {
       if (err.code === 'ENOENT' || err instanceof SyntaxError) return false; // a torn or swept descriptor holds nothing
       throw err;

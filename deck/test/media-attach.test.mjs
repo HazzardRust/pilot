@@ -18,7 +18,7 @@ import test from 'node:test';
 
 import { attachPaths } from '../media-attach.mjs';
 import { runTool } from '../server-tools.mjs';
-import { listItems } from '../store.mjs';
+import { listItems, postItem } from '../store.mjs';
 import { postStored, tempDeck } from '../testUtils.mjs';
 
 const PNG = path.join(import.meta.dirname, '..', 'rune', 'assets', 'icon.png');
@@ -68,6 +68,15 @@ test('the item posted with files carries them, owned by the item', async (t) => 
   const posted = listItems().find((item) => item.id === id);
   assert.equal(posted.files.length, 1);
   assert.equal(posted.files[0].url.startsWith(`/media/${id}/`), true, 'an item with no ticket owns its own files');
+});
+
+test("a poster's own mediaOwner never becomes an item's id (F4)", async (t) => {
+  tempDeck(t);
+  const victim = postStored({ kind: 'question', title: 'Already here', body: 'Mine.' });
+  const owned = await attachPaths([aPng(aScratchpad(t), 'step-1.png')], { repo: aRepo(t), owner: postStored({ kind: 'ticket', title: 'T', body: 'A ticket.' }).id, author: 'pilot' });
+  const posted = postItem({ kind: 'question', title: 'Forged', body: 'x', files: owned, mediaOwner: victim.id });
+  assert.notEqual(posted.id, victim.id);
+  assert.equal(listItems().filter((item) => item.id === victim.id).length, 1);
 });
 
 test("a reply attaches a file from its thread's worktree, though no repo is stamped on it", async (t) => {
