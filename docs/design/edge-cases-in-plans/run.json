@@ -1,0 +1,156 @@
+{
+  "slug": "edge-cases-in-plans",
+  "feature": "Edge cases in every plan",
+  "ticket": "itm_968fdd8afead",
+  "branch": "feat/edge-cases-in-plans",
+  "base": "hazzardrust-pilot",
+  "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-edge-cases-in-plans",
+  "artefact": "docs/design/edge-cases-in-plans/architecture.md",
+  "slices": [
+    {
+      "slice": "S1",
+      "state": "pushed 203bafb",
+      "branch": "slice/edge-cases-in-plans-s1",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-edge-cases-in-plans-s1"
+    },
+    {
+      "slice": "S2",
+      "state": "planned",
+      "after": [
+        "S1",
+        "S5"
+      ]
+    },
+    {
+      "slice": "S3",
+      "state": "planned",
+      "after": [
+        "S1"
+      ]
+    },
+    {
+      "slice": "S4",
+      "state": "planned",
+      "after": [
+        "S1"
+      ]
+    },
+    {
+      "slice": "S5",
+      "state": "implementing",
+      "branch": "slice/edge-cases-in-plans-s5",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-edge-cases-in-plans-s5"
+    },
+    {
+      "slice": "S6",
+      "state": "planned",
+      "after": [
+        "S5"
+      ]
+    },
+    {
+      "slice": "S7",
+      "state": "planned",
+      "after": [
+        "S4"
+      ]
+    },
+    {
+      "slice": "feature",
+      "state": "implementing",
+      "after": [
+        "S1",
+        "S2",
+        "S3",
+        "S4",
+        "S5",
+        "S6",
+        "S7"
+      ],
+      "branch": "feat/edge-cases-in-plans"
+    }
+  ],
+  "next": "co-pilot: integrate S1 (203bafb); S5 implementing; then pilot ready for S3/S4.",
+  "updatedAt": "2026-12-15T22:27:07.749Z",
+  "friction": [
+    {
+      "agent": "pilot-architect",
+      "what": "deck/server-tools.mjs and deck/store-items.mjs near the 800-line bar forced both new deck checks into other files",
+      "evidence": "server-tools.mjs 797, store-items.mjs 792 (wc -l)"
+    },
+    {
+      "agent": "pilot-architect",
+      "what": "pilot tickets and the merge reply printed the pilot's slice guesses to the architect",
+      "evidence": "deck/tickets.mjs:113, server-tools.mjs:627"
+    },
+    {
+      "kind": "drain",
+      "what": "deck refused two posts for shape (Research line, evidence on the number's own line); each reposted",
+      "size": 2
+    },
+    {
+      "agent": "pilot-architect",
+      "what": "a fresh design worktree has no node_modules, so the architect's test gate fails before any test and it cannot run npm ci itself; the pilot ran it",
+      "evidence": "C:\\Users\\jrylk\\.claude\\pilot\\logs\\20261215T103127755Z-test-cli.log"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "the signed plan failed its own edge-case check: spec 1 in no row and not on None found",
+      "evidence": "S1 B3/B5 could not pass; one round-trip, seam change adds 1 to None found",
+      "size": 1
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "checkSpec's rule tests live in check-spec.test.mjs, not the slice's check-slices.test.mjs; a new rule broke 13 tests in an unowned file",
+      "evidence": "scripts/test/check-spec.test.mjs"
+    }
+  ],
+  "trailers": {
+    "S1": {
+      "at": "203bafb7b1d810c2a84b513a4a1df96bbf572c42",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE",
+        "Review: pilot:typescript-reviewer aa66066bc56b19bd2 0/0/2/3/0 0 0 4 1",
+        "Evidence: B1 test: edgeCaseGaps → exactly 1 gap naming E3 and the column, for a blank or whitespace-only \"What it says\", \"Where it shows\" and \"What they can do next\". Red under a stub module returning [] (fail 6 of 38), green after.",
+        "Evidence: B2 test: 1 gap each for evidence read (names \"read\"), blank evidence, no slice (\"Slice\"), S9 not in §8, and E3 renumbered E2 (\"E2 is given twice\"). A fenced table → edgeCaseIds [] plus gaps for specs 1 and 2. Fenced with no None found, or no table at all → the 1 no-table gap. Red under the stub, green after.",
+        "Evidence: B3 test: edgeCaseGaps(this run's architecture.md) = []. None found without 3 → 1 gap naming spec 3. A `2-3` range counts. Red under the stub, green after.",
+        "Evidence: B4 test: checkSpec on a plan with 3 §2.1 rows holding no numeral outside code → []; the §2 line \"It works.\" → spec-bar at line 12. At base the same plan got 3 spec-bar problems at lines 18-20, matching spec 13's \"before: 3\". Also checkSpec → `{line 19, rule edge-case}` for E2's empty \"What it says\".",
+        "Evidence: B5 run: `node scripts/check-slices.mjs docs/design/edge-cases-in-plans/architecture.md` → \"1 file(s) checked\", exit 0."
+      ]
+    }
+  },
+  "gate1At": "2026-12-15T10:39:33.624Z",
+  "agents": [
+    {
+      "agent": "pilot-implementer",
+      "slice": "S1",
+      "start": "2026-12-15T22:17:30.000Z",
+      "end": "2026-12-15T22:26:48.000Z"
+    },
+    {
+      "agent": "pilot-implementer",
+      "slice": "S5",
+      "start": "2026-12-15T22:17:30.000Z"
+    }
+  ],
+  "tests": [
+    {
+      "where": "implementer",
+      "branch": "slice/edge-cases-in-plans-s1",
+      "sha": "a69d3a2b049460626e6f2226d94c3cf6dedfafda",
+      "scope": "selected 48 of 832 test files since a69d3a2; deferred: selection is 61285 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 1.04,
+      "at": "2026-12-15T22:23:16.901Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/edge-cases-in-plans-s1",
+      "sha": "aa0403682de8f4d2478ccccdccf1bfbda5c9460f",
+      "scope": "selected 48 of 832 test files since a69d3a2; deferred: selection is 61285 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 1.04,
+      "at": "2026-12-15T22:26:17.540Z"
+    }
+  ]
+}
