@@ -184,6 +184,7 @@ pub fn since(iso: Option<&str>, now: SystemTime) -> String {
 fn press(s: &mut State, id: &str, label: &str) {
     let q = &mut s.regions.queue;
     q.confirming = None;
+    q.closing = None;
     if q.sent.contains_key(id) {
         return;
     }
