@@ -323,8 +323,9 @@ function withSessionIdentity(name, args) {
   // without one: it is then in the queue but in nobody's `Yours`, which is the
   // safe direction to be wrong in.
   //
-  // `run` is overruled like `repo`: the daemon stamps nothing from a run, so none is sent.
-  if (name === 'deck_post') return { ...args, repo: repo === null ? undefined : repo, run: undefined };
+  // `run` is overruled like `repo`: the daemon stamps nothing from a run, so none is sent. Nor is `tokens`:
+  // a hand-off's token figure is the deck's or the guard's, never an agent's (handoff-rate L4).
+  if (name === 'deck_post') return { ...args, repo: repo === null ? undefined : repo, run: undefined, tokens: undefined };
   // Reading and waiting are the other way round: `repo` is a filter the agent may set,
   // and the session only says which run is asking when the agent did not. Being told
   // is what lets the deck record the hand-off against this run rather than against
