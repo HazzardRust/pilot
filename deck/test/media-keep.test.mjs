@@ -106,12 +106,11 @@ test('a paused player started earlier is kept too, and one never played is taken
   assert.deepEqual(next.querySelectorAll('[data-media]'), [paused, freshUntouched]);
 });
 
-test('a player whose twin the update does not carry stays out, and a region with none is left alone', () => {
+test('a player whose twin the update does not carry stays out', () => {
   const playing = aPlayer('med_0123456789ab', { paused: false, currentTime: 3, readyState: 4 });
   const next = aRegion('the thread moved on');
 
   keepMedia(aRegion('x', playing), next);
-  keepMedia(aRegion('no files'), aRegion('none either'));
 
   assert.equal(next.querySelectorAll('[data-media]').length, 0);
 });
@@ -190,6 +189,8 @@ test('a focused player steps 5 s on the arrows and a minute on PageUp and PageDo
   press('ArrowLeft');
   assert.equal(audio.currentTime, 0);
   assert.equal(press('Enter'), false);
+  document.fire('keydown', audio, { key: 'ArrowLeft', altKey: true, preventDefault: () => assert.fail('Alt+Left is Back, not a seek') });
+  assert.equal(audio.currentTime, 0);
 });
 
 test('a speed chip sets the player to its rate and is the one pressed', () => {

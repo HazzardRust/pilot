@@ -58,7 +58,7 @@ export function install(env, notices, sizes, stamp, resent, chat) {
     // A player's controls take focus, and a thread frozen while a video plays would hear no reply (deck-media S5):
     // focus inside a player does not hold the region, which `keepSwap` swaps around the player instead.
     var active = document.activeElement;
-    var inPlayer = Boolean(active && active.closest && active.closest('[data-media]'));
+    var inPlayer = Boolean(active && active.closest && active.closest('[data-media].player'));
     if (region.contains(active) && !inPlayer) return true;
     if (region.querySelectorAll('.chips li').length) return true; // files dropped and not yet sent (deck-media S1)
     var boxes = region.querySelectorAll('textarea');
@@ -375,14 +375,14 @@ export function install(env, notices, sizes, stamp, resent, chat) {
       });
   };
 
+  // Speed chips, seek keys and the removed and broken boxes, for every player any swap brings in (deck-media S5).
+  watchPlayers(document, fetch);
+
   // A change is announced only to the pages already listening, so whatever was
   // written between this page being served and its stream connecting — an
   // agent's answer to the reply whose 303 loaded it, milliseconds later — was
   // announced to nobody. Reading once on every open catches that, and what a
   // dropped stream missed too.
-  // Speed chips and the removed and broken boxes, for every player any swap brings in (deck-media S5).
-  watchPlayers(document, fetch);
-
   var stream = new EventSource('/events');
   stream.addEventListener('changed', refresh);
   stream.addEventListener('open', refresh);

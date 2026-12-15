@@ -269,6 +269,7 @@ export function watchPlayers(document, fetch) {
   document.addEventListener('keydown', function (event) {
     var media = event.target;
     var step = Object.prototype.hasOwnProperty.call(STEPS, event.key) ? STEPS[event.key] : 0;
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return; // Alt+Left is the browser's Back
     if (!step || !media || !media.matches || !media.matches('audio, video') || !media.closest('[data-media]')) return;
     event.preventDefault();
     var end = Number.isFinite(media.duration) ? media.duration : Infinity;
