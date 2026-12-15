@@ -15,12 +15,12 @@
     },
     {
       "slice": "S2",
-      "state": "integrating onto 3cec284",
+      "state": "integrated at b5d6b4e",
       "after": [
         "S1"
       ],
       "branch": "slice/handoff-rate-s2",
-      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-handoff-rate-s2"
+      "worktree": "-"
     },
     {
       "slice": "S3",
@@ -30,7 +30,7 @@
     },
     {
       "slice": "S4",
-      "state": "pushed 6882320",
+      "state": "integrating onto b5d6b4e",
       "after": [
         "S2",
         "S3"
@@ -48,8 +48,8 @@
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-handoff-rate-s5"
     }
   ],
-  "next": "S1 integrated at 3cec284 (6604 pass); integrating S2, then S4; ubuntu check per tip; then full checks, fundamentalist + QA.",
-  "updatedAt": "2026-12-15T01:54:35.095Z",
+  "next": "S2 integrated at b5d6b4e (6606 pass); integrating S4 (last slice); then full checks, fundamentalist + QA.",
+  "updatedAt": "2026-12-15T02:10:54.510Z",
   "friction": [
     {
       "agent": "architect",
@@ -351,6 +351,15 @@
       "exit": 0,
       "minutes": 26.52,
       "at": "2026-12-15T01:54:11.262Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/handoff-rate",
+      "sha": "3cec284f98ba7c68fb91da1a59efd9d331342b36",
+      "scope": "full suite: selection is 42196 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 15.85,
+      "at": "2026-12-15T02:10:38.229Z"
     }
   ]
 }
