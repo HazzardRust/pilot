@@ -9,23 +9,27 @@
   "slices": [
     {
       "slice": "S1 An expired limit disappears from the deck, the line and the alert",
-      "state": "pushed 6f0c4b3",
+      "state": "integrated",
       "branch": "slice/status-line-truth-s1",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-status-line-truth-s1"
     },
     {
       "slice": "S2 Each tab shows its own session's context",
-      "state": "planned",
+      "state": "implementing",
       "after": [
         "S1 An expired limit disappears from the deck, the line and the alert"
-      ]
+      ],
+      "branch": "slice/status-line-truth-s2",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-status-line-truth-s2"
     },
     {
       "slice": "S3 A scratch deck has its own usage",
-      "state": "planned",
+      "state": "pushed cecf09c",
       "after": [
         "S1 An expired limit disappears from the deck, the line and the alert"
-      ]
+      ],
+      "branch": "slice/status-line-truth-s3",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-status-line-truth-s3"
     },
     {
       "slice": "S4 The deck shows ctx as a count",
@@ -35,8 +39,8 @@
       ]
     }
   ],
-  "next": "S1 pushed 6f0c4b3 with fixture fix; integrate, then S2 and S3 in parallel.",
-  "updatedAt": "2026-12-15T18:38:09.878Z",
+  "next": "S3 pushed cecf09c; integrate it; S2 implementing; S4 after S2.",
+  "updatedAt": "2026-12-15T18:59:18.978Z",
   "friction": [
     {
       "agent": "pilot-opportunity-analyst",
@@ -97,6 +101,16 @@
       "agent": "pilot:pilot-implementer",
       "what": "slice selection missed deck/test/telemetry-line.test.mjs, a fixture with a hand-typed reset date now past; integrate's run caught it",
       "evidence": "integrate: 6617 pass, 1 fail, telemetry-line.test.mjs:201"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "a scratch deck's GET /api/usage needs its bearer secret; the first red was a 401, not the behaviour, costing one test cycle",
+      "evidence": "S3 report"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "Chrome DevTools tools unavailable in the implementer session, so S3's look was shown through HTTP and header HTML, not a browser",
+      "evidence": "S3 report B3"
     }
   ],
   "trailers": {
@@ -114,6 +128,17 @@
         "Evidence: gate pilot test --as implementer --scope slice: 810 pass, 0 fail.",
         "Evidence: fixture fix deck/test/telemetry-line.test.mjs resetsAt 2026-09-01 -> 2100-01-01 (past reset under spec 2); telemetry-line, view-usage, inbox: 91 pass, 0 fail."
       ]
+    },
+    "S3": {
+      "at": "cecf09c9a51fc00f76ee2692aaf5e3ec612bc662",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE",
+        "Review: pilot:typescript-reviewer a7609e9e8e51b138d 0/0/0/3/0 0 0 0 3",
+        "Evidence: B1 test: a scratch deck reads its own file. On S1's tip, the scratch /api/usage answered the inherited live file's figures, {ctx 73, session 88, weekly 91}, where all-null was expected. Green after daemonEnv added PILOT_USAGE_FILE: all-null with no scratch file, and 12/34/56 once the hook wrote the scratch file.",
+        "Evidence: B2 test: a scratch session writes the scratch file. With the PILOT_USAGE_FILE line removed, it went red: the sentinel home file's mtime moved. With the line, it is green: the sentinel is untouched and the scratch file holds session 43, weekly 65.",
+        "Evidence: B3 look: a scratch deck from this branch on :55326; its /api/usage was {ctx:null, session:null, weekly:null}, and its header HTML read \"session unknown, weekly unknown\". The live file read through readUsage gave weekly 59.",
+        "Evidence: gate pilot test --as implementer --scope slice: 1041 pass, 0 fail."
+      ]
     }
   },
   "gate1At": "2026-12-15T10:11:36.525Z",
@@ -129,6 +154,17 @@
       "slice": "S1",
       "start": "2026-12-15T18:58:00.000Z",
       "end": "2026-12-15T19:10:00.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S2",
+      "start": "2026-12-15T19:42:00.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S3",
+      "start": "2026-12-15T19:42:00.000Z",
+      "end": "2026-12-15T20:05:00.000Z"
     }
   ],
   "tests": [
@@ -149,6 +185,24 @@
       "exit": 1,
       "minutes": 15.07,
       "at": "2026-12-15T18:32:42.038Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/status-line-truth",
+      "sha": "9161386360f41c3c27703d415f8b27e5955a27af",
+      "scope": "full suite: selection is 44067 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 14.71,
+      "at": "2026-12-15T18:53:02.869Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/status-line-truth-s3",
+      "sha": "afe51ca22560d45b3dad9b090e3fad24f66d0fd0",
+      "scope": "selected 106 of 833 test files since afe51ca",
+      "exit": 0,
+      "minutes": 2.6,
+      "at": "2026-12-15T18:58:49.498Z"
     }
   ]
 }
