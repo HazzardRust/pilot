@@ -74,7 +74,7 @@ fn window() -> Runtime<State> {
             { "slice": "S2 the next", "lane": 0, "row": 1, "state": "doing" },
         ], "edges": [{ "from": 0, "to": 1, "lane": 0 }] },
         "chat": { "id": "itm_chat", "messages": [
-            // A stamp ahead of the clock reads "T+0m" whenever the test runs.
+            // A stamp ahead of the clock reads "0m" whenever the test runs.
             { "by": "pilot", "at": "2999-01-01T00:00:00Z", "text": "Words from the pilot" },
         ] },
     });
@@ -154,7 +154,7 @@ fn content_selects_and_labels_do_not() {
     let mut rt = window();
     for said in [
         "Words from the pilot",
-        "pilot · T+0m",
+        "pilot · 0m",
         "Explore",
         "implementing",
     ] {
