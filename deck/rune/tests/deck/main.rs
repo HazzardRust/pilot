@@ -27,6 +27,7 @@ mod no_wait;
 mod notifications;
 mod preview;
 mod queue;
+mod queue_card;
 mod reply;
 mod scroll;
 mod skeleton;
