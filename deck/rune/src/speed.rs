@@ -276,25 +276,23 @@ pub fn viewed(dir: &Path) {
     flush();
 }
 
-/// An archive view's row (archive-speed spec 7): how long the archive region took to build and how big
-/// the region came, and nothing of a row's title or id.
+/// An archive view's row (archive-speed spec 7): how long the archive region took to build, and
+/// nothing of a row's title or id.
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 struct ArchiveRow {
     at: String,
     action: &'static str,
     build_ms: u64,
-    view_bytes: u64,
 }
 
 /// An archive view landed: appends its row beside the press rows. Called on the live reader's thread,
 /// never the UI's; a failed write is named on stderr and costs nothing else.
-pub fn archive_built(dir: &Path, build_ms: u64, bytes: u64) {
+pub fn archive_built(dir: &Path, build_ms: u64) {
     let row = ArchiveRow {
         at: now_iso(),
         action: "archive-view",
         build_ms,
-        view_bytes: bytes,
     };
     if let Err(err) = write_row(dir, &row) {
         eprintln!("pilot-deck: the speed row was not written: {err}");
@@ -481,7 +479,7 @@ mod tests {
     fn an_archive_view_leaves_a_row() {
         let dir = std::env::temp_dir().join(format!("rune-speed-archive-{}", std::process::id()));
         fs::create_dir_all(&dir).unwrap();
-        archive_built(&dir, 37, 5000);
+        archive_built(&dir, 37);
         let text = fs::read_to_string(dir.join(LOG)).unwrap();
         fs::remove_dir_all(&dir).unwrap();
         assert_eq!(text.lines().count(), 1);
@@ -495,14 +493,11 @@ mod tests {
         keys.sort_unstable();
         assert_eq!(
             keys,
-            ["action", "at", "buildMs", "viewBytes"],
+            ["action", "at", "buildMs"],
             "nothing of a title or id"
         );
         assert_eq!(row["action"], "archive-view");
-        assert_eq!(
-            (row["buildMs"].as_u64(), row["viewBytes"].as_u64()),
-            (Some(37), Some(5000))
-        );
+        assert_eq!(row["buildMs"].as_u64(), Some(37));
     }
 
     #[test]

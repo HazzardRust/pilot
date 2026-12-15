@@ -129,7 +129,7 @@ test('a log that cannot be read for any reason but absence is an error, not no r
 });
 
 /** An archive row as `archive_built` writes it (deck/rune/src/speed.rs). */
-const archiveRow = (buildMs) => ({ at: '2026-12-16T10:00:00.000Z', action: 'archive-view', buildMs, viewBytes: 5000 });
+const archiveRow = (buildMs) => ({ at: '2026-12-16T10:00:00.000Z', action: 'archive-view', buildMs });
 
 test('archive builds are summarised apart from presses', () => {
   const presses = [row({ postMs: 10 }), row({ postMs: 20 })];
