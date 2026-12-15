@@ -66,6 +66,19 @@ function sync(state) {
     state.send.disabled = flying > 0;
     state.send.textContent = flying > 0 ? 'Uploading ' + (taken.length + 1) + ' of ' + (taken.length + flying) + '…' : state.sendLabel;
   }
+  // A question's options wait too; only those this upload turned off come back on, so a locked option stays locked.
+  if (flying > 0) {
+    state.options.forEach(function (button) {
+      if (button.disabled) return;
+      button.disabled = true;
+      state.held.push(button);
+    });
+  } else {
+    state.held.forEach(function (button) {
+      button.disabled = false;
+    });
+    state.held = [];
+  }
 }
 
 function paint(state, chip, why, retry) {
@@ -311,7 +324,14 @@ export function dropFiles(form) {
   field.name = 'files';
   field.value = '';
   var box = form.querySelector('textarea');
-  var send = form.querySelector('button[type="submit"]');
+  // A question draws its options (`name="choice"`) before Reply, so Send is the first submit button with no name (E6).
+  var send = null;
+  var options = [];
+  var buttons = form.querySelectorAll('button[type="submit"]');
+  for (var at = 0; at < buttons.length; at += 1) {
+    if (buttons[at].name === 'choice') options.push(buttons[at]);
+    else if (!send && !buttons[at].name) send = buttons[at];
+  }
   var row = form.querySelector('.send');
   form.insertBefore(field, row || null);
   form.insertBefore(list, row || null);
@@ -331,6 +351,8 @@ export function dropFiles(form) {
     boxRequired: Boolean(box && box.hasAttribute('required')),
     send: send,
     sendLabel: send ? send.textContent : '',
+    options: options,
+    held: [],
   };
   form.deckMedia = state;
 

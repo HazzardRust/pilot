@@ -219,7 +219,7 @@ S1 is the walking skeleton. A dropped PNG goes through the upload route, `ingest
 ## 9. Acceptance evidence
 
 On the scratch deck (A6), in the web deck and the Rune window from `feat/deck-media`:
-1. Drop a PNG, an MP3 and a ZIP on a reply. Two chips go green, and the ZIP's chip is red, naming the allowed kinds. Send: the picture shows and the audio has a player (spec 1, 14).
+1. Drop a PNG, an MP3 and a ZIP on a reply. Two chips settle as attached (a neutral chip), and the ZIP's chip is red, naming the allowed kinds. Send: the picture shows and the audio has a player (spec 1, 14).
 2. Drop a 5 MB log. The agent's received message shows a path, a size and 20 lines (spec 2).
 3. Play a 40-minute audio, seek to the middle, change volume and speed while another thread updates. It keeps playing (spec 3).
 4. QA's walkthrough opens with a screenshot, and, with ffmpeg, a recording under 30 s (spec 4, 5, 10).

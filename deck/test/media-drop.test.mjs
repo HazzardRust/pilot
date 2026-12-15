@@ -27,17 +27,19 @@ function anElement(tag) {
   return el;
 }
 
-/** A reply form as `renderReplyForm` draws one, on a document whose window's fetch is the test's. */
-function aForm(fetch) {
+/** A reply form as `renderReplyForm` draws one, on a document whose window's fetch is the test's; `options` are a question's buttons, drawn before Reply. */
+function aForm(fetch, options = []) {
   const document = { createElement: anElement, defaultView: { fetch, AbortController } };
   const form = anElement('form');
   const id = Object.assign(anElement('input'), { value: 'itm_0123456789ab' });
   const box = anElement('textarea');
   box.setAttribute('required', '');
   const send = Object.assign(anElement('button'), { textContent: 'Reply' });
+  const buttons = [...options.map(([label, disabled = false]) => Object.assign(anElement('button'), { name: 'choice', value: label, textContent: label, disabled })), send];
   form.ownerDocument = document;
-  form.querySelector = (selector) => ({ 'input[name="id"]': id, textarea: box, 'button[type="submit"]': send })[selector] ?? null;
-  return { form, box, send };
+  form.querySelector = (selector) => ({ 'input[name="id"]': id, textarea: box })[selector] ?? null;
+  form.querySelectorAll = (selector) => (selector === 'button[type="submit"]' ? buttons : []);
+  return { form, box, send, options: buttons.slice(0, -1) };
 }
 
 const aFile = (name, size = 2048) => ({ name, size, lastModified: 1 });
@@ -129,6 +131,21 @@ test('a file removed on its way up is called off, and Send comes back', () => {
 
   assert.equal(signal.aborted, true);
   assert.deepEqual({ disabled: send.disabled, label: send.textContent, chips: form.deckMedia.chips.length }, { disabled: false, label: 'Reply', chips: 0 });
+});
+
+test("on a question, Reply is the button that waits on an upload, and the options go off with it (E6)", async () => {
+  let arrive = null;
+  const { form, send, options } = aForm(() => new Promise((resolve) => {
+    arrive = () => resolve({ status: 201, json: () => Promise.resolve({ id: 'med_000000000001' }) });
+  }), [['Yes'], ['No'], ['Later', true]]);
+  dropFiles(form);
+  drop(form, asItem(aFile('shot.png')));
+
+  const look = () => ({ reply: [send.disabled, send.textContent], options: options.map((button) => [button.textContent, button.disabled]) });
+  assert.deepEqual(look(), { reply: [true, 'Uploading 1 of 1…'], options: [['Yes', true], ['No', true], ['Later', true]] });
+  arrive();
+  await settled();
+  assert.deepEqual(look(), { reply: [false, 'Reply'], options: [['Yes', false], ['No', false], ['Later', true]] }, 'an option off before the upload stays off');
 });
 
 test('a sent reply draws its image lazily, linked full size, and a name is text, never markup', () => {
