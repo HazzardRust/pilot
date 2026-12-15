@@ -91,6 +91,7 @@ None is lasting; nothing goes to `GLOSSARY.md`.
 - **L6** A limit with no `resetsAt` is live: nothing says it reset. Rejected: dropping it, which hides a real limit on payloads that omit the time.
 - **L7** The usage log keeps `decks` as folder → ctx, the newest entry per folder, and never a session id (ADR 0043).
 - **L8** Grilling level is Functionality, pressed by the user on itm_4841f1dc08f3: only functionality-level assumptions are posted; technical ones stand assumed, listed at Gate 1.
+- **L10** QA environment, pressed by the user on itm_26046caf02ea: this machine, two real pilot sessions in one folder plus a scratch deck beside the live deck, all reading and writing a copy of the usage state file through `PILOT_USAGE_FILE` (honoured by every hook from S1); the live usage file is never touched.
 - **L9** The run's ADR is `docs/adr/NNNN-status-line-truth.md` (L1-L7), cited ADR NNNN; the landing numbers it.
 
 ## 6. Assumed decisions
