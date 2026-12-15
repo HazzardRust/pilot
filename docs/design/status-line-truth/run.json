@@ -1,0 +1,85 @@
+{
+  "slug": "status-line-truth",
+  "feature": "Status line truth",
+  "ticket": "itm_d749dad7babf",
+  "branch": "feat/status-line-truth",
+  "base": "hazzardrust-pilot",
+  "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-status-line-truth",
+  "artefact": "docs/design/status-line-truth/architecture.md",
+  "slices": [
+    {
+      "slice": "S1 An expired limit disappears from the deck, the line and the alert",
+      "state": "planned"
+    },
+    {
+      "slice": "S2 Each tab shows its own session's context",
+      "state": "planned",
+      "after": [
+        "S1 An expired limit disappears from the deck, the line and the alert"
+      ]
+    },
+    {
+      "slice": "S3 A scratch deck has its own usage",
+      "state": "planned",
+      "after": [
+        "S1 An expired limit disappears from the deck, the line and the alert"
+      ]
+    },
+    {
+      "slice": "S4 The deck shows ctx as a count",
+      "state": "planned",
+      "after": [
+        "S2 Each tab shows its own session's context"
+      ]
+    }
+  ],
+  "next": "Gate 1 itm_a11fa5424ea7 at 3bba75ec waits on Sign off; on the press deck_resolve the gate1 (turns the ticket yellow), finished: planned, take the next planning ticket. Media itm_779d90aedb4c: successor co-pilot live; on hand-back deck_ticket need, then co-pilot itm_6f474cbd3bed (its S1 also commits the vercel project-scope disable).",
+  "updatedAt": "2026-12-15T09:24:24.330Z",
+  "friction": [
+    {
+      "agent": "pilot-opportunity-analyst",
+      "what": "no case logbook or problem-analysis thread came with the case; rebuilt the IS / IS NOT table itself",
+      "evidence": "analyst report on itm_402d7612d15e"
+    },
+    {
+      "agent": "pilot-opportunity-analyst",
+      "what": "pilot store export writes an undocumented gzip of {manifest, entries}; two extra probes",
+      "evidence": "analyst report"
+    },
+    {
+      "agent": "pilot-opportunity-analyst",
+      "what": "1200-character question body limit refused the first proposal post",
+      "evidence": "itm_d8cdef3b9625"
+    },
+    {
+      "kind": "drain",
+      "what": "signed gate1 left its ticket red until the pilot deck_resolved the gate; found by grepping landing.mjs:434",
+      "size": 4
+    },
+    {
+      "agent": "pilot-architect",
+      "what": "three hard-coded copies of the usage state path beside the one that honours PILOT_USAGE_FILE",
+      "evidence": "statusline.js:43, context-usage-alert.js:36, context-size-guard.js:159"
+    },
+    {
+      "agent": "pilot-architect",
+      "what": "files at 795-799 of the 800-line bar rule out the obvious design",
+      "evidence": "server-routes.mjs 795, store-runs.mjs 799"
+    },
+    {
+      "agent": "pilot-architect",
+      "what": "finding which process writes the usage file took 5 probes; the user's statusLine is claude-meter",
+      "evidence": "scripts/install-settings.mjs:554"
+    },
+    {
+      "kind": "drain",
+      "what": "cargo release build of Rune in the plugin cache for a human step: 11m 48s",
+      "size": 708
+    },
+    {
+      "kind": "drain",
+      "what": "co-pilot crew-handoff read as a false lane release; old co-pilot resumed past its context mark before the handoff item was read",
+      "size": 6
+    }
+  ]
+}
