@@ -55,13 +55,13 @@
     },
     {
       "slice": "S7 Ages without \"T+\"",
-      "state": "pushed afd039a",
+      "state": "integrated",
       "branch": "slice/archive-speed-s7",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-archive-speed-s7"
     },
     {
       "slice": "S8 Archive build times in pilot speed",
-      "state": "pushed 45d8a53",
+      "state": "pushed 919245b",
       "after": [
         "S1",
         "S5"
@@ -85,8 +85,8 @@
       "text": "Optional: drop nine unused user-scope plugins; PowerShell `pilot plugins --proposal` prints each `claude plugin disable <name> --scope user` line to run"
     }
   ],
-  "next": "co-pilot: S9 integrated at 416628d; integrating S7 afd039a, then S8 45d8a53; then full CI wait and step 7.",
-  "updatedAt": "2026-12-15T16:22:39.696Z",
+  "next": "pilot integrate --dir feat slice/archive-speed-s8 at 919245b; then checks --wait 45 on the tip, base check, step 7 spawns (fundamentalist, bug-finder, QA, security-reviewer).",
+  "updatedAt": "2026-12-15T16:44:58.576Z",
   "friction": [
     {
       "agent": "pilot-architect",
@@ -202,6 +202,21 @@
       "agent": "pilot:pilot-implementer",
       "what": "scripts/archive-timing.mjs exits 1 on every run because the cold open (worker start included) is over its 2000 ms bound",
       "evidence": "S9 implementer report"
+    },
+    {
+      "agent": "pilot:pilot-co-pilot",
+      "what": "Rune deck CI at 416628d failed live::a_refresh_keeps_the_users_place: the scratch deck exited 1 at startup (the brief's known startup flake, another test); S9 touched no Rune or deck startup file; read again at 4ac6c0e",
+      "evidence": "gh run 49588354722: tests/deck/support/mod.rs:117 'no scratch deck answered http://127.0.0.1:50745: it exited with code 1'"
+    },
+    {
+      "agent": "pilot:pilot-co-pilot",
+      "what": "two slices (S6, S8) went red at integration only on `cargo fmt --check`: the implementer gate runs build, test and clippy but not fmt, and each red costs a 25-minute re-integration",
+      "evidence": "C:\\Users\\jrylk\\.claude\\pilot\\logs\\20261215T162914985Z-slice-archive-speed-s8.log:7116; S6 log 20261215T145935881Z nav.rs:722"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "cargo fmt --check is not in the slice's own gate, so a Rust test edit went in unformatted and only integration caught it",
+      "evidence": "S8 integration red on speed.rs:486 with Node 6632 pass, 0 fail; fixed at 919245b"
     }
   ],
   "trailers": {
@@ -297,7 +312,7 @@
       ]
     },
     "S8": {
-      "at": "45d8a53",
+      "at": "919245b2b88ec1a57b8e6567f72d3447ccc53c75",
       "lines": [
         "Reviewed-by: pilot:rust-reviewer: APPROVE",
         "Reviewed-by: pilot:typescript-reviewer: APPROVE",
@@ -305,7 +320,9 @@
         "Review: pilot:typescript-reviewer a9c33f70915947ec6 0/0/0/1/0 0 0 0 1",
         "Evidence: B1 test: red was the cargo test --lib an_archive_view compile error, archive_built not found. Green is speed::tests::an_archive_view_leaves_a_row: one line whose keys are exactly action, at, buildMs, viewBytes, action archive-view, buildMs 37, viewBytes 5000.",
         "Evidence: B2 test: red was 2 failed, 13 passed; green 15 pass. summarise returns archive {n:100,p50:50,p95:95} over archive rows only, null with none; count and fields unchanged for press rows. pilot speed prints the archive line last.",
-        "Evidence: B3 run: scratch deck on its own port, temp PILOT_DECK_DIR (empty store); /api/view?screen=archive three times gave buildMs 30, 8, 6; pilot speed over those rows printed archive build p50 8 ms p95 30 ms (3 builds). Rune writing the rows not run in a window; the writer is covered by B1."
+        "Evidence: B3 run: scratch deck on its own port, temp PILOT_DECK_DIR (empty store); /api/view?screen=archive three times gave buildMs 30, 8, 6; pilot speed printed archive build p50 8 ms p95 30 ms (3 builds). Rune writing the rows not run in a window; the writer is covered by B1.",
+        "Evidence: rebase onto 4ac6c0e at 10bf15f: view/archive.mjs keeps S2's warm call and S9's memo, buildMs taken before the warm; speed-summary and archive-* tests 91 pass; probe: archive build p50 1 ms p95 17 ms (3 builds).",
+        "Evidence: B-fmt run: in deck/rune, `cargo fmt` then `cargo fmt --check` printed no output (exit 0). `cargo clippy` finished with no warnings. `cargo test --lib speed` printed \"test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out\"."
       ]
     },
     "S9": {
@@ -368,7 +385,7 @@
       "agent": "pilot:pilot-implementer",
       "slice": "S8",
       "start": "2026-12-16T02:50:00.000Z",
-      "end": "2026-12-16T03:55:00.000Z"
+      "end": "2026-12-16T08:10:00.000Z"
     },
     {
       "agent": "pilot:pilot-implementer",
@@ -381,6 +398,12 @@
       "slice": "S9",
       "start": "2026-12-16T06:10:00.000Z",
       "end": "2026-12-16T06:45:00.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S8",
+      "start": "2026-12-15T16:44:00.000Z",
+      "end": "2026-12-15T16:55:00.000Z"
     }
   ],
   "tests": [
@@ -545,6 +568,24 @@
       "exit": 0,
       "minutes": 14.75,
       "at": "2026-12-15T16:22:20.926Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/archive-speed",
+      "sha": "416628d020562257d0002570925959f15bfb690c",
+      "scope": "selected 87 of 835 test files since 416628d",
+      "exit": 0,
+      "minutes": 4.94,
+      "at": "2026-12-15T16:27:46.342Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/archive-speed",
+      "sha": "4ac6c0e80712ee65bd7677d51e29ecf8ae25dad3",
+      "scope": "full suite: selection is 41760 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 13.46,
+      "at": "2026-12-15T16:42:42.792Z"
     }
   ]
 }
