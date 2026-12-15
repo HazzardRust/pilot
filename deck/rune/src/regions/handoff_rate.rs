@@ -23,13 +23,13 @@ struct Counts {
     letgo: u64,
     #[serde(default)]
     open: u64,
+    #[serde(default)]
+    crew: u64,
 }
 
 #[derive(Debug, Deserialize)]
 struct Day {
     day: String,
-    #[serde(default)]
-    crew: u64,
     #[serde(flatten)]
     counts: Counts,
 }
@@ -105,8 +105,8 @@ fn short_day(day: &str) -> &str {
     }
 }
 
-fn figures(c: &Counts, crew: u64) -> [String; 6] {
-    [c.posted, c.completed, c.failed, c.letgo, c.open, crew].map(|n| n.to_string())
+fn figures(c: &Counts) -> [String; 6] {
+    [c.posted, c.completed, c.failed, c.letgo, c.open, c.crew].map(|n| n.to_string())
 }
 
 /// One ticket's line: its item id (or a heading), then its crew hand-offs.
@@ -189,18 +189,17 @@ pub fn draw(v: &serde_json::Value, cx: &mut Cx<State>) -> El {
         panel = panel.child(line(
             key,
             shown,
-            figures(&day.counts, day.crew),
+            figures(&day.counts),
             body,
             t.text,
         ));
     }
-    let crew_total = rate.tickets.iter().map(|t| t.crew).sum();
     panel = panel
         .child(theme::rule(theme::Rule::Group, dark).key("handoffs-rule"))
         .child(line(
             "handoffs-totals".into(),
             "All",
-            figures(&rate.totals, crew_total),
+            figures(&rate.totals),
             body,
             t.text_secondary,
         ));

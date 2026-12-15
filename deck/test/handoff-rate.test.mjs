@@ -41,7 +41,7 @@ test('day rows count each pilot hand-off once, in one outcome', () => {
     { day: '2026-12-04', posted: 2, completed: 1, failed: 0, letgo: 0, open: 1, crew: 0 },
   ]);
   for (const d of rate.days) assert.equal(d.completed + d.failed + d.letgo + d.open, d.posted);
-  assert.deepEqual(rate.totals, { posted: 6, completed: 2, failed: 1, letgo: 1, open: 2 });
+  assert.deepEqual(rate.totals, { posted: 6, completed: 2, failed: 1, letgo: 1, open: 2, crew: 0 });
 });
 
 test('the newest 14 days are kept, newest first; the totals cover every day', () => {
@@ -59,7 +59,7 @@ test('failed outranks let go and resolved', () => {
     row('itm_1', 'posted', at), row('itm_1', 'letgo', at), row('itm_1', 'failed', at),
     row('itm_2', 'posted', at), row('itm_2', 'resolved', at), row('itm_2', 'failed', at),
   ];
-  assert.deepEqual(rateOf(rows, { dayOf: utcDay }).totals, { posted: 2, completed: 0, failed: 2, letgo: 0, open: 0 });
+  assert.deepEqual(rateOf(rows, { dayOf: utcDay }).totals, { posted: 2, completed: 0, failed: 2, letgo: 0, open: 0, crew: 0 });
 });
 
 test('a late-evening row lands on its local day', (t) => {
@@ -159,7 +159,7 @@ test('the region reads the trace of the store the view was read from, and none w
 });
 
 test('no trace file is no hand-offs', () => {
-  assert.deepEqual(handoffRate(scratchDir()), { days: [], totals: { posted: 0, completed: 0, failed: 0, letgo: 0, open: 0 }, tickets: [], handoffs: [] });
+  assert.deepEqual(handoffRate(scratchDir()), { days: [], totals: { posted: 0, completed: 0, failed: 0, letgo: 0, open: 0, crew: 0 }, tickets: [], handoffs: [] });
 });
 
 /** A crew hand-off's rows: the `posted` row names the item and its ticket; later rows name the item only. */
@@ -185,6 +185,15 @@ test('a ticket id that is not an item id is dropped', () => {
   const at = '2026-12-05T10:00:00.000Z';
   const rate = rateOf([...crew('itm_c1', 'x y', at), ...crew('itm_c2', 'itm_ok', at)], { dayOf: utcDay });
   assert.deepEqual(rate.tickets, [{ ticket: 'itm_ok', crew: 1 }]);
+});
+
+test('a crew hand-off with no ticket counts in its day, the totals and the list, not in tickets', () => {
+  const at = '2026-12-13T07:29:51.653Z';
+  const rate = rateOf([{ at, step: 'posted', kind: 'crew-handoff', item: 'itm_bare' }, ...crew('itm_c1', 'itm_ok', at)], { dayOf: utcDay });
+  assert.deepEqual(rate.days.map((d) => [d.day, d.crew]), [['2026-12-13', 2]]);
+  assert.equal(rate.totals.crew, 2);
+  assert.deepEqual(rate.tickets, [{ ticket: 'itm_ok', crew: 1 }]);
+  assert.deepEqual(rate.handoffs.map((h) => h.id).sort(), ['itm_bare', 'itm_c1']);
 });
 
 const posted = (item, at, tokens, kind = 'handoff', ticket) => ({ at, step: 'posted', kind, item, ticket, tokens });

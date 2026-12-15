@@ -49,10 +49,10 @@ fn press(rt: &mut Runtime<State>, key: &str) {
 fn rate() -> Value {
     json!({
         "days": [
-            { "day": "2026-12-05", "posted": 4, "completed": 1, "failed": 1, "letgo": 1, "open": 1, "crew": 2 },
-            { "day": "2026-12-04", "posted": 2, "completed": 2, "failed": 0, "letgo": 0, "open": 0, "crew": 1 },
+            { "day": "2026-12-05", "posted": 4, "completed": 1, "failed": 1, "letgo": 1, "open": 1, "crew": 3 },
+            { "day": "2026-12-04", "posted": 2, "completed": 2, "failed": 0, "letgo": 0, "open": 0, "crew": 2 },
         ],
-        "totals": { "posted": 6, "completed": 3, "failed": 1, "letgo": 1, "open": 1 },
+        "totals": { "posted": 6, "completed": 3, "failed": 1, "letgo": 1, "open": 1, "crew": 5 },
         "tickets": [
             { "ticket": "itm_aaaa00000001", "crew": 2 },
             { "ticket": "itm_bbbb00000002", "crew": 1 },
@@ -93,6 +93,8 @@ fn the_handoff_rate_icon_opens_a_pane_of_day_rows() {
         "Let go",
         "All",
         "6",
+        // The All row's crew is the totals', not the tickets' sum (3): a crew hand-off with no ticket counts too.
+        "5",
     ] {
         assert!(shown.iter().any(|t| t == want), "no {want:?} in {shown:?}");
     }

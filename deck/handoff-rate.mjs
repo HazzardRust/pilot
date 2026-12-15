@@ -54,11 +54,11 @@ export function rateOf(rows, { dayOf = localDay, early = underAdvisory } = {}) {
   for (const row of rows) {
     if (row === null || typeof row !== 'object' || typeof row.item !== 'string' || typeof row.step !== 'string') continue;
     if (row.kind === 'crew-handoff') {
-      // A crew hand-off is one posted item; its ticket is on the `posted` row (A5). Rows with no item are not hand-offs.
+      // A crew hand-off is one posted item; its ticket, when it has one, is on the `posted` row (A5). Rows with no item are not hand-offs.
       if (row.step !== 'posted' || crews.has(row.item)) continue;
-      if (typeof row.ticket !== 'string' || !ITEM_ID.test(row.ticket)) continue;
       if (typeof row.at !== 'string' || Number.isNaN(Date.parse(row.at))) continue;
-      crews.set(row.item, { day: dayOf(row.at), at: row.at, ticket: row.ticket, tokens: tokensOf(row) });
+      const ticket = typeof row.ticket === 'string' && ITEM_ID.test(row.ticket) ? row.ticket : null;
+      crews.set(row.item, { day: dayOf(row.at), at: row.at, ticket, tokens: tokensOf(row) });
       continue;
     }
     if (row.kind !== 'handoff') continue;
@@ -79,11 +79,10 @@ export function rateOf(rows, { dayOf = localDay, early = underAdvisory } = {}) {
     if (!byDay.has(day)) byDay.set(day, { day, ...zero(), crew: 0 });
     return byDay.get(day);
   };
-  const totals = zero();
+  const totals = { ...zero(), crew: 0 };
   for (const { day, steps } of handoffs.values()) {
-    dayOfCounts(day);
     const outcome = outcomeOf(steps);
-    for (const counts of [byDay.get(day), totals]) {
+    for (const counts of [dayOfCounts(day), totals]) {
       counts.posted += 1;
       counts[outcome] += 1;
     }
@@ -91,7 +90,9 @@ export function rateOf(rows, { dayOf = localDay, early = underAdvisory } = {}) {
   const perTicket = new Map();
   for (const { day, ticket } of crews.values()) {
     dayOfCounts(day).crew += 1;
-    perTicket.set(ticket, (perTicket.get(ticket) ?? 0) + 1);
+    totals.crew += 1;
+    // Only an item id is a ticket row (spec 5); a crew hand-off posted with none still counts in its day.
+    if (ticket !== null) perTicket.set(ticket, (perTicket.get(ticket) ?? 0) + 1);
   }
   const tickets = [...perTicket].map(([ticket, crew]) => ({ ticket, crew }))
     .sort((a, b) => b.crew - a.crew || (a.ticket < b.ticket ? -1 : 1));
