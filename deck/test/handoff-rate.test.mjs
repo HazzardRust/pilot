@@ -31,15 +31,14 @@ test('day rows count each pilot hand-off once, in one outcome', () => {
     row('itm_b1', 'posted', b), row('itm_b1', 'resolved', '2026-12-05T10:00:00.000Z'),
     row('itm_b2', 'posted', b),
     // Not pilot hand-offs: a crew step, a row with no item, a deck start.
-    { at: a, step: 'posted', kind: 'crew-handoff', item: 'itm_crew', ticket: 't' },
-    { at: a, step: 'stopped', kind: 'crew-handoff', ticket: 't', agent: 'x' },
+    { at: a, step: 'stopped', kind: 'crew-handoff', ticket: 'itm_t', agent: 'x' },
     { at: a, step: 'deck started', version: '1' },
     null,
   ];
   const rate = rateOf(rows, { dayOf: utcDay });
   assert.deepEqual(rate.days, [
-    { day: '2026-12-05', posted: 4, completed: 1, failed: 1, letgo: 1, open: 1 },
-    { day: '2026-12-04', posted: 2, completed: 1, failed: 0, letgo: 0, open: 1 },
+    { day: '2026-12-05', posted: 4, completed: 1, failed: 1, letgo: 1, open: 1, crew: 0 },
+    { day: '2026-12-04', posted: 2, completed: 1, failed: 0, letgo: 0, open: 1, crew: 0 },
   ]);
   for (const d of rate.days) assert.equal(d.completed + d.failed + d.letgo + d.open, d.posted);
   assert.deepEqual(rate.totals, { posted: 6, completed: 2, failed: 1, letgo: 1, open: 2 });
@@ -101,7 +100,7 @@ function writeInto(dir, rows) {
   }
 }
 
-const ALLOWED = new Set(['days', 'totals', 'day', 'posted', 'completed', 'failed', 'letgo', 'open']);
+const ALLOWED = new Set(['days', 'totals', 'tickets', 'day', 'ticket', 'crew', 'posted', 'completed', 'failed', 'letgo', 'open']);
 
 function everyEntry(value, seen = []) {
   if (Array.isArray(value)) value.forEach((v) => everyEntry(v, seen));
@@ -130,7 +129,7 @@ test('nothing but counts and day strings leaves the reader', () => {
   assert.equal(rate.totals.posted, 1);
   for (const { key, value } of everyEntry(rate)) {
     assert.ok(ALLOWED.has(key), `key ${key} is outside the allow-list`);
-    if (typeof value === 'string') assert.match(value, /^\d{4}-\d{2}-\d{2}$/);
+    if (typeof value === 'string') assert.match(value, /^(\d{4}-\d{2}-\d{2}|itm_\w+)$/);
     else if (typeof value !== 'object') assert.equal(typeof value, 'number');
   }
   const text = JSON.stringify(rate);
@@ -159,5 +158,30 @@ test('the region reads the trace of the store the view was read from, and none w
 });
 
 test('no trace file is no hand-offs', () => {
-  assert.deepEqual(handoffRate(scratchDir()), { days: [], totals: { posted: 0, completed: 0, failed: 0, letgo: 0, open: 0 } });
+  assert.deepEqual(handoffRate(scratchDir()), { days: [], totals: { posted: 0, completed: 0, failed: 0, letgo: 0, open: 0 }, tickets: [] });
+});
+
+/** A crew hand-off's rows: the `posted` row names the item and its ticket; later rows name the item only. */
+const crew = (item, ticket, at) => [
+  { at, step: 'posted', kind: 'crew-handoff', item, ticket },
+  { at, step: 'resolved', kind: 'crew-handoff', item },
+];
+
+test('crew hand-offs count per day and per ticket', () => {
+  const d1 = '2026-12-05T10:00:00.000Z';
+  const d2 = '2026-12-04T10:00:00.000Z';
+  const rows = [
+    ...crew('itm_c1', 'itm_ta', d1), ...crew('itm_c2', 'itm_ta', d1), ...crew('itm_c3', 'itm_tb', d2),
+    // Ticket-only rows belong to no item: not hand-offs.
+    ...['stopped', 'spawned', 'granted', 'stopped'].map((s) => ({ at: d1, step: s, kind: 'crew-handoff', ticket: 'itm_tb', agent: 'x' })),
+  ];
+  const rate = rateOf(rows, { dayOf: utcDay });
+  assert.deepEqual(rate.tickets, [{ ticket: 'itm_ta', crew: 2 }, { ticket: 'itm_tb', crew: 1 }]);
+  assert.deepEqual(rate.days.map((d) => [d.day, d.crew, d.posted]), [['2026-12-05', 2, 0], ['2026-12-04', 1, 0]]);
+});
+
+test('a ticket id that is not an item id is dropped', () => {
+  const at = '2026-12-05T10:00:00.000Z';
+  const rate = rateOf([...crew('itm_c1', 'x y', at), ...crew('itm_c2', 'itm_ok', at)], { dayOf: utcDay });
+  assert.deepEqual(rate.tickets, [{ ticket: 'itm_ok', crew: 1 }]);
 });
