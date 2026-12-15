@@ -37,10 +37,16 @@ test('a dropped PNG reaches the store as a file, and the reply carries a descrip
   assert.deepEqual(fs.readFileSync(onDisk), PNG, 'the bytes sit in the owner folder as they came');
   assert.deepEqual(openMedia(thread.id, `${file.id}.png`), { path: onDisk, type: 'image/png', size: PNG.length });
 
-  const before = fs.statSync(storeFile()).size;
-  addReply(thread.id, 'here it is', descriptorsFor(thread.id, [file.id]));
-  const grew = fs.statSync(storeFile()).size - before - Buffer.byteLength(JSON.stringify({ from: 'user', text: 'here it is' }));
-  assert.ok(grew <= 300, `deck.json grew ${grew} bytes past the reply's own words`);
+  // The same words on a twin thread with no file are the baseline, so what is measured is the attachment alone.
+  const twin = aThread();
+  const growth = (reply) => {
+    const before = fs.statSync(storeFile()).size;
+    reply();
+    return fs.statSync(storeFile()).size - before;
+  };
+  const plain = growth(() => addReply(twin.id, 'here it is'));
+  const grew = growth(() => addReply(thread.id, 'here it is', descriptorsFor(thread.id, [file.id]))) - plain;
+  assert.ok(grew > 0 && grew <= 300, `deck.json grew ${grew} bytes for one attachment`);
   assert.equal(fs.readFileSync(storeFile(), 'utf8').includes(PNG.subarray(16, 40).toString('base64')), false, 'no bytes in deck.json');
   const said = listItems().find((item) => item.id === thread.id).replies.at(-1);
   assert.deepEqual(said.files, [file]);

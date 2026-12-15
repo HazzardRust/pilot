@@ -1281,3 +1281,17 @@ form.session p { overflow-wrap: anywhere; }
  */
 #chat .md:has(> table) { overflow-x: auto; }
 #chat .md table:has(th:nth-child(3)) { min-width: 36rem; }
+
+/* Files on a reply (deck-media S1): a chip per file under the box, hairline and quiet; a refused one in the alert red, its reason beside it. */
+form[data-dropping] textarea { outline: 1px dashed var(--quiet); }
+.chips { list-style: none; margin: 0.4rem 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.chips:empty { display: none; }
+.chip { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 0.5rem; border: 1px solid var(--rule); padding: 0.15rem 0.5rem; }
+.chip-size, .chip[data-state="uploading"] .chip-why { color: var(--quiet); }
+.chip[data-state="refused"] { border-color: var(--state-unacknowledged); }
+.chip[data-state="refused"] .chip-why { color: var(--state-unacknowledged); }
+.chip-actions button { padding: 0 0.4rem; }
+.chips-note { margin: 0.3rem 0 0; color: var(--state-waiting); }
+.chips-note:empty { display: none; }
+.files { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.5rem; }
+.files .image img { display: block; max-width: min(100%, 28rem); max-height: 20rem; border: 1px solid var(--rule); }
