@@ -15,6 +15,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
+import { isWindows } from '../hooks/lib/platform.js';
 import { MAX_FILES, MediaRefusal, ingest, openMedia } from './media-store.mjs';
 import { DeckRefusal, listItems } from './store.mjs';
 
@@ -22,7 +23,7 @@ const ID = /^itm_[0-9a-f]{12}$/;
 /** `.env*`, `*.pem`, `*.key`, `id_*`, `deck.secret`, `credentials*` (A5), on either the given or the real name. */
 const SECRET_NAME = /^(\.env.*|.*\.pem|.*\.key|id_.*|deck\.secret|credentials.*)$/i;
 const OUTSIDE = 'only files under this run\'s worktrees or your scratchpad can be attached.';
-const WINDOWS = process.platform === 'win32';
+const WINDOWS = isWindows();
 
 const fold = (p) => (WINDOWS ? p.toLowerCase() : p);
 /** Whether `file` is `root` itself or below it; both are real paths. */
