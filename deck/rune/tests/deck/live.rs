@@ -409,6 +409,59 @@ fn a_health_answer_without_store_keeps_its_time() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
+/// archive-speed S5: a burst of `changed` costs one fetch in flight and at most one queued.
+#[test]
+fn many_marks_are_one_take() {
+    let dirty = live::Dirty::default();
+    for _ in 0..16 {
+        dirty.mark();
+    }
+    assert!(dirty.take(Duration::ZERO), "the burst is one fetch");
+    assert!(
+        !dirty.take(Duration::from_millis(20)),
+        "and only one: nothing came after it"
+    );
+}
+
+#[test]
+fn a_mark_during_a_fetch_is_one_more_fetch() {
+    let dirty = Arc::new(live::Dirty::default());
+    dirty.mark();
+    assert!(dirty.take(Duration::ZERO), "the first fetch starts");
+    // The fetch is held while 16 more changes land on another thread.
+    let marker = dirty.clone();
+    std::thread::spawn(move || (0..16).for_each(|_| marker.mark()))
+        .join()
+        .unwrap();
+    assert!(dirty.take(Duration::ZERO), "one more after the held fetch");
+    assert!(
+        !dirty.take(Duration::from_millis(20)),
+        "exactly one more, never one per change"
+    );
+}
+
+#[test]
+fn a_lone_change_is_fetched_at_once() {
+    let dirty = Arc::new(live::Dirty::default());
+    let (marked_tx, marked_rx) = mpsc::channel();
+    let marker = dirty.clone();
+    let marking = std::thread::spawn(move || {
+        std::thread::sleep(Duration::from_millis(50));
+        let at = Instant::now();
+        marker.mark();
+        marked_tx.send(at).unwrap();
+    });
+    assert!(dirty.take(Duration::from_secs(30)), "marked, not timed out");
+    let taken = Instant::now();
+    let marked = marked_rx.recv().unwrap();
+    marking.join().unwrap();
+    let lag = taken.saturating_duration_since(marked);
+    assert!(
+        lag <= Duration::from_millis(5),
+        "taken {lag:?} after the mark"
+    );
+}
+
 #[test]
 fn the_file_stays_bounded() {
     use pilot_deck::speed::{Row, write_row};
