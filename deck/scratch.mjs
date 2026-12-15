@@ -104,6 +104,18 @@ export function leashArgs(env, ppid, cwd) {
 /** A `pilot deck --from` daemon's leash: none on DECK_PORT, the user's deck; elsewhere a scratch deck's, since it would hold the exited CLI. */
 export const fromLeash = (port, env, ppid, cwd) => (port === DECK_PORT ? [] : leashArgs(env, ppid, cwd));
 
+/**
+ * The scratch daemon's env, which every session it starts inherits: its store and its usage file both in `dir`
+ * (status-line-truth L4), so neither it nor they read or write the user's `~/.claude/context-usage-state.json`.
+ */
+export const daemonEnv = (dir, port, env = process.env) => ({
+  ...env,
+  PILOT_DECK_DIR: dir,
+  PILOT_DECK_PORT: String(port),
+  PILOT_DECK_NO_OPEN: '1',
+  PILOT_USAGE_FILE: path.join(dir, 'context-usage-state.json'),
+});
+
 async function launch(port, seed) {
   if (port === DECK_PORT) throw new Error(`port ${port} is the user's deck; a scratch deck never takes it`);
   const chosen = await freePort(port ?? 0);
@@ -118,7 +130,7 @@ async function launch(port, seed) {
 
   const daemon = spawn(process.execPath, [DAEMON, ...leashArgs(process.env, process.ppid, process.cwd())], {
     cwd: os.tmpdir(),
-    env: { ...process.env, PILOT_DECK_DIR: dir, PILOT_DECK_PORT: String(chosen), PILOT_DECK_NO_OPEN: '1' },
+    env: daemonEnv(dir, chosen),
     detached: true,
     stdio: 'ignore',
     windowsHide: true,
