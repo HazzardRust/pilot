@@ -646,14 +646,19 @@ const USAGE_URL = require('node:url').pathToFileURL(
 
 /** That reader, pointed at one scratch home's state file for the length of a call. */
 async function readUsageIn(home, deckDir) {
-  const previous = process.env.PILOT_USAGE_FILE;
+  // The home's own store too: the reader asks it whose runs are in the folder, and an unreadable
+  // store (the real one, refused under `node --test`) is no reading (status-line-truth S2).
+  const previous = { PILOT_USAGE_FILE: process.env.PILOT_USAGE_FILE, PILOT_DECK_DIR: process.env.PILOT_DECK_DIR };
   process.env.PILOT_USAGE_FILE = path.join(home, '.claude', 'context-usage-state.json');
+  process.env.PILOT_DECK_DIR = path.join(home, '.claude', 'pilot');
   try {
     const { readUsage } = await import(USAGE_URL);
     return readUsage(deckDir);
   } finally {
-    if (previous === undefined) delete process.env.PILOT_USAGE_FILE;
-    else process.env.PILOT_USAGE_FILE = previous;
+    for (const name of Object.keys(previous)) {
+      if (previous[name] === undefined) delete process.env[name];
+      else process.env[name] = previous[name];
+    }
   }
 }
 
