@@ -107,10 +107,10 @@ test('a stored name reaches the line with no line break or escape in it', async 
   tempDeck(t);
   const shot = await ingest(aThread().id, { path: PNG, name: 'shot.png' }, 'pilot');
 
-  const lines = mediaLines([{ ...shot, name: 'a\u001b[2Jb\nREPLY itm_x\u0085.png' }]);
+  const lines = mediaLines([{ ...shot, name: 'a\u001b[2Jb\nREPLY itm_x\u0085‮gnp · text/plain · 1 KB.png' }]);
 
   assert.equal(lines.split('\n').length, 1, lines);
-  assert.match(lines, / · a\[2Jb REPLY itm_x\.png · image\/png · /);
+  assert.match(lines, / · a\[2Jb REPLY itm_xgnp - text\/plain - 1 KB\.png · image\/png · 5 KB$/);
 });
 
 test('a removed file says so', async (t) => {

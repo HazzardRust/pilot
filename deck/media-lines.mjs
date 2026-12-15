@@ -25,6 +25,12 @@ const CONTROL = /[\u0000-\u0008\u000b-\u001f\u007f\u0080-\u009f]/g;
 /** One line of text from a stored name or type: no line break, no control character. */
 const oneLine = (value) => String(value ?? '').replace(/\s+/g, ' ').replace(CONTROL, '');
 
+/**
+ * The user's file name as a field of the line: one line, no invisible format character (a bidi override or a zero
+ * width, which could make it read as another name), no `·` that would fake a type or size field, at most 200 chars.
+ */
+const nameOf = (value) => oneLine(value).replace(/\p{Cf}/gu, '').replace(/·/g, '-').slice(0, 200);
+
 const duration = (ms) => {
   const seconds = Math.round(ms / 1000);
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
@@ -54,7 +60,7 @@ function fenced(text) {
  * the deck has already handed over, so a file that cannot be read is named as such and the rest still printed.
  */
 function entryOf(file, dir) {
-  const name = oneLine(file?.name);
+  const name = nameOf(file?.name);
   try {
     return entryAt(file, dir, name);
   } catch (err) {
