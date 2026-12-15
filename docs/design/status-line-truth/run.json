@@ -15,7 +15,7 @@
     },
     {
       "slice": "S2 Each tab shows its own session's context",
-      "state": "implementing",
+      "state": "pushed 0038738",
       "after": [
         "S1 An expired limit disappears from the deck, the line and the alert"
       ],
@@ -24,7 +24,7 @@
     },
     {
       "slice": "S3 A scratch deck has its own usage",
-      "state": "pushed cecf09c",
+      "state": "integrated",
       "after": [
         "S1 An expired limit disappears from the deck, the line and the alert"
       ],
@@ -39,8 +39,15 @@
       ]
     }
   ],
-  "next": "S3 pushed cecf09c; integrate it; S2 implementing; S4 after S2.",
-  "updatedAt": "2026-12-15T18:59:18.978Z",
+  "findings": [
+    {
+      "source": "reviewer",
+      "decision": "dropped",
+      "what": "S2-R2 MEDIUM store read on every /api/usage poll — one store read per tab per 30 s after the no-map skip; passing runs from the route needs server-routes.mjs, prohibited (L2, line bar)"
+    }
+  ],
+  "next": "S2 pushed 0038738 (size approved by main); integrate it, then start S4 from the new tip.",
+  "updatedAt": "2026-12-15T19:33:35.744Z",
   "friction": [
     {
       "agent": "pilot-opportunity-analyst",
@@ -111,6 +118,26 @@
       "agent": "pilot:pilot-implementer",
       "what": "Chrome DevTools tools unavailable in the implementer session, so S3's look was shown through HTTP and header HTML, not a browser",
       "evidence": "S3 report B3"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "the 12 h entry window made fixed-date fixtures (posted-step NOW, count-at AT) look stale, costing one red round",
+      "evidence": "S2 report friction 1"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "the real-store guard throws inside node --test, so a test reaching readUsage without PILOT_DECK_DIR reads null silently; cost one 13-min gate run",
+      "evidence": "S2 report: context-usage.test.js red alone, green with temp PILOT_DECK_DIR"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "pilot wait-for caps at 2.5 minutes in a subagent, so a 13-minute gate took about 6 waits",
+      "evidence": "S2 report friction 3"
+    },
+    {
+      "agent": "pilot:pilot-co-pilot",
+      "what": "S2 ran 404+/226- over 21 files, past the 400-line bar; main approved integrating as one slice (assumed row for Gate 2); cutting the L1 seeder moves as their own slice would have kept it under",
+      "evidence": "main's reply; S2 report"
     }
   ],
   "trailers": {
@@ -127,6 +154,22 @@
         "Evidence: B6 test: red then green. With PILOT_USAGE_FILE set, the status line writes there, nothing is written under HOME, and readUsage reads 61.",
         "Evidence: gate pilot test --as implementer --scope slice: 810 pass, 0 fail.",
         "Evidence: fixture fix deck/test/telemetry-line.test.mjs resetsAt 2026-09-01 -> 2100-01-01 (past reset under spec 2); telemetry-line, view-usage, inbox: 91 pass, 0 fail."
+      ]
+    },
+    "S2": {
+      "at": "0038738dc973d7bab18abf6d2dd4288b6c15cae8",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: WARN",
+        "Review: pilot:typescript-reviewer af88b625885345380 0/0/2/3/0 0 0 3 2",
+        "Evidence: B1 test: 'two sessions in one folder both stay': nextDecks keeps 2 entries; buildState too ('the status line keeps two sessions in one folder').",
+        "Evidence: B2 test: 'a tab shows its owner, not the newer sibling': entryFor owners [A], owned [A,B] returns A's 100000.",
+        "Evidence: B3 test: 'after /clear the new session replaces the old': unowned newer C wins; an older C does not.",
+        "Evidence: B4 test: 'the chain reads the finishing session': countAt [A],[A,B] returns A's count under the mark, pastAdvisoryAt false; B's run reads B's, true.",
+        "Evidence: B5 test: 'the usage log holds folders, not sessions': readSnapshot gives 1 folder key, the newest ctx 55, no session id in its JSON.",
+        "Evidence: B6 test: 'an old-shape file reads as no figure': a folder-keyed entry gives null; nextDecks keeps it unchanged.",
+        "Evidence: B7 look: NOT done (two real sessions and tabs); substitute: the real status line ran twice in one folder with a temp PILOT_USAGE_FILE, each printed its own count (ctx 40k, ctx 300k), the file held 2 entries, countAt per owner gave 40000 and 300000, the usage log one folder key with ctx 30. Live look carried to QA (L10).",
+        "Evidence: behaviours 1-6 red on S1 tip afe51ca2 in a throwaway worktree (18 fail), green after.",
+        "Evidence: gate pilot test --scope slice: 6626 pass, 0 fail."
       ]
     },
     "S3": {
@@ -158,7 +201,8 @@
     {
       "agent": "pilot:pilot-implementer",
       "slice": "S2",
-      "start": "2026-12-15T19:42:00.000Z"
+      "start": "2026-12-15T19:42:00.000Z",
+      "end": "2026-12-15T21:20:00.000Z"
     },
     {
       "agent": "pilot:pilot-implementer",
@@ -203,6 +247,24 @@
       "exit": 0,
       "minutes": 2.6,
       "at": "2026-12-15T18:58:49.498Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/status-line-truth-s2",
+      "sha": "62ffdef52fd18361b3dc0f4c4335697db3eeef88",
+      "scope": "full suite: selection is 41586 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 13.22,
+      "at": "2026-12-15T19:18:23.144Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/status-line-truth-s2",
+      "sha": "0038738dc973d7bab18abf6d2dd4288b6c15cae8",
+      "scope": "full suite: selection is 41586 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 13.38,
+      "at": "2026-12-15T19:32:49.811Z"
     }
   ]
 }
