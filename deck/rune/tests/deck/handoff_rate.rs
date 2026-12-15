@@ -1,0 +1,126 @@
+//! handoff-rate S1 (spec 1): the Hand-offs rail icon opens a pane that lists the view's day rows, drawn by
+//! its own arm rather than the layout's fallback to the reports list, and a region that does not parse
+//! draws as none. The press saves the window's prefs, so it runs on a scratch deck directory.
+
+use crate::archive_bar::ScratchPrefs;
+
+use pilot_deck::app::{self, State};
+use pilot_deck::client::View;
+use rune::{Env, Runtime};
+use serde_json::{Value, json};
+
+fn frame(regions: Value) -> Runtime<State> {
+    let view = View {
+        screen: "home".into(),
+        seq: 1,
+        regions: regions.as_object().expect("an object of regions").clone(),
+    };
+    let mut rt = Runtime::new(
+        State {
+            view,
+            ..State::default()
+        },
+        app::view,
+        (1280.0, 800.0),
+        Env::new(true, 1.0),
+    );
+    rt.frame(0.0);
+    rt
+}
+
+fn texts(rt: &Runtime<State>) -> Vec<String> {
+    rt.elements()
+        .into_iter()
+        .filter(|element| !element.exiting)
+        .filter_map(|element| element.text)
+        .collect()
+}
+
+fn press(rt: &mut Runtime<State>, key: &str) {
+    let (x, y) = rt.find(key).unwrap_or_else(|| panic!("{key} is drawn"));
+    rt.pointer_move(x, y);
+    rt.pointer_down(x, y);
+    rt.pointer_up(x, y);
+    rt.frame(1.0 / 60.0);
+    rt.frame(1.0);
+}
+
+/// The region as `rateOf` shapes it: two days, newest first, and the totals.
+fn rate() -> Value {
+    json!({
+        "days": [
+            { "day": "2026-12-05", "posted": 4, "completed": 1, "failed": 1, "letgo": 1, "open": 1 },
+            { "day": "2026-12-04", "posted": 2, "completed": 2, "failed": 0, "letgo": 0, "open": 0 },
+        ],
+        "totals": { "posted": 6, "completed": 3, "failed": 1, "letgo": 1, "open": 1 },
+    })
+}
+
+#[test]
+fn the_handoff_rate_icon_opens_a_pane_of_day_rows() {
+    let _scratch = ScratchPrefs::new("handoff-rate");
+    let mut rt = frame(json!({
+        "handoffRate": rate(),
+        "reports": { "reports": [ { "id": "itm_0000000000r1", "title": "A closing report", "href": "/thread/itm_0000000000r1", "at": null } ] },
+    }));
+    assert_eq!(
+        height(&rt, "panel-handoffs-body"),
+        0.0,
+        "shut before the press"
+    );
+
+    press(&mut rt, "icon-handoffs");
+
+    assert!(height(&rt, "panel-handoffs-body") > 0.0, "the pane opened");
+    assert!(
+        height(&rt, "handoffs-day-2026-12-05") > 0.0,
+        "the newer day is a row"
+    );
+    assert!(
+        height(&rt, "handoffs-day-2026-12-04") > 0.0,
+        "the older day is a row"
+    );
+    let shown = texts(&rt);
+    for want in [
+        "HAND-OFFS",
+        "12-05",
+        "12-04",
+        "Posted",
+        "Let go",
+        "All",
+        "6",
+    ] {
+        assert!(shown.iter().any(|t| t == want), "no {want:?} in {shown:?}");
+    }
+    // Every pane is drawn, shut ones closed to nothing: the reports list once is the Reports pane's own,
+    // twice would be the layout's fallback arm drawing it in the Hand-offs pane.
+    let lists = rt
+        .elements()
+        .into_iter()
+        .filter(|e| !e.exiting && e.key.as_deref() == Some("reports"))
+        .count();
+    assert_eq!(lists, 1, "the Hand-offs pane drew the reports list");
+}
+
+/// `key`'s height once its motion settles.
+fn height(rt: &Runtime<State>, key: &str) -> f32 {
+    rt.elements()
+        .into_iter()
+        .find(|e| e.key.as_deref() == Some(key) && !e.exiting)
+        .map(|e| e.target[3])
+        .unwrap_or_else(|| panic!("no {key} drawn"))
+}
+
+#[test]
+fn a_bad_handoff_rate_region_draws_no_handoffs() {
+    let _scratch = ScratchPrefs::new("handoff-rate-bad");
+    let mut rt = frame(json!({ "handoffRate": { "days": "not a list" } }));
+
+    press(&mut rt, "icon-handoffs");
+
+    assert!(
+        texts(&rt).iter().any(|t| t == "no hand-offs"),
+        "{:?}",
+        texts(&rt)
+    );
+}
