@@ -158,6 +158,15 @@ test('an append parses only the new lines', (t) => {
   assert.equal(shrunk.calls, 2);
 });
 
+test('a file rewritten in place to a larger size is read whole', (t) => {
+  const file = linesFile(t, 0);
+  fs.writeFileSync(file, '{"a":1}\n{"a":2}\n');
+  jsonLines(file);
+  fs.writeFileSync(file, '{"b":1}\n{"b":2}\n{"b":3}\n');
+
+  assert.deepEqual(jsonLines(file), [{ b: 1 }, { b: 2 }, { b: 3 }, null]);
+});
+
 test('a replaced file is read whole', (t) => {
   const file = linesFile(t, 3);
   jsonLines(file);

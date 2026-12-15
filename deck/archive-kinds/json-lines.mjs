@@ -4,7 +4,8 @@
  *
  * Each file's ended lines are held by path in this module (archive-speed S3), so it lives in the process that reads
  * the archive, the view worker: a file that only grew is read on from the last line end, and one that shrank, was
- * replaced (a new file id or birth time) or changed in place at the same size and a new mtime is read whole.
+ * replaced (a new file id or birth time), changed in place at the same size and a new mtime, or grew with its held
+ * lines' first or last 256 bytes changed is read whole.
  */
 
 import fs from 'node:fs';
@@ -24,6 +25,10 @@ function entryOf(line) {
 
 /** Path → { ino, birth, size, mtime, ended (bytes up to the last line end), entries (one per ended line), tail }. */
 const held = new Map();
+/** Files held at once: the worker reads a handful per store; a test process reads many and drops the oldest. */
+const MOST_FILES = 32;
+/** Bytes of the held lines' start and end that must read the same before an append is trusted. */
+const ANCHOR = 256;
 
 /** The bytes of `file` from `start` to `end`, fewer where it ends sooner; null where the file cannot be read. */
 function readRange(file, start, end) {
@@ -58,10 +63,19 @@ export default function jsonLines(file) {
   const same = was && was.ino === stat.ino && was.birth === stat.birthtimeNs;
   if (same && was.size === size && was.mtime === stat.mtimeNs) return [...was.entries, was.tail];
 
-  // Grown in place: only the bytes past the last line end are new. Anything else is read whole.
-  const grown = same && size > was.size;
+  // Grown in place: only the bytes past the last line end are new, so long as the held lines' first and last
+  // bytes still read the same (a file rewritten larger does not). Anything else is read whole.
+  let grown = same && size > was.size;
+  let bytes;
+  if (grown) {
+    const head = readRange(file, 0, was.head.length);
+    const from = was.ended - was.end.length;
+    const read = readRange(file, from, size);
+    grown = head !== null && read !== null && head.equals(was.head) && read.subarray(0, was.end.length).equals(was.end);
+    if (grown) bytes = read.subarray(was.end.length);
+  }
   const start = grown ? was.ended : 0;
-  const bytes = readRange(file, start, size);
+  if (!grown) bytes = readRange(file, 0, size);
   if (bytes === null) {
     held.delete(file);
     return [];
@@ -71,6 +85,18 @@ export default function jsonLines(file) {
   const entries = grown ? was.entries : [];
   if (cut > 0) for (const line of bytes.subarray(0, cut - 1).toString('utf8').split('\n')) entries.push(entryOf(line));
   const tail = entryOf(bytes.subarray(cut).toString('utf8'));
-  held.set(file, { ino: stat.ino, birth: stat.birthtimeNs, size: start + bytes.length, mtime: stat.mtimeNs, ended: start + cut, entries, tail });
+  const ended = start + cut;
+  // The held lines' first and last bytes, checked before an append is trusted; copied, so the read can be freed.
+  const head = Buffer.from(
+    grown ? Buffer.concat([was.head, bytes.subarray(0, Math.max(0, ANCHOR - was.head.length))]).subarray(0, Math.min(ANCHOR, ended)) : bytes.subarray(0, Math.min(ANCHOR, cut)),
+  );
+  const end = Buffer.from(
+    cut >= ANCHOR || !grown
+      ? bytes.subarray(Math.max(0, cut - ANCHOR), cut)
+      : Buffer.concat([was.end, bytes.subarray(0, cut)]).subarray(-ANCHOR),
+  );
+  held.delete(file); // re-inserted last, so the map's first key is the least recently read
+  held.set(file, { ino: stat.ino, birth: stat.birthtimeNs, size: start + bytes.length, mtime: stat.mtimeNs, ended, head, end, entries, tail });
+  if (held.size > MOST_FILES) held.delete(held.keys().next().value);
   return [...entries, tail];
 }
