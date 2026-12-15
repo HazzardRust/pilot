@@ -76,13 +76,14 @@ enum Shown {
     Broken,
 }
 
+type Fetched = (String, Shown);
 type Uploaded = (u64, Result<Descriptor, Refusal>);
 
 /// The window's pictures by media id, and the answers its fetches and uploads leave for `poll`.
 pub struct MediaCache {
     images: HashMap<String, Shown>,
     decoder: Option<Arc<ImageCache>>,
-    fetched: (Sender<(String, Shown)>, Receiver<(String, Shown)>),
+    fetched: (Sender<Fetched>, Receiver<Fetched>),
     uploaded: (Sender<Uploaded>, Receiver<Uploaded>),
 }
 

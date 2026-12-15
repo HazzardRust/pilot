@@ -2,7 +2,7 @@
 //! and a file already attached are refused in the window before any upload; the deck's own refusal of an upload
 //! reaches the chip word for word.
 
-use std::io::{BufRead, BufReader, Write};
+use std::io::{BufRead, BufReader, Read, Write};
 use std::net::TcpListener;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
@@ -43,6 +43,19 @@ fn recording_deck() -> (u16, Arc<Mutex<Vec<String>>>) {
             {
                 seen.lock().unwrap().push(name.to_string());
             }
+            // Read the whole request before answering: a socket closed with bytes unread resets on
+            // Windows, and the client would see a stopped upload instead of the refusal.
+            let mut length = 0;
+            let mut line = String::new();
+            while reader.read_line(&mut line).is_ok_and(|n| n > 2) {
+                if let Some((key, value)) = line.split_once(':')
+                    && key.eq_ignore_ascii_case("content-length")
+                {
+                    length = value.trim().parse().unwrap_or(0);
+                }
+                line.clear();
+            }
+            let _ = std::io::copy(&mut (&mut reader).take(length), &mut std::io::sink());
             let body = r#"{"error":"refused by the stand-in"}"#;
             let mut stream = stream;
             let _ = write!(
