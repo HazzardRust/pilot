@@ -184,6 +184,25 @@ fn a_folder_or_a_fifth_file_is_refused_before_upload() {
 }
 
 #[test]
+fn only_a_media_layout_url_is_fetched() {
+    // L3: the one shape a picture's url may take; anything else is never fetched nor read.
+    assert!(pilot_deck::client::is_media_url(
+        "/media/itm_0123456789ab/med_abcdef012345.png"
+    ));
+    for url in [
+        "/media/itm_0123456789ab/med_abcdef012345.exe",
+        "/media/itm_0123456789ab/../../deck.secret",
+        "/media/itm_0123456789ab/med_abcdef01234.png",
+        "/media/itm_0123456789AB/med_abcdef012345.png",
+        "http://elsewhere/media/itm_0123456789ab/med_abcdef012345.png",
+        "C:/Users/me/holiday.png",
+        "",
+    ] {
+        assert!(!pilot_deck::client::is_media_url(url), "{url} is refused");
+    }
+}
+
+#[test]
 fn a_refusal_from_the_deck_shows_on_the_chip() {
     // §2a E10, word for word.
     let said = "notes.png is not a PNG: its contents are not a kind the deck shows.";
