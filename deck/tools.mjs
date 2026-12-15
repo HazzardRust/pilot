@@ -181,7 +181,7 @@ export const TOOLS = [
           type: 'array',
           items: { type: 'string' },
           maxItems: MAX_SCREENS,
-          description: `${kindsWith('screens')} only: one step per action`,
+          description: `${kindsWith('screens')} only: one step per action, in order`,
         },
         longer: { type: 'string', description: `${kindsWith('longer')} only: why its body needs over ${MAX_WALKTHROUGH_BODY_LINES} lines` },
         dir: { type: 'string', description: `${kindsWith('dir')} only: absolute; steps' cwd or a ticket's worktree` },
