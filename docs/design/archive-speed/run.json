@@ -1,0 +1,310 @@
+{
+  "slug": "archive-speed",
+  "feature": "archive speed",
+  "ticket": "itm_6f474cbd3bed",
+  "branch": "feat/archive-speed",
+  "base": "hazzardrust-pilot",
+  "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-archive-speed",
+  "artefact": "docs/design/archive-speed/architecture.md",
+  "slices": [
+    {
+      "slice": "S1 The archive opens with every heading and only open sections' rows",
+      "state": "pushed e51814a",
+      "branch": "slice/archive-speed-s1",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-archive-speed-s1"
+    },
+    {
+      "slice": "S2 Search, kind and sort find every row",
+      "state": "planned",
+      "after": [
+        "S1",
+        "S5"
+      ]
+    },
+    {
+      "slice": "S3 The worker keeps archive rows between opens",
+      "state": "pushed 0c99cd4",
+      "after": [
+        "S1"
+      ],
+      "branch": "slice/archive-speed-s3",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-archive-speed-s3"
+    },
+    {
+      "slice": "S4 A row's detail reads one row",
+      "state": "implementing",
+      "after": [
+        "S3"
+      ],
+      "branch": "slice/archive-speed-s4",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-archive-speed-s4"
+    },
+    {
+      "slice": "S5 A burst of changes is one fetch",
+      "state": "failed gate: merged red: 6613 pass, 1 fail; failing: an integrated slice's tree goes before its branch is deleted (scripts/test/integrate-prune.test.mjs, outside the slice); rerunning",
+      "branch": "slice/archive-speed-s5",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-archive-speed-s5"
+    },
+    {
+      "slice": "S6 No screen draws another screen's regions",
+      "state": "pushed dfa8795",
+      "branch": "slice/archive-speed-s6",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-archive-speed-s6"
+    },
+    {
+      "slice": "S7 Ages without \"T+\"",
+      "state": "implementing",
+      "branch": "slice/archive-speed-s7",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-archive-speed-s7"
+    },
+    {
+      "slice": "S8 Archive build times in pilot speed",
+      "state": "planned",
+      "after": [
+        "S1",
+        "S5"
+      ]
+    },
+    {
+      "slice": "S9 A warm archive open pages under 0.3 s",
+      "state": "planned (added: S3's B4 found archivePage 228-262 ms over warm rows)",
+      "after": [
+        "S2",
+        "S3"
+      ]
+    }
+  ],
+  "humanSteps": [
+    {
+      "text": "Optional: drop nine unused user-scope plugins; PowerShell `pilot plugins --proposal` prints each `claude plugin disable <name> --scope user` line to run"
+    }
+  ],
+  "next": "co-pilot: S5 integration rerun in flight; then S1, S3 (rebase), S6; write S9 on feat; S4 pipelined on S3; S7 implementing.",
+  "updatedAt": "2026-12-15T14:22:50.221Z",
+  "friction": [
+    {
+      "agent": "pilot-architect",
+      "what": "ticket body is ~15 KB of evidence log, read in full before any design",
+      "evidence": "itm_6f474cbd3bed body"
+    },
+    {
+      "agent": "pilot-architect",
+      "what": "deck-media owns live.mjs, client.rs, queue.rs, thread.rs, so archive-speed S1, S5, S7 face rebase conflicts",
+      "evidence": "docs/design/archive-speed/architecture.md section 8"
+    },
+    {
+      "agent": "pilot-architect",
+      "what": "existing test name deck/test/archive-page.test.mjs collides with the obvious new one",
+      "evidence": "S1 uses archive-sections.test.mjs"
+    },
+    {
+      "agent": "pilot-architect",
+      "what": "gate ran red in the design worktree until npm ci: a fresh worktree has no node_modules",
+      "evidence": "architect report, 1379 pass after npm ci"
+    },
+    {
+      "agent": "pilot-architect",
+      "what": "first gate1 post refused for leaving A2-A5 out of the body",
+      "evidence": "itm_a4e9cf1722e9 second post"
+    },
+    {
+      "agent": "pilot-architect",
+      "what": "deck_status refused bare S1 ids as clashing with the artefact's titles",
+      "evidence": "architect report"
+    },
+    {
+      "kind": "drain",
+      "what": "13 false 'landing ended short' notices: one per deck default and deck note, each waking pilot wait",
+      "size": 13
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "`pilot deck --help` is not help: it runs `pilot deck`, fetched a Rune binary and opened a Rune window on the user's 4321 deck",
+      "evidence": "S5 implementer report; window gone when checked, 4321 untouched"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "Chrome DevTools MCP tools not offered to the implementer; it ran its own headless Chrome for B5",
+      "evidence": "S5 implementer report"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "`pilot test --scope slice` deferred the selection (40220 characters of argv, over 24000) and ran no cargo, so the Rust gate is a separate step",
+      "evidence": "S1 implementer report"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "Rune runtime state edited outside `rt.update` is not redrawn; cost one debug round in a new test",
+      "evidence": "S1 implementer report"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "A fresh worktree without node_modules fails every deck-backed Rust test with ERR_MODULE_NOT_FOUND; cargo test output does not say npm ci is needed",
+      "evidence": "S6 implementer report"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "`npm run test:changed` took about 25 minutes in a slice worktree",
+      "evidence": "S6 implementer report"
+    },
+    {
+      "agent": "pilot:pilot-co-pilot",
+      "what": "pilot integrate of a 4-file slice ran the whole Node suite (6647 tests, 23 min) plus cargo test; one unrelated integrate-prune test failed under load ('kept unpushed <slice-tree>')",
+      "evidence": "C:\\Users\\jrylk\\.claude\\pilot\\logs\\20261215T134905904Z-slice-archive-speed-s5.log:7104"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "slice gate warns the selection is too long for one command (44,744 chars over 24,000) yet reports tests run; unclear whether the selection ran, so the slice files were rerun by name",
+      "evidence": "S3 implementer report"
+    }
+  ],
+  "trailers": {
+    "S1": {
+      "at": "e51814a",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE",
+        "Reviewed-by: pilot:rust-reviewer: APPROVE",
+        "Review: pilot:typescript-reviewer ac1f53fe7f5e8d02e 0/0/0/3/1 0 0 0 3",
+        "Review: pilot:rust-reviewer ac22ec039547673b8 0/0/2/4/1 0 0 3 3",
+        "Evidence: B1 test: archivePage on a 34k-row fixture. Closed sections carry count and rows []. Today is open with 100 rows and more 50. The page is under 1 MB. Red (archive-page.mjs missing), then green.",
+        "Evidence: B2 test: more {month:200} serves 200 rows of that month and none from any other section. Today keeps its 100. more alone opens nothing. Red, then green.",
+        "Evidence: B3 test: a seeded sk- key in a served row reads `<withheld: credential>`. A getter stub on title saw exactly the 100 served rows. Red, then green.",
+        "Evidence: B4 run: node scripts/archive-timing.mjs on a store copy (35,568 rows): 83,767 B, was 16.6-17.2 MB. Warm 0.53-1.18 s, cold first open 0.98-1.41 s, so the 1 s bar is not reliably met; row read 0.39-0.96 s (S3's cache removes it), paging 0.12-0.17 s.",
+        "Evidence: B5 look: Rune release build on a scratch deck (store copy, port 62471). screen=archive drew every heading with its count, today 4125, with 100 rows. screen=archive&open=2026-11 drew Nov 2026 (10685) open with its rows. Fold and Show more pinned by an_older_day_opens_by_asking_and_show_more_widens_it."
+      ]
+    },
+    "S3": {
+      "at": "0c99cd4",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: WARN",
+        "Review: pilot:typescript-reviewer abab9195bb77714f8 0/2/0/6/0 2 0 2 4",
+        "Review: validator a01d3778dc76e157e 0/1/0/0/0 1 0 1 0",
+        "Review: validator a547bc2ab921f85c5 0/1/0/0/0 1 0 0 1",
+        "Evidence: B1 test: an unchanged store rebuilds nothing. A second archiveSource call returns the same row objects and calls no kind's rowsOf. Red against an uncached stub (all 14 kinds rebuilt), then green.",
+        "Evidence: B2 test: an append parses only the new lines. Appending one line to a 10,000-line file costs 1 JSON.parse call. A truncated file is read whole (2 parse calls), and so is a file rewritten in place to a larger size. Red first, green after; 400 appends incl. half-written and multibyte lines matched a full read after each.",
+        "Evidence: B3 test: after a deck.json write, the month-file row is the same object, the live row is a new object with the same content, and the new item is a row. After a month file moves, its item reads from it, once. Red, then green.",
+        "Evidence: B4 run: node scripts/archive-timing.mjs on a store copy, three times. Cold 3521, 4438, 3735 ms; second 338, 337, 280 ms; third 281, 236, 297 ms. archiveSource 823 ms cold, 3-5 ms warm; archivePage over warm rows 228-262 ms. Bar not met; carried by added slice S9.",
+        "Evidence: B5 test: no file in the temp store changes size or mtime across two calls (a guard; green against the stub too).",
+        "Evidence: spec 1: cold first open 3.5-4.4 s on this machine's copy; cold row build 823 ms of it; this slice does not touch the cold path."
+      ]
+    },
+    "S5": {
+      "at": "a08047fa826cda33cc3b474698a386ad8737fb11",
+      "lines": [
+        "Reviewed-by: pilot:rust-reviewer: APPROVE",
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE",
+        "Review: pilot:rust-reviewer a55da8a0a9a144cf7 0/0/0/5/0 0 0 0 5",
+        "Review: pilot:typescript-reviewer a6ab55289736e257b 0/0/0/3/0 0 0 0 3",
+        "Evidence: B1 test: many_marks_are_one_take (deck/rune/tests/deck/live.rs). Red: E0433 `Dirty` not in `live`. Green: 16 marks give one true take, then false.",
+        "Evidence: B2 test: a_mark_during_a_fetch_is_one_more_fetch. Red: compile error. Green: 16 marks during a held take give exactly one more true, then false.",
+        "Evidence: B3 test: a_lone_change_is_fetched_at_once. Red: compile error. Green: take returns within 5 ms of one mark.",
+        "Evidence: B4 test: 'the web deck coalesces too: 16 calls while one fetch is held give 2 fetches' (deck/test/live.test.mjs). Red: SyntaxError, no export `singleFlight`. Green: 1 fetch in flight, 2 after release, still 2 after the second; a lone call after that fetches at once.",
+        "Evidence: B5 run: scratch deck behind a request-counting proxy, release Rune and headless Chrome, 16 writes over 90 s as 4 bursts of 4: Rune 2 /api/view per burst (8), web 2 GET / per burst (8); bound read as bursts + 1 = 5 not met; 2 per burst is A2's stated trade. Control replay 1 s apart: 1 fetch per write per client."
+      ]
+    },
+    "S6": {
+      "at": "dfa8795",
+      "lines": [
+        "Reviewed-by: pilot:rust-reviewer: APPROVE",
+        "Review: pilot:rust-reviewer a520ce51587fa78f8 0/0/0/3/1 0 0 1 2",
+        "Evidence: B1 test: centre_region returned the old thread from the archive query; red on the two nav tests with the accessor ungated, green with the gate; no kind, thread-back or thread-head drawn after it.",
+        "Evidence: B2 test: same red then green; thread and reply are Null on a home query.",
+        "Evidence: B3 test: thread_to_thread_is_unchanged passes; the same screen draws the old view's regions.",
+        "Evidence: B4 run: pressing_archive_in_a_thread_never_draws_the_thread_head (nav.rs) on a scratch deck with a temp PILOT_DECK_DIR: open a thread, press Archive, no frame has the thread head until the archive view lands. No GUI window look."
+      ]
+    }
+  },
+  "gate1At": "2026-12-15T08:48:35.999Z",
+  "agents": [
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S1",
+      "start": "2026-12-15T13:21:30.000Z",
+      "end": "2026-12-16T00:00:00.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S5",
+      "start": "2026-12-15T13:21:30.000Z",
+      "end": "2026-12-15T13:48:00.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S6",
+      "start": "2026-12-15T13:21:30.000Z",
+      "end": "2026-12-16T00:45:00.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S7",
+      "start": "2026-12-15T14:00:00.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S3",
+      "start": "2026-12-16T00:30:00.000Z",
+      "end": "2026-12-16T01:20:00.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S4",
+      "start": "2026-12-16T01:30:00.000Z"
+    }
+  ],
+  "tests": [
+    {
+      "where": "implementer",
+      "branch": "slice/archive-speed-s5",
+      "sha": "b9104b782d097c2fa22923415085f29d875b6e6f",
+      "scope": "selected 46 of 831 test files since b9104b7; deferred: selection is 34280 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 2.16,
+      "at": "2026-12-15T13:47:21.992Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/archive-speed-s1",
+      "sha": "b9104b782d097c2fa22923415085f29d875b6e6f",
+      "scope": "selected 67 of 832 test files since b9104b7; deferred: selection is 38789 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 1.68,
+      "at": "2026-12-15T13:53:08.868Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/archive-speed-s1",
+      "sha": "b9104b782d097c2fa22923415085f29d875b6e6f",
+      "scope": "selected 67 of 832 test files since b9104b7; deferred: selection is 40220 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 1.71,
+      "at": "2026-12-15T13:55:23.078Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/archive-speed",
+      "sha": "b9104b782d097c2fa22923415085f29d875b6e6f",
+      "scope": "full suite: selection is 37466 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 26.76,
+      "at": "2026-12-15T14:15:51.251Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/archive-speed-s3",
+      "sha": "e51814aba49ae58292e7623f7a18b85e30b1aeed",
+      "scope": "selected 70 of 833 test files since b9104b7; deferred: selection is 44744 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 1.49,
+      "at": "2026-12-15T14:17:26.897Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/archive-speed-s3",
+      "sha": "0c99cd46fd3c5014cbdfc222c5cb926c50379391",
+      "scope": "selected 70 of 833 test files since b9104b7; deferred: selection is 44744 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 1.6,
+      "at": "2026-12-15T14:21:22.906Z"
+    }
+  ]
+}
