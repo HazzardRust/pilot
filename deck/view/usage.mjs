@@ -21,7 +21,8 @@ export function usageView(reads, query = {}) {
   const { ctx, session, weekly } = readUsage(tab?.repo ?? null);
   const at = Date.parse(session?.resetsAt);
   return {
-    ...(ctx && { ctx: ctx.pct }),
+    // The status line's own count and band (ADR 0264, A1): `173k`, never a percentage of the window.
+    ...(ctx && { ctx: ctx.text, ctxBand: ctx.band }),
     ...(session && { session: session.pct }),
     ...(weekly && { weekly: weekly.pct }),
     ...(!resetGone(at) && { resets: relative(Date.now() - at) }),

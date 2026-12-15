@@ -32,7 +32,7 @@ function render(env, repo, { ctx, ses, wk }) {
   const payload = {
     session_id: 'scratch-usage-test',
     workspace: { project_dir: repo },
-    context_window: { used_percentage: ctx },
+    context_window: { used_percentage: ctx, current_usage: { input_tokens: ctx * 1000 } },
     rate_limits: {
       five_hour: { used_percentage: ses, resets_at: NOW_S + 3600 },
       seven_day: { used_percentage: wk, resets_at: NOW_S + 86_400 },
@@ -73,7 +73,7 @@ test('a scratch deck reads its own file', async (t) => {
 
   render({ ...process.env, PILOT_USAGE_FILE: path.join(deck.dir, 'context-usage-state.json') }, repo, { ctx: 12, ses: 34, wk: 56 });
   const seeded = await usage(deck, repo);
-  assert.deepEqual([seeded.ctx?.pct, seeded.session?.pct, seeded.weekly?.pct], [12, 34, 56], 'the scratch file figures');
+  assert.deepEqual([seeded.ctx?.text, seeded.session?.pct, seeded.weekly?.pct], ['12k', 34, 56], 'the scratch file figures');
 });
 
 test('a scratch session writes the scratch file', async (t) => {

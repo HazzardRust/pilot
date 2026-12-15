@@ -80,8 +80,11 @@ const epoch = (ms) => Math.floor(ms / 1000);
 const THE_DECK = path.join(os.tmpdir(), 'pilot-usage-deck');
 const ANOTHER_DECK = path.join(os.tmpdir(), 'pilot-usage-neighbour');
 
-/** One entry of that map: a session's reading, and when its status line wrote it. */
-const anEntry = (ctx, agoMs = 0) => ({ ctx, at: new Date(Date.now() - agoMs).toISOString() });
+/** One entry of that map: a session's count, in thousands, and when its status line wrote it (ADR 0264: no percentage). */
+const anEntry = (k, agoMs = 0) => ({ ctx: null, tokens: k * 1000, at: new Date(Date.now() - agoMs).toISOString() });
+
+/** The ctx `readUsage` answers for an entry with no window: the line's `tokens` text, banded on the flat marks. */
+const aCount = (tokens, text, band = 'fine') => ({ tokens, window: null, band, text });
 
 /** A `decks` map as the status line writes it (L1): one session per directory, keyed by its id, the folder on the entry. */
 const decksOf = (entries) =>
@@ -104,7 +107,7 @@ test('the three readings the status line wrote, with their reset times as a brow
   write(snapshot);
 
   assert.deepEqual(readUsage(THE_DECK), {
-    ctx: { pct: 19 },
+    ctx: aCount(19000, '19k'),
     session: { pct: 47, resetsAt: new Date(snapshot.session.resetsAt * 1000).toISOString() },
     weekly: { pct: 7, resetsAt: new Date(snapshot.weekly.resetsAt * 1000).toISOString() },
   });
@@ -131,7 +134,7 @@ test('a percentage is rounded the way the status line rounds it', (t) => {
   });
 
   const usage = readUsage(THE_DECK);
-  assert.equal(usage.ctx.pct, 19, 'the figure on the page has to be the figure on the line');
+  assert.equal(usage.ctx.text, '19k', 'the figure on the page has to be the figure on the line');
   assert.equal(usage.session.pct, 48);
   assert.equal(usage.session.resetsAt, null);
 });
@@ -171,7 +174,7 @@ test('a reading the file does not carry is unknown, and the ones it carries stil
   // that carry no rate limits at all.
   write({ ctx: null, session: null, weekly: null, decks: decksOf({ [THE_DECK]: anEntry(62) }) });
 
-  assert.deepEqual(readUsage(THE_DECK), { ctx: { pct: 62 }, session: null, weekly: null });
+  assert.deepEqual(readUsage(THE_DECK), { ctx: aCount(62000, '62k'), session: null, weekly: null });
 });
 
 test('a percentage that is not a number is unknown rather than read as zero', (t) => {
@@ -180,7 +183,7 @@ test('a percentage that is not a number is unknown rather than read as zero', (t
     ctx: null,
     session: { pct: null, resetsAt: epoch(Date.now()) },
     weekly: {},
-    decks: decksOf({ [THE_DECK]: anEntry('19') }),
+    decks: decksOf({ [THE_DECK]: { ...anEntry(0), tokens: '19000' } }),
   });
 
   assert.deepEqual(readUsage(THE_DECK), { ctx: null, session: null, weekly: null });
@@ -210,8 +213,8 @@ test('a deck is answered its own session’s reading and never the last writer�
   const write = aStateFile(t);
   write(aSnapshot());
 
-  assert.deepEqual(readUsage(THE_DECK).ctx, { pct: 19 }, 'this deck’s own session');
-  assert.deepEqual(readUsage(ANOTHER_DECK).ctx, { pct: 74 }, 'and the neighbour’s is its own');
+  assert.deepEqual(readUsage(THE_DECK).ctx, aCount(19000, '19k'), 'this deck’s own session');
+  assert.deepEqual(readUsage(ANOTHER_DECK).ctx, aCount(74000, '74k'), 'and the neighbour’s is its own');
 });
 
 test('a deck the map says nothing about has no reading at all, not the file’s top-level one', (t) => {
@@ -263,7 +266,7 @@ test('an entry past the staleness window is no reading, and one inside it still 
   assert.equal(readUsage(stale).ctx, null, 'twelve hours is the window (A11), and this is past it');
   assert.deepEqual(
     readUsage(parked).ctx,
-    { pct: 33 },
+    aCount(33000, '33k'),
     'a session parked over a meeting still shows what it last read',
   );
 });
@@ -274,7 +277,7 @@ test('an entry with no time on it, or a time that is not one, is no reading', (t
     ctx: null,
     session: null,
     weekly: null,
-    decks: decksOf({ [THE_DECK]: { ctx: 42 }, [ANOTHER_DECK]: { ctx: 42, at: 'whenever' } }),
+    decks: decksOf({ [THE_DECK]: { tokens: 42000 }, [ANOTHER_DECK]: { tokens: 42000, at: 'whenever' } }),
   });
 
   assert.equal(readUsage(THE_DECK).ctx, null, 'liveness is what the entry is for (L33)');
@@ -302,7 +305,7 @@ test('the deck is found however the path that asks for it is spelled', (t) => {
     path.join(THE_DECK, 'x', '..'),
     process.platform === 'win32' ? THE_DECK.toUpperCase() : THE_DECK,
   ]) {
-    assert.deepEqual(readUsage(spelling).ctx, { pct: 19 }, `\`${spelling}\` is the same deck`);
+    assert.deepEqual(readUsage(spelling).ctx, aCount(19000, '19k'), `\`${spelling}\` is the same deck`);
   }
 });
 
@@ -334,7 +337,7 @@ test('GET /api/usage answers the reading the status line last wrote', async (t) 
   assert.equal(answer.status, 200);
   assert.equal(answer.headers.get('content-type'), 'application/json; charset=utf-8');
   assert.deepEqual(await answer.json(), {
-    ctx: { pct: 19 },
+    ctx: aCount(19000, '19k'),
     session: { pct: 47, resetsAt: new Date(snapshot.session.resetsAt * 1000).toISOString() },
     weekly: { pct: 7, resetsAt: new Date(snapshot.weekly.resetsAt * 1000).toISOString() },
   });
@@ -349,8 +352,8 @@ test('the route answers each deck its own figure, and the overview none', async 
   const there = await (await fetch(usageOf(base, ANOTHER_DECK))).json();
   const overview = await (await fetch(usageOf(base))).json();
 
-  assert.deepEqual(here.ctx, { pct: 19 });
-  assert.deepEqual(there.ctx, { pct: 74 }, 'two decks, two figures, one machine (spec 31)');
+  assert.deepEqual(here.ctx, aCount(19000, '19k'));
+  assert.deepEqual(there.ctx, aCount(74000, '74k'), 'two decks, two figures, one machine (spec 31)');
   assert.equal(overview.ctx, null, 'the overview has no one session to have a window');
   assert.deepEqual(
     [overview.session.pct, overview.weekly.pct],
@@ -384,10 +387,10 @@ test('the file is read again on every request and never cached across two of the
   write({ ctx: null, session: null, weekly: null, decks: decksOf({ [THE_DECK]: anEntry(83) }) });
   const second = await (await fetch(usageOf(base, THE_DECK))).json();
 
-  assert.equal(first.ctx.pct, 19);
+  assert.equal(first.ctx.text, '19k');
   assert.equal(
-    second.ctx.pct,
-    83,
+    second.ctx.text,
+    '83k',
     'a cached reading is a page that disagrees with the status line (D16)',
   );
 });
@@ -643,18 +646,18 @@ test('the readout is filled from the API the moment the page opens, and again ev
   const page = aPage({ values: [ctx, session, weekly] });
 
   assert.deepEqual(page.asked, ['/api/usage'], 'the page asks once on arrival, and asks the API (D16)');
-  await page.answer({ ctx: { pct: 19 }, session: aReading(47, 2 * HOUR_MS), weekly: aReading(7, 0) });
+  await page.answer({ ctx: aCount(19000, '19k'), session: aReading(47, 2 * HOUR_MS), weekly: aReading(7, 0) });
 
   assert.deepEqual(
     [ctx.textContent, session.textContent, weekly.textContent],
-    ['19%', '47%', '7%'],
+    ['19k', '47%', '7%'],
     'the three numbers spec 11 asks for',
   );
 
   assert.equal(page.poll().ms, 30_000, 'polled, and not pushed: no `changed` event carries usage (D16)');
   page.poll().run();
-  await page.answer({ ctx: { pct: 91 }, session: null, weekly: null });
-  assert.equal(ctx.textContent, '91%', 'and the next poll patches the number');
+  await page.answer({ ctx: aCount(91000, '91k'), session: null, weekly: null });
+  assert.equal(ctx.textContent, '91k', 'and the next poll patches the number');
   assert.equal(session.textContent, 'unknown', 'a reading that has gone unknown says so again');
 });
 
@@ -795,8 +798,27 @@ test('each figure takes its own band, on the status line\'s own thresholds', asy
   ]) {
     if (!first) page.poll().run();
     first = false;
-    await page.answer({ ctx: { pct } });
-    assert.equal(ctx.className, band, `${pct}% is ${band}`);
+    await page.answer({ session: { pct } });
+    assert.equal(session.className, band, `${pct}% is ${band}`);
+  }
+});
+
+/** ctx is the line's count (ADR 0264): its three bands drawn in the existing classes, its bold red `usage-high`. */
+test('ctx takes the band the daemon read off the guard marks, in the classes the page already has', async () => {
+  const ctx = aValue('ctx');
+  const page = aPage({ values: [ctx] });
+
+  let first = true;
+  for (const [band, className] of [
+    ['fine', 'usage-fine'],
+    ['warm', 'usage-warm'],
+    ['critical', 'usage-high'],
+    ['nonsense', ''],
+  ]) {
+    if (!first) page.poll().run();
+    first = false;
+    await page.answer({ ctx: aCount(172620, '173k', band) });
+    assert.deepEqual([ctx.textContent, ctx.className], ['173k', className], band);
   }
 });
 
@@ -806,9 +828,9 @@ test('one figure over the line does not band the two beside it', async () => {
   const weekly = aValue('weekly');
   const page = aPage({ values: [ctx, session, weekly] });
 
-  await page.answer({ ctx: { pct: 96 }, session: { pct: 12 }, weekly: { pct: 85 } });
+  await page.answer({ ctx: aCount(270000, '270k', 'critical'), session: { pct: 12 }, weekly: { pct: 85 } });
 
-  assert.equal(ctx.className, 'usage-critical', 'the context window is nearly full');
+  assert.equal(ctx.className, 'usage-high', 'the context is past the hard mark');
   assert.equal(session.className, 'usage-fine', 'the five-hour limit is barely touched');
   assert.equal(weekly.className, 'usage-warm', 'and the week is two thirds gone');
 });
@@ -817,7 +839,7 @@ test('a reading the deck could not get carries no band at all', async () => {
   const ctx = aValue('ctx');
   const page = aPage({ values: [ctx] });
 
-  await page.answer({ ctx: { pct: 96 } });
+  await page.answer({ ctx: aCount(270000, '270k', 'critical') });
   page.poll().run();
   await page.answer({});
 
@@ -834,7 +856,7 @@ test('the page asks for the deck the server told it it is of, and keeps asking f
   assert.deepEqual(page.asked, [mine], 'the token off the block, and not the address bar (L32)');
 
   page.poll().run();
-  await page.answer({ ctx: { pct: 19 } });
+  await page.answer({ ctx: aCount(19000, '19k') });
   assert.deepEqual(page.asked, [mine, mine], 'and every poll after it asks about the same deck');
 });
 
@@ -868,9 +890,9 @@ test('the figure comes back the moment its deck reports, and goes again if it st
   assert.equal(ctx.parentNode.hidden, true);
 
   page.poll().run();
-  await page.answer({ ctx: { pct: 27 } });
+  await page.answer({ ctx: aCount(27000, '27k') });
   assert.equal(ctx.parentNode.hidden, false, 'the session reported, so the figure is there');
-  assert.equal(ctx.textContent, '27%');
+  assert.equal(ctx.textContent, '27k');
 
   page.poll().run();
   await page.answer({ ctx: null });
@@ -888,8 +910,8 @@ test('the readout a page-kind swap puts in the header is the one the next poll f
   page.poll().run();
 
   assert.equal(page.asked.at(-1), `/api/usage?run=${encodeURIComponent(A_REPO)}`, 'the deck the new page is of');
-  await page.answer({ ctx: { pct: 12 }, session: aReading(41, HOUR_MS), weekly: null });
-  assert.deepEqual([ctx.textContent, session.textContent], ['12%', '41%'], 'the figures on the page, not the ones swapped out');
+  await page.answer({ ctx: aCount(12000, '12k'), session: aReading(41, HOUR_MS), weekly: null });
+  assert.deepEqual([ctx.textContent, session.textContent], ['12k', '41%'], 'the figures on the page, not the ones swapped out');
   assert.equal(resets.hidden, false);
 });
 

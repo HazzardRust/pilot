@@ -56,12 +56,21 @@ fn the_bands_are_the_pages() {
     assert_eq!(usage::band(100.0), Band::Critical);
 }
 
+/// ctx's bands are the status line's three (ADR 0264): its bold red is the page's `usage-high`.
+#[test]
+fn the_ctx_bands_are_the_lines() {
+    assert_eq!(usage::ctx_band("fine"), Some(Band::Fine));
+    assert_eq!(usage::ctx_band("warm"), Some(Band::Warm));
+    assert_eq!(usage::ctx_band("critical"), Some(Band::High));
+    assert_eq!(usage::ctx_band("high"), None);
+}
+
 #[test]
 fn the_figures_are_the_views_and_a_missing_one_is_unknown() {
     let rt = frame(State {
         view: view_with(&[(
             "usage",
-            json!({ "ctx": 19, "weekly": 91, "resets": "in 2 hrs" }),
+            json!({ "ctx": "173k", "ctxBand": "fine", "weekly": 91, "resets": "in 2 hrs" }),
         )]),
         ..State::default()
     });
@@ -69,7 +78,7 @@ fn the_figures_are_the_views_and_a_missing_one_is_unknown() {
     let shown = texts(&rt);
     for want in [
         "pilot ctx",
-        "19%",
+        "173k",
         "session",
         "unknown",
         "resets in 2 hrs",

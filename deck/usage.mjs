@@ -28,12 +28,16 @@
  */
 
 import fs from 'node:fs';
+import { createRequire } from 'node:module';
 
 import { repoKey } from './runs.mjs';
 import { listStoredRuns } from './store.mjs';
 import usageState from '../hooks/lib/usage-state.js';
 
 const { statePath, ENTRY_WINDOW_MS, liveLimit, entryFor } = usageState;
+const require = createRequire(import.meta.url);
+const { marksFor } = require('../hooks/context-size-guard.js');
+const { tokens: tokensText } = require('../hooks/lib/guard-status.js');
 
 /**
  * The path, the twelve-hour window and when a limit has expired are
@@ -95,9 +99,26 @@ export function runOwners(dir, runs = null) {
   return { owners: sessions(all.filter((run) => typeof run?.repo === 'string' && repoKey(run.repo) === key)), owned: sessions(all) };
 }
 
+const isCount = (n) => typeof n === 'number' && Number.isFinite(n) && n >= 0;
+
 /**
- * One deck's context reading: the entry `entryFor` picks for the runs in that
- * directory, or `null` (spec 1, L1, A3).
+ * An entry's context as the status line shows it (ADR 0264, A1): its token count,
+ * the line's own `tokens` text for it, and the band the line's `colourFor` puts it
+ * in, on the guard's marks for its window. An entry with no count is no reading:
+ * the line shows no `ctx` for it either, and a percentage of the window is the
+ * figure ADR 0264 dropped.
+ */
+function countOf(entry) {
+  if (!isCount(entry?.tokens)) return null;
+  const window = isCount(entry.window) && entry.window > 0 ? entry.window : null;
+  const marks = marksFor(window);
+  const band = entry.tokens >= marks.hard ? 'critical' : entry.tokens >= marks.advisory ? 'warm' : 'fine';
+  return { tokens: entry.tokens, window, band, text: tokensText(entry.tokens) };
+}
+
+/**
+ * One deck's context reading: the count of the entry `entryFor` picks for the
+ * runs in that directory, or `null` (spec 1, L1, A3).
  *
  * Null covers the cases the page reads the same way, and deliberately so: a
  * directory the map says nothing about, a session that finished long enough ago
@@ -115,7 +136,7 @@ function ctxFor(state, deck) {
   if (typeof deck !== 'string' || deck.trim() === '' || !isObject(state?.decks)) return null;
   const who = runOwners(deck);
   const entry = who && entryFor(state.decks, { dir: deck, ...who }, Date.now());
-  return entry ? percent(entry.ctx) : null;
+  return entry ? countOf(entry) : null;
 }
 
 /**
@@ -135,9 +156,9 @@ function ctxFor(state, deck) {
  * directory on the machine and no business of a page that asked about one, and
  * never the `session_id` of whichever session wrote the file last.
  *
- * `ctx` is wrapped as `{ pct }` although the file holds a bare number, so that
- * the browser reads one shape for all three and branches on nothing. It carries
- * no `resetsAt`: a context window is compacted, not reset on a clock.
+ * `ctx` is `{ tokens, window, band, text }` (`countOf`): the browser cannot load
+ * the hook's formatter, so the text comes with the count. It carries no
+ * `resetsAt`: a context window is compacted, not reset on a clock.
  */
 export function readUsage(deck = null) {
   let state;
@@ -146,9 +167,8 @@ export function readUsage(deck = null) {
   } catch {
     state = null;
   }
-  const ctx = ctxFor(state, deck);
   return {
-    ctx: ctx === null ? null : { pct: ctx },
+    ctx: ctxFor(state, deck),
     session: limitOf(state?.session),
     weekly: limitOf(state?.weekly),
   };

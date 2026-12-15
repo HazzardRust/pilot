@@ -23,8 +23,8 @@ pub struct Local {
     due: Option<Instant>,
 }
 
-/// The page's own percentage bands, mirrored by `deck/usage.mjs`. The status line no longer
-/// shares them for `ctx`: it shows a token count banded on the guard's marks (ADR 0264).
+/// The page's own percentage bands, mirrored by `deck/ui/js/usage.mjs`, for the session and weekly
+/// figures. `ctx` is a token count banded on the guard's marks instead (ADR 0264, `ctx_band`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Band {
     Fine,
@@ -43,9 +43,24 @@ pub fn band(pct: f32) -> Band {
     }
 }
 
+/// The band of a ctx count, as the view names it: the status line's `colourFor` on the guard's
+/// marks (ADR 0264). Its hard band is the line's bold red, the page's `usage-high`, so it maps onto
+/// the percentage bands' inks rather than adding a fourth.
+pub fn ctx_band(name: &str) -> Option<Band> {
+    match name {
+        "fine" => Some(Band::Fine),
+        "warm" => Some(Band::Warm),
+        "critical" => Some(Band::High),
+        _ => None,
+    }
+}
+
 #[derive(Debug, Default, Deserialize)]
+#[serde(rename_all = "camelCase")]
 struct Usage {
-    ctx: Option<f32>,
+    /// The status line's count, `173k`, never a percentage (ADR 0264).
+    ctx: Option<String>,
+    ctx_band: Option<String>,
     session: Option<f32>,
     weekly: Option<f32>,
     resets: Option<String>,
@@ -76,19 +91,22 @@ pub fn draw(v: &serde_json::Value, _: &Local, cx: &mut Cx<State>) -> El {
     // The page's readout (deck.css `.usage`): one line of the body size in the mono family, labels
     // quiet and each figure in its band, the user's target on the walkthrough of 2026-11-21.
     let face = type_::BODY.mono();
-    let reading = |key: &str, label: &str, pct: Option<f32>| {
-        let figure = match pct {
-            // A reading the deck could not get is not a green one: no band at all.
+    // A figure the deck could not get is not a green one: no band at all.
+    let reading = |key: &str, label: &str, shown: Option<(String, Option<Band>)>| {
+        let figure = match shown {
             None => theme::content(text("unknown").font(face).color(t.text_secondary), dark),
-            Some(pct) => {
-                let ink: Color = match band(pct) {
+            Some((said, None)) => {
+                theme::content(text(said).font(face).color(t.text_secondary), dark)
+            }
+            Some((said, Some(band))) => {
+                let ink: Color = match band {
                     Band::Fine => k.usage.fine,
                     Band::Warm => k.usage.warm,
                     Band::High => k.usage.high,
                     Band::Critical => k.usage.critical,
                 };
-                let figure = theme::content(text(format!("{pct:.0}%")).font(face).color(ink), dark);
-                if band(pct) == Band::Critical {
+                let figure = theme::content(text(said).font(face).color(ink), dark);
+                if band == Band::Critical {
                     row()
                         .fill(k.usage.critical_bg)
                         .padding(space::s2)
@@ -112,11 +130,13 @@ pub fn draw(v: &serde_json::Value, _: &Local, cx: &mut Cx<State>) -> El {
         .gap(space::between);
     // ctx is a deck's: none on the overview, and none for a deck whose session has not reported. It
     // reads the main agent's context only, so it says so (the user, 2026-11-21).
-    if usage.ctx.is_some() {
-        readout = readout.child(reading("ctx", "pilot ctx", usage.ctx));
+    if let Some(count) = usage.ctx {
+        let band = usage.ctx_band.as_deref().and_then(ctx_band);
+        readout = readout.child(reading("ctx", "pilot ctx", Some((count, band))));
     }
+    let pct = |pct: Option<f32>| pct.map(|pct| (format!("{pct:.0}%"), Some(band(pct))));
     // The reset is said inside its reading, a word after the figure, as the page's `<small>` is.
-    let mut session = reading("session", "session", usage.session);
+    let mut session = reading("session", "session", pct(usage.session));
     if let Some(resets) = &usage.resets {
         session = session.child(theme::content(
             text(format!("resets {resets}")).font(face).color(k.quiet),
@@ -125,5 +145,5 @@ pub fn draw(v: &serde_json::Value, _: &Local, cx: &mut Cx<State>) -> El {
     }
     readout
         .child(session)
-        .child(reading("weekly", "weekly", usage.weekly))
+        .child(reading("weekly", "weekly", pct(usage.weekly)))
 }

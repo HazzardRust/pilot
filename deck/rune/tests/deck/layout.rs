@@ -634,7 +634,7 @@ fn the_frame_is_a_drag_band_with_the_content_below_it() {
     rt.update(|s, _| {
         s.view.regions.insert(
             "usage".into(),
-            serde_json::json!({ "ctx": 40, "session": 2, "weekly": 93 }),
+            serde_json::json!({ "ctx": "173k", "ctxBand": "fine", "session": 2, "weekly": 93 }),
         );
     });
     rt.frame(1.5);
