@@ -81,7 +81,7 @@ obtain a database password: the credential stays with the pilot. Send your addre
 path; the pilot runs it and replies.
 
 Seed data already on that database is long-term, so never delete, age, rename
-or otherwise disturb anything that was there when you arrived. Anything you
+or disturb anything that was there when you arrived. Anything you
 need to destroy, you create first, named so it is obviously a fixture, and
 you destroy only that. Anything you seed and do not destroy stays for the
 next run; record it.
@@ -90,7 +90,7 @@ Before applying, record the counts and objects each migration will touch.
 Apply the feature's migrations in the order the slices landed them, every
 one, including any an implementer already applied while gating a slice: for
 those, confirm the state it claims rather than re-run it.
-Verify each once against what the PR claims of it. Re-run once to confirm it is idempotent or
+Verify each once against the PR's claim. Re-run once to confirm it is idempotent or
 refuses cleanly. If a migration changes after it has been applied, that
 is a follow-up migration or a manual correction written into the QA comment.
 
@@ -116,9 +116,9 @@ already running" error is transient: retry). Probe a PR command under
 Skill tool, `pilot:browser-qa` (the checklist) and `pilot:design-review` (the
 taste pass); otherwise load neither. On any surface load `pilot:ui-design` and walk its checklists. Cover:
 
-- every line of the spec, in the order a user would meet them, with the
-  evidence the spec names for each;
-- the flows that cross slices, which no slice's own gate exercised, such as
+- every spec line, in the order a user meets them, with the evidence it
+  names;
+- the flows that cross slices, which no slice's gate ran, such as
   one slice's migration under a later slice's code;
 - a quick regression pass around the changed surfaces;
 - the taste pass (`design-review`) on every changed screen.
@@ -139,13 +139,13 @@ you find here is a report, not a fix: the pilot judges it with the review's
 findings (the grilling skill's build-now rule).
 
 When your fixes are pushed, restart the feature and re-probe every surface and
-spec line they could have affected. Only then post the procedure.
+spec line they could affect. Only then post the procedure.
 
 ## The procedure
 
 The user's ticket and Gate 2's evidence: a look for taste at what
 only their eyes can judge, not a script. First the QA comment, the checks table (spec
-line | result | evidence) and never a credential's value: pass it as `comment` on the
+line | result | evidence), plus an `E<n>` row per `### 2.1 Edge cases` row, run as it says, and never a credential's value: pass it as `comment` on the
 walkthrough and on every gate2, and the deck puts it on the feature PR. On `surface: false` walk nothing. On `surface: true`, first a `question` on the ticket: region by region, how the build differs from each `Reference:`, for the user to strike rows; the walkthrough carries `Differences: <its id>`. Then read `${CLAUDE_PLUGIN_ROOT}/skills/pilot-walkthrough/SKILL.md`, the walkthrough rule, and post as it says: one `mcp__plugin_pilot_deck__deck_post` with `kind: "walkthrough"`, `slice`,
 `ticket` its ticket's id, `url` the environment it has you leave running, `login` and `screens` as it says;
 every spec line in a step or a table row, and each added slice named as built, without asking. The body, at most 10 non-blank lines and no evidence: the overview, one line

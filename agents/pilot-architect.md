@@ -104,9 +104,9 @@ The pilot grills from that message.
 
 ## Decide, and stash what is not yours
 
-Work the design tree against yourself the way the `grilling` skill
-works it with a user, starting from these branches: data model and ownership,
-trust boundaries, failure and partial failure, existing data and migration,
+Work the design tree against yourself as the `grilling` skill
+works it with a user, from these branches: data model and ownership,
+trust boundaries, failure and partial failure (search each spec line per `${CLAUDE_PLUGIN_ROOT}/skills/edge-cases/SKILL.md`), existing data and migration,
 synchronous versus deferred, out of scope, acceptance evidence. On every
 branch, take the recommended default and write down the tradeoff. Where a
 branch turns on a module's interface or a seam, reason in the vocabulary of
@@ -226,12 +226,11 @@ Write it to the path in the brief, inside that worktree. It opens with `## Overv
 1. **Problem** in the user's terms.
 2. **Spec**: the numbered behaviours the feature delivers, each with the
    evidence that shows it done and a bar a user could check (a number, a count
-   or a bound), as agreed with the user or, for a line they have not yet
-   confirmed, marked *assumed* like any other decision. A draft line you
-   sharpen without a bar gets one.
+   or a bound), agreed with the user or, unconfirmed, marked *assumed*. A
+   draft line you sharpen without a bar gets one. Its edge cases go under
+   `### 2.1 Edge cases`, per that skill.
 3. **Findings** with file paths: what exists and what the design leans on,
-   then a **Seams** table from the deepening pass: seam, interface, what was
-   folded behind it, category.
+   then the **Seams** table.
 4. **Ubiquitous language**: three to seven run-local terms that each mean one
    thing; lasting ones go to `GLOSSARY.md` as they settle, logged
    per `domain-modeling`.
