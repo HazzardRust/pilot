@@ -6,6 +6,7 @@ Ticket `itm_046068ec32f3` · base `hazzardrust-pilot` (db4ac414) · ADR NNNN (`d
 
 - **What changes**: Every deck message names its event (PR opened, replanned, default taken, landing refused). One rule
   turns it into the thread state, the hook notice and the `pilot wait` line. Messages that ask for nothing wake nobody.
+  The user can pause the deck from its home or in chat, and no lane then pushes the pilot to take work.
 - **Why**: The label is chosen by who wrote the message. 788 of 1614 stored deck lines read "landing ended short"; 98
   were. 476 that ask for nothing each woke the pilot, and one held its turn at the Stop hook.
 - **What you'll notice**: "landing ended short" only for a real short landing. A default taken says so. PR, replan,
@@ -20,9 +21,13 @@ though it asks for nothing. It was seen live twice on 2026-12-15 ("worktrees aft
 PR #279 opened" on itm_968fdd8afead). The second held the pilot's turn at the Stop hook as if the user had answered. Twelve
 run records since November log the same friction (grep "landing ended short" in `docs/design/*/run.json`: 12 files).
 
+Merged in (itm_8b6996712b1b): the user said "pause the deck now", but nothing stored it, so the lane guard kept telling
+the pilot to take a ticket and start a co-pilot. And `pilot wait` prints a lane-blocked line once and never says it cleared.
+
 ## 2. Spec
 
-Lines 1-4 are the ticket's (the user's Yes on itm_d8cdef3b9625). Lines 5-6 are implied by them. 19 writers and 19 events (13 waking, 6 quiet), counted in §3.
+Lines 1-4 are the ticket's (the user's Yes on itm_d8cdef3b9625). Lines 5-6 are implied by them. Lines 7-8 are merged
+itm_8b6996712b1b's (the user's "Merge these" on itm_668a0b813ba1). The pilot accepted 1-8. 19 writers and 19 events (13 waking, 6 quiet), counted in §3.
 
 | # | Behaviour | Evidence and bar |
 | --- | --- | --- |
@@ -32,6 +37,8 @@ Lines 1-4 are the ticket's (the user's Yes on itm_d8cdef3b9625). Lines 5-6 are i
 | 4 | Messages that ask for nothing are stored quiet: they do not wake the pilot or hold its turn at the Stop hook, and it sees them at its next read. Quiet: feature PR opened, replanned, worktrees after a stage, drift with the plan kept, drift after this landing, landing progress (*assumed A1*). Every action message still wakes it once. | One test per writer: the 6 quiet events give 0 `pilot wait` replies and 0 Stop holds (before: 1 each; the Stop hold seen live on itm_968fdd8afead); each of the 13 waking events gives exactly 1. practitioner: alert-noise review on the real log: `recount.mjs` on a copy of the store prints at most 98 lines read as `landing ended short` (before: 788 of 1614) and 476 lines no longer waking (29%). |
 | 5 | *implied* A quiet message after the user's reply hides nothing: the reply still holds the turn and the rail still reads as waiting on the pilot. | Test: a user reply, then a quiet note on the same thread: `unanswered` still lists it and `threadState` reads `not picked up yet` (before the quiet shape: `the pilot replied`). Bar: 1 of 1 thread still held. |
 | 6 | *implied* `pilot wait` prints a deck message as `DECK <event label>` with its next step, never as the user's `REPLY` (*assumed A6*). | Test through `printed`: an idle line prints `DECK idle`, a default prints `DEFAULT`, a user reply prints `REPLY` (before: `REPLY` for all deck lines, `deck/wait.mjs:131`). Bar: 3 of 3 kinds print their own word. |
+| 7 | The user can pause the deck from the deck home, and the pilot sets the same pause when the user asks in chat (*assumed A9*). While it is paused, no lane guard tells the pilot to take a ticket or start a co-pilot. The home shows the pause, and a user reply still wakes the pilot. | Test through `lanesFrom`: with a pause and a queued ticket, `refusal` is null (before: "planning lane empty; … take it first"), so the Stop hook does not block (`hooks/stop-gate.js:379-385`); a user reply during the pause is handed over 1 of 1 times. Look: the home shows "Deck paused" with a Resume control, on the web deck. |
+| 8 | `pilot wait` says when a lane-blocked line it printed has cleared. | Test through the wait's lane read: a printed refusal, then a take: 1 `lanes clear` line (before: 0, seen live after the take of itm_6f474cbd3bed; `deck/wait.mjs:282-283`). |
 
 The draft's "caught up" is not a writer. It is a line inside `pilot land`'s output, read by its landing's outcome (grep `caught up` in
 `deck/*.mjs` outside tests: 0 hits). "Re-cut by this landing" has no writer at db4ac414: its 12 stored lines are history and read `deck note`.
@@ -52,6 +59,15 @@ The draft's "caught up" is not a writer. It is a line inside `pilot land`'s outp
 | E10 | 4 | more than one at once | A daemon still running the old plugin after an update writes untagged lines | the rail and notice | `deck note` | `pilot update` restarts the deck | S1 | look |
 | E11 | 1 | at and past a limit | `deck/items.mjs` (799 lines) gains the rule's import | the facades test in the slice gate | `items.mjs has 801 lines` | fold the line; never raise the bar | S1, S4 | test |
 | E12 | 6 | old data | A `pilot wait` started before the update reads a tagged line | the wait's output | `REPLY` as before, until restarted | restart `pilot wait` | S3 | look |
+| E13 | 7 | repeated | Pause pressed while already paused | the home | `Deck paused since <time>`, unchanged | Resume | S5 | test |
+| E14 | 7 | old data | A store written before this change has no pause field | the home; the lanes | not paused; lanes as today | Pause | S5 | test |
+| E15 | 7 | interrupted mid-action | The deck restarts while paused | the home; the Stop hook | still paused; no lane block | Resume | S5 | test |
+| E16 | 7 | unsupported input | `pilot deck --pause maybe` | the pilot's Bash output | `usage: pilot deck --pause on\|off`, exit 2 | run it with on or off | S6 | test |
+| E17 | 7 | failure halfway | The deck is down when the pilot sets the pause | the pilot's Bash output | `the deck is not answering; the pause is not set`, exit 1 | tell the user, start the deck | S6 | test |
+| E18 | 7 | more than one at once | The user resumes on the home while the pilot pauses from chat | the home | the last write wins, shown | press again | S5, S6 | test |
+| E19 | 8 | more than one at once | A paused deck clears a refusal the wait printed | the wait's output | `lanes clear (deck paused)` | nothing owed | S7 | test |
+| E20 | 8 | repeated | One refusal replaced by another, with no clear between | the wait's output | the new refusal; no `lanes clear` | act on it | S7 | test |
+| E21 | 7 | at and past a limit | `deck/server-routes.mjs` (795; 797 on feat/deck-media) gains the route | the facades test | `server-routes.mjs has 801 lines` past 800 | the route sits in `deck/pause-route.mjs`; 2 lines in the table | S5 | test |
 
 None found: none; every line has a row.
 
@@ -69,7 +85,9 @@ None found: none; every line has a row.
 - Measured by the analyst on an exported store copy (`pilot store export`, then a count script): 1614 deck lines, 98 real short landings, 788 labelled one by `threadState`, 476 no-action lines.
 - ESM in `deck/` already imports CJS from `hooks/lib/` (`deck/blocked-shape.mjs:9` imports `hooks/lib/blocked.js`), so one CJS module can serve the deck, the hook and the wait.
 - Bars: `deck/test/facades.test.mjs:19` caps `deck/*.mjs` at 800 lines. `deck/items.mjs` has 799, `store-items.mjs` 792 (794 on feat/deck-media), `server-tools.mjs` 797 (798). `hooks/lib/` is not capped.
-- Overlaps: feat/deck-media edits `closing-report.mjs`, `server-tools.mjs` and `store-items.mjs`, none on a writer line (diff grep: 0 writer hits). feat/edge-cases-in-plans and feat/status-line-truth touch none of the files in §8.
+- Lane guard: `lanesFrom` (`deck/lanes.mjs:129-175`) builds `refusal` (take it, co-pilot it, idle) from stored state alone; `lanesOf(repo, deck)` (`:179-182`) reads the store. The Stop hook blocks on `lanes.refusal` from the daemon's record (`hooks/stop-gate.js:243-250,379-385`); `pilot wait` prints it once per text and never says it cleared (`deck/wait.mjs:272-283`). No deck-wide pause exists; stash (`isPaused`, `deck/items.mjs:715`) is per ticket.
+- Switch precedent: the home's Weekly alerts toggle posts `/alerts`, page-only through `fromOwnPage` (`deck/server-routes.mjs:79,455-468`), rendered on the right strip (`deck/ui/render-strip.mjs:290`). A route in its own module keeps the table under the bar (`deck/step-route.mjs`, `server-routes.mjs:580`). The store keeps unknown top-level fields (`deck.switches`, `deck/store-core.mjs:757`). `pilot deck --<flag>` is the CLI's deck-control family (`bin/pilot.mjs:432-495`).
+- Overlaps: feat/deck-media edits `closing-report.mjs`, `server-tools.mjs`, `store-items.mjs`, `server-routes.mjs` (797) and `deck/ui/render-pages.mjs`, none on a writer line (diff grep: 0 writer hits). feat/edge-cases-in-plans and feat/status-line-truth touch none of the files in §8.
 
 **Seams** (deepening pass):
 
@@ -81,6 +99,9 @@ None found: none; every line has a row.
 | Hook notice (`hooks/inbox-alert.js`) | `notice(replies, items)` | unchanged signature; reads the rule | in-process |
 | Wait line (`deck/wait.mjs`) | `printed(reply)` | unchanged signature; reads the rule | in-process |
 | Unanswered (`hooks/lib/deck.js`) | `awaitsPilot(item, baseline)`, `unanswered(items, posted, baseline, repo)` | `lastMessage` reads past quiet notes | in-process |
+| Deck pause (`deck/deck-pause.mjs`, new) | `pauseOf(deck)`, `setPause(on, by)` | the one stored pause, read by `lanesOf` and the home | local-substitutable (the store) |
+| Lane guard (`deck/lanes.mjs`) | `lanesFrom(items, repo, { …, paused })` | a paused deck refuses nothing; the Stop hook and the wait follow unchanged | in-process |
+| Pause route (`deck/pause-route.mjs`, new) | `POST /pause` (page), `POST /api/pause` (bearer) | both ways in, one write | remote but owned (HTTP) |
 
 Deletion test: removing the rule brings back three copies that already disagree (the analyst's fixture: a question's
 default reads `paused` in `threadState` and "landing ended short" in the hook). It earns its keep. `noteDeck` and
@@ -95,6 +116,7 @@ default reads `paused` in `threadState` and "landing ended short" in the hook). 
 - **Quiet message**: a deck message stored with no `seq`. It wakes nobody and holds no turn, and it is read at the next read.
 - **Waking message**: a deck message with a `seq`. It is handed to the pilot once and holds the turn until answered.
 - **Event rule**: `readDeckLine`, the one place a deck event becomes a state, a notice and a wait line.
+- **Deck pause**: the user's stored "stop pushing the pilot to take work": no lane refusal while it is set. Not a stash, which is one ticket's.
 
 ## 5. Locked decisions
 
@@ -104,6 +126,8 @@ default reads `paused` in `threadState` and "landing ended short" in the hook). 
 - **L4** A quiet message uses the existing quiet shape, `{ from: 'pilot', author: 'deck', event }` with no `seq` (ADR 0111's landing lines). Rejected: `from: 'deck'` with no `seq`, a third shape every `from` check would have to learn.
 - **L5** Reads that decide waiting (`threadState`, `lastMessage` in the hooks) read past quiet messages, so a quiet message never answers or hides a user's reply. Rejected: leave the last message as is, which makes a PR-opened note read as the pilot's answer to the user.
 - **L6** The run's ADR records L1-L5 and amends ADR 0111's quiet line to cover every quiet event.
+- **L8** itm_8b6996712b1b is merged into this run (the user's "Merge these", itm_668a0b813ba1): it shares `deck/wait.mjs` and the Stop hook's lane read.
+- **L9** The pause lives where the lanes are read: `lanesOf` passes it to `lanesFrom`, which then returns `refusal: null`. The Stop hook and `pilot wait` read the daemon's lanes and need no change of their own. Rejected: a pause check in `hooks/stop-gate.js` and in `deck/wait.mjs`, two more copies of one rule.
 - **L7** Grilling level: No grilling (itm_7956e9f415fa, pressed by the user). No design question is posted; every A‹n› below stands assumed and is listed for Gate 1.
 
 ## 6. Assumed decisions
@@ -116,7 +140,16 @@ default reads `paused` in `threadState` and "landing ended short" in the hook). 
 - **A6** `Level: functionality`. `pilot wait` prints `DECK <label>: <next step>` for a deck message (before: `REPLY`). Tradeoff: one new word the pilot reads; the line is self-explaining, so `agents/pilot.md` is not edited. Rejected: keeping `REPLY` with a suffix, which still reads as the user.
 - red team: `deck/test/paused-standing.test.mjs:54` pins an untagged gate2 line with no landing state as `landing ended short`, and `:53` an untagged question line as `paused`; S1 would break both, and no slice owned the file. Changed: L3 keeps `paused` for an untagged question line, and S1 owns that test, its `:54` fixture given `landing.state: 'refused'`.
 - red team: attacked whether `deck/items.mjs` importing `hooks/lib/` reaches the browser: it does not (`deck/ui/js/` imports no `items.mjs`; only server modules do). Attacked S1/S4 on `store-stage.mjs` and `items.mjs`: serialised by `after`. Attacked the drift dedupe (`deck/landing.mjs:434`), which keys on `author === 'deck'`: the quiet shape keeps that author. None further found.
+- red team: walked S7's first behaviour against `deck/wait.mjs:199-207`: `recordFor` keeps only `refusal`, `blocked`, `runnable` and `letGo`, so the `(deck paused)` clear line needs S5's `lanes.paused` read through it. Changed: S7 comes after S5 as well as S3, and owns that one field.
+- red team: S6's sentence in `agents/pilot.md` can push the pilot past its prompt-size pin (`scripts/test/measure-prompt.test.mjs:110`). Changed: S6's Prohibited bars a pin raise; it cuts as many words as it adds.
+- red team: `deck/ui/render-pages.mjs` and `deck/server-routes.mjs` are also edited on feat/deck-media. S5's edits there stay to a pass-through and two table lines, so the second to land rebases on a small hunk.
 - **A7** `Level: functionality`. QA runs on a scratch deck started from feat/deck-message-events; the live deck is never restarted (an analyst is measuring it). Tradeoff: the live mislabels stop only after landing and `pilot update`.
+- **A8** `Level: functionality`. The pause is deck-wide, every repository at once, as the user said "pause the deck". Tradeoff: one repository cannot run while another rests. Rejected: a pause per repository, a control per lane block.
+- **A9** `Level: functionality`. The route closest to the user's words: a Pause/Resume control on the deck home beside Weekly alerts, and on the user's chat word the pilot runs `pilot deck --pause on|off`, one sentence in `agents/pilot.md`. Both write the same stored pause. Tradeoff: the pilot's sentence costs prompt tokens under its pin. The other route, a `deck_ticket` action, would have shown the user the same home but given the pilot a tool in `deck/server-tools.mjs` (797 of 800 lines) instead of a command.
+- **A10** `Level: functionality`. The pause silences lane refusals only. A held ticket's idle nag and the stash and yield timers keep running. Tradeoff: a held yellow ticket still nags while paused. Rejected: silencing every deck timer, which is wider than the ticket's line.
+- **A11** `Level: functionality`. The home shows the pause on the web deck. Rune shows it only if it renders the home's right strip (unconfirmed; S5's look owns checking). Tradeoff: Rune may need its own ticket.
+- **A12** `Level: technical`. The pause is stored in `deck.json` as `pause: { at, by }` and survives a restart. Rejected: a file of its own like `alerts.json`, which only a hook reading without HTTP needs.
+- **A13** `Level: technical`. The clear line is `lanes clear (was: <refusal>)`, or `lanes clear (deck paused)` when the pause cleared it.
 
 ## 7. Out of scope
 
@@ -126,7 +159,7 @@ default reads `paused` in `threadState` and "landing ended short" in the hook). 
 
 ## 8. Slices
 
-Width 3; longest stem 2.
+Width 4; longest stem 3.
 
 | Slice | Spec | Files owned | After | Reviewers | File |
 | --- | --- | --- | --- | --- | --- |
@@ -134,10 +167,15 @@ Width 3; longest stem 2.
 | S2 The hook notice names the event | 2 | `hooks/inbox-alert.js`, `hooks/test/inbox-alert.test.js` | S1 (`readDeckLine`) | `pilot:typescript-reviewer` | [S2](slices/S2.md) |
 | S3 `pilot wait` prints a deck message as the deck's | 6 | `deck/wait.mjs`, `deck/test/idle-wake.test.mjs`, `deck/test/landing-wake.test.mjs`, `deck/test/wait-deck-line.test.mjs` (new) | S1 (`readDeckLine`) | `pilot:typescript-reviewer` | [S3](slices/S3.md) |
 | S4 Messages that ask for nothing are quiet | 4, 5 | `deck/store-stage.mjs`, `deck/items.mjs`, `hooks/lib/deck.js`, `deck/test/quiet-events.test.mjs` (new), `docs/design/deck-message-events/recount.mjs` (new) | S1 (`deck/store-stage.mjs`, `deck/items.mjs`, `isQuiet`) | `pilot:typescript-reviewer` | [S4](slices/S4.md) |
+| S5 The user pauses the deck from the home | 7 | `deck/deck-pause.mjs` (new), `deck/pause-route.mjs` (new), `deck/server-routes.mjs`, `deck/lanes.mjs`, `deck/ui/render-strip.mjs`, `deck/ui/render-pages.mjs`, `deck/test/deck-pause.test.mjs` (new) | – | `pilot:typescript-reviewer` | [S5](slices/S5.md) |
+| S6 The pilot sets the pause on the user's word | 7 | `bin/pilot.mjs`, `agents/pilot.md`, `deck/test/pause-cli.test.mjs` (new) | S5 (`POST /api/pause`) | `pilot:typescript-reviewer` | [S6](slices/S6.md) |
+| S7 `pilot wait` says a lane block cleared | 8 | `deck/wait.mjs`, `deck/test/wait-lanes-clear.test.mjs` (new) | S3 (`deck/wait.mjs`), S5 (`lanesFrom`'s `paused`) | `pilot:typescript-reviewer` | [S7](slices/S7.md) |
 
 S1 is the walking skeleton: a writer stores a tagged line and the rail reads it through the rule. S2 and S3 change
-one surface each. S4 flips the quiet events and teaches the waiting reads to step past them. It comes after S1, which
-owns the same two files. Security is reviewed once on the feature's diff (`hooks/` is agent configuration).
+one surface each. S4 flips the quiet events and teaches the waiting reads to step past them; it comes after S1, which
+owns the same two files. S5 is the pause's own skeleton (store, route, lanes, home) and starts beside S1. S6 adds the
+pilot's way in; S7 waits on S3 for `deck/wait.mjs` and on S5 for the lanes' `paused`. Ready at once: S1, S5; then S2, S3, S4, S6 (width 4); stem S1 → S3 → S7.
+Security is reviewed once on the feature's diff (`hooks/`, `agents/` and a new route).
 
 ## 9. Acceptance evidence
 
@@ -150,6 +188,9 @@ On a scratch deck from feat/deck-message-events (A7), in the order the user meet
 5. A feature PR opened: no `pilot wait` exit, no hook notice and no Stop hold; it is in `deck_read` (spec 4).
 6. A user reply, then a PR-opened note on the same ticket: the Stop hook still holds on the reply (spec 5).
 7. `node docs/design/deck-message-events/recount.mjs <store copy>` prints ≤ 98 `landing ended short` and 476 quiet (spec 4).
+8. The user presses Pause on the home: it reads "Deck paused"; with a queued ticket the pilot's turn ends unblocked, and a user reply still reaches it (spec 7).
+9. The user says "pause the deck" in chat: the pilot runs `pilot deck --pause on`, and the home shows it (spec 7).
+10. After Resume and a take, `pilot wait` prints `lanes clear` once (spec 8).
 
 ## 10. Status
 
@@ -159,4 +200,7 @@ On a scratch deck from feat/deck-message-events (A7), in the order the user meet
 | S2 | planned | – | – | – | S1 | 2 |
 | S3 | planned | – | – | – | S1 | 6 |
 | S4 | planned | – | – | – | S1 | 4, 5 |
-| deck-message-events | planned | feat/deck-message-events | – | – | S1-S4 | 1-6 |
+| S5 | planned | – | – | – | – | 7 |
+| S6 | planned | – | – | – | S5 | 7 |
+| S7 | planned | – | – | – | S3, S5 | 8 |
+| deck-message-events | planned | feat/deck-message-events | – | – | S1-S7 | 1-8 |
