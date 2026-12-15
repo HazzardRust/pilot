@@ -34,7 +34,7 @@
     },
     {
       "slice": "S4 A row's detail reads one row",
-      "state": "pushed 901b02d",
+      "state": "integrated",
       "after": [
         "S3"
       ],
@@ -85,8 +85,8 @@
       "text": "Optional: drop nine unused user-scope plugins; PowerShell `pilot plugins --proposal` prints each `claude plugin disable <name> --scope user` line to run"
     }
   ],
-  "next": "co-pilot: integrating S4 901b02d; then S9 82b9d64, S7 afd039a, S8 45d8a53; then the full CI wait and step 7.",
-  "updatedAt": "2026-12-15T16:03:43.045Z",
+  "next": "co-pilot: S4 integrated at 554e6ec; integrating S9 82b9d64, then S7 afd039a, S8 45d8a53; then full CI wait and step 7.",
+  "updatedAt": "2026-12-15T16:07:25.597Z",
   "friction": [
     {
       "agent": "pilot-architect",
@@ -527,6 +527,15 @@
       "exit": 0,
       "minutes": 1.42,
       "at": "2026-12-15T16:03:03.117Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/archive-speed",
+      "sha": "35c57c773d0a0377a4cbce66237c64655d1403b6",
+      "scope": "full suite: scripts/archive-timing.mjs reaches no test",
+      "exit": 0,
+      "minutes": 15.41,
+      "at": "2026-12-15T16:07:06.772Z"
     }
   ]
 }
