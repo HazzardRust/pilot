@@ -15,7 +15,7 @@
     },
     {
       "slice": "S2 Search, kind and sort find every row",
-      "state": "pushed 2c5d4f2",
+      "state": "integrated",
       "after": [
         "S1",
         "S5"
@@ -71,11 +71,13 @@
     },
     {
       "slice": "S9 A warm archive open pages under 0.3 s",
-      "state": "planned (added)",
+      "state": "pushed 82b9d64",
       "after": [
         "S2",
         "S3"
-      ]
+      ],
+      "branch": "slice/archive-speed-s9",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-archive-speed-s9"
     }
   ],
   "humanSteps": [
@@ -83,8 +85,8 @@
       "text": "Optional: drop nine unused user-scope plugins; PowerShell `pilot plugins --proposal` prints each `claude plugin disable <name> --scope user` line to run"
     }
   ],
-  "next": "co-pilot: S6 integrated at 683b080; feat 54b6811 (A8); integrating S2 2c5d4f2, then start S9; then S4, S7, S8.",
-  "updatedAt": "2026-12-15T15:35:41.643Z",
+  "next": "co-pilot: integrating S4 901b02d; then S9 82b9d64, S7 afd039a, S8 45d8a53; then the full CI wait and step 7.",
+  "updatedAt": "2026-12-15T16:03:43.045Z",
   "friction": [
     {
       "agent": "pilot-architect",
@@ -195,6 +197,11 @@
       "agent": "pilot:pilot-implementer",
       "what": "`pilot test` printed 'deferred: selection is 38870 characters of argv, over 24000' while reporting green; unclear what was deferred",
       "evidence": "S2 implementer report"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "scripts/archive-timing.mjs exits 1 on every run because the cold open (worker start included) is over its 2000 ms bound",
+      "evidence": "S9 implementer report"
     }
   ],
   "trailers": {
@@ -300,6 +307,17 @@
         "Evidence: B2 test: red was 2 failed, 13 passed; green 15 pass. summarise returns archive {n:100,p50:50,p95:95} over archive rows only, null with none; count and fields unchanged for press rows. pilot speed prints the archive line last.",
         "Evidence: B3 run: scratch deck on its own port, temp PILOT_DECK_DIR (empty store); /api/view?screen=archive three times gave buildMs 30, 8, 6; pilot speed over those rows printed archive build p50 8 ms p95 30 ms (3 builds). Rune writing the rows not run in a window; the writer is covered by B1."
       ]
+    },
+    "S9": {
+      "at": "82b9d64",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: WARN",
+        "Review: pilot:typescript-reviewer aed42403d2d39a0a5 0/0/1/4/0 0 0 2 3",
+        "Evidence: B1 test: red \"a second {} page sorts and sections nothing again\" actual 6 expected 0 (closed rows read by a Proxy counting stub); green after the per-rows, per-ask memo; a key without q or sort turns it red.",
+        "Evidence: B2 test: red \"no stale count\" actual 3 expected 4 against a memo keyed on the ask alone; green once keyed on the rows array and the local day; a key without the day fails \"a new day recomputes\".",
+        "Evidence: B3 run: scripts/archive-timing.mjs on a store copy (35,697 rows), 4 runs: second and third opens 72-101 ms (base was 206-236). A new search after 5 s idle: 186-227 ms. Without the idle: 1.08-1.20 s, because the withheld memo is still cold.",
+        "Evidence: B4 run: cold first open 2.37-2.73 s. Split: worker start + chrome 1.75-1.80 s (screen=home first), then archive from home 0.89-0.98 s. In process: archiveSource 631-699 ms, archivePage 174-188 ms."
+      ]
     }
   },
   "gate1At": "2026-12-15T08:48:35.999Z",
@@ -357,6 +375,12 @@
       "slice": "S6",
       "start": "2026-12-16T03:20:00.000Z",
       "end": "2026-12-16T03:30:00.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S9",
+      "start": "2026-12-16T06:10:00.000Z",
+      "end": "2026-12-16T06:45:00.000Z"
     }
   ],
   "tests": [
@@ -485,6 +509,24 @@
       "exit": 0,
       "minutes": 5.41,
       "at": "2026-12-15T15:35:06.012Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/archive-speed",
+      "sha": "54b6811fe7c6610f68ca2db68d5ad3e4b4f0a073",
+      "scope": "full suite: selection is 42089 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 15.09,
+      "at": "2026-12-15T15:50:55.994Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/archive-speed-s9",
+      "sha": "82b9d645efae032db17b2f2fe08ce103bbbfd4c0",
+      "scope": "selected 48 of 835 test files since 35c57c7; deferred: selection is 38793 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 1.42,
+      "at": "2026-12-15T16:03:03.117Z"
     }
   ]
 }
