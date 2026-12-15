@@ -32,7 +32,7 @@
     },
     {
       "slice": "S4 A row's detail reads one row",
-      "state": "implementing",
+      "state": "pushed d852227",
       "after": [
         "S3"
       ],
@@ -41,7 +41,7 @@
     },
     {
       "slice": "S5 A burst of changes is one fetch",
-      "state": "failed gate: merged red: 6613 pass, 1 fail; failing: an integrated slice's tree goes before its branch is deleted (scripts/test/integrate-prune.test.mjs, outside the slice); rerunning",
+      "state": "integrated",
       "branch": "slice/archive-speed-s5",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-archive-speed-s5"
     },
@@ -53,7 +53,7 @@
     },
     {
       "slice": "S7 Ages without \"T+\"",
-      "state": "implementing",
+      "state": "pushed afd039a",
       "branch": "slice/archive-speed-s7",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-archive-speed-s7"
     },
@@ -67,7 +67,7 @@
     },
     {
       "slice": "S9 A warm archive open pages under 0.3 s",
-      "state": "planned (added: S3's B4 found archivePage 228-262 ms over warm rows)",
+      "state": "planned (added)",
       "after": [
         "S2",
         "S3"
@@ -79,8 +79,8 @@
       "text": "Optional: drop nine unused user-scope plugins; PowerShell `pilot plugins --proposal` prints each `claude plugin disable <name> --scope user` line to run"
     }
   ],
-  "next": "co-pilot: S5 integration rerun in flight; then S1, S3 (rebase), S6; write S9 on feat; S4 pipelined on S3; S7 implementing.",
-  "updatedAt": "2026-12-15T14:22:50.221Z",
+  "next": "co-pilot: integrating S1 e51814a; then S3 and S4 rebase (S4 rewords to the brief's trailer), S6, S7; S2, S8 after S1.",
+  "updatedAt": "2026-12-15T14:57:49.541Z",
   "friction": [
     {
       "agent": "pilot-architect",
@@ -156,6 +156,31 @@
       "agent": "pilot:pilot-implementer",
       "what": "slice gate warns the selection is too long for one command (44,744 chars over 24,000) yet reports tests run; unclear whether the selection ran, so the slice files were rerun by name",
       "evidence": "S3 implementer report"
+    },
+    {
+      "agent": "pilot:pilot-co-pilot",
+      "what": "every pilot integrate falls back to the full suite (selection over 24000 chars of argv): ~25 min per slice, serialising the lane",
+      "evidence": "integrated slice/archive-speed-s5 at 776545a0: full suite: selection is 37466 characters of argv, over 24000"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "first cargo build in a fresh worktree took 7 m 22 s, and one first compile failed at the yazi crate then passed on rerun",
+      "evidence": "S7 implementer report"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "S7's grep evidence command matched 4 binary .ttf font files; needs -I or a font exclusion",
+      "evidence": "S7 rust-reviewer MEDIUM, argued"
+    },
+    {
+      "agent": "pilot:pilot-co-pilot",
+      "what": "pilot checks printed 'checks red at 776545a: gate' for runs that were cancelled because the next push superseded them (the brief's known flake); CI read again at 60934a1",
+      "evidence": "gh run list: 49565042785 Gate cancelled, 49565043053 Rune deck cancelled at 776545a"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "`npm run test:changed` ignored --since and ran all 6655 tests, after ~10 min waiting for a slot held by other worktrees; a `timeout 500` killed it while waiting and `tail` hid that as exit 0",
+      "evidence": "S4 implementer report"
     }
   ],
   "trailers": {
@@ -188,6 +213,17 @@
         "Evidence: spec 1: cold first open 3.5-4.4 s on this machine's copy; cold row build 823 ms of it; this slice does not touch the cold path."
       ]
     },
+    "S4": {
+      "at": "d852227",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE",
+        "Review: pilot:typescript-reviewer a50c5b28d759a7918 0/0/0/4/0 0 0 0 4",
+        "Evidence: B1 test: red then green. On a 34,000-ticket deck.json, a getter stub on every row's title and every reply's text showed the old code reading all rows (21 s). The new code reads only itm_…07's title and its replies' text.",
+        "Evidence: B2 test: archiveDetail('itm_ffffffffffff', dir) is null in the new test. The older unknown-id test also passes unchanged.",
+        "Evidence: B3 test: a seeded sk- key in reply 7 reads <withheld: credential>, and the key is absent from the JSON of the detail. Red and green with B1, in the same test.",
+        "Evidence: B4 run: on a store copy, scripts/archive-timing.mjs <copy> itm_70e85babf58c gave 907, 84 and 70 ms (cold, then warm). A direct call gave 456 ms cold and 8.1 ms warm."
+      ]
+    },
     "S5": {
       "at": "a08047fa826cda33cc3b474698a386ad8737fb11",
       "lines": [
@@ -211,6 +247,16 @@
         "Evidence: B2 test: same red then green; thread and reply are Null on a home query.",
         "Evidence: B3 test: thread_to_thread_is_unchanged passes; the same screen draws the old view's regions.",
         "Evidence: B4 run: pressing_archive_in_a_thread_never_draws_the_thread_head (nav.rs) on a scratch deck with a temp PILOT_DECK_DIR: open a thread, press Archive, no frame has the thread head until the archive view lands. No GUI window look."
+      ]
+    },
+    "S7": {
+      "at": "afd039a",
+      "lines": [
+        "Reviewed-by: pilot:rust-reviewer: WARN",
+        "Review: pilot:rust-reviewer a3f9ee34f2f4a8605 0/0/1/1/0 0 0 0 2",
+        "Evidence: B1 test: tests/deck/thread.rs since_reads_the_age_as_a_value_alone red (cargo test --test deck since_reads: 0 passed, 1 failed, table still \"T+4m\") then green after the three format strings changed; asserts \"4m\", \"2h5m\", \"3d4h\", plus 0m, 59m, 1h0m, 23h59m, 1d0h and the Feb/Mar edge",
+        "Evidence: B2 run: `git grep -nF \"T+\" -- deck ':!**/test/**' ':!deck/rune/tests/**' ':!*.ttf'` prints 0 lines (without the font exclusion git adds 4 \"Binary file\" lines)",
+        "Evidence: B3 look: not looked at in a window. Seen as drawn element text through the Rune runtime: \"you · 4m\" (byline), \"Seen by pilot · 2m\" (receipt) in a_drawn_message_reads_an_age; card time starts with a digit in queue.rs's scratch-deck test; receipt from a real deck_read matches \"Seen by pilot · …m\" (all green). QA looks once."
       ]
     }
   },
@@ -237,7 +283,8 @@
     {
       "agent": "pilot:pilot-implementer",
       "slice": "S7",
-      "start": "2026-12-15T14:00:00.000Z"
+      "start": "2026-12-15T14:00:00.000Z",
+      "end": "2026-12-16T01:55:00.000Z"
     },
     {
       "agent": "pilot:pilot-implementer",
@@ -248,7 +295,8 @@
     {
       "agent": "pilot:pilot-implementer",
       "slice": "S4",
-      "start": "2026-12-16T01:30:00.000Z"
+      "start": "2026-12-16T01:30:00.000Z",
+      "end": "2026-12-16T02:35:00.000Z"
     }
   ],
   "tests": [
@@ -305,6 +353,15 @@
       "exit": 0,
       "minutes": 1.6,
       "at": "2026-12-15T14:21:22.906Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/archive-speed",
+      "sha": "b9104b782d097c2fa22923415085f29d875b6e6f",
+      "scope": "full suite: selection is 37466 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 19.95,
+      "at": "2026-12-15T14:36:42.266Z"
     }
   ]
 }
