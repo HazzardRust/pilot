@@ -91,6 +91,7 @@ Deletion test: `view/archive.mjs` and `view/archive-detail.mjs` stay thin, as ev
   Verdict: stands — default taken unanswered on itm_3a8358e2da8c
 - **A6** `Level: technical` Detail finds a row by id alone through `byId`. Rejected: kind and id in the URL (changes a press's query).
 - **A7** `Level: functionality` Spec 3's bar reads "fetches ≤ 2 × bursts, and never more than one per change", A2's own trade; "bursts + 1" needs the debounce A2 rejected (S5's replay: 2 per burst). Asked on itm_a2db289574c1, closed on this default.
+- **A8** `Level: technical` S1 (646 changed lines) and S2 (759) each stay one slice past the 400-line limit: code about 320 and 190 lines, the rest tests, the ADR and S2's deletion of Rune's own filter and sort. Decided by `main`; listed at Gate 2.
   Verdict: stands — default taken unanswered on itm_b9d4d7505420
 - red team: S1 and S2 both write `withheld`'s module and `archive.mjs`. Moved the memo into `deck/archive-withheld.mjs` (S1 creates, S2 owns warming) so S3 alone owns `archive.mjs` after S1.
 - red team: S8 writes its row where the view lands in `live.rs`, which S5 rewrites; S8 comes after S5.
