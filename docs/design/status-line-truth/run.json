@@ -15,7 +15,7 @@
     },
     {
       "slice": "S2 Each tab shows its own session's context",
-      "state": "pushed 0038738",
+      "state": "integrated",
       "after": [
         "S1 An expired limit disappears from the deck, the line and the alert"
       ],
@@ -33,10 +33,12 @@
     },
     {
       "slice": "S4 The deck shows ctx as a count",
-      "state": "planned",
+      "state": "pushed e553aeb",
       "after": [
         "S2 Each tab shows its own session's context"
-      ]
+      ],
+      "branch": "slice/status-line-truth-s4",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-status-line-truth-s4"
     }
   ],
   "findings": [
@@ -46,8 +48,8 @@
       "what": "S2-R2 MEDIUM store read on every /api/usage poll — one store read per tab per 30 s after the no-map skip; passing runs from the route needs server-routes.mjs, prohibited (L2, line bar)"
     }
   ],
-  "next": "S2 pushed 0038738 (size approved by main); integrate it, then start S4 from the new tip.",
-  "updatedAt": "2026-12-15T19:33:35.744Z",
+  "next": "S4 pushed e553aeb; integrate, full checks wait, then the concluding wave.",
+  "updatedAt": "2026-12-15T20:40:06.037Z",
   "friction": [
     {
       "agent": "pilot-opportunity-analyst",
@@ -138,6 +140,31 @@
       "agent": "pilot:pilot-co-pilot",
       "what": "S2 ran 404+/226- over 21 files, past the 400-line bar; main approved integrating as one slice (assumed row for Gate 2); cutting the L1 seeder moves as their own slice would have kept it under",
       "evidence": "main's reply; S2 report"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "context compacted at start; first message reported a lost state that was not real (reset-to-HEAD reflog entry from worktree creation)",
+      "evidence": "S4 first message, reflog 'reset: moving to HEAD'"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "Chrome DevTools MCP tools not loaded; chrome --headless --dump-dom/--screenshot hung against the deck page; drove its own headless Chrome over CDP",
+      "evidence": "S4 report friction"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "chain.test.mjs 'no copy of the mark in deck/' guard not named in the brief's lessons; cost one gate run",
+      "evidence": "log 20261215T200209985Z-test-implementer.log"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "signed Interface did not name the browser as readUsage's consumer via server-routes, forcing a seam change (ctx.text)",
+      "evidence": "S4 report pushback"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "slice-scope selection missed hooks/test/context-usage.test.js, which imports deck/usage.mjs dynamically; integrate caught 2 reds (third such miss this run, after S1 telemetry-line)",
+      "evidence": "integrate log 20261215T200546411Z-slice-status-line-truth-s4.log; 'deferred: selection is 40923 characters of argv'"
     }
   ],
   "trailers": {
@@ -182,6 +209,20 @@
         "Evidence: B3 look: a scratch deck from this branch on :55326; its /api/usage was {ctx:null, session:null, weekly:null}, and its header HTML read \"session unknown, weekly unknown\". The live file read through readUsage gave weekly 59.",
         "Evidence: gate pilot test --as implementer --scope slice: 1041 pass, 0 fail."
       ]
+    },
+    "S4": {
+      "at": "e553aeb747c96315942aee3a7e97484f2253dc42",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE",
+        "Reviewed-by: pilot:rust-reviewer: APPROVE",
+        "Review: pilot:typescript-reviewer a279331624899c48e 0/0/0/2/1 0 0 0 1",
+        "Review: pilot:rust-reviewer a921499d2899020c2 0/0/0/3/0 0 0 0 2",
+        "Evidence: B1 test: a count with no percentage still shows. readUsage on an owner entry {tokens:172620, ctx:null}, built by the real nextDecks, gave null on 24b264b3 (red); after, {tokens:172620, window:1000000, band:'fine', text:'173k'} (green).",
+        "Evidence: B2 test: usageView gives ctx/ctxBand '173k' fine (1M), '230k' warm (1M), '260k' critical (no window), '173k' critical (200k), '1.5M' critical (2M); red before (undefined), green after.",
+        "Evidence: B3 look: scratch deck :56600, usage file written by the real status-line hook; line `ctx 173k` green; web header \"ctx 173k\" usage-fine, light and dark (headless Chrome over CDP, PNGs looked at); Rune release header \"pilot ctx 173k\" green, light and dark (--snap PNGs); no percentage of the window.",
+        "Evidence: gate pilot test --as implementer full run: 6636 pass, 0 fail; cargo build --release ok; cargo test deck/rune 380 passed, 0 failed, 1 ignored; cargo fmt --check clean.",
+        "Evidence: fixture fix hooks/test/context-usage.test.js :786 and :839 moved to the count shape (33k; 60k/20k), each test's intent kept."
+      ]
     }
   },
   "gate1At": "2026-12-15T10:11:36.525Z",
@@ -209,6 +250,18 @@
       "slice": "S3",
       "start": "2026-12-15T19:42:00.000Z",
       "end": "2026-12-15T20:05:00.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S4",
+      "start": "2026-12-15T22:05:00.000Z",
+      "end": "2026-12-15T22:55:00.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S4",
+      "start": "2026-12-15T23:20:00.000Z",
+      "end": "2026-12-16T00:05:00.000Z"
     }
   ],
   "tests": [
@@ -265,6 +318,51 @@
       "exit": 0,
       "minutes": 13.38,
       "at": "2026-12-15T19:32:49.811Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/status-line-truth",
+      "sha": "5c2c77e3de0781331f28c1a5dc2186ded0809b5d",
+      "scope": "full suite: selection is 44835 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 14.92,
+      "at": "2026-12-15T19:48:41.237Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/status-line-truth-s4",
+      "sha": "2a742cc40a4bb49e7a891f6ecd65fc824f80abe6",
+      "scope": "selected 48 of 833 test files since 24b264b; deferred: selection is 40923 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 0.99,
+      "at": "2026-12-15T20:03:09.582Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/status-line-truth-s4",
+      "sha": "9cab511ef7b5788abc10163b47d2f36028b842d9",
+      "scope": "selected 48 of 833 test files since 24b264b; deferred: selection is 40923 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 1.01,
+      "at": "2026-12-15T20:04:41.354Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/status-line-truth",
+      "sha": "24b264b32e34ccf111938cbfaf182f4536f196f1",
+      "scope": "full suite: selection is 44070 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 15.1,
+      "at": "2026-12-15T20:20:52.541Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/status-line-truth-s4",
+      "sha": "e553aeb747c96315942aee3a7e97484f2253dc42",
+      "scope": null,
+      "exit": 0,
+      "minutes": 15.34,
+      "at": "2026-12-15T20:39:41.600Z"
     }
   ]
 }
