@@ -20,6 +20,7 @@ import { isOpen } from './items.mjs';
 import { readDeck, writeDeck } from './store-core.mjs';
 import { setAside } from './store-recovery.mjs';
 import { emptyMachine } from './machine.mjs';
+import { sweepMedia } from './media-sweep.mjs';
 import { defaultRoots, fromStored, toStored } from './store-codec.mjs';
 import { storeDir } from './store-dir.mjs';
 
@@ -141,6 +142,7 @@ function keptIds(items, now) {
 export function archiveOld({ now = new Date(), writeLive = writeDeck } = {}) {
   migrateMonths();
   const deck = readDeck();
+  sweepMedia(deck.items, now.getTime()); // deck-media L5: before a closed item leaves, so its gate2 is still read
   const kept = keptIds(deck.items, now);
   // An item with no id could never be read back by one, so it stays.
   const stays = (item) => typeof item?.id !== 'string' || kept.has(item.id);

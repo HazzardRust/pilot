@@ -152,6 +152,22 @@ function testRunsLine(tests) {
   return ['', `test runs: ${tests.length} local, ${Math.round(minutes * 10) / 10} min (${places.join(', ')})`];
 }
 
+/** A media descriptor's URL as the store writes it (deck-media L2): nothing else is listed or carried. */
+const MEDIA_URL = /^\/media\/itm_[0-9a-f]{12}\/med_[0-9a-f]{12}\.[a-z0-9]{1,5}$/;
+
+/**
+ * The files the gate2 shows, in its body or a reply, once each (deck-media A3): the ones the media sweep keeps, so the
+ * report carries what the user signed off on looking at.
+ */
+export function gate2Files(gate) {
+  const said = [gate?.files, ...(Array.isArray(gate?.replies) ? gate.replies.map((reply) => reply?.files) : [])];
+  const files = said.flatMap((list) => (Array.isArray(list) ? list : [])).filter((file) => MEDIA_URL.test(String(file?.url)));
+  return files.filter((file, at) => files.findIndex((other) => other.url === file.url) === at);
+}
+
+/** The report's `Media:` section: each kept file as `- <name> (<url>)`; none when the gate2 showed no file. */
+const mediaLines = (files) => (files.length === 0 ? [] : ['', 'Media:', ...files.map((file) => `- ${said(file.name)} (${file.url})`)]);
+
 /**
  * The minimal closing report (spec 4): the landing SHA, land's main line, the record's slices and
  * their PRs, the run's worktrees `left` on disk, and the record's friction ranked. Built from the record,
@@ -166,6 +182,7 @@ export function closingReportOf(record, gate, left, closes = [], blocked = block
   const list = (entries, none) => (entries.length > 0 ? entries.map((entry) => `- ${entry}`) : [`- ${none}`]);
   // Land's main line, whole: a record line; its step is the steps thread's (human-steps L2).
   const [landLine] = mainLineOf(gate);
+  const files = gate2Files(gate);
   const body = [
     `Landed ${said(gate?.pr ?? 'the feature PR')} at ${said(sha ?? 'an unknown SHA')}.`,
     landLine === undefined ? 'main gets pilot: not printed by land' : said(landLine),
@@ -173,6 +190,7 @@ export function closingReportOf(record, gate, left, closes = [], blocked = block
     'Slices:',
     ...list(rows.map((row) => `${said(row.slice)}${row.pr ? ` (#${row.pr})` : ''}`), 'none recorded'),
     ...testRunsLine(record?.tests),
+    ...mediaLines(files),
     '',
     // What is on disk when the report posts (lander-tail spec 5, L7), never land's earlier `kept` lines.
     'Worktrees left:',
@@ -190,7 +208,7 @@ export function closingReportOf(record, gate, left, closes = [], blocked = block
       ...drains.map((row) => `drain: ${said(row.what)} (${row.size})`),
     ], 'none recorded'),
   ].join('\n');
-  return { title: `Closing report: ${said(name)}`, body };
+  return { title: `Closing report: ${said(name)}`, body, ...(files.length > 0 ? { files } : {}) };
 }
 
 /**
@@ -290,21 +308,28 @@ export function postFilled(fields) {
     postSteps({ ticket, repo: gate.repo, title: `Human steps: ${said(record.feature ?? record.slug)}`, steps: stepsOf(record, gate) });
   }
   // Filed under the gate2's repository, as the deck's own report was, never the poster's worktree.
-  const report = postItem({ ...fields, repo: gate.repo, ...closingReportOf(record, gate, left, pilotClosesOf(listItems(), ticket, gate.repo), blockedStepsOf(ticket)) });
+  const { files, ...filled } = closingReportOf(record, gate, left, pilotClosesOf(listItems(), ticket, gate.repo), blockedStepsOf(ticket));
+  const report = postItem({ ...fields, repo: gate.repo, ...filled });
   noteDeck(report.id, REPORT_DUE);
-  finishRecord(gate.repo, ticket);
-  return report;
+  finishRecord(gate.repo, ticket, report.id, files);
+  return files ? { ...report, files } : report;
 }
 
 /**
  * The deck's own finish on the filled report (standing-lander D3): `ticket`'s newest record in `repo` reads
  * `finished: FINISHED_CLEAN`, since the lander has no run id for `deck_status`. The user signed the gate2 and it
- * landed, so the pilot's clean-finish check is not asked again; nothing chains (L3) and nothing is pruned here.
+ * landed, so the pilot's clean-finish check is not asked again; nothing chains (L3) and nothing is pruned here. The same
+ * write puts the gate2's `files` on report `reportId` (deck-media S8), the deck's own field, never a poster's.
  */
-function finishRecord(repo, ticket) {
+function finishRecord(repo, ticket, reportId, files) {
   const deck = readDeck();
+  const report = files ? deck.items.find((item) => item.id === reportId) : undefined;
+  if (report) report.files = files;
   const entry = (Array.isArray(deck.records) ? deck.records : []).findLast((one) => one?.repo === repoKey(repo) && one?.record?.ticket === ticket);
-  if (!entry) return;
+  if (!entry) {
+    if (report) writeDeck(deck);
+    return;
+  }
   const at = new Date().toISOString();
   entry.record = storedRecord({ ...entry.record, finished: FINISHED_CLEAN, finishedAt: at, updatedAt: at });
   writeDeck(deck);
