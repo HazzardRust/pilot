@@ -587,6 +587,25 @@ test('a reply box holding dropped files is skipped though its words are empty (d
   assert.equal(reply.innerHTML, '<form>the box, a chip</form>', 'a swap would take the uploaded files out of the reply');
 });
 
+test("focus in a player does not hold the thread, but focus on a picture's link still does (deck-media S5)", async () => {
+  const inside = (kind) => ({ closest: (query) => (query === '[data-media].player' && kind === 'player' ? {} : null) });
+  const control = inside('player');
+  const link = inside('image');
+  const aThread = (html, focused) => ({ ...aRegion('thread', html), contains: (node) => node === focused });
+  const playing = aThread('<p>the first answer</p>', control);
+  const looking = aThread('<p>the first answer</p>', link);
+
+  const page = aPage([playing]);
+  await page.focus(control);
+  await page.changed([aRegion('thread', '<p>the first answer</p><p>a second</p>')]);
+  assert.equal(playing.innerHTML, '<p>the first answer</p><p>a second</p>', 'a thread frozen while a video plays would hear no reply');
+
+  const other = aPage([looking]);
+  await other.focus(link);
+  await other.changed([aRegion('thread', '<p>the first answer</p><p>a second</p>')]);
+  assert.equal(looking.innerHTML, '<p>the first answer</p>', 'a link the keyboard is on is not taken from under it');
+});
+
 test('the owed change is taken the moment the region goes clean (D1)', async () => {
   const box = aBox('half a reply');
   const reply = aRegion('reply', '<form>the box</form>', box);

@@ -15,7 +15,7 @@
     },
     {
       "slice": "S2",
-      "state": "pushed 010fe9f",
+      "state": "integrated",
       "after": [
         "S1"
       ],
@@ -24,11 +24,13 @@
     },
     {
       "slice": "S3",
-      "state": "planned",
+      "state": "implementing",
       "after": [
         "S1",
         "S2"
-      ]
+      ],
+      "branch": "slice/deck-media-s3",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-deck-media-s3"
     },
     {
       "slice": "S4",
@@ -40,7 +42,7 @@
     },
     {
       "slice": "S11",
-      "state": "implementing",
+      "state": "pushed 2f1dc32",
       "after": [
         "S1"
       ],
@@ -75,7 +77,7 @@
     },
     {
       "slice": "S8",
-      "state": "implementing",
+      "state": "pushed c0c96f4",
       "after": [
         "S1"
       ],
@@ -97,24 +99,9 @@
       ]
     }
   ],
-  "next": "S2 integrating, then S5, S6; S7 brief adds E10 Open in browser in Rune; S8, S11 implementing",
-  "updatedAt": "2026-12-15T07:51:41.838Z",
+  "next": "S5 integrating, then S6, S8, S11; S3 implementing; S9 after S6; S7 after S5+S6",
+  "updatedAt": "2026-12-15T08:02:49.531Z",
   "friction": [
-    {
-      "kind": "drain",
-      "what": "pilot base prints CI red for the pilot tip when the push run was only cancelled and the PR run on the same sha is green",
-      "size": 1
-    },
-    {
-      "agent": "pilot-architect",
-      "what": "the 800-line facade bar with four deck modules at 792-799 lines forces every new route into a new module",
-      "evidence": "server-wait 799, server-tools 796, server-routes 795, store-items 792"
-    },
-    {
-      "agent": "pilot-architect",
-      "what": "QA prompt pin history in ADR 0251 is stale against the test, so headroom must be measured",
-      "evidence": "5596 in the ADR vs 5620.5 in the test"
-    },
     {
       "agent": "pilot-architect",
       "what": "check-slices reads any table inside section 2 as spec rows",
@@ -292,6 +279,33 @@
       "agent": "pilot:pilot-implementer",
       "what": "Flaky Rust test media_drop folder/fifth: the stand-in deck answered before reading the body, Windows reset the socket; fixed in fixture",
       "evidence": "first cargo test red 'the first f1 went up', 3/3 green alone"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "Flaky test lander-idle.test.mjs 'the client hands the lander its page at once on end: idle' red in a slice gate, 14/14 alone",
+      "evidence": "S8 gate 773 pass 1 fail; node --test deck/test/lander-idle.test.mjs 14/14"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "pilot worktrees add tagged nothing when it found two new trees",
+      "evidence": "found 2 new trees, not one; the tree, if added, is untagged"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "testUtils.mjs deletes PILOT_DECK_DIR on load, so a seed script importing it lost its store path twice (failed closed)",
+      "evidence": "S8 report, B6 setup",
+      "size": 2
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "deck_post refuses kind user and /create was refused by curl, so a user thread on a scratch deck needs registerRun plus createThread through the store",
+      "evidence": "S11 report: /create 401, 400"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "cargo clippy, test and release build take about 12 min together on a cold target",
+      "evidence": "S11 report",
+      "size": 12
     }
   ],
   "trailers": {
@@ -354,6 +368,38 @@
         "Evidence: B4 look: release pilot-deck.exe on scratch deck :53903, question thread: drop of a 320x200 PNG gave chip \"gradient.png 103 KB Remove\"; send drew the gradient under the message (b4-chip.png, b4-sent.png)",
         "Evidence: B5 look: deleted the media file and reopened: \"gradient.png (103 KB) was removed when its ticket closed.\" (b5-removed.png)"
       ]
+    },
+    "S8": {
+      "at": "c0c96f4c6ddd3ba5e425713eaa56d812b8976302",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: warn",
+        "Reviewed-by: pilot:security-reviewer: approve",
+        "Review: pilot:typescript-reviewer a03c89e73bc404bc7 0/0/1/5/0 0 0 2 4",
+        "Review: pilot:security-reviewer a1fdc0609f787f1bf 0/0/0/0/0 0 0 0 0",
+        "Evidence: B1 test: four files, two on the gate2, two remain: red (module missing), then green: kept 2, deleted 2 with sidecars, files on disk matched; a second pass deleted nothing",
+        "Evidence: B2 test: kept media expires at 90 days: at 89 days kept files remain, at 91 days the owner folder is gone",
+        "Evidence: B3 test: an unsent upload goes after 24 h: a 25 h unreferenced file and sidecar deleted; a 1 h file and a file shown on a thread stay; a .part older than process start and an orphan sidecar deleted",
+        "Evidence: B4 test: a held file is skipped, not fatal: injected EBUSY gives skipped = 1, the rest runs, next pass deletes it",
+        "Evidence: B5 test: kept media opens after the item leaves deck.json: red (a file the gate2 never showed still opened), green once archiveOld calls the sweep; openMedia opens the kept file after ticket and gate2 archive",
+        "Evidence: extra test: the lander's filled closing report carries files: [shown] and a Media: line, red then green",
+        "Evidence: B6 look: temp store, daemon on :47318: start-up archive pass deleted 2 of 4 files, kept.json {closedAt, kept:[2 ids]}; headless Chrome: report page drew both pictures 256x256 under Media:; link served image/png"
+      ]
+    },
+    "S11": {
+      "at": "2f1dc328",
+      "lines": [
+        "Reviewed-by: pilot:rust-reviewer: approve",
+        "Reviewed-by: pilot:typescript-reviewer: warn",
+        "Review: pilot:rust-reviewer af52a6070fc1a6e52 0/0/0/4/0 0 0 1 3",
+        "Review: pilot:typescript-reviewer a4f31c0c516c6582e 0/0/1/3/0 0 0 1 3",
+        "Evidence: B1 test: card-buttons.test.mjs only a user card is closable: Close form for an open user thread; '' for question, crew-handoff, chat and a resolved user thread",
+        "Evidence: B2 test: Teach me last on question, signoff and gate1 cards; green from the start, a pin: renderChoices puts Teach me last (deck/ui/render-parts.mjs:365) and a question card has no Reply link (render-parts.mjs:443-444)",
+        "Evidence: B3 test: queue_card.rs rune_draws_close_only_when_closable: red by construction (card_close and Card.closable absent, compile failure), green after",
+        "Evidence: B4 test: teach_me_is_last_on_a_rune_card: options [Teach me, 4321, 4322] drawn [4321, 4322, Teach me]",
+        "Evidence: B5 test: an_unsent_reply_is_warned_of: a draft for itm_user shows \"Your unsent reply will be dropped.\"; another thread's card does not",
+        "Evidence: B6 look, Rune: --snap shows a question card ending on Teach me and a user card with Close; script click Close shows \"Close this thread? Confirm\"; Confirm resolved the thread (\"Closed by you.\") (s11-rune-home.png, s11-rune-ask.png)",
+        "Evidence: B6 look, web: headless Chrome via CDP on scratch deck :4398: crew-handoff card \"Handoff failed | Reply\" no Close; question card \"4321 | 4322 | Teach me\"; user card Close; Close then Confirm pressed for real, thread resolved; thread page 4321, 4322, Teach me, then Reply and Close (web-home.png, web-home-confirm.png, web-thread.png)"
+      ]
     }
   },
   "gate1At": "2026-12-15T05:33:25.580Z",
@@ -397,12 +443,19 @@
     {
       "agent": "pilot:pilot-implementer",
       "slice": "S8",
-      "start": "2026-12-15T08:25:00.000Z"
+      "start": "2026-12-15T08:25:00.000Z",
+      "end": "2026-12-15T09:20:00.000Z"
     },
     {
       "agent": "pilot:pilot-implementer",
       "slice": "S11",
-      "start": "2026-12-15T08:25:00.000Z"
+      "start": "2026-12-15T08:25:00.000Z",
+      "end": "2026-12-15T09:50:00.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S3",
+      "start": "2026-12-15T09:05:00.000Z"
     }
   ],
   "tests": [
@@ -495,6 +548,42 @@
       "exit": 0,
       "minutes": 1.61,
       "at": "2026-12-15T07:47:28.177Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/deck-media",
+      "sha": "0129330921f935351345a8350d681a7de06334c7",
+      "scope": "full suite: selection is 40972 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 20.82,
+      "at": "2026-12-15T07:53:24.366Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/deck-media-s8",
+      "sha": "12c25cdc774fe4dbea12607f60b06d451526a59e",
+      "scope": "selected 70 of 835 test files since 0129330; deferred: selection is 41894 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 2.32,
+      "at": "2026-12-15T07:53:32.827Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/deck-media-s8",
+      "sha": "c0c96f4c6ddd3ba5e425713eaa56d812b8976302",
+      "scope": "selected 70 of 836 test files since 2b99611; deferred: selection is 41970 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 2.2,
+      "at": "2026-12-15T07:56:20.201Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/deck-media-s11",
+      "sha": "0129330921f935351345a8350d681a7de06334c7",
+      "scope": "selected 47 of 835 test files since 0129330",
+      "exit": 0,
+      "minutes": 1.56,
+      "at": "2026-12-15T07:59:13.225Z"
     }
   ]
 }
