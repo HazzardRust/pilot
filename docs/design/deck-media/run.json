@@ -24,7 +24,7 @@
     },
     {
       "slice": "S3",
-      "state": "pushed d915ba9 (prompt-pin trim reviewed); not integrated",
+      "state": "integrated (feat cb3e2d3f), CI ubuntu green",
       "after": [
         "S1",
         "S2"
@@ -34,12 +34,13 @@
     },
     {
       "slice": "S4",
-      "state": "planned; after S3 integrated; no words on deck_reply (explorer 4.5 tokens headroom); server-tools.mjs 2 lines left",
+      "state": "implementing",
       "after": [
         "S1",
         "S3"
       ],
-      "branch": "slice/deck-media-s4"
+      "branch": "slice/deck-media-s4",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-deck-media-s4"
     },
     {
       "slice": "S11",
@@ -123,8 +124,8 @@
       "text": "Install ffmpeg system-wide and restart the chrome-devtools MCP server, so QA can record web pages (A7)"
     }
   ],
-  "next": "Integrate S3 (in flight), then S11 (e97ba8d), S7 (39e3ad6), S8, S9, S12, S10 (merge after S3); spawn S4 after S3.",
-  "updatedAt": "2026-12-15T09:05:22.020Z",
+  "next": "Integrate S11 (in flight), then S7, S8, S9, S12, S10; S4 implementing.",
+  "updatedAt": "2026-12-15T09:36:47.822Z",
   "friction": [
     {
       "agent": "pilot-opportunity-analyst",
@@ -603,6 +604,11 @@
       "slice": "S11",
       "start": "2026-12-15T08:59:00.000Z",
       "end": "2026-12-15T09:01:00.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S4",
+      "start": "2026-12-15T09:30:50.000Z"
     }
   ],
   "tests": [
@@ -875,6 +881,15 @@
       "exit": 0,
       "minutes": 1.39,
       "at": "2026-12-15T09:03:35.539Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/deck-media",
+      "sha": "6f024ba7bd66c7604cbd2d63aec8ee514c2e8fdb",
+      "scope": "full suite: selection is 53730 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 28.16,
+      "at": "2026-12-15T09:29:32.573Z"
     }
   ]
 }
