@@ -40,7 +40,7 @@ import test from 'node:test';
 import { aSandbox, deckOnAPort, loadPage, tempDeck } from '../testUtils.mjs';
 import { install as installUsage } from '../ui/js/usage.mjs';
 
-const { readUsage, usageFile } = await import('../usage.mjs');
+const { readUsage, readSnapshot, usageFile } = await import('../usage.mjs');
 const { repoKey } = await import('../runs.mjs');
 const { renderDeckPage, renderHomePage, renderThreadPage } = await import('../ui/render.mjs');
 
@@ -890,4 +890,18 @@ test('the readout a page-kind swap puts in the header is the one the next poll f
   await page.answer({ ctx: { pct: 12 }, session: aReading(41, HOUR_MS), weekly: null });
   assert.deepEqual([ctx.textContent, session.textContent], ['12%', '41%'], 'the figures on the page, not the ones swapped out');
   assert.equal(resets.hidden, false);
+});
+
+// --- an expired limit -------------------------------------------------------
+
+test('an expired limit is gone from the deck', (t) => {
+  const write = aStateFile(t);
+  write({
+    ...aSnapshot(),
+    session: { pct: 70, resetsAt: epoch(Date.now()) - 1 },
+  });
+
+  assert.equal(readUsage(THE_DECK).session, null, 'the reading is gone');
+  assert.equal(readUsage(THE_DECK).weekly.pct, 7, 'the live one beside it stays');
+  assert.equal(readSnapshot().snapshot.session, null, 'and the usage log is told the same');
 });

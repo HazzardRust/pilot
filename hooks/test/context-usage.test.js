@@ -162,7 +162,7 @@ test('a crossing is announced once, not once per parallel tool call', async func
   const counts = [];
   for (let trial = 0; trial < 10; trial++) {
     const home = makeHome();
-    seedState(home, { ctx: 20, session: { pct: 92, resetsAt: 1757000000 + trial }, weekly: null });
+    seedState(home, { ctx: 20, session: { pct: 92, resetsAt: 4102444800 + trial }, weekly: null });
 
     const results = await Promise.all([
       runAlert(home), runAlert(home), runAlert(home), runAlert(home),
@@ -178,7 +178,7 @@ test('a crossing is announced once, not once per parallel tool call', async func
 
 test('a crossing already announced stays quiet afterwards', async function () {
   const home = makeHome();
-  seedState(home, { ctx: 20, session: { pct: 92, resetsAt: 1757000000 }, weekly: null });
+  seedState(home, { ctx: 20, session: { pct: 92, resetsAt: 4102444800 }, weekly: null });
 
   assert.notStrictEqual((await runAlert(home)).out, '');
   assert.strictEqual((await runAlert(home)).out, '', 'repeating it is just noise');
@@ -187,17 +187,17 @@ test('a crossing already announced stays quiet afterwards', async function () {
 
 test('the window resetting lets the next crossing warn again', async function () {
   const home = makeHome();
-  seedState(home, { ctx: 20, session: { pct: 92, resetsAt: 1757000000 }, weekly: null });
+  seedState(home, { ctx: 20, session: { pct: 92, resetsAt: 4102444800 }, weekly: null });
   assert.notStrictEqual((await runAlert(home)).out, '');
 
   // A new window is a new resets_at, which is the whole re-arm mechanism.
-  seedState(home, { ctx: 20, session: { pct: 91, resetsAt: 1757018000 }, weekly: null });
+  seedState(home, { ctx: 20, session: { pct: 91, resetsAt: 4102462800 }, weekly: null });
   assert.notStrictEqual((await runAlert(home)).out, '', 'a new window must be able to warn');
 });
 
 test('passing 95 warns once, without a 90 trailer behind it', async function () {
   const home = makeHome();
-  seedState(home, { ctx: 20, session: { pct: 96.2, resetsAt: 1757000000 }, weekly: null });
+  seedState(home, { ctx: 20, session: { pct: 96.2, resetsAt: 4102444800 }, weekly: null });
 
   const first = await runAlert(home);
   assert.match(JSON.parse(first.out).systemMessage, /96%/);
@@ -210,7 +210,7 @@ test('climbing from 90 to 95 in one window warns again, exactly once', async fun
   // earlier warning, so winning 95 has to depend on the 95 claim alone.
   for (let trial = 0; trial < 5; trial++) {
     const home = makeHome();
-    const resetsAt = 1757000000 + trial;
+    const resetsAt = 4102444800 + trial;
     seedState(home, { ctx: 20, session: { pct: 91, resetsAt: resetsAt }, weekly: null });
     assert.match(JSON.parse((await runAlert(home)).out).systemMessage, /91%/);
 
@@ -229,8 +229,8 @@ test('both limits crossing at once produce one message naming both', async funct
   const home = makeHome();
   seedState(home, {
     ctx: 20,
-    session: { pct: 91, resetsAt: 1757000000 },
-    weekly: { pct: 96, resetsAt: 1757400000 },
+    session: { pct: 91, resetsAt: 4102444800 },
+    weekly: { pct: 96, resetsAt: 4102844800 },
   });
 
   const msg = JSON.parse((await runAlert(home)).out).systemMessage;
@@ -243,8 +243,8 @@ test('the tracks are independent of one another', async function () {
   const home = makeHome();
   seedState(home, {
     ctx: 20,
-    session: { pct: 91, resetsAt: 1757000000 },
-    weekly: { pct: 96, resetsAt: 1757400000 },
+    session: { pct: 91, resetsAt: 4102444800 },
+    weekly: { pct: 96, resetsAt: 4102844800 },
   });
   assert.notStrictEqual((await runAlert(home)).out, '');
 
@@ -252,8 +252,8 @@ test('the tracks are independent of one another', async function () {
   // already been given.
   seedState(home, {
     ctx: 20,
-    session: { pct: 91, resetsAt: 1757018000 },
-    weekly: { pct: 96, resetsAt: 1757400000 },
+    session: { pct: 91, resetsAt: 4102462800 },
+    weekly: { pct: 96, resetsAt: 4102844800 },
   });
   const msg = JSON.parse((await runAlert(home)).out).systemMessage;
   assert.match(msg, /Session/);
@@ -262,11 +262,11 @@ test('the tracks are independent of one another', async function () {
 
 test('weekly 92 alerts nothing, 95 alerts', async function () {
   const quiet = makeHome();
-  seedState(quiet, { ctx: 20, session: null, weekly: { pct: 92, resetsAt: 1757400000 } });
+  seedState(quiet, { ctx: 20, session: null, weekly: { pct: 92, resetsAt: 4102844800 } });
   assert.strictEqual((await runAlert(quiet)).out, '', 'the weekly track has no 90 band');
 
   const loud = makeHome();
-  seedState(loud, { ctx: 20, session: null, weekly: { pct: 95, resetsAt: 1757400000 } });
+  seedState(loud, { ctx: 20, session: null, weekly: { pct: 95, resetsAt: 4102844800 } });
   assert.match(JSON.parse((await runAlert(loud)).out).systemMessage, /Weekly usage is at 95%/);
   assert.strictEqual(alert.band(92, 'weekly'), 0);
   assert.strictEqual(alert.band(95, 'weekly'), 95);
@@ -274,7 +274,7 @@ test('weekly 92 alerts nothing, 95 alerts', async function () {
 
 test('session 90 still alerts', async function () {
   const home = makeHome();
-  seedState(home, { ctx: 20, session: { pct: 90, resetsAt: 1757000000 }, weekly: null });
+  seedState(home, { ctx: 20, session: { pct: 90, resetsAt: 4102444800 }, weekly: null });
   assert.match(JSON.parse((await runAlert(home)).out).systemMessage, /Session usage \(5h\) is at 90%/);
   assert.strictEqual(alert.band(90, 'session'), 90);
   assert.strictEqual(alert.band(95, 'session'), 95);
@@ -283,13 +283,13 @@ test('session 90 still alerts', async function () {
 test('weekly off in alerts.json: 96 alerts nothing; the session track is unaffected', async function () {
   const home = makeHome();
   seedAlerts(home, JSON.stringify({ weekly: false }));
-  seedState(home, { ctx: 20, session: null, weekly: { pct: 96, resetsAt: 1757400000 } });
+  seedState(home, { ctx: 20, session: null, weekly: { pct: 96, resetsAt: 4102844800 } });
   assert.strictEqual((await runAlert(home)).out, '', 'switched off, the weekly track is silent');
 
   seedState(home, {
     ctx: 20,
-    session: { pct: 91, resetsAt: 1757000000 },
-    weekly: { pct: 96, resetsAt: 1757400000 },
+    session: { pct: 91, resetsAt: 4102444800 },
+    weekly: { pct: 96, resetsAt: 4102844800 },
   });
   const msg = JSON.parse((await runAlert(home)).out).systemMessage;
   assert.match(msg, /Session/);
@@ -304,19 +304,19 @@ test('the switch written by the deck is the one the hook reads: weekly off, 96 i
   await withDeckDir(deckDirOf(home), function () {
     setAlertSwitch({ weekly: false });
   });
-  seedState(home, { ctx: 20, session: null, weekly: { pct: 96, resetsAt: 1757400000 } });
+  seedState(home, { ctx: 20, session: null, weekly: { pct: 96, resetsAt: 4102844800 } });
   assert.strictEqual((await runAlert(home)).out, '');
 });
 
 test('an absent or corrupt alerts.json means on', async function () {
   const absent = makeHome();
-  seedState(absent, { ctx: 20, session: null, weekly: { pct: 96, resetsAt: 1757400000 } });
+  seedState(absent, { ctx: 20, session: null, weekly: { pct: 96, resetsAt: 4102844800 } });
   assert.match(JSON.parse((await runAlert(absent)).out).systemMessage, /Weekly/);
 
   for (const text of ['{ not json', JSON.stringify({ weekly: 'off' }), 'null']) {
     const corrupt = makeHome();
     seedAlerts(corrupt, text);
-    seedState(corrupt, { ctx: 20, session: null, weekly: { pct: 96, resetsAt: 1757400000 } });
+    seedState(corrupt, { ctx: 20, session: null, weekly: { pct: 96, resetsAt: 4102844800 } });
     const r = await runAlert(corrupt);
     assert.strictEqual(r.code, 0);
     assert.match(JSON.parse(r.out).systemMessage, /Weekly/, 'unreadable ' + text + ' reads as on');
@@ -342,7 +342,7 @@ test('a missing, unreadable, or limitless state file is silent, not fatal', asyn
 
 test('a warning the harness never received is not marked as delivered', async function () {
   const home = makeHome();
-  seedState(home, { ctx: 20, session: { pct: 91, resetsAt: 1757000000 }, weekly: null });
+  seedState(home, { ctx: 20, session: { pct: 91, resetsAt: 4102444800 }, weekly: null });
 
   // The reader goes away mid-write. Losing the warning entirely is the one
   // failure that matters here, so the claim has to come back.
@@ -371,7 +371,7 @@ test('each concurrent subagent under one session gets its own warning', async fu
   // spending the same account-wide budget and needs to be told once, not
   // just whichever agent's tool call happens to land first.
   const home = makeHome();
-  seedState(home, { ctx: 20, session: { pct: 92, resetsAt: 1757000000 }, weekly: null });
+  seedState(home, { ctx: 20, session: { pct: 92, resetsAt: 4102444800 }, weekly: null });
 
   const results = await Promise.all([
     runAlert(home, 'session-a', 'agent-1'),
@@ -397,7 +397,7 @@ test('a brand-new session is warned at SessionStart, before any tool call', asyn
   // Without a SessionStart check it would run blind until its first tool
   // call landed on PostToolUse.
   const home = makeHome();
-  seedState(home, { ctx: 20, session: { pct: 93, resetsAt: 1757000000 }, weekly: null });
+  seedState(home, { ctx: 20, session: { pct: 93, resetsAt: 4102444800 }, weekly: null });
 
   const r = await runSessionStart(home);
   assert.strictEqual(r.code, 0);
@@ -408,7 +408,7 @@ test('a brand-new session is warned at SessionStart, before any tool call', asyn
 
 test('SessionStart and PostToolUse share one claim, so the crossing is announced only once per session', async function () {
   const home = makeHome();
-  seedState(home, { ctx: 20, session: { pct: 93, resetsAt: 1757000000 }, weekly: null });
+  seedState(home, { ctx: 20, session: { pct: 93, resetsAt: 4102444800 }, weekly: null });
 
   assert.notStrictEqual((await runSessionStart(home, 'session-a')).out, '');
   // The same session's first tool call finds the crossing already claimed at
@@ -419,7 +419,7 @@ test('SessionStart and PostToolUse share one claim, so the crossing is announced
   // does not get repeated when SessionStart is checked again (e.g. after a
   // compaction, which also fires SessionStart on the same session).
   const other = makeHome();
-  seedState(other, { ctx: 20, session: { pct: 93, resetsAt: 1757000001 }, weekly: null });
+  seedState(other, { ctx: 20, session: { pct: 93, resetsAt: 4102444801 }, weekly: null });
   assert.notStrictEqual((await runAlert(other, 'session-b')).out, '');
   assert.strictEqual((await runSessionStart(other, 'session-b')).out, '');
 });
@@ -429,7 +429,7 @@ test('a resumed session with a crossing it has not seen yet still gets warned', 
   // case it: whether this exact session has already claimed this exact
   // crossing is what decides, not how the session began.
   const home = makeHome();
-  seedState(home, { ctx: 20, session: { pct: 96, resetsAt: 1757000000 }, weekly: null });
+  seedState(home, { ctx: 20, session: { pct: 96, resetsAt: 4102444800 }, weekly: null });
   const r = await runSessionStart(home, 'session-a', 'resume');
   assert.match(JSON.parse(r.out).systemMessage, /96%/);
 });
@@ -442,12 +442,12 @@ test('plan limits are read from the rate_limits block', function () {
   // Shape per the Claude Code binary; resets_at is unix epoch SECONDS.
   const limits = statusline.readLimits({
     rate_limits: {
-      five_hour: { used_percentage: 42.5, resets_at: 1757000000 },
-      seven_day: { used_percentage: 91.2, resets_at: 1757400000 },
+      five_hour: { used_percentage: 42.5, resets_at: 4102444800 },
+      seven_day: { used_percentage: 91.2, resets_at: 4102844800 },
     },
   });
-  assert.deepStrictEqual(limits.session, { pct: 42.5, resetsAt: 1757000000 });
-  assert.deepStrictEqual(limits.weekly, { pct: 91.2, resetsAt: 1757400000 });
+  assert.deepStrictEqual(limits.session, { pct: 42.5, resetsAt: 4102444800 });
+  assert.deepStrictEqual(limits.weekly, { pct: 91.2, resetsAt: 4102844800 });
 
   // The block is absent on some auth modes and before the first API response.
   const none = statusline.readLimits({ context_window: { used_percentage: 50 } });
@@ -485,8 +485,8 @@ const SAMPLE_PAYLOAD = {
   workspace: { current_dir: 'C:/somewhere/repo' },
   context_window: { total_input_tokens: 40_000, context_window_size: 200_000 },
   rate_limits: {
-    five_hour: { used_percentage: 51, resets_at: 1789299600 },
-    seven_day: { used_percentage: 40, resets_at: 1789779600 },
+    five_hour: { used_percentage: 51, resets_at: 4134744400 },
+    seven_day: { used_percentage: 40, resets_at: 4135224400 },
   },
 };
 
@@ -578,9 +578,9 @@ test('the context reading is taken from the payload, or derived, or left unknown
 });
 
 test('an unknown reading keeps the last one rather than erasing it', function () {
-  const prev = { ctx: 40, session: { pct: 93, resetsAt: 100 }, weekly: null };
+  const prev = { ctx: 40, session: { pct: 93, resetsAt: 4102444900 }, weekly: null };
   const next = statusline.buildState(prev, null, { session: null, weekly: null });
-  assert.deepStrictEqual(next.session, { pct: 93, resetsAt: 100 });
+  assert.deepStrictEqual(next.session, { pct: 93, resetsAt: 4102444900 });
   assert.strictEqual(next.ctx, 40);
 });
 
@@ -695,15 +695,15 @@ test('the top-level keys are exactly what they were before the map arrived', fun
   // L31 in one assertion: the guard, which is another slice's file, reads
   // `ctx`, `session`, `weekly` and `session_id`, and this slice may add beside
   // them and must not touch them.
-  const limits = { session: { pct: 47, resetsAt: 100 }, weekly: { pct: 7, resetsAt: 200 } };
+  const limits = { session: { pct: 47, resetsAt: 4102444900 }, weekly: { pct: 7, resetsAt: 4102445000 } };
   const next = statusline.buildState({ ctx: 12 }, 41, limits, 'sess-a', path.join(os.tmpdir(), 'x'));
   const top = Object.assign({}, next);
   delete top.decks;
 
   assert.deepStrictEqual(top, {
     ctx: 41,
-    session: { pct: 47, resetsAt: 100 },
-    weekly: { pct: 7, resetsAt: 200 },
+    session: { pct: 47, resetsAt: 4102444900 },
+    weekly: { pct: 7, resetsAt: 4102445000 },
     session_id: 'sess-a',
   });
   assert.ok(next.decks, 'and the map is beside them, not instead of them');
@@ -1020,7 +1020,7 @@ test('every concurrent instance is warned, not just the first to notice', async 
   // is spending it. Before the claim was keyed per session, whichever instance
   // ran a tool first took the only claim and the rest carried on unaware.
   const home = makeHome();
-  seedState(home, { ctx: 20, session: { pct: 96, resetsAt: 1757000000 }, weekly: null });
+  seedState(home, { ctx: 20, session: { pct: 96, resetsAt: 4102444800 }, weekly: null });
 
   const first = await runAlert(home, 'session-a');
   const second = await runAlert(home, 'session-b');
@@ -1038,7 +1038,7 @@ test('every concurrent instance is warned, not just the first to notice', async 
 
 test('a payload with no session id still warns, on the shared key', async function () {
   const home = makeHome();
-  seedState(home, { ctx: 20, session: { pct: 96, resetsAt: 1757000000 }, weekly: null });
+  seedState(home, { ctx: 20, session: { pct: 96, resetsAt: 4102444800 }, weekly: null });
 
   const first = await runAlert(home, null);
   assert.notStrictEqual(first.out, '', 'a missing id must not mean silence');
@@ -1373,4 +1373,22 @@ test('every script a hook names is actually shipped', function () {
       match[1] + ' is registered as a hook but not shipped'
     );
   }
+});
+
+test('the line draws no expired limit', function () {
+  const data = { model: { display_name: 'Opus' }, workspace: { current_dir: 'C:/x/repo' } };
+  const nowSec = Math.floor(Date.now() / 1000);
+  const limits = { session: { pct: 70, resetsAt: nowSec - 1 }, weekly: { pct: 20, resetsAt: nowSec + 3600 } };
+  const line = statusline.buildLine(data, null, limits).replace(/\u001b\[[0-9;]*m/g, '');
+  assert.strictEqual(line, 'Opus repo | wk 20%', 'the past session window has no segment; the live weekly one does');
+});
+
+test('an expired limit raises no alert', async function () {
+  const home = makeHome();
+  seedState(home, { ctx: 20, session: { pct: 95, resetsAt: Math.floor(Date.now() / 1000) - 1 }, weekly: null });
+
+  const r = await runAlert(home);
+  assert.strictEqual(r.out, '', 'nothing announced for a window that has ended');
+  const claims = path.join(home, '.claude', 'context-usage-claims');
+  assert.deepStrictEqual(fs.existsSync(claims) ? fs.readdirSync(claims) : [], [], 'and no claim taken');
 });

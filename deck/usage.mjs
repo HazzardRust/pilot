@@ -15,11 +15,8 @@
  * hook is its single writer, and a second one would only be a new way for the
  * status line and the page to disagree.
  *
- * The path is re-declared here rather than imported from the hook, which is the
- * same trade `deck/runs.mjs` makes and `hooks/context-usage-statusline.js` makes
- * for the deck's own store: the hooks are dependency-free CommonJS that has to
- * keep working as a bare `node <path>` with no package around it, and the deck
- * is ESM. D16 records the choice.
+ * The path, the window and the expiry rule come from `hooks/lib/usage-state.js`,
+ * dependency-free CommonJS that the hooks and this ESM reader both load.
  *
  * Everything below is written for a file this program did not write and cannot
  * fix. It is absent on a machine whose status line has never run, empty or half
@@ -31,23 +28,18 @@
  */
 
 import fs from 'node:fs';
-import os from 'node:os';
-import path from 'node:path';
 
 import { repoKey } from './runs.mjs';
+import usageState from '../hooks/lib/usage-state.js';
+
+const { statePath, ENTRY_WINDOW_MS, liveLimit } = usageState;
 
 /**
- * Resolved per call rather than at load, so a process that sets
- * `PILOT_USAGE_FILE` after importing this still reads the file it named — the
- * rule `deckFile()` in the status-line hook already follows. The variable moves
- * the file for the suite, which reads a scratch copy instead of the real one.
+ * The path, the twelve-hour window and when a limit has expired are
+ * `hooks/lib/usage-state.js`'s, the one place the writer, the alert hook and
+ * this reader share. `usageFile` stays for the callers that import it.
  */
-export function usageFile() {
-  return (
-    process.env.PILOT_USAGE_FILE ||
-    path.join(os.homedir(), '.claude', 'context-usage-state.json')
-  );
-}
+export const usageFile = statePath;
 
 /**
  * A percentage, as the status line shows it. Rounded, because the figure on the
@@ -71,21 +63,15 @@ function stampOf(seconds) {
   return Number.isNaN(at.getTime()) ? null : at.toISOString();
 }
 
-/** A rate limit: its percentage, and when it goes back to nothing. */
-function limitOf(block) {
+/** A rate limit: its percentage, and when it goes back to nothing; none once that time has passed. */
+function limitOf(stored) {
+  const block = liveLimit(stored, Date.now());
   const pct = percent(block?.pct);
   return pct === null ? null : { pct, resetsAt: stampOf(block.resetsAt) };
 }
 
-/**
- * How long an entry in the `decks` map is a reading (A11). Twelve hours is long
- * enough that a session parked over a lunch or a meeting still shows its figure
- * and short enough that yesterday's run does not. The hook prunes on the same
- * number as it writes (`DECK_WINDOW_MS` there), written out here for the reason
- * the path above is: there is no module boundary between the two to import
- * across. This comment is the join — change one and change the other.
- */
-const DECK_WINDOW_MS = 12 * 60 * 60 * 1000;
+/** How long an entry in the `decks` map is a reading (A11): the writer prunes on the same number. */
+const DECK_WINDOW_MS = ENTRY_WINDOW_MS;
 
 /**
  * One deck's context reading: the entry the status line of the session in that
