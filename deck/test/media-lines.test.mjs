@@ -1,0 +1,76 @@
+/**
+ * deck-media S4 (spec 2; A8): an agent is handed a file's path and its head, never the whole file. Each file comes
+ * through `ingest`, the store's own writer, into a store of the test's own (`tempDeck`), so the descriptor and the
+ * layout are the producer's, not a copy of them.
+ */
+
+import './no-open.mjs';
+
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import test from 'node:test';
+
+import { mediaLines } from '../media-lines.mjs';
+import { ingest } from '../media-store.mjs';
+import { postStored, tempDeck } from '../testUtils.mjs';
+
+const PNG = path.join(import.meta.dirname, '..', 'rune', 'assets', 'icon.png');
+
+const aThread = () => postStored({ kind: 'question', title: 'What does the log say?', body: 'Look.' });
+
+/** A file of `text` written to the test's store and taken in as an agent would attach it. */
+async function attached(dir, name, text) {
+  const source = path.join(dir, name);
+  fs.writeFileSync(source, text);
+  return ingest(aThread().id, { path: source, name }, 'pilot');
+}
+
+const pathIn = (lines) => /^\[file\] (.+?) · /m.exec(lines)?.[1];
+
+test('a 5 MB log gives path, size and 20 lines', async (t) => {
+  const dir = tempDeck(t);
+  const rows = Array.from({ length: 60_000 }, (_, n) => `line ${n + 1}: ${'x'.repeat(80)}`);
+  const log = await attached(dir, 'build.log', rows.join('\n').slice(0, 5 * 1024 * 1024));
+
+  const lines = mediaLines([log]);
+
+  assert.ok(lines.length <= 1500, `at most 1,500 chars, was ${lines.length}`);
+  const at = pathIn(lines);
+  assert.ok(at && path.isAbsolute(at), `an absolute path: ${lines.slice(0, 200)}`);
+  assert.equal(fs.statSync(at).size, log.bytes, 'the path is the stored file');
+  assert.match(lines, /· 5(\.0)? MB/, 'its size');
+  assert.match(lines, /^line 1: /m);
+  assert.doesNotMatch(lines, /^line 21: /m, 'never line 21');
+});
+
+test('a small text is inlined whole', async (t) => {
+  const dir = tempDeck(t);
+  const text = Array.from({ length: 30 }, (_, n) => `row ${n + 1} of the notes`).join('\n').padEnd(1024, '.');
+  const notes = await attached(dir, 'notes.txt', text);
+
+  const lines = mediaLines([notes], dir);
+
+  assert.ok(lines.includes(`\n${text}\n`), 'the whole text, all 30 rows');
+  assert.match(lines, /^`{3,}\n/m, 'fenced');
+  assert.doesNotMatch(lines, /first 20 lines/);
+});
+
+test('a picture gives one line', async (t) => {
+  tempDeck(t);
+  const shot = await ingest(aThread().id, { path: PNG, name: 'shot.png' }, 'pilot');
+
+  const lines = mediaLines([shot]);
+
+  assert.equal(lines.split('\n').filter(Boolean).length, 1, lines);
+  assert.match(lines, /^\[file\] .+ · image\/png · /);
+  assert.deepEqual(fs.readFileSync(pathIn(lines)), fs.readFileSync(PNG), 'an agent can Read it at that path');
+});
+
+test('a removed file says so', async (t) => {
+  tempDeck(t);
+  const shot = await ingest(aThread().id, { path: PNG, name: 'shot.png' }, 'pilot');
+  fs.rmSync(pathIn(mediaLines([shot])));
+
+  assert.equal(mediaLines([shot]).trim(), '[file removed] shot.png');
+});
