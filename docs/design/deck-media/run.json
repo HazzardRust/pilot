@@ -22,6 +22,7 @@
       "slice": "S3",
       "state": "planned",
       "after": [
+        "S1",
         "S2"
       ]
     },
@@ -29,16 +30,63 @@
       "slice": "S4",
       "state": "planned",
       "after": [
+        "S1",
         "S3"
       ]
     },
     {
       "slice": "S11",
-      "state": "planned"
+      "state": "planned",
+      "after": [
+        "S1"
+      ]
+    },
+    {
+      "slice": "S5",
+      "state": "planned",
+      "after": [
+        "S1"
+      ]
+    },
+    {
+      "slice": "S6",
+      "state": "planned",
+      "after": [
+        "S1"
+      ]
+    },
+    {
+      "slice": "S7",
+      "state": "planned",
+      "after": [
+        "S6",
+        "S5"
+      ]
+    },
+    {
+      "slice": "S8",
+      "state": "planned",
+      "after": [
+        "S1"
+      ]
+    },
+    {
+      "slice": "S9",
+      "state": "planned",
+      "after": [
+        "S6"
+      ]
+    },
+    {
+      "slice": "S10",
+      "state": "planned",
+      "after": [
+        "S3"
+      ]
     }
   ],
-  "next": "Architect live, posts gate1 (plan b68a03b6, 11 slices, Forks). Open: itm_19fb2d77ccd9, itm_9844a3eb0a8b, itm_669342ff51e8, itm_6a8816cb8c6c: forward answers to it. OWED: spawn pilot-opportunity-analyst on `case: itm_c37771ffbeda` (logbook scratchpad\\archive-lag-logbook.md, causes A, B, E; bar checked). Yellow: handoff-rate co-pilot live. Queued: itm_968fdd8afead.",
-  "updatedAt": "2026-12-15T01:39:47.651Z",
+  "next": "Original architect a1697190ef9cc32da live: fixes S11 reviewers cell, posts gate1 (11 slices, Forks); duplicate stood down, changed nothing. Open: itm_19fb2d77ccd9, itm_9844a3eb0a8b, itm_669342ff51e8, itm_6a8816cb8c6c: forward answers. Opportunity analyst a79822875b333facc resumed at Candidates on case: itm_c37771ffbeda. Yellow: handoff-rate co-pilot live. Queued: itm_968fdd8afead.",
+  "updatedAt": "2026-12-15T01:43:21.632Z",
   "friction": [
     {
       "kind": "drain",
@@ -94,6 +142,26 @@
       "kind": "drain",
       "what": "the new session took QA's threads at pickup, so two live QA agents missed their presses and the pilot relayed them by hand",
       "size": 3
+    },
+    {
+      "kind": "drain",
+      "what": "hand-off record said architect live while the owed row said architect owed; pilot checked branches and respawned one to finish the gate1 handover",
+      "size": 2
+    },
+    {
+      "kind": "drain",
+      "what": "hand-off record said architect live but the owed row said spawn one; pilot spawned a duplicate, then misaddressed its stand-down to the opportunity analyst by swapping two agent ids",
+      "size": 4
+    },
+    {
+      "agent": "pilot-architect",
+      "what": "no CLI or tool lets an architect list a ticket's open items, so it cannot check whether a gate1 is already posted",
+      "evidence": "duplicate architect, 2026-12-15"
+    },
+    {
+      "agent": "pilot-opportunity-analyst",
+      "what": "git branch -a makes each logbook snapshot about 420 lines, mostly old pilot branches",
+      "evidence": "archive-lag-opportunity-logbook.md"
     }
   ]
 }
