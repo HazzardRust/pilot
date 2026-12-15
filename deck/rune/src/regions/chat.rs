@@ -99,6 +99,7 @@ fn send(s: &mut State, id: &str) {
         id: id.into(),
         text: said,
         choice: None,
+        files: Vec::new(),
     };
     act::send(&mut s.pending, SEND, reply);
 }

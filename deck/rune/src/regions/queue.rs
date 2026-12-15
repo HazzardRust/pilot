@@ -183,6 +183,7 @@ fn press(s: &mut State, id: &str, label: &str) {
         id: id.into(),
         text: String::new(),
         choice: Some(label.into()),
+        files: Vec::new(),
     };
     act::send(&mut s.pending, &format!("{SENT}{id}"), reply);
 }

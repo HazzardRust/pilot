@@ -144,6 +144,9 @@ export function seenOf(message) {
   return by.length === 0 ? undefined : { by, at: message.deliveredAt };
 }
 
+/** A message's attachments as S1 stored them (deck-media S6): descriptors only, each url relative to the deck, never bytes. */
+export const filesOf = (message) => (Array.isArray(message.files) && message.files.length > 0 ? { files: message.files } : {});
+
 const step = (item) => (item ? { id: item.id, title: item.title } : undefined);
 
 /**
@@ -202,7 +205,7 @@ export function threadView(reads, { id, all = false }) {
     body: titled(item.body, items),
     messages: messagesOf(item).map((message) => {
       const seen = seenOf(message);
-      return { by: byOf(message), at: message.repliedAt, text: titled(message.text, items), ...(seen && { seen }) };
+      return { by: byOf(message), at: message.repliedAt, text: titled(message.text, items), ...(seen && { seen }), ...filesOf(message) };
     }),
     resolution: isOpen(item) ? undefined : titled(item.resolution, items),
     // A steps thread's list, with Done while it is open (L5): drawn by the thread region, not the reply box. `done` is each

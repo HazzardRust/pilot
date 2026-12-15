@@ -426,7 +426,9 @@ pub fn poll(s: &mut State, _: f64, tx: &mut Tx) -> bool {
         Some(Feed::Down) => !std::mem::replace(&mut s.down, true),
         None => false,
     };
-    fed | settled
+    // Pictures fetched and decoded, and uploads answered, since the last poll (deck-media S6).
+    let media = regions::media::poll(s);
+    fed | settled | media
 }
 
 /// The window: the side strips around the centre column (`layout`).
@@ -529,7 +531,12 @@ pub fn center(s: &State, cx: &mut Cx<State>) -> El {
     // above it, 48 px between the tabs and the archive's bar (archive-page S18).
     if s.query.screen != "archive" {
         body = body
-            .child(regions::thread::draw(region("thread"), r.reply.echo(), cx))
+            .child(regions::thread::draw(
+                region("thread"),
+                r.reply.echo(),
+                &r.media,
+                cx,
+            ))
             .child(regions::reply::draw(region("reply"), &r.reply, cx));
     }
     // The archive withholds history's rows (archive-page L11).

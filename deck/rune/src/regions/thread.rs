@@ -11,6 +11,7 @@ use serde::Deserialize;
 use crate::act::{self, Action};
 use crate::app::{self, State, go};
 use crate::client::Query;
+use crate::regions::media::{Descriptor, MediaCache, media_el};
 use crate::regions::queue::since;
 use crate::regions::reply::Echo;
 use crate::theme::{self, space};
@@ -89,6 +90,10 @@ struct Message {
     text: String,
     #[serde(default)]
     seen: Option<Seen>,
+    /// The message's files as S1's descriptors (deck-media S6), each parsed alone by `media_el`'s caller,
+    /// so one the window cannot read never stops the thread drawing.
+    #[serde(default)]
+    files: Vec<serde_json::Value>,
 }
 
 #[derive(Debug, Default, Deserialize)]
@@ -593,7 +598,12 @@ pub fn head(v: &serde_json::Value, cx: &mut Cx<State>) -> El {
 /// The rest of the thread under its `head`, in the centre's viewport: title, type note, body, a
 /// walkthrough's URL, login and dir, steps, messages, the sent Reply's echo, a walkthrough's whole
 /// step list and the resolution.
-pub fn draw(v: &serde_json::Value, echo: Option<&Echo>, cx: &mut Cx<State>) -> El {
+pub fn draw(
+    v: &serde_json::Value,
+    echo: Option<&Echo>,
+    media: &MediaCache,
+    cx: &mut Cx<State>,
+) -> El {
     let Ok(th) = Thread::deserialize(v) else {
         return el();
     };
@@ -713,6 +723,12 @@ pub fn draw(v: &serde_json::Value, echo: Option<&Echo>, cx: &mut Cx<State>) -> E
             .padding(space::pad)
             .child(who)
             .child(said);
+        // Its files under its words (deck-media spec 1, 3): pictures from the window's cache.
+        for file in &message.files {
+            if let Ok(file) = Descriptor::deserialize(file) {
+                body = body.child(media_el(&file, media, dark));
+            }
+        }
         if let Some(seen) = &message.seen {
             body = body.child(seen_line(seen, dark));
         }
