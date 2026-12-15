@@ -135,6 +135,9 @@ const AUTHOR = { type: 'string', description: 'pilot:<your agent name>, as your 
  * independence), so a description says what the call does and what it refuses, and
  * leaves the rest to the refusal the daemon gives.
  */
+/** An agent's attachments (deck-media S3): absolute paths under its worktrees or scratchpad, copied in by the deck. */
+const FILES = { type: 'array', items: { type: 'string' }, maxItems: 4, description: 'absolute paths in your worktree or scratchpad' };
+
 export const TOOLS = [
   {
     name: 'deck_post',
@@ -196,6 +199,7 @@ export const TOOLS = [
         walkthrough: { type: 'string' },
         // QA's checks for the feature PR; its bound is the store's (MAX_QA_COMMENT_CHARS), unspent here (prompt pins).
         comment: { type: 'string' },
+        files: FILES,
       },
       // title and body are the store's to refuse (requireText): a report with a ticket comes without them (lander-tail spec 1).
       required: ['kind'],
@@ -237,6 +241,7 @@ export const TOOLS = [
         to: { enum: PASS_KINDS, description: 'pass the thread to' },
         promise: { const: true },
         author: AUTHOR,
+        files: FILES,
       },
       required: ['id', 'text'],
       additionalProperties: false,

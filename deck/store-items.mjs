@@ -86,7 +86,7 @@ export function refusePoster(kind, author) {
 }
 
 /** Post one item to the deck. Returns the stored item. */
-export function postItem({ kind, title, body, author, longer, ...given }) {
+export function postItem({ kind, title, body, author, longer, files = [], ...given }) {
   requireText('kind', kind);
   if (!KIND_SHAPE.test(kind)) {
     throw new DeckRefusal(`kind must be a short name like question or walkthrough, not ${JSON.stringify(kind)}`);
@@ -148,10 +148,12 @@ export function postItem({ kind, title, body, author, longer, ...given }) {
   if (isRecord({ kind })) refuseAsks([...reportAskGaps(title, [], 'title'), ...reportAskGaps(body, detail.screens)]);
 
   const item = {
-    id: newItemId(),
+    // An agent's files (deck-media S3): owned by the ticket, else by this item, whose id `withFiles` minted in their url.
+    id: files.length && files[0].url.split('/')[2] !== given.ticket ? files[0].url.split('/')[2] : newItemId(),
     kind,
     title,
     body,
+    ...(files.length ? { files } : {}),
     ...placeSteps(kind, detail), // a command step names its dir; a shell left out is the daemon's platform's (spec 9, A3)
     // A gate1 keeps `surface: false` too, so its plan tells it from one signed before the flag (L2).
     ...(kind === KIND_GATE1 ? { surface: given.surface } : {}),
@@ -394,7 +396,7 @@ const NEEDS_ATTENTION = /^Needs attention:/;
  * the message: the thread is owed until the pilot's next reply (yellow-lane A2, `deck/owed.mjs`). The lander's `Needs attention:` on a
  * signed or landed gate2 is the other: a deck line under its byline, whoever owns the gate2, since it has no `SendMessage` (L8).
  */
-export function addPilotMessage(id, text, author, to, promise) {
+export function addPilotMessage(id, text, author, to, promise, files = []) {
   requireText('message', text);
   refuseCredentials('this message', text);
   if (promise !== undefined && promise !== true) throw new DeckRefusal('promise is true or left out');
@@ -418,7 +420,7 @@ export function addPilotMessage(id, text, author, to, promise) {
     // The pilot's findings go into its report, which they close (gate2-frees-lane spec 4, reports-out-of-start L2).
     findingsOn(item, text, writerKind(author), repliedAt);
     touchRuns(deck, item.repo);
-    const message = { from: 'pilot', ...bylineOf(author), text, repliedAt, ...(promise && { promise }) };
+    const message = { from: 'pilot', ...bylineOf(author), text, repliedAt, ...(promise && { promise }), ...(files.length ? { files } : {}) };
     // The pass and the message that says it are one write (A3): neither lands alone.
     if (to !== undefined) {
       item.owner = to;
