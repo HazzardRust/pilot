@@ -59,9 +59,8 @@ impl Local {
 #[derive(Debug, Default)]
 struct List {
     built: bool,
-    /// Each section shown, in order: its place in the view's `days`, and its kept rows' places in that
-    /// day's `rows`, in the order shown.
-    sections: Vec<(usize, Vec<usize>)>,
+    /// Each of the view's `days`, in its order: how many rows it serves.
+    sections: Vec<usize>,
     builds: usize,
     /// The folds `items` was laid out with, and the build it was laid out over.
     folds: Option<(usize, BTreeMap<String, bool>)>,
@@ -136,14 +135,14 @@ impl List {
             }
             keys.push(unique);
         };
-        for (section, (d, rows)) in self.sections.iter().enumerate() {
-            let day = &days[*d];
+        for (section, &served) in self.sections.iter().enumerate() {
+            let day = &days[section];
             let day_key = day["key"].as_str().unwrap_or_default();
             let open = folded
                 .get(day_key)
                 .copied()
                 .unwrap_or_else(|| day["open"].as_bool().unwrap_or(false));
-            let shown = if open { rows.len() } else { 0 };
+            let shown = if open { served } else { 0 };
             items.push(Item::Day {
                 section,
                 first: section == 0,
@@ -151,13 +150,13 @@ impl List {
                 rows: shown > 0,
             });
             key(format!("archive-section-{day_key}"));
-            for (row, r) in rows.iter().take(shown).enumerate() {
+            for row in 0..shown {
                 items.push(Item::Row {
                     section,
                     row,
                     last: row + 1 == shown,
                 });
-                let id = day["rows"][*r]["id"].as_str().unwrap_or_default();
+                let id = day["rows"][row]["id"].as_str().unwrap_or_default();
                 key(format!("archive-item-{id}"));
             }
             // Only a section the view served open: one opened here waits for its rows first.
@@ -173,19 +172,18 @@ impl List {
     }
 }
 
-/// Every section of `v` with every row it serves, as places in it, in the view's own order: the deck has
-/// already searched, filtered and sorted them (L3). `Err` when a row cannot be read, so no part of a list
-/// holding such a row is drawn.
-fn sections(v: &Value) -> Result<Vec<(usize, Vec<usize>)>, serde_json::Error> {
+/// How many rows each section of `v` serves, in the view's own order: the deck has already searched,
+/// filtered and sorted them (L3). `Err` when a row cannot be read, so no part of a list holding such a
+/// row is drawn.
+fn sections(v: &Value) -> Result<Vec<usize>, serde_json::Error> {
     let days = v["days"].as_array().map_or(&[][..], Vec::as_slice);
     days.iter()
-        .enumerate()
-        .map(|(d, day)| {
-            // A section with no `rows` serves none, as a closed one's empty list does.
-            let rows = day
+        // A section with no `rows` serves none, as a closed one's empty list does.
+        .map(|day| {
+            Ok(day
                 .get("rows")
-                .map_or(Ok(vec![]), Vec::<Row>::deserialize)?;
-            Ok((d, (0..rows.len()).collect()))
+                .map_or(Ok(vec![]), Vec::<Row>::deserialize)?
+                .len())
         })
         .collect()
 }
@@ -466,18 +464,16 @@ fn item(s: &State, i: usize, dark: bool) -> El {
             open,
             rows,
         }) => {
-            let (d, served) = &list.sections[section];
             // The view counts every row of the section that matches its ask, served or not.
-            let count = days[*d]["count"]
+            let count = days[section]["count"]
                 .as_u64()
-                .map_or(served.len(), |n| n as usize);
-            heading(&days[*d], count, open, dark)
+                .map_or(list.sections[section], |n| n as usize);
+            heading(&days[section], count, open, dark)
                 .pt(if first { 0.0 } else { space::between })
                 .pb(if rows { space::pad } else { 0.0 })
         }
         Some(Item::Row { section, row, last }) => {
-            let (d, kept) = &list.sections[section];
-            match Row::deserialize(&days[*d]["rows"][kept[row]]) {
+            match Row::deserialize(&days[section]["rows"][row]) {
                 Ok(r) => col()
                     .w_full()
                     .gap(space::pad)
@@ -488,7 +484,7 @@ fn item(s: &State, i: usize, dark: bool) -> El {
             }
         }
         Some(Item::More { section }) => {
-            let day = &days[list.sections[section].0];
+            let day = &days[section];
             // In a row of its own: the list keys each item's outermost element.
             row().w_full().pt(space::pad).child(more_button(day, dark))
         }
