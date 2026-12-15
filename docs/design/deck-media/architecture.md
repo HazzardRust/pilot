@@ -97,7 +97,28 @@ The chip sits under the reply box. A refused chip turns red with the reason and 
 | One worker builds every row to find one | A GET finds its file from the URL alone, with no store read and no worker |
 | A detail page builds all rows to find one | Same. Cleanup reads a small `kept.json` per owner, never the month archives |
 
-**Measurement** (spec 7): S9 writes its numbers here.
+**Measurement** (spec 7), by `node scripts/media-bench.mjs --store <deck dir> --media 0|500 --runs 30`, 2026-12-15. The bench copies the user's store (440 items; `deck.json` 4.7 MB compact) into a temp folder, puts 0 or 500 generated 64 KiB PNGs on the 10 threads with the most replies (50 on each, 4 per reply, descriptors in the replies), and times `GET /api/view` home, the busiest thread, and `GET /media/..` on a scratch deck on its own port, 30 runs after 3 warm-ups.
+
+| Pair | Media | home p50 / p90 ms | thread p50 / p90 ms | media-get p50 ms | `deck.json` bytes |
+| --- | --- | --- | --- | --- | --- |
+| 1 | 0 | 120.1 / 148.8 | 162.4 / 229.4 | n/a | 4,707,404 |
+| 1 | 500 | 68.3 / 79.1 | 105.0 / 118.4 | 4.5 | 4,789,171 |
+| 2 | 500 | 75.9 / 83.9 | 108.6 / 116.9 | 4.1 | 4,789,171 |
+| 2 | 0 | 74.4 / 83.5 | 98.9 / 109.9 | n/a | 4,707,404 |
+| 3 | 0 | 84.8 / 90.4 | 109.8 / 130.5 | n/a | 4,707,404 |
+| 3 | 500 | 329.1 / 388.2 | 108.6 / 116.1 | 4.8 | 4,789,171 |
+| 4 | 500 | 68.2 / 76.2 | 91.4 / 100.1 | not kept | 4,789,171 |
+| 4 | 0 | 67.4 / 74.2 | 128.2 / 155.2 | n/a | 4,707,404 |
+| 5 | 500 | 103.5 / 153.5 | 139.0 / 158.8 | not kept | 4,789,171 |
+| 5 | 0 | 187.2 / 273.9 | 231.0 / 317.5 | n/a | 4,707,404 |
+| 6 | 0 | 67.4 / 75.6 | 95.2 / 102.9 | n/a | 4,710,239 |
+| 6 | 500 | 64.7 / 70.1 | 97.1 / 102.0 | 3.7 | 4,792,006 |
+
+- **Store**: 500 media add 81,767 bytes to `deck.json` (81,767 again in pair 6), 164 per media, under the 300-byte budget. The files sit on disk (32 MB), not in the store.
+- **Bar** (home and thread p50 with 500 within 10% of 0): pair 1, the two runs the slice names, meets it: home 68.3 against 120.1 ms, thread 105.0 against 162.4 ms. Pair 6, run last with the bench as it ships, also meets it: home 64.7 against 67.4 ms, thread 97.1 against 95.2 ms (+2.0%). Of six pairs, five meet it on both routes. Pair 3 does not: home 329.1 against 84.8 ms, thread met (108.6 against 109.8).
+- **Noise**: the machine was shared with other builds, and the 0 runs swing as much as the 500 runs (home 67 to 187 ms, thread 99 to 231 ms), so the numbers show no slowdown from media but cannot resolve a difference under about 10%. Pair 3's home run was not reproduced by the other five runs with 500 media (68.3, 75.9, 68.2, 103.5 and 64.7 ms), which stand beside its 84.8 ms baseline; its cause was not isolated. The least p50 of each side agrees: home 68.2 with 500 against 67.4 with 0 (+1.2%), thread 91.4 against 98.9 ms (−7.6%).
+- **Media GET**: 3.7 to 4.8 ms over the four pairs that kept it, for a 64 KiB file, found from the URL alone, with no store read.
+- **Misses**: Rune's frame time with many players on screen, which QA looks at live.
 
 **Seams** (deepening pass):
 
