@@ -1,11 +1,13 @@
-//! The archive screen's list (archive-page L6, L11): `deck/view/archive.mjs` computes every row, its
-//! display strings and its day section; this file only draws them. Each day folds as history's do, the
-//! open one by the view's word; a row shows its kind, local time, title and `label: value` fields, and a
-//! press asks for that row's detail on the same screen (`&id=`), which never opens a thread.
+//! The archive screen's list (archive-page L11; archive-speed L3, L7): `deck/view/archive.mjs` searches,
+//! filters and sorts every row and serves each section's heading and count of matches and the rows of the
+//! open ones; this file only draws them. Each day folds as history's do, the open one by the view's word,
+//! and a fold, Show more, a keystroke in the search box, a kind or a sort asks the deck again through
+//! [`requery`]; a row shows its kind, local time, title and `label: value` fields, and a press asks for
+//! that row's detail on the same screen (`&id=`), which never opens a thread.
 
 use std::borrow::Cow;
 use std::cell::RefCell;
-use std::collections::{BTreeMap, HashMap, HashSet};
+use std::collections::{BTreeMap, HashSet};
 
 use rune::tok;
 use rune::{Cx, El, GrowthSpec, TextEdit, col, row, text, text_input};
@@ -13,14 +15,14 @@ use serde::Deserialize;
 use serde_json::Value;
 
 use crate::app::{State, go};
-use crate::client::Query;
+use crate::client::{ArchiveAsk, Query};
 use crate::prefs::{ArchiveSort, Column};
 use crate::regions::notifications::keep;
 use crate::theme::{self, space, type_};
 
-/// This window's folds (day key to open, over the view's own `open`), and its search and kind filter
-/// (L6), which with the column sort the prefs keep (S18) act on the rows the window holds, so none of
-/// them asks the deck anything.
+/// This window's folds (day key to open, over the view's own `open`), which ask the deck for an opened
+/// section's rows, and its search and kind filter, which with the column sort the prefs keep (S18) the
+/// deck applies ([`poll`] asks it).
 #[derive(Debug, Default)]
 pub struct Local {
     pub folded: BTreeMap<String, bool>,
@@ -40,26 +42,25 @@ impl Local {
             .count()
     }
 
-    /// How many times the view's rows have been parsed: once per view, kind, search and sort.
+    /// How many times the view's sections have been read: once per view.
     pub fn builds(&self) -> usize {
         self.list.borrow().builds
     }
 
     /// The view was replaced: the next frame builds the list again.
     pub fn new_view(&mut self) {
-        self.list.get_mut().from = None;
+        self.list.get_mut().built = false;
     }
 }
 
-/// The list as places in the view (S17): rebuilt only when the view, the kind, the search or the sort
-/// changes, so a frame over the same view parses none of its rows, and its items laid out again only
-/// when a fold changes. The rows themselves stay in the view; a row is read from it when it is built.
+/// The list as places in the view (S17): rebuilt only when the view changes, so a frame over the same
+/// view parses none of its rows, and its items laid out again only when a fold changes. The rows
+/// themselves stay in the view; a row is read from it when it is built.
 #[derive(Debug, Default)]
 struct List {
-    from: Option<From>,
-    /// Each section shown, in order: its place in the view's `days`, and its kept rows' places in that
-    /// day's `rows`, in the order shown.
-    sections: Vec<(usize, Vec<usize>)>,
+    built: bool,
+    /// Each of the view's `days`, in its order: how many rows it serves.
+    sections: Vec<usize>,
     builds: usize,
     /// The folds `items` was laid out with, and the build it was laid out over.
     folds: Option<(usize, BTreeMap<String, bool>)>,
@@ -71,15 +72,6 @@ struct List {
     /// kind name among them (S19).
     kinds: Vec<Kind>,
     kind_ch: usize,
-}
-
-/// What the list was built from, besides the view: `app::poll` calls [`Local::new_view`] on every view
-/// it lands.
-#[derive(Debug, PartialEq)]
-struct From {
-    kind: Option<String>,
-    search: String,
-    sort: ArchiveSort,
 }
 
 /// One item of the list: a section's heading (spaced from the section above unless `first`, from its
@@ -97,27 +89,19 @@ enum Item {
         row: usize,
         last: bool,
     },
+    /// An open section's Show more, under its rows while the view holds more of it than it served.
+    More { section: usize },
 }
 
 impl List {
-    /// Brings the list up to `v`, `local`'s filter and folds and `sort`; `Err` when `v` cannot be read.
-    fn update(
-        &mut self,
-        v: &Value,
-        local: &Local,
-        sort: ArchiveSort,
-    ) -> Result<(), serde_json::Error> {
-        let from = From {
-            kind: local.kind.clone(),
-            search: local.search.text.clone(),
-            sort,
-        };
-        if self.from.as_ref() != Some(&from) {
-            self.from = None;
+    /// Brings the list up to `v` and `local`'s folds; `Err` when `v` cannot be read. `app::poll` calls
+    /// [`Local::new_view`] on every view it lands.
+    fn update(&mut self, v: &Value, local: &Local) -> Result<(), serde_json::Error> {
+        if !self.built {
             self.kinds = v
                 .get("kinds")
                 .map_or(Ok(vec![]), Vec::<Kind>::deserialize)?;
-            self.sections = sections(v, &from)?;
+            self.sections = sections(v)?;
             self.kind_ch = self
                 .kinds
                 .iter()
@@ -125,7 +109,7 @@ impl List {
                 .max()
                 .unwrap_or(0);
             self.builds += 1;
-            self.from = Some(from);
+            self.built = true;
         }
         if self
             .folds
@@ -151,14 +135,14 @@ impl List {
             }
             keys.push(unique);
         };
-        for (section, (d, rows)) in self.sections.iter().enumerate() {
-            let day = &days[*d];
+        for (section, &served) in self.sections.iter().enumerate() {
+            let day = &days[section];
             let day_key = day["key"].as_str().unwrap_or_default();
             let open = folded
                 .get(day_key)
                 .copied()
                 .unwrap_or_else(|| day["open"].as_bool().unwrap_or(false));
-            let shown = if open { rows.len() } else { 0 };
+            let shown = if open { served } else { 0 };
             items.push(Item::Day {
                 section,
                 first: section == 0,
@@ -166,14 +150,20 @@ impl List {
                 rows: shown > 0,
             });
             key(format!("archive-section-{day_key}"));
-            for (row, r) in rows.iter().take(shown).enumerate() {
+            for row in 0..shown {
                 items.push(Item::Row {
                     section,
                     row,
                     last: row + 1 == shown,
                 });
-                let id = day["rows"][*r]["id"].as_str().unwrap_or_default();
+                let id = day["rows"][row]["id"].as_str().unwrap_or_default();
                 key(format!("archive-item-{id}"));
+            }
+            // Only a section the view served open: one opened here waits for its rows first.
+            if open && day["open"].as_bool() == Some(true) && day["more"].as_u64().unwrap_or(0) > 0
+            {
+                items.push(Item::More { section });
+                key(format!("archive-item-more-{day_key}"));
             }
         }
         self.items = items;
@@ -182,39 +172,20 @@ impl List {
     }
 }
 
-/// The sections `from`'s filter and sort leave of `v`, as places in it, found again by day key and row id,
-/// which the view writes unique (`deck/view/archive.mjs`; the rows were already keyed by id).
-fn sections(v: &Value, from: &From) -> Result<Vec<(usize, Vec<usize>)>, serde_json::Error> {
-    let days = Vec::<Day>::deserialize(&v["days"])?;
-    let kept = sort_rows(
-        &filter_rows(&days, from.kind.as_deref(), &from.search),
-        from.sort.column,
-        from.sort.ascending,
-    );
-    let place: HashMap<&str, usize> = days
-        .iter()
-        .enumerate()
-        .map(|(d, day)| (day.key, d))
-        .collect();
-    Ok(kept
-        .iter()
-        .filter_map(|k| {
-            let d = *place.get(k.key)?;
-            let at: HashMap<&str, usize> = days[d]
-                .rows
-                .iter()
-                .enumerate()
-                .map(|(r, row)| (row.id, r))
-                .collect();
-            Some((
-                d,
-                k.rows
-                    .iter()
-                    .filter_map(|r| at.get(r.id).copied())
-                    .collect(),
-            ))
+/// How many rows each section of `v` serves, in the view's own order: the deck has already searched,
+/// filtered and sorted them (L3). `Err` when a row cannot be read, so no part of a list holding such a
+/// row is drawn.
+fn sections(v: &Value) -> Result<Vec<usize>, serde_json::Error> {
+    let days = v["days"].as_array().map_or(&[][..], Vec::as_slice);
+    days.iter()
+        // A section with no `rows` serves none, as a closed one's empty list does.
+        .map(|day| {
+            Ok(day
+                .get("rows")
+                .map_or(Ok(vec![]), Vec::<Row>::deserialize)?
+                .len())
         })
-        .collect())
+        .collect()
 }
 
 // Every string borrows the view's own (A5): a frame reads 10,000 rows without copying one, which an
@@ -258,17 +229,6 @@ pub struct Row<'a> {
     pub fields: Vec<Field<'a>>,
 }
 
-/// One day (or month) section: its date key, heading, whether the view opens it, and its rows.
-#[derive(Debug, Clone, Default, Deserialize)]
-#[serde(default)]
-pub struct Day<'a> {
-    pub key: &'a str,
-    pub heading: &'a str,
-    pub open: bool,
-    #[serde(borrow)]
-    pub rows: Vec<Row<'a>>,
-}
-
 #[derive(Debug, Clone, Default, Deserialize)]
 #[serde(default)]
 struct Kind {
@@ -276,49 +236,100 @@ struct Kind {
     label: String,
 }
 
-/// `days` with each section's rows ordered by `by` (A4): a section is never dropped or merged, and only
-/// `Date` also orders the sections, by their date.
-pub fn sort_rows<'a>(days: &[Day<'a>], by: Column, asc: bool) -> Vec<Day<'a>> {
-    let mut out = days.to_vec();
-    for d in &mut out {
-        match by {
-            Column::Date => d.rows.sort_by(|a, b| a.at.cmp(&b.at)),
-            Column::Kind => d.rows.sort_by(|a, b| a.kind.cmp(b.kind)),
-            Column::Title => d.rows.sort_by_cached_key(|r| r.title.to_lowercase()),
-        }
-        if !asc {
-            d.rows.reverse();
-        }
+/// Asks the deck again, from `app::poll` at the start of each frame, when the archive list's search box,
+/// kind or sort no longer says what the query asks (spec 2, L7): a keystroke, a kind's or a sort's press
+/// is one [`requery`], through the single-flight ask with no timer, and no step for Back.
+pub fn poll(s: &mut State) {
+    if s.query.screen != "archive" || s.query.id.is_some() {
+        return;
     }
-    if by == Column::Date {
-        // A section's place is its own date key (`2026-11-20`, `2026-10`), so one a filter emptied
-        // keeps it; `undated` sorts as the oldest.
-        out.sort_by_key(|d| (d.key != "undated", d.key));
-        if !asc {
-            out.reverse();
-        }
+    let local = &s.regions.archive;
+    let (q, kind, sort) = (local.search.text.trim(), &local.kind, s.prefs.archive_sort);
+    let ask = &s.query.archive;
+    if ask.q == q && ask.kind == *kind && ask.sort == sort {
+        return;
     }
-    out
+    let query = Query {
+        archive: ArchiveAsk {
+            q: q.to_string(),
+            kind: kind.clone(),
+            sort,
+            ..ask.clone()
+        },
+        ..s.query.clone()
+    };
+    requery(s, query);
 }
 
-/// `days` keeping only the rows of `kind` (every kind when `None`) whose title or a field's value holds
-/// `search`, case-insensitively; every section stays, emptied where nothing in it matches.
-pub fn filter_rows<'a>(days: &[Day<'a>], kind: Option<&str>, search: &str) -> Vec<Day<'a>> {
-    let needle = search.trim().to_lowercase();
-    let holds = |words: &str| words.to_lowercase().contains(&needle);
-    let kept = |r: &Row| {
-        kind.is_none_or(|k| r.kind == k)
-            && (needle.is_empty() || holds(r.title) || r.fields.iter().any(|f| holds(f.value)))
-    };
-    days.iter()
-        .map(|d| Day {
-            key: d.key,
-            heading: d.heading,
-            open: d.open,
-            rows: d.rows.iter().filter(|r| kept(r)).cloned().collect(),
-        })
-        .collect()
+/// The one way the archive asks the deck again (L7): folds, Show more, search, kind and sort replace the
+/// query in place, so they ask live but leave no step for Back to walk through.
+pub fn requery(s: &mut State, query: Query) {
+    if query == s.query {
+        return;
+    }
+    if let Some(live) = &s.live {
+        live.ask(&query);
+    }
+    s.query = query;
 }
+
+/// The sections open in this window: each of the view's whose fold says so, or the view's own word
+/// where the window has not folded it; and each one opened here that a search left out of the view, so
+/// it is open again when the search is cleared.
+fn open_sections(s: &State) -> Vec<String> {
+    let folded = &s.regions.archive.folded;
+    let days = s
+        .view
+        .regions
+        .get("archive")
+        .and_then(|v| v["days"].as_array());
+    let shown: Vec<&str> = days
+        .into_iter()
+        .flatten()
+        .filter_map(|day| day["key"].as_str())
+        .collect();
+    let in_view = days.into_iter().flatten().filter_map(|day| {
+        let key = day["key"].as_str()?;
+        let open =
+            (folded.get(key).copied()).unwrap_or_else(|| day["open"].as_bool().unwrap_or(false));
+        open.then(|| key.to_string())
+    });
+    let elsewhere = folded
+        .iter()
+        .filter(|(key, open)| **open && !shown.contains(&key.as_str()))
+        .map(|(key, _)| key.clone());
+    in_view.chain(elsewhere).collect()
+}
+
+/// The query with the archive asking for `open_sections` and `more`.
+fn asking(s: &State, more: BTreeMap<String, u32>) -> Query {
+    Query {
+        archive: ArchiveAsk {
+            open: open_sections(s),
+            more,
+            ..s.query.archive.clone()
+        },
+        ..s.query.clone()
+    }
+}
+
+/// A heading's press: the section folds or opens here at once, and the deck is asked for its rows.
+fn fold(s: &mut State, key: &str, open: bool) {
+    s.regions.archive.folded.insert(key.to_string(), open);
+    let query = asking(s, s.query.archive.more.clone());
+    requery(s, query);
+}
+
+/// Show more's press: the section asks for `WINDOW` rows past the ones it was served.
+fn show_more(s: &mut State, key: &str, served: usize) {
+    let mut more = s.query.archive.more.clone();
+    more.insert(key.to_string(), (served + WINDOW) as u32);
+    let query = asking(s, more);
+    requery(s, query);
+}
+
+/// How many more rows one Show more asks for (`deck/archive-page.mjs` `WINDOW`).
+const WINDOW: usize = 100;
 
 /// A row's press: the same screen, asking for its detail.
 fn ask(s: &mut State, id: &str) {
@@ -415,9 +426,7 @@ fn heading(day: &Value, count: usize, open: bool, dark: bool) -> El {
                 .role("button")
                 .font(type_::CAPTION)
                 .color(ui.text)
-                .on_press(move |s: &mut State| {
-                    s.regions.archive.folded.insert(key.clone(), !open);
-                }),
+                .on_press(move |s: &mut State| fold(s, &key, !open)),
         )
         .child(theme::content(
             text(count.to_string())
@@ -426,6 +435,19 @@ fn heading(day: &Value, count: usize, open: bool, dark: bool) -> El {
                 .color(t.quiet),
             dark,
         ))
+}
+
+/// An open section's Show more, naming how many rows the view holds past the ones it served.
+fn more_button(day: &Value, dark: bool) -> El {
+    let key = day["key"].as_str().unwrap_or_default().to_string();
+    let served = day["rows"].as_array().map_or(0, Vec::len);
+    let left = day["more"].as_u64().unwrap_or(0);
+    theme::control(text(format!("Show more ({left} left)")), dark)
+        .key(format!("archive-more-{key}"))
+        .role("button")
+        .font(type_::CAPTION)
+        .color(theme::tokens(dark).quiet)
+        .on_press(move |s: &mut State| show_more(s, &key, served))
 }
 
 /// The list's item `i`, read from the view as it is built: only the items near the viewport are
@@ -442,14 +464,16 @@ fn item(s: &State, i: usize, dark: bool) -> El {
             open,
             rows,
         }) => {
-            let (d, kept) = &list.sections[section];
-            heading(&days[*d], kept.len(), open, dark)
+            // The view counts every row of the section that matches its ask, served or not.
+            let count = days[section]["count"]
+                .as_u64()
+                .map_or(list.sections[section], |n| n as usize);
+            heading(&days[section], count, open, dark)
                 .pt(if first { 0.0 } else { space::between })
                 .pb(if rows { space::pad } else { 0.0 })
         }
         Some(Item::Row { section, row, last }) => {
-            let (d, kept) = &list.sections[section];
-            match Row::deserialize(&days[*d]["rows"][kept[row]]) {
+            match Row::deserialize(&days[section]["rows"][row]) {
                 Ok(r) => col()
                     .w_full()
                     .gap(space::pad)
@@ -458,6 +482,11 @@ fn item(s: &State, i: usize, dark: bool) -> El {
                     .child(theme::separator(dark)),
                 Err(_) => col(),
             }
+        }
+        Some(Item::More { section }) => {
+            let day = &days[section];
+            // In a row of its own: the list keys each item's outermost element.
+            row().w_full().pt(space::pad).child(more_button(day, dark))
         }
         None => col(),
     }
@@ -594,16 +623,22 @@ fn group(name: &str, label: &str, controls: El, narrow: bool, dark: bool) -> El 
 
 /// The region's days, with the list brought up to them; `None` while the region cannot be read or is not
 /// yet loaded (every other screen's `{}`, with no `days`), when neither the bar nor the list is drawn.
-fn days<'v>(v: &'v Value, local: &Local, sort: ArchiveSort) -> Option<&'v Vec<Value>> {
+fn days<'v>(v: &'v Value, local: &Local) -> Option<&'v Vec<Value>> {
     let days = v.get("days").and_then(Value::as_array)?;
-    local.list.borrow_mut().update(v, local, sort).ok()?;
+    local.list.borrow_mut().update(v, local).ok()?;
     Some(days)
 }
 
+/// Whether the window's search or kind narrows what the deck is asked for.
+fn narrowed(local: &Local) -> bool {
+    local.kind.is_some() || !local.search.text.trim().is_empty()
+}
+
 /// The archive's bar and the rule under it, drawn above the centre's viewport so it stays put while the list
-/// scrolls (S19, ADR 0217 L4); none while the list is not drawn or holds no day.
+/// scrolls (S19, ADR 0217 L4); none while the list is not drawn, or holds no day with nothing narrowing it, so
+/// a search that matches nothing can still be cleared.
 pub fn band(v: &Value, local: &Local, sort: ArchiveSort, cx: &mut Cx<State>) -> Option<El> {
-    if days(v, local, sort)?.is_empty() {
+    if days(v, local)?.is_empty() && !narrowed(local) {
         return None;
     }
     let kinds = local.list.borrow().kinds.clone();
@@ -618,18 +653,23 @@ pub fn band(v: &Value, local: &Local, sort: ArchiveSort, cx: &mut Cx<State>) -> 
     )
 }
 
-pub fn draw(v: &serde_json::Value, local: &Local, sort: ArchiveSort, cx: &mut Cx<State>) -> El {
+pub fn draw(v: &serde_json::Value, local: &Local, cx: &mut Cx<State>) -> El {
     // A region the view cannot be read as draws nothing rather than taking the window down or claiming the
-    // archive is empty. Every filter and sort runs in `days`, over the rows the window holds (L6): a
-    // keystroke asks the deck nothing, and a frame that changed none of them reads no row (S17).
-    let Some(days) = days(v, local, sort) else {
+    // archive is empty. The deck searched, filtered and sorted the rows (L3); a frame over the same view
+    // reads none of them (S17).
+    let Some(days) = days(v, local) else {
         return col().key("archive");
     };
     let dark = cx.system_dark();
     // As tall as its list, so the centre's viewport scrolls it (S19); the bar is `band`'s, above it.
     let region = col().key("archive").w_full().gap(space::between);
     if days.is_empty() {
-        return region.child(theme::empty("Nothing archived yet.", "archive-none", dark));
+        let words = if narrowed(local) {
+            "Nothing archived matches."
+        } else {
+            "Nothing archived yet."
+        };
+        return region.child(theme::empty(words, "archive-none", dark));
     }
     let (count, layouts) = {
         let list = local.list.borrow();

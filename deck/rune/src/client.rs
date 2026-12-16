@@ -2,12 +2,15 @@
 //! secret (spec 9). The secret is read from its file on every request, as every client the package
 //! ships does, and appears in no error, log or panic: an error names the file only.
 
+use std::collections::BTreeMap;
 use std::fmt;
 use std::io::{BufRead, BufReader};
 use std::path::PathBuf;
 use std::time::Duration;
 
 use serde::Deserialize;
+
+use crate::prefs::{ArchiveSort, Column};
 
 /// The deck's own port when `PILOT_DECK_PORT` names none (`deck/tools.mjs` `DECK_PORT`).
 pub const DECK_PORT: u16 = 4321;
@@ -62,6 +65,21 @@ pub struct Query {
     pub all: bool,
     pub ticket: Option<String>,
     pub id: Option<String>,
+    /// The archive page's ask (archive-speed spec 1): which sections the window has open and how many
+    /// rows Show more has asked for in each; empty, the deck opens today's.
+    pub archive: ArchiveAsk,
+}
+
+/// The archive's open sections by key, and each widened section's row count, sent as `open=k1,k2`
+/// and `more=k1:200`; its search, kind and sort (archive-speed spec 2), which the deck applies over
+/// every row, as `q`, `kind`, `sort` and `asc=1` (`deck/view/archive.mjs` `archiveAsk`).
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct ArchiveAsk {
+    pub open: Vec<String>,
+    pub more: BTreeMap<String, u32>,
+    pub q: String,
+    pub kind: Option<String>,
+    pub sort: ArchiveSort,
 }
 
 impl Default for Query {
@@ -72,6 +90,7 @@ impl Default for Query {
             all: false,
             ticket: None,
             id: None,
+            archive: ArchiveAsk::default(),
         }
     }
 }
@@ -157,6 +176,36 @@ impl Client {
         }
         if q.all {
             request = request.query("all", "1");
+        }
+        if !q.archive.open.is_empty() {
+            request = request.query("open", q.archive.open.join(","));
+        }
+        if !q.archive.more.is_empty() {
+            let more: Vec<String> = q
+                .archive
+                .more
+                .iter()
+                .map(|(k, n)| format!("{k}:{n}"))
+                .collect();
+            request = request.query("more", more.join(","));
+        }
+        let ask = &q.archive;
+        if !ask.q.trim().is_empty() {
+            request = request.query("q", &ask.q);
+        }
+        if let Some(kind) = &ask.kind {
+            request = request.query("kind", kind);
+        }
+        if ask.sort != ArchiveSort::default() {
+            let column = match ask.sort.column {
+                Column::Date => "date",
+                Column::Kind => "kind",
+                Column::Title => "title",
+            };
+            request = request.query("sort", column);
+            if ask.sort.ascending {
+                request = request.query("asc", "1");
+            }
         }
         let mut response = request
             .header("Authorization", format!("Bearer {}", self.read_secret()?))

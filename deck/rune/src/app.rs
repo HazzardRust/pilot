@@ -304,9 +304,26 @@ fn route(text: &str) -> Result<Query, String> {
             "run" => query.run = Some(value.into()),
             "ticket" => query.ticket = Some(value.into()),
             "id" => query.id = Some(value.into()),
+            // The archive's open sections and widened ones, as the client sends them (archive-speed S1).
+            "open" => {
+                query.archive.open = value
+                    .split(',')
+                    .filter(|key| !key.is_empty())
+                    .map(str::to_string)
+                    .collect()
+            }
+            "more" => {
+                for pair in value.split(',') {
+                    let (section, n) = pair
+                        .rsplit_once(':')
+                        .and_then(|(k, n)| Some((k, n.parse::<u32>().ok()?)))
+                        .ok_or_else(|| format!("{OPEN} {text}: more {pair} is not key:n"))?;
+                    query.archive.more.insert(section.into(), n);
+                }
+            }
             _ => {
                 return Err(format!(
-                    "{OPEN} {text}: {key}={value} is not screen, run, all=1, ticket or id"
+                    "{OPEN} {text}: {key}={value} is not screen, run, all=1, ticket, id, open or more"
                 ));
             }
         }
@@ -414,6 +431,7 @@ pub fn poll(s: &mut State, _: f64, tx: &mut Tx) -> bool {
     regions::tickets::carry(s);
     let settled = !answered.is_empty();
     regions::usage::poll(s, tx);
+    regions::archive::poll(s);
     let fed = match s.live.as_ref().and_then(live::Inbox::take) {
         Some(Feed::View(view)) => {
             // Data the server brought lands instantly unless asked: a card arriving live springs in (spec 5).
@@ -441,14 +459,24 @@ pub fn view(s: &State, cx: &mut Cx<State>) -> El {
     layout::strips(s, cx)
 }
 
+/// A centre region of the view in hand, or Null. Between two screens the window holds the old
+/// view's regions until the new one lands; a region of another screen is never drawn (S6).
+pub fn centre_region<'a>(s: &'a State, name: &str) -> &'a serde_json::Value {
+    static NULL: serde_json::Value = serde_json::Value::Null;
+    // A view that names no screen has not landed from the deck (the deck's always do): not gated.
+    if !s.view.screen.is_empty() && s.view.screen != s.query.screen {
+        return &NULL;
+    }
+    s.view.regions.get(name).unwrap_or(&NULL)
+}
+
 /// The centre column's region slots, top to bottom; the side panels are `layout`'s. The tabs
 /// header stays put and the rest scrolls in one viewport (L4, A5): a thread's from its bottom,
 /// following new messages while there, every other screen's from its top.
 pub fn center(s: &State, cx: &mut Cx<State>) -> El {
     let dark = cx.system_dark();
     let t = tok::theme(dark);
-    let none = serde_json::Value::Null;
-    let region = |name: &str| s.view.regions.get(name).unwrap_or(&none);
+    let region = |name: &str| centre_region(s, name);
     let r = &s.regions;
     // The page's top inset (deck.css `--top`, 2.5rem): with the content row's own `pad`, the
     // header starts 40 px under the title bar's rule, not against it.
@@ -500,7 +528,8 @@ pub fn center(s: &State, cx: &mut Cx<State>) -> El {
     // A thread's head stays put above the viewport while its messages scroll (spec 7, L5), inset as
     // the viewport's content is, so its back arrow's ring draws whole and it lines up with the title.
     // Every view holds a `thread` region, null on a screen that withholds it: no head, and no gap.
-    if let Some(thread) = s.view.regions.get("thread").filter(|v| !v.is_null()) {
+    let thread = centre_region(s, "thread");
+    if !thread.is_null() {
         screen = screen.child(
             col()
                 .px(theme::RING_ROOM)
@@ -534,12 +563,7 @@ pub fn center(s: &State, cx: &mut Cx<State>) -> El {
     }
     // The archive withholds history's rows (archive-page L11).
     if archive_list {
-        body = body.child(regions::archive::draw(
-            region("archive"),
-            &r.archive,
-            s.prefs.archive_sort,
-            cx,
-        ));
+        body = body.child(regions::archive::draw(region("archive"), &r.archive, cx));
     } else if s.query.screen == "archive" {
         let detail = regions::archive_detail::Detail::of(region("archiveDetail"));
         body = body.child(regions::archive_detail::draw(&detail, cx));
