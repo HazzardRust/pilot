@@ -303,8 +303,12 @@ fn a_row_carries_the_pages_lines() {
     for words in ["Head", "planning", "▸ spec"] {
         assert!(shows(&rt, &head, words), "the row shows {words}");
     }
-    // edge-cases-in-plans A5: a ticket posts unsized, so its row draws no count before Gate 1.
-    assert!(!shows(&rt, &head, "1 slice"), "no size before Gate 1");
+    // edge-cases-in-plans A5, S6: a ticket posts unsized, so its row reads "sized at Gate 1", never a count.
+    assert!(
+        shows(&rt, &head, "sized at Gate 1"),
+        "sized at Gate 1 before a plan"
+    );
+    assert!(!shows(&rt, &head, "1 slice"), "no count before Gate 1");
     assert!(
         !shows(&rt, &head, "fix the thing"),
         "the spec is served shut"
