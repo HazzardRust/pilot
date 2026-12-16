@@ -1293,17 +1293,17 @@ form[data-dropping] textarea { outline: 1px dashed var(--quiet); }
 .chip-actions button { padding: 0 0.4rem; }
 .chips-note { margin: 0.3rem 0 0; color: var(--state-waiting); }
 .chips-note:empty { display: none; }
-.files { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.5rem; }
+.files { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 0.5rem; margin-top: 0.5rem; }
 .files .image img { display: block; max-width: min(100%, 28rem); max-height: 20rem; border: 1px solid var(--rule); }
-/* Players (deck-media S5): the browser's own controls, our speed chips under them, and two quiet boxes for a file that will not load. */
+/* Players (deck-media S5): the browser's own controls, the file's name under them, and two quiet boxes for a file that will
+   not load. Each player takes a line of its own, and a video holds a 16:9 box before and after it plays, so neither the
+   width of the window nor a clip's own size moves it. */
 .files .media { margin: 0; }
-.files .player { display: flex; flex-direction: column; gap: 0.3rem; width: min(100%, 28rem); }
+.files .player { display: flex; flex-direction: column; gap: 0.3rem; flex: 0 0 100%; }
+.files .player > * { max-width: 28rem; }
 .player audio { width: 100%; }
-.player video { width: 100%; max-height: 20rem; background: #000; border: 1px solid var(--rule); }
-.player figcaption { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.5rem; color: var(--quiet); }
-.speed { display: inline-flex; gap: 0.25rem; }
-.speed button { padding: 0 0.4rem; }
-.speed button[aria-pressed="true"] { border-color: currentColor; font-weight: 600; color: inherit; }
+.player video { width: 100%; aspect-ratio: 16 / 9; object-fit: contain; background: #000; border: 1px solid var(--rule); }
+.player figcaption { color: var(--quiet); }
 .media-removed, .media-broken { display: none; margin: 0; border: 1px solid var(--rule); padding: 0.4rem 0.6rem; color: var(--quiet); }
 .media[data-state] > :not(.media-removed):not(.media-broken) { display: none; }
 .media[data-state="removed"] .media-removed, .media[data-state="broken"] .media-broken { display: block; }
