@@ -15,6 +15,7 @@ import { KIND_GATE2, KIND_REPORT, KIND_STEPS, KIND_TICKET, authorKind, gate2Bloc
 import { findCredential } from './credential.mjs';
 import { MAX_HUMAN_STEPS, MAX_HUMAN_STEP_CHARS, REPORT_DUE } from './items-bounds.mjs';
 import { CONFLICT_TITLE, LANDING_KINDS } from './landing-replies.mjs';
+import { parseMediaUrl } from './media-store.mjs';
 import { reportAskGaps } from './report-shape.mjs';
 import { FINISHED_CLEAN, rankFriction, repoKey, repoOf, storedRecord } from './runs.mjs';
 import { DeckRefusal, readDeck, requireText, writeDeck } from './store-core.mjs';
@@ -153,6 +154,19 @@ function testRunsLine(tests) {
 }
 
 /**
+ * The files the gate2 shows, in its body or a reply, once each (deck-media A3): the ones the media sweep keeps, so the
+ * report carries what the user signed off on looking at. Only a url in the store's layout (L2) is listed or carried.
+ */
+export function gate2Files(gate) {
+  const said = [gate?.files, ...(Array.isArray(gate?.replies) ? gate.replies.map((reply) => reply?.files) : [])];
+  const files = said.flatMap((list) => (Array.isArray(list) ? list : [])).filter((file) => parseMediaUrl(file?.url));
+  return files.filter((file, at) => files.findIndex((other) => other.url === file.url) === at);
+}
+
+/** The report's `Media:` section: each kept file as `- <name> (<url>)`; none when the gate2 showed no file. */
+const mediaLines = (files) => (files.length === 0 ? [] : ['', 'Media:', ...files.map((file) => `- ${said(file.name)} (${file.url})`)]);
+
+/**
  * The minimal closing report (spec 4): the landing SHA, land's main line, the record's slices and
  * their PRs, the run's worktrees `left` on disk, and the record's friction ranked. Built from the record,
  * the gate2's landing and `left`; it asks nothing (report-shape, ADR 0148). `left` not a list is a git
@@ -166,6 +180,7 @@ export function closingReportOf(record, gate, left, closes = [], blocked = block
   const list = (entries, none) => (entries.length > 0 ? entries.map((entry) => `- ${entry}`) : [`- ${none}`]);
   // Land's main line, whole: a record line; its step is the steps thread's (human-steps L2).
   const [landLine] = mainLineOf(gate);
+  const files = gate2Files(gate);
   const body = [
     `Landed ${said(gate?.pr ?? 'the feature PR')} at ${said(sha ?? 'an unknown SHA')}.`,
     landLine === undefined ? 'main gets pilot: not printed by land' : said(landLine),
@@ -173,6 +188,7 @@ export function closingReportOf(record, gate, left, closes = [], blocked = block
     'Slices:',
     ...list(rows.map((row) => `${said(row.slice)}${row.pr ? ` (#${row.pr})` : ''}`), 'none recorded'),
     ...testRunsLine(record?.tests),
+    ...mediaLines(files),
     '',
     // What is on disk when the report posts (lander-tail spec 5, L7), never land's earlier `kept` lines.
     'Worktrees left:',
@@ -190,7 +206,7 @@ export function closingReportOf(record, gate, left, closes = [], blocked = block
       ...drains.map((row) => `drain: ${said(row.what)} (${row.size})`),
     ], 'none recorded'),
   ].join('\n');
-  return { title: `Closing report: ${said(name)}`, body };
+  return { title: `Closing report: ${said(name)}`, body, ...(files.length > 0 ? { files } : {}) };
 }
 
 /**
@@ -290,6 +306,7 @@ export function postFilled(fields) {
     postSteps({ ticket, repo: gate.repo, title: `Human steps: ${said(record.feature ?? record.slug)}`, steps: stepsOf(record, gate) });
   }
   // Filed under the gate2's repository, as the deck's own report was, never the poster's worktree.
+  // The gate2's `files` (deck-media S8) are the deck's own field, never a poster's, and go in the post's own write (F4).
   const report = postItem({ ...fields, repo: gate.repo, ...closingReportOf(record, gate, left, pilotClosesOf(listItems(), ticket, gate.repo), blockedStepsOf(ticket)) });
   noteDeck(report.id, REPORT_DUE);
   finishRecord(gate.repo, ticket);

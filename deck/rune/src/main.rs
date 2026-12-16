@@ -11,6 +11,8 @@ fn main() {
         std::process::exit(2);
     });
     let rune = start.rune_args(args);
+    // Clips a window that is no longer running left behind (deck-media S7), off the first frame's way.
+    std::thread::spawn(pilot_deck::regions::media::sweep_clips);
     // The deck's mark on the taskbar and in Alt+Tab (A1); without it the window still opens.
     if let Err(err) = rune::set_app_icon(app::ICON) {
         eprintln!("pilot-deck: no icon: {err}");

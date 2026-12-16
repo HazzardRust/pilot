@@ -24,7 +24,8 @@ import {
 import { postFilled } from './closing-report.mjs';
 import { closeCrewHandoffs } from './crew-settle.mjs';
 import { assertOnPilotTip, assertTested, assertVerdicts } from './lineage.mjs';
-import { openWindow, selectItems } from './read.mjs';
+import { withFiles } from './media-attach.mjs';
+import { openWindow, selectItems, withMediaLines } from './read.mjs';
 import { loopDelayMax, noteToolTime } from './slow-read.mjs';
 import { laneOf, lanesOf } from './lanes.mjs';
 import { MAX_FRICTION, RunRefusal, repoKey, repoOf, sameRepo } from './runs.mjs';
@@ -452,7 +453,7 @@ function storeTool(name, args, deps) {
     const shownLeftOut = taken.length && leftOut ? openWindow(items, limit, new Set(taken.map((item) => item.id))).leftOut : leftOut;
     const whole = new Map(items.filter((item) => notes.has(item.id)).map((item) => [item.id, item]));
     const handed = [...taken, ...newest]
-      .map((item) => whole.get(item.id) ?? item)
+      .map((item) => (whole.has(item.id) ? withMediaLines(whole.get(item.id)) : item))
       // A record's stored user reply is read on its page and handed to no pilot (report-record L3).
       .map((item) => (isRecord(item) ? { ...item, replies: messagesOf(item).filter((message) => message.from !== 'user') } : item))
       .map((item) => ({ ...item, owner: ownerOf(item), ...(notes.has(item.id) && { fallback: notes.get(item.id) }) }));
@@ -476,7 +477,7 @@ function storeTool(name, args, deps) {
     );
   }
   if (name === 'deck_reply') {
-    const item = addPilotMessage(threadId(args), args?.text, args?.author, args?.to, args?.promise);
+    const item = addPilotMessage(threadId(args), args?.text, args?.author, args?.to, args?.promise, args?.files);
     // The store took the pilot's or the lander's Land again (spec 5, L5; lander L2): land's fixed argv, nothing from the
     // reply. Only theirs, which the store applies or refuses; another author's same words are a plain message and start nothing.
     const mayLand = args.author === undefined || LANDING_KINDS.includes(authorKind(args.author));
@@ -736,7 +737,7 @@ async function runTool(name, args, signal) {
       noteToolTime(name, performance.now() - started, loopDelayMax());
     }
   }
-  if (name !== 'deck_wait') return callTool(name, args);
+  if (name !== 'deck_wait') return withFiles(name, args, (given) => callTool(name, given)); // an agent's `files` paths, copied in (deck-media S3)
 
   const timeoutMs = waitTimeout(args);
   const since = Number.isInteger(args?.since) ? args.since : 0;

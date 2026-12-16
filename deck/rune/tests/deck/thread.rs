@@ -925,6 +925,7 @@ fn a_reply_the_pilot_read_draws_seen_by_from_the_deck() {
                 id: id.clone(),
                 text: "Taken.".into(),
                 choice: None,
+                files: Vec::new(),
             })
             .expect("an answer"),
     );

@@ -8,6 +8,7 @@ pub mod chat;
 pub mod graph;
 pub mod handoff_rate;
 pub mod history;
+pub mod media;
 pub mod notifications;
 pub mod queue;
 pub mod reply;
@@ -27,6 +28,8 @@ pub struct Locals {
     pub chat: chat::Local,
     pub graph: graph::Local,
     pub history: history::Local,
+    /// The pictures drawn under messages, by media id, kept across view refetches (deck-media A10).
+    pub media: media::MediaCache,
     pub notifications: notifications::Local,
     pub queue: queue::Local,
     pub reply: reply::Local,
