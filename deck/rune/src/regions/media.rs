@@ -175,14 +175,6 @@ impl MediaCache {
     }
 }
 
-/// The speed chips, in order (spec 3).
-const SPEEDS: [f32; 4] = [0.5, 1.0, 1.5, 2.0];
-
-/// The rate of speed chip `chip`; past the last, the last.
-pub fn speed_of(chip: usize) -> f32 {
-    SPEEDS[chip.min(SPEEDS.len() - 1)]
-}
-
 /// Moves `player` to `frac` of its length, clamped to 0..1; nothing before its length is known.
 pub fn seek_to(player: &Player, frac: f32) {
     if let Some(length) = player.duration() {
@@ -705,8 +697,8 @@ fn track(key: String, label: &str, frac: f32, width: Option<f32>, dark: bool) ->
     )
 }
 
-/// A small button of the player: Play, Pause, a speed chip.
-fn player_button(key: String, label: &str, on: bool, dark: bool) -> El {
+/// The player's Play or Pause button.
+fn player_button(key: String, label: &str, dark: bool) -> El {
     let k = theme::tokens(dark);
     theme::control(
         row()
@@ -714,15 +706,15 @@ fn player_button(key: String, label: &str, on: bool, dark: bool) -> El {
             .role("button")
             .label(label)
             .padding(space::pad)
-            .border(1.0, if on { k.accent.blue } else { k.rule })
+            .border(1.0, k.rule)
             .child(text(label).font(type_::CAPTION).color(k.text)),
         dark,
     )
 }
 
 /// A clip's player (spec 3, E11): a video's picture, then Play or Pause, the seek track (drag; arrows ±5 s,
-/// PageUp and PageDown ±60 s), the time in h:mm:ss, the volume track and the speed chips. It reads the
-/// player only; `poll` made it.
+/// PageUp and PageDown ±60 s), the time in h:mm:ss and the volume track; no speed, which the user dropped at
+/// Gate 2. It reads the player only; `poll` made it.
 fn player_el(
     file: &Descriptor,
     player: Option<&Player>,
@@ -756,7 +748,7 @@ fn player_el(
     };
     let pressed = file.clone();
     let mut controls = row().gap(space::pad).items_center().child(
-        player_button(format!("{key}-play"), label, false, dark)
+        player_button(format!("{key}-play"), label, dark)
             .on_press(move |s: &mut State| play(s, &pressed)),
     );
     if let Some(player) = player {
@@ -808,22 +800,6 @@ fn player_el(
                     .color(k.quiet),
             )
             .child(volume);
-        for chip in 0..SPEEDS.len() {
-            let (rate, id) = (speed_of(chip), id.clone());
-            controls = controls.child(
-                player_button(
-                    format!("{key}-speed-{chip}"),
-                    &format!("{rate}×"),
-                    (player.rate() - rate).abs() < 0.01,
-                    dark,
-                )
-                .on_press(move |s: &mut State| {
-                    if let Some(player) = s.regions.media.player(&id) {
-                        player.set_rate(rate);
-                    }
-                }),
-            );
-        }
     }
     whole.child(controls)
 }

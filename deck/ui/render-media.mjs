@@ -1,8 +1,8 @@
 /**
  * A message's files, drawn from their descriptors (deck-media spec 1, 3, 6, 15; §2a E9 E10 E11; A11; ADR NNNN). An image
  * shows inline, lazy-loaded, and opens full size in a tab of its own. Audio and video get the browser's own player,
- * `preload="none"` so nothing loads until it is played, with speed chips beside it (A11), because Chromium hides an
- * audio's speed in a menu. Anything else is a link with its name and size.
+ * `preload="none"` so nothing loads until it is played, with its speed entry turned off: the user dropped speed at
+ * Gate 2, so spec 3 is play, seek and volume. Anything else is a link with its name and size.
  *
  * Each picture and player sits in a `<figure data-media="<id>">` that also holds its two quiet boxes, hidden: removed
  * (E9) and could not be shown (E10). `js/media.mjs`'s `watchPlayers` shows one by setting `data-state` when the file will
@@ -15,16 +15,10 @@ import { sizeLabel } from '../media-limits.mjs';
 import { parseMediaUrl } from '../media-store.mjs';
 import { escapeHtml } from './markdown.mjs';
 
-/** The speeds the chips offer (spec 3, A11); 1 is the one a fresh player plays at. */
-const SPEEDS = ['0.5', '1', '1.5', '2'];
-
 /** The two boxes a figure shows in place of a file that will not load: removed (E9), or there but unplayable (E10). */
 const quietBoxes = (name, size, url) =>
   `<p class="media-removed">${name}${size} was removed when its ticket closed.</p>` +
   `<p class="media-broken">${name} could not be shown. <a href="${url}" target="_blank" rel="noopener">Open in browser</a></p>`;
-
-const speedChips = () =>
-  `<span class="speed" role="group" aria-label="Playback speed">${SPEEDS.map((rate) => `<button type="button" data-rate="${rate}" aria-pressed="${rate === '1'}">${rate}×</button>`).join('')}</span>`;
 
 function renderFile(file) {
   const name = escapeHtml(String(file?.name ?? 'file'));
@@ -41,8 +35,8 @@ function renderFile(file) {
   }
   if (kind) {
     return (
-      `<figure class="media player ${kind}" data-media="${at.id}"><${kind} controls preload="none" src="${url}" aria-label="${name}"></${kind}>` +
-      `<figcaption><span class="player-name">${name}${size}</span>${speedChips()}</figcaption>${quietBoxes(name, size, url)}</figure>`
+      `<figure class="media player ${kind}" data-media="${at.id}"><${kind} controls controlslist="noplaybackrate" preload="none" src="${url}" aria-label="${name}"></${kind}>` +
+      `<figcaption><span class="player-name">${name}${size}</span></figcaption>${quietBoxes(name, size, url)}</figure>`
     );
   }
   return `<a class="file" href="${url}" target="_blank" rel="noopener">${name}${size}</a>`;

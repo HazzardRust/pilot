@@ -11,7 +11,7 @@ use crate::support;
 use pilot_deck::act::Action;
 use pilot_deck::app::State;
 use pilot_deck::client::{Descriptor, Query};
-use pilot_deck::regions::media::{self, seek_to, speed_of, step_seek};
+use pilot_deck::regions::media::{self, seek_to, step_seek};
 use rune::{Env, Player, Runtime};
 
 /// A mono 8-bit 8 kHz WAV of `seconds` of a quiet square tone.
@@ -182,8 +182,31 @@ fn seek_arithmetic_clamps() {
 }
 
 #[test]
-fn four_speeds() {
-    assert_eq!([0, 1, 2, 3].map(speed_of), [0.5, 1.0, 1.5, 2.0]);
+fn a_player_offers_no_speed() {
+    // Spec 3 as narrowed by the user at Gate 2: play, seek and volume, no speed chips.
+    let (_deck, _id, file, mut s) = thread_with_clip("tone.wav", wav(1));
+    media::play(&mut s, &file);
+    poll_until(&mut s, "the clip is fetched", |s| {
+        s.regions.media.player(&file.id).is_some()
+    });
+    let mut rt = Runtime::new(
+        s,
+        support::thread_only,
+        (1280.0, 800.0),
+        Env::new(true, 1.0),
+    );
+    rt.frame(0.0);
+    let key = format!("media-{}", file.id);
+    for part in ["play", "seek", "volume"] {
+        assert!(
+            rt.find(&format!("{key}-{part}")).is_some(),
+            "the player has {part}"
+        );
+    }
+    assert!(
+        rt.find(&format!("{key}-speed-0")).is_none(),
+        "no speed chip"
+    );
 }
 
 #[test]

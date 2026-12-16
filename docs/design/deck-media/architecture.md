@@ -2,7 +2,7 @@
 
 ## Overview
 
-- **What changes**: You can drop files on a thread's reply box in the web deck and the window app. Pictures show inline, and sound and video play with seek, volume and speed. The checking agent attaches screenshots and short recordings instead of asking you to walk steps.
+- **What changes**: You can drop files on a thread's reply box in the web deck and the window app. Pictures show inline, and sound and video play with seek and volume. The checking agent attaches screenshots and short recordings instead of asking you to walk steps.
 - **Why**: Walkthroughs cost you time. The archive showed that a store and an interface built carelessly make the deck slow, so limits, cleanup and speed are designed in from the start.
 - **What you'll notice**: A file chip under the reply box, with a plain message when a file is refused. Players in threads. A Gate 2 with pictures. Nothing slower on the home view.
 - **Can it be undone**: Mostly. Code reverts cleanly. Media deleted at a ticket's close is gone for good, which is why only what the Gate 2 shows is kept.
@@ -19,7 +19,7 @@ Accepted by the pilot as the working spec (L6). `*a*` means the bar is an assume
 | --- | --- | --- | --- |
 | 1 | A file dropped on a thread's reply box, in the web deck or Rune, shows as a chip (name, size) before send, and on the sent reply. | `ingest` and `/reply` tests; a live drop in each client | ≤4 files per reply *a* (A2); 1 chip per file |
 | 2 | A text file over 4 KB reaches an agent as absolute path, size and first 20 lines. A smaller one is inlined. *practitioner: log analyst: hand the path and the head, never the whole log* | `mediaLines` test: a 5 MB log through what `pilot wait` prints | printed block ≤1,500 chars per file; ≤2,000 per reply, today's clip (`deck/wait.mjs:53`) |
-| 3 | An image shows inline and opens full size. Audio and video get a player with seek, volume and speed (0.5, 1, 1.5, 2) in both clients. A `changed` event mid-play does not stop or restart playback. | Live in both clients: a 40 min audio sought to its middle with volume changed, a video played while another thread updates | 0 restarts across 3 `changed` events; 4 speeds |
+| 3 | An image shows inline and opens full size. Audio and video get a player with seek and volume in both clients, and no speed control (narrowed by the user at Gate 2, 2026-12-15: "get rid of the playback speed options we dont need them"). A `changed` event mid-play does not stop or restart playback. | Live in both clients: a 40 min audio sought to its middle with volume changed, a video played while another thread updates | 0 restarts across 3 `changed` events; no speed control in either client |
 | 4 | An agent attaches by local path, `files: [abs path]` on `deck_post` and `deck_reply`. The daemon copies the file in through the same limits. Bytes never cross MCP. | `attachPaths` test; a real QA walkthrough with a screenshot, looked at | 1 screenshot on the walkthrough |
 | 5 | Agent recordings are MP4 only, ≤30 s, ≤10 MB and ≤3 per ticket. One past any limit is refused, and the refusal names the limit. | `ingest` tests: one over each limit, one inside that plays | 4 refusals (length, size, count, type), each naming its number *a* (A2) |
 | 6 | Media lives as files in `<store>/media/<owner>/`, never in `deck.json`. A message carries a small descriptor. The home view fetches no media, and a player loads nothing until it is opened. *practitioner: media-pipeline engineer: immutable ids, long cache, Range* | Store-size test; the network panel on home and on a thread | `deck.json` grows ≤300 bytes per attachment; 0 media requests on home; `preload="none"` on players |
@@ -51,7 +51,7 @@ The chip sits under the reply box. A refused chip turns red with the reason and 
 | E8 | Ticket quota full (200 MB) or the media folder full (2 GB) | Red chip: "This ticket already holds 200 MB of media; it frees when the ticket closes." or "The deck's media folder is full (2 GB); kept media frees 90 days after its ticket closes." (409) | Send the path instead | S2 |
 | E9 | Media deleted by cleanup, opened from an old thread | A quiet box in its place: "<name> (<size>) was removed when its ticket closed." No broken icon. | None needed | S5, S6, S7 |
 | E10 | Corrupt or mislabelled file | A `.png` that is not PNG: red chip "<name> is not a PNG: its contents are not a kind the deck shows." (415). A file that passes the sniff but fails to decode shows "<name> could not be shown." with Open in browser. | Remove it, or open it raw | S2, S5, S6 |
-| E11 | Very long audio (hours) | It plays. The seek bar drags, arrows step ±5 s and PageUp/PageDown ±60 s, time shows h:mm:ss, speed works, nothing loads until play. | None needed | S5, S7 |
+| E11 | Very long audio (hours) | It plays. The seek bar drags, arrows step ±5 s and PageUp/PageDown ±60 s, time shows h:mm:ss, nothing loads until play. | None needed | S5, S7 |
 | E12 | Two clients attaching at once | Each upload gets its own id. Count and quota are checked in one place on the daemon's single thread at commit, so the one that crosses a limit is refused (E8 text). | As E8 | S2 |
 | E13 | Agent path that does not exist, or outside the allowed folders | `deck_post` is refused whole and nothing is posted: "files[0]: <path> does not exist." or "files[0]: only files under this run's worktrees or your scratchpad can be attached." | Fix the path and post again | S3 |
 | E14 | A text file holding something that looks like a credential | Red chip, or the agent's refusal: "<name> looks like it holds a credential, so it was not attached." (422) | Remove the secret | S2 |
@@ -175,7 +175,7 @@ Deletion test: every seam is new. None of the existing modules is shallow enough
   Verdict: stands
 - **A10** Rune fetches media over loopback HTTP with the Bearer: images as bytes, and a clip on its first Play whole to a window-owned temp file it then plays, deleted when the clip is dropped or the window closes (S7; Rune's `Player::request(..).header` fails on Windows), both cached by media id. Rejected: a file path in the view, which breaks ADR 0206's one-view-over-loopback rule.
   Verdict: stands
-- **A11** The web player uses native controls plus our own speed chips (0.5, 1, 1.5, 2), because Chromium hides audio speed in a menu. `preload="none"`, and images use `loading="lazy"`.
+- **A11** The web player uses native controls with their speed entry turned off (`controlslist="noplaybackrate"`); the speed chips first built here were removed at Gate 2 when the user dropped speed from spec 3. Each player takes a line of its own and a video holds a 16:9 box, so a player does not move when it starts. `preload="none"`, and images use `loading="lazy"`.
   Verdict: stands
 - **A12** A store bundle export (ADR 0230) carries no media. Moving machines loses kept media. That is a ticket, not this run.
   Verdict: stands
@@ -221,7 +221,7 @@ S1 is the walking skeleton. A dropped PNG goes through the upload route, `ingest
 On the scratch deck (A6), in the web deck and the Rune window from `feat/deck-media`:
 1. Drop a PNG, an MP3 and a ZIP on a reply. Two chips settle as attached (a neutral chip), and the ZIP's chip is red, naming the allowed kinds. Send: the picture shows and the audio has a player (spec 1, 14).
 2. Drop a 5 MB log. The agent's received message shows a path, a size and 20 lines (spec 2).
-3. Play a 40-minute audio, seek to the middle, change volume and speed while another thread updates. It keeps playing (spec 3).
+3. Play a 40-minute audio, seek to the middle, change volume while another thread updates. It keeps playing (spec 3).
 4. QA's walkthrough opens with a screenshot, and, with ffmpeg, a recording under 30 s (spec 4, 5, 10).
 5. The network panel on home shows no media request (spec 6), and §3's Measurement holds the 0 against 500 numbers (spec 7).
 6. Close the fixture ticket. Its Gate 2's pictures open from the closing report and its other media are gone (spec 8, 12).

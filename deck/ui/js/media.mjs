@@ -229,17 +229,17 @@ function take(state, transfer) {
  * `<figure data-media="<id>">` holding its two quiet boxes, hidden.
  */
 
-/** Whether a figure's player has been touched: playing, played, loaded, sped up, or already showing a box. */
+/** Whether a figure's player has been touched: playing, played, loaded, or already showing a box. */
 var started = function (figure) {
   if (figure.hasAttribute('data-state')) return true;
   var media = figure.querySelector('audio, video');
-  return Boolean(media) && (!media.paused || media.currentTime > 0 || media.readyState > 0 || media.playbackRate !== 1);
+  return Boolean(media) && (!media.paused || media.currentTime > 0 || media.readyState > 0);
 };
 
 /**
  * A page update must not stop a player (spec 3): each `[data-media]` node in `old` that has been started replaces its
  * twin, the node with the same id in the same order, in `next`, which is then what the page shows. A node is moved,
- * never copied, so what it is playing, where and how fast go with it; one never played is left for the fresh copy.
+ * never copied, so what it is playing and where go with it; one never played is left for the fresh copy.
  */
 export function keepMedia(old, next) {
   var twins = {};
@@ -259,23 +259,12 @@ export function keepMedia(old, next) {
 }
 
 /**
- * The players' two behaviours, on the whole document so a figure an update brings in needs nothing of its own: a speed
- * chip sets its player's rate (A11), and a file that will not load asks the deck why, by HEAD: 404 is a file cleanup
- * removed (E9), anything else one that is there and will not play (E10). A load error does not bubble, so it is heard on
- * the way down.
+ * The players' two behaviours, on the whole document so a figure an update brings in needs nothing of its own: a focused
+ * player steps by keys (E11), and a file that will not load asks the deck why, by HEAD: 404 is a file cleanup removed
+ * (E9), anything else one that is there and will not play (E10). A load error does not bubble, so it is heard on the way
+ * down.
  */
 export function watchPlayers(document, fetch) {
-  document.addEventListener('click', function (event) {
-    var chip = event.target && event.target.closest ? event.target.closest('[data-rate]') : null;
-    var figure = chip ? chip.closest('[data-media]') : null;
-    var media = figure ? figure.querySelector('audio, video') : null;
-    if (!media) return;
-    var rate = Number(chip.getAttribute('data-rate'));
-    media.defaultPlaybackRate = rate;
-    media.playbackRate = rate;
-    var chips = figure.querySelectorAll('[data-rate]');
-    for (var at = 0; at < chips.length; at += 1) chips[at].setAttribute('aria-pressed', String(chips[at] === chip));
-  });
   // A long recording is walked by keys on its focused player (E11): arrows step 5 s, PageUp and PageDown a minute.
   // Heard on the way down, so the browser's own step (Chromium moves 1% of the length) is called off before it runs.
   var STEPS = { ArrowLeft: -5, ArrowRight: 5, PageUp: 60, PageDown: -60 };

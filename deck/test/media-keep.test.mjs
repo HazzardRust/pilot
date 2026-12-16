@@ -41,7 +41,6 @@ class Node {
     return selector.split(',').some((one) => {
       const part = one.trim();
       if (part === '[data-media]') return this.hasAttribute('data-media');
-      if (part === '[data-rate]') return this.hasAttribute('data-rate');
       return part === this.tag;
     });
   }
@@ -75,7 +74,7 @@ class Node {
 }
 
 /** An audio player as `renderFiles` lays it out, its media element in the state a browser would report. */
-const aPlayer = (id, media = {}) => new Node('figure', { 'data-media': id }, [Object.assign(new Node('audio', { src: `/media/itm_0123456789ab/${id}.mp3` }), { paused: true, currentTime: 0, readyState: 0, playbackRate: 1 }, media)]);
+const aPlayer = (id, media = {}) => new Node('figure', { 'data-media': id }, [Object.assign(new Node('audio', { src: `/media/itm_0123456789ab/${id}.mp3` }), { paused: true, currentTime: 0, readyState: 0 }, media)]);
 
 /** A thread region: a reply's words and the players under it. */
 const aRegion = (words, ...players) => new Node('div', { 'data-live': 'thread' }, [new Node('p', {}, [words]), ...players]);
@@ -95,7 +94,7 @@ test('a playing player survives a swap: the same node, still at 12 s, with the r
 });
 
 test('a paused player started earlier is kept too, and one never played is taken fresh', () => {
-  const paused = aPlayer('med_000000000001', { currentTime: 1200, readyState: 1, playbackRate: 1.5 });
+  const paused = aPlayer('med_000000000001', { currentTime: 1200, readyState: 1 });
   const untouched = aPlayer('med_000000000002');
   const old = aRegion('x', paused, untouched);
   const freshUntouched = aPlayer('med_000000000002');
@@ -193,19 +192,12 @@ test('a focused player steps 5 s on the arrows and a minute on PageUp and PageDo
   assert.equal(audio.currentTime, 0);
 });
 
-test('a speed chip sets the player to its rate and is the one pressed', () => {
-  const html = renderFiles([{ id: 'med_0123456789ab', type: 'audio/mpeg', name: 'a.mp3', bytes: 10, url: '/media/itm_0123456789ab/med_0123456789ab.mp3' }]);
-  assert.match(html, /<audio controls preload="none" src="\/media\/itm_0123456789ab\/med_0123456789ab\.mp3"/);
-  assert.deepEqual([...html.matchAll(/data-rate="([^"]+)"/g)].map((m) => m[1]), ['0.5', '1', '1.5', '2']);
-  const document = aDocument();
-  watchPlayers(document, () => Promise.resolve({ status: 200 }));
-  const chips = ['0.5', '1', '1.5', '2'].map((rate) => new Node('button', { 'data-rate': rate, 'aria-pressed': String(rate === '1') }));
-  const player = aPlayer('med_0123456789ab');
-  player.append(new Node('span', {}, chips));
-
-  document.fire('click', chips[2]);
-
-  const audio = player.querySelector('audio');
-  assert.deepEqual([audio.playbackRate, audio.defaultPlaybackRate], [1.5, 1.5]);
-  assert.deepEqual(chips.map((chip) => chip.getAttribute('aria-pressed')), ['false', 'false', 'true', 'false']);
+test('a player offers no speed: no chips beside it, and the browser menu has no speed entry (spec 3 as narrowed)', () => {
+  const html = renderFiles([
+    { id: 'med_0123456789ab', type: 'audio/mpeg', name: 'a.mp3', bytes: 10, url: '/media/itm_0123456789ab/med_0123456789ab.mp3' },
+    { id: 'med_0123456789ac', type: 'video/mp4', name: 'v.mp4', bytes: 10, url: '/media/itm_0123456789ab/med_0123456789ac.mp4' },
+  ]);
+  assert.match(html, /<audio controls controlslist="noplaybackrate" preload="none" src="\/media\/itm_0123456789ab\/med_0123456789ab\.mp3"/);
+  assert.match(html, /<video controls controlslist="noplaybackrate" preload="none" src="\/media\/itm_0123456789ab\/med_0123456789ac\.mp4"/);
+  assert.doesNotMatch(html, /data-rate|Playback speed/);
 });
