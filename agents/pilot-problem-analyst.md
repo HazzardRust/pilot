@@ -118,7 +118,7 @@ and wait on it as above.
   `ticket-making`'s `## The body`: the user's words from your brief on `>`
   lines, the row's spec lines numbered `1.`, `2.`, … each with its evidence
   in `*italics*` on the number's own line (the after bar among them; the deck
-  refuses a numbered line without it), the proposal's id, then the logbook's text; `sliceCount` the row's estimate.
+  refuses a numbered line without it), the proposal's id, then the logbook's text; no size, which the architect sets at Gate 1.
   Each lands at the tail of the queue; the Position column is `main`'s to apply.
   Reply on the proposal with the ticket ids, then resolve it.
 

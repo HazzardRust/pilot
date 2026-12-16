@@ -128,7 +128,7 @@ test('a ticket posted by the auditor carries it as author', (t) => {
   tempDeck(t);
   // As `audit spec` prints it: the report path is what lets a ticket skip ticket-making's shape.
   const body = 'Problem: the suite is slow.\n\n1. `npm test` runs in under 60 s\n\nAudit report: D:/x/audits/alpha/2026-10-01T10-00-00-000Z.json';
-  const ticket = postItem({ kind: 'ticket', sliceCount: 60, title: 'Audit F1: slow suite', body, repo: ALPHA, author: AUDITOR });
+  const ticket = postItem({ kind: 'ticket', title: 'Audit F1: slow suite', body, repo: ALPHA, author: AUDITOR });
   assert.equal(stored(ticket.id).author, 'auditor');
   assert.equal(ownerOf(stored(ticket.id)), 'pilot', 'the auditor authors it; the pilot owns it (ADR 0058)');
 });
@@ -136,7 +136,7 @@ test('a ticket posted by the auditor carries it as author', (t) => {
 test('the chain takes an auditor-posted ticket', (t) => {
   tempDeck(t);
   const body = 'Problem: the suite is slow.\n\n1. `npm test` runs in under 60 s\n\nAudit report: D:/x/audits/alpha/2026-10-01T10-00-00-000Z.json';
-  const ticket = postItem({ kind: 'ticket', sliceCount: 60, title: 'Audit F1: slow suite', body, repo: ALPHA, author: AUDITOR });
+  const ticket = postItem({ kind: 'ticket', title: 'Audit F1: slow suite', body, repo: ALPHA, author: AUDITOR });
   setSlices(registerRun({ repo: ALPHA, pid: process.pid }).id, [], undefined, { slug: 'audit', finished: FINISHED_CLEAN, principles: { ran: false, why: 'fixture: no principles pass' } });
   const { handoff } = chainNext(ALPHA, { pastMark: () => true });
   assert.ok(handoff, 'one hand-off is posted');

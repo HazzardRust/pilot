@@ -62,7 +62,7 @@ test('--open lists red, yellow and green tickets of this directory and no closed
   const red = ticket('red one');
   const yellow = ticket('yellow one', { state: 'yellow' });
   const green = ticket('green one', { state: 'green' });
-  resolveItem(postItem({ kind: 'ticket', title: 'closed one', body: shapedTicketBody(), repo: ALPHA, sliceCount: 3 }).id, 'done', '');
+  resolveItem(postItem({ kind: 'ticket', title: 'closed one', body: shapedTicketBody(), repo: ALPHA }).id, 'done', '');
   ticket('foreign one', { repo: BETA });
 
   const view = await (await fetch(`${base}/api/tickets?repo=${encodeURIComponent(ALPHA)}&open=1`)).json();

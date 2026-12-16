@@ -104,9 +104,9 @@ The pilot grills from that message.
 
 ## Decide, and stash what is not yours
 
-Work the design tree against yourself the way the `grilling` skill
-works it with a user, starting from these branches: data model and ownership,
-trust boundaries, failure and partial failure, existing data and migration,
+Work the design tree against yourself as the `grilling` skill
+works it with a user, from these branches: data model and ownership,
+trust boundaries, failure and partial failure (search each spec line per `${CLAUDE_PLUGIN_ROOT}/skills/edge-cases/SKILL.md`), existing data and migration,
 synchronous versus deferred, out of scope, acceptance evidence. On every
 branch, take the recommended default and write down the tradeoff. Where a
 branch turns on a module's interface or a seam, reason in the vocabulary of
@@ -183,7 +183,7 @@ records its verdicts with `deck_ticket verdicts` and sends you that text, one
    region). A refused post stores nothing: fix what it names and repost, at most 3 times,
    then send `main` the last refusal. Once one is stored, post none.
 
-Hand back to `main` with the gate1's id, and stop. The press, `Not yet`, `finished` and the ticket's states are the pilot's; never
+Hand back to `main` with the gate1's id and stop. The press, `Not yet`, `finished` and the ticket's states are the pilot's; never
 resolve the gate1.
 
 ## Re-cut
@@ -196,7 +196,7 @@ with `Changed since <sha7>:`.
 
 ## Where you work
 
-The artefact is a file in the repository, so it is written in your own
+The artefact is written in your own
 worktree on the branch the brief names, cut from `<base branch>`
 on `<remote>`, as `pilot base` names them (`origin` when it
 names none; under `local`, drop `<remote>/`), never the shared checkout, which may hold another session's work.
@@ -226,12 +226,11 @@ Write it to the path in the brief, inside that worktree. It opens with `## Overv
 1. **Problem** in the user's terms.
 2. **Spec**: the numbered behaviours the feature delivers, each with the
    evidence that shows it done and a bar a user could check (a number, a count
-   or a bound), as agreed with the user or, for a line they have not yet
-   confirmed, marked *assumed* like any other decision. A draft line you
-   sharpen without a bar gets one.
+   or a bound), agreed with the user or, unconfirmed, marked *assumed*. A
+   draft line you sharpen without a bar gets one. Its edge cases go under
+   `### 2.1 Edge cases`, per that skill.
 3. **Findings** with file paths: what exists and what the design leans on,
-   then a **Seams** table from the deepening pass: seam, interface, what was
-   folded behind it, category.
+   then the **Seams** table: seam, interface, what it folds, category.
 4. **Ubiquitous language**: three to seven run-local terms that each mean one
    thing; lasting ones go to `GLOSSARY.md` as they settle, logged
    per `domain-modeling`.
@@ -297,11 +296,11 @@ walk, a pushback.
 
 ## Report
 
-One message to `main` when the artefact is written: its path, the slice
-count, width and longest stem, and the walking skeleton in one line each, a `merge:` line (the ids
-merged, `none`, or `decided before`), the assumed decisions as a numbered list, anything you found that changes the request itself, and
-**friction**: what in the codebase cost you time or tokens while you
-researched it, with evidence.
+One message to `main` when the artefact is written: its path; slice count, width, longest stem
+and walking skeleton, a line each; `merge:` (ids merged, `none` or `decided before`);
+`trivial: yes|no — <n> lines, <m> files`, from the code you read; the assumed decisions,
+numbered; what changes the request itself; and **friction**: what in the codebase cost you
+time or tokens, with evidence.
 
 ## When the context notice arrives
 

@@ -624,7 +624,7 @@ function storeTool(name, args, deps) {
     // Merge folds a red ticket into the live red one (ticket-states spec 11, L15).
     if (args?.action === 'merge') {
       const { host } = mergeTicket(id, args?.author);
-      return asText(`Merged ${id} into ${host.id}: ${host.sliceCount === undefined ? 'no slice count' : `${host.sliceCount} slices`}.`);
+      return asText(`Merged ${id} into ${host.id}.`);
     }
     // The pilot's verdict record, which a gate1 on the ticket must match (architect-runs-red spec 4, L2).
     if (args?.action === 'verdicts') {

@@ -101,9 +101,12 @@ function renderPlan({ plan }) {
   );
 }
 
-/** A ticket's size in slices: the plan's once signed, the posted count before (slice-estimates L4); none without one. */
+/** What an unsigned ticket's row says in place of a count: the architect sizes it at Gate 1 (edge-cases-in-plans E12, E15). */
+export const SIZED_AT_GATE_1 = 'sized at Gate 1';
+
+/** A ticket's size: the signed plan's slice count, or "sized at Gate 1" before it; a stored count is never drawn. */
 function renderSlices(count) {
-  if (!Number.isInteger(count)) return '';
+  if (!Number.isInteger(count)) return `<span class="ticket-slices">${SIZED_AT_GATE_1}</span>`;
   return `<span class="ticket-slices">${count} slice${count === 1 ? '' : 's'}</span>`;
 }
 
@@ -147,7 +150,7 @@ function renderTicketRow(item, index, count, isHead, isInHand, back, items, isCo
     // A signed plan sent back to planning (never-stuck §9 item 1): the mark, its why on hover.
     `${item.recut && state === 'red' ? `<span class="recut" title="${escapeHtml(String(item.recut.why ?? ''))}">re-cut</span>` : ''}` +
     renderQuestionCount(asked) +
-    `${item.plan ? renderPlan(item) : renderSlices(item.sliceCount)}` +
+    `${item.plan ? renderPlan(item) : renderSlices(null)}` +
     `${isShortPath(item) ? '<span class="short-path">short path</span>' : ''}` +
     renderControls(renderMoveForm(item, index, count, back, locked), swap === 'pending' ? '' : renderSwitchForm(item, swap, back)) +
     (swap === 'pending' ? renderSwitchForm(item, swap, back) : '') +

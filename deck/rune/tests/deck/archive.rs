@@ -15,7 +15,7 @@ fn closed_ticket(deck: &Scratch, title: &str) -> String {
     let id = id_in(&tool(
         deck,
         "deck_post",
-        json!({ "kind": "ticket", "title": title, "body": body, "repo": "C:/work/alpha", "author": "", "sliceCount": 1 }),
+        json!({ "kind": "ticket", "title": title, "body": body, "repo": "C:/work/alpha", "author": "" }),
     ));
     tool(
         deck,
