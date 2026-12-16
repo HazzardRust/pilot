@@ -8,9 +8,9 @@
   "qa": {
     "branch": "qa/status-line-truth",
     "worktree": "C:\\Users\\jrylk\\Projects\\pilot-qa-status-line-truth",
-    "url": "http://127.0.0.1:51904",
-    "dir": "C:\\Users\\jrylk\\AppData\\Local\\Temp\\pilot-scratch-cP3Idl",
-    "pid": 23244,
+    "url": "http://127.0.0.1:64188",
+    "dir": "C:\\Users\\jrylk\\AppData\\Local\\Temp\\pilot-scratch-3DdPHh",
+    "pid": 25676,
     "command": "pilot deck --scratch --seed-run docs/design/status-line-truth/run.json"
   },
   "artefact": "docs/design/status-line-truth/architecture.md",
@@ -65,7 +65,7 @@
     },
     {
       "slice": "S6 The chain reads the finishing session's context",
-      "state": "pushed aaf8ce3",
+      "state": "integrated",
       "after": [
         "S5 One owner lookup for the guard's count"
       ],
@@ -77,16 +77,18 @@
     {
       "source": "qa",
       "decision": "kept",
-      "what": "Q1 defect — two live runs in one folder: chain pastMark and posted-step count read the sibling's newer entry (spec 1b); added slice S6"
+      "what": "Q1 defect — two live runs in one folder: chain pastMark and posted-step count read the sibling's newer entry (spec 1b); added slice S6",
+      "fixed": "5581dbcc"
     },
     {
       "source": "qa",
       "decision": "kept",
-      "what": "Q2 decision — one tab per folder (deck/tabs.mjs:178) makes spec 1 / acceptance 1 'each tab its own ctx' unreachable for two sessions in one folder; asked of the user itm_26cf4a371efb, assumed default: the tab shows the newest live session"
+      "what": "Q2 decision — one tab per folder (deck/tabs.mjs:178) makes spec 1 / acceptance 1 'each tab its own ctx' unreachable for two sessions in one folder; asked of the user itm_26cf4a371efb, closed on its default: the tab shows the newest live session (assumed, listed at Gate 2)",
+      "notFixed": "by decision: one tab per folder stays; the tab shows the newest live session"
     }
   ],
-  "next": "S6 pushed aaf8ce3; security review of its client/server-tools diff beside integrate; then full checks, tip to QA.",
-  "updatedAt": "2026-12-15T21:41:59.701Z",
+  "next": "self-pause at 227k; feat/status-line-truth at 5581dbcc; next: walkthrough itm_cd3b193b5961 is with the user, QA carries it to gate2 (integrate --trial, gate2 with 'Security: approve'); full CI on 5581dbcc: Rune deck green, Gate in progress, rerun `pilot checks 5581dbcc --wait 45`.",
+  "updatedAt": "2026-12-15T22:15:46.690Z",
   "friction": [
     {
       "agent": "pilot-opportunity-analyst",
@@ -237,6 +239,11 @@
       "agent": "pilot:pilot-implementer",
       "what": "the brief named chain and posted-step only; the main posted-row path is deck_post, where the client dropped run (run: undefined); found by tracing client.mjs withSessionIdentity",
       "evidence": "S6 report pushback"
+    },
+    {
+      "agent": "pilot:pilot-co-pilot",
+      "what": "slice selection deferred on every integrate (argv over 24000) and missed dynamic importers twice (S1, S4); integrate's wider run caught both",
+      "evidence": "integrate logs: 'selection is 44xxx characters of argv, over 24000'"
     }
   ],
   "trailers": {
@@ -378,7 +385,8 @@
     },
     {
       "agent": "pilot:pilot-qa",
-      "start": "2026-12-16T00:40:00.000Z"
+      "start": "2026-12-16T00:40:00.000Z",
+      "end": "2026-12-16T04:20:00.000Z"
     },
     {
       "agent": "pilot:pilot-implementer",
@@ -391,6 +399,12 @@
       "slice": "S6",
       "start": "2026-12-16T02:45:00.000Z",
       "end": "2026-12-16T03:20:00.000Z"
+    },
+    {
+      "agent": "pilot:security-reviewer",
+      "slice": "S6",
+      "start": "2026-12-16T03:22:00.000Z",
+      "end": "2026-12-16T03:24:00.000Z"
     }
   ],
   "tests": [
@@ -546,6 +560,24 @@
       "exit": 0,
       "minutes": 1.17,
       "at": "2026-12-15T21:41:23.434Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/status-line-truth",
+      "sha": "8faf0b3fb279bbc8f8ab8c807ecd04e08376398c",
+      "scope": "full suite: selection is 44238 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 14.88,
+      "at": "2026-12-15T21:57:01.077Z"
+    },
+    {
+      "where": "qa",
+      "branch": "qa/status-line-truth",
+      "sha": "5581dbccb92cc264e4b978824c5d9a1daddbb26b",
+      "scope": "full suite: selection is 46080 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 15.19,
+      "at": "2026-12-15T22:12:54.276Z"
     }
   ]
 }
