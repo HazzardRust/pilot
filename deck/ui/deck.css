@@ -1300,7 +1300,7 @@ form[data-dropping] textarea { outline: 1px dashed var(--quiet); }
    width of the window nor a clip's own size moves it. */
 .files .media { margin: 0; }
 .files .player { display: flex; flex-direction: column; gap: 0.3rem; flex: 0 0 100%; }
-.files .player > * { max-width: 28rem; }
+.files .player > * { box-sizing: border-box; max-width: 28rem; }
 .player audio { width: 100%; }
 .player video { width: 100%; aspect-ratio: 16 / 9; object-fit: contain; background: #000; border: 1px solid var(--rule); }
 .player figcaption { color: var(--quiet); }

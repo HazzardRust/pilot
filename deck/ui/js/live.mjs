@@ -375,7 +375,7 @@ export function install(env, notices, sizes, stamp, resent, chat) {
       });
   };
 
-  // Speed chips, seek keys and the removed and broken boxes, for every player any swap brings in (deck-media S5).
+  // Seek keys and the removed and broken boxes, for every player any swap brings in (deck-media S5).
   watchPlayers(document, fetch);
 
   // A change is announced only to the pages already listening, so whatever was
