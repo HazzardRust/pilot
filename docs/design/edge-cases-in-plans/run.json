@@ -49,7 +49,7 @@
     },
     {
       "slice": "S6",
-      "state": "pushed beb46c7",
+      "state": "integrated",
       "after": [
         "S5"
       ],
@@ -80,8 +80,8 @@
       "branch": "feat/edge-cases-in-plans"
     }
   ],
-  "next": "co-pilot: S4 integrated at c851f027; integrating S6 then S7; then full checks and the concluding spawns.",
-  "updatedAt": "2026-12-15T23:52:06.381Z",
+  "next": "co-pilot: S6 integrated at 81e48a93; integrating S7; then full checks and the concluding spawns.",
+  "updatedAt": "2026-12-16T00:20:18.061Z",
   "friction": [
     {
       "agent": "pilot-architect",
@@ -461,6 +461,15 @@
       "exit": 0,
       "minutes": 6.27,
       "at": "2026-12-15T23:51:39.399Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/edge-cases-in-plans",
+      "sha": "c851f027511490c11cd85b5f4eefde89791af7d8",
+      "scope": "full suite: selection is 46315 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 27.3,
+      "at": "2026-12-16T00:19:31.871Z"
     }
   ]
 }
