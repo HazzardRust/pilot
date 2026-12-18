@@ -52,12 +52,12 @@
 'use strict';
 
 const fs = require('fs');
-const os = require('os');
 const path = require('path');
 
 const deck = require('./lib/deck.js');
 const { lastAssistantUsage } = require('./lib/transcript-tail.js');
 const { windowFor } = require('./lib/model-windows.js');
+const { readState, entryFor } = require('./lib/usage-state.js');
 const { MAX_STATUS_INPUT_CHARS, statusRows, tokens } = require('./lib/guard-status.js');
 const {
   coPilotItem, handoffNowIfIdle, howFull, landerAdvice, whatComesNext, WORK_CEILING, workAdvice,
@@ -154,11 +154,6 @@ function isCoPilot(input) {
   return isSubagent(input) && input.agent_type === CO_PILOT_TYPE;
 }
 
-/** Slice 9's snapshot, which is the pilot's own reading. Resolved per call. */
-function snapshotPath() {
-  return path.join(os.homedir(), '.claude', 'context-usage-state.json');
-}
-
 /** A name that is safe to put in a path, or null. Ids come from the harness. */
 function safeName(value) {
   if (typeof value !== 'string') return null;
@@ -224,42 +219,17 @@ const claimFor = function (key, threshold) { return key + '-ctx' + threshold; };
 const deckClaimFor = function (key, hard) { return key + '-ctx' + hard + '-deck'; };
 
 /**
- * This session's own reading out of the snapshot's `decks` map, or null.
- *
- * The map is keyed by working directory (L31 of deck-workspace), which is what
- * tells two pilots on one machine apart: the top-level figure below is whichever
- * status line refreshed last, and the `session_id` beside it only lets the loser
- * stay silent — so with two pilots up, each one hears its own reading about half
- * the time and neither is reliably told to hand off.
- *
- * The key is compared with `samePath` rather than spelled again here, because
- * the status line resolves and lower-cases it and the two must not drift. No
- * staleness check: an entry for *this* directory is written by the status line
- * of the session working in it, on every turn, and a session calling tools is a
- * session whose status line is refreshing — so its own entry cannot be old. The
- * lag of up to one refresh is the one this guard has always had.
- *
- * Two sessions in the *same* directory still share one entry — the key L31
- * chose is a directory, not a session — but they no longer share credit for
- * it: the status line stamps the entry with the session that wrote it
- * (S22-fix), and this refuses one stamped by anybody else, absent stamp
- * included. Without that check, a hand-off followed by `/clear` left the
- * outgoing session's hard-mark figure in the map, and the fresh session in the
- * same directory read it as its own on its very first tool call — a reading
- * about a context it had never filled. Null is the same silence a directory
- * the map says nothing about already gets, so a session whose own status line
- * has not refreshed yet is not told about a figure that was never its own.
+ * This session's own reading: the `decks` entry under its own session id (L1), or null. Two
+ * sessions in one directory are two entries, so neither reads the other's, and a fresh session
+ * after a hand-off and `/clear` finds no entry of its own until its status line refreshes. An
+ * entry without `dir` is an older writer's folder-keyed one, never this session's (A4). No
+ * staleness check: a session calling tools is one whose status line is refreshing.
  */
-function deckReading(snapshot, cwd, sessionId) {
+function deckReading(snapshot, sessionId) {
   const decks = snapshot && snapshot.decks;
-  if (!decks || typeof decks !== 'object') return null;
-  const key = Object.keys(decks).find(function (dir) { return deck.samePath(dir, cwd); });
-  const entry = key === undefined ? null : decks[key];
-  if (!entry || typeof entry !== 'object') return null;
-  if (typeof entry.session_id !== 'string' || entry.session_id === '' || entry.session_id !== sessionId) {
-    return null;
-  }
-  return entryCount(entry);
+  if (!decks || typeof decks !== 'object' || typeof sessionId !== 'string') return null;
+  const entry = Object.prototype.hasOwnProperty.call(decks, sessionId) ? decks[sessionId] : null;
+  return entry && typeof entry === 'object' && typeof entry.dir === 'string' ? entryCount(entry) : null;
 }
 
 /**
@@ -278,9 +248,8 @@ function entryCount(entry) {
  * Whether the session working in `dir` is past the pilot's advisory mark: the
  * deck's chain asks this on a clean finish, so a session with room left takes
  * the next ticket in place instead of being cleared (handoff-over-mark L3, ADR
- * 0117). The mark stays here, the one place it lives. No session check, unlike
- * `deckReading`: the daemon asking does not know the finishing session's id,
- * and the entry for a directory is written by the session working there (L4).
+ * 0117). The mark stays here, the one place it lives. The entry is `countAt`'s,
+ * picked by the run owners the deck passes (`who`).
  * Null is no reading — no snapshot, no `decks` entry, no token count — and the
  * chain hands off on null, as it did before it asked (L9). That is the
  * conservative answer for an entry with a `ctx` percentage and no count: the
@@ -288,34 +257,23 @@ function entryCount(entry) {
  * (see `reading`), so it hands off rather than risk taking a ticket in place on
  * a context it cannot measure.
  */
-function pastAdvisoryAt(dir, snapshot) {
-  const count = countAt(dir, snapshot);
+function pastAdvisoryAt(dir, snapshot, who) {
+  const count = countAt(dir, snapshot, who);
   if (!count) return null;
   return count.used >= marksFor(count.size).advisory;
 }
 
 /**
  * The status line's count for the session working in `dir`, `{ used, size, at }`, or null for no
- * reading. No session check and no staleness check, as `pastAdvisoryAt`: the caller judges `at`
- * (the deck's posted row takes it only when fresh, handoff-rate A9). `at` is the entry's own
- * stamp, or null when it has none, never a time made up here.
+ * reading: `entryFor`'s pick, the one the deck's tab shows (spec 1b). `who` is `{ owners, owned }`: the sessions of
+ * the runs in `dir` and every run's; none given, the newest entry there.
+ * Entries past ENTRY_WINDOW_MS are no reading; the caller judges a fresher `at` (handoff-rate A9).
  */
-function countAt(dir, snapshot) {
-  let read = snapshot;
-  if (read === undefined) {
-    try {
-      read = JSON.parse(fs.readFileSync(snapshotPath(), 'utf8'));
-    } catch (err) {
-      return null;
-    }
-  }
-  const decks = read && read.decks;
-  if (!decks || typeof decks !== 'object') return null;
-  const key = Object.keys(decks).find(function (candidate) { return deck.samePath(candidate, dir); });
-  const entry = key === undefined ? null : decks[key];
+function countAt(dir, snapshot, who) {
+  const read = snapshot === undefined ? readState() : snapshot;
+  const entry = entryFor(read && read.decks, { dir: dir, owners: who && who.owners, owned: who && who.owned }, Date.now());
   const count = entryCount(entry);
-  if (!count) return null;
-  return { used: count.used, size: count.size, at: typeof entry.at === 'string' ? entry.at : null };
+  return count && { used: count.used, size: count.size, at: entry.at };
 }
 
 /**
@@ -332,13 +290,7 @@ function reading(input) {
     return { used: usage.tokens, size: windowFor(usage.model) };
   }
 
-  let snapshot = null;
-  try {
-    snapshot = JSON.parse(fs.readFileSync(snapshotPath(), 'utf8'));
-  } catch (err) {
-    /* no snapshot: the transcript below */
-  }
-  const mine = deckReading(snapshot, input && input.cwd, input && input.session_id);
+  const mine = deckReading(readState(), input && input.session_id);
   if (mine) return mine;
 
   // No count of this session's own in the map: no snapshot, an entry another
