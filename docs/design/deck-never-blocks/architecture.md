@@ -150,18 +150,18 @@ Run-local; none goes to `GLOSSARY.md`.
 - **L8** Landing adoption notes the landings stored running before its read and its sweep touches only those, so a press during the read is never marked interrupted; queued landings start after the sweep. Rejected: reading before the port is bound (the draft), which delays that start by about 2 s.
 - **L9** The idle check looks again at the last request and the landings after its read.
 - **L10** Gate and report reads run in `runTool` before the store write; `callTool` stays synchronous and takes them as `deps.reads`. It takes the ask again and refuses when it differs. All other checks run at the store write, as today.
-- **L11** `callTool` given no reads makes them in place, with the same function. So no check can be skipped, and the 10 test files that post gates through it do not change. Rejected: refusing a post with no reads (the draft), which changes all 10.
+- **L11** `callTool` given no reads makes them in place, with the same function. So no check can be skipped, and the test files that post gates through it (about 10) do not change. Rejected: refusing a post with no reads (the draft), which changes them all.
 - **L12** A recreated worktree's landing is stored running before the wait, so a second Sign off queues, and it counts for the idle check. After the wait the landing is read again, and land starts only if it is still running with no pid. Other landings stay synchronous up to the spawn.
 - **L13** A landing past its limit settles only once its stop has finished, and a close during the stop does not settle it. A stop that returns no promise settles at once, as today.
 - **L14** The list of synchronous calls left on main is `isBypassed` and `smartAppControl` (A3). Functions the daemon imports and never calls are named in the test, and proved uncalled by the driven run.
 
 ## 6. Assumed decisions
 
-- **A1** Where QA runs. Default: a scratch deck on a copy of the store, on this machine. Trades: a problem that needs the live deck's sessions shows only after release. Rejected: the user's own deck, which a fault would freeze. Level: functionality.
-- **A2** A run that ended before a deck restart shows as live for about 2 s. Default: so. Trades: closing its tab in those 2 s is refused. Rejected: hold the first page until the list is read, which keeps the freeze. Level: functionality.
+- **A1** Where QA runs. Default: a scratch deck on a copy of the store, on this machine. Trades: a problem that needs the live deck's sessions shows only after release. Rejected: the user's own deck, which a fault would freeze. Level: functionality. Asked: itm_0217fcd654eb.
+- **A2** A run that ended before a deck restart shows as live for about 2 s. Default: so. Trades: closing its tab in those 2 s is refused. Rejected: hold the first page until the list is read, which keeps the freeze. Level: functionality. Asked: itm_64eed2b06f89.
 - **A3** The bar for a call left on main: under 100 ms measured, never on a timer. Default: so. Trades: a slow disk can stretch one of the 2; line 3 then names it. Rejected: move those too. Level: technical.
-- **A4** After a restart, a lander whose number another program took is replaced within 60 s, not at once. Default: so. Trades: that landing starts up to a minute later. Rejected: a second read on every press. Level: functionality.
-- red team: a gate judged on a base that has since moved. Held. Git's reads already come before the write today, the first of them about 0.6 s before it, so the only added gap is main's queue. The stored base, verdicts and plan can now change in between: L10's ask covers them (E8), and a landing checks its base again itself.
+- **A4** After a restart, a lander whose number another program took is replaced within 60 s, not at once. Default: so. Trades: that landing starts up to a minute later. Rejected: a second read on every press. Level: functionality. Asked: itm_ca61fa2eaee1.
+- red team: a gate judged on a base that has since moved. Held. Git's reads already come before the write today, the first of them about 1.5 s before it, so the only added gap is main's queue. The stored base, verdicts and plan can now change in between: L10's ask covers them (E8), and a landing checks its base again itself.
 - red team: a second Sign off while a worktree is recreated. The queue holds only if `running` is stored before the first wait (L12); `startQueued`'s loop relies on the same. The draft missed a user or a sweep settling the landing during the wait: it is now read again before land starts.
 - red team: a seventh reader of the list, `Land again`, sat inside the store write. Now in S3.
 - red team: `taskkill` closes the child before the stop reports back, so the draft would have written `was killed` in place of `timed out` (L13, E16).
@@ -185,7 +185,7 @@ Width 2; longest stem 4 (S1, S2, S4, S6).
 | [S5](slices/S5.md) A freeze names its holder | 3 | `deck/hold-log.mjs`, `deck/slow-read.mjs`, `deck/daemon.mjs`, `deck/server-routes.mjs`, `deck/server-wait.mjs`, `deck/server-tools.mjs`, `deck/off-main.mjs`, `deck/README.md` | S2 (`deck/daemon.mjs`), S3 (`deck/server-tools.mjs`, `deck/README.md`) | `pilot:typescript-reviewer` |
 | [S6](slices/S6.md) A new blocking call fails the suite, and the bench proves the bar | 2, 4 | `deck/test/sync-calls.test.mjs`, `deck/test/sync-calls-driven.test.mjs`, `scripts/bench-deck.mjs` | S4 (its calls gone from main), S5 (the holder lines the bench reads) | `pilot:typescript-reviewer` |
 
-Size: S3 stays whole. The draft expected over 400 lines because 10 test files post gates; L11 leaves those files alone, so S3 is about 330 lines with its own test. New test files are in the slice files.
+Size: S3 stays whole. The draft expected over 400 lines because about 10 test files post gates; L11 leaves those files alone, so S3 is about 330 lines with its own test. New test files are in the slice files.
 
 ## 9. Acceptance evidence
 
