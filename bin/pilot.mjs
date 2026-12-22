@@ -107,7 +107,7 @@ const usage = () => `pilot — the deck for piloted runs
   pilot deck --pause on|off
                  pause the running deck or resume it, as its home's Pause does: while paused
                  no lane pushes the pilot to take work; exit 1 and nothing set without a deck
-  pilot start   open a pilot session in a new window (any reach); titled pilot (bypassed),
+  pilot start    open a pilot session in a new window (any reach); titled pilot (bypassed),
                  and said on stderr, where pilot bypass on opted the repository in; in a
                  repository that never chose, its first start names pilot bypass on, once
   pilot bypass on
