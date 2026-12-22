@@ -109,12 +109,19 @@ pub fn save(dir: &Path, name: &str, bytes: &[u8]) -> io::Result<PathBuf> {
         .and_then(|to| match fs::rename(&part, &to) {
             Ok(()) => Ok(to),
             Err(err) => {
-                let _ = fs::remove_file(&to);
+                clear(&to);
                 Err(err)
             }
         });
     if saved.is_err() {
-        let _ = fs::remove_file(&part);
+        clear(&part);
     }
     saved
+}
+
+/// Removes what a failed save left; one that stays is said in the log, for its name is in the user's folder.
+fn clear(left: &Path) {
+    if let Err(err) = fs::remove_file(left) {
+        eprintln!("pilot-deck: {} was not removed: {err}", left.display());
+    }
 }

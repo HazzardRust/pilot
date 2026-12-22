@@ -81,6 +81,8 @@ fn a_press_saves_the_file() {
     assert_eq!(label.as_deref(), Some("Download s18 tone.wav"));
 
     let dir = support::downloads_dir();
+    // Named by process id, which Windows gives out again: an earlier run's files may be there.
+    let _ = std::fs::remove_dir_all(&dir);
     for saved in ["s18 tone.wav", "s18 tone (1).wav"] {
         press(&mut rt, &symbol);
         frame_until(&mut rt, saved, |rt| {
