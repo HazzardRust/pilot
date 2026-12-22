@@ -36,13 +36,13 @@
     },
     {
       "slice": "S5",
-      "state": "pushed dce0377",
+      "state": "integrated",
       "branch": "slice/deck-message-events-s5",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-deck-message-events-s5"
     },
     {
       "slice": "S6",
-      "state": "implementing: built and approved, its gate waits on S5's integrate",
+      "state": "pushed 3268679",
       "after": [
         "S5"
       ],
@@ -67,8 +67,8 @@
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-deck-message-events-s8"
     }
   ],
-  "next": "S5's integrate running (full test run beside S1's gate). Once in: send S6 (idle, a4235a053757aaff8) and S8 the new feat tip to rebase on, and run pilot checks. S2's brief: 13 waking events, correct slices/S2.md, test Drift after this landing with its real text.",
-  "updatedAt": "2026-12-22T15:46:04.609Z",
+  "next": "Integrate S6 (3268679), then S1 (4bd70064, pushed, report awaited); then S2, S3, S4. Hand-back: `pilot deck --pause` is not in scripts/install-permissions.mjs, the user's permission to add; QA tests whether it is stopped.",
+  "updatedAt": "2026-12-22T15:55:15.144Z",
   "friction": [
     {
       "agent": "pilot-architect",
@@ -104,6 +104,16 @@
       "agent": "pilot:pilot-implementer",
       "what": "a new slice branch tracks origin/feat/<slug>, so a bare push could reach the integration branch",
       "evidence": "pushed with an explicit branch name"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "any unknown `pilot deck --<flag>` falls through to starting or joining the deck and exits 0",
+      "evidence": "S6 B1's red run on dce03770 printed \"The deck is up at ...\""
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "a pipelined slice needs git rebase --onto and a force push, because the slice before it is integrated as one new commit",
+      "evidence": "S6 rebased from dce03770 onto bd33d6f5"
     }
   ],
   "trailers": {
@@ -117,6 +127,16 @@
         "Evidence: B3 test: red (no route), green after; page 303, foreign or missing Origin 403, bad value 400; `/api/pause` 200, 401 and 400",
         "Evidence: B4 test: a user reply was handed over once, then none. Never red: `deck_wait` was not changed, so this is a regression pin",
         "Evidence: B5 look: scratch deck with two repositories, headless Chrome, light and dark, 1280x800 and 900x600. Click paused and Enter resumed; the open page followed an API pause. The real Stop hook blocked on the queued ticket in both repositories before the pause; after it, only the idle hold"
+      ]
+    },
+    "S6": {
+      "at": "32686790d578f15c10bc02fb379eae633b40ca7f",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE",
+        "Review: pilot:typescript-reviewer a1d09066cb3b4cf79 0/0/0/1/0 0 0 1 0",
+        "Evidence: B1 test: \"the pilot's command pauses\" red on S5's slice tip dce03770 (exit 0, printed \"The deck is up at ...\"), green after: `on` stores by: 'pilot', `off` clears it.",
+        "Evidence: B2 test: \"anything but on or off is the usage error\" red on dce03770 (exit 0), green after (exit 2, for `maybe`, no word and two words). \"no deck, or one that refuses, is said\" red before the catch (\"pilot: fetch failed\"), green after (exit 1, for a closed port and for a deck that wants another secret).",
+        "Evidence: B3 read: agents/pilot.md, chat paragraph: \"Asked there to pause or resume the deck, run `pilot deck --pause on|off` and say so.\" Own share 7716.25 before, 7717.25 after, pin 7721.5 unchanged; the measure-prompt tests passed."
       ]
     }
   },
@@ -162,6 +182,24 @@
       "exit": 0,
       "minutes": 0.86,
       "at": "2026-12-22T15:29:33.853Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/deck-message-events",
+      "sha": "9a40cc51608dd5c681e06f928e9f34b15e3585f3",
+      "scope": "full suite: selection is 51763 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 19.3,
+      "at": "2026-12-22T15:50:03.936Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/deck-message-events-s6",
+      "sha": "32686790d578f15c10bc02fb379eae633b40ca7f",
+      "scope": "selected 137 of 839 test files since bd33d6f",
+      "exit": 0,
+      "minutes": 3.86,
+      "at": "2026-12-22T15:54:39.493Z"
     }
   ]
 }
