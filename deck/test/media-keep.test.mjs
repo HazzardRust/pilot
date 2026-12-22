@@ -62,6 +62,9 @@ class Node {
     for (let node = this; node; node = node.parentNode) if (node.matches(selector)) return node;
     return null;
   }
+  contains(node) {
+    return node === this || this.children.some((child) => child.contains(node));
+  }
   replaceChild(fresh, old) {
     if (fresh.parentNode) fresh.parentNode.children.splice(fresh.parentNode.children.indexOf(fresh), 1);
     this.children[this.children.indexOf(old)] = fresh;
@@ -103,6 +106,18 @@ test('a paused player started earlier is kept too, and one never played is taken
   keepMedia(old, next);
 
   assert.deepEqual(next.querySelectorAll('[data-media]'), [paused, freshUntouched]);
+});
+
+test('a figure the keyboard is on is kept though nothing in it was played, so closing the viewer leaves focus there (deck-media S16)', () => {
+  const link = new Node('a');
+  const focused = new Node('figure', { 'data-media': 'med_000000000001' }, [link]);
+  const old = aRegion('x', focused);
+  old.ownerDocument = { activeElement: link };
+  const next = aRegion('y', new Node('figure', { 'data-media': 'med_000000000001' }));
+
+  keepMedia(old, next);
+
+  assert.deepEqual(next.querySelectorAll('[data-media]'), [focused]);
 });
 
 test('a player whose twin the update does not carry stays out', () => {

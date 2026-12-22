@@ -1301,9 +1301,28 @@ form[data-dropping] textarea { outline: 1px dashed var(--quiet); }
 .files .media { margin: 0; }
 .files .player { display: flex; flex-direction: column; gap: 0.3rem; flex: 0 0 100%; }
 .files .player > * { box-sizing: border-box; max-width: 28rem; }
-.player audio { width: 100%; }
-.player video { width: 100%; aspect-ratio: 16 / 9; object-fit: contain; background: #000; border: 1px solid var(--rule); }
-.player figcaption { color: var(--quiet); }
-.media-removed, .media-broken { display: none; margin: 0; border: 1px solid var(--rule); padding: 0.4rem 0.6rem; color: var(--quiet); }
-.media[data-state] > :not(.media-removed):not(.media-broken) { display: none; }
+.player audio { display: block; width: 100%; }
+.player video { box-sizing: border-box; display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: contain; background: #000; border: 1px solid var(--rule); }
+.media figcaption { display: flex; align-items: center; gap: 0.3rem; max-width: 28rem; color: var(--quiet); }
+.player-name { min-width: 0; overflow-wrap: anywhere; }
+.bigger, .download { align-self: auto; display: inline-flex; flex: none; border: 0; padding: 0.25rem; color: inherit; }
+.bigger:hover, .bigger:focus-visible, .download:hover, .download:focus-visible { color: CanvasText; }
+.media figcaption svg { width: 1rem; height: 1rem; fill: none; stroke: currentColor; stroke-width: 1.4; }
+/* A file that will not load says so inside the space it had, so nothing under it moves (deck-media spec 21). A picture has
+   no size until it loads, so its box is never smaller than the message. */
+.media-box { position: relative; }
+.image .media-box { min-width: 14rem; min-height: 3.6rem; }
+.media-box > .media-removed, .media-box > .media-broken { align-content: safe center; box-sizing: border-box; display: none; position: absolute; inset: 0; overflow: auto; overflow-wrap: anywhere; margin: 0; border: 1px solid var(--rule); padding: 0.1rem 0.6rem; color: var(--quiet); }
+.media[data-state] .media-box > :not(p), .media[data-state] .bigger, .media[data-state="removed"] .download { visibility: hidden; }
 .media[data-state="removed"] .media-removed, .media[data-state="broken"] .media-broken { display: block; }
+/* The viewer (deck-media S16): one picture or video in front of the dimmed page, as big as the window lets it be. */
+.viewer { box-sizing: border-box; max-width: 96vw; max-height: 96vh; padding: 0; border: 1px solid var(--rule); background: Canvas; color: CanvasText; }
+.viewer::backdrop { background: rgb(0 0 0 / 0.7); }
+.viewer > div { display: flex; flex-direction: column; gap: 0.5rem; padding: 0.75rem; }
+.viewer > div > button { align-self: flex-end; }
+.viewer .media { margin: 0; }
+.viewer .media-box { margin-bottom: 0.3rem; }
+.viewer .image img { display: block; margin: auto; max-width: 90vw; max-height: calc(92vh - 8rem); }
+.viewer .image a { cursor: default; }
+.viewer video { width: min(90vw, calc((92vh - 8rem) * 16 / 9)); }
+.viewer .bigger { display: none; }

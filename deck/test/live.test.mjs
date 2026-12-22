@@ -587,10 +587,10 @@ test('a reply box holding dropped files is skipped though its words are empty (d
   assert.equal(reply.innerHTML, '<form>the box, a chip</form>', 'a swap would take the uploaded files out of the reply');
 });
 
-test("focus in a player does not hold the thread, but focus on a picture's link still does (deck-media S5)", async () => {
-  const inside = (kind) => ({ closest: (query) => (query === '[data-media].player' && kind === 'player' ? {} : null) });
-  const control = inside('player');
-  const link = inside('image');
+test("focus in a player or on a picture does not hold the thread, but focus on any other link still does (deck-media S5, S16)", async () => {
+  const inside = (figure) => ({ closest: (query) => (query === '[data-media]' && figure ? {} : null) });
+  const control = inside(true);
+  const link = inside(false);
   const aThread = (html, focused) => ({ ...aRegion('thread', html), contains: (node) => node === focused });
   const playing = aThread('<p>the first answer</p>', control);
   const looking = aThread('<p>the first answer</p>', link);
@@ -598,7 +598,7 @@ test("focus in a player does not hold the thread, but focus on a picture's link 
   const page = aPage([playing]);
   await page.focus(control);
   await page.changed([aRegion('thread', '<p>the first answer</p><p>a second</p>')]);
-  assert.equal(playing.innerHTML, '<p>the first answer</p><p>a second</p>', 'a thread frozen while a video plays would hear no reply');
+  assert.equal(playing.innerHTML, '<p>the first answer</p><p>a second</p>', 'a thread frozen while a video plays, or after a picture is closed, would hear no reply');
 
   const other = aPage([looking]);
   await other.focus(link);
