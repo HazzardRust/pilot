@@ -28,6 +28,7 @@ const os = require('os');
 const path = require('path');
 
 const { atomicWriteFileSync, privateDir } = require('./atomic-write.js');
+const { isQuiet } = require('./deck-events.js');
 const { bearer } = require('./deck-secret.js');
 const { pathKey } = require('./platform.js');
 
@@ -383,10 +384,12 @@ function isRecord(item) {
 
 /**
  * The last thing said on a thread, by whoever said it; a pass that carried the
- * user's unread replies to the pilot (spec 5) reads through to the newest of them.
+ * user's unread replies to the pilot (spec 5) reads through to the newest of them,
+ * and a deck note that asks nothing is read past, so it hides neither a reply nor a line still owed
+ * (deck-message-events L5).
  */
 function lastMessage(item) {
-  const messages = Array.isArray(item && item.replies) ? item.replies : [];
+  const messages = (Array.isArray(item && item.replies) ? item.replies : []).filter(function (message) { return !isQuiet(message); });
   const last = messages[messages.length - 1] || null;
   const carries = last && Array.isArray(last.carries) ? last.carries : [];
   const carried = messages.filter(function (message) { return carries.indexOf(message.seq) !== -1; });
