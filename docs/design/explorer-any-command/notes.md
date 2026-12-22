@@ -1,6 +1,6 @@
 # explorer-any-command: design notes
 
-Facts gathered before the plan. The plan waits on `itm_56959eb0f47f` (how much the explorer may run).
+Facts gathered before the plan. The user chose "Any command, common slips blocked" on `itm_56959eb0f47f`; the plan is `architecture.md`.
 
 | Fact | Shown by |
 | --- | --- |
@@ -15,4 +15,4 @@ Facts gathered before the plan. The plan waits on `itm_56959eb0f47f` (how much t
 | The child runs as the user and its deck client reads `deck.secret`, so the file cannot be kept from it | `deck/client.mjs:151` |
 | A pull-request rule on the pilot branch would refuse `pilot land`, which pushes its merge there | `scripts/sync.mjs:160` |
 
-Unconfirmed: `pilot land` and `pilot sync` themselves refused under `--restricted` (tried only through `pilot budget`, the same kind of rule).
+Probe 2 (2026-12-23, L4 rules, no `--restricted`): `pilot land x` and `pilot sync x` refused although the user allows them.
