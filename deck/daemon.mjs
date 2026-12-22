@@ -37,6 +37,8 @@ import { holdIdle } from './idle.mjs';
 import { reconcileLanders } from './lander.mjs';
 import { adoptLandings, closeLandedAtStart, landingsRunning, startQueued } from './landing.mjs';
 import { announceChange } from './server-wait.mjs';
+import { judgeOffMain } from './liveness.mjs';
+import { readTable } from './off-main.mjs';
 import { oneLine } from './one-line.mjs';
 import { holdLeash, leashFrom } from './leash.mjs';
 import { readMachine, rootsOf } from './machine.mjs';
@@ -215,6 +217,10 @@ export async function main() {
   logToStore();
   // Read before the port is bound: a bad --leash must not leave a deck nobody holds.
   const leash = leashFrom(process.argv.slice(2), process.env, { ppid: process.ppid, daemonFile: fileURLToPath(import.meta.url) });
+
+  // Before the first page or timer asks which runs are live: that check never reads the process list on this thread
+  // (deck-never-blocks L3), and a run the read finds dead repaints the pages.
+  judgeOffMain({ read: readTable, onDead: () => announceChange('run-dead') });
 
   let server;
   try {

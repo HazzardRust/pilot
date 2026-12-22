@@ -17,13 +17,13 @@ const MINUTE = 60 * 1000;
 let copies = 0;
 const freshLiveness = () => import(`../liveness.mjs?copy=${(copies += 1)}`);
 
-/** A live pid, and the run that ended before the pid was handed to it: registered ten minutes before it started. */
-async function reusedPid(t) {
-  const child = spawn(process.execPath, ['-e', 'setTimeout(() => {}, 60000)'], { stdio: 'ignore' });
-  t.after(() => child.kill());
-  await new Promise((resolve) => child.once('spawn', resolve));
-  return { pid: child.pid, startedAt: new Date(Date.now() - 10 * MINUTE).toISOString() };
-}
+/** A live pid that is not this process's: the test runner's. The rows below say it started a second ago. */
+const PID = process.ppid;
+const startedAt = (agoMs) => new Date(Date.now() - agoMs).toISOString();
+/** A run that ended before the pid was handed to another process. */
+const ghostOf = (pid = PID) => ({ pid, startedAt: startedAt(10 * MINUTE) });
+/** A run whose pid is still its own session. */
+const sessionOf = () => ({ pid: PID, startedAt: startedAt(0) });
 
 const row = (pid, ageS) => ({ pid, ppid: 4, name: 'x.exe', command: '', ageS });
 const settled = () => new Promise((resolve) => setImmediate(resolve));
@@ -41,10 +41,10 @@ const clock = (t) => {
   return { pass: (ms) => t.mock.timers.setTime(Date.now() + ms) };
 };
 
-test('a miss is live, then judged', async (t) => {
+test('a miss is live, then judged', async () => {
   const { isLive, liveRuns, judgeOffMain, verdictsNow } = await freshLiveness();
-  const ghost = await reusedPid(t);
-  const session = { ...(await reusedPid(t)), startedAt: new Date().toISOString() };
+  const ghost = ghostOf();
+  const session = sessionOf();
   const { read, reads } = heldReads();
   let dead = 0;
   judgeOffMain({ read, onDead: () => (dead += 1) });
@@ -54,7 +54,7 @@ test('a miss is live, then judged', async (t) => {
   assert.equal(reads.length, 1, 'every run asked about shares one read');
   assert.deepEqual(verdictsNow(), [], 'a guess is not stored');
 
-  reads[0].land([row(ghost.pid, 1), row(session.pid, 1)]);
+  reads[0].land([row(PID, 1)]);
   await settled();
   assert.equal(dead, 1);
   assert.equal(isLive(ghost), false);
@@ -64,20 +64,20 @@ test('a miss is live, then judged', async (t) => {
   assert.equal(dead, 1, 'a later question repaints nothing');
 });
 
-test('a read that finds nobody dead repaints nothing', async (t) => {
+test('a read that finds nobody dead repaints nothing', async () => {
   const { isLive, judgeOffMain } = await freshLiveness();
-  const session = { ...(await reusedPid(t)), startedAt: new Date().toISOString() };
+  const session = sessionOf();
   const { read, reads } = heldReads();
   judgeOffMain({ read, onDead: () => assert.fail('nobody died') });
   isLive(session);
-  reads[0].land([row(session.pid, 1)]);
+  reads[0].land([row(PID, 1)]);
   await settled();
   assert.equal(isLive(session), true);
 });
 
 test('a pid not in the rows is asked about again', async (t) => {
   const { isLive, judgeOffMain, verdictsNow } = await freshLiveness();
-  const ghost = await reusedPid(t);
+  const ghost = ghostOf();
   const time = clock(t);
   const { read, reads } = heldReads();
   judgeOffMain({ read, onDead: () => {} });
@@ -91,14 +91,14 @@ test('a pid not in the rows is asked about again', async (t) => {
   time.pass(10_000);
   assert.equal(isLive(ghost), true, 'rows 10 s old decide nothing');
   assert.equal(reads.length, 2);
-  reads[1].land([row(ghost.pid, 1)]);
+  reads[1].land([row(PID, 1)]);
   await settled();
   assert.equal(isLive(ghost), false);
 });
 
 test('a failed read is not repeated for 60 s', async (t) => {
   const { isLive, judgeOffMain, verdictsNow } = await freshLiveness();
-  const ghost = await reusedPid(t);
+  const ghost = ghostOf();
   const time = clock(t);
   t.mock.method(console, 'error', () => {});
   const { read, reads } = heldReads();
@@ -118,14 +118,14 @@ test('a failed read is not repeated for 60 s', async (t) => {
 test('rows that took over a minute to land judge nobody', async (t) => {
   // The machine slept between the read and its landing: the ages are from before the sleep.
   const { isLive, judgeOffMain, verdictsNow } = await freshLiveness();
-  const ghost = await reusedPid(t);
+  const ghost = ghostOf();
   const time = clock(t);
   t.mock.method(console, 'error', () => {});
   const { read, reads } = heldReads();
   judgeOffMain({ read, onDead: () => assert.fail('old rows judge nobody') });
   isLive(ghost);
   time.pass(MINUTE + 1);
-  reads[0].land([row(ghost.pid, 1)]);
+  reads[0].land([row(PID, 1)]);
   await settled();
   assert.equal(isLive(ghost), true);
   assert.deepEqual(verdictsNow(), []);
@@ -133,12 +133,12 @@ test('rows that took over a minute to land judge nobody', async (t) => {
 
 test('a repaint that throws loses no verdict and stops no read', async (t) => {
   const { isLive, judgeOffMain } = await freshLiveness();
-  const ghost = await reusedPid(t);
+  const ghost = ghostOf();
   const logged = t.mock.method(console, 'error', () => {});
   const { read, reads } = heldReads();
   judgeOffMain({ read, onDead: () => { throw new Error('the page is gone'); } });
   isLive(ghost);
-  reads[0].land([row(ghost.pid, 1)]);
+  reads[0].land([row(PID, 1)]);
   await settled();
   assert.equal(isLive(ghost), false);
   assert.match(String(logged.mock.calls[0]?.arguments), /the page is gone/);
@@ -159,8 +159,11 @@ function countSyncReads(t) {
 
 test('a process that never opted in reads as before', async (t) => {
   const { isLive } = await freshLiveness();
-  const ghost = await reusedPid(t);
-  const other = await reusedPid(t);
+  const child = spawn(process.execPath, ['-e', 'setTimeout(() => {}, 60000)'], { stdio: 'ignore' });
+  t.after(() => child.kill());
+  await new Promise((resolve) => child.once('spawn', resolve));
+  const ghost = ghostOf(child.pid);
+  const other = { pid: child.pid, startedAt: startedAt(9 * MINUTE) };
   const calls = countSyncReads(t);
   assert.equal(isLive(ghost), false);
   assert.equal(isLive(other), false);
@@ -172,7 +175,7 @@ test('a process that never opted in reads as before', async (t) => {
 test('the view worker is told the verdicts and reads nothing', async (t) => {
   const main = await freshLiveness();
   const worker = await freshLiveness();
-  const ghost = await reusedPid(t);
+  const ghost = ghostOf();
   const { read, reads } = heldReads();
   main.judgeOffMain({ read, onDead: () => {} });
   const calls = countSyncReads(t);
@@ -180,7 +183,7 @@ test('the view worker is told the verdicts and reads nothing', async (t) => {
   worker.useVerdicts(main.verdictsNow());
   assert.equal(worker.isLive(ghost), true, 'a miss is live');
   main.isLive(ghost);
-  reads[0].land([row(ghost.pid, 1)]);
+  reads[0].land([row(PID, 1)]);
   await settled();
   worker.useVerdicts(main.verdictsNow());
   assert.equal(worker.isLive(ghost), false);
