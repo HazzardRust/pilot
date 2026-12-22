@@ -88,6 +88,22 @@ test('a delivered reply on a pilot question is held', () => {
   assert.deepEqual(owedThreadsOf(items, REPO), [{ id: 'itm_h1', line: 'B, and\n  keep the old port', why: 'held' }]);
 });
 
+// deck-message-events spec 3: who is owed is read past a deck note that asks nothing, as the state reads it.
+test("a quiet deck line hides no one's words", () => {
+  const quiet = (event) => pilot('landing started in C:/x-land', { author: 'deck', event });
+  const items = [
+    thread('itm_k1', 'gate2', [user('Did the migration run?', { deliveredAt: AT }), quiet('landing-progress')], { owner: 'pilot' }),
+    thread('itm_k2', 'chat', [user('where is S7?'), quiet('replanned')]),
+    thread('itm_k3', 'chat', [pilot('back soon', { promise: true }), quiet('replanned')]),
+  ];
+
+  assert.deepEqual(owedThreadsOf(items, REPO), [
+    { id: 'itm_k1', line: 'Did the migration run?', why: 'held' },
+    { id: 'itm_k2', line: 'where is S7?', why: 'unanswered' },
+    { id: 'itm_k3', line: 'back soon', why: 'promised' },
+  ]);
+});
+
 test('a promise is owed until the next pilot reply', (t) => {
   tempDeck(t);
   const chat = postStored({ kind: 'chat', title: 'chat', body: 'opened', repo: REPO, replies: [user('look at the flake')] });

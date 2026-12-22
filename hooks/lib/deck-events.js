@@ -95,4 +95,4 @@ function isReadPast(message, index, messages) {
   return said?.from === 'user' && !isSignOff(said);
 }
 
-module.exports = { EVENT, EVENTS, REPORT_DUE, isQuiet, isReadPast, readDeckLine };
+module.exports = { EVENT, EVENTS, REPORT_DUE, isReadPast, readDeckLine };

@@ -11,7 +11,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 
-import { EVENT, EVENTS, isQuiet, readDeckLine } from '../../hooks/lib/deck-events.js';
+import { EVENT, EVENTS, readDeckLine } from '../../hooks/lib/deck-events.js';
 import { REPORT_DUE } from '../items-bounds.mjs';
 import { KIND_GATE2, KIND_QUESTION, threadState } from '../items.mjs';
 import { beginLanding, postItem, settleLanding } from '../store.mjs';
@@ -89,11 +89,4 @@ test('every event has its labels', () => {
   }
   const quiet = Object.keys(EVENTS).filter((name) => !EVENTS[name].wakes).sort();
   assert.deepEqual(quiet, ['drift-kept', 'landing-progress', 'pr-opened', 'replanned', 'worktrees-pruned']);
-});
-
-test('a quiet message is the deck\'s and has no seq', () => {
-  assert.equal(isQuiet({ from: 'pilot', author: 'deck', text: 'x' }), true);
-  assert.equal(isQuiet(untagged('x')), false);
-  assert.equal(isQuiet({ from: 'pilot', author: 'pilot', text: 'x' }), false);
-  assert.equal(isQuiet(undefined), false);
 });
