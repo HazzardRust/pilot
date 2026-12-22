@@ -303,6 +303,19 @@ test('the view sends the walkthrough\'s detail', () => {
   assert.deepEqual(threadView(readsOf([bare]), { id: bare.id }).walkthrough, { steps: [], commands: [] }, 'no field, no key');
 });
 
+// deck-media S20 (spec 20): QA's walkthrough carries its steps in its overview, so Rune is sent no list.
+test("QA's walkthrough sends no list", () => {
+  const screens = ['Run `npm test` → it passes', 'Open the app → the page shows'];
+  const listOf = (author) => {
+    const walkthrough = anItem({ kind: 'walkthrough', title: 'Try it', shell: 'PowerShell', screens, author });
+    const { steps, commands } = threadView(readsOf([walkthrough]), { id: walkthrough.id }).walkthrough;
+    return { steps, commands };
+  };
+
+  assert.deepEqual(listOf('pilot:pilot-qa'), { steps: [], commands: [] });
+  assert.deepEqual(listOf('pilot:pilot'), { steps: screens, commands: [true, false] });
+});
+
 // fewest-user-steps S7 (spec 7): the window app draws the shell line the browser draws above a command step.
 test('the view sends where a command runs', () => {
   const wizard = anItem({

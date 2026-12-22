@@ -11,7 +11,7 @@ import assert from 'node:assert/strict';
 import path from 'node:path';
 
 import { KIND_GATE1, KIND_REPORT, KIND_WALKTHROUGH } from '../items.mjs';
-import { postItem } from '../store.mjs';
+import { addReply, postItem } from '../store.mjs';
 import { renderThreadPage } from '../ui/render.mjs';
 import { tempDeck, withTicket } from '../testUtils.mjs';
 
@@ -42,6 +42,17 @@ test("a wizard walkthrough keeps its body before its steps (spec 9, L3)", (t) =>
     const page = threadOf(post(KIND_WALKTHROUGH, { screens: SCREENS, author }));
     assert.ok(page.indexOf('<table') < page.indexOf('<ol class="steps">'), String(author));
     assert.ok(!page.includes('<details class="all-steps"'), String(author));
+  }
+});
+
+test('the web page draws the steps before the first message, once (deck-media spec 20)', (t) => {
+  tempDeck(t);
+  for (const author of ['pilot:pilot-qa', 'pilot:pilot']) {
+    const posted = post(KIND_WALKTHROUGH, { screens: SCREENS, author });
+    const page = threadOf(addReply(posted.id, 'A first message'));
+    const message = page.indexOf('A first message');
+    assert.ok(message !== -1 && page.indexOf('<ol class="steps">') < message, author);
+    assert.equal(page.split('<ol class="steps">').length, 2, author);
   }
 });
 

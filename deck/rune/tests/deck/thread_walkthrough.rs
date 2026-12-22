@@ -1,5 +1,6 @@
-//! deck-shows-every-ask S5 (spec 6, L5): a walkthrough thread draws where to go and who to be under
-//! its body, and its whole step list after the last message, under a quiet `All N steps`.
+//! deck-shows-every-ask S5 (spec 6, L5) and deck-media S20 (spec 20): a walkthrough thread draws
+//! where to go and who to be under its body, then its step list under a quiet `All N steps`, before
+//! the messages.
 
 use crate::support::texts_of;
 
@@ -31,7 +32,7 @@ fn at(texts: &[String], wanted: &str) -> usize {
 }
 
 #[test]
-fn a_walkthrough_draws_where_to_go_and_all_its_steps_after_the_messages() {
+fn a_walkthrough_draws_its_one_list_under_the_overview() {
     let steps: Vec<String> = (1..=8)
         .map(|n| format!("Screen {n} → it shows {n}"))
         .collect();
@@ -46,15 +47,15 @@ fn a_walkthrough_draws_where_to_go_and_all_its_steps_after_the_messages() {
     let url = at(&texts, "http://127.0.0.1:5173/quotes");
     let login = at(&texts, "the QA account in .env.local");
     let first_message = at(&texts, "Batch one.");
-    let last_message = at(&texts, "Batch two.");
     let all = at(&texts, "All 8 steps");
     assert!(
-        body < url && url < login && login < first_message,
-        "URL and login under the body, before the messages: {texts:?}"
+        body < url && url < login && login < all && all < first_message,
+        "URL, login and the list under the body, before the messages: {texts:?}"
     );
-    assert!(
-        last_message < all,
-        "the step list after the last message: {texts:?}"
+    assert_eq!(
+        at(&texts, "Batch two."),
+        texts.len() - 1,
+        "nothing is drawn after the messages: {texts:?}"
     );
     assert!(
         texts.iter().any(|t| t.contains("D:\\work\\pilot")),
@@ -66,7 +67,10 @@ fn a_walkthrough_draws_where_to_go_and_all_its_steps_after_the_messages() {
     );
     for n in 1..=8 {
         let step = at(&texts, &format!("{n}. Screen {n} → it shows {n}"));
-        assert!(all < step, "step {n} under All 8 steps: {texts:?}");
+        assert!(
+            all < step && step < first_message,
+            "step {n} under All 8 steps: {texts:?}"
+        );
     }
 }
 
