@@ -8,10 +8,10 @@
   "qa": {
     "branch": "qa/deck-media",
     "worktree": "C:\\Users\\jrylk\\Projects\\pilot-qa-deck-media",
-    "url": "http://127.0.0.1:62458",
-    "dir": "C:\\Users\\jrylk\\AppData\\Local\\Temp\\pilot-scratch-hk0Hy8",
-    "pid": 4204,
-    "command": "pilot deck --scratch --seed-run docs/design/deck-media/run.json"
+    "url": "http://127.0.0.1:52925",
+    "dir": "C:\\Users\\jrylk\\AppData\\Local\\Temp\\pilot-scratch-PL5u9o",
+    "pid": 22628,
+    "command": "pilot deck --scratch"
   },
   "artefact": "docs/design/deck-media/architecture.md",
   "slices": [
@@ -134,7 +134,7 @@
     },
     {
       "slice": "feature",
-      "state": "building S16 to S20 after the user's pivot; co-pilot paused; walkthrough itm_0a524df47bdb waits",
+      "state": "in QA, waiting on S21: 17 findings and T1 fixed at d1982870, CI green on every leg there; walkthrough itm_0a524df47bdb waits",
       "branch": "feat/deck-media",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-deck-media"
     },
@@ -168,7 +168,7 @@
     },
     {
       "slice": "S17",
-      "state": "integrated (feat 01966553)",
+      "state": "integrated (feat 01966553), CI ubuntu green",
       "after": [
         "S15"
       ],
@@ -177,7 +177,7 @@
     },
     {
       "slice": "S18",
-      "state": "pushed 18906a0, reviewed, ready to integrate",
+      "state": "integrated (feat 20cf9dc5); CI: Rune deck and Rune release green, Gate still running at 14:06Z",
       "after": [
         "S17",
         "S19"
@@ -187,7 +187,7 @@
     },
     {
       "slice": "S19",
-      "state": "integrated (feat 98988c92)",
+      "state": "integrated (feat 98988c92); CI covered by 88886266 green",
       "after": [
         "S15"
       ],
@@ -196,31 +196,140 @@
     },
     {
       "slice": "S20",
-      "state": "integrated (feat 88886266)",
+      "state": "integrated (feat 88886266), CI ubuntu green",
       "after": [
         "S15"
       ],
       "branch": "slice/deck-media-s20",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-deck-media-s20"
+    },
+    {
+      "slice": "S21",
+      "state": "pushed c544f96, review approve, integrating",
+      "after": [
+        "S18"
+      ],
+      "branch": "slice/deck-media-s21",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-deck-media-s21"
     }
   ],
   "findings": [
     {
       "source": "qa",
       "decision": "kept",
-      "what": "E6 needed — media.mjs:314 takes the form's first submit, so on a question Yes gets 'Uploading n of m' and Reply drops a press silently (inplace.mjs:74); state.send is the Reply submitter",
-      "fixed": "d7507b95"
+      "what": "QA1 needed — Rune: a video has no box until Play, then pushes what follows down 330 px or more; a 16:9 box from the start, as on the web",
+      "fixed": "d1982870"
     },
     {
       "source": "qa",
       "decision": "kept",
-      "what": "L9 simplify — architecture.md:222 says chips go green; built chips are neutral; fix the artefact line, not the CSS",
-      "fixed": "d7507b95"
+      "what": "QA2 needed — Rune: Open in browser sits under the failed video's box, not inside it",
+      "fixed": "d1982870"
+    },
+    {
+      "source": "qa",
+      "decision": "kept",
+      "what": "QA3 needed — Rune's chat draws an empty gap for a message's files and takes no drops; added slice S21"
     },
     {
       "source": "qa",
       "decision": "dropped",
-      "what": "L11 drop — Rune CHAT panel on a closed user thread shows 'Nothing said here yet': same at base db4ac414, outside this feature"
+      "what": "QA4 — one media request on home is the open chat panel's own picture; home itself fetches none"
+    },
+    {
+      "source": "reviewer",
+      "decision": "kept",
+      "what": "BF1 — Rune: a clip played to its end keeps saying Pause with the old time",
+      "fixed": "d1982870"
+    },
+    {
+      "source": "reviewer",
+      "decision": "kept",
+      "what": "BF2 — web: the viewer stayed open over another page after Back or Forward; reproduced in Chrome",
+      "fixed": "d1982870"
+    },
+    {
+      "source": "reviewer",
+      "decision": "kept",
+      "what": "BF3 — Rune: a draft holding only files gives no unsent-reply warning (E21)",
+      "fixed": "d1982870"
+    },
+    {
+      "source": "security",
+      "decision": "kept",
+      "what": "SEC1 and SEC2 — Rune on Unix: the clip folder is created with a guessable name and open permissions; never run on Unix, CI builds it",
+      "fixed": "d1982870"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "F1 simplify — move gate2Files to media-store.mjs as filesShown, ending an import cycle",
+      "fixed": "d1982870"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "F2 simplify — Rune: one failed fetch leaves a file unshown until the window restarts, and pictures are never released",
+      "fixed": "d1982870"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "F3 simplify — Rune: four copies of the thread start, the picture's leaves a failed start Fetching; one helper, four channels stay; checked by reading, no failing test",
+      "fixed": "d1982870"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "F4 simplify — Rune: media.front and regions.viewer hold one fact",
+      "fixed": "d1982870"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "F6 drop — Descriptor.ms in client.rs is never read",
+      "fixed": "d1982870"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "F7 — watchViewer has no test",
+      "fixed": "d1982870"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "F8 — the torn kept.json branch has no test",
+      "fixed": "d1982870"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "F9 — Retry on a failed upload has no test",
+      "fixed": "d1982870"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "F10 — GLOSSARY.md lacks four terms and two log rows",
+      "fixed": "d1982870"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "F11 drop — card_buttons in queue.rs has only a test caller",
+      "fixed": "d1982870"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "N1 and N4 — stale pointers in comments and README; rune.log missing from NEVER_SHOWN",
+      "fixed": "d1982870"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "dropped",
+      "what": "F5, F12, N2, N3, N5 to N8 — dropped by the previous co-pilot in its fix brief; its reasons were not recorded"
     }
   ],
   "humanSteps": [
@@ -232,66 +341,9 @@
       "struck": "duplicate of step 1 (same ffmpeg install and MCP restart), read from run.json humanSteps"
     }
   ],
-  "next": "S18 18906a0f integrating, the last slice; then checks --wait 45 and, in one message, fundamentalist, bug finder, QA and the security reviewer.",
-  "updatedAt": "2026-12-22T13:49:29.283Z",
+  "next": "Integrate slice/deck-media-s21 at c544f96, then the full CI wait over every leg and a fresh QA on the tip (two small S21 findings, pilot test --as qa, cargo, owed live checks), then the user's next steps on itm_0a524df47bdb.",
+  "updatedAt": "2026-12-22T14:52:58.430Z",
   "friction": [
-    {
-      "agent": "pilot:pilot-implementer",
-      "what": "Rune --snap alone draws one frame before a picture's fetch finishes, showing only the file name; --at 3 is needed",
-      "evidence": "S14 report B3",
-      "size": 1
-    },
-    {
-      "agent": "pilot:pilot-implementer",
-      "what": "pilot deck --scratch through the installed plugin-cache pilot rejects files on a question; node bin/pilot.mjs deck --scratch from the worktree is needed",
-      "evidence": "S14 report",
-      "size": 1
-    },
-    {
-      "agent": "pilot:pilot-qa",
-      "what": "pilot deck --stop <pid> on a --scratch deck deletes its dir, so the seeded store and media went with it",
-      "evidence": "QA spec 8 report",
-      "size": 2
-    },
-    {
-      "agent": "pilot:pilot-qa",
-      "what": "Importing deck/testUtils.mjs silently moves HOME and drops PILOT_DECK_DIR; a fixture build went to a temp home",
-      "evidence": "QA spec 8 report",
-      "size": 2
-    },
-    {
-      "agent": "pilot:pilot-qa",
-      "what": "QA reached its context advisory in 40 min on the read-only pass; pilot test --as qa printed only 'no ci proof: gate (windows-latest) concluded in_progress' for 35 min",
-      "evidence": "QA hand-off",
-      "size": 5
-    },
-    {
-      "agent": "pilot:pilot-fundamentalist",
-      "what": "pilot evidence spent its budget with 116 of 156 test files unrun: diff coverage 11% and mutation 6 of 6 timed out prove nothing; about 33 min",
-      "evidence": "fundamentalist report section 3",
-      "size": 5
-    },
-    {
-      "agent": "pilot:pilot-fundamentalist",
-      "what": "The evidence runner picks a stack from the root manifest, so deck/rune's ~1,500 changed Rust lines got no evidence",
-      "evidence": "fundamentalist report section 3",
-      "size": 3
-    },
-    {
-      "agent": "pilot:pilot-implementer",
-      "what": "deck_read and /api/items share withMediaLines; had to trace that Rune reads /api/view before renaming the field",
-      "evidence": "server-routes.mjs:178, rune client.rs:202"
-    },
-    {
-      "agent": "pilot:pilot-implementer",
-      "what": "postItem refuses unknown fields through detailOf, so a new internal field must be destructured by hand",
-      "evidence": "store-core.mjs:501"
-    },
-    {
-      "agent": "pilot:pilot-implementer",
-      "what": "Test ledger says 'deferred: selection is 44688 characters of argv' on a green run; unclear what was deferred",
-      "evidence": "S15 gate log"
-    },
     {
       "agent": "pilot:pilot-qa",
       "what": "deck_status refuses qa.command as 'node bin/pilot.mjs deck --scratch', the form QA must run from the worktree",
@@ -453,6 +505,59 @@
       "what": "integrate's reset failed on a stale index stat and left the feat worktree mid-merge; a second integrate call finished the reset",
       "evidence": "Entry 'deck/rune/src/regions/usage.rs' not uptodate; its content diff was empty",
       "size": 2
+    },
+    {
+      "agent": "pilot:pilot-fundamentalist",
+      "what": "pilot evidence cannot be limited to named tests, so a second review has no mutation result; knip has no config; check-slices fails S18 to S20 for missing Rewrite check and Misses lines",
+      "evidence": "fundamentalist report section 5"
+    },
+    {
+      "agent": "pilot:pilot-qa",
+      "what": "a third QA reached its context advisory after the read and before any fix; image reads and the scratchpad listing cost the most",
+      "evidence": "QA hand-off at 249k tokens",
+      "size": 10
+    },
+    {
+      "agent": "pilot:pilot-qa",
+      "what": "chrome-devtools tools did not load again; QA drove headless Chrome over its debug port",
+      "evidence": "qa refs message"
+    },
+    {
+      "agent": "pilot:pilot-co-pilot",
+      "what": "a co-pilot's start costs about 90k tokens: the whole run.json, the thread and the artefact",
+      "evidence": "self-pause at 230k after four integrates and one review round"
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "archive-page-warm.test.mjs fails between 00:00 and 00:30 local time and cost one full test run",
+      "evidence": "co-pilot hand-back, base test, itm_779d90aedb4c"
+    },
+    {
+      "agent": "pilot:pilot-qa",
+      "what": "a fourth QA reached its context advisory: the 17-finding fix round alone took 235k tokens, before the full QA suite and the live checks",
+      "evidence": "QA hand-off at d1982870",
+      "size": 15
+    },
+    {
+      "agent": "pilot:pilot-qa",
+      "what": "Rune layout tests that check only the box missed 209 px of blank room under it; a snap found it",
+      "evidence": "QA hand-off at d1982870"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "S21 outran its context before gate and review; two faults in the chat's 284-point pane showed only in the live look",
+      "evidence": "S21 hand-off, 239k tokens, 124 tool uses",
+      "size": 18
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "one headless Rune run without RUNE_DIRS_ROOT may have read the user's own Rune settings; not checked whether it wrote",
+      "evidence": "S21 hand-off"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "Rune scripts time events with `t`; `at` is silently ignored and every event fires at time zero, which cost about five extra runs",
+      "evidence": "S21 report: look.json and reply.json use `at`"
     }
   ],
   "trailers": {
@@ -727,11 +832,22 @@
         "Evidence: B3 test: pin on the unchanged web page: one `ol.steps`, before the first reply, for QA and pilot (passed on arrival, as a pin).",
         "Evidence: B4 look: scratch deck, QA and pilot walkthroughs with two replies. Rune --snap light and dark: pilot shows one list under Login/dir, QA none (its overview has the steps). Web page (dark, headless Chrome): pilot's open list and QA's closed `All 3 steps` fold, both above the replies."
       ]
+    },
+    "S21": {
+      "at": "c544f9631651faf41030766f57ae261f15b44a9a",
+      "lines": [
+        "Reviewed-by: pilot:rust-reviewer: approve",
+        "Review: pilot:rust-reviewer a527dbafaf2a56247 0/0/0/5/0 0 0 1 4",
+        "Evidence: B1 test: a_chat_message_draws_its_files, a_clip_also_in_the_open_thread_is_drawn_once, a_chat_picture_is_fetched_once_and_kept_while_the_chat_is_drawn, a_chat_clip_plays_on_until_the_chat_is_folded: red, then green",
+        "Evidence: B2 test: the_chat_box_takes_dropped_files, a_file_dropped_on_one_decks_chat_is_not_sent_to_anothers: red, then green",
+        "Evidence: B3 test: files_alone_are_sent: red, then green. I added a Ctrl+Enter press during an upload, and saw it red with the guard in `send()` taken out, green with it back",
+        "Evidence: B4 look: light and dark snaps of the chat with a picture, a clip playing and a refused folder chip. The refusal wraps inside the pane and Remove is in reach. a_clips_controls_and_a_chips_buttons_fit_the_narrow_pane: red, then green"
+      ]
     }
   },
   "principles": {
     "ran": true,
-    "at": "47c5f66f"
+    "at": "20cf9dc5"
   },
   "gate1At": "2026-12-15T05:33:25.580Z",
   "agents": [
@@ -888,7 +1004,8 @@
     },
     {
       "agent": "pilot:pilot-qa",
-      "start": "2026-12-15T13:45:00.000Z"
+      "start": "2026-12-22T13:58:00.000Z",
+      "end": "2026-12-22T14:06:00.000Z"
     },
     {
       "agent": "pilot:pilot-implementer",
@@ -931,6 +1048,38 @@
       "slice": "S18",
       "start": "2026-12-22T12:59:30.000Z",
       "end": "2026-12-22T13:10:50.000Z"
+    },
+    {
+      "agent": "pilot:pilot-fundamentalist",
+      "start": "2026-12-22T13:58:00.000Z",
+      "end": "2026-12-22T14:04:00.000Z"
+    },
+    {
+      "agent": "pilot:bug-finder",
+      "start": "2026-12-22T13:58:00.000Z",
+      "end": "2026-12-22T14:05:30.000Z"
+    },
+    {
+      "agent": "pilot:security-reviewer",
+      "start": "2026-12-22T13:58:00.000Z",
+      "end": "2026-12-22T13:59:40.000Z"
+    },
+    {
+      "agent": "pilot:pilot-qa",
+      "start": "2026-12-22T14:08:20.000Z",
+      "end": "2026-12-22T14:23:40.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S21",
+      "start": "2026-12-22T14:24:30.000Z",
+      "end": "2026-12-22T14:42:30.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S21",
+      "start": "2026-12-22T14:42:45.000Z",
+      "end": "2026-12-22T14:52:00.000Z"
     }
   ],
   "tests": [
@@ -1527,6 +1676,24 @@
       "exit": 0,
       "minutes": 14.43,
       "at": "2026-12-22T13:49:03.864Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/deck-media",
+      "sha": "8888626628c9c46dff0c70972ed463a675117555",
+      "scope": "selected 93 of 850 test files since 8888626",
+      "exit": 0,
+      "minutes": 5.81,
+      "at": "2026-12-22T13:55:23.080Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/deck-media-s21",
+      "sha": "c544f9631651faf41030766f57ae261f15b44a9a",
+      "scope": "selected 47 of 850 test files since d198287",
+      "exit": 0,
+      "minutes": 0.85,
+      "at": "2026-12-22T14:52:23.387Z"
     }
   ]
 }
