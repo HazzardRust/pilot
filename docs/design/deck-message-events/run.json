@@ -15,7 +15,7 @@
     },
     {
       "slice": "S2",
-      "state": "pushed 73433a3",
+      "state": "integrated",
       "after": [
         "S1"
       ],
@@ -57,7 +57,7 @@
     },
     {
       "slice": "S7",
-      "state": "paused: built and approved at 94625a7, final gate owed",
+      "state": "pushed a84329d",
       "after": [
         "S3",
         "S5"
@@ -75,8 +75,8 @@
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-deck-message-events-s8"
     }
   ],
-  "next": "integrate S2 at 73433a39 (gated on 62c0fed2); then S7 (a27a5ebc10ac8bf19, from 8b1217a8); then step 7",
-  "updatedAt": "2026-12-22T17:08:39.838Z",
+  "next": "integrate S7 at a84329d2 (gated on 81cc1bef); then the full pilot checks wait, and step 7's fundamentalist, bug finder, security review and QA in one message",
+  "updatedAt": "2026-12-22T17:13:04.042Z",
   "friction": [
     {
       "agent": "pilot-architect",
@@ -227,6 +227,11 @@
       "agent": "pilot:pilot-implementer",
       "what": "the old notice tests pinned heading wording, so one pin had to change with no behaviour change; S2.md also said 12 waking events where there are 13",
       "evidence": "hooks/test/inbox-alert.test.js; slices/S2.md"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "a test with its own stub deck must import deck/testUtils.mjs for a deck secret; without it the wait exits 1 and the reason shows only in captured output",
+      "evidence": "S7: one debug run"
     }
   ],
   "trailers": {
@@ -298,6 +303,16 @@
         "Evidence: B1 test: \"the pilot's command pauses\" red on S5's slice tip dce03770 (exit 0, printed \"The deck is up at ...\"), green after: `on` stores by: 'pilot', `off` clears it.",
         "Evidence: B2 test: \"anything but on or off is the usage error\" red on dce03770 (exit 0), green after (exit 2, for `maybe`, no word and two words). \"no deck, or one that refuses, is said\" red before the catch (\"pilot: fetch failed\"), green after (exit 1, for a closed port and for a deck that wants another secret).",
         "Evidence: B3 read: agents/pilot.md, chat paragraph: \"Asked there to pause or resume the deck, run `pilot deck --pause on|off` and say so.\" Own share 7716.25 before, 7717.25 after, pin 7721.5 unchanged; the measure-prompt tests passed."
+      ]
+    },
+    "S7": {
+      "at": "a84329d2ecd77fd2268af1e37c05c4b97e82b656",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE",
+        "Review: pilot:typescript-reviewer aa7e7cff7b1dd3ffb 0/0/0/2/0 0 0 0 2",
+        "Evidence: B1 test: red on the base (0 clear lines), green after; a real `pilot wait` on a scratch daemon printed `lanes clear (was: planning lane empty; itm_d985af802521 is queued ...)` after a take (run before the rebase).",
+        "Evidence: B2 test: red then green, `lanes clear (deck paused)`.",
+        "Evidence: B3 test: refusal A then B prints B and no clear line (guard, green before and after); refusal, null, null prints 1 clear line (red then green, under B1's test)."
       ]
     },
     "S8": {
@@ -391,6 +406,12 @@
       "slice": "S2",
       "start": "2026-12-22T17:07:00.000Z",
       "end": "2026-12-22T17:08:40.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S7",
+      "start": "2026-12-22T17:10:30.000Z",
+      "end": "2026-12-22T17:12:50.000Z"
     }
   ],
   "tests": [
@@ -501,6 +522,15 @@
       "exit": 0,
       "minutes": 1.25,
       "at": "2026-12-22T17:08:09.671Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/deck-message-events-s7",
+      "sha": "a84329d2ecd77fd2268af1e37c05c4b97e82b656",
+      "scope": "selected 165 of 844 test files since 81cc1be",
+      "exit": 0,
+      "minutes": 3.05,
+      "at": "2026-12-22T17:12:19.660Z"
     }
   ]
 }
