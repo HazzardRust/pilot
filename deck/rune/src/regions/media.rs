@@ -892,7 +892,10 @@ fn player_el(file: &Descriptor, cache: &MediaCache, key: String, place: Place, d
     } else if let Some(player) = picture.filter(|_| gone.is_none()) {
         // A video loads only where it is drawn: until its size is known it takes no room, so one that never
         // loads moves nothing.
-        let corner = el().absolute(space::s0, space::s0).w(1.0).h(1.0);
+        let corner = el()
+            .absolute(space::s0, space::s0)
+            .w(space::s2)
+            .h(space::s2);
         whole = whole.child(corner.video(player, SurfaceFit::Fit));
     }
     if !front {
