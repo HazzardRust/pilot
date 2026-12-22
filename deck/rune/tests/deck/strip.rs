@@ -476,9 +476,19 @@ fn a_pause_says_since_when_and_a_refusal_is_said() {
     let shown = texts(&rt);
     let line = shown.iter().find(|t| t.starts_with("Deck paused since"));
     let line = line.unwrap_or_else(|| panic!("no pause in {shown:?}"));
+    let ago = line.trim_start_matches("Deck paused since ");
     assert!(
-        line.contains('d') && line.ends_with("h ago"),
+        ago.contains('d') && ago.ends_with("h ago"),
         "years ago, in days: {line}"
+    );
+    let height = |words: &str| {
+        let drawn = rt.elements().into_iter();
+        let mut drawn = drawn.filter(|e| e.text.as_deref() == Some(words));
+        drawn.next().expect("drawn").rect[3]
+    };
+    assert!(
+        height(line) > 1.5 * height("Weekly alerts on"),
+        "a line wider than the menu wraps inside it"
     );
 
     press(&mut rt, "strip-pause");

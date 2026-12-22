@@ -330,6 +330,7 @@ pub fn draw(
             .font(type_::CAPTION)
             .color(r.on_surface)
             .w_full()
+            .wrap()
     };
 
     let mut out = col()
@@ -471,7 +472,8 @@ pub fn draw(
                 .role("alert")
                 .font(type_::CAPTION)
                 .color(r.error)
-                .w_full(),
+                .w_full()
+                .wrap(),
         );
     }
 
