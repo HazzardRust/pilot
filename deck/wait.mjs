@@ -278,6 +278,9 @@ export async function wait({
   let saidBlocked = null;
   let saidRefusal = null;
   let runnable = '';
+  // Whether the last read was of a paused deck, and whether this one ends that pause with a lane owed work: the wait's end.
+  let wasPaused = false;
+  let resumed = false;
   // The let-go time, re-read with the lanes (idle-listen L2): a pilot's deadline is the sooner of its timeout and this.
   let idleLetGo = null;
   const readLanes = async () => {
@@ -289,6 +292,8 @@ export async function wait({
     // A printed refusal gone since the last read is said once (deck-message-events spec 8, A13).
     if (record.refusal === null && saidRefusal !== null) say(`lanes clear (${record.paused ? 'deck paused' : `was: ${saidRefusal}`})\n`);
     saidRefusal = record.refusal;
+    resumed = wasPaused && !record.paused && record.refusal !== null;
+    wasPaused = record.paused;
     runnable = record.runnable;
     idleLetGo = record.letGo;
   };
@@ -308,6 +313,10 @@ export async function wait({
         await readLanes();
       } catch (err) {
         return unreachable(err);
+      }
+      if (resumed) {
+        say('RESUMED: the deck is no longer paused\n');
+        return 0;
       }
       const lettingGo = idleLetGo !== null && idleLetGo.at <= deadline;
       const left = (lettingGo ? idleLetGo.at : deadline) - Date.now();

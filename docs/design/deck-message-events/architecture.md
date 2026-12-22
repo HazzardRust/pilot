@@ -10,7 +10,7 @@ Ticket `itm_046068ec32f3` · base `hazzardrust-pilot` (db4ac414) · ADR NNNN (`d
 - **Why**: The label is chosen by who wrote the message. 788 of 1614 stored deck lines read "landing ended short"; 98
   were. 443 that ask for nothing each woke the pilot, and one held its turn at the Stop hook.
 - **What you'll notice**: "landing ended short" only for a real short landing. A default taken says so. PR, replan,
-  worktree and drift notes stop interrupting the pilot.
+  worktree and drift notes stop interrupting the pilot. In a thread, each deck message carries its event's name.
 - **Can it be undone**: Two-way door. Old messages are read as they are, with no store rewrite.
 
 ## 1. Problem
@@ -138,7 +138,7 @@ default reads `paused` in `threadState` and "landing ended short" in the hook). 
 
 - **A1** `Level: functionality`. The quiet set is the ticket's: feature PR opened, replanned, worktrees after a stage (its failures too), drift with the plan kept (first grant and after a landing), drift after this landing, landing progress. Tradeoff: a failed worktree prune or a drift is seen only at the pilot's next read. Rejected: waking on a prune failure, which is the case today and has never needed an action in the 97 stored lines.
   Verdict: overturned: "Drift after this landing" is an action for the pilot (pilot.md's Drift rule: merge the pilot branch into each open ticket's feat branch, then replan), so it still wakes once; the rest of the quiet set stands
-- **A2** `Level: functionality`. The rail reads past a quiet message to the state before it (L5). The quiet message itself shows in the thread with its event label. Tradeoff: a ticket's rail does not say "PR opened". Rejected: a state per quiet event on the rail.
+- **A2** `Level: functionality`. The rail reads past a quiet message to the state before it (L5). The quiet message itself shows in the thread with its event label: in the byline on the web deck, as the message's bold first line in Rune, which needs no new Rune; none on a message stored before events. Tradeoff: a ticket's rail does not say "PR opened". Rejected: a state per quiet event on the rail.
   Verdict: stands
 - **A3** `Level: technical`. Waking events keep their stored shape (`from: 'deck'`, `seq`), plus `event`. Tradeoff: none seen.
   Verdict: stands
@@ -169,7 +169,7 @@ default reads `paused` in `threadState` and "landing ended short" in the hook). 
   Verdict: stands
 - **A14** `Level: functionality`. A landing's progress line still answers a Sign off or a short landing before it, but never a typed reply. This narrows L5. Tradeoff: after a typed reply, then a short landing, then the retry's progress line, the reply reads as answered, as it did before this run. Rejected: reading past the progress line like the other quiet events, which holds the pilot's turn on the Sign off for the whole landing.
   Verdict: taken on the default (itm_2c93859676c8), no answer from the user
-- **A15** `Level: functionality`. A paused deck takes no ticket by itself: a Sign off press fills no lane and writes no `lane freed` line, and a clean finish posts no next-run hand-off. Tradeoff: after Resume nothing re-runs the take, so the pilot takes the next ticket from the lane line, which names it again. Rejected: the deck starting new work while the user has said to pause.
+- **A15** `Level: functionality`. A paused deck takes no ticket by itself: a Sign off press fills no lane and writes no `lane freed` line, and a clean finish posts no next-run hand-off. Tradeoff: after Resume nothing re-runs the take, so the pilot takes the next ticket from the lane line, which names it again; a waiting `pilot wait` that read the pause ends within one poll of Resume when that line has work; a pause pressed and lifted between two of its reads (up to 2 minutes) only prints the line. Rejected: the deck starting new work while the user has said to pause.
   Verdict: assumed (found at QA, F9; asked of the user, not answered yet)
 
 ## 7. Out of scope

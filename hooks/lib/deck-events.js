@@ -53,7 +53,7 @@ const EVENTS = Object.freeze({
   [EVENT.replanned]: quiet('replanned', 'replanned'),
   [EVENT.reportDue]: waking('awaiting findings', 'report due', 'Answer it with one deck_reply on the report that starts "Findings:"; the deck adds it to the report.'),
   [EVENT.resumed]: waking('resumed', 'resumed', 'Take the ticket up again from the head of its lane.'),
-  [EVENT.stashed]: waking('paused', 'stashed', "Give its lane the next ticket; the user's answer resumes this one."),
+  [EVENT.stashed]: waking('paused', 'stashed', "Unless the deck is paused, give its lane the next ticket; the user's answer resumes this one."),
   [EVENT.waitStopped]: waking('stalled wait stopped', 'stalled wait stopped', 'Tell its holder; if the wait is still needed, start it again with pilot wait-for.'),
   [EVENT.worktreesPruned]: quiet('worktrees pruned', 'worktrees pruned'),
   [EVENT.yielding]: waking('paused', 'yielding', 'Send the co-pilot the pause.'),
@@ -73,6 +73,9 @@ function readDeckLine(message, item) {
   if (item?.kind === 'gate2' && item.landing?.state === 'refused') return as(EVENT.landingShort);
   return NOTE;
 }
+
+/** The label a thread shows on a message: a deck message's, or null, one stored before events among them. */
+const labelOf = (message) => (typeof message.event === 'string' ? readDeckLine(message).says : null);
 
 /** A deck message that wakes nobody (ADR 0111): the deck's byline and no `seq`. */
 const isQuiet = (message) => message?.author === 'deck' && !Number.isInteger(message.seq);
@@ -95,4 +98,4 @@ function isReadPast(message, index, messages) {
   return said?.from === 'user' && !isSignOff(said);
 }
 
-module.exports = { EVENT, EVENTS, REPORT_DUE, isReadPast, readDeckLine };
+module.exports = { EVENT, EVENTS, REPORT_DUE, isReadPast, labelOf, readDeckLine };

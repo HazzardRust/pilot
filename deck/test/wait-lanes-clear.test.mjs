@@ -1,6 +1,6 @@
 /**
  * deck-message-events S7, spec 8; A13; E19, E20: `pilot wait` says when a lane refusal it printed has
- * cleared, once, and says it was the pause when the deck is paused.
+ * cleared, once, and says it was the pause when the deck is paused. A Resume with work in a lane ends the wait (F10).
  *
  * Each test runs `wait` against a stand-in deck on an ephemeral port, never 4321, which answers one
  * lane record per read and then repeats the last.
@@ -69,4 +69,18 @@ test('a wait that printed no refusal says no clear', async (t) => {
 test('a block that returns and clears again is said again', async (t) => {
   const printed = await waitOver(t, [{ refusal: TAKE }, { refusal: null }, { refusal: TAKE }, { refusal: null }]);
   assert.equal(clears(printed).length, 2);
+});
+
+test('a Resume with a ticket queued ends the wait, naming it', async (t) => {
+  const printed = await waitOver(t, [{ refusal: null, paused: true }, { refusal: TAKE }]);
+  assert.ok(printed.endsWith(`${TAKE}\nRESUMED: the deck is no longer paused\n`), printed);
+});
+
+test('a Resume with nothing queued, or a queue with no pause before it, ends no wait', async (t) => {
+  const resumed = await waitOver(t, [{ refusal: null, paused: true }, { refusal: null }]);
+  const neverPaused = await waitOver(t, [{ refusal: null }, { refusal: TAKE }]);
+  for (const printed of [resumed, neverPaused]) {
+    assert.match(printed, /^NO REPLY/m);
+    assert.doesNotMatch(printed, /RESUMED/);
+  }
 });

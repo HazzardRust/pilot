@@ -90,3 +90,7 @@ test('every event has its labels', () => {
   const quiet = Object.keys(EVENTS).filter((name) => !EVENTS[name].wakes).sort();
   assert.deepEqual(quiet, ['drift-kept', 'landing-progress', 'pr-opened', 'replanned', 'worktrees-pruned']);
 });
+
+test('the next step of a stashed ticket starts nothing on a paused deck', () => {
+  assert.match(readDeckLine({ from: 'deck', event: EVENT.stashed }).next, /^Unless the deck is paused, give its lane the next ticket;/);
+});

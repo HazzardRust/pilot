@@ -14,6 +14,9 @@ import { KIND_GATE2, SIGN_OFF, threadState } from '../items.mjs';
 import { addPilotMessage, addReply, listItems, postItem, repliesSince, settleLanding } from '../store.mjs';
 import { LANDING_INTERRUPTED, beginLanding, interruptLandings, noteDeck } from '../store-items.mjs';
 import { aTicket, takeLive, tempDeck } from '../testUtils.mjs';
+import { renderMessages } from '../ui/render-parts.mjs';
+import { readDeck } from '../view/reads.mjs';
+import { threadView } from '../view/thread.mjs';
 
 const hook = createRequire(import.meta.url)('../../hooks/lib/deck.js');
 
@@ -111,4 +114,24 @@ test('a restart mid-landing still wakes', (t) => {
   assert.ok(Number.isInteger(line.seq));
   assert.equal(threadState(stored(id)), 'landing ended short');
   assert.equal(held(id), true);
+});
+
+test('a thread shows a deck message with its label, on the page and in Rune', (t) => {
+  tempDeck(t);
+  const { id } = aTicket('Opened', 'yellow');
+  noteDeck(id, EVENT.prOpened, 'feature PR #280 opened');
+  addPilotMessage(id, 'Read it.', 'pilot');
+  const [note, said] = renderMessages(stored(id)).split('<div class="reply').slice(1);
+  assert.match(note, /<span class="who by-deck">deck · PR opened · <time/);
+  assert.doesNotMatch(said, /PR opened/, 'only the deck message wears it');
+  const [first, second] = threadView(readDeck(), { id }).messages;
+  assert.equal(first.text, '**PR opened**\n\nfeature PR #280 opened');
+  assert.equal(second.text, 'Read it.');
+});
+
+test('a deck message stored before events shows no label', (t) => {
+  tempDeck(t);
+  const { id } = aTicket('Old', 'yellow');
+  const old = { ...stored(id), replies: [{ from: 'pilot', author: 'deck', text: 'landing started in D:/w', repliedAt: '2026-12-01T00:00:00Z' }] };
+  assert.match(renderMessages(old), /<span class="who by-deck">deck · <time/);
 });
