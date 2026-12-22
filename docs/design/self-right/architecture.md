@@ -115,6 +115,8 @@ Deletion test: without `rights.mjs` the log's fold reappears in the tick, the co
 
 ## 6. Assumed decisions
 
+Grilling level: Functionality, *assumed*: the deck took the default after 20 minutes with no answer (itm_8eaf81773a6f); the user did not choose it.
+
 - **A1** A fix lands with no Sign off. Default: yes, land it. Trades: a wrong fix that passes every check is on the pilot branch unseen; on a feature branch it is pushed before its checks run, and that branch's own Sign off still stands. Rejected: one Sign off each. Blocking, itm_1af9e3455378. Level: functionality.
 - **A2** Small new work takes the full run. Trades: more agents on about a third of tickets, cost not measured. Rejected: a light build, which keeps most of the short path; self-right for new work. itm_b51023a889ec. Level: functionality.
 - **A3** A second agent reads each fix. Trades: one more agent per fix. Rejected: CI and the bar alone. If the user picks "No, one agent", the command itself refuses a fix that removes or edits any line of an existing test file, so it becomes a case (S2); that misses a fault hidden in the code, and sends a fix whose test was wrong to the analyst. itm_1a546dc1788f. Level: functionality.
