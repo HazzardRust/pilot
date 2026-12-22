@@ -33,7 +33,7 @@
     },
     {
       "slice": "S4",
-      "state": "implementing: in review, its gate waits on S1; the L5 exception is assumed",
+      "state": "implementing: approved, its gate waits its turn; the L5 exception is assumed on the default (itm_2c93859676c8)",
       "after": [
         "S1"
       ],
@@ -65,7 +65,7 @@
     },
     {
       "slice": "S8",
-      "state": "pushed 9758c67",
+      "state": "integrated",
       "after": [
         "S5"
       ],
@@ -73,8 +73,8 @@
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-deck-message-events-s8"
     }
   ],
-  "next": "S8's integrate running, then S1 (4bd70064); then send S2, S3, S4 the tip: git rebase --onto <tip> 4bd70064. S4 integrates on gate + review without waiting for the user (main). S7 after S3. QA's gate2 known limits: a typed reply, then a short landing and a retry, reads as answered (S4's gap 1). Hand-back: `pilot deck --pause` not in install-permissions.mjs.",
-  "updatedAt": "2026-12-22T16:12:15.287Z",
+  "next": "S1's integrate running. Then one at a time, each gated on the tip it goes into: S3, S4, S2 (git rebase --onto <tip> 4bd70064); S7 after S3. S4 adds A14 (L5 exception, taken on the default itm_2c93859676c8, never 'decided by the user'). QA: known limit typed reply + short landing + retry reads answered; live 'before' for spec 2: that default read as a short landing at 16:29:28Z.",
+  "updatedAt": "2026-12-22T16:29:47.879Z",
   "friction": [
     {
       "agent": "pilot-architect",
@@ -326,6 +326,15 @@
       "exit": 0,
       "minutes": 16.55,
       "at": "2026-12-22T16:05:43.654Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/deck-message-events",
+      "sha": "569bdba6b9959889c41ba59d82f083bb6d6981bd",
+      "scope": "full suite: selection is 45092 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 15.32,
+      "at": "2026-12-22T16:17:28.180Z"
     }
   ]
 }
