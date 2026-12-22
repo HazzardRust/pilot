@@ -92,6 +92,8 @@ fn press_at(rt: &mut Runtime<State>, x: f32, y: f32) {
 }
 
 fn press(rt: &mut Runtime<State>, key: &str) {
+    // What just arrived has moved the thread to its new bottom.
+    rt.frame(1.0);
     let (x, y) = rt.find(key).unwrap_or_else(|| panic!("{key} is drawn"));
     press_at(rt, x, y);
 }

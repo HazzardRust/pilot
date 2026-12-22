@@ -91,6 +91,8 @@ pub fn forward(s: &mut State) {
 }
 
 fn visit(s: &mut State, query: Query) {
+    // A file in front belongs to the screen left.
+    regions::viewer::close(s);
     if let Some(live) = &s.live {
         live.ask(&query);
     }
@@ -117,6 +119,10 @@ pub fn key(s: &mut State, ev: &rune::KeyEvent, tx: &mut Tx) -> bool {
     if let Some(dir) = zoom_key(ev) {
         zoom(s, dir);
         return true;
+    }
+    // Behind a file in front the thread's keys wait: Escape is the viewer's own, and Left stays put.
+    if s.regions.viewer.is_some() {
+        return false;
     }
     // A text field takes Alt+arrows itself and does not pass them on; a clicked button does, so
     // the history keys still work after any click.

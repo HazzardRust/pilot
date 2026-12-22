@@ -12,12 +12,13 @@ use std::sync::mpsc::{self, Receiver, Sender};
 use std::sync::{Arc, OnceLock};
 
 use rune::image::Image;
-use rune::{El, ImageCache, Player, PlayerState, SurfaceFit, Waker, col, el, row, text};
+use rune::{Color, El, ImageCache, Player, PlayerState, SurfaceFit, Waker, col, el, row, text};
 use serde::Deserialize;
 
 use crate::app::State;
 use crate::client::{self, Client, Error};
 pub use crate::client::{Descriptor, Refusal};
+use crate::regions::viewer;
 use crate::theme::{self, space, type_};
 
 /// The most files one reply carries (deck-media A2, E3), as the deck counts them.
@@ -125,6 +126,8 @@ pub struct MediaCache {
     saved: (Sender<Saved>, Receiver<Saved>),
     uploaded: (Sender<Uploaded>, Receiver<Uploaded>),
     ticking: Arc<AtomicU64>,
+    /// The file `viewer` shows in front: Rune draws one player in one place, so the thread holds its room empty.
+    pub(super) front: Option<String>,
 }
 
 impl Default for MediaCache {
@@ -137,6 +140,7 @@ impl Default for MediaCache {
             saved: mpsc::channel(),
             uploaded: mpsc::channel(),
             ticking: Arc::default(),
+            front: None,
         }
     }
 }
@@ -697,8 +701,8 @@ fn track(key: String, label: &str, frac: f32, width: Option<f32>, dark: bool) ->
     )
 }
 
-/// The player's Play or Pause button.
-fn player_button(key: String, label: &str, dark: bool) -> El {
+/// A bordered button of the player, or of the viewer around it.
+pub(super) fn player_button(key: String, label: &str, dark: bool) -> El {
     let k = theme::tokens(dark);
     theme::control(
         row()
@@ -712,6 +716,22 @@ fn player_button(key: String, label: &str, dark: bool) -> El {
     )
 }
 
+/// Where a player is drawn.
+#[derive(Clone, Copy)]
+enum Place {
+    Thread,
+    /// In the thread while the viewer shows it: the picture's room, empty.
+    Held,
+    /// In the viewer, in at most this room.
+    Front([f32; 2]),
+}
+
+/// `size` scaled by its aspect into `room`, never past `most` times its own size.
+fn fitted([w, h]: [f32; 2], room: [f32; 2], most: f32) -> [f32; 2] {
+    let scale = (room[0] / w.max(1.0)).min(room[1] / h.max(1.0)).min(most);
+    [w * scale, h * scale]
+}
+
 /// A clip's player (spec 3, E11): a video's picture, then Play or Pause, the seek track (drag; arrows ±5 s,
 /// PageUp and PageDown ±60 s), the time in h:mm:ss and the volume track; no speed, which the user dropped at
 /// Gate 2. It reads the player only; `poll` made it.
@@ -720,27 +740,40 @@ fn player_el(
     player: Option<&Player>,
     loading: bool,
     key: String,
+    place: Place,
     dark: bool,
 ) -> El {
     let k = theme::tokens(dark);
     let mut whole = col().key(key.clone()).gap(space::within);
-    if let Some(player) = player.filter(|player| !player.is_audio()) {
-        let (w, h) = player.natural_size().unwrap_or((16, 9));
-        let width = (w as f32).min(PICTURE_W);
-        whole = whole.child(
-            el().key(format!("{key}-video"))
-                .w(width)
-                .h(width * h as f32 / (w as f32).max(1.0))
-                .video(player, SurfaceFit::Fit),
-        );
+    let video = file.kind.starts_with("video/");
+    let picture = player.filter(|_| video);
+    let (w, h) = picture.and_then(Player::natural_size).unwrap_or((16, 9));
+    let natural = [w as f32, h as f32];
+    let [w, h] = match place {
+        Place::Front(room) => fitted(natural, room, f32::INFINITY),
+        _ => fitted(natural, [PICTURE_W, f32::INFINITY], 1.0),
+    };
+    let mut screen = el().key(format!("{key}-video")).w(w).h(h);
+    match place {
+        // Before Play there is no picture yet: the viewer shows its room, black.
+        Place::Front(_) if video => {
+            screen = screen.fill(Color::BLACK);
+            if let Some(player) = picture {
+                screen = screen.video(player, SurfaceFit::Fit);
+            }
+            whole = whole.child(screen);
+        }
+        Place::Held if picture.is_some() => whole = whole.child(screen),
+        Place::Thread => {
+            if let Some(player) = picture {
+                whole = whole.child(screen.video(player, SurfaceFit::Fit));
+            }
+        }
+        _ => {}
     }
-    let size = size_label(file.bytes);
-    whole = whole.child(theme::content(
-        text(format!("{} ({size})", file.name))
-            .font(type_::CAPTION)
-            .color(k.quiet),
-        dark,
-    ));
+    if !matches!(place, Place::Front(_)) {
+        whole = whole.child(named(file, dark));
+    }
     let label = match player {
         _ if loading => "Loading…",
         Some(player) if player.is_playing() => "Pause",
@@ -801,7 +834,46 @@ fn player_el(
             )
             .child(volume);
     }
+    if video && !matches!(place, Place::Front(_)) {
+        let file = file.clone();
+        controls = controls.child(
+            player_button(format!("{key}-bigger"), "Bigger view", dark)
+                .on_press(move |s: &mut State| viewer::open(s, &file)),
+        );
+    }
     whole.child(controls)
+}
+
+/// A file's name and size, on one quiet line.
+pub(super) fn named(file: &Descriptor, dark: bool) -> El {
+    theme::content(
+        text(format!("{} ({})", file.name, size_label(file.bytes)))
+            .font(type_::CAPTION)
+            .color(theme::tokens(dark).quiet),
+        dark,
+    )
+}
+
+/// `file` as the viewer shows it, in at most `room`: the thread's own player or picture, drawn bigger.
+pub(super) fn front_el(file: &Descriptor, cache: &MediaCache, room: [f32; 2], dark: bool) -> El {
+    let key = format!("viewer-{}", file.id);
+    if is_clip(file) && !cache.is_broken(&file.id) {
+        let loading = matches!(cache.clips.get(&file.id), Some(Clip::Fetching));
+        let player = cache.player(&file.id);
+        return player_el(file, player, loading, key, Place::Front(room), dark);
+    }
+    match cache.images.get(&file.id) {
+        Some(Shown::Picture { image, .. }) if let Some([w, h]) = image.size() => {
+            let [w, h] = fitted([w as f32, h as f32], room, 1.0);
+            el().key(key)
+                .role("image")
+                .label(file.name.as_str())
+                .w(w)
+                .h(h)
+                .pixels(image.pixels())
+        }
+        _ => broken_box(file, key, dark),
+    }
 }
 
 /// One file under a message (spec 1, 3): a picture once fetched and decoded, the removed box when the
@@ -810,16 +882,7 @@ fn player_el(
 pub fn media_el(file: &Descriptor, cache: &MediaCache, dark: bool) -> El {
     let key = format!("media-{}", file.id);
     let size = size_label(file.bytes);
-    let named = || {
-        let k = theme::tokens(dark);
-        theme::content(
-            text(format!("{} ({size})", file.name))
-                .key(key.clone())
-                .font(type_::CAPTION)
-                .color(k.quiet),
-            dark,
-        )
-    };
+    let named = || named(file, dark).key(key.clone());
     if !client::is_media_url(&file.url) {
         return named();
     }
@@ -831,11 +894,16 @@ pub fn media_el(file: &Descriptor, cache: &MediaCache, dark: bool) -> El {
         )
     };
     if is_clip(file) {
+        let place = if cache.front.as_ref() == Some(&file.id) {
+            Place::Held
+        } else {
+            Place::Thread
+        };
         return match cache.clips.get(&file.id) {
             Some(Clip::Removed) => removed(key),
             _ if cache.is_broken(&file.id) => broken_box(file, key, dark),
-            Some(Clip::Fetching) => player_el(file, None, true, key, dark),
-            _ => player_el(file, cache.player(&file.id), false, key, dark),
+            Some(Clip::Fetching) => player_el(file, None, true, key, place, dark),
+            _ => player_el(file, cache.player(&file.id), false, key, place, dark),
         };
     }
     if !file.kind.starts_with("image/") {
@@ -848,15 +916,25 @@ pub fn media_el(file: &Descriptor, cache: &MediaCache, dark: bool) -> El {
             broken_box(file, key, dark)
         }
         Some(Shown::Picture { image, .. }) => match image.size() {
-            // Its own width up to `PICTURE_W`; the height follows its aspect.
-            Some([w, _]) => el()
-                .key(key)
-                .role("image")
-                .label(file.name.as_str())
-                .help(format!("{} ({size})", file.name))
-                .w((w as f32).min(PICTURE_W))
-                .radius(theme::radius::button)
-                .pixels(image.pixels()),
+            // Its own width up to `PICTURE_W`; the height follows its aspect. A press opens it in front.
+            Some([w, _]) => {
+                let opened = file.clone();
+                let picture = el()
+                    .key(key.clone())
+                    .role("image")
+                    .label(file.name.as_str())
+                    .help(format!("{} ({size})", file.name))
+                    .w((w as f32).min(PICTURE_W))
+                    .radius(theme::radius::button)
+                    .pixels(image.pixels());
+                theme::control(row(), dark)
+                    .key(format!("{key}-open"))
+                    .self_start()
+                    .role("button")
+                    .label(format!("Open {}", file.name))
+                    .on_press(move |s: &mut State| viewer::open(s, &opened))
+                    .child(picture)
+            }
             None => named(),
         },
         Some(Shown::Fetching) | None => named(),

@@ -620,8 +620,8 @@ fn left_side(s: &State, cx: &mut Cx<State>) -> El {
         .child(handle)
 }
 
-/// The window: the title bar, then under it the left side and the centre column; the ⋯ menu over
-/// them while it is open.
+/// The window: the title bar, then under it the left side and the centre column; the ⋯ menu, or a
+/// file in front (deck-media S17), over them while it is open.
 pub fn strips(s: &State, cx: &mut Cx<State>) -> El {
     let dark = cx.system_dark();
     let t = tok::theme(dark);
@@ -681,8 +681,11 @@ pub fn strips(s: &State, cx: &mut Cx<State>) -> El {
         .child(theme::separator(dark))
         .child(content);
     // The ⋯ menu (rune-polish S7) is no column: an overlay at the root, after ⋯, over the centre.
-    match regions::strip::draw(strip, &s.regions.strip, &s.pending, cx) {
-        Some(menu) => root.child(menu),
-        None => root,
-    }
+    root.children(regions::strip::draw(
+        strip,
+        &s.regions.strip,
+        &s.pending,
+        cx,
+    ))
+    .children(regions::viewer::draw(s, cx))
 }
