@@ -140,8 +140,8 @@ test('the pilot and its six crew agents ship in the plugin', () => {
   }
 });
 
-test('the pilot runs on Fable, which is the only model this workflow was written for', () => {
-  assert.equal(fieldOf(agentSource('pilot'), 'model'), 'fable');
+test('the pilot runs on Opus', () => {
+  assert.equal(fieldOf(agentSource('pilot'), 'model'), 'opus');
 });
 
 test('no crew agent is promoted above the model its own table budgets for it', () => {
