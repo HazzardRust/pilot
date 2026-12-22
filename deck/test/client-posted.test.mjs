@@ -77,7 +77,7 @@ test('a deck_status finish that chains, sent through the session\'s client, leav
       else process.env[name] = value;
     }
   });
-  postItem({ kind: KIND_TICKET, sliceCount: 60, title: 'Next', body: shapedTicketBody('spec'), repo: process.cwd() });
+  postItem({ kind: KIND_TICKET, title: 'Next', body: shapedTicketBody('spec'), repo: process.cwd() });
 
   await callDeckTool('deck_status', { slug: 'feature-one', slices: [], finished: FINISHED_CLEAN, principles: { ran: false, why: 'fixture: no principles pass' } });
 

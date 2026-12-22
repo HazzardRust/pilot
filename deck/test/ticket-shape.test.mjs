@@ -16,7 +16,7 @@ import { ticketShapeGaps } from '../ticket-shape.mjs';
 const { DeckRefusal, listItems, postItem, storeFile } = await import('../store.mjs');
 
 const REPO = path.resolve('D:/work/alpha');
-const aTicket = (body) => ({ kind: 'ticket', sliceCount: 60, title: 'Fix the thing', body, repo: REPO });
+const aTicket = (body) => ({ kind: 'ticket', title: 'Fix the thing', body, repo: REPO });
 
 test('an unshaped body is refused naming every gap', (t) => {
   tempDeck(t);

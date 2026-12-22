@@ -27,7 +27,7 @@ const BETA = 'D:/work/beta';
 const ARCHITECT = 'pilot:pilot-architect';
 
 const stored = (id) => listItems().find((item) => item.id === id);
-const ticket = (title, repo = ALPHA) => postItem({ kind: 'ticket', title, body: shapedTicketBody(title), repo, sliceCount: 30 });
+const ticket = (title, repo = ALPHA) => postItem({ kind: 'ticket', title, body: shapedTicketBody(title), repo });
 const queueOf = async (base, repo = ALPHA) => (await fetch(`${base}/api/tickets?repo=${encodeURIComponent(repo)}`)).json();
 
 test('/api/tickets lists the live ticket and the repository\'s red queue in deck order', async (t) => {
@@ -45,7 +45,7 @@ test('/api/tickets lists the live ticket and the repository\'s red queue in deck
   assert.equal(view.live.id, live.id);
   assert.deepEqual(view.red.map((item) => item.title), ['first', 'second'], 'yellow, closed and other repositories are left out');
   assert.equal(view.red[0].body, shapedTicketBody('first'));
-  assert.equal(view.red[0].sliceCount, 30);
+  assert.equal(view.red[0].sliceCount, null, 'no signed plan, no size');
   assert.deepEqual(view.red[0].comments, [{ from: 'user', text: 'and the footer too' }]);
   assert.equal(view.decision, null);
   assert.equal(second.id, view.red[1].id);
@@ -138,7 +138,7 @@ test('pilot tickets prints a red ticket\'s header, body and comment line', async
 
   const { code, text } = await printed(base);
   assert.equal(code, 0);
-  assert.ok(text.includes(`## ${other.id} — other (30 slices)`), 'its header');
+  assert.ok(text.includes(`## ${other.id} — other\n`), 'its header');
   assert.ok(text.includes(shapedTicketBody('other')), 'its body');
   assert.ok(text.includes('- user: and the footer too'), 'its comment line');
 });
@@ -153,6 +153,20 @@ test('pilot tickets prints no size for a ticket with no slice count, and never m
   assert.ok(text.includes(`## ${legacy.id} — legacy
 `), 'its header carries no size');
   assert.doesNotMatch(text, /min\)|\?/, 'no minutes and no placeholder');
+});
+
+// edge-cases-in-plans spec 9, A5: the architect reads no pre-Gate-1 size; a size is the signed plan's.
+test('pilot tickets prints no guess', async (t) => {
+  const base = await deckOnAPort(t);
+  takeLive(ticket('the live one').id);
+  const guessed = postStored({ kind: 'ticket', title: 'guessed', body: shapedTicketBody('guessed'), repo: ALPHA, sliceCount: 4, state: 'red' });
+  const plan = { artefact: 'docs/design/x/architecture.md', branch: 'feat/x', sha: 'abc1234', slug: 'x', sliceCount: 3, gate1: 'itm_abc123' };
+  const signed = postStored({ kind: 'ticket', title: 'signed', body: shapedTicketBody('signed'), repo: ALPHA, sliceCount: 4, state: 'red', plan });
+
+  const { text } = await printed(base);
+  assert.ok(text.includes(`## ${guessed.id} — guessed\n`), 'an unsigned ticket stored with an old count prints none');
+  assert.ok(text.includes(`## ${signed.id} — signed (3 slices)\n`), "a signed plan's count");
+  assert.equal(text.match(/slices?\)/g)?.length, 1, 'one count in the whole output, the plan\'s');
 });
 
 test('pilot tickets is exit 1 when the deck answers non-OK', async (t) => {

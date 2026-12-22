@@ -85,7 +85,7 @@ test('a stored item of an unknown kind still draws Dismiss', (t) => {
 // a chain hand-off that failed hands its ticket back to Tickets rather than losing it.
 test('Handoff failed on a chain hand-off reopens the ticket it was posted to start', (t) => {
   tempDeck(t);
-  const ticket = postItem({ kind: 'ticket', sliceCount: 60, title: 'Run 2', body: shapedTicketBody(), repo: REPO });
+  const ticket = postItem({ kind: 'ticket', title: 'Run 2', body: shapedTicketBody(), repo: REPO });
   const handoff = postItem({ kind: KIND_HANDOFF, title: `Next run: ${ticket.title}`, body: ticket.body, repo: REPO, next: ticket.id });
   resolveItem(ticket.id, `taken by ${handoff.id}`);
 
@@ -98,7 +98,7 @@ test('Handoff failed on a chain hand-off reopens the ticket it was posted to sta
 
 test('Handoff failed with no next ticket, or typed words on a chain hand-off, touch nothing else', (t) => {
   tempDeck(t);
-  const ticket = postItem({ kind: 'ticket', sliceCount: 60, title: 'Run 2', body: shapedTicketBody(), repo: REPO });
+  const ticket = postItem({ kind: 'ticket', title: 'Run 2', body: shapedTicketBody(), repo: REPO });
   const chain = postItem({ kind: KIND_HANDOFF, title: 'Next run: Run 2', body: 'spec', repo: REPO, next: ticket.id });
   resolveItem(ticket.id, `taken by ${chain.id}`);
 

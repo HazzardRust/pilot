@@ -626,7 +626,7 @@ pub fn behind_queued(deck: &Scratch, repo: &str) -> String {
         support::id_in(&support::tool(
             deck,
             "deck_post",
-            json!({ "kind": "ticket", "title": title, "body": body, "repo": repo, "author": "", "sliceCount": 1 }),
+            json!({ "kind": "ticket", "title": title, "body": body, "repo": repo, "author": "" }),
         ))
     };
     let (live, queued) = (ticket("In hand"), ticket("Queued"));

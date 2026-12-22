@@ -20,7 +20,7 @@ const ARTEFACT = 'docs/design/x/architecture.md';
 const QA = 'pilot:pilot-qa';
 const refused = (pattern) => (error) => error instanceof DeckRefusal && pattern.test(error.message);
 
-const redTicket = () => takeLive(postItem({ kind: KIND_TICKET, title: 'Wide', body: shapedTicketBody('wide'), repo: REPO, sliceCount: 3 }).id);
+const redTicket = () => takeLive(postItem({ kind: KIND_TICKET, title: 'Wide', body: shapedTicketBody('wide'), repo: REPO }).id);
 
 const gate1 = (ticket, extra = {}) =>
   postItem({

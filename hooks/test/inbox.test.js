@@ -1203,7 +1203,7 @@ async function seedGate1(deck, repo) {
   process.env.PILOT_DECK_DIR = deck.dir;
   try {
     const store = await import('../../deck/store.mjs');
-    const ticket = store.postItem({ kind: 'ticket', title: 'The ticket', body: shapedTicketBody(), repo: repo, sliceCount: 60 });
+    const ticket = store.postItem({ kind: 'ticket', title: 'The ticket', body: shapedTicketBody(), repo: repo });
     takeLive(ticket.id);
     return store.postItem({
       kind: 'gate1', title: 'Gate 1', body: 'The design.\nBase: pilot', repo: repo, ticket: ticket.id,

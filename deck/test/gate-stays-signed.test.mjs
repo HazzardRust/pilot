@@ -21,7 +21,7 @@ const SHA = '97b4833c0ffee0000000000000000000000000000';
 const reread = (id) => listItems().find((item) => item.id === id);
 
 function aGate1() {
-  const ticket = takeLive(postItem({ kind: KIND_TICKET, sliceCount: 60, title: 'Apple', body: shapedTicketBody(), repo: REPO }).id);
+  const ticket = takeLive(postItem({ kind: KIND_TICKET, title: 'Apple', body: shapedTicketBody(), repo: REPO }).id);
   return { ticket, gate: postItem({ kind: KIND_GATE1, title: 'Gate 1', body: 'The design.\nBase: pilot', repo: REPO, ...GATE1, ticket: ticket.id }) };
 }
 
