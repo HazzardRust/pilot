@@ -1,0 +1,583 @@
+{
+  "slug": "status-line-truth",
+  "feature": "Status line truth",
+  "ticket": "itm_d749dad7babf",
+  "branch": "feat/status-line-truth",
+  "base": "hazzardrust-pilot",
+  "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-status-line-truth",
+  "qa": {
+    "branch": "qa/status-line-truth",
+    "worktree": "C:\\Users\\jrylk\\Projects\\pilot-qa-status-line-truth",
+    "url": "http://127.0.0.1:64188",
+    "dir": "C:\\Users\\jrylk\\AppData\\Local\\Temp\\pilot-scratch-3DdPHh",
+    "pid": 25676,
+    "command": "pilot deck --scratch --seed-run docs/design/status-line-truth/run.json"
+  },
+  "artefact": "docs/design/status-line-truth/architecture.md",
+  "slices": [
+    {
+      "slice": "S1 An expired limit disappears from the deck, the line and the alert",
+      "state": "integrated",
+      "branch": "slice/status-line-truth-s1",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-status-line-truth-s1"
+    },
+    {
+      "slice": "S2 Each tab shows its own session's context",
+      "state": "integrated",
+      "after": [
+        "S1 An expired limit disappears from the deck, the line and the alert"
+      ],
+      "branch": "slice/status-line-truth-s2",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-status-line-truth-s2"
+    },
+    {
+      "slice": "S3 A scratch deck has its own usage",
+      "state": "integrated",
+      "after": [
+        "S1 An expired limit disappears from the deck, the line and the alert"
+      ],
+      "branch": "slice/status-line-truth-s3",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-status-line-truth-s3"
+    },
+    {
+      "slice": "S4 The deck shows ctx as a count",
+      "state": "integrated",
+      "after": [
+        "S2 Each tab shows its own session's context"
+      ],
+      "branch": "slice/status-line-truth-s4",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-status-line-truth-s4"
+    },
+    {
+      "slice": "status-line-truth",
+      "state": "in QA",
+      "branch": "feat/status-line-truth",
+      "pr": 278
+    },
+    {
+      "slice": "S5 One owner lookup for the guard's count",
+      "state": "integrated",
+      "after": [
+        "S4 The deck shows ctx as a count"
+      ],
+      "branch": "slice/status-line-truth-s5",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-status-line-truth-s5"
+    },
+    {
+      "slice": "S6 The chain reads the finishing session's context",
+      "state": "integrated",
+      "after": [
+        "S5 One owner lookup for the guard's count"
+      ],
+      "branch": "slice/status-line-truth-s6",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-status-line-truth-s6"
+    }
+  ],
+  "findings": [
+    {
+      "source": "qa",
+      "decision": "kept",
+      "what": "Q1 defect — two live runs in one folder: chain pastMark and posted-step count read the sibling's newer entry (spec 1b); added slice S6",
+      "fixed": "5581dbcc"
+    },
+    {
+      "source": "qa",
+      "decision": "kept",
+      "what": "Q2 decision — one tab per folder (deck/tabs.mjs:178) makes spec 1 / acceptance 1 'each tab its own ctx' unreachable for two sessions in one folder; asked of the user itm_26cf4a371efb, closed on its default: the tab shows the newest live session (assumed, listed at Gate 2)",
+      "notFixed": "by decision: one tab per folder stays; the tab shows the newest live session"
+    }
+  ],
+  "next": "self-pause at 227k; feat/status-line-truth at 5581dbcc; next: walkthrough itm_cd3b193b5961 is with the user, QA carries it to gate2 (integrate --trial, gate2 with 'Security: approve'); full CI on 5581dbcc: Rune deck green, Gate in progress, rerun `pilot checks 5581dbcc --wait 45`.",
+  "updatedAt": "2026-12-15T22:15:46.690Z",
+  "friction": [
+    {
+      "agent": "pilot-opportunity-analyst",
+      "what": "no case logbook or problem-analysis thread came with the case; rebuilt the IS / IS NOT table itself",
+      "evidence": "analyst report on itm_402d7612d15e"
+    },
+    {
+      "agent": "pilot-opportunity-analyst",
+      "what": "pilot store export writes an undocumented gzip of {manifest, entries}; two extra probes",
+      "evidence": "analyst report"
+    },
+    {
+      "agent": "pilot-opportunity-analyst",
+      "what": "1200-character question body limit refused the first proposal post",
+      "evidence": "itm_d8cdef3b9625"
+    },
+    {
+      "kind": "drain",
+      "what": "signed gate1 left its ticket red until the pilot deck_resolved the gate; found by grepping landing.mjs:434",
+      "size": 4
+    },
+    {
+      "agent": "pilot-architect",
+      "what": "three hard-coded copies of the usage state path beside the one that honours PILOT_USAGE_FILE",
+      "evidence": "statusline.js:43, context-usage-alert.js:36, context-size-guard.js:159"
+    },
+    {
+      "agent": "pilot-architect",
+      "what": "files at 795-799 of the 800-line bar rule out the obvious design",
+      "evidence": "server-routes.mjs 795, store-runs.mjs 799"
+    },
+    {
+      "agent": "pilot-architect",
+      "what": "finding which process writes the usage file took 5 probes; the user's statusLine is claude-meter",
+      "evidence": "scripts/install-settings.mjs:554"
+    },
+    {
+      "kind": "drain",
+      "what": "cargo release build of Rune in the plugin cache for a human step: 11m 48s",
+      "size": 708
+    },
+    {
+      "kind": "drain",
+      "what": "co-pilot crew-handoff read as a false lane release; old co-pilot resumed past its context mark before the handoff item was read",
+      "size": 6
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "pilot worktrees remove refused a throwaway red-then-green worktree as kept dirty after test files were copied in; had to revert and delete them first",
+      "evidence": "S1 report: 'kept dirty'"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "repo has no tsc, lint or build script; implementer probed npx tsc and npm run lint to find out",
+      "evidence": "S1 report: both no-ops"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "slice selection missed deck/test/telemetry-line.test.mjs, a fixture with a hand-typed reset date now past; integrate's run caught it",
+      "evidence": "integrate: 6617 pass, 1 fail, telemetry-line.test.mjs:201"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "a scratch deck's GET /api/usage needs its bearer secret; the first red was a 401, not the behaviour, costing one test cycle",
+      "evidence": "S3 report"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "Chrome DevTools tools unavailable in the implementer session, so S3's look was shown through HTTP and header HTML, not a browser",
+      "evidence": "S3 report B3"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "the 12 h entry window made fixed-date fixtures (posted-step NOW, count-at AT) look stale, costing one red round",
+      "evidence": "S2 report friction 1"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "the real-store guard throws inside node --test, so a test reaching readUsage without PILOT_DECK_DIR reads null silently; cost one 13-min gate run",
+      "evidence": "S2 report: context-usage.test.js red alone, green with temp PILOT_DECK_DIR"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "pilot wait-for caps at 2.5 minutes in a subagent, so a 13-minute gate took about 6 waits",
+      "evidence": "S2 report friction 3"
+    },
+    {
+      "agent": "pilot:pilot-co-pilot",
+      "what": "S2 ran 404+/226- over 21 files, past the 400-line bar; main approved integrating as one slice (assumed row for Gate 2); cutting the L1 seeder moves as their own slice would have kept it under",
+      "evidence": "main's reply; S2 report"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "context compacted at start; first message reported a lost state that was not real (reset-to-HEAD reflog entry from worktree creation)",
+      "evidence": "S4 first message, reflog 'reset: moving to HEAD'"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "Chrome DevTools MCP tools not loaded; chrome --headless --dump-dom/--screenshot hung against the deck page; drove its own headless Chrome over CDP",
+      "evidence": "S4 report friction"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "chain.test.mjs 'no copy of the mark in deck/' guard not named in the brief's lessons; cost one gate run",
+      "evidence": "log 20261215T200209985Z-test-implementer.log"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "signed Interface did not name the browser as readUsage's consumer via server-routes, forcing a seam change (ctx.text)",
+      "evidence": "S4 report pushback"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "slice-scope selection missed hooks/test/context-usage.test.js, which imports deck/usage.mjs dynamically; integrate caught 2 reds (third such miss this run, after S1 telemetry-line)",
+      "evidence": "integrate log 20261215T200546411Z-slice-status-line-truth-s4.log; 'deferred: selection is 40923 characters of argv'"
+    },
+    {
+      "agent": "pilot:pilot-co-pilot",
+      "what": "full checks at b8e57c0 read red: the Gate run was cancelled by QA's push to the same branch (the brief's known flake)",
+      "evidence": "pilot checks: 'red at b8e57c0: gate (windows-latest)'; gh run 49645245232 conclusion cancelled"
+    },
+    {
+      "agent": "pilot:pilot-qa",
+      "what": "two interactive claude consoles started by QA never got past startup (likely the folder-trust prompt); acceptance 1 moves to a walkthrough step",
+      "evidence": "QA: no MCP children, no usage write, no run registered; both stopped by PID"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "pre-commit hook refused a heredoc append to a tracked test file; redone with Edit",
+      "evidence": "S5 report"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "slice test selection deferred again (41588 chars of argv over 24000); importer files run by hand",
+      "evidence": "S5 report"
+    },
+    {
+      "agent": "pilot:pilot-qa",
+      "what": "a scratch deck exits when its worktree is fast-forwarded to a new tip; QA restarts it after each tip",
+      "evidence": "QA: the 51380 deck died on the S5 fast-forward"
+    },
+    {
+      "agent": "pilot:pilot-architect",
+      "what": "the plan's spec 1 and §2.1 row 1 assumed one tab per session; the deck keys tabs by folder (deck/tabs.mjs:178), found only at QA",
+      "evidence": "QA probe two live runs one folder; tabFor(tabs, repo)"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "the brief named chain and posted-step only; the main posted-row path is deck_post, where the client dropped run (run: undefined); found by tracing client.mjs withSessionIdentity",
+      "evidence": "S6 report pushback"
+    },
+    {
+      "agent": "pilot:pilot-co-pilot",
+      "what": "slice selection deferred on every integrate (argv over 24000) and missed dynamic importers twice (S1, S4); integrate's wider run caught both",
+      "evidence": "integrate logs: 'selection is 44xxx characters of argv, over 24000'"
+    }
+  ],
+  "trailers": {
+    "S1": {
+      "at": "6f0c4b3ca584a59a1546e2505bd1cd91444354d7",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE",
+        "Review: pilot:typescript-reviewer a7f6b1feb2539197d 0/0/0/1/0 0 0 0 1",
+        "Evidence: B1 test: red on the base in a detached throwaway worktree, green after. readUsage and readSnapshot return session: null for a limit 1 s past reset, and the live weekly beside it stays.",
+        "Evidence: B2 test: red then green. context-usage-alert.js spawned on a 95% limit 1 s past reset prints nothing and leaves no claim files.",
+        "Evidence: B3 test: red then green. Stored 85% with a payload of 40% in the same window writes 85%. A later window at 3% writes 3%. A stored limit past reset with no payload limit writes null.",
+        "Evidence: B4 test: red then green. buildLine with a past session limit and a live weekly one gives `Opus repo | wk 20%`.",
+        "Evidence: B5 test: green. {pct: 50, resetsAt: null} is kept. It was not red on the base, because the base never dropped anything.",
+        "Evidence: B6 test: red then green. With PILOT_USAGE_FILE set, the status line writes there, nothing is written under HOME, and readUsage reads 61.",
+        "Evidence: gate pilot test --as implementer --scope slice: 810 pass, 0 fail.",
+        "Evidence: fixture fix deck/test/telemetry-line.test.mjs resetsAt 2026-09-01 -> 2100-01-01 (past reset under spec 2); telemetry-line, view-usage, inbox: 91 pass, 0 fail."
+      ]
+    },
+    "S2": {
+      "at": "0038738dc973d7bab18abf6d2dd4288b6c15cae8",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: WARN",
+        "Review: pilot:typescript-reviewer af88b625885345380 0/0/2/3/0 0 0 3 2",
+        "Evidence: B1 test: 'two sessions in one folder both stay': nextDecks keeps 2 entries; buildState too ('the status line keeps two sessions in one folder').",
+        "Evidence: B2 test: 'a tab shows its owner, not the newer sibling': entryFor owners [A], owned [A,B] returns A's 100000.",
+        "Evidence: B3 test: 'after /clear the new session replaces the old': unowned newer C wins; an older C does not.",
+        "Evidence: B4 test: 'the chain reads the finishing session': countAt [A],[A,B] returns A's count under the mark, pastAdvisoryAt false; B's run reads B's, true.",
+        "Evidence: B5 test: 'the usage log holds folders, not sessions': readSnapshot gives 1 folder key, the newest ctx 55, no session id in its JSON.",
+        "Evidence: B6 test: 'an old-shape file reads as no figure': a folder-keyed entry gives null; nextDecks keeps it unchanged.",
+        "Evidence: B7 look: NOT done (two real sessions and tabs); substitute: the real status line ran twice in one folder with a temp PILOT_USAGE_FILE, each printed its own count (ctx 40k, ctx 300k), the file held 2 entries, countAt per owner gave 40000 and 300000, the usage log one folder key with ctx 30. Live look carried to QA (L10).",
+        "Evidence: behaviours 1-6 red on S1 tip afe51ca2 in a throwaway worktree (18 fail), green after.",
+        "Evidence: gate pilot test --scope slice: 6626 pass, 0 fail."
+      ]
+    },
+    "S3": {
+      "at": "cecf09c9a51fc00f76ee2692aaf5e3ec612bc662",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE",
+        "Review: pilot:typescript-reviewer a7609e9e8e51b138d 0/0/0/3/0 0 0 0 3",
+        "Evidence: B1 test: a scratch deck reads its own file. On S1's tip, the scratch /api/usage answered the inherited live file's figures, {ctx 73, session 88, weekly 91}, where all-null was expected. Green after daemonEnv added PILOT_USAGE_FILE: all-null with no scratch file, and 12/34/56 once the hook wrote the scratch file.",
+        "Evidence: B2 test: a scratch session writes the scratch file. With the PILOT_USAGE_FILE line removed, it went red: the sentinel home file's mtime moved. With the line, it is green: the sentinel is untouched and the scratch file holds session 43, weekly 65.",
+        "Evidence: B3 look: a scratch deck from this branch on :55326; its /api/usage was {ctx:null, session:null, weekly:null}, and its header HTML read \"session unknown, weekly unknown\". The live file read through readUsage gave weekly 59.",
+        "Evidence: gate pilot test --as implementer --scope slice: 1041 pass, 0 fail."
+      ]
+    },
+    "S4": {
+      "at": "e553aeb747c96315942aee3a7e97484f2253dc42",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE",
+        "Reviewed-by: pilot:rust-reviewer: APPROVE",
+        "Review: pilot:typescript-reviewer a279331624899c48e 0/0/0/2/1 0 0 0 1",
+        "Review: pilot:rust-reviewer a921499d2899020c2 0/0/0/3/0 0 0 0 2",
+        "Evidence: B1 test: a count with no percentage still shows. readUsage on an owner entry {tokens:172620, ctx:null}, built by the real nextDecks, gave null on 24b264b3 (red); after, {tokens:172620, window:1000000, band:'fine', text:'173k'} (green).",
+        "Evidence: B2 test: usageView gives ctx/ctxBand '173k' fine (1M), '230k' warm (1M), '260k' critical (no window), '173k' critical (200k), '1.5M' critical (2M); red before (undefined), green after.",
+        "Evidence: B3 look: scratch deck :56600, usage file written by the real status-line hook; line `ctx 173k` green; web header \"ctx 173k\" usage-fine, light and dark (headless Chrome over CDP, PNGs looked at); Rune release header \"pilot ctx 173k\" green, light and dark (--snap PNGs); no percentage of the window.",
+        "Evidence: gate pilot test --as implementer full run: 6636 pass, 0 fail; cargo build --release ok; cargo test deck/rune 380 passed, 0 failed, 1 ignored; cargo fmt --check clean.",
+        "Evidence: fixture fix hooks/test/context-usage.test.js :786 and :839 moved to the count shape (33k; 60k/20k), each test's intent kept."
+      ]
+    },
+    "S5": {
+      "at": "3528c913569b02b3d56a678e263cfe7f4cdb9d14",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE",
+        "Review: pilot:typescript-reviewer abe37c80857a9ed9a 0/0/0/2/0 0 0 0 2",
+        "Evidence: B1 run: all existing countAt, pastAdvisoryAt, chain, posted-step and usage tests are green with no assertion weakened; the only test edit is count-at.test.js passing {owners, owned} for two positional args.",
+        "Evidence: B2 test: 'the tab, the posted row and the chain read one entry through countFor': one owner with a dismissed sibling whose entry is newer and over the mark; countFor, the tab, pastAdvisoryFor and the postedStep row give 19000 / '19k' / false / 19000. Red: countFor and pastAdvisoryFor did not exist.",
+        "Evidence: gate pilot test slice run 834 pass, 0 fail; node --test over the 24 importer files 562 pass, 0 fail, 10 skipped."
+      ]
+    },
+    "S6": {
+      "at": "aaf8ce33c809396d33d511d2c487a9a0182db6de",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE",
+        "Review: pilot:typescript-reviewer a99737ffc196b1bec 0/0/1/4/0 0 0 2 1",
+        "Evidence: B1 test: usage.test 'two live runs in one folder (S6)': owner 100k/60s, sibling 900k/1s; pastAdvisoryFor(dir,'sess-own') false, countFor 100000, posted 100000; 'sess-sib' true / 900000; no session 900000. Red on 8faf0b3f, green after.",
+        "Evidence: B2 test: chain.test 'the mark is read for the finishing run's own session': pastMark asked [ALPHA,'sess-own']. Red ([ALPHA]), green after.",
+        "Evidence: B3 test: posted-step.test through callTool on two live runs: deck_post with the owner's run gives posted tokens 100000 (red 900000); a deck_status clean finish posts no hand-off (red: one chained on the sibling's 900k).",
+        "Evidence: B4 test: client-author.test 'a deck_post carries the session's own run': forwarded run 'r1', never the agent's 'r-forged'. Red on 8faf0b3f, green after.",
+        "Evidence: gate pilot test --scope slice 950 pass, 0 fail; node --test over 47 importer files 1032 pass, 0 fail."
+      ]
+    }
+  },
+  "principles": {
+    "ran": true,
+    "at": "b8e57c04"
+  },
+  "gate1At": "2026-12-15T10:11:36.525Z",
+  "agents": [
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S1",
+      "start": "2026-12-15T18:11:50.000Z",
+      "end": "2026-12-15T18:40:00.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S1",
+      "start": "2026-12-15T18:58:00.000Z",
+      "end": "2026-12-15T19:10:00.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S2",
+      "start": "2026-12-15T19:42:00.000Z",
+      "end": "2026-12-15T21:20:00.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S3",
+      "start": "2026-12-15T19:42:00.000Z",
+      "end": "2026-12-15T20:05:00.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S4",
+      "start": "2026-12-15T22:05:00.000Z",
+      "end": "2026-12-15T22:55:00.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S4",
+      "start": "2026-12-15T23:20:00.000Z",
+      "end": "2026-12-16T00:05:00.000Z"
+    },
+    {
+      "agent": "pilot:pilot-fundamentalist",
+      "start": "2026-12-16T00:40:00.000Z",
+      "end": "2026-12-16T01:05:00.000Z"
+    },
+    {
+      "agent": "pilot:bug-finder",
+      "start": "2026-12-16T00:40:00.000Z",
+      "end": "2026-12-16T00:42:00.000Z"
+    },
+    {
+      "agent": "pilot:security-reviewer",
+      "start": "2026-12-16T00:40:00.000Z",
+      "end": "2026-12-16T00:42:00.000Z"
+    },
+    {
+      "agent": "pilot:pilot-qa",
+      "start": "2026-12-16T00:40:00.000Z",
+      "end": "2026-12-16T04:20:00.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S5",
+      "start": "2026-12-16T01:35:00.000Z",
+      "end": "2026-12-16T02:00:00.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S6",
+      "start": "2026-12-16T02:45:00.000Z",
+      "end": "2026-12-16T03:20:00.000Z"
+    },
+    {
+      "agent": "pilot:security-reviewer",
+      "slice": "S6",
+      "start": "2026-12-16T03:22:00.000Z",
+      "end": "2026-12-16T03:24:00.000Z"
+    }
+  ],
+  "tests": [
+    {
+      "where": "implementer",
+      "branch": "slice/status-line-truth-s1",
+      "sha": "9161386360f41c3c27703d415f8b27e5955a27af",
+      "scope": "selected 49 of 832 test files since 9161386; deferred: selection is 40920 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 0.95,
+      "at": "2026-12-15T18:16:16.834Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/status-line-truth",
+      "sha": "9161386360f41c3c27703d415f8b27e5955a27af",
+      "scope": "full suite: selection is 44067 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 15.07,
+      "at": "2026-12-15T18:32:42.038Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/status-line-truth",
+      "sha": "9161386360f41c3c27703d415f8b27e5955a27af",
+      "scope": "full suite: selection is 44067 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 14.71,
+      "at": "2026-12-15T18:53:02.869Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/status-line-truth-s3",
+      "sha": "afe51ca22560d45b3dad9b090e3fad24f66d0fd0",
+      "scope": "selected 106 of 833 test files since afe51ca",
+      "exit": 0,
+      "minutes": 2.6,
+      "at": "2026-12-15T18:58:49.498Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/status-line-truth-s2",
+      "sha": "62ffdef52fd18361b3dc0f4c4335697db3eeef88",
+      "scope": "full suite: selection is 41586 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 13.22,
+      "at": "2026-12-15T19:18:23.144Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/status-line-truth-s2",
+      "sha": "0038738dc973d7bab18abf6d2dd4288b6c15cae8",
+      "scope": "full suite: selection is 41586 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 13.38,
+      "at": "2026-12-15T19:32:49.811Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/status-line-truth",
+      "sha": "5c2c77e3de0781331f28c1a5dc2186ded0809b5d",
+      "scope": "full suite: selection is 44835 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 14.92,
+      "at": "2026-12-15T19:48:41.237Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/status-line-truth-s4",
+      "sha": "2a742cc40a4bb49e7a891f6ecd65fc824f80abe6",
+      "scope": "selected 48 of 833 test files since 24b264b; deferred: selection is 40923 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 0.99,
+      "at": "2026-12-15T20:03:09.582Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/status-line-truth-s4",
+      "sha": "9cab511ef7b5788abc10163b47d2f36028b842d9",
+      "scope": "selected 48 of 833 test files since 24b264b; deferred: selection is 40923 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 1.01,
+      "at": "2026-12-15T20:04:41.354Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/status-line-truth",
+      "sha": "24b264b32e34ccf111938cbfaf182f4536f196f1",
+      "scope": "full suite: selection is 44070 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 15.1,
+      "at": "2026-12-15T20:20:52.541Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/status-line-truth-s4",
+      "sha": "e553aeb747c96315942aee3a7e97484f2253dc42",
+      "scope": null,
+      "exit": 0,
+      "minutes": 15.34,
+      "at": "2026-12-15T20:39:41.600Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/status-line-truth",
+      "sha": "24b264b32e34ccf111938cbfaf182f4536f196f1",
+      "scope": "full suite: selection is 44153 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 15.04,
+      "at": "2026-12-15T20:55:18.247Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/status-line-truth-s5",
+      "sha": "5eae78bd1c91b694c2a7f6271351e2de9335adc3",
+      "scope": "selected 59 of 833 test files since 5eae78b; deferred: selection is 41588 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 1.17,
+      "at": "2026-12-15T21:15:15.359Z"
+    },
+    {
+      "where": "qa",
+      "branch": "qa/status-line-truth",
+      "sha": "b8e57c049f267f0b68ff99dc69438ef8ad40f5b2",
+      "scope": "full suite: selection is 46080 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 19.65,
+      "at": "2026-12-15T21:16:46.005Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/status-line-truth",
+      "sha": "5eae78bd1c91b694c2a7f6271351e2de9335adc3",
+      "scope": "full suite: selection is 44751 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 15.49,
+      "at": "2026-12-15T21:31:31.314Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/status-line-truth-s6",
+      "sha": "a219787829939be8df2e646bff2071c4d3affa83",
+      "scope": "selected 76 of 833 test files since 8faf0b3; deferred: selection is 41087 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 1.18,
+      "at": "2026-12-15T21:39:32.215Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/status-line-truth-s6",
+      "sha": "aaf8ce33c809396d33d511d2c487a9a0182db6de",
+      "scope": "selected 77 of 833 test files since 8faf0b3; deferred: selection is 41087 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 1.17,
+      "at": "2026-12-15T21:41:23.434Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/status-line-truth",
+      "sha": "8faf0b3fb279bbc8f8ab8c807ecd04e08376398c",
+      "scope": "full suite: selection is 44238 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 14.88,
+      "at": "2026-12-15T21:57:01.077Z"
+    },
+    {
+      "where": "qa",
+      "branch": "qa/status-line-truth",
+      "sha": "5581dbccb92cc264e4b978824c5d9a1daddbb26b",
+      "scope": "full suite: selection is 46080 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 15.19,
+      "at": "2026-12-15T22:12:54.276Z"
+    }
+  ]
+}

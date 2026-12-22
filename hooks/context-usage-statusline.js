@@ -40,7 +40,7 @@ const { colourFor, tokens } = require('./lib/guard-status.js');
 const { lastAssistantUsage } = require('./lib/transcript-tail.js');
 const { windowFor } = require('./lib/model-windows.js');
 
-const STATE_PATH = path.join(os.homedir(), '.claude', 'context-usage-state.json');
+const { statePath, readState, liveLimit, mergeLimit, nextDecks } = require('./lib/usage-state.js');
 
 const DECK_FILENAME = 'deck.json';
 
@@ -155,61 +155,6 @@ function readLimits(data) {
   return { session: readLimit(rl.five_hour), weekly: readLimit(rl.seven_day) };
 }
 
-// How long a directory's reading stays in the map (A11). Long enough that a
-// session parked over a lunch or a meeting still shows its figure, short enough
-// that yesterday's run does not. `deck/usage.mjs` hides an entry older than this
-// and declares the same twelve hours for the reason it re-declares the path;
-// this comment is the join, so change one and change the other.
-const DECK_WINDOW_MS = 12 * 60 * 60 * 1000;
-
-// Every session's last reading, under its own working directory (spec 31, L31).
-//
-// The top-level `ctx` below is whichever status line refreshed last, which is
-// what put one deck's percentage on every deck's tab. This map is keyed the way
-// the deck keys a directory, so a page can ask for the reading of the deck it is
-// showing and get nothing — never a neighbour's number — when that session has
-// not reported.
-//
-// Bounded rather than kept: this file is rewritten on every turn of every
-// session on the machine, and what it holds here is liveness. The deck's own
-// `decks` map is no precedent — a deck number is never reused, so that map may
-// never lose an entry, and this one holds nothing but a figure that expires.
-// A refresh with no reading of its own leaves the directory's last one where it
-// is, exactly as the top-level `ctx` is left.
-// `sessionId` is recorded on the entry this call writes, never on one it only
-// keeps: it is who is speaking *now*, not a fact about an entry from a turn
-// ago. The context-size guard is why — two sessions can work the same
-// directory one after another (a hand-off, then `/clear`), and a directory
-// alone cannot tell them apart. Without the writer on the entry, a fresh
-// session's first read of the map finds the directory's last figure and has
-// no way to know it was never this session's own.
-//
-// `tokens` and `window` are the count `contextTokens` read, on the entry only
-// when the payload carried them: the guard reads the count and never converts
-// `ctx`, which stays for the display and the deck's usage page.
-function decksWith(previous, ctx, dir, sessionId, count) {
-  const was = (previous && typeof previous === 'object') ? previous : {};
-  const now = Date.now();
-  const kept = {};
-  Object.keys(was).forEach(function (key) {
-    const entry = was[key];
-    const at = entry ? Date.parse(entry.at) : NaN;
-    if (Number.isFinite(at) && now - at <= DECK_WINDOW_MS) kept[key] = entry;
-  });
-  const tokens = count && typeof count.tokens === 'number' ? count.tokens : null;
-  if ((typeof ctx === 'number' || tokens !== null) && typeof dir === 'string' && dir.trim() !== '') {
-    const entry = {
-      ctx: typeof ctx === 'number' ? ctx : null,
-      at: new Date(now).toISOString(),
-      session_id: typeof sessionId === 'string' && sessionId !== '' ? sessionId : null,
-    };
-    if (tokens !== null) entry.tokens = tokens;
-    if (count && typeof count.window === 'number') entry.window = count.window;
-    kept[repoKey(dir)] = entry;
-  }
-  return kept;
-}
-
 // A plain snapshot — no history, no thresholds. The alert hook derives
 // everything it needs from this, so there is no shared state to keep in sync.
 //
@@ -223,14 +168,28 @@ function decksWith(previous, ctx, dir, sessionId, count) {
 // `decks` is added beside those four and never instead of them: the guard reads
 // the top level and belongs to another slice, so an older reader of this file
 // goes on reading exactly what it always read (L31).
+//
+// The `decks` map holds every session's last reading under its own session id,
+// with the folder it was taken in (L1): two sessions in one folder are two
+// entries, and the deck, the guard and the chain pick one by its run
+// (`entryFor`). `tokens` and `window` are the count `contextTokens` read, on
+// the entry only when the payload carried them; `ctx` stays for the display.
 function buildState(prev, ctx, limits, sessionId, dir, count) {
   const old = (prev && typeof prev === 'object') ? prev : {};
+  const now = Date.now();
+  const reading = {
+    sessionId,
+    dir: typeof dir === 'string' && dir.trim() !== '' ? repoKey(dir) : null,
+    ctx,
+    tokens: count && typeof count.tokens === 'number' ? count.tokens : undefined,
+    window: count && typeof count.window === 'number' ? count.window : undefined,
+  };
   return {
     ctx: typeof ctx === 'number' ? ctx : (old.ctx ?? null),
-    session: limits.session || old.session || null,
-    weekly: limits.weekly || old.weekly || null,
+    session: mergeLimit(old.session, limits.session, now),
+    weekly: mergeLimit(old.weekly, limits.weekly, now),
     session_id: typeof sessionId === 'string' && sessionId !== '' ? sessionId : null,
-    decks: decksWith(old.decks, ctx, dir, sessionId, count),
+    decks: nextDecks(old.decks, reading, now),
   };
 }
 
@@ -238,18 +197,10 @@ function buildState(prev, ctx, limits, sessionId, dir, count) {
 // otherwise be able to catch a half-written file.
 function writeState(state) {
   try {
-    fs.mkdirSync(path.dirname(STATE_PATH), { recursive: true });
-    atomicWriteFileSync(STATE_PATH, JSON.stringify(state));
+    fs.mkdirSync(path.dirname(statePath()), { recursive: true });
+    atomicWriteFileSync(statePath(), JSON.stringify(state));
   } catch (err) {
     // Best effort. A failed write just means no alert until the next refresh.
-  }
-}
-
-function readState() {
-  try {
-    return JSON.parse(fs.readFileSync(STATE_PATH, 'utf8'));
-  } catch (err) {
-    return {};
   }
 }
 
@@ -301,11 +252,15 @@ function buildLine(data, count, limits, deckNumber) {
   const model = (data && data.model && (data.model.display_name || data.model.id)) || 'claude';
   const parts = [model + ' ' + path.basename(workspaceDir(data))];
   const l = limits || {};
+  const now = Date.now();
+  const session = liveLimit(l.session, now);
+  const weekly = liveLimit(l.weekly, now);
 
-  // A segment whose reading is unknown is left out rather than shown as 0.
+  // A segment whose reading is unknown, or whose window has ended, is left out
+  // rather than shown as 0.
   if (count && typeof count.tokens === 'number') parts.push(countSegment(count));
-  if (l.session) parts.push(segment('ses', l.session.pct));
-  if (l.weekly) parts.push(segment('wk', l.weekly.pct));
+  if (session) parts.push(segment('ses', session.pct));
+  if (weekly) parts.push(segment('wk', weekly.pct));
   if (typeof deckNumber === 'number') parts.push(deckNumberSegment(deckNumber));
 
   return parts.join(' | ');
@@ -372,7 +327,6 @@ function main() {
 module.exports = {
   computePercentage, readLimits, buildState, buildLine, shownCount,
   deckFile, readDeck, deckNumberFor,
-  STATE_PATH,
 };
 
 if (require.main === module) main();

@@ -538,6 +538,18 @@ test('a finish under the mark takes the head and posts nothing', (t) => {
   assert.equal(reread(ticket.id).live, true, 'the head is taken live in place');
 });
 
+test("the mark is read for the finishing run's own session (status-line-truth S6)", (t) => {
+  tempDeck(t);
+  const run = registerRun({ repo: ALPHA, pid: process.pid });
+  aTicket('Next', 'spec');
+  finish(run);
+  const asked = [];
+
+  chainNext(ALPHA, { session: 'sess-own', pastMark: (...args) => (asked.push(args), false) });
+
+  assert.deepEqual(asked, [[ALPHA, 'sess-own']], "the finishing session's entry, never a sibling's");
+});
+
 test("the chain follows the guard's mark through the default pastMark", async (t) => {
   for (const [tokens, under] of [[advisory() - 1, true], [advisory() + 1, false]]) {
     await t.test(`${tokens} tokens`, (st) => {

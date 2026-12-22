@@ -51,9 +51,9 @@ function scratch(t, lander) {
 
 /** A top-level session (no `agent_id`) whose status line wrote `tokens` for REPO. */
 function sessionAt(home, tokens) {
-  const entry = { ctx: 5, tokens: tokens, window: 1000000, at: new Date().toISOString(), session_id: 'sess-lander' };
+  const entry = { dir: REPO, ctx: 5, tokens: tokens, window: 1000000, at: new Date().toISOString() };
   fs.writeFileSync(path.join(home, '.claude', 'context-usage-state.json'),
-    JSON.stringify({ ctx: 5, session_id: 'sess-lander', decks: { [REPO]: entry } }), 'utf8');
+    JSON.stringify({ ctx: 5, session_id: 'sess-lander', decks: { 'sess-lander': entry } }), 'utf8');
   return { hook_event_name: 'PostToolUse', session_id: 'sess-lander', cwd: REPO, tool_name: 'Bash' };
 }
 

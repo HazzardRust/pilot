@@ -26,12 +26,18 @@ function tokens(count) {
 /**
  * The bands of a context count: the same flat marks `run()` warns at
  * (`marksFor`, scaled the same way for a small window). The subagent rows and
- * the main status line's `ctx` segment both colour by them.
+ * the main status line's `ctx` segment both colour by them, and the deck's
+ * header bands its `ctx` by `bandFor`.
  */
-function colourFor(used, size) {
+function bandFor(used, size) {
   const marks = require('../context-size-guard.js').marksFor(size);
-  if (used >= marks.hard) return '\x1b[1;31m'; // bold red
-  if (used >= marks.advisory) return '\x1b[33m'; // yellow
+  return used >= marks.hard ? 'critical' : used >= marks.advisory ? 'warm' : 'fine';
+}
+
+function colourFor(used, size) {
+  const band = bandFor(used, size);
+  if (band === 'critical') return '\x1b[1;31m'; // bold red
+  if (band === 'warm') return '\x1b[33m'; // yellow
   return '\x1b[32m'; // green
 }
 
@@ -96,6 +102,7 @@ function statusRows(payload) {
 
 module.exports = {
   MAX_STATUS_INPUT_CHARS: MAX_STATUS_INPUT_CHARS,
+  bandFor: bandFor,
   colourFor: colourFor,
   statusRows: statusRows,
   tokens: tokens,
