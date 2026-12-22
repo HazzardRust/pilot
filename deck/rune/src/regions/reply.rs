@@ -11,7 +11,7 @@ use serde::Deserialize;
 
 use crate::act::{self, Acted, Action};
 use crate::app::State;
-use crate::regions::media::{self, Chip, ChipState};
+use crate::regions::media::{self, Chip};
 use crate::table::Table;
 use crate::theme::{self, space};
 
@@ -357,10 +357,7 @@ impl Local {
 
     /// The chips the deck has taken, each with its media id: what a reply sent now carries.
     fn taken(&self) -> impl Iterator<Item = (u64, String)> + '_ {
-        self.chips.iter().filter_map(|chip| match &chip.state {
-            ChipState::Taken(file) => Some((chip.key, file.id.clone())),
-            _ => None,
-        })
+        media::taken(&self.chips)
     }
 
     /// The media ids a reply sent now carries (`files=`).
@@ -370,12 +367,7 @@ impl Local {
 
     /// How many chips are taken and how many still on the way up: Send waits on the second (E6).
     pub fn uploads(&self) -> (usize, usize) {
-        let flying = self
-            .chips
-            .iter()
-            .filter(|chip| chip.state == ChipState::Uploading)
-            .count();
-        (self.taken().count(), flying)
+        media::uploads(&self.chips)
     }
 
     /// An option pressed: a locked one posts nothing; a confirming one asks first and posts on its
@@ -836,7 +828,9 @@ pub fn draw(v: &serde_json::Value, local: &Local, cx: &mut Cx<State>) -> El {
         // Files dropped anywhere on the box attach to this thread's reply (deck-media spec 1).
         .on_drop_files(
             move |s: &mut State, paths: &[std::path::PathBuf], _: &mut Tx| {
-                media::drop_files(s, &drop_at, paths)
+                media::drop_files(s, &drop_at, paths, |r| {
+                    (&mut r.reply.chips, &mut r.reply.note)
+                })
             },
         )
         // The page's hairline above the box (deck.css:225).

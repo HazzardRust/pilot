@@ -18,7 +18,7 @@ use support::{client_for, item, secret, taken};
 fn chat_only(s: &State, cx: &mut Cx<State>) -> El {
     let none = Value::Null;
     let v = s.view.regions.get("chat").unwrap_or(&none);
-    regions::chat::draw(v, &s.regions.chat, cx)
+    regions::chat::draw(v, &s.regions.chat, &s.regions.media, &none, cx)
 }
 
 fn press(rt: &mut Runtime<State>, key: Key) {
@@ -30,7 +30,7 @@ fn press(rt: &mut Runtime<State>, key: Key) {
 }
 
 /// Ctrl+Enter as Windows reports it: `ctrl`, and `cmd` with it off macOS (rune `map_mods`).
-fn ctrl_enter(rt: &mut Runtime<State>) {
+pub fn ctrl_enter(rt: &mut Runtime<State>) {
     rt.key(KeyEvent {
         key: Key::Enter,
         mods: Mods {
@@ -43,7 +43,7 @@ fn ctrl_enter(rt: &mut Runtime<State>) {
 }
 
 /// A deck with one registered run, so the deck has made its chat; answers the run's repo.
-fn a_deck_with_a_chat(deck: &support::Scratch) -> String {
+pub fn a_deck_with_a_chat(deck: &support::Scratch) -> String {
     let dir = deck.dir.join("work");
     std::fs::create_dir_all(&dir).expect("a directory");
     let repo = dir.to_str().expect("a utf-8 path").to_string();
@@ -54,7 +54,7 @@ fn a_deck_with_a_chat(deck: &support::Scratch) -> String {
     repo
 }
 
-fn view_of(client: &Client, repo: &str) -> View {
+pub fn view_of(client: &Client, repo: &str) -> View {
     client
         .view(&Query {
             run: Some(repo.into()),
@@ -63,7 +63,7 @@ fn view_of(client: &Client, repo: &str) -> View {
         .expect("the deck's view")
 }
 
-fn chat_id(view: &View) -> String {
+pub fn chat_id(view: &View) -> String {
     view.regions["chat"]["id"]
         .as_str()
         .expect("the deck's chat thread")

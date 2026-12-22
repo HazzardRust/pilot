@@ -12,7 +12,8 @@ use crate::support;
 
 use pilot_deck::app::State;
 use pilot_deck::client::{Client, Refusal};
-use pilot_deck::regions::media::{self, ChipState};
+use pilot_deck::regions::Locals;
+use pilot_deck::regions::media::{self, Chip, ChipState};
 use rune::{Env, Runtime};
 use serde_json::json;
 
@@ -103,6 +104,11 @@ fn settle(s: &mut State) {
     }
 }
 
+/// The reply box's chips and note, as `reply::draw` names them.
+fn reply_box(r: &mut Locals) -> (&mut Vec<Chip>, &mut Option<String>) {
+    (&mut r.reply.chips, &mut r.reply.note)
+}
+
 fn refused(s: &State, name: &str) -> Option<String> {
     s.regions
         .reply
@@ -131,14 +137,14 @@ fn a_folder_or_a_fifth_file_is_refused_before_upload() {
         })
         .collect();
 
-    media::drop_files(&mut s, ITEM, &[folder]);
-    media::drop_files(&mut s, ITEM, &files);
+    media::drop_files(&mut s, ITEM, &[folder], reply_box);
+    media::drop_files(&mut s, ITEM, &files, reply_box);
     // The note is the drop's own: the next drop starts it afresh, as the page's does.
     assert_eq!(
         s.regions.reply.note.as_deref(),
         Some("A reply takes at most 4 files.")
     );
-    media::drop_files(&mut s, ITEM, &files[..1]);
+    media::drop_files(&mut s, ITEM, &files[..1], reply_box);
     settle(&mut s);
 
     assert_eq!(
@@ -224,7 +230,7 @@ fn a_refusal_from_the_deck_shows_on_the_chip() {
     s.view
         .regions
         .insert("reply".into(), json!({ "mode": "reply", "id": id }));
-    media::drop_files(&mut s, &id, &[path]);
+    media::drop_files(&mut s, &id, &[path], reply_box);
     settle(&mut s);
     assert_eq!(refused(&s, "notes.png").as_deref(), Some(said));
 

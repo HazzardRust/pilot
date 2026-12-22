@@ -25,6 +25,7 @@ mod live;
 #[cfg(windows)]
 mod log;
 mod media_box;
+mod media_chat;
 mod media_drop;
 mod media_players;
 mod media_post;
