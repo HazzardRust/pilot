@@ -160,7 +160,7 @@ default reads `paused` in `threadState` and "landing ended short" in the hook). 
 - **A9** `Level: functionality`. The route closest to the user's words: a Pause/Resume control on the deck home beside Weekly alerts, and on the user's chat word the pilot runs `pilot deck --pause on|off`, one sentence in `agents/pilot.md`. Both write the same stored pause. Tradeoff: the pilot's sentence costs prompt tokens under its pin. The other route, a `deck_ticket` action, would have shown the user the same home but given the pilot a tool in `deck/server-tools.mjs` (797 of 800 lines) instead of a command.
   Verdict: stands
 - **A10** `Level: functionality`. The pause silences lane refusals and names no next ticket: the lane lines a new session and `pilot wait` print, and a `deck_ticket` answer, read `empty` where they named one, and a new session is handed no yellow ticket to start. Work in hand still shows: a held ticket, a pending switch, a successor owed. The deck's timers (idle, stash, yield) keep running. Tradeoff: a held yellow ticket's timers still post while paused. Rejected: refusals only, since `agents/pilot.md` acts on a lane line's `next`; silencing every deck timer, which is wider than the ticket's line.
-  Verdict: assumed (widened at QA from "lane refusals only", F1; asked of the user, not answered yet)
+  Verdict: taken on the default (itm_c61a04d9db78), no answer from the user; widened at QA from "lane refusals only" (F1)
 - **A11** `Level: functionality`. The home shows the pause on the web deck. Rune shows it only if it renders the home's right strip (unconfirmed; S5's look owns checking). Tradeoff: Rune may need its own ticket.
   Verdict: overturned: the user works in Rune and has asked for web deck and Rune both on every deck change this week (Media, Status line truth, Tickets tab); Rune shows the pause in this run, not a later ticket
 - **A12** `Level: technical`. The pause is stored in `deck.json` as `pause: { at, by }` and survives a restart. Rejected: a file of its own like `alerts.json`, which only a hook reading without HTTP needs.
@@ -170,7 +170,7 @@ default reads `paused` in `threadState` and "landing ended short" in the hook). 
 - **A14** `Level: functionality`. A landing's progress line still answers a Sign off or a short landing before it, but never a typed reply. This narrows L5. Tradeoff: after a typed reply, then a short landing, then the retry's progress line, the reply reads as answered, as it did before this run. Rejected: reading past the progress line like the other quiet events, which holds the pilot's turn on the Sign off for the whole landing.
   Verdict: taken on the default (itm_2c93859676c8), no answer from the user
 - **A15** `Level: functionality`. A paused deck takes no ticket by itself: a Sign off press fills no lane and writes no `lane freed` line, and a clean finish posts no next-run hand-off. Tradeoff: after Resume nothing re-runs the take, so the pilot takes the next ticket from the lane line, which names it again; a waiting `pilot wait` that read the pause ends within one poll of Resume when that line has work; a pause pressed and lifted between two of its reads (up to 2 minutes) only prints the line. Rejected: the deck starting new work while the user has said to pause.
-  Verdict: assumed (found at QA, F9; asked of the user, not answered yet)
+  Verdict: taken on the default (itm_beea6ff5286d), no answer from the user; found at QA (F9)
 
 ## 7. Out of scope
 
