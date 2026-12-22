@@ -4,7 +4,7 @@
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use crate::chat::{a_deck_with_a_chat, chat_id, view_of};
+use crate::chat::{a_deck_with_a_chat, chat_id, ctrl_enter, view_of};
 use crate::media_viewer::{frame_until, mp4, png, press};
 use crate::support;
 
@@ -56,7 +56,7 @@ fn window(files: &[(&str, Vec<u8>)], on_its_thread: bool) -> Window {
     s.view = client.view(&s.query).expect("the view");
     s.pending.deck = Some(client);
     let mut rt = Runtime::new(s, app::view, (1280.0, 1600.0), Env::new(true, 1.0));
-    rt.poll = Some(|s, now, tx| app::poll(s, now, tx));
+    rt.poll = Some(app::poll);
     rt.frame(0.0);
     rt.frame(1.0);
     Window {
@@ -291,6 +291,12 @@ fn files_alone_are_sent() {
     press(&mut w.rt, "chat-send");
     assert!(!w.rt.state.regions.chat.sending(), "Send waits for it");
     assert!(says(&w.rt, "Uploading 1 of 1…"));
+    // Nor by the keys, with words in the box: the message would leave its file behind.
+    w.rt.state.regions.chat.draft = rune::TextEdit::new("look");
+    press(&mut w.rt, "chat-draft");
+    ctrl_enter(&mut w.rt);
+    assert!(!w.rt.state.regions.chat.sending(), "Ctrl+Enter waits too");
+    w.rt.state.regions.chat.draft.clear();
     w.rt.state.regions.chat.chips[0].state = taken;
 
     press(&mut w.rt, "chat-send");

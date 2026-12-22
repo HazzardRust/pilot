@@ -30,7 +30,7 @@ fn press(rt: &mut Runtime<State>, key: Key) {
 }
 
 /// Ctrl+Enter as Windows reports it: `ctrl`, and `cmd` with it off macOS (rune `map_mods`).
-fn ctrl_enter(rt: &mut Runtime<State>) {
+pub fn ctrl_enter(rt: &mut Runtime<State>) {
     rt.key(KeyEvent {
         key: Key::Enter,
         mods: Mods {
