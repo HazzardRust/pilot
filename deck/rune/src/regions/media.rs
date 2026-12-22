@@ -879,17 +879,25 @@ fn open_thread(s: &mut State, tx: &mut rune::Tx, owner: &str) {
     }
 }
 
-/// E10's way out of a file that could not be shown here: its thread on the web page.
-fn browser_button(file: &Descriptor, key: &str, dark: bool) -> El {
-    // The url passed `is_media_url`: `/media/itm_<hex>/…`, the thread that owns it.
-    let owner = file.url.split('/').nth(2).unwrap_or_default().to_string();
-    player_button(format!("{key}-browser"), "Open in browser", dark)
-        // As tall as the caption it can stand in.
+/// `button` as tall as the caption it can stand in.
+fn in_caption(button: El) -> El {
+    button
         .padding(space::s0)
         .px(space::pad)
         .h(CAPTION_H)
         .items_center()
-        .on_press_tx(move |s: &mut State, tx| open_thread(s, tx, &owner))
+}
+
+/// E10's way out of a file that could not be shown here: its thread on the web page.
+fn browser_button(file: &Descriptor, key: &str, dark: bool) -> El {
+    // The url passed `is_media_url`: `/media/itm_<hex>/…`, the thread that owns it.
+    let owner = file.url.split('/').nth(2).unwrap_or_default().to_string();
+    in_caption(player_button(
+        format!("{key}-browser"),
+        "Open in browser",
+        dark,
+    ))
+    .on_press_tx(move |s: &mut State, tx| open_thread(s, tx, &owner))
 }
 
 /// A track someone drags or steps (seek, volume): filled to `frac` of its width.
@@ -956,8 +964,16 @@ fn fitted([w, h]: [f32; 2], room: [f32; 2], most: f32) -> [f32; 2] {
 /// A clip's player (spec 3, E11): a video's box, one size from the start, then Play or Pause, the seek track
 /// (drag; arrows ±5 s, PageUp and PageDown ±60 s), the time in h:mm:ss and the volume track; no speed, which the
 /// user dropped at Gate 2. A clip that would not load says so in the same room, a video's in its box (spec 21).
-/// It reads `cache` only.
-fn player_el(file: &Descriptor, cache: &MediaCache, key: String, place: Place, dark: bool) -> El {
+/// `narrow`, in the chat, puts Bigger view on the caption's line and halves the volume track, so the seek track has
+/// room. It reads `cache` only.
+fn player_el(
+    file: &Descriptor,
+    cache: &MediaCache,
+    key: String,
+    place: Place,
+    narrow: bool,
+    dark: bool,
+) -> El {
     let k = theme::tokens(dark);
     let loading = matches!(cache.clips.get(&file.id), Some(Clip::Fetching));
     let player = cache.player(&file.id);
@@ -989,8 +1005,18 @@ fn player_el(file: &Descriptor, cache: &MediaCache, key: String, place: Place, d
                 .child(screen.w_full().aspect_ratio(VIDEO[0] / VIDEO[1])),
         });
     }
+    let bigger = (video && !front && gone.is_none()).then(|| {
+        let file = file.clone();
+        player_button(format!("{key}-bigger"), "Bigger view", dark)
+            .on_press(move |s: &mut State| viewer::open(s, &file))
+    });
+    let (by_name, in_controls) = if narrow {
+        (bigger.map(in_caption), None)
+    } else {
+        (None, bigger)
+    };
     if !front {
-        whole = whole.child(caption(file, cache, &key, dark));
+        whole = whole.child(caption(file, cache, &key, dark).children(by_name));
     }
     let mut controls = row().h(CONTROLS_H).gap(space::pad).items_center();
     if let Some(gone) = gone {
@@ -1040,7 +1066,7 @@ fn player_el(file: &Descriptor, cache: &MediaCache, key: String, place: Place, d
             format!("{key}-volume"),
             "Volume",
             player.volume(),
-            Some(80.0),
+            Some(if narrow { 40.0 } else { 80.0 }),
             dark,
         )
         .range_value(f64::from(player.volume()), 0.0, 1.0)
@@ -1063,14 +1089,7 @@ fn player_el(file: &Descriptor, cache: &MediaCache, key: String, place: Place, d
             )
             .child(volume);
     }
-    if video && !front {
-        let file = file.clone();
-        controls = controls.child(
-            player_button(format!("{key}-bigger"), "Bigger view", dark)
-                .on_press(move |s: &mut State| viewer::open(s, &file)),
-        );
-    }
-    whole.child(controls)
+    whole.child(controls.children(in_controls))
 }
 
 /// A file's name and size, on one quiet line.
@@ -1141,7 +1160,7 @@ fn gone_line(file: &Descriptor, cache: &MediaCache, gone: Gone, key: &str, dark:
 pub(super) fn front_el(file: &Descriptor, cache: &MediaCache, room: [f32; 2], dark: bool) -> El {
     let key = format!("viewer-{}", file.id);
     if is_clip(file) {
-        return player_el(file, cache, key, Place::Front(room), dark);
+        return player_el(file, cache, key, Place::Front(room), false, dark);
     }
     match cache.images.get(&file.id) {
         Some(Shown::Picture { image, .. }) if let Some([w, h]) = image.size() => {
@@ -1161,12 +1180,18 @@ pub(super) fn front_el(file: &Descriptor, cache: &MediaCache, room: [f32; 2], da
 /// deck no longer holds it (E9), "could not be shown" when it would not decode (E10), else its name and
 /// size. The draw reads `cache` only; `poll` fetches.
 pub fn media_el(file: &Descriptor, cache: &MediaCache, dark: bool) -> El {
-    chat_el(file, cache, false, dark)
+    file_el(file, cache, None, dark)
 }
 
 /// `media_el` for the chat. `in_thread` when the open thread draws `file` too: a clip's player is the thread's then,
 /// and the chat holds its room empty.
 pub(super) fn chat_el(file: &Descriptor, cache: &MediaCache, in_thread: bool, dark: bool) -> El {
+    file_el(file, cache, Some(in_thread), dark)
+}
+
+/// `chat` is none in the thread, else `chat_el`'s `in_thread`.
+fn file_el(file: &Descriptor, cache: &MediaCache, chat: Option<bool>, dark: bool) -> El {
+    let in_thread = chat == Some(true);
     let key = format!("{}media-{}", if in_thread { "chat-" } else { "" }, file.id);
     let size = size_label(file.bytes);
     if !client::is_media_url(&file.url) {
@@ -1179,7 +1204,7 @@ pub(super) fn chat_el(file: &Descriptor, cache: &MediaCache, in_thread: bool, da
         } else {
             Place::Thread
         };
-        return player_el(file, cache, key, place, dark);
+        return player_el(file, cache, key, place, chat.is_some(), dark);
     }
     if !file.kind.starts_with("image/") {
         return named(file, dark).key(key);
@@ -1229,12 +1254,16 @@ pub fn chips_el<'a>(
         let key = chip.key;
         let mut line = row()
             .key(format!("chip-{key}"))
+            // A pane too narrow for the line, as the chat's is, takes two: Remove stays in reach.
+            .flex_wrap()
             .gap(space::pad)
             .items_center()
             .child(theme::content(
                 text(chip.name.as_str())
                     .font(type_::BODY)
-                    .color(theme::tokens(dark).text),
+                    .color(theme::tokens(dark).text)
+                    .truncate_middle()
+                    .help_when_truncated(chip.name.as_str()),
                 dark,
             ));
         if let Some(size) = chip.size {
@@ -1251,7 +1280,8 @@ pub fn chips_el<'a>(
                     .key(format!("chip-{key}-why"))
                     .font(type_::BODY)
                     .color(ink)
-                    .wrap(),
+                    .wrap()
+                    .shrink(),
                 dark,
             ));
         }

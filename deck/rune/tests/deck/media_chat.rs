@@ -209,6 +209,39 @@ fn a_chat_clip_plays_on_until_the_chat_is_folded() {
 }
 
 #[test]
+fn a_clips_controls_and_a_chips_buttons_fit_the_narrow_pane() {
+    let mut w = window(
+        &[("tone.wav", support::wav(30)), ("clip.mp4", mp4())],
+        false,
+    );
+    let [px, _, pw, _] = rect(&w.rt, "chat");
+    let inside = |rt: &Runtime<State>, key: &str| {
+        let [x, _, wide, _] = rect(rt, key);
+        assert!(x >= px && x + wide <= px + pw, "{key}: {x} + {wide}");
+        wide
+    };
+    inside(&w.rt, &format!("media-{}-bigger", w.files[1].id));
+    let tone = format!("media-{}", w.files[0].id);
+    press(&mut w.rt, &format!("{tone}-play"));
+    let volume = format!("{tone}-volume");
+    frame_until(&mut w.rt, "it plays", |rt| rt.find(&volume).is_some());
+    inside(&w.rt, &volume);
+    let seek = inside(&w.rt, &format!("{tone}-seek"));
+    assert!(seek > 40.0, "{seek} to seek in");
+
+    let long = file(&w, "a screenshot with a long name, taken on 2026-12-23.png");
+    let folder = w.deck.dir.join("shots");
+    std::fs::create_dir_all(&folder).expect("a folder");
+    drop_on_chat(&mut w.rt, &[long, folder]);
+    let chips = w.rt.state.regions.chat.chips.iter();
+    for key in chips.map(|chip| chip.key).collect::<Vec<_>>() {
+        inside(&w.rt, &format!("chip-{key}-remove"));
+    }
+    let refused = w.rt.state.regions.chat.chips[1].key;
+    inside(&w.rt, &format!("chip-{refused}-why"));
+}
+
+#[test]
 fn the_chat_box_takes_dropped_files() {
     let mut w = window(&[], false);
     let folder = w.deck.dir.join("shots");
