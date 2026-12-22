@@ -9,7 +9,7 @@
   "slices": [
     {
       "slice": "S1",
-      "state": "pushed 4bd7006",
+      "state": "integrated",
       "branch": "slice/deck-message-events-s1",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-deck-message-events-s1"
     },
@@ -24,7 +24,7 @@
     },
     {
       "slice": "S3",
-      "state": "implementing: approved, its gate waits on S1",
+      "state": "pushed 8b1217a",
       "after": [
         "S1"
       ],
@@ -57,11 +57,13 @@
     },
     {
       "slice": "S7",
-      "state": "planned",
+      "state": "implementing: approved at 94625a7, its gate waits its turn",
       "after": [
         "S3",
         "S5"
-      ]
+      ],
+      "branch": "slice/deck-message-events-s7",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-deck-message-events-s7"
     },
     {
       "slice": "S8",
@@ -73,8 +75,8 @@
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-deck-message-events-s8"
     }
   ],
-  "next": "S1's integrate running. Then one at a time, each gated on the tip it goes into: S3, S4, S2 (git rebase --onto <tip> 4bd70064); S7 after S3. S4 adds A14 (L5 exception, taken on the default itm_2c93859676c8, never 'decided by the user'). QA: known limit typed reply + short landing + retry reads answered; live 'before' for spec 2: that default read as a short landing at 16:29:28Z.",
-  "updatedAt": "2026-12-22T16:29:47.879Z",
+  "next": "Integrating S3 (8b1217a8), then self-pause for context.",
+  "updatedAt": "2026-12-22T16:37:19.083Z",
   "friction": [
     {
       "agent": "pilot-architect",
@@ -167,6 +169,26 @@
       "agent": "pilot:pilot-implementer",
       "what": "the plan's 19 writers miss markGone, a 20th place that writes a deck line",
       "evidence": "deck/store-gone.mjs, red in S1's writer scan"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "S3's file list missed a third REPLY pin for a deck line",
+      "evidence": "deck/test/crew-wait.test.mjs:113; architecture.md:82 names two"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "noteIdle does not announce its own write, and idle-wake.test.mjs's 200 ms poll hides that",
+      "evidence": "S3's live run: the DECK idle line came only when the poll ended; one extra run of about 60 s"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "the plan's 788 lines read as landing ended short cannot be reproduced",
+      "evidence": "S4's recount: the old rule gives 979 of 1689 on today's store with its archives; the analyst's script is not in the repo"
+    },
+    {
+      "agent": "pilot:pilot-co-pilot",
+      "what": "a slice gated on an older tip runs the full suite twice, once at its gate and once at integrate",
+      "evidence": "S1, S5 and S8 each ran both; S6, gated on the tip it went into, reused its result"
     }
   ],
   "trailers": {
@@ -182,6 +204,16 @@
         "Evidence: B3 test: No event and `'nope'` are both refused by name, and a refused line takes no `seq`. The scan finds 19 writer calls, each with an `EVENT.`. It also refuses a hand-written deck line with no event; that check was red on `store-gone.mjs`, then green.",
         "Evidence: B4 test: All 19 events have non-empty labels, 14 wake and 5 are quiet, and only `landing-short` holds \"landing ended short\".",
         "Evidence: B5 look: On my own scratch decks, the web thread page and `deck_read` both showed `replanned`, `deck note` (old untagged line) and `landing ended short` (refused gate2). I wrote these lines with a script through `noteDeck` and `settleLanding`, not a real replan or landing."
+      ]
+    },
+    "S3": {
+      "at": "8b1217a85c1c42f7bdb8da852462c5758b832ac1",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE",
+        "Review: pilot:typescript-reviewer a39e6999f3602c303 0/0/0/1/0 0 0 0 0",
+        "Evidence: B1 test: \"a deck line is the deck's\" red on S1's 4bd70064 (printed REPLY itm_abc123 \"Pick a lane\"), green after: starts DECK idle, ends with the event's next step",
+        "Evidence: B2 test: \"default and user unchanged\" green before and after, as the slice asks: DEFAULT … and REPLY … matched exactly",
+        "Evidence: B3 test: \"an old line still prints\" red on S1's 4bd70064 (printed REPLY), green after: starts DECK deck note; an untagged line on a question starts DECK paused"
       ]
     },
     "S5": {
@@ -270,6 +302,11 @@
       "agent": "pilot:pilot-implementer",
       "slice": "S4",
       "start": "2026-12-22T16:07:30.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S7",
+      "start": "2026-12-22T16:33:30.000Z"
     }
   ],
   "tests": [
@@ -335,6 +372,24 @@
       "exit": 0,
       "minutes": 15.32,
       "at": "2026-12-22T16:17:28.180Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/deck-message-events",
+      "sha": "8c278a35644cec17023b6a90d8871af0199865ac",
+      "scope": "full suite: scripts/select-tests.mjs changed",
+      "exit": 0,
+      "minutes": 13.51,
+      "at": "2026-12-22T16:31:27.183Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/deck-message-events-s3",
+      "sha": "8b1217a85c1c42f7bdb8da852462c5758b832ac1",
+      "scope": "selected 164 of 842 test files since 8b44f7d",
+      "exit": 0,
+      "minutes": 3.13,
+      "at": "2026-12-22T16:35:06.371Z"
     }
   ]
 }
