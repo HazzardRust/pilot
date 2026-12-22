@@ -67,6 +67,7 @@ test('no writer goes untagged', () => {
   const calls = [];
   for (const file of fs.readdirSync(DECK).filter((name) => name.endsWith('.mjs'))) {
     const source = fs.readFileSync(path.join(DECK, file), 'utf8');
+    assert.doesNotMatch(source, /author: 'deck', (?!event\b)/, `${file} writes a deck line by hand with no event`);
     const names = source.includes('note = noteDeck') ? 'deckLine|noteDeck|note' : 'deckLine|noteDeck';
     for (const [, before, call] of source.matchAll(new RegExp(`(function )?\\b((?:${names})\\([^\\n]*)`, 'g'))) {
       if (!before && !call.startsWith('deckLine(deck, event, ')) calls.push({ file, call });
