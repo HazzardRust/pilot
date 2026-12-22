@@ -8,6 +8,8 @@ pub mod client;
 pub mod download;
 pub mod layout;
 pub mod live;
+#[cfg(windows)]
+pub mod log;
 pub mod prefs;
 pub mod preview;
 pub mod regions;
