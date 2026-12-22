@@ -4,7 +4,7 @@
   "ticket": "itm_e14fa8db939d",
   "branch": "feat/deck-never-blocks",
   "base": "feat/edge-cases-in-plans",
-  "worktree": "C:/Users/jrylk/Projects/pilot-feat-deck-never-blocks",
+  "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-deck-never-blocks",
   "artefact": "docs/design/deck-never-blocks/architecture.md",
   "slices": [
     {
@@ -49,8 +49,8 @@
       ]
     }
   ],
-  "next": "User presses: gate1 itm_90183257917c (3133162d); gate2 itm_7c5fdec49c09 (QA a4e48a61453a5ec3c); itm_1af9e3455378 self-right (adf5106e65cd49619, plan 6fb4ca7a, A2-A9 stand, then gate1); itm_56959eb0f47f explorer (a8a98450ae913ee5e; tell it claude --restricted ignores user allow rules). Media co-pilot a7b047bc7fc2e810e live. Propose: Rune arrow box, tickets.rs:363.",
-  "updatedAt": "2026-12-22T14:31:45.631Z",
+  "next": "Pilot holds gate1 itm_90183257917c, gate2 itm_7c5fdec49c09, itm_1af9e3455378 self-right A1 (answered: fresh architect in pilot-design-self-right, rebase, recheck S5, A2-A9 stand, gate1). itm_56959eb0f47f: a8a98450ae913ee5e. Walkthrough itm_7f384fcb1625: QA a39033b973fcfdf0d. Media, installed-commit (S2 a2b7197b2f6c6b7e5): their records. itm_458f534cbfcc Yes: reply on itm_820462de450e.",
+  "updatedAt": "2026-12-22T18:48:43.700Z",
   "friction": [
     {
       "agent": "pilot-architect",
@@ -76,6 +76,21 @@
       "agent": "pilot-architect",
       "what": "four architect contexts filled on two tickets; each successor re-read the same long deck files",
       "evidence": "itm_820462de450e and itm_e14fa8db939d, 215k to 252k tokens each"
+    },
+    {
+      "kind": "drain",
+      "what": "50-minute pilot wait timeouts with no reply, each waking the pilot",
+      "size": 6
+    },
+    {
+      "kind": "drain",
+      "what": "idle architect, QA and co-pilot completions that asked nothing of the pilot",
+      "size": 9
+    },
+    {
+      "kind": "drain",
+      "what": "pilot tickets --open printed 87 KB for one overlap check",
+      "size": 1
     }
   ]
 }
