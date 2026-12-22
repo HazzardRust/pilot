@@ -53,7 +53,7 @@ each Claude session spawns. Read the modules in this order, then the rest as the
 | `gate2-checks.mjs` | the gate2 checks field: where CI is configured at its sha, a gate2 carries `pilot checks <sha>`'s line, green at that sha, local git only (ci-gate spec 4) |
 | `handoff-rate.mjs` | pilot hand-offs per local day and how each ended, and crew hand-offs per day and per ticket, counted from the hand-off trace alone into counts, day strings and ticket item ids, cached on the files' size and mtime (handoff-rate L2, L3, L6) |
 | `gate2-evidence.mjs` | the gate2 evidence check: a short-path ticket's gate2 carries a `Verdict:` per slice, a `Gate:` line and, for a surface, its walkthrough (short-path spec 2); a full run's gate2 naming no walkthrough carries the checks table and, on a plan with a surface, a `surface planned, no walkthrough:` reason line; a named walkthrough is a real one on the gate2's ticket; `walkthroughPlanGaps` refuses QA's walkthrough on a plan marked with no surface (walkthrough-surface spec 3-6); `recutGate1Gaps` refuses a re-cut ticket's gate1 without a `Changed since <sha7>:` line (never-stuck spec 15) |
-| `health.mjs` | `GET /api/health`'s answer: pid, url, cursor, rss, and the plugin version with when this daemon started (daemon-lifecycle spec 3) |
+| `health.mjs` | `GET /api/health`'s answer: pid, url, cursor, rss, and the plugin version and commit with when this daemon started (daemon-lifecycle spec 3, installed-commit spec 2) |
 | `headless-start.mjs` | `startHeadless`: the deck's one start for a headless agent, fixed argv, brief on stdin, key variables dropped, absolute `claude` only; the explorer and the lander call it (standing-lander S1) |
 | `host-github.mjs` | the GitHub adapter: **Host** over `gh`, and the one `gh` process start, argv only, refusing any call off its argv allowlist before a process starts (other-host spec 2, L5) |
 | `host-gitlab.mjs` | the GitLab adapter: **Host** over `glab api` REST v4 on the current project's merge requests, and the one `glab` process start, argv only, refusing any call off its own allowlist before a process starts (other-host spec 4, 6, A3) |
@@ -156,7 +156,7 @@ each Claude session spawns. Read the modules in this order, then the rest as the
 | `ui/render.mjs` | the facade over the render siblings |
 | `usage-switch.mjs` | the logging on/off switch file |
 | `usage.mjs` | how much of the context, five-hour and weekly allowance is gone |
-| `version.mjs` | `PLUGIN_VERSION`, read once from package.json, `isOlder`, `isVersion` and `ENGINES`; the only package.json read in the deck (daemon-lifecycle spec 3) |
+| `version.mjs` | `PLUGIN_VERSION`, read once from package.json, `isOlder`, `isVersion` and `ENGINES`; the only package.json read in the deck (daemon-lifecycle spec 3). `installedCommit`, `PLUGIN_COMMIT`, `isCommit` and `versionLabel`: the commit this copy was installed from, off Claude Code's install record (installed-commit spec 1-3) |
 | `view-pool.mjs` | the view pool: `viewJson` and `viewReply` build `GET /api/view` on one worker thread, with the roster taken on main per job (deck-view-worker L1-L4) |
 | `view-worker.mjs` | the view pool's worker entry: a view request in, the view as JSON text out |
 | `wait-for.mjs` | `pilot wait-for`: a wait on a file for a matching line that ends by itself at a required deadline |

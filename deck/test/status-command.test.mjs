@@ -152,6 +152,22 @@ test('status marks an older deck stale', () => {
   assert.doesNotMatch(current.find((line) => /version/.test(line)), /stale/);
 });
 
+test('status names both commits', () => {
+  const versionLine = (probe) =>
+    statusLines({
+      url: 'http://127.0.0.1:1',
+      probe: { state: 'deck', pid: 7, version: '0.9.20', startedAt: new Date(0).toISOString(), ...probe },
+      agents: {},
+      logTail: [],
+      pluginVersion: '0.9.20',
+      pluginCommit: 'b'.repeat(40),
+      now: 60_000,
+    }).find((line) => line.startsWith('version'));
+  assert.equal(versionLine({ commit: 'a'.repeat(40) }), 'version  0.9.20 aaaaaaaa (plugin 0.9.20 bbbbbbbb)');
+  assert.equal(versionLine({}), 'version  0.9.20 commit unknown (plugin 0.9.20 bbbbbbbb)');
+  assert.equal(versionLine({ version: undefined }), 'version  none commit unknown (plugin 0.9.20 bbbbbbbb), stale');
+});
+
 test('status with no deck is one line and the log tail', async (t) => {
   tempDeck(t);
   const url = `http://127.0.0.1:${await freePort()}`;
