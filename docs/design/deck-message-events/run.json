@@ -15,7 +15,7 @@
     },
     {
       "slice": "S2",
-      "state": "paused: built and approved at b4d9357 (local), final gate owed",
+      "state": "pushed 73433a3",
       "after": [
         "S1"
       ],
@@ -33,7 +33,7 @@
     },
     {
       "slice": "S4",
-      "state": "pushed 108da81",
+      "state": "integrated",
       "after": [
         "S1"
       ],
@@ -75,8 +75,8 @@
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-deck-message-events-s8"
     }
   ],
-  "next": "integrate S4 at 108da810 (gated on acee20fe); then S2 (a69a01573838c3fa3, from 4bd70064), then S7 (a27a5ebc10ac8bf19, from 8b1217a8), gates without PILOT_DECK_DIR; then step 7",
-  "updatedAt": "2026-12-22T17:06:10.369Z",
+  "next": "integrate S2 at 73433a39 (gated on 62c0fed2); then S7 (a27a5ebc10ac8bf19, from 8b1217a8); then step 7",
+  "updatedAt": "2026-12-22T17:08:39.838Z",
   "friction": [
     {
       "agent": "pilot-architect",
@@ -222,6 +222,11 @@
       "agent": "pilot:pilot-implementer",
       "what": "plan-drift.test.mjs passes only through the gate runner; plain node --test gives false reds",
       "evidence": "S4: 9 false reds"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "the old notice tests pinned heading wording, so one pin had to change with no behaviour change; S2.md also said 12 waking events where there are 13",
+      "evidence": "hooks/test/inbox-alert.test.js; slices/S2.md"
     }
   ],
   "trailers": {
@@ -237,6 +242,18 @@
         "Evidence: B3 test: No event and `'nope'` are both refused by name, and a refused line takes no `seq`. The scan finds 19 writer calls, each with an `EVENT.`. It also refuses a hand-written deck line with no event; that check was red on `store-gone.mjs`, then green.",
         "Evidence: B4 test: All 19 events have non-empty labels, 14 wake and 5 are quiet, and only `landing-short` holds \"landing ended short\".",
         "Evidence: B5 look: On my own scratch decks, the web thread page and `deck_read` both showed `replanned`, `deck note` (old untagged line) and `landing ended short` (refused gate2). I wrote these lines with a script through `noteDeck` and `settleLanding`, not a real replan or landing."
+      ]
+    },
+    "S2": {
+      "at": "73433a39d67ce658aaeb512d2bf95a3d826175cf",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE",
+        "Review: pilot:typescript-reviewer a220c0c71ffdcf5d8 0/0/0/1/0 0 0 0 1",
+        "Evidence: B1 test: 13 waking events besides landing-short, label and next step hold no \"landing\" and hold says and next (drift checked with its quoted \"Drift after this landing\" text); red then green.",
+        "Evidence: B2 test: a default:true question reply, tagged and untagged, says default and no gate2; red then green.",
+        "Evidence: B3 test: landing-short says \"landing ended short\" and \"deck_reply on its gate2\"; green on base as well.",
+        "Evidence: B4 test: deck line plus user reply head \"2 messages on the deck\", the deck one labelled, the user's not marked as the deck's; red then green.",
+        "Evidence: B5 test: items null, tagged lane-freed still names its event; red then green."
       ]
     },
     "S3": {
@@ -368,6 +385,12 @@
       "slice": "S4",
       "start": "2026-12-22T16:52:54.000Z",
       "end": "2026-12-22T17:05:33.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S2",
+      "start": "2026-12-22T17:07:00.000Z",
+      "end": "2026-12-22T17:08:40.000Z"
     }
   ],
   "tests": [
@@ -469,6 +492,15 @@
       "exit": 0,
       "minutes": 12.07,
       "at": "2026-12-22T17:05:03.738Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/deck-message-events-s2",
+      "sha": "73433a39d67ce658aaeb512d2bf95a3d826175cf",
+      "scope": "selected 56 of 843 test files since 62c0fed",
+      "exit": 0,
+      "minutes": 1.25,
+      "at": "2026-12-22T17:08:09.671Z"
     }
   ]
 }
