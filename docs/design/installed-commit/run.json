@@ -1,0 +1,97 @@
+{
+  "slug": "installed-commit",
+  "feature": "Installed commit beside the version",
+  "ticket": "itm_5bc54517c252",
+  "branch": "feat/installed-commit",
+  "base": "hazzardrust-pilot",
+  "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-installed-commit",
+  "artefact": "docs/design/installed-commit/architecture.md",
+  "slices": [
+    {
+      "slice": "S1 The version line names the commit",
+      "state": "integrated",
+      "branch": "slice/installed-commit-s1",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-installed-commit-s1"
+    },
+    {
+      "slice": "S2 The update says when newer code waits at the same version",
+      "state": "implementing",
+      "after": [
+        "S1"
+      ],
+      "branch": "slice/installed-commit-s2",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-installed-commit-s2"
+    }
+  ],
+  "next": "S1 (e158620b) integrating; on its pass send the feat tip to S2's implementer a2b7197b2f6c6b7e5 (git rebase --onto <tip> e158620b) and run pilot checks <sha7> --wait --leg ubuntu-latest. S2 reports to the pilot: read the diff, trailers, integrate. Then one security review of the feature diff (health field), full suite, gate2 (surface false, no walkthrough).",
+  "updatedAt": "2026-12-22T18:34:13.358Z",
+  "friction": [
+    {
+      "agent": "pilot-architect",
+      "what": "deck/doctor.mjs is at 799 of 800 lines, so no slice can add a line there",
+      "evidence": "deck/test/facades.test.mjs:19"
+    },
+    {
+      "agent": "pilot-architect",
+      "what": "claude plugin marketplace add refuses a file:// address; one failed probe",
+      "evidence": "docs/design/installed-commit/notes.md"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "the slice-scope test run was green while a test the change broke was outside its selection",
+      "evidence": "825 pass at 931c48b0; the full 15.22 min run on the same commit had archive-coverage.test.mjs red",
+      "size": 1
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "naming any .json file in deck/ trips the store-file scan, which no slice file or rule mentions",
+      "evidence": "archive-coverage.test.mjs NOT_A_STORE_FILE needed installed_plugins.json; a full run to find a one-line fix",
+      "size": 1
+    }
+  ],
+  "trailers": {
+    "S1": {
+      "at": "e158620b5178fcfceebe10dde696d889d7b3cead",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE",
+        "Review: pilot:typescript-reviewer a75282b9dfa50f8c1 0/0/0/1/0 0 0 1 0",
+        "Evidence: B1 test: red on base, no export named installedCommit; green after, with a 0.9.19 entry beside it",
+        "Evidence: B2 test: null for the 5 spec cases and 3 more",
+        "Evidence: B3 test: red on base, version  0.9.20 (plugin 0.9.20); green, both commits, and commit unknown when the probe has none",
+        "Evidence: B4 test: six invalid values, two with escape sequences, give no commit; no red of its own",
+        "Evidence: B5 test: red on base, 0.9.20 matches the plugin's 0.9.20; green, both labels, verdict pass",
+        "Evidence: B6 run: scratch deck; after the record changed, health kept the old commit and status showed two different commits"
+      ]
+    }
+  },
+  "gate1At": "2026-12-22T12:43:08.934Z",
+  "tests": [
+    {
+      "where": "implementer",
+      "branch": "slice/installed-commit-s1",
+      "sha": "931c48b092433ea426fcdfc6a4a5466c95c22b8e",
+      "scope": "selected 78 of 836 test files since d4f51c8; deferred: selection is 45940 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 1.71,
+      "at": "2026-12-22T18:16:22.813Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/installed-commit-s1",
+      "sha": "931c48b092433ea426fcdfc6a4a5466c95c22b8e",
+      "scope": null,
+      "exit": 1,
+      "minutes": 15.22,
+      "at": "2026-12-22T18:31:49.947Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/installed-commit-s1",
+      "sha": "e158620b5178fcfceebe10dde696d889d7b3cead",
+      "scope": "selected 79 of 836 test files since d4f51c8; deferred: selection is 45940 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 1.03,
+      "at": "2026-12-22T18:33:19.891Z"
+    }
+  ]
+}
