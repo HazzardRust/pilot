@@ -13,9 +13,11 @@
  */
 
 import { CLOSED, CLOSED_WITH, KIND_HANDOFF, REOPENED, isChainHandoff, isOpen, nextTicketOf, repoKey } from './items.mjs';
+import { pauseOf } from './deck-pause.mjs';
 import { laneOf } from './lanes.mjs';
 import { postedStep } from './posted-step.mjs';
 import { FINISHED_CLEAN } from './runs.mjs';
+import { deckSnapshot } from './store-snapshot.mjs';
 import { DeckRefusal, MAX_TEXT_BYTES, deckLanes, listItems, postItem, recordFor, takeTicket } from './store.mjs';
 import { pastAdvisoryFor } from './usage.mjs';
 
@@ -77,6 +79,8 @@ export function chainNext(repo, { pastMark = pastAdvisoryFor, session } = {}) {
   if (typeof repo !== 'string' || repo.trim() === '') {
     throw new DeckRefusal('repo must be the path of the repository whose next ticket should chain');
   }
+  // The user's pause stops the deck's own takes too (deck-message-events A15); after Resume the lane line names the head.
+  if (pauseOf(deckSnapshot()) !== null) return { handoff: null, reason: 'deck paused' };
   if (recordFor(repo)?.finished !== FINISHED_CLEAN) return { handoff: null, reason: 'not finished cleanly' };
   const items = listItems();
   if (!['red', 'green'].some((state) => nextTicketOf(items, repo, state))) return { handoff: null, reason: 'no ticket' };
@@ -112,9 +116,10 @@ export function chainNext(repo, { pastMark = pastAdvisoryFor, session } = {}) {
 /**
  * Take the head of each of this directory's queued stage lanes in place, concluding first, and post nothing
  * (gate2-frees-lane spec 1, L2): the Sign off press and `chainNext` under the mark share it. A held or switching lane
- * is left alone. Answers the ids taken, in the order taken.
+ * is left alone, and a paused deck takes nothing. Answers the ids taken, in the order taken.
  */
 export function fillLanes(repo) {
+  if (pauseOf(deckSnapshot()) !== null) return [];
   const items = listItems();
   const switching = deckLanes().switches[repoKey(repo)];
   const taken = STAGE_LANES.map((lane) => laneOf(items, repo, lane, { switching }))
