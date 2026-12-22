@@ -92,12 +92,14 @@ ADR NNNN amends ADR 0278 L4-L6: the summons is no longer read-only, and its brie
 ## 6. Assumed decisions
 
 - **A1** Only Human steps threads start it (itm_1a9ca6cfaecf). Narrower than the ticket's "opened or replied on". Trade-off: other threads wait on their owner. Rejected: every thread, where two agents could answer one reply.
+  Answer (user, 2026-12-23): "Human steps threads only".
   Level: functionality
 - **A2** QA runs on a scratch deck, a scratch repository and a local stand-in remote (itm_883273d99f1f, the deck's 20-minute default, not a press). Trade-off: no real PR merge is tried. Rejected: a test repository on GitHub.
   Level: functionality
 - **A3** The grilling level is Functionality (itm_4ac9bc3832e0, the deck's 20-minute default, not a press).
   Level: functionality
 - **A4** A step that changes project code goes to the pilot (itm_552573cafab0). An instruction, not a lock. Trade-off: a one-line edit takes longer. Rejected: editing in the user's checkout with no review.
+  Answer (user, 2026-12-23): "Pass code changes to the pilot".
   Level: functionality
 - **A5** The 5-minute limit stays; a longer step goes to the pilot. The question the user answered for L2 told them so. Trade-off: a Rune rebuild goes to the pilot. Rejected: a longer limit, which holds the thread longer when a child hangs.
   Level: functionality
