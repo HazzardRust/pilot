@@ -1,0 +1,157 @@
+# self-right: small breaks fix themselves, and the short path ends
+
+Ticket `itm_820462de450e` · base `feat/edge-cases-in-plans` (7f65464f), built after `feat/deck-message-events` · ADR NNNN
+
+## Overview
+
+- **What changes**: When something small breaks, such as a failing check, an agent fixes it and lands the fix with no question to you. Larger problems go to the analyst who proposes tickets. The shorter build for small tickets ends.
+- **Why**: Small repairs waited on tickets and sign-offs that added nothing. A ticket already built could also sit in the list with nothing saying so.
+- **What you'll notice**: A labelled line in Tickets while a repair runs, and one line in Closing reports when it is done. Main still changes only when you merge the release.
+- **Can it be undone**: Two-way door. Each repair is one commit that can be reverted, and pausing the deck stops new ones.
+
+## 1. Problem
+
+The user: "something broke? a single agent runs out to fix it", "no confirmation needed", "an automatic path that the user doesnt even need
+to see", and "we need it labelled in the tickets section either way". Today a small fix is a ticket: a plan, a run and a Sign off. Red CI on
+the pilot branch belongs to nobody. Between 13 and 22 December, 4 of 6 failed runs were on it (`gh run list --limit 400`).
+
+## 2. Spec
+
+Every line is *assumed* until the user confirms it.
+
+| # | Behaviour | Evidence and bar |
+| --- | --- | --- |
+| 1 | Something small that broke is fixed by one agent, with no question, gate, confirmation or walkthrough. | Run, scratch deck, 1 seeded break: the fix lands, 0 such items posted. |
+| 2 | Red CI on the pilot branch, or on a feature branch no crew holds, is noticed within 10 minutes; its failed jobs are re-run once, and still red it starts self-right. A held branch stays its crew's. | Run, a throwaway branch with 1 seeded failing check: green from a self-right commit, 0 user actions. |
+| 3 | When its context fills, the agent saves its work and a fresh one carries on, with no limit on hand-offs; 3 starts running with no new commit stop it. | Test: a forced hand-off finishes from the saved commit. Run: 1 live fix across 1 hand-off. |
+| 4 | The problem analyst ends on 1 of 2 routes: self-right for a confirmed cause inside line 8's bar, the opportunity analyst past it. | Read: 2 of 2 files state the bar in the same words; 1 case of each worked through. |
+| 5 | The short path is gone. A planned ticket of 1 or 2 slices takes the full run (A2). | Test: 0 mentions outside `docs/adr` and `docs/design`; suite green. |
+| 6 | A fix lands on the pilot branch only when CI is green on that exact commit and the tests pass on the merge. Self-right has no command that lands on main. | Run: 1 red seeded fix leaves the pilot branch's sha unchanged and is reported; 1 green one lands; main's sha unchanged in both. |
+| 7 | Each finished self-right leaves 1 line in Closing reports: what broke, what changed, the commit. | Look: the line on 2 of 2 clients, web and Rune. |
+| 8 | The command, not the agent, checks the bar: at most 100 changed lines in 5 files outside tests, at most 200 in test files, and no protected path. Past it, nothing lands and 1 case goes to the opportunity analyst. | Test: 101 lines refused, 100 taken; 100 plus a 60-line test taken. Run: 0 commits land, 1 case posted. |
+| 9 | A ticket being built with no signed plan says so on its Tickets row, in any lane, until it closes. A running self-right shows there as 1 labelled line with nothing to press. | Look: both on 2 of 2 clients (before: the drain-size ticket, PR #281, showed nothing). |
+| 10 | (practitioner: on-call engineer) A second agent that did not write the fix reads the diff before it lands (A3). | Run: 1 seeded fix that only deletes the failing assertion is refused. |
+| 11 | (practitioner: on-call engineer) No loops: 1 self-right per branch; the same check red within 24 hours of its fix becomes a case; a branch that moved refuses the push. | Test: 3 cases, 1 each. |
+| 12 | (practitioner: on-call engineer) Pausing the deck stops self-right: no start and no successor; an agent already running finishes. | Test: paused, 1 seeded red starts 0 agents; resumed, it starts 1. |
+
+### 2.1 Edge cases
+
+| # | Spec | Category | Case | Where it shows | What it says | What they can do next | Slice | Evidence |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| E1 | 2 | repeated | A flaky check passes on its re-run | Closing reports | `Self-right: <check> was flaky on <branch>, green on a re-run` | nothing | S4 | test |
+| E2 | 2 | more than one at once | A co-pilot, QA or a landing holds the red branch | nothing: its crew has it | – | nothing | S4 | test |
+| E3 | 2 | failure halfway | The host does not answer the CI read | the deck's log | `self-right: checks unread at <sha7>` | the next scan reads again | S4 | test |
+| E4 | 11 | more than one at once | Someone pushes to the branch during the fix | Closing reports | `Self-right stopped: <branch> moved to <sha7>` | nothing; the next scan looks again | S3 | test |
+| E5 | 8 | at and past a limit | 101 lines outside tests | the agent's output | `over the bar: 101 of 100 lines` | the agent stops and a case is posted | S2 | test |
+| E6 | 8 | unsupported input | The fix edits a protected path | the agent's output | `over the bar: <path> is protected` | same as E5 | S2 | test |
+| E7 | 3 | interrupted mid-action | The deck restarts while an agent runs | the Tickets line | unchanged | nothing; the live agent is adopted, a dead one restarted | S5 | test |
+| E8 | 6 | failure halfway | CI is red on the fix itself 3 times | Closing reports | `Self-right stopped: <check> still red after 3 tries` | the case's proposal | S3 | test |
+| E9 | 9 | old data | A prebuilt Rune that does not know the new rows | Rune's Tickets | the tickets as before | update the deck | S6 | look |
+| E10 | 1 | empty | `start` is given no problem text | the caller's output | `usage: pilot self-right start --problem <file>` | give a file | S1 | test |
+
+None found: 4, 5, 7, 10, 12, no input of their own beyond the rows above; categories tried: empty, repeated, more than one at once.
+
+## 3. Findings
+
+- Headless start: `deck/headless-start.mjs` `startHeadless` fixes the argv; `restricted: true` ignores user, project and local settings, so the user's allow rules (`gh pr *`, `pilot land *`) do not reach the child. Under it the lander runs `Bash(pilot lander *)` and a few verbs (`deck/lander.mjs` `allowFor`, `DENY`).
+- Lifecycle to follow: `deck/lander.mjs` `ensureLander`, `landerExited`, `reconcileLanders` (adopt by pid and start time, crash cap 3); daemon tick `deck/daemon.mjs:274-275`.
+- Landing: `scripts/sync.mjs` `mergeIntoPilot` tests a merge in a temporary worktree and pushes without force; `scripts/checks.mjs` `checksGate`, `provenTree`. `scripts/land.mjs` takes only `feat/` branches, so it is not the entry.
+- CI: `gate.yml` runs on any PR into `*-pilot`, drafts included. `deck/host-github.mjs` calls `gh` synchronously through an allowlist with no `run` verb: a re-run and a log read each need an entry, and every read belongs in a child process.
+- Main: `gh api repos/{owner}/{repo}/rulesets/25518896` shows no bypass; the rule needs a PR and `gate (ubuntu-latest)`, with 0 approvals (read by the pilot). It stops a direct push, not `gh pr merge` under the user's login. `branches/hazzardrust-pilot` reads `protected: false`.
+- Fix sizes: PR #285 is 8 lines in 3 files, PR #281 is 88 in 5. The bar rests on these 2.
+- Short path: `isShortPath` (`deck/items.mjs:564`) is a signed plan of 2 slices or fewer, so it HAS a plan. Work with no plan is the trivial path (`agents/pilot.md:200`) and cases like PR #281, whose record has a started slice and no gate1.
+- Short path use: 21 of 58 run records since 1 December have 1 or 2 slices. The cost of a full run against it is not measured: 0 of 59 such records hold agent times.
+- Line bar 800: `deck/server-routes.mjs` 795 (799 once deck-media and deck-message-events land), `deck/items.mjs` 799, `deck/server-tools.mjs` 797, `hooks/context-size-guard.js` 799, `deck/store-items.mjs` 792. New code goes in new files; no route is added.
+- Pause: `pauseOf(deck)` in `deck/deck-pause.mjs`, and event names in `hooks/lib/deck-events.js`, both from deck-message-events, signed and not on this base.
+- Shared files: deck-message-events has `agents/pilot.md`, `deck/items.mjs`, `deck/lanes.mjs`; deck-media has `deck/ui/deck.css`; itm_7fbf0370e31f has `deck/headless-start.mjs`.
+- **unconfirmed**: whether `postItem` takes a report with no ticket from the deck and whether a resolved one stays in `reportsOf` (S3); whether a resolved `Case:` report can wake the pilot by an event (S7); that `gh run rerun --failed` works on a PR run with this login (S4); that `--restricted` with cwd set to the worktree confines Edit and Write to it (S1).
+
+**Seams**
+
+| Seam | Interface | Folded behind it | Category |
+| --- | --- | --- | --- |
+| `deck/rights.mjs` (new) | `openRight(cause)`, `noteRight(id, event)`, `rightsOf(repo)`, `rightState(events)` | the event log under `<store>/rights/<id>/`, its fold into one state | local-substitutable (files) |
+| `deck/self-righter.mjs` (new) | `tickRights(deps)` | start, adopt, successor, second reader, settle and scan children, the pause | local-substitutable (`startHeadless`, spawn) |
+| `scripts/self-right.mjs` (new) | `main(argv, seams)`: `start`, `scan`, `settle`, `work <op>`, `review <op>` | every git, test and host step an agent may cause | local-substitutable (git) |
+| `scripts/self-right-bar.mjs` (new) | `barOf(git, base, head)` | line and file counts, protected paths | in-process |
+| `scripts/self-right-land.mjs` (new) | `settle(right, { git, host })` | the wait on CI, `checksGate`, `mergeIntoPilot`, the feature push | true external (host), injected |
+| `scripts/self-right-scan.mjs` (new) | `redBranches({ host, git, items, rights })` | tips, holders, the re-run, the 24-hour rule | true external (host), injected |
+
+Deletion test: without `rights.mjs` the log's fold reappears in the tick, the command and 2 views. The bar is its own file so 1 test pins it.
+
+## 4. Ubiquitous language
+
+- **Right**: one self-right from its cause to landed, stopped or case; a directory of events, never a ticket.
+- **Cause**: what started it: a red check with its log, or a confirmed problem's text.
+- **Bar**: the limits in spec 8, read from the diff.
+- **Protected path**: `.github/`, `.gitlab-ci.yml`, `FULL_TRIGGERS`, `settings*.json`, `.mcp.json`, `hooks/`, migrations, and the landing and self-right code.
+- **Held branch**: a feature branch whose open ticket has a co-pilot or is concluding.
+- **Case**: a right past the bar or out of tries, handed to the opportunity analyst.
+
+## 5. Locked decisions
+
+- **L1** No open shell. The agent gets `Read,Grep,Glob,Edit,Write,Bash,Skill`, `--restricted`, cwd its worktree, and one Bash rule, `pilot self-right work *`; the second reader has no Edit or Write and only `pilot self-right review *` (pilot, on the spec). Rejected: a shell with deny rules, which stop a plain push to main but not `git push --all`.
+- **L2** Enforced against told. Enforced: the agent's commands, the bar, green CI, no forced push, the pilot branch as the only landing target. Not enforced: running the tests runs code the agent wrote, as the user; it could push, read the deck's secret or merge a PR into main. The lander has the same gap.
+- **L3** The deck runs `pilot self-right` from the installed plugin, never from the worktree being fixed. Rejected: whichever copy is nearest, which lets a fix edit its own judge.
+- **L4** A right is an append-only event log in its own directory, as landings keep theirs. `start` writes there and the deck's 60 s tick picks it up. Rejected: a field in `deck.json` and a route, since the route file has no lines left and 2 processes would write 1 record.
+- **L5** A pilot-branch fix goes up as a draft PR from `fix/self-right-<id>`, so CI judges the exact commit, then `mergeIntoPilot`. A feature-branch fix is pushed to `feat/<slug>` itself after the second reader passes it: that branch's own PR runs CI, and no PR targets a feature branch. Rejected: local tests alone, since some reds were Windows or Linux only.
+- **L6** The landing, the scan and the re-run are child processes of the deck, never calls on its main thread (itm_e14fa8db939d).
+- **L7** The pause from deck-message-events is the off switch (pilot). Its limit: it covers the whole deck, so self-right cannot be off alone. Rejected: a second command.
+- **L8** CI logs, branch names, commit messages and problem text reach an agent fenced as data. That is an instruction, not a guarantee; L1 is what holds.
+
+## 6. Assumed decisions
+
+- **A1** A fix lands with no Sign off. Default: yes, land it. Trades: a wrong fix that passes every check is on the pilot branch unseen. Rejected: one Sign off each. Blocking, itm_b51023a889ec. Level: functionality.
+- **A2** Small new work takes the full run. Trades: more agents on about a third of tickets, cost not measured. Rejected: a light build, which keeps most of the short path; self-right for new work. itm_1af9e3455378. Level: functionality.
+- **A3** A second agent reads each fix. Trades: one more agent per fix. Rejected: CI and the bar alone. itm_1a546dc1788f. Level: functionality.
+- **A4** The bar is 100 lines in 5 files outside tests, and 200 lines of tests. Trades: rests on 2 fixes; too low sends small fixes to the analyst. Rejected: counting tests in the 100, which rewards leaving them out. Level: functionality.
+- **A5** A running right is a line in Tickets, not a ticket. Trades: it cannot be opened or stopped there. Rejected: a ticket per fix, against spec 1. Level: functionality.
+- **A6** No ticket is merged in: itm_0444afbe1457. Level: functionality.
+- **A7** The trivial path (one PR, the user's Sign off) stays, labelled `no signed plan`. Trades: 2 light routes remain. Rejected: folding it into self-right, which would take new work. Level: functionality.
+- **A8** QA runs on a scratch deck on this machine, plus a throwaway branch for the CI case. Not yet asked. Level: functionality.
+- **A9** The scan runs every 5 minutes, only while the deck is up. Trades: a red overnight with no deck waits. Rejected: a CI job that starts agents. Level: technical.
+- red team: `start` through a route would take `deck/server-routes.mjs` past 800 lines once its 2 neighbours land; L4's directory replaced it. A PR from a fix onto a feature branch would break "no PR targets `feat/<slug>`"; L5 pushes instead. Without `FULL_TRIGGERS` in the protected paths a fix could edit `scripts/gate.mjs` and pass its own tests; added. Not finished: S4 to S8 have not been walked against the files.
+
+## 7. Out of scope
+
+The explorer's shell (itm_7fbf0370e31f); GitLab's re-run; protecting the pilot branch at GitHub, which would break `pilot land`; closing L2's gap with a separate login or a sandbox.
+
+## 8. Slices
+
+Draft cut, slice files not written. Width 4; longest stem 4
+
+| Slice | Spec | Files owned | After | Reviewers |
+| --- | --- | --- | --- | --- |
+| S1 A reported break gets an agent and a tested fix commit | 1 | `deck/rights.mjs`, `deck/self-righter.mjs`, `scripts/self-right.mjs`, `agents/pilot-self-righter.md`, `bin/pilot.mjs`, `deck/daemon.mjs` | – | typescript |
+| S2 A fix past the bar, or refused by the second reader, goes no further | 8, 10 | `scripts/self-right-bar.mjs`, `scripts/self-right.mjs`, `deck/self-righter.mjs`, `agents/pilot-self-right-reader.md` | S1 (`scripts/self-right.mjs`) | typescript |
+| S3 A green fix lands and leaves its line | 6, 7, 11 | `scripts/self-right-land.mjs`, `scripts/self-right.mjs`, `deck/self-righter.mjs` | S2 (`scripts/self-right.mjs`) | typescript |
+| S4 Red CI starts a fix by itself | 2, 11, 12 | `scripts/self-right-scan.mjs`, `deck/host-github.mjs`, `scripts/self-right.mjs`, `deck/self-righter.mjs` | S3 (`deck/self-righter.mjs`) | typescript |
+| S5 A fix survives a full context and a deck restart | 3 | `hooks/context-size-guard.js`, `hooks/lib/guard-advice.js`, `hooks/stop-gate.js`, `deck/self-righter.mjs` | S4 (`deck/self-righter.mjs`) | typescript |
+| S6 Tickets shows a running fix and work with no signed plan | 9 | `deck/view/tickets.mjs`, `deck/ui/render-rail.mjs`, `deck/ui/deck.css`, `deck/rune/src/regions/tickets.rs` | S1 (`rightsOf`), S8 (`deck/view/tickets.mjs`) | typescript, rust |
+| S7 The problem analyst picks self-right or a case | 4, 8 | `agents/pilot-problem-analyst.md`, `skills/problem-analysis/SKILL.md`, `skills/pilot-problems/SKILL.md`, `agents/pilot-opportunity-analyst.md` | S1 (`pilot self-right start`) | typescript |
+| S8 The short path is gone | 5 | `deck/items.mjs`, `deck/lanes.mjs`, `deck/gate2-evidence.mjs`, `hooks/session-handoff.js`, `agents/pilot.md`, `rules/vertical-execution.md`, 4 skills, `docs/OPERATING.md`, their tests | – | typescript, rust |
+
+To fix in the next pass: the stem S1 to S5 is 5 long because each edits `deck/self-righter.mjs`, so split it by step or restate the width line;
+S8 removes the short-path label from the same 4 view files S6 edits; S8 is likely over 400 lines.
+
+## 9. Acceptance evidence
+
+1. On a scratch deck, a seeded break shows a labelled line in Tickets, then lands, then shows its line in Closing reports, with 0 items posted to the user.
+2. A throwaway branch with a seeded failing check goes green from a self-right commit.
+3. A 101-line fix, a fix that deletes the failing assertion, and a fix with red CI each land nothing.
+4. One live fix finishes across a hand-off.
+5. The analyst's 2 routes, 1 case of each.
+
+## 10. Status table
+
+| Slice | State | Branch | PR | Worktree | After | Spec |
+| --- | --- | --- | --- | --- | --- | --- |
+| S1 | planned | – | – | – | – | 1 |
+| S2 | planned | – | – | – | S1 | 8, 10 |
+| S3 | planned | – | – | – | S2 | 6, 7, 11 |
+| S4 | planned | – | – | – | S3 | 2, 11, 12 |
+| S5 | planned | – | – | – | S4 | 3 |
+| S6 | planned | – | – | – | S1, S8 | 9 |
+| S7 | planned | – | – | – | S1 | 4, 8 |
+| S8 | planned | – | – | – | – | 5 |
+| feature | planned | feat/self-right | – | – | S1-S8 | 1-12 |
