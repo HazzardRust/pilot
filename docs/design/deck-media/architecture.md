@@ -32,6 +32,12 @@ Accepted by the pilot as the working spec (L6). `*a*` means the bar is an assume
 | 13 | A thread the user opened shows Close on its home card, in both clients, doing what Close does inside the thread. The chat never shows it. | Markup test: a user thread has it and a crew thread does not; a live press in each client | 1 Close on the user card, 0 on the crew card, in each client |
 | 14 | On a home card, Teach me sits at the far right of the button row, as it does inside the thread, in both clients. | Layout test on the card's button order; a card and its thread side by side in each client | Teach me last on 1 card of each option-bearing kind, in each client |
 | 15 | Every edge case in §2a gives the feedback its row names, where it names it. | §2a's evidence column | 21 of 21 rows |
+| 16 | *added (user, itm_0a524df47bdb, 2026-12-15)* A video has a bigger-view button: it opens above the page with the page dimmed, not true full screen, in both clients. It goes on from where it was, and closes back to its place. | Live in each client: a playing video opened and closed | 1 press opens; Escape, the dimmed page and a Close button each close it; 0 restarts |
+| 17 | *added (same)* A click on a picture opens it in front of everything with the page dimmed, in both clients, never in a new tab. | Live in each client; web markup test | 0 new tabs; the same three ways to close |
+| 18 | *added (same)* Every picture, audio and video has a download symbol that saves the file under its own name in the user's Downloads folder, in both clients. | Web markup test; Rune test on the saved name; a live press in each client | 1 press, 1 file; an existing file is never overwritten |
+| 19 | *added (same)* The Rune window runs with no console window on Windows, and its log goes to a file. | The built exe's subsystem read; a log line found in the file; `--snap` and `--tree` still work | 0 console windows; the log stays under 1 MB |
+| 20 | *added (same)* A walkthrough thread shows its steps once, at the top: no second list after the messages, in either client. | Test per client; a look at both pages | 0 step lists after the messages |
+| 21 | *added (user, itm_0a524df47bdb, 2026-12-16)* A file that will not load keeps the box its player or picture had, with the message inside it, so nothing below moves, in both clients. | Live in each client: the box measured before and after rec-ok.mp4 fails | 0 px shift of what follows it |
 
 *Cannot mean here*: the deck cannot judge whether a screenshot shows the right thing (QA's cold read and the user judge that). A recording of the Rune window is not possible with the tools here: only web pages record (A7). Rune gets screenshots from `--snap`.
 
@@ -183,6 +189,9 @@ Deletion test: every seam is new. None of the existing modules is shallow enough
   Verdict: stands
 - **A14** A user video is held to size only (≤50 MB). Length and count limits apply to agent recordings, because the user asked for limits on what agents make.
   Verdict: stands
+- **A15** (added) The web download is a link with `download`, so the browser saves to the folder the user set there, Downloads by default. Rune saves to the user's Downloads folder itself. A taken name gets ` (1)`.
+- **A16** (added) Rune's log is `rune.log` in the deck's own folder (`PILOT_DECK_DIR`, else `~/.claude/pilot`), started afresh once past 1 MB.
+- **A17** (added) Spec 20: QA's walkthrough already carries its steps in its overview and replies, so Rune draws no list for it and the web page keeps its closed `All N steps` fold under the overview. Any other author's walkthrough keeps its one list, moved in Rune from after the messages to under the overview, as on the web page.
 - red team: S1 and S3 both edit `store-items.mjs` (792 of 800). S1 adds `files` to `addReply` (about 3 lines), and S3 adds it to `addPilotMessage` and `postItem` through the detail fields (about 3 more). S3 comes after S1, and both stay under 800 or move the push into `media-store`'s `withFiles`.
 - red team: `server-wait.mjs` is at 799, so no slice touches it. The upload reads its own stream in `media-route.mjs`, not `readJsonBody`.
 - red team: the web swap at `live.mjs:329` skips a region that holds focus. A player's controls take focus, and the old rule would freeze the whole thread region while a video plays. S5's `keepMedia` swaps the region and moves the live nodes in, so updates still arrive.
@@ -209,6 +218,11 @@ Width 5; longest stem 4
 | S9 | A measured proof the deck does not slow with 500 media | 6, 7 | `scripts/media-bench.mjs` (new), `scripts/test/media-bench.test.mjs` (new), `docs/design/deck-media/architecture.md` §3 Measurement | S6 (`view/thread.mjs` files) | `pilot:typescript-reviewer` | [S9](slices/S9.md) |
 | S10 | The walkthrough rule says when a picture replaces a step | 10, 5 | `skills/pilot-walkthrough/SKILL.md`, `.mcp.json`, `scripts/test/walkthrough-media.test.mjs` (new) | S3 (`files` on `deck_post`) | `pilot:typescript-reviewer`, `pilot:security-reviewer` | [S10](slices/S10.md) |
 | S11 | A home card closes a user thread and keeps Teach me last, in both clients | 13, 14, 15 | `deck/rune/src/regions/queue.rs`, `deck/ui/render-cards.mjs`, `deck/test/card-buttons.test.mjs` (new), `deck/rune/tests/queue_card.rs` (new) | S1 (`render-parts.mjs`, if the order lives in `renderChoices`) | `pilot:rust-reviewer`, `pilot:typescript-reviewer` | [S11](slices/S11.md) |
+| S16 | Web: a picture or video opens in front of the page, downloads, and keeps its box when it will not load | 16, 17, 18, 21 | `deck/ui/render-media.mjs`, `deck/ui/js/media.mjs`, `deck/ui/deck.css`, `deck/ui/js/live.mjs` (call lines), tests | S15 | `pilot:typescript-reviewer` | [S16](slices/S16.md) |
+| S17 | Rune: a picture or video opens in front of the window | 16, 17 | `deck/rune/src/regions/media.rs`, `deck/rune/src/regions/viewer.rs` (new), `deck/rune/src/layout.rs`, `deck/rune/src/app.rs`, tests | S15 | `pilot:rust-reviewer` | [S17](slices/S17.md) |
+| S18 | Rune: a file downloads, and one that will not load keeps its box | 18, 21 | `deck/rune/src/regions/media.rs`, `deck/rune/src/download.rs` (new), tests | S17 | `pilot:rust-reviewer` | [S18](slices/S18.md) |
+| S19 | Rune runs with no console window and logs to a file | 19 | `deck/rune/src/main.rs`, `deck/rune/src/log.rs` (new), `deck/rune/Cargo.toml`, tests | S15 | `pilot:rust-reviewer` | [S19](slices/S19.md) |
+| S20 | A walkthrough thread shows its steps once, at the top | 20 | `deck/view/thread.mjs`, `deck/rune/src/regions/thread.rs`, tests | S15 | `pilot:rust-reviewer`, `pilot:typescript-reviewer` | [S20](slices/S20.md) |
 
 S1 is the walking skeleton. A dropped PNG goes through the upload route, `ingest`, the `.part` commit, `/reply` with `files`, the descriptor in `deck.json`, and the GET route, and shows as an `<img>` on the thread page. Every layer is crossed once.
 
@@ -242,4 +256,9 @@ On the scratch deck (A6), in the web deck and the Rune window from `feat/deck-me
 | S9 | planned | – | – | – | S6 | 6, 7 |
 | S10 | planned | – | – | – | S3 | 10, 5 |
 | S11 | planned | – | – | – | S1 | 13, 14, 15 |
+| S16 | planned | – | – | – | S15 | 16, 17, 18, 21 |
+| S17 | planned | – | – | – | S15 | 16, 17 |
+| S18 | planned | – | – | – | S17 | 18, 21 |
+| S19 | planned | – | – | – | S15 | 19 |
+| S20 | planned | – | – | – | S15 | 20 |
 | feature | planned | feat/deck-media | – | – | S1-S11 | 1-15 |

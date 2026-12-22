@@ -21,15 +21,12 @@ Remote: origin
 
 ## Commit trailer
 ```
-Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>
-Claude-Session: https://claude.ai/code/session_01NXgSFp79SgrLA8H63dAqCW
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 ```
 
 ## PR footer
 ```
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
-
-https://claude.ai/code/session_01NXgSFp79SgrLA8H63dAqCW
 ```
 
 ## Live root
