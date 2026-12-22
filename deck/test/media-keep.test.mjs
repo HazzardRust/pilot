@@ -201,3 +201,18 @@ test('a player offers no speed: no chips beside it, and the browser menu has no 
   assert.match(html, /<video controls controlslist="noplaybackrate" preload="none" src="\/media\/itm_0123456789ab\/med_0123456789ac\.mp4"/);
   assert.doesNotMatch(html, /data-rate|Playback speed/);
 });
+
+test('each figure draws its controls: a download on all three under the file name, a bigger view on a video alone (spec 16, 18)', () => {
+  const draw = (type, name, ext) => renderFiles([{ id: 'med_0123456789ab', type, name, bytes: 10, url: `/media/itm_0123456789ab/med_0123456789ab.${ext}` }]);
+  const picture = draw('image/png', 'shot.png', 'png');
+  const audio = draw('audio/mpeg', 'call.mp3', 'mp3');
+  const video = draw('video/mp4', '"><i>a & b</i>.mp4', 'mp4');
+  const downloads = (html) => html.match(/<a class="download"[^>]*>/g);
+
+  assert.deepEqual(downloads(picture), ['<a class="download" href="/media/itm_0123456789ab/med_0123456789ab.png" download="shot.png" aria-label="Download shot.png" title="Download shot.png">']);
+  assert.deepEqual(downloads(audio), ['<a class="download" href="/media/itm_0123456789ab/med_0123456789ab.mp3" download="call.mp3" aria-label="Download call.mp3" title="Download call.mp3">']);
+  const safe = '&quot;&gt;&lt;i&gt;a &amp; b&lt;/i&gt;.mp4';
+  assert.deepEqual(downloads(video), [`<a class="download" href="/media/itm_0123456789ab/med_0123456789ab.mp4" download="${safe}" aria-label="Download ${safe}" title="Download ${safe}">`]);
+  assert.equal(video.includes('<i>'), false, 'a name is text, never markup');
+  assert.deepEqual([picture, audio, video].map((html) => html.split('<button type="button" class="bigger"').length - 1), [0, 0, 1]);
+});
