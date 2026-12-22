@@ -15,7 +15,7 @@
     },
     {
       "slice": "S2",
-      "state": "implementing: approved, its gate waits on S1",
+      "state": "paused: built and approved at b4d9357 (local), final gate owed",
       "after": [
         "S1"
       ],
@@ -24,7 +24,7 @@
     },
     {
       "slice": "S3",
-      "state": "pushed 8b1217a",
+      "state": "integrated",
       "after": [
         "S1"
       ],
@@ -33,7 +33,7 @@
     },
     {
       "slice": "S4",
-      "state": "implementing: approved, its gate waits its turn; the L5 exception is assumed on the default (itm_2c93859676c8)",
+      "state": "pushed 108da81",
       "after": [
         "S1"
       ],
@@ -57,7 +57,7 @@
     },
     {
       "slice": "S7",
-      "state": "implementing: approved at 94625a7, its gate waits its turn",
+      "state": "paused: built and approved at 94625a7, final gate owed",
       "after": [
         "S3",
         "S5"
@@ -75,8 +75,8 @@
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-deck-message-events-s8"
     }
   ],
-  "next": "Integrating S3 (8b1217a8), then self-pause for context.",
-  "updatedAt": "2026-12-22T16:37:19.083Z",
+  "next": "integrate S4 at 108da810 (gated on acee20fe); then S2 (a69a01573838c3fa3, from 4bd70064), then S7 (a27a5ebc10ac8bf19, from 8b1217a8), gates without PILOT_DECK_DIR; then step 7",
+  "updatedAt": "2026-12-22T17:06:10.369Z",
   "friction": [
     {
       "agent": "pilot-architect",
@@ -189,6 +189,39 @@
       "agent": "pilot:pilot-co-pilot",
       "what": "a slice gated on an older tip runs the full suite twice, once at its gate and once at integrate",
       "evidence": "S1, S5 and S8 each ran both; S6, gated on the tip it went into, reused its result"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "run-look.test.mjs isolates through HOME, so a gate run with PILOT_DECK_DIR set fails 14 tests",
+      "evidence": "S4 gate on 108da810: 6698 pass, 14 fail in 12 min; that file alone 52/0 without the variable, 38/14 with it",
+      "size": 1
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "pilot store export marks the live store as exported even when it is only read for a measurement",
+      "evidence": "~/.claude/pilot/exported.json written 2026-12-22T16:08:34Z by S4's recount; the next deck start posts a notice to the user",
+      "size": 1
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "run-look.test.mjs isolates itself by HOME alone, so a gate run with PILOT_DECK_DIR set goes red",
+      "evidence": "S4 at 108da810: 14 fail with the variable, 52 of 52 pass without; one 12 min run lost"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "pilot store export writes exported.json beside the live store, so a read-only recount leaves a notice for the user",
+      "evidence": "~/.claude/pilot/exported.json, deck/store-move.mjs:117"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "plan-drift.test.mjs passes only through the gate runner, so running the file by itself looks broken",
+      "evidence": "plain node --test gave 9 false reds; the full gate on 108da810 gave 6712 pass, 0 fail",
+      "size": 1
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "plan-drift.test.mjs passes only through the gate runner; plain node --test gives false reds",
+      "evidence": "S4: 9 false reds"
     }
   ],
   "trailers": {
@@ -214,6 +247,18 @@
         "Evidence: B1 test: \"a deck line is the deck's\" red on S1's 4bd70064 (printed REPLY itm_abc123 \"Pick a lane\"), green after: starts DECK idle, ends with the event's next step",
         "Evidence: B2 test: \"default and user unchanged\" green before and after, as the slice asks: DEFAULT … and REPLY … matched exactly",
         "Evidence: B3 test: \"an old line still prints\" red on S1's 4bd70064 (printed REPLY), green after: starts DECK deck note; an untagged line on a question starts DECK paused"
+      ]
+    },
+    "S4": {
+      "at": "108da8101ce02a0f482088fe629972eb95c09f95",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE",
+        "Review: pilot:typescript-reviewer ac3c2564ef9b7bd32 0/1/2/0/0 0 1 2 0",
+        "Review: validator a529fabf89779a232 0/1/0/0/0 0 1 0 0",
+        "Evidence: B1 test: one test per event; the 5 quiet events failed before and now give 0 wait replies and 0 Stop holds; each of the 14 waking events gives exactly 1",
+        "Evidence: B2 test: failed before; a user reply then pr-opened and replanned notes is still listed by unanswered and reads \"not picked up yet\"",
+        "Evidence: B3 test: after LANDING_INTERRUPTED the line has a seq and reads \"landing ended short\"; also passed before, since it pins behaviour that must not change",
+        "Evidence: B4 run: recount.mjs on deck.json plus the 2026-11 and 2026-12 archives: 1689 lines, 10 landing ended short (before: 979), 448 quiet (before: 0)"
       ]
     },
     "S5": {
@@ -291,22 +336,38 @@
     {
       "agent": "pilot:pilot-implementer",
       "slice": "S2",
-      "start": "2026-12-22T16:07:30.000Z"
+      "start": "2026-12-22T16:07:30.000Z",
+      "end": "2026-12-22T16:11:00.000Z"
     },
     {
       "agent": "pilot:pilot-implementer",
       "slice": "S3",
-      "start": "2026-12-22T16:07:30.000Z"
+      "start": "2026-12-22T16:07:30.000Z",
+      "end": "2026-12-22T16:36:30.000Z"
     },
     {
       "agent": "pilot:pilot-implementer",
       "slice": "S4",
-      "start": "2026-12-22T16:07:30.000Z"
+      "start": "2026-12-22T16:07:30.000Z",
+      "end": "2026-12-22T16:30:00.000Z"
     },
     {
       "agent": "pilot:pilot-implementer",
       "slice": "S7",
-      "start": "2026-12-22T16:33:30.000Z"
+      "start": "2026-12-22T16:33:30.000Z",
+      "end": "2026-12-22T16:35:00.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S4",
+      "start": "2026-12-22T16:38:49.000Z",
+      "end": "2026-12-22T16:52:20.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S4",
+      "start": "2026-12-22T16:52:54.000Z",
+      "end": "2026-12-22T17:05:33.000Z"
     }
   ],
   "tests": [
@@ -390,6 +451,24 @@
       "exit": 0,
       "minutes": 3.13,
       "at": "2026-12-22T16:35:06.371Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/deck-message-events-s4",
+      "sha": "108da8101ce02a0f482088fe629972eb95c09f95",
+      "scope": "full suite: selection is 65456 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 12.05,
+      "at": "2026-12-22T16:51:03.480Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/deck-message-events-s4",
+      "sha": "108da8101ce02a0f482088fe629972eb95c09f95",
+      "scope": "full suite: selection is 65456 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 12.07,
+      "at": "2026-12-22T17:05:03.738Z"
     }
   ]
 }
