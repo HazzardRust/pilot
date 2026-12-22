@@ -310,7 +310,6 @@ export function watchPlayers(document, fetch) {
 export function watchViewer(document) {
   var dialog = null;
   var shown = null; // the open figure: its media id, which of the page's figures of that id it is, and whether it was moved
-  var pressed = null;
 
   /** The page's own figures of one file, in order; a file can be in the thread and in the chat at once. */
   var figuresOf = function (id) {
@@ -345,13 +344,8 @@ export function watchViewer(document) {
     off.addEventListener('click', close);
     inside.appendChild(off);
     dialog.appendChild(inside);
-    // The dimmed page is the dialog's own backdrop. The press must start there too: a seek dragged off the video ends there.
-    dialog.addEventListener('mousedown', function (event) {
-      pressed = event.target;
-    });
-    dialog.addEventListener('click', function (event) {
-      if (event.target === dialog && pressed === dialog) close();
-    });
+    // A press on the dimmed page closes it, by the browser's own rule: a seek dragged off the video and let go there does not.
+    dialog.setAttribute('closedby', 'any');
     // A close the browser made itself, which is announced late: a viewer opened again since is left alone.
     dialog.addEventListener('close', function () {
       if (!dialog.open) close();
