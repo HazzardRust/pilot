@@ -1,0 +1,81 @@
+{
+  "slug": "deck-never-blocks",
+  "feature": "Nothing blocks the deck",
+  "ticket": "itm_e14fa8db939d",
+  "branch": "feat/deck-never-blocks",
+  "base": "feat/edge-cases-in-plans",
+  "worktree": "C:/Users/jrylk/Projects/pilot-feat-deck-never-blocks",
+  "artefact": "docs/design/deck-never-blocks/architecture.md",
+  "slices": [
+    {
+      "slice": "S1 A run's live check never freezes the deck",
+      "state": "planned"
+    },
+    {
+      "slice": "S2 The deck's timers and start never freeze it",
+      "state": "planned",
+      "after": [
+        "S1"
+      ]
+    },
+    {
+      "slice": "S3 Posting a gate or closing report never freezes the deck",
+      "state": "planned",
+      "after": [
+        "S1"
+      ]
+    },
+    {
+      "slice": "S4 Recreating a worktree or stopping a child never freezes it",
+      "state": "planned",
+      "after": [
+        "S2"
+      ]
+    },
+    {
+      "slice": "S5 A freeze names its holder",
+      "state": "planned",
+      "after": [
+        "S2",
+        "S3"
+      ]
+    },
+    {
+      "slice": "S6 A new blocking call fails the suite, and the bench proves the bar",
+      "state": "planned",
+      "after": [
+        "S4",
+        "S5"
+      ]
+    }
+  ],
+  "next": "User presses: gate1 itm_90183257917c (3133162d); gate2 itm_7c5fdec49c09 (QA a4e48a61453a5ec3c); itm_1af9e3455378 self-right (adf5106e65cd49619, plan 6fb4ca7a, A2-A9 stand, then gate1); itm_56959eb0f47f explorer (a8a98450ae913ee5e; tell it claude --restricted ignores user allow rules). Media co-pilot a7b047bc7fc2e810e live. Propose: Rune arrow box, tickets.rs:363.",
+  "updatedAt": "2026-12-22T14:31:45.631Z",
+  "friction": [
+    {
+      "agent": "pilot-architect",
+      "what": "filled its context before finishing the plan, the second architect today to do so",
+      "evidence": "hand-off at 245k tokens, 38 tool calls, itm_e14fa8db939d"
+    },
+    {
+      "agent": "pilot-architect",
+      "what": "server-routes, server-tools, server-wait and runs.mjs sit at 795-799 of the 800-line limit, so small edits force code to move out",
+      "evidence": "docs/design/deck-never-blocks/architecture.md section 3"
+    },
+    {
+      "agent": "pilot",
+      "what": "a merge question gets no 20-minute default, unlike other plain questions, so an absent user holds the gate1 until the pilot decides",
+      "evidence": "itm_6ac6f30deea2 open 33 min; itm_0444afbe1457 open 55 min"
+    },
+    {
+      "kind": "drain",
+      "what": "idle architects and QA report every 50-minute wait timeout as a completion, each waking the pilot with nothing to do",
+      "size": 6
+    },
+    {
+      "agent": "pilot-architect",
+      "what": "four architect contexts filled on two tickets; each successor re-read the same long deck files",
+      "evidence": "itm_820462de450e and itm_e14fa8db939d, 215k to 252k tokens each"
+    }
+  ]
+}
