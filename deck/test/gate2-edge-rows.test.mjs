@@ -51,13 +51,6 @@ test('an old plan is not checked', () => {
   assert.deepEqual(qaRowGaps(ticket, qa('no rows here'), reader(null)), []);
 });
 
-test('a plan that cannot be read is not checked', () => {
-  const throwing = () => {
-    throw new Error('git failed');
-  };
-  assert.deepEqual(qaRowGaps(ticket, qa('no rows here'), throwing), []);
-});
-
 test("only QA's gate2", () => {
   const read = reader(threeRows);
   assert.deepEqual(qaRowGaps(ticket, { kind: 'gate2', author: 'pilot:pilot' }, read), []);

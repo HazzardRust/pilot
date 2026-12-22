@@ -22,9 +22,11 @@ const EDGE_HEADING = /^###\s+2\.1\.?\s+Edge cases\s*$/i;
 const SECTION_TWO = /^## 2(?:[.\s]|$)/;
 const SECTION_EIGHT = /^## 8(?:[.\s]|$)/;
 const TABLE_RULE = /^\|?(?:\s*:?-+:?\s*\|)+\s*(?::?-+:?\s*)?$/;
+/** A list item, numbered or bulleted; check-slices reads a slice's Tests list by it too. */
+export const TEST_ITEM = /^\s*(?:\d+[.)]|[-*+])(?:\s|$)/;
 const NONE_FOUND = /^None found:/;
 const ID = /^E\d+$/;
-const LIST_ITEM = /^(\d+)[.)]\s/;
+const ID_CELL = /^(?:#|t|tickets?)$/i;
 const SLICE = /\bS\d+\b/g;
 const NUMBERS = /(\d+)\s*[-–]\s*(\d+)|\d+/g;
 
@@ -47,13 +49,8 @@ const COLUMNS = {
   evidence: 'evidence',
 };
 
-/** True when `text` is the `### 2.1 Edge cases` heading, where §2's spec lines stop (spec 13). */
-export function isEdgeCaseHeading(text) {
-  return EDGE_HEADING.test(String(text));
-}
-
 /** Per line, true when it sits inside a ``` fence (the fence lines themselves included). */
-function fenced(lines) {
+export function fenced(lines) {
   let open = false;
   return lines.map((line) => {
     if (!line.startsWith('```')) return open;
@@ -82,6 +79,16 @@ function cells(text) {
   return out.map((cell) => cell.trim());
 }
 
+/** The numbers a text names, in order, ranges expanded: `1, 3-5` is 1, 3, 4, 5. */
+function numbersIn(text) {
+  const numbers = [];
+  for (const [token, a, b] of text.matchAll(NUMBERS)) {
+    if (a === undefined) numbers.push(String(Number(token)));
+    else for (let n = Number(a); n <= Number(b) && n - Number(a) < 1000; n++) numbers.push(String(n));
+  }
+  return numbers;
+}
+
 const isRow = (text) => text.trimStart().startsWith('|');
 
 /** The document's lines, fence map and the index range of a `## <n>` section's body. */
@@ -102,7 +109,7 @@ function read(markdown) {
 function parts(doc) {
   const [from, to] = doc.body(SECTION_TWO);
   let heading = -1;
-  for (let i = from; i < to && heading === -1; i++) if (!doc.inFence[i] && isEdgeCaseHeading(doc.lines[i])) heading = i;
+  for (let i = from; i < to && heading === -1; i++) if (!doc.inFence[i] && EDGE_HEADING.test(doc.lines[i])) heading = i;
   if (heading === -1) return { spec: [from, to], edge: null, heading };
   let end = heading + 1;
   while (end < to && (doc.inFence[end] || !/^#{2,3} /.test(doc.lines[end]))) end++;
@@ -126,7 +133,8 @@ function tableRows(doc, [from, to]) {
     });
     rows.push({
       ...row,
-      spec: row.spec.match(/\d+/g) ?? [],
+      id: row.id.replace(/[*_`]/g, ''),
+      spec: numbersIn(row.spec),
       slices: row.slices.match(SLICE) ?? [],
       line: i + 1,
     });
@@ -141,34 +149,55 @@ export function edgeCaseRows(markdown) {
   return (edge && tableRows(doc, edge)) ?? [];
 }
 
-/** The rows' ids, `['E1', …]` in order; [] when there is no table. */
+/** The rows' `E<n>` ids, `['E1', …]` in order, a row with none left out; [] when there is no table. */
 export function edgeCaseIds(markdown) {
-  return edgeCaseRows(markdown).map(({ id }) => id);
+  return edgeCaseRows(markdown).map(({ id }) => id).filter((id) => ID.test(id));
 }
 
-/** §2's numbered spec lines above the edge heading: a list item's number or a table row's `#` cell. */
-function specNumbers(doc, [from, to]) {
-  const { lines, inFence } = doc;
+/**
+ * The spec lines in a range: each list item with its continuation, and each table body row without its id cells.
+ * `n` is the number a table row or an unindented numbered item gives. With no table that has an id column and no such
+ * item, the unindented bullets are numbered by place; any other line's `n` is null.
+ */
+function linesIn({ lines, inFence }, [from, to]) {
   const found = [];
-  let idCell = 0;
+  const bullets = [];
+  let byPlace = true;
+  let idCells = [0];
+  let numberCell = 0;
   for (let i = from; i < to; i++) {
     if (inFence[i]) continue;
     const text = lines[i];
-    if (!isRow(text)) {
-      const item = LIST_ITEM.exec(text);
-      if (item) found.push({ n: item[1], line: i + 1 });
+    if (isRow(text)) {
+      if (TABLE_RULE.test(text.trim())) continue;
+      const row = cells(text);
+      if (TABLE_RULE.test(lines[i + 1]?.trim() ?? '')) {
+        idCells = row.flatMap((cell, k) => (ID_CELL.test(cell) ? [k] : []));
+        numberCell = Math.max(0, row.indexOf('#'));
+        continue;
+      }
+      if (idCells.length > 0) byPlace = false;
+      const id = row[numberCell]?.replace(/[*_]/g, '') ?? '';
+      found.push({ line: i + 1, n: /^\d+$/.test(id) ? String(Number(id)) : null, text: row.filter((_, k) => !idCells.includes(k)).join(' ') });
       continue;
     }
-    if (TABLE_RULE.test(text.trim())) continue;
-    const row = cells(text);
-    if (TABLE_RULE.test(lines[i + 1]?.trim() ?? '')) {
-      idCell = Math.max(0, row.findIndex((cell) => cell === '#'));
-      continue;
-    }
-    const n = row[idCell]?.replace(/[*_]/g, '');
-    if (/^\d+$/.test(n ?? '')) found.push({ n, line: i + 1 });
+    [idCells, numberCell] = [[0], 0];
+    if (!TEST_ITEM.test(text)) continue;
+    const number = /^\d+/.exec(text)?.[0];
+    const item = { line: i + 1, n: number ? String(Number(number)) : null, text: text.replace(TEST_ITEM, ' ') };
+    if (number) byPlace = false;
+    else if (/^\S/.test(text)) bullets.push(item);
+    while (i + 1 < to && !inFence[i + 1] && /^\s{2,}\S/.test(lines[i + 1]) && !TEST_ITEM.test(lines[i + 1])) item.text += ` ${lines[++i]}`;
+    found.push(item);
   }
+  if (byPlace) bullets.forEach((item, k) => { item.n = String(k + 1); });
   return found;
+}
+
+/** §2's spec lines above the edge heading (spec 13), as `{ line, n, text }`; [] when there are none. */
+export function specLines(markdown) {
+  const doc = read(markdown);
+  return linesIn(doc, parts(doc).spec);
 }
 
 /** The spec numbers a `None found:` line names, ranges expanded; null when there is no such line. */
@@ -176,12 +205,7 @@ function noneFound(doc, [from, to]) {
   const at = doc.lines.findIndex((text, i) => i >= from && i < to && !doc.inFence[i] && NONE_FOUND.test(text.trim()));
   if (at === -1) return null;
   const list = doc.lines[at].trim().slice('None found:'.length).split(';')[0];
-  const numbers = new Set();
-  for (const [token, a, b] of list.matchAll(NUMBERS)) {
-    if (a === undefined) numbers.add(String(Number(token)));
-    else for (let n = Number(a); n <= Number(b) && n - Number(a) < 1000; n++) numbers.add(String(n));
-  }
-  return numbers;
+  return new Set(numbersIn(list));
 }
 
 /** §8's slice ids, the first cell of each table row that opens with `S<n>`. */
@@ -215,7 +239,7 @@ export function edgeCaseGapsAt(markdown) {
   const slices = planSlices(doc);
   const seen = new Set();
   for (const row of rows ?? []) {
-    const id = row.id.replace(/[*_`]/g, '');
+    const { id } = row;
     if (!ID.test(id)) {
       gap(row.line, `the edge-case row at line ${row.line} has no E<n> id in its "#" column`);
     } else if (seen.has(id)) gap(row.line, `${id} is given twice`);
@@ -229,10 +253,9 @@ export function edgeCaseGapsAt(markdown) {
     if (row.slices.length === 0) gap(row.line, `${name}: "Slice" names no slice; name the S<n> that builds it`);
     for (const slice of row.slices) if (!slices.has(slice)) gap(row.line, `${name}: ${slice} is not a slice in §8`);
   }
-  const covered = new Set((rows ?? []).flatMap((row) => row.spec.map((n) => String(Number(n)))));
-  for (const { n, line } of specNumbers(doc, spec)) {
-    const key = String(Number(n));
-    if (!covered.has(key) && !quiet?.has(key)) gap(line, `spec ${n} is in no edge-case row and not on the None found: line`);
+  const covered = new Set((rows ?? []).flatMap((row) => row.spec));
+  for (const { n, line } of linesIn(doc, spec)) {
+    if (n !== null && !covered.has(n) && !quiet?.has(n)) gap(line, `spec ${n} is in no edge-case row and not on the None found: line`);
   }
   return gaps;
 }

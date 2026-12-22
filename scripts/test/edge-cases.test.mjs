@@ -68,6 +68,22 @@ test('None found covers a quiet line', () => {
   assert.deepEqual(edgeCaseGaps(plan({ rows: [ROWS.E1], none: 'None found: 2-3; categories tried: empty.' })), [], 'a range counts');
 });
 
+test('a bullet-list §2 is held to its rows like a numbered one', () => {
+  const bullets = plan().replace(/^\| # \| Behaviour.*\n\|.*\n((?:\| \d \|.*\n)+)/m, (_, rows) => rows.replace(/^\| \d \| (.*?) \|.*$/gm, '- $1'));
+  assert.deepEqual(edgeCaseGaps(bullets), [], 'the bullets are spec 1-3 by place');
+  onlyGap(bullets.replace(/^None found: 3/m, 'None found: 1'), 'spec 3');
+  assert.deepEqual(edgeCaseGaps(plan().replace('### 2.1', '- a note\n\n### 2.1')), [], 'a bullet beside a numbered table is no spec line of its own');
+  onlyGap(bullets.replace(/^None found: 3/m, 'None found: 1').replace('### 2.1', '| Term | Meaning |\n| --- | --- |\n| lane | a queue |\n\n### 2.1'), 'spec 3');
+});
+
+test('a Spec cell range covers every line in it', () => {
+  assert.deepEqual(edgeCaseGaps(plan({ rows: [ROWS.E1.replace('| 1 |', '| 1-3 |')], none: '' })), []);
+});
+
+test('ids are clean E<n> only', () => {
+  assert.deepEqual(edgeCaseIds(plan({ rows: [ROWS.E1.replace('| E1 |', '| **E1** |'), ROWS.E2.replace('| E2 |', '| X |')] })), ['E1']);
+});
+
 test('rows are read in order with their cells', () => {
   assert.deepEqual(edgeCaseIds(plan()), ['E1', 'E2', 'E3']);
   assert.deepEqual(edgeCaseIds(plan({ table: false })), []);
