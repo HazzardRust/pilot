@@ -15,16 +15,24 @@
     },
     {
       "slice": "S2 The update says when newer code waits at the same version",
-      "state": "integrated",
+      "state": "integrated; failed gate: checks red at b0da4d7: gate (ubuntu-latest)",
       "after": [
         "S1"
       ],
       "branch": "slice/installed-commit-s2",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-installed-commit-s2"
+    },
+    {
+      "slice": "S3 A scratch deck takes another port when its own is taken (added)",
+      "state": "integrated",
+      "after": [
+        "S2"
+      ],
+      "branch": "slice/installed-commit-s3"
     }
   ],
-  "next": "pilot integrate of S2 (3f8d8384) is running. On a pass: pilot checks <sha> --wait --leg ubuntu-latest, one security-reviewer on the feature diff in the feat worktree, full suite, pilot integrate --trial, then the pilot posts the gate2 (surface false, no walkthrough; say the reviewer did not see the 3-line help edit). On a failure: set S2's real state and route the line.",
-  "updatedAt": "2026-12-22T19:03:17.232Z",
+  "next": "pilot integrate of S3 (6b62ccd8) is running; security-reviewer re-reads S3's diff. On a pass: pilot checks <sha> --wait on all legs, pilot integrate --trial, then the pilot posts the gate2 on PR #284 (no walkthrough, the Security: line). On a failure: set S3's real state and route the line.",
+  "updatedAt": "2026-12-22T19:39:12.849Z",
   "friction": [
     {
       "agent": "pilot-architect",
@@ -57,6 +65,21 @@
       "agent": "pilot-implementer",
       "what": "pilot help repeats each command's answers by hand, and the slice file did not list bin/pilot.mjs",
       "evidence": "stale help text at bin/pilot.mjs:226, caught only by the reviewer"
+    },
+    {
+      "agent": "security-reviewer",
+      "what": "the guard on git lookup is set at the process entry, not where git starts, so clearing headOf took an extra probe",
+      "evidence": "scripts/pilot-branch.mjs:114; headOf's comment does not mention searchPathOnly"
+    },
+    {
+      "agent": "pilot",
+      "what": "a scratch deck that fails to start deletes its own log, so a CI failure names no cause",
+      "evidence": "deck/scratch.mjs:167; job 157949463212 shows only 'it exited with code 1'"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "a held port has no exit code of its own, so scratch.mjs matches the daemon's log wording; rewording whoHolds would silently end the retry",
+      "evidence": "deck/scratch.mjs PORT_HELD, deck/daemon.mjs:169-177"
     }
   ],
   "trailers": {
@@ -83,6 +106,18 @@
         "Evidence: B3 test: red (pilot 0.9.9 is up to date), then green; no offered commit, an offered value that is not a commit, no installed commit, no marketplace record, a clone at another version",
         "Evidence: B4 test: red (does not provide an export named headOf), then green; a real repository's HEAD, a repository with no commit, a plain directory inside a repository, a broken .git",
         "Evidence: B5 run: scratch CLAUDE_CONFIG_DIR with a stand-in plugin, before the rebase; the printed commands brought the new code and pilot update then said is up to date"
+      ]
+    },
+    "S3": {
+      "at": "6b62ccd85220bc5691872be801a5cde3ffde507c",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE",
+        "Review: pilot:typescript-reviewer ac8489d973d32b040 0/0/0/0/0 0 0 0 0",
+        "Evidence: B1 test: red on 509dcfd1, no scratch deck answered http://127.0.0.1:49700: it exited with code 1; green after, a second deck answers after 2 probes",
+        "Evidence: B2 test: an asked-for port taken in the gap rejects after 1 probe, no scratch dir; green on base too, it guards behaviour",
+        "Evidence: B3 test: red on base, it exited with code 3 with no log line; green, it exited with code 3: the last line",
+        "Evidence: B4 test: red on base; green, 3 probes, the reason named, no scratch dir left",
+        "Fixes: gate (ubuntu-latest): deck/test/scratch-port.test.mjs"
       ]
     }
   },
@@ -132,6 +167,24 @@
       "exit": 0,
       "minutes": 13.73,
       "at": "2026-12-22T19:02:36.151Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/installed-commit",
+      "sha": "7fe25298aec6d6dbb81b1da925700016449a6cc8",
+      "scope": "selected 143 of 838 test files since 7fe2529",
+      "exit": 0,
+      "minutes": 4.21,
+      "at": "2026-12-22T19:07:36.960Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/installed-commit-s3",
+      "sha": "6b62ccd85220bc5691872be801a5cde3ffde507c",
+      "scope": null,
+      "exit": 0,
+      "minutes": 14.08,
+      "at": "2026-12-22T19:38:38.018Z"
     }
   ]
 }
