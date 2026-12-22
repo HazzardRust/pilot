@@ -1,6 +1,6 @@
 # explorer-any-command: a reply on a Human steps thread can get the step done
 
-Ticket `itm_7fbf0370e31f` · base from `pilot base` · PR target `hazzardrust-pilot` · ADR NNNN
+Ticket `itm_7fbf0370e31f` · base `hazzardrust-pilot` · PR target `hazzardrust-pilot` · ADR NNNN
 
 ## Overview
 
@@ -54,7 +54,7 @@ It is no fault in the session: the deck starts this explorer with the shell deni
 - **Probe 3** (same flags, the push rules with `HEAD` and `@` added, a throwaway repository checked out on `someone-pilot`): refused `git push origin HEAD`, `git push -u origin HEAD`, `git push origin @`, `git push origin HEAD --force`, and in a second run `git push -u origin` and `git push origin`; ran `git push origin side` both times. The remote held only `side` after each.
 - **No firm limit is available here.** GitHub's ruleset holds main (a PR and one check), but the explorer uses the user's own admin login. The same rule on the pilot branch would refuse the push `pilot land` makes (`scripts/sync.mjs`). The child is the same Windows user, and its own deck client reads `deck.secret` (`deck/client.mjs`), so that file cannot be kept from it. `deck-open.html` holds the same key (`deck/launch.mjs`, `writeOpenFile`).
 - **The timer ends the parent only**: `child.kill()` in `summonExplorer`. `killTree` (`hooks/lib/platform.js`) runs `taskkill /T /F` on Windows and takes a process table elsewhere.
-- **Prompt size.** `pilot-explorer` is 4.5 tokens under its 2537.5 pin, so the rules go in the brief, not the agent file.
+- **Prompt size.** `pilot-explorer` is at its 2537.5 pin with 0 tokens to spare (`node scripts/measure-prompt.mjs`, d7933afb), so the rules go in the brief, not the agent file.
 - `addPilotMessage` (`deck/store-items.mjs`) already runs `refuseCredentials` on every reply.
 
 **Unconfirmed**: that `killTree` ends a Git Bash command under a headless `claude` on Windows (S2, behaviour 3); that the brief outweighs the installed agent file's "You change nothing" (S1, behaviour 6).
