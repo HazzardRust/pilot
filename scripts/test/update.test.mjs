@@ -10,6 +10,10 @@ import { test } from 'node:test';
 
 import { main, update } from '../update.mjs';
 
+/** The commit the install record holds, and a later one the marketplace can offer. */
+const INSTALLED = 'cfb2f3cd609a8d33df128e7aaee85758f6946195';
+const NEWER = '1234abcd609a8d33df128e7aaee85758f6946195';
+
 /** A scratch home holding an install record of pilot@pilot at `version`, in the shape Claude Code 2.1.328 writes it. */
 function homeAt(t, version) {
   const home = fs.mkdtempSync(path.join(os.tmpdir(), 'pilot-update-'));
@@ -18,7 +22,7 @@ function homeAt(t, version) {
   return home;
 }
 
-function writeInstalled(home, version) {
+function writeInstalled(home, version, commit = INSTALLED) {
   const dir = path.join(home, '.claude', 'plugins');
   fs.mkdirSync(dir, { recursive: true });
   const entry = {
@@ -27,7 +31,7 @@ function writeInstalled(home, version) {
     version,
     installedAt: '2026-09-15T07:21:31.144Z',
     lastUpdated: '2026-11-18T23:53:17.887Z',
-    gitCommitSha: 'cfb2f3cd609a8d33df128e7aaee85758f6946195',
+    gitCommitSha: commit,
   };
   fs.writeFileSync(path.join(dir, 'installed_plugins.json'), JSON.stringify({ version: 2, plugins: { 'pilot@pilot': [entry] } }));
 }
@@ -92,6 +96,20 @@ test('nothing to update makes no update call', async (t) => {
   const { run, calls } = runner(home, { offer: '0.9.9' });
   assert.deepEqual(await cli([], { run, home, deckLive: false }), { code: 0, out: 'pilot 0.9.9 is up to date\n', err: '' });
   assert.deepEqual(calls, [['plugin', 'marketplace', 'update', 'pilot']], 'the marketplace only: its version is the installed one');
+});
+
+test('newer code at the same version is not up to date', async (t) => {
+  const home = homeAt(t, '0.9.9');
+  const { run, calls } = runner(home, { offer: '0.9.9' });
+  const printed = await cli([], { run, home, deckLive: false, headOf: () => NEWER });
+  assert.equal(printed.code, 0);
+  assert.equal(printed.err, '');
+  assert.match(printed.out, /^pilot 0\.9\.9 cfb2f3cd is installed; the marketplace offers 0\.9\.9 1234abcd,/);
+  const lines = printed.out.split('\n').map((line) => line.trim());
+  assert.ok(lines.includes('claude plugin uninstall pilot@pilot --keep-data'));
+  assert.ok(lines.includes('claude plugin install pilot@pilot'));
+  assert.doesNotMatch(printed.out, /is up to date/);
+  assert.deepEqual(calls, [['plugin', 'marketplace', 'update', 'pilot']], 'it reinstalls nothing itself');
 });
 
 test('a live run refuses', async (t) => {
