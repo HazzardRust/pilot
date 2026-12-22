@@ -28,7 +28,7 @@ const os = require('os');
 const path = require('path');
 
 const { atomicWriteFileSync, privateDir } = require('./atomic-write.js');
-const { isQuiet } = require('./deck-events.js');
+const { isReadPast } = require('./deck-events.js');
 const { bearer } = require('./deck-secret.js');
 const { pathKey } = require('./platform.js');
 
@@ -389,7 +389,7 @@ function isRecord(item) {
  * (deck-message-events L5).
  */
 function lastMessage(item) {
-  const messages = (Array.isArray(item && item.replies) ? item.replies : []).filter(function (message) { return !isQuiet(message); });
+  const messages = (Array.isArray(item && item.replies) ? item.replies : []).filter(function (message, at, all) { return !isReadPast(message, at, all); });
   const last = messages[messages.length - 1] || null;
   const carries = last && Array.isArray(last.carries) ? last.carries : [];
   const carried = messages.filter(function (message) { return carries.indexOf(message.seq) !== -1; });

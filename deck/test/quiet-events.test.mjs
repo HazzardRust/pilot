@@ -11,17 +11,18 @@ import { createRequire } from 'node:module';
 
 import { EVENT } from '../../hooks/lib/deck-events.js';
 import { KIND_GATE2, SIGN_OFF, threadState } from '../items.mjs';
-import { addReply, listItems, postItem, repliesSince, settleLanding } from '../store.mjs';
+import { addPilotMessage, addReply, listItems, postItem, repliesSince, settleLanding } from '../store.mjs';
 import { LANDING_INTERRUPTED, beginLanding, interruptLandings, noteDeck } from '../store-items.mjs';
 import { aTicket, takeLive, tempDeck } from '../testUtils.mjs';
 
 const hook = createRequire(import.meta.url)('../../hooks/lib/deck.js');
 
+const QA = 'pilot:pilot-qa';
 const QUIET = ['drift-kept', 'landing-progress', 'pr-opened', 'replanned', 'worktrees-pruned'];
 const stored = (id) => listItems().find((item) => item.id === id);
 /** Whether the Stop hook holds the pilot's turn on this thread. */
 const held = (id) => hook.unanswered([stored(id)], [], 0, stored(id).repo).length === 1;
-const gate2 = () => postItem({ kind: KIND_GATE2, title: 'Gate 2', body: 'Walk it.', pr: '#250', sha: '0305827', ticket: takeLive(aTicket('Lands', 'green').id).id });
+const gate2 = (author) => postItem({ author, kind: KIND_GATE2, title: 'Gate 2', body: 'Walk it.', pr: '#250', sha: '0305827', ticket: takeLive(aTicket('Lands', 'green').id).id });
 
 for (const event of Object.values(EVENT)) {
   const count = QUIET.includes(event) ? 0 : 1;
@@ -54,6 +55,49 @@ test('a quiet message hides no line the pilot still owes', (t) => {
   noteDeck(id, EVENT.worktreesPruned, 'worktrees after planned: nothing to prune');
   assert.equal(held(id), true);
   assert.equal(threadState(stored(id)), 'idle');
+});
+
+test("a landing's progress answers the press and the short landing before it", (t) => {
+  tempDeck(t);
+  for (const press of [SIGN_OFF, `${SIGN_OFF}\n\nShip it.`]) {
+    const { id } = gate2();
+    addReply(id, press);
+    assert.equal(held(id), true);
+    beginLanding(id, { worktree: 'C:/x-land' });
+    assert.equal(held(id), false, 'the deck is acting on the press');
+    assert.equal(threadState(stored(id)), 'the pilot replied');
+    settleLanding(id, { ok: false, line: 'NOT landed: npm test failed' });
+    assert.equal(held(id), true);
+    beginLanding(id, { worktree: 'C:/x-land' });
+    assert.equal(held(id), false, 'the lander is landing it again');
+    assert.equal(threadState(stored(id)), 'the pilot replied');
+  }
+});
+
+test("a landing's progress hides no typed reply, before it or after", (t) => {
+  tempDeck(t);
+  const { id } = gate2();
+  const waits = (why) => {
+    assert.equal(held(id), true, why);
+    assert.equal(threadState(stored(id)), 'not picked up yet', why);
+  };
+  addReply(id, SIGN_OFF);
+  beginLanding(id, { worktree: 'C:/x-land' });
+  addReply(id, 'Did the migration run?');
+  waits('typed after the progress line');
+  settleLanding(id, { ok: true, sha: '1a2b3c4', line: 'landed feat/x' });
+  waits('and still there once the landing settles');
+});
+
+test('a reply a pass carries is not hidden by the progress after it', (t) => {
+  tempDeck(t);
+  const { id } = gate2(QA);
+  addReply(id, 'Did the migration run?');
+  addPilotMessage(id, 'Yours.', QA, 'pilot');
+  assert.ok(stored(id).replies.at(-1).carries.length === 1, 'the pass carries the reply');
+  beginLanding(id, { worktree: 'C:/x-land' });
+  assert.equal(held(id), true);
+  assert.equal(threadState(stored(id)), 'not picked up yet');
 });
 
 test('a restart mid-landing still wakes', (t) => {

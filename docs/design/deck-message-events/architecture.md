@@ -167,6 +167,8 @@ default reads `paused` in `threadState` and "landing ended short" in the hook). 
   Verdict: stands
 - **A13** `Level: technical`. The clear line is `lanes clear (was: <refusal>)`, or `lanes clear (deck paused)` when the pause cleared it.
   Verdict: stands
+- **A14** `Level: functionality`. A landing's progress line still answers a Sign off or a short landing before it, but never a typed reply. This narrows L5. Tradeoff: after a typed reply, then a short landing, then the retry's progress line, the reply reads as answered, as it did before this run. Rejected: reading past the progress line like the other quiet events, which holds the pilot's turn on the Sign off for the whole landing.
+  Verdict: taken on the default (itm_2c93859676c8), no answer from the user
 
 ## 7. Out of scope
 
