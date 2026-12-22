@@ -3,7 +3,7 @@ name: ticket-making
 description: How the pilot cuts a list of jobs into queued tickets on the deck. One ticket is one run; a ticket is posted planning with no size, which the architect sets at Gate 1; the cut goes to the user as one proposal table with a queue position per row, nothing is posted before the user's yes, and the architect merges same-surface planning tickets into the live one before it designs. Use in a thread titled `Add`, or in any thread where agreed work is about to become tickets.
 metadata:
   origin: hazzard
-  aimed-at: Fable
+  aimed-at: Opus
   tags: [tickets, queue, deck, slices, planning]
 ---
 
