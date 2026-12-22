@@ -37,7 +37,7 @@ function modelsTable() {
 test('the table keeps the five and names both helpers', () => {
   // lint: the Models table's role, model and why cells
   const rows = modelsTable();
-  assert.equal(rows.get('pilot')?.model, 'Fable', 'the pilot stays on Fable');
+  assert.equal(rows.get('pilot')?.model, 'Opus', 'the pilot runs on Opus');
   for (const role of ['pilot-architect', 'pilot-co-pilot', 'pilot-fundamentalist', 'pilot-qa']) {
     assert.equal(rows.get(role)?.model, 'Opus', `${role} stays on Opus`);
   }
