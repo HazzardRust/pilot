@@ -9,6 +9,7 @@ import './no-open.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
+import { EVENT } from '../../hooks/lib/deck-events.js';
 import { REPORT_DUE } from '../closing-report.mjs';
 import { KIND_GATE2, KIND_REPORT, SIGN_OFF, threadState } from '../items.mjs';
 import { addReply, listItems, postItem } from '../store.mjs';
@@ -33,12 +34,12 @@ test('a landing ticket offers no Continue', (t) => {
 test('a report due is not a short landing', (t) => {
   tempDeck(t);
   const report = postItem({ kind: KIND_REPORT, title: 'Report', body: 'Done.' });
-  noteDeck(report.id, REPORT_DUE);
+  noteDeck(report.id, EVENT.reportDue, REPORT_DUE);
   assert.notEqual(threadState(reread(report.id)), 'landing ended short');
   assert.equal(threadState(reread(report.id)), 'awaiting findings');
 
   const gate = postItem({ kind: KIND_GATE2, title: 'Gate 2', body: 'Walk it.', pr: '#250', sha: '0305827', ticket: takeLive(aTicket('Short one', 'green').id).id });
-  noteDeck(gate.id, 'landing ended short: the merge was refused');
+  noteDeck(gate.id, EVENT.landingShort, 'landing ended short: the merge was refused');
   assert.equal(threadState(reread(gate.id)), 'landing ended short');
 });
 

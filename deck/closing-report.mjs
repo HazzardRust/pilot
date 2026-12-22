@@ -8,6 +8,7 @@
 
 import fs from 'node:fs';
 
+import { EVENT } from '../hooks/lib/deck-events.js';
 import { runWorktrees } from '../scripts/worktrees.mjs';
 import { readRefusals } from './classifier-log.mjs';
 import { isPilotClose, mayPilotClose } from './blocked-shape.mjs';
@@ -291,7 +292,7 @@ export function postFilled(fields) {
   }
   // Filed under the gate2's repository, as the deck's own report was, never the poster's worktree.
   const report = postItem({ ...fields, repo: gate.repo, ...closingReportOf(record, gate, left, pilotClosesOf(listItems(), ticket, gate.repo), blockedStepsOf(ticket)) });
-  noteDeck(report.id, REPORT_DUE);
+  noteDeck(report.id, EVENT.reportDue, REPORT_DUE);
   finishRecord(gate.repo, ticket);
   return report;
 }

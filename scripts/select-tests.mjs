@@ -58,6 +58,7 @@ export const TREE_TESTS = Object.freeze([
   'deck/test/audit-pick.test.mjs',
   'deck/test/chain.test.mjs',
   'deck/test/daemon.test.mjs',
+  'deck/test/deck-events.test.mjs',
   'deck/test/facades.test.mjs',
   'deck/test/live.test.mjs',
   'deck/test/open.test.mjs',
