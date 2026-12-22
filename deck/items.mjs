@@ -18,11 +18,11 @@
  * and by `ui/render.mjs` for layout, rather than a branch in each of them.
  */
 
+import { readDeckLine } from '../hooks/lib/deck-events.js';
 import { pathKey as repoKey } from '../hooks/lib/platform.js';
 import { crewWaitingOf } from './crew-wait.mjs';
-
 import {
-  DISMISSED_BY_USER, KIND_STEPS, REPORT_DUE, SIGN_OFF, NOT_YET, SHA_FIELD, URL_FIELD, LOGIN_FIELD, SCREENS_FIELD, SLICE_FIELD, REPO_FIELD, NEXT_FIELD, DIR_FIELD, WORKDIR_FIELD, SHELL_FIELD, COMMENT_FIELD, CHECKS_FIELD,
+  DISMISSED_BY_USER, KIND_STEPS, SIGN_OFF, NOT_YET, SHA_FIELD, URL_FIELD, LOGIN_FIELD, SCREENS_FIELD, SLICE_FIELD, REPO_FIELD, NEXT_FIELD, DIR_FIELD, WORKDIR_FIELD, SHELL_FIELD, COMMENT_FIELD, CHECKS_FIELD,
 } from './items-bounds.mjs';
 
 export {
@@ -790,7 +790,7 @@ export function threadState(item, now = Date.now()) {
   // A user's word on a record is never picked up (report-record spec 3), so the state reads past it.
   const last = lastSaid(isRecord(item) ? { replies: messagesOf(item).filter((message) => message.from !== 'user') } : item);
   if (last === undefined) return 'posted';
-  if (last.from === 'deck') return item.kind === KIND_QUESTION ? 'paused' : last.text === REPORT_DUE ? 'awaiting findings' : 'landing ended short'; // the pilot's to answer (three-lanes L7)
+  if (last.from === 'deck') return readDeckLine(last, item).state; // by its event (deck-message-events spec 1)
   if (last.from !== 'user') return asOwner(last.author) && last.author !== 'pilot' ? `${last.author} replied` : 'the pilot replied';
   // A Handoff failed carrying `pickedUpAt` was picked up (L8, QA 3), whatever the press's own delivery.
   if (!last.deliveredAt && !last.pickedUpAt) return 'not picked up yet';

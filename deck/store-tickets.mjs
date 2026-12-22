@@ -6,6 +6,7 @@
  */
 
 import { AGENT_ID } from '../hooks/lib/deck.js';
+import { EVENT } from '../hooks/lib/deck-events.js';
 import { parseVerdictMessage } from '../scripts/verdicts.mjs';
 import { CREW_WAIT_MS, crewWaitOf } from './crew-handoff.mjs';
 import {
@@ -376,7 +377,7 @@ export function yieldTicket(id, questionId) {
   ticket.yielding = { question: questionId, at };
   const question = deck.items.find((item) => item.id === questionId);
   const text = `Yielding ${id}: ${questionId} unanswered ${YIELD_MS / 60_000} min; send the co-pilot the pause: it drains every live slice, then hands back paused`;
-  question.replies = [...messagesOf(question), deckLine(deck, text, at)];
+  question.replies = [...messagesOf(question), deckLine(deck, EVENT.yielding, text, at)];
   touchRuns(deck, ticket.repo);
   writeDeck(deck);
   return ticket;
@@ -401,7 +402,7 @@ export function noteIdle(ticketId, crewSeenAt) {
   }
   ticket.idleNoted = now;
   const text = `Idle ${ticketId}: no crew tool call for ${CREW_IDLE_MS / 60_000} min and nothing blocks it — need it, or release it and spawn its successor`;
-  ticket.replies = [...messagesOf(ticket), deckLine(deck, text, new Date(now).toISOString())];
+  ticket.replies = [...messagesOf(ticket), deckLine(deck, EVENT.idle, text, new Date(now).toISOString())];
   writeDeck(deck);
   return ticket;
 }
@@ -427,7 +428,7 @@ export function noteCrewWait(itemId) {
   const at = new Date(now).toISOString();
   item.crewWaitNoted = at;
   const text = `Successor owed on ${item.ticket}: ${item.id} open ${CREW_WAIT_MS / 60_000} min with no co-pilot — deck_ticket co-pilot it and spawn its successor`;
-  item.replies = [...messagesOf(item), deckLine(deck, text, at)];
+  item.replies = [...messagesOf(item), deckLine(deck, EVENT.crewWait, text, at)];
   writeDeck(deck);
   return item;
 }
