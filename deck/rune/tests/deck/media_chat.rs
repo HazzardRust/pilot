@@ -147,6 +147,31 @@ fn a_chat_message_draws_its_files() {
     assert!(blank < 10.0, "{blank} blank under the controls");
 }
 
+/// A 600 by 100 picture: a GIF's screen of that size with one pixel drawn on it.
+fn wide() -> Vec<u8> {
+    [
+        &b"GIF89a\x58\x02\x64\x00\x80\x00\x00\x00\x00\x00\xff\xff\xff"[..],
+        b"\x2c\x00\x00\x00\x00\x01\x00\x01\x00\x00\x02\x02\x44\x01\x00\x3b",
+    ]
+    .concat()
+}
+
+#[test]
+fn a_picture_wider_than_the_chat_is_drawn_whole() {
+    let Window { rt, files, .. } = &mut window(&[("wide.gif", wide())], false);
+    let picture = format!("media-{}", files[0].id);
+    frame_until(rt, "the picture is drawn", |rt| {
+        rt.find(&format!("{picture}-open")).is_some()
+    });
+    rt.frame(1.0);
+    let [px, _, pw, _] = rect(rt, "panel-chat");
+    let [x, _, w, h] = rect(rt, &picture);
+    assert!(x >= px && x + w <= px + pw, "{w} wide in {pw}");
+    assert!((w / h - 6.0).abs() < 0.1, "{w} by {h}");
+    let [_, _, _, room] = rect(rt, &format!("{picture}-open"));
+    assert!((room - h).abs() < 1.0, "{room} kept for {h}");
+}
+
 #[test]
 fn a_clip_also_in_the_open_thread_is_drawn_once() {
     let Window { rt, files, .. } = &mut window(&[("clip.mp4", mp4())], true);

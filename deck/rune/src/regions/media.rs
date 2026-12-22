@@ -1218,20 +1218,22 @@ fn file_el(file: &Descriptor, cache: &MediaCache, chat: Option<bool>, dark: bool
     let caption = caption(file, cache, &key, dark);
     match cache.images.get(&file.id) {
         Some(Shown::Picture { image, .. }) => match image.size() {
-            // Its own width up to `PICTURE_W`; the height follows its aspect. A press opens it in front.
-            Some([w, _]) => {
+            // Its own width up to `PICTURE_W` and the pane's; the height follows its aspect. A press opens it in front.
+            Some([w, h]) => {
                 let (opened, opener) = (file.clone(), format!("{key}-open"));
                 let picture = el()
                     .key(key.clone())
                     .role("image")
                     .label(file.name.as_str())
                     .help(format!("{} ({size})", file.name))
-                    .w((w as f32).min(PICTURE_W))
+                    .w_full()
+                    .aspect_ratio(w as f32 / h.max(1) as f32)
                     .radius(theme::radius::button)
                     .pixels(image.pixels());
                 let picture = theme::control(row(), dark)
                     .key(opener.clone())
-                    .self_start()
+                    .w_full()
+                    .max_w((w as f32).min(PICTURE_W))
                     .role("button")
                     .label(format!("Open {}", file.name))
                     .on_press(move |s: &mut State| viewer::open(s, &opened, &opener))
