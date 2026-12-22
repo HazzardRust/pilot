@@ -87,22 +87,30 @@ Deletion test: without `versionLabel`, status and doctor each repeat the short f
   read its `gitCommitSha`. Trade: it is Claude Code's own file and may change shape; then the line reads `commit unknown`.
   Rejected: stamping the commit into a tracked file, which cannot name its own commit; reading the marketplace clone, which
   moves ahead of the install.
+  Verdict: stands
 - **A2 The deck reads its commit once, at start.** Level: technical. Default: a constant beside `PLUGIN_VERSION`. Trade: none seen; a
   read per request would show the new commit while old code runs, which is the fault being fixed.
+  Verdict: stands
 - **A3 Unknown is said, and a checkout is unknown.** Level: functionality. Default: `commit unknown`. Trade: a deck run from a worktree
   shows no commit. Rejected: asking git, which adds a process start and hides uncommitted edits.
+  Verdict: stands
 - **A4 Hand edits to an installed copy are not detected.** Level: functionality. Default: out. Trade: the commit names what was installed, not
   that no file changed since. Rejected: hashing the tree on start, a cost on every start for a rare case.
+  Verdict: stands
 - **A5 `pilot update` prints the reinstall and does not run it.** Level: functionality. Default (the pilot's instruction): it prints
   `claude plugin uninstall pilot@pilot --keep-data`, then `claude plugin install pilot@pilot`, on two lines because PowerShell 5.1 has no
   `&&`. It adds that pilot comes back off, with the `enable` command for a user who had it on, and that a running deck keeps the old
   code until it restarts. Trade: two commands by hand; the text names the user scope only. Rejected: reinstalling itself.
+  Verdict: stands
 - **A6 Doctor shows both commits, its verdict unchanged.** Level: functionality. Default: a differing commit stays `pass`. Trade: the reader
   compares the two. Rejected: `warn`, since a scratch deck or a checkout differs by design; replacing the deck on a differing commit,
   since commits have no order and two sessions could replace each other's deck.
+  Verdict: stands
 - **A7 No web or Rune change.** Level: functionality. Default: out. Trade: the commit is seen in the terminal only. Neither screen shows the version today.
+  Verdict: stands
 - **A8 An offered commit that cannot be read is said.** Level: technical. Default: `pilot 0.9.20 is up to date by version; its commit could
   not be compared`, exit 0. Trade: a longer line on a marketplace that is not a git clone. Rejected: a plain "is up to date".
+  Verdict: stands
 
 ## 7. Out of scope
 
