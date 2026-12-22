@@ -249,7 +249,8 @@ function throughPostTool(input) {
 
 test('the window table answers for the models this package actually runs on', function () {
   assert.strictEqual(windows.windowFor('claude-opus-5'), 1000000);
-  assert.strictEqual(windows.windowFor('claude-opus-5-5'), 1000000, 'the pilot runs on it');
+  assert.strictEqual(windows.windowFor('claude-opus-5-5'), 1000000);
+  assert.strictEqual(windows.windowFor('claude-opus-5-6'), 1000000, 'the pilot runs on it');
   assert.strictEqual(windows.windowFor('claude-fable-5-1'), 1000000);
   assert.strictEqual(windows.windowFor('claude-sonnet-5'), 1000000);
   assert.strictEqual(windows.windowFor('claude-haiku-4-5'), 200000);
@@ -284,7 +285,7 @@ test('the table covers every model the shipped agents declare', function () {
 });
 
 test('the aliases an agent may declare resolve to the ids a transcript carries', function () {
-  assert.strictEqual(windows.resolveAlias('opus'), 'claude-opus-5');
+  assert.strictEqual(windows.resolveAlias('opus'), 'claude-opus-5-6');
   assert.strictEqual(windows.resolveAlias('haiku'), 'claude-haiku-4-5');
   // Anything already concrete is handed back untouched.
   assert.strictEqual(windows.resolveAlias('claude-opus-4-8'), 'claude-opus-4-8');
