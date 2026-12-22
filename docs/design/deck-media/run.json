@@ -134,7 +134,7 @@
     },
     {
       "slice": "feature",
-      "state": "building S16 to S20 after the user's pivot; co-pilot draining at its context limit; walkthrough itm_0a524df47bdb waits",
+      "state": "building S16 to S20 after the user's pivot; co-pilot paused; walkthrough itm_0a524df47bdb waits",
       "branch": "feat/deck-media",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-deck-media"
     },
@@ -159,7 +159,7 @@
     },
     {
       "slice": "S16",
-      "state": "pushed 8afd38f; second integrate 6714 pass, 0 fail in node, red on the known flake act_deck::alerts_land alone; running a third time",
+      "state": "integrated (feat 4e3f4fcc), CI green on every leg",
       "after": [
         "S15"
       ],
@@ -168,7 +168,7 @@
     },
     {
       "slice": "S17",
-      "state": "pushed 68a8ff2",
+      "state": "pushed 68a8ff2, reviewed, ready to integrate",
       "after": [
         "S15"
       ],
@@ -177,7 +177,7 @@
     },
     {
       "slice": "S18",
-      "state": "built at cacc56a, S17 and S19 merged in; not fully gated, not reviewed: a fresh implementer finishes it in the same worktree",
+      "state": "pushed 18906a0, reviewed, ready to integrate",
       "after": [
         "S17",
         "S19"
@@ -187,7 +187,7 @@
     },
     {
       "slice": "S19",
-      "state": "pushed 9a18230",
+      "state": "pushed 9a18230, reviewed, ready to integrate",
       "after": [
         "S15"
       ],
@@ -196,7 +196,7 @@
     },
     {
       "slice": "S20",
-      "state": "pushed cb029b3",
+      "state": "pushed cb029b3, reviewed, ready to integrate",
       "after": [
         "S15"
       ],
@@ -232,39 +232,9 @@
       "struck": "duplicate of step 1 (same ffmpeg install and MCP restart), read from run.json humanSteps"
     }
   ],
-  "next": "Co-pilot a3a27a25ae62cb31e told to stop after S16's integrate and hand back paused; check it is out of pilot-feat-deck-media, then deck_ticket co-pilot and spawn its successor on itm_a3510366503f: merge the base (85b68edf, UTC test fix), integrate S17 68a8ff29, S19 9a182308, S20 cb029b34, then S18 (implementer may be live), step 7, fresh QA on itm_0a524df47bdb.",
-  "updatedAt": "2026-12-22T12:45:36.451Z",
+  "next": "S17 integrating now (with base 85b68edf); then S19 9a182308, S20 cb029b34, S18 18906a0f, one at a time; then checks --wait 45 and the step 7 and 8 spawns.",
+  "updatedAt": "2026-12-22T13:11:08.962Z",
   "friction": [
-    {
-      "agent": "pilot:pilot-implementer",
-      "what": "A scratch deck started from PowerShell leashes to that process and exits; must start in the same Bash call as the probe",
-      "evidence": "S4 report",
-      "size": 2
-    },
-    {
-      "agent": "pilot:pilot-implementer",
-      "what": "S4's line format had no room for the user's file name; an agent sees med_*.txt, never build.log",
-      "evidence": "S4 pushback; S4.md Interface",
-      "size": 1
-    },
-    {
-      "agent": "pilot:pilot-co-pilot",
-      "what": "S11's integrate selection did not pick scripts/test/rune-one-binary.test.mjs though S11 added a Rune test file; the tip went red on CI and blocked every other slice",
-      "evidence": "integrate S11 at 18c00915 selected 89 of 839; S7 integrate log 20261215T093941843Z line 1027",
-      "size": 3
-    },
-    {
-      "agent": "pilot:pilot-implementer",
-      "what": "cargo test in deck/rune took 4m28s on a cold target dir, over the 180 s foreground limit",
-      "evidence": "S13 report",
-      "size": 2
-    },
-    {
-      "agent": "pilot:pilot-co-pilot",
-      "what": "pilot checks read a cancelled Gate run as red at c37f7f7; the next integrate's push cancelled it",
-      "evidence": "gh run 49517382889 completed cancelled; checks red at c37f7f7 on ubuntu-latest: gate (ubuntu-latest)",
-      "size": 1
-    },
     {
       "agent": "pilot:pilot-co-pilot",
       "what": "Flaky under load: daemon-replace.test.mjs 'a newer caller stops the daemon through its shutdown' timed out at 30 s during S4's full-suite integrate; S4 does not touch the daemon",
@@ -458,6 +428,31 @@
       "agent": "pilot:pilot-implementer",
       "what": "S18 outran its context before gate and review: first test build 5.5 min, each release build about 5; the theme rule no_region_spaces_by_hand shows only in the full cargo run",
       "evidence": "S18 hand-off: 402 pass, 1 fail on 4ddee9e5, fixed in cacc56a2"
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "S16 needed three integrates, each a full suite of 35 to 55 minutes",
+      "evidence": "three archive tests failed at UTC+11, three time limits missed under a parallel suite, known flake act_deck::alerts_land"
+    },
+    {
+      "agent": "pilot-implementer S16",
+      "what": "pilot deck --help prints no help and opens the user's real deck",
+      "evidence": "run from the S16 worktree at about 21:12"
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "slice-scope pilot test skips cargo without saying so in its summary",
+      "evidence": "co-pilot hand-back on itm_779d90aedb4c"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "slice-scope pilot test defers cargo and cargo does not run the vocabulary guard, so neither alone is the gate for a Rune slice",
+      "evidence": "S18 report: vocabulary-guard red on CoTaskMemFree after a green cargo run"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "three archive tests failing ahead of UTC cost S18 a second full cargo run",
+      "evidence": "S18 report: 400 pass 3 fail local, 415 pass 0 fail with TZ=UTC"
     }
   ],
   "trailers": {
@@ -697,6 +692,17 @@
         "Evidence: Low window, test: red (218.67 wide, 480 expected), then green; also looked at in a window shrunk to 900x360."
       ]
     },
+    "S18": {
+      "at": "18906a0f2405579278eef76fbb7f3c1f02d91129",
+      "lines": [
+        "Reviewed-by: pilot:rust-reviewer: approve",
+        "Review: pilot:rust-reviewer a1d4130041b813334 0/0/0/3/1 0 0 2 2",
+        "Evidence: B1 test: download.rs, both tests red then green. The red was seen by me, with a naive `free_path`: `..\\x` left the folder and `shot.png` landed on the file already there.",
+        "Evidence: B2 run: the release exe on a scratch deck, downloads sent to a temp folder. Saved and served SHA-256 match (first 16 hex digits compared) for shot.png (dedb82fad9feb347) and CON.wav (78f82cd49af86901), saved as shot.png, shot (1).png, _CON.wav and _CON (1).wav; no part file left.",
+        "Evidence: B3 test: media_box.rs, both box tests red then green. The red was seen by me on the S17+S19 media.rs: the row went from 13.75 to 15.30 points, and the viewer card from 714.5 to 684.7.",
+        "Evidence: B4 look: release snaps in dark and light, looked at. An arrow onto a line beside each name, clear in both; nothing moved between before and after the presses. The tree carries `Download shot.png`, `Download CON.wav` and `Download bad.mp4`."
+      ]
+    },
     "S19": {
       "at": "9a1823085814537f3e73a5a9c0c16ace7556a090",
       "lines": [
@@ -918,7 +924,13 @@
       "agent": "pilot:pilot-implementer",
       "slice": "S18",
       "start": "2026-12-22T12:43:00.000Z",
-      "end": "2026-12-22T13:40:00.000Z"
+      "end": "2026-12-22T12:50:00.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S18",
+      "start": "2026-12-22T12:59:30.000Z",
+      "end": "2026-12-22T13:10:50.000Z"
     }
   ],
   "tests": [
@@ -1452,6 +1464,33 @@
       "exit": 1,
       "minutes": 22.33,
       "at": "2026-12-22T12:32:21.881Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/deck-media",
+      "sha": "056222e8f2f8c41fb9716a6b787cb5a2d0fe82fd",
+      "scope": "full suite: selection is 46701 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 21.4,
+      "at": "2026-12-22T12:54:23.868Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/deck-media-s18",
+      "sha": "7fad9dce38d0ae537fcad2861fb40f63705a2d03",
+      "scope": "selected 67 of 848 test files since 2da14fe",
+      "exit": 1,
+      "minutes": 3.66,
+      "at": "2026-12-22T13:05:21.113Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/deck-media-s18",
+      "sha": "18906a0f2405579278eef76fbb7f3c1f02d91129",
+      "scope": "selected 69 of 848 test files since 2da14fe",
+      "exit": 0,
+      "minutes": 2.36,
+      "at": "2026-12-22T13:08:59.397Z"
     }
   ]
 }
