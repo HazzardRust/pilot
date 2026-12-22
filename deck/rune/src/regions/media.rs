@@ -21,7 +21,8 @@ use crate::app::State;
 use crate::client::{self, Client, Error};
 pub use crate::client::{Descriptor, Refusal};
 use crate::download;
-use crate::regions::viewer;
+use crate::layout;
+use crate::regions::{Locals, viewer};
 use crate::theme::{self, space, type_};
 
 /// The most files one reply carries (deck-media A2, E3), as the deck counts them.
@@ -59,7 +60,7 @@ pub enum ChipState {
     },
 }
 
-/// One file of the reply box: name, size and state (§4 Chip).
+/// One file of a reply box or the chat's: name, size and state (§4 Chip).
 #[derive(Debug, Clone)]
 pub struct Chip {
     /// This chip's own number for the window's session: an upload's answer finds it by this.
@@ -524,12 +525,22 @@ fn on_thread<T: Send + 'static>(
     }
 }
 
-/// Every file the view's thread lists, on the post itself and under each message: a descriptor that
-/// does not parse or names no media url is passed over.
+/// The open thread's files, then the chat's, each id once.
 pub fn files(view: &client::View) -> Vec<Descriptor> {
-    let Some(thread) = view.regions.get("thread") else {
-        return Vec::new();
-    };
+    let mut all: Vec<Descriptor> = Vec::new();
+    for region in ["thread", "chat"] {
+        for file in view.regions.get(region).map(files_in).unwrap_or_default() {
+            if !all.iter().any(|held| held.id == file.id) {
+                all.push(file);
+            }
+        }
+    }
+    all
+}
+
+/// Every file a thread's or the chat's region lists, on the post itself and under each message: a descriptor
+/// that does not parse or names no media url is passed over.
+pub(super) fn files_in(thread: &serde_json::Value) -> Vec<Descriptor> {
     let messages = thread
         .get("messages")
         .and_then(serde_json::Value::as_array)
@@ -584,7 +595,7 @@ fn fetch(cache: &mut MediaCache, file: Descriptor, deck: Option<Arc<Client>>, wa
 }
 
 /// Uploads `chip`'s file on a thread of its own: the read and the post both happen there.
-fn upload(cache: &MediaCache, chip: &Chip, deck: Option<Arc<Client>>, wake: Option<Waker>) {
+fn upload(to: &Sender<Uploaded>, chip: &Chip, deck: Option<Arc<Client>>, wake: Option<Waker>) {
     let (key, item, name, path) = (
         chip.key,
         chip.item.clone(),
@@ -592,34 +603,34 @@ fn upload(cache: &MediaCache, chip: &Chip, deck: Option<Arc<Client>>, wake: Opti
         chip.path.clone(),
     );
     let failed = |why| (key, Err(Refusal::Stopped(why)));
-    on_thread(
-        "pilot-deck-upload",
-        &cache.uploaded.0,
-        wake,
-        failed,
-        move || {
-            let answer = std::fs::read(&path)
-                .map_err(|err| Refusal::Stopped(format!("{name} could not be read: {err}")))
-                .and_then(|bytes| {
-                    deck_of(deck)
-                        .map_err(|err| Refusal::Stopped(err.to_string()))?
-                        .upload(&item, &name, bytes)
-                });
-            (key, answer)
-        },
-    );
+    on_thread("pilot-deck-upload", to, wake, failed, move || {
+        let answer = std::fs::read(&path)
+            .map_err(|err| Refusal::Stopped(format!("{name} could not be read: {err}")))
+            .and_then(|bytes| {
+                deck_of(deck)
+                    .map_err(|err| Refusal::Stopped(err.to_string()))?
+                    .upload(&item, &name, bytes)
+            });
+        (key, answer)
+    });
 }
 
 /// Numbers chips across every box of the session.
 static NEXT_CHIP: AtomicU64 = AtomicU64::new(1);
 
-/// Files dropped on `item`'s reply box (spec 1): each gets a chip and uploads at once. A folder (E5)
-/// and a file already attached (E18) get a red chip, and a fifth (E3) the box's note; none of them is
-/// uploaded. Every other limit is the deck's, said on the chip in its own words (E1, E10).
-pub fn drop_files(s: &mut State, item: &str, paths: &[PathBuf]) {
+/// Files dropped on `item`'s box, whose chips and note `held_in` names (spec 1): each gets a chip and uploads
+/// at once. A folder (E5) and a file already attached (E18) get a red chip, and a fifth (E3) the box's note; none
+/// of them is uploaded. Every other limit is the deck's, said on the chip in its own words (E1, E10).
+pub fn drop_files(
+    s: &mut State,
+    item: &str,
+    paths: &[PathBuf],
+    held_in: impl FnOnce(&mut Locals) -> (&mut Vec<Chip>, &mut Option<String>),
+) {
     let (deck, wake) = (s.pending.deck.clone(), s.pending.wake.clone());
-    let (reply, cache) = (&mut s.regions.reply, &s.regions.media);
-    reply.note = None;
+    let answers = s.regions.media.uploaded.0.clone();
+    let (chips, note) = held_in(&mut s.regions);
+    *note = None;
     for path in paths {
         let name = path
             .file_name()
@@ -640,44 +651,86 @@ pub fn drop_files(s: &mut State, item: &str, paths: &[PathBuf]) {
         let refuse = |said: String| ChipState::Refused { said, retry: false };
         if meta.as_ref().is_some_and(|meta| meta.is_dir()) {
             chip.state = refuse(FOLDER.to_string());
-        } else if reply
-            .chips
-            .iter()
-            .any(|held| held.held() && held.path == *path)
-        {
+        } else if chips_of(chips, item).any(|held| held.held() && held.path == *path) {
             chip.state = refuse(format!("{name} is already attached."));
-        } else if reply.chips.iter().filter(|held| held.held()).count() >= MAX_FILES {
-            reply.note = Some(TOO_MANY.to_string());
+        } else if chips_of(chips, item).filter(|held| held.held()).count() >= MAX_FILES {
+            *note = Some(TOO_MANY.to_string());
             continue;
         } else {
-            upload(cache, &chip, deck.clone(), wake.clone());
+            upload(&answers, &chip, deck.clone(), wake.clone());
         }
-        reply.chips.push(chip);
+        chips.push(chip);
     }
 }
 
 /// Retry on a chip that stopped (E7): it uploads again from its file.
 pub fn retry(s: &mut State, key: u64) {
     let (deck, wake) = (s.pending.deck.clone(), s.pending.wake.clone());
-    let (reply, cache) = (&mut s.regions.reply, &s.regions.media);
-    if let Some(chip) = reply.chips.iter_mut().find(|chip| chip.key == key) {
+    let answers = s.regions.media.uploaded.0.clone();
+    if let Some(chip) = chip_mut(&mut s.regions, key) {
         chip.state = ChipState::Uploading;
-        upload(cache, chip, deck, wake);
+        upload(&answers, chip, deck, wake);
     }
 }
 
 /// Remove on a chip: it leaves the box, and an upload still out is answered to no one.
 pub fn remove(s: &mut State, key: u64) {
     s.regions.reply.chips.retain(|chip| chip.key != key);
+    s.regions.chat.chips.retain(|chip| chip.key != key);
+}
+
+/// The chip numbered `key`, in the open reply box, a kept one or the chat's.
+fn chip_mut(regions: &mut Locals, key: u64) -> Option<&mut Chip> {
+    std::iter::once(&mut regions.reply)
+        .chain(regions.drafts.locals_mut())
+        .map(|local| &mut local.chips)
+        .chain(std::iter::once(&mut regions.chat.chips))
+        .flatten()
+        .find(|chip| chip.key == key)
+}
+
+/// The chips dropped for thread `item`: the chat's box is one for every deck, its files each deck's own.
+pub fn chips_of<'a>(chips: &'a [Chip], item: &str) -> impl Iterator<Item = &'a Chip> {
+    chips.iter().filter(move |chip| chip.item == item)
+}
+
+/// The chips the deck has taken, each with its media id: what a reply sent now carries.
+pub fn taken<'a>(chips: impl IntoIterator<Item = &'a Chip>) -> impl Iterator<Item = (u64, String)> {
+    chips.into_iter().filter_map(|chip| match &chip.state {
+        ChipState::Taken(file) => Some((chip.key, file.id.clone())),
+        _ => None,
+    })
+}
+
+/// How many chips are taken and how many still on the way up: Send waits on the second (E6).
+pub fn uploads<'a>(chips: impl IntoIterator<Item = &'a Chip>) -> (usize, usize) {
+    let mut counts = (0, 0);
+    for chip in chips {
+        match chip.state {
+            ChipState::Taken(_) => counts.0 += 1,
+            ChipState::Uploading => counts.1 += 1,
+            ChipState::Refused { .. } => {}
+        }
+    }
+    counts
 }
 
 /// The window's media work, from `app::poll`: starts a fetch for each picture of the view not yet
 /// held, takes what fetches and uploads left, and says whether the window should draw again. A picture, and a clip
-/// that failed, is let go once neither the thread nor the viewer shows it: opened again, it is asked for again.
+/// that failed, is let go once neither the thread, the chat nor the viewer shows it: opened again, it is asked for again.
 pub fn poll(s: &mut State) -> bool {
     let (deck, wake) = (s.pending.deck.clone(), s.pending.wake.clone());
     let cache = &mut s.regions.media;
-    let shown = files(&s.view);
+    // A chat folded or shut away shows no one its files.
+    let shown = if layout::is_shown(&s.prefs, "chat") {
+        files(&s.view)
+    } else {
+        s.view
+            .regions
+            .get("thread")
+            .map(files_in)
+            .unwrap_or_default()
+    };
     let front = cache.front.as_ref().map(|file| file.id.clone());
     let listed =
         |id: &String| front.as_ref() == Some(id) || shown.iter().any(|file| &file.id == id);
@@ -717,7 +770,7 @@ pub fn poll(s: &mut State) -> bool {
     for id in broken {
         cache.clips.remove(&id);
     }
-    // A clip plays while its thread is open; leaving it pauses the clip, which keeps its place.
+    // A clip plays while its thread is open or the chat shows it; leaving it pauses the clip, which keeps its place.
     let mut playing = false;
     for (id, clip) in &cache.clips {
         if let Clip::Ready(played) = clip
@@ -745,13 +798,10 @@ pub fn poll(s: &mut State) -> bool {
     }
     let answers: Vec<Uploaded> = cache.uploaded.1.try_iter().collect();
     for (key, answer) in answers {
-        let regions = &mut s.regions;
-        let chip = std::iter::once(&mut regions.reply)
-            .chain(regions.drafts.locals_mut())
-            .flat_map(|local| local.chips.iter_mut())
-            .find(|chip| chip.key == key);
         // A chip removed while its file was on the way: the answer is no one's.
-        let Some(chip) = chip else { continue };
+        let Some(chip) = chip_mut(&mut s.regions, key) else {
+            continue;
+        };
         let stopped = format!("Upload of {} stopped.", chip.name);
         chip.state = match answer {
             Ok(file) => ChipState::Taken(file),
@@ -891,7 +941,7 @@ pub(super) fn player_button(key: String, label: &str, dark: bool) -> El {
 #[derive(Clone, Copy)]
 enum Place {
     Thread,
-    /// In the thread while the viewer shows it: the picture's room, empty.
+    /// While the viewer shows it, or in the chat while the thread does: the picture's room, empty.
     Held,
     /// In the viewer, in at most this room.
     Front([f32; 2]),
@@ -1111,17 +1161,20 @@ pub(super) fn front_el(file: &Descriptor, cache: &MediaCache, room: [f32; 2], da
 /// deck no longer holds it (E9), "could not be shown" when it would not decode (E10), else its name and
 /// size. The draw reads `cache` only; `poll` fetches.
 pub fn media_el(file: &Descriptor, cache: &MediaCache, dark: bool) -> El {
-    let key = format!("media-{}", file.id);
+    chat_el(file, cache, false, dark)
+}
+
+/// `media_el` for the chat. `in_thread` when the open thread draws `file` too: a clip's player is the thread's then,
+/// and the chat holds its room empty.
+pub(super) fn chat_el(file: &Descriptor, cache: &MediaCache, in_thread: bool, dark: bool) -> El {
+    let key = format!("{}media-{}", if in_thread { "chat-" } else { "" }, file.id);
     let size = size_label(file.bytes);
     if !client::is_media_url(&file.url) {
         return named(file, dark).key(key);
     }
     if is_clip(file) {
-        let place = if cache
-            .front
-            .as_ref()
-            .is_some_and(|front| front.id == file.id)
-        {
+        let in_front = cache.front.as_ref().is_some_and(|at| at.id == file.id);
+        let place = if in_thread || in_front {
             Place::Held
         } else {
             Place::Thread
@@ -1163,9 +1216,13 @@ pub fn media_el(file: &Descriptor, cache: &MediaCache, dark: bool) -> El {
     }
 }
 
-/// The chips under the reply box, and its note (E3): each a name, a size, how it stands, and Retry or
+/// The chips under a box, and its note (E3): each a name, a size, how it stands, and Retry or
 /// Remove. A refused chip says why in red; the others still send.
-pub fn chips_el(chips: &[Chip], note: Option<&str>, dark: bool) -> El {
+pub fn chips_el<'a>(
+    chips: impl IntoIterator<Item = &'a Chip>,
+    note: Option<&str>,
+    dark: bool,
+) -> El {
     let k = theme::tokens(dark);
     let mut list = col().key("chips").gap(space::within);
     for chip in chips {
