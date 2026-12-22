@@ -27,6 +27,7 @@ All lines are *assumed*: the user chose no grilling (L1). The pilot accepted 1 t
 | 3 | When the commit cannot be known, status prints `commit unknown`, never a guess and never an error. | 5 cases give null: no record, malformed JSON, no entry for this root, a commit that is not 40 hex, two entries for this root that disagree. A checkout and an older deck print `commit unknown`. |
 | 4 | *found* `pilot doctor`'s `deck version` row shows both commits and no longer says "matches". | Same version, two commits: both in the row (before: `0.9.20 matches the plugin's 0.9.20`). |
 | 5 | When the marketplace offers the same version at another commit, `pilot update` names both commits and prints how to get the new code. It does not say "is up to date" and reinstalls nothing itself. | One version, two commits: both commits and the 2 commands printed, 0 `claude plugin update` calls (before: `pilot 0.9.20 is up to date`). Same commit: still `is up to date`. |
+| 6 | *added* A scratch deck whose port is taken before it starts takes another port, and one that exits says why. | A test holds the first port: it starts on another (before: `it exited with code 1`, CI red at b0da4d7d). |
 
 The ticket's wording "after an update with the same version" cannot happen through `claude plugin update`; see §3. The
 evidence is therefore a same-version **reinstall**.
@@ -125,6 +126,7 @@ Width 1; longest stem 2
 | --- | --- | --- | --- | --- | --- |
 | S1 The version line names the commit | 1, 2, 3, 4 | `deck/version.mjs`, `deck/health.mjs`, `deck/probe.mjs`, `deck/status-command.mjs`, `deck/doctor.mjs`, `deck/README.md`, `deck/test/installed-commit.test.mjs` (new), `deck/test/status-command.test.mjs`, `deck/test/doctor-deck.test.mjs`, `docs/adr/NNNN-installed-commit.md` (new) | – | `pilot:typescript-reviewer` | [S1](slices/S1.md) |
 | S2 The update says when newer code waits at the same version | 5 | `scripts/update.mjs`, `scripts/test/update.test.mjs` | S1 (`installedCommit`, `versionLabel`) | `pilot:typescript-reviewer` | [S2](slices/S2.md) |
+| S3 A scratch deck takes another port when its own is taken (added) | 6 | `deck/scratch.mjs`, `deck/test/scratch-port.test.mjs` (new) | S2 | `pilot:typescript-reviewer` | [S3](slices/S3.md) |
 
 Estimated diff: S1 about 130 lines, S2 about 60, tests included. The ticket said 1 slice; line 5 adds the second. The health field is an API boundary, so security is reviewed once on the feature.
 
@@ -151,4 +153,5 @@ red team: a reinstall at the same version does not replace the running deck (`is
 | --- | --- | --- | --- | --- | --- | --- |
 | S1 | planned | – | – | – | – | 1, 2, 3, 4 |
 | S2 | planned | – | – | – | S1 | 5 |
-| installed-commit | planned | feat/installed-commit | – | – | S1, S2 | 1-5 |
+| S3 (added) | planned | – | – | – | S2 | 6 |
+| installed-commit | planned | feat/installed-commit | – | – | S1, S2, S3 | 1-6 |
