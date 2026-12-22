@@ -639,6 +639,13 @@ fn quiet_box(key: String, words: String, dark: bool) -> El {
     )
 }
 
+/// E9's box: cleanup removed the file.
+fn removed_box(file: &Descriptor, key: String, dark: bool) -> El {
+    let (name, size) = (&file.name, size_label(file.bytes));
+    let words = format!("{name} ({size}) was removed when its ticket closed.");
+    quiet_box(key, words, dark)
+}
+
 /// The thread's own page in the default browser, with no secret in the link (E10): a browser without
 /// the deck's cookie gets the deck's refusal page.
 fn open_thread(s: &mut State, tx: &mut rune::Tx, owner: &str) {
@@ -750,7 +757,11 @@ fn player_el(
     let (w, h) = picture.and_then(Player::natural_size).unwrap_or((16, 9));
     let natural = [w as f32, h as f32];
     let [w, h] = match place {
-        Place::Front(room) => fitted(natural, room, f32::INFINITY),
+        // A tall video, or a low window, leaves black at the sides: the controls under it need their width.
+        Place::Front(room) => {
+            let [w, h] = fitted(natural, room, f32::INFINITY);
+            [w.max(PICTURE_W.min(room[0])), h]
+        }
         _ => fitted(natural, [PICTURE_W, f32::INFINITY], 1.0),
     };
     let mut screen = el().key(format!("{key}-video")).w(w).h(h);
@@ -857,6 +868,9 @@ pub(super) fn named(file: &Descriptor, dark: bool) -> El {
 /// `file` as the viewer shows it, in at most `room`: the thread's own player or picture, drawn bigger.
 pub(super) fn front_el(file: &Descriptor, cache: &MediaCache, room: [f32; 2], dark: bool) -> El {
     let key = format!("viewer-{}", file.id);
+    if matches!(cache.clips.get(&file.id), Some(Clip::Removed)) {
+        return removed_box(file, key, dark);
+    }
     if is_clip(file) && !cache.is_broken(&file.id) {
         let loading = matches!(cache.clips.get(&file.id), Some(Clip::Fetching));
         let player = cache.player(&file.id);
@@ -886,13 +900,6 @@ pub fn media_el(file: &Descriptor, cache: &MediaCache, dark: bool) -> El {
     if !client::is_media_url(&file.url) {
         return named();
     }
-    let removed = |key| {
-        quiet_box(
-            key,
-            format!("{} ({size}) was removed when its ticket closed.", file.name),
-            dark,
-        )
-    };
     if is_clip(file) {
         let place = if cache.front.as_ref() == Some(&file.id) {
             Place::Held
@@ -900,7 +907,7 @@ pub fn media_el(file: &Descriptor, cache: &MediaCache, dark: bool) -> El {
             Place::Thread
         };
         return match cache.clips.get(&file.id) {
-            Some(Clip::Removed) => removed(key),
+            Some(Clip::Removed) => removed_box(file, key, dark),
             _ if cache.is_broken(&file.id) => broken_box(file, key, dark),
             Some(Clip::Fetching) => player_el(file, None, true, key, place, dark),
             _ => player_el(file, cache.player(&file.id), false, key, place, dark),
@@ -910,7 +917,7 @@ pub fn media_el(file: &Descriptor, cache: &MediaCache, dark: bool) -> El {
         return named();
     }
     match cache.images.get(&file.id) {
-        Some(Shown::Removed) => removed(key),
+        Some(Shown::Removed) => removed_box(file, key, dark),
         Some(Shown::Broken) => broken_box(file, key, dark),
         Some(Shown::Picture { image, .. }) if image.error().is_some() => {
             broken_box(file, key, dark)

@@ -131,6 +131,12 @@ fn a_press_opens_the_viewer_and_each_dismiss_closes_it() {
         assert_eq!(rt.state.regions.viewer, None, "{dismiss} closes it");
         assert!(rt.find("viewer").is_none(), "{dismiss} takes it down");
         assert_eq!(rt.state.query, thread, "{dismiss} leaves the thread open");
+        let focused = rt.elements().into_iter().find(|el| el.focused);
+        assert_eq!(
+            focused.and_then(|el| el.key).as_ref(),
+            Some(&picture),
+            "{dismiss} gives the keyboard back"
+        );
     }
 }
 
@@ -193,4 +199,38 @@ fn a_playing_clip_goes_on_through_open_refetch_and_close() {
     assert!(rt.state.regions.viewer.is_some(), "a refetch keeps it open");
     key(&mut rt, Key::Escape);
     goes_on(&mut rt, "closed");
+}
+
+#[test]
+fn a_removed_video_says_so_in_the_viewer() {
+    let (deck, mut rt, files) = window_with(&[("clip.mp4", mp4())]);
+    let file = files[0].clone();
+    press(&mut rt, &format!("media-{}-bigger", file.id));
+    // Cleanup takes the file while the viewer is open: its url is its path under the deck's dir.
+    std::fs::remove_file(deck.dir.join(file.url.trim_start_matches('/'))).expect("the file goes");
+    let key = format!("viewer-{}", file.id);
+    press(&mut rt, &format!("{key}-play"));
+    let says = |rt: &Runtime<State>| {
+        let texts = rt.elements().into_iter().filter_map(|el| el.text);
+        texts
+            .filter(|text| text.ends_with("was removed when its ticket closed."))
+            .count()
+    };
+    frame_until(&mut rt, "the thread says it", |rt| says(rt) > 0);
+    assert_eq!(says(&rt), 2, "the thread and the viewer both say it");
+    assert!(rt.find(&format!("{key}-video")).is_none(), "no empty box");
+}
+
+#[test]
+fn a_short_window_keeps_the_controls_their_width() {
+    let (_deck, mut rt, files) = window_with(&[("clip.mp4", mp4())]);
+    press(&mut rt, &format!("media-{}-bigger", files[0].id));
+    rt.set_viewport((900.0, 300.0), 1.0);
+    rt.frame(1.0);
+    rt.frame(1.0);
+    let video = format!("viewer-{}-video", files[0].id);
+    let mut drawn = rt.elements().into_iter();
+    let video = drawn.find(|el| el.key.as_deref() == Some(video.as_str()));
+    // Its 123 points of height alone would make it 219 wide, and the seek track under it none.
+    assert_eq!(video.expect("the video").rect[2], 480.0);
 }
