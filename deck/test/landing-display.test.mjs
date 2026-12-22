@@ -49,6 +49,6 @@ test("a landing line the deck writes is bylined deck", (t) => {
   const gate = postItem({ kind: KIND_GATE2, title: 'Gate 2', body: 'Walk it.', pr: '#250', sha: '0305827', ticket: takeLive(aTicket('Lands', 'green').id).id });
   beginLanding(gate.id, { worktree: 'C:/x-land-lands' });
   const html = renderMessages(reread(gate.id));
-  assert.match(html, /<span class="who by-deck">deck · <time[^>]*>[^<]*<\/time><\/span>[\s\S]*landing started in/);
+  assert.match(html, /<span class="who by-deck">deck · landing progress · <time[^>]*>[^<]*<\/time><\/span>[\s\S]*landing started in/);
   assert.doesNotMatch(html, /by-other/);
 });
