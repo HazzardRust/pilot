@@ -38,48 +38,52 @@ function takingPorts(t, times) {
   return probes;
 }
 
-/** Points the temp directory, and so every scratch dir, at a fresh one; `env` is set beside it. */
+/** Ends the deck by its own pid and waits until it is gone: Windows holds its open log until then. */
+async function end(pid) {
+  try {
+    process.kill(pid);
+    for (let tries = 0; tries < 50; tries += 1) {
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      process.kill(pid, 0);
+    }
+  } catch {
+    /* gone */
+  }
+}
+
+/**
+ * Points the temp directory, and so every scratch dir, at a fresh one; `env` is set beside it. The pids
+ * pushed to `started` are ended before it is removed.
+ */
 function ownTmp(t, env = () => ({})) {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'pilot-port-tmp-'));
   const saved = Object.fromEntries(['NODE_OPTIONS', 'TEMP', 'TMP', 'TMPDIR'].map((name) => [name, process.env[name]]));
   Object.assign(process.env, { TEMP: tmp, TMP: tmp, TMPDIR: tmp }, env(tmp));
-  t.after(() => {
+  const started = [];
+  t.after(async () => {
     for (const [name, value] of Object.entries(saved)) {
       if (value === undefined) delete process.env[name];
       else process.env[name] = value;
     }
+    for (const pid of started) await end(pid);
     fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
   });
-  return () => fs.readdirSync(tmp).filter((name) => name.startsWith('pilot-scratch-'));
-}
-
-/** Ends the deck by its own pid and waits until it is gone, so its dir can be removed. */
-function stopping(t, { pid }) {
-  t.after(async () => {
-    try {
-      process.kill(pid);
-      for (let tries = 0; tries < 50; tries += 1) {
-        await new Promise((resolve) => setTimeout(resolve, 100));
-        process.kill(pid, 0);
-      }
-    } catch {
-      /* gone */
-    }
-  });
+  return { started, scratchDirs: () => fs.readdirSync(tmp).filter((name) => name.startsWith('pilot-scratch-')) };
 }
 
 test('a scratch deck whose port is taken before it starts takes another', async (t) => {
-  ownTmp(t);
+  const { started } = ownTmp(t);
   const probes = takingPorts(t, 1);
   const deck = await startScratch();
-  stopping(t, deck);
+  started.push(deck.pid);
+  t.after(() => fs.rmSync(path.join(os.tmpdir(), `pilot-scratch-${deck.pid}.json`), { force: true }));
   const response = await fetch(`${deck.url}/api/health`, { signal: AbortSignal.timeout(2000) });
   assert.equal((await response.json()).pid, deck.pid);
   assert.equal(probes.count, 2);
 });
 
 test('a port that was asked for is not swapped', async (t) => {
-  const scratchDirs = ownTmp(t);
+  const { scratchDirs } = ownTmp(t);
   const free = net.createServer();
   await new Promise((resolve) => free.listen(0, DECK_HOST, resolve));
   const { port } = free.address();
@@ -92,7 +96,7 @@ test('a port that was asked for is not swapped', async (t) => {
 
 test('a deck that exits says why, and one not held out of its port is not tried again', async (t) => {
   // The spawned daemon inherits the --require, which logs two lines and exits before it listens.
-  const scratchDirs = ownTmp(t, (tmp) => {
+  const { scratchDirs } = ownTmp(t, (tmp) => {
     const preload = path.join(tmp, 'exits.cjs');
     fs.writeFileSync(preload, "require('fs').writeFileSync(require('path').join(process.env.PILOT_DECK_DIR, 'deck.log'), 'first\\nthe last line\\n'); process.exit(3);\n");
     return { NODE_OPTIONS: `--require "${preload.replaceAll('\\', '/')}"` };
@@ -104,7 +108,7 @@ test('a deck that exits says why, and one not held out of its port is not tried 
 });
 
 test('it gives up after 3 ports', async (t) => {
-  const scratchDirs = ownTmp(t);
+  const { scratchDirs } = ownTmp(t);
   const probes = takingPorts(t, Infinity);
   await assert.rejects(startScratch(), /it exited with code 1: \[deck\] .* is held by another program/);
   assert.equal(probes.count, 3);
