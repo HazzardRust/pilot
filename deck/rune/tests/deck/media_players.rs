@@ -6,34 +6,13 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use crate::support;
+use crate::support::{self, wav};
 
 use pilot_deck::act::Action;
 use pilot_deck::app::State;
 use pilot_deck::client::{Descriptor, Query};
 use pilot_deck::regions::media::{self, seek_to, step_seek};
 use rune::{Env, Player, Runtime};
-
-/// A mono 8-bit 8 kHz WAV of `seconds` of a quiet square tone.
-fn wav(seconds: u32) -> Vec<u8> {
-    let rate = 8000u32;
-    let data = rate * seconds;
-    let mut out = Vec::with_capacity(44 + data as usize);
-    out.extend_from_slice(b"RIFF");
-    out.extend_from_slice(&(36 + data).to_le_bytes());
-    out.extend_from_slice(b"WAVEfmt ");
-    out.extend_from_slice(&16u32.to_le_bytes());
-    out.extend_from_slice(&1u16.to_le_bytes()); // PCM
-    out.extend_from_slice(&1u16.to_le_bytes()); // mono
-    out.extend_from_slice(&rate.to_le_bytes());
-    out.extend_from_slice(&rate.to_le_bytes()); // bytes per second
-    out.extend_from_slice(&1u16.to_le_bytes()); // block align
-    out.extend_from_slice(&8u16.to_le_bytes()); // bits
-    out.extend_from_slice(b"data");
-    out.extend_from_slice(&data.to_le_bytes());
-    out.extend((0..data).map(|n| if (n / 20) % 2 == 0 { 120u8 } else { 136u8 }));
-    out
-}
 
 fn scratch_file(name: &str, bytes: &[u8]) -> PathBuf {
     let dir = std::env::temp_dir().join(format!("pilot-rune-players-{}", std::process::id()));
