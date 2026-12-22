@@ -28,5 +28,5 @@ test('default and user unchanged', () => {
 test('an old line still prints', () => {
   const line = said({});
   assert.ok(line.startsWith('DECK deck note itm_abc123 "Pick a lane"\nthe text\n'), line);
-  assert.ok(said({ kind: 'question' }).startsWith('DECK paused itm_abc123 '), 'a question\'s old line is its pause');
+  assert.ok(said({ kind: 'question' }).startsWith('DECK paused itm_abc123 '), "a question's old line is its pause");
 });
