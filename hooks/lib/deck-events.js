@@ -77,4 +77,22 @@ function readDeckLine(message, item) {
 /** A deck message that wakes nobody (ADR 0111): the deck's byline and no `seq`. */
 const isQuiet = (message) => message?.author === 'deck' && !Number.isInteger(message.seq);
 
-module.exports = { EVENT, EVENTS, REPORT_DUE, isQuiet, readDeckLine };
+/** The user's Sign off, alone or with a note beside it: the press a landing answers. */
+const isSignOff = (message) => /^Sign off(\n\n|$)/.test(message.text);
+
+/**
+ * Whether a read of who is waiting steps past this message (L5), as a `filter` over a thread's messages: a quiet one,
+ * so it hides neither a reply nor a line still owed. A landing's progress, or a quiet line stored before events, which
+ * is one, is stepped past only after the user's typed reply: after a Sign off or a short landing it is the deck acting
+ * on it, so it answers. It answers any other deck line before it too, a `lane-freed` at the press among them.
+ */
+function isReadPast(message, index, messages) {
+  if (!isQuiet(message)) return false;
+  if (Object.hasOwn(EVENTS, message.event) && message.event !== EVENT.landingProgress) return true;
+  const before = messages.slice(0, index).findLast((each) => !isQuiet(each));
+  // A pass carrying the user's replies stands for the newest of them, as in `lastSaid`.
+  const said = messages.findLast((each) => Array.isArray(before?.carries) && before.carries.includes(each.seq)) ?? before;
+  return said?.from === 'user' && !isSignOff(said);
+}
+
+module.exports = { EVENT, EVENTS, REPORT_DUE, isQuiet, isReadPast, readDeckLine };

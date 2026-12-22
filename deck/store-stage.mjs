@@ -8,12 +8,14 @@ import { stateOf, ticketQueueOf } from './items.mjs';
 import { DeckRefusal, releaseIn, seqOf } from './store-core.mjs';
 
 /**
- * One `from: 'deck'` line with the next `seq`, for the caller to store: it wakes the pilot once and never reads as the
- * user (L7). It names its `event`, one of `EVENTS`, or is refused (deck-message-events spec 3).
+ * One deck line, for the caller to store. It names its `event`, one of `EVENTS`, or is refused (deck-message-events
+ * spec 3). One that wakes is `from: 'deck'` with the next `seq`: it wakes the pilot once and never reads as the user
+ * (L7). One that asks for nothing is quiet, the deck's byline and no `seq`, and wakes nobody (spec 4, ADR 0111).
  */
 export function deckLine(deck, event, text, at) {
   if (event === undefined) throw new DeckRefusal('a deck line names its event');
   if (!Object.hasOwn(EVENTS, event)) throw new DeckRefusal(`unknown deck event "${event}"`);
+  if (!EVENTS[event].wakes) return { from: 'pilot', author: 'deck', event, text, repliedAt: at };
   return { from: 'deck', author: 'deck', event, text, repliedAt: at, seq: (deck.seq = seqOf(deck) + 1) };
 }
 

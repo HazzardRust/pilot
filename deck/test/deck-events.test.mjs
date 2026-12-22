@@ -29,7 +29,7 @@ test('a tagged replan is not a landing', (t) => {
   tempDeck(t);
   const ticket = noteDeck(aTicket('Replanned one', 'yellow').id, EVENT.replanned, REPLANNED);
   assert.equal(ticket.replies.at(-1).event, 'replanned');
-  assert.equal(threadState(ticket), 'replanned');
+  assert.equal(threadState(ticket), 'posted', 'it asks for nothing, so the state is the one before it');
   assert.equal(threadState(noteDeck(gate2().id, EVENT.landingShort, 'NOT landed: npm test failed')), SHORT);
 });
 
@@ -63,11 +63,13 @@ test('no writer goes untagged', () => {
   assert.equal(deck.seq, 4, 'a refused line takes no seq');
   assert.deepEqual(deckLine(deck, EVENT.idle, 'x', 'now'), { from: 'deck', author: 'deck', event: 'idle', text: 'x', repliedAt: 'now', seq: 5 });
 
+  const UNNAMED = /author: 'deck'(?!,\s*event\b)/;
+  for (const byHand of ["{ text, author: 'deck' }", "{ author: 'deck',\n  text }"]) assert.match(byHand, UNNAMED);
   // `note(` is a writer only where it stands for `noteDeck`; `noteDeck`'s own `deckLine` call forwards its caller's event.
   const calls = [];
   for (const file of fs.readdirSync(DECK).filter((name) => name.endsWith('.mjs'))) {
     const source = fs.readFileSync(path.join(DECK, file), 'utf8');
-    assert.doesNotMatch(source, /author: 'deck', (?!event\b)/, `${file} writes a deck line by hand with no event`);
+    assert.doesNotMatch(source, UNNAMED, `${file} writes a deck line by hand with no event`);
     const names = source.includes('note = noteDeck') ? 'deckLine|noteDeck|note' : 'deckLine|noteDeck';
     for (const [, before, call] of source.matchAll(new RegExp(`(function )?\\b((?:${names})\\([^\\n]*)`, 'g'))) {
       if (!before && !call.startsWith('deckLine(deck, event, ')) calls.push({ file, call });
@@ -75,7 +77,7 @@ test('no writer goes untagged', () => {
   }
   const eventOf = (call) => /^\w+\([^,]+, EVENT\.(\w+), /.exec(call)?.[1];
   assert.deepEqual(calls.filter(({ call }) => !Object.hasOwn(EVENT, eventOf(call) ?? '')), [], 'each passes an EVENT');
-  assert.equal(calls.length, 19);
+  assert.equal(calls.length, 20);
 });
 
 test('every event has its labels', () => {

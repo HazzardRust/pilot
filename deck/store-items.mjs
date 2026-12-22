@@ -450,7 +450,7 @@ export function isShortLanding({ ok, line }) {
 function landOn(deck, item, text, landing, short = false) {
   const at = new Date().toISOString();
   item.landing = landing(item.landing, at, item);
-  if (!short) item.replies.push({ from: 'pilot', author: 'deck', event: EVENT.landingProgress, text, repliedAt: at });
+  if (!short) item.replies.push(deckLine(deck, EVENT.landingProgress, text, at));
   else item.replies.push(deckLine(deck, EVENT.landingShort, text, at));
 }
 
@@ -481,11 +481,11 @@ export function noteLaneFilled(gate2Id, taken) {
   return taken.length === 0 ? undefined : noteDeck(gate2Id, EVENT.laneFreed, `lane freed: ${taken.join(', ')} taken live at the press`);
 }
 
-/** One `from: 'deck'` line with a `seq` on an item, naming its `event`: it wakes the pilot once and never reads as the user (L7). */
+/** One `deckLine` on an item, naming its `event`, which says whether it wakes the pilot. It never reads as the user (L7). */
 export function noteDeck(id, event, text) {
   const deck = readDeck();
   const item = threadIn(deck, id);
-  item.replies.push(deckLine(deck, event, text,new Date().toISOString()));
+  item.replies.push(deckLine(deck, event, text, new Date().toISOString()));
   writeDeck(deck);
   return item;
 }

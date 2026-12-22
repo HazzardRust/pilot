@@ -18,7 +18,7 @@
  * and by `ui/render.mjs` for layout, rather than a branch in each of them.
  */
 
-import { readDeckLine } from '../hooks/lib/deck-events.js';
+import { isReadPast, readDeckLine } from '../hooks/lib/deck-events.js';
 import { pathKey as repoKey } from '../hooks/lib/platform.js';
 import { crewWaitingOf } from './crew-wait.mjs';
 import {
@@ -787,8 +787,8 @@ export function threadState(item, now = Date.now()) {
   const waiting = crewWaitingOf(item, now);
   if (waiting !== null) return waiting;
   if (isUnacknowledged(item, now)) return 'unacknowledged';
-  // A user's word on a record is never picked up (report-record spec 3), so the state reads past it.
-  const last = lastSaid(isRecord(item) ? { replies: messagesOf(item).filter((message) => message.from !== 'user') } : item);
+  // The state reads past a note that asks nothing (deck-message-events L5), and past a user's word on a record, never picked up (report-record spec 3).
+  const last = lastSaid({ replies: messagesOf(item).filter((message, at, all) => !isReadPast(message, at, all) && !(isRecord(item) && message.from === 'user')) });
   if (last === undefined) return 'posted';
   if (last.from === 'deck') return readDeckLine(last, item).state; // by its event (deck-message-events spec 1)
   if (last.from !== 'user') return asOwner(last.author) && last.author !== 'pilot' ? `${last.author} replied` : 'the pilot replied';
