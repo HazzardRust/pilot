@@ -41,8 +41,7 @@ pub fn draw(s: &State, cx: &mut Cx<State>) -> Option<El> {
         .gap(space::pad)
         .items_center()
         .child(
-            media::named(file, dark)
-                .truncate()
+            media::caption(file, &s.regions.media, &format!("viewer-{}", file.id), dark)
                 .grow(1.0)
                 .min_w(space::s0),
         )

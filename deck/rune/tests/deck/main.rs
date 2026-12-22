@@ -12,6 +12,7 @@ mod archive_lag;
 mod centre;
 mod chat;
 mod copy_code;
+mod download;
 mod empty;
 mod graph;
 mod handoff_rate;
@@ -23,6 +24,7 @@ mod left_panes;
 mod live;
 #[cfg(windows)]
 mod log;
+mod media_box;
 mod media_drop;
 mod media_players;
 mod media_post;

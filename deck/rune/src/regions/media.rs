@@ -12,12 +12,15 @@ use std::sync::mpsc::{self, Receiver, Sender};
 use std::sync::{Arc, OnceLock};
 
 use rune::image::Image;
-use rune::{Color, El, ImageCache, Player, PlayerState, SurfaceFit, Waker, col, el, row, text};
+use rune::{
+    Color, El, Icon, ImageCache, Player, PlayerState, SurfaceFit, Waker, col, el, icon, row, text,
+};
 use serde::Deserialize;
 
 use crate::app::State;
 use crate::client::{self, Client, Error};
 pub use crate::client::{Descriptor, Refusal};
+use crate::download;
 use crate::regions::viewer;
 use crate::theme::{self, space, type_};
 
@@ -27,8 +30,18 @@ pub const MAX_FILES: usize = 4;
 pub const FOLDER: &str = "Folders can't be attached; drop the files inside.";
 /// §2a E3.
 pub const TOO_MANY: &str = "A reply takes at most 4 files.";
+/// A file's caption, and a clip's controls under it: fixed, so words in their place move nothing (spec 21).
+const CAPTION_H: f32 = space::s6;
+const CONTROLS_H: f32 = space::s7;
 /// The widest a picture draws in a thread, in points; a smaller one draws at its own width.
 const PICTURE_W: f32 = 480.0;
+
+/// An arrow down onto a line, the web page's own (`deck/ui/render-media.mjs`).
+static DOWNLOAD: Icon = Icon {
+    name: "deck-download",
+    view: 16.0,
+    body: r#"<path d="M8 2v8M4.5 6.5 8 10l3.5-3.5M2.5 13.5h11" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>"#,
+};
 
 /// Where one dropped file stands.
 #[derive(Debug, Clone, PartialEq)]
@@ -112,19 +125,40 @@ impl Drop for Played {
     }
 }
 
+/// Why a file is not shown.
+#[derive(Clone, Copy, PartialEq)]
+enum Gone {
+    /// Cleanup removed it (E9).
+    Removed,
+    /// It is there, but would not load (E10).
+    Broken,
+}
+
+/// Where a press on a file's download symbol stands (S18), said beside it.
+#[derive(PartialEq)]
+enum Download {
+    Saving,
+    Saved,
+    /// Not saved, and why.
+    Failed(String),
+}
+
 type Fetched = (String, Shown);
 type Uploaded = (u64, Result<Descriptor, Refusal>);
 type Saved = (String, client::Result<(PathBuf, bool)>);
+type Downloaded = (String, Download);
 
 /// The window's pictures and players by media id, and the answers its fetches and uploads leave for `poll`.
 /// A player is kept here across view refetches, so an update elsewhere never restarts it.
 pub struct MediaCache {
     images: HashMap<String, Shown>,
     clips: HashMap<String, Clip>,
+    downloads: HashMap<String, Download>,
     decoder: Option<Arc<ImageCache>>,
     fetched: (Sender<Fetched>, Receiver<Fetched>),
     saved: (Sender<Saved>, Receiver<Saved>),
     uploaded: (Sender<Uploaded>, Receiver<Uploaded>),
+    downloaded: (Sender<Downloaded>, Receiver<Downloaded>),
     ticking: Arc<AtomicU64>,
     /// The file `viewer` shows in front: Rune draws one player in one place, so the thread holds its room empty.
     pub(super) front: Option<String>,
@@ -135,10 +169,12 @@ impl Default for MediaCache {
         MediaCache {
             images: HashMap::new(),
             clips: HashMap::new(),
+            downloads: HashMap::new(),
             decoder: None,
             fetched: mpsc::channel(),
             saved: mpsc::channel(),
             uploaded: mpsc::channel(),
+            downloaded: mpsc::channel(),
             ticking: Arc::default(),
             front: None,
         }
@@ -175,6 +211,18 @@ impl MediaCache {
             Some(Clip::Broken) => true,
             Some(Clip::Ready(played)) => matches!(played.player().state(), PlayerState::Failed(_)),
             _ => false,
+        }
+    }
+
+    /// Why `file` is not shown, or none while it is or may yet be.
+    fn gone(&self, file: &Descriptor) -> Option<Gone> {
+        match (self.clips.get(&file.id), self.images.get(&file.id)) {
+            (Some(Clip::Removed), _) | (_, Some(Shown::Removed)) => Some(Gone::Removed),
+            (_, Some(Shown::Broken)) => Some(Gone::Broken),
+            (_, Some(Shown::Picture { image, .. })) if image.error().is_some() => {
+                Some(Gone::Broken)
+            }
+            _ => self.is_broken(&file.id).then_some(Gone::Broken),
         }
     }
 }
@@ -297,6 +345,51 @@ fn save(cache: &mut MediaCache, file: Descriptor, deck: Option<Arc<Client>>, wak
             id,
             Err(Error::Http(format!("the fetch did not start: {err}"))),
         ));
+    }
+}
+
+/// A press on `file`'s download symbol (spec 18): fetched and written on a thread of its own, and how it went
+/// left for `poll`. A press while it is on its way does nothing.
+fn download(s: &mut State, file: &Descriptor) {
+    let (deck, wake) = (s.pending.deck.clone(), s.pending.wake.clone());
+    let cache = &mut s.regions.media;
+    if cache.downloads.get(&file.id) == Some(&Download::Saving) {
+        return;
+    }
+    cache.downloads.insert(file.id.clone(), Download::Saving);
+    let downloaded = cache.downloaded.0.clone();
+    let (id, file) = (file.id.clone(), file.clone());
+    let work = move || {
+        let went = match save_download(deck, &file) {
+            Ok(()) => Download::Saved,
+            Err(why) => {
+                eprintln!("pilot-deck: {} was not saved: {why}", file.url);
+                Download::Failed(why)
+            }
+        };
+        let _ = downloaded.send((file.id, went));
+        wake_up(&wake);
+    };
+    if let Err(err) = std::thread::Builder::new()
+        .name("pilot-deck-download".into())
+        .spawn(work)
+    {
+        let why = format!("the download did not start: {err}");
+        cache.downloads.insert(id, Download::Failed(why));
+    }
+}
+
+fn save_download(deck: Option<Arc<Client>>, file: &Descriptor) -> Result<(), String> {
+    let bytes = deck_of(deck)
+        .and_then(|deck| deck.get_bytes(&file.url))
+        .map_err(|err| match err {
+            Error::Status(404) => "it was removed when its ticket closed".to_string(),
+            err => err.to_string(),
+        })?;
+    let dir = download::folder().ok_or("no Downloads folder was found")?;
+    match download::save(&dir, &file.name, &bytes) {
+        Ok(_) => Ok(()),
+        Err(err) => Err(err.to_string()),
     }
 }
 
@@ -570,6 +663,10 @@ pub fn poll(s: &mut State) -> bool {
         cache.clips.insert(id, clip);
         changed = true;
     }
+    while let Ok((id, went)) = cache.downloaded.1.try_recv() {
+        cache.downloads.insert(id, went);
+        changed = true;
+    }
     // A clip plays while its thread is open; leaving it pauses the clip, which keeps its place.
     let mut playing = false;
     for (id, clip) in &cache.clips {
@@ -625,25 +722,45 @@ pub fn poll(s: &mut State) -> bool {
     changed
 }
 
-/// A quiet line in place of a picture: the removed box (E9) or the broken one (E10).
-fn quiet_box(key: String, words: String, dark: bool) -> El {
-    let k = theme::tokens(dark);
+/// What stands in place of a file that is not shown (E9, E10).
+fn words(file: &Descriptor, gone: Gone) -> String {
+    match gone {
+        Gone::Removed => {
+            let (name, size) = (&file.name, size_label(file.bytes));
+            format!("{name} ({size}) was removed when its ticket closed.")
+        }
+        Gone::Broken => format!("{} could not be shown.", file.name),
+    }
+}
+
+/// `words` on one line, cut in the middle where it is too long, so its end still says what happened.
+fn said_line(file: &Descriptor, gone: Gone, key: &str, dark: bool) -> El {
+    let words = words(file, gone);
     theme::content(
-        row()
-            .key(key)
-            .padding(space::pad)
-            .border(1.0, k.rule)
-            .radius(theme::radius::button)
-            .child(text(words).font(type_::BODY).color(k.quiet).wrap()),
+        text(words.as_str())
+            .key(format!("{key}-said"))
+            .font(type_::BODY)
+            .color(theme::tokens(dark).quiet)
+            .truncate_middle()
+            .help_when_truncated(words),
         dark,
     )
 }
 
-/// E9's box: cleanup removed the file.
-fn removed_box(file: &Descriptor, key: String, dark: bool) -> El {
-    let (name, size) = (&file.name, size_label(file.bytes));
-    let words = format!("{name} ({size}) was removed when its ticket closed.");
-    quiet_box(key, words, dark)
+/// `words` in the room the picture had, `w` by `h` (spec 21).
+fn said_box(file: &Descriptor, gone: Gone, key: &str, [w, h]: [f32; 2], dark: bool) -> El {
+    let k = theme::tokens(dark);
+    let words = text(words(file, gone)).font(type_::BODY).color(k.quiet);
+    row()
+        .key(format!("{key}-said"))
+        .w(w)
+        .h(h)
+        .center()
+        .clip_soft(space::s0)
+        .padding(space::pad)
+        .border(1.0, k.rule)
+        .radius(theme::radius::button)
+        .child(theme::content(words.wrap(), dark))
 }
 
 /// The thread's own page in the default browser, with no secret in the link (E10): a browser without
@@ -659,23 +776,17 @@ fn open_thread(s: &mut State, tx: &mut rune::Tx, owner: &str) {
     }
 }
 
-/// E10's box: the file could not be shown here, and Open in browser shows its thread on the web page.
-fn broken_box(file: &Descriptor, key: String, dark: bool) -> El {
-    let k = theme::tokens(dark);
+/// E10's way out of a file that could not be shown here: its thread on the web page.
+fn browser_button(file: &Descriptor, key: &str, dark: bool) -> El {
     // The url passed `is_media_url`: `/media/itm_<hex>/…`, the thread that owns it.
     let owner = file.url.split('/').nth(2).unwrap_or_default().to_string();
-    let open = theme::control(
-        row()
-            .key(format!("{key}-browser"))
-            .role("button")
-            .label("Open in browser")
-            .padding(space::pad)
-            .border(1.0, k.rule)
-            .child(text("Open in browser").font(type_::CAPTION).color(k.text)),
-        dark,
-    )
-    .on_press_tx(move |s: &mut State, tx| open_thread(s, tx, &owner));
-    quiet_box(key, format!("{} could not be shown.", file.name), dark).child(open)
+    player_button(format!("{key}-browser"), "Open in browser", dark)
+        // As tall as the caption it can stand in.
+        .padding(space::s0)
+        .px(space::pad)
+        .h(CAPTION_H)
+        .items_center()
+        .on_press_tx(move |s: &mut State, tx| open_thread(s, tx, &owner))
 }
 
 /// A track someone drags or steps (seek, volume): filled to `frac` of its width.
@@ -741,49 +852,64 @@ fn fitted([w, h]: [f32; 2], room: [f32; 2], most: f32) -> [f32; 2] {
 
 /// A clip's player (spec 3, E11): a video's picture, then Play or Pause, the seek track (drag; arrows ±5 s,
 /// PageUp and PageDown ±60 s), the time in h:mm:ss and the volume track; no speed, which the user dropped at
-/// Gate 2. It reads the player only; `poll` made it.
-fn player_el(
-    file: &Descriptor,
-    player: Option<&Player>,
-    loading: bool,
-    key: String,
-    place: Place,
-    dark: bool,
-) -> El {
+/// Gate 2. A clip that would not load says so in the same room (spec 21). It reads `cache` only.
+fn player_el(file: &Descriptor, cache: &MediaCache, key: String, place: Place, dark: bool) -> El {
     let k = theme::tokens(dark);
+    let loading = matches!(cache.clips.get(&file.id), Some(Clip::Fetching));
+    let player = cache.player(&file.id);
+    let gone = cache.gone(file);
     let mut whole = col().key(key.clone()).gap(space::within);
     let video = file.kind.starts_with("video/");
-    let picture = player.filter(|_| video);
-    let (w, h) = picture.and_then(Player::natural_size).unwrap_or((16, 9));
-    let natural = [w as f32, h as f32];
-    let [w, h] = match place {
-        // A tall video, or a low window, leaves black at the sides: the controls under it need their width.
-        Place::Front(room) => {
-            let [w, h] = fitted(natural, room, f32::INFINITY);
-            [w.max(PICTURE_W.min(room[0])), h]
-        }
-        _ => fitted(natural, [PICTURE_W, f32::INFINITY], 1.0),
-    };
-    let mut screen = el().key(format!("{key}-video")).w(w).h(h);
-    match place {
-        // Before Play there is no picture yet: the viewer shows its room, black.
-        Place::Front(_) if video => {
-            screen = screen.fill(Color::BLACK);
-            if let Some(player) = picture {
-                screen = screen.video(player, SurfaceFit::Fit);
+    let front = matches!(place, Place::Front(_));
+    let picture = player.filter(|_| video && !matches!(place, Place::Held));
+    let known = player.filter(|_| video).and_then(Player::natural_size);
+    // Before Play there is no picture yet: the viewer shows its room, black.
+    let boxed = known.is_some() || (front && video);
+    if boxed {
+        let (w, h) = known.unwrap_or((16, 9));
+        let natural = [w as f32, h as f32];
+        let [w, h] = match place {
+            // A tall video, or a low window, leaves black at the sides: the controls under it need their width.
+            Place::Front(room) => {
+                let [w, h] = fitted(natural, room, f32::INFINITY);
+                [w.max(PICTURE_W.min(room[0])), h]
             }
-            whole = whole.child(screen);
-        }
-        Place::Held if picture.is_some() => whole = whole.child(screen),
-        Place::Thread => {
-            if let Some(player) = picture {
-                whole = whole.child(screen.video(player, SurfaceFit::Fit));
+            _ => fitted(natural, [PICTURE_W, f32::INFINITY], 1.0),
+        };
+        whole = whole.child(match gone {
+            Some(gone) => said_box(file, gone, &key, [w, h], dark),
+            None => {
+                let mut screen = el().key(format!("{key}-video")).w(w).h(h);
+                if front {
+                    screen = screen.fill(Color::BLACK);
+                }
+                match picture {
+                    Some(player) => screen.video(player, SurfaceFit::Fit),
+                    None => screen,
+                }
             }
-        }
-        _ => {}
+        });
+    } else if let Some(player) = picture.filter(|_| gone.is_none()) {
+        // A video loads only where it is drawn: until its size is known it takes no room, so one that never
+        // loads moves nothing.
+        let corner = el()
+            .absolute(space::s0, space::s0)
+            .w(space::s2)
+            .h(space::s2);
+        whole = whole.child(corner.video(player, SurfaceFit::Fit));
     }
-    if !matches!(place, Place::Front(_)) {
-        whole = whole.child(named(file, dark));
+    if !front {
+        whole = whole.child(caption(file, cache, &key, dark));
+    }
+    let mut controls = row().h(CONTROLS_H).gap(space::pad).items_center();
+    if let Some(gone) = gone {
+        if !boxed {
+            controls = controls.child(said_line(file, gone, &key, dark));
+        }
+        if gone == Gone::Broken {
+            controls = controls.child(browser_button(file, &key, dark));
+        }
+        return whole.child(controls);
     }
     let label = match player {
         _ if loading => "Loading…",
@@ -791,7 +917,7 @@ fn player_el(
         _ => "Play",
     };
     let pressed = file.clone();
-    let mut controls = row().gap(space::pad).items_center().child(
+    controls = controls.child(
         player_button(format!("{key}-play"), label, dark)
             .on_press(move |s: &mut State| play(s, &pressed)),
     );
@@ -845,7 +971,7 @@ fn player_el(
             )
             .child(volume);
     }
-    if video && !matches!(place, Place::Front(_)) {
+    if video && !front {
         let file = file.clone();
         controls = controls.child(
             player_button(format!("{key}-bigger"), "Bigger view", dark)
@@ -856,7 +982,7 @@ fn player_el(
 }
 
 /// A file's name and size, on one quiet line.
-pub(super) fn named(file: &Descriptor, dark: bool) -> El {
+fn named(file: &Descriptor, dark: bool) -> El {
     theme::content(
         text(format!("{} ({})", file.name, size_label(file.bytes)))
             .font(type_::CAPTION)
@@ -865,16 +991,65 @@ pub(super) fn named(file: &Descriptor, dark: bool) -> El {
     )
 }
 
+/// `file`'s name and size, its download symbol, and how a press on that went (spec 18). A removed file has nothing
+/// to download.
+pub(super) fn caption(file: &Descriptor, cache: &MediaCache, key: &str, dark: bool) -> El {
+    let line = row().h(CAPTION_H).gap(space::s2).items_center();
+    downloads(
+        line.child(named(file, dark).truncate()),
+        file,
+        cache,
+        key,
+        dark,
+    )
+}
+
+/// `line` with `file`'s download symbol and its word after it.
+fn downloads(line: El, file: &Descriptor, cache: &MediaCache, key: &str, dark: bool) -> El {
+    let k = theme::tokens(dark);
+    if cache.gone(file) == Some(Gone::Removed) {
+        return line;
+    }
+    let (label, pressed) = (format!("Download {}", file.name), file.clone());
+    let symbol = theme::control(row(), dark)
+        .key(format!("{key}-download"))
+        .role("button")
+        .label(label.as_str())
+        .help(label)
+        .size(CAPTION_H, CAPTION_H)
+        .center()
+        .on_press(move |s: &mut State| download(s, &pressed))
+        .child(icon(&DOWNLOAD, space::s5).color(k.text));
+    let line = line.child(symbol);
+    let (word, ink) = match cache.downloads.get(&file.id) {
+        None => return line,
+        Some(Download::Saving) => ("Saving…".to_string(), k.quiet),
+        Some(Download::Saved) => ("Saved to Downloads".to_string(), k.quiet),
+        Some(Download::Failed(why)) => (format!("Not saved: {why}."), k.accent.red),
+    };
+    let word = text(word.as_str())
+        .font(type_::CAPTION)
+        .color(ink)
+        .truncate()
+        .help_when_truncated(word);
+    line.child(theme::content(word, dark))
+}
+
+/// The caption of a picture that is not shown: what happened, in the caption's own room (spec 21).
+fn gone_line(file: &Descriptor, cache: &MediaCache, gone: Gone, key: &str, dark: bool) -> El {
+    let mut line = row().h(CAPTION_H).gap(space::pad).items_center();
+    line = line.child(said_line(file, gone, key, dark));
+    if gone == Gone::Broken {
+        line = line.child(browser_button(file, key, dark));
+    }
+    downloads(line, file, cache, key, dark)
+}
+
 /// `file` as the viewer shows it, in at most `room`: the thread's own player or picture, drawn bigger.
 pub(super) fn front_el(file: &Descriptor, cache: &MediaCache, room: [f32; 2], dark: bool) -> El {
     let key = format!("viewer-{}", file.id);
-    if matches!(cache.clips.get(&file.id), Some(Clip::Removed)) {
-        return removed_box(file, key, dark);
-    }
-    if is_clip(file) && !cache.is_broken(&file.id) {
-        let loading = matches!(cache.clips.get(&file.id), Some(Clip::Fetching));
-        let player = cache.player(&file.id);
-        return player_el(file, player, loading, key, Place::Front(room), dark);
+    if is_clip(file) {
+        return player_el(file, cache, key, Place::Front(room), dark);
     }
     match cache.images.get(&file.id) {
         Some(Shown::Picture { image, .. }) if let Some([w, h]) = image.size() => {
@@ -886,7 +1061,7 @@ pub(super) fn front_el(file: &Descriptor, cache: &MediaCache, room: [f32; 2], da
                 .h(h)
                 .pixels(image.pixels())
         }
-        _ => broken_box(file, key, dark),
+        _ => gone_line(file, cache, Gone::Broken, &key, dark),
     }
 }
 
@@ -896,9 +1071,8 @@ pub(super) fn front_el(file: &Descriptor, cache: &MediaCache, room: [f32; 2], da
 pub fn media_el(file: &Descriptor, cache: &MediaCache, dark: bool) -> El {
     let key = format!("media-{}", file.id);
     let size = size_label(file.bytes);
-    let named = || named(file, dark).key(key.clone());
     if !client::is_media_url(&file.url) {
-        return named();
+        return named(file, dark).key(key);
     }
     if is_clip(file) {
         let place = if cache.front.as_ref() == Some(&file.id) {
@@ -906,22 +1080,16 @@ pub fn media_el(file: &Descriptor, cache: &MediaCache, dark: bool) -> El {
         } else {
             Place::Thread
         };
-        return match cache.clips.get(&file.id) {
-            Some(Clip::Removed) => removed_box(file, key, dark),
-            _ if cache.is_broken(&file.id) => broken_box(file, key, dark),
-            Some(Clip::Fetching) => player_el(file, None, true, key, place, dark),
-            _ => player_el(file, cache.player(&file.id), false, key, place, dark),
-        };
+        return player_el(file, cache, key, place, dark);
     }
     if !file.kind.starts_with("image/") {
-        return named();
+        return named(file, dark).key(key);
     }
+    if let Some(gone) = cache.gone(file) {
+        return gone_line(file, cache, gone, &key, dark).key(key);
+    }
+    let caption = caption(file, cache, &key, dark);
     match cache.images.get(&file.id) {
-        Some(Shown::Removed) => removed_box(file, key, dark),
-        Some(Shown::Broken) => broken_box(file, key, dark),
-        Some(Shown::Picture { image, .. }) if image.error().is_some() => {
-            broken_box(file, key, dark)
-        }
         Some(Shown::Picture { image, .. }) => match image.size() {
             // Its own width up to `PICTURE_W`; the height follows its aspect. A press opens it in front.
             Some([w, _]) => {
@@ -934,17 +1102,18 @@ pub fn media_el(file: &Descriptor, cache: &MediaCache, dark: bool) -> El {
                     .w((w as f32).min(PICTURE_W))
                     .radius(theme::radius::button)
                     .pixels(image.pixels());
-                theme::control(row(), dark)
+                let picture = theme::control(row(), dark)
                     .key(format!("{key}-open"))
                     .self_start()
                     .role("button")
                     .label(format!("Open {}", file.name))
                     .on_press(move |s: &mut State| viewer::open(s, &opened))
-                    .child(picture)
+                    .child(picture);
+                col().gap(space::within).child(picture).child(caption)
             }
-            None => named(),
+            None => caption.key(key),
         },
-        Some(Shown::Fetching) | None => named(),
+        Some(_) | None => caption.key(key),
     }
 }
 

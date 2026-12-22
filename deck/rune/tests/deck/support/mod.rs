@@ -211,8 +211,16 @@ pub fn reset_deck_env() {
     }
 }
 
+/// Where a test's download lands: Rune's own switch for the user's folders, set once before `main`, so no test
+/// can write to the real Downloads (deck-media S18).
+pub fn downloads_dir() -> PathBuf {
+    no_deck_dir().join("downloads")
+}
+
 extern "C" fn isolate() {
     reset_deck_env();
+    // SAFETY: called before `main`, on the one thread there is.
+    unsafe { std::env::set_var(rune::dirs::ROOT_ENV, no_deck_dir()) };
 }
 
 /// Runs `isolate` before the test harness's `main`, so no test, whichever runs first, can see an unset
