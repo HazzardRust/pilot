@@ -5,7 +5,7 @@
  * `threadView` is pure; `seeThread` is the one write, the notice clear `GET /thread/<id>` makes.
  */
 import {
-  KIND_REPORT, KIND_STEPS, KIND_TICKET, KIND_USER, KIND_WALKTHROUGH, OWNER_KINDS, accentOf, isBlocking, isOpen, lastSaidAt, messagesOf, noteFor, ownerOf, repoKey,
+  KIND_REPORT, KIND_STEPS, KIND_TICKET, KIND_USER, KIND_WALKTHROUGH, OWNER_KINDS, accentOf, authorKind, isBlocking,isOpen, lastSaidAt, messagesOf, noteFor, ownerOf, repoKey,
   standingOf, threadState, ticketWornBy, waitingOn,
 } from '../items.mjs';
 import { clearNotice, deckSnapshot } from '../store.mjs';
@@ -151,12 +151,14 @@ const step = (item) => (item ? { id: item.id, title: item.title } : undefined);
 
 /**
  * A walkthrough's where and who, and its whole step list (deck-shows-every-ask spec 6, L5): each field
- * as posted, a missing one left out, so Rune draws a URL, login and dir line under the body and the
- * numbered `screens` after the messages. `login` names where the account is, never a credential: the
+ * as posted, a missing one left out, so Rune draws a URL, login and dir line under the body and then
+ * the numbered `screens`, before the messages. `login` names where the account is, never a credential: the
  * store refuses what looks like one before it is held (`store-items.mjs` `refuseCredentials`).
  */
 const walkthroughOf = (item) => {
-  const steps = (item.screens ?? []).map(String);
+  // QA's walkthrough carries its steps in its overview, so it is sent no list (deck-media spec 20); `renderStepsFold`'s test.
+  const listed = item.kind === KIND_WALKTHROUGH && authorKind(item.author) === 'qa' ? [] : item.screens ?? [];
+  const steps = listed.map(String);
   const where = ['shell', 'dir'].map((name) => item[name]).filter((part) => typeof part === 'string').join(' · ');
   return {
     ...Object.fromEntries(['url', 'login', 'dir'].filter((name) => typeof item[name] === 'string').map((name) => [name, item[name]])),

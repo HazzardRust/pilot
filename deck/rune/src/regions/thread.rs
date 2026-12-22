@@ -599,8 +599,8 @@ pub fn head(v: &serde_json::Value, cx: &mut Cx<State>) -> El {
 }
 
 /// The rest of the thread under its `head`, in the centre's viewport: title, type note, body, a
-/// walkthrough's URL, login and dir, steps, messages, the sent Reply's echo, a walkthrough's whole
-/// step list and the resolution.
+/// walkthrough's URL, login and dir and its step list, a steps thread's ticks, messages, the sent
+/// Reply's echo and the resolution.
 pub fn draw(
     v: &serde_json::Value,
     echo: Option<&Echo>,
@@ -668,6 +668,27 @@ pub fn draw(
                 },
             );
         page = page.child(lines);
+    }
+    // The step list once, under a quiet `All N steps`, before the messages as on the HTML page
+    // (deck-media spec 20); QA's walkthrough is sent none.
+    if let Some(w) = th.walkthrough.filter(|w| !w.steps.is_empty()) {
+        page = page.child(
+            col()
+                .key("walkthrough-steps")
+                .gap(space::within)
+                .child(line(&format!("All {} steps", w.steps.len())))
+                .child(numbered(
+                    &w.steps,
+                    "walkthrough-list",
+                    "walkthrough-step",
+                    t.text,
+                    k.quiet,
+                    w.runs_in
+                        .as_deref()
+                        .map(|line| (line, w.commands.as_slice())),
+                    dark,
+                )),
+        );
     }
     if let Some(steps) = th.steps {
         page = page.child(steps_list(&steps, t.text, &k, dark));
@@ -780,27 +801,6 @@ pub fn draw(
                             dark,
                         )),
                 ),
-        );
-    }
-    // The whole step list after the messages, under a quiet `All N steps` (L5), so QA's batches
-    // above it are what is read first, as on the HTML page; above the body it would be the wall again.
-    if let Some(w) = th.walkthrough.filter(|w| !w.steps.is_empty()) {
-        page = page.child(
-            col()
-                .key("walkthrough-steps")
-                .gap(space::within)
-                .child(line(&format!("All {} steps", w.steps.len())))
-                .child(numbered(
-                    &w.steps,
-                    "walkthrough-list",
-                    "walkthrough-step",
-                    t.text,
-                    k.quiet,
-                    w.runs_in
-                        .as_deref()
-                        .map(|line| (line, w.commands.as_slice())),
-                    dark,
-                )),
         );
     }
     if let Some(resolution) = th.resolution {
