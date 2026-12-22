@@ -196,7 +196,7 @@
     },
     {
       "slice": "S20",
-      "state": "pushed cb029b3, reviewed; second integrate running (first red on a base test that fails 00:00 to 00:30 local)",
+      "state": "integrated (feat 88886266)",
       "after": [
         "S15"
       ],
@@ -232,8 +232,8 @@
       "struck": "duplicate of step 1 (same ffmpeg install and MCP restart), read from run.json humanSteps"
     }
   ],
-  "next": "S20 cb029b34 integrating again; then S18 18906a0f; then checks --wait 45 and the step 7 and 8 spawns.",
-  "updatedAt": "2026-12-22T13:34:36.058Z",
+  "next": "S18 18906a0f integrating, the last slice; then checks --wait 45 and, in one message, fundamentalist, bug finder, QA and the security reviewer.",
+  "updatedAt": "2026-12-22T13:49:29.283Z",
   "friction": [
     {
       "agent": "pilot:pilot-implementer",
@@ -1518,6 +1518,15 @@
       "exit": 1,
       "minutes": 14.38,
       "at": "2026-12-22T13:33:56.792Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/deck-media",
+      "sha": "7cfe5d086cbea1a2f21dd6def9db28ba09175684",
+      "scope": "full suite: selection is 40765 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 14.43,
+      "at": "2026-12-22T13:49:03.864Z"
     }
   ]
 }
