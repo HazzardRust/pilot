@@ -1,9 +1,9 @@
 ---
-status: proposed
+status: superseded
 date: 2026-10-20
 tags: [pilot, co-pilot, gate, lanes, crew]
 supersedes: []
-superseded_by: []
+superseded_by: [NNNN]
 paths: [agents/pilot.md, deck/items.mjs, deck/lanes.mjs, deck/gate2-evidence.mjs, deck/store-items.mjs, deck/ui/render-rail.mjs]
 ---
 # A small ticket takes the short path
