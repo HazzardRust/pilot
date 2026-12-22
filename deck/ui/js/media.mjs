@@ -237,7 +237,8 @@ var started = function (figure) {
 };
 
 /**
- * A page update must not stop a player (spec 3): each `[data-media]` node in `old` that has been started replaces its
+ * A page update must not stop a player (spec 3): each `[data-media]` node in `old` that has been started, or that holds
+ * the focus, replaces its
  * twin, the node with the same id in the same order, in `next`, which is then what the page shows. A node is moved,
  * never copied, so what it is playing and where go with it; one never played is left for the fresh copy.
  */
@@ -249,12 +250,13 @@ export function keepMedia(old, next) {
     if (!Object.prototype.hasOwnProperty.call(twins, id)) twins[id] = [];
     twins[id].push(listed[at]);
   }
+  var focused = old.ownerDocument && old.ownerDocument.activeElement;
   var playing = old.querySelectorAll('[data-media]');
   for (var index = 0; index < playing.length; index += 1) {
     var node = playing[index];
     var mine = node.getAttribute('data-media');
     var twin = Object.prototype.hasOwnProperty.call(twins, mine) ? twins[mine].shift() : undefined;
-    if (twin && started(node)) twin.parentNode.replaceChild(node, twin);
+    if (twin && (started(node) || (focused && node.contains(focused)))) twin.parentNode.replaceChild(node, twin);
   }
 }
 
@@ -297,6 +299,87 @@ export function watchPlayers(document, fetch) {
     },
     true,
   );
+}
+
+/**
+ * The one viewer (deck-media S16, spec 16, 17): a picture's click or a video's bigger-view button opens its figure in a
+ * `<dialog>` above the dimmed page. A picture is copied in. A video is moved in, the node itself in one step, so it plays
+ * on, and a copy holds its place; the dialog is outside every live region, so an update redraws the page under it and
+ * never the video. Closing puts the video where the page now draws that file.
+ */
+export function watchViewer(document) {
+  var dialog = null;
+  var shown = null; // the open figure: its media id, which of the page's figures of that id it is, and whether it was moved
+
+  /** The page's own figures of one file, in order; a file can be in the thread and in the chat at once. */
+  var figuresOf = function (id) {
+    return Array.prototype.filter.call(document.querySelectorAll('[data-media="' + id + '"]'), function (figure) {
+      return !dialog.contains(figure);
+    });
+  };
+
+  var close = function () {
+    if (!shown) return;
+    var was = shown;
+    shown = null;
+    var figure = dialog.querySelector('[data-media]');
+    var here = figuresOf(was.id);
+    var home = here[was.at] || here[0];
+    if (was.moved && home) {
+      home.parentNode.replaceChild(figure, home);
+      home = figure;
+    } else figure.parentNode.removeChild(figure); // a picture's copy, or a video whose thread has left the page
+    if (dialog.open) dialog.close();
+    var opener = home && home.querySelector('.bigger, a.image');
+    if (opener) opener.focus({ preventScroll: true });
+  };
+
+  var build = function () {
+    dialog = document.createElement('dialog');
+    dialog.className = 'viewer';
+    var inside = document.createElement('div');
+    var off = document.createElement('button');
+    off.type = 'button';
+    off.textContent = 'Close';
+    off.addEventListener('click', close);
+    inside.appendChild(off);
+    dialog.appendChild(inside);
+    // A press on the dimmed page closes it, by the browser's own rule: a seek dragged off the video and let go there does not.
+    dialog.setAttribute('closedby', 'any');
+    // A close the browser made itself, which is announced late: a viewer opened again since is left alone.
+    dialog.addEventListener('close', function () {
+      if (!dialog.open) close();
+    });
+    document.body.appendChild(dialog);
+  };
+
+  var open = function (figure) {
+    if (!dialog) build();
+    var id = figure.getAttribute('data-media');
+    var copy = figure.cloneNode(true);
+    shown = { id: id, at: figuresOf(id).indexOf(figure), moved: figure.matches('.player') };
+    if (shown.moved) figure.parentNode.replaceChild(copy, figure);
+    dialog.firstChild.appendChild(shown.moved ? figure : copy);
+    dialog.setAttribute('aria-label', figure.querySelector('.player-name').textContent);
+    dialog.showModal();
+    // Space on a video just opened pauses it, where on Close it would shut the viewer.
+    if (shown.moved) figure.querySelector('video').focus();
+  };
+
+  document.addEventListener('click', function (event) {
+    if (event.defaultPrevented || event.button || event.metaKey) return;
+    if (event.ctrlKey || event.shiftKey || event.altKey) return; // a new tab or window is the browser's
+    var opener = event.target && event.target.closest ? event.target.closest('[data-media] .bigger, [data-media] a.image') : null;
+    if (!opener) return;
+    event.preventDefault();
+    if (!shown) open(opener.closest('[data-media]'));
+  });
+  // Heard on the way down and called off, or the thread page's own Escape (`escape.mjs`) would leave the thread.
+  document.addEventListener('keydown', function (event) {
+    if (!shown || event.key !== 'Escape') return;
+    event.preventDefault();
+    close();
+  }, true);
 }
 
 /** Make `form` take dropped files. Safe to call again: a form already taking drops is left as it is. */

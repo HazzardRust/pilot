@@ -20,7 +20,7 @@
 
 import { refoldTickets, rememberTicketFold } from './bookmarks.mjs';
 import { forEach } from './dom.mjs';
-import { keepMedia, watchPlayers } from './media.mjs';
+import { keepMedia, watchPlayers, watchViewer } from './media.mjs';
 
 export function install(env, notices, sizes, stamp, resent, chat) {
   var document = env.document;
@@ -55,11 +55,11 @@ export function install(env, notices, sizes, stamp, resent, chat) {
    * like anything else.
    */
   var busy = function (region) {
-    // A player's controls take focus, and a thread frozen while a video plays would hear no reply (deck-media S5):
-    // focus inside a player does not hold the region, which `keepSwap` swaps around the player instead.
+    // A player's controls take focus, and so does a picture the viewer has just closed on; a thread frozen by either would
+    // hear no reply (deck-media S5, S16). So focus in a figure does not hold the region: `keepSwap` swaps around it.
     var active = document.activeElement;
-    var inPlayer = Boolean(active && active.closest && active.closest('[data-media].player'));
-    if (region.contains(active) && !inPlayer) return true;
+    var inFigure = Boolean(active && active.closest && active.closest('[data-media]'));
+    if (region.contains(active) && !inFigure) return true;
     if (region.querySelectorAll('.chips li').length) return true; // files dropped and not yet sent (deck-media S1)
     var boxes = region.querySelectorAll('textarea');
     for (var index = 0; index < boxes.length; index += 1) {
@@ -370,6 +370,7 @@ export function install(env, notices, sizes, stamp, resent, chat) {
 
   // Seek keys and the removed and broken boxes, for every player any swap brings in (deck-media S5).
   watchPlayers(document, fetch);
+  watchViewer(document);
 
   /** A burst of changes is one read in flight and at most one queued (archive-speed spec 3). */
   var reread = singleFlight(read);

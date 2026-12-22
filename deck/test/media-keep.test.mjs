@@ -62,6 +62,9 @@ class Node {
     for (let node = this; node; node = node.parentNode) if (node.matches(selector)) return node;
     return null;
   }
+  contains(node) {
+    return node === this || this.children.some((child) => child.contains(node));
+  }
   replaceChild(fresh, old) {
     if (fresh.parentNode) fresh.parentNode.children.splice(fresh.parentNode.children.indexOf(fresh), 1);
     this.children[this.children.indexOf(old)] = fresh;
@@ -103,6 +106,18 @@ test('a paused player started earlier is kept too, and one never played is taken
   keepMedia(old, next);
 
   assert.deepEqual(next.querySelectorAll('[data-media]'), [paused, freshUntouched]);
+});
+
+test('a figure the keyboard is on is kept though nothing in it was played, so closing the viewer leaves focus there (deck-media S16)', () => {
+  const link = new Node('a');
+  const focused = new Node('figure', { 'data-media': 'med_000000000001' }, [link]);
+  const old = aRegion('x', focused);
+  old.ownerDocument = { activeElement: link };
+  const next = aRegion('y', new Node('figure', { 'data-media': 'med_000000000001' }));
+
+  keepMedia(old, next);
+
+  assert.deepEqual(next.querySelectorAll('[data-media]'), [focused]);
 });
 
 test('a player whose twin the update does not carry stays out', () => {
@@ -200,4 +215,19 @@ test('a player offers no speed: no chips beside it, and the browser menu has no 
   assert.match(html, /<audio controls controlslist="noplaybackrate" preload="none" src="\/media\/itm_0123456789ab\/med_0123456789ab\.mp3"/);
   assert.match(html, /<video controls controlslist="noplaybackrate" preload="none" src="\/media\/itm_0123456789ab\/med_0123456789ac\.mp4"/);
   assert.doesNotMatch(html, /data-rate|Playback speed/);
+});
+
+test('each figure draws its controls: a download on all three under the file name, a bigger view on a video alone (spec 16, 18)', () => {
+  const draw = (type, name, ext) => renderFiles([{ id: 'med_0123456789ab', type, name, bytes: 10, url: `/media/itm_0123456789ab/med_0123456789ab.${ext}` }]);
+  const picture = draw('image/png', 'shot.png', 'png');
+  const audio = draw('audio/mpeg', 'call.mp3', 'mp3');
+  const video = draw('video/mp4', '"><i>a & b</i>.mp4', 'mp4');
+  const downloads = (html) => html.match(/<a class="download"[^>]*>/g);
+
+  assert.deepEqual(downloads(picture), ['<a class="download" href="/media/itm_0123456789ab/med_0123456789ab.png" download="shot.png" aria-label="Download shot.png" title="Download shot.png">']);
+  assert.deepEqual(downloads(audio), ['<a class="download" href="/media/itm_0123456789ab/med_0123456789ab.mp3" download="call.mp3" aria-label="Download call.mp3" title="Download call.mp3">']);
+  const safe = '&quot;&gt;&lt;i&gt;a &amp; b&lt;/i&gt;.mp4';
+  assert.deepEqual(downloads(video), [`<a class="download" href="/media/itm_0123456789ab/med_0123456789ab.mp4" download="${safe}" aria-label="Download ${safe}" title="Download ${safe}">`]);
+  assert.equal(video.includes('<i>'), false, 'a name is text, never markup');
+  assert.deepEqual([picture, audio, video].map((html) => html.split('<button type="button" class="bigger"').length - 1), [0, 0, 1]);
 });
