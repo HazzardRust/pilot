@@ -3,12 +3,13 @@
  * `claude plugin` calls, through an injected runner, never the user's install.
  */
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 
-import { main, update } from '../update.mjs';
+import { headOf, main, update } from '../update.mjs';
 
 /** The commit the install record holds, and a later one the marketplace can offer. */
 const INSTALLED = 'cfb2f3cd609a8d33df128e7aaee85758f6946195';
@@ -85,16 +86,27 @@ test('an update prints both versions', async (t) => {
   assert.deepEqual(printed, { code: 0, out: 'pilot 0.9.9 -> 0.9.10\n', err: '' });
 });
 
-test('nothing to update says so', async (t) => {
+test('a commit that cannot be compared is said', async (t) => {
+  const said = { code: 0, out: 'pilot 0.9.9 is up to date by version; its commit could not be compared\n', err: '' };
   const home = homeAt(t, '0.9.9');
-  const { run } = runner(home);
-  assert.deepEqual(await cli([], { run, home, deckLive: false }), { code: 0, out: 'pilot 0.9.9 is up to date\n', err: '' });
+  const { run } = runner(home, { offer: '0.9.9' });
+  assert.deepEqual(await cli([], { run, home, deckLive: false, headOf: () => null }), said, 'no offered commit');
+  assert.deepEqual(await cli([], { run, home, deckLive: false, headOf: () => 'HEAD' }), said, 'an offered commit that is not one');
+  writeInstalled(home, '0.9.9', null);
+  assert.deepEqual(await cli([], { run, home, deckLive: false, headOf: () => NEWER }), said, 'no installed commit');
+
+  const bare = homeAt(t, '0.9.9');
+  assert.deepEqual(await cli([], { ...runner(bare), home: bare, deckLive: false, headOf: () => NEWER }), said, 'no marketplace record');
+
+  const stuck = homeAt(t, '0.9.9');
+  const other = runner(stuck, { offer: '0.9.10' });
+  assert.deepEqual(await cli([], { ...other, home: stuck, deckLive: false, headOf: () => NEWER }), said, 'the clone offers another version, which the update did not install');
 });
 
-test('nothing to update makes no update call', async (t) => {
+test('the same commit is up to date', async (t) => {
   const home = homeAt(t, '0.9.9');
   const { run, calls } = runner(home, { offer: '0.9.9' });
-  assert.deepEqual(await cli([], { run, home, deckLive: false }), { code: 0, out: 'pilot 0.9.9 is up to date\n', err: '' });
+  assert.deepEqual(await cli([], { run, home, deckLive: false, headOf: () => INSTALLED }), { code: 0, out: 'pilot 0.9.9 is up to date\n', err: '' });
   assert.deepEqual(calls, [['plugin', 'marketplace', 'update', 'pilot']], 'the marketplace only: its version is the installed one');
 });
 
@@ -110,6 +122,22 @@ test('newer code at the same version is not up to date', async (t) => {
   assert.ok(lines.includes('claude plugin install pilot@pilot'));
   assert.doesNotMatch(printed.out, /is up to date/);
   assert.deepEqual(calls, [['plugin', 'marketplace', 'update', 'pilot']], 'it reinstalls nothing itself');
+});
+
+test('a directory with no .git has no commit', (t) => {
+  const repo = fs.mkdtempSync(path.join(os.tmpdir(), 'pilot-update-'));
+  t.after(() => fs.rmSync(repo, { recursive: true, force: true }));
+  const git = (...args) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.invalid', '-C', repo, ...args], { encoding: 'utf8', windowsHide: true }).trim();
+  git('init', '-q');
+  assert.equal(headOf(repo), null, 'git fails: no commit yet');
+  git('commit', '-q', '--allow-empty', '--no-gpg-sign', '-m', 'one');
+  assert.equal(headOf(repo), git('rev-parse', 'HEAD'));
+
+  const plain = path.join(repo, 'plain');
+  fs.mkdirSync(plain);
+  assert.equal(headOf(plain), null, "not the parent repository's commit");
+  fs.mkdirSync(path.join(plain, '.git'));
+  assert.equal(headOf(plain), null, 'nor when its own .git is broken');
 });
 
 test('a live run refuses', async (t) => {
