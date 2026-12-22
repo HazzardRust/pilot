@@ -1,0 +1,167 @@
+{
+  "slug": "deck-message-events",
+  "feature": "Deck messages say what happened",
+  "ticket": "itm_046068ec32f3",
+  "branch": "feat/deck-message-events",
+  "base": "hazzardrust-pilot",
+  "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-deck-message-events",
+  "artefact": "docs/design/deck-message-events/architecture.md",
+  "slices": [
+    {
+      "slice": "S1",
+      "state": "implementing",
+      "branch": "slice/deck-message-events-s1",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-deck-message-events-s1"
+    },
+    {
+      "slice": "S2",
+      "state": "planned",
+      "after": [
+        "S1"
+      ]
+    },
+    {
+      "slice": "S3",
+      "state": "planned",
+      "after": [
+        "S1"
+      ]
+    },
+    {
+      "slice": "S4",
+      "state": "planned",
+      "after": [
+        "S1"
+      ]
+    },
+    {
+      "slice": "S5",
+      "state": "pushed dce0377",
+      "branch": "slice/deck-message-events-s5",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-deck-message-events-s5"
+    },
+    {
+      "slice": "S6",
+      "state": "implementing: built and approved, its gate waits on S5's integrate",
+      "after": [
+        "S5"
+      ],
+      "branch": "slice/deck-message-events-s6",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-deck-message-events-s6"
+    },
+    {
+      "slice": "S7",
+      "state": "planned",
+      "after": [
+        "S3",
+        "S5"
+      ]
+    },
+    {
+      "slice": "S8",
+      "state": "implementing",
+      "after": [
+        "S5"
+      ],
+      "branch": "slice/deck-message-events-s8",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-deck-message-events-s8"
+    }
+  ],
+  "next": "S5's integrate running (full test run beside S1's gate). Once in: send S6 (idle, a4235a053757aaff8) and S8 the new feat tip to rebase on, and run pilot checks. S2's brief: 13 waking events, correct slices/S2.md, test Drift after this landing with its real text.",
+  "updatedAt": "2026-12-22T15:46:04.609Z",
+  "friction": [
+    {
+      "agent": "pilot-architect",
+      "what": "the shared checkout is on main, not the base, so early reads there were wrong for the base",
+      "evidence": "noteLaneFilled differs between 43e59689 and db4ac414"
+    },
+    {
+      "agent": "pilot-architect",
+      "what": "first gate1 post refused for leaving standing A lines out of the body; reposted",
+      "evidence": "itm_fdd2301316ab"
+    },
+    {
+      "agent": "pilot-problem-analyst",
+      "what": "bench-deck.mjs cannot save a profile of the daemon it starts; needed an inspector preload",
+      "evidence": "deck/scripts/bench-deck.mjs kills the daemon by pid"
+    },
+    {
+      "agent": "pilot-problem-analyst",
+      "what": "a scratch daemon on a copied store runs lander reconcile and ensureLander: 2-7 s at start and a risk of a real lander",
+      "evidence": "headless-start in the profile"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "server-routes.mjs line bar: the facades test counts one more than wc -l, so its real limit is 799; with feat/deck-media's 2 lines this lands exactly at 799",
+      "evidence": "deck/server-routes.mjs is 797 lines at dce0377"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "the slice's file list missed deck/README.md, which any new deck/*.mjs needs",
+      "evidence": "one extra gate run, 0.97 min: `every deck module is listed` red"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "a new slice branch tracks origin/feat/<slug>, so a bare push could reach the integration branch",
+      "evidence": "pushed with an explicit branch name"
+    }
+  ],
+  "trailers": {
+    "S5": {
+      "at": "dce03770cacc7919e9e8810a35fdadc179389138",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE",
+        "Review: pilot:typescript-reviewer a9eddc1d1ec9bde1c 0/0/0/0/0 0 0 0 0",
+        "Evidence: B1 test: red on the base (`refusal` was \"planning lane empty; itm_g1 is queued — deck_ticket take it first\"), green after; the unpaused answer is unchanged",
+        "Evidence: B2 test: red (`pauseOf is not a function`), green after; covers on while on, off, an old store and malformed values",
+        "Evidence: B3 test: red (no route), green after; page 303, foreign or missing Origin 403, bad value 400; `/api/pause` 200, 401 and 400",
+        "Evidence: B4 test: a user reply was handed over once, then none. Never red: `deck_wait` was not changed, so this is a regression pin",
+        "Evidence: B5 look: scratch deck with two repositories, headless Chrome, light and dark, 1280x800 and 900x600. Click paused and Enter resumed; the open page followed an API pause. The real Stop hook blocked on the queued ticket in both repositories before the pause; after it, only the idle hold"
+      ]
+    }
+  },
+  "gate1At": "2026-12-15T11:13:44.287Z",
+  "agents": [
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S1",
+      "start": "2026-12-22T15:23:30.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S5",
+      "start": "2026-12-22T15:23:30.000Z",
+      "end": "2026-12-22T15:30:00.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S6",
+      "start": "2026-12-22T15:41:00.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S8",
+      "start": "2026-12-22T15:41:00.000Z"
+    }
+  ],
+  "tests": [
+    {
+      "where": "implementer",
+      "branch": "slice/deck-message-events-s5",
+      "sha": "20a3f501bf61a54a82abb17ecc08333f02f19aef",
+      "scope": "selected 81 of 838 test files since 9a40cc5; deferred: selection is 50852 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 0.97,
+      "at": "2026-12-22T15:28:24.753Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/deck-message-events-s5",
+      "sha": "dce03770cacc7919e9e8810a35fdadc179389138",
+      "scope": "selected 81 of 838 test files since 9a40cc5; deferred: selection is 52390 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 0.86,
+      "at": "2026-12-22T15:29:33.853Z"
+    }
+  ]
+}
