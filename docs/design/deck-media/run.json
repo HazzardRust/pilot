@@ -187,7 +187,7 @@
     },
     {
       "slice": "S19",
-      "state": "pushed 9a18230, reviewed, ready to integrate",
+      "state": "integrated (feat 98988c92)",
       "after": [
         "S15"
       ],
@@ -196,7 +196,7 @@
     },
     {
       "slice": "S20",
-      "state": "pushed cb029b3, reviewed, ready to integrate",
+      "state": "pushed cb029b3, reviewed; second integrate running (first red on a base test that fails 00:00 to 00:30 local)",
       "after": [
         "S15"
       ],
@@ -232,21 +232,9 @@
       "struck": "duplicate of step 1 (same ffmpeg install and MCP restart), read from run.json humanSteps"
     }
   ],
-  "next": "S19 9a182308 integrating; then S20 cb029b34, S18 18906a0f; then checks --wait 45 and the step 7 and 8 spawns.",
-  "updatedAt": "2026-12-22T13:11:53.657Z",
+  "next": "S20 cb029b34 integrating again; then S18 18906a0f; then checks --wait 45 and the step 7 and 8 spawns.",
+  "updatedAt": "2026-12-22T13:34:36.058Z",
   "friction": [
-    {
-      "agent": "pilot:pilot-co-pilot",
-      "what": "Flaky under load: daemon-replace.test.mjs 'a newer caller stops the daemon through its shutdown' timed out at 30 s during S4's full-suite integrate; S4 does not touch the daemon",
-      "evidence": "log 20261215T103331806Z-slice-deck-media-s4.log line 7176",
-      "size": 4
-    },
-    {
-      "agent": "pilot:pilot-qa",
-      "what": "chrome-devtools MCP tools did not load in the QA session; QA drove headless Chrome over CDP by hand",
-      "evidence": "QA surface 1 report",
-      "size": 3
-    },
     {
       "agent": "pilot:pilot-implementer",
       "what": "Rune --snap alone draws one frame before a picture's fetch finishes, showing only the file name; --at 3 is needed",
@@ -453,6 +441,18 @@
       "agent": "pilot:pilot-implementer",
       "what": "three archive tests failing ahead of UTC cost S18 a second full cargo run",
       "evidence": "S18 report: 400 pass 3 fail local, 415 pass 0 fail with TZ=UTC"
+    },
+    {
+      "agent": "pilot:pilot-co-pilot",
+      "what": "archive-page-warm.test.mjs 'a new rows array or a new search recomputes' fails between 00:00 and 00:30 local: an item closed half an hour ago is yesterday's; cost one full-suite integrate",
+      "evidence": "log 20261222T131934226Z-slice-deck-media-s20.log line 7237, 3 !== 4; 5 of 5 green at 00:34",
+      "size": 12
+    },
+    {
+      "agent": "pilot:pilot-co-pilot",
+      "what": "integrate's reset failed on a stale index stat and left the feat worktree mid-merge; a second integrate call finished the reset",
+      "evidence": "Entry 'deck/rune/src/regions/usage.rs' not uptodate; its content diff was empty",
+      "size": 2
     }
   ],
   "trailers": {
@@ -1500,6 +1500,24 @@
       "exit": 0,
       "minutes": 5.71,
       "at": "2026-12-22T13:11:30.105Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/deck-media",
+      "sha": "019665531ecb92617ecff2bb4ab3ace6c0242c99",
+      "scope": "selected 105 of 848 test files since 0196655",
+      "exit": 0,
+      "minutes": 7.05,
+      "at": "2026-12-22T13:19:00.539Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/deck-media",
+      "sha": "7cfe5d086cbea1a2f21dd6def9db28ba09175684",
+      "scope": "full suite: selection is 45039 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 14.38,
+      "at": "2026-12-22T13:33:56.792Z"
     }
   ]
 }
