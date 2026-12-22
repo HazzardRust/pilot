@@ -11,7 +11,7 @@ use std::time::{Duration, Instant};
 use pilot_deck::act::Acted;
 use pilot_deck::act_deck::DeckAction;
 use pilot_deck::app::{self, State};
-use pilot_deck::client::{Error, View};
+use pilot_deck::client::{Error, Query, View};
 use pilot_deck::regions::strip::{self, Local};
 use rune::{Env, Key, KeyEvent, Mods, Runtime, TextEdit};
 use serde_json::{Value, json};
@@ -428,6 +428,66 @@ fn creating_in_the_window_opens_the_scratch_decks_new_thread() {
     assert_eq!(made["title"], "Try the strip");
     // The server returns a repo in its native spelling (portable-store S1).
     assert_eq!(made["repo"], r"C:\work\alpha");
+}
+
+/// deck-message-events S8 (spec 7, E22): the window pauses a running deck and resumes a paused one through ⋯,
+/// drawing the deck's own view each time.
+#[test]
+fn the_window_pauses_the_deck_and_resumes_it() {
+    let deck = support::Scratch::start();
+    let client = Arc::new(support::client_for(&deck));
+    let read = || client.view(&Query::default()).expect("the deck's view");
+    let mut state = opened(read());
+    state.pending.deck = Some(client.clone());
+    let mut rt = frame(state);
+    let paused = |rt: &Runtime<State>| texts(rt).iter().any(|t| t.starts_with("Deck paused since"));
+    assert!(texts(&rt).iter().any(|t| t == "Pause deck"));
+    assert!(!paused(&rt), "a running deck says no pause");
+
+    for (now_paused, offers) in [(true, "Resume deck"), (false, "Pause deck")] {
+        press(&mut rt, "strip-pause");
+        assert!(!rt.state.regions.strip.open, "the press closes the menu");
+        let deadline = Instant::now() + Duration::from_secs(10);
+        while read().regions["strip"]["pause"].is_null() == now_paused {
+            assert!(Instant::now() < deadline, "the deck never took {offers:?}");
+            std::thread::sleep(Duration::from_millis(20));
+        }
+        while rt.state.pending.is_sent("strip-pause") {
+            assert!(Instant::now() < deadline, "the press never answered");
+            rt.update(|s, tx| {
+                app::poll(s, 0.0, tx);
+            });
+        }
+        rt.update(|s, _| s.view = read());
+        rt.frame(0.0);
+        press(&mut rt, "menu-toggle");
+        rt.frame(1.0);
+        assert_eq!(paused(&rt), now_paused);
+        assert!(texts(&rt).iter().any(|t| t == offers), "{:?}", texts(&rt));
+    }
+}
+
+/// The line counts from the pause's own time, and a refused press opens the menu again to say why.
+#[test]
+fn a_pause_says_since_when_and_a_refusal_is_said() {
+    let mut strip = ended_tab();
+    strip["pause"] = json!({ "at": "2020-01-01T00:00:00.000Z" });
+    let mut rt = frame(opened(view_with(strip)));
+    let shown = texts(&rt);
+    let line = shown.iter().find(|t| t.starts_with("Deck paused since"));
+    let line = line.unwrap_or_else(|| panic!("no pause in {shown:?}"));
+    assert!(
+        line.contains('d') && line.ends_with("h ago"),
+        "years ago, in days: {line}"
+    );
+
+    press(&mut rt, "strip-pause");
+    let refused = Ok(Acted::Refused {
+        reason: "the pause is on or off".into(),
+    });
+    rt.update(|s, _| strip::answered(s, "strip-pause", &refused));
+    rt.frame(1.0);
+    assert!(texts(&rt).iter().any(|t| t == "the pause is on or off"));
 }
 
 /// What the window draws at `key`.
