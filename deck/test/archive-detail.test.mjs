@@ -18,6 +18,7 @@ import { deckOnAPort, postStored, shapedTicketBody, tempDeck } from '../testUtil
 
 const { archiveOld, listItems } = await import('../store.mjs');
 const { archiveDetail } = await import('../archive-detail.mjs');
+const { archiveSource } = await import('../archive-cache.mjs');
 
 const REPO = 'D:/work/alpha';
 const HOUR = 60 * 60 * 1000;
@@ -133,4 +134,55 @@ test('the detail region is null off its screen or without an id', async (t) => {
 
   assert.equal((await view('screen=archive')).archiveDetail, null);
   assert.equal((await view(`screen=home&id=${ticket.id}`)).archiveDetail, null);
+});
+
+const TICKETS = 34_000;
+
+/** A store whose deck.json holds `TICKETS` closed tickets, each with one reply, written as the store's own file is. */
+function bigStore(dir, key) {
+  const file = path.join(dir, 'deck.json');
+  const deck = JSON.parse(fs.readFileSync(file, 'utf8'));
+  const [seed] = deck.items;
+  const hex = (i) => `itm_${i.toString(16).padStart(12, '0')}`;
+  deck.items = Array.from({ length: TICKETS }, (_, i) => ({
+    ...seed,
+    id: hex(i),
+    title: `ticket ${i}`,
+    body: `body ${i}`,
+    replies: [{ from: 'user', text: i === 7 ? `use ${key}` : `reply ${i}`, repliedAt: ago(HOUR) }],
+  }));
+  fs.writeFileSync(file, JSON.stringify(deck));
+  return hex;
+}
+
+test('a detail reads one row and its replies, not every row', (t) => {
+  const dir = tempDeck(t);
+  postStored({ kind: 'ticket', title: 'seed', body: shapedTicketBody('seed'), repo: REPO, resolvedAt: ago(HOUR) });
+  listItems();
+  const key = `sk-${'c'.repeat(40)}`;
+  const hex = bigStore(dir, key);
+
+  // A counting stub of what reaches the scan: a row's title and a reply's text are read only to be shown.
+  const { rows, items } = archiveSource(dir);
+  const titles = new Set();
+  const replies = new Set();
+  for (const row of rows) {
+    const title = row.title;
+    Object.defineProperty(row, 'title', { get: () => (titles.add(row.id), title) });
+  }
+  for (const item of items) {
+    for (const message of item.replies) {
+      const text = message.text;
+      Object.defineProperty(message, 'text', { get: () => (replies.add(item.id), text) });
+    }
+  }
+
+  const detail = archiveDetail(hex(7), dir);
+
+  assert.equal(detail.title, 'ticket 7');
+  assert.equal(detail.replies[0].body, '<withheld: credential>', 'a credential in a reply stays withheld');
+  assert.ok(!JSON.stringify(detail).includes(key));
+  assert.deepEqual([...titles], [hex(7)], 'one row was read');
+  assert.deepEqual([...replies], [hex(7)], 'and its replies alone');
+  assert.equal(archiveDetail('itm_ffffffffffff', dir), null, 'an unknown id is null');
 });
