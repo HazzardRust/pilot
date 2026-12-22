@@ -32,6 +32,7 @@
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 
+import { readDeckLine } from '../hooks/lib/deck-events.js';
 import { bearer } from '../hooks/lib/deck-secret.js';
 import { OWNER_KINDS, sameRepo } from './items.mjs';
 import { BLOCKED_LIST, LANE_LINES } from './lanes.mjs';
@@ -123,12 +124,17 @@ function switchLine(marker) {
 
 /**
  * One reply as printed: the thread, its title, the text, a fallback's note when there is one, and a switch's line.
- * A reply the deck took as a default (`default: true`) is spelled `DEFAULT`, never as the user's `REPLY`.
+ * Only the user's is spelled `REPLY`: one the deck took as a default (`default: true`) is `DEFAULT`, and any other
+ * deck message is `DECK` with the event it reports and, under its text, the next step (`readDeckLine`).
  */
 export function printed(reply) {
   const note = typeof reply.fallback === 'string' ? `${clip(reply.fallback, MAX_REPLY_CHARS)}\n` : '';
   const title = clip(reply.title, MAX_TITLE_CHARS).replace(/\s+/g, ' ');
-  return `${reply.default === true ? 'DEFAULT' : 'REPLY'} ${clip(reply.itemId, 64)} "${title}"\n${clip(reply.text, MAX_REPLY_CHARS)}\n${note}${switchLine(reply.switch)}\n`;
+  // The reply carries its thread's `kind`, which is what the rule reads off the item for a line stored before events.
+  const line = reply.from === 'deck' && reply.default !== true ? readDeckLine(reply, reply) : null;
+  const word = line ? `DECK ${line.says}` : reply.default === true ? 'DEFAULT' : 'REPLY';
+  const next = line ? `${line.next}\n` : '';
+  return `${word} ${clip(reply.itemId, 64)} "${title}"\n${clip(reply.text, MAX_REPLY_CHARS)}\n${next}${note}${switchLine(reply.switch)}\n`;
 }
 
 const runGit = (args, cwd) =>
