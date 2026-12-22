@@ -194,7 +194,7 @@ function runnableText(lanes, owed) {
 
 /**
  * The refusal line of an idle lane in `repo` (idle-main-lane spec 1, L3, L6; ADR 0123), the co-pilot lane's blocked
- * list (blocked-yellow-yields spec 2), each a line or null, and what could run (`runnableText`): read off
+ * list (blocked-yellow-yields spec 2), each a line or null, what could run (`runnableText`) and whether the deck is paused: read off
  * `/api/record`, which marks nothing delivered, so the wait that follows still takes every reply. Rejects on any deck
  * failure, which is the wait's own exit 1; a deck that answers no lanes refuses nothing.
  */
@@ -210,7 +210,7 @@ async function recordFor(repo, timeoutMs) {
   };
   // The blocked list is ids only, the shape `lanesFrom` spells and the session-start hook echoes; any other text is dropped.
   const blocked = typeof lanes?.blocked === 'string' && BLOCKED_LIST.test(lanes.blocked) ? lanes.blocked : null;
-  return { refusal: oneLine(lanes?.refusal), blocked, runnable: runnableText(lanes, record?.owed), letGo: letGoOf(record?.idle) };
+  return { refusal: oneLine(lanes?.refusal), blocked, runnable: runnableText(lanes, record?.owed), letGo: letGoOf(record?.idle), paused: lanes?.paused === true };
 }
 
 /**
@@ -286,6 +286,8 @@ export async function wait({
     if (record.blocked !== null && record.blocked !== saidBlocked) say(`co-pilot lane blocked: ${record.blocked}\n`);
     saidBlocked = record.blocked;
     if (record.refusal !== null && record.refusal !== saidRefusal) say(`${record.refusal}\n`);
+    // A printed refusal gone since the last read is said once (deck-message-events spec 8, A13).
+    if (record.refusal === null && saidRefusal !== null) say(`lanes clear (${record.paused ? 'deck paused' : `was: ${saidRefusal}`})\n`);
     saidRefusal = record.refusal;
     runnable = record.runnable;
     idleLetGo = record.letGo;
