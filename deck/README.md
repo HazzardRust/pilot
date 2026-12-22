@@ -39,6 +39,7 @@ each Claude session spawns. Read the modules in this order, then the rest as the
 | `crew-settle.mjs` | the deck's crew-handoff closes: a `co-pilot` grant's, and the settle after every change, each traced |
 | `credential.mjs` | the one credential check, `findCredential`, for every deck post, land's output and the classifier log |
 | `daemon.mjs` | the deck process: starts the server over the store; holds a leash, or the idle rule on the user's deck |
+| `deck-pause.mjs` | `pauseOf` and `setPause`: the user's one deck-wide pause in `deck.json`, while which no lane is refused (deck-message-events L9) |
 | `digest.mjs` | the start's digests: each long or crew-owned open thread of a directory with a user message and nothing owed, as its header, the user's last words and a gist line; served on `/api/record` |
 | `doctor-automode.mjs` | the doctor's `auto mode defaults` row: fails when a user autoMode list drops `"$defaults"`, never a write (classifier-env spec 8) |
 | `doctor-bypass.mjs` | the doctor's `bypass opt-ins` row: names every repository `pilot bypass on` opted in, or `none`; always a pass, never a write (bypass-opt-in spec 7) |
@@ -81,6 +82,7 @@ each Claude session spawns. Read the modules in this order, then the rest as the
 | `one-line.mjs` | `oneLine`: text from a peer or caller made one printable line, for logs and stderr |
 | `open.mjs` | opens the deck page in a browser when a run registers |
 | `owed.mjs` | the threads the pilot still owes a directory: unanswered, or promised with `deck_reply`'s `promise`; served on `/api/record` |
+| `pause-route.mjs` | `POST /pause` from the deck's own page and `POST /api/pause` behind the bearer: the two ways to pause or resume the deck (deck-message-events spec 7) |
 | `pilot-state.mjs` | `pilotStateOf`: the pilot's state for a repository, read at render time from items, runs and held waits and stored nowhere, in the precedence ADR 0149 records |
 | `posted-step.mjs` | `postedStep`: a hand-off's one `posted` trace row, for `deck_post` and the chain, with the token figure the deck chose (handoff-rate L4) |
 | `power.mjs` | the doctor's `Power` row: per-OS reads of the power source, the lid and power-button actions and Modern Standby, never a write (stay-awake spec 4, 9) |
