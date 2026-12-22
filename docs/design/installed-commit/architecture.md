@@ -6,7 +6,7 @@ Ticket `itm_5bc54517c252` · base `hazzardrust-pilot` (4a3ca3a8) · ADR `docs/ad
 
 - **What changes**: `pilot status` and the deck's health answer name the exact commit beside the version. `pilot doctor` shows it too. `pilot update` says when newer code waits behind the same version number.
 - **Why**: Two installs can carry the same version number and different code. Today both read 0.9.20, so nobody can tell which code is running.
-- **What you'll notice**: The version line in `pilot status` gains a short commit for the running deck and one for the installed plugin. When they differ, the deck is still running older code. `pilot update` then prints the two commands that fetch the newer code.
+- **What you'll notice**: The version line in `pilot status` gains a short commit for the running deck and one for the installed plugin. When they differ, the deck is still running older code. When newer code waits at the same version, `pilot update` prints the two commands that fetch it.
 - **Can it be undone**: Two-way door. Nothing is stored, and a revert removes the extra text. It touches the terminal output and one added field in the health answer.
 
 ## 1. Problem
