@@ -101,9 +101,9 @@ Deletion test: without `rights.mjs` the log's fold reappears in the tick, the co
 
 ## 6. Assumed decisions
 
-- **A1** A fix lands with no Sign off. Default: yes, land it. Trades: a wrong fix that passes every check is on the pilot branch unseen. Rejected: one Sign off each. Blocking, itm_b51023a889ec. Level: functionality.
-- **A2** Small new work takes the full run. Trades: more agents on about a third of tickets, cost not measured. Rejected: a light build, which keeps most of the short path; self-right for new work. itm_1af9e3455378. Level: functionality.
-- **A3** A second agent reads each fix. Trades: one more agent per fix. Rejected: CI and the bar alone. itm_1a546dc1788f. Level: functionality.
+- **A1** A fix lands with no Sign off. Default: yes, land it. Trades: a wrong fix that passes every check is on the pilot branch unseen. Rejected: one Sign off each. Blocking, itm_1af9e3455378. Level: functionality.
+- **A2** Small new work takes the full run. Trades: more agents on about a third of tickets, cost not measured. Rejected: a light build, which keeps most of the short path; self-right for new work. itm_b51023a889ec. Level: functionality.
+- **A3** A second agent reads each fix. Trades: one more agent per fix. Rejected: CI and the bar alone. If the user picks "No, one agent", the command itself refuses a fix that removes or edits any line of an existing test file, so it becomes a case (S2); that misses a fault hidden in the code, and sends a fix whose test was wrong to the analyst. itm_1a546dc1788f. Level: functionality.
 - **A4** The bar is 100 lines in 5 files outside tests, and 200 lines of tests. Trades: rests on 2 fixes; too low sends small fixes to the analyst. Rejected: counting tests in the 100, which rewards leaving them out. Level: functionality.
 - **A5** A running right is a line in Tickets, not a ticket. Trades: it cannot be opened or stopped there. Rejected: a ticket per fix, against spec 1. Level: functionality.
 - **A6** No ticket is merged in: itm_0444afbe1457. Level: functionality.
@@ -118,7 +118,7 @@ The explorer's shell (itm_7fbf0370e31f); GitLab's re-run; protecting the pilot b
 
 ## 8. Slices
 
-Draft cut, slice files not written. Width 4; longest stem 4
+Draft cut, slice files not written. Width 3; longest stem 5
 
 | Slice | Spec | Files owned | After | Reviewers |
 | --- | --- | --- | --- | --- |
