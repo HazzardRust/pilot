@@ -1,6 +1,6 @@
 # deck-never-blocks: nothing freezes the deck, and a freeze names its holder
 
-Ticket `itm_e14fa8db939d`. Base `feat/edge-cases-in-plans` (7f65464f) on `origin`; feature PR target `hazzardrust-pilot`. Merge thread `itm_6ac6f30deea2` is open: with no press, itm_3b45f5ff2607 is not merged (*assumed*) and this plan stands at 6 slices.
+Ticket `itm_e14fa8db939d`. Base `feat/edge-cases-in-plans` (7f65464f) on `origin`; feature PR target `hazzardrust-pilot`. Merge thread `itm_6ac6f30deea2`: no answer from the user, so nothing was merged (*assumed*) and itm_3b45f5ff2607 stays its own ticket. This plan is 6 slices.
 
 ## Overview
 
@@ -159,11 +159,15 @@ Run-local; none goes to `GLOSSARY.md`.
 
 - **A1** Where QA runs. Default: a scratch deck on a copy of the store, on this machine. Trades: a problem that needs the live deck's sessions shows only after release. Rejected: the user's own deck, which a fault would freeze. Level: functionality. Asked: itm_0217fcd654eb.
   Answer: none from the user; the deck took the default, thread open.
+  Verdict: stands
 - **A2** A run that ended before a deck restart shows as live for about 2 s. Default: so. Trades: closing its tab in those 2 s is refused. Rejected: hold the first page until the list is read, which keeps the freeze. Level: functionality. Asked: itm_64eed2b06f89.
   Answer: none from the user; the deck took the default, thread open.
+  Verdict: stands
 - **A3** The bar for a call left on main: under 100 ms measured, never on a timer. Default: so. Trades: a slow disk can stretch one of the 2; line 3 then names it. Rejected: move those too. Level: technical.
+  Verdict: stands
 - **A4** After a restart, a lander whose number another program took is replaced within 60 s, not at once. Default: so. Trades: that landing starts up to a minute later. Rejected: a second read on every press. Level: functionality. Asked: itm_ca61fa2eaee1.
   Answer: none from the user; the deck took the default, thread open.
+  Verdict: stands
 - red team: a gate judged on a base that has since moved. Held. Git's reads already come before the write today, the first of them about 1.5 s before it, so the only added gap is main's queue. The stored base, verdicts and plan can now change in between: L10's ask covers them (E8), and a landing checks its base again itself.
 - red team: a second Sign off while a worktree is recreated. The queue holds only if `running` is stored before the first wait (L12); `startQueued`'s loop relies on the same. The draft missed a user or a sweep settling the landing during the wait: it is now read again before land starts.
 - red team: a seventh reader of the list, `Land again`, sat inside the store write. Now in S3.
