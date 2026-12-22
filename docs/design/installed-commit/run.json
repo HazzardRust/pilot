@@ -15,7 +15,7 @@
     },
     {
       "slice": "S2 The update says when newer code waits at the same version",
-      "state": "implementing",
+      "state": "integrated",
       "after": [
         "S1"
       ],
@@ -23,8 +23,8 @@
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-installed-commit-s2"
     }
   ],
-  "next": "S1 (e158620b) integrating; on its pass send the feat tip to S2's implementer a2b7197b2f6c6b7e5 (git rebase --onto <tip> e158620b) and run pilot checks <sha7> --wait --leg ubuntu-latest. S2 reports to the pilot: read the diff, trailers, integrate. Then one security review of the feature diff (health field), full suite, gate2 (surface false, no walkthrough).",
-  "updatedAt": "2026-12-22T18:34:13.358Z",
+  "next": "pilot integrate of S2 (3f8d8384) is running. On a pass: pilot checks <sha> --wait --leg ubuntu-latest, one security-reviewer on the feature diff in the feat worktree, full suite, pilot integrate --trial, then the pilot posts the gate2 (surface false, no walkthrough; say the reviewer did not see the 3-line help edit). On a failure: set S2's real state and route the line.",
+  "updatedAt": "2026-12-22T19:03:17.232Z",
   "friction": [
     {
       "agent": "pilot-architect",
@@ -47,6 +47,16 @@
       "what": "naming any .json file in deck/ trips the store-file scan, which no slice file or rule mentions",
       "evidence": "archive-coverage.test.mjs NOT_A_STORE_FILE needed installed_plugins.json; a full run to find a one-line fix",
       "size": 1
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "the full gate prints nothing until it ends, so a slow run looks like a hung one",
+      "evidence": "0 bytes of output after about 6 min; 13.73 min in total"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "pilot help repeats each command's answers by hand, and the slice file did not list bin/pilot.mjs",
+      "evidence": "stale help text at bin/pilot.mjs:226, caught only by the reviewer"
     }
   ],
   "trailers": {
@@ -61,6 +71,18 @@
         "Evidence: B4 test: six invalid values, two with escape sequences, give no commit; no red of its own",
         "Evidence: B5 test: red on base, 0.9.20 matches the plugin's 0.9.20; green, both labels, verdict pass",
         "Evidence: B6 run: scratch deck; after the record changed, health kept the old commit and status showed two different commits"
+      ]
+    },
+    "S2": {
+      "at": "3f8d8384022771f988329ed5d2ee92c1b346c8f3",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE",
+        "Review: pilot:typescript-reviewer a6366ea4cd3860f82 0/0/0/1/0 0 0 1 0",
+        "Evidence: B1 test: red on S1's tip (e158620b), where the output was pilot 0.9.9 is up to date; green after: both commits and both commands printed, exit 0, and the marketplace update is the only claude call",
+        "Evidence: B2 test: the same commit prints pilot 0.9.9 is up to date, exit 0; never red, because S1's tip already printed this",
+        "Evidence: B3 test: red (pilot 0.9.9 is up to date), then green; no offered commit, an offered value that is not a commit, no installed commit, no marketplace record, a clone at another version",
+        "Evidence: B4 test: red (does not provide an export named headOf), then green; a real repository's HEAD, a repository with no commit, a plain directory inside a repository, a broken .git",
+        "Evidence: B5 run: scratch CLAUDE_CONFIG_DIR with a stand-in plugin, before the rebase; the printed commands brought the new code and pilot update then said is up to date"
       ]
     }
   },
@@ -92,6 +114,24 @@
       "exit": 0,
       "minutes": 1.03,
       "at": "2026-12-22T18:33:19.891Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/installed-commit",
+      "sha": "0c784bb6b0755d4555571ffa751f080a03bde313",
+      "scope": "full suite: selection is 52009 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 13.75,
+      "at": "2026-12-22T18:48:12.217Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/installed-commit-s2",
+      "sha": "3f8d8384022771f988329ed5d2ee92c1b346c8f3",
+      "scope": null,
+      "exit": 0,
+      "minutes": 13.73,
+      "at": "2026-12-22T19:02:36.151Z"
     }
   ]
 }
