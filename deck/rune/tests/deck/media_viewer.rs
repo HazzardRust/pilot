@@ -13,7 +13,7 @@ use pilot_deck::regions::media;
 use rune::{Env, Key, KeyEvent, Mods, Runtime};
 
 /// An MP4 the deck takes: `ftyp`, a `moov` whose `mvhd` says 5 s, and an `mdat` with no pictures in it.
-fn mp4() -> Vec<u8> {
+pub fn mp4() -> Vec<u8> {
     fn part(kind: &[u8; 4], body: &[u8]) -> Vec<u8> {
         let size = (body.len() as u32 + 8).to_be_bytes();
         [&size[..], kind, body].concat()
@@ -29,7 +29,7 @@ fn mp4() -> Vec<u8> {
     .concat()
 }
 
-fn png() -> Vec<u8> {
+pub fn png() -> Vec<u8> {
     std::fs::read(support::manifest_dir().join("assets/icon.png")).expect("a png")
 }
 
@@ -39,7 +39,9 @@ fn view_of(s: &State) -> View {
 }
 
 /// The window on a scratch deck's thread whose one reply carries `files`, and their descriptors.
-fn window_with(files: &[(&str, Vec<u8>)]) -> (support::Scratch, Runtime<State>, Vec<Descriptor>) {
+pub fn window_with(
+    files: &[(&str, Vec<u8>)],
+) -> (support::Scratch, Runtime<State>, Vec<Descriptor>) {
     let deck = support::Scratch::start();
     let id = support::question(&deck, "C:/work/alpha");
     let client = Arc::new(support::client_for(&deck));
@@ -75,7 +77,7 @@ fn window_with(files: &[(&str, Vec<u8>)]) -> (support::Scratch, Runtime<State>, 
     (deck, rt, sent)
 }
 
-fn frame_until(rt: &mut Runtime<State>, what: &str, done: impl Fn(&Runtime<State>) -> bool) {
+pub fn frame_until(rt: &mut Runtime<State>, what: &str, done: impl Fn(&Runtime<State>) -> bool) {
     let start = Instant::now();
     while !done(rt) {
         assert!(start.elapsed() < Duration::from_secs(10), "{what} in 10 s");
@@ -91,7 +93,7 @@ fn press_at(rt: &mut Runtime<State>, x: f32, y: f32) {
     rt.frame(1.0);
 }
 
-fn press(rt: &mut Runtime<State>, key: &str) {
+pub fn press(rt: &mut Runtime<State>, key: &str) {
     // What just arrived has moved the thread to its new bottom.
     rt.frame(1.0);
     let (x, y) = rt.find(key).unwrap_or_else(|| panic!("{key} is drawn"));
