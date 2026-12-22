@@ -11,6 +11,7 @@ import {
 } from './items.mjs';
 import { crewSeenAt } from './agents.mjs';
 import { successorDue } from './crew-handoff.mjs';
+import { pauseOf } from './deck-pause.mjs';
 import { isLiveCoPilot, readDeck, storedCoPilot, switchesOf } from './store-core.mjs';
 import { defaultable } from './store-defaults.mjs';
 
@@ -124,9 +125,10 @@ export function laneOf(items, repo, lane, { switching } = {}) {
  * (never-stuck spec 9, 19) and `blocked` the blocked ones on their question for `pilot wait` (blocked-yellow-yields
  * spec 2), else it is null; the yellow clause then reads `blocked:` that list. A held ticket that yields reads `draining`; a re-cut planning pick reads `(re-cut)`.
  * Last, a held ticket `idleYellowOf` finds idle by `now` is refused (yellow-never-idle spec 5); `crewSeenAt` is
- * optional, and a caller without it never reads idle.
+ * optional, and a caller without it never reads idle. `paused`, the user's deck-wide pause, refuses nothing and is
+ * said as `paused: true`, absent otherwise (deck-message-events L9).
  */
-export function lanesFrom(items, repo, { switching, coPilot, crewSeenAt, now = Date.now() } = {}) {
+export function lanesFrom(items, repo, { switching, coPilot, crewSeenAt, now = Date.now(), paused = false } = {}) {
   const planning = laneOf(items, repo, 'planning', { switching });
   const concluding = laneOf(items, repo, 'concluding', { switching });
   const handedOff = items.some((item) => item?.kind === KIND_HANDOFF && isOpen(item) && sameRepo(item.repo, repo));
@@ -170,14 +172,15 @@ export function lanesFrom(items, repo, { switching, coPilot, crewSeenAt, now = D
         : planned ? `co-pilot: empty → ${plannedLine}` : reasons ? `co-pilot: none runnable: ${reasons}` : 'co-pilot: none',
     stageClause: `${clause('Planning', planning)}. ${clause('Concluding', concluding)}`,
     yellowClause: held ? `Yellow: held by ${held}` : successor ? `Yellow: empty, successor ${successor.id}` : planned ? `Yellow: empty, next ${planned.id}` : blocked ? `Yellow: empty, blocked: ${blocked}` : 'Yellow: empty',
-    refusal: handedOff ? null : refusal,
+    refusal: handedOff || paused ? null : refusal,
     blocked,
+    ...(paused ? { paused: true } : {}),
   };
 }
 
-/** `lanesFrom` on the store as it stands, in one read (or on `deck`, the record answer's): its items, `repo`'s switch record and its co-pilot. */
+/** `lanesFrom` on the store as it stands, in one read (or on `deck`, the record answer's): its items, `repo`'s switch record, its co-pilot and the deck's pause. */
 export function lanesOf(repo, deck = readDeck()) {
   const entry = storedCoPilot(deck, repo);
   const coPilot = entry ? { ticket: entry.ticket, live: isLiveCoPilot(deck, entry) } : null;
-  return lanesFrom(deck.items, repo, { switching: switchesOf(deck, repo).lanes, coPilot, crewSeenAt: crewSeenAt(repo), now: Date.now() });
+  return lanesFrom(deck.items, repo, { switching: switchesOf(deck, repo).lanes, coPilot, crewSeenAt: crewSeenAt(repo), now: Date.now(), paused: pauseOf(deck) !== null });
 }
