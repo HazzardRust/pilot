@@ -186,6 +186,19 @@ export function archivedItems(dir = storeDir()) {
   return [...monthsNewestFirst(dir, 'the archive listing')].flat();
 }
 
+/** Whether a store file name is a month file. */
+export const isMonthFile = (name) => MONTH_FILE.test(name);
+
+/** One month file's items, read as `archivedItems` reads each: one that cannot be read is named on stderr and holds none. */
+export function monthItems(file) {
+  try {
+    return readMonth(file);
+  } catch (err) {
+    console.error(`[deck] ${err.message}; passed over in the archive listing`);
+    return [];
+  }
+}
+
 /** Each month file's items in `dir`, newest first; `reading` names the read a corrupt month is passed over in. */
 function* monthsNewestFirst(dir, reading) {
   let names;

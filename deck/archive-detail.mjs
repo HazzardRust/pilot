@@ -1,13 +1,13 @@
 /**
  * A row's detail (archive-page spec 2, 6, 7; L3, A3): the join of an archived item, its thread, its signed plan
- * and its closing report, read off the store files as `archiveRows` reads them. It never calls `readDeck` or a
+ * and its closing report, read off the store files as `archiveSource` holds them. It never calls `readDeck` or a
  * store writer, so opening a detail changes no stored byte and clears no notice. Every string passes `withheld`.
  */
 
-import { archiveRows, liveDeck, withheld } from './archive.mjs';
+import { archiveSource } from './archive-cache.mjs';
 import { localStamp } from './archive-time.mjs';
+import { shownRow, withheld } from './archive-withheld.mjs';
 import { KIND_REPORT, messagesOf } from './items.mjs';
-import { archivedItems } from './store-archive.mjs';
 import { storeDir } from './store-dir.mjs';
 import { plainTitled, titled } from './view/thread.mjs';
 
@@ -31,12 +31,14 @@ function planFields(plan, items) {
 
 /**
  * The archive row with this id joined to its item's replies, plan and closing report; null for an id that is no
- * archive row. The live copy of an item comes first, as the row's does, where a failed archive pass left both.
+ * archive row. It reads the one row out of `archiveSource` and scans that row's strings and its replies' alone, never
+ * every row (archive-speed S4); the live copy of an item comes first there, where a failed archive pass left both.
  */
 export function archiveDetail(id, dir = storeDir()) {
-  const row = archiveRows(dir).find((each) => each.id === id);
-  if (!row) return null;
-  const items = [...(liveDeck(dir).items ?? []), ...archivedItems(dir)];
+  const { byId, items } = archiveSource(dir);
+  const found = byId.get(id);
+  if (!found) return null;
+  const row = shownRow(found);
   const item = items.find((each) => each?.id === id);
   const report = items.find((each) => each?.kind === KIND_REPORT && each.ticket === id);
   return {

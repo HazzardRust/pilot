@@ -410,6 +410,81 @@ fn a_health_answer_without_store_keeps_its_time() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
+/// archive-speed S5: a burst of `changed` costs one fetch in flight and at most one queued.
+#[test]
+fn many_marks_are_one_take() {
+    let dirty = live::Dirty::default();
+    for _ in 0..16 {
+        dirty.mark();
+    }
+    assert!(dirty.take(Duration::ZERO), "the burst is one fetch");
+    assert!(
+        !dirty.take(Duration::from_millis(20)),
+        "and only one: nothing came after it"
+    );
+}
+
+#[test]
+fn a_mark_during_a_fetch_is_one_more_fetch() {
+    let dirty = Arc::new(live::Dirty::default());
+    dirty.mark();
+    assert!(dirty.take(Duration::ZERO), "the first fetch starts");
+    // The fetch is held while 16 more changes land on another thread.
+    let marker = dirty.clone();
+    std::thread::spawn(move || (0..16).for_each(|_| marker.mark()))
+        .join()
+        .unwrap();
+    assert!(dirty.take(Duration::ZERO), "one more after the held fetch");
+    assert!(
+        !dirty.take(Duration::from_millis(20)),
+        "exactly one more, never one per change"
+    );
+}
+
+/// archive-speed S5, end to end through `live::start`: a burst of `changed` costs the reader far
+/// fewer views than changes. The exact "at most two" is timing-bound here (each heartbeat is its
+/// own request), so it is pinned by the `Dirty` tests above.
+#[test]
+fn a_burst_of_changes_is_far_fewer_views_than_changes() {
+    let deck = Scratch::start();
+    let client = with_deck(deck.dir.to_str().unwrap(), deck.port, Client::from_env)
+        .expect("a loopback client");
+    let (woke, wakes) = mpsc::channel();
+    let _inbox = live::start(
+        client,
+        Query::default(),
+        Arc::new(move || {
+            let _ = woke.send(());
+        }),
+    );
+    wakes.recv_timeout(BUDGET).expect("the first view");
+    // Whatever the start still owes lands before the burst, so only the burst's views are counted.
+    while wakes.recv_timeout(Duration::from_millis(500)).is_ok() {}
+
+    // Sixteen agents' first heartbeats at once, each a `changed`.
+    let (url, secret) = (deck.url.clone(), support::secret(&deck));
+    let burst: Vec<_> = (0..16)
+        .map(|n| {
+            let (url, secret) = (url.clone(), secret.clone());
+            std::thread::spawn(move || {
+                let beat = serde_json::json!({ "agentId": format!("agent-burst-{n}"), "agentType": "Explore", "cwd": "C:/work/alpha" });
+                ureq::post(format!("{url}/api/agents"))
+                    .header("Authorization", format!("Bearer {secret}"))
+                    .send_json(beat)
+                    .expect("the scratch deck takes the heartbeat");
+            })
+        })
+        .collect();
+    burst.into_iter().for_each(|beat| beat.join().unwrap());
+    wakes.recv_timeout(BUDGET).expect("the burst is fetched");
+    // Every view the burst owes, counted until a second passes with none (or past one per change).
+    let mut views = 1;
+    while views <= 16 && wakes.recv_timeout(Duration::from_secs(1)).is_ok() {
+        views += 1;
+    }
+    assert!(views <= 8, "{views} views for 16 changes");
+}
+
 #[test]
 fn the_file_stays_bounded() {
     use pilot_deck::speed::{Row, write_row};

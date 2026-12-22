@@ -2,9 +2,10 @@
 /**
  * Times `GET /api/view?screen=archive` three times against a store directory (archive-page spec 9).
  *
- *   node scripts/archive-timing.mjs <store dir>
+ *   node scripts/archive-timing.mjs <store dir> [row id]
  *
- * Prints `archive <bytes> B in <ms> ms` three times; exits 1 when any run takes 2000 ms or more. The directory must
+ * With a row id it times that row's detail (`&id=`) the same way. Prints `archive <bytes> B in <ms> ms` three
+ * times; exits 1 when any run takes 2000 ms or more. The directory must
  * be a copy: the view's chrome reads through `readDeck`, which may upgrade or recover the store (L10), so this
  * refuses the live `~/.claude/pilot` (ADR 0194's home-store guard).
  */
@@ -22,6 +23,8 @@ if (!arg) {
   process.exit(2);
 }
 const dir = path.resolve(arg);
+const rowId = process.argv[3];
+const query = rowId ? `screen=archive&id=${encodeURIComponent(rowId)}` : 'screen=archive';
 if (!fs.statSync(dir, { throwIfNoEntry: false })?.isDirectory()) {
   console.error(`archive-timing: ${dir} is not a directory`);
   process.exit(2);
@@ -44,10 +47,10 @@ let slow = false;
 try {
   for (let run = 0; run < RUNS; run += 1) {
     const started = performance.now();
-    const response = await fetch(`${base}/api/view?screen=archive`);
+    const response = await fetch(`${base}/api/view?${query}`);
     const body = await response.arrayBuffer();
     const ms = Math.round(performance.now() - started);
-    if (!response.ok) throw new Error(`GET /api/view?screen=archive answered ${response.status}`);
+    if (!response.ok) throw new Error(`GET /api/view?${query} answered ${response.status}`);
     console.log(`archive ${body.byteLength} B in ${ms} ms`);
     if (ms >= LIMIT_MS) slow = true;
   }
