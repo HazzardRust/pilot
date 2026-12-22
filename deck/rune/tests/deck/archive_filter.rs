@@ -20,8 +20,8 @@ use serde_json::{Value, json};
 use support::{ENV, Scratch, frame_until, id_in, manifest_dir, tool};
 
 /// The clock every recorded view is computed at.
-/// Noon UTC: every stamp below (08:00 to 13:00 UTC) falls on its own date as a clock from UTC-8 to
-/// UTC+10 reads it, and 2026-11-20 is Today.
+/// Noon UTC: `view_of` serves every view in UTC, so a stamp falls on its own date on any machine, and
+/// 2026-11-20 is Today.
 const NOW: &str = "2026-11-20T12:00:00.000Z";
 
 static RECORDS: AtomicUsize = AtomicUsize::new(0);
@@ -76,7 +76,8 @@ fn view_of(closed: &[Closed], ask: Option<&Value>) -> Value {
     node.args(["--input-type=module", "-e", script])
         .env("PILOT_DECK_DIR", &dir)
         .env("ARCHIVE_VIEW", manifest_dir().join("../view/archive.mjs"))
-        .env("ARCHIVE_NOW", NOW);
+        .env("ARCHIVE_NOW", NOW)
+        .env("TZ", "UTC");
     match ask {
         Some(ask) => node.env("ARCHIVE_ASK", ask.to_string()),
         None => node.env_remove("ARCHIVE_ASK"),

@@ -249,7 +249,8 @@ function throughPostTool(input) {
 
 test('the window table answers for the models this package actually runs on', function () {
   assert.strictEqual(windows.windowFor('claude-opus-5'), 1000000);
-  assert.strictEqual(windows.windowFor('claude-opus-5-5'), 1000000, 'the pilot runs on it');
+  assert.strictEqual(windows.windowFor('claude-opus-5-5'), 1000000);
+  assert.strictEqual(windows.windowFor('claude-opus-5-6'), 1000000, 'the pilot runs on it');
   assert.strictEqual(windows.windowFor('claude-fable-5-1'), 1000000);
   assert.strictEqual(windows.windowFor('claude-sonnet-5'), 1000000);
   assert.strictEqual(windows.windowFor('claude-haiku-4-5'), 200000);
@@ -284,7 +285,7 @@ test('the table covers every model the shipped agents declare', function () {
 });
 
 test('the aliases an agent may declare resolve to the ids a transcript carries', function () {
-  assert.strictEqual(windows.resolveAlias('opus'), 'claude-opus-5');
+  assert.strictEqual(windows.resolveAlias('opus'), 'claude-opus-5-6');
   assert.strictEqual(windows.resolveAlias('haiku'), 'claude-haiku-4-5');
   // Anything already concrete is handed back untouched.
   assert.strictEqual(windows.resolveAlias('claude-opus-4-8'), 'claude-opus-4-8');
@@ -1181,9 +1182,7 @@ function seedSnapshot(home, tokens, who) {
       weekly: null,
       session_id: writer,
       decks: {
-        [path.join(home, 'repo')]: {
-          ctx: 1, tokens: tokens, window: 1000000, at: new Date().toISOString(), session_id: writer,
-        },
+        [writer]: { dir: path.join(home, 'repo'), ctx: 1, tokens: tokens, window: 1000000, at: new Date().toISOString() },
       },
     }),
     'utf8'
@@ -1416,10 +1415,13 @@ test('with an entry another session wrote, the transcript is the reading', async
 
 test('the chain, which has no transcript, reads an entry with no token count as no reading', function () {
   const dir = path.join(REPO_ROOT, 'x');
-  assert.strictEqual(guard.pastAdvisoryAt(dir, { decks: { [dir]: { ctx: 5 } } }), null,
+  const one = function (entry) {
+    return { decks: { s: Object.assign({ dir: dir, at: new Date().toISOString() }, entry) } };
+  };
+  assert.strictEqual(guard.pastAdvisoryAt(dir, one({ ctx: 5 })), null,
     'a percentage alone is not converted: its window is not the one the payload names');
-  assert.strictEqual(guard.pastAdvisoryAt(dir, { decks: { [dir]: { ctx: 5, tokens: 'many' } } }), null);
-  assert.strictEqual(guard.pastAdvisoryAt(dir, { decks: { [dir]: { tokens: 300000 } } }), true);
+  assert.strictEqual(guard.pastAdvisoryAt(dir, one({ ctx: 5, tokens: 'many' })), null);
+  assert.strictEqual(guard.pastAdvisoryAt(dir, one({ tokens: 300000 })), true);
 });
 
 /**
@@ -1464,12 +1466,10 @@ test('a snapshot with no writer recorded is not evidence either, so it is silenc
  * is reliably told to hand off. S22 gave the file a `decks` map keyed by working
  * directory; this reads its own directory's entry out of it.
  */
-// Each entry's `session_id` is the writer S22's fix stamps it with, given
-// explicitly here rather than inherited from `top`: which session last wrote
-// *this directory's* entry is not always which session's status line refreshed
-// most recently overall (that is what the top-level fields describe). A plain
-// number is shorthand for `{ ctx: number, session_id: null }` — an entry with
-// no writer on it, exactly what an older snapshot or a stale hand-off leaves.
+// Each entry's `session_id` is the session whose status line wrote it: the map
+// is keyed by it, the directory on the entry (status-line-truth L1). A plain
+// number, or no `session_id`, is an older writer's folder-keyed entry with no
+// `dir`, which no reader takes as a figure (A4).
 function seedDecks(home, decks, top) {
   fs.writeFileSync(
     path.join(home, '.claude', 'context-usage-state.json'),
@@ -1478,10 +1478,10 @@ function seedDecks(home, decks, top) {
         Object.entries(decks).map(function (pair) {
           const value = pair[1];
           const entry = (value && typeof value === 'object') ? value : { ctx: value };
-          return [pair[0], Object.assign({
+          const id = typeof entry.session_id === 'string' ? entry.session_id : null;
+          return [id || pair[0], Object.assign(id ? { dir: pair[0] } : {}, {
             ctx: entry.ctx,
             at: new Date().toISOString(),
-            session_id: entry.session_id === undefined ? null : entry.session_id,
           }, entry.tokens === undefined ? {} : { tokens: entry.tokens })];
         })
       ),
@@ -2042,7 +2042,7 @@ test('a co-pilot off the deck gets the generic words and posts nothing', async f
 test('the guard says under and past its own advisory', function (t) {
   const advisory = 225000;
   const at = function (tokens) {
-    return { decks: { [REPO_ROOT]: { ctx: 1, tokens: tokens, window: 1000000, session_id: 'any-session' } } };
+    return { decks: { 'any-session': { dir: REPO_ROOT, ctx: 1, tokens: tokens, window: 1000000, at: new Date().toISOString() } } };
   };
 
   assert.strictEqual(guard.pastAdvisoryAt(REPO_ROOT, at(advisory - 1)), false, 'one token under the mark');
