@@ -120,17 +120,20 @@ fn a_press_opens_the_viewer_and_each_dismiss_closes_it() {
 
     for dismiss in ["Escape", "the dimmed window", "Close"] {
         press(&mut rt, &picture);
-        assert_eq!(rt.state.regions.viewer.as_ref(), Some(&files[0]));
+        assert_eq!(rt.state.regions.media.front.as_ref(), Some(&files[0]));
         assert!(rt.find(&format!("viewer-{}", files[0].id)).is_some());
         // The thread's own keys wait behind it: Left would leave the thread.
         key(&mut rt, Key::Left);
-        assert!(rt.state.regions.viewer.is_some(), "Left does not close it");
+        assert!(
+            rt.state.regions.media.front.is_some(),
+            "Left does not close it"
+        );
         match dismiss {
             "Escape" => key(&mut rt, Key::Escape),
             "Close" => press(&mut rt, "viewer-close"),
             _ => press_at(&mut rt, 20.0, 780.0),
         }
-        assert_eq!(rt.state.regions.viewer, None, "{dismiss} closes it");
+        assert_eq!(rt.state.regions.media.front, None, "{dismiss} closes it");
         assert!(rt.find("viewer").is_none(), "{dismiss} takes it down");
         assert_eq!(rt.state.query, thread, "{dismiss} leaves the thread open");
         let focused = rt.elements().into_iter().find(|el| el.focused);
@@ -156,7 +159,7 @@ fn only_a_video_has_the_bigger_view_button() {
     assert!(rt.find(&bigger(&files[0])).is_none(), "not on a picture");
     assert!(rt.find(&bigger(&files[1])).is_none(), "not on audio");
     press(&mut rt, &bigger(&files[2]));
-    assert_eq!(rt.state.regions.viewer.as_ref(), Some(&files[2]));
+    assert_eq!(rt.state.regions.media.front.as_ref(), Some(&files[2]));
     let key = format!("viewer-{}", files[2].id);
     assert!(rt.find(&format!("{key}-video")).is_some(), "its picture");
     assert!(rt.find(&format!("{key}-play")).is_some(), "its Play");
@@ -198,9 +201,72 @@ fn a_playing_clip_goes_on_through_open_refetch_and_close() {
     assert!(rt.find(&format!("viewer-{}-seek", file.id)).is_some());
     rt.update(|s, _| s.view = view_of(s));
     goes_on(&mut rt, "refetched");
-    assert!(rt.state.regions.viewer.is_some(), "a refetch keeps it open");
+    assert!(
+        rt.state.regions.media.front.is_some(),
+        "a refetch keeps it open"
+    );
     key(&mut rt, Key::Escape);
     goes_on(&mut rt, "closed");
+}
+
+#[test]
+fn a_clip_played_to_its_end_draws_again() {
+    let (_deck, mut rt, files) = window_with(&[("tone.wav", support::wav(1))]);
+    let id = files[0].id.clone();
+    press(&mut rt, &format!("media-{id}-play"));
+    let playing = |rt: &Runtime<State>| {
+        let player = rt.state.regions.media.player(&id);
+        player.is_some_and(|player| player.is_playing())
+    };
+    frame_until(&mut rt, "the clip plays", playing);
+    rt.poll = None;
+    let start = Instant::now();
+    loop {
+        assert!(start.elapsed() < Duration::from_secs(10), "it ends");
+        std::thread::sleep(Duration::from_millis(20));
+        rt.frame(1.0 / 60.0);
+        let mut changed = media::poll(&mut rt.state);
+        if !playing(&rt) {
+            // It may have stopped just after that poll looked.
+            changed |= media::poll(&mut rt.state);
+            assert!(changed, "the poll that sees it stop asks for a draw");
+            break;
+        }
+    }
+    assert!(!media::poll(&mut rt.state), "and no poll after it does");
+}
+
+#[test]
+fn a_picture_is_let_go_with_its_thread_and_kept_while_in_front() {
+    let (deck, mut rt, files) = window_with(&[("walk.png", png())]);
+    let opener = format!("media-{}-open", files[0].id);
+    frame_until(&mut rt, "the picture is drawn", |rt| {
+        rt.find(&opener).is_some()
+    });
+    press(&mut rt, &opener);
+    let (thread, live) = (rt.state.view.clone(), rt.state.pending.deck.clone());
+    rt.update(|s, _| s.view = View::default());
+    rt.frame(1.0);
+    rt.frame(1.0);
+    let front = format!("viewer-{}", files[0].id);
+    assert!(rt.find(&front).is_some(), "still in front");
+    key(&mut rt, Key::Escape);
+    rt.frame(1.0);
+
+    // Let go, so it is asked for again; port 9 answers no deck.
+    rt.state.pending.deck = Some(Arc::new(support::client_on(&deck, 9)));
+    rt.state.view = thread.clone();
+    let said = format!("media-{}-said", files[0].id);
+    frame_until(&mut rt, "it could not be shown", |rt| {
+        rt.find(&said).is_some()
+    });
+    rt.state.view = View::default();
+    rt.frame(1.0);
+    rt.state.pending.deck = live;
+    rt.state.view = thread;
+    frame_until(&mut rt, "opened again, it is", |rt| {
+        rt.find(&opener).is_some()
+    });
 }
 
 #[test]

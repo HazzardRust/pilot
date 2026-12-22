@@ -104,10 +104,19 @@ fn a_dropped_clip_leaves_no_copy() {
     poll_until(&mut s, "the clip is fetched", |s| {
         s.regions.media.player(&file.id).is_some()
     });
-    let copy = std::env::temp_dir()
-        .join(format!("pilot-deck-media-{}", std::process::id()))
-        .join(file.url.rsplit('/').next().expect("a file name"));
-    assert!(copy.exists(), "Play fetched {}", copy.display());
+    // The dir's name is not to be guessed, so the copy is looked for in every window's.
+    let name = file.url.rsplit('/').next().expect("a file name");
+    let dirs = std::fs::read_dir(std::env::temp_dir()).expect("the temp folder");
+    let copy = dirs
+        .flatten()
+        .filter(|dir| {
+            dir.file_name()
+                .to_string_lossy()
+                .starts_with("pilot-deck-media-")
+        })
+        .map(|dir| dir.path().join(name))
+        .find(|copy| copy.exists())
+        .expect("Play fetched a copy");
 
     media::forget_clips(&mut s);
     assert!(
@@ -115,6 +124,28 @@ fn a_dropped_clip_leaves_no_copy() {
         "the player went"
     );
     assert!(!copy.exists(), "{} is deleted", copy.display());
+}
+
+#[test]
+fn a_clip_that_failed_is_tried_again_when_its_thread_is_opened_again() {
+    let (deck, id, file, mut s) = thread_with_clip("tone.wav", wav(1));
+    let live = s.pending.deck.clone();
+    // Port 9 (discard) answers no deck, so the fetch fails other than 404.
+    s.pending.deck = Some(Arc::new(support::client_on(&deck, 9)));
+    media::play(&mut s, &file);
+    poll_until(&mut s, "the clip is broken", |s| {
+        s.regions.media.is_broken(&file.id)
+    });
+    s.view = pilot_deck::client::View::default();
+    media::poll(&mut s);
+    s.pending.deck = live;
+    s.view = view_of(&s, &id);
+    media::poll(&mut s);
+    assert!(!s.regions.media.is_broken(&file.id));
+    media::play(&mut s, &file);
+    poll_until(&mut s, "the clip plays", |s| {
+        s.regions.media.player(&file.id).is_some()
+    });
 }
 
 /// A 40-minute clip of the window's own making, opened as the window opens a fetched one.

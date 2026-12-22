@@ -104,6 +104,18 @@ test('an unsent upload goes after 24 h', async (t) => {
   assert.ok(swept.deleted.includes(`${thread.id}/med_aaaaaaaaaaaa.part`) && swept.deleted.includes(`${thread.id}/med_bbbbbbbbbbbb.json`));
 });
 
+test('a torn kept.json deletes nothing', async (t) => {
+  const dir = tempDeck(t);
+  const now = Date.now();
+  const { ticket } = await closedTicket(now - HOUR);
+  fs.writeFileSync(path.join(dir, 'media', ticket.id, 'kept.json'), '{"closedAt":"20');
+  const before = onDisk(dir, ticket.id);
+  t.mock.method(console, 'error', () => {});
+
+  assert.deepEqual(sweepMedia(listItems(), now + 91 * DAY, dir).deleted, []);
+  assert.deepEqual(onDisk(dir, ticket.id), before);
+});
+
 test('a held file is skipped, not fatal', async (t) => {
   const dir = tempDeck(t);
   const now = Date.now();

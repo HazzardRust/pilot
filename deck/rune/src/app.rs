@@ -121,7 +121,7 @@ pub fn key(s: &mut State, ev: &rune::KeyEvent, tx: &mut Tx) -> bool {
         return true;
     }
     // Behind a file in front the thread's keys wait: Escape is the viewer's own, and Left stays put.
-    if s.regions.viewer.is_some() {
+    if s.regions.media.front.is_some() {
         return false;
     }
     // A text field takes Alt+arrows itself and does not pass them on; a clicked button does, so

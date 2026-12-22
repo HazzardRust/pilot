@@ -1,5 +1,8 @@
 /*
- * Files dropped on a reply box (deck-media spec 1, §2a E3 E5 E6 E7 E15 E18; ADR NNNN). `dropFiles(form)` makes a reply
+ * A page's media (deck-media; ADR NNNN): files dropped on a reply box, the players, and the viewer, each under its own
+ * comment.
+ *
+ * Files dropped on a reply box (spec 1, §2a E3 E5 E6 E7 E15 E18). `dropFiles(form)` makes a reply
  * form take drops: each file gets a chip under the box (name, size, state), uploads at once to `POST /api/media`, and
  * once taken its id joins the hidden `files` field the reply posts. A refused chip turns red with the deck's own
  * sentence and a Remove; the other chips still send. While any upload runs, Send is off and says how far along it is.
@@ -305,7 +308,7 @@ export function watchPlayers(document, fetch) {
  * The one viewer (deck-media S16, spec 16, 17): a picture's click or a video's bigger-view button opens its figure in a
  * `<dialog>` above the dimmed page. A picture is copied in. A video is moved in, the node itself in one step, so it plays
  * on, and a copy holds its place; the dialog is outside every live region, so an update redraws the page under it and
- * never the video. Closing puts the video where the page now draws that file.
+ * never the video. Closing puts the video where the page now draws that file. Returns its close, for a move in place.
  */
 export function watchViewer(document) {
   var dialog = null;
@@ -380,6 +383,7 @@ export function watchViewer(document) {
     event.preventDefault();
     close();
   }, true);
+  return close;
 }
 
 /** Make `form` take dropped files. Safe to call again: a form already taking drops is left as it is. */

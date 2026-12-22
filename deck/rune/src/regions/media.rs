@@ -35,6 +35,8 @@ const CAPTION_H: f32 = space::s6;
 const CONTROLS_H: f32 = space::s7;
 /// The widest a picture draws in a thread, in points; a smaller one draws at its own width.
 const PICTURE_W: f32 = 480.0;
+/// A video's box, before, while and after it plays: a film of another shape has black at its sides (spec 21).
+const VIDEO: [f32; 2] = [16.0, 9.0];
 
 /// An arrow down onto a line, the web page's own (`deck/ui/render-media.mjs`).
 static DOWNLOAD: Icon = Icon {
@@ -71,7 +73,8 @@ pub struct Chip {
 }
 
 impl Chip {
-    fn held(&self) -> bool {
+    /// Whether the reply carries it, or will once it is up: any but a refused one.
+    pub(super) fn held(&self) -> bool {
         !matches!(self.state, ChipState::Refused { .. })
     }
 }
@@ -160,8 +163,11 @@ pub struct MediaCache {
     uploaded: (Sender<Uploaded>, Receiver<Uploaded>),
     downloaded: (Sender<Downloaded>, Receiver<Downloaded>),
     ticking: Arc<AtomicU64>,
-    /// The file `viewer` shows in front: Rune draws one player in one place, so the thread holds its room empty.
-    pub(super) front: Option<String>,
+    /// Whether a clip played at the last poll: the one that sees it stop draws its end.
+    played: bool,
+    /// The file in front of the window (S17), none when closed; `viewer::open` and `close` set it. Rune draws one
+    /// player in one place, so the thread holds its room empty.
+    pub front: Option<Descriptor>,
 }
 
 impl Default for MediaCache {
@@ -176,6 +182,7 @@ impl Default for MediaCache {
             uploaded: mpsc::channel(),
             downloaded: mpsc::channel(),
             ticking: Arc::default(),
+            played: false,
             front: None,
         }
     }
@@ -262,19 +269,40 @@ pub fn forget_clips(s: &mut State) {
     s.regions.media.clips.clear();
 }
 
-/// The dir a window keeps its clips in, `pilot-deck-media-<pid>` under the OS temp folder, with a
+/// Makes this window's clip dir. The Unix temp folder is every user's: there the dir is new, this user's alone, and
+/// of a name no one can make first.
+#[cfg(unix)]
+fn make_clip_dir() -> std::io::Result<PathBuf> {
+    use std::hash::{BuildHasher, RandomState};
+    use std::os::unix::fs::DirBuilderExt;
+    let [a, b] = [(); 2].map(|()| RandomState::new().hash_one(std::process::id()));
+    let dir = std::env::temp_dir().join(format!("{CLIP_DIR}{a:016x}{b:016x}"));
+    std::fs::DirBuilder::new().mode(0o700).create(&dir)?;
+    Ok(dir)
+}
+
+#[cfg(not(unix))]
+fn make_clip_dir() -> std::io::Result<PathBuf> {
+    let dir = std::env::temp_dir().join(format!("{CLIP_DIR}{}", std::process::id()));
+    std::fs::create_dir_all(&dir)?;
+    Ok(dir)
+}
+
+/// The dir a window keeps its clips in, `pilot-deck-media-…` under the OS temp folder, with a
 /// `held` file open for the window's life: on Windows nothing else can delete it while the window runs.
 fn clip_dir() -> Option<&'static PathBuf> {
     static DIR: OnceLock<Option<(PathBuf, std::fs::File)>> = OnceLock::new();
     let made = DIR.get_or_init(|| {
-        let dir = std::env::temp_dir().join(format!("{CLIP_DIR}{}", std::process::id()));
         let mut open = std::fs::OpenOptions::new();
         open.write(true).create(true).truncate(true);
         #[cfg(windows)]
         std::os::windows::fs::OpenOptionsExt::share_mode(&mut open, 1); // FILE_SHARE_READ: no delete
-        let held = std::fs::create_dir_all(&dir).and_then(|()| open.open(dir.join("held")));
-        match held {
-            Ok(held) => Some((dir, held)),
+        let made = make_clip_dir().and_then(|dir| {
+            let held = open.open(dir.join("held"))?;
+            Ok((dir, held))
+        });
+        match made {
+            Ok(made) => Some(made),
             Err(err) => {
                 eprintln!("pilot-deck: no dir for clips: {err}");
                 None
@@ -323,9 +351,9 @@ fn save(cache: &mut MediaCache, file: Descriptor, deck: Option<Arc<Client>>, wak
     };
     let to = dir.join(file.url.rsplit('/').next().unwrap_or_default());
     cache.clips.insert(file.id.clone(), Clip::Fetching);
-    let (saved, failed) = (cache.saved.0.clone(), cache.saved.0.clone());
     let id = file.id.clone();
-    let work = move || {
+    let failed = move |why| (id, Err(Error::Http(why)));
+    on_thread("pilot-deck-clip", &cache.saved.0, wake, failed, move || {
         let answer = deck_of(deck).and_then(|deck| deck.save_media(&file.url, &to));
         let answer = match answer {
             Ok(_) => Ok((to, file.kind.starts_with("video/"))),
@@ -334,18 +362,8 @@ fn save(cache: &mut MediaCache, file: Descriptor, deck: Option<Arc<Client>>, wak
                 Err(err)
             }
         };
-        let _ = saved.send((file.id, answer));
-        wake_up(&wake);
-    };
-    if let Err(err) = std::thread::Builder::new()
-        .name("pilot-deck-clip".into())
-        .spawn(work)
-    {
-        let _ = failed.send((
-            id,
-            Err(Error::Http(format!("the fetch did not start: {err}"))),
-        ));
-    }
+        (file.id, answer)
+    });
 }
 
 /// A press on `file`'s download symbol (spec 18): fetched and written on a thread of its own, and how it went
@@ -357,26 +375,24 @@ fn download(s: &mut State, file: &Descriptor) {
         return;
     }
     cache.downloads.insert(file.id.clone(), Download::Saving);
-    let downloaded = cache.downloaded.0.clone();
     let (id, file) = (file.id.clone(), file.clone());
-    let work = move || {
-        let went = match save_download(deck, &file) {
-            Ok(()) => Download::Saved,
-            Err(why) => {
-                eprintln!("pilot-deck: {} was not saved: {why}", file.url);
-                Download::Failed(why)
-            }
-        };
-        let _ = downloaded.send((file.id, went));
-        wake_up(&wake);
-    };
-    if let Err(err) = std::thread::Builder::new()
-        .name("pilot-deck-download".into())
-        .spawn(work)
-    {
-        let why = format!("the download did not start: {err}");
-        cache.downloads.insert(id, Download::Failed(why));
-    }
+    let failed = move |why| (id, Download::Failed(why));
+    on_thread(
+        "pilot-deck-download",
+        &cache.downloaded.0,
+        wake,
+        failed,
+        move || {
+            let went = match save_download(deck, &file) {
+                Ok(()) => Download::Saved,
+                Err(why) => {
+                    eprintln!("pilot-deck: {} was not saved: {why}", file.url);
+                    Download::Failed(why)
+                }
+            };
+            (file.id, went)
+        },
+    );
 }
 
 fn save_download(deck: Option<Arc<Client>>, file: &Descriptor) -> Result<(), String> {
@@ -459,7 +475,7 @@ fn tick(cache: &MediaCache, playing: bool, wake: &Option<Waker>) {
 }
 
 /// A size as the chip and the removed box say it: KB under a megabyte, else MB to one place
-/// (`sizeLabel` in `deck/ui/render-media.mjs`).
+/// (`sizeLabel` in `deck/media-limits.mjs`).
 pub fn size_label(bytes: u64) -> String {
     const MB: f64 = 1024.0 * 1024.0;
     if bytes as f64 >= MB {
@@ -481,6 +497,30 @@ fn deck_of(deck: Option<Arc<Client>>) -> client::Result<Arc<Client>> {
 fn wake_up(wake: &Option<Waker>) {
     if let Some(wake) = wake {
         wake();
+    }
+}
+
+/// Runs `work` on a thread of its own and sends what it answers to `to`, for `poll`; `failed`'s answer when the
+/// thread does not start, so nothing waits for good.
+fn on_thread<T: Send + 'static>(
+    name: &str,
+    to: &Sender<T>,
+    wake: Option<Waker>,
+    failed: impl FnOnce(String) -> T,
+    work: impl FnOnce() -> T + Send + 'static,
+) {
+    let (answer, woken) = (to.clone(), wake.clone());
+    let started = std::thread::Builder::new()
+        .name(name.into())
+        .spawn(move || {
+            // A closed window has no one to tell.
+            let _ = answer.send(work());
+            wake_up(&woken);
+        });
+    if let Err(err) = started {
+        eprintln!("pilot-deck: {name} did not start: {err}");
+        let _ = to.send(failed(format!("it did not start: {err}")));
+        wake_up(&wake);
     }
 }
 
@@ -518,62 +558,56 @@ fn fetch(cache: &mut MediaCache, file: Descriptor, deck: Option<Arc<Client>>, wa
         })
         .clone();
     cache.images.insert(file.id.clone(), Shown::Fetching);
-    let fetched = cache.fetched.0.clone();
-    let work = move || {
-        let shown = match deck_of(deck).and_then(|deck| deck.get_bytes(&file.url)) {
-            // Hashed here and decoded on Rune's image workers: nothing of it on the UI thread.
-            Ok(bytes) => Shown::Picture {
-                image: decoder.load(bytes),
-                seen_ready: false,
-            },
-            Err(Error::Status(404)) => Shown::Removed,
-            Err(err) => {
-                eprintln!("pilot-deck: {} was not fetched: {err}", file.url);
-                Shown::Broken
-            }
-        };
-        // A closed window has no one to tell.
-        let _ = fetched.send((file.id, shown));
-        wake_up(&wake);
-    };
-    if let Err(err) = std::thread::Builder::new()
-        .name("pilot-deck-media".into())
-        .spawn(work)
-    {
-        eprintln!("pilot-deck: a picture's fetch did not start: {err}");
-    }
+    let id = file.id.clone();
+    let failed = |_| (id, Shown::Broken);
+    on_thread(
+        "pilot-deck-media",
+        &cache.fetched.0,
+        wake,
+        failed,
+        move || {
+            let shown = match deck_of(deck).and_then(|deck| deck.get_bytes(&file.url)) {
+                // Hashed here and decoded on Rune's image workers: nothing of it on the UI thread.
+                Ok(bytes) => Shown::Picture {
+                    image: decoder.load(bytes),
+                    seen_ready: false,
+                },
+                Err(Error::Status(404)) => Shown::Removed,
+                Err(err) => {
+                    eprintln!("pilot-deck: {} was not fetched: {err}", file.url);
+                    Shown::Broken
+                }
+            };
+            (file.id, shown)
+        },
+    );
 }
 
 /// Uploads `chip`'s file on a thread of its own: the read and the post both happen there.
 fn upload(cache: &MediaCache, chip: &Chip, deck: Option<Arc<Client>>, wake: Option<Waker>) {
-    let (uploaded, key, item, name, path) = (
-        cache.uploaded.0.clone(),
+    let (key, item, name, path) = (
         chip.key,
         chip.item.clone(),
         chip.name.clone(),
         chip.path.clone(),
     );
-    let failed = uploaded.clone();
-    let work = move || {
-        let answer = std::fs::read(&path)
-            .map_err(|err| Refusal::Stopped(format!("{name} could not be read: {err}")))
-            .and_then(|bytes| {
-                deck_of(deck)
-                    .map_err(|err| Refusal::Stopped(err.to_string()))?
-                    .upload(&item, &name, bytes)
-            });
-        let _ = uploaded.send((key, answer));
-        wake_up(&wake);
-    };
-    if let Err(err) = std::thread::Builder::new()
-        .name("pilot-deck-upload".into())
-        .spawn(work)
-    {
-        let _ = failed.send((
-            key,
-            Err(Refusal::Stopped(format!("the upload did not start: {err}"))),
-        ));
-    }
+    let failed = |why| (key, Err(Refusal::Stopped(why)));
+    on_thread(
+        "pilot-deck-upload",
+        &cache.uploaded.0,
+        wake,
+        failed,
+        move || {
+            let answer = std::fs::read(&path)
+                .map_err(|err| Refusal::Stopped(format!("{name} could not be read: {err}")))
+                .and_then(|bytes| {
+                    deck_of(deck)
+                        .map_err(|err| Refusal::Stopped(err.to_string()))?
+                        .upload(&item, &name, bytes)
+                });
+            (key, answer)
+        },
+    );
 }
 
 /// Numbers chips across every box of the session.
@@ -638,11 +672,16 @@ pub fn remove(s: &mut State, key: u64) {
 }
 
 /// The window's media work, from `app::poll`: starts a fetch for each picture of the view not yet
-/// held, takes what fetches and uploads left, and says whether the window should draw again.
+/// held, takes what fetches and uploads left, and says whether the window should draw again. A picture, and a clip
+/// that failed, is let go once neither the thread nor the viewer shows it: opened again, it is asked for again.
 pub fn poll(s: &mut State) -> bool {
     let (deck, wake) = (s.pending.deck.clone(), s.pending.wake.clone());
     let cache = &mut s.regions.media;
     let shown = files(&s.view);
+    let front = cache.front.as_ref().map(|file| file.id.clone());
+    let listed =
+        |id: &String| front.as_ref() == Some(id) || shown.iter().any(|file| &file.id == id);
+    cache.images.retain(|id, _| listed(id));
     for file in &shown {
         if file.kind.starts_with("image/") && !cache.images.contains_key(&file.id) {
             fetch(cache, file.clone(), deck.clone(), wake.clone());
@@ -650,8 +689,10 @@ pub fn poll(s: &mut State) -> bool {
     }
     let mut changed = false;
     while let Ok((id, shown)) = cache.fetched.1.try_recv() {
-        cache.images.insert(id, shown);
-        changed = true;
+        if listed(&id) {
+            cache.images.insert(id, shown);
+            changed = true;
+        }
     }
     let saved: Vec<Saved> = cache.saved.1.try_iter().collect();
     for (id, answer) in saved {
@@ -666,6 +707,15 @@ pub fn poll(s: &mut State) -> bool {
     while let Ok((id, went)) = cache.downloaded.1.try_recv() {
         cache.downloads.insert(id, went);
         changed = true;
+    }
+    let broken: Vec<String> = cache
+        .clips
+        .keys()
+        .filter(|id| !listed(id) && cache.is_broken(id))
+        .cloned()
+        .collect();
+    for id in broken {
+        cache.clips.remove(&id);
     }
     // A clip plays while its thread is open; leaving it pauses the clip, which keeps its place.
     let mut playing = false;
@@ -683,7 +733,7 @@ pub fn poll(s: &mut State) -> bool {
         }
     }
     tick(cache, playing, &wake);
-    changed |= playing;
+    changed |= playing | std::mem::replace(&mut cache.played, playing);
     for shown in cache.images.values_mut() {
         if let Shown::Picture { image, seen_ready } = shown
             && !*seen_ready
@@ -747,20 +797,23 @@ fn said_line(file: &Descriptor, gone: Gone, key: &str, dark: bool) -> El {
     )
 }
 
-/// `words` in the room the picture had, `w` by `h` (spec 21).
-fn said_box(file: &Descriptor, gone: Gone, key: &str, [w, h]: [f32; 2], dark: bool) -> El {
+/// `words`, and E10's way out, for the box the video had (spec 21); the caller sizes it.
+fn said_box(file: &Descriptor, gone: Gone, key: &str, dark: bool) -> El {
     let k = theme::tokens(dark);
     let words = text(words(file, gone)).font(type_::BODY).color(k.quiet);
-    row()
+    let said = col()
         .key(format!("{key}-said"))
-        .w(w)
-        .h(h)
         .center()
+        .gap(space::pad)
         .clip_soft(space::s0)
         .padding(space::pad)
         .border(1.0, k.rule)
         .radius(theme::radius::button)
-        .child(theme::content(words.wrap(), dark))
+        .child(theme::content(words.wrap(), dark));
+    match gone {
+        Gone::Broken => said.child(browser_button(file, key, dark)),
+        Gone::Removed => said,
+    }
 }
 
 /// The thread's own page in the default browser, with no secret in the link (E10): a browser without
@@ -850,9 +903,10 @@ fn fitted([w, h]: [f32; 2], room: [f32; 2], most: f32) -> [f32; 2] {
     [w * scale, h * scale]
 }
 
-/// A clip's player (spec 3, E11): a video's picture, then Play or Pause, the seek track (drag; arrows ±5 s,
-/// PageUp and PageDown ±60 s), the time in h:mm:ss and the volume track; no speed, which the user dropped at
-/// Gate 2. A clip that would not load says so in the same room (spec 21). It reads `cache` only.
+/// A clip's player (spec 3, E11): a video's box, one size from the start, then Play or Pause, the seek track
+/// (drag; arrows ±5 s, PageUp and PageDown ±60 s), the time in h:mm:ss and the volume track; no speed, which the
+/// user dropped at Gate 2. A clip that would not load says so in the same room, a video's in its box (spec 21).
+/// It reads `cache` only.
 fn player_el(file: &Descriptor, cache: &MediaCache, key: String, place: Place, dark: bool) -> El {
     let k = theme::tokens(dark);
     let loading = matches!(cache.clips.get(&file.id), Some(Clip::Fetching));
@@ -861,53 +915,41 @@ fn player_el(file: &Descriptor, cache: &MediaCache, key: String, place: Place, d
     let mut whole = col().key(key.clone()).gap(space::within);
     let video = file.kind.starts_with("video/");
     let front = matches!(place, Place::Front(_));
-    let picture = player.filter(|_| video && !matches!(place, Place::Held));
-    let known = player.filter(|_| video).and_then(Player::natural_size);
-    // Before Play there is no picture yet: the viewer shows its room, black.
-    let boxed = known.is_some() || (front && video);
-    if boxed {
-        let (w, h) = known.unwrap_or((16, 9));
-        let natural = [w as f32, h as f32];
-        let [w, h] = match place {
-            // A tall video, or a low window, leaves black at the sides: the controls under it need their width.
-            Place::Front(room) => {
-                let [w, h] = fitted(natural, room, f32::INFINITY);
-                [w.max(PICTURE_W.min(room[0])), h]
-            }
-            _ => fitted(natural, [PICTURE_W, f32::INFINITY], 1.0),
-        };
-        whole = whole.child(match gone {
-            Some(gone) => said_box(file, gone, &key, [w, h], dark),
+    if video {
+        let screen = match gone {
+            Some(gone) => said_box(file, gone, &key, dark),
             None => {
-                let mut screen = el().key(format!("{key}-video")).w(w).h(h);
-                if front {
-                    screen = screen.fill(Color::BLACK);
-                }
-                match picture {
+                let screen = el().key(format!("{key}-video")).fill(Color::BLACK);
+                match player.filter(|_| !matches!(place, Place::Held)) {
                     Some(player) => screen.video(player, SurfaceFit::Fit),
                     None => screen,
                 }
             }
+        };
+        whole = whole.child(match place {
+            // A low window leaves more black at the sides: the controls under it need their width.
+            Place::Front(room) => {
+                let [w, h] = fitted(VIDEO, room, f32::INFINITY);
+                screen.w(w.max(PICTURE_W.min(room[0]))).h(h)
+            }
+            // Capped by a row of its own: on the box itself, the height was kept for the pane's whole width.
+            _ => row()
+                .w_full()
+                .max_w(PICTURE_W)
+                .child(screen.w_full().aspect_ratio(VIDEO[0] / VIDEO[1])),
         });
-    } else if let Some(player) = picture.filter(|_| gone.is_none()) {
-        // A video loads only where it is drawn: until its size is known it takes no room, so one that never
-        // loads moves nothing.
-        let corner = el()
-            .absolute(space::s0, space::s0)
-            .w(space::s2)
-            .h(space::s2);
-        whole = whole.child(corner.video(player, SurfaceFit::Fit));
     }
     if !front {
         whole = whole.child(caption(file, cache, &key, dark));
     }
     let mut controls = row().h(CONTROLS_H).gap(space::pad).items_center();
     if let Some(gone) = gone {
-        if !boxed {
+        // A video's box says it, and the row under it keeps its room.
+        if !video {
             controls = controls.child(said_line(file, gone, &key, dark));
-        }
-        if gone == Gone::Broken {
-            controls = controls.child(browser_button(file, &key, dark));
+            if gone == Gone::Broken {
+                controls = controls.child(browser_button(file, &key, dark));
+            }
         }
         return whole.child(controls);
     }
@@ -1075,7 +1117,11 @@ pub fn media_el(file: &Descriptor, cache: &MediaCache, dark: bool) -> El {
         return named(file, dark).key(key);
     }
     if is_clip(file) {
-        let place = if cache.front.as_ref() == Some(&file.id) {
+        let place = if cache
+            .front
+            .as_ref()
+            .is_some_and(|front| front.id == file.id)
+        {
             Place::Held
         } else {
             Place::Thread

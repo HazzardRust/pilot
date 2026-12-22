@@ -213,16 +213,8 @@ fn drawn_order(c: &Card) -> Vec<usize> {
     rest.into_iter().chain(teach).collect()
 }
 
-/// A card's option labels in the order they are drawn, Teach me last when present.
-pub fn card_buttons(c: &Card) -> Vec<String> {
-    drawn_order(c)
-        .into_iter()
-        .map(|i| c.options[i].label.clone())
-        .collect()
-}
-
 /// A user thread's Close on its card (spec 13): it asks first, as the thread page's does, and says so
-/// when that thread's reply box holds words not sent. `None` unless the view marked the card closable.
+/// when that thread's reply box holds words or files not sent. `None` unless the view marked the card closable.
 pub fn card_close(c: &Card, drafts: &Drafts, dark: bool) -> Option<El> {
     if !c.closable {
         return None;

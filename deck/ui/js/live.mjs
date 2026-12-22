@@ -370,7 +370,8 @@ export function install(env, notices, sizes, stamp, resent, chat) {
 
   // Seek keys and the removed and broken boxes, for every player any swap brings in (deck-media S5).
   watchPlayers(document, fetch);
-  watchViewer(document);
+  // Back and Forward change the page under the viewer, which stands over the page it was opened on.
+  env.addEventListener('popstate', watchViewer(document));
 
   /** A burst of changes is one read in flight and at most one queued (archive-speed spec 3). */
   var reread = singleFlight(read);

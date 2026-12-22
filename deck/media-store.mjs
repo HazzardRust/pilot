@@ -40,6 +40,16 @@ export function parseMediaUrl(url) {
   return match ? { owner: match[1], id: match[2], ext: match[3] } : null;
 }
 
+/**
+ * The files an item shows, in its body or a reply, once each (deck-media A3): a gate2's are the ones the media sweep
+ * keeps and the closing report lists. Only a url in the layout (L2) counts.
+ */
+export function filesShown(item) {
+  const said = [item?.files, ...(Array.isArray(item?.replies) ? item.replies.map((reply) => reply?.files) : [])];
+  const files = said.flatMap((list) => (Array.isArray(list) ? list : [])).filter((file) => parseMediaUrl(file?.url));
+  return files.filter((file, at) => files.findIndex((other) => other.url === file.url) === at);
+}
+
 const mediaRoot = () => path.join(storeDir(), 'media');
 const folderOf = (owner) => path.join(mediaRoot(), owner);
 const refuse = (refusal) => { if (refusal) throw new MediaRefusal(refusal.status, refusal.said); };

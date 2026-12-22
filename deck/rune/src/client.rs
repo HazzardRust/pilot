@@ -105,8 +105,6 @@ pub struct Descriptor {
     pub name: String,
     pub bytes: u64,
     pub url: String,
-    #[serde(default)]
-    pub ms: Option<u64>,
 }
 
 /// Why an upload was not taken: the deck's own sentence (§2a), or a stop with no sentence (E7).

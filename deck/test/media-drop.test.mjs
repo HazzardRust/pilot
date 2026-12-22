@@ -116,6 +116,25 @@ test("the deck's refusal is the chip's words (E15), and an upload that never arr
   assert.equal(lost.form.deckMedia.field.value, '', 'a refused file is never sent');
 });
 
+test('Retry uploads the same file again, and its id joins the files field (E7)', async () => {
+  const bodies = [];
+  const { form } = aForm((url, options) => {
+    bodies.push(options.body);
+    return bodies.length === 1 ? Promise.reject(new TypeError('Failed to fetch')) : Promise.resolve({ status: 201, json: () => Promise.resolve({ id: 'med_000000000001' }) });
+  });
+  dropFiles(form);
+  const file = aFile('cut.png');
+  drop(form, asItem(file));
+  await settled();
+
+  form.deckMedia.chips[0].actions.children.find((button) => button.textContent === 'Retry').fire('click');
+  await settled();
+
+  assert.deepEqual(bodies, [file, file]);
+  assert.deepEqual(chipsOf(form), [{ name: 'cut.png', state: 'done', why: '' }]);
+  assert.equal(form.deckMedia.field.value, 'med_000000000001');
+});
+
 test('a file removed on its way up is called off, and Send comes back', () => {
   let signal = null;
   const { form, send } = aForm((url, options) => {

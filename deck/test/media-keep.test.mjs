@@ -7,7 +7,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { keepMedia, watchPlayers } from '../ui/js/media.mjs';
+import { keepMedia, watchPlayers, watchViewer } from '../ui/js/media.mjs';
 import { renderFiles } from '../ui/render-media.mjs';
 
 /** The least element `media.mjs` touches: attributes, children, a few selectors, `closest`, and a move. */
@@ -37,12 +37,41 @@ class Node {
   setAttribute(name, value) {
     this.attributes[name] = String(value);
   }
+  /** A comma list of descendant chains, each part a tag, a class and an attribute at most: `[data-media] a.image`. */
   matches(selector) {
     return selector.split(',').some((one) => {
-      const part = one.trim();
-      if (part === '[data-media]') return this.hasAttribute('data-media');
-      return part === this.tag;
+      const parts = one.trim().split(/\s+/);
+      const [, tag, named, attribute, value] = /^(\w*)(?:\.([\w-]+))?(?:\[([\w-]+)(?:="([^"]*)")?\])?$/.exec(parts.pop());
+      if (tag && tag !== this.tag) return false;
+      if (named && !(this.className ?? this.getAttribute('class') ?? '').split(' ').includes(named)) return false;
+      if (attribute && (value === undefined ? !this.hasAttribute(attribute) : this.getAttribute(attribute) !== value)) return false;
+      return parts.length === 0 || Boolean(this.parentNode?.closest(parts.join(' ')));
     });
+  }
+  get firstChild() {
+    return this.children[0] ?? null;
+  }
+  appendChild(child) {
+    if (child.parentNode) child.parentNode.removeChild(child);
+    this.append(child);
+    return child;
+  }
+  removeChild(child) {
+    this.children.splice(this.children.indexOf(child), 1);
+    child.parentNode = null;
+  }
+  cloneNode() {
+    const copy = new Node(this.tag, this.attributes, this.children.map((child) => child.cloneNode()));
+    copy.text = this.text;
+    return copy;
+  }
+  addEventListener() {}
+  focus() {}
+  showModal() {
+    this.open = true;
+  }
+  close() {
+    this.open = false;
   }
   querySelectorAll(selector) {
     const found = [];
@@ -73,6 +102,9 @@ class Node {
   }
   get textContent() {
     return this.text + this.children.map((child) => child.textContent).join('');
+  }
+  set textContent(words) {
+    this.text = words;
   }
 }
 
@@ -205,6 +237,40 @@ test('a focused player steps 5 s on the arrows and a minute on PageUp and PageDo
   assert.equal(press('Enter'), false);
   document.fire('keydown', audio, { key: 'ArrowLeft', altKey: true, preventDefault: () => assert.fail('Alt+Left is Back, not a seek') });
   assert.equal(audio.currentTime, 0);
+});
+
+/** A page of one video under a thread, its viewer watched and the video in it; `close` is the viewer's own. */
+function aWatchedVideo() {
+  const video = new Node('video');
+  const figure = new Node('figure', { class: 'media player video', 'data-media': 'med_0123456789ab' }, [video, new Node('span', { class: 'player-name' }, ['run.mp4']), new Node('button', { class: 'bigger' })]);
+  const thread = new Node('main', {}, [figure]);
+  const body = new Node('body', {}, [thread]);
+  const document = Object.assign(aDocument(), { body, createElement: (tag) => new Node(tag), querySelectorAll: (selector) => body.querySelectorAll(selector) });
+  const close = watchViewer(document);
+  document.fire('click', figure.querySelector('.bigger'), { preventDefault() {} });
+  return { close, figure, thread, dialog: body.querySelector('dialog') };
+}
+
+test('a playing video moves into the viewer and back, the node itself, a copy holding its place (spec 16)', () => {
+  const { close, figure, thread, dialog } = aWatchedVideo();
+  assert.equal(dialog.open, true);
+  assert.equal(dialog.contains(figure), true, 'the playing node is in front');
+  assert.equal(thread.querySelectorAll('[data-media]').length, 1, 'a copy holds its place');
+
+  close();
+
+  assert.equal(dialog.open, false);
+  assert.deepEqual(thread.children, [figure], 'the node is home, its copy gone');
+});
+
+test('a video whose thread has left the page goes with the viewer', () => {
+  const { close, figure, thread, dialog } = aWatchedVideo();
+  thread.parentNode.removeChild(thread);
+
+  close();
+
+  assert.equal(dialog.open, false);
+  assert.equal(figure.parentNode, null);
 });
 
 test('a player offers no speed: no chips beside it, and the browser menu has no speed entry (spec 3 as narrowed)', () => {

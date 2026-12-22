@@ -15,7 +15,7 @@ import { KIND_GATE2, KIND_REPORT, KIND_STEPS, KIND_TICKET, authorKind, gate2Bloc
 import { findCredential } from './credential.mjs';
 import { MAX_HUMAN_STEPS, MAX_HUMAN_STEP_CHARS, REPORT_DUE } from './items-bounds.mjs';
 import { CONFLICT_TITLE, LANDING_KINDS } from './landing-replies.mjs';
-import { parseMediaUrl } from './media-store.mjs';
+import { filesShown } from './media-store.mjs';
 import { reportAskGaps } from './report-shape.mjs';
 import { FINISHED_CLEAN, rankFriction, repoKey, repoOf, storedRecord } from './runs.mjs';
 import { DeckRefusal, readDeck, requireText, writeDeck } from './store-core.mjs';
@@ -153,16 +153,6 @@ function testRunsLine(tests) {
   return ['', `test runs: ${tests.length} local, ${Math.round(minutes * 10) / 10} min (${places.join(', ')})`];
 }
 
-/**
- * The files the gate2 shows, in its body or a reply, once each (deck-media A3): the ones the media sweep keeps, so the
- * report carries what the user signed off on looking at. Only a url in the store's layout (L2) is listed or carried.
- */
-export function gate2Files(gate) {
-  const said = [gate?.files, ...(Array.isArray(gate?.replies) ? gate.replies.map((reply) => reply?.files) : [])];
-  const files = said.flatMap((list) => (Array.isArray(list) ? list : [])).filter((file) => parseMediaUrl(file?.url));
-  return files.filter((file, at) => files.findIndex((other) => other.url === file.url) === at);
-}
-
 /** The report's `Media:` section: each kept file as `- <name> (<url>)`; none when the gate2 showed no file. */
 const mediaLines = (files) => (files.length === 0 ? [] : ['', 'Media:', ...files.map((file) => `- ${said(file.name)} (${file.url})`)]);
 
@@ -180,7 +170,7 @@ export function closingReportOf(record, gate, left, closes = [], blocked = block
   const list = (entries, none) => (entries.length > 0 ? entries.map((entry) => `- ${entry}`) : [`- ${none}`]);
   // Land's main line, whole: a record line; its step is the steps thread's (human-steps L2).
   const [landLine] = mainLineOf(gate);
-  const files = gate2Files(gate);
+  const files = filesShown(gate);
   const body = [
     `Landed ${said(gate?.pr ?? 'the feature PR')} at ${said(sha ?? 'an unknown SHA')}.`,
     landLine === undefined ? 'main gets pilot: not printed by land' : said(landLine),

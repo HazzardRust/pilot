@@ -14,19 +14,17 @@ const DIM: f32 = 0.7;
 
 /// Puts `file` in front.
 pub fn open(s: &mut State, file: &Descriptor) {
-    s.regions.media.front = Some(file.id.clone());
-    s.regions.viewer = Some(file.clone());
+    s.regions.media.front = Some(file.clone());
 }
 
 /// Takes the file in front away; a clip plays on in the thread.
 pub fn close(s: &mut State) {
     s.regions.media.front = None;
-    s.regions.viewer = None;
 }
 
 /// The dimmed window and the file on a card over it, or none while closed.
 pub fn draw(s: &State, cx: &mut Cx<State>) -> Option<El> {
-    let file = s.regions.viewer.as_ref()?;
+    let file = s.regions.media.front.as_ref()?;
     let dark = cx.system_dark();
     // The window is the title bar and the content under it (`layout::strips`).
     let [w, h] = cx.layout_size("content").unwrap_or_default();

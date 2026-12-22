@@ -32,11 +32,12 @@ const closed = (title, at) =>
     resolvedAt: new Date(Date.now() - at).toISOString(),
   });
 
+/** Local midnight's distance, so the run's time of day never moves a ticket into another day's section. */
+const sinceMidnight = () => Date.now() - new Date().setHours(0, 0, 0, 0);
+
 /** One ticket closed today, in the section served open, and three closed 40 days ago, in a closed month section. */
 function seed() {
-  // Pinned to local midnight, so the run's time of day never moves a ticket into another day's section.
-  const sinceMidnight = Date.now() - new Date().setHours(0, 0, 0, 0);
-  closed('the ticket closed today', Math.min(HOUR, sinceMidnight / 2));
+  closed('the ticket closed today', Math.min(HOUR, sinceMidnight() / 2));
   return ['the first old ticket', 'the second old ticket', 'the third old ticket'].map((title) => closed(title, 40 * DAY).id);
 }
 
@@ -89,7 +90,7 @@ test('a new rows array or a new search recomputes', (t) => {
   const today = (page) => page.days.find((day) => day.open);
   const first = today(archivePage(ask, before, now));
 
-  closed('a ticket closed since', HOUR / 2);
+  closed('a ticket closed since', Math.min(HOUR / 2, sinceMidnight() / 4));
   const after = unscannedRows();
   assert.notEqual(after, before, 'the store changed, so the source hands back a new rows array');
   // The fresh pages are made first, on arrays of their own, so every call on `after` below follows the one before.

@@ -19,9 +19,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 import { atomicWriteFileSync } from '../hooks/lib/atomic-write.js';
-import { gate2Files } from './closing-report.mjs';
 import { KIND_GATE2, isOpen } from './items.mjs';
-import { parseMediaUrl } from './media-store.mjs';
+import { filesShown, parseMediaUrl } from './media-store.mjs';
 import { storeDir } from './store-dir.mjs';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -32,8 +31,8 @@ const KEPT = 'kept.json';
 const HELD = new Set(['EBUSY', 'EPERM', 'EACCES']);
 const STARTED = performance.timeOrigin;
 
-/** The media ids the items show, as `<owner>/<med_id>`: the files on each post and reply, as `gate2Files` reads a gate2's. */
-const shownBy = (items) => new Set(items.flatMap((item) => gate2Files(item).map((file) => parseMediaUrl(file.url)).map(({ owner, id }) => `${owner}/${id}`)));
+/** The media ids the items show, as `<owner>/<med_id>`: the files on each post and reply. */
+const shownBy = (items) => new Set(items.flatMap((item) => filesShown(item).map((file) => parseMediaUrl(file.url)).map(({ owner, id }) => `${owner}/${id}`)));
 
 /** The plain files of one owner folder in the layout, grouped by media id: `{ names, newest, parts }`. */
 function unitsIn(folder) {
@@ -128,7 +127,7 @@ export function sweepMedia(items, now, dir = storeDir()) {
     // First pass after a close, or a close after a reopen the sweep never saw: the set is the gate2s' now, plus what was kept.
     if (item && (!kept || kept.closedAt !== closedAt)) {
       const gates = live.filter((one) => one?.kind === KIND_GATE2 && one?.ticket === owner);
-      const keep = gates.flatMap(gate2Files).map((file) => parseMediaUrl(file.url)).filter((at) => at.owner === owner).map((at) => at.id);
+      const keep = gates.flatMap(filesShown).map((file) => parseMediaUrl(file.url)).filter((at) => at.owner === owner).map((at) => at.id);
       kept = { closedAt: closedAt ?? new Date(now).toISOString(), kept: [...new Set([...(kept?.kept ?? []), ...keep])] };
       atomicWriteFileSync(path.join(folder, KEPT), `${JSON.stringify(kept)}\n`); // before any delete, so the set outlives the gate2
     }

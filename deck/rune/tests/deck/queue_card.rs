@@ -4,7 +4,8 @@
 use std::cell::RefCell;
 
 use pilot_deck::app::State;
-use pilot_deck::regions::queue::{Card, card_buttons, card_close};
+use pilot_deck::regions::media::{Chip, ChipState};
+use pilot_deck::regions::queue::{Card, card as drawn_card, card_close};
 use pilot_deck::regions::reply::{Drafts, Local, switch};
 use rune::{Cx, El, Env, Runtime};
 
@@ -78,7 +79,30 @@ fn an_unsent_reply_is_warned_of() {
 }
 
 #[test]
-fn teach_me_is_last_on_a_rune_card() {
+fn a_file_not_sent_is_warned_of_and_a_refused_one_is_not() {
+    let warned = |state: ChipState| {
+        let mut open = Local::default();
+        open.chips.push(Chip {
+            key: 1,
+            item: "itm_user".into(),
+            path: "shot.png".into(),
+            name: "shot.png".into(),
+            size: None,
+            state,
+        });
+        let mut drafts = Drafts::default();
+        switch(&mut drafts, &mut open, Some("itm_user"), Some("itm_other"));
+        let mut asking = card("itm_user", true);
+        asking.closing = true;
+        let shown = texts(card_close(&asking, &drafts, true));
+        shown.iter().any(|t| t.contains("unsent"))
+    };
+    assert!(warned(ChipState::Uploading));
+    let (said, retry) = ("too big".into(), false);
+    assert!(!warned(ChipState::Refused { said, retry }));
+}
+
+fn teach_me_card(_: &State, cx: &mut Cx<State>) -> El {
     let card: Card = serde_json::from_value(serde_json::json!({
         "id": "itm_q",
         "options": [
@@ -88,5 +112,17 @@ fn teach_me_is_last_on_a_rune_card() {
         ]
     }))
     .unwrap();
-    assert_eq!(card_buttons(&card), ["4321", "4322", "Teach me"]);
+    drawn_card(&card, cx)
+}
+
+#[test]
+fn teach_me_is_last_on_a_rune_card() {
+    let env = Env::new(true, 1.0);
+    let mut rt = Runtime::new(State::default(), teach_me_card, (800.0, 400.0), env);
+    rt.frame(0.0);
+    let texts = rt.elements().into_iter().filter_map(|el| el.text);
+    let options: Vec<String> = texts
+        .filter(|t| t == "Teach me" || t.starts_with("432"))
+        .collect();
+    assert_eq!(options, ["4321", "4322", "Teach me"]);
 }

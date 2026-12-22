@@ -8,12 +8,16 @@ use pilot_deck::app::State;
 use pilot_deck::client::Descriptor;
 use rune::Runtime;
 
-fn height(rt: &Runtime<State>, key: &str) -> f32 {
+fn rect(rt: &Runtime<State>, key: &str) -> [f32; 4] {
     let el = rt
         .elements()
         .into_iter()
         .find(|el| el.key.as_deref() == Some(key));
-    el.unwrap_or_else(|| panic!("{key} is drawn")).rect[3]
+    el.unwrap_or_else(|| panic!("{key} is drawn")).rect
+}
+
+fn height(rt: &Runtime<State>, key: &str) -> f32 {
+    rect(rt, key)[3]
 }
 
 fn says(rt: &Runtime<State>, words: &str) -> bool {
@@ -36,6 +40,9 @@ fn a_file_that_will_not_load_keeps_its_box() {
         ("gone.mp4", mp4()),
     ]);
     remove(&deck, &files[2]);
+    // Tall enough to show all three at once.
+    rt.set_viewport((1280.0, 2400.0), 1.0);
+    rt.frame(1.0);
     let key = |at: usize| format!("media-{}", files[at].id);
     let before = [0, 1, 2].map(|at| height(&rt, &key(at)));
     for (at, said) in [
@@ -55,6 +62,39 @@ fn a_file_that_will_not_load_keeps_its_box() {
     // There but unplayable keeps its download; removed has nothing to save.
     assert!(rt.find(&format!("{}-download", key(1))).is_some());
     assert!(rt.find(&format!("{}-download", key(2))).is_none());
+}
+
+#[test]
+fn a_video_has_its_box_from_the_start_and_says_why_inside_it() {
+    let (_deck, mut rt, files) = window_with(&[("bad.mp4", mp4())]);
+    let key = |part: &str| format!("media-{}-{part}", files[0].id);
+    let before = rect(&rt, &key("video"));
+    assert_eq!(before[2..], [480.0, 270.0]);
+    let whole = rect(&rt, &format!("media-{}", files[0].id));
+    let play = rect(&rt, &key("play"));
+    let under = whole[1] + whole[3] - (play[1] + play[3]);
+    assert!(under < 10.0, "{under} blank under the controls");
+    press(&mut rt, &key("play"));
+    frame_until(&mut rt, "it says so", |rt| rt.find(&key("said")).is_some());
+    let said = rect(&rt, &key("said"));
+    assert_eq!(said[2..], before[2..], "the same box");
+    let [x, y, w, h] = rect(&rt, &key("browser"));
+    assert!(
+        x >= said[0] && y >= said[1],
+        "Open in browser is in the box"
+    );
+    assert!(x + w <= said[0] + said[2] && y + h <= said[1] + said[3]);
+}
+
+#[test]
+fn a_narrow_pane_has_a_narrower_box_of_the_same_shape() {
+    let (_deck, mut rt, files) = window_with(&[("clip.mp4", mp4())]);
+    rt.set_viewport((420.0, 800.0), 1.0);
+    rt.frame(1.0);
+    rt.frame(1.0);
+    let [_, _, w, h] = rect(&rt, &format!("media-{}-video", files[0].id));
+    assert!(w < 420.0, "{w} wide");
+    assert!((w / h - 16.0 / 9.0).abs() < 0.02, "{w} by {h}");
 }
 
 #[test]

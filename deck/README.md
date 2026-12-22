@@ -156,7 +156,7 @@ each Claude session spawns. Read the modules in this order, then the rest as the
 | `ui/markdown.mjs` | escaping, link schemes and the whitelisted markdown renderer |
 | `ui/render-cards.mjs` | the cards, previews and run list |
 | `ui/render-parts.mjs` | the thread parts, forms and per-kind renderers |
-| `ui/render-media.mjs` | `renderFiles`: a message's files from their descriptors, an image inline and lazy, linked full size (deck-media S1) |
+| `ui/render-media.mjs` | `renderFiles`: a message's files from their descriptors, an image inline and lazy, opened in front of the page (deck-media S1, S16) |
 | `ui/render-strip.mjs` | the status table, git graph and tab strip with its forms |
 | `ui/render-rail.mjs` | the ticket rows and queue, reports, agents, notices, chat and usage |
 | `ui/render-pages.mjs` | the day sections, the queue, and the home, deck and thread pages |
