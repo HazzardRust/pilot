@@ -168,7 +168,7 @@
     },
     {
       "slice": "S17",
-      "state": "pushed 68a8ff2, reviewed, ready to integrate",
+      "state": "integrated (feat 01966553)",
       "after": [
         "S15"
       ],
@@ -232,8 +232,8 @@
       "struck": "duplicate of step 1 (same ffmpeg install and MCP restart), read from run.json humanSteps"
     }
   ],
-  "next": "S17 integrating now (with base 85b68edf); then S19 9a182308, S20 cb029b34, S18 18906a0f, one at a time; then checks --wait 45 and the step 7 and 8 spawns.",
-  "updatedAt": "2026-12-22T13:11:08.962Z",
+  "next": "S19 9a182308 integrating; then S20 cb029b34, S18 18906a0f; then checks --wait 45 and the step 7 and 8 spawns.",
+  "updatedAt": "2026-12-22T13:11:53.657Z",
   "friction": [
     {
       "agent": "pilot:pilot-co-pilot",
@@ -1491,6 +1491,15 @@
       "exit": 0,
       "minutes": 2.36,
       "at": "2026-12-22T13:08:59.397Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/deck-media",
+      "sha": "b31b3391b6f2e4ec17e083544061886eaa642d19",
+      "scope": "selected 105 of 848 test files since 4e3f4fc",
+      "exit": 0,
+      "minutes": 5.71,
+      "at": "2026-12-22T13:11:30.105Z"
     }
   ]
 }
