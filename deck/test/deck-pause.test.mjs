@@ -4,26 +4,89 @@ import './no-open.mjs';
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
 
-import { lanesFrom, lanesOf } from '../lanes.mjs';
+import { LANE_LINES, lanesFrom, lanesOf } from '../lanes.mjs';
+import { recordAnswer } from '../record-answer.mjs';
 import { readDeck } from '../store-core.mjs';
+import { releaseCoPilot, setCoPilot } from '../store-runs.mjs';
 import { runTool } from '../server-tools.mjs';
 import { addReply, currentSeq } from '../store.mjs';
-import { aTicket, deckOnAPort, tempDeck } from '../testUtils.mjs';
+import { aTicket, deckOnAPort, postStored, tempDeck } from '../testUtils.mjs';
 
+const { lanesNotice } = createRequire(import.meta.url)('../../hooks/session-handoff.js');
 // Imported so that a missing module fails the tests that use it, not the file.
 const { pauseOf, setPause } = await import('../deck-pause.mjs').catch(() => ({}));
 
 const REPO = 'D:/work/alpha';
 const queued = [{ kind: 'ticket', id: 'itm_g1', title: 'g1', repo: REPO, state: 'red' }];
 
-test('a paused deck refuses nothing', () => {
-  const options = { switching: {}, coPilot: null };
-  const running = lanesFrom(queued, REPO, options);
+const ticket = (id, state, more = {}) => ({ kind: 'ticket', id, title: id, repo: REPO, state, ...more });
+const signed = { artefact: 'docs/design/x/architecture.md', branch: 'feat/x', sha: 'a'.repeat(40), sliceCount: 3 };
+const granted = (id) => ticket(id, 'yellow', { plan: { ...signed, grantedAt: '2026-10-11T10:00:00.000Z' } });
+const lanes = (items, options = {}) => lanesFrom(items, REPO, { switching: {}, coPilot: null, ...options });
+const BARE = {
+  planning: 'planning: empty', concluding: 'concluding: empty', coPilot: 'co-pilot: none',
+  stageClause: 'Planning: empty. Concluding: empty', yellowClause: 'Yellow: empty', refusal: null, blocked: null, paused: true,
+};
+
+test('a paused deck names no new work', () => {
+  const running = lanes(queued);
   assert.equal(running.refusal, 'planning lane empty; itm_g1 is queued — deck_ticket take it first');
   assert.equal('paused' in running, false, 'an unpaused answer is as it was');
 
-  assert.deepEqual(lanesFrom(queued, REPO, { ...options, paused: true }), { ...running, refusal: null, paused: true });
+  for (const next of [
+    queued[0], ticket('itm_r1', 'red', { recut: { from: 'b'.repeat(40), why: 'drift' } }), ticket('itm_g1', 'green'),
+    ticket('itm_y1', 'yellow', { plan: signed }), ticket('itm_y2', 'yellow', { plan: { ...signed, sliceCount: 1 } }),
+  ]) {
+    assert.match(JSON.stringify(lanes([next])), new RegExp(`next ${next.id}`), 'named while the deck runs');
+    assert.deepEqual(lanes([next], { paused: true }), BARE, next.id);
+  }
+  for (const [key, shape] of LANE_LINES) assert.match(BARE[key], shape);
+  assert.equal(lanesNotice(BARE), 'Lanes now:\nplanning: empty\nconcluding: empty\nco-pilot: none', 'the session start echoes them');
+});
+
+test('a paused deck still shows the work in hand', () => {
+  const all = [ticket('itm_r1', 'red', { live: true }), ticket('itm_g1', 'green', { live: true }), granted('itm_y1'), ticket('itm_y2', 'yellow', { plan: signed })];
+  const held = { coPilot: { ticket: 'itm_y1', live: true } };
+  assert.deepEqual(lanes(all, { ...held, paused: true }), { ...lanes(all, held), paused: true });
+
+  const switching = { switching: { planning: { from: null, to: 'itm_g1', at: '2026-10-11T10:00:00.000Z' } } };
+  assert.equal(lanes(queued, { ...switching, paused: true }).planning, lanes(queued, switching).planning, 'a pending switch');
+
+  const released = { coPilot: { ticket: 'itm_y1', live: false } };
+  assert.equal(lanes(all, released).coPilot, 'co-pilot: empty → successor itm_y1; next itm_y2');
+  const paused = lanes(all, { ...released, paused: true });
+  assert.equal(paused.coPilot, 'co-pilot: empty → successor itm_y1', 'its successor is owed, the next ticket is not');
+  assert.equal(paused.yellowClause, 'Yellow: empty, successor itm_y1');
+  assert.equal(lanes([granted('itm_y1')], { paused: true }).coPilot, 'co-pilot: none runnable: itm_y1 orphaned', 'a skipped ticket names no work to take');
+});
+
+test('a paused deck hands a new session only a yellow ticket in hand', (t) => {
+  tempDeck(t);
+  const aSigned = (title) => postStored({ kind: 'ticket', title, body: 'spec', repo: REPO, state: 'yellow', plan: signed }).id;
+  const [ahead, id] = [aSigned('ahead in the queue'), aSigned('in hand')];
+  const yellow = () => recordAnswer(new URLSearchParams({ repo: REPO })).yellow?.ticket.id;
+  setPause(true, 'user');
+  assert.equal(yellow(), undefined, 'nobody holds it, so it is new work');
+  setPause(false, 'user');
+  assert.equal(yellow(), ahead, 'the head is served again on Resume');
+  setCoPilot(id, true);
+  setPause(true, 'user');
+  assert.equal(yellow(), id, 'a live co-pilot holds it');
+  releaseCoPilot(REPO);
+  assert.equal(yellow(), id, 'its successor is owed');
+});
+
+test('the next ticket is named again on Resume', (t) => {
+  tempDeck(t);
+  const { id, repo } = aTicket('queued', 'red');
+  const running = lanesOf(repo);
+  assert.equal(running.planning, `planning: empty → next ${id}`);
+  setPause(true, 'user');
+  assert.equal(lanesOf(repo).planning, 'planning: empty');
+  setPause(false, 'user');
+  assert.deepEqual(lanesOf(repo), running);
 });
 
 test('the pause is stored and survives', (t) => {

@@ -120,7 +120,7 @@ default reads `paused` in `threadState` and "landing ended short" in the hook). 
 - **Quiet message**: a deck message stored with no `seq`. It wakes nobody and holds no turn, and it is read at the next read.
 - **Waking message**: a deck message with a `seq`. It is handed to the pilot once and holds the turn until answered.
 - **Event rule**: `readDeckLine`, the one place a deck event becomes a state, a notice and a wait line.
-- **Deck pause**: the user's stored "stop pushing the pilot to take work": no lane refusal while it is set. Not a stash, which is one ticket's.
+- **Deck pause**: the user's stored "stop pushing the pilot to take work": no lane refusal and no next ticket named while it is set. Not a stash, which is one ticket's.
 
 ## 5. Locked decisions
 
@@ -131,7 +131,7 @@ default reads `paused` in `threadState` and "landing ended short" in the hook). 
 - **L5** Reads that decide waiting (`threadState`, `lastMessage` in the hooks) read past quiet messages, so a quiet message never answers or hides a user's reply. Rejected: leave the last message as is, which makes a PR-opened note read as the pilot's answer to the user.
 - **L6** The run's ADR records L1-L5 and amends ADR 0111's quiet line to cover every quiet event.
 - **L8** itm_8b6996712b1b is merged into this run (the user's "Merge these", itm_668a0b813ba1): it shares `deck/wait.mjs` and the Stop hook's lane read.
-- **L9** The pause lives where the lanes are read: `lanesOf` passes it to `lanesFrom`, which then returns `refusal: null`. The Stop hook and `pilot wait` read the daemon's lanes and need no change of their own. Rejected: a pause check in `hooks/stop-gate.js` and in `deck/wait.mjs`, two more copies of one rule.
+- **L9** The pause lives where the lanes are read: `lanesOf` passes it to `lanesFrom`, which then returns `refusal: null` and names no next ticket (the second half assumed, F1; see A10). The Stop hook and `pilot wait` read the daemon's lanes and need no change of their own. Rejected: a pause check in `hooks/stop-gate.js` and in `deck/wait.mjs`, two more copies of one rule.
 - **L7** Grilling level: No grilling (itm_7956e9f415fa, pressed by the user). No design question is posted; every A‹n› below stands assumed and is listed for Gate 1.
 
 ## 6. Assumed decisions
@@ -159,8 +159,8 @@ default reads `paused` in `threadState` and "landing ended short" in the hook). 
   Verdict: stands
 - **A9** `Level: functionality`. The route closest to the user's words: a Pause/Resume control on the deck home beside Weekly alerts, and on the user's chat word the pilot runs `pilot deck --pause on|off`, one sentence in `agents/pilot.md`. Both write the same stored pause. Tradeoff: the pilot's sentence costs prompt tokens under its pin. The other route, a `deck_ticket` action, would have shown the user the same home but given the pilot a tool in `deck/server-tools.mjs` (797 of 800 lines) instead of a command.
   Verdict: stands
-- **A10** `Level: functionality`. The pause silences lane refusals only. A held ticket's idle nag and the stash and yield timers keep running. Tradeoff: a held yellow ticket still nags while paused. Rejected: silencing every deck timer, which is wider than the ticket's line.
-  Verdict: stands
+- **A10** `Level: functionality`. The pause silences lane refusals and names no next ticket: the lane lines a new session and `pilot wait` print, and a `deck_ticket` answer, read `empty` where they named one, and a new session is handed no yellow ticket to start. Work in hand still shows: a held ticket, a pending switch, a successor owed. The deck's timers (idle, stash, yield) keep running. Tradeoff: a held yellow ticket's timers still post while paused. Rejected: refusals only, since `agents/pilot.md` acts on a lane line's `next`; silencing every deck timer, which is wider than the ticket's line.
+  Verdict: assumed (widened at QA from "lane refusals only", F1; asked of the user, not answered yet)
 - **A11** `Level: functionality`. The home shows the pause on the web deck. Rune shows it only if it renders the home's right strip (unconfirmed; S5's look owns checking). Tradeoff: Rune may need its own ticket.
   Verdict: overturned: the user works in Rune and has asked for web deck and Rune both on every deck change this week (Media, Status line truth, Tickets tab); Rune shows the pause in this run, not a later ticket
 - **A12** `Level: technical`. The pause is stored in `deck.json` as `pause: { at, by }` and survives a restart. Rejected: a file of its own like `alerts.json`, which only a hook reading without HTTP needs.
