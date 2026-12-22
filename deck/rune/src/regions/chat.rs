@@ -18,6 +18,7 @@ use super::thread::{self, Seen};
 use crate::act::{self, Action};
 use crate::app::State;
 use crate::theme::{self, space};
+use std::collections::HashMap;
 use std::time::SystemTime;
 
 /// The messages' viewport, in lines.
@@ -34,10 +35,10 @@ pub struct Local {
     pub refused: Option<String>,
     /// The files dropped on the box, each for the chat thread it was dropped on (deck-media S21).
     pub chips: Vec<Chip>,
-    /// The note under the chips: a fifth file was not taken (E3).
-    pub note: Option<String>,
-    /// The words and the chips the send that is out carries.
-    sending: Option<(String, Vec<u64>)>,
+    /// The note under the chips, by the chat thread it was raised on: a fifth file was not taken (E3).
+    pub notes: HashMap<String, Option<String>>,
+    /// The chat thread the send that is out goes to, its words and its chips.
+    sending: Option<(String, String, Vec<u64>)>,
 }
 
 impl Local {
@@ -107,7 +108,7 @@ fn send(s: &mut State, id: &str) {
         return;
     }
     c.refused = None;
-    c.sending = Some((c.draft.text.clone(), chips));
+    c.sending = Some((id.into(), c.draft.text.clone(), chips));
     let reply = Action::Reply {
         id: id.into(),
         text: said,
@@ -123,14 +124,14 @@ pub fn answered(c: &mut Local, key: &str, refused: Option<String>) {
     if key != SEND {
         return;
     }
-    let (said, files) = c.sending.take().unwrap_or_default();
+    let (id, said, files) = c.sending.take().unwrap_or_default();
     match refused {
         None => {
             if said == c.draft.text {
                 c.draft.clear();
             }
             c.chips.retain(|chip| !files.contains(&chip.key));
-            c.note = None;
+            c.notes.remove(&id);
         }
         Some(reason) => c.refused = Some(reason),
     }
@@ -209,6 +210,7 @@ pub fn draw(
     // them as the reply box does; Ctrl+Enter sends, Enter breaks the line, as in the reply box (S5).
     let (to, drop_at) = (id.clone(), id.clone());
     let chips: Vec<&Chip> = chips_of(&local.chips, &id).collect();
+    let note = local.notes.get(&id).and_then(|note| note.as_deref());
     let (taken, flying) = media::uploads(chips.iter().copied());
     // While a file is on its way up, Send says how far along it is and takes no press (E6), as Reply does.
     let label = if flying > 0 {
@@ -249,7 +251,8 @@ pub fn draw(
     let mut panel = col().key("chat").gap(space::within).on_drop_files(
         move |s: &mut State, paths: &[std::path::PathBuf], _: &mut Tx| {
             media::drop_files(s, &drop_at, paths, |r| {
-                (&mut r.chat.chips, &mut r.chat.note)
+                let note = r.chat.notes.entry(drop_at.clone()).or_default();
+                (&mut r.chat.chips, note)
             })
         },
     );
@@ -257,9 +260,8 @@ pub fn draw(
         panel = panel.child(el);
     }
     panel = panel.child(messages).child(draft.color(t.text));
-    // The note comes of four files held here, so with none of this chat's it is another deck's.
     if !chips.is_empty() {
-        panel = panel.child(media::chips_el(chips, local.note.as_deref(), dark));
+        panel = panel.child(media::chips_el(chips, note, dark));
     }
     panel = panel.child(send_button);
     if let Some(reason) = &local.refused {

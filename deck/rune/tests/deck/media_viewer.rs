@@ -100,7 +100,7 @@ pub fn press(rt: &mut Runtime<State>, key: &str) {
     press_at(rt, x, y);
 }
 
-fn key(rt: &mut Runtime<State>, key: Key) {
+pub fn key(rt: &mut Runtime<State>, key: Key) {
     rt.key(KeyEvent {
         key,
         mods: Mods::default(),
@@ -195,8 +195,8 @@ fn a_playing_clip_goes_on_through_open_refetch_and_close() {
         assert!(player(rt).is_playing(), "{what}: still playing");
         assert_eq!(player(rt).volume(), 0.25, "{what}: the same player");
     };
-    let open = file.clone();
-    rt.update(move |s, _| pilot_deck::regions::viewer::open(s, &open));
+    let (open, opener) = (file.clone(), format!("media-{}-play", file.id));
+    rt.update(move |s, _| pilot_deck::regions::viewer::open(s, &open, &opener));
     goes_on(&mut rt, "opened");
     assert!(rt.find(&format!("viewer-{}-seek", file.id)).is_some());
     rt.update(|s, _| s.view = view_of(s));

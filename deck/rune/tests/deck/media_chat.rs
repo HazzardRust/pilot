@@ -5,14 +5,14 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 use crate::chat::{a_deck_with_a_chat, chat_id, ctrl_enter, view_of};
-use crate::media_viewer::{frame_until, mp4, png, press};
+use crate::media_viewer::{frame_until, key, mp4, png, press};
 use crate::support;
 
 use pilot_deck::act::Action;
 use pilot_deck::app::{self, State};
 use pilot_deck::client::{Descriptor, Query};
 use pilot_deck::regions::media::{self, ChipState};
-use rune::{Env, Runtime};
+use rune::{Env, Key, Runtime};
 
 /// The window on a scratch deck whose chat holds one message of `files` under `text`, at home or on the chat's own
 /// thread, and what the test needs to say more: the chat's id and the files.
@@ -304,7 +304,8 @@ fn files_alone_are_sent() {
     let late = file(&w, "late.png");
     let id = w.chat.clone();
     media::drop_files(&mut w.rt.state, &id, &[late], |r| {
-        (&mut r.chat.chips, &mut r.chat.note)
+        let note = r.chat.notes.entry(id.clone()).or_default();
+        (&mut r.chat.chips, note)
     });
     sent(&mut w.rt);
     assert_eq!(sent_files(&w).len(), 1);
@@ -336,4 +337,45 @@ fn a_file_dropped_on_one_decks_chat_is_not_sent_to_anothers() {
     shows(&mut w.rt, chat);
     w.rt.frame(1.0);
     assert!(says(&w.rt, "first.png"), "back with its own chat");
+}
+
+#[test]
+fn a_note_stays_with_the_chat_it_was_raised_on() {
+    const NOTE: &str = "A reply takes at most 4 files.";
+    let mut w = window(&[], false);
+    let files: Vec<PathBuf> = (1..=5).map(|n| file(&w, &format!("f{n}.png"))).collect();
+    let chat = w.rt.state.view.regions["chat"].clone();
+    let mut other = chat.clone();
+    other["id"] = "itm_0000000000a1".into();
+    let shows = |rt: &mut Runtime<State>, chat: serde_json::Value| {
+        rt.update(|s, _| {
+            s.view.regions.insert("chat".into(), chat);
+        });
+        rt.frame(1.0);
+        rt.frame(1.0);
+    };
+    shows(&mut w.rt, other.clone());
+    drop_on_chat(&mut w.rt, &files[..1]);
+    shows(&mut w.rt, chat.clone());
+    drop_on_chat(&mut w.rt, &files);
+    assert!(says(&w.rt, NOTE));
+    shows(&mut w.rt, other);
+    assert!(says(&w.rt, "f1.png"), "the other chat's own chip");
+    assert!(!says(&w.rt, NOTE), "not the other chat's note");
+    drop_on_chat(&mut w.rt, &files[1..2]);
+    shows(&mut w.rt, chat);
+    assert!(says(&w.rt, NOTE), "back with its own chat");
+}
+
+#[test]
+fn closing_the_viewer_gives_focus_back_to_the_chats_button() {
+    let Window { rt, files, .. } = &mut window(&[("clip.mp4", mp4())], true);
+    let bigger = format!("chat-media-{}-bigger", files[0].id);
+    press(rt, &bigger);
+    assert!(rt.state.regions.media.front.is_some(), "it opens");
+    key(rt, Key::Escape);
+    rt.frame(1.0);
+    assert!(rt.state.regions.media.front.is_none(), "it closes");
+    let focused = rt.elements().into_iter().find(|el| el.focused);
+    assert_eq!(focused.and_then(|el| el.key), Some(bigger));
 }

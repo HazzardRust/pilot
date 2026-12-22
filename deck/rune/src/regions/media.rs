@@ -169,6 +169,8 @@ pub struct MediaCache {
     /// The file in front of the window (S17), none when closed; `viewer::open` and `close` set it. Rune draws one
     /// player in one place, so the thread holds its room empty.
     pub front: Option<Descriptor>,
+    /// The key of the control that opened `front`: the thread and the chat can each draw one for the same file.
+    pub opener: String,
 }
 
 impl Default for MediaCache {
@@ -185,6 +187,7 @@ impl Default for MediaCache {
             ticking: Arc::default(),
             played: false,
             front: None,
+            opener: String::new(),
         }
     }
 }
@@ -1006,9 +1009,9 @@ fn player_el(
         });
     }
     let bigger = (video && !front && gone.is_none()).then(|| {
-        let file = file.clone();
-        player_button(format!("{key}-bigger"), "Bigger view", dark)
-            .on_press(move |s: &mut State| viewer::open(s, &file))
+        let (file, opener) = (file.clone(), format!("{key}-bigger"));
+        player_button(opener.clone(), "Bigger view", dark)
+            .on_press(move |s: &mut State| viewer::open(s, &file, &opener))
     });
     let (by_name, in_controls) = if narrow {
         (bigger.map(in_caption), None)
@@ -1217,7 +1220,7 @@ fn file_el(file: &Descriptor, cache: &MediaCache, chat: Option<bool>, dark: bool
         Some(Shown::Picture { image, .. }) => match image.size() {
             // Its own width up to `PICTURE_W`; the height follows its aspect. A press opens it in front.
             Some([w, _]) => {
-                let opened = file.clone();
+                let (opened, opener) = (file.clone(), format!("{key}-open"));
                 let picture = el()
                     .key(key.clone())
                     .role("image")
@@ -1227,11 +1230,11 @@ fn file_el(file: &Descriptor, cache: &MediaCache, chat: Option<bool>, dark: bool
                     .radius(theme::radius::button)
                     .pixels(image.pixels());
                 let picture = theme::control(row(), dark)
-                    .key(format!("{key}-open"))
+                    .key(opener.clone())
                     .self_start()
                     .role("button")
                     .label(format!("Open {}", file.name))
-                    .on_press(move |s: &mut State| viewer::open(s, &opened))
+                    .on_press(move |s: &mut State| viewer::open(s, &opened, &opener))
                     .child(picture);
                 col().gap(space::within).child(picture).child(caption)
             }

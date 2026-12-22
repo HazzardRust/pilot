@@ -12,9 +12,10 @@ use crate::theme::{self, size, space};
 /// How dark the window behind goes, as the web page's viewer dims it.
 const DIM: f32 = 0.7;
 
-/// Puts `file` in front.
-pub fn open(s: &mut State, file: &Descriptor) {
+/// Puts `file` in front; closing it gives focus back to `opener`, the key of the control pressed.
+pub fn open(s: &mut State, file: &Descriptor, opener: &str) {
     s.regions.media.front = Some(file.clone());
+    s.regions.media.opener = opener.to_string();
 }
 
 /// Takes the file in front away; a clip plays on in the thread.
@@ -44,11 +45,6 @@ pub fn draw(s: &State, cx: &mut Cx<State>) -> Option<El> {
                 .min_w(space::s0),
         )
         .child(media::player_button("viewer-close".into(), "Close", dark).on_press(close));
-    let trigger = if file.kind.starts_with("image/") {
-        "open"
-    } else {
-        "bigger"
-    };
     let card = col()
         .key("viewer-card")
         .label(file.name.as_str())
@@ -60,7 +56,7 @@ pub fn draw(s: &State, cx: &mut Cx<State>) -> Option<El> {
         .child(head)
         .child(media::front_el(file, &s.regions.media, room, dark))
         .modal(true, close)
-        .focus_return(format!("media-{}-{trigger}", file.id));
+        .focus_return(s.regions.media.opener.as_str());
     Some(
         el().key("viewer")
             .absolute(space::s0, space::s0)
