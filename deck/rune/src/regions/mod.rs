@@ -19,6 +19,7 @@ pub mod tabs;
 pub mod thread;
 pub mod tickets;
 pub mod usage;
+pub mod viewer;
 
 /// Every region's own view state, one field each.
 #[derive(Debug, Default)]
@@ -41,4 +42,6 @@ pub struct Locals {
     pub tabs: tabs::Local,
     pub tickets: tickets::Local,
     pub usage: usage::Local,
+    /// The file in front of the window (deck-media S17), none when closed; `viewer::open` and `close` set it.
+    pub viewer: Option<media::Descriptor>,
 }

@@ -375,3 +375,24 @@ pub fn taken(acted: Acted) -> String {
         Acted::Refused { reason } => panic!("refused: {reason}"),
     }
 }
+
+/// A mono 8-bit 8 kHz WAV of `seconds` of a quiet square tone.
+pub fn wav(seconds: u32) -> Vec<u8> {
+    let rate = 8000u32;
+    let data = rate * seconds;
+    let mut out = Vec::with_capacity(44 + data as usize);
+    out.extend_from_slice(b"RIFF");
+    out.extend_from_slice(&(36 + data).to_le_bytes());
+    out.extend_from_slice(b"WAVEfmt ");
+    out.extend_from_slice(&16u32.to_le_bytes());
+    out.extend_from_slice(&1u16.to_le_bytes()); // PCM
+    out.extend_from_slice(&1u16.to_le_bytes()); // mono
+    out.extend_from_slice(&rate.to_le_bytes());
+    out.extend_from_slice(&rate.to_le_bytes()); // bytes per second
+    out.extend_from_slice(&1u16.to_le_bytes()); // block align
+    out.extend_from_slice(&8u16.to_le_bytes()); // bits
+    out.extend_from_slice(b"data");
+    out.extend_from_slice(&data.to_le_bytes());
+    out.extend((0..data).map(|n| if (n / 20) % 2 == 0 { 120u8 } else { 136u8 }));
+    out
+}

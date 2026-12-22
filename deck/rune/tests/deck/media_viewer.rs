@@ -1,0 +1,194 @@
+//! deck-media S17 (spec 16, 17): a picture or a video opened in front of the window. A press opens it, Escape, the
+//! dimmed window and Close each shut it, and a playing clip goes on through all of it.
+
+use std::sync::Arc;
+use std::time::{Duration, Instant};
+
+use crate::support;
+
+use pilot_deck::act::Action;
+use pilot_deck::app::{self, State};
+use pilot_deck::client::{Descriptor, Query, View};
+use pilot_deck::regions::media;
+use rune::{Env, Key, KeyEvent, Mods, Runtime};
+
+/// An MP4 the deck takes: `ftyp`, a `moov` whose `mvhd` says 5 s, and an `mdat` with no pictures in it.
+fn mp4() -> Vec<u8> {
+    fn part(kind: &[u8; 4], body: &[u8]) -> Vec<u8> {
+        let size = (body.len() as u32 + 8).to_be_bytes();
+        [&size[..], kind, body].concat()
+    }
+    let mut mvhd = vec![0; 100];
+    mvhd[12..16].copy_from_slice(&1000u32.to_be_bytes());
+    mvhd[16..20].copy_from_slice(&5000u32.to_be_bytes());
+    [
+        part(b"ftyp", b"isom\0\0\0\0isommp41"),
+        part(b"moov", &part(b"mvhd", &mvhd)),
+        part(b"mdat", &[7; 64]),
+    ]
+    .concat()
+}
+
+fn png() -> Vec<u8> {
+    std::fs::read(support::manifest_dir().join("assets/icon.png")).expect("a png")
+}
+
+fn view_of(s: &State) -> View {
+    let deck = s.pending.deck.as_ref().expect("a client");
+    deck.view(&s.query).expect("the thread's view")
+}
+
+/// The window on a scratch deck's thread whose one reply carries `files`, and their descriptors.
+fn window_with(files: &[(&str, Vec<u8>)]) -> (support::Scratch, Runtime<State>, Vec<Descriptor>) {
+    let deck = support::Scratch::start();
+    let id = support::question(&deck, "C:/work/alpha");
+    let client = Arc::new(support::client_for(&deck));
+    let sent: Vec<Descriptor> = files
+        .iter()
+        .map(|(name, bytes)| {
+            let taken = client.upload(&id, name, bytes.clone());
+            taken.expect("the deck takes the file")
+        })
+        .collect();
+    client
+        .act(&Action::Reply {
+            id: id.clone(),
+            text: "look".into(),
+            choice: None,
+            files: sent.iter().map(|file| file.id.clone()).collect(),
+        })
+        .expect("the reply posts");
+    let mut s = State {
+        query: Query {
+            screen: "thread".into(),
+            id: Some(id),
+            ..Query::default()
+        },
+        ..State::default()
+    };
+    s.pending.deck = Some(client);
+    s.view = view_of(&s);
+    let mut rt = Runtime::new(s, app::view, (1280.0, 800.0), Env::new(true, 1.0));
+    rt.on_key = Some(app::key);
+    rt.poll = Some(|s, _, _| media::poll(s));
+    rt.frame(0.0);
+    (deck, rt, sent)
+}
+
+fn frame_until(rt: &mut Runtime<State>, what: &str, done: impl Fn(&Runtime<State>) -> bool) {
+    let start = Instant::now();
+    while !done(rt) {
+        assert!(start.elapsed() < Duration::from_secs(10), "{what} in 10 s");
+        std::thread::sleep(Duration::from_millis(20));
+        rt.frame(1.0 / 60.0);
+    }
+}
+
+fn press_at(rt: &mut Runtime<State>, x: f32, y: f32) {
+    rt.pointer_move(x, y);
+    rt.pointer_down(x, y);
+    rt.pointer_up(x, y);
+    rt.frame(1.0);
+}
+
+fn press(rt: &mut Runtime<State>, key: &str) {
+    let (x, y) = rt.find(key).unwrap_or_else(|| panic!("{key} is drawn"));
+    press_at(rt, x, y);
+}
+
+fn key(rt: &mut Runtime<State>, key: Key) {
+    rt.key(KeyEvent {
+        key,
+        mods: Mods::default(),
+    });
+    rt.frame(1.0);
+}
+
+#[test]
+fn a_press_opens_the_viewer_and_each_dismiss_closes_it() {
+    let (_deck, mut rt, files) = window_with(&[("walk.png", png())]);
+    let picture = format!("media-{}-open", files[0].id);
+    frame_until(&mut rt, "the picture is drawn", |rt| {
+        rt.find(&picture).is_some()
+    });
+    let thread = rt.state.query.clone();
+    assert!(rt.find("viewer").is_none(), "closed until a press");
+
+    for dismiss in ["Escape", "the dimmed window", "Close"] {
+        press(&mut rt, &picture);
+        assert_eq!(rt.state.regions.viewer.as_ref(), Some(&files[0]));
+        assert!(rt.find(&format!("viewer-{}", files[0].id)).is_some());
+        // The thread's own keys wait behind it: Left would leave the thread.
+        key(&mut rt, Key::Left);
+        assert!(rt.state.regions.viewer.is_some(), "Left does not close it");
+        match dismiss {
+            "Escape" => key(&mut rt, Key::Escape),
+            "Close" => press(&mut rt, "viewer-close"),
+            _ => press_at(&mut rt, 20.0, 780.0),
+        }
+        assert_eq!(rt.state.regions.viewer, None, "{dismiss} closes it");
+        assert!(rt.find("viewer").is_none(), "{dismiss} takes it down");
+        assert_eq!(rt.state.query, thread, "{dismiss} leaves the thread open");
+    }
+}
+
+#[test]
+fn only_a_video_has_the_bigger_view_button() {
+    let (_deck, mut rt, files) = window_with(&[
+        ("walk.png", png()),
+        ("tone.wav", support::wav(1)),
+        ("clip.mp4", mp4()),
+    ]);
+    let bigger = |file: &Descriptor| format!("media-{}-bigger", file.id);
+    frame_until(&mut rt, "the picture is drawn", |rt| {
+        rt.find(&format!("media-{}-open", files[0].id)).is_some()
+    });
+    assert!(rt.find(&bigger(&files[0])).is_none(), "not on a picture");
+    assert!(rt.find(&bigger(&files[1])).is_none(), "not on audio");
+    press(&mut rt, &bigger(&files[2]));
+    assert_eq!(rt.state.regions.viewer.as_ref(), Some(&files[2]));
+    let key = format!("viewer-{}", files[2].id);
+    assert!(rt.find(&format!("{key}-video")).is_some(), "its picture");
+    assert!(rt.find(&format!("{key}-play")).is_some(), "its Play");
+    assert!(
+        rt.find(&format!("{key}-bigger")).is_none(),
+        "already bigger"
+    );
+}
+
+#[test]
+fn a_playing_clip_goes_on_through_open_refetch_and_close() {
+    let (_deck, mut rt, files) = window_with(&[("tone.wav", support::wav(30))]);
+    let file = files[0].clone();
+    press(&mut rt, &format!("media-{}-play", file.id));
+    frame_until(&mut rt, "the clip plays", |rt| {
+        let player = rt.state.regions.media.player(&file.id);
+        player.is_some_and(|player| player.time() > 0.05)
+    });
+    let player = |rt: &Runtime<State>| {
+        let player = rt.state.regions.media.player(&file.id);
+        player.expect("the player").clone()
+    };
+    player(&rt).set_volume(0.25);
+    let mut at = player(&rt).time();
+    let mut goes_on = |rt: &mut Runtime<State>, what: &str| {
+        for _ in 0..5 {
+            std::thread::sleep(Duration::from_millis(20));
+            rt.frame(1.0 / 60.0);
+            let now = player(rt).time();
+            assert!(now >= at, "{what}: {now} after {at}");
+            at = now;
+        }
+        assert!(player(rt).is_playing(), "{what}: still playing");
+        assert_eq!(player(rt).volume(), 0.25, "{what}: the same player");
+    };
+    let open = file.clone();
+    rt.update(move |s, _| pilot_deck::regions::viewer::open(s, &open));
+    goes_on(&mut rt, "opened");
+    assert!(rt.find(&format!("viewer-{}-seek", file.id)).is_some());
+    rt.update(|s, _| s.view = view_of(s));
+    goes_on(&mut rt, "refetched");
+    assert!(rt.state.regions.viewer.is_some(), "a refetch keeps it open");
+    key(&mut rt, Key::Escape);
+    goes_on(&mut rt, "closed");
+}

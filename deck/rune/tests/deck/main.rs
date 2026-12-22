@@ -24,6 +24,7 @@ mod live;
 mod media_drop;
 mod media_players;
 mod media_post;
+mod media_viewer;
 mod nav;
 mod no_wait;
 mod notifications;
