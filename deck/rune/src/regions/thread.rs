@@ -62,7 +62,7 @@ pub struct Seen {
     pub at: String,
 }
 
-/// The receipt under a delivered reply, as the HTML deck words it: "Seen by pilot · T+4m", or
+/// The receipt under a delivered reply, as the HTML deck words it: "Seen by pilot · 4m", or
 /// "Seen by qa and pilot" for a reply two kinds took.
 pub fn seen_line(seen: &Seen, dark: bool) -> El {
     let words = match seen.by.as_slice() {

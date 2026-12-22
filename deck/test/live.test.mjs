@@ -27,7 +27,7 @@ import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 import { aSandbox, freePort, loadPage } from '../testUtils.mjs';
-import { install as installLive } from '../ui/js/live.mjs';
+import { install as installLive, singleFlight } from '../ui/js/live.mjs';
 import { install as installNavigate } from '../ui/js/navigate.mjs';
 
 // A port of this file's own, never one a scratch deck might hold.
@@ -1758,4 +1758,40 @@ test('a change on the same kind of page swaps region by region, never the header
 
   assert.equal(shown.header, header, 'a reply being typed in <main> stays where it is');
   assert.equal(shown.main, main);
+});
+
+// archive-speed S5: a burst of `changed` costs one fetch in flight and at most one queued.
+test('the web deck coalesces too: 16 calls while one fetch is held give 2 fetches', async () => {
+  const held = [];
+  const fetch = () =>
+    new Promise((resolve) => {
+      held.push(resolve);
+    });
+  const refresh = singleFlight(fetch);
+
+  for (let n = 0; n < 16; n += 1) refresh();
+  assert.equal(held.length, 1, 'one fetch in flight, the rest wait as one');
+
+  held[0]();
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(held.length, 2, 'the burst is read once more after the held fetch, never dropped');
+
+  held[1]();
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(held.length, 2, 'and only once more');
+
+  refresh();
+  assert.equal(held.length, 3, 'a lone change after the burst is fetched at once');
+});
+
+test('a fetch that fails still lets the queued one run', async () => {
+  let calls = 0;
+  const refresh = singleFlight(() => {
+    calls += 1;
+    return calls === 1 ? Promise.reject(new Error('the daemon went away')) : Promise.resolve();
+  });
+  refresh();
+  refresh();
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(calls, 2);
 });
