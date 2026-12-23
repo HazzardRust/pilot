@@ -1,0 +1,274 @@
+{
+  "slug": "self-right",
+  "feature": "Small breaks fix themselves",
+  "ticket": "itm_820462de450e",
+  "branch": "feat/self-right",
+  "base": "feat/deck-media",
+  "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-self-right",
+  "artefact": "docs/design/self-right/architecture.md",
+  "slices": [
+    {
+      "slice": "S1",
+      "state": "implementing",
+      "after": [
+        "S10"
+      ],
+      "branch": "slice/self-right-s1",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-self-right-s1"
+    },
+    {
+      "slice": "S2",
+      "state": "planned",
+      "after": [
+        "S1"
+      ]
+    },
+    {
+      "slice": "S3",
+      "state": "planned",
+      "after": [
+        "S2"
+      ]
+    },
+    {
+      "slice": "S4",
+      "state": "planned",
+      "after": [
+        "S2"
+      ]
+    },
+    {
+      "slice": "S5",
+      "state": "planned",
+      "after": [
+        "S1"
+      ]
+    },
+    {
+      "slice": "S6",
+      "state": "planned",
+      "after": [
+        "S1",
+        "S8"
+      ]
+    },
+    {
+      "slice": "S7",
+      "state": "planned",
+      "after": [
+        "S2"
+      ]
+    },
+    {
+      "slice": "S8",
+      "state": "implementing",
+      "after": [
+        "S10"
+      ],
+      "branch": "slice/self-right-s8",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-self-right-s8"
+    },
+    {
+      "slice": "S9",
+      "state": "planned",
+      "after": [
+        "S2"
+      ]
+    },
+    {
+      "slice": "S10",
+      "state": "pushed e2a063b",
+      "branch": "slice/self-right-s10",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-self-right-s10"
+    }
+  ],
+  "next": "S10 being integrated (pilot integrate running). S1 on its second implementer from wip 5a8ca00d: idle reading, B7, B6, gate, review left. S8 being built. S2 and S5 follow S1; S6 needs S1 and S8.",
+  "updatedAt": "2026-12-23T18:37:42.973Z",
+  "friction": [
+    {
+      "agent": "pilot-architect",
+      "what": "filled its context before finishing the plan: deck/lander.mjs, scripts/land.mjs, agents/pilot.md and docs/adr/README.md read nearly whole",
+      "evidence": "hand-off at 252k tokens, 53 tool calls, itm_820462de450e"
+    },
+    {
+      "agent": "pilot-architect",
+      "what": "only the pilot can close a blocking question, so a corrected copy left the user with two",
+      "evidence": "itm_f75bd441afdd beside itm_1af9e3455378"
+    },
+    {
+      "agent": "pilot-architect",
+      "what": "a new worktree has no node_modules, so the first test run failed until npm ci",
+      "evidence": "pilot-design-self-right"
+    },
+    {
+      "agent": "pilot-architect",
+      "what": "the short path is named in 27 files outside the ADRs and designs, so removing it took two slices",
+      "evidence": "docs/design/self-right/architecture.md section 6"
+    },
+    {
+      "agent": "pilot-architect",
+      "what": "pilot base answers differently by directory: feat/deck-media in the shared checkout, hazzardrust-pilot in the design worktree",
+      "evidence": "itm_820462de450e, 2026-12-23"
+    },
+    {
+      "agent": "pilot-architect",
+      "what": "a hook refused sed -i on GLOSSARY-LOG.md during a merge; redone with Edit",
+      "evidence": "pilot-design-self-right ca32a0bc"
+    },
+    {
+      "agent": "pilot-architect",
+      "what": "lander-idle.test.mjs:357 needs 2 polls inside 300 ms and failed under load, costing a second full gate for a docs-only branch",
+      "evidence": "logs/20261223T004321028Z-test-cli.log, 27.58 min; 5 of 5 pass alone"
+    },
+    {
+      "agent": "pilot-problem-analyst",
+      "what": "a cold Rune build took 4 min 50 s",
+      "evidence": "itm_daaa7dc2c0b1"
+    },
+    {
+      "agent": "pilot-problem-analyst",
+      "what": "transcripts before 2026-11-24 are gone, so the first Rune build could not be checked",
+      "evidence": "itm_daaa7dc2c0b1"
+    },
+    {
+      "agent": "pilot-opportunity-analyst",
+      "what": "the problem analyst's two snapshots fill about 900 of its logbook's 1,114 lines, all of it read",
+      "evidence": "rune-ui-quality-logbook.md"
+    },
+    {
+      "agent": "pilot-opportunity-analyst",
+      "what": "pilot look snap refuses a running address, and saves a near-blank picture of the page file with exit 0",
+      "evidence": "itm_54f03933ff50 line 2"
+    },
+    {
+      "agent": "pilot-opportunity-analyst",
+      "what": "bin/pilot.mjs fails in a fresh worktree: @modelcontextprotocol/sdk is not installed",
+      "evidence": "rune-ui-opportunity-logbook.md 01:21:26Z"
+    },
+    {
+      "agent": "pilot-architect",
+      "what": "a docs-only plan waited over 45 minutes for a quiet machine to repeat a full run that had one known flaky failure",
+      "evidence": "itm_820462de450e, 11:43 to 12:31 local"
+    },
+    {
+      "agent": "pilot",
+      "what": "full suites from three sessions ran at once: two landings timed out at 30 min and two plan runs went red on three different timing tests; nothing queues full runs",
+      "evidence": "itm_5c51df81dc2b; logs 20261223T004321028Z, 010606273Z, 013506659Z, 013551521Z"
+    },
+    {
+      "agent": "pilot",
+      "what": "the pilot's Land again on a landing that timed out is refused as 'no refused landing (it is refused)', and its plain reply does not wake a lander parked in deck_wait",
+      "evidence": "itm_5c51df81dc2b 02:24Z; deck/landing-replies.mjs:91, deck/lander.mjs landerWait"
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "filled its context at 261k tokens with S5, S6 and S8 not started; much of it went on reruns for tests red under load",
+      "evidence": "itm_80f4e8c657eb",
+      "size": 263821
+    },
+    {
+      "kind": "drain",
+      "what": "full deck_read of a walkthrough and a gate2 with long QA comments, read 5 times to see the last message",
+      "size": 25000
+    },
+    {
+      "kind": "drain",
+      "what": "relaying four QA hand-offs on one ticket, each brief and hand-off file read or written in the pilot",
+      "size": 20000
+    },
+    {
+      "agent": "pilot",
+      "what": "a retried landing reused its kept merge with a taken decision-record number: one 27-minute landing lost; pilot worktrees remove refuses the kept merge as unpushed, so the way out was to merge the pilot branch into the feature",
+      "evidence": "itm_5c51df81dc2b; 20261223T024949042Z-feat-installed-commit.log; known as itm_7c670d46a26d"
+    },
+    {
+      "agent": "pilot",
+      "what": "a pilot reply that settles a lander's Needs attention does not wake a lander parked in deck_wait: a green PR waits up to 55 min for its idle end",
+      "evidence": "itm_5c51df81dc2b replies 03:18Z and 03:39Z; deck/lander.mjs landerWait wakes on Sign off or a settle only"
+    },
+    {
+      "agent": "pilot",
+      "what": "the hand-off said SendMessage resumes the idle architect, but it has no transcript in this session, so a fresh one was spawned for its last steps",
+      "evidence": "ad538309f30d22283, itm_f31e5a33b1cd"
+    },
+    {
+      "agent": "pilot-architect",
+      "what": "pilot test prints nothing until it ends, so a running gate looks hung",
+      "evidence": "self-right-gate.log at 0 bytes during the run"
+    },
+    {
+      "agent": "pilot-architect",
+      "what": "the gate ran the full suite despite --since: the selection was too long for the command line",
+      "evidence": "selection is 61264 characters of argv, over 24000"
+    },
+    {
+      "agent": "pilot-architect",
+      "what": "the gate log gives one total and does not say whether the Rune tests ran",
+      "evidence": "self-right-gate.log"
+    },
+    {
+      "agent": "pilot",
+      "what": "pilot base calls the pilot branch red when a duplicate CI run was cancelled",
+      "evidence": "run 51231703646 cancelled, 51231704175 and 51231673601 success, all at d65a71a8"
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "a full run with 0 failed tests was red for 4 processes over the spawn ceiling, and the verdict line does not say so",
+      "evidence": "tests red: 6857 pass, 0 fail; spawns 14878 over 14874, 20261223T044943951Z-test-qa.log"
+    },
+    {
+      "agent": "pilot",
+      "what": "S3 of deck-never-blocks was recorded as red from load only; its log also shows the spawn and git ceilings exceeded",
+      "evidence": "20261223T013903609Z-slice-deck-never-blocks-s3.log, spawns 14995"
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "the 96 MB idle memory test is red on the untouched base on this machine, and pilot integrate has no way to take a known failure",
+      "evidence": "04a573fa, deck/test/daemon-rss.test.mjs alone 4 of 4 red at 98.0 to 98.9 MB"
+    },
+    {
+      "agent": "co-pilot",
+      "what": "idle memory test fails on the untouched base on this Windows machine, blocking every integrate",
+      "evidence": "deck/test/daemon-rss.test.mjs at 04a573fa: 4 of 4 runs failed, 98.0-98.9 MB against 96"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "S1 filled its context with the code written but nothing proved live; scripts/test/pilot-agents.test.mjs (1433 lines) and bin/pilot.mjs were the large reads",
+      "evidence": "hand-off at wip 5a8ca00d, 781 lines added against 400 estimated",
+      "size": 246954
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "pilot worktrees add left a worktree with no run tag when two were added at the same moment",
+      "evidence": "found 2 new trees, not one; pilot-slice-self-right-s1"
+    }
+  ],
+  "trailers": {
+    "S10": {
+      "at": "e2a063be",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE (on 8ec10ede, the same patch, cherry-picked unedited)",
+        "Evidence: B1 run: CI unset, 5 of 5 pass at 104 MB, idle rss 98.7, 98.8, 99.3, 98.6, 98.8 MB, median 98.8; CI=1 fails at 99.0 MB, so CI's 96 MB limit has not moved"
+      ]
+    }
+  },
+  "gate1At": "2026-12-23T05:08:48.799Z",
+  "agents": [
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S1",
+      "start": "2026-12-23T18:31:30.000Z",
+      "end": "2026-12-23T18:37:02.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S8",
+      "start": "2026-12-23T18:31:31.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S1",
+      "start": "2026-12-23T18:37:30.000Z"
+    }
+  ]
+}
