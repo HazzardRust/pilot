@@ -40,7 +40,7 @@
     },
     {
       "slice": "S5 A freeze names its holder",
-      "state": "pushed fa5aacf",
+      "state": "integrated",
       "after": [
         "S2",
         "S3"
@@ -54,7 +54,8 @@
       "after": [
         "S4",
         "S5",
-        "S8"
+        "S8",
+        "S13"
       ]
     },
     {
@@ -69,15 +70,6 @@
       "slice": "S9 Three tests hold on a busy machine",
       "state": "integrated",
       "branch": "slice/deck-never-blocks-s9"
-    },
-    {
-      "slice": "S8 A gate post or a Sign off holds the deck once",
-      "state": "planned",
-      "after": [
-        "S3",
-        "S4",
-        "S5"
-      ]
     },
     {
       "slice": "S10 The host bar test cleans up on a busy Windows runner",
@@ -101,61 +93,29 @@
       ],
       "branch": "slice/deck-never-blocks-s12",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-deck-never-blocks-s12"
+    },
+    {
+      "slice": "S13 A Sign off holds the deck once, and the deck starts in parts",
+      "state": "planned",
+      "after": [
+        "S8"
+      ]
+    },
+    {
+      "slice": "S8 A gate post holds the deck once",
+      "state": "pushed 0cafdb7",
+      "after": [
+        "S3",
+        "S4",
+        "S5"
+      ],
+      "branch": "slice/deck-never-blocks-s8",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-deck-never-blocks-s8"
     }
   ],
-  "next": "S12 integrated at 46b9bc7b; its CI wait on every leg and S5's integrate (fa5aacf) are running. Then S8 (brief and S5's figures in friction; over 200 ms it stops with numbers), then S6; pilot checks <sha> --wait 45 after each. One full run at a time. Ask before a fix over 150 lines.",
-  "updatedAt": "2026-12-23T10:13:10.772Z",
+  "next": "S8's integrate (0cafdb7) running. Then S13 (brief rows in friction; bar: Sign off under 700 ms, start under 1 s, 150 lines), then S6 with a --log option for bench-deck.mjs, then the reviews and QA. No store-codec slice (pilot's decision). Gate 2 lists S3 B8 and S4 B8 as missed, with figures. pilot checks <sha> --wait 45 after each. One full run at a time.",
+  "updatedAt": "2026-12-23T11:03:37.216Z",
   "friction": [
-    {
-      "agent": "pilot-co-pilot",
-      "what": "integrate takes no test-file proof for a failure that depends on the hour, so S7 needed a CI run on its branch",
-      "evidence": "'archive-page-warm.test.mjs passes at ac02ef5', scripts/fix-proof.mjs proveAtTip"
-    },
-    {
-      "agent": "pilot-implementer",
-      "what": "OPEN: a Sign off press with its worktree gone still holds main 1157-1194 ms after S4, over B8's 200 ms and over spec 4's 1 s; git is off main, the store is not",
-      "evidence": "13 store parses 300 ms, 5 encodes 184, disk 197, about 490 unattributed; second press 755 ms; a plain chat reply alone 211 ms"
-    },
-    {
-      "agent": "pilot-implementer",
-      "what": "no ready script presses Sign off on a store copy, and deck/testUtils.mjs replaces HOME and the store folder on import",
-      "evidence": "S4's live script wrote to the wrong store twice; scripts/bench-deck.mjs drops landings"
-    },
-    {
-      "agent": "pilot",
-      "what": "a deck freeze ended the pilot's background pilot wait with exit 1, so replies went unheard until it was restarted",
-      "evidence": "2026-12-23, deck.log event-loop delay max 4492 ms; deck.pid unchanged since Dec 22 22:00"
-    },
-    {
-      "agent": "pilot",
-      "what": "one long freeze silently ends the pilot's listener: a `pilot wait` exited 1, 'not answering', while the deck process never restarted. Name this at Gate 2 if any path over about 1 s is left",
-      "evidence": "live deck on 0.9.20, 2026-12-23: event-loop delay max 4492, 4058 and 3816 ms on slow deck_read lines in deck.log; 16 ms right after"
-    },
-    {
-      "agent": "pilot",
-      "what": "the Stop hook called the yellow ticket released and asked for a successor while its co-pilot was live after the pilot's /clear; following it would have put two co-pilots on one branch",
-      "evidence": "2026-12-23T01:05Z, co-pilot a7c2dfd56e5423b14 answered and had released nothing"
-    },
-    {
-      "agent": "pilot-co-pilot",
-      "what": "each integrate runs the full suite, since the selection passes the 24000-character argv limit, and shares the machine with other landings",
-      "evidence": "S2: 43983 characters, 6723 tests, about 45 min beside installed-commit's landing at 100% CPU"
-    },
-    {
-      "agent": "pilot-co-pilot",
-      "what": "S3's integrate went red after 45 minutes on two hook tests that hold a 1500 ms request limit, starved by other full suites on the machine",
-      "evidence": "hooks/test/inbox.test.js:637 and reply-recall.test.mjs:90, 6729 pass, 2 fail; both files 4 of 4 green alone on S3; S3 touches no hook file"
-    },
-    {
-      "agent": "pilot-implementer",
-      "what": "other tests in inbox.test.js and reply-recall.test.mjs assert on one hook call and can fail the same way under load; the 'says nothing' ones pass emptily on a starved deck",
-      "evidence": "S9's report at 7f75ff4"
-    },
-    {
-      "agent": "pilot-implementer",
-      "what": "two slow test files made each break-once proof slow",
-      "evidence": "inbox.test.js about 50 s, evidence-mutation.test.mjs about 100 s a run"
-    },
     {
       "agent": "pilot-co-pilot",
       "what": "S8's brief, no slice file: cut the repeated store parses and writes of a gate1, a gate2 and a Sign off press, find the Sign off's unattributed 490 ms, and re-measure the deck-start ping (1361 ms after S1). Bar 200 ms; between 200 and 700 ms stop and send main the numbers. Only what the gate path needs from itm_3b45f5ff2607, naming its lines to main; store size stays with itm_96718ce3f08a",
@@ -305,6 +265,56 @@
       "agent": "pilot-co-pilot",
       "what": "integrate's file proof runs bare `node --test`, so a gate test that needs the gate's environment can never prove a fix; S12 needed a dispatched Gate run and the `ci` form, as S7 and S10 did",
       "evidence": "`deck/test/gate-reads.test.mjs is not green on the merge`; pilot.fixproof is unset"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "S8's first implementer filled its context reading about 15 modules mostly whole; no code. S8 re-cut by files: S8 (gate posts, worktreesOf), S13 (Sign off, daemon start)",
+      "evidence": "234k tokens, handed off clean at 1c830607"
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "S13 brief 1, no slice file: Sign off, worktree gone, 1157-1194 ms (13 parses 300, 5 encodes 184, disk 197, 490 unknown). Repeats: fillLanes listItems, takeTicket per lane, noteLaneFilled; startLanding listItems x2; worktreeFor's recordForTicket; beginLanding then noteLanding; ensureLander listItems, readLander. Keep apart: addReply, beginLanding (L12), writeLander, holdLanding",
+      "evidence": "S8's first implementer, code read only, unconfirmed"
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "S13 brief 2: leads for the 490 ms: ensureLander's startHeadless on main (PATH search, settings write, spawn), offMain's worker creation, sameRepo on gone worktrees. Reuse S8's harness; a stub claude.exe first on PATH times the spawn with no real lander. Bar 200 ms a press; over it, stop with numbers to main",
+      "evidence": "same source, unconfirmed"
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "S13 brief 3: daemon start held 2099 ms, unsplit; spec 4 allows 1 s. Leads: closeLandedAtStart runs closeLanded, a full parse, per ticket with a landed gate2; reconcilePass does readLander and ensureLander per repository; then adoptLandings, interruptLandings, startQueued x2, archiveOld, warmEncoder",
+      "evidence": "S5's bench line; causes from code read, unconfirmed"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "a scratch HOME makes every stored @home path missing, and missing paths are never cached, so timings read too slow; make empty folders for the paths that really exist",
+      "evidence": "S8's first runs, thrown out; bench.mjs in its harness now does it"
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "OPEN: after S8 a gate post holds main 246-349 ms (ping 371-482), over the 200 ms bar, under spec 4's 700 ms. Left: one read 145-188 ms (path decoding 75-91), one write 130-145 (path encoding 65-70), then the parse after it. Next cut: remember paths in deck/store-codec.mjs, 15-20 lines, about 130 ms a post, estimated",
+      "evidence": "S8's report at 0cafdb77; sent to main with the question"
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "S13 brief 4: reuse S8's harness (bench.mjs <tree> <label> under `eval \"$(pilot gh-stub)\"`, BENCH_PROF for a CPU profile, top.mjs, parts.mjs). Delete its run-* folders after S13: they hold copies of the user's store",
+      "evidence": "C:/Users/jrylk/AppData/Local/Temp/claude/bf0d3f8195aecfc7/79cf6ec4-5ff7-4c23-9e14-9f81da0f2ba9/scratchpad/gate-ping"
+    },
+    {
+      "agent": "pilot",
+      "what": "ASSUMED by the pilot: no path-memory slice in store-codec.mjs. Gate posts reach 371-482 ms, over the 200 ms in S3 B8 and S4 B8, under spec 4's 700 ms; the rest is left to the rebuild proposed in itm_f95bc202adc1. Gate 2 lists the miss",
+      "evidence": "co-pilot's S8 figures, two runs each on a 7.0 MB copy"
+    },
+    {
+      "agent": "pilot",
+      "what": "ASSUMED (the pilot's decision), for Gate 2: no store-codec slice. The 200 ms aim is missed (S3 B8, S8: gate1 463 and 400 ms, gate2 482 and 371), spec 4's 700 ms is met; the rest is one read, write and read of the whole store, left to the rebuild in itm_f95bc202adc1 if the user queues it. S3 B8 and S4 B8 stay marked missed; signed bars are not edited",
+      "evidence": "main, 2026-12-23; before S8 601, 607 and 1081, 1256 ms on the same harness"
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "S13's bar, set by the pilot, replaces brief 2's: under 700 ms on the store copy for the Sign off press, no stall over 1 s at deck start, aim no lower; past 150 changed lines, stop and send main the numbers. S4 B8's miss takes S13's final figure into Gate 2",
+      "evidence": "main, 2026-12-23"
     }
   ],
   "trailers": {
@@ -402,6 +412,17 @@
         "Evidence: B1 test: old archive test at 00:06 in UTC, Pacific/Auckland, America/Los_Angeles red (`no stale count`); new: 2 pass, 0 fail at 00:06, 12:00, 23:59 in all three zones and on the clock-change days 2026-11-01, 2026-03-08, 2026-04-05",
         "Evidence: B2 test: old liveness test with os.uptime preloaded at 120 s: 7 of 8 fail (599 s: 2 fail; 86400 s: 0); new: 8 pass, 0 fail at 1, 120, 599, 86400, 2592000 s",
         "Fixes: gate (ubuntu-latest): ci"
+      ]
+    },
+    "S8": {
+      "at": "0cafdb77f27de66839e080bfa22af54bcb647ec0",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE",
+        "Review: pilot:typescript-reviewer a6946b285054ea8b7 0/0/0/1/0 0 0 0 0",
+        "Evidence: B1 test: Red: gate1 2 reads and 1 write, gate2 7 and 2. Green: 1 and 1 for both, counted at `deck.json` through `runTool`.",
+        "Evidence: B2 test: The same test checks the stored comment, the green ticket and the \"is now green\" sentence. `gate-reads.test.mjs` (E8, E9) and `qa-comment.test.mjs` pass unchanged.",
+        "Evidence: B3 test: Red: 1 git call on main. Green: 0.",
+        "Evidence: B4 run: MISSED the 200 ms bar. Longest ping, two runs each, 7.0 MB store copy, no cargo overlap: gate1 463 and 400 ms (before 601, 607), gate2 482 and 371 ms (before 1081, 1256)"
       ]
     },
     "S9": {
@@ -551,6 +572,18 @@
       "slice": "S12",
       "start": "2026-12-23T09:48:00.000Z",
       "end": "2026-12-23T09:51:30.000Z"
+    },
+    {
+      "agent": "pilot-implementer",
+      "slice": "S8",
+      "start": "2026-12-23T10:39:40.000Z",
+      "end": "2026-12-23T10:42:00.000Z"
+    },
+    {
+      "agent": "pilot-implementer",
+      "slice": "S8",
+      "start": "2026-12-23T10:42:20.000Z",
+      "end": "2026-12-23T11:02:30.000Z"
     }
   ],
   "tests": [
@@ -697,6 +730,24 @@
       "exit": 0,
       "minutes": 11.62,
       "at": "2026-12-23T10:12:32.161Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/deck-never-blocks",
+      "sha": "46b9bc7b3b975c63ea72f090983d1133354827dc",
+      "scope": "full suite: selection is 54553 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 24.89,
+      "at": "2026-12-23T10:38:17.369Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/deck-never-blocks-s8",
+      "sha": "0cafdb77f27de66839e080bfa22af54bcb647ec0",
+      "scope": "selected 99 of 872 test files since 1c83060; deferred: selection is 48672 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 2.74,
+      "at": "2026-12-23T11:00:14.270Z"
     }
   ]
 }
