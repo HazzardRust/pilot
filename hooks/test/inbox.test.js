@@ -353,6 +353,19 @@ const contextOf = function (result) {
 };
 
 /**
+ * The notice of the next tool use that says anything about a thread. A starved deck answers a hook past its 1500 ms,
+ * and that call says nothing, or on the second in a row that the deck is not answering, so the next one is waited for.
+ */
+const saidOnToolUse = async function (home, port) {
+  let context = '';
+  await until(async function () {
+    context = contextOf(await toolCall(home, port));
+    return context !== '' && !context.includes('is not answering');
+  }, { what: 'a tool use saying anything', timeoutMs: 40000 });
+  return context;
+};
+
+/**
  * A session that has taken its place on the deck: a run registered for `cwd`,
  * and one tool call spent establishing where the session's reading starts.
  */
@@ -610,12 +623,12 @@ test('two tool uses after an unanswered reply both carry still unanswered: <id>'
   await establish(home, deck);
   await replyInBrowser(deck.port, id, 'use 4322');
 
-  const first = contextOf(await toolCall(home, deck.port));
+  const first = await saidOnToolUse(home, deck.port);
   assert.match(first, /use 4322/, 'the first gives the full notice');
   assert.ok(first.includes(id));
   assert.ok(!first.includes(STILL), 'and not the short line for a thread it has just quoted');
 
-  const second = contextOf(await toolCall(home, deck.port));
+  const second = await saidOnToolUse(home, deck.port);
   assert.ok(second.includes(STILL + id + ' "Which port for the deck?"'), 'the second names the thread: ' + second);
   assert.match(second, /deck_resolve/);
   assert.doesNotMatch(second, /use 4322/, 'the short line only');
@@ -627,8 +640,8 @@ test('a tool use after deck_reply on that thread says nothing', async function (
   const id = await postItem(deck.port);
   await establish(home, deck);
   await replyInBrowser(deck.port, id, 'use 4322');
-  await toolCall(home, deck.port);
-  assert.ok(contextOf(await toolCall(home, deck.port)).includes(STILL + id));
+  await saidOnToolUse(home, deck.port);
+  assert.ok((await saidOnToolUse(home, deck.port)).includes(STILL + id));
 
   await api(deck.port, 'deck_reply', { id: id, text: '4322 collides with the debugger. Still 4321?' });
   assert.equal((await toolCall(home, deck.port)).out, '');
@@ -640,8 +653,8 @@ test('a tool use after deck_resolve on that thread says nothing', async function
   const id = await postItem(deck.port);
   await establish(home, deck);
   await replyInBrowser(deck.port, id, 'use 4322');
-  await toolCall(home, deck.port);
-  assert.ok(contextOf(await toolCall(home, deck.port)).includes(STILL + id));
+  await saidOnToolUse(home, deck.port);
+  assert.ok((await saidOnToolUse(home, deck.port)).includes(STILL + id));
 
   await api(deck.port, 'deck_resolve', { id: id, resolution: 'moved the deck to 4322' });
   assert.equal((await toolCall(home, deck.port)).out, '');
