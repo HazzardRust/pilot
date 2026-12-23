@@ -22,7 +22,7 @@
     },
     {
       "slice": "S3 Posting a gate or closing report never freezes the deck",
-      "state": "pushed 2d37365",
+      "state": "pushed eb0322e",
       "after": [
         "S1"
       ],
@@ -31,7 +31,7 @@
     },
     {
       "slice": "S4 Recreating a worktree or stopping a child never freezes it",
-      "state": "pushed 9057511",
+      "state": "integrated",
       "after": [
         "S2"
       ],
@@ -76,36 +76,16 @@
         "S4",
         "S5"
       ]
+    },
+    {
+      "slice": "S10 The host bar test cleans up on a busy Windows runner",
+      "state": "pushed ae580cc",
+      "branch": "slice/deck-never-blocks-s10"
     }
   ],
-  "next": "paused, no child live; feat 68fdfc38. S3 done at 2d37365c, its trailers sent at that tip. Next: check no full run is live (picture-first architect's pilot test --since), then integrate S4 (90575118), then S3, whose run gives the real spawn count for the pins 15021/13437; pilot checks on the feat tip; then S5, S8, S6. Details: last friction rows.",
-  "updatedAt": "2026-12-23T05:44:34.245Z",
+  "next": "S10's proof is `ci`: Gate dispatched on ae580cc4. When gate (windows-latest) passes there, integrate S10, then S3 (eb0322ef), read its real spawn count, pilot checks; then S5, S8, S6.",
+  "updatedAt": "2026-12-23T06:53:52.925Z",
   "friction": [
-    {
-      "agent": "pilot-architect",
-      "what": "filled its context before finishing the plan, the second architect today to do so",
-      "evidence": "hand-off at 245k tokens, 38 tool calls, itm_e14fa8db939d"
-    },
-    {
-      "agent": "pilot-architect",
-      "what": "server-routes, server-tools, server-wait and runs.mjs sit at 795-799 of the 800-line limit, so small edits force code to move out",
-      "evidence": "docs/design/deck-never-blocks/architecture.md section 3"
-    },
-    {
-      "agent": "pilot",
-      "what": "a merge question gets no 20-minute default, unlike other plain questions, so an absent user holds the gate1 until the pilot decides",
-      "evidence": "itm_6ac6f30deea2 open 33 min; itm_0444afbe1457 open 55 min"
-    },
-    {
-      "kind": "drain",
-      "what": "idle architects and QA report every 50-minute wait timeout as a completion, each waking the pilot with nothing to do",
-      "size": 6
-    },
-    {
-      "agent": "pilot-architect",
-      "what": "four architect contexts filled on two tickets; each successor re-read the same long deck files",
-      "evidence": "itm_820462de450e and itm_e14fa8db939d, 215k to 252k tokens each"
-    },
     {
       "kind": "drain",
       "what": "50-minute pilot wait timeouts with no reply, each waking the pilot",
@@ -275,6 +255,36 @@
       "agent": "pilot-implementer",
       "what": "gate.mjs --cost counts per file, not per test or per command, so finding which test starts the git took a throwaway trace and one gate run per test",
       "evidence": "S3's trim at 2d37365c, up to a minute or more a run"
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "stopping an integrate part way leaves its merge open in the feature worktree, which needed a hand-run merge --abort",
+      "evidence": "S3 integrate stopped 06:06:36Z, 8 files staged"
+    },
+    {
+      "agent": "pilot",
+      "what": "the yellow lane showed the ticket released while its co-pilot was live, with no released step in the trace",
+      "evidence": "itm_e14fa8db939d, granted 05:44:52Z and again 06:06:52Z"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "bare node --test cannot pass gate-reads, plan-drift or landing-recut here; briefs should name node scripts/gate.mjs --cost <files>",
+      "evidence": "S3's merge: 15 then 3 false reds, two extra runs and a trace"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "UNEXPLAINED: a reviewer's --cost run printed `home store changed: .claude/pilot/deck.json; live deck unknown up`; the writer was not traced",
+      "evidence": "S3's reviewer at eb0322ef; watch for the line in S3's integrate"
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "a co-pilot's wait after a push reads ubuntu only, so a red Windows leg shows first as integrate's refusal",
+      "evidence": "c5a9148f: ubuntu green, gate (windows-latest) red on one test's temp-folder cleanup (EPERM), Gate run 51266104455"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "`pilot worktrees add` prints every `Updating files: N%` step into the tool result",
+      "evidence": "4205 files, several KB of context, S10"
     }
   ],
   "trailers": {
@@ -309,13 +319,15 @@
       ]
     },
     "S3": {
-      "at": "2d37365cd660938b1645e8e4177d08bf4a962d0b",
+      "at": "eb0322efa881dab158e817470ef4b02331fc2ca5",
       "lines": [
         "Reviewed-by: pilot:typescript-reviewer: BLOCK",
         "Reviewed-by: pilot:typescript-reviewer: APPROVE for the trimmed test and the ceilings at 2d37365c",
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE for the merge of c5a9148f at eb0322ef",
         "Review: pilot:typescript-reviewer a1611258eaf245d7e 0/1/0/2/0 1 0 2 1",
         "Review: validator aece84c767b41ad3e 0/1/0/0/0 1 0 0 0",
         "Review: pilot:typescript-reviewer aa0b953e2530bc8e2 0/0/0/0/0 0 0 0 0",
+        "Review: pilot:typescript-reviewer aec4293b80186f6d9 0/0/0/0/0 0 0 0 0",
         "Evidence: B1 test: reported red then green; 51 ticks of a 20 ms timer during a real gate1, longest gap 37 ms",
         "Evidence: B2 test: reported red then green; the lineage, untested, verdict, conflict and checks refusals match the in-place words",
         "Evidence: B3 test: reported red then green; moved base, verdicts or plan is refused, nothing stored",
@@ -324,7 +336,8 @@
         "Evidence: B6 test: reported red then green; the given rows decide, and a second `Land again` is refused as running",
         "Evidence: B7 test: reported red then green; same body from the given reads after the worktree was removed",
         "Evidence: B8 run: MISSED the 200 ms bar. Longest ping over two runs: gate1 396 and 335 ms (before 1784), gate2 916 and 738 ms (before 1876). Both gates were stored, on a 6.4 MB copy of the store",
-        "Evidence: B9 look: deck killed 608 ms into a gate1 post; the poster got `ECONNRESET`, with 0 gate1s stored before and after"
+        "Evidence: B9 look: deck killed 608 ms into a gate1 post; the poster got `ECONNRESET`, with 0 gate1s stored before and after",
+        "Evidence: new test test: a gate2 `deck_post` with `files` and a refused gate read leaves no copied file and stores nothing. Green at eb0322ef; red when the files are copied and `gateReads` runs after `withFiles` returns (the .png and .json stay behind)."
       ]
     },
     "S4": {
@@ -367,6 +380,15 @@
         "Evidence: B4 test: 2.5 s sleep in the gate, old \"took 2721 ms\", new passed. Fails on 2.5 s of CPU (\"spent 2702 ms of CPU\") and on an 11 s sleep (\"took 11221 ms\").",
         "Evidence: B5 test: --test-timeout=1500, old \"test timed out\", new passed. Fails when the phase budget is ignored (killed 1, untested 0).",
         "Evidence: B6 test: /api/view 4 s late, old budget \"the refresh not within 3s\", new passed. Fails when a refresh clears the reply draft."
+      ]
+    },
+    "S10": {
+      "at": "ae580cc45a3f9a9928b38b895232a8de92c05972",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE (scripts/test/host-bar.test.mjs)",
+        "Review: pilot:typescript-reviewer a0a2986205c920bc6 0/0/0/0/0 0 0 0 0",
+        "Evidence: B1 run: throwaway probe (node 26.12.1, a child holding the dir as its cwd for 300 ms): the old options threw EPERM, the new ones removed the dir after 628 ms. It imitates the hold, not the stub itself; that this is the CI cause is still inferred.",
+        "Fixes: gate (windows-latest): ci"
       ]
     }
   },
@@ -431,6 +453,24 @@
       "slice": "S3",
       "start": "2026-12-23T05:16:00.000Z",
       "end": "2026-12-23T05:44:00.000Z"
+    },
+    {
+      "agent": "pilot-implementer",
+      "slice": "S3",
+      "start": "2026-12-23T06:28:40.000Z",
+      "end": "2026-12-23T06:43:00.000Z"
+    },
+    {
+      "agent": "pilot-implementer",
+      "slice": "S10",
+      "start": "2026-12-23T06:52:00.000Z",
+      "end": "2026-12-23T06:58:30.000Z"
+    },
+    {
+      "agent": "pilot-implementer",
+      "slice": "S10",
+      "start": "2026-12-23T06:48:20.000Z",
+      "end": "2026-12-23T06:52:30.000Z"
     }
   ],
   "tests": [
@@ -514,6 +554,15 @@
       "exit": 0,
       "minutes": 8.25,
       "at": "2026-12-23T05:24:27.157Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/deck-never-blocks",
+      "sha": "68fdfc389a216f4cf90107175de3c02c71c2d845",
+      "scope": "full suite: selection is 52373 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 16.73,
+      "at": "2026-12-23T06:02:32.806Z"
     }
   ]
 }
