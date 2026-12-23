@@ -46,6 +46,9 @@ owner `opportunity-analyst` already opens `Case: <report id>`, spawn none and re
 Ask the user nothing: the analyst's one proposal is what they see. An analyst that returns
 `out of scope: problem analyst` could not confirm the cause, so the problem analyst gets the same
 block as its problem, once the one running, if any, has ended.
+An opportunity analyst that ends with none of its three returns, on this or a `case:`, leaves the
+case yours: resolve its state thread if it is open, `abandoned: <why>`, then spawn one successor
+with the same brief and its handoff if it sent one. When that one ends so too, tell the user.
 A report that says the deck would not store its words names the log that has them: add that file's
 absolute path in the deck's store (`~/.claude/pilot` unless `PILOT_DECK_DIR` is set) to your own
 lines, as evidence to read, and copy none of it into a deck item.
