@@ -32,6 +32,7 @@ The pilot accepted these as the working spec; each stands *assumed* until the us
 | 5 | The pair is shown whatever the ranking says, a redesign put at later or never included. Yes queues the one with the higher WANTs score from `## Candidates`, never `## Rank`'s value over cost, named above the pair; Change takes "redesign on 1" (A1). | Look: that case's proposal on the deck, 1 pair per cause. |
 | 6 | An idea carries the pair too, its goal standing where a cause would (A2). | Read: 1 idea worked through ("can we make the deck faster?"). |
 | 7 | (practitioner: software designer, "design it twice") The problem analyst names and scores at least 1 redesign per cause, or the `none fits` line, untried. What it does next depends on the fix that scored best (A3), as in the 4 rows of §2.2. | Read: 4 worked causes, one per row. |
+| 8 | The opportunity analyst is "the non-linear thinker" (user). Its definition opens with that role and what it means: for each cause it first asks what shape would make the problem impossible, and looks for that before any next step along the current design. | Read: the definition's first paragraph. Run: the slow-deck case, at least 1 candidate per cause that changes what holds or does the work, logged before any `## Further` rung. |
 
 **What the deck cannot judge.** Line 3: it sees that a shape and a reason are named, not that they are good ones. Line 4: it sees the label, not
 whether the label is true. Line 1: it cannot count causes, so a cause left out entirely passes when another has its pair. A reader catches all
@@ -51,7 +52,7 @@ three: the user on the proposal, QA on the real case.
 | E8 | 7 | more than one at once | Self-right gives up on a trim whose case is already with the opportunity analyst, and posts its own `Case:` | that report | `already with <state thread id>` | nothing: no second analyst starts | S2 | look |
 | E9 | 7 | repeated | The trim landed and still scores best after the try | the line above the pair | `default: leave it as landed` | Yes queues nothing for that cause; "redesign on 1" queues it | S2 | look |
 
-None found: 3, 5; categories tried: empty, repeated, at and past a limit.
+None found: 3, 5, 8; categories tried: empty, repeated, at and past a limit.
 
 ### 2.2 What the problem analyst does with a confirmed cause
 
@@ -112,6 +113,7 @@ The first three go in `GLOSSARY.md`.
 - **L6** Grilling level: Functionality (user, itm_e96ce3990922).
 - **L7** QA runs the changed method on the slow-deck case, on a copy of the store and a separate test deck, and compares its proposal with the one today's rules gave (user, itm_8dad1e9b3f39). S1 saves the case as `slow-deck-case.md` beside this file: causes, commands, before values, the commit and the store's size, with 0 lines of thread text or titles. Source: the logbook `deck-slow-logbook.md`, or, if the scratchpad was cleared, the copy its ticket carries.
 - **L8** A redesign try never counts towards the 30-minute rule (user, "Leave the try out", itm_d2d9b5cd7db4). It holds with no rule of its own: self-right, which lands first, removes that rule, and the analyst it applied to no longer tries.
+- **L9** "my best description for what the oppurtunity analyst should be is the non-linear thinker" (user, chat, 23 December 08:42Z). It is that analyst's role only; the problem analyst keeps its step-by-step method, which is what proves a cause. Rejected: the phrase alone, which changes nothing it does.
 - ADR: `docs/adr/NNNN-analyst-redesign.md`.
 
 ## 6. Assumed decisions
@@ -137,7 +139,7 @@ The first three go in `GLOSSARY.md`.
 ## 7. Out of scope
 
 - The proposal's look on either client, and its Yes and Change buttons.
-- `agents/pilot-opportunity-analyst.md`, self-right's bar and its commands.
+- Self-right's bar and its commands.
 - The pilot's own ticket proposals and its no-cause strategies.
 - The auditor, which proposes from measurements and not from causes.
 - Rewriting the 29 stored proposals.
@@ -149,18 +151,18 @@ Width 1; longest stem 2
 | Slice | Spec | Files owned | After | Reviewers |
 | --- | --- | --- | --- | --- |
 | [S1](slices/S1.md) The deck refuses an analyst's proposal with no redesign | 1, 2, 3, 4 | `deck/question-shape.mjs`, `deck/store-items.mjs`, `deck/test/proposal.test.mjs`, `deck/test/wait-as.test.mjs`, `skills/ticket-making/SKILL.md`, `docs/design/analyst-redesign/slow-deck-case.md` (new) | – | `pilot:typescript-reviewer` |
-| [S2](slices/S2.md) Both methods look for the redesign | 2, 4, 5, 6, 7 | `skills/opportunity-analysis/SKILL.md`, `skills/problem-analysis/SKILL.md`, `agents/pilot-problem-analyst.md`, `skills/pilot-problems/SKILL.md` | S1 (the pair's form in ticket-making) | `pilot:typescript-reviewer` |
+| [S2](slices/S2.md) Both methods look for the redesign | 2, 4, 5, 6, 7, 8 | `skills/opportunity-analysis/SKILL.md`, `skills/problem-analysis/SKILL.md`, `agents/pilot-opportunity-analyst.md`, `agents/pilot-problem-analyst.md`, `skills/pilot-problems/SKILL.md` | S1 (the pair's form in ticket-making) | `pilot:typescript-reviewer` |
 
 ## 9. Acceptance evidence
 
 1. On a test deck, itm_e4d8d165a472's body posted as the opportunity analyst is refused, the refusal showing a sample pair (1).
 2. The same proposal with its pairs is stored and reads plainly (1, 3, 5).
-3. The slow-deck case (L7) run on the changed method: its logbook holds the try and both numbers, its proposal 1 pair per cause, read beside the proposal today's rules gave (2, 4, 5).
+3. The slow-deck case (L7) run on the changed method: its logbook holds the try and both numbers, its proposal 1 pair per cause, read beside the proposal today's rules gave (2, 4, 5, 8).
 
 ## 10. Status
 
 | Slice | State | Branch | PR | Worktree | After | Spec |
 | --- | --- | --- | --- | --- | --- | --- |
 | S1 | planned | – | – | – | – | 1, 2, 3, 4 |
-| S2 | planned | – | – | – | S1 | 2, 4, 5, 6, 7 |
-| analyst-redesign | planned | feat/analyst-redesign | – | – | S2 | 1-7 |
+| S2 | planned | – | – | – | S1 | 2, 4, 5, 6, 7, 8 |
+| analyst-redesign | planned | feat/analyst-redesign | – | – | S2 | 1-8 |
