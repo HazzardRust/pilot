@@ -83,6 +83,9 @@ const CHECKS_TIMEOUT_MS = 30_000;
 /** A failed run's whole log, which `gh` prints before its end can be cut out: a suite's is megabytes. */
 const LOG_READ = { timeout: 2 * 60_000, maxBuffer: 256 * 1024 * 1024 };
 const LOG_LINES = 200;
+/** A line that says a test failed, as node, TAP, cargo, pytest and go say it, and how much round one is read, in all at most. */
+const FAILURE = /✖ |\bnot ok \d|\bFAILED\b|\bpanicked at\b|--- FAIL/;
+const [LINES_BEFORE, LINES_AFTER, FAILURE_LINES] = [1, 6, 100];
 /** A terminal's colour and cursor sequences, then every other control character but the tab and the line feed. */
 // eslint-disable-next-line no-control-regex
 const CONTROLS = /\x1b\[[0-?]*[ -/]*[@-~]|[\x00-\x08\x0b-\x1f\x7f-\x9f]/g;
@@ -91,6 +94,15 @@ const FIELDS = 'number,state,baseRefName,headRefName,headRefOid,body,isCrossRepo
 const STATES = { OPEN: 'open', MERGED: 'merged', CLOSED: 'closed' };
 /** A comment's url as GitHub gives it: the repository and the comment's own id. */
 const COMMENT_URL = /^https:\/\/[^/\s]+\/([\w.-]+)\/([\w.-]+)\/pull\/\d+#issuecomment-(\d+)$/;
+
+/** The lines round each failure `lines` name, the last ones: another suite's green output can push them far from a log's end. */
+function failuresIn(lines) {
+  let until = -1;
+  return lines.filter((line, at) => {
+    if (FAILURE.test(line)) until = at + LINES_AFTER;
+    return at <= until || FAILURE.test(lines[at + LINES_BEFORE] ?? '');
+  }).slice(-FAILURE_LINES);
+}
 
 /** A `gh` PR as a **Review**; a state off the three throws rather than being guessed at. */
 function reviewOf(pr) {
@@ -255,10 +267,12 @@ export function githubHost(run) {
     rerunFailed(runId) {
       run(['run', 'rerun', numbered(runId, 'run id'), '--failed'], { timeout: CHECKS_TIMEOUT_MS });
     },
-    /** The last lines of what a run's failed jobs printed, safe to print. */
+    /** The last lines of what a run's failed jobs printed, then the failures named before those, safe to print. Last, since a reader cuts the start. */
     failedLog(runId) {
       const said = run(['run', 'view', numbered(runId, 'run id'), '--log-failed'], LOG_READ);
-      return said.replace(CONTROLS, '').trimEnd().split('\n').slice(-LOG_LINES).join('\n');
+      const lines = said.replace(CONTROLS, '').trimEnd().split('\n');
+      const earlier = failuresIn(lines.slice(0, -LOG_LINES));
+      return [...lines.slice(-LOG_LINES), ...(earlier.length > 0 ? ['Failures named earlier in the log:', ...earlier] : [])].join('\n');
     },
     signedIn() {
       try {

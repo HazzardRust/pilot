@@ -18,7 +18,7 @@ import { isOpen } from '../../deck/items.mjs';
 import { noteRight, openRight, rightsOf } from '../../deck/rights.mjs';
 import { tickRights } from '../../deck/self-righter.mjs';
 import { listItems, registerRun } from '../../deck/store.mjs';
-import { tempDeck } from '../../deck/testUtils.mjs';
+import { postStored, shapedTicketBody, tempDeck } from '../../deck/testUtils.mjs';
 import { heldBranch, redBranches, scan, tickScan } from '../self-right-scan.mjs';
 
 const [SHA, NEXT, LATER] = ['a', 'b', 'c'].map((digit) => digit.repeat(40));
@@ -157,6 +157,16 @@ test("a held branch is its crew's", (t) => {
   assert.equal(heldBranch([ticket({ state: 'green', plan: granted })], records, 'feat/other'), false, 'another branch');
 });
 
+test('a ticket posted from a worktree holds its branch', (t) => {
+  const { repo, host, git, reruns } = aRepo(t);
+  const worktree = `${repo}-feature`;
+  fs.mkdirSync(worktree);
+  fs.writeFileSync(path.join(worktree, '.git'), `gitdir: ${repo}/.git/worktrees/feature\n`);
+  postStored({ kind: 'ticket', title: 'Totals', body: shapedTicketBody(), repo: worktree, state: 'red', plan: { sliceCount: 3, branch: FEAT, surface: false } });
+  scan(repo, { host, git, log: assert.fail });
+  assert.deepEqual(reruns, []);
+});
+
 test('only the pilot branch and an open feature PR of this repository are read', (t) => {
   const review = (head, crossRepo = false) => ({ head, headSha: SHA, crossRepo });
   const { host, git } = aRepo(t, { reviews: [review('slice/totals-s1'), review('design/totals'), review('fix/self-right-1'), review('main'), review('feat/forked', true)] });
@@ -250,6 +260,17 @@ test('paused or on a scratch deck it stays quiet', (t) => {
   assert.deepEqual(logged.filter((line) => line.includes('unread')), ['[deck] self-right: checks unread at aaaaaaa']);
   tick();
   assert.deepEqual(started.slice(2).map(({ repo }) => repo), [started[0].repo]);
+});
+
+test('a session in a worktree has its repository scanned, once', (t) => {
+  const { started, repos: [repo], tick } = aClock(t);
+  const worktree = `${repo}-feature`;
+  t.after(() => fs.rmSync(path.dirname(repo), { recursive: true, force: true }));
+  fs.mkdirSync(worktree, { recursive: true });
+  fs.writeFileSync(path.join(worktree, '.git'), `gitdir: ${repo}/.git/worktrees/feature\n`);
+  registerRun({ repo: worktree, pid: process.pid, session: 's-worktree' });
+  tick();
+  assert.deepEqual(started.map((child) => path.basename(child.repo)).sort(), ['one', 'two']);
 });
 
 test('a scratch deck scans the one branch it is given', (t) => {

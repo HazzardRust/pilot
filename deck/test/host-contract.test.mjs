@@ -480,6 +480,23 @@ test('a failed check carries the run it came from, and only an Actions run of th
   assert.deepEqual(host.checks(SHA), [{ ...bare, runId: 51416283233 }, { ...bare, outcome: 'pass' }, { ...bare, runId: 51416283233, cancelled: true }, bare, bare, bare, bare, bare]);
 });
 
+test('a failure far above the end of a log is in what is read of it', () => {
+  const noise = (count, at) => Array.from({ length: count }, (_, i) => `gate\tTest suite\t2026-12-23T22:48:${at}Z test queue::press_${i} ... ok`);
+  // Four lines of run 51449273256's log, whose node tests failed 970 lines before its Rust tests ended green.
+  const failure = [
+    'gate (windows-latest)\tTest suite\t2026-12-23T22:48:11.8849871Z test at deck\\test\\idle.test.mjs:30:1',
+    'gate (windows-latest)\tTest suite\t2026-12-23T22:48:11.8850287Z ✖ idle when all three hold (1.3989ms)',
+    'gate (windows-latest)\tTest suite\t2026-12-23T22:48:11.8850757Z   AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:',
+    'gate (windows-latest)\tTest suite\t2026-12-23T22:48:11.8851500Z   false !== true',
+  ];
+  const read = (lines) => githubHost(() => `${lines.join('\n')}\n`).failedLog(71).split('\n');
+  const log = read([...noise(400, 10), ...failure, ...noise(900, 12)]);
+  assert.deepEqual(failure.filter((line) => !log.includes(line)), []);
+  assert.ok(log.indexOf(failure[0]) >= 200, 'after the end of the log, since a reader keeps the end');
+  assert.ok(log.length < 220, String(log.length));
+  assert.equal(read(Array.from({ length: 900 }, (_, i) => `✖ test ${i}`)).length, 301, 'a log of nothing but failures is cut too');
+});
+
 test('the allowlist takes only these two run verbs', (t) => {
   const calls = [];
   const lines = Array.from({ length: 250 }, (_, i) => `gate\tstep\t\x1b[31mline ${i}\x1b[0m\x07\r`);

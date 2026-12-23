@@ -17,7 +17,7 @@ import { KIND_TICKET, isOpen, isPaused, repoKey, sameRepo, stateOf } from '../de
 import { oneLine } from '../deck/one-line.mjs';
 import { neverGranted } from '../deck/recut.mjs';
 import { endedRight, eventsOf, isRightBranch, openRight, rightsOf } from '../deck/rights.mjs';
-import { recordTicket } from '../deck/runs.mjs';
+import { recordTicket, repoOf } from '../deck/runs.mjs';
 import { storeDir } from '../deck/store-dir.mjs';
 import { deckSnapshot } from '../deck/store-snapshot.mjs';
 import { listItems, listStoredRuns, recordsFor } from '../deck/store.mjs';
@@ -35,6 +35,8 @@ const LOOP_MS = 24 * 60 * 60_000;
 const MAX_LINE_CHARS = 200;
 
 const short = (sha) => sha.slice(0, 7);
+/** The repository a session's directory belongs to: a session in a worktree registers, and posts its tickets, under that. */
+const homeOf = (dir) => repoOf(dir) ?? dir;
 
 /**
  * Whether a crew has `branch` (E2): an open ticket's run record or plan names it. A signed ticket no co-pilot ever had,
@@ -142,7 +144,8 @@ function noteFlakes(repo, reruns, { host, now, log }) {
  */
 export function scan(repo, {
   git = (args) => gitIn(repo, ...args), host = hostFor(repo), open = openRight, now = Date.now, log = console.error, only,
-  items = listItems().filter((item) => sameRepo(item.repo, repo)), records = recordsFor(repo),
+  items = listItems().filter((item) => sameRepo(homeOf(item.repo), repo)),
+  records = [...new Set([repo, ...items.map((item) => item.repo)])].flatMap(recordsFor),
 } = {}) {
   if (host?.rerunFailed === undefined) return; // no host, or GitLab, which is out of scope
   const rights = rightsOf(repo);
@@ -189,7 +192,8 @@ function startScan(repo, { spawn, env, log }) {
 }
 
 /**
- * The clock's one tick: a scan of each repository a session of the last two days ran in. Never throws. None while the
+ * The clock's one tick: a scan of each repository a session of the last two days ran in, a worktree's being its
+ * repository, whose tickets say what is held. Never throws. None while the
  * deck is paused (L7). A scratch deck's store knows no crew of the user's deck, so with `PILOT_SELF_RIGHT=1` it still
  * scans only the one branch `PILOT_SELF_RIGHT_BRANCH` names, and nothing without it (L9).
  */
@@ -198,7 +202,7 @@ export function tickScan({ scratch = false, env = process.env, spawn = spawnChil
   try {
     const deck = deckSnapshot();
     if (pauseOf(deck) !== null) return;
-    const repos = new Map(listStoredRuns(deck).map(({ repo }) => [repoKey(repo), repo]));
+    const repos = new Map(listStoredRuns(deck).map(({ repo }) => path.resolve(homeOf(repo))).map((repo) => [repoKey(repo), repo]));
     for (const repo of repos.values()) startScan(repo, { spawn, env, log });
   } catch (err) {
     log(`[deck] the self-right scan could not start: ${err.message}`);
