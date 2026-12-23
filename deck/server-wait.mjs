@@ -14,6 +14,7 @@ import { fileURLToPath } from 'node:url';
 import { crewSeenAt, quietAt, watchAgents } from './agents.mjs';
 import { settleCrew } from './crew-settle.mjs';
 import { HANDOFF_ACK_MS, KIND_GATE2, KIND_HANDOFF, KIND_QUESTION, KIND_WALKTHROUGH, NOTE_SEPARATOR, SIGN_OFF, isOpen, sameRepo } from './items.mjs';
+import { held, mark } from './hold-log.mjs';
 import { passesTo } from './items-pass.mjs';
 import { CONFLICT_TITLE } from './landing-replies.mjs';
 import { noteNotice } from './notice-tally.mjs';
@@ -162,9 +163,8 @@ function backPath(value) {
 }
 
 /**
- * A form post, bounded. `what` is what the refusal calls it, because two routes
- * read a form now and a dismissal told it was too long a *reply* is the deck
- * describing something the user did not do.
+ * A form post, bounded. `what` is what the refusal calls it, because two routes read a form now and a
+ * dismissal told it was too long a *reply* is the deck describing something the user did not do.
  */
 function readFormBody(request, what) {
   return new Promise((resolve, reject) => {
@@ -365,8 +365,8 @@ export const parkedOn = (kind, itemId, repo) =>
 function announceChange(source) {
   noteNotice(source);
   changes.emit(CHANGED_FOR_BROWSER);
-  if (source !== 'reply') return tellWaiters();
-  setImmediate(() => { try { tellWaiters(); } catch (err) { console.error('[deck] a press missed the waits:', err); } });
+  if (source !== 'reply') return held(`change:${source}`, tellWaiters);
+  setImmediate(() => { mark('change:reply'); try { tellWaiters(); } catch (err) { console.error('[deck] a press missed the waits:', err); } });
 }
 function tellWaiters() { try { changes.emit(CHANGED_FOR_WAITER); } finally { armHandoffs(); } }
 

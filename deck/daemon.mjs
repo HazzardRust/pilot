@@ -33,6 +33,7 @@ import { holdAwake } from './awake.mjs';
 import { healthOf } from './health.mjs';
 import { writeOpenFile } from './launch.mjs';
 import { createDeckHttpServer, DECK_HOST, deckPort, deckUrl } from './server.mjs';
+import { held, mark } from './hold-log.mjs';
 import { holdIdle } from './idle.mjs';
 import { reconcileLanders } from './lander.mjs';
 import { adoptLandings, closeLandedAtStart, landingsRunning } from './landing.mjs';
@@ -268,9 +269,11 @@ export async function main() {
 
   // Here and not in `startDaemon`, which the suite calls: a test daemon must never tick (L1).
   startLoopSampler();
-  startUsageLog();
-  startCallLog();
-  startMemoryLog('daemon');
+  mark('start'); // the rest of this start, up to its first await or tick
+  const timed = (name, schedule) => (fn, ms) => schedule(() => held(`timer:${name}`, fn), ms);
+  startUsageLog({ schedule: timed('usage-log', setTimeout) });
+  startCallLog({ schedule: timed('call-log', setTimeout) });
+  startMemoryLog('daemon', { schedule: timed('memory-log', setInterval) });
   // Before any press is read: a live land child is re-adopted (never-stuck spec 21) and every other landing reads
   // interrupted (spec 7), in adoptLandings' one sweep, so no second sweep can interrupt a child that exits between them;
   // the queued ones start after it. A press while its list is read lands as any other (deck-never-blocks L8).
@@ -278,7 +281,7 @@ export async function main() {
   // The recorded lander is adopted, never doubled, and a hung one killed by its pid; each minute after, the same pass
   // hears an exit this daemon has no listener for (standing-lander spec 10, A4).
   void reconcileLanders();
-  setInterval(reconcileLanders, LANDER_RECONCILE_MS).unref();
+  timed('landers', setInterval)(reconcileLanders, LANDER_RECONCILE_MS).unref();
   // Old closed items move to the month archive here and daily, never from writeDeck or startDaemon (store-durability L4).
   const archive = () => {
     try {
@@ -289,7 +292,7 @@ export async function main() {
     }
   };
   archive();
-  setInterval(archive, ARCHIVE_EVERY_MS).unref();
+  timed('archive', setInterval)(archive, ARCHIVE_EVERY_MS).unref();
   // A wait stuck past the stall age under a live registered run is stopped and its repository told (wait-deadlines S3, A1).
   const stallAgeS = stallAgeOf(process.env, Boolean(leash));
   const note = (repo, line) => {
@@ -312,7 +315,7 @@ export async function main() {
       reaping = false;
     }
   };
-  setInterval(reap, Math.min(STALL_SCAN_MS, stallAgeS * 1000)).unref();
+  timed('stalled-waits', setInterval)(reap, Math.min(STALL_SCAN_MS, stallAgeS * 1000)).unref();
   // A gate2 that landed under the last daemon and was left open is resolved; never a report (lander S15).
   try {
     closeLandedAtStart();
@@ -352,7 +355,7 @@ export async function main() {
       shutdown();
     });
     // Only the user's deck keeps the machine awake while work is in flight (stay-awake L2); its holder dies with it.
-    const awake = holdAwake({ facts: awakeFacts, spawn, platform: hostPlatform(), pid: process.pid });
+    const awake = holdAwake({ facts: () => held('timer:awake', awakeFacts), spawn, platform: hostPlatform(), pid: process.pid });
     process.on('exit', () => awake.stop());
   }
   // Last, once `shutdown` exists: a crash closes the deck the way a signal does, and exits 1 (L1).

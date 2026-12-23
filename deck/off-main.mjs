@@ -7,6 +7,7 @@
  */
 import { SHARE_ENV, Worker } from 'node:worker_threads';
 
+import { mark } from './hold-log.mjs';
 import { DeckRefusal } from './store-core.mjs';
 
 const WORKER_ENTRY = new URL('./off-main-worker.mjs', import.meta.url);
@@ -20,6 +21,7 @@ export function offMain(file, fn, ...args) {
   return new Promise((resolve, reject) => {
     const worker = new Worker(WORKER_ENTRY, { env: SHARE_ENV, workerData: { file, fn, args } });
     worker.once('message', ({ value, error, refusal }) => {
+      mark(`job:${fn}`); // what waited on the answer runs from here (deck-never-blocks spec 3)
       if (refusal) reject(new DeckRefusal(refusal.message, refusal.status));
       else if (error !== undefined) reject(new Error(error));
       else resolve(value);

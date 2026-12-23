@@ -11,11 +11,10 @@
  * The API is held to two more, because it is the newer door — a JSON content type,
  * which a cross-site form cannot send, and a transport bound on the request body.
  *
- * `deck_wait` is the first layer of A1. It is a long poll: the request is parked on an
- * event and answered the moment a reply is written, or when its timeout elapses. There
- * is deliberately no loop and no interval — a poll that woke every second to look at
- * the store would cost a file read a second per waiting session, for a latency nobody
- * would notice the difference in.
+ * `deck_wait` is the first layer of A1. It is a long poll: the request is parked on an event and
+ * answered the moment a reply is written, or when its timeout elapses. There is deliberately no loop
+ * and no interval — a poll that woke every second to look at the store would cost a file read a
+ * second per waiting session, for a latency nobody would notice the difference in.
  *
  * Slice 3 took the HTML out: `deck/ui/render.mjs` decides what a page looks like and
  * this file decides which page answers a request. The same event the long poll is
@@ -34,6 +33,7 @@ import { HANDOFF_FAILED, KIND_CREW_HANDOFF, KIND_GATE2, KIND_HANDOFF, KIND_STEPS
 import { summonExplorer } from './explorer-summons.mjs';
 import { ensureLander } from './lander.mjs';
 import { startLanding } from './landing.mjs';
+import { markRequest } from './hold-log.mjs';
 import { recordAnswer } from './record-answer.mjs';
 import { answerOpen } from './launch.mjs';
 import { openDeck } from './open.mjs';
@@ -777,6 +777,7 @@ export function createDeckHttpServer({ secret, open = openDeck, start = startSes
   // A hand-off posted before the daemon started still crosses on a page that is open now.
   armHandoffs();
   return http.createServer((request, response) => {
+    markRequest(request, response);
     route(request, response, open, start, land, exit, guard, summon).catch((err) => {
       logRefusal(request, err);
       if (err instanceof UnsupportedMediaType) {
@@ -787,9 +788,8 @@ export function createDeckHttpServer({ secret, open = openDeck, start = startSes
           ? sendJson(response, 400, { error: err.message })
           : send(response, 400, 'text/plain; charset=utf-8', `${err.message}\n`);
       }
-      // The deck is loopback-only and single-user (A4, A6), so the error's own message
-      // is not a disclosure and is the only thing that tells the human what to do —
-      // "move the corrupt store aside" beats "the deck could not handle that".
+      // Loopback-only and single-user (A4, A6), so the error's own message is no disclosure, and it alone tells the
+      // human what to do: "move the corrupt store aside" beats "the deck could not handle that".
       const why = err?.message || 'the deck could not handle that';
       return isApi(request)
         ? sendJson(response, 500, { error: why })
