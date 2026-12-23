@@ -16,7 +16,7 @@ fn ticket(deck: &support::Scratch, repo: &str, title: &str) -> String {
     id_in(&tool(
         deck,
         "deck_post",
-        json!({ "kind": "ticket", "title": title, "body": body, "repo": repo, "author": "", "sliceCount": 1 }),
+        json!({ "kind": "ticket", "title": title, "body": body, "repo": repo, "author": "" }),
     ))
 }
 

@@ -17,7 +17,7 @@ import { postStored, shapedTicketBody, takeLive, tempDeck } from '../testUtils.m
 
 const REPO = path.resolve('D:/work/pilot');
 
-const redTicket = () => takeLive(postItem({ kind: KIND_TICKET, title: 'Planned', body: shapedTicketBody('Planned'), repo: REPO, sliceCount: 1 }).id);
+const redTicket = () => takeLive(postItem({ kind: KIND_TICKET, title: 'Planned', body: shapedTicketBody('Planned'), repo: REPO }).id);
 const ask = (ticket, extra = {}) =>
   postItem({ kind: KIND_QUESTION, title: 'Which port?', body: 'which?', repo: REPO, options: ['A', 'B'], recommended: 'A', ticket: ticket.id, ...extra });
 const aGate1 = (ticket) => postItem({

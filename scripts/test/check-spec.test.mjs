@@ -11,7 +11,10 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { checkSpec } from '../check-slices.mjs';
+import { checkSpec as checkAll } from '../check-slices.mjs';
+
+// These fixtures predate `### 2.1 Edge cases`; rule `edge-case` is pinned in check-slices.test.mjs and edge-cases.test.mjs.
+const checkSpec = (markdown) => checkAll(markdown).filter(({ rule }) => rule !== 'edge-case');
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const FIXTURES = path.join(ROOT, 'scripts/test/fixtures/spec');

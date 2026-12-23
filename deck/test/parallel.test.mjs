@@ -52,7 +52,7 @@ test("a ticket posted with dir belongs to that worktree's deck", async (t) => {
   registerRun({ repo: worktree, pid: process.pid });
 
   // As the stdio client sends it: `repo` is the posting session's own directory.
-  callTool('deck_post', { kind: KIND_TICKET, sliceCount: 60, title: 'Run 2 of feature', body: shapedTicketBody('slices S4-S6'), repo, dir: worktree });
+  callTool('deck_post', { kind: KIND_TICKET, title: 'Run 2 of feature', body: shapedTicketBody('slices S4-S6'), repo, dir: worktree });
 
   const [ticket] = listItems().filter((item) => item.kind === KIND_TICKET);
   assert.ok(sameRepo(ticket.repo, worktree), "the ticket's repo is the worktree");

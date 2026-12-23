@@ -69,8 +69,8 @@ export async function readTickets(cwd, { open = false, url } = {}) {
 const asTicket = (item) => ({
   id: item.id,
   title: item.title,
-  // Its size in slices (slice-estimates L13); a stored minute estimate was dropped on read (L11).
-  sliceCount: item.sliceCount ?? null,
+  // Its size is the signed plan's (edge-cases-in-plans A5): a count stored on the ticket before Gate 1 is never read.
+  sliceCount: item.plan?.sliceCount ?? null,
   body: item.body,
   // An agent's message is stored from the pilot with its byline (`bylineOf`): the byline names who wrote it.
   comments: messagesOf(item).map(({ from, author, text }) => ({ from: author ?? from, text })),

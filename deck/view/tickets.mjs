@@ -18,7 +18,7 @@ import {
 } from '../items.mjs';
 import { laneOf, runnableYellowOf } from '../lanes.mjs';
 import { landingFor, tabFor, tabsOf } from '../tabs.mjs';
-import { ticketLabelOf } from '../ui/render-rail.mjs';
+import { SIZED_AT_GATE_1, ticketLabelOf } from '../ui/render-rail.mjs';
 
 /** The page's three queues, in its order and under its headings (ticket-states spec 3). */
 const QUEUES = [
@@ -55,7 +55,8 @@ export function ticketsView(reads, query = {}) {
     const head = lanes[colour] ? nextTicketOf(items, repo, colour) : yellowHead;
     const rows = tickets.map((ticket, index) => {
       const asked = openQuestionsOf(items, ticket.id);
-      const slices = ticket.plan ? ticket.plan.sliceCount : ticket.sliceCount;
+      // The size is the signed plan's alone; a ticket's own stored count is never drawn (edge-cases-in-plans E12, E15).
+      const slices = ticket.plan ? ticket.plan.sliceCount : null;
       return {
         id: ticket.id,
         name: ticket.title,
@@ -69,6 +70,7 @@ export function ticketsView(reads, query = {}) {
         recut: ticket.recut && colour === 'red' ? String(ticket.recut.why ?? '') : null,
         questions: { count: asked.length, blocking: asked.filter(isBlocking).length },
         slices: Number.isInteger(slices) ? slices : null,
+        size: ticket.plan ? null : SIZED_AT_GATE_1,
         artefact: ticket.plan ? { name: String(ticket.plan.artefact), gate1: ticket.plan.gate1 } : null,
         shortPath: isShortPath(ticket),
         threads: items

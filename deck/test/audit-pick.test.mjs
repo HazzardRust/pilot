@@ -118,7 +118,7 @@ test('the body passes the ticket shape', (t) => {
   assert.equal(out.status, 0, out.stderr);
   assert.equal(out.stdout, `### F2: second finding\n\n${SECOND}\n\n### F1: slow suite\n\n${ODD_SPEC}\n\nAudit report: ${file}`);
   assert.deepEqual(ticketShapeGaps(out.stdout), []);
-  const ticket = postItem({ kind: KIND_TICKET, sliceCount: 2, repo: REPO, title: 'Audit F2, F1: the suite', body: out.stdout });
+  const ticket = postItem({ kind: KIND_TICKET, repo: REPO, title: 'Audit F2, F1: the suite', body: out.stdout });
   assert.equal(ticket.body, out.stdout, 'the deck takes it as printed');
 });
 
@@ -151,7 +151,7 @@ test('pilot audit pick reads the reply from a file and prints the picked ids in 
 test("a picked row's ticket reaches the next run verbatim", (t) => {
   const file = savedReport(t);
   const body = cli('spec', file, 'F1').stdout;
-  const ticket = postItem({ kind: KIND_TICKET, sliceCount: 60, repo: REPO, title: 'Audit F1: slow suite', body });
+  const ticket = postItem({ kind: KIND_TICKET, repo: REPO, title: 'Audit F1: slow suite', body });
   setSlices(registerRun({ repo: REPO, pid: process.pid }).id, [], undefined, { slug: 'audit', finished: FINISHED_CLEAN, principles: { ran: false, why: 'fixture: no principles pass' } });
   const { handoff } = chainNext(REPO, { pastMark: () => true });
   assert.equal(handoff.next, ticket.id);

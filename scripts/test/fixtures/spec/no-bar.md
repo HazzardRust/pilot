@@ -9,6 +9,10 @@
 
 practitioner: an on-call engineer
 
+### 2.1 Edge cases
+
+None found: 1, 2; categories tried: empty.
+
 ## 3. Findings
 
 ## 6. Assumed decisions

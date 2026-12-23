@@ -259,8 +259,8 @@ const SPECS = {
   [KIND_WALKTHROUGH]: { options: false, fields: [...WALKTHROUGH_FIELDS, TICKET_ID_FIELD, { name: 'longer' }, { name: 'blocking', flag: true }, COMMENT_FIELD] },
   // A report naming its green ticket is the closing report, and closes it (spec 1, A1).
   [KIND_REPORT]: { options: false, fields: [...WALKTHROUGH_FIELDS, TICKET_ID_FIELD] },
-  // Its size in slices, the count a gate1 carries (slice-estimates L13); a merge sums it (L5).
-  [KIND_TICKET]: { options: false, fields: [SLICE_FIELD, REPO_FIELD, DIR_FIELD, { name: 'sliceCount', required: true, count: true }] },
+  // No size: the architect sizes a ticket at Gate 1, and its size is the signed plan's (edge-cases-in-plans A5).
+  [KIND_TICKET]: { options: false, fields: [SLICE_FIELD, REPO_FIELD, DIR_FIELD], refuses: { sliceCount: 'a ticket carries no size: the architect sizes it at Gate 1' } },
   [KIND_AUDIT]: { options: false, fields: [SLICE_FIELD, REPO_FIELD], buttons: ['none'] },
   // Here so the chat is a known kind; nothing posts one, so its fields are the store's own.
   [KIND_CHAT]: { options: false, fields: [REPO_FIELD] },

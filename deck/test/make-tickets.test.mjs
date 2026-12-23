@@ -41,7 +41,7 @@ test("the Tickets tab's button reads Add and opens a thread titled Add", (t) => 
   assert.match(withNone, /<input type="hidden" name="repo" value="[^"]*alpha" \/>/i, "the tab's own repository");
   assert.match(withNone, /<button type="submit">Add<\/button>/);
 
-  postItem({ kind: KIND_TICKET, sliceCount: 60, title: 'Run 2', body: shapedTicketBody(), repo: ALPHA });
+  postItem({ kind: KIND_TICKET, title: 'Run 2', body: shapedTicketBody(), repo: ALPHA });
   const withTickets = section(renderHomePage(listItems(), [run], ALPHA), 'tickets');
   assert.match(withTickets, /<form method="post" action="\/create" class="make-tickets" data-in-place="move">/, 'still drawn with a ticket queued');
 });
@@ -107,7 +107,7 @@ test('Add is the first thing in the tickets state, so it lands beside the title'
   const opens = /<div class="panel" data-live="tickets" data-name="Tickets"><div class="tickets-state" [^>]*><form method="post" action="\/create" class="make-tickets"/;
 
   assert.match(section(renderHomePage(listItems(), [run], ALPHA), 'tickets'), opens, 'with no ticket queued');
-  postItem({ kind: KIND_TICKET, sliceCount: 60, title: 'Run 2', body: shapedTicketBody(), repo: ALPHA });
+  postItem({ kind: KIND_TICKET, title: 'Run 2', body: shapedTicketBody(), repo: ALPHA });
   assert.match(section(renderHomePage(listItems(), [run], ALPHA), 'tickets'), opens, 'with a ticket queued');
 });
 

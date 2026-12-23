@@ -154,6 +154,10 @@ _Avoid_: API (alone, for one function)
 One numbered line of a slice file's `## Behaviours`, a thing a user can watch happen, with the evidence it takes.
 _Avoid_: Test plan, test step
 
+**Edge case**:
+A way a spec line meets an input or state at its edge: one `E<n>` row of the artefact's `### 2.1 Edge cases`, saying what the person sees. Its category is one of the eight kinds of edge every spec line is searched through (`skills/edge-cases`).
+_Avoid_: Corner case, failure mode
+
 **Evidence kind**:
 `test`, `run`, `look` or `read`; the slice names it per behaviour, the implementer picks the instance, and `test` is for deterministic logic.
 _Avoid_: Proof type, verification mode
@@ -435,6 +439,10 @@ _Avoid_: Restart, resume, ping
 **Ticket**:
 A deck item of kind `ticket`: a spec-shaped text (title and body) the user has agreed to, stored on a directory's deck until a run takes it as its argument. Read-only on the tab, oldest first, the head marked next.
 _Avoid_: Queue entry, job, backlog item
+
+**Unsized ticket**:
+A ticket before Gate 1. It carries no slice count, and the Tickets tab reads "sized at Gate 1"; its size is the signed plan's.
+_Avoid_: Estimated ticket, rough size
 
 **Ticket state**:
 A ticket's colour on the deck, written by the store alone: red is planning (posted, or live and being grilled, up to Gate 1), yellow is implementing (the co-pilot's lane), green is concluding (from `need` to the closing report). Red before green, as in red/green TDD (ADR 0147).
