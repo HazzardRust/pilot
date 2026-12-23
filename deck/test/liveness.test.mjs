@@ -6,12 +6,16 @@
 
 import './no-open.mjs';
 
-import { test } from 'node:test';
+import { mock, test } from 'node:test';
 import assert from 'node:assert/strict';
 import childProcess, { spawn } from 'node:child_process';
 import { syncBuiltinESMExports } from 'node:module';
+import os from 'node:os';
 
 const MINUTE = 60 * 1000;
+
+// Booted a day ago: a run that began before the boot is dead with no read, and a CI machine is minutes old.
+mock.method(os, 'uptime', () => 24 * 60 * 60);
 
 /** The module with its own memory, as a fresh process has it. */
 let copies = 0;
