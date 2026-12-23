@@ -374,12 +374,15 @@ export function landerWait({ repo, since, timeoutMs, signal, subscribe, now = Da
 /** How far a process's start may stand from its record's `startedAt` and still be that lander (as `land-child.mjs`). */
 const START_SLACK_MS = 60_000;
 
+/** `processOwner` for a lander, with the pids this daemon listens to. */
+const landerOwner = (record, seams) => processOwner(record, { ...seams, heard });
+
 /**
- * Whether the record's pid is still its lander: 'ours' when it is live and the process table puts its start at the
- * record's `startedAt`, 'gone' when it is dead or another process holds the number, 'unknown' when the table cannot be
- * read. A pid this daemon started and still listens to is its own without a read.
+ * Whether the record's pid (`{ pid, startedAt }`) is still the agent it was written for: 'ours' when it is live and the
+ * process table puts its start at the record's `startedAt`, 'gone' when it is dead or another process holds the number,
+ * 'unknown' when the table cannot be read. A pid in `heard`, whose exit this daemon listens for, is its own without a read.
  */
-function landerOwner(record, { alive, table, now }) {
+export function processOwner(record, { alive, table, now, heard }) {
   if (!alive(record.pid)) return 'gone';
   if (heard.has(record.pid)) return 'ours';
   // Read again each tick, never cached: a pid that died and was handed on between two ticks must not pass as the lander.

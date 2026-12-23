@@ -340,7 +340,7 @@ const usage = () => `pilot — the deck for piloted runs
 Any command can be given as \`pilot --dir <path> <command> …\` to run it in <path>.
 
 The deck is normally started by the first Claude session that needs it; run it by
-hand when you want to watch it. Eight environment variables change how it behaves:
+hand when you want to watch it. Nine environment variables change how it behaves:
 
   PILOT_BRANCH         overrides pilot.branch, the pilot branch (default <login>-pilot; never the default branch)
   PILOT_DECK_DIR       where the deck keeps its store (default ~/.claude/pilot)
@@ -349,6 +349,7 @@ hand when you want to watch it. Eight environment variables change how it behave
   PILOT_DECK_NO_RUN    the deck sets it on an explorer it summons: no run registered, no reply taken; never set it yourself
   PILOT_LANDER         the deck sets it on the lander it starts: the lander's hand-off texts, no Stop hold; never set it yourself
   PILOT_SELF_RIGHT     set it to 1 on a scratch deck to let self-right start agents there; the user's deck needs nothing
+  PILOT_SELF_RIGHT_AGENT  the deck sets it on a self-right's agent: its own context texts, no Stop hold; never set it yourself
   PILOT_STOP_HOLD_MS   how long the Stop hook holds for a reply (default 570000 ms; raise it with the hook timeout in hooks/hooks.json)
 `;
 

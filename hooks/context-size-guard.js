@@ -60,7 +60,7 @@ const { windowFor } = require('./lib/model-windows.js');
 const { readState, entryFor } = require('./lib/usage-state.js');
 const { MAX_STATUS_INPUT_CHARS, statusRows, tokens } = require('./lib/guard-status.js');
 const {
-  coPilotItem, handoffNowIfIdle, howFull, landerAdvice, whatComesNext, WORK_CEILING, workAdvice,
+  coPilotItem, handoffNowIfIdle, howFull, landerAdvice, selfRightAdvice, whatComesNext, WORK_CEILING, workAdvice,
 } = require('./lib/guard-advice.js');
 
 /**
@@ -134,12 +134,20 @@ function isSubagent(input) {
 }
 
 /**
- * The headless lander the deck starts (standing-lander A6): its own top-level session, keyed only on the exact
- * `PILOT_LANDER=1` its start sets, never on `agent_type` (unproven for `-p --agent`). Not a subagent of it, which
- * would inherit the env. It has no registered run of its own, so it is asked before the on-deck test.
+ * The words of a headless agent the deck starts, the lander (standing-lander A6) or a self-right's (self-right spec 3),
+ * or null: its own top-level session, keyed only on the exact variable its start sets, never on `agent_type` (unproven
+ * for `-p --agent`). Not a subagent of it, which would inherit the env. It has no registered run of its own, so it is
+ * asked before the on-deck test.
  */
-function isLander(input) {
-  return !isSubagent(input) && process.env.PILOT_LANDER === '1';
+function headlessWords(input) {
+  if (isSubagent(input)) return null;
+  if (process.env.PILOT_LANDER === '1') {
+    return { advice: landerAdvice, advisory: 'finish the op in hand.', hard: 'post your crew-handoff and end the turn.' };
+  }
+  if (process.env.PILOT_SELF_RIGHT_AGENT === '1') {
+    return { advice: selfRightAdvice, advisory: 'finish the step in hand.', hard: 'save your work and end the turn.' };
+  }
+  return null;
 }
 
 /** The one crew agent whose crossing is a pause rather than a stash (co-pilot-successor L4). */
@@ -632,8 +640,9 @@ async function run(input) {
   }
 
   const threshold = seen.used >= marks.hard ? marks.hard : (seen.used >= marks.advisory ? marks.advisory : 0);
-  // The work lane is the pilot's hand-off advice; the lander has none.
-  if (threshold === 0) return isSubagent(input) || isLander(input) ? null : workLane(input, key);
+  const headless = headlessWords(input);
+  // The work lane is the pilot's hand-off advice; a headless agent has none.
+  if (threshold === 0) return isSubagent(input) || headless ? null : workLane(input, key);
 
   // Claim the advisory alongside the hard one, so an agent that crosses both
   // between two tool calls cannot be handed the milder text afterwards as a
@@ -647,15 +656,13 @@ async function run(input) {
 
   deck.sweep();
   const rollback = function () { claimed.forEach(deck.unclaim); };
-  if (isLander(input)) {
-    // Before the on-deck test: the lander has no run, and posts its own crew-handoff (A6).
-    const hard = threshold === marks.hard;
+  if (headless) {
+    // Before the on-deck test: it has no run, and hands off its own way (A6).
+    const mark = threshold === marks.hard ? 'hard' : 'advisory';
     return {
-      systemMessage: '⚠ Context ' + tokens(seen.used) + ' tokens — ' +
-        (hard ? 'post your crew-handoff and end the turn.' : 'finish the op in hand.'),
+      systemMessage: '⚠ Context ' + tokens(seen.used) + ' tokens — ' + headless[mark],
       additionalContext: 'SYSTEM NOTICE: you are at ' + howFull(seen) + ', past the ' +
-        tokens(hard ? marks.hard : marks.advisory) + ' token ' + (hard ? 'mark' : 'advisory') + '. ' +
-        landerAdvice(hard ? 'hard' : 'advisory'),
+        tokens(threshold) + ' token ' + (mark === 'hard' ? 'mark' : 'advisory') + '. ' + headless.advice(mark),
       rollback: rollback,
     };
   }

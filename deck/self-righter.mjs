@@ -25,7 +25,7 @@ export function tickRights({ scratch = false, log = toLog, ...deps } = {}) {
       if (right.state !== 'fixing') continue;
       try {
         const { started, why } = ensureRightAgent(right, 'fix', deps);
-        if (!started && why !== 'started this round') log(`[deck] no agent started for self-right ${right.id}: ${why}`);
+        if (!started && why !== 'live') log(`[deck] no agent started for self-right ${right.id}: ${why}`);
       } catch (err) {
         log(`[deck] no agent started for self-right ${right.id}: ${err.message}`);
       }

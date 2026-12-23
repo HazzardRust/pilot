@@ -150,6 +150,7 @@ test("sessionEnv drops the parent session's markers", (t) => {
     'CLAUDE_CODE_DISABLE_BG_SHELL_PRESSURE_REAP',
     'PILOT_DECK_NO_RUN',
     'PILOT_LANDER',
+    'PILOT_SELF_RIGHT_AGENT',
   ]);
   const kept = {
     PILOT_DECK_PORT: '4397',

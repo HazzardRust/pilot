@@ -2,10 +2,17 @@
  * The agent of a right (self-right L1, L3, L8): one restricted headless agent in the right's own worktree, through the
  * one headless start (`deck/headless-start.mjs`). Its one Bash rule is `pilot self-right work *`, so it holds no git, no
  * landing and no host command; `pilot` there is the installed plugin's, never the worktree's.
+ *
+ * An agent that is gone before its right moved on gets a successor (spec 3), told by its `started` event's pid and time,
+ * so a restarted deck adopts a live one (E7). The deck's tick is what starts it, never the exit itself: a paused deck
+ * starts none.
  */
 
 import { eventsOf, noteRight, rightState } from './rights.mjs';
 import { startHeadless } from './headless-start.mjs';
+import { processOwner } from './lander.mjs';
+import { processTable } from './procs.mjs';
+import { isRunning } from './runs.mjs';
 import { PLUGIN_ID } from '../scripts/reach.mjs';
 
 /** What the deny list adds to an allow list that already lacks them: a second lock should a harness default change. */
@@ -48,23 +55,43 @@ function briefOf(right) {
   ].join('\n');
 }
 
-/** The agent is gone: a right it left neither done nor stopped is stopped, so its branch is not held for good. */
-function agentGone(right, why) {
-  try {
-    if (rightState(eventsOf(right.id)) === 'fixing') noteRight(right.id, { type: 'stopped', why });
-  } catch (err) {
-    console.error(`[deck] the end of self-right ${right.id}'s agent was not recorded:`, err.message);
-  }
+/** Starts running that moved nothing on before the right is stopped. */
+const START_CAP = 3;
+
+/** What an agent leaves behind it: a commit, or for the reader the fix it was given. A start after one is a new count. */
+const PROGRESS = new Set(['saved', 'done']);
+
+/** Each right's agent this daemon started and still listens to, by the right's id: its pid is its own without a table read. */
+const listening = new Map();
+
+/** The line a successor's brief ends on, or none before anything was saved in its round. */
+function handedOver(events, isStart) {
+  const first = events.findIndex(isStart);
+  const saved = first === -1 ? undefined : events.slice(first).findLast((event) => event.type === 'saved');
+  if (saved === undefined) return '';
+  return `\nAn agent before you saved its work at ${saved.head}, the commit your worktree is on, and ended. Carry on from there: \`pilot self-right work log\` lists its commits, whose subjects say what is done and what is next, and \`pilot self-right work diff\` shows the change so far.`;
 }
 
 /**
- * Start `right`'s agent for `role`, once per round: `{ started }`, and `why` when it was not. Its `started` event is the
- * claim, so a second tick starts none. `deps` are `startHeadless`'s seams.
+ * Start `right`'s agent for `role` unless one is live: `{ started }`, and `why` when it was not. 'live' is also the answer
+ * when the process table cannot say, so an agent is never doubled. 'capped' ends the right: `START_CAP` starts in this
+ * round moved nothing on. `deps` carries `now` (ms), `alive`, `table` and `startHeadless`'s seams.
  */
 export function ensureRightAgent(right, role, deps = {}) {
   if (!Object.hasOwn(ROLES, role)) return { started: false, why: `no agent for the role ${role}` };
-  if (eventsOf(right.id).some((event) => event.type === 'started' && event.role === role && event.round === right.round)) {
-    return { started: false, why: 'started this round' };
+  const { now = Date.now, alive = isRunning, table = processTable } = deps;
+  const isStart = (event) => event.type === 'started' && event.role === role && event.round === right.round;
+  const last = eventsOf(right.id).findLast(isStart);
+  const heard = new Set([listening.get(right.id)]);
+  if (last && processOwner({ pid: last.pid, startedAt: last.at }, { alive, table, now: now(), heard }) !== 'gone') return { started: false, why: 'live' };
+  // Read after the agent is known gone: its last word may have come since the caller read the right.
+  const events = eventsOf(right.id);
+  if (rightState(events) !== right.state) return { started: false, why: 'the right has moved on' };
+  if (events.slice(events.findLastIndex((event) => PROGRESS.has(event.type)) + 1).filter(isStart).length >= START_CAP) {
+    // `case` hands it to the opportunity analyst: the tick's report adds the cause and the worktree.
+    const why = `its ${role === 'read' ? 'reader' : 'agent'} ended ${START_CAP} times running with ${role === 'read' ? 'no verdict' : 'nothing saved'}`;
+    noteRight(right.id, { type: 'stopped', why, case: why });
+    return { started: false, why: 'capped' };
   }
   const start = startHeadless({
     ...ROLES[role],
@@ -72,15 +99,13 @@ export function ensureRightAgent(right, role, deps = {}) {
     settings: { env: BASH_LIMITS, enabledPlugins: { [PLUGIN_ID]: true }, permissions: { deny: [...DENY] } },
     settingsFile: 'self-right.json',
     cwd: right.worktree,
-    brief: briefOf(right),
+    brief: briefOf(right) + handedOver(events, isStart),
+    extraEnv: { PILOT_SELF_RIGHT_AGENT: '1' },
   }, deps);
   if (!start.started) return { started: false, why: start.why };
   const { child } = start;
   // Before anything that can throw: an unheard `error` would end the daemon.
-  child.on('error', (err) => {
-    console.error(`[deck] self-right ${right.id}'s agent failed:`, err.message);
-    if (child.exitCode == null) agentGone(right, `its agent could not run: ${err.message}`);
-  });
+  child.on('error', (err) => console.error(`[deck] self-right ${right.id}'s agent failed:`, err.message));
   try {
     noteRight(right.id, { type: 'started', role, round: right.round, pid: child.pid });
   } catch (err) {
@@ -88,6 +113,9 @@ export function ensureRightAgent(right, role, deps = {}) {
     child.kill();
     throw err;
   }
-  child.once('exit', (code, signal) => agentGone(right, `its agent ended with nothing done (${signal ?? `exit ${code}`})`));
+  listening.set(right.id, child.pid);
+  child.once('exit', () => {
+    if (listening.get(right.id) === child.pid) listening.delete(right.id);
+  });
   return { started: true };
 }
