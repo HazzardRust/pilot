@@ -15,11 +15,12 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { isWindows, killTree } from '../hooks/lib/platform.js';
+import { isWindows } from '../hooks/lib/platform.js';
 import { closeLanded } from './closing-report.mjs';
 import { KIND_GATE2, KIND_TICKET, isOpen, stateOf } from './items.mjs';
 import { ensureLander } from './lander.mjs';
 import { holdLanding, landChildOf, landDir, pidAlive } from './land-child.mjs';
+import { offMain } from './off-main.mjs';
 import { processTable } from './procs.mjs';
 import { driftLine, neverGranted, planDrift } from './recut.mjs';
 import { repoOf, sameRepo } from './runs.mjs';
@@ -48,7 +49,7 @@ const blockerOf = (gate, items) =>
 /** A refusal before anything runs, read on the thread as land's own refusals are. */
 const notRun = (why) => new DeckRefusal(`NOT landed: ${why}; nothing run`);
 
-/** How long one git step of a recreate may hold the daemon, so a dead remote cannot hang it. */
+/** How long one git step of a recreate may run, so a dead remote cannot hold the landing for ever. */
 const RECREATE_GIT_MS = 60_000;
 
 /** One git step of recreating `worktree`, in `cwd`: an argument array, never a shell, never a prompt; its stdout, or a refusal. */
@@ -65,9 +66,9 @@ function gitIn(cwd, args, worktree) {
 /**
  * A gone worktree added again at its own path from `origin/feat/<slug>` (three-lanes spec 16), and
  * only when that tip is the gate2's `sha`: the worktree is checked out at the tip it was checked
- * against, never at whatever the branch moved to since.
+ * against, never at whatever the branch moved to since. Synchronous git, up to a minute a step: a job for `offMain`.
  */
-function recreate(gate, slug, worktree) {
+export function recreate(gate, slug, worktree) {
   const gone = `the worktree ${worktree} is gone and`;
   if (typeof slug !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(slug)) throw notRun(`${gone} its run record names no slug to recreate it from`);
   if (typeof gate.sha !== 'string' || !/^[0-9a-f]{7,40}$/i.test(gate.sha)) throw notRun(`${gone} the gate2 names no sha to recreate it at`);
@@ -87,7 +88,7 @@ function recreate(gate, slug, worktree) {
   git('worktree', 'add', '--quiet', '-B', branch, worktree, tip);
 }
 
-/** The record's worktree, checked at press time (L3) and recreated when it is gone, or a refusal naming what is wrong. */
+/** The record's worktree, checked at press time (L3), or a refusal naming what is wrong. `gone` is `recreate`'s to add back, under `slug`; nothing is added here. */
 export function worktreeFor(gate) {
   let record;
   try {
@@ -104,17 +105,14 @@ export function worktreeFor(gate) {
   try {
     stat = fs.statSync(worktree);
   } catch (err) {
-    if (err.code === 'ENOENT') {
-      recreate(gate, record.slug, worktree);
-      return { worktree, recreated: true };
-    }
+    if (err.code === 'ENOENT') return { worktree, slug: record.slug, gone: true };
     if (err.code === 'ENOTDIR') throw notRun(`the worktree ${worktree} is gone`);
     throw notRun(`the worktree ${worktree} could not be checked (${err.code})`);
   }
   if (!stat.isDirectory()) throw notRun(`the worktree ${worktree} is not a directory`);
   const repo = repoOf(gate.repo) ?? gate.repo;
   if (!sameRepo(repoOf(worktree), repo)) throw notRun(`${worktree} is not a checkout of ${repo}`);
-  return { worktree, recreated: false };
+  return { worktree, gone: false };
 }
 
 /** What the thread says land said: stdout, stderr only when stdout is empty, its tail, and never a credential (L9). */
@@ -131,6 +129,8 @@ function landingLine(code, stdout, stderr) {
 /** `landed <branch> on <pilot> at <sha7>`: the SHA land printed, or undefined. */
 const shaOf = (line) => /^landed \S+ on \S+ at ([0-9a-f]{7,40})\b/m.exec(line)?.[1];
 
+const logFailure = (err) => console.error('[deck] a landing step failed:', err?.message ?? err);
+
 /**
  * Run `step`, logging what it throws: after the press is answered the daemon has nobody else
  * to tell, and a throw in a child's event handler would take the daemon down.
@@ -139,16 +139,16 @@ const logged = (step) => {
   try {
     step();
   } catch (err) {
-    console.error('[deck] a landing step failed:', err?.message ?? err);
+    logFailure(err);
   }
 };
 
 /**
- * Kill the held child and everything it started, by the handle this daemon holds (L6): the seam's
- * `killTree` over the handle's pid, which is this daemon's own live child, never a stored one, by
- * its process group off Windows, where it was spawned detached to lead one. A throw is logged.
+ * Stop a child of the deck and everything it started, off main (deck-never-blocks L1): the seam's `killTree`, by the
+ * process group off Windows, where each child is spawned detached to lead one. The pid is a held child's (L6), or an
+ * adopted land's just proved its own. Rejects when the tree could not be stopped.
  */
-const killHeld = (child) => killTree(child.pid, { group: true });
+export const stopTree = (pid) => offMain('../hooks/lib/platform.js', 'killTree', pid, { group: true });
 
 /**
  * The options `pilot land` is spawned with: no shell, no window, stdin ignored, its own process
@@ -192,8 +192,9 @@ function outputIn(dir) {
 
 /**
  * Watch a spawned child to its one settle: `done({ code, stdout, stderr })` on close, `done({ error })`
- * when it cannot run, `done({ timedOut: true })` past `timeoutMs`, its tree killed. Counted in
- * `running` while live, so the idle rule never closes the deck under it; a pipeless child's `dir` is read on close.
+ * when it cannot run, `done({ timedOut: true })` past `timeoutMs`, once its tree's stop has finished (deck-never-blocks
+ * L13). Counted in `running` while live, so the idle rule never closes the deck under it; a pipeless child's `dir` is
+ * read on close.
  */
 export function watch(child, { clock, kill, timeoutMs, done, dir }) {
   let stdout = '';
@@ -205,11 +206,12 @@ export function watch(child, { clock, kill, timeoutMs, done, dir }) {
   }
   child.stdout?.on('data', (chunk) => (stdout = keep(stdout, chunk)));
   child.stderr?.on('data', (chunk) => (stderr = keep(stderr, chunk)));
-  // `error` and `close` can both arrive for one child; the first settles, once.
+  // `error` and `close` can both arrive for one child; the first settles, once, unless its stop is out: that one's end settles.
   let settled = false;
+  let stopping = false;
   let timer;
   const settle = (outcome) => {
-    if (settled) return;
+    if (settled || stopping) return;
     settled = true;
     running -= 1;
     clock.clearTimeout(timer);
@@ -219,20 +221,26 @@ export function watch(child, { clock, kill, timeoutMs, done, dir }) {
   running += 1;
   child.on('error', (error) => settle({ error }));
   child.on('close', (code) => settle({ code, ...(piped ? { stdout, stderr } : outputIn(dir)) }));
-  // Settled at once, not on the killed child's close, so a kill that fails still frees it.
+  // Settled on the stop's end, not on the killed child's close, so a kill that fails still frees it.
   timer = clock.setTimeout(() => {
-    logged(() => kill(child));
-    settle({ timedOut: true });
+    let stop;
+    logged(() => (stop = kill(child)));
+    if (!(stop instanceof Promise)) return settle({ timedOut: true });
+    stopping = true;
+    void stop.catch(logFailure).then(() => {
+      stopping = false;
+      settle({ timedOut: true });
+    });
   }, timeoutMs);
   timer?.unref?.();
 }
 
 // Every outcome is a line on the gate2's thread and the note on the ticket's feature row (clean-landing spec 12).
 // A recreated worktree opens every line after it (three-lanes spec 16).
-function writerFor(gate, deps, opened = () => '') {
+function writerFor(gate, deps, opened = '') {
   const { announce = () => {} } = deps;
   return (outcome) => {
-    const said = { ...outcome, line: opened() + outcome.line };
+    const said = { ...outcome, line: opened + outcome.line };
     logged(() => settleLanding(gate.id, said));
     // Land's raw output is on the thread, withheld where it holds a credential, and never left on disk (never-stuck spec 21).
     logged(() => fs.rmSync(landDir(gate.id), { recursive: true, force: true }));
@@ -252,74 +260,97 @@ function writerFor(gate, deps, opened = () => '') {
 /**
  * Land the feature a gate2 signs. Never throws: a refusal, a spawn that fails and land's exit
  * are each a line on the gate2's thread, and a land past LANDING_TIMEOUT_MS is killed and settles timed out
- * (A3). `spawn`, `env`, `clock` and `kill` are seams for the tests; `announce` repaints the pages once it settles.
+ * (A3). A gone worktree is recreated off main after this returns, the landing already stored running, so a second press
+ * in the repository queues behind it (deck-never-blocks L12). `spawn`, `env`, `clock`, `kill` and `recreate` are seams
+ * for the tests; `announce` repaints the pages once it settles.
  */
 export function startLanding(gate2Id, deps = {}) {
-  const { spawn = spawnChild, env = process.env, announce = () => {}, clock = { setTimeout, clearTimeout }, kill = killHeld } = deps;
+  const { env = process.env } = deps;
   try {
     const gate = listItems().find((item) => item.id === gate2Id);
     if (gate?.kind !== KIND_GATE2) return;
-    let opened = '';
-    const write = writerFor(gate, deps, () => opened);
+    const write = writerFor(gate, deps);
     // Any value at all: the one reason to set it is to stop a push (L10).
     if (env.PILOT_DECK_NO_LAND) return write({ ok: false, line: 'landing is turned off on this deck' });
     // One land per repository at a time (A4): a press while another runs there is queued, once, and spawns nothing.
     const behind = blockerOf(gate, listItems());
     if (behind) return gate.landing?.state === 'queued' ? undefined : void queueLanding(gate2Id, behind.id);
-    let cwd;
+    let found;
     try {
-      const found = worktreeFor(gate);
-      cwd = found.worktree;
-      if (found.recreated) opened = `recreated ${cwd} at ${gate.sha.slice(0, 7)}; `;
+      found = worktreeFor(gate);
     } catch (err) {
       if (!(err instanceof DeckRefusal)) throw err;
       return write({ ok: false, line: err.message });
     }
-
-    const couldNotStart = (err) => ({ ok: false, line: `NOT landed: pilot land could not start (${err?.message ?? err})` });
-    // Land writes to its land dir, not to a pipe of this daemon, so it outlives a restart and its line is still read (never-stuck spec 21).
-    const dir = landDir(gate2Id);
-    const fds = [];
-    try {
-      fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
-      for (const name of ['out', 'err']) fds.push(fs.openSync(path.join(dir, name), 'w', 0o600));
-    } catch (err) {
-      for (const fd of fds) fs.closeSync(fd);
-      return write(couldNotStart(err));
-    }
-    let child;
-    try {
-      // Running is stored before anything runs: a write that fails throws to the catch below, and nothing is spawned.
-      beginLanding(gate2Id, { worktree: cwd });
-      logged(() => noteLanding(gate.repo, gate.ticket, { ok: null, line: `landing started in ${cwd}` }));
-      try {
-        child = spawn(process.execPath, [PILOT_BIN, 'land'], { ...landingSpawnOptions(cwd, env), stdio: ['ignore', ...fds], windowsHide: true });
-      } catch (err) {
-        return write(couldNotStart(err));
-      }
-    } finally {
-      for (const fd of fds) fs.closeSync(fd);
-    }
-    // Its pid on the landing, so a restarted deck finds it; a write that fails leaves the landing to read interrupted then.
-    logged(() => holdLanding(gate2Id, child.pid));
-    watch(child, {
-      clock,
-      kill,
-      dir,
-      timeoutMs: LANDING_TIMEOUT_MS,
-      done: ({ code, stdout, stderr, error, timedOut }) => {
-        if (error) write(couldNotStart(error));
-        else if (timedOut) write({ ok: false, line: `NOT landed: timed out after ${LANDING_TIMEOUT_MS / 60_000} min` });
-        else {
-          const line = landingLine(code, stdout, stderr);
-          write({ ok: code === 0, sha: shaOf(line), line, code });
-        }
-        logged(() => announce('landing-settled'));
-      },
-    });
+    const { worktree } = found;
+    // Running is stored before anything runs: a write that fails throws to the catch below, and nothing is spawned.
+    const { startedAt } = beginLanding(gate2Id, { worktree }).landing;
+    logged(() => noteLanding(gate.repo, gate.ticket, { ok: null, line: `landing started in ${worktree}` }));
+    if (found.gone) void landRecreated(gate, found, startedAt, deps);
+    else spawnLand(gate, worktree, write, deps);
   } catch (err) {
     console.error('[deck] a landing could not start:', err.message);
   }
+}
+
+/**
+ * The rest of `startLanding` for a gone worktree: recreate it off main, then land. Counted in `running` meanwhile, so the
+ * idle rule never closes the deck under it. The landing is read again after the wait: one settled or begun again since is
+ * not this call's to start or to refuse. Never rejects, since nobody awaits it.
+ */
+async function landRecreated(gate, { worktree, slug }, startedAt, deps) {
+  const { recreate: add = (...args) => offMain('./landing.mjs', 'recreate', ...args), announce = () => {} } = deps;
+  running += 1;
+  try {
+    const refusal = await add(gate, slug, worktree).then(() => null, (err) =>
+      err instanceof DeckRefusal ? err : notRun(`the worktree ${worktree} is gone and could not be recreated (${err?.message ?? err})`));
+    const landing = listItems().find((item) => item.id === gate.id)?.landing;
+    if (landing?.state !== 'running' || landing.startedAt !== startedAt || landing.pid !== undefined) return;
+    if (refusal === null) return spawnLand(gate, worktree, writerFor(gate, deps, `recreated ${worktree} at ${gate.sha.slice(0, 7)}; `), deps);
+    writerFor(gate, deps)({ ok: false, line: refusal.message });
+    logged(() => announce('landing-settled'));
+  } catch (err) {
+    console.error('[deck] a landing could not start:', err?.message ?? err);
+  } finally {
+    running -= 1;
+  }
+}
+
+/** Spawn `pilot land` in `cwd` for a landing stored running, and watch it to its settle through `write`. */
+function spawnLand(gate, cwd, write, deps) {
+  const { spawn = spawnChild, env = process.env, announce = () => {}, clock = { setTimeout, clearTimeout }, kill = (child) => stopTree(child.pid) } = deps;
+  const couldNotStart = (err) => ({ ok: false, line: `NOT landed: pilot land could not start (${err?.message ?? err})` });
+  // Land writes to its land dir, not to a pipe of this daemon, so it outlives a restart and its line is still read (never-stuck spec 21).
+  const dir = landDir(gate.id);
+  const fds = [];
+  let child;
+  try {
+    fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
+    for (const name of ['out', 'err']) fds.push(fs.openSync(path.join(dir, name), 'w', 0o600));
+    child = spawn(process.execPath, [PILOT_BIN, 'land'], { ...landingSpawnOptions(cwd, env), stdio: ['ignore', ...fds], windowsHide: true });
+  } catch (err) {
+    write(couldNotStart(err));
+    return logged(() => announce('landing-settled')); // after a recreate, no request is left to repaint
+  } finally {
+    for (const fd of fds) fs.closeSync(fd);
+  }
+  // Its pid on the landing, so a restarted deck finds it; a write that fails leaves the landing to read interrupted then.
+  logged(() => holdLanding(gate.id, child.pid));
+  watch(child, {
+    clock,
+    kill,
+    dir,
+    timeoutMs: LANDING_TIMEOUT_MS,
+    done: ({ code, stdout, stderr, error, timedOut }) => {
+      if (error) write(couldNotStart(error));
+      else if (timedOut) write({ ok: false, line: `NOT landed: timed out after ${LANDING_TIMEOUT_MS / 60_000} min` });
+      else {
+        const line = landingLine(code, stdout, stderr);
+        write({ ok: code === 0, sha: shaOf(line), line, code });
+      }
+      logged(() => announce('landing-settled'));
+    },
+  });
 }
 
 /** How long from its start an adopted land may run before the deck stops it: past a live one's 30, so its own wait ran out first. */
@@ -368,7 +399,9 @@ function follow(gate, deps, { table, clock, pollMs, now, stop }) {
         if (done) return; // it ended while the list was read, and its own line is written
         // A pid no longer the land's is one reused after it exited: its line is in its land dir, and nothing is stopped.
         if (!landChildOf(gate.landing, { table: () => rows, now: askedAt })) return exited();
-        stopped = (stop(pid), `the deck stopped land ${pid}`);
+        clock.clearInterval(poll); // its exit under the stop settles nothing (deck-never-blocks L13)
+        await stop(pid);
+        stopped = `the deck stopped land ${pid}`;
       } catch (err) {
         stopped = `land ${pid} could not be stopped (${err?.message ?? err})`;
       }
@@ -385,8 +418,7 @@ function follow(gate, deps, { table, clock, pollMs, now, stop }) {
  * adopted child has settled; never rejects.
  */
 export async function adoptLandings(deps = {}) {
-  const { table = processTable, clock = { setInterval, clearInterval, setTimeout, clearTimeout }, pollMs = 2_000, now = Date.now } = deps;
-  const stop = deps.stop ?? ((pid) => killTree(pid, { group: !isWindows() }));
+  const { table = processTable, clock = { setInterval, clearInterval, setTimeout, clearTimeout }, pollMs = 2_000, now = Date.now, stop = stopTree } = deps;
   let stored = [];
   let adopted = [];
   try {

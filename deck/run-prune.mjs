@@ -11,8 +11,7 @@ import { spawn as spawnChild } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { killTree } from '../hooks/lib/platform.js';
-import { landingSpawnOptions, watch } from './landing.mjs';
+import { landingSpawnOptions, stopTree, watch } from './landing.mjs';
 import { findCredential } from './store.mjs';
 import { noteDeck } from './store-items.mjs';
 
@@ -64,7 +63,7 @@ export function startRunPrune(ticket, repo, slug, stage, deps = {}) {
       { ...landingSpawnOptions(repo, env), windowsHide: true });
     watch(child, {
       clock,
-      kill: (held) => killTree(held.pid, { group: true }),
+      kill: (held) => stopTree(held.pid),
       timeoutMs: RUN_PRUNE_TIMEOUT_MS,
       done: ({ code, stdout, stderr, error, timedOut }) => {
         if (error) return settle(`pilot worktrees could not start (${error.message})`);
