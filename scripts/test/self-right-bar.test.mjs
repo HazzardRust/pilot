@@ -5,7 +5,7 @@
 
 import '../../deck/test/no-open.mjs';
 
-import { test } from 'node:test';
+import { after, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -20,65 +20,70 @@ import { main as selfRight } from '../self-right.mjs';
 
 const lines = (count, word = 'x') => `${word}\n`.repeat(count);
 
-/** A repository whose first commit holds `files`; `commit(files, message)` adds one, null deleting, and returns its sha. */
-function aRepo(t, files = { 'src/a.js': 'start\n' }) {
-  const root = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'pilot-bar-')));
-  t.after(() => fs.rmSync(root, { recursive: true, force: true, maxRetries: 3, retryDelay: 100 }));
-  const repo = path.join(root, 'repo');
-  fs.mkdirSync(repo);
-  const git = (...args) => gitAt(repo, ...args);
-  git('init', '-q', '-b', 'ann-pilot');
-  for (const [key, value] of [['user.name', 'Ann'], ['user.email', 'ann@example.com'], ['commit.gpgsign', 'false'], ['core.autocrlf', 'false']]) git('config', key, value);
-  const commit = (changed, message = 'change') => {
-    for (const [name, text] of Object.entries(changed)) {
-      const file = path.join(repo, name);
-      if (text === null) fs.rmSync(file);
-      else {
-        fs.mkdirSync(path.dirname(file), { recursive: true });
-        fs.writeFileSync(file, text);
-      }
-    }
-    git('add', '-A');
-    git('commit', '-q', '-m', message);
-    return git('rev-parse', 'HEAD');
-  };
-  const base = commit(files);
-  /** The bar's answer for one commit of `changed` on the base. */
-  const bar = (changed) => {
-    git('checkout', '-q', '--detach', base);
-    return barOf(git, base, commit(changed));
-  };
-  return { repo, git, base, bar, commit };
+/** The file's one repository: every case is a commit of its own on `base`, and every right has a worktree of its own. */
+const root = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'pilot-bar-')));
+after(() => fs.rmSync(root, { recursive: true, force: true, maxRetries: 3, retryDelay: 100 }));
+const repo = path.join(root, 'repo');
+fs.mkdirSync(repo);
+const git = (...args) => gitAt(repo, ...args);
+git('init', '-q', '-b', 'ann-pilot');
+fs.appendFileSync(path.join(repo, '.git', 'config'), '[user]\n\tname = Ann\n\temail = ann@example.com\n[commit]\n\tgpgsign = false\n[core]\n\tautocrlf = false\n');
+
+/** Commit each of `commits`, `{ ref, from, files }`, in one git process; a file that is null is deleted. */
+function importAll(commits) {
+  const data = (text) => `data ${Buffer.byteLength(text)}\n${text}\n`;
+  const input = commits.map(({ ref, from, files }) => [
+    `commit ${ref}\ncommitter Ann <ann@example.com> 0 +0000\n${data('change')}${from === undefined ? '' : `from ${from}\n`}`,
+    ...Object.entries(files).map(([name, text]) => (text === null ? `D ${name}\n` : `M 100644 inline ${name}\n${data(text)}`)),
+  ].join('')).join('');
+  const { status, stderr } = spawnSync('git', ['fast-import', '--quiet'], { cwd: repo, input, encoding: 'utf8', windowsHide: true });
+  assert.equal(status, 0, stderr);
 }
 
-const sixFiles = (count) => Object.fromEntries(Array.from({ length: count }, (_, i) => [`src/n${i}.js`, 'x\n']));
+importAll([{ ref: 'refs/heads/ann-pilot', files: { 'src/a.js': 'start\n', 'hooks/a.js': 'one\n' } }]);
+const base = git('rev-parse', 'ann-pilot');
 
-test('101 lines are refused and 100 taken', (t) => {
-  const { bar } = aRepo(t);
-  assert.deepEqual(bar({ 'src/b.js': lines(101) }), { ok: false, why: 'over the bar: 101 of 100 lines' });
-  assert.deepEqual(bar({ 'src/b.js': lines(100) }), { ok: true });
-  assert.deepEqual(bar({ 'src/b.js': lines(100), 'test/b.test.js': lines(60) }), { ok: true });
-  assert.deepEqual(bar({ 'src/a.js': lines(100) }), { ok: false, why: 'over the bar: 101 of 100 lines' }, 'a removed line counts');
-  assert.deepEqual(bar(sixFiles(5)), { ok: true });
-  assert.deepEqual(bar(sixFiles(6)), { ok: false, why: 'over the bar: 6 of 5 files' });
-  assert.deepEqual(bar({ 'test/b.test.js': lines(200) }), { ok: true });
-  assert.deepEqual(bar({ 'test/b.test.js': lines(201) }), { ok: false, why: 'over the bar: 201 of 200 test lines' });
+let cases = 0;
+/** The bar's answer for each of `changes`, each one commit on the base. */
+function bars(...changes) {
+  const commits = changes.map((files) => ({ ref: `refs/heads/case-${cases += 1}`, from: base, files }));
+  importAll(commits);
+  return commits.map(({ ref }) => barOf(git, base, ref));
+}
+
+const newFiles = (count) => Object.fromEntries(Array.from({ length: count }, (_, i) => [`src/n${i}.js`, 'x\n']));
+
+test('101 lines are refused and 100 taken', () => {
+  const over = (why) => ({ ok: false, why: `over the bar: ${why}` });
+  assert.deepEqual(bars(
+    { 'src/b.js': lines(101) },
+    { 'src/b.js': lines(100) },
+    { 'src/b.js': lines(100), 'test/b.test.js': lines(60) },
+    { 'src/a.js': lines(100) }, // its removed line counts
+    newFiles(5),
+    newFiles(6),
+    { 'test/b.test.js': lines(200) },
+    { 'test/b.test.js': lines(201) },
+  ), [over('101 of 100 lines'), { ok: true }, { ok: true }, over('101 of 100 lines'), { ok: true }, over('6 of 5 files'), { ok: true }, over('201 of 200 test lines')]);
 });
 
 test('an attribute the fix adds hides no line', (t) => {
-  const { bar } = aRepo(t);
-  assert.deepEqual(bar({ '.gitattributes': '*.js -diff\n', 'src/b.js': lines(1000) }), { ok: false, why: 'over the bar: src/b.js is binary, so its lines cannot be counted' });
+  // Git reads attributes from the worktree, where the fix's own file is.
+  const [file, text] = [path.join(repo, '.gitattributes'), '*.js -diff\n'];
+  fs.writeFileSync(file, text);
+  t.after(() => fs.rmSync(file));
+  assert.deepEqual(bars({ '.gitattributes': text,'src/b.js': lines(1000) }), [{ ok: false, why: 'over the bar: src/b.js is binary, so its lines cannot be counted' }]);
 });
 
-test('a test is told by its place or its name', (t) => {
-  const { bar } = aRepo(t);
-  for (const name of ['src/a.test.mjs', 'src/a.spec.ts', 'tests/test_a.py', 'pkg/a_test.go', 'src/__tests__/a.js', 'test_a.py']) {
-    assert.equal(bar({ [name]: lines(150) }).ok, true, name);
-  }
-  for (const name of ['src/latest.js', 'src/contest/a.js', 'src/testUtils.mjs', 'api/v1.spec.yaml']) assert.equal(bar({ [name]: lines(150) }).ok, false, name);
+test('a test is told by its place or its name', () => {
+  const tests = ['src/a.test.mjs', 'src/a.spec.ts', 'tests/test_a.py', 'pkg/a_test.go', 'src/__tests__/a.js', 'test_a.py'];
+  const code = ['src/latest.js', 'src/contest/a.js', 'src/testUtils.mjs', 'api/v1.spec.yaml'];
+  const names = [...tests, ...code];
+  const taken = bars(...names.map((name) => ({ [name]: lines(150) })));
+  assert.deepEqual(names.filter((_, i) => taken[i].ok), tests);
 });
 
-test('a protected path is refused', (t) => {
+test('a protected path is refused', () => {
   for (const name of [
     '.github/workflows/gate.yml', '.gitlab-ci.yml', 'scripts/gate.mjs', 'package.json', 'hooks/stop-gate.js', 'Hooks/stop-gate.js', '.mcp.json',
     'settings.json', '.claude/settings.local.json', 'supabase/migrations/1_a.sql', 'scripts/self-right-bar.mjs', 'scripts/test/self-right-bar.test.mjs',
@@ -86,15 +91,13 @@ test('a protected path is refused', (t) => {
   ]) assert.equal(isProtected(name), true, name);
   for (const name of ['deck/items.mjs', 'src/hooks/useTotal.js', 'src/copyrights.mjs', 'docs/landing.md']) assert.equal(isProtected(name), false, name);
 
-  const { bar } = aRepo(t, { 'hooks/a.js': 'one\n', 'src/a.js': 'start\n' });
-  assert.deepEqual(bar({ 'hooks/a.js': 'two\n' }), { ok: false, why: 'over the bar: hooks/a.js is protected' });
-  assert.deepEqual(bar({ 'hooks/a.js': null, 'src/moved.js': 'one\n' }), { ok: false, why: 'over the bar: hooks/a.js is protected' }, 'a rename out of it');
+  const refused = { ok: false, why: 'over the bar: hooks/a.js is protected' };
+  assert.deepEqual(bars({ 'hooks/a.js': 'two\n' }, { 'hooks/a.js': null, 'src/moved.js': 'one\n' }), [refused, refused], 'an edit of it, and a rename out of it');
 });
 
-/** A right on `repo` with its fix agent's edits as given, and `pilot self-right <…>` run in its worktree. */
+/** A right with its fix agent's edits as given, in a store of its own, and `pilot self-right <…>` run in its worktree. */
 function aFix(t, changed) {
   tempDeck(t);
-  const { repo, base, git } = aRepo(t);
   const { id } = openRight(repo, { kind: 'problem', branch: 'ann-pilot', base, text: 'the total is off' });
   const cwd = rightsOf(repo)[0].worktree;
   const suites = [];
