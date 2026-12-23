@@ -137,25 +137,34 @@
     },
     {
       "slice": "feature",
-      "state": "in QA: fixes in at d27b229, waiting for S16",
+      "state": "in QA: paused for S17",
       "branch": "feat/deck-never-blocks",
       "pr": 286
     },
     {
       "slice": "S16 A closing report holds the deck once",
-      "state": "pushed d72ab5b",
+      "state": "integrated",
       "after": [
         "S15"
       ],
       "branch": "slice/deck-never-blocks-s16",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-deck-never-blocks-s16"
+    },
+    {
+      "slice": "S17 Two quick Sign offs never freeze the deck",
+      "state": "pushed 1c4576e",
+      "after": [
+        "S16"
+      ],
+      "branch": "slice/deck-never-blocks-s17",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-deck-never-blocks-s17"
     }
   ],
   "findings": [
     {
       "source": "qa",
       "decision": "kept",
-      "what": "Q1 — a start with something to write stalls the deck 1.4 to 4.3 s, over spec 4's 1 s; same fix as N3. The timed start is still to be rerun",
+      "what": "Q1 — a start with something to write stalls the deck 1.4 to 4.3 s, over spec 4's 1 s; same fix as N3. Now 549, 550, 607 ms",
       "fixed": "d27b2294"
     },
     {
@@ -170,14 +179,21 @@
       "what": "Q3 — E12's refusal is not in the spec's words: the second Land again is refused as asked, and the words predate this feature"
     },
     {
-      "source": "fundamentalist",
+      "source": "qa",
       "decision": "kept",
-      "what": "F1 simplify — a closing report parses the store 13 times and holds the deck 2.1 to 2.9 s, over spec 4's 1 s. Built in S16, d72ab5b2, reviewed, not integrated yet: 294 to 358 ms"
+      "what": "Q4 — two Sign offs 100 ms apart with both worktrees gone stall the deck 1253 to 1657 ms (E14) and 992, 1065 ms (E13), over spec 4's 1 s. OPEN: QA is fixing it"
     },
     {
       "source": "fundamentalist",
       "decision": "kept",
-      "what": "F2 simplify — `held` has two contracts on the store writes, and a wrong guess loses a write with no error. Built in S16, d72ab5b2, not integrated yet"
+      "what": "F1 simplify — a closing report parses the store 13 times and holds the deck 2.1 to 2.9 s, over spec 4's 1 s. Now 294 to 358 ms",
+      "fixed": "28c15373"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "F2 simplify — `held` has two contracts on the store writes, and a wrong guess loses a write with no error",
+      "fixed": "28c15373"
     },
     {
       "source": "fundamentalist",
@@ -199,7 +215,8 @@
     {
       "source": "fundamentalist",
       "decision": "kept",
-      "what": "F6 simplify — the rule for a gate2's base is written more than once; one helper. Built in S16, d72ab5b2, not integrated yet"
+      "what": "F6 simplify — the rule for a gate2's base is written more than once; one helper",
+      "fixed": "28c15373"
     },
     {
       "source": "fundamentalist",
@@ -233,44 +250,9 @@
       "what": "R2 — four of the five new hold names have no test of their own: they use the same `held` call, which is tested"
     }
   ],
-  "next": "S16 is integrating onto d27b2294. Then `pilot checks <tip> --wait 45` and send QA (a44892ecca93b02a5) the tip for part 2: quiet timed runs, walkthrough, gate2 with `Security: approve`.",
-  "updatedAt": "2026-12-23T15:33:29.921Z",
+  "next": "S17 (1c4576ed) is integrating onto e46b862b, its security review beside it. Then `pilot checks <tip> --wait 45` and a fresh QA in the existing QA worktree for part 2 (friction's QA HAND-OFF for part 2): quiet runs, probes, walkthrough, gate2.",
+  "updatedAt": "2026-12-23T17:01:59.138Z",
   "friction": [
-    {
-      "agent": "pilot-co-pilot",
-      "what": "S6's brief, beyond its slice file: add a --log option to bench-deck.mjs (it deletes deck.log); run named tests with gate.mjs --cost; the driven test covers S13's Sign off and start; its 700 ms bench bar may miss as S13's press did, so take several interleaved runs and report, never edit the bar",
-      "evidence": "S5's and S13's reports"
-    },
-    {
-      "agent": "pilot",
-      "what": "S14's brief, part 1, no slice file: profile a second Sign off right after a first (711, 1336, 1054 ms, over spec 4's 1 s); confirm or refute that the first landing's settle holds it, then cut its repeated store reads and writes as S13 did. Bar: under 1 s in each of 3 runs on a store copy, aim under 700; over 150 lines, stop and send main the numbers",
-      "evidence": "co-pilot hand-back at dea56bec"
-    },
-    {
-      "agent": "pilot",
-      "what": "S14's brief, part 2: S13 lets a failing feature-row note stop a signed landing (startLanding runs noteLanding unguarded as beginLanding's within). Restore the old behaviour: the note's failure is logged, the landing is stored and starts, still in one write. A test red on dea56bec, green after",
-      "evidence": "deck/landing.mjs startLanding at c5d75737"
-    },
-    {
-      "agent": "pilot",
-      "what": "ASSUMED by the pilot: S13's first Sign off press stands as a recorded miss at 684, 896, 798 ms (aim 700, under 1 s); lower needs the rebuild in itm_f95bc202adc1. Gate 2 lists it",
-      "evidence": "S13 B4"
-    },
-    {
-      "agent": "pilot-implementer",
-      "what": "S6's first implementer reached its context notice after B1 to B4; B5, --log and the bench went to a second one on the same branch",
-      "evidence": "251k tokens, 43 tool calls, handed off clean at dec636d3"
-    },
-    {
-      "agent": "pilot-implementer",
-      "what": "driving a daemon through every gate: a gate2 press is refused once a landing is stored, run records are one per slug, a closing report needs a green ticket; each cost one run to find",
-      "evidence": "S6's hand-off at dec636d3"
-    },
-    {
-      "agent": "pilot-co-pilot",
-      "what": "S6's limits for the reviews and Gate 2: the two calls allowed on main are not driven, nor a stop of a stalled wait or a timed-out child; the graph test matches by file and function, so a second call inside a listed function passes it; a computed import is not followed",
-      "evidence": "S6's hand-off at dec636d3"
-    },
     {
       "agent": "pilot",
       "what": "S14 stays as built at 153 added lines, over the 150 limit; review fixes may take it to 200. Integrate only with the whole second press measured under 1 s in 3 runs and the note test shown red on dea56bec",
@@ -435,6 +417,41 @@
       "agent": "pilot-co-pilot",
       "what": "Security review of the later diffs, 78e5d8b3..d27b2294 and 78e5d8b3..d72ab5b2: APPROVE, 0 findings (a9fc00dad95960f59). Gate 2 reads `Security: approve`, if S16 merges with no hand-resolved conflict",
       "evidence": "the reviewer's report; merge-tree 41b596e2 is clean"
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "QA's figures at e46b862b, longest wait, load 10 to 62%: Sign off with worktree gone 938, 837, 938; second one 942, 960, 944; closing report 291, 308, 331; start with a reply 423, 399, 398; start with a write 549, 550, 607; gate1 329-392; gate2 176-301; idle 427. The reply at the start is answered after 2369-2783 ms",
+      "evidence": "QA's part 2 message"
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "live probes: E4, E6, E8, E9, E11, E15 pass, E14 passes in words; E1, E5, E10, E16 to E19 stand on named tests, not provoked by hand. Left: pilot test --as qa, bench with E20, the report in a browser, walkthrough, gate2",
+      "evidence": "QA's part 2 message"
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "S17 added for Q4: it passes a third file and QA's context was full. It starts from QA's local experiment 06441c37 (E14 827, 751, 948; E13 716, 713, 660 ms). ASSUMED: a third Sign off pressed inside the short gap may start before an older queued one; nothing is lost, it starts at the next settle",
+      "evidence": "QA's second hand-off"
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "QA HAND-OFF for part 2, once S17 is in: re-time Sign off with worktree gone (3 quiet runs, beside 938, 837, 938), E13, E14, one start, report and gate post; probe E4, E14, E15 again; then `pilot test --as qa`, bench and E20, the closing report in a browser, the Differences question, walkthrough, gate2",
+      "evidence": "worktree C:/Users/jrylk/Projects/pilot-qa-deck-never-blocks, its local 06441c37 superseded by S17"
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "QA's tools, qa-dnb in the 79cf6ec4 scratchpad, under eval \"$(pilot gh-stub)\": pair.sh (E13, E14), t1.sh (presses, starts), report.mjs and gates.mjs through gcpu.mjs, edge2.mjs with SCENARIO=E4, E6, E14, E15 or gate, live/drive.mjs with live/serve.mjs for the browser. Delete run-* after",
+      "evidence": "QA's second hand-off"
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "a pinger in the same process as synchronous git measures its own stall: three false E14 figures",
+      "evidence": "QA's second hand-off"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "plain `node --test` fails 11 drift, gate2 and planted-git tests that pass the gate's way, on the base too; `pilot test` took 12.7 minutes and printed nothing until its end",
+      "evidence": "S17's report at 1c4576ed"
     }
   ],
   "trailers": {
@@ -646,6 +663,19 @@
         "Evidence: B3 read: all production calls of the functions concerned listed with a paren-matching script, so split calls count; none passes the wrong kind. `writeToThread(id, change, held, unwritten)` holds the rule",
         "Evidence: B4 read: `recordNaming` in gate2-evidence.mjs replaces both copies F6 names, and two more in that file"
       ]
+    },
+    "S17": {
+      "at": "1c4576edfd0c1c0f4ee197aaa962cd6ca346fee4",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE",
+        "Review: pilot:typescript-reviewer ada96cde7d50ef617 0/1/0/0/0 1 0 1 0",
+        "Review: validator a683587676bb25694 0/1/0/0/0 1 0 0 0",
+        "Evidence: B1 test: each settle and the queued start run in separate passes of the loop, red on e46b862b; run: longest wait E14 607, 599, 617 ms and E13 694, 496, 621 ms, at 11 to 26% load",
+        "Evidence: B2 test: in the gap the landing count is 1 and /api/exit answers 409, red on e46b862b",
+        "Evidence: B3 test: a third Sign off in the gap starts alone and the queued one starts at the next settle; one dismissed in the gap never starts; both red on e46b862b",
+        "Evidence: B4 test: the store copied in the gap reads queued, and the next start lands it once, red on e46b862b",
+        "Evidence: B5 read: `settled` is gone from startQueued and startLanding with its text; write-line.mjs header reads \"a turn is the next pass of the loop, never the caller's own (S17)\""
+      ]
     }
   },
   "principles": {
@@ -845,6 +875,21 @@
       "agent": "security-reviewer",
       "start": "2026-12-23T15:34:30.000Z",
       "end": "2026-12-23T15:36:00.000Z"
+    },
+    {
+      "agent": "pilot-qa",
+      "start": "2026-12-23T15:52:00.000Z",
+      "end": "2026-12-23T16:32:00.000Z"
+    },
+    {
+      "agent": "pilot-implementer",
+      "slice": "S17",
+      "start": "2026-12-23T16:32:30.000Z",
+      "end": "2026-12-23T17:07:10.000Z"
+    },
+    {
+      "agent": "security-reviewer",
+      "start": "2026-12-23T17:08:30.000Z"
     }
   ],
   "tests": [
@@ -1135,6 +1180,24 @@
       "exit": 0,
       "minutes": 17.53,
       "at": "2026-12-23T15:31:02.434Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/deck-never-blocks",
+      "sha": "d27b22940ae82a32103f58cc86c7aa53239db52e",
+      "scope": "full suite: selection is 49167 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 18.31,
+      "at": "2026-12-23T15:50:14.453Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/deck-never-blocks-s17",
+      "sha": "1c4576edfd0c1c0f4ee197aaa962cd6ca346fee4",
+      "scope": "full suite: selection is 50301 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 12.71,
+      "at": "2026-12-23T17:00:09.686Z"
     }
   ]
 }
