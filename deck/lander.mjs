@@ -13,7 +13,7 @@ import { KIND_CREW_HANDOFF, KIND_GATE2, KIND_REPORT, SIGN_OFF, authorKind, isOpe
 import { keptWorktree, landerDue } from './landing-replies.mjs';
 import { isRunning, repoOf } from './runs.mjs';
 import { readLander, writeLander } from './store-landers.mjs';
-import { processTable } from './procs.mjs';
+import { readTable } from './off-main.mjs';
 import { listItems, repliesSince, resolveItem } from './store.mjs';
 import { noteDeck } from './store-items.mjs';
 import { PLUGIN_ID } from '../scripts/reach.mjs';
@@ -140,13 +140,18 @@ const newsSince = (items, due, repo, since) => items.some((item) => item?.kind =
   && (String(item.landing?.at ?? '') > since || (due.includes(item.id) && messagesOf(item)
     .some((message) => String(message?.repliedAt ?? '') > since && (message?.from === 'user' || authorKind(message?.author) === 'pilot')))));
 
+/** The process list outside a tick that has read it: not read, so a live pid only the list could place is left to the tick (deck-never-blocks L7). */
+const notRead = () => {
+  throw new Error('the process list was not read');
+};
+
 /**
  * Start `repo`'s lander when a signed gate2 is due there and none is live (spec 1, 8): one spawn through
  * `startHeadless`, cwd the repository, the brief on stdin. On its exit the record is cleared, or kept as a crash count
  * when it made no move, and `ensureLander` runs again (L7). Never throws; `started: false` says why.
  */
 export function ensureLander(repo, deps = {}) {
-  const { now = () => new Date(), alive = isRunning, table = processTable } = deps;
+  const { now = () => new Date(), alive = isRunning, table = notRead } = deps;
   try {
     const items = listItems();
     const due = landerDue(items, repo);
@@ -183,7 +188,7 @@ export function ensureLander(repo, deps = {}) {
     heard.add(child.pid);
     child.once('exit', () => {
       heard.delete(child.pid);
-      landerExited(repo, child.pid, deps);
+      landerExited(repo, child.pid, { ...deps, table: undefined }); // a list read for this start is long old by then
     });
     // Its brief named them, so they are handed: no lander resolves, and a ticketless one no settle closes. Closed once
     // the brief is written, not read: a child dead before reading it loses only the resume lines, since its gate2 stays due.
@@ -393,27 +398,56 @@ function landerOwner(record, { alive, table, now }) {
   return row && Math.abs(now - row.ageS * 1000 - Date.parse(record.startedAt)) <= START_SLACK_MS ? 'ours' : 'gone';
 }
 
+/** Whether a tick's own read of the process list is still out. */
+let ticking = false;
+
 /**
- * The daemon's start and its 60 s tick (spec 10, A4): per repository with a gate2, a live recorded lander is adopted
+ * The daemon's start and its 60 s tick (spec 10, A4): one pass with no process list, then, for the repositories whose
+ * lander only the list can place, a second over fresh rows (deck-never-blocks L7); a tick is skipped while the last
+ * one's read is out (L6). `deps.table` given is one pass over it, in place. `deps.read` answers the rows' promise.
+ * Never rejects.
+ */
+export async function reconcileLanders(deps = {}) {
+  const { now = Date.now, table, read = readTable } = deps;
+  if (table) return void reconcilePass(deps, now());
+  if (ticking) return;
+  ticking = true;
+  try {
+    const unplaced = reconcilePass({ ...deps, table: notRead }, now());
+    if (unplaced.length === 0) return;
+    const askedAt = now();
+    const rows = await read();
+    // The rows are dated by the question. Past the slack (the machine slept) they would make a live lander look like another's process.
+    if (now() - askedAt > START_SLACK_MS) throw new Error('its rows came too late to judge by');
+    reconcilePass({ ...deps, table: () => rows }, askedAt, unplaced);
+  } catch (err) {
+    console.error('[deck] the process list could not be read; the recorded landers are left as they are:', err?.message ?? err);
+  } finally {
+    ticking = false;
+  }
+}
+
+/**
+ * One pass of the tick, as at `at`, over the repositories in `only` or all: per repository with a gate2, a live recorded lander is adopted
  * (pid and `startedAt` both match), never doubled; one hung past its idle end plus the backstop is killed by its
  * recorded pid alone, never by name; a dead one whose exit no listener heard (a daemon restart) is counted as its exit
  * was, which starts the next when a gate2 is due. `deps` carries `now` (ms), `alive`, `table` and `kill`, and
- * `ensureLander`'s seams. Never throws.
+ * `ensureLander`'s seams. Answers the repositories whose lander the table could not place. Never throws.
  */
-export function reconcileLanders(deps = {}) {
-  const { now = Date.now, alive = isRunning, table = processTable, kill = (pid) => process.kill(pid) } = deps;
-  const at = now();
+function reconcilePass(deps, at, only) {
+  const { now = Date.now, alive = isRunning, table, kill = (pid) => process.kill(pid) } = deps;
+  const unplaced = [];
   const startDeps = { ...deps, now: () => new Date(now()) };
   let items;
   try {
     items = listItems();
   } catch (err) {
     console.error('[deck] the landers could not be reconciled:', err.message);
-    return;
+    return unplaced;
   }
   const repos = [];
   for (const item of items) if (item?.kind === KIND_GATE2 && typeof item.repo === 'string' && !repos.some((repo) => sameRepo(repo, item.repo))) repos.push(item.repo);
-  for (const repo of repos) {
+  for (const repo of only ?? repos) {
     try {
       const record = readLander(repo);
       // An idle-ended lander's pid is dead by design: `ensureLander` starts the next only on news (QA-F2).
@@ -422,7 +456,10 @@ export function reconcileLanders(deps = {}) {
         continue;
       }
       const owner = landerOwner(record, { alive, table, now: at });
-      if (owner === 'unknown') continue; // never a second, never a kill, on a table that cannot be read
+      if (owner === 'unknown') {
+        unplaced.push(repo); // never a second, never a kill, on a table that cannot be read
+        continue;
+      }
       if (owner === 'ours') {
         if (landerWaitEnd(withLandingMoves(record, items, repo), at, landerIdleMs() + BACKSTOP_MS) === 0) {
           console.error(`[deck] the lander ${record.pid} in ${repo} made no move past its idle end: killed`);
@@ -436,4 +473,5 @@ export function reconcileLanders(deps = {}) {
       console.error(`[deck] the lander in ${repo} could not be reconciled:`, err.message);
     }
   }
+  return unplaced;
 }

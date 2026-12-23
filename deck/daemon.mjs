@@ -35,15 +35,14 @@ import { writeOpenFile } from './launch.mjs';
 import { createDeckHttpServer, DECK_HOST, deckPort, deckUrl } from './server.mjs';
 import { holdIdle } from './idle.mjs';
 import { reconcileLanders } from './lander.mjs';
-import { adoptLandings, closeLandedAtStart, landingsRunning, startQueued } from './landing.mjs';
+import { adoptLandings, closeLandedAtStart, landingsRunning } from './landing.mjs';
 import { announceChange } from './server-wait.mjs';
 import { judgeOffMain } from './liveness.mjs';
-import { readTable } from './off-main.mjs';
+import { offMain, readTable } from './off-main.mjs';
 import { oneLine } from './one-line.mjs';
 import { holdLeash, leashFrom } from './leash.mjs';
 import { readMachine, rootsOf } from './machine.mjs';
 import { probeDeck } from './probe.mjs';
-import { processTable } from './procs.mjs';
 import { STALL_AGE_S, noteStall, reapStalled } from './stalled-waits.mjs';
 import { archiveOld, listItems, listLiveRuns, postItem, storeDir } from './store.mjs';
 import { toStored } from './store-codec.mjs';
@@ -153,7 +152,7 @@ export function startDaemon({ port = deckPort(), host = DECK_HOST, exit } = {}) 
  * The user's deck's idle rule (L2): every request stamps the clock, and `onIdle` runs once 10
  * minutes pass with no request, no landing and no `claude` process. Returns stop().
  */
-export function holdUsersDeckIdle(server, onIdle, { now = Date.now, table = processTable, landings = landingsRunning, intervalMs } = {}) {
+export function holdUsersDeckIdle(server, onIdle, { now = Date.now, table = readTable, landings = landingsRunning, intervalMs } = {}) {
   let lastRequestAt = now();
   server.on('request', () => {
     lastRequestAt = now();
@@ -273,11 +272,12 @@ export async function main() {
   startCallLog();
   startMemoryLog('daemon');
   // Before any press is read: a live land child is re-adopted (never-stuck spec 21) and every other landing reads
-  // interrupted (spec 7), in adoptLandings' one sweep, so no second sweep can interrupt a child that exits between them.
-  void adoptLandings({ announce: announceChange });
+  // interrupted (spec 7), in adoptLandings' one sweep, so no second sweep can interrupt a child that exits between them;
+  // the queued ones start after it. A press while its list is read lands as any other (deck-never-blocks L8).
+  void adoptLandings({ announce: announceChange, table: readTable });
   // The recorded lander is adopted, never doubled, and a hung one killed by its pid; each minute after, the same pass
   // hears an exit this daemon has no listener for (standing-lander spec 10, A4).
-  reconcileLanders();
+  void reconcileLanders();
   setInterval(reconcileLanders, LANDER_RECONCILE_MS).unref();
   // Old closed items move to the month archive here and daily, never from writeDeck or startDaemon (store-durability L4).
   const archive = () => {
@@ -299,11 +299,17 @@ export async function main() {
       console.error(`[deck] ${line}, and the line could not be noted:`, err.message);
     }
   };
-  const reap = () => {
+  const stop = (rows, table) => offMain('./stalled-waits.mjs', 'stopStalled', rows, table);
+  let reaping = false;
+  const reap = async () => {
+    if (reaping) return; // the last scan is still reading or stopping
+    reaping = true;
     try {
-      for (const line of reapStalled({ read: processTable, runs: listLiveRuns, note, stallAgeS })) console.error(`[deck] ${line}`);
+      for (const line of await reapStalled({ read: readTable, runs: listLiveRuns, stop, note, stallAgeS })) console.error(`[deck] ${line}`);
     } catch (err) {
       console.error('[deck] the stalled-wait scan failed:', err?.message ?? err); // a scan never takes the deck down
+    } finally {
+      reaping = false;
     }
   };
   setInterval(reap, Math.min(STALL_SCAN_MS, stallAgeS * 1000)).unref();
@@ -318,12 +324,6 @@ export async function main() {
     noticeExported(storeDir(), postItem);
   } catch (err) {
     console.error('[deck] the store export could not be noticed:', err.message);
-  }
-  // A press the last daemon queued starts (gate2-frees-lane spec 7).
-  try {
-    startQueued();
-  } catch (err) {
-    console.error('[deck] the landings a restart left queued could not start:', err.message);
   }
   console.error(readUsageSwitch().enabled ? `[deck] logging on, ${storeDir()}` : '[deck] logging off (pilot logging on)');
   // After the listen, so it delays nothing but itself; here and not in `startDaemon`, which the suite calls.
