@@ -157,7 +157,6 @@ flowchart TD
   auditor["pilot:pilot-auditor"]
   audit(["the audit: what slows agents in your repository, ranked"])
   analyst["pilot:pilot-problem-analyst"]
-  proposal(["the proposal: one row per confirmed cause, as tickets for your yes"])
   opportunist["pilot:pilot-opportunity-analyst"]
   opportunities(["the opportunities: the fix, a bit further, the same weakness elsewhere, extensions"])
   coPilot["pilot:pilot-co-pilot"]
@@ -202,9 +201,8 @@ flowchart TD
   auditor -->|"posts what it measured, each row with its evidence"| audit
   audit -->|"the fixes you pick, which it posts as tickets"| auditor
   pilot -->|"a bug or a slowness whose cause is unknown, in your words"| analyst
-  analyst -->|"posts each cause it confirmed by experiment, with its fix"| proposal
-  proposal -->|"your yes, which it posts as tickets"| analyst
-  pilot -->|"a confirmed cause too big for a small fix, handed over as a case"| opportunist
+  analyst -->|"a cause it confirmed by experiment, with its small fix, started with no question to you"| righter
+  pilot -->|"a confirmed cause too big for a small fix, or a small fix that did not land, handed over as a case"| opportunist
   opportunist -->|"posts one table: the fix and what it opens, ranked by value over cost"| opportunities
   opportunities -->|"your yes, which it posts as tickets"| opportunist
   pilot -->|"the problem in your words, and a first list of what the feature must do"| depth
