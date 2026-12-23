@@ -152,6 +152,10 @@ struct Played {
     black: Option<Instant>,
     /// It stayed black too long. It is kept, paused, until nothing shows it, so its copy is free to delete.
     stuck: bool,
+    /// Paused because the window went out of sight: it plays on when the window is back (`seen`).
+    held: bool,
+    /// Its time at the last poll, 0 while it stood still.
+    time: f64,
 }
 
 /// How long a video may play without a picture before the window says it could not be shown: Rune reports no
@@ -166,6 +170,11 @@ fn is_stuck(black: &mut Option<Instant>, black_now: bool, now: Instant) -> bool 
         return false;
     }
     now.duration_since(*black.get_or_insert(now)) >= BLACK
+}
+
+/// Whether a clip's time went from its last half second to its first between two polls, a quarter second apart.
+fn has_wrapped(before: f64, now: f64, length: Option<f64>) -> bool {
+    length.is_some_and(|length| now < 0.5 && now < before && before > length - 0.5)
 }
 
 impl Played {
@@ -255,6 +264,8 @@ pub struct MediaCache {
     uploaded: (Sender<Uploaded>, Receiver<Uploaded>),
     downloaded: (Sender<Downloaded>, Receiver<Downloaded>),
     ticking: Arc<AtomicU64>,
+    /// Whether no one can see the window (`seen`).
+    unseen: bool,
     /// Whether a clip played at the last poll: the one that sees it stop draws its end.
     played: bool,
     /// The file in front of the window (S17), none when closed; `viewer::open` and `close` set it. Rune draws one
@@ -277,6 +288,7 @@ impl Default for MediaCache {
             uploaded: mpsc::channel(),
             downloaded: mpsc::channel(),
             ticking: Arc::default(),
+            unseen: false,
             played: false,
             front: None,
             opener: String::new(),
@@ -543,6 +555,8 @@ fn clip_of(
                 copy: path,
                 black: None,
                 stuck: false,
+                held: false,
+                time: 0.0,
             })
         }
         Err(Error::Status(404)) => Clip::Removed,
@@ -833,6 +847,23 @@ pub fn uploads<'a>(chips: impl IntoIterator<Item = &'a Chip>) -> (usize, usize) 
     counts
 }
 
+/// The window went out of sight, minimised or covered whole, or came back (`App::on_visibility`). A video waits
+/// paused while no one can see it and plays on after: Rune frees a decoded picture only once the window draws it,
+/// and draws an unseen window once a second at most, so the video would run at a fifth of its speed.
+pub fn seen(s: &mut State, seen: bool) {
+    let cache = &mut s.regions.media;
+    cache.unseen = !seen;
+    for clip in cache.clips.values_mut() {
+        if let Clip::Ready(played) = clip
+            && seen
+            && std::mem::take(&mut played.held)
+        {
+            played.player().play();
+        }
+    }
+    wake_up(&s.pending.wake);
+}
+
 /// The window's media work, from `app::poll`: starts a fetch for each picture of the view not yet
 /// held, takes what fetches and uploads left, and says whether the window should draw again. A picture, and a clip
 /// that failed, is let go once neither the thread, the chat nor the viewer shows it: opened again, it is asked for again.
@@ -893,6 +924,23 @@ pub fn poll(s: &mut State) -> bool {
                 played.stuck = true;
                 changed = true;
             }
+            // Rune misses the end of a video whose last picture is stamped past its length: its picture stands
+            // still and its time starts over. Back to the start, paused, so Play plays it again.
+            let player = played.player();
+            let time = if player.is_playing() {
+                player.time()
+            } else {
+                0.0
+            };
+            if !player.is_audio()
+                && player.is_playing()
+                && has_wrapped(played.time, time, player.duration())
+            {
+                player.pause();
+                player.seek(0.0);
+                changed = true;
+            }
+            played.time = time;
         }
     }
     let broken: Vec<String> = cache
@@ -906,12 +954,18 @@ pub fn poll(s: &mut State) -> bool {
     }
     // A clip plays while its thread is open or the chat shows it; leaving it pauses the clip, which keeps its place.
     let mut playing = false;
-    for (id, clip) in &cache.clips {
+    for (id, clip) in &mut cache.clips {
         if let Clip::Ready(played) = clip
             && played.player().is_playing()
         {
             let player = played.player();
             if shown.iter().any(|file| &file.id == id && is_clip(file)) {
+                if cache.unseen && !player.is_audio() {
+                    player.pause();
+                    played.held = true;
+                    changed = true;
+                    continue;
+                }
                 playing = true;
             } else {
                 player.pause();
@@ -1531,5 +1585,14 @@ mod tests {
         assert!(!is_stuck(&mut black, true, at(3100)));
         assert!(!is_stuck(&mut black, true, at(6000)));
         assert!(is_stuck(&mut black, true, at(6100)));
+    }
+
+    #[test]
+    fn a_clip_has_wrapped_when_its_time_goes_from_its_end_to_its_start() {
+        assert!(has_wrapped(2.7, 0.1, Some(2.8)));
+        assert!(!has_wrapped(2.5, 2.7, Some(2.8)), "still playing");
+        assert!(!has_wrapped(1.0, 0.1, Some(2.8)), "a seek to the start");
+        assert!(!has_wrapped(0.0, 0.1, Some(0.4)), "a short clip's start");
+        assert!(!has_wrapped(0.0, 0.1, None), "its length not read yet");
     }
 }

@@ -242,6 +242,57 @@ fn a_clip_muted_before_its_first_play_plays_silent_and_a_press_on_the_picture_pl
     });
 }
 
+/// The window goes out of sight or comes back, and polls, as it does on that wake.
+fn seen(rt: &mut Runtime<State>, seen: bool) {
+    media::seen(&mut rt.state, seen);
+    media::poll(&mut rt.state);
+}
+
+fn plays(rt: &Runtime<State>, file: &Descriptor) -> bool {
+    let player = rt.state.regions.media.player(&file.id);
+    player.is_some_and(|player| player.is_playing())
+}
+
+/// Presses Play on `file` and polls until it plays, with no draw: a draw would open the test's MP4, which holds
+/// no picture, and fail it.
+fn play_undrawn(rt: &mut Runtime<State>, file: &Descriptor) {
+    media::play(&mut rt.state, file);
+    let start = Instant::now();
+    while !plays(rt, file) {
+        assert!(start.elapsed() < Duration::from_secs(10), "it plays");
+        std::thread::sleep(Duration::from_millis(20));
+        media::poll(&mut rt.state);
+    }
+}
+
+#[test]
+fn out_of_sight_a_playing_video_waits_and_a_sound_plays_on() {
+    let (_deck, mut rt, files) = window_with(&[("clip.mp4", mp4()), ("tone.wav", wav(30))]);
+    let plays = |rt: &Runtime<State>, file: usize| plays(rt, &files[file]);
+    for file in &files {
+        play_undrawn(&mut rt, file);
+    }
+    seen(&mut rt, false);
+    assert!(!plays(&rt, 0), "the video waits");
+    assert!(plays(&rt, 1), "the sound plays on");
+    seen(&mut rt, true);
+    assert!(plays(&rt, 0) && plays(&rt, 1), "the video plays on");
+}
+
+#[test]
+fn a_video_paused_by_hand_stays_paused_when_the_window_comes_back() {
+    let (_deck, mut rt, files) = window_with(&[("clip.mp4", mp4())]);
+    play_undrawn(&mut rt, &files[0]);
+    // Held once and back, so an old hold cannot start it again.
+    seen(&mut rt, false);
+    seen(&mut rt, true);
+    media::play(&mut rt.state, &files[0]);
+    assert!(!plays(&rt, &files[0]), "paused by hand");
+    seen(&mut rt, false);
+    seen(&mut rt, true);
+    assert!(!plays(&rt, &files[0]), "still paused");
+}
+
 #[test]
 fn a_log_opens_at_its_own_address_and_downloads() {
     let (deck, mut rt, files) = window_with(&[("server.log", b"one line\n".to_vec())]);
