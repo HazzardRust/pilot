@@ -137,6 +137,8 @@ Grilling level: Functionality, *assumed*: the deck took the default after 20 min
   Verdict: stands
 - **A9** The scan runs every 5 minutes, only while the deck is up. Trades: a red with no deck running waits for the next start, which scans at once; until then the person sees only GitHub's red mark and its email (E11). Rejected: a CI job that starts agents. Level: technical.
   Verdict: stands
+- **A10** (added while building) The idle memory test's limit is taken early from deck-never-blocks S11 (8ec10ede): 96 MB on CI, 104 MB elsewhere. The cause of the rise on Windows is unknown; the base 04a573fa already reads 98.0 to 98.9 MB. Trades: 104 MB could hide a rise this feature causes, so the idle reading is taken before and after S1, and more than 2 MB is raised. Rejected: waiting for deck-never-blocks to land. Level: technical.
+  Verdict: stands
 - red team: `start` through a route would take `deck/server-routes.mjs` past 800 lines once its 2 neighbours land; L4's directory replaced it. A PR from a fix onto a feature branch would break "no PR targets `feat/<slug>`"; L5 pushes instead. Without `FULL_TRIGGERS` in the protected paths a fix could edit `scripts/gate.mjs` and pass its own tests; added.
 - red team, S4 to S9: the user's deck would stop as idle while a right waited on CI, so a running right now counts as awake (S1). A scratch deck with a copied store would have started agents on the real repositories (L9). A fix red on CI needs a new agent after the first has exited, so starts are counted per round, not per right (S1, S3). The scan had no owner for its clock; `tickScan` runs it at the deck's start and every 5 minutes (S4). A trivial change has no slices, so spec 9 could not see it: the pilot reports 1 row for it (S9). The short path's removal touched 27 files: cut into code (S8) and wording (S9).
 
@@ -161,6 +163,7 @@ The 6 are S3, S4, S5, S6, S7 and S9. S1 and S8 start together, once deck-message
 | [S7](slices/S7.md) The problem analyst picks self-right or a case | 4, 8 | `agents/pilot-problem-analyst.md`, `agents/pilot-opportunity-analyst.md`, `skills/problem-analysis/SKILL.md`, `skills/pilot-problems/SKILL.md` | S2 (`BAR`) | `pilot:typescript-reviewer` |
 | [S8](slices/S8.md) The deck no longer treats a small plan differently | 5 | `deck/items.mjs`, `deck/lanes.mjs`, `deck/gate2-evidence.mjs`, `deck/gate2-answer.mjs`, `deck/view/tickets.mjs`, `deck/ui/render-rail.mjs`, `deck/ui/deck.css`, `deck/rune/src/regions/tickets.rs`, `hooks/session-handoff.js`, their tests | – | `pilot:typescript-reviewer`, `pilot:rust-reviewer` |
 | [S9](slices/S9.md) No instruction mentions the short path, and Gate 2 names self-right | 1, 5, 9 | `agents/pilot.md`, `rules/vertical-execution.md`, `docs/OPERATING.md`, `deck/README.md`, `skills/pilot-ci`, `pilot-concluding`, `pilot-slices` and `pilot-walkthrough` (each `SKILL.md`), `fixtures/verdicts/architecture.md`, their tests | S2 (`scripts/test/pilot-agents.test.mjs`) | `pilot:typescript-reviewer` |
+| [S10](slices/S10.md) Idle memory limit: 96 MB on CI, 104 MB elsewhere (added) | – | `deck/test/daemon-rss.test.mjs` | – | `pilot:typescript-reviewer` |
 
 New test files are in the slice files. Files shared with runs not yet landed:
 
@@ -192,4 +195,5 @@ New test files are in the slice files. Files shared with runs not yet landed:
 | S7 | planned | – | – | – | S2 | 4, 8 |
 | S8 | planned | – | – | – | – | 5 |
 | S9 | planned | – | – | – | S2 | 1, 5, 9 |
-| feature | planned | feat/self-right | – | – | S1-S9 | 1-13 |
+| S10 | planned (added) | – | – | – | – | – |
+| feature | planned | feat/self-right | – | – | S1-S10 | 1-13 |
