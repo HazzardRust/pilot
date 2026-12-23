@@ -577,6 +577,35 @@ test('a box with text in it is skipped even after the user has clicked away', as
   );
 });
 
+test('a reply box holding dropped files is skipped though its words are empty (deck-media S1)', async () => {
+  const chip = {};
+  const reply = { ...aRegion('reply', '<form>the box, a chip</form>', aBox('')), querySelectorAll: (selector) => (selector === '.chips li' ? [chip] : []) };
+  const page = aPage([reply]);
+
+  await page.changed([aRegion('reply', '<form>a fresh box</form>')]);
+
+  assert.equal(reply.innerHTML, '<form>the box, a chip</form>', 'a swap would take the uploaded files out of the reply');
+});
+
+test("focus in a player or on a picture does not hold the thread, but focus on any other link still does (deck-media S5, S16)", async () => {
+  const inside = (figure) => ({ closest: (query) => (query === '[data-media]' && figure ? {} : null) });
+  const control = inside(true);
+  const link = inside(false);
+  const aThread = (html, focused) => ({ ...aRegion('thread', html), contains: (node) => node === focused });
+  const playing = aThread('<p>the first answer</p>', control);
+  const looking = aThread('<p>the first answer</p>', link);
+
+  const page = aPage([playing]);
+  await page.focus(control);
+  await page.changed([aRegion('thread', '<p>the first answer</p><p>a second</p>')]);
+  assert.equal(playing.innerHTML, '<p>the first answer</p><p>a second</p>', 'a thread frozen while a video plays, or after a picture is closed, would hear no reply');
+
+  const other = aPage([looking]);
+  await other.focus(link);
+  await other.changed([aRegion('thread', '<p>the first answer</p><p>a second</p>')]);
+  assert.equal(looking.innerHTML, '<p>the first answer</p>', 'a link the keyboard is on is not taken from under it');
+});
+
 test('the owed change is taken the moment the region goes clean (D1)', async () => {
   const box = aBox('half a reply');
   const reply = aRegion('reply', '<form>the box</form>', box);
