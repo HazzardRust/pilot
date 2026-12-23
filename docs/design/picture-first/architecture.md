@@ -72,7 +72,7 @@ Read at f5cccbc2; the base is now 5d781867.
 | Rune with no deck behind it | 6.96%, exit 0: the 2% line does not catch it |
 | Two PNGs on a file page, photographed | One readable image. Rune's captures are 2560x1600, the web deck's 1280x800 |
 
-**Unconfirmed**, each with its owner: `::1` reachable under the same flags (S2); pictures drawn well on a Gate 1 in both clients (S4); the 7 properties listed in the analysis thread (S1).
+**Unconfirmed**, each with its owner: `::1` reachable under the same flags (S2); pictures drawn well on a Gate 1 in both clients (S4); the 7 properties, which no file here holds: the pilot sends them to the co-pilot once both trial builds are pushed (S1).
 
 **Seams**, from the deepening pass:
 
@@ -109,44 +109,53 @@ The run's record is `docs/adr/NNNN-picture-first.md`.
 
 ## 6. Assumed decisions
 
-**A1** The user is not told which build had the picture until they have picked. About the same counts as not winning.
+- **A1** The user is not told which build had the picture until they have picked. About the same counts as not winning.
 Tradeoff: a close result stops a run the picture may have helped a little, and one build each way leaves luck in. Rejected: showing which is which; three builds each way, at three times the cost.
 Level: functionality. Question: itm_a5d5771fe48e.
+  Verdict: stands — assumed: the user picks blind and about the same stops the run, itm_a5d5771fe48e open
 
-**A2** The trial's cards do not ship with this ticket. The winning branch is kept for itm_a3d857cbdd07.
+- **A2** The trial's cards do not ship with this ticket. The winning branch is kept for itm_a3d857cbdd07.
 Tradeoff: the user waits longer for better cards. Rejected: landing them now, new cards inside the old layout.
 Level: functionality. Question: itm_8565ee399c1e.
+  Verdict: stands — assumed: the trial's cards do not ship here, itm_8565ee399c1e open
 
-**A3** For a screen with nothing to copy, the user picks from two mock-ups in one question, before Gate 1.
+- **A3** For a screen with nothing to copy, the user picks from two mock-ups in one question, before Gate 1.
 Tradeoff: one more question per new screen, and the plan waits on it. Rejected: one mock-up to approve; three.
 Level: functionality. Question: itm_f9bfa77f7e5b.
+  Verdict: stands — assumed: two mock-ups for a new screen, itm_f9bfa77f7e5b open
 
-**A4** Reference pictures are committed under `docs/design/<slug>/pictures/`, from made-up data, at most 1 MB each.
+- **A4** Reference pictures are committed under `docs/design/<slug>/pictures/`, from made-up data, at most 1 MB each.
 Tradeoff: every reader of the repository sees them, for good. Rejected: this machine only, where another computer has no picture.
 Level: functionality. Question: itm_cd6bdd602f52; the user's reply picked neither option, so this stays assumed.
 Their words, "okay i want the change discussed to be systematically a part of pilot deck and how it operates in building UI.", widened lines 3, 6 and 8.
+  Verdict: stands — assumed: pictures saved in the repository, itm_cd6bdd602f52 open
 
-**A5** A plan with nothing to picture writes `Reference: none, <why>` and its slices `Picture: none, <why>`.
+- **A5** A plan with nothing to picture writes `Reference: none, <why>` and its slices `Picture: none, <why>`.
 Tradeoff: the deck checks that a reason is there, not that it is good. Rejected: always a picture.
 Level: functionality. Question: itm_1522ae4800b1.
+  Verdict: stands — assumed: a plan with nothing to picture gives a reason, itm_1522ae4800b1 open
 
-**A6** A capture under 2% drawn fails, on every stack.
+- **A6** A capture under 2% drawn fails, on every stack.
 Tradeoff: it catches an empty picture only. Rune with no deck behind it draws 7% and passes, so someone still looks. Rejected: a higher line, which would refuse sparse real screens; a line per stack, a setting to keep right.
 Level: technical.
+  Verdict: stands
 
-**A7** A running page signs in through `--sign-in <file>`.
+- **A7** A running page signs in through `--sign-in <file>`.
 Tradeoff: an app with a typed login is captured with another tool. Rejected: a key in the address, which reaches the process list and transcripts.
 Level: technical.
+  Verdict: stands
 
-**A8** The deck does not check that a Gate 1 names every changed screen. The slice check and the user do.
+- **A8** The deck does not check that a Gate 1 names every changed screen. The slice check and the user do.
 Tradeoff: a screen left out of both the slices and the post passes. Rejected: the deck reading slice files from git on each post, one more process on its main thread. At 5d781867 the deck can read a signed plan's text (`planAt`), so a picture column in §8 could close this later without a new reader.
 Level: technical.
+  Verdict: stands
 
-**A9** A plan signed before this lands has no stored screens and owes no pairs.
+- **A9** A plan signed before this lands has no stored screens and owes no pairs.
 Tradeoff: runs in flight at the landing finish under neither rule. Rejected: keeping the difference list for them, two rules at once.
 Level: technical.
+  Verdict: stands
 
-**Red team**, by walking each slice's first behaviour against the files:
+### Red team, by walking each slice's first behaviour against the files
 
 - red team: the 7 properties in this plan or `brief.md` would hand the words-only builder the answers. They are written in neither; the co-pilot passes them to the counter only after both builds are pushed.
 - red team: the words-only builder could open the web deck and look. Its brief forbids that page and any picture of it; the co-pilot checks its transcript before the user is asked.
