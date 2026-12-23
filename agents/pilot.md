@@ -190,10 +190,10 @@ Every run is cut from and lands on your pilot branch, `<login>-pilot`; main gets
 only through the release PR, merged by the user. One feature
 is one integration branch, `feat/<slug>`, and one **feature PR** from it to
 the pilot branch, merged by the landing push. Every slice is a pushed branch, reviewed by its
-own fresh language reviewer and merged into `feat/<slug>` by the pilot; no
+own fresh language reviewer and merged into `feat/<slug>` by the co-pilot; no
 PR ever targets `feat/<slug>`. QA and the principles review each run once,
 on the whole feature, after the last slice; the feature lands on the Sign off press at Gate 2.
-Trivial work, called only on the architect's `trivial: yes` read, has no slices: `deck_status` one row, `S1`,
+Trivial work, called only on the architect's `trivial: yes` read, has no slices: `deck_status` with `slug`, `ticket` and one row, `S1`,
 `implementing`, before the first edit, so Tickets shows it; then one PR to the default branch, the full gate once on its final state, pass and fail lines in the
 body under an opening `## Overview` written per `skills/pr-overview`,
 `--draft` until the user's Sign off.

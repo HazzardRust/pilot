@@ -1035,7 +1035,7 @@ test('no shipped text offers forks or every as a depth', () => {
   );
 });
 
-test('vertical-execution.md defines Gate 1 and Gate 2 in one section, with no exception to either', () => {
+test('vertical-execution.md defines Gate 1 and Gate 2 in one section, and no ticket skips either', () => {
   // S7 (spec 17, 20): the two gates are defined once, in rules/vertical-execution.md's
   // "The two human gates" section. ticket-states S11 (spec 10) retired the small ticket, the
   // one exception to Gate 1 that section used to state, so every ticket has both gates.

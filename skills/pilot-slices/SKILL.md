@@ -20,7 +20,7 @@ Sequential along the DAG is the default; two relaxations need no asking:
 - **Pipeline.** Start the next slice on N's lane the moment N's branch is pushed,
   branched from N's tip, while step 5 integrates N. When N is merged into
   `feat/<slug>`, N+1 rebases onto the new tip before it reports: its
-  implementer while live (`SendMessage` it the tip), else the pilot, with
+  implementer while live (`SendMessage` it the tip), else the co-pilot, with
   `resolving-merge-conflicts` when it stops.
 - **Parallel lanes.** Slices no line joins, top to bottom, on the deck's graph,
   owning disjoint files, run at once, each branched from the current
@@ -29,7 +29,7 @@ Sequential along the DAG is the default; two relaxations need no asking:
 ### 5. Integrate the slice, AFK
 
 When a slice's branch is pushed and its reviewers have cleared it, the
-pilot **integrates**: send `deck_status` with `slug`, the current `next` and the slice's row
+co-pilot **integrates**: send `deck_status` with `slug`, the current `next` and the slice's row
 alone, state `integrated`, and the deck writes `docs/design/<slug>/run.json`
 into your `feat/<slug>` worktree once `worktree` has been named. The report's `pushed <sha7>` call
 sends `trailers: {"S<n>": {at: <head SHA>, lines}}`: `Reviewed-by: <reviewer>: <verdict>` per
