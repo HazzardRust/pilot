@@ -36,6 +36,8 @@ import { createDeckHttpServer, DECK_HOST, deckPort, deckUrl } from './server.mjs
 import { holdIdle } from './idle.mjs';
 import { reconcileLanders } from './lander.mjs';
 import { adoptLandings, closeLandedAtStart, landingsRunning, startQueued } from './landing.mjs';
+import { rightsRunning } from './rights.mjs';
+import { tickRights } from './self-righter.mjs';
 import { announceChange } from './server-wait.mjs';
 import { oneLine } from './one-line.mjs';
 import { holdLeash, leashFrom } from './leash.mjs';
@@ -147,11 +149,14 @@ export function startDaemon({ port = deckPort(), host = DECK_HOST, exit } = {}) 
   });
 }
 
+/** What keeps the deck up though no request comes: the landings, and the running self-rights, which wait on CI with no agent. */
+const workRunning = () => landingsRunning() + rightsRunning();
+
 /**
  * The user's deck's idle rule (L2): every request stamps the clock, and `onIdle` runs once 10
  * minutes pass with no request, no landing and no `claude` process. Returns stop().
  */
-export function holdUsersDeckIdle(server, onIdle, { now = Date.now, table = processTable, landings = landingsRunning, intervalMs } = {}) {
+export function holdUsersDeckIdle(server, onIdle, { now = Date.now, table = processTable, landings = workRunning, intervalMs } = {}) {
   let lastRequestAt = now();
   server.on('request', () => {
     lastRequestAt = now();
@@ -160,7 +165,7 @@ export function holdUsersDeckIdle(server, onIdle, { now = Date.now, table = proc
 }
 
 /** What the keep-awake rule reads (stay-awake L3): the roster's last heartbeat, the landings, the armed defaults. */
-export const awakeFacts = () => ({ lastHeardAt: lastHeardAt(), landings: landingsRunning(), armedDefaults: defaultsDue(listItems(), Infinity).length });
+export const awakeFacts = () => ({ lastHeardAt: lastHeardAt(), landings: workRunning(), armedDefaults: defaultsDue(listItems(), Infinity).length });
 
 /**
  * The held-port message (A1, spec 7): the holder by pid and version when it is a deck, and named as
@@ -273,6 +278,10 @@ export async function main() {
   // hears an exit this daemon has no listener for (standing-lander spec 10, A4).
   reconcileLanders();
   setInterval(reconcileLanders, LANDER_RECONCILE_MS).unref();
+  // A reported break gets its agent on the same clock; every deck but the user's is leashed, and off by default (self-right L4, L9).
+  const rights = { scratch: Boolean(leash) };
+  tickRights(rights);
+  setInterval(() => tickRights(rights), LANDER_RECONCILE_MS).unref();
   // Old closed items move to the month archive here and daily, never from writeDeck or startDaemon (store-durability L4).
   const archive = () => {
     try {

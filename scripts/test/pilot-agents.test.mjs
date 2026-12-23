@@ -262,6 +262,14 @@ test('the opportunity analyst preloads opportunity-analysis and spawns only its 
   assert.ok(tools.includes('Skill'), 'agents/pilot-opportunity-analyst.md must grant the Skill tool');
 });
 
+// self-right S1 (L1): the deck starts the self-righter with nobody watching, so it holds no deck tool and spawns nothing.
+test('the self-righter holds seven built-ins and nothing else', () => {
+  const source = agentSource('pilot-self-righter');
+  assert.equal(fieldOf(source, 'name'), 'pilot-self-righter');
+  const tools = fieldOf(source, 'tools').split(',').map((entry) => entry.trim());
+  assert.deepEqual(tools, ['Read', 'Grep', 'Glob', 'Edit', 'Write', 'Bash', 'Skill']);
+});
+
 // cloudflare-security-audit S3 (spec 5, A4): a sweep reviewer reads every file of an untrusted
 // repository, so it holds no tool that writes, runs or spawns.
 test('the sweep reviewer cannot write or run', () => {

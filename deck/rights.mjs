@@ -1,0 +1,139 @@
+/**
+ * Rights (self-right §4, L4): one self-right from its cause to its end, kept as an append-only event log at
+ * `<store>/rights/<id>/events.jsonl`, never in `deck.json`: the commands and children append to it, and the deck
+ * reads it. `openRight` runs git, so only a command or a child calls it, never the deck's own thread (L6).
+ */
+
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
+
+import { takeSlot } from '../scripts/gate-slots.mjs';
+import { firstLine, git, isPilotName } from '../scripts/pilot-branch.mjs';
+import { sameRepo } from './items.mjs';
+import { isSlug } from './runs.mjs';
+import { storeDir } from './store-dir.mjs';
+
+/** A right's id: nothing else names a directory here, a branch or a brief's fence. */
+const RIGHT_ID = /^[0-9a-f]{12}$/;
+const FULL_SHA = /^[0-9a-f]{40}(?:[0-9a-f]{24})?$/;
+
+const rightsDir = () => path.join(storeDir(), 'rights');
+
+/** `id`'s log; throws on anything but an id, so no caller's text walks out of the store. */
+function logOf(id) {
+  if (!RIGHT_ID.test(String(id))) throw new Error(`${JSON.stringify(id)} is not a right's id`);
+  return path.join(rightsDir(), id, 'events.jsonl');
+}
+
+/** Whether a right may fix `branch`: the pilot branch or a `feat/<slug>`, so no cause names main or a git option. */
+export const isRightBranch = (branch) => isPilotName(branch) || (typeof branch === 'string' && branch.startsWith('feat/') && isSlug(branch.slice('feat/'.length)));
+
+/** Why `cause` starts nothing, or null. */
+function causeRefusal(cause) {
+  if (!['check', 'problem'].includes(cause?.kind)) return 'a cause is a check or a problem';
+  if (!isRightBranch(cause.branch)) return `${JSON.stringify(cause.branch)} is neither the pilot branch nor a feat/<slug>`;
+  if (!FULL_SHA.test(String(cause.base))) return `${JSON.stringify(cause.base)} is not a full sha`;
+  if (typeof cause.text !== 'string' || cause.text.trim() === '') return 'the cause has no text';
+  return null;
+}
+
+/** How long one opening waits for another, which adds one worktree. */
+const OPENING_WAIT_MS = 120_000;
+
+const makeWorktree = ({ repo, worktree, branch, base }) => git(repo, 'worktree', 'add', '-q', '-b', branch, worktree, base);
+
+/**
+ * Open a right on `cause` in `repo`: its worktree beside the repository, on a new `fix/self-right-<id>` at the cause's
+ * base, then its `opened` event. `{ refused }` with nothing written while the branch has a running right (spec 11),
+ * on a cause off its shape, and when the worktree cannot be made. `addWorktree` is a test's stand-in for git.
+ */
+export function openRight(repo, cause, { addWorktree = makeWorktree } = {}) {
+  const why = causeRefusal(cause);
+  if (why) return { refused: why };
+  // One opening at a time: two at the same instant would each see the branch free.
+  const { release } = takeSlot({ dir: path.join(rightsDir(), 'opening'), slots: 1, cwd: repo, env: {}, wait: OPENING_WAIT_MS, label: 'another self-right is opening' });
+  try {
+    return openAlone(repo, cause, addWorktree);
+  } finally {
+    release();
+  }
+}
+
+/** `openRight` once its cause is sound and no other opening runs. */
+function openAlone(repo, cause, addWorktree) {
+  const running = rightsOf(repo).find((right) => right.state !== 'ended' && right.cause.branch === cause.branch);
+  if (running) return { refused: `${cause.branch} has a running self-right, ${running.id}` };
+  const id = crypto.randomBytes(6).toString('hex');
+  const worktree = path.resolve(`${repo}-right-${id}`);
+  try {
+    addWorktree({ repo, worktree, branch: `fix/self-right-${id}`, base: cause.base });
+  } catch (err) {
+    return { refused: `no worktree for ${cause.branch}: ${firstLine(err)}` };
+  }
+  fs.mkdirSync(path.dirname(logOf(id)), { recursive: true });
+  noteRight(id, { type: 'opened', repo, cause, worktree });
+  return { id };
+}
+
+/** Append one event to `id`'s log. The newline before it keeps it whole after a line a crash tore. */
+export function noteRight(id, event) {
+  fs.appendFileSync(logOf(id), `\n${JSON.stringify({ at: new Date().toISOString(), ...event })}\n`, { mode: 0o600 });
+}
+
+/** `id`'s events, oldest first; [] with no log. A line that is no JSON is a torn append and is skipped. */
+export function eventsOf(id) {
+  let text;
+  try {
+    text = fs.readFileSync(logOf(id), 'utf8');
+  } catch (err) {
+    if (err.code === 'ENOENT') return [];
+    throw err;
+  }
+  return text.split('\n').filter(Boolean).flatMap((line) => {
+    try {
+      return [JSON.parse(line)];
+    } catch {
+      return [];
+    }
+  });
+}
+
+/** A right's state from its events. Pure. An end is final; else the last event that moves the state decides. */
+export function rightState(events) {
+  if (events.some((event) => event.type === 'stopped')) return 'ended';
+  return events.at(-1)?.type === 'done' ? 'reading' : 'fixing';
+}
+
+/** The rights of `repo`, or every one when it is undefined. A right that cannot be read is logged and left out. */
+export function rightsOf(repo) {
+  let ids;
+  try {
+    ids = fs.readdirSync(rightsDir()).filter((name) => RIGHT_ID.test(name));
+  } catch (err) {
+    if (err.code === 'ENOENT') return [];
+    throw err;
+  }
+  return ids.flatMap((id) => {
+    try {
+      const events = eventsOf(id);
+      const [opened] = events;
+      if (opened?.type !== 'opened' || (repo !== undefined && !sameRepo(opened.repo, repo))) return [];
+      const head = events.findLast((event) => event.head !== undefined)?.head ?? opened.cause.base;
+      return [{ id, repo: opened.repo, cause: opened.cause, state: rightState(events), round: 1, worktree: opened.worktree, head }];
+    } catch (err) {
+      console.error(`[deck] self-right ${id} could not be read:`, err.message);
+      return [];
+    }
+  });
+}
+
+/** How many rights are running, on any repository: each keeps the deck up. A store that cannot be read counts none. */
+export function rightsRunning() {
+  try {
+    return rightsOf().filter((right) => right.state !== 'ended').length;
+  } catch (err) {
+    console.error('[deck] the running self-rights could not be counted:', err.message);
+    return 0;
+  }
+}
