@@ -63,9 +63,9 @@ async function stubDeck(t, record) {
 }
 
 function pilotAt(home, tokens) {
-  const entry = { ctx: 5, tokens: tokens, window: 1000000, at: new Date().toISOString(), session_id: 'sess-work' };
+  const entry = { dir: REPO, ctx: 5, tokens: tokens, window: 1000000, at: new Date().toISOString() };
   fs.writeFileSync(path.join(home, '.claude', 'context-usage-state.json'),
-    JSON.stringify({ ctx: 5, session: null, weekly: null, session_id: 'sess-work', decks: { [REPO]: entry } }), 'utf8');
+    JSON.stringify({ ctx: 5, session: null, weekly: null, session_id: 'sess-work', decks: { 'sess-work': entry } }), 'utf8');
   return { hook_event_name: 'PostToolUse', session_id: 'sess-work', cwd: REPO, tool_name: 'Bash' };
 }
 

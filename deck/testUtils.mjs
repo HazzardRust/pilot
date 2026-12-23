@@ -33,6 +33,9 @@ process.env.HOME = suiteHome;
 process.env.USERPROFILE = suiteHome;
 // A caller's store (a pilot session, the evidence runner's scratch) would hide the suite home's secret.
 delete process.env.PILOT_DECK_DIR;
+// Likewise a caller's usage file, and its Claude session id, which a client under test would take as its key (L2).
+delete process.env.PILOT_USAGE_FILE;
+delete process.env.CLAUDE_CODE_SESSION_ID;
 // The suite home's own deck secret, so a client under test pointed at a stub finds one to send (deck-token L5).
 ensureSecret(path.join(suiteHome, '.claude', 'pilot'));
 process.on('exit', () => {
@@ -282,14 +285,16 @@ export const loadPage = (env) => {
 export const guard = createRequire(import.meta.url)('../hooks/context-size-guard.js');
 
 /**
- * A home of this test's own whose status-line snapshot reads `tokens` for `repo`, so the
- * chain's default `pastMark` reads it rather than the user's real one.
+ * A home of this test's own whose status-line snapshot reads `tokens` for `repo` under `session`
+ * (L1: the map is keyed by session id), so the chain's default `pastMark` reads it rather than the
+ * user's real one. A session no stored run holds is unowned, which the guard still reads (A3).
  */
-export const snapshotAt = (t, repo, tokens) => {
+export const snapshotAt = (t, repo, tokens, session = 'sess-snapshot') => {
   const home = fs.mkdtempSync(path.join(os.tmpdir(), 'pilot-mark-'));
-  const before = { HOME: process.env.HOME, USERPROFILE: process.env.USERPROFILE };
+  const before = { HOME: process.env.HOME, USERPROFILE: process.env.USERPROFILE, PILOT_USAGE_FILE: process.env.PILOT_USAGE_FILE };
   process.env.HOME = home;
   process.env.USERPROFILE = home;
+  delete process.env.PILOT_USAGE_FILE;
   t.after(() => {
     for (const [name, value] of Object.entries(before)) {
       if (value === undefined) delete process.env[name];
@@ -298,7 +303,7 @@ export const snapshotAt = (t, repo, tokens) => {
     fs.rmSync(home, { recursive: true, force: true });
   });
   fs.mkdirSync(path.join(home, '.claude'));
-  fs.writeFileSync(path.join(home, '.claude', 'context-usage-state.json'), JSON.stringify({ decks: { [repo]: { tokens } } }));
+  fs.writeFileSync(path.join(home, '.claude', 'context-usage-state.json'), JSON.stringify({ decks: { [session]: { dir: repo, tokens, at: new Date().toISOString() } } }));
 };
 
 /**

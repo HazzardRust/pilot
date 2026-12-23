@@ -201,7 +201,8 @@ function isWorktree(dir, runRepo) {
   return mine !== null && typeof runRepo === 'string' && sameRepo(mine, repoOf(runRepo) ?? runRepo);
 }
 
-const repoOfRun = (id) => listStoredRuns().find((run) => run.id === id)?.repo;
+const runOf = (id) => listStoredRuns().find((run) => run.id === id);
+const repoOfRun = (id) => runOf(id)?.repo;
 
 /**
  * Write the record into the feature worktree as `docs/design/<slug>/run.json`, in
@@ -367,7 +368,7 @@ function storeTool(name, args, deps) {
       if (unchecked !== null) throw new DeckRefusal(unchecked);
     }
     // Neither the run, a `subdeck` nor the guard's `tokens` argument is stored on the item: a caller stamps nothing.
-    const { run: _run, subdeck: _subdeck, tokens, ...fields } = args ?? {};
+    const { run, subdeck: _subdeck, tokens, ...fields } = args ?? {};
     // Whether this post is the concluding move is read off the ticket's state either side of it (yellow-never-idle spec 2).
     const stateOfNamed = () => {
       const named = listItems().find((each) => each.id === fields.ticket && each.kind === KIND_TICKET);
@@ -377,7 +378,7 @@ function storeTool(name, args, deps) {
     // The lander's bodiless report is filled from the run record (lander S15).
     const item = postFilled(fields);
     // The deck sees a hand-off posted, so the deck writes its trace row (crew-handoff-trace L1), with its token figure (handoff-rate L4).
-    postedStep(item, { tokens });
+    postedStep(item, { tokens, session: runOf(run)?.session });
     const concluded = before === 'yellow' && stateOfNamed() === 'green' ? ` ${item.ticket} is now green (concluding); the yellow lane is free.` : '';
     // A gate1 opens the feature PR, by a deck write the poster never waits on (spec 2, L1).
     if (item.kind === KIND_GATE1) prWrite(item.ticket, item.repo);
@@ -542,7 +543,7 @@ function storeTool(name, args, deps) {
     // A finish hands the directory's next ticket to the session after this one (L3); which
     // finishes do is the chain's to say.
     const runRepo = repoOfRun(args?.run);
-    const chained = args?.finished !== undefined && typeof runRepo === 'string' ? chainNext(runRepo) : null;
+    const chained = args?.finished !== undefined && typeof runRepo === 'string' ? chainNext(runRepo, { session: runOf(args?.run)?.session }) : null;
     // Every status of a ticket with a gate1 rewrites its feature PR from the record just saved (spec 2).
     const gate1 = record?.ticket === undefined ? undefined : listItems().find((item) => item.kind === KIND_GATE1 && item.ticket === record.ticket);
     if (gate1) prWrite(gate1.ticket, gate1.repo);

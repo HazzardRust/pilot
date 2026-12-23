@@ -77,6 +77,23 @@ export function install(env) {
   };
 
   /**
+   * `ctx` is a token count now, as the status line shows it (ADR 0264, A1), and its
+   * band is the line's, worked out by the daemon on the guard's marks: green, yellow,
+   * bold red. Drawn in the classes above, so `deck.css` gains nothing: the line's bold
+   * red is `usage-high`, not the red-backed `usage-critical`.
+   */
+  var CTX_BANDS = { fine: 'usage-fine', warm: 'usage-warm', critical: 'usage-high' };
+
+  var readingOf = function (key, reading) {
+    if (key === PER_DECK) {
+      var text = reading && typeof reading.text === 'string' ? reading.text : null;
+      return { text: text, band: text === null ? '' : CTX_BANDS[reading.band] || '' };
+    }
+    var pct = reading ? reading.pct : null;
+    return { text: pct === null ? null : pct + '%', band: pct === null ? '' : bandFor(pct) };
+  };
+
+  /**
    * The three numbers, and the two reset lines under them. Only the text of
    * those five things is touched: the readout is rendered once by the server
    * (`render.mjs`) and lives in the header, outside every region a change
@@ -93,17 +110,16 @@ export function install(env) {
    */
   var fill = function (usage) {
     forEach(document.querySelectorAll('[data-usage]'), function (figure) {
-      var reading = usage[figure.dataset.usage];
-      var pct = reading ? reading.pct : null;
+      var shown = readingOf(figure.dataset.usage, usage[figure.dataset.usage]);
       // A deck whose session has not reported has no context window to show, and
       // "unknown" there would read as a figure the deck lost rather than one
       // that was never its to have — so the whole reading goes (spec 31). The
       // account-wide two go on saying "unknown", which is a different thing: the
       // allowance exists and the deck has not been told it.
-      if (figure.dataset.usage === PER_DECK) figure.parentNode.hidden = pct === null;
-      figure.textContent = pct === null ? 'unknown' : pct + '%';
+      if (figure.dataset.usage === PER_DECK) figure.parentNode.hidden = shown.text === null;
+      figure.textContent = shown.text === null ? 'unknown' : shown.text;
       // A reading the deck could not get is not a green one: no band at all.
-      figure.className = pct === null ? '' : bandFor(pct);
+      figure.className = shown.band;
     });
     forEach(document.querySelectorAll('[data-resets]'), function (line) {
       var reading = usage[line.dataset.resets];

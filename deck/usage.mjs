@@ -15,11 +15,8 @@
  * hook is its single writer, and a second one would only be a new way for the
  * status line and the page to disagree.
  *
- * The path is re-declared here rather than imported from the hook, which is the
- * same trade `deck/runs.mjs` makes and `hooks/context-usage-statusline.js` makes
- * for the deck's own store: the hooks are dependency-free CommonJS that has to
- * keep working as a bare `node <path>` with no package around it, and the deck
- * is ESM. D16 records the choice.
+ * The path, the window and the expiry rule come from `hooks/lib/usage-state.js`,
+ * dependency-free CommonJS that the hooks and this ESM reader both load.
  *
  * Everything below is written for a file this program did not write and cannot
  * fix. It is absent on a machine whose status line has never run, empty or half
@@ -31,23 +28,19 @@
  */
 
 import fs from 'node:fs';
-import os from 'node:os';
-import path from 'node:path';
+import { createRequire } from 'node:module';
 
-import { repoKey } from './runs.mjs';
+import { freshRuns, repoKey } from './runs.mjs';
+import { deckSnapshot } from './store-snapshot.mjs';
+import usageState from '../hooks/lib/usage-state.js';
+import guardStatus from '../hooks/lib/guard-status.js';
 
-/**
- * Resolved per call rather than at load, so a process that sets
- * `PILOT_USAGE_FILE` after importing this still reads the file it named — the
- * rule `deckFile()` in the status-line hook already follows. The variable moves
- * the file for the suite, which reads a scratch copy instead of the real one.
- */
-export function usageFile() {
-  return (
-    process.env.PILOT_USAGE_FILE ||
-    path.join(os.homedir(), '.claude', 'context-usage-state.json')
-  );
-}
+// The path, the twelve-hour window and when a limit has expired are `hooks/lib/usage-state.js`'s,
+// the one place the writer, the alert hook and this reader share.
+const { statePath, readState, ENTRY_WINDOW_MS, liveLimit } = usageState;
+const { bandFor, tokens: tokensText } = guardStatus;
+// The guard owns the count's lookup and the mark (handoff-over-mark L3): asked, never copied into deck/.
+const { countAt, pastAdvisoryAt } = createRequire(import.meta.url)('../hooks/context-size-guard.js');
 
 /**
  * A percentage, as the status line shows it. Rounded, because the figure on the
@@ -71,31 +64,84 @@ function stampOf(seconds) {
   return Number.isNaN(at.getTime()) ? null : at.toISOString();
 }
 
-/** A rate limit: its percentage, and when it goes back to nothing. */
-function limitOf(block) {
+/** A rate limit: its percentage, and when it goes back to nothing; none once that time has passed. */
+function limitOf(stored) {
+  const block = liveLimit(stored, Date.now());
   const pct = percent(block?.pct);
   return pct === null ? null : { pct, resetsAt: stampOf(block.resetsAt) };
 }
 
 /**
- * How long an entry in the `decks` map is a reading (A11). Twelve hours is long
- * enough that a session parked over a lunch or a meeting still shows its figure
- * and short enough that yesterday's run does not. The hook prunes on the same
- * number as it writes (`DECK_WINDOW_MS` there), written out here for the reason
- * the path above is: there is no module boundary between the two to import
- * across. This comment is the join — change one and change the other.
+ * Who owns a reading in `dir` (L2): `owners`, the session keys of the served runs
+ * in that directory, and `owned`, every stored run's, a dismissed or stale one's
+ * too, so its session is a sibling's and never an unowned entry (A3). The chain and
+ * the posted row pass the same two to the guard, so a tab, the chain and the
+ * hand-off figure read one entry (spec 1b). The runs are the store's cached parse
+ * (`deckSnapshot`), not a fresh read per call. A store that cannot be read is
+ * `null`, which every caller reads as no reading: with no owners known, any entry
+ * could be a sibling's.
  */
-const DECK_WINDOW_MS = 12 * 60 * 60 * 1000;
+export function runOwners(dir, runs = null) {
+  let all = runs;
+  if (all === null) {
+    try {
+      const stored = deckSnapshot().runs;
+      all = Array.isArray(stored) ? stored : [];
+    } catch {
+      return null;
+    }
+  }
+  const sessions = (list) => list.map((run) => run?.session).filter((id) => typeof id === 'string');
+  const key = typeof dir === 'string' && dir.trim() !== '' ? repoKey(dir) : null;
+  const here = freshRuns(all).filter((run) => typeof run?.repo === 'string' && repoKey(run.repo) === key);
+  return { owners: sessions(here), owned: sessions(all) };
+}
 
 /**
- * One deck's context reading: the entry the status line of the session in that
- * directory last wrote, or `null` (spec 31, L31).
+ * `runOwners`, narrowed to one run's `session` when the caller knows it (spec 1b, S6): two live runs
+ * in one folder each read their own entry, never the newer sibling's. `owned` stays every stored run's.
+ */
+function ownersFor(dir, session) {
+  const who = runOwners(dir);
+  return who && typeof session === 'string' && session !== '' ? { ...who, owners: [session] } : who;
+}
+
+/**
+ * The guard's count for `dir`, picked by the run owners, or by `session` alone when given: the one call
+ * the chain, the posted row and the tab's own lookup share (spec 1b). Null is no reading, an unreadable store too.
+ */
+export function countFor(dir, snapshot = undefined, session = undefined) {
+  const who = ownersFor(dir, session);
+  return who && countAt(dir, snapshot, who);
+}
+
+/** Whether the session in `dir` is past the guard's advisory mark, on `countFor`'s entry; null is no reading. */
+export function pastAdvisoryFor(dir, session = undefined) {
+  const who = ownersFor(dir, session);
+  return who ? pastAdvisoryAt(dir, undefined, who) : null;
+}
+
+/**
+ * A count's context as the status line shows it (ADR 0264, A1): the line's own
+ * `tokens` text for its count, and the band the line colours it by (`bandFor`), on
+ * the guard's marks for its window. An entry with no count is no reading: the line
+ * shows no `ctx` for it either, and a percentage of the window is the figure ADR
+ * 0264 dropped.
+ */
+function countOf(count) {
+  return count && { band: bandFor(count.used, count.size), text: tokensText(count.used) };
+}
+
+/**
+ * One deck's context reading: the count of the entry `entryFor` picks for the
+ * runs in that directory, or `null` (spec 1, L1, A3).
  *
- * Null covers four cases the page reads the same way, and deliberately so: a
+ * Null covers the cases the page reads the same way, and deliberately so: a
  * directory the map says nothing about, a session that finished long enough ago
  * that its figure has stopped being true (L33), a snapshot written before the
- * map existed, and a deck nobody asked about. A percentage would be a claim in
- * every one of them, and the one the deck must never make is another deck's.
+ * map was keyed by session (A4), only a sibling run's entry, and a deck nobody
+ * asked about. A percentage would be a claim in every one of them, and the one
+ * the deck must never make is another session's.
  *
  * A blank path names no deck, for the reason `namesATab` refuses one
  * (`deck/tabs.mjs`): `path.resolve('')` is the *current* directory, so a blank
@@ -103,16 +149,8 @@ const DECK_WINDOW_MS = 12 * 60 * 60 * 1000;
  * started in.
  */
 function ctxFor(state, deck) {
-  if (typeof deck !== 'string' || deck.trim() === '') return null;
-  const decks = state?.decks;
-  // Absence and nothing else: a `decks` that is not a map — this file is half a
-  // JSON object as often as a whole one — indexes to `undefined` and falls out
-  // at the `Date.parse` below, where every other kind of nonsense falls out.
-  if (!decks) return null;
-  const entry = decks[repoKey(deck)];
-  const at = Date.parse(entry?.at);
-  if (!Number.isFinite(at) || Date.now() - at > DECK_WINDOW_MS) return null;
-  return percent(entry.ctx);
+  if (typeof deck !== 'string' || deck.trim() === '' || !isObject(state?.decks)) return null;
+  return countOf(countFor(deck, state));
 }
 
 /**
@@ -132,20 +170,14 @@ function ctxFor(state, deck) {
  * directory on the machine and no business of a page that asked about one, and
  * never the `session_id` of whichever session wrote the file last.
  *
- * `ctx` is wrapped as `{ pct }` although the file holds a bare number, so that
- * the browser reads one shape for all three and branches on nothing. It carries
- * no `resetsAt`: a context window is compacted, not reset on a clock.
+ * `ctx` is `{ band, text }` (`countOf`): the browser cannot load the hook's
+ * formatter, so the text comes made. It carries no `resetsAt`: a context window
+ * is compacted, not reset on a clock.
  */
 export function readUsage(deck = null) {
-  let state;
-  try {
-    state = JSON.parse(fs.readFileSync(usageFile(), 'utf8'));
-  } catch {
-    state = null;
-  }
-  const ctx = ctxFor(state, deck);
+  const state = readState();
   return {
-    ctx: ctx === null ? null : { pct: ctx },
+    ctx: ctxFor(state, deck),
     session: limitOf(state?.session),
     weekly: limitOf(state?.weekly),
   };
@@ -155,7 +187,7 @@ const isObject = (value) => value !== null && typeof value === 'object' && !Arra
 
 /**
  * The whole snapshot, for the usage log (ADR 0043): the two limits, every deck's
- * context reading still inside `DECK_WINDOW_MS`, and the file's mtime as `at`,
+ * context reading still inside `ENTRY_WINDOW_MS`, and the file's mtime as `at`,
  * because the hook stamps nothing of its own and carries the limits forward, so
  * a limit is only as fresh as the last write. Never the `session_id`. A file
  * that is not there is `absent`; one that does not read as a JSON object, which
@@ -165,15 +197,23 @@ export function readSnapshot() {
   let at;
   let state;
   try {
-    const file = usageFile();
+    const file = statePath();
     at = fs.statSync(file).mtime.toISOString();
     state = JSON.parse(fs.readFileSync(file, 'utf8'));
   } catch (err) {
     return { snapshot: null, snapshotError: err?.code === 'ENOENT' ? 'absent' : 'malformed' };
   }
   if (!isObject(state)) return { snapshot: null, snapshotError: 'malformed' };
-  const decks = Object.entries(isObject(state.decks) ? state.decks : {})
-    .filter(([, entry]) => Date.now() - Date.parse(entry?.at) <= DECK_WINDOW_MS && percent(entry.ctx) !== null)
-    .map(([dir, entry]) => [dir, percent(entry.ctx)]);
-  return { snapshot: { at, session: limitOf(state.session), weekly: limitOf(state.weekly), decks: Object.fromEntries(decks) } };
+  // Folder → ctx, the newest session's per folder (L7): the map is keyed by session id, and no id reaches the log.
+  const newest = new Map();
+  for (const entry of Object.values(isObject(state.decks) ? state.decks : {})) {
+    const when = Date.parse(entry?.at);
+    if (typeof entry?.dir !== 'string' || !Number.isFinite(when) || Date.now() - when > ENTRY_WINDOW_MS) continue;
+    if (percent(entry.ctx) === null) continue;
+    // The folder as the writer spelled it (`repoKey`), so the log's key is unchanged from the folder-keyed map.
+    const held = newest.get(entry.dir);
+    if (held === undefined || when > held.when) newest.set(entry.dir, { when, ctx: percent(entry.ctx) });
+  }
+  const decks = Object.fromEntries([...newest].map(([dir, { ctx }]) => [dir, ctx]));
+  return { snapshot: { at, session: limitOf(state.session), weekly: limitOf(state.weekly), decks } };
 }
