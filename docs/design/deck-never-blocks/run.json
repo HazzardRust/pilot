@@ -22,7 +22,7 @@
     },
     {
       "slice": "S3 Posting a gate or closing report never freezes the deck",
-      "state": "pushed 4f7060c",
+      "state": "failed gate: checks red at aeb2db1: gate (ubuntu-latest)",
       "after": [
         "S1"
       ],
@@ -40,11 +40,13 @@
     },
     {
       "slice": "S5 A freeze names its holder",
-      "state": "planned",
+      "state": "pushed fa5aacf",
       "after": [
         "S2",
         "S3"
-      ]
+      ],
+      "branch": "slice/deck-never-blocks-s5",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-deck-never-blocks-s5"
     },
     {
       "slice": "S6 A new blocking call fails the suite, and the bench proves the bar",
@@ -90,46 +92,20 @@
       ],
       "branch": "slice/deck-never-blocks-s11",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-deck-never-blocks-s11"
+    },
+    {
+      "slice": "S12 The gate read test holds where git is fast",
+      "state": "pushed cf65037, waiting on its own Gate run as the fix's proof",
+      "after": [
+        "S3"
+      ],
+      "branch": "slice/deck-never-blocks-s12",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-deck-never-blocks-s12"
     }
   ],
-  "next": "S11 integrated at 0075cd72; CI wait on every leg running. Integrate S3 at 4f7060cb next in a quiet gap (2 Rust queue tests were red in its last run, see friction); pilot checks <sha> --wait 45 after; then S5, S8 (brief in friction; over 200 ms it stops with numbers), S6. One full run at a time. Ask before a fix over 150 lines.",
-  "updatedAt": "2026-12-23T09:17:50.851Z",
+  "next": "Gate run dispatched on slice/deck-never-blocks-s12; when gate (ubuntu-latest) is green there, integrate S12 (Fixes: ci), then S5 at fa5aacf, then S8 (brief and S5's figures in friction; over 200 ms it stops with numbers), then S6; pilot checks <sha> --wait 45 after each. One full run at a time. Ask before a fix over 150 lines.",
+  "updatedAt": "2026-12-23T09:54:36.955Z",
   "friction": [
-    {
-      "agent": "pilot-implementer",
-      "what": "OPEN: S3's gate posts still hold main past B8's 200 ms bar, by parsing and writing deck.json: git is off main, the store is not",
-      "evidence": "longest ping gate1 396 and 335 ms (before 1784), gate2 916 and 738 ms (before 1876); a gate2 parses the store about 7 times and writes it twice; itm_3b45f5ff2607 line 2 owns the read-only parses"
-    },
-    {
-      "agent": "pilot-implementer",
-      "what": "the slice gate defers most test files at an argv limit",
-      "evidence": "S2 ran 69 of 847 test files, 'selection is 43682 characters of argv, over 24000'"
-    },
-    {
-      "agent": "pilot-implementer",
-      "what": "S1's profile script keeps the real runs in its store copy, so a scratch deck left up 5 minutes could stop a real session's wait",
-      "evidence": "S2 cleared `runs` in its own copy first"
-    },
-    {
-      "agent": "pilot-implementer",
-      "what": "a slice-scope gate that defers part of its run leaves a ledger row a gate1 post refuses",
-      "evidence": "S3's scratch gate1 refused three times before its clone was changed"
-    },
-    {
-      "agent": "pilot-implementer",
-      "what": "S3's profile of one gate2 post after S3: main busy 841 ms, parse 535, write 224, other 81; two writes alone pass 200 ms, so fewer parses cannot meet B8",
-      "evidence": "parses: stateOfNamed x2, postItem, postFilled, setQaComment, runOf, settleCrew, refuseComment; writes: postItem 114, setQaComment 109; gate1 372 ms: parse 201, write 106"
-    },
-    {
-      "agent": "pilot-implementer",
-      "what": "Git Bash does not hand TZ=Pacific/Auckland or TZ=America/Los_Angeles to node, so a time zone check done with the shell variable passes falsely",
-      "evidence": "process.env.TZ was undefined in node; a preload that sets it itself worked"
-    },
-    {
-      "agent": "pilot-co-pilot",
-      "what": "S1's liveness.test.mjs fails on a machine up for under 10 minutes, so it is red on CI and green here; its ghost run starts before the boot",
-      "evidence": "7 failures at ac02ef5b on macos and windows and at 0cf1696 on ubuntu; runs 51204402295, 51207513604"
-    },
     {
       "agent": "pilot-co-pilot",
       "what": "integrate takes no test-file proof for a failure that depends on the hour, so S7 needed a CI run on its branch",
@@ -294,6 +270,41 @@
       "agent": "pilot-implementer",
       "what": "the gate's default reporter hides the `idle rss` line on a pass",
       "evidence": "S11: first non-CI run printed only `tests 2, pass 2`; reran with --test-reporter=spec"
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "CLOSED: the 2 Rust queue tests red in S3's 07:44Z run were the loaded machine, not S3: both passed in S11's integrate without S3 and in S3's own full integrate; no test was changed, so they can fail again under load",
+      "evidence": "0075cd72 (917 pass) and aeb2db12 (6905 pass, full suite, 21 min)"
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "S12's brief, no slice file: gate-reads.test.mjs:97 wants 5 ticks of a 20 ms timer during a gate1's reads, and Ubuntu's git finished them in about 80-100 ms, 4 ticks; step to 5 ms, bar kept, proof `Fixes: gate (ubuntu-latest): deck/test/gate-reads.test.mjs` by the edited file and a review naming it",
+      "evidence": "Gate run 51300138727 job 158472836323 at aeb2db12: 1 failure; this machine passed the same test in the full suite"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "on Windows a 5 ms timer fires about every 15 ms, so S12's 5 ticks still need about 75 ms of reads there; git here takes far longer",
+      "evidence": "a bare 80 ms wait gave 5-6 ticks over 10 tries; the real test 65 ticks"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "the line bar is 799 by `wc -l`, not 800: facades.test.mjs counts the trailing newline",
+      "evidence": "S5: server-routes and server-wait at 800 failed as 801 lines, one extra round"
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "S5's figures for S8, bench on a runs-cleared 5.76 MB copy, 09:46:34-09:47:05Z, no cargo overlap: daemon `start` held 2099 ms, unsplit; POST /reply 130-221 ms over 10 presses, median 163, health max 282; none unnamed. For S6: bench-deck.mjs deletes deck.log with its folder, so add a --log option",
+      "evidence": "S5's report at fa5aacf; a run overlapping a cargo build read 846-1406 ms and was discarded"
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "S5's limits for Gate 2: no test drives daemon.mjs's own timer wrappers, the idle and leash timers carry no mark, and work resumed after an await with no mark reads `unnamed` or the last mark's name",
+      "evidence": "S5's review, 3 LOW, argued"
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "integrate's file proof runs bare `node --test`, so a gate test that needs the gate's environment can never prove a fix; S12 needed a dispatched Gate run and the `ci` form, as S7 and S10 did",
+      "evidence": "`deck/test/gate-reads.test.mjs is not green on the merge`; pilot.fixproof is unset"
     }
   ],
   "trailers": {
@@ -368,6 +379,19 @@
         "Evidence: B8 run: MISS. `/api/health` max 1157 and 1194 ms in two runs, against a 200 ms bar; 5529 ms on 78f3fdbb. The recreate took about 4.3 s and held main 0 ms."
       ]
     },
+    "S5": {
+      "at": "fa5aacf6f516b5420a6c55d0da970076f9b2999a",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE",
+        "Review: pilot:typescript-reviewer abc99189ed44d91af 0/0/0/3/0 0 0 0 3",
+        "Evidence: B1 test: red (0 lines), then green: POST /api/runs, tool:deck_read, timer:landers, change:reply, change:move and job:oneLine each leave one line of 300 ms or more under the real sampler",
+        "Evidence: B2 test: red then green: 199 and 200 ms no line, 201 ms \"held 201 ms by timer:landers\"",
+        "Evidence: B3 test: red then green: 80, 120 and 90 ms requests in one hold leave one line, \"held 120 ms by POST /reply\"",
+        "Evidence: B4 test: red then green: 201 ms with no mark reads \"held 201 ms by unnamed\"",
+        "Evidence: B5 test: red then green: unknown path, method, path case and tool read \"other\"; ids and queries never show; all routes in the two route files have a name",
+        "Evidence: B6 run: bench on a runs-cleared store copy (707 items, 5.76 MB): every line named, none unnamed; slowest press \"held 221 ms by POST /reply\""
+      ]
+    },
     "S7": {
       "at": "7b669a5e742508ac9185bd155f088721fdc47163",
       "lines": [
@@ -412,6 +436,15 @@
         "Evidence: B1 run: CI unset: limit 104 MB, `a fresh idle daemon stays under 104 MB` passes, `idle rss 100659200 bytes (96.0 MB)`. This is 4096 bytes under 96 MB, so the raised limit was NOT exercised",
         "Evidence: B1 run: CI=1: limit 96 MB, `a fresh idle daemon stays under 96 MB` fails, `idle rss 101044224 is past 100663296`. CI's limit has not moved",
         "Evidence: B1 read: comment: cf8ba780 97.9, 7be80b13 98.3, S3 at eb0322ef 98.8. CI reads 73 to 90, so CI keeps 96 MB. The cause of the rise on that machine is unknown."
+      ]
+    },
+    "S12": {
+      "at": "cf650379ac1ad40055d1c40b02a3309f3e571caf",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE for deck/test/gate-reads.test.mjs",
+        "Review: pilot:typescript-reviewer a417b73030e30ffab 0/0/0/0/0 0 0 0 0",
+        "Evidence: B1 run: (a) green, \"65 ticks, the longest gap 18 ms\"; (b) with `readGate(ask)` called in place in gate-reads.mjs (reverted): red, \"main kept ticking through the checks, 0 times\"; (c) a bare 80 ms wait on this Windows machine gave 5-6 ticks over 10 tries",
+        "Fixes: gate (ubuntu-latest): ci"
       ]
     }
   },
@@ -506,6 +539,18 @@
       "slice": "S3",
       "start": "2026-12-23T08:43:00.000Z",
       "end": "2026-12-23T08:43:30.000Z"
+    },
+    {
+      "agent": "pilot-implementer",
+      "slice": "S5",
+      "start": "2026-12-23T09:42:00.000Z",
+      "end": "2026-12-23T09:53:30.000Z"
+    },
+    {
+      "agent": "pilot-implementer",
+      "slice": "S12",
+      "start": "2026-12-23T09:48:00.000Z",
+      "end": "2026-12-23T09:51:30.000Z"
     }
   ],
   "tests": [
@@ -625,6 +670,24 @@
       "exit": 0,
       "minutes": 10.03,
       "at": "2026-12-23T09:16:49.001Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/deck-never-blocks",
+      "sha": "0075cd7204d62cadbde7e8ee345998cea7a82b68",
+      "scope": "full suite: scripts/gate.mjs changed",
+      "exit": 0,
+      "minutes": 20.98,
+      "at": "2026-12-23T09:39:13.549Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/deck-never-blocks-s5",
+      "sha": "fa5aacf6f516b5420a6c55d0da970076f9b2999a",
+      "scope": "selected 91 of 872 test files since aeb2db1; deferred: selection is 55400 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 2.51,
+      "at": "2026-12-23T09:50:56.665Z"
     }
   ]
 }
