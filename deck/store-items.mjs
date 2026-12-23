@@ -55,7 +55,7 @@ import { isReviewWalkthrough, unfencedGaps, walkthroughShapeGaps } from './walkt
 import { placeSteps } from './step-shell.mjs';
 import { concludeOn, deckLine, enterStage } from './store-stage.mjs';
 import { resumeIn } from './stash.mjs';
-import { baseGate1Gaps, featureChangedNames, gate2EvidenceGaps, namedWalkthroughGaps, namesOf, ownBranchGaps, planAt, qaRowGaps, recutGate1Gaps, surfaceGate1Gaps, walkthroughPlanGaps } from './gate2-evidence.mjs';
+import { baseGate1Gaps, featureChangedNames, gate2EvidenceGaps, namedWalkthroughGaps, namesOf, ownBranchGaps, planAt, qaRowGaps, recordNaming, recutGate1Gaps, surfaceGate1Gaps, walkthroughPlanGaps } from './gate2-evidence.mjs';
 import { MAX_QUESTION_CHARS, POSTABLE_KINDS, andList } from './tools.mjs';
 import {
   DeckRefusal,
@@ -87,8 +87,8 @@ export function refusePoster(kind, author) {
   if (posters && !posters.includes(writerKind(author))) throw new DeckRefusal(`a ${kind} is posted by ${andList(posters)}, not ${author}`);
 }
 
-/** Post one item to the deck. Returns the stored item. `reads` is what git already answered for a gate2 (`readGate`); what it lacks is read here. `within(deck, item)` runs just before the one write, on the deck it stores. */
-export function postItem({ kind, title, body, author, longer, files = [], mediaOwner, ...given }, reads, within) {
+/** Post one item to the deck. Returns the stored item. `reads` is what git already answered for a gate2 (`readGate`); what it lacks is read here. `within(deck, item)` runs just before the one write, on the deck it stores. `held` is a deck the caller just read, written here. */
+export function postItem({ kind, title, body, author, longer, files = [], mediaOwner, ...given }, reads, within, held) {
   requireText('kind', kind);
   if (!KIND_SHAPE.test(kind)) {
     throw new DeckRefusal(`kind must be a short name like question or walkthrough, not ${JSON.stringify(kind)}`);
@@ -168,14 +168,14 @@ export function postItem({ kind, title, body, author, longer, files = [], mediaO
     ...(kind === KIND_TICKET ? { state: 'red' } : {}),
   };
 
-  const deck = readDeck();
+  const deck = held ?? readDeck();
   refuseSecondAnalysis(deck.items, item);
   refuseOverOpenQuestions(deck, item);
   const ticket = ticketNamedBy(deck, item);
   if (kind === KIND_GATE1 && ticket) refuseUnmerged(deck.items, ticket);
   // QA's walkthrough on a plan marked with no surface is refused naming it (L3), on one with a surface without its Differences: line (ui-design-workflow L3); a walkthrough's ticket is optional. A re-cut's gate1 says what changed (never-stuck L5), a surface gate1 its look lines.
   const walked = kind === KIND_WALKTHROUGH ? deck.items.find((each) => each.id === item.ticket) : undefined;
-  const unproven = kind === KIND_GATE2 ? [...namedWalkthroughGaps(deck.items, item), ...qaRowGaps(ticket, item, reads?.plan === undefined ? planAt : () => reads.plan), ...gate2EvidenceGaps(ticket, item, () => namesOf(reads, () => featureChangedNames(item.repo, deck.records?.findLast((entry) => sameRepo(entry?.repo, item.repo) && entry?.record?.ticket === ticket?.id)?.record?.base, item.sha)))] : kind === KIND_GATE1 ? [...recutGate1Gaps(ticket, body), ...surfaceGate1Gaps(item.surface, body), ...baseGate1Gaps(deck.records, ticket, body)] : walkthroughPlanGaps(walked, authorKind(author), body, deck.items);
+  const unproven = kind === KIND_GATE2 ? [...namedWalkthroughGaps(deck.items, item), ...qaRowGaps(ticket, item, reads?.plan === undefined ? planAt : () => reads.plan), ...gate2EvidenceGaps(ticket, item, () => namesOf(reads, () => featureChangedNames(item.repo, recordNaming(deck.records, item.repo, ticket?.id)?.base, item.sha)))] : kind === KIND_GATE1 ? [...recutGate1Gaps(ticket, body), ...surfaceGate1Gaps(item.surface, body), ...baseGate1Gaps(deck.records, ticket, body)] : walkthroughPlanGaps(walked, authorKind(author), body, deck.items);
   if (unproven.length > 0) throw new DeckRefusal(unproven.join('; ')); // every gap at once, so one retry can fix them all
   // Posting a gate2, or a concluding walkthrough on its open yellow ticket here (yellow-never-idle L2, L3; never refused for a lane, L8), turns its ticket green, and posting the closing report closes and resolves it, in this same write (ticket-states spec 1, L3, A1); signing the gate2 moves nothing.
   if (kind === KIND_GATE2) concludeOn(deck, ticket);
@@ -279,18 +279,17 @@ function threadIn(deck, id) {
   return item;
 }
 
-/**
- * Read the deck, change the one thread named, write it back. Every message in a thread goes through here, so "a closed thread takes
- * nothing more" is one rule in one place rather than three copies that drift.
- */
-function writeToThread(id, change, deck = readDeck(), write = writeDeck) {
+/** Read the deck, change the one thread named, write it back: the one place "a closed thread takes nothing more" is a rule.
+ * `held` is a deck already read, written here; `unwritten` is one the caller writes. */
+function writeToThread(id, change, held, unwritten) {
+  const deck = unwritten ?? held ?? readDeck();
   const item = threadIn(deck, id);
   if (!isOpen(item)) {
     throw new DeckRefusal(`item ${id} is closed: ${item.resolution}. Post a new item to reopen the argument.`);
   }
 
   change(deck, item);
-  write(deck);
+  if (!unwritten) writeDeck(deck);
   return item;
 }
 
@@ -481,18 +480,18 @@ export function beginLanding(gate2Id, { worktree, within, held }) {
 /**
  * What the press took live (gate2-frees-lane spec 1): one `from: 'deck'` line with a `seq` on the gate2, naming each
  * ticket `fillLanes` took, which wakes the pilot once. The lander is the deck's to start, never the pilot's
- * (standing-lander L1, L11: `ensureLander` in `deck/lander.mjs`), so no line names it. An empty fill writes nothing. `held` is `noteDeck`'s.
+ * (standing-lander L1, L11: `ensureLander` in `deck/lander.mjs`), so no line names it. An empty fill writes nothing. `unwritten` is `noteDeck`'s.
  */
-export function noteLaneFilled(gate2Id, taken, held) {
-  return taken.length === 0 ? undefined : noteDeck(gate2Id, EVENT.laneFreed, `lane freed: ${taken.join(', ')} taken live at the press`, held);
+export function noteLaneFilled(gate2Id, taken, unwritten) {
+  return taken.length === 0 ? undefined : noteDeck(gate2Id, EVENT.laneFreed, `lane freed: ${taken.join(', ')} taken live at the press`, unwritten);
 }
 
-/** One `deckLine` on an item, naming its `event`, which says whether it wakes the pilot. It never reads as the user (L7). `held` is a deck the caller writes. */
-export function noteDeck(id, event, text, held) {
-  const deck = held ?? readDeck();
+/** One `deckLine` on an item, naming its `event`, which says whether it wakes the pilot. It never reads as the user (L7). `unwritten` is a deck the caller writes. */
+export function noteDeck(id, event, text, unwritten) {
+  const deck = unwritten ?? readDeck();
   const item = threadIn(deck, id);
   item.replies.push(deckLine(deck, event, text, new Date().toISOString()));
-  if (!held) writeDeck(deck);
+  if (!unwritten) writeDeck(deck);
   return item;
 }
 
@@ -573,7 +572,7 @@ function mayWrite(item, kind) {
  * user replying (§3 Thread): the user answering is what starts the argument,
  * not what ends it.
  */
-export function resolveItem(id, resolution, author, held) {
+export function resolveItem(id, resolution, author, unwritten) {
   requireText('resolution', resolution);
   refuseCredentials('this resolution', resolution);
 
@@ -617,7 +616,7 @@ export function resolveItem(id, resolution, author, held) {
     }
     // The pilot's close of the question that paused a ticket resumes it, in this same write (blocking-close spec 2; A3).
     if (pilotClose) resumeIn(deck, item);
-  }, held, held && (() => {})); // `held` is `noteDeck`'s: the caller writes it
+  }, undefined, unwritten); // as `noteDeck`'s: the caller writes it
 }
 
 /**

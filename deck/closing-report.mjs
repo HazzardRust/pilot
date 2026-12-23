@@ -19,10 +19,10 @@ import { CONFLICT_TITLE, LANDING_KINDS } from './landing-replies.mjs';
 import { filesShown } from './media-store.mjs';
 import { reportAskGaps } from './report-shape.mjs';
 import { FINISHED_CLEAN, rankFriction, repoKey, repoOf, storedRecord } from './runs.mjs';
-import { DeckRefusal, readDeck, requireText, writeDeck } from './store-core.mjs';
+import { DeckRefusal, readDeck, requireText } from './store-core.mjs';
 import { noteDeck, postItem, resolveItem } from './store-items.mjs';
 import { postSteps } from './store-steps.mjs';
-import { listItems, recordForTicket } from './store-runs.mjs';
+import { recordForTicket } from './store-runs.mjs';
 import { deckSnapshot } from './store-snapshot.mjs';
 
 export { REPORT_DUE };
@@ -226,20 +226,20 @@ const isLandingQuestion = (item, ticketId) => isBlocking(item) && item.ticket ==
  * Resolve a landed gate2 (spec 4, lander S15): the gate2 only, if it is open. It posts no report and
  * finishes no record: the lander's report post does both (`postFilled`). Null when there is nothing to resolve: no landed open gate2,
  * its ticket already closed, or a blocked item open on it. Never `chainNext` (L3). A refusal from the
- * store throws to the caller. On `held`, a deck the caller writes, nothing is written here.
+ * store throws to the caller. On `unwritten`, a deck the caller writes, nothing is written here.
  */
-export function closeLanded(gate2Id, held) {
-  const { items } = held ?? deckSnapshot();
+export function closeLanded(gate2Id, unwritten) {
+  const { items } = unwritten ?? deckSnapshot();
   const gate = items.find((item) => item.id === gate2Id && item.kind === KIND_GATE2);
   if (gate?.landing?.state !== 'landed' || !isOpen(gate)) return null;
   const ticket = items.find((item) => item.id === gate.ticket && item.kind === KIND_TICKET);
   if (!ticket || !isOpen(ticket)) return null;
   // The landing's own questions are moot now (never-stuck spec 5); a close the user vetoed stays, and holds the gate2.
   const sha = String(gate.landing.sha ?? '').slice(0, 7) || 'an unknown SHA';
-  for (const item of items) if (isLandingQuestion(item, ticket.id)) resolveItem(item.id, `Moot: landed ${sha}`, 'pilot', held);
+  for (const item of items) if (isLandingQuestion(item, ticket.id)) resolveItem(item.id, `Moot: landed ${sha}`, 'pilot', unwritten);
   // A blocked item the user owes keeps the gate2 open.
-  if (gate2Blockers((held ?? deckSnapshot()).items, ticket.id).length > 0) return null;
-  return resolveItem(gate.id, `landed at ${gate.landing.sha ?? 'an unknown SHA'}`, ownerOf(gate), held);
+  if (gate2Blockers((unwritten ?? deckSnapshot()).items, ticket.id).length > 0) return null;
+  return resolveItem(gate.id, `landed at ${gate.landing.sha ?? 'an unknown SHA'}`, ownerOf(gate), unwritten);
 }
 
 /**
@@ -260,13 +260,15 @@ const isBodiless = (body) => body === undefined || (typeof body === 'string' && 
 /**
  * The landed gate2 and the run record a bodiless report is filled from, or null for a post that is not one: only the
  * lander's, or the pilot's unstamped, is filled, and only from a gate2 of the caller's own repository. One before its
- * gate2 has landed, with no run record, or a second on its ticket is refused: there is nothing to fill it from.
+ * gate2 has landed, with no run record, or a second on its ticket is refused: there is nothing to fill it from. All of
+ * it is off one `read` of the store, taken only for a post that is filled and handed back as `deck`.
  */
-export function fillOf({ kind, body, ticket, author, repo }) {
+export function fillOf({ kind, body, ticket, author, repo }, read = deckSnapshot) {
   if (kind !== KIND_REPORT || !isBodiless(body) || typeof ticket !== 'string') return null;
   // Only the lander, or the pilot unstamped, closes a ticket this way; any other writer gets the empty-body refusal.
   if (!LANDING_KINDS.includes(author === undefined ? 'pilot' : authorKind(author))) return null;
-  const gate = listItems().findLast((item) => item.kind === KIND_GATE2 && item.ticket === ticket);
+  const deck = read();
+  const gate = deck.items.findLast((item) => item.kind === KIND_GATE2 && item.ticket === ticket);
   if (gate && !sameRepo(repoOf(repo) ?? repo, repoOf(gate.repo) ?? gate.repo)) {
     throw new DeckRefusal(`a report without a body is filled from its own repository's gate2, and ${ticket}'s is in another repository`);
   }
@@ -274,13 +276,13 @@ export function fillOf({ kind, body, ticket, author, repo }) {
     const state = gate ? `is ${gate.landing?.state ?? 'not pressed'}` : 'is missing';
     throw new DeckRefusal(`a report without a body is filled from a landed gate2, and ${ticket}'s newest gate2 ${state}`);
   }
-  const { record } = recordForTicket(gate.repo, ticket);
+  const { record } = recordForTicket(gate.repo, ticket, deck);
   // A report built from no record would close the ticket on an empty one; the lander is told instead.
   if (!record) throw new DeckRefusal(`a report without a body is filled from the run record, and no run record names ${ticket}`);
   // A retried post (human-steps spec 8): the ticket's one report stands, and a lost one finds its thread posted.
-  const first = listItems().find((item) => item.kind === KIND_REPORT && item.ticket === ticket);
+  const first = deck.items.find((item) => item.kind === KIND_REPORT && item.ticket === ticket);
   if (first) throw new DeckRefusal(`${ticket} already has its closing report, ${first.id}`);
-  return { gate, record };
+  return { deck, gate, record };
 }
 
 /**
@@ -290,8 +292,9 @@ export function fillOf({ kind, body, ticket, author, repo }) {
  * `Findings:` reply follows as before (one-integration-line spec 8). A report with a body is posted as it came.
  * The fill posts the ticket's steps thread (`stepsOf`) first, unless one already names the ticket (human-steps L2,
  * spec 8). The filled report also finishes the ticket's record (`finishRecord`), the lander having no run id of its
- * own for `deck_status`. `reads` is what git already answered for this post (`readGate`); what it lacks is read here.
- * `within` is `postItem`'s, for a post that came with its own body.
+ * own for `deck_status`. The thread, the report, its line and the finish are one read and one write (deck-never-blocks
+ * S16), so a refusal stores none of them. `reads` is what git already answered for this post (`readGate`); what it lacks is read here.
+ * `within` is `postItem`'s.
  */
 export function postFilled(fields, reads, within) {
   const { kind, body, ticket, repo } = fields ?? {};
@@ -300,32 +303,32 @@ export function postFilled(fields, reads, within) {
     const closes = pilotClosesOf(deckSnapshot().items, ticket, repoOf(repo) ?? repo);
     return postItem(closes.length > 0 ? { ...fields, body: `${body}\n\n${closedByPilotLines(closes).join('\n')}` } : fields, reads, within);
   }
-  const fill = fillOf(fields ?? {});
+  const fill = fillOf(fields ?? {}, readDeck); // its own copy: the post is judged on it and written on it
   if (fill === null) return postItem(fields, reads, within);
-  const { gate, record } = fill;
+  const { deck, gate, record } = fill;
   const left = reads?.left ?? worktreesLeft(gate.repo, record.slug);
   // The steps thread before the report (L2), so the report's post leaves the ticket green under it.
-  if (!listItems().some((item) => item.kind === KIND_STEPS && item.ticket === ticket)) {
-    postSteps({ ticket, repo: gate.repo, title: `Human steps: ${said(record.feature ?? record.slug)}`, steps: stepsOf(record, gate) });
+  if (!deck.items.some((item) => item.kind === KIND_STEPS && item.ticket === ticket)) {
+    postSteps({ ticket, repo: gate.repo, title: `Human steps: ${said(record.feature ?? record.slug)}`, steps: stepsOf(record, gate) }, deck);
   }
   // Filed under the gate2's repository, as the deck's own report was, never the poster's worktree.
   // The gate2's `files` (deck-media S8) are the deck's own field, never a poster's, and go in the post's own write (F4).
-  const report = postItem({ ...fields, repo: gate.repo, ...closingReportOf(record, gate, left, pilotClosesOf(listItems(), ticket, gate.repo), blockedStepsOf(ticket)) });
-  noteDeck(report.id, EVENT.reportDue, REPORT_DUE);
-  finishRecord(gate.repo, ticket);
-  return report;
+  const filled = closingReportOf(record, gate, left, pilotClosesOf(deck.items, ticket, gate.repo), blockedStepsOf(ticket));
+  return postItem({ ...fields, repo: gate.repo, ...filled }, undefined, (_, report) => {
+    within?.(deck, report);
+    noteDeck(report.id, EVENT.reportDue, REPORT_DUE, deck);
+    finishRecord(deck, gate.repo, ticket);
+  }, deck);
 }
 
 /**
  * The deck's own finish on the filled report (standing-lander D3): `ticket`'s newest record in `repo` reads
  * `finished: FINISHED_CLEAN`, since the lander has no run id for `deck_status`. The user signed the gate2 and it
- * landed, so the pilot's clean-finish check is not asked again; nothing chains (L3) and nothing is pruned here.
+ * landed, so the pilot's clean-finish check is not asked again; nothing chains (L3) and nothing is pruned here. The caller writes `deck`.
  */
-function finishRecord(repo, ticket) {
-  const deck = readDeck();
+function finishRecord(deck, repo, ticket) {
   const entry = (Array.isArray(deck.records) ? deck.records : []).findLast((one) => one?.repo === repoKey(repo) && one?.record?.ticket === ticket);
   if (!entry) return;
   const at = new Date().toISOString();
   entry.record = storedRecord({ ...entry.record, finished: FINISHED_CLEAN, finishedAt: at, updatedAt: at });
-  writeDeck(deck);
 }

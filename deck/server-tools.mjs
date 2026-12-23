@@ -315,13 +315,17 @@ function rewordedSections(was, now, artefact) {
 export function callTool(name, args, deps = {}) {
   markTool(name, TOOLS); // again: `runTool`'s off-main reads came back under their own name
   const result = storeTool(name, args, deps);
+  if (name !== 'deck_post') stampLander(name, args, deps); // a post stamps it in its own write
+  return result;
+}
+
+/** A lander's move, on `unwritten` where the caller writes the deck. A throw is only logged: a refusal would have the lander retry what the store took. */
+function stampLander(name, args, deps, unwritten) {
   try {
-    noteLanderWrite(name, args, deps);
+    noteLanderWrite(name, args, deps, unwritten);
   } catch (err) {
-    // The write stands: a refusal here would have the lander retry a reply or report the store already took.
     console.error('[deck] a lander move was not stamped:', err.message);
   }
-  return result;
 }
 
 function storeTool(name, args, deps) {
@@ -359,6 +363,7 @@ function storeTool(name, args, deps) {
       if (before === 'yellow' && stateOfNamed(deck) === 'green') concluded = ` ${ticket} is now green (concluding); the yellow lane is free.`;
       // QA's comment goes to its ticket's record in the post's own write, the newest text winning (spec 3, A5; deck-never-blocks S8).
       if (typeof comment === 'string') commented = setQaComment(deck, ticket, comment);
+      stampLander(name, args, deps, deck);
     });
     // The deck sees a hand-off posted, so the deck writes its trace row (crew-handoff-trace L1), with its token figure (handoff-rate L4).
     // Only the pilot's takes its run's session, so no other post reads the store for it.

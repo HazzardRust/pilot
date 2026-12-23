@@ -17,7 +17,7 @@ import { setImmediate } from 'node:timers/promises';
 import { fillLanes } from '../chain.mjs';
 import { closeCrewHandoffs, settleCrew } from '../crew-settle.mjs';
 import { warmEncoder } from '../daemon.mjs';
-import { KIND_CREW_HANDOFF, KIND_GATE1, KIND_GATE2, KIND_QUESTION, KIND_TICKET } from '../items.mjs';
+import { KIND_CREW_HANDOFF, KIND_GATE1, KIND_GATE2, KIND_QUESTION, KIND_REPORT, KIND_STEPS, KIND_TICKET } from '../items.mjs';
 import { ensureLanderSoon, reconcileLanders } from '../lander.mjs';
 import { adoptLandings, closeLandedAtStart, startLanding } from '../landing.mjs';
 import { createDeckHttpServer } from '../server.mjs';
@@ -26,6 +26,7 @@ import { waitForReplies } from '../server-wait.mjs';
 import { addReply, archiveOld, beginLanding, listItems, needTicket, postItem, recordsFor, registerRun, repliesSince, setSlices, storeDir, takeTicket } from '../store.mjs';
 import { readDeck, writeDeck } from '../store-core.mjs';
 import { takeTickets } from '../store-tickets.mjs';
+import { readLander, writeLander } from '../store-landers.mjs';
 import { deckSnapshot, snapshotParses } from '../store-snapshot.mjs';
 import { seeThread } from '../view/thread.mjs';
 import { deckOnAPort, postStored, shapedTicketBody, takeLive, tempDeck, withTicket } from '../testUtils.mjs';
@@ -493,4 +494,66 @@ test('a gate1 and a gate2 post each read and write the store once', async (t) =>
   assert.match(gate2.answer, new RegExp(`${ticket} is now green \\(concluding\\); the yellow lane is free`));
   assert.equal(recordsFor(repo).find((record) => record.ticket === ticket).qaComment, checks, "QA's comment is on the record");
   assert.equal(listItems().find((item) => item.id === ticket).state, 'green');
+});
+
+/** A landed gate2 on a green ticket with its run record, in a directory that is not there, so git lists nothing. */
+function reportable(closed) {
+  const repo = path.join('D:', 'work', 'report-once');
+  const ticket = postStored({ kind: KIND_TICKET, title: 'Pear', body: shapedTicketBody(), repo, state: 'green' }).id;
+  setSlices(registerRun({ repo, pid: 4242 }).id, [{ slice: 'S1', state: 'merged', pr: 12 }], undefined, { slug: 'pear', ticket });
+  const gate = postStored({ kind: KIND_GATE2, title: 'Gate 2', body: 'Walk it.', repo, ticket, landing: { state: 'landed', at: ago(1000), sha: '1a2b3c4', line: 'landed feat/pear on pilot at 1a2b3c4' }, ...closed });
+  const on = (kind) => listItems().filter((item) => item.kind === kind && item.ticket === ticket);
+  const post = () => runTool('deck_post', { kind: KIND_REPORT, ticket, repo, author: 'pilot:pilot-lander' });
+  return { repo, ticket, gate, on, post };
+}
+
+// deck-never-blocks S16 (B2, B3).
+test("a closing report posts its steps, itself, its line, its finish and its lander's move in one read and one write", async (t) => {
+  tempDeck(t);
+  const { repo, ticket, on, post } = reportable({ resolution: 'landed at 1a2b3c4', resolvedAt: ago(1000) });
+  const moved = ago(60_000);
+  writeLander(repo, { pid: 4243, startedAt: moved, lastMoveAt: moved, moveless: 0 });
+  deckSnapshot();
+
+  const { reads, writes } = await storeUse(post);
+
+  assert.deepEqual([reads, writes], [1, 1], '[reads, writes]');
+  assert.deepEqual(listItems().slice(-2).map(({ kind }) => kind), [KIND_STEPS, KIND_REPORT], 'the steps before the report');
+  assert.equal(listItems().find((item) => item.id === ticket).state, 'green', 'left green under its open steps thread');
+  assert.equal(on(KIND_REPORT)[0].replies.length, 1, 'its report due line');
+  assert.equal(recordsFor(repo).find((record) => record.ticket === ticket).finished, 'closing report posted');
+  assert.ok(readLander(repo).lastMoveAt > moved, "the lander's idle clock starts again");
+});
+
+test('a closing report refused at the write stores nothing, and a retry posts it whole', async (t) => {
+  tempDeck(t);
+  const { gate, on, post } = reportable({});
+  const file = path.join(storeDir(), 'deck.json');
+  const before = fs.readFileSync(file, 'utf8');
+
+  await assert.rejects(post(), new RegExp(`once its gate2 is resolved, and ${gate.id} is open`));
+
+  assert.equal(fs.readFileSync(file, 'utf8'), before);
+  const deck = readDeck();
+  Object.assign(deck.items.find((item) => item.id === gate.id), { resolution: 'landed at 1a2b3c4', resolvedAt: ago(0) });
+  writeDeck(deck);
+  await post();
+  assert.deepEqual([on(KIND_STEPS).length, on(KIND_REPORT).length], [1, 1]);
+});
+
+test("a closing report whose lander's move cannot be stamped is stored whole, and the throw is logged", async (t) => {
+  tempDeck(t);
+  const { repo, ticket, on, post } = reportable({ resolution: 'landed at 1a2b3c4', resolvedAt: ago(1000) });
+  const moved = ago(60_000);
+  writeLander(repo, { pid: 4243, startedAt: moved, lastMoveAt: moved, moveless: 0 });
+  const logged = t.mock.method(console, 'error', () => {});
+  const clock = t.mock.method(Date, 'now', () => 9e15); // past the last date there is, so the stamp's toISOString throws
+
+  await post();
+  clock.mock.restore();
+
+  assert.ok(logged.mock.calls.some(({ arguments: [said] }) => said === '[deck] a lander move was not stamped:'));
+  assert.deepEqual([on(KIND_STEPS).length, on(KIND_REPORT).length], [1, 1]);
+  assert.equal(recordsFor(repo).find((record) => record.ticket === ticket).finished, 'closing report posted');
+  assert.equal(readLander(repo).lastMoveAt, moved);
 });

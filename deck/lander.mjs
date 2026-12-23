@@ -292,11 +292,11 @@ export function withLandingMoves(record, items, repo) {
   return settles.length === 0 ? record : { ...record, lastMoveAt: settles.sort().at(-1) };
 }
 
-/** A lander move in `repo` at `at` (A2): `lastMoveAt` moves forward, never back; a repository with no record is left alone. */
-export function noteLanderMove(repo, at) {
-  const record = readLander(repo);
+/** A lander move in `repo` at `at` (A2): `lastMoveAt` moves forward, never back; a repository with no record is left alone. `unwritten` is a deck the caller writes. */
+export function noteLanderMove(repo, at, unwritten) {
+  const record = readLander(repo, unwritten);
   if (record === null || !(at > Date.parse(record.lastMoveAt))) return;
-  writeLander(repo, { ...record, lastMoveAt: new Date(at).toISOString() });
+  writeLander(repo, { ...record, lastMoveAt: new Date(at).toISOString() }, unwritten);
 }
 
 /** `ensureLander`'s own seams out of a caller's deps, so a store seam of the same name never reaches the lander. */
@@ -307,8 +307,9 @@ const landerSeams = ({ now, alive, table, env, claude, spawn, home } = {}) =>
  * A lander write the store took that changes a landing (A2) restarts its idle clock: `Resolving`, `Land again` or
  * `Needs attention:` on a gate2, and the closing report's post. Reads and waits never do. The pilot's reply on a gate2
  * (the user's answer under the lander's line) runs `ensureLander`, which wakes an idle-ended one (QA-F2).
+ * `unwritten` is the deck a post is about to write, so the report and its move are one write (deck-never-blocks S16).
  */
-export function noteLanderWrite(name, args, deps = {}) {
+export function noteLanderWrite(name, args, deps = {}, unwritten = undefined) {
   const kind = authorKind(args?.author);
   if (name === 'deck_reply' && kind === 'pilot') {
     const gate = deckSnapshot().items.find((item) => item.id === args?.id && item.kind === KIND_GATE2);
@@ -324,7 +325,7 @@ export function noteLanderWrite(name, args, deps = {}) {
   } else if (!(name === 'deck_post' && args?.kind === KIND_REPORT)) {
     return;
   }
-  if (typeof repo === 'string') noteLanderMove(repo, Date.now());
+  if (typeof repo === 'string') noteLanderMove(repo, Date.now(), unwritten);
 }
 
 /**

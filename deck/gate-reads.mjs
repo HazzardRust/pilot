@@ -10,7 +10,7 @@ import path from 'node:path';
 import { fillOf, worktreesLeft } from './closing-report.mjs';
 import { cleanOnPilot, cleanRefusal } from './gate2-base.mjs';
 import { checksRefusal } from './gate2-checks.mjs';
-import { featureChangedNames, planAt } from './gate2-evidence.mjs';
+import { featureChangedNames, planAt, recordNaming } from './gate2-evidence.mjs';
 import { KIND_GATE1, KIND_GATE2, KIND_REPORT, KIND_TICKET, authorKind, sameRepo } from './items.mjs';
 import { pidAlive } from './land-child.mjs';
 import { LANDING_KINDS, LAND_AGAIN, uncheckedLanding } from './landing-replies.mjs';
@@ -48,7 +48,7 @@ function gate2Ask({ ticket: given, repo, sha, checks, author }) {
   const deck = deckSnapshot();
   const id = typeof given === 'string' ? given.trim() : given; // as the store will store it
   const ticket = deck.items.find((item) => item.id === id && item.kind === KIND_TICKET);
-  const base = deck.records?.findLast((entry) => sameRepo(entry?.repo, repo) && entry?.record?.ticket === id)?.record?.base;
+  const base = recordNaming(deck.records, repo, id)?.base;
   // Only QA's gate2 is held to its plan's edge cases (`qaRowGaps`).
   const signed = authorKind(author) === 'qa' ? ticket?.plan : undefined;
   const plan = signed && { repo: ticket.repo ?? repo, sha: signed.sha, artefact: signed.artefact };

@@ -104,6 +104,9 @@ function securityGaps(body, changedNames) {
   return [`a gate2 says \`Security: not triggered\` while the feature diff changes ${named}: run the security review`];
 }
 
+/** The newest run record in `repo` that names `ticketId`, or undefined: a gate's base is that record's `base` (deck-never-blocks S16). */
+export const recordNaming = (records, repo, ticketId) => (Array.isArray(records) ? records : []).findLast((entry) => sameRepo(entry?.repo, repo) && entry?.record?.ticket === ticketId)?.record;
+
 /** How long reading a feature's changed names may hold the deck. */
 const DIFF_MS = 30_000;
 
@@ -206,7 +209,7 @@ export function recutGate1Gaps(ticket, body) {
  */
 export function baseGate1Gaps(records, ticket, body) {
   if (!ticket) return [];
-  const base = (Array.isArray(records) ? records : []).findLast((entry) => sameRepo(entry?.repo, ticket.repo) && entry?.record?.ticket === ticket.id)?.record?.base;
+  const base = recordNaming(records, ticket.repo, ticket.id)?.base;
   const named = /^[ \t]*Base:[ \t]*(\S+)[ \t]*$/m.exec(String(body))?.[1];
   if (named !== undefined && (typeof base !== 'string' || named === base)) return [];
   return [`a gate1 names its run's base: add \`Base: ${typeof base === 'string' ? base : '<base>'}\``];
@@ -242,7 +245,7 @@ export function planAt(repo, sha, file) {
 /** A gate2 naming a branch (host none, other-host spec 3) names its ticket's own, from its run record (QA F1). */
 export function ownBranchGaps(records, ticket, pr) {
   if (typeof pr !== 'string' || !pr.startsWith('feat/')) return [];
-  const record = (Array.isArray(records) ? records : []).findLast((entry) => sameRepo(entry?.repo, ticket.repo) && entry?.record?.ticket === ticket.id)?.record;
+  const record = recordNaming(records, ticket.repo, ticket.id);
   const own = record?.branch ?? (typeof record?.slug === 'string' ? `feat/${record.slug}` : 'none');
   return pr === own ? [] : [`a gate2's pr is its ticket's own branch, and ${ticket.id}'s run record names ${own}, not ${pr}`];
 }
