@@ -243,17 +243,26 @@ function writerFor(gate, deps, opened = '') {
   const { announce = () => {} } = deps;
   return (outcome) => {
     const said = { ...outcome, line: opened + outcome.line };
-    logged(() => settleLanding(gate.id, said));
+    // One read and one write for the thread, the row and the close (deck-never-blocks S14); a note or a close that throws
+    // is logged and the settle is still stored. `settled` is that deck once it is written, and only then.
+    let settled;
+    logged(() => {
+      const held = readDeck();
+      const within = (deck) => {
+        logged(() => noteLanding(gate.repo, gate.ticket, said, deck));
+        // A landed feature's gate2 is resolved, no session present (gate2-frees-lane spec 4, L3); the closing report
+        // is the lander's (lander S15), its first human step land's main PR (one-integration-line spec 3).
+        if (said.ok) logged(() => closeLanded(gate.id, deck));
+      };
+      settleLanding(gate.id, said, { within, held });
+      settled = held;
+    });
     // Land's raw output is on the thread, withheld where it holds a credential, and never left on disk (never-stuck spec 21).
     logged(() => fs.rmSync(landDir(gate.id), { recursive: true, force: true }));
-    logged(() => noteLanding(gate.repo, gate.ticket, said));
-    // A landed feature's gate2 is resolved, no session present (gate2-frees-lane spec 4, L3); the closing report
-    // is the lander's (lander S15), its first human step land's main PR (one-integration-line spec 3).
-    if (said.ok) logged(() => closeLanded(gate.id));
+    // The settle frees the repository: the oldest press queued there starts (spec 7).
+    logged(() => startQueued(deps, settled));
     // The codebase moved: every unbuilt plan it touched goes back to planning (never-stuck spec 14), after the landed line, never awaited.
     if (said.ok) void driftAfterLanding(gate.id, deps).then((ids) => ids.length > 0 && logged(() => announce('landing-drift')));
-    // The settle frees the repository: the oldest press queued there starts (spec 7).
-    logged(() => startQueued(deps));
     // A refusal is the lander's to retry or resolve: the deck starts one if none is live (standing-lander spec 1).
     if (!said.ok) ensureLander(gate.repo);
   };
@@ -264,13 +273,13 @@ function writerFor(gate, deps, opened = '') {
  * are each a line on the gate2's thread, and a land past LANDING_TIMEOUT_MS is killed and settles timed out
  * (A3). A gone worktree is recreated off main after this returns, the landing already stored running, so a second press
  * in the repository queues behind it (deck-never-blocks L12). `spawn`, `env`, `clock`, `kill` and `recreate` are seams
- * for the tests; `announce` repaints the pages once it settles.
+ * for the tests; `announce` repaints the pages once it settles. `settled` is the deck a settle has just written, in the same turn.
  */
-export function startLanding(gate2Id, deps = {}) {
+export function startLanding(gate2Id, deps = {}, settled = undefined) {
   const { env = process.env } = deps;
   try {
     // One read for the checks and the write that stores the landing (deck-never-blocks S13).
-    const held = readDeck();
+    const held = settled ?? readDeck();
     const gate = held.items.find((item) => item.id === gate2Id);
     if (gate?.kind !== KIND_GATE2) return;
     const write = writerFor(gate, deps);
@@ -287,12 +296,12 @@ export function startLanding(gate2Id, deps = {}) {
       return write({ ok: false, line: err.message });
     }
     const { worktree } = found;
-    // Running is stored before anything runs, the feature row's note in the same write: a write or a note that fails
-    // throws to the catch below with nothing stored, and nothing is spawned.
-    const within = (deck) => noteLanding(gate.repo, gate.ticket, { ok: null, line: `landing started in ${worktree}` }, deck);
+    // Running is stored before anything runs, the feature row's note in the same write: a write that fails throws to
+    // the catch below with nothing spawned; a note that throws is only logged.
+    const within = (deck) => logged(() => noteLanding(gate.repo, gate.ticket, { ok: null, line: `landing started in ${worktree}` }, deck));
     const { startedAt } = beginLanding(gate2Id, { worktree, within, held }).landing;
     if (found.gone) void landRecreated(gate, found, startedAt, deps);
-    else spawnLand(gate, worktree, write, deps);
+    else spawnLand(gate, worktree, write, deps, held);
   } catch (err) {
     console.error('[deck] a landing could not start:', err.message);
   }
@@ -321,8 +330,8 @@ async function landRecreated(gate, { worktree, slug }, startedAt, deps) {
   }
 }
 
-/** Spawn `pilot land` in `cwd` for a landing stored running, and watch it to its settle through `write`. */
-function spawnLand(gate, cwd, write, deps) {
+/** Spawn `pilot land` in `cwd` for a landing stored running, and watch it to its settle through `write`. `held` is the deck that stored it, in the same turn. */
+function spawnLand(gate, cwd, write, deps, held) {
   const { spawn = spawnChild, env = process.env, announce = () => {}, clock = { setTimeout, clearTimeout }, kill = (child) => stopTree(child.pid) } = deps;
   const couldNotStart = (err) => ({ ok: false, line: `NOT landed: pilot land could not start (${err?.message ?? err})` });
   // Land writes to its land dir, not to a pipe of this daemon, so it outlives a restart and its line is still read (never-stuck spec 21).
@@ -340,7 +349,7 @@ function spawnLand(gate, cwd, write, deps) {
     for (const fd of fds) fs.closeSync(fd);
   }
   // Its pid on the landing, so a restarted deck finds it; a write that fails leaves the landing to read interrupted then.
-  logged(() => holdLanding(gate.id, child.pid));
+  logged(() => holdLanding(gate.id, child.pid, held));
   watch(child, {
     clock,
     kill,
@@ -504,13 +513,17 @@ export async function driftAfterLanding(gate2Id, deps = {}) {
 
 /**
  * Start each queued landing whose repository is free (spec 7): the oldest press first, so a repository's
- * second queued gate2 finds the first running and stays queued. Run at each settle and at the daemon's start.
+ * second queued gate2 finds the first running and stays queued. Run at each settle, on the deck it wrote, and at the daemon's start.
  */
-export function startQueued(deps = {}) {
+export function startQueued(deps = {}, settled = undefined) {
   const queuedNow = (id) => deckSnapshot().items.find((item) => item.id === id)?.landing?.state === 'queued';
-  const queued = deckSnapshot().items.filter((item) => item.kind === KIND_GATE2 && item.landing?.state === 'queued');
+  const queued = (settled ?? deckSnapshot()).items.filter((item) => item.kind === KIND_GATE2 && item.landing?.state === 'queued');
   queued.sort((a, b) => String(a.landing.pressedAt).localeCompare(String(b.landing.pressedAt)));
-  for (const { id } of queued) if (queuedNow(id)) startLanding(id, deps);
+  for (const { id } of queued) {
+    if (settled) startLanding(id, deps, settled);
+    else if (queuedNow(id)) startLanding(id, deps);
+    settled = undefined; // only the first: its start may have stored a refusal on a read of its own
+  }
 }
 
 /**

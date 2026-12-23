@@ -373,8 +373,8 @@ test('a settle starts the queued landing on the read it settled on', async (t) =
   assert.equal(children.length, 2, 'one land in the repository at a time');
   assert.equal(listItems().find((item) => item.id === second.id).landing.pid, children[1].pid);
   assert.deepEqual([row(first.ticket), row(second.ticket).slice(0, 18)], ['refused: the suite is red', 'landing started in']);
-  // The settle, `running` before the spawn, and the pid after it; the third's place in the queue is read again.
-  assert.deepEqual([use[0], use[1]], [1, 3], '[own reads, writes]');
+  // Writes: the settle, `running` before the spawn, the pid after it. Reads: one for the three, one for the third's place in the queue.
+  assert.deepEqual([use[0], use[1]], [2, 3], '[own reads, writes]');
 });
 
 // deck-never-blocks S14 (B3): a note is a cell on a table, and the landing is signed.
