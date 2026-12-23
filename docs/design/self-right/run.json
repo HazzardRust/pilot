@@ -41,7 +41,7 @@
     },
     {
       "slice": "S5",
-      "state": "pushed 6cd73bb",
+      "state": "integrated",
       "after": [
         "S1"
       ],
@@ -97,7 +97,7 @@
     }
   ],
   "next": "Self-pausing at the 225k advisory, no child live. S5 then S8 integrating in one chain, then S2 cd59b981. After that the successor resumes S7 (a33f849242a742698, 81c5334e) and S9 (ab7e7a1433bf7a6dd, 014d8e91) with the tip, and spawns S3, S4, S6.",
-  "updatedAt": "2026-12-23T20:13:16.704Z",
+  "updatedAt": "2026-12-23T20:18:15.730Z",
   "friction": [
     {
       "agent": "pilot-architect",
@@ -558,6 +558,15 @@
       "exit": 0,
       "minutes": 16.59,
       "at": "2026-12-23T20:12:34.848Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/self-right",
+      "sha": "9aacda3bc3e6dc76ef29345663bcaf21438b083c",
+      "scope": "full suite: selection is 45018 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 17.18,
+      "at": "2026-12-23T20:18:00.041Z"
     }
   ]
 }
