@@ -143,8 +143,18 @@ fn a_chat_message_draws_its_files() {
     let under = controls[1] - (y + h);
     assert!(under < 50.0, "{under} between the box and its controls");
     let [_, top, _, tall] = rect(rt, &clip);
-    let blank = top + tall - (controls[1] + controls[3]);
-    assert!(blank < 10.0, "{blank} blank under the controls");
+    let name = rect(rt, &format!("{clip}-download"));
+    let blank = top + tall - (name[1] + name[3]);
+    assert!(blank < 10.0, "{blank} blank under the name");
+}
+
+#[test]
+fn a_long_log_name_leaves_its_download_in_the_chat() {
+    let name = "a server log with a very long name, taken on 2026-12-23.log";
+    let Window { rt, files, .. } = &mut window(&[(name, b"one line\n".to_vec())], false);
+    let [px, _, pw, _] = rect(rt, "chat");
+    let [x, _, w, _] = rect(rt, &format!("media-{}-download", files[0].id));
+    assert!(x + w <= px + pw, "{x} + {w} in {px} + {pw}");
 }
 
 /// A 600 by 100 picture: a GIF's screen of that size with one pixel drawn on it.
@@ -247,9 +257,18 @@ fn a_clips_controls_and_a_chips_buttons_fit_the_narrow_pane() {
     };
     inside(&w.rt, &format!("media-{}-bigger", w.files[1].id));
     let tone = format!("media-{}", w.files[0].id);
+    // The two clips are taller than the chat, which starts at its newest line: the first one's Play is a scroll up.
+    let [x, y, wide, tall] = rect(&w.rt, "chat-messages");
+    w.rt.wheel(x + wide / 2.0, y + tall / 2.0, 500.0);
+    w.rt.frame(1.0);
+    let play = rect(&w.rt, &format!("{tone}-play"));
+    assert!(play[1] >= y && play[1] + play[3] <= y + tall, "{play:?}");
     press(&mut w.rt, &format!("{tone}-play"));
     let volume = format!("{tone}-volume");
-    frame_until(&mut w.rt, "it plays", |rt| rt.find(&volume).is_some());
+    let id = w.files[0].id.clone();
+    frame_until(&mut w.rt, "it plays", |rt| {
+        rt.state.regions.media.player(&id).is_some()
+    });
     inside(&w.rt, &volume);
     let seek = inside(&w.rt, &format!("{tone}-seek"));
     assert!(seek > 40.0, "{seek} to seek in");

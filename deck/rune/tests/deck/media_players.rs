@@ -6,13 +6,14 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
+use crate::media_viewer::{self, frame_until, mp4, press, window_with};
 use crate::support::{self, wav};
 
 use pilot_deck::act::Action;
 use pilot_deck::app::State;
 use pilot_deck::client::{Descriptor, Query};
 use pilot_deck::regions::media::{self, seek_to, step_seek};
-use rune::{Env, Player, Runtime};
+use rune::{Env, Key, Player, Runtime};
 
 fn scratch_file(name: &str, bytes: &[u8]) -> PathBuf {
     let dir = std::env::temp_dir().join(format!("pilot-rune-players-{}", std::process::id()));
@@ -216,6 +217,92 @@ fn a_player_offers_no_speed() {
     assert!(
         rt.find(&format!("{key}-speed-0")).is_none(),
         "no speed chip"
+    );
+}
+
+#[test]
+fn a_clip_muted_before_its_first_play_plays_silent_and_a_press_on_the_picture_plays_it() {
+    let (_deck, mut rt, files) = window_with(&[("clip.mp4", mp4())]);
+    let key = |part: &str| format!("media-{}-{part}", files[0].id);
+    let says = |rt: &Runtime<State>, words: &str| {
+        let mut drawn = rt.elements().into_iter().filter_map(|el| el.text);
+        drawn.any(|text| text == words)
+    };
+    assert!(says(&rt, "0:00 / 0:00"), "its time, before any Play");
+    press(&mut rt, &key("mute"));
+    assert!(rt.state.regions.media.player(&files[0].id).is_none());
+    // Down on the volume beside it, which reads 0: still silent, not a step under the volume it had.
+    rt.set_tab_visits_controls(true);
+    media_viewer::key(&mut rt, Key::Tab);
+    media_viewer::key(&mut rt, Key::Down);
+    press(&mut rt, &key("video"));
+    frame_until(&mut rt, "the press fetched it", |rt| {
+        let player = rt.state.regions.media.player(&files[0].id);
+        player.is_some_and(|player| player.muted() || player.volume() == 0.0)
+    });
+}
+
+/// The window goes out of sight or comes back, and polls, as it does on that wake.
+fn seen(rt: &mut Runtime<State>, seen: bool) {
+    media::seen(&mut rt.state, seen);
+    media::poll(&mut rt.state);
+}
+
+fn plays(rt: &Runtime<State>, file: &Descriptor) -> bool {
+    let player = rt.state.regions.media.player(&file.id);
+    player.is_some_and(|player| player.is_playing())
+}
+
+/// Presses Play on `file` and polls until it plays, with no draw: a draw would open the test's MP4, which holds
+/// no picture, and fail it.
+fn play_undrawn(rt: &mut Runtime<State>, file: &Descriptor) {
+    media::play(&mut rt.state, file);
+    let start = Instant::now();
+    while !plays(rt, file) {
+        assert!(start.elapsed() < Duration::from_secs(10), "it plays");
+        std::thread::sleep(Duration::from_millis(20));
+        media::poll(&mut rt.state);
+    }
+}
+
+#[test]
+fn out_of_sight_a_playing_video_waits_and_a_sound_plays_on() {
+    let (_deck, mut rt, files) = window_with(&[("clip.mp4", mp4()), ("tone.wav", wav(30))]);
+    let plays = |rt: &Runtime<State>, file: usize| plays(rt, &files[file]);
+    for file in &files {
+        play_undrawn(&mut rt, file);
+    }
+    seen(&mut rt, false);
+    assert!(!plays(&rt, 0), "the video waits");
+    assert!(plays(&rt, 1), "the sound plays on");
+    seen(&mut rt, true);
+    assert!(plays(&rt, 0) && plays(&rt, 1), "the video plays on");
+}
+
+#[test]
+fn a_video_paused_by_hand_stays_paused_when_the_window_comes_back() {
+    let (_deck, mut rt, files) = window_with(&[("clip.mp4", mp4())]);
+    play_undrawn(&mut rt, &files[0]);
+    // Held once and back, so an old hold cannot start it again.
+    seen(&mut rt, false);
+    seen(&mut rt, true);
+    media::play(&mut rt.state, &files[0]);
+    assert!(!plays(&rt, &files[0]), "paused by hand");
+    seen(&mut rt, false);
+    seen(&mut rt, true);
+    assert!(!plays(&rt, &files[0]), "still paused");
+}
+
+#[test]
+fn a_log_opens_at_its_own_address_and_downloads() {
+    let (deck, mut rt, files) = window_with(&[("server.log", b"one line\n".to_vec())]);
+    let key = |part: &str| format!("media-{}-{part}", files[0].id);
+    assert!(rt.find(&key("download")).is_some());
+    press(&mut rt, &key("open"));
+    assert_eq!(
+        rt.take_url_requests(),
+        [format!("{}{}", deck.url, files[0].url)],
+        "the file, with no secret in the link"
     );
 }
 

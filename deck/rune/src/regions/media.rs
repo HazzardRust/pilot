@@ -14,7 +14,8 @@ use std::time::{Duration, Instant};
 
 use rune::image::Image;
 use rune::{
-    Color, El, Icon, ImageCache, Player, PlayerState, SurfaceFit, Waker, col, el, icon, row, text,
+    Color, El, Icon, ImageCache, Player, PlayerState, Span, SurfaceFit, Waker, col, el, icon, rich,
+    row, text,
 };
 use serde::Deserialize;
 
@@ -40,12 +41,50 @@ const PICTURE_W: f32 = 480.0;
 /// A video's box, before, while and after it plays: a film of another shape has black at its sides (spec 21).
 const VIDEO: [f32; 2] = [16.0, 9.0];
 
-/// An arrow down onto a line, the web page's own (`deck/ui/render-media.mjs`).
-static DOWNLOAD: Icon = Icon {
-    name: "deck-download",
-    view: 16.0,
-    body: r#"<path d="M8 2v8M4.5 6.5 8 10l3.5-3.5M2.5 13.5h11" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>"#,
-};
+/// A symbol 16 units square, `fill` and all in the colour `icon` tints it.
+macro_rules! symbol_icon {
+    ($name:literal, $fill:literal, $path:literal) => {
+        Icon {
+            name: $name,
+            view: 16.0,
+            body: concat!(
+                r#"<path d=""#,
+                $path,
+                r#"" fill=""#,
+                $fill,
+                r#"" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>"#
+            ),
+        }
+    };
+}
+
+/// An arrow down onto a line, and two arrows apart: the web page's own (`deck/ui/render-media.mjs`).
+static DOWNLOAD: Icon = symbol_icon!(
+    "deck-download",
+    "none",
+    "M8 2v8M4.5 6.5 8 10l3.5-3.5M2.5 13.5h11"
+);
+static BIGGER: Icon = symbol_icon!(
+    "deck-bigger",
+    "none",
+    "M9.5 2.5h4v4M13.5 2.5 9 7M6.5 13.5h-4v-4M2.5 13.5 7 9"
+);
+static PLAY: Icon = symbol_icon!("deck-play", "currentColor", "M5 3.5v9l7.5-4.5z");
+static PAUSE: Icon = symbol_icon!(
+    "deck-pause",
+    "currentColor",
+    "M4.5 3.5h1v9h-1zM10.5 3.5h1v9h-1z"
+);
+static SOUND: Icon = symbol_icon!(
+    "deck-sound",
+    "none",
+    "M2 6.25v3.5h2.25L7.5 12.5v-9L4.25 6.25zM10 6a3 3 0 0 1 0 4M12 4a6 6 0 0 1 0 8"
+);
+static MUTED: Icon = symbol_icon!(
+    "deck-muted",
+    "none",
+    "M2 6.25v3.5h2.25L7.5 12.5v-9L4.25 6.25zM10.5 6.25l3.5 3.5M14 6.25l-3.5 3.5"
+);
 
 /// Where one dropped file stands.
 #[derive(Debug, Clone, PartialEq)]
@@ -113,6 +152,10 @@ struct Played {
     black: Option<Instant>,
     /// It stayed black too long. It is kept, paused, until nothing shows it, so its copy is free to delete.
     stuck: bool,
+    /// Paused because the window went out of sight: it plays on when the window is back (`seen`).
+    held: bool,
+    /// Its time at the last poll, 0 while it stood still.
+    time: f64,
 }
 
 /// How long a video may play without a picture before the window says it could not be shown: Rune reports no
@@ -127,6 +170,11 @@ fn is_stuck(black: &mut Option<Instant>, black_now: bool, now: Instant) -> bool 
         return false;
     }
     now.duration_since(*black.get_or_insert(now)) >= BLACK
+}
+
+/// Whether a clip's time went from its last half second to its first between two polls, a quarter second apart.
+fn has_wrapped(before: f64, now: f64, length: Option<f64>) -> bool {
+    length.is_some_and(|length| now < 0.5 && now < before && before > length - 0.5)
 }
 
 impl Played {
@@ -144,6 +192,37 @@ impl Drop for Played {
         drop(self.player.take());
         if let Err(err) = std::fs::remove_file(&self.copy) {
             eprintln!("pilot-deck: {} was not removed: {err}", self.copy.display());
+        }
+    }
+}
+
+/// How loud a clip plays: a mute keeps the volume it had.
+#[derive(Clone, Copy)]
+struct Sound {
+    volume: f32,
+    muted: bool,
+}
+
+impl Default for Sound {
+    fn default() -> Sound {
+        Sound {
+            volume: 1.0,
+            muted: false,
+        }
+    }
+}
+
+impl Sound {
+    fn put_on(self, player: &Player) {
+        player.set_volume(self.volume);
+        player.set_muted(self.muted);
+    }
+
+    /// Moved to `volume`, which is heard: a muted clip is not muted any more.
+    fn at(volume: f32) -> Sound {
+        Sound {
+            volume: volume.clamp(0.0, 1.0),
+            muted: false,
         }
     }
 }
@@ -176,6 +255,8 @@ type Downloaded = (String, Download);
 pub struct MediaCache {
     images: HashMap<String, Shown>,
     clips: HashMap<String, Clip>,
+    /// How loud a clip plays, once someone has set it: it can be set before the first Play makes the player.
+    sounds: HashMap<String, Sound>,
     downloads: HashMap<String, Download>,
     decoder: Option<Arc<ImageCache>>,
     fetched: (Sender<Fetched>, Receiver<Fetched>),
@@ -183,6 +264,8 @@ pub struct MediaCache {
     uploaded: (Sender<Uploaded>, Receiver<Uploaded>),
     downloaded: (Sender<Downloaded>, Receiver<Downloaded>),
     ticking: Arc<AtomicU64>,
+    /// Whether no one can see the window (`seen`).
+    unseen: bool,
     /// Whether a clip played at the last poll: the one that sees it stop draws its end.
     played: bool,
     /// The file in front of the window (S17), none when closed; `viewer::open` and `close` set it. Rune draws one
@@ -197,6 +280,7 @@ impl Default for MediaCache {
         MediaCache {
             images: HashMap::new(),
             clips: HashMap::new(),
+            sounds: HashMap::new(),
             downloads: HashMap::new(),
             decoder: None,
             fetched: mpsc::channel(),
@@ -204,6 +288,7 @@ impl Default for MediaCache {
             uploaded: mpsc::channel(),
             downloaded: mpsc::channel(),
             ticking: Arc::default(),
+            unseen: false,
             played: false,
             front: None,
             opener: String::new(),
@@ -232,6 +317,18 @@ impl MediaCache {
         match self.clips.get(id) {
             Some(Clip::Ready(played)) => Some(played.player()),
             _ => None,
+        }
+    }
+
+    fn sound(&self, id: &str) -> Sound {
+        self.sounds.get(id).copied().unwrap_or_default()
+    }
+
+    /// Sets how loud clip `id` plays, now or once Play makes its player.
+    fn set_sound(&mut self, id: &str, sound: Sound) {
+        self.sounds.insert(id.to_string(), sound);
+        if let Some(player) = self.player(id) {
+            sound.put_on(player);
         }
     }
 
@@ -435,16 +532,20 @@ fn save_download(deck: Option<Arc<Client>>, file: &Descriptor) -> Result<(), Str
 }
 
 /// A clip's answer, taken in `poll`: its player is made there, never in a draw.
-fn clip_of(answer: client::Result<(PathBuf, bool)>, wake: &Option<Waker>, url: &str) -> Clip {
+fn clip_of(
+    answer: client::Result<(PathBuf, bool)>,
+    sound: Sound,
+    wake: &Option<Waker>,
+    url: &str,
+) -> Clip {
     match answer {
         Ok((path, video)) => {
             let player = if video {
-                let player = Player::file(path.clone());
-                player.set_muted(false);
-                player
+                Player::file(path.clone())
             } else {
                 Player::audio(path.clone())
             };
+            sound.put_on(&player);
             if let Some(wake) = wake {
                 player.set_waker(wake.clone());
             }
@@ -454,6 +555,8 @@ fn clip_of(answer: client::Result<(PathBuf, bool)>, wake: &Option<Waker>, url: &
                 copy: path,
                 black: None,
                 stuck: false,
+                held: false,
+                time: 0.0,
             })
         }
         Err(Error::Status(404)) => Clip::Removed,
@@ -464,10 +567,13 @@ fn clip_of(answer: client::Result<(PathBuf, bool)>, wake: &Option<Waker>, url: &
     }
 }
 
-/// `h:mm:ss`, as E11 says a long clip's time.
+/// `m:ss` as the web page's players say it, and `h:mm:ss` from an hour on (E11).
 fn clock(seconds: f64) -> String {
     let s = seconds.max(0.0) as u64;
-    format!("{}:{:02}:{:02}", s / 3600, s / 60 % 60, s % 60)
+    match s / 3600 {
+        0 => format!("{}:{:02}", s / 60, s % 60),
+        h => format!("{h}:{:02}:{:02}", s / 60 % 60, s % 60),
+    }
 }
 
 /// Wakes the window four times a second while a clip plays, so its time and track move. `ticking` holds
@@ -741,6 +847,23 @@ pub fn uploads<'a>(chips: impl IntoIterator<Item = &'a Chip>) -> (usize, usize) 
     counts
 }
 
+/// The window went out of sight, minimised or covered whole, or came back (`App::on_visibility`). A video waits
+/// paused while no one can see it and plays on after: Rune frees a decoded picture only once the window draws it,
+/// and draws an unseen window once a second at most, so the video would run at a fifth of its speed.
+pub fn seen(s: &mut State, seen: bool) {
+    let cache = &mut s.regions.media;
+    cache.unseen = !seen;
+    for clip in cache.clips.values_mut() {
+        if let Clip::Ready(played) = clip
+            && seen
+            && std::mem::take(&mut played.held)
+        {
+            played.player().play();
+        }
+    }
+    wake_up(&s.pending.wake);
+}
+
 /// The window's media work, from `app::poll`: starts a fetch for each picture of the view not yet
 /// held, takes what fetches and uploads left, and says whether the window should draw again. A picture, and a clip
 /// that failed, is let go once neither the thread, the chat nor the viewer shows it: opened again, it is asked for again.
@@ -779,7 +902,7 @@ pub fn poll(s: &mut State) -> bool {
             .iter()
             .find(|file| file.id == id)
             .map_or("a clip", |file| file.url.as_str());
-        let clip = clip_of(answer, &wake, url);
+        let clip = clip_of(answer, cache.sound(&id), &wake, url);
         cache.clips.insert(id, clip);
         changed = true;
     }
@@ -801,6 +924,23 @@ pub fn poll(s: &mut State) -> bool {
                 played.stuck = true;
                 changed = true;
             }
+            // Rune misses the end of a video whose last picture is stamped past its length: its picture stands
+            // still and its time starts over. Back to the start, paused, so Play plays it again.
+            let player = played.player();
+            let time = if player.is_playing() {
+                player.time()
+            } else {
+                0.0
+            };
+            if !player.is_audio()
+                && player.is_playing()
+                && has_wrapped(played.time, time, player.duration())
+            {
+                player.pause();
+                player.seek(0.0);
+                changed = true;
+            }
+            played.time = time;
         }
     }
     let broken: Vec<String> = cache
@@ -814,12 +954,18 @@ pub fn poll(s: &mut State) -> bool {
     }
     // A clip plays while its thread is open or the chat shows it; leaving it pauses the clip, which keeps its place.
     let mut playing = false;
-    for (id, clip) in &cache.clips {
+    for (id, clip) in &mut cache.clips {
         if let Clip::Ready(played) = clip
             && played.player().is_playing()
         {
             let player = played.player();
             if shown.iter().any(|file| &file.id == id && is_clip(file)) {
+                if cache.unseen && !player.is_audio() {
+                    player.pause();
+                    played.held = true;
+                    changed = true;
+                    continue;
+                }
                 playing = true;
             } else {
                 player.pause();
@@ -908,16 +1054,16 @@ fn said_box(file: &Descriptor, gone: Gone, key: &str, dark: bool) -> El {
     }
 }
 
-/// The thread's own page in the default browser, with no secret in the link (E10): a browser without
+/// The deck's page at `path` in the default browser, with no secret in the link (E10): a browser without
 /// the deck's cookie gets the deck's refusal page.
-fn open_thread(s: &mut State, tx: &mut rune::Tx, owner: &str) {
+fn open_page(s: &mut State, tx: &mut rune::Tx, path: &str) {
     match deck_of(s.pending.deck.clone()) {
         Ok(deck) => {
-            if let Err(err) = tx.open_url(&format!("{}/thread/{owner}", deck.base)) {
-                eprintln!("pilot-deck: the thread did not open: {err}");
+            if let Err(err) = tx.open_url(&format!("{}{path}", deck.base)) {
+                eprintln!("pilot-deck: {path} did not open: {err}");
             }
         }
-        Err(err) => eprintln!("pilot-deck: the thread did not open: {err}"),
+        Err(err) => eprintln!("pilot-deck: {path} did not open: {err}"),
     }
 }
 
@@ -933,13 +1079,26 @@ fn in_caption(button: El) -> El {
 /// E10's way out of a file that could not be shown here: its thread on the web page.
 fn browser_button(file: &Descriptor, key: &str, dark: bool) -> El {
     // The url passed `is_media_url`: `/media/itm_<hex>/…`, the thread that owns it.
-    let owner = file.url.split('/').nth(2).unwrap_or_default().to_string();
+    let owner = file.url.split('/').nth(2).unwrap_or_default();
+    let page = format!("/thread/{owner}");
     in_caption(player_button(
         format!("{key}-browser"),
         "Open in browser",
         dark,
     ))
-    .on_press_tx(move |s: &mut State, tx| open_thread(s, tx, &owner))
+    .on_press_tx(move |s: &mut State, tx| open_page(s, tx, &page))
+}
+
+/// A button that is `sign` alone; `label` is its name, and its tip.
+fn symbol_button(key: String, label: &str, sign: &'static Icon, dark: bool) -> El {
+    theme::control(row(), dark)
+        .key(key)
+        .role("button")
+        .label(label)
+        .help(label)
+        .size(CAPTION_H, CAPTION_H)
+        .center()
+        .child(icon(sign, space::s5).color(theme::tokens(dark).text))
 }
 
 /// A track someone drags or steps (seek, volume): filled to `frac` of its width.
@@ -1003,11 +1162,10 @@ fn fitted([w, h]: [f32; 2], room: [f32; 2], most: f32) -> [f32; 2] {
     [w * scale, h * scale]
 }
 
-/// A clip's player (spec 3, E11): a video's box, one size from the start, then Play or Pause, the seek track
-/// (drag; arrows ±5 s, PageUp and PageDown ±60 s), the time in h:mm:ss and the volume track; no speed, which the
-/// user dropped at Gate 2. A clip that would not load says so in the same room, a video's in its box (spec 21).
-/// `narrow`, in the chat, puts Bigger view on the caption's line and halves the volume track, so the seek track has
-/// room. It reads `cache` only.
+/// A clip's player (spec 3, E11): a video's box, one size from the start, then Play or Pause, the time, the seek
+/// track (drag; arrows ±5 s, PageUp and PageDown ±60 s), Mute and the volume track; no speed, which the user dropped
+/// at Gate 2. A clip that would not load says so in the same room, a video's in its box (spec 21). `narrow`, in the
+/// chat, halves the volume track, so the seek track has room. It reads `cache` only.
 fn player_el(
     file: &Descriptor,
     cache: &MediaCache,
@@ -1023,11 +1181,17 @@ fn player_el(
     let mut whole = col().key(key.clone()).gap(space::within);
     let video = file.kind.starts_with("video/");
     let front = matches!(place, Place::Front(_));
+    let mut wide = PICTURE_W;
     if video {
         let screen = match gone {
             Some(gone) => said_box(file, gone, &key, dark),
             None => {
-                let screen = el().key(format!("{key}-video")).fill(Color::BLACK);
+                let pressed = file.clone();
+                // A press on the picture plays and pauses, as in a browser; the button under it is the one Tab finds.
+                let screen = el()
+                    .key(format!("{key}-video"))
+                    .fill(Color::BLACK)
+                    .on_background_press(move |s: &mut State| play(s, &pressed));
                 match player.filter(|_| !matches!(place, Place::Held)) {
                     Some(player) => screen.video(player, SurfaceFit::Fit),
                     None => screen,
@@ -1038,7 +1202,8 @@ fn player_el(
             // A low window leaves more black at the sides: the controls under it need their width.
             Place::Front(room) => {
                 let [w, h] = fitted(VIDEO, room, f32::INFINITY);
-                screen.w(w.max(PICTURE_W.min(room[0]))).h(h)
+                wide = w.max(PICTURE_W.min(room[0]));
+                screen.w(wide).h(h)
             }
             // Capped by a row of its own: on the box itself, the height was kept for the pane's whole width.
             _ => row()
@@ -1049,18 +1214,21 @@ fn player_el(
     }
     let bigger = (video && !front && gone.is_none()).then(|| {
         let (file, opener) = (file.clone(), format!("{key}-bigger"));
-        player_button(opener.clone(), "Bigger view", dark)
+        symbol_button(opener.clone(), "Bigger view", &BIGGER, dark)
             .on_press(move |s: &mut State| viewer::open(s, &file, &opener))
     });
-    let (by_name, in_controls) = if narrow {
-        (bigger.map(in_caption), None)
-    } else {
-        (None, bigger)
-    };
-    if !front {
-        whole = whole.child(caption(file, cache, &key, dark).children(by_name));
-    }
-    let mut controls = row().h(CONTROLS_H).gap(space::pad).items_center();
+    let by_name = (!front).then(|| {
+        let name = named(file, dark).truncate();
+        let line = caption_row().child(name).children(bigger);
+        downloads(line, file, cache, &key, dark)
+    });
+    // As wide as the video over them (A3), and the file's name under them, as on the web page.
+    let mut controls = row()
+        .w_full()
+        .max_w(wide)
+        .h(CONTROLS_H)
+        .gap(space::pad)
+        .items_center();
     if let Some(gone) = gone {
         // A video's box says it, and the row under it keeps its room.
         if !video {
@@ -1069,69 +1237,86 @@ fn player_el(
                 controls = controls.child(browser_button(file, &key, dark));
             }
         }
-        return whole.child(controls);
+        return whole.child(controls).children(by_name);
     }
-    let label = match player {
-        _ if loading => "Loading…",
-        Some(player) if player.is_playing() => "Pause",
-        _ => "Play",
+    let (label, sign) = match player {
+        _ if loading => ("Loading…", &PLAY),
+        Some(player) if player.is_playing() => ("Pause", &PAUSE),
+        _ => ("Play", &PLAY),
     };
     let pressed = file.clone();
-    controls = controls.child(
-        player_button(format!("{key}-play"), label, dark)
-            .on_press(move |s: &mut State| play(s, &pressed)),
-    );
-    if let Some(player) = player {
-        let (time, length) = (player.time(), player.duration().unwrap_or(0.0));
-        let id = file.id.clone();
-        let (drag, step) = (id.clone(), id.clone());
-        let seek = track(
-            format!("{key}-seek"),
-            "Seek",
-            (time / length.max(1e-9)) as f32,
-            None,
-            dark,
-        )
-        .range_value(time, 0.0, length)
-        .on_drag(move |s: &mut State, d, _| {
-            if let Some(player) = s.regions.media.player(&drag) {
-                seek_to(player, d.x / d.w.max(1.0));
-            }
-        })
-        .on_step(move |s: &mut State, n, _| {
-            if let Some(player) = s.regions.media.player(&step) {
-                step_seek(player, n);
-            }
-        });
-        let (drag, step) = (id.clone(), id.clone());
-        let volume = track(
-            format!("{key}-volume"),
-            "Volume",
-            player.volume(),
-            Some(if narrow { 40.0 } else { 80.0 }),
-            dark,
-        )
-        .range_value(f64::from(player.volume()), 0.0, 1.0)
-        .on_drag(move |s: &mut State, d, _| {
-            if let Some(player) = s.regions.media.player(&drag) {
-                player.set_volume(d.x / d.w.max(1.0));
-            }
-        })
-        .on_step(move |s: &mut State, n, _| {
-            if let Some(player) = s.regions.media.player(&step) {
-                player.set_volume(player.volume() + n as f32 / 10.0);
-            }
-        });
-        controls = controls
-            .child(seek)
-            .child(
-                text(format!("{} / {}", clock(time), clock(length)))
-                    .font(type_::CAPTION)
-                    .color(k.quiet),
-            )
-            .child(volume);
-    }
-    whole.child(controls.children(in_controls))
+    let play = symbol_button(format!("{key}-play"), label, sign, dark)
+        .on_press(move |s: &mut State| play(s, &pressed));
+    // Drawn before the first Play too, so the row keeps its shape: there is nothing to seek in till then.
+    let time = player.map_or(0.0, Player::time);
+    let length = player.and_then(Player::duration).unwrap_or(0.0);
+    let (drag, step) = (file.id.clone(), file.id.clone());
+    let seek = track(
+        format!("{key}-seek"),
+        "Seek",
+        (time / length.max(1e-9)) as f32,
+        None,
+        dark,
+    )
+    .range_value(time, 0.0, length)
+    .on_drag(move |s: &mut State, d, _| {
+        if let Some(player) = s.regions.media.player(&drag) {
+            seek_to(player, d.x / d.w.max(1.0));
+        }
+    })
+    .on_step(move |s: &mut State, n, _| {
+        if let Some(player) = s.regions.media.player(&step) {
+            step_seek(player, n);
+        }
+    });
+    let sound = cache.sound(&file.id);
+    let silent = sound.muted || sound.volume == 0.0;
+    let (label, sign) = if silent {
+        ("Unmute", &MUTED)
+    } else {
+        ("Mute", &SOUND)
+    };
+    let turned = match sound {
+        _ if !silent => Sound {
+            muted: true,
+            ..sound
+        },
+        Sound { volume: 0.0, .. } => Sound::default(),
+        Sound { volume, .. } => Sound::at(volume),
+    };
+    let id = file.id.clone();
+    let mute = symbol_button(format!("{key}-mute"), label, sign, dark)
+        .on_press(move |s: &mut State| s.regions.media.set_sound(&id, turned));
+    let (drag, step) = (file.id.clone(), file.id.clone());
+    let heard = if silent { 0.0 } else { sound.volume };
+    let volume = track(
+        format!("{key}-volume"),
+        "Volume",
+        heard,
+        Some(if narrow { 40.0 } else { 80.0 }),
+        dark,
+    )
+    .range_value(f64::from(heard), 0.0, 1.0)
+    .on_drag(move |s: &mut State, d, _| {
+        let cache = &mut s.regions.media;
+        cache.set_sound(&drag, Sound::at(d.x / d.w.max(1.0)));
+    })
+    .on_step(move |s: &mut State, n, _| {
+        let cache = &mut s.regions.media;
+        // From what the track shows, which is 0 while muted.
+        let sound = cache.sound(&step);
+        let from = if sound.muted { 0.0 } else { sound.volume };
+        cache.set_sound(&step, Sound::at(from + n as f32 / 10.0));
+    });
+    let time = if loading {
+        "Loading…".to_string()
+    } else {
+        format!("{} / {}", clock(time), clock(length))
+    };
+    let time = text(time).font(type_::CAPTION).color(k.quiet);
+    whole
+        .child(controls.children([play, time, seek, mute, volume]))
+        .children(by_name)
 }
 
 /// A file's name and size, on one quiet line.
@@ -1144,12 +1329,36 @@ fn named(file: &Descriptor, dark: bool) -> El {
     )
 }
 
+fn caption_row() -> El {
+    row().h(CAPTION_H).gap(space::s2).items_center()
+}
+
+/// A log or another file with nothing to draw: a press on its name opens it in the default browser, off the deck's
+/// own address, which serves it as text or the like and never runs it; its download symbol is beside it.
+fn plain_el(file: &Descriptor, cache: &MediaCache, key: &str, dark: bool) -> El {
+    let (url, ink) = (file.url.clone(), theme::tokens(dark).text);
+    let said = format!("{} ({})", file.name, size_label(file.bytes));
+    // A long name gives way, so the download symbol stays in the pane.
+    let name = theme::control(row().shrink(), dark)
+        .key(format!("{key}-open"))
+        .role("link")
+        .label(format!("Open {}", file.name))
+        .help("Open in browser")
+        .on_press_tx(move |s: &mut State, tx| open_page(s, tx, &url))
+        .child(
+            rich(said.as_str(), vec![Span::new(0, said.len()).underline(ink)])
+                .font(type_::CAPTION)
+                .color(ink)
+                .truncate(),
+        );
+    downloads(caption_row().child(name), file, cache, key, dark)
+}
+
 /// `file`'s name and size, its download symbol, and how a press on that went (spec 18). A removed file has nothing
 /// to download.
 pub(super) fn caption(file: &Descriptor, cache: &MediaCache, key: &str, dark: bool) -> El {
-    let line = row().h(CAPTION_H).gap(space::s2).items_center();
     downloads(
-        line.child(named(file, dark).truncate()),
+        caption_row().child(named(file, dark).truncate()),
         file,
         cache,
         key,
@@ -1164,15 +1373,8 @@ fn downloads(line: El, file: &Descriptor, cache: &MediaCache, key: &str, dark: b
         return line;
     }
     let (label, pressed) = (format!("Download {}", file.name), file.clone());
-    let symbol = theme::control(row(), dark)
-        .key(format!("{key}-download"))
-        .role("button")
-        .label(label.as_str())
-        .help(label)
-        .size(CAPTION_H, CAPTION_H)
-        .center()
-        .on_press(move |s: &mut State| download(s, &pressed))
-        .child(icon(&DOWNLOAD, space::s5).color(k.text));
+    let symbol = symbol_button(format!("{key}-download"), &label, &DOWNLOAD, dark)
+        .on_press(move |s: &mut State| download(s, &pressed));
     let line = line.child(symbol);
     let (word, ink) = match cache.downloads.get(&file.id) {
         None => return line,
@@ -1249,7 +1451,7 @@ fn file_el(file: &Descriptor, cache: &MediaCache, chat: Option<bool>, dark: bool
         return player_el(file, cache, key, place, chat.is_some(), dark);
     }
     if !file.kind.starts_with("image/") {
-        return named(file, dark).key(key);
+        return plain_el(file, cache, &key, dark).key(key);
     }
     if let Some(gone) = cache.gone(file) {
         return gone_line(file, cache, gone, &key, dark).key(key);
@@ -1383,5 +1585,14 @@ mod tests {
         assert!(!is_stuck(&mut black, true, at(3100)));
         assert!(!is_stuck(&mut black, true, at(6000)));
         assert!(is_stuck(&mut black, true, at(6100)));
+    }
+
+    #[test]
+    fn a_clip_has_wrapped_when_its_time_goes_from_its_end_to_its_start() {
+        assert!(has_wrapped(2.7, 0.1, Some(2.8)));
+        assert!(!has_wrapped(2.5, 2.7, Some(2.8)), "still playing");
+        assert!(!has_wrapped(1.0, 0.1, Some(2.8)), "a seek to the start");
+        assert!(!has_wrapped(0.0, 0.1, Some(0.4)), "a short clip's start");
+        assert!(!has_wrapped(0.0, 0.1, None), "its length not read yet");
     }
 }
