@@ -36,7 +36,7 @@
     },
     {
       "slice": "S4",
-      "state": "pushed c1db83b, B8 live run waits for S3",
+      "state": "implementing: B8 live run",
       "after": [
         "S2"
       ],
@@ -54,7 +54,7 @@
     },
     {
       "slice": "S6",
-      "state": "pushed 20c0a34",
+      "state": "integrated",
       "after": [
         "S1",
         "S8"
@@ -103,7 +103,7 @@
     },
     {
       "slice": "S12",
-      "state": "implementing",
+      "state": "pushed 6e3fa3c",
       "after": [
         "S9"
       ],
@@ -111,14 +111,9 @@
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-self-right-s12"
     }
   ],
-  "next": "S6 integrating; then S3 (1c3e2c8a, with the spawn re-pin). S12 building. After S3: fresh implementer rebases S4 c1db83b2 and runs B8. To record on feat: S12's slice file, L9's PILOT_SELF_RIGHT_BRANCH, S3's assumed decisions.",
-  "updatedAt": "2026-12-23T21:44:58.436Z",
+  "next": "S3 integrating (full suite); then S12 (6e3fa3c6, approved). S4: cancelled CI jobs must not count as a break, then its B8 live run on feat/self-right-throwaway. Then full-leg CI wait, fundamentalist, bug finder, security reviewer and QA.",
+  "updatedAt": "2026-12-23T21:57:25.776Z",
   "friction": [
-    {
-      "agent": "pilot-problem-analyst",
-      "what": "a cold Rune build took 4 min 50 s",
-      "evidence": "itm_daaa7dc2c0b1"
-    },
     {
       "agent": "pilot-problem-analyst",
       "what": "transcripts before 2026-11-24 are gone, so the first Rune build could not be checked",
@@ -326,6 +321,11 @@
       "what": "pilot gh-stub gives one fixed reply but a landing pass needs three, and a scratch deck shows no closing reports until /add-deck, so S3's live run needed hand-made scaffolding",
       "evidence": "C:/Users/jrylk/.claude/pilot/live/self-right-s3",
       "size": 190220
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "snapshotting Rune against a scratch deck is written nowhere: it needs PILOT_DECK_DIR, PILOT_DECK_PORT and an open_panels entry in rune-deck.json, and cost two empty runs",
+      "evidence": "S12; S6 and S3 each lost runs on the same setup"
     }
   ],
   "trailers": {
@@ -471,6 +471,16 @@
         "Evidence: B2 test: the shell rules hold for every agent with an open shell red (self-righter listed), then green; every shell agent carries both rules and the shell rule holds everywhere green",
         "Evidence: spawns run: full run at 488c140e read 14913 (node 1145, git 13306, other 462); S1's test file 26, S5's 0, 9 over the last pin unattributed"
       ]
+    },
+    "S12": {
+      "at": "6e3fa3c66a87e855d4df0d52bbb07443bcb06b03",
+      "lines": [
+        "Reviewed-by: pilot:rust-reviewer: APPROVE",
+        "Review: pilot:rust-reviewer a9c42d1fc6b42e3ed 0/0/0/0/0 0 0 0 0",
+        "Evidence: B1 test: a_long_report_title_is_shown_whole_at_the_default_side_width red (title 16.25 high, one line at 300) then green; title, open and x inside the row and window. Pressability is shown by geometry, not by a new press",
+        "Evidence: B2 test: the same test asserts the short row's height equals size::row",
+        "Evidence: B3 look: scratch deck, default width, light and dark; the landed line (3 lines, ends \"(48d9daa)\") and the Case line (4 lines) read whole, open and x on the row"
+      ]
     }
   },
   "gate1At": "2026-12-23T05:08:48.799Z",
@@ -569,7 +579,7 @@
       "agent": "pilot:pilot-implementer",
       "slice": "S3",
       "start": "2026-12-23T21:09:30.000Z",
-      "end": "2026-12-23T21:41:30.000Z"
+      "end": "2026-12-23T21:46:00.000Z"
     },
     {
       "agent": "pilot:rust-reviewer",
@@ -580,7 +590,13 @@
     {
       "agent": "pilot:pilot-implementer",
       "slice": "S12",
-      "start": "2026-12-23T21:43:30.000Z"
+      "start": "2026-12-23T21:43:30.000Z",
+      "end": "2026-12-23T22:00:00.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S4",
+      "start": "2026-12-23T21:50:30.000Z"
     }
   ],
   "tests": [
@@ -781,6 +797,24 @@
       "exit": 0,
       "minutes": 10.3,
       "at": "2026-12-23T21:40:32.924Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/self-right",
+      "sha": "f27d95e428512317776a07de332f2de11b6af17f",
+      "scope": "full suite: selection is 49286 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 17.72,
+      "at": "2026-12-23T21:47:13.477Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/self-right-s12",
+      "sha": "f27d95e428512317776a07de332f2de11b6af17f",
+      "scope": "selected 48 of 869 test files since f27d95e",
+      "exit": 0,
+      "minutes": 1.11,
+      "at": "2026-12-23T21:54:10.710Z"
     }
   ]
 }
