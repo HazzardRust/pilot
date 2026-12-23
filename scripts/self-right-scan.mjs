@@ -65,8 +65,8 @@ function branchTips(host, git) {
 }
 
 /**
- * Each failed CI run on the tip of a branch that no crew and no running right holds, by its first failed check. A tip
- * with a check still going is left to finish, since the host re-runs nothing before that. `only` narrows it to one branch.
+ * Each failed CI run on the tip of a branch that no crew and no running right holds, by its first failed check, `checks`
+ * naming them all. A tip with a check still going is left to finish, since the host re-runs nothing before that. `only` narrows it to one branch.
  */
 export function redBranches({ host, git, items, records = [], rights, only, log = console.error }) {
   const righted = new Set(rights.filter(({ state }) => state !== 'ended').map(({ cause }) => cause.branch));
@@ -77,7 +77,8 @@ export function redBranches({ host, git, items, records = [], rights, only, log 
     const byRun = new Map();
     for (const { name, runId } of checks.filter(({ outcome }) => outcome === 'fail')) {
       if (runId === undefined) log(`self-right: ${oneLine(name, MAX_LINE_CHARS)} is red on ${branch} and names no run to re-run`);
-      else if (!byRun.has(runId)) byRun.set(runId, { branch, sha, check: name, runId });
+      else if (byRun.has(runId)) byRun.get(runId).checks.push(name);
+      else byRun.set(runId, { branch, sha, check: name, checks: [name], runId });
     }
     return [...byRun.values()];
   });
@@ -104,12 +105,13 @@ function logOf(host, { check, runId }) {
 
 /** Open a right on a check still red after its re-run, or a case where its last fix did not hold (spec 11). */
 function openOn(repo, red, { host, git, open, rights, now, log }) {
-  const { branch, sha, check } = red;
-  const past = rights.filter(({ cause }) => cause.kind === 'check' && cause.branch === branch && cause.check === check);
+  const { branch, sha, check, checks } = red;
+  // By any check the run failed: the host promises no order, and a fix may leave one of two jobs red.
+  const past = rights.filter(({ cause }) => cause.kind === 'check' && cause.branch === branch && cause.checks.some((name) => checks.includes(name)));
   if (past.some(({ cause }) => cause.base === sha)) return; // one right for a commit, however it ended
   const lately = past.flatMap(({ id }) => eventsOf(id)).filter(({ at }) => now() - Date.parse(at) < LOOP_MS);
   if (lately.some((event) => event.type === 'ended' && event.case !== undefined)) return; // its analyst has it
-  const cause = { kind: 'check', branch, base: sha, check, text: logOf(host, red) };
+  const cause = { kind: 'check', branch, base: sha, check, checks, text: logOf(host, red) };
   const fix = lately.findLast(({ type }) => type === 'landed');
   if (fix !== undefined) {
     const line = oneLine(`Self-right: ${check} is red again on ${branch} within 24 hours of its fix`, MAX_LINE_CHARS);
@@ -124,12 +126,12 @@ function openOn(repo, red, { host, git, open, rights, now, log }) {
 /** The line of each check that went green on its re-run (E1). Past a day nobody is waiting to hear it. */
 function noteFlakes(repo, reruns, { host, now, log }) {
   for (const rerun of reruns) {
-    const { branch, sha, check, at, settled } = rerun;
+    const { branch, sha, check, checks, at, settled } = rerun;
     if (settled || !sameRepo(rerun.repo, repo) || now() - Date.parse(at) >= LOOP_MS) continue;
-    const again = checksOn(host, sha, log).filter(({ name }) => name === check);
+    const again = checksOn(host, sha, log).filter(({ name }) => checks.includes(name));
     if (again.length === 0 || again.some(({ outcome }) => outcome !== 'pass')) continue;
     const line = oneLine(`Self-right: ${check} was flaky on ${branch}, green on a re-run`, MAX_LINE_CHARS);
-    endedRight(repo, { kind: 'check', branch, base: sha, check, text: `${check} failed at ${short(sha)}, then passed on a re-run of the same commit.` }, { line });
+    endedRight(repo, { kind: 'check', branch, base: sha, check, checks, text: `${check} failed at ${short(sha)}, then passed on a re-run of the same commit.` }, { line });
     writeRerun({ ...rerun, settled: true });
   }
 }

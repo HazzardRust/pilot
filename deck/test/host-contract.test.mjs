@@ -459,22 +459,24 @@ test('the allowlist still refuses', (t) => {
 
 // self-right S4, spec 2: a failed check names its Actions run, whose failed jobs are re-run and whose log is read.
 test('a failed check carries the run it came from, and only an Actions run of this repository', () => {
+  // As `gh api` answered for 66a99231, the unread fields left out.
   const run = (given) => ({
-    name: 'gate', status: 'completed', conclusion: 'failure', app: { slug: 'github-actions' },
-    url: 'https://api.github.com/repos/o/r/check-runs/3', details_url: 'https://github.com/o/r/actions/runs/71/job/3', ...given,
+    name: 'gate (ubuntu-latest)', status: 'completed', conclusion: 'failure', app: { slug: 'github-actions' },
+    url: 'https://api.github.com/repos/HazzardRust/pilot/check-runs/158873106474',
+    details_url: 'https://github.com/HazzardRust/pilot/actions/runs/51416283233/job/158873106474', ...given,
   });
   const rows = [
     run(),
     run({ conclusion: 'success' }),
     run({ app: { slug: 'other-app' } }),
-    run({ details_url: 'https://github.com/other/r/actions/runs/71/job/3' }),
+    run({ details_url: 'https://github.com/other/pilot/actions/runs/51416283233/job/158873106474' }),
     run({ details_url: 'https://ci.example/71' }),
     run({ details_url: null }),
     run({ url: undefined }),
   ];
   const host = githubHost(() => JSON.stringify({ total_count: rows.length, check_runs: rows }));
-  const bare = { name: 'gate', outcome: 'fail' };
-  assert.deepEqual(host.checks(SHA), [{ ...bare, runId: 71 }, { name: 'gate', outcome: 'pass' }, bare, bare, bare, bare, bare]);
+  const bare = { name: 'gate (ubuntu-latest)', outcome: 'fail' };
+  assert.deepEqual(host.checks(SHA), [{ ...bare, runId: 51416283233 }, { ...bare, outcome: 'pass' }, bare, bare, bare, bare, bare]);
 });
 
 test('the allowlist takes only these two run verbs', (t) => {

@@ -72,7 +72,7 @@ function aRepo(t, given = {}) {
 /** A right on `check` that landed `hours` before NOW, its fix now the branch's past. */
 function landed(repo, hours) {
   const at = new Date(NOW - hours * HOUR).toISOString();
-  const { id } = openRight(repo, { kind: 'check', branch: FEAT, base: SHA, check: RED[0].name, text: 'red' }, { addWorktree() {} });
+  const { id } = openRight(repo, { kind: 'check', branch: FEAT, base: SHA, check: RED[0].name, checks: [RED[0].name], text: 'red' }, { addWorktree() {} });
   noteRight(id, { type: 'landed', sha: NEXT, at });
   noteRight(id, { type: 'ended', line: 'Self-right: fixed', at });
 }
@@ -88,7 +88,7 @@ test('a red branch is re-run once, then a right opens', (t) => {
   state.now += 5 * 60_000;
   pass();
   assert.deepEqual(reruns, [71]);
-  assert.deepEqual(rightsOf(repo).map(({ cause }) => cause), [{ kind: 'check', branch: FEAT, base: SHA, check: 'gate (ubuntu-latest)', text: 'not ok 1 - the total is off by one' }]);
+  assert.deepEqual(rightsOf(repo).map(({ cause }) => cause), [{ kind: 'check', branch: FEAT, base: SHA, check: 'gate (ubuntu-latest)', checks: ['gate (ubuntu-latest)'], text: 'not ok 1 - the total is off by one' }]);
   pass();
   noteRight(rightsOf(repo)[0].id, { type: 'stopped', why: 'it does not reproduce' });
   pass();
@@ -129,7 +129,7 @@ test("a held branch is its crew's", (t) => {
   const records = [{ branch: FEAT, ticket: 'itm_1' }];
   const red = (items, given = records) => redBranches({ host, git, items, records: given, rights: [] }).map(({ branch }) => branch);
 
-  assert.deepEqual(redBranches({ host, git, items: [], records, rights: [] }), [{ branch: FEAT, sha: SHA, check: RED[0].name, runId: 71 }]);
+  assert.deepEqual(redBranches({ host, git, items: [], records, rights: [] }), [{ branch: FEAT, sha: SHA, check: RED[0].name, checks: [RED[0].name], runId: 71 }]);
   assert.deepEqual(red([ticket({ state: 'yellow', plan: granted })]), [], 'a co-pilot');
   assert.deepEqual(red([ticket({ state: 'green', plan: granted })]), [], 'QA');
   assert.deepEqual(red([ticket({ state: 'green', plan: granted }), press]), [], 'a landing');
@@ -165,6 +165,22 @@ test('the same check red within 24 hours is a case', (t) => {
   const cases = listItems().filter(isOpen);
   assert.equal(cases.length, 1);
   assert.match(cases[0].title, /^Case: /);
+});
+
+test('a run is matched by any check it failed, in whatever order the host lists them', (t) => {
+  const windows = { ...RED[0], name: 'gate (windows-latest)' };
+  const { repo, state, pass, twice } = aRepo(t, { checks: [windows, ...RED] });
+  twice();
+  noteRight(rightsOf(repo)[0].id, { type: 'stopped', why: 'it does not reproduce' });
+  state.checks = [...RED, windows];
+  pass();
+  assert.equal(rightsOf(repo).length, 1, 'no second right on the commit');
+  state.sha = NEXT;
+  state.checks = [{ ...windows, runId: 72 }, { ...RED[0], runId: 72 }];
+  pass();
+  state.checks = [{ ...RED[0], outcome: 'pass' }, { ...windows, outcome: 'pending' }];
+  pass();
+  assert.equal(rightsOf(repo).length, 1, 'one job green is no flake while the other still runs');
 });
 
 test('the same check red after 24 hours is a new right', (t) => {
