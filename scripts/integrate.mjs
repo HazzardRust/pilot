@@ -64,8 +64,16 @@ export { git, TRAILER };
 
 const PNPM_LOCK = 'pnpm-lock.yaml';
 
-/** The exact-lockfile install of the repository in `cwd`: `npm ci` refuses one that has no package-lock.json. */
-export const installCommand = (cwd) => (fs.existsSync(path.join(cwd, PNPM_LOCK)) ? 'pnpm install --frozen-lockfile' : 'npm ci');
+/** This repository's own `git config <key>`, or null: local only, so no other file can name a command to run. */
+function localConfig(cwd, key) {
+  const read = spawnSync('git', ['config', '--local', '--no-includes', '--get', key], { cwd, encoding: 'utf8', windowsHide: true });
+  return (read.status === 0 && read.stdout.trim()) || null;
+}
+
+/** How the repository in `cwd` installs: its `pilot.install`, for any other package manager, else its lockfile's exact install. */
+export function installCommand(cwd) {
+  return localConfig(cwd, 'pilot.install') ?? (fs.existsSync(path.join(cwd, PNPM_LOCK)) ? 'pnpm install --frozen-lockfile' : 'npm ci');
+}
 
 // A command string, not a file and arguments: `npm` is `npm.cmd` on Windows and needs a shell.
 export const installPackages = (cwd) => execSync(installCommand(cwd), { cwd, stdio: 'ignore', windowsHide: true });
@@ -233,8 +241,8 @@ export function testCommand(cwd, { since } = {}) {
     }
     return { command: 'npm test', selected: false };
   }
-  const config = spawnSync('git', ['config', '--local', '--no-includes', '--get', 'pilot.test'], { cwd, encoding: 'utf8', windowsHide: true });
-  return config.status === 0 && config.stdout.trim() ? { command: config.stdout.trim(), selected: false } : undefined;
+  const command = localConfig(cwd, 'pilot.test');
+  return command === null ? undefined : { command, selected: false };
 }
 
 /** package.json's `scripts`, or none when it is unreadable or holds no object there: the full command then. */

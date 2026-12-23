@@ -142,13 +142,16 @@ test('a failed install aborts the merge and answers in one line, rather than thr
   assert.equal(git(work, 'status', '--porcelain'), '', 'the merge was undone');
 });
 
-test('the install follows the lockfile: pnpm where the repository has a pnpm-lock.yaml, npm otherwise', (t) => {
+test('the install is pilot.install where set, else pnpm for a pnpm-lock.yaml, else npm', (t) => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pilot-install-'));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
 
+  git(dir, 'init', '-q');
   assert.equal(installCommand(dir), 'npm ci');
   fs.writeFileSync(path.join(dir, 'pnpm-lock.yaml'), '');
   assert.equal(installCommand(dir), 'pnpm install --frozen-lockfile');
+  git(dir, 'config', 'pilot.install', 'yarn install --immutable');
+  assert.equal(installCommand(dir), 'yarn install --immutable');
 });
 
 test('a slice that moves pnpm-lock.yaml installs again, though node_modules is there', (t) => {
