@@ -50,13 +50,15 @@
     },
     {
       "slice": "S6 A new blocking call fails the suite, and the bench proves the bar",
-      "state": "planned",
+      "state": "implementing",
       "after": [
         "S4",
         "S5",
         "S8",
         "S13"
-      ]
+      ],
+      "branch": "slice/deck-never-blocks-s6",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-deck-never-blocks-s6"
     },
     {
       "slice": "S7 The archive page test passes at any hour",
@@ -96,7 +98,7 @@
     },
     {
       "slice": "S13 A Sign off holds the deck once, and the deck starts in parts",
-      "state": "pushed c5d7573",
+      "state": "integrated",
       "after": [
         "S8"
       ],
@@ -113,66 +115,20 @@
       ],
       "branch": "slice/deck-never-blocks-s8",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-deck-never-blocks-s8"
+    },
+    {
+      "slice": "S14 A finished landing holds the deck once, and a failed note stops no landing",
+      "state": "pushed e08c911",
+      "after": [
+        "S13"
+      ],
+      "branch": "slice/deck-never-blocks-s14",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-deck-never-blocks-s14"
     }
   ],
-  "next": "Self-pause: S13's integrate (c5d7573) running, nothing else starts. Successor: main's call on S13's Sign off misses; then S6 (bench needs --log), then the reviews and QA. 503a9268 green on every leg. Gate 2 lists S3 B8 and S4 B8 as missed, with figures.",
-  "updatedAt": "2026-12-23T12:02:52.936Z",
+  "next": "S14 integrating (full suite). S6's implementer reviews 29b95645 now; when S14 is integrated send it the new tip to rebase onto, then it benches against 7f65464f and gates. Then integrate S6, full CI wait on the tip, reviews, security-reviewer if triggered, QA. Gate 2 lists S3 B8, S4 B8 and S13's first press as missed.",
+  "updatedAt": "2026-12-23T12:51:51.128Z",
   "friction": [
-    {
-      "agent": "pilot-co-pilot",
-      "what": "successor, S3: message a16561665c98e8267 the hello so its report reaches you. Its old trailers are at 8db897d4 with a BLOCK verdict; add the new Reviewed-by, Review and evidence rows. pilot checks has not run on 68fdfc38",
-      "evidence": "2d37365c read by the co-pilot: gate-reads 181 to 154 git; pins 15021 / 13437, a sum its integrate run replaces with a real reading"
-    },
-    {
-      "agent": "pilot-co-pilot",
-      "what": "successor, deck-media f5cccbc2 merge on feat: GLOSSARY-LOG keep both; README their rune-bin row, our runs.mjs row; archive-page-warm.test our closed(..., 0), their sinceMidnight function. SPAWN_CEILING by a fresh count",
-      "evidence": "git merge-tree trials, 2026-12-23; S4 and S9 have no conflicts of their own"
-    },
-    {
-      "agent": "pilot-co-pilot",
-      "what": "successor, deck-media in S3's files: keep both sides; addPilotMessage takes files 6th, rows 7th; postItem takes files and mediaOwner in its first argument, reads second; runTool calls gateReads inside withFiles; drop the lineage import; move namesOf to gate2-evidence.mjs",
-      "evidence": "store-items.mjs comes to about 803 lines against 800"
-    },
-    {
-      "agent": "pilot-co-pilot",
-      "what": "successor, S5 then S8 then S6: S5 and S8 share server-tools.mjs. S8 also moves worktreesOf in media-attach.mjs off main, starts from S5's holder lines, and over 200 ms stops with the numbers to main. S6 builds on deck-media's daemonEnv and main guard in bench-deck.mjs",
-      "evidence": "a gate2's two store writes alone took 224 ms; about 490 ms of the Sign off is unexplained"
-    },
-    {
-      "agent": "pilot-co-pilot",
-      "what": "a slice's gate never counts spawns against the ceiling, so a new test file's git shows only in a 45-minute integrate",
-      "evidence": "S3 went red at 14995 over 14874; gate.mjs --cost on nine files found the cause in 2 minutes"
-    },
-    {
-      "agent": "pilot-implementer",
-      "what": "gate.mjs --cost counts per file, not per test or per command, so finding which test starts the git took a throwaway trace and one gate run per test",
-      "evidence": "S3's trim at 2d37365c, up to a minute or more a run"
-    },
-    {
-      "agent": "pilot-co-pilot",
-      "what": "stopping an integrate part way leaves its merge open in the feature worktree, which needed a hand-run merge --abort",
-      "evidence": "S3 integrate stopped 06:06:36Z, 8 files staged"
-    },
-    {
-      "agent": "pilot",
-      "what": "the yellow lane showed the ticket released while its co-pilot was live, with no released step in the trace",
-      "evidence": "itm_e14fa8db939d, granted 05:44:52Z and again 06:06:52Z"
-    },
-    {
-      "agent": "pilot-implementer",
-      "what": "bare node --test cannot pass gate-reads, plan-drift or landing-recut here; briefs should name node scripts/gate.mjs --cost <files>",
-      "evidence": "S3's merge: 15 then 3 false reds, two extra runs and a trace"
-    },
-    {
-      "agent": "pilot-implementer",
-      "what": "UNEXPLAINED: a reviewer's --cost run printed `home store changed: .claude/pilot/deck.json; live deck unknown up`; the writer was not traced",
-      "evidence": "S3's reviewer at eb0322ef; watch for the line in S3's integrate"
-    },
-    {
-      "agent": "pilot-co-pilot",
-      "what": "a co-pilot's wait after a push reads ubuntu only, so a red Windows leg shows first as integrate's refusal",
-      "evidence": "c5a9148f: ubuntu green, gate (windows-latest) red on one test's temp-folder cleanup (EPERM), Gate run 51266104455"
-    },
     {
       "agent": "pilot-implementer",
       "what": "`pilot worktrees add` prints every `Updating files: N%` step into the tool result",
@@ -317,6 +273,61 @@
       "agent": "pilot-implementer",
       "what": "the same tree gave 540 to 1073 ms for one press within a few minutes, so a 700 ms bar needs several interleaved runs",
       "evidence": "S13's bench, scripts kept in the gate-ping harness, run-* folders deleted"
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "S6's brief, beyond its slice file: add a --log option to bench-deck.mjs (it deletes deck.log); run named tests with gate.mjs --cost; the driven test covers S13's Sign off and start; its 700 ms bench bar may miss as S13's press did, so take several interleaved runs and report, never edit the bar",
+      "evidence": "S5's and S13's reports"
+    },
+    {
+      "agent": "pilot",
+      "what": "S14's brief, part 1, no slice file: profile a second Sign off right after a first (711, 1336, 1054 ms, over spec 4's 1 s); confirm or refute that the first landing's settle holds it, then cut its repeated store reads and writes as S13 did. Bar: under 1 s in each of 3 runs on a store copy, aim under 700; over 150 lines, stop and send main the numbers",
+      "evidence": "co-pilot hand-back at dea56bec"
+    },
+    {
+      "agent": "pilot",
+      "what": "S14's brief, part 2: S13 lets a failing feature-row note stop a signed landing (startLanding runs noteLanding unguarded as beginLanding's within). Restore the old behaviour: the note's failure is logged, the landing is stored and starts, still in one write. A test red on dea56bec, green after",
+      "evidence": "deck/landing.mjs startLanding at c5d75737"
+    },
+    {
+      "agent": "pilot",
+      "what": "ASSUMED by the pilot: S13's first Sign off press stands as a recorded miss at 684, 896, 798 ms (aim 700, under 1 s); lower needs the rebuild in itm_f95bc202adc1. Gate 2 lists it",
+      "evidence": "S13 B4"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "S6's first implementer reached its context notice after B1 to B4; B5, --log and the bench went to a second one on the same branch",
+      "evidence": "251k tokens, 43 tool calls, handed off clean at dec636d3"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "driving a daemon through every gate: a gate2 press is refused once a landing is stored, run records are one per slug, a closing report needs a green ticket; each cost one run to find",
+      "evidence": "S6's hand-off at dec636d3"
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "S6's limits for the reviews and Gate 2: the two calls allowed on main are not driven, nor a stop of a stalled wait or a timed-out child; the graph test matches by file and function, so a second call inside a listed function passes it; a computed import is not followed",
+      "evidence": "S6's hand-off at dec636d3"
+    },
+    {
+      "agent": "pilot",
+      "what": "S14 stays as built at 153 added lines, over the 150 limit; review fixes may take it to 200. Integrate only with the whole second press measured under 1 s in 3 runs and the note test shown red on dea56bec",
+      "evidence": "main, 2026-12-23, on S14's numbers: settle hold 729-1088 ms before, 375-516 after"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "the bench script stops 3.5 s after the second press, but the first landing finished 6 to 9 s after the first, so a first profile missed it; a profile is also lost if the bench ends before BENCH_PROF_MS",
+      "evidence": "S14; press14.mjs in the gate-ping folder takes GAP and TAIL"
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "S14's notes for the reviews: the press itself is now the longest hold, 520, 493 and 580 ms (three reads, two writes, one parse), so a loaded machine can pass 700 ms; if the settle's write fails, the row note and the close are lost with it",
+      "evidence": "S14's report at e08c9112; whole second press 624, 594, 698 ms at 18, 18, 54% CPU"
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "S6's bench now pings from before the first view and drops the user's session pids and lander records from the copy, so its figures include the cold start: compare only with 7f65464f run through the same script with --root, never with older figures",
+      "evidence": "S6 at 29b95645, B1 to B5 built, bench, gate and review to come"
     }
   ],
   "trailers": {
@@ -480,6 +491,18 @@
         "Evidence: B3 test: \"running, then queued, are stored before each Sign off is answered\" (new); \"a second Sign off queues behind a recreate\" (landing-off-main); the sweep before queued landings (timers-off-main.test.mjs:280, named by the reviewer)",
         "Evidence: B4 run: start 246 to 367 ms, bar met; Sign off 684, 896 and 798 ms, bar met in one run of three"
       ]
+    },
+    "S14": {
+      "at": "e08c911272664128acbcb5684a604e0f620fd662",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: WARN",
+        "Review: pilot:typescript-reviewer a1dbf10940b4d7e0a 0/0/2/2/0 0 0 3 0",
+        "Evidence: B1 run: Settle confirmed. In the dea56bec profile it held main about 820 ms in one turn: 5 store reads and 3 writes across the thread line, the row note, the queued start and the lander check. In the 3 unprofiled runs it held 1088, 742 and 729 ms. The press's own hold was 870, 476 and 490 ms.",
+        "Evidence: B2 test: `a landing settles its thread, its row and its gate2 in one read and one write`: a refused landing went from 2 reads and 2 writes to 1 and 1; a landed one is also 1 and 1. `a settle starts the queued landing on the read it settled on`: with two queued, 5 reads and 4 writes became 2 and 3. Red then green.",
+        "Evidence: B3 test: `a row note that throws is logged, and the landing is still stored and started, and settles`: red on dea56bec's production code, `+ undefined - 'running'`; green on the head, 18 pass, 0 fail",
+        "Evidence: B4 test: Existing tests, green: `running, then queued, are stored before each Sign off is answered`; `a second press is queued`; `the settle starts the queued one`; `a second Sign off queues behind a recreate`; `a child that cannot start, a spawn that throws, and a killed land each settle refused once`; `a timed-out child reads timed out`.",
+        "Evidence: B5 run: S14: 624, 594 and 698 ms. dea56bec: 1077, 731 and 717 ms. The settle's hold alone fell to 409, 375 and 516 ms."
+      ]
     }
   },
   "gate1At": "2026-12-22T23:34:19.955Z",
@@ -603,6 +626,23 @@
       "slice": "S13",
       "start": "2026-12-23T11:29:30.000Z",
       "end": "2026-12-23T12:02:30.000Z"
+    },
+    {
+      "agent": "pilot-implementer",
+      "slice": "S14",
+      "start": "2026-12-23T12:27:50.000Z",
+      "end": "2026-12-23T12:46:20.000Z"
+    },
+    {
+      "agent": "pilot-implementer",
+      "slice": "S6",
+      "start": "2026-12-23T12:27:50.000Z",
+      "end": "2026-12-23T12:41:50.000Z"
+    },
+    {
+      "agent": "pilot-implementer",
+      "slice": "S6",
+      "start": "2026-12-23T12:42:05.000Z"
     }
   ],
   "tests": [
@@ -794,6 +834,33 @@
       "exit": 0,
       "minutes": 1.79,
       "at": "2026-12-23T11:58:01.079Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/deck-never-blocks",
+      "sha": "503a9268b62bba3e7462b293db8100b656b9282a",
+      "scope": "full suite: selection is 48563 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 22.16,
+      "at": "2026-12-23T12:25:16.291Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/deck-never-blocks-s14",
+      "sha": "23550d18962d46e21e51c86c61154e64f5ca8d30",
+      "scope": "selected 81 of 872 test files since dea56be; deferred: selection is 49216 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 1.77,
+      "at": "2026-12-23T12:41:17.216Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/deck-never-blocks-s14",
+      "sha": "e08c911272664128acbcb5684a604e0f620fd662",
+      "scope": "selected 81 of 872 test files since dea56be; deferred: selection is 49216 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 2.3,
+      "at": "2026-12-23T12:45:01.641Z"
     }
   ]
 }
