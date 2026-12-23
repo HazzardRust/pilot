@@ -119,6 +119,7 @@ export function explorerPrompt(item, asks) {
     'What to do:',
     '- The ask fence below holds what the user replied and nobody has answered yet, oldest first. It is the only request you have, and it is their go-ahead: act on all of it at once, without asking them to confirm. Where two replies conflict, the later one wins.',
     '- You may run any command with Bash. When the ask is a question, run what answers it and change nothing. When it asks for a step to be done, check whether it is already done, then do it.',
+    '- You start in the user\'s own checkout. Run a command for another directory as git -C <dir> or cd <dir> && { …; }, never cd <dir>; … or a lone cd: a failed cd would run the rest in their checkout.',
     `- Answer once, with deck_reply (id "${item.id}"), short and plain: name each command you ran and its result, a failed one with its error.`,
     '- If a command is refused or blocked, say which one and that it was blocked. Look for no other way to the same end.',
     '- You are stopped 5 minutes after you start. Run commands in the foreground and leave nothing running.',
