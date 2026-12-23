@@ -15,6 +15,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { EVENT } from '../hooks/lib/deck-events.js';
 import { isWindows } from '../hooks/lib/platform.js';
 import { closeLanded } from './closing-report.mjs';
 import { KIND_GATE2, KIND_TICKET, isOpen, stateOf } from './items.mjs';
@@ -483,14 +484,14 @@ export async function driftAfterLanding(gate2Id, deps = {}) {
         const signedAt = listItems().find((item) => item.id === now.plan.gate1)?.resolvedAt ?? '';
         const last = now.replies?.findLast((reply) => reply.author === 'deck' && /^(Drift \(|Replanned at )/.test(reply.text ?? '') && String(reply.repliedAt) > signedAt)?.text;
         if (last?.startsWith('Drift (') && withoutWhy(last) === withoutWhy(line)) continue;
-        noteDeck(id, line);
+        noteDeck(id, EVENT.driftKept, line);
         noted.push(id);
         named.push(`${id} (${drift.state === 'gone' ? `plan ${drift.sha.slice(0, 8)} gone` : `${drift.files.length} file${drift.files.length === 1 ? '' : 's'}`})`);
       } catch (err) {
         console.error(`[deck] the landing ${gate2Id} could not note drift on ${id}:`, err?.message ?? err);
       }
     }
-    if (named.length > 0) noteDeck(gate2Id, `Drift after this landing: ${named.join('; ')}`);
+    if (named.length > 0) noteDeck(gate2Id, EVENT.driftAfterLanding, `Drift after this landing: ${named.join('; ')}`);
   } catch (err) {
     console.error(`[deck] the drift sweep after landing ${gate2Id} failed:`, err?.message ?? err);
   }

@@ -39,6 +39,7 @@ import {
   stateOf,
   waiterKind,
 } from './items.mjs';
+import { EVENT } from '../hooks/lib/deck-events.js';
 import { LANDER_LINE } from '../scripts/merge-generated.mjs';
 import { sameRepo } from './runs.mjs';
 import { ownerRefusal, passRefusal } from './items-pass.mjs';
@@ -409,7 +410,7 @@ export function addPilotMessage(id, text, author, to, promise) {
     // the pilot. No `touchRuns`: the lander is not the run's writer, so its line neither refreshes nor undismisses the run.
     const landing = chosenOf(item) === SIGN_OFF || item.landing?.state === 'landed';
     const attention = to === undefined && item.kind === KIND_GATE2 && landing && writerKind(author) === 'lander' && NEEDS_ATTENTION.test(text);
-    if (attention) return void item.replies.push({ ...deckLine(deck, text, repliedAt), ...bylineOf(author) });
+    if (attention) return void item.replies.push({ ...deckLine(deck, EVENT.needsAttention, text, repliedAt), ...bylineOf(author) });
     if (to === undefined && !landingWord && !mayWrite(item, writerKind(author))) throw notTheOwner(item);
     // The summoned explorer hands its steps thread back to the pilot and nothing else (steps-thread-explorer S4, A1).
     if (to !== undefined && writerKind(author) === 'explorer' && (to !== 'pilot' || item.kind !== KIND_STEPS)) throw new DeckRefusal(`item ${id}: the explorer passes only its steps thread, and only to the pilot`);
@@ -449,8 +450,8 @@ export function isShortLanding({ ok, line }) {
 function landOn(deck, item, text, landing, short = false) {
   const at = new Date().toISOString();
   item.landing = landing(item.landing, at, item);
-  if (!short) item.replies.push({ from: 'pilot', author: 'deck', text, repliedAt: at });
-  else item.replies.push({ from: 'deck', author: 'deck', text, repliedAt: at, seq: (deck.seq = seqOf(deck) + 1) });
+  if (!short) item.replies.push(deckLine(deck, EVENT.landingProgress, text, at));
+  else item.replies.push(deckLine(deck, EVENT.landingShort, text, at));
 }
 
 /**
@@ -477,14 +478,14 @@ export function beginLanding(gate2Id, { worktree }) {
  * (standing-lander L1, L11: `ensureLander` in `deck/lander.mjs`), so no line names it. An empty fill writes nothing.
  */
 export function noteLaneFilled(gate2Id, taken) {
-  return taken.length === 0 ? undefined : noteDeck(gate2Id, `lane freed: ${taken.join(', ')} taken live at the press`);
+  return taken.length === 0 ? undefined : noteDeck(gate2Id, EVENT.laneFreed, `lane freed: ${taken.join(', ')} taken live at the press`);
 }
 
-/** One `from: 'deck'` line with a `seq` on an item: it wakes the pilot once and never reads as the user (L7). */
-export function noteDeck(id, text) {
+/** One `deckLine` on an item, naming its `event`, which says whether it wakes the pilot. It never reads as the user (L7). */
+export function noteDeck(id, event, text) {
   const deck = readDeck();
   const item = threadIn(deck, id);
-  item.replies.push(deckLine(deck, text, new Date().toISOString()));
+  item.replies.push(deckLine(deck, event, text, new Date().toISOString()));
   writeDeck(deck);
   return item;
 }

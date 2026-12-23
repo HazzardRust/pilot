@@ -4,6 +4,7 @@
  * markdown with ids read as titles (L8), so the Rune deck draws them with `rune-kit`'s `Markdown`.
  * `threadView` is pure; `seeThread` is the one write, the notice clear `GET /thread/<id>` makes.
  */
+import { labelOf } from '../../hooks/lib/deck-events.js';
 import {
   KIND_REPORT, KIND_STEPS, KIND_TICKET, KIND_USER, KIND_WALKTHROUGH, OWNER_KINDS, accentOf, isBlocking, isOpen, lastSaidAt, messagesOf, noteFor, ownerOf, repoKey,
   standingOf, threadState, ticketWornBy, waitingOn,
@@ -202,7 +203,10 @@ export function threadView(reads, { id, all = false }) {
     body: titled(item.body, items),
     messages: messagesOf(item).map((message) => {
       const seen = seenOf(message);
-      return { by: byOf(message), at: message.repliedAt, text: titled(message.text, items), ...(seen && { seen }) };
+      // A deck message's label leads its text, so a Rune of any age draws it (deck-message-events A2).
+      const label = labelOf(message);
+      const text = titled(message.text, items);
+      return { by: byOf(message), at: message.repliedAt, text: label === null ? text : `**${label}**\n\n${text}`, ...(seen && { seen }) };
     }),
     resolution: isOpen(item) ? undefined : titled(item.resolution, items),
     // A steps thread's list, with Done while it is open (L5): drawn by the thread region, not the reply box. `done` is each
