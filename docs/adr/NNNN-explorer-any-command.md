@@ -18,13 +18,16 @@ were both denied. They asked for "any command", and were told that no block on i
 
 ## Decision
 
-- **Any command, common slips blocked** (L1): a merge, a push to main, master or a pilot branch, a push that names no branch,
-  `pilot land`, `pilot sync` and opening the deck's sign-in files are refused. It is a guard, not a lock: the explorer runs as
+- **Any command, common slips blocked** (L1): a merge, a push to main, master or a pilot branch, a push of whatever is
+  checked out, `pilot land`, `pilot sync` and opening the deck's sign-in files are refused. It is a guard, not a lock: the explorer runs as
   the user, so another route to the same end (a script that pushes) is not blocked.
 - **It acts at once** (L2): the user's reply is the go-ahead, and the answer names each command and its result.
 - **The start stays `dontAsk`** (L3), with `Bash`, `Read`, `Grep`, `Glob` and `deck_reply` allowed; never `bypassPermissions`.
 - **Slips are deny rules** (L4) in the explorer's own settings file, matched anywhere in the command. A deny wins over any
-  allow rule the user holds. A push must name its branch, so a bare `git push` and a push of `HEAD` or `@` are blocked.
+  allow rule the user holds. A push must name its branch, so a bare `git push`, a push of `HEAD` or `@`, and one
+  with a flag before its branch (`git push --force`) are blocked; `git push origin side -u` is not.
+- **Not blocked**: `git push <another remote>` with no branch, since no rule can tell a remote's name from a branch's, and any
+  form no rule names, such as a script that pushes.
 - **One shell** (L5): PowerShell, Edit, Write, the web, delegation and the other deck tools stay denied.
 - **The rules live in the brief** (L6) the deck writes on stdin; the agent file points at it. The brief holds two fences: the ask
   (the user's replies nobody was handed yet) and the thread, which is data.

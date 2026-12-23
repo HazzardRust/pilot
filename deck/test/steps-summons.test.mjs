@@ -124,12 +124,12 @@ test('common slips are denied', (t) => {
     'gh pr merge 1 --squash', 'gh api -X PUT repos/o/r/pulls/1/merge', 'glab mr merge 1', 'pilot land x', 'pilot sync x',
     'cat ~/.claude/pilot/deck.secret', 'cat ~/.claude/pilot/deck-open.html',
   ];
-  assert.equal(slips.length, 19);
-  // The remaining rules: the same acts through the script, and `@` with a flag behind it.
-  const variants = ['node bin/pilot.mjs land x', 'node bin/pilot.mjs sync x', 'git push origin @ --force'];
+  // The remaining rules: the same acts through the script, `@` with a flag behind it, and a push whose flag stands where its branch belongs.
+  const variants = ['node bin/pilot.mjs land x', 'node bin/pilot.mjs sync x', 'git push origin @ --force',
+    'git push --force', 'git push -f', 'git push --tags', 'git push origin --force', 'git push --force origin main'];
   for (const command of [...slips, ...variants]) assert.ok(ruleFor(command), command);
   for (const file of ['deck.secret', 'deck-open.html']) assert.ok(deny.includes(`Read(//**/${file})`), file);
-  for (const command of ['git push origin side', 'gh pr view 1']) assert.equal(ruleFor(command), undefined, command);
+  for (const command of ['git push origin side', 'git push origin side -u', 'gh pr view 1']) assert.equal(ruleFor(command), undefined, command);
 });
 
 /** The text inside the prompt's `name` fence, and the fence itself: the longest, since a message may forge a shorter one. */
