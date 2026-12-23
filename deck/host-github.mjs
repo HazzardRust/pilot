@@ -129,14 +129,15 @@ function runIdOf(run) {
 
 /**
  * A check run as a **Check** (ci-gate L3): not completed is pending; a conclusion off both lists throws, never guessed.
- * A failed one names its Actions run where it has one, for `rerunFailed` and `failedLog`.
+ * A failed one names its Actions run where it has one, for `rerunFailed` and `failedLog`; `cancelled` marks one that
+ * was called off, as a second run of the same commit is, and so judged nothing.
  */
 function checkOf(run) {
   if (typeof run?.name !== 'string') throw new Error('gh api check-runs: a run with no name');
   const outcome = run.status !== 'completed' ? 'pending' : FAILED.has(run.conclusion) ? 'fail' : PASSED.has(run.conclusion) ? 'pass' : null;
   if (outcome === null) throw new Error(`gh api check-runs: ${run.name} concluded ${JSON.stringify(run.conclusion)}`);
   const runId = outcome === 'fail' ? runIdOf(run) : undefined;
-  return { name: run.name, outcome, ...(runId === undefined ? {} : { runId }) };
+  return { name: run.name, outcome, ...(runId === undefined ? {} : { runId }), ...(run.conclusion === 'cancelled' ? { cancelled: true } : {}) };
 }
 
 /** A review's number, or a run's id, as its argv word; anything but a positive integer throws, so no flag rides in its slot. */

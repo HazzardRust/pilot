@@ -109,6 +109,21 @@ test('a run still going is left to finish', (t) => {
   assert.deepEqual([reruns, rightsOf(repo)], [[], []]);
 });
 
+test('a cancelled job is no break', (t) => {
+  const cancelled = { ...RED[0], runId: 72, cancelled: true };
+  const { repo, state, reruns, pass, twice } = aRepo(t, { checks: [cancelled, ...GREEN] });
+  twice();
+  state.checks = [cancelled];
+  twice();
+  assert.deepEqual([reruns, rightsOf(repo)], [[], []], 'beside a pass, and alone');
+  state.checks = RED;
+  pass();
+  state.checks = [cancelled, ...GREEN];
+  pass();
+  tickRights({ env: {}, log: assert.fail });
+  assert.match(listItems()[0].title, /was flaky/, 'nor does it hide a green re-run');
+});
+
 test('a flaky check leaves its line', (t) => {
   const { repo, state, pass } = aRepo(t);
   pass();

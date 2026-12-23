@@ -47,10 +47,10 @@ export function heldBranch(items, records, branch) {
     && (tickets.has(item.id) || item.plan?.branch === branch) && !(stateOf(item) === 'yellow' && neverGranted(item)));
 }
 
-/** The checks on `sha`; none, and a line, when the host does not answer (E3). */
+/** The checks on `sha` less the cancelled ones, which judged nothing; none, and a line, when the host does not answer (E3). */
 function checksOn(host, sha, log) {
   try {
-    return host.checks(sha);
+    return host.checks(sha).filter(({ cancelled }) => !cancelled);
   } catch (err) {
     log(`self-right: checks unread at ${short(sha)}: ${firstLine(err)}`);
     return [];
