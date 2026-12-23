@@ -84,7 +84,7 @@
     },
     {
       "slice": "S11 Idle memory limit: 96 MB on CI, 104 MB elsewhere",
-      "state": "pushed 8ec10ed",
+      "state": "integrated",
       "after": [
         "S10"
       ],
@@ -92,8 +92,8 @@
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-deck-never-blocks-s11"
     }
   ],
-  "next": "Integrate S11 at 8ec10ed: its full run is the control for 2 Rust queue tests red in S3's run (see friction). Then S3 at 4f7060cb; pilot checks <sha> --wait 45 after each; then S5, S8 (brief in friction; over 200 ms it stops with numbers), S6. One full run at a time, in a quiet gap. Ask before a fix over 150 lines.",
-  "updatedAt": "2026-12-23T08:48:57.448Z",
+  "next": "S11 integrated at 0075cd72; CI wait on every leg running. Integrate S3 at 4f7060cb next in a quiet gap (2 Rust queue tests were red in its last run, see friction); pilot checks <sha> --wait 45 after; then S5, S8 (brief in friction; over 200 ms it stops with numbers), S6. One full run at a time. Ask before a fix over 150 lines.",
+  "updatedAt": "2026-12-23T09:17:50.851Z",
   "friction": [
     {
       "agent": "pilot-implementer",
@@ -616,6 +616,15 @@
       "exit": 1,
       "minutes": 45.15,
       "at": "2026-12-23T08:29:15.695Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/deck-never-blocks",
+      "sha": "7be80b138715bd897cf2ba23e8c6c0b719c52c47",
+      "scope": "selected 89 of 870 test files since 7be80b1",
+      "exit": 0,
+      "minutes": 10.03,
+      "at": "2026-12-23T09:16:49.001Z"
     }
   ]
 }
