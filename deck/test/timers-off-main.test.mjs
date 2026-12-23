@@ -167,10 +167,10 @@ test('a tick with no list kills nothing and starts nothing', async (t) => {
 test('a tick waits for its own last read', async (t) => {
   const { read, deps, row } = aRecordedLander(t, 5 * MIN);
   const first = reconcileLanders(deps);
-  await reconcileLanders(deps);
+  const second = reconcileLanders(deps); // awaited only once the read is in, so a second read fails here and never hangs
   assert.equal(read.count, 1, 'the second tick started no read');
   read.land([row(5 * MIN)]);
-  await first;
+  await Promise.all([first, second]);
   const third = reconcileLanders(deps);
   assert.equal(read.count, 2, 'the next one reads again');
   read.land([row(5 * MIN)]);
