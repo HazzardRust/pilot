@@ -9,7 +9,7 @@
   "slices": [
     {
       "slice": "S1 A run's live check never freezes the deck",
-      "state": "failed gate: checks red at ac02ef5 on ubuntu-latest: gate (ubuntu-latest)",
+      "state": "integrated",
       "branch": "slice/deck-never-blocks-s1"
     },
     {
@@ -54,15 +54,15 @@
     },
     {
       "slice": "S7 The archive page test passes at any hour",
-      "state": "pushed 7b669a5",
+      "state": "integrated",
       "after": [
         "S1"
       ],
       "branch": "slice/deck-never-blocks-s7"
     }
   ],
-  "next": "Integrate S7 (once CI passes at 7b669a5), then S2 (78f3fdb), S3 (8db897d, B8 not met). S4 (3c88024, B8 not met) rebases onto the tip holding S2, then integrates. Then the added slice for gate posts' and Sign off's store parses and writes, before S6. A plain reply alone holds 211 ms.",
-  "updatedAt": "2026-12-23T00:48:30.547Z",
+  "next": "S7 integrated at 0717201. Integrating S2 (78f3fdb), then S3 (8db897d, B8 not met), then S4 (3c88024, B8 not met) after its rebase. Then the added slice, agreed with main: gate posts and Sign off press, bar 200 ms, 200-700 ms = numbers to main; before S6.",
+  "updatedAt": "2026-12-23T01:06:13.348Z",
   "friction": [
     {
       "agent": "pilot-architect",
@@ -178,6 +178,21 @@
       "agent": "pilot-implementer",
       "what": "no ready script presses Sign off on a store copy, and deck/testUtils.mjs replaces HOME and the store folder on import",
       "evidence": "S4's live script wrote to the wrong store twice; scripts/bench-deck.mjs drops landings"
+    },
+    {
+      "agent": "pilot",
+      "what": "a deck freeze ended the pilot's background pilot wait with exit 1, so replies went unheard until it was restarted",
+      "evidence": "2026-12-23, deck.log event-loop delay max 4492 ms; deck.pid unchanged since Dec 22 22:00"
+    },
+    {
+      "agent": "pilot",
+      "what": "one long freeze silently ends the pilot's listener: a `pilot wait` exited 1, 'not answering', while the deck process never restarted. Name this at Gate 2 if any path over about 1 s is left",
+      "evidence": "live deck on 0.9.20, 2026-12-23: event-loop delay max 4492, 4058 and 3816 ms on slow deck_read lines in deck.log; 16 ms right after"
+    },
+    {
+      "agent": "pilot",
+      "what": "the Stop hook called the yellow ticket released and asked for a successor while its co-pilot was live after the pilot's /clear; following it would have put two co-pilots on one branch",
+      "evidence": "2026-12-23T01:05Z, co-pilot a7c2dfd56e5423b14 answered and had released nothing"
     }
   ],
   "trailers": {
