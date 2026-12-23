@@ -6,7 +6,7 @@
  */
 
 import {
-  KIND_HANDOFF, KIND_TICKET, LANE_STATES, coPilotStateOf, isAnswered, isBlocking, isOpen, isShortPath, liveTicketOf, nextTicketOf,
+  KIND_HANDOFF, KIND_TICKET, LANE_STATES, coPilotStateOf, isAnswered, isBlocking, isOpen, liveTicketOf, nextTicketOf,
   sameRepo, stateOf, switchOf, ticketQueueOf, unansweredBlockers,
 } from './items.mjs';
 import { crewSeenAt } from './agents.mjs';
@@ -70,7 +70,7 @@ export const BLOCKED_LIST = new RegExp(`^${BLOCKED_PAIR}(; ${BLOCKED_PAIR}){0,${
  */
 const ID = String.raw`itm_\w{1,40}`;
 const SKIPPED = `${ID} (blocked on ${ID}|orphaned|draining)`;
-const NEXT = `next ${ID}( \\(short path\\))?`;
+const NEXT = `next ${ID}`;
 export const LANE_LINES = [
   ['planning', new RegExp(`^planning: (empty( → next ${ID}( \\(re-cut\\))?)?|${ID})$`)],
   ['concluding', new RegExp(`^concluding: (empty( → next ${ID})?|${ID})$`)],
@@ -138,13 +138,12 @@ export function lanesFrom(items, repo, { switching, coPilot, crewSeenAt, now = D
   const queued = coPilotStateOf(items, repo, held, switching) === 'queued';
   const runnable = queued ? runnableYellowOf(items, repo)[0] : undefined;
   const planned = paused ? undefined : runnable;
-  const short = planned ? isShortPath(planned) : false;
   // A released co-pilot's ticket that `successorDue` passes is owed a successor ahead of any other next (the re-brief
   // names it); one that is itself the next runnable reads `next` as before, and a blocked one is skipped like any other.
   const successor = queued && coPilot?.live === false && coPilot.ticket !== planned?.id && successorDue(items, coPilot.ticket, repo)
     ? items.find((item) => item?.id === coPilot.ticket)
     : undefined;
-  const plannedLine = planned ? `next ${planned.id}${short ? ' (short path)' : ''}` : '';
+  const plannedLine = planned ? `next ${planned.id}` : '';
   // No yellow ticket runnable (spec 2; never-stuck spec 9): each skipped one named with why, and nothing refused.
   const skipped = queued && !runnable
     ? ticketQueueOf(items, repo, 'yellow').filter((ticket) => ticket !== successor).slice(0, MAX_BLOCKED).map((ticket) => ({ id: ticket.id, why: skipReasonOf(items, ticket) }))
@@ -164,7 +163,7 @@ export function lanesFrom(items, repo, { switching, coPilot, crewSeenAt, now = D
     : successor
       ? `yellow lane empty; ${successor.id} is released — deck_ticket co-pilot it and spawn its successor first`
       : planned
-      ? `yellow lane empty; ${planned.id} is ${short ? 'short path — deck_ticket co-pilot it and spawn its implementer' : 'planned — deck_ticket co-pilot it first'}`
+      ? `yellow lane empty; ${planned.id} is planned — deck_ticket co-pilot it first`
       : idleRefusal(items, repo, held, crewSeenAt, now);
   return {
     planning: line('planning', planning),

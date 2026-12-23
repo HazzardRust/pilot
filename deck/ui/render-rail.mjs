@@ -14,7 +14,6 @@ import {
   isLanding,
   isOpen,
   isPaused,
-  isShortPath,
   newestSaidFirst,
   noticesOf,
   isQueued,
@@ -151,7 +150,6 @@ function renderTicketRow(item, index, count, isHead, isInHand, back, items, isCo
     `${item.recut && state === 'red' ? `<span class="recut" title="${escapeHtml(String(item.recut.why ?? ''))}">re-cut</span>` : ''}` +
     renderQuestionCount(asked) +
     `${item.plan ? renderPlan(item) : renderSlices(null)}` +
-    `${isShortPath(item) ? '<span class="short-path">short path</span>' : ''}` +
     renderControls(renderMoveForm(item, index, count, back, locked), swap === 'pending' ? '' : renderSwitchForm(item, swap, back)) +
     (swap === 'pending' ? renderSwitchForm(item, swap, back) : '') +
     renderPreviews(item, items) +
