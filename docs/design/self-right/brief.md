@@ -6,7 +6,7 @@ C:/Users/jrylk/Projects/pilot (never work in the shared checkout)
 
 ## Base
 
-feat/self-right, cut from feat/edge-cases-in-plans (7f65464f) and built after feat/deck-media and feat/deck-message-events have landed: `pauseOf` and `hooks/lib/deck-events.js` come from the second. PR target of the feature: hazzardrust-pilot.
+feat/self-right, cut from feat/deck-media (dcb68e67) with hazzardrust-pilot (d7933afb) merged in. No slice starts until feat/deck-message-events (PR #280) has landed and is merged into feat/self-right: `pauseOf` and `hooks/lib/deck-events.js` come from it. PR target of the feature: hazzardrust-pilot.
 
 ## Remote
 
@@ -26,7 +26,7 @@ Scratch decks only (`pilot deck --scratch`), with `PILOT_SELF_RIGHT=1`, a store 
 
 ## File limits
 
-800 lines a file. `deck/server-routes.mjs`, `deck/items.mjs`, `deck/server-tools.mjs` and `hooks/context-size-guard.js` are within 5 of it: new code goes in new files.
+800 lines a file. `deck/server-routes.mjs`, `deck/items.mjs`, `deck/server-tools.mjs` and `deck/store-items.mjs` are within 5 of it: new code goes in new files.
 
 ## Commit trailer
 
