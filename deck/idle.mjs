@@ -13,7 +13,7 @@ const DEFAULT_INTERVAL_MS = 60_000;
 
 /** True only when all three hold; `sessions` is read lazily, never when either of the others is live. */
 export function isIdle({ now, lastRequestAt, landings, sessions }) {
-  return now - lastRequestAt > IDLE_MS && landings === 0 && sessions() === 0;
+  return now - lastRequestAt >= IDLE_MS && landings === 0 && sessions() === 0;
 }
 
 /** Ticks every `intervalMs`; calls `onIdle` once when `isIdle` holds. Returns stop(). */
