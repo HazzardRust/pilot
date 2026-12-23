@@ -156,7 +156,16 @@ test('a driven daemon calls nothing else on main', { timeout: 4 * PATIENCE_MS },
 
   await step('start', () => until('the start sweeps', () => stored(cutOff.gate).landing.state === 'refused' && !isOpen(stored(landed.gate))), list);
 
-  await step('gate1', () => postGate({ kind: KIND_GATE1, title: 'Gate 1', body: 'The design.\nBase: pilot', repo: work, ...design }), 'scripts/pilot-branch.mjs gitUnder');
+  // A page that asked a listed function in place would pass the graph test, which names calls and not their callers.
+  await step('pages', async () => {
+    for (const page of ['/', `/thread/${signed.ticket}`, '/api/view?screen=home', `/api/record?repo=${encodeURIComponent(work)}`]) {
+      const shown = await fetch(`${base}${page}`, { headers, signal: AbortSignal.timeout(PATIENCE_MS) });
+      await shown.arrayBuffer();
+      assert.equal(shown.status, 200, page);
+    }
+  });
+
+  await step('gate1',() => postGate({ kind: KIND_GATE1, title: 'Gate 1', body: 'The design.\nBase: pilot', repo: work, ...design }), 'scripts/pilot-branch.mjs gitUnder');
 
   takeLive(signed.ticket);
   const gate2 = await step('gate2', () => postGate({ kind: KIND_GATE2, title: 'Gate 2', body: 'Walk it.', repo: work, pr: '#5', sha: at['feat/x'], ticket: signed.ticket }), 'scripts/pilot-branch.mjs gitUnder');
