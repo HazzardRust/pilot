@@ -14,6 +14,8 @@ import path from 'node:path';
 import { KIND_GATE2, KIND_HANDOFF, KIND_TICKET, NOT_YET, SIGN_OFF, isLanding, liveTicketOf, standingOf } from '../items.mjs';
 import { addReply, beginLanding, dismissItem, listItems, noteLaneFilled, pivotTicket, postItem, resolveItem, takeTicket } from '../store.mjs';
 import { fillLanes } from '../chain.mjs';
+import { setPause } from '../deck-pause.mjs';
+import { lanesOf } from '../lanes.mjs';
 import { aTicket, deckOnAPort, page, rowsOf, takeLive, tempDeck } from '../testUtils.mjs';
 
 const REPO = path.resolve('D:/work/press');
@@ -64,6 +66,24 @@ test('an unsigned Dismiss, or a newer unsigned gate2, is no landing', (t) => {
   resolveItem(signed.id, 'Signed off.');
   postItem({ kind: KIND_GATE2, title: 'Gate 2 third', body: 'Walk it.', repo: REPO, pr: '#250', sha: '0305827', ticket: ticket.id });
   assert.equal(isLanding(reread(ticket.id), listItems()), false, 'the newest gate2 is unsigned');
+});
+
+// deck-message-events A15: a paused deck takes no ticket by itself.
+test('a press while paused lands and takes nothing', async (t) => {
+  const landed = [];
+  const base = await deckOnAPort(t, { land: (id) => landed.push(id) });
+  const { gate } = aConcluding();
+  const next = aTicket('Conclude next', 'green', REPO);
+  setPause(true, 'user');
+  const pressed = await fetch(`${base}/reply`, { method: 'POST', headers: { origin: base }, redirect: 'manual', body: new URLSearchParams({ id: gate.id, choice: SIGN_OFF }) });
+  assert.equal(pressed.status, 303);
+  assert.deepEqual(landed, [gate.id], 'the landing still starts');
+  assert.equal(reread(next.id).live, undefined, 'the queued ticket stays queued');
+  assert.equal(reread(gate.id).replies.some(({ event }) => event === 'lane-freed'), false, 'and no line says otherwise');
+
+  setPause(false, 'user');
+  assert.equal(lanesOf(REPO).concluding, `concluding: empty → next ${next.id}`, 'named again on Resume');
+  assert.equal(takeTicket(next.id).live, true, 'and taken by hand');
 });
 
 test('a landing ticket holds no lane', (t) => {

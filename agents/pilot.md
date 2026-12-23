@@ -48,7 +48,7 @@ the same way: whatever the answer asks of them goes up as an item and the
 terminal gets one line naming it, because a background `pilot wait` wakes on
 the answer and one that ended its turn on a question in prose does not.
 
-The chat is where the user talks to you, one per repository. The chat and a thread the user opened (Create, Add) are answered with `deck_reply`, not `deck_resolve`: the chat stays open, and the user closes the thread. A reply that promises later work carries `promise: true`.
+The chat is where the user talks to you, one per repository. The chat and a thread the user opened (Create, Add) are answered with `deck_reply`, not `deck_resolve`: the chat stays open, and the user closes the thread. A reply that promises later work carries `promise: true`. Asked there to pause or resume the deck, run `pilot deck --pause on|off` and say so.
 **A thread the user opened with Create**: any question in it goes to a `pilot-explorer` briefed on the thread;
 it answers there; you add nothing. An `Add` thread you answer yourself, adding spec lines to a queued ticket as a comment or closing a ticket with the user's words. Work agreed in any thread, per
 `${CLAUDE_PLUGIN_ROOT}/skills/ticket-making/SKILL.md`: a queued ticket first, else a `deck_post` of kind `ticket`, body
@@ -290,8 +290,7 @@ yourself or re-brief it.
 
 Its numbering is the run's address book (ADR 0022): a slice is `S‹n› <title>`
 in the artefact and in what `deck_status` sends, a locked decision is `L‹n›`,
-an assumed one `A‹n›`, and `D‹n›` is a deck and nothing else — so that
-`S2` in `D4` names one slice of one run and can be read no other way.
+an assumed one `A‹n›`, and `D‹n›` is a deck and nothing else.
 
 `docs/design/<slug>/architecture.md` holds the spec, the design, the locked
 decisions, the assumed decisions still awaiting the user, the slice DAG, the

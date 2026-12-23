@@ -20,6 +20,7 @@ import { fileURLToPath } from 'node:url';
 
 import { deckOnAPort, guard, postStored, shapedTicketBody, snapshotAt, takeLive, tempDeck } from '../testUtils.mjs';
 import { HANDOFF_FAILED, KIND_GATE1, KIND_HANDOFF, KIND_TICKET, SIGN_OFF, liveTicketOf, nextTicketOf, stateOf } from '../items.mjs';
+import { setPause } from '../deck-pause.mjs';
 import * as runs from '../runs.mjs';
 
 const { FINISHED_CLEAN } = runs;
@@ -202,6 +203,20 @@ test('a clean finish still chains', (t) => {
   assert.equal(handoff.next, ticket.id, 'one chain hand-off naming the head ticket');
   assert.deepEqual(taken, [ticket.id]);
   assert.equal(handoffs().length, 1);
+});
+
+// deck-message-events A15: past the mark it would post a hand-off, under it take the head in place.
+test('a clean finish while paused takes and posts nothing', (t) => {
+  tempDeck(t);
+  const ticket = aTicket('Head', 'spec');
+  finish(registerRun({ repo: ALPHA, pid: process.pid }));
+  setPause(true, 'user');
+  for (const past of [true, false]) assert.deepEqual(chainNext(ALPHA, { pastMark: () => past }), { handoff: null, reason: 'deck paused' });
+  assert.equal(handoffs().length, 0);
+  assert.equal(reread(ticket.id).live, undefined);
+
+  setPause(false, 'user');
+  assert.deepEqual(chainNext(ALPHA, { pastMark: () => false }).taken, [ticket.id], 'a finish after Resume chains');
 });
 
 // three-lanes spec 7, A4: one chain fills both stage lanes, green first, then red.
