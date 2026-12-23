@@ -32,10 +32,12 @@ function aRight(t, { text = 'the total is off by one', events = [] } = {}) {
   for (const event of events) noteRight(id, event);
   const spawned = [];
   const killed = [];
+  const live = new Set();
   const spawn = (command, args, options) => {
     const child = new EventEmitter();
-    const call = { args, options, brief: '' };
     child.pid = 40_000 + spawned.length;
+    live.add(child.pid);
+    const call = { args, options, brief: '', exit: () => { live.delete(child.pid); child.emit('exit', 0, null); } };
     child.stdin = { on() {}, end(brief) { call.brief = brief; } };
     child.kill = () => killed.push(child.pid);
     spawned.push(call);
@@ -44,7 +46,8 @@ function aRight(t, { text = 'the total is off by one', events = [] } = {}) {
   const logged = [];
   const announced = [];
   const announce = () => announced.push(repliesSince(0).replies.length);
-  const tick = () => tickRights({ spawn, env: { PATH: '' }, claude: CLAUDE, home: root, log: (line) => logged.push(line), announce });
+  const alive = (pid) => live.has(pid);
+  const tick = () => tickRights({ spawn, env: { PATH: '' }, claude: CLAUDE, home: root, log: (line) => logged.push(line), announce, alive });
   return { id, repo, spawned, killed, logged, announced, tick };
 }
 
@@ -66,10 +69,31 @@ test('a fix that is done gets one reader, told what broke and nothing the fixer 
   assert.equal(eventsOf(id).at(-1).role, 'read');
 });
 
+test('a reader that ends with no verdict gets a successor, and three end the right as a case', (t) => {
+  const { repo, spawned, tick } = aRight(t, { events: [saved, done] });
+  for (let start = 1; start <= 3; start += 1) {
+    tick();
+    assert.equal(spawned.length, start);
+    const { args, exit } = spawned.at(-1);
+    assert.equal(args[args.indexOf('--agent') + 1], 'pilot:pilot-self-right-reader');
+    assert.equal(rightsOf(repo)[0].state, 'reading');
+    exit();
+  }
+  tick();
+  tick();
+  assert.equal(spawned.length, 3, 'no 4th reader');
+  assert.equal(rightsOf(repo)[0].state, 'ended', 'and the fix does not land unread');
+  const [report, ...more] = listItems();
+  assert.deepEqual(more, []);
+  assert.match(report.title, /^Case: .*no verdict/);
+  assert.ok(isOpen(report));
+});
+
 for (const [name, end, reason] of [
   ['over the bar', { type: 'over', why: 'over the bar: 101 of 100 lines' }, 'over the bar: 101 of 100 lines'],
   ['refused', { type: 'refused', why: 'Is this a fix? It only deletes the assertion; tell me why.' }, 'It only deletes the assertion'],
   ['stopped with a case', { type: 'stopped', why: '3 agents saved nothing', case: 'three starts, no commit' }, 'three starts, no commit'],
+  ['stopped, the case its reason', { type: 'stopped', why: 'ended 3 times', case: 'ended 3 times' }, 'ended 3 times'],
 ]) {
   test(`a case is posted once and wakes the pilot: ${name}`, (t) => {
     const { repo, spawned, announced, tick } = aRight(t, { text: 'Why is the total off?', events: [saved, end] });
@@ -81,7 +105,8 @@ for (const [name, end, reason] of [
     assert.match(report.title, /^Case: /);
     assert.ok(isOpen(report));
     assert.equal(report.repo, repo);
-    for (const said of [reason, 'Why is the total off?', HEAD.slice(0, 7)]) assert.ok(report.body.includes(said), said);
+    for (const said of ['Why is the total off?', HEAD.slice(0, 7)]) assert.ok(report.body.includes(said), said);
+    assert.equal(`${report.title}\n${report.body}`.split(reason).length - 1, 1, 'the reason is said, and once');
     assert.deepEqual(repliesSince(0).replies.map(({ itemId, from, event }) => [itemId, from, event]), [[report.id, 'deck', 'self-right-case']]);
     assert.deepEqual(announced, [1], 'parked waits and open pages are told once, with the line already stored');
     assert.equal(spawned.length, 0);

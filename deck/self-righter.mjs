@@ -39,11 +39,11 @@ function endingOf({ cause: { branch } }, events) {
 /** The last line of every right's report, by which a second post is told. */
 const markOf = (id) => `Self-right ${id}.`;
 
-/** What a right's report says under its title. */
-function bodyOf({ id, cause, head, worktree }, reason) {
+/** What a right's report says under `title`: its `reason` too, unless the title already ends on the whole of it. */
+function bodyOf({ id, cause, head, worktree }, title, reason) {
   const short = (sha) => sha.slice(0, 7);
   return [
-    ...(reason === undefined ? [] : ['Why it is a case:', quoted(reason)]),
+    ...(reason === undefined || title.endsWith(reason) ? [] : ['Why it is a case:', quoted(reason)]),
     `What broke on \`${cause.branch}\`, as it was reported:`,
     quoted(cause.text),
     head === cause.base ? 'No fix was saved.' : `The fix: commit ${short(head)} on \`fix/self-right-${id}\`, made from ${short(cause.base)}, in \`${worktree}\`.`,
@@ -55,7 +55,7 @@ function bodyOf({ id, cause, head, worktree }, reason) {
 function post(right, title, reason, log) {
   const { id, repo, cause } = right;
   try {
-    return postItem({ kind: KIND_REPORT, title, body: bodyOf(right, reason), repo });
+    return postItem({ kind: KIND_REPORT, title, body: bodyOf(right, title, reason), repo });
   } catch (err) {
     if (!(err instanceof DeckRefusal)) throw err;
     log(`[deck] self-right ${id}'s report was refused, so it is posted without its words: ${err.message}`);
