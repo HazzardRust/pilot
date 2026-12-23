@@ -3,7 +3,7 @@
  * L4): one wording, so a grep and one test prove every definition holds it.
  *
  *   SHELL_RULES             the two sentences
- *   missingShellRules(dir)  one { agent, rule } row for each rule a shell agent lacks
+ *   missingShellRules(dir)  one { agent, rule } row for each rule an agent with an open shell lacks
  *
  * A rule counts when it appears with any run of whitespace standing for each space, so a
  * definition may wrap it across lines; any other change to its words leaves it missing.
@@ -20,6 +20,9 @@ export const SHELL_RULES = Object.freeze([
 ]);
 
 const SHELLS = new Set(['Bash', 'PowerShell']);
+// Its one Bash rule is `pilot self-right work *` (deck/right-agents.mjs): it reaches no other worktree and no
+// process, and the first rule would forbid the worktree the deck created for it to edit.
+const CLOSED_SHELLS = new Set(['pilot-self-righter']);
 const flat = (text) => text.replace(/\s+/g, ' ');
 
 function definitions(dir) {
@@ -36,7 +39,7 @@ const hasShell = ({ text }) =>
 
 export function missingShellRules(dir) {
   const rows = [];
-  for (const def of definitions(dir).filter(hasShell)) {
+  for (const def of definitions(dir).filter((each) => hasShell(each) && !CLOSED_SHELLS.has(each.agent))) {
     const body = flat(split(def.text).body);
     for (const rule of SHELL_RULES) if (!body.includes(rule)) rows.push({ agent: def.agent, rule });
   }

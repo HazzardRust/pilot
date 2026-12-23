@@ -163,8 +163,11 @@ const POLL_MS = 1_000;
  * 2026-12-23, deck-media QA on merge 6122fd98 (hazzardrust-pilot 77986198 merged in), this machine: one full run read `spawns 14878 (node 1143, git 13279, other 456)`, 6857 pass, 0 fail, over 14874; git stays under 13347.
  *   Cause: the feature's Rust media tests, one scratch deck per test (media_chat 12, media_players 9, media_viewer 7, media_box 5, media_drop 1, media_post 1), and its Node tests (media-attach and media-bench, node 5, git 16).
  *   SPAWN_CEILING is 14878+12+9 (A4, S7; QA of itm_779d90aedb4c); GIT_CEILING is unchanged.
+ * 2026-12-24, self-right S11 on 488c140e, this machine: the integrate gate's full run read `spawns 14913 (node 1145, git 13306, other 462)`, 6875 pass, 0 fail, over 14899; git stays under 13347.
+ *   Cause: S1's self-right-start.test.mjs, 26 (node 2, git 24) under `node scripts/gate.mjs <file>`, of the +35 over 14878; the other 9 (git 3, other 6) are unattributed. S5's files add 0, measured per file.
+ *   SPAWN_CEILING is 14913+12+9 (A4); GIT_CEILING is unchanged. Temporary: the feature's last slice re-pins to a full-run reading.
  */
-export const SPAWN_CEILING = 14899;
+export const SPAWN_CEILING = 14934;
 /** The most git processes a full suite may start (land-batching S7, S6, test-body-git S13, prune-worktrees, prune-run-trees, remote-run-branches); see the dated lines above. */
 export const GIT_CEILING = 13347;
 /** The preload every node of the suite loads, so a grandchild's spawns count too. */
