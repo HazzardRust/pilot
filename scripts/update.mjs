@@ -3,18 +3,21 @@
  * Claude Code session open. It wraps the `claude plugin` CLI and has no downloader of its own:
  * `claude plugin marketplace update pilot`, then `claude plugin update pilot@pilot` unless the
  * marketplace offers the installed version, with the
- * installed version read from Claude Code's install record before and after. A live run (a deck
+ * installed version read from Claude Code's install record before and after. `claude plugin update`
+ * compares versions only, so newer code at an unchanged version is named by its commit, with the
+ * reinstall that fetches it left to the user (installed-commit spec 5). A live run (a deck
  * session with an open run record) refuses before any call, since its agents run from the cache
  * an update would replace.
  *
  * `claude` is started by its absolute path off PATH (`claudeBin`) with an argv and no shell, so no
  * word of a call is ever parsed by one.
  */
-import { spawn } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
+import { installedCommit, isCommit, versionLabel } from '../deck/version.mjs';
 import { claudeBin } from '../hooks/lib/platform.js';
 
 const PLUGIN_ID = 'pilot@pilot';
@@ -23,8 +26,8 @@ const PLUGIN_UPDATE = ['plugin', 'update', PLUGIN_ID];
 // A marketplace update is a git fetch: long enough for a slow one, short enough that a hung one says so.
 const CLAUDE_TIMEOUT_MS = 120_000;
 
-/** The installed version of pilot@pilot in `configDir`'s install record; throws naming what is missing. */
-function installedVersion(configDir) {
+/** The entry of pilot@pilot, its version checked, in `configDir`'s install record; throws naming what is missing. */
+function installedEntry(configDir) {
   const file = path.join(configDir, 'plugins', 'installed_plugins.json');
   let record;
   try {
@@ -38,21 +41,34 @@ function installedVersion(configDir) {
   if (typeof entry?.version !== 'string' || !entry.version) {
     throw new Error(`${PLUGIN_ID} is not installed in ${file}. Install it with: claude plugin install ${PLUGIN_ID}`);
   }
-  return entry.version;
+  return entry;
 }
 
 /**
- * The version the pilot marketplace's clone offers, its `plugin.json` at the install location
- * `known_marketplaces.json` records; null when either is missing or unreadable, so the plugin
+ * The pilot marketplace's clone and the version it offers, its `plugin.json` at the install location
+ * `known_marketplaces.json` records; empty when either is missing or unreadable, so the plugin
  * update still runs and its own answer is what is said.
  */
-function offeredVersion(configDir) {
+function marketplaceOffer(configDir) {
   try {
     const known = JSON.parse(fs.readFileSync(path.join(configDir, 'plugins', 'known_marketplaces.json'), 'utf8'));
     const clone = known?.pilot?.installLocation;
-    if (typeof clone !== 'string' || !clone) return null;
+    if (typeof clone !== 'string' || !clone) return {};
     const { version } = JSON.parse(fs.readFileSync(path.join(clone, '.claude-plugin', 'plugin.json'), 'utf8'));
-    return typeof version === 'string' && version ? version : null;
+    return { clone, version };
+  } catch {
+    return {};
+  }
+}
+
+/**
+ * The HEAD commit of the clone at `clone`, or null when it has no `.git` or git fails. `--git-dir`
+ * names its own `.git`, because `git -C` would answer for a repository around it.
+ */
+export function headOf(clone) {
+  try {
+    const args = [`--git-dir=${path.join(clone, '.git')}`, 'rev-parse', 'HEAD'];
+    return execFileSync('git', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], timeout: 5000, windowsHide: true }).trim();
   } catch {
     return null;
   }
@@ -69,16 +85,34 @@ async function call(run, argv) {
 
 /**
  * Read the version, refuse on a live run, update the marketplace, and update the plugin only when
- * the marketplace now offers another version (spec 12); then read the version again.
+ * the marketplace now offers another version (spec 12); then read the version again. When it did
+ * not change, the answer carries the installed and the offered commit, each null when unknown.
  * `run(argv)` answers `{ exitCode, stdout, stderr }`; a call that exits non-zero throws its stderr.
  */
-export async function update({ run, home, deckLive, configDir = path.join(home, '.claude') }) {
-  const before = installedVersion(configDir);
+export async function update({ run, home, deckLive, configDir = path.join(home, '.claude'), headOf: readHead = headOf }) {
+  const before = installedEntry(configDir).version;
   if (deckLive) return { before, after: before, changed: false, refused: 'live run' };
   await call(run, MARKETPLACE_UPDATE);
-  if (offeredVersion(configDir) !== before) await call(run, PLUGIN_UPDATE);
-  const after = installedVersion(configDir);
-  return { before, after, changed: after !== before };
+  const offer = marketplaceOffer(configDir);
+  if (offer.version !== before) await call(run, PLUGIN_UPDATE);
+  const { version: after, installPath } = installedEntry(configDir);
+  if (after !== before) return { before, after, changed: true };
+  // A clone at another version says nothing about newer code at this one.
+  const head = offer.version === after ? readHead(offer.clone) : null;
+  return { before, after, changed: false, installed: installedCommit(installPath, configDir), offered: isCommit(head) ? head : null };
+}
+
+/** What `pilot update` prints when it changed nothing: up to date, not comparable, or newer code and how to get it. */
+function unchangedText({ after, installed, offered }) {
+  if (!installed || !offered) return `pilot ${after} is up to date by version; its commit could not be compared\n`;
+  if (installed === offered) return `pilot ${after} is up to date\n`;
+  return `pilot ${versionLabel(after, installed)} is installed; the marketplace offers ${versionLabel(after, offered)}, newer code at the same version.
+To get it, run:
+  claude plugin uninstall ${PLUGIN_ID} --keep-data
+  claude plugin install ${PLUGIN_ID}
+Pilot comes back off in plain sessions; if you had it on, run: claude plugin enable ${PLUGIN_ID}
+A running deck keeps the old code until it restarts; pilot status shows both commits.
+`;
 }
 
 /** The real runner: `claude` by absolute path, an argv, no shell, its output collected. */
@@ -117,7 +151,7 @@ async function anyLiveRun() {
 }
 
 /**
- * `pilot update`: prints `pilot <before> -> <after>` or `pilot <v> is up to date`, exit 0; a live run
+ * `pilot update`: prints `pilot <before> -> <after>` or what `unchangedText` says, exit 0; a live run
  * or a failed call is one stderr line, exit 1; any argument is the usage line, exit 2.
  */
 export async function main(args = [], deps = {}) {
@@ -135,12 +169,12 @@ export async function main(args = [], deps = {}) {
   }
   try {
     const deckLive = deps.deckLive ?? (await anyLiveRun());
-    const result = await update({ run, home, deckLive, configDir });
+    const result = await update({ run, home, deckLive, configDir, headOf: deps.headOf });
     if (result.refused) {
       stderr(`pilot update: a live run is on the deck; pilot ${result.before} is left as it is. Update once the run has ended.\n`);
       return 1;
     }
-    stdout(result.changed ? `pilot ${result.before} -> ${result.after}\n` : `pilot ${result.after} is up to date\n`);
+    stdout(result.changed ? `pilot ${result.before} -> ${result.after}\n` : unchangedText(result));
     return 0;
   } catch (err) {
     stderr(`pilot update: ${err.message}\n`);
