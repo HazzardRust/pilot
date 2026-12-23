@@ -6,7 +6,8 @@
  * One worker (A1), started on the first view job; each job is posted to it as it comes and built in turn,
  * first in, first out, so the worker never waits on a busy main for its next one (S4). The
  * roster lives in main's memory (ADR 0024), so it is taken here, at request time, and travels with the
- * job (L3). The worker shares main's environment (L4), so it reads the store directory in use now, even
+ * job (L3); so do main's verdicts on which runs are live, for the worker never reads the process list
+ * (deck-never-blocks L5). The worker shares main's environment (L4), so it reads the store directory in use now, even
  * after a test swaps `PILOT_DECK_DIR`. It is ref'd only while a job is in flight, so an idle worker never
  * keeps a process alive.
  *
@@ -19,6 +20,7 @@
 import { SHARE_ENV, Worker } from 'node:worker_threads';
 
 import { heldWaits, listAgents } from './agents.mjs';
+import { verdictsNow } from './liveness.mjs';
 import { send } from './server-wait.mjs';
 import { deckSnapshot } from './store-snapshot.mjs';
 
@@ -89,7 +91,7 @@ export function createViewPool({ entry = WORKER_ENTRY, timeoutMs = 10_000 } = {}
 
   const dispatch = (job) => {
     worker ??= start();
-    worker.postMessage({ asked: job.asked, roster: job.roster });
+    worker.postMessage({ asked: job.asked, roster: job.roster, verdicts: verdictsNow() });
     sent.push(job);
     worker.ref();
     if (sent.length === 1) watch();

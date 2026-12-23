@@ -28,7 +28,10 @@ const PS_ARGS_DARWIN = ['-axo', 'pid=,ppid=,etime=,comm=,args='];
 /** By absolute path: a bare name is searched for in the current directory first. */
 const POWERSHELL = path.win32.join(process.env.SystemRoot ?? 'C:/Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
 
-const defaultRun = (cmd, args) => execFileSync(cmd, args, { encoding: 'utf8', windowsHide: true, maxBuffer: 64 * 1024 * 1024 });
+/** A list read that gives no answer is given up on, under the daemon's 60 s tick (deck-never-blocks L6). */
+const READ_TIMEOUT_MS = 30_000;
+
+const defaultRun = (cmd, args) => execFileSync(cmd, args, { encoding: 'utf8', windowsHide: true, maxBuffer: 64 * 1024 * 1024, timeout: READ_TIMEOUT_MS });
 
 function fromWindows(output) {
   const parsed = JSON.parse(output.replace(/^﻿/, '') || '[]');
