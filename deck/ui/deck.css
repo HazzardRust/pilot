@@ -361,8 +361,8 @@ body[data-item] [data-live='reply'] {
 .tickets-list li[data-state] > .next { display: block; margin-left: 0; }
 .tickets-list li[data-state] > a:first-of-type { display: block; font-weight: 600; }
 .tickets-list li[data-state] > a:first-of-type + span { margin-left: 0; }
-.tickets-list li[data-state] > .ticket-slices, .tickets-list li[data-state] > .short-path, .tickets-list li[data-state] > .artefact { display: block; margin-left: 0; }
-.tickets-list li[data-state] > .ticket-slices, .tickets-list li[data-state] > .short-path { color: var(--quiet); }
+.tickets-list li[data-state] > .ticket-slices, .tickets-list li[data-state] > .artefact { display: block; margin-left: 0; }
+.tickets-list li[data-state] > .ticket-slices { color: var(--quiet); }
 /* The row's right edge (ticket-state-accents walkthrough): up at the top, play in the middle, down at the bottom. */
 .tickets-list li[data-state] > .controls { bottom: 0.55rem; display: grid; grid-template-rows: auto 1fr auto; justify-items: center; position: absolute; right: 0; top: 0.55rem; }
 .tickets-list .controls form.move { display: contents; }

@@ -87,7 +87,6 @@ struct Row {
     /// "sized at Gate 1" before a plan is signed; the view's words, drawn as given.
     size: Option<String>,
     artefact: Option<Artefact>,
-    short_path: bool,
     threads: Vec<Thread>,
     spec: String,
 }
@@ -384,7 +383,7 @@ fn link(words: impl Into<String>, id: &str, ink: rune::Color, dark: bool) -> El 
 }
 
 /// The row's text column, as `renderTicketRow` lays it out: `next`, the title, then live, the state,
-/// re-cut and the questions on one line, the size, the artefact, short path, and the two folds.
+/// re-cut and the questions on one line, the size, the artefact, and the two folds.
 /// The co-pilot's row also says so, in its lane's blue: across the top, where the page writes it down the edge.
 fn lines(r: &Row, colour: &str, local: &Local, t: &tok::Theme, dark: bool) -> El {
     let tk = theme::tokens(dark);
@@ -443,9 +442,6 @@ fn lines(r: &Row, colour: &str, local: &Local, t: &tok::Theme, dark: bool) -> El
         Some(a) if a.gate1.is_empty() => body = body.child(said(&a.name, t.text)),
         Some(a) => body = body.child(link(&a.name, &a.gate1, t.text, dark)),
         None => {}
-    }
-    if r.short_path {
-        body = body.child(said("short path", t.text_secondary));
     }
     if !r.threads.is_empty() {
         let (summary, open) = fold_of(&r.id, "threads", local, t, dark);
