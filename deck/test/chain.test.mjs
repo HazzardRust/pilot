@@ -52,7 +52,7 @@ const callApi = (base, name, args = {}) =>
   });
 const textOf = async (response) => (await response.json()).content[0].text;
 
-const aTicket = (title, body, repo = ALPHA) => postItem({ kind: KIND_TICKET, sliceCount: 60, title, body: shapedTicketBody(body), repo });
+const aTicket = (title, body, repo = ALPHA) => postItem({ kind: KIND_TICKET, title, body: shapedTicketBody(body), repo });
 // What the ticket shape adds around a body, so a test near the byte limit still sits there.
 const SHAPE_BYTES = Buffer.byteLength(shapedTicketBody(''), 'utf8');
 const finish = (run, finished = FINISHED_CLEAN) => setSlices(run.id, [], undefined, { slug: 'feature-one', finished, principles: { ran: false, why: 'fixture: no principles pass' } });
@@ -245,7 +245,7 @@ test("attended: a 'needed' finish does not chain", (t) => {
 
 test('deck_post answers a ticket differently: it starts itself and must not be resolved (QA F4)', (t) => {
   tempDeck(t);
-  const answer = callTool('deck_post', { kind: KIND_TICKET, sliceCount: 60, title: 'Run 2', body: shapedTicketBody(), repo: ALPHA });
+  const answer = callTool('deck_post', { kind: KIND_TICKET, title: 'Run 2', body: shapedTicketBody(), repo: ALPHA });
   const text = answer.content[0].text;
 
   assert.match(text, /starts itself/);
@@ -536,6 +536,18 @@ test('a finish under the mark takes the head and posts nothing', (t) => {
   assert.deepEqual(asked, [ALPHA], 'the mark is read for the finishing directory');
   assert.deepEqual(handoffs(), [], 'no hand-off, so nothing for the mod to /clear on');
   assert.equal(reread(ticket.id).live, true, 'the head is taken live in place');
+});
+
+test("the mark is read for the finishing run's own session (status-line-truth S6)", (t) => {
+  tempDeck(t);
+  const run = registerRun({ repo: ALPHA, pid: process.pid });
+  aTicket('Next', 'spec');
+  finish(run);
+  const asked = [];
+
+  chainNext(ALPHA, { session: 'sess-own', pastMark: (...args) => (asked.push(args), false) });
+
+  assert.deepEqual(asked, [[ALPHA, 'sess-own']], "the finishing session's entry, never a sibling's");
 });
 
 test("the chain follows the guard's mark through the default pastMark", async (t) => {

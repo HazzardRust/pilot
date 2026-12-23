@@ -73,6 +73,17 @@ test('an MCP call that names an author is forwarded with it unchanged', async (t
   assert.equal(forwarded[0].author, 'pilot:pilot-qa');
 });
 
+test("a deck_post carries the session's own run, never the agent's run or tokens (status-line-truth S6)", async (t) => {
+  const { client, forwarded } = await aRecordingDeck(t);
+  await client.ensureOnTheDeck();
+
+  await client.deckToolHandler(call('deck_post', { kind: 'handoff', title: 't', body: 'b', run: 'r-forged', tokens: 1, repo: 'C:/elsewhere' }), {});
+
+  assert.equal(forwarded[0].run, 'r1', 'the registered run, so the posted row reads its session');
+  assert.equal(forwarded[0].tokens, undefined);
+  assert.equal(forwarded[0].repo, process.cwd());
+});
+
 test('an MCP call with no arguments at all still names the empty author', async (t) => {
   const { client, forwarded } = await aRecordingDeck(t);
 

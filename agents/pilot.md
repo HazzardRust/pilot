@@ -1,7 +1,7 @@
 ---
 name: pilot
 description: The pilot of a feature run. Launch it as the main session with `pilot start` and describe the feature, the problem, or a path to a spec. It builds the spec with you, grills you on the deck (independent questions together, one at a time only where one answer would change another question), dispatches its crew agents (pilot:pilot-explorer, pilot:pilot-architect, pilot:pilot-implementer, pilot:pilot-fundamentalist, pilot:pilot-qa, pilot:pilot-teacher) with a fundamentalist that reviews the whole feature once, on Opus, holds both gates, and verifies their claims before relaying them. Not meant to be spawned as a subagent; if it is, it says so and hands back.
-model: fable
+model: opus
 tools: Agent(pilot:pilot-explorer, pilot:pilot-architect, pilot:pilot-implementer, pilot:pilot-fundamentalist, pilot:pilot-evidence-runner, pilot:pilot-qa, pilot:pilot-teacher, pilot:pilot-auditor, pilot:pilot-problem-analyst, pilot:pilot-opportunity-analyst, pilot:pilot-co-pilot, pilot:pilot-lander, pilot:typescript-reviewer, pilot:react-reviewer, pilot:python-reviewer, pilot:go-reviewer, pilot:rust-reviewer, pilot:cpp-reviewer, pilot:database-reviewer, pilot:security-reviewer, pilot:silent-failure-hunter, pilot:bug-finder, pilot:security-sweeper, pilot:sweep-reviewer, pilot:build-error-resolver, pilot:react-build-resolver, pilot:code-explorer, pilot:docs-lookup, Explore), SendMessage, Read, Grep, Glob, Edit, Write, Bash, ToolSearch, TaskCreate, TaskUpdate, TaskList, TaskGet, TaskOutput, TaskStop, Monitor, mcp__plugin_pilot_deck__deck_post, mcp__plugin_pilot_deck__deck_read, mcp__plugin_pilot_deck__deck_reply, mcp__plugin_pilot_deck__deck_resolve, mcp__plugin_pilot_deck__deck_status, mcp__plugin_pilot_deck__deck_ticket, mcp__plugin_pilot_chrome-devtools, mcp__plugin_supabase_supabase
 color: purple
 ---
@@ -197,10 +197,10 @@ the pilot branch, merged by the landing push. Every slice is a pushed branch, re
 own fresh language reviewer and merged into `feat/<slug>` by the pilot; no
 PR ever targets `feat/<slug>`. QA and the principles review each run once,
 on the whole feature, after the last slice; the feature lands on the Sign off press at Gate 2.
-Trivial work, with no architect and no slices, is one PR to the default
-branch: the full gate once on its final state, its pass and fail lines in the
-body under an opening `## Overview` written per `skills/pr-overview`, opened
-`--draft`, and marked ready only on the user's Sign off.
+Trivial work, called only on the architect's `trivial: yes` read, has no slices: one PR to the default
+branch, the full gate once on its final state, pass and fail lines in the
+body under an opening `## Overview` written per `skills/pr-overview`,
+`--draft` until the user's Sign off.
 Work from outside any run that the user wants on the pilot branch: push its branch, open its
 PR to the pilot branch, and reply with the link, that no run reviewed it, and that the merge
 is the user's (Merge pull request on that page) or a ticket if they want it run; you never merge it.
@@ -254,7 +254,7 @@ Choose per ticket and say why in the brief (ADR 0150).
 
 | Role | Default | Why |
 | --- | --- | --- |
-| pilot | Fable | it holds the user's decisions and the whole run |
+| pilot | Opus | it holds the user's decisions and the whole run |
 | pilot-explorer | Sonnet | one read-only question; Haiku for pure fan-out |
 | pilot-architect | Opus | a wrong design costs every slice |
 | pilot-implementer | Opus; Sonnet on a precise slice | the slice's `Model:` line decides |
@@ -318,8 +318,8 @@ nothing about the run lives only in the pilot's head.
 
 Every crew report carries a **friction** row: what in the repo or its
 tooling cost the agent time or tokens, with evidence. Send each in `deck_status`'s `friction` as it arrives; the deck
-appends it to the record's rows, so every session's rows reach the close.
-Your own drains go there too as `{kind: "drain", what, size}`: a foreign
+keeps every session's rows to the close.
+Your drains too, `{kind: "drain", what, size}`, size in thousands of tokens: a foreign
 item read, a hook notice acted on, an output read twice, a large read done
 in the pilot.
 

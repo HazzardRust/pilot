@@ -317,22 +317,15 @@ export function install(env, notices, sizes, stamp, resent, chat) {
   });
 
   /**
-   * Which fetch is the current one. Two changes announced together are two
-   * requests in flight, and the deck answers them in whatever order it
-   * finishes; without this the slower of the two would land last and put the
-   * page back to what the deck had stopped saying, leaving any skipped region
-   * owed that stale page until the next change arrived.
+   * One read of the page the address now names. One is in flight at a time
+   * (`singleFlight` below), so the only answer that can be stale is one read
+   * for an address the user has since left: a tab pressed or Back while it was
+   * on its way. That one is dropped, and the read queued behind it fetches the
+   * address now named.
    */
-  var latest = 0;
-
-  /** Go and read the page the address now names, and swap what changed into this one. */
-  var refresh = function () {
-    // The address is already where it is going — a tab's press pushes it, and
-    // Back has moved it before this runs — so the panels take the new deck's
-    // sizes now rather than when its page arrives (spec 5).
-    rescope();
-    var mine = (latest += 1);
-    fetch(location.href)
+  var read = function () {
+    var href = location.href;
+    return fetch(href)
       .then(function (answer) {
         return answer.text();
       })
@@ -341,7 +334,7 @@ export function install(env, notices, sizes, stamp, resent, chat) {
         // this script ever assigns. A refusal has no `data-live` regions of
         // its own, so `apply` finds nothing to replace and touches nothing —
         // the guard above is what drops it, not a check here.
-        if (mine === latest) {
+        if (href === location.href) {
           apply(new DOMParser().parseFromString(html, 'text/html'));
         }
       })
@@ -351,6 +344,18 @@ export function install(env, notices, sizes, stamp, resent, chat) {
         // event stream, so a deck that is gone stops announcing changes, and
         // one that comes back announces the next and this runs again.
       });
+  };
+
+  /** A burst of changes is one read in flight and at most one queued (archive-speed spec 3). */
+  var reread = singleFlight(read);
+
+  /** Go and read the page the address now names, and swap what changed into this one. */
+  var refresh = function () {
+    // The address is already where it is going — a tab's press pushes it, and
+    // Back has moved it before this runs — so the panels take the new deck's
+    // sizes now rather than when its page arrives (spec 5).
+    rescope();
+    reread();
   };
 
   // A change is announced only to the pages already listening, so whatever was
@@ -363,4 +368,32 @@ export function install(env, notices, sizes, stamp, resent, chat) {
   stream.addEventListener('open', refresh);
 
   return { settle: settle, refresh: refresh };
+}
+
+/**
+ * `fetch` behind a gate: called while one is in flight, it queues one more
+ * and no more, so sixteen changes announced during a read cost one read after
+ * it, never sixteen, and that read is never dropped. Called idle, it fetches at
+ * once: no timer delays a lone change (archive-speed A2).
+ */
+export function singleFlight(fetch) {
+  var running = false;
+  var queued = false;
+  var run = function () {
+    running = true;
+    var done = function () {
+      running = false;
+      if (queued) {
+        queued = false;
+        run();
+      }
+    };
+    new Promise(function (resolve) {
+      resolve(fetch());
+    }).then(done, done);
+  };
+  return function () {
+    if (running) queued = true;
+    else run();
+  };
 }

@@ -1,16 +1,16 @@
 ---
 name: ticket-making
-description: How the pilot cuts a list of jobs into queued tickets on the deck. One ticket is one run; a ticket is posted planning with a slice count, the cut goes to the user as one proposal table with a slice count and a queue position per row, nothing is posted before the user's yes, and the architect merges same-surface planning tickets into the live one before it designs. Use in a thread titled `Add`, or in any thread where agreed work is about to become tickets.
+description: How the pilot cuts a list of jobs into queued tickets on the deck. One ticket is one run; a ticket is posted planning with no size, which the architect sets at Gate 1; the cut goes to the user as one proposal table with a queue position per row, nothing is posted before the user's yes, and the architect merges same-surface planning tickets into the live one before it designs. Use in a thread titled `Add`, or in any thread where agreed work is about to become tickets.
 metadata:
   origin: hazzard
-  aimed-at: Fable
+  aimed-at: Opus
   tags: [tickets, queue, deck, slices, planning]
 ---
 
 # Making tickets
 
 A ticket is a queued piece of work the chain starts as a run of its own. This skill is how a
-list of jobs becomes those tickets: cut, checked, estimated, proposed, agreed, then posted
+list of jobs becomes those tickets: cut, checked, proposed, agreed, then posted
 in the agreed order.
 
 ## When
@@ -29,7 +29,7 @@ another, never a numbered round.
 
 **One ticket is one run**: the chain takes it live for one run, ending at its own Gate 2, so
 the user signs each ticket off whole. Aim big: each ticket costs a grilling, a Gate 1, a QA pass
-and a Gate 2 whatever its size, so a ticket of one or two slices pays all four for little work.
+and a Gate 2 whatever its size, so a ticket holding one small job pays all four for little work.
 
 - **Jobs on the same surface merge**, however many there are. Two jobs that would touch
   the same screen, module or files are cheaper as one run than as two that rebase on each
@@ -58,13 +58,15 @@ state, in queue order, and marks each stage's live ticket; the colours are ADR 0
 
 ## Estimates
 
-Every ticket carries one size, its slice count, shown on its row.
+A ticket is sized by the architect, never by whoever posts it: a post carries the user's
+words and the spec lines, no size, and the deck refuses one that names a size. The architect
+reads the code before Gate 1, reports the slice count and its `trivial:` line, and the
+Tickets tab shows the signed plan's count.
 
-- **The slice count** is yours, on every post: the slices you expect the ticket to take,
-  aimed at 20 slices. 20 is an aim, never a refusal: the deck refuses a ticket without a
-  count, never one over it. Once Gate 1 is signed the row shows the approved plan's count.
-- **A job past the aim** is still one ticket: the architect cuts one run unless the user
-  asks for a split at Gate 1, each later run a ticket of its own. Do not split it here.
+- **A run split** is the architect's estimate: when one run would hold too much, it cuts one
+  run unless the user asks for a split at Gate 1, then estimates each run of its Runs table
+  in slices from the code it read; each later run becomes a ticket of its own. Do not split
+  a job here.
 
 ## Check first
 
@@ -87,16 +89,15 @@ first line is a table row or asks nothing:
 3. The source thread, then `extra reading:` and one table, one row per ticket. Columns past it, and rows past
    a question's 1200 characters, go in the first reply, never before the decisions.
 
-| # | Ticket | Holds | Why together | Found | Estimate | Position |
-|---|---|---|---|---|---|---|
+| # | Ticket | Holds | Why together | Found | Position |
+|---|---|---|---|---|---|
 
 - **Holds**: which of the user's jobs the ticket carries.
 - **Why together**: the rule from One ticket is one run that joined them, or why it stands
-  alone; a row past the aim says why here.
+  alone.
 - **Found**: `merge into <ticket>` for a queued planning ticket it belongs in (Merging item 1),
   `drop: in #N` or `drop: in <ticket>` when an unmerged PR or an implementing or concluding ticket already
   holds it, else `nothing found`.
-- **Estimate**: the ticket's size in slices, as Estimates says.
 - **Position**: where it sits in this repository's planning queue, against the tickets already
   there (`head`, `after <ticket>`, `tail`).
 
@@ -105,24 +106,24 @@ give me the high level of what the decisions are, then you can include a table f
 
 ```text
 Queue these 6 autonomy tickets?
-Blocking asks: a stated bar on each (T1) or leave them; default T1 (2-3 slices, the largest stopper).
-Idle runs on plain questions: find the cause (T2) or skip; default T2 (1 slice).
-Stopper count: recount on a ledger (T3) or keep today's; default T3 (1-2 slices).
-Hand-offs: name the reason (T4), reset the idle nag on a grant (T6), or neither; default both (1 slice each).
-Run record: trailers kept (T5) or not; default T5 (1 slice, after itm_243f654672af).
+Blocking asks: a stated bar on each (T1) or leave them; default T1 (a run, the largest stopper).
+Idle runs on plain questions: find the cause (T2) or skip; default T2 (a run).
+Stopper count: recount on a ledger (T3) or keep today's; default T3 (a run).
+Hand-offs: name the reason (T4), reset the idle nag on a grant (T6), or neither; default both (a run each).
+Run record: trailers kept (T5) or not; default T5 (a run, after itm_243f654672af).
 From itm_c7105a46dd02 · extra reading:
-| # | Ticket | Holds | Why together | Found | Estimate | Position |
-|---|---|---|---|---|---|---|
-| 1 | T1 Bar on blocking | C1d | one refusal | nothing found | 2-3 | tail |
-| 2 | T2 Idle runs | C2 | cause unknown | nothing found | 1 | tail |
-| 3 | T3 Recount | C1 | alone | nothing found | 1-2 | tail |
-| 4 | T4 Hand-off reason | C6, C7 | one hand-off | nothing found | 1 | tail |
-| 5 | T5 Trailers | C9 | alone | nothing found | 1 | after itm_243f654672af |
-| 6 | T6 Nag reset | C3 | alone | nothing found | 1 | tail |
+| # | Ticket | Holds | Why together | Found | Position |
+|---|---|---|---|---|---|
+| 1 | T1 Bar on blocking | C1d | one refusal | nothing found | tail |
+| 2 | T2 Idle runs | C2 | cause unknown | nothing found | tail |
+| 3 | T3 Recount | C1 | alone | nothing found | tail |
+| 4 | T4 Hand-off reason | C6, C7 | one hand-off | nothing found | tail |
+| 5 | T5 Trailers | C9 | alone | nothing found | after itm_243f654672af |
+| 6 | T6 Nag reset | C3 | alone | nothing found | tail |
 First reply: Kind, Effect on count, and the four rows already ticketed.
 ```
 
-Re-cut first: a row of one or two slices is merged into a same-surface row before the table
+Re-cut first: a row holding one small job is merged into a same-surface row before the table
 goes up, unless no row shares its surface or it starts with third-party code or a credential
 and so stands alone. Nothing is posted before the user's yes. Not a ticket to show the format,
 not the rows they agreed while others are still argued. A change to a row gets a revised
@@ -145,7 +146,7 @@ an audit pick by naming its saved report's path, which `pilot audit spec` append
 ## Posting
 
 After the yes, one `deck_post` of kind `ticket` per agreed ticket, titled with its name, in
-the table's order; every `deck_post` carries `sliceCount`, the row's Estimate. Each post
+the table's order, with no size. Each post
 lands planning at the tail of its repository's queue. Then move each to its agreed position
 with `deck_ticket` `up` or `down`, one place a call, as the arrows on the Tickets tab do. Read
 the Tickets tab's order back against the table's Position column before you say it is done.
@@ -181,12 +182,12 @@ The cut into four the user agreed ("yep this looks good"); columns that round la
 *asked*, what this skill has the pilot ask or check before the yes. As five tickets, short jobs
 1, 2, 6, 8 and 9 would cost five grillings, five Gate 1s, five QA passes and five Gate 2s.
 
-| # | Ticket | Holds | Why together | Found | Estimate | Position |
-|---|---|---|---|---|---|---|
-| A | Deck polish | jobs 1, 2, 6, 8, 9 | all deck UI, same files, one QA pass | *asked* | *asked* | *asked* |
-| B | Thread types | job 3, the schema with the handoff buttons | a completely different surface: how every agent posts | *asked* | *asked* | *asked* |
-| C | Crew voice | jobs 4, 5 | both are edits to the agent definitions | *asked* | *asked* | *asked* |
-| D | Security reviewer | job 7 | starts with inspecting a third-party repository, so it stands alone | *asked* | *asked* | *asked* |
+| # | Ticket | Holds | Why together | Found | Position |
+|---|---|---|---|---|---|
+| A | Deck polish | jobs 1, 2, 6, 8, 9 | all deck UI, same files, one QA pass | *asked* | *asked* |
+| B | Thread types | job 3, the schema with the handoff buttons | a completely different surface: how every agent posts | *asked* | *asked* |
+| C | Crew voice | jobs 4, 5 | both are edits to the agent definitions | *asked* | *asked* |
+| D | Security reviewer | job 7 | starts with inspecting a third-party repository, so it stands alone | *asked* | *asked* |
 
 Each of the four bodies quotes the user's words for its jobs, then spec lines with their
 evidence, then names the proposal item (`itm_3f9a1c07b2d4`) as its thread. Had ticket A been queued when job 6 arrived, job 6 would have gone in by reply;

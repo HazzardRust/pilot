@@ -24,7 +24,7 @@ const { listItems, postItem } = store;
 
 const ALPHA = path.resolve('D:/work/alpha');
 
-const aTicket = (title) => postItem({ kind: KIND_TICKET, sliceCount: 60, title, body: shapedTicketBody(title), repo: ALPHA });
+const aTicket = (title) => postItem({ kind: KIND_TICKET, title, body: shapedTicketBody(title), repo: ALPHA });
 const queue = () => items.ticketQueueOf(listItems(), ALPHA).map((item) => item.title);
 
 const deckTicket = (base, args) =>
@@ -121,19 +121,29 @@ const deckPost = (base, args) =>
     body: JSON.stringify({ name: 'deck_post', arguments: args }),
   });
 
-test('a ticket posted with sliceCount 15 is stored with it', async (t) => {
+// edge-cases-in-plans spec 8, A5: the architect sizes a ticket at Gate 1, so a ticket posts with no size.
+test('an unsized ticket posts', async (t) => {
   const base = await deckOnAPort(t);
-  const answer = await deckPost(base, { kind: KIND_TICKET, sliceCount: 15, title: 'Fifteen', body: shapedTicketBody('Fifteen'), repo: ALPHA });
+  const answer = await deckPost(base, { kind: KIND_TICKET, title: 'Unsized', body: shapedTicketBody('Unsized'), repo: ALPHA });
   assert.equal(answer.status, 200, await answer.clone().text());
-  const stored = listItems().find((item) => item.title === 'Fifteen');
-  assert.equal(stored.sliceCount, 15);
+  const stored = listItems().find((item) => item.title === 'Unsized');
+  assert.equal('sliceCount' in stored, false);
   assert.equal('estimate' in stored, false);
 });
 
-test('a ticket posted with estimate is refused naming estimate and listing sliceCount', async (t) => {
+test('a sized ticket is refused', async (t) => {
+  const base = await deckOnAPort(t);
+  const answer = await deckPost(base, { kind: KIND_TICKET, sliceCount: 4, title: 'Four', body: shapedTicketBody('Four'), repo: ALPHA });
+  assert.equal(answer.status, 400);
+  assert.equal((await answer.json()).error, 'a ticket carries no size: the architect sizes it at Gate 1');
+  assert.equal(listItems().some((item) => item.title === 'Four'), false, 'nothing stored');
+});
+
+test('a ticket posted with estimate is refused naming estimate, and lists no sliceCount', async (t) => {
   const base = await deckOnAPort(t);
   const answer = await deckPost(base, { kind: KIND_TICKET, estimate: 90, title: 'Minutes', body: shapedTicketBody('Minutes'), repo: ALPHA });
   const { error } = await answer.json();
-  assert.match(error, /^a ticket item takes no estimate\. It takes .*sliceCount.*\.$/);
+  assert.match(error, /^a ticket item takes no estimate\. It takes .*\.$/);
+  assert.doesNotMatch(error, /sliceCount/);
   assert.equal(listItems().some((item) => item.title === 'Minutes'), false, 'nothing stored');
 });

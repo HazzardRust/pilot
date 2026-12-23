@@ -29,7 +29,7 @@ const HOOKS = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..'
 const REPO = path.resolve('D:/work/pilot');
 const GATE1 = { artefact: 'docs/design/x/architecture.md', sha: '0305827', locked: 3, slices: '| S1 |', sliceCount: 3, branch: 'feat/x', surface: false };
 const reread = (id) => listItems().find((item) => item.id === id);
-const aRedTicket = (title = 'Planning') => takeLive(postItem({ kind: KIND_TICKET, sliceCount: 3, title, body: shapedTicketBody(title), repo: REPO }).id);
+const aRedTicket = (title = 'Planning') => takeLive(postItem({ kind: KIND_TICKET, title, body: shapedTicketBody(title), repo: REPO }).id);
 const aGreenTicket = () => {
   const ticket = postStored({ kind: KIND_TICKET, title: 'Concluding', body: shapedTicketBody('Concluding'), repo: REPO, sliceCount: 3, state: 'green' });
   return takeLive(ticket.id);
@@ -83,7 +83,7 @@ test('the architect may merge and may not need', async (t) => {
   tempDeck(t);
   const { callTool } = await import('../server.mjs');
   const host = aRedTicket('host');
-  const absorbed = postItem({ kind: KIND_TICKET, sliceCount: 2, title: 'absorbed', body: shapedTicketBody('absorbed'), repo: REPO });
+  const absorbed = postItem({ kind: KIND_TICKET, title: 'absorbed', body: shapedTicketBody('absorbed'), repo: REPO });
   callTool('deck_ticket', { id: absorbed.id, action: 'merge', author: 'pilot:pilot-architect' });
   assert.equal(reread(absorbed.id).mergedInto, host.id);
   assert.throws(

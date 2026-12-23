@@ -200,15 +200,15 @@ test('an unresolved directory is asked again next time', async (t) => {
 
 test('the snapshot is logged with the file\'s mtime as at', async (t) => {
   const file = snapshotFile(t);
-  const resetsAt = Math.floor(Date.parse('2026-09-01T12:00:00.000Z') / 1000);
+  const resetsAt = Math.floor(Date.parse('2100-01-01T12:00:00.000Z') / 1000);
   fs.writeFileSync(file, JSON.stringify({
     ctx: 40,
     session: { pct: 47.4, resetsAt },
     weekly: { pct: 7, resetsAt },
     session_id: 'not-logged',
     decks: {
-      'c:/fresh': { ctx: 19.6, at: new Date().toISOString() },
-      'c:/stale': { ctx: 74, at: new Date(Date.now() - 13 * HOUR_MS).toISOString() },
+      'sess-fresh': { dir: 'c:/fresh', ctx: 19.6, at: new Date().toISOString() },
+      'sess-stale': { dir: 'c:/stale', ctx: 74, at: new Date(Date.now() - 13 * HOUR_MS).toISOString() },
     },
   }));
   const mtime = new Date('2026-09-01T09:58:00.000Z');
@@ -216,7 +216,7 @@ test('the snapshot is logged with the file\'s mtime as at', async (t) => {
 
   const line = await lineFor(t, FIXTURE);
 
-  const limit = (pct) => ({ pct, resetsAt: '2026-09-01T12:00:00.000Z' });
+  const limit = (pct) => ({ pct, resetsAt: '2100-01-01T12:00:00.000Z' });
   assert.deepEqual(line.snapshot, { at: mtime.toISOString(), session: limit(47), weekly: limit(7), decks: { 'c:/fresh': 20 } });
   assert.equal('snapshotError' in line, false);
 });

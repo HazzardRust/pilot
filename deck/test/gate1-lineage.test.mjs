@@ -18,6 +18,7 @@ import { KIND_GATE1 } from '../items.mjs';
 import { assertOnPilotTip } from '../lineage.mjs';
 import { DeckRefusal, listItems, postItem, resolveItem } from '../store.mjs';
 import { tempDeck, withTicket } from '../testUtils.mjs';
+import { plan } from './lib/plan-fixture.mjs';
 
 const { callTool } = await import('../server.mjs');
 
@@ -42,7 +43,7 @@ function buildScratch(root, pilot) {
   commit('a.txt', 'base\n');
   // The artefact the gate signs, read at its sha (verdict-pass L5): no A‹n›, so no verdict owed.
   fs.mkdirSync(path.join(work, path.dirname(GATE1.artefact)), { recursive: true });
-  commit(GATE1.artefact, '# X\n');
+  commit(GATE1.artefact, plan(), GATE1.artefact);
   commit('b.txt', 'pilot\n');
   if (pilot) git(work, 'push', '-q', 'origin', 'HEAD:pilot');
   return { work, commit };

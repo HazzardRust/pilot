@@ -129,7 +129,7 @@ test('the finish reply names the ticket taken in place', (t) => {
   tempDeck(t);
   snapshotAt(t, MINE, guard.marksFor().advisory - 1);
   const run = registerRun({ repo: MINE, pid: process.pid });
-  const ticket = postItem({ kind: KIND_TICKET, sliceCount: 60, title: 'Next', body: shapedTicketBody('spec'), repo: MINE });
+  const ticket = postItem({ kind: KIND_TICKET, title: 'Next', body: shapedTicketBody('spec'), repo: MINE });
 
   const reply = callTool('deck_status', { run: run.id, slug: 'feature-one', slices: [], finished: FINISHED_CLEAN, principles: { ran: false, why: 'fixture: no principles pass' } });
 
@@ -140,7 +140,7 @@ test('a finish over the mark says nothing was taken', (t) => {
   tempDeck(t);
   snapshotAt(t, MINE, guard.marksFor().advisory + 1);
   const run = registerRun({ repo: MINE, pid: process.pid });
-  postItem({ kind: KIND_TICKET, sliceCount: 60, title: 'Next', body: shapedTicketBody('spec'), repo: MINE });
+  postItem({ kind: KIND_TICKET, title: 'Next', body: shapedTicketBody('spec'), repo: MINE });
 
   const reply = callTool('deck_status', { run: run.id, slug: 'feature-one', slices: [], finished: FINISHED_CLEAN, principles: { ran: false, why: 'fixture: no principles pass' } });
 

@@ -24,7 +24,8 @@ import { callTool } from '../server.mjs';
 const { traceFile } = createRequire(import.meta.url)('../../hooks/lib/wrapper-log.js');
 
 const REPO = path.resolve('D:/work/alpha');
-const NOW = Date.parse('2026-12-08T12:00:00.000Z');
+// Now, not a fixed date: an entry past the twelve-hour window is no reading (status-line-truth S2).
+const NOW = Date.now();
 const MINUTE = 60_000;
 
 /** A home of this test's own whose status line last counted `tokens` for `REPO` at `at`. */
@@ -41,8 +42,8 @@ function countedAt(t, tokens, at) {
     fs.rmSync(home, { recursive: true, force: true });
   });
   fs.mkdirSync(path.join(home, '.claude'));
-  const entry = { ctx: 20, tokens, window: 1_000_000, at: new Date(at).toISOString(), session_id: 's1' };
-  fs.writeFileSync(path.join(home, '.claude', 'context-usage-state.json'), JSON.stringify({ decks: { [REPO]: entry } }));
+  const entry = { dir: REPO, ctx: 20, tokens, window: 1_000_000, at: new Date(at).toISOString() };
+  fs.writeFileSync(path.join(home, '.claude', 'context-usage-state.json'), JSON.stringify({ decks: { s1: entry } }));
 }
 
 const rows = () => {
@@ -116,6 +117,35 @@ test("an agent's deck_post cannot set a crew hand-off's figure", async (t) => {
   assert.ok(stored, 'the post itself is taken');
   const [posted] = postedOf(stored.id);
   assert.equal('tokens' in posted, false, "an agent's tokens never reaches the trace");
+});
+
+/** Two live runs in REPO, the owner's entry 100k and a minute old, the sibling's 900k and a second old (S6). */
+function twoLiveRuns(t) {
+  tempDeck(t);
+  countedAt(t, 0, NOW);
+  const file = path.join(process.env.HOME, '.claude', 'context-usage-state.json');
+  const entry = (k, ago) => ({ dir: REPO, ctx: null, tokens: k * 1000, at: new Date(Date.now() - ago).toISOString() });
+  fs.writeFileSync(file, JSON.stringify({ decks: { 'sess-own': entry(100, MINUTE), 'sess-sib': entry(900, 1000) } }));
+  const own = registerRun({ repo: REPO, pid: process.pid, session: 'sess-own' });
+  registerRun({ repo: REPO, pid: process.ppid, session: 'sess-sib' });
+  return own;
+}
+
+test("deck_post's posted row carries the posting run's count, not a newer sibling's (status-line-truth S6)", (t) => {
+  const own = twoLiveRuns(t);
+
+  callTool('deck_post', { kind: KIND_HANDOFF, title: 'Next run: x', body: 'spec', repo: REPO, run: own.id });
+  const [posted] = postedOf(listItems().find((item) => item.kind === KIND_HANDOFF).id);
+  assert.equal(posted.tokens, 100000);
+});
+
+test("a finish chains on the finishing run's own count, not a newer sibling's (status-line-truth S6)", (t) => {
+  const own = twoLiveRuns(t);
+  const ticket = postStored({ kind: KIND_TICKET, sliceCount: 60, title: 'Next', body: shapedTicketBody('spec'), repo: REPO });
+
+  callTool('deck_status', { run: own.id, slices: [], slug: 'feature-one', finished: FINISHED_CLEAN, principles: { ran: false, why: 'fixture: no principles pass' } });
+  assert.equal(listItems().find((item) => item.id === ticket.id).live, true, 'under its own mark: taken in place');
+  assert.equal(listItems().filter((item) => item.kind === KIND_HANDOFF).length, 0, 'no hand-off on the sibling\'s 900k');
 });
 
 test('a chained hand-off writes its posted row', (t) => {

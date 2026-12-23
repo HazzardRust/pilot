@@ -58,7 +58,7 @@ function repo(t) {
 
 /** A ticket in `dir` signed at `sha` through its own gate1: yellow. */
 function signed(dir, sha, artefact = ARTEFACT) {
-  const ticket = postItem({ kind: KIND_TICKET, sliceCount: 60, title: 'stale plan', body: shapedTicketBody('stale plan'), repo: dir });
+  const ticket = postItem({ kind: KIND_TICKET, title: 'stale plan', body: shapedTicketBody('stale plan'), repo: dir });
   takeLive(ticket.id);
   const gate = postItem({ kind: KIND_GATE1, title: 'Gate 1', body: 'The design.\nBase: pilot', repo: dir, artefact, sha, branch: 'feat/x', locked: 3, slices: '| S1 |', sliceCount: 1, surface: false, ticket: ticket.id });
   addReply(gate.id, SIGN_OFF);
@@ -196,7 +196,7 @@ test('a ticket with no signed plan, or one a gate2 names, is never replanned', a
   assert.throws(() => replanTicket(built.id, same), refusedNaming(built.id, gate2.id));
   assert.equal(reread(built.id).plan.sha, first, 'the signed plan is untouched');
 
-  const planning = postItem({ kind: KIND_TICKET, sliceCount: 60, title: 'unplanned', body: shapedTicketBody('unplanned'), repo: work });
+  const planning = postItem({ kind: KIND_TICKET, title: 'unplanned', body: shapedTicketBody('unplanned'), repo: work });
   await assert.rejects(async () => replan(planning.id, same), refusedNaming(planning.id, 'gate1'));
   assert.throws(() => replanTicket(planning.id, same), refusedNaming(planning.id, 'gate1'));
 });

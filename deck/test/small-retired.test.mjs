@@ -26,7 +26,7 @@ test('deck_post refuses size as an unknown field', (t) => {
   assert.equal(Object.hasOwn(toolNamed('deck_post').inputSchema.properties, 'size'), false, 'the schema advertises no size');
   const before = JSON.stringify(listItems());
   assert.throws(
-    () => callTool('deck_post', { kind: KIND_TICKET, sliceCount: 60, title: 'wee', body: shapedTicketBody('wee'), repo: ALPHA, size: 'small' }),
+    () => callTool('deck_post', { kind: KIND_TICKET, title: 'wee', body: shapedTicketBody('wee'), repo: ALPHA, size: 'small' }),
     (error) => error instanceof DeckRefusal && /a ticket item takes no size\b/.test(error.message),
   );
   assert.equal(JSON.stringify(listItems()), before, 'nothing refused was stored');
@@ -35,8 +35,8 @@ test('deck_post refuses size as an unknown field', (t) => {
 test('deck_ticket refuses start, small and regular by name', (t) => {
   tempDeck(t);
   assert.deepEqual(toolNamed('deck_ticket').inputSchema.properties.action.enum, ['up', 'down', 'take', 'park', 'merge', 'need', 'pivot', 'recut', 'replan', 'co-pilot', 'release', 'verdicts'], 'take and park are ticket-states S4, merge S9, need and pivot overview-one-ticket S4, recut never-stuck S1, replan never-stuck S4, co-pilot and release clear-waits-co-pilot S2, verdicts architect-runs-red S3');
-  const ticket = postItem({ kind: KIND_TICKET, sliceCount: 60, title: 'flip', body: shapedTicketBody('flip'), repo: ALPHA });
-  postItem({ kind: KIND_TICKET, sliceCount: 60, title: 'other', body: shapedTicketBody('other'), repo: ALPHA });
+  const ticket = postItem({ kind: KIND_TICKET, title: 'flip', body: shapedTicketBody('flip'), repo: ALPHA });
+  postItem({ kind: KIND_TICKET, title: 'other', body: shapedTicketBody('other'), repo: ALPHA });
   const before = JSON.stringify(listItems());
   for (const action of ['start', 'small', 'regular']) {
     assert.throws(
@@ -59,7 +59,7 @@ test('a stored ticket with size small and startedAt queues as any other ticket',
     size: 'small',
     startedAt: new Date().toISOString(),
   });
-  const regular = postItem({ kind: KIND_TICKET, sliceCount: 60, title: 'regular', body: shapedTicketBody('regular'), repo: ALPHA });
+  const regular = postItem({ kind: KIND_TICKET, title: 'regular', body: shapedTicketBody('regular'), repo: ALPHA });
 
   assert.deepEqual(ticketQueueOf(listItems(), ALPHA).map((item) => item.id), [legacy.id, regular.id]);
   assert.equal(nextTicketOf(listItems(), ALPHA, 'red')?.id, legacy.id, 'a legacy small ticket can be the head');

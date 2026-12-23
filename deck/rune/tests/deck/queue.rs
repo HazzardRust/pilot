@@ -605,7 +605,9 @@ fn a_state_line_time_hovers_its_stamp() {
 
     let time = find(&rt, "line-0-time");
     assert!(
-        time.text.as_deref().is_some_and(|t| t.starts_with("T+")),
+        time.text
+            .as_deref()
+            .is_some_and(|t| t.starts_with(|c: char| c.is_ascii_digit())),
         "the line reads its age: {:?}",
         time.text
     );
@@ -624,7 +626,7 @@ pub fn behind_queued(deck: &Scratch, repo: &str) -> String {
         support::id_in(&support::tool(
             deck,
             "deck_post",
-            json!({ "kind": "ticket", "title": title, "body": body, "repo": repo, "author": "", "sliceCount": 1 }),
+            json!({ "kind": "ticket", "title": title, "body": body, "repo": repo, "author": "" }),
         ))
     };
     let (live, queued) = (ticket("In hand"), ticket("Queued"));

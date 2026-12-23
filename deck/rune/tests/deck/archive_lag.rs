@@ -7,7 +7,7 @@ use pilot_deck::app::State;
 use pilot_deck::client::View;
 use rune::{Runtime, TextEdit};
 
-use crate::archive_filter::{Closed, archive_window, recorded, stamp};
+use crate::archive_filter::{Closed, archive_window, recorded, served, stamp};
 
 /// The rows the window has built, which a windowed list keeps to the ones near its viewport.
 fn mounted(rt: &Runtime<State>) -> usize {
@@ -23,8 +23,9 @@ fn mounted(rt: &Runtime<State>) -> usize {
 }
 
 /// 10,000 rows shaped as the real store's are (S17's measurement): 1,000 closed Today, the only section
-/// the view opens, and 200 a day over the 45 days before it.
-fn real_scale() -> serde_json::Value {
+/// the view opens, and 200 a day over the 45 days before it; every row, and the deck's answer to a
+/// search for "number 1" with Today's every match served.
+fn real_scale() -> (serde_json::Value, serde_json::Value) {
     let titles: Vec<String> = (0..10_000).map(|i| format!("Ticket number {i}")).collect();
     let closed: Vec<Closed> = titles
         .iter()
@@ -44,7 +45,9 @@ fn real_scale() -> serde_json::Value {
             Closed(title.as_str(), "C:/work/alpha", at)
         })
         .collect();
-    recorded(&closed)
+    let ask =
+        serde_json::json!({ "q": "number 1", "open": "2026-11-20", "more": "2026-11-20:1000" });
+    (recorded(&closed), served(&closed, &ask))
 }
 
 /// Spec 11's bar, a 60 Hz frame, in a release build as the window ships. A debug build is unoptimised and a
@@ -57,19 +60,32 @@ const BAR: Option<Duration> = if cfg!(debug_assertions) {
 
 #[test]
 fn the_archive_frame_is_as_cheap_as_homes() {
-    let mut rt = archive_window(real_scale());
+    let (every, searched) = real_scale();
+    let mut rt = archive_window(every.clone());
     rt.frame(0.0);
     rt.frame(1.0 / 60.0);
-    // "number 1" is in Today's 1, 10 to 19 and 100 to 199: 111 rows. Each run's search differs from the
-    // last only by spaces the filter trims, so every timed frame rebuilds the list, as a keystroke's does.
-    for (case, search, listed) in [
-        ("Today open", "", 1_000),
-        ("a search keystroke", "number 1", 111),
+    // A keystroke only asks the deck (spec 2): its frame reads no row of the view on show.
+    let builds = rt.state.regions.archive.builds();
+    rt.update(|s, _| s.regions.archive.search = TextEdit::new("number 1"));
+    rt.frame(1.0 / 60.0);
+    assert_eq!(
+        rt.state.regions.archive.builds(),
+        builds,
+        "a keystroke's frame parsed no row"
+    );
+    // "number 1" is in Today's 1, 10 to 19 and 100 to 199: 111 rows. Every timed frame lands a view and
+    // rebuilds the list, as the deck's answer to a keystroke does.
+    for (case, region, listed) in [
+        ("Today open", every, 1_000),
+        ("a search's answer", searched, 111),
     ] {
         let took: Vec<Duration> = (0..3)
-            .map(|run| {
-                let typed = format!("{search}{}", " ".repeat(run + 1));
-                rt.update(move |s, _| s.regions.archive.search = TextEdit::new(&typed));
+            .map(|_| {
+                let region = region.clone();
+                rt.update(move |s, _| {
+                    s.view.regions.insert("archive".into(), region);
+                    s.regions.archive.new_view();
+                });
                 let builds = rt.state.regions.archive.builds();
                 let start = Instant::now();
                 rt.frame(1.0 / 60.0);
@@ -147,7 +163,7 @@ fn texts(rt: &Runtime<State>) -> Vec<String> {
 
 /// QA3 Q1, Q2: a settled thread's body, many lines of Markdown, is one line in the list. Laid out whole it
 /// cost the real store's search keys 20 to 43 ms a frame and showed `**` and table pipes raw; the whole
-/// body stays in the detail, and search still finds a word on any of its lines.
+/// body stays in the detail. The deck's search over a field's every line is `archive-search.test.mjs`'s.
 #[test]
 fn a_markdown_body_is_one_line_in_the_list() {
     let body = "Built: Gate 2 lands.\n\n| spec | result |\n|---|---|\n| 1 | pass |\n\n**For you to confirm** zulu";
@@ -172,12 +188,5 @@ fn a_markdown_body_is_one_line_in_the_list() {
             .iter()
             .all(|t| !t.contains("**") && !t.contains("|---|") && !t.contains("zulu")),
         "no later line of the body is drawn in the list: {drawn:?}"
-    );
-    rt.update(|s, _| s.regions.archive.search = TextEdit::new("zulu"));
-    rt.frame(2.0 / 60.0);
-    assert_eq!(
-        rt.state.regions.archive.listed(),
-        1,
-        "a word on the body's last line still finds its row"
     );
 }

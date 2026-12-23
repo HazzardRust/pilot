@@ -47,7 +47,7 @@ function aBundle(t, { roots } = {}) {
   const repo = path.join(roots?.['drive-d'] ?? home, 'Projects', 'alpha');
   const run = registerRun({ repo, pid: process.pid, session: 'a-session' });
   setSlices(run.id, [{ slice: 'S1', worktree: path.join(home, 'Projects', 'alpha-s1') }], undefined, { slug: 'x', worktree: path.join(home, 'Projects', 'alpha-feat') });
-  for (const title of ['First', 'Second', 'Third']) postItem({ kind: 'ticket', title, body: shapedTicketBody(title), repo, sliceCount: 2 });
+  for (const title of ['First', 'Second', 'Third']) postItem({ kind: 'ticket', title, body: shapedTicketBody(title), repo });
   const queue = ticketQueueOf(listItems(), repo).map((item) => item.id);
   const file = path.join(home, 'moved.pilotstore');
   const said = [];

@@ -50,8 +50,21 @@ export function readRows(dir, last = 200) {
   return Object.assign(kept, { skipped });
 }
 
-/** p50, p95 and max of each timing over `rows`, how many rows lacked it, and the newest row's store size. */
-export function summarise(rows) {
+/** The `action` of the row Rune writes when an archive view lands (deck/rune/src/speed.rs `archive_built`). */
+const ARCHIVE_ACTION = 'archive-view';
+
+/**
+ * p50, p95 and max of each timing over the press rows of `all`, how many rows lacked it, and the newest press
+ * row's store size; the archive rows are summarised apart as `archive` (null when there are none).
+ */
+export function summarise(all) {
+  const rows = all.filter((row) => row.action !== ARCHIVE_ACTION);
+  const builds = all
+    .filter((row) => row.action === ARCHIVE_ACTION)
+    .map((row) => finiteOrNull(row.buildMs))
+    .filter((v) => v !== null)
+    .sort((a, b) => a - b);
+  const archive = builds.length ? { n: builds.length, p50: rank(builds, 50), p95: rank(builds, 95) } : null;
   const fields = {};
   for (const field of TIMINGS) {
     const values = rows.map((row) => finiteOrNull(row[field])).filter((v) => v !== null).sort((a, b) => a - b);
@@ -61,10 +74,10 @@ export function summarise(rows) {
       : { p50: null, p95: null, max: null, missing };
   }
   const newest = rows[rows.length - 1] ?? {};
-  return { count: rows.length, fields, store: { bytes: finiteOrNull(newest.storeBytes), items: finiteOrNull(newest.storeItems) } };
+  return { count: rows.length, fields, store: { bytes: finiteOrNull(newest.storeBytes), items: finiteOrNull(newest.storeItems) }, archive };
 }
 
-/** The four lines `pilot speed` prints for `summary`; `skipped` lines the log could not parse are named last. */
+/** The lines `pilot speed` prints for `summary` (an archive line last, when archive rows exist); `skipped` lines the log could not parse are named on the store line. */
 function speedLines(summary, skipped = 0) {
   const ms = (v) => (v === null ? '-' : `${v} ms`);
   const lines = TIMINGS.map((field) => {
@@ -74,6 +87,8 @@ function speedLines(summary, skipped = 0) {
   const { bytes, items } = summary.store;
   const tail = skipped ? `, ${skipped} unreadable lines skipped` : '';
   lines.push(`store ${bytes ?? '-'} bytes, ${items ?? '-'} items (newest row${tail})`);
+  const { archive } = summary;
+  if (archive) lines.push(`archive build p50 ${ms(archive.p50)} p95 ${ms(archive.p95)} (${archive.n} builds)`);
   return lines;
 }
 

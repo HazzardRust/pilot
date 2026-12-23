@@ -18,7 +18,7 @@ const OURS = path.resolve('D:/work/alpha');
 const THEIRS = path.resolve('D:/work/beta');
 
 const yellow = (repo) => postStored({ kind: KIND_TICKET, title: 'Building', body: shapedTicketBody('b'), repo, sliceCount: 60, state: 'yellow' });
-const aRedTicket = (repo) => postItem({ kind: KIND_TICKET, sliceCount: 60, title: 'Next', body: shapedTicketBody('n'), repo });
+const aRedTicket = (repo) => postItem({ kind: KIND_TICKET, title: 'Next', body: shapedTicketBody('n'), repo });
 
 const post = (base, route, body, headers = {}) =>
   fetch(`${base}${route}`, {
