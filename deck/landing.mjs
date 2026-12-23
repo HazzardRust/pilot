@@ -26,7 +26,8 @@ import { processTable } from './procs.mjs';
 import { driftLine, neverGranted, planDrift } from './recut.mjs';
 import { repoOf, sameRepo } from './runs.mjs';
 import { sessionEnv } from './session.mjs';
-import { DeckRefusal, beginLanding, findCredential, interruptLandings, listItems, noteLanding, recordForTicket, settleLanding } from './store.mjs';
+import { DeckRefusal, beginLanding, deckSnapshot, findCredential, interruptLandings, noteLanding, recordForTicket, settleLanding } from './store.mjs';
+import { readDeck } from './store-core.mjs';
 import { noteDeck, queueLanding } from './store-items.mjs';
 
 const PILOT_BIN = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'bin', 'pilot.mjs');
@@ -90,10 +91,10 @@ export function recreate(gate, slug, worktree) {
 }
 
 /** The record's worktree, checked at press time (L3), or a refusal naming what is wrong. `gone` is `recreate`'s to add back, under `slug`; nothing is added here. */
-export function worktreeFor(gate) {
+export function worktreeFor(gate, deck = deckSnapshot()) {
   let record;
   try {
-    ({ record } = recordForTicket(gate.repo, gate.ticket));
+    ({ record } = recordForTicket(gate.repo, gate.ticket, deck));
   } catch (err) {
     if (err instanceof DeckRefusal) throw notRun(err.message);
     throw err;
@@ -268,25 +269,28 @@ function writerFor(gate, deps, opened = '') {
 export function startLanding(gate2Id, deps = {}) {
   const { env = process.env } = deps;
   try {
-    const gate = listItems().find((item) => item.id === gate2Id);
+    // One read for the checks and the write that stores the landing (deck-never-blocks S13).
+    const held = readDeck();
+    const gate = held.items.find((item) => item.id === gate2Id);
     if (gate?.kind !== KIND_GATE2) return;
     const write = writerFor(gate, deps);
     // Any value at all: the one reason to set it is to stop a push (L10).
     if (env.PILOT_DECK_NO_LAND) return write({ ok: false, line: 'landing is turned off on this deck' });
     // One land per repository at a time (A4): a press while another runs there is queued, once, and spawns nothing.
-    const behind = blockerOf(gate, listItems());
-    if (behind) return gate.landing?.state === 'queued' ? undefined : void queueLanding(gate2Id, behind.id);
+    const behind = blockerOf(gate, held.items);
+    if (behind) return gate.landing?.state === 'queued' ? undefined : void queueLanding(gate2Id, behind.id, held);
     let found;
     try {
-      found = worktreeFor(gate);
+      found = worktreeFor(gate, held);
     } catch (err) {
       if (!(err instanceof DeckRefusal)) throw err;
       return write({ ok: false, line: err.message });
     }
     const { worktree } = found;
-    // Running is stored before anything runs: a write that fails throws to the catch below, and nothing is spawned.
-    const { startedAt } = beginLanding(gate2Id, { worktree }).landing;
-    logged(() => noteLanding(gate.repo, gate.ticket, { ok: null, line: `landing started in ${worktree}` }));
+    // Running is stored before anything runs, the feature row's note in the same write: a write or a note that fails
+    // throws to the catch below with nothing stored, and nothing is spawned.
+    const within = (deck) => noteLanding(gate.repo, gate.ticket, { ok: null, line: `landing started in ${worktree}` }, deck);
+    const { startedAt } = beginLanding(gate2Id, { worktree, within, held }).landing;
     if (found.gone) void landRecreated(gate, found, startedAt, deps);
     else spawnLand(gate, worktree, write, deps);
   } catch (err) {
@@ -305,7 +309,7 @@ async function landRecreated(gate, { worktree, slug }, startedAt, deps) {
   try {
     const refusal = await add(gate, slug, worktree).then(() => null, (err) =>
       err instanceof DeckRefusal ? err : notRun(`the worktree ${worktree} is gone and could not be recreated (${err?.message ?? err})`));
-    const landing = listItems().find((item) => item.id === gate.id)?.landing;
+    const landing = deckSnapshot().items.find((item) => item.id === gate.id)?.landing;
     if (landing?.state !== 'running' || landing.startedAt !== startedAt || landing.pid !== undefined) return;
     if (refusal === null) return spawnLand(gate, worktree, writerFor(gate, deps, `recreated ${worktree} at ${gate.sha.slice(0, 7)}; `), deps);
     writerFor(gate, deps)({ ok: false, line: refusal.message });
@@ -376,7 +380,7 @@ function follow(gate, deps, { table, clock, pollMs, now, stop }) {
       clock.clearInterval(poll);
       clock.clearTimeout(limit);
       try {
-        const current = listItems().find((item) => item.id === gate.id)?.landing;
+        const current = deckSnapshot().items.find((item) => item.id === gate.id)?.landing;
         if (current?.state === 'running' && current.pid === pid) writerFor(gate, deps)(outcome);
         if (deps.announce) logged(() => deps.announce('landing-adopted'));
       } catch (err) {
@@ -423,7 +427,7 @@ export async function adoptLandings(deps = {}) {
   let stored = [];
   let adopted = [];
   try {
-    stored = listItems().filter((item) => item.kind === KIND_GATE2 && item.landing?.state === 'running');
+    stored = deckSnapshot().items.filter((item) => item.kind === KIND_GATE2 && item.landing?.state === 'running');
     const live = stored.filter((item) => pidAlive(item.landing.pid));
     if (live.length > 0) {
       const askedAt = now();
@@ -436,7 +440,7 @@ export async function adoptLandings(deps = {}) {
   }
   const lost = new Set(stored.filter((item) => !adopted.includes(item)).map((item) => item.id));
   try {
-    interruptLandings((item) => !lost.has(item.id));
+    if (lost.size > 0) interruptLandings((item) => !lost.has(item.id));
   } catch (err) {
     console.error('[deck] the landings a restart interrupted could not be settled:', err?.message ?? err);
   }
@@ -465,7 +469,7 @@ export async function driftAfterLanding(gate2Id, deps = {}) {
   const noted = [];
   const named = [];
   try {
-    const items = listItems();
+    const items = deckSnapshot().items;
     const gate = items.find((item) => item.id === gate2Id && item.kind === KIND_GATE2);
     if (gate?.landing?.state !== 'landed') return [];
     const why = `landing ${String(gate.landing.sha ?? 'unknown').slice(0, 7)}`;
@@ -476,12 +480,12 @@ export async function driftAfterLanding(gate2Id, deps = {}) {
         const drift = await check(repo, plan);
         if (drift.state !== 'moved' && drift.state !== 'gone') continue;
         // Read again after the await: a grant in the meantime stamped the plan, and a granted plan is never noted (L4).
-        const now = listItems().find((item) => item.id === id);
+        const now = deckSnapshot().items.find((item) => item.id === id);
         if (!neverGranted(now) || !isOpen(now) || stateOf(now) !== 'yellow') continue;
         // planDrift is cumulative, so a drift already noted reads the same at every later landing: one line per drift
         // (spec 2). A replan or a gate1 re-sign since moved the plan, so the same text after either is a new drift.
         const line = driftLine(drift, why);
-        const signedAt = listItems().find((item) => item.id === now.plan.gate1)?.resolvedAt ?? '';
+        const signedAt = deckSnapshot().items.find((item) => item.id === now.plan.gate1)?.resolvedAt ?? '';
         const last = now.replies?.findLast((reply) => reply.author === 'deck' && /^(Drift \(|Replanned at )/.test(reply.text ?? '') && String(reply.repliedAt) > signedAt)?.text;
         if (last?.startsWith('Drift (') && withoutWhy(last) === withoutWhy(line)) continue;
         noteDeck(id, EVENT.driftKept, line);
@@ -503,8 +507,8 @@ export async function driftAfterLanding(gate2Id, deps = {}) {
  * second queued gate2 finds the first running and stays queued. Run at each settle and at the daemon's start.
  */
 export function startQueued(deps = {}) {
-  const queuedNow = (id) => listItems().find((item) => item.id === id)?.landing?.state === 'queued';
-  const queued = listItems().filter((item) => item.kind === KIND_GATE2 && item.landing?.state === 'queued');
+  const queuedNow = (id) => deckSnapshot().items.find((item) => item.id === id)?.landing?.state === 'queued';
+  const queued = deckSnapshot().items.filter((item) => item.kind === KIND_GATE2 && item.landing?.state === 'queued');
   queued.sort((a, b) => String(a.landing.pressedAt).localeCompare(String(b.landing.pressedAt)));
   for (const { id } of queued) if (queuedNow(id)) startLanding(id, deps);
 }
@@ -516,7 +520,7 @@ export function startQueued(deps = {}) {
  */
 export function closeLandedAtStart() {
   const newest = new Map();
-  for (const item of listItems()) if (item.kind === KIND_GATE2 && item.ticket !== undefined) newest.set(item.ticket, item);
+  for (const item of deckSnapshot().items) if (item.kind === KIND_GATE2 && item.ticket !== undefined) newest.set(item.ticket, item);
   for (const gate of newest.values()) {
     if (gate.landing?.state !== 'landed') continue;
     try {

@@ -22,6 +22,7 @@ import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { setImmediate as nextTurn } from 'node:timers/promises';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 import { atomicWriteFileSync, privateDir } from '../hooks/lib/atomic-write.js';
@@ -123,14 +124,26 @@ function logToStore() {
   return file;
 }
 
+/** The entries of a list (items, records) one part of the warm-up encodes. */
+const WARM_ENTRIES = 40;
+
 /**
  * The store encoder run once over the deck the readers share, its result dropped (press-read-once S3): its first call
- * in a process costs ~170 ms on a 7 MB store and later ones ~15, so without this the first press's write pays it.
+ * in a process costs up to 1 s on a 7 MB store and later ones ~15, so without this the first write pays it.
+ * In parts, a turn of the event loop before each, so no request waits for the whole (deck-never-blocks S13).
  * Writes nothing and announces nothing; a failure is logged and the first write runs the encoder cold instead.
  */
-export function warmEncoder({ read = deckSnapshot, log = console.error } = {}) {
+export async function warmEncoder({ read = deckSnapshot, log = console.error } = {}) {
   try {
-    toStored(read(), rootsOf(readMachine(storeDir()), os.homedir(), hostPlatform()));
+    const deck = read();
+    const roots = rootsOf(readMachine(storeDir()), os.homedir(), hostPlatform());
+    for (const [field, value] of Object.entries(deck)) {
+      const list = Array.isArray(value);
+      for (let from = 0; from === 0 || (list && from < value.length); from += WARM_ENTRIES) {
+        await nextTurn();
+        held('start:warm', () => toStored({ [field]: list ? value.slice(from, from + WARM_ENTRIES) : value }, roots));
+      }
+    }
   } catch (err) {
     log(`[deck] the store encoder was not warmed, so the first write runs it cold: ${err.message}`);
   }
@@ -291,7 +304,6 @@ export async function main() {
       console.error('[deck] the old closed items could not be archived:', err.message);
     }
   };
-  archive();
   timed('archive', setInterval)(archive, ARCHIVE_EVERY_MS).unref();
   // A wait stuck past the stall age under a live registered run is stopped and its repository told (wait-deadlines S3, A1).
   const stallAgeS = stallAgeOf(process.env, Boolean(leash));
@@ -329,8 +341,9 @@ export async function main() {
     console.error('[deck] the store export could not be noticed:', err.message);
   }
   console.error(readUsageSwitch().enabled ? `[deck] logging on, ${storeDir()}` : '[deck] logging off (pilot logging on)');
-  // After the listen, so it delays nothing but itself; here and not in `startDaemon`, which the suite calls.
-  warmEncoder();
+  // After the listen, so it delays nothing but itself; here and not in `startDaemon`, which the suite calls. The start's
+  // archive pass writes after it, so that write does not run the encoder cold in one hold.
+  void warmEncoder().then(() => held('start:archive', archive));
 
   // Parked `deck_wait` requests hold their connections open, so a plain close would sit here
   // until every one of them timed out. They are all long polls with nothing to lose: cut them and go.

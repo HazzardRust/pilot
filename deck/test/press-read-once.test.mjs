@@ -13,13 +13,18 @@ import path from 'node:path';
 import { mock, test } from 'node:test';
 import { setImmediate } from 'node:timers/promises';
 
+import { fillLanes } from '../chain.mjs';
 import { closeCrewHandoffs, settleCrew } from '../crew-settle.mjs';
 import { warmEncoder } from '../daemon.mjs';
 import { KIND_CREW_HANDOFF, KIND_GATE1, KIND_GATE2, KIND_QUESTION, KIND_TICKET } from '../items.mjs';
+import { ensureLanderSoon, reconcileLanders } from '../lander.mjs';
+import { adoptLandings, closeLandedAtStart, startLanding } from '../landing.mjs';
 import { createDeckHttpServer } from '../server.mjs';
 import { callTool, runTool } from '../server-tools.mjs';
 import { waitForReplies } from '../server-wait.mjs';
-import { addReply, archiveOld, listItems, needTicket, postItem, recordsFor, registerRun, repliesSince, storeDir } from '../store.mjs';
+import { addReply, archiveOld, beginLanding, listItems, needTicket, postItem, recordsFor, registerRun, repliesSince, setSlices, storeDir, takeTicket } from '../store.mjs';
+import { readDeck } from '../store-core.mjs';
+import { takeTickets } from '../store-tickets.mjs';
 import { deckSnapshot, snapshotParses } from '../store-snapshot.mjs';
 import { seeThread } from '../view/thread.mjs';
 import { deckOnAPort, postStored, shapedTicketBody, takeLive, tempDeck, withTicket } from '../testUtils.mjs';
@@ -208,6 +213,155 @@ async function storeUse(call) {
     spy.mock.restore();
   }
 }
+
+/** A closed yellow ticket and its closed gate2, landed: what a store keeps of each feature that landed. */
+function landedGate(repo) {
+  const closed = { resolution: 'landed', resolvedAt: ago(1000) };
+  const ticket = postStored({ kind: KIND_TICKET, title: 'Landed', body: shapedTicketBody('yellow'), repo, state: 'yellow', ...closed });
+  postStored({ kind: KIND_GATE2, title: 'Gate 2', body: 'Walk it.', repo, ticket: ticket.id, landing: { state: 'landed', at: ago(1000), sha: '1a2b3c4' }, ...closed });
+}
+
+// deck-never-blocks S13 (B2): the start's sweeps share the one parse, however many features landed and in how many repositories.
+test("the start's sweeps read the store once between them and write nothing when nothing is left to settle", async (t) => {
+  tempDeck(t);
+  for (const name of ['one', 'one', 'two']) landedGate(path.join('D:', 'work', name));
+
+  const { reads, writes } = await storeUse(async () => {
+    await adoptLandings({ table: () => [] });
+    await reconcileLanders({ read: async () => [] });
+    closeLandedAtStart();
+    return { content: [{}] };
+  });
+
+  assert.deepEqual([reads, writes], [1, 0], '[reads, writes]');
+});
+
+// deck-never-blocks S13 (B2): the two steps a Sign off takes after its stored answer, a lane fill and a landing's start.
+test('a Sign off fills both lanes in one write, and stores its landing and the row note in one more', async (t) => {
+  tempDeck(t);
+  const repo = fs.mkdtempSync(path.join(os.tmpdir(), 'press-once-'));
+  t.after(() => fs.rmSync(repo, { recursive: true, force: true }));
+  const { id: signed } = postStored({ kind: KIND_TICKET, title: 'Signed', body: shapedTicketBody('yellow'), repo, state: 'yellow' });
+  const run = registerRun({ repo, pid: 4242 });
+  setSlices(run.id, [{ slice: 'x', state: 'in QA' }], undefined, { slug: 'x', ticket: signed, worktree: path.join(repo, 'gone') });
+  const gate = postStored({ kind: KIND_GATE2, title: 'Gate 2', body: 'Walk it.', repo, ticket: signed, sha: '1a2b3c4' });
+  const waiting = ['green', 'red'].map((state) => postStored({ kind: KIND_TICKET, title: state, body: shapedTicketBody(state), repo, state }).id);
+  const stored = (id) => listItems().find((item) => item.id === id);
+
+  const fill = await storeUse(() => ({ content: [{ text: fillLanes(repo, gate.id) }] }));
+
+  assert.deepEqual([...fill.answer].sort(), [...waiting].sort());
+  assert.ok(waiting.every((id) => stored(id).live === true), 'both lanes are filled');
+  assert.deepEqual(stored(gate.id).replies.map(({ text }) => text), [`lane freed: ${fill.answer.join(', ')} taken live at the press`]);
+
+  const recreate = () => new Promise(() => {}); // still out: what is stored was stored before the wait (L12)
+  const start = await storeUse(() => ({ content: [{ text: startLanding(gate.id, { env: {}, recreate }) }] }));
+
+  assert.equal(stored(gate.id).landing.state, 'running');
+  assert.match(recordsFor(repo).find((record) => record.ticket === signed).slices[0].state, /^landing started in /);
+  const second = postStored({ kind: KIND_GATE2, title: 'Gate 2', body: 'Walk it.', repo, ticket: waiting[0], sha: '1a2b3c4' });
+  const queue = await storeUse(() => ({ content: [{ text: startLanding(second.id, { env: {}, recreate }) }] }));
+  assert.equal(stored(second.id).landing.state, 'queued');
+
+  const counts = Object.fromEntries(Object.entries({ fill, start, queue }).map(([step, { reads, writes }]) => [step, [reads, writes]]));
+  assert.deepEqual(counts, { fill: [1, 1], start: [1, 1], queue: [1, 1] }, 'each step [reads, writes]');
+});
+
+test('a refused take changes nothing and stops no other', (t) => {
+  tempDeck(t);
+  const closed = postStored({ kind: KIND_TICKET, title: 'Closed', body: shapedTicketBody(), repo: REPO, state: 'green', resolution: 'done', resolvedAt: ago(1000) });
+  const open = postStored({ kind: KIND_TICKET, title: 'Open', body: shapedTicketBody(), repo: REPO, state: 'red' });
+
+  const { taken, refused } = takeTickets(readDeck(), [closed.id, open.id]);
+
+  assert.deepEqual(taken, [open.id]);
+  assert.throws(() => takeTicket(closed.id), { message: refused[0].message }, "the refusal is takeTicket's own");
+  assert.equal(refused.length, 1);
+  const live = listItems().filter((item) => item.live).map(({ id }) => id);
+  assert.deepEqual(live, [open.id]);
+  const before = fs.readFileSync(path.join(storeDir(), 'deck.json'), 'utf8');
+  assert.deepEqual(takeTickets(readDeck(), [closed.id]).taken, []);
+  assert.equal(fs.readFileSync(path.join(storeDir(), 'deck.json'), 'utf8'), before, 'nothing taken writes nothing');
+});
+
+test('a landing whose row note fails stores neither', (t) => {
+  tempDeck(t);
+  const gate = postStored({ kind: KIND_GATE2, title: 'Gate 2', body: 'Walk it.', repo: REPO });
+  const file = path.join(storeDir(), 'deck.json');
+  const before = fs.readFileSync(file, 'utf8');
+
+  assert.throws(() => beginLanding(gate.id, { worktree: 'w', within: () => { throw new Error('no note'); } }), /no note/);
+
+  assert.equal(fs.readFileSync(file, 'utf8'), before);
+});
+
+// deck-never-blocks S13 (B3, L12): the order a press stores and answers in; the lander's start comes after both.
+test('running, then queued, are stored before each Sign off is answered', async (t) => {
+  tempDeck(t);
+  const repo = fs.mkdtempSync(path.join(os.tmpdir(), 'press-order-'));
+  t.after(() => fs.rmSync(repo, { recursive: true, force: true }));
+  const gates = ['a', 'b'].map((slug) => {
+    const { id: ticket } = postStored({ kind: KIND_TICKET, title: slug, body: shapedTicketBody('yellow'), repo, state: 'yellow' });
+    setSlices(registerRun({ repo, pid: 4242 }).id, [{ slice: slug, state: 'in QA' }], undefined, { slug, ticket, worktree: path.join(repo, 'gone', slug) });
+    return postStored({ kind: KIND_GATE2, title: 'Gate 2', body: 'Walk it.', repo, ticket, sha: '1a2b3c4', options: ['Sign off'] }).id;
+  });
+  const recreate = () => new Promise(() => {});
+  const server = createDeckHttpServer({ secret: null, land: (id, deps) => startLanding(id, { ...deps, env: {}, recreate }) });
+  const atEnd = [];
+  server.prependListener('request', (request, response) => {
+    const end = response.end;
+    response.end = function (...args) {
+      atEnd.push(gates.map((id) => listItems().find((item) => item.id === id).landing?.state));
+      return end.apply(this, args);
+    };
+  });
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  t.after(() => new Promise((resolve) => (server.closeAllConnections(), server.close(resolve))));
+  const origin = `http://127.0.0.1:${server.address().port}`;
+
+  for (const id of gates) {
+    const { status } = await fetch(`${origin}/reply`, { method: 'POST', headers: { origin }, body: new URLSearchParams({ id, choice: 'Sign off' }), redirect: 'manual' });
+    assert.equal(status, 303);
+  }
+
+  assert.deepEqual(atEnd, [['running', undefined], ['running', 'queued']]);
+});
+
+test("a Sign off's lander starts on a later turn, and one that throws is only logged", async (t) => {
+  const logged = t.mock.method(console, 'error', () => {});
+  const started = [];
+  const announced = [];
+  const announce = (why) => announced.push(why);
+  ensureLanderSoon(REPO, announce, (repo) => {
+    started.push(repo);
+    throw new Error('no lander');
+  });
+  await setImmediate();
+  assert.deepEqual(started, [], 'not in the press, nor in the turn its notice runs in');
+  await setImmediate();
+  assert.deepEqual(started, [REPO]);
+  ensureLanderSoon(REPO, announce, () => ({ started: false }));
+  ensureLanderSoon(REPO, announce, () => ({ started: true }));
+  await setImmediate();
+  await setImmediate();
+  assert.deepEqual(announced, ['lander'], 'a start alone is announced: it closed hand-offs after the press was');
+  assert.match(String(logged.mock.calls[0].arguments), /no lander started in .*no lander/);
+});
+
+// deck-never-blocks S13 (B2): a request is answered between two parts of the warm-up.
+test('the encoder warm-up yields between its parts', async (t) => {
+  tempDeck(t);
+  const items = Array.from({ length: 120 }, (_, n) => ({ id: `itm_${n}`, kind: KIND_QUESTION, repo: REPO, replies: [] }));
+  let turns = 0;
+  let warming = true;
+  const count = () => warming && (turns += 1, globalThis.setImmediate(count));
+  globalThis.setImmediate(count);
+
+  await warmEncoder({ read: () => ({ items }) });
+  warming = false;
+
+  assert.ok(turns >= 3, `${turns} turns of the event loop while 120 items were encoded`);
+});
 
 // deck-never-blocks S8 (B1, B2). A plain directory, so no check runs git.
 test('a gate1 and a gate2 post each read and write the store once', async (t) => {
