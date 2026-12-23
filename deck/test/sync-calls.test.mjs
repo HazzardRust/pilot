@@ -4,6 +4,8 @@
  * proves that list. Adding to `ON_MAIN` needs its measured ms.
  */
 
+import './no-open.mjs';
+
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
