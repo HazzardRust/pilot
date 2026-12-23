@@ -68,6 +68,7 @@ import { logRefusal } from './refusal-log.mjs';
 import { exitRoute } from './exit-route.mjs';
 import { filesOfForm, mediaRoute } from './media-route.mjs';
 import { pauseRoute } from './pause-route.mjs';
+import { writeTurn } from './write-line.mjs';
 import { step } from '../hooks/lib/wrapper-log.js';
 import { failedReason, traceRows } from './trace.mjs';
 
@@ -85,12 +86,7 @@ export const OPEN_ROUTES = (request, pathname) => request.method === 'GET' && (p
 
 async function route(request, response, open, start, land, exit, guard, summon) {
   if (!isOwnHost(request)) {
-    return send(
-      response,
-      421,
-      'text/plain; charset=utf-8',
-      'the deck answers only to its own loopback address\n',
-    );
+    return send(response, 421, 'text/plain; charset=utf-8', 'the deck answers only to its own loopback address\n');
   }
 
   // A request target `URL` cannot parse is a 400, not a crash. Slice 1 could afford to
@@ -193,7 +189,10 @@ async function route(request, response, open, start, land, exit, guard, summon) 
     if (!SCREENS.has(screen)) return sendJson(response, 404, { error: `no screen ${screen}` });
     const asked = { screen, run: query.get('run'), all: query.get('all') === '1', ticket: query.get('ticket'), id: query.get('id'), archive: Object.fromEntries(query) };
     // Reading a thread is seeing it, as `GET /thread/<id>` below: its notice clears before the read (S8).
-    if (screen === 'thread') seeThread(asked.id, announceChange);
+    if (screen === 'thread') {
+      if (deckSnapshot().items.find((item) => item.id === asked.id)?.notice !== undefined) await writeTurn();
+      seeThread(asked.id, announceChange);
+    }
     return viewReply(response, asked);
   }
 
@@ -206,8 +205,8 @@ async function route(request, response, open, start, land, exit, guard, summon) 
     // The user at the thread has seen its close (spec 8, L6), its own refresh included; an archived one writes nothing.
     // The clear is a write, then one fresh snapshot draws the page: the frozen snapshot is never changed (L3).
     if (item.notice !== undefined && deck.items.includes(item)) {
-      clearNotice(item.id);
-      announceChange('thread-seen');
+      await writeTurn();
+      seeThread(item.id, announceChange);
       item = find((deck = deckSnapshot())) ?? item;
     }
     return send(
@@ -725,6 +724,7 @@ async function route(request, response, open, start, land, exit, guard, summon) 
 
   if (isWrite && pathname === '/api/tool') {
     const { name, arguments: args } = await readJsonBody(request);
+    if (response.destroyed && !WRITING_TOOLS.has(name)) return; // hung up before its turn: it would take replies nobody reads
     const result = await runTool(name, args, abortWhenHungUp(response));
     if (WRITING_TOOLS.has(name)) announceChange(`tool:${name}`); // a fixed tool name, never the request's text
     return sendJson(response, 200, result);

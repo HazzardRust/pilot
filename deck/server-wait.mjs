@@ -22,9 +22,9 @@ import { idleYellowOf } from './lanes.mjs';
 import { PICKED_UP_MS, WORKING_MS } from './pilot-state.mjs';
 import { fireStash, stashesDue } from './stash.mjs';
 import {
-  DeckRefusal, MAX_TEXT_BYTES, MAX_WAIT_REPLIES, deckLanes, fallBack, fallbackDue, listItems, listRuns, markDelivered, postItem,
-  deckSnapshot, repliesSince,
+  DeckRefusal, MAX_TEXT_BYTES, MAX_WAIT_REPLIES, deckLanes, deckSnapshot, fallBack, fallbackDue, listItems, listRuns, markDelivered, postItem, repliesSince,
 } from './store.mjs';
+import { writeTurn } from './write-line.mjs';
 import { CONFLICT_TURN_MS } from './store-items.mjs';
 import { crewWaitsDue, noteCrewWait, noteIdle } from './store-tickets.mjs';
 import { withLiveExplorers } from './explorer-summons.mjs';
@@ -184,7 +184,7 @@ function readFormBody(request, what) {
         reject(new DeckRefusal(`${what} is longer than the deck accepts`));
       }
     });
-    request.on('end', () => resolve(new URLSearchParams(body)));
+    request.on('end', () => resolve(writeTurn(new URLSearchParams(body)))); // a posted body is a write: it takes its turn
     request.on('error', reject);
   });
 }
@@ -215,7 +215,7 @@ function readJsonBody(request) {
     request.on('end', () => {
       if (refused) return;
       try {
-        resolve(JSON.parse(body || '{}'));
+        resolve(writeTurn(JSON.parse(body || '{}')));
       } catch (err) {
         reject(new DeckRefusal(`the deck could not read that request as JSON (${err.message})`));
       }

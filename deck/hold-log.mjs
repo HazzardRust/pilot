@@ -33,6 +33,9 @@ export function mark(next) {
   began = Math.min(began, now);
 }
 
+/** The name main is charged to now, for work that goes on in a later turn to `mark` again. */
+export const charged = () => name;
+
 /** Runs `fn` under `next`, then gives the charge back; answers `fn`'s value. An async `fn` is charged to its first await. */
 export function held(next, fn) {
   const back = name;
