@@ -464,34 +464,35 @@ function landOn(deck, item, text, landing, short = false) {
  * Any other line is pilot-kind with the deck's byline and no `seq`, so it wakes no session. A closed
  * gate2 still takes it: a landing that settles after a Dismiss must not stay running for ever.
  */
-function writeLanding(gate2Id, text, landing, short) {
-  const deck = readDeck();
+function writeLanding(gate2Id, text, landing, { short = false, within, held } = {}) {
+  const deck = held ?? readDeck();
   const item = threadIn(deck, gate2Id);
   landOn(deck, item, text, landing, short);
+  within?.(deck);
   writeDeck(deck);
   return item;
 }
 
-/** A landing started: `running`, the worktree it runs in on the thread (gate2-frees-lane spec 2); `holdLanding` adds its child's pid (never-stuck spec 21). */
-export function beginLanding(gate2Id, { worktree }) {
-  return writeLanding(gate2Id, `landing started in ${worktree}`, (_, at) => ({ state: 'running', startedAt: at }));
+/** A landing started: `running`, the worktree it runs in on the thread (gate2-frees-lane spec 2), `within(deck)` in the same write, on `held` where the caller just read the deck; `holdLanding` adds its child's pid (never-stuck spec 21). */
+export function beginLanding(gate2Id, { worktree, within, held }) {
+  return writeLanding(gate2Id, `landing started in ${worktree}`, (_, at) => ({ state: 'running', startedAt: at }), { within, held });
 }
 
 /**
  * What the press took live (gate2-frees-lane spec 1): one `from: 'deck'` line with a `seq` on the gate2, naming each
  * ticket `fillLanes` took, which wakes the pilot once. The lander is the deck's to start, never the pilot's
- * (standing-lander L1, L11: `ensureLander` in `deck/lander.mjs`), so no line names it. An empty fill writes nothing.
+ * (standing-lander L1, L11: `ensureLander` in `deck/lander.mjs`), so no line names it. An empty fill writes nothing. `held` is `noteDeck`'s.
  */
-export function noteLaneFilled(gate2Id, taken) {
-  return taken.length === 0 ? undefined : noteDeck(gate2Id, EVENT.laneFreed, `lane freed: ${taken.join(', ')} taken live at the press`);
+export function noteLaneFilled(gate2Id, taken, held) {
+  return taken.length === 0 ? undefined : noteDeck(gate2Id, EVENT.laneFreed, `lane freed: ${taken.join(', ')} taken live at the press`, held);
 }
 
-/** One `deckLine` on an item, naming its `event`, which says whether it wakes the pilot. It never reads as the user (L7). */
-export function noteDeck(id, event, text) {
-  const deck = readDeck();
+/** One `deckLine` on an item, naming its `event`, which says whether it wakes the pilot. It never reads as the user (L7). `held` is a deck the caller writes. */
+export function noteDeck(id, event, text, held) {
+  const deck = held ?? readDeck();
   const item = threadIn(deck, id);
   item.replies.push(deckLine(deck, event, text, new Date().toISOString()));
-  writeDeck(deck);
+  if (!held) writeDeck(deck);
   return item;
 }
 
@@ -514,7 +515,7 @@ const settled = (outcome) => (previous, at, gate2) => {
 };
 
 export function settleLanding(gate2Id, outcome) {
-  return writeLanding(gate2Id, outcome.line, settled(outcome), isShortLanding(outcome));
+  return writeLanding(gate2Id, outcome.line, settled(outcome), { short: isShortLanding(outcome) });
 }
 
 /** What a landing the last daemon left running reads once this one starts (spec 7, A3). */
@@ -532,7 +533,7 @@ export function interruptLandings(spare) {
 }
 
 /** A press held behind `behindId`'s landing in its repository (gate2-frees-lane spec 7): a settle there starts it. */
-export const queueLanding = (gate2Id, behindId) => writeLanding(gate2Id, `landing queued behind ${behindId}`, (_, at) => ({ state: 'queued', pressedAt: at }));
+export const queueLanding = (gate2Id, behindId, held) => writeLanding(gate2Id, `landing queued behind ${behindId}`, (_, at) => ({ state: 'queued', pressedAt: at }), { held });
 
 /**
  * A gate2 lands at most once (spec 3, 6): any press is refused, from the stored state, while this gate2 is

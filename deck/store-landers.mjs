@@ -7,6 +7,7 @@
 
 import { repoKey } from './items.mjs';
 import { isMap, readDeck, writeDeck } from './store-core.mjs';
+import { deckSnapshot } from './store-snapshot.mjs';
 
 const optionalStamp = (value) => value === undefined || typeof value === 'string';
 
@@ -21,9 +22,9 @@ const fieldsOf = ({ pid, startedAt, lastMoveAt, moveless, toldAt, idleAt }) => (
   pid, startedAt, lastMoveAt, moveless, ...(toldAt === undefined ? {} : { toldAt }), ...(idleAt === undefined ? {} : { idleAt }),
 });
 
-/** `repo`'s lander record, or null when it has none or the stored one is malformed. */
+/** `repo`'s lander record, a copy of its own, or null when it has none or the stored one is malformed. */
 export function readLander(repo) {
-  const landers = readDeck().landers;
+  const { landers } = deckSnapshot();
   const record = isMap(landers) ? landers[repoKey(repo)] : undefined;
   return isRecord(record) ? fieldsOf(record) : null;
 }

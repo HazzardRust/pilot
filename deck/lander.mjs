@@ -10,12 +10,13 @@ import os from 'node:os';
 
 import { EVENT } from '../hooks/lib/deck-events.js';
 import { startHeadless, headlessArgs } from './headless-start.mjs';
+import { held } from './hold-log.mjs';
 import { KIND_CREW_HANDOFF, KIND_GATE2, KIND_REPORT, SIGN_OFF, authorKind, isOpen, messagesOf, repoKey, sameRepo } from './items.mjs';
 import { keptWorktree, landerDue } from './landing-replies.mjs';
 import { isRunning, repoOf } from './runs.mjs';
 import { readLander, writeLander } from './store-landers.mjs';
 import { readTable } from './off-main.mjs';
-import { listItems, repliesSince, resolveItem } from './store.mjs';
+import { deckSnapshot, repliesSince, resolveItem } from './store.mjs';
 import { noteDeck } from './store-items.mjs';
 import { PLUGIN_ID } from '../scripts/reach.mjs';
 
@@ -154,7 +155,7 @@ const notRead = () => {
 export function ensureLander(repo, deps = {}) {
   const { now = () => new Date(), alive = isRunning, table = notRead } = deps;
   try {
-    const items = listItems();
+    const items = deckSnapshot().items;
     const due = landerDue(items, repo);
     if (due.length === 0) return { started: false, why: 'no signed gate2 is due' };
     const record = readLander(repo);
@@ -208,6 +209,23 @@ export function ensureLander(repo, deps = {}) {
 }
 
 /**
+ * A Sign off's `ensureLander`, once the press is answered (deck-never-blocks S13). A deck that dies before it runs leaves
+ * the signed gate2 due, and the next start's `reconcileLanders` starts the lander, unless its crash count is at the cap.
+ * Two turns: the first runs with the press's change notice, before a waiting request is read, and the second after one.
+ * A start closes hand-offs, so it is announced.
+ */
+export function ensureLanderSoon(repo, announce, ensure = ensureLander) {
+  const start = () => {
+    try {
+      if (held('press:lander', () => ensure(repo)).started) announce('lander');
+    } catch (err) {
+      console.error(`[deck] no lander started in ${repo}:`, err);
+    }
+  };
+  setImmediate(() => setImmediate(start));
+}
+
+/**
  * Its exit (L7, A9): a move resets the count and the record goes; a moveless exit counts, and the third says so once.
  * An exit at its idle clock is no crash: the record keeps `idleAt`, its idle end, and the next starts only on news since
  * then (QA-F2). The backstop's kill lands past the idle end, so it takes this branch too (L12).
@@ -216,7 +234,7 @@ function landerExited(repo, pid, deps) {
   try {
     const record = readLander(repo);
     if (record === null || record.pid !== pid) return;
-    const items = listItems();
+    const items = deckSnapshot().items;
     const moved = record.lastMoveAt > record.startedAt || movedSince(items, repo, record.startedAt);
     const now = (deps.now ?? (() => new Date()))().getTime();
     const folded = withLandingMoves(record, items, repo);
@@ -293,14 +311,14 @@ const landerSeams = ({ now, alive, table, env, claude, spawn, home } = {}) =>
 export function noteLanderWrite(name, args, deps = {}) {
   const kind = authorKind(args?.author);
   if (name === 'deck_reply' && kind === 'pilot') {
-    const gate = listItems().find((item) => item.id === args?.id && item.kind === KIND_GATE2);
+    const gate = deckSnapshot().items.find((item) => item.id === args?.id && item.kind === KIND_GATE2);
     if (gate) ensureLander(gate.repo, landerSeams(deps));
     return;
   }
   if (kind !== 'lander') return;
   let repo = typeof args?.repo === 'string' ? repoOf(args.repo) ?? args.repo : undefined;
   if (name === 'deck_reply') {
-    const gate = listItems().find((item) => item.id === args?.id && item.kind === KIND_GATE2);
+    const gate = deckSnapshot().items.find((item) => item.id === args?.id && item.kind === KIND_GATE2);
     if (!gate || !LANDER_MOVE.test(String(args?.text))) return;
     repo = gate.repo;
   } else if (!(name === 'deck_post' && args?.kind === KIND_REPORT)) {
@@ -318,7 +336,7 @@ export function noteLanderWrite(name, args, deps = {}) {
  */
 export function landerWait({ repo, since, timeoutMs, signal, subscribe, now = Date.now }) {
   const look = () => {
-    const items = listItems();
+    const items = deckSnapshot().items;
     const due = landerDue(items, repo);
     const record = readLander(repo);
     // Filtered on what a wait has told, not on `lastMoveAt`: a settle the lander's own later move stamped past is still news (QA-F1).
@@ -441,7 +459,7 @@ function reconcilePass(deps, at, only) {
   const startDeps = { ...deps, now: () => new Date(now()) };
   let items;
   try {
-    items = listItems();
+    items = deckSnapshot().items;
   } catch (err) {
     console.error('[deck] the landers could not be reconciled:', err.message);
     return unplaced;

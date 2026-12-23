@@ -31,7 +31,7 @@ import { AgentRefusal, holdCrewSeen, isAgentType, listAgents, noteAgent } from '
 import { fillLanes } from './chain.mjs';
 import { HANDOFF_FAILED, KIND_CREW_HANDOFF, KIND_GATE2, KIND_HANDOFF, KIND_STEPS, SIGN_OFF, chosenOf, isGate, ownerOf } from './items.mjs';
 import { summonExplorer } from './explorer-summons.mjs';
-import { ensureLander } from './lander.mjs';
+import { ensureLander, ensureLanderSoon } from './lander.mjs';
 import { startLanding } from './landing.mjs';
 import { markRequest } from './hold-log.mjs';
 import { recordAnswer } from './record-answer.mjs';
@@ -49,7 +49,7 @@ import { clearStarting, startSession } from './session.mjs';
 import {
   DeckRefusal, addDeck, addReply, archivedItem, coPilotFor, clearAllNotices, clearNotice, closeItem, createThread, currentSeq,
   dismissItem, dismissRun, listItems, listLiveRuns, listRuns, deckLanes, deckSnapshot,
-  moveTicket, noteLaneFilled, cancelSwitch, refuseLaneSwitch, requestSwitch,
+  moveTicket, cancelSwitch, refuseLaneSwitch, requestSwitch,
   recordsFor, registerRun, releaseCoPilot, removeDeck, reopenItem, setBudget, storedTabFor,
 } from './store.mjs';
 import { addedOf, decksOf } from './store-core.mjs';
@@ -278,10 +278,10 @@ async function route(request, response, open, start, land, exit, guard, summon) 
     }
     // The page's stored Sign off on a gate2 fills each queued lane in place, never by chainNext (gate2-frees-lane L2), then lands (gate2-lands L1).
     if (answered?.kind === KIND_GATE2 && pressed) {
-      try { noteLaneFilled(id, fillLanes(answered.repo)); } catch (err) { console.error(`[deck] the press on ${id} filled no lane:`, err); }
+      try { fillLanes(answered.repo, id); } catch (err) { console.error(`[deck] the press on ${id} filled no lane:`, err); }
       land(id, { announce: announceChange });
-      // The deck starts the lander, never the pilot (standing-lander L1): one per repository, while a signed gate2 is due.
-      ensureLander(answered.repo);
+      // The deck starts the lander, never the pilot (standing-lander L1): one per repository, while a signed gate2 is due, after this answer.
+      ensureLanderSoon(answered.repo, announceChange);
     } else if (answered?.kind === KIND_GATE2) {
       // The user's answer on a gate2 wakes a lander that ended idle under its `Needs attention:` (QA-F2).
       ensureLander(answered.repo);

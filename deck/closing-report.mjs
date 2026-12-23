@@ -229,7 +229,7 @@ const isLandingQuestion = (item, ticketId) => isBlocking(item) && item.ticket ==
  * store throws to the caller.
  */
 export function closeLanded(gate2Id) {
-  const items = listItems();
+  const items = deckSnapshot().items;
   const gate = items.find((item) => item.id === gate2Id && item.kind === KIND_GATE2);
   if (gate?.landing?.state !== 'landed' || !isOpen(gate)) return null;
   const ticket = items.find((item) => item.id === gate.ticket && item.kind === KIND_TICKET);
@@ -238,7 +238,7 @@ export function closeLanded(gate2Id) {
   const sha = String(gate.landing.sha ?? '').slice(0, 7) || 'an unknown SHA';
   for (const item of items) if (isLandingQuestion(item, ticket.id)) resolveItem(item.id, `Moot: landed ${sha}`, 'pilot');
   // A blocked item the user owes keeps the gate2 open.
-  if (gate2Blockers(listItems(), ticket.id).length > 0) return null;
+  if (gate2Blockers(deckSnapshot().items, ticket.id).length > 0) return null;
   return resolveItem(gate.id, `landed at ${gate.landing.sha ?? 'an unknown SHA'}`, ownerOf(gate));
 }
 
