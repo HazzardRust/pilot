@@ -4,7 +4,7 @@
 `C:/Users/jrylk/Projects/pilot`. It is the shared checkout, on `main` and older; never work or read design there.
 
 ## Base and PR target
-The base is `feat/deck-media` (5d781867 at the plan), as `pilot base` printed. `feat/picture-first` is cut from `design/picture-first`. When the base moves, follow it with a plain `git merge`, never a rebase of a pushed branch. A slice is a pushed branch `slice/picture-first-s<n>` in the worktree `pilot-picture-first-s<n>`, made with `pilot worktrees add --run picture-first`. A new worktree has no node_modules: run `npm ci` first.
+The base and PR target is `hazzardrust-pilot` (cf8ba780 at the re-cut), as `pilot base` printed. `feat/picture-first` is cut from `design/picture-first`. When the base moves, follow it with a plain `git merge`, never a rebase of a pushed branch. A slice is a pushed branch `slice/picture-first-s<n>` in the worktree `pilot-picture-first-s<n>`, made with `pilot worktrees add --run picture-first`. A new worktree has no node_modules: run `npm ci` first.
 
 ## Remote
 Remote: origin
@@ -41,4 +41,4 @@ C:\Users\jrylk\.claude\pilot\live untrusted
 ## PR titles
 - A slice: `feat(picture-first): S<n> <title>`, the title lower-case first.
 - A fix round: `fix(picture-first): <what>`.
-- The feature PR: `feat(picture-first): screens are built from a picture the user approved, and shown beside it`.
+- The feature PR: `feat(picture-first): screens keep every function of the one they copy, and are built from its picture`.
