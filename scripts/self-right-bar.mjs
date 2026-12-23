@@ -11,8 +11,8 @@ export const BAR = Object.freeze({ lines: 100, files: 5, testLines: 200 });
 /** What judges, tests or lands a fix, beside `FULL_TRIGGERS`: a fix that edits its own judge is no small fix (L3). */
 const JUDGES = new Set([
   ...FULL_TRIGGERS,
-  ...['branches', 'checks', 'git-view', 'integrate', 'merge-generated', 'pilot-branch', 'remotes', 'sync', 'test-cli', 'test-ledger', 'worktrees'].map((name) => `scripts/${name}.mjs`),
-  ...['headless-start', 'host', 'host-github', 'host-gitlab'].map((name) => `deck/${name}.mjs`),
+  ...['adr-allocate', 'branches', 'checks', 'fix-proof', 'git-view', 'integrate', 'merge-generated', 'pilot-branch', 'release', 'remotes', 'run-names', 'sync', 'test-cli', 'test-ledger', 'trailers', 'worktrees'].map((name) => `scripts/${name}.mjs`),
+  ...['headless-start', 'host', 'host-github', 'host-gitlab', 'store-landers'].map((name) => `deck/${name}.mjs`),
 ]);
 
 /** The protected paths of §4 by shape, lower case. `hooks/` is the root's and `.claude/`'s: a `src/hooks/` is an app's own code. */

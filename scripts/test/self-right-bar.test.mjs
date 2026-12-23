@@ -88,6 +88,7 @@ test('a protected path is refused', () => {
     '.github/workflows/gate.yml', '.gitlab-ci.yml', 'scripts/gate.mjs', 'package.json', 'hooks/stop-gate.js', 'Hooks/stop-gate.js', '.mcp.json',
     'settings.json', '.claude/settings.local.json', 'supabase/migrations/1_a.sql', 'scripts/self-right-bar.mjs', 'scripts/test/self-right-bar.test.mjs',
     'agents/pilot-self-right-reader.md', 'deck/rights.mjs', 'deck/right-agents.mjs', 'deck/self-righter.mjs', 'scripts/sync.mjs', 'scripts/checks.mjs', 'scripts/git-view.mjs', 'scripts/worktrees.mjs', 'deck/landing.mjs',
+    'scripts/adr-allocate.mjs', 'scripts/fix-proof.mjs', 'scripts/release.mjs', 'scripts/run-names.mjs', 'scripts/trailers.mjs', 'deck/store-landers.mjs',
   ]) assert.equal(isProtected(name), true, name);
   for (const name of ['deck/items.mjs', 'src/hooks/useTotal.js', 'src/copyrights.mjs', 'docs/landing.md']) assert.equal(isProtected(name), false, name);
 
