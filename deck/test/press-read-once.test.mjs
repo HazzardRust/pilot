@@ -387,9 +387,10 @@ test('a row note that throws is logged, and the landing is still stored and star
   const logged = t.mock.method(console, 'error', () => {});
   const landing = () => listItems().find((item) => item.id === id).landing;
 
-  startLanding(id, deps);
+  const { reads, writes } = await storeUse(() => ({ content: [{ text: startLanding(id, deps) }] }));
 
   assert.equal(landing()?.state, 'running');
+  assert.deepEqual([reads, writes], [1, 2], '[reads, writes]: running with its line, then the pid');
   assert.equal(children.length, 1, 'land is spawned');
   assert.match(String(logged.mock.calls[0].arguments), /a landing step failed/);
 
