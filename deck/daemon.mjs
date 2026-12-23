@@ -248,8 +248,7 @@ export async function main() {
   }
   // Before the first request is read, and here, not in `startDaemon`, which the suite calls: a request that writes waits
   // its turn until the encoder is warm, so none encodes the rest of the store in one hold (deck-never-blocks S15).
-  const warmed = warmEncoder();
-  holdWrites(warmed);
+  const warmed = holdWrites(warmEncoder());
 
   console.error(`[deck] serving ${deckUrl()} (pid ${process.pid})`);
   // The code this deck runs, as its health route names it, so a trace says which deck took each step (crew-handoff-trace spec 9).

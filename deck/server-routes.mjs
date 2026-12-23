@@ -724,7 +724,7 @@ async function route(request, response, open, start, land, exit, guard, summon) 
 
   if (isWrite && pathname === '/api/tool') {
     const { name, arguments: args } = await readJsonBody(request);
-    if (name === 'deck_wait' && response.destroyed) return; // hung up before its turn: it would take replies nobody reads
+    if (response.destroyed && !WRITING_TOOLS.has(name)) return; // hung up before its turn: it would take replies nobody reads
     const result = await runTool(name, args, abortWhenHungUp(response));
     if (WRITING_TOOLS.has(name)) announceChange(`tool:${name}`); // a fixed tool name, never the request's text
     return sendJson(response, 200, result);

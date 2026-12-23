@@ -13,7 +13,7 @@ import { setImmediate as nextTurn } from 'node:timers/promises';
 
 import { warmEncoder } from '../daemon.mjs';
 import { KIND_QUESTION } from '../items.mjs';
-import { listItems, postItem, repliesSince } from '../store.mjs';
+import { addReply, listItems, postItem, repliesSince } from '../store.mjs';
 import { deckOnAPort, postStored } from '../testUtils.mjs';
 import { holdWrites, writeTurn } from '../write-line.mjs';
 
@@ -37,10 +37,13 @@ function aWarmUp(t) {
 
 /** How many posts any deck here has read the body of. */
 let bodies = 0;
+/** Each `/api/tool` answer whose sender is gone, once the deck knows it. */
+let hungUp = 0;
 const { emit } = http.Server.prototype;
-http.Server.prototype.emit = function (event, request, ...rest) {
+http.Server.prototype.emit = function (event, request, response) {
   if (event === 'request' && request.method === 'POST') request.once('end', () => (bodies += 1));
-  return emit.call(this, event, request, ...rest);
+  if (event === 'request' && request.url === '/api/tool') response.once('close', () => (hungUp += response.writableFinished ? 0 : 1));
+  return emit.call(this, event, request, response);
 };
 
 /** Settles once `count` posts more than at the call have been read, and a turn after for what each does next. */
@@ -79,7 +82,7 @@ test('a warm-up that fails lets every waiting write through', async (t) => {
 
   const read = bodiesRead(2);
   let fail;
-  holdWrites(new Promise((_, reject) => (fail = reject)));
+  holdWrites(new Promise((_, reject) => (fail = reject)), { log: (line) => logged.push(line) });
   const waiting = [reply(base, id, 'one'), tool(base, 'deck_reply', { id, text: 'two' })];
   await read;
   assert.deepEqual(said(id), ['after a logged failure']);
@@ -87,6 +90,19 @@ test('a warm-up that fails lets every waiting write through', async (t) => {
 
   assert.deepEqual((await Promise.all(waiting)).map((response) => response.status), [303, 200]);
   assert.deepEqual(said(id).toSorted(), ['after a logged failure', 'one', 'two']);
+  assert.match(logged.at(-1), /warm-up failed \(no warm-up\)/);
+});
+
+test('a warm-up that never ends keeps no press waiting for ever, and the log says so', async (t) => {
+  const base = await deckOnAPort(t);
+  const id = ask();
+  const logged = [];
+  holdWrites(new Promise(() => {}), { limitMs: 50, log: (line) => logged.push(line) });
+
+  assert.equal((await reply(base, id, 'pressed')).status, 303);
+  assert.deepEqual(said(id), ['pressed']);
+  assert.equal(logged.length, 1);
+  assert.match(logged[0], /warm-up had not ended after 50 ms/);
 });
 
 test('presses during the warm-up are each stored once, in the order they arrived, a turn apart', async (t) => {
@@ -112,22 +128,28 @@ test('presses during the warm-up are each stored once, in the order they arrived
   assert.deepEqual(stored, [0, 1, 2, 3, 4], 'the deck had a turn between each two');
 });
 
-test('a wait whose session hung up during the warm-up takes no reply', async (t) => {
-  const base = await deckOnAPort(t);
-  const id = ask();
-  const end = aWarmUp(t);
-  const read = bodiesRead(2);
-  const waiting = reply(base, id, 'for a live session');
-  const session = new AbortController();
-  const gone = tool(base, 'deck_wait', { author: 'pilot', repo: REPO, untaken: true, timeout: 1000 }, session.signal).catch((err) => err.name);
-  await read;
-  session.abort();
-  assert.equal(await gone, 'AbortError');
-  await fetch(`${base}/api/health`);
-  end();
+for (const [name, args] of [['deck_wait', { untaken: true, timeout: 1000 }], ['deck_read', {}]]) {
+  test(`a ${name} whose session hung up during the warm-up marks nothing delivered`, async (t) => {
+    const base = await deckOnAPort(t);
+    const id = ask();
+    const delivered = () => repliesSince(0, Infinity).replies.find((each) => each.itemId === id).deliveredAt !== undefined;
+    addReply(id, 'for a live session');
+    const end = aWarmUp(t);
+    const read = bodiesRead(1);
+    const session = new AbortController();
+    const asked = { author: 'pilot', repo: REPO, ...args };
+    const gone = tool(base, name, asked, session.signal).catch((err) => err.name);
+    await read;
+    const before = hungUp;
+    session.abort();
+    assert.equal(await gone, 'AbortError');
+    while (hungUp === before) await nextTurn();
+    end();
 
-  await waiting;
-  await writeTurn();
-  await fetch(`${base}/api/health`);
-  assert.equal(repliesSince(0, Infinity).replies.find((each) => each.itemId === id).deliveredAt, undefined);
-});
+    await writeTurn();
+    await fetch(`${base}/api/health`);
+    assert.equal(delivered(), false, 'nobody read the reply');
+    assert.equal((await tool(base, name, asked)).status, 200);
+    assert.equal(delivered(), true, 'a session that stays is handed it');
+  });
+}

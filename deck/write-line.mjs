@@ -20,8 +20,23 @@ function join(turn) {
   });
 }
 
-/** Writes wait until `until` settles, however it settles: a failed warm-up costs the first write its time, never the write. */
-export const holdWrites = (until) => join(until.then(() => {}, () => {}));
+/** How long a write waits for the warm-up at most, well past the 0.5 to 1.5 s it takes. */
+const WARM_LIMIT_MS = 2_500;
+
+/**
+ * Writes wait until `until` settles or `limitMs` is up, and what this answers settles then too. A warm-up that failed
+ * or never ends says so in one line: it costs the first write its time, never the write.
+ */
+export function holdWrites(until, { limitMs = WARM_LIMIT_MS, log = console.error } = {}) {
+  const without = (why) => log(`[deck] the store encoder's warm-up ${why}; the writes waiting for it go on without it`);
+  let timer;
+  const late = new Promise((resolve) => {
+    timer = setTimeout(() => resolve(without(`had not ended after ${limitMs} ms`)), limitMs);
+  });
+  const turn = Promise.race([until.catch((err) => without(`failed (${err?.message ?? err})`)), late]).finally(() => clearTimeout(timer));
+  join(turn);
+  return turn;
+}
 
 /** `value` once it is the caller's turn to write; what the caller then does is charged to the name it asked under. */
 export function writeTurn(value) {
