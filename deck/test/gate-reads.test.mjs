@@ -86,11 +86,12 @@ test('a gate1 leaves main free', async (t) => {
   let ticks = 0;
   let last = performance.now();
   let longest = 0;
+  // A 5 ms step: CI's Ubuntu reads too fast for 5 ticks of 20 ms (it got 4).
   const timer = setInterval(() => {
     ticks += 1;
     longest = Math.max(longest, performance.now() - last);
     last = performance.now();
-  }, 20);
+  }, 5);
   t.after(() => clearInterval(timer));
   const reads = await gateReads('deck_post', args, SLOW);
   assert.deepEqual(reads.found, {}, 'every check passed');
