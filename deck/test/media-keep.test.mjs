@@ -211,6 +211,26 @@ test('a file still there that will not play shows the could-not-be-shown box, an
   assert.equal(gone.getAttribute('data-state'), 'broken');
 });
 
+test('a video that ends without one picture says so, though its load never failed: Firefox fires no error for it', async () => {
+  const document = aDocument();
+  watchPlayers(document, () => Promise.resolve({ status: 200 }));
+  const ended = (videoWidth, totalVideoFrames) => {
+    const video = Object.assign(new Node('video', { src: '/media/itm_0123456789ab/med_0123456789ab.mp4' }), { videoWidth, getVideoPlaybackQuality: () => ({ totalVideoFrames }) });
+    const figure = new Node('figure', { 'data-media': 'med_0123456789ab' }, [video]);
+    document.fire('ended', video);
+    return figure;
+  };
+  const noPicture = ended(1280, 0);
+  const played = ended(1280, 168);
+  const soundOnly = ended(0, 0);
+  const audio = aPlayer('med_000000000001');
+  document.fire('ended', audio.querySelector('audio'));
+  await settled();
+
+  assert.deepEqual([noPicture, played, soundOnly, audio].map((figure) => figure.getAttribute('data-state')), ['broken', null, null, null]);
+  assert.ok(document.heard.some((one) => one.type === 'ended' && one.capture), 'ended does not bubble either');
+});
+
 test('a focused player steps 5 s on the arrows and a minute on PageUp and PageDown, never past either end (E11)', () => {
   const document = aDocument();
   watchPlayers(document, () => Promise.resolve({ status: 200 }));

@@ -267,7 +267,8 @@ export function keepMedia(old, next) {
  * The players' two behaviours, on the whole document so a figure an update brings in needs nothing of its own: a focused
  * player steps by keys (E11), and a file that will not load asks the deck why, by HEAD: 404 is a file cleanup removed
  * (E9), anything else one that is there and will not play (E10). A load error does not bubble, so it is heard on the way
- * down.
+ * down. Firefox raises none for a video whose pictures it cannot decode: it jumps to the end, still black, so a video that
+ * ends without one picture is asked about too.
  */
 export function watchPlayers(document, fetch) {
   // A long recording is walked by keys on its focused player (E11): arrows step 5 s, PageUp and PageDown a minute.
@@ -282,26 +283,28 @@ export function watchPlayers(document, fetch) {
     var end = Number.isFinite(media.duration) ? media.duration : Infinity;
     media.currentTime = Math.min(end, Math.max(0, media.currentTime + step));
   }, true);
-  document.addEventListener(
-    'error',
-    function (event) {
-      var target = event.target;
-      var figure = target && target.closest && target.matches && target.matches('audio, video, img') ? target.closest('[data-media]') : null;
-      if (!figure || figure.hasAttribute('data-state')) return;
-      var show = function (state) {
-        figure.setAttribute('data-state', state);
-      };
-      fetch(target.getAttribute('src'), { method: 'HEAD' }).then(
-        function (answer) {
-          show(answer.status === 404 ? 'removed' : 'broken');
-        },
-        function () {
-          show('broken');
-        },
-      );
-    },
-    true,
-  );
+  var failed = function (event) {
+    var target = event.target;
+    var figure = target && target.closest && target.matches && target.matches('audio, video, img') ? target.closest('[data-media]') : null;
+    if (!figure || figure.hasAttribute('data-state')) return;
+    var show = function (state) {
+      figure.setAttribute('data-state', state);
+    };
+    fetch(target.getAttribute('src'), { method: 'HEAD' }).then(
+      function (answer) {
+        show(answer.status === 404 ? 'removed' : 'broken');
+      },
+      function () {
+        show('broken');
+      },
+    );
+  };
+  document.addEventListener('error', failed, true);
+  document.addEventListener('ended', function (event) {
+    var video = event.target;
+    // No width is a file of sound alone, which has no picture to miss.
+    if (video.videoWidth && video.getVideoPlaybackQuality().totalVideoFrames === 0) failed(event);
+  }, true);
 }
 
 /**
