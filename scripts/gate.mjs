@@ -163,14 +163,14 @@ const POLL_MS = 1_000;
  * 2026-12-23, deck-media QA on merge 6122fd98 (hazzardrust-pilot 77986198 merged in), this machine: one full run read `spawns 14878 (node 1143, git 13279, other 456)`, 6857 pass, 0 fail, over 14874; git stays under 13347.
  *   Cause: the feature's Rust media tests, one scratch deck per test (media_chat 12, media_players 9, media_viewer 7, media_box 5, media_drop 1, media_post 1), and its Node tests (media-attach and media-bench, node 5, git 16).
  *   SPAWN_CEILING is 14878+12+9 (A4, S7; QA of itm_779d90aedb4c); GIT_CEILING is unchanged.
- * 2026-12-23, deck-never-blocks S3, this machine: still a sum, not a full-suite reading; S3's integrate run gives the real one. The base is deck-media's full run above, 14878 (git 13279).
- *   Cause: the feature's new test files, each under `node scripts/gate.mjs --cost <file>`: gate-reads.test.mjs (S3) 156 (git 154, node 1, other 1), down from 183 (git 181);
- *   timers-off-main 7 (node 6, other 1), off-main 2 and liveness 2 (S1, S2), landing-off-main 3 (node 2, other 1; S4, integrated), no git in these four.
- *   14878+156+7+2+2+3 is 15048 and 13279+154 is 13433. The ceilings are 15048+12+9 / 13433+12+6 (A4, S7).
+ * 2026-12-23, deck-never-blocks S3 at eb0322ef on feat 7be80b13, this machine: one full run read `spawns 15059 (node 1153, git 13437, other 469)`, 6904 pass, 1 fail
+ *   (daemon-rss.test.mjs, the idle memory limit, which S11 settles), over deck-media's 14878 above.
+ *   Cause: the feature's new test files: gate-reads (S3, the git), timers-off-main, off-main, liveness (S1, S2) and landing-off-main (S4).
+ *   The ceilings are 15059+12+9 / 13437+12+6 (A4, S7).
  */
-export const SPAWN_CEILING = 15069;
+export const SPAWN_CEILING = 15080;
 /** The most git processes a full suite may start (land-batching S7, S6, test-body-git S13, prune-worktrees, prune-run-trees, remote-run-branches); see the dated lines above. */
-export const GIT_CEILING = 13451;
+export const GIT_CEILING = 13455;
 /** The preload every node of the suite loads, so a grandchild's spawns count too. */
 const COUNTER = pathToFileURL(fileURLToPath(new URL('./count-spawns.mjs', import.meta.url))).href;
 
