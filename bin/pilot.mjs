@@ -340,7 +340,7 @@ const usage = () => `pilot — the deck for piloted runs
 Any command can be given as \`pilot --dir <path> <command> …\` to run it in <path>.
 
 The deck is normally started by the first Claude session that needs it; run it by
-hand when you want to watch it. Eight environment variables change how it behaves:
+hand when you want to watch it. Nine environment variables change how it behaves:
 
   PILOT_BRANCH         overrides pilot.branch, the pilot branch (default <login>-pilot; never the default branch)
   PILOT_DECK_DIR       where the deck keeps its store (default ~/.claude/pilot)
