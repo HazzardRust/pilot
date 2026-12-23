@@ -54,9 +54,20 @@ function logOf(host, sha, check) {
   }
 }
 
+/** `host` with no failed check that was only cancelled: gone where a check of its name passed, else still to come. */
+const uncancelled = (host) => host && {
+  ...host,
+  checks: (sha) => {
+    const checks = host.checks(sha);
+    const passed = new Set(checks.filter(({ outcome }) => outcome === 'pass').map(({ name }) => name));
+    return checks.filter(({ cancelled, name }) => !cancelled || !passed.has(name)).map((check) => (check.cancelled ? { ...check, outcome: 'pending' } : check));
+  },
+};
+
 /** What CI says of the fix's own commit: green is `landed`, which a pilot-branch fix has yet to earn by its merge. */
-function judged(right, host) {
+function judged(right, given) {
   const { head: sha } = right;
+  const host = uncancelled(given);
   const { state, failed: [check], why } = checksAt({ host, sha });
   if (state === 'green') return { type: 'landed', sha };
   if (state === 'red') return redOf(right, check, logOf(host, sha, check));
