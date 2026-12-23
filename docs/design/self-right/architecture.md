@@ -139,6 +139,12 @@ Grilling level: Functionality, *assumed*: the deck took the default after 20 min
   Verdict: stands
 - **A10** (added while building) The idle memory test's limit is taken early from deck-never-blocks S11 (8ec10ede): 96 MB on CI, 104 MB elsewhere. The cause of the rise on Windows is unknown; the base 04a573fa already reads 98.0 to 98.9 MB. Trades: 104 MB could hide a rise this feature causes, so the idle reading is taken before and after S1, and more than 2 MB is raised. Rejected: waiting for deck-never-blocks to land. Level: technical.
   Verdict: stands
+- **A11** (added while building) When a landing gives up: only green checks on the fix's own sha land it, so a repository with no CI never lands one; no green CI within 6 hours of the reader's pass is a case; an agent is stopped after 3 hours and a landing pass after 2. Trades: the hours are guesses, and time asleep counts. Rejected: waiting for ever, which holds the branch. Level: technical.
+  Verdict: stands
+- **A12** (added while building) A problem a person or the analyst reported becomes a case when its agent stops or its branch moves. E4 leaves a moved branch to the next scan, but a scan finds only red CI. Rejected: E4's line alone, which loses the cause. Level: technical.
+  Verdict: stands
+- **A13** (added while building) The scan reads only branches with an open pull request. Any open ticket naming a branch holds it, except a paused one and a signed one no co-pilot has started. A scratch deck scans only the branch `PILOT_SELF_RIGHT_BRANCH` names, on top of L9. Rejected: every `feat/` branch, 177 of them, whose CI does not run without a pull request. Level: technical.
+  Verdict: stands
 - red team: `start` through a route would take `deck/server-routes.mjs` past 800 lines once its 2 neighbours land; L4's directory replaced it. A PR from a fix onto a feature branch would break "no PR targets `feat/<slug>`"; L5 pushes instead. Without `FULL_TRIGGERS` in the protected paths a fix could edit `scripts/gate.mjs` and pass its own tests; added.
 - red team, S4 to S9: the user's deck would stop as idle while a right waited on CI, so a running right now counts as awake (S1). A scratch deck with a copied store would have started agents on the real repositories (L9). A fix red on CI needs a new agent after the first has exited, so starts are counted per round, not per right (S1, S3). The scan had no owner for its clock; `tickScan` runs it at the deck's start and every 5 minutes (S4). A trivial change has no slices, so spec 9 could not see it: the pilot reports 1 row for it (S9). The short path's removal touched 27 files: cut into code (S8) and wording (S9).
 
@@ -165,6 +171,7 @@ The 6 are S3, S4, S5, S6, S7 and S9. S1 and S8 start together, once deck-message
 | [S9](slices/S9.md) No instruction mentions the short path, and Gate 2 names self-right | 1, 5, 9 | `agents/pilot.md`, `rules/vertical-execution.md`, `docs/OPERATING.md`, `deck/README.md`, `skills/pilot-ci`, `pilot-concluding`, `pilot-slices` and `pilot-walkthrough` (each `SKILL.md`), `fixtures/verdicts/architecture.md`, their tests | S2 (`scripts/test/pilot-agents.test.mjs`) | `pilot:typescript-reviewer` |
 | [S10](slices/S10.md) Idle memory limit: 96 MB on CI, 104 MB elsewhere (added) | – | `deck/test/daemon-rss.test.mjs` | – | `pilot:typescript-reviewer` |
 | [S11](slices/S11.md) The new agent and its store files pass the whole-tree tests (added) | – | the archive's store file list, `scripts/test/shell-rules.test.mjs`, `scripts/test/agents-worktrees.test.mjs` | – | `pilot:typescript-reviewer` |
+| [S12](slices/S12.md) Rune shows a closing report's whole line (added) | 7 | `deck/rune/src/regions/reports.rs` | S9 | `pilot:rust-reviewer` |
 
 New test files are in the slice files. Files shared with runs not yet landed:
 
@@ -198,4 +205,5 @@ New test files are in the slice files. Files shared with runs not yet landed:
 | S9 | planned | – | – | – | S2 | 1, 5, 9 |
 | S10 | planned (added) | – | – | – | – | – |
 | S11 | planned (added) | – | – | – | – | – |
-| feature | planned | feat/self-right | – | – | S1-S11 | 1-13 |
+| S12 | planned (added) | – | – | – | S9 | 7 |
+| feature | planned | feat/self-right | – | – | S1-S12 | 1-13 |
