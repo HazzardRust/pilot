@@ -190,7 +190,7 @@ export function ensureLander(repo, deps = {}) {
     heard.add(child.pid);
     child.once('exit', () => {
       heard.delete(child.pid);
-      landerExited(repo, child.pid, { ...deps, table: undefined }); // a list read for this start is long old by then
+      held('lander:exit', () => landerExited(repo, child.pid, { ...deps, table: undefined })); // a list read for this start is long old by then
     });
     // Its brief named them, so they are handed: no lander resolves, and a ticketless one no settle closes. Closed once
     // the brief is written, not read: a child dead before reading it loses only the resume lines, since its gate2 stays due.

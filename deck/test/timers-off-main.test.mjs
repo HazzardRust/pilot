@@ -299,6 +299,56 @@ test('a queued landing starts after the sweep', async (t) => {
   assert.equal(calls.length, 1, 'started once');
 });
 
+/** The daemon's start-up turns in the test's hands: `asked` names each, `give()` hands out the oldest. */
+function theTurns() {
+  const waiting = [];
+  const asked = [];
+  const turn = (name) => {
+    asked.push(name);
+    return new Promise((resolve) => waiting.push(resolve));
+  };
+  return { asked, turn, give: async () => { waiting.shift()(); await settle(); } };
+}
+
+test('a press while the sweep waits for its turn is not interrupted', async (t) => {
+  tempDeck(t);
+  const lost = aSigned(t, aRepo(t));
+  const pressed = aSigned(t, aRepo(t));
+  beginLanding(lost.id, { worktree: lost.worktree });
+  const { asked, turn, give } = theTurns();
+  const told = [];
+
+  const adopted = adoptLandings({ table: () => [], turn, announce: (source) => told.push(source) });
+  assert.deepEqual(asked, ['landings']);
+  assert.equal(landingOf(lost.id).state, 'running', 'nothing is written before its turn');
+  startLanding(pressed.id, { spawn: aSpawn().spawn, env: {}, clock: { setTimeout: () => undefined, clearTimeout: () => undefined } });
+  await give();
+  assert.deepEqual(told, ['landing-interrupted'], 'a page open by now repaints');
+  await give();
+  await adopted;
+
+  assert.equal(landingOf(lost.id).line, LANDING_INTERRUPTED);
+  assert.equal(landingOf(pressed.id).state, 'running');
+});
+
+test('a queued landing starts on a turn of its own, after the sweep', async (t) => {
+  tempDeck(t);
+  const repo = aRepo(t);
+  const [first, second] = [aSigned(t, repo), aSigned(t, repo)];
+  beginLanding(first.id, { worktree: first.worktree });
+  startLanding(second.id, { spawn: aSpawn().spawn, env: {} });
+  const { asked, turn, give } = theTurns();
+  const { calls, spawn } = aSpawn();
+
+  const adopted = adoptLandings({ table: () => [], turn, spawn, env: {}, clock: { setTimeout: () => undefined, clearTimeout: () => undefined } });
+  await give();
+  assert.equal(landingOf(first.id).line, LANDING_INTERRUPTED);
+  assert.deepEqual([asked, landingOf(second.id).state, calls.length], [['landings', 'queued'], 'queued', 0]);
+  await give();
+  await adopted;
+  assert.deepEqual([landingOf(second.id).state, calls.length], ['running', 1]);
+});
+
 test("a landing that ends during its limit's read is not stopped", async (t) => {
   tempDeck(t);
   const gate = aSigned(t, aRepo(t));

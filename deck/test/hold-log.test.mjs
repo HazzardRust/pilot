@@ -3,10 +3,12 @@ import './no-open.mjs';
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { EventEmitter } from 'node:events';
 import fs from 'node:fs';
 import { setTimeout as sleep } from 'node:timers/promises';
 
 import { held, mark, tick } from '../hold-log.mjs';
+import { watch } from '../landing.mjs';
 import { offMain } from '../off-main.mjs';
 import { runTool } from '../server-tools.mjs';
 import { CHANGED_FOR_WAITER, announceChange, changes } from '../server-wait.mjs';
@@ -65,6 +67,17 @@ test('work with no mark is unnamed', (t) => {
   assert.deepEqual(tickNow(), []);
   at(QUIET_TICK_MS + 201);
   assert.deepEqual(tickNow(), ['[deck] held 201 ms by unnamed']);
+});
+
+test("a landing's settle is not blamed on the request before it", (t) => {
+  const { at, tickNow } = onAGivenClock(t);
+  const child = Object.assign(new EventEmitter(), { stdout: null, stderr: null });
+  const clock = { setTimeout: () => undefined, clearTimeout: () => undefined };
+  watch(child, { clock, kill: () => {}, timeoutMs: 1, dir: 'none', done: () => at(300) });
+  mark('GET /api/health');
+  at(1);
+  child.emit('close', 0);
+  assert.deepEqual(tickNow(), ['[deck] held 300 ms by landing:settle']);
 });
 
 test('many short requests are not blamed on the wait before them', (t) => {

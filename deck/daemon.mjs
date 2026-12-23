@@ -56,7 +56,7 @@ import { startLoopSampler } from './slow-read.mjs';
 import { startCallLog } from './call-log.mjs';
 import { startUsageLog } from './telemetry.mjs';
 import { readUsageSwitch } from './usage-switch.mjs';
-import { holdWrites, writeTurn } from './write-line.mjs';
+import { holdWrites, startTurns } from './write-line.mjs';
 import { storePid } from './store-restore.mjs';
 import { searchPathOnly } from '../scripts/pilot-branch.mjs';
 
@@ -246,9 +246,11 @@ export async function main() {
     process.exitCode = 1;
     return;
   }
-  // Before the first request is read, and here, not in `startDaemon`, which the suite calls: a request that writes waits
+  // Before the first request is read, and here, not in `startDaemon`, which the suite calls: a request with a body waits
   // its turn until the encoder is warm, so none encodes the rest of the store in one hold (deck-never-blocks S15).
   const warmed = holdWrites(warmEncoder());
+  // This start's own writes come behind those requests, one to a turn, so they are no hold of their own (spec 4).
+  const turn = startTurns(warmed);
 
   console.error(`[deck] serving ${deckUrl()} (pid ${process.pid})`);
   // The code this deck runs, as its health route names it, so a trace says which deck took each step (crew-handoff-trace spec 9).
@@ -291,13 +293,13 @@ export async function main() {
   startUsageLog({ schedule: timed('usage-log', setTimeout) });
   startCallLog({ schedule: timed('call-log', setTimeout) });
   startMemoryLog('daemon', { schedule: timed('memory-log', setInterval) });
-  // Before any press is read: a live land child is re-adopted (never-stuck spec 21) and every other landing reads
+  // Noted before any press is read, written on its turn: a live land child is re-adopted (never-stuck spec 21) and every other landing reads
   // interrupted (spec 7), in adoptLandings' one sweep, so no second sweep can interrupt a child that exits between them;
   // the queued ones start after it. A press while its list is read lands as any other (deck-never-blocks L8).
-  void adoptLandings({ announce: announceChange, table: readTable });
+  void adoptLandings({ announce: announceChange, table: readTable, turn });
   // The recorded lander is adopted, never doubled, and a hung one killed by its pid; each minute after, the same pass
   // hears an exit this daemon has no listener for (standing-lander spec 10, A4).
-  void reconcileLanders();
+  void turn('landers').then(() => reconcileLanders());
   timed('landers', setInterval)(reconcileLanders, LANDER_RECONCILE_MS).unref();
   // Old closed items move to the month archive here and daily, never from writeDeck or startDaemon (store-durability L4).
   const archive = () => {
@@ -333,20 +335,14 @@ export async function main() {
   };
   timed('stalled-waits', setInterval)(reap, Math.min(STALL_SCAN_MS, stallAgeS * 1000)).unref();
   // A gate2 that landed under the last daemon and was left open is resolved; never a report (lander S15).
-  try {
-    closeLandedAtStart();
-  } catch (err) {
-    console.error('[deck] the landed gate2s a restart left open could not be resolved:', err.message);
-  }
+  closeLandedAtStart({ turn, announce: announceChange }).catch((err) => console.error('[deck] the landed gate2s a restart left open could not be resolved:', err.message));
   // An export since the last notice is told once, where the user is (portable-store spec 10); never a refusal to start.
-  try {
-    noticeExported(storeDir(), postItem);
-  } catch (err) {
-    console.error('[deck] the store export could not be noticed:', err.message);
-  }
+  turn('exported')
+    .then(() => noticeExported(storeDir(), postItem) && announceChange('exported'))
+    .catch((err) => console.error('[deck] the store export could not be noticed:', err.message));
   console.error(readUsageSwitch().enabled ? `[deck] logging on, ${storeDir()}` : '[deck] logging off (pilot logging on)');
   // The start's archive pass writes behind the requests that waited for the warm-up: a reply among them may reopen a thread it would move.
-  void warmed.then(() => writeTurn()).then(() => held('start:archive', archive));
+  void turn('archive').then(archive);
 
   // Parked `deck_wait` requests hold their connections open, so a plain close would sit here
   // until every one of them timed out. They are all long polls with nothing to lose: cut them and go.

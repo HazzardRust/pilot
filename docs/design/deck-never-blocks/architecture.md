@@ -194,6 +194,21 @@ Width 2; longest stem 4 (S1, S2, S4, S6).
 
 Size: S3 stays whole. The draft expected over 400 lines because about 10 test files post gates; L11 leaves those files alone, so S3 is about 330 lines with its own test. New test files are in the slice files.
 
+Added after Gate 1, with no slice file; S6 then also waited for S8 and S13:
+
+| Slice | Spec | Files owned | After |
+| --- | --- | --- | --- |
+| S7 (added) The archive page test passes at any hour | – | tests only | S1 |
+| S8 (added) A gate post holds the deck once | 2 | `deck/server-tools.mjs`, `deck/server-wait.mjs`, `deck/store-items.mjs`, `deck/store-tickets.mjs`, `deck/closing-report.mjs`, `deck/media-attach.mjs` | S3, S4, S5 |
+| S9 (added) Three tests hold on a busy machine | – | tests only | – |
+| S10 (added) The host bar test cleans up on a busy Windows runner | – | tests only | – |
+| S11 (added) Idle memory limit: 96 MB on CI, 104 MB elsewhere | – | tests only | S10 |
+| S12 (added) The gate read test holds where git is fast | – | tests only | S3 |
+| S13 (added) A Sign off holds the deck once, and the deck starts in parts | 2, 4 | `deck/daemon.mjs`, `deck/lander.mjs`, `deck/landing.mjs`, `deck/chain.mjs`, `deck/closing-report.mjs`, `deck/server-routes.mjs`, `deck/store-*.mjs` | S8 |
+| S14 (added) A finished landing holds the deck once, and a failed note stops no landing | 2 | `deck/landing.mjs`, `deck/land-child.mjs`, `deck/closing-report.mjs`, `deck/store-items.mjs` | S13 |
+| S15 (added) The first press after a start never holds the deck | 4 | `deck/write-line.mjs`, `deck/daemon.mjs`, `deck/hold-log.mjs`, `deck/server-routes.mjs`, `deck/server-wait.mjs`, `deck/README.md` | S6, S13 |
+| S16 (added) A closing report holds the deck once | 2 | in its own commit | S15 |
+
 ## 9. Acceptance evidence
 
 In the order a user meets it, on a scratch deck over a store copy:
@@ -215,5 +230,6 @@ In the order a user meets it, on a scratch deck over a store copy:
 | S3 | planned | – | – | – | S1 | 1, 2 |
 | S4 | planned | – | – | – | S2 | 2 |
 | S5 | planned | – | – | – | S2, S3 | 3 |
-| S6 | planned | – | – | – | S4, S5 | 2, 4 |
-| feature | planned | feat/deck-never-blocks | – | – | S1-S6 | 1-4 |
+| S6 | planned | – | – | – | S4, S5, S8, S13 | 2, 4 |
+| S7-S16 | added; state in `run.json` | – | – | – | section 8 | 2, 4 |
+| feature | planned | feat/deck-never-blocks | – | – | S1-S16 | 1-4 |

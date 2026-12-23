@@ -4,7 +4,7 @@ date: 2026-12-23
 tags: [deck, daemon, worker, speed, git, landing]
 supersedes: []
 superseded_by: []
-paths: [deck/off-main.mjs, deck/off-main-worker.mjs, deck/liveness.mjs, deck/gate-reads.mjs, deck/hold-log.mjs, deck/daemon.mjs, deck/landing.mjs, deck/lander.mjs, deck/server-tools.mjs, docs/design/deck-never-blocks/architecture.md]
+paths: [deck/off-main.mjs, deck/off-main-worker.mjs, deck/liveness.mjs, deck/gate-reads.mjs, deck/hold-log.mjs, deck/write-line.mjs, deck/daemon.mjs, deck/landing.mjs, deck/lander.mjs, deck/server-tools.mjs, docs/design/deck-never-blocks/architecture.md]
 ---
 # The daemon's main thread runs no child process, and what is read off it is judged again on it
 
@@ -24,6 +24,7 @@ The deck serves every page from one thread. A process-list read took 0.8 to 2.2 
 
 - Work that used to finish before anything else could happen now has a gap in it. Each such place re-reads the store after its wait.
 - After a restart, a session that had ended shows as live for about 2 s.
+- After a start, every request with a body waits for the store encoder's warm-up, 2.5 s at most, `deck_read` and `deck_wait` included, and the start's own writes come behind them (`deck/write-line.mjs`). Pages do not wait.
 - `callTool` called without the reads makes them in place, so a forgotten read is slow, never a skipped check.
 - A hold over 200 ms names itself in `deck.log`, so the next cause is read there and not guessed.
 

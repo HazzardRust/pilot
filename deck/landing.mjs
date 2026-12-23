@@ -23,6 +23,7 @@ import { ensureLander } from './lander.mjs';
 import { holdLanding, landChildOf, landDir, pidAlive } from './land-child.mjs';
 import { offMain } from './off-main.mjs';
 import { processTable } from './procs.mjs';
+import { held } from './hold-log.mjs';
 import { driftLine, neverGranted, planDrift } from './recut.mjs';
 import { repoOf, sameRepo } from './runs.mjs';
 import { sessionEnv } from './session.mjs';
@@ -217,7 +218,7 @@ export function watch(child, { clock, kill, timeoutMs, done, dir }) {
     settled = true;
     running -= 1;
     clock.clearTimeout(timer);
-    logged(() => done(outcome));
+    logged(() => held('landing:settle', () => done(outcome)));
   };
   // Counted only once every settle path is attached, so each child counted is uncounted exactly once.
   running += 1;
@@ -390,7 +391,7 @@ function follow(gate, deps, { table, clock, pollMs, now, stop }) {
       clock.clearTimeout(limit);
       try {
         const current = deckSnapshot().items.find((item) => item.id === gate.id)?.landing;
-        if (current?.state === 'running' && current.pid === pid) writerFor(gate, deps)(outcome);
+        if (current?.state === 'running' && current.pid === pid) held('landing:settle', () => writerFor(gate, deps)(outcome));
         if (deps.announce) logged(() => deps.announce('landing-adopted'));
       } catch (err) {
         console.error(`[deck] the adopted landing ${gate.id} could not be settled:`, err?.message ?? err);
@@ -428,11 +429,12 @@ function follow(gate, deps, { table, clock, pollMs, now, stop }) {
  * The daemon's re-adoption at start (never-stuck spec 21): each running landing whose pid is still the deck's land child
  * (`landChildOf`) is followed to its exit; every other reads interrupted, its process left as it is (ADR 0035), and so does
  * every one when the process table cannot be read. `table` may answer a promise, as the daemon's does; a landing begun
- * while it is out is never touched, and the queued ones start after the sweep (deck-never-blocks L8). Resolves once every
+ * while it is out is never touched, and the queued ones start after the sweep (deck-never-blocks L8). The daemon's `turn`
+ * is waited for before each of its two writes; without one they are made in place. Resolves once every
  * adopted child has settled; never rejects.
  */
 export async function adoptLandings(deps = {}) {
-  const { table = processTable, clock = { setInterval, clearInterval, setTimeout, clearTimeout }, pollMs = 2_000, now = Date.now, stop = stopTree } = deps;
+  const { table = processTable, clock = { setInterval, clearInterval, setTimeout, clearTimeout }, pollMs = 2_000, now = Date.now, stop = stopTree, turn, announce = () => {} } = deps;
   let stored = [];
   let adopted = [];
   try {
@@ -449,13 +451,18 @@ export async function adoptLandings(deps = {}) {
   }
   const lost = new Set(stored.filter((item) => !adopted.includes(item)).map((item) => item.id));
   try {
-    if (lost.size > 0) interruptLandings((item) => !lost.has(item.id));
+    if (lost.size > 0) {
+      if (turn) await turn('landings');
+      interruptLandings((item) => !lost.has(item.id));
+      announce('landing-interrupted');
+    }
   } catch (err) {
     console.error('[deck] the landings a restart interrupted could not be settled:', err?.message ?? err);
   }
   const settled = adopted.map((gate) => follow(gate, deps, { table, clock, pollMs, now, stop }));
   // A press the last daemon queued starts (gate2-frees-lane spec 7), now that the landing it waits behind is judged.
   try {
+    if (turn) await turn('queued');
     startQueued(deps);
   } catch (err) {
     console.error('[deck] the landings a restart left queued could not start:', err.message);
@@ -497,14 +504,14 @@ export async function driftAfterLanding(gate2Id, deps = {}) {
         const signedAt = deckSnapshot().items.find((item) => item.id === now.plan.gate1)?.resolvedAt ?? '';
         const last = now.replies?.findLast((reply) => reply.author === 'deck' && /^(Drift \(|Replanned at )/.test(reply.text ?? '') && String(reply.repliedAt) > signedAt)?.text;
         if (last?.startsWith('Drift (') && withoutWhy(last) === withoutWhy(line)) continue;
-        noteDeck(id, EVENT.driftKept, line);
+        held('landing:drift', () => noteDeck(id, EVENT.driftKept, line));
         noted.push(id);
         named.push(`${id} (${drift.state === 'gone' ? `plan ${drift.sha.slice(0, 8)} gone` : `${drift.files.length} file${drift.files.length === 1 ? '' : 's'}`})`);
       } catch (err) {
         console.error(`[deck] the landing ${gate2Id} could not note drift on ${id}:`, err?.message ?? err);
       }
     }
-    if (named.length > 0) noteDeck(gate2Id, EVENT.driftAfterLanding, `Drift after this landing: ${named.join('; ')}`);
+    if (named.length > 0) held('landing:drift', () => noteDeck(gate2Id, EVENT.driftAfterLanding, `Drift after this landing: ${named.join('; ')}`));
   } catch (err) {
     console.error(`[deck] the drift sweep after landing ${gate2Id} failed:`, err?.message ?? err);
   }
@@ -529,15 +536,16 @@ export function startQueued(deps = {}, settled = undefined) {
 /**
  * The daemon's start-up sweep (lander S15): every ticket's newest gate2 that landed and was left open is
  * resolved. It writes no report: the closing report is the lander's, and there is no orphan fallback (L12).
- * A gate2 that cannot be settled is logged and left.
+ * A gate2 that cannot be settled is logged and left. Each takes the daemon's `turn`; without one all are settled in place.
  */
-export function closeLandedAtStart() {
+export async function closeLandedAtStart({ turn, announce = () => {} } = {}) {
   const newest = new Map();
   for (const item of deckSnapshot().items) if (item.kind === KIND_GATE2 && item.ticket !== undefined) newest.set(item.ticket, item);
   for (const gate of newest.values()) {
     if (gate.landing?.state !== 'landed') continue;
     try {
-      closeLanded(gate.id);
+      if (turn) await turn('landed');
+      if (closeLanded(gate.id)) announce('landing-closed');
     } catch (err) {
       console.error(`[deck] the landed gate2 ${gate.id} could not be settled at start-up:`, err?.message ?? err);
     }

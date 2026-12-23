@@ -15,7 +15,7 @@ import { warmEncoder } from '../daemon.mjs';
 import { KIND_QUESTION } from '../items.mjs';
 import { addReply, listItems, postItem, repliesSince } from '../store.mjs';
 import { deckOnAPort, postStored } from '../testUtils.mjs';
-import { holdWrites, writeTurn } from '../write-line.mjs';
+import { holdWrites, startTurns, writeTurn } from '../write-line.mjs';
 
 const REPO = path.join('D:', 'work', 'line');
 const ask = () => postItem({ kind: KIND_QUESTION, title: 'Which?', body: 'A or B', repo: REPO, author: '' }).id;
@@ -103,6 +103,21 @@ test('a warm-up that never ends keeps no press waiting for ever, and the log say
   assert.deepEqual(said(id), ['pressed']);
   assert.equal(logged.length, 1);
   assert.match(logged[0], /warm-up had not ended after 50 ms/);
+});
+
+test("a start's own writes run one to a pass of the loop, though the limit lets them go together", async () => {
+  const turn = startTurns(holdWrites(new Promise(() => {}), { limitMs: 20, log: () => {} }));
+  let passes = 0;
+  let counting = true;
+  const count = () => { passes += 1; if (counting) setImmediate(count); };
+  const ran = [];
+  const writes = ['one', 'two', 'three'].map((name) => turn(name).then(() => ran.push({ name, pass: passes })));
+  count();
+  await Promise.all(writes);
+  counting = false;
+
+  assert.deepEqual(ran.map(({ name }) => name), ['one', 'two', 'three']);
+  assert.equal(new Set(ran.map(({ pass }) => pass)).size, 3, JSON.stringify(ran));
 });
 
 test('presses during the warm-up are each stored once, in the order they arrived, a turn apart', async (t) => {

@@ -215,7 +215,7 @@ function readJsonBody(request) {
     request.on('end', () => {
       if (refused) return;
       try {
-        resolve(writeTurn(JSON.parse(body || '{}')));
+        resolve(writeTurn(JSON.parse(body || '{}'))); // a posted body takes its turn, a read's too
       } catch (err) {
         reject(new DeckRefusal(`the deck could not read that request as JSON (${err.message})`));
       }
@@ -473,7 +473,7 @@ function armOneShots(timers, due, fire, failed) {
       if (Date.now() < entry.at) return arm(id, entry);
       timers.delete(id);
       try {
-        fire(id, entry.key);
+        held('timer:one-shot', () => fire(id, entry.key));
       } catch (err) {
         failed(err, id, entry.key);
         return;
