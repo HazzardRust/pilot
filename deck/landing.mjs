@@ -245,6 +245,7 @@ function writerFor(gate, deps, opened = '') {
   const { announce = () => {} } = deps;
   return (outcome) => {
     const said = { ...outcome, line: opened + outcome.line };
+    let stored = false;
     // One read and one write for the thread, the row and the close (deck-never-blocks S14); a note or a close that throws
     // is logged and the settle is still stored.
     logged(() => {
@@ -256,11 +257,13 @@ function writerFor(gate, deps, opened = '') {
         if (said.ok) logged(() => closeLanded(gate.id, deck));
       };
       settleLanding(gate.id, said, { within, held });
+      stored = true;
     });
     // Land's raw output is on the thread, withheld where it holds a credential, and never left on disk (never-stuck spec 21).
     logged(() => fs.rmSync(landDir(gate.id), { recursive: true, force: true }));
-    // The settle frees the repository: the oldest press queued there starts (spec 7).
-    void startQueuedSoon(deps);
+    // A stored settle frees the repository: the oldest press queued there starts (spec 7). One that could not be stored
+    // frees nothing, and a queued landing refused so would be tried again on every pass of the loop (deck-never-blocks Q5).
+    if (stored) void startQueuedSoon(deps);
     // The codebase moved: every unbuilt plan it touched goes back to planning (never-stuck spec 14), after the landed line, never awaited.
     if (said.ok) void driftAfterLanding(gate.id, deps).then((ids) => ids.length > 0 && logged(() => announce('landing-drift')));
     // A refusal is the lander's to retry or resolve: the deck starts one if none is live (standing-lander spec 1).

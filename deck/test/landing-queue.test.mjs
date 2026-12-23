@@ -262,3 +262,26 @@ test('a deck that closes in the gap leaves the queued landing for the next start
   assert.deepEqual([reread(second.id).landing.state, next.children.length], ['running', 1]);
   await end();
 });
+
+// deck-never-blocks Q5: before, each pass of the loop tried it again, for ever.
+test('a queued landing whose refusal cannot be stored is tried once, and starts at the next stored settle', async (t) => {
+  const { settle, end, now } = heldLine(t);
+  await end();
+  t.mock.method(console, 'error', () => {});
+  const { renameSync } = fs;
+  let tries = 0;
+  const full = t.mock.method(fs, 'renameSync', (from, to) => {
+    if (path.basename(to) !== 'deck.json') return renameSync(from, to);
+    tries += 1;
+    throw Object.assign(new Error('disk full'), { code: 'ENOSPC' });
+  });
+  startQueued({ env: { PILOT_DECK_NO_LAND: '1' } }); // refused before it spawns
+  for (let pass = 0; pass < 5; pass += 1) await writeTurn();
+  full.mock.restore();
+  assert.equal(tries, 1);
+  assert.deepEqual(now(), ['queued', undefined, 1, 1], 'only the first landing is counted');
+
+  settle();
+  await writeTurn();
+  assert.deepEqual(now(), ['running', undefined, 2, 1]);
+});
