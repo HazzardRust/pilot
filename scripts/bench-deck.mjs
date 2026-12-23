@@ -9,7 +9,7 @@
  *   node scripts/bench-deck.mjs --press [--presses 10] [--gap 2500] --store <deck.json> [--root <tree>]
  *   -> per client press-to-refreshed median/max <ms>  health max <ms>  parses/press main=<n>
  *   -> health per press <ms each>  max over presses 2-N <ms>
- *   -> slowest <press n | before press 1> <ms>  held by <name> <ms>   (deck.log's holder line in that stretch)
+ *   -> before press 1 <ms>  held by <name> <ms>  and  slowest press <n> <ms>  held by <name> <ms>   (off deck.log)
  *   node scripts/bench-deck.mjs --record --repo <dir> --store <deck.json> [--root <tree>]
  *   -> record median <ms>  health max <ms>  (30 s: record every 2 s, health every 100 ms)
  *
@@ -396,10 +396,14 @@ async function pressBench(base, headers, chat, parses, hangups, { presses, gap, 
   console.log(`health max ${ms(health)}  parses/press main=${median(perPress)}  reply median ${ms(median(replies))}  (${presses} presses ${gap} ms apart)`);
   const later = presses > 1 ? `  max over presses 2-${presses} ${ms(Math.max(...worstOf.slice(2)))}` : '';
   console.log(`health per press ${worstOf.slice(1).map(ms).join(' ')}${later}`);
-  const slowest = worstOf.indexOf(Math.max(...worstOf));
   const log = fs.existsSync(logFile) ? fs.readFileSync(logFile) : Buffer.alloc(0);
-  const holder = longestHold(log.subarray(logAt[slowest], logAt[slowest + 1]).toString('utf8'));
-  console.log(`slowest ${slowest === 0 ? 'before press 1' : `press ${slowest}`} ${ms(worstOf[slowest])}  ${holder ? `held by ${holder.name} ${holder.ms}` : 'no hold over 200 ms in deck.log'}`);
+  const say = (name, stretch) => {
+    const holder = longestHold(log.subarray(logAt[stretch], logAt[stretch + 1]).toString('utf8'));
+    console.log(`${name} ${ms(worstOf[stretch])}  ${holder ? `held by ${holder.name} ${holder.ms}` : 'no hold over 200 ms in deck.log'}`);
+  };
+  const slowest = worstOf.indexOf(Math.max(...worstOf.slice(1)), 1);
+  say('before press 1', 0);
+  say(`slowest press ${slowest}`, slowest);
   // The change notices by source over the run (press-read-once S2): which sent, and which carried no store write.
   const { notices } = await (await fetch(`${base}/api/health`, { signal: AbortSignal.timeout(30_000) })).json();
   console.log(`notices ${JSON.stringify(notices ?? {})}`);
