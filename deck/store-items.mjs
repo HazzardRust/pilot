@@ -85,8 +85,14 @@ export function refusePoster(kind, author) {
   if (posters && !posters.includes(writerKind(author))) throw new DeckRefusal(`a ${kind} is posted by ${andList(posters)}, not ${author}`);
 }
 
-/** Post one item to the deck. Returns the stored item. */
-export function postItem({ kind, title, body, author, longer, ...given }) {
+/** The feature's changed names as read for this post (`readGate`), or `read` here when they were not. */
+function namesOf(reads, read) {
+  if (reads?.namesError) throw new Error(reads.namesError);
+  return reads?.names ?? read();
+}
+
+/** Post one item to the deck. Returns the stored item. `reads` is what git already answered for a gate2 (`readGate`); what it lacks is read here. */
+export function postItem({ kind, title, body, author, longer, ...given }, reads) {
   requireText('kind', kind);
   if (!KIND_SHAPE.test(kind)) {
     throw new DeckRefusal(`kind must be a short name like question or walkthrough, not ${JSON.stringify(kind)}`);
@@ -171,7 +177,7 @@ export function postItem({ kind, title, body, author, longer, ...given }) {
   if (kind === KIND_GATE1 && ticket) refuseUnmerged(deck.items, ticket);
   // QA's walkthrough on a plan marked with no surface is refused naming it (L3), on one with a surface without its Differences: line (ui-design-workflow L3); a walkthrough's ticket is optional. A re-cut's gate1 says what changed (never-stuck L5), a surface gate1 its look lines.
   const walked = kind === KIND_WALKTHROUGH ? deck.items.find((each) => each.id === item.ticket) : undefined;
-  const unproven = kind === KIND_GATE2 ? [...namedWalkthroughGaps(deck.items, item), ...qaRowGaps(ticket, item, planAt), ...gate2EvidenceGaps(ticket, item, () => featureChangedNames(item.repo, deck.records?.findLast((entry) => sameRepo(entry?.repo, item.repo) && entry?.record?.ticket === ticket?.id)?.record?.base, item.sha))] : kind === KIND_GATE1 ? [...recutGate1Gaps(ticket, body), ...surfaceGate1Gaps(item.surface, body), ...baseGate1Gaps(deck.records, ticket, body)] : walkthroughPlanGaps(walked, authorKind(author), body, deck.items);
+  const unproven = kind === KIND_GATE2 ? [...namedWalkthroughGaps(deck.items, item), ...qaRowGaps(ticket, item, reads?.plan === undefined ? planAt : () => reads.plan), ...gate2EvidenceGaps(ticket, item, () => namesOf(reads, () => featureChangedNames(item.repo, deck.records?.findLast((entry) => sameRepo(entry?.repo, item.repo) && entry?.record?.ticket === ticket?.id)?.record?.base, item.sha)))] : kind === KIND_GATE1 ? [...recutGate1Gaps(ticket, body), ...surfaceGate1Gaps(item.surface, body), ...baseGate1Gaps(deck.records, ticket, body)] : walkthroughPlanGaps(walked, authorKind(author), body, deck.items);
   if (unproven.length > 0) throw new DeckRefusal(unproven.join('; ')); // every gap at once, so one retry can fix them all
   // Posting a gate2, or a concluding walkthrough on its open yellow ticket here (yellow-never-idle L2, L3; never refused for a lane, L8), turns its ticket green, and posting the closing report closes and resolves it, in this same write (ticket-states spec 1, L3, A1); signing the gate2 moves nothing.
   if (kind === KIND_GATE2) concludeOn(deck, ticket);
@@ -392,9 +398,10 @@ const NEEDS_ATTENTION = /^Needs attention:/;
  * sequence number, and that is the mechanism rather than an omission: a sequence number is what wakes a waiting session, and no session
  * may be woken by its own words. A pass does wake one — the new owner, with the user's words it carries. `promise: true` is stored on
  * the message: the thread is owed until the pilot's next reply (yellow-lane A2, `deck/owed.mjs`). The lander's `Needs attention:` on a
- * signed or landed gate2 is the other: a deck line under its byline, whoever owns the gate2, since it has no `SendMessage` (L8).
+ * signed or landed gate2 is the other: a deck line under its byline, whoever owns the gate2, since it has no `SendMessage` (L8). `rows`
+ * is the process list already read for a `Land again`.
  */
-export function addPilotMessage(id, text, author, to, promise) {
+export function addPilotMessage(id, text, author, to, promise, rows) {
   requireText('message', text);
   refuseCredentials('this message', text);
   if (promise !== undefined && promise !== true) throw new DeckRefusal('promise is true or left out');
@@ -404,7 +411,7 @@ export function addPilotMessage(id, text, author, to, promise) {
     if (refusal) throw new DeckRefusal(refusal);
     const repliedAt = new Date().toISOString();
     // The pilot's Resolving and Land again on a landing conflict are its whoever owns the gate2 (L7).
-    const landingWord = to === undefined && landingReply(item, text, writerKind(author), repliedAt);
+    const landingWord = to === undefined && landingReply(item, text, writerKind(author), repliedAt, rows);
     // The lander has no SendMessage (standing-lander L5, L8): its `Needs attention:` on a gate2 it lands is the deck line that wakes
     // the pilot. No `touchRuns`: the lander is not the run's writer, so its line neither refreshes nor undismisses the run.
     const landing = chosenOf(item) === SIGN_OFF || item.landing?.state === 'landed';

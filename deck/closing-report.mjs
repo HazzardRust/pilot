@@ -238,7 +238,7 @@ export function closeLanded(gate2Id) {
  * Run `slug`'s worktree paths still on disk as the report posts (lander-tail spec 5, A3): read from git
  * only, no fetch and no prune. The error when git cannot list, so the post goes on with `none recorded: <why>`.
  */
-function worktreesLeft(repo, slug) {
+export function worktreesLeft(repo, slug) {
   try {
     return runWorktrees(repo, slug).filter((dir) => fs.existsSync(dir));
   } catch (err) {
@@ -246,29 +246,18 @@ function worktreesLeft(repo, slug) {
   }
 }
 
+/** No body: a blank one (`""`, whitespace) too, since an MCP client may send one for an optional string (lander-tail spec 1). */
+const isBodiless = (body) => body === undefined || (typeof body === 'string' && body.trim() === '');
+
 /**
- * Post an item as `deck_post` does, filling the lander's bodiless report first (lander S15, L12): a `report`
- * with a ticket and no body, on a ticket whose newest gate2 has landed, takes its title and body from
- * `closingReportOf` over the ticket's run record, and the deck notes `REPORT_DUE` on it so the pilot's
- * `Findings:` reply follows as before (one-integration-line spec 8). Only the lander's, or the pilot's
- * unstamped, is filled, and only from a gate2 of the caller's own repository. A blank body (`""`, whitespace)
- * is no body: an MCP client may send one for an optional string (lander-tail spec 1). A report with a body is
- * posted as it came; a bodiless one before its gate2 has landed is refused: there is nothing to fill it from.
- * The fill posts the ticket's steps thread (`stepsOf`) first, unless one already names the ticket, and refuses
- * a second report on the ticket (human-steps L2, spec 8). The filled report also finishes the ticket's record
- * (`finishRecord`), the lander having no run id of its own for `deck_status`.
+ * The landed gate2 and the run record a bodiless report is filled from, or null for a post that is not one: only the
+ * lander's, or the pilot's unstamped, is filled, and only from a gate2 of the caller's own repository. One before its
+ * gate2 has landed, with no run record, or a second on its ticket is refused: there is nothing to fill it from.
  */
-export function postFilled(fields) {
-  const { kind, body, ticket, author, repo } = fields ?? {};
-  const bodiless = body === undefined || (typeof body === 'string' && body.trim() === '');
-  // A blank gate2 body gets no section, so the empty-body refusal still fires.
-  if (kind === KIND_GATE2 && typeof ticket === 'string' && typeof body === 'string' && !bodiless) {
-    const closes = pilotClosesOf(listItems(), ticket, repoOf(repo) ?? repo);
-    return postItem(closes.length > 0 ? { ...fields, body: `${body}\n\n${closedByPilotLines(closes).join('\n')}` } : fields);
-  }
-  if (kind !== KIND_REPORT || !bodiless || typeof ticket !== 'string') return postItem(fields);
+export function fillOf({ kind, body, ticket, author, repo }) {
+  if (kind !== KIND_REPORT || !isBodiless(body) || typeof ticket !== 'string') return null;
   // Only the lander, or the pilot unstamped, closes a ticket this way; any other writer gets the empty-body refusal.
-  if (!LANDING_KINDS.includes(author === undefined ? 'pilot' : authorKind(author))) return postItem(fields);
+  if (!LANDING_KINDS.includes(author === undefined ? 'pilot' : authorKind(author))) return null;
   const gate = listItems().findLast((item) => item.kind === KIND_GATE2 && item.ticket === ticket);
   if (gate && !sameRepo(repoOf(repo) ?? repo, repoOf(gate.repo) ?? gate.repo)) {
     throw new DeckRefusal(`a report without a body is filled from its own repository's gate2, and ${ticket}'s is in another repository`);
@@ -281,12 +270,33 @@ export function postFilled(fields) {
   // A report built from no record would close the ticket on an empty one; the lander is told instead.
   if (!record) throw new DeckRefusal(`a report without a body is filled from the run record, and no run record names ${ticket}`);
   // A retried post (human-steps spec 8): the ticket's one report stands, and a lost one finds its thread posted.
-  const items = listItems();
-  const first = items.find((item) => item.kind === KIND_REPORT && item.ticket === ticket);
+  const first = listItems().find((item) => item.kind === KIND_REPORT && item.ticket === ticket);
   if (first) throw new DeckRefusal(`${ticket} already has its closing report, ${first.id}`);
-  const left = worktreesLeft(gate.repo, record.slug);
+  return { gate, record };
+}
+
+/**
+ * Post an item as `deck_post` does, filling the lander's bodiless report first (lander S15, L12): a `report`
+ * with a ticket and no body, on a ticket whose newest gate2 has landed (`fillOf`), takes its title and body from
+ * `closingReportOf` over the ticket's run record, and the deck notes `REPORT_DUE` on it so the pilot's
+ * `Findings:` reply follows as before (one-integration-line spec 8). A report with a body is posted as it came.
+ * The fill posts the ticket's steps thread (`stepsOf`) first, unless one already names the ticket (human-steps L2,
+ * spec 8). The filled report also finishes the ticket's record (`finishRecord`), the lander having no run id of its
+ * own for `deck_status`. `reads` is what git already answered for this post (`readGate`); what it lacks is read here.
+ */
+export function postFilled(fields, reads) {
+  const { kind, body, ticket, repo } = fields ?? {};
+  // A blank gate2 body gets no section, so the empty-body refusal still fires.
+  if (kind === KIND_GATE2 && typeof ticket === 'string' && typeof body === 'string' && !isBodiless(body)) {
+    const closes = pilotClosesOf(listItems(), ticket, repoOf(repo) ?? repo);
+    return postItem(closes.length > 0 ? { ...fields, body: `${body}\n\n${closedByPilotLines(closes).join('\n')}` } : fields, reads);
+  }
+  const fill = fillOf(fields ?? {});
+  if (fill === null) return postItem(fields, reads);
+  const { gate, record } = fill;
+  const left = reads?.left ?? worktreesLeft(gate.repo, record.slug);
   // The steps thread before the report (L2), so the report's post leaves the ticket green under it.
-  if (!items.some((item) => item.kind === KIND_STEPS && item.ticket === ticket)) {
+  if (!listItems().some((item) => item.kind === KIND_STEPS && item.ticket === ticket)) {
     postSteps({ ticket, repo: gate.repo, title: `Human steps: ${said(record.feature ?? record.slug)}`, steps: stepsOf(record, gate) });
   }
   // Filed under the gate2's repository, as the deck's own report was, never the poster's worktree.

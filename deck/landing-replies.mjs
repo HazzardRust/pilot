@@ -54,13 +54,17 @@ export function keptWorktree(dir, gate2) {
   }
 }
 
+/** The refusal when the process list that would say whether the last land lives could not be read. */
+export const uncheckedLanding = (pid, err) => new DeckRefusal(`landing ${pid} could not be checked (${err?.message ?? err}); nothing run`);
+
 /**
  * A `Resolving` or `Land again` on a gate2, applied to `item.landing` in the caller's write; true when it is one, so
  * the pilot or the lander writes it whoever owns the gate2 (L7). Only theirs (`LANDING_KINDS`): another author's is refused while a conflict stands, and the user's are
  * plain replies that never reach here. `Land again` needs a refused landing: with a conflict, one whose kept worktree still holds (the pilot's or the
  * lander's); without one, the lander's alone, which lands fresh. It leaves it `running` with the conflict cleared, so a second one is refused.
+ * `rows` is the process list already read for it (`gateReads`); without it, a living pid reads the list here.
  */
-export function landingReply(item, text, kind, at) {
+export function landingReply(item, text, kind, at, rows) {
   const again = LAND_AGAIN.test(text);
   if (item.kind !== KIND_GATE2 || !(again || RESOLVING.test(text))) return false;
   const { landing } = item;
@@ -79,9 +83,9 @@ export function landingReply(item, text, kind, at) {
   if (landing?.pid !== undefined) {
     let held;
     try {
-      held = landChildOf(landing);
+      held = landChildOf(landing, rows && { table: () => rows });
     } catch (err) {
-      throw new DeckRefusal(`landing ${landing.pid} could not be checked (${err?.message ?? err}); nothing run`);
+      throw uncheckedLanding(landing.pid, err);
     }
     if (held) throw new DeckRefusal(`landing ${landing.pid} still holds ${landDir(item.id)}; nothing run`);
   }
