@@ -54,7 +54,7 @@
     },
     {
       "slice": "S6",
-      "state": "implementing",
+      "state": "pushed 20c0a34",
       "after": [
         "S1",
         "S8"
@@ -64,7 +64,7 @@
     },
     {
       "slice": "S7",
-      "state": "pushed a256003",
+      "state": "integrated",
       "after": [
         "S2"
       ],
@@ -82,7 +82,7 @@
     },
     {
       "slice": "S9",
-      "state": "implementing",
+      "state": "pushed e92dcca",
       "after": [
         "S2"
       ],
@@ -102,24 +102,9 @@
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-self-right-s11"
     }
   ],
-  "next": "Integrating S7 (a256003e). S3 also makes a problem right stopped by its agent end as a case. S3, S4, S6 building, S9 in review. S4's B8 waits for S3 integrated. Last slice re-pins SPAWN/GIT_CEILING from a full run.",
-  "updatedAt": "2026-12-23T21:02:29.045Z",
+  "next": "S9 integrating; then integrate S6 (20c0a349, both reviewers approve). S3's successor doing review, gate, live run; S4 at its gate; S4's B8 waits for S3. QA must see a live right in Tickets. Last slice re-pins SPAWN/GIT_CEILING from a full run.",
+  "updatedAt": "2026-12-23T21:15:28.392Z",
   "friction": [
-    {
-      "agent": "pilot-architect",
-      "what": "a new worktree has no node_modules, so the first test run failed until npm ci",
-      "evidence": "pilot-design-self-right"
-    },
-    {
-      "agent": "pilot-architect",
-      "what": "the short path is named in 27 files outside the ADRs and designs, so removing it took two slices",
-      "evidence": "docs/design/self-right/architecture.md section 6"
-    },
-    {
-      "agent": "pilot-architect",
-      "what": "pilot base answers differently by directory: feat/deck-media in the shared checkout, hazzardrust-pilot in the design worktree",
-      "evidence": "itm_820462de450e, 2026-12-23"
-    },
     {
       "agent": "pilot-architect",
       "what": "a hook refused sed -i on GLOSSARY-LOG.md during a merge; redone with Edit",
@@ -313,6 +298,23 @@
       "what": "pilot worktrees add left a tree untagged again when another slice added one at the same moment",
       "evidence": "S7: found 2 new trees, not one",
       "size": 101195
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "a bare node --test on integrate-base.test.mjs fails 10 tests because only the gate sets PILOT_BRANCH; two implementers diagnosed it",
+      "evidence": "scripts/gate.mjs:232; 10 fail on the untouched feature tip, 11 pass with PILOT_BRANCH=pilot"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "S3 filled its context with the code written but no gate, live run or review; sync.mjs, checks.mjs, pilot-branch.mjs and the design were read nearly whole",
+      "evidence": "wip 0d2ca07e, 633 lines added",
+      "size": 235692
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "S6 reached its context limit before its second reviewer could run; the Chrome tools were missing, so it drove headless Chrome by script",
+      "evidence": "handed off at 20c0a349, green and pushed",
+      "size": 242594
     }
   ],
   "trailers": {
@@ -360,6 +362,21 @@
         "Evidence: B6 run: right 94886f74fbdf started, saved e1fcdb4, started, done in 80 s; 2 agents, 1 right, the pilot branch did not move; argv differed by --plugin-dir, --output-format stream-json, --verbose, and the marks were lowered for the first agent"
       ]
     },
+    "S6": {
+      "at": "20c0a3494ffde18363517f0d12c57fabcbbd23d7",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE",
+        "Reviewed-by: pilot:rust-reviewer: APPROVE",
+        "Review: pilot:typescript-reviewer a1349748a2eb22540 0/0/0/0/0 0 0 0 0",
+        "Review: pilot:rust-reviewer a14671197569b0aa0 0/0/0/0/0 0 0 0 0",
+        "Evidence: B1 test: red (module missing), then green. Flagged in red, yellow and green lanes; not for a signed plan, a closed ticket or all-`planned` rows.",
+        "Evidence: B2 test: red, then green, over the real event log. One entry while fixing, reading and landing; none once ended.",
+        "Evidence: B3 test: red, then green. Markup in a check's text is escaped on the page. The test puts markup in the cause's text only: `openRight` refuses a branch name that could hold it.",
+        "Evidence: B4 look: page and Rune, light and dark. `no signed plan` on the yellow and green rows, two lines above the queues. On the page, 0 links or buttons in the lines.",
+        "Evidence: B5 look: the 0.9.20 prebuilt (sha256 starts ed4af840ff1e, as pinned) shows its tickets with neither new item. I opened only the light, shut shot.",
+        "Evidence: B6 look: chevrons right while shut and down while open, `spec` and `threads`, light and dark, 0 boxes. Before: a box beside each."
+      ]
+    },
     "S7": {
       "at": "a256003e57f5aa5f1309507c845523de73fade01",
       "lines": [
@@ -383,6 +400,17 @@
         "Evidence: B2 test: the same gate2 with the table gives [] for 1, 2 and 3 slices; red before (the Verdict-line gap), green after",
         "Evidence: B3 test: lanesFrom refusal is the planned text for 1, 2 and 3 slices; red before (is short path), green after",
         "Evidence: B4 test: 0 tracked files in deck/ and hooks/ match, deck/README.md aside; red before with 18 files"
+      ]
+    },
+    "S9": {
+      "at": "e92dcca56eeb8e645ccf1f8faccb3e6854006b30",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: WARN",
+        "Review: pilot:typescript-reviewer a05a9f76dd1e0cb9b 0/0/1/4/0 0 0 3 2",
+        "Evidence: B1 test: red on the tip (15 matches in 8 files), green on S9 (0 matches)",
+        "Evidence: B2 test: red on the tip (\"the Gate 2 rule stands once\"), green on S9; the signed text stands word for word",
+        "Evidence: B3 read: pilot-concluding step 7: \"When the feature diff hits the security trigger … spawn one `pilot:security-reviewer` on that diff … It is the ticket's one security review\". pilot-slices no longer has its own copy",
+        "Evidence: B4 read: agents/pilot.md, trivial work: \"`deck_status` with `slug`, `ticket` and one row, `S1`, `implementing`, before the first edit, so Tickets shows it\""
       ]
     },
     "S10": {
@@ -471,7 +499,8 @@
     {
       "agent": "pilot:pilot-implementer",
       "slice": "S3",
-      "start": "2026-12-23T20:57:30.000Z"
+      "start": "2026-12-23T20:57:30.000Z",
+      "end": "2026-12-23T21:07:05.000Z"
     },
     {
       "agent": "pilot:pilot-implementer",
@@ -481,7 +510,8 @@
     {
       "agent": "pilot:pilot-implementer",
       "slice": "S6",
-      "start": "2026-12-23T20:57:32.000Z"
+      "start": "2026-12-23T20:57:32.000Z",
+      "end": "2026-12-23T21:12:00.000Z"
     },
     {
       "agent": "pilot:pilot-implementer",
@@ -492,7 +522,19 @@
     {
       "agent": "pilot:pilot-implementer",
       "slice": "S9",
-      "start": "2026-12-23T20:57:34.000Z"
+      "start": "2026-12-23T20:57:34.000Z",
+      "end": "2026-12-23T21:10:00.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S3",
+      "start": "2026-12-23T21:09:30.000Z"
+    },
+    {
+      "agent": "pilot:rust-reviewer",
+      "slice": "S6",
+      "start": "2026-12-23T21:12:10.000Z",
+      "end": "2026-12-23T21:15:15.000Z"
     }
   ],
   "tests": [
@@ -639,6 +681,24 @@
       "exit": 0,
       "minutes": 2.15,
       "at": "2026-12-23T21:01:34.515Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/self-right-s9",
+      "sha": "e92dcca56eeb8e645ccf1f8faccb3e6854006b30",
+      "scope": "selected 72 of 868 test files since a2f4f0f; deferred: scripts/select-tests.mjs changed, selection is 56528 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 2.17,
+      "at": "2026-12-23T21:04:30.263Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/self-right-s6",
+      "sha": "20c0a3494ffde18363517f0d12c57fabcbbd23d7",
+      "scope": "selected 85 of 869 test files since a2f4f0f; deferred: selection is 49786 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 1.49,
+      "at": "2026-12-23T21:11:36.099Z"
     }
   ]
 }
