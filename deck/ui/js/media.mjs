@@ -1,5 +1,5 @@
 /*
- * A page's media (deck-media; ADR NNNN): files dropped on a reply box, the players, and the viewer, each under its own
+ * A page's media (deck-media; ADR 0297): files dropped on a reply box, the players, and the viewer, each under its own
  * comment.
  *
  * Files dropped on a reply box (spec 1, §2a E3 E5 E6 E7 E15 E18). `dropFiles(form)` makes a reply

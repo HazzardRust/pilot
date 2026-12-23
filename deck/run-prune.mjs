@@ -11,6 +11,7 @@ import { spawn as spawnChild } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { EVENT } from '../hooks/lib/deck-events.js';
 import { killTree } from '../hooks/lib/platform.js';
 import { landingSpawnOptions, watch } from './landing.mjs';
 import { findCredential } from './store.mjs';
@@ -48,7 +49,7 @@ export function startRunPrune(ticket, repo, slug, stage, deps = {}) {
 
   const say = (text) => {
     try {
-      note(ticket, text);
+      note(ticket, EVENT.worktreesPruned, text);
     } catch (err) {
       console.error('[deck] a run prune note failed:', err?.message ?? err);
     }

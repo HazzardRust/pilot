@@ -116,9 +116,38 @@ export const daemonEnv = (dir, port, env = process.env) => ({
   PILOT_USAGE_FILE: path.join(dir, 'context-usage-state.json'),
 });
 
+/** Ports tried when none was asked for. */
+const PORT_TRIES = 3;
+/** The three ways daemon.mjs's `whoHolds` words a port it could not bind. */
+const PORT_HELD = /\[deck\] .*(is held by another program|is already serving|was held a moment ago)/;
+
+/** `: <line>` for the last line of the scratch `dir`'s deck.log, or nothing when there is none. */
+function lastWords(dir) {
+  try {
+    const line = fs.readFileSync(path.join(dir, 'deck.log'), 'utf8').trim().split('\n').at(-1);
+    return line ? `: ${printable(line)}` : '';
+  } catch (err) {
+    return err.code === 'ENOENT' ? '' : `: deck.log unreadable (${err.code})`;
+  }
+}
+
+/**
+ * `startAt` on a free port, or on `port`. `freePort` lets its port go before the daemon binds it, so one
+ * taken in between is swapped for another, unless it was asked for.
+ */
 async function launch(port, seed) {
   if (port === DECK_PORT) throw new Error(`port ${port} is the user's deck; a scratch deck never takes it`);
-  const chosen = await freePort(port ?? 0);
+  for (let tries = 1; ; tries += 1) {
+    try {
+      return await startAt(await freePort(port ?? 0), seed);
+    } catch (err) {
+      if (port !== undefined || tries === PORT_TRIES || !PORT_HELD.test(err.message)) throw err;
+    }
+  }
+}
+
+/** One daemon on `chosen`, in a fresh scratch dir that is removed when it does not come up. */
+async function startAt(chosen, seed) {
   const url = `http://${DECK_HOST}:${chosen}`;
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pilot-scratch-'));
   try {
@@ -163,8 +192,9 @@ async function launch(port, seed) {
   }
 
   if (exited === null) daemon.kill();
+  const said = lastWords(dir);
   fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
-  throw new Error(`no scratch deck answered ${url}: ${exited ?? `none after ${timeout}ms`}`);
+  throw new Error(`no scratch deck answered ${url}: ${exited ?? `none after ${timeout}ms`}${said}`);
 }
 
 /**

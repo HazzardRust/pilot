@@ -1,5 +1,5 @@
 /**
- * The media routes (deck-media §3 API table, L3, L4, ADR NNNN). `route` in `server-routes.mjs` has checked the Host, the
+ * The media routes (deck-media §3 API table, L3, L4, ADR 0297). `route` in `server-routes.mjs` has checked the Host, the
  * Origin of a write and the deck secret before either is reached, so neither is exempt from the guard.
  *
  * - `POST /api/media?item=<id>&name=<n>`: the request body is the file's bytes, `Content-Length` required. 201 with the

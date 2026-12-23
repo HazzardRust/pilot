@@ -1,4 +1,4 @@
-//! Media in the window (deck-media spec 1, 3, 15; A10; ADR NNNN): pictures under a thread's messages and
+//! Media in the window (deck-media spec 1, 3, 15; A10; ADR 0297): pictures under a thread's messages and
 //! files dropped on the reply box. A picture is fetched over loopback with the deck secret, from the
 //! descriptor's url alone (L3, L4), never read from a path, and decoded on Rune's image workers; the
 //! fetch and the upload each run on a thread of their own, so the UI thread neither waits on the deck

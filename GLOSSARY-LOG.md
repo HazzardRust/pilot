@@ -100,11 +100,17 @@ Each change to `GLOSSARY.md`, one row per term added, changed or removed, with t
 | 2026-12-15 | handoff-rate | added | Token figure |
 | 2026-12-15 | handoff-rate | added | Early |
 | 2026-12-15 | handoff-rate | added | Rate |
-| 2026-12-22 | edge-cases-in-plans | added | Edge case |
-| 2026-12-22 | edge-cases-in-plans | added | Unsized ticket |
 | 2026-12-23 | deck-media | added | Owner (media) |
 | 2026-12-23 | deck-media | added | Descriptor |
 | 2026-12-23 | deck-media | added | Media |
 | 2026-12-23 | deck-media | added | Kept media |
 | 2026-12-23 | deck-media | added | Recording |
 | 2026-12-23 | deck-media | added | Chip |
+| 2026-12-22 | edge-cases-in-plans | added | Edge case |
+| 2026-12-22 | edge-cases-in-plans | added | Unsized ticket |
+| 2026-12-23 | deck-message-events | added | Deck event |
+| 2026-12-23 | deck-message-events | added | Deck note |
+| 2026-12-23 | deck-message-events | added | Quiet message |
+| 2026-12-23 | deck-message-events | added | Waking message |
+| 2026-12-23 | deck-message-events | added | Deck pause |
+| 2026-12-23 | deck-message-events | changed | Idle |

@@ -13,6 +13,7 @@ import { spawn as spawnChild } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { EVENT } from '../hooks/lib/deck-events.js';
 import { killTree } from '../hooks/lib/platform.js';
 import { landingSpawnOptions, watch } from './landing.mjs';
 import { findCredential } from './store.mjs';
@@ -62,9 +63,9 @@ export function startPrWrite(ticketId, repo, deps = {}) {
   const state = { queued: null };
   writes.set(ticketId, state);
 
-  const say = (text) => {
+  const say = (write) => {
     try {
-      note(ticketId, text);
+      write();
     } catch (err) {
       console.error('[deck] a feature PR note failed:', err?.message ?? err);
     }
@@ -72,10 +73,10 @@ export function startPrWrite(ticketId, repo, deps = {}) {
   const settle = ({ ok, line }) => {
     if (ok) {
       lastFailure.delete(ticketId);
-      if (/^feature PR #\d+ opened$/.test(line)) say(line);
+      if (/^feature PR #\d+ opened$/.test(line)) say(() => note(ticketId, EVENT.prOpened, line));
     } else if (lastFailure.get(ticketId) !== line) {
       lastFailure.set(ticketId, line);
-      say(`feature PR not updated: ${line}`);
+      say(() => note(ticketId, EVENT.prNotUpdated, `feature PR not updated: ${line}`));
     }
     writes.delete(ticketId);
     if (state.queued) startPrWrite(ticketId, state.queued.repo, state.queued.deps);

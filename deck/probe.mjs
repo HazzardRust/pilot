@@ -4,6 +4,8 @@
  * the held-port check, doctor and the client's join ask it in later slices.
  */
 
+import { isCommit } from './version.mjs';
+
 const isText = (value) => typeof value === 'string' && value !== '';
 /** `awake.since` is printed by `pilot doctor`, so only a `toISOString()` shape is copied, never a control character. */
 const ISO_TIME = /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d{3})?Z$/;
@@ -32,6 +34,7 @@ export async function probeDeck(url, { timeoutMs = 1000 } = {}) {
     state: 'deck',
     pid: health.pid,
     ...(isText(health.version) && { version: health.version }),
+    ...(isCommit(health.commit) && { commit: health.commit }),
     ...(isText(health.startedAt) && { startedAt: health.startedAt }),
     ...(isText(health.root) && { root: health.root }),
     ...(typeof health.checkout === 'boolean' && { checkout: health.checkout }),

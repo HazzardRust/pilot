@@ -10,6 +10,8 @@
  * through the snapshot throws instead of reaching the next reader.
  */
 
+import { successorDue } from './crew-handoff.mjs';
+import { pauseOf } from './deck-pause.mjs';
 import { digestsOf } from './digest.mjs';
 import { KIND_CHAT, sameRepo } from './items.mjs';
 import { lanesOf } from './lanes.mjs';
@@ -20,6 +22,17 @@ import { deckSnapshot } from './store-snapshot.mjs';
 import { budgetFor, coPilotFor, recordForTicket, resumableRecordFor, yellowHeadOf } from './store-runs.mjs';
 import { workSince } from './work.mjs';
 
+/**
+ * The yellow head a session start re-briefs from. A paused deck serves the co-pilot's own ticket alone, while it is live
+ * or its successor is owed: any other is new work (deck-message-events A10).
+ */
+function yellowFor(repo, deck) {
+  if (pauseOf(deck) === null) return yellowHeadOf(repo, deck);
+  const coPilot = coPilotFor(repo, deck);
+  if (coPilot === null || !(coPilot.live || successorDue(deck.items, coPilot.ticket, repo))) return null;
+  return yellowHeadOf(repo, { ...deck, items: deck.items.filter(({ id }) => id === coPilot.ticket) });
+}
+
 /** The record answer for `query` (`repo`, and `ticket` when asked for), read off `deck`. Throws `DeckRefusal` as each helper does. */
 export function recordAnswer(query, deck = deckSnapshot()) {
   const repo = query.get('repo');
@@ -27,7 +40,7 @@ export function recordAnswer(query, deck = deckSnapshot()) {
   const ticket = query.get('ticket');
   // Without `ticket`, a main directory's yellow head too (yellow-agent S6): the main session's co-pilot to re-brief.
   const found = ticket === null
-    ? { record: resumableRecordFor(repo, deck), yellow: yellowHeadOf(repo, deck) }
+    ? { record: resumableRecordFor(repo, deck), yellow: yellowFor(repo, deck) }
     : recordForTicket(repo, ticket, deck);
   // And how many agents this session holds, itself included (pilot-branch L27): the main half of the split.
   // And whether this directory's co-pilot is live (clear-waits-co-pilot L7): the hand-off mod's look holds its /clear on it.
