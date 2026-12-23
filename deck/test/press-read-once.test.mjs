@@ -30,6 +30,7 @@ import { readLander, writeLander } from '../store-landers.mjs';
 import { deckSnapshot, snapshotParses } from '../store-snapshot.mjs';
 import { seeThread } from '../view/thread.mjs';
 import { deckOnAPort, postStored, shapedTicketBody, takeLive, tempDeck, withTicket } from '../testUtils.mjs';
+import { writeTurn } from '../write-line.mjs';
 
 const REPO = path.join('D:', 'work', 'press');
 const DAY = 24 * 60 * 60 * 1000;
@@ -328,11 +329,12 @@ function landable(t, n) {
 }
 
 /** What `child`'s exit makes the store do: `[reads of its own, writes, parses the pages share]`. */
-async function settleUse(child, code, said) {
+async function settleUse(child, code, said, after = () => {}) {
   const parses = snapshotParses();
-  const { reads, writes } = await storeUse(() => {
+  const { reads, writes } = await storeUse(async () => {
     child.stdout.emit('data', said);
     child.emit('close', code, null);
+    await after();
     return { content: [{}] };
   });
   const shared = snapshotParses() - parses;
@@ -361,21 +363,24 @@ test('a landing settles its thread, its row and its gate2 in one read and one wr
   assert.deepEqual({ no, yes }, { no: [1, 1, 1], yes: [1, 1, 1] }, '[own reads, writes, shared parses]');
 });
 
-test('a settle starts the queued landing on the read it settled on', async (t) => {
+test('a settle starts the queued landing in a later pass, on one read of its own', async (t) => {
   tempDeck(t);
   const { gates: [first, second, third], children, row, deps } = landable(t, 3);
   const states = () => [first, second, third].map(({ id }) => listItems().find((item) => item.id === id).landing.state);
   for (const { id } of [first, second, third]) startLanding(id, deps);
   assert.deepEqual(states(), ['running', 'queued', 'queued']);
 
-  const use = await settleUse(children[0], 1, 'NOT landed: the suite is red');
+  const use = await settleUse(children[0], 1, 'NOT landed: the suite is red', async () => {
+    assert.equal(children.length, 1, 'not in the settle itself');
+    await writeTurn();
+  });
 
   assert.deepEqual(states(), ['refused', 'running', 'queued']);
   assert.equal(children.length, 2, 'one land in the repository at a time');
   assert.equal(listItems().find((item) => item.id === second.id).landing.pid, children[1].pid);
   assert.deepEqual([row(first.ticket), row(second.ticket).slice(0, 18)], ['refused: the suite is red', 'landing started in']);
-  // Writes: the settle, `running` before the spawn, the pid after it. Reads: one for the three, one for the third's place in the queue.
-  assert.deepEqual([use[0], use[1]], [2, 3], '[own reads, writes]');
+  // Writes: the settle, `running` before the spawn, the pid after it. Reads: the settle's, the start's, the third's place in the queue.
+  assert.deepEqual([use[0], use[1]], [3, 3], '[own reads, writes]');
 });
 
 // deck-never-blocks S14 (B3): a note is a cell on a table, and the landing is signed.
@@ -444,11 +449,11 @@ test("a Sign off's lander starts on a later turn, and one that throws is only lo
   await setImmediate();
   assert.deepEqual(started, [], 'not in the press, nor in the turn its notice runs in');
   await setImmediate();
+  await setImmediate();
   assert.deepEqual(started, [REPO]);
   ensureLanderSoon(REPO, announce, () => ({ started: false }));
   ensureLanderSoon(REPO, announce, () => ({ started: true }));
-  await setImmediate();
-  await setImmediate();
+  for (let pass = 0; pass < 4; pass += 1) await setImmediate();
   assert.deepEqual(announced, ['lander'], 'a start alone is announced: it closed hand-offs after the press was');
   assert.match(String(logged.mock.calls[0].arguments), /no lander started in .*no lander/);
 });

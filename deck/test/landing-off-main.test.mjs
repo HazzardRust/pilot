@@ -13,6 +13,7 @@ import { EventEmitter } from 'node:events';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { setImmediate as nextTurn } from 'node:timers/promises';
 
 import { KIND_GATE2, SIGN_OFF } from '../items.mjs';
 import { holdLanding } from '../land-child.mjs';
@@ -23,8 +24,8 @@ import { tempDeck, withTicket } from '../testUtils.mjs';
 const REFUSED = 'NOT landed: origin/feat/x is at 9999999, the gate2 signed 0305827; nothing run';
 const reread = (id) => listItems().find((item) => item.id === id);
 const deckLines = (id) => reread(id).replies.filter((message) => message.author === 'deck').map((message) => message.text);
-/** Every step queued behind a settled promise has run. */
-const turn = () => new Promise((resolve) => setImmediate(resolve));
+/** Every step queued behind a settled promise has run, a settle's turn and the queued start's after it too. */
+const turn = async () => { for (let pass = 0; pass < 3; pass += 1) await nextTurn(); };
 
 /** A repository, and the path of a linked worktree of it that is gone. */
 function aRepo(t) {
@@ -85,9 +86,34 @@ test('a second Sign off queues behind a recreate', async (t) => {
 
   children[0].emit('close', 1, null);
   assert.match(deckLines(first.id).at(-1), /^recreated .+ at 0305827; NOT landed: /);
+  await turn();
   assert.equal(children.length, 2, 'the settle starts the second');
   assert.equal(reread(second.id).landing.state, 'running');
   children[1].emit('close', 1, null);
+});
+
+// deck-never-blocks S17 (B1): together they held every page for over a second.
+test('two refused recreates and the queued start each take a pass of the loop of their own', async (t) => {
+  tempDeck(t);
+  const [at, other] = [aRepo(t), aRepo(t)];
+  const { children, recreates, deps } = seams();
+  const ids = [at, at, other].map((where) => {
+    const { id } = aGate2(where);
+    startLanding(id, deps);
+    return id;
+  });
+  const states = () => ids.map((id) => reread(id).landing.state).join(' ');
+  present(at);
+  for (const { reject } of recreates) reject(new DeckRefusal(REFUSED));
+
+  const seen = [states()];
+  for (let pass = 0; pass < 6; pass += 1) {
+    await nextTurn();
+    if (states() !== seen.at(-1)) seen.push(states());
+  }
+
+  assert.deepEqual(seen, ['running queued running', 'refused queued running', 'refused queued refused', 'refused running refused']);
+  children[0].emit('close', 1, null);
 });
 
 test('a refused recreate frees the queue', async (t) => {
@@ -105,7 +131,7 @@ test('a refused recreate frees the queue', async (t) => {
   await turn();
   assert.equal(deckLines(first.id).at(-1), REFUSED);
   assert.equal(reread(first.id).landing.state, 'refused');
-  assert.deepEqual(announced, ['landing-settled'], 'the pages repaint, since no request is left to answer');
+  assert.deepEqual(announced, ['landing-settled', 'landing-queued'], 'the pages repaint after each, since no request is left to answer');
   assert.equal(reread(second.id).landing.state, 'running');
   assert.equal(children.length, 1, 'the second alone was spawned');
   children[0].emit('close', 1, null);
@@ -174,6 +200,7 @@ test('a recreate counts as a landing', async (t) => {
   await turn();
   assert.equal(landingsRunning(), 1, 'counted once while land runs');
   children[0].emit('close', 1, null);
+  await turn();
   assert.equal(landingsRunning(), 0);
 });
 

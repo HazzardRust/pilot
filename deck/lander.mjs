@@ -11,6 +11,7 @@ import os from 'node:os';
 import { EVENT } from '../hooks/lib/deck-events.js';
 import { startHeadless, headlessArgs } from './headless-start.mjs';
 import { held } from './hold-log.mjs';
+import { writeTurn } from './write-line.mjs';
 import { KIND_CREW_HANDOFF, KIND_GATE2, KIND_REPORT, SIGN_OFF, authorKind, isOpen, messagesOf, repoKey, sameRepo } from './items.mjs';
 import { keptWorktree, landerDue } from './landing-replies.mjs';
 import { isRunning, repoOf } from './runs.mjs';
@@ -211,7 +212,8 @@ export function ensureLander(repo, deps = {}) {
 /**
  * A Sign off's `ensureLander`, once the press is answered (deck-never-blocks S13). A deck that dies before it runs leaves
  * the signed gate2 due, and the next start's `reconcileLanders` starts the lander, unless its crash count is at the cap.
- * Two turns: the first runs with the press's change notice, before a waiting request is read, and the second after one.
+ * Three turns: the first runs with the press's change notice, before a waiting request is read, the second after one, and
+ * the third is `writeTurn`'s, so the start shares no pass with another write (S17).
  * A start closes hand-offs, so it is announced.
  */
 export function ensureLanderSoon(repo, announce, ensure = ensureLander) {
@@ -222,7 +224,7 @@ export function ensureLanderSoon(repo, announce, ensure = ensureLander) {
       console.error(`[deck] no lander started in ${repo}:`, err);
     }
   };
-  setImmediate(() => setImmediate(start));
+  setImmediate(() => void writeTurn().then(start));
 }
 
 /**

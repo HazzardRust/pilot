@@ -2,7 +2,7 @@
  * The line writes stand in while the deck warms its store encoder (deck-never-blocks S15): a store write encodes the
  * whole deck in one hold, so one that ran before the warm-up ended would do all it had left. Each writer that asks gets
  * a turn of the event loop of its own, in the order they asked, so the ones let go do not add up to one hold either.
- * With nothing to wait for, a turn is given at once. Every request with a body asks, `deck_read` and `deck_wait` included;
+ * With nothing to wait for, a turn is the next pass of the loop, never the caller's own (S17). Every request with a body asks, `deck_read` and `deck_wait` included;
  * pages and other GETs never do, but for a thread whose notice opening it clears.
  */
 
@@ -10,7 +10,7 @@ import { setImmediate as nextTurn } from 'node:timers/promises';
 
 import { charged, mark } from './hold-log.mjs';
 
-/** The last turn given out, or null when a write need not wait. */
+/** The last turn given out, or null when none is out. */
 let last = null;
 
 /** Puts `turn` at the end of the line; the line is gone once its last turn has come. */
@@ -41,19 +41,18 @@ export function holdWrites(until, { limitMs = WARM_LIMIT_MS, log = console.error
 
 /**
  * The turns of the writes a start itself makes, behind `warmed` and the requests that waited for it: `turn(name)` settles
- * in a pass of the loop of its own, charged to `start:<name>`. One chain, since with no line left `writeTurn` gives every
- * turn at once, and the writes would add up to one hold.
+ * in a pass of the loop of its own, charged to `start:<name>`. One chain, so each joins the line only once the one before
+ * it has its turn, and a request that asks meanwhile goes between two of them.
  */
 export function startTurns(warmed) {
   let before = warmed;
-  return (name) => (before = before.then(() => writeTurn()).then(() => nextTurn()).then(() => mark(`start:${name}`)));
+  return (name) => (before = before.then(() => writeTurn()).then(() => mark(`start:${name}`)));
 }
 
 /** `value` once it is the caller's turn to write; what the caller then does is charged to the name it asked under. */
 export function writeTurn(value) {
-  if (last === null) return value;
   const name = charged();
-  const turn = last.then(() => nextTurn());
+  const turn = (last ?? Promise.resolve()).then(() => nextTurn());
   join(turn);
   return turn.then(() => {
     mark(name);
