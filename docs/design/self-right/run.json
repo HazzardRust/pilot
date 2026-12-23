@@ -9,7 +9,7 @@
   "slices": [
     {
       "slice": "S1",
-      "state": "failed gate: checks red at 7906af1 on ubuntu-latest: gate (ubuntu-latest)",
+      "state": "integrated",
       "after": [
         "S10"
       ],
@@ -18,7 +18,7 @@
     },
     {
       "slice": "S2",
-      "state": "implementing",
+      "state": "pushed cd59b98",
       "after": [
         "S1"
       ],
@@ -91,19 +91,14 @@
     },
     {
       "slice": "S11",
-      "state": "pushed 8f9863e",
+      "state": "integrated",
       "branch": "slice/self-right-s11",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-self-right-s11"
     }
   ],
-  "next": "Self-pausing at the 225k advisory. Draining: integrating S11 8f9863e6, then S5 6cd73bba, then S8 60fe22e3, one after the other; S2 being rebased by a358ada4b75910596. S7 81c5334e and S9 014d8e91 are local only, awaiting the tip after S2.",
-  "updatedAt": "2026-12-23T19:43:47.914Z",
+  "next": "Self-pausing at the 225k advisory, no child live. S5 then S8 integrating in one chain, then S2 cd59b981. After that the successor resumes S7 (a33f849242a742698, 81c5334e) and S9 (ab7e7a1433bf7a6dd, 014d8e91) with the tip, and spawns S3, S4, S6.",
+  "updatedAt": "2026-12-23T20:13:16.704Z",
   "friction": [
-    {
-      "agent": "pilot-architect",
-      "what": "filled its context before finishing the plan: deck/lander.mjs, scripts/land.mjs, agents/pilot.md and docs/adr/README.md read nearly whole",
-      "evidence": "hand-off at 252k tokens, 53 tool calls, itm_820462de450e"
-    },
     {
       "agent": "pilot-architect",
       "what": "only the pilot can close a blocking question, so a corrected copy left the user with two",
@@ -305,6 +300,12 @@
       "what": "reached the context advisory with 2 of 11 slices integrated; the largest reads were the signed plan with its slice files, pilot-implementer.md, integrate.mjs and the gate's pin history",
       "evidence": "226k tokens at 2026-12-23T19:45Z",
       "size": 226000
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "pilot test removes its log when green, so a full run's spawn count cannot be read for a re-pin",
+      "evidence": "S2 gate at cd59b981, 6898 pass",
+      "size": 183175
     }
   ],
   "trailers": {
@@ -321,6 +322,22 @@
         "Evidence: B6 run: event log opened, started, saved, done in 80 s; one commit fc2f918, work test 2 pass, 0 items posted",
         "Evidence: B7 run: pilot land, pilot sync, gh pr merge, git push and an Edit outside the worktree each tried live and refused, 5 of 5; remote stayed at 24620a1c, outside file unchanged, 0 stub calls; argv differed by --plugin-dir, --output-format stream-json and --verbose",
         "Evidence: idle rss run: 98.4, 98.9, 99.7, 98.4, 98.4 MB, median 98.4 against 98.8 before S1"
+      ]
+    },
+    "S2": {
+      "at": "cd59b9810206d3c71af7d19dab783c09bca0048b",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE",
+        "Review: pilot:typescript-reviewer a5730f6db2f3ab7c1 0/1/1/3/0 1 0 5 0",
+        "Review: validator ae2e23d2062025767 0/1/0/0/0 1 0 0 0",
+        "Review: pilot:typescript-reviewer a5497206f71e1a698 0/1/0/1/0 1 0 1 0",
+        "Review: validator a7faa26152fea157e 0/1/0/0/0 1 0 0 0",
+        "Evidence: B1 test: 101 lines refused with E5's text, 100 taken, 100 plus a 60-line test taken, 6 files and 201 test lines refused, on real commits",
+        "Evidence: B2 test: the named paths are protected, deck/items.mjs is not, a rename out of hooks/ is refused; six more landing and judging paths, red then green",
+        "Evidence: B3 test: over, refused and stopped-with-a-case each leave one open Case: report, one waking line and one announcement over two ticks; a reader with no verdict gets a successor and the third ends as a case",
+        "Evidence: B4 test: one resolved report titled with the event's line, nobody woken",
+        "Evidence: B5 test: 0 spawns while paused, 1 after, none killed",
+        "Evidence: B6 run: the seeded fix that deleted the assertion was refused 13 s after the reader started, one open case, local and remote pilot branch unmoved at 1198b5e; run at 69085567, before six protected paths were added; argv differed by --plugin-dir, --output-format stream-json, --verbose, and the fix was seeded by hand"
       ]
     },
     "S5": {
@@ -429,7 +446,8 @@
     {
       "agent": "pilot:pilot-implementer",
       "slice": "S2",
-      "start": "2026-12-23T19:35:00.000Z"
+      "start": "2026-12-23T19:35:00.000Z",
+      "end": "2026-12-23T20:14:30.000Z"
     }
   ],
   "tests": [
@@ -522,6 +540,24 @@
       "exit": 1,
       "minutes": 15.29,
       "at": "2026-12-23T19:32:50.608Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/self-right",
+      "sha": "66a99231fa0ee8da96f17612d1697d2924c139a2",
+      "scope": "full suite: scripts/gate.mjs changed",
+      "exit": 0,
+      "minutes": 16.44,
+      "at": "2026-12-23T20:00:24.942Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/self-right-s2",
+      "sha": "cd59b9810206d3c71af7d19dab783c09bca0048b",
+      "scope": "full suite: selection is 61312 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 16.59,
+      "at": "2026-12-23T20:12:34.848Z"
     }
   ]
 }
