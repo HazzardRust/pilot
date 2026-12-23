@@ -82,24 +82,34 @@ Deletion test: `tabCode` and `tabLabel` become pass-throughs once names carry ev
 
 - **A1** The command line shows only the three segments; the model and folder at its front go. Tradeoff: with several terminals open, the line no longer says which folder or model. Rejected: keeping them in grey. Open as itm_cc45b71e8fc3.
   Level: functionality
+  Verdict: stands — assumed: only the three figures, itm_cc45b71e8fc3 open
 - **A2** A tab reads its repository's name, with more only on a clash: parent folders for two repositories, the worktree's folder in brackets for two trees, without a leading `<repo>-`. The main folder keeps the plain name. Tradeoff: a name lengthens when a second tab opens. Rejected: always the folder's name. Open as itm_af0688fdd308.
   Level: functionality
+  Verdict: stands — assumed: the repository's name, more only on a clash, itm_af0688fdd308 open
 - **A3** The percentage uses the scaled mark on a small window, since that is where its hand-off happens. Rejected: a flat 260,000, which such a session never reaches.
   Level: technical
+  Verdict: stands
 - **A4** ctx rounds down, so 100% never shows before the mark. ses and wk round to nearest, as today.
   Level: technical
+  Verdict: stands
 - **A5** Time left shows two units, cut down: `2d 19h`, `4h 13m`, then `13m`, then `<1m`. A limit with no reset time shows its percentage alone.
   Level: technical
+  Verdict: stands
 - **A6** The overview, which belongs to no session, shows `ses` and `wk` only.
   Level: technical
+  Verdict: stands
 - **A7** While the deck does not answer, a client keeps its last line, and a segment turns `unknown` once its until has passed. Tradeoff: the time left stands still until the deck is back.
   Level: technical
+  Verdict: stands
 - **A8** The store keeps minting numbers and nothing shows them, because the map is Create's folder list. Rejected: removing the field, a store change for no visible gain.
   Level: technical
+  Verdict: stands
 - **A9** A folder that is no repository, or is gone from the disk, is named by its folder.
   Level: technical
+  Verdict: stands
 - **A10** `feature` still names the run in its record, status heading, report and pull request; only the tab ignores it.
   Level: technical
+  Verdict: stands
 
 red team: a first cut gave S4 no blocker. Its tab tests live in `deck/rune/tests/deck/header.rs`, which S3 owns, so S4 comes after S3.
 red team: naming tabs one by one would leave Create's list with one `pilot` per old worktree. `tabNames` takes a whole list, and Create names its own.
