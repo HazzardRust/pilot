@@ -15,6 +15,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { EVENT } from '../hooks/lib/deck-events.js';
 import { isWindows, killTree } from '../hooks/lib/platform.js';
 import { closeLanded } from './closing-report.mjs';
 import { KIND_GATE2, KIND_TICKET, isOpen, stateOf } from './items.mjs';
@@ -360,11 +361,14 @@ function follow(gate, deps, { table, clock, pollMs, now, stop }) {
       finish({ ok: sha !== undefined, sha, line });
     };
     poll = clock.setInterval(() => pidAlive(pid) || exited(), pollMs);
-    limit = clock.setTimeout(() => {
+    limit = clock.setTimeout(async () => {
       let stopped;
       try {
+        const askedAt = now();
+        const rows = await table();
+        if (done) return; // it ended while the list was read, and its own line is written
         // A pid no longer the land's is one reused after it exited: its line is in its land dir, and nothing is stopped.
-        if (!landChildOf(gate.landing, { table, now: now() })) return exited();
+        if (!landChildOf(gate.landing, { table: () => rows, now: askedAt })) return exited();
         stopped = (stop(pid), `the deck stopped land ${pid}`);
       } catch (err) {
         stopped = `land ${pid} could not be stopped (${err?.message ?? err})`;
@@ -377,27 +381,41 @@ function follow(gate, deps, { table, clock, pollMs, now, stop }) {
 /**
  * The daemon's re-adoption at start (never-stuck spec 21): each running landing whose pid is still the deck's land child
  * (`landChildOf`) is followed to its exit; every other reads interrupted, its process left as it is (ADR 0035), and so does
- * every one when the process table cannot be read. Resolves once every adopted child has settled; never rejects.
+ * every one when the process table cannot be read. `table` may answer a promise, as the daemon's does; a landing begun
+ * while it is out is never touched, and the queued ones start after the sweep (deck-never-blocks L8). Resolves once every
+ * adopted child has settled; never rejects.
  */
-export function adoptLandings(deps = {}) {
+export async function adoptLandings(deps = {}) {
   const { table = processTable, clock = { setInterval, clearInterval, setTimeout, clearTimeout }, pollMs = 2_000, now = Date.now } = deps;
   const stop = deps.stop ?? ((pid) => killTree(pid, { group: !isWindows() }));
+  let stored = [];
   let adopted = [];
   try {
-    let rows;
-    const once = () => (rows ??= table());
-    const live = listItems().filter((item) => item.kind === KIND_GATE2 && item.landing?.state === 'running');
-    adopted = live.filter((item) => item.landing.pid !== undefined && landChildOf(item.landing, { table: once, now: now() }));
+    stored = listItems().filter((item) => item.kind === KIND_GATE2 && item.landing?.state === 'running');
+    const live = stored.filter((item) => pidAlive(item.landing.pid));
+    if (live.length > 0) {
+      const askedAt = now();
+      let rows = table();
+      if (rows instanceof Promise) rows = await rows; // rows given in place are swept in place
+      adopted = live.filter((item) => landChildOf(item.landing, { table: () => rows, now: askedAt }));
+    }
   } catch (err) {
     console.error('[deck] the land children a restart left could not be read; their landings read interrupted:', err?.message ?? err);
   }
-  const ids = new Set(adopted.map((item) => item.id));
+  const lost = new Set(stored.filter((item) => !adopted.includes(item)).map((item) => item.id));
   try {
-    interruptLandings((item) => ids.has(item.id));
+    interruptLandings((item) => !lost.has(item.id));
   } catch (err) {
     console.error('[deck] the landings a restart interrupted could not be settled:', err?.message ?? err);
   }
-  return Promise.all(adopted.map((gate) => follow(gate, deps, { table, clock, pollMs, now, stop }))).then(() => undefined);
+  const settled = adopted.map((gate) => follow(gate, deps, { table, clock, pollMs, now, stop }));
+  // A press the last daemon queued starts (gate2-frees-lane spec 7), now that the landing it waits behind is judged.
+  try {
+    startQueued(deps);
+  } catch (err) {
+    console.error('[deck] the landings a restart left queued could not start:', err.message);
+  }
+  await Promise.all(settled);
 }
 
 /** A drift line without its `(<why>)`: what two lines on one thread are compared by. */
@@ -434,14 +452,14 @@ export async function driftAfterLanding(gate2Id, deps = {}) {
         const signedAt = listItems().find((item) => item.id === now.plan.gate1)?.resolvedAt ?? '';
         const last = now.replies?.findLast((reply) => reply.author === 'deck' && /^(Drift \(|Replanned at )/.test(reply.text ?? '') && String(reply.repliedAt) > signedAt)?.text;
         if (last?.startsWith('Drift (') && withoutWhy(last) === withoutWhy(line)) continue;
-        noteDeck(id, line);
+        noteDeck(id, EVENT.driftKept, line);
         noted.push(id);
         named.push(`${id} (${drift.state === 'gone' ? `plan ${drift.sha.slice(0, 8)} gone` : `${drift.files.length} file${drift.files.length === 1 ? '' : 's'}`})`);
       } catch (err) {
         console.error(`[deck] the landing ${gate2Id} could not note drift on ${id}:`, err?.message ?? err);
       }
     }
-    if (named.length > 0) noteDeck(gate2Id, `Drift after this landing: ${named.join('; ')}`);
+    if (named.length > 0) noteDeck(gate2Id, EVENT.driftAfterLanding, `Drift after this landing: ${named.join('; ')}`);
   } catch (err) {
     console.error(`[deck] the drift sweep after landing ${gate2Id} failed:`, err?.message ?? err);
   }

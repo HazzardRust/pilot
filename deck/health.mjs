@@ -13,7 +13,7 @@ import { noticeTally } from './notice-tally.mjs';
 import { isCheckout } from './spawn-root.mjs';
 import { currentSeq, deckSnapshot, storeDir, storeFile } from './store.mjs';
 import { deckUrl } from './tools.mjs';
-import { PLUGIN_VERSION } from './version.mjs';
+import { PLUGIN_COMMIT, PLUGIN_VERSION } from './version.mjs';
 
 /** When this daemon started serving: the module loads once per process. */
 const STARTED_AT = new Date().toISOString();
@@ -44,6 +44,8 @@ export const healthOf = () => ({
   seq: currentSeq(),
   rss: process.memoryUsage().rss,
   version: PLUGIN_VERSION,
+  // The commit this deck was installed from when it started, or null (installed-commit spec 2).
+  commit: PLUGIN_COMMIT,
   startedAt: STARTED_AT,
   root: ROOT,
   // The store directory this daemon serves: what tells one scratch deck from another (process-records spec 6).

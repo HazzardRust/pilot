@@ -1,6 +1,6 @@
 /**
  * The right strip as data (rune-deck-ui S17): the Open/All toggle, Create with the overview's choice of
- * numbered decks, Start or Resume and Close on an ended tab, Weekly alerts, each drawn exactly where
+ * numbered decks, Start or Resume and Close on an ended tab, Weekly alerts, the deck's pause, each drawn exactly where
  * `renderEverything` (`deck/ui/render-strip.mjs`) draws it. The tab's repository is the one every press
  * posts; a refused Start's reason is said only where the page says it, beside a Start.
  */
@@ -18,7 +18,8 @@ export function stripView(reads, query = {}) {
   const tab = run === null ? landingFor(tabs) : tabFor(tabs, run);
   // `readAlertSwitch` always answers a boolean; anything else reads as the page's button does, off.
   const weekly = reads.alerts?.weekly === true;
-  const view = { all: all === true, create: {}, close: Boolean(tab?.ended), alerts: { weekly } };
+  const pause = reads.pause ? { at: reads.pause.at } : null;
+  const view = { all: all === true, create: {}, close: Boolean(tab?.ended), alerts: { weekly }, pause };
   if (!tab) {
     // Named as their tabs are (`renderCreate`'s options), or `D<n> <dir>` for a deck with no tab.
     view.create.repos = Object.entries(reads.numbers ?? {}).map(([repo, number]) => {

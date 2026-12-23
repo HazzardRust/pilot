@@ -8,6 +8,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { labelOf } from '../../hooks/lib/deck-events.js';
 import {
   ASSUME_DEFAULT,
   CLOSABLE_KINDS,
@@ -138,10 +139,11 @@ function renderSeenBy(message) {
  */
 function renderMessage(message) {
   const when = ` · ${renderTime(message.repliedAt)}`;
+  const label = labelOf(message);
   // The deck's own line (a yield, a landing line) is the store's, never a crew kind's (blocked-yellow-yields Q4).
   const who = message.from === 'user'
     ? `<span class="who">you${when}</span>`
-    : message.from === 'deck' || message.author === 'deck' ? `<span class="who by-deck">deck${when}</span>` : renderByline(message.author, when);
+    : message.from === 'deck' || message.author === 'deck' ? `<span class="who by-deck">deck${label === null ? '' : ` · ${label}`}${when}</span>` : renderByline(message.author, when);
   // A Handoff failed pressed after the pilot acknowledged says when it was picked up (L8).
   const pickedUp = typeof message.pickedUpAt === 'string'
     ? `<p class="type-note">Picked up ${renderTime(message.pickedUpAt)} by the pilot; nothing failed.</p>`

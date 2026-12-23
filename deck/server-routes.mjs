@@ -66,6 +66,7 @@ import { deckUrl } from './tools.mjs';
 import { healthOf } from './health.mjs';
 import { logRefusal } from './refusal-log.mjs';
 import { exitRoute } from './exit-route.mjs';
+import { pauseRoute } from './pause-route.mjs';
 import { step } from '../hooks/lib/wrapper-log.js';
 import { failedReason, traceRows } from './trace.mjs';
 
@@ -150,8 +151,8 @@ async function route(request, response, open, start, land, exit, guard, summon) 
       // The waits parked right now, by repository, which the tab's state line reads as `listening` (L5).
       reads.held,
       // Whose record the Status tab draws (three-lanes L8): view state only, and the renderer drops an id that is no
-      // held lane's ticket rather than echo it.
-      query.get('ticket'),
+      // held lane's ticket rather than echo it. Then the user's pause.
+      query.get('ticket'), reads.pause,
     );
     return send(response, 200, 'text/html; charset=utf-8', page);
   }
@@ -578,6 +579,7 @@ async function route(request, response, open, start, land, exit, guard, summon) 
   if (request.method === 'GET' && pathname === '/api/health') return sendJson(response, 200, healthOf());
   if (isWrite && pathname === '/api/exit') return exitRoute(request, response, { exit });
   if (isWrite && pathname === '/step') return stepRoute(request, response); // a human step's tick, behind isTrustedOrigin above
+  if (isWrite && (pathname === '/pause' || pathname === '/api/pause')) return pauseRoute(request, response, { api: pathname === '/api/pause', ownPage: fromOwnPage(request) });
 
   // Who is live, read-only, for `pilot status` (L6): not on health, which a starting client polls every 100 ms.
   if (request.method === 'GET' && pathname === '/api/agents') return sendJson(response, 200, { agents: listAgents() });

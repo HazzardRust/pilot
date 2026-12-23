@@ -10,6 +10,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import path from 'node:path';
 
+import { EVENT } from '../../hooks/lib/deck-events.js';
 import { KIND_CHAT, KIND_GATE1, KIND_GATE2, KIND_QUESTION, KIND_CREW_HANDOFF, KIND_SIGNOFF, KIND_USER, KIND_WALKTHROUGH, POSTABLE_KINDS, SIGN_OFF, isStanding, threadState } from '../items.mjs';
 import { addReply, listItems, postItem, registerRun } from '../store.mjs';
 import { noteDeck } from '../store-items.mjs';
@@ -113,7 +114,7 @@ test('a landing ticket\'s gate2 stays a card after landing ended short', (t) => 
   const landing = takeLive(aTicket('Landing one', 'green').id);
   const gate = postItem({ kind: KIND_GATE2, title: 'Gate 2', body: 'Walk it.', repo: REPO, pr: '#250', sha: '0305827', ticket: landing.id });
   addReply(gate.id, SIGN_OFF);
-  noteDeck(gate.id, 'landing ended short: the merge was refused');
+  noteDeck(gate.id, EVENT.landingShort, 'landing ended short: the merge was refused');
   thread(KIND_QUESTION, takeLive(aTicket('Holder', 'green').id));
   const items = listItems();
   assert.equal(threadState(items.find((item) => item.id === gate.id)), 'landing ended short');

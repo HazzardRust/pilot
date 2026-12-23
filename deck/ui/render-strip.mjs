@@ -283,13 +283,27 @@ const renderAddDeck = (back, refused) =>
  * (`deck.css`), highlighted the way an open one is, because what it does is the
  * same kind of thing: it shows more of what the page is already about.
  */
-function renderEverything(tab, all, tabs = [], numbers = {}, sessionRefused = null, alerts) {
+function renderEverything(tab, all, tabs = [], numbers = {}, sessionRefused = null, alerts, pause = null) {
   return (
     `<aside class="strip right">${renderToggle(hrefFor(tab, !all), all)}` +
     `${renderCreate(tab, tabs, numbers)}${renderSession(tab, sessionRefused)}${renderRemove(tab)}` +
-    `${renderAlerts(hrefFor(tab, all), alerts.weekly)}</aside>`
+    `${renderAlerts(hrefFor(tab, all), alerts.weekly)}${renderPause(hrefFor(tab, all), pause)}</aside>`
   );
 }
+
+/**
+ * Pause, under Weekly alerts (deck-message-events spec 7): one press sets or clears the deck-wide pause, and while it is
+ * set the control is lit with since when beside it. The button names what pressing it does, and "deck" keeps its Resume
+ * apart from an ended tab's. `pause` is `pauseOf`'s.
+ */
+const renderPause = (back, pause) =>
+  '<form class="alerts pause" method="post" action="/pause" data-in-place>' +
+  `<input type="hidden" name="pause" value="${pause ? 'off' : 'on'}">` +
+  `<input type="hidden" name="back" value="${escapeHtml(back)}">` +
+  (pause ? `<p>Deck paused since ${renderTime(pause.at)}</p>` : '') +
+  `<button type="submit" class="${pause ? 'on' : 'off'}" ` +
+  `title="${pause ? 'Let the deck push the pilot to take work again' : 'Stop pushing the pilot to take work, in every repository'}">` +
+  `${pause ? 'Resume' : 'Pause'} deck</button></form>`;
 
 /**
  * Weekly alerts (spec 15, L9): one press flips the usage hook's weekly warning, and the

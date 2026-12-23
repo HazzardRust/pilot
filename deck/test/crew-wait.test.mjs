@@ -110,5 +110,5 @@ test('a parked pilot wait returns with the line', async (t) => {
   assert.equal(await waiting, 0, 'the line ends the wait, well before its timeout');
   const printed = said.join('');
   assert.match(printed, new RegExp(`^${owedText(ticket.id, handoff.id)}$`, 'm'));
-  assert.equal(printed.match(/^REPLY /gm)?.length, 1, 'one REPLY');
+  assert.equal(printed.match(/^DECK /gm)?.length, 1, 'one DECK line');
 });

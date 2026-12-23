@@ -89,13 +89,16 @@ test('a new rows array or a new search recomputes', (t) => {
   const today = (page) => page.days.find((day) => day.open);
   const first = today(archivePage(ask, before, now));
 
-  closed('a ticket closed since', HOUR / 2);
+  // Closed this instant: any time ago would be yesterday just after local midnight.
+  closed('a ticket closed since', 0);
   const after = unscannedRows();
   assert.notEqual(after, before, 'the store changed, so the source hands back a new rows array');
   // The fresh pages are made first, on arrays of their own, so every call on `after` below follows the one before.
   const freshPage = archivePage(ask, [...after], now);
   const freshSearch = archivePage(archiveAsk({ q: 'old ticket' }), [...after], now);
-  const freshTomorrow = archivePage(ask, [...after], now + DAY);
+  // The next calendar day, not 24 hours on: the day the clocks go back holds 25.
+  const nextDay = new Date(now).setDate(new Date(now).getDate() + 1);
+  const freshTomorrow = archivePage(ask, [...after], nextDay);
 
   const page = archivePage(ask, after, now);
   assert.equal(today(page).count, first.count + 1, 'no stale count');
@@ -107,7 +110,7 @@ test('a new rows array or a new search recomputes', (t) => {
   assert.deepEqual(searched, freshSearch);
 
   // A day later the same rows section against another today: today's section is no longer served open.
-  const tomorrow = archivePage(ask, after, now + DAY);
+  const tomorrow = archivePage(ask, after, nextDay);
   assert.deepEqual(tomorrow, freshTomorrow, 'a new day recomputes');
   assert.ok(!tomorrow.days.some((day) => day.open && day.key === today(page).key));
 });
