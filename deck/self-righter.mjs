@@ -99,7 +99,8 @@ function move(right, { paused, log, announce, deps }) {
   const role = ROLE_OF[right.state];
   if (role === undefined || paused) return;
   const { started, why } = ensureRightAgent(right, role, deps);
-  if (!started && why !== 'live') log(`[deck] no agent started for self-right ${right.id}: ${why}`);
+  if (started) announce('self-right'); // its line in Tickets (S6)
+  else if (why !== 'live') log(`[deck] no agent started for self-right ${right.id}: ${why}`);
 }
 
 /**

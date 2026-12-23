@@ -1151,6 +1151,8 @@ form.session p { overflow-wrap: anywhere; }
 #tickets .tickets-state { display: contents; }
 .tickets-state > form.make-tickets { padding-bottom: 0.6rem; }
 .tickets-state > :not(form.make-tickets) { grid-column: 1 / -1; }
+/* A running self-right (self-right spec 9): a line to read, nothing to press. */
+.tickets-state > .self-right { color: var(--quiet); margin: 0 0 0.6rem; overflow-wrap: anywhere; }
 
 .tickets-list, .reports-list { list-style: none; margin: 0; padding: 0; }
 .tickets-list li, .reports-list li { border-bottom: 1px solid var(--rule); padding: 0.55rem 0; }

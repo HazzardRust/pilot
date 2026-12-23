@@ -31,6 +31,7 @@ import {
 import { laneOf, runnableYellowOf } from '../lanes.mjs';
 import { yoursIndex } from '../status.mjs';
 import { tabFor } from '../tabs.mjs';
+import { ticketMarks } from '../view/ticket-marks.mjs';
 import { escapeHtml, renderMarkdown } from './markdown.mjs';
 import { renderTemplate, renderTime, renderMessages, setOff, withTitles, titleOf } from './render-parts.mjs';
 import { BLOCKING_BADGE, hrefFor } from './render-cards.mjs';
@@ -103,9 +104,12 @@ function renderPlan({ plan }) {
 /** What an unsigned ticket's row says in place of a count: the architect sizes it at Gate 1 (edge-cases-in-plans E12, E15). */
 export const SIZED_AT_GATE_1 = 'sized at Gate 1';
 
-/** A ticket's size: the signed plan's slice count, or "sized at Gate 1" before it; a stored count is never drawn. */
-function renderSlices(count) {
-  if (!Number.isInteger(count)) return `<span class="ticket-slices">${SIZED_AT_GATE_1}</span>`;
+/** What stands there instead once the ticket is being built all the same (self-right spec 9). */
+const NO_SIGNED_PLAN = 'no signed plan';
+
+/** A ticket's size: the signed plan's slice count, or `unsized` before it; a stored count is never drawn. */
+function renderSlices(count, unsized = SIZED_AT_GATE_1) {
+  if (!Number.isInteger(count)) return `<span class="ticket-slices">${unsized}</span>`;
   return `<span class="ticket-slices">${count} slice${count === 1 ? '' : 's'}</span>`;
 }
 
@@ -138,7 +142,7 @@ const renderControls = (move, play) => (move || play ? `<span class="controls"${
  * row does. The yellow ticket a live co-pilot holds carries `co-pilot-held` instead, with its sideways
  * `co-pilot` label (ticket-state-accents spec 1, 21): the co-pilot's lane, never the main slot's `in-hand`.
  */
-function renderTicketRow(item, index, count, isHead, isInHand, back, items, isCoPilot = false, isYellowHead = false, swap = '', locked = false) {
+function renderTicketRow(item, index, count, isHead, isInHand, back, items, isCoPilot = false, isYellowHead = false, swap = '', locked = false, noPlan = false) {
   const state = stateOf(item);
   const asked = openQuestionsOf(items, item.id);
   const mark = isCoPilot ? ' class="co-pilot-held"' : isInHand ? ' class="in-hand"' : '';
@@ -149,7 +153,7 @@ function renderTicketRow(item, index, count, isHead, isInHand, back, items, isCo
     // A signed plan sent back to planning (never-stuck §9 item 1): the mark, its why on hover.
     `${item.recut && state === 'red' ? `<span class="recut" title="${escapeHtml(String(item.recut.why ?? ''))}">re-cut</span>` : ''}` +
     renderQuestionCount(asked) +
-    `${item.plan ? renderPlan(item) : renderSlices(null)}` +
+    `${item.plan ? renderPlan(item) : renderSlices(null, noPlan ? NO_SIGNED_PLAN : undefined)}` +
     renderControls(renderMoveForm(item, index, count, back, locked), swap === 'pending' ? '' : renderSwitchForm(item, swap, back)) +
     (swap === 'pending' ? renderSwitchForm(item, swap, back) : '') +
     renderPreviews(item, items) +
@@ -202,7 +206,7 @@ const QUEUES = [
  * the open set `bookmarks.mjs` keeps per repository. The fold holding the co-pilot's ticket is served
  * open too, under the same `data-in-hand` that keeps `refoldTickets` from shutting it.
  */
-function renderTicketQueue([state, heading, tickets], head, marked, back, items, repo, coPilot = null, yellowHead = undefined, pendingTo = null, coPilotPendingTo = null) {
+function renderTicketQueue([state, heading, tickets], head, marked, back, items, repo, coPilot = null, yellowHead = undefined, pendingTo = null, coPilotPendingTo = null, noPlan = new Set()) {
   // Only an open yellow row can be the co-pilot's (`deckLanes`' rule), so only this fold is checked.
   const isCoPilot = (ticket) => state === 'yellow' && ticket.id === coPilot;
   const held = tickets.some((ticket) => marked.includes(ticket) || isCoPilot(ticket));
@@ -216,7 +220,7 @@ function renderTicketQueue([state, heading, tickets], head, marked, back, items,
   const fold =
     `<details class="ticket-queue" data-queue="${state}" data-repo="${escapeHtml(repoKey(repo))}"${held ? ' data-in-hand open' : ''}><summary>${heading} <span class="count">${tickets.length}</span></summary>` +
     renderStandingPanel(
-      tickets.map((ticket, index) => renderTicketRow(ticket, index, tickets.length, ticket === head, marked.includes(ticket), back, items, isCoPilot(ticket), ticket === yellowHead, swapOf(ticket), state !== 'yellow' && pendingTo !== null)),
+      tickets.map((ticket, index) => renderTicketRow(ticket, index, tickets.length, ticket === head, marked.includes(ticket), back, items, isCoPilot(ticket), ticket === yellowHead, swapOf(ticket), state !== 'yellow' && pendingTo !== null, noPlan.has(ticket.id))),
       'none',
       'tickets-list',
     ) +
@@ -571,13 +575,14 @@ function renderStrips(tab, tabs = [], items = [], { ticket: chosenId } = {}) {
   const live = Object.values(lanes).map((lane) => lane.ticket).filter(Boolean);
   const marked = live.length ? live : Object.values(lanes).map((lane) => lane.next).filter(Boolean);
   const back = tab ? hrefFor(tab) : '';
+  const { noPlan, running } = ticketMarks(ticketRepo, { items, records: tab?.records ?? [], rights: tab?.rights ?? [] });
   // Every lane's word (spec 10, 16; ADR 0106), inside the live region (L5); a `queued` co-pilot lane's yellow head gets the blue `next` (L22).
   const coPilotState = tab ? coPilotStateOf(items, ticketRepo, tab.coPilot, tab.switching) : '';
   const yellowHead = coPilotState === 'queued' ? runnableYellowOf(items, ticketRepo)[0] : undefined; // the lane's next (spec 2)
   const coPilotPendingTo = coPilotState === 'switching' ? tab.switching.coPilot.to : null;
   // Each stage's queue chips its own head, beside a live ticket too (three-lanes A-f5), and locks on its own lane's pending `to` (spec 5).
   const renderQueue = (queue) =>
-    renderTicketQueue(queue, lanes[queue[0]] && nextTicketOf(items, ticketRepo, queue[0]), marked, back, items, ticketRepo, tab.coPilot, yellowHead, lanes[queue[0]]?.pending ?? null, coPilotPendingTo);
+    renderTicketQueue(queue, lanes[queue[0]] && nextTicketOf(items, ticketRepo, queue[0]), marked, back, items, ticketRepo, tab.coPilot, yellowHead, lanes[queue[0]]?.pending ?? null, coPilotPendingTo, noPlan);
   const reports = tab ? reportsOf(items, tab.repo) : [];
   const openReports = reports.filter(isOpen).length;
   return renderTemplate('strips.html', {
@@ -592,6 +597,7 @@ function renderStrips(tab, tabs = [], items = [], { ticket: chosenId } = {}) {
     TICKETS: tab
       ? `<div class="tickets-state" data-planning-state="${lanes.red.state}" data-concluding-state="${lanes.green.state}" data-co-pilot-state="${coPilotState}">` +
         renderMakeTickets(ticketRepo) +
+        running.map(({ line }) => `<p class="self-right">${escapeHtml(line)}</p>`).join('') +
         (tickets.length ? queues.map(renderQueue).join('') : renderStandingPanel([], 'no tickets')) +
         '</div>'
       : '',
