@@ -67,7 +67,7 @@
     },
     {
       "slice": "S8",
-      "state": "pushed 60fe22e",
+      "state": "integrated",
       "after": [
         "S10"
       ],
@@ -96,8 +96,8 @@
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-self-right-s11"
     }
   ],
-  "next": "Self-pausing at the 225k advisory, no child live. S5 then S8 integrating in one chain, then S2 cd59b981. After that the successor resumes S7 (a33f849242a742698, 81c5334e) and S9 (ab7e7a1433bf7a6dd, 014d8e91) with the tip, and spawns S3, S4, S6.",
-  "updatedAt": "2026-12-23T20:18:15.730Z",
+  "next": "Self-pausing at the 225k advisory, no child live. S11, S5, S8 integrated (c7010a87); integrating S2 cd59b981. After that the successor resumes S7 (a33f849242a742698, 81c5334e) and S9 (ab7e7a1433bf7a6dd, 014d8e91) with the tip, and spawns S3, S4, S6.",
+  "updatedAt": "2026-12-23T20:33:06.196Z",
   "friction": [
     {
       "agent": "pilot-architect",
@@ -567,6 +567,15 @@
       "exit": 0,
       "minutes": 17.18,
       "at": "2026-12-23T20:18:00.041Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/self-right",
+      "sha": "be1603f3000928ec70581ad232933418c92425c3",
+      "scope": "full suite: scripts/select-tests.mjs changed",
+      "exit": 0,
+      "minutes": 14.46,
+      "at": "2026-12-23T20:32:46.143Z"
     }
   ]
 }
