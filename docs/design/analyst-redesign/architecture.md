@@ -111,6 +111,7 @@ The first three go in `GLOSSARY.md`.
 - **L5** The 1200-character limit stays. With 3 or more causes the pairs stay in the body and the table moves to the first reply. Rejected: raising the limit, which moves every question.
 - **L6** Grilling level: Functionality (user, itm_e96ce3990922).
 - **L7** QA runs the changed method on the slow-deck case, on a copy of the store and a separate test deck, and compares its proposal with the one today's rules gave (user, itm_8dad1e9b3f39). S1 saves the case as `slow-deck-case.md` beside this file: causes, commands, before values, the commit and the store's size, with 0 lines of thread text or titles. Source: the logbook `deck-slow-logbook.md`, or, if the scratchpad was cleared, the copy its ticket carries.
+- **L8** A redesign try never counts towards the 30-minute rule (user, "Leave the try out", itm_d2d9b5cd7db4). It holds with no rule of its own: self-right, which lands first, removes that rule, and the analyst it applied to no longer tries.
 - ADR: `docs/adr/NNNN-analyst-redesign.md`.
 
 ## 6. Assumed decisions
