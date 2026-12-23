@@ -22,11 +22,12 @@
     },
     {
       "slice": "S3 Posting a gate or closing report never freezes the deck",
-      "state": "fixing: its test starts 181 git processes; trim, then re-pin the ceilings",
+      "state": "pushed 2d37365",
       "after": [
         "S1"
       ],
-      "branch": "slice/deck-never-blocks-s3"
+      "branch": "slice/deck-never-blocks-s3",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-deck-never-blocks-s3"
     },
     {
       "slice": "S4 Recreating a worktree or stopping a child never freezes it",
@@ -34,7 +35,8 @@
       "after": [
         "S2"
       ],
-      "branch": "slice/deck-never-blocks-s4"
+      "branch": "slice/deck-never-blocks-s4",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-deck-never-blocks-s4"
     },
     {
       "slice": "S5 A freeze names its holder",
@@ -63,7 +65,7 @@
     },
     {
       "slice": "S9 Three tests hold on a busy machine",
-      "state": "pushed 7f75ff4",
+      "state": "integrated",
       "branch": "slice/deck-never-blocks-s9"
     },
     {
@@ -76,8 +78,8 @@
       ]
     }
   ],
-  "next": "feat at c405f255 (pilot 77986198 merged in, pushed). S3's red was load plus the spawn ceiling: gate-reads.test.mjs alone starts 181 git, the deck adds none; an implementer trims and re-pins. Meanwhile integrate S9, then S4 (+3 spawns), then S3; S5, S8, S6. S8 over 200 ms: stop, numbers to main.",
-  "updatedAt": "2026-12-23T05:16:00.565Z",
+  "next": "paused, no child live; feat 68fdfc38. S3 done at 2d37365c, its trailers sent at that tip. Next: check no full run is live (picture-first architect's pilot test --since), then integrate S4 (90575118), then S3, whose run gives the real spawn count for the pins 15021/13437; pilot checks on the feat tip; then S5, S8, S6. Details: last friction rows.",
+  "updatedAt": "2026-12-23T05:44:34.245Z",
   "friction": [
     {
       "agent": "pilot-architect",
@@ -243,6 +245,36 @@
       "agent": "pilot-implementer",
       "what": "no command runs named test files under the gate's environment short of pilot test, so gateEnv is copied by hand",
       "evidence": "two extra lookups in scripts/gate.mjs on S4's merge"
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "successor, S3: message a16561665c98e8267 the hello so its report reaches you. Its old trailers are at 8db897d4 with a BLOCK verdict; add the new Reviewed-by, Review and evidence rows. pilot checks has not run on 68fdfc38",
+      "evidence": "2d37365c read by the co-pilot: gate-reads 181 to 154 git; pins 15021 / 13437, a sum its integrate run replaces with a real reading"
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "successor, deck-media f5cccbc2 merge on feat: GLOSSARY-LOG keep both; README their rune-bin row, our runs.mjs row; archive-page-warm.test our closed(..., 0), their sinceMidnight function. SPAWN_CEILING by a fresh count",
+      "evidence": "git merge-tree trials, 2026-12-23; S4 and S9 have no conflicts of their own"
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "successor, deck-media in S3's files: keep both sides; addPilotMessage takes files 6th, rows 7th; postItem takes files and mediaOwner in its first argument, reads second; runTool calls gateReads inside withFiles; drop the lineage import; move namesOf to gate2-evidence.mjs",
+      "evidence": "store-items.mjs comes to about 803 lines against 800"
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "successor, S5 then S8 then S6: S5 and S8 share server-tools.mjs. S8 also moves worktreesOf in media-attach.mjs off main, starts from S5's holder lines, and over 200 ms stops with the numbers to main. S6 builds on deck-media's daemonEnv and main guard in bench-deck.mjs",
+      "evidence": "a gate2's two store writes alone took 224 ms; about 490 ms of the Sign off is unexplained"
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "a slice's gate never counts spawns against the ceiling, so a new test file's git shows only in a 45-minute integrate",
+      "evidence": "S3 went red at 14995 over 14874; gate.mjs --cost on nine files found the cause in 2 minutes"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "gate.mjs --cost counts per file, not per test or per command, so finding which test starts the git took a throwaway trace and one gate run per test",
+      "evidence": "S3's trim at 2d37365c, up to a minute or more a run"
     }
   ],
   "trailers": {
@@ -277,16 +309,18 @@
       ]
     },
     "S3": {
-      "at": "8db897d4e4c578f889663aa12410bdc7c9bc680f",
+      "at": "2d37365cd660938b1645e8e4177d08bf4a962d0b",
       "lines": [
         "Reviewed-by: pilot:typescript-reviewer: BLOCK",
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE for the trimmed test and the ceilings at 2d37365c",
         "Review: pilot:typescript-reviewer a1611258eaf245d7e 0/1/0/2/0 1 0 2 1",
         "Review: validator aece84c767b41ad3e 0/1/0/0/0 1 0 0 0",
+        "Review: pilot:typescript-reviewer aa0b953e2530bc8e2 0/0/0/0/0 0 0 0 0",
         "Evidence: B1 test: reported red then green; 51 ticks of a 20 ms timer during a real gate1, longest gap 37 ms",
         "Evidence: B2 test: reported red then green; the lineage, untested, verdict, conflict and checks refusals match the in-place words",
         "Evidence: B3 test: reported red then green; moved base, verdicts or plan is refused, nothing stored",
         "Evidence: B4 test: already green from the start; its added `reads: null` case is reported red then green",
-        "Evidence: B5 test: green; pins existing behaviour and never had a valid red",
+        "Evidence: B5 test: green; never had a valid red before the change; at 2d37365c it fails when the open question is not looked at",
         "Evidence: B6 test: reported red then green; the given rows decide, and a second `Land again` is refused as running",
         "Evidence: B7 test: reported red then green; same body from the given reads after the worktree was removed",
         "Evidence: B8 run: MISSED the 200 ms bar. Longest ping over two runs: gate1 396 and 335 ms (before 1784), gate2 916 and 738 ms (before 1876). Both gates were stored, on a 6.4 MB copy of the store",
@@ -395,7 +429,8 @@
     {
       "agent": "pilot-implementer",
       "slice": "S3",
-      "start": "2026-12-23T05:16:00.000Z"
+      "start": "2026-12-23T05:16:00.000Z",
+      "end": "2026-12-23T05:44:00.000Z"
     }
   ],
   "tests": [
@@ -470,6 +505,15 @@
       "exit": 1,
       "minutes": 45.25,
       "at": "2026-12-23T02:24:18.453Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/deck-never-blocks",
+      "sha": "c405f2556c3274e14e05557d3d705544f682ee6c",
+      "scope": "selected 93 of 856 test files since c405f25",
+      "exit": 0,
+      "minutes": 8.25,
+      "at": "2026-12-23T05:24:27.157Z"
     }
   ]
 }
