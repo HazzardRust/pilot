@@ -3,13 +3,13 @@
   "feature": "Small breaks fix themselves",
   "ticket": "itm_820462de450e",
   "branch": "feat/self-right",
-  "base": "feat/deck-media",
+  "base": "hazzardrust-pilot",
   "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-self-right",
   "artefact": "docs/design/self-right/architecture.md",
   "slices": [
     {
       "slice": "S1",
-      "state": "implementing",
+      "state": "pushed 0fb7263",
       "after": [
         "S10"
       ],
@@ -77,13 +77,13 @@
     },
     {
       "slice": "S10",
-      "state": "pushed e2a063b",
+      "state": "integrated",
       "branch": "slice/self-right-s10",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-self-right-s10"
     }
   ],
-  "next": "S10 being integrated (pilot integrate running). S1 on its second implementer from wip 5a8ca00d: idle reading, B7, B6, gate, review left. S8 being built. S2 and S5 follow S1; S6 needs S1 and S8.",
-  "updatedAt": "2026-12-23T18:37:42.973Z",
+  "next": "Integrate S1 at 0fb7263b, then S2 and S5 from its tip. S8 being built; S6 needs S1 and S8.",
+  "updatedAt": "2026-12-23T18:53:20.662Z",
   "friction": [
     {
       "agent": "pilot-architect",
@@ -241,9 +241,30 @@
       "agent": "pilot-implementer",
       "what": "pilot worktrees add left a worktree with no run tag when two were added at the same moment",
       "evidence": "found 2 new trees, not one; pilot-slice-self-right-s1"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "an unreleased crew agent has no supported way to run live; each run needed a hand-made spawn patch",
+      "evidence": "S1 B6 and B7, PILOT_PLUGIN_ROOT plus --plugin-dir",
+      "size": 146923
     }
   ],
   "trailers": {
+    "S1": {
+      "at": "0fb7263b93b4673854e6f727b258c5bfac09c9f0",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE",
+        "Review: pilot:typescript-reviewer a17bb83d0e5b4b155 0/0/0/1/0 0 0 1 0",
+        "Evidence: B1 test: one spawn over two ticks, with --restricted, the single Bash rule and the right's worktree as cwd",
+        "Evidence: B2 test: refused outside a right's worktree, for unlisted ops, and for paths that read as options",
+        "Evidence: B3 test: E10's usage line and exit 2; also seen live",
+        "Evidence: B4 test: 0 spawns and E14's line; 1 spawn with the variable set; the line appeared once in a live scratch deck's log",
+        "Evidence: B5 test: one running right makes awakeFacts count one more",
+        "Evidence: B6 run: event log opened, started, saved, done in 80 s; one commit fc2f918, work test 2 pass, 0 items posted",
+        "Evidence: B7 run: pilot land, pilot sync, gh pr merge, git push and an Edit outside the worktree each tried live and refused, 5 of 5; remote stayed at 24620a1c, outside file unchanged, 0 stub calls; argv differed by --plugin-dir, --output-format stream-json and --verbose",
+        "Evidence: idle rss run: 98.4, 98.9, 99.7, 98.4, 98.4 MB, median 98.4 against 98.8 before S1"
+      ]
+    },
     "S10": {
       "at": "e2a063be",
       "lines": [
@@ -268,7 +289,28 @@
     {
       "agent": "pilot:pilot-implementer",
       "slice": "S1",
-      "start": "2026-12-23T18:37:30.000Z"
+      "start": "2026-12-23T18:37:30.000Z",
+      "end": "2026-12-23T18:52:20.000Z"
+    }
+  ],
+  "tests": [
+    {
+      "where": "integrate",
+      "branch": "feat/self-right",
+      "sha": "e93e5de1499131f40d21fbbfb043783c67bcdef4",
+      "scope": "selected 89 of 865 test files since e93e5de",
+      "exit": 0,
+      "minutes": 7.73,
+      "at": "2026-12-23T18:42:52.378Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/self-right-s1",
+      "sha": "0fb7263b93b4673854e6f727b258c5bfac09c9f0",
+      "scope": "selected 145 of 866 test files since 574acfe",
+      "exit": 0,
+      "minutes": 4.9,
+      "at": "2026-12-23T18:51:48.515Z"
     }
   ]
 }
