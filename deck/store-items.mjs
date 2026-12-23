@@ -39,6 +39,7 @@ import {
   stateOf,
   waiterKind,
 } from './items.mjs';
+import { EVENT } from '../hooks/lib/deck-events.js';
 import { LANDER_LINE } from '../scripts/merge-generated.mjs';
 import { sameRepo } from './runs.mjs';
 import { ownerRefusal, passRefusal } from './items-pass.mjs';
@@ -54,7 +55,7 @@ import { isReviewWalkthrough, unfencedGaps, walkthroughShapeGaps } from './walkt
 import { placeSteps } from './step-shell.mjs';
 import { concludeOn, deckLine, enterStage } from './store-stage.mjs';
 import { resumeIn } from './stash.mjs';
-import { baseGate1Gaps, featureChangedNames, gate2EvidenceGaps, namedWalkthroughGaps, ownBranchGaps, recutGate1Gaps, surfaceGate1Gaps, walkthroughPlanGaps } from './gate2-evidence.mjs';
+import { baseGate1Gaps, featureChangedNames, gate2EvidenceGaps, namedWalkthroughGaps, ownBranchGaps, planAt, qaRowGaps, recutGate1Gaps, surfaceGate1Gaps, walkthroughPlanGaps } from './gate2-evidence.mjs';
 import { MAX_QUESTION_CHARS, POSTABLE_KINDS, andList } from './tools.mjs';
 import {
   DeckRefusal,
@@ -174,7 +175,7 @@ export function postItem({ kind, title, body, author, longer, files = [], mediaO
   if (kind === KIND_GATE1 && ticket) refuseUnmerged(deck.items, ticket);
   // QA's walkthrough on a plan marked with no surface is refused naming it (L3), on one with a surface without its Differences: line (ui-design-workflow L3); a walkthrough's ticket is optional. A re-cut's gate1 says what changed (never-stuck L5), a surface gate1 its look lines.
   const walked = kind === KIND_WALKTHROUGH ? deck.items.find((each) => each.id === item.ticket) : undefined;
-  const unproven = kind === KIND_GATE2 ? [...namedWalkthroughGaps(deck.items, item), ...gate2EvidenceGaps(ticket, item, () => featureChangedNames(item.repo, deck.records?.findLast((entry) => sameRepo(entry?.repo, item.repo) && entry?.record?.ticket === ticket?.id)?.record?.base, item.sha))] : kind === KIND_GATE1 ? [...recutGate1Gaps(ticket, body), ...surfaceGate1Gaps(item.surface, body), ...baseGate1Gaps(deck.records, ticket, body)] : walkthroughPlanGaps(walked, authorKind(author), body, deck.items);
+  const unproven = kind === KIND_GATE2 ? [...namedWalkthroughGaps(deck.items, item), ...qaRowGaps(ticket, item, planAt), ...gate2EvidenceGaps(ticket, item, () => featureChangedNames(item.repo, deck.records?.findLast((entry) => sameRepo(entry?.repo, item.repo) && entry?.record?.ticket === ticket?.id)?.record?.base, item.sha))] : kind === KIND_GATE1 ? [...recutGate1Gaps(ticket, body), ...surfaceGate1Gaps(item.surface, body), ...baseGate1Gaps(deck.records, ticket, body)] : walkthroughPlanGaps(walked, authorKind(author), body, deck.items);
   if (unproven.length > 0) throw new DeckRefusal(unproven.join('; ')); // every gap at once, so one retry can fix them all
   // Posting a gate2, or a concluding walkthrough on its open yellow ticket here (yellow-never-idle L2, L3; never refused for a lane, L8), turns its ticket green, and posting the closing report closes and resolves it, in this same write (ticket-states spec 1, L3, A1); signing the gate2 moves nothing.
   if (kind === KIND_GATE2) concludeOn(deck, ticket);
@@ -412,7 +413,7 @@ export function addPilotMessage(id, text, author, to, promise, files = []) {
     // the pilot. No `touchRuns`: the lander is not the run's writer, so its line neither refreshes nor undismisses the run.
     const landing = chosenOf(item) === SIGN_OFF || item.landing?.state === 'landed';
     const attention = to === undefined && item.kind === KIND_GATE2 && landing && writerKind(author) === 'lander' && NEEDS_ATTENTION.test(text);
-    if (attention) return void item.replies.push({ ...deckLine(deck, text, repliedAt), ...bylineOf(author) });
+    if (attention) return void item.replies.push({ ...deckLine(deck, EVENT.needsAttention, text, repliedAt), ...bylineOf(author) });
     if (to === undefined && !landingWord && !mayWrite(item, writerKind(author))) throw notTheOwner(item);
     // The summoned explorer hands its steps thread back to the pilot and nothing else (steps-thread-explorer S4, A1).
     if (to !== undefined && writerKind(author) === 'explorer' && (to !== 'pilot' || item.kind !== KIND_STEPS)) throw new DeckRefusal(`item ${id}: the explorer passes only its steps thread, and only to the pilot`);
@@ -452,8 +453,8 @@ export function isShortLanding({ ok, line }) {
 function landOn(deck, item, text, landing, short = false) {
   const at = new Date().toISOString();
   item.landing = landing(item.landing, at, item);
-  if (!short) item.replies.push({ from: 'pilot', author: 'deck', text, repliedAt: at });
-  else item.replies.push({ from: 'deck', author: 'deck', text, repliedAt: at, seq: (deck.seq = seqOf(deck) + 1) });
+  if (!short) item.replies.push(deckLine(deck, EVENT.landingProgress, text, at));
+  else item.replies.push(deckLine(deck, EVENT.landingShort, text, at));
 }
 
 /**
@@ -480,14 +481,14 @@ export function beginLanding(gate2Id, { worktree }) {
  * (standing-lander L1, L11: `ensureLander` in `deck/lander.mjs`), so no line names it. An empty fill writes nothing.
  */
 export function noteLaneFilled(gate2Id, taken) {
-  return taken.length === 0 ? undefined : noteDeck(gate2Id, `lane freed: ${taken.join(', ')} taken live at the press`);
+  return taken.length === 0 ? undefined : noteDeck(gate2Id, EVENT.laneFreed, `lane freed: ${taken.join(', ')} taken live at the press`);
 }
 
-/** One `from: 'deck'` line with a `seq` on an item: it wakes the pilot once and never reads as the user (L7). */
-export function noteDeck(id, text) {
+/** One `deckLine` on an item, naming its `event`, which says whether it wakes the pilot. It never reads as the user (L7). */
+export function noteDeck(id, event, text) {
   const deck = readDeck();
   const item = threadIn(deck, id);
-  item.replies.push(deckLine(deck, text, new Date().toISOString()));
+  item.replies.push(deckLine(deck, event, text, new Date().toISOString()));
   writeDeck(deck);
   return item;
 }

@@ -154,6 +154,10 @@ _Avoid_: API (alone, for one function)
 One numbered line of a slice file's `## Behaviours`, a thing a user can watch happen, with the evidence it takes.
 _Avoid_: Test plan, test step
 
+**Edge case**:
+A way a spec line meets an input or state at its edge: one `E<n>` row of the artefact's `### 2.1 Edge cases`, saying what the person sees. Its category is one of the eight kinds of edge every spec line is searched through (`skills/edge-cases`).
+_Avoid_: Corner case, failure mode
+
 **Evidence kind**:
 `test`, `run`, `look` or `read`; the slice names it per behaviour, the implementer picks the instance, and `test` is for deterministic logic.
 _Avoid_: Proof type, verification mode
@@ -412,9 +416,29 @@ _Avoid_: Poll, wake read
 A `deck_read` the deck handled in over 1 s, or one met with an event-loop delay over 1 s; it leaves one line in the deck's log.
 _Avoid_: Timeout (that is the client giving up)
 
+**Deck event**:
+The name of what a message the deck writes by itself reports (`landing-short`, `default-taken`, `replanned`), stored on the message as `event`, one per message; the thread's state, the hook's notice and `pilot wait` are all worded from it.
+_Avoid_: Message type, notification
+
+**Deck note**:
+A deck message with no event this deck knows, stored before events or by a newer deck; its label says nothing is owed.
+_Avoid_: Untagged event, plain message
+
+**Quiet message**:
+A deck message stored with no `seq`, as `replanned` is: it wakes no session and holds no turn, and is seen at the next read of its thread. The word is about one message here; a crew kind's quiet is the live window its agent may go without a tool call.
+_Avoid_: Silent message, muted message
+
+**Waking message**:
+A deck message with a `seq`: handed to its owner once, and it holds the owner's turn until answered.
+_Avoid_: Alert, ping
+
+**Deck pause**:
+The user's stored, deck-wide stop on new work: while it is set no lane refuses and no lane line names a next ticket, and work in hand and the user's replies go on as before.
+_Avoid_: Stash (that is one ticket's), hold, freeze
+
 **Idle**:
 A repository's pilot with no live main-lane ticket and no live co-pilot, as `/api/record` serves it in `idle`; its clock is the repository's newest posting, reply or resolve, never the session's turns.
-_Avoid_: Quiet (that is a crew kind's live window), asleep, inactive
+_Avoid_: Quiet (that is a crew kind's live window, or a deck message that wakes nobody), asleep, inactive
 
 **Idle limit**:
 How long an idle pilot keeps listening before it lets go: 60 minutes, the prompt-cache hour, or `PILOT_IDLE_MINUTES` in the daemon's environment.
@@ -439,6 +463,10 @@ _Avoid_: Restart, resume, ping
 **Ticket**:
 A deck item of kind `ticket`: a spec-shaped text (title and body) the user has agreed to, stored on a directory's deck until a run takes it as its argument. Read-only on the tab, oldest first, the head marked next.
 _Avoid_: Queue entry, job, backlog item
+
+**Unsized ticket**:
+A ticket before Gate 1. It carries no slice count, and the Tickets tab reads "sized at Gate 1"; its size is the signed plan's.
+_Avoid_: Estimated ticket, rough size
 
 **Ticket state**:
 A ticket's colour on the deck, written by the store alone: red is planning (posted, or live and being grilled, up to Gate 1), yellow is implementing (the co-pilot's lane), green is concluding (from `need` to the closing report). Red before green, as in red/green TDD (ADR 0147).

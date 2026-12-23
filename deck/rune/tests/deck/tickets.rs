@@ -46,7 +46,7 @@ fn ticket(deck: &Scratch, title: &str) -> String {
     id_in(&tool(
         deck,
         "deck_post",
-        json!({ "kind": "ticket", "title": title, "body": body, "repo": REPO, "author": "", "sliceCount": 1 }),
+        json!({ "kind": "ticket", "title": title, "body": body, "repo": REPO, "author": "" }),
     ))
 }
 
@@ -279,7 +279,7 @@ fn a_rows_state_keeps_its_place_whatever_its_controls() {
 }
 
 /// The user's note: a row showed its title alone. As the HTML deck's row: `next` on the queue's head,
-/// the title, the state, the size, and the spec shut under it until pressed.
+/// the title, the state, and the spec shut under it until pressed.
 #[test]
 fn a_row_carries_the_pages_lines() {
     let deck = Scratch::start();
@@ -300,9 +300,15 @@ fn a_row_carries_the_pages_lines() {
         find(&rt, &format!("ticket-{other}-next")).is_none(),
         "and on no other row"
     );
-    for words in ["Head", "planning", "1 slice", "▸ spec"] {
+    for words in ["Head", "planning", "▸ spec"] {
         assert!(shows(&rt, &head, words), "the row shows {words}");
     }
+    // edge-cases-in-plans A5, S6: a ticket posts unsized, so its row reads "sized at Gate 1", never a count.
+    assert!(
+        shows(&rt, &head, "sized at Gate 1"),
+        "sized at Gate 1 before a plan"
+    );
+    assert!(!shows(&rt, &head, "1 slice"), "no count before Gate 1");
     assert!(
         !shows(&rt, &head, "fix the thing"),
         "the spec is served shut"

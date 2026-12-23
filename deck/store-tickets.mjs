@@ -6,6 +6,7 @@
  */
 
 import { AGENT_ID } from '../hooks/lib/deck.js';
+import { EVENT } from '../hooks/lib/deck-events.js';
 import { parseVerdictMessage } from '../scripts/verdicts.mjs';
 import { CREW_WAIT_MS, crewWaitOf } from './crew-handoff.mjs';
 import {
@@ -279,7 +280,7 @@ export function cancelSwitch(repo, to) {
 /**
  * Fold an open red ticket into its directory's live planning one (ticket-states spec 11, L15, A2),
  * in one write: the host gains one pilot reply carrying the absorbed title, body and comments,
- * and the sum of the two slice counts (slice-estimates L5); its body is never edited. The absorbed ticket closes as
+ * and no slice count, which is the signed plan's (edge-cases-in-plans A5); its body is never edited. The absorbed ticket closes as
  * merged into the host. A yellow ticket was signed on its own plan and never merges, either way
  * round. Returns both.
  */
@@ -300,9 +301,6 @@ export function mergeTicket(id, author) {
   requireText('merged reply', text);
   if (!Array.isArray(host.replies)) host.replies = [];
   host.replies.push({ from: 'pilot', ...bylineOf(author), text, repliedAt: now });
-  // Two tickets with no count (stored minutes, dropped on read, L11) stay with none rather than "0 slices".
-  const counts = [host.sliceCount, merged.sliceCount].filter(Number.isInteger);
-  if (counts.length > 0) host.sliceCount = counts.reduce((sum, count) => sum + count, 0);
   merged.state = 'closed';
   merged.mergedInto = host.id;
   merged.resolution = `merged into ${host.id}`;
@@ -376,7 +374,7 @@ export function yieldTicket(id, questionId) {
   ticket.yielding = { question: questionId, at };
   const question = deck.items.find((item) => item.id === questionId);
   const text = `Yielding ${id}: ${questionId} unanswered ${YIELD_MS / 60_000} min; send the co-pilot the pause: it drains every live slice, then hands back paused`;
-  question.replies = [...messagesOf(question), deckLine(deck, text, at)];
+  question.replies = [...messagesOf(question), deckLine(deck, EVENT.yielding, text, at)];
   touchRuns(deck, ticket.repo);
   writeDeck(deck);
   return ticket;
@@ -401,7 +399,7 @@ export function noteIdle(ticketId, crewSeenAt) {
   }
   ticket.idleNoted = now;
   const text = `Idle ${ticketId}: no crew tool call for ${CREW_IDLE_MS / 60_000} min and nothing blocks it — need it, or release it and spawn its successor`;
-  ticket.replies = [...messagesOf(ticket), deckLine(deck, text, new Date(now).toISOString())];
+  ticket.replies = [...messagesOf(ticket), deckLine(deck, EVENT.idle, text, new Date(now).toISOString())];
   writeDeck(deck);
   return ticket;
 }
@@ -427,7 +425,7 @@ export function noteCrewWait(itemId) {
   const at = new Date(now).toISOString();
   item.crewWaitNoted = at;
   const text = `Successor owed on ${item.ticket}: ${item.id} open ${CREW_WAIT_MS / 60_000} min with no co-pilot — deck_ticket co-pilot it and spawn its successor`;
-  item.replies = [...messagesOf(item), deckLine(deck, text, at)];
+  item.replies = [...messagesOf(item), deckLine(deck, EVENT.crewWait, text, at)];
   writeDeck(deck);
   return item;
 }

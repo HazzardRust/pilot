@@ -21,7 +21,7 @@ const ANSWER = ANSWER_PARTS.map((part) => `${part} plain.`).join('\n');
 const reread = (id) => listItems().find((item) => item.id === id);
 const refused = (message) => (error) => error instanceof DeckRefusal && error.message === message;
 
-const redTicket = () => takeLive(postItem({ kind: KIND_TICKET, title: 'Small', body: shapedTicketBody('small'), repo: REPO, sliceCount: 2 }).id);
+const redTicket = () => takeLive(postItem({ kind: KIND_TICKET, title: 'Small', body: shapedTicketBody('small'), repo: REPO }).id);
 
 const gate1 = (ticket, sliceCount, extra = {}) =>
   postItem({

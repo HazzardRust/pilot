@@ -46,7 +46,7 @@ test('a co-pilot is live once set and released by release', async (t) => {
   assert.ok((await deckTicket(base, { id: ticket.id, action: 'release' })).startsWith(`Co-pilot ${ticket.id}: released. Yellow: `));
   assert.equal((await recordOf(base)).live, false);
 
-  const red = postItem({ kind: KIND_TICKET, title: 'Queued', body: shapedTicketBody('queued'), repo: REPO, sliceCount: 60 });
+  const red = postItem({ kind: KIND_TICKET, title: 'Queued', body: shapedTicketBody('queued'), repo: REPO });
   assert.match(await deckTicket(base, { id: red.id, action: 'co-pilot' }), /yellow/, 'a red ticket has no co-pilot');
 });
 

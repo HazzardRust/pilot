@@ -1,0 +1,475 @@
+{
+  "slug": "edge-cases-in-plans",
+  "feature": "Edge cases in every plan",
+  "ticket": "itm_968fdd8afead",
+  "branch": "feat/edge-cases-in-plans",
+  "base": "hazzardrust-pilot",
+  "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-edge-cases-in-plans",
+  "artefact": "docs/design/edge-cases-in-plans/architecture.md",
+  "slices": [
+    {
+      "slice": "S1",
+      "state": "integrated",
+      "branch": "slice/edge-cases-in-plans-s1",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-edge-cases-in-plans-s1"
+    },
+    {
+      "slice": "S2",
+      "state": "integrated",
+      "after": [
+        "S1",
+        "S5"
+      ],
+      "branch": "slice/edge-cases-in-plans-s2",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-edge-cases-in-plans-s2"
+    },
+    {
+      "slice": "S3",
+      "state": "integrated",
+      "after": [
+        "S1"
+      ],
+      "branch": "slice/edge-cases-in-plans-s3",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-edge-cases-in-plans-s3"
+    },
+    {
+      "slice": "S4",
+      "state": "integrated",
+      "after": [
+        "S1"
+      ],
+      "branch": "slice/edge-cases-in-plans-s4",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-edge-cases-in-plans-s4"
+    },
+    {
+      "slice": "S5",
+      "state": "integrated",
+      "branch": "slice/edge-cases-in-plans-s5",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-edge-cases-in-plans-s5"
+    },
+    {
+      "slice": "S6",
+      "state": "integrated",
+      "after": [
+        "S5"
+      ],
+      "branch": "slice/edge-cases-in-plans-s6",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-edge-cases-in-plans-s6"
+    },
+    {
+      "slice": "S7",
+      "state": "pushed 5e078f4",
+      "after": [
+        "S4"
+      ],
+      "branch": "slice/edge-cases-in-plans-s7",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-edge-cases-in-plans-s7"
+    },
+    {
+      "slice": "feature",
+      "state": "implementing",
+      "after": [
+        "S1",
+        "S2",
+        "S3",
+        "S4",
+        "S5",
+        "S6",
+        "S7"
+      ],
+      "branch": "feat/edge-cases-in-plans"
+    }
+  ],
+  "next": "co-pilot: S6 integrated at 81e48a93; integrating S7; then full checks and the concluding spawns.",
+  "updatedAt": "2026-12-16T00:20:18.061Z",
+  "friction": [
+    {
+      "agent": "pilot-architect",
+      "what": "deck/server-tools.mjs and deck/store-items.mjs near the 800-line bar forced both new deck checks into other files",
+      "evidence": "server-tools.mjs 797, store-items.mjs 792 (wc -l)"
+    },
+    {
+      "agent": "pilot-architect",
+      "what": "pilot tickets and the merge reply printed the pilot's slice guesses to the architect",
+      "evidence": "deck/tickets.mjs:113, server-tools.mjs:627"
+    },
+    {
+      "kind": "drain",
+      "what": "deck refused two posts for shape (Research line, evidence on the number's own line); each reposted",
+      "size": 2
+    },
+    {
+      "agent": "pilot-architect",
+      "what": "a fresh design worktree has no node_modules, so the architect's test gate fails before any test and it cannot run npm ci itself; the pilot ran it",
+      "evidence": "C:\\Users\\jrylk\\.claude\\pilot\\logs\\20261215T103127755Z-test-cli.log"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "the signed plan failed its own edge-case check: spec 1 in no row and not on None found",
+      "evidence": "S1 B3/B5 could not pass; one round-trip, seam change adds 1 to None found",
+      "size": 1
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "checkSpec's rule tests live in check-spec.test.mjs, not the slice's check-slices.test.mjs; a new rule broke 13 tests in an unowned file",
+      "evidence": "scripts/test/check-spec.test.mjs"
+    },
+    {
+      "kind": "drain",
+      "what": "pilot integrate of S1 fell back to the full suite (selection 59064 chars of argv, over 24000) and took ~19 min",
+      "size": 1
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "S5's Interface named a symbol (ticketsText) and a line anchor (estimate.test.mjs:340) that do not exist",
+      "evidence": "real seam tickets(), ticket-state.test.mjs:340; ~4 calls"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "pilot test printed nothing until it ended (0-byte log for 17 min), so waits ran blind",
+      "evidence": "7 blind waits in S5's gate"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "the slice's file list named 27 JS test files but 43 needed an edit (testUtils withTicket reaches every gate test)",
+      "evidence": "S5 diff, 267 changed lines"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "pilot live-root for the slice printed the untrusted line, so B5 ran on a temporary PILOT_DECK_DIR in the worktree",
+      "evidence": "pilot live-root --dir edge-cases-in-plans-s3 -> 'live untrusted'"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "pilot test ends on one summary line with no node pass lines; counts read from that line",
+      "evidence": "S3 gate output"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "the architect's prompt pin has 0 headroom, so each pointer had to be paid for byte by byte; S7 inherits 0 room",
+      "evidence": "measure-prompt: pilot-architect 11246.25/11246.25"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "status-line-truth's artefact is not in this tree; found only through git log --all",
+      "evidence": "git show 3bba75ec:docs/design/status-line-truth/architecture.md"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "context compacted before any write; slice restarted from a clean tree",
+      "evidence": "S3 and S4 both reported it"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "a gate1 test file run with plain node --test fails 'pilot branch could not be named' unless PILOT_BRANCH=pilot; scripts/gate.mjs:224 sets it, the test files do not",
+      "evidence": "one rerun in S2"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "S2's fixture list named 8 files; only 5 reach the check",
+      "evidence": "landing-recut, plan-drift, replan never post a gate1"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "pilot-agents.test.mjs:1363 pins the wording of pilot.md's Trivial sentence; with 0 headroom every rewrite cuts words and hits wording pins",
+      "evidence": "one 6-minute gate run to find it"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "the red/green gate prints whole files on a doesNotMatch failure",
+      "evidence": "S7's new test rewritten to report only matching lines"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "pilot deck --help starts a deck instead of printing help",
+      "evidence": "printed 'The deck is up at 4321' and a Rune exe path"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "a bare node deck/daemon.mjs exits without --leash; a hand-seeded scratch deck with a planned ticket cost about six calls",
+      "evidence": "S6 look setup"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "Chrome DevTools tools did not load, so the web look was read from served HTML; Rune not looked at",
+      "evidence": "S6 B3"
+    }
+  ],
+  "trailers": {
+    "S1": {
+      "at": "203bafb7b1d810c2a84b513a4a1df96bbf572c42",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE",
+        "Review: pilot:typescript-reviewer aa66066bc56b19bd2 0/0/2/3/0 0 0 4 1",
+        "Evidence: B1 test: edgeCaseGaps → exactly 1 gap naming E3 and the column, for a blank or whitespace-only \"What it says\", \"Where it shows\" and \"What they can do next\". Red under a stub module returning [] (fail 6 of 38), green after.",
+        "Evidence: B2 test: 1 gap each for evidence read (names \"read\"), blank evidence, no slice (\"Slice\"), S9 not in §8, and E3 renumbered E2 (\"E2 is given twice\"). A fenced table → edgeCaseIds [] plus gaps for specs 1 and 2. Fenced with no None found, or no table at all → the 1 no-table gap. Red under the stub, green after.",
+        "Evidence: B3 test: edgeCaseGaps(this run's architecture.md) = []. None found without 3 → 1 gap naming spec 3. A `2-3` range counts. Red under the stub, green after.",
+        "Evidence: B4 test: checkSpec on a plan with 3 §2.1 rows holding no numeral outside code → []; the §2 line \"It works.\" → spec-bar at line 12. At base the same plan got 3 spec-bar problems at lines 18-20, matching spec 13's \"before: 3\". Also checkSpec → `{line 19, rule edge-case}` for E2's empty \"What it says\".",
+        "Evidence: B5 run: `node scripts/check-slices.mjs docs/design/edge-cases-in-plans/architecture.md` → \"1 file(s) checked\", exit 0."
+      ]
+    },
+    "S2": {
+      "at": "0bac0ecc617c226c91ca1213faac8e72bd5cff8f",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE",
+        "Review: pilot:typescript-reviewer aa361cdfe62e35433 0/0/0/1/0 0 0 0 1",
+        "Evidence: B1 test: \"a gate1 over a gap is refused\" was red before (Missing expected exception) and green after. The refusal names E3 and \"What it says\" is empty.",
+        "Evidence: B2 test: \"a whole plan passes\" (full table plus a None found: line, and the shared plan()) passes before and after. There is no red for a must-not-refuse case.",
+        "Evidence: B3 test: \"a re-cut of a table-less plan is refused\" was red before and green after. It throws \"no ### 2.1 Edge cases table\" through assertVerdicts and through deck_post on a recut-marked ticket. No gate1 is stored.",
+        "Evidence: B4 run: the new file plus the 8 named files gave 76 pass, 0 fail. Before the sweep they gave 14 fail across the 5 swept files. The slice gate gave 657 pass, 0 fail.",
+        "Evidence: B5 run: on a scratch deck (temp PILOT_DECK_DIR), deck_post of a gate1 whose committed plan has an E2 with no slice was refused: `a gate1's artefact has edge-case gaps at e13bf42: E2: \"Slice\" names no slice; name the S<n> that builds it; fix them, commit, and post again`"
+      ]
+    },
+    "S3": {
+      "at": "e16c93150c1ed7f44899531de7118b4429d6fe5d",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE",
+        "Review: pilot:typescript-reviewer a6bef039ea6436911 0/0/0/1/0 0 0 0 1",
+        "Evidence: B1 test: `a missing row is refused` failed against a `() => []` stub and passes now. It gives one gap, \"the comment has no line for E2 of the plan's edge cases; run it and add its line\", for the real plan cut to E1-E3 and a comment with E1 and E3. readPlan is called once with (repo, sha, artefact). `an E1 line does not stand for E10` also failed first and passes now.",
+        "Evidence: B2 test: `every row passes` gives [] for a comment with `| E1 |`, `| E2 |` and an indented `E3` line. It passed against the stub as well; a silence test can only fail against an implementation that refuses everything.",
+        "Evidence: B3 test: `an old plan is not checked` gives [] for the plan with its table removed and for readPlan returning null. `a plan that cannot be read is not checked` gives [] for a readPlan that throws. Both passed against the stub too, as in B2.",
+        "Evidence: B4 test: `only QA's gate2` gives [] for authors pilot:pilot and pilot, and readPlan is never called. It passed against the stub too, as in B2.",
+        "Evidence: B5 run: on a temporary deck, through the real postItem, QA's gate2 against this feature's architecture.md at ace8a916 (16 rows) with E2 left out was refused: \"refused: the comment has no line for E2 of the plan's edge cases; run it and add its line\". With every row present it posted (itm_722cbd9f32ff)."
+      ]
+    },
+    "S4": {
+      "at": "33f5277d8e439b1df2dc6f922dff7b34dd47fd2c",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE",
+        "Review: pilot:typescript-reviewer a24f82f0e05ebfc69 0/0/0/2/0 0 0 2 0",
+        "Evidence: B1 test: edge-cases-prose.test.mjs failed 0/3 before the skill existed (ENOENT) and passed 3/3 after. It counts each of S1's 8 CATEGORIES exactly once under ## Categories.",
+        "Evidence: B2 read: architect: \"failure and partial failure (search each spec line per `${CLAUDE_PLUGIN_ROOT}/skills/edge-cases/SKILL.md`)\"; §2 item: \"Its edge cases go under `### 2.1 Edge cases`, per that skill.\"; QA: \"plus an `E<n>` row per `### 2.1 Edge cases` row, run as it says\".",
+        "Evidence: B3 read: the skill quotes \"where does it source the values from when multiple session are open? multiple decks?\" and gives 3 rows from status-line-truth §2.1 (two sessions in one folder; a limit 1 s past reset; old and new plugin versions writing at once).",
+        "Evidence: B4 test: measure-prompt.test.mjs green, no pin changed. Architect 11246.25 / 11246.25, QA 5619.75 / 5620.5, recorded in architecture.md §3."
+      ]
+    },
+    "S5": {
+      "at": "e2d9eee76a4ab24700905987c264df1c498ead76",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: WARN",
+        "Reviewed-by: pilot:rust-reviewer: APPROVE",
+        "Review: pilot:typescript-reviewer ae84fae2cf8df25da 0/0/1/1/0 0 0 0 2",
+        "Review: pilot:rust-reviewer a94158e88f526b02a 0/0/0/0/0 0 0 0 0",
+        "Evidence: B1 test: unsized ticket posts, red 400 then green",
+        "Evidence: B2 test: sized ticket refused with the architect line, red 200 then green",
+        "Evidence: B3 test: pilot tickets prints only the plan's count, red then green",
+        "Evidence: B4 test: merge reply \"Merged X into Y.\", red \"12 slices\" then green",
+        "Evidence: B5 run: gate 6614/0, cargo 368/0"
+      ]
+    },
+    "S6": {
+      "at": "beb46c76ed694ef744231ce518f23248f8c2b3e8",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: WARN",
+        "Reviewed-by: pilot:rust-reviewer: APPROVE",
+        "Review: pilot:typescript-reviewer a397f0d1b35b9724a 0/0/1/1/0 0 0 0 2",
+        "Review: pilot:rust-reviewer a9851b4568698066e 0/0/0/0/0 0 0 0 0",
+        "Evidence: B1 test: red first (`slices` was 6 and `size` was undefined for a stored count of 6), then green: `slices: null, size: \"sized at Gate 1\"`.",
+        "Evidence: B2 test: green with `slices: 1, size: null` for a plan of 1.",
+        "Evidence: B3 look: web only, read from served HTML as above (no screenshot); Rune is not looked at, only pinned by the cargo test. Not shown to the slice's standard."
+      ]
+    },
+    "S7": {
+      "at": "5e078f484c3045024e1fe4b3e89e99ac792cd4a6",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE",
+        "Review: pilot:typescript-reviewer a8ce92442daff7a0e 0/0/0/2/0 0 0 0 2",
+        "Evidence: B1 test: ticket-size-prose.test.mjs, 3 lints. Red was 3 of 3 at 33f5277d in a throwaway detached worktree: sliceCount in the auditor, both analysts and ticket-making; \"aimed at 20\"; the Estimate column. Green is 3 of 3 at HEAD.",
+        "Evidence: B2 read: pilot.md says \"Trivial work, called only on the architect's `trivial: yes` read\". The architect's Report says \"`trivial: yes|no — <n> lines, <m> files`, from the code you read\". pilot-planning's #274 case ends \"`trivial: yes — 39 lines, 21 files`\".",
+        "Evidence: B3 read: pilot-planning step 2 says \"The brief names no size and no design of yours: the architect sizes the work from its own read of the code.\"",
+        "Evidence: B4 test: measure-prompt.test.mjs is green. Pilot is 7721.5 of 7721.5 (before 7721.5). The architect is 11243.25 of 11246.25 (before 11246.25). §3 records both, and no pin was raised."
+      ]
+    }
+  },
+  "gate1At": "2026-12-15T10:39:33.624Z",
+  "agents": [
+    {
+      "agent": "pilot-implementer",
+      "slice": "S1",
+      "start": "2026-12-15T22:17:30.000Z",
+      "end": "2026-12-15T22:26:48.000Z"
+    },
+    {
+      "agent": "pilot-implementer",
+      "slice": "S5",
+      "start": "2026-12-15T22:17:30.000Z",
+      "end": "2026-12-15T22:55:00.000Z"
+    },
+    {
+      "agent": "pilot-implementer",
+      "slice": "S3",
+      "start": "2026-12-15T22:48:20.000Z",
+      "end": "2026-12-15T23:00:00.000Z"
+    },
+    {
+      "agent": "pilot-implementer",
+      "slice": "S4",
+      "start": "2026-12-15T22:48:20.000Z",
+      "end": "2026-12-15T23:04:00.000Z"
+    },
+    {
+      "agent": "pilot-implementer",
+      "slice": "S2",
+      "start": "2026-12-15T23:07:30.000Z",
+      "end": "2026-12-15T23:15:30.000Z"
+    },
+    {
+      "agent": "pilot-implementer",
+      "slice": "S6",
+      "start": "2026-12-15T23:07:30.000Z",
+      "end": "2026-12-15T23:27:00.000Z"
+    },
+    {
+      "agent": "pilot-implementer",
+      "slice": "S7",
+      "start": "2026-12-15T23:07:30.000Z",
+      "end": "2026-12-15T23:25:00.000Z"
+    }
+  ],
+  "tests": [
+    {
+      "where": "implementer",
+      "branch": "slice/edge-cases-in-plans-s1",
+      "sha": "a69d3a2b049460626e6f2226d94c3cf6dedfafda",
+      "scope": "selected 48 of 832 test files since a69d3a2; deferred: selection is 61285 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 1.04,
+      "at": "2026-12-15T22:23:16.901Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/edge-cases-in-plans-s1",
+      "sha": "aa0403682de8f4d2478ccccdccf1bfbda5c9460f",
+      "scope": "selected 48 of 832 test files since a69d3a2; deferred: selection is 61285 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 1.04,
+      "at": "2026-12-15T22:26:17.540Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/edge-cases-in-plans",
+      "sha": "a69d3a2b049460626e6f2226d94c3cf6dedfafda",
+      "scope": "full suite: selection is 59064 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 19.71,
+      "at": "2026-12-15T22:47:06.073Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/edge-cases-in-plans-s5",
+      "sha": "a69d3a2b049460626e6f2226d94c3cf6dedfafda",
+      "scope": "full suite: selection is 61534 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 17.45,
+      "at": "2026-12-15T22:47:13.347Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/edge-cases-in-plans-s3",
+      "sha": "e16c93150c1ed7f44899531de7118b4429d6fe5d",
+      "scope": "selected 59 of 833 test files since ace8a91; deferred: selection is 47740 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 1.55,
+      "at": "2026-12-15T22:52:33.973Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/edge-cases-in-plans-s4",
+      "sha": "ace8a916be827b0c7b5af8a25aa002412ac684cb",
+      "scope": "selected 165 of 833 test files since ace8a91",
+      "exit": 0,
+      "minutes": 4.41,
+      "at": "2026-12-15T22:55:28.602Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/edge-cases-in-plans-s4",
+      "sha": "8bda1a75663f20e597f4534ad5a3c72c53636171",
+      "scope": "selected 165 of 833 test files since ace8a91",
+      "exit": 0,
+      "minutes": 4.54,
+      "at": "2026-12-15T23:01:19.004Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/edge-cases-in-plans",
+      "sha": "ace8a916be827b0c7b5af8a25aa002412ac684cb",
+      "scope": "full suite: selection is 59114 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 16.49,
+      "at": "2026-12-15T23:06:15.376Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/edge-cases-in-plans-s2",
+      "sha": "444f781be5e95a4f4a251f9431ab429f4ad70aa2",
+      "scope": "selected 53 of 833 test files since 444f781; deferred: selection is 44104 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 2.41,
+      "at": "2026-12-15T23:15:08.706Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/edge-cases-in-plans-s7",
+      "sha": "33f5277d8e439b1df2dc6f922dff7b34dd47fd2c",
+      "scope": "selected 184 of 834 test files since ace8a91",
+      "exit": 1,
+      "minutes": 6.28,
+      "at": "2026-12-15T23:17:58.439Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/edge-cases-in-plans-s6",
+      "sha": "444f781be5e95a4f4a251f9431ab429f4ad70aa2",
+      "scope": "selected 58 of 833 test files since 444f781; deferred: selection is 45929 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 1.75,
+      "at": "2026-12-15T23:22:52.768Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/edge-cases-in-plans-s7",
+      "sha": "33f5277d8e439b1df2dc6f922dff7b34dd47fd2c",
+      "scope": "selected 184 of 834 test files since ace8a91",
+      "exit": 0,
+      "minutes": 6.49,
+      "at": "2026-12-15T23:25:02.243Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/edge-cases-in-plans",
+      "sha": "444f781be5e95a4f4a251f9431ab429f4ad70aa2",
+      "scope": "full suite: selection is 47765 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 21.6,
+      "at": "2026-12-15T23:29:31.819Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/edge-cases-in-plans",
+      "sha": "7666b73e5eec8063a409c682e435eccf9f720c8a",
+      "scope": "full suite: selection is 44379 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 14.92,
+      "at": "2026-12-15T23:44:56.952Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/edge-cases-in-plans",
+      "sha": "1d14e2d7d4224cfaab735ece09970d51a78b7f03",
+      "scope": "selected 206 of 835 test files since 1d14e2d",
+      "exit": 0,
+      "minutes": 6.27,
+      "at": "2026-12-15T23:51:39.399Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/edge-cases-in-plans",
+      "sha": "c851f027511490c11cd85b5f4eefde89791af7d8",
+      "scope": "full suite: selection is 46315 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 27.3,
+      "at": "2026-12-16T00:19:31.871Z"
+    }
+  ]
+}

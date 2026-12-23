@@ -20,6 +20,7 @@ import { assertOnPilotTip } from '../lineage.mjs';
 import { RUN_BASE } from '../runs.mjs';
 import { DeckRefusal, listItems, postItem, registerRun, resolveItem, setSlices } from '../store.mjs';
 import { tempDeck, withTicket } from '../testUtils.mjs';
+import { plan } from './lib/plan-fixture.mjs';
 
 const { callTool } = await import('../server.mjs');
 
@@ -40,7 +41,7 @@ function scratch(t, { replay = false } = {}) {
     ];
     const { origin, sha } = seed(root, [
       step('main', 'a.txt', 'base\n'),
-      step('main', ARTEFACT, '# X\n'),
+      step('main', ARTEFACT, plan(), ARTEFACT),
       ...(replay ? design : []),
       step('main', 'b.txt', 'main\n'),
       { ...step('pilot', 'c.txt', 'landed on pilot\n'), from: 'main' },

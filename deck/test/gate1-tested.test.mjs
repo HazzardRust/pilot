@@ -19,6 +19,7 @@ import { KIND_GATE1 } from '../items.mjs';
 import { assertTested } from '../lineage.mjs';
 import { DeckRefusal, listItems, postItem, resolveItem } from '../store.mjs';
 import { tempDeck, withTicket } from '../testUtils.mjs';
+import { plan } from './lib/plan-fixture.mjs';
 
 const { callTool } = await import('../server.mjs');
 
@@ -44,7 +45,7 @@ function scratch(t, { npm = true } = {}) {
     commit(npm ? 'package.json' : 'a.txt', npm === 'full' ? FULL_PACKAGE : npm ? PACKAGE : 'base\n');
     git(work, 'push', '-q', 'origin', 'HEAD:pilot');
     git(work, 'checkout', '-q', '-b', 'design/x');
-    commit(ARTEFACT, '# X\n');
+    commit(ARTEFACT, plan());
     return { work, sha: git(work, 'rev-parse', 'HEAD') };
   });
 }

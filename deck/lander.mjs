@@ -8,6 +8,7 @@
 
 import os from 'node:os';
 
+import { EVENT } from '../hooks/lib/deck-events.js';
 import { startHeadless, headlessArgs } from './headless-start.mjs';
 import { KIND_CREW_HANDOFF, KIND_GATE2, KIND_REPORT, SIGN_OFF, authorKind, isOpen, messagesOf, repoKey, sameRepo } from './items.mjs';
 import { keptWorktree, landerDue } from './landing-replies.mjs';
@@ -224,7 +225,7 @@ function landerExited(repo, pid, deps) {
       else writeLander(repo, { ...record, moveless });
       const [head] = landerDue(items, repo);
       if (moveless >= CRASH_CAP) {
-        if (head !== undefined) noteDeck(head, `Needs attention: the lander in ${repo} exited ${CRASH_CAP} times with no move; none restarts until the next Sign off`);
+        if (head !== undefined) noteDeck(head, EVENT.landerStopped, `Needs attention: the lander in ${repo} exited ${CRASH_CAP} times with no move; none restarts until the next Sign off`);
         return;
       }
     }

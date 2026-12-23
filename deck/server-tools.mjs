@@ -41,8 +41,8 @@ import {
 import { SHA, driftLine, fileAt, neverGranted, numberedSections, planChanges, planDrift } from './recut.mjs';
 import { noteDeck } from './store-items.mjs';
 import { recutTicket, replanTicket } from './store-tickets.mjs';
-
 import { DEFAULT_WAIT_MS, MAX_POLL_MS, MAX_READ_ITEMS, MAX_READ_LIMIT, deckUrl } from './tools.mjs';
+import { EVENT } from '../hooks/lib/deck-events.js';
 import { step } from '../hooks/lib/wrapper-log.js';
 
 // --- the tools, as the deck performs them ----------------------------------
@@ -305,7 +305,7 @@ async function replanned(id, sha, mover) {
   if (replanFrom(listItems().find((item) => item.id === id)) !== from) throw new DeckRefusal(`replan ${id}: it was re-cut again while its plan was read; replan it again`);
   const reworded = [...changed.filter((file) => file !== artefact), ...(changed.includes(artefact) ? rewordedSections(was, now, artefact) : [])];
   replanTicket(id, sha);
-  noteDeck(id, `Replanned at ${sha.slice(0, 7)} by ${mover}: ${reworded.length === 0 ? 'unchanged' : `reworded ${reworded.join(', ')}`}`);
+  noteDeck(id, EVENT.replanned, `Replanned at ${sha.slice(0, 7)} by ${mover}: ${reworded.length === 0 ? 'unchanged' : `reworded ${reworded.join(', ')}`}`);
   return asText(`Replanned ${id} at ${sha.slice(0, 7)}: signed plan kept${reworded.length === 0 ? '' : `; reworded ${reworded.join(', ')}`}.`);
 }
 
@@ -593,7 +593,7 @@ function storeTool(name, args, deps) {
         const entry = setCoPilot(id, true);
         noteGrant(granted.repo);
         coPilotStep('granted', id);
-        if (drifted) noteDeck(id, drifted);
+        if (drifted) noteDeck(id, EVENT.driftKept, drifted);
         return asText(`Co-pilot ${id}: live${replacedClause(id, entry)}${closeCrewHandoffs(id)}.${drifted ? ` drift: ${drifted}.` : ''}${drift.state === 'unchecked' ? ` drift unchecked: ${drift.reason}.` : ''} ${both()}`);
       });
     }
@@ -626,7 +626,7 @@ function storeTool(name, args, deps) {
     // Merge folds a red ticket into the live red one (ticket-states spec 11, L15).
     if (args?.action === 'merge') {
       const { host } = mergeTicket(id, args?.author);
-      return asText(`Merged ${id} into ${host.id}: ${host.sliceCount === undefined ? 'no slice count' : `${host.sliceCount} slices`}.`);
+      return asText(`Merged ${id} into ${host.id}.`);
     }
     // The pilot's verdict record, which a gate1 on the ticket must match (architect-runs-red spec 4, L2).
     if (args?.action === 'verdicts') {

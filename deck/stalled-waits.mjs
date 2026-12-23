@@ -4,6 +4,7 @@
  * through `gc`, and the run's repository is told. Anything the scan cannot prove is left alone. A command line
  * is only ever tokenised, never run (L8).
  */
+import { EVENT } from '../hooks/lib/deck-events.js';
 import { unboundedWaits } from '../hooks/shell-write-guard.js';
 import { gc, stopper } from './gc.mjs';
 import { KIND_CHAT, liveTicketOf, sameRepo } from './items.mjs';
@@ -175,5 +176,5 @@ export function reapStalled({ read, runs, kill, note, holder, stallAgeS = STALL_
 export function noteStall(repo, line) {
   const items = listItems();
   const to = liveTicketOf(items, repo) ?? items.find((item) => item?.kind === KIND_CHAT && sameRepo(item.repo, repo));
-  if (to) noteDeck(to.id, line);
+  if (to) noteDeck(to.id, EVENT.waitStopped, line);
 }

@@ -166,7 +166,7 @@ export const shapedTicketBody = (words = 'fix the thing') =>
  * `sliceCount`, `branch` and `surface: false` unless it names its own (ticket-states L7, walkthrough-surface L1).
  */
 export const withTicket = (evidence, repo, state = 'red') => {
-  const ticket = { kind: 'ticket', title: 'The ticket', body: shapedTicketBody(), repo, sliceCount: 60 };
+  const ticket = { kind: 'ticket', title: 'The ticket', body: shapedTicketBody(), repo };
   const { id } = state === 'red' ? postItem(ticket) : postStored({ ...ticket, state });
   const plan = 'artefact' in evidence ? { sliceCount: 3, branch: 'feat/x', surface: false } : {};
   return { ...plan, ...evidence, ticket: takeLive(id).id };
@@ -220,7 +220,7 @@ export function postStored(item) {
 const LANE_REPO = path.resolve('D:/work/pilot');
 
 /** A ticket stored in `state`, in `repo` (by default the lane tests' own). */
-export const aTicket = (title, state, repo = LANE_REPO) => postStored({ kind: 'ticket', title, body: shapedTicketBody(title), repo, sliceCount: 3, state });
+export const aTicket = (title, state, repo = LANE_REPO) => postStored({ kind: 'ticket', title, body: shapedTicketBody(title), repo, state });
 
 /** The home page with a live run in the lane tests' repository, its Tickets panel drawn from `deckLanes()`. */
 export const page = () =>
