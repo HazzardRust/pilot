@@ -3,27 +3,30 @@
   "feature": "Nothing blocks the deck",
   "ticket": "itm_e14fa8db939d",
   "branch": "feat/deck-never-blocks",
-  "base": "feat/edge-cases-in-plans",
+  "base": "hazzardrust-pilot",
   "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-deck-never-blocks",
   "artefact": "docs/design/deck-never-blocks/architecture.md",
   "slices": [
     {
       "slice": "S1 A run's live check never freezes the deck",
-      "state": "planned"
+      "state": "pushed f95ec46",
+      "branch": "slice/deck-never-blocks-s1"
     },
     {
       "slice": "S2 The deck's timers and start never freeze it",
-      "state": "planned",
+      "state": "implementing",
       "after": [
         "S1"
-      ]
+      ],
+      "branch": "slice/deck-never-blocks-s2"
     },
     {
       "slice": "S3 Posting a gate or closing report never freezes the deck",
-      "state": "planned",
+      "state": "implementing",
       "after": [
         "S1"
-      ]
+      ],
+      "branch": "slice/deck-never-blocks-s3"
     },
     {
       "slice": "S4 Recreating a worktree or stopping a child never freezes it",
@@ -49,8 +52,8 @@
       ]
     }
   ],
-  "next": "Pilot holds gate1 itm_90183257917c, gate2 itm_7c5fdec49c09, itm_1af9e3455378 self-right A1 (answered: fresh architect in pilot-design-self-right, rebase, recheck S5, A2-A9 stand, gate1). itm_56959eb0f47f: a8a98450ae913ee5e. Walkthrough itm_7f384fcb1625: QA a39033b973fcfdf0d. Media, installed-commit (S2 a2b7197b2f6c6b7e5): their records. itm_458f534cbfcc Yes: reply on itm_820462de450e.",
-  "updatedAt": "2026-12-22T18:48:43.700Z",
+  "next": "S1 integration running; S2 and S3 implementing from S1's tip f95ec46. Once S1 is integrated: merge origin/hazzardrust-pilot (d7933afb) into feat, push, send main the sha and S2/S3 the new tip to rebase on. S6's 700 ms bar may meet a 1361 ms ping S1 saw (store parse, warmEncoder).",
+  "updatedAt": "2026-12-22T23:57:02.700Z",
   "friction": [
     {
       "agent": "pilot-architect",
@@ -91,6 +94,58 @@
       "kind": "drain",
       "what": "pilot tickets --open printed 87 KB for one overlap check",
       "size": 1
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "no tool profiles a daemon start on a store copy, so S1 wrote its own; the first run lost its profile",
+      "evidence": "/api/exit answered 400 without a caller version, and a killed process writes no profile"
+    }
+  ],
+  "trailers": {
+    "S1": {
+      "at": "f95ec46b55e1c7106744d3b11ab13fee43700ad9",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE",
+        "Review: pilot:typescript-reviewer a0ffbca7cec1792f3 0/0/0/2/0 0 0 0 2",
+        "Evidence: B1 test: a 20 ms timer on main keeps firing through a 500 ms job; red then green",
+        "Evidence: B2 test: a DeckRefusal arrives as one with its message and status; a plain throw, a worker exit, an uncloneable answer and a missing file arrive as an Error; red then green",
+        "Evidence: B3 test: 3 calls during one read get the same rows array, a later call a new one; red then green",
+        "Evidence: B4 test: a reused pid is live at once, false after the read lands, onDead called once; red then green",
+        "Evidence: B5 test: a pid not in the rows stays live with no verdict stored, and the next read judges it; red then green",
+        "Evidence: B6 test: after a failed read, 0 further reads up to 59.999 s, one at 60 s; red then green",
+        "Evidence: B7 test: without the opt-in, one synchronous read with a 30 s limit and false for a reused pid; red then green",
+        "Evidence: B8 run: scratch daemon on a store copy with one ghost run: processTable from the live check on main 1259 ms before, 0 ms after (1314 ms on the worker)"
+      ]
+    }
+  },
+  "gate1At": "2026-12-22T23:34:19.955Z",
+  "agents": [
+    {
+      "agent": "pilot-implementer",
+      "slice": "S1",
+      "start": "2026-12-22T23:35:20.000Z",
+      "end": "2026-12-22T23:45:20.000Z"
+    },
+    {
+      "agent": "pilot-implementer",
+      "slice": "S2",
+      "start": "2026-12-22T23:56:30.000Z"
+    },
+    {
+      "agent": "pilot-implementer",
+      "slice": "S3",
+      "start": "2026-12-22T23:56:30.000Z"
+    }
+  ],
+  "tests": [
+    {
+      "where": "implementer",
+      "branch": "slice/deck-never-blocks-s1",
+      "sha": "3220733b0b96ff52b2213f191e66fb18325322a3",
+      "scope": "selected 104 of 844 test files since 29f1349; deferred: deck/off-main-worker.mjs reaches no test, selection is 61227 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 2.18,
+      "at": "2026-12-22T23:44:51.867Z"
     }
   ]
 }
