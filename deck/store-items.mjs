@@ -49,12 +49,13 @@ import { blockedShapeGaps, blockedStepFields, hasDefault, isBlockedTitle, isPilo
 import { barGaps, proposalShapeGaps, questionShapeGaps } from './question-shape.mjs';
 import { reportAskGaps } from './report-shape.mjs';
 import { findingsOn } from './closing-report.mjs';
+import { parseMediaUrl } from './media-store.mjs';
 import { ticketShapeGaps } from './ticket-shape.mjs';
 import { isReviewWalkthrough, unfencedGaps, walkthroughShapeGaps } from './walkthrough-shape.mjs';
 import { placeSteps } from './step-shell.mjs';
 import { concludeOn, deckLine, enterStage } from './store-stage.mjs';
 import { resumeIn } from './stash.mjs';
-import { baseGate1Gaps, featureChangedNames, gate2EvidenceGaps, namedWalkthroughGaps, ownBranchGaps, planAt, qaRowGaps, recutGate1Gaps, surfaceGate1Gaps, walkthroughPlanGaps } from './gate2-evidence.mjs';
+import { baseGate1Gaps, featureChangedNames, gate2EvidenceGaps, namedWalkthroughGaps, namesOf, ownBranchGaps, planAt, qaRowGaps, recutGate1Gaps, surfaceGate1Gaps, walkthroughPlanGaps } from './gate2-evidence.mjs';
 import { MAX_QUESTION_CHARS, POSTABLE_KINDS, andList } from './tools.mjs';
 import {
   DeckRefusal,
@@ -86,14 +87,8 @@ export function refusePoster(kind, author) {
   if (posters && !posters.includes(writerKind(author))) throw new DeckRefusal(`a ${kind} is posted by ${andList(posters)}, not ${author}`);
 }
 
-/** The feature's changed names as read for this post (`readGate`), or `read` here when they were not. */
-function namesOf(reads, read) {
-  if (reads?.namesError) throw new Error(reads.namesError);
-  return reads?.names ?? read();
-}
-
 /** Post one item to the deck. Returns the stored item. `reads` is what git already answered for a gate2 (`readGate`); what it lacks is read here. */
-export function postItem({ kind, title, body, author, longer, ...given }, reads) {
+export function postItem({ kind, title, body, author, longer, files = [], mediaOwner, ...given }, reads) {
   requireText('kind', kind);
   if (!KIND_SHAPE.test(kind)) {
     throw new DeckRefusal(`kind must be a short name like question or walkthrough, not ${JSON.stringify(kind)}`);
@@ -155,10 +150,12 @@ export function postItem({ kind, title, body, author, longer, ...given }, reads)
   if (isRecord({ kind })) refuseAsks([...reportAskGaps(title, [], 'title'), ...reportAskGaps(body, detail.screens)]);
 
   const item = {
-    id: newItemId(),
+    // An agent's files (deck-media S3): owned by the ticket, else by this item, whose id `withFiles` minted as `mediaOwner` (F4); one their url does not name is never an id.
+    id: files.length && mediaOwner !== given.ticket && parseMediaUrl(files[0].url)?.owner === mediaOwner ? mediaOwner : newItemId(),
     kind,
     title,
     body,
+    ...(files.length ? { files } : {}),
     ...placeSteps(kind, detail), // a command step names its dir; a shell left out is the daemon's platform's (spec 9, A3)
     // A gate1 keeps `surface: false` too, so its plan tells it from one signed before the flag (L2).
     ...(kind === KIND_GATE1 ? { surface: given.surface } : {}),
@@ -311,8 +308,8 @@ function writeToThread(id, change, deck = readDeck()) {
  * direction to fail in — the thread is open afterwards, so the user pressing the button again gets their words in, which is exactly
  * what the closed thread would not let them do.
  */
-export function addReply(id, said) {
-  requireText('reply', said);
+export function addReply(id, said, files = []) {
+  if (!files.length || typeof said !== 'string' || said.trim()) requireText('reply', said); // files alone need no words (deck-media E17)
   refuseCredentials('this reply', said);
 
   const read = readDeck();
@@ -337,7 +334,7 @@ export function addReply(id, said) {
   // Before the repeat check: a double-clicked Sign off on a gate2 is refused, not a second landing,
   // and any press on a landed, landing or queued gate2 is refused, so it cannot withdraw that Sign off (gate-stays-signed spec 3).
   if (choice !== null && thread.kind === KIND_GATE2) refuseLanding(thread);
-  if (last?.from === 'user' && (last.text === text || last.text === answer) && Date.now() - Date.parse(last.repliedAt) < REPEAT_MS) {
+  if (!files.length && last?.from === 'user' && (last.text === text || last.text === answer) && Date.now() - Date.parse(last.repliedAt) < REPEAT_MS) {
     return thread;
   }
 
@@ -349,7 +346,7 @@ export function addReply(id, said) {
 
   return writeToThread(id, (deck, item) => {
     deck.seq = seqOf(deck) + 1;
-    const reply = { from: 'user', text, repliedAt: new Date().toISOString(), seq: deck.seq };
+    const reply = { from: 'user', text, repliedAt: new Date().toISOString(), seq: deck.seq, ...(files.length ? { files } : {}) };
     item.replies.push(reply);
     claimForExplorer(item); // a steps thread's first reply makes it the explorer's, in this write (steps-thread-explorer L3)
     if (assumed) delete item.blocking;
@@ -402,7 +399,7 @@ const NEEDS_ATTENTION = /^Needs attention:/;
  * signed or landed gate2 is the other: a deck line under its byline, whoever owns the gate2, since it has no `SendMessage` (L8). `rows`
  * is the process list already read for a `Land again`.
  */
-export function addPilotMessage(id, text, author, to, promise, rows) {
+export function addPilotMessage(id, text, author, to, promise, files = [], rows) {
   requireText('message', text);
   refuseCredentials('this message', text);
   if (promise !== undefined && promise !== true) throw new DeckRefusal('promise is true or left out');
@@ -426,7 +423,7 @@ export function addPilotMessage(id, text, author, to, promise, rows) {
     // The pilot's findings go into its report, which they close (gate2-frees-lane spec 4, reports-out-of-start L2).
     findingsOn(item, text, writerKind(author), repliedAt);
     touchRuns(deck, item.repo);
-    const message = { from: 'pilot', ...bylineOf(author), text, repliedAt, ...(promise && { promise }) };
+    const message = { from: 'pilot', ...bylineOf(author), text, repliedAt, ...(promise && { promise }), ...(files.length ? { files } : {}) };
     // The pass and the message that says it are one write (A3): neither lands alone.
     if (to !== undefined) {
       item.owner = to;

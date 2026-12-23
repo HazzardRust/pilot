@@ -160,14 +160,17 @@ const POLL_MS = 1_000;
  * 2026-12-14, code-review-overhaul QA at 3ea6db98 (S16, with base merge b6270a32), this machine: one full run read `spawns 14853 (node 1068, git 13329, other 456)`, 6489 pass, 0 fail, over 14852.
  *   Cause: b6270a32's standing-lander tests (lander-ops.test.mjs and the lander's land-* cases), measured after S14's pin.
  *   The ceilings are 14853+12+9 / 13329+12+6 (A4, S7; QA, finding Q5).
- * 2026-12-23, deck-never-blocks S3, this machine: a sum, not a full-suite reading; S3's integrate run gives the real one. The base is hazzardrust-pilot 77986198's one full run,
- *   `spawns 14830 (node 1103, git 13265, other 462)`. Cause: the feature's new test files, each under `node scripts/gate.mjs --cost <file>`: gate-reads.test.mjs (S3) 156 (git 154, node 1, other 1),
- *   down from 183 (git 181); timers-off-main 7 (node 6, other 1), off-main 2 and liveness 2 (S1, S2), landing-off-main 3 (node 2, other 1; S4, not integrated yet), no git in these four.
- *   14830+156+7+2+2+3 is 15000 and 13265+154 is 13419. The ceilings are 15000+12+9 / 13419+12+6 (A4, S7).
+ * 2026-12-23, deck-media QA on merge 6122fd98 (hazzardrust-pilot 77986198 merged in), this machine: one full run read `spawns 14878 (node 1143, git 13279, other 456)`, 6857 pass, 0 fail, over 14874; git stays under 13347.
+ *   Cause: the feature's Rust media tests, one scratch deck per test (media_chat 12, media_players 9, media_viewer 7, media_box 5, media_drop 1, media_post 1), and its Node tests (media-attach and media-bench, node 5, git 16).
+ *   SPAWN_CEILING is 14878+12+9 (A4, S7; QA of itm_779d90aedb4c); GIT_CEILING is unchanged.
+ * 2026-12-23, deck-never-blocks S3, this machine: still a sum, not a full-suite reading; S3's integrate run gives the real one. The base is deck-media's full run above, 14878 (git 13279).
+ *   Cause: the feature's new test files, each under `node scripts/gate.mjs --cost <file>`: gate-reads.test.mjs (S3) 156 (git 154, node 1, other 1), down from 183 (git 181);
+ *   timers-off-main 7 (node 6, other 1), off-main 2 and liveness 2 (S1, S2), landing-off-main 3 (node 2, other 1; S4, integrated), no git in these four.
+ *   14878+156+7+2+2+3 is 15048 and 13279+154 is 13433. The ceilings are 15048+12+9 / 13433+12+6 (A4, S7).
  */
-export const SPAWN_CEILING = 15021;
+export const SPAWN_CEILING = 15069;
 /** The most git processes a full suite may start (land-batching S7, S6, test-body-git S13, prune-worktrees, prune-run-trees, remote-run-branches); see the dated lines above. */
-export const GIT_CEILING = 13437;
+export const GIT_CEILING = 13451;
 /** The preload every node of the suite loads, so a grandchild's spawns count too. */
 const COUNTER = pathToFileURL(fileURLToPath(new URL('./count-spawns.mjs', import.meta.url))).href;
 

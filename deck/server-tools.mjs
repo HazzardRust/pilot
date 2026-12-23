@@ -22,7 +22,8 @@ import {
 } from './items.mjs';
 import { postFilled } from './closing-report.mjs';
 import { closeCrewHandoffs } from './crew-settle.mjs';
-import { openWindow, selectItems } from './read.mjs';
+import { withFiles } from './media-attach.mjs';
+import { openWindow, selectItems, withMediaLines } from './read.mjs';
 import { loopDelayMax, noteToolTime } from './slow-read.mjs';
 import { laneOf, lanesOf } from './lanes.mjs';
 import { MAX_FRICTION, RunRefusal, repoKey, repoOf, sameRepo } from './runs.mjs';
@@ -38,7 +39,6 @@ import {
 import { SHA, driftLine, fileAt, neverGranted, numberedSections, planChanges, planDrift } from './recut.mjs';
 import { noteDeck } from './store-items.mjs';
 import { recutTicket, replanTicket } from './store-tickets.mjs';
-
 import { DEFAULT_WAIT_MS, MAX_POLL_MS, MAX_READ_ITEMS, MAX_READ_LIMIT, deckUrl } from './tools.mjs';
 import { EVENT } from '../hooks/lib/deck-events.js';
 import { step } from '../hooks/lib/wrapper-log.js';
@@ -428,7 +428,7 @@ function storeTool(name, args, deps) {
     const shownLeftOut = taken.length && leftOut ? openWindow(items, limit, new Set(taken.map((item) => item.id))).leftOut : leftOut;
     const whole = new Map(items.filter((item) => notes.has(item.id)).map((item) => [item.id, item]));
     const handed = [...taken, ...newest]
-      .map((item) => whole.get(item.id) ?? item)
+      .map((item) => (whole.has(item.id) ? withMediaLines(whole.get(item.id)) : item))
       // A record's stored user reply is read on its page and handed to no pilot (report-record L3).
       .map((item) => (isRecord(item) ? { ...item, replies: messagesOf(item).filter((message) => message.from !== 'user') } : item))
       .map((item) => ({ ...item, owner: ownerOf(item), ...(notes.has(item.id) && { fallback: notes.get(item.id) }) }));
@@ -452,7 +452,7 @@ function storeTool(name, args, deps) {
     );
   }
   if (name === 'deck_reply') {
-    const item = addPilotMessage(threadId(args), args?.text, args?.author, args?.to, args?.promise, foundFor(name, args, { reads })?.rows);
+    const item = addPilotMessage(threadId(args), args?.text, args?.author, args?.to, args?.promise, args?.files, foundFor(name, args, { reads })?.rows);
     // The store took the pilot's or the lander's Land again (spec 5, L5; lander L2): land's fixed argv, nothing from the
     // reply. Only theirs, which the store applies or refuses; another author's same words are a plain message and start nothing.
     const mayLand = args.author === undefined || LANDING_KINDS.includes(authorKind(args.author));
@@ -712,8 +712,9 @@ async function runTool(name, args, signal) {
       noteToolTime(name, performance.now() - started, loopDelayMax());
     }
   }
-  // A gate's git runs off main, so no page waits on it; the store write after it is one synchronous pass (deck-never-blocks L10).
-  if (name !== 'deck_wait') return callTool(name, args, { reads: await gateReads(name, args) });
+  // An agent's `files` paths are copied in first (deck-media S3), and a refused read or post removes them. A gate's git runs off
+  // main, so no page waits on it; the store write after it is one synchronous pass (deck-never-blocks L10).
+  if (name !== 'deck_wait') return withFiles(name, args, async (given) => callTool(name, given, { reads: await gateReads(name, given) }));
 
   const timeoutMs = waitTimeout(args);
   const since = Number.isInteger(args?.since) ? args.since : 0;
