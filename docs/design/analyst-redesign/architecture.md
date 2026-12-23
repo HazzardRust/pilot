@@ -29,7 +29,7 @@ The pilot accepted these as the working spec; each stands *assumed* until the us
 | 2 | (practitioner: performance engineer) The best redesign is built small on a copy and measured with the command that gave the before number. Each line shows before → after and a cost; an untried one says `not tried, <why>`. | Test: a line with neither is refused. Run: 1 real case, its logbook holding the try and both numbers. |
 | 3 | `Redesign: none fits, <shape looked at> fails: <fact>` is accepted; a bare "none fits" is refused. | Test: 1 of each. |
 | 4 | Every candidate is labelled `trim`, `repair` or `redesign`. Doing less of the same is a trim and never fills the `Redesign:` line. | Test: a `Cheapest:` line with neither `trim` nor `repair` is refused. Read: the real case, 0 trims called a redesign. |
-| 5 | The pair is shown whatever the ranking says, a redesign put at later or never included. Yes queues the better scored one, named above the pair; Change takes "redesign on 1" (A1). | Look: that case's proposal on the deck, 1 pair per cause. |
+| 5 | The pair is shown whatever the ranking says, a redesign put at later or never included. Yes queues the one with the higher WANTs score from `## Candidates`, never `## Rank`'s value over cost, named above the pair; Change takes "redesign on 1" (A1). | Look: that case's proposal on the deck, 1 pair per cause. |
 | 6 | An idea carries the pair too, its goal standing where a cause would (A2). | Read: 1 idea worked through ("can we make the deck faster?"). |
 | 7 | (practitioner: software designer, "design it twice") The problem analyst names and scores at least 1 redesign per cause, or the `none fits` line, untried. What it does next depends on the fix that scored best (A3), as in the 4 rows of §2.2. | Read: 4 worked causes, one per row. |
 
@@ -115,12 +115,18 @@ The first three go in `GLOSSARY.md`.
 
 ## 6. Assumed decisions
 
-- **A1** (spec 5) Yes queues the better scored of the two, named on the line above the pair. Trades: a lower scored redesign is built only when asked for. Rejected: always the redesign, which makes runs bigger where the small fix does the same job; always the cheapest, today's habit. Answer (user): "The better scored one", itm_ea3429284df4. Level: functionality.
+- **A1** (spec 5) Yes queues the one with the higher WANTs score from `## Candidates`, named on the line above the pair; `## Rank`'s value over cost never picks it, or the cheap trim wins by default again. Trades: a lower scored redesign is built only when asked for. Rejected: always the redesign, which makes runs bigger where the small fix does the same job; always the cheapest, today's habit. Answer (user): "The better scored one", itm_ea3429284df4. Level: functionality.
+  Verdict: stands — the user chose it, itm_ea3429284df4
 - **A2** (spec 6) Ideas carry the pair too. Trades: one more thing tried per idea. Rejected: confirmed causes only, which lets "can we make the deck faster?" come back with only trims. Answer (user): "Ideas too", itm_48fe5a7a44d5. Level: functionality.
+  Verdict: stands — the user chose it, itm_48fe5a7a44d5
 - **A3** (spec 7) Only the opportunity analyst tries and shows a redesign; §2.2 says when a cause reaches it. Trades: after a small repair, the redesign looked at is only in a thread reply; a trim costs one more Opus analysis. Rejected: trying it in both analyses, which builds it twice; letting a trim end the case, which hides the redesign faster than today. Accepted by the pilot. Level: functionality.
+  Verdict: stands
 - **A4** (spec 2) One try per cause, the best scored redesign only, at most 30 minutes; past that, `not tried, over 30 minutes`. Trades: a redesign that needs longer goes up with an estimate. Rejected: trying every redesign. Level: technical.
+  Verdict: stands
 - **A5** The run is built after self-right lands and edits its S7 text. Trades: it waits. Rejected: building first, which writes into a bar self-right deletes. Accepted by the pilot. Level: technical.
+  Verdict: stands
 - **A6** (spec 7) A case that comes with a landed trim is measured from the commit the case names, before the trim, so the pair's two gains share one before number. Trades: the after of the trim is read from the case, not run again. Rejected: measuring from the new tip, where the redesign looks smaller than it is. Level: technical.
+  Verdict: stands
 - red team: S1 walked against every `proposal: true` fixture: `wait-as.test.mjs` would break, so S1 owns it; `proposal.test.mjs` posts with no analyst author and is untouched; the other three store without the check.
 - red team: S1 landing without S2 would refuse an analyst whose method never mentions the pair; the sample in the refusal is enough to repost, and both land in one feature.
 - red team: `## Propose` of `opportunity-analysis` says only `now` rows become tickets, so a losing redesign given a row of its own would need a new rule. It gets no row: it lives in the pair, and "redesign on 1" swaps the `fix` row.
