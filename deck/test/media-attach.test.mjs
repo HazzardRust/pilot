@@ -10,8 +10,9 @@
 import './no-open.mjs';
 
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
+import childProcess, { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
+import { syncBuiltinESMExports } from 'node:module';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
@@ -83,7 +84,12 @@ test("a reply attaches a file from its thread's worktree, though no repo is stam
   tempDeck(t);
   const repo = aRepo(t);
   const id = postedId(await runTool('deck_post', { kind: 'question', title: 'Here is the page', body: 'It renders.', repo, author: 'pilot:pilot-qa' }));
+  // The worktree list is a git call, so main makes none (deck-never-blocks S8).
+  const spy = t.mock.method(childProcess, 'execFileSync');
+  syncBuiltinESMExports();
+  t.after(() => (spy.mock.restore(), syncBuiltinESMExports()));
   await runTool('deck_reply', { id, text: 'and the shot', files: [aPng(repo, 'shot.png')], author: 'pilot:pilot-qa' });
+  assert.equal(spy.mock.callCount(), 0, 'no git on main');
   assert.equal(listItems().find((item) => item.id === id).replies.at(-1).files[0].name, 'shot.png');
 });
 

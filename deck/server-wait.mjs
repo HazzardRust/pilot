@@ -360,13 +360,13 @@ export const parkedOn = (kind, itemId, repo) =>
 /**
  * Called after every write: the named writing tools below call it after every one of theirs, `handOff` calls it for `deck_read`, and every
  * `deck_wait`'s `take` calls it from inside `waitForReplies`, each only on the call that actually marked a reply delivered. Being called is the
- * only thing a waiter can be waiting for. Waiters and the arming hear it in the same pass; a press's once its answer is out (press-read-once S3).
+ * only thing a waiter can be waiting for. Waiters and the arming hear it in the same pass; a press's or a post's once its answer is out (press-read-once S3).
  */
 function announceChange(source) {
   noteNotice(source);
   changes.emit(CHANGED_FOR_BROWSER);
-  if (source !== 'reply') return held(`change:${source}`, tellWaiters);
-  setImmediate(() => { mark('change:reply'); try { tellWaiters(); } catch (err) { console.error('[deck] a press missed the waits:', err); } });
+  if (source !== 'reply' && source !== 'tool:deck_post') return held(`change:${source}`, tellWaiters);
+  setImmediate(() => { mark(`change:${source}`); try { tellWaiters(); } catch (err) { console.error(`[deck] a ${source} missed the waits:`, err); } });
 }
 function tellWaiters() { try { changes.emit(CHANGED_FOR_WAITER); } finally { armHandoffs(); } }
 

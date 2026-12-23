@@ -17,6 +17,7 @@ import path from 'node:path';
 
 import { isWindows } from '../hooks/lib/platform.js';
 import { MAX_FILES, MediaRefusal, ingest, openMedia, parseMediaUrl } from './media-store.mjs';
+import { offMain } from './off-main.mjs';
 import { DeckRefusal, listItems } from './store.mjs';
 
 const ID = /^itm_[0-9a-f]{12}$/;
@@ -39,8 +40,8 @@ const real = (p) => {
   }
 };
 
-/** The real paths of every worktree of `repo` (`git worktree list`), or none when it is not a repository. */
-function worktreesOf(repo) {
+/** The real paths of every worktree of `repo` (`git worktree list`), or none when it is not a repository. Called through `offMain`. */
+export function worktreesOf(repo) {
   if (typeof repo !== 'string' || !path.isAbsolute(repo)) return [];
   let listed;
   try {
@@ -59,11 +60,12 @@ function inScratchpad(file) {
 }
 
 /** Each path checked before any is copied: the refusal names its index and why (E13). Returns the real paths. */
-function allowedPaths(paths, repo) {
+async function allowedPaths(paths, repo) {
   if (!Array.isArray(paths)) throw new MediaRefusal(400, 'files is a list of absolute paths.');
   if (paths.length > MAX_FILES) throw new MediaRefusal(400, `A post takes at most ${MAX_FILES} files.`);
   let roots = null;
-  return paths.map((given, at) => {
+  const allowed = [];
+  for (const [at, given] of paths.entries()) {
     const say = (why) => new MediaRefusal(400, `files[${at}]: ${why}`);
     if (typeof given !== 'string' || !path.isAbsolute(given)) throw say('give the absolute path of a file.');
     // Never stat'd: a UNC or device path makes the OS open an SMB connection, which can send NTLM credentials (as `addDeck`).
@@ -71,11 +73,14 @@ function allowedPaths(paths, repo) {
     const found = real(given);
     if (found === null) throw say(`${given} does not exist.`);
     if ([given, found].some((name) => SECRET_NAME.test(path.basename(name)))) throw say(`${path.basename(given)} is a name that may hold a secret, so it was not attached.`);
-    roots ??= worktreesOf(repo);
-    if (!inScratchpad(found) && !roots.some((root) => under(found, root))) throw say(OUTSIDE);
+    if (!inScratchpad(found)) {
+      roots ??= await offMain('./media-attach.mjs', 'worktreesOf', repo);
+      if (!roots.some((root) => under(found, root))) throw say(OUTSIDE);
+    }
     if (!fs.statSync(found).isFile()) throw say(`${given} is not a file.`);
-    return found;
-  });
+    allowed.push(found);
+  }
+  return allowed;
 }
 
 /** Remove what `attachPaths` copied in, file and descriptor, when the post they were for is refused. */
@@ -95,7 +100,7 @@ function discard(files) {
  * audio or video is held to the recording limits (S2).
  */
 export async function attachPaths(paths, ctx) {
-  const found = allowedPaths(paths, ctx.repo);
+  const found = await allowedPaths(paths, ctx.repo);
   const by = typeof ctx.author === 'string' && ctx.author !== '' && ctx.author !== 'user' ? ctx.author : 'pilot';
   const files = [];
   try {
