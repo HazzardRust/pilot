@@ -6,7 +6,7 @@ C:/Users/jrylk/Projects/pilot (never work in the shared checkout)
 
 ## Base
 
-feat/self-right, cut from feat/deck-media (b208f682) with hazzardrust-pilot (d7933afb) merged in. No slice starts until feat/deck-message-events (PR #280) has landed and is merged into feat/self-right: `pauseOf` and `hooks/lib/deck-events.js` come from it. PR target of the feature: hazzardrust-pilot.
+feat/self-right, cut from feat/deck-media (f5cccbc2) with hazzardrust-pilot (d7933afb) merged in. feat/deck-message-events (PR #280) landed on hazzardrust-pilot at d65a71a8 and is not merged in here yet: it conflicts in `deck/view/thread.mjs`, `deck/wait.mjs`, `deck/server-routes.mjs` and `GLOSSARY-LOG.md`. No slice starts until it is merged into feat/self-right: `pauseOf` and `hooks/lib/deck-events.js` come from it. PR target of the feature: hazzardrust-pilot.
 
 ## Remote
 

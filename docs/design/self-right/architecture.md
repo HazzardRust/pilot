@@ -1,6 +1,6 @@
 # self-right: small breaks fix themselves, and the short path ends
 
-Ticket `itm_820462de450e` · base `feat/deck-media` (b208f682, with `hazzardrust-pilot` d7933afb merged in), built after `feat/deck-message-events` · ADR NNNN
+Ticket `itm_820462de450e` · base `feat/deck-media` (f5cccbc2, with `hazzardrust-pilot` d7933afb merged in), built after `feat/deck-message-events` · ADR NNNN
 
 ## Overview
 
@@ -66,7 +66,7 @@ None found: 4, 7, 10, 12, no input of their own beyond the rows above; categorie
 - Fix sizes: PR #285 is 8 lines in 3 files, PR #281 is 88 in 5. The bar rests on these 2.
 - Short path: `isShortPath` (`deck/items.mjs:563`) is a signed plan of 2 slices or fewer, so it HAS a plan. Work with no plan is the trivial path (`agents/pilot.md:200`) and cases like PR #281, whose record has a started slice and no gate1.
 - Short path use: 21 of 58 run records since 1 December have 1 or 2 slices. The cost of a full run against it is not measured: 0 of 59 such records hold agent times.
-- Line bar 800: `deck/server-routes.mjs` 797, `deck/items.mjs` 799, `deck/server-tools.mjs` 799 (800 once deck-message-events lands), `deck/store-items.mjs` 795; `hooks/context-size-guard.js` is down to 751. New code goes in new files; no route is added.
+- Line bar 800: `deck/server-routes.mjs` 797, `deck/items.mjs` 799, `deck/server-tools.mjs` 799 (800 once deck-message-events is merged in), `deck/store-items.mjs` 795; `hooks/context-size-guard.js` is down to 751. New code goes in new files; no route is added.
 - Pause: `pauseOf(deck)` in `deck/deck-pause.mjs`, and event names in `hooks/lib/deck-events.js`, both from deck-message-events, signed and not on this base.
 - Shared files are listed under §8's table. explorer-any-command (itm_7fbf0370e31f) leaves `deck/headless-start.mjs` unchanged.
 - The box: `fold_of` (`deck/rune/src/regions/tickets.rs:363`) draws `▾` and `▸` as text, which Rune's text font lacks (seen by the pilot). The Queue tab draws `icon(&glyphs::CHEVRON_DOWN, …)`, turned while shut (`regions/queue.rs:535`).
@@ -148,7 +148,7 @@ The explorer's shell (itm_7fbf0370e31f); GitLab's re-run; protecting the pilot b
 
 Width 6; longest stem 3
 
-The 6 are S3, S4, S5, S6, S7 and S9. S1 and S8 start together, once deck-message-events (PR #280, waiting on the user's walkthrough) has landed and is merged into `feat/self-right`: S2 and S4 need its `pauseOf`, S2 its `hooks/lib/deck-events.js`, and S8 edits files it changed. The stem was 5 while every step of a fix edited one file.
+The 6 are S3, S4, S5, S6, S7 and S9. S1 and S8 start together, once deck-message-events (PR #280, landed on `hazzardrust-pilot` at d65a71a8) is merged into `feat/self-right`: S2 and S4 need its `pauseOf`, S2 its `hooks/lib/deck-events.js`, and S8 edits files it changed. The stem was 5 while every step of a fix edited one file.
 
 | Slice | Spec | Files owned | After | Reviewers |
 | --- | --- | --- | --- | --- |
@@ -166,7 +166,7 @@ New test files are in the slice files. Files shared with runs not yet landed:
 
 | Run | Shared files | Order |
 | --- | --- | --- |
-| deck-message-events | `agents/pilot.md`, `bin/pilot.mjs`, `deck/items.mjs`, `deck/lanes.mjs`, `deck/lander.mjs`, `deck/ui/deck.css`, `deck/README.md`, `hooks/lib/deck-events.js` | lands before S1 and S8 start |
+| deck-message-events | `agents/pilot.md`, `bin/pilot.mjs`, `deck/items.mjs`, `deck/lanes.mjs`, `deck/lander.mjs`, `deck/ui/deck.css`, `deck/README.md`, `hooks/lib/deck-events.js` | landed (d65a71a8); merged into `feat/self-right` before S1 and S8 start |
 | deck-never-blocks | `deck/daemon.mjs` (S1, S4), `deck/lander.mjs` (S5), `deck/README.md` | not needed first; whichever lands second moves the tick's blocking calls to `offMain` (L6). It keeps `landerOwner`'s signature for S5 |
 | explorer-any-command | `deck/README.md` | any |
 
