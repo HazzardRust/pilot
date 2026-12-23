@@ -5,7 +5,7 @@
  * once and exits. Only a branch with an open pull request is read: a feature branch's CI runs on nothing else.
  */
 
-import { spawn as startChild } from 'node:child_process';
+import { spawn as spawnChild } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -193,7 +193,7 @@ function startScan(repo, { spawn, env, log }) {
  * deck is paused (L7). A scratch deck's store knows no crew of the user's deck, so with `PILOT_SELF_RIGHT=1` it still
  * scans only the one branch `PILOT_SELF_RIGHT_BRANCH` names, and nothing without it (L9).
  */
-export function tickScan({ scratch = false, env = process.env, spawn = startChild, log = (line) => console.error(line) } = {}) {
+export function tickScan({ scratch = false, env = process.env, spawn = spawnChild, log = (line) => console.error(line) } = {}) {
   if (scratch && !(env.PILOT_SELF_RIGHT === '1' && env.PILOT_SELF_RIGHT_BRANCH)) return;
   try {
     const deck = deckSnapshot();
