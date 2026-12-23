@@ -72,18 +72,6 @@ function handedOver(events, isStart) {
   return `\nAn agent before you saved its work at ${saved.head}, the commit your worktree is on, and ended. Carry on from there: \`pilot self-right work log\` lists its commits, whose subjects say what is done and what is next, and \`pilot self-right work diff\` shows the change so far.`;
 }
 
-/** The end of a right whose agents moved nothing on: why, and the case as the opportunity analyst reads it. */
-function cappedEnd(right, role) {
-  const why = `its ${role === 'read' ? 'reader' : 'agent'} ended ${START_CAP} times running with ${role === 'read' ? 'no verdict' : 'nothing saved'}`;
-  const { branch, base, text, check } = right.cause;
-  const cause = text.length > MAX_CAUSE_CHARS ? `(its end)\n${text.slice(-MAX_CAUSE_CHARS)}` : text;
-  return {
-    type: 'stopped',
-    why,
-    case: `The self-right of ${branch} at ${base} stopped: ${why}. Its worktree is ${right.worktree}, last commit ${right.head}.\n\nWhat broke${check === undefined ? '' : ` (${check})`}:\n${cause}`,
-  };
-}
-
 /**
  * Start `right`'s agent for `role` unless one is live: `{ started }`, and `why` when it was not. 'live' is also the answer
  * when the process table cannot say, so an agent is never doubled. 'capped' ends the right: `START_CAP` starts in this
@@ -100,7 +88,9 @@ export function ensureRightAgent(right, role, deps = {}) {
   const events = eventsOf(right.id);
   if (rightState(events) !== right.state) return { started: false, why: 'the right has moved on' };
   if (events.slice(events.findLastIndex((event) => PROGRESS.has(event.type)) + 1).filter(isStart).length >= START_CAP) {
-    noteRight(right.id, cappedEnd(right, role));
+    // `case` hands it to the opportunity analyst: the tick's report adds the cause and the worktree.
+    const why = `its ${role === 'read' ? 'reader' : 'agent'} ended ${START_CAP} times running with ${role === 'read' ? 'no verdict' : 'nothing saved'}`;
+    noteRight(right.id, { type: 'stopped', why, case: why });
     return { started: false, why: 'capped' };
   }
   const start = startHeadless({

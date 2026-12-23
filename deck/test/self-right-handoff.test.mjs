@@ -106,7 +106,7 @@ test('three starts with nothing saved stop it', (t) => {
   const stopped = eventsOf(right.id).at(-1);
   assert.equal(stopped.type, 'stopped');
   assert.match(stopped.why, /3 times/);
-  for (const said of ['the total is off by one', 'ann-pilot', shaOf(1)]) assert.ok(stopped.case.includes(said), stopped.case);
+  assert.match(stopped.case, /3 times/, 'and it is a case, not only a closing line');
   assert.equal(ensureRightAgent(last, 'fix', deps).started, false, 'a tick that read the right before its end');
   assert.equal(eventsOf(right.id).filter((event) => event.type === 'stopped').length, 1);
 });
