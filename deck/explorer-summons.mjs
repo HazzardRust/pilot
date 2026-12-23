@@ -17,15 +17,20 @@
  * The hand-off is `markDelivered(reply, 'explorer')` on the child's `spawn` (L6): a child that never starts
  * leaves the reply unhanded, so the fallback brings it to the pilot after 30 s; one that dies after taking it,
  * 5 min after the hand-off. One live child per thread, two per deck (A4); a reply typed while its thread's child
- * lives waits for that child's exit, which summons again.
+ * lives waits for that child's exit, which summons again. A child still alive 5 min after its start is ended with
+ * every command it started, and one deck line on the thread says so.
  */
 
 import { held } from './hold-log.mjs';
 import { headlessArgs, startHeadless } from './headless-start.mjs';
 import { KIND_STEPS, OWNER_ANSWER_MS, isOpen, messagesOf, ownerOf } from './items.mjs';
+import { processTable } from './procs.mjs';
 import { readDeck } from './store-core.mjs';
+import { noteDeck } from './store-items.mjs';
 import { markDelivered } from './store-runs.mjs';
 import { TOOLS } from './tools.mjs';
+import { EVENT } from '../hooks/lib/deck-events.js';
+import { isWindows, killTree } from '../hooks/lib/platform.js';
 import { PLUGIN_ID } from '../scripts/reach.mjs';
 
 /** The one deck tool the explorer may call: its answer, or its pass with `to` (L5). */
@@ -59,7 +64,7 @@ const MAX_LIVE_EXPLORERS = 2;
 /** The children alive now, by the thread they answer. In memory only: a daemon restart forgets them, and the fallback covers that. */
 const live = new Map();
 
-/** When each live child is ended at the latest: its spawn plus `OWNER_ANSWER_MS`, the timer below. */
+/** When each live child is ended at the latest: its spawn plus the limit, the timer below. */
 const endsBy = new WeakMap();
 
 /**
@@ -161,6 +166,25 @@ function summonAgain(itemId, deps) {
   }
 }
 
+/** End `pid` and everything it started. Off Windows the tree is read from the process table; there `taskkill` finds it. */
+const stopTree = (pid) => killTree(pid, { table: isWindows() ? undefined : processTable() });
+
+/** At the limit: end the child's tree, then say on the thread which way that went. Never throws, since it runs on a timer in the daemon. */
+function endAtLimit(itemId, pid, stop) {
+  let line = 'The explorer was stopped after 5 minutes. A command it started may be half done: check before running it again.';
+  try {
+    stop(pid);
+  } catch (err) {
+    console.error(`[deck] the explorer on ${itemId} (pid ${pid}) could not be stopped:`, err.message);
+    line = 'The explorer ran past 5 minutes and could not be stopped. A command it started may still be running.';
+  }
+  try {
+    noteDeck(itemId, EVENT.needsAttention, line);
+  } catch (err) {
+    console.error(`[deck] the thread ${itemId} was not told its explorer hit the limit:`, err.message);
+  }
+}
+
 /**
  * Start one explorer on steps thread `itemId` (L4-L6, A4). Refuses while a child lives on the thread, at the deck
  * cap, for a thread that is not an open explorer-owned steps thread, with no reply waiting, and as `startHeadless`
@@ -179,11 +203,12 @@ export function summonExplorer(itemId, deps = {}) {
   const start = startHeadless({ ...explorerSpec(), cwd: item.repo, brief: explorerPrompt(item, waiting) }, deps);
   if (!start.started) return start;
   const { child } = start;
+  const { stop = stopTree, limitMs = OWNER_ANSWER_MS } = deps;
   live.set(itemId, child);
-  endsBy.set(child, Date.now() + OWNER_ANSWER_MS);
+  endsBy.set(child, Date.now() + limitMs);
   let spawned = false;
   // A child still running when its reply falls back to the pilot is ended, so a hung one never holds its thread or a deck slot.
-  const timer = setTimeout(() => child.kill?.(), OWNER_ANSWER_MS);
+  const timer = setTimeout(() => endAtLimit(itemId, child.pid, stop), limitMs);
   timer.unref?.();
   const release = () => {
     clearTimeout(timer);
