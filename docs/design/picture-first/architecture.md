@@ -88,7 +88,7 @@ Nothing shallow was found to fold.
 ## 4. Ubiquitous language
 
 - **Reference picture**: the PNG the user approved at Gate 1 for one changed screen. _Avoid_: reference (alone), mock.
-- **Mock-up**: a drawn proposal for a screen with nothing to copy; the picked one becomes the reference picture.
+- **Mock-up**: a drawn proposal for a screen with nothing to copy; once approved, it becomes the reference picture.
 - **Pair**: one image holding the reference picture and the build, labelled, at one height.
 - **Drawn share**: the part of a capture's 16 px cells holding any pixel that is not its main colour.
 - **Sign-in file**: a local page opened first, in the same throwaway profile, that signs the browser in.
@@ -104,6 +104,8 @@ Nothing shallow was found to fold.
 - **L6** Only this machine's own addresses can be photographed. The ticket, read by the security review.
 - **L7** The co-pilot starts both trial builds. The pilot. Rejected: headless `claude -p` runs, unconfirmed for this use.
 - **L8** Look rules stay body lines, not new `deck_post` fields. ADR 0210.
+- **L9** For a screen with nothing to copy, the user gets one mock-up, approved or changed, before Gate 1. The user, itm_f9bfa77f7e5b. Rejected: two to pick from (A3).
+  overridden: with one mock-up the user cannot compare looks without another round
 
 The run's record is `docs/adr/NNNN-picture-first.md`.
 
@@ -111,29 +113,29 @@ The run's record is `docs/adr/NNNN-picture-first.md`.
 
 - **A1** The user is not told which build had the picture until they have picked. About the same counts as not winning.
 Tradeoff: a close result stops a run the picture may have helped a little, and one build each way leaves luck in. Rejected: showing which is which; three builds each way, at three times the cost.
-Level: functionality. Question: itm_a5d5771fe48e.
-  Verdict: stands — assumed: the user picks blind and about the same stops the run, itm_a5d5771fe48e open
+Level: functionality. Question: itm_a5d5771fe48e; the user answered "Keep it hidden".
+  Verdict: stands — the user chose it, itm_a5d5771fe48e
 
 - **A2** The trial's cards do not ship with this ticket. The winning branch is kept for itm_a3d857cbdd07.
 Tradeoff: the user waits longer for better cards. Rejected: landing them now, new cards inside the old layout.
-Level: functionality. Question: itm_8565ee399c1e.
-  Verdict: stands — assumed: the trial's cards do not ship here, itm_8565ee399c1e open
+Level: functionality. Question: itm_8565ee399c1e; the user answered "Wait for the next ticket".
+  Verdict: stands — the user chose it, itm_8565ee399c1e
 
-- **A3** For a screen with nothing to copy, the user picks from two mock-ups in one question, before Gate 1.
+- **A3** For a screen with nothing to copy, the user picks from two mock-ups in one question, before Gate 1. Replaced by L9.
 Tradeoff: one more question per new screen, and the plan waits on it. Rejected: one mock-up to approve; three.
-Level: functionality. Question: itm_f9bfa77f7e5b.
-  Verdict: stands — assumed: two mock-ups for a new screen, itm_f9bfa77f7e5b open
+Level: functionality. Question: itm_f9bfa77f7e5b; the user answered "Just one, to approve or change".
+  Verdict: overturned: the user chose one mock-up to approve or change, itm_f9bfa77f7e5b
 
 - **A4** Reference pictures are committed under `docs/design/<slug>/pictures/`, from made-up data, at most 1 MB each.
 Tradeoff: every reader of the repository sees them, for good. Rejected: this machine only, where another computer has no picture.
-Level: functionality. Question: itm_cd6bdd602f52; the user's reply picked neither option, so this stays assumed.
-Their words, "okay i want the change discussed to be systematically a part of pilot deck and how it operates in building UI.", widened lines 3, 6 and 8.
-  Verdict: stands — assumed: pictures saved in the repository, itm_cd6bdd602f52 open
+Level: functionality. Question: itm_cd6bdd602f52; the user answered "Save them in the repository".
+Their earlier words, "okay i want the change discussed to be systematically a part of pilot deck and how it operates in building UI.", widened lines 3, 6 and 8.
+  Verdict: stands — the user chose it, itm_cd6bdd602f52
 
 - **A5** A plan with nothing to picture writes `Reference: none, <why>` and its slices `Picture: none, <why>`.
 Tradeoff: the deck checks that a reason is there, not that it is good. Rejected: always a picture.
-Level: functionality. Question: itm_1522ae4800b1.
-  Verdict: stands — assumed: a plan with nothing to picture gives a reason, itm_1522ae4800b1 open
+Level: functionality. Question: itm_1522ae4800b1; the user answered "Yes, with a reason".
+  Verdict: stands — the user chose it, itm_1522ae4800b1
 
 - **A6** A capture under 2% drawn fails, on every stack.
 Tradeoff: it catches an empty picture only. Rune with no deck behind it draws 7% and passes, so someone still looks. Rejected: a higher line, which would refuse sparse real screens; a line per stack, a setting to keep right.
