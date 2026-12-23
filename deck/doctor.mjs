@@ -42,7 +42,7 @@ import { clashText, leashedGit, slugClashes } from './slug-clash.mjs';
 import { storeDir as defaultStoreDir } from './store-dir.mjs';
 import { readTickets } from './tickets.mjs';
 import { DECK_PORT, deckUrl } from './tools.mjs';
-import { ENGINES, PLUGIN_VERSION, isOlder, isVersion } from './version.mjs';
+import { ENGINES, PLUGIN_COMMIT, PLUGIN_VERSION, isOlder, isVersion, versionLabel } from './version.mjs';
 
 const SYSTEM32 = path.win32.join(process.env.SystemRoot ?? 'C:/Windows', 'System32');
 const POWERSHELL = path.win32.join(SYSTEM32, 'WindowsPowerShell', 'v1.0', 'powershell.exe');
@@ -658,7 +658,7 @@ function deckRows({ found, port }) {
       verdict: stale ? 'fail' : 'pass',
       detail: stale
         ? `${found.version ?? 'an unreported version'} is older than the plugin's ${PLUGIN_VERSION}; the next session replaces it`
-        : `${found.version} matches the plugin's ${PLUGIN_VERSION}`,
+        : `${versionLabel(found.version, found.commit)}, the plugin's ${versionLabel(PLUGIN_VERSION, PLUGIN_COMMIT)}`,
     },
   ];
   return port === String(DECK_PORT) ? [...rows, rootRow] : rows;

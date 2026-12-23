@@ -227,7 +227,9 @@ const usage = () => `pilot — the deck for piloted runs
                  problem, nothing written
   pilot update   update the plugin from the terminal: claude plugin marketplace update pilot,
                  then claude plugin update pilot@pilot; prints pilot <before> -> <after> or
-                 pilot <v> is up to date. Refuses while a run is live; exit 1 then or on a failed call
+                 pilot <v> is up to date, or, when newer code waits at the same version, both
+                 commits and the commands that reinstall it. Refuses while a run is live; exit 1
+                 then or on a failed call
   pilot uninstall [--yes]
                  print what would be stopped, removed and left, changing nothing; --yes
                  stops the deck, removes the pilot command, its launcher and the marked PATH

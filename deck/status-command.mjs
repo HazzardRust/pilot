@@ -1,6 +1,6 @@
 /**
- * `pilot status`: whether a deck is up at the deck's url, which version it runs against the
- * plugin's, how long it has been up, who is on it, and deck.log's last 20 lines either way
+ * `pilot status`: whether a deck is up at the deck's url, which version and commit it runs against
+ * the plugin's, how long it has been up, who is on it, and deck.log's last 20 lines either way
  * (daemon-lifecycle spec 8, 9; L6, A3). Reads only: one health probe, one `GET /api/agents`
  * and the log file.
  */
@@ -13,7 +13,7 @@ import { oneLine } from './one-line.mjs';
 import { probeDeck } from './probe.mjs';
 import { storeDir } from './store-dir.mjs';
 import { deckUrl } from './tools.mjs';
-import { PLUGIN_VERSION, isOlder } from './version.mjs';
+import { PLUGIN_COMMIT, PLUGIN_VERSION, isOlder, versionLabel } from './version.mjs';
 
 const LOG_LINES = 20;
 
@@ -47,7 +47,7 @@ function agentLines(agents) {
   ];
 }
 
-export function statusLines({ url, probe, agents, logTail, pluginVersion, now }) {
+export function statusLines({ url, probe, agents, logTail, pluginVersion, pluginCommit, now }) {
   const lines = [];
   if (probe.state === 'deck') {
     const stale = isOlder(probe.version, pluginVersion) ? ', stale' : '';
@@ -56,7 +56,7 @@ export function statusLines({ url, probe, agents, logTail, pluginVersion, now })
       // A deck from before deck-spawn-root names no root, and then no line says one.
       ...(probe.root ? [`root     ${plain(probe.root)}${probe.checkout ? ', checkout' : ''}`] : []),
       `pid      ${probe.pid}`,
-      `version  ${plain(probe.version ?? 'none')} (plugin ${pluginVersion})${stale}`,
+      `version  ${plain(versionLabel(probe.version, probe.commit))} (plugin ${versionLabel(pluginVersion, pluginCommit)})${stale}`,
       `uptime   ${uptime(probe.startedAt, now)}`,
       ...agentLines(agents),
     );
@@ -98,7 +98,7 @@ async function agentsAt(url) {
 export async function main({ url = deckUrl(), probe = probeDeck, logFile = path.join(storeDir(), 'deck.log'), now = Date.now } = {}) {
   const found = await probe(url);
   const agents = found.state === 'deck' ? await agentsAt(url) : undefined;
-  const lines = statusLines({ url, probe: found, agents, logTail: tailOf(logFile), pluginVersion: PLUGIN_VERSION, now: now() });
+  const lines = statusLines({ url, probe: found, agents, logTail: tailOf(logFile), pluginVersion: PLUGIN_VERSION, pluginCommit: PLUGIN_COMMIT, now: now() });
   process.stdout.write(`${lines.join('\n')}\n`);
   return found.state === 'deck' ? 0 : 1;
 }
