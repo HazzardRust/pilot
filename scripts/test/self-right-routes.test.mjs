@@ -37,7 +37,7 @@ test('the two files state one bar', () => {
 test('no cause is unchanged, and no return is a ticket', () => {
   const returns = [...section(PROBLEM, '## Report').matchAll(/^- `([a-z -]+):/gm)].map((match) => match[1]);
   assert.deepEqual(returns.sort(), ['busy', 'case', 'no cause', 'out of scope', 'self-right', 'stopped']);
-  assert.match(section(PROBLEM, '## No cause'), /`no cause:`[^.]*strategies table/);
-  assert.match(section('skills/problem-analysis/SKILL.md', '## Confirm'), /strategies\s+table/);
-  assert.match(section('skills/pilot-problems/SKILL.md', '## A problem goes to the analyst'), /`no cause:`[^.]*strategies table/);
+  // Its strategies table is held by pilot-agents.test.mjs, which reads its columns.
+  assert.match(section(PROBLEM, '## No cause'), /`no cause:`/);
+  assert.match(section('skills/pilot-problems/SKILL.md', '## A problem goes to the analyst'), /`no cause:`/);
 });

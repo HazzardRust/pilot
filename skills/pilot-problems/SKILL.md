@@ -45,7 +45,10 @@ lines outside the block. Then `deck_resolve` the report `sent to <agent>`. Where
 owner `opportunity-analyst` already opens `Case: <report id>`, spawn none and resolve it the same way.
 Ask the user nothing: the analyst's one proposal is what they see. An analyst that returns
 `out of scope: problem analyst` could not confirm the cause, so the problem analyst gets the same
-block as its problem.
+block as its problem, once the one running, if any, has ended.
+A report that says the deck would not store its words names the log that has them: add that file's
+absolute path in the deck's store (`~/.claude/pilot` unless `PILOT_DECK_DIR` is set) to your own
+lines, as evidence to read, and copy none of it into a deck item.
 
 ## An idea goes to the opportunity analyst
 
