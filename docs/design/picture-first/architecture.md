@@ -181,26 +181,32 @@ Level: technical.
 - **A8** The deck refuses a Gate 1 when a screen in the function list has no `Reference:` line. A changed screen in neither passes. Changed at the re-cut: the deck used to check neither.
 Tradeoff: a screen the plan forgets altogether is still caught only by the user, the reviewer and QA. Rejected: the deck reading every slice file on each post.
 Level: technical.
+  Verdict: stands
 
 - **A9** A plan signed before this lands owes no pairs, no function rows and no check for drops. Changed at the re-cut: the last two are new.
 Tradeoff: runs in flight at the landing finish under the old rules. Rejected: keeping the difference list for them, two rules at once.
 Level: technical.
+  Verdict: stands
 
 - **A10** The trial stops the work unless the user picks the new way and it has every listed function.
 Tradeoff: a build the user likes can stop the work over one small function. Rejected: the pick alone decides.
 Level: functionality. Question: itm_d0d3af121d7f
+  Verdict: stands — assumed: stop if any function is missing, itm_d0d3af121d7f open
 
 - **A11** The function list stands in `architecture.md` §2.2 and does not count towards its 300 lines.
 Tradeoff: the file grows with a busy screen. Rejected: a file of its own, which the deck would need one more process to read on each post.
 Level: technical.
+  Verdict: stands
 
 - **A12** `pilot integrate` compares names, not meaning: a field that stays but is always empty passes.
 Tradeoff: S8 of rune-deck-ui also kept `archived` as "always false", and only a reviewer or QA would see that. Rejected: a check that reads the drawn screen, which is different for every project; Rune's belongs to itm_a3d857cbdd07.
 Level: technical.
+  Verdict: stands
 
 - **A13** The trial compares today's rules with the new ones as a whole. It cannot say whether the picture or the list helped.
 Tradeoff: if it wins, one of the two may be doing nothing. Rejected: four builds, one for each mix, at twice the cost.
 Level: technical.
+  Verdict: stands
 
 ### Red team, by walking each slice's first behaviour against the files
 
