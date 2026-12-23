@@ -1,6 +1,6 @@
 # edge-cases-in-plans: every plan lists its edge cases; the architect sizes tickets
 
-Ticket `itm_968fdd8afead` (merged `itm_3e6990337321`) · base `hazzardrust-pilot` (db4ac414) · ADR NNNN
+Ticket `itm_968fdd8afead` (merged `itm_3e6990337321`) · base `hazzardrust-pilot` (db4ac414) · ADR 0294
 
 ## Overview
 
