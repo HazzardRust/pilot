@@ -9,7 +9,6 @@ import {
   isLanding,
   isPaused,
   isQueued,
-  isShortPath,
   laneOfState,
   nextTicketOf,
   openQuestionsOf,
@@ -51,7 +50,7 @@ export function ticketsView(reads, query = {}) {
       colour === 'yellow'
         ? ticket.id === coPilot ? null : ticket.id === coPilotPendingTo ? 'pending' : coPilotPendingTo ? 'locked' : 'idle'
         : marked.has(ticket.id) || isLanding(ticket, items) ? null : ticket.id === pendingTo ? 'pending' : isPaused(ticket) ? null : pendingTo ? 'locked' : 'idle';
-    // The page row's further lines (`renderTicketRow`): `next`, live, re-cut, questions, size, artefact, short path, threads, spec.
+    // The page row's further lines (`renderTicketRow`): `next`, live, re-cut, questions, size, artefact, threads, spec.
     const head = lanes[colour] ? nextTicketOf(items, repo, colour) : yellowHead;
     const rows = tickets.map((ticket, index) => {
       const asked = openQuestionsOf(items, ticket.id);
@@ -72,7 +71,6 @@ export function ticketsView(reads, query = {}) {
         slices: Number.isInteger(slices) ? slices : null,
         size: ticket.plan ? null : SIZED_AT_GATE_1,
         artefact: ticket.plan ? { name: String(ticket.plan.artefact), gate1: ticket.plan.gate1 } : null,
-        shortPath: isShortPath(ticket),
         threads: items
           .filter((item) => item.ticket === ticket.id && isQueued(item))
           .map(({ id, kind, title }) => ({ id, kind, title })),
