@@ -1281,3 +1281,48 @@ form.session p { overflow-wrap: anywhere; }
  */
 #chat .md:has(> table) { overflow-x: auto; }
 #chat .md table:has(th:nth-child(3)) { min-width: 36rem; }
+
+/* Files on a reply (deck-media S1): a chip per file under the box, hairline and quiet; a refused one in the alert red, its reason beside it. */
+form[data-dropping] textarea { outline: 1px dashed var(--quiet); }
+.chips { list-style: none; margin: 0.4rem 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.chips:empty { display: none; }
+.chip { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 0.5rem; border: 1px solid var(--rule); padding: 0.15rem 0.5rem; }
+.chip-size, .chip[data-state="uploading"] .chip-why { color: var(--quiet); }
+.chip[data-state="refused"] { border-color: var(--state-unacknowledged); }
+.chip[data-state="refused"] .chip-why { color: var(--state-unacknowledged); }
+.chip-actions button { padding: 0 0.4rem; }
+.chips-note { margin: 0.3rem 0 0; color: var(--state-waiting); }
+.chips-note:empty { display: none; }
+.files { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 0.5rem; margin-top: 0.5rem; }
+.files .image img { display: block; max-width: min(100%, 28rem); max-height: 20rem; border: 1px solid var(--rule); }
+/* Players (deck-media S5): the browser's own controls, the file's name under them, and two quiet boxes for a file that will
+   not load. Each player takes a line of its own, and a video holds a 16:9 box before and after it plays, so neither the
+   width of the window nor a clip's own size moves it. */
+.files .media { margin: 0; }
+.files .player { display: flex; flex-direction: column; gap: 0.3rem; flex: 0 0 100%; }
+.files .player > * { box-sizing: border-box; max-width: 28rem; }
+.player audio { display: block; width: 100%; }
+.player video { box-sizing: border-box; display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: contain; background: #000; border: 1px solid var(--rule); }
+.media figcaption { display: flex; align-items: center; gap: 0.3rem; max-width: 28rem; color: var(--quiet); }
+.player-name { min-width: 0; overflow-wrap: anywhere; }
+.bigger, .download { align-self: auto; display: inline-flex; flex: none; border: 0; padding: 0.25rem; color: inherit; }
+.bigger:hover, .bigger:focus-visible, .download:hover, .download:focus-visible { color: CanvasText; }
+.media figcaption svg { width: 1rem; height: 1rem; fill: none; stroke: currentColor; stroke-width: 1.4; }
+/* A file that will not load says so inside the space it had, so nothing under it moves (deck-media spec 21). A picture has
+   no size until it loads, so its box is never smaller than the message. */
+.media-box { position: relative; }
+.image .media-box { min-width: 14rem; min-height: 3.6rem; }
+.media-box > .media-removed, .media-box > .media-broken { align-content: safe center; box-sizing: border-box; display: none; position: absolute; inset: 0; overflow: auto; overflow-wrap: anywhere; margin: 0; border: 1px solid var(--rule); padding: 0.1rem 0.6rem; color: var(--quiet); }
+.media[data-state] .media-box > :not(p), .media[data-state] .bigger, .media[data-state="removed"] .download { visibility: hidden; }
+.media[data-state="removed"] .media-removed, .media[data-state="broken"] .media-broken { display: block; }
+/* The viewer (deck-media S16): one picture or video in front of the dimmed page, as big as the window lets it be. */
+.viewer { box-sizing: border-box; max-width: 96vw; max-height: 96vh; padding: 0; border: 1px solid var(--rule); background: Canvas; color: CanvasText; }
+.viewer::backdrop { background: rgb(0 0 0 / 0.7); }
+.viewer > div { display: flex; flex-direction: column; gap: 0.5rem; padding: 0.75rem; }
+.viewer > div > button { align-self: flex-end; }
+.viewer .media { margin: 0; }
+.viewer .media-box { margin-bottom: 0.3rem; }
+.viewer .image img { display: block; margin: auto; max-width: 90vw; max-height: calc(92vh - 8rem); }
+.viewer .image a { cursor: default; }
+.viewer video { width: min(90vw, calc((92vh - 8rem) * 16 / 9)); }
+.viewer .bigger { display: none; }

@@ -50,6 +50,7 @@ import {
 import { hasDefault, skippedSteps } from '../blocked-shape.mjs';
 import { gateHolds } from '../gate-holds.mjs';
 import { escapeHtml, renderMarkdown, renderMarkdownLine, renderUrl } from './markdown.mjs';
+import { renderFiles } from './render-media.mjs';
 import { stepCommandWord } from '../walkthrough-shape.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -147,7 +148,7 @@ function renderMessage(message) {
     ? `<p class="type-note">Picked up ${renderTime(message.pickedUpAt)} by the pilot; nothing failed.</p>`
     : '';
   return `<div class="reply md ${message.from === 'user' ? 'from-user' : 'from-pilot'}">` +
-    `${who}${renderMarkdown(message.text)}${pickedUp}${renderSeenBy(message)}</div>`;
+    `${who}${renderMarkdown(message.text)}${renderFiles(message.files)}${pickedUp}${renderSeenBy(message)}</div>`;
 }
 
 const renderMessages = (item) => messagesOf(item).map(renderMessage).join('');

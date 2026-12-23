@@ -76,6 +76,12 @@ each Claude session spawns. Read the modules in this order, then the rest as the
 | `listen-idle.mjs` | `listenIdleOf`, the one idle rule of a repository's listener: idle, since, and the let-go time `/api/record` serves as `idle` (idle-listen L2) |
 | `look.mjs` | `pilot look`: reads a surface's `surface.json` and captures a screen by route with one argv-started process; `apply` lays a playground export onto the token file |
 | `machine.mjs` | `machine.json`: the store's machine-bound state (sessions, leases, switches, live tickets, landing pids) and root overrides |
+| `media-attach.mjs` | `attachPaths`: an agent's `files` paths, realpath'd, allowed only under the repository's worktrees or a Claude scratchpad, secret names refused, copied in through `ingest` all or nothing; `withFiles` wraps `deck_post` and `deck_reply` in `runTool` (deck-media S3) |
+| `media-lines.mjs` | `mediaLines`: a message's files as an agent reads them, an absolute path, name, type and size each, a text whole up to 4 KB or its first 20 lines in 1,500 chars, read from disk when handed over (deck-media S4) |
+| `media-limits.mjs` | what the deck takes: `sniff` a kind from its first bytes, `LIMITS` per kind, owner and folder, `limitRefusal` and `recordingRefusal` sentences (§2a), `mp4Ms` from the `mvhd` box (deck-media S2) |
+| `media-route.mjs` | `mediaRoute`: `POST /api/media` takes an upload's bytes and `GET /media/<owner>/<file>` serves a file found from the URL alone; `filesOfForm` reads a reply's `files` ids (deck-media S1) |
+| `media-sweep.mjs` | the media sweep in the archive pass: a closed owner keeps only its gate2's files, in `kept.json`, for 90 days; an unsent upload goes after 24 h (deck-media L5, A3, A4) |
+| `media-store.mjs` | the media store: `ingest` into `<store>/media/<owner>/` through a `.part`, `openMedia` by fixed patterns, `descriptorsFor` a reply's ids, `mediaUrl` and `parseMediaUrl`, the layout's one owner (deck-media L2, L3) |
 | `memory.mjs` | each deck process's memory readings, one JSON line each |
 | `notice-tally.mjs` | `noteNotice`, `noticeTally`: each change notice counted by its source, sent and unwritten (no store write since the notice before), in memory and served on `/api/health` |
 | `one-line.mjs` | `oneLine`: text from a peer or caller made one printable line, for logs and stderr |
@@ -98,7 +104,7 @@ each Claude session spawns. Read the modules in this order, then the rest as the
 | `run-look.mjs` | the hand-off mod's look: one `Outcome` per op (`turn`, `cleared`) as a CLI the mod runs |
 | `run-prune.mjs` | `startRunPrune`: `pilot worktrees prune --run <slug> --stage planned\|abandoned` spawned on `deck_status` `finished` `planned` or `abandoned…`, its lines one note on the ticket (prune-worktrees spec 2, 4) |
 | `run-times.mjs` | the run record's times: `gateTimesOf` (the first Sign off and gate2 post, read off the deck's items), `agentTimes` (agent rows by agent and slice), `medianGate` (Gate 1 press to gate2 post) |
-| `rune-bin.mjs` | which Rune deck runs: the local build, else the pinned binary `pilot deck` downloads and verifies by sha256 |
+| `rune-bin.mjs` | which Rune deck runs: the local build, else the pinned binary `pilot deck` downloads and verifies by sha256. On Windows it has no console window: its errors and panics go to `rune.log` in the store dir (`rune/src/log.rs`), begun afresh by a start that finds it over 1 MB; a caller's pipe or file is left alone |
 | `runs.mjs` | what a run is and whether its session is still there |
 | `schedule.mjs` | the co-pilot's scheduler: which slices of a run's record may start now, and from which tip |
 | `scratch.mjs` | `pilot deck --scratch`: an agent's own deck on a free port, its store under the temp directory |
@@ -150,6 +156,7 @@ each Claude session spawns. Read the modules in this order, then the rest as the
 | `ui/markdown.mjs` | escaping, link schemes and the whitelisted markdown renderer |
 | `ui/render-cards.mjs` | the cards, previews and run list |
 | `ui/render-parts.mjs` | the thread parts, forms and per-kind renderers |
+| `ui/render-media.mjs` | `renderFiles`: a message's files from their descriptors, an image inline and lazy, opened in front of the page (deck-media S1, S16) |
 | `ui/render-strip.mjs` | the status table, git graph and tab strip with its forms |
 | `ui/render-rail.mjs` | the ticket rows and queue, reports, agents, notices, chat and usage |
 | `ui/render-pages.mjs` | the day sections, the queue, and the home, deck and thread pages |

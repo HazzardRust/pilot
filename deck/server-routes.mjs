@@ -66,6 +66,7 @@ import { deckUrl } from './tools.mjs';
 import { healthOf } from './health.mjs';
 import { logRefusal } from './refusal-log.mjs';
 import { exitRoute } from './exit-route.mjs';
+import { filesOfForm, mediaRoute } from './media-route.mjs';
 import { step } from '../hooks/lib/wrapper-log.js';
 import { failedReason, traceRows } from './trace.mjs';
 
@@ -256,7 +257,7 @@ async function route(request, response, open, start, land, exit, guard, summon) 
       return send(response, 403, 'text/plain; charset=utf-8', "a gate's Sign off is only taken from the deck's own page\n");
     }
     try {
-      addReply(id, text);
+      addReply(id, text, filesOfForm(form, answered));
     } catch (err) {
       return landRefusedPress(request, response, answered, err);
     }
@@ -727,6 +728,7 @@ async function route(request, response, open, start, land, exit, guard, summon) 
     return sendJson(response, 200, result);
   }
 
+  if (await mediaRoute(request, response, pathname, query)) return; // deck-media: the upload and the file GET, behind the guard above
   return send(response, 404, 'text/plain; charset=utf-8', 'no such page on the deck\n');
 }
 

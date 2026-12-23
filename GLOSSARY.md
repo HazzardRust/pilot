@@ -292,6 +292,30 @@ _Avoid_: Action, todo
 The deck's JSON on disk in the pilot's folder of the user's Claude home. The daemon is its only writer.
 _Avoid_: Database, state file
 
+**Owner (media)**:
+The ticket a media file belongs to, or the item itself when it has no ticket; its files sit in one folder of the store's media folder and go at its close unless kept.
+_Avoid_: Uploader, poster
+
+**Descriptor**:
+`{id, type, name, bytes, url, ms?}` on a message or item, the only trace of a media file in the store.
+_Avoid_: Attachment record, media entry
+
+**Media**:
+A picture, recording, sound or other file attached to a thread; the bytes sit in the store's media folder, and the message carries only a descriptor.
+_Avoid_: Attachment, asset, upload
+
+**Kept media**:
+The media shown on the owner's Gate 2 thread, kept 90 days past the owner's close; the rest goes at the close.
+_Avoid_: Archived media, saved media
+
+**Recording**:
+An MP4 an agent attaches to show a run, held to the recording limits on length, size and count.
+_Avoid_: Screencast, capture
+
+**Chip**:
+The reply box's row for one dropped file: its name, size and state, with Remove or Retry.
+_Avoid_: Attachment row, file tag
+
 **Bundle**:
 The one file `pilot store export` writes and `pilot store import` reads.
 _Avoid_: Archive, which is the month archive (`deck.archive-YYYY-MM.json`)
