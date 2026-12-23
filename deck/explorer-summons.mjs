@@ -170,12 +170,13 @@ function summonAgain(itemId, deps) {
 const stopTree = (pid) => killTree(pid, { table: isWindows() ? undefined : processTable() });
 
 /** At the limit: end the child's tree, then say on the thread which way that went. Never throws, since it runs on a timer in the daemon. */
-function endAtLimit(itemId, pid, stop) {
+function endAtLimit(itemId, child, stop) {
   let line = 'The explorer was stopped after 5 minutes. A command it started may be half done: check before running it again.';
   try {
-    stop(pid);
+    stop(child.pid);
   } catch (err) {
-    console.error(`[deck] the explorer on ${itemId} (pid ${pid}) could not be stopped:`, err.message);
+    console.error(`[deck] the explorer on ${itemId} (pid ${child.pid}) could not be stopped:`, err.message);
+    child.kill?.(); // the explorer alone, so it frees its thread and its deck slot; what it started may run on
     line = 'The explorer ran past 5 minutes and could not be stopped. A command it started may still be running.';
   }
   try {
@@ -208,7 +209,7 @@ export function summonExplorer(itemId, deps = {}) {
   endsBy.set(child, Date.now() + limitMs);
   let spawned = false;
   // A child still running when its reply falls back to the pilot is ended, so a hung one never holds its thread or a deck slot.
-  const timer = setTimeout(() => endAtLimit(itemId, child.pid, stop), limitMs);
+  const timer = setTimeout(() => endAtLimit(itemId, child, stop), limitMs);
   timer.unref?.();
   const release = () => {
     clearTimeout(timer);

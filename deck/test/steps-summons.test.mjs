@@ -356,9 +356,12 @@ test('an explorer that exits before the limit is neither stopped nor spoken of',
 });
 
 test('a failed stop is said, not thrown', (t) => {
-  const { repo, steps, stopped, deckLines } = aRunningStart(t, () => { throw new Error('Access is denied.'); });
+  const { repo, steps, child, stopped, deckLines } = aRunningStart(t, () => { throw new Error('Access is denied.'); });
+  let kills = 0;
+  child.kill = () => { kills += 1; };
   t.mock.timers.tick(OWNER_ANSWER_MS);
   assert.equal(stopped.length, 1);
+  assert.equal(kills, 1, 'the explorer itself is still ended, so it holds no deck slot');
   assert.deepEqual(deckLines(), ['The explorer ran past 5 minutes and could not be stopped. A command it started may still be running.']);
   const handedAt = Date.parse(reread(steps.id).replies[0].deliveredAt);
   const due = (at) => fallbackDue(repo, at, withLiveExplorers(() => 0)).overdue.map((reply) => reply.text);
@@ -366,8 +369,13 @@ test('a failed stop is said, not thrown', (t) => {
 });
 
 test('a line the deck cannot write does not end the deck', (t) => {
-  const { stopped } = aRunningStart(t);
-  fs.writeFileSync(path.join(process.env.PILOT_DECK_DIR, 'deck.json'), '{ not json');
+  const { steps, stopped } = aRunningStart(t);
+  const file = path.join(process.env.PILOT_DECK_DIR, 'deck.json');
+  const deck = JSON.parse(fs.readFileSync(file, 'utf8'));
+  // The thread is gone from the store, so the line has nowhere to go.
+  fs.writeFileSync(file, JSON.stringify({ ...deck, items: deck.items.filter((item) => item.id !== steps.id) }));
+  const logged = t.mock.method(console, 'error', () => {});
   t.mock.timers.tick(OWNER_ANSWER_MS);
   assert.equal(stopped.length, 1);
+  assert.match(logged.mock.calls[0]?.arguments[0] ?? '', /was not told its explorer hit the limit/);
 });
