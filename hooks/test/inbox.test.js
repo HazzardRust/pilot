@@ -355,14 +355,16 @@ const contextOf = function (result) {
 /**
  * The notice of the next tool use that says anything about a thread. A starved deck answers a hook past its 1500 ms,
  * and that call says nothing, or on the second in a row that the deck is not answering, so the next one is waited for.
+ * A silent call quicker than that timed nothing out, and fails.
  */
 const saidOnToolUse = async function (home, port) {
-  let context = '';
-  await until(async function () {
-    context = contextOf(await toolCall(home, port));
-    return context !== '' && !context.includes('is not answering');
-  }, { what: 'a tool use saying anything', timeoutMs: 40000 });
-  return context;
+  for (const deadline = Date.now() + 40000; ;) {
+    const started = Date.now();
+    const context = contextOf(await toolCall(home, port));
+    if (context !== '' && !context.includes('is not answering')) return context;
+    assert.ok(Date.now() - started >= 1500, 'a tool use the deck answered in time said nothing');
+    assert.ok(Date.now() < deadline, 'no tool use said anything');
+  }
 };
 
 /**

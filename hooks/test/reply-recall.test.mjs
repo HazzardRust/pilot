@@ -92,11 +92,12 @@ function ageStamp(agentId) {
   fs.utimesSync(file, old, old);
 }
 
-/** What the lane says, asked again when a starved deck answered its read past 1500 ms and it said nothing. */
+/** What the lane says, asked again only when it said nothing after 1500 ms or more: a starved deck's read, timed out. */
 async function laneSays(input) {
   for (const deadline = Date.now() + 40_000; ;) {
+    const started = Date.now();
     const said = await lane.run(input);
-    if (said || Date.now() >= deadline) return said;
+    if (said || Date.now() - started < 1500 || Date.now() >= deadline) return said;
     ageStamp(input.agent_id);
   }
 }
