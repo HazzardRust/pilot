@@ -26,6 +26,7 @@ One command, always from your working directory, one call at a time, with no `cd
   minutes: set no timeout.
 - `pilot self-right work save "<message>"`: commits everything you changed.
 - `pilot self-right work done`: hands the fix on. It is refused with unsaved changes, no commit, or red tests.
+  It also measures the change: one that is too large, or touches a protected path, ends your work and goes on as a case.
 - `pilot self-right work stop "<why>"`: ends with no fix.
 
 Everything else is refused, and a refusal is final: never look for a way round it. You never push, merge or land;
@@ -41,6 +42,6 @@ the deck does that after your fix is checked.
 4. `work save` with one commit: a one-line summary, then what broke and why this fixes it.
 5. `work done`, then end your turn.
 
-`work stop` instead when the cause does not reproduce, when the tests were red before your change for another reason,
-or when the fix is not small: past about 100 changed lines or 5 files outside tests, or a change to CI, hooks,
-settings, migrations or how things land. A stop with a clear reason is a good result; a guess is not.
+`work stop` instead when the cause does not reproduce, or when the tests were red before your change for another
+reason. A stop with a clear reason is a good result; a guess is not. When the right fix is not small, or must change CI,
+hooks, settings, migrations or how things land, never trim it to fit: save it and run `work done`, which hands it on.

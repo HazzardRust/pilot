@@ -194,7 +194,9 @@ const usage = () => `pilot — the deck for piloted runs
                  have an agent fix a small break on the pilot branch, or on --branch, from the
                  problem's text; it works in a worktree of its own; exit 0 opened, 1 refused, 2 usage
   pilot self-right work diff | log [path] | test [file] | save "<message>" | done | stop "<why>"
-                 that agent's only commands, run only in its own worktree
+                 that agent's only commands, run only in its own worktree; done ends a fix that is too large
+  pilot self-right review diff | show <path> | pass | refuse "<why>"
+                 the same for the agent that reads the fix before it lands
   pilot live-root [--dir <name>]
                  print the trusted live root ~/.claude/pilot/live and whether Claude Code
                  trusts it; --dir makes a plain subdirectory there for a live check

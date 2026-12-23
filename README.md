@@ -188,6 +188,7 @@ flowchart TD
   gate2(["Gate 2: you sign off the finished feature"])
   lander["pilot:pilot-lander"]
   righter["pilot:pilot-self-righter"]
+  rightreader["pilot:pilot-self-right-reader"]
   pr["the feature, landed on your pilot branch"]
   report(["the closing report: what was built, and any step left to you"])
 
@@ -228,6 +229,7 @@ flowchart TD
   qa -->|"posts a step-by-step walkthrough for you to run and look at"| walkthrough
   walkthrough -->|"what you found, fixed; then your press"| gate2
   pilot -->|"a small break, described; the deck starts it, and it leaves one tested commit"| righter
+  righter -->|"the commit, if it is small enough; the deck starts the reader, which passes or refuses it"| rightreader
   gate2 -->|"your sign-off; the deck lands the feature"| pr
   gate2 -->|"a merge that conflicts: the pilot spawns it, and it resolves, tests and says Land again"| lander
   lander -->|"the resolved merge, landed by the deck"| pr

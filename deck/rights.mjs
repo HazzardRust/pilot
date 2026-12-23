@@ -99,10 +99,15 @@ export function eventsOf(id) {
   });
 }
 
+/** The events that end a right: `over`, `refused` and `stopped` say how, and `ended` holds its closing line. */
+const ENDS = new Set(['over', 'refused', 'stopped', 'ended']);
+/** The state each event moves a right to; any other, an agent's start among them, moves nothing. */
+const MOVES = Object.freeze({ opened: 'fixing', done: 'reading', passed: 'landing' });
+
 /** A right's state from its events. Pure. An end is final; else the last event that moves the state decides. */
 export function rightState(events) {
-  if (events.some((event) => event.type === 'stopped')) return 'ended';
-  return events.at(-1)?.type === 'done' ? 'reading' : 'fixing';
+  if (events.some(({ type }) => ENDS.has(type))) return 'ended';
+  return MOVES[events.findLast(({ type }) => Object.hasOwn(MOVES, type))?.type] ?? 'fixing';
 }
 
 /** The rights of `repo`, or every one when it is undefined. A right that cannot be read is logged and left out. */

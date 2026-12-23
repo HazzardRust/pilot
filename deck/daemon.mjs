@@ -279,7 +279,7 @@ export async function main() {
   reconcileLanders();
   setInterval(reconcileLanders, LANDER_RECONCILE_MS).unref();
   // A reported break gets its agent on the same clock; every deck but the user's is leashed, and off by default (self-right L4, L9).
-  const rights = { scratch: Boolean(leash) };
+  const rights = { scratch: Boolean(leash), announce: announceChange };
   tickRights(rights);
   setInterval(() => tickRights(rights), LANDER_RECONCILE_MS).unref();
   // Old closed items move to the month archive here and daily, never from writeDeck or startDaemon (store-durability L4).
