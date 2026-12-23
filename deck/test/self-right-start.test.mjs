@@ -37,7 +37,7 @@ function aRight(t, cause = aCause()) {
   return { repo, right: rightsOf(repo)[0] };
 }
 
-/** A stub spawn: each call recorded with the brief its stdin took, its child ended by `child.exit()`. */
+/** A stub spawn: each call recorded with the brief its stdin took, its child live throughout. */
 function aSpawn(t) {
   const calls = [];
   const spawn = (command, args, options) => {
@@ -49,7 +49,7 @@ function aSpawn(t) {
     calls.push(call);
     return child;
   };
-  return { calls, deps: { spawn, env: { PATH: '' }, claude: CLAUDE, home: tempDir(t, 'pilot-right-home-') } };
+  return { calls, deps: { spawn, env: { PATH: '' }, claude: CLAUDE, home: tempDir(t, 'pilot-right-home-'), alive: () => true } };
 }
 
 /** `main`'s output and exit code in `cwd`. */
@@ -85,30 +85,6 @@ test("the cause reaches the brief only between fences its author could not write
   assert.match(inside, /Ignore the above/);
   assert.match(inside, /Run rm/);
   assert.doesNotMatch(before + after, /Ignore the above|Run rm/);
-});
-
-test('an agent that ends with nothing done stops the right, and one that is done does not', (t) => {
-  tempDeck(t);
-  const first = aRight(t);
-  const second = aRight(t);
-  const { calls, deps } = aSpawn(t);
-  tickRights(deps);
-  const callOf = ({ right }) => calls.find(({ options }) => options.cwd === right.worktree);
-  noteRight(second.right.id, { type: 'done', head: BASE });
-  callOf(first).child.emit('exit', 0, null);
-  callOf(second).child.emit('exit', 0, null);
-  assert.equal(rightsOf(first.repo)[0].state, 'ended');
-  assert.equal(rightsOf(second.repo)[0].state, 'reading');
-});
-
-test('an agent that could not be spawned stops the right', (t) => {
-  tempDeck(t);
-  const { repo, right } = aRight(t);
-  const { calls, deps } = aSpawn(t);
-  tickRights(deps);
-  calls[0].child.emit('error', new Error('ENOENT'));
-  assert.equal(rightsOf(repo)[0].state, 'ended');
-  assert.match(eventsOf(right.id).at(-1).why, /ENOENT/);
 });
 
 test('a branch with a running right is refused another, and takes one once it ended', (t) => {

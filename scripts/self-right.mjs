@@ -11,6 +11,7 @@ import path from 'node:path';
 
 import { isRightBranch, noteRight, openRight, rightsOf } from '../deck/rights.mjs';
 import { repoOf, sameRepo } from '../deck/runs.mjs';
+import { PARENT_MARKERS } from '../deck/session.mjs';
 import { installWithNpm } from './integrate.mjs';
 import { firstLine, git, pilotBranch } from './pilot-branch.mjs';
 import { remoteOf, runRef, runRemote } from './remotes.mjs';
@@ -154,6 +155,8 @@ function within(root, dir) {
 
 function work([op, ...args], seams) {
   const { cwd, err, homeOf } = seams;
+  // The repository's tests are not the agent's session: pilot's own would read these as set for them, and never go green.
+  for (const name of PARENT_MARKERS) delete process.env[name];
   const right = rightsOf().find(({ state, worktree }) => state === 'fixing' && within(worktree, cwd));
   if (!right) throw new Refusal(`${cwd} is not in a running self-right's worktree`);
   if (!Object.hasOwn(OPS, op ?? '')) {
