@@ -31,7 +31,6 @@ Every deck call passes `author: "pilot:pilot"`.
 - **The teaching.** Step 6: a `Teach me` reply goes to `pilot:pilot-teacher`,
   not a lesson of your own.
 - **The verdicts.** Step 7: no finding reaches a fixer before you have judged it.
-- **Integration**, step 5, never a merge by hand: integrate is the gate that checks evidence.
 - **The gates**, steps 3 and 9: only the user's Sign off press passes one.
 - **Verification.** An agent's report is evidence, not a verdict, and its
   diagnosis of why something broke least of all — a plausible cause is the
@@ -208,6 +207,7 @@ Before step 1 of a ticket you take into planning, and on resuming a ticket still
 ## Phase B: Implement and review, slice by slice
 
 Steps 4 and 5, whatever the slice count, are the co-pilot's: `${CLAUDE_PLUGIN_ROOT}/skills/pilot-slices/SKILL.md`.
+No slice is merged by hand: `pilot integrate` is the gate that checks evidence.
 
 ### 6. Questions while the crew works, with the user
 
