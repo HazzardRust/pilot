@@ -22,7 +22,7 @@
     },
     {
       "slice": "S3 Posting a gate or closing report never freezes the deck",
-      "state": "failed gate: checks red at aeb2db1: gate (ubuntu-latest)",
+      "state": "integrated",
       "after": [
         "S1"
       ],
@@ -95,7 +95,7 @@
     },
     {
       "slice": "S12 The gate read test holds where git is fast",
-      "state": "pushed cf65037, waiting on its own Gate run as the fix's proof",
+      "state": "integrated",
       "after": [
         "S3"
       ],
@@ -103,8 +103,8 @@
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-deck-never-blocks-s12"
     }
   ],
-  "next": "Gate run dispatched on slice/deck-never-blocks-s12; when gate (ubuntu-latest) is green there, integrate S12 (Fixes: ci), then S5 at fa5aacf, then S8 (brief and S5's figures in friction; over 200 ms it stops with numbers), then S6; pilot checks <sha> --wait 45 after each. One full run at a time. Ask before a fix over 150 lines.",
-  "updatedAt": "2026-12-23T09:54:36.955Z",
+  "next": "S12 integrated at 46b9bc7b; its CI wait on every leg and S5's integrate (fa5aacf) are running. Then S8 (brief and S5's figures in friction; over 200 ms it stops with numbers), then S6; pilot checks <sha> --wait 45 after each. One full run at a time. Ask before a fix over 150 lines.",
+  "updatedAt": "2026-12-23T10:13:10.772Z",
   "friction": [
     {
       "agent": "pilot-co-pilot",
@@ -688,6 +688,15 @@
       "exit": 0,
       "minutes": 2.51,
       "at": "2026-12-23T09:50:56.665Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/deck-never-blocks",
+      "sha": "aeb2db122ec0ab8649dc54f347526f2e94c1cfe3",
+      "scope": "selected 89 of 871 test files since aeb2db1",
+      "exit": 0,
+      "minutes": 11.62,
+      "at": "2026-12-23T10:12:32.161Z"
     }
   ]
 }
