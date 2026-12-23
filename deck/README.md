@@ -57,7 +57,7 @@ each Claude session spawns. Read the modules in this order, then the rest as the
 | `gate2-evidence.mjs` | the gate2 evidence check: a short-path ticket's gate2 carries a `Verdict:` per slice, a `Gate:` line and, for a surface, its walkthrough (short-path spec 2); a full run's gate2 naming no walkthrough carries the checks table and, on a plan with a surface, a `surface planned, no walkthrough:` reason line; a named walkthrough is a real one on the gate2's ticket; `walkthroughPlanGaps` refuses QA's walkthrough on a plan marked with no surface (walkthrough-surface spec 3-6); `recutGate1Gaps` refuses a re-cut ticket's gate1 without a `Changed since <sha7>:` line (never-stuck spec 15) |
 | `health.mjs` | `GET /api/health`'s answer: pid, url, cursor, rss, and the plugin version and commit with when this daemon started (daemon-lifecycle spec 3, installed-commit spec 2) |
 | `headless-start.mjs` | `startHeadless`: the deck's one start for a headless agent, fixed argv, brief on stdin, key variables dropped, absolute `claude` only; the explorer and the lander call it (standing-lander S1) |
-| `hold-log.mjs` | `mark`, `held`, `tick`: work that keeps the main thread over 200 ms says one line in `deck.log` naming its route, tool, timer, change or finished job (deck-never-blocks spec 3) |
+| `hold-log.mjs` | `mark`, `held`, `tick`, `charged`: work that keeps the main thread over 200 ms says one line in `deck.log` naming its route, tool, timer, change or finished job (deck-never-blocks spec 3) |
 | `host-github.mjs` | the GitHub adapter: **Host** over `gh`, and the one `gh` process start, argv only, refusing any call off its argv allowlist before a process starts (other-host spec 2, L5) |
 | `host-gitlab.mjs` | the GitLab adapter: **Host** over `glab api` REST v4 on the current project's merge requests, and the one `glab` process start, argv only, refusing any call off its own allowlist before a process starts (other-host spec 4, 6, A3) |
 | `host.mjs` | the host: reads `pilot.host` (unset is `github`) and hands back its **Host** adapter, or null at `none` (other-host spec 1-3) |
@@ -177,3 +177,4 @@ each Claude session spawns. Read the modules in this order, then the rest as the
 | `wait.mjs` | `pilot wait`: what wakes an idle agent |
 | `walkthrough-shape.mjs` | checks a QA walkthrough is a look, not a script |
 | `work.mjs` | the gates the pilot has signed in a directory since its last hand-off, for the guard's advice; served on `/api/record` |
+| `write-line.mjs` | `holdWrites`, `writeTurn`: a request that writes waits, in order, for the start's encoder warm-up, while reads go on (deck-never-blocks S15) |

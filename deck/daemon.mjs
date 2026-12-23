@@ -56,6 +56,7 @@ import { startLoopSampler } from './slow-read.mjs';
 import { startCallLog } from './call-log.mjs';
 import { startUsageLog } from './telemetry.mjs';
 import { readUsageSwitch } from './usage-switch.mjs';
+import { holdWrites, writeTurn } from './write-line.mjs';
 import { storePid } from './store-restore.mjs';
 import { searchPathOnly } from '../scripts/pilot-branch.mjs';
 
@@ -245,6 +246,10 @@ export async function main() {
     process.exitCode = 1;
     return;
   }
+  // Before the first request is read, and here, not in `startDaemon`, which the suite calls: a request that writes waits
+  // its turn until the encoder is warm, so none encodes the rest of the store in one hold (deck-never-blocks S15).
+  const warmed = warmEncoder();
+  holdWrites(warmed);
 
   console.error(`[deck] serving ${deckUrl()} (pid ${process.pid})`);
   // The code this deck runs, as its health route names it, so a trace says which deck took each step (crew-handoff-trace spec 9).
@@ -341,9 +346,8 @@ export async function main() {
     console.error('[deck] the store export could not be noticed:', err.message);
   }
   console.error(readUsageSwitch().enabled ? `[deck] logging on, ${storeDir()}` : '[deck] logging off (pilot logging on)');
-  // After the listen, so it delays nothing but itself; here and not in `startDaemon`, which the suite calls. The start's
-  // archive pass writes after it, so that write does not run the encoder cold in one hold.
-  void warmEncoder().then(() => held('start:archive', archive));
+  // The start's archive pass writes behind the requests that waited for the warm-up: a reply among them may reopen a thread it would move.
+  void warmed.then(() => writeTurn()).then(() => held('start:archive', archive));
 
   // Parked `deck_wait` requests hold their connections open, so a plain close would sit here
   // until every one of them timed out. They are all long polls with nothing to lose: cut them and go.
