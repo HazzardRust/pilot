@@ -22,7 +22,7 @@
     },
     {
       "slice": "S3 Posting a gate or closing report never freezes the deck",
-      "state": "pushed eb0322e",
+      "state": "pushed 4f7060c",
       "after": [
         "S1"
       ],
@@ -79,53 +79,22 @@
     },
     {
       "slice": "S10 The host bar test cleans up on a busy Windows runner",
-      "state": "pushed ae580cc",
+      "state": "integrated",
       "branch": "slice/deck-never-blocks-s10"
+    },
+    {
+      "slice": "S11 Idle memory limit: 96 MB on CI, 104 MB elsewhere",
+      "state": "pushed 8ec10ed",
+      "after": [
+        "S10"
+      ],
+      "branch": "slice/deck-never-blocks-s11",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-deck-never-blocks-s11"
     }
   ],
-  "next": "S10's proof is `ci`: Gate dispatched on ae580cc4. When gate (windows-latest) passes there, integrate S10, then S3 (eb0322ef), read its real spawn count, pilot checks; then S5, S8, S6.",
-  "updatedAt": "2026-12-23T06:53:52.925Z",
+  "next": "Integrate S11 at 8ec10ed: its full run is the control for 2 Rust queue tests red in S3's run (see friction). Then S3 at 4f7060cb; pilot checks <sha> --wait 45 after each; then S5, S8 (brief in friction; over 200 ms it stops with numbers), S6. One full run at a time, in a quiet gap. Ask before a fix over 150 lines.",
+  "updatedAt": "2026-12-23T08:48:57.448Z",
   "friction": [
-    {
-      "kind": "drain",
-      "what": "50-minute pilot wait timeouts with no reply, each waking the pilot",
-      "size": 6
-    },
-    {
-      "kind": "drain",
-      "what": "idle architect, QA and co-pilot completions that asked nothing of the pilot",
-      "size": 9
-    },
-    {
-      "kind": "drain",
-      "what": "pilot tickets --open printed 87 KB for one overlap check",
-      "size": 1
-    },
-    {
-      "agent": "pilot-implementer",
-      "what": "no tool profiles a daemon start on a store copy, so S1 wrote its own; the first run lost its profile",
-      "evidence": "/api/exit answered 400 without a caller version, and a killed process writes no profile"
-    },
-    {
-      "agent": "pilot-co-pilot",
-      "what": "OPEN: after S1 one health ping still waited 1361 ms at daemon start, over the 700 ms bar, cause not isolated. Re-measure once S2 and S3 are integrated; if still over, find the cause and fix it in an added slice before S6 starts",
-      "evidence": "S1's profile at f95ec46b: slowest ping 1634 ms before, 1361 ms after; warmEncoder 814 ms on main plus store parsing for /api/runs"
-    },
-    {
-      "agent": "pilot-implementer",
-      "what": "S3's first implementer filled its context before its gate: reading four 800-line deck files and the gate tests took most of it",
-      "evidence": "240k tokens, 51 tool calls, handed off at wip 1cd69ac6"
-    },
-    {
-      "agent": "pilot-implementer",
-      "what": "a slice's bare node --test line fails on a clean tree, since scripts/gate.mjs sets the environment",
-      "evidence": "8 of 10 in gate1-lineage.test.mjs fail with 'no pilot branch name' without PILOT_BRANCH and PILOT_GATE_HOME_STORE; two runs lost"
-    },
-    {
-      "agent": "pilot-co-pilot",
-      "what": "deck/test/archive-page-warm.test.mjs fails between 00:00 and 00:30 UTC: it closes a ticket half an hour ago and expects it in today, which turned the feature tip's CI red",
-      "evidence": "gate (ubuntu-latest) at ac02ef5b, 1 of 6713 failed at 00:06 UTC: 'no stale count', line 101"
-    },
     {
       "agent": "pilot-implementer",
       "what": "OPEN: S3's gate posts still hold main past B8's 200 ms bar, by parsing and writing deck.json: git is off main, the store is not",
@@ -285,6 +254,46 @@
       "agent": "pilot-implementer",
       "what": "`pilot worktrees add` prints every `Updating files: N%` step into the tool result",
       "evidence": "4205 files, several KB of context, S10"
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "OPEN: daemon-rss.test.mjs (idle daemon under 96 MB) is red on this machine at every tip, so S3 and likely any full run here is refused until its limit or the daemon's memory is settled",
+      "evidence": "medians of 5, node 26.12.1, CPU at 100%: main 43e59689 96.4 MB, pilot cf8ba780 97.9, feat 7be80b13 98.3, S3 eb0322ef 98.8; logs: 87-89 on Dec 15-22, 90-91 early Dec 23; CI at c5a9148f 73-90"
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "successor, S3: replaces the older S3 rows. Real count at eb0322ef on feat 7be80b13: spawns 15059 (node 1153, git 13437, other 469); real pins would be 15080 / 13455, the sum pins 15069 / 13451 held. The `home store changed` line is only a notice while the live deck is up",
+      "evidence": "logs/20261223T074406543Z-slice-deck-never-blocks-s3.log"
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "another repository's back-to-back test runs kept this machine at 100% CPU, so S3 waited 14 minutes for a gap and its run took about 45",
+      "evidence": "cudbot plain-word-document slices, 07:28-07:43Z; S3 ran 07:43-08:27Z"
+    },
+    {
+      "agent": "pilot",
+      "what": "S11 brief: in deck/test/daemon-rss.test.mjs keep CEILING at 96 MB when process.env.CI is set, 104 MB otherwise, readings beside it. Pilot's decision, assumed; list it at Gate 2 with its cost: up to 8 MB of growth passes on this machine, CI still catches it",
+      "evidence": "medians of 5, CPU at 100%: main 96.4 MB, cf8ba780 97.9, 7be80b13 98.3, S3 98.8; CI reads 73 to 90; the cause of the rise here is unknown"
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "an Ubuntu-only wait on CI hid a Windows red; test runs of another repository held S3 up about 14 minutes",
+      "evidence": "S10, 7be80b13"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "`node scripts/gate.mjs --cost` on one 10 s test file ran past 170 s under load, because it first syntax-checks all 1265 files and checks ledgers",
+      "evidence": "S3's pins at 4f7060cb"
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "OPEN: S3's full run at eb0322ef also failed 2 Rust tests, missed by the record's `6904 pass, 1 fail`, which counts Node only: queue::a_post_shows_its_card_within_a_second (a 1 s limit) and queue::the_fold_is_drawn_shut_and_counted_and_opens (deck --stop refused). S3 touches neither path; load is likely, not proven. S11's integrate, without S3, is the control",
+      "evidence": "20261223T074406543Z-slice-deck-never-blocks-s3.log lines 7923-7938: 426 passed; 2 failed, 323 s, CPU at 100%"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "the gate's default reporter hides the `idle rss` line on a pass",
+      "evidence": "S11: first non-CI run printed only `tests 2, pass 2`; reran with --test-reporter=spec"
     }
   ],
   "trailers": {
@@ -319,15 +328,17 @@
       ]
     },
     "S3": {
-      "at": "eb0322efa881dab158e817470ef4b02331fc2ca5",
+      "at": "4f7060cbf8357a313de113ccac4f832c1afc12d9",
       "lines": [
         "Reviewed-by: pilot:typescript-reviewer: BLOCK",
         "Reviewed-by: pilot:typescript-reviewer: APPROVE for the trimmed test and the ceilings at 2d37365c",
         "Reviewed-by: pilot:typescript-reviewer: APPROVE for the merge of c5a9148f at eb0322ef",
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE for the ceilings at 4f7060cb",
         "Review: pilot:typescript-reviewer a1611258eaf245d7e 0/1/0/2/0 1 0 2 1",
         "Review: validator aece84c767b41ad3e 0/1/0/0/0 1 0 0 0",
         "Review: pilot:typescript-reviewer aa0b953e2530bc8e2 0/0/0/0/0 0 0 0 0",
         "Review: pilot:typescript-reviewer aec4293b80186f6d9 0/0/0/0/0 0 0 0 0",
+        "Review: pilot:typescript-reviewer a8635069eaabd125d 0/0/0/0/1 0 0 0 0",
         "Evidence: B1 test: reported red then green; 51 ticks of a 20 ms timer during a real gate1, longest gap 37 ms",
         "Evidence: B2 test: reported red then green; the lineage, untested, verdict, conflict and checks refusals match the in-place words",
         "Evidence: B3 test: reported red then green; moved base, verdicts or plan is refused, nothing stored",
@@ -337,7 +348,9 @@
         "Evidence: B7 test: reported red then green; same body from the given reads after the worktree was removed",
         "Evidence: B8 run: MISSED the 200 ms bar. Longest ping over two runs: gate1 396 and 335 ms (before 1784), gate2 916 and 738 ms (before 1876). Both gates were stored, on a 6.4 MB copy of the store",
         "Evidence: B9 look: deck killed 608 ms into a gate1 post; the poster got `ECONNRESET`, with 0 gate1s stored before and after",
-        "Evidence: new test test: a gate2 `deck_post` with `files` and a refused gate read leaves no copied file and stores nothing. Green at eb0322ef; red when the files are copied and `gateReads` runs after `withFiles` returns (the .png and .json stay behind)."
+        "Evidence: new test test: a gate2 `deck_post` with `files` and a refused gate read leaves no copied file and stores nothing. Green at eb0322ef; red when the files are copied and `gateReads` runs after `withFiles` returns (the .png and .json stay behind).",
+        "Evidence: B1 run: log 20261223T074406543Z reads `spawns 15059 (node 1153, git 13437, other 469)`, tests 6938, pass 6904, fail 1; the note carries the spawns line and the pass/fail counts",
+        "Evidence: B2 test: SPAWN_CEILING 15080 (15059+12+9), GIT_CEILING 13455 (13437+12+6); gate-spawns.test.mjs 7/7"
       ]
     },
     "S4": {
@@ -389,6 +402,16 @@
         "Review: pilot:typescript-reviewer a0a2986205c920bc6 0/0/0/0/0 0 0 0 0",
         "Evidence: B1 run: throwaway probe (node 26.12.1, a child holding the dir as its cwd for 300 ms): the old options threw EPERM, the new ones removed the dir after 628 ms. It imitates the hold, not the stub itself; that this is the CI cause is still inferred.",
         "Fixes: gate (windows-latest): ci"
+      ]
+    },
+    "S11": {
+      "at": "8ec10ede12a9e47face8ce07534e0de2b19566fc",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE",
+        "Review: pilot:typescript-reviewer a622109375c9786e3 0/0/0/0/0 0 0 0 0",
+        "Evidence: B1 run: CI unset: limit 104 MB, `a fresh idle daemon stays under 104 MB` passes, `idle rss 100659200 bytes (96.0 MB)`. This is 4096 bytes under 96 MB, so the raised limit was NOT exercised",
+        "Evidence: B1 run: CI=1: limit 96 MB, `a fresh idle daemon stays under 96 MB` fails, `idle rss 101044224 is past 100663296`. CI's limit has not moved",
+        "Evidence: B1 read: comment: cf8ba780 97.9, 7be80b13 98.3, S3 at eb0322ef 98.8. CI reads 73 to 90, so CI keeps 96 MB. The cause of the rise on that machine is unknown."
       ]
     }
   },
@@ -471,6 +494,18 @@
       "slice": "S10",
       "start": "2026-12-23T06:48:20.000Z",
       "end": "2026-12-23T06:52:30.000Z"
+    },
+    {
+      "agent": "pilot-implementer",
+      "slice": "S11",
+      "start": "2026-12-23T08:39:00.000Z",
+      "end": "2026-12-23T08:50:00.000Z"
+    },
+    {
+      "agent": "pilot-implementer",
+      "slice": "S3",
+      "start": "2026-12-23T08:43:00.000Z",
+      "end": "2026-12-23T08:43:30.000Z"
     }
   ],
   "tests": [
@@ -563,6 +598,24 @@
       "exit": 0,
       "minutes": 16.73,
       "at": "2026-12-23T06:02:32.806Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/deck-never-blocks",
+      "sha": "c5a9148f9653a1c1b0f7ee0e8c1ca273e3a88356",
+      "scope": "selected 89 of 870 test files since c5a9148",
+      "exit": 0,
+      "minutes": 9.13,
+      "at": "2026-12-23T07:27:31.422Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/deck-never-blocks",
+      "sha": "7be80b138715bd897cf2ba23e8c6c0b719c52c47",
+      "scope": "full suite: scripts/gate.mjs changed",
+      "exit": 1,
+      "minutes": 45.15,
+      "at": "2026-12-23T08:29:15.695Z"
     }
   ]
 }
