@@ -114,6 +114,18 @@ _Avoid_: Ticket, incident, handoff
 A proposal row the opportunity analyst found in a case, of one kind: fix, further, latent or extension.
 _Avoid_: Idea, improvement, suggestion
 
+**Redesign**:
+A candidate fix that changes what holds or does the work: the data's shape, who owns it, or the path it takes, written "handles X like this instead of that".
+_Avoid_: Restructure, re-engineering
+
+**Trim**:
+A candidate fix that keeps the design and does less of it, such as fewer calls or archiving sooner; never a redesign.
+_Avoid_: Optimisation, reduction
+
+**Repair**:
+A candidate fix that keeps the design and corrects a fault in it.
+_Avoid_: Patch
+
 **Rung**:
 One step of "a bit further" past a case's chosen fix, with its own added cost in slices and the gain it buys.
 _Avoid_: Phase, stretch goal
