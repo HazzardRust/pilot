@@ -10,6 +10,7 @@ use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::sync::{Arc, OnceLock};
+use std::time::{Duration, Instant};
 
 use rune::image::Image;
 use rune::{
@@ -108,6 +109,24 @@ enum Clip {
 struct Played {
     player: Option<Player>,
     copy: PathBuf,
+    /// Since when it has played with its length read and no picture come.
+    black: Option<Instant>,
+    /// It stayed black too long. It is kept, paused, until nothing shows it, so its copy is free to delete.
+    stuck: bool,
+}
+
+/// How long a video may play without a picture before the window says it could not be shown: Rune reports no
+/// failure for one whose pictures will not decode, and waits for the first for ever. A good one scrolled away before
+/// its first picture reads the same until its thread is opened again.
+const BLACK: Duration = Duration::from_secs(3);
+
+/// Whether a clip has been `black` for `BLACK`, `black_now` being how it stands at `now`.
+fn is_stuck(black: &mut Option<Instant>, black_now: bool, now: Instant) -> bool {
+    if !black_now {
+        *black = None;
+        return false;
+    }
+    now.duration_since(*black.get_or_insert(now)) >= BLACK
 }
 
 impl Played {
@@ -220,7 +239,9 @@ impl MediaCache {
     pub fn is_broken(&self, id: &str) -> bool {
         match self.clips.get(id) {
             Some(Clip::Broken) => true,
-            Some(Clip::Ready(played)) => matches!(played.player().state(), PlayerState::Failed(_)),
+            Some(Clip::Ready(played)) => {
+                played.stuck || matches!(played.player().state(), PlayerState::Failed(_))
+            }
             _ => false,
         }
     }
@@ -431,6 +452,8 @@ fn clip_of(answer: client::Result<(PathBuf, bool)>, wake: &Option<Waker>, url: &
             Clip::Ready(Played {
                 player: Some(player),
                 copy: path,
+                black: None,
+                stuck: false,
             })
         }
         Err(Error::Status(404)) => Clip::Removed,
@@ -763,6 +786,22 @@ pub fn poll(s: &mut State) -> bool {
     while let Ok((id, went)) = cache.downloaded.1.try_recv() {
         cache.downloads.insert(id, went);
         changed = true;
+    }
+    let now = Instant::now();
+    for clip in cache.clips.values_mut() {
+        if let Clip::Ready(played) = clip {
+            let player = played.player();
+            let black = !player.is_audio()
+                && player.is_playing()
+                && player.duration().is_some()
+                && player.surface().latest().is_none();
+            if is_stuck(&mut played.black, black, now) {
+                eprintln!("pilot-deck: {} plays no picture", played.copy.display());
+                played.player().pause();
+                played.stuck = true;
+                changed = true;
+            }
+        }
     }
     let broken: Vec<String> = cache
         .clips
@@ -1327,4 +1366,22 @@ pub fn chips_el<'a>(
         );
     }
     list
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_video_is_stuck_after_three_black_seconds_in_a_row() {
+        let (t0, mut black) = (Instant::now(), None);
+        let at = |ms| t0 + Duration::from_millis(ms);
+        assert!(!is_stuck(&mut black, true, at(0)));
+        assert!(!is_stuck(&mut black, true, at(2900)));
+        // A pause, or a picture, starts the wait afresh.
+        assert!(!is_stuck(&mut black, false, at(2950)));
+        assert!(!is_stuck(&mut black, true, at(3100)));
+        assert!(!is_stuck(&mut black, true, at(6000)));
+        assert!(is_stuck(&mut black, true, at(6100)));
+    }
 }
