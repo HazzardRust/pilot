@@ -160,8 +160,11 @@ const POLL_MS = 1_000;
  * 2026-12-14, code-review-overhaul QA at 3ea6db98 (S16, with base merge b6270a32), this machine: one full run read `spawns 14853 (node 1068, git 13329, other 456)`, 6489 pass, 0 fail, over 14852.
  *   Cause: b6270a32's standing-lander tests (lander-ops.test.mjs and the lander's land-* cases), measured after S14's pin.
  *   The ceilings are 14853+12+9 / 13329+12+6 (A4, S7; QA, finding Q5).
+ * 2026-12-23, deck-media QA on merge 6122fd98 (hazzardrust-pilot 77986198 merged in), this machine: one full run read `spawns 14878 (node 1143, git 13279, other 456)`, 6857 pass, 0 fail, over 14874; git stays under 13347.
+ *   Cause: the feature's Rust media tests, one scratch deck per test (media_chat 12, media_players 9, media_viewer 7, media_box 5, media_drop 1, media_post 1), and its Node tests (media-attach and media-bench, node 5, git 16).
+ *   SPAWN_CEILING is 14878+12+9 (A4, S7; QA of itm_779d90aedb4c); GIT_CEILING is unchanged.
  */
-export const SPAWN_CEILING = 14874;
+export const SPAWN_CEILING = 14899;
 /** The most git processes a full suite may start (land-batching S7, S6, test-body-git S13, prune-worktrees, prune-run-trees, remote-run-branches); see the dated lines above. */
 export const GIT_CEILING = 13347;
 /** The preload every node of the suite loads, so a grandchild's spawns count too. */

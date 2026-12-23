@@ -91,6 +91,8 @@ pub fn forward(s: &mut State) {
 }
 
 fn visit(s: &mut State, query: Query) {
+    // A file in front belongs to the screen left.
+    regions::viewer::close(s);
     if let Some(live) = &s.live {
         live.ask(&query);
     }
@@ -117,6 +119,10 @@ pub fn key(s: &mut State, ev: &rune::KeyEvent, tx: &mut Tx) -> bool {
     if let Some(dir) = zoom_key(ev) {
         zoom(s, dir);
         return true;
+    }
+    // Behind a file in front the thread's keys wait: Escape is the viewer's own, and Left stays put.
+    if s.regions.media.front.is_some() {
+        return false;
     }
     // A text field takes Alt+arrows itself and does not pass them on; a clicked button does, so
     // the history keys still work after any click.
@@ -395,6 +401,10 @@ pub fn app() -> rune::App<State> {
         // Centred on its monitor when it opens: the OS's cascade put its close button off a
         // 1440-wide screen.
         .on_window(|window| window.center())
+        .on_visibility(|s, seen, _| crate::regions::media::seen(s, seen))
+        // A fast exit runs no destructors: the window's clip copies go here (deck-media N5).
+        .on_close(|s, _| crate::regions::media::forget_clips(s))
+        .on_quit(|s, _| crate::regions::media::forget_clips(s))
 }
 
 /// Starts the live reader on the window's query; a client refused here leaves `load`'s word.
@@ -444,7 +454,9 @@ pub fn poll(s: &mut State, _: f64, tx: &mut Tx) -> bool {
         Some(Feed::Down) => !std::mem::replace(&mut s.down, true),
         None => false,
     };
-    fed | settled
+    // Pictures fetched and decoded, and uploads answered, since the last poll (deck-media S6).
+    let media = regions::media::poll(s);
+    fed | settled | media
 }
 
 /// The window: the side strips around the centre column (`layout`).
@@ -552,13 +564,23 @@ pub fn center(s: &State, cx: &mut Cx<State>) -> El {
         .padding(theme::RING_ROOM)
         .gap(space::between);
     if s.query.screen == "home" {
-        body = body.child(regions::queue::draw(region("queue"), &r.queue, cx));
+        body = body.child(regions::queue::draw(
+            region("queue"),
+            &r.queue,
+            &r.drafts,
+            cx,
+        ));
     }
     // The archive has no thread or reply: their empty slots would each still take a `between` gap
     // above it, 48 px between the tabs and the archive's bar (archive-page S18).
     if s.query.screen != "archive" {
         body = body
-            .child(regions::thread::draw(region("thread"), r.reply.echo(), cx))
+            .child(regions::thread::draw(
+                region("thread"),
+                r.reply.echo(),
+                &r.media,
+                cx,
+            ))
             .child(regions::reply::draw(region("reply"), &r.reply, cx));
     }
     // The archive withholds history's rows (archive-page L11).

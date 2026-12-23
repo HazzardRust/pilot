@@ -32,11 +32,12 @@ const closed = (title, at) =>
     resolvedAt: new Date(Date.now() - at).toISOString(),
   });
 
+/** Local midnight's distance, so the run's time of day never moves a ticket into another day's section. */
+const sinceMidnight = () => Date.now() - new Date().setHours(0, 0, 0, 0);
+
 /** One ticket closed today, in the section served open, and three closed 40 days ago, in a closed month section. */
 function seed() {
-  // Pinned to local midnight, so the run's time of day never moves a ticket into another day's section.
-  const sinceMidnight = Date.now() - new Date().setHours(0, 0, 0, 0);
-  closed('the ticket closed today', Math.min(HOUR, sinceMidnight / 2));
+  closed('the ticket closed today', Math.min(HOUR, sinceMidnight() / 2));
   return ['the first old ticket', 'the second old ticket', 'the third old ticket'].map((title) => closed(title, 40 * DAY).id);
 }
 

@@ -37,6 +37,7 @@ import { bearer } from '../hooks/lib/deck-secret.js';
 import { OWNER_KINDS, sameRepo } from './items.mjs';
 import { BLOCKED_LIST, LANE_LINES } from './lanes.mjs';
 import { holdLeash, sessionPid } from './leash.mjs';
+import { mediaLines } from './media-lines.mjs';
 import { startMemoryLog } from './memory.mjs';
 import { OWED_WHY } from './owed.mjs';
 import { MAX_POLL_MS, deckUrl } from './tools.mjs';
@@ -134,7 +135,27 @@ export function printed(reply) {
   const line = reply.from === 'deck' && reply.default !== true ? readDeckLine(reply, reply) : null;
   const word = line ? `DECK ${line.says}` : reply.default === true ? 'DEFAULT' : 'REPLY';
   const next = line ? `${line.next}\n` : '';
-  return `${word} ${clip(reply.itemId, 64)} "${title}"\n${clip(reply.text, MAX_REPLY_CHARS)}\n${next}${note}${switchLine(reply.switch)}\n`;
+  return `${word} ${clip(reply.itemId, 64)} "${title}"\n${saidWithFiles(reply)}\n${next}${note}${switchLine(reply.switch)}\n`;
+}
+
+/**
+ * A reply's words, then its files as paths and heads (deck-media S4), inside the one clip. Every file keeps its `[file]`
+ * line; the words get the room left after those, and a head that does not fit in what remains is left out whole, so the
+ * clip never cuts inside a fence and leaves what follows reading as file text.
+ */
+function saidWithFiles(reply) {
+  const entries = (Array.isArray(reply.files) ? reply.files : []).map((file) => mediaLines([file]));
+  const lines = entries.map((entry) => entry.split('\n')[0]);
+  let room = MAX_REPLY_CHARS - lines.reduce((sum, line) => sum + line.length + 1, 0);
+  const words = clip(reply.text, Math.max(room, 0));
+  room -= words.length;
+  const shown = entries.map((entry, at) => {
+    const head = entry.length - lines[at].length;
+    if (head > room) return lines[at];
+    room -= head;
+    return entry;
+  });
+  return [words, ...shown].filter(Boolean).join('\n');
 }
 
 const runGit = (args, cwd) =>

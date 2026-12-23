@@ -316,6 +316,7 @@ fn ten_presses_ten_rows() {
             id: id.clone(),
             text: format!("press {n}"),
             choice: None,
+            files: Vec::new(),
         };
         assert!(act::send(
             &mut rt.state.pending,
