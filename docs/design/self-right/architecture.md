@@ -164,6 +164,7 @@ The 6 are S3, S4, S5, S6, S7 and S9. S1 and S8 start together, once deck-message
 | [S8](slices/S8.md) The deck no longer treats a small plan differently | 5 | `deck/items.mjs`, `deck/lanes.mjs`, `deck/gate2-evidence.mjs`, `deck/gate2-answer.mjs`, `deck/view/tickets.mjs`, `deck/ui/render-rail.mjs`, `deck/ui/deck.css`, `deck/rune/src/regions/tickets.rs`, `hooks/session-handoff.js`, their tests | – | `pilot:typescript-reviewer`, `pilot:rust-reviewer` |
 | [S9](slices/S9.md) No instruction mentions the short path, and Gate 2 names self-right | 1, 5, 9 | `agents/pilot.md`, `rules/vertical-execution.md`, `docs/OPERATING.md`, `deck/README.md`, `skills/pilot-ci`, `pilot-concluding`, `pilot-slices` and `pilot-walkthrough` (each `SKILL.md`), `fixtures/verdicts/architecture.md`, their tests | S2 (`scripts/test/pilot-agents.test.mjs`) | `pilot:typescript-reviewer` |
 | [S10](slices/S10.md) Idle memory limit: 96 MB on CI, 104 MB elsewhere (added) | – | `deck/test/daemon-rss.test.mjs` | – | `pilot:typescript-reviewer` |
+| [S11](slices/S11.md) The new agent and its store files pass the whole-tree tests (added) | – | the archive's store file list, `scripts/test/shell-rules.test.mjs`, `scripts/test/agents-worktrees.test.mjs` | – | `pilot:typescript-reviewer` |
 
 New test files are in the slice files. Files shared with runs not yet landed:
 
@@ -196,4 +197,5 @@ New test files are in the slice files. Files shared with runs not yet landed:
 | S8 | planned | – | – | – | – | 5 |
 | S9 | planned | – | – | – | S2 | 1, 5, 9 |
 | S10 | planned (added) | – | – | – | – | – |
-| feature | planned | feat/self-right | – | – | S1-S10 | 1-13 |
+| S11 | planned (added) | – | – | – | – | – |
+| feature | planned | feat/self-right | – | – | S1-S11 | 1-13 |
