@@ -8,7 +8,7 @@
 
 - **A1 First.** Default: one. Trades: a little.
   Rejected: two.
-- **A2 Second.** Default: the short path.
+- **A2 Second.** Default: the smaller one.
 
 - **A3 Third.** Default: the first option.
     Verdict: stands — a stale verdict the message replaces

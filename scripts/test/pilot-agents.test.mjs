@@ -817,12 +817,12 @@ test('the procedure says batches', () => {
 
 const WALKTHROUGH_RULE = 'skills/pilot-walkthrough/SKILL.md';
 
-test('QA and the short-path pilot read one walkthrough rule and restate none of it', () => {
-  // fewest-user-steps spec 3, S6: the look rules live in one skill both posters read by path.
-  const posters = { 'agents/pilot-qa.md': qaProcedure(), 'skills/pilot-concluding/SKILL.md': flat(read('skills/pilot-concluding/SKILL.md')) };
-  for (const [file, text] of Object.entries(posters)) {
-    // lint: the poster names the rule's path, and the rule's step form is absent from it
-    assert.ok(text.includes(WALKTHROUGH_RULE), `${file} does not name ${WALKTHROUGH_RULE}`);
+test('QA reads the walkthrough rule by path, and no concluding step restates it', () => {
+  // fewest-user-steps spec 3, S6: the look rules live in one skill its one poster reads by path (self-right S9).
+  // lint: the poster names the rule's path, and the rule's step form is absent from both files
+  assert.ok(qaProcedure().includes(WALKTHROUGH_RULE), `agents/pilot-qa.md does not name ${WALKTHROUGH_RULE}`);
+  const steps = { 'agents/pilot-qa.md': qaProcedure(), 'skills/pilot-concluding/SKILL.md': flat(read('skills/pilot-concluding/SKILL.md')) };
+  for (const [file, text] of Object.entries(steps)) {
     assert.doesNotMatch(text, /`where → what good looks like`/, `${file} restates the step form`);
     assert.doesNotMatch(text, /no command, script or env line|GUI first|never its value/i, `${file} restates a look rule`);
   }
@@ -1035,7 +1035,7 @@ test('no shipped text offers forks or every as a depth', () => {
   );
 });
 
-test('vertical-execution.md defines Gate 1 and Gate 2 in one section, with no exception to either', () => {
+test('vertical-execution.md defines Gate 1 and Gate 2 in one section, and no ticket skips either', () => {
   // S7 (spec 17, 20): the two gates are defined once, in rules/vertical-execution.md's
   // "The two human gates" section. ticket-states S11 (spec 10) retired the small ticket, the
   // one exception to Gate 1 that section used to state, so every ticket has both gates.

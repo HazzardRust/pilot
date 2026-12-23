@@ -115,16 +115,6 @@ test('the lander reads the gate2\'s checks instead of waiting', () => {
   assert.match(text, /gate2's `checks`/, "the lander reads the gate2's `checks` field");
 });
 
-test('the pilot\'s short path reads checks after integrate', () => {
-  const text = readLf('skills/pilot-slices/SKILL.md');
-  const integrate = text.indexOf('`pilot integrate --dir');
-  const at = text.search(CHECKS_WAIT);
-  assert.ok(integrate >= 0 && at > integrate, 'skills/pilot-slices runs `pilot checks <sha7> --wait` after `pilot integrate`');
-  assert.match(blockAt(text, at), /`Fixes:`/, 'red becomes a `Fixes:` slice');
-  assert.match(blockAt(text, at), /skills\/pilot-ci/, 'the short path names the CI skill');
-  assert.ok(blockAt(text, at).includes(LEG_WAIT), `the short path waits on the leg: ${LEG_WAIT}`);
-});
-
 test('QA posts the line', () => {
   const text = agent('pilot-qa');
   const at = text.search(CHECKS_WAIT);
