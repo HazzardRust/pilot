@@ -7,6 +7,7 @@ import '../../deck/test/no-open.mjs';
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import crypto from 'node:crypto';
 import { EventEmitter } from 'node:events';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -183,8 +184,10 @@ test('an unread host is not red', (t) => {
 /** `tickScan` with a stub start, on a deck that knows two repositories. */
 function aClock(t) {
   tempDeck(t);
-  const repos = ['one', 'two'].map((name) => path.join(os.tmpdir(), `scan-${name}`));
-  for (const repo of [...repos, repos[0]]) registerRun({ repo, pid: process.pid, session: `s-${repo.at(-1)}` });
+  // The scan remembers which repositories it is scanning, so each test names its own.
+  const root = path.join(os.tmpdir(), `scan-${crypto.randomUUID()}`);
+  const repos = ['one', 'two'].map((name) => path.join(root, name));
+  for (const repo of [...repos, repos[0]]) registerRun({ repo, pid: process.pid, session: `s-${path.basename(repo)}` });
   const started = [];
   const logged = [];
   const spawn = (command, args) => {
@@ -207,7 +210,7 @@ test('paused or on a scratch deck it stays quiet', (t) => {
   tick({ scratch: true, env: { PILOT_SELF_RIGHT_BRANCH: FEAT } });
   assert.equal(started.length, 0);
   tick();
-  assert.deepEqual(started.map(({ repo }) => repo), repos, 'the first tick runs one child per repository');
+  assert.deepEqual(started.map(({ repo }) => repo).sort(), repos, 'the first tick runs one child per repository');
   tick();
   assert.equal(started.length, 2, 'none beside one still running');
   started[0].child.stderr.emit('data', 'self-right: checks unread');
@@ -215,7 +218,7 @@ test('paused or on a scratch deck it stays quiet', (t) => {
   started[0].child.emit('close', 0, null);
   assert.deepEqual(logged.filter((line) => line.includes('unread')), ['[deck] self-right: checks unread at aaaaaaa']);
   tick();
-  assert.deepEqual(started.map(({ repo }) => repo), [...repos, repos[0]]);
+  assert.deepEqual(started.slice(2).map(({ repo }) => repo), [started[0].repo]);
 });
 
 test('a scratch deck scans the one branch it is given', (t) => {

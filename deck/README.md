@@ -38,7 +38,7 @@ each Claude session spawns. Read the modules in this order, then the rest as the
 | `crew-wait.mjs` | `CREW_WAIT_MS` and `crewWaitingOf`: an open crew-handoff 10 minutes old reads `waiting <age>`, derived off the clock, never stored |
 | `crew-settle.mjs` | the deck's crew-handoff closes: a `co-pilot` grant's, and the settle after every change, each traced |
 | `credential.mjs` | the one credential check, `findCredential`, for every deck post, land's output and the classifier log |
-| `daemon.mjs` | the deck process: starts the server over the store; holds a leash, or the idle rule on the user's deck |
+| `daemon.mjs` | the deck process: starts the server over the store; holds a leash, or the idle rule on the user's deck; scans for red CI at its start and every 5 minutes (`scripts/self-right-scan.mjs`), on a scratch deck only with `PILOT_SELF_RIGHT=1` and only the branch `PILOT_SELF_RIGHT_BRANCH` names |
 | `deck-pause.mjs` | `pauseOf` and `setPause`: the user's one deck-wide pause in `deck.json`, while which no lane is refused (deck-message-events L9) |
 | `digest.mjs` | the start's digests: each long or crew-owned open thread of a directory with a user message and nothing owed, as its header, the user's last words and a gist line; served on `/api/record` |
 | `doctor-automode.mjs` | the doctor's `auto mode defaults` row: fails when a user autoMode list drops `"$defaults"`, never a write (classifier-env spec 8) |

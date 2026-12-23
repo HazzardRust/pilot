@@ -15,7 +15,7 @@ import { repoOf, sameRepo } from '../deck/runs.mjs';
 import { PARENT_MARKERS } from '../deck/session.mjs';
 import { installWithNpm } from './integrate.mjs';
 import { firstLine, git, pilotBranch } from './pilot-branch.mjs';
-import { remoteOf, runRef, runRemote } from './remotes.mjs';
+import { tipOf } from './remotes.mjs';
 import { barOf } from './self-right-bar.mjs';
 import { testCli } from './test-cli.mjs';
 
@@ -28,13 +28,6 @@ const NODE_TEST = /\.test\.[cm]?js$/;
 const LOG_LINES = 200;
 
 class Refusal extends Error {}
-
-/** The tip of `name` as its remote has it now; the local branch's where there is no remote. */
-function tipOf(cwd, name, runs) {
-  const remote = remoteOf(runs, name);
-  if (remote !== null) git(cwd, 'fetch', '-q', remote, `+refs/heads/${name}:${runRef(remote, name)}`);
-  return git(cwd, 'rev-parse', '--verify', `${runRef(remote, name)}^{commit}`);
-}
 
 /** The problem's text, or a refusal: a file that cannot be read is said, a blank or missing one is the usage alone. */
 function problemText(file, err) {
@@ -61,7 +54,7 @@ function start(args, { cwd, out, err }) {
   if (repo === null) throw new Refusal(`${cwd} is not in a repository's checkout`);
   const branch = asked ?? pilotBranch(run);
   if (!isRightBranch(branch)) throw new Refusal(`${JSON.stringify(branch)} is neither the pilot branch nor a feat/<slug>`);
-  const { id, refused } = openRight(path.resolve(repo), { kind: 'problem', branch, base: tipOf(cwd, branch, runRemote(run)), text });
+  const { id, refused } = openRight(path.resolve(repo), { kind: 'problem', branch, base: tipOf(run, branch), text });
   if (refused) throw new Refusal(refused);
   out(`self-right ${id} opened on ${branch}; the deck starts its agent within a minute`);
   return 0;
