@@ -109,6 +109,13 @@ test('a run still going is left to finish', (t) => {
   assert.deepEqual([reruns, rightsOf(repo)], [[], []]);
 });
 
+test('a job that ran out of time opens a right that says so, its log being empty', (t) => {
+  const { repo, host, twice } = aRepo(t, { checks: [{ ...RED[0], timedOut: 'The job has exceeded the maximum execution time of 45m0s' }] });
+  host.failedLog = () => '';
+  twice();
+  assert.equal(running(repo)[0].cause.text, 'gate (ubuntu-latest): The job has exceeded the maximum execution time of 45m0s');
+});
+
 test('a cancelled job is no break', (t) => {
   const cancelled = { ...RED[0], runId: 72, cancelled: true };
   const { repo, state, reruns, pass, twice } = aRepo(t, { checks: [cancelled, ...GREEN] });

@@ -188,7 +188,7 @@ function within(root, dir) {
 function runOp(command, [op, ...args], seams) {
   const { cwd, err, homeOf } = seams;
   // The repository's tests are not the agent's session: pilot's own would read these as set for them, and never go green.
-  for (const name of PARENT_MARKERS) delete process.env[name];
+  for (const name of [...PARENT_MARKERS, 'PILOT_USAGE_FILE']) delete process.env[name];
   const { state: turn, ops, usage } = AGENTS[command];
   const right = rightsOf().find(({ state, worktree }) => state === turn && within(worktree, cwd));
   if (!right) throw new Refusal(`${cwd} is not in a running self-right's worktree, or it is not ${command}'s turn there`);

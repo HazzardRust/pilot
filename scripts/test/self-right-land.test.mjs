@@ -166,6 +166,8 @@ test('a red or unread fix does not', (t) => {
   const over = (host, given = {}) => settle({ ...right, ...given }, { git: aGit().git, host });
   assert.deepEqual(over(aHost({ [head]: failed })), { type: 'red', check: 'gate (ubuntu-latest)', log: 'the log of run 7' });
   assert.deepEqual(over({ ...aHost({ [head]: failed }), failedLog: () => { throw new Error('HTTP 410'); } }), { type: 'red', check: 'gate (ubuntu-latest)', log: 'Its log could not be read.' });
+  const late = { ...aHost({ [head]: failed.map((check) => (check.outcome === 'fail' ? { ...check, timedOut: 'out of time' } : check)) }), failedLog: () => '' };
+  assert.equal(over(late).log, 'out of time', 'a job that ran out of time prints no log');
   for (const [name, host] of [
     ['pending', aHost({ [head]: [...passed, { name: 'slow', outcome: 'pending' }] })],
     ['green on another sha', aHost({ [base]: passed, [other]: passed })],

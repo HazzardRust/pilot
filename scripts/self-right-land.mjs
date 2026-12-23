@@ -47,7 +47,8 @@ const redOf = ({ round }, check, log) => (round >= TRIES ? { type: 'spent', chec
 /** The failed `check`'s log at `sha`; a host that cannot give one costs the next agent the log, never the round. */
 function logOf(host, sha, check) {
   try {
-    return host.failedLog(host.checks(sha).find(({ name, outcome }) => name === check && outcome === 'fail').runId);
+    const { runId, timedOut } = host.checks(sha).find(({ name, outcome }) => name === check && outcome === 'fail');
+    return [host.failedLog(runId), timedOut].filter(Boolean).join('\n');
   } catch (err) {
     say(`the log of ${check} could not be read: ${firstLine(err)}`);
     return 'Its log could not be read.';

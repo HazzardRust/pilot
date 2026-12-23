@@ -77,10 +77,11 @@ export function redBranches({ host, git, items, records = [], rights, only, log 
     const checks = checksOn(host, sha, log);
     if (checks.some(({ outcome }) => outcome === 'pending')) return [];
     const byRun = new Map();
-    for (const { name, runId } of checks.filter(({ outcome }) => outcome === 'fail')) {
+    for (const { name, runId, timedOut } of checks.filter(({ outcome }) => outcome === 'fail')) {
       if (runId === undefined) log(`self-right: ${oneLine(name, MAX_LINE_CHARS)} is red on ${branch} and names no run to re-run`);
       else if (byRun.has(runId)) byRun.get(runId).checks.push(name);
       else byRun.set(runId, { branch, sha, check: name, checks: [name], runId });
+      if (runId !== undefined && timedOut !== undefined) byRun.get(runId).timedOut = `${name}: ${timedOut}`;
     }
     return [...byRun.values()];
   });
@@ -97,9 +98,9 @@ function readReruns() {
 }
 
 /** The failed jobs' log, or why there is none: the agent can still run the tests. */
-function logOf(host, { check, runId }) {
+function logOf(host, { check, runId, timedOut }) {
   try {
-    return host.failedLog(runId) || `${check} failed and printed nothing`;
+    return [host.failedLog(runId), timedOut].filter(Boolean).join('\n') || `${check} failed and printed nothing`;
   } catch (err) {
     return `${check} failed, and its log could not be read: ${firstLine(err)}`;
   }

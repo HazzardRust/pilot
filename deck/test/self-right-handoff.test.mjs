@@ -334,10 +334,12 @@ test('only the child is told it is a self-right agent', (t) => {
 
   // The tests it runs are the repository's, and pilot's own would read the marker as theirs.
   process.env.PILOT_SELF_RIGHT_AGENT = '1';
-  t.after(() => { delete process.env.PILOT_SELF_RIGHT_AGENT; });
+  // A scratch deck's own (`daemonEnv`), which three of pilot's tests read in place of the file they wrote.
+  process.env.PILOT_USAGE_FILE = 'usage.json';
+  t.after(() => { delete process.env.PILOT_SELF_RIGHT_AGENT; delete process.env.PILOT_USAGE_FILE; });
   const { worktree: cwd, repo } = right.now();
   let seen = 'no test ran';
-  const run = () => { seen = process.env.PILOT_SELF_RIGHT_AGENT; return 0; };
+  const run = () => { seen = [process.env.PILOT_SELF_RIGHT_AGENT, process.env.PILOT_USAGE_FILE]; return 0; };
   assert.equal(selfRight(['work', 'test', 'a.test.mjs'], { cwd, run, homeOf: () => repo }), 0);
-  assert.equal(seen, undefined);
+  assert.deepEqual(seen, [undefined, undefined]);
 });

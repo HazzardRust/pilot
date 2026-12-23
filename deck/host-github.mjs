@@ -10,6 +10,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
+import { oneLine } from './one-line.mjs';
+
 const PR_VERBS = new Set(['create', 'edit', 'comment', 'view', 'list']);
 /**
  * Flags no `pr <verb>` may carry, in any spelling: another repository (`-R`, `--repo`), a browser
@@ -128,8 +130,9 @@ const GATE_JOB = /^gate \([^()]+\)$/;
 const FAILED = new Set(['failure', 'cancelled', 'timed_out', 'action_required', 'stale']);
 const PASSED = new Set(['success', 'neutral', 'skipped']);
 
-/** What Actions notes on a job it stopped at its `timeout-minutes`. */
+/** What Actions notes on a job it stopped at its `timeout-minutes`, and how much of the note is kept. */
 const OUT_OF_TIME = /has exceeded the maximum execution time/;
+const NOTE_CHARS = 200;
 
 /** An Actions run's page as a check run links it, and a check run's own address: each names its repository. */
 const RUN_URL = /^https:\/\/[^/\s]+\/([\w.-]+\/[\w.-]+)\/actions\/runs\/(\d+)(?:\/|$)/;
@@ -146,15 +149,18 @@ function runIdOf(run) {
  * A check run as a **Check** (ci-gate L3): not completed is pending; a conclusion off both lists throws, never guessed.
  * A failed one names its Actions run where it has one, for `rerunFailed` and `failedLog`; `cancelled` marks one that
  * was called off, as a second run of the same commit is, and so judged nothing. GitHub says `cancelled` of a job that
- * ran out of time too, which is a break: only an annotation (`notesOn`) tells the two apart.
+ * ran out of time too, which is a break: only an annotation (`notesOn`) tells the two apart. It is kept as `timedOut`,
+ * one line safe to print, since `failedLog` has nothing of such a job.
  */
 function checkOf(run, notesOn) {
   if (typeof run?.name !== 'string') throw new Error('gh api check-runs: a run with no name');
   const outcome = run.status !== 'completed' ? 'pending' : FAILED.has(run.conclusion) ? 'fail' : PASSED.has(run.conclusion) ? 'pass' : null;
   if (outcome === null) throw new Error(`gh api check-runs: ${run.name} concluded ${JSON.stringify(run.conclusion)}`);
   const runId = outcome === 'fail' ? runIdOf(run) : undefined;
-  const cancelled = run.conclusion === 'cancelled' && !(runId !== undefined && notesOn(run).some((note) => OUT_OF_TIME.test(note?.message)));
-  return { name: run.name, outcome, ...(runId === undefined ? {} : { runId }), ...(cancelled ? { cancelled: true } : {}) };
+  const row = { name: run.name, outcome, ...(runId === undefined ? {} : { runId }) };
+  if (run.conclusion !== 'cancelled') return row;
+  const late = runId === undefined ? undefined : notesOn(run).find((note) => OUT_OF_TIME.test(note?.message));
+  return late === undefined ? { ...row, cancelled: true } : { ...row, timedOut: oneLine(late.message.replace(CONTROLS, ''), NOTE_CHARS) };
 }
 
 /** A review's number, or a run's id, as its argv word; anything but a positive integer throws, so no flag rides in its slot. */
