@@ -6,7 +6,7 @@
  */
 import { labelOf } from '../../hooks/lib/deck-events.js';
 import {
-  KIND_REPORT, KIND_STEPS, KIND_TICKET, KIND_USER, KIND_WALKTHROUGH, OWNER_KINDS, accentOf, isBlocking, isOpen, lastSaidAt, messagesOf, noteFor, ownerOf, repoKey,
+  KIND_REPORT, KIND_STEPS, KIND_TICKET, KIND_USER, KIND_WALKTHROUGH, OWNER_KINDS, accentOf, authorKind, isBlocking,isOpen, lastSaidAt, messagesOf, noteFor, ownerOf, repoKey,
   standingOf, threadState, ticketWornBy, waitingOn,
 } from '../items.mjs';
 import { clearNotice, deckSnapshot } from '../store.mjs';
@@ -145,16 +145,21 @@ export function seenOf(message) {
   return by.length === 0 ? undefined : { by, at: message.deliveredAt };
 }
 
+/** A message's attachments as S1 stored them (deck-media S6): descriptors only, each url relative to the deck, never bytes. */
+export const filesOf = (message) => (Array.isArray(message.files) && message.files.length > 0 ? { files: message.files } : {});
+
 const step = (item) => (item ? { id: item.id, title: item.title } : undefined);
 
 /**
  * A walkthrough's where and who, and its whole step list (deck-shows-every-ask spec 6, L5): each field
- * as posted, a missing one left out, so Rune draws a URL, login and dir line under the body and the
- * numbered `screens` after the messages. `login` names where the account is, never a credential: the
+ * as posted, a missing one left out, so Rune draws a URL, login and dir line under the body and then
+ * the numbered `screens`, before the messages. `login` names where the account is, never a credential: the
  * store refuses what looks like one before it is held (`store-items.mjs` `refuseCredentials`).
  */
 const walkthroughOf = (item) => {
-  const steps = (item.screens ?? []).map(String);
+  // QA's walkthrough carries its steps in its overview, so it is sent no list (deck-media spec 20); `renderStepsFold`'s test.
+  const listed = item.kind === KIND_WALKTHROUGH && authorKind(item.author) === 'qa' ? [] : item.screens ?? [];
+  const steps = listed.map(String);
   const where = ['shell', 'dir'].map((name) => item[name]).filter((part) => typeof part === 'string').join(' · ');
   return {
     ...Object.fromEntries(['url', 'login', 'dir'].filter((name) => typeof item[name] === 'string').map((name) => [name, item[name]])),
@@ -201,12 +206,13 @@ export function threadView(reads, { id, all = false }) {
     },
     typeNote: noteFor(item) ?? undefined,
     body: titled(item.body, items),
+    ...filesOf(item), // the post's own files (an agent's deck_post), under the body as a message's are under its words
     messages: messagesOf(item).map((message) => {
       const seen = seenOf(message);
       // A deck message's label leads its text, so a Rune of any age draws it (deck-message-events A2).
       const label = labelOf(message);
       const text = titled(message.text, items);
-      return { by: byOf(message), at: message.repliedAt, text: label === null ? text : `**${label}**\n\n${text}`, ...(seen && { seen }) };
+      return { by: byOf(message), at: message.repliedAt, text: label === null ? text : `**${label}**\n\n${text}`, ...(seen && { seen }), ...filesOf(message) };
     }),
     resolution: isOpen(item) ? undefined : titled(item.resolution, items),
     // A steps thread's list, with Done while it is open (L5): drawn by the thread region, not the reply box. `done` is each

@@ -20,6 +20,7 @@
 
 import { refoldTickets, rememberTicketFold } from './bookmarks.mjs';
 import { forEach } from './dom.mjs';
+import { keepMedia, watchPlayers, watchViewer } from './media.mjs';
 
 export function install(env, notices, sizes, stamp, resent, chat) {
   var document = env.document;
@@ -54,7 +55,12 @@ export function install(env, notices, sizes, stamp, resent, chat) {
    * like anything else.
    */
   var busy = function (region) {
-    if (region.contains(document.activeElement)) return true;
+    // A player's controls take focus, and so does a picture the viewer has just closed on; a thread frozen by either would
+    // hear no reply (deck-media S5, S16). So focus in a figure does not hold the region: `keepSwap` swaps around it.
+    var active = document.activeElement;
+    var inFigure = Boolean(active && active.closest && active.closest('[data-media]'));
+    if (region.contains(active) && !inFigure) return true;
+    if (region.querySelectorAll('.chips li').length) return true; // files dropped and not yet sent (deck-media S1)
     var boxes = region.querySelectorAll('textarea');
     for (var index = 0; index < boxes.length; index += 1) {
       if (boxes[index].value !== '') return true;
@@ -183,7 +189,22 @@ export function install(env, notices, sizes, stamp, resent, chat) {
     else document.body.setAttribute('data-item', item);
   };
 
+  /**
+   * A region holding players takes the server's bytes as nodes of this document, then `keepMedia` moves each started
+   * player into its place in them, so it never leaves the page long enough to pause, and its focus is put back.
+   */
+  var keepSwap = function (region, replacement) {
+    var focused = document.activeElement;
+    var next = document.createElement(region.tagName);
+    next.innerHTML = replacement.innerHTML;
+    keepMedia(region, next);
+    region.replaceChildren.apply(region, Array.prototype.slice.call(next.childNodes));
+    if (focused && focused !== document.activeElement && region.contains(focused)) focused.focus({ preventScroll: true });
+  };
+
   var apply = function (fresh) {
+    // A swap that puts a player's focus back announces `focusin`, which must find nothing owed to apply again.
+    owed = null;
     refold(fresh);
     // Same order and for the same reason: a line for a thread already read is a
     // difference from the server's panel, so it is hidden on the fetched page
@@ -230,7 +251,8 @@ export function install(env, notices, sizes, stamp, resent, chat) {
         if (chat && region.dataset.live === 'chat') {
           chatWas = { region: region, follow: chat.atBottom(), scrollTop: region.scrollTop };
         }
-        region.innerHTML = replacement.innerHTML;
+        if (region.querySelectorAll('[data-media]').length) keepSwap(region, replacement);
+        else region.innerHTML = replacement.innerHTML;
       }
     });
     // The EVERYTHING toggle sits outside every live region on purpose: what it
@@ -345,6 +367,11 @@ export function install(env, notices, sizes, stamp, resent, chat) {
         // one that comes back announces the next and this runs again.
       });
   };
+
+  // Seek keys and the removed and broken boxes, for every player any swap brings in (deck-media S5).
+  watchPlayers(document, fetch);
+  // Back and Forward change the page under the viewer, which stands over the page it was opened on.
+  env.addEventListener('popstate', watchViewer(document));
 
   /** A burst of changes is one read in flight and at most one queued (archive-speed spec 3). */
   var reread = singleFlight(read);
