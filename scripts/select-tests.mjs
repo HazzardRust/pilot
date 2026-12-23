@@ -31,6 +31,7 @@ export const TEST_GLOB = '**/{test,test/*,test/!(lib)/**/*,test-*,*[._-]test}.{j
 export const FULL_TRIGGERS = Object.freeze([
   'package.json',
   'package-lock.json',
+  'pnpm-lock.yaml',
   'scripts/gate.mjs',
   'scripts/gate-slots.mjs',
   'scripts/count-spawns.mjs',
