@@ -207,7 +207,8 @@ Added after Gate 1, with no slice file; S6 then also waited for S8 and S13:
 | S13 (added) A Sign off holds the deck once, and the deck starts in parts | 2, 4 | `deck/daemon.mjs`, `deck/lander.mjs`, `deck/landing.mjs`, `deck/chain.mjs`, `deck/closing-report.mjs`, `deck/server-routes.mjs`, `deck/store-*.mjs` | S8 |
 | S14 (added) A finished landing holds the deck once, and a failed note stops no landing | 2 | `deck/landing.mjs`, `deck/land-child.mjs`, `deck/closing-report.mjs`, `deck/store-items.mjs` | S13 |
 | S15 (added) The first press after a start never holds the deck | 4 | `deck/write-line.mjs`, `deck/daemon.mjs`, `deck/hold-log.mjs`, `deck/server-routes.mjs`, `deck/server-wait.mjs`, `deck/README.md` | S6, S13 |
-| S16 (added) A closing report holds the deck once | 2 | in its own commit | S15 |
+| S16 (added) A closing report holds the deck once | 2 | `deck/closing-report.mjs`, `deck/gate-reads.mjs`, `deck/gate2-evidence.mjs`, `deck/lander.mjs`, `deck/server-tools.mjs`, `deck/store-items.mjs`, `deck/store-landers.mjs`, `deck/store-runs.mjs`, `deck/store-steps.mjs` | S15 |
+| S17 (added) Two quick Sign offs never freeze the deck | 4 | `deck/landing.mjs`, `deck/lander.mjs`, `deck/write-line.mjs`, `deck/README.md` | S14, S15 |
 
 ## 9. Acceptance evidence
 
@@ -231,5 +232,5 @@ In the order a user meets it, on a scratch deck over a store copy:
 | S4 | planned | – | – | – | S2 | 2 |
 | S5 | planned | – | – | – | S2, S3 | 3 |
 | S6 | planned | – | – | – | S4, S5, S8, S13 | 2, 4 |
-| S7-S16 | added; state in `run.json` | – | – | – | section 8 | 2, 4 |
-| feature | planned | feat/deck-never-blocks | – | – | S1-S16 | 1-4 |
+| S7-S17 | added; state in `run.json` | – | – | – | section 8 | 2, 4 |
+| feature | planned | feat/deck-never-blocks | – | – | S1-S17 | 1-4 |
