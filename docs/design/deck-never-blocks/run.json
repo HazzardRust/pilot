@@ -50,7 +50,7 @@
     },
     {
       "slice": "S6 A new blocking call fails the suite, and the bench proves the bar",
-      "state": "implementing",
+      "state": "pushed bf49cb2",
       "after": [
         "S4",
         "S5",
@@ -118,37 +118,27 @@
     },
     {
       "slice": "S14 A finished landing holds the deck once, and a failed note stops no landing",
-      "state": "pushed e08c911",
+      "state": "integrated",
       "after": [
         "S13"
       ],
       "branch": "slice/deck-never-blocks-s14",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-deck-never-blocks-s14"
+    },
+    {
+      "slice": "S15 The first press after a start never holds the deck",
+      "state": "implementing",
+      "after": [
+        "S6",
+        "S13"
+      ],
+      "branch": "slice/deck-never-blocks-s15",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-deck-never-blocks-s15"
     }
   ],
-  "next": "S14 integrating (full suite). S6's implementer reviews 29b95645 now; when S14 is integrated send it the new tip to rebase onto, then it benches against 7f65464f and gates. Then integrate S6, full CI wait on the tip, reviews, security-reviewer if triggered, QA. Gate 2 lists S3 B8, S4 B8 and S13's first press as missed.",
-  "updatedAt": "2026-12-23T12:51:51.128Z",
+  "next": "Integrating S6 (bf49cb2, bench bar missed); S15 building from it, its bench waits for my word once the suite ends. Then rebase and integrate S15, full CI wait on the tip, reviews (fundamentalist, bug-finder, security-reviewer: routes and process starts hit the trigger) and QA in one message, PR #286. Gate 2 lists S3 B8, S4 B8 and S13's first press as missed.",
+  "updatedAt": "2026-12-23T13:14:58.410Z",
   "friction": [
-    {
-      "agent": "pilot-implementer",
-      "what": "`pilot worktrees add` prints every `Updating files: N%` step into the tool result",
-      "evidence": "4205 files, several KB of context, S10"
-    },
-    {
-      "agent": "pilot-co-pilot",
-      "what": "OPEN: daemon-rss.test.mjs (idle daemon under 96 MB) is red on this machine at every tip, so S3 and likely any full run here is refused until its limit or the daemon's memory is settled",
-      "evidence": "medians of 5, node 26.12.1, CPU at 100%: main 43e59689 96.4 MB, pilot cf8ba780 97.9, feat 7be80b13 98.3, S3 eb0322ef 98.8; logs: 87-89 on Dec 15-22, 90-91 early Dec 23; CI at c5a9148f 73-90"
-    },
-    {
-      "agent": "pilot-co-pilot",
-      "what": "successor, S3: replaces the older S3 rows. Real count at eb0322ef on feat 7be80b13: spawns 15059 (node 1153, git 13437, other 469); real pins would be 15080 / 13455, the sum pins 15069 / 13451 held. The `home store changed` line is only a notice while the live deck is up",
-      "evidence": "logs/20261223T074406543Z-slice-deck-never-blocks-s3.log"
-    },
-    {
-      "agent": "pilot-co-pilot",
-      "what": "another repository's back-to-back test runs kept this machine at 100% CPU, so S3 waited 14 minutes for a gap and its run took about 45",
-      "evidence": "cudbot plain-word-document slices, 07:28-07:43Z; S3 ran 07:43-08:27Z"
-    },
     {
       "agent": "pilot",
       "what": "S11 brief: in deck/test/daemon-rss.test.mjs keep CEILING at 96 MB when process.env.CI is set, 104 MB otherwise, readings beside it. Pilot's decision, assumed; list it at Gate 2 with its cost: up to 8 MB of growth passes on this machine, CI still catches it",
@@ -328,6 +318,26 @@
       "agent": "pilot-co-pilot",
       "what": "S6's bench now pings from before the first view and drops the user's session pids and lander records from the copy, so its figures include the cold start: compare only with 7f65464f run through the same script with --root, never with older figures",
       "evidence": "S6 at 29b95645, B1 to B5 built, bench, gate and review to come"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "S6's limit for Gate 2: a route the driven test does not load can still call an already listed function (processTable, say) on main without failing either test; a call in a function not yet listed fails the suite",
+      "evidence": "S6's review MEDIUM, fixed in part at b2512078: the driven test now loads home, a thread, /api/view and /api/record; planted processTable() in /api/view went red, 1922 ms"
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "S6 B6 MISSED, S15 added: a first press during the start's warm-up held the deck 1967 ms in 1 run of 3 (438, 475 the others; base press 1 is 176 to 240). S15 fixes it and reruns the bench 10 times",
+      "evidence": "S6's report at bf49cb2b; warmEncoder, deck/daemon.mjs, since S13; cause read in the code, not proven"
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "S6's pages step and an import line (b08ded5e, bf49cb2b) came after its review at 1b33d1ad; the feature's reviews read them",
+      "evidence": "S6's report"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "deck/testUtils.mjs clears PILOT_DECK_DIR on import, so a script that sets it first writes to a temporary home; and old bench folders stay in Temp, one with a deck.json from 15 December",
+      "evidence": "S6's report; bench-deck-Ird5yZ left alone, not ours"
     }
   ],
   "trailers": {
@@ -413,6 +423,19 @@
         "Evidence: B4 test: red then green: 201 ms with no mark reads \"held 201 ms by unnamed\"",
         "Evidence: B5 test: red then green: unknown path, method, path case and tool read \"other\"; ids and queries never show; all routes in the two route files have a name",
         "Evidence: B6 run: bench on a runs-cleared store copy (707 items, 5.76 MB): every line named, none unnamed; slowest press \"held 221 ms by POST /reply\""
+      ]
+    },
+    "S6": {
+      "at": "bf49cb2bc134e9b63f90d5f35f9ab707015fdbfd",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: WARN",
+        "Review: pilot:typescript-reviewer a46427abb3500c778 0/0/1/1/0 0 0 1 1",
+        "Evidence: B1 test: a new call site fails; with the walk broken it is red, [] instead of route.mjs route execFileSync",
+        "Evidence: B2 test: 24 places in the daemon's graph, all listed; with one entry dropped it is red, naming deck/gc.mjs stopper execFileSync",
+        "Evidence: B3 test: 0 calls outside ON_MAIN. Red with S3's read made in place, naming scripts/pilot-branch.mjs gitUnder (first implementer's run); red at the new pages step with processTable() planted in /api/view, 1922 ms",
+        "Evidence: B4 test: a planted call reads 1 on main and 0 off it",
+        "Evidence: B5 test: red while the store still owed two landers, then green; no sleeping process or bench folder left after the runs",
+        "Evidence: B6 run: health max 438, 1967, 475 ms against 700: MISS, press 1, held by POST /reply 1590 ms"
       ]
     },
     "S7": {
@@ -642,7 +665,13 @@
     {
       "agent": "pilot-implementer",
       "slice": "S6",
-      "start": "2026-12-23T12:42:05.000Z"
+      "start": "2026-12-23T12:42:05.000Z",
+      "end": "2026-12-23T13:13:30.000Z"
+    },
+    {
+      "agent": "pilot-implementer",
+      "slice": "S15",
+      "start": "2026-12-23T13:14:40.000Z"
     }
   ],
   "tests": [
@@ -861,6 +890,33 @@
       "exit": 0,
       "minutes": 2.3,
       "at": "2026-12-23T12:45:01.641Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/deck-never-blocks",
+      "sha": "dea56becd7659826e37219746142d5adc5e61623",
+      "scope": "full suite: selection is 48563 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 17.71,
+      "at": "2026-12-23T13:04:38.635Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/deck-never-blocks-s6",
+      "sha": "b08ded5e66415facc4cff48fa8954062e91e1a59",
+      "scope": "selected 50 of 875 test files since eed96b7",
+      "exit": 1,
+      "minutes": 1.07,
+      "at": "2026-12-23T13:11:11.805Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/deck-never-blocks-s6",
+      "sha": "bf49cb2bc134e9b63f90d5f35f9ab707015fdbfd",
+      "scope": "selected 50 of 875 test files since eed96b7",
+      "exit": 0,
+      "minutes": 0.96,
+      "at": "2026-12-23T13:13:27.564Z"
     }
   ]
 }
