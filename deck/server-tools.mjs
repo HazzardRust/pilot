@@ -24,6 +24,7 @@ import { postFilled } from './closing-report.mjs';
 import { closeCrewHandoffs } from './crew-settle.mjs';
 import { withFiles } from './media-attach.mjs';
 import { openWindow, selectItems, withMediaLines } from './read.mjs';
+import { markTool } from './hold-log.mjs';
 import { loopDelayMax, noteToolTime } from './slow-read.mjs';
 import { laneOf, lanesOf } from './lanes.mjs';
 import { MAX_FRICTION, RunRefusal, repoKey, repoOf, sameRepo } from './runs.mjs';
@@ -39,7 +40,7 @@ import {
 import { SHA, driftLine, fileAt, neverGranted, numberedSections, planChanges, planDrift } from './recut.mjs';
 import { noteDeck } from './store-items.mjs';
 import { recutTicket, replanTicket } from './store-tickets.mjs';
-import { DEFAULT_WAIT_MS, MAX_POLL_MS, MAX_READ_ITEMS, MAX_READ_LIMIT, deckUrl } from './tools.mjs';
+import { DEFAULT_WAIT_MS, MAX_POLL_MS, MAX_READ_ITEMS, MAX_READ_LIMIT, TOOLS, deckUrl } from './tools.mjs';
 import { EVENT } from '../hooks/lib/deck-events.js';
 import { step } from '../hooks/lib/wrapper-log.js';
 
@@ -312,6 +313,7 @@ function rewordedSections(was, now, artefact) {
  * `reads` is `gateReads`' answer for this call, only ever `runTool`'s own; left out, its git runs here (deck-never-blocks L10, L11).
  */
 export function callTool(name, args, deps = {}) {
+  markTool(name, TOOLS); // again: `runTool`'s off-main reads came back under their own name
   const result = storeTool(name, args, deps);
   try {
     noteLanderWrite(name, args, deps);
@@ -703,6 +705,7 @@ function releaseWaits(body) {
 
 /** Every tool, including the one that parks. `signal` is the client hanging up. */
 async function runTool(name, args, signal) {
+  markTool(name, TOOLS);
   if (name === 'deck_read') {
     // A slow read leaves a line in deck.log (handoff-trace spec 5); the loop's max resets per read.
     const started = performance.now();
