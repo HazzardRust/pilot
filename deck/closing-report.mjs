@@ -23,6 +23,7 @@ import { DeckRefusal, readDeck, requireText, writeDeck } from './store-core.mjs'
 import { noteDeck, postItem, resolveItem } from './store-items.mjs';
 import { postSteps } from './store-steps.mjs';
 import { listItems, recordForTicket } from './store-runs.mjs';
+import { deckSnapshot } from './store-snapshot.mjs';
 
 export { REPORT_DUE };
 
@@ -290,16 +291,17 @@ export function fillOf({ kind, body, ticket, author, repo }) {
  * The fill posts the ticket's steps thread (`stepsOf`) first, unless one already names the ticket (human-steps L2,
  * spec 8). The filled report also finishes the ticket's record (`finishRecord`), the lander having no run id of its
  * own for `deck_status`. `reads` is what git already answered for this post (`readGate`); what it lacks is read here.
+ * `within` is `postItem`'s, for a post that came with its own body.
  */
-export function postFilled(fields, reads) {
+export function postFilled(fields, reads, within) {
   const { kind, body, ticket, repo } = fields ?? {};
   // A blank gate2 body gets no section, so the empty-body refusal still fires.
   if (kind === KIND_GATE2 && typeof ticket === 'string' && typeof body === 'string' && !isBodiless(body)) {
-    const closes = pilotClosesOf(listItems(), ticket, repoOf(repo) ?? repo);
-    return postItem(closes.length > 0 ? { ...fields, body: `${body}\n\n${closedByPilotLines(closes).join('\n')}` } : fields, reads);
+    const closes = pilotClosesOf(deckSnapshot().items, ticket, repoOf(repo) ?? repo);
+    return postItem(closes.length > 0 ? { ...fields, body: `${body}\n\n${closedByPilotLines(closes).join('\n')}` } : fields, reads, within);
   }
   const fill = fillOf(fields ?? {});
-  if (fill === null) return postItem(fields, reads);
+  if (fill === null) return postItem(fields, reads, within);
   const { gate, record } = fill;
   const left = reads?.left ?? worktreesLeft(gate.repo, record.slug);
   // The steps thread before the report (L2), so the report's post leaves the ticket green under it.

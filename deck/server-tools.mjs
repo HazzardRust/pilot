@@ -33,7 +33,7 @@ import { CHANGED_FOR_WAITER, announceChange, changes, fallbackFor, handOff, wait
 /** `fn` on every change a parked wait hears; the answer unsubscribes it (the lander's wait). */
 const onWaiterChange = (fn) => (changes.on(CHANGED_FOR_WAITER, fn), () => changes.off(CHANGED_FOR_WAITER, fn));
 import {
-  DeckRefusal, addPilotMessage, coPilotFor, currentSeq, deckLanes, listItems, listStoredRuns, markDelivered, mergeTicket, moveTicket, needTicket,
+  DeckRefusal, addPilotMessage, coPilotFor, currentSeq, deckLanes, deckSnapshot, listItems, listStoredRuns, markDelivered, mergeTicket, moveTicket, needTicket,
   ownerFilter, parkedTicketOf, parkTicket, pivotTicket, recordFor, recordVerdicts, refusePoster, repliesSince, resolveItem,
   setCoPilot, setQaComment, setSlices, takeTicket,
 } from './store.mjs';
@@ -239,7 +239,7 @@ function mirrorRecord(record, runRepo) {
 function refuseComment(args) {
   if (args?.comment === undefined || (args.kind !== KIND_WALKTHROUGH && args.kind !== KIND_GATE2)) return;
   if (authorKind(args.author) !== 'qa') throw new DeckRefusal(`a comment is QA's to post, not ${authorKind(args.author)}'s`);
-  const ticket = listItems().find((item) => item.id === args.ticket && item.kind === KIND_TICKET && typeof item.repo === 'string');
+  const ticket = deckSnapshot().items.find((item) => item.id === args.ticket && item.kind === KIND_TICKET && typeof item.repo === 'string');
   const ours = ticket !== undefined && typeof args.repo === 'string' && (sameRepo(ticket.repo, args.repo) || isWorktree(args.repo, ticket.repo));
   if (!ours || !isOpen(ticket)) throw new DeckRefusal('a comment names an open ticket of this repository');
 }
@@ -347,20 +347,24 @@ function storeTool(name, args, deps) {
     // Neither the run, a `subdeck` nor the guard's `tokens` argument is stored on the item: a caller stamps nothing.
     const { run, subdeck: _subdeck, tokens, ...fields } = args ?? {};
     // Whether this post is the concluding move is read off the ticket's state either side of it (yellow-never-idle spec 2).
-    const stateOfNamed = () => {
-      const named = listItems().find((each) => each.id === fields.ticket && each.kind === KIND_TICKET);
+    const stateOfNamed = ({ items }) => {
+      const named = items.find((each) => each.id === fields.ticket && each.kind === KIND_TICKET);
       return named ? stateOf(named) : undefined;
     };
-    const before = fields.kind === KIND_WALKTHROUGH || fields.kind === KIND_GATE2 ? stateOfNamed() : undefined;
+    const before = fields.kind === KIND_WALKTHROUGH || fields.kind === KIND_GATE2 ? stateOfNamed(deckSnapshot()) : undefined;
+    let concluded = '';
+    let commented = null;
     // The lander's bodiless report is filled from the run record (lander S15).
-    const item = postFilled(fields, found);
+    const item = postFilled(fields, found, (deck, { ticket, comment }) => {
+      if (before === 'yellow' && stateOfNamed(deck) === 'green') concluded = ` ${ticket} is now green (concluding); the yellow lane is free.`;
+      // QA's comment goes to its ticket's record in the post's own write, the newest text winning (spec 3, A5; deck-never-blocks S8).
+      if (typeof comment === 'string') commented = setQaComment(deck, ticket, comment);
+    });
     // The deck sees a hand-off posted, so the deck writes its trace row (crew-handoff-trace L1), with its token figure (handoff-rate L4).
-    postedStep(item, { tokens, session: runOf(run)?.session });
-    const concluded = before === 'yellow' && stateOfNamed() === 'green' ? ` ${item.ticket} is now green (concluding); the yellow lane is free.` : '';
-    // A gate1 opens the feature PR, by a deck write the poster never waits on (spec 2, L1).
+    // Only the pilot's takes its run's session, so no other post reads the store for it.
+    postedStep(item, { tokens, session: item.kind === KIND_HANDOFF ? runOf(run)?.session : undefined });
+    // A gate1 opens the feature PR, by a deck write the poster never waits on (spec 2, L1); QA's comment is carried to it the same way.
     if (item.kind === KIND_GATE1) prWrite(item.ticket, item.repo);
-    // QA's comment goes to its ticket's record, the newest text winning, and the same write carries it to the PR (spec 3, A5).
-    const commented = typeof item.comment === 'string' ? setQaComment(item.ticket, item.comment) : null;
     if (commented !== null) prWrite(item.ticket, commented);
     // In yellow (thread-types-phase L12): the item stays open for a later answer, and the
     // caller goes on with its own default now rather than waiting for one.

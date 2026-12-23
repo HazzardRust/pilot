@@ -87,8 +87,8 @@ export function refusePoster(kind, author) {
   if (posters && !posters.includes(writerKind(author))) throw new DeckRefusal(`a ${kind} is posted by ${andList(posters)}, not ${author}`);
 }
 
-/** Post one item to the deck. Returns the stored item. `reads` is what git already answered for a gate2 (`readGate`); what it lacks is read here. */
-export function postItem({ kind, title, body, author, longer, files = [], mediaOwner, ...given }, reads) {
+/** Post one item to the deck. Returns the stored item. `reads` is what git already answered for a gate2 (`readGate`); what it lacks is read here. `within(deck, item)` runs just before the one write, on the deck it stores. */
+export function postItem({ kind, title, body, author, longer, files = [], mediaOwner, ...given }, reads, within) {
   requireText('kind', kind);
   if (!KIND_SHAPE.test(kind)) {
     throw new DeckRefusal(`kind must be a short name like question or walkthrough, not ${JSON.stringify(kind)}`);
@@ -189,6 +189,7 @@ export function postItem({ kind, title, body, author, longer, files = [], mediaO
   for (const older of superseded) Object.assign(older, { resolution: `superseded by ${item.id}`, resolvedAt: item.postedAt });
   deck.items.push(item);
   touchRuns(deck, item.repo);
+  within?.(deck, item);
   writeDeck(deck);
   return item;
 }

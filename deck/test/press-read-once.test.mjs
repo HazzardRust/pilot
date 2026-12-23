@@ -8,18 +8,21 @@ import './no-open.mjs';
 
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { mock, test } from 'node:test';
+import { setImmediate } from 'node:timers/promises';
 
 import { closeCrewHandoffs, settleCrew } from '../crew-settle.mjs';
 import { warmEncoder } from '../daemon.mjs';
-import { KIND_CREW_HANDOFF, KIND_QUESTION, KIND_TICKET } from '../items.mjs';
+import { KIND_CREW_HANDOFF, KIND_GATE1, KIND_GATE2, KIND_QUESTION, KIND_TICKET } from '../items.mjs';
 import { createDeckHttpServer } from '../server.mjs';
+import { callTool, runTool } from '../server-tools.mjs';
 import { waitForReplies } from '../server-wait.mjs';
-import { addReply, archiveOld, listItems, needTicket, postItem, repliesSince, storeDir } from '../store.mjs';
+import { addReply, archiveOld, listItems, needTicket, postItem, recordsFor, registerRun, repliesSince, storeDir } from '../store.mjs';
 import { deckSnapshot, snapshotParses } from '../store-snapshot.mjs';
 import { seeThread } from '../view/thread.mjs';
-import { deckOnAPort, postStored, shapedTicketBody, tempDeck } from '../testUtils.mjs';
+import { deckOnAPort, postStored, shapedTicketBody, takeLive, tempDeck, withTicket } from '../testUtils.mjs';
 
 const REPO = path.join('D:', 'work', 'press');
 const DAY = 24 * 60 * 60 * 1000;
@@ -176,4 +179,60 @@ test('a press answers before the post-write snapshot parse, and a parked waiter 
   assert.deepEqual(parsesAtEnd, [before], 'no snapshot parse ran before the press was answered');
   assert.deepEqual((await heard).replies.map((reply) => reply.text), ['pressed'], 'the parked waiter heard the reply');
   assert.match((await page(`${base}/thread/${thread.id}`)).html, /pressed/);
+
+  // A tool's post too (deck-never-blocks S8): its answer goes out before the parse its notice costs.
+  await setImmediate();
+  deckSnapshot();
+  const settled = snapshotParses();
+  const posted = await fetch(`${base}/api/tool`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name: 'deck_post', arguments: { kind: KIND_QUESTION, title: 'Posted', body: 'A or B', repo: REPO } }) });
+
+  assert.equal(posted.status, 200);
+  assert.equal(parsesAtEnd.at(-1), settled, 'no snapshot parse ran before the post was answered');
+});
+
+/** How often `call` opens `deck.json` to read it and renames a new one into place, and what it answered. */
+async function storeUse(call) {
+  const rename = fs.renameSync;
+  let writes = 0;
+  let answer;
+  const spy = mock.method(fs, 'renameSync', function (from, to) {
+    if (path.basename(String(to)) === 'deck.json') writes += 1;
+    return rename.call(this, from, to);
+  });
+  try {
+    const reads = await opensOf(async () => {
+      answer = await call();
+    });
+    return { reads, writes, answer: answer.content[0].text };
+  } finally {
+    spy.mock.restore();
+  }
+}
+
+// deck-never-blocks S8 (B1, B2). A plain directory, so no check runs git.
+test('a gate1 and a gate2 post each read and write the store once', async (t) => {
+  tempDeck(t);
+  const repo = fs.mkdtempSync(path.join(os.tmpdir(), 'gate-once-'));
+  t.after(() => fs.rmSync(repo, { recursive: true, force: true }));
+  const run = registerRun({ repo, pid: 4242 });
+  const design = withTicket({ artefact: 'docs/design/x/architecture.md', sha: '18a7d20', locked: 1, slices: '| S1 |' }, repo);
+  deckSnapshot();
+
+  const gate1 = await storeUse(() => runTool('deck_post', { kind: KIND_GATE1, title: 'Gate 1', body: 'The design.\nBase: pilot', repo, run: run.id, ...design }));
+
+  assert.equal(listItems().filter((item) => item.kind === KIND_GATE1).length, 1);
+
+  const { id: ticket } = postStored({ kind: KIND_TICKET, title: 'Pear', body: shapedTicketBody(), repo, state: 'yellow' });
+  takeLive(ticket);
+  callTool('deck_status', { run: run.id, slug: 'pear', ticket, slices: [] });
+  const checks = '| spec line | result | evidence |\n| --- | --- | --- |\n| 3 | pass | a test |';
+  deckSnapshot();
+
+  const gate2 = await storeUse(() => runTool('deck_post', { kind: KIND_GATE2, title: 'Gate 2', body: checks, repo, run: run.id, pr: '#4', sha: '18a7d20', ticket, author: 'pilot:pilot-qa', comment: checks }));
+
+  const counts = { gate1: [gate1.reads, gate1.writes], gate2: [gate2.reads, gate2.writes] };
+  assert.deepEqual(counts, { gate1: [1, 1], gate2: [1, 1] }, 'each gate [reads, writes]');
+  assert.match(gate2.answer, new RegExp(`${ticket} is now green \\(concluding\\); the yellow lane is free`));
+  assert.equal(recordsFor(repo).find((record) => record.ticket === ticket).qaComment, checks, "QA's comment is on the record");
+  assert.equal(listItems().find((item) => item.id === ticket).state, 'green');
 });
