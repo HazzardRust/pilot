@@ -27,7 +27,7 @@
     },
     {
       "slice": "S3",
-      "state": "pushed 1c3e2c8",
+      "state": "integrated",
       "after": [
         "S2"
       ],
@@ -111,14 +111,9 @@
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-self-right-s12"
     }
   ],
-  "next": "S3 integrating (full suite); then S12 (6e3fa3c6, approved). S4: cancelled CI jobs must not count as a break, then its B8 live run on feat/self-right-throwaway. Then full-leg CI wait, fundamentalist, bug finder, security reviewer and QA.",
-  "updatedAt": "2026-12-23T21:57:25.776Z",
+  "next": "Pausing at the advisory (227k). S3 in at 7fc38fc7 (6926 pass). Draining: integrate S12 (6e3fa3c6), wait for S4 (cancelled-job fix, then B8 live run), integrate it. Then a successor: spawn re-pin from a full run, full-leg CI wait, fundamentalist, bug finder, security reviewer, QA.",
+  "updatedAt": "2026-12-23T22:04:55.038Z",
   "friction": [
-    {
-      "agent": "pilot-problem-analyst",
-      "what": "transcripts before 2026-11-24 are gone, so the first Rune build could not be checked",
-      "evidence": "itm_daaa7dc2c0b1"
-    },
     {
       "agent": "pilot-opportunity-analyst",
       "what": "the problem analyst's two snapshots fill about 900 of its logbook's 1,114 lines, all of it read",
@@ -326,6 +321,12 @@
       "agent": "pilot-implementer",
       "what": "snapshotting Rune against a scratch deck is written nowhere: it needs PILOT_DECK_DIR, PILOT_DECK_PORT and an open_panels entry in rune-deck.json, and cost two empty runs",
       "evidence": "S12; S6 and S3 each lost runs on the same setup"
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "reached the context advisory with 11 of 12 slices built; the largest reads were the plan with five slice files, full crew reports delivered twice each, and screenshots",
+      "evidence": "227k tokens at 2026-12-23T22:05Z",
+      "size": 227000
     }
   ],
   "trailers": {
@@ -815,6 +816,15 @@
       "exit": 0,
       "minutes": 1.11,
       "at": "2026-12-23T21:54:10.710Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/self-right",
+      "sha": "5a6d7888e0a38a1b6c21e8db444f1a7f33b3c505",
+      "scope": "full suite: scripts/gate.mjs changed",
+      "exit": 0,
+      "minutes": 16.29,
+      "at": "2026-12-23T22:04:31.230Z"
     }
   ]
 }
