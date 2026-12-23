@@ -1,6 +1,6 @@
 # self-right: small breaks fix themselves, and the short path ends
 
-Ticket `itm_820462de450e` · base `feat/deck-media` (dcb68e67, with `hazzardrust-pilot` d7933afb merged in), built after `feat/deck-message-events` · ADR NNNN
+Ticket `itm_820462de450e` · base `feat/deck-media` (b208f682, with `hazzardrust-pilot` d7933afb merged in), built after `feat/deck-message-events` · ADR NNNN
 
 ## Overview
 

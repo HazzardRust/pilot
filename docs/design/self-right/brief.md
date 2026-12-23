@@ -6,7 +6,7 @@ C:/Users/jrylk/Projects/pilot (never work in the shared checkout)
 
 ## Base
 
-feat/self-right, cut from feat/deck-media (dcb68e67) with hazzardrust-pilot (d7933afb) merged in. No slice starts until feat/deck-message-events (PR #280) has landed and is merged into feat/self-right: `pauseOf` and `hooks/lib/deck-events.js` come from it. PR target of the feature: hazzardrust-pilot.
+feat/self-right, cut from feat/deck-media (b208f682) with hazzardrust-pilot (d7933afb) merged in. No slice starts until feat/deck-message-events (PR #280) has landed and is merged into feat/self-right: `pauseOf` and `hooks/lib/deck-events.js` come from it. PR target of the feature: hazzardrust-pilot.
 
 ## Remote
 
@@ -18,7 +18,8 @@ Remote: origin
 
 ## Known flaky tests
 
-act_deck::alerts_land
+- act_deck::alerts_land
+- `deck/test/lander-idle.test.mjs:357`, under load only: it needs 2 polls inside 300 ms. Being fixed on itm_e14fa8db939d.
 
 ## Live checks
 
