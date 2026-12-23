@@ -55,7 +55,7 @@ To turn the block off, start with `PILOT_CLASSIFIER_ENV`=off set in the environm
 
 The full suite (`npm test`, every test file) runs once per feature, at `pilot land`. Every step before it tests only the selection: the test files the diff touches, the tests that import a changed module (directly or through others), the tests that name a changed file, and the whole-tree tests. `npm run test:changed -- --since=<ref>` runs that selection and prints `selected <n> of <m> test files since <sha7>`; where the diff touches `package.json`, the lockfile, the gate, the selector, or a script no test reaches, it runs the full suite and prints `full suite: <reason>`. Only a full run takes a gate slot.
 
-A ticket whose signed plan has 2 slices or fewer takes the **short path**: the pilot builds it itself, with no co-pilot, fundamentalist, evidence runner or QA, so that landing run is its only full suite, and the pilot's gate2 (one `Verdict:` line per slice, a `Gate:` line, and a walkthrough when the plan has `surface: true`) is your one press. On a full run, QA posts a walkthrough unless the signed plan has `surface: false`; on `surface: false` its checks table rides in the gate2, again your one press. A walkthrough or report step that is a command shows its shell and directory above it: commands run in PowerShell on Windows, your login shell elsewhere, unless a step names another.
+Every ticket with a signed plan takes the full run, whatever its slice count. QA posts a walkthrough unless the signed plan has `surface: false`; on `surface: false` its checks table rides in the gate2, and the gate2 is your one press. A walkthrough or report step that is a command shows its shell and directory above it: commands run in PowerShell on Windows, your login shell elsewhere, unless a step names another.
 
 | Step | Runs |
 | --- | --- |
@@ -68,6 +68,16 @@ A ticket whose signed plan has 2 slices or fewer takes the **short path**: the p
 A repository with no `test:changed` script, or one tested by `git config pilot.test`, runs its own full test command at every step. The Linux referee and CI run `node scripts/gate.mjs`, full, unchanged (ADR 0166).
 
 A Fix proof (ADR 0244) runs its Proof test under `node --test --` unless the repository names its own runner with `git config pilot.fixproof "<cmd> [{file}]"`, for example `node node_modules/vitest/vitest.mjs run {file}`. It is read from the repository's own config only (`--local --no-includes`), split at whitespace with no quoting, and spawned by argv with no shell: the Proof test takes the place of a `{file}` argument, or is appended. A Windows `.cmd` shim such as `npx` does not start without a shell, so name `node` and the CLI's script; a command that does not start is refused, naming that. With it set, a `*.spec.*` file is a Proof test too (ADR 0282).
+
+## Small breaks fix themselves
+
+A self-right is one agent the deck starts for a small break: CI red on your pilot branch or on a feature branch no crew holds, or a small cause the problem analyst confirmed. It asks you nothing and needs no Sign off (Gate 2 in `rules/vertical-execution.md`). While it runs, Tickets shows one line for it, with nothing to press.
+
+- **What lands.** One commit, on your pilot branch, once the change is inside the bar, a second agent has read it, CI is green on that exact commit and the tests pass on the merge. A fix to a feature branch is pushed there before its checks run, and that branch still waits for your Gate 2. It never lands on main. Closing reports gets one line: what broke, what changed, the commit. To undo a fix, revert that commit.
+- **What does not.** A fix past the bar or refused by the second agent goes nowhere, and one still red in CI after 3 tries never reaches your pilot branch. Each becomes a `Case:` report for the opportunity analyst, who brings you one proposal.
+- **Pausing it.** Press Pause deck on the deck's page, or run `pilot deck --pause on`; `pilot deck --pause off` resumes. This pauses the whole deck, in every repository: self-right has no switch of its own. While the deck is paused no self-right agent starts; one already running finishes.
+- **Changing the bar.** The limits are `BAR` in `scripts/self-right-bar.mjs`. Change them there and in the one sentence that states them in both `agents/pilot-problem-analyst.md` and `agents/pilot-opportunity-analyst.md`. The same script holds the protected paths, which no self-right may touch.
+- **On a scratch deck** it is off unless `PILOT_SELF_RIGHT=1` is set in that deck's environment.
 
 ## Your pilot branch
 

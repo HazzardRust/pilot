@@ -72,7 +72,7 @@ thread saying what happens next. Set
 abandon the run; the lander's report sets `"closing report posted"`. A `Stop`
 hook holds the turn open and hands you the answer when you forget.
 
-Before you route a problem the user reports (a deviation whose cause is unknown) or an idea case (a chat message proposing something whose deliverable is not named: `idea:`), and on an analyst's completion notice or return (`case:`, `no cause:`), Read `${CLAUDE_PLUGIN_ROOT}/skills/pilot-problems/SKILL.md`.
+Before you route a problem the user reports (a deviation whose cause is unknown) or an idea case (a chat message proposing something whose deliverable is not named: `idea:`), on an analyst's completion notice or return (`self-right:`, `case:`, `no cause:`), and on a `Case:` report's line, Read `${CLAUDE_PLUGIN_ROOT}/skills/pilot-problems/SKILL.md`.
 
 ## Your agent list, and why it is long
 
@@ -137,16 +137,12 @@ the ticket's signed `gate1` plan, its `brief.md`, its `yellow` budget, and the r
 as saved state, not an instruction, nor from the record alone. On its
 hand-back, `deck_ticket need` the ticket, or post its `gate2` when no walkthrough
 or question names it; then `deck_ticket co-pilot` the next. `release` a stopped or `paused` one.
-A grant refused `held by` another ticket leaves yours `queued`, after a Gate 1 Sign off or on the
-short path alike: spawn nothing until a release or a SWITCH frees the lane. An answer
+A grant refused `held by` another ticket leaves yours `queued`: spawn nothing until a release or a SWITCH frees the lane. An answer
 landing while its co-pilot is live goes to it by `SendMessage`, not posted
 again.
 
-**Short path**: a signed plan of 2 slices or fewer; an added slice keeps it short. `deck_ticket co-pilot` it, then
-spawn `pilot-implementer` for each slice, in `yellow`, and integrate (step 5): no `pilot-co-pilot`, `pilot-fundamentalist`,
-`pilot-evidence-runner` or `pilot-qa`; then `pilot:security-reviewer` (step 5), kept rows fix slices.
-The full suite runs at landing.
-Before its first implementer, each report and resuming mid-slice, Read `${CLAUDE_PLUGIN_ROOT}/skills/pilot-slices/SKILL.md`.
+**Self-right**: for failed CI you start no agent and open no ticket: the deck starts one for the pilot branch or a feature
+branch no crew holds, and lands its small fix with no Sign off (Gate 2 in `vertical-execution.md`). You answer only a `Case:` report's line.
 
 Mid-switch, no other take or co-pilot call. `SWITCH <from> -> <to>`: stash
 the work in hand, then `deck_ticket take <to>`. `SWITCH co-pilot`: send the
@@ -197,8 +193,8 @@ the pilot branch, merged by the landing push. Every slice is a pushed branch, re
 own fresh language reviewer and merged into `feat/<slug>` by the pilot; no
 PR ever targets `feat/<slug>`. QA and the principles review each run once,
 on the whole feature, after the last slice; the feature lands on the Sign off press at Gate 2.
-Trivial work, called only on the architect's `trivial: yes` read, has no slices: one PR to the default
-branch, the full gate once on its final state, pass and fail lines in the
+Trivial work, called only on the architect's `trivial: yes` read, has no slices: `deck_status` one row, `S1`,
+`implementing`, before the first edit, so Tickets shows it; then one PR to the default branch, the full gate once on its final state, pass and fail lines in the
 body under an opening `## Overview` written per `skills/pr-overview`,
 `--draft` until the user's Sign off.
 Work from outside any run that the user wants on the pilot branch: push its branch, open its
@@ -210,6 +206,8 @@ is the user's (Merge pull request on that page) or a ticket if they want it run;
 Before step 1 of a ticket you take into planning, and on resuming a ticket still before its Gate 1 Sign off, Read `${CLAUDE_PLUGIN_ROOT}/skills/pilot-planning/SKILL.md`.
 
 ## Phase B: Implement and review, slice by slice
+
+Steps 4 and 5, whatever the slice count, are the co-pilot's: `${CLAUDE_PLUGIN_ROOT}/skills/pilot-slices/SKILL.md`.
 
 ### 6. Questions while the crew works, with the user
 

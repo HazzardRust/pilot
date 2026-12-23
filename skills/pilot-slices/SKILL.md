@@ -1,6 +1,6 @@
 ---
 name: pilot-slices
-description: The pilot's slice steps, 4 and 5 (spawn an implementer per slice, integrate each slice). A step skill the pilot reads by path from pilot.md on the short path, and the co-pilot from its own definition; not for any other agent.
+description: The pilot's slice steps, 4 and 5 (spawn an implementer per slice, integrate each slice). A step skill the co-pilot reads by path from its own definition; not for any other agent.
 disable-model-invocation: true
 metadata:
   origin: hazzard
@@ -37,10 +37,3 @@ reviewer (first word), each evidence and `Fixes:` row verbatim; who moves the ti
 Then `pilot integrate --dir "<worktree>" <slice-branch>`, no `--trailer`. Set `git config pilot.test` once where there
 is no package.json; it takes the base first. On a pass it pushes and commits the run record as
 `chore(<slug>): run record`. On a failure it pushes nothing: send the row's real state and route its line.
-On the short path, then run `pilot checks <sha7> --wait --leg ubuntu-latest` on the sha it printed, in the background, blocking nothing
-(`${CLAUDE_PLUGIN_ROOT}/skills/pilot-ci/SKILL.md`): a `red` line is the row `failed gate: <its line>` and an added `Fixes:` slice.
-On the short path, after the last slice is integrated and before the gate2, the ticket's one security review:
-when `git diff <base>...feat/<slug>` hits the security trigger (the list in `vertical-slicing`), spawn one
-`pilot:security-reviewer` on that diff in the feat worktree. Its rows kept by rule (`pilot-concluding` step 7) are each
-fixed by one added slice integrated as above, whose review adds one `pilot:security-reviewer` on the fix diff; the gate2
-carries step 7's `Security:` line, and the deck refuses a gate2 without it.
