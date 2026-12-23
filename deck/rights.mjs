@@ -99,10 +99,10 @@ export function eventsOf(id) {
   });
 }
 
-/** The events that end a right: `over`, `refused` and `stopped` say how, and `ended` holds its closing line. */
-const ENDS = new Set(['over', 'refused', 'stopped', 'ended']);
+/** The events that end a right: `ended` holds its closing line, and each other says how it ended. */
+export const ENDS = new Set(['over', 'refused', 'stopped', 'landed', 'moved', 'spent', 'ended']);
 /** The state each event moves a right to; any other, an agent's start among them, moves nothing. */
-const MOVES = Object.freeze({ opened: 'fixing', done: 'reading', passed: 'landing' });
+const MOVES = Object.freeze({ opened: 'fixing', done: 'reading', passed: 'landing', red: 'fixing' });
 
 /** A right's state from its events. Pure. An end is final; else the last event that moves the state decides. */
 export function rightState(events) {
@@ -125,7 +125,9 @@ export function rightsOf(repo) {
       const [opened] = events;
       if (opened?.type !== 'opened' || (repo !== undefined && !sameRepo(opened.repo, repo))) return [];
       const head = events.findLast((event) => event.head !== undefined)?.head ?? opened.cause.base;
-      return [{ id, repo: opened.repo, cause: opened.cause, state: rightState(events), round: 1, worktree: opened.worktree, head }];
+      const passedAt = events.findLast(({ type }) => type === 'passed')?.at;
+      const round = 1 + events.filter(({ type }) => type === 'red').length;
+      return [{ id, repo: opened.repo, cause: opened.cause, state: rightState(events), round, worktree: opened.worktree, head, passedAt }];
     } catch (err) {
       console.error(`[deck] self-right ${id} could not be read:`, err.message);
       return [];

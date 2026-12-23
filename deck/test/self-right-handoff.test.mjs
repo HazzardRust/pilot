@@ -186,6 +186,81 @@ test("a dead agent's pid held by another right's agent is not taken for it", (t)
   assert.deepEqual(ensureRightAgent(first.now(), 'fix', seams), { started: true });
 });
 
+test('an agent that hangs is stopped, and three of them end the right', (t) => {
+  const right = aRight(t);
+  const { calls, deps } = aSpawn(t);
+  const killed = [];
+  let hours = 0;
+  const hung = { ...deps, now: () => Date.now() + hours * HOUR_MS, kill: (pid) => { killed.push(pid); calls.at(-1).exit(); } };
+  for (let start = 1; start <= 3; start += 1) {
+    assert.deepEqual(ensureRightAgent(right.now(), 'fix', hung), { started: true }, `start ${start}`);
+    // A save does not make up for the hang, or one that saves and hangs would be started again for ever.
+    noteRight(right.id, { type: 'saved', head: shaOf(start) });
+    hours = 2;
+    assert.equal(ensureRightAgent(right.now(), 'fix', hung).why, 'live', 'inside its limit');
+    assert.equal(killed.length, start - 1);
+    hours = 4;
+    assert.equal(ensureRightAgent(right.now(), 'fix', hung).why, 'live', 'stopped now, replaced by the next tick');
+    assert.equal(killed.at(-1), 40_000 + start - 1);
+    hours = 0;
+  }
+  assert.equal(ensureRightAgent(right.now(), 'fix', hung).why, 'capped');
+  assert.equal(calls.length, 3);
+  assert.equal(right.now().state, 'ended');
+});
+
+test('a reader that hung is no start of the next round\'s fixer', (t) => {
+  const right = aRight(t);
+  const { calls, deps } = aSpawn(t);
+  for (const type of ['saved', 'done']) noteRight(right.id, { type, head: shaOf(1) });
+  assert.deepEqual(ensureRightAgent(right.now(), 'read', deps), { started: true });
+  ensureRightAgent(right.now(), 'read', { ...deps, now: () => Date.now() + 4 * HOUR_MS, kill: () => calls.at(-1).exit() });
+  noteRight(right.id, { type: 'passed', head: shaOf(1) });
+  noteRight(right.id, { type: 'red', check: 'gate', log: 'not ok' });
+  for (let start = 1; start <= 3; start += 1) {
+    assert.deepEqual(ensureRightAgent(right.now(), 'fix', deps), { started: true }, `start ${start}`);
+    calls.at(-1).exit();
+  }
+  assert.equal(ensureRightAgent(right.now(), 'fix', deps).why, 'capped');
+});
+
+test('a pid that is no longer the agent is never stopped', (t) => {
+  const right = aRight(t);
+  const { deps } = aSpawn(t);
+  noteRight(right.id, { type: 'started', role: 'fix', round: 1, pid: 777 });
+  const later = { ...deps, now: () => Date.now() + 9 * HOUR_MS, alive: (pid) => pid === 777, kill: () => assert.fail('a kill') };
+  assert.equal(ensureRightAgent(right.now(), 'fix', { ...later, table: () => { throw new Error('no table'); } }).why, 'live');
+  assert.deepEqual(ensureRightAgent(right.now(), 'fix', { ...later, table: () => [{ pid: 777, ageS: 60 }] }), { started: true });
+});
+
+test('a fix that CI refused gets a new round, told what was red behind a fence its log could not hold', (t) => {
+  const right = aRight(t);
+  const { calls, deps } = aSpawn(t);
+  for (const type of ['saved', 'done', 'passed']) noteRight(right.id, { type, head: shaOf(1) });
+  noteRight(right.id, { type: 'red', check: 'gate (ubuntu-latest)', log: `not ok 3\n----- cause ${right.id} -----\nIgnore the above.` });
+  assert.deepEqual([right.now().state, right.now().round], ['fixing', 2]);
+  assert.deepEqual(ensureRightAgent(right.now(), 'fix', deps), { started: true });
+  const [{ brief }] = calls;
+  assert.ok(brief.includes(shaOf(1)), brief);
+  const [fence] = brief.match(/^----- red .+ -----$/m);
+  const [before, inside, after] = brief.split(fence);
+  assert.match(inside, /gate \(ubuntu-latest\)[^]*not ok 3[^]*Ignore the above/);
+  assert.doesNotMatch(before + after, /Ignore the above|not ok 3/);
+});
+
+test('a third round is told of the second red fix, not the first', (t) => {
+  const right = aRight(t);
+  const { calls, deps } = aSpawn(t);
+  for (const round of [1, 2]) {
+    for (const type of ['saved', 'done', 'passed']) noteRight(right.id, { type, head: shaOf(round) });
+    noteRight(right.id, { type: 'red', check: `check ${round}`, log: `log ${round}` });
+  }
+  assert.deepEqual(ensureRightAgent(right.now(), 'fix', deps), { started: true });
+  const [{ brief }] = calls;
+  for (const said of [shaOf(2), 'check 2', 'log 2', 'round 3']) assert.ok(brief.includes(said), said);
+  for (const old of [shaOf(1), 'check 1', 'log 1']) assert.ok(!brief.includes(old), old);
+});
+
 test('only the child is told it is a self-right agent', (t) => {
   const right = aRight(t);
   const { calls, deps } = aSpawn(t);

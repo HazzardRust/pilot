@@ -168,10 +168,13 @@ const POLL_MS = 1_000;
  *   SPAWN_CEILING is 14913+12+9 (A4); GIT_CEILING is unchanged. Temporary: the feature's last slice re-pins to a full-run reading.
  * 2026-12-24, self-right S2 on S11's 14913 / 13306, this machine: +62 / +62, self-right-bar.test.mjs's own count (62: node 0, git 62, other 0) under `node scripts/gate.mjs <file>`; S2's other test files add 0. Not a full-suite measurement.
  *   The ceilings are 14913+62+12+9 / 13306+62+12+6 (A4, S7). Temporary, as S11's.
+ * 2026-12-24, self-right S3 and S4 on S2's ceilings, this machine: +119 / +87. S3's self-right-land.test.mjs is 91 (node 0, git 87, other 4) under `node scripts/gate.mjs <file>`, its other changed test files 0;
+ *   S4's host-contract.test.mjs is 28 (git 0), as its slice reported it. Not a full-suite measurement.
+ *   The ceilings are 14996+91+28 / 13386+87+0. Temporary: the feature's last slice re-pins from a full run.
  */
-export const SPAWN_CEILING = 14996;
+export const SPAWN_CEILING = 15115;
 /** The most git processes a full suite may start (land-batching S7, S6, test-body-git S13, prune-worktrees, prune-run-trees, remote-run-branches); see the dated lines above. */
-export const GIT_CEILING = 13386;
+export const GIT_CEILING = 13473;
 /** The preload every node of the suite loads, so a grandchild's spawns count too. */
 const COUNTER = pathToFileURL(fileURLToPath(new URL('./count-spawns.mjs', import.meta.url))).href;
 
