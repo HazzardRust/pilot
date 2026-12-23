@@ -1,0 +1,120 @@
+/**
+ * self-right S6 (spec 9): the Tickets list says when a ticket is built with no signed plan, and carries one line per
+ * running self-right, from one read for both clients. The rights come from their own log, on a store per test.
+ */
+
+import './no-open.mjs';
+
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+
+import { noteRight, openRight, rightsOf } from '../rights.mjs';
+import { tabFor, tabsOf } from '../tabs.mjs';
+import { storeFile } from '../store.mjs';
+import { registered, tempDeck } from '../testUtils.mjs';
+import { renderStrips } from '../ui/render-rail.mjs';
+import { readDeck } from '../view/reads.mjs';
+import { ticketMarks } from '../view/ticket-marks.mjs';
+import { ticketsView } from '../view/tickets.mjs';
+
+const REPO = path.resolve('/work/marks');
+const AT = '2026-12-24T10:00:00.000Z';
+const PLAN = { sliceCount: 1, artefact: 'docs/design/x/architecture.md', gate1: 'itm_0000000000a1' };
+
+const aTicket = (id, state, over = {}) => ({ id, kind: 'ticket', title: id, body: 'spec', repo: REPO, state, postedAt: AT, replies: [], ...over });
+const aRecord = (ticket, ...states) => ({ ticket, slug: ticket, slices: states.map((state, n) => ({ slice: `S${n + 1}`, state })) });
+
+/** A right on `REPO` in the deck's own log, then each of `events`; no git runs. */
+function aRight(cause = {}, events = []) {
+  const { id, refused } = openRight(REPO, { kind: 'problem', branch: 'ann-pilot', base: 'a'.repeat(40), text: 'the total is off by one', ...cause }, { addWorktree: () => {} });
+  assert.ok(id, refused);
+  for (const type of events) noteRight(id, { type });
+  return id;
+}
+
+test('a ticket built with no plan says so', () => {
+  const items = [
+    ...['red', 'yellow', 'green'].map((state) => aTicket(state, state)),
+    aTicket('signed', 'yellow', { plan: PLAN }),
+    aTicket('closed', 'green', { resolvedAt: AT }),
+    aTicket('waiting', 'yellow'),
+    aTicket('unrecorded', 'red'),
+    aTicket('emptied', 'red'),
+    aTicket('elsewhere', 'red', { repo: path.resolve('/work/other') }),
+  ];
+  const records = [
+    ...['red', 'signed', 'closed', 'elsewhere'].map((id) => aRecord(id, 'implementing')),
+    aRecord('yellow', 'planned', 'integrated at 6aec05b'),
+    aRecord('green', 'in QA'),
+    aRecord('waiting', 'planned', 'planned (added)', ''),
+    { ticket: 'emptied', slug: 'emptied' },
+    null,
+  ];
+
+  const { noPlan } = ticketMarks(REPO, { items, records, rights: [] });
+
+  assert.deepEqual([...noPlan], ['red', 'yellow', 'green']);
+});
+
+test('a running right is one line', (t) => {
+  tempDeck(t);
+  const id = aRight({ text: '\n  the total is off by one\nseen on two machines' });
+  const lines = () => ticketMarks(REPO, { items: [], records: [], rights: rightsOf() }).running;
+  const line = [{ id, line: 'Self-right: fixing the total is off by one on ann-pilot' }];
+
+  assert.deepEqual(lines(), line, 'fixing');
+  noteRight(id, { type: 'done' });
+  assert.deepEqual(lines(), line, 'reading');
+  noteRight(id, { type: 'passed' });
+  assert.deepEqual(lines(), line, 'landing');
+  assert.deepEqual(ticketMarks(path.resolve('/work/other'), { items: [], records: [], rights: rightsOf() }).running, [], "another repository's");
+  noteRight(id, { type: 'stopped', why: 'the branch moved' });
+  assert.deepEqual(lines(), [], 'ended');
+});
+
+test('a long line is cut in the problem and keeps its branch', (t) => {
+  tempDeck(t);
+  // 45 emoji of 2 code units each, so a plain cut would leave half of one, which Rune's JSON reader refuses.
+  aRight({ text: `x${'\u{1F600}'.repeat(45)}` });
+  aRight({ branch: `${'b'.repeat(120)}-pilot`, text: 'red' });
+
+  const [first, second] = ticketMarks(REPO, { items: [], records: [], rights: rightsOf() }).running
+    .map(({ line }) => line).sort((a, b) => b.includes('ann') - a.includes('ann'));
+
+  assert.ok(first.length <= 100 && first.isWellFormed(), first);
+  assert.match(first, /^Self-right: fixing x\u{1F600}+… on ann-pilot$/u);
+  assert.equal(second.length, 100);
+  assert.match(second, /^Self-right: fixing red on b+…$/);
+});
+
+test('an outside text cannot break the row', (t) => {
+  tempDeck(t);
+  aRight({ text: '<img src=x onerror=alert(1)></p><script>1</script>' });
+  const items = [aTicket('itm_0000000000r1', 'red')];
+  const lanes = { coPilots: {}, switches: {}, records: [], rights: rightsOf() };
+  const runs = [registered({ repo: REPO, startedAt: AT, pid: process.pid })];
+  const tabs = tabsOf(runs, items, {}, {}, [], lanes);
+
+  const [{ line }] = ticketsView({ items, runs, numbers: {}, agents: {}, added: [], lanes }, { run: REPO }).running;
+  const html = renderStrips(tabFor(tabs, REPO), tabs, items);
+
+  assert.equal(line, 'Self-right: fixing <img src=x onerror=alert(1)></p><script>1</script> on ann-pilot');
+  assert.ok(html.includes('Self-right: fixing &lt;img src=x onerror=alert(1)&gt;&lt;/p&gt;&lt;script&gt;1&lt;/script&gt; on ann-pilot</p>'), 'drawn as text');
+  assert.doesNotMatch(html, /<img src=x|<script>1/);
+});
+
+test('every page reads the rights from the store, and none is lost to a store it cannot read', (t) => {
+  tempDeck(t);
+  const id = aRight();
+  assert.deepEqual(readDeck().lanes.rights.map((right) => right.id), [id]);
+
+  const dir = path.join(path.dirname(storeFile()), 'rights');
+  fs.rmSync(dir, { recursive: true });
+  fs.writeFileSync(dir, 'not a directory');
+  const logged = t.mock.method(console, 'error', () => {});
+
+  assert.deepEqual(readDeck().lanes.rights, []);
+  assert.equal(logged.mock.callCount(), 1, 'and the log says so');
+});

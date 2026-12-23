@@ -64,10 +64,14 @@ test('a reported problem starts one agent', (t) => {
   const { right } = aRight(t);
   const { calls, deps } = aSpawn(t);
 
-  tickRights(deps);
-  tickRights(deps);
+  const announced = [];
+  const announce = (source) => announced.push(source);
+
+  tickRights({ ...deps, announce });
+  tickRights({ ...deps, announce });
 
   assert.equal(calls.length, 1, 'one spawn over two ticks');
+  assert.deepEqual(announced, ['self-right'], 'open pages draw its line, told once');
   const [{ args, options }] = calls;
   assert.ok(args.includes('--restricted'));
   assert.deepEqual(args.filter((word) => word.startsWith('Bash(')), ['Bash(pilot self-right work *)'], 'the one Bash rule');

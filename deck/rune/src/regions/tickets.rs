@@ -4,11 +4,13 @@
 //! its play asks Confirm before it posts `Switch`, and a pending switch's Cancel posts `CancelSwitch`.
 
 use std::collections::HashSet;
+use std::f32::consts::FRAC_PI_2;
 use std::rc::Rc;
 
 use crate::theme::type_;
 use rune::tok;
-use rune::{Cursor, Cx, Drag, El, Phase, Tx, col, el, row, text};
+use rune::{Cursor, Cx, Drag, El, Phase, Tx, col, el, icon, row, text};
+use rune_kit::glyphs;
 use serde::Deserialize;
 
 use super::notifications::{keep, open_thread};
@@ -84,6 +86,8 @@ struct Row {
     recut: Option<String>,
     questions: Questions,
     slices: Option<u32>,
+    /// Being built with no signed plan (self-right spec 9).
+    no_plan: bool,
     /// "sized at Gate 1" before a plan is signed; the view's words, drawn as given.
     size: Option<String>,
     artefact: Option<Artefact>,
@@ -99,11 +103,20 @@ struct Group {
     rows: Vec<Row>,
 }
 
+/// A running self-right (self-right spec 9): the view's one line, drawn as given.
+#[derive(Debug, Default, Deserialize)]
+#[serde(default)]
+struct Running {
+    id: String,
+    line: String,
+}
+
 #[derive(Debug, Default, Deserialize)]
 #[serde(default)]
 struct Tickets {
     repo: Option<String>,
     groups: Vec<Group>,
+    running: Vec<Running>,
 }
 
 /// Sends a write under `key`, shown sent until the deck answers; the live reader brings the view
@@ -359,11 +372,22 @@ fn said(words: impl Into<String>, ink: rune::Color) -> El {
 fn fold_of(id: &str, part: &str, local: &Local, t: &tok::Theme, dark: bool) -> (El, bool) {
     let key = format!("{id}-{part}");
     let open = local.shown.contains(&key);
-    let glyph = if open { "▾" } else { "▸" };
-    let summary = theme::control(said(format!("{glyph} {part}"), t.text_secondary), dark)
+    // The Queue fold's chevron (queue.rs), turned to point right while shut: the text face has no `▸`.
+    let turn = if open { 0.0 } else { -FRAC_PI_2 };
+    let summary = theme::control(row(), dark)
         .key(format!("ticket-{key}"))
         .role("button")
+        .label(part)
+        .gap(space::s2)
         .self_start()
+        .center_y()
+        .child(
+            icon(&glyphs::CHEVRON_DOWN, space::s4)
+                .key(format!("ticket-{key}-arrow"))
+                .rotate(turn)
+                .color(t.text_secondary),
+        )
+        .child(said(part, t.text_secondary))
         .on_press(move |s: &mut State| {
             let shown = &mut s.regions.tickets.shown;
             if !shown.remove(&key) {
@@ -435,7 +459,10 @@ fn lines(r: &Row, colour: &str, local: &Local, t: &tok::Theme, dark: bool) -> El
         let plural = if n == 1 { "" } else { "s" };
         body = body.child(said(format!("{n} slice{plural}"), t.text_secondary));
     }
-    if let Some(size) = &r.size {
+    if r.no_plan {
+        let key = format!("ticket-{}-no-plan", r.id);
+        body = body.child(said("no signed plan", t.text_secondary).key(key));
+    } else if let Some(size) = &r.size {
         body = body.child(said(size, t.text_secondary));
     }
     match &r.artefact {
@@ -600,6 +627,10 @@ pub fn draw(
         )
         .self_center(),
     );
+    for right in &view.running {
+        let key = format!("tickets-right-{}", right.id);
+        panel = panel.child(said(&right.line, t.text_secondary).key(key));
+    }
     let open = prefs.folds.get(&repo);
     let around = Around {
         repo: &repo,
