@@ -69,6 +69,8 @@ const isReview = (review) => {
 
 /** The **Host** surface, whole: no `whoami` and no `name` (user answer itm_6eca66849bdb); `login` names the pilot branch (user-pilot-branch L3). */
 const HOST_KEYS = ['checks', 'cli', 'comment', 'edit', 'login', 'open', 'review', 'reviews', 'signedIn', 'testedTrees', 'upsertComment'];
+/** GitHub's alone: re-running CI on GitLab is out of scope (self-right §7). */
+const GITHUB_KEYS = [...HOST_KEYS, 'failedLog', 'rerunFailed'].sort();
 
 const CONTRACT = [
   ['reviews', (host) => host.reviews({ state: 'all' }), (said) => { assert.equal(said.length, 3); said.forEach(isReview); assert.deepEqual(said.map((r) => r.state), ['open', 'merged', 'closed']); }],
@@ -101,7 +103,7 @@ test('every verb returns its shape', (t) => {
   for (const [, call, check] of CONTRACT) {
     const { run, calls } = fakeGh();
     const host = githubHost(run);
-    assert.deepEqual(Object.keys(host).sort(), HOST_KEYS);
+    assert.deepEqual(Object.keys(host).sort(), GITHUB_KEYS);
     assert.equal(host.cli, 'gh');
     check(call(host));
     sent.push(...calls);
@@ -453,4 +455,52 @@ test('the allowlist still refuses', (t) => {
   assert.equal(fs.existsSync(path.join(dir, 'calls.jsonl')), false, '0 processes started');
   gh(['pr', 'view', '7']);
   assert.ok(fs.existsSync(path.join(dir, 'calls.jsonl')), 'an allowed verb does start one, so the 0 above is seen');
+});
+
+// self-right S4, spec 2: a failed check names its Actions run, whose failed jobs are re-run and whose log is read.
+test('a failed check carries the run it came from, and only an Actions run of this repository', () => {
+  const run = (given) => ({
+    name: 'gate', status: 'completed', conclusion: 'failure', app: { slug: 'github-actions' },
+    url: 'https://api.github.com/repos/o/r/check-runs/3', details_url: 'https://github.com/o/r/actions/runs/71/job/3', ...given,
+  });
+  const rows = [
+    run(),
+    run({ conclusion: 'success' }),
+    run({ app: { slug: 'other-app' } }),
+    run({ details_url: 'https://github.com/other/r/actions/runs/71/job/3' }),
+    run({ details_url: 'https://ci.example/71' }),
+    run({ details_url: null }),
+    run({ url: undefined }),
+  ];
+  const host = githubHost(() => JSON.stringify({ total_count: rows.length, check_runs: rows }));
+  const bare = { name: 'gate', outcome: 'fail' };
+  assert.deepEqual(host.checks(SHA), [{ ...bare, runId: 71 }, { name: 'gate', outcome: 'pass' }, bare, bare, bare, bare, bare]);
+});
+
+test('the allowlist takes only these two run verbs', (t) => {
+  const calls = [];
+  const lines = Array.from({ length: 250 }, (_, i) => `gate\tstep\t\x1b[31mline ${i}\x1b[0m\x07\r`);
+  const host = githubHost((args) => {
+    calls.push(args);
+    return `${lines.join('\n')}\n`;
+  });
+  assert.equal(host.rerunFailed(71), undefined);
+  const log = host.failedLog(71).split('\n');
+  assert.deepEqual([log.length, log[0], log.at(-1)], [200, 'gate\tstep\tline 50', 'gate\tstep\tline 249']);
+  assert.deepEqual(calls, [['run', 'rerun', '71', '--failed'], ['run', 'view', '71', '--log-failed']]);
+  for (const id of ['71', '--job=3', 0, -1, 1.5, undefined]) {
+    assert.throws(() => host.rerunFailed(id), /not a run id/, String(id));
+    assert.throws(() => host.failedLog(id), /not a run id/, String(id));
+  }
+  assert.equal(calls.length, 2);
+  const dir = stubbed(t);
+  const gh = ghRun(dir);
+  for (const args of [
+    ['run', 'cancel', '71'], ['run', 'delete', '71'], ['run', 'rerun', '71'], ['run', 'rerun', '--failed', '71'], ['run', 'rerun', '71', '--failed', '--debug'],
+    ['run', 'rerun', '71', '--failed', '-R', 'o/other'], ['run', 'rerun', '7x', '--failed'], ['run', 'view', '71'], ['run', 'view', '71', '--log-failed', '--web'],
+    ['run', 'view', '71', '--failed'], ['run', 'list'], ['workflow', 'run', 'gate.yml'],
+  ]) assert.throws(() => gh(args), /not a host verb/, args.join(' '));
+  assert.equal(fs.existsSync(path.join(dir, 'calls.jsonl')), false, '0 processes started');
+  for (const args of calls) gh(args);
+  assert.ok(fs.existsSync(path.join(dir, 'calls.jsonl')), 'the two do start one, so the 0 above is seen');
 });
