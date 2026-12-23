@@ -283,14 +283,14 @@ function threadIn(deck, id) {
  * Read the deck, change the one thread named, write it back. Every message in a thread goes through here, so "a closed thread takes
  * nothing more" is one rule in one place rather than three copies that drift.
  */
-function writeToThread(id, change, deck = readDeck()) {
+function writeToThread(id, change, deck = readDeck(), write = writeDeck) {
   const item = threadIn(deck, id);
   if (!isOpen(item)) {
     throw new DeckRefusal(`item ${id} is closed: ${item.resolution}. Post a new item to reopen the argument.`);
   }
 
   change(deck, item);
-  writeDeck(deck);
+  write(deck);
   return item;
 }
 
@@ -514,8 +514,8 @@ const settled = (outcome) => (previous, at, gate2) => {
   return { state: ok ? 'landed' : 'refused', startedAt: previous?.startedAt ?? at, at, ...(ok && sha ? { sha } : {}), ...(dir ? { conflict: { dir, at } } : {}), ...held, line };
 };
 
-export function settleLanding(gate2Id, outcome) {
-  return writeLanding(gate2Id, outcome.line, settled(outcome), { short: isShortLanding(outcome) });
+export function settleLanding(gate2Id, outcome, { within, held } = {}) {
+  return writeLanding(gate2Id, outcome.line, settled(outcome), { short: isShortLanding(outcome), within, held });
 }
 
 /** What a landing the last daemon left running reads once this one starts (spec 7, A3). */
@@ -573,7 +573,7 @@ function mayWrite(item, kind) {
  * user replying (§3 Thread): the user answering is what starts the argument,
  * not what ends it.
  */
-export function resolveItem(id, resolution, author) {
+export function resolveItem(id, resolution, author, held) {
   requireText('resolution', resolution);
   refuseCredentials('this resolution', resolution);
 
@@ -617,7 +617,7 @@ export function resolveItem(id, resolution, author) {
     }
     // The pilot's close of the question that paused a ticket resumes it, in this same write (blocking-close spec 2; A3).
     if (pilotClose) resumeIn(deck, item);
-  });
+  }, held, held && (() => {})); // `held` is `noteDeck`'s: the caller writes it
 }
 
 /**

@@ -226,20 +226,20 @@ const isLandingQuestion = (item, ticketId) => isBlocking(item) && item.ticket ==
  * Resolve a landed gate2 (spec 4, lander S15): the gate2 only, if it is open. It posts no report and
  * finishes no record: the lander's report post does both (`postFilled`). Null when there is nothing to resolve: no landed open gate2,
  * its ticket already closed, or a blocked item open on it. Never `chainNext` (L3). A refusal from the
- * store throws to the caller.
+ * store throws to the caller. On `held`, a deck the caller writes, nothing is written here.
  */
-export function closeLanded(gate2Id) {
-  const items = deckSnapshot().items;
+export function closeLanded(gate2Id, held) {
+  const { items } = held ?? deckSnapshot();
   const gate = items.find((item) => item.id === gate2Id && item.kind === KIND_GATE2);
   if (gate?.landing?.state !== 'landed' || !isOpen(gate)) return null;
   const ticket = items.find((item) => item.id === gate.ticket && item.kind === KIND_TICKET);
   if (!ticket || !isOpen(ticket)) return null;
   // The landing's own questions are moot now (never-stuck spec 5); a close the user vetoed stays, and holds the gate2.
   const sha = String(gate.landing.sha ?? '').slice(0, 7) || 'an unknown SHA';
-  for (const item of items) if (isLandingQuestion(item, ticket.id)) resolveItem(item.id, `Moot: landed ${sha}`, 'pilot');
+  for (const item of items) if (isLandingQuestion(item, ticket.id)) resolveItem(item.id, `Moot: landed ${sha}`, 'pilot', held);
   // A blocked item the user owes keeps the gate2 open.
-  if (gate2Blockers(deckSnapshot().items, ticket.id).length > 0) return null;
-  return resolveItem(gate.id, `landed at ${gate.landing.sha ?? 'an unknown SHA'}`, ownerOf(gate));
+  if (gate2Blockers((held ?? deckSnapshot()).items, ticket.id).length > 0) return null;
+  return resolveItem(gate.id, `landed at ${gate.landing.sha ?? 'an unknown SHA'}`, ownerOf(gate), held);
 }
 
 /**

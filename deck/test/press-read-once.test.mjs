@@ -7,6 +7,7 @@
 import './no-open.mjs';
 
 import assert from 'node:assert/strict';
+import { EventEmitter } from 'node:events';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -23,7 +24,7 @@ import { createDeckHttpServer } from '../server.mjs';
 import { callTool, runTool } from '../server-tools.mjs';
 import { waitForReplies } from '../server-wait.mjs';
 import { addReply, archiveOld, beginLanding, listItems, needTicket, postItem, recordsFor, registerRun, repliesSince, setSlices, storeDir, takeTicket } from '../store.mjs';
-import { readDeck } from '../store-core.mjs';
+import { readDeck, writeDeck } from '../store-core.mjs';
 import { takeTickets } from '../store-tickets.mjs';
 import { deckSnapshot, snapshotParses } from '../store-snapshot.mjs';
 import { seeThread } from '../view/thread.mjs';
@@ -293,6 +294,109 @@ test('a landing whose row note fails stores neither', (t) => {
   assert.throws(() => beginLanding(gate.id, { worktree: 'w', within: () => { throw new Error('no note'); } }), /no note/);
 
   assert.equal(fs.readFileSync(file, 'utf8'), before);
+});
+
+/** `n` signed features of one repository, each gate2 with its run record and a worktree that is there, and a `land` child the test ends. */
+function landable(t, n) {
+  const made = (name) => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), `settle-${name}-`));
+    t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+    return dir;
+  };
+  const repo = made('repo');
+  fs.mkdirSync(path.join(repo, '.git'));
+  const gates = Array.from({ length: n }, (_, i) => {
+    const slug = `x${i}`;
+    const worktree = made('wt');
+    fs.writeFileSync(path.join(worktree, '.git'), `gitdir: ${repo.replaceAll('\\', '/')}/.git/worktrees/${slug}\n`);
+    const { id: ticket } = postStored({ kind: KIND_TICKET, title: slug, body: shapedTicketBody('yellow'), repo, state: 'yellow' });
+    setSlices(registerRun({ repo, pid: 4242 }).id, [{ slice: slug, state: 'in QA' }], undefined, { slug, ticket, worktree });
+    const gate = postStored({ kind: KIND_GATE2, title: 'Gate 2', body: 'Walk it.', repo, ticket, sha: '1a2b3c4', options: ['Sign off'] });
+    addReply(gate.id, 'Sign off');
+    return { id: gate.id, ticket };
+  });
+  const children = [];
+  const spawn = () => {
+    const child = Object.assign(new EventEmitter(), { pid: 9000 + children.length });
+    for (const name of ['stdout', 'stderr']) child[name] = Object.assign(new EventEmitter(), { setEncoding() {} });
+    children.push(child);
+    return child;
+  };
+  const row = (ticket) => recordsFor(repo).find((record) => record.ticket === ticket).slices[0].state;
+  return { repo, gates, children, row, deps: { spawn, env: {} } };
+}
+
+/** What `child`'s exit makes the store do: `[reads of its own, writes, parses the pages share]`. */
+async function settleUse(child, code, said) {
+  const parses = snapshotParses();
+  const { reads, writes } = await storeUse(() => {
+    child.stdout.emit('data', said);
+    child.emit('close', code, null);
+    return { content: [{}] };
+  });
+  const shared = snapshotParses() - parses;
+  return [reads - shared, writes, shared];
+}
+
+// deck-never-blocks S14 (B2): the first landing's settle held the deck for most of a second beside the second Sign off.
+test('a landing settles its thread, its row and its gate2 in one read and one write', async (t) => {
+  tempDeck(t);
+  const { gates: [refused, landed], children, row, deps } = landable(t, 2);
+  const stored = (id) => listItems().find((item) => item.id === id);
+
+  startLanding(refused.id, deps);
+  const no = await settleUse(children[0], 1, 'NOT landed: the suite is red');
+  assert.equal(stored(refused.id).landing.state, 'refused');
+  assert.equal(row(refused.ticket), 'refused: the suite is red');
+
+  const asked = postStored({ kind: KIND_QUESTION, title: 'Which way?', body: 'A or B', repo: stored(landed.id).repo, ticket: landed.ticket, blocking: true, author: 'lander' });
+  startLanding(landed.id, deps);
+  const yes = await settleUse(children[1], 0, 'landed feat/x1 on pilot at 1a2b3c4');
+  assert.equal(stored(landed.id).landing.state, 'landed');
+  assert.equal(stored(landed.id).resolution, 'landed at 1a2b3c4');
+  assert.equal(stored(asked.id).resolution, 'Moot: landed 1a2b3c4');
+  assert.match(row(landed.ticket), /^landed: /);
+
+  assert.deepEqual({ no, yes }, { no: [1, 1, 1], yes: [1, 1, 1] }, '[own reads, writes, shared parses]');
+});
+
+test('a settle starts the queued landing on the read it settled on', async (t) => {
+  tempDeck(t);
+  const { gates: [first, second, third], children, row, deps } = landable(t, 3);
+  const states = () => [first, second, third].map(({ id }) => listItems().find((item) => item.id === id).landing.state);
+  for (const { id } of [first, second, third]) startLanding(id, deps);
+  assert.deepEqual(states(), ['running', 'queued', 'queued']);
+
+  const use = await settleUse(children[0], 1, 'NOT landed: the suite is red');
+
+  assert.deepEqual(states(), ['refused', 'running', 'queued']);
+  assert.equal(children.length, 2, 'one land in the repository at a time');
+  assert.equal(listItems().find((item) => item.id === second.id).landing.pid, children[1].pid);
+  assert.deepEqual([row(first.ticket), row(second.ticket).slice(0, 18)], ['refused: the suite is red', 'landing started in']);
+  // Writes: the settle, `running` before the spawn, the pid after it. Reads: one for the three, one for the third's place in the queue.
+  assert.deepEqual([use[0], use[1]], [2, 3], '[own reads, writes]');
+});
+
+// deck-never-blocks S14 (B3): a note is a cell on a table, and the landing is signed.
+test('a row note that throws is logged, and the landing is still stored and started, and settles', async (t) => {
+  tempDeck(t);
+  const { gates: [{ id, ticket }], children, deps } = landable(t, 1);
+  const deck = readDeck();
+  deck.records.find((entry) => entry.record.ticket === ticket).record.slices = [null]; // the row merge throws on it
+  writeDeck(deck);
+  const logged = t.mock.method(console, 'error', () => {});
+  const landing = () => listItems().find((item) => item.id === id).landing;
+
+  const { reads, writes } = await storeUse(() => ({ content: [{ text: startLanding(id, deps) }] }));
+
+  assert.equal(landing()?.state, 'running');
+  assert.deepEqual([reads, writes], [1, 2], '[reads, writes]: running with its line, then the pid');
+  assert.equal(children.length, 1, 'land is spawned');
+  assert.match(String(logged.mock.calls[0].arguments), /a landing step failed/);
+
+  children[0].stdout.emit('data', 'landed feat/x0 on pilot at 1a2b3c4');
+  children[0].emit('close', 0, null);
+  assert.equal(landing().state, 'landed');
 });
 
 // deck-never-blocks S13 (B3, L12): the order a press stores and answers in; the lander's start comes after both.
