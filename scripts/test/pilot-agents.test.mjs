@@ -270,6 +270,14 @@ test('the self-righter holds seven built-ins and nothing else', () => {
   assert.deepEqual(tools, ['Read', 'Grep', 'Glob', 'Edit', 'Write', 'Bash', 'Skill']);
 });
 
+// self-right S2 (spec 10, L1): the second reader judges a fix it can neither change nor hand to another agent.
+test('the self-right reader holds four built-ins and none that writes', () => {
+  const source = agentSource('pilot-self-right-reader');
+  assert.equal(fieldOf(source, 'name'), 'pilot-self-right-reader');
+  const tools = fieldOf(source, 'tools').split(',').map((entry) => entry.trim());
+  assert.deepEqual(tools, ['Read', 'Grep', 'Glob', 'Bash']);
+});
+
 // cloudflare-security-audit S3 (spec 5, A4): a sweep reviewer reads every file of an untrusted
 // repository, so it holds no tool that writes, runs or spawns.
 test('the sweep reviewer cannot write or run', () => {

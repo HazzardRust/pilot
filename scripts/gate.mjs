@@ -166,10 +166,12 @@ const POLL_MS = 1_000;
  * 2026-12-24, self-right S11 on 488c140e, this machine: the integrate gate's full run read `spawns 14913 (node 1145, git 13306, other 462)`, 6875 pass, 0 fail, over 14899; git stays under 13347.
  *   Cause: S1's self-right-start.test.mjs, 26 (node 2, git 24) under `node scripts/gate.mjs <file>`, of the +35 over 14878; the other 9 (git 3, other 6) are unattributed. S5's files add 0, measured per file.
  *   SPAWN_CEILING is 14913+12+9 (A4); GIT_CEILING is unchanged. Temporary: the feature's last slice re-pins to a full-run reading.
+ * 2026-12-24, self-right S2 on S11's 14913 / 13306, this machine: +62 / +62, self-right-bar.test.mjs's own count (62: node 0, git 62, other 0) under `node scripts/gate.mjs <file>`; S2's other test files add 0. Not a full-suite measurement.
+ *   The ceilings are 14913+62+12+9 / 13306+62+12+6 (A4, S7). Temporary, as S11's.
  */
-export const SPAWN_CEILING = 14934;
+export const SPAWN_CEILING = 14996;
 /** The most git processes a full suite may start (land-batching S7, S6, test-body-git S13, prune-worktrees, prune-run-trees, remote-run-branches); see the dated lines above. */
-export const GIT_CEILING = 13347;
+export const GIT_CEILING = 13386;
 /** The preload every node of the suite loads, so a grandchild's spawns count too. */
 const COUNTER = pathToFileURL(fileURLToPath(new URL('./count-spawns.mjs', import.meta.url))).href;
 

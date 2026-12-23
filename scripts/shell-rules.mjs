@@ -20,9 +20,9 @@ export const SHELL_RULES = Object.freeze([
 ]);
 
 const SHELLS = new Set(['Bash', 'PowerShell']);
-// Its one Bash rule is `pilot self-right work *` (deck/right-agents.mjs): it reaches no other worktree and no
-// process, and the first rule would forbid the worktree the deck created for it to edit.
-const CLOSED_SHELLS = new Set(['pilot-self-righter']);
+// Each one's only Bash rule is its `pilot self-right` ops (deck/right-agents.mjs): it reaches no other worktree and no
+// process, and the first rule would forbid the worktree the deck created for the fixer to edit.
+const CLOSED_SHELLS = new Set(['pilot-self-righter', 'pilot-self-right-reader']);
 const flat = (text) => text.replace(/\s+/g, ' ');
 
 function definitions(dir) {

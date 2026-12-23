@@ -1,0 +1,171 @@
+/**
+ * self-right S2 (spec 8, 10, 12): what the deck's tick does with a fix that was handed on or ended: the second reader,
+ * one closing line, one case that wakes the pilot, and nothing started while the deck is paused.
+ */
+
+import './no-open.mjs';
+
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { EventEmitter } from 'node:events';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+
+import { setPause } from '../deck-pause.mjs';
+import { isOpen } from '../items.mjs';
+import { eventsOf, noteRight, openRight, rightsOf } from '../rights.mjs';
+import { tickRights } from '../self-righter.mjs';
+import { listItems, repliesSince } from '../store.mjs';
+import { tempDeck } from '../testUtils.mjs';
+
+const CLAUDE = path.resolve(os.tmpdir(), 'no-such-claude', process.platform === 'win32' ? 'claude.exe' : 'claude');
+const [BASE, HEAD] = ['a', 'b'].map((digit) => digit.repeat(40));
+
+/** A right on a repository with no git behind it, and a tick whose agents are stubs. */
+function aRight(t, { text = 'the total is off by one', events = [] } = {}) {
+  tempDeck(t);
+  const root = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'pilot-right-')));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true, maxRetries: 3, retryDelay: 100 }));
+  const repo = path.join(root, 'repo');
+  const { id } = openRight(repo, { kind: 'problem', branch: 'ann-pilot', base: BASE, text }, { addWorktree: ({ worktree }) => fs.mkdirSync(worktree, { recursive: true }) });
+  for (const event of events) noteRight(id, event);
+  const spawned = [];
+  const killed = [];
+  const live = new Set();
+  const spawn = (command, args, options) => {
+    const child = new EventEmitter();
+    child.pid = 40_000 + spawned.length;
+    live.add(child.pid);
+    const call = { args, options, brief: '', exit: () => { live.delete(child.pid); child.emit('exit', 0, null); } };
+    child.stdin = { on() {}, end(brief) { call.brief = brief; } };
+    child.kill = () => killed.push(child.pid);
+    spawned.push(call);
+    return child;
+  };
+  const logged = [];
+  const announced = [];
+  const announce = () => announced.push(repliesSince(0).replies.length);
+  const alive = (pid) => live.has(pid);
+  const tick = () => tickRights({ spawn, env: { PATH: '' }, claude: CLAUDE, home: root, log: (line) => logged.push(line), announce, alive });
+  return { id, repo, spawned, killed, logged, announced, tick };
+}
+
+const saved = { type: 'saved', head: HEAD };
+const done = { type: 'done', head: HEAD };
+
+test('a fix that is done gets one reader, told what broke and nothing the fixer said', (t) => {
+  const { id, repo, spawned, tick } = aRight(t, { events: [{ type: 'started', role: 'fix', round: 1, pid: 1 }, saved, done] });
+  tick();
+  tick();
+  assert.equal(spawned.length, 1);
+  const [{ args, brief }] = spawned;
+  assert.equal(args[args.indexOf('--agent') + 1], 'pilot:pilot-self-right-reader');
+  assert.deepEqual(args[args.indexOf('--tools') + 1].split(',').filter((tool) => ['Edit', 'Write', 'NotebookEdit'].includes(tool)), []);
+  assert.deepEqual(args.filter((word) => /^(Bash|Edit|Write)/.test(word)), ['Bash(pilot self-right review *)']);
+  assert.match(brief, /the total is off by one/);
+  assert.match(brief, new RegExp(HEAD));
+  assert.equal(rightsOf(repo)[0].state, 'reading', 'its start is no move of its own');
+  assert.equal(eventsOf(id).at(-1).role, 'read');
+});
+
+test('a reader that ends with no verdict gets a successor, and three end the right as a case', (t) => {
+  const { repo, spawned, tick } = aRight(t, { events: [saved, done] });
+  for (let start = 1; start <= 3; start += 1) {
+    tick();
+    assert.equal(spawned.length, start);
+    const { args, exit } = spawned.at(-1);
+    assert.equal(args[args.indexOf('--agent') + 1], 'pilot:pilot-self-right-reader');
+    assert.equal(rightsOf(repo)[0].state, 'reading');
+    exit();
+  }
+  tick();
+  tick();
+  assert.equal(spawned.length, 3, 'no 4th reader');
+  assert.equal(rightsOf(repo)[0].state, 'ended', 'and the fix does not land unread');
+  const [report, ...more] = listItems();
+  assert.deepEqual(more, []);
+  assert.match(report.title, /^Case: .*no verdict/);
+  assert.ok(isOpen(report));
+});
+
+for (const [name, end, reason] of [
+  ['over the bar', { type: 'over', why: 'over the bar: 101 of 100 lines' }, 'over the bar: 101 of 100 lines'],
+  ['refused', { type: 'refused', why: 'Is this a fix? It only deletes the assertion; tell me why.' }, 'It only deletes the assertion'],
+  ['stopped with a case', { type: 'stopped', why: '3 agents saved nothing', case: 'three starts, no commit' }, 'three starts, no commit'],
+  ['stopped, the case its reason', { type: 'stopped', why: 'ended 3 times', case: 'ended 3 times' }, 'ended 3 times'],
+]) {
+  test(`a case is posted once and wakes the pilot: ${name}`, (t) => {
+    const { repo, spawned, announced, tick } = aRight(t, { text: 'Why is the total off?', events: [saved, end] });
+    tick();
+    tick();
+    const reports = listItems().filter((item) => item.kind === 'report');
+    assert.equal(reports.length, 1);
+    const [report] = reports;
+    assert.match(report.title, /^Case: /);
+    assert.ok(isOpen(report));
+    assert.equal(report.repo, repo);
+    for (const said of ['Why is the total off?', HEAD.slice(0, 7)]) assert.ok(report.body.includes(said), said);
+    assert.equal(`${report.title}\n${report.body}`.split(reason).length - 1, 1, 'the reason is said, and once');
+    assert.deepEqual(repliesSince(0).replies.map(({ itemId, from, event }) => [itemId, from, event]), [[report.id, 'deck', 'self-right-case']]);
+    assert.deepEqual(announced, [1], 'parked waits and open pages are told once, with the line already stored');
+    assert.equal(spawned.length, 0);
+  });
+}
+
+test('an ended right leaves one line', (t) => {
+  const line = 'Self-right: gate was flaky on ann-pilot, green on a re-run';
+  const { id, tick } = aRight(t, { events: [{ type: 'ended', line }] });
+  tick();
+  tick();
+  const items = listItems();
+  assert.deepEqual(items.map(({ kind, title }) => [kind, title]), [['report', line]], 'one report, no question');
+  assert.equal(isOpen(items[0]), false);
+  assert.deepEqual(repliesSince(0).replies, [], 'and wakes nobody');
+  assert.equal(eventsOf(id).filter((event) => event.type === 'ended').length, 1);
+});
+
+test('a stopped right leaves one line that says why', (t) => {
+  const { id, tick } = aRight(t, { events: [{ type: 'stopped', why: 'it does not reproduce' }] });
+  tick();
+  tick();
+  const [report, ...more] = listItems();
+  assert.deepEqual(more, []);
+  assert.equal(report.title, 'Self-right stopped on ann-pilot: it does not reproduce');
+  assert.equal(isOpen(report), false);
+  assert.equal(eventsOf(id).find((event) => event.type === 'ended').line, report.title);
+});
+
+test('a line the deck will not store still leaves one, which says where to read it', (t) => {
+  const { id, tick, logged } = aRight(t, { events: [{ type: 'stopped', why: 'which total do you want?' }] });
+  tick();
+  tick();
+  const [report, ...more] = listItems();
+  assert.deepEqual(more, []);
+  assert.match(report.title, /^Self-right ended on ann-pilot/);
+  assert.ok(report.body.includes(id));
+  assert.equal(logged.length, 1, 'the refusal is in the log, once');
+});
+
+test('a post cut short before it was recorded is finished, not repeated', (t) => {
+  const { id, tick } = aRight(t, { events: [saved, { type: 'over', why: 'over the bar: 6 of 5 files' }] });
+  tick();
+  const log = path.join(process.env.PILOT_DECK_DIR, 'rights', id, 'events.jsonl');
+  fs.writeFileSync(log, fs.readFileSync(log, 'utf8').split('\n').filter((line) => !line.includes('"posted"')).join('\n'));
+  tick();
+  assert.equal(listItems().length, 1);
+  assert.equal(repliesSince(0).replies.length, 1);
+});
+
+test('a paused deck starts nothing', (t) => {
+  const { spawned, killed, tick } = aRight(t);
+  setPause(true, 'user');
+  tick();
+  assert.equal(spawned.length, 0);
+  setPause(false, 'user');
+  tick();
+  assert.equal(spawned.length, 1);
+  setPause(true, 'user');
+  tick();
+  assert.deepEqual(killed, [], 'a running agent is left to finish');
+});
