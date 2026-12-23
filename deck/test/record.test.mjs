@@ -452,7 +452,7 @@ test('a finish that chains names the hand-off in its answer', (t) => {
   tempDeck(t);
   snapshotAt(t, MINE, guard.marksFor().advisory + 1);
   const run = registerRun({ repo: MINE, pid: process.pid });
-  postItem({ kind: KIND_TICKET, sliceCount: 60, title: 'Next', body: shapedTicketBody('spec'), repo: MINE });
+  postItem({ kind: KIND_TICKET, title: 'Next', body: shapedTicketBody('spec'), repo: MINE });
 
   const [{ text }] = callTool('deck_status', { run: run.id, slug: 'feature-one', slices: [], principles: NOT_RUN, finished: FINISHED_CLEAN }).content;
 

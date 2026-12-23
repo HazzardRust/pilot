@@ -84,6 +84,8 @@ struct Row {
     recut: Option<String>,
     questions: Questions,
     slices: Option<u32>,
+    /// "sized at Gate 1" before a plan is signed; the view's words, drawn as given.
+    size: Option<String>,
     artefact: Option<Artefact>,
     short_path: bool,
     threads: Vec<Thread>,
@@ -433,6 +435,9 @@ fn lines(r: &Row, colour: &str, local: &Local, t: &tok::Theme, dark: bool) -> El
     if let Some(n) = r.slices {
         let plural = if n == 1 { "" } else { "s" };
         body = body.child(said(format!("{n} slice{plural}"), t.text_secondary));
+    }
+    if let Some(size) = &r.size {
+        body = body.child(said(size, t.text_secondary));
     }
     match &r.artefact {
         Some(a) if a.gate1.is_empty() => body = body.child(said(&a.name, t.text)),

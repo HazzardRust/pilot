@@ -855,6 +855,12 @@ body[data-item] .strip { z-index: 2; }
 /* Weekly alerts (deck-press-feedback spec 15), the strip's last bookmark: lit while on. */
 .strip.right form.alerts { margin-top: 0.4rem; }
 .strip.right .alerts > button { border-right: 0; font: inherit; }
+/*
+ * Since when the deck is paused (deck-message-events spec 7): read down the gutter beside its control, so it covers no
+ * card and the rail keeps its width, and under any popout that opens over the gutter.
+ */
+.strip.right form.pause { position: relative; }
+.strip.right .pause > p { bottom: 0; line-height: 1.5rem; margin: 0; position: absolute; right: 100%; white-space: nowrap; writing-mode: vertical-rl; z-index: -1; }
 
 /*
  * Remove, a bookmark under Session (independence spec 18), drawn only for an

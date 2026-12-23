@@ -73,6 +73,7 @@ import { bypassedToplevel, bypassHint, main as bypassMain, recordHint } from '..
 import { main as pluginsMain } from '../scripts/plugins.mjs';
 import { runSettings, startArgs } from '../deck/run-env.mjs';
 import { readReach } from '../scripts/reach.mjs';
+import { bearer } from '../hooks/lib/deck-secret.js';
 import { hostPlatform } from '../hooks/lib/platform.js';
 
 // Before any git runs: no git this CLI spawns in a repository is one planted there (spec 7).
@@ -103,6 +104,9 @@ const usage = () => `pilot — the deck for piloted runs
   pilot deck --stop <pid>
                  stop a scratch deck by the pid --scratch printed and remove its dir;
                  refuses any other pid, the user's deck included
+  pilot deck --pause on|off
+                 pause the running deck or resume it, as its home's Pause does: while paused
+                 no lane pushes the pilot to take work; exit 1 and nothing set without a deck
   pilot start    open a pilot session in a new window (any reach); titled pilot (bypassed),
                  and said on stderr, where pilot bypass on opted the repository in; in a
                  repository that never chose, its first start names pilot bypass on, once
@@ -395,6 +399,19 @@ async function start(args, { platform = hostPlatform(), home, readView, git, hos
   return undefined;
 }
 
+/** Has the running deck pause (`on`) or resume (`off`) through its one write, and throws unless it says it did. */
+async function setDeckPause(word) {
+  const response = await fetch(`${deckUrl()}/api/pause`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', ...bearer() },
+    body: JSON.stringify({ pause: word }),
+    redirect: 'error',
+    signal: AbortSignal.timeout(5000),
+  });
+  const { paused } = await response.json();
+  if (!response.ok || paused !== (word === 'on')) throw new Error(`it answered ${response.status}`);
+}
+
 export async function run(argv, deps) {
   // `--dir <path>` first: every verb runs there, so a sub-deck reaches a sibling worktree with no
   // `cd`, which its allowlist refuses (pilot-branch L25; QA's real run, F).
@@ -471,6 +488,22 @@ export async function run(argv, deps) {
       return refuse(`pilot deck --rotate: ${err.message}\n`);
     }
     openDeck();
+    return undefined;
+  }
+
+  if (command === 'deck' && flag === '--pause') {
+    const word = argv[2];
+    if ((word !== 'on' && word !== 'off') || argv.length > 3) {
+      process.stderr.write('usage: pilot deck --pause on|off\n');
+      process.exitCode = 2;
+      return undefined;
+    }
+    try {
+      await setDeckPause(word);
+    } catch {
+      return refuse('the deck is not answering; the pause is not set\n');
+    }
+    console.log(`deck ${word === 'on' ? 'paused' : 'resumed'}`);
     return undefined;
   }
 

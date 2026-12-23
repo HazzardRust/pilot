@@ -167,8 +167,7 @@ A thread passed to you is yours: wait on it with `pilot wait --as auditor --item
    of `node "${CLAUDE_PLUGIN_ROOT}/bin/pilot.mjs" audit spec <report.json> <id> [<id>...]`
    with the group's ids as separate arguments, exactly as `audit pick`
    printed them, never taken from the reply's text, which is the user's,
-   unedited, and `sliceCount`, which the deck requires: the sum of its rows'
-   efforts, each row's effort as slices (S 1, M 3, L 8). Then one
+   unedited, and no size: the architect sizes a ticket at Gate 1. Then one
    `deck_reply` on the audit item listing each ticket's id and naming any
    unknown ids back, and resolve it with
    `mcp__plugin_pilot_deck__deck_resolve`. The chain starts each ticket after

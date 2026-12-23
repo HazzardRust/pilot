@@ -37,7 +37,7 @@ const yellow = (title, extra = {}) => postStored({ kind: KIND_TICKET, title, bod
 
 /** A ticket signed through its own gate1, as the user signs one: yellow, its plan never granted. */
 function signed(title) {
-  const ticket = postItem({ kind: KIND_TICKET, sliceCount: 3, title, body: shapedTicketBody(title), repo: REPO });
+  const ticket = postItem({ kind: KIND_TICKET, title, body: shapedTicketBody(title), repo: REPO });
   takeLive(ticket.id);
   const plan = { artefact: 'docs/design/x/architecture.md', branch: 'feat/x', sha: '0'.repeat(40) };
   const gate = postItem({ kind: KIND_GATE1, title: 'Gate 1', body: 'The design.\nBase: pilot', repo: REPO, ...plan, locked: 1, slices: '| S1 |', sliceCount: 1, surface: false, ticket: ticket.id });

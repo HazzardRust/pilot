@@ -17,12 +17,13 @@ import path from 'node:path';
 import { assertVerdicts } from '../lineage.mjs';
 import { DeckRefusal, listItems, recordVerdicts } from '../store.mjs';
 import { tempDeck, withTicket } from '../testUtils.mjs';
+import { plan } from './lib/plan-fixture.mjs';
 
 const { callTool } = await import('../server.mjs');
 
 const git = (cwd, ...args) => execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
 const ARTEFACT = 'docs/design/x/architecture.md';
-const section6 = (...bullets) => `# X\n\n## 6. Assumed decisions\n\n${bullets.join('\n')}\n\n## 7. Out of scope\n`;
+const section6 = (...bullets) => plan(`## 6. Assumed decisions\n\n${bullets.join('\n')}\n\n## 7. Out of scope\n`);
 const refused = (...parts) => (error) => error instanceof DeckRefusal && parts.every((part) => error.message.includes(part));
 const ticketOf = (id) => listItems().find((item) => item.id === id);
 

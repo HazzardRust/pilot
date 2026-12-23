@@ -270,6 +270,7 @@ export function renderHomePage(
   lanes = { coPilots: {}, switches: {} },
   held = {},
   ticket = null,
+  pause = null,
 ) {
   const tabs = tabsOf(runs, items, numbers, agents, added, lanes);
   const tab = selected === null ? landingFor(tabs) : tabFor(tabs, selected);
@@ -296,7 +297,7 @@ export function renderHomePage(
     USAGE: renderUsage(tab),
     TABS: renderStrip(tabs, tab, queue, all, refused),
     STRIPS: renderStrips(tab, tabs, items, { ticket }),
-    EVERYTHING: renderEverything(tab, all, tabs, numbers, sessionRefused, alerts),
+    EVERYTHING: renderEverything(tab, all, tabs, numbers, sessionRefused, alerts, pause),
     QUEUE:
       (tab?.ended && (tab.runs.length || !tab.added) ? ENDED_NOTE : '') +
       renderQueue(waiting, folded, done, cardOf, now) +

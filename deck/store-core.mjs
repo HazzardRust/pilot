@@ -500,6 +500,7 @@ function detailOf(kind, given, blockedStep = false) {
 
   for (const [name, value] of Object.entries(given)) {
     if (value === undefined) continue;
+    if (Object.hasOwn(spec.refuses ?? {}, name)) throw new DeckRefusal(spec.refuses[name]);
     if (!takes.includes(name)) {
       throw new DeckRefusal(
         `a ${kind} item takes no ${name}. It takes ${takes.length ? takes.join(', ') : 'only a title and a body'}.`,

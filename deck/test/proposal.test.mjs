@@ -55,7 +55,7 @@ test('a proposal is posted without a ticket', (t) => {
 
 test('a proposal holds no gate1, signoff or gate2', (t) => {
   tempDeck(t);
-  const red = postItem({ kind: KIND_TICKET, title: 'Planned', body: shapedTicketBody('Planned'), repo: REPO, sliceCount: 1 });
+  const red = postItem({ kind: KIND_TICKET, title: 'Planned', body: shapedTicketBody('Planned'), repo: REPO });
   const yellow = postStored({ kind: KIND_TICKET, title: 'Built', body: shapedTicketBody('Built'), repo: REPO, sliceCount: 3, state: 'yellow' });
   const id = propose().content[0].text.match(/itm_[0-9a-f]+/)[0];
   const proposal = reread(id);

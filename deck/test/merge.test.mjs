@@ -2,7 +2,7 @@
  * Merging a red ticket into the live one (ticket-states spec 11; L14, L15, A2). During planning
  * the pilot folds a same-type red ticket into the live red one with `deck_ticket merge`: the
  * absorbed ticket closes "merged into" the host, and its title, body and comments arrive on the
- * host as one reply; the host's slice count becomes the sum and its body is never edited. A yellow
+ * host as one reply; no slice count is summed (edge-cases-in-plans A5) and its body is never edited. A yellow
  * ticket was signed on its own plan and never merges, either way round.
  *
  * Every test takes its own store; nothing touches the real deck or port 4321.
@@ -21,7 +21,9 @@ import { deckOnAPort, postStored, shapedTicketBody, takeLive, tempDeck } from '.
 
 const REPO = path.join('D:', 'work', 'pilot');
 
-const aTicket = (title, sliceCount = 60) => postItem({ kind: KIND_TICKET, sliceCount, title, body: shapedTicketBody(title), repo: REPO });
+const aTicket = (title) => postItem({ kind: KIND_TICKET, title, body: shapedTicketBody(title), repo: REPO });
+// A red ticket sized before edge-cases-in-plans A5, kept as the old store has it.
+const sized = (title, sliceCount) => postStored({ kind: KIND_TICKET, sliceCount, title, body: shapedTicketBody(title), repo: REPO, state: 'red' });
 const reread = (id) => listItems().find((item) => item.id === id);
 const refusedNaming = (...words) => (error) =>
   error instanceof DeckRefusal && words.every((word) => error.message.includes(word));
@@ -46,10 +48,10 @@ test('merging closes the absorbed ticket as merged into the live one', (t) => {
   assert.equal(reread(host.id).live, true, 'and live');
 });
 
-test('the host gains one reply carrying the absorbed body, and its slice count is the sum', (t) => {
+test('the host gains one reply carrying the absorbed body, and its old slice count is not summed', (t) => {
   tempDeck(t);
-  const host = aTicket('host', 60);
-  const absorbed = aTicket('absorbed', 45);
+  const host = sized('host', 60);
+  const absorbed = sized('absorbed', 45);
   addReply(absorbed.id, 'and the footer too');
   takeLive(host.id);
 
@@ -57,7 +59,7 @@ test('the host gains one reply carrying the absorbed body, and its slice count i
 
   const stored = reread(host.id);
   assert.equal(stored.body, host.body, 'the host body is never edited');
-  assert.equal(stored.sliceCount, 105);
+  assert.equal(stored.sliceCount, 60);
   const replies = messagesOf(stored);
   assert.equal(replies.length, 1);
   const [reply] = replies;
@@ -71,7 +73,7 @@ test('the host gains one reply carrying the absorbed body, and its slice count i
 
 test('merge is refused with no live planning ticket, a yellow source, or the live ticket itself', (t) => {
   tempDeck(t);
-  const host = aTicket('host');
+  const host = sized('host', 60);
   const absorbed = aTicket('absorbed');
   assert.throws(() => mergeTicket(absorbed.id), refusedNaming('no ticket is live'));
 
@@ -109,23 +111,24 @@ test('the merge is one store write', (t) => {
   assert.equal(writes.filter((file) => path.resolve(file) === path.resolve(storeFile())).length, 1, 'one writeDeck');
 });
 
-test('a merged ticket is not reopened: the host already carries its words and slice count (N6, QA F2)', (t) => {
+test('a merged ticket is not reopened: the host already carries its words (N6, QA F2)', (t) => {
   tempDeck(t);
-  const host = aTicket('host');
-  const absorbed = aTicket('absorbed');
+  const host = sized('host', 60);
+  const absorbed = sized('absorbed', 60);
   takeLive(host.id);
   mergeTicket(absorbed.id);
 
   assert.throws(() => reopenItem(absorbed.id), refusedNaming(absorbed.id, host.id));
   assert.throws(() => addReply(absorbed.id, 'one more thing'), refusedNaming(absorbed.id, host.id), 'nor by a reply');
   assert.equal(stateOf(reread(absorbed.id)), 'closed');
-  assert.equal(reread(host.id).sliceCount, 120, 'counted once');
+  assert.equal(reread(host.id).sliceCount, 60, 'never summed');
 });
 
-test('merging a 4 into a live 8 leaves the host at 12 and answers "12 slices"', async (t) => {
+// edge-cases-in-plans spec 9, E14: a ticket sized in the old store merges, and the reply names no count.
+test('a merge names no count', async (t) => {
   const base = await deckOnAPort(t);
-  const host = aTicket('host', 8);
-  const absorbed = aTicket('absorbed', 4);
+  const host = sized('host', 8);
+  const absorbed = sized('absorbed', 4);
   takeLive(host.id);
 
   const answer = await fetch(`${base}/api/tool`, {
@@ -135,8 +138,8 @@ test('merging a 4 into a live 8 leaves the host at 12 and answers "12 slices"', 
   });
   assert.equal(answer.status, 200);
   const { content } = await answer.json();
-  assert.equal(content[0].text, `Merged ${absorbed.id} into ${host.id}: 12 slices.`);
-  assert.equal(reread(host.id).sliceCount, 12);
+  assert.equal(content[0].text, `Merged ${absorbed.id} into ${host.id}.`);
+  assert.equal(reread(host.id).sliceCount, 8, 'the stored count is not summed, and not migrated');
   assert.equal(reread(absorbed.id).mergedInto, host.id);
 });
 
@@ -150,7 +153,7 @@ test('merging two tickets with no count leaves the host with no count, not "0 sl
   assert.equal('sliceCount' in reread(host.id), false);
 });
 
-test('merging two tickets with no count answers "no slice count", not "undefined slices"', async (t) => {
+test('merging two tickets with no count answers with no count, not "undefined slices"', async (t) => {
   const base = await deckOnAPort(t);
   const legacy = (title) => postStored({ kind: KIND_TICKET, title, body: shapedTicketBody(title), repo: REPO });
   const host = legacy('host');
@@ -163,13 +166,13 @@ test('merging two tickets with no count answers "no slice count", not "undefined
     body: JSON.stringify({ name: 'deck_ticket', arguments: { id: absorbed.id, action: 'merge' } }),
   });
   const { content } = await answer.json();
-  assert.equal(content[0].text, `Merged ${absorbed.id} into ${host.id}: no slice count.`);
+  assert.equal(content[0].text, `Merged ${absorbed.id} into ${host.id}.`);
 });
 
-test('a host with no count merging a ticket of 4 is left with 4 and answers "4 slices"', async (t) => {
+test('a host with no count merging an old ticket of 4 is left with none and answers no count', async (t) => {
   const base = await deckOnAPort(t);
   const host = postStored({ kind: KIND_TICKET, title: 'host', body: shapedTicketBody('host'), repo: REPO });
-  const absorbed = aTicket('absorbed', 4);
+  const absorbed = sized('absorbed', 4);
   takeLive(host.id);
 
   const answer = await fetch(`${base}/api/tool`, {
@@ -178,8 +181,8 @@ test('a host with no count merging a ticket of 4 is left with 4 and answers "4 s
     body: JSON.stringify({ name: 'deck_ticket', arguments: { id: absorbed.id, action: 'merge' } }),
   });
   const { content } = await answer.json();
-  assert.equal(content[0].text, `Merged ${absorbed.id} into ${host.id}: 4 slices.`);
-  assert.equal(reread(host.id).sliceCount, 4);
+  assert.equal(content[0].text, `Merged ${absorbed.id} into ${host.id}.`);
+  assert.equal('sliceCount' in reread(host.id), false);
 });
 
 // The merge comment names its caller (principles review, fix 3): the architect's merge step

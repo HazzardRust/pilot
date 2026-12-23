@@ -159,8 +159,8 @@ test('the reports section carries no form, and the tickets section carries only 
 
 test('tickets survive a daemon restart', (t) => {
   tempDeck(t);
-  postItem({ kind: KIND_TICKET, sliceCount: 60, title: 'Run 2', body: shapedTicketBody(), repo: ALPHA });
-  postItem({ kind: KIND_TICKET, sliceCount: 60, title: 'Run 3', body: shapedTicketBody(), repo: ALPHA });
+  postItem({ kind: KIND_TICKET, title: 'Run 2', body: shapedTicketBody(), repo: ALPHA });
+  postItem({ kind: KIND_TICKET, title: 'Run 3', body: shapedTicketBody(), repo: ALPHA });
 
   // What a restarted daemon reads is the file, and nothing it held in memory.
   const onDisk = JSON.parse(fs.readFileSync(storeFile(), 'utf8')).items;
@@ -179,7 +179,7 @@ test('an ended run keeps its tab while a ticket is open, and not for a report al
 test('removing a deck archives its open tickets and reports, so none chains later', (t) => {
   tempDeck(t);
   registerRun({ repo: ALPHA, pid: 999999 });
-  postItem({ kind: KIND_TICKET, sliceCount: 60, title: 'Run 2', body: shapedTicketBody(), repo: ALPHA });
+  postItem({ kind: KIND_TICKET, title: 'Run 2', body: shapedTicketBody(), repo: ALPHA });
   postItem({ kind: KIND_REPORT, title: 'Report', body: 'x', repo: ALPHA });
 
   removeDeck(ALPHA);

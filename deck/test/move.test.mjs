@@ -27,7 +27,7 @@ const { DeckRefusal, listItems, postItem, registerRun, resolveItem, setSlices } 
 const ALPHA = path.resolve('D:/work/alpha');
 const BETA = path.resolve('D:/work/beta');
 
-const aTicket = (title, repo = ALPHA) => postItem({ kind: KIND_TICKET, sliceCount: 60, title, body: shapedTicketBody(title), repo });
+const aTicket = (title, repo = ALPHA) => postItem({ kind: KIND_TICKET, title, body: shapedTicketBody(title), repo });
 const queue = (repo = ALPHA) => items.ticketQueueOf(listItems(), repo).map((item) => item.title);
 
 test('moveTicket up swaps a ticket with the open ticket above it in the same repository', (t) => {

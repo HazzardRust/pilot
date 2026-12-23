@@ -91,8 +91,14 @@ path the artefact is written to inside it
 (`docs/design/<slug>/architecture.md` when the repo has a `docs/` tree,
 otherwise the scratchpad), any handoffs already made, the commit trailer, PR
 footer and known flaky tests it copies into `brief.md`, and the instruction to
-send progress to `main`. It cuts slices of behaviours, each naming its evidence. It sends its proposed spec first, then posts each
+send progress to `main`. The brief names no size and no design of yours: the architect sizes the
+work from its own read of the code. It cuts slices of behaviours, each naming its evidence. It sends its proposed spec first, then posts each
 stashed question itself, with `ticket`, and records the answer in the artefact.
+
+Trivial is the architect's call, never yours before it reads: its report's `trivial: yes|no — <n> lines,
+<m> files` line decides it. Case: issue #274, repointing a deployment at another cloud project. The
+pilot sized it at 5 slices from a cloud inventory before reading one file; the read found 39 lines in
+21 files, almost all one default project id, one replace: `trivial: yes — 39 lines, 21 files`.
 
 Step 3 starts as soon as the architect sends its first findings, not when it
 finishes.

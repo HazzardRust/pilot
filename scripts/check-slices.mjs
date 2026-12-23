@@ -24,11 +24,11 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { crewRoles, overviewOf, overviewProblems } from './pr-overview.mjs';
+import { TEST_ITEM, edgeCaseGapsAt, fenced, specLines } from './edge-cases.mjs';
 
 /** The plugin's own `agents/`, whose `pilot-<role>.md` names are the overview's banned role words. */
 const AGENTS = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'agents');
 const MAX_LINES = 60;
-const TEST_ITEM = /^\s*(?:\d+[.)]|[-*+])(?:\s|$)/;
 const SEAM_FIRST = /^\d+\.\s+`[^`]+`:\s+`([^`]+)`\s+→\s+\S/;
 /** A blocker naming another ticket's PR, `#<digits>`. */
 const PR_WAIT = /^#\d+\b/;
@@ -36,16 +36,6 @@ const AFTER_FIELD = /·\s*after:\s*(.*?)\s*(?:·|$)/;
 const REASONED = /^S\d+\w*\s+\(.*\S.*\)$/;
 const NONE = new Set(['', '–', '-', '—']);
 const MODEL_LINE = /^Model: (?:sonnet|opus) — \S/;
-
-/** Per line, true when it sits inside a ``` fence (the fence lines themselves included). */
-function fenced(lines) {
-  let open = false;
-  return lines.map((line) => {
-    if (!line.startsWith('```')) return open;
-    open = !open;
-    return true;
-  });
-}
 
 /** The lines of a `## <name>` section, with their 1-based line numbers; a fenced `## ` line does not end it. */
 function section(lines, inFence, name) {
@@ -193,8 +183,6 @@ const REFERENCE = /^(?:spec|line|adr|step|slice|item|ticket|pr)s?$/i;
 const NUMERAL = /^(?!0\d)\d+(?:[.,]\d+)?(?:[–-]\d+|%|ms|s|m|h|k|x|kb|mb|gb|px|-[a-z]+)?$/i;
 const NUMBER_WORD = /\b(?:zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty)\b/i;
 const BOUND = /\b(?:at most|at least|exactly|within|under|no more than|fewer than)\b/i;
-const ID_CELL = /^(?:#|t|tickets?)$/i;
-const TABLE_RULE = /^\|?(?:\s*:?-+:?\s*\|)+\s*(?::?-+:?\s*)?$/;
 const EDGE = /^[("'*_[<>≤≥~]+|[)"'*_\],.;:!?]+$/g;
 
 /** The body of the `## <n>` section, `## <n>` to the next `## `, with 1-based line numbers. */
@@ -219,42 +207,18 @@ function hasBar(text) {
   return tokens.some((token, i) => NUMERAL.test(token) && !REFERENCE.test(tokens[i - 1] ?? ''));
 }
 
-/** §2's spec lines: each list item with its continuation, and each table body row without its id cells. */
-function specLines(body) {
-  const found = [];
-  let idCells = new Set([0]);
-  for (let k = 0; k < body.length; k++) {
-    const { line, text } = body[k];
-    const row = text.trimStart().startsWith('|');
-    if (!row) idCells = new Set([0]);
-    if (row) {
-      const cells = text.replace(/`[^`]*`/g, ' ').trim().replace(/^\||\|$/g, '').split('|');
-      if (TABLE_RULE.test(text.trim())) continue;
-      if (TABLE_RULE.test(body[k + 1]?.text.trim() ?? '')) {
-        idCells = new Set(cells.flatMap((cell, i) => (ID_CELL.test(cell.trim()) ? [i] : [])));
-        continue;
-      }
-      found.push({ line, text: cells.filter((_, i) => !idCells.has(i)).join(' ') });
-    } else if (TEST_ITEM.test(text)) {
-      let item = text.replace(TEST_ITEM, ' ');
-      while (k + 1 < body.length && /^\s{2,}\S/.test(body[k + 1].text) && !TEST_ITEM.test(body[k + 1].text)) {
-        item += ` ${body[++k].text}`;
-      }
-      found.push({ line, text: item });
-    }
-  }
-  return found;
-}
-
 /**
  * Problems with an architecture artefact's text: rule `spec-bar` for each §2 line with no bar,
  * `spec-practitioner` when §2 holds no `practitioner:` tag and `spec-red-team` when §6 and §8
  * hold no `red team:` line (spec 4, A1); a marker inside a code span or a fence does not count.
+ * Spec lines stop at `### 2.1 Edge cases`, whose rows need no bar; rule `edge-case` names each
+ * `edgeCaseGaps` sentence at its row's line (edge-cases-in-plans spec 2, 4, 13).
  */
 export function checkSpec(markdown) {
   const lines = markdown.replace(/(?:\r?\n)+$/, '').split(/\r?\n/);
   const second = sectionLines(lines, 2);
-  const spec = specLines(second);
+  const inFence = fenced(lines);
+  const spec = specLines(markdown);
   if (spec.length === 0) return [{ line: 1, rule: 'spec-bar', message: 'no `## 2` section with spec lines (a list or a table)' }];
   const problems = spec
     .filter(({ text }) => !hasBar(text))
@@ -263,7 +227,6 @@ export function checkSpec(markdown) {
       rule: 'spec-bar',
       message: 'carries no bar: a numeral outside code and identifiers, a number word or a bound phrase such as "at most"',
     }));
-  const inFence = fenced(lines);
   const marked = (body, marker) => body.some(({ line, text }) => !inFence[line - 1] && marker.test(text.replace(/`[^`]*`/g, ' ')));
   if (!marked(second, /\bpractitioner:/i)) {
     problems.push({ line: second[0].line - 1, rule: 'spec-practitioner', message: '§2 carries no `practitioner:` tag from the depth step' });
@@ -272,7 +235,8 @@ export function checkSpec(markdown) {
   if (!marked([...sixth, ...sectionLines(lines, 8)], /\bred team:/i)) {
     problems.push({ line: sixth.length ? sixth[0].line - 1 : 1, rule: 'spec-red-team', message: '§6 and §8 carry no `red team:` line' });
   }
-  return [...problems, ...overviewPlain(lines, inFence)];
+  const edgeGaps = edgeCaseGapsAt(markdown).map(({ line, message }) => ({ line, rule: 'edge-case', message }));
+  return [...problems, ...edgeGaps, ...overviewPlain(lines, inFence)];
 }
 
 /**

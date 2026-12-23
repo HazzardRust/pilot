@@ -252,7 +252,7 @@ fn typing_searches_the_deck_and_back_leaves_the_archive() {
             let id = id_in(&tool(
                 &deck,
                 "deck_post",
-                json!({ "kind": "ticket", "title": title, "body": body, "repo": "C:/work/alpha", "author": "", "sliceCount": 1 }),
+                json!({ "kind": "ticket", "title": title, "body": body, "repo": "C:/work/alpha", "author": "" }),
             ));
             tool(&deck, "deck_resolve", json!({ "id": id, "resolution": "done", "author": "" }));
             id

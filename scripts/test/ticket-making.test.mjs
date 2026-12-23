@@ -117,7 +117,7 @@ test('the proposal table keeps its header row', () => {
   const proposal = section(read(SKILL_REL), 'The proposal');
 
   // lint: the proposal table's columns exist
-  assert.match(proposal, /^\| # \| Ticket \| Holds \| Why together \| Found \| Estimate \| Position \|$/m);
+  assert.match(proposal, /^\| # \| Ticket \| Holds \| Why together \| Found \| Position \|$/m);
 });
 
 test('agents/pilot.md keeps its ticket-making row', () => {
