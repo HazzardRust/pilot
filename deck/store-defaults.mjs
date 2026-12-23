@@ -3,9 +3,11 @@
  * which re-exports every name here, because that file is at the deck's size bar.
  */
 
+import { EVENT } from '../hooks/lib/deck-events.js';
 import { isBlockedStep } from './blocked-shape.mjs';
 import { CLOSED_WITH, KIND_QUESTION, isBlocking, isOpen, messagesOf } from './items.mjs';
-import { DeckRefusal, readDeck, seqOf, writeDeck } from './store-core.mjs';
+import { DeckRefusal, readDeck, writeDeck } from './store-core.mjs';
+import { deckLine } from './store-stage.mjs';
 
 /** How long a plain question waits on the user before the deck takes its default (never-stuck spec 10). */
 export const DEFAULT_MS = 20 * 60_000;
@@ -43,7 +45,7 @@ export function takeDefault(id) {
   const item = deck.items.find((candidate) => candidate.id === id);
   if (!item || !defaultsDue([item], Date.now()).length) throw new DeckRefusal(`item ${id} has no default due`);
   const at = new Date().toISOString();
-  item.replies = [...messagesOf(item), { from: 'deck', author: 'deck', text: item.recommended, repliedAt: at, seq: (deck.seq = seqOf(deck) + 1), default: true }];
+  item.replies = [...messagesOf(item), { ...deckLine(deck, EVENT.defaultTaken, item.recommended, at), default: true }];
   item.resolution = `Assumed: ${item.recommended} (no answer ${DEFAULT_MS / 60_000} min)`;
   item.resolvedAt = at;
   item.resolvedBy = 'deck';

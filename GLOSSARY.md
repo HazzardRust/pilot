@@ -392,9 +392,29 @@ _Avoid_: Poll, wake read
 A `deck_read` the deck handled in over 1 s, or one met with an event-loop delay over 1 s; it leaves one line in the deck's log.
 _Avoid_: Timeout (that is the client giving up)
 
+**Deck event**:
+The name of what a message the deck writes by itself reports (`landing-short`, `default-taken`, `replanned`), stored on the message as `event`, one per message; the thread's state, the hook's notice and `pilot wait` are all worded from it.
+_Avoid_: Message type, notification
+
+**Deck note**:
+A deck message with no event this deck knows, stored before events or by a newer deck; its label says nothing is owed.
+_Avoid_: Untagged event, plain message
+
+**Quiet message**:
+A deck message stored with no `seq`, as `replanned` is: it wakes no session and holds no turn, and is seen at the next read of its thread. The word is about one message here; a crew kind's quiet is the live window its agent may go without a tool call.
+_Avoid_: Silent message, muted message
+
+**Waking message**:
+A deck message with a `seq`: handed to its owner once, and it holds the owner's turn until answered.
+_Avoid_: Alert, ping
+
+**Deck pause**:
+The user's stored, deck-wide stop on new work: while it is set no lane refuses and no lane line names a next ticket, and work in hand and the user's replies go on as before.
+_Avoid_: Stash (that is one ticket's), hold, freeze
+
 **Idle**:
 A repository's pilot with no live main-lane ticket and no live co-pilot, as `/api/record` serves it in `idle`; its clock is the repository's newest posting, reply or resolve, never the session's turns.
-_Avoid_: Quiet (that is a crew kind's live window), asleep, inactive
+_Avoid_: Quiet (that is a crew kind's live window, or a deck message that wakes nobody), asleep, inactive
 
 **Idle limit**:
 How long an idle pilot keeps listening before it lets go: 60 minutes, the prompt-cache hour, or `PILOT_IDLE_MINUTES` in the daemon's environment.

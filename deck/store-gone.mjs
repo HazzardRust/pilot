@@ -6,6 +6,7 @@
 
 import path from 'node:path';
 
+import { EVENT } from '../hooks/lib/deck-events.js';
 import { hostPlatform, pathKey } from '../hooks/lib/platform.js';
 
 export const IN_FLIGHT = new Set(['running', 'queued']);
@@ -27,7 +28,7 @@ export function markGone(deck, sourceHost, at) {
   const items = deck.items.map((item) => {
     if (!isMap(item) || !isMap(item.landing) || !IN_FLIGHT.has(item.landing.state)) return item;
     const { pid, ...landing } = item.landing;
-    const replies = [...(Array.isArray(item.replies) ? item.replies : []), { from: 'pilot', author: 'deck', text: line, repliedAt: at }];
+    const replies = [...(Array.isArray(item.replies) ? item.replies : []), { from: 'pilot', author: 'deck', event: EVENT.landingProgress, text: line, repliedAt: at }];
     return { ...item, landing: { ...landing, state: 'interrupted', at, line }, replies };
   });
   return { ...deck, items };
