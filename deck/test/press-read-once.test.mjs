@@ -540,3 +540,20 @@ test('a closing report refused at the write stores nothing, and a retry posts it
   await post();
   assert.deepEqual([on(KIND_STEPS).length, on(KIND_REPORT).length], [1, 1]);
 });
+
+test("a closing report whose lander's move cannot be stamped is stored whole, and the throw is logged", async (t) => {
+  tempDeck(t);
+  const { repo, ticket, on, post } = reportable({ resolution: 'landed at 1a2b3c4', resolvedAt: ago(1000) });
+  const moved = ago(60_000);
+  writeLander(repo, { pid: 4243, startedAt: moved, lastMoveAt: moved, moveless: 0 });
+  const logged = t.mock.method(console, 'error', () => {});
+  const clock = t.mock.method(Date, 'now', () => 9e15); // past the last date there is, so the stamp's toISOString throws
+
+  await post();
+  clock.mock.restore();
+
+  assert.ok(logged.mock.calls.some(({ arguments: [said] }) => said === '[deck] a lander move was not stamped:'));
+  assert.deepEqual([on(KIND_STEPS).length, on(KIND_REPORT).length], [1, 1]);
+  assert.equal(recordsFor(repo).find((record) => record.ticket === ticket).finished, 'closing report posted');
+  assert.equal(readLander(repo).lastMoveAt, moved);
+});
