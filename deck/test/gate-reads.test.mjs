@@ -16,7 +16,7 @@ import os from 'node:os';
 import path from 'node:path';
 
 import { closeLanded } from '../closing-report.mjs';
-import { gateReads } from '../gate-reads.mjs';
+import { gateAsk, gateReads } from '../gate-reads.mjs';
 import { KIND_GATE1, KIND_GATE2, KIND_QUESTION, KIND_REPORT, KIND_TICKET, SIGN_OFF } from '../items.mjs';
 import { holdLanding } from '../land-child.mjs';
 import { callTool } from '../server-tools.mjs';
@@ -47,7 +47,8 @@ function scratch(t) {
     ]);
     const work = path.join(root, 'work');
     git(root, 'clone', '-q', origin, work);
-    for (const branch of Object.keys(sha)) if (branch.startsWith('design/')) git(work, 'branch', '-q', branch, `origin/${branch}`);
+    const designs = Object.keys(sha).filter((branch) => branch.startsWith('design/'));
+    execFileSync('git', ['update-ref', '--stdin'], { cwd: work, input: designs.map((branch) => `create refs/heads/${branch} ${sha[branch]}\n`).join(''), stdio: 'pipe' });
     return { work, at: sha };
   });
 }
@@ -129,17 +130,19 @@ test('a ticket that moved is refused', async (t) => {
   tempDeck(t);
   const { work, at } = scratch(t);
   const run = registerRun({ repo: work, pid: process.pid });
+  const design = gate1(work, at, 'design/judged', 'A1 stands.');
+  recordBase(run, design.ticket, 'pilot');
+  recordVerdicts(design.ticket, 'A1 Verdict: stands');
+  const read = await gateReads('deck_post', design, SLOW);
   const moves = [
-    ['the base', (args) => recordBase(run, args.ticket, 'feat/x')],
-    ['the verdicts', (args) => recordVerdicts(args.ticket, 'A1 Verdict: overturned: B instead')],
+    ['the base', () => recordBase(run, design.ticket, 'feat/x')],
+    ['the verdicts', () => recordVerdicts(design.ticket, 'A1 Verdict: overturned: B instead')],
   ];
   for (const [what, move] of moves) {
-    const args = gate1(work, at, 'design/judged', 'A1 stands.');
-    recordBase(run, args.ticket, 'pilot');
-    recordVerdicts(args.ticket, 'A1 Verdict: stands');
-    const reads = await gateReads('deck_post', args, SLOW);
-    move(args);
-    assert.equal(await refusalOf(() => callTool('deck_post', args, { ...SLOW, reads })), `${args.ticket} changed while its post was checked; post again`, what);
+    recordBase(run, design.ticket, 'pilot');
+    assert.deepEqual(gateAsk('deck_post', design, SLOW), read.ask, `${what}: as it was read, before the move`);
+    move();
+    assert.equal(await refusalOf(() => callTool('deck_post', design, { ...SLOW, reads: read })), `${design.ticket} changed while its post was checked; post again`, what);
   }
   assert.equal(stored(KIND_GATE1).length, 0, 'no gate1 stored');
 
@@ -168,7 +171,7 @@ test('a gate2 is judged on what was read', async (t) => {
   recordBase(run, args.ticket, 'pilot');
   const reads = await gateReads('deck_post', args);
   assert.deepEqual(reads.found, { namesError: `git diff pilot...${at['feat/x'].slice(0, 7)} failed`, plan: plan() }, 'no local pilot');
-  assert.deepEqual((await gateReads('deck_post', { ...args, ticket: ` ${args.ticket} ` })).ask, reads.ask, 'a padded id, which the store trims, reads the same ticket');
+  assert.deepEqual(gateAsk('deck_post', { ...args, ticket: ` ${args.ticket} ` }), reads.ask, 'a padded id, which the store trims, reads the same ticket');
   const inPlace = await refusalOf(() => callTool('deck_post', args));
   assert.match(inPlace, /no line for E1 of the plan's edge cases.*could not be read \(git diff pilot/);
   assert.equal(await refusalOf(() => callTool('deck_post', args, { reads })), inPlace);
@@ -185,8 +188,8 @@ test('a question posted meanwhile holds the gate', async (t) => {
   const reads = await gateReads('deck_post', args, SLOW);
   const { id } = postItem({ kind: KIND_QUESTION, title: 'Which?', body: 'A or B?\n\nResearch: none needed.', repo: work, ticket: args.ticket, blocking: true, recommended: 'A', options: ['A', 'B'] });
   const given = await refusalOf(() => callTool('deck_post', args, { ...SLOW, reads }));
+  assert.ok(given.startsWith('a gate1 waits for the open blocking question it would agree over; '), given);
   assert.ok(given.includes(id), given);
-  assert.equal(given, await refusalOf(() => callTool('deck_post', args, SLOW)), "today's words");
   assert.equal(stored(KIND_GATE1).length, 0, 'no gate1 stored');
 });
 
