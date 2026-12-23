@@ -29,10 +29,14 @@
         "S2"
       ],
       "branch": "slice/installed-commit-s3"
+    },
+    {
+      "slice": "installed-commit",
+      "state": "landing started in C:\\Users\\jrylk\\Projects\\pilot-feat-installed-commit"
     }
   ],
   "next": "gate2 itm_5c51df81dc2b is posted on PR #284 at e9e0161e, all checks green. Waiting on the user's Sign off; the deck lands it on the press. Then reply Findings: on the closing report: no principles pass on the short path; the PORT_HELD wording coupling to whoHolds is left as is, a distinct exit code would be sturdier.",
-  "updatedAt": "2026-12-22T20:04:22.208Z",
+  "updatedAt": "2026-12-23T01:35:46.468Z",
   "friction": [
     {
       "agent": "pilot-architect",
@@ -80,6 +84,11 @@
       "agent": "pilot-implementer",
       "what": "a held port has no exit code of its own, so scratch.mjs matches the daemon's log wording; rewording whoHolds would silently end the retry",
       "evidence": "deck/scratch.mjs PORT_HELD, deck/daemon.mjs:169-177"
+    },
+    {
+      "agent": "pilot-lander",
+      "what": "a landing timed out at 30 min and started over; the Windows check alone took 20 min and other full test runs shared the machine",
+      "evidence": "itm_5c51df81dc2b, 01:05Z to 01:35Z"
     }
   ],
   "trailers": {
