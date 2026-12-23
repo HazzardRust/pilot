@@ -17,7 +17,7 @@ import { PassThrough } from 'node:stream';
 
 import { KIND_GATE2, KIND_TICKET, NOT_YET, OWNER_ANSWER_MS, SIGN_OFF } from '../items.mjs';
 import { addPilotMessage, addReply, fallbackDue, listItems, postSteps } from '../store.mjs';
-import { explorerArgs, summonExplorer, withLiveExplorers } from '../explorer-summons.mjs';
+import { explorerArgs, explorerPrompt, summonExplorer, withLiveExplorers } from '../explorer-summons.mjs';
 import { headlessEnv } from '../headless-start.mjs';
 import { TOOLS } from '../tools.mjs';
 import { denyCovers } from '../../scripts/install-permissions.mjs';
@@ -132,9 +132,9 @@ test('common slips are denied', (t) => {
   for (const command of ['git push origin side', 'gh pr view 1']) assert.equal(ruleFor(command), undefined, command);
 });
 
-/** The text inside the prompt's `name` fence, and the fence itself. */
+/** The text inside the prompt's `name` fence, and the fence itself: the longest, since a message may forge a shorter one. */
 const fenced = (prompt, name) => {
-  const fence = prompt.match(new RegExp(`^(\`{3,})${name}$`, 'm'))?.[1];
+  const fence = [...prompt.matchAll(new RegExp(`^(\`{3,})${name}$`, 'gm'))].map((match) => match[1]).sort((a, b) => b.length - a.length)[0];
   assert.ok(fence, `a ${name} fence`);
   const from = prompt.indexOf(`${fence}${name}\n`) + fence.length + name.length + 1;
   return { fence, inside: prompt.slice(from, prompt.indexOf(`\n${fence}\n`, from)) };
@@ -152,7 +152,9 @@ test("only the user's reply is the ask", async (t) => {
   calls[0].child.emit('exit', 0, null);
   await settled();
 
-  const prompt = calls[1].stdin;
+  const item = reread(steps.id);
+  const prompt = explorerPrompt(item, [item.replies.at(-1)]);
+  assert.equal(calls[1].stdin, prompt, 'a summons passes only the reply nobody was handed');
   const asked = fenced(prompt, 'ask');
   assert.equal(asked.inside, ask, 'the unhanded reply and nothing else');
   const thread = fenced(prompt, 'thread');
