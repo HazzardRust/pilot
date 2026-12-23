@@ -32,7 +32,7 @@
  * delete nothing.
  */
 
-import { execSync, spawnSync } from 'node:child_process';
+import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -58,25 +58,10 @@ import { CARGO_DEFERRED, scopeOf } from './select-tests.mjs';
 import { headOf, ledgerHome, RECORDS, recordRun, reusableRun, worktreeTree } from './test-ledger.mjs';
 import { holderFrom, runRecord } from './worktrees.mjs';
 
+import { installPackages, localConfig, PNPM_LOCK } from './install-packages.mjs';
 import { MAX_SLICE_TRAILERS, TRAILER, assertEvidence, trailerRefusal } from './trailers.mjs';
 
 export { git, TRAILER };
-
-const PNPM_LOCK = 'pnpm-lock.yaml';
-
-/** This repository's own `git config <key>`, or null: local only, so no other file can name a command to run. */
-function localConfig(cwd, key) {
-  const read = spawnSync('git', ['config', '--local', '--no-includes', '--get', key], { cwd, encoding: 'utf8', windowsHide: true });
-  return (read.status === 0 && read.stdout.trim()) || null;
-}
-
-/** How the repository in `cwd` installs: its `pilot.install`, for any other package manager, else its lockfile's exact install. */
-export function installCommand(cwd) {
-  return localConfig(cwd, 'pilot.install') ?? (fs.existsSync(path.join(cwd, PNPM_LOCK)) ? 'pnpm install --frozen-lockfile' : 'npm ci');
-}
-
-// A command string, not a file and arguments: `npm` is `npm.cmd` on Windows and needs a shell.
-export const installPackages = (cwd) => execSync(installCommand(cwd), { cwd, stdio: 'ignore', windowsHide: true });
 
 /** A run record row's `S<n> <title>` as the slice merge's subject, `feat(<slug>): S<n> <title>`, the title lower-case first (A3). */
 export function sliceSubject(slug, row) {

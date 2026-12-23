@@ -21,7 +21,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-const { installCommand, integrate, main } = await import('../integrate.mjs');
+const { integrate, main } = await import('../integrate.mjs');
+const { installCommand } = await import('../install-packages.mjs');
 const { githubHost } = await import('../../deck/host-github.mjs');
 
 const git = (cwd, ...args) => execFileSync('git', args, { cwd, encoding: 'utf8' }).trim();
