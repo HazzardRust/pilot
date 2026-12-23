@@ -16,3 +16,15 @@ Facts gathered before the plan. The user chose "Any command, common slips blocke
 | A pull-request rule on the pilot branch would refuse `pilot land`, which pushes its merge there | `scripts/sync.mjs:160` |
 
 Probe 2 (2026-12-23, L4 rules, no `--restricted`): `pilot land x` and `pilot sync x` refused although the user allows them.
+
+## S2 behaviour 3, the live run: red on Windows (2026-12-24, at c49cddd9)
+
+The user pressed Run it (itm_7394e8075d16). The run used the slice's own `summonExplorer`, an 80 s limit and `sleep 271` run through Bash.
+
+- At the limit the explorer, its helper programs and both `bash.exe` ended, and the thread got its "was stopped after 5 minutes" line.
+- `sleep.exe` (28256) was still running 5 s later. Before the limit it was already outside the explorer's tree: its parent, 34136, was in no listing of that tree. So a stop by parent pid (`killTree`) does not reach it. Likely cause, not confirmed: how Git Bash starts a program.
+- So spec 5 is not met on Windows, and the line on the thread is wrong for such a command. S2 needs a fix before it is integrated. `stopTree` in deck-never-blocks calls the same `killTree`.
+
+Earlier tries ended in 1.6 s because `deck/testUtils.mjs` points HOME and USERPROFILE at an empty folder, so the child found no pilot plugin. The script now passes the real home to the child.
+
+Script: `C:/Users/jrylk/.claude/pilot/live/explorer-any-command-s2/run.mjs`. Set `S` to a new folder holding `store`, `home` and a git `repo`, and set `REAL_HOME` to the user's home.
