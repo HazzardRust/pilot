@@ -50,7 +50,7 @@
     },
     {
       "slice": "S6 A new blocking call fails the suite, and the bench proves the bar",
-      "state": "pushed bf49cb2",
+      "state": "integrated",
       "after": [
         "S4",
         "S5",
@@ -127,7 +127,7 @@
     },
     {
       "slice": "S15 The first press after a start never holds the deck",
-      "state": "implementing",
+      "state": "pushed a626df1",
       "after": [
         "S6",
         "S13"
@@ -136,39 +136,9 @@
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-deck-never-blocks-s15"
     }
   ],
-  "next": "Integrating S6 (bf49cb2, bench bar missed); S15 building from it, its bench waits for my word once the suite ends. Then rebase and integrate S15, full CI wait on the tip, reviews (fundamentalist, bug-finder, security-reviewer: routes and process starts hit the trigger) and QA in one message, PR #286. Gate 2 lists S3 B8, S4 B8 and S13's first press as missed.",
-  "updatedAt": "2026-12-23T13:14:58.410Z",
+  "next": "Integrating S15 (a626df1, caps re-pinned, full suite). Then full CI wait on the tip, and in one message fundamentalist, bug-finder, security-reviewer and QA on PR #286. Judge the start's other writers (friction) with the findings.",
+  "updatedAt": "2026-12-23T13:58:25.097Z",
   "friction": [
-    {
-      "agent": "pilot",
-      "what": "S11 brief: in deck/test/daemon-rss.test.mjs keep CEILING at 96 MB when process.env.CI is set, 104 MB otherwise, readings beside it. Pilot's decision, assumed; list it at Gate 2 with its cost: up to 8 MB of growth passes on this machine, CI still catches it",
-      "evidence": "medians of 5, CPU at 100%: main 96.4 MB, cf8ba780 97.9, 7be80b13 98.3, S3 98.8; CI reads 73 to 90; the cause of the rise here is unknown"
-    },
-    {
-      "agent": "pilot-co-pilot",
-      "what": "an Ubuntu-only wait on CI hid a Windows red; test runs of another repository held S3 up about 14 minutes",
-      "evidence": "S10, 7be80b13"
-    },
-    {
-      "agent": "pilot-implementer",
-      "what": "`node scripts/gate.mjs --cost` on one 10 s test file ran past 170 s under load, because it first syntax-checks all 1265 files and checks ledgers",
-      "evidence": "S3's pins at 4f7060cb"
-    },
-    {
-      "agent": "pilot-co-pilot",
-      "what": "OPEN: S3's full run at eb0322ef also failed 2 Rust tests, missed by the record's `6904 pass, 1 fail`, which counts Node only: queue::a_post_shows_its_card_within_a_second (a 1 s limit) and queue::the_fold_is_drawn_shut_and_counted_and_opens (deck --stop refused). S3 touches neither path; load is likely, not proven. S11's integrate, without S3, is the control",
-      "evidence": "20261223T074406543Z-slice-deck-never-blocks-s3.log lines 7923-7938: 426 passed; 2 failed, 323 s, CPU at 100%"
-    },
-    {
-      "agent": "pilot-implementer",
-      "what": "the gate's default reporter hides the `idle rss` line on a pass",
-      "evidence": "S11: first non-CI run printed only `tests 2, pass 2`; reran with --test-reporter=spec"
-    },
-    {
-      "agent": "pilot-co-pilot",
-      "what": "CLOSED: the 2 Rust queue tests red in S3's 07:44Z run were the loaded machine, not S3: both passed in S11's integrate without S3 and in S3's own full integrate; no test was changed, so they can fail again under load",
-      "evidence": "0075cd72 (917 pass) and aeb2db12 (6905 pass, full suite, 21 min)"
-    },
     {
       "agent": "pilot-co-pilot",
       "what": "S12's brief, no slice file: gate-reads.test.mjs:97 wants 5 ticks of a 20 ms timer during a gate1's reads, and Ubuntu's git finished them in about 80-100 ms, 4 ticks; step to 5 ms, bar kept, proof `Fixes: gate (ubuntu-latest): deck/test/gate-reads.test.mjs` by the edited file and a review naming it",
@@ -338,6 +308,36 @@
       "agent": "pilot-implementer",
       "what": "deck/testUtils.mjs clears PILOT_DECK_DIR on import, so a script that sets it first writes to a temporary home; and old bench folders stay in Temp, one with a deck.json from 15 December",
       "evidence": "S6's report; bench-deck-Ird5yZ left alone, not ours"
+    },
+    {
+      "agent": "pilot",
+      "what": "S15 taken whole at 211 changed lines, review fixes to 260. Integrate only if its report shows: a warm-up that throws or never ends leaves no press waiting (tests); the hung-up session guard red without it; 10 runs with the longest hold (each under 1 s) and the longest press wait apart. Over 1 s, or a press over 3 s: stop, send main the numbers with the alternative, warm before taking presses",
+      "evidence": "main, 2026-12-23. Gate 2 states both figures beside 176 to 240 ms before this feature"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "S15's cause confirmed: first write 145 to 197 ms with the warm-up finished, 536 to 1009 cut short, 608 to 860 with none; in the real daemon the warm-up was still running at press 1 in 3 runs of 3",
+      "evidence": "S15's message, 7.23 MB store copy, 3 runs each"
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "For Gate 2, S15's 10 runs: longest time without an answer 434, 681, 438, 235, 572, 410, 474, 347, 354, 577 ms; press 1 waited 692, 726, 385, 215, 315, 548, 639, 435, 218, 843 ms. Before this feature press 1 took 176 to 240 ms, so the first press after a start is slower, never frozen over 1 s",
+      "evidence": "S15's report at bffedcb2, 7.23 MB store copy, CPU mean 26 to 53%"
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "OPEN, to judge with step 7's findings: at a start, closeLandedAtStart, noticeExported, landing adoption and the lander check can still write before the warm-up ends and hold the deck 0.5 to 1 s, perhaps 1.6; not timed. Moving the first two behind it is a small change in daemon.mjs",
+      "evidence": "S15's report, pushback; order against L8 to be checked"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "server-routes and server-wait had no spare lines, so S15 joined existing lines to make room",
+      "evidence": "both at 799 lines, bffedcb2"
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "ASSUMED: the suite's process caps are re-pinned by the gate file's own rule, 15080 to 15109 and git 13455 to 13474, for S6's driven test (35 starts, git 24); listed at Gate 2. S6's integrate reused a selected run, so the overrun showed one 19-minute integrate later, on S15",
+      "evidence": "S15's integrate log 20261223T133449086Z: spawns 15088 (node 1159, git 13456, other 473); CI green at 07f13f28 on every leg"
     }
   ],
   "trailers": {
@@ -526,6 +526,18 @@
         "Evidence: B4 test: Existing tests, green: `running, then queued, are stored before each Sign off is answered`; `a second press is queued`; `the settle starts the queued one`; `a second Sign off queues behind a recreate`; `a child that cannot start, a spawn that throws, and a killed land each settle refused once`; `a timed-out child reads timed out`.",
         "Evidence: B5 run: S14: 624, 594 and 698 ms. dea56bec: 1077, 731 and 717 ms. The settle's hold alone fell to 409, 375 and 516 ms."
       ]
+    },
+    "S15": {
+      "at": "a626df1c5ea556dd14744b82291934ab07d8d88c",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE",
+        "Review: pilot:typescript-reviewer ace47b44f8e2ff25f 0/0/0/1/0 0 0 0 1",
+        "Evidence: B1 run: Confirmed. First write 145-197 ms with the warm-up finished, 536-1009 ms cut short, 608-860 ms with none (3 runs each)",
+        "Evidence: B2 test: Red with waiting switched off, green after. Nothing is stored until the warm-up ends, while health, home and a thread page answer",
+        "Evidence: B3 test: A failed and a never-ending warm-up both let the presses through and are logged. The failure test was red with waiting switched off; the never-ending test was added later and has no red run",
+        "Evidence: B4 test: Four presses stored once each, in order, with a turn of the event loop between them. Red with waiting switched off, and red without the separate turns",
+        "Evidence: B5 run: Health max 235-681 ms over 10 runs, all under 700"
+      ]
     }
   },
   "gate1At": "2026-12-22T23:34:19.955Z",
@@ -671,7 +683,8 @@
     {
       "agent": "pilot-implementer",
       "slice": "S15",
-      "start": "2026-12-23T13:14:40.000Z"
+      "start": "2026-12-23T13:14:40.000Z",
+      "end": "2026-12-23T13:35:00.000Z"
     }
   ],
   "tests": [
@@ -917,6 +930,24 @@
       "exit": 0,
       "minutes": 0.96,
       "at": "2026-12-23T13:13:27.564Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/deck-never-blocks-s15",
+      "sha": "bffedcb2a734e641fe2680a33f93aa3fe5ec12fa",
+      "scope": "selected 73 of 876 test files since 07f13f2; deferred: selection is 56480 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 1.24,
+      "at": "2026-12-23T13:26:30.651Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/deck-never-blocks",
+      "sha": "07f13f28987e9849dc7ea51c6eec1cbb1efee335",
+      "scope": "full suite: selection is 54990 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 19.42,
+      "at": "2026-12-23T13:54:14.506Z"
     }
   ]
 }
