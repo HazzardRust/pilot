@@ -71,9 +71,12 @@ fn a_video_has_its_box_from_the_start_and_says_why_inside_it() {
     let before = rect(&rt, &key("video"));
     assert_eq!(before[2..], [480.0, 270.0]);
     let whole = rect(&rt, &format!("media-{}", files[0].id));
-    let play = rect(&rt, &key("play"));
-    let under = whole[1] + whole[3] - (play[1] + play[3]);
-    assert!(under < 10.0, "{under} blank under the controls");
+    let name = rect(&rt, &key("download"));
+    let under = whole[1] + whole[3] - (name[1] + name[3]);
+    assert!(under < 10.0, "{under} blank under the name");
+    // Its controls are as wide as it from the start, and end with it.
+    let [x, _, w, _] = rect(&rt, &key("volume"));
+    assert!((x + w - (before[0] + before[2])).abs() < 1.0, "{x} + {w}");
     press(&mut rt, &key("play"));
     frame_until(&mut rt, "it says so", |rt| rt.find(&key("said")).is_some());
     let said = rect(&rt, &key("said"));

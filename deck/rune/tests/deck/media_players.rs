@@ -6,13 +6,14 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
+use crate::media_viewer::{self, frame_until, mp4, press, window_with};
 use crate::support::{self, wav};
 
 use pilot_deck::act::Action;
 use pilot_deck::app::State;
 use pilot_deck::client::{Descriptor, Query};
 use pilot_deck::regions::media::{self, seek_to, step_seek};
-use rune::{Env, Player, Runtime};
+use rune::{Env, Key, Player, Runtime};
 
 fn scratch_file(name: &str, bytes: &[u8]) -> PathBuf {
     let dir = std::env::temp_dir().join(format!("pilot-rune-players-{}", std::process::id()));
@@ -216,6 +217,41 @@ fn a_player_offers_no_speed() {
     assert!(
         rt.find(&format!("{key}-speed-0")).is_none(),
         "no speed chip"
+    );
+}
+
+#[test]
+fn a_clip_muted_before_its_first_play_plays_silent_and_a_press_on_the_picture_plays_it() {
+    let (_deck, mut rt, files) = window_with(&[("clip.mp4", mp4())]);
+    let key = |part: &str| format!("media-{}-{part}", files[0].id);
+    let says = |rt: &Runtime<State>, words: &str| {
+        let mut drawn = rt.elements().into_iter().filter_map(|el| el.text);
+        drawn.any(|text| text == words)
+    };
+    assert!(says(&rt, "0:00 / 0:00"), "its time, before any Play");
+    press(&mut rt, &key("mute"));
+    assert!(rt.state.regions.media.player(&files[0].id).is_none());
+    // Down on the volume beside it, which reads 0: still silent, not a step under the volume it had.
+    rt.set_tab_visits_controls(true);
+    media_viewer::key(&mut rt, Key::Tab);
+    media_viewer::key(&mut rt, Key::Down);
+    press(&mut rt, &key("video"));
+    frame_until(&mut rt, "the press fetched it", |rt| {
+        let player = rt.state.regions.media.player(&files[0].id);
+        player.is_some_and(|player| player.muted() || player.volume() == 0.0)
+    });
+}
+
+#[test]
+fn a_log_opens_at_its_own_address_and_downloads() {
+    let (deck, mut rt, files) = window_with(&[("server.log", b"one line\n".to_vec())]);
+    let key = |part: &str| format!("media-{}-{part}", files[0].id);
+    assert!(rt.find(&key("download")).is_some());
+    press(&mut rt, &key("open"));
+    assert_eq!(
+        rt.take_url_requests(),
+        [format!("{}{}", deck.url, files[0].url)],
+        "the file, with no secret in the link"
     );
 }
 
