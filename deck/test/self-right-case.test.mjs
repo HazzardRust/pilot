@@ -23,12 +23,12 @@ const CLAUDE = path.resolve(os.tmpdir(), 'no-such-claude', process.platform === 
 const [BASE, HEAD] = ['a', 'b'].map((digit) => digit.repeat(40));
 
 /** A right on a repository with no git behind it, and a tick whose agents are stubs. */
-function aRight(t, { text = 'the total is off by one', events = [] } = {}) {
+function aRight(t, { kind = 'problem', branch = 'ann-pilot', text = 'the total is off by one', events = [] } = {}) {
   tempDeck(t);
   const root = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'pilot-right-')));
   t.after(() => fs.rmSync(root, { recursive: true, force: true, maxRetries: 3, retryDelay: 100 }));
   const repo = path.join(root, 'repo');
-  const { id } = openRight(repo, { kind: 'problem', branch: 'ann-pilot', base: BASE, text }, { addWorktree: ({ worktree }) => fs.mkdirSync(worktree, { recursive: true }) });
+  const { id } = openRight(repo, { kind, branch, base: BASE, text }, { addWorktree: ({ worktree }) => fs.mkdirSync(worktree, { recursive: true }) });
   for (const event of events) noteRight(id, event);
   const spawned = [];
   const killed = [];
@@ -47,7 +47,7 @@ function aRight(t, { text = 'the total is off by one', events = [] } = {}) {
   const announced = [];
   const announce = () => announced.push(repliesSince(0).replies.length);
   const alive = (pid) => live.has(pid);
-  const tick = () => tickRights({ spawn, env: { PATH: '' }, claude: CLAUDE, home: root, log: (line) => logged.push(line), announce, alive });
+  const tick = (env = {}) => tickRights({ spawn, env: { PATH: '', ...env }, claude: CLAUDE, home: root, log: (line) => logged.push(line), announce, alive });
   return { id, repo, spawned, killed, logged, announced, tick };
 }
 
@@ -125,8 +125,8 @@ test('an ended right leaves one line', (t) => {
   assert.equal(eventsOf(id).filter((event) => event.type === 'ended').length, 1);
 });
 
-test('a stopped right leaves one line that says why', (t) => {
-  const { id, tick } = aRight(t, { events: [{ type: 'stopped', why: 'it does not reproduce' }] });
+test('a red check whose right stopped leaves one line that says why', (t) => {
+  const { id, tick } = aRight(t, { kind: 'check', events: [{ type: 'stopped', why: 'it does not reproduce' }] });
   tick();
   tick();
   const [report, ...more] = listItems();
@@ -137,7 +137,7 @@ test('a stopped right leaves one line that says why', (t) => {
 });
 
 test('a line the deck will not store still leaves one, which says where to read it', (t) => {
-  const { id, tick, logged } = aRight(t, { events: [{ type: 'stopped', why: 'which total do you want?' }] });
+  const { id, tick, logged } = aRight(t, { kind: 'check', events: [{ type: 'stopped', why: 'which total do you want?' }] });
   tick();
   tick();
   const [report, ...more] = listItems();
@@ -155,6 +155,71 @@ test('a post cut short before it was recorded is finished, not repeated', (t) =>
   tick();
   assert.equal(listItems().length, 1);
   assert.equal(repliesSince(0).replies.length, 1);
+});
+
+test('a fix its reader passed is landed by one child at a time, and none while the deck is paused', (t) => {
+  const { id, repo, spawned, logged, tick } = aRight(t, { events: [saved, done, { type: 'passed', head: HEAD }] });
+  fs.mkdirSync(repo);
+  setPause(true, 'user');
+  tick();
+  assert.equal(spawned.length, 0);
+  setPause(false, 'user');
+  tick({ PILOT_DECK_NO_LAND: '1' });
+  assert.equal(spawned.length, 0);
+  tick();
+  tick();
+  assert.equal(spawned.length, 1, 'one pass at a time');
+  const [{ args, options, exit }] = spawned;
+  assert.deepEqual([path.basename(args[0]), ...args.slice(1)], ['self-right-land.mjs', id]);
+  assert.ok(path.isAbsolute(args[0]) && !args[0].startsWith(repo), "the deck's own copy, never the repository's");
+  assert.equal(options.cwd, repo);
+  exit();
+  tick();
+  assert.equal(spawned.length, 2, 'still waiting on CI: the next tick asks again');
+  assert.deepEqual(logged, []);
+});
+
+test('a landed fix leaves one line: what broke, what changed and the commit', (t) => {
+  const { tick } = aRight(t, { text: `Why is it off? ${'w'.repeat(400)}\nIt was 3.`, events: [saved, done, { type: 'landed', sha: 'c'.repeat(40), change: 'does it count from zero?' }] });
+  tick();
+  tick();
+  const [report, ...more] = listItems();
+  assert.deepEqual(more, []);
+  assert.match(report.title, /^Self-right fixed Why is it off\? w+ on ann-pilot: does it count from zero\? \(ccccccc\)$/);
+  assert.ok(report.title.length <= 200, report.title);
+  assert.equal(isOpen(report), false);
+});
+
+test('a reported problem its agent stopped on is a case: no scan would find it again', (t) => {
+  const { tick, announced } = aRight(t, { events: [{ type: 'stopped', why: 'it does not reproduce' }] });
+  tick();
+  const [report, ...more] = listItems();
+  assert.deepEqual(more, []);
+  assert.equal(report.title, 'Case: Self-right stopped on ann-pilot: it does not reproduce');
+  assert.ok(isOpen(report));
+  assert.deepEqual(announced, [1], 'and the pilot is woken');
+});
+
+test('a reported problem whose branch moved is a case, and a red check is not: the next scan reads that again', (t) => {
+  const moved = [saved, done, { type: 'passed', head: HEAD }, { type: 'moved', to: 'd'.repeat(40) }];
+  for (const [kind, title] of [
+    ['problem', 'Case: Self-right stopped: ann-pilot moved to ddddddd'],
+    ['check', 'Self-right stopped: ann-pilot moved to ddddddd'],
+  ]) {
+    const { tick } = aRight(t, { kind, events: moved });
+    tick();
+    const [report, ...more] = listItems();
+    assert.deepEqual([report.title, isOpen(report), more], [title, kind === 'problem', []]);
+  }
+});
+
+test('a case on a feature branch says its fix was pushed there, one on the pilot branch does not', (t) => {
+  for (const [branch, there] of [['feat/shop', true], ['ann-pilot', false]]) {
+    const { tick } = aRight(t, { branch, events: [saved, done, { type: 'passed', head: HEAD }, { type: 'spent', check: 'gate' }] });
+    tick();
+    const [{ body }] = listItems();
+    assert.equal(body.includes(`pushed to \`${branch}\``), there, body);
+  }
 });
 
 test('a paused deck starts nothing', (t) => {

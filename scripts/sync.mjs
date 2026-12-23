@@ -52,7 +52,7 @@ const short = (sha) => sha.slice(0, 7);
  * `merged` false, and nothing pushed, when `source` is already an ancestor of
  * `origin/pilot`. Throws `exitCode` 3 with `paths` (and `dir`, the kept worktree) on a
  * conflict, with `why` when the resolver could not finish, 1 otherwise, with `pushRejected` when
- * the push itself failed, and `reason` unprefixed; either way nothing is pushed. A stop on generated files only (`mergeResolved`,
+ * the push itself failed, `log` a red run's log, and `reason` unprefixed; either way nothing is pushed. A stop on generated files only (`mergeResolved`,
  * `side` the writer side, 'theirs' the source) is resolved and goes on; the merged ADR index
  * is regenerated when it differs (clean-landing L1-L3), so `paths` names source files alone.
  * `afterGreen(dir)`, given for a main-cut run (audit-f14 L7), replaces the in-merge allocation: it
@@ -135,7 +135,7 @@ export function mergeIntoPilot({ cwd = process.cwd(), git = (args) => gitAt(cwd,
     } catch (err) {
       throw fail(`the tests could not run (${firstLine(err)})`);
     }
-    if (run.status !== 0) throw fail(redLine(taken, run));
+    if (run.status !== 0) throw Object.assign(fail(redLine(taken, run)), { log: run.log });
     // Green: feat takes its number and is pushed before pilot, from the tested merge (L7).
     let pushed = sha;
     if (afterGreen) {
