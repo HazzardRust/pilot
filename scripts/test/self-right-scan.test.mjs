@@ -17,7 +17,7 @@ import { setPause } from '../../deck/deck-pause.mjs';
 import { isOpen } from '../../deck/items.mjs';
 import { noteRight, openRight, rightsOf } from '../../deck/rights.mjs';
 import { tickRights } from '../../deck/self-righter.mjs';
-import { listItems, registerRun } from '../../deck/store.mjs';
+import { listItems, registerRun, setSlices } from '../../deck/store.mjs';
 import { postStored, shapedTicketBody, tempDeck } from '../../deck/testUtils.mjs';
 import { heldBranch, redBranches, scan, tickScan } from '../self-right-scan.mjs';
 
@@ -157,12 +157,18 @@ test("a held branch is its crew's", (t) => {
   assert.equal(heldBranch([ticket({ state: 'green', plan: granted })], records, 'feat/other'), false, 'another branch');
 });
 
-test('a ticket posted from a worktree holds its branch', (t) => {
+test('a ticket posted from a worktree holds its branch, by its plan or by the run record filed there', (t) => {
   const { repo, host, git, reruns } = aRepo(t);
   const worktree = `${repo}-feature`;
   fs.mkdirSync(worktree);
   fs.writeFileSync(path.join(worktree, '.git'), `gitdir: ${repo}/.git/worktrees/feature\n`);
-  postStored({ kind: 'ticket', title: 'Totals', body: shapedTicketBody(), repo: worktree, state: 'red', plan: { sliceCount: 3, branch: FEAT, surface: false } });
+  const post = (branch) => postStored({ kind: 'ticket', title: 'Totals', body: shapedTicketBody(), repo: worktree, state: 'red', plan: { sliceCount: 3, branch, surface: false } });
+  const { id: ticket } = post('feat/other');
+  setSlices(registerRun({ repo: worktree, pid: process.pid }).id, [], undefined, { slug: 'totals', ticket, branch: FEAT });
+  scan(repo, { host, git, log: assert.fail });
+  assert.deepEqual(reruns, [], 'by its record');
+  setSlices(registerRun({ repo: worktree, pid: process.pid }).id, [], undefined, { slug: 'totals', ticket, branch: 'feat/other' });
+  post(FEAT);
   scan(repo, { host, git, log: assert.fail });
   assert.deepEqual(reruns, []);
 });

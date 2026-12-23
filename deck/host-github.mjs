@@ -128,6 +128,9 @@ const GATE_JOB = /^gate \([^()]+\)$/;
 const FAILED = new Set(['failure', 'cancelled', 'timed_out', 'action_required', 'stale']);
 const PASSED = new Set(['success', 'neutral', 'skipped']);
 
+/** What Actions notes on a job it stopped at its `timeout-minutes`. */
+const OUT_OF_TIME = /has exceeded the maximum execution time/;
+
 /** An Actions run's page as a check run links it, and a check run's own address: each names its repository. */
 const RUN_URL = /^https:\/\/[^/\s]+\/([\w.-]+\/[\w.-]+)\/actions\/runs\/(\d+)(?:\/|$)/;
 const CHECK_RUN_URL = /\/repos\/([\w.-]+\/[\w.-]+)\/check-runs\/\d+$/;
@@ -142,14 +145,16 @@ function runIdOf(run) {
 /**
  * A check run as a **Check** (ci-gate L3): not completed is pending; a conclusion off both lists throws, never guessed.
  * A failed one names its Actions run where it has one, for `rerunFailed` and `failedLog`; `cancelled` marks one that
- * was called off, as a second run of the same commit is, and so judged nothing.
+ * was called off, as a second run of the same commit is, and so judged nothing. GitHub says `cancelled` of a job that
+ * ran out of time too, which is a break: only an annotation (`notesOn`) tells the two apart.
  */
-function checkOf(run) {
+function checkOf(run, notesOn) {
   if (typeof run?.name !== 'string') throw new Error('gh api check-runs: a run with no name');
   const outcome = run.status !== 'completed' ? 'pending' : FAILED.has(run.conclusion) ? 'fail' : PASSED.has(run.conclusion) ? 'pass' : null;
   if (outcome === null) throw new Error(`gh api check-runs: ${run.name} concluded ${JSON.stringify(run.conclusion)}`);
   const runId = outcome === 'fail' ? runIdOf(run) : undefined;
-  return { name: run.name, outcome, ...(runId === undefined ? {} : { runId }), ...(run.conclusion === 'cancelled' ? { cancelled: true } : {}) };
+  const cancelled = run.conclusion === 'cancelled' && !(runId !== undefined && notesOn(run).some((note) => OUT_OF_TIME.test(note?.message)));
+  return { name: run.name, outcome, ...(runId === undefined ? {} : { runId }), ...(cancelled ? { cancelled: true } : {}) };
 }
 
 /** A review's number, or a run's id, as its argv word; anything but a positive integer throws, so no flag rides in its slot. */
@@ -185,6 +190,12 @@ export function githubHost(run) {
     if (!Array.isArray(said?.check_runs) || !Number.isSafeInteger(said.total_count)) throw new Error('gh api check-runs: an answer that is not the shape');
     if (said.total_count > said.check_runs.length) throw new Error(`gh api check-runs: ${said.total_count} runs, more than one page`);
     return said.check_runs;
+  };
+  const notesOn = (check) => {
+    if (!Number.isSafeInteger(check.id) || check.id < 1) throw new Error(`gh api check-runs: ${check.name} has no id`);
+    const notes = json(run(['api', `repos/{owner}/{repo}/check-runs/${check.id}/annotations?per_page=100`], { timeout: CHECKS_TIMEOUT_MS }), 'api annotations');
+    if (!Array.isArray(notes)) throw new Error('gh api annotations: an answer that is not a list');
+    return notes;
   };
   // `flags` are the write's label flags, `why` the first line of the refusal that dropped them (else absent).
   const labelled = (label, flag) => {
@@ -246,7 +257,7 @@ export function githubHost(run) {
     },
     /** The latest check runs on one full sha; runs past the one page throw rather than read as fewer. */
     checks(sha) {
-      return latestRuns(sha).map(checkOf);
+      return latestRuns(sha).map((check) => checkOf(check, notesOn));
     },
     /**
      * One row per latest `gate (<os>)` run on `sha`, its tree from its `tested-tree` annotation (cheap-suite L7):
@@ -255,9 +266,7 @@ export function githubHost(run) {
     testedTrees(sha) {
       // Actions' own runs only: another app with checks:write could post a `gate (...)` run of its own.
       return latestRuns(sha).filter((check) => GATE_JOB.test(check?.name) && check.app?.slug === 'github-actions').map((check) => {
-        if (!Number.isSafeInteger(check.id) || check.id < 1) throw new Error(`gh api check-runs: ${check.name} has no id`);
-        const notes = json(run(['api', `repos/{owner}/{repo}/check-runs/${check.id}/annotations?per_page=100`], { timeout: CHECKS_TIMEOUT_MS }), 'api annotations');
-        if (!Array.isArray(notes)) throw new Error('gh api annotations: an answer that is not a list');
+        const notes = notesOn(check);
         const trees = new Set(notes.filter((note) => note?.title === 'tested-tree').map((note) => String(note.message).trim()));
         // A full page may have pushed the real notice off it, leaving a forged one alone: no proof.
         return { name: check.name, conclusion: String(check.conclusion ?? check.status), tree: trees.size === 1 && notes.length < 100 ? [...trees][0] : null };

@@ -468,16 +468,33 @@ test('a failed check carries the run it came from, and only an Actions run of th
   const rows = [
     run(),
     run({ conclusion: 'success' }),
-    run({ conclusion: 'cancelled' }),
+    run({ conclusion: 'cancelled', id: 12 }),
     run({ app: { slug: 'other-app' } }),
     run({ details_url: 'https://github.com/other/pilot/actions/runs/51416283233/job/158873106474' }),
     run({ details_url: 'https://ci.example/71' }),
     run({ details_url: null }),
     run({ url: undefined }),
   ];
-  const host = githubHost(() => JSON.stringify({ total_count: rows.length, check_runs: rows }));
+  const host = githubHost((args) => JSON.stringify(args[1] === annotations(12) ? [] : { total_count: rows.length, check_runs: rows }));
   const bare = { name: 'gate (ubuntu-latest)', outcome: 'fail' };
   assert.deepEqual(host.checks(SHA), [{ ...bare, runId: 51416283233 }, { ...bare, outcome: 'pass' }, { ...bare, runId: 51416283233, cancelled: true }, bare, bare, bare, bare, bare]);
+});
+
+test('a job that ran out of time is a break, though GitHub calls it cancelled', () => {
+  // As `gh api` answered for run 45759481891, whose macOS job hit its 45 minutes, the unread fields left out.
+  const [name, conclusion] = ['gate (macos-latest)', 'cancelled'];
+  const check = (id) => ({
+    id, name, status: 'completed', conclusion, app: { slug: 'github-actions' }, url: `https://api.github.com/repos/HazzardRust/pilot/check-runs/${id}`,
+    details_url: `https://github.com/HazzardRust/pilot/actions/runs/45759481891/job/${id}`,
+  });
+  const canceled = { annotation_level: 'failure', message: 'The operation was canceled.' };
+  const said = {
+    [CHECK_RUNS]: { total_count: 2, check_runs: [check(139705843199), check(139705843200)] },
+    [annotations(139705843199)]: [{ annotation_level: 'failure', message: 'The job has exceeded the maximum execution time of 45m0s' }, canceled],
+    [annotations(139705843200)]: [canceled],
+  };
+  const red = { name, outcome: 'fail', runId: 45759481891 };
+  assert.deepEqual(githubHost((args) => JSON.stringify(said[args[1]])).checks(SHA), [red, { ...red, cancelled: true }]);
 });
 
 test('a failure far above the end of a log is in what is read of it', () => {
