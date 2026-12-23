@@ -5,7 +5,7 @@
  *
  *   fetch --prune origin and the run remote; when the run remote's pilot (`runRef`) already
  *   contains origin/<default>, say so and stop; otherwise, in a temporary detached worktree at
- *   that pilot, merge --no-ff origin/<default>, npm ci when there is a package.json, the
+ *   that pilot, merge --no-ff origin/<default>, the lockfile's install when there is a package.json, the
  *   repository's test command, and on green push the merge's SHA to the run remote's
  *   refs/heads/<pilot branch> (`pilotBranch`), never forced, or under `pilot.remote none` move the
  *   local one with `git update-ref` from its old tip (pilot-fork spec 4; L1, L3).
@@ -26,7 +26,7 @@ import path from 'node:path';
 import { assertPushable, firstLine, holds, namePilotBranch, pilotBranch, remoteDefaultBranch } from './pilot-branch.mjs';
 import { runRef, runRemote, shortRef } from './remotes.mjs';
 import { gitView, holdsIn, tipOf } from './git-view.mjs';
-import { git as gitAt, installWithNpm, NO_TEST, redLine, runTests, testCommand } from './integrate.mjs';
+import { git as gitAt, installPackages, NO_TEST, redLine, runTests, testCommand } from './integrate.mjs';
 import { conflictLine, conflictPaths, mergeResolved } from './merge-generated.mjs';
 import { allocateAdr } from './adr-allocate.mjs';
 import { hostFor } from '../deck/host.mjs';
@@ -121,9 +121,9 @@ export function mergeIntoPilot({ cwd = process.cwd(), git = (args) => gitAt(cwd,
     if (chosen === undefined) throw fail(NO_TEST);
     if (fs.existsSync(path.join(dir, 'package.json'))) {
       try {
-        installWithNpm(dir);
+        installPackages(dir);
       } catch (err) {
-        throw fail(`npm ci failed (${firstLine(err)})`);
+        throw fail(`the install failed (${firstLine(err)})`);
       }
     }
     let run;

@@ -18,9 +18,10 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 
-const { integrate, main } = await import('../integrate.mjs');
+const { installCommand, integrate, main } = await import('../integrate.mjs');
 const { githubHost } = await import('../../deck/host-github.mjs');
 
 const git = (cwd, ...args) => execFileSync('git', args, { cwd, encoding: 'utf8' }).trim();
@@ -127,7 +128,7 @@ test('a reset that cannot run is named', (t) => {
   assert.match(result.line, /; reset failed \(.+\): .+ is left mid-merge$/);
 });
 
-test('a failed npm ci aborts the merge and answers in one line, rather than throwing mid-merge', (t) => {
+test('a failed install aborts the merge and answers in one line, rather than throwing mid-merge', (t) => {
   const { before, work } = scratchRepos(t, { 'package-lock.json': '{}\n', 'package.json': '{}\n' });
   const install = () => {
     throw new Error('npm ci exited 1');
@@ -136,9 +137,29 @@ test('a failed npm ci aborts the merge and answers in one line, rather than thro
   const result = integrate('slice/a', { cwd: work, test: passing, install, host });
 
   assert.equal(result.ok, false);
-  assert.equal(result.line, 'NOT integrated slice/a: npm ci failed (npm ci exited 1); not pushed');
+  assert.equal(result.line, 'NOT integrated slice/a: the install failed (npm ci exited 1); not pushed');
   assert.equal(git(work, 'rev-parse', 'HEAD'), before);
   assert.equal(git(work, 'status', '--porcelain'), '', 'the merge was undone');
+});
+
+test('the install follows the lockfile: pnpm where the repository has a pnpm-lock.yaml, npm otherwise', (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pilot-install-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+
+  assert.equal(installCommand(dir), 'npm ci');
+  fs.writeFileSync(path.join(dir, 'pnpm-lock.yaml'), '');
+  assert.equal(installCommand(dir), 'pnpm install --frozen-lockfile');
+});
+
+test('a slice that moves pnpm-lock.yaml installs again, though node_modules is there', (t) => {
+  const { work } = scratchRepos(t, { 'pnpm-lock.yaml': 'a\n', 'package.json': '{}\n' });
+  fs.mkdirSync(path.join(work, 'node_modules'));
+  fs.appendFileSync(path.join(work, '.git', 'info', 'exclude'), 'node_modules\n');
+  let installs = 0;
+
+  integrate('slice/a', { cwd: work, test: passing, install: () => { installs += 1; }, host });
+
+  assert.equal(installs, 1);
 });
 
 test('a push that fails after a green run says the merge is local, in one line', (t) => {
