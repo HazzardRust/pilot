@@ -123,6 +123,12 @@ export function featureChangedNames(repo, base, sha) {
   }
 }
 
+/** The feature's changed names as read for this post (`readGate` in `gate-reads.mjs`), or `read` here when they were not. */
+export function namesOf(reads, read) {
+  if (reads?.namesError) throw new Error(reads.namesError);
+  return reads?.names ?? read();
+}
+
 /**
  * The gaps in a gate2 on `ticket`: its plain answer first (plain-words L2), then a short path's evidence lines, or a
  * full run's checks table on a plan that names `surface`, then on either path its `Security:` line, read against

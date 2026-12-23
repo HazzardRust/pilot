@@ -10,8 +10,7 @@ import path from 'node:path';
 
 import { holdWait, noteActive, noteGrant } from './agents.mjs';
 import { chainNext, isSuperseded } from './chain.mjs';
-import { cleanOnPilot, cleanRefusal } from './gate2-base.mjs';
-import { checksRefusal } from './gate2-checks.mjs';
+import { foundFor, gateReads } from './gate-reads.mjs';
 import { landerWait, noteLanderWrite } from './lander.mjs';
 import { startLanding } from './landing.mjs';
 import { LAND_AGAIN, LANDING_KINDS } from './landing-replies.mjs';
@@ -23,7 +22,6 @@ import {
 } from './items.mjs';
 import { postFilled } from './closing-report.mjs';
 import { closeCrewHandoffs } from './crew-settle.mjs';
-import { assertOnPilotTip, assertTested, assertVerdicts } from './lineage.mjs';
 import { withFiles } from './media-attach.mjs';
 import { openWindow, selectItems, withMediaLines } from './read.mjs';
 import { loopDelayMax, noteToolTime } from './slow-read.mjs';
@@ -35,7 +33,7 @@ import { CHANGED_FOR_WAITER, announceChange, changes, fallbackFor, handOff, wait
 const onWaiterChange = (fn) => (changes.on(CHANGED_FOR_WAITER, fn), () => changes.off(CHANGED_FOR_WAITER, fn));
 import {
   DeckRefusal, addPilotMessage, coPilotFor, currentSeq, deckLanes, listItems, listStoredRuns, markDelivered, mergeTicket, moveTicket, needTicket,
-  ownerFilter, parkedTicketOf, parkTicket, pivotTicket, recordFor, recordForTicket, recordVerdicts, refusePoster, repliesSince, resolveItem,
+  ownerFilter, parkedTicketOf, parkTicket, pivotTicket, recordFor, recordVerdicts, refusePoster, repliesSince, resolveItem,
   setCoPilot, setQaComment, setSlices, takeTicket,
 } from './store.mjs';
 import { SHA, driftLine, fileAt, neverGranted, numberedSections, planChanges, planDrift } from './recut.mjs';
@@ -234,19 +232,6 @@ function mirrorRecord(record, runRepo) {
 }
 
 /**
- * Refuses a gate2 whose `sha` does not merge clean onto pilot (lander spec 3; L6), in the
- * item's `repo` as fetched, so the press meets no conflict; origin/<default> is not asked
- * (one-integration-line spec 1). A `repo` that is not a git checkout is not checked, as a
- * gate1's lineage is not; nor is a missing `sha`, which `postItem` refuses.
- */
-function assertCleanOnPilot(repo, sha) {
-  // A missing sha is the store's refusal to give, in its own words.
-  if (typeof sha !== 'string' || typeof repo !== 'string' || !path.isAbsolute(repo) || repoOf(repo) === null) return;
-  const clean = cleanOnPilot(repo, sha);
-  if (!clean.ok) throw new DeckRefusal(cleanRefusal(sha, clean));
-}
-
-/**
  * QA's `comment` becomes a public PR comment (deck-writes-github spec 3), so a walkthrough or gate2 carries one only
  * from QA, naming an open ticket of the poster's own repository or a worktree of it. Another kind is the store's to refuse.
  */
@@ -324,6 +309,7 @@ function rewordedSections(was, now, artefact) {
  * tests, and `prWrite(ticket, repo)`, the deck write a gate1 post and a status of its ticket start (spec 2).
  * `lineageTimeout` is a gate1's lineage and verdict deadline in ms, for the tests; unset, the deck's live 5 s
  * (lineage-slow-git L1). `ledgerHome` is the home whose test ledger a gate1's test check reads, for the tests; unset, the user's.
+ * `reads` is `gateReads`' answer for this call, only ever `runTool`'s own; left out, its git runs here (deck-never-blocks L10, L11).
  */
 export function callTool(name, args, deps = {}) {
   const result = storeTool(name, args, deps);
@@ -340,6 +326,7 @@ function storeTool(name, args, deps) {
   const {
     prWrite = (ticket, repo) => startPrWrite(ticket, repo, deps),
     runPrune = (ticket, repo, slug, stage) => startRunPrune(ticket, repo, slug, stage, deps),
+    reads,
     lineageTimeout,
     ledgerHome,
     ...land
@@ -354,20 +341,7 @@ function storeTool(name, args, deps) {
     // A gate's poster is refused before its lineage or base runs git (three-lanes spec 14).
     refusePoster(args?.kind, args?.author);
     refuseComment(args);
-    if (args?.kind === KIND_GATE1) {
-      // The record is read off the gate's own ticket, in its own repository, whoever posts it (architect-runs-red A1).
-      const ticket = listItems().find((item) => item.id === args.ticket && item.kind === KIND_TICKET && sameRepo(item.repo, args.repo));
-      // Its run base, when the record names one, is the ref the design branch is cut from (audit-f14 S2).
-      const base = ticket ? recordForTicket(args.repo, ticket.id).record?.base : undefined;
-      assertOnPilotTip(args.repo, args.branch, { base, timeout: lineageTimeout });
-      assertVerdicts(args.repo, args, { record: ticket?.verdicts, timeout: lineageTimeout });
-      assertTested(args.repo, args.sha, { base, home: ledgerHome, timeout: lineageTimeout });
-    }
-    if (args?.kind === KIND_GATE2) {
-      assertCleanOnPilot(args.repo, args.sha);
-      const unchecked = checksRefusal(args.repo, args.sha, args.checks);
-      if (unchecked !== null) throw new DeckRefusal(unchecked);
-    }
+    const found = foundFor(name, args, { reads, lineageTimeout, ledgerHome });
     // Neither the run, a `subdeck` nor the guard's `tokens` argument is stored on the item: a caller stamps nothing.
     const { run, subdeck: _subdeck, tokens, ...fields } = args ?? {};
     // Whether this post is the concluding move is read off the ticket's state either side of it (yellow-never-idle spec 2).
@@ -377,7 +351,7 @@ function storeTool(name, args, deps) {
     };
     const before = fields.kind === KIND_WALKTHROUGH || fields.kind === KIND_GATE2 ? stateOfNamed() : undefined;
     // The lander's bodiless report is filled from the run record (lander S15).
-    const item = postFilled(fields);
+    const item = postFilled(fields, found);
     // The deck sees a hand-off posted, so the deck writes its trace row (crew-handoff-trace L1), with its token figure (handoff-rate L4).
     postedStep(item, { tokens, session: runOf(run)?.session });
     const concluded = before === 'yellow' && stateOfNamed() === 'green' ? ` ${item.ticket} is now green (concluding); the yellow lane is free.` : '';
@@ -478,7 +452,7 @@ function storeTool(name, args, deps) {
     );
   }
   if (name === 'deck_reply') {
-    const item = addPilotMessage(threadId(args), args?.text, args?.author, args?.to, args?.promise, args?.files);
+    const item = addPilotMessage(threadId(args), args?.text, args?.author, args?.to, args?.promise, args?.files, foundFor(name, args, { reads })?.rows);
     // The store took the pilot's or the lander's Land again (spec 5, L5; lander L2): land's fixed argv, nothing from the
     // reply. Only theirs, which the store applies or refuses; another author's same words are a plain message and start nothing.
     const mayLand = args.author === undefined || LANDING_KINDS.includes(authorKind(args.author));
@@ -738,7 +712,9 @@ async function runTool(name, args, signal) {
       noteToolTime(name, performance.now() - started, loopDelayMax());
     }
   }
-  if (name !== 'deck_wait') return withFiles(name, args, (given) => callTool(name, given)); // an agent's `files` paths, copied in (deck-media S3)
+  // An agent's `files` paths are copied in first (deck-media S3), and a refused read or post removes them. A gate's git runs off
+  // main, so no page waits on it; the store write after it is one synchronous pass (deck-never-blocks L10).
+  if (name !== 'deck_wait') return withFiles(name, args, async (given) => callTool(name, given, { reads: await gateReads(name, given) }));
 
   const timeoutMs = waitTimeout(args);
   const since = Number.isInteger(args?.since) ? args.since : 0;

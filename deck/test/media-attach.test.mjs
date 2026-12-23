@@ -142,3 +142,15 @@ test('a post the store refuses after its files were copied leaves no file', asyn
   await assert.rejects(runTool('deck_post', { kind: 'question', title: 'x', body: 'y', screens: ['a'], files: [shot] }), /takes no screens/);
   assert.deepEqual(mediaFiles(dir), []);
 });
+
+test('a gate2 whose gate read is refused leaves no copied file and stores nothing', async (t) => {
+  const dir = tempDeck(t);
+  const pad = aScratchpad(t);
+  // Enough of a checkout for the gate's reads to check it; a sha of the wrong shape is then refused before they run git.
+  const repo = path.join(pad, 'repo');
+  fs.mkdirSync(path.join(repo, '.git'), { recursive: true });
+  const gate2 = { kind: 'gate2', title: 'Gate 2', body: 'Walk it.', repo, pr: '#250', sha: 'not-a-sha', files: [aPng(pad, 'step-1.png')], author: 'pilot:pilot-qa' };
+  await assert.rejects(runTool('deck_post', gate2), /^DeckRefusal: NOT posted: not-a-sha could not be checked against the pilot branch/);
+  assert.deepEqual(mediaFiles(dir), []);
+  assert.deepEqual(listItems(), []);
+});
