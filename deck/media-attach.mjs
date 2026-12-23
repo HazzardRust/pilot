@@ -1,5 +1,5 @@
 /**
- * An agent attaches a file by its path (deck-media spec 4, 15; E13; A5; ADR NNNN). `deck_post` and `deck_reply` take
+ * An agent attaches a file by its path (deck-media spec 4, 15; E13; A5; ADR 0297). `deck_post` and `deck_reply` take
  * `files: [absolute path]`; the daemon copies each file in through S2's `ingest`, so bytes never cross MCP and an agent's
  * file meets the user's limits. A path is resolved through its links first and attached only when the real file sits
  * under a worktree of the posting repository or a Claude scratchpad under the OS temp folder. A name that may hold a

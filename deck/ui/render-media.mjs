@@ -1,5 +1,5 @@
 /**
- * A message's files, drawn from their descriptors (deck-media spec 1, 3, 6, 15; §2a E9 E10 E11; A11; ADR NNNN). An image
+ * A message's files, drawn from their descriptors (deck-media spec 1, 3, 6, 15; §2a E9 E10 E11; A11; ADR 0297). An image
  * shows inline, lazy-loaded, and opens in front of the page (`js/media.mjs`'s `watchViewer`); its link is for a browser
  * running no script, and for a new tab when asked for. Audio and video get the browser's own player, `preload="none"` so
  * nothing loads until it is played, with its speed entry turned off: the user dropped speed at Gate 2, so spec 3 is play,

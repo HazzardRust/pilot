@@ -1,5 +1,5 @@
 /**
- * The media store (deck-media L2, L3, ADR NNNN): a file attached to a thread lives at `<store>/media/<owner>/<med_id>.<ext>`,
+ * The media store (deck-media L2, L3, ADR 0297): a file attached to a thread lives at `<store>/media/<owner>/<med_id>.<ext>`,
  * never in `deck.json`. A message carries only its descriptor. Bytes are written to a `.part` and renamed on commit, so a
  * half upload never becomes a file. A small `<med_id>.json` beside the file holds the descriptor until a reply takes it,
  * since the user's file name is on no other disk record. The kinds and limits are `media-limits.mjs`'s (S2).
