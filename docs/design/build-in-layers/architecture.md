@@ -136,7 +136,7 @@ Level: technical.
 - **A9** Whole pieces are layers; the small parts that serve them are slices: what they share, a risky part proven first, their join, and fixes added later.
 Tradeoff: a large join is still called a slice. Rejected: calling every part of a new plan a layer.
 Level: functionality. Question: itm_fe2d6efd62a3
-  Verdict: stands — assumed: small parts are slices, itm_fe2d6efd62a3 open
+  Verdict: stands — the user chose it, itm_fe2d6efd62a3
 
 - red team: a check that wanted reasons from every plan would refuse the old plans line 9 protects. It now applies only to a plan with the size line, which the deck demands of every new Gate 1.
 - red team: once the installed deck is back it reads the real ticket's one part as a small plan and would let it skip QA. So the swap back waits until that ticket has landed or is parked.
