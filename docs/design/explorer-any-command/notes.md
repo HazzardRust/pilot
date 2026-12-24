@@ -34,3 +34,9 @@ Script: `C:/Users/jrylk/.claude/pilot/live/explorer-any-command-s2/run.mjs`. Set
 Cause, by the implementer's probe: Git Bash starts a program through a short-lived copy of itself that then exits, so the program's Windows parent is dead and `taskkill /T` cannot reach it. Each start now carries its own `PILOT_EXPLORER_START` mark, and the stop also ends every process holding exactly that mark.
 
 Not reached, both tried: a program started with a cleaned environment, and a native Windows program that outlives the one that started it. So the line on the thread now says a separate program may still be going. *Assumed*, by the pilot: it changes the signed wording of E9, and Gate 2 lists it.
+
+## S3, added: a finished stop looked failed (2026-12-25)
+
+The live repeat at f7103e9c left 0 processes, yet the thread got the "could not be stopped" line. Git Bash's `grep` crashes on a Windows program whose environment sits in a large block of memory, for as long as that program lives. S3 retries until 30 s, and leaves out an unreadable program that ran before the start, or whose own starter still runs and holds no mark. Any doubt still gives the cautious line. Two live runs after it: 0 left, the "was stopped" line.
+
+S3 also denies the two forms the security review found: a push to a pilot branch named `pilot`, and `gh pr -R <repo> merge`.
