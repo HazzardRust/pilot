@@ -203,6 +203,92 @@ fn a_path_in_a_cell_wraps() {
     }
 }
 
+/// QA's strings (status-line-tabs S6): each as its source, and the characters it draws.
+fn long_words() -> Vec<(String, String)> {
+    let path = long_path();
+    let slashes = path.replace('\\', "/");
+    let name = format!("{}.txt", "a_long_file_name_".repeat(12));
+    let letters = "abcdefghij".repeat(20);
+    let half = path.len() / 2;
+    vec![
+        (path.clone(), path.clone()),
+        (slashes.clone(), slashes),
+        (name.clone(), name),
+        (letters.clone(), letters.clone()),
+        (format!("`{letters}`"), letters),
+        (format!("`{path}`"), path.clone()),
+        (
+            format!("{}**folder**{}", &path[..half], &path[half..]),
+            format!("{}folder{}", &path[..half], &path[half..]),
+        ),
+        (format!("- {path}"), path.clone()),
+        (format!("file:///{path}"), format!("file:///{path}")),
+    ]
+}
+
+/// As in a cell, the text's box stays inside the pane while its letters run past it, so each text
+/// holding `word` must be as many lines tall as its width needs, `line` being one line.
+fn assert_wraps(rt: &Runtime<State>, word: &str, line: f32, texts: usize, what: &str) {
+    let all = rt.elements();
+    let found: Vec<_> = all
+        .iter()
+        .filter(|e| {
+            let said = e.text.as_deref().unwrap_or("");
+            said.replace('\u{200B}', "").contains(word)
+        })
+        .collect();
+    assert_eq!(found.len(), texts, "{what}: the texts holding it");
+    let natural = rune::text::measure(word, &[], type_::BODY, None).0;
+    for e in found {
+        assert!(
+            e.rect[3] >= (natural / e.rect[2]).ceil() * line - 0.5,
+            "{what}: {:?}, {natural} on lines {line} tall",
+            e.rect
+        );
+    }
+    assert!(hidden_in(rt) < 0.5, "{what}");
+}
+
+/// How tall the one line of a reply saying `short` is.
+fn one_line(rt: &Runtime<State>) -> f32 {
+    let all = rt.elements();
+    all.iter()
+        .find(|e| e.text.as_deref() == Some("short"))
+        .expect("the reply")
+        .rect[3]
+}
+
+#[test]
+fn a_long_word_wraps() {
+    let short = thread("Fixture.", replies("short"), None);
+    let line = one_line(&window(short, Local::default(), 1600.0));
+    for (said, word) in long_words() {
+        let view = thread("Fixture.", replies(&said), None);
+        for width in WIDTHS {
+            let rt = window(view.clone(), Local::default(), width);
+            assert_wraps(&rt, &word, line, 2, &format!("{said} at {width}"));
+        }
+    }
+}
+
+#[test]
+fn a_long_word_still_sending_wraps() {
+    let view = thread("Fixture.", serde_json::json!([]), None);
+    let sending = |said: &str| {
+        let mut reply = Local::default();
+        reply.draft = TextEdit::new(said.to_string());
+        reply.send("itm_000000000001").expect("a reply to post");
+        reply
+    };
+    let line = one_line(&window(view.clone(), sending("short"), 1600.0));
+    for word in [long_path(), "abcdefghij".repeat(20)] {
+        for width in WIDTHS {
+            let rt = window(view.clone(), sending(&word), width);
+            assert_wraps(&rt, &word, line, 1, &format!("{word} at {width}"));
+        }
+    }
+}
+
 #[test]
 fn the_rest_is_unchanged() {
     let rest = format!(

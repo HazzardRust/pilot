@@ -799,7 +799,7 @@ pub fn draw(
                                 .key("echo")
                                 .font(type_::BODY)
                                 .color(t.text_secondary)
-                                .wrap(),
+                                .wrap_anywhere(),
                             dark,
                         )),
                 ),
