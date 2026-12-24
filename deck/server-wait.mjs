@@ -339,8 +339,7 @@ const refuseWithoutSecret = (response, pathname, file) =>
 const CHANGED_FOR_BROWSER = 'deck-changed-browser';
 const CHANGED_FOR_WAITER = 'deck-changed-waiter';
 const changes = new EventEmitter();
-// One listener per parked `deck_wait`, and a machine may have several sessions waiting.
-changes.setMaxListeners(0);
+changes.setMaxListeners(0); // one listener per parked `deck_wait`, and a machine may have several sessions waiting
 const tellPages = tellPagesOf(() => changes.emit(CHANGED_FOR_BROWSER));
 
 /**
