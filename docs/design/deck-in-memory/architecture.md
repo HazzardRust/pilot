@@ -104,13 +104,13 @@ Agreed on the ticket or forced by the code; the run's ADR is `docs/adr/NNNN-deck
 - **A1** The backup is up to one hour old: written off the main thread at start, then hourly when something changed.
   Level: functionality. Trade: a damaged database loses up to an hour, not one change. Rejected: a backup per save, which is the cost being removed. Question itm_952a9a7a3ca7.
 - **A2** A refused save shows "Not saved: the deck changed at the same moment. Try again."
-  Level: functionality. Trade: the user may press again. Rejected: retrying alone, which needs 60 write sites safe to run twice. Question itm_6a7d78ca317a.
+  Level: functionality. Trade: the user may press again. Rejected: retrying alone, which needs 60 write sites safe to run twice. Question itm_6a7d78ca317a: answered "Show an error".
 - **A3** QA runs on a scratch deck (`pilot deck --scratch`) on a copy of the real store, never port 4321.
-  Level: functionality. Trade: the real take-over first happens at the user's update. Rejected: switching the real deck before Sign off. Question itm_1d5bde252474.
+  Level: functionality. Trade: the real take-over first happens at the user's update. Rejected: switching the real deck before Sign off. Question itm_1d5bde252474: answered "Test deck on a copy".
 - **A4** Going back takes `pilot store write-back`; without it the old version refuses to open and changes nothing.
-  Level: functionality. Trade: a command, run while the new version is installed. Rejected: leaving the old file, which opens as an outdated deck. Question itm_a2fe9c58bd9a.
+  Level: functionality. Trade: a command, run while the new version is installed. Rejected: leaving the old file, which opens as an outdated deck. Question itm_a2fe9c58bd9a: answered "One command".
 - **A5** The draft is our own module, about 60 lines.
-  Level: technical. Trade: ours to maintain. Rejected: Immer, a dependency; its docs did not settle whether a saved draft stays usable. Question itm_6cf399b4193a.
+  Level: technical. Trade: ours to maintain. Rejected: Immer, a dependency; its docs did not settle whether a saved draft stays usable. Question itm_6cf399b4193a: answered "Our own module".
 
 ## 7. Out of scope
 
