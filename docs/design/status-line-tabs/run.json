@@ -8,10 +8,10 @@
   "qa": {
     "branch": "qa/status-line-tabs",
     "worktree": "C:\\Users\\jrylk\\Projects\\pilot-qa-status-line-tabs",
-    "url": "http://127.0.0.1:4391",
-    "dir": "C:\\Users\\jrylk\\AppData\\Local\\Temp\\pilot-scratch-yBishK",
-    "pid": 11332,
-    "command": "pilot deck --scratch --port 4391"
+    "url": "http://127.0.0.1:4393",
+    "dir": "C:\\Users\\jrylk\\AppData\\Local\\Temp\\pilot-scratch-6LYsLo",
+    "pid": 18016,
+    "command": "pilot deck --scratch --port 4393"
   },
   "artefact": "docs/design/status-line-tabs/architecture.md",
   "slices": [
@@ -56,7 +56,7 @@
     },
     {
       "slice": "Status line and tab names",
-      "state": "in QA",
+      "state": "in QA; walkthrough itm_24d7b76323bc posted, CI green at f7edf82",
       "after": [
         "S1",
         "S2",
@@ -70,7 +70,7 @@
     },
     {
       "slice": "S6 Long words outside tables wrap in Rune",
-      "state": "pushed 567c28f",
+      "state": "integrated",
       "after": [
         "S5"
       ],
@@ -80,65 +80,21 @@
   ],
   "findings": [
     {
-      "source": "reviewer",
+      "source": "qa",
       "decision": "kept",
-      "what": "S6-R1 high: Rune's rich-text (text/html) copy of a wrapped path keeps the hidden break marks; plain-text copy is clean. Assumed: known limit, named at Gate 2",
-      "notFixed": "rune 7cba77c builds the HTML in copy_html() without calling our copy hook, so the fix is a change in that library; spec 9 asks only for wrapping"
+      "what": "Q7 reopened low — web deck at 480 wide: a tab scrolls sideways 8 to 16 px, 0 px on the base as now measured, from white-space: nowrap in deck/ui/deck.css:301; one-line fix, inline-block",
+      "fixed": "f7edf82"
     }
   ],
   "humanSteps": [
     {
-      "text": "Turn the neon plugin off everywhere but electrical-sales: PowerShell `claude plugin disable neon@claude-community --scope user`, then in C:\\Users\\jrylk\\Projects\\electrical-sales `claude plugin enable neon@claude-community --scope local`."
+      "text": "Turn the neon plugin off everywhere but electrical-sales: PowerShell `claude plugin disable neon@claude-community --scope user`, then in C:\\Users\\jrylk\\Projects\\electrical-sales `claude plugin enable neon@claude-community --scope local`.",
+      "struck": "done by the user on itm_a96db9ed43d7: settings.json has neon@claude-community false, electrical-sales settings.local.json has it true"
     }
   ],
-  "next": "pilot integrate --dir feat slice/status-line-tabs-s6 (trailers recorded at 567c28f4); then ci waits and fresh QA from qa refs: kept rows not fixed by S6 + `Security: approve`. HTML copy limit goes in Gate 2. Walkthrough: /usage first, idle ctx. Limits shared, assumed (itm_8a447e78254b): Gate 2 says two-account case unproven",
-  "updatedAt": "2026-12-24T09:42:59.360Z",
+  "next": "gate2 itm_2234ac10596f is up at f7edf824 (PR 291); push nothing to the feat branch before it lands. QA is not live. After landing: `Findings:` reply on the report; stop QA's test decks (pid 11332 on 4391, pid 18016 on 4393, check each first); remove worktree pilot-qa-slt-base.",
+  "updatedAt": "2026-12-24T10:48:40.124Z",
   "friction": [
-    {
-      "kind": "drain",
-      "what": "the media gate2 thread with its QA comment read three times",
-      "size": 15000
-    },
-    {
-      "kind": "drain",
-      "what": "deck listener exits on its own messages (replanned, drift) and each one costs a turn",
-      "size": 6000
-    },
-    {
-      "agent": "pilot",
-      "what": "the Picture first plan was signed, then held: its trial scored only looks although the analysis had listed 7 groups of missing functions",
-      "evidence": "itm_54f03933ff50 06:29:00Z"
-    },
-    {
-      "agent": "pilot-architect",
-      "what": "four deck files sit at 799 of 800 lines, so a slice may not grow them",
-      "evidence": "status-line-tabs S4"
-    },
-    {
-      "agent": "pilot-architect",
-      "what": "usage colour thresholds are written three times (hook, web page, Rust) and were read three times",
-      "evidence": "status-line-tabs L6"
-    },
-    {
-      "agent": "pilot-architect",
-      "what": "pilot tickets prints 31 KB, most of it other tickets' evidence",
-      "evidence": "architect hand-back"
-    },
-    {
-      "agent": "pilot-problem-analyst",
-      "what": "the earlier analysis's transcript scripts were deleted and had to be rewritten",
-      "evidence": "itm_d7568f0ae559"
-    },
-    {
-      "agent": "pilot-architect",
-      "what": "pilot verdicts puts the last verdict below lines that follow the last A-row, moved by hand",
-      "evidence": "status-line-tabs A10, section 6"
-    },
-    {
-      "agent": "pilot-architect",
-      "what": "a new worktree has no node_modules, so npm ci runs before any test",
-      "evidence": "94 packages added in pilot-design-status-line-tabs"
-    },
     {
       "agent": "pilot",
       "what": "pilot test refuses --since=<ref>; only --since <ref> works, and the first architect read the equals form from the code",
@@ -293,6 +249,51 @@
       "agent": "pilot:rust-reviewer",
       "what": "the double-click test may not click past the end of a longer first line, so the check took a throwaway worktree and a cold build",
       "evidence": "S6 re-review of 567c28f4"
+    },
+    {
+      "agent": "pilot:pilot-co-pilot",
+      "what": "a successor in a new session cannot resume its predecessor's QA or bug finder, so QA's checks table and the sweep's Review row were lost and QA was spawned again",
+      "evidence": "No transcript found for ae8bd99626138e22a and a8c9044b5f53f41c4"
+    },
+    {
+      "agent": "pilot:pilot-qa",
+      "what": "pilot deck --help is not a help command: it reached the user's deck on 4321 and asked to open its window",
+      "evidence": "QA message 2026-12-24; same deck and window process afterwards"
+    },
+    {
+      "agent": "pilot:pilot-qa",
+      "what": "the QA gate takes 20.4 min, prints nothing meanwhile, and stops a scratch deck served from the same worktree",
+      "evidence": "20261224T095220351Z-test-qa.log, stopped 19516"
+    },
+    {
+      "agent": "pilot:pilot-qa",
+      "what": "the gate's summary reads red: 6954 pass, 0 fail; the one Rust failure is only in the log",
+      "evidence": "live::retry_reconnects_without_waiting_out_the_backoff"
+    },
+    {
+      "agent": "pilot:pilot-qa",
+      "what": "deck_status takes only the global pilot command for a QA deck, though QA says that would serve the installed plugin and not the branch",
+      "evidence": "qa.command must be \"pilot deck --scratch\""
+    },
+    {
+      "agent": "pilot:pilot-qa",
+      "what": "the stored qa command starts the installed plugin even from the QA worktree, so a resumed QA would test the old version unnoticed",
+      "evidence": "/api/health on 4394 gave root .../plugins/cache/pilot/pilot/0.9.20"
+    },
+    {
+      "agent": "pilot:pilot-qa",
+      "what": "Rune's --open takes the folder path as plain text; an encoded one opens the overview with no error",
+      "evidence": "pictures retaken"
+    },
+    {
+      "agent": "pilot",
+      "what": "a walkthrough's Sign off reaches the pilot after QA has ended, so nobody posts the gate2",
+      "evidence": "itm_24d7b76323bc signed 10:46, QA ended 10:32, deck said qa has it"
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "the QA restart command in the record starts the installed plugin, not the branch",
+      "evidence": "pilot deck --scratch --port 4393 against node bin/pilot.mjs deck"
     }
   ],
   "trailers": {
@@ -393,6 +394,7 @@
     "at": "ad1bae7b527b6de8db25dccbaa8138b52e5ec0a3"
   },
   "gate1At": "2026-12-23T06:58:34.648Z",
+  "gate2At": "2026-12-24T10:48:21.211Z",
   "agents": [
     {
       "agent": "pilot:pilot-implementer",
@@ -471,7 +473,8 @@
     },
     {
       "agent": "pilot:pilot-qa",
-      "start": "2026-12-24T07:47:30.000Z"
+      "start": "2026-12-24T09:54:00.000Z",
+      "end": "2026-12-24T10:24:00.000Z"
     },
     {
       "agent": "pilot:pilot-implementer",
@@ -496,6 +499,11 @@
       "slice": "S6",
       "start": "2026-12-24T09:35:19.000Z",
       "end": "2026-12-24T09:42:20.000Z"
+    },
+    {
+      "agent": "pilot:pilot-qa",
+      "start": "2026-12-24T10:26:00.000Z",
+      "end": "2026-12-24T10:32:00.000Z"
     }
   ],
   "tests": [
@@ -669,6 +677,15 @@
       "exit": 0,
       "minutes": 1.77,
       "at": "2026-12-24T09:34:13.326Z"
+    },
+    {
+      "where": "qa",
+      "branch": "qa/status-line-tabs",
+      "sha": "c53630c165be1b3a2ffbfc15666470af23be220a",
+      "scope": "full suite: selection is 62774 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 20.43,
+      "at": "2026-12-24T10:12:46.083Z"
     }
   ]
 }
