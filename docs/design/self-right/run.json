@@ -113,7 +113,7 @@
     },
     {
       "slice": "S13",
-      "state": "pushed 7566344",
+      "state": "integrated",
       "after": [
         "S3",
         "S5"
@@ -122,8 +122,8 @@
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-self-right-s13"
     }
   ],
-  "next": "feat/self-right holds the base at c4749c44; integrate S13 75663441, then S4 07952416, then CI over every leg, then the principles review, bug finder, security review and QA in one message.",
-  "updatedAt": "2026-12-24T11:20:00.066Z",
+  "next": "S13 integrated at 3a36556d. Integrate S4 07952416, then CI over every leg, then the principles review, bug finder, security review and QA in one message (feature PR #289).",
+  "updatedAt": "2026-12-24T11:29:21.670Z",
   "friction": [
     {
       "agent": "pilot",
@@ -885,6 +885,15 @@
       "exit": 0,
       "minutes": 5.26,
       "at": "2026-12-23T22:10:19.000Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/self-right",
+      "sha": "c4749c44133396d5aa95b11b6a45c3862b8e7d4b",
+      "scope": "selected 177 of 882 test files since c4749c4",
+      "exit": 0,
+      "minutes": 8.84,
+      "at": "2026-12-24T11:28:58.629Z"
     }
   ]
 }
