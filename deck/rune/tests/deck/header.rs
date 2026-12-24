@@ -112,7 +112,10 @@ fn inks(rt: &Runtime<State>, key: &str) -> Vec<(String, rune::Color)> {
 }
 
 fn line_of(rt: &Runtime<State>) -> String {
-    let words: Vec<String> = inks(rt, "usage").into_iter().map(|(said, _)| said).collect();
+    let words: Vec<String> = inks(rt, "usage")
+        .into_iter()
+        .map(|(said, _)| said)
+        .collect();
     words.join(" ")
 }
 
@@ -322,7 +325,11 @@ fn it_fits_at_800() {
         "wrapped: {one} high"
     );
     for element in rt.elements() {
-        if element.key.as_deref().is_some_and(|k| k.starts_with("usage")) {
+        if element
+            .key
+            .as_deref()
+            .is_some_and(|k| k.starts_with("usage"))
+        {
             assert_eq!(element.visible, element.rect, "cut: {:?}", element.key);
         }
     }

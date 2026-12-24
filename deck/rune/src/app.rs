@@ -418,7 +418,7 @@ pub fn setup(s: &mut State, wake: Waker) {
 
 /// Takes what the reader last left: a view replaces the whole `view` and nothing else, so a
 /// draft, a scroll and the open panels stay (spec 4); `Down` keeps the last view under the banner.
-pub fn poll(s: &mut State, _: f64, tx: &mut Tx) -> bool {
+pub fn poll(s: &mut State, clock: f64, tx: &mut Tx) -> bool {
     // Every post through `act::send` is answered here, once, on the control that sent it.
     let answered = s.pending.settle();
     for (key, acted) in &answered {
@@ -440,7 +440,7 @@ pub fn poll(s: &mut State, _: f64, tx: &mut Tx) -> bool {
     }
     regions::tickets::carry(s);
     let settled = !answered.is_empty();
-    regions::usage::poll(s, tx);
+    let read = regions::usage::poll(s, clock, tx);
     regions::archive::poll(s);
     let fed = match s.live.as_ref().and_then(live::Inbox::take) {
         Some(Feed::View(view)) => {
@@ -456,7 +456,7 @@ pub fn poll(s: &mut State, _: f64, tx: &mut Tx) -> bool {
     };
     // Pictures fetched and decoded, and uploads answered, since the last poll (deck-media S6).
     let media = regions::media::poll(s);
-    fed | settled | media
+    fed | settled | read | media
 }
 
 /// The window: the side strips around the centre column (`layout`).
