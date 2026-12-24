@@ -38,7 +38,7 @@
     },
     {
       "slice": "S5 A save that cannot be kept says so and loses nothing",
-      "state": "pushed f3a0e6d",
+      "state": "integrated",
       "after": [
         "S4"
       ],
@@ -47,7 +47,7 @@
     },
     {
       "slice": "S6 The way back, the backup and the recovery",
-      "state": "implementing: both data-loss fixes reviewed; the idle deck takes 107.8 MB against a 104 MB limit, cause being traced",
+      "state": "pushed 88a8b93",
       "after": [
         "S4"
       ],
@@ -68,17 +68,28 @@
     },
     {
       "slice": "S9 Screens never answer unavailable while loading",
-      "state": "planned; bench with --secs 100. QA after it: never a scratch deck on a raw store copy (it can stop the real lander), only pilot store export and --seed-store; the refused-save message is not yet seen in Rune",
+      "state": "implementing",
       "after": [
         "S1",
         "S5",
         "S6",
         "S7"
-      ]
+      ],
+      "branch": "slice/deck-in-memory-s9",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-deck-in-memory-s9"
+    },
+    {
+      "slice": "S10 No save is lost while the store is being replaced",
+      "state": "pushed a5cc7e0",
+      "after": [
+        "S6"
+      ],
+      "branch": "slice/deck-in-memory-s10",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-deck-in-memory-s10"
     }
   ],
-  "next": "integrating S5 (f3a0e6d) onto d7f8d630; S6's implementer brings the idle memory under 104 MB, then S6, S9",
-  "updatedAt": "2026-12-24T20:54:38.030Z",
+  "next": "S6 is being integrated; then S10 (a5cc7e0), then S9; then the full CI wait, sweep, principles review and QA",
+  "updatedAt": "2026-12-24T21:36:31.543Z",
   "friction": [
     {
       "agent": "pilot-qa",
@@ -255,6 +266,33 @@
       "what": "a Fixes proof for a test that fails now and then has to be repeated until it is red at the tip",
       "evidence": "S4: 3 tries, 2 refused with passes at a0e5109",
       "size": 2
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "daemon-rss.test.mjs is listed as known flaky, but its red was a real memory regression",
+      "evidence": "S6: 107.8 MB against 104, 8 of 8 runs red; a worker thread's memory stays with the deck"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "made its first edits with Node scripts through the shell, which its rules forbid",
+      "evidence": "S6, by its own report; a hook stopped a later sed -i; git diff --check clean"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "pilot test --since overflows into the full suite for a store slice",
+      "evidence": "S6: stopped after about 16 min with no result",
+      "size": 16
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "was given a further fix round with its context almost full, and stopped before the first edit",
+      "evidence": "S6: 227k tokens at the resume; no code lost",
+      "size": 1
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "made most of its edits with Node scripts instead of Edit or Write, against its rules, as S6's implementer did",
+      "evidence": "S10, by its own report; a hook stopped only a later sed -i"
     }
   ],
   "trailers": {
@@ -327,19 +365,23 @@
       ]
     },
     "S6": {
-      "at": "89c60dbdac70c61428055a704b876c54a02a8a4e",
+      "at": "88a8b93f4ab9a23b94c54498b04578f5f8fae75c",
       "lines": [
         "Reviewed-by: pilot:typescript-reviewer: BLOCK on 8e262610: with both files gone the empty deck overwrote the backup; fixed in 89c60dbd",
-        "Reviewed-by: pilot:typescript-reviewer: APPROVE on 89c60dbd",
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE on 89c60dbd, then on the take-over lock, the import's backup and the backup process (5b607ad7, a79a22b4, b1bd519b)",
         "Review: pilot:typescript-reviewer ad2f23b7e6efc28f3 0/1/0/2/0 1 0 2 1",
         "Review: validator a2188a00bdd7c0610 0/1/0/0/0 1 0 0 0",
         "Review: pilot:typescript-reviewer a14c96420d5565021 0/0/0/0/1 0 0 0 0",
+        "Review: pilot:typescript-reviewer a100ff51915c5f912 0/0/0/2/2 0 0 1 1",
         "Evidence: B1 test: write-back and take-over twice, 20 replies between: trees deep-equal, live ticket and landing pid included; red first on the missing module",
         "Evidence: B2 test: overwritten pages, wiped header, emptied file, one unreadable row, missing file: the backup is served, a damaged file is kept byte for byte, one line names both; no backup: refused, bytes unchanged; 13 red first",
-        "Evidence: B3 test: 1 worker at start, 0 in a quiet hour, 1 after a reply; a failed backup is retried the next hour; red first, no worker came",
+        "Evidence: B3 test: 1 backup process at start, 0 in a quiet hour, 1 after a reply; a failed backup is retried the next hour; red first, no worker came",
         "Evidence: B4 test: restore over a marker gives the backup's threads with today's live ticket, a second restore undoes it; red first, the marker itself was swapped",
-        "Evidence: B5 run: readDeck of 982e3a58 on a written-back copy of the real store (876 items, 313 records): 0 differences",
-        "Evidence: B6 run: export, restore, import into an empty directory, write-back: each exit 0, output read; write-back under a running scratch deck refused, exit 1"
+        "Evidence: B5 run: readDeck of 982e3a58 on a written-back copy of the real store (876 items, 313 records): 0 differences; again at the end with main's reader over 40 threads: 0 differences",
+        "Evidence: B6 run: export, restore, import into an empty directory, write-back: each exit 0, output read; write-back under a running scratch deck refused, exit 1",
+        "Evidence: added test: two processes take over one deck.json at once: the second's save was lost before, kept now, also when the first is killed holding the lock",
+        "Evidence: added test: an import sets the last deck's backup aside under a dated name; red first, no dated copy",
+        "Evidence: added run: idle memory 99.4 to 99.7 MB with the backup in its own process, 107.8 with a worker thread, limit 104"
       ]
     },
     "S7": {
@@ -363,6 +405,19 @@
         "Evidence: B2 test: other warnings still print; green on 22.13.0 and 26, a guard never seen red",
         "Evidence: B3 run: pilot doctor under Node 22.12.0 printed fail Node: 22.12.0 is below >=22.13.0 / install Node 22.13.0 or later",
         "Evidence: B4 run: floor job of run 51642950732: tests 6991, pass 6962, fail 0, skipped 29; the 9 tests red on 22.13.0 before were fixed in test code only, none skipped"
+      ]
+    },
+    "S10": {
+      "at": "a5cc7e00113cc62a2d906691c9247f5382d68761",
+      "lines": [
+        "Reviewed-by: pilot:database-reviewer: APPROVE",
+        "Review: pilot:database-reviewer a16d0a1bfca41a8e6 0/0/0/2/0 0 0 1 1",
+        "Evidence: B1 test: two real processes; a save made during a write-back was acknowledged and gone, now served by the next start or refused; red then green on Windows and Linux",
+        "Evidence: B2 test: with the database replaced by rename while held, a read gives the new deck, the old draft is refused, a fresh save lands and its log survives; red then green in a Linux container, cannot run on Windows",
+        "Evidence: B3 test: a save that waited its turn is compared with what stands afterwards; red (no refusal), then green, on Windows and Linux",
+        "Evidence: B4 test: the marker never replaces a deck.json just written back; red then green in a Linux container",
+        "Evidence: B5 run: one reply, 5 alternating rounds of 250: 7.46 ms before, 8.10 ms after, median of the medians",
+        "Evidence: by reading only: restore, backup and import each take the take-over lock"
       ]
     }
   },
@@ -455,13 +510,25 @@
     {
       "agent": "pilot:pilot-implementer",
       "slice": "S6",
-      "start": "2026-12-24T20:24:00.000Z"
+      "start": "2026-12-24T20:24:00.000Z",
+      "end": "2026-12-24T21:25:00.000Z"
     },
     {
       "agent": "pilot:typescript-reviewer",
       "slice": "S4",
       "start": "2026-12-24T20:37:00.000Z",
       "end": "2026-12-24T20:39:00.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S9",
+      "start": "2026-12-24T21:21:00.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S10",
+      "start": "2026-12-24T21:27:00.000Z",
+      "end": "2026-12-24T21:43:00.000Z"
     }
   ],
   "tests": [
@@ -617,6 +684,15 @@
       "exit": 0,
       "minutes": 19.07,
       "at": "2026-12-24T20:54:19.338Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/deck-in-memory",
+      "sha": "d7f8d63028732b60fa5f1e9a495eeb828e7cc7c4",
+      "scope": "full suite: scripts/gate.mjs changed",
+      "exit": 0,
+      "minutes": 20.17,
+      "at": "2026-12-24T21:14:56.194Z"
     }
   ]
 }
