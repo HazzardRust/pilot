@@ -8,13 +8,14 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 import { draftOf, settle } from './deck-draft.mjs';
+import { readMachine } from './machine.mjs';
 import { StaleSave } from './stale-save.mjs';
 import { emptyDeck } from './store-file.mjs';
-import { isOf, loadTree, openRows, revisionIn, saveTree } from './store-rows.mjs';
+import { DATABASE, isOf, loadTree, openRows, revisionIn, saveTree } from './store-rows.mjs';
 import { inDatabase, openOrRecover, readDatabase, readFileDeck, writeMarker } from './store-takeover.mjs';
 
 let parses = 0;
-/** `deck` and `machine` are the two files' stat keys as the tree was read; `rows` whether the database gave it. */
+/** `deck` is its file's stat key and `machine` its `machineKey` as the tree was read; `rows` whether the database gave it. */
 let held = { dir: null, deck: null, machine: null, rows: false, tree: null };
 /** Each tree read from a `deck.json`: that file, as its directory and stat key. */
 const fromFile = new WeakMap();
@@ -25,8 +26,23 @@ function statKey(dir, name) {
   return stat ? `${stat.size}:${stat.mtimeNs}:${stat.ino}` : 'absent';
 }
 
-/** The identity now of the store in `dir`, never a parse: its files' stats, and the revision of its database. */
-export const keyOf = (dir) => `${dir}|${statKey(dir, 'deck.json')}|${statKey(dir, 'machine.json')}|${revisionIn(dir)}`;
+const NO_ROOTS = '{}';
+let roots = { stat: null, key: NO_ROOTS };
+/**
+ * What a tree is read against in `machine.json`: the roots given by hand, and the rest of the file only where no
+ * database holds the machine state, since the hourly backup writes it anew.
+ */
+function machineKey(dir) {
+  const own = statKey(dir, 'machine.json');
+  if (own === 'absent') return NO_ROOTS;
+  const stat = `${dir}|${own}`;
+  if (!fs.existsSync(path.join(dir, DATABASE))) return stat;
+  if (roots.stat !== stat) roots = { stat, key: JSON.stringify(readMachine(dir).roots) };
+  return roots.key;
+}
+
+/** The identity now of the store in `dir`, never a parse of the deck: its file's stat, its roots, and the revision of its database. */
+export const keyOf = (dir) => `${dir}|${statKey(dir, 'deck.json')}|${machineKey(dir)}|${revisionIn(dir)}`;
 
 /** How often the whole store was read, for the tests that pin a started deck to none. */
 export const parsesSoFar = () => parses;
@@ -42,7 +58,7 @@ function pulled(rows, last) {
 export function treeAt(dir, refuse) {
   // Taken before the read, so the tree held is never older than its key: a write landing between the two is
   // read again on the next call, never missed.
-  const now = { dir, deck: statKey(dir, 'deck.json'), machine: statKey(dir, 'machine.json') };
+  const now = { dir, deck: statKey(dir, 'deck.json'), machine: machineKey(dir) };
   const sameRoots = held.dir === dir && held.machine === now.machine;
   const same = sameRoots && held.deck === now.deck;
   if (same && !held.rows) return held.tree;
@@ -76,7 +92,7 @@ function sameIn(rows, before, file) {
  * taken over first. Throws `StaleSave` when the deck was saved since `before`.
  */
 export function saveAt(dir, before, next) {
-  const now = { dir, deck: statKey(dir, 'deck.json'), machine: statKey(dir, 'machine.json') };
+  const now = { dir, deck: statKey(dir, 'deck.json'), machine: machineKey(dir) };
   const ours = held.dir === dir && held.rows;
   const standing = ours && held.deck === now.deck;
   const rows = standing ? openRows(dir) : openOrRecover(dir);

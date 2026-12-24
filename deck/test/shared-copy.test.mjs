@@ -29,9 +29,11 @@ import { writeTurn } from '../write-line.mjs';
 const REPO = path.join('D:', 'work', 'shared-copy');
 const ask = (title) => postItem({ kind: 'question', title, body: 'A or B', repo: REPO, author: '' });
 
-/** The deck a fresh read of the store gives, whatever is held: a new machine file has it read whole again. */
+let again = 0;
+/** The deck a fresh read of the store gives, whatever is held: a new root in the machine file has it read whole again. */
 function reparsed() {
-  writeMachine(storeDir(), readMachine(storeDir()));
+  const own = readMachine(storeDir());
+  writeMachine(storeDir(), { ...own, roots: { ...own.roots, again: path.resolve(`/again-${(again += 1)}`) } });
   return deckSnapshot();
 }
 

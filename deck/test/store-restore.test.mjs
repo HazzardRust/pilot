@@ -16,9 +16,12 @@ import os from 'node:os';
 import path from 'node:path';
 
 import './no-open.mjs';
-import { main, restoreStore, storePid } from '../store-restore.mjs';
-import { postItem, storeFile } from '../store.mjs';
-import { asFile, tempDeck } from '../testUtils.mjs';
+import { backUpStore } from '../store-back.mjs';
+import { main, mainWriteBack, restoreStore, storePid, writeBackStore } from '../store-restore.mjs';
+import { closeStore, loadTree } from '../store-rows.mjs';
+import { openOrRecover } from '../store-takeover.mjs';
+import { postItem, storeDir, storeFile, takeTicket } from '../store.mjs';
+import { asFile, shapedTicketBody, tempDeck } from '../testUtils.mjs';
 
 const REPO = 'D:/work/pilot';
 const post = (title) => postItem({ kind: 'question', title, body: 'A or B', repo: REPO, author: '' });
@@ -40,6 +43,59 @@ function twoPosts() {
   fs.writeFileSync(`${storeFile()}.bak`, bak);
   return { bak, store: read(storeFile()) };
 }
+
+/** What the next start serves, by title, and which of them is live: nothing of this process's is still open. */
+const served = () => {
+  closeStore(storeDir());
+  const { items } = loadTree(openOrRecover(storeDir()));
+  return items.map((item) => (item.live ? `${item.title} (live)` : item.title));
+};
+
+test('restore keeps the live tickets', (t) => {
+  tempDeck(t);
+  const { id } = postItem({ kind: 'ticket', title: 'Worked on', body: shapedTicketBody(), repo: REPO });
+  backUpStore(storeDir());
+  takeTicket(id);
+  post('Since the backup');
+  const before = served();
+  assert.deepEqual(before, ['Worked on (live)', 'Since the backup']);
+
+  const { kept } = restoreStore(noDaemon);
+  assert.equal(JSON.parse(read(kept)).items.length, 2, 'the replaced store is kept as a whole deck');
+  assert.deepEqual(served(), ['Worked on (live)'], "the backup's threads, today's live ticket");
+
+  restoreStore(noDaemon);
+  assert.deepEqual(served(), before);
+});
+
+test('a refusal over a database changes nothing', (t) => {
+  tempDeck(t);
+  post('Only');
+  closeStore(storeDir());
+  const was = snapshot();
+  assert.throws(() => restoreStore(noDaemon), { name: 'DeckRefusal', message: /does not parse as a deck/ });
+  assert.throws(() => writeBackStore({ daemonPid: () => 4242 }), { name: 'DeckRefusal', message: /deck daemon 4242 serves this store/ });
+  assert.throws(() => writeBackStore(), { name: 'DeckRefusal', message: /cannot tell/ });
+  assert.deepEqual(snapshot(), was);
+});
+
+test('the write-back command prints one line', async (t) => {
+  tempDeck(t);
+  const port = process.env.PILOT_DECK_PORT;
+  process.env.PILOT_DECK_PORT = String(await freePort());
+  t.after(() => (port === undefined ? delete process.env.PILOT_DECK_PORT : (process.env.PILOT_DECK_PORT = port)));
+  const out = t.mock.method(console, 'log', () => {});
+  const err = t.mock.method(console, 'error', () => {});
+  assert.equal(await mainWriteBack([]), 1, 'no store');
+  assert.equal(await mainWriteBack(['x']), 1, 'no argument');
+  assert.equal(err.mock.calls.length, 2);
+  assert.match(err.mock.calls[1].arguments[0], /usage: pilot store write-back/);
+  post('Only');
+  assert.equal(await mainWriteBack([]), 0);
+  assert.equal(out.mock.calls.length, 1);
+  assert.ok(out.mock.calls[0].arguments[0].includes(storeFile()));
+  assert.equal(JSON.parse(read(storeFile())).items[0].title, 'Only');
+});
 
 /** Every file in the store's directory with its bytes, to show a refusal changed nothing. */
 const snapshot = () => {

@@ -1,17 +1,21 @@
 /**
- * store-durability S1 (spec 2, 3; L1-L3, A4, A7): every store write first keeps the store it replaces as
- * `deck.json.bak`, and only one this process parsed; a read that finds deck.json corrupt sets it aside as
- * `deck.json.corrupt-<date>[-n]`, never overwriting one, serves the backup and says so on stderr. A newer
- * version, or no readable backup, keeps today's refusal.
+ * The store's backup and its recovery (deck-in-memory spec 7, A1; store-durability spec 2, 3). A database that is
+ * missing or damaged is kept as `deck.db.corrupt-<date>[-n]` and `deck.json.bak` served in its place, with one line on
+ * stderr; a `deck.json` that should hold the deck and is corrupt likewise. With no readable backup, or for a newer
+ * version, it is refused and nothing changes.
  */
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import path from 'node:path';
 
-import { keepBackup, recoverStore } from '../store-recovery.mjs';
-import { listItems, postItem, storeFile } from '../store.mjs';
-import { asFile, tempDeck } from '../testUtils.mjs';
+import { backUpStore } from '../store-back.mjs';
+import { recoverStore } from '../store-recovery.mjs';
+import { closeStore, loadTree } from '../store-rows.mjs';
+import { openOrRecover } from '../store-takeover.mjs';
+import { listItems, postItem, storeDir, storeFile, takeTicket } from '../store.mjs';
+import { asFile, shapedTicketBody, tempDeck } from '../testUtils.mjs';
 
 const REPO = 'D:/work/pilot';
 const post = (title) => postItem({ kind: 'question', title, body: 'A or B', repo: REPO, author: '' });
@@ -26,10 +30,8 @@ function today() {
 /** Two posts in a deck.json that holds the deck, backed up between them; returns the bytes after the first. */
 function twoPosts() {
   post('First');
-  asFile();
-  assert.deepEqual(titles(), ['First']); // the backup takes only what this process parsed
-  keepBackup(storeFile());
-  const afterFirst = read(storeFile());
+  backUpStore(storeDir());
+  const afterFirst = read(`${storeFile()}.bak`);
   post('Second');
   asFile();
   return afterFirst;
@@ -38,21 +40,125 @@ function twoPosts() {
 const quiet = (t) => t.mock.method(console, 'error', () => {});
 const lines = (mocked) => mocked.mock.calls.map((call) => call.arguments.join(' '));
 
+/** A deck in the database with a live ticket, backed up, and one post since; then nothing of this process's is open. */
+function aBackedUpDatabase() {
+  const { id } = postItem({ kind: 'ticket', title: 'In hand', body: shapedTicketBody(), repo: REPO });
+  takeTicket(id);
+  backUpStore(storeDir());
+  post('Since the backup');
+  closeStore(storeDir());
+  return { dir: storeDir(), database: path.join(storeDir(), 'deck.db'), live: id };
+}
+const served = (dir) => loadTree(openOrRecover(dir));
+/** The set-aside files in `dir`, less the log and index SQLite left beside one. */
+const corruptIn = (dir) => fs.readdirSync(dir).filter((name) => name.includes('corrupt') && !/-(wal|shm)$/.test(name)).sort();
+
+/** What a database can come to, each written over the file at `database`. */
+const DAMAGE = {
+  'pages overwritten': (database) => {
+    const bytes = read(database);
+    fs.writeFileSync(database, bytes.fill(0xa5, 4096));
+  },
+  'its header overwritten': (database) => fs.writeFileSync(database, read(database).fill(0, 0, 100)),
+  'cut to nothing': (database) => fs.writeFileSync(database, ''),
+  'one thread overwritten': (database) => {
+    const bytes = read(database);
+    const at = bytes.indexOf('"title":"In hand"');
+    assert.ok(at > 0);
+    fs.writeFileSync(database, bytes.fill('x', at, at + 8));
+  },
+};
+
+test('a damaged database comes back from the backup', async (t) => {
+  for (const [name, damage] of Object.entries(DAMAGE)) {
+    await t.test(name, (t) => {
+      tempDeck(t);
+      const errors = quiet(t);
+      const { dir, database, live } = aBackedUpDatabase();
+      damage(database);
+      const damaged = read(database);
+
+      const { items } = served(dir);
+
+      assert.deepEqual(items.map((item) => [item.title, item.live]), [['In hand', true]]);
+      assert.equal(items[0].id, live);
+      const aside = `${database}.corrupt-${today()}`;
+      assert.deepEqual(read(aside), damaged, 'the damaged file is kept as it was');
+      const said = lines(errors).filter((line) => line.includes(aside) && line.includes(`${storeFile()}.bak`));
+      assert.equal(said.length, 1, lines(errors).join(' | '));
+      closeStore(dir);
+      assert.equal(served(dir).items.length, 1);
+      assert.deepEqual(corruptIn(dir), [path.basename(aside)], 'the next start recovers nothing');
+    });
+  }
+});
+
+test('a missing database comes back from the backup, its marker whole or not', async (t) => {
+  for (const [name, marker] of [['whole', null], ['broken', '{"version": 5, "sto']]) {
+    await t.test(name, (t) => {
+      tempDeck(t);
+      quiet(t);
+      const { dir, database } = aBackedUpDatabase();
+      fs.rmSync(database);
+      if (marker) fs.writeFileSync(storeFile(), marker);
+      assert.deepEqual(served(dir).items.map((item) => item.title), ['In hand']);
+    });
+  }
+});
+
+test('a damaged database with no backup is refused, and nothing changes', async (t) => {
+  for (const [name, damage] of Object.entries(DAMAGE)) {
+    await t.test(name, (t) => {
+      tempDeck(t);
+      quiet(t);
+      const { dir, database } = aBackedUpDatabase();
+      damage(database);
+      fs.writeFileSync(`${storeFile()}.bak`, '{"items": ');
+      const was = [read(database), read(storeFile())];
+      assert.throws(() => openOrRecover(dir), /deck\.db.*deck\.json\.bak/s);
+      assert.deepEqual([read(database), read(storeFile())], was);
+      assert.deepEqual(corruptIn(dir), []);
+    });
+  }
+});
+
+test('a database another program holds is not damaged: it is refused, never set aside', (t) => {
+  tempDeck(t);
+  quiet(t);
+  const { dir, database } = aBackedUpDatabase();
+  const bytes = read(database);
+  t.mock.method(process.getBuiltinModule('node:sqlite').DatabaseSync.prototype, 'prepare', () => {
+    throw Object.assign(new Error('database is locked'), { code: 'ERR_SQLITE_ERROR', errcode: 5 });
+  });
+  assert.throws(() => openOrRecover(dir), /database is locked/);
+  t.mock.restoreAll();
+  assert.deepEqual(read(database), bytes);
+  assert.deepEqual(corruptIn(dir), []);
+  assert.equal(served(dir).items.length, 2);
+});
+
 test('the backup is the store as it stood when it was kept', (t) => {
   tempDeck(t);
-  const afterFirst = twoPosts();
-  assert.deepEqual(read(`${storeFile()}.bak`), afterFirst, '.bak holds the store as it stood after the first post');
+  twoPosts();
   assert.deepEqual(JSON.parse(read(`${storeFile()}.bak`)).items.map((item) => item.title), ['First']);
 });
 
-test('a store changed behind the deck\'s back is not backed up', (t) => {
+test('a damaged database never becomes the backup', (t) => {
   tempDeck(t);
-  const afterFirst = twoPosts();
-  listItems();
-  const external = { version: 3, items: [], runs: [], seq: 0, deckSeq: 0, decks: {}, note: 'written by another program' };
-  fs.writeFileSync(storeFile(), JSON.stringify(external));
-  keepBackup(storeFile());
-  assert.deepEqual(read(`${storeFile()}.bak`), afterFirst, 'a file this process did not parse never becomes the backup');
+  const { dir, database } = aBackedUpDatabase();
+  const good = read(`${storeFile()}.bak`);
+  DAMAGE['one thread overwritten'](database);
+  assert.throws(() => backUpStore(dir), /deck\.db/);
+  assert.deepEqual(read(`${storeFile()}.bak`), good);
+});
+
+test('a database a real deck.json is about to replace is not backed up', (t) => {
+  tempDeck(t);
+  const { dir } = aBackedUpDatabase();
+  const bak = read(`${storeFile()}.bak`);
+  fs.writeFileSync(storeFile(), bak);
+  assert.throws(() => backUpStore(dir), /deck\.json/);
+  assert.deepEqual(read(`${storeFile()}.bak`), bak);
 });
 
 test('a corrupt store is set aside and the backup served', (t) => {

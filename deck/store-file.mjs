@@ -14,7 +14,7 @@ import { readMachine, rootsOf } from './machine.mjs';
 import { fromStored, upgradeV3 } from './store-codec.mjs';
 import { refuseGateHomeWrite } from './store-dir.mjs';
 import { readAs } from './store-read-as.mjs';
-import { isDeck, localDay, noteParsed, recoverStore } from './store-recovery.mjs';
+import { isDeck, localDay, recoverStore } from './store-recovery.mjs';
 
 export const STORE_VERSION = 4;
 /** The last version that holds absolute paths: what `upgradeStore` ends at and `upgradeV3` takes (portable-store L6). */
@@ -114,17 +114,15 @@ export function keepOriginal(file, raw, version) {
  * The deck `file` holds as `{ deck, raw, version }`, its bytes and their version beside it, or null when there is no
  * file. A corrupt store, one that does not parse or is not a deck, is recovered from `deck.json.bak` once and read
  * again (store-durability A4); with no readable backup it keeps its refusal. A version this deck does not read
- * is not corrupt and is never recovered (L3). The stat of the bytes parsed is noted for the next write's backup.
+ * is not corrupt and is never recovered (L3).
  * `refuse(what)` may throw where the file needs the main thread; `saved` is the machine state to read it with, where a
  * database beside it holds a newer one than `machine.json`.
  */
 export function readStoreFile(file, { refuse = () => {}, saved = null, recovered = false } = {}) {
   let raw;
-  let stat;
   try {
-    const fd = fs.openSync(file, 'r');
+    const fd = fs.openSync(file, 'r'); // where the tests count a read of the store
     try {
-      stat = fs.fstatSync(fd);
       raw = fs.readFileSync(fd, 'utf8');
     } finally {
       fs.closeSync(fd);
@@ -153,7 +151,6 @@ export function readStoreFile(file, { refuse = () => {}, saved = null, recovered
   if (!isDeck(deck) || ![1, 2, 3, STORE_VERSION].includes(deck.version)) {
     return corrupt(`holds ${raw.slice(0, 80)}, which is not a deck`);
   }
-  noteParsed(file, stat);
 
   const { version } = deck;
   const own = readMachine(path.dirname(file));
