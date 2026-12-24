@@ -74,9 +74,10 @@ export function tickStep(id, n, done) {
 /**
  * Post a ticket's human steps (L2, L3, L5): the one writer of a steps thread, which `deck_post` refuses. The ticket
  * is an open green one in `repo` with no open steps thread; 1 to 20 steps, each one trimmed line of 1 to 300
- * characters, none carrying a credential. Stored as `{ text }` so a later tick is a field (L5).
+ * characters, none carrying a credential. Stored as `{ text }` so a later tick is a field (L5). `unwritten` is
+ * a deck the caller writes: the closing report's, whose post puts the thread on before itself.
  */
-export function postSteps({ ticket: ticketId, repo, title, steps }) {
+export function postSteps({ ticket: ticketId, repo, title, steps }, unwritten) {
   requireText('title', title);
   requireText('repo', repo);
   if (!Array.isArray(steps) || steps.length < 1 || steps.length > MAX_HUMAN_STEPS) {
@@ -89,7 +90,7 @@ export function postSteps({ ticket: ticketId, repo, title, steps }) {
     return text;
   });
   refuseCredentials('these steps', `${title}\n${texts.join('\n')}`);
-  const deck = readDeck();
+  const deck = unwritten ?? readDeck();
   const ticket = deck.items.find((each) => each?.id === ticketId);
   if (ticket?.kind !== KIND_TICKET || stateOf(ticket) !== 'green') {
     throw new DeckRefusal(`a steps thread's ticket is an open green ticket, and ${ticketId} is ${ticket?.kind === KIND_TICKET ? stateOf(ticket) : 'not a ticket here'}`);
@@ -110,6 +111,6 @@ export function postSteps({ ticket: ticketId, repo, title, steps }) {
   };
   deck.items.push(item);
   touchRuns(deck, item.repo);
-  writeDeck(deck);
+  if (!unwritten) writeDeck(deck);
   return item;
 }
