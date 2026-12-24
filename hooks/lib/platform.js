@@ -106,6 +106,67 @@ function killTree(pid, opts = {}) {
   if (failure) throw failure;
 }
 
+/** How long the whole search for what a start left may take, all its passes together. */
+const SWEEP_MS = 30000;
+
+/**
+ * One pass over Git Bash's own process list, $1 the mark. Each program whose environment holds exactly that entry has its
+ * /proc folder printed and is ended with its tree right after that read. A grep per program, since one can die on what it
+ * reads (seen, cause unknown) and must not hide the rest. The pass fails, never "none left", when it cannot read its own
+ * environment or that of a program still there.
+ */
+const SWEEP = [
+  '/usr/bin/grep -qzxF PILOT_SWEEP=1 "/proc/$$/environ" || exit 3',
+  'for dir in /proc/[0-9]*; do win=; read -r win < "$dir/winpid"',
+  '  said=$(/usr/bin/grep -qzxF -- "$1" "$dir/environ" 2>&1); case $?$said in',
+  '    0) echo "$dir"; "$SYSTEMROOT/System32/taskkill.exe" /PID "$win" /T /F > /dev/null ;;',
+  '    1) ;;',
+  '    *) [ ! -e "$dir" ] || { echo "$dir: $said" >&2; unread=1; } ;;',
+  '  esac',
+  'done; [ -z "$unread" ] || exit 4',
+].join('\n');
+
+/** Every Git Bash the `claude` under `env` may have used: the one it is told of, the usual folder, the one beside `git`. */
+function gitBashes(env) {
+  const git = onSearchPath('git.exe', env, 'win32');
+  const files = [env.CLAUDE_CODE_GIT_BASH_PATH, env.ProgramFiles && path.join(env.ProgramFiles, 'Git', 'bin', 'bash.exe'), git && path.join(git, '..', '..', 'bin', 'bash.exe')];
+  return [...new Set(files.filter((file) => file && path.isAbsolute(file) && runnable(file, true)))];
+}
+
+/**
+ * End a start whole: `killTree`, then on win32 what that cannot reach. Git Bash starts a program from a copy of itself
+ * that then exits, so the program's Windows parent is dead and `taskkill /T` never finds it. `mark`, a `NAME=value`
+ * unique to this start and set in its environment, is the proof a program is this start's. Returns only once a pass
+ * finds none left; throws when one stays, the list cannot be read, or there is no Git Bash to read it with.
+ * Tried and not reached: a program run with a cleaned environment (`env -i`), and a Windows one that outlives the
+ * Windows program that started it (`cmd /c start /b`), which Git Bash does not list.
+ */
+function killStart(pid, mark, opts = {}) {
+  killTree(pid, opts);
+  if (!isWindows(opts.platform)) return;
+  const { env = process.env, exec = execFileSync, now = Date.now } = opts;
+  const bashes = gitBashes(env);
+  if (bashes.length === 0) throw new Error('Git Bash was not found, so what the start left cannot be looked for');
+  const { [mark.split('=')[0]]: _, ...clean } = env;
+  const options = { env: { ...clean, PILOT_SWEEP: '1', MSYS2_ARG_CONV_EXCL: '*' }, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] };
+  const until = now() + SWEEP_MS;
+  let left;
+  let failed = 0;
+  do {
+    const timeout = until - now();
+    if (timeout <= 0) throw new Error(`still running after ${SWEEP_MS / 1000} s: ${left}`);
+    try {
+      left = bashes.map((bash) => exec(bash, ['-c', SWEEP, 'sweep', mark], { ...options, timeout, windowsHide: true })).join('').trim();
+      failed = 0;
+    } catch (err) {
+      // An unread program is often one just starting or ending, so a failed pass is made again.
+      failed += 1;
+      if (failed === 3) throw err;
+      left = 'a list that could not be read';
+    }
+  } while (left);
+}
+
 /** Whether `file` is a regular file (through a symlink) and, off win32, one this process may execute. */
 function runnable(file, win) {
   try {
@@ -146,4 +207,4 @@ function claudeBin(env = process.env, platform = hostPlatform()) {
   return onSearchPath(isWindows(platform) ? 'claude.exe' : 'claude', env, platform);
 }
 
-module.exports = { claudeBin, hostPlatform, isWindows, killTree, onSearchPath, pathKey };
+module.exports = { claudeBin, hostPlatform, isWindows, killStart, killTree, onSearchPath, pathKey };

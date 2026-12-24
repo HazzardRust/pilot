@@ -51,6 +51,7 @@ const aRecorder = () => {
   const calls = [];
   const spawn = (command, args, options) => {
     const child = new EventEmitter();
+    child.pid = 40_000 + calls.length;
     child.stdin = new PassThrough();
     let stdin = '';
     child.stdin.on('data', (chunk) => { stdin += chunk; });
@@ -280,7 +281,8 @@ test('the trust limits hold', (t) => {
   });
   // PILOT_DECK_NO_RUN: the child's deck client registers no run, so the deck never counts it as the pilot (S5).
   assert.deepEqual(env, { PATH: 'C:\\bin', CLAUDE_CODE_OAUTH_TOKEN: 'keep', PILOT_DECK_PORT: '4999', PILOT_DECK_NO_RUN: '1' });
-  assert.deepEqual(calls[0].options.env, { PATH: 'C:\\bin', PILOT_DECK_NO_RUN: '1' }, 'the summoned child has no key variable');
+  const { PILOT_EXPLORER_START: _mark, ...given } = calls[0].options.env;
+  assert.deepEqual(given, { PATH: 'C:\\bin', PILOT_DECK_NO_RUN: '1' }, 'the summoned child has no key variable');
 
   addReply(steps.id, 'Another?');
   calls[0].child.emit('exit', 0, null);
@@ -319,4 +321,69 @@ test('a dead explorer falls back in 5 min', (t) => {
   assert.deepEqual(due(handedAt + 4 * 60 * 1000), [], 'not at + 4 min');
   assert.equal(OWNER_ANSWER_MS, 5 * 60 * 1000);
   assert.deepEqual(due(handedAt + 5 * 60 * 1000), ['Which Vercel project?'], 'overdue at hand-off + 5 min');
+});
+
+/** A summoned, running explorer whose clock the test turns, and what its deck was asked to stop. */
+const aRunningStart = (t, stop, more = {}) => {
+  const summons = aSummons(t);
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const stopped = [];
+  const marks = [];
+  addReply(summons.steps.id, 'Rebuild it.');
+  summonExplorer(summons.steps.id, { ...summons.deps, ...more, stop: (pid, mark) => { stopped.push(pid); marks.push(mark); return stop?.(); } });
+  const [{ child }] = summons.calls;
+  child.emit('spawn');
+  return { ...summons, child, stopped, marks, deckLines: () => reread(summons.steps.id).replies.filter((reply) => reply.author === 'deck').map((reply) => reply.text) };
+};
+
+test('the limit ends the tree and says so', async (t) => {
+  const { calls, child, stopped, marks, deckLines } = aRunningStart(t);
+  t.mock.timers.tick(OWNER_ANSWER_MS - 1);
+  assert.deepEqual([stopped, deckLines()], [[], []], 'nothing before the limit');
+  t.mock.timers.tick(1);
+  assert.deepEqual(stopped, [child.pid]);
+  assert.match(marks[0], /^[\da-f-]{36}$/);
+  assert.equal(marks[0], calls[0].options.env.PILOT_EXPLORER_START, 'the stop knows the start by what its commands inherit');
+  assert.deepEqual(deckLines(), [], 'nothing is said before the stop is over');
+  await settled();
+  assert.deepEqual(deckLines(), ['The explorer was stopped after 5 minutes. A command it started may be half done, and a program it left running separately may still be going: check before running it again.']);
+  child.emit('exit', 1, null);
+  t.mock.timers.tick(OWNER_ANSWER_MS);
+  assert.equal(stopped.length, 1, 'once');
+  assert.equal(deckLines().length, 1);
+});
+
+test('an explorer that exits before the limit is neither stopped nor spoken of', (t) => {
+  const { child, stopped, deckLines } = aRunningStart(t, undefined, { limitMs: 1000 });
+  t.mock.timers.tick(999);
+  child.emit('exit', 0, null);
+  t.mock.timers.tick(OWNER_ANSWER_MS);
+  assert.deepEqual([stopped, deckLines()], [[], []]);
+});
+
+test('a failed stop is said, not thrown', async (t) => {
+  const { repo, steps, child, stopped, deckLines } = aRunningStart(t, () => Promise.reject(new Error('Access is denied.')));
+  let kills = 0;
+  child.kill = () => { kills += 1; };
+  t.mock.timers.tick(OWNER_ANSWER_MS);
+  await settled();
+  assert.equal(stopped.length, 1);
+  assert.equal(kills, 1, 'the explorer itself is still ended, so it holds no deck slot');
+  assert.deepEqual(deckLines(), ['The explorer ran past 5 minutes and could not be stopped. A command it started may still be running.']);
+  const handedAt = Date.parse(reread(steps.id).replies[0].deliveredAt);
+  const due = (at) => fallbackDue(repo, at, withLiveExplorers(() => 0)).overdue.map((reply) => reply.text);
+  assert.deepEqual(due(handedAt + OWNER_ANSWER_MS + 1000), ['Rebuild it.'], "the reply still falls to the pilot, the line on the thread or not");
+});
+
+test('a line the deck cannot write does not end the deck', async (t) => {
+  const { steps, stopped } = aRunningStart(t);
+  const file = path.join(process.env.PILOT_DECK_DIR, 'deck.json');
+  const deck = JSON.parse(fs.readFileSync(file, 'utf8'));
+  // The thread is gone from the store, so the line has nowhere to go.
+  fs.writeFileSync(file, JSON.stringify({ ...deck, items: deck.items.filter((item) => item.id !== steps.id) }));
+  const logged = t.mock.method(console, 'error', () => {});
+  t.mock.timers.tick(OWNER_ANSWER_MS);
+  await settled();
+  assert.equal(stopped.length, 1);
+  assert.match(logged.mock.calls[0]?.arguments[0] ?? '', /was not told its explorer hit the limit/);
 });
