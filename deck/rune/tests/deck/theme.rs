@@ -382,6 +382,7 @@ fn theme_json_is_read_and_is_the_only_source() {
         ("size.handle", theme::size::handle),
         ("size.badge", theme::size::badge),
         ("size.ribbon", theme::size::ribbon),
+        ("size.ribbon_settled", theme::size::ribbon_settled),
         ("size.kind_tracking", theme::size::kind_tracking),
     ] {
         is(path, n(got));

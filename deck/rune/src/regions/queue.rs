@@ -407,16 +407,20 @@ pub fn card_close(c: &Card, dark: bool) -> Option<El> {
 fn line_of(runs: &[Run], dark: bool) -> El {
     let t = theme::tokens(dark);
     let (mut said, mut spans, mut links) = (String::new(), Vec::new(), Vec::new());
+    let mut chips = Vec::new();
     for run in runs {
         let from = said.len();
         said.push_str(&run.text);
         let at = from..said.len();
         if let Some(id) = &run.id {
-            spans.push(chip(at.clone(), &t));
+            chips.push(at.clone());
             links.push(Link::new(at, id.as_str()));
         } else if run.code {
             spans.push(Span::new(at.start, at.end).mono().bg(t.rule, space::s2));
         }
+    }
+    for at in chips {
+        spans.extend(chip(&said, at, t.text));
     }
     let line = rich(said, spans).font(type_::BODY).color(t.text);
     let line = links.into_iter().fold(line, El::link);
@@ -425,8 +429,22 @@ fn line_of(runs: &[Run], dark: bool) -> El {
 }
 
 /// deck.css's `.ref`: a title the deck places in a line, on a faint tint of the text's own colour.
-fn chip(at: Range<usize>, t: &Tokens) -> Span {
-    Span::new(at.start, at.end).bg(t.text.alpha(theme::opacity::chip), space::s2)
+/// The tint reaches `space::s2` past the title, over most of the space beside it, so that space is the mono
+/// face's, wider by about as much: the page's padding pushes the words away instead.
+fn chip(said: &str, at: Range<usize>, ink: Color) -> Vec<Span> {
+    let mut spans = vec![Span::new(at.start, at.end).bg(tint(ink), space::s2)];
+    if said[..at.start].ends_with(' ') {
+        spans.push(Span::new(at.start - 1, at.start).mono());
+    }
+    if said[at.end..].starts_with(' ') {
+        spans.push(Span::new(at.end, at.end + 1).mono());
+    }
+    spans
+}
+
+/// The faint tint of a line's own ink, a quiet line's the fainter, as deck.css mixes `currentColor`.
+fn tint(ink: Color) -> Color {
+    ink.alpha(ink.a * theme::opacity::chip)
 }
 
 /// The kind line: who must act, whose run, what kind, how long ago, where its ticket stands, what is owed.
@@ -499,7 +517,7 @@ fn kind_line(c: &Card, dark: bool) -> El {
             .label(ticket.title.as_str())
             .min_w(space::s0)
             .px(space::s2)
-            .fill(t.text.alpha(theme::opacity::chip))
+            .fill(tint(t.quiet))
             .child(quiet(&ticket.title).wrap())
             .on_press(move |s: &mut State| open_thread(s, &id));
         parts.push(
@@ -654,7 +672,7 @@ pub fn card(c: &Card, cx: &mut Cx<State>) -> El {
         .as_ref()
         .and_then(|name| Some((c.title.rfind(name.as_str())?, name.len())));
     if let Some((from, len)) = set_off {
-        spans.push(chip(from..from + len, &t));
+        spans.extend(chip(&c.title, from..from + len, ink));
     }
     // The way into the thread: the title and the kind line above it, one target under one hover
     // (the walkthrough of 2026-11-21; the page's link is the title alone).
@@ -735,12 +753,17 @@ pub fn card(c: &Card, cx: &mut Cx<State>) -> El {
         "green" | "yellow" | "red" | "blue" if !c.settled => accent(&t, &c.accent),
         _ => t.rule,
     };
+    let width = if c.settled {
+        size::ribbon_settled
+    } else {
+        size::ribbon
+    };
     row()
         .key(format!("card-{}", c.id))
         .role("article")
         .w_full()
         .transition(arrive)
-        .child(col().w(size::ribbon).h_full().fill(stripe))
+        .child(col().w(width).h_full().fill(stripe))
         .child(body)
 }
 

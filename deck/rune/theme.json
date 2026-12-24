@@ -62,7 +62,8 @@
     "side_default": 300.0,
     "handle": 4.0,
     "badge": 16.0,
-    "ribbon": 2.0,
+    "ribbon": 3.0,
+    "ribbon_settled": 2.0,
     "kind_tracking": 1.0
   },
   "type": {
