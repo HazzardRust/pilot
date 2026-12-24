@@ -102,7 +102,7 @@ Agreed on the ticket or forced by the code; the run's ADR is `docs/adr/NNNN-deck
 ## 6. Assumed decisions
 
 - **A1** The backup is up to one hour old: written off the main thread at start, then hourly when something changed.
-  Level: functionality. Trade: a damaged database loses up to an hour, not one change. Rejected: a backup per save, which is the cost being removed. Question itm_952a9a7a3ca7.
+  Level: functionality. Trade: a damaged database loses up to an hour, not one change. Rejected: a backup per save, which is the cost being removed. Question itm_952a9a7a3ca7: answered "Up to 1 hour".
 - **A2** A refused save shows "Not saved: the deck changed at the same moment. Try again."
   Level: functionality. Trade: the user may press again. Rejected: retrying alone, which needs 60 write sites safe to run twice. Question itm_6a7d78ca317a: answered "Show an error".
 - **A3** QA runs on a scratch deck (`pilot deck --scratch`) on a copy of the real store, never port 4321.
