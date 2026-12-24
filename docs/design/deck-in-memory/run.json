@@ -27,7 +27,7 @@
     },
     {
       "slice": "S4 A reply saves one thread, into the database",
-      "state": "pushed bcb0a43",
+      "state": "integrated",
       "after": [
         "S2",
         "S3",
@@ -47,7 +47,7 @@
     },
     {
       "slice": "S6 The way back, the backup and the recovery",
-      "state": "implementing: rebase onto S5, then the two data-loss fixes",
+      "state": "implementing: both data-loss fixes reviewed; the idle deck takes 107.8 MB against a 104 MB limit, cause being traced",
       "after": [
         "S4"
       ],
@@ -77,8 +77,8 @@
       ]
     }
   ],
-  "next": "integrating S4 (bcb0a43) with its Fixes row, then S5 (f3a0e6d), S6, S9",
-  "updatedAt": "2026-12-24T20:34:40.638Z",
+  "next": "integrating S5 (f3a0e6d) onto d7f8d630; S6's implementer brings the idle memory under 104 MB, then S6, S9",
+  "updatedAt": "2026-12-24T20:54:38.030Z",
   "friction": [
     {
       "agent": "pilot-qa",
@@ -249,6 +249,12 @@
       "what": "stale.test.mjs fails now and then at the feature tip since S2, and local integrations passed it",
       "evidence": "a0e5109f: 4 of 12 runs red here, 1 on Windows CI; S4's version 0 of 25",
       "size": 1
+    },
+    {
+      "agent": "pilot:pilot-co-pilot",
+      "what": "a Fixes proof for a test that fails now and then has to be repeated until it is red at the tip",
+      "evidence": "S4: 3 tries, 2 refused with passes at a0e5109",
+      "size": 2
     }
   ],
   "trailers": {
@@ -602,6 +608,15 @@
       "exit": 1,
       "minutes": 15.18,
       "at": "2026-12-24T20:20:56.325Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/deck-in-memory",
+      "sha": "a0e5109f76c1c8b9cc2c06edb836c36a88f33ae4",
+      "scope": "full suite: scripts/gate.mjs changed",
+      "exit": 0,
+      "minutes": 19.07,
+      "at": "2026-12-24T20:54:19.338Z"
     }
   ]
 }
