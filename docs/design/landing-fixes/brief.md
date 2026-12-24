@@ -6,7 +6,7 @@ C:\Users\jrylk\Projects\pilot (the shared checkout; never work in it)
 
 ## Base
 
-`feat/landing-fixes`, cut from `hazzardrust-pilot`. S1, S2 and S5 start after self-right (itm_820462de450e) has landed and been merged into it.
+`feat/landing-fixes`, cut from `hazzardrust-pilot`. S1, S2, S5 and S6 start after self-right (itm_820462de450e) has landed and been merged into it.
 
 ## PR target
 
@@ -52,5 +52,6 @@ Copies only: a scratch deck and a throwaway repository; nothing is pushed to Git
 - Slice: `feat(landing-fixes): S3 a reply wakes the waiting lander`
 - Slice: `feat(landing-fixes): S4 the lander's gate installs packages first`
 - Slice: `feat(landing-fixes): S5 each test run has its own 30 minutes`
+- Slice: `feat(landing-fixes): S6 the thread says which test run it is on`
 - Fix round: `fix(landing-fixes): <what>`
 - Feature: `feat(landing-fixes): a landing settles its own small faults`
