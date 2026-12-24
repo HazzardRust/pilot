@@ -517,7 +517,7 @@ function aPage(tab) {
     poll: () => timers.find((timer) => timer.ms === 30_000),
     /** What the header reads, and each percentage with the class its colour comes from. */
     text: () => readout.textContent,
-    bands: () => readout.all().filter((node) => node.tag === 'b').map((node) => [node.textContent, node.className]),
+    bands: () => readout.all().filter((node) => node.tag === 'strong').map((node) => [node.textContent, node.className]),
     /** The deck answers the request in flight with this body. */
     async answer(body) {
       waiting.at(-1).resolve({ ok: true, json: () => Promise.resolve(body) });

@@ -290,7 +290,7 @@ body[data-item] [data-live='reply'] {
 }
 
 .usage [data-usage] { white-space: nowrap; }
-.usage b { font-weight: 700; }
+.usage strong { font-weight: 700; }
 
 /*
  * The bands, decided in `hooks/lib/usage-line.js`; `ui/js/usage.mjs` puts the
