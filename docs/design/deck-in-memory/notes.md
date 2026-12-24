@@ -80,7 +80,12 @@ index; Node floor and CI. The ticket agreed 6-9 slices; F12 may push it over.
   `pilot wait --as architect --item itm_ae37817c07de` belongs to the first architect session.
 - Not done: findings to `main`, the questions, `architecture.md`, slice files, `brief.md`, the ADR, the glossary.
 - Not read: `deck/doctor.mjs`'s Node check, the ADR 0230, 0236, 0238 and 0243 texts, self-right's diff beyond its file list.
-- Prototype suite run: see the handoff message for whether it finished. A first run hit a 580 s limit and gave nothing.
-  The baseline on DNB already had 40 failing lines on this loaded machine, cause not looked into.
+- Prototype suite: **no result for the whole suite.** The first run hit a 580 s limit; the second stopped moving after 74 s,
+  781 tests ok and 51 not, and was ended after 17 minutes. The last output was around the `client.mjs` tests, cause not
+  looked into. Of the 51, at least 41 are `undefined (reading 'push'/'find')`, which fits a test reading the file straight
+  from disk (F12) but was not traced one by one; EPERM on removing a temp directory shows up too (F7). No refused
+  stale save among them. So "existing suites green" is neither shown nor ruled out, and a hang is a live risk.
+- The baseline on DNB, unpatched but for the logging, had 40 distinct failing tests on this loaded machine, cause not
+  looked into; some may be the machine, some DNB's own.
 - Throwaway worktree `C:/Users/jrylk/Projects/pilot-probe-deck-in-memory` (detached at DNB, holds an uncommitted rough
   prototype: `deck/deck-draft.mjs`, `deck/store-core.mjs`). Remove with `pilot worktrees remove` when done.
