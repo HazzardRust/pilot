@@ -632,7 +632,7 @@ test("the session id the harness sends is the one that reaches the file", async 
 
 /**
  * The deck's own reader, which is ESM and which the status line deliberately
- * does not import. The same rule as `STORE_URL` above: a test is the one place
+ * does not import: a test is the one place
  * the writer's spelling of a directory and the reader's may meet, and seeding
  * the file by hand would only prove the hook agrees with itself.
  */

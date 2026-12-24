@@ -2,10 +2,10 @@
 /**
  * StatusLine command. The status line is the only Claude Code surface that
  * receives live usage figures on stdin — no hook event payload carries them —
- * so this renders them and drops a snapshot in a file for the alert hook.
+ * so this prints them as one line, `lib/usage-line.js`'s segments in colour, and
+ * drops a snapshot in a file for the alert hook, the guard and the deck.
  *
- *   context_window          displayed only; running out means "compact",
- *                           which the harness already handles itself
+ *   context_window          the session's own; shown against the hand-off mark
  *   rate_limits.five_hour   the session limit, displayed and alerted on
  *   rate_limits.seven_day   the weekly limit, displayed and alerted on
  *
@@ -15,83 +15,23 @@
  * auth modes and before the first API response, so a missing limit means
  * "unknown" and the previous reading is kept rather than overwritten with zero.
  *
- * It also renders which deck this directory is, as the number D1, D2… the store
- * minted for it (spec 10), read out of the deck's own snapshot
- * (~/.claude/pilot/deck.json), never a second state file. It draws no count of
- * waiting items (L10): the deck's own surfaces say that.
- *
  * This file has to keep working as a bare "node <path>" with no package around
  * it, because that is how statusLine in settings.json launches it. So it stays
- * dependency-free CommonJS and re-derives the deck's path instead of importing
- * the ESM store that owns it.
+ * dependency-free CommonJS.
  */
 
 'use strict';
 
 const fs = require('fs');
-const os = require('os');
 const path = require('path');
 const { atomicWriteFileSync } = require('./lib/atomic-write.js');
 // The hooks' one spelling of "the same directory".
 const { repoKey } = require('./lib/deck.js');
-// The guard's own formatter and bands, so the line and the guard's notices
-// print the same figure in the same colour (L2).
-const { colourFor, tokens } = require('./lib/guard-status.js');
 const { lastAssistantUsage } = require('./lib/transcript-tail.js');
 const { windowFor } = require('./lib/model-windows.js');
 
-const { statePath, readState, liveLimit, mergeLimit, nextDecks } = require('./lib/usage-state.js');
-
-const DECK_FILENAME = 'deck.json';
-
-// The same two rules deck/store.mjs applies: the deck lives under ~/.claude/pilot,
-// and PILOT_DECK_DIR overrides it, which is how the tests isolate. Resolved per
-// call rather than at load, so setting the variable later still takes effect.
-function deckFile() {
-  const dir = process.env.PILOT_DECK_DIR || path.join(os.homedir(), '.claude', 'pilot');
-  return path.join(dir, DECK_FILENAME);
-}
-
-// The deck's snapshot, or null for anything unexpected: a friend who has never
-// opened the deck, a file caught mid-write, a future shape this build does not
-// know. None of those is worth breaking the status line over. Read once and
-// asked both of the deck's questions, so the two answers are one deck's.
-function readDeck(file) {
-  try {
-    return JSON.parse(fs.readFileSync(file, 'utf8'));
-  } catch (err) {
-    return null;
-  }
-}
-
-// A v4 store's key, `@<root>/<rel>` (portable-store L2, deck/store-codec.mjs), as the key of the dir it names;
-// null for a root this reader does not derive or a `..`, so it matches nothing. Roots are derived as the codec
-// derives them (`rootsOf` in deck/machine.mjs): machine.json's `--root` overrides first, then the defaults.
-function storedKey(key, given) {
-  const [, name = '', rel = ''] = /^@([^/\\]+)\/(.*)$/s.exec(key) || [];
-  const drive = /^drive-([a-z])$/.exec(name);
-  const override = given && Object.prototype.hasOwnProperty.call(given, name) && typeof given[name] === 'string' ? given[name] : null;
-  const root = override || (name === 'home' ? os.homedir() : drive ? `${drive[1].toUpperCase()}:\\` : name === 'root' ? '/' : null);
-  return root && !rel.split(/[\\/]/).includes('..') ? repoKey(path.join(root, ...rel.split('/'))) : null;
-}
-
-// The number the deck minted for this directory, or null — which is the ordinary
-// answer for a deck that has not registered since numbering arrived, because a
-// number is minted lazily (A5). Null rather than a placeholder: the status line
-// says what it knows, and "D?" would be a name for something it does not.
-function deckNumberFor(deck, dir) {
-  const decks = deck && deck.decks;
-  if (!decks || typeof decks !== 'object') return null;
-  const want = repoKey(dir);
-  let machine; // read only once a stored key needs its roots
-  const given = () => {
-    if (machine === undefined) machine = readDeck(path.join(path.dirname(deckFile()), 'machine.json'));
-    return machine && machine.roots;
-  };
-  const key = Object.keys(decks).find((k) => (k.startsWith('@') ? storedKey(k, given()) : k) === want);
-  const number = key === undefined ? undefined : decks[key];
-  return Number.isInteger(number) && number > 0 ? number : null;
-}
+const { usageLine, lineText } = require('./lib/usage-line.js');
+const { statePath, readState, mergeLimit, nextDecks } = require('./lib/usage-state.js');
 
 function computePercentage(data) {
   const cw = data && data.context_window;
@@ -132,8 +72,7 @@ function contextTokens(data) {
 
 // The count the line shows: `current_usage`'s, else the last assistant usage in
 // the payload's own transcript (sized by its model, as the guard's fallback
-// sizes it), else null and no ctx segment. Display only (A5): `main()` still
-// writes `contextTokens`' count to the deck entry, never this fallback.
+// sizes it), else null, which the line draws as unknown. Display only (A5): `main()` still
 function shownCount(data) {
   const sent = contextTokens(data);
   if (typeof sent.tokens === 'number') return sent;
@@ -204,66 +143,40 @@ function writeState(state) {
   }
 }
 
-// The plan limits' bands; the context is a count and bands on the guard's
-// marks instead (`colourFor`). The \x1b is load-bearing: without the ESC byte
-// these are not escape sequences at all, and the line renders as
-// "claude repo | [1;31mses 92%[0m".
-function colorFor(pct) {
-  if (pct >= 95) return '\x1b[1;41m'; // bold, red background
-  if (pct >= 90) return '\x1b[1;31m'; // bold red
-  if (pct >= 80) return '\x1b[33m'; // yellow
-  return '\x1b[32m'; // green
+const GREY = '90';
+const BAND_COLOURS = {
+  fine: '1;32', // green
+  warm: '1;33', // yellow
+  high: '1;31', // red
+  critical: '1;41', // red background
+};
+
+// The \x1b is load-bearing: without the ESC byte these are not escape sequences
+// at all, and the line renders as "[90mses [0m[1;31m92%[0m".
+function paint(code, text) {
+  return text === '' ? '' : '\x1b[' + code + 'm' + text + '\x1b[0m';
 }
 
-function segment(label, pct) {
-  return colorFor(pct) + label + ' ' + pct.toFixed(0) + '%' + '\x1b[0m';
-}
-
-// Bold cyan, the one colour on this line that is not a band.
-const DECK_COLOR = '\x1b[1;36m';
-
-// The deck this directory is, in the notation the whole deck uses for it.
-function deckNumberSegment(number) {
-  return DECK_COLOR + 'D' + number + '\x1b[0m';
-}
-
-// Which directory this session is in — the launch directory the harness sends
-// as workspace.project_dir, which is the same directory the deck MCP client
-// registers via its own process.cwd() at startup (L13, deck/client.mjs:153),
-// falling back to current_dir for a payload that carries no project_dir, and
-// to this process's cwd when there is no workspace block at all. Keyed on the
-// launch directory rather than current_dir because a session that cd's keeps
-// sending the same project_dir beside a current_dir that has moved on, and
-// current_dir is not the directory the deck minted a number for.
-//
-// The label at the front of the line and the deck this directory is are one
-// subject, so they are both this one directory.
+// The launch directory, workspace.project_dir, which is the one the deck client
+// registers (L13): a session that cd's keeps sending it beside a current_dir that
+// has moved on. Else current_dir, else this process's cwd.
 function workspaceDir(data) {
   const ws = data && data.workspace;
   return (ws && ws.project_dir) || (ws && ws.current_dir) || process.cwd();
 }
 
-// `ctx 84k`: a count, never a percentage of a window the user cannot see.
-function countSegment(count) {
-  return colourFor(count.tokens, count.window) + 'ctx ' + tokens(count.tokens) + '\x1b[0m';
-}
-
-function buildLine(data, count, limits, deckNumber) {
-  const model = (data && data.model && (data.model.display_name || data.model.id)) || 'claude';
-  const parts = [model + ' ' + path.basename(workspaceDir(data))];
-  const l = limits || {};
-  const now = Date.now();
-  const session = liveLimit(l.session, now);
-  const weekly = liveLimit(l.weekly, now);
-
-  // A segment whose reading is unknown, or whose window has ended, is left out
-  // rather than shown as 0.
-  if (count && typeof count.tokens === 'number') parts.push(countSegment(count));
-  if (session) parts.push(segment('ses', session.pct));
-  if (weekly) parts.push(segment('wk', weekly.pct));
-  if (typeof deckNumber === 'number') parts.push(deckNumberSegment(deckNumber));
-
-  return parts.join(' | ');
+// `lineText`'s characters in colour: each percentage bold in its band, the rest grey.
+function buildLine(segments) {
+  const text = lineText(segments);
+  let line = '';
+  let drawn = 0;
+  for (const { key, pct, band } of segments) {
+    if (pct === null) continue;
+    const at = text.indexOf(key + ' ' + pct, drawn) + key.length + 1;
+    line += paint(GREY, text.slice(drawn, at)) + paint(BAND_COLOURS[band], pct);
+    drawn = at + pct.length;
+  }
+  return line + paint(GREY, text.slice(drawn));
 }
 
 function main() {
@@ -298,35 +211,28 @@ function main() {
       count = contextTokens(data);
     } catch (err) { /* leave all three unknown */ }
 
+    // The limits are the account's, so the line shows the file's merged ones, as the
+    // deck does: another session's refresh may know them when this payload does not.
+    let account = limits;
     try {
-      writeState(
-        buildState(readState(), ctx, limits, data && data.session_id, workspaceDir(data), count)
-      );
+      const state = buildState(readState(), ctx, limits, data && data.session_id, workspaceDir(data), count);
+      account = state;
+      writeState(state);
     } catch (err) {
       // Never let state bookkeeping break the status line itself.
     }
 
-    // Read after the state write, so a deck file that is slow or momentarily
-    // locked cannot delay the snapshot the alert hook depends on.
-    let deckNumber = null;
-    try {
-      const deck = readDeck(deckFile());
-      const dir = workspaceDir(data);
-      deckNumber = deckNumberFor(deck, dir);
-    } catch (err) { /* no deck to name */ }
-
     let shown = null;
     try { shown = shownCount(data); } catch (err) { /* no count to show */ }
 
-    let line = 'claude';
-    try { line = buildLine(data, shown, limits, deckNumber); } catch (err) { /* keep fallback */ }
+    let line = '';
+    try {
+      line = buildLine(usageLine({ ctx: shown, session: account.session, weekly: account.weekly }, Date.now()));
+    } catch (err) { /* nothing to print */ }
     try { process.stdout.write(line); } catch (err) { /* EPIPE */ }
   }
 }
 
-module.exports = {
-  computePercentage, readLimits, buildState, buildLine, shownCount,
-  deckFile, readDeck, deckNumberFor,
-};
+module.exports = { computePercentage, readLimits, buildState, buildLine, shownCount };
 
 if (require.main === module) main();
