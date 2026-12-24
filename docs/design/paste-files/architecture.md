@@ -124,26 +124,37 @@ Deletion test: every seam exists but the two paste functions. Without them the c
 
 - **A1** The deck takes every format (itm_183c1860cd6c). Tradeoff: programs and archives too. Rejected: a named list, which needs a change per new format.
   Level: functionality
+  Verdict: stands — assumed: every format, the user did not answer
 - **A2** A new format may be 50 MB (itm_99d48f7f7d99). Tradeoff: four fill a ticket's 200 MB. Rejected: 25 MB and 100 MB.
   Level: functionality
+  Verdict: stands — assumed: 50 MB, the user did not answer
 - **A3** Only the user can attach the new formats (itm_947653872764). Tradeoff: an agent gives a PDF's path instead. Rejected: agents too, which would let a download hand the user a program an agent fetched.
   Level: functionality
+  Verdict: stands — assumed: only the user, the user did not answer
 - **A4** HTML, SVG and script files stay text: their source opens in a tab, with a download beside it (itm_b1ef9dc8673c). Tradeoff: not strictly "download", the ticket's word. Rejected: every text file as a download.
   Level: functionality
+  Verdict: stands — assumed: source as text with a download beside it, the user did not answer
 - **A5** A copy holding text and only a picture pastes the text; copied files always attach (itm_9f0d0f545c4c). Rejected: the picture, or both.
   Level: functionality
+  Verdict: stands — assumed: text wins over a lone picture, the user did not answer
 - **A6** QA runs on a separate test deck with an empty store, with Rune built from the feature branch (itm_0405ff195f37). Tradeoff: it uses the computer's one clipboard. Rejected: a copy of the user's store.
   Level: functionality
+  Verdict: stands — assumed: a separate test deck, the user did not answer
 - **A7** A pasted picture is `pasted-image-<n>.png` and a long text `pasted-text-<n>.txt`, `n` the first number no chip of the box uses.
   Level: technical
+  Verdict: stands
 - **A8** Download-only files are not scanned for credentials, only their names are. Tradeoff: a password inside a PDF is stored until the ticket closes, on this computer. Rejected: unpacking, which line 6 forbids.
   Level: technical
+  Verdict: stands
 - **A9** A PDF is stored as `.pdf` and a ZIP, Word files included, as `.zip`, everything else as `.bin`, so an agent told to read a PDF can. No stored name can be started by a double click.
   Level: technical
+  Verdict: stands
 - **A10** Both windows refuse over 50 MB with "Files can be at most 50 MB.", whatever the kind. Tradeoff: a 60 MB video now reads "Files", not "Videos".
   Level: technical
+  Verdict: stands
 - **A11** A long text pasted when 4 files are held is not put in the box; the note says why and the clipboard still has it.
   Level: technical
+  Verdict: stands
 
 red team: a first cut had Rune's drawing of new formats beside Rune's paste. Both edit `media.rs`, so S4 comes after S3.
 red team: once any bytes are a kind, `sniff` never answers null, and a `.png` holding a program would be taken as a download. S2 keeps the refusal whenever a name claims a shown kind its bytes deny.
