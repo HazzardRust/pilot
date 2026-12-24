@@ -86,7 +86,8 @@ test('a scratch session writes the scratch file', async (t) => {
   const sentinel = path.join(home, '.claude', 'context-usage-state.json');
   fs.mkdirSync(path.dirname(sentinel), { recursive: true });
   fs.writeFileSync(sentinel, '{}');
-  const past = new Date(Date.now() - 60_000);
+  // Whole seconds, which the file system stores exactly: a millisecond time can read back a fraction short.
+  const past = new Date((Math.floor(Date.now() / 1000) - 60) * 1000);
   fs.utimesSync(sentinel, past, past);
   const { PILOT_USAGE_FILE, ...outside } = process.env;
 
