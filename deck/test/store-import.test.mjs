@@ -17,6 +17,7 @@ import { hostPlatform, pathKey } from '../../hooks/lib/platform.js';
 import { directoryFor, legacyDirectoryFor } from '../audit.mjs';
 import { ticketQueueOf } from '../items.mjs';
 import { exportStore, importStore } from '../store-move.mjs';
+import { localDay } from '../store-recovery.mjs';
 import { storeText } from '../store-text.mjs';
 import { listItems, postItem, registerRun, setSlices } from '../store.mjs';
 import { shapedTicketBody, storedDeck, tempDeck } from '../testUtils.mjs';
@@ -192,6 +193,34 @@ test('a non-empty store is kept', (t) => {
   assert.equal(anImport([file, '--replace'], home).code, 0);
   assert.deepEqual(snapshot(aside), first, 'a second replace the same day never overwrites the first');
   assert.ok(fs.existsSync(path.join(dir, 'replaced-2026-11-28-2', 'deck.json')));
+});
+
+test('an import keeps the last backup of the deck before it under a dated name', async (t) => {
+  const { file } = aBundle(t);
+  const home = aHome(t, 'target');
+  for (const [name, argv] of [['into a directory holding only a backup', [file]], ['over a store', [file, '--replace']]]) {
+    await t.test(name, (t) => {
+      const dir = tempDeck(t);
+      const backup = path.join(dir, 'deck.json.bak');
+      if (argv.length > 1) assert.equal(anImport([file], home).code, 0);
+      fs.writeFileSync(backup, 'the last good copy');
+      const before = snapshot(dir);
+
+      const dry = anImport([...argv, '--dry-run'], home);
+      assert.match(dry.said, /^would set aside deck\.json\.bak as /m);
+      assert.deepEqual(snapshot(dir), before, 'a dry run writes nothing');
+
+      const { code, said } = anImport(argv, home);
+      assert.equal(code, 0, said);
+      listItems();
+      fs.rmSync(backup, { force: true });
+      fs.writeFileSync(backup, 'the next backup');
+
+      const aside = path.join(dir, `deck.json.bak.replaced-${localDay()}`);
+      assert.equal(fs.readFileSync(aside, 'utf8'), 'the last good copy');
+      assert.ok(said.includes(aside), said);
+    });
+  }
 });
 
 test('a dry run writes nothing', (t) => {

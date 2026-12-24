@@ -15,7 +15,7 @@ import { atomicWriteFileSync, privateDir, renameRetrying } from '../hooks/lib/at
 import { hostPlatform } from '../hooks/lib/platform.js';
 import { draftOf, settle } from './deck-draft.mjs';
 import { readMachine, rootsOf } from './machine.mjs';
-import { openDatabase } from './sqlite.mjs';
+import { exclusively, openDatabase } from './sqlite.mjs';
 import { toStored } from './store-codec.mjs';
 import { refuseGateHomeWrite } from './store-dir.mjs';
 import { emptyDeck, keepOriginal, readStoreFile, unreadableStore } from './store-file.mjs';
@@ -24,6 +24,8 @@ import { DATABASE, closeStore, loadTree, openRows, readRows, saveTree, savedMach
 
 const MARKER_VERSION = 5;
 const BUILDING = `${DATABASE}.new`;
+/** What a process holds while it takes over or recovers, so two never do at once. */
+const LOCK = 'deck.lock';
 /** What SQLite keeps beside a database while it is open, or after a kill. */
 const BESIDE = ['-wal', '-shm', '-journal'];
 
@@ -109,8 +111,19 @@ export function setDatabaseAside(dir, { why = 'replaced', stays = false } = {}) 
  * another name, renames it into place, then puts the marker down. Until that last step `deck.json` is the deck, so a
  * kill anywhere costs only a repeat. `done(step)` is for the tests, told each step as it ends.
  */
-export function takeOver(dir, done = () => {}) {
-  const file = refuseGateHomeWrite(fileIn(dir));
+export const takeOver = (dir, done) => inTurn(dir, () => moveIn(dir, done));
+
+/** `use()`, with no other process taking over or recovering the store in `dir` meanwhile: it looks at what stands only then. */
+function inTurn(dir, use) {
+  refuseGateHomeWrite(fileIn(dir));
+  privateDir(dir, {
+    onKept: (err) => console.error(`[deck] store dir ${dir} keeps the mode its owner set: ${err.message}`),
+  });
+  return exclusively(path.join(dir, LOCK), use);
+}
+
+function moveIn(dir, done = () => {}) {
+  const file = fileIn(dir);
   const found = standing(dir);
   if (found === 'marker') return;
   if (found !== 'deck' && fs.existsSync(path.join(dir, DATABASE))) {
@@ -121,9 +134,6 @@ export function takeOver(dir, done = () => {}) {
     return;
   }
 
-  privateDir(dir, {
-    onKept: (err) => console.error(`[deck] store dir ${dir} keeps the mode its owner set: ${err.message}`),
-  });
   const read = readFileDeck(dir);
   if (read) keepOriginal(file, read.raw, read.version);
   else if (fs.existsSync(`${file}.bak`)) { // the store was moved away for a fresh deck, whose own backup comes next
@@ -210,8 +220,10 @@ function recoverDatabase(dir, why) {
  * and a real `deck.json` there taken over first.
  */
 export function openOrRecover(dir) {
-  const why = inDatabase(dir) ? damageIn(dir) : null;
-  if (why) recoverDatabase(dir, why);
-  takeOver(dir);
-  return openRows(dir);
+  return inTurn(dir, () => {
+    const why = inDatabase(dir) ? damageIn(dir) : null;
+    if (why) recoverDatabase(dir, why);
+    moveIn(dir);
+    return openRows(dir);
+  });
 }
