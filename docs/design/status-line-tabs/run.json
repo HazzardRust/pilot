@@ -15,7 +15,7 @@
     },
     {
       "slice": "S2 The web deck shows the same line",
-      "state": "pushed a5add11",
+      "state": "integrated",
       "after": [
         "S1"
       ],
@@ -77,8 +77,8 @@
       "text": "Turn the neon plugin off everywhere but electrical-sales: PowerShell `claude plugin disable neon@claude-community --scope user`, then in C:\\Users\\jrylk\\Projects\\electrical-sales `claude plugin enable neon@claude-community --scope local`."
     }
   ],
-  "next": "S1 integrated at 22af4221. Integrating S2, then S5, S3; then a fresh agent brings S4 up to that tip and runs its gate, wider run and Rune suite, and S4 goes in last. Then review and QA; S4-R1 and the S5-R1 reconstruction go to QA, with two Rune sights: an empty box before spec in Tickets, no ctx on a thread opened with --open",
-  "updatedAt": "2026-12-24T05:51:39.747Z",
+  "next": "S1, S2 integrated, feat at 23b337c7. Integrating S5, then S3; then a fresh agent brings S4 up to that tip and runs its gate, wider run and Rune suite, and S4 goes in last. Then review and QA; S4-R1 and the S5-R1 reconstruction go to QA, with two Rune sights: an empty box before spec in Tickets, no ctx on a thread opened with --open",
+  "updatedAt": "2026-12-24T06:23:22.625Z",
   "friction": [
     {
       "kind": "drain",
@@ -412,6 +412,15 @@
       "exit": 0,
       "minutes": 6.1,
       "at": "2026-12-24T05:51:15.549Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/status-line-tabs",
+      "sha": "22af4221458169907aff8eaf2fd5f42e0c29a137",
+      "scope": "full suite: selection is 47864 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 30.65,
+      "at": "2026-12-24T06:22:24.538Z"
     }
   ]
 }
