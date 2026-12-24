@@ -110,9 +110,10 @@ function killTree(pid, opts = {}) {
 const SWEEP_MS = 30000;
 
 /**
- * One pass over Git Bash's own process list, $1 the mark and $2 a second safely before its start. Each program whose environment holds exactly that entry has its
- * /proc folder printed and is ended with its tree right after that read. A grep per program, since it dies on a
- * Windows program whose environment sits in a block of memory larger than Git Bash can copy, and must not hide the rest.
+ * One pass over Git Bash's own process list, $1 the mark and $2 a second safely before its start. Each program whose
+ * environment holds exactly that entry has its /proc folder printed and is ended with its tree right after that read. A
+ * grep per program, since it dies on a Windows program whose environment sits in a block of memory larger than Git Bash
+ * can copy (seen: grep's `cmalloc would have returned NULL`), and must not hide the rest.
  * The pass fails, never "none left", when it cannot read its own environment or that of a program still there (an empty
  * one is a read that failed), unless that program ran before the start did, so is not the start's.
  */
