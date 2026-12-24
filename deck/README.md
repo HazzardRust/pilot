@@ -152,6 +152,7 @@ each Claude session spawns. Read the modules in this order, then the rest as the
 | `store-tickets.mjs` | the store's ticket queue: moving, taking and merging tickets, the lane switches |
 | `store-runs.mjs` | the store's reads and delivery, runs, co-pilot, budget, threads, slices and records |
 | `store-snapshot.mjs` | the parsed store the view and the parked waits share: deep-frozen, parsed again only when the file changes |
+| `store-text.mjs` | the store's one door for everything outside it: its text, its change key and its size, never a write |
 | `store.mjs` | the JSON store, read and written only inside the daemon |
 | `tab-names.mjs` | what each tab is called: its repository's name, plus only what a clash needs |
 | `tabs.mjs` | which runs the deck holds and which is on screen |
