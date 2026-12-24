@@ -1,10 +1,8 @@
 # build-in-layers: one agent builds the whole piece, and a split says why
 
-> Draft, 2026-12-24. Sections 1 to 6 are written; the slice files, §2.1 rows, the red team and §9 are not. See `notes.md`.
-
 ## Overview
 
-- **What changes**: A plan is normally built whole by one agent. It is split only for a stated reason.
+- **What changes**: A plan is normally built whole by one agent. It is split only for a stated reason, and the deck says how many layers and slices it has.
 - **Why**: Thin pieces, one agent each, cost more time and usage without a shown gain in quality.
 - **What you'll notice**: Fewer parts in each plan, and a closing report that compares time, usage and faults with past features.
 - **Can it be undone**: Yes, a two-way door: a revert restores the old planning rules. Plans signed before it are built as they were signed.
@@ -30,10 +28,28 @@ Accepted by the pilot as the working spec, 2026-12-24.
 | 7 | A layer that outgrows its agent is finished by a fresh agent on the same branch, not cut up | A handed-over layer ends as 1 branch and 1 integrated commit |
 | 8 | The closing report of each of the first 5 layer-built features shows time, usage and faults found beside past features of similar size, and how many it compares with. The user decides on slices from it | A report with the 3 figures and the count; a missing figure reads "not recorded", never 0 |
 | 9 | Plans signed before this lands are built as signed | Test: 1 old slice plan still passes the checks |
+| 10 | The deck names each part for what it is, on the web deck, in Rune and in the closing report; plans already signed keep "slices". From the user's yes (L10) | Test: one plan reads "1 layer" and an old one "3 slices" in all 3 places |
 
 ### 2.1 Edge cases
 
-Not written yet. Cases found so far are in `notes.md`.
+| # | Spec | Category | Where it shows | What it says | What they can do next | Slice | Evidence |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| E1 | 5, 10 | empty | The refused Gate 1 post | That the size line is missing, with its exact form | Add the line and post again | S1 | test |
+| E2 | 5, 10 | unsupported input | The refused Gate 1 post | That a size of 0, a word or no layer is not readable | Correct the line | S1 | test |
+| E3 | 10 | unsupported input | The refused Gate 1 post | Both counts, when layers and slices do not add up to the plan's parts | Correct either count | S1 | test |
+| E4 | 5 | at and past a limit | The ticket's row | "short path" at 300 changed lines, nothing at 301 | Nothing; at 301 QA runs | S1 | test |
+| E5 | 5, 9, 10 | old data or an older version | The ticket's row | "2 slices" and "short path", as today | Nothing | S1 | test |
+| E6 | 10 | repeated | The closing report | "Built in 1 layer, 2 slices" when 2 fixes were added | Nothing | S1 | test |
+| E7 | 1, 2 | empty | The plan check, exit 1 | The part that gives no reason, and the 5 allowed ones | Give a reason or join the parts | S3 | test |
+| E8 | 3 | failure halfway | The plan check, exit 1 | The shared part that nothing waits for | Name it as the blocker, or drop it | S3 | test |
+| E9 | 4 | more than one at once | The plan check, exit 1 | The two parts and the file or folder both name | Move the file, or put one after the other | S3 | test |
+| E10 | 7 | interrupted mid-action | The run's friction list | Each hand-over, a second one too | Nothing; the next agent carries on, same branch | S3 | look |
+| E11 | 8 | empty | The comparison | "not recorded" for each figure without data | Nothing | S2 | test |
+| E12 | 8 | empty | The comparison | "0 past features of similar size" | Read this run's figures alone | S2 | test |
+| E13 | 8 | at and past a limit | The comparison | "layer-built feature 5 of 5"; none from the sixth on | Answer whether slices go | S2 | test |
+| E14 | 2, 9 | old data or an older version | The refused Gate 1 post | An old plan cut again needs the size line, then the reasons | Add both | S3 | test |
+
+None found: 6; it is one order of work inside a build, with no input of its own.
 
 ## 3. Findings
 
@@ -52,6 +68,9 @@ Read at f1eaf935. Measured 2026-12-24 on this machine, read only.
 - **One layer would skip QA today.** `isShortPath` (`deck/items.mjs`) reads `plan.sliceCount <= 2` (ADR 0168).
 - **Nothing compares files across a plan.** `checkSlice` (`scripts/check-slices.mjs`) reads one file at a time; `checkSpec` reads §2, §6 and §8 for markers only.
 - **The deck must not read usage itself.** `readRun` (`deck/transcripts.mjs`) took 8 to 25 s a run on 5 runs. The report's `Findings:` reply already takes text from the pilot.
+- **An unknown plan field survives the older deck.** It reads `ticket.plan` by field name and copies the rest along (`deck/store-tickets.mjs:555`, `deck/store-runs.mjs:736`); the store stays version 4.
+- **The word "slices" is drawn in 6 places**: `deck/ui/render-rail.mjs:110`, `deck/tickets.mjs:113`, `deck/closing-report.mjs:180`, `deck/archive-detail.mjs:23`, `deck/archive-kinds/runs.mjs:28`, `deck/rune/src/regions/tickets.rs:437`. The Status table's head says it in `deck/ui/render-strip.mjs:76` and `deck/rune/src/regions/status.rs`.
+- **Past figures are thin.** Of 230 records, 14 hold both gate times, 8 hold review rows and 170 hold fixed findings. 168 commits of the last 45 days carry `Review:` rows, so faults are read from both.
 - **File room**: `deck/items.mjs` 799 and `deck/store-items.mjs` 798 of 800 lines, so both are edited in place. Prompt headroom: architect 42, pilot 49.25 tokens (`node scripts/measure-prompt.mjs`).
 - **Pictures already fit.** Picture first's S5 allows one `Picture:` line per changed screen, so a layer may name several. Only the 60-line cap is tight.
 
@@ -61,17 +80,18 @@ Read at f1eaf935. Measured 2026-12-24 on this machine, read only.
 
 | Seam | Interface | Folded behind it | Category |
 | --- | --- | --- | --- |
-| Plan size | `expectedSize(text)` in `scripts/plan-size.mjs` | The `Expected size:` grammar, read by Gate 1, the slice check and the comparison | In-process |
-| Path choice | `isShortPath(ticket)` in `deck/items.mjs` | Lines when the plan has them, slice count for older plans | In-process |
+| Plan size | `expectedSize(text)`, `partsWords(parts)` in `scripts/plan-size.mjs` | The size line's grammar and the words for parts, used by Gate 1, the plan check, the comparison and 6 drawn places | In-process |
+| Path choice | `isShortPath(ticket)` in `deck/items.mjs` | Lines when the plan has them, part count for older plans | In-process |
 | Plan check | `checkSpec(markdown)` in `scripts/check-slices.mjs` | Split reasons, shared part, join, shared files | In-process |
-| Comparison | `pilot analytics <slug> --compare` | Size, time, usage and faults of this run and of similar past ones | Local-substitutable: folders and git are given |
+| Comparison | `compareRun(slug, sources)` in `deck/run-compare.mjs` | Size, time, usage and faults of this run and of similar past ones | Local-substitutable: folders and git are given |
 
 ## 4. Ubiquitous language
 
 - **Layer**: a whole piece of work built by one agent on one branch.
-- **Part**: one `S<n>` row of a plan, a layer or a slice. Whether the deck shows a word for it is open (A2).
-- **Split reason**: why a part is separate: `too big`, `independent` or `risky first`. `shared part` and `join` name the two parts a split brings with it.
-- **Expected size**: the changed lines the architect expects, without `docs/design`.
+- **Slice**: a small part that serves layers: what they share, a risky part proven first, their join, or a fix added later (A9).
+- **Part**: one `S<n>` row of a plan, a layer or a slice.
+- **Split reason**: why a part is separate. `too big` and `independent` make a layer; `risky first`, `shared part` and `join` make a slice.
+- **Expected size**: the changed lines the architect expects, without `docs/design`, and the layers and slices they come in.
 
 ## 5. Locked decisions
 
@@ -82,29 +102,22 @@ Read at f1eaf935. Measured 2026-12-24 on this machine, read only.
 - **L5** Existing slice rules are reworded or deleted; no parallel set for layers. The pilot.
 - **L6** "Too big" is marked as a guess in the rule itself, and line 8's report shows what would correct it. The pilot.
 - **L7** Planned and signed now, built after Picture first has landed or its trial has failed. The pilot. Rejected: Gate 1 waiting for it, which holds planning for days.
-- **L8** QA runs against a real ticket from the queue, on the user's own deck. The user pressed "A real ticket" twice, itm_71f7594f3454; "own deck" is the pilot's reading of it, and the Gate 1 body says so.
-  overridden: QA runs before the rules are signed, so that ticket is built by rules that may still change and may need rebuilding, and this feature cannot finish until it is built.
+- **L8** QA runs against a real ticket from the queue, on the user's own deck, which runs this feature's unlanded code meanwhile. The user, itm_71f7594f3454 and itm_4d15ea15c1a0 (was A8). Steps below §6. Rejected: a separate test deck, the default.
+  overridden: every session on this computer uses the unlanded deck during the test, and the ticket is built by rules not yet signed, so it may need rebuilding.
 - **L9** Faults found are review, QA and user finds that were fixed. The pilot.
+- **L10** The deck names each part for what it is, "1 layer" or "3 slices", on the web deck, in Rune and in the closing report; plans already signed keep "slices". The user, itm_ee4f2e7bbd3a (was A2). Rejected: "slices" for all until the user decides on them.
+- **L11** A plan skips QA only when it expects at most 300 changed lines; one with no size keeps the old count rule. The user, itm_cbeab374b888 (was A1). Trades away: work that grows past its estimate still skips QA. Rejected: keep 1 or 2 parts; never skip.
+- **L12** No other ticket is merged into this one. The user, itm_eb926009937b (was A3). Trades away: whichever of this and itm_87c9c9ac87af lands second takes in the other's wording. Rejected: merging it, which waits on a 10-slice ticket.
 
 ## 6. Assumed decisions
 
-- **A1** A plan skips QA only when it expects at most 300 changed lines; a plan with no size keeps the old count rule.
-Tradeoff: work that grows past its estimate still skips QA. Rejected: keep 1 or 2 parts; never skip.
-Level: functionality. Question: itm_cbeab374b888
-
-- **A2** The deck keeps the word "slices" until the user has decided on them.
-Tradeoff: one layer reads "1 slice" until then. Rejected: say layers now.
-Level: functionality. Question: itm_ee4f2e7bbd3a; the user replied "bro we have layers and slices as 2 different things no?", which is not settled.
-
-- **A3** Merge none.
-Tradeoff: whichever of this and itm_87c9c9ac87af lands second takes in the other's wording. Rejected: merging it, which waits on a 10-slice ticket.
-Level: functionality. Question: itm_eb926009937b
+A1, A2, A3 and A8 are answered: L11, L10, L12 and L8.
 
 - **A4** Too big is about 800 changed lines, a guess: builders of 600 to 900 lines peaked near 220,000 tokens, and the warning comes at 225,000.
 Tradeoff: 57 of 108 past features would have fitted one layer. A higher limit relies more on line 7's hand-over.
 Level: technical.
 
-- **A5** The size is a body line, `Expected size: <n> changed lines`, on the Gate 1 and above the §8 table, not a new `deck_post` field.
+- **A5** The size is a body line, `Expected size: 640 changed lines in 1 layer` (or `in 2 layers and 1 slice`), on the Gate 1 and above the §8 table, not a new `deck_post` field.
 Tradeoff: a line can be mistyped, so a Gate 1 without a readable one is refused. Rejected: a field, whose schema every pilot and architect call would carry.
 Level: technical.
 
@@ -116,17 +129,29 @@ Level: technical.
 Tradeoff: a few minutes at the end of a run. Rejected: the deck reading transcripts, which would block it.
 Level: technical.
 
-- **A8** For L8, the real ticket's session loads the new rules from this feature's worktree with `claude --plugin-dir <worktree>`, and the user's deck is started from that worktree with `pilot deck --from <worktree>`. The installed plugin is not swapped. The deck is shared, so every session on this computer uses the unlanded deck until it is put back.
-Tradeoff: a fault in the new deck code reaches all of the user's work while QA runs. Rejected: leaving the installed deck running, which would count one layer as a short path and skip the QA that line 5 must show; swapping the installed plugin, which would also change the rules of every session.
-Level: functionality. Question: not posted yet.
+- **A9** Whole pieces are layers; the small parts that serve them are slices: what they share, a risky part proven first, their join, and fixes added later.
+Tradeoff: a large join is still called a slice. Rejected: calling every part of a new plan a layer.
+Level: functionality. Question: itm_fe2d6efd62a3
 
-### How QA runs the real ticket (L8, A8)
+- red team: a check that wanted reasons from every plan would refuse the old plans line 9 protects. It now applies only to a plan with the size line, which the deck demands of every new Gate 1.
+- red team: once the installed deck is back it reads the real ticket's one part as a small plan and would let it skip QA. So the swap back waits until that ticket has landed or is parked.
+- red team: during the test, a Gate 1 from any other session is refused until it carries the size line. The refusal gives the exact form, and the message to the user says so.
+- red team: S1 and S3 would both have written the rule for which part is a slice. S1 owns the words and counts; S3 only checks the counts against the reasons.
+- red team: fixes added after Gate 1 made "Built in 1 layer" false. The report counts the record's rows, less the plan's layers, as slices (E6).
 
-1. When QA starts, pick the smallest queued ticket that expects more than 300 changed lines, so it gets QA, and that touches none of this feature's files. The pilot names it to the user before it starts.
-2. It has its own Gate 1, branch, QA and Gate 2. Nothing of it lands with this feature, and this feature's Sign off does not land it.
-3. If QA fails: start the installed deck again, end the session that loaded the worktree, and keep the ticket's branch unlanded. Its plan is re-cut under whichever rules stand.
+### How QA runs the real ticket (L8)
 
-**Unconfirmed**, for QA to prove on a scratch deck first: that the installed deck reads a ticket the new deck wrote; the exact command that puts the installed deck back; that `--plugin-dir` overrides the installed copy without loading both (ADR 0170 saw both load at reach `everything`); and which copy of `rules/vertical-execution.md` that session reads.
+What the unlanded deck writes that the installed one does not know: `size` and `layers` on a signed ticket's plan. The installed deck ignores both and keeps them; nothing else in the store changes, by reading the code.
+
+1. On a scratch deck first, over a copy of the store, prove the list under **Unconfirmed**. A failure there stops the test and goes to the pilot.
+2. The pilot names the ticket to the user: the smallest queued one that expects more than 300 changed lines, so it gets QA, and touches none of this feature's files.
+3. Wait until no landing is running. Tell the user on the deck that theirs is about to stop, that every session shares the new one, and that any Gate 1 needs the size line.
+4. Back up the store with `pilot store export <file>`. Stop the deck by the pid its own health answer gives, then `pilot deck --from <this feature's worktree>`.
+5. Start the ticket's session with `claude --plugin-dir <worktree>`. The installed plugin is not swapped. The ticket has its own Gate 1, branch, QA and Gate 2; this feature's Sign off does not land it.
+6. Once it has landed or is parked, and no landing is running, stop that deck by its pid, start the installed one, and tell the user it is back. This comes before this feature's own Gate 2 is posted.
+7. If QA fails: park the ticket, end its session, keep its branch unlanded, and do step 6. Its plan is cut again under whichever rules stand. The backup is restored only if the installed deck cannot read the store, since that loses what was written after it.
+
+**Unconfirmed**, for QA to prove in step 1: that the installed deck reads a store the new one wrote; the exact command that brings the installed deck back; that no session restarts the installed deck in the gap; that `--plugin-dir` overrides the installed copy without loading both (ADR 0170 saw both load at reach `everything`; this machine is at `rules`); which copy of `rules/vertical-execution.md` that session reads.
 
 ## 7. Out of scope
 
@@ -135,15 +160,15 @@ Level: functionality. Question: not posted yet.
 - Why Rune's features were lost: itm_a668e35995a5.
 - Changing the rule that an added part or a fix is its own `S<n>`.
 
-## 8. Slices (draft cut, not checked)
+## 8. Slices
 
-Width 2; longest stem 2. About 900 changed lines in all, under the pilot's 1,500. Three parts, so the installed deck still sends this ticket through QA.
+Width 2; longest stem 2. About 1,200 changed lines in all: S1 500, S2 300, S3 400. Three parts, so the installed deck still sends this ticket through QA. S1 is the walking skeleton: one plan's size read from its Gate 1 and shown on the deck.
 
-| Slice | Title | Spec | Files owned | After |
-| --- | --- | --- | --- | --- |
-| S1 | A plan's size decides whether it skips QA | 5, 9 | `scripts/plan-size.mjs` (new), `deck/items.mjs`, `deck/store-items.mjs`, `deck/gate2-evidence.mjs`, `deck/README.md`, tests | – |
-| S2 | The closing report compares a layer-built feature with past ones | 8 | `deck/analytics.mjs`, `deck/transcripts.mjs`, `bin/pilot.mjs`, tests | S1 (`expectedSize`) |
-| S3 | Plans are layers, and the crew builds them whole | 1, 2, 3, 4, 5, 6, 7, 9 | `skills/vertical-slicing/SKILL.md`, `scripts/check-slices.mjs`, `agents/pilot-architect.md`, `agents/pilot-implementer.md`, `agents/pilot-co-pilot.md`, `agents/pilot.md`, `skills/pilot-slices/SKILL.md`, `skills/pilot-concluding/SKILL.md`, `skills/ticket-making/SKILL.md`, `rules/vertical-execution.md`, `hooks/context-size-guard.js`, `README.md`, `GLOSSARY.md`, tests | S1 (`expectedSize`) |
+| Slice | Title | Spec | Files owned | After | Reviewers | File |
+| --- | --- | --- | --- | --- | --- | --- |
+| S1 | A plan's size decides whether it skips QA, and the deck names its parts | 5, 9, 10 | `scripts/plan-size.mjs` (new), `deck/items.mjs`, `deck/store-items.mjs`, `deck/gate2-evidence.mjs`, `deck/closing-report.mjs`, `deck/tickets.mjs`, `deck/archive-detail.mjs`, `deck/archive-kinds/runs.mjs`, `deck/view/tickets.mjs`, `deck/ui/render-rail.mjs`, `deck/ui/render-parts.mjs`, `deck/ui/render-strip.mjs`, `deck/rune/src/regions/tickets.rs`, `deck/rune/src/regions/status.rs`, `deck/README.md`, tests | – | `pilot:typescript-reviewer`, `pilot:rust-reviewer` | [S1](slices/S1.md) |
+| S2 | The closing report compares a layer-built feature with past ones | 8 | `deck/run-compare.mjs` (new), `deck/analytics.mjs`, `scripts/review-stats.mjs`, `bin/pilot.mjs`, `deck/README.md`, tests | S1 (`expectedSize`, `deck/README.md`) | `pilot:typescript-reviewer` | [S2](slices/S2.md) |
+| S3 | Plans are layers, and the crew builds them whole | 1, 2, 3, 4, 5, 6, 7, 9 | `scripts/check-slices.mjs`, `skills/vertical-slicing/SKILL.md`, `agents/pilot-architect.md`, `agents/pilot-implementer.md`, `agents/pilot-co-pilot.md`, `agents/pilot.md`, `skills/pilot-planning/SKILL.md`, `skills/pilot-slices/SKILL.md`, `skills/pilot-concluding/SKILL.md`, `skills/ticket-making/SKILL.md`, `rules/vertical-execution.md`, `hooks/context-size-guard.js`, `README.md`, `GLOSSARY.md`, tests | S1 (`expectedSize`) | `pilot:typescript-reviewer` | [S3](slices/S3.md) |
 
 **Built after Picture first** (itm_54f03933ff50, planned at 9620c460), whether it lands or its trial fails. If it lands, merge the base and replan. Files both edit:
 
@@ -154,3 +179,27 @@ Width 2; longest stem 2. About 900 changed lines in all, under the pilot's 1,500
 | `agents/pilot-co-pilot.md`, `agents/pilot.md`, `GLOSSARY.md` | S9 | S3 |
 | `deck/gate2-evidence.mjs`, `deck/store-items.mjs` | S4, S7 | S1 |
 | `bin/pilot.mjs`, `deck/README.md` | S2, S3 | S1, S2 |
+
+Rune looks and works like the web deck (itm_a3d857cbdd07) also edits `deck/rune/src/regions/tickets.rs` and `status.rs`; whichever lands second takes in the other's few lines.
+
+## 9. Acceptance evidence
+
+In the order a user meets it:
+
+1. A sample one-page GUI request and a sample API request each come back as a plan with 1 part, called 1 layer.
+2. A sample two-page plan shows the shared part first, both pages after it with a reason each, and 0 files in common.
+3. A plan with a split and no reason, and one whose side-by-side parts name one file, are refused by name.
+4. On the deck and in Rune, side by side, a new plan's ticket reads "1 layer" and an old one "3 slices".
+5. The real ticket on the user's deck (L8): first behaviour committed on real data before the rest, 1 evidence row per behaviour, 1 fresh review, 1 QA pass.
+6. A layer stopped partway is finished by a second agent: 1 branch, 1 integrated commit.
+7. That ticket's closing report reads "Built in 1 layer" and shows time, usage and faults beside past features, with how many.
+8. The installed deck is back, and the user has been told so.
+
+## 10. Status table
+
+| Slice | State | Branch | PR | Worktree | After | Spec |
+| --- | --- | --- | --- | --- | --- | --- |
+| S1 | planned | – | – | – | – | 5, 9, 10 |
+| S2 | planned | – | – | – | S1 | 8 |
+| S3 | planned | – | – | – | S1 | 1-7, 9 |
+| feature | planned | feat/build-in-layers | – | – | S1-S3 | 1-10 |
