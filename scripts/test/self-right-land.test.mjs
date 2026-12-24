@@ -33,7 +33,7 @@ const { origin, sha } = seed(root, [
   from('main', 'seed/fix', { 'total.txt': 'right\n' }, 'fix: the total counts from zero'),
   from('main', 'seed/other', { 'other.txt': 'b\n' }, 'an unrelated change'),
   from('main', 'seed/clash', { 'total.txt': 'something else\n' }, 'the same line'),
-], Object.fromEntries([...PILOTS, 'feat/shop', 'feat/moved'].map((name) => [name, 'main'])));
+], Object.fromEntries([...PILOTS, 'feat/shop', 'feat/moved', 'feat/called-off'].map((name) => [name, 'main'])));
 const { main: base, 'seed/fix': head, 'seed/other': other, 'seed/clash': clash } = sha;
 const repo = path.join(root, 'work');
 gitAt(root, 'clone', '-q', origin, repo);
@@ -166,6 +166,8 @@ test('a red or unread fix does not', (t) => {
   const over = (host, given = {}) => settle({ ...right, ...given }, { git: aGit().git, host });
   assert.deepEqual(over(aHost({ [head]: failed })), { type: 'red', check: 'gate (ubuntu-latest)', log: 'the log of run 7' });
   assert.deepEqual(over({ ...aHost({ [head]: failed }), failedLog: () => { throw new Error('HTTP 410'); } }), { type: 'red', check: 'gate (ubuntu-latest)', log: 'Its log could not be read.' });
+  const late = { ...aHost({ [head]: failed.map((check) => (check.outcome === 'fail' ? { ...check, timedOut: 'out of time' } : check)) }), failedLog: () => '' };
+  assert.equal(over(late).log, 'out of time', 'a job that ran out of time prints no log');
   for (const [name, host] of [
     ['pending', aHost({ [head]: [...passed, { name: 'slow', outcome: 'pending' }] })],
     ['green on another sha', aHost({ [base]: passed, [other]: passed })],
@@ -173,6 +175,15 @@ test('a red or unread fix does not', (t) => {
     ['no host', null],
   ]) assert.deepEqual(over(host), { type: 'waiting' }, name);
   assert.equal(onOrigin('red-pilot'), base);
+});
+
+test('a cancelled check costs no round', () => {
+  const cancelled = { ...failed[1], cancelled: true };
+  const over = (rows) => settle(aRight('feat/called-off', { head: base }), { git: aGit().git, host: aHost({ [base]: rows }) });
+  assert.deepEqual(over([cancelled, ...passed]), { type: 'landed', sha: base }, 'its name passed in another run');
+  assert.deepEqual(over([cancelled]), { type: 'waiting' }, 'alone');
+  assert.deepEqual(over([cancelled, { name: 'lint', outcome: 'pass' }]), { type: 'waiting' }, 'another name passed');
+  assert.deepEqual(over([cancelled, { ...failed[1], runId: 8 }]), { type: 'red', check: 'gate (ubuntu-latest)', log: 'the log of run 8' }, 'beside a real red');
 });
 
 test('green on CI and red on the merge does not land either', (t) => {

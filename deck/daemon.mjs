@@ -61,6 +61,7 @@ import { readUsageSwitch } from './usage-switch.mjs';
 import { holdWrites, startTurns } from './write-line.mjs';
 import { storePid } from './store-restore.mjs';
 import { searchPathOnly } from '../scripts/pilot-branch.mjs';
+import { SCAN_EVERY_MS, tickScan } from '../scripts/self-right-scan.mjs';
 
 /** How often the archive pass runs after the start's (store-durability A3). */
 const ARCHIVE_EVERY_MS = 24 * 60 * 60 * 1000;
@@ -310,6 +311,10 @@ export async function main() {
   const rights = { scratch: Boolean(leash), announce: announceChange };
   void turn('self-rights').then(() => tickRights(rights));
   timed('self-rights', setInterval)(() => tickRights(rights), LANDER_RECONCILE_MS).unref();
+  // Red CI that nobody holds opens a right (self-right spec 2): at the start too, since no deck was up to see it (E11).
+  const scan = () => tickScan({ scratch: rights.scratch });
+  void turn('red-scan').then(scan);
+  timed('red-scan', setInterval)(scan, SCAN_EVERY_MS).unref();
   // Old closed items move to the month archive here and daily, never from writeDeck or startDaemon (store-durability L4).
   const archive = () => {
     try {

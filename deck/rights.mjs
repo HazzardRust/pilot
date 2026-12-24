@@ -76,9 +76,25 @@ function openAlone(repo, cause, addWorktree) {
   return { id };
 }
 
-/** Append one event to `id`'s log. The newline before it keeps it whole after a line a crash tore. */
-export function noteRight(id, event) {
-  fs.appendFileSync(logOf(id), `\n${JSON.stringify({ at: new Date().toISOString(), ...event })}\n`, { mode: 0o600 });
+/**
+ * A right that ends as it opens, so it never has an agent or a worktree: `ending` is its `ended` event's `line`, and
+ * `case` where the analyst takes it on. One append holds both events, since the deck's tick may read at any moment.
+ */
+export function endedRight(repo, cause, ending) {
+  const why = causeRefusal(cause);
+  if (why) throw new Error(why);
+  const id = crypto.randomBytes(6).toString('hex');
+  fs.mkdirSync(path.dirname(logOf(id)), { recursive: true });
+  append(id, [{ type: 'opened', repo, cause }, { type: 'ended', ...ending }]);
+}
+
+/** Append one event to `id`'s log. */
+export const noteRight = (id, event) => append(id, [event]);
+
+/** The newline before the events keeps them whole after a line a crash tore. */
+function append(id, events) {
+  const at = new Date().toISOString();
+  fs.appendFileSync(logOf(id), `\n${events.map((event) => `${JSON.stringify({ at, ...event })}\n`).join('')}`, { mode: 0o600 });
 }
 
 /** `id`'s events, oldest first; [] with no log. A line that is no JSON is a torn append and is skipped. */

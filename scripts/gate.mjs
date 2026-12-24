@@ -182,15 +182,19 @@ const POLL_MS = 1_000;
  *   S4's host-contract.test.mjs is 28 (git 0), as its slice reported it. Not a full-suite measurement.
  *   The ceilings are 14996+91+28 / 13386+87+0. Temporary: the feature's last slice re-pins from a full run.
  * 2026-12-24, deck-never-blocks merged into self-right (S13): the ceilings are deck-never-blocks' 15109 / 13474 plus self-right's own +216 / +126 over 14899 / 13347.
- *   A sum, not a measurement. Temporary: S4 re-pins from one full run.
+ *   A sum, not a measurement; the 28 of S4 above is in it.
+ * 2026-12-24, self-right S4 rebased on S13, this machine: +4 / +2, the two scans sync-calls-driven.test.mjs's deck now starts (35 to 39: node 2, git 2) under `node scripts/gate.mjs <file>`.
+ *   The ceilings are 15325+4 / 13600+2. Temporary: the feature re-pins from one full run.
  * 2026-12-24, deck-never-blocks landing merge with hazzardrust-pilot d373484b: sums of the two sides' readings, not a measurement.
  *   The feature's 15088 / 13456 plus main's growth over 14878 / 13279 (44 / 37).
  *   The ceilings are 15088+44+12+9 / 13456+37+12+6.
  * 2026-12-24, hazzardrust-pilot merged into self-right: the ceilings are the base's 15153 / 13511 plus self-right's own +216 / +126. A sum, not a measurement. Temporary: S4 re-pins from one full run.
+ * 2026-12-24, S13's merged tip merged into self-right S4: the base's 15153 / 13511 plus self-right's own +220 / +128 (S4's +4 / +2 in it). A sum, not a measurement. Temporary: S4 re-pins from one full run.
+ * 2026-12-24, self-right S4 on 5e759db3, this machine: one full run read `spawns 15320 (node 1164, git 13676, other 480)`, 7051 pass, 0 fail; git over 13639. The ceilings are 15320+12+9 / 13676+12+6 (A4, S7).
  */
-export const SPAWN_CEILING = 15369;
+export const SPAWN_CEILING = 15341;
 /** The most git processes a full suite may start (land-batching S7, S6, test-body-git S13, prune-worktrees, prune-run-trees, remote-run-branches); see the dated lines above. */
-export const GIT_CEILING = 13637;
+export const GIT_CEILING = 13694;
 /** The preload every node of the suite loads, so a grandchild's spawns count too. */
 const COUNTER = pathToFileURL(fileURLToPath(new URL('./count-spawns.mjs', import.meta.url))).href;
 
