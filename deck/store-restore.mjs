@@ -8,10 +8,10 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 import { atomicWriteFileSync } from '../hooks/lib/atomic-write.js';
-import { writeBack } from './store-back.mjs';
+import { writeBack, writeBackInTurn } from './store-back.mjs';
 import { DeckRefusal, storeDir, storeFile } from './store-core.mjs';
 import { isDeck, readDeckFile, setAside } from './store-recovery.mjs';
-import { inDatabase } from './store-takeover.mjs';
+import { inDatabase, inTurn } from './store-takeover.mjs';
 import { DECK_HOST, deckPort } from './tools.mjs';
 
 /**
@@ -58,7 +58,12 @@ export function restoreStore({ daemonPid = () => undefined } = {}) {
   const backup = `${file}.bak`;
   const raw = readDeckFile(backup);
   if (raw === null) throw new DeckRefusal(`${backup} does not parse as a deck; nothing restored`);
-  if (inDatabase(storeDir())) writeBack(storeDir());
+  return inTurn(storeDir(), () => swapIn(file, backup, raw)); // so a save meanwhile waits, then finds the restored deck
+}
+
+/** `restoreStore` in its turn: `raw`, the text of `backup`, put in `file`. */
+function swapIn(file, backup, raw) {
+  if (inDatabase(storeDir())) writeBackInTurn(storeDir());
   if (!fs.existsSync(file)) throw new DeckRefusal(`${file} is missing; start the deck once to make one, then restore`);
   const current = fs.readFileSync(file);
   let swap = false;

@@ -21,6 +21,7 @@ import { refuseGateHomeWrite, storeDir } from './store-dir.mjs';
 import { IN_FLIGHT, markGone, openWorktrees, printable, rebuildLines } from './store-gone.mjs';
 import { localDay, setAside } from './store-recovery.mjs';
 import { DATABASE, closeStore } from './store-rows.mjs';
+import { inTurn } from './store-takeover.mjs';
 import { storeText } from './store-text.mjs';
 
 const USAGE = 'usage: pilot store export [<file>] [--logs]';
@@ -295,21 +296,23 @@ export function importStore(argv, deps = {}) {
   let aside;
   let keptBackup;
   try {
-    if (fs.existsSync(backup)) keptBackup = setAside(backup, 'replaced');
-    const machineFile = path.join(dir, 'machine.json');
-    const hasMachine = fs.existsSync(machineFile);
-    closeStore(dir); // Windows moves no open file
-    // The database goes with the `deck.json` it is behind, or its live tickets and sessions would be read into the import.
-    const database = [DATABASE, `${DATABASE}-wal`, `${DATABASE}-shm`].filter((name) => fs.existsSync(path.join(dir, name)));
-    if (existing.length > 0) aside = setStoreAside(dir, [...existing, ...(hasMachine ? ['machine.json'] : []), ...database], now());
-    else if (hasMachine) setAside(machineFile, 'replaced');
-    const names = [...bundle.entries.keys()].sort((a, b) => (a === 'deck.json') - (b === 'deck.json'));
-    for (const name of names) {
-      if (name === 'deck.json') writeMachine(dir, { ...emptyMachine(), roots: given });
-      const to = path.join(dir, ...name.split('/'));
-      fs.mkdirSync(path.dirname(to), { recursive: true });
-      fs.renameSync(path.join(staging, ...name.split('/')), to);
-    }
+    inTurn(dir, () => { // so a save meanwhile waits, then finds the imported deck
+      if (fs.existsSync(backup)) keptBackup = setAside(backup, 'replaced');
+      const machineFile = path.join(dir, 'machine.json');
+      const hasMachine = fs.existsSync(machineFile);
+      closeStore(dir); // Windows moves no open file
+      // The database goes with the `deck.json` it is behind, or its live tickets and sessions would be read into the import.
+      const database = [DATABASE, `${DATABASE}-wal`, `${DATABASE}-shm`].filter((name) => fs.existsSync(path.join(dir, name)));
+      if (existing.length > 0) aside = setStoreAside(dir, [...existing, ...(hasMachine ? ['machine.json'] : []), ...database], now());
+      else if (hasMachine) setAside(machineFile, 'replaced');
+      const names = [...bundle.entries.keys()].sort((a, b) => (a === 'deck.json') - (b === 'deck.json'));
+      for (const name of names) {
+        if (name === 'deck.json') writeMachine(dir, { ...emptyMachine(), roots: given });
+        const to = path.join(dir, ...name.split('/'));
+        fs.mkdirSync(path.dirname(to), { recursive: true });
+        fs.renameSync(path.join(staging, ...name.split('/')), to);
+      }
+    });
     fs.rmSync(staging, { recursive: true, force: true });
   } catch (error) {
     err(`pilot store import: failed part way (${error.message}); the bundle is staged in ${staging}${aside ? `, the store it replaced kept in ${aside}` : ''}`);

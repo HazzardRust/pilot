@@ -20,11 +20,11 @@ import { toStored } from './store-codec.mjs';
 import { refuseGateHomeWrite } from './store-dir.mjs';
 import { emptyDeck, keepOriginal, readStoreFile, unreadableStore } from './store-file.mjs';
 import { isDeck, localDay, readDeckFile, setAside } from './store-recovery.mjs';
-import { DATABASE, closeStore, loadTree, openRows, readRows, saveTree, savedMachine } from './store-rows.mjs';
+import { DATABASE, closeStore, fileAt, loadTree, openRows, readRows, saveTree, savedMachine } from './store-rows.mjs';
 
 const MARKER_VERSION = 5;
 const BUILDING = `${DATABASE}.new`;
-/** What a process holds while it takes over or recovers, so two never do at once. */
+/** What a process holds while it takes over, recovers or writes back, so two never do at once. */
 const LOCK = 'deck.lock';
 /** What SQLite keeps beside a database while it is open, or after a kill. */
 const BESIDE = ['-wal', '-shm', '-journal'];
@@ -50,6 +50,12 @@ export function inDatabase(dir) {
   const found = standing(dir);
   return found === 'marker' || (found !== 'deck' && fs.existsSync(path.join(dir, DATABASE)));
 }
+
+/**
+ * Whether `rows` are still the deck in `dir`: no other process has written it back, taken over it or replaced its file.
+ * `marked()` true says `deck.json` is known to be the marker, which saves reading it.
+ */
+export const serves = (dir, rows, marked) => rows.at === fileAt(path.join(dir, DATABASE)) && (marked() || inDatabase(dir));
 
 /**
  * The deck in `dir`'s own `deck.json` as `readStoreFile` gives it. Its live tickets, landings, sessions, leases and
@@ -113,8 +119,11 @@ export function setDatabaseAside(dir, { why = 'replaced', stays = false } = {}) 
  */
 export const takeOver = (dir, done) => inTurn(dir, () => moveIn(dir, done));
 
-/** `use()`, with no other process taking over or recovering the store in `dir` meanwhile: it looks at what stands only then. */
-function inTurn(dir, use) {
+/**
+ * `use()`, with no other process taking over, recovering or writing back the store in `dir` meanwhile: it looks at what
+ * stands only then. Never inside another, which would wait for itself, nor inside `whileLocked`, which its holder waits for.
+ */
+export function inTurn(dir, use) {
   refuseGateHomeWrite(fileIn(dir));
   privateDir(dir, {
     onKept: (err) => console.error(`[deck] store dir ${dir} keeps the mode its owner set: ${err.message}`),
@@ -217,13 +226,17 @@ function recoverDatabase(dir, why) {
 
 /**
  * The database of the store in `dir`, held open to save to: recovered from the backup when it is damaged or missing,
- * and a real `deck.json` there taken over first.
+ * and a real `deck.json` there taken over first. `atTurn` is run before anything there is looked at.
  */
-export function openOrRecover(dir) {
-  return inTurn(dir, () => {
-    const why = inDatabase(dir) ? damageIn(dir) : null;
-    if (why) recoverDatabase(dir, why);
-    moveIn(dir);
-    return openRows(dir);
-  });
+export const openOrRecover = (dir, atTurn = () => {}) => inTurn(dir, () => {
+  atTurn();
+  return openInTurn(dir);
+});
+
+/** `openOrRecover`, for a caller already in `inTurn`. */
+export function openInTurn(dir) {
+  const why = inDatabase(dir) ? damageIn(dir) : null;
+  if (why) recoverDatabase(dir, why);
+  moveIn(dir);
+  return openRows(dir);
 }

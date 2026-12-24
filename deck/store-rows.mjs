@@ -42,27 +42,48 @@ const open = new Map();
 /** Each tree a database gave or took: that database's `mark`, its revision then, and the row behind each of its values. */
 const known = new WeakMap();
 
-/** `db`, whose schema is there, as the rows of `dir`. Its `mark` was drawn when it was made, so no tree is taken for another's. */
-const rowsOn = (dir, db) => ({
+/** Which file stands at `file`, the same after a rename; undefined for none. */
+export function fileAt(file) {
+  const stat = fs.statSync(file, { bigint: true, throwIfNoEntry: false });
+  return stat && `${stat.dev}:${stat.ino}`;
+}
+
+/**
+ * `db`, whose schema is there, as the rows of `dir`, read from the file `at`. Its `mark` is a number drawn when it was
+ * made and that file, since a copy has the number too, so no tree is taken for another's.
+ */
+const rowsOn = (dir, db, at) => ({
   dir,
   db,
-  mark: db.prepare('PRAGMA user_version').get().user_version,
+  at,
+  mark: `${db.prepare('PRAGMA user_version').get().user_version}|${at}`,
   // Named, or SQLite walks every row in key order to save the sort: 6.6 ms on a 7 MB deck, against 0.02 for no new row.
   newer: db.prepare('SELECT list, id, pos, rev, body, machine FROM part INDEXED BY part_rev WHERE rev > ? ORDER BY list, pos'),
   last: db.prepare('SELECT max(rev) AS rev FROM part'),
 });
 
+/** The database this process holds open in `dir`, if any; closed, and none, once another file stands in its place. */
+export function heldRows(dir, name = DATABASE) {
+  const file = path.join(dir, name);
+  const rows = open.get(file);
+  if (!rows || rows.at === fileAt(file)) return rows;
+  closeStore(dir, name);
+  return undefined;
+}
+
 /** The database in `dir`, created when absent and held open until `closeStore`: what a save writes to. */
 export function openRows(dir, name = DATABASE) {
+  const held = heldRows(dir, name);
+  if (held) return held;
   const file = path.join(dir, name);
-  if (open.has(file)) return open.get(file);
   refuseGateHomeWrite(path.join(dir, 'deck.json')); // the gate names the home store by its deck.json
+  const at = fileAt(file); // before it opens, so one put there meanwhile is seen as another
   const db = openDatabase(file);
   try {
     db.exec(SCHEMA);
     if (db.prepare('PRAGMA user_version').get().user_version === 0) db.exec(`PRAGMA user_version = ${crypto.randomInt(1, 2 ** 31)}`);
     const rows = {
-      ...rowsOn(dir, db),
+      ...rowsOn(dir, db, at ?? fileAt(file)),
       put: db.prepare(`INSERT INTO part (list, id, pos, rev, body, machine) VALUES (?, ?, ?, ?, ?, ?)
         ON CONFLICT (list, id) DO UPDATE SET pos = excluded.pos, rev = excluded.rev, body = excluded.body, machine = excluded.machine`),
     };
@@ -79,11 +100,13 @@ export function openRows(dir, name = DATABASE) {
  * that only reads and is closed again, since Windows moves no file another connection holds.
  */
 export function readRows(dir, use) {
+  const held = heldRows(dir);
+  if (held) return use(held);
   const file = path.join(dir, DATABASE);
-  if (open.has(file)) return use(open.get(file));
+  const at = fileAt(file);
   const db = openDatabase(file, { readOnly: true });
   try {
-    return use(rowsOn(dir, db));
+    return use(rowsOn(dir, db, at));
   } finally {
     db.close();
   }
@@ -226,12 +249,30 @@ function encoded(rows, roots) {
   return GROUPS.flatMap((group) => changed[group].map((row, i) => [group, row, text(group === TOP ? stored[row.key] : stored[group][i] ?? null), text(own[group](row))]));
 }
 
+/** What `use` gives, run while no other connection saves to `rows`; what it saves there is stored once this returns, or none of it. */
+export function whileLocked(rows, use) {
+  rows.db.exec('BEGIN IMMEDIATE');
+  try {
+    const made = use();
+    rows.db.exec('COMMIT');
+    return made;
+  } catch (err) {
+    try {
+      rows.db.exec('ROLLBACK');
+    } catch {
+      // SQLite has rolled back by itself, as on a full disk; the first error is the one to tell.
+    }
+    throw err;
+  }
+}
+
 /**
  * Saves `next` over `before`, the tree of these rows it was edited from (null for an empty database), and says which
  * rows that wrote, as `<list>/<key>`. All of them are stored when it returns, or none and it throws: `StaleSave` when
- * the database was saved to since `before`, any other failure as it came.
+ * the database was saved to since `before`, or `serves()`, asked once no other can save, says the deck is no longer
+ * these rows'; any other failure as it came.
  */
-export function saveTree(rows, before, next) {
+export function saveTree(rows, before, next, serves = () => true) {
   const was = knownOf(rows, before, 'a deck is saved only over a tree its own database gave');
   const parts = partsOf(next);
   const now = {};
@@ -245,22 +286,13 @@ export function saveTree(rows, before, next) {
   const puts = encoded(now, rootsIn(rows.dir));
   let { rev } = was;
   if (puts.length + gone.length > 0) {
-    rows.db.exec('BEGIN IMMEDIATE');
-    try {
+    whileLocked(rows, () => {
       const stored = rows.last.get().rev ?? 0;
-      if (stored > was.rev) throw new StaleSave();
+      if (stored > was.rev || !serves()) throw new StaleSave();
       rev = stored + 1;
       for (const [group, { key, pos }, body, machine] of puts) rows.put.run(group, key, pos, rev, body, machine);
       for (const [group, key] of gone) rows.put.run(group, key, 0, rev, null, null);
-      rows.db.exec('COMMIT');
-    } catch (err) {
-      try {
-        rows.db.exec('ROLLBACK');
-      } catch {
-        // SQLite has rolled back by itself, as on a full disk; the first error is the one to tell.
-      }
-      throw err;
-    }
+    });
   }
   const kept = (group) => now[group].map(({ key, pos, value }) => ({ key, pos, value }));
   known.set(next, { mark: rows.mark, rev, items: kept('items'), records: kept('records'), top: kept(TOP) });
