@@ -5,30 +5,33 @@
  * quickly after its client gave up still says so. The line carries the two numbers and
  * nothing of the request.
  */
+import { TICK_MS, tick } from './hold-log.mjs';
+
 const SLOW_MS = 1000;
 
-// Sampled every 20 ms; the timer is unref'd, so it never holds a process open. Not
+// Sampled every `TICK_MS`; the timer is unref'd, so it never holds a process open. Not
 // `monitorEventLoopDelay`: it records a stall only at its next tick, and Windows serves a
 // request that waited through a stall in the same loop pass, before any timer runs, so the
 // read saw none of it (S4). The stall since the last tick is counted at the read instead.
-const INTERVAL_MS = 20;
 let lastTick = performance.now();
 let maxDelay = 0;
 
 /** Starts the sampler; the daemon calls it once, so a CLI process that imports this samples nothing. */
 export function startLoopSampler() {
   lastTick = performance.now();
+  tick(lastTick);
   setInterval(() => {
     const now = performance.now();
-    maxDelay = Math.max(maxDelay, now - lastTick - INTERVAL_MS);
+    maxDelay = Math.max(maxDelay, now - lastTick - TICK_MS);
     lastTick = now;
-  }, INTERVAL_MS).unref();
+    tick(now); // the hold log's own clock: a slow read never resets it
+  }, TICK_MS).unref();
 }
 
 /** The largest event-loop delay in ms since the last call, the stall still running included, then the record starts again. */
 export function loopDelayMax() {
   const now = performance.now();
-  const ms = Math.round(Math.max(maxDelay, now - lastTick - INTERVAL_MS, 0));
+  const ms = Math.round(Math.max(maxDelay, now - lastTick - TICK_MS, 0));
   maxDelay = 0;
   lastTick = now;
   return ms;

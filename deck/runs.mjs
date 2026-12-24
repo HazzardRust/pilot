@@ -1,27 +1,11 @@
 /**
- * What a run is, and whether its session is still there.
+ * What a run is.
  *
  * A run is one piloted feature in one repository: the session Claude Code is
  * running, identified by the repository it sits in and the pid of the stdio
  * client that registered it. L3 says several runs share one deck, so the deck
  * has to be able to say which sessions are live — otherwise every session that
- * was ever opened stays on the page for ever.
- *
- * Liveness is the session's pid, asked of the operating system at the moment
- * the question is put. That is deliberately the cheapest answer that works on
- * Windows as well as POSIX: no heartbeat to keep alive, no timer in the daemon,
- * no state to expire, and a session that is killed hard (which is how a Claude
- * Code session usually ends) disappears from the deck without having had to say
- * goodbye. Pids are reused, though, and the answer gates more than a row on a
- * page: `pilot update` refuses while a run is live, a hook treats any session in
- * a live run's repository as the pilot's, and the repository's tab cannot be
- * removed. After a reboot a dead run's pid can belong to a system service for
- * days (issue #252). So a live pid is the run's only if that process started no
- * later than the run did: the pid is the stdio client's, which is up before it
- * registers, so a process that started afterwards is somebody else's. The start
- * comes from the process table once per run and pid, and is remembered, because
- * a process's start never changes and reading the table on Windows costs a
- * PowerShell.
+ * was ever opened stays on the page for ever. That answer is `liveness.mjs`'s.
  */
 
 import crypto from 'node:crypto';
@@ -34,7 +18,6 @@ import { testRunsFor } from '../scripts/test-ledger.mjs';
 import { MAX_SLICE_TRAILERS, trailerRefusal } from '../scripts/trailers.mjs';
 import { findCredential } from './credential.mjs';
 import { MAX_HUMAN_STEPS, MAX_HUMAN_STEP_CHARS, MAX_REPORT_CHARS, isOneLine } from './items-bounds.mjs';
-import { processTable } from './procs.mjs';
 import { TimesRefusal, agentRows, agentTimes } from './run-times.mjs';
 import { MAX_STATE_CHARS } from './status.mjs';
 import { MAX_FEATURE_CHARS, MAX_FINDINGS, MAX_SLUG_CHARS } from './tools.mjs';
@@ -127,6 +110,9 @@ export function featureName(feature) {
 // (L13); re-exported here because this is where its callers have always found it.
 export { repoKey, sameRepo } from './items.mjs';
 
+// Whether a run's session is up is `liveness.mjs`'s (deck-never-blocks S1); its callers find it here, as before.
+export { isLive, isRunning, liveRuns, vouchFor } from './liveness.mjs';
+
 /** The repository a checkout belongs to: itself, or the one a worktree's `.git` file names. */
 export function repoOf(dir) {
   try {
@@ -171,132 +157,6 @@ export function newRun({ repo, pid, session, now = new Date() }) {
 }
 
 /**
- * Whether that process is still there. Signal 0 performs the permission and
- * existence checks without delivering anything, on Windows as on POSIX. EPERM
- * means the process exists and belongs to someone else, which is still alive.
- */
-export function isRunning(pid) {
-  try {
-    process.kill(pid, 0);
-    return true;
-  } catch (err) {
-    return err.code === 'EPERM';
-  }
-}
-
-/**
- * How far after a run's `startedAt` its pid's process may have started and still
- * be the session that registered it: clock skew, and macOS `etime` counts whole
- * seconds. The same slack as a landing's child (`land-child.mjs`).
- */
-const START_SLACK_MS = 60_000;
-
-/** How long one read of the host's process table answers for: each read on Windows starts a PowerShell. */
-const TABLE_REUSE_MS = 10_000;
-
-/** How long a process table that failed to read is not asked again. */
-const TABLE_RETRY_MS = 60_000;
-
-/**
- * Whether a run's pid is its own process, by `<pid> <startedAt>`: true while it
- * is, false once it is another's. A process's start never changes, so neither
- * answer does while the pid stays alive; an entry is dropped when the pid is
- * found dead.
- */
-const ownerVerdicts = new Map();
-
-const ownerKey = (run) => `${run.pid} ${run.startedAt}`;
-
-/**
- * Records that `run`'s pid is its session: the store calls it as the session
- * registers, when the pid has just spoken for itself. Runs this process saw
- * register never cost a table read.
- */
-export function vouchFor(run, verdicts = ownerVerdicts) {
-  verdicts.set(ownerKey(run), true);
-}
-
-const hostTableState = { rows: null, at: -Infinity, failedAt: -Infinity };
-
-/**
- * The host's process table, one read shared for `TABLE_REUSE_MS` (ages moved on
- * by the time since it was read) and not asked again for `TABLE_RETRY_MS` after
- * it fails.
- */
-function hostTable() {
-  const now = Date.now();
-  if (now - hostTableState.failedAt < TABLE_RETRY_MS) throw new Error('the process table failed to read a moment ago');
-  if (now - hostTableState.at >= TABLE_REUSE_MS) {
-    try {
-      hostTableState.rows = processTable();
-      hostTableState.at = Date.now();
-    } catch (err) {
-      hostTableState.failedAt = Date.now();
-      throw err;
-    }
-  }
-  const moved = (Date.now() - hostTableState.at) / 1000;
-  return hostTableState.rows.map((row) => ({ ...row, ageS: row.ageS + moved }));
-}
-
-/**
- * Whether a run's session is still up: its pid alive, asked now and never
- * stored, and that process started no later than the run did (plus slack). The
- * pid is the stdio client's, which is up before it registers, so a process that
- * started afterwards is one the system handed the number to after the session
- * died (issue #252).
- *
- * The start is found the cheapest way that answers: a run that began before the
- * machine last booted is gone without asking anything; this process knows its
- * own start; a run this process saw register is vouched for; only then is the
- * process table read, once per pid and run.
- *
- * Each way the table cannot decide fails towards live, which was the answer
- * before the start check existed: a table that cannot be read, a pid missing
- * from it, or a `startedAt` that is not a date. Failing the other way would turn
- * off a real run's Stop gate on the strength of a broken query; this way the
- * worst case is the one #252 reported, and only while the table stays
- * unreadable. Those answers are not remembered, so a later question asks again.
- */
-export function isLive(
-  run,
-  { alive = isRunning, table = hostTable, now = Date.now(), bootedAt = now - os.uptime() * 1000, self = process, verdicts = ownerVerdicts } = {},
-) {
-  const key = ownerKey(run);
-  if (!alive(run.pid)) {
-    verdicts.delete(key);
-    return false;
-  }
-  const known = verdicts.get(key);
-  if (known !== undefined) return known;
-  const started = Date.parse(run.startedAt);
-  if (Number.isNaN(started)) return true;
-  const startedBy = (processStart) => {
-    const verdict = processStart <= started + START_SLACK_MS;
-    verdicts.set(key, verdict);
-    return verdict;
-  };
-  if (started + START_SLACK_MS < bootedAt) return startedBy(bootedAt);
-  if (run.pid === self.pid) return startedBy(now - self.uptime() * 1000);
-  let rows;
-  try {
-    rows = table();
-  } catch {
-    return true;
-  }
-  const row = rows.find((p) => p.pid === run.pid);
-  if (!row || !Number.isFinite(row.ageS)) return true;
-  return startedBy(now - row.ageS * 1000);
-}
-
-/** The runs whose sessions are still up, in the order they were registered: one table read between them, if any. */
-export function liveRuns(runs, { table = hostTable, ...rest } = {}) {
-  let rows;
-  const once = () => (rows ??= table());
-  return runs.filter((run) => isLive(run, { ...rest, table: once }));
-}
-
-/**
  * How long a run may say nothing before the deck stops serving it (spec 7).
  * Measured from its last activity rather than from when it started, because a
  * run three days into one feature is the most alive a run gets (D12).
@@ -324,7 +184,7 @@ const lastSeenOf = (run) => stampOf(run.lastSeenAt) || stampOf(run.startedAt);
  * Whether the deck has stopped serving this run: two days of silence, or the
  * user taking it off the page by hand. Both of those are the one word the
  * glossary spells **stale**, and neither of them is *ended* — that is the pid,
- * which `isRunning` above answers and this does not touch (D12).
+ * which `isRunning` in `liveness.mjs` answers and this does not touch (D12).
  *
  * A stamp this process cannot read is not stale. `Date.parse` gives NaN for
  * anything that is not a date and for the empty string `stampOf` falls back to,
