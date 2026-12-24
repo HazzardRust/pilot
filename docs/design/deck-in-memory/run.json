@@ -27,7 +27,7 @@
     },
     {
       "slice": "S4 A reply saves one thread, into the database",
-      "state": "pushed 7a5a9e6",
+      "state": "pushed bcb0a43",
       "after": [
         "S2",
         "S3",
@@ -38,7 +38,7 @@
     },
     {
       "slice": "S5 A save that cannot be kept says so and loses nothing",
-      "state": "pushed 0800e96",
+      "state": "pushed f3a0e6d",
       "after": [
         "S4"
       ],
@@ -47,7 +47,7 @@
     },
     {
       "slice": "S6 The way back, the backup and the recovery",
-      "state": "pushed 89c60db",
+      "state": "implementing: rebase onto S5, then the two data-loss fixes",
       "after": [
         "S4"
       ],
@@ -62,13 +62,13 @@
     },
     {
       "slice": "S8 The deck runs on Node 22.13 and says so",
-      "state": "pushed f3ad11c",
+      "state": "integrated",
       "branch": "slice/deck-in-memory-s8",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-deck-in-memory-s8"
     },
     {
       "slice": "S9 Screens never answer unavailable while loading",
-      "state": "planned",
+      "state": "planned; bench with --secs 100. QA after it: never a scratch deck on a raw store copy (it can stop the real lander), only pilot store export and --seed-store; the refused-save message is not yet seen in Rune",
       "after": [
         "S1",
         "S5",
@@ -77,8 +77,8 @@
       ]
     }
   ],
-  "next": "integrate S2, S8 (running), then S4 at 7a5a9e6, S5 rebased on it, S6 rebased on S5 with a take-over lock; S9 builds from S6's tip",
-  "updatedAt": "2026-12-24T19:59:35.783Z",
+  "next": "integrating S4 (bcb0a43) with its Fixes row, then S5 (f3a0e6d), S6, S9",
+  "updatedAt": "2026-12-24T20:34:40.638Z",
   "friction": [
     {
       "agent": "pilot-qa",
@@ -221,6 +221,34 @@
       "what": "gate-reads.test.mjs fails under plain node --test and passes through scripts/gate.mjs",
       "evidence": "S4 and S5 each spent a throwaway worktree proving its 3 reds were not theirs",
       "size": 2
+    },
+    {
+      "agent": "pilot:pilot-co-pilot",
+      "what": "integrate says merged red: 0 fail when only the Rust suite failed, naming no test",
+      "evidence": "S4: NOT integrated ... 7046 pass, 0 fail; the cause was archive_detail in the log's last lines"
+    },
+    {
+      "agent": "pilot:pilot-co-pilot",
+      "what": "each integration ran the whole suite, because the selection is too long for argv",
+      "evidence": "S1, S2, S3, S7, S8: full suite, 6 to 14 min each",
+      "size": 60
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "a scratch deck on a raw copy of the real store reads the real lander's process id and could stop it",
+      "evidence": "deck-in-memory, S4 to S6 live checks"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "the gate has no way to run only its Rust step",
+      "evidence": "S4: a throwaway script around scripts/rune-target.mjs",
+      "size": 1
+    },
+    {
+      "agent": "pilot:pilot-co-pilot",
+      "what": "stale.test.mjs fails now and then at the feature tip since S2, and local integrations passed it",
+      "evidence": "a0e5109f: 4 of 12 runs red here, 1 on Windows CI; S4's version 0 of 25",
+      "size": 1
     }
   ],
   "trailers": {
@@ -259,29 +287,35 @@
       ]
     },
     "S4": {
-      "at": "7a5a9e633581cf3609c140dc7b33e049c3cc5c03",
+      "at": "bcb0a43a2f2eb0bf019716e123270881b57172be",
       "lines": [
         "Reviewed-by: pilot:typescript-reviewer: WARN",
         "Reviewed-by: pilot:database-reviewer: APPROVE",
+        "Reviewed-by: pilot:rust-reviewer: APPROVE",
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE deck/test/stale.test.mjs removes the file-time race without weakening the behaviours it tests",
         "Review: pilot:typescript-reviewer a98f74285d5b333b2 0/0/3/1/0 0 0 1 3",
         "Review: pilot:database-reviewer a115130fb8882493e 0/0/0/2/0 0 0 0 2",
+        "Review: pilot:rust-reviewer aa2e9ae9e08341a39 0/0/0/1/0 0 0 0 1",
+        "Review: pilot:typescript-reviewer a882b1acf71b052ad 0/0/0/0/1 0 0 0 0",
+        "Fixes: gate (windows-latest): deck/test/stale.test.mjs",
         "Evidence: B1 test: a reply through the real addReply writes that thread and the counter, 0 other threads; it writes no runs row, one row fewer than the slice expected; written after its code, the row-level test was red first",
         "Evidence: B2 test: 28 writes, then a fresh load equals the fixture recorded on 982e3a58",
         "Evidence: B3 test: a throw after each of the 4 take-over steps; the next start equals the original. It throws, it does not kill a process",
         "Evidence: B4 test: the file's threads are served and the database is kept as deck.db.replaced-<day>; its live tickets and landing pids carry over; with no database machine.json gives them",
         "Evidence: B5 run: the whole suite, by the integration run of this commit",
-        "Evidence: B6 run: on fresh copies of the real files (876 threads) the take-over took 1.4 s, with 0 differences to the base's readDeck"
+        "Evidence: B6 run: on fresh copies of the real files (876 threads) the take-over took 1.4 s, with 0 differences to the base's readDeck",
+        "Evidence: fix run: stale.test.mjs red in 4 of 12 runs at a0e5109f, 0 of 25 at bcb0a43a"
       ]
     },
     "S5": {
-      "at": "0800e96e164ee8edd52a97bbc683c0276ef37287",
+      "at": "f3a0e6d02213b834be10281371e2080f2eb4dce9",
       "lines": [
         "Reviewed-by: pilot:typescript-reviewer: WARN",
         "Reviewed-by: pilot:database-reviewer: APPROVE",
         "Review: pilot:typescript-reviewer a11e34b52581b79cc 0/0/1/1/0 0 0 0 2",
         "Review: pilot:database-reviewer ae75b18bf9c8628ea 0/0/0/1/1 0 0 1 1",
-        "Evidence: B1 test: red, 400 acknowledged and 233 stored; green, acknowledged equals stored in every run (253 to 288 of 400)",
-        "Evidence: B2 test: 12 kills a run, 0 acknowledged replies missing, integrity_check ok; it passed before the change too, and goes red when the writer acknowledges before saving; seeds 697238989, 697249992, 697257920",
+        "Evidence: B1 test: red, 400 acknowledged and 233 stored; green, acknowledged equals stored in every run (288 to 291 of 400 after the rebase)",
+        "Evidence: B2 test: 12 kills a run, 0 acknowledged replies missing, integrity_check ok; it passed before the change too, and goes red when the writer acknowledges before saving; seeds 700298786, 700305599, 700312524",
         "Evidence: B3 test: with the database locked and with it full, the caller gets the error, the thread is unchanged, and the same press goes in afterwards; passed before the change too",
         "Evidence: B4 look: headless Chrome on a fresh scratch deck while a second process wrote: the refusal shown, the text kept, one POST sent, pressing again stored it; not seen in Rune, left to QA"
       ]
@@ -405,6 +439,23 @@
       "slice": "S6",
       "start": "2026-12-24T19:32:00.000Z",
       "end": "2026-12-24T19:46:00.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S4",
+      "start": "2026-12-24T20:24:00.000Z",
+      "end": "2026-12-24T20:31:30.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S6",
+      "start": "2026-12-24T20:24:00.000Z"
+    },
+    {
+      "agent": "pilot:typescript-reviewer",
+      "slice": "S4",
+      "start": "2026-12-24T20:37:00.000Z",
+      "end": "2026-12-24T20:39:00.000Z"
     }
   ],
   "tests": [
@@ -533,6 +584,24 @@
       "exit": 0,
       "minutes": 19.97,
       "at": "2026-12-24T19:49:28.996Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/deck-in-memory",
+      "sha": "100766867add67894855681d177e422db031e157",
+      "scope": "full suite: package.json changed",
+      "exit": 0,
+      "minutes": 15.29,
+      "at": "2026-12-24T20:05:08.703Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/deck-in-memory",
+      "sha": "a0e5109f76c1c8b9cc2c06edb836c36a88f33ae4",
+      "scope": "full suite: scripts/gate.mjs changed",
+      "exit": 1,
+      "minutes": 15.18,
+      "at": "2026-12-24T20:20:56.325Z"
     }
   ]
 }
