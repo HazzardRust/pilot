@@ -113,8 +113,8 @@ None found: 2, 6; categories tried: empty, repeated, interrupted mid-action.
 
 ## 6. Assumed decisions
 
-- **A1** Level: functionality. The 100 counts how far the measured count is over the cap, summed per cap over the landing's merges. Tradeoff: the cap itself can move by 121. Rejected: counting the cap's own move (79 over at most). Question itm_3db1fa8aa000.
-- **A2** Level: functionality. No new full run after a cap raise. Cost: the commit that lands differs from the tested one by the cap and its dated line; landings already waiting run in full once, as after a hand-made raise. Rejected: a second run, 16 to 19 minutes each. Question itm_fd00bbe7c663.
+- **A1** Level: functionality. The 100 counts how far the measured count is over the cap, summed per cap over the landing's merges. Tradeoff: the cap itself can move by 121. Rejected: counting the cap's own move (79 over at most). Question itm_3db1fa8aa000, closed on its default with no answer from the user: "How far the count is over".
+- **A2** Level: functionality. No new full run after a cap raise. Cost: the commit that lands differs from the tested one by the cap and its dated line; landings already waiting run in full once, as after a hand-made raise. Rejected: a second run, 16 to 19 minutes each. Question itm_fd00bbe7c663, closed on its default with no answer from the user: "No second run".
 - **A3** Level: technical. The gate itself says the caps were the only red cause (`gate: red only on the process caps`), printed last. Rejected: the landing working it out from the log, which would drift as red causes are added.
 - **A4** Level: technical. A told reply is a `heardAt` stamp on the lander's record, like `toldAt`. Rejected: giving pilot replies a `seq`, which every other wait reads.
 - **A5** Level: technical. The lander's gate installs every time, as the landing does. Tradeoff: a few seconds on a repeat gate. Rejected: only when packages are missing, which misses a lock file the merge changed.
