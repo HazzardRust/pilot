@@ -186,7 +186,7 @@ function renderRunGraph(run, name) {
 function renderStripLink(href, text, count, current, ended, unacknowledged = false) {
   return (
     `<a href="${escapeHtml(href)}"${current ? ' aria-current="page"' : ''}>` +
-    `${escapeHtml(text)}${ended ? '<span class="ended">ended</span>' : ''}` +
+    `<span class="name">${escapeHtml(text)}</span>${ended ? '<span class="ended">ended</span>' : ''}` +
     (unacknowledged ? '<span class="unacked" data-state="unacknowledged">unacknowledged</span>' : '') +
     `<span class="count">${count}</span></a>`
   );
