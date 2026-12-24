@@ -138,7 +138,8 @@ async function round({ port, secret, chat, repo, secs, alive }) {
     bad[key] = (bad[key] ?? 0) + 1;
     return answer;
   };
-  let [views503, viewed] = [0, false];
+  let [views503, viewed, firstView] = [0, false, 0];
+  const arrived = performance.now();
 
   // The client: one view at a time, again when a change came in meanwhile. Its 503s count from the deck's first moment.
   const presses = [];
@@ -164,6 +165,7 @@ async function round({ port, secret, chat, repo, secs, alive }) {
       if (view.status === 503) views503 += 1;
       else check('view', view);
       if (view.status === 200) {
+        if (!viewed) firstView = performance.now() - arrived;
         viewed = true;
         for (const press of presses) if (press.shown === undefined && view.text.includes(press.text)) press.shown = performance.now() - press.at;
         continue;
@@ -236,6 +238,8 @@ async function round({ port, secret, chat, repo, secs, alive }) {
       worst: Math.round(Math.max(...pings)),
       shown: p50(presses.map((press) => until(press, 'shown'))),
       saved: p50(presses.map((press) => until(press, 'saved'))),
+      firstView: Math.round(firstView),
+      firstShown: Math.round(until(presses[0], 'shown')),
       views503,
       rss: Math.round(rss / 1e6),
       load: Math.round((100 * (after.busy - before.busy)) / (after.all - before.all)),
@@ -279,6 +283,7 @@ export async function replay({ store, daemon: entry, times, secs, log }, { seedC
     console.log(`store ${path.basename(store)} x${times}: ${items} items; ${secs} s; daemon ${entry}`);
     const seen = await round({ port, secret, chat, repo, secs, alive });
     console.log(`frozen per 100 s ${seen.frozen}  worst ${seen.worst}  press to view p50 ${seen.shown}  press save p50 ${seen.saved}  views 503 ${seen.views503}  rss ${seen.rss}  load ${seen.load}`);
+    console.log(`after the start: first view ${seen.firstView}  first press to view ${seen.firstShown}`);
     console.log(`answered: ${Object.entries(seen.asked).map(([name, n]) => `${name} ${n}`).join(', ')}`);
     if (seen.late > 0) console.log(`${seen.late} of ${seen.presses} presses were not saved and shown ${SHOWN_MS / 1000} s after the round: each counts as the time it had waited`);
     if (seen.unanswered > 0) console.log(`${seen.unanswered} requests of the mix were still unanswered ${SHOWN_MS / 1000} s after the round`);

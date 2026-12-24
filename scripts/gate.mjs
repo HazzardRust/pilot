@@ -181,8 +181,9 @@ const POLL_MS = 1_000;
  *   SPAWN_CEILING is 15140+14+12+9 (A4, S7); GIT_CEILING is unchanged.
  * 2026-12-25, deck-in-memory S6 on S5: a sum, not a measurement: 15175 plus 222 (node 222, git 0); GIT_CEILING is unchanged.
  *   Each daemon a test starts now starts one backup process: 148 in the Rust deck's tests, 74 over the 127 Node files that name a deck, store-takeover's 2 children among them.
+ * 2026-12-25, deck-in-memory S9 on S10: a sum, not a measurement: 15397 plus S10's 4 and S9's 1 (one fixture file); GIT_CEILING is unchanged.
  */
-export const SPAWN_CEILING = 15397;
+export const SPAWN_CEILING = 15402;
 /** The most git processes a full suite may start (land-batching S7, S6, test-body-git S13, prune-worktrees, prune-run-trees, remote-run-branches); see the dated lines above. */
 export const GIT_CEILING = 13511;
 /** The preload every node of the suite loads, so a grandchild's spawns count too. */
