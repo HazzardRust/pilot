@@ -20,7 +20,8 @@ const {
 const { isReportOwed, owedThreadsOf } = await import('../owed.mjs');
 const { addReply, postItem } = await import('../store.mjs');
 const { deckSnapshot } = await import('../store-snapshot.mjs');
-const { plainTitled } = await import('../view/thread.mjs');
+const { plainTitled, threadView } = await import('../view/thread.mjs');
+const { ticketsView } = await import('../view/tickets.mjs');
 
 const REPO = path.resolve('D:/work/index');
 const AT = '2026-12-20T10:00:00.000Z';
@@ -54,7 +55,7 @@ const fixture = () => [
 const ids = (list) => list.map((each) => each.id);
 const at = (items, n) => items.find((each) => each?.id === id(n));
 
-// [finder, what it answers on the fixture], each worked out by hand from the list above.
+// [finder, what it answers on the fixture, any items put after it], each worked out by hand from the list above.
 const ANSWERS = [
   ['liveTicketOf red', (items) => liveTicketOf(items, REPO, 'red')?.id, id(1)],
   ['liveTicketOf green, whose only live ticket is landing', (items) => liveTicketOf(items, REPO, 'green'), undefined],
@@ -83,18 +84,30 @@ const ANSWERS = [
   ['isReportOwed', (items) => [2, 4].map((n) => isReportOwed(at(items, n), items)), [false, true]],
   ['owedThreadsOf', (items) => owedThreadsOf(items, REPO).map((owed) => `${owed.id} ${owed.why}`), [`${id(1)} architect owed`, `${id(4)} report owed`]],
   ['plainTitled, the first of one id', (items) => plainTitled(`see ${id(5)}, ${id(99)}`, items), `see gate2 5, ${id(99)}`],
+  ['standingOf a landing ticket with open steps', (items) => standingOf(at(items, 2), items), 'waiting on your steps', [item(20, 'steps', { ticket: id(2) })]],
+  ['isReportOwed once a report names it', (items) => isReportOwed(at(items, 4), items), false, [item(21, 'report', { ticket: id(4) })]],
+  ['owedThreadsOf with a gate1 open on the red ticket', (items) => owedThreadsOf(items, REPO).map((owed) => `${owed.id} ${owed.why}`), [`${id(4)} report owed`], [item(22, 'gate1', { ticket: id(1) })]],
 ];
 
+// The two screens read their items with no hole in them, as the store hands them over.
+const readsOf = (items) => ({ seq: 1, items, runs: [], numbers: {}, agents: {}, added: [], alerts: {}, lanes: { coPilots: {}, switches: {} }, held: [] });
+const SCREENS = [
+  ["ticketsView's threads of a ticket", (items) => ids(ticketsView(readsOf(items), { run: REPO }).groups[0].rows.find((row) => row.id === id(9)).threads), [id(10), id(11)]],
+  ['threadView, the first of one id', (items) => threadView(readsOf(items), { id: id(5) }).title, 'gate2 5'],
+  ['threadView of an id the deck does not hold', (items) => threadView(readsOf(items), { id: id(99) }), null],
+];
+
+/** One finder asked of the items unfrozen, which it scans, then frozen, which it looks up. */
+const bothWays = (t, [name, ask, expected], items) => t.test(name, () => {
+  assert.deepEqual(ask(items), expected, 'the scan');
+  Object.freeze(items);
+  assert.ok(indexOf(items), 'the frozen array has a table');
+  assert.deepEqual(ask(items), expected, 'the table');
+});
+
 test('the table answers what the scan answers', async (t) => {
-  for (const [name, ask, expected] of ANSWERS) {
-    await t.test(name, () => {
-      const items = fixture();
-      assert.deepEqual(ask(items), expected, 'the scan');
-      Object.freeze(items);
-      assert.ok(indexOf(items), 'the frozen array has a table');
-      assert.deepEqual(ask(items), expected, 'the table');
-    });
-  }
+  for (const row of ANSWERS) await bothWays(t, row, [...fixture(), ...(row[3] ?? [])]);
+  for (const row of SCREENS) await bothWays(t, row, fixture().slice(1));
 });
 
 test('the table keeps the first of one id and every list in deck order', () => {
