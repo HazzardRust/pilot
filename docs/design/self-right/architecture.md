@@ -174,7 +174,7 @@ The 6 are S3, S4, S5, S6, S7 and S9. S1 and S8 start together, once deck-message
 | [S10](slices/S10.md) Idle memory limit: 96 MB on CI, 104 MB elsewhere (added) | – | `deck/test/daemon-rss.test.mjs` | – | `pilot:typescript-reviewer` |
 | [S11](slices/S11.md) The new agent and its store files pass the whole-tree tests (added) | – | the archive's store file list, `scripts/test/shell-rules.test.mjs`, `scripts/test/agents-worktrees.test.mjs` | – | `pilot:typescript-reviewer` |
 | [S12](slices/S12.md) Rune shows a closing report's whole line (added) | 7 | `deck/rune/src/regions/reports.rs` | S9 | `pilot:rust-reviewer` |
-| [S13](slices/S13.md) The deck never waits on a self-right's git or process reads (added) | – | `deck/daemon.mjs`, `deck/server-routes.mjs`, `scripts/gate.mjs`, `deck/self-righter.mjs`, `deck/right-agents.mjs` | S12 (the merge with deck-never-blocks) | `pilot:typescript-reviewer` |
+| [S13](slices/S13.md) The deck never waits on a self-right's git or process reads (added) | – | `deck/daemon.mjs`, `deck/server-routes.mjs`, `scripts/gate.mjs`, `deck/self-righter.mjs`, `deck/right-agents.mjs` | S3 (`deck/self-righter.mjs`), S5 (`deck/right-agents.mjs`) | `pilot:typescript-reviewer` |
 
 New test files are in the slice files. Files shared with runs not yet landed:
 
@@ -209,5 +209,5 @@ New test files are in the slice files. Files shared with runs not yet landed:
 | S10 | planned (added) | – | – | – | – | – |
 | S11 | planned (added) | – | – | – | – | – |
 | S12 | planned (added) | – | – | – | S9 | 7 |
-| S13 | planned (added) | – | – | – | S12 | – |
+| S13 | planned (added) | – | – | – | S3, S5 | – |
 | feature | planned | feat/self-right | – | – | S1-S13 | 1-13 |
