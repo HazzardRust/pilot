@@ -13,7 +13,7 @@ import path from 'node:path';
 import { isRightBranch, noteRight, openRight, rightsOf } from '../deck/rights.mjs';
 import { repoOf, sameRepo } from '../deck/runs.mjs';
 import { PARENT_MARKERS } from '../deck/session.mjs';
-import { installWithNpm } from './integrate.mjs';
+import { installPackages } from './install-packages.mjs';
 import { firstLine, git, pilotBranch } from './pilot-branch.mjs';
 import { tipOf } from './remotes.mjs';
 import { barOf } from './self-right-bar.mjs';
@@ -69,7 +69,7 @@ function runInherited(file, args, { cwd }) {
 
 /** The repository's own tests on `cwd` since `base`, through the ledger; a red run's log is printed, its end only. */
 function suiteOf(cwd, base, out) {
-  if (fs.existsSync(path.join(cwd, 'package-lock.json')) && !fs.existsSync(path.join(cwd, 'node_modules'))) installWithNpm(cwd);
+  if (fs.existsSync(path.join(cwd, 'package-lock.json')) && !fs.existsSync(path.join(cwd, 'node_modules'))) installPackages(cwd);
   let log;
   const status = testCli(['--as', 'self-right', '--since', base], {
     cwd,
