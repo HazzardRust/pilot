@@ -21,8 +21,8 @@ const ROOT = fileURLToPath(new URL('../..', import.meta.url));
 const READS_THE_STORE = {
   'deck/store-core.mjs': 'the store: readDeck',
   'deck/store-restore.mjs': 'swaps the file and its backup by hand; S6',
-  'deck/store-snapshot.mjs': "the store's own stat key",
   'deck/store-text.mjs': 'the door',
+  'deck/test/shared-copy.test.mjs': 'the bytes a write replaced, against its backup',
   'deck/test/store-archive.test.mjs': 'reads every file of the directory but the store, which it names to leave out',
   'deck/test/store-recovery.test.mjs': 'the bytes of a corrupt store and its backup; S6',
   'deck/test/store-restore.test.mjs': 'the bytes the restore swaps; S6',

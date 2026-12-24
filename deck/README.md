@@ -39,6 +39,7 @@ each Claude session spawns. Read the modules in this order, then the rest as the
 | `crew-settle.mjs` | the deck's crew-handoff closes: a `co-pilot` grant's, and the settle after every change, each traced |
 | `credential.mjs` | the one credential check, `findCredential`, for every deck post, land's output and the classifier log |
 | `daemon.mjs` | the deck process: starts the server over the store; holds a leash, or the idle rule on the user's deck |
+| `deck-draft.mjs` | `draftOf` and `settle`: the editable view `readDeck()` gives over the shared tree, copied on the first edit, and the next frozen tree made of it (deck-in-memory L3) |
 | `deck-pause.mjs` | `pauseOf` and `setPause`: the user's one deck-wide pause in `deck.json`, while which no lane is refused (deck-message-events L9) |
 | `digest.mjs` | the start's digests: each long or crew-owned open thread of a directory with a user message and nothing owed, as its header, the user's last words and a gist line; served on `/api/record` |
 | `doctor-automode.mjs` | the doctor's `auto mode defaults` row: fails when a user autoMode list drops `"$defaults"`, never a write (classifier-env spec 8) |
@@ -145,6 +146,7 @@ each Claude session spawns. Read the modules in this order, then the rest as the
 | `store-items.mjs` | the store's items: posting, replies, the gates, resolving, reopening and closing |
 | `store-landers.mjs` | the standing lander's record per repository in `deck.json`: pid, start, last move, moveless exits (standing-lander S2, A4) |
 | `store-move.mjs` | `pilot store export`: the bundle written, `exported.json` marked, and work on no remote listed |
+| `store-read-as.mjs` | `readAs`: what a read makes of a thread an older deck stored, without a version bump |
 | `store-recovery.mjs` | the store's backup: `deck.json.bak` kept before each write, and a corrupt store set aside and recovered from it |
 | `store-restore.mjs` | `pilot store restore`: the backup swapped in by hand, refused while a deck serves the store on any port |
 | `store-steps.mjs` | a ticket's human steps: the steps thread's one writer, the user's Done, and the ticket's one close the report shares |
@@ -153,6 +155,7 @@ each Claude session spawns. Read the modules in this order, then the rest as the
 | `store-runs.mjs` | the store's reads and delivery, runs, co-pilot, budget, threads, slices and records |
 | `store-snapshot.mjs` | the parsed store the view and the parked waits share: deep-frozen, parsed again only when the file changes |
 | `store-text.mjs` | the store's one door for everything outside it: its text, its change key and its size, never a write |
+| `store-tree.mjs` | the one frozen tree this process holds of the store: replaced by each save, parsed again only when another process or a hand changed the files (deck-in-memory L1, L3) |
 | `store.mjs` | the JSON store, read and written only inside the daemon |
 | `tab-names.mjs` | what each tab is called: its repository's name, plus only what a clash needs |
 | `tabs.mjs` | which runs the deck holds and which is on screen |
