@@ -90,7 +90,7 @@
     },
     {
       "slice": "S11 The run record answers without searching every thread again",
-      "state": "pushed daf00de",
+      "state": "integrated at 3353b868, 7091 pass, 0 fail",
       "after": [
         "S10"
       ],
@@ -116,7 +116,7 @@
     },
     {
       "slice": "S13 The backup process no longer upsets two tests",
-      "state": "implementing",
+      "state": "pushed 6b2b704",
       "after": [
         "S9"
       ],
@@ -124,14 +124,9 @@
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-deck-in-memory-s13"
     }
   ],
-  "next": "S11 daf00de is integrating; then S9 f810b9a once its last commit is reviewed, then S13 (settles slow-read:87 and the scratch-seed ENOENT). Read the CI job `floor` too. Then full CI wait, bug sweep, security (trigger hit), principles, QA on PR 297.",
-  "updatedAt": "2026-12-24T23:18:42.746Z",
+  "next": "S9 f810b9a is integrating; then S13 6b2b704. Read the CI job `floor` too. Then full CI wait, bug sweep, security (trigger hit), principles, QA on PR 297.",
+  "updatedAt": "2026-12-24T23:42:39.674Z",
   "friction": [
-    {
-      "agent": "pilot-architect",
-      "what": "deck/store-core.mjs (791 lines) and deck/items.mjs (799) sit at the 800-line limit, so every addition goes to a new file",
-      "evidence": "wc -l, by its report"
-    },
     {
       "agent": "pilot-architect",
       "what": "Second architect also passed its context notice before gate1",
@@ -341,6 +336,11 @@
       "agent": "pilot-co-pilot",
       "what": "the crew-handoff item stood open 19 minutes while the co-pilot drained a full test run, so the user pressed Handoff failed",
       "evidence": "itm_48e734683b08"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "the scratchpad is shared by all agents, so a first write replaced another slice's probe file",
+      "evidence": "S13 overwrote S9's hold.mjs and restored its three lines from the edit record"
     }
   ],
   "trailers": {
@@ -503,6 +503,16 @@
         "Evidence: CI run 51678567280: floor green on attempt 2; attempt 1 failed on slow-read.test.mjs:87 alone, cause not settled",
         "Fixes: floor: ci"
       ]
+    },
+    "S13": {
+      "at": "6b2b7048b20b5672d4ca4c94f17b4e1e766ae943",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE, before a one-line ./no-open.mjs import",
+        "Review: pilot:typescript-reviewer ad441bca0550c7504 0/0/0/0/0 0 0 0 0",
+        "Evidence: B1 test: backup child held alive 6 s, block-loop dropped 1.5 s late: 2 of 8 runs red on the base, 16 of 16 green with the fix",
+        "Evidence: B2 test: scratch-seed with backups back to back and its copy repeated 150 times: red 2 of 2 with ENOENT, then green 2 of 2",
+        "Evidence: added run: each file 20 of 20 green on Node 26.12.1 and on 22.13.0"
+      ]
     }
   },
   "gate1At": "2026-12-24T06:05:23.922Z",
@@ -636,7 +646,8 @@
     {
       "agent": "pilot:pilot-implementer",
       "slice": "S13",
-      "start": "2026-12-24T23:17:00.000Z"
+      "start": "2026-12-24T23:17:00.000Z",
+      "end": "2026-12-24T23:42:30.000Z"
     },
     {
       "agent": "pilot:typescript-reviewer",
@@ -852,6 +863,33 @@
       "exit": 0,
       "minutes": 16.99,
       "at": "2026-12-24T23:15:10.211Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/deck-in-memory",
+      "sha": "22abac0bae1cf52b5fe1403d2fbf0104e6d538c3",
+      "scope": "full suite: selection is 60231 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 17.17,
+      "at": "2026-12-24T23:34:19.274Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/deck-in-memory-s13",
+      "sha": "9671319b2edd5cc3c20b11c01443d2cdc4dfeb8a",
+      "scope": "selected 49 of 893 test files since f810b9a",
+      "exit": 1,
+      "minutes": 1.24,
+      "at": "2026-12-24T23:37:41.922Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/deck-in-memory-s13",
+      "sha": "6b2b7048b20b5672d4ca4c94f17b4e1e766ae943",
+      "scope": "selected 49 of 893 test files since f810b9a",
+      "exit": 0,
+      "minutes": 1.19,
+      "at": "2026-12-24T23:39:17.552Z"
     }
   ]
 }
