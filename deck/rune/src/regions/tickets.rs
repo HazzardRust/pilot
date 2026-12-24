@@ -341,7 +341,7 @@ fn slot(control: Option<El>) -> El {
 
 /// A red outlined badge (deck.css `.badge`): the label in the `red` token, a 1 px stroke of it, the
 /// button's corner.
-fn badge(label: &str, dark: bool) -> El {
+pub(super) fn badge(label: &str, dark: bool) -> El {
     let red = theme::tokens(dark).accent.red;
     text(label)
         .font(type_::CAPTION)

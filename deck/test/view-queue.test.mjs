@@ -9,7 +9,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import path from 'node:path';
 
-import { HANDOFF_FAILED, KIND_CREW_HANDOFF, KIND_GATE1, KIND_GATE2, KIND_HANDOFF, KIND_QUESTION, KIND_SIGNOFF, KIND_STEPS, KIND_TICKET, askFor } from '../items.mjs';
+import { HANDOFF_FAILED, KIND_CREW_HANDOFF, KIND_GATE1, KIND_GATE2, KIND_HANDOFF, KIND_QUESTION, KIND_SIGNOFF, KIND_STEPS, KIND_TICKET, KIND_USER, askFor } from '../items.mjs';
 import { aTicket, postStored, takeLive, tempDeck } from '../testUtils.mjs';
 
 const { postItem, registerRun, setCoPilot } = await import('../store.mjs');
@@ -283,4 +283,21 @@ test('a ticket whose gate2 landed says its report is owed', () => {
   const ticket = stored('itm_0000000000f1', KIND_TICKET, { state: 'green' });
   const gate = stored('itm_0000000000f2', KIND_GATE2, { ticket: ticket.id, landing: { state: 'landed' }, resolvedAt: AT });
   assert.equal(both(ticket, [gate]).card.reportOwed, 'report owed');
+});
+
+test('the words of the card\'s own controls and counts are the page\'s', () => {
+  const steps = both(stored('itm_0000000000a4', KIND_STEPS, { steps: [{ text: 'One' }, { text: 'Two', done: AT }] })).card;
+  assert.deepEqual([steps.stepsOwed, steps.doneLabel], ['1 of 2 owed', 'Done']);
+  const user = both(stored('itm_0000000000a5', KIND_USER)).card;
+  assert.deepEqual(user.close, { label: 'Close', ask: 'Close this thread?', yes: 'Confirm' });
+  const asked = both(stored('itm_0000000000a6', KIND_QUESTION, { options: ['A', 'B'], recommended: 'B' })).card;
+  assert.equal(asked.recommendedMark, '(recommended)');
+  for (const name of ['stepsOwed', 'doneLabel', 'close']) assert.equal(asked[name], undefined, name);
+});
+
+test('a card\'s ticket line names the part that is the ticket\'s title, the way into its thread', () => {
+  const ticket = stored('itm_0000000000a7', KIND_TICKET, { title: 'Ship <it> & sail', state: 'red' });
+  const { card } = both(stored('itm_0000000000a8', KIND_QUESTION, { ticket: ticket.id }), [ticket]);
+  assert.equal(card.ticketRef, 'Ship <it> & sail');
+  assert.ok(card.ticket.startsWith(`${card.ticketRef} `), card.ticket);
 });

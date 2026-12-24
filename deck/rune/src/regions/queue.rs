@@ -1,13 +1,14 @@
 //! The queue's cards and state lines as `deck/view/queue.mjs` resolved them: every word drawn is the view's,
 //! never a kind matched here (L2, spec 11).
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::f32::consts::FRAC_PI_2;
+use std::ops::Range;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use crate::theme::type_;
 use rune::tok;
-use rune::{Color, Cx, El, SpringPair, Transition, col, icon, row, text};
+use rune::{Color, Cx, El, Link, Span, SpringPair, Transition, Tx, col, icon, rich, row, text};
 use rune_kit::glyphs;
 use serde::Deserialize;
 
@@ -15,6 +16,7 @@ use crate::act::{self, Action};
 use crate::app::State;
 use crate::regions::notifications::open_thread;
 use crate::regions::reply::Drafts;
+use crate::regions::{tabs, tickets};
 use crate::theme::{self, Tokens, motion, size, space};
 
 /// The `act::send` key a card's reply goes under, before the card's id.
@@ -24,6 +26,9 @@ const SENT: &str = "reply-card-";
 #[derive(Debug, Default)]
 pub struct Local {
     pub sent: BTreeMap<String, String>,
+    /// The cards in `sent` whose answer the deck has taken: the next view draws its own lock for
+    /// them, so `new_view` lets the window's go.
+    pub taken: BTreeSet<String>,
     pub refused: BTreeMap<String, String>,
     pub confirming: Option<(String, String)>,
     /// The fold under the cards, shut until its summary is pressed (spec 15); this window's only.
@@ -35,11 +40,27 @@ pub struct Local {
 const TEACH_ME: &str = "Teach me";
 const UNSENT: &str = "Your unsent reply will be dropped.";
 
-/// A card's answered reply: a refusal puts its words on the card and its options back.
+/// A card's answered press: a refusal puts its words on the card and its options back.
 pub fn answered(q: &mut Local, key: &str, refused: Option<String>) {
-    if let (Some(id), Some(reason)) = (key.strip_prefix(SENT), refused) {
-        q.sent.remove(id);
-        q.refused.insert(id.into(), reason);
+    let Some(id) = key.strip_prefix(SENT) else {
+        return;
+    };
+    match refused {
+        Some(reason) => {
+            q.sent.remove(id);
+            q.refused.insert(id.into(), reason);
+        }
+        None => {
+            q.taken.insert(id.into());
+        }
+    }
+}
+
+/// A view landed: a card whose answer the deck has taken is drawn from the view alone, so it takes a
+/// press again once the pilot has replied (the page's `reply.mjs` lets go of a remembered press).
+pub fn new_view(q: &mut Local) {
+    for id in std::mem::take(&mut q.taken) {
+        q.sent.remove(&id);
     }
 }
 
@@ -47,6 +68,8 @@ pub fn answered(q: &mut Local, key: &str, refused: Option<String>) {
 pub struct TabRef {
     pub code: String,
     pub href: String,
+    /// The repository a press on the name goes to the tab of; `None` from a view older than it.
+    pub run: Option<String>,
 }
 
 #[derive(Debug, Clone, Default, Deserialize)]
@@ -58,18 +81,32 @@ pub struct Opt {
     pub recommended: bool,
     pub ask: String,
     pub yes: String,
+    /// An answer already stored holds the row: it takes no press.
+    pub locked: bool,
+    /// That answer is this option.
+    pub sent: bool,
 }
 
-/// How many of a steps thread's steps the user has still to tick, of how many (fewest-user-steps spec 6).
-#[derive(Debug, Clone, Copy, Default, Deserialize)]
-pub struct Owed {
-    pub owed: u32,
-    pub total: u32,
+/// The words of a user thread's Close: its label, its question and its Confirm.
+#[derive(Debug, Clone, Default, Deserialize)]
+#[serde(default)]
+pub struct CloseWords {
+    pub label: String,
+    pub ask: String,
+    pub yes: String,
+}
+
+/// A run of an `asked` line; one with an `id` is the way into that thread.
+#[derive(Debug, Clone, Default, Deserialize)]
+#[serde(default)]
+pub struct Run {
+    pub text: String,
+    pub id: Option<String>,
 }
 
 /// One card as the view sends it; `sent`, `refused` and `confirming` are this window's, set from `Local`.
 #[derive(Debug, Clone, Default, Deserialize)]
-#[serde(default)]
+#[serde(default, rename_all = "camelCase")]
 pub struct Card {
     pub id: String,
     pub title: String,
@@ -77,18 +114,47 @@ pub struct Card {
     pub state: String,
     pub tone: String,
     pub kind: String,
+    /// A blocking question's badge, beside its kind.
+    pub blocking: Option<String>,
     pub at: Option<String>,
     /// The ticket line, `<ticket title> <standing>`, on every card that belongs to a ticket (A2).
     pub ticket: Option<String>,
+    /// The part of the ticket line that is the ticket's title, a press on which opens `ticket_id`.
+    pub ticket_ref: Option<String>,
+    pub ticket_id: Option<String>,
+    /// A landed ticket's closing report is still owed.
+    pub report_owed: Option<String>,
+    /// The part of the title the page sets off: the ticket a chain hand-off starts.
+    pub title_ref: Option<String>,
+    /// A closed thread's card, drawn a step back from the queue.
+    pub settled: bool,
+    /// A chain hand-off's own line, markdown.
+    pub chain_note: Option<String>,
+    pub type_note: Option<String>,
     pub excerpt: String,
+    /// The mark under an excerpt that was cut.
+    pub more: Option<String>,
+    /// What a gate waits on and what it skipped, a line each.
+    pub asked: Vec<Vec<Run>>,
     pub tab: Option<TabRef>,
     pub options: Vec<Opt>,
+    /// The labels in `options` drawn dashed, and those drawn quiet: the deck's own offers.
+    pub dashed: Vec<String>,
+    pub quiet: Vec<String>,
+    pub recommended_mark: String,
+    /// What the pressed option says after its label.
+    pub sent_mark: String,
+    /// An unknown kind's Dismiss, and the way into the reply box, by their labels.
+    pub dismiss: Option<String>,
+    pub reply: Option<String>,
     /// An open steps thread: the card draws a Done that closes it and its ticket.
     pub done: bool,
-    /// The same open steps thread's count, drawn `<owed> of <total> owed` on its kind line.
-    pub steps: Option<Owed>,
+    pub done_label: String,
+    /// The same open steps thread's count of steps still owed, on its kind line.
+    pub steps_owed: Option<String>,
     /// An open user thread: the card draws a Close that asks first (spec 13).
     pub closable: bool,
+    pub close: CloseWords,
     #[serde(skip)]
     pub closing: bool,
     #[serde(skip)]
@@ -181,7 +247,7 @@ pub fn since(iso: Option<&str>, now: SystemTime) -> String {
 }
 
 /// A card sends once, shown sent at once; its answer comes back through `answered`.
-fn press(s: &mut State, id: &str, label: &str) {
+fn press(s: &mut State, id: &str, label: &str, action: Action) {
     let q = &mut s.regions.queue;
     q.confirming = None;
     q.closing = None;
@@ -189,14 +255,19 @@ fn press(s: &mut State, id: &str, label: &str) {
         return;
     }
     q.refused.remove(id);
+    q.taken.remove(id);
     q.sent.insert(id.into(), label.into());
-    let reply = Action::Reply {
+    act::send(&mut s.pending, &format!("{SENT}{id}"), action);
+}
+
+/// An option's press: the whole reply.
+fn choose(id: &str, label: &str) -> Action {
+    Action::Reply {
         id: id.into(),
         text: String::new(),
         choice: Some(label.into()),
         files: Vec::new(),
-    };
-    act::send(&mut s.pending, &format!("{SENT}{id}"), reply);
+    }
 }
 
 /// Done on a steps card: the thread closed at once, no confirm, as the thread page's Done posts; the
@@ -213,40 +284,58 @@ fn drawn_order(c: &Card) -> Vec<usize> {
     rest.into_iter().chain(teach).collect()
 }
 
+/// A card's button: the page's, a hairline round its label and no fill.
+fn face(key: String, label: &str, ink: Color, dark: bool) -> El {
+    theme::control(row(), dark)
+        .key(key)
+        .role("button")
+        .label(label)
+        .px(space::s5)
+        .py(space::s3)
+        .border(1.0, theme::tokens(dark).rule)
+        .child(text(label).font(type_::CAPTION).color(ink))
+}
+
+/// `words` with each `(range, id)` set off as the page's `.ref` chip, a press on one opening that
+/// thread; a chip with no id is only set off. The caller gives the font, the ink and the key.
+fn chipped(words: String, refs: Vec<(Range<usize>, Option<String>)>, dark: bool) -> El {
+    let tint = theme::roles(dark).hover;
+    let spans = refs
+        .iter()
+        .map(|(at, _)| Span::new(at.start, at.end).bg(tint, theme::radius::chip))
+        .collect();
+    let line = rich(words, spans).wrap();
+    refs.into_iter()
+        .filter_map(|(at, id)| Some(Link::new(at, id?)))
+        .fold(line, El::link)
+        .on_link(|s: &mut State, id: &str, _: &mut Tx| open_thread(s, id))
+}
+
 /// A user thread's Close on its card (spec 13): it asks first, as the thread page's does, and says so
 /// when that thread's reply box holds words or files not sent. `None` unless the view marked the card closable.
 pub fn card_close(c: &Card, drafts: &Drafts, dark: bool) -> Option<El> {
     if !c.closable {
         return None;
     }
-    let (t, ui) = (theme::tokens(dark), tok::theme(dark));
+    let ui = tok::theme(dark);
     let key = |part: &str| format!("card-{}-{part}", c.id);
-    let button = |part: &str, label: &str| {
-        theme::control(row(), dark)
-            .key(key(part))
-            .role("button")
-            .label(label)
-            .padding(space::pad)
-            .border(1.0, t.rule)
-            .fill(ui.card)
-            .child(text(label).font(type_::CAPTION).color(ui.text))
-    };
+    let button = |part: &str, label: &str| face(key(part), label, ui.text, dark);
     let id = c.id.clone();
     if !c.closing {
-        return Some(row().child(button("close", "Close").on_press_tx(
-            move |s: &mut State, tx: &mut rune::Tx| {
+        return Some(row().child(button("close", &c.close.label).on_press_tx(
+            move |s: &mut State, tx: &mut Tx| {
                 tx.instant();
                 s.regions.queue.closing = Some(id.clone());
             },
         )));
     }
     let ask = if drafts.holds(&c.id) {
-        format!("Close this thread? {UNSENT}")
+        format!("{} {UNSENT}", c.close.ask)
     } else {
-        "Close this thread?".to_string()
+        c.close.ask.clone()
     };
-    let yes = button("close-yes", "Confirm").autofocus().on_press_tx(
-        move |s: &mut State, tx: &mut rune::Tx| {
+    let yes = button("close-yes", &c.close.yes).autofocus().on_press_tx(
+        move |s: &mut State, tx: &mut Tx| {
             tx.instant();
             s.regions.queue.closing = None;
             done(s, &id);
@@ -263,47 +352,104 @@ pub fn card_close(c: &Card, drafts: &Drafts, dark: bool) -> Option<El> {
                     .color(ui.text),
             )
             .child(yes)
-            .modal_tx(true, |s: &mut State, tx: &mut rune::Tx| {
+            .modal_tx(true, |s: &mut State, tx: &mut Tx| {
                 tx.instant();
                 s.regions.queue.closing = None;
             }),
     )
 }
 
-/// One card, reused by the history region (S18): a settled card has no box of its own to warn of.
+/// One card as the view sent it, with none of this window's presses on it.
 pub fn card(c: &Card, cx: &mut Cx<State>) -> El {
     card_with(c, &Drafts::default(), cx)
+}
+
+/// One card with what this window has pressed on it, as the queue and the history region draw it.
+pub(super) fn card_in(c: &Card, local: &Local, drafts: &Drafts, cx: &mut Cx<State>) -> El {
+    let mut c = c.clone();
+    c.sent = local.sent.get(&c.id).cloned();
+    c.refused = local.refused.get(&c.id).cloned();
+    c.confirming = local
+        .confirming
+        .as_ref()
+        .filter(|(id, _)| *id == c.id)
+        .map(|(_, label)| label.clone());
+    c.closing = local.closing.as_deref() == Some(c.id.as_str());
+    card_with(&c, drafts, cx)
+}
+
+/// The kind line: the page's parts in the page's order, a middle dot apart. Each part but the first
+/// carries its dot, so a line too long for the card wraps between parts.
+fn kind_line(c: &Card, dark: bool) -> El {
+    let t = theme::tokens(dark);
+    let key = |part: &str| format!("card-{}-{part}", c.id);
+    // Part of the way into the thread, a label, so it is not selectable.
+    let said = |words: &str, ink: Color| text(words).font(type_::CAPTION).color(ink);
+    let mut parts: Vec<El> = Vec::new();
+    if let Some(tab) = &c.tab {
+        let all = 0..tab.code.len();
+        let mut name = rich(
+            tab.code.as_str(),
+            vec![Span::new(all.start, all.end).underline(t.quiet)],
+        )
+        .key(key("tab"))
+        .font(type_::CAPTION)
+        .color(t.quiet);
+        if let Some(run) = &tab.run {
+            name = name.link(Link::new(all, run.clone())).on_link(
+                |s: &mut State, run: &str, _: &mut Tx| tabs::select(s, Some(run.to_string())),
+            );
+        }
+        parts.push(name);
+    }
+    let kind = said(&c.kind, t.quiet);
+    parts.push(match &c.blocking {
+        Some(label) => row()
+            .gap(space::within)
+            .child(kind)
+            .child(tickets::badge(label, dark).key(key("blocking"))),
+        None => kind,
+    });
+    let when = said(&since(c.at.as_deref(), SystemTime::now()), t.quiet);
+    parts.push(match &c.at {
+        Some(at) => when.help(at.as_str()),
+        None => when,
+    });
+    if let Some(ticket) = &c.ticket {
+        let named = c.ticket_ref.as_deref().filter(|r| ticket.starts_with(r));
+        let refs = named.map(|r| (0..r.len(), c.ticket_id.clone()));
+        parts.push(
+            chipped(ticket.clone(), refs.into_iter().collect(), dark)
+                .key(key("ticket"))
+                .font(type_::CAPTION)
+                .color(t.quiet),
+        );
+    }
+    for (part, words) in [("report-owed", &c.report_owed), ("owed", &c.steps_owed)] {
+        if let Some(words) = words {
+            parts.push(said(words, t.quiet).key(key(part)));
+        }
+    }
+    let first = said(&c.state, tone(&t, &c.tone)).key(key("state"));
+    parts.into_iter().fold(
+        row().gap(space::s2).flex_wrap().child(first),
+        |line, part| line.child(row().gap(space::s2).child(said("·", t.quiet)).child(part)),
+    )
 }
 
 fn card_with(c: &Card, drafts: &Drafts, cx: &mut Cx<State>) -> El {
     let dark = cx.system_dark();
     let (t, ui) = (theme::tokens(dark), tok::theme(dark));
     let key = |part: &str| format!("card-{}-{part}", c.id);
-    // The kind line is part of the way into the thread below, a label, so it is not selectable.
-    let said = |words: String, ink: Color| text(words).font(type_::CAPTION).color(ink);
-    // A ticket line too long for the card wraps the kind line onto a second line.
-    let mut line = row()
-        .gap(space::within)
-        .flex_wrap()
-        .child(said(c.state.clone(), tone(&t, &c.tone)).key(key("state")));
-    if let Some(tab) = &c.tab {
-        line = line.child(said(tab.code.clone(), t.quiet));
-    }
-    let mut when = said(since(c.at.as_deref(), SystemTime::now()), t.quiet);
-    if let Some(at) = &c.at {
-        when = when.help(at.as_str());
-    }
-    line = line.child(said(c.kind.clone(), t.quiet)).child(when);
-    if let Some(ticket) = &c.ticket {
-        line = line.child(said(ticket.clone(), t.quiet).key(key("ticket")));
-    }
-    // Last on the line, as the HTML card's kind line ends with it.
-    if let Some(Owed { owed, total }) = c.steps {
-        line = line.child(said(format!("{owed} of {total} owed"), t.quiet).key(key("owed")));
-    }
     // The way into the thread: the title and the kind line above it, one target under one hover
-    // (the walkthrough of 2026-11-21; the page's link is the title alone).
+    // (the walkthrough of 2026-11-21; the page's link is the title alone). The tab's name and the
+    // ticket's title in that line are links of their own, as on the page.
     let to = c.id.clone();
+    let named = c.title_ref.as_deref().and_then(|r| {
+        let at = c.title.rfind(r)?;
+        Some((at..at + r.len(), None))
+    });
+    let title_ink = if c.settled { t.quiet } else { ui.text };
     let open = theme::control(col(), dark)
         .key(key("title"))
         .label(c.title.as_str())
@@ -315,93 +461,183 @@ fn card_with(c: &Card, drafts: &Drafts, cx: &mut Cx<State>) -> El {
         .px(space::s3)
         .my(-space::s2)
         .mx(-space::s3)
-        .child(line)
-        .child(text(&c.title).font(type_::HEADER).color(ui.text))
+        .child(kind_line(c, dark))
+        .child(
+            chipped(c.title.clone(), named.into_iter().collect(), dark)
+                .font(type_::HEADER)
+                .color(title_ink),
+        )
         .on_press(move |s: &mut State| open_thread(s, &to));
-    let mut body = col().grow(1.0).gap(space::within).child(open);
+    let mut body = col().grow(1.0).py(space::s6).gap(space::s4).child(open);
+    if let Some(note) = &c.chain_note {
+        body = body.child(theme::markdown(note.as_str(), dark).key(key("chain-note")));
+    }
+    if let Some(note) = &c.type_note {
+        body = body.child(theme::content(
+            text(note)
+                .key(key("type-note"))
+                .font(type_::CAPTION)
+                .color(t.quiet)
+                .wrap(),
+            dark,
+        ));
+    }
     if !c.excerpt.is_empty() {
         // The view has cut the preview; it is drawn as the page renders it, markdown (L8).
-        body = body.child(theme::markdown(c.excerpt.as_str(), dark).key(key("excerpt")));
+        let excerpt = theme::markdown_excerpt(&c.excerpt, dark).key(key("excerpt"));
+        body = body.child(
+            col().child(excerpt).children(
+                c.more
+                    .as_ref()
+                    .map(|more| text(more).key(key("more")).font(type_::BODY).color(t.quiet)),
+            ),
+        );
     }
-    let button = |part: String, label: &str, sent: bool| {
-        let (fill, ink) = if sent {
-            (t.state.pilot, theme::pressed_ink(dark))
-        } else {
-            (ui.card, ui.text)
+    for (i, line) in c.asked.iter().enumerate() {
+        let (mut words, mut refs) = (String::new(), Vec::new());
+        for run in line {
+            let from = words.len();
+            words.push_str(&run.text);
+            if run.id.is_some() {
+                refs.push((from..words.len(), run.id.clone()));
+            }
+        }
+        body = body.child(theme::content(
+            chipped(words, refs, dark)
+                .key(key(&format!("asked-{i}")))
+                .font(type_::BODY)
+                .color(ui.text),
+            dark,
+        ));
+    }
+    // An option or Dismiss: lit and marked when it is the answer sent, quiet when the row is spent.
+    let button = |part: &str, label: &str, sent: bool, locked: bool| {
+        let own = |labels: &[String]| labels.iter().any(|l| l == label);
+        let ink = match (sent, locked || own(&c.quiet)) {
+            (true, _) => theme::pressed_ink(dark),
+            (false, true) => t.quiet,
+            (false, false) => ui.text,
         };
-        theme::control(row(), dark)
-            .key(key(&part))
-            .padding(space::pad)
-            .border(1.0, t.rule)
-            .fill(fill)
-            .child(text(label).font(type_::CAPTION).color(ink))
+        let mut one = face(key(part), label, ink, dark).disabled(locked);
+        if sent {
+            one = one.fill(t.state.pilot).gap(space::within).child(
+                text(&c.sent_mark)
+                    .key(key(&format!("{part}-sent")))
+                    .font(type_::CAPTION)
+                    .color(ink),
+            );
+        }
+        if own(&c.dashed) {
+            one = one.border_dash(space::s2, space::s2);
+        }
+        one
     };
     let spent = c.sent.is_some();
-    let asking = c
-        .options
-        .iter()
-        .find(|opt| !spent && opt.confirm && c.confirming.as_deref() == Some(opt.label.as_str()));
+    let asking = c.options.iter().find(|opt| {
+        !spent && !opt.locked && opt.confirm && c.confirming.as_deref() == Some(opt.label.as_str())
+    });
     if let Some(opt) = asking {
         // The page's confirm in place (`confirm.mjs`): a press elsewhere, or Escape, backs out.
         let (id, label) = (c.id.clone(), opt.label.clone());
-        let yes = button("yes".into(), &opt.yes, false)
+        let yes = face(key("yes"), &opt.yes, ui.text, dark)
             .autofocus()
-            .on_press_tx(move |s: &mut State, tx: &mut rune::Tx| {
+            .on_press_tx(move |s: &mut State, tx: &mut Tx| {
                 tx.instant();
-                press(s, &id, &label);
+                press(s, &id, &label, choose(&id, &label));
             });
         body = body.child(
             row()
                 .key(key("confirm"))
                 .gap(space::within)
+                .items_center()
                 .child(
                     text(&opt.ask)
                         .key(key("sure"))
                         .font(type_::CAPTION)
-                        .color(ui.text),
+                        .color(ui.text)
+                        .wrap(),
                 )
                 .child(yes)
-                .modal_tx(true, |s: &mut State, tx: &mut rune::Tx| {
+                .modal_tx(true, |s: &mut State, tx: &mut Tx| {
                     tx.instant();
                     s.regions.queue.confirming = None;
                 }),
         );
-    } else if !c.options.is_empty() {
-        let options = drawn_order(c).into_iter().map(|i| (i, &c.options[i])).fold(
-            row().gap(space::within),
-            |options, (i, opt)| {
-                let sent = c.sent.as_deref() == Some(opt.label.as_str());
-                let mut button = button(format!("opt-{i}"), &opt.label, sent).disabled(spent);
-                if opt.recommended {
-                    button = button.gap(space::within).child(
-                        text("(recommended)")
-                            .key(key(&format!("opt-{i}-recommended")))
-                            .font(type_::CAPTION)
-                            .color(t.quiet),
-                    );
-                }
-                if !spent {
-                    let (id, label, confirm) = (c.id.clone(), opt.label.clone(), opt.confirm);
-                    // Instant: the press is shown in the frame it lands in, not eased toward (spec 5).
-                    button = button.on_press_tx(move |s: &mut State, tx: &mut rune::Tx| {
-                        tx.instant();
-                        if confirm {
-                            s.regions.queue.confirming = Some((id.clone(), label.clone()));
-                        } else {
-                            press(s, &id, &label);
-                        }
-                    });
-                }
-                options.child(button)
-            },
-        );
-        body = body.child(options);
+    } else if !c.options.is_empty() || c.dismiss.is_some() || c.reply.is_some() {
+        let mut choices = row().gap(space::within).flex_wrap().items_center();
+        for (i, opt) in drawn_order(c).into_iter().map(|i| (i, &c.options[i])) {
+            // This window's press, until the deck has it; then the answer the view says is stored.
+            let sent = c
+                .sent
+                .as_ref()
+                .map_or(opt.sent, |label| *label == opt.label);
+            let locked = spent || opt.locked;
+            let part = format!("opt-{i}");
+            let mut one = button(&part, &opt.label, sent, locked);
+            if opt.recommended {
+                let ink = if sent {
+                    theme::pressed_ink(dark)
+                } else {
+                    t.quiet
+                };
+                one = one.gap(space::within).child(
+                    text(&c.recommended_mark)
+                        .key(key(&format!("{part}-recommended")))
+                        .font(type_::CAPTION)
+                        .color(ink),
+                );
+            }
+            if !locked {
+                let (id, label, confirm) = (c.id.clone(), opt.label.clone(), opt.confirm);
+                // Instant: the press is shown in the frame it lands in, not eased toward (spec 5).
+                one = one.on_press_tx(move |s: &mut State, tx: &mut Tx| {
+                    tx.instant();
+                    if confirm {
+                        s.regions.queue.confirming = Some((id.clone(), label.clone()));
+                    } else {
+                        press(s, &id, &label, choose(&id, &label));
+                    }
+                });
+            }
+            choices = choices.child(one);
+        }
+        if let Some(label) = &c.dismiss {
+            let mut one = button("dismiss", label, spent, spent);
+            if !spent {
+                let (id, label) = (c.id.clone(), label.clone());
+                one = one.on_press_tx(move |s: &mut State, tx: &mut Tx| {
+                    tx.instant();
+                    press(s, &id, &label, Action::DismissItem { id: id.clone() });
+                });
+            }
+            choices = choices.child(one);
+        }
+        // The page's quiet link to the reply box, live after the row is spent: a thread opens at its foot,
+        // where its box is.
+        if let Some(label) = &c.reply {
+            let id = c.id.clone();
+            choices = choices.child(
+                theme::control(row(), dark)
+                    .key(key("reply"))
+                    .role("link")
+                    .label(label.as_str())
+                    .padding(space::pad)
+                    .child(
+                        rich(
+                            label.as_str(),
+                            vec![Span::new(0, label.len()).underline(t.quiet)],
+                        )
+                        .font(type_::CAPTION)
+                        .color(t.quiet),
+                    )
+                    .on_press(move |s: &mut State| open_thread(s, &id)),
+            );
+        }
+        body = body.child(choices);
     }
     if c.done {
         let id = c.id.clone();
-        let press = button("done".into(), "Done", false)
-            .role("button")
-            .label("Done")
+        let press = face(key("done"), &c.done_label, ui.text, dark)
             .on_press(move |s: &mut State| done(s, &id));
         body = body.child(row().child(press));
     }
@@ -418,6 +654,12 @@ fn card_with(c: &Card, drafts: &Drafts, cx: &mut Cx<State>) -> El {
             dark,
         ));
     }
+    // deck.css's `article`: no fill, its accent down the left, the rule's grey when it has none of its own.
+    let stripe = match c.accent.as_str() {
+        _ if c.settled => t.rule,
+        "" | "plain" => t.rule,
+        name => accent(&t, name),
+    };
     let arrive = Transition::offset(0.0, space::s3)
         .combined(Transition::opacity())
         .springs(SpringPair::new(motion::card, motion::card));
@@ -425,12 +667,10 @@ fn card_with(c: &Card, drafts: &Drafts, cx: &mut Cx<State>) -> El {
         .key(format!("card-{}", c.id))
         .role("article")
         .w_full()
-        .gap(space::pad)
-        .padding(space::pad)
+        .gap(space::s4)
         .radius(theme::radius::button)
-        .fill(ui.card)
         .transition(arrive)
-        .child(col().w(size::ribbon).h_full().fill(accent(&t, &c.accent)))
+        .child(col().w(size::ribbon).h_full().fill(stripe))
         .child(body)
 }
 
@@ -497,20 +737,11 @@ pub fn draw(v: &serde_json::Value, local: &Local, drafts: &Drafts, cx: &mut Cx<S
             dark,
         ));
     }
-    let mut cards = col().w_full().gap(space::pad);
+    // deck.css's `article`: a hairline under each, its padding the only room between them.
+    let mut cards = col().w_full();
     let drawn = |cards: El, c: &Card, cx: &mut Cx<State>| {
-        let mut c = c.clone();
-        c.sent = local.sent.get(&c.id).cloned();
-        c.refused = local.refused.get(&c.id).cloned();
-        c.confirming = local
-            .confirming
-            .as_ref()
-            .filter(|(id, _)| *id == c.id)
-            .map(|(_, label)| label.clone());
-        c.closing = local.closing.as_deref() == Some(c.id.as_str());
-        // deck.css's `article`: a hairline under each.
         cards
-            .child(card_with(&c, drafts, cx))
+            .child(card_in(c, local, drafts, cx))
             .child(theme::separator(dark))
     };
     for c in &queue.cards {
@@ -526,6 +757,7 @@ pub fn draw(v: &serde_json::Value, local: &Local, drafts: &Drafts, cx: &mut Cx<S
         cards = cards.child(
             theme::control(row(), dark)
                 .key("queue-fold")
+                .mt(space::pad)
                 .role("button")
                 .label(summary.as_str())
                 .gap(space::within)

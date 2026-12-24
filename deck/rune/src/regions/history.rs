@@ -11,6 +11,7 @@ use serde::Deserialize;
 use super::queue::{self, Card};
 use crate::act::{self, Action};
 use crate::app::State;
+use crate::regions::reply::Drafts;
 use crate::theme::{self, space};
 
 /// The `act::send` key a run's dismiss goes under, before the run's id.
@@ -121,7 +122,7 @@ fn run_row(r: &RunRow, local: &Local, cx: &mut Cx<State>) -> El {
     }
 }
 
-fn day(d: &Day, local: &Local, cx: &mut Cx<State>) -> El {
+fn day(d: &Day, local: &Local, pressed: &queue::Local, drafts: &Drafts, cx: &mut Cx<State>) -> El {
     let dark = cx.system_dark();
     let (t, ui) = (theme::tokens(dark), tok::theme(dark));
     let open = local.folded.get(&d.key).copied().unwrap_or(d.open);
@@ -147,16 +148,25 @@ fn day(d: &Day, local: &Local, cx: &mut Cx<State>) -> El {
         ));
     let mut section = col().w_full().gap(space::pad).child(heading);
     if open {
+        let mut cards = col().w_full();
         for c in &d.cards {
-            section = section
-                .child(queue::card(c, cx))
+            cards = cards
+                .child(queue::card_in(c, pressed, drafts, cx))
                 .child(theme::separator(dark));
         }
+        section = section.child(cards);
     }
     section
 }
 
-pub fn draw(v: &serde_json::Value, local: &Local, cx: &mut Cx<State>) -> El {
+/// `pressed` and `drafts` are the queue's: the items screen's open cards are pressed as the home page's are.
+pub fn draw(
+    v: &serde_json::Value,
+    local: &Local,
+    pressed: &queue::Local,
+    drafts: &Drafts,
+    cx: &mut Cx<State>,
+) -> El {
     // A region the view cannot be read as draws empty rather than taking the window down.
     let history = History::deserialize(v).unwrap_or_default();
     let mut region = col().key("history").w_full().gap(space::between);
@@ -175,7 +185,7 @@ pub fn draw(v: &serde_json::Value, local: &Local, cx: &mut Cx<State>) -> El {
         region = region.child(runs);
     }
     for d in &history.days {
-        region = region.child(day(d, local, cx));
+        region = region.child(day(d, local, pressed, drafts, cx));
     }
     region
 }

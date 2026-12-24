@@ -717,3 +717,44 @@ fn a_post_shows_its_card_within_a_second() {
     }
     eprintln!("a post shows its card: {:?}", start.elapsed());
 }
+
+/// The page's `reply.mjs` lets go of a press once the deck has the answer, so the card takes another
+/// when the pilot has replied; the view's own lock holds it until then.
+#[test]
+fn an_answered_card_takes_a_press_again_once_the_pilot_replies() {
+    let deck = Scratch::start();
+    let id = question(&deck, "Which port?", "C:/work/alpha");
+    let option = format!("card-{id}-opt-0");
+    let mut rt = with_deck(&deck, || {
+        App::new(app::spec()).headless_runtime((1280.0, 800.0), Env::new(true, 1.0))
+    });
+    rt.state.pending.deck = Some(Arc::new(client_for(&deck)));
+    let until = |rt: &mut Runtime<State>, what: &str, done: &dyn Fn(&Runtime<State>) -> bool| {
+        let start = Instant::now();
+        while !done(rt) {
+            assert!(start.elapsed() < BUDGET * 5, "{what}");
+            std::thread::sleep(Duration::from_millis(10));
+            rt.frame(1.0 / 60.0);
+        }
+    };
+    let live = |rt: &Runtime<State>| shown(rt, &option) && find(rt, &option).focusable;
+    until(&mut rt, "the card is drawn and takes a press", &live);
+    // Its arrival over, so the press lands on it where it stays.
+    for _ in 0..60 {
+        rt.frame(1.0 / 60.0);
+    }
+
+    click(&mut rt, &option);
+    assert_eq!(replied(&deck, &id).len(), 1);
+    until(&mut rt, "the deck's answer is drawn", &|rt| {
+        texts(rt).iter().any(|t| t == "not picked up yet")
+    });
+    assert!(!live(&rt), "answered, it takes no press");
+
+    support::tool(
+        &deck,
+        "deck_reply",
+        json!({ "id": id, "text": "Sure?", "author": "" }),
+    );
+    until(&mut rt, "the pilot's reply frees the row", &live);
+}

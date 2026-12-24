@@ -475,6 +475,11 @@ pub fn empty(sentence: &str, key: &str, dark: bool) -> El {
 /// one not `thread_table::copyable`, an indented block, and inline code get none. Only a source
 /// with a fence takes the frame, which, like the link handler, turns off rune-kit's parse cache.
 pub fn markdown(source: impl Into<String>, dark: bool) -> El {
+    markdown_with(source, true, dark)
+}
+
+/// `markdown` with its fenced blocks' Copy buttons, or without them (`copy` false).
+fn markdown_with(source: impl Into<String>, copy: bool, dark: bool) -> El {
     let source: std::rc::Rc<str> = source.into().into();
     let drawn = crate::thread_table::draws_breaks(&source);
     let mut md = Markdown::new(drawn).selectable(true);
@@ -482,7 +487,7 @@ pub fn markdown(source: impl Into<String>, dark: bool) -> El {
         md = md.on_link_tx(open_link);
     }
     // Drawn every view build: a body with no fence marker pays one scan and no parse.
-    let fences = match source.contains("```") || source.contains("~~~") {
+    let fences = match copy && (source.contains("```") || source.contains("~~~")) {
         true => crate::thread_table::fences(&source),
         false => Vec::new(),
     };
@@ -525,6 +530,12 @@ pub fn copy_button(key: &str, copied: String, dark: bool) -> El {
 /// A thread's body or message as `markdown`, each line typed drawn as its own line, as it was posted.
 pub fn markdown_as_typed(source: &str, dark: bool) -> El {
     markdown(crate::thread_table::typed_breaks(source), dark)
+}
+
+/// A card's excerpt of a body, as `markdown_as_typed` with no Copy on its fenced blocks: the page's
+/// `renderPreview` draws none, since a cut block is not the command.
+pub fn markdown_excerpt(source: &str, dark: bool) -> El {
+    markdown_with(crate::thread_table::typed_breaks(source), false, dark)
 }
 
 /// An item id as the store mints it: `itm_` and 12 lower-case hex digits.

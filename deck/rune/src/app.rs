@@ -448,6 +448,7 @@ pub fn poll(s: &mut State, clock: f64, tx: &mut Tx) -> bool {
             tx.animated();
             s.view = view;
             s.regions.archive.new_view();
+            regions::queue::new_view(&mut s.regions.queue);
             s.down = false;
             true
         }
@@ -590,7 +591,13 @@ pub fn center(s: &State, cx: &mut Cx<State>) -> El {
         let detail = regions::archive_detail::Detail::of(region("archiveDetail"));
         body = body.child(regions::archive_detail::draw(&detail, cx));
     } else if s.query.screen != "thread" {
-        body = body.child(regions::history::draw(region("history"), &r.history, cx));
+        body = body.child(regions::history::draw(
+            region("history"),
+            &r.history,
+            &r.queue,
+            &r.drafts,
+            cx,
+        ));
     }
     let at = s.centre_y.clone();
     screen.child(
