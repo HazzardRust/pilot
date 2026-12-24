@@ -5,6 +5,14 @@
   "branch": "feat/self-right",
   "base": "hazzardrust-pilot",
   "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-self-right",
+  "qa": {
+    "branch": "qa/self-right",
+    "worktree": "C:\\Users\\jrylk\\Projects\\pilot-qa-self-right",
+    "url": "http://127.0.0.1:54369",
+    "dir": "C:\\Users\\jrylk\\AppData\\Local\\Temp\\pilot-scratch-7c44NT",
+    "pid": 31816,
+    "command": "pilot deck --scratch --seed-run docs/design/self-right/run.json"
+  },
   "artefact": "docs/design/self-right/architecture.md",
   "slices": [
     {
@@ -36,7 +44,7 @@
     },
     {
       "slice": "S4",
-      "state": "pushed 0795241",
+      "state": "integrated",
       "after": [
         "S2",
         "S13"
@@ -120,67 +128,116 @@
       ],
       "branch": "slice/self-right-s13",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-self-right-s13"
+    },
+    {
+      "slice": "feature",
+      "state": "fixing"
+    },
+    {
+      "slice": "S14",
+      "state": "failed gate: 7067 pass, 0 fail; spawns 15449 over 15435, git 13798 over 13788",
+      "after": [
+        "S4",
+        "S13"
+      ],
+      "branch": "slice/self-right-s14",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-self-right-s14"
     }
   ],
-  "next": "S13 integrated at 3a36556d. Integrate S4 07952416, then CI over every leg, then the principles review, bug finder, security review and QA in one message (feature PR #289).",
-  "updatedAt": "2026-12-24T11:29:21.670Z",
+  "findings": [
+    {
+      "source": "security",
+      "decision": "kept",
+      "what": "SEC1 HIGH blocking: the scan opens a fix on another person's red feat/ pull request and so runs their code as this user (scripts/self-right-scan.mjs:65)",
+      "fixed": "a3ac1d2a"
+    },
+    {
+      "source": "security",
+      "decision": "kept",
+      "what": "SEC2 MEDIUM: agent instructions (CLAUDE.md, .claude/, agents/, skills/, rules/), bin/pilot.mjs and scripts/install-packages.mjs are not protected paths (scripts/self-right-bar.mjs:12-28)",
+      "fixed": "a3ac1d2a"
+    },
+    {
+      "source": "reviewer",
+      "decision": "kept",
+      "what": "B1 fix: a closing line or quote cut inside an emoji stores half a surrogate pair, which Rune refuses (deck/self-righter.mjs:41,55,61,67)",
+      "fixed": "a3ac1d2a"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "F1 fix: a red check's line in Tickets shows raw log text (deck/view/ticket-marks.mjs:22)",
+      "fixed": "a3ac1d2a"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "F2 fix: the same fault as B1, fixed once in oneLine and quoted",
+      "fixed": "a3ac1d2a"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "F5 fix: no test ties the protected list to what the landing imports, and three names are missing",
+      "fixed": "a3ac1d2a"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "F6 simplify (S6): send no signed plan in size and drop the noPlan field in both clients",
+      "fixed": "a3ac1d2a"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "N1 simplify: two guards no state can reach",
+      "fixed": "a3ac1d2a"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "N2 simplify: the temporary ceiling lines in gate.mjs",
+      "fixed": "a3ac1d2a"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "N3 fix: timedOut is missing from the Check type",
+      "fixed": "a3ac1d2a"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "N4 simplify (S8): one wording sweep, not two",
+      "fixed": "a3ac1d2a"
+    },
+    {
+      "source": "fundamentalist",
+      "decision": "kept",
+      "what": "N5 fix: tests call tickRights without await",
+      "fixed": "a3ac1d2a"
+    },
+    {
+      "source": "qa",
+      "decision": "kept",
+      "what": "Q2 fix: the closing line cuts the problem at 60 characters with no ellipsis; same lines as B1",
+      "fixed": "a3ac1d2a"
+    },
+    {
+      "source": "reviewer",
+      "decision": "kept",
+      "what": "P1 fix: self-right.mjs:72 installs only when package-lock.json exists, so a pnpm repository's fix is tested with nothing installed",
+      "fixed": "a3ac1d2a"
+    },
+    {
+      "source": "security",
+      "decision": "kept",
+      "what": "SEC6 fix: a fix can change agent instructions through a tracked symlink the bar does not refuse (scripts/self-right-bar.mjs); found by QA, 4 of 6 probe cases passed the bar"
+    }
+  ],
+  "next": "QA pushes SEC6 (links, short names, submodules) plus a ceiling re-pin from 15449 / 13798; then integrate S14 7afbd370 (full suite = the feature's one full run), send QA the tip: Q1 tick time, live checks S14 + specs 3 9 12 13, walkthrough.",
+  "updatedAt": "2026-12-24T13:30:50.081Z",
   "friction": [
-    {
-      "agent": "pilot",
-      "what": "the pilot's Land again on a landing that timed out is refused as 'no refused landing (it is refused)', and its plain reply does not wake a lander parked in deck_wait",
-      "evidence": "itm_5c51df81dc2b 02:24Z; deck/landing-replies.mjs:91, deck/lander.mjs landerWait"
-    },
-    {
-      "agent": "pilot-co-pilot",
-      "what": "filled its context at 261k tokens with S5, S6 and S8 not started; much of it went on reruns for tests red under load",
-      "evidence": "itm_80f4e8c657eb",
-      "size": 263821
-    },
-    {
-      "kind": "drain",
-      "what": "full deck_read of a walkthrough and a gate2 with long QA comments, read 5 times to see the last message",
-      "size": 25000
-    },
-    {
-      "kind": "drain",
-      "what": "relaying four QA hand-offs on one ticket, each brief and hand-off file read or written in the pilot",
-      "size": 20000
-    },
-    {
-      "agent": "pilot",
-      "what": "a retried landing reused its kept merge with a taken decision-record number: one 27-minute landing lost; pilot worktrees remove refuses the kept merge as unpushed, so the way out was to merge the pilot branch into the feature",
-      "evidence": "itm_5c51df81dc2b; 20261223T024949042Z-feat-installed-commit.log; known as itm_7c670d46a26d"
-    },
-    {
-      "agent": "pilot",
-      "what": "a pilot reply that settles a lander's Needs attention does not wake a lander parked in deck_wait: a green PR waits up to 55 min for its idle end",
-      "evidence": "itm_5c51df81dc2b replies 03:18Z and 03:39Z; deck/lander.mjs landerWait wakes on Sign off or a settle only"
-    },
-    {
-      "agent": "pilot",
-      "what": "the hand-off said SendMessage resumes the idle architect, but it has no transcript in this session, so a fresh one was spawned for its last steps",
-      "evidence": "ad538309f30d22283, itm_f31e5a33b1cd"
-    },
-    {
-      "agent": "pilot-architect",
-      "what": "pilot test prints nothing until it ends, so a running gate looks hung",
-      "evidence": "self-right-gate.log at 0 bytes during the run"
-    },
-    {
-      "agent": "pilot-architect",
-      "what": "the gate ran the full suite despite --since: the selection was too long for the command line",
-      "evidence": "selection is 61264 characters of argv, over 24000"
-    },
-    {
-      "agent": "pilot-architect",
-      "what": "the gate log gives one total and does not say whether the Rune tests ran",
-      "evidence": "self-right-gate.log"
-    },
-    {
-      "agent": "pilot",
-      "what": "pilot base calls the pilot branch red when a duplicate CI run was cancelled",
-      "evidence": "run 51231703646 cancelled, 51231704175 and 51231673601 success, all at d65a71a8"
-    },
     {
       "agent": "pilot-qa",
       "what": "a full run with 0 failed tests was red for 4 processes over the spawn ceiling, and the verdict line does not say so",
@@ -341,6 +398,61 @@
       "agent": "pilot:pilot-implementer",
       "what": "A clean text merge hid a renamed export, which showed only when the tests ran; every merge conflicts on gate.mjs's dated ceiling lines",
       "evidence": "installWithNpm became installPackages in f1eaf935; fixed in c4749c44; scripts/gate.mjs conflicted in 2 of 3 merges"
+    },
+    {
+      "agent": "pilot:bug-finder",
+      "what": "Large diff reads passed the tool's output limit and were read again in parts",
+      "evidence": "4 reads saved to files"
+    },
+    {
+      "agent": "pilot:security-reviewer",
+      "what": "Large outputs were truncated, so three files were read twice",
+      "evidence": "its report's friction row"
+    },
+    {
+      "agent": "pilot:pilot-fundamentalist",
+      "what": "pilot evidence gave no coverage or mutation on a feature this size, and cannot be narrowed to named tests",
+      "evidence": "selection is 76735 characters of argv, over 24000"
+    },
+    {
+      "agent": "pilot:pilot-qa",
+      "what": "A scratch deck's agents run the installed pilot, which lacks the feature's command, so the first deck's runs were void; the browser tools did not load",
+      "evidence": "needed PILOT_PLUGIN_ROOT in deck.sh; logs in scratchpad qa/void1"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "Five finds in one slice did not fit the 100-line limit; each selected test run took over 5 minutes",
+      "evidence": "S14 +144/-65 outside tests; runs of 5.49 and 5.27 minutes"
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "`pilot gc --help` has no help text and runs the cleanup, which stopped two live pilot waits",
+      "evidence": "pids 35964 and 8524 stopped about 12:40-12:50 UTC on 2026-12-24, listed as `no claude ancestor`"
+    },
+    {
+      "agent": "pilot:pilot-qa",
+      "what": "pilot gc --help ran the cleanup and stopped two waits of unknown owner; bare node --test gives dozens of false reds here",
+      "evidence": "pids 35964 and 8524; tests need node scripts/gate.mjs <file>"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "brief.md names one model in the commit trailer, so a commit made on another model is credited wrongly",
+      "evidence": "7afbd370, a Sonnet merge with the Opus trailer"
+    },
+    {
+      "agent": "pilot:pilot-co-pilot",
+      "what": "QA passed its context limit twice on one feature, and S14 needed a merge because the fix round moved the same files",
+      "evidence": "two QA agents at about 240k tokens each; 4 conflicts at a3ac1d2a"
+    },
+    {
+      "agent": "pilot:pilot-co-pilot",
+      "what": "an integrate ran 22 minutes and went red with 0 failed tests, 14 processes over a ceiling set as a sum rather than a measurement",
+      "evidence": "20261224T130933331Z-slice-self-right-s14.log, 15449 over 15435"
+    },
+    {
+      "agent": "pilot:pilot-co-pilot",
+      "what": "deck_status findings replaces the whole list, while friction and agents add to it; one new finding dropped 14 from the record until resent",
+      "evidence": "run.json findings read 1 after the call, 15 after the resend"
     }
   ],
   "trailers": {
@@ -514,7 +626,27 @@
         "Evidence: B1 test: with a self-right in the driven daemon, `sync-calls-driven` was red on the merge's code (`processTable` < `ensureRightAgent` < `tickRights`, 2940 ms on main) and is green after. The graph test is green. No new list entry",
         "Evidence: B2 test: right ended during the read, 0 agents; deck paused, 0; nothing happened, 1; two ticks at once, 1 read and 1 agent; a failed or over-60 s read, 0 and the next tick reads again. All red before, green after"
       ]
+    },
+    "S14": {
+      "at": "7afbd370161f41a1b05df12d042011651e923e5f",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE",
+        "Reviewed-by: pilot:security-reviewer: APPROVE",
+        "Review: pilot:typescript-reviewer a8f464961fb8d0114 0/0/0/2/1 0 0 2 0",
+        "Review: pilot:security-reviewer ade89de0e6484102a 0/0/0/1/0 0 0 0 1",
+        "Review: pilot:typescript-reviewer a8adbcfcd9c706579 0/0/0/0/0 0 0 0 0",
+        "Evidence: B1 test: after spent, moved, over, refused and stopped, no remote branch, no worktree, local branch still at the fix; a worktree with unsaved changes is kept and named in the log. Red before, green after",
+        "Evidence: B2 test: 0 readers while the fixer's pid lives or the tree is of another head, then 1; a planted file and a late edit are gone from the reader's tree. Red before, green after",
+        "Evidence: B3 test: 101 lines saved after `done`, 0 pushes, `over`. Red before, green after",
+        "Evidence: B4 test: all skipped waits, one passed plus skipped lands. Red before, green after",
+        "Evidence: B5 test: a posted right is there at 29 days and gone at 31; running and unposted ones stay. Red before, green after",
+        "Evidence: save during done test: `done` refuses when a commit was saved while it tested; returned 0 without the fix, 1 with it"
+      ]
     }
+  },
+  "principles": {
+    "ran": true,
+    "at": "0c0416e936bb02c181c669c72cd99e20f97419bb"
   },
   "gate1At": "2026-12-23T05:08:48.799Z",
   "agents": [
@@ -649,6 +781,64 @@
       "slice": "S4",
       "start": "2026-12-24T10:51:25.000Z",
       "end": "2026-12-24T11:19:40.000Z"
+    },
+    {
+      "agent": "pilot:pilot-fundamentalist",
+      "start": "2026-12-24T11:50:00.000Z",
+      "end": "2026-12-24T12:14:00.000Z"
+    },
+    {
+      "agent": "pilot:bug-finder",
+      "start": "2026-12-24T11:50:01.000Z",
+      "end": "2026-12-24T11:52:30.000Z"
+    },
+    {
+      "agent": "pilot:security-reviewer",
+      "start": "2026-12-24T11:50:02.000Z",
+      "end": "2026-12-24T11:53:00.000Z"
+    },
+    {
+      "agent": "pilot:pilot-qa",
+      "start": "2026-12-24T11:50:03.000Z",
+      "end": "2026-12-24T12:18:30.000Z"
+    },
+    {
+      "agent": "pilot:pilot-fundamentalist",
+      "start": "2026-12-24T11:50:00.000Z",
+      "end": "2026-12-24T11:55:30.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S14",
+      "start": "2026-12-24T11:56:30.000Z",
+      "end": "2026-12-24T12:04:40.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S14",
+      "start": "2026-12-24T12:06:00.000Z",
+      "end": "2026-12-24T12:30:00.000Z"
+    },
+    {
+      "agent": "pilot:pilot-qa",
+      "start": "2026-12-24T12:20:00.000Z",
+      "end": "2026-12-24T12:50:00.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S14",
+      "start": "2026-12-24T12:52:00.000Z",
+      "end": "2026-12-24T13:00:00.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S14",
+      "start": "2026-12-24T12:52:00.000Z",
+      "end": "2026-12-24T13:00:00.000Z"
+    },
+    {
+      "agent": "pilot:pilot-qa",
+      "start": "2026-12-24T13:05:30.000Z"
     }
   ],
   "tests": [
@@ -894,6 +1084,42 @@
       "exit": 0,
       "minutes": 8.84,
       "at": "2026-12-24T11:28:58.629Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/self-right",
+      "sha": "3a36556d3ec20e8e2b9aa42df3bd9e101e477623",
+      "scope": "full suite: scripts/gate.mjs changed",
+      "exit": 0,
+      "minutes": 19.7,
+      "at": "2026-12-24T11:49:14.441Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/self-right-s14",
+      "sha": "67b7e214813936338f44af19e40cff1782af1d1e",
+      "scope": "selected 105 of 883 test files since 0c0416e; deferred: selection is 53644 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 5.49,
+      "at": "2026-12-24T12:10:52.671Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/self-right-s14",
+      "sha": "6329dbec774bf1d8c7260b1c0cbb645f4b8a8a76",
+      "scope": "selected 105 of 883 test files since 0c0416e; deferred: selection is 53644 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 5.27,
+      "at": "2026-12-24T12:22:19.126Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/self-right",
+      "sha": "ea2f50f4747f8cfeddeb4a33e5fc0d452b009ecf",
+      "scope": "full suite: selection is 49610 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 20.45,
+      "at": "2026-12-24T13:30:00.389Z"
     }
   ]
 }
