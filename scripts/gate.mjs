@@ -190,10 +190,11 @@ const POLL_MS = 1_000;
  *   The ceilings are 15088+44+12+9 / 13456+37+12+6.
  * 2026-12-24, hazzardrust-pilot merged into self-right: the ceilings are the base's 15153 / 13511 plus self-right's own +216 / +126. A sum, not a measurement. Temporary: S4 re-pins from one full run.
  * 2026-12-24, S13's merged tip merged into self-right S4: the base's 15153 / 13511 plus self-right's own +220 / +128 (S4's +4 / +2 in it). A sum, not a measurement. Temporary: S4 re-pins from one full run.
+ * 2026-12-24, self-right S4 on 5e759db3, this machine: one full run read `spawns 15320 (node 1164, git 13676, other 480)`, 7051 pass, 0 fail; git over 13639. The ceilings are 15320+12+9 / 13676+12+6 (A4, S7).
  */
-export const SPAWN_CEILING = 15373;
+export const SPAWN_CEILING = 15341;
 /** The most git processes a full suite may start (land-batching S7, S6, test-body-git S13, prune-worktrees, prune-run-trees, remote-run-branches); see the dated lines above. */
-export const GIT_CEILING = 13639;
+export const GIT_CEILING = 13694;
 /** The preload every node of the suite loads, so a grandchild's spawns count too. */
 const COUNTER = pathToFileURL(fileURLToPath(new URL('./count-spawns.mjs', import.meta.url))).href;
 
