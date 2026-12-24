@@ -143,7 +143,7 @@
     },
     {
       "slice": "feature",
-      "state": "in QA: walkthrough posted, CI green at c8e249c",
+      "state": "signed off; landing refused once on a flaky Linux test, now green at 7f6c3ae4; waiting on the lander",
       "branch": "feat/deck-never-blocks",
       "pr": 286
     },
@@ -167,7 +167,7 @@
     },
     {
       "slice": "deck-never-blocks",
-      "state": "refused: timed out after 30 min"
+      "state": "refused: checks red at 7f6c3ae: gate (ubuntu-latest); nothing pushed"
     }
   ],
   "findings": [
@@ -267,44 +267,9 @@
       "what": "R2 — four of the five new hold names have no test of their own: they use the same `held` call, which is tested"
     }
   ],
-  "next": "User merges PR #296 (itm_d18b17f4d5ae). Then reply \"land now\" on itm_698635d200b8; the cap numbers for the lander's gate.mjs conflict are there. On landed: Findings: on the report; tell co-pilot a69c64d15f272c2b3 and UI analyst a88ce53009751c0f8 the test hold is over; spawn the deck-in-memory architect; remove worktree pilot-fix-main-into-pilot.",
-  "updatedAt": "2026-12-24T01:44:14.759Z",
+  "next": "1) UI analyst's successor is live on itm_c73dbd700294. 2) No landing by 03:09Z: reply \"land now\" on itm_698635d200b8, which starts a fresh lander. 3) On landed: see the ON LANDED rows; the itm_612560564b24 architect waits for it. Layers ticket itm_70fd73309b49 queued: not to be planned before the analyst's test has its answer.",
+  "updatedAt": "2026-12-24T02:51:20.487Z",
   "friction": [
-    {
-      "agent": "pilot-implementer",
-      "what": "server-routes and server-wait had no spare lines, so S15 joined existing lines to make room",
-      "evidence": "both at 799 lines, bffedcb2"
-    },
-    {
-      "agent": "pilot-co-pilot",
-      "what": "ASSUMED: the suite's process caps are re-pinned by the gate file's own rule, 15080 to 15109 and git 13455 to 13474, for S6's driven test (35 starts, git 24); listed at Gate 2. S6's integrate reused a selected run, so the overrun showed one 19-minute integrate later, on S15",
-      "evidence": "S15's integrate log 20261223T133449086Z: spawns 15088 (node 1159, git 13456, other 473); CI green at 07f13f28 on every leg"
-    },
-    {
-      "agent": "pilot-fundamentalist",
-      "what": "the evidence run took about 30 minutes, tried 7 of 146 mutants and left 125 of 201 test files unrun, so its coverage and mutation figures prove little; it also loaded the machine during QA's timings",
-      "evidence": "principles review at 78e5d8b3, §3 and §5"
-    },
-    {
-      "agent": "pilot-fundamentalist",
-      "what": "Temp holds about 19,680 pilot-deck-* folders",
-      "evidence": "principles review at 78e5d8b3, §5"
-    },
-    {
-      "agent": "pilot-co-pilot",
-      "what": "added slices S7 to S15 had no slice file, so the review could not check their shared parameters against an agreed interface, and two findings sit there",
-      "evidence": "principles review §6: F2, F3"
-    },
-    {
-      "agent": "pilot-qa",
-      "what": "QA HAND-OFF 1: Q1, Q2 and F3 are built in local commit cb0b5606 (`wip:`), unpushed and unreviewed, branch qa/deck-never-blocks, worktree C:/Users/jrylk/Projects/pilot-qa-deck-never-blocks; 11 named files, 122 pass",
-      "evidence": "QA's hand-off; origin still 78e5d8b3; fold the wip in with git reset --soft 78e5d8b3 there"
-    },
-    {
-      "agent": "pilot-qa",
-      "what": "QA HAND-OFF 2, left of the fix round: F5; daemon.mjs:249's comment (F3); a red run of the startTurns test without its nextTurn; one typescript review; one `fix(deck-never-blocks): feature review` commit; push; answer `fixed <sha7>`",
-      "evidence": "the commit carries `Review: pilot:bug-finder a3583cc7047155d08 0/0/0/0/0 0 0 0 0` and its own reviewer's row"
-    },
     {
       "agent": "pilot-qa",
       "what": "QA HAND-OFF 3, once S16 is in: pilot test --as qa; 6 idle minutes; a reply right after a start (EARLY=1); a timed closing report; Sign off on a quiet machine; the Differences question, walkthrough, gate2 with `Security: approve`",
@@ -469,6 +434,41 @@
       "kind": "drain",
       "what": "Process lists and long logs read in the pilot while tracing the two landing timeouts",
       "size": 20000
+    },
+    {
+      "agent": "pilot",
+      "what": "run-look's test 'a start with no deck reports in after the bound' failed on ubuntu CI on a commit that changed only run.json, and refused the landing; it picks a free port and releases it, so another test may take it (cause not confirmed)",
+      "evidence": "run 51485127879: took 1267 ms, want 3000 or more; deck/test/run-look.test.mjs:280"
+    },
+    {
+      "agent": "pilot",
+      "what": "a landing over only the process cap needs a PR the user merges by hand",
+      "evidence": "PR #296, itm_d18b17f4d5ae"
+    },
+    {
+      "agent": "pilot",
+      "what": "a pilot's reply on a gate2 does not wake a waiting lander, whose wait can last up to 55 minutes, though its own Needs attention line says to reply there; 13 minutes of landing time lost until the pilot replied Land again itself",
+      "evidence": "itm_698635d200b8: reply 02:19:56Z, lander pid 33452 alive, no landing by 02:31Z; deck/tools.mjs MAX_WAIT_MS"
+    },
+    {
+      "agent": "pilot",
+      "what": "ANALYST: a88ce53009751c0f8 did not survive the clear. Spawn pilot-problem-analyst to carry on itm_c73dbd700294 at NEXT 1: the test hold is lifted, delete PAUSE; at most 2 builds at once, no pilot full suite. Also log time, tokens and working functions per arm. User's layer hypothesis: itm_ae2ea610ce77, last user reply",
+      "evidence": "logbook C:/Users/jrylk/AppData/Local/Temp/claude/bf0d3f8195aecfc7/4e28f631-bfce-42fa-bbe7-083a492a21fd/scratchpad/ui-taste-logbook.md"
+    },
+    {
+      "agent": "pilot",
+      "what": "ON LANDED 1: Findings: on the report; tell co-pilot afe9020aedb1ffc8d (status-line-tabs) to merge the landed base and that full runs are allowed; give Self-right (itm_820462de450e) the lane at a slice boundary, its next is in its own record; remove worktree pilot-fix-main-into-pilot",
+      "evidence": "this session"
+    },
+    {
+      "agent": "pilot",
+      "what": "ON LANDED 2: spawn the deck-in-memory architect for itm_612560564b24: the plan is written on local branch design/deck-in-memory 535e3090, unpushed, verdicts A1 to A5 recorded; it takes the landed base in, then posts gate1",
+      "evidence": "git, worktree pilot-design-deck-in-memory"
+    },
+    {
+      "kind": "drain",
+      "what": "read the gate2 with all its messages twice and the test ledger for every repository, in tokens",
+      "size": 35000
     }
   ],
   "trailers": {
