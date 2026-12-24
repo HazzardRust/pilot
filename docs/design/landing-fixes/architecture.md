@@ -109,25 +109,40 @@ None found: 2, 6; categories tried: empty, repeated, interrupted mid-action.
 - **L7** This ticket goes before itm_f857ec96164d (the pilot). It calls `installPackages` as it is and adds no command choice.
 - **L8** Built after self-right lands: S1 and S2 merge onto its `sync.mjs` throw (which adds `log`) and its caps.
 - **L9** Each test run of a landing gets its own 30 minutes, and waiting for a turn is free (the user, itm_08146b48ddec). Amends ADR 0111's 30 minutes for the whole landing. Rejected by the user: one limit for the whole landing.
-- **L10** The thread gets a line when each test run of a landing starts, saying what it tests (the pilot, replacing A11; question itm_63ce1904f238). The user asked on 24 December what a six hour landing was waiting for, and its thread did not say. Cost: 1 to 2 lines a landing, 2 more for each run that waits for a turn, and S6. Rejected: nothing new while it runs.
+- **L10** The thread gets a line when each test run of a landing starts, saying what it tests (the pilot, replacing A11; question itm_63ce1904f238, closed on its default with no answer from the user: "A line at each test run"). The user asked on 24 December what a six hour landing was waiting for, and its thread did not say. Cost: 1 to 2 lines a landing, 2 more for each run that waits for a turn, and S6. Rejected: nothing new while it runs.
 
 ## 6. Assumed decisions
 
 - **A1** Level: functionality. The 100 counts how far the measured count is over the cap, summed per cap over the landing's merges. Tradeoff: the cap itself can move by 121. Rejected: counting the cap's own move (79 over at most). Question itm_3db1fa8aa000, closed on its default with no answer from the user: "How far the count is over".
+  Verdict: stands — assumed: How far the count is over
 - **A2** Level: functionality. No new full run after a cap raise. Cost: the commit that lands differs from the tested one by the cap and its dated line; landings already waiting run in full once, as after a hand-made raise. Rejected: a second run, 16 to 19 minutes each. Question itm_fd00bbe7c663, closed on its default with no answer from the user: "No second run".
+  Verdict: stands — assumed: No second run
 - **A3** Level: technical. The gate itself says the caps were the only red cause (`gate: red only on the process caps`), printed last. Rejected: the landing working it out from the log, which would drift as red causes are added.
+  Verdict: stands
 - **A4** Level: technical. A told reply is a `heardAt` stamp on the lander's record, like `toldAt`. Rejected: giving pilot replies a `seq`, which every other wait reads.
+  Verdict: stands
 - **A5** Level: technical. The lander's gate installs every time, as the landing does. Tradeoff: a few seconds on a repeat gate. Rejected: only when packages are missing, which misses a lock file the merge changed.
+  Verdict: stands
 - **A6** Level: technical. In the lander's gate, the command prints the install's reason and the lander posts it as `Needs attention:`; in a landing, the deck posts it. Rejected: a deck write from `pilot lander`, which only reads the deck.
+  Verdict: stands
 - **A7** red team: a gate run inside a test prints the same verdict line. Only a verdict after the output's last `spawns` line counts (E7).
+  Verdict: stands
 - **A8** red team: the closing report reads the last landing's line only, so a raise pushed with main's merge before a refusal would be lost. It reads every deck line on the gate2 instead.
+  Verdict: stands
 - **A9** red team: `sync` alone (at a ticket's take) shares `mergeIntoPilot`, so it raises a cap too, within the same 100. Kept: it is the same fault on the same branch.
+  Verdict: stands
 - **A10** Level: functionality. A landing that hangs outside a test run (install, git, push) is stopped after 30 minutes with no test running and no wait for a turn, counted afresh after each run. Tradeoff: a landing that hangs after its tests holds the queue up to 30 minutes past them. Rejected: 10 minutes, which a slow install or network could pass. Question itm_f04c8fc0bb6e, closed on its default with no answer from the user: "After 30 minutes".
+  Verdict: stands — assumed: After 30 minutes
 - **A11** Level: functionality. Nothing new is said while a long landing runs: the thread keeps its `landing started` line with its time. Tradeoff: an hour of quiet looks the same as a slow landing. Rejected: a line each time a test run starts, 2 to 4 more lines on each thread. Question itm_cb3da0704c1a.
+  Verdict: overturned: the user asked what a silent landing was waiting for; L10 replaces it, assumed: A line at each test run
 - **A12** Level: technical. A small runner process keeps the clock and stops the tree. Rejected: `spawnSync`'s timeout (3 of 3 processes left); making `runTests` asynchronous, which every caller would have to follow.
+  Verdict: stands
 - **A13** Level: technical. The clock is one file's time stamp, touched by whoever waits or tests. Rejected: reading the log for the slot line, which nothing prints when the wait ends.
+  Verdict: stands
 - **A14** red team: a deck restart in mid-landing. The runner is not the deck's, so the run keeps its limit; the new deck counts its 40 minutes from the file's last touch, not the landing's start, which would stop a good second run (E13, E14).
+  Verdict: stands
 - **A15** Level: technical. A step travels as one line appended to the landing's clock file; the deck reads it while it follows the landing, and posts only the 4 known steps. Tradeoff: a line can be a few seconds late. Rejected: a deck call from `pilot land`, which only the deck may speak for; reading land's output, whose end is the landing's result line.
+  Verdict: stands
 
 ## 7. Out of scope
 
