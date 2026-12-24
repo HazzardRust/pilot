@@ -13,6 +13,7 @@ import {
   HANDOFF_FAILED, KIND_AUDIT, KIND_CREW_HANDOFF, KIND_GATE1, KIND_GATE2, KIND_HANDOFF, KIND_LESSON, KIND_QUESTION, KIND_SIGNOFF,
   KIND_STEPS, KIND_TICKET, KIND_USER, KIND_WALKTHROUGH, askFor, noteFor,
 } from '../items.mjs';
+import { SKIP_IT } from '../blocked-shape.mjs';
 import { aTicket, postStored, takeLive, tempDeck } from '../testUtils.mjs';
 
 const { postItem, registerRun, setCoPilot } = await import('../store.mjs');
@@ -227,7 +228,7 @@ test('the lane lines are in phase order', (t) => {
 const AT = '2026-12-01T10:00:00.000Z';
 /** A stored item as the deck holds it; `over` is what the case is about. */
 const stored = (kind, over = {}) => ({
-  id: 'itm_0000000000c1', kind, title: 'A title', body: 'A body', status: 'open', author: 'pilot', repo: ALPHA, createdAt: AT, messages: [], ...over,
+  id: 'itm_0000000000c1', kind, title: 'A title', body: 'A body', status: 'open', author: 'pilot', repo: ALPHA, createdAt: AT, replies: [], ...over,
 });
 const TICKET = stored(KIND_TICKET, { id: 'itm_0000000000a1', title: 'Offline maps', state: 'red', stage: 'planning' });
 const said = (text, from = 'user') => ({ text, from, repliedAt: '2026-12-01T11:00:00.000Z' });
@@ -298,22 +299,29 @@ test('a steps card says what is still owed', () => {
 test('a gate carries what it waits on and what was skipped, each with the thread it opens', () => {
   const asked = (n, over) => stored(KIND_QUESTION, { id: `itm_0000000000b${n}`, title: `Q${n} <b>`, ticket: TICKET.id, ...over });
   const gate = stored(KIND_SIGNOFF, { kind: KIND_GATE1, ticket: TICKET.id, options: ['Sign off', 'Not yet'] });
-  const card = sent(gate, [TICKET, asked(1, { recommended: 'Yes' }), asked(2, { messages: [said('No')] })]);
+  const card = sent(gate, [TICKET, asked(1, { recommended: 'Yes' }), asked(2, { replies: [said('No')] })]);
   assert.deepEqual(card.asked, [[
     { text: 'Waits on: ' }, { text: 'Q1 <b>', id: 'itm_0000000000b1' }, { text: ' (default: Yes), ' },
     { text: 'Q2 <b>', id: 'itm_0000000000b2' }, { text: ' (no default) (answered, waiting on the pilot)' }]]);
   assert.equal(sent(gate, [TICKET]).asked, undefined);
+
+  const step = asked(3, {
+    title: 'Blocked: npm run deploy', blocking: true, recommended: SKIP_IT, status: 'closed', resolvedAt: AT, resolution: 'Skipped.',
+    replies: [{ ...said('Skipped.', 'deck'), default: true }],
+  });
+  assert.deepEqual(sent(stored(KIND_GATE2, { ticket: TICKET.id }), [TICKET, step]).asked, [[
+    { text: 'Skipped: npm run deploy (' }, { text: 'itm_0000000000b3', id: 'itm_0000000000b3' }, { text: ')' }]]);
 });
 
 test('an answered card remembers the press and which buttons still take one', () => {
-  const question = sent(stored(KIND_QUESTION, { options: ['A', 'B'], messages: [said('A')] }));
+  const question = sent(stored(KIND_QUESTION, { options: ['A', 'B'], replies: [said('A')] }));
   assert.deepEqual([option(question, 'A').sent, option(question, 'A').locked], [true, true]);
   assert.deepEqual([option(question, 'B').sent, option(question, 'B').locked], [undefined, true]);
   assert.equal(question.sentMark, '— sent');
-  const again = sent(stored(KIND_QUESTION, { options: ['A', 'B'], messages: [said('A'), said('Why A?', 'pilot')] }));
+  const again = sent(stored(KIND_QUESTION, { options: ['A', 'B'], replies: [said('A'), said('Why A?', 'pilot')] }));
   assert.deepEqual([option(again, 'A').sent, option(again, 'A').locked], [undefined, undefined], 'an agent\'s reply frees the row');
 
-  const gate = (press) => sent(stored(KIND_GATE2, { options: ['Sign off', 'Not yet'], messages: [said(press)] }));
+  const gate = (press) => sent(stored(KIND_GATE2, { options: ['Sign off', 'Not yet'], replies: [said(press)] }));
   assert.deepEqual([option(gate('Sign off'), 'Sign off').locked, option(gate('Sign off'), 'Not yet').locked], [true, undefined]);
   assert.deepEqual([option(gate('Not yet'), 'Sign off').locked, option(gate('Not yet'), 'Not yet').locked], [undefined, true]);
 });
