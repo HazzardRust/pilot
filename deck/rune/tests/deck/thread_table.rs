@@ -103,9 +103,14 @@ fn drag(rt: &mut Runtime<State>, (x0, y0): (f32, f32), (x1, y1): (f32, f32)) {
 
 /// Drags from `from` to `to` and returns what Cmd+C put on the clipboard.
 fn copy(rt: &mut Runtime<State>, from: (f32, f32), to: (f32, f32)) -> String {
+    drag(rt, from, to);
+    copied(rt).expect("a copy on the clipboard")
+}
+
+/// What Cmd+C puts on an empty clipboard for the selection there is: nothing for a drawn mark alone.
+fn copied(rt: &mut Runtime<State>) -> Option<String> {
     let clipboard = rune::clipboard::memory();
     rt.use_clipboard(&clipboard);
-    drag(rt, from, to);
     rt.key(KeyEvent {
         key: Key::Command('c'),
         mods: Mods {
@@ -114,10 +119,7 @@ fn copy(rt: &mut Runtime<State>, from: (f32, f32), to: (f32, f32)) -> String {
         },
     });
     tick(rt);
-    clipboard
-        .text()
-        .map(|t| t.to_string())
-        .expect("a copy on the clipboard")
+    clipboard.text().map(|t| t.to_string())
 }
 
 fn after(g: (f32, f32)) -> (f32, f32) {
@@ -347,4 +349,147 @@ fn a_cells_links_get_no_break_marks() {
     }
     let cyrillic = cell("C:\\данные\\оченьдлинноеимяпапкибезпробелов");
     assert!(draws_breaks(&cyrillic).contains('\u{200B}'), "{cyrillic}");
+}
+
+/// What dragging over the whole text at `path_end` of `source` copies; the text wraps.
+fn copy_all(source: &'static str, path_end: &str) -> String {
+    let mut rt = deck(source);
+    let (from, to, height) = ends(&rt, path_end);
+    assert!(height >= 40.0, "{path_end} of {source:?} wraps");
+    copy(&mut rt, from, to)
+}
+
+/// Outside a table too (status-line-tabs S6): plain, in inline code, with bold inside.
+#[test]
+fn a_wrapped_path_in_prose_copies_as_it_was_written() {
+    for source in [
+        "C:\\work\\a_made_up_folder_name\\another_made_up_folder_name\\last-one\\and_one_more_folder_name_here\\report.txt\n",
+        "`C:\\work\\a_made_up_folder_name\\another_made_up_folder_name\\last-one\\and_one_more_folder_name_here\\report.txt`\n",
+        "C:\\work\\a_made_up_folder_name\\another_made_up_folder_name\\last-**one**\\and_one_more_folder_name_here\\report.txt\n",
+    ] {
+        assert_eq!(copy_all(source, "b0"), PATH, "{source}");
+    }
+}
+
+/// Every part of a wrapped path a drag can take, its ends beside a break or not.
+#[test]
+fn a_part_of_a_wrapped_path_copies_without_break_marks() {
+    // The second holds a zero-width space of its own, and none in the path.
+    for (source, block) in [
+        (
+            "C:\\work\\a_made_up_folder_name\\another_made_up_folder_name\\last-one\\and_one_more_folder_name_here\\report.txt\n",
+            "b0",
+        ),
+        (
+            "a\u{200B}b\n\nC:\\work\\a_made_up_folder_name\\another_made_up_folder_name\\last-one\\and_one_more_folder_name_here\\report.txt\n",
+            "b1",
+        ),
+        (
+            "R&amp;D\n\nC:\\work\\a_made_up_folder_name\\another_made_up_folder_name\\last-one\\and_one_more_folder_name_here\\report.txt\n",
+            "b1",
+        ),
+    ] {
+        let mut rt = deck(source);
+        let (from, to, _) = ends(&rt, block);
+        // The whole first line, and the whole last one: a break mark stands at the end of a line.
+        for (a, b) in [(from, (to.0, from.1)), ((from.0, to.1), to)] {
+            let copied = copy(&mut rt, a, b);
+            assert!(PATH.contains(&copied), "{copied:?} from {a:?} to {b:?}");
+        }
+        for step in 1..60 {
+            let x = from.0 + 7.0 * step as f32;
+            for (a, b) in [(from, (x, from.1)), ((x, from.1), to)] {
+                let copied = copy(&mut rt, a, b);
+                assert!(PATH.contains(&copied), "{copied:?} from {a:?} to {b:?}");
+            }
+        }
+    }
+}
+
+/// A double-click takes a word and maybe half of the mark beside it: on a path's first and last line.
+#[test]
+fn a_double_click_in_a_wrapped_path_copies_no_break_marks() {
+    let own = PATH.replacen("made_up", "made\u{200B}_up", 1);
+    let joiner = "R&amp;D a&#8288;b";
+    for (first, path) in [("Plain", PATH), (joiner, PATH), ("Its own", &own)] {
+        let cell = format!("| what | where |\n| --- | --- |\n| it | {path} |\n");
+        let mut rt = deck(format!("{first}\n\n{path}\n\n{cell}").leak());
+        for block in ["b1", "r0/c1"] {
+            let (from, to, _) = ends(&rt, block);
+            for y in [from.1, to.1] {
+                for step in 0..((to.0 - from.0) / 6.0) as usize {
+                    let at = (from.0 + 6.0 * step as f32, y);
+                    rt.frame(1.0); // so the next click is a first one
+                    for _ in 0..2 {
+                        rt.pointer_down(at.0, at.1);
+                        rt.pointer_up(at.0, at.1);
+                    }
+                    assert!(rt.selected_text().is_some(), "a word at {at:?}");
+                    let said = copied(&mut rt).unwrap_or_default();
+                    assert!(path.contains(&said), "{first}, {block}: {said:?} at {at:?}");
+                }
+            }
+        }
+    }
+}
+
+/// A list's markers and the blank lines between blocks copy as rune-kit copies them.
+#[test]
+fn a_wrapped_list_copies_as_rune_kit_copies_it() {
+    let src = "Words first.\n\n- C:\\work\\a_made_up_folder_name\\another_made_up_folder_name\\report.txt\n- short\n\nLast.\n";
+    let copies = [deck(src), kit(src)].map(|mut rt| {
+        let (first, last) = (glyphs(&rt, "b0"), glyphs(&rt, "b2"));
+        copy(
+            &mut rt,
+            before(first[0]),
+            after(*last.last().expect("Last.")),
+        )
+    });
+    assert_eq!(copies[0], copies[1]);
+}
+
+/// A zero-width space the source holds itself is copied, and no other, from one cell and from prose.
+#[test]
+fn a_sources_own_zero_width_space_is_copied_alone() {
+    let own = "C:\\work\\a_made_up_folder_name\\another_made\u{200B}_up_folder_name\\last-one\\and_one_more_folder_name_here\\report.txt";
+    let cell = "| what | where |\n| --- | --- |\n| own | C:\\work\\a_made_up_folder_name\\another_made\u{200B}_up_folder_name\\last-one\\and_one_more_folder_name_here\\report.txt |\n";
+    assert_eq!(copy_all(cell, "r0/c1"), own);
+    let prose = "C:\\work\\a_made_up_folder_name\\another_made\u{200B}_up_folder_name\\last-one\\and_one_more_folder_name_here\\report.txt\n";
+    assert_eq!(copy_all(prose, "b0"), own);
+    // Written as an entity, the source holds no such character but the text does.
+    let entity = "C:\\work\\a_made_up_folder_name\\another_made&#8203;_up_folder_name\\last-one\\and_one_more_folder_name_here\\report.txt\n";
+    assert_eq!(copy_all(entity, "b0"), own);
+    // The space elsewhere, a path without one.
+    let beside = "a\u{200B}b\n\n| what | where |\n| --- | --- |\n| plain | C:\\work\\a_made_up_folder_name\\another_made_up_folder_name\\last-one\\and_one_more_folder_name_here\\report.txt |\n";
+    assert_eq!(copy_all(beside, "r0/c1"), PATH);
+    // A word joiner of its own, half of the mark drawn beside an `&`, stays too.
+    let joined = PATH.replacen("made_up", "made\u{2060}_up", 1);
+    for said in [joined.clone(), joined.replace('\u{2060}', "&#8288;")] {
+        assert_eq!(copy_all(format!("&amp;\n\n{said}\n").leak(), "b1"), joined);
+    }
+}
+
+/// Outside a table: what makes a link, code blocks, image labels and words of everyday length are
+/// drawn from the source as it is.
+#[test]
+fn links_code_blocks_and_short_words_get_no_break_marks() {
+    let label = "\n\n[a_rather_long_reference_label_of_many_words]: https://example.com/a_very_long_folder_name\n";
+    for said in [
+        "See https://example.com/a_very_long_folder_name/another_long_folder/report now.",
+        "**https://example.com/a_very_long_folder_name/another_long_folder/report**",
+        "www.example.com/a_very_long_folder_name/another_long_folder/report",
+        "<https://example.com/a_very_long_folder_name/another_long_folder/report>",
+        "https://example.com/a_long_folder/?first=1&amp;second_parameter_name=2",
+        "[a_rather_long_reference_label_of_many_words]",
+        "[a_rather_long_reference_label_of_many_words][]",
+        "[short][a_rather_long_reference_label_of_many_words]",
+        "[short](https://example.com/a_very_long_folder_name/another_long_folder/report)",
+        "![a_rather_long_reference_label_of_many_words]",
+        "```\nC:\\work\\a_made_up_folder_name\\another_made_up_folder_name\\report.txt\n```",
+        "    C:\\work\\a_made_up_folder_name\\another_made_up_folder_name\\report.txt",
+        "An internationalization of counterrevolutionaries in thread_table.rs",
+    ] {
+        let source = format!("{said}{label}");
+        assert_eq!(draws_breaks(&source), source, "{said}");
+    }
 }

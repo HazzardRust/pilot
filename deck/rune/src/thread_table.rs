@@ -1,5 +1,5 @@
 //! A drawn markdown table, as a thread shows it (reply-markdown S7): a cell's `<br>` draws as a
-//! line break, a word too long for its column wraps (status-line-tabs S5), and copying a selection that crosses table cells gives a GFM table of those cells,
+//! line break, a word too long for its column or line wraps (status-line-tabs S5, S6), and copying a selection that crosses table cells gives a GFM table of those cells,
 //! written from the source, so a cell copies whole with its markdown and its `<br>`.
 //!
 //! rune-kit drops inline HTML (`markdown/parser.rs`), and a GFM row cannot hold a newline, so a
@@ -14,14 +14,32 @@ use pulldown_cmark::{CodeBlockKind, Event, LinkType, Options, Parser, Tag, TagEn
 use rune::TextSelection;
 
 /// What a cell's `<br>` is drawn as.
-const LINE_BREAK: char = '\u{2028}';
+const LINE_BREAK: &str = "\u{2028}";
 
-/// Where a long word in a cell may break: a zero-width space, taken out again on copy. rune-kit
-/// clips a word wider than its column, and no column is held wider than `table_min_column`.
-const WRAP: char = '\u{200B}';
+/// Where a long word may break: a zero-width space, taken out again on copy. rune-kit clips a word
+/// wider than its line, and has no setting that breaks one.
+const WRAP: &str = "\u{200B}";
+/// For a source that may hold its own: a word joiner tells the drawn one on copy. It stands before
+/// the space, since the line breaks after it and a copy of one line must hold both or neither.
+const WRAP_BESIDE_OWN: &str = "\u{2060}\u{200B}";
 /// The most characters a cell's word keeps whole, and the most a longer one runs before it may break.
 const LONG_WORD: usize = 15;
 const RUN: usize = 8;
+/// The most a word outside a cell keeps whole, and the most between two of its separators: wider
+/// than a cell, so an everyday long word still moves to the next line whole.
+const LONG_PROSE: usize = 24;
+
+/// The break mark `source` is drawn with: one its own text does not hold (an entity may write a
+/// zero-width space too), or none.
+fn wrap_mark(source: &str) -> &'static str {
+    if !source.contains(WRAP) && !source.contains('&') {
+        WRAP
+    } else if !source.contains(WRAP_BESIDE_OWN) {
+        WRAP_BESIDE_OWN
+    } else {
+        ""
+    }
+}
 
 fn parse(source: &str) -> impl Iterator<Item = (Event<'_>, Range<usize>)> {
     Parser::new_ext(source, Options::ENABLE_TABLES).into_offset_iter()
@@ -130,96 +148,141 @@ fn opens(c: char) -> bool {
     c.is_ascii_alphanumeric() || c.is_lowercase() || c.is_uppercase()
 }
 
-/// Gives a long `word` of a cell, each character with its place in the source, its break places:
-/// before a letter or digit that follows a separator, or a run of `RUN` of them. Never inside markup:
-/// both sides must be next to each other in the source. A bare URL stays whole, or rune-kit's link
-/// to it would carry the marks.
-fn wrap(word: &mut Vec<(usize, char)>, linkable: bool, edits: &mut Vec<(Range<usize>, char)>) {
-    let said: String = word.iter().map(|&(_, c)| c).collect();
-    let url = linkable && (said.contains("://") || said.contains("www."));
-    if word.len() > LONG_WORD && !url {
-        let mut run = 0;
-        for pair in word.windows(2) {
-            let ((at, c), (next_at, next)) = (pair[0], pair[1]);
-            run += 1;
-            let after = matches!(c, '/' | '\\' | '_' | '-' | '.') || (run >= RUN && opens(c));
-            if after && opens(next) && at + c.len_utf8() == next_at {
-                edits.push((next_at..next_at, WRAP));
-                run = 0;
+/// The word being read, each character with its place in the source, and the edits made so far.
+struct Words {
+    word: Vec<(usize, char)>,
+    edits: Vec<(Range<usize>, &'static str)>,
+    mark: &'static str,
+    in_cell: bool,
+}
+
+impl Words {
+    /// Adds `text`, which stands at `from` in the source; whitespace closes a word.
+    fn read(&mut self, from: usize, text: &str, linkable: bool) {
+        for (i, c) in text.char_indices() {
+            if c.is_whitespace() {
+                self.close(linkable);
+            } else {
+                self.word.push((from + i, c));
             }
         }
     }
-    word.clear();
+
+    /// Ends the word and gives a long one its break places: before a letter or digit that follows a
+    /// separator, and every `RUN` characters where the separators stand too far apart. Never inside
+    /// markup: both sides must be next to each other in the source. A bare web address stays whole,
+    /// or rune-kit's link to it would carry the marks.
+    fn close(&mut self, linkable: bool) {
+        let word = std::mem::take(&mut self.word);
+        let (long, apart) = match self.in_cell {
+            true => (LONG_WORD, RUN),
+            false => (LONG_PROSE, LONG_PROSE),
+        };
+        if word.len() <= long {
+            return;
+        }
+        let said: String = word.iter().map(|&(_, c)| c.to_ascii_lowercase()).collect();
+        let address = ["http://", "https://", "www."];
+        if linkable && address.iter().any(|a| said.contains(a)) {
+            return;
+        }
+        let beside = |i: usize| {
+            let (at, c) = word[i - 1];
+            at + c.len_utf8() == word[i].0 && opens(word[i].1)
+        };
+        let separated =
+            |i: usize| matches!(word[i - 1].1, '/' | '\\' | '_' | '-' | '.') && beside(i);
+        let mut last = 0;
+        for end in 1..=word.len() {
+            if end < word.len() && !separated(end) {
+                continue;
+            }
+            if end - last > apart {
+                for i in last + 1..end {
+                    if i - last >= RUN && opens(word[i - 1].1) && beside(i) {
+                        self.edits.push((word[i].0..word[i].0, self.mark));
+                        last = i;
+                    }
+                }
+            }
+            if end < word.len() {
+                self.edits.push((word[end].0..word[end].0, self.mark));
+                last = end;
+            }
+        }
+    }
 }
 
-/// `source` as a table draws it: each `<br>` inside a cell turned into a line separator, and each
-/// long word in a cell given places to break; the rest as written, link targets and fences included.
+/// `source` as it is drawn: each `<br>` inside a cell turned into a line separator, and each long
+/// word given places to break; the rest as written, link targets and code blocks included.
 pub fn draws_breaks(source: &str) -> String {
-    // Drawn every view build: a body with no `|` holds no table and pays one scan, no parse.
-    if !source.contains('|') {
+    // Drawn every view build: a body with no cell's `<br>` and no long word pays a scan, no parse.
+    let may_br = source.contains('|') && source.contains('<');
+    if !may_br && source.split_whitespace().all(|w| w.len() <= LONG_WORD) {
         return source.to_string();
     }
-    let mut edits = Vec::new();
-    let mut word = Vec::new();
-    let (mut in_cell, mut autolink) = (false, false);
+    let mut words = Words {
+        word: Vec::new(),
+        edits: Vec::new(),
+        mark: wrap_mark(source),
+        in_cell: false,
+    };
+    // Where the code block, image or link whose words must stay as written ends.
+    let mut whole_until = 0;
     for (event, range) in parse(source) {
         match event {
-            Event::Start(Tag::TableCell) => in_cell = true,
-            Event::End(TagEnd::TableCell) => {
-                wrap(&mut word, true, &mut edits);
-                in_cell = false;
+            // An autolink's words are its target, a short reference's its label.
+            Event::Start(
+                Tag::CodeBlock(_)
+                | Tag::Image { .. }
+                | Tag::Link {
+                    link_type:
+                        LinkType::Autolink
+                        | LinkType::Email
+                        | LinkType::Shortcut
+                        | LinkType::Collapsed
+                        | LinkType::ShortcutUnknown
+                        | LinkType::CollapsedUnknown,
+                    ..
+                },
+            ) => {
+                words.close(true);
+                whole_until = whole_until.max(range.end);
             }
-            // An autolink's words are its target, a short reference link's its label.
-            Event::Start(Tag::Link {
-                link_type:
-                    LinkType::Autolink
-                    | LinkType::Email
-                    | LinkType::Shortcut
-                    | LinkType::Collapsed
-                    | LinkType::ShortcutUnknown
-                    | LinkType::CollapsedUnknown,
-                ..
-            }) => {
-                wrap(&mut word, true, &mut edits);
-                autolink = true;
-            }
-            Event::End(TagEnd::Link) => autolink = false,
-            // A word may come in several events, an entity or markup among them; only whitespace,
-            // code, a `<br>` and the cell's end close it, so a URL is known by all of it.
-            Event::Text(text) if in_cell && !autolink && source[range.clone()] == *text => {
-                for (i, c) in text.char_indices() {
-                    if c.is_whitespace() {
-                        wrap(&mut word, true, &mut edits);
-                    } else {
-                        word.push((range.start + i, c));
-                    }
+            // A word may come in several events, markup between: an address is known by all of it.
+            Event::Text(text) => {
+                if range.start >= whole_until && source[range.clone()] == *text {
+                    words.read(range.start, &text, true);
                 }
             }
-            Event::Code(code) if in_cell => {
-                wrap(&mut word, true, &mut edits);
-                if let Some(from) = source[range.clone()].find(&*code) {
-                    for (i, c) in code.char_indices() {
-                        if c.is_whitespace() {
-                            wrap(&mut word, false, &mut edits);
-                        } else {
-                            word.push((range.start + from + i, c));
-                        }
+            Event::Start(Tag::Emphasis | Tag::Strong | Tag::Link { .. })
+            | Event::End(TagEnd::Emphasis | TagEnd::Strong | TagEnd::Link) => {}
+            Event::InlineHtml(html) if !(words.in_cell && is_br(&html)) => {}
+            // Anything else ends the word before it.
+            event => {
+                words.close(true);
+                match event {
+                    Event::Start(Tag::TableCell) => words.in_cell = true,
+                    Event::End(TagEnd::TableCell) => words.in_cell = false,
+                    Event::InlineHtml(_) => words.edits.push((range, LINE_BREAK)),
+                    // Code is a word of its own, and never an address: rune-kit links none in it.
+                    Event::Code(_) if range.start >= whole_until => {
+                        let span = &source[range.clone()];
+                        let said = span.trim_matches('`');
+                        let from = range.start + span.len() - span.trim_start_matches('`').len();
+                        words.read(from, said, false);
+                        words.close(false);
                     }
-                    wrap(&mut word, false, &mut edits);
+                    _ => {}
                 }
             }
-            Event::InlineHtml(html) if in_cell && is_br(&html) => {
-                wrap(&mut word, true, &mut edits);
-                edits.push((range, LINE_BREAK));
-            }
-            _ => {}
         }
     }
     let mut out = String::with_capacity(source.len());
     let mut from = 0;
-    for (range, mark) in edits {
+    for (range, mark) in words.edits {
         out.push_str(&source[from..range.start]);
-        out.push(mark);
+        out.push_str(mark);
         from = range.end;
     }
     out.push_str(&source[from..]);
@@ -303,22 +366,28 @@ enum Piece<'a> {
     },
 }
 
-/// A cell's selected `text` without the marks `draws_breaks` drew it with.
-fn copied_cell(source: &str, text: &str) -> String {
-    let text = text.replace(LINE_BREAK, "\n");
-    // A `source` with its own zero-width space keeps it, and any drawn beside it.
-    match source.contains(WRAP) {
-        true => text,
-        false => text.replace(WRAP, ""),
+/// What copying `sel` puts on the clipboard for a markdown drawn from `source`: `across_cells`, or
+/// else the text as drawn, without the break marks `draws_breaks` drew it with; `None` when that is
+/// what rune-kit copies.
+pub fn copy(source: &str, sel: &TextSelection) -> Option<String> {
+    let mark = wrap_mark(source);
+    let cells = across_cells(source, sel);
+    let drawn = cells.as_deref().unwrap_or(sel.text());
+    let mut text = drawn.replace(mark, "");
+    // A double-click ends after a word's joiner and before its space. One of the source's own is
+    // lost only as the last character copied.
+    if mark == WRAP_BESIDE_OWN && text.ends_with('\u{2060}') {
+        text.pop();
     }
+    (cells.is_some() || text != sel.text()).then_some(text)
 }
 
-/// What copying `sel` puts on the clipboard for a markdown drawn from `source`, or `None` for
+/// What `sel` copies as, break marks and all, for a markdown drawn from `source`, or `None` for
 /// the text as drawn: a selection that touches no table cell, or touches cells of a table the
 /// source does not hold (rune-kit and this parser disagreeing), copies as rune-kit copies it.
 /// Cells of one table copy as a GFM table of them, one cell alone as its text; the rest of the
 /// selection as drawn, a blank line between blocks.
-pub fn copy(source: &str, sel: &TextSelection) -> Option<String> {
+fn across_cells(source: &str, sel: &TextSelection) -> Option<String> {
     let mut order: Vec<&str> = Vec::new();
     for t in sel.texts() {
         if let Some((table, ..)) = cell_of(t.path())
@@ -348,7 +417,7 @@ pub fn copy(source: &str, sel: &TextSelection) -> Option<String> {
             _ => pieces.push(Piece::Cells {
                 table,
                 picked: BTreeSet::from([(row, col)]),
-                text: copied_cell(source, t.text()),
+                text: t.text().replace(LINE_BREAK, "\n"),
             }),
         }
     }
