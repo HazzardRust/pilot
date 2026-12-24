@@ -6,7 +6,7 @@ Ticket `itm_7c670d46a26d` · base `hazzardrust-pilot` (f1eaf935) · ADR NNNN · 
 
 - **What changes**: A signed-off feature lands without help in five cases that used to stop it. These are a taken decision-record number, a process limit passed by a little, a missing package install, an answer nobody was woken for, and two good test runs that together pass 30 minutes.
 - **Why**: On 24 December one signed feature took about six hours to land. Every feature behind it waited.
-- **What you'll notice**: Fewer landings stop and ask. When a landing raises the process limit, the closing report says so in one line. A failed install names its reason. A landing that needs two full test runs can now take an hour or more, and one that hangs is stopped later than today. Its thread says which test run it is on, and when it waits for a turn.
+- **What you'll notice**: Fewer landings stop and ask. The closing report says when a landing raised the process limit. A landing that needs two full test runs can now take an hour or more, and a hung one is stopped later. Its thread says which test run it is on, and when it waits for a turn.
 - **Can it be undone**: Two-way door. A revert brings the old behaviour back. It affects every landing in every repository that uses pilot.
 
 ## 1. Problem
