@@ -140,7 +140,7 @@ Run-local; none goes to `GLOSSARY.md`.
 
 ## 5. Locked decisions
 
-- **L1** Each blocking job runs on a worker thread, not as asynchronous git: the synchronous functions stay as they are for the CLI. ADR NNNN-deck-never-blocks, after ADR 0238. Rejected: `execFile` at every site, which rewrites code the CLI shares.
+- **L1** Each blocking job runs on a worker thread, not as asynchronous git: the synchronous functions stay as they are for the CLI. ADR 0298-deck-never-blocks, after ADR 0238. Rejected: `execFile` at every site, which rewrites code the CLI shares.
 - **L2** A job is named by its file and function, both literals in the caller, never anything from a request. Rejected: one fixed job table, a file S2, S3 and S4 would all edit.
 - **L3** Only the daemon opts in to the off-main live check (`judgeOffMain` in `main()`); every other process keeps the synchronous read. A forgotten opt-in is slow, never wrong. Rejected: off-main by default, which makes a CLI read every run as live.
 - **L4** Rows over 10 s old decide nothing. A miss answers live, unremembered, and the landing read judges every run asked about meanwhile. Rejected: the ticket's "answer from the last rows", which could remember a wrong "live" for a reused pid (#252).
@@ -209,6 +209,7 @@ Added after Gate 1, with no slice file; S6 then also waited for S8 and S13:
 | S15 (added) The first press after a start never holds the deck | 4 | `deck/write-line.mjs`, `deck/daemon.mjs`, `deck/hold-log.mjs`, `deck/server-routes.mjs`, `deck/server-wait.mjs`, `deck/README.md` | S6, S13 |
 | S16 (added) A closing report holds the deck once | 2 | `deck/closing-report.mjs`, `deck/gate-reads.mjs`, `deck/gate2-evidence.mjs`, `deck/lander.mjs`, `deck/server-tools.mjs`, `deck/store-items.mjs`, `deck/store-landers.mjs`, `deck/store-runs.mjs`, `deck/store-steps.mjs` | S15 |
 | S17 (added) Two quick Sign offs never freeze the deck | 4 | `deck/landing.mjs`, `deck/lander.mjs`, `deck/write-line.mjs`, `deck/README.md` | S14, S15 |
+| S18 (added) A burst of changes still costs few refreshes | 4 | `deck/write-line.mjs`, `deck/server-wait.mjs`, `deck/README.md` | S17 |
 
 ## 9. Acceptance evidence
 
@@ -232,5 +233,5 @@ In the order a user meets it, on a scratch deck over a store copy:
 | S4 | planned | – | – | – | S2 | 2 |
 | S5 | planned | – | – | – | S2, S3 | 3 |
 | S6 | planned | – | – | – | S4, S5, S8, S13 | 2, 4 |
-| S7-S17 | added; state in `run.json` | – | – | – | section 8 | 2, 4 |
-| feature | planned | feat/deck-never-blocks | – | – | S1-S17 | 1-4 |
+| S7-S18 | added; state in `run.json` | – | – | – | section 8 | 2, 4 |
+| feature | planned | feat/deck-never-blocks | – | – | S1-S18 | 1-4 |

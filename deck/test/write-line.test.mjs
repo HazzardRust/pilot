@@ -6,6 +6,7 @@
 import './no-open.mjs';
 
 import assert from 'node:assert/strict';
+import { once } from 'node:events';
 import http from 'node:http';
 import path from 'node:path';
 import { test } from 'node:test';
@@ -15,7 +16,7 @@ import { warmEncoder } from '../daemon.mjs';
 import { KIND_QUESTION } from '../items.mjs';
 import { addReply, listItems, postItem, repliesSince } from '../store.mjs';
 import { deckOnAPort, postStored } from '../testUtils.mjs';
-import { holdWrites, startTurns, writeTurn } from '../write-line.mjs';
+import { holdWrites, startTurns, tellPagesOf, writeTurn } from '../write-line.mjs';
 
 const REPO = path.join('D:', 'work', 'line');
 const ask = () => postItem({ kind: KIND_QUESTION, title: 'Which?', body: 'A or B', repo: REPO, author: '' }).id;
@@ -141,6 +142,63 @@ test('presses during the warm-up are each stored once, in the order they arrived
   await Promise.all([...waiting, watch]);
   assert.deepEqual(said(id), texts);
   assert.deepEqual(stored, [0, 1, 2, 3, 4], 'the deck had a turn between each two');
+});
+
+/** The `changed` notices a page open on `base` has been sent, counted as they come. */
+async function aPage(t, base) {
+  const heard = { count: 0, stored: [] };
+  const request = http.get(`${base}/events`);
+  t.after(() => request.destroy());
+  const [stream] = await once(request, 'response');
+  stream.on('data', (chunk) => {
+    heard.count += String(chunk).split('event: changed').length - 1;
+    heard.stored.push(listItems().length);
+  });
+  return heard;
+}
+
+test('sixteen posts at once tell a page a few times, not once each (S18)', { timeout: 30_000 }, async (t) => {
+  const base = await deckOnAPort(t);
+  const page = await aPage(t, base);
+  const already = listItems().length;
+  const end = aWarmUp(t);
+  const read = bodiesRead(16);
+  const posts = Array.from({ length: 16 }, (_, n) => tool(base, 'deck_post', { kind: KIND_QUESTION, title: `Burst ${n}`, body: 'A or B', repo: REPO, author: '' }));
+  await read;
+  end();
+  assert.deepEqual((await Promise.all(posts)).map((response) => response.status), Array(16).fill(200));
+  while (page.stored.at(-1) !== already + 16) await nextTurn();
+
+  assert.ok(page.count <= 8, `${page.count} notices for 16 posts`);
+});
+
+test('a page is told at once with nothing in line, and within the bound while the line never empties (S18)', async () => {
+  let told = 0;
+  const tell = tellPagesOf(() => (told += 1), { boundMs: 100 });
+  tell();
+  tell();
+  assert.equal(told, 2, 'nobody in line: each change is told in its own pass');
+
+  let end;
+  const logged = [];
+  holdWrites(new Promise((resolve) => (end = resolve)), { log: (line) => logged.push(line) });
+  tell();
+  tell();
+  while (told === 2) await nextTurn();
+  assert.deepEqual(logged, [], 'told while the line still stood, not when its own limit emptied it');
+  end();
+  await writeTurn();
+  assert.equal(told, 3, 'the two held back were one notice');
+});
+
+test('the last notice of a line of writes comes after its last write (S18)', async () => {
+  let written = 0;
+  const told = [];
+  const tell = tellPagesOf(() => told.push(written));
+  await Promise.all(Array.from({ length: 16 }, () => writeTurn().then(() => { written += 1; tell(); })));
+
+  assert.equal(told.at(-1), 16, `notices after ${told.join(', ')} writes`);
+  assert.equal(told[0], 1, 'the first write is told at once');
 });
 
 for (const [name, args] of [['deck_wait', { untaken: true, timeout: 1000 }], ['deck_read', {}]]) {

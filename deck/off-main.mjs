@@ -1,5 +1,5 @@
 /**
- * Runs one synchronous function off the main thread (deck-never-blocks L1, L2, ADR NNNN-deck-never-blocks): a
+ * Runs one synchronous function off the main thread (deck-never-blocks L1, L2, ADR 0298-deck-never-blocks): a
  * git call or a process-list read holds its thread for up to seconds, and on main every page waits with it.
  * The functions stay synchronous, since the CLI shares them; the worker is what makes one not block.
  *
