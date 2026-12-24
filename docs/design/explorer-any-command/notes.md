@@ -28,3 +28,9 @@ The user pressed Run it (itm_7394e8075d16). The run used the slice's own `summon
 Earlier tries ended in 1.6 s because `deck/testUtils.mjs` points HOME and USERPROFILE at an empty folder, so the child found no pilot plugin. The script now passes the real home to the child.
 
 Script: `C:/Users/jrylk/.claude/pilot/live/explorer-any-command-s2/run.mjs`. Set `S` to a new folder holding `store`, `home` and a git `repo`, and set `REAL_HOME` to the user's home.
+
+## S2's stop on Windows, the cause and the change (2026-12-25)
+
+Cause, by the implementer's probe: Git Bash starts a program through a short-lived copy of itself that then exits, so the program's Windows parent is dead and `taskkill /T` cannot reach it. Each start now carries its own `PILOT_EXPLORER_START` mark, and the stop also ends every process holding exactly that mark.
+
+Not reached, both tried: a program started with a cleaned environment, and a native Windows program that outlives the one that started it. So the line on the thread now says a separate program may still be going. *Assumed*, by the pilot: it changes the signed wording of E9, and Gate 2 lists it.
