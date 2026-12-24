@@ -29,8 +29,9 @@ export function startBackups({ everyMs = 3_600_000 } = {}) {
       if (key === kept) return;
       child = execFile(process.execPath, [RUN, dir], { windowsHide: true }, (err, stdout, stderr) => {
         child = null;
-        if (err) failed(stderr.trim() || err.message);
-        else kept = key;
+        if (err) return failed(stderr.trim() || err.message);
+        if (stderr) console.error(stderr.trimEnd()); // a machine.json it set aside, say
+        kept = key;
       });
     } catch (err) {
       failed(err.message);
