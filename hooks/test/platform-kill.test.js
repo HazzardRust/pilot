@@ -131,11 +131,46 @@ async function aBashSleep(t, mark) {
 }
 
 test('windows: a program Git Bash started ends with its start, another start runs on', { skip: GIT_BASH_ONLY }, async (t) => {
+  const startedAt = Date.now();
   const marks = [randomUUID(), randomUUID()].map((id) => `PILOT_TEST_START=${id}`);
   const [ours, other] = await Promise.all(marks.map((mark) => aBashSleep(t, mark)));
-  killStart(ours.bash, marks[0]);
+  killStart(ours.bash, marks[0], { startedAt });
   assert.ok(await until(() => gone(ours.bash) && gone(ours.sleep), 2000), 'the shell and its sleep are gone');
   assert.deepEqual([gone(other.bash), gone(other.sleep)], [false, false], 'the other start still runs');
+});
+
+/** A native program Git Bash's grep dies on: its environment fills a block larger than Git Bash can copy. */
+async function anUnreadable(t, script) {
+  const code = "for (let i = 0; i < 100; i++) process.env['BIG_' + i] = 'y'.repeat(30000); console.log(process.pid); setTimeout(() => {}, 60000)";
+  const bash = spawn(GIT_BASH, ['-c', script, process.execPath, code], { stdio: ['ignore', 'pipe', 'ignore'], windowsHide: true });
+  let out = '';
+  bash.stdout.on('data', (chunk) => (out += chunk));
+  assert.ok(await until(() => /^\d+\s/.test(out)), 'the program started');
+  t.after(() => [bash.pid, Number(out)].forEach((pid) => gone(pid) || killTree(pid)));
+}
+
+test('windows: a program that cannot be read fails the stop only if it could be this start\'s', { skip: GIT_BASH_ONLY }, async (t) => {
+  const before = Date.now();
+  const mark = `PILOT_TEST_START=${randomUUID()}`;
+  await anUnreadable(t, '("$0" -e "$1" &)');
+  await until(() => Date.now() >= before + 4000);
+  const ours = await aBashSleep(t, mark);
+  let clock = 0;
+  const opts = { now: () => (clock += 7_000), pause: () => {} };
+  assert.throws(() => killStart(ours.bash, mark, { ...opts, startedAt: before }), /\/proc\/\d+: .*cmalloc/, 'it started after this start and its shell is gone: it may be ours');
+  assert.ok(await until(() => gone(ours.sleep), 2000), 'what could be read is ended all the same');
+  clock = 0;
+  assert.doesNotThrow(() => killStart(ours.bash, mark, { ...opts, startedAt: Date.now() }), 'it ran before this start: it is not ours');
+});
+
+test('windows: a program that cannot be read is not this start\'s when its shell is another\'s', { skip: GIT_BASH_ONLY }, async (t) => {
+  const startedAt = Date.now();
+  const mark = `PILOT_TEST_START=${randomUUID()}`;
+  const ours = await aBashSleep(t, mark);
+  await anUnreadable(t, '"$0" -e "$1"; true');
+  let clock = 0;
+  killStart(ours.bash, mark, { startedAt, now: () => (clock += 7_000), pause: () => {} });
+  assert.ok(await until(() => gone(ours.sleep), 2000), 'ours is ended, and the stop is not called failed');
 });
 
 test('windows: a start that cannot be shown to be over is an error', () => {
@@ -152,7 +187,7 @@ test('windows: a start that cannot be shown to be over is an error', () => {
       if (answer instanceof Error) throw answer;
       return answer;
     };
-    return { ran, run: () => killStart(50, 'PILOT_TEST_START=a', { platform: 'win32', env: { ...env, PILOT_TEST_START: 'a' }, exec, now: () => clock }) };
+    return { ran, run: () => killStart(50, 'PILOT_TEST_START=a', { platform: 'win32', env: { ...env, PILOT_TEST_START: 'a' }, exec, now: () => clock, pause: () => {} }) };
   };
   const clean = start(['/proc/61\n', '']);
   clean.run();
@@ -160,11 +195,10 @@ test('windows: a start that cannot be shown to be over is an error', () => {
   assert.throws(start(['/proc/61\n']).run, /still running after 30 s: \/proc\/61/);
   const unread = start([new Error('exit 4')]);
   assert.throws(unread.run, /exit 4/, 'a list that cannot be read is not an empty one');
-  assert.deepEqual(unread.ran, ['50', 'pass', 'pass', 'pass'], 'and is given up on after three tries');
-  // Captured from Git Bash: grep dies on what it reads.
-  const once = start([new Error('*** fatal error - cmalloc would have returned NULL'), '/proc/61\n', '']);
-  once.run();
-  assert.deepEqual(once.ran, ['50', 'pass', 'pass', 'pass'], 'one failed read is read again');
+  assert.deepEqual(unread.ran, ['50', 'pass', 'pass', 'pass', 'pass'], 'it is read again until the 30 s are over');
+  const third = start([new Error('exit 4'), new Error('exit 4'), new Error('exit 4'), '']);
+  third.run();
+  assert.equal(third.ran.length, 5, 'three failed reads are no failed stop');
   const none = { platform: 'win32', env: {}, exec: () => '' };
   assert.throws(() => killStart(50, 'PILOT_TEST_START=a', none), /Git Bash was not found/);
 });

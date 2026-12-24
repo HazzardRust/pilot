@@ -176,8 +176,11 @@ const POLL_MS = 1_000;
  * 2026-12-24, deck-never-blocks landing merge with hazzardrust-pilot d373484b: sums of the two sides' readings, not a measurement.
  *   The feature's 15088 / 13456 plus main's growth over 14878 / 13279 (44 / 37).
  *   The ceilings are 15088+44+12+9 / 13456+37+12+6.
+ * 2026-12-25, explorer-any-command S3 at e8b715be merged on feat cf0126b4, this machine: one full run read `spawns 15155 (node 1164, git 13494, other 497)`, 6966 pass, 0 fail, over 15153; git stays under 13511.
+ *   Cause: not split by file; since the line above came status-line-tabs and this feature, whose platform-kill.test.js starts real Git Bash programs.
+ *   SPAWN_CEILING is 15155+12+9 (A4, S7); GIT_CEILING is unchanged.
  */
-export const SPAWN_CEILING = 15153;
+export const SPAWN_CEILING = 15176;
 /** The most git processes a full suite may start (land-batching S7, S6, test-body-git S13, prune-worktrees, prune-run-trees, remote-run-branches); see the dated lines above. */
 export const GIT_CEILING = 13511;
 /** The preload every node of the suite loads, so a grandchild's spawns count too. */

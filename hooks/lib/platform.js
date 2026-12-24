@@ -110,18 +110,23 @@ function killTree(pid, opts = {}) {
 const SWEEP_MS = 30000;
 
 /**
- * One pass over Git Bash's own process list, $1 the mark. Each program whose environment holds exactly that entry has its
- * /proc folder printed and is ended with its tree right after that read. A grep per program, since one can die on what it
- * reads (seen, cause unknown) and must not hide the rest. The pass fails, never "none left", when it cannot read its own
- * environment or that of a program still there.
+ * One pass over Git Bash's own process list, $1 the mark and $2 a second safely before its start. Each program whose
+ * environment holds exactly that entry has its /proc folder printed and is ended with its tree right after that read. A
+ * grep per program, since it dies on a Windows program whose environment sits in a block of memory larger than Git Bash
+ * can copy (seen: grep's `cmalloc would have returned NULL`), and must not hide the rest.
+ * The pass fails, never "none left", when it cannot read its own environment or that of a program still there (an empty
+ * one is a read that failed), unless that program is not the start's: it ran before the start did, or the program that
+ * started it still runs and holds no mark.
  */
 const SWEEP = [
   '/usr/bin/grep -qzxF PILOT_SWEEP=1 "/proc/$$/environ" || exit 3',
   'for dir in /proc/[0-9]*; do win=; read -r win < "$dir/winpid"',
   '  said=$(/usr/bin/grep -qzxF -- "$1" "$dir/environ" 2>&1); case $?$said in',
   '    0) echo "$dir"; "$SYSTEMROOT/System32/taskkill.exe" /PID "$win" /T /F > /dev/null ;;',
-  '    1) ;;',
-  '    *) [ ! -e "$dir" ] || { echo "$dir: $said" >&2; unread=1; } ;;',
+  '    1) IFS= read -r -n1 said < "$dir/environ" && continue ;;&',
+  '    *) born=$(/usr/bin/stat -c %W "$dir"); [ -e "$dir" ] || continue',
+  '      [ "$born" -gt 0 ] && [ "$born" -lt "$2" ] && continue',
+  '      read -r up < "$dir/ppid"; /usr/bin/grep -qz . "/proc/$up/environ" && { /usr/bin/grep -qzxF -- "$1" "/proc/$up/environ"; [ $? = 1 ]; } || { echo "$dir: $said" >&2; unread=1; } ;;',
   '  esac',
   'done; [ -z "$unread" ] || exit 4',
 ].join('\n');
@@ -137,32 +142,31 @@ function gitBashes(env) {
  * End a start whole: `killTree`, then on win32 what that cannot reach. Git Bash starts a program from a copy of itself
  * that then exits, so the program's Windows parent is dead and `taskkill /T` never finds it. `mark`, a `NAME=value`
  * unique to this start and set in its environment, is the proof a program is this start's. Returns only once a pass
- * finds none left; throws when one stays, the list cannot be read, or there is no Git Bash to read it with.
+ * finds none left; throws when one stays or the list cannot be read for 30 s, or there is no Git Bash to read it with.
  * Tried and not reached: a program run with a cleaned environment (`env -i`), and a Windows one that outlives the
  * Windows program that started it (`cmd /c start /b`), which Git Bash does not list.
  */
 function killStart(pid, mark, opts = {}) {
   killTree(pid, opts);
   if (!isWindows(opts.platform)) return;
-  const { env = process.env, exec = execFileSync, now = Date.now } = opts;
+  const { env = process.env, exec = execFileSync, now = Date.now, pause = () => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 500), startedAt = 0 } = opts;
   const bashes = gitBashes(env);
   if (bashes.length === 0) throw new Error('Git Bash was not found, so what the start left cannot be looked for');
   const { [mark.split('=')[0]]: _, ...clean } = env;
   const options = { env: { ...clean, PILOT_SWEEP: '1', MSYS2_ARG_CONV_EXCL: '*' }, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] };
   const until = now() + SWEEP_MS;
   let left;
-  let failed = 0;
+  let failure;
   do {
     const timeout = until - now();
-    if (timeout <= 0) throw new Error(`still running after ${SWEEP_MS / 1000} s: ${left}`);
+    if (timeout <= 0) throw failure ?? new Error(`still running after ${SWEEP_MS / 1000} s: ${left}`);
     try {
-      left = bashes.map((bash) => exec(bash, ['-c', SWEEP, 'sweep', mark], { ...options, timeout, windowsHide: true })).join('').trim();
-      failed = 0;
+      left = bashes.map((bash) => exec(bash, ['-c', SWEEP, 'sweep', mark, String(Math.floor(startedAt / 1000) - 2)], { ...options, timeout, windowsHide: true })).join('').trim();
+      failure = undefined;
     } catch (err) {
-      // An unread program is often one just starting or ending, so a failed pass is made again.
-      failed += 1;
-      if (failed === 3) throw err;
-      left = 'a list that could not be read';
+      failure ??= err; // the first since a good read: the last may only be the time running out
+      left = 'unread';
+      pause();
     }
   } while (left);
 }

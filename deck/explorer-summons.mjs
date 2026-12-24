@@ -33,6 +33,7 @@ import { markDelivered } from './store-runs.mjs';
 import { TOOLS } from './tools.mjs';
 import { EVENT } from '../hooks/lib/deck-events.js';
 import { isWindows } from '../hooks/lib/platform.js';
+import { LEGACY_PILOT } from '../scripts/pilot-branch.mjs';
 import { PLUGIN_ID } from '../scripts/reach.mjs';
 
 /** The one deck tool the explorer may call: its answer, or its pass with `to` (L5). */
@@ -52,8 +53,9 @@ const EXPLORER_DENIED_BUILTINS = Object.freeze(['PowerShell', 'Edit', 'Write', '
 const EXPLORER_DENIED_SLIPS = Object.freeze([
   ...[
     '*git*push', '*git*push* origin', '*git*push*main*', '*git*push*master*', '*git*push*-pilot*', '*git*push*--all*', '*git*push*--mirror*',
+    ...[` ${LEGACY_PILOT}`, ` ${LEGACY_PILOT} *`, `:${LEGACY_PILOT}*`, `refs/heads/${LEGACY_PILOT}`, `refs/heads/${LEGACY_PILOT} *`].map((target) => `*git*push*${target}`),
     '*git*push* HEAD', '*git*push* HEAD *', '*git*push* @', '*git*push* @ *', '*git*push -*', '*git*push* origin -*',
-    '*gh pr merge*', '*gh api*merge*', '*glab mr merge*',
+    '*gh pr merge*', '*gh pr * merge', '*gh pr * merge *', '*gh api*merge*', '*glab mr merge*',
     '*pilot land*', '*pilot sync*', '*pilot.mjs land*', '*pilot.mjs sync*',
     '*deck.secret*', '*deck-open.html*',
   ].map((glob) => `Bash(${glob})`),
@@ -172,13 +174,13 @@ function summonAgain(itemId, deps) {
 const START_MARK = 'PILOT_EXPLORER_START';
 
 /** End `pid` and everything it started, off main. Off Windows the tree is read from the process table; there `mark` finds what `taskkill` misses. */
-const stopStart = async (pid, mark) => offMain('../hooks/lib/platform.js', 'killStart', pid, `${START_MARK}=${mark}`, { table: isWindows() ? undefined : await readTable() });
+const stopStart = async (pid, mark, startedAt) => offMain('../hooks/lib/platform.js', 'killStart', pid, `${START_MARK}=${mark}`, { startedAt, table: isWindows() ? undefined : await readTable() });
 
 /** At the limit: end the child's tree, then say on the thread which way that went. Never rejects, since it runs on a timer in the daemon. */
-async function endAtLimit(itemId, child, mark, stop) {
+async function endAtLimit(itemId, child, { mark, startedAt, stop }) {
   let line = 'The explorer was stopped after 5 minutes. A command it started may be half done, and a program it left running separately may still be going: check before running it again.';
   try {
-    await stop(child.pid, mark);
+    await stop(child.pid, mark, startedAt);
   } catch (err) {
     console.error(`[deck] the explorer on ${itemId} (pid ${child.pid}) could not be stopped:`, err.message);
     child.kill?.(); // the explorer alone, so it frees its thread and its deck slot; what it started may run on
@@ -207,6 +209,7 @@ export function summonExplorer(itemId, deps = {}) {
   if (waiting.length === 0) return { started: false, why: 'no reply is waiting' };
   // The fixed argv, the brief on stdin, the env, `NO_START` and the absolute `claude` are `startHeadless`'s.
   const mark = randomUUID();
+  const startedAt = Date.now();
   const start = startHeadless({ ...explorerSpec(), extraEnv: { [START_MARK]: mark }, cwd: item.repo, brief: explorerPrompt(item, waiting) }, deps);
   if (!start.started) return start;
   const { child } = start;
@@ -215,7 +218,7 @@ export function summonExplorer(itemId, deps = {}) {
   endsBy.set(child, Date.now() + limitMs);
   let spawned = false;
   // A child still running when its reply falls back to the pilot is ended, so a hung one never holds its thread or a deck slot.
-  const timer = setTimeout(() => endAtLimit(itemId, child, mark, stop), limitMs);
+  const timer = setTimeout(() => endAtLimit(itemId, child, { mark, startedAt, stop }), limitMs);
   timer.unref?.();
   const release = () => {
     clearTimeout(timer);
