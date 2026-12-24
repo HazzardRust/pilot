@@ -8,23 +8,28 @@ import { FULL_TRIGGERS } from './select-tests.mjs';
 /** The one place the numbers live: changed lines and files outside tests, and changed lines inside them. */
 export const BAR = Object.freeze({ lines: 100, files: 5, testLines: 200 });
 
-/** What judges, tests or lands a fix, beside `FULL_TRIGGERS`: a fix that edits its own judge is no small fix (L3). */
+/** What judges, tests or lands a fix and what that imports, beside `FULL_TRIGGERS`: a fix that edits its own judge is no small fix (L3). */
 const JUDGES = new Set([
   ...FULL_TRIGGERS,
-  ...['adr-allocate', 'branches', 'checks', 'fix-proof', 'git-view', 'integrate', 'merge-generated', 'pilot-branch', 'release', 'remotes', 'run-names', 'sync', 'test-cli', 'test-ledger', 'trailers', 'worktrees'].map((name) => `scripts/${name}.mjs`),
-  ...['headless-start', 'host', 'host-github', 'host-gitlab', 'store-landers'].map((name) => `deck/${name}.mjs`),
+  'bin/pilot.mjs',
+  ...['adr-allocate', 'branches', 'checks', 'fix-proof', 'git-view', 'install-packages', 'integrate', 'merge-generated', 'pilot-branch', 'release', 'remotes', 'run-names', 'sync', 'test-cli', 'test-ledger', 'trailers', 'worktrees'].map((name) => `scripts/${name}.mjs`),
+  // What `gate.mjs` imports, and the checks CI runs beside it.
+  ...['check-provenance', 'check-references', 'check-syntax', 'ledgers', 'rune-pin', 'rune-target', 'test-cost', 'vocabulary'].map((name) => `scripts/${name}.mjs`),
+  ...['gc', 'headless-start', 'host', 'host-github', 'host-gitlab', 'procs', 'runs', 'session', 'store-dir', 'store-landers'].map((name) => `deck/${name}.mjs`),
 ]);
 
-/** The protected paths of §4 by shape, lower case. `hooks/` is the root's and `.claude/`'s: a `src/hooks/` is an app's own code. */
+/** The protected paths of §4 by shape, lower case. `hooks/` and the agents' instructions are the root's: a `src/hooks/` is an app's own code. */
 const PROTECTED = [
   /^\.github\//,
   /^\.gitlab-ci\.yml$/,
-  /^(\.claude\/)?hooks\//,
+  /^hooks\//,
+  /(^|\/)\.claude(-plugin)?\//,
+  /(^|\/)(agents|claude(\.local)?)\.md$/,
+  /^(agents|commands|skills|rules)\/.*\.md$/,
   /(^|\/)settings[^/]*\.json$/,
   /(^|\/)\.mcp\.json$/,
   /(^|\/)migrations?\//,
   /^(deck|scripts)\/(test\/)?(land|right|self-right)[^/]*$/,
-  /^agents\/pilot-(lander|self-right)[^/]*$/,
 ];
 
 /** Whether a fix may not touch `path`, given as git names it. Case is ignored, as Windows and macOS ignore it. */

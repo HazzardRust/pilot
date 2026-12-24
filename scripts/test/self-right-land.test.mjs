@@ -128,7 +128,7 @@ function onPilot(t, branch) {
   t.after(() => delete process.env.PILOT_BRANCH);
 }
 
-test('a green fix lands', (t) => {
+test('a green fix lands', async (t) => {
   onPilot(t, 'green-pilot');
   const right = stored(t, 'green-pilot', {});
   const { worktree } = right.now();
@@ -152,7 +152,7 @@ test('a green fix lands', (t) => {
   assert.equal(onOrigin(`fix/self-right-${right.id}`), null, 'the fix branch is gone');
   assert.equal(fs.existsSync(worktree), false, 'and so is its worktree');
 
-  tickRights({ env: { PATH: '' } });
+  await tickRights({ env: { PATH: '' } });
   const [report, ...more] = listItems();
   assert.deepEqual(more, []);
   for (const said of ['gate (ubuntu-latest)', 'green-pilot', 'the total counts from zero', tip.slice(0, 7)]) assert.ok(report.title.includes(said), report.title);
@@ -210,7 +210,7 @@ test('main is no target', (t) => {
   assert.throws(() => at('feat/shop'), /default branch/);
 });
 
-test('three red rounds end it', (t) => {
+test('three red rounds end it', async (t) => {
   onPilot(t, 'spent-pilot');
   const right = stored(t, 'spent-pilot');
   const host = aHost({ [head]: failed });
@@ -222,7 +222,7 @@ test('three red rounds end it', (t) => {
   }
   assert.deepEqual(settle(right.now(), { git: aGit().git, host }), { type: 'spent', check: 'gate (ubuntu-latest)' });
   main([right.id], { view, host });
-  tickRights({ env: { PATH: '' } });
+  await tickRights({ env: { PATH: '' } });
   assert.deepEqual(listItems().map(({ title }) => title), ['Case: Self-right stopped: gate (ubuntu-latest) still red after 3 tries']);
   assert.equal(onOrigin('spent-pilot'), base);
 });
@@ -249,7 +249,7 @@ test('a feature branch takes its fix with no force, and lands on its own checks'
   assert.deepEqual(host.opened, [], 'no PR targets a feature branch');
 });
 
-test('a feature branch that moved is left alone', (t) => {
+test('a feature branch that moved is left alone', async (t) => {
   const right = stored(t, 'feat/moved');
   fs.writeFileSync(path.join(origin, 'refs', 'heads', 'feat', 'moved'), `${other}\n`);
   const { git, pushes } = aGit();
@@ -257,7 +257,7 @@ test('a feature branch that moved is left alone', (t) => {
   assert.deepEqual(pushes, []);
   main([right.id], { view, host: aHost() });
   assert.equal(onOrigin('feat/moved'), other);
-  tickRights({ env: { PATH: '' } });
+  await tickRights({ env: { PATH: '' } });
   assert.deepEqual(listItems().map(({ title }) => title), [`Self-right stopped: feat/moved moved to ${other.slice(0, 7)}`]);
 
   // Moved between the read and the push: refused by the remote, and no push is forced.

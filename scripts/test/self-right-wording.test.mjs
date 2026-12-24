@@ -1,4 +1,4 @@
-// self-right S9 (spec 1, 5; L10): no instruction names the retired short path, and Gate 2 has one exception, a self-right.
+// self-right S9 (spec 1, 5; L10): no instruction and no code names the retired short path, and Gate 2 has one exception, a self-right.
 // The Gate 2 rule is signed text, so it is pinned word for word; no other phrase is.
 
 import { test } from 'node:test';
@@ -11,17 +11,17 @@ import { fileURLToPath } from 'node:url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
 
-const INSTRUCTIONS = ['agents', 'skills', 'rules', 'fixtures', 'deck/README.md', 'docs/OPERATING.md'];
-const RETIRED = /short[-\s]+path/gi;
+const PLACES = ['agents', 'skills', 'rules', 'fixtures', 'deck', 'hooks', 'docs/OPERATING.md'];
+const RETIRED = /short[-_\s]*path/gi;
 
 const GATE_2_RULE =
   'Every ticket has one. A self-right is not a ticket: it lands on the pilot branch with no Sign off, inside its bar, ' +
   'green in CI and read by a second agent; main still changes only by the main PR.';
 
-test('no instruction names the short path', () => {
+test('nothing names the short path', () => {
   // lint: forbidden pattern, a line break between the two words included
-  const files = execFileSync('git', ['ls-files', '-z', '--', ...INSTRUCTIONS], { cwd: ROOT, encoding: 'utf8' }).split('\0').filter(Boolean);
-  for (const place of INSTRUCTIONS) {
+  const files = execFileSync('git', ['ls-files', '-z', '--', ...PLACES], { cwd: ROOT, encoding: 'utf8' }).split('\0').filter(Boolean);
+  for (const place of PLACES) {
     assert.ok(files.some((rel) => rel === place || rel.startsWith(`${place}/`)), `${place} has no tracked file`);
   }
   const named = files.filter((rel) => fs.existsSync(path.join(ROOT, rel))).flatMap((rel) => (read(rel).match(RETIRED) ?? []).map(() => rel));

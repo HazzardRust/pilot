@@ -98,7 +98,7 @@ Deletion test: without `rights.mjs` the log's fold reappears in the tick, the co
 - **Right**: one self-right from its cause to landed, stopped or case; a directory of events, never a ticket.
 - **Cause**: what started it: a red check with its log, or a confirmed problem's text.
 - **Bar**: the limits in spec 8, read from the diff.
-- **Protected path**: `.github/`, `.gitlab-ci.yml`, `FULL_TRIGGERS`, `settings*.json`, `.mcp.json`, `hooks/`, migrations, and the landing and self-right code.
+- **Protected path**: `.github/`, `.gitlab-ci.yml`, `FULL_TRIGGERS`, `settings*.json`, `.mcp.json`, `hooks/`, migrations, agent instructions (`CLAUDE.md` and `AGENTS.md` anywhere, `.claude/`, `.claude-plugin/`, and `.md` files under the root's `agents/`, `commands/`, `skills/` and `rules/`), the checks CI runs, and the gate, landing and self-right code with what each imports directly; an import of an import, such as `deck/items.mjs`, stays open to a fix.
 - **Held branch**: a feature branch whose open ticket has a co-pilot or is concluding.
 - **Case**: a right past the bar or out of tries, handed to the opportunity analyst.
 

@@ -5,9 +5,6 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
 
 import { ANSWER_PARTS } from '../gate2-answer.mjs';
 import { gate2EvidenceGaps } from '../gate2-evidence.mjs';
@@ -37,11 +34,4 @@ test('the lane asks for a co-pilot', () => {
     assert.equal(read.refusal, 'yellow lane empty; itm_s1 is planned — deck_ticket co-pilot it first', `${count} slices`);
     assert.equal(read.coPilot, 'co-pilot: empty → next itm_s1', `${count} slices`);
   }
-});
-
-test('nothing is left behind', () => {
-  const root = fileURLToPath(new URL('../../', import.meta.url));
-  const files = execFileSync('git', ['ls-files', '-z', '--', 'deck', 'hooks', ':!deck/README.md'], { cwd: root, encoding: 'utf8', windowsHide: true }).split('\0').filter(Boolean);
-  assert.ok(files.includes('deck/lanes.mjs') && files.includes('hooks/session-handoff.js'), 'the listing reached both trees');
-  assert.deepEqual(files.filter((file) => /short[-_ ]?path/i.test(readFileSync(`${root}/${file}`, 'utf8'))), []);
 });

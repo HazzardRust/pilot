@@ -125,7 +125,6 @@ const notRead = () => {
  * known to be it, and the next call replaces it. `deps` carries `now` (ms), `alive`, `table`, `kill` and `startHeadless`'s seams.
  */
 export function ensureRightAgent(right, role, deps = {}) {
-  if (!Object.hasOwn(ROLES, role)) return { started: false, why: `no agent for the role ${role}` };
   const { now = Date.now, alive = isRunning, table = notRead, kill = (pid) => process.kill(pid) } = deps;
   const its = (type) => (event) => event.type === type && event.role === role && event.round === right.round;
   const isStart = its('started');

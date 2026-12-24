@@ -11,10 +11,12 @@ import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 import { eventsOf, openRight, rightsOf } from '../../deck/rights.mjs';
 import { tempDeck } from '../../deck/testUtils.mjs';
 import { git as gitAt } from '../pilot-branch.mjs';
+import { importsOf } from '../select-tests.mjs';
 import { barOf, isProtected } from '../self-right-bar.mjs';
 import { main as selfRight } from '../self-right.mjs';
 
@@ -89,11 +91,25 @@ test('a protected path is refused', () => {
     'settings.json', '.claude/settings.local.json', 'supabase/migrations/1_a.sql', 'scripts/self-right-bar.mjs', 'scripts/test/self-right-bar.test.mjs',
     'agents/pilot-self-right-reader.md', 'deck/rights.mjs', 'deck/right-agents.mjs', 'deck/self-righter.mjs', 'scripts/sync.mjs', 'scripts/checks.mjs', 'scripts/git-view.mjs', 'scripts/worktrees.mjs', 'deck/landing.mjs',
     'scripts/adr-allocate.mjs', 'scripts/fix-proof.mjs', 'scripts/release.mjs', 'scripts/run-names.mjs', 'scripts/trailers.mjs', 'deck/store-landers.mjs',
+    'bin/pilot.mjs', 'scripts/install-packages.mjs', 'deck/runs.mjs', 'deck/store-dir.mjs', 'deck/session.mjs',
+    'CLAUDE.md', 'apps/web/claude.md', '.claude/commands/ship.md', 'apps/web/.claude/rules/a.md', 'agents/pilot.md', 'skills/grilling/SKILL.md', 'rules/orchestration.md',
+    'AGENTS.md', 'commands/ship.md', '.claude-plugin/plugin.json', 'scripts/vocabulary.mjs', 'scripts/check-references.mjs', 'scripts/check-provenance.mjs', 'scripts/rune-pin.mjs',
   ]) assert.equal(isProtected(name), true, name);
-  for (const name of ['deck/items.mjs', 'src/hooks/useTotal.js', 'src/copyrights.mjs', 'docs/landing.md']) assert.equal(isProtected(name), false, name);
+  for (const name of ['deck/items.mjs', 'src/hooks/useTotal.js', 'src/copyrights.mjs', 'docs/landing.md', 'src/agents/notes.md', 'skills/pilot-ci/check.mjs']) assert.equal(isProtected(name), false, name);
 
   const refused = { ok: false, why: 'over the bar: hooks/a.js is protected' };
   assert.deepEqual(bars({ 'hooks/a.js': 'two\n' }, { 'hooks/a.js': null, 'src/moved.js': 'one\n' }), [refused, refused], 'an edit of it, and a rename out of it');
+});
+
+test('what judges or lands a fix imports nothing a fix may touch', () => {
+  // The scan is not here: it finds a break, and judges and lands nothing.
+  const root = fileURLToPath(new URL('../../', import.meta.url));
+  for (const name of ['gate', 'land', 'sync', 'checks', 'self-right', 'self-right-bar', 'self-right-land']) {
+    const file = path.join(root, 'scripts', `${name}.mjs`);
+    const imports = importsOf(fs.readFileSync(file, 'utf8'), `scripts/${name}.mjs`);
+    assert.ok(imports.length > 0, name);
+    assert.deepEqual(imports.filter((rel) => !isProtected(rel)), [], name);
+  }
 });
 
 /** A right with its fix agent's edits as given, in a store of its own, and `pilot self-right <…>` run in its worktree. */
@@ -153,6 +169,14 @@ test('show prints a file as it was before the fix, and only one inside', (t) => 
   said('work', 'done');
   assert.deepEqual(said('review', 'show', 'src/a.js'), { code: 0, text: 'start\n' });
   for (const bad of [[], ['../x'], ['--output=x'], ['a', 'b']]) assert.equal(said('review', 'show', ...bad).code, 1, bad.join(' '));
+});
+
+test('a worktree of any package manager is installed before its tests run', (t) => {
+  const { cwd } = aFix(t, { 'b.js': 'mended\n' });
+  git('config', 'pilot.install', 'echo done> installed');
+  t.after(() => git('config', '--unset', 'pilot.install'));
+  selfRight(['work', 'test'], { cwd, out() {}, err() {} });
+  assert.ok(fs.existsSync(path.join(cwd, 'installed')));
 });
 
 test('a refusal ends the right with its reason', (t) => {

@@ -497,7 +497,7 @@ test('a job that ran out of time is a break, though GitHub calls it cancelled', 
   const red = { name, outcome: 'fail', runId: 45759481891 };
   const [late, calledOff, long] = githubHost((args) => JSON.stringify(said[args[1]])).checks(SHA);
   assert.deepEqual([late, calledOff], [{ ...red, timedOut: 'The job has exceeded the maximum execution time of 45m0s' }, { ...red, cancelled: true }]);
-  assert.match(long.timedOut, /^It has exceeded the maximum execution time x{157}$/, 'one line of 200 characters, safe to print');
+  assert.match(long.timedOut, /^It has exceeded the maximum execution time x{156}…$/, 'one line of 200 characters, safe to print');
 });
 
 test('a failure far above the end of a log is in what is read of it', () => {

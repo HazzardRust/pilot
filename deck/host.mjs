@@ -18,8 +18,8 @@
  *   rerunFailed?(runId: number): void, failedLog?(runId: number): string }} Host
  *   `login` is the signed-in account's name, null when signed out; it names the pilot branch (user-pilot-branch L3)
  *   `rerunFailed` and `failedLog` are GitHub's alone (self-right spec 2)
- * @typedef {{ name: string, outcome: 'pass'|'fail'|'pending', runId?: number, cancelled?: true }} Check  one host CI result on one commit
- *   (ci-gate); a failed one names its Actions run where it has one, and says when it was only cancelled
+ * @typedef {{ name: string, outcome: 'pass'|'fail'|'pending', runId?: number, cancelled?: true, timedOut?: string }} Check  one host CI result on
+ *   one commit (ci-gate); a failed one names its Actions run where it has one, and says when it was only cancelled, or ran out of time
  * @typedef {{ name: string, conclusion: string, tree: string | null }} TestedTree  one `gate (<os>)` run and the
  *   tree its `tested-tree` annotation names (cheap-suite L7)
  */

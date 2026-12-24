@@ -500,7 +500,7 @@ fn a_rows_badges_share_one_line() {
 }
 
 /// self-right spec 9: a ticket built with no signed plan says so in the size's place, and a running
-/// self-right is one line above the queues that nothing presses. An older deck sends neither.
+/// self-right is one line above the queues that nothing presses. An older deck sends no such line.
 #[test]
 fn a_running_fix_and_a_ticket_with_no_plan_are_said() {
     let deck = Scratch::start();
@@ -509,29 +509,27 @@ fn a_running_fix_and_a_ticket_with_no_plan_are_said() {
     let older = drawn_with(&deck, red_open(), |tickets| {
         let tickets = tickets.as_object_mut().expect("the region");
         assert!(tickets.remove("running").is_some(), "the deck sends it");
-        let row = tickets["groups"][0]["rows"][0].as_object_mut();
-        assert!(row.expect("a row").remove("noPlan").is_some());
     });
     let rt = drawn_with(&deck, red_open(), |tickets| {
-        tickets["groups"][0]["rows"][0]["noPlan"] = json!(true);
+        tickets["groups"][0]["rows"][0]["size"] = json!("no signed plan");
         tickets["running"] = json!([{ "id": "a1b2c3d4e5f6", "line": words }]);
     });
 
-    let label = format!("ticket-{head}-no-plan");
-    assert_eq!(
-        find(&rt, &label).expect("the label").text.as_deref(),
-        Some("no signed plan")
-    );
-    assert!(
-        find(&rt, &format!("ticket-{other}-no-plan")).is_none(),
-        "on no other row"
-    );
+    let label = |id: &str| {
+        find(&rt, &format!("ticket-{id}-size"))
+            .expect("the size")
+            .text
+    };
+    assert_eq!(label(&head).as_deref(), Some("no signed plan"));
+    assert_eq!(label(&other).as_deref(), Some("sized at Gate 1"));
     let line = find(&rt, "tickets-right-a1b2c3d4e5f6").expect("the line");
     assert_eq!(line.text.as_deref(), Some(words));
     assert_eq!(line.role, "text", "nothing to press");
     let red = find(&rt, "tickets-fold-red").expect("the red queue").rect;
     assert!(line.rect[1] < red[1], "above the queues");
 
-    assert!(find(&older, &label).is_none(), "an older deck's row");
-    assert!(find(&older, &format!("ticket-{head}")).is_some(), "drawn");
+    assert!(
+        find(&older, &format!("ticket-{head}")).is_some(),
+        "an older deck's row"
+    );
 }
