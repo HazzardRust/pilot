@@ -4,9 +4,9 @@ Ticket `itm_7c670d46a26d` · base `hazzardrust-pilot` (f1eaf935) · ADR NNNN · 
 
 ## Overview
 
-- **What changes**: A signed-off feature lands without help in four cases that used to stop it. These are a taken decision-record number, a process limit passed by a little, a missing package install, and an answer nobody was woken for.
+- **What changes**: A signed-off feature lands without help in five cases that used to stop it. These are a taken decision-record number, a process limit passed by a little, a missing package install, an answer nobody was woken for, and two good test runs that together pass 30 minutes.
 - **Why**: On 24 December one signed feature took about six hours to land. Every feature behind it waited.
-- **What you'll notice**: Fewer landings stop and ask. When a landing raises the process limit, the closing report says so in one line. A failed install names its reason.
+- **What you'll notice**: Fewer landings stop and ask. When a landing raises the process limit, the closing report says so in one line. A failed install names its reason. A landing that needs two full test runs can now take an hour or more, and one that hangs is stopped later than today.
 - **Can it be undone**: Two-way door. A revert brings the old behaviour back. It affects every landing in every repository that uses pilot.
 
 ## 1. Problem
@@ -15,7 +15,7 @@ After the user signs a feature off, its landing can stall for hours on faults pi
 
 ## 2. Spec
 
-All nine lines are the ticket's, accepted by the pilot with the sharpenings shown.
+Lines 1 to 9 are the ticket's, accepted by the pilot with the sharpenings shown. Lines 11 and 12 are the ticket's 10 and 11, agreed by the user (itm_08146b48ddec); line 10 is this plan's.
 
 | # | Behaviour | Evidence and bar |
 | --- | --- | --- |
@@ -29,13 +29,15 @@ All nine lines are the ticket's, accepted by the pilot with the sharpenings show
 | 8 | A landing folder gets its packages before any test starts in it, the lander's own gate included. | Test: a kept folder with 0 packages, resolved: install first, then the tests. Red before. |
 | 9 | A failed install names its reason, and no test run starts. | Test: 0 test runs, and the reason is npm's own line, not `Command failed`. |
 | 10 | practitioner: release engineer, artefact provenance. What lands is the tested commit plus pilot's own edits only. | Test: a suite that commits a file, edits a file and leaves an untracked record; 0 of the 3 reach the pilot branch. |
+| 11 | (ticket 10) A landing's 30 minutes start with each test run, not with the landing, and waiting for a turn to test does not count. | Test: 2 runs, each under the limit and together over it, end landed; a wait longer than the limit stops nothing. Red before. |
+| 12 | (ticket 11) A test run that passes its own limit is stopped with everything it started, and the landing's thread says which run it was. | Test on Windows and Linux: a hung run of 3 nested processes, 0 left; 1 line naming `main` or the feature's branch. |
 
 ### 2.1 Edge cases
 
 | # | Spec | Category | Case | Where it shows | What it says | What they can do next | Slice | Evidence |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | E1 | 1 | more than one at once | The pilot branch moves during the tests | the landing's line on its gate2 | `(<pilot branch> moved; merged again once)` | nothing: tests and number are redone on the new tip; a second move is refused with `run pilot land again` | S1 | test |
-| E2 | 1 | interrupted mid-action | The landing is killed at 30 minutes, during the tests | the gate2 | `NOT landed: timed out after 30 min` | `Land again`: the kept folder holds no number | S1 | test |
+| E2 | 1 | interrupted mid-action | The landing is killed during the tests | the gate2 | the line of what stopped it | `Land again`: the kept folder holds no number | S1 | test |
 | E3 | 10 | failure halfway | The edits make a duplicate number or a stale index | the gate2 | `NOT landed: pilot's own edits broke a check: <problem>` | the lander sends it up | S1 | test |
 | E4 | 3 | more than one at once | Both caps are exceeded | the closing report | one `cap raised:` line per cap | nothing | S2 | test |
 | E5 | 4 | at and past a limit | 101 over | the gate2 | `spawns 15254 is 101 over its cap 15153; a landing raises a cap by at most 100` | the pilot finds the growth or raises by hand | S2 | test |
@@ -45,6 +47,11 @@ All nine lines are the ticket's, accepted by the pilot with the sharpenings show
 | E9 | 7 | old data or an older version | A lander record stored before this change | nothing: a missing stamp reads as the lander's start | – | nothing | S3 | test |
 | E10 | 8 | empty | A repository with no `package.json` | the lander's gate | no install, tests run as today | nothing | S4 | test |
 | E11 | 9 | failure halfway | The install fails in the lander's gate | the gate2, by the lander | `Needs attention: <gate2> install, …` with the reason | the pilot fixes the lock file or the network | S4 | test |
+| E12 | 11 | more than one at once | Both test slots are taken for longer than the limit | nothing new on the thread | – the clock starts when the slot is taken | nothing | S5 | test |
+| E13 | 11 | interrupted mid-action | The deck restarts during a test run | nothing: the landing goes on | – the run keeps its own clock, and the new deck reads the landing's | nothing | S5 | test |
+| E14 | 11 | old data or an older version | A landing started by the deck before this change, adopted by the new one | the gate2 | `timed out after 40 min`, as today | `Land again` | S5 | test |
+| E15 | 11 | failure halfway | An install, git or a push hangs, with no test running | the gate2 | `NOT landed: stopped after 30 min with no test running` | the lander sends it up | S5 | test |
+| E16 | 12 | failure halfway | The hung run cannot be stopped (access denied) | the gate2 | the run's line, with `could not be stopped (<reason>)` | the pilot stops it by hand | S5 | test |
 
 None found: 2, 6; categories tried: empty, repeated, interrupted mid-action.
 
@@ -58,8 +65,13 @@ None found: 2, 6; categories tried: empty, repeated, interrupted mid-action.
 - `deck/lander.mjs` `landerWait` wakes on a user's Sign off only. A pilot's reply carries no `seq` (`deck/store-items.mjs:426`), and the client polls on until `seq`, `settled` or `end` moves (`deck/client.mjs:405`): both ends need the change. `newsSince` already counts pilot and user replies for a lander that ended idle.
 - `scripts/lander.mjs` op `gate` starts `pilot test` with no install; `mergeIntoPilot` installs already. `scripts/install-packages.mjs` runs with `stdio: 'ignore'`, so its reason is lost. Probe: a failing `npm ci` prints `npm error code EUSAGE`, then the reason on the third line of stderr.
 - `scripts/integrate.mjs` also calls `installPackages`; its own message stands.
+- The landing's clock: `deck/landing.mjs` kills the land child 30 minutes after its start (`LANDING_TIMEOUT_MS`), or 40 when a restarted deck adopted it. That covers the slot wait, which has no end, and up to 2 full runs, or 4 when the pilot branch moves. Full runs on 24 December took 18.8 and 15.9 minutes (`notes.md`).
+- A selected run that falls back to the full suite takes its slot inside the command (`scripts/integrate.mjs` `runChosen`, `scripts/gate.mjs` `runGate`), so a clock started when the command starts would still count the wait.
+- `spawnSync`'s own timeout leaves the tests running. Probe on this computer, a shell starting node 3 deep: with the timeout, 3 of 3 left; with a runner process calling `killTree`, 0 of 3.
+- The tree stop exists: `killTree` in `hooks/lib/platform.js`, which the deck's `stopTree` already calls. None is added. Off Windows it gets the process table and no group, so the deck's stop of the landing's group still reaches the run.
+- A landing holds the computer awake (`deck/awake.mjs`), so only a closed lid can age the clock.
 - Lines (800 is the limit): items 799, store-items 798, integrate 792, server-tools 787 (none touched); land 580, gate 662, lander 499, closing-report 334.
-- Overlaps: self-right (builds first) edits `scripts/sync.mjs` on the red-run throw and raises both caps to 15115 / 13473 on its branch; `deck/lander.mjs` in another function. private-run-files S4 edits `scripts/land.mjs`. deck-in-memory S4 edits `scripts/gate.mjs`'s home-store guard.
+- Overlaps: self-right (builds first) edits `scripts/sync.mjs` on the red-run throw and raises both caps to 15115 / 13473 on its branch; `deck/lander.mjs` in another function. private-run-files S4 edits `scripts/land.mjs` and `scripts/integrate.mjs`, where S5 changes one call in `runTests`. deck-in-memory S4 edits `scripts/gate.mjs`'s home-store guard.
 - **unconfirmed**: how long adding a second worktree takes in this repository (S1 measures it); whether npm's reason is always the first non-empty line after `npm error code` (S4 behaviour 3).
 
 **Seams**
@@ -70,6 +82,7 @@ None found: 2, 6; categories tried: empty, repeated, interrupted mid-action.
 | Cap raise | `capRaise(output, gateText, spent)` in `scripts/raise-caps.mjs` | reading the gate's verdict, the 100 limit, the new caps and the dated line | in-process, pure |
 | Lander wait | `landerWait` page's `replied` | who spoke, told once | local-substitutable (temp deck) |
 | Install | `installPackages(cwd)` | the command and the reason it failed | true external (npm), a stub command in tests |
+| Limited run | `limitedRun(command, { cwd, env, fd, limitMs })` in `scripts/limited-run.mjs` | the runner process, the clock, the slot wait, the tree stop | local-substitutable (real processes) |
 
 ## 4. Ubiquitous language
 
@@ -77,6 +90,7 @@ None found: 2, 6; categories tried: empty, repeated, interrupted mid-action.
 - **Own edits**: the changes pilot itself makes after green: the record's rename, its citations, the index, the cap lines.
 - **Process cap**: `SPAWN_CEILING` or `GIT_CEILING`, the most processes a full suite may start.
 - **Over**: the measured count minus the cap it exceeds.
+- **Landing clock**: the file `PILOT_CLOCK` names, touched while a landing tests or waits for a turn; a limit counts from its last touch.
 - **Kept folder**: the landing worktree a conflict leaves for the lander.
 
 ## 5. Locked decisions
@@ -89,11 +103,12 @@ None found: 2, 6; categories tried: empty, repeated, interrupted mid-action.
 - **L6** The number comes from the tested commit's first parent. If the pilot branch moved, the push is refused by git (never forced; `update-ref` compares the old tip in local mode), and the landing fetches, merges, tests and numbers again once, then stops. No stale number can land.
 - **L7** This ticket goes before itm_f857ec96164d (the pilot). It calls `installPackages` as it is and adds no command choice.
 - **L8** Built after self-right lands: S1 and S2 merge onto its `sync.mjs` throw (which adds `log`) and its caps.
+- **L9** Each test run of a landing gets its own 30 minutes, and waiting for a turn is free (the user, itm_08146b48ddec). Amends ADR 0111's 30 minutes for the whole landing. Rejected by the user: one limit for the whole landing.
 
 ## 6. Assumed decisions
 
 - **A1** Level: functionality. The 100 counts how far the measured count is over the cap, summed per cap over the landing's merges. Tradeoff: the cap itself can move by 121. Rejected: counting the cap's own move (79 over at most). Question itm_3db1fa8aa000.
-- **A2** Level: functionality. No new full run after a cap raise. Cost: the commit that lands differs from the tested one by the cap and its dated line; landings already waiting run in full once, as after a hand-made raise. Rejected: a second run, 16 to 19 minutes each, two of which pass the 30 minute limit. Question itm_fd00bbe7c663.
+- **A2** Level: functionality. No new full run after a cap raise. Cost: the commit that lands differs from the tested one by the cap and its dated line; landings already waiting run in full once, as after a hand-made raise. Rejected: a second run, 16 to 19 minutes each. Question itm_fd00bbe7c663.
 - **A3** Level: technical. The gate itself says the caps were the only red cause (`gate: red only on the process caps`), printed last. Rejected: the landing working it out from the log, which would drift as red causes are added.
 - **A4** Level: technical. A told reply is a `heardAt` stamp on the lander's record, like `toldAt`. Rejected: giving pilot replies a `seq`, which every other wait reads.
 - **A5** Level: technical. The lander's gate installs every time, as the landing does. Tradeoff: a few seconds on a repeat gate. Rejected: only when packages are missing, which misses a lock file the merge changed.
@@ -101,17 +116,22 @@ None found: 2, 6; categories tried: empty, repeated, interrupted mid-action.
 - **A7** red team: a gate run inside a test prints the same verdict line. Only a verdict after the output's last `spawns` line counts (E7).
 - **A8** red team: the closing report reads the last landing's line only, so a raise pushed with main's merge before a refusal would be lost. It reads every deck line on the gate2 instead.
 - **A9** red team: `sync` alone (at a ticket's take) shares `mergeIntoPilot`, so it raises a cap too, within the same 100. Kept: it is the same fault on the same branch.
+- **A10** Level: functionality. A landing that hangs outside a test run (install, git, push) is stopped after 30 minutes with no test running and no wait for a turn, counted afresh after each run. Tradeoff: a landing that hangs after its tests holds the queue up to 30 minutes past them. Rejected: 10 minutes, which a slow install or network could pass. Question itm_f04c8fc0bb6e.
+- **A11** Level: functionality. Nothing new is said while a long landing runs: the thread keeps its `landing started` line with its time. Tradeoff: an hour of quiet looks the same as a slow landing. Rejected: a line each time a test run starts, 2 to 4 more lines on each thread. Question itm_cb3da0704c1a.
+- **A12** Level: technical. A small runner process keeps the clock and stops the tree. Rejected: `spawnSync`'s timeout (3 of 3 processes left); making `runTests` asynchronous, which every caller would have to follow.
+- **A13** Level: technical. The clock is one file's time stamp, touched by whoever waits or tests. Rejected: reading the log for the slot line, which nothing prints when the wait ends.
+- **A14** red team: a deck restart in mid-landing. The runner is not the deck's, so the run keeps its limit; the new deck counts its 40 minutes from the file's last touch, not the landing's start, which would stop a good second run (E13, E14).
 
 ## 7. Out of scope
 
-- The 30 minute limit on a landing (the pilot decides whether to ask).
+- A time limit on `pilot integrate`, `pilot test` or the lander's gate; a shorter test run.
 - Raising a cap in `pilot integrate`, `pilot test` or CI.
 - Moving the caps out of `scripts/gate.mjs`; choosing the install command (itm_f857ec96164d).
 - A main-cut feature whose number was already pushed to origin: no new run is one.
 
 ## 8. Slices
 
-Width 3; longest stem 2
+Width 3; longest stem 3
 
 | Slice | Delivers | Files owned | After | Reviewers |
 | --- | --- | --- | --- | --- |
@@ -119,6 +139,7 @@ Width 3; longest stem 2
 | [S2](slices/S2.md) a landing raises its own process cap | 3, 4, 5, 6 | `scripts/raise-caps.mjs`, `scripts/gate.mjs`, `scripts/sync.mjs`, `scripts/land.mjs`, `deck/closing-report.mjs`, test | S1 (`scripts/sync.mjs`, `ownEdits`) | typescript |
 | [S3](slices/S3.md) a reply wakes the waiting lander | 7 | `deck/lander.mjs`, `deck/store-landers.mjs`, `deck/client.mjs`, test | – | typescript |
 | [S4](slices/S4.md) the lander's gate installs packages first | 8, 9 | `scripts/install-packages.mjs`, `scripts/lander.mjs`, `agents/pilot-lander.md`, test | – | typescript |
+| [S5](slices/S5.md) each test run has its own 30 minutes | 11, 12 | `scripts/limited-run.mjs`, `scripts/integrate.mjs`, `scripts/sync.mjs`, `scripts/gate-slots.mjs`, `scripts/gate.mjs`, `deck/landing.mjs`, the ADR, 4 tests | S2 (`scripts/sync.mjs`, `scripts/gate.mjs`) | typescript |
 
 S1 is the walking skeleton: a whole landing through the new edit step.
 
@@ -131,6 +152,7 @@ On a scratch deck and a throwaway repository, in this order:
 3. A landing 101 over is refused, and the pilot gets `Needs attention:`.
 4. A lander waiting after `Needs attention:` moves within a second of a pilot reply.
 5. A conflict resolved in a kept folder with no packages: the gate installs, then tests. With a broken lock file, the thread names npm's reason.
+6. With the limit set to 1 minute in the copy, a landing of two 40 second runs lands. One whose tests hang is stopped, its thread names the run, and Task Manager shows none of its processes.
 
 ## 10. Status table
 
@@ -140,4 +162,5 @@ On a scratch deck and a throwaway repository, in this order:
 | S2 | planned | – | – | – | S1 | 3, 4, 5, 6 |
 | S3 | planned | – | – | – | – | 7 |
 | S4 | planned | – | – | – | – | 8, 9 |
-| landing-fixes | planned | feat/landing-fixes | – | – | S1-S4 | 1-10 |
+| S5 | planned | – | – | – | S2 | 11, 12 |
+| landing-fixes | planned | feat/landing-fixes | – | – | S1-S5 | 1-12 |
