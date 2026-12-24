@@ -213,8 +213,7 @@ async function route(request, response, open, start, land, exit, guard, summon) 
       response,
       200,
       'text/html; charset=utf-8',
-      // The deck numbers are handed in, as the home route hands them to the strip: the nav names the thread's
-      // deck `D‹n›` between its arrows (spec 15). `all=1` is the toggle here too: which list the arrows and X/N walk.
+      // `all=1` is the toggle here too: which list the arrows and X/N walk.
       // A refused press's reason (L3): drawn only for a same-origin navigation, the 303 from our
       // own POST, never for a link from elsewhere or a typed URL. Not for the page's own refresh
       // either: it fetches `location.href`, so a crafted link's query would come back same-origin.
@@ -646,8 +645,8 @@ async function route(request, response, open, start, land, exit, guard, summon) 
    * sends the token the server itself put on its readout rather than anything
    * read off the address bar (L32) — a thread page has no `?run=` of its own and
    * is still a page of one deck. Read here and decided nowhere else, exactly as
-   * `run` is on `/`: a value naming no deck is answered with no `ctx`, which is
-   * the same answer the overview gets and is never another deck's figure.
+   * `run` is on `/`: a value naming no deck is answered `ctx unknown`, never
+   * another deck's figure.
    */
   if (request.method === 'GET' && pathname === '/api/usage') {
     return sendJson(response, 200, readUsage(query.get('run')));

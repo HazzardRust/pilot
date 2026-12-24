@@ -985,15 +985,15 @@ test('a name that says nothing, or one too long for a tab, is refused and nothin
   assert.equal(empty.status, 400);
   assert.equal(
     (await empty.json()).error,
-    'feature must name what this run is building; it is what the tab reads. ' +
+    'feature must name what this run is building; it heads the run\'s status. ' +
       'Leave it out to keep the name the run already has.',
     'said the way an empty after is refused: what it is for, and what leaving it out does',
   );
   assert.equal(tooLong.status, 400);
   assert.equal(
     (await tooLong.json()).error,
-    `that feature name is longer than a tab (${MAX_FEATURE_CHARS} characters). ` +
-      'The strip is read at a glance; name the feature, not what it does.',
+    `that feature name is longer than ${MAX_FEATURE_CHARS} characters. ` +
+      'It is read at a glance; name the feature, not what it does.',
     'refused, never truncated, and told what to do instead',
   );
   assert.equal(listRuns()[0].feature, undefined, 'a refused name leaves the run as it was');
