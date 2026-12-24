@@ -124,6 +124,12 @@ pub fn step_span(step: &str) -> Option<String> {
         .filter(|span| copyable(span))
 }
 
+/// Whether a break may stand beside `c`: an ASCII letter or digit, or a letter with a case, which
+/// is never a mark that belongs to the letter before it.
+fn opens(c: char) -> bool {
+    c.is_ascii_alphanumeric() || c.is_lowercase() || c.is_uppercase()
+}
+
 /// Gives a long `word` of a cell, each character with its place in the source, its break places:
 /// before a letter or digit that follows a separator, or a run of `RUN` of them. Never inside markup:
 /// both sides must be next to each other in the source. A bare URL stays whole, or rune-kit's link
@@ -136,9 +142,8 @@ fn wrap(word: &mut Vec<(usize, char)>, linkable: bool, edits: &mut Vec<(Range<us
         for pair in word.windows(2) {
             let ((at, c), (next_at, next)) = (pair[0], pair[1]);
             run += 1;
-            let after = matches!(c, '/' | '\\' | '_' | '-' | '.')
-                || (run >= RUN && c.is_ascii_alphanumeric());
-            if after && next.is_ascii_alphanumeric() && at + c.len_utf8() == next_at {
+            let after = matches!(c, '/' | '\\' | '_' | '-' | '.') || (run >= RUN && opens(c));
+            if after && opens(next) && at + c.len_utf8() == next_at {
                 edits.push((next_at..next_at, WRAP));
                 run = 0;
             }
@@ -164,13 +169,23 @@ pub fn draws_breaks(source: &str) -> String {
                 wrap(&mut word, true, &mut edits);
                 in_cell = false;
             }
-            // An autolink's words are its target.
+            // An autolink's words are its target, a short reference link's its label.
             Event::Start(Tag::Link {
-                link_type: LinkType::Autolink | LinkType::Email,
+                link_type:
+                    LinkType::Autolink
+                    | LinkType::Email
+                    | LinkType::Shortcut
+                    | LinkType::Collapsed
+                    | LinkType::ShortcutUnknown
+                    | LinkType::CollapsedUnknown,
                 ..
-            }) => autolink = true,
+            }) => {
+                wrap(&mut word, true, &mut edits);
+                autolink = true;
+            }
             Event::End(TagEnd::Link) => autolink = false,
-            // A word may come in several events; one that is not as written (an entity) ends it.
+            // A word may come in several events, an entity or markup among them; only whitespace,
+            // code, a `<br>` and the cell's end close it, so a URL is known by all of it.
             Event::Text(text) if in_cell && !autolink && source[range.clone()] == *text => {
                 for (i, c) in text.char_indices() {
                     if c.is_whitespace() {
@@ -197,7 +212,7 @@ pub fn draws_breaks(source: &str) -> String {
                 wrap(&mut word, true, &mut edits);
                 edits.push((range, LINE_BREAK));
             }
-            _ => wrap(&mut word, true, &mut edits),
+            _ => {}
         }
     }
     let mut out = String::with_capacity(source.len());

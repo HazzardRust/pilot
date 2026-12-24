@@ -2,6 +2,7 @@
 //! cell's `<br>` draws as a line break; prose selects and copies as rune-kit's own `Markdown` does.
 
 use pilot_deck::theme;
+use pilot_deck::thread_table::draws_breaks;
 use pulldown_cmark::{Event, Options, Parser, Tag, TagEnd};
 use rune::runtime::ElementInfo;
 use rune::{El, Env, Key, KeyEvent, Mods, Runtime};
@@ -324,4 +325,26 @@ fn a_drag_across_wrapped_cells_copies_no_break_marks() {
     let copied = copy(&mut rt, from, to);
     assert!(copied.contains(PATH), "{copied:?}");
     assert!(!copied.contains('\u{200B}'), "{copied:?}");
+}
+
+/// Break marks stay out of whatever makes a link: a bare URL (an entity in it too), an autolink and
+/// a reference link's label. A path in another alphabet gets them.
+#[test]
+fn a_cells_links_get_no_break_marks() {
+    let cell = |said: &str| {
+        format!(
+            "| a |\n| --- |\n| {said} |\n\n[a_rather_long_reference_label]: https://example.com\n"
+        )
+    };
+    for said in [
+        "https://example.com/a_very_long_folder_name/report",
+        "<https://example.com/a_very_long_folder_name/report>",
+        "https://example.com/?first=1&amp;second_parameter_name=2",
+        "[a_rather_long_reference_label]",
+        "[a_rather_long_reference_label][]",
+    ] {
+        assert_eq!(draws_breaks(&cell(said)), cell(said), "{said}");
+    }
+    let cyrillic = cell("C:\\данные\\оченьдлинноеимяпапкибезпробелов");
+    assert!(draws_breaks(&cyrillic).contains('\u{200B}'), "{cyrillic}");
 }
