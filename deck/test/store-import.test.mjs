@@ -179,10 +179,12 @@ test('a non-empty store is kept', (t) => {
   assert.equal(Number(count), listed?.split(', ').length, `the count matches the files it names (QA J4): ${refused.said}`);
   assert.deepEqual(snapshot(dir), before, "the store's bytes unchanged");
 
+  const text = storeText(dir);
+  assert.match(text, /Only here\?/);
   const replaced = anImport([file, '--replace'], home);
   assert.equal(replaced.code, 0, replaced.said);
   const aside = path.join(dir, 'replaced-2026-11-28');
-  assert.equal(storeText(aside), Buffer.from(before['deck.json'], 'base64').toString('utf8'));
+  assert.equal(storeText(aside), text);
   assert.equal(listItems().some((item) => item.title === 'Only here?'), false, 'the bundle replaced the store');
   assert.equal(fs.readdirSync(dir).some((name) => name.startsWith('.import-')), false, 'no staging left behind');
 

@@ -80,7 +80,7 @@ test('a write leaves no temporary file behind', (t) => {
   const dir = tempDeck(t);
   postItem({ kind: 'walkthrough', title: 'Slice 1', body: 'open the deck' });
 
-  assert.deepEqual(fs.readdirSync(dir).sort(), [path.basename(storeFile()), 'deck.secret', 'machine.json'].sort());
+  assert.deepEqual(fs.readdirSync(dir).sort(), [path.basename(storeFile()), 'deck.db', 'deck.db-shm', 'deck.db-wal', 'deck.secret'].sort());
 });
 
 test('a corrupt store is reported, never silently discarded', (t) => {

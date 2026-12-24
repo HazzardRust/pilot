@@ -11,7 +11,7 @@ import fs from 'node:fs';
 
 import { keepBackup, recoverStore } from '../store-recovery.mjs';
 import { listItems, postItem, storeFile } from '../store.mjs';
-import { tempDeck } from '../testUtils.mjs';
+import { asFile, tempDeck } from '../testUtils.mjs';
 
 const REPO = 'D:/work/pilot';
 const post = (title) => postItem({ kind: 'question', title, body: 'A or B', repo: REPO, author: '' });
@@ -23,18 +23,22 @@ function today() {
   return [now.getFullYear(), now.getMonth() + 1, now.getDate()].map((n) => String(n).padStart(2, '0')).join('-');
 }
 
-/** Two posts, so `.bak` holds the store as it stood after the first; returns those bytes. */
+/** Two posts in a deck.json that holds the deck, backed up between them; returns the bytes after the first. */
 function twoPosts() {
   post('First');
+  asFile();
+  assert.deepEqual(titles(), ['First']); // the backup takes only what this process parsed
+  keepBackup(storeFile());
   const afterFirst = read(storeFile());
   post('Second');
+  asFile();
   return afterFirst;
 }
 
 const quiet = (t) => t.mock.method(console, 'error', () => {});
 const lines = (mocked) => mocked.mock.calls.map((call) => call.arguments.join(' '));
 
-test('the backup is the store a write replaced', (t) => {
+test('the backup is the store as it stood when it was kept', (t) => {
   tempDeck(t);
   const afterFirst = twoPosts();
   assert.deepEqual(read(`${storeFile()}.bak`), afterFirst, '.bak holds the store as it stood after the first post');
@@ -100,6 +104,7 @@ test('no readable backup keeps today\'s refusal', (t) => {
   tempDeck(t);
   const errors = quiet(t);
   post('Only');
+  asFile();
   fs.writeFileSync(storeFile(), 'truncated');
   assert.equal(recoverStore(storeFile(), 'is not readable JSON'), null, 'no .bak: nothing to recover from');
   assert.throws(() => listItems(), /is not readable JSON.*It has been left untouched; move it aside to start a fresh deck\./s);

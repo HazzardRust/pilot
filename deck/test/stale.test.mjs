@@ -33,7 +33,8 @@ import { spawn, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 
-import { readMachine } from '../machine.mjs';
+import { readDeck, writeDeck } from '../store-core.mjs';
+import { savedMachine } from '../store-rows.mjs';
 import { storeText } from '../store-text.mjs';
 import { deckOnAPort, loadPage, tempDeck } from '../testUtils.mjs';
 
@@ -92,32 +93,29 @@ const writeStore = (dir, deck) =>
   fs.writeFileSync(storeIn(dir), `${JSON.stringify(deck, null, 2)}\n`);
 
 /**
- * Every run in the store file, last heard from this many hours ago — the slice's
- * own verification, which is a run back-dated in the file rather than a clock the
+ * Every run in the store, last heard from this many hours ago — the slice's
+ * own verification, which is a run back-dated in the store rather than a clock the
  * test moves. `stamped: false` is a run registered before this slice existed: no
  * `lastSeenAt` at all, and its `startedAt` is the only thing there is to time it
  * from.
  */
-function quietFor(dir, hours, { stamped = true } = {}) {
-  // `lastSeenAt` is machine state, kept in machine.json by run id (portable-store S2); `startedAt` stays in deck.json.
-  const machineFile = path.join(dir, 'machine.json');
-  const machine = readMachine(dir);
-  const deck = readStore(dir);
+function quietFor(hours, { stamped = true } = {}) {
+  const deck = readDeck();
   for (const run of deck.runs) {
     if (stamped) {
-      machine.sessions[run.id].lastSeenAt = hoursAgo(hours);
+      run.lastSeenAt = hoursAgo(hours);
     } else {
-      delete machine.sessions[run.id].lastSeenAt;
+      delete run.lastSeenAt;
       run.startedAt = hoursAgo(hours);
     }
   }
-  fs.writeFileSync(machineFile, JSON.stringify(machine));
-  writeStore(dir, deck);
+  writeDeck(deck);
 }
 
 const ids = (runs) => runs.map((run) => run.id);
+/** What the store holds, not what a read of it makes: `lastSeenAt` is machine state, kept by run id (portable-store S2). */
 const seenAt = (dir) => {
-  const { sessions } = readMachine(dir);
+  const { sessions } = savedMachine(dir);
   return readStore(dir).runs.map((run) => sessions[run.id]?.lastSeenAt);
 };
 const justNow = (when) => Date.now() - Date.parse(when) < 60_000;
@@ -128,11 +126,11 @@ test('a run quiet for 47 h is still on the deck, and one quiet for 49 h is gone'
   const dir = tempDeck(t);
   const run = registerRun({ repo: REPO, pid: process.pid });
 
-  quietFor(dir, 47);
+  quietFor(47);
   assert.deepEqual(ids(listRuns()), [run.id], '47 h of silence is not two days');
   assert.deepEqual(ids(listStoredRuns()), [run.id], 'and the page reads the same answer');
 
-  quietFor(dir, 49);
+  quietFor(49);
   assert.deepEqual(listRuns(), [], 'a run quiet for two days is not served');
   assert.deepEqual(listStoredRuns(), [], 'not to the API, and not to the page either');
   assert.equal(readStore(dir).runs.length, 1, 'and nothing was deleted to do it (L14)');
@@ -146,11 +144,11 @@ test('a run stored before this slice has no lastSeenAt and is timed from started
   const dir = tempDeck(t);
   const run = registerRun({ repo: REPO, pid: process.pid });
 
-  quietFor(dir, 47, { stamped: false });
-  assert.equal(readStore(dir).runs[0].lastSeenAt, undefined, 'the field is genuinely absent');
+  quietFor(47, { stamped: false });
+  assert.deepEqual(seenAt(dir), [undefined], 'the field is genuinely absent');
   assert.deepEqual(ids(listStoredRuns()), [run.id], 'so a 0.3.0 store still renders');
 
-  quietFor(dir, 49, { stamped: false });
+  quietFor(49, { stamped: false });
   assert.deepEqual(listStoredRuns(), [], 'and it ages out on the same 48 hours');
 });
 
@@ -176,7 +174,7 @@ test('a post, a status table, a pilot message and a resolution each touch the ru
   };
 
   for (const [tool, write] of Object.entries(writes)) {
-    quietFor(dir, 49);
+    quietFor(49);
     assert.deepEqual(listStoredRuns(), [], `the run has aged out before ${tool}`);
 
     write();
@@ -190,7 +188,7 @@ test("the user's own reply is not a write from the repo and does not keep a run 
   const dir = tempDeck(t);
   registerRun({ repo: REPO, pid: process.pid });
   const item = postItem(aQuestion());
-  quietFor(dir, 49);
+  quietFor(49);
 
   addReply(item.id, '4321');
 
@@ -201,7 +199,7 @@ test('a write in one repository does not keep another repository\u2019s run aliv
   const dir = tempDeck(t);
   const mine = registerRun({ repo: REPO, pid: process.pid });
   const theirs = registerRun({ repo: OTHER, pid: process.pid });
-  quietFor(dir, 49);
+  quietFor(49);
 
   postItem(aQuestion({ repo: OTHER }));
 
@@ -284,16 +282,16 @@ test('a dismissed run comes back when its own session posts a status table', (t)
 });
 
 test('a lastSeenAt this deck cannot read leaves the run to the pid check', (t) => {
-  const dir = tempDeck(t);
+  tempDeck(t);
   const run = registerRun({ repo: REPO, pid: process.pid });
 
   // `1` is the one that needs the guard rather than NaN: `Date.parse` reads it as
   // the year 2001, so a number left in that field by hand would age a live run off
   // the deck on the strength of a stamp the deck never wrote.
   for (const unreadable of ['last Tuesday', null, 0, 1, { at: 'now' }]) {
-    const deck = readStore(dir);
+    const deck = readDeck();
     deck.runs[0].lastSeenAt = unreadable;
-    writeStore(dir, deck);
+    writeDeck(deck);
 
     assert.deepEqual(
       ids(listStoredRuns()),
@@ -331,7 +329,7 @@ test('an ended run with an open item keeps its tab even once it has aged out', (
   const run = registerRun({ repo: REPO, pid: exitedPid() });
   setSlices(run.id, [{ slice: '10 stale runs', state: 'doing' }], 'deck-usability');
   postItem(aQuestion());
-  quietFor(dir, 49);
+  quietFor(49);
 
   const page = renderHomePage(listItems(), listStoredRuns(), REPO);
 

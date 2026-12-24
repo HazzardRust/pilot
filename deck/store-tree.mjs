@@ -1,79 +1,80 @@
 /**
  * The one tree this process holds of the store (deck-in-memory L1, L3; deck-ui-keyboard-speed A3): deep-frozen, so
- * every reader shares it, replaced by each save, and parsed again only when another process or a hand changed the
- * files. The key is `deck.json`'s path, size, mtime and inode and `machine.json`'s, since both decode the deck, so
- * no in-process hint and no time-based expiry is needed. `store-core.mjs` parses and saves; this only holds.
+ * every reader shares it, and replaced by each save. A read stats `deck.json`, to notice a file put there by hand, and
+ * `machine.json`, whose roots the paths are read against; then it asks the database only for rows newer than the tree.
  */
 
 import fs from 'node:fs';
 import path from 'node:path';
 
 import { draftOf, settle } from './deck-draft.mjs';
+import { emptyDeck } from './store-file.mjs';
+import { isOf, loadTree, openRows, revisionIn, saveTree } from './store-rows.mjs';
+import { inDatabase, openOrRecover, readDatabase, readFileDeck, writeMarker } from './store-takeover.mjs';
 
 let parses = 0;
-let held = { key: null, tree: null };
+/** `deck` and `machine` are the two files' stat keys as the tree was read; `rows` whether the database gave it. */
+let held = { dir: null, deck: null, machine: null, rows: false, tree: null };
 
 /** A file's identity as the key spells it; an absent file is a key too, so an empty deck is held. */
-function statKey(file) {
-  try {
-    const stat = fs.statSync(file, { bigint: true });
-    return `${stat.size}:${stat.mtimeNs}:${stat.ino}`;
-  } catch (err) {
-    if (err.code === 'ENOENT') return 'absent';
-    throw err;
-  }
+function statKey(dir, name) {
+  const stat = fs.statSync(path.join(dir, name), { bigint: true, throwIfNoEntry: false });
+  return stat ? `${stat.size}:${stat.mtimeNs}:${stat.ino}` : 'absent';
 }
 
-/** The identity now, stat-only, of the store at `file`. */
-export const keyOf = (file) => `${file}|${statKey(file)}|${statKey(path.join(path.dirname(file), 'machine.json'))}`;
+/** The identity now of the store in `dir`, never a parse: its files' stats, and the revision of its database. */
+export const keyOf = (dir) => `${dir}|${statKey(dir, 'deck.json')}|${statKey(dir, 'machine.json')}|${revisionIn(dir)}`;
 
-/** How often the store was parsed, for the tests that pin a started deck to none. */
+/** How often the whole store was read, for the tests that pin a started deck to none. */
 export const parsesSoFar = () => parses;
 
-/** The lists whose entries a save reads back one by one; every other field it reads back whole. */
-const LISTS = ['items', 'runs', 'records'];
-/** Each entry of a tree, and each one as it was saved, to the entry a read of the files gives for it. */
-const readBack = new WeakMap();
-
-const isObject = (value) => value !== null && typeof value === 'object';
-
-/** Makes `deck` the tree held under `key`; `saved` is the tree its entries were saved as, where a save made it. */
-function hold(key, deck, saved = {}) {
-  const tree = settle(draftOf(deck));
-  for (const list of LISTS.filter((name) => Array.isArray(tree[name]))) {
-    tree[list].forEach((entry, i) => {
-      for (const known of [entry, saved[list]?.[i]]) if (isObject(known)) readBack.set(known, entry);
-    });
-  }
-  held = { key, tree };
-  return tree;
+/** The tree `rows` hold: `last` brought up to date where it is theirs, else read whole. */
+function pulled(rows, last) {
+  if (last && isOf(rows, last)) return loadTree(rows, last);
+  parses += 1;
+  return loadTree(rows);
 }
 
-/** The tree of the store at `file`, from `parse()` when the files are not the ones held. */
-export function treeAt(file, parse) {
+/** The tree of the store in `dir`; `refuse` is `readStoreFile`'s. Nothing is written, bar the recovery of a corrupt file. */
+export function treeAt(dir, refuse) {
   // Taken before the read, so the tree held is never older than its key: a write landing between the two is
-  // parsed again on the next call, never missed.
-  const key = keyOf(file);
-  if (held.key === key) return held.tree;
-  const deck = parse();
-  parses += 1;
-  return hold(key, deck);
+  // read again on the next call, never missed.
+  const now = { dir, deck: statKey(dir, 'deck.json'), machine: statKey(dir, 'machine.json') };
+  const sameRoots = held.dir === dir && held.machine === now.machine;
+  const same = sameRoots && held.deck === now.deck;
+  if (same && !held.rows) return held.tree;
+  if (same || inDatabase(dir)) {
+    const tree = readDatabase(dir, (rows) => pulled(rows, sameRoots && held.rows ? held.tree : null));
+    held = { ...now, rows: true, tree };
+  } else {
+    const deck = readFileDeck(dir, { refuse })?.deck ?? emptyDeck();
+    parses += 1;
+    held = { ...now, rows: false, tree: settle(draftOf(deck)) };
+  }
+  return held.tree;
 }
 
 /**
- * Holds `saved`, the tree just written to `file` as `bytes` bytes, as a read of the files would give it: `reread`
- * (a deck to the deck its stored form reads as) is asked only for the entries this save changed, so an untouched
- * thread stays the same object. False, and nothing held, when the size says another process wrote over it.
+ * Saves `next`, edited from `before`, and holds the tree a read of the rows gives. A real `deck.json` in the way is
+ * taken over first; `before`, read from that file, then stands for the same deck in the database.
  */
-export function keepTree(file, bytes, saved, reread) {
-  const key = keyOf(file);
-  if (!key.startsWith(`${file}|${bytes}:`)) return false;
-  const lists = LISTS.filter((list) => Array.isArray(saved[list]));
-  const deck = reread({ ...saved, ...Object.fromEntries(lists.map((list) => [list, saved[list].filter((entry) => !readBack.has(entry))])) });
-  for (const list of lists) {
-    const changed = deck[list].values();
-    deck[list] = saved[list].map((entry) => readBack.get(entry) ?? changed.next().value);
+export function saveAt(dir, before, next) {
+  const now = { dir, deck: statKey(dir, 'deck.json'), machine: statKey(dir, 'machine.json') };
+  const ours = held.dir === dir && held.rows;
+  const standing = ours && held.deck === now.deck;
+  const rows = standing ? openRows(dir) : openOrRecover(dir);
+  const from = isOf(rows, before) ? before : loadTree(rows);
+  saveTree(rows, from, next);
+
+  const last = ours && isOf(rows, held.tree) ? held : { ...now, tree: from };
+  const tree = loadTree(rows, last.tree);
+  const numbered = tree.decks !== from.decks;
+  // A marker written here or by the take-over has a new stat key, which the next read takes.
+  held = { dir, deck: standing && !numbered ? now.deck : null, machine: last.machine, rows: true, tree };
+  if (!numbered) return;
+  try {
+    writeMarker(dir, tree);
+  } catch (err) {
+    console.error(`[deck] the deck in ${dir} is saved, but deck.json keeps the older deck numbers: ${err.message}`);
   }
-  hold(key, deck, saved);
-  return true;
 }

@@ -8,6 +8,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -51,13 +52,14 @@ test("health names the daemon's root", (t) => {
 });
 
 test("health carries the store's size", (t) => {
-  tempDeck(t);
+  const dir = tempDeck(t);
   postItem({ kind: 'question', title: 'one', body: 'b', author: 'test' });
   postItem({ kind: 'question', title: 'two', body: 'b', author: 'test' });
-  const onDisk = storeText(storeDir());
+  const files = fs.readdirSync(dir).filter((name) => /^deck\.(json|db|db-wal)$/.test(name));
   const { store } = healthOf();
-  assert.equal(store.bytes, Buffer.byteLength(onDisk), "deck.json's size in bytes");
-  assert.equal(store.items, JSON.parse(onDisk).items.length, "deck.json's item count");
+  assert.equal(files.length, 3, 'the marker, the database and its log');
+  assert.equal(store.bytes, files.reduce((sum, name) => sum + fs.statSync(path.join(dir, name)).size, 0), "the store's size in bytes");
+  assert.equal(store.items, JSON.parse(storeText(storeDir())).items.length, "the store's item count");
   assert.ok(store.items >= 2);
 });
 

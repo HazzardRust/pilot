@@ -921,7 +921,7 @@ test('a daemon nobody is listening to writes its diagnostics to deck.log', async
 
   // A request the deck cannot serve is the diagnostic worth having: without the file it
   // goes to a stderr nobody holds, and the human sees a 500 with no way to learn why.
-  fs.writeFileSync(path.join(dir, 'deck.json'), '{ not json', 'utf8');
+  fs.writeFileSync(path.join(dir, 'deck.json'), '{"version":6,"items":[]}', 'utf8');
   assert.equal((await fetch(`http://127.0.0.1:${port}/`, { headers: bearer(dir) })).status, 500);
 
   const said = await until(
@@ -931,7 +931,7 @@ test('a daemon nobody is listening to writes its diagnostics to deck.log', async
     },
     { what: 'the refused request reaching deck.log' },
   );
-  assert.match(said, /is not readable JSON/, 'and it says what the human has to fix');
+  assert.match(said, /is version 6, and this deck reads version 4.*move it aside/, 'and it says what the human has to fix');
 });
 
 test('one malformed request target cannot take the whole machine\'s deck down', async (t) => {

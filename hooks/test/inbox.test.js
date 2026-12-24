@@ -100,8 +100,15 @@ let sharedDir = null;
 // Registered at load: `after` called inside a test would end the deck with that test.
 test.after(async function () {
   await Promise.all(sharedStops.map(function (stop) { return stop(); }));
-  if (sharedDir !== null) fs.rmSync(sharedDir, { recursive: true, force: true });
+  if (sharedDir !== null) await removeStore(sharedDir);
 });
+
+/** A test that wrote to the store itself holds its database open, and Windows removes no open file. */
+async function removeStore(dir) {
+  const { closeStore } = await import('../../deck/store-rows.mjs');
+  closeStore(dir);
+  fs.rmSync(dir, { recursive: true, force: true });
+}
 
 async function deckFor(t) {
   if (sharedDeck === null) {
@@ -136,7 +143,7 @@ async function ownDeckFor(t) {
   pointAt(t, dir);
   t.after(async function () {
     await Promise.all(stops.map(function (stop) { return stop(); }));
-    fs.rmSync(dir, { recursive: true, force: true });
+    await removeStore(dir);
   });
   return spawnDeck(dir, stops);
 }

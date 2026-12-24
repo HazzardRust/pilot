@@ -11,7 +11,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-import { atomicWriteFileSync } from '../hooks/lib/atomic-write.js';
+import { atomicWriteFileSync, renameRetrying } from '../hooks/lib/atomic-write.js';
 import { hostPlatform, pathKey } from '../hooks/lib/platform.js';
 import { directoryFor, legacyDirectoryFor } from './audit.mjs';
 import { emptyMachine, readMachine, rootsOf, writeMachine } from './machine.mjs';
@@ -20,6 +20,7 @@ import { defaultRoots, fromStored } from './store-codec.mjs';
 import { refuseGateHomeWrite, storeDir } from './store-dir.mjs';
 import { IN_FLIGHT, markGone, openWorktrees, printable, rebuildLines } from './store-gone.mjs';
 import { localDay, setAside } from './store-recovery.mjs';
+import { DATABASE, closeStore } from './store-rows.mjs';
 import { storeText } from './store-text.mjs';
 
 const USAGE = 'usage: pilot store export [<file>] [--logs]';
@@ -209,7 +210,7 @@ function setStoreAside(dir, names, at) {
   for (const name of names) {
     const to = path.join(aside, ...name.split('/'));
     fs.mkdirSync(path.dirname(to), { recursive: true });
-    fs.renameSync(path.join(dir, ...name.split('/')), to);
+    renameRetrying(path.join(dir, ...name.split('/')), to); // Windows may hold a database a moment after its close
   }
   return aside;
 }
@@ -293,7 +294,10 @@ export function importStore(argv, deps = {}) {
   try {
     const machineFile = path.join(dir, 'machine.json');
     const hasMachine = fs.existsSync(machineFile);
-    if (existing.length > 0) aside = setStoreAside(dir, [...existing, ...(hasMachine ? ['machine.json'] : [])], now());
+    closeStore(dir); // Windows moves no open file
+    // The database goes with the `deck.json` it is behind, or its live tickets and sessions would be read into the import.
+    const database = [DATABASE, `${DATABASE}-wal`, `${DATABASE}-shm`].filter((name) => fs.existsSync(path.join(dir, name)));
+    if (existing.length > 0) aside = setStoreAside(dir, [...existing, ...(hasMachine ? ['machine.json'] : []), ...database], now());
     else if (hasMachine) setAside(machineFile, 'replaced');
     const names = [...bundle.entries.keys()].sort((a, b) => (a === 'deck.json') - (b === 'deck.json'));
     for (const name of names) {

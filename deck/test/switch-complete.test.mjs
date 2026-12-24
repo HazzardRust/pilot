@@ -9,46 +9,26 @@ import './no-open.mjs';
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
 import path from 'node:path';
 
 import { repoKey } from '../items.mjs';
-import { readMachine } from '../machine.mjs';
-import { aTicket, deckOnAPort, page, rowsOf, storedDeck, takeLive, tempDeck } from '../testUtils.mjs';
+import { readDeck, writeDeck } from '../store-core.mjs';
+import { aTicket, deckOnAPort, page, rowsOf, savesOf, storedDeck, takeLive, tempDeck } from '../testUtils.mjs';
 
 // Destructured from the namespaces, so a name a slice has yet to export fails only the tests that call it.
-const { DeckRefusal, cancelSwitch, registerRun, repliesSince, requestSwitch, storeDir, storeFile, takeTicket } = await import('../store.mjs');
+const { DeckRefusal, cancelSwitch, registerRun, repliesSince, requestSwitch, takeTicket } = await import('../store.mjs');
 const { printed } = await import('../wait.mjs');
 
 const REPO = path.resolve('D:/work/pilot');
 
 const stored = storedDeck;
 const itemOf = (id) => stored().items.find((item) => item.id === id);
-/**
- * A co-pilot lane's record beside the main one, written straight into machine.json, where switches live
- * (portable-store S2): completing or cancelling main must keep it.
- */
+/** A co-pilot lane's record beside the main one, stored as it is: completing or cancelling main must keep it. */
 const withCoPilotLane = () => {
-  const machine = readMachine(storeDir());
-  machine.switches[repoKey(REPO)].coPilot = { from: null, to: 'itm_0000000000ff', at: 'then' };
-  fs.writeFileSync(path.join(storeDir(), 'machine.json'), JSON.stringify(machine), 'utf8');
+  const deck = readDeck();
+  deck.switches[repoKey(REPO)].coPilot = { from: null, to: 'itm_0000000000ff', at: 'then' };
+  writeDeck(deck);
 };
-
-/** How many times `fn` replaced the store file. */
-function writesDuring(t, fn) {
-  const writes = [];
-  const rename = fs.renameSync;
-  t.mock.method(fs, 'renameSync', (source, target) => {
-    writes.push(target);
-    return rename(source, target);
-  });
-  try {
-    fn();
-  } finally {
-    t.mock.restoreAll();
-  }
-  return writes.filter((file) => path.resolve(file) === path.resolve(storeFile())).length;
-}
 
 test('take of the pending to parks from, takes to and clears the record', (t) => {
   tempDeck(t);
@@ -57,7 +37,7 @@ test('take of the pending to parks from, takes to and clears the record', (t) =>
   const to = aTicket('To', 'red');
   requestSwitch(REPO, to.id);
 
-  assert.equal(writesDuring(t, () => takeTicket(to.id)), 1, 'one writeDeck');
+  assert.equal(savesOf(() => takeTicket(to.id)).saves, 1, 'one writeDeck');
   assert.equal(itemOf(from.id).live, undefined, 'from is parked');
   assert.equal(itemOf(to.id).live, true, 'to is taken');
   assert.equal(stored().switches[repoKey(REPO)].planning, undefined, 'the record is cleared');

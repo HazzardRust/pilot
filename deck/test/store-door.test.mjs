@@ -19,13 +19,16 @@ const ROOT = fileURLToPath(new URL('../..', import.meta.url));
 
 /** Files with a line that reads the store file itself. */
 const READS_THE_STORE = {
-  'deck/store-core.mjs': 'the store: readDeck',
   'deck/store-restore.mjs': 'swaps the file and its backup by hand; S6',
+  'deck/store-takeover.mjs': 'tells the marker from a deck to take over',
   'deck/store-text.mjs': 'the door',
-  'deck/test/shared-copy.test.mjs': 'the bytes a write replaced, against its backup',
-  'deck/test/store-archive.test.mjs': 'reads every file of the directory but the store, which it names to leave out',
+  'deck/test/archive-page.test.mjs': 'copies a deck.json that holds the deck as its backup',
+  'deck/test/store-export.test.mjs': 'the bytes a refused export leaves alone',
   'deck/test/store-recovery.test.mjs': 'the bytes of a corrupt store and its backup; S6',
   'deck/test/store-restore.test.mjs': 'the bytes the restore swaps; S6',
+  'deck/test/store-takeover.test.mjs': 'the bytes a take-over keeps, and the marker it leaves',
+  'deck/test/store-upgrade.test.mjs': 'the bytes of an older version, which a read leaves alone',
+  'deck/test/store-v3.test.mjs': 'the version of the marker, which an older plugin refuses',
   'scripts/bench-deck.mjs': 'copies a store and counts its reads; S1',
   'scripts/measure-wording.mjs': 'asks the door for a store, and reads a backup under any other file name',
 };
@@ -36,7 +39,9 @@ const NAMES_THE_STORE = {
   'deck/machine.mjs': 'reads machine.json; names the store for the gate guard',
   'deck/scratch.mjs': "reads a bundle's bytes, a run record and its own registry",
   'deck/store-bundle.mjs': 'reads the other files a bundle carries',
+  'deck/store-core.mjs': 'names it in its messages, and reads through the tree',
   'deck/store-move.mjs': 'reads the bundle it imports',
+  'deck/store-tree.mjs': 'stats it and machine.json, to notice one put there by hand',
   'scripts/bench-replay.mjs': 'copies the store it is given, grown, into a scratch deck; S1',
   'scripts/gate.mjs': 'stats the home store to prove the suite left it alone; it never reads what it holds',
   'scripts/media-bench.mjs': "writes its scratch copy's store, and copies the machine file and the month archives",

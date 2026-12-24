@@ -9,8 +9,8 @@ each Claude session spawns. Read the modules in this order, then the rest as the
 2. `deck/daemon.mjs`: the process that owns the store and serves everything.
 3. `deck/server.mjs`: the server's facade; the HTTP routes and the JSON API the client calls are in
    `deck/server-routes.mjs`.
-4. `deck/store.mjs`: the store's facade over the one JSON file; the writes are in `deck/store-core.mjs`
-   and its siblings.
+4. `deck/store.mjs`: the store's facade; `readDeck` and `writeDeck` are in `deck/store-core.mjs`,
+   and the database behind them in `deck/store-rows.mjs`.
 
 ## Modules
 
@@ -139,13 +139,13 @@ each Claude session spawns. Read the modules in this order, then the rest as the
 | `status.mjs` | the slice table and its Yours column |
 | `store-archive.mjs` | the store's month archive: closed items over 30 days old moved to `deck.archive-YYYY-MM.json`, read back by id |
 | `store-bundle.mjs` | the bundle: the allowlisted portable part of a store as one gzipped JSON document with a manifest |
-| `store-codec.mjs` | stored paths: every structured path in deck.json as `@<root>/<rel>` against this machine's roots |
-| `store-core.mjs` | the store's core: reading and writing deck.json, the refusals and validators, added decks |
+| `store-codec.mjs` | stored paths: every structured path in the store as `@<root>/<rel>` against this machine's roots |
+| `store-core.mjs` | the store's core: `readDeck` and `writeDeck`, the refusals and validators, added decks |
 | `store-defaults.mjs` | a plain question's default, taken by the deck at 20 minutes; re-exported by `store-items.mjs` |
 | `store-dir.mjs` | where the deck keeps its files, loadable without the store |
 | `store-gone.mjs` | what an imported store keeps of the old machine: its landings in flight read interrupted, and each missing worktree gets a printed rebuild line |
 | `store-items.mjs` | the store's items: posting, replies, the gates, resolving, reopening and closing |
-| `store-landers.mjs` | the standing lander's record per repository in `deck.json`: pid, start, last move, moveless exits (standing-lander S2, A4) |
+| `store-landers.mjs` | the standing lander's record per repository in the store: pid, start, last move, moveless exits (standing-lander S2, A4) |
 | `store-move.mjs` | `pilot store export`: the bundle written, `exported.json` marked, and work on no remote listed |
 | `store-read-as.mjs` | `readAs`: what a read makes of a thread an older deck stored, without a version bump |
 | `store-recovery.mjs` | the store's backup: `deck.json.bak` kept before each write, and a corrupt store set aside and recovered from it |
@@ -154,10 +154,13 @@ each Claude session spawns. Read the modules in this order, then the rest as the
 | `store-stage.mjs` | a ticket entering a stage: its state, its place in that stage's queue, and its first green entry |
 | `store-tickets.mjs` | the store's ticket queue: moving, taking and merging tickets, the lane switches |
 | `store-runs.mjs` | the store's reads and delivery, runs, co-pilot, budget, threads, slices and records |
-| `store-snapshot.mjs` | the parsed store the view and the parked waits share: deep-frozen, parsed again only when the file changes |
+| `store-snapshot.mjs` | the store's tree the view and the parked waits share, deep-frozen, and the key that changes with every save |
+| `store-file.mjs` | a real `deck.json` of any version: read, recovered from its backup, upgraded in memory |
+| `store-rows.mjs` | the deck as rows of `deck.db`: a save writes the changed rows in one transaction, a load gives the tree back (deck-in-memory L1, L4) |
+| `store-takeover.mjs` | moves a real `deck.json` into the database and leaves the marker in its place (deck-in-memory L5-L7) |
 | `store-text.mjs` | the store's one door for everything outside it: its text, its change key and its size, never a write |
-| `store-tree.mjs` | the one frozen tree this process holds of the store: replaced by each save, parsed again only when another process or a hand changed the files (deck-in-memory L1, L3) |
-| `store.mjs` | the JSON store, read and written only inside the daemon |
+| `store-tree.mjs` | the one frozen tree this process holds of the store: replaced by each save, brought up to date from the rows newer than it, read whole again only when a hand puts a file there (deck-in-memory L1, L3) |
+| `store.mjs` | the store's public functions, called only inside the daemon |
 | `tab-names.mjs` | what each tab is called: its repository's name, plus only what a clash needs |
 | `tabs.mjs` | which runs the deck holds and which is on screen |
 | `ticket-shape.mjs` | checks a ticket body is in ticket-making's shape |

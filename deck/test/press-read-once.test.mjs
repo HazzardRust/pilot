@@ -16,7 +16,6 @@ import { setImmediate } from 'node:timers/promises';
 
 import { fillLanes } from '../chain.mjs';
 import { closeCrewHandoffs, settleCrew } from '../crew-settle.mjs';
-import { warmEncoder } from '../daemon.mjs';
 import { KIND_CREW_HANDOFF, KIND_GATE1, KIND_GATE2, KIND_QUESTION, KIND_REPORT, KIND_STEPS, KIND_TICKET } from '../items.mjs';
 import { ensureLanderSoon, reconcileLanders } from '../lander.mjs';
 import { adoptLandings, closeLandedAtStart, startLanding } from '../landing.mjs';
@@ -27,8 +26,9 @@ import { addReply, archiveOld, beginLanding, listItems, needTicket, postItem, re
 import { readDeck, writeDeck } from '../store-core.mjs';
 import { takeTickets } from '../store-tickets.mjs';
 import { readLander, writeLander } from '../store-landers.mjs';
+import { revisionIn } from '../store-rows.mjs';
 import { deckSnapshot, snapshotParses } from '../store-snapshot.mjs';
-import { storeText, textKey } from '../store-text.mjs';
+import { storeText } from '../store-text.mjs';
 import { seeThread } from '../view/thread.mjs';
 import { deckOnAPort, postStored, shapedTicketBody, takeLive, tempDeck, withTicket } from '../testUtils.mjs';
 import { writeTurn } from '../write-line.mjs';
@@ -143,23 +143,6 @@ test('seeThread and settleCrew run over the frozen deck', (t) => {
   assert.equal(closeCrewHandoffs(ticket.id), '', 'nothing left open to close');
 });
 
-// S3 (behaviour 1): the start runs the store encoder once so the first press's write is not its cold first call.
-test('the encoder warm-up writes nothing, reads the store once at most, and a failure is only logged', async (t) => {
-  tempDeck(t);
-  addReply(ask('Warmed').id, 'a reply, so the machine file is written too');
-  const machine = path.join(storeDir(), 'machine.json');
-  const state = () => [storeText(storeDir()), textKey(storeDir()), fs.readFileSync(machine, 'utf8'), fs.statSync(machine).mtimeMs];
-  const before = state();
-
-  const opens = await opensOf(() => warmEncoder());
-
-  assert.ok(opens <= 1, `${opens} deck.json opens`);
-  assert.deepEqual(state(), before, 'deck.json and machine.json are byte-identical and untouched');
-  const logged = [];
-  assert.doesNotThrow(() => warmEncoder({ read: () => { throw new Error('store unreadable'); }, log: (line) => logged.push(line) }));
-  assert.match(logged.join('\n'), /store unreadable/);
-});
-
 // S3 (behaviour 2): the press's response is sent before the parse its change notice costs the waiters.
 test('a press answers before the post-write snapshot parse, and a parked waiter still hears it', async (t) => {
   tempDeck(t);
@@ -199,23 +182,14 @@ test('a press answers before the post-write snapshot parse, and a parked waiter 
   assert.equal(parsesAtEnd.at(-1), settled, 'no snapshot parse ran before the post was answered');
 });
 
-/** How often `call` opens `deck.json` to read it and renames a new one into place, and what it answered. */
+/** How often `call` opens `deck.json` to read it and saves the store, each save one revision, and what it answered. */
 async function storeUse(call) {
-  const rename = fs.renameSync;
-  let writes = 0;
+  const before = Number(revisionIn(storeDir()));
   let answer;
-  const spy = mock.method(fs, 'renameSync', function (from, to) {
-    if (path.basename(String(to)) === 'deck.json') writes += 1;
-    return rename.call(this, from, to);
+  const reads = await opensOf(async () => {
+    answer = await call();
   });
-  try {
-    const reads = await opensOf(async () => {
-      answer = await call();
-    });
-    return { reads, writes, answer: answer.content[0].text };
-  } finally {
-    spy.mock.restore();
-  }
+  return { reads, writes: Number(revisionIn(storeDir())) - before, answer: answer.content[0].text };
 }
 
 /** A closed yellow ticket and its closed gate2, landed: what a store keeps of each feature that landed. */
@@ -456,21 +430,6 @@ test("a Sign off's lander starts on a later turn, and one that throws is only lo
   for (let pass = 0; pass < 4; pass += 1) await setImmediate();
   assert.deepEqual(announced, ['lander'], 'a start alone is announced: it closed hand-offs after the press was');
   assert.match(String(logged.mock.calls[0].arguments), /no lander started in .*no lander/);
-});
-
-// deck-never-blocks S13 (B2): a request is answered between two parts of the warm-up.
-test('the encoder warm-up yields between its parts', async (t) => {
-  tempDeck(t);
-  const items = Array.from({ length: 120 }, (_, n) => ({ id: `itm_${n}`, kind: KIND_QUESTION, repo: REPO, replies: [] }));
-  let turns = 0;
-  let warming = true;
-  const count = () => warming && (turns += 1, globalThis.setImmediate(count));
-  globalThis.setImmediate(count);
-
-  await warmEncoder({ read: () => ({ items }) });
-  warming = false;
-
-  assert.ok(turns >= 3, `${turns} turns of the event loop while 120 items were encoded`);
 });
 
 // deck-never-blocks S8 (B1, B2). A plain directory, so no check runs git.

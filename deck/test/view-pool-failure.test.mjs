@@ -147,18 +147,16 @@ function readOnlyRead() {
 }
 
 test('the worker never writes the store', async (t) => {
-  await t.test('a store that needs its migration', async (inner) => {
+  await t.test('a store of an older version is read, and left to the take-over', async (inner) => {
     tempDeck(inner);
     const v3 = `${JSON.stringify({ version: 3, items: [], runs: [], seq: 0 }, null, 2)}\n`;
     fs.writeFileSync(storeFile(), v3);
 
-    assert.equal(await readOnlyRead(), 'StoreNeedsWriter');
-    assert.equal(storeText(storeDir()), v3, 'the store is byte-identical');
-    assert.deepEqual(fs.readdirSync(path.dirname(storeFile())).filter((name) => name.startsWith('deck.v3')), [], 'no backup was written');
-
+    assert.equal(await readOnlyRead(), 'read');
     const view = JSON.parse(await viewJson(HOME));
-    assert.equal(view.screen, 'home', 'the view answers once main has migrated');
-    assert.equal(JSON.parse(storeText(storeDir())).version, 4, 'main did the migration');
+    assert.equal(view.screen, 'home');
+    assert.equal(storeText(storeDir()), v3, 'the store is byte-identical');
+    assert.deepEqual(fs.readdirSync(path.dirname(storeFile())).filter((name) => /^deck\.(v3|db)/.test(name)), [], 'no backup and no database was written');
   });
 
   await t.test('a corrupt store with a backup to recover from', async (inner) => {

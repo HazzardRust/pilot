@@ -13,6 +13,7 @@ import os from 'node:os';
 import path from 'node:path';
 
 import { pathKey } from '../../hooks/lib/platform.js';
+import { takeOver } from '../store-takeover.mjs';
 import { storeText, textKey } from '../store-text.mjs';
 import { listItems, registerRun, storeDir, storeFile } from '../store.mjs';
 import { respelt, storedDeck, tempDeck } from '../testUtils.mjs';
@@ -77,6 +78,7 @@ test('a v3 store migrates with its backup first', (t) => {
   const { dir, raw } = seed(t);
   const before = JSON.parse(raw);
 
+  takeOver(dir);
   const read = listItems();
 
   assert.equal(fs.readFileSync(path.join(dir, `deck.v3-${day}.json`), 'utf8'), raw, 'the backup holds the v3 bytes');
@@ -96,8 +98,7 @@ test('a v3 store migrates with its backup first', (t) => {
 });
 
 test('no structured field keeps an absolute path', (t) => {
-  seed(t);
-  listItems();
+  takeOver(seed(t).dir);
   assert.deepEqual(absoluteFields(JSON.parse(storeText(storeDir()))), []);
 
   // A path field the codec does not know fails the scan by its name.
@@ -105,7 +106,7 @@ test('no structured field keeps an absolute path', (t) => {
   const deck = v3(os.homedir());
   deck.items[0].elsewhere = path.join(os.homedir(), 'Projects', 'other');
   fs.writeFileSync(path.join(store, 'deck.json'), JSON.stringify(deck));
-  listItems();
+  takeOver(store);
   assert.deepEqual(absoluteFields(JSON.parse(storeText(storeDir()))), ['items[].elsewhere']);
 });
 

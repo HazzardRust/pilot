@@ -20,9 +20,7 @@
 
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
-import { setImmediate as nextTurn } from 'node:timers/promises';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 import { atomicWriteFileSync, privateDir } from '../hooks/lib/atomic-write.js';
@@ -43,12 +41,11 @@ import { judgeOffMain } from './liveness.mjs';
 import { offMain, readTable } from './off-main.mjs';
 import { oneLine } from './one-line.mjs';
 import { holdLeash, leashFrom } from './leash.mjs';
-import { readMachine, rootsOf } from './machine.mjs';
 import { probeDeck } from './probe.mjs';
 import { STALL_AGE_S, noteStall, reapStalled } from './stalled-waits.mjs';
 import { archiveOld, listItems, listLiveRuns, postItem, storeDir } from './store.mjs';
-import { toStored } from './store-codec.mjs';
-import { deckSnapshot } from './store-snapshot.mjs';
+import { closeStore } from './store-rows.mjs';
+import { openOrRecover } from './store-takeover.mjs';
 import { noticeExported } from './exported.mjs';
 import { defaultsDue } from './store-defaults.mjs';
 import { startMemoryLog } from './memory.mjs';
@@ -56,7 +53,7 @@ import { startLoopSampler } from './slow-read.mjs';
 import { startCallLog } from './call-log.mjs';
 import { startUsageLog } from './telemetry.mjs';
 import { readUsageSwitch } from './usage-switch.mjs';
-import { holdWrites, startTurns } from './write-line.mjs';
+import { startTurns } from './write-line.mjs';
 import { storePid } from './store-restore.mjs';
 import { searchPathOnly } from '../scripts/pilot-branch.mjs';
 
@@ -123,31 +120,6 @@ function logToStore() {
     /* likewise */
   }
   return file;
-}
-
-/** The entries of a list (items, records) one part of the warm-up encodes. */
-const WARM_ENTRIES = 40;
-
-/**
- * The store encoder run once over the deck the readers share, its result dropped (press-read-once S3): its first call
- * in a process costs up to 1 s on a 7 MB store and later ones ~15, so without this the first write pays it.
- * In parts, a turn of the event loop before each, so no request waits for the whole (deck-never-blocks S13).
- * Writes nothing and announces nothing; a failure is logged and the first write runs the encoder cold instead.
- */
-export async function warmEncoder({ read = deckSnapshot, log = console.error } = {}) {
-  try {
-    const deck = read();
-    const roots = rootsOf(readMachine(storeDir()), os.homedir(), hostPlatform());
-    for (const [field, value] of Object.entries(deck)) {
-      const list = Array.isArray(value);
-      for (let from = 0; from === 0 || (list && from < value.length); from += WARM_ENTRIES) {
-        await nextTurn();
-        held('start:warm', () => toStored({ [field]: list ? value.slice(from, from + WARM_ENTRIES) : value }, roots));
-      }
-    }
-  } catch (err) {
-    log(`[deck] the store encoder was not warmed, so the first write runs it cold: ${err.message}`);
-  }
 }
 
 /** Binds the deck, or rejects with the reason it could not. `exit` is what `POST /api/exit` runs (L3). */
@@ -246,11 +218,15 @@ export async function main() {
     process.exitCode = 1;
     return;
   }
-  // Before the first request is read, and here, not in `startDaemon`, which the suite calls: a request with a body waits
-  // its turn until the encoder is warm, so none encodes the rest of the store in one hold (deck-never-blocks S15).
-  const warmed = holdWrites(warmEncoder());
-  // This start's own writes come behind those requests, one to a turn, so they are no hold of their own (spec 4).
-  const turn = startTurns(warmed);
+  // Before the first request is read, and with the port ours, so no other deck serves this store: a real `deck.json`
+  // moves into the database, and the database stays open (deck-in-memory L5). A store it refuses is said on every page.
+  try {
+    held('start:store', () => openOrRecover(storeDir()));
+  } catch (err) {
+    console.error('[deck] the store did not open:', err.message);
+  }
+  // This start's own writes are one to a turn, behind the requests already in line, so they are no hold of their own (spec 4).
+  const turn = startTurns(Promise.resolve());
 
   console.error(`[deck] serving ${deckUrl()} (pid ${process.pid})`);
   // The code this deck runs, as its health route names it, so a trace says which deck took each step (crew-handoff-trace spec 9).
@@ -341,7 +317,7 @@ export async function main() {
     .then(() => noticeExported(storeDir(), postItem) && announceChange('exported'))
     .catch((err) => console.error('[deck] the store export could not be noticed:', err.message));
   console.error(readUsageSwitch().enabled ? `[deck] logging on, ${storeDir()}` : '[deck] logging off (pilot logging on)');
-  // The start's archive pass writes behind the requests that waited for the warm-up: a reply among them may reopen a thread it would move.
+  // The start's archive pass writes behind the requests already in line: a reply among them may reopen a thread it would move.
   void turn('archive').then(archive);
 
   // Parked `deck_wait` requests hold their connections open, so a plain close would sit here
@@ -350,6 +326,7 @@ export async function main() {
     server.closeAllConnections();
     server.close(() => {
       dropPidFile();
+      closeStore(storeDir()); // its log is moved into it, so the directory holds one whole file
       process.exit(0);
     });
   };

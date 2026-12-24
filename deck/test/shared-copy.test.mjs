@@ -10,15 +10,17 @@ import { EventEmitter } from 'node:events';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { mock, test } from 'node:test';
+import { test } from 'node:test';
 
 import { SIGN_OFF } from '../items.mjs';
+import { readMachine, writeMachine } from '../machine.mjs';
 import { startLanding } from '../landing.mjs';
 import { WRITING_TOOLS, runTool } from '../server-tools.mjs';
 import { announceChange } from '../server-wait.mjs';
-import { addReply, archiveOld, archivedItem, clearNotice, listItems, postItem, registerRun, repliesSince, resolveItem, setSlices, storeFile, takeTicket } from '../store.mjs';
+import { addReply, archiveOld, archivedItem, clearNotice, listItems, postItem, registerRun, repliesSince, resolveItem, setSlices, storeDir, takeTicket } from '../store.mjs';
 import { readDeck, writeDeck } from '../store-core.mjs';
 import { writeLander } from '../store-landers.mjs';
+import { openRows } from '../store-rows.mjs';
 import { deckSnapshot, snapshotParses } from '../store-snapshot.mjs';
 import { postStored, respelt, shapedTicketBody, tempDeck } from '../testUtils.mjs';
 import { TOOLS } from '../tools.mjs';
@@ -27,10 +29,9 @@ import { writeTurn } from '../write-line.mjs';
 const REPO = path.join('D:', 'work', 'shared-copy');
 const ask = (title) => postItem({ kind: 'question', title, body: 'A or B', repo: REPO, author: '' });
 
-/** The deck a fresh read of the files gives, whatever is held: the file's own time moves, so it is parsed again. */
+/** The deck a fresh read of the store gives, whatever is held: a new machine file has it read whole again. */
 function reparsed() {
-  const later = new Date(Date.now() + 5000);
-  fs.utimesSync(storeFile(), later, later);
+  writeMachine(storeDir(), readMachine(storeDir()));
   return deckSnapshot();
 }
 
@@ -83,12 +84,10 @@ test('a save that fails leaves the shared copy as it was', (t) => {
   tempDeck(t);
   const thread = ask('Kept');
   const before = deckSnapshot();
-  const rename = mock.method(fs, 'renameSync', () => { throw Object.assign(new Error('disk'), { code: 'EIO' }); });
-  try {
-    assert.throws(() => addReply(thread.id, 'lost'), /disk/);
-  } finally {
-    rename.mock.restore();
-  }
+  const { db } = openRows(storeDir());
+  db.exec('PRAGMA max_page_count = 1'); // the database is full
+
+  assert.throws(() => addReply(thread.id, 'lost '.repeat(5_000)), /full/);
 
   assert.deepEqual(deckSnapshot(), before);
   assert.deepEqual(listItems()[0].replies, []);
@@ -98,16 +97,6 @@ test('a save takes only what readDeck gave', (t) => {
   tempDeck(t);
   ask('Whole');
   for (const other of [deckSnapshot(), { ...readDeck() }, readDeck().items]) assert.throws(() => writeDeck(other), TypeError);
-});
-
-test('each write keeps the store it replaced as its backup, with no read between', (t) => {
-  tempDeck(t);
-  const thread = ask('Backed up');
-  addReply(thread.id, 'one');
-  const before = fs.readFileSync(storeFile(), 'utf8');
-  addReply(thread.id, 'two');
-
-  assert.equal(fs.readFileSync(`${storeFile()}.bak`, 'utf8'), before);
 });
 
 test('the archive leaves the shared copy without the threads it moved', (t) => {

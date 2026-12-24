@@ -19,7 +19,7 @@ import { exitRoute } from '../exit-route.mjs';
 import { KIND_GATE2, SIGN_OFF } from '../items.mjs';
 import { adoptLandings, closeLandedAtStart, landingsRunning, startLanding, startQueued } from '../landing.mjs';
 import { DeckRefusal, addReply, dismissItem, interruptLandings, listItems, postItem, registerRun, setSlices } from '../store.mjs';
-import { tempDeck, withTicket } from '../testUtils.mjs';
+import { savesFail, tempDeck, withTicket } from '../testUtils.mjs';
 import { renderThreadPage } from '../ui/render.mjs';
 import { holdWrites, writeTurn } from '../write-line.mjs';
 
@@ -268,17 +268,11 @@ test('a queued landing whose refusal cannot be stored is tried once, and starts 
   const { settle, end, now } = heldLine(t);
   await end();
   t.mock.method(console, 'error', () => {});
-  const { renameSync } = fs;
-  let tries = 0;
-  const full = t.mock.method(fs, 'renameSync', (from, to) => {
-    if (path.basename(to) !== 'deck.json') return renameSync(from, to);
-    tries += 1;
-    throw Object.assign(new Error('disk full'), { code: 'ENOSPC' });
-  });
+  const full = savesFail();
   startQueued({ env: { PILOT_DECK_NO_LAND: '1' } }); // refused before it spawns
   for (let pass = 0; pass < 5; pass += 1) await writeTurn();
-  full.mock.restore();
-  assert.equal(tries, 1);
+  full.end();
+  assert.equal(full.tries(), 1);
   assert.deepEqual(now(), ['queued', undefined, 1, 1], 'only the first landing is counted');
 
   settle();

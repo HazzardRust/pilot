@@ -222,7 +222,7 @@ test('the hand-off timers swallow a bad postedAt and an unreadable store, and th
   assert.equal(armed.mock.callCount(), 0, 'a postedAt that does not parse arms nothing');
   armed.mock.restore();
 
-  fs.writeFileSync(storeFile(), 'not a deck');
+  fs.writeFileSync(storeFile(), '{"version":6,"items":[]}');
   const said = t.mock.method(console, 'error', () => {});
   assert.doesNotThrow(() => createDeckHttpServer(), 'a store that throws is logged, not raised');
   assert.match(said.mock.calls[0].arguments[0], /hand-off timers could not read the store/);
