@@ -13,12 +13,14 @@ import path from 'node:path';
 import { atomicWriteFileSync, privateDir } from '../hooks/lib/atomic-write.js';
 import { hostPlatform } from '../hooks/lib/platform.js';
 import { findCredential } from './credential.mjs';
+import { draftOf, settle } from './deck-draft.mjs';
 import { gateHolds } from './gate-holds.mjs';
 import { readMachine, rootsOf, storeMachine } from './machine.mjs';
-import { fromStored, upgradeV3 } from './store-codec.mjs';
-import { stampLegacyGrants } from './recut.mjs';
+import { fromStored, toStored, upgradeV3 } from './store-codec.mjs';
 import { refuseGateHomeWrite, storeDir } from './store-dir.mjs';
+import { readAs } from './store-read-as.mjs';
 import { isDeck, keepBackup, localDay, noteParsed, recoverStore } from './store-recovery.mjs';
+import { keepTree, treeAt } from './store-tree.mjs';
 
 import {
   ASSUME_DEFAULT,
@@ -26,7 +28,6 @@ import {
   KIND_GATE2,
   KIND_QUESTION,
   KIND_TICKET,
-  KIND_USER,
   MAX_OPTIONS,
   authorKind,
   buttonsFor,
@@ -132,7 +133,7 @@ function unreadableStore(file, what) {
   );
 }
 
-/** After `readOnlyStore()`, the view worker's, this thread's `readDeck` throws this where it would migrate or recover (L6). */
+/** After `readOnlyStore()`, the view worker's, this thread's `parseStore` throws this where it would migrate or recover (L6). */
 export class StoreNeedsWriter extends Error {}
 let readOnly = false;
 export function readOnlyStore() {
@@ -144,7 +145,7 @@ export function readOnlyStore() {
  * again (store-durability A4); with no readable backup it keeps its refusal. A version this deck does not read
  * is not corrupt and is never recovered (L3). The stat of the bytes parsed is noted for the next write's backup.
  */
-function readDeck(recovered = false) {
+function parseStore(recovered = false) {
   const file = storeFile();
   const writer = (what) => {
     if (readOnly) throw new StoreNeedsWriter(`deck store ${file} ${what}, which only the deck's main thread writes`);
@@ -166,7 +167,7 @@ function readDeck(recovered = false) {
 
   const corrupt = (what) => {
     writer(`${what}, so it needs recovering`);
-    if (!recovered && recoverStore(file, what) !== null) return readDeck(true);
+    if (!recovered && recoverStore(file, what) !== null) return parseStore(true);
     throw unreadableStore(file, what);
   };
   let deck;
@@ -194,15 +195,22 @@ function readDeck(recovered = false) {
   } catch (err) {
     throw unreadableStore(file, `holds a path this deck cannot read (${err.message})`); // refused, never recovered over
   }
-  if (old) writeDeck(deck);
-  stampLegacyGrants(deck); // read-time; the next write keeps it (never-stuck QA-F1)
-  deck.items = deck.items.map((item) => notLiveYellow(withoutEstimate(asUserThread(item))));
+  if (old) saveStore(deck);
+  readAs(deck);
   // The sub-deck is gone (yellow-agent L10): a run 0.7.19 stored under a `parent` is not this deck's, live or
   // not, so it reads absent and the next write drops it.
   if (Array.isArray(deck.runs)) deck.runs = deck.runs.filter((run) => typeof run?.parent !== 'string');
   // Implementation mode is gone (pilot-branch L8): a stored entry reads absent, and the next write drops it (L7).
   delete deck.mode;
   return deck;
+}
+
+/** The shared tree, for `deckSnapshot`: parsed only when the files are not the ones this process last read or wrote. */
+export const currentTree = () => treeAt(storeFile(), parseStore);
+
+/** A draft over the shared tree (deck-in-memory L3): the caller's own to edit, seen by nobody until `writeDeck`. */
+function readDeck() {
+  return draftOf(currentTree());
 }
 
 /**
@@ -276,49 +284,21 @@ function backUp(file, raw, version) {
   }
 }
 
-/**
- * The main slot is never yellow (ADR 0087): a write that turns a ticket yellow drops its `live`, and a
- * ticket stored before that, yellow and live, reads not live; the next write stores it so. A ticket a
- * 0.7.19 sub-deck held (`holder`, yellow-agent S10) was in that sub-deck's slot, never the main one:
- * it reads without either, queued in its state. A ticket with neither matches nothing: idempotent.
- */
-function notLiveYellow(item) {
-  if (item?.kind !== KIND_TICKET || !('holder' in item || (item.state === 'yellow' && item.live === true))) return item;
-  const { live, holder, ...rest } = item;
-  return rest;
+/** Saves a draft `readDeck` gave, and holds what it stands for as the tree every later read gets. */
+function writeDeck(draft) {
+  const next = settle(draft);
+  const file = storeFile();
+  const bytes = saveStore(next);
+  const machine = readMachine(path.dirname(file));
+  const reread = (deck) => {
+    const { stored, machine: own } = toStored(deck, roots(machine));
+    return readAs(fromStored(JSON.parse(JSON.stringify(stored)), JSON.parse(JSON.stringify(own)), roots(machine)));
+  };
+  if (keepTree(file, bytes, next, reread)) noteParsed(file, fs.statSync(file)); // so the next write backs this one up
 }
 
-/**
- * A thread Create made before 2026-09-28 was stored as a chat with `created: true`;
- * it reads as a user thread, and the next write stores it so. Nothing else about it
- * changes, replies included, and a user thread carries no `created`, so a second
- * read matches nothing: the migration is idempotent and needs no version bump.
- */
-function asUserThread(item) {
-  if (item?.kind !== KIND_CHAT || item.created !== true) return item;
-  const { created, ...rest } = item;
-  return { ...rest, kind: KIND_USER };
-}
-
-/**
- * A ticket posted before slice-estimates carried `estimate`, in minutes, and a signed one carried
- * one in its plan too; it reads without either, and the next write stores it so (L11). Nothing is
- * converted: the ticket shows no size until a slice count is given. A ticket without them matches
- * nothing, so the migration is idempotent.
- */
-function withoutEstimate(item) {
-  if (item?.kind !== KIND_TICKET) return item;
-  const planned = item.plan !== null && typeof item.plan === 'object' && 'estimate' in item.plan;
-  if (!('estimate' in item) && !planned) return item;
-  const { estimate, ...rest } = item;
-  if (planned) {
-    const { estimate: _, ...plan } = item.plan;
-    rest.plan = plan;
-  }
-  return rest;
-}
-
-function writeDeck(deck) {
+/** Writes `deck` to the store's files, the file it replaces kept as the backup; the bytes `deck.json` now holds. */
+function saveStore(deck) {
   const file = refuseGateHomeWrite(storeFile());
   const dir = path.dirname(file);
   privateDir(dir, {
@@ -330,7 +310,9 @@ function writeDeck(deck) {
   } catch (err) {
     console.error(`[deck] deck store ${file} is written without a fresh backup: ${err.message}`);
   }
-  atomicWriteFileSync(file, `${JSON.stringify(storeMachine(dir, deck, os.homedir(), hostPlatform()), null, 2)}\n`);
+  const text = `${JSON.stringify(storeMachine(dir, deck, os.homedir(), hostPlatform()), null, 2)}\n`;
+  atomicWriteFileSync(file, text);
+  return Buffer.byteLength(text);
 }
 
 /**

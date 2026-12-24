@@ -154,6 +154,7 @@ test('other screens never read the archive', async (t) => {
 
   // In-process: the route builds this same call on the view pool's worker, whose reads no spy here sees.
   let regions;
+  fs.utimesSync(path.join(process.env.PILOT_DECK_DIR, 'deck.json'), new Date(), new Date()); // a file changed by another, so home reads it
   const seen = await readsDuring(() => {
     ({ regions } = viewOf(readDeck(), { screen: 'home' }));
   });

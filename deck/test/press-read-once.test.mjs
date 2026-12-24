@@ -226,7 +226,7 @@ function landedGate(repo) {
 }
 
 // deck-never-blocks S13 (B2): the start's sweeps share the one parse, however many features landed and in how many repositories.
-test("the start's sweeps read the store once between them and write nothing when nothing is left to settle", async (t) => {
+test("the start's sweeps read no file and write nothing when nothing is left to settle", async (t) => {
   tempDeck(t);
   for (const name of ['one', 'one', 'two']) landedGate(path.join('D:', 'work', name));
 
@@ -237,7 +237,7 @@ test("the start's sweeps read the store once between them and write nothing when
     return { content: [{}] };
   });
 
-  assert.deepEqual([reads, writes], [1, 0], '[reads, writes]');
+  assert.deepEqual([reads, writes], [0, 0],'[reads, writes]');
 });
 
 // deck-never-blocks S13 (B2): the two steps a Sign off takes after its stored answer, a lane fill and a landing's start.
@@ -268,7 +268,7 @@ test('a Sign off fills both lanes in one write, and stores its landing and the r
   assert.equal(stored(second.id).landing.state, 'queued');
 
   const counts = Object.fromEntries(Object.entries({ fill, start, queue }).map(([step, { reads, writes }]) => [step, [reads, writes]]));
-  assert.deepEqual(counts, { fill: [1, 1], start: [1, 1], queue: [1, 1] }, 'each step [reads, writes]');
+  assert.deepEqual(counts, { fill: [0, 1], start: [0, 1], queue: [0, 1] }, 'each step [reads, writes]');
 });
 
 test('a refused take changes nothing and stops no other', (t) => {
@@ -342,7 +342,7 @@ async function settleUse(child, code, said, after = () => {}) {
 }
 
 // deck-never-blocks S14 (B2): the first landing's settle held the deck for most of a second beside the second Sign off.
-test('a landing settles its thread, its row and its gate2 in one read and one write', async (t) => {
+test('a landing settles its thread, its row and its gate2 in one write and no read', async (t) => {
   tempDeck(t);
   const { gates: [refused, landed], children, row, deps } = landable(t, 2);
   const stored = (id) => listItems().find((item) => item.id === id);
@@ -360,10 +360,10 @@ test('a landing settles its thread, its row and its gate2 in one read and one wr
   assert.equal(stored(asked.id).resolution, 'Moot: landed 1a2b3c4');
   assert.match(row(landed.ticket), /^landed: /);
 
-  assert.deepEqual({ no, yes }, { no: [1, 1, 1], yes: [1, 1, 1] }, '[own reads, writes, shared parses]');
+  assert.deepEqual({ no, yes }, { no: [0, 1, 0], yes: [0, 1, 0] }, '[own reads, writes, shared parses]');
 });
 
-test('a settle starts the queued landing in a later pass, on one read of its own', async (t) => {
+test('a settle starts the queued landing in a later pass, and reads no file', async (t) => {
   tempDeck(t);
   const { gates: [first, second, third], children, row, deps } = landable(t, 3);
   const states = () => [first, second, third].map(({ id }) => listItems().find((item) => item.id === id).landing.state);
@@ -379,8 +379,8 @@ test('a settle starts the queued landing in a later pass, on one read of its own
   assert.equal(children.length, 2, 'one land in the repository at a time');
   assert.equal(listItems().find((item) => item.id === second.id).landing.pid, children[1].pid);
   assert.deepEqual([row(first.ticket), row(second.ticket).slice(0, 18)], ['refused: the suite is red', 'landing started in']);
-  // Writes: the settle, `running` before the spawn, the pid after it. Reads: the settle's, the start's, the third's place in the queue.
-  assert.deepEqual([use[0], use[1]], [3, 3], '[own reads, writes]');
+  // Writes: the settle, `running` before the spawn, the pid after it.
+  assert.deepEqual([use[0], use[1]], [0, 3], '[own reads, writes]');
 });
 
 // deck-never-blocks S14 (B3): a note is a cell on a table, and the landing is signed.
@@ -396,7 +396,7 @@ test('a row note that throws is logged, and the landing is still stored and star
   const { reads, writes } = await storeUse(() => ({ content: [{ text: startLanding(id, deps) }] }));
 
   assert.equal(landing()?.state, 'running');
-  assert.deepEqual([reads, writes], [1, 2], '[reads, writes]: running with its line, then the pid');
+  assert.deepEqual([reads, writes], [0, 2], '[reads, writes]: running with its line, then the pid');
   assert.equal(children.length, 1, 'land is spawned');
   assert.match(String(logged.mock.calls[0].arguments), /a landing step failed/);
 
@@ -474,7 +474,7 @@ test('the encoder warm-up yields between its parts', async (t) => {
 });
 
 // deck-never-blocks S8 (B1, B2). A plain directory, so no check runs git.
-test('a gate1 and a gate2 post each read and write the store once', async (t) => {
+test('a gate1 and a gate2 post each write the store once and read no file', async (t) => {
   tempDeck(t);
   const repo = fs.mkdtempSync(path.join(os.tmpdir(), 'gate-once-'));
   t.after(() => fs.rmSync(repo, { recursive: true, force: true }));
@@ -495,7 +495,7 @@ test('a gate1 and a gate2 post each read and write the store once', async (t) =>
   const gate2 = await storeUse(() => runTool('deck_post', { kind: KIND_GATE2, title: 'Gate 2', body: checks, repo, run: run.id, pr: '#4', sha: '18a7d20', ticket, author: 'pilot:pilot-qa', comment: checks }));
 
   const counts = { gate1: [gate1.reads, gate1.writes], gate2: [gate2.reads, gate2.writes] };
-  assert.deepEqual(counts, { gate1: [1, 1], gate2: [1, 1] }, 'each gate [reads, writes]');
+  assert.deepEqual(counts, { gate1: [0, 1], gate2: [0, 1] }, 'each gate [reads, writes]');
   assert.match(gate2.answer, new RegExp(`${ticket} is now green \\(concluding\\); the yellow lane is free`));
   assert.equal(recordsFor(repo).find((record) => record.ticket === ticket).qaComment, checks, "QA's comment is on the record");
   assert.equal(listItems().find((item) => item.id === ticket).state, 'green');
@@ -513,7 +513,7 @@ function reportable(closed) {
 }
 
 // deck-never-blocks S16 (B2, B3).
-test("a closing report posts its steps, itself, its line, its finish and its lander's move in one read and one write", async (t) => {
+test("a closing report posts its steps, itself, its line, its finish and its lander's move in one write and no read", async (t) => {
   tempDeck(t);
   const { repo, ticket, on, post } = reportable({ resolution: 'landed at 1a2b3c4', resolvedAt: ago(1000) });
   const moved = ago(60_000);
@@ -522,7 +522,7 @@ test("a closing report posts its steps, itself, its line, its finish and its lan
 
   const { reads, writes } = await storeUse(post);
 
-  assert.deepEqual([reads, writes], [1, 1], '[reads, writes]');
+  assert.deepEqual([reads, writes], [0, 1], '[reads, writes]');
   assert.deepEqual(listItems().slice(-2).map(({ kind }) => kind), [KIND_STEPS, KIND_REPORT], 'the steps before the report');
   assert.equal(listItems().find((item) => item.id === ticket).state, 'green', 'left green under its open steps thread');
   assert.equal(on(KIND_REPORT)[0].replies.length, 1, 'its report due line');
