@@ -174,9 +174,9 @@ test('a red or unread fix does not', (t) => {
   for (const [name, host] of [
     ['pending', aHost({ [head]: [...passed, { name: 'slow', outcome: 'pending' }] })],
     ['green on another sha', aHost({ [base]: passed, [other]: passed })],
-    ['unread', { ...aHost(), checks: () => { throw new Error('HTTP 502'); } }],
-    ['no host', null],
   ]) assert.deepEqual(over(host), { type: 'waiting' }, name);
+  assert.throws(() => over({ ...aHost(), checks: () => { throw new Error('HTTP 502'); } }), /checks unread at .*HTTP 502/);
+  assert.throws(() => over(null), /no host/);
   assert.equal(onOrigin('red-pilot'), base);
 });
 
@@ -241,6 +241,21 @@ test('a fix nothing ever judges is not waited on for ever', (t) => {
   assert.deepEqual([type, given], ['stopped', why]);
 });
 
+test('a green fix that cannot be merged ends on the error it met', async (t) => {
+  onPilot(t, 'late-pilot');
+  const right = stored(t, 'late-pilot');
+  const host = aHost({ [head]: passed });
+  const refusing = () => aGit((args) => {
+    if (args.at(-1).endsWith(':refs/heads/late-pilot')) throw new Error('the disk is full\nand more');
+  }).git;
+  main([right.id], { view: refusing, host });
+  assert.equal(right.now().state, 'landing', 'tried again until the hours are up');
+  main([right.id], { view: refusing, host, now: () => Date.now() + 7 * 3_600_000 });
+  const { type, why, case: given } = eventsOf(right.id).at(-1);
+  assert.deepEqual([type, given], ['stopped', why]);
+  assert.match(why, /^no landing of its fix [0-9a-f]{7} after 6 hours: .*the disk is full\)/);
+});
+
 test('a feature branch takes its fix with no force, and lands on its own checks', () => {
   const right = aRight('feat/shop');
   const { git, pushes } = aGit();
@@ -266,7 +281,7 @@ test('a feature branch that moved is left alone', async (t) => {
   // Moved between the read and the push: refused by the remote, and no push is forced.
   fs.writeFileSync(path.join(origin, 'refs', 'heads', 'feat', 'moved'), `${base}\n`);
   const raced = aGit(() => fs.writeFileSync(path.join(origin, 'refs', 'heads', 'feat', 'moved'), `${other}\n`));
-  assert.deepEqual(settle(right.now(), { git: raced.git, host: aHost() }), { type: 'waiting' });
+  assert.throws(() => settle(right.now(), { git: raced.git, host: aHost() }), /the push to refs\/heads\/feat\/moved was refused/);
   assert.equal(onOrigin('feat/moved'), other);
   assert.deepEqual(raced.pushes.flat().filter((word) => /^(-f|--force|\+)/.test(word)), []);
 });
@@ -279,7 +294,7 @@ test('a landing under the fix is retried', (t) => {
   const raced = aGit((args) => {
     if (args.at(-1).endsWith(':refs/heads/retry-pilot')) fs.writeFileSync(pilotRef, `${other}\n`);
   });
-  assert.deepEqual(settle(right, { git: raced.git, host }), { type: 'waiting' });
+  assert.throws(() => settle(right, { git: raced.git, host }), /the push failed/);
   assert.equal(onOrigin('retry-pilot'), other);
 
   const landed = settle(right, { git: aGit().git, host });

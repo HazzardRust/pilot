@@ -79,7 +79,7 @@ function judged(right, given) {
   const { state, failed: [check], why } = checksAt({ host, sha });
   if (state === 'green' && host.checks(sha).some(isPassed)) return { type: 'landed', sha };
   if (state === 'red') return redOf(right, check, logOf(host, sha, check));
-  if (why !== undefined) say(`checks ${state} at ${sha.slice(0, 7)}: ${why}`);
+  if (why !== undefined) throw new Error(`checks ${state} at ${sha.slice(0, 7)}: ${why}`);
   return { type: 'waiting' };
 }
 
@@ -92,7 +92,7 @@ function settleFeature(right, { git, host, ref, remote, tip }) {
   try {
     git(['push', '-q', remote, `${head}:${ref}`]);
   } catch (err) {
-    say(`the push to ${ref} was refused: ${firstLine(err)}`);
+    throw new Error(`the push to ${ref} was refused: ${firstLine(err)}`);
   }
   return { type: 'waiting' };
 }
@@ -114,9 +114,7 @@ function settlePilot(right, { git, host, remote, tip }) {
   } catch (err) {
     if (err.log !== undefined) return redOf(right, `the tests on the merge into ${branch}`, fs.readFileSync(err.log, 'utf8'));
     if (err.paths !== undefined) return { type: 'moved', to: tip };
-    if (!err.pushRejected) throw err;
-    say(err.message);
-    return { type: 'waiting' };
+    throw err;
   }
 }
 
@@ -184,14 +182,17 @@ export function main([id], { host, now = Date.now, view = gitView } = {}) {
     }
     const isReading = right.state === 'reading';
     let said = { type: 'waiting' };
+    let met; // what stopped this pass, which a wait that runs out names
     try {
       said = isReading ? freshTree(right, git) : settle(right, { git, host: host === undefined ? hostFor(right.repo, { git }) : host });
     } catch (err) {
-      say(firstLine(err));
+      met = firstLine(err);
+      say(met);
     }
     if (said.type === 'waiting') {
       if (now() - Date.parse(right.movedAt) < WAIT_HOURS * 3_600_000) return;
-      const why = `no ${isReading ? 'fresh worktree for' : 'green CI on'} its fix ${right.head.slice(0, 7)} after ${WAIT_HOURS} hours`;
+      const lacked = isReading ? 'fresh worktree for' : met === undefined ? 'green CI on' : 'landing of';
+      const why = `no ${lacked} its fix ${right.head.slice(0, 7)} after ${WAIT_HOURS} hours${met === undefined ? '' : `: ${met}`}`;
       noteRight(id, { type: 'stopped', why, case: why });
       return;
     }
