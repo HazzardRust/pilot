@@ -24,16 +24,12 @@ const STATUSLINE = path.join(__dirname, '..', 'context-usage-statusline.js');
 const statusline = require('../context-usage-statusline.js');
 const alert = require('../context-usage-alert.js');
 
-/**
- * The deck store, which is ESM and which the statusline deliberately does not
- * import: the hook has to keep working as a bare `node <path>`, so it re-derives
- * where the deck lives and how a directory is keyed. A test is the one place the
- * two may meet — seeding the file by hand would only prove the hook agrees with
- * itself, and the number is read for a directory keyed by the store.
- */
-const STORE_URL = require('node:url').pathToFileURL(
-  path.join(__dirname, '..', '..', 'deck', 'store.mjs')
-).href;
+const { usageLine, lineText } = require('../lib/usage-line.js');
+
+/** A printed line without its colours. */
+function plain(line) {
+  return line.replace(/\u001b\[[0-9;]*m/g, '');
+}
 
 function makeHome() {
   const home = fs.mkdtempSync(path.join(os.tmpdir(), 'ctxusage-'));
@@ -495,9 +491,8 @@ test('a payload piped in by hand, byte-order mark and all, still renders every r
   // native process, and PowerShell is the shell this package is developed and
   // installed on. The harness itself never sends one — but the slice is
   // verified by rendering the line by hand, and a render by hand goes through a
-  // shell. JSON.parse throws on a leading BOM, and the catch around it turned
-  // that into the bare fallback line: no ctx, no ses, no wk, and no complaint.
-  // A reading silently gone is worse than a line that never appeared.
+  // shell. JSON.parse throws on a leading BOM, and every reading would then be
+  // silently gone.
   const home = makeHome();
 
   const payload = Object.assign({}, SAMPLE_PAYLOAD, {
@@ -508,10 +503,7 @@ test('a payload piped in by hand, byte-order mark and all, still renders every r
   const withBom = await runStatusline(home, '\uFEFF' + JSON.stringify(payload));
   assert.strictEqual(withBom.code, 0);
   assert.strictEqual(withBom.err, '');
-  assert.match(withBom.out, /Opus 5 repo/, 'the model and directory survive');
-  assert.match(withBom.out, /ctx 40k/);
-  assert.match(withBom.out, /ses 51%/);
-  assert.match(withBom.out, /wk 40%/);
+  assert.match(plain(withBom.out), /^ctx 24% 40k tok - ses 51% \d+d \d+h - wk 40% \d+d \d+h$/);
 
   // And the same payload without one renders identically, so the strip is a
   // strip and not a reformat.
@@ -519,15 +511,19 @@ test('a payload piped in by hand, byte-order mark and all, still renders every r
   assert.strictEqual(without.out, withBom.out);
 });
 
-test('a payload that is not JSON at all still leaves a usable line', async function () {
-  // The fallback is right when there is genuinely nothing to read; it was only
-  // wrong when a readable payload was being thrown away.
+test('an unreadable payload and state file print three unknowns', async function () {
   const home = makeHome();
+  const unknown = 'ctx unknown - ses unknown - wk unknown';
 
-  const r = await runStatusline(home, 'not json at all');
-  assert.strictEqual(r.code, 0);
-  assert.strictEqual(r.err, '');
-  assert.match(r.out, /claude/, 'the line still renders rather than the status line vanishing');
+  for (const payload of ['not json at all', 'null', '']) {
+    const r = await runStatusline(home, payload);
+    assert.strictEqual(r.code, 0);
+    assert.strictEqual(r.err, '');
+    assert.strictEqual(plain(r.out), unknown, 'for ' + JSON.stringify(payload));
+  }
+
+  fs.writeFileSync(path.join(home, '.claude', 'context-usage-state.json'), '{ not json', 'utf8');
+  assert.strictEqual(plain((await runStatusline(home, 'not json at all')).out), unknown);
 });
 
 test('the context reading is taken from the payload, or derived, or left unknown', function () {
@@ -636,7 +632,7 @@ test("the session id the harness sends is the one that reaches the file", async 
 
 /**
  * The deck's own reader, which is ESM and which the status line deliberately
- * does not import. The same rule as `STORE_URL` above: a test is the one place
+ * does not import: a test is the one place
  * the writer's spelling of a directory and the reader's may meet, and seeding
  * the file by hand would only prove the hook agrees with itself.
  */
@@ -864,13 +860,33 @@ test('two sessions in two directories each leave their own figure, and the deck 
   );
 });
 
-test('the limits stay percentages beside the context count', function () {
-  const data = { model: { display_name: 'Opus' }, workspace: { current_dir: 'C:/x/repo' } };
-  const line = statusline.buildLine(data, { tokens: 8000, window: null }, {
-    session: { pct: 42, resetsAt: null },
-    weekly: { pct: 61, resetsAt: null },
+/** The same join on the printed line: one state file, two sessions, each run as its own process. */
+test('two sessions', async function () {
+  const home = makeHome();
+  const dir = path.join(home, 'work', 'pilot');
+  const now = Math.floor(Date.now() / 1000);
+  const aRun = (id, tokens, rate_limits) => JSON.stringify({
+    session_id: id,
+    model: { display_name: 'Opus 5' },
+    workspace: { project_dir: dir },
+    context_window: { context_window_size: 1_000_000, current_usage: tokens === null ? null : { input_tokens: tokens } },
+    rate_limits,
   });
-  assert.strictEqual(line.replace(/\u001b\[[0-9;]*m/g, ''), 'Opus repo | ctx 8k | ses 42% | wk 61%');
+  const limits = {
+    five_hour: { used_percentage: 5, resets_at: now + 4 * 3600 + 13 * 60 + 30 },
+    seven_day: { used_percentage: 13, resets_at: now + 2 * 86400 + 19 * 3600 + 30 * 60 },
+  };
+  const account = 'ses 5% 4h 13m - wk 13% 2d 19h';
+
+  const alpha = await runStatusline(home, aRun('sess-alpha', 245_000, limits));
+  assert.strictEqual(plain(alpha.out), 'ctx 94% 245k tok - ' + account);
+  // Beta's payload carries no limits of its own: the account's are the file's.
+  const beta = await runStatusline(home, aRun('sess-beta', 26_000));
+  assert.strictEqual(plain(beta.out), 'ctx 10% 26k tok - ' + account);
+  // A session with no reading yet, in the same folder, never shows a neighbour's.
+  const fresh = await runStatusline(home, aRun('sess-fresh', null));
+  assert.strictEqual(plain(fresh.out), 'ctx unknown - ' + account);
+  assert.doesNotMatch(alpha.out + beta.out + fresh.out, /Opus|pilot|D\d|\n/, 'no model, folder, deck number or line break');
 });
 
 /**
@@ -901,17 +917,8 @@ function capturedShape(tokens, size) {
   };
 }
 
-// The ctx segment of a rendered line, escapes and all, or undefined.
-function ctxSegment(line) {
-  return line.split(' | ').find(function (part) { return /^(\u001b\[[0-9;]*m)*ctx /.test(part); });
-}
-
 test('a payload with current_usage shows its count', function () {
-  const data = capturedShape(84000);
-  const segment = ctxSegment(statusline.buildLine(data, statusline.shownCount(data), null));
-  assert.ok(segment, 'the line has a ctx segment');
-  assert.strictEqual(segment.replace(/\u001b\[[0-9;]*m/g, ''), 'ctx 84k');
-  assert.ok(!segment.includes('%'), 'the ctx segment carries no percentage');
+  assert.deepStrictEqual(statusline.shownCount(capturedShape(84000)), { tokens: 84000, window: 1000000 });
 });
 
 test('no usage fields falls back to the transcript', function () {
@@ -932,14 +939,9 @@ test('no usage fields falls back to the transcript', function () {
   const fromTranscript = Object.assign({ context_window: { used_percentage: 30 }, transcript_path: transcript }, data);
   const count = statusline.shownCount(fromTranscript);
   assert.strictEqual(count && count.tokens, 120000);
-  assert.strictEqual(
-    ctxSegment(statusline.buildLine(fromTranscript, count, null)).replace(/\u001b\[[0-9;]*m/g, ''),
-    'ctx 120k'
-  );
 
   const neither = Object.assign({ context_window: { used_percentage: 30 } }, data);
   assert.strictEqual(statusline.shownCount(neither), null);
-  assert.strictEqual(statusline.buildLine(neither, statusline.shownCount(neither), null), 'Opus repo', 'no ctx at all');
 
   const gone = Object.assign({ context_window: { used_percentage: 30 }, transcript_path: path.join(home, 'nope.jsonl') }, data);
   assert.strictEqual(statusline.shownCount(gone), null, 'a transcript that is not there is no count');
@@ -968,7 +970,7 @@ test('the transcript count is shown but never written to the deck entry', async 
     transcript_path: transcript,
   }));
   assert.strictEqual(r.err, '');
-  assert.match(r.out, /ctx 120k/);
+  assert.match(plain(r.out), /^ctx 46% 120k tok - /);
 
   const state = JSON.parse(fs.readFileSync(path.join(home, '.claude', 'context-usage-state.json'), 'utf8'));
   const entries = Object.values(state.decks);
@@ -977,46 +979,39 @@ test('the transcript count is shown but never written to the deck entry', async 
   assert.ok(!('tokens' in entries[0]), 'the fallback is display only (A5)');
 });
 
-test('the colour changes at the guard\'s marks', function () {
-  const data = { model: { display_name: 'Opus' }, workspace: { current_dir: 'C:/x/repo' } };
-  const colourAt = function (tokens, window) {
-    const segment = ctxSegment(statusline.buildLine(data, { tokens: tokens, window: window }, null));
-    return segment.slice(0, segment.indexOf('ctx '));
+test('only percentages are coloured', function () {
+  const reset = Math.floor(Date.now() / 1000) + 3 * 3600;
+  const readings = [
+    { ctx: { tokens: 245000, window: 1000000 }, session: { pct: 5, resetsAt: reset }, weekly: { pct: 13, resetsAt: reset } },
+    { ctx: { tokens: 300000, window: null }, session: { pct: 85, resetsAt: null }, weekly: { pct: 96, resetsAt: reset } },
+    { ctx: null, session: { pct: 5, resetsAt: null }, weekly: null },
+    { ctx: null, session: null, weekly: null },
+  ];
+  for (const reading of readings) {
+    const segments = usageLine(reading, Date.now());
+    const line = statusline.buildLine(segments);
+    assert.strictEqual(plain(line), lineText(segments));
+    assert.ok(line.endsWith('\u001b[0m'), 'colour must be reset');
+
+    // Every run of text is an escape, its characters and a reset; the \x1b was missing once already.
+    const runs = Array.from(line.matchAll(/\u001b\[([0-9;]+)m([^\u001b]+)\u001b\[0m/g));
+    assert.strictEqual(runs.map(function (r) { return r[0]; }).join(''), line, 'nothing is drawn outside a run');
+    for (const [, code, text] of runs) {
+      if (/^\d+%$/.test(text)) assert.match(code, /^1;/, text + ' is bold');
+      else assert.strictEqual(code, '90', JSON.stringify(text) + ' is grey');
+    }
+  }
+});
+
+test('each band has its colour', function () {
+  const codeOf = function (reading) {
+    const line = statusline.buildLine(usageLine(Object.assign({ session: null, weekly: null }, reading), Date.now()));
+    return /\u001b\[([0-9;]+)m\d+%/.exec(line)[1];
   };
-  assert.strictEqual(colourAt(224999, 1000000), '\u001b[32m', 'green below the advisory mark');
-  assert.strictEqual(colourAt(225000, 1000000), '\u001b[33m', 'yellow from the advisory mark');
-  assert.strictEqual(colourAt(259999, null), '\u001b[33m', 'still yellow below the hard mark, window unknown');
-  assert.strictEqual(colourAt(260000, 1000000), '\u001b[1;31m', 'bold red from the hard mark');
-  assert.strictEqual(colourAt(144000 - 1, 200000), '\u001b[32m', 'a small window is scaled the way the guard scales it');
-  assert.strictEqual(colourAt(144000, 200000), '\u001b[33m', 'yellow at 144,000 for a 200,000 window');
-});
-
-test('status line colours are real escape sequences, not literal text', function () {
-  // The ESC byte was missing once already, and the line rendered as
-  // "claude repo | [1;31mctx 92%[0m", so these assert the \x1b explicitly.
-  const data = { model: { display_name: 'Opus' }, workspace: { current_dir: 'C:/x/repo' } };
-  const hard = { tokens: 270000, window: null };
-
-  assert.ok(statusline.buildLine(data, hard).includes('\u001b[1;31m'), 'bold red past the hard mark');
-  assert.ok(statusline.buildLine(data, hard).endsWith('\u001b[0m'), 'colour must be reset');
-
-  const hot = statusline.buildLine(data, null, { session: { pct: 96, resetsAt: null }, weekly: null });
-  assert.ok(hot.includes('\u001b[1;41m'), 'a session limit above 95 must stand out');
-  const warm = statusline.buildLine(data, null, { session: { pct: 92, resetsAt: null }, weekly: null });
-  assert.ok(warm.includes('\u001b[1;31m'), 'bold red above 90');
-
-  assert.ok(
-    !/(^|[^\u001b])\[[0-9;]+m/.test(statusline.buildLine(data, hard, { session: { pct: 50 }, weekly: null })),
-    'found an escape sequence missing its ESC byte'
-  );
-});
-
-test('the status line omits segments whose reading is unknown', function () {
-  const data = { model: { display_name: 'Opus' }, workspace: { current_dir: 'C:/x/repo' } };
-  assert.strictEqual(statusline.buildLine(data, null, null), 'Opus repo');
-
-  const partial = statusline.buildLine(data, null, { session: { pct: 42 }, weekly: null });
-  assert.strictEqual(partial.replace(/\u001b\[[0-9;]*m/g, ''), 'Opus repo | ses 42%');
+  const ctx = function (tokens) { return codeOf({ ctx: { tokens: tokens, window: null } }); };
+  const ses = function (pct) { return codeOf({ session: { pct: pct, resetsAt: null } }); };
+  assert.deepStrictEqual([ctx(1000), ctx(245000), ctx(300000)], ['1;32', '1;33', '1;31'], 'green, yellow, bold red');
+  assert.deepStrictEqual([ses(5), ses(80), ses(90), ses(95)], ['1;32', '1;33', '1;31', '1;41'], 'red-backed from 95');
 });
 
 test('every concurrent instance is warned, not just the first to notice', async function () {
@@ -1063,239 +1058,6 @@ test('an agent id that is only punctuation cannot escape the claim directory eit
   assert.strictEqual(alert.sessionKey('sess-a', '../../etc/passwd'), 'sess-a~etcpasswd');
   assert.strictEqual(alert.sessionKey('sess-a', '///'), 'sess-a');
   assert.strictEqual(alert.sessionKey('sess-a', undefined), 'sess-a');
-});
-
-// ---------------------------------------------------------------------------
-// The deck file
-//
-// The line carries no count of waiting items (L10): the deck's number is the
-// only deck segment, and it is read from the snapshot the deck keeps on disk.
-// ---------------------------------------------------------------------------
-
-function makeDeck(items, decks) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pilot-deck-'));
-  const deck = { version: 1, items: items };
-  if (decks) deck.decks = decks;
-  fs.writeFileSync(path.join(dir, 'deck.json'), JSON.stringify(deck), 'utf8');
-  return path.join(dir, 'deck.json');
-}
-
-/** The deck as the status line reads it: one snapshot, every question asked of that. */
-function snapshot(file) {
-  return statusline.readDeck(file);
-}
-
-test('the deck file is found the same way the deck store finds it', function () {
-  // Same two rules as deck/store.mjs (L5, plus PILOT_DECK_DIR for tests), which
-  // this cannot import: the statusline is CommonJS, launched bare by the harness.
-  const previous = process.env.PILOT_DECK_DIR;
-  try {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pilot-deck-'));
-    process.env.PILOT_DECK_DIR = dir;
-    assert.strictEqual(statusline.deckFile(), path.join(dir, 'deck.json'));
-
-    delete process.env.PILOT_DECK_DIR;
-    assert.strictEqual(statusline.deckFile(), path.join(os.homedir(), '.claude', 'pilot', 'deck.json'));
-  } finally {
-    if (previous === undefined) delete process.env.PILOT_DECK_DIR;
-    else process.env.PILOT_DECK_DIR = previous;
-  }
-});
-
-test('buildLine draws no deck segment at all', function () {
-  const data = { model: { display_name: 'Opus' }, workspace: { current_dir: 'C:/x/repo' } };
-  const line = statusline.buildLine(data, { tokens: 8000, window: null }, {
-    session: { pct: 42, resetsAt: null },
-    weekly: { pct: 61, resetsAt: null },
-  }, 4);
-  assert.strictEqual(
-    line.replace(/\u001b\[[0-9;]*m/g, ''),
-    'Opus repo | ctx 8k | ses 42% | wk 61% | D4'
-  );
-  assert.ok(!/deck/.test(line), 'no "deck <n>" segment');
-});
-
-// ---------------------------------------------------------------------------
-// The deck's number
-//
-// Spec 10: a deck is D1, D2… for the working directory it is, and the terminal
-// status line is one of the three places that number is read. `deck N` beside
-// it is the count of items waiting on the user and has never been a number for
-// anything, so this is an addition beside it and never a rename of it.
-//
-// The number is read out of the deck's own snapshot, like the count and in the
-// same read: two reads could straddle a write and put one deck's number beside
-// another's count.
-// ---------------------------------------------------------------------------
-
-/** The key deck/store.mjs writes a directory under, spelled a different way. */
-const SPELLINGS = [
-  ['itself', function (dir) { return dir; }],
-  ['with a trailing separator', function (dir) { return dir + path.sep; }],
-  ['through a step it goes back out of', function (dir) { return path.join(dir, 'x', '..'); }],
-  // The case of the drive letter, which is the spelling only Windows has and
-  // only Windows folds — and this file's `repoKey` is re-derived rather than
-  // imported, so it is the half of that agreement most able to drift. Off
-  // Windows the path is itself and the entry asks nothing the platform has.
-  ['with the drive letter in the other case', function (dir) {
-    if (process.platform !== 'win32') return dir;
-    return dir.replace(/^[A-Za-z]:/, function (drive) {
-      return drive === drive.toLowerCase() ? drive.toUpperCase() : drive.toLowerCase();
-    });
-  }],
-];
-
-test('the number on the line is the one the deck minted for this directory', async function () {
-  // Seeded by the store that owns the numbering, not by hand: the hook re-derives
-  // the store's key rather than importing it (it must run as a bare `node <path>`),
-  // and a key rule that drifted would leave every numbered deck silently unnamed.
-  const home = makeHome();
-  const repo = path.join(home, 'work', 'pilot');
-  const store = await withDeckDir(path.join(home, '.claude', 'pilot'), async function () {
-    const { registerRun } = await import(STORE_URL);
-    registerRun({ repo: repo, pid: process.pid });
-    return statusline.readDeck(path.join(home, '.claude', 'pilot', 'deck.json'));
-  });
-  assert.deepStrictEqual(Object.keys(store.decks), ['@home/work/pilot'], 'the key is a v4 stored path (portable-store S1)');
-
-  // Read under the home the store wrote under, as the hook is when the harness launches it.
-  await withDeckDir(path.join(home, '.claude', 'pilot'), async function () {
-    for (const spelling of SPELLINGS) {
-      assert.strictEqual(
-        statusline.deckNumberFor(store, spelling[1](repo)),
-        1,
-        'the directory ' + spelling[0] + ' is the same deck'
-      );
-    }
-    assert.strictEqual(
-      statusline.deckNumberFor(store, path.join(home, 'work', 'kettle')),
-      null,
-      'and a directory the deck has never seen has no number of its own'
-    );
-  });
-});
-
-test('a stored key under a root the machine file names reads against that root', async function () {
-  const home = makeHome();
-  const dir = path.join(home, '.claude', 'pilot');
-  const work = path.join(home, 'elsewhere');
-  fs.mkdirSync(dir, { recursive: true });
-  fs.writeFileSync(path.join(dir, 'machine.json'), JSON.stringify({ roots: { work: work } }));
-  await withDeckDir(dir, async function () {
-    assert.strictEqual(statusline.deckNumberFor({ decks: { '@work/pilot': 3 } }, path.join(work, 'pilot')), 3);
-  });
-});
-
-test('a deck that is absent, corrupt or older than the numbering shows no number', function () {
-  const dir = path.join('D:', 'work', 'pilot');
-  const gone = path.join(os.tmpdir(), 'pilot-deck-does-not-exist', 'deck.json');
-  assert.strictEqual(statusline.deckNumberFor(snapshot(gone), dir), null, 'a friend who never opened the deck');
-
-  const older = makeDeck([{ id: 'itm_a', kind: 'question', title: 'Port?', body: '4321?', replies: [] }]);
-  assert.strictEqual(
-    statusline.deckNumberFor(snapshot(older), dir),
-    null,
-    'a deck that has not registered since the numbering arrived has no number yet (A5)'
-  );
-
-  const nonsense = makeDeck([], { 'd:\\work\\pilot': 'banana' });
-  assert.strictEqual(
-    statusline.deckNumberFor(snapshot(nonsense), dir),
-    null,
-    'and a hand-edited map says nothing rather than putting its contents on the line'
-  );
-
-  // Integers the mint never hands out. Numbering starts at D1, so both of these
-  // are a hand-edited map too, and `D0` on the line would name a deck that is
-  // not there as surely as `banana` would.
-  const zero = makeDeck([], { 'd:\\work\\pilot': 0 });
-  assert.strictEqual(statusline.deckNumberFor(snapshot(zero), dir), null, 'a stored 0 is no number');
-  const negative = makeDeck([], { 'd:\\work\\pilot': -1 });
-  assert.strictEqual(statusline.deckNumberFor(snapshot(negative), dir), null, 'nor is a stored -1');
-});
-
-test('a deck with a number still says which deck it is', function () {
-  const data = { model: { display_name: 'Opus' }, workspace: { current_dir: 'C:/x/repo' } };
-  assert.strictEqual(
-    statusline.buildLine(data, null, null, 4).replace(/\u001b\[[0-9;]*m/g, ''),
-    'Opus repo | D4',
-    'the number names the directory'
-  );
-  assert.strictEqual(
-    statusline.buildLine(data, null, null, null),
-    'Opus repo',
-    'and a deck with no number adds nothing, the way an unknown reading adds nothing (A5)'
-  );
-});
-
-test('the line carries D<n> and no deck count when items are waiting', async function () {
-  // The whole path, in the process the harness launches: the store mints, the
-  // hook reads the file it wrote, and the payload names the directory.
-  const home = makeHome();
-  const repo = path.join(home, 'work', 'pilot');
-  await withDeckDir(path.join(home, '.claude', 'pilot'), async function () {
-    const store = await import(STORE_URL);
-    store.registerRun({ repo: repo, pid: process.pid });
-    store.postItem({ kind: 'question', title: 'Which port?', body: '4321?', repo: repo });
-  });
-
-  const payload = Object.assign({}, SAMPLE_PAYLOAD, { workspace: { current_dir: repo } });
-  const rendered = await runStatusline(home, JSON.stringify(payload));
-
-  assert.strictEqual(rendered.err, '');
-  assert.match(rendered.out, /D1/, 'the deck the session is in');
-  assert.doesNotMatch(rendered.out, /deck/, 'and no count of what is waiting in it');
-});
-
-// ---------------------------------------------------------------------------
-// The launch directory, not wherever the session has since cd'd (L13)
-//
-// deck/client.mjs registers process.cwd() at startup — the directory `claude`
-// was launched in — as workspace.project_dir. A session that cd's around
-// afterwards keeps sending that same project_dir beside a current_dir that has
-// moved on. Before this fix the line read current_dir instead, so a session
-// that launched in one repository and cd'd into another showed the wrong
-// deck's number and count the moment it moved.
-// ---------------------------------------------------------------------------
-
-test('the label names the launch directory when the payload carries one, not wherever the session has since cd\'d', function () {
-  const data = {
-    model: { display_name: 'Opus' },
-    workspace: { project_dir: 'C:/x/repo', current_dir: 'C:/x/repo/nested/deep' },
-  };
-  assert.strictEqual(statusline.buildLine(data, null, null), 'Opus repo');
-});
-
-test('the label falls back to current_dir for a payload with no project_dir', function () {
-  const data = { model: { display_name: 'Opus' }, workspace: { current_dir: 'C:/x/repo' } };
-  assert.strictEqual(statusline.buildLine(data, null, null), 'Opus repo');
-});
-
-test('a live session that cd\'s still names, numbers and counts its launch directory', async function () {
-  const home = makeHome();
-  const launched = path.join(home, 'work', 'pilot');
-  const cwd = path.join(launched, 'packages', 'deep');
-  await withDeckDir(path.join(home, '.claude', 'pilot'), async function () {
-    const store = await import(STORE_URL);
-    store.registerRun({ repo: launched, pid: process.pid });
-    store.postItem({ kind: 'question', title: 'Which port?', body: '4321?', repo: launched });
-    // A second repository's own open item — proof the count is not just the
-    // whole deck's, but this directory's alone (L13).
-    store.registerRun({ repo: path.join(home, 'work', 'other'), pid: process.pid + 1 });
-    store.postItem({
-      kind: 'question', title: 'Theirs', body: '?', repo: path.join(home, 'work', 'other'),
-    });
-  });
-
-  const payload = Object.assign({}, SAMPLE_PAYLOAD, {
-    workspace: { project_dir: launched, current_dir: cwd },
-  });
-  const rendered = await runStatusline(home, JSON.stringify(payload));
-
-  assert.strictEqual(rendered.err, '');
-  assert.match(rendered.out, /Opus 5 pilot \|/, 'the label names the launch directory, not "deep"');
-  assert.match(rendered.out, /D1/, 'the deck the session launched in');
-  assert.doesNotMatch(rendered.out, /deck/, 'and no count beside it');
 });
 
 // ---------------------------------------------------------------------------
@@ -1377,14 +1139,6 @@ test('every script a hook names is actually shipped', function () {
       match[1] + ' is registered as a hook but not shipped'
     );
   }
-});
-
-test('the line draws no expired limit', function () {
-  const data = { model: { display_name: 'Opus' }, workspace: { current_dir: 'C:/x/repo' } };
-  const nowSec = Math.floor(Date.now() / 1000);
-  const limits = { session: { pct: 70, resetsAt: nowSec - 1 }, weekly: { pct: 20, resetsAt: nowSec + 3600 } };
-  const line = statusline.buildLine(data, null, limits).replace(/\u001b\[[0-9;]*m/g, '');
-  assert.strictEqual(line, 'Opus repo | wk 20%', 'the past session window has no segment; the live weekly one does');
 });
 
 test('an expired limit raises no alert', async function () {

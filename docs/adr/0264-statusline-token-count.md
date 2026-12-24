@@ -1,9 +1,9 @@
 ---
-status: accepted
+status: superseded
 date: 2026-12-07
 tags: [hooks, status-line, context]
 supersedes: []
-superseded_by: []
+superseded_by: [NNNN]
 paths: [docs/design/statusline-token-count/architecture.md, hooks/context-usage-statusline.js, hooks/lib/guard-status.js, deck/rune/src/regions/usage.rs]
 ---
 # The status line shows the context as a token count, banded on the guard's marks
