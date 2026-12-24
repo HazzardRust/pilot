@@ -110,7 +110,7 @@ test('a row carries the page row\'s further lines', () => {
 
   const { id, name, href, state, canMove, switch: _, ...lines } = first;
   assert.deepEqual(lines, {
-    next: 'main', mark: 'in-hand', live: false, recut: null, questions: { count: 1, blocking: 1 }, slices: 2, noPlan: false, size: null,
+    next: 'main', mark: 'in-hand', live: false, recut: null, questions: { count: 1, blocking: 1 }, slices: 2, size: null,
     artefact: { name: plan.artefact, gate1: plan.gate1 },
     threads: [{ id: 'itm_0000000000q1', kind: 'question', title: 'Which?' }], spec: '> the spec',
   });
@@ -158,7 +158,7 @@ test('a row built with no signed plan and a running right are on both clients', 
   const view = ticketsView(r, { run: MINE });
   const html = pageOf(r);
 
-  assert.deepEqual(view.groups.flatMap(({ rows }) => rows.map(({ noPlan }) => noPlan)), [false, true]);
+  assert.deepEqual(view.groups.flatMap(({ rows }) => rows.map(({ size }) => size)), ['sized at Gate 1', 'no signed plan']);
   assert.deepEqual(view.running, [{ id: 'a1b2c3d4e5f6', line: 'Self-right: fixing gate (ubuntu-latest) on ann-pilot' }]);
   assert.equal(html.match(/no signed plan/g)?.length, 1);
   assert.ok(html.indexOf('no signed plan') > html.indexOf('data-queue="green"'), 'on the green row');

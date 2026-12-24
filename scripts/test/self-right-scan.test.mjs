@@ -45,7 +45,7 @@ function aRepo(t, given = {}) {
   const reruns = [];
   const logged = [];
   const host = {
-    reviews: () => state.reviews ?? [{ head: FEAT, headSha: state.sha, crossRepo: false }],
+    reviews: ({ mine }) => (state.reviews ?? [{ head: FEAT, headSha: state.sha, crossRepo: false }]).filter(({ another }) => !(mine && another)),
     checks: (sha) => {
       if (state.checks instanceof Error) throw state.checks;
       return sha === pilotSha ? GREEN : state.checks;
@@ -116,7 +116,7 @@ test('a job that ran out of time opens a right that says so, its log being empty
   assert.equal(running(repo)[0].cause.text, 'gate (ubuntu-latest): The job has exceeded the maximum execution time of 45m0s');
 });
 
-test('a cancelled job is no break', (t) => {
+test('a cancelled job is no break', async (t) => {
   const cancelled = { ...RED[0], runId: 72, cancelled: true };
   const { repo, state, reruns, pass, twice } = aRepo(t, { checks: [cancelled, ...GREEN] });
   twice();
@@ -127,18 +127,18 @@ test('a cancelled job is no break', (t) => {
   pass();
   state.checks = [cancelled, ...GREEN];
   pass();
-  tickRights({ env: {}, log: assert.fail });
+  await tickRights({ env: {}, log: assert.fail });
   assert.match(listItems()[0].title, /was flaky/, 'nor does it hide a green re-run');
 });
 
-test('a flaky check leaves its line', (t) => {
+test('a flaky check leaves its line', async (t) => {
   const { repo, state, pass } = aRepo(t);
   pass();
   state.checks = GREEN;
   pass();
   pass();
   assert.equal(running(repo).length, 0);
-  tickRights({ env: {}, log: assert.fail });
+  await tickRights({ env: {}, log: assert.fail });
   assert.deepEqual(listItems().map(({ title }) => title), [`Self-right: gate (ubuntu-latest) was flaky on ${FEAT}, green on a re-run`]);
   assert.equal(isOpen(listItems()[0]), false);
 });
@@ -189,7 +189,13 @@ test('only the pilot branch and an open feature PR of this repository are read',
   assert.equal(read.length, 1);
 });
 
-test('the same check red within 24 hours is a case', (t) => {
+test("another author's red pull request is left alone", (t) => {
+  const { repo, reruns, twice } = aRepo(t, { reviews: [{ head: FEAT, headSha: SHA, crossRepo: false, another: true }] });
+  twice();
+  assert.deepEqual([reruns, rightsOf(repo)], [[], []]);
+});
+
+test('the same check red within 24 hours is a case', async (t) => {
   const { repo, state, twice } = aRepo(t, { sha: NEXT });
   landed(repo, 23);
   twice();
@@ -199,7 +205,7 @@ test('the same check red within 24 hours is a case', (t) => {
   twice();
   assert.equal(running(repo).length, 0, 'a push within the day finds the case already with the analyst');
   const spawn = () => assert.fail('no agent');
-  tickRights({ env: {}, spawn, log: assert.fail });
+  await tickRights({ env: {}, spawn, log: assert.fail });
   const cases = listItems().filter(isOpen);
   assert.equal(cases.length, 1);
   assert.match(cases[0].title, /^Case: /);
@@ -254,41 +260,41 @@ function aClock(t) {
   return { repos, started, logged, tick };
 }
 
-test('paused or on a scratch deck it stays quiet', (t) => {
+test('paused or on a scratch deck it stays quiet', async (t) => {
   const { repos, started, logged, tick } = aClock(t);
   setPause(true, 'user');
-  tick();
+  await tick();
   setPause(false, 'user');
-  tick({ scratch: true });
-  tick({ scratch: true, env: { PILOT_SELF_RIGHT: '1' } });
-  tick({ scratch: true, env: { PILOT_SELF_RIGHT_BRANCH: FEAT } });
+  await tick({ scratch: true });
+  await tick({ scratch: true, env: { PILOT_SELF_RIGHT: '1' } });
+  await tick({ scratch: true, env: { PILOT_SELF_RIGHT_BRANCH: FEAT } });
   assert.equal(started.length, 0);
-  tick();
+  await tick();
   assert.deepEqual(started.map(({ repo }) => repo).sort(), repos, 'the first tick runs one child per repository');
-  tick();
+  await tick();
   assert.equal(started.length, 2, 'none beside one still running');
   started[0].child.stderr.emit('data', 'self-right: checks unread');
   started[0].child.stderr.emit('data', ` at aaaaaaa\n`);
   started[0].child.emit('close', 0, null);
   assert.deepEqual(logged.filter((line) => line.includes('unread')), ['[deck] self-right: checks unread at aaaaaaa']);
-  tick();
+  await tick();
   assert.deepEqual(started.slice(2).map(({ repo }) => repo), [started[0].repo]);
 });
 
-test('a session in a worktree has its repository scanned, once', (t) => {
+test('a session in a worktree has its repository scanned, once', async (t) => {
   const { started, repos: [repo], tick } = aClock(t);
   const worktree = `${repo}-feature`;
   t.after(() => fs.rmSync(path.dirname(repo), { recursive: true, force: true }));
   fs.mkdirSync(worktree, { recursive: true });
   fs.writeFileSync(path.join(worktree, '.git'), `gitdir: ${repo}/.git/worktrees/feature\n`);
   registerRun({ repo: worktree, pid: process.pid, session: 's-worktree' });
-  tick();
+  await tick();
   assert.deepEqual(started.map((child) => path.basename(child.repo)).sort(), ['one', 'two']);
 });
 
-test('a scratch deck scans the one branch it is given', (t) => {
+test('a scratch deck scans the one branch it is given', async (t) => {
   const { started, tick } = aClock(t);
-  tick({ scratch: true, env: { PILOT_SELF_RIGHT: '1', PILOT_SELF_RIGHT_BRANCH: FEAT } });
+  await tick({ scratch: true, env: { PILOT_SELF_RIGHT: '1', PILOT_SELF_RIGHT_BRANCH: FEAT } });
   assert.equal(started.length, 2);
   const { host, git } = aRepo(t, { reviews: [{ head: FEAT, headSha: SHA, crossRepo: false }, { head: 'feat/other', headSha: SHA, crossRepo: false }] });
   host.checks = () => RED;

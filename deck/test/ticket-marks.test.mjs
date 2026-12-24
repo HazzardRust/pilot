@@ -38,14 +38,12 @@ test('a ticket built with no plan says so', () => {
   const items = [
     ...['red', 'yellow', 'green'].map((state) => aTicket(state, state)),
     aTicket('signed', 'yellow', { plan: PLAN }),
-    aTicket('closed', 'green', { resolvedAt: AT }),
     aTicket('waiting', 'yellow'),
     aTicket('unrecorded', 'red'),
     aTicket('emptied', 'red'),
-    aTicket('elsewhere', 'red', { repo: path.resolve('/work/other') }),
   ];
   const records = [
-    ...['red', 'signed', 'closed', 'elsewhere'].map((id) => aRecord(id, 'implementing')),
+    ...['red', 'signed'].map((id) => aRecord(id, 'implementing')),
     aRecord('yellow', 'planned', 'integrated at 6aec05b'),
     aRecord('green', 'in QA'),
     aRecord('waiting', 'planned', 'planned (added)', ''),
@@ -53,15 +51,16 @@ test('a ticket built with no plan says so', () => {
     null,
   ];
 
-  const { noPlan } = ticketMarks(REPO, { items, records, rights: [] });
+  const { sizeOf } = ticketMarks(REPO, { records, rights: [] });
 
-  assert.deepEqual([...noPlan], ['red', 'yellow', 'green']);
+  assert.deepEqual(items.filter((ticket) => sizeOf(ticket) === 'no signed plan').map(({ id }) => id), ['red', 'yellow', 'green']);
+  assert.deepEqual(['signed', 'waiting'].map((id) => sizeOf(items.find((ticket) => ticket.id === id))), [null, 'sized at Gate 1']);
 });
 
 test('a running right is one line', (t) => {
   tempDeck(t);
   const id = aRight({ text: '\n  the total is off by one\nseen on two machines' });
-  const lines = () => ticketMarks(REPO, { items: [], records: [], rights: rightsOf() }).running;
+  const lines = () => ticketMarks(REPO, { records: [], rights: rightsOf() }).running;
   const line = [{ id, line: 'Self-right: fixing the total is off by one on ann-pilot' }];
 
   assert.deepEqual(lines(), line, 'fixing');
@@ -69,9 +68,15 @@ test('a running right is one line', (t) => {
   assert.deepEqual(lines(), line, 'reading');
   noteRight(id, { type: 'passed' });
   assert.deepEqual(lines(), line, 'landing');
-  assert.deepEqual(ticketMarks(path.resolve('/work/other'), { items: [], records: [], rights: rightsOf() }).running, [], "another repository's");
+  assert.deepEqual(ticketMarks(path.resolve('/work/other'), { records: [], rights: rightsOf() }).running, [], "another repository's");
   noteRight(id, { type: 'stopped', why: 'the branch moved' });
   assert.deepEqual(lines(), [], 'ended');
+});
+
+test("a red check's line names the check, not its log", (t) => {
+  tempDeck(t);
+  aRight({ kind: 'check', check: 'gate (ubuntu-latest)', checks: ['gate (ubuntu-latest)'], text: '2026-12-24T10:00:00Z npm test\nnot ok 1' });
+  assert.deepEqual(ticketMarks(REPO, { records: [], rights: rightsOf() }).running.map(({ line }) => line), ['Self-right: fixing gate (ubuntu-latest) on ann-pilot']);
 });
 
 test('a long line is cut in the problem and keeps its branch', (t) => {
@@ -80,7 +85,7 @@ test('a long line is cut in the problem and keeps its branch', (t) => {
   aRight({ text: `x${'\u{1F600}'.repeat(45)}` });
   aRight({ branch: `${'b'.repeat(120)}-pilot`, text: 'red' });
 
-  const [first, second] = ticketMarks(REPO, { items: [], records: [], rights: rightsOf() }).running
+  const [first, second] = ticketMarks(REPO, { records: [], rights: rightsOf() }).running
     .map(({ line }) => line).sort((a, b) => b.includes('ann') - a.includes('ann'));
 
   assert.ok(first.length <= 100 && first.isWellFormed(), first);

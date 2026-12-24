@@ -104,7 +104,8 @@ A thread passed to you is yours: wait on it with `pilot wait --as problem-analys
 
 You post no ticket and no proposal, and ask no go-ahead for the fix. The bar is
 a confirmed cause whose fix is at most 100 changed lines in 5 files outside
-tests, at most 200 in test files, and no protected path. The protected paths are
+tests, at most 200 in test files, and no protected path. The protected paths, agent
+instructions such as `CLAUDE.md`, `agents/` and `skills/` among them, are
 in `${CLAUDE_PLUGIN_ROOT}/scripts/self-right-bar.mjs`; `problem-analysis`'s
 `## Propose` weighs the bar.
 

@@ -86,9 +86,7 @@ struct Row {
     recut: Option<String>,
     questions: Questions,
     slices: Option<u32>,
-    /// Being built with no signed plan (self-right spec 9).
-    no_plan: bool,
-    /// "sized at Gate 1" before a plan is signed; the view's words, drawn as given.
+    /// What stands for a slice count before a plan is signed; the view's words, drawn as given.
     size: Option<String>,
     artefact: Option<Artefact>,
     threads: Vec<Thread>,
@@ -459,11 +457,9 @@ fn lines(r: &Row, colour: &str, local: &Local, t: &tok::Theme, dark: bool) -> El
         let plural = if n == 1 { "" } else { "s" };
         body = body.child(said(format!("{n} slice{plural}"), t.text_secondary));
     }
-    if r.no_plan {
-        let key = format!("ticket-{}-no-plan", r.id);
-        body = body.child(said("no signed plan", t.text_secondary).key(key));
-    } else if let Some(size) = &r.size {
-        body = body.child(said(size, t.text_secondary));
+    if let Some(size) = &r.size {
+        let key = format!("ticket-{}-size", r.id);
+        body = body.child(said(size, t.text_secondary).key(key));
     }
     match &r.artefact {
         Some(a) if a.gate1.is_empty() => body = body.child(said(&a.name, t.text)),

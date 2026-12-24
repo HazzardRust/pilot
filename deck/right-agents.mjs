@@ -143,7 +143,6 @@ export function liveAgent(right, { now = Date.now, alive = isRunning, table = no
  * judges, which `self-right-land.mjs` makes once the fixer is gone. `deps` carries `now` (ms), `alive`, `table`, `kill` and `startHeadless`'s seams.
  */
 export function ensureRightAgent(right, role, deps = {}) {
-  if (!Object.hasOwn(ROLES, role)) return { started: false, why: `no agent for the role ${role}` };
   const live = liveAgent(right, deps);
   if (live) return live;
   if (role === 'read' && !right.fresh) return { started: false, why: 'its worktree is not made fresh yet' };

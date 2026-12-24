@@ -26,7 +26,7 @@ import { isPilotName } from '../scripts/pilot-branch.mjs';
 const toldOff = new WeakSet();
 const toLog = (line) => console.error(line);
 
-/** The agent a right waits on in each state; in any other state it waits on none. */
+/** The agent a right waits on in each state that is neither landing nor ended. */
 const ROLE_OF = Object.freeze({ fixing: 'fix', reading: 'read' });
 
 const MAX_LINE_CHARS = 200;
@@ -38,8 +38,8 @@ const LANDING_LIMIT_MS = 2 * 3_600_000;
 /** How much of a cause a report quotes; a longer one keeps its end, where a log says what failed. */
 const MAX_QUOTED_CHARS = 10_000;
 
-/** `text` as a Markdown quote: it is an agent's, a log's or a reporter's, and a report may quote a question but ask none. */
-const quoted = (text) => text.slice(-MAX_QUOTED_CHARS).split(/\r?\n/).map((line) => `> ${line}`).join('\n');
+/** `text` as a Markdown quote, never from half an emoji: it is an agent's, a log's or a reporter's, and a report may quote a question but ask none. */
+const quoted = (text) => text.slice(-MAX_QUOTED_CHARS).replace(/^[\uDC00-\uDFFF]/, '').split(/\r?\n/).map((line) => `> ${line}`).join('\n');
 
 const short = (sha) => sha.slice(0, 7);
 
@@ -161,9 +161,7 @@ function move(right, { paused, log, announce, deps }) {
     startPass(right, { log, deps });
     return false;
   }
-  const role = ROLE_OF[right.state];
-  if (role === undefined) return false;
-  const { started, why, unplaced = false } = ensureRightAgent(right, role, deps);
+  const { started, why, unplaced = false } = ensureRightAgent(right, ROLE_OF[right.state], deps);
   if (started) announce('self-right'); // its line in Tickets (S6)
   else if (why !== 'live') log(`[deck] no agent started for self-right ${right.id}: ${why}`);
   return unplaced;

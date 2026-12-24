@@ -58,10 +58,13 @@ function checksOn(host, sha, log) {
   }
 }
 
-/** The pilot branch, and each feature branch of this repository with an open pull request, as `[branch, sha]`. */
+/**
+ * The pilot branch, and each feature branch of this repository with an open pull request of this user's, as
+ * `[branch, sha]`: another author's pull request never reaches an agent here.
+ */
 function branchTips(host, git) {
   const pilot = pilotBranch(git);
-  const features = host.reviews({ state: 'open' }).filter(({ head, crossRepo }) => !crossRepo && head.startsWith('feat/') && isRightBranch(head));
+  const features = host.reviews({ state: 'open', mine: true }).filter(({ head, crossRepo }) => !crossRepo && head.startsWith('feat/') && isRightBranch(head));
   return new Map([[pilot, tipOf(git, pilot)], ...features.map(({ head, headSha }) => [head, headSha])]);
 }
 

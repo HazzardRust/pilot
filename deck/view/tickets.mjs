@@ -17,7 +17,7 @@ import {
 } from '../items.mjs';
 import { laneOf, runnableYellowOf } from '../lanes.mjs';
 import { landingFor, tabFor, tabsOf } from '../tabs.mjs';
-import { SIZED_AT_GATE_1, ticketLabelOf } from '../ui/render-rail.mjs';
+import { ticketLabelOf } from '../ui/render-rail.mjs';
 import { ticketMarks } from './ticket-marks.mjs';
 
 /** The page's three queues, in its order and under its headings (ticket-states spec 3). */
@@ -34,7 +34,7 @@ export function ticketsView(reads, query = {}) {
   if (!tab) return { repo: null, groups: [], running: [] };
   const { items } = reads;
   const { repo, switching, coPilot } = tab;
-  const { noPlan, running } = ticketMarks(repo, { items, records: tab.records, rights: tab.rights });
+  const { sizeOf, running } = ticketMarks(repo, { records: tab.records, rights: tab.rights });
   const lanes = Object.fromEntries(['red', 'green'].map((state) => [state, laneOf(items, repo, laneOfState(state), { switching })]));
   // The rows in hand: every live ticket, else each stage's next (overview-one-ticket spec 10; three-lanes spec 6).
   const live = Object.values(lanes).map((lane) => lane.ticket).filter(Boolean);
@@ -71,8 +71,7 @@ export function ticketsView(reads, query = {}) {
         recut: ticket.recut && colour === 'red' ? String(ticket.recut.why ?? '') : null,
         questions: { count: asked.length, blocking: asked.filter(isBlocking).length },
         slices: Number.isInteger(slices) ? slices : null,
-        noPlan: noPlan.has(ticket.id),
-        size: ticket.plan ? null : SIZED_AT_GATE_1,
+        size: sizeOf(ticket),
         artefact: ticket.plan ? { name: String(ticket.plan.artefact), gate1: ticket.plan.gate1 } : null,
         threads: items
           .filter((item) => item.ticket === ticket.id && isQueued(item))
