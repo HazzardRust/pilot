@@ -634,11 +634,14 @@ fn the_frame_is_a_drag_band_with_the_content_below_it() {
     rt.update(|s, _| {
         s.view.regions.insert(
             "usage".into(),
-            serde_json::json!({ "ctx": "173k", "ctxBand": "fine", "session": 2, "weekly": 93 }),
+            serde_json::json!({ "line": [
+                { "key": "ses", "pct": "2%", "band": "fine", "detail": null, "until": null },
+                { "key": "wk", "pct": "93%", "band": "high", "detail": "2d 19h", "until": null },
+            ] }),
         );
     });
     rt.frame(1.5);
-    for key in ["brand", "usage-weekly"] {
+    for key in ["brand", "usage-wk"] {
         let r = rects(&rt, key).0;
         let (x, y) = (r[0] + r[2] / 2.0, r[1] + r[3] / 2.0);
         rt.pointer_move(x, y);

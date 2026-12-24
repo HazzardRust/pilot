@@ -54,7 +54,7 @@ test('the card and the thread page say the same word', () => {
     const item = thread(on.id);
     const items = [green, paused, merged, item];
     const card = renderCard(item, { items, lanes });
-    const page = renderThreadPage(item, items, [], {}, {}, false, [], null, lanes);
+    const page = renderThreadPage(item, items, [], {}, false, [], null, lanes);
     assert.equal(standingIn(page), standingIn(card), on.id);
     assert.equal(page.includes('class="ref ticket"'), card.includes('class="ref ticket"'), on.id);
   }

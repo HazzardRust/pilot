@@ -12,7 +12,7 @@ export const QUIET_S = 30;
 
 export function agentsView(reads, query = {}, now = Date.now()) {
   const { run = null } = query;
-  const tabs = tabsOf(reads.runs, reads.items, reads.numbers, reads.agents, reads.added, reads.lanes);
+  const tabs = tabsOf(reads.runs, reads.items, reads.agents, reads.added, reads.lanes);
   const tab = run === null ? landingFor(tabs) : tabFor(tabs, run);
   const row = (agent) => {
     const quietS = Math.max(Math.floor((now - Date.parse(agent.lastSeen)) / 1000), 0);

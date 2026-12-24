@@ -530,7 +530,7 @@ function renderStrips(tab, tabs = [], items = [], { ticket: chosenId } = {}) {
     // `ticket` in `deck.records`, drawn as a row of this tab. `chosenId` is the browser's and only picks among the held
     // lanes, else the default (L8); the overview draws each tab's default with no selector (A6). A held ticket with no
     // record says so. With no held lane, the newest row that posted a table: a tab is a deck and not a session, so two
-    // sessions in one directory are one table, the way the tab's name is the newest feature named in it (`featureOf`).
+    // sessions in one directory are one table.
     const held = heldTicketsOf(scope, items);
     const ticket = ((tab && held.find((lane) => lane.ticket.id === chosenId)) ?? held[0])?.ticket;
     const record = ticket && (scope.records ?? []).findLast((each) => each?.ticket === ticket.id && hasTable(each));
@@ -539,8 +539,8 @@ function renderStrips(tab, tabs = [], items = [], { ticket: chosenId } = {}) {
       : ticket ? [] : scope.runs.filter(hasTable).slice(-1);
     // Store order, not the queue's: the last one posted is the one `Yours` names.
     const yours = yoursIndex(items.filter((item) => scope.open.includes(item)));
-    // The chosen record's own feature heads it (QA F1): the tab's name is the newest feature, not this ticket's.
-    const head = record?.feature || scope.name;
+    // The table's own feature heads it (QA F1; status-line-tabs A10): the tab's name is its repository's.
+    const head = (record ?? shown[0])?.feature || scope.name;
     return {
       name: scope.name,
       status:
@@ -607,46 +607,28 @@ function renderStrips(tab, tabs = [], items = [], { ticket: chosenId } = {}) {
 // --- the usage readout -----------------------------------------------------
 
 /**
- * The three readings, in the words spec 11 uses for them: how full the context
- * window is, and how much of the five-hour and weekly limits is gone. A `null`
- * reading is the reading the deck could not get, and the page says "unknown".
- *
- * Every page renders this the same, and renders it *unknown*: `usage.mjs` polls
- * `/api/usage` and patches the figures in, so there is one path to a number
- * rather than two (D16, reasoned in full in `usage.mjs`).
+ * The usage line, `ctx 94% 245k tok - ses 5% 4h 13m - wk 13% 2d 19h`, the words
+ * the terminal's status line uses. Every page renders it the same, and renders it
+ * *unknown*: `ui/js/usage.mjs` polls `/api/usage` and patches the segments in, so
+ * there is one path to a number rather than two (D16, reasoned in full in
+ * `deck/usage.mjs`). In a segment the `<strong>` is the percentage, the one coloured part.
  *
  * It goes in the `<header>`, which is the one part of every page that no live
  * region covers, so a change replaces the queue underneath it and the readout is
  * not touched (D1). It carries no `data-live` of its own for the same reason.
  *
- * `ctx` has no reset line. A context window is compacted when it fills, not
- * reset on a clock, and there is no time to show. The other two hide their line
- * until there is a stamp to put in it: "resets" with nothing after it reads as a
- * time the deck lost rather than one it never had.
- *
- * `ctx` is also the one reading that belongs to a *deck* rather than to the
- * account (spec 31): it is the context window of the session working in that
- * directory, and the five-hour and weekly limits are the user's one allowance
- * spent by every session at once. So the block carries the deck it is a page of
- * and the script polls with it (L32), and a page of no deck — the overview —
- * carries no token and renders no `ctx` span at all rather than one that could
- * only ever say "unknown".
+ * `ctx` is the one segment that belongs to a *deck* rather than to the account
+ * (spec 31): it is the context of the session working in that directory, and the
+ * five-hour and weekly limits are the user's one allowance spent by every session
+ * at once. So the block carries the deck it is a page of and the script polls with
+ * it (L32), and a page of no deck, the overview, carries no token and no `ctx`.
  */
-const READINGS = [
-  ['ctx', 'ctx', false],
-  ['session', 'session', true],
-  ['weekly', 'weekly', true],
-];
-
 function renderUsage(tab = null) {
-  const readings = READINGS.filter(([key]) => key !== 'ctx' || tab !== null).map(
-    ([key, label, resets]) =>
-      `<span>${label} <b data-usage="${key}">unknown</b>` +
-      (resets ? `<small data-resets="${key}" hidden> resets <time></time></small>` : '') +
-      '</span>',
+  const segments = (tab === null ? ['ses', 'wk'] : ['ctx', 'ses', 'wk']).map(
+    (key) => `<span data-usage="${key}">${key} <strong></strong><span>unknown</span></span>`,
   );
   const token = tab === null ? '' : ` data-run="${escapeHtml(tab.repo)}"`;
-  return `<p class="usage"${token}>${readings.join('')}</p>`;
+  return `<p class="usage"${token}>${segments.join(' - ')}</p>`;
 }
 
 /**

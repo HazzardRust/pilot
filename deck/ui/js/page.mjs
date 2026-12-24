@@ -28,14 +28,15 @@ import { install as installReply } from './reply.mjs';
 import { install as installSize } from './size.mjs';
 import { install as installTime } from './time.mjs';
 
-export const install = (env) => {
+/** `askUsage` is `usage.mjs`'s ask, called when a move puts another deck's line on the page. */
+export const install = (env, askUsage) => {
   installBookmarks(env);
   const notices = installNotifications(env);
   const sizes = installSize(env);
   installLayout(env);
   const times = installTime(env);
   const chat = installChat(env);
-  const live = installLive(env, notices, sizes, times.stamp, (fresh) => replies.resent(fresh), chat);
+  const live = installLive(env, notices, sizes, times.stamp, (fresh) => replies.resent(fresh), chat, askUsage);
   const replies = installReply(env, live.settle);
   installInPlace(env, live.refresh, live.settle);
   installMove(env, live.settle);

@@ -343,8 +343,12 @@ The file beside the store holding its machine-bound state plus root overrides; a
 The store-dir entries a bundle may carry, nothing else.
 
 **Deck number**:
-`D‹n›`, minted once for a working-directory path from a monotonic counter in the store and never reused; the canonical address of a deck, so "S2 in D4" names a slice.
+`D‹n›`, minted once for a working-directory path from a monotonic counter in the store and never reused; kept in the store alone, shown nowhere and never written.
 _Avoid_: Run id, tab index
+
+**Tab name**:
+What a tab reads: its repository's name, plus only what a clash with another open tab needs, a parent folder or the worktree in brackets.
+_Avoid_: Deck name, feature name
 
 **Bar line**:
 A question body's `Bar: <class> — <why>` line, where the class is one of `schema`, `trust`, `api` or `data`; a stamped poster's blocking question without one is refused.

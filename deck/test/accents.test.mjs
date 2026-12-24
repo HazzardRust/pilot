@@ -111,7 +111,7 @@ test('a walkthrough under a parked ticket names the ticket and parked', (t) => {
   const parked = aTicket('Parked', 'red');
   const held = aTicket('Held', 'yellow');
   setCoPilot(held.id, true);
-  const page = (ticket) => kindRegion(renderThreadPage(aThread(`Under ${ticket.title}`, ticket.id, KIND_WALKTHROUGH), listItems(), [], {}, {}, false, [], null, { coPilots: { [repoKey(REPO)]: held.id }, switches: {} }));
+  const page = (ticket) => kindRegion(renderThreadPage(aThread(`Under ${ticket.title}`, ticket.id, KIND_WALKTHROUGH), listItems(), [], {}, false, [], null, { coPilots: { [repoKey(REPO)]: held.id }, switches: {} }));
 
   assert.match(page(parked), new RegExp(`<a class="ref ticket" href="/thread/${parked.id}">Parked</a> <span class="standing">parked</span>`));
   assert.match(page(live), /<span class="standing">in hand<\/span>/);
