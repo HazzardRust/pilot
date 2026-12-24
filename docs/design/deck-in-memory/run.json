@@ -9,32 +9,32 @@
   "slices": [
     {
       "slice": "S1 One command prints how long the deck freezes",
-      "state": "pushed 918293f",
+      "state": "integrated",
       "branch": "slice/deck-in-memory-s1",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-deck-in-memory-s1"
     },
     {
       "slice": "S2 The deck reads its threads from one shared copy",
-      "state": "pushed 8945405",
+      "state": "pushed 6a75bc9",
       "branch": "slice/deck-in-memory-s2",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-deck-in-memory-s2"
     },
     {
       "slice": "S3 Every command reads the store through one door",
-      "state": "pushed 5041e35",
+      "state": "pushed c18c222",
       "branch": "slice/deck-in-memory-s3",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-deck-in-memory-s3"
     },
     {
       "slice": "S4 A reply saves one thread, into the database",
-      "state": "implementing",
+      "state": "implementing: old tests brought over; measures, reviews and the full run left",
       "after": [
         "S2",
         "S3",
         "S8"
       ],
       "branch": "slice/deck-in-memory-s4",
-      "worktree": "C:/Users/jrylk/Projects/pilot-deck-in-memory-s4"
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-deck-in-memory-s4"
     },
     {
       "slice": "S5 A save that cannot be kept says so and loses nothing",
@@ -73,8 +73,8 @@
       ]
     }
   ],
-  "next": "integrate S1, S3 (running), then S2 rebased on that tip, then S8; S4 stage A builds on a local merge of S2, S3 and S8 and is moved onto the feature tip once they are in",
-  "updatedAt": "2026-12-24T18:41:20.892Z",
+  "next": "integrate S3 (running), then S2 rebased on S3, then S8; S4 stage D from ea5ee083: open-cost, item 5 test, B6, reviews, full run; rebase --onto the feature tip from 4cd361e5; then S5 and S6",
+  "updatedAt": "2026-12-24T19:17:07.166Z",
   "friction": [
     {
       "agent": "pilot-qa",
@@ -174,6 +174,27 @@
       "agent": "pilot:pilot-implementer",
       "what": "quiet-reporter skips cancelledByParent results without naming them",
       "evidence": "on 22.13 a test cancelled by a drained event loop is counted but not named (scripts/quiet-reporter.mjs)"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "pilot worktrees remove refuses a worktree with untracked files and has no --force",
+      "evidence": "S4 stage A, removing its throwaway base worktree"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "about 40 test files check the store by its file bytes or fs.renameSync instead of through the store, so moving the file breaks them",
+      "evidence": "S4: 100 not ok of 1240 store-related tests after the wiring; most of one context"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "S1 and S3 each passed alone and were red together on store-door's file list",
+      "evidence": "S3 not integrated: 6999 pass, 1 fail, one 14 min run and an extra rebase",
+      "size": 14
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "the brief does not say named test files need PILOT_BRANCH=pilot",
+      "evidence": "gate1 and git tests fail with no pilot branch name in S2, S3 and S4's worktrees"
     }
   ],
   "trailers": {
@@ -188,7 +209,7 @@
       ]
     },
     "S3": {
-      "at": "5041e35894db162086b490a431162a4e79d851c0",
+      "at": "c18c222db4c08c38e07c2265673002bf992bfa5b",
       "lines": [
         "Reviewed-by: pilot:typescript-reviewer: WARN",
         "Review: pilot:typescript-reviewer a9d43b1cb26146733 0/0/2/3/0 0 0 3 2",
@@ -261,7 +282,31 @@
     {
       "agent": "pilot:pilot-implementer",
       "slice": "S4",
-      "start": "2026-12-24T18:45:00.000Z"
+      "start": "2026-12-24T18:45:00.000Z",
+      "end": "2026-12-24T18:50:00.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S4",
+      "start": "2026-12-24T18:51:00.000Z",
+      "end": "2026-12-24T19:15:00.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S4",
+      "start": "2026-12-24T19:16:00.000Z",
+      "end": "2026-12-24T19:30:00.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S3",
+      "start": "2026-12-24T19:12:00.000Z",
+      "end": "2026-12-24T19:15:00.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S4",
+      "start": "2026-12-24T19:30:00.000Z"
     }
   ],
   "tests": [
@@ -345,6 +390,33 @@
       "exit": 0,
       "minutes": 16.49,
       "at": "2026-12-24T18:38:11.915Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/deck-in-memory",
+      "sha": "2427ba91cb264b074eb4e5830c621805c500123f",
+      "scope": "full suite: scripts/test/lib/no-children.mjs reaches no test",
+      "exit": 0,
+      "minutes": 15.9,
+      "at": "2026-12-24T18:54:38.972Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/deck-in-memory",
+      "sha": "82804e0b421ffc686914e0f9d2b2b19d7cf7099c",
+      "scope": "full suite: scripts/select-tests.mjs changed",
+      "exit": 1,
+      "minutes": 16.22,
+      "at": "2026-12-24T19:11:09.075Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/deck-in-memory-s2",
+      "sha": "6a75bc9f0e7bb19b40b690f33aff72011213e612",
+      "scope": "selected 88 of 883 test files since c18c222; deferred: selection is 50723 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 1.78,
+      "at": "2026-12-24T19:14:19.230Z"
     }
   ]
 }
