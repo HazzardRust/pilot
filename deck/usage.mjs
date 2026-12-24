@@ -22,7 +22,7 @@
  * fix. It is absent on a machine whose status line has never run, empty or half
  * a JSON object when a reader catches it mid-write, and missing whole readings
  * on the auth modes that carry no rate limits — so every field is checked, and
- * a reading the file does not give is `null`, which the page says as "unknown".
+ * a reading the file does not give is one the page says as "unknown".
  * Nothing here throws, because the page has to keep working when it cannot say
  * a number.
  */
@@ -33,26 +33,21 @@ import { createRequire } from 'node:module';
 import { freshRuns, repoKey } from './runs.mjs';
 import { deckSnapshot } from './store-snapshot.mjs';
 import usageState from '../hooks/lib/usage-state.js';
-import guardStatus from '../hooks/lib/guard-status.js';
+import usageLines from '../hooks/lib/usage-line.js';
 
 // The path, the twelve-hour window and when a limit has expired are `hooks/lib/usage-state.js`'s,
 // the one place the writer, the alert hook and this reader share.
 const { statePath, readState, ENTRY_WINDOW_MS, liveLimit } = usageState;
-const { bandFor, tokens: tokensText } = guardStatus;
+const { usageLine } = usageLines;
 // The guard owns the count's lookup and the mark (handoff-over-mark L3): asked, never copied into deck/.
 const { countAt, pastAdvisoryAt } = createRequire(import.meta.url)('../hooks/context-size-guard.js');
 
-/**
- * A percentage, as the status line shows it. Rounded, because the figure on the
- * page has to be the figure on the line and the line is `toFixed(0)`; anything
- * that is not a finite number is no reading at all.
- */
+/** A percentage in the usage log: rounded, and null for anything that is not a finite number. */
 const percent = (pct) => (Number.isFinite(pct) ? Math.round(pct) : null);
 
 /**
- * A reset time as the browser's `<time datetime>` wants it. The hook writes
- * unix epoch *seconds*, per the Claude Code payload it reads them from; the
- * page needs an ISO stamp, and this is the one place that knows both.
+ * A reset time as the usage log holds it, an ISO stamp. The hook writes unix
+ * epoch *seconds*, per the Claude Code payload it reads them from.
  *
  * `toISOString` throws on a date outside the range one can hold, so the number
  * is converted and then checked rather than trusted: a stamp the deck cannot
@@ -64,7 +59,7 @@ function stampOf(seconds) {
   return Number.isNaN(at.getTime()) ? null : at.toISOString();
 }
 
-/** A rate limit: its percentage, and when it goes back to nothing; none once that time has passed. */
+/** A rate limit in the usage log: its percentage, and when it goes back to nothing; none once that time has passed. */
 function limitOf(stored) {
   const block = liveLimit(stored, Date.now());
   const pct = percent(block?.pct);
@@ -122,65 +117,35 @@ export function pastAdvisoryFor(dir, session = undefined) {
 }
 
 /**
- * A count's context as the status line shows it (ADR 0264, A1): the line's own
- * `tokens` text for its count, and the band the line colours it by (`bandFor`), on
- * the guard's marks for its window. An entry with no count is no reading: the line
- * shows no `ctx` for it either, and a percentage of the window is the figure ADR
- * 0264 dropped.
- */
-function countOf(count) {
-  return count && { band: bandFor(count.used, count.size), text: tokensText(count.used) };
-}
-
-/**
- * One deck's context reading: the count of the entry `entryFor` picks for the
- * runs in that directory, or `null` (spec 1, L1, A3).
+ * The usage line for one deck: `usageLine`'s segments, the ones the terminal's
+ * status line prints, words and bands included (status-line-tabs L6). `deck` is the
+ * working directory of the deck the page is showing.
  *
- * Null covers the cases the page reads the same way, and deliberately so: a
- * directory the map says nothing about, a session that finished long enough ago
- * that its figure has stopped being true (L33), a snapshot written before the
- * map was keyed by session (A4), only a sibling run's entry, and a deck nobody
- * asked about. A percentage would be a claim in every one of them, and the one
- * the deck must never make is another session's.
+ * `ctx` is that deck's: the count of the entry `countFor` picks for the runs in the
+ * directory (spec 1, L1, A3), and unknown for every case with no such entry, because
+ * the claim the deck must never make is another session's. The two limits are the
+ * account's, one allowance spent by every session on the machine, so they read the
+ * same on every tab (spec 31). A page of no deck, the overview, has no `ctx` segment.
  *
  * A blank path names no deck, for the reason `namesATab` refuses one
  * (`deck/tabs.mjs`): `path.resolve('')` is the *current* directory, so a blank
  * would quietly answer with whatever directory the daemon happens to have been
  * started in.
- */
-function ctxFor(state, deck) {
-  if (typeof deck !== 'string' || deck.trim() === '' || !isObject(state?.decks)) return null;
-  return countOf(countFor(deck, state));
-}
-
-/**
- * The three readings for one deck, or `null` for each one the file does not
- * give. `deck` is the working directory of the deck the page is showing; the
- * overview is a page of no deck and passes none.
- *
- * Only `ctx` is that deck's. The two rate limits are the account's — one
- * allowance, spent by every session on the machine — so they read the same on
- * every tab and on the overview, which is what spec 31 asks for.
  *
  * Read fresh on every call and never held: the whole point of the figure is
  * that it is the one the status line last wrote, and a copy kept here would go
  * stale between polls with nothing to correct it (D16).
  *
- * Only the three are returned — never the `decks` map itself, which is every
+ * Only the line is returned — never the `decks` map itself, which is every
  * directory on the machine and no business of a page that asked about one, and
  * never the `session_id` of whichever session wrote the file last.
- *
- * `ctx` is `{ band, text }` (`countOf`): the browser cannot load the hook's
- * formatter, so the text comes made. It carries no `resetsAt`: a context window
- * is compacted, not reset on a clock.
  */
 export function readUsage(deck = null) {
   const state = readState();
-  return {
-    ctx: ctxFor(state, deck),
-    session: limitOf(state?.session),
-    weekly: limitOf(state?.weekly),
-  };
+  const ofADeck = typeof deck === 'string' && deck.trim() !== '';
+  const count = ofADeck ? countFor(deck, state) : undefined;
+  const ctx = count && { tokens: count.used, window: count.size, at: Date.parse(count.at) };
+  return { line: usageLine({ ctx, session: state?.session, weekly: state?.weekly }, Date.now()) };
 }
 
 const isObject = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);

@@ -60,7 +60,7 @@ test('on a thread the tab strip marks the thread\'s own deck, not the one it was
   const theirs = anItem({ repo: OTHER });
   const runs = [...RUNS, { id: 'run_000000000002', repo: OTHER, name: 'other', pid: process.pid, startedAt: AT, slices: [] }];
   const reads = { ...readsOf([mine, theirs]), runs, numbers: { ...NUMBERS, [repoKey(OTHER)]: 2 } };
-  const tabs = tabsOf(reads.runs, reads.items, reads.numbers, reads.agents, reads.added, reads.lanes);
+  const tabs = tabsOf(reads.runs, reads.items, reads.agents, reads.added, reads.lanes);
   const chosen = (query) =>
     tabsRegion({ reads, query, tabs, tab: tabFor(tabs, MINE), all: false })
       .tabs.filter((tab) => tab.selected)
@@ -79,13 +79,13 @@ test('the walk is the page\'s walk, open and all=1', () => {
   for (const all of [false, true]) {
     for (const item of items) {
       const { nav } = threadView(readsOf(items), { id: item.id, all });
-      const page = pageWalk(renderThreadPage(item, items, RUNS, {}, NUMBERS, all));
+      const page = pageWalk(renderThreadPage(item, items, RUNS, {}, all));
       assert.deepEqual(
         { prev: nav.prev?.id ?? null, next: nav.next?.id ?? null, position: nav.position ?? null },
         page,
         `${item.title}, all=${all}`,
       );
-      assert.equal(nav.code, 'D1', 'the code between the arrows is the deck the thread belongs to');
+      assert.equal(nav.code, 'pilot', 'the name between the arrows is the deck the thread belongs to');
       assert.equal(nav.run, MINE, 'and Escape goes back to that deck');
     }
   }
@@ -111,7 +111,7 @@ test('the walk stays in the thread\'s own deck: it ends at the deck\'s last thre
 
   for (const item of items) {
     const { nav } = threadView(reads, { id: item.id });
-    const page = pageWalk(renderThreadPage(item, items, TWO_DECKS.runs, {}, TWO_DECKS.numbers, false));
+    const page = pageWalk(renderThreadPage(item, items, TWO_DECKS.runs, {}, false));
     assert.deepEqual({ prev: nav.prev?.id ?? null, next: nav.next?.id ?? null, position: nav.position ?? null }, page, item.title);
     const own = (item.repo === OTHER ? d2 : d1).map((each) => each.id);
     for (const id of [page.prev, page.next]) assert.ok(id === null || own.includes(id), `${item.title} links only its own deck`);
