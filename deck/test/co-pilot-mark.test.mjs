@@ -116,7 +116,7 @@ test("another repository's co-pilot marks nothing on this tab", (t) => {
   const html = tabPage();
   assert.ok(rowOf(html, here.id), 'this tab lists its own ticket');
   assert.deepEqual(coPilotHeld(html), []);
-  const tabs = tabsOf(runs(), listItems(), {}, {}, [], deckLanes());
+  const tabs = tabsOf(runs(), listItems(), {}, [], deckLanes());
   assert.equal(tabs.find((tab) => tab.repo === REPO).coPilot, null);
   assert.equal(tabs.find((tab) => tab.repo === OTHER).coPilot, there.id);
 });

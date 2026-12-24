@@ -29,7 +29,7 @@ const QUEUES = [
 
 export function ticketsView(reads, query = {}) {
   const { run = null } = query;
-  const tabs = tabsOf(reads.runs, reads.items, reads.numbers, reads.agents, reads.added, reads.lanes);
+  const tabs = tabsOf(reads.runs, reads.items, reads.agents, reads.added, reads.lanes);
   const tab = run === null ? landingFor(tabs) : tabFor(tabs, run);
   if (!tab) return { repo: null, groups: [] };
   const { items } = reads;
