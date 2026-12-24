@@ -15,7 +15,10 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 const GATE = pathToFileURL(path.join(HERE, '..', 'gate.mjs')).href;
 const FIXTURE = path.join(HERE, 'fixtures', 'spawns', 'spawns.test.mjs');
 
-/** The fixture run through the gate in `mode`, in-process (`--test-isolation=none`) so only its own spawns count. */
+/** Node 22 spells the flag `--experimental-test-isolation` and refuses the newer name. */
+const ISOLATION = `${Number(process.versions.node.split('.')[0]) < 23 ? '--experimental-test-isolation' : '--test-isolation'}=none`;
+
+/** The fixture run through the gate in `mode`, in-process (test isolation off) so only its own spawns count. */
 function gateOnFixture(t, mode, ceiling) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pilot-spawns-'));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
@@ -23,7 +26,7 @@ function gateOnFixture(t, mode, ceiling) {
   const options = JSON.stringify({ cwd: path.dirname(FIXTURE), spawns, ceiling }).slice(1, -1);
   // The census reads an empty table: this pins the count, not the census.
   const script = `const { runGate } = await import(${JSON.stringify(GATE)});
-process.exitCode = runGate(['--test-isolation=none', ${JSON.stringify(FIXTURE)}], { ${options}, read: () => [] });`;
+process.exitCode = runGate(['${ISOLATION}',${JSON.stringify(FIXTURE)}], { ${options}, read: () => [] });`;
   // argv[1] is this file, so the gate's main guard sees an import; NODE_TEST_CONTEXT would make the inner run read as nested.
   const { NODE_TEST_CONTEXT, ...env } = process.env;
   const run = spawnSync(process.execPath, ['--input-type=module', '-e', script, fileURLToPath(import.meta.url)], {
