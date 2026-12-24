@@ -1,5 +1,11 @@
 //! deck-shows-every-ask S1 (spec 4): a thread's body and every message draw the line breaks they
 //! were typed with, an agent's as well as the user's; its resolution too (QA round 2, F1).
+//! status-line-tabs S5 (spec 9): and nothing in a reply is cut off on the right.
+
+use pilot_deck::app::{self, State};
+use pilot_deck::client::{Query, View};
+use pilot_deck::regions::reply::Local;
+use rune::{Env, Runtime, TextEdit};
 
 use crate::support::texts_of;
 
@@ -43,4 +49,134 @@ fn a_resolution_keeps_its_typed_lines() {
         texts.iter().any(|t| t == "first\nsecond\nthird"),
         "the resolution's three lines: {texts:?}"
     );
+}
+
+const WIDTHS: [f32; 4] = [800.0, 1000.0, 1280.0, 1600.0];
+
+/// A table of `columns`, its heads and cells each saying `said`.
+fn table(columns: usize, said: &str) -> String {
+    let row = |cell: &str| format!("|{}\n", format!(" {cell} |").repeat(columns));
+    format!("{}{}{}", row(said), row("---"), row(said))
+}
+
+fn long_table() -> String {
+    table(
+        3,
+        "the deck keeps every reply inside its pane and wraps each long cell onto more lines",
+    )
+}
+
+/// A path of 240 characters with no space to break at, and no `/` or `-` either.
+fn long_path() -> String {
+    format!("C:\\work\\{}", "folder_name\\".repeat(20))[..240].to_string()
+}
+
+fn thread(body: &str, messages: serde_json::Value, resolution: Option<&str>) -> serde_json::Value {
+    serde_json::json!({
+        "title": "Which port?",
+        "kindLine": { "accent": "plain", "state": "pilot", "tone": "pilot", "kind": "question",
+            "at": "2026-11-21T11:20:00Z", "owner": "pilot" },
+        "nav": { "code": "D1", "position": "1/1", "run": "C:/work/alpha" },
+        "body": body,
+        "messages": messages,
+        "resolution": resolution
+    })
+}
+
+/// `said` as an agent's reply and then as the user's.
+fn replies(said: &str) -> serde_json::Value {
+    serde_json::json!([
+        { "by": "pilot", "at": "2026-11-21T11:21:00Z", "text": said },
+        { "by": "you", "at": "2026-11-21T11:22:00Z", "text": said }
+    ])
+}
+
+/// The most any text of the thread, in the whole window `width` wide, is cut by: its drawn width
+/// less its visible width. Tall enough that nothing is scrolled out of sight.
+fn hidden(thread: serde_json::Value, reply: Local, width: f32) -> f32 {
+    let state = State {
+        view: View {
+            screen: "thread".into(),
+            seq: 1,
+            regions: [("thread".to_string(), thread)].into_iter().collect(),
+        },
+        query: Query {
+            screen: "thread".into(),
+            ..Query::default()
+        },
+        regions: pilot_deck::regions::Locals {
+            reply,
+            ..Default::default()
+        },
+        ..State::default()
+    };
+    let mut rt = Runtime::new(state, app::view, (width, 4000.0), Env::new(true, 1.0));
+    rt.frame(0.0);
+    rt.frame(1.0);
+    let all = rt.elements();
+    let page = all
+        .iter()
+        .find(|e| e.key.as_deref() == Some("thread"))
+        .expect("the thread");
+    let inside = format!("{}/", page.path);
+    all.iter()
+        .filter(|e| e.text.is_some() && e.path.starts_with(&inside))
+        .map(|e| e.rect[2] - e.visible[2])
+        .fold(0.0, f32::max)
+}
+
+/// `hidden` at each of the four window widths.
+fn hidden_at_each(thread: &serde_json::Value, reply: impl Fn() -> Local) -> [f32; 4] {
+    WIDTHS.map(|width| hidden(thread.clone(), reply(), width))
+}
+
+#[test]
+fn a_long_table_fits() {
+    let view = thread("Fixture.", replies(&long_table()), None);
+    let cut = hidden_at_each(&view, Local::default);
+    assert!(cut.iter().all(|&px| px < 0.5), "px hidden: {cut:?}");
+}
+
+#[test]
+fn a_long_path_fits() {
+    let view = thread("Fixture.", replies(&long_path()), None);
+    let cut = hidden_at_each(&view, Local::default);
+    assert!(cut.iter().all(|&px| px < 0.5), "px hidden: {cut:?}");
+}
+
+#[test]
+fn the_sending_reply_fits() {
+    let view = thread("Fixture.", serde_json::json!([]), None);
+    let sending = || {
+        let mut reply = Local::default();
+        reply.draft = TextEdit::new(long_path());
+        reply.send("itm_000000000001").expect("a reply to post");
+        reply
+    };
+    let cut = hidden_at_each(&view, sending);
+    assert!(cut.iter().all(|&px| px < 0.5), "px hidden: {cut:?}");
+}
+
+#[test]
+fn the_rest_is_unchanged() {
+    let rest = format!(
+        "A first message of ordinary words.\n\n{}\n```\nlet port = 4321;\n```\n",
+        table(3, "short")
+    );
+    let view = thread(&rest, replies(&rest), Some(&rest));
+    let cut = hidden_at_each(&view, Local::default);
+    assert!(cut[1..].iter().all(|&px| px < 0.5), "px hidden: {cut:?}");
+}
+
+/// The accepted limit: a column is never narrower than rune-kit's least, so eight of them pass an
+/// 800 wide window.
+#[test]
+fn eight_columns_at_800_stay_past_the_pane() {
+    let view = thread(
+        "Fixture.",
+        replies(&table(8, "a cell of rather more words than one line holds")),
+        None,
+    );
+    let cut = hidden(view, Local::default(), 800.0);
+    assert!(cut > 0.5 && cut < 56.0, "px hidden: {cut}");
 }
