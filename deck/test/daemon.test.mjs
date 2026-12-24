@@ -1533,14 +1533,20 @@ test('a caller that sent no progress token is sent no progress: the spec forbids
 test('the stdio client never touches the store: the daemon is the only writer', async () => {
   // Grepping one file's source proved only that this file does not name the store; an
   // import two hops away would have passed it. L3 is a claim about the whole module
-  // graph, so the graph is what is asked: a resolve hook in a child process records
-  // every specifier the client actually pulls in, transitively.
+  // graph, so the graph is what is asked: a resolve hook in a child process records every
+  // specifier the client imports, transitively, and the require cache what it requires.
+  // `register`, not `registerHooks`, which Node 22.13 lacks; its hook runs on a thread of its own.
+  const hooks = `
+    import { writeSync } from 'node:fs';
+    export async function resolve(spec, context, next) { const r = await next(spec, context); writeSync(1, r.url + '\\n'); return r; }
+  `;
   const probe = `
-    import { registerHooks } from 'node:module';
-    const seen = [];
-    registerHooks({ resolve(spec, context, next) { const r = next(spec, context); seen.push(r.url); return r; } });
+    import { writeSync } from 'node:fs';
+    import { createRequire, register } from 'node:module';
+    import { pathToFileURL } from 'node:url';
+    register(${JSON.stringify(`data:text/javascript,${encodeURIComponent(hooks)}`)});
     await import(${JSON.stringify(pathToFileURL(CLIENT).href)});
-    console.log(JSON.stringify(seen));
+    for (const file of Object.keys(createRequire(${JSON.stringify(pathToFileURL(CLIENT).href)}).cache)) writeSync(1, pathToFileURL(file).href + '\\n');
   `;
   const child = spawn(process.execPath, ['--input-type=module', '-e', probe], {
     stdio: ['ignore', 'pipe', 'pipe'],
@@ -1555,7 +1561,7 @@ test('the stdio client never touches the store: the daemon is the only writer', 
   });
   assert.equal(await exited(child), 0, `the probe did not run: ${err}`);
 
-  const graph = JSON.parse(out).map((url) => url.replace(/\?.*$/, ''));
+  const graph = out.split('\n').filter(Boolean).map((url) => url.replace(/\?.*$/, ''));
   assert.ok(graph.length > 3, `the probe saw the client resolve its imports, got ${graph.length}`);
   assert.ok(graph.some((url) => url.endsWith('/deck/tools.mjs')), 'the client reaches the tools');
   // store-dir.mjs only names the store's directory, writes nothing, and the client resolves it.
