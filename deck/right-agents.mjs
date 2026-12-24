@@ -13,7 +13,6 @@ import { randomUUID } from 'node:crypto';
 import { eventsOf, noteRight, rightState } from './rights.mjs';
 import { startHeadless } from './headless-start.mjs';
 import { processOwner } from './lander.mjs';
-import { processTable } from './procs.mjs';
 import { isRunning } from './runs.mjs';
 import { PLUGIN_ID } from '../scripts/reach.mjs';
 
@@ -114,15 +113,20 @@ function handedOver(events, isStart) {
   return `\nAn agent before you saved its work at ${saved.head}, the commit your worktree is on, and ended. Carry on from there: \`pilot self-right work log\` lists its commits, whose subjects say what is done and what is next, and \`pilot self-right work diff\` shows the change so far.`;
 }
 
+/** The process list when the caller read none: it places no pid, so a live one is left alone (deck-never-blocks L7). */
+const notRead = () => {
+  throw new Error('the process list was not read');
+};
+
 /**
  * Start `right`'s agent for `role` unless one is live: `{ started }`, and `why` when it was not. 'live' is also the answer
- * when the process table cannot say, so an agent is never doubled. 'capped' ends the right: `START_CAP` starts in this
+ * when the process table cannot say, with `unplaced: true`, so an agent is never doubled. 'capped' ends the right: `START_CAP` starts in this
  * round moved nothing on. An agent past `AGENT_LIMIT_MS` is stopped by the pid of its own start, only while that pid is
  * known to be it, and the next call replaces it. `deps` carries `now` (ms), `alive`, `table`, `kill` and `startHeadless`'s seams.
  */
 export function ensureRightAgent(right, role, deps = {}) {
   if (!Object.hasOwn(ROLES, role)) return { started: false, why: `no agent for the role ${role}` };
-  const { now = Date.now, alive = isRunning, table = processTable, kill = (pid) => process.kill(pid) } = deps;
+  const { now = Date.now, alive = isRunning, table = notRead, kill = (pid) => process.kill(pid) } = deps;
   const its = (type) => (event) => event.type === type && event.role === role && event.round === right.round;
   const isStart = its('started');
   const last = eventsOf(right.id).findLast(isStart);
@@ -132,7 +136,8 @@ export function ensureRightAgent(right, role, deps = {}) {
     kill(last.pid);
     noteRight(right.id, { type: 'hung', role, round: right.round, pid: last.pid });
   }
-  if (owner !== 'gone') return { started: false, why: 'live' };
+  if (owner === 'unknown') return { started: false, why: 'live', unplaced: true };
+  if (owner === 'ours') return { started: false, why: 'live' };
   // Read after the agent is known gone: its last word may have come since the caller read the right.
   const events = eventsOf(right.id);
   if (rightState(events) !== right.state) return { started: false, why: 'the right has moved on' };

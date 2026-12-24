@@ -12,6 +12,7 @@ import { EVENT } from '../hooks/lib/deck-events.js';
 import { pauseOf } from './deck-pause.mjs';
 import { KIND_REPORT, isOpen, messagesOf } from './items.mjs';
 import { landingSpawnOptions } from './landing.mjs';
+import { readTable } from './off-main.mjs';
 import { oneLine } from './one-line.mjs';
 import { ensureRightAgent } from './right-agents.mjs';
 import { ENDS, eventsOf, noteRight, rightsOf } from './rights.mjs';
@@ -141,46 +142,75 @@ function land({ id, repo }, { log, deps: { spawn = spawnChild, env = process.env
   child.once('exit', () => landing.delete(id));
 }
 
-/** `right`'s next move, if it has one. A paused deck (L7) starts no agent and no landing; one that runs is left to finish. */
+/**
+ * `right`'s next move, if it has one. A paused deck (L7) starts no agent and no landing; one that runs is left to finish.
+ * Answers whether the move waits on the process list, the one thing that can place its agent's pid.
+ */
 function move(right, { paused, log, announce, deps }) {
   if (right.state === 'ended') {
     closeRight(right, { log, announce });
-    return;
+    return false;
   }
-  if (paused) return;
+  if (paused) return false;
   if (right.state === 'landing') {
     land(right, { log, deps });
-    return;
+    return false;
   }
   const role = ROLE_OF[right.state];
-  if (role === undefined) return;
-  const { started, why } = ensureRightAgent(right, role, deps);
+  if (role === undefined) return false;
+  const { started, why, unplaced = false } = ensureRightAgent(right, role, deps);
   if (started) announce('self-right'); // its line in Tickets (S6)
   else if (why !== 'live') log(`[deck] no agent started for self-right ${right.id}: ${why}`);
+  return unplaced;
 }
 
+/** One pass over the rights in `only` or all, each judged on what is stored now. Answers the ids of those that wait on the process list. */
+function pass(deps, { log, announce }, only) {
+  const rights = rightsOf().filter(({ id }) => only === undefined || only.includes(id));
+  if (rights.length === 0) return [];
+  const paused = pauseOf(deckSnapshot()) !== null;
+  return rights.filter((right) => {
+    try {
+      return move(right, { paused, log, announce, deps });
+    } catch (err) {
+      log(`[deck] self-right ${right.id} could not move on: ${err.message}`);
+      return false;
+    }
+  }).map(({ id }) => id);
+}
+
+/** Whether a tick's own read of the process list is still out. */
+let ticking = false;
+/** How old the rows may be when they land: `processOwner` allows a process's start this much, so older ones would double a live agent. */
+const ROWS_LIMIT_MS = 60_000;
+
 /**
- * One pass over every right. Never throws. On a scratch deck (`scratch`) it does nothing without `PILOT_SELF_RIGHT=1`:
- * a copied store can name the user's real repositories (E14). `announce` is the daemon's `announceChange`; `deps` also carries `ensureRightAgent`'s seams.
+ * The daemon's start and its 60 s tick: one pass with no process list, then, for the rights whose agent only the list can
+ * place, a second over fresh rows (deck-never-blocks L7), which reads the rights and the pause again. A tick is skipped
+ * while the last one's read is out. Never rejects. On a scratch deck (`scratch`) it does nothing without `PILOT_SELF_RIGHT=1`:
+ * a copied store can name the user's real repositories (E14). `announce` is the daemon's `announceChange`,
+ * `read` answers the rows' promise, and `deps` carries `ensureRightAgent`'s seams.
  */
-export function tickRights({ scratch = false, log = toLog, announce = () => {}, ...deps } = {}) {
+export async function tickRights({ scratch = false, log = toLog, announce = () => {}, read = readTable, ...deps } = {}) {
+  if (ticking) return;
+  ticking = true;
   try {
     if (scratch && (deps.env ?? process.env).PILOT_SELF_RIGHT !== '1') {
       if (!toldOff.has(log)) log('[deck] self-right is off on a scratch deck');
       toldOff.add(log);
       return;
     }
-    const rights = rightsOf();
-    if (rights.length === 0) return;
-    const paused = pauseOf(deckSnapshot()) !== null;
-    for (const right of rights) {
-      try {
-        move(right, { paused, log, announce, deps });
-      } catch (err) {
-        log(`[deck] self-right ${right.id} could not move on: ${err.message}`);
-      }
-    }
+    const { now = Date.now } = deps;
+    const unplaced = pass(deps, { log, announce });
+    if (unplaced.length === 0) return;
+    // The rows are dated by the question, not the landing, which may be held up.
+    const askedAt = now();
+    const rows = await read();
+    if (now() - askedAt > ROWS_LIMIT_MS) throw new Error('the process list came too late to judge by');
+    pass({ ...deps, table: () => rows, now: () => askedAt }, { log, announce }, unplaced);
   } catch (err) {
-    log(`[deck] the self-rights could not be read: ${err.message}`);
+    log(`[deck] the self-rights could not be judged: ${err?.message ?? err}`);
+  } finally {
+    ticking = false;
   }
 }
