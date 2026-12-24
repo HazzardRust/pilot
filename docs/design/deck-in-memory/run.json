@@ -15,7 +15,7 @@
     },
     {
       "slice": "S2 The deck reads its threads from one shared copy",
-      "state": "pushed 6a75bc9",
+      "state": "integrated",
       "branch": "slice/deck-in-memory-s2",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-deck-in-memory-s2"
     },
@@ -38,7 +38,7 @@
     },
     {
       "slice": "S5 A save that cannot be kept says so and loses nothing",
-      "state": "pushed d7e6f83",
+      "state": "pushed 0800e96",
       "after": [
         "S4"
       ],
@@ -78,7 +78,7 @@
     }
   ],
   "next": "integrate S2, S8 (running), then S4 at 7a5a9e6, S5 rebased on it, S6 rebased on S5 with a take-over lock; S9 builds from S6's tip",
-  "updatedAt": "2026-12-24T19:48:39.144Z",
+  "updatedAt": "2026-12-24T19:59:35.783Z",
   "friction": [
     {
       "agent": "pilot-qa",
@@ -273,6 +273,19 @@
         "Evidence: B6 run: on fresh copies of the real files (876 threads) the take-over took 1.4 s, with 0 differences to the base's readDeck"
       ]
     },
+    "S5": {
+      "at": "0800e96e164ee8edd52a97bbc683c0276ef37287",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: WARN",
+        "Reviewed-by: pilot:database-reviewer: APPROVE",
+        "Review: pilot:typescript-reviewer a11e34b52581b79cc 0/0/1/1/0 0 0 0 2",
+        "Review: pilot:database-reviewer ae75b18bf9c8628ea 0/0/0/1/1 0 0 1 1",
+        "Evidence: B1 test: red, 400 acknowledged and 233 stored; green, acknowledged equals stored in every run (253 to 288 of 400)",
+        "Evidence: B2 test: 12 kills a run, 0 acknowledged replies missing, integrity_check ok; it passed before the change too, and goes red when the writer acknowledges before saving; seeds 697238989, 697249992, 697257920",
+        "Evidence: B3 test: with the database locked and with it full, the caller gets the error, the thread is unchanged, and the same press goes in afterwards; passed before the change too",
+        "Evidence: B4 look: headless Chrome on a fresh scratch deck while a second process wrote: the refusal shown, the text kept, one POST sent, pressing again stored it; not seen in Rune, left to QA"
+      ]
+    },
     "S6": {
       "at": "89c60dbdac70c61428055a704b876c54a02a8a4e",
       "lines": [
@@ -384,12 +397,14 @@
     {
       "agent": "pilot:pilot-implementer",
       "slice": "S5",
-      "start": "2026-12-24T19:32:00.000Z"
+      "start": "2026-12-24T19:32:00.000Z",
+      "end": "2026-12-24T19:52:00.000Z"
     },
     {
       "agent": "pilot:pilot-implementer",
       "slice": "S6",
-      "start": "2026-12-24T19:32:00.000Z"
+      "start": "2026-12-24T19:32:00.000Z",
+      "end": "2026-12-24T19:46:00.000Z"
     }
   ],
   "tests": [
@@ -509,6 +524,15 @@
       "exit": 0,
       "minutes": 16.74,
       "at": "2026-12-24T19:28:50.659Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/deck-in-memory",
+      "sha": "bbc599485cba876328c4b5130069aa7edc6d2785",
+      "scope": "full suite: selection is 53552 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 19.97,
+      "at": "2026-12-24T19:49:28.996Z"
     }
   ]
 }
