@@ -21,18 +21,39 @@
       ],
       "branch": "slice/explorer-any-command-s2",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-explorer-any-command-s2"
+    },
+    {
+      "slice": "S3 A finished stop no longer looks failed (added)",
+      "state": "integrated",
+      "after": [
+        "S2"
+      ],
+      "branch": "slice/explorer-any-command-s3",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-explorer-any-command-s3"
     }
   ],
   "findings": [
     {
-      "source": "reviewer",
+      "source": "security",
       "decision": "kept",
-      "what": "S2 medium: one grep over all programs can crash and hide the rest, so nothing gets ended; now one grep per program",
-      "fixed": "09dba49"
+      "what": "SEC1 low: a push to a pilot branch named just `pilot` is not denied",
+      "fixed": "e8b715b"
+    },
+    {
+      "source": "security",
+      "decision": "kept",
+      "what": "SEC2 low: `gh pr -R owner/repo merge 1` is not denied",
+      "fixed": "e8b715b"
+    },
+    {
+      "source": "qa",
+      "decision": "kept",
+      "what": "Live repeat: a finished stop was reported as failed when Git Bash's grep crashed on an unreadable program",
+      "fixed": "e8b715b"
     }
   ],
-  "next": "pilot integrate of S2 09dba493 is running (if it failed, the S2 row is wrong: set its real state). Then: pilot checks on ubuntu, repeat behaviour 3's live run on the final head, one security review, walkthrough and gate2; gate2 lists the changed 5-minute sentence as assumed.",
-  "updatedAt": "2026-12-24T15:10:01.256Z",
+  "next": "Integrating S3 311ce8c5 (2nd try, spawn ceiling re-pinned; if red, fix the S3 row). Then pilot checks ubuntu; scratch deck + walkthrough (short path, surface true); integrate --trial; gate2 with Security: approve, assumed: 5-minute sentence, A2, A3; e8b715be and 311ce8c5 unreviewed. itm_a58df08cb7b8 waits for Self-right.",
+  "updatedAt": "2026-12-24T15:59:00.492Z",
   "friction": [
     {
       "kind": "drain",
@@ -175,6 +196,17 @@
         "Evidence: B2 test: red before (a rejected stop was missed), green after; the \"could not be stopped\" line, and the reply falls to the pilot",
         "Evidence: B3 run: at 88f6fc1e, 80 s limit, sleep 271: sleep.exe (21792) was outside the explorer's tree before the limit; 14 processes seen, 0 left after; ended line on the thread at 80.8 s"
       ]
+    },
+    "S3": {
+      "at": "311ce8c521b095327f9acbbb0c18a6d36ba9b93d",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE",
+        "Review: pilot:typescript-reviewer a51e1defeb63c159f 0/0/0/2/0 0 0 2 0",
+        "Evidence: live run 1 (limit 80 s, sleep 271): sleep.exe 37688 outside the tree before; 14 seen, 0 left; was-stopped line at 83.5 s",
+        "Evidence: live run 2: sleep.exe 8640 outside the tree before; 14 seen, 0 left; was-stopped line at 83.2 s",
+        "Evidence: test: retry until 30 s, older unreadable program left out, one started by another live shell left out: red, then green",
+        "Evidence: test: pushes to pilot and gh pr -R o/r merge denied: red, then green"
+      ]
     }
   },
   "gate1At": "2026-12-23T00:36:26.803Z",
@@ -250,6 +282,51 @@
       "exit": 0,
       "minutes": 1.02,
       "at": "2026-12-24T15:09:19.508Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/explorer-any-command",
+      "sha": "18cc37b2accf84b47dcfd8d17bb824ae2003e78c",
+      "scope": "full suite: selection is 68124 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 14.93,
+      "at": "2026-12-24T15:25:04.873Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/explorer-any-command-s3",
+      "sha": "59165085b0e636dcc1166a335bfd8786ea2e2abf",
+      "scope": "selected 63 of 878 test files since f7103e9; deferred: selection is 71184 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 1.54,
+      "at": "2026-12-24T15:34:07.537Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/explorer-any-command-s3",
+      "sha": "f8f93e0b9db3f3712706ce3267fad06cb8263725",
+      "scope": "selected 63 of 878 test files since f7103e9; deferred: selection is 71184 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 1.01,
+      "at": "2026-12-24T15:41:20.926Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/explorer-any-command-s3",
+      "sha": "e8b715be03dc0df484f6357a36f938175324f347",
+      "scope": "selected 63 of 878 test files since f7103e9; deferred: selection is 71184 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 0.98,
+      "at": "2026-12-24T15:42:40.245Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/explorer-any-command",
+      "sha": "cf0126b40f3670e144bbbeb24151063ec3b1a00f",
+      "scope": "full suite: selection is 68124 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 14.98,
+      "at": "2026-12-24T15:58:22.922Z"
     }
   ]
 }
