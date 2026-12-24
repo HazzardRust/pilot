@@ -143,7 +143,7 @@
     },
     {
       "slice": "feature",
-      "state": "signed off; landing refused once on a flaky Linux test, now green at 7f6c3ae4; waiting on the lander",
+      "state": "signed off; landing stopped by S18: the gate on merge 377e8dda is red on one timing test",
       "branch": "feat/deck-never-blocks",
       "pr": 286
     },
@@ -166,8 +166,12 @@
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-deck-never-blocks-s17"
     },
     {
-      "slice": "deck-never-blocks",
-      "state": "refused: checks red at 7f6c3ae: gate (ubuntu-latest); nothing pushed"
+      "slice": "S18 A burst of changes still costs few refreshes",
+      "state": "integrating: tests running after the base merge",
+      "after": [
+        "S17"
+      ],
+      "branch": "slice/deck-never-blocks-s18"
     }
   ],
   "findings": [
@@ -267,24 +271,9 @@
       "what": "R2 — four of the five new hold names have no test of their own: they use the same `held` call, which is tested"
     }
   ],
-  "next": "1) UI analyst's successor is live on itm_c73dbd700294. 2) No landing by 03:09Z: reply \"land now\" on itm_698635d200b8, which starts a fresh lander. 3) On landed: see the ON LANDED rows; the itm_612560564b24 architect waits for it. Layers ticket itm_70fd73309b49 queued: not to be planned before the analyst's test has its answer.",
-  "updatedAt": "2026-12-24T02:51:20.487Z",
+  "next": "`pilot integrate slice/deck-never-blocks-s18` runs in the feat worktree; the base (d373484b) is merged there with 377e8dda's gate.mjs. When it has pushed: CI green, the user's answer on the \"one fix added\" question, then reply on itm_698635d200b8 that the lander may `Land again`. gate1 itm_037de2e31d2b waits for the user. Then the ON LANDED rows.",
+  "updatedAt": "2026-12-24T04:52:51.295Z",
   "friction": [
-    {
-      "agent": "pilot-qa",
-      "what": "QA HAND-OFF 3, once S16 is in: pilot test --as qa; 6 idle minutes; a reply right after a start (EARLY=1); a timed closing report; Sign off on a quiet machine; the Differences question, walkthrough, gate2 with `Security: approve`",
-      "evidence": "harness: the scratchpad's qa-dnb folder, rest.sh and ab.sh, one job at a time; delete run-* after. Not probed live: E1, E4, E5, E8 to E11, E14 to E20, part of E6"
-    },
-    {
-      "agent": "pilot-qa",
-      "what": "OPEN: Sign off with its worktree gone held 980, 1065, 1177 ms at 62 to 75% CPU, over 1 s in 2 of 3 (recorded miss: 684 to 896); a second Sign off 1097, 1000, 961. Repeat on a quiet machine; over 1 s there is a kept finding under spec 4",
-      "evidence": "QA at 78e5d8b3; the bench, 455, 470, 447, and gate posts, 378 to 470, are met"
-    },
-    {
-      "agent": "pilot-qa",
-      "what": "for Gate 2: ASSUMED, a lander due at a restart starts 1 to 2 s later (Q1's fix); a landed gate2 can still read open for 1 to 2 s after a start; E12's second Land again is refused in today's words, not the spec's",
-      "evidence": "QA's messages, 2026-12-23"
-    },
     {
       "agent": "pilot-implementer",
       "what": "S16 HAND-OFF: a8944052, 134 added, 76 removed, clean worktree, installed. Left: `pilot test --as implementer --scope slice --since origin/feat/deck-never-blocks`, whose two file-length checks were red before store-items went to 798 lines; one typescript review; push; report. The pilot took it whole, review fixes to 260 lines",
@@ -469,6 +458,21 @@
       "kind": "drain",
       "what": "read the gate2 with all its messages twice and the test ledger for every repository, in tokens",
       "size": 35000
+    },
+    {
+      "agent": "pilot",
+      "what": "a landing conflict's kept worktree has no node_modules, so the lander's gate cannot start; the lander's allowed commands hold no install, and it neither posted Needs attention nor landed; 30 min lost until the pilot ran npm ci",
+      "evidence": "logs/20261224T031140959Z-test-lander.log: node_modules missing: run npm ci; lander pid 32568, no move after 03:11:41Z"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "live::a_burst_of_changes allows 8 views where a healthy deck gives 2 or 3, so it passes most runs with the regression present, and prints its count only on failure",
+      "evidence": "29 of 30 passed at 73b6eec8 with a mean of 7.20 views"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "two tests hold different line limits for the same file: line-bar 800, facades 799; one extra test run",
+      "evidence": "S18 report, server-wait.mjs"
     }
   ],
   "trailers": {
@@ -692,6 +696,15 @@
         "Evidence: B3 test: a third Sign off in the gap starts alone and the queued one starts at the next settle; one dismissed in the gap never starts; both red on e46b862b",
         "Evidence: B4 test: the store copied in the gap reads queued, and the next start lands it once, red on e46b862b",
         "Evidence: B5 read: `settled` is gone from startQueued and startLanding with its text; write-line.mjs header reads \"a turn is the next pass of the loop, never the caller's own (S17)\""
+      ]
+    },
+    "S18": {
+      "at": "673f2bee6ae0490d420457c97f4a832764be530c",
+      "lines": [
+        "Reviewed-by: typescript-reviewer: WARN",
+        "Evidence: B1 run — views per burst over 30 runs: 2.00 without the feature, 7.20 at 73b6eec8, 2.07 with the fix",
+        "Evidence: B2 test — sixteen posts at once tell a page a few times, not once each (S18): red with 16 notices, then green",
+        "Evidence: B3 run — press bench longest health delay 204 ms, limit 700 ms"
       ]
     }
   },
@@ -1231,6 +1244,24 @@
       "exit": 0,
       "minutes": 15.15,
       "at": "2026-12-23T17:25:46.067Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/deck-never-blocks-s18",
+      "sha": "70091eb1edaabfce90f6020affcb833181298ddf",
+      "scope": "selected 70 of 876 test files since 73b6eec; deferred: selection is 45112 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 1.03,
+      "at": "2026-12-24T04:36:24.605Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/deck-never-blocks-s18",
+      "sha": "673f2bee6ae0490d420457c97f4a832764be530c",
+      "scope": "selected 70 of 876 test files since 73b6eec; deferred: selection is 45112 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 1.02,
+      "at": "2026-12-24T04:37:39.979Z"
     }
   ]
 }
