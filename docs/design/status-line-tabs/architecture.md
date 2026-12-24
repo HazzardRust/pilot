@@ -134,6 +134,7 @@ Width 2; longest stem 4
 | S3 | Rune shows the same line | 1, 2, 4 | `deck/rune/src/regions/usage.rs`, `deck/rune/tests/deck/header.rs`, `deck/rune/tests/deck/layout.rs` | S2 (`usageView`) | `pilot:rust-reviewer` | [S3](slices/S3.md) |
 | S4 | Tabs carry the repository's name and no deck number | 5, 6, 7, 8 | `deck/tab-names.mjs` (new), `deck/tabs.mjs`, `deck/ui/render-strip.mjs`, `deck/ui/render-pages.mjs`, `deck/view/{strip,tabs,queue,thread}.mjs`, `deck/server-tools.mjs`, `deck/server-routes.mjs`, `deck/store-runs.mjs`, `deck/tools.mjs`, `deck/runs.mjs`, `deck/ui/deck.css`, `deck/rune/src/regions/tabs.rs`, `deck/rune/tests/deck/header.rs`, `agents/pilot.md`, `GLOSSARY.md`, ADRs, tests | S3 (`header.rs`) | `pilot:typescript-reviewer`, `pilot:rust-reviewer` | [S4](slices/S4.md) |
 | S5 | Replies fit the window in Rune | 9 | `deck/rune/src/regions/thread.rs`, `deck/rune/tests/deck/thread_breaks.rs` | – | `pilot:rust-reviewer` | [S5](slices/S5.md) |
+| S6 | Long words outside tables wrap in Rune (added at QA) | 9 | `deck/rune/src/thread_table.rs`, `deck/rune/src/theme.rs`, `deck/rune/tests/deck/thread_breaks.rs`, `deck/rune/tests/deck/thread_table.rs` | S5 (`thread_table.rs`) | `pilot:rust-reviewer` | [S6](slices/S6.md) |
 
 S1 is the walking skeleton: a real payload goes through the shared builder and prints the finished line in a terminal.
 
@@ -160,4 +161,5 @@ On a separate test deck with made-up data, with no window on the user's desktop:
 | S3 | planned | – | – | – | S2 | 1, 2, 4 |
 | S4 | planned | – | – | – | S3 | 5, 6, 7, 8 |
 | S5 | planned | – | – | – | – | 9 |
-| Status line and tab names | planned | feat/status-line-tabs | – | – | S1-S5 | 1-10 |
+| S6 (added) | planned | – | – | – | S5 | 9 |
+| Status line and tab names | planned | feat/status-line-tabs | – | – | S1-S6 | 1-10 |
