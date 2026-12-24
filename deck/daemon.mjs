@@ -36,7 +36,7 @@ import { held, mark } from './hold-log.mjs';
 import { holdIdle } from './idle.mjs';
 import { reconcileLanders } from './lander.mjs';
 import { adoptLandings, closeLandedAtStart, landingsRunning } from './landing.mjs';
-import { announceChange } from './server-wait.mjs';
+import { announceChange, changes, CHANGED_FOR_BROWSER } from './server-wait.mjs';
 import { judgeOffMain } from './liveness.mjs';
 import { offMain, readTable } from './off-main.mjs';
 import { oneLine } from './one-line.mjs';
@@ -228,8 +228,8 @@ export async function main() {
     console.error('[deck] the store did not open:', err.message);
   }
   // The view worker loads when a client comes to follow the deck, not here: even an empty one is 9 MB an idle deck has no room for.
-  server.on('request', ({ url }) => {
-    if (url.split('?', 1)[0] === '/events') startViews();
+  changes.on('newListener', (event) => {
+    if (event === CHANGED_FOR_BROWSER) startViews();
   });
   // This start's own writes are one to a turn, behind the requests already in line, so they are no hold of their own (spec 4).
   const turn = startTurns(Promise.resolve());

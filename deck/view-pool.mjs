@@ -42,6 +42,7 @@ export function createViewPool({ entry = WORKER_ENTRY, timeoutMs = 10_000, loadM
   const sent = [];
   let worker = null;
   let ready = false;
+  let closed = false;
   // The load's until the worker is ready, then the oldest job's.
   let timer = null;
 
@@ -70,6 +71,8 @@ export function createViewPool({ entry = WORKER_ENTRY, timeoutMs = 10_000, loadM
     if (worker !== gone) return; // a dropped worker's last word: its jobs were answered when it was dropped
     worker = null;
     unlimit();
+    // With no job to hear why, the log does; `close` is no failure.
+    if (sent.length === 0 && !closed) console.error(`[deck] the view worker stopped (${reason}); the next view starts another`);
     for (const job of sent.splice(0)) job.reject(new ViewUnavailable(`the view worker stopped (${reason})`));
   };
 
@@ -91,7 +94,6 @@ export function createViewPool({ entry = WORKER_ENTRY, timeoutMs = 10_000, loadM
     ready = false;
     limit(loadMs, `not ready in ${loadMs} ms`);
     timer.unref(); // a job waiting on the load holds the process by the worker
-    started.unref();
     started.on('message', ({ ready: loaded, text, error, needsWriter }) => {
       if (worker !== started) return;
       if (loaded) {
@@ -109,6 +111,7 @@ export function createViewPool({ entry = WORKER_ENTRY, timeoutMs = 10_000, loadM
     // An uncaught throw in the worker arrives here before its exit; unheard, it would throw on main.
     started.on('error', (err) => (failure = err));
     started.on('exit', (code) => fail(started, failure?.message ?? `exit code ${code}`));
+    started.unref(); // last: a `message` listener refs it
   };
 
   const hung = (stuck, why) => {
@@ -128,6 +131,7 @@ export function createViewPool({ entry = WORKER_ENTRY, timeoutMs = 10_000, loadM
     start,
     build: (asked, roster) => new Promise((resolve, reject) => dispatch({ asked, roster, resolve, reject })),
     close: async () => {
+      closed = true;
       await worker?.terminate();
     },
   };
