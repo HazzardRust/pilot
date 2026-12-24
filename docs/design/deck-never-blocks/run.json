@@ -5,6 +5,12 @@
   "branch": "feat/deck-never-blocks",
   "base": "hazzardrust-pilot",
   "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-deck-never-blocks",
+  "qa": {
+    "branch": "qa/deck-never-blocks",
+    "worktree": "C:\\Users\\jrylk\\Projects\\pilot-qa-deck-never-blocks",
+    "url": "http://127.0.0.1:60387",
+    "pid": 30104
+  },
   "artefact": "docs/design/deck-never-blocks/architecture.md",
   "slices": [
     {
@@ -137,7 +143,7 @@
     },
     {
       "slice": "feature",
-      "state": "in QA: paused for S17",
+      "state": "in QA: walkthrough posted, CI green at c8e249c",
       "branch": "feat/deck-never-blocks",
       "pr": 286
     },
@@ -152,19 +158,23 @@
     },
     {
       "slice": "S17 Two quick Sign offs never freeze the deck",
-      "state": "pushed 1c4576e",
+      "state": "integrated",
       "after": [
         "S16"
       ],
       "branch": "slice/deck-never-blocks-s17",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-deck-never-blocks-s17"
+    },
+    {
+      "slice": "deck-never-blocks",
+      "state": "refused: timed out after 30 min"
     }
   ],
   "findings": [
     {
       "source": "qa",
       "decision": "kept",
-      "what": "Q1 — a start with something to write stalls the deck 1.4 to 4.3 s, over spec 4's 1 s; same fix as N3. Now 549, 550, 607 ms",
+      "what": "Q1 — a start with something to write stalls the deck 1.4 to 4.3 s, over spec 4's 1 s; same fix as N3. Now 322 to 607 ms",
       "fixed": "d27b2294"
     },
     {
@@ -181,7 +191,14 @@
     {
       "source": "qa",
       "decision": "kept",
-      "what": "Q4 — two Sign offs 100 ms apart with both worktrees gone stall the deck 1253 to 1657 ms (E14) and 992, 1065 ms (E13), over spec 4's 1 s. OPEN: QA is fixing it"
+      "what": "Q4 — two Sign offs 100 ms apart with both worktrees gone stall the deck 1253 to 1657 ms (E14) and 992, 1065 ms (E13), over spec 4's 1 s. With S17: E14 544 to 653, E13 496 to 694",
+      "fixed": "60588b19"
+    },
+    {
+      "source": "security",
+      "decision": "kept",
+      "what": "Q5 — a queued landing refused before it spawns, with a store write that keeps failing, was retried on every pass of the loop. A robustness note, not a security finding",
+      "fixed": "c8e249c0"
     },
     {
       "source": "fundamentalist",
@@ -250,69 +267,9 @@
       "what": "R2 — four of the five new hold names have no test of their own: they use the same `held` call, which is tested"
     }
   ],
-  "next": "S17 (1c4576ed) is integrating onto e46b862b, its security review beside it. Then `pilot checks <tip> --wait 45` and a fresh QA in the existing QA worktree for part 2 (friction's QA HAND-OFF for part 2): quiet runs, probes, walkthrough, gate2.",
-  "updatedAt": "2026-12-23T17:01:59.138Z",
+  "next": "User merges PR #296 (itm_d18b17f4d5ae). Then reply \"land now\" on itm_698635d200b8; the cap numbers for the lander's gate.mjs conflict are there. On landed: Findings: on the report; tell co-pilot a69c64d15f272c2b3 and UI analyst a88ce53009751c0f8 the test hold is over; spawn the deck-in-memory architect; remove worktree pilot-fix-main-into-pilot.",
+  "updatedAt": "2026-12-24T01:44:14.759Z",
   "friction": [
-    {
-      "agent": "pilot",
-      "what": "S14 stays as built at 153 added lines, over the 150 limit; review fixes may take it to 200. Integrate only with the whole second press measured under 1 s in 3 runs and the note test shown red on dea56bec",
-      "evidence": "main, 2026-12-23, on S14's numbers: settle hold 729-1088 ms before, 375-516 after"
-    },
-    {
-      "agent": "pilot-implementer",
-      "what": "the bench script stops 3.5 s after the second press, but the first landing finished 6 to 9 s after the first, so a first profile missed it; a profile is also lost if the bench ends before BENCH_PROF_MS",
-      "evidence": "S14; press14.mjs in the gate-ping folder takes GAP and TAIL"
-    },
-    {
-      "agent": "pilot-co-pilot",
-      "what": "S14's notes for the reviews: the press itself is now the longest hold, 520, 493 and 580 ms (three reads, two writes, one parse), so a loaded machine can pass 700 ms; if the settle's write fails, the row note and the close are lost with it",
-      "evidence": "S14's report at e08c9112; whole second press 624, 594, 698 ms at 18, 18, 54% CPU"
-    },
-    {
-      "agent": "pilot-co-pilot",
-      "what": "S6's bench now pings from before the first view and drops the user's session pids and lander records from the copy, so its figures include the cold start: compare only with 7f65464f run through the same script with --root, never with older figures",
-      "evidence": "S6 at 29b95645, B1 to B5 built, bench, gate and review to come"
-    },
-    {
-      "agent": "pilot-implementer",
-      "what": "S6's limit for Gate 2: a route the driven test does not load can still call an already listed function (processTable, say) on main without failing either test; a call in a function not yet listed fails the suite",
-      "evidence": "S6's review MEDIUM, fixed in part at b2512078: the driven test now loads home, a thread, /api/view and /api/record; planted processTable() in /api/view went red, 1922 ms"
-    },
-    {
-      "agent": "pilot-co-pilot",
-      "what": "S6 B6 MISSED, S15 added: a first press during the start's warm-up held the deck 1967 ms in 1 run of 3 (438, 475 the others; base press 1 is 176 to 240). S15 fixes it and reruns the bench 10 times",
-      "evidence": "S6's report at bf49cb2b; warmEncoder, deck/daemon.mjs, since S13; cause read in the code, not proven"
-    },
-    {
-      "agent": "pilot-co-pilot",
-      "what": "S6's pages step and an import line (b08ded5e, bf49cb2b) came after its review at 1b33d1ad; the feature's reviews read them",
-      "evidence": "S6's report"
-    },
-    {
-      "agent": "pilot-implementer",
-      "what": "deck/testUtils.mjs clears PILOT_DECK_DIR on import, so a script that sets it first writes to a temporary home; and old bench folders stay in Temp, one with a deck.json from 15 December",
-      "evidence": "S6's report; bench-deck-Ird5yZ left alone, not ours"
-    },
-    {
-      "agent": "pilot",
-      "what": "S15 taken whole at 211 changed lines, review fixes to 260. Integrate only if its report shows: a warm-up that throws or never ends leaves no press waiting (tests); the hung-up session guard red without it; 10 runs with the longest hold (each under 1 s) and the longest press wait apart. Over 1 s, or a press over 3 s: stop, send main the numbers with the alternative, warm before taking presses",
-      "evidence": "main, 2026-12-23. Gate 2 states both figures beside 176 to 240 ms before this feature"
-    },
-    {
-      "agent": "pilot-implementer",
-      "what": "S15's cause confirmed: first write 145 to 197 ms with the warm-up finished, 536 to 1009 cut short, 608 to 860 with none; in the real daemon the warm-up was still running at press 1 in 3 runs of 3",
-      "evidence": "S15's message, 7.23 MB store copy, 3 runs each"
-    },
-    {
-      "agent": "pilot-co-pilot",
-      "what": "For Gate 2, S15's 10 runs: longest time without an answer 434, 681, 438, 235, 572, 410, 474, 347, 354, 577 ms; press 1 waited 692, 726, 385, 215, 315, 548, 639, 435, 218, 843 ms. Before this feature press 1 took 176 to 240 ms, so the first press after a start is slower, never frozen over 1 s",
-      "evidence": "S15's report at bffedcb2, 7.23 MB store copy, CPU mean 26 to 53%"
-    },
-    {
-      "agent": "pilot-co-pilot",
-      "what": "OPEN, to judge with step 7's findings: at a start, closeLandedAtStart, noticeExported, landing adoption and the lander check can still write before the warm-up ends and hold the deck 0.5 to 1 s, perhaps 1.6; not timed. Moving the first two behind it is a small change in daemon.mjs",
-      "evidence": "S15's report, pushback; order against L8 to be checked"
-    },
     {
       "agent": "pilot-implementer",
       "what": "server-routes and server-wait had no spare lines, so S15 joined existing lines to make room",
@@ -452,6 +409,66 @@
       "agent": "pilot-implementer",
       "what": "plain `node --test` fails 11 drift, gate2 and planted-git tests that pass the gate's way, on the base too; `pilot test` took 12.7 minutes and printed nothing until its end",
       "evidence": "S17's report at 1c4576ed"
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "Q5, kept, to add to findings with its sha: a queued landing refused before it spawns, with a store write that keeps failing, was retried on every pass of the loop (6 tries in 5 passes, 1 after QA's fix). ASSUMED: after such a disk fault it waits for the next stored settle or start",
+      "evidence": "security review of e46b862b..1c4576ed (a4a7247bcedd68b5a): APPROVE, 0 security findings; QA's test"
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "timed at 60588b19, longest wait, load 9 to 15% before: Sign off with worktree gone 552, 467, 655; second one 593, 672, 729; E14 616, 544, 653; E13 530, 651, 630; start with a write 322; closing report 221; gate1 299, gate2 287. E4, E14, E15 pass live on Q5's fix",
+      "evidence": "QA's message, 2026-12-23"
+    },
+    {
+      "agent": "pilot-co-pilot",
+      "what": "S17's agent rows are my estimates, up to 7 minutes late: S17 ended by 17:01, its security review ran from 17:02 to 17:04",
+      "evidence": "integrate finished 17:02:21"
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "at c8e249c0: full suite 6950 pass, 0 fail; bench longest wait 161 ms, no lander or landing from the copy (E20); closing report and two Sign offs seen in a browser. Its practice deck: harness pid 14928, stopped by an empty walk.stop in qa-dnb/live; restarted there with eval \"$(pilot gh-stub)\" && node walk.mjs C:/Users/jrylk/Projects/pilot-qa-deck-never-blocks walk",
+      "evidence": "its store is qa-dnb/live/run-press-walk-fFzny9/store; the record's qa.dir and qa.command refuse both"
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "QA HAND-OFF for the gate2: walkthrough itm_45128c62e3e9, steps 4 and 5 on the first `done`; Differences question itm_7c6f53b61ce9, not blocking. After its Sign off: gate2 at c8e249c0, `Security: approve`, the plain statements, Q5's cost, comment from qa-dnb/comment.md, replacing the one on PR #286",
+      "evidence": "QA's hand-back"
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "any gate in this feature is a full run of 15 minutes, because scripts/gate.mjs changed stops the test selection",
+      "evidence": "QA's hand-back"
+    },
+    {
+      "agent": "pilot-qa",
+      "what": "deck_post takes pr only as #286, not 286: the first gate2 was refused and its whole body sent again",
+      "evidence": "itm_698635d200b8"
+    },
+    {
+      "agent": "pilot",
+      "what": "Landing timed out after 30 min while another run's full suite shared the machine; CPU at 100%, cause likely, not confirmed",
+      "evidence": "itm_698635d200b8 seq 6926; node --test in pilot-slice-self-right-s4 since 11:09"
+    },
+    {
+      "agent": "pilot",
+      "what": "A landing brings main in first and runs the full suite on that inside the same 30-minute limit, so a new commit on main can time out any landing",
+      "evidence": "20261223T234945235Z-main@58e89d9.log: tests alone 1583835 ms"
+    },
+    {
+      "agent": "pilot",
+      "what": "daemon-rss.test.mjs limit of 96 MB sits at this machine's normal reading",
+      "evidence": "96.7 MB failed, 95.8 MB passed on the same commit"
+    },
+    {
+      "agent": "pilot",
+      "what": "Main's merge went red on the spawn cap alone after a 19-minute run with 0 failed tests; the line said 'merged red: 6859 pass, 0 fail' and not why",
+      "evidence": "20261224T012304553Z-main@58e89d9.log, last lines: spawns 14922 over 14899"
+    },
+    {
+      "kind": "drain",
+      "what": "Process lists and long logs read in the pilot while tracing the two landing timeouts",
+      "size": 20000
     }
   ],
   "trailers": {
@@ -683,6 +700,7 @@
     "at": "78e5d8b31c0af744a9e4b3bae2ce22b20e8ba1a3"
   },
   "gate1At": "2026-12-22T23:34:19.955Z",
+  "gate2At": "2026-12-23T23:40:31.110Z",
   "agents": [
     {
       "agent": "pilot-implementer",
@@ -889,7 +907,13 @@
     },
     {
       "agent": "security-reviewer",
-      "start": "2026-12-23T17:08:30.000Z"
+      "start": "2026-12-23T17:08:30.000Z",
+      "end": "2026-12-23T17:10:40.000Z"
+    },
+    {
+      "agent": "pilot-qa",
+      "start": "2026-12-23T17:03:30.000Z",
+      "end": "2026-12-23T17:38:00.000Z"
     }
   ],
   "tests": [
@@ -1198,6 +1222,15 @@
       "exit": 0,
       "minutes": 12.71,
       "at": "2026-12-23T17:00:09.686Z"
+    },
+    {
+      "where": "qa",
+      "branch": "qa/deck-never-blocks",
+      "sha": "c8e249c0e3cdf9623639a5956ea55e288f51ae52",
+      "scope": "full suite: scripts/gate.mjs changed",
+      "exit": 0,
+      "minutes": 15.15,
+      "at": "2026-12-23T17:25:46.067Z"
     }
   ]
 }
