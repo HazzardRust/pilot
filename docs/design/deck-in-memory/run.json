@@ -11,11 +11,11 @@
       "slice": "S1 One command prints how long the deck freezes",
       "state": "pushed 918293f",
       "branch": "slice/deck-in-memory-s1",
-      "worktree": "C:/Users/jrylk/Projects/pilot-deck-in-memory-s1"
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-deck-in-memory-s1"
     },
     {
       "slice": "S2 The deck reads its threads from one shared copy",
-      "state": "implementing",
+      "state": "pushed 8945405",
       "branch": "slice/deck-in-memory-s2",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-deck-in-memory-s2"
     },
@@ -27,12 +27,14 @@
     },
     {
       "slice": "S4 A reply saves one thread, into the database",
-      "state": "planned",
+      "state": "implementing",
       "after": [
         "S2",
         "S3",
         "S8"
-      ]
+      ],
+      "branch": "slice/deck-in-memory-s4",
+      "worktree": "C:/Users/jrylk/Projects/pilot-deck-in-memory-s4"
     },
     {
       "slice": "S5 A save that cannot be kept says so and loses nothing",
@@ -50,13 +52,13 @@
     },
     {
       "slice": "S7 Screens look threads up instead of scanning",
-      "state": "pushed 4ab166e",
+      "state": "integrated",
       "branch": "slice/deck-in-memory-s7",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-deck-in-memory-s7"
     },
     {
       "slice": "S8 The deck runs on Node 22.13 and says so",
-      "state": "implementing: 9 tests red on Node 22.13.0, red on the base too, being fixed before it goes in",
+      "state": "pushed f3ad11c",
       "branch": "slice/deck-in-memory-s8",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-deck-in-memory-s8"
     },
@@ -71,8 +73,8 @@
       ]
     }
   ],
-  "next": "integrate S7 (running), S3, S1; rebase S2 on that tip and give it the full run; S8 turns 9 tests green on Node 22.13.0; then S4",
-  "updatedAt": "2026-12-24T18:21:53.432Z",
+  "next": "integrate S1, S3 (running), then S2 rebased on that tip, then S8; S4 stage A builds on a local merge of S2, S3 and S8 and is moved onto the feature tip once they are in",
+  "updatedAt": "2026-12-24T18:41:20.892Z",
   "friction": [
     {
       "agent": "pilot-qa",
@@ -167,6 +169,11 @@
       "what": "two source scans refuse a preload in scripts/, and nothing there says it belongs in test/lib",
       "evidence": "S1: one extra gate run and a file move",
       "size": 1.4
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "quiet-reporter skips cancelledByParent results without naming them",
+      "evidence": "on 22.13 a test cancelled by a drained event loop is counted but not named (scripts/quiet-reporter.mjs)"
     }
   ],
   "trailers": {
@@ -200,6 +207,18 @@
         "Evidence: B3 run: 0 of 43 screens differ on a store copy, in two runs with different sets of 41 threads; also 0 of 35 per-repository homes and 0 of 35 owed lists; the usage line's live percentage blanked",
         "Evidence: B4 run: home at 8740 threads, median CPU of 5: base 22453 ms, this tree 579 ms (453-687); machine load 31% just after, 16 CPUs, Node 26.12.1"
       ]
+    },
+    "S8": {
+      "at": "f3ad11cebd68b1677a162b7f1546f1c703fb96f8",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE",
+        "Review: pilot:typescript-reviewer a2e929002ea8ca6c4 0/0/0/0/0 0 0 0 0",
+        "Review: pilot:typescript-reviewer a0a21cfe5edad4dd7 0/0/0/1/0 0 0 0 0",
+        "Evidence: B1 test: opening the database prints nothing; red on 22.13.0 with a plain import, green on 22.13.0 and 26",
+        "Evidence: B2 test: other warnings still print; green on 22.13.0 and 26, a guard never seen red",
+        "Evidence: B3 run: pilot doctor under Node 22.12.0 printed fail Node: 22.12.0 is below >=22.13.0 / install Node 22.13.0 or later",
+        "Evidence: B4 run: floor job of run 51642950732: tests 6991, pass 6962, fail 0, skipped 29; the 9 tests red on 22.13.0 before were fixed in test code only, none skipped"
+      ]
     }
   },
   "gate1At": "2026-12-24T06:05:23.922Z",
@@ -219,7 +238,8 @@
     {
       "agent": "pilot:pilot-implementer",
       "slice": "S8",
-      "start": "2026-12-24T17:36:00.000Z"
+      "start": "2026-12-24T17:36:00.000Z",
+      "end": "2026-12-24T18:43:00.000Z"
     },
     {
       "agent": "pilot:pilot-implementer",
@@ -237,6 +257,11 @@
       "slice": "S1",
       "start": "2026-12-24T18:04:00.000Z",
       "end": "2026-12-24T18:26:00.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S4",
+      "start": "2026-12-24T18:45:00.000Z"
     }
   ],
   "tests": [
@@ -302,6 +327,24 @@
       "exit": 1,
       "minutes": 14.98,
       "at": "2026-12-24T18:18:10.936Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/deck-in-memory-s8",
+      "sha": "f3ad11cebd68b1677a162b7f1546f1c703fb96f8",
+      "scope": "selected 121 of 879 test files since 982e3a5; deferred: package.json changed",
+      "exit": 0,
+      "minutes": 4.99,
+      "at": "2026-12-24T18:22:00.986Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/deck-in-memory",
+      "sha": "982e3a5835369d916e3b8e9d8c41c0e7685bc89d",
+      "scope": "full suite: selection is 60271 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 16.49,
+      "at": "2026-12-24T18:38:11.915Z"
     }
   ]
 }
