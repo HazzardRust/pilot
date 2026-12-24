@@ -24,7 +24,7 @@ import { fireStash, stashesDue } from './stash.mjs';
 import {
   DeckRefusal, MAX_TEXT_BYTES, MAX_WAIT_REPLIES, deckLanes, deckSnapshot, fallBack, fallbackDue, listItems, listRuns, markDelivered, postItem, repliesSince,
 } from './store.mjs';
-import { writeTurn } from './write-line.mjs';
+import { tellPagesOf, writeTurn } from './write-line.mjs';
 import { CONFLICT_TURN_MS } from './store-items.mjs';
 import { crewWaitsDue, noteCrewWait, noteIdle } from './store-tickets.mjs';
 import { withLiveExplorers } from './explorer-summons.mjs';
@@ -339,8 +339,8 @@ const refuseWithoutSecret = (response, pathname, file) =>
 const CHANGED_FOR_BROWSER = 'deck-changed-browser';
 const CHANGED_FOR_WAITER = 'deck-changed-waiter';
 const changes = new EventEmitter();
-// One listener per parked `deck_wait`, and a machine may have several sessions waiting.
-changes.setMaxListeners(0);
+changes.setMaxListeners(0); // one listener per parked `deck_wait`, and a machine may have several sessions waiting
+const tellPages = tellPagesOf(() => changes.emit(CHANGED_FOR_BROWSER));
 
 /**
  * How many pages read `/events` and how many sessions are parked in `deck_wait`, each the event's own listener
@@ -364,7 +364,7 @@ export const parkedOn = (kind, itemId, repo) =>
  */
 function announceChange(source) {
   noteNotice(source);
-  changes.emit(CHANGED_FOR_BROWSER);
+  tellPages(); // once for a line of writes, not once each (deck-never-blocks S18)
   if (source !== 'reply' && source !== 'tool:deck_post') return held(`change:${source}`, tellWaiters);
   setImmediate(() => { mark(`change:${source}`); try { tellWaiters(); } catch (err) { console.error(`[deck] a ${source} missed the waits:`, err); } });
 }
