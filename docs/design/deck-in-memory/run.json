@@ -47,7 +47,7 @@
     },
     {
       "slice": "S6 The way back, the backup and the recovery",
-      "state": "pushed 88a8b93",
+      "state": "integrated",
       "after": [
         "S4"
       ],
@@ -68,12 +68,13 @@
     },
     {
       "slice": "S9 Screens never answer unavailable while loading",
-      "state": "implementing",
+      "state": "pushed 4824cab; its measurements wait for S11",
       "after": [
         "S1",
         "S5",
         "S6",
-        "S7"
+        "S7",
+        "S11"
       ],
       "branch": "slice/deck-in-memory-s9",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-deck-in-memory-s9"
@@ -86,10 +87,19 @@
       ],
       "branch": "slice/deck-in-memory-s10",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-deck-in-memory-s10"
+    },
+    {
+      "slice": "S11 The run record answers without searching every thread again",
+      "state": "pushed daf00de",
+      "after": [
+        "S10"
+      ],
+      "branch": "slice/deck-in-memory-s11",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-deck-in-memory-s11"
     }
   ],
-  "next": "S6 is being integrated; then S10 (a5cc7e0), then S9; then the full CI wait, sweep, principles review and QA",
-  "updatedAt": "2026-12-24T21:36:31.543Z",
+  "next": "integrating S10; then S9's bench on a quiet machine (rebased on S11 daf00de), then integrate S11, then S9",
+  "updatedAt": "2026-12-24T21:48:32.707Z",
   "friction": [
     {
       "agent": "pilot-qa",
@@ -293,6 +303,17 @@
       "agent": "pilot:pilot-implementer",
       "what": "made most of its edits with Node scripts instead of Edit or Write, against its rules, as S6's implementer did",
       "evidence": "S10, by its own report; a hook stopped only a later sed -i"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "the bench rounds ran before the slices they depended on and must be repeated",
+      "evidence": "S9: about 15 min of rounds on 88a8b93f, before S10 and S11",
+      "size": 15
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "pilot store export writes exported.json into the store it reads, so it cannot be used read-only on the real one",
+      "evidence": "S9 and S11 both worked around it with a copy"
     }
   ],
   "trailers": {
@@ -419,6 +440,16 @@
         "Evidence: B5 run: one reply, 5 alternating rounds of 250: 7.46 ms before, 8.10 ms after, median of the medians",
         "Evidence: by reading only: restore, backup and import each take the take-over lock"
       ]
+    },
+    "S11": {
+      "at": "daf00de3c32b982427bb4608b9d3f28f6522a6a0",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE",
+        "Review: pilot:typescript-reviewer a912d170a44332875 0/0/0/1/0 0 0 0 1",
+        "Evidence: B1 test: parkedTicketOf and ownerFilter give the same answers frozen and unfrozen over parked, open, resolved and missing tickets, and past a repeated id",
+        "Evidence: B2 test: four times the threads took 15 times the looks before, under 6 times now; red first",
+        "Evidence: B3 run: GET /api/record, median of 5: 196 to 43 ms at the real size (878 threads), 23559 to 446 ms at ten times"
+      ]
     }
   },
   "gate1At": "2026-12-24T06:05:23.922Z",
@@ -529,6 +560,12 @@
       "slice": "S10",
       "start": "2026-12-24T21:27:00.000Z",
       "end": "2026-12-24T21:43:00.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S11",
+      "start": "2026-12-24T21:58:00.000Z",
+      "end": "2026-12-24T22:14:00.000Z"
     }
   ],
   "tests": [
@@ -693,6 +730,15 @@
       "exit": 0,
       "minutes": 20.17,
       "at": "2026-12-24T21:14:56.194Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/deck-in-memory",
+      "sha": "e77d96da9d5b68324bf27d0847f03bff8b45aa00",
+      "scope": "full suite: scripts/gate.mjs changed",
+      "exit": 0,
+      "minutes": 17.4,
+      "at": "2026-12-24T21:37:52.783Z"
     }
   ]
 }
