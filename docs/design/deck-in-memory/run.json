@@ -68,7 +68,7 @@
     },
     {
       "slice": "S9 Screens never answer unavailable while loading",
-      "state": "pushed 4824cab; its measurements wait for S11",
+      "state": "pushed f810b9a",
       "after": [
         "S1",
         "S5",
@@ -81,7 +81,7 @@
     },
     {
       "slice": "S10 No save is lost while the store is being replaced",
-      "state": "pushed a5cc7e0",
+      "state": "failed gate: checks red at 0fcb3c8: floor; S12 fixes it",
       "after": [
         "S6"
       ],
@@ -96,36 +96,20 @@
       ],
       "branch": "slice/deck-in-memory-s11",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-deck-in-memory-s11"
+    },
+    {
+      "slice": "S12 The failing-save tests fail a save on Node 22.13 too",
+      "state": "pushed d999e2a",
+      "after": [
+        "S10"
+      ],
+      "branch": "slice/deck-in-memory-s12",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-deck-in-memory-s12"
     }
   ],
-  "next": "integrating S10; then S9's bench on a quiet machine (rebased on S11 daf00de), then integrate S11, then S9",
-  "updatedAt": "2026-12-24T21:48:32.707Z",
+  "next": "self-pause at 226k; integrating S12 (d999e2a) onto 0fcb3c8f; next: settle two one-off reds that may be S6's backup process (slow-read:87, scratch-seed ENOENT); S11 (daf00de), S9 (f810b9a); full CI wait; bug sweep, security (trigger hit), principles, QA on PR 297",
+  "updatedAt": "2026-12-24T22:58:01.740Z",
   "friction": [
-    {
-      "agent": "pilot-qa",
-      "what": "a gate2 that carries a QA comment, and any deck_status on the ticket, rebuilds the PR body from the branch and undoes a correction made on the PR",
-      "evidence": "deck/server-tools.mjs:373, :535; #286 at 23:40:39Z"
-    },
-    {
-      "agent": "pilot-qa",
-      "what": "pilot deck --stop refuses a deck a QA harness started, so it was stopped by pid",
-      "evidence": "pid 30104 is not a scratch deck"
-    },
-    {
-      "kind": "drain",
-      "what": "deck_read of a gate2 with its QA comment, and deck_ticket up ten times one place a call",
-      "size": 12000
-    },
-    {
-      "agent": "pilot",
-      "what": "A question closed by its 20-minute default was announced by a hook as 'a landing ended short', asking for a gate2 reply that does not exist",
-      "evidence": "itm_e73ada021f58, seq 6924, default: true"
-    },
-    {
-      "agent": "pilot-architect",
-      "what": "Store tests write and read deck.json by hand instead of through one helper",
-      "evidence": "374 lines in 120 files, by its count"
-    },
     {
       "agent": "pilot-architect",
       "what": "A plain node --test bypasses the machine's test slots; three whole deck suites ran that way beside a landing",
@@ -314,6 +298,32 @@
       "agent": "pilot:pilot-implementer",
       "what": "pilot store export writes exported.json into the store it reads, so it cannot be used read-only on the real one",
       "evidence": "S9 and S11 both worked around it with a copy"
+    },
+    {
+      "agent": "pilot:pilot-co-pilot",
+      "what": "the wait after an integrate reads the Ubuntu leg alone, so the floor job was red over four integrations unseen",
+      "evidence": "floor red at d7f8d63, e77d96d, e1ce2bf, 0fcb3c8, the same 4 tests; the ubuntu leg read green each time",
+      "size": 4
+    },
+    {
+      "agent": "pilot:pilot-co-pilot",
+      "what": "a CI leg cancelled by the next push reads as red",
+      "evidence": "gate (windows-latest) cancelled at e77d96d and e1ce2bf, pilot checks says red"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "slow-read.test.mjs failed once on the floor job; possibly S6's backup process inherits the test's NODE_OPTIONS preload and takes the block meant for the deck (read, not tested)",
+      "evidence": "CI run 51678567280, slow-read.test.mjs:87, 0 slow lines; deck/backups.mjs execFile passes the environment on"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "pilot checks --leg takes an OS only, so the floor job cannot be waited on by name",
+      "evidence": "S12, by its report"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "scratch-seed.test.mjs failed once with ENOENT while copying its temporary store; possibly the new backup process or lock files come and go during the copy (not tested)",
+      "evidence": "S12: 7087 pass, 1 fail; alone 10 of 10"
     }
   ],
   "trailers": {
@@ -428,6 +438,20 @@
         "Evidence: B4 run: floor job of run 51642950732: tests 6991, pass 6962, fail 0, skipped 29; the 9 tests red on 22.13.0 before were fixed in test code only, none skipped"
       ]
     },
+    "S9": {
+      "at": "f810b9a259ff159627671c6e3bca718baadd8508",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE, before the commit that fixes three of its LOW rows",
+        "Review: pilot:typescript-reviewer a56bc8c2e0dfea2ed 0/0/0/7/0 0 0 3 4",
+        "Evidence: B1 test: a view waits through a 400 ms load with a 200 ms limit; red, no answer in 200 ms, then green",
+        "Evidence: B2 test: ViewUnavailable after loadMs, and the next view gets a new worker; red then green",
+        "Evidence: B3 test: 20 of 20 views held the reply just saved; red only because pool.start was missing",
+        "Evidence: B4 run: ten times the threads: 0 views answered 503; frozen 5860 ms per 100 s, press to view 1256 ms",
+        "Evidence: B5 run: 3 rounds each at 13 to 18 % load, medians: frozen 0 ms per 100 s (base 8669), press to view 91 ms (533), press save 16 ms (130)",
+        "Evidence: added run: before S10 and S11, at 49 to 73 % load, frozen 2101 ms per 100 s, over the 2000 bar; the final tree was not measured under such a load",
+        "Evidence: added run: idle memory 99.4 MB of 104; the worker starts with the first page, not with the deck"
+      ]
+    },
     "S10": {
       "at": "a5cc7e00113cc62a2d906691c9247f5382d68761",
       "lines": [
@@ -449,6 +473,16 @@
         "Evidence: B1 test: parkedTicketOf and ownerFilter give the same answers frozen and unfrozen over parked, open, resolved and missing tickets, and past a repeated id",
         "Evidence: B2 test: four times the threads took 15 times the looks before, under 6 times now; red first",
         "Evidence: B3 run: GET /api/record, median of 5: 196 to 43 ms at the real size (878 threads), 23559 to 446 ms at ten times"
+      ]
+    },
+    "S12": {
+      "at": "d999e2a9b117e0f01077934cc451cd1bd87c17d7",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE",
+        "Review: pilot:typescript-reviewer a8faf2c5998cc9b53 0/0/0/0/1 0 0 0 0",
+        "Evidence: B1 run: the four files on Node 22.13.0 went from 41 pass, 4 fail to 45 of 45; 45 of 45 on 26.12.1",
+        "Evidence: CI run 51678567280: floor green on attempt 2; attempt 1 failed on slow-read.test.mjs:87 alone, cause not settled",
+        "Fixes: floor: ci"
       ]
     }
   },
@@ -553,7 +587,8 @@
     {
       "agent": "pilot:pilot-implementer",
       "slice": "S9",
-      "start": "2026-12-24T21:21:00.000Z"
+      "start": "2026-12-24T21:21:00.000Z",
+      "end": "2026-12-24T22:12:00.000Z"
     },
     {
       "agent": "pilot:pilot-implementer",
@@ -566,6 +601,18 @@
       "slice": "S11",
       "start": "2026-12-24T21:58:00.000Z",
       "end": "2026-12-24T22:14:00.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S11",
+      "start": "2026-12-24T21:38:00.000Z",
+      "end": "2026-12-24T21:48:00.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S12",
+      "start": "2026-12-24T22:15:00.000Z",
+      "end": "2026-12-24T22:58:00.000Z"
     }
   ],
   "tests": [
@@ -739,6 +786,33 @@
       "exit": 0,
       "minutes": 17.4,
       "at": "2026-12-24T21:37:52.783Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/deck-in-memory",
+      "sha": "e1ce2bfc48d37f770962ec31763cc0402d184f74",
+      "scope": "full suite: selection is 53095 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 16.94,
+      "at": "2026-12-24T21:55:16.035Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/deck-in-memory-s9",
+      "sha": "f810b9a259ff159627671c6e3bca718baadd8508",
+      "scope": "selected 101 of 893 test files since a5cc7e0; deferred: scripts/gate.mjs changed, selection is 58810 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 1.41,
+      "at": "2026-12-24T22:09:51.990Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/deck-in-memory-s12",
+      "sha": "0fcb3c8ffd6d7e6304a5e682576e4933cd2e0579",
+      "scope": "full suite: selection is 38003 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 13.44,
+      "at": "2026-12-24T22:29:15.514Z"
     }
   ]
 }
