@@ -114,3 +114,9 @@ Each change to `GLOSSARY.md`, one row per term added, changed or removed, with t
 | 2026-12-23 | deck-message-events | added | Waking message |
 | 2026-12-23 | deck-message-events | added | Deck pause |
 | 2026-12-23 | deck-message-events | changed | Idle |
+| 2026-12-24 | deck-in-memory | changed | Store |
+| 2026-12-24 | deck-in-memory | changed | Store snapshot |
+| 2026-12-24 | deck-in-memory | added | Marker |
+| 2026-12-24 | deck-in-memory | added | Take-over |
+| 2026-12-24 | deck-in-memory | added | Write-back |
+| 2026-12-24 | deck-in-memory | added | Draft |

@@ -89,3 +89,13 @@ index; Node floor and CI. The ticket agreed 6-9 slices; F12 may push it over.
   looked into; some may be the machine, some DNB's own.
 - Throwaway worktree `C:/Users/jrylk/Projects/pilot-probe-deck-in-memory` (detached at DNB, holds an uncommitted rough
   prototype: `deck/deck-draft.mjs`, `deck/store-core.mjs`). Remove with `pilot worktrees remove` when done.
+
+## Corrections (second architect, 2026-12-24)
+
+- Line 12 has evidence of its own on the ticket: "a test drives a gate2 settle through the shared copy without a TypeError".
+- The hang: a throwing `t.after` skips the later ones, so a store directory that cannot be removed leaves a test server open. Probe: a file
+  with two `t.after` hooks ends with exit 0, and is killed at 15 s (exit 124) when the first throws. On the prototype
+  `client-rejoin.test.mjs` fails twice with EPERM at `deck/testUtils.mjs:101` but does end, so which file hung is still not shown.
+- F16: Immer's async and pitfalls pages do not say whether a finished draft stays usable. Still unconfirmed.
+- F11: the status line reads only `decks`, so the marker carries `decks` and the hook stays as it is (L7).
+- The prototype worktree still stands: `pilot worktrees remove` keeps it as dirty, and `main` was asked. An earlier draft is the first code block of the ticket body in `~/.claude/pilot/audits/deck-slow-2026-12-23/`.
