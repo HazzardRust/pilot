@@ -263,11 +263,13 @@ export function importStore(argv, deps = {}) {
   }
   const { file, dir, bundle, roots, existing, given } = plan;
   const rootLines = bundle.roots.map((name) => `root ${name} = ${roots[name]}`);
+  const backup = path.join(dir, 'deck.json.bak'); // the last deck's, under the name the next backup writes
   if (plan.dryRun) {
     out(`dry run: pilot store import ${file} would write into ${dir}`);
     for (const [name, bytes] of bundle.entries) out(`entry ${name} ${bytes.length} bytes`);
     for (const line of rootLines) out(line);
     if (existing.length > 0) out(`would set aside ${existing.length} files under replaced-${localDay(now())}/`);
+    if (fs.existsSync(backup)) out(`would set aside deck.json.bak as deck.json.bak.replaced-${localDay()}`);
     out('dry run: 0 files written');
     return 0;
   }
@@ -291,7 +293,9 @@ export function importStore(argv, deps = {}) {
   }
 
   let aside;
+  let keptBackup;
   try {
+    if (fs.existsSync(backup)) keptBackup = setAside(backup, 'replaced');
     const machineFile = path.join(dir, 'machine.json');
     const hasMachine = fs.existsSync(machineFile);
     closeStore(dir); // Windows moves no open file
@@ -317,6 +321,7 @@ export function importStore(argv, deps = {}) {
   out(`imported ${file} into ${dir}: ${deck.items.length} items, ${Array.isArray(deck.records) ? deck.records.length : 0} records, ${archives} month archives`);
   for (const line of rootLines) out(line);
   if (aside) out(`the store it replaced is kept in ${aside}`);
+  if (keptBackup) out(`the last backup of the deck before it is kept as ${keptBackup}`);
   // Printed, never run (spec 11): each open run's worktree this machine lacks.
   for (const line of rebuildLines(fromStored(deck, emptyMachine(), roots), fs.existsSync)) out(`rebuild: ${line}`);
   return 0;

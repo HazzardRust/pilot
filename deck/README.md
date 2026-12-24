@@ -27,6 +27,8 @@ each Claude session spawns. Read the modules in this order, then the rest as the
 | `archive.mjs` | the archive's one read-only seam: every record kind's rows off the store files, credentials withheld |
 | `audit.mjs` | the housekeeping audit report: checked, ranked, rendered, kept in the store |
 | `awake.mjs` | the keep-awake hold: the in-flight rule, the per-OS holder, the tick |
+| `backup-run.mjs` | the process one backup runs in |
+| `backups.mjs` | the running deck's backups: at start, then hourly when the store changed, each in a process of its own so the deck keeps none of its memory (deck-in-memory A1) |
 | `blocked-shape.mjs` | checks a ticketed `Blocked:` question or walkthrough is posted blocking |
 | `budget.mjs` | the per-session agent split set by `pilot budget` |
 | `call-log.mjs` | the call log: one row of token counts and tool names per model call, copied from the transcripts each half hour, never a prompt, reply or command (ADR 0275) |
@@ -133,13 +135,14 @@ each Claude session spawns. Read the modules in this order, then the rest as the
 | `stopper-logs.mjs` | the log stopper kinds C4-C8 and `readLogs`, which `stoppers.mjs` calls once to read each log in the store dir with its rotation (`classifier.log`, `tests/ledger.jsonl`, `handoff-trace.jsonl(.old)`, `wrapper.log(.old)`), names a missing file, and counts the lines it could not read; times, verdicts, minutes and ids only |
 | `stoppers.mjs` | `pilot stoppers --from <iso> --to <iso> [--blocking]`: the stopper ledger recounted read-only over `storeItems` (deck.json and the month archives), numbers and fixed labels only |
 | `stoppers-blocking.mjs` | `blockingReplay`: `--blocking`'s replay of answered blocking questions as if posted plain, under `store-defaults`' own `defaultable` and `DEFAULT_MS`, split `Blocked` and `decision` |
-| `sqlite.mjs` | the one import of `node:sqlite`: `openDatabase(file, { readOnly })`, with SQLite's own ExperimentalWarning on Node 22 held back (deck-in-memory S8) |
+| `sqlite.mjs` | the one import of `node:sqlite`: `openDatabase(file, { readOnly })`, and `exclusively(file, use)`, a lock between processes that a killed one does not keep, with SQLite's own ExperimentalWarning on Node 22 held back (deck-in-memory S8) |
 | `stale-save.mjs` | `StaleSave`: the refusal of a save made from a deck that has been saved since (deck-in-memory L9) |
 | `stalled-waits.mjs` | the daemon's 5-minute scan: an unbounded wait shell past 50 minutes under a live run's `claude` is stopped through `gc`, and the run's repository told (wait-deadlines S3) |
 | `stash.mjs` | the stash seam: which held tickets the yield timers stash (`stashesDue`), the stash itself (`fireStash`), and the answer that resumes one and tells the pilot `Resumed <id>` (`resumeIn`) (stuck-stash S2) |
 | `status-command.mjs` | `pilot status`: the deck's url, pid, version against the plugin's, uptime, live agents, and deck.log's last 20 lines; reads only (daemon-lifecycle spec 8, 9) |
 | `status.mjs` | the slice table and its Yours column |
 | `store-archive.mjs` | the store's month archive: closed items over 30 days old moved to `deck.archive-YYYY-MM.json`, read back by id |
+| `store-back.mjs` | the database written back as `deck.json` and `machine.json`: by hand for the previous version, and as the backup `deck.json.bak` (deck-in-memory A1, A4) |
 | `store-bundle.mjs` | the bundle: the allowlisted portable part of a store as one gzipped JSON document with a manifest |
 | `store-codec.mjs` | stored paths: every structured path in the store as `@<root>/<rel>` against this machine's roots |
 | `store-core.mjs` | the store's core: `readDeck` and `writeDeck`, the refusals and validators, added decks |
@@ -150,8 +153,8 @@ each Claude session spawns. Read the modules in this order, then the rest as the
 | `store-landers.mjs` | the standing lander's record per repository in the store: pid, start, last move, moveless exits (standing-lander S2, A4) |
 | `store-move.mjs` | `pilot store export`: the bundle written, `exported.json` marked, and work on no remote listed |
 | `store-read-as.mjs` | `readAs`: what a read makes of a thread an older deck stored, without a version bump |
-| `store-recovery.mjs` | the store's backup: `deck.json.bak` kept before each write, and a corrupt store set aside and recovered from it |
-| `store-restore.mjs` | `pilot store restore`: the backup swapped in by hand, refused while a deck serves the store on any port |
+| `store-recovery.mjs` | reads `deck.json.bak` as a deck, sets a file aside under a dated name, and recovers a corrupt `deck.json` from its backup |
+| `store-restore.mjs` | `pilot store restore`, the backup swapped in by hand, and `pilot store write-back`: refused while a deck serves the store on any port |
 | `store-steps.mjs` | a ticket's human steps: the steps thread's one writer, the user's Done, and the ticket's one close the report shares |
 | `store-stage.mjs` | a ticket entering a stage: its state, its place in that stage's queue, and its first green entry |
 | `store-tickets.mjs` | the store's ticket queue: moving, taking and merging tickets, the lane switches |
@@ -159,7 +162,7 @@ each Claude session spawns. Read the modules in this order, then the rest as the
 | `store-snapshot.mjs` | the store's tree the view and the parked waits share, deep-frozen, and the key that changes with every save |
 | `store-file.mjs` | a real `deck.json` of any version: read, recovered from its backup, upgraded in memory |
 | `store-rows.mjs` | the deck as rows of `deck.db`: a save writes the changed rows in one transaction, a load gives the tree back (deck-in-memory L1, L4) |
-| `store-takeover.mjs` | moves a real `deck.json` into the database and leaves the marker in its place (deck-in-memory L5-L7) |
+| `store-takeover.mjs` | moves a real `deck.json` into the database and leaves the marker in its place; recovers a missing or damaged database from the backup (deck-in-memory L5-L7) |
 | `store-text.mjs` | the store's one door for everything outside it: its text, its change key and its size, never a write |
 | `store-tree.mjs` | the one frozen tree this process holds of the store: replaced by each save, brought up to date from the rows newer than it, read whole again only when a hand puts a file there (deck-in-memory L1, L3) |
 | `store.mjs` | the store's public functions, called only inside the daemon |

@@ -44,6 +44,7 @@ import { holdLeash, leashFrom } from './leash.mjs';
 import { probeDeck } from './probe.mjs';
 import { STALL_AGE_S, noteStall, reapStalled } from './stalled-waits.mjs';
 import { archiveOld, listItems, listLiveRuns, postItem, storeDir } from './store.mjs';
+import { startBackups } from './backups.mjs';
 import { closeStore } from './store-rows.mjs';
 import { openOrRecover } from './store-takeover.mjs';
 import { noticeExported } from './exported.mjs';
@@ -287,6 +288,7 @@ export async function main() {
     }
   };
   timed('archive', setInterval)(archive, ARCHIVE_EVERY_MS).unref();
+  startBackups(); // now and hourly, in a process of its own (deck-in-memory A1)
   // A wait stuck past the stall age under a live registered run is stopped and its repository told (wait-deadlines S3, A1).
   const stallAgeS = stallAgeOf(process.env, Boolean(leash));
   const note = (repo, line) => {

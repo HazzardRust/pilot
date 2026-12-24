@@ -14,6 +14,21 @@ try {
   process.emitWarning = emitWarning;
 }
 
+/**
+ * What `use` gives, run while no other process is in `exclusively` on `file`, an empty database made for this and
+ * left there. The lock is the system's own, so a killed holder's goes with it. Waits up to 30 s, then throws.
+ */
+export function exclusively(file, use) {
+  const lock = new DatabaseSync(file);
+  try {
+    lock.exec('PRAGMA busy_timeout = 30000');
+    lock.exec('BEGIN IMMEDIATE');
+    return use();
+  } finally {
+    lock.close();
+  }
+}
+
 /** A connection to `file`: every commit flushed, a 2 s wait on a lock, and WAL when it may write. */
 export function openDatabase(file, { readOnly = false } = {}) {
   const db = new DatabaseSync(file, { readOnly });

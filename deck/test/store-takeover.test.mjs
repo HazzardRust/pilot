@@ -1,8 +1,12 @@
 /** `deck/store-takeover.mjs` (deck-in-memory spec 6, 14; L5-L7): a real `deck.json` moves into the database, and nothing on the way loses it. */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import { once } from 'node:events';
 import fs from 'node:fs';
 import path from 'node:path';
+import { setTimeout as sleep } from 'node:timers/promises';
+import { fileURLToPath } from 'node:url';
 
 import { draftOf, settle } from '../deck-draft.mjs';
 import { localDay } from '../store-recovery.mjs';
@@ -68,6 +72,34 @@ test('a kill in the take-over loses nothing', async (t) => {
       assert.deepEqual(portable(nextStart(dir)), RECORDED);
       assert.equal(JSON.parse(read(dir, 'deck.json')).version, 5);
       assert.deepEqual(portable(nextStart(dir)), RECORDED, 'and the start after it');
+    });
+  }
+});
+
+const HOLDER = fileURLToPath(new URL('./fixtures/take-over-holder.mjs', import.meta.url));
+test('two processes taking over one deck.json take turns, and a killed one holds up nobody', { timeout: 60_000 }, async (t) => {
+  for (const end of ['finishes', 'killed']) {
+    await t.test(`the first ${end}`, async (t) => {
+      const dir = aRealStore(t);
+      const first = spawn(process.execPath, [HOLDER, dir, end], { stdio: ['ignore', 'ignore', 'inherit'] });
+      const over = once(first, 'exit');
+      t.after(() => first.kill('SIGKILL'));
+      while (!fs.existsSync(path.join(dir, 'held'))) {
+        assert.equal(first.exitCode, null, 'the first is still in its take-over');
+        await sleep(10);
+      }
+
+      fs.writeFileSync(path.join(dir, 'arrived'), '');
+      openOrRecover(dir);
+      const waited = fs.existsSync(path.join(dir, 'leaving'));
+      postTo(dir, 'acknowledged');
+      closeStore(dir);
+      const [code] = await over;
+
+      assert.ok(nextStart(dir).items.some((item) => item.title === 'acknowledged'), 'the save the second made is kept');
+      assert.ok(waited, 'the second waited for the first');
+      if (end === 'finishes') assert.equal(code, 0);
+      assert.deepEqual(filesLike(dir, 'deck.db.'), [], 'the deck was moved once, and nothing half made is left');
     });
   }
 });
