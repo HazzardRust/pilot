@@ -21,16 +21,18 @@
  * every command it started, and one deck line on the thread says so.
  */
 
+import { randomUUID } from 'node:crypto';
+
 import { held } from './hold-log.mjs';
 import { headlessArgs, startHeadless } from './headless-start.mjs';
 import { KIND_STEPS, OWNER_ANSWER_MS, isOpen, messagesOf, ownerOf } from './items.mjs';
-import { processTable } from './procs.mjs';
+import { offMain, readTable } from './off-main.mjs';
 import { readDeck } from './store-core.mjs';
 import { noteDeck } from './store-items.mjs';
 import { markDelivered } from './store-runs.mjs';
 import { TOOLS } from './tools.mjs';
 import { EVENT } from '../hooks/lib/deck-events.js';
-import { isWindows, killTree } from '../hooks/lib/platform.js';
+import { isWindows } from '../hooks/lib/platform.js';
 import { PLUGIN_ID } from '../scripts/reach.mjs';
 
 /** The one deck tool the explorer may call: its answer, or its pass with `to` (L5). */
@@ -166,14 +168,17 @@ function summonAgain(itemId, deps) {
   }
 }
 
-/** End `pid` and everything it started. Off Windows the tree is read from the process table; there `taskkill` finds it. */
-const stopTree = (pid) => killTree(pid, { table: isWindows() ? undefined : processTable() });
+/** The variable that marks a start (S2): everything an explorer runs inherits its value, a new one per start. */
+const START_MARK = 'PILOT_EXPLORER_START';
 
-/** At the limit: end the child's tree, then say on the thread which way that went. Never throws, since it runs on a timer in the daemon. */
-function endAtLimit(itemId, child, stop) {
-  let line = 'The explorer was stopped after 5 minutes. A command it started may be half done: check before running it again.';
+/** End `pid` and everything it started, off main. Off Windows the tree is read from the process table; there `mark` finds what `taskkill` misses. */
+const stopStart = async (pid, mark) => offMain('../hooks/lib/platform.js', 'killStart', pid, mark, { table: isWindows() ? undefined : await readTable() });
+
+/** At the limit: end the child's tree, then say on the thread which way that went. Never rejects, since it runs on a timer in the daemon. */
+async function endAtLimit(itemId, child, mark, stop) {
+  let line = 'The explorer was stopped after 5 minutes. A command it started may be half done, and a program it left running separately may still be going: check before running it again.';
   try {
-    stop(child.pid);
+    await stop(child.pid, mark);
   } catch (err) {
     console.error(`[deck] the explorer on ${itemId} (pid ${child.pid}) could not be stopped:`, err.message);
     child.kill?.(); // the explorer alone, so it frees its thread and its deck slot; what it started may run on
@@ -201,15 +206,16 @@ export function summonExplorer(itemId, deps = {}) {
   const waiting = unhanded(item);
   if (waiting.length === 0) return { started: false, why: 'no reply is waiting' };
   // The fixed argv, the brief on stdin, the env, `NO_START` and the absolute `claude` are `startHeadless`'s.
-  const start = startHeadless({ ...explorerSpec(), cwd: item.repo, brief: explorerPrompt(item, waiting) }, deps);
+  const id = randomUUID();
+  const start = startHeadless({ ...explorerSpec(), extraEnv: { [START_MARK]: id }, cwd: item.repo, brief: explorerPrompt(item, waiting) }, deps);
   if (!start.started) return start;
   const { child } = start;
-  const { stop = stopTree, limitMs = OWNER_ANSWER_MS } = deps;
+  const { stop = stopStart, limitMs = OWNER_ANSWER_MS } = deps;
   live.set(itemId, child);
   endsBy.set(child, Date.now() + limitMs);
   let spawned = false;
   // A child still running when its reply falls back to the pilot is ended, so a hung one never holds its thread or a deck slot.
-  const timer = setTimeout(() => endAtLimit(itemId, child, stop), limitMs);
+  const timer = setTimeout(() => endAtLimit(itemId, child, `${START_MARK}=${id}`, stop), limitMs);
   timer.unref?.();
   const release = () => {
     clearTimeout(timer);

@@ -138,6 +138,8 @@ function gitBashes(env) {
  * that then exits, so the program's Windows parent is dead and `taskkill /T` never finds it. `mark`, a `NAME=value`
  * unique to this start and set in its environment, is the proof a program is this start's. Returns only once a pass
  * finds none left; throws when one stays, the list cannot be read, or there is no Git Bash to read it with.
+ * Tried and not reached: a program run with a cleaned environment (`env -i`), and a Windows one that outlives the
+ * Windows program that started it (`cmd /c start /b`), which Git Bash does not list.
  */
 function killStart(pid, mark, opts = {}) {
   killTree(pid, opts);
