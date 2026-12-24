@@ -116,22 +116,27 @@ A1, A2, A3 and A8 are answered: L11, L10, L12 and L8.
 - **A4** Too big is about 800 changed lines, a guess: builders of 600 to 900 lines peaked near 220,000 tokens, and the warning comes at 225,000.
 Tradeoff: 57 of 108 past features would have fitted one layer. A higher limit relies more on line 7's hand-over.
 Level: technical.
+  Verdict: stands
 
 - **A5** The size is a body line, `Expected size: 640 changed lines in 1 layer` (or `in 2 layers and 1 slice`), on the Gate 1 and above the §8 table, not a new `deck_post` field.
 Tradeoff: a line can be mistyped, so a Gate 1 without a readable one is refused. Rejected: a field, whose schema every pilot and architect call would carry.
 Level: technical.
+  Verdict: stands
 
 - **A6** A part's file may hold 120 lines instead of 60.
 Tradeoff: a longer read for each reader. Rejected: 60, which a whole GUI's behaviours and pictures do not fit.
 Level: technical.
+  Verdict: stands
 
 - **A7** Usage and time come from `pilot analytics <slug> --compare`, run by the pilot for its `Findings:` reply.
 Tradeoff: a few minutes at the end of a run. Rejected: the deck reading transcripts, which would block it.
 Level: technical.
+  Verdict: stands
 
 - **A9** Whole pieces are layers; the small parts that serve them are slices: what they share, a risky part proven first, their join, and fixes added later.
 Tradeoff: a large join is still called a slice. Rejected: calling every part of a new plan a layer.
 Level: functionality. Question: itm_fe2d6efd62a3
+  Verdict: stands — assumed: small parts are slices, itm_fe2d6efd62a3 open
 
 - red team: a check that wanted reasons from every plan would refuse the old plans line 9 protects. It now applies only to a plan with the size line, which the deck demands of every new Gate 1.
 - red team: once the installed deck is back it reads the real ticket's one part as a small plan and would let it skip QA. So the swap back waits until that ticket has landed or is parked.
@@ -139,19 +144,28 @@ Level: functionality. Question: itm_fe2d6efd62a3
 - red team: S1 and S3 would both have written the rule for which part is a slice. S1 owns the words and counts; S3 only checks the counts against the reasons.
 - red team: fixes added after Gate 1 made "Built in 1 layer" false. The report counts the record's rows, less the plan's layers, as slices (E6).
 
-### How QA runs the real ticket (L8)
+### How the real ticket runs (L8)
 
 What the unlanded deck writes that the installed one does not know: `size` and `layers` on a signed ticket's plan. The installed deck ignores both and keeps them; nothing else in the store changes, by reading the code.
 
-1. On a scratch deck first, over a copy of the store, prove the list under **Unconfirmed**. A failure there stops the test and goes to the pilot.
-2. The pilot names the ticket to the user: the smallest queued one that expects more than 300 changed lines, so it gets QA, and touches none of this feature's files.
-3. Wait until no landing is running. Tell the user on the deck that theirs is about to stop, that every session shares the new one, and that any Gate 1 needs the size line.
-4. Back up the store with `pilot store export <file>`. Stop the deck by the pid its own health answer gives, then `pilot deck --from <this feature's worktree>`.
-5. Start the ticket's session with `claude --plugin-dir <worktree>`. The installed plugin is not swapped. The ticket has its own Gate 1, branch, QA and Gate 2; this feature's Sign off does not land it.
-6. Once it has landed or is parked, and no landing is running, stop that deck by its pid, start the installed one, and tell the user it is back. This comes before this feature's own Gate 2 is posted.
-7. If QA fails: park the ticket, end its session, keep its branch unlanded, and do step 6. Its plan is cut again under whichever rules stand. The backup is restored only if the installed deck cannot read the store, since that loses what was written after it.
+**One pilot session at a time.** The deck hands each reply to a repository's pilot once, whichever session asks first (`markDelivered`, `deck/store-runs.mjs`). It holds one implementing ticket per repository, and frees that hold when a pilot session starts there (`releaseCoPilot`). Two sessions would take each other's replies and lanes, so the pilot closes its session and one new session with the new rules runs the ticket. The pilot does these steps, not QA, whose agent ends with that session.
 
-**Unconfirmed**, for QA to prove in step 1: that the installed deck reads a store the new one wrote; the exact command that brings the installed deck back; that no session restarts the installed deck in the gap; that `--plugin-dir` overrides the installed copy without loading both (ADR 0170 saw both load at reach `everything`; this machine is at `rules`); which copy of `rules/vertical-execution.md` that session reads.
+1. QA proves the **Unconfirmed** list on a scratch deck over a copy of the store, finishes every other check, and posts its walkthrough, which frees the implementing lane. A failure stops here.
+2. The pilot picks the smallest queued ticket that expects more than 300 changed lines, so it gets QA, and touches none of this feature's files.
+3. **The user's go-ahead**, a blocking question with no default. Without a Yes nothing below happens, and this feature waits. That Yes is also the only permission to stop their deck by its pid. It says: which ticket; that it lasts until that ticket has landed or is parked, which may be a day or more; that every session on this computer uses the unfinished deck meanwhile; that other sessions' Gate 1s need the size line; and that replying "give me my deck back" in the chat ends it early.
+4. With no agent of this repository's pilot live and no landing running: `pilot store export <file>`, copy the worktree's `rules/orchestration.md` and `rules/vertical-execution.md` into `<rules dir>/.claude/rules/`, and `npm ci` in the worktree. Tell the user the deck stops now.
+5. Stop the deck by the pid `http://127.0.0.1:4321/api/health` gives, then `pilot deck --from <worktree>`. That is refused if another session brought the installed deck back first: try again, 3 times at most, then leave the installed one up and tell the user.
+6. Save this feature's record last with `deck_status`, its `next` naming the real ticket and this section. Do not run `pilot handoff`: it clears the old window, which would carry on under the old rules.
+7. The user's steps, given to them with the paths filled in:
+   - In the pilot's window, type `/exit`.
+   - In a new PowerShell window, one line at a time: `cd C:\Users\jrylk\Projects\pilot`, `$env:CLAUDE_CODE_ADDITIONAL_DIRECTORIES_CLAUDE_MD='1'`, `claude --plugin-dir <worktree> --add-dir <rules dir> --agent pilot:pilot --settings C:\Users\jrylk\.claude\pilot\start-settings.json`
+   - Until step 9, do not press Start for this repository or type `pilot start`: both open a session with the old rules.
+8. That session picks the run up from its record and takes the real ticket through its own Gate 1, branch, QA and Gate 2. This feature's Sign off does not land it. The comparison is run as `node <worktree>/bin/pilot.mjs analytics <slug> --compare`, since `pilot` alone is the installed one.
+9. **Going back**, once the ticket has landed or is parked, no agent is live and no landing is running: save this feature's record last, stop that deck by its pid, start the installed one with `pilot deck`, and tell the user it is back. The user then types `/exit` in that window, and `pilot start` in `C:\Users\jrylk\Projects\pilot`. Only then is this feature's Gate 2 posted.
+
+**Ending early**, on the user's word or a failure: live agents finish their step and push, then the real ticket is parked, or released if it is implementing. Its branch stays, unlanded. A blocking question on it, resume or drop, keeps the old rules from picking it up. It is not built further until this feature has landed, because the installed deck would let its one part skip QA. Then step 9. Line 5's evidence is missing in that case, so the pilot asks the user how to finish this feature. The backup is restored only if the installed deck cannot read the store, since that loses what was written after it.
+
+**Unconfirmed**, for step 1: that the installed deck reads a store the new one wrote; that `pilot deck` brings the installed one back; that step 7's command loads the worktree's copy alone, hooks and rules included, though the settings file also turns the installed one on (ADR 0170 saw both load at reach `everything`; this machine is at `rules`); that the new session picks up the record; that a blocking question keeps the parked ticket from being picked up.
 
 ## 7. Out of scope
 
