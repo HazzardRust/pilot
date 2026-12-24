@@ -179,8 +179,9 @@ const POLL_MS = 1_000;
  * 2026-12-25, deck-in-memory S5 on S4: a sum, not a measurement. The full run at S4's integration read `spawns 15140`; S5's
  *   store-safety.test.mjs adds 14 (node 14, git 0, under `node scripts/gate.mjs <file>`): 12 writers killed and 2 that write at once.
  *   SPAWN_CEILING is 15140+14+12+9 (A4, S7); GIT_CEILING is unchanged.
+ * 2026-12-25, deck-in-memory S6 on S5: a sum, not a measurement: 15175 plus the 2 (node 2, git 0) store-takeover.test.mjs adds; GIT_CEILING is unchanged.
  */
-export const SPAWN_CEILING = 15175;
+export const SPAWN_CEILING = 15177;
 /** The most git processes a full suite may start (land-batching S7, S6, test-body-git S13, prune-worktrees, prune-run-trees, remote-run-branches); see the dated lines above. */
 export const GIT_CEILING = 13511;
 /** The preload every node of the suite loads, so a grandchild's spawns count too. */

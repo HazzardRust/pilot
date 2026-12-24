@@ -16,12 +16,12 @@ try {
 
 /**
  * What `use` gives, run while no other process is in `exclusively` on `file`, an empty database made for this and
- * left there. The lock is the system's own, so a killed holder's goes with it. Waits up to `wait` ms, then throws.
+ * left there. The lock is the system's own, so a killed holder's goes with it. Waits up to 30 s, then throws.
  */
-export function exclusively(file, use, { wait = 30_000 } = {}) {
+export function exclusively(file, use) {
   const lock = new DatabaseSync(file);
   try {
-    lock.exec(`PRAGMA busy_timeout = ${wait}`);
+    lock.exec('PRAGMA busy_timeout = 30000');
     lock.exec('BEGIN IMMEDIATE');
     return use();
   } finally {
