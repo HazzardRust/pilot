@@ -72,7 +72,8 @@ function contextTokens(data) {
 
 // The count the line shows: `current_usage`'s, else the last assistant usage in
 // the payload's own transcript (sized by its model, as the guard's fallback
-// sizes it), else null, which the line draws as unknown. Display only (A5): `main()` still
+// sizes it), else null, which the line draws as unknown. Display only (A5):
+// `main()` still writes `contextTokens`' count to the deck entry, never this fallback.
 function shownCount(data) {
   const sent = contextTokens(data);
   if (typeof sent.tokens === 'number') return sent;
