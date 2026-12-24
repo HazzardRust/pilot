@@ -29,7 +29,7 @@ const reads = (items, switches = {}) => ({
 
 /** The page's own Tickets panel for these reads: per queue, each row's title, state label, arrows and Continue. */
 function pageRows(r) {
-  const tabs = tabsOf(r.runs, r.items, r.numbers, r.agents, r.added, r.lanes);
+  const tabs = tabsOf(r.runs, r.items, r.agents, r.added, r.lanes);
   const html = renderStrips(tabFor(tabs, MINE), tabs, r.items);
   return Object.fromEntries(
     html.split('<details class="ticket-queue" data-queue="').slice(1).map((queue) => {
@@ -104,7 +104,7 @@ test('a row carries the page row\'s further lines', () => {
     { id: 'itm_0000000000q1', kind: 'question', title: 'Which?', ticket: 'itm_0000000000r1', blocking: true, postedAt: AT, replies: [] },
     { id: 'itm_0000000000q2', kind: 'question', title: 'Done?', ticket: 'itm_0000000000r1', resolvedAt: AT, postedAt: AT, replies: [] },
   ];
-  const html = renderStrips(tabFor(tabsOf(reads(items).runs, items, {}, {}, [], reads(items).lanes), MINE), [], items);
+  const html = renderStrips(tabFor(tabsOf(reads(items).runs, items, {}, [], reads(items).lanes), MINE), [], items);
 
   const [first, second] = ticketsView(reads(items), { run: MINE }).groups[0].rows;
 
@@ -151,7 +151,7 @@ test('a row built with no signed plan and a running right are on both clients', 
   r.lanes.records = [{ repo: repoKey(MINE), record: { ticket: 'itm_0000000000g1', slug: 'x', slices: [{ slice: 'S1', state: 'implementing' }] } }];
   r.lanes.rights = [{ id: 'a1b2c3d4e5f6', repo: MINE, state: 'fixing', cause: { kind: 'check', branch: 'ann-pilot', text: 'gate (ubuntu-latest)' } }];
   const pageOf = (each) => {
-    const tabs = tabsOf(each.runs, each.items, each.numbers, each.agents, each.added, each.lanes);
+    const tabs = tabsOf(each.runs, each.items, each.agents, each.added, each.lanes);
     return renderStrips(tabFor(tabs, MINE), tabs, each.items);
   };
 

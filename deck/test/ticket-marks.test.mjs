@@ -100,7 +100,7 @@ test('an outside text cannot break the row', (t) => {
   const items = [aTicket('itm_0000000000r1', 'red')];
   const lanes = { coPilots: {}, switches: {}, records: [], rights: rightsOf() };
   const runs = [registered({ repo: REPO, startedAt: AT, pid: process.pid })];
-  const tabs = tabsOf(runs, items, {}, {}, [], lanes);
+  const tabs = tabsOf(runs, items, {}, [], lanes);
 
   const [{ line }] = ticketsView({ items, runs, numbers: {}, agents: {}, added: [], lanes }, { run: REPO }).running;
   const html = renderStrips(tabFor(tabs, REPO), tabs, items);

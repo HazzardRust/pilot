@@ -275,7 +275,7 @@ as a number. An implementer's brief copies the slice header's
 `Model: <sonnet|opus> — <reason>` line, and its spawn runs that model.
 
 The worktree a brief names is `<repo>-<branch-slug>`, created with
-`pilot worktrees add --run <slug>`, not the repository alone: a deck's tab is named after it, and every run would read the same.
+`pilot worktrees add --run <slug>`.
 A command whose directory is not your cwd runs in Bash as `git -C <dir>` or `cd <dir> && { …; }`, never `cd <dir>; …` or a lone `cd`, so a failed `cd` never runs on in the shared checkout.
 
 **A queued message is undelivered.** `SendMessage`'s
@@ -287,8 +287,8 @@ yourself or re-brief it.
 ### The artefact is the state
 
 Its numbering is the run's address book (ADR 0022): a slice is `S‹n› <title>`
-in the artefact and in what `deck_status` sends, a locked decision is `L‹n›`,
-an assumed one `A‹n›`, and `D‹n›` is a deck and nothing else.
+in the artefact and in what `deck_status` sends, a locked decision is `L‹n›`
+and an assumed one `A‹n›`.
 
 `docs/design/<slug>/architecture.md` holds the spec, the design, the locked
 decisions, the assumed decisions still awaiting the user, the slice DAG, the
@@ -298,8 +298,8 @@ worktree, the blockers it names in the slice DAG (the slices
 it comes after — a walking skeleton names none), and the spec lines it
 delivers, with a row for the feature itself (in QA, landed). As
 reports arrive the pilot sends the rows that moved to the deck with
-`deck_status`, with `slug` on every call, the blockers as `after`, and the feature's name as `feature` once it is known, so
-the user's tab reads it and not the working directory. Every `deck_status` that moves a row carries the current `next`: it is the
+`deck_status`, with `slug` on every call, the blockers as `after`, and the feature's name as `feature` once it is known, which
+heads the run's status. Every `deck_status` that moves a row carries the current `next`: it is the
 save state. A row sent replaces only the cells it names;
 the others stay, and a row leaves with `drop: true`. Only the pilot makes that
 call. The artefact's table is the plan, and the run
