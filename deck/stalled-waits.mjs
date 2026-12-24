@@ -138,27 +138,39 @@ export function stalledWaits(table, { runs, stallAgeS = STALL_AGE_S }) {
 }
 
 /**
- * One scan (L5, L6): one read of the process table, `stalledWaits` over it and the live runs, `gc` stopping each
- * with its tree, then `note(repo, line)` for each stop that went. `holder(row)` names the agent whose call started
- * a wait, or null, and defaults to the one subagent whose Bash call ran the row's script (`holderOfCommand`, S4,
- * reading only transcripts written since the shell began); `kill(pid, tree)` defaults to `gc`'s `stopper` over the same table. A read failure is one line
- * and stops nothing. Answers `gc`'s lines, none when nothing is stalled.
+ * The stop of one scan: `gc` over the stalled `rows`, each with its tree. Plain data both ways, so the daemon runs it
+ * as one job off its main thread (deck-never-blocks S2). `kill(pid, tree)` defaults to `gc`'s `stopper` over the same table.
  */
-export function reapStalled({ read, runs, kill, note, holder, stallAgeS = STALL_AGE_S }) {
+export function stopStalled(rows, table, kill = stopper(table)) {
+  return gc(rows, { kill: (pid) => kill(pid, true) });
+}
+
+/**
+ * One scan (L5, L6): one read of the process table, `stalledWaits` over it and the live runs, `stop(rows, table)`
+ * (`stopStalled`) stopping them; `read` and `stop` may answer promises. Then `note(repo, line)` for each stop that went. `holder(row)` names the agent whose call started
+ * a wait, or null, and defaults to the one subagent whose Bash call ran the row's script (`holderOfCommand`, S4,
+ * reading only transcripts written since the shell began). A read failure is one line
+ * and stops nothing; a stop that gave no answer is one line and notes nothing. Answers `gc`'s lines, none when nothing is stalled.
+ */
+export async function reapStalled({ read, runs, stop, note, holder, stallAgeS = STALL_AGE_S }) {
   holder ??= (row) => {
     const found = holderOfCommand(row.repo, row.script, { since: Date.now() - row.ageS * 1000 - 60_000 /* the call is logged just before its shell starts */ });
     return found && `${found.agentType} ${found.agentId}`;
   };
   let table, rows;
   try {
-    table = read();
+    table = await read();
     rows = stalledWaits(table, { runs: runs(), stallAgeS });
   } catch (err) {
     return [`stalled waits: could not read the process table, nothing stopped: ${oneLine(err?.message ?? err, 200)}`];
   }
   if (rows.length === 0) return [];
-  const stop = kill ?? stopper(table);
-  const lines = gc(rows, { kill: (pid) => stop(pid, true) });
+  let lines;
+  try {
+    lines = await stop(rows, table);
+  } catch (err) {
+    return [`stalled waits: the stop of ${rows.map((row) => row.pid).join(', ')} gave no answer: ${oneLine(err?.message ?? err, 200)}`];
+  }
   rows.forEach((row, k) => {
     if (!lines[k]?.startsWith('stopped ')) return;
     let by = null;

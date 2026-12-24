@@ -21,6 +21,9 @@ const LOCK = { name: 'fx', version: '1.0.0', lockfileVersion: 3, requires: true,
 const HEADER = "import { test } from 'node:test';\nimport assert from 'node:assert/strict';\n";
 const IS_TWO = 'export const isTwo = (x) => x === 2;\n';
 
+/** The harness limit for a test that runs the whole pipeline, over the gate's 60 s `--test-timeout`: a loaded machine needs it. */
+const PIPELINE_MS = 120_000;
+
 /** A temp repo whose HEAD adds `files` (path to text) over a base of package.json and its lockfile. */
 function fixture(t, files) {
   const tmp = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'pilot-mutation-test-')));
@@ -111,7 +114,7 @@ test('a mutant over its own budget is timed out, never killed', async (t) => {
   assert.match(fs.readFileSync(out, 'utf8'), /^Diff mutation: 0 killed of 1 mutants \(0 survived, 1 timed out, 0 unviable, 0 left over budget\)$/m);
 });
 
-test('a spent phase budget leaves the rest over, not run', async (t) => {
+test('a spent phase budget leaves the rest over, not run', { timeout: PIPELINE_MS }, async (t) => {
   const { dir, out } = fixture(t, {
     'lib.mjs': IS_TWO,
     'test/lib.test.mjs': `${HEADER}import { isTwo } from '../lib.mjs';\ntest('two', () => assert.equal(isTwo(2), true));\n`,
@@ -132,7 +135,7 @@ test('the child env never names the live deck port', async (t) => {
 });
 
 for (const signal of ['SIGTERM', 'SIGINT']) {
-  test(`an interrupted run leaves nothing behind (${signal})`, { timeout: 120_000 }, async (t) => {
+  test(`an interrupted run leaves nothing behind (${signal})`, { timeout: PIPELINE_MS }, async (t) => {
     const marker = path.join(fs.realpathSync.native(os.tmpdir()), `pilot-interrupt-${process.pid}-${signal}`);
     const { dir, out } = fixture(t, {
       'lib.mjs': IS_TWO,

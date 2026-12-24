@@ -14,8 +14,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { EVENT } from '../hooks/lib/deck-events.js';
-import { killTree } from '../hooks/lib/platform.js';
-import { landingSpawnOptions, watch } from './landing.mjs';
+import { landingSpawnOptions, stopTree, watch } from './landing.mjs';
 import { findCredential } from './store.mjs';
 import { noteDeck } from './store-items.mjs';
 
@@ -87,7 +86,7 @@ export function startPrWrite(ticketId, repo, deps = {}) {
     const child = spawn(process.execPath, [PILOT_BIN, 'pr', '--ticket', ticketId], { ...landingSpawnOptions(repo, env), windowsHide: true });
     watch(child, {
       clock,
-      kill: (held) => killTree(held.pid, { group: true }),
+      kill: (held) => stopTree(held.pid),
       timeoutMs: PR_WRITE_TIMEOUT_MS,
       done: ({ code, stdout, stderr, error, timedOut }) => {
         if (error) settle({ ok: false, line: `pilot pr could not start (${error.message})` });

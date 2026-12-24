@@ -102,6 +102,37 @@ export function moveTicket(id, direction) {
  */
 export function takeTicket(id) {
   const deck = readDeck();
+  const item = takeById(deck, id);
+  writeDeck(deck);
+  return item;
+}
+
+/**
+ * `takeTicket` on each of `ids` in one write of `deck`, which the caller just read (deck-never-blocks S13); `within(taken)`
+ * may change it in that write. A refused ticket changes nothing and stops no other. Answers the ids `taken` and the
+ * refusals; none taken, no write.
+ */
+export function takeTickets(deck, ids, within) {
+  const taken = [];
+  const refused = [];
+  for (const id of ids) {
+    try {
+      takeById(deck, id);
+      taken.push(id);
+    } catch (err) {
+      if (!(err instanceof DeckRefusal)) throw err;
+      refused.push(err);
+    }
+  }
+  if (taken.length > 0) {
+    within?.(taken);
+    writeDeck(deck);
+  }
+  return { taken, refused };
+}
+
+/** `takeTicket`'s rule on a deck the caller writes. Every refusal comes before the first change to `deck`. */
+function takeById(deck, id) {
   const item = openTicketOf(deck, id);
   const lane = switchLaneOf(item);
   const pending = switchOf(deck.items, item.repo, switchesOf(deck, item.repo).lanes, lane);
@@ -119,7 +150,6 @@ export function takeTicket(id) {
   }
   takeIn(deck, item, new Date().toISOString());
   if (switching) clearSwitch(deck, item.repo, lane);
-  writeDeck(deck);
   return item;
 }
 
@@ -535,18 +565,17 @@ export function replanTicket(id, sha) {
 
 /**
  * QA's `comment` on the newest record of `ticketId`, in the ticket's own directory (deck-writes-github spec 3, L3):
- * the newest text replaces the last, the walkthrough's or the gate2's. Returns that directory when it wrote, null
- * when there is no such ticket or it has no record yet. Here and not beside `setSlices`: store-runs is at its bar.
+ * the newest text replaces the last, the walkthrough's or the gate2's. Set on the deck in hand, which the caller writes.
+ * Returns that directory, or null when there is no such ticket or it has no record yet. Here and not beside
+ * `setSlices`: store-runs is at its bar.
  */
-export function setQaComment(ticketId, comment) {
-  const deck = readDeck();
+export function setQaComment(deck, ticketId, comment) {
   const ticket = deck.items.find((item) => item.id === ticketId && item.kind === KIND_TICKET && typeof item.repo === 'string');
   if (!ticket) return null;
   const records = Array.isArray(deck.records) ? deck.records : [];
   const entry = records.findLast((each) => each?.repo === repoKey(ticket.repo) && each?.record?.ticket === ticketId);
   if (!entry) return null;
   entry.record = nextRecord(entry.record, { qaComment: comment, updatedAt: new Date().toISOString() });
-  writeDeck(deck);
   return ticket.repo;
 }
 
