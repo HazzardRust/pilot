@@ -21,7 +21,7 @@ export function notificationsView(reads) {
     href: href(item),
     at: Date.parse(item.resolvedAt) || 0,
   }));
-  const tabs = tabsOf(reads.runs, reads.items, reads.numbers, reads.agents, reads.added, reads.lanes);
+  const tabs = tabsOf(reads.runs, reads.items, reads.agents, reads.added, reads.lanes);
   const open = reads.items
     .filter(isQueued)
     .reverse()

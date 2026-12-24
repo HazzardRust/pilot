@@ -1402,7 +1402,7 @@ test('the arrow goes to the deck that owns the thread', () => {
 test('under Everything the arrow keeps all', () => {
   const R = 'D:\\work\\other';
   const item = anItem({ repo: R });
-  const page = renderThreadPage(item, [item], [aRun({ repo: R })], {}, {}, true);
+  const page = renderThreadPage(item, [item], [aRun({ repo: R })], {}, true);
 
   assert.equal(theArrow(page), `/?run=${encodeURIComponent(R)}&amp;all=1`, 'the toggle the user chose survives the way back');
 });

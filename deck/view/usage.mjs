@@ -13,7 +13,7 @@ import { readUsage } from '../usage.mjs';
 /** `query` is `{ run }`, as the address gave it; null for the overview, or the one live tab. */
 export function usageView(reads, query = {}) {
   const { run = null } = query;
-  const tabs = tabsOf(reads.runs, reads.items, reads.numbers, reads.agents, reads.added, reads.lanes);
+  const tabs = tabsOf(reads.runs, reads.items, reads.agents, reads.added, reads.lanes);
   const tab = run === null ? landingFor(tabs) : tabFor(tabs, run);
   return readUsage(tab?.repo ?? null);
 }

@@ -9,7 +9,6 @@ import {
 import { foldSummary } from '../ui/render-pages.mjs';
 import { renderByline, renderCardClose } from '../ui/render-parts.mjs';
 import { ENDED_NOTE } from '../ui/render-rail.mjs';
-import { tabCode } from '../ui/render-strip.mjs';
 import { confirmWords, optionsOf } from './reply.mjs';
 import { ticketLineOf, titled } from './thread.mjs';
 
@@ -48,7 +47,7 @@ export function cardOf(item, { items, lanes, tab, back, all }) {
     ...(ticket ? { ticket } : {}),
     // Cut first, then titled as the thread's body is (spec 12), so a cut never splits a written link.
     excerpt: titled(excerptOf(item.body), items),
-    ...(tab ? { tab: { code: tabCode(tab), href: hrefFor(tab, all) } } : {}),
+    ...(tab ? { tab: { code: tab.name, href: hrefFor(tab, all) } } : {}),
     options: isOpen(item) ? cardOptions(item) : [],
     closable: renderCardClose(item, back) !== '',
     // An open steps thread: the card's Done, one press closing it and its ticket (steps-done-prune).
@@ -76,7 +75,7 @@ export function queueView(reads, query = {}, now = Date.now()) {
   // The queue is the home page's: the thread page and `/items` draw none of its cards or lines.
   if (screen !== 'home') return { cards: [], folded: [], stateLines: [] };
   const { items } = reads;
-  const tabs = tabsOf(reads.runs, items, reads.numbers, reads.agents, reads.added, reads.lanes);
+  const tabs = tabsOf(reads.runs, items, reads.agents, reads.added, reads.lanes);
   const tab = run === null ? landingFor(tabs) : tabFor(tabs, run);
   const back = hrefFor(tab, all);
   const scoped = tab ? tab.open : queueOf(items);

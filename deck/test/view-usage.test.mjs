@@ -80,7 +80,7 @@ const reads = (runs = [aRun]) => ({
 /** The segments the page's header draws for `run`, in order. */
 const pageKeys = (run) => {
   const r = reads();
-  const tab = run === null ? null : tabFor(tabsOf(r.runs, r.items, r.numbers, r.agents, r.added, r.lanes), run);
+  const tab = run === null ? null : tabFor(tabsOf(r.runs, r.items, r.agents, r.added, r.lanes), run);
   return [...renderUsage(tab).matchAll(/data-usage="(\w+)"/g)].map(([, key]) => key);
 };
 const keysOf = (view) => view.line.map((segment) => segment.key);

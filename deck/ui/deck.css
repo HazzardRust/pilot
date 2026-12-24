@@ -132,8 +132,8 @@ body[data-item] .checkout-banner {
 }
 
 /*
- * The header's centre on a thread: `‹ D3 ›`, the arrows either side of the
- * code of the thread's deck (spec 15, L20). An end the walk cannot go past is
+ * The header's centre on a thread: `‹ pilot ›`, the arrows either side of the
+ * name of the thread's tab (spec 15, L20), cut with an ellipsis when long. An end the walk cannot go past is
  * drawn quiet. It is placed by the thread page's header grid below, in the
  * flow, so a long kind line wraps beside it instead of running under it.
  */
@@ -141,9 +141,13 @@ body[data-item] .checkout-banner {
   align-items: baseline;
   display: flex;
   gap: 0.75rem;
+  justify-content: center;
+  /* Both arrows and a short name: a narrow page cuts the name no further. */
+  min-width: 6rem;
 }
 
 .threads a, .threads span { text-decoration: none; }
+.threads > a:not(:first-child, :last-child) { max-width: min(40ch, 25vw); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .threads > :is(a, span):first-child, .threads > :is(a, span):last-child { font-size: 1.25rem; line-height: 1; }
 .threads [aria-disabled] { color: var(--quiet); }
 
@@ -244,12 +248,17 @@ body[data-item] [data-live='reply'] {
   width: 100%;
 }
 
+/* A tab too long for a whole line is cut in its name, so its marks and its count stay. */
 .runs-strip a {
   color: var(--quiet);
+  display: flex;
   letter-spacing: 0.08em;
+  max-width: 100%;
   text-decoration: none;
   text-transform: uppercase;
 }
+
+.runs-strip .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 .runs-strip a[aria-current] { box-shadow: inset 0 -1px currentColor; color: inherit; }
 

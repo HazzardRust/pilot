@@ -530,7 +530,7 @@ function renderStrips(tab, tabs = [], items = [], { ticket: chosenId } = {}) {
     // `ticket` in `deck.records`, drawn as a row of this tab. `chosenId` is the browser's and only picks among the held
     // lanes, else the default (L8); the overview draws each tab's default with no selector (A6). A held ticket with no
     // record says so. With no held lane, the newest row that posted a table: a tab is a deck and not a session, so two
-    // sessions in one directory are one table, the way the tab's name is the newest feature named in it (`featureOf`).
+    // sessions in one directory are one table.
     const held = heldTicketsOf(scope, items);
     const ticket = ((tab && held.find((lane) => lane.ticket.id === chosenId)) ?? held[0])?.ticket;
     const record = ticket && (scope.records ?? []).findLast((each) => each?.ticket === ticket.id && hasTable(each));
@@ -539,8 +539,8 @@ function renderStrips(tab, tabs = [], items = [], { ticket: chosenId } = {}) {
       : ticket ? [] : scope.runs.filter(hasTable).slice(-1);
     // Store order, not the queue's: the last one posted is the one `Yours` names.
     const yours = yoursIndex(items.filter((item) => scope.open.includes(item)));
-    // The chosen record's own feature heads it (QA F1): the tab's name is the newest feature, not this ticket's.
-    const head = record?.feature || scope.name;
+    // The table's own feature heads it (QA F1; status-line-tabs A10): the tab's name is its repository's.
+    const head = (record ?? shown[0])?.feature || scope.name;
     return {
       name: scope.name,
       status:

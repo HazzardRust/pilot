@@ -95,10 +95,8 @@ export const MAX_WAIT_MS = 55 * 60 * 1000;
 export const DEFAULT_WAIT_MS = 55_000;
 
 /**
- * The longest name the pilot may give its run. A tab is read at a glance in a strip
- * that holds every run on the machine, so a name is a feature's name and not a
- * sentence about it; forty characters is the width at which two or three tabs still
- * fit beside the Overview.
+ * The longest name the pilot may give its run. It heads the run's status, which is read
+ * at a glance, so it is a feature's name and not a sentence about it.
  *
  * It is declared here rather than in `deck/runs.mjs`, which validates against it (D9 of run-tabs),
  * because both halves need it and `runs.mjs` is on the daemon's side of the boundary
@@ -278,7 +276,7 @@ export const TOOLS = [
         feature: {
           type: 'string',
           maxLength: MAX_FEATURE_CHARS,
-          description: "what this run builds, as your artefact words it: your tab's name. Kept once sent; never sent, the tab is your directory",
+          description: "what this run builds, as your artefact words it: it heads your status. Kept once sent",
         },
         slug: {
           type: 'string',
