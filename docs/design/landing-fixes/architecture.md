@@ -160,7 +160,7 @@ On a scratch deck and a throwaway repository, in this order:
 3. A landing 101 over is refused, and the pilot gets `Needs attention:`.
 4. A lander waiting after `Needs attention:` moves within a second of a pilot reply.
 5. A conflict resolved in a kept folder with no packages: the gate installs, then tests. With a broken lock file, the thread names npm's reason.
-6. With the limit set to 1 minute in the copy, a landing of two 40 second runs lands. One whose tests hang is stopped, its thread names the run, and Task Manager shows none of its processes. The first thread shows 1 line per test run.
+6. With the limit set to 1 minute in the copy, a landing of two 40 second runs lands. One whose tests hang is stopped, its thread names the run, and the computer's process list shows none of its processes. The first thread shows 1 line per test run.
 
 ## 10. Status table
 
