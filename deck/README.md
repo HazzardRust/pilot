@@ -65,6 +65,7 @@ each Claude session spawns. Read the modules in this order, then the rest as the
 | `items.mjs` | the item vocabulary: kinds, fields, open or closed, whose turn |
 | `items-answer.mjs` | `answeredBy`: whether a reply's owner kind answered it after the delivery |
 | `items-pass.mjs` | `passRefusal`: who may pass a thread and to whom, the one copy of the pass rule; `passesTo`, whether a thread kind may go to a receiver at all (thread-transfer A1, A2) |
+| `item-index.mjs` | one lookup table per frozen items array: a thread by id, the threads naming a ticket, the tickets, the live ones |
 | `items-bounds.mjs` | the item vocabulary's bounds and field shapes: limits, the words the deck offers, `stepParts` |
 | `land-child.mjs` | a landing's land child: its land dir, its recorded pid, and whether that pid is still the deck's land |
 | `lander.mjs` | `ensureLander`: the deck starts one restricted `pilot-lander` per repository while a signed gate2 is due, through `startHeadless`; restarts it on exit, stops after 3 moveless exits with one `Needs attention:` line (standing-lander S2) |
