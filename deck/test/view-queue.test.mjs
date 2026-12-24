@@ -9,13 +9,16 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import path from 'node:path';
 
-import { HANDOFF_FAILED, KIND_CREW_HANDOFF, KIND_GATE1, KIND_GATE2, KIND_HANDOFF, KIND_QUESTION, KIND_SIGNOFF, KIND_STEPS, KIND_TICKET, askFor } from '../items.mjs';
+import {
+  HANDOFF_FAILED, KIND_AUDIT, KIND_CREW_HANDOFF, KIND_GATE1, KIND_GATE2, KIND_HANDOFF, KIND_LESSON, KIND_QUESTION, KIND_SIGNOFF,
+  KIND_STEPS, KIND_TICKET, KIND_USER, KIND_WALKTHROUGH, askFor, noteFor,
+} from '../items.mjs';
 import { aTicket, postStored, takeLive, tempDeck } from '../testUtils.mjs';
 
 const { postItem, registerRun, setCoPilot } = await import('../store.mjs');
 const { renderHomePage, sameDeckAs, threadWalk } = await import('../ui/render-pages.mjs');
 const { tabFor, tabsOf } = await import('../tabs.mjs');
-const { queueView } = await import('../view/queue.mjs');
+const { cardOf, queueView } = await import('../view/queue.mjs');
 const { readDeck } = await import('../view/reads.mjs');
 const { default: tabsRegion } = await import('../view/tabs.mjs');
 
@@ -150,7 +153,7 @@ test('labels come from the server', (t) => {
   assert.deepEqual(card(asked.id).options, [
     { label: '4321', confirm: false, recommended: false },
     { label: '4322', confirm: false, recommended: false },
-    { label: 'Teach me', confirm: false, recommended: false },
+    { label: 'Teach me', confirm: false, recommended: false, dashed: true, quiet: true },
   ]);
   assert.equal(card(asked.id).tab.href, `/?run=${encodeURIComponent(ALPHA)}`, 'the overview names the card\'s tab');
 });
@@ -174,7 +177,7 @@ test('a verdict\'s option carries the page\'s confirm step', (t) => {
   // The page's own confirm row for a verdict's option: `Send “Sign off”?` and a Confirm (render-parts.mjs).
   assert.deepEqual(card.options.find((option) => option.label === 'Sign off'),
     { label: 'Sign off', confirm: true, recommended: false, ask: 'Send “Sign off”?', yes: 'Confirm' });
-  assert.deepEqual(card.options.find((option) => option.label === 'Teach me'), { label: 'Teach me', confirm: false, recommended: false },
+  assert.deepEqual(card.options.find((option) => option.label === 'Teach me'), { label: 'Teach me', confirm: false, recommended: false, dashed: true, quiet: true },
     'Teach me never confirms');
 });
 
@@ -217,4 +220,132 @@ test('the lane lines are in phase order', (t) => {
   assert.deepEqual(lines.map((line) => line.name), ['alpha', 'beta', 'gamma']);
   assert.deepEqual(lines.map((line) => line.ticket), ['red ticket', undefined, 'green ticket']);
   assert.ok(lines.every((line) => typeof line.state === 'string' && line.state.length > 0));
+});
+
+// --- the view sends the web card ---------------------------------------------------------------------------------
+
+const AT = '2026-12-01T10:00:00.000Z';
+/** A stored item as the deck holds it; `over` is what the case is about. */
+const stored = (kind, over = {}) => ({
+  id: 'itm_0000000000c1', kind, title: 'A title', body: 'A body', status: 'open', author: 'pilot', repo: ALPHA, createdAt: AT, messages: [], ...over,
+});
+const TICKET = stored(KIND_TICKET, { id: 'itm_0000000000a1', title: 'Offline maps', state: 'red', stage: 'planning' });
+const said = (text, from = 'user') => ({ text, from, repliedAt: '2026-12-01T11:00:00.000Z' });
+/** The card of `item` on a deck that holds it beside `others`. */
+const sent = (item, others = [], tab = null) =>
+  cardOf(item, { items: [item, ...others], lanes: { coPilots: {}, switches: {} }, tab, back: '/', all: false });
+const option = (card, label) => card.options.find((each) => each.label === label);
+
+test('a card names its run, its ticket and where the ticket stands, each with where it opens', () => {
+  const card = sent(stored(KIND_QUESTION, { ticket: TICKET.id }), [TICKET], { name: 'alpha', repo: ALPHA });
+  assert.equal(card.tab.run, ALPHA);
+  assert.deepEqual(card.standing, { id: TICKET.id, title: 'Offline maps', words: 'in hand' });
+  const paused = { ...TICKET, paused: { question: 'itm_0000000000b9' } };
+  assert.equal(sent(stored(KIND_QUESTION, { ticket: TICKET.id }), [paused]).standing.words, 'paused on itm_0000000000b9');
+});
+
+test('a card on a ticket merged away names none, as the page', () => {
+  const merged = { ...TICKET, mergedInto: 'itm_0000000000a2' };
+  const into = { ...TICKET, id: 'itm_0000000000a2', title: 'Maps' };
+  const card = sent(stored(KIND_QUESTION, { ticket: TICKET.id }), [merged, into]);
+  assert.equal(card.standing, undefined);
+  assert.equal(card.ticket, undefined);
+});
+
+test('a blocking card carries the badge apart from its kind', () => {
+  const card = sent(stored(KIND_QUESTION, { blocking: true, ticket: TICKET.id }), [TICKET]);
+  assert.equal(card.kind, 'question');
+  assert.equal(card.badge, 'blocking');
+  assert.equal(sent(stored(KIND_QUESTION)).badge, undefined);
+});
+
+test('a chain hand-off sets its ticket off and says what starts it', () => {
+  const card = sent(stored(KIND_HANDOFF, { title: 'Next run: Offline maps', next: TICKET.id, options: [HANDOFF_FAILED] }), [TICKET]);
+  assert.equal(card.setOff, 'Offline maps');
+  assert.deepEqual(card.chainNote, [
+    { text: 'Typing ' }, { text: '/clear', code: true }, { text: ' in this repository\'s terminal starts this run.' }]);
+  assert.equal(card.reply, 'Reply');
+  const plainly = sent(stored(KIND_HANDOFF, { title: 'Next run: something else', next: TICKET.id }), [TICKET]);
+  assert.equal(plainly.setOff, undefined, 'a renamed ticket is not set off');
+  assert.equal(sent(stored(KIND_HANDOFF)).chainNote, undefined);
+});
+
+test('a card carries its kind\'s note', () => {
+  const gate = stored(KIND_GATE1);
+  assert.equal(sent(gate).note, noteFor(gate));
+  assert.ok(sent(gate).note.length > 0);
+  const away = sent(stored(KIND_QUESTION, { away: true, recommended: 'A & B', options: ['A & B'] }));
+  assert.match(away.note, /went with A & B\./, 'the words, never the page\'s escapes');
+  assert.equal(sent(stored(KIND_QUESTION)).note, undefined);
+});
+
+test('a card says there is more only when its preview was cut', () => {
+  assert.equal(sent(stored(KIND_QUESTION, { body: '1\n2\n3\n4\n5\n6\n\n' })).more, undefined);
+  assert.equal(sent(stored(KIND_QUESTION, { body: '1\n2\n3\n4\n5\n6\n7' })).more, '…');
+  assert.equal(sent(stored(KIND_QUESTION, { body: 'x'.repeat(401) })).more, '…');
+  assert.equal(sent(stored(KIND_QUESTION, { body: '' })).more, undefined);
+});
+
+test('a steps card says what is still owed', () => {
+  const steps = [{ text: 'One', done: AT }, { text: 'Two' }];
+  assert.deepEqual(sent(stored(KIND_STEPS, { steps })).owed, ['1 of 2 owed']);
+  assert.equal(sent(stored(KIND_STEPS, { steps })).doneLabel, 'Done');
+  const closed = sent(stored(KIND_STEPS, { steps, status: 'closed', resolvedAt: AT }));
+  assert.equal(closed.owed, undefined);
+  assert.equal(closed.doneLabel, undefined);
+});
+
+test('a gate carries what it waits on and what was skipped, each with the thread it opens', () => {
+  const asked = (n, over) => stored(KIND_QUESTION, { id: `itm_0000000000b${n}`, title: `Q${n} <b>`, ticket: TICKET.id, ...over });
+  const gate = stored(KIND_SIGNOFF, { kind: KIND_GATE1, ticket: TICKET.id, options: ['Sign off', 'Not yet'] });
+  const card = sent(gate, [TICKET, asked(1, { recommended: 'Yes' }), asked(2, { messages: [said('No')] })]);
+  assert.deepEqual(card.asked, [[
+    { text: 'Waits on: ' }, { text: 'Q1 <b>', id: 'itm_0000000000b1' }, { text: ' (default: Yes), ' },
+    { text: 'Q2 <b>', id: 'itm_0000000000b2' }, { text: ' (no default) (answered, waiting on the pilot)' }]]);
+  assert.equal(sent(gate, [TICKET]).asked, undefined);
+});
+
+test('an answered card remembers the press and which buttons still take one', () => {
+  const question = sent(stored(KIND_QUESTION, { options: ['A', 'B'], messages: [said('A')] }));
+  assert.deepEqual([option(question, 'A').sent, option(question, 'A').locked], [true, true]);
+  assert.deepEqual([option(question, 'B').sent, option(question, 'B').locked], [undefined, true]);
+  assert.equal(question.sentMark, '— sent');
+  const again = sent(stored(KIND_QUESTION, { options: ['A', 'B'], messages: [said('A'), said('Why A?', 'pilot')] }));
+  assert.deepEqual([option(again, 'A').sent, option(again, 'A').locked], [undefined, undefined], 'an agent\'s reply frees the row');
+
+  const gate = (press) => sent(stored(KIND_GATE2, { options: ['Sign off', 'Not yet'], messages: [said(press)] }));
+  assert.deepEqual([option(gate('Sign off'), 'Sign off').locked, option(gate('Sign off'), 'Not yet').locked], [true, undefined]);
+  assert.deepEqual([option(gate('Not yet'), 'Sign off').locked, option(gate('Not yet'), 'Not yet').locked], [undefined, true]);
+});
+
+test('Assume the default is drawn unlike an answer, and an audit and a lesson have no Teach me', () => {
+  const blocking = sent(stored(KIND_QUESTION, { blocking: true, recommended: 'A', options: ['A'], ticket: TICKET.id }), [TICKET]);
+  const assume = blocking.options.at(-2);
+  assert.match(assume.label, /default/i);
+  assert.deepEqual([assume.dashed, assume.quiet], [true, undefined]);
+  assert.equal(option(blocking, 'A').mark, '(recommended)');
+  for (const kind of [KIND_AUDIT, KIND_LESSON]) {
+    assert.deepEqual(sent(stored(kind, { options: ['One', 'none'] })).options.map(({ label }) => label), ['One', 'none']);
+  }
+  assert.deepEqual(sent(stored(KIND_WALKTHROUGH)).options.map(({ label }) => label), ['Sign off']);
+});
+
+test('a kind the deck does not know offers Dismiss and Reply', () => {
+  const card = sent(stored('mystery'));
+  assert.deepEqual([card.dismiss, card.reply], ['Dismiss', 'Reply']);
+  const known = sent(stored(KIND_QUESTION));
+  assert.deepEqual([known.dismiss, known.reply], [undefined, undefined]);
+});
+
+test('a thread the user made carries its Close and the words it asks with', () => {
+  assert.deepEqual(sent(stored(KIND_USER)).close, { label: 'Close', ask: 'Close this thread?', yes: 'Confirm' });
+  assert.equal(sent(stored(KIND_QUESTION)).close, undefined);
+});
+
+test('a settled card says so and offers nothing', () => {
+  for (const kind of [KIND_QUESTION, KIND_USER, KIND_GATE2, 'mystery']) {
+    const card = sent(stored(kind, { options: ['A'], status: 'closed', resolvedAt: AT, resolution: 'Done.' }));
+    assert.deepEqual([card.settled, card.state, card.options, card.close, card.dismiss, card.reply], [true, 'resolved', [], undefined, undefined, undefined], kind);
+  }
+  assert.equal(sent(stored(KIND_QUESTION)).settled, undefined);
 });

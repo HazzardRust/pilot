@@ -474,6 +474,6 @@ function renderRuns(runs) {
 
 export {
   BLOCKING_BADGE, GATE_NAMES, STATE_BUCKETS, renderReplySlot, renderResolution, hrefFor, renderThreadState, renderKind, renderChainNote, renderTypeNote,
-  renderCard, renderCardDone, renderRuns,
+  renderCard, renderCardDone, renderReportOwed, renderRuns, renderStepsOwed,
 };
 export { PREVIEW_LINES, PREVIEW_CHARS, renderCardAnswers };
