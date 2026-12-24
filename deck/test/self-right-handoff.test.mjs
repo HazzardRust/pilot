@@ -13,8 +13,10 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
+import { setPause } from '../deck-pause.mjs';
 import { ensureRightAgent } from '../right-agents.mjs';
 import { eventsOf, noteRight, openRight, rightsOf } from '../rights.mjs';
+import { tickRights } from '../self-righter.mjs';
 import { main as selfRight } from '../../scripts/self-right.mjs';
 import { tempDeck } from '../testUtils.mjs';
 
@@ -231,6 +233,68 @@ test('a pid that is no longer the agent is never stopped', (t) => {
   const later = { ...deps, now: () => Date.now() + 9 * HOUR_MS, alive: (pid) => pid === 777, kill: () => assert.fail('a kill') };
   assert.equal(ensureRightAgent(right.now(), 'fix', { ...later, table: () => { throw new Error('no table'); } }).why, 'live');
   assert.deepEqual(ensureRightAgent(right.now(), 'fix', { ...later, table: () => [{ pid: 777, ageS: 60 }] }), { started: true });
+});
+
+/** A right whose agent, pid 777, an earlier deck started, and a tick over it whose read of the process list the test answers. */
+function aRestart(t) {
+  const right = aRight(t);
+  const { calls, deps } = aSpawn(t);
+  noteRight(right.id, { type: 'started', role: 'fix', round: 1, pid: 777, at: new Date(Date.now() - HOUR_MS).toISOString() });
+  const reads = [];
+  const logged = [];
+  const read = () => new Promise((resolve, reject) => reads.push({ resolve, reject }));
+  const { table: _, ...seams } = deps;
+  const tick = (given = {}) => tickRights({ ...seams, alive: (pid) => pid === 777 || deps.alive(pid), read, log: (line) => logged.push(line), ...given });
+  return { right, calls, reads, logged, tick };
+}
+
+/** Rows in which 777 is a program that started a minute and more ago, not the agent of an hour ago. */
+const REUSED = [{ pid: 777, ageS: 90 }];
+
+test('a tick judges again after its wait', async (t) => {
+  const during = {
+    'nothing happens': [() => {}, 1],
+    'the right ends': [({ right }) => noteRight(right.id, { type: 'stopped', why: 'not a small fix' }), 0],
+    'the deck is paused': [() => setPause(true, 'user'), 0],
+  };
+  for (const [what, [happen, agents]] of Object.entries(during)) {
+    await t.test(what, async (t) => {
+      const seen = aRestart(t);
+      const ticked = seen.tick();
+      assert.equal(seen.calls.length, 0, 'nothing starts before the list is in');
+      happen(seen);
+      seen.reads[0].resolve(REUSED);
+      await ticked;
+      assert.equal(seen.calls.length, agents);
+    });
+  }
+});
+
+test('two ticks at once start one agent on one read', async (t) => {
+  const { calls, reads, tick } = aRestart(t);
+  const ticks = [tick(), tick()];
+  assert.equal(reads.length, 1);
+  reads[0].resolve(REUSED);
+  await Promise.all(ticks);
+  assert.equal(calls.length, 1);
+});
+
+test('a list that fails, or lands after the machine slept, starts nothing, and the next tick reads again', async (t) => {
+  const { calls, reads, logged, tick } = aRestart(t);
+  const failed = tick();
+  reads[0].reject(new Error('no list'));
+  await failed;
+  let now = Date.now();
+  const late = tick({ now: () => now });
+  now += 2 * 60_000;
+  reads[1].resolve(REUSED);
+  await late;
+  assert.equal(calls.length, 0);
+  assert.equal(logged.length, 2);
+  const next = tick();
+  reads[2].resolve(REUSED);
+  await next;
+  assert.equal(calls.length, 1);
 });
 
 test('a fix that CI refused gets a new round, told what was red behind a fence its log could not hold', (t) => {
