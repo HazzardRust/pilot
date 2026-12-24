@@ -103,9 +103,14 @@ fn drag(rt: &mut Runtime<State>, (x0, y0): (f32, f32), (x1, y1): (f32, f32)) {
 
 /// Drags from `from` to `to` and returns what Cmd+C put on the clipboard.
 fn copy(rt: &mut Runtime<State>, from: (f32, f32), to: (f32, f32)) -> String {
+    drag(rt, from, to);
+    copied(rt).expect("a copy on the clipboard")
+}
+
+/// What Cmd+C puts on an empty clipboard for the selection there is: nothing for a drawn mark alone.
+fn copied(rt: &mut Runtime<State>) -> Option<String> {
     let clipboard = rune::clipboard::memory();
     rt.use_clipboard(&clipboard);
-    drag(rt, from, to);
     rt.key(KeyEvent {
         key: Key::Command('c'),
         mods: Mods {
@@ -114,10 +119,7 @@ fn copy(rt: &mut Runtime<State>, from: (f32, f32), to: (f32, f32)) -> String {
         },
     });
     tick(rt);
-    clipboard
-        .text()
-        .map(|t| t.to_string())
-        .expect("a copy on the clipboard")
+    clipboard.text().map(|t| t.to_string())
 }
 
 fn after(g: (f32, f32)) -> (f32, f32) {
@@ -404,6 +406,32 @@ fn a_part_of_a_wrapped_path_copies_without_break_marks() {
     }
 }
 
+/// A double-click takes a word and maybe half of the mark beside it: on a path's first and last line.
+#[test]
+fn a_double_click_in_a_wrapped_path_copies_no_break_marks() {
+    let own = PATH.replacen("made_up", "made\u{200B}_up", 1);
+    for (first, path) in [("Plain", PATH), ("R&amp;D", PATH), ("Its own", &own)] {
+        let cell = format!("| what | where |\n| --- | --- |\n| it | {path} |\n");
+        let mut rt = deck(format!("{first}\n\n{path}\n\n{cell}").leak());
+        for block in ["b1", "r0/c1"] {
+            let (from, to, _) = ends(&rt, block);
+            for y in [from.1, to.1] {
+                for step in 0..((to.0 - from.0) / 6.0) as usize {
+                    let at = (from.0 + 6.0 * step as f32, y);
+                    rt.frame(1.0); // so the next click is a first one
+                    for _ in 0..2 {
+                        rt.pointer_down(at.0, at.1);
+                        rt.pointer_up(at.0, at.1);
+                    }
+                    assert!(rt.selected_text().is_some(), "a word at {at:?}");
+                    let said = copied(&mut rt).unwrap_or_default();
+                    assert!(path.contains(&said), "{first}, {block}: {said:?} at {at:?}");
+                }
+            }
+        }
+    }
+}
+
 /// A list's markers and the blank lines between blocks copy as rune-kit copies them.
 #[test]
 fn a_wrapped_list_copies_as_rune_kit_copies_it() {
@@ -433,6 +461,11 @@ fn a_sources_own_zero_width_space_is_copied_alone() {
     // The space elsewhere, a path without one.
     let beside = "a\u{200B}b\n\n| what | where |\n| --- | --- |\n| plain | C:\\work\\a_made_up_folder_name\\another_made_up_folder_name\\last-one\\and_one_more_folder_name_here\\report.txt |\n";
     assert_eq!(copy_all(beside, "r0/c1"), PATH);
+    // A word joiner of its own, half of the mark drawn beside an `&`, stays too.
+    let joined = PATH.replacen("made_up", "made\u{2060}_up", 1);
+    for said in [joined.clone(), joined.replace('\u{2060}', "&#8288;")] {
+        assert_eq!(copy_all(format!("&amp;\n\n{said}\n").leak(), "b1"), joined);
+    }
 }
 
 /// Outside a table: what makes a link, code blocks, image labels and words of everyday length are
