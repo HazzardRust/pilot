@@ -91,9 +91,21 @@ export function draftOf(tree) {
   return draft(frozen(tree), null);
 }
 
-/** The tree `whole`, a draft `draftOf` gave, now stands for. */
-export function settle(whole) {
+/** The state of `whole`, refused when it is no draft `draftOf` gave. */
+function wholeState(whole) {
   const state = states.get(whole);
   if (!state || state.up) throw new TypeError('only a deck that readDeck() gave can be saved');
+  return state;
+}
+
+/** The tree `whole` was read from, or the one it last settled to: what its next save is made over. */
+export function baseOf(whole) {
+  const { base } = wholeState(whole);
+  return outs.get(whole) ?? base;
+}
+
+/** The tree `whole`, a draft `draftOf` gave, now stands for. */
+export function settle(whole) {
+  wholeState(whole);
   return frozen(whole);
 }

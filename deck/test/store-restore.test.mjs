@@ -18,7 +18,7 @@ import path from 'node:path';
 import './no-open.mjs';
 import { main, restoreStore, storePid } from '../store-restore.mjs';
 import { postItem, storeFile } from '../store.mjs';
-import { tempDeck } from '../testUtils.mjs';
+import { asFile, tempDeck } from '../testUtils.mjs';
 
 const REPO = 'D:/work/pilot';
 const post = (title) => postItem({ kind: 'question', title, body: 'A or B', repo: REPO, author: '' });
@@ -30,11 +30,14 @@ function today() {
   return [now.getFullYear(), now.getMonth() + 1, now.getDate()].map((n) => String(n).padStart(2, '0')).join('-');
 }
 
-/** Two posts, so `.bak` holds the store after the first and deck.json the store after the second. */
+/** Two posts in a deck.json that holds the deck: `.bak` holds the store after the first and deck.json the one after the second. */
 function twoPosts() {
   post('First');
+  asFile();
   const bak = read(storeFile());
   post('Second');
+  asFile();
+  fs.writeFileSync(`${storeFile()}.bak`, bak);
   return { bak, store: read(storeFile()) };
 }
 

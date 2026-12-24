@@ -14,8 +14,9 @@ import path from 'node:path';
 import { mock, test } from 'node:test';
 
 import { bearer } from '../../hooks/lib/deck-secret.js';
+import { takeOver } from '../store-takeover.mjs';
 import { storeText } from '../store-text.mjs';
-import { deckOnAPort, postStored, shapedTicketBody, tempDeck } from '../testUtils.mjs';
+import { asFile, deckOnAPort, postStored, shapedTicketBody, tempDeck } from '../testUtils.mjs';
 
 const { archiveOld, listItems } = await import('../store.mjs');
 const { archiveRows, NEVER_SHOWN } = await import('../archive.mjs');
@@ -89,10 +90,13 @@ test('closed tickets from both stores are rows', (t) => {
 test("rows sit in daySections' sections", async (t) => {
   const base = await deckOnAPort(t);
   const { old, today, yesterday, chat } = seed();
+  const dir = asFile();
+  fs.copyFileSync(path.join(dir, 'deck.json'), path.join(dir, 'deck.json.bak'));
+  takeOver(dir);
 
   const { regions } = await view(base, 'screen=archive');
 
-  // The seeded v2 store was upgraded and written today, so its upgrade copy and `deck.json.bak` are rows of today's
+  // The seeded store was taken over today, so the copy that keeps and `deck.json.bak` are rows of today's
   // section too (S15, F3).
   const todayKey = new Date().toLocaleDateString('sv-SE');
   const expected = daySections([today, yesterday, old, chat]).map(({ key, label, items }) => ({ key, heading: label, count: items.length + (key === todayKey ? 2 : 0) }));

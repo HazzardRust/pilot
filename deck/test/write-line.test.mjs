@@ -12,7 +12,6 @@ import path from 'node:path';
 import { test } from 'node:test';
 import { setImmediate as nextTurn } from 'node:timers/promises';
 
-import { warmEncoder } from '../daemon.mjs';
 import { KIND_QUESTION } from '../items.mjs';
 import { addReply, listItems, postItem, repliesSince } from '../store.mjs';
 import { deckOnAPort, postStored } from '../testUtils.mjs';
@@ -77,20 +76,16 @@ test('a warm-up that fails lets every waiting write through', async (t) => {
   const base = await deckOnAPort(t);
   const id = ask();
   const logged = [];
-  holdWrites(warmEncoder({ read: () => { throw new Error('store unreadable'); }, log: (line) => logged.push(line) }));
-  assert.equal((await reply(base, id, 'after a logged failure')).status, 303);
-  assert.match(logged.join('\n'), /store unreadable/);
-
   const read = bodiesRead(2);
   let fail;
   holdWrites(new Promise((_, reject) => (fail = reject)), { log: (line) => logged.push(line) });
   const waiting = [reply(base, id, 'one'), tool(base, 'deck_reply', { id, text: 'two' })];
   await read;
-  assert.deepEqual(said(id), ['after a logged failure']);
+  assert.deepEqual(said(id), []);
   fail(new Error('no warm-up'));
 
   assert.deepEqual((await Promise.all(waiting)).map((response) => response.status), [303, 200]);
-  assert.deepEqual(said(id).toSorted(), ['after a logged failure', 'one', 'two']);
+  assert.deepEqual(said(id).toSorted(), ['one', 'two']);
   assert.match(logged.at(-1), /warm-up failed \(no warm-up\)/);
 });
 

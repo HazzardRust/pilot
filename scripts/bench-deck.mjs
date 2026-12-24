@@ -76,8 +76,11 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { KIND_GATE2, SIGN_OFF, chosenOf, repoKey } from '../deck/items.mjs';
+import { readMachine, rootsOf, writeMachine } from '../deck/machine.mjs';
 import { newRun } from '../deck/runs.mjs';
-import { readDeck, storeFile, writeDeck } from '../deck/store-core.mjs';
+import { toStored } from '../deck/store-codec.mjs';
+import { readDeck, storeFile } from '../deck/store-core.mjs';
+import { hostPlatform } from '../hooks/lib/platform.js';
 import { replay } from './bench-replay.mjs';
 
 const THIS_TREE = fileURLToPath(new URL('..', import.meta.url));
@@ -191,7 +194,11 @@ function copyStore(store, seeds) {
     process.env.PILOT_DECK_DIR = dir;
     if (path.dirname(storeFile()) !== dir) throw new Error(`the store is ${storeFile()}, not the copy in ${dir}`);
     const deck = seedCopy(readDeck(), seeds);
-    writeDeck(deck);
+    // Back as the version 4 file it was read as: no database is held open here, and an older `--root` reads it too.
+    const own = readMachine(dir);
+    const { stored, machine: seeded } = toStored(deck, rootsOf(own, os.homedir(), hostPlatform()));
+    writeMachine(dir, { ...own, ...seeded });
+    fs.writeFileSync(storeFile(), `${JSON.stringify(stored, null, 2)}\n`);
     const chat = deck.items.find((item) => item?.kind === 'chat' && typeof item.id === 'string');
     if (!chat) throw new Error(`${store} holds no chat to reply on`);
     return { dir, chat: chat.id, items: deck.items.length };

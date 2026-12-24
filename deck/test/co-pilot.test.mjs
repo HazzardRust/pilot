@@ -14,7 +14,7 @@ import path from 'node:path';
 import { KIND_GATE2, KIND_HANDOFF, KIND_TICKET, KIND_WALKTHROUGH } from '../items.mjs';
 import { storeText } from '../store-text.mjs';
 import { coPilotFor, needTicket, postItem, resolveItem, setCoPilot, storeDir } from '../store.mjs';
-import { deckOnAPort, postStored, shapedTicketBody, storedDeck, tempDeck } from '../testUtils.mjs';
+import { asFile, deckOnAPort, postStored, shapedTicketBody, storedDeck, tempDeck } from '../testUtils.mjs';
 
 const REPO = path.join('D:', 'work', 'pilot');
 
@@ -83,13 +83,14 @@ test('another ticket\'s need leaves it live', async (t) => {
 test('the stored deck gains co-pilots and no other key', async (t) => {
   tempDeck(t);
   const ticket = yellow('building');
+  asFile((deck) => delete deck.grantsStamped);
   const before = Object.keys(JSON.parse(storeText(storeDir())));
   setCoPilot(ticket.id, true);
   setCoPilot(ticket.id, false);
 
   const after = Object.keys(JSON.parse(storeText(storeDir())));
   // A store written before grant stamps gains their mark on its first write too (never-stuck QA-F1).
-  // The lease itself is machine state, kept in machine.json (portable-store S2).
+  // The lease itself is machine state, kept apart from the deck (portable-store S2).
   assert.deepEqual(after.filter((key) => !before.includes(key)).sort(), ['grantsStamped']);
   assert.ok('coPilots' in storedDeck());
   assert.deepEqual(before.filter((key) => !after.includes(key)), []);

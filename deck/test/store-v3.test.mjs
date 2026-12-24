@@ -1,7 +1,7 @@
 /**
  * co-pilot-tickets S5 (spec 3; L6, L10, L13, A5): a v2 store spells a ticket `task` and a co-pilot
- * `foreman`; on its first read it is copied to `deck.v2-<local date>.json` beside it, once (L10, S20),
- * and written back as v3 with only kinds and keys renamed. This file is a §7 fixture (L13): it spells the v2 words.
+ * `foreman`; as the deck takes it over it is copied to `deck.v2-<local date>.json` beside it, once (L10, S20),
+ * and stored with only kinds and keys renamed. This file is a §7 fixture (L13): it spells the v2 words.
  */
 
 import './no-open.mjs';
@@ -12,6 +12,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 import { upgradeStore } from '../store-core.mjs';
+import { takeOver } from '../store-takeover.mjs';
 import { storeText } from '../store-text.mjs';
 import { listItems, storeDir, storeFile } from '../store.mjs';
 import { tempDeck } from '../testUtils.mjs';
@@ -71,16 +72,20 @@ test('the backup is written once, before', (t) => {
   const old = `${JSON.stringify(v2(), null, 2)}
 `;
   fs.writeFileSync(storeFile(), old);
-  listItems();
+  takeOver(dir);
   assert.deepEqual(backups(dir), [`deck.v2-${day}.json`]);
   assert.equal(fs.readFileSync(path.join(dir, `deck.v2-${day}.json`), 'utf8'), old, 'the backup holds the old bytes');
-  listItems();
-  assert.deepEqual(backups(dir), [`deck.v2-${day}.json`], 'a second read writes no second backup');
+  takeOver(dir);
+  fs.writeFileSync(storeFile(), old); // a kill before the marker leaves the old file, and the take-over runs again
+  takeOver(dir);
+  assert.deepEqual(backups(dir), [`deck.v2-${day}.json`], 'a second take-over writes no second backup');
 
   const fresh = tempDeck(t);
-  fs.writeFileSync(storeFile(), JSON.stringify({ ...upgradeStore(v2()), version: 4 }));
-  listItems();
-  assert.deepEqual(backups(fresh), [], 'a v4 store is never backed up');
+  const v4 = JSON.stringify({ ...upgradeStore(v2()), version: 4 });
+  fs.writeFileSync(storeFile(), v4);
+  takeOver(fresh);
+  assert.deepEqual(backups(fresh), [`deck.v4-${day}.json`], 'a v4 store is kept too, since the marker takes its place (deck-in-memory L6)');
+  assert.equal(fs.readFileSync(path.join(fresh, `deck.v4-${day}.json`), 'utf8'), v4);
 });
 
 test('the backup is named by the local day, not the UTC one', (t) => {
@@ -90,7 +95,7 @@ test('the backup is named by the local day, not the UTC one', (t) => {
   t.mock.timers.enable({ apis: ['Date'], now: Date.parse('2026-10-16T14:21:00Z') }); // 00:21 on the 17th, local
   const dir = tempDeck(t);
   fs.writeFileSync(storeFile(), JSON.stringify(v2()));
-  listItems();
+  takeOver(dir);
   assert.deepEqual(backups(dir), ['deck.v2-2026-10-17.json']);
 });
 
@@ -101,20 +106,20 @@ test('a backup already there with other bytes is kept, and the copy goes beside 
   fs.writeFileSync(other, '{"version":2,"items":[');
   const old = JSON.stringify(v2());
   fs.writeFileSync(storeFile(), old);
-  listItems();
+  takeOver(dir);
   assert.equal(fs.readFileSync(other, 'utf8'), '{"version":2,"items":[', 'the truncated backup is kept as it was');
   assert.equal(fs.readFileSync(path.join(dir, `deck.v2-${day}-2.json`), 'utf8'), old, 'the old store has a copy of its own');
   assert.deepEqual(backups(dir).sort(), [`deck.v2-${day}-2.json`, `deck.v2-${day}.json`]);
 });
 
-test('a backup that cannot be written refuses the v3 write and names the backup', (t) => {
+test('a backup that cannot be written refuses the take-over and names the backup', (t) => {
   const day = today(); // taken before the read, so a run across midnight does not flake
   const dir = tempDeck(t);
   const backup = path.join(dir, `deck.v2-${day}.json`);
   fs.mkdirSync(backup); // the backup's name is taken by something that cannot be read back
   const old = JSON.stringify(v2());
   fs.writeFileSync(storeFile(), old);
-  assert.throws(() => listItems(), (err) => err.message.includes(backup) && err.message.includes(storeFile()));
+  assert.throws(() => takeOver(dir), (err) => err.message.includes(backup) && err.message.includes(storeFile()));
   assert.equal(storeText(storeDir()), old, 'the store is left as it was, v2');
   assert.deepEqual(fs.readdirSync(dir).filter((name) => name.endsWith('.tmp')), [], 'no temporary file is left behind');
 });
@@ -124,6 +129,7 @@ test('a v1 store spelling task reads as v3 tickets, with its backup', (t) => {
   const dir = tempDeck(t);
   const old = JSON.stringify({ ...v2(), version: 1 });
   fs.writeFileSync(storeFile(), old);
+  takeOver(dir);
   const kinds = listItems().filter((item) => item.id !== 'itm_000000000009').map((item) => item.kind);
   assert.deepEqual(kinds, ['ticket', 'ticket', 'ticket']);
   assert.deepEqual(listing(listItems().filter((item) => item.kind === 'ticket')), [['itm_000000000003', 'yellow'], ['itm_000000000001', 'green'], ['itm_000000000002', 'red']], 'the v1 green/red swap is applied');
@@ -135,9 +141,10 @@ test('a v1 store spelling task reads as v3 tickets, with its backup', (t) => {
 test('the migration is one-way', (t) => {
   tempDeck(t);
   fs.writeFileSync(storeFile(), JSON.stringify(v2()));
+  takeOver(storeDir());
   assert.deepEqual(listing(listItems().filter((item) => item.kind === 'ticket')), [['itm_000000000003', 'yellow'], ['itm_000000000001', 'red'], ['itm_000000000002', 'green']]);
   const stored = JSON.parse(storeText(storeDir()));
-  assert.equal(stored.version, 4, 'the file on disk is v4 after one read (portable-store S1)');
-  // A release before portable-store reads versions 1 to 3 only, so it refuses this file (L6).
-  assert.equal([1, 2, 3].includes(stored.version), false);
+  assert.equal(stored.version, 4, 'the store on disk is v4 after the take-over (portable-store S1)');
+  // A release before the database reads versions 1 to 4 only, so it refuses the file left in its place (L6).
+  assert.equal([1, 2, 3, 4].includes(JSON.parse(fs.readFileSync(storeFile(), 'utf8')).version), false);
 });

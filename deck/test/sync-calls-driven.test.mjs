@@ -24,6 +24,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { KIND_GATE1, KIND_GATE2, KIND_REPORT, KIND_TICKET, SIGN_OFF, isOpen } from '../items.mjs';
 import { listItems, registerRun, setSlices, storeFile } from '../store.mjs';
 import { writeLander } from '../store-landers.mjs';
+import { closeStore } from '../store-rows.mjs';
 import { freePort, postStored, shapedTicketBody, takeLive, withTicket } from '../testUtils.mjs';
 import { ON_MAIN, RECORD_TO, isListed, recordedOffMain, recordedOnMain } from './lib/sync-calls.mjs';
 import { plan } from './lib/plan-fixture.mjs';
@@ -40,6 +41,7 @@ function tempFolder(t, before = async () => {}) {
   const dir = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'sync-driven-')));
   t.after(async () => {
     await before();
+    closeStore(dir);
     fs.rmSync(dir, { recursive: true, force: true, maxRetries: 20, retryDelay: 250 });
   });
   return dir;

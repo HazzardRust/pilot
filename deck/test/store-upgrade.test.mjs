@@ -14,6 +14,7 @@ import { fileURLToPath } from 'node:url';
 
 import { KIND_QUESTION, KIND_TICKET, TICKET_STATES, nextTicketOf, stateOf } from '../items.mjs';
 import { upgradeStore } from '../store-core.mjs';
+import { takeOver } from '../store-takeover.mjs';
 import { storeText } from '../store-text.mjs';
 import { listItems, storeDir, storeFile } from '../store.mjs';
 import { shapedTicketBody, tempDeck } from '../testUtils.mjs';
@@ -65,13 +66,18 @@ test('it runs once', () => {
   assert.deepEqual(again, once, 'a v2 store comes back identical');
 });
 
-test('readDeck upgrades a v1 file and writes v4 before answering', (t) => {
+test('a v1 file reads upgraded, and the take-over stores it as v4', (t) => {
   tempDeck(t);
-  fs.writeFileSync(storeFile(), JSON.stringify(v1()));
-  const read = Object.fromEntries(listItems().filter((item) => item.kind === KIND_TICKET && item.status !== 'resolved').map((item) => [item.id, item.state]));
-  assert.deepEqual(read, { planning: 'red', implementing: 'yellow', concluding: 'green', stateless: undefined });
+  const raw = JSON.stringify(v1());
+  fs.writeFileSync(storeFile(), raw);
+  const states = () => Object.fromEntries(listItems().filter((item) => item.kind === KIND_TICKET && item.status !== 'resolved').map((item) => [item.id, item.state]));
+  const expected = { planning: 'red', implementing: 'yellow', concluding: 'green', stateless: undefined };
+  assert.deepEqual(states(), expected);
+  assert.equal(fs.readFileSync(storeFile(), 'utf8'), raw, 'a read writes nothing (deck-in-memory L5)');
+  takeOver(storeDir());
+  assert.deepEqual(states(), expected);
   const stored = JSON.parse(storeText(storeDir()));
-  assert.equal(stored.version, 4, 'the file on disk is v4 after one read (portable-store S1)');
+  assert.equal(stored.version, 4, 'the store on disk is v4 after the take-over (portable-store S1)');
   assert.equal(stateById(stored).planning, 'red');
   assert.equal(stateById(stored).concluding, 'green');
   listItems();

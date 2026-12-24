@@ -15,10 +15,10 @@ import path from 'node:path';
 
 import { repoKey } from '../items.mjs';
 import { storeText } from '../store-text.mjs';
-import { aTicket, deckOnAPort, page, rowsOf, storedDeck, takeLive, tempDeck } from '../testUtils.mjs';
+import { aTicket, deckOnAPort, page, rowsOf, savesOf, storedDeck, takeLive, tempDeck } from '../testUtils.mjs';
 
 // Destructured from the namespaces, so a name a slice has yet to export fails only the tests that call it.
-const { DeckRefusal, requestSwitch, setCoPilot, storeDir, storeFile } = await import('../store.mjs');
+const { DeckRefusal, requestSwitch, setCoPilot, storeDir } = await import('../store.mjs');
 const { printed } = await import('../wait.mjs');
 
 const REPO = path.resolve('D:/work/pilot');
@@ -49,16 +49,9 @@ test('a co-pilot request writes switches.coPilot and the reply in one write', (t
   tempDeck(t);
   const { held, to } = coPilotLane();
 
-  const writes = [];
-  const rename = fs.renameSync;
-  t.mock.method(fs, 'renameSync', (source, target) => {
-    writes.push(target);
-    return rename(source, target);
-  });
-  const record = requestSwitch(REPO, to.id);
-  t.mock.restoreAll();
+  const { result: record, saves } = savesOf(() => requestSwitch(REPO, to.id));
 
-  assert.equal(writes.filter((file) => path.resolve(file) === path.resolve(storeFile())).length, 1, 'one writeDeck');
+  assert.equal(saves, 1, 'one writeDeck');
   assert.deepEqual({ from: record.from, to: record.to }, { from: held.id, to: to.id });
   const deck = stored();
   assert.deepEqual(deck.switches[repoKey(REPO)].coPilot, record, 'the record, on the co-pilot lane');

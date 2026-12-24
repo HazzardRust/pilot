@@ -1,8 +1,9 @@
 /**
  * portable-store S2 (spec 2, 8; F4, L3, A4): the machine-bound state (runs' pid, session and lastSeenAt, co-pilot
- * leases, switches, live tickets, landing pids) lives in `machine.json` beside `deck.json`, which names none of it.
- * A lost machine file costs live sessions and nothing else; an unreadable one is set aside, never overwritten; the
- * machine file is written before `deck.json`, so a write that dies between them loses no live state.
+ * leases, switches, live tickets, landing pids) is kept apart from the deck, which names none of it: in the database's
+ * own column (deck-in-memory L1), and for a version 4 `deck.json` in `machine.json` beside it. A lost machine file
+ * costs live sessions and nothing else; an unreadable one is never overwritten; a deck and its machine state are saved
+ * together or not at all.
  */
 
 import './no-open.mjs';
@@ -14,11 +15,12 @@ import os from 'node:os';
 import path from 'node:path';
 
 import { isWindows, pathKey } from '../../hooks/lib/platform.js';
-import { readMachine } from '../machine.mjs';
-import { listItems, registerRun, storeDir, storeFile } from '../store.mjs';
+import { emptyMachine, readMachine, writeMachine } from '../machine.mjs';
+import { registerRun, storeFile } from '../store.mjs';
 import { readDeck, writeDeck } from '../store-core.mjs';
+import { savedMachine } from '../store-rows.mjs';
 import { storeText } from '../store-text.mjs';
-import { storedDeck, tempDeck } from '../testUtils.mjs';
+import { asFile, savesFail, storedDeck, tempDeck } from '../testUtils.mjs';
 
 const AT = '2026-11-01T00:00:00.000Z';
 const today = () => new Date().toLocaleDateString('sv-SE');
@@ -58,7 +60,7 @@ function seed(t) {
 
 const onDisk = (dir, name) => JSON.parse(fs.readFileSync(path.join(dir, name), 'utf8'));
 
-test('deck.json names no machine state; machine.json holds each', (t) => {
+test('the stored deck names no machine state; its own column holds each', (t) => {
   const { dir, key } = seed(t);
 
   writeDeck(readDeck());
@@ -69,7 +71,7 @@ test('deck.json names no machine state; machine.json holds each', (t) => {
   assert.equal(Object.keys(stored.coPilots ?? {}).length, 0, 'no co-pilot lease');
   assert.equal(Object.keys(stored.switches ?? {}).length, 0, 'no switch');
 
-  const machine = onDisk(dir, 'machine.json');
+  const machine = savedMachine(dir);
   assert.deepEqual(machine.sessions.run_1, { pid: process.pid, session: 'sess-1', lastSeenAt: AT });
   assert.equal(machine.coPilots[key].ticket, 'itm_000000000001');
   assert.deepEqual(Object.keys(machine.switches), [key]);
@@ -83,9 +85,11 @@ test('deck.json names no machine state; machine.json holds each', (t) => {
   assert.equal(back.coPilots[key].ticket, 'itm_000000000001');
 });
 
-test('a lost machine file loses no thread, and the next write makes it again', (t) => {
+test('a deck.json that lost its machine file loses no thread, and the next save keeps machine state again', (t) => {
   const { dir, repo } = seed(t);
   writeDeck(readDeck());
+  asFile();
+  assert.equal(readDeck().runs[0].session, 'sess-1', 'the machine file held the session');
   fs.rmSync(path.join(dir, 'machine.json'));
 
   const deck = readDeck();
@@ -96,8 +100,9 @@ test('a lost machine file loses no thread, and the next write makes it again', (
   assert.deepEqual(MACHINE_KEYS.filter((name) => name in deck.runs[0]), [], 'the run has no session');
   assert.equal(deck.items[0].live, undefined, 'no ticket is live');
 
+  deck.items[0].live = true;
   writeDeck(deck);
-  assert.ok(fs.existsSync(path.join(dir, 'machine.json')), 'the next write creates the file');
+  assert.deepEqual(savedMachine(dir).live, ['itm_000000000001'], 'the next save keeps it');
 });
 
 test('an unreadable machine file is set aside, never overwritten', (t) => {
@@ -106,22 +111,28 @@ test('an unreadable machine file is set aside, never overwritten', (t) => {
   fs.writeFileSync(path.join(dir, 'machine.json'), bad);
 
   assert.deepEqual(readMachine(dir).sessions, {}, 'it reads as an empty machine');
-  listItems(); // the v3 read writes
-  assert.equal(fs.readFileSync(path.join(dir, `machine.json.unreadable-${today()}`), 'utf8'), bad, 'its bytes survive the write');
-  assert.equal(onDisk(dir, 'machine.json').sessions.run_1.session, 'sess-1', 'a fresh machine file');
+  writeDeck(readDeck()); // the take-over
+  assert.equal(fs.readFileSync(path.join(dir, 'machine.json'), 'utf8'), bad, 'its bytes survive the take-over');
+  assert.equal(savedMachine(dir).sessions.run_1.session, 'sess-1', 'the session is saved');
+
+  writeMachine(dir, emptyMachine()); // as an import does
+  assert.equal(fs.readFileSync(path.join(dir, `machine.json.unreadable-${today()}`), 'utf8'), bad, 'its bytes survive a write');
+  assert.deepEqual(onDisk(dir, 'machine.json'), emptyMachine(), 'a fresh machine file');
 });
 
-test('a machine file that cannot be written leaves deck.json as it was', (t) => {
-  const { dir } = seed(t);
+test('a save that fails part way leaves the deck and its machine state as they were', (t) => {
+  const { dir, key } = seed(t);
   writeDeck(readDeck());
-  const before = storeText(storeDir());
-  fs.rmSync(path.join(dir, 'machine.json'));
-  fs.mkdirSync(path.join(dir, 'machine.json')); // neither readable nor replaceable
+  const before = [storeText(dir), savedMachine(dir)];
 
   const deck = readDeck();
   deck.items = deck.items.slice(0, 1);
-  assert.throws(() => writeDeck(deck));
-  assert.equal(storeText(storeDir()), before, 'the machine file is written first');
+  deck.items[0].live = false;
+  deck.coPilots[key].ticket = 'itm_000000000002';
+  const full = savesFail({ after: 1 });
+  assert.throws(() => writeDeck(deck), /disk full/);
+  full.end();
+  assert.deepEqual([storeText(dir), savedMachine(dir)], before);
 });
 
 test('machine.json wins over machine state an older deck.json still holds, entry by entry', (t) => {

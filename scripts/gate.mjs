@@ -409,17 +409,22 @@ function storeStat(file) {
   return stat ? { exists: true, mtimeMs: stat.mtimeMs, size: stat.size } : { exists: false };
 }
 
+/** The stats of the home store `file` and of its database's log, where every save goes (deck-in-memory S4), by path. */
+const homeStats = (file) => Object.fromEntries([file, path.join(path.dirname(file), 'deck.db-wal')].map((name) => [name, storeStat(name)]));
+
 /**
  * The home store's line after the suite (home-store-guard spec 2, 3; L3, A1), or undefined when its
  * stat is unchanged, the deck then unprobed. Changed with no live deck is red; with a deck up, or one
  * the probe cannot tell, the line names it and the status is the suite's.
  */
 function homeStoreLine(file, before, deckPid) {
-  const now = storeStat(file);
-  if (now.exists === before.exists && now.mtimeMs === before.mtimeMs && now.size === before.size) return undefined;
+  const now = homeStats(file);
+  const changed = Object.keys(now).filter((name) => JSON.stringify(now[name]) !== JSON.stringify(before[name]));
+  if (changed.length === 0) return undefined;
+  const line = `home store changed: ${changed.join(', ')}`;
   const deck = deckPid();
-  if (deck === null) return { red: true, line: `home store changed: ${file}` };
-  return { red: false, line: `home store changed: ${file}; live deck ${deck ?? 'unknown'} up` };
+  if (deck === null) return { red: true, line };
+  return { red: false, line: `${line}; live deck ${deck ?? 'unknown'} up` };
 }
 
 /**
@@ -591,7 +596,7 @@ export function runGate(args, { syntax = () => undefined, ledgers = () => [], cw
     } catch (err) {
       before = err;
     }
-    const storeBefore = homeStore === undefined ? undefined : storeStat(homeStore);
+    const storeBefore = homeStore === undefined ? undefined : homeStats(homeStore);
     const run = nodeless ? { status: 0 } : spawn(process.execPath, gateArgv(args, os.availableParallelism(), cwd), {
       cwd,
       env: gateEnv(process.env, held.slot, file, guard),
