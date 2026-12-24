@@ -39,7 +39,7 @@ test('an explorer pass on a thread that is not steps is refused', (t) => {
   tempDeck(t);
   const asked = postStored({ kind: 'question', title: 'Which region?', body: 'eu or us?', repo: REPO, owner: 'explorer' });
   addReply(asked.id, 'eu');
-  const before = structuredClone(reread(asked.id));
+  const before = JSON.parse(JSON.stringify(reread(asked.id)));
 
   assert.throws(() => addPilotMessage(asked.id, 'Over to you.', EXPLORER, 'pilot'), /explorer passes only its steps thread/);
   assert.deepEqual(reread(asked.id), before, 'the thread is unchanged');
@@ -50,7 +50,7 @@ test('an explorer pass to anyone but the pilot is refused', (t) => {
   const { id } = anOpenSteps();
   addReply(id, 'Can you change the key for me?');
   explorerWaits();
-  const before = structuredClone(reread(id));
+  const before = JSON.parse(JSON.stringify(reread(id)));
 
   assert.throws(() => addPilotMessage(id, 'Over to QA.', EXPLORER, 'qa'), /explorer passes only its steps thread, and only to the pilot/);
   assert.deepEqual(reread(id), before, 'the thread is unchanged');
