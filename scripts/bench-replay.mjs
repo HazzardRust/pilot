@@ -216,17 +216,21 @@ async function round({ port, secret, chat, repo, secs, alive }) {
         await sleep(FROZEN_MS);
       }
     })();
-    let turn = 0;
+    let [turn, unanswered] = [0, 0];
     timers.push(setInterval(() => {
       const [name, , send] = BAG[(turn * 5) % BAG.length];
-      void send(ask, repo, turn).then((answer) => check(name, answer));
+      unanswered += 1;
+      void send(ask, repo, turn).then((answer) => {
+        unanswered -= 1;
+        check(name, answer);
+      });
       turn += 1;
     }, 1000 / PER_SECOND));
     timers.push(setInterval(() => {
       const press = { text: `bench-press-${presses.length + 1}-end`, at: performance.now() };
       presses.push(press);
       void ask('POST', '/reply', new URLSearchParams({ id: chat, text: press.text })).then((answer) => {
-        press.saved = check('press', answer, 303).ms;
+        if (check('press', answer, 303).status === 303) press.saved = answer.ms; // one refused was never saved, however fast
       });
     }, 100_000 / PRESSES_PER_100S));
     await sleep(secs * 1000);
@@ -235,9 +239,11 @@ async function round({ port, secret, chat, repo, secs, alive }) {
     await pinger; // one still out was sent in the round: its freeze is the round's
     const [took, after] = [(performance.now() - began) / 1000, cpuTime()];
     alive();
+    const unheard = Object.keys(bad).filter((key) => key.startsWith('ping '));
+    if (unheard.length > 0) throw new Error(`a ping got no 404, so its time says nothing of a freeze: ${JSON.stringify(bad)}`);
 
     const waiting = () => presses.filter((press) => press.shown === undefined || press.saved === undefined);
-    for (const start = performance.now(); waiting().length > 0 && performance.now() - start < SHOWN_MS; ) await sleep(50);
+    for (const start = performance.now(); waiting().length + unanswered > 0 && performance.now() - start < SHOWN_MS; ) await sleep(50);
     const late = waiting().length;
     const until = (press, name) => press[name] ?? performance.now() - press.at;
     const health = await ask('GET', '/api/health');
@@ -254,6 +260,7 @@ async function round({ port, secret, chat, repo, secs, alive }) {
       load: Math.round((100 * (after.busy - before.busy)) / (after.all - before.all)),
       late,
       presses: presses.length,
+      unanswered,
       asked,
       bad,
     };
@@ -293,6 +300,7 @@ export async function replay({ store, daemon: entry, times, secs, log }, { seedC
     console.log(`frozen per 100 s ${seen.frozen}  worst ${seen.worst}  press to view p50 ${seen.shown}  press save p50 ${seen.saved}  views 503 ${seen.views503}  rss ${seen.rss}  load ${seen.load}`);
     console.log(`answered: ${Object.entries(seen.asked).map(([name, n]) => `${name} ${n}`).join(', ')}`);
     if (seen.late > 0) console.log(`${seen.late} of ${seen.presses} presses were not saved and shown ${SHOWN_MS / 1000} s after the round: each counts as the time it had waited`);
+    if (seen.unanswered > 0) console.log(`${seen.unanswered} requests of the mix were still unanswered ${SHOWN_MS / 1000} s after the round`);
     if (Object.keys(seen.bad).length > 0) console.log(`not answered as asked: ${Object.entries(seen.bad).map(([name, n]) => `${name} x${n}`).join(', ')}`);
   } finally {
     if (daemon !== null && daemon.exitCode === null && daemon.signalCode === null) {
