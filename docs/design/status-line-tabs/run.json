@@ -42,7 +42,7 @@
     },
     {
       "slice": "S5 Replies fit the window in Rune",
-      "state": "pushed 896ed97",
+      "state": "integrated",
       "branch": "slice/status-line-tabs-s5",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-status-line-tabs-s5"
     },
@@ -77,8 +77,8 @@
       "text": "Turn the neon plugin off everywhere but electrical-sales: PowerShell `claude plugin disable neon@claude-community --scope user`, then in C:\\Users\\jrylk\\Projects\\electrical-sales `claude plugin enable neon@claude-community --scope local`."
     }
   ],
-  "next": "S1, S2 integrated, feat at 23b337c7. Integrating S5, then S3; then a fresh agent brings S4 up to that tip and runs its gate, wider run and Rune suite, and S4 goes in last. Then review and QA; S4-R1 and the S5-R1 reconstruction go to QA, with two Rune sights: an empty box before spec in Tickets, no ctx on a thread opened with --open",
-  "updatedAt": "2026-12-24T06:23:22.625Z",
+  "next": "S1, S2, S5 integrated, feat at affab181. Integrating S3; then a fresh agent brings S4 (7d702ac) up to that tip and runs its gate, wider run and Rune suite, and S4 goes in last. Then review and QA; S4-R1 and the S5-R1 reconstruction go to QA, with two Rune sights: an empty box before spec in Tickets, no ctx on a thread opened with --open",
+  "updatedAt": "2026-12-24T06:33:31.832Z",
   "friction": [
     {
       "kind": "drain",
@@ -421,6 +421,15 @@
       "exit": 0,
       "minutes": 30.65,
       "at": "2026-12-24T06:22:24.538Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/status-line-tabs",
+      "sha": "23b337c787d5c232406896c7706d147ca6f3051f",
+      "scope": "selected 88 of 877 test files since 23b337c",
+      "exit": 0,
+      "minutes": 7.63,
+      "at": "2026-12-24T06:31:14.914Z"
     }
   ]
 }
