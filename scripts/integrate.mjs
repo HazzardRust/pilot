@@ -3,7 +3,7 @@
  * (independence spec 22.1). Run in the `feat/<slug>` worktree:
  *
  *   fetch; take the base (merge --no-ff <run remote>/pilot, committed); merge --no-ff
- *   --no-commit <run remote>/<branch>; npm ci when the lockfile moved or node_modules is
+ *   --no-commit <run remote>/<branch>; the lockfile's install when the lockfile moved or node_modules is
  *   missing; the test command; on green commit the merge, push, commit whatever run.json
  *   the deck wrote under docs/design/, and push again. With no branch it takes the base
  *   alone.
@@ -32,7 +32,7 @@
  * delete nothing.
  */
 
-import { execSync, spawnSync } from 'node:child_process';
+import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -58,12 +58,10 @@ import { CARGO_DEFERRED, scopeOf } from './select-tests.mjs';
 import { headOf, ledgerHome, RECORDS, recordRun, reusableRun, worktreeTree } from './test-ledger.mjs';
 import { holderFrom, runRecord } from './worktrees.mjs';
 
+import { installPackages, localConfig, PNPM_LOCK } from './install-packages.mjs';
 import { MAX_SLICE_TRAILERS, TRAILER, assertEvidence, trailerRefusal } from './trailers.mjs';
 
 export { git, TRAILER };
-
-// A command string, not a file and arguments: `npm` is `npm.cmd` on Windows and needs a shell.
-export const installWithNpm = (cwd) => execSync('npm ci', { cwd, stdio: 'ignore', windowsHide: true });
 
 /** A run record row's `S<n> <title>` as the slice merge's subject, `feat(<slug>): S<n> <title>`, the title lower-case first (A3). */
 export function sliceSubject(slug, row) {
@@ -228,8 +226,8 @@ export function testCommand(cwd, { since } = {}) {
     }
     return { command: 'npm test', selected: false };
   }
-  const config = spawnSync('git', ['config', '--local', '--no-includes', '--get', 'pilot.test'], { cwd, encoding: 'utf8', windowsHide: true });
-  return config.status === 0 && config.stdout.trim() ? { command: config.stdout.trim(), selected: false } : undefined;
+  const command = localConfig(cwd, 'pilot.test');
+  return command === null ? undefined : { command, selected: false };
 }
 
 /** package.json's `scripts`, or none when it is unreadable or holds no object there: the full command then. */
@@ -292,7 +290,7 @@ const hasPackage = (cwd) => fs.existsSync(path.join(cwd, 'package.json'));
 
 function needsInstall(cwd, start, view) {
   if (!hasPackage(cwd)) return false;
-  const lockMoved = view(['diff', '--cached', '--name-only', start, '--', 'package-lock.json']) !== '';
+  const lockMoved = view(['diff', '--cached', '--name-only', start, '--', 'package-lock.json', PNPM_LOCK]) !== '';
   return lockMoved || !fs.existsSync(path.join(cwd, 'node_modules'));
 }
 
@@ -421,7 +419,7 @@ export function integrate(branch, options = {}) {
     push = true,
     trailers: argv = [],
     host, // the **Host**, null at none; unset, `hostFor(cwd)` when the prune asks
-    install = installWithNpm,
+    install = installPackages,
     holder = holderFrom(processTable), // a slice tree a live process holds is kept (L4)
     home, // the ledger's and the logs' home, default the user's
   } = options;
@@ -571,7 +569,7 @@ export function integrate(branch, options = {}) {
   try {
     if (needsInstall(cwd, start, view)) install(cwd);
   } catch (err) {
-    return fail(`${not}: npm ci failed (${err.message}); not pushed`);
+    return fail(`${not}: the install failed (${err.message}); not pushed`);
   }
   // The Fix proof's merge run, before the gate: the claimed test, unchanged, green on the merge (L5).
   if (claim?.file) {
