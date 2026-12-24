@@ -1,6 +1,6 @@
 # Private run files
 
-Ticket itm_2318753690b8. Grilling level: Functionality, **assumed** until the user answers.
+Ticket itm_2318753690b8. Grilling level: Functionality, **assumed**: the question closed on its default after 20 minutes with no answer. QA runs on copies only, assumed the same way (A6).
 
 ## Overview
 
@@ -70,8 +70,9 @@ Read at `origin/hazzardrust-pilot` f1eaf935. Probes and their output: [notes.md]
 - **What is published today** (F5): the PR body holds the overview, the whole of §2, the slice table and the footer; QA's comment its full table; each slice commit `Evidence:`, `Review:` and `Reviewed-by:` lines.
 - **The check rarely misfires** (F6): over a month, 117,746 added lines and message lines, A2's rules hit 3 lines, all the user's own name in test code; 0 real addresses.
 - **A portable name for a repository exists for audits** (F7): `directoryFor` (`deck/audit.mjs`) keys on the path, so two clones differ. Not reused.
-- **Two tests read committed plans** (F8): `deck/test/scratch-seed.test.mjs:73`, `scripts/test/edge-cases.test.mjs:14`. 207 decision records link into `docs/design`. 2192 files, 237 folders, 17 MB.
+- **Four tests need committed plans** (F8): `deck/test/scratch-seed.test.mjs:73`, `deck/test/gate2-edge-rows.test.mjs:13` and `scripts/test/edge-cases.test.mjs:14` read one; `scripts/test/vocabulary-guard.test.mjs:71` asserts that some exist. The whole suite on a copy with `docs/design` removed: these 4 fail, 6940 pass. 2192 files, 237 folders, 17 MB. 207 decision records name a plan by its path, 192 of them in their `paths:` header; 0 hold a clickable link. `scripts/adr-index.mjs:18` is the only code that reads `paths:`, and it checks that the key is there, never that the file is.
 - **Live old-style runs** (F9), read off the open tickets: 6 signed plans here and 2 in other repositories, every artefact under `docs/design/`.
+- **Shared scripts that name the plan path and do not change** (F10): `scripts/checks.mjs`, `test-ledger.mjs`, `merge-generated.mjs`, `worktree-remove.mjs`, `glossary-stale.mjs`, `glossary-diff.mjs`, `vocabulary.mjs`, `vocabulary-exempt.txt`. Each handles a committed run file, and a private run has none, so each serves old-style runs only. S9's `OLD_RUN_READERS` lists them with the reason.
 - **Unconfirmed**: that a git bundle of a year's plans fits the 256 MB bundle limit (17 MB of files today; S7); that no reader outside the listed files joins `<sha>:<artefact>` in the features not yet landed (S9's test).
 
 Seams, after the deepening pass:
@@ -116,17 +117,23 @@ The run's ADR is `docs/adr/NNNN-private-run-files.md`; it amends ADR 0028 and 00
 ## 6. Assumed decisions
 
 - **A1** Other people see a short summary on a PR; the spec table, QA's table and evidence lines stay private. QA's comment opens with a plain note, and only that part is published. Commits keep `Reviewed-by:` and `Fixes:`.
-  Level: functionality. Trade: a colleague sees less detail. Rejected: today's full spec, which no path check makes safe. Question itm_27cf4182b3f7.
+  Level: functionality. Trade: a colleague sees less detail. Rejected: today's full spec, which no path check makes safe. Question itm_27cf4182b3f7, closed on its default with no answer.
+  Verdict: stands — assumed: Short summary
 - **A2** The check has two rules: in documents, messages and PR text, anyone's folder or address; in code, only the user's own. Placeholder names and example domains pass; `git config --local --add pilot.allow-text <text>` allows one.
-  Level: functionality. Trade: a colleague's address in code gets through. Rejected: only the user's own everywhere. Question itm_4a4e9b0256cc.
+  Level: functionality. Trade: a colleague's address in code gets through. Rejected: only the user's own everywhere. Question itm_4a4e9b0256cc, closed on its default with no answer.
+  Verdict: stands — assumed: Two rules
 - **A3** A plan changed after Sign off is reported on the ticket and the build goes on.
-  Level: functionality. Trade: some work may follow the changed plan first. Rejected: stopping the build. Question itm_68c96ab907e5.
-- **A4** The clean-up leaves links to moved plans as written and counts them in its PR.
-  Level: functionality. Trade: those links open nothing. Rejected: editing 207 decision records here. Question itm_a1294679d527.
+  Level: functionality. Trade: some work may follow the changed plan first. Rejected: stopping the build. Question itm_68c96ab907e5, closed on its default with no answer.
+  Verdict: stands — assumed: Tell me and carry on
+- **A4** The clean-up leaves decision records that name a moved plan as written, and its PR says how many there are.
+  Level: functionality. Trade: 207 records here name a file that is gone from the branch; it stays in the run store and in old commits. No check fails on it (F8), and none is a clickable link. Rejected: editing 207 records that say what was true when they were written. Question itm_a1294679d527, closed on its default with no answer.
+  Verdict: stands — assumed: Leave them
 - **A5** No repository can opt back in to committing (line 8).
-  Level: functionality. Trade: a team that wants plans in the repository cannot have them. Rejected: a setting, a second path to keep working. Question posted by the pilot.
+  Level: functionality. Trade: a team that wants plans in the repository cannot have them. Rejected: a setting, a second path to keep working.
+  Verdict: stands — assumed: No, private everywhere
 - **A6** QA runs on copies only: a scratch deck on a copy of the store, a throwaway repository, and a copy of pilot's own.
-  Level: functionality. Trade: the first clean-up of a real repository is the user's. Rejected: QA on the production repository. Question posted by the pilot.
+  Level: functionality. Trade: the first clean-up of a real repository is the user's. Rejected: QA on the production repository.
+  Verdict: stands — assumed: Copies only
 
 Red team:
 
@@ -134,7 +141,7 @@ Red team:
 - red team: a global hooks path would switch off the refusal hook, and a global signing or line-ending setting would break or change a save. L6 sets them in the run store itself.
 - red team: writing `run.json` on each status update leaves unsaved files, so an export would miss them. L9 saves first.
 - red team: `git log` in the user's repository no longer holds `Review:` rows, so review statistics would read empty. S4 reads them from the run record.
-- red team: the clean-up in this repository would break the two tests of F8. S8 gives them fixtures.
+- red team: the clean-up in this repository would break the four tests of F8, two of them missed by a search. S8 gives three a fixture and drops the fourth's claim that plans are committed.
 - red team: a feature branch equal to its base looks merged to the stage prune (F4). S4 keeps it while its record is unfinished.
 - red team: picture-first reads the signed plan by `sha` in new code. It lands first, or its reader takes `planRef`; S9's test names any that do not.
 
@@ -158,7 +165,7 @@ Width 5; longest stem 5 (S1, S2, S3, S4, S9). 10 slices.
 | S5 | A pull request says only what others need | 10, 11 | `scripts/feature-pr.mjs`, `scripts/pr-overview.mjs`, `scripts/release.mjs`, `deck/gate2-evidence.mjs`, test | S2 (`deck/gate2-evidence.mjs`) | typescript | [S5](slices/S5.md) |
 | S6 | Personal text never leaves | 5 | `scripts/personal.mjs` (new), `deck/host.mjs`, `hooks/shell-write-guard.js`, `scripts/integrate.mjs`, `scripts/handoff.mjs`, `scripts/land.mjs`, tests | S4 (`scripts/integrate.mjs`) | typescript | [S6](slices/S6.md) |
 | S7 | Plans go to a second computer with the deck | 7 | `deck/store-bundle.mjs`, `deck/store-move.mjs`, `docs/OPERATING.md`, tests | S1 (run store layout) | typescript | [S7](slices/S7.md) |
-| S8 | One command clears old plans out of a repository | 6 | `scripts/plan-move.mjs` (new), `scripts/plan-home.mjs`, `deck/test/scratch-seed.test.mjs`, `scripts/test/edge-cases.test.mjs`, tests | S1 (`savePlan`) | typescript | [S8](slices/S8.md) |
+| S8 | One command clears old plans out of a repository | 6 | `scripts/plan-move.mjs` (new), `scripts/plan-home.mjs`, `deck/test/scratch-seed.test.mjs`, `deck/test/gate2-edge-rows.test.mjs`, `scripts/test/edge-cases.test.mjs`, `scripts/test/vocabulary-guard.test.mjs`, tests | S1 (`savePlan`) | typescript | [S8](slices/S8.md) |
 | S9 | The crew works from the private folder | 1, 2 | `agents/`, `skills/`, `README.md`, `docs/architecture.md`, `hooks/context-size-guard.js`, test (each file named in its slice file) | S4 (`pilot plan` in a run), S5 (QA's opening line) | typescript | [S9](slices/S9.md) |
 | S10 | A cleared session and the ticket page find the plan | 3 | `hooks/session-handoff.js`, `deck/store-runs.mjs`, `deck/view/tickets.mjs`, `deck/archive-detail.mjs`, `deck/ticket-shape.mjs`, `deck/doctor.mjs`, tests | S2 (`planVersion`) | typescript | [S10](slices/S10.md) |
 

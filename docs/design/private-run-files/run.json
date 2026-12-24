@@ -76,8 +76,8 @@
       ]
     }
   ],
-  "next": "Spawn a fresh pilot-architect on the existing worktree and branch design/private-run-files at 3842a160 (the first is out of context) to finish the plan to Gate 1; its work list is the ARCHITECT rows in friction. Verdicts A1 to A6 are recorded on defaults, questions open. Then the LIVE row: co-pilot a211b79d29cace5ee.",
-  "updatedAt": "2026-12-24T06:29:37.679Z",
+  "next": "Architect a31edd1d88b77d290 is finishing the plan on design/private-run-files and posts the gate1. Forward answers on A1-A4 (itm_27cf4182b3f7, itm_4a4e9b0256cc, itm_68c96ab907e5, itm_a1294679d527). Co-pilot a211b79d29cace5ee is live on itm_8514c4dbaa75: S1, S2, S5 in; S3, S4 next, then review and QA.",
+  "updatedAt": "2026-12-24T06:31:35.559Z",
   "friction": [
     {
       "agent": "pilot",
