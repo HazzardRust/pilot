@@ -17,6 +17,7 @@
  * lives waits for that child's exit, which summons again.
  */
 
+import { held } from './hold-log.mjs';
 import { headlessArgs, startHeadless } from './headless-start.mjs';
 import { KIND_STEPS, OWNER_ANSWER_MS, isOpen, messagesOf, ownerOf } from './items.mjs';
 import { readDeck } from './store-core.mjs';
@@ -147,7 +148,7 @@ export function summonExplorer(itemId, deps = {}) {
   child.on('spawn', () => {
     spawned = true;
     try {
-      markDelivered(waiting, 'explorer');
+      held('explorer:start', () => markDelivered(waiting, 'explorer'));
     } catch (err) {
       console.error(`[deck] the explorer on ${itemId} was not handed its reply:`, err.message);
     }
