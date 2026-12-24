@@ -255,10 +255,11 @@ test('the deck numbers of a save never replace a deck.json written back since', 
   addReply(thread, 'kept');
   fs.writeFileSync(path.join(dir, 'arrived'), '');
   const real = fs.writeFileSync;
+  let other;
   t.mock.method(fs, 'writeFileSync', (file, ...rest) => {
     if (String(file).startsWith(`${storeFile()}.`)) { // the save is stored, its marker is next
       t.mock.restoreAll();
-      spawnSync(process.execPath, [HOLDER, dir, 'read'], { stdio: 'ignore' });
+      other = spawnSync(process.execPath, [HOLDER, dir, 'read'], { encoding: 'utf8' });
     }
     return real(file, ...rest);
   });
@@ -267,4 +268,5 @@ test('the deck numbers of a save never replace a deck.json written back since', 
   writeDeck(draft);
 
   assert.deepEqual(nextStart(dir, thread), ['kept']);
+  assert.match(other.stderr, /database is locked/, 'the write-back came while the marker was being written');
 });
