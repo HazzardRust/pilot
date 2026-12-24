@@ -42,7 +42,7 @@ SQLite's `integrity_check`, the CI job on 22.13.
 
 ## 3. Findings
 
-Read at `origin/feat/deck-never-blocks` (c8e249c0, lands first). F1-F16 with their probes: [notes.md](notes.md). What
+Read at `origin/feat/deck-never-blocks` (c8e249c0); anchors checked again at 377e8dda, its landing merge with the base. F1-F16 with their probes: [notes.md](notes.md). What
 the design leans on:
 
 - One write seam: `readDeck()` / `writeDeck(deck)` in `deck/store-core.mjs` (791 lines), about 60 write sites that edit in place
@@ -51,11 +51,12 @@ the design leans on:
 - `machine.json` holds live tickets, landing pids, sessions, leases and switches, rewritten beside `deck.json` on each save (F10): two files, so not one transaction.
 - The status line reads only `decks` out of `deck.json`, and needs no version (`hooks/context-usage-statusline.js:82`).
 - `warmEncoder` (`deck/daemon.mjs`) exists because a write encodes the whole store; it has no job once a write encodes its rows (F13).
-- `DeckRefusal` already reaches the page and the tools as its own message, with a status (`deck/refusal-log.mjs:17`).
+- `DeckRefusal` carries a status (`deck/store-core.mjs:75`) and already reaches the page and the tools as its own message; the HTTP answer is
+  400 for every one of them, whatever its status (`deck/server-routes.mjs:786`, `deck/refusal-log.mjs:17`).
 - **The prototype's hang, likely cause.** `node --test` skips the later `t.after` hooks once one throws. `tempDeck`'s hook removes the
   store directory, which fails with EPERM while the database is open, so `deckOnAPort`'s hook never closes its server and the file
   never ends. Shown: a two-hook test file ends with exit 0, and never ends when the first hook throws (killed at 15 s, exit 124);
-  `client-rejoin.test.mjs` on the prototype fails twice with that EPERM at `testUtils.mjs:101`. **Unconfirmed** that this was
+  `client-rejoin.test.mjs` on the prototype fails twice with that EPERM at `testUtils.mjs:101` (line 100 at 377e8dda). **Unconfirmed** that this was
   the file that hung: S4 owns confirming it.
 - **Unconfirmed**: 1-1.5 s take-over at the daemon's start (F5, from parts; S4); the suite on 22.13 (S8); no writer outside the daemon (F9; S5's check makes one harmless).
 
@@ -103,14 +104,19 @@ Agreed on the ticket or forced by the code; the run's ADR is `docs/adr/NNNN-deck
 
 - **A1** The backup is up to one hour old: written off the main thread at start, then hourly when something changed.
   Level: functionality. Trade: a damaged database loses up to an hour, not one change. Rejected: a backup per save, which is the cost being removed. Question itm_952a9a7a3ca7: answered "Up to 1 hour".
+  Verdict: stands — pressed by the user on itm_952a9a7a3ca7
 - **A2** A refused save shows "Not saved: the deck changed at the same moment. Try again."
   Level: functionality. Trade: the user may press again. Rejected: retrying alone, which needs 60 write sites safe to run twice. Question itm_6a7d78ca317a: answered "Show an error".
+  Verdict: stands — pressed by the user on itm_6a7d78ca317a
 - **A3** QA runs on a scratch deck (`pilot deck --scratch`) on a copy of the real store, never port 4321.
   Level: functionality. Trade: the real take-over first happens at the user's update. Rejected: switching the real deck before Sign off. Question itm_1d5bde252474: answered "Test deck on a copy".
+  Verdict: stands — pressed by the user on itm_1d5bde252474
 - **A4** Going back takes `pilot store write-back`; without it the old version refuses to open and changes nothing.
   Level: functionality. Trade: a command, run while the new version is installed. Rejected: leaving the old file, which opens as an outdated deck. Question itm_a2fe9c58bd9a: answered "One command".
+  Verdict: stands — pressed by the user on itm_a2fe9c58bd9a
 - **A5** The draft is our own module, about 60 lines.
   Level: technical. Trade: ours to maintain. Rejected: Immer, a dependency; its docs did not settle whether a saved draft stays usable. Question itm_6cf399b4193a: answered "Our own module".
+  Verdict: stands — pressed by the user on itm_6cf399b4193a
 
 ## 7. Out of scope
 
@@ -119,6 +125,8 @@ Agreed on the ticket or forced by the code; the run's ADR is `docs/adr/NNNN-deck
 - Month archives and the JSONL logs stay files. A power cut stays untested. `docs/design/*/recount.mjs` scripts read a file they are given.
 
 ## 8. Slices
+
+**The build starts after deck-never-blocks lands** on `hazzardrust-pilot` and that base is merged into `feat/deck-in-memory`; no slice is cut before.
 
 Width 5; longest stem 4 (S2 → S4 → S6 → S9). 9 slices, inside the 6-9 agreed.
 

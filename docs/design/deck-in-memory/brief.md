@@ -9,7 +9,7 @@ Create your own beside it, named `pilot-deck-in-memory-s<n>`, and run `npm ci` i
 
 ## Base and PR target
 
-The base is `feat/deck-in-memory`. The feature PR targets `hazzardrust-pilot`. A slice is a pushed branch
+The base is `feat/deck-in-memory`. No slice starts until deck-never-blocks has landed on `hazzardrust-pilot` and that is merged into the base. The feature PR targets `hazzardrust-pilot`. A slice is a pushed branch
 `slice/deck-in-memory-s<n>`, integrated by the co-pilot; never a PR.
 
 ## Remote

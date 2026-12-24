@@ -98,4 +98,4 @@ index; Node floor and CI. The ticket agreed 6-9 slices; F12 may push it over.
   `client-rejoin.test.mjs` fails twice with EPERM at `deck/testUtils.mjs:101` but does end, so which file hung is still not shown.
 - F16: Immer's async and pitfalls pages do not say whether a finished draft stays usable. Still unconfirmed.
 - F11: the status line reads only `decks`, so the marker carries `decks` and the hook stays as it is (L7).
-- The prototype worktree still stands: `pilot worktrees remove` keeps it as dirty, and `main` was asked. An earlier draft is the first code block of the ticket body in `~/.claude/pilot/audits/deck-slow-2026-12-23/`.
+- The prototype worktree is gone. An earlier draft is the first code block of the ticket body in `~/.claude/pilot/audits/deck-slow-2026-12-23/`.
