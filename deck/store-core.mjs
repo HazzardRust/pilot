@@ -11,6 +11,7 @@ import path from 'node:path';
 
 import { findCredential } from './credential.mjs';
 import { baseOf, draftOf, settle } from './deck-draft.mjs';
+import { DeckRefusal } from './deck-refusal.mjs';
 import { gateHolds } from './gate-holds.mjs';
 import { storeDir } from './store-dir.mjs';
 import { saveAt, treeAt } from './store-tree.mjs';
@@ -58,17 +59,7 @@ export const MAX_TEXT_BYTES = 64 * 1024;
  */
 export const MAX_WAIT_REPLIES = 20;
 
-/**
- * Refusal of something the caller asked for: bad input, or a credential. `status` says
- * which refusal, where a caller tells them apart (Start and End: 403, 400, 404, 409).
- */
-export class DeckRefusal extends Error {
-  constructor(message, status) {
-    super(message);
-    this.name = 'DeckRefusal';
-    this.status = status;
-  }
-}
+export { DeckRefusal };
 
 /**
  * The one refusal a gate2's post and its Sign off share (yellow-lane L3): what holds it, and the way past, true of a

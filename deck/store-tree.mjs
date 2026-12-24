@@ -8,6 +8,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 import { draftOf, settle } from './deck-draft.mjs';
+import { StaleSave } from './stale-save.mjs';
 import { emptyDeck } from './store-file.mjs';
 import { isOf, loadTree, openRows, revisionIn, saveTree } from './store-rows.mjs';
 import { inDatabase, openOrRecover, readDatabase, readFileDeck, writeMarker } from './store-takeover.mjs';
@@ -15,6 +16,8 @@ import { inDatabase, openOrRecover, readDatabase, readFileDeck, writeMarker } fr
 let parses = 0;
 /** `deck` and `machine` are the two files' stat keys as the tree was read; `rows` whether the database gave it. */
 let held = { dir: null, deck: null, machine: null, rows: false, tree: null };
+/** Each tree read from a `deck.json`: that file, as its directory and stat key. */
+const fromFile = new WeakMap();
 
 /** A file's identity as the key spells it; an absent file is a key too, so an empty deck is held. */
 function statKey(dir, name) {
@@ -49,21 +52,35 @@ export function treeAt(dir, refuse) {
   } else {
     const deck = readFileDeck(dir, { refuse })?.deck ?? emptyDeck();
     parses += 1;
+    if (statKey(dir, 'deck.json') !== now.deck) return treeAt(dir, refuse); // recovered, or written, as it was read
     held = { ...now, rows: false, tree: settle(draftOf(deck)) };
+    fromFile.set(held.tree, `${dir}|${now.deck}`);
   }
   return held.tree;
 }
 
 /**
+ * What `rows` hold of the deck `before` was read from. A tree of no database is one read from a `deck.json`, which
+ * stands for the rows just taken over from it: `file` is that file, and the take-over is its database's first revision.
+ * Any other was read before the database was replaced, or its own save failed, so what was saved since is unknown.
+ */
+function sameIn(rows, before, file) {
+  if (isOf(rows, before)) return before;
+  const tree = loadTree(rows);
+  if (fromFile.get(before) !== file || rows.last.get().rev !== 1) throw new StaleSave();
+  return tree;
+}
+
+/**
  * Saves `next`, edited from `before`, and holds the tree a read of the rows gives. A real `deck.json` in the way is
- * taken over first; `before`, read from that file, then stands for the same deck in the database.
+ * taken over first. Throws `StaleSave` when the deck was saved since `before`.
  */
 export function saveAt(dir, before, next) {
   const now = { dir, deck: statKey(dir, 'deck.json'), machine: statKey(dir, 'machine.json') };
   const ours = held.dir === dir && held.rows;
   const standing = ours && held.deck === now.deck;
   const rows = standing ? openRows(dir) : openOrRecover(dir);
-  const from = isOf(rows, before) ? before : loadTree(rows);
+  const from = sameIn(rows, before, `${dir}|${now.deck}`);
   saveTree(rows, from, next);
 
   const last = ours && isOf(rows, held.tree) ? held : { ...now, tree: from };

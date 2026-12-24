@@ -17,6 +17,7 @@ import { hostPlatform } from '../hooks/lib/platform.js';
 import { draftOf, settle } from './deck-draft.mjs';
 import { emptyMachine, readMachine, rootsOf } from './machine.mjs';
 import { openDatabase } from './sqlite.mjs';
+import { StaleSave } from './stale-save.mjs';
 import { fromStored, toStored } from './store-codec.mjs';
 import { refuseGateHomeWrite } from './store-dir.mjs';
 import { readAs } from './store-read-as.mjs';
@@ -227,7 +228,8 @@ function encoded(rows, roots) {
 
 /**
  * Saves `next` over `before`, the tree of these rows it was edited from (null for an empty database), and says which
- * rows that wrote, as `<list>/<key>`. All of them are stored when it returns, or none and it throws.
+ * rows that wrote, as `<list>/<key>`. All of them are stored when it returns, or none and it throws: `StaleSave` when
+ * the database was saved to since `before`, any other failure as it came.
  */
 export function saveTree(rows, before, next) {
   const was = knownOf(rows, before, 'a deck is saved only over a tree its own database gave');
@@ -245,7 +247,9 @@ export function saveTree(rows, before, next) {
   if (puts.length + gone.length > 0) {
     rows.db.exec('BEGIN IMMEDIATE');
     try {
-      rev = (rows.last.get().rev ?? 0) + 1;
+      const stored = rows.last.get().rev ?? 0;
+      if (stored > was.rev) throw new StaleSave();
+      rev = stored + 1;
       for (const [group, { key, pos }, body, machine] of puts) rows.put.run(group, key, pos, rev, body, machine);
       for (const [group, key] of gone) rows.put.run(group, key, 0, rev, null, null);
       rows.db.exec('COMMIT');

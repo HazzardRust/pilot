@@ -40,6 +40,24 @@ export function install(env, refresh, settle) {
   };
 
   /**
+   * The refusal `stale-save.mjs` words (deck-in-memory L9): the thread drawn here is still the right one and the press
+   * only has to be made again, so it is said in the form, whose words and choices stay. Any other refusal is about what
+   * the page shows, and posting for real is what draws it afresh.
+   */
+  var STALE = 'Not saved: ';
+  var refuse = function (form, why) {
+    var note = form.querySelector('.refused');
+    if (!note) {
+      note = document.createElement('p');
+      note.classList.add('refused');
+      note.role = 'alert';
+      form.appendChild(note);
+    }
+    note.textContent = 'The deck refused that press: ' + why.trim();
+    note.hidden = false;
+  };
+
+  /**
    * Whether a native post would send `field`: never a disabled one or a button
    * (only the submitter goes, appended apart), a box or a radio only ticked.
    */
@@ -73,6 +91,8 @@ export function install(env, refresh, settle) {
     // Send waits on the files still going up (deck-media E6); its button is off until they land.
     if (flying.indexOf(form) !== -1 || uploading(form)) return;
     flying.push(form);
+    var refused = form.querySelector('.refused');
+    if (refused) refused.hidden = true;
     var pressed = event.submitter;
 
     var body = new URLSearchParams();
@@ -98,7 +118,17 @@ export function install(env, refresh, settle) {
       function (answer) {
         land(form);
         // A followed redirect is the deck's own word that it took the POST, whatever the page after it answered.
-        if (answer.type !== 'opaqueredirect' && !answer.redirected && !answer.ok) return resend(form, pressed);
+        if (answer.type !== 'opaqueredirect' && !answer.redirected && !answer.ok) {
+          if (answer.status !== 400) return resend(form, pressed);
+          return answer.text().then(
+            function (why) {
+              return why.indexOf(STALE) === 0 ? refuse(form, why) : resend(form, pressed);
+            },
+            function () {
+              resend(form, pressed);
+            },
+          );
+        }
         if (!move) {
           // A typed reply is sent, so its box empties as a reloaded page's would; `settle` (`live.mjs`'s)
           // takes the redraw the focus held back, drawing the reply above it (handoff-failed-confirm L8).
