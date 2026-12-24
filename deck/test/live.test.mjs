@@ -1699,8 +1699,8 @@ const aKindPage = (shown, fresh, url) => {
     },
   });
   const notices = { rehide() {}, recount() {}, markThisThread() {} };
-  const { refresh } = installLive(sandbox, notices, { rescope() {} }, () => {}, () => {}, null);
-  return { sandbox, refresh };
+  const { refresh, onUsageMoved } = installLive(sandbox, notices, { rescope() {} }, () => {}, () => {}, null);
+  return { sandbox, refresh, onUsageMoved };
 };
 
 const anOverview = (readout = null) =>
@@ -1773,6 +1773,24 @@ test('a move from a tab to the overview drops ctx', async () => {
   const overview = await usageAfter(shown, anOverview(aReadout(null, { ses: 'unknown', wk: 'unknown' })));
   assert.deepEqual([overview.run, ...overview.says()], [null, 'ses 5%', 'wk 13%']);
 });
+
+for (const [what, fresh, asks] of [
+  ['another tab', () => anOverview(aReadout('/work/kettle', UNKNOWN_USAGE)), ['/work/kettle']],
+  ['a thread of the same tab', () => aThreadShell(aReadout('/work/pilot', UNKNOWN_USAGE)), ['/work/pilot']],
+  ['a change on the page shown', () => anOverview(aReadout('/work/pilot', UNKNOWN_USAGE)), []],
+]) {
+  test(`${what} asks for its figures ${asks.length ? 'at once, the new line up' : 'at the next poll'}`, async () => {
+    const shown = anOverview(aReadout('/work/pilot', READ_USAGE));
+    const { refresh, onUsageMoved } = aKindPage(shown, fresh(), `http://127.0.0.1:${PORT}/`);
+    const asked = [];
+    onUsageMoved(() => asked.push(shown.header.readout.run));
+
+    refresh();
+    await new Promise((resolve) => setImmediate(resolve));
+
+    assert.deepEqual(asked, asks);
+  });
+}
 
 test('a change on the same tab leaves its line as the poll filled it', async () => {
   const own = aReadout('/work/pilot', READ_USAGE);

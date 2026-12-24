@@ -14,8 +14,8 @@ import { install } from './page.mjs';
 import { install as installUsage } from './usage.mjs';
 import { install as installCopy } from './copy.mjs';
 
-install(window);
-installUsage(window);
+const page = install(window);
+page.onUsageMoved(installUsage(window).ask);
 installCopy(window);
 
 /*

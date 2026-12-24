@@ -92,4 +92,6 @@ export function install(env) {
       askUsage();
     }, USAGE_EVERY);
   }
+
+  return { ask: askUsage };
 }
