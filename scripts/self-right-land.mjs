@@ -160,7 +160,7 @@ export function clearRight({ id, repo, worktree, cause: { branch } }, git) {
   });
   tidy(() => {
     // A `.git` file the agent rewrote would have git answer for another repository.
-    const isKept = fs.existsSync(worktree) && (!sameRepo(repoOf(worktree), repo) || gitAt(worktree, 'status', '--porcelain') !== '');
+    const isKept = fs.existsSync(worktree) && (!sameRepo(repoOf(worktree), repo) || gitAt(worktree, 'status', '--porcelain', '--untracked-files=all') !== '');
     if (isKept) say(`${worktree} holds unsaved changes, so it is kept`);
     else if (!removeWorktree(repo, worktree)) say(`${worktree} could not be removed`);
   });

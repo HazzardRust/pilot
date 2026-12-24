@@ -347,6 +347,31 @@ test('the reader gets a tree with nothing the fixer left in it', (t) => {
   assert.ok(fs.existsSync(path.join(worktree, 'mark.txt')));
 });
 
+test('a worktree replaced by a link to another one costs that one nothing', (t) => {
+  onPilot(t, 'green-pilot');
+  tempDeck(t);
+  const other = path.join(root, 'another');
+  gitAt(repo, 'worktree', 'add', '-q', '--detach', other, base);
+  t.after(() => gitAt(repo, 'worktree', 'remove', '--force', other));
+  const { id } = openRight(repo, { kind: 'check', branch: 'green-pilot', base, text: 'log', check: 'gate' });
+  const [{ worktree }] = rightsOf();
+  const link = () => {
+    fs.rmSync(worktree, { recursive: true });
+    fs.symlinkSync(other, worktree, 'junction');
+  };
+  link();
+  t.after(() => fs.rmSync(worktree, { recursive: true, force: true }));
+  noteRight(id, { type: 'done', head });
+  main([id], { view, host: null });
+  assert.ok(fs.existsSync(path.join(other, 'total.txt')), 'by the fresh tree');
+  assert.equal(fs.lstatSync(worktree).isSymbolicLink(), false, 'the reader gets a tree of its own');
+  link();
+  noteRight(id, { type: 'stopped', why: 'it ended' });
+  main([id], { view, host: null });
+  assert.ok(fs.existsSync(path.join(other, 'total.txt')), 'or by the clearing');
+  assert.equal(fs.existsSync(worktree), false);
+});
+
 test('a head the bar did not measure lands nothing', (t) => {
   onPilot(t, 'green-pilot');
   const right = stored(t, 'green-pilot');
