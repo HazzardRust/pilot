@@ -3,6 +3,7 @@
  * draws for a repository tab, each row with its state label, which arrows it has and its Continue state. The lane
  * reads are the page's (`laneOf`, `coPilotStateOf`); `swapOf` is `renderTicketQueue`'s, which lives inline there.
  */
+import { namingIn } from '../item-index.mjs';
 import {
   coPilotStateOf,
   isBlocking,
@@ -73,7 +74,7 @@ export function ticketsView(reads, query = {}) {
         size: ticket.plan ? null : SIZED_AT_GATE_1,
         artefact: ticket.plan ? { name: String(ticket.plan.artefact), gate1: ticket.plan.gate1 } : null,
         shortPath: isShortPath(ticket),
-        threads: items
+        threads: namingIn(items, ticket.id)
           .filter((item) => item.ticket === ticket.id && isQueued(item))
           .map(({ id, kind, title }) => ({ id, kind, title })),
         spec: ticket.body ?? '',
