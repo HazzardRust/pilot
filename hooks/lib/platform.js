@@ -116,7 +116,7 @@ const SWEEP_MS = 30000;
  */
 const SWEEP = [
   '/usr/bin/grep -qzxF PILOT_SWEEP=1 "/proc/$$/environ" || exit 3',
-  'found=$(/usr/bin/grep -lzxF -- "$1" /proc/[0-9]*/environ 2>&1)',
+  'found=$(/usr/bin/grep -lzxF -- "$1" /proc/[0-9]*/environ 2>&1); [ $? -le 2 ] || exit 4',
   'while IFS= read -r line; do case $line in',
   '  "" | *": No such file or directory") ;;',
   '  /proc/*/environ) dir=${line%/environ}; echo "$dir"; read -r win < "$dir/winpid" || continue',
@@ -148,13 +148,22 @@ function killStart(pid, mark, opts = {}) {
   const bashes = gitBashes(env);
   if (bashes.length === 0) throw new Error('Git Bash was not found, so what the start left cannot be looked for');
   const { [mark.split('=')[0]]: _, ...clean } = env;
-  const options = { env: { ...clean, PILOT_SWEEP: '1', LC_ALL: 'C', MSYS2_ARG_CONV_EXCL: '*' }, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true };
+  const options = { env: { ...clean, PILOT_SWEEP: '1', LC_ALL: 'C', MSYS2_ARG_CONV_EXCL: '*' }, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] };
   const until = now() + SWEEP_MS;
   let left;
+  let failed = 0;
   do {
     const timeout = until - now();
     if (timeout <= 0) throw new Error(`still running after ${SWEEP_MS / 1000} s: ${left}`);
-    left = bashes.map((bash) => exec(bash, ['-c', SWEEP, 'sweep', mark], { ...options, timeout })).join('').trim();
+    try {
+      left = bashes.map((bash) => exec(bash, ['-c', SWEEP, 'sweep', mark], { ...options, timeout, windowsHide: true })).join('').trim();
+      failed = 0;
+    } catch (err) {
+      // Git Bash's grep can die on the environment of a program only just starting, so a failed pass is made again.
+      failed += 1;
+      if (failed === 3) throw err;
+      left = 'a list that could not be read';
+    }
   } while (left);
 }
 

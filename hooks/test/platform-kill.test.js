@@ -147,7 +147,7 @@ test('windows: a start that cannot be shown to be over is an error', () => {
       ran.push(cmd === 'taskkill' ? args[1] : 'pass');
       if (cmd === 'taskkill') return '';
       assert.ok(!('PILOT_TEST_START' in given) && timeout > 0, 'the pass is not marked itself, and is bounded');
-      clock += 10_000;
+      clock += 9_000;
       const answer = answers.length > 1 ? answers.shift() : answers[0];
       if (answer instanceof Error) throw answer;
       return answer;
@@ -158,7 +158,13 @@ test('windows: a start that cannot be shown to be over is an error', () => {
   clean.run();
   assert.deepEqual(clean.ran, ['50', 'pass', 'pass'], 'the tree first, then passes until one finds nothing');
   assert.throws(start(['/proc/61\n']).run, /still running after 30 s: \/proc\/61/);
-  assert.throws(start([new Error('exit 4')]).run, /exit 4/, 'a list that cannot be read is not an empty one');
+  const unread = start([new Error('exit 4')]);
+  assert.throws(unread.run, /exit 4/, 'a list that cannot be read is not an empty one');
+  assert.deepEqual(unread.ran, ['50', 'pass', 'pass', 'pass'], 'and is given up on after three tries');
+  // Captured from Git Bash: grep dies on the environment of a program that is only just starting.
+  const once = start([new Error('*** fatal error - cmalloc would have returned NULL'), '/proc/61\n', '']);
+  once.run();
+  assert.deepEqual(once.ran, ['50', 'pass', 'pass', 'pass'], 'one failed read is read again');
   const none = { platform: 'win32', env: {}, exec: () => '' };
   assert.throws(() => killStart(50, 'PILOT_TEST_START=a', none), /Git Bash was not found/);
 });
