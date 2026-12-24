@@ -22,9 +22,12 @@ const READS_THE_STORE = {
   'deck/store-core.mjs': 'the store: readDeck',
   'deck/store-restore.mjs': 'swaps the file and its backup by hand; S6',
   'deck/store-snapshot.mjs': "the store's own stat key",
+  'deck/store-text.mjs': 'the door',
+  'deck/test/store-archive.test.mjs': 'reads every file of the directory but the store, which it names to leave out',
   'deck/test/store-recovery.test.mjs': 'the bytes of a corrupt store and its backup; S6',
   'deck/test/store-restore.test.mjs': 'the bytes the restore swaps; S6',
   'scripts/bench-deck.mjs': 'copies a store and counts its reads; S1',
+  'scripts/measure-wording.mjs': 'asks the door for a store, and reads a backup under any other file name',
 };
 
 /** Files that name the store file and read files at all: the ones above outside the tests, and these. */
@@ -34,9 +37,7 @@ const NAMES_THE_STORE = {
   'deck/scratch.mjs': "reads a bundle's bytes, a run record and its own registry",
   'deck/store-bundle.mjs': 'reads the other files a bundle carries',
   'deck/store-move.mjs': 'reads the bundle it imports',
-  'deck/store-text.mjs': 'the door',
   'scripts/gate.mjs': 'stats the home store to prove the suite left it alone; it never reads what it holds',
-  'scripts/measure-wording.mjs': 'reads a backup under another file name',
   'scripts/media-bench.mjs': "writes its scratch copy's store, and copies the machine file and the month archives",
 };
 
@@ -52,12 +53,16 @@ const sources = () => ['bin', 'deck', 'hooks', 'scripts'].flatMap((top) =>
     .filter((name) => /\.[cm]?js$/.test(name) && !name.includes('node_modules/') && name !== 'deck/test/store-door.test.mjs')
     .map((name) => ({ name, text: withoutComments(fs.readFileSync(path.join(ROOT, name), 'utf8')) })));
 
-/** Whether a line of `text` reads the store file: named in the read, or by a variable assigned from its name. */
+/**
+ * Whether a line of `text` reads the store file: the line names it, or a variable whose own line does, a list too.
+ * A name handed to a function that reads is not followed; the test below lists every such file outside the tests.
+ */
 function readsStore(text) {
-  const assigned = new RegExp(String.raw`(?:const|let)\s+(\w+)\s*=\s*(?:path\.join\([^\n]*|\w*)(?:${STORE})\)?;`, 'g');
-  const names = [...text.matchAll(assigned)].map((match) => String.raw`\b${match[1]}\b`);
-  const named = new RegExp(`${READ}[^\\n]*?(?:${[STORE, ...names].join('|')})`);
-  return named.test(text);
+  const [read, store] = [new RegExp(READ), new RegExp(STORE)];
+  const lines = text.split('\n');
+  const names = lines.filter((line) => store.test(line) && !read.test(line)).flatMap((line) => /\b(?:const|let)\s+(\w+)\s*=/.exec(line)?.[1] ?? []);
+  const named = new RegExp([STORE, ...names.map((name) => String.raw`\b${name}\b`)].join('|'));
+  return lines.some((line) => read.test(line) && named.test(line));
 }
 
 test('no file reads the store file on its own', () => {

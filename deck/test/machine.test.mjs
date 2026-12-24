@@ -63,7 +63,7 @@ test('deck.json names no machine state; machine.json holds each', (t) => {
 
   writeDeck(readDeck());
 
-  const stored = onDisk(dir, 'deck.json');
+  const stored = JSON.parse(storeText(dir));
   assert.deepEqual(MACHINE_KEYS.map((name) => keysNamed(stored, name)), [0, 0, 0], 'no pid, session or lastSeenAt key');
   assert.equal(keysNamed(stored, 'live'), 0, 'no live ticket');
   assert.equal(Object.keys(stored.coPilots ?? {}).length, 0, 'no co-pilot lease');

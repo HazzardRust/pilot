@@ -28,7 +28,7 @@ import { readDeck, writeDeck } from '../store-core.mjs';
 import { takeTickets } from '../store-tickets.mjs';
 import { readLander, writeLander } from '../store-landers.mjs';
 import { deckSnapshot, snapshotParses } from '../store-snapshot.mjs';
-import { storeText } from '../store-text.mjs';
+import { storeText, textKey } from '../store-text.mjs';
 import { seeThread } from '../view/thread.mjs';
 import { deckOnAPort, postStored, shapedTicketBody, takeLive, tempDeck, withTicket } from '../testUtils.mjs';
 import { writeTurn } from '../write-line.mjs';
@@ -147,8 +147,8 @@ test('seeThread and settleCrew run over the frozen deck', (t) => {
 test('the encoder warm-up writes nothing, reads the store once at most, and a failure is only logged', async (t) => {
   tempDeck(t);
   addReply(ask('Warmed').id, 'a reply, so the machine file is written too');
-  const files = ['deck.json', 'machine.json'].map((name) => path.join(storeDir(), name));
-  const state = () => files.map((file) => [fs.readFileSync(file, 'utf8'), fs.statSync(file).mtimeMs]);
+  const machine = path.join(storeDir(), 'machine.json');
+  const state = () => [storeText(storeDir()), textKey(storeDir()), fs.readFileSync(machine, 'utf8'), fs.statSync(machine).mtimeMs];
   const before = state();
 
   const opens = await opensOf(() => warmEncoder());

@@ -18,7 +18,7 @@ import { bearer } from '../../hooks/lib/deck-secret.js';
 import { deckOnAPort, tempDeck } from '../testUtils.mjs';
 import { createDeckHttpServer } from '../server.mjs';
 import { sameRepo } from '../runs.mjs';
-import { storeText } from '../store-text.mjs';
+import { storeBytes, storeText } from '../store-text.mjs';
 import { tabsOf } from '../tabs.mjs';
 import { renderHomePage, renderThreadPage } from '../ui/render.mjs';
 
@@ -105,7 +105,7 @@ test('a relative path, a missing path, a file and a credential-like path are eac
   for (const [given, reason] of refusals) {
     assert.throws(() => addDeck(given), (err) => err.name === 'DeckRefusal' && reason.test(err.message), `${given}`);
   }
-  assert.equal(storedText(), null, 'nothing was written');
+  assert.equal(storeBytes(process.env.PILOT_DECK_DIR), 0, 'nothing was written');
 });
 
 test('a stat that fails on a path through a file, or for any other reason, is refused with its reason', (t) => {
@@ -121,7 +121,7 @@ test('a stat that fails on a path through a file, or for any other reason, is re
     assert.throws(() => addDeck(dir), (err) => err.name === 'DeckRefusal' && reason.test(err.message), code);
     stat.mock.restore();
   }
-  assert.equal(storedText(), null, 'nothing was written');
+  assert.equal(storeBytes(process.env.PILOT_DECK_DIR), 0, 'nothing was written');
 });
 
 test('a path already a tab, or the same directory spelled differently, is not added twice', (t) => {
