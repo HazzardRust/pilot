@@ -516,7 +516,7 @@ The one deck-started `pilot-lander` process live in a repository: it lands every
 _Avoid_: Landing session, lander subagent, per-press lander
 
 **Summons**:
-The deck starting one headless, read-only `pilot-explorer` in a steps thread's repository on a user reply from its own page, handing it the reply once it runs. At most one per thread and two per deck.
+The deck starting one headless `pilot-explorer` in a steps thread's repository on a user reply from its own page, handing it the reply once it runs. It may run any command; common slips are blocked, a guard and not a lock (ADR NNNN). At most one per thread and two per deck.
 _Avoid_: Launch, wake, spawn the explorer
 
 **Review walkthrough**:
