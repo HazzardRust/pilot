@@ -474,3 +474,41 @@ fn a_card_on_the_items_screen_asks_too() {
     press(&mut rt, "close");
     assert!(words(&rt).iter().any(|t| t == "Close this thread?"));
 }
+
+/// Close asks, and only its Confirm closes the thread.
+#[test]
+fn a_confirmed_close_closes_the_thread() {
+    let deck = Scratch::start();
+    let (id, mut rt, _) = on_deck(
+        &deck,
+        json!({ "close": { "label": "Close", "ask": "Close this thread?", "yes": "Confirm" } }),
+    );
+    press_on(&mut rt, &id, "close");
+    let key = format!("reply-card-{id}");
+    assert!(!rt.state.pending.is_sent(&key), "the first press only asks");
+    press_on(&mut rt, &id, "close-yes");
+    until(&mut rt, "the close", |_| {
+        item(&deck, &id)["resolvedAt"].is_string()
+    });
+}
+
+/// A link in the body is a press of its own; one to a thread opens it here.
+#[test]
+fn a_link_in_the_body_opens_its_address() {
+    let body = format!("[the question](/thread/{ASKED})");
+    let mut rt = home(json!([{ "id": ID, "title": "Which?", "excerpt": body }]));
+    let at = rt
+        .elements()
+        .into_iter()
+        .find(|e| e.text.as_deref() == Some("the question"))
+        .expect("the link's words")
+        .rect;
+    // Just inside its first letter: the line's box may run on past its words.
+    let (x, y) = (at[0] + 4.0, at[1] + at[3] / 2.0);
+    rt.pointer_move(x, y);
+    rt.pointer_down(x, y);
+    rt.pointer_up(x, y);
+    rt.frame(1.0 / 60.0);
+    assert_eq!(rt.state.query.screen, "thread");
+    assert_eq!(rt.state.query.id.as_deref(), Some(ASKED));
+}
