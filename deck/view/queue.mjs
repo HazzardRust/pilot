@@ -1,13 +1,14 @@
 /** The queue region (S7, L2): the page's cards and state lines, every string from the page's renderers (spec 11). */
-import { accentOf, coPilotStateOf, isOpen, lastSaidAt, livePhaseOf, threadState } from '../items.mjs';
+import { accentOf, coPilotStateOf, isBlocking, isOpen, lastSaidAt, livePhaseOf, threadState, ticketWornBy } from '../items.mjs';
 import { pilotStateOf } from '../pilot-state.mjs';
 import { foldedOf, queueOf, shownOf } from '../status.mjs';
 import { landingFor, tabFor, tabsOf } from '../tabs.mjs';
 import {
-  BLOCKING_BADGE, PREVIEW_CHARS, PREVIEW_LINES, STATE_BUCKETS, hrefFor, renderCardDone, renderKind, stepsOwedOf,
+  BLOCKING_BADGE, PREVIEW_CHARS, PREVIEW_LINES, STATE_BUCKETS, hrefFor, renderCardAnswers, renderCardDone, renderChainNote,
+  renderKind, renderReportOwed, renderTypeNote, stepsOwedOf,
 } from '../ui/render-cards.mjs';
 import { foldSummary } from '../ui/render-pages.mjs';
-import { renderByline, renderCardClose } from '../ui/render-parts.mjs';
+import { renderAsked, renderByline, renderCardClose, renderTicketStanding, titleOf } from '../ui/render-parts.mjs';
 import { ENDED_NOTE } from '../ui/render-rail.mjs';
 import { confirmWords, optionsOf } from './reply.mjs';
 import { ticketLineOf, titled } from './thread.mjs';
@@ -18,8 +19,69 @@ const unescape = (text) => text.replace(/&(amp|lt|gt|quot|#39|#x27);/g, (_, name
 /** The words a renderer's HTML shows, tags dropped: the label the page's reader sees. */
 const plain = (html) => unescape(html.replace(/<[^>]*>/g, '')).trim();
 
-/** The `choice` options the card's `/reply` form offers: the reply box's own, each confirming one with its words. */
-const cardOptions = (item) => optionsOf(item).map(({ label, confirm, recommended }) => (confirm ? { label, confirm, recommended, ...confirmWords(item, label) } : { label, confirm, recommended }));
+/** The card's row as the page draws it (`renderCardAnswers`): each button's label to its classes and whether it is disabled, the first of a label winning over its Confirm. */
+function drawnRow(html) {
+  const buttons = new Map();
+  for (const [, attrs] of html.matchAll(/<button type="submit" name="choice"([^>]*)>/g)) {
+    const label = unescape(/ value="([^"]*)"/.exec(attrs)?.[1] ?? '');
+    const classes = (/ class="([^"]*)"/.exec(attrs)?.[1] ?? '').split(' ');
+    if (!buttons.has(label)) buttons.set(label, { classes, locked: / disabled\b/.test(attrs) });
+  }
+  return buttons;
+}
+
+/** The `choice` options the card's `/reply` form offers: the reply box's own, each confirming one with its words, and what an answer already sent did to it. */
+const cardOptions = (item, row) => optionsOf(item).map(({ label, confirm, recommended }) => ({
+  label, confirm, recommended,
+  ...(confirm ? confirmWords(item, label) : {}),
+  ...(row.get(label)?.locked ? { locked: true } : {}),
+  ...(row.get(label)?.classes.includes('sent') ? { sent: true } : {}),
+}));
+
+/** What the page draws beside the options: which of them are the deck's own offers (deck.css dashes them, Teach me quiet too), an unknown kind's Dismiss and the Reply link. */
+function cardOffers(html, row) {
+  const having = (...names) => [...row].filter(([, { classes }]) => names.some((name) => classes.includes(name))).map(([label]) => label);
+  const [dashed, quiet] = [having('assume', 'teach'), having('teach')];
+  const reply = plain(/<a class="to-thread"[^>]*>.*?<\/a>/.exec(html)?.[0] ?? '');
+  return {
+    ...(dashed.length ? { dashed } : {}),
+    ...(quiet.length ? { quiet } : {}),
+    ...(html.includes('action="/dismiss-item"') ? { dismiss: [...row.keys()][0] } : {}),
+    ...(reply ? { reply } : {}),
+    // deck.css's `.choices button.sent::after`.
+    ...(row.size ? { sentMark: '— sent' } : {}),
+  };
+}
+
+/** `renderAsked`'s lines ("Waits on: …", "Skipped: …"), each as runs of text, a run with an `id` the way into that thread. */
+const askedOf = (item, items) =>
+  [...renderAsked(item, items).matchAll(/<div class="asked">(.*?)<\/div>/gs)].map(([, line]) =>
+    line.split(/(<a [^>]*>.*?<\/a>)/s).filter(Boolean).map((run) => {
+      const id = /^<a [^>]*href="\/thread\/([^"]*)"/.exec(run)?.[1];
+      const text = unescape(run.replace(/<[^>]*>/g, ''));
+      return id === undefined ? { text } : { text, id: decodeURIComponent(id) };
+    }));
+
+/** The page's words that only some cards say, each absent where the page draws nothing. */
+function saidOnly(item, items, lanes) {
+  const asked = askedOf(item, items);
+  const words = {
+    blocking: isBlocking(item) ? plain(BLOCKING_BADGE) : '',
+    reportOwed: plain(renderReportOwed(item, items)).replace(/^· /, ''),
+    // The part of the title the page sets off as a chip (`titleOf`).
+    titleRef: plain(/<span class="ref">.*<\/span>/s.exec(titleOf(item, items))?.[0] ?? ''),
+    // Markdown, as the excerpt is, so its command reads as code.
+    chainNote: plain(renderChainNote(item).replace(/<\/?code>/g, '`')),
+    typeNote: plain(renderTypeNote(item)),
+    more: excerptOf(item.body) === String(item.body ?? '').replace(/\s+$/, '') ? '' : '…',
+    ticketId: renderTicketStanding(item, items, lanes) ? ticketWornBy(item, items).id : '',
+  };
+  return {
+    ...Object.fromEntries(Object.entries(words).filter(([, text]) => text !== '')),
+    ...(asked.length ? { asked } : {}),
+    ...(isOpen(item) ? {} : { settled: true }),
+  };
+}
 
 /** The body as the card's preview cuts it (D6): six lines or 400 characters, kept as markdown (L8). */
 function excerptOf(body) {
@@ -32,6 +94,8 @@ export function cardOf(item, { items, lanes, tab, back, all }) {
   const state = threadState(item);
   const ticket = ticketLineOf(item, items, lanes);
   const done = renderCardDone(item, back) !== '';
+  const answers = renderCardAnswers(item, back);
+  const row = drawnRow(answers);
   return {
     id: item.id,
     title: String(item.title ?? ''),
@@ -40,15 +104,18 @@ export function cardOf(item, { items, lanes, tab, back, all }) {
     state,
     // Which of the page's state colours the bar reads in: `renderThreadState`'s bucket.
     tone: STATE_BUCKETS[state] ?? 'waiting',
-    kind: plain(renderKind(item).replace(BLOCKING_BADGE, ' · blocking')),
+    kind: plain(renderKind(item).replace(BLOCKING_BADGE, '')),
     by: plain(renderByline(item.author)),
     at: lastSaidAt(item) ?? null,
     // Every card that belongs to a ticket names it, as the HTML card does (A2).
     ...(ticket ? { ticket } : {}),
+    ...saidOnly(item, items, lanes),
     // Cut first, then titled as the thread's body is (spec 12), so a cut never splits a written link.
     excerpt: titled(excerptOf(item.body), items),
-    ...(tab ? { tab: { code: tab.name, href: hrefFor(tab, all) } } : {}),
-    options: isOpen(item) ? cardOptions(item) : [],
+    // `run` is what the link's press asks for, as the strip's `repo` is.
+    ...(tab ? { tab: { code: tab.name, href: hrefFor(tab, all), run: tab.repo } } : {}),
+    options: isOpen(item) ? cardOptions(item, row) : [],
+    ...cardOffers(answers, row),
     closable: renderCardClose(item, back) !== '',
     // An open steps thread: the card's Done, one press closing it and its ticket (steps-done-prune).
     done,
