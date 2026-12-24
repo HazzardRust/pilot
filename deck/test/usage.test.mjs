@@ -21,8 +21,7 @@
  *
  * "the page shows them and polls every 30 s" is a claim about the browser, so
  * `deck/ui/js/usage.mjs` is imported and installed against the least DOM it
- * touches (L11), after the rest of the page — whose `time.mjs`
- * minute tick reads the reset stamps too — the way `deck/ui/js/deck.mjs`
+ * touches (L11), after the rest of the page, the way `deck/ui/js/deck.mjs`
  * installs the two on a real page.
  *
  * Nothing here may touch the real store, the real state file or port 4321:
@@ -32,10 +31,12 @@
 import './no-open.mjs';
 
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
+import { fileURLToPath } from 'node:url';
 
 import { aSandbox, deckOnAPort, loadPage, tempDeck } from '../testUtils.mjs';
 import { install as installUsage } from '../ui/js/usage.mjs';
@@ -43,10 +44,14 @@ import { install as installUsage } from '../ui/js/usage.mjs';
 const usageModule = await import('../usage.mjs');
 const { readUsage, readSnapshot } = usageModule;
 const { statePath } = (await import('../../hooks/lib/usage-state.js')).default;
+const { usageLine, lineText } = (await import('../../hooks/lib/usage-line.js')).default;
 const { repoKey } = await import('../runs.mjs');
+const { renderUsage } = await import('../ui/render-rail.mjs');
 const { renderDeckPage, renderHomePage, renderThreadPage } = await import('../ui/render.mjs');
 
-const HOUR_MS = 60 * 60 * 1000;
+const MINUTE_MS = 60 * 1000;
+const HOUR_MS = 60 * MINUTE_MS;
+const STATUS_LINE = fileURLToPath(new URL('../../hooks/context-usage-statusline.js', import.meta.url));
 
 /**
  * A scratch state file for one test, and `PILOT_USAGE_FILE` pointing at it.
@@ -84,128 +89,102 @@ const ANOTHER_DECK = path.join(os.tmpdir(), 'pilot-usage-neighbour');
 /** One entry of that map: a session's count, in thousands, and when its status line wrote it (ADR 0264: no percentage). */
 const anEntry = (k, agoMs = 0) => ({ ctx: null, tokens: k * 1000, at: new Date(Date.now() - agoMs).toISOString() });
 
-/** The ctx `readUsage` answers for an entry with no window: the line's `tokens` text, banded on the flat marks. */
-const aCount = (tokens, text, band = 'fine') => ({ band, text });
+const UNKNOWN = 'ctx unknown - ses unknown - wk unknown';
+
+/** The whole line, and one segment of it, as text; null for a segment the line does not have. */
+const lineOf = (deck) => lineText(readUsage(deck).line);
+const segmentOf = (line, key) => {
+  const found = line.find((segment) => segment.key === key);
+  return found ? lineText([found]) : null;
+};
+const ctxOf = (deck) => segmentOf(readUsage(deck).line, 'ctx');
 
 /** A `decks` map as the status line writes it (L1): one session per directory, keyed by its id, the folder on the entry. */
 const decksOf = (entries) =>
   Object.fromEntries(Object.entries(entries).map(([dir, entry], i) => [`sess-${i}`, { dir: repoKey(dir), ...entry }]));
 
 /** A snapshot shaped exactly as `hooks/context-usage-statusline.js` writes one. */
-const aSnapshot = (resetsIn = 2 * HOUR_MS) => ({
+const aSnapshot = () => ({
   ctx: 74,
-  session: { pct: 47, resetsAt: epoch(Date.now() + resetsIn) },
-  weekly: { pct: 7, resetsAt: epoch(Date.now() + 7 * 24 * HOUR_MS) },
+  session: { pct: 47, resetsAt: epoch(Date.now() + 2 * HOUR_MS + 90_000) },
+  weekly: { pct: 7, resetsAt: epoch(Date.now() + 7 * 24 * HOUR_MS + 90_000) },
   session_id: '52c1095e-8427-40c9-8aa5-228f09bd8e81',
   decks: decksOf({ [THE_DECK]: anEntry(19), [ANOTHER_DECK]: anEntry(74) }),
 });
 
 // --- the reader -------------------------------------------------------------
 
-test('the three readings the status line wrote, with their reset times as a browser reads them', (t) => {
+/** What the status line prints for `payload`, its colours removed, the state file written on the way. */
+const printed = (payload) =>
+  execFileSync(process.execPath, [STATUS_LINE], { input: JSON.stringify(payload), encoding: 'utf8', windowsHide: true })
+    .replace(/\u001b\[[\d;]*m/g, '');
+
+test('one reading, one text: the deck says the line the terminal printed', (t) => {
+  aStateFile(t);
+  // Half a minute past the whole one, so the two readings fall in the same minute.
+  const resets = (ms) => epoch(Date.now() + ms + 30_000);
+  const line = printed({
+    session_id: 'sess-printed',
+    workspace: { project_dir: THE_DECK },
+    context_window: { context_window_size: 1_000_000, current_usage: { input_tokens: 245_000 } },
+    rate_limits: {
+      five_hour: { used_percentage: 5, resets_at: resets(4 * HOUR_MS + 13 * MINUTE_MS) },
+      seven_day: { used_percentage: 13, resets_at: resets(67 * HOUR_MS) },
+    },
+  });
+
+  assert.equal(line, 'ctx 94% 245k tok - ses 5% 4h 13m - wk 13% 2d 19h');
+  assert.equal(lineOf(THE_DECK), line);
+});
+
+test('the answer is the line and nothing else: no session id, no other folder', (t) => {
   const write = aStateFile(t);
   const snapshot = aSnapshot();
   write(snapshot);
 
-  assert.deepEqual(readUsage(THE_DECK), {
-    ctx: aCount(19000, '19k'),
-    session: { pct: 47, resetsAt: new Date(snapshot.session.resetsAt * 1000).toISOString() },
-    weekly: { pct: 7, resetsAt: new Date(snapshot.weekly.resetsAt * 1000).toISOString() },
-  });
+  const answer = readUsage(THE_DECK);
+
+  assert.deepEqual(Object.keys(answer), ['line']);
+  const sent = JSON.stringify(answer);
+  for (const id of [snapshot.session_id, ...Object.keys(snapshot.decks)]) assert.ok(!sent.includes(id), id);
 });
 
-test('the session id that names the writer never leaves the reader', (t) => {
-  const write = aStateFile(t);
-  write(aSnapshot());
-
-  assert.deepEqual(
-    Object.keys(readUsage(THE_DECK)),
-    ['ctx', 'session', 'weekly'],
-    'the file also says which session wrote it, which is no business of the page (A6)',
-  );
-});
-
-test('a percentage is rounded the way the status line rounds it', (t) => {
-  const write = aStateFile(t);
-  write({
-    ctx: null,
-    session: { pct: 47.5, resetsAt: null },
-    weekly: null,
-    decks: decksOf({ [THE_DECK]: anEntry(19.4) }),
-  });
-
-  const usage = readUsage(THE_DECK);
-  assert.equal(usage.ctx.text, '19k', 'the figure on the page has to be the figure on the line');
-  assert.equal(usage.session.pct, 48);
-  assert.equal(usage.session.resetsAt, null);
-});
-
-test('a state file that is not there is unknown, not a throw', (t) => {
-  const write = aStateFile(t);
-  write(null);
-
-  assert.deepEqual(readUsage(THE_DECK), { ctx: null, session: null, weekly: null });
-});
-
-test('an empty state file is unknown', (t) => {
-  const write = aStateFile(t);
-  write('');
-
-  assert.deepEqual(readUsage(THE_DECK), { ctx: null, session: null, weekly: null });
-});
-
-test('a malformed state file is unknown', (t) => {
-  const write = aStateFile(t);
+for (const [name, contents] of [
+  ['that is not there', null],
+  ['that is empty', ''],
   // Caught mid-write, or written by a build that held something else there.
-  write('{"ctx":19,"sess');
+  ['that is malformed', '{"ctx":19,"sess'],
+  ['holding something that is not an object', '19'],
+]) {
+  test(`a state file ${name} is unknown, not a throw`, (t) => {
+    aStateFile(t)(contents);
 
-  assert.deepEqual(readUsage(THE_DECK), { ctx: null, session: null, weekly: null });
-});
-
-test('a state file holding something that is not an object at all is unknown', (t) => {
-  const write = aStateFile(t);
-  write('19');
-
-  assert.deepEqual(readUsage(THE_DECK), { ctx: null, session: null, weekly: null });
-});
+    assert.equal(lineOf(THE_DECK), UNKNOWN);
+  });
+}
 
 test('a reading the file does not carry is unknown, and the ones it carries still answer', (t) => {
-  const write = aStateFile(t);
-  // The shape the hook writes before any API response, and on the auth modes
-  // that carry no rate limits at all.
-  write({ ctx: null, session: null, weekly: null, decks: decksOf({ [THE_DECK]: anEntry(62) }) });
+  // The shape the hook writes before any API response, and on the auth modes that carry no rate limits.
+  aStateFile(t)({ ctx: null, session: null, weekly: null, decks: decksOf({ [THE_DECK]: anEntry(62) }) });
 
-  assert.deepEqual(readUsage(THE_DECK), { ctx: aCount(62000, '62k'), session: null, weekly: null });
+  assert.equal(lineOf(THE_DECK), 'ctx 23% 62k tok - ses unknown - wk unknown');
 });
 
-test('a percentage that is not a number is unknown rather than read as zero', (t) => {
-  const write = aStateFile(t);
-  write({
+test('a figure that is not a number is unknown rather than read as zero', (t) => {
+  aStateFile(t)({
     ctx: null,
     session: { pct: null, resetsAt: epoch(Date.now()) },
     weekly: {},
     decks: decksOf({ [THE_DECK]: { ...anEntry(0), tokens: '19000' } }),
   });
 
-  assert.deepEqual(readUsage(THE_DECK), { ctx: null, session: null, weekly: null });
+  assert.equal(lineOf(THE_DECK), UNKNOWN);
 });
 
-test('a reset time the deck cannot read leaves its percentage readable', (t) => {
-  const write = aStateFile(t);
-  write({
-    ctx: null,
-    // Two ways a stamp goes wrong: absent, and a number no calendar can hold —
-    // the second being the one that throws if the conversion is written
-    // without a guard.
-    session: { pct: 47 },
-    weekly: { pct: 7, resetsAt: 1e20 },
-  });
+test('a limit with no reset time keeps its percentage', (t) => {
+  aStateFile(t)({ ctx: null, session: { pct: 47 }, weekly: { pct: 7, resetsAt: null } });
 
-  assert.deepEqual(readUsage(THE_DECK), {
-    ctx: null,
-    session: { pct: 47, resetsAt: null },
-    weekly: { pct: 7, resetsAt: null },
-  });
+  assert.equal(lineOf(THE_DECK), 'ctx unknown - ses 47% - wk 7%');
 });
 
 // --- whose `ctx` it is (spec 31, L31, L33, A11) ------------------------------
@@ -214,82 +193,71 @@ test('a deck is answered its own session’s reading and never the last writer�
   const write = aStateFile(t);
   write(aSnapshot());
 
-  assert.deepEqual(readUsage(THE_DECK).ctx, aCount(19000, '19k'), 'this deck’s own session');
-  assert.deepEqual(readUsage(ANOTHER_DECK).ctx, aCount(74000, '74k'), 'and the neighbour’s is its own');
+  assert.equal(lineOf(THE_DECK), 'ctx 7% 19k tok - ses 47% 2h 1m - wk 7% 7d 0h');
+  assert.equal(lineOf(ANOTHER_DECK), 'ctx 28% 74k tok - ses 47% 2h 1m - wk 7% 7d 0h', 'its own ctx, the same limits');
 });
 
-test('a deck the map says nothing about has no reading at all, not the file’s top-level one', (t) => {
+test('two repositories with one name each read their own ctx', (t) => {
+  const [work, home] = ['work', 'home'].map((parent) => path.join(os.tmpdir(), 'pilot-usage', parent, 'app'));
+  aStateFile(t)({ decks: decksOf({ [work]: anEntry(19), [home]: anEntry(74) }) });
+
+  assert.deepEqual([ctxOf(work), ctxOf(home)], ['ctx 7% 19k tok', 'ctx 28% 74k tok']);
+});
+
+test('a deck the map says nothing about has an unknown ctx, not the file’s top-level one', (t) => {
   const write = aStateFile(t);
   write(aSnapshot());
 
-  const usage = readUsage(path.join(os.tmpdir(), 'pilot-usage-never-run'));
-  assert.equal(usage.ctx, null, 'a deck whose session has never reported shows nothing');
-  assert.equal(usage.session.pct, 47, 'and the account-wide readings still answer it (spec 31)');
-  assert.equal(usage.weekly.pct, 7);
+  assert.equal(
+    lineOf(path.join(os.tmpdir(), 'pilot-usage-never-run')),
+    'ctx unknown - ses 47% 2h 1m - wk 7% 7d 0h',
+  );
 });
 
-test('a page that names no deck gets no context reading, and keeps the two that are the account’s', (t) => {
+test('a page that names no deck gets no ctx segment, and keeps the two that are the account’s', (t) => {
   const write = aStateFile(t);
   write(aSnapshot());
 
   // The overview, which has no one session and so no context window to show.
   for (const nothing of [undefined, null, '', '   ']) {
-    const usage = readUsage(nothing);
-    assert.equal(usage.ctx, null, `\`${String(nothing)}\` names no deck`);
-    assert.equal(usage.session.pct, 47, 'session and weekly stay account-wide on every page');
-    assert.equal(usage.weekly.pct, 7);
+    assert.equal(lineOf(nothing), 'ses 47% 2h 1m - wk 7% 7d 0h', `\`${String(nothing)}\` names no deck`);
   }
 });
 
 test('a snapshot written before the map existed answers nothing, rather than one deck’s number for all of them', (t) => {
-  const write = aStateFile(t);
-  // Exactly what the status line wrote until this slice, and what is on disk on
-  // a machine whose status line has not refreshed since the upgrade.
-  write({ ctx: 19, session: null, weekly: null, session_id: 'sess-a' });
+  aStateFile(t)({ ctx: 19, session: null, weekly: null, session_id: 'sess-a' });
 
-  assert.equal(readUsage(THE_DECK).ctx, null, 'that figure was some session’s, and not this deck’s');
+  assert.equal(ctxOf(THE_DECK), 'ctx unknown', 'that figure was some session’s, and not this deck’s');
 });
 
 test('an entry past the staleness window is no reading, and one inside it still is', (t) => {
-  const write = aStateFile(t);
   const stale = path.join(os.tmpdir(), 'pilot-usage-yesterday');
   const parked = path.join(os.tmpdir(), 'pilot-usage-lunch');
-  write({
-    ctx: null,
-    session: null,
-    weekly: null,
-    decks: decksOf({
-      [stale]: anEntry(88, 13 * HOUR_MS),
-      [parked]: anEntry(33, 11 * HOUR_MS),
-    }),
-  });
+  aStateFile(t)({ decks: decksOf({ [stale]: anEntry(88, 13 * HOUR_MS), [parked]: anEntry(33, 11 * HOUR_MS) }) });
 
-  assert.equal(readUsage(stale).ctx, null, 'twelve hours is the window (A11), and this is past it');
-  assert.deepEqual(
-    readUsage(parked).ctx,
-    aCount(33000, '33k'),
-    'a session parked over a meeting still shows what it last read',
-  );
+  assert.equal(ctxOf(stale), 'ctx unknown', 'twelve hours is the window (A11), and this is past it');
+  assert.equal(ctxOf(parked), 'ctx 12% 33k tok', 'a session parked over a meeting still shows what it last read');
+});
+
+test('a ctx says when it stops being true: twelve hours after its status line wrote it', (t) => {
+  const entry = anEntry(19, HOUR_MS);
+  aStateFile(t)({ decks: decksOf({ [THE_DECK]: entry }) });
+
+  const [ctx] = readUsage(THE_DECK).line;
+  assert.equal(ctx.until, Date.parse(entry.at) + 12 * HOUR_MS);
 });
 
 test('an entry with no time on it, or a time that is not one, is no reading', (t) => {
-  const write = aStateFile(t);
-  write({
-    ctx: null,
-    session: null,
-    weekly: null,
-    decks: decksOf({ [THE_DECK]: { tokens: 42000 }, [ANOTHER_DECK]: { tokens: 42000, at: 'whenever' } }),
-  });
+  aStateFile(t)({ decks: decksOf({ [THE_DECK]: { tokens: 42000 }, [ANOTHER_DECK]: { tokens: 42000, at: 'whenever' } }) });
 
-  assert.equal(readUsage(THE_DECK).ctx, null, 'liveness is what the entry is for (L33)');
-  assert.equal(readUsage(ANOTHER_DECK).ctx, null);
+  assert.deepEqual([ctxOf(THE_DECK), ctxOf(ANOTHER_DECK)], ['ctx unknown', 'ctx unknown'], 'liveness is what the entry is for (L33)');
 });
 
 test('a map that is not a map, and an entry that is not an entry, are no reading and no throw', (t) => {
   const write = aStateFile(t);
   for (const decks of [null, 'nonsense', 7, { [repoKey(THE_DECK)]: 42 }]) {
     write({ ctx: 19, session: null, weekly: null, decks });
-    assert.equal(readUsage(THE_DECK).ctx, null, `\`${JSON.stringify(decks)}\` is not evidence`);
+    assert.equal(ctxOf(THE_DECK), 'ctx unknown', `\`${JSON.stringify(decks)}\` is not evidence`);
   }
 });
 
@@ -306,7 +274,7 @@ test('the deck is found however the path that asks for it is spelled', (t) => {
     path.join(THE_DECK, 'x', '..'),
     process.platform === 'win32' ? THE_DECK.toUpperCase() : THE_DECK,
   ]) {
-    assert.deepEqual(readUsage(spelling).ctx, aCount(19000, '19k'), `\`${spelling}\` is the same deck`);
+    assert.equal(ctxOf(spelling), 'ctx 7% 19k tok', `\`${spelling}\` is the same deck`);
   }
 });
 
@@ -327,73 +295,44 @@ test('with PILOT_USAGE_FILE unset, the file is the one the status line writes', 
 const usageOf = (base, deck) =>
   `${base}/api/usage${deck === undefined ? '' : `?run=${encodeURIComponent(deck)}`}`;
 
-test('GET /api/usage answers the reading the status line last wrote', async (t) => {
-  const write = aStateFile(t);
-  const snapshot = aSnapshot();
-  write(snapshot);
-  const base = await deckOnAPort(t);
-
-  const answer = await fetch(usageOf(base, THE_DECK));
-
-  assert.equal(answer.status, 200);
-  assert.equal(answer.headers.get('content-type'), 'application/json; charset=utf-8');
-  assert.deepEqual(await answer.json(), {
-    ctx: aCount(19000, '19k'),
-    session: { pct: 47, resetsAt: new Date(snapshot.session.resetsAt * 1000).toISOString() },
-    weekly: { pct: 7, resetsAt: new Date(snapshot.weekly.resetsAt * 1000).toISOString() },
-  });
-});
-
-test('the route answers each deck its own figure, and the overview none', async (t) => {
+test('GET /api/usage answers the line per deck, and the overview its two', async (t) => {
   const write = aStateFile(t);
   write(aSnapshot());
   const base = await deckOnAPort(t);
+  const ask = async (deck) => {
+    const answer = await fetch(usageOf(base, deck));
+    assert.equal(answer.status, 200);
+    assert.equal(answer.headers.get('content-type'), 'application/json; charset=utf-8');
+    const body = await answer.json();
+    assert.deepEqual(Object.keys(body), ['line'], 'a page that asked about one deck is told about one deck');
+    return lineText(body.line);
+  };
 
-  const here = await (await fetch(usageOf(base, THE_DECK))).json();
-  const there = await (await fetch(usageOf(base, ANOTHER_DECK))).json();
-  const overview = await (await fetch(usageOf(base))).json();
-
-  assert.deepEqual(here.ctx, aCount(19000, '19k'));
-  assert.deepEqual(there.ctx, aCount(74000, '74k'), 'two decks, two figures, one machine (spec 31)');
-  assert.equal(overview.ctx, null, 'the overview has no one session to have a window');
-  assert.deepEqual(
-    [overview.session.pct, overview.weekly.pct],
-    [47, 7],
-    'and the allowance is the account’s, so it is the same on every page',
-  );
-  assert.equal(here.decks, undefined, 'a page that asked about one deck is told about one deck');
+  assert.equal(await ask(THE_DECK), 'ctx 7% 19k tok - ses 47% 2h 1m - wk 7% 7d 0h');
+  assert.equal(await ask(ANOTHER_DECK), 'ctx 28% 74k tok - ses 47% 2h 1m - wk 7% 7d 0h');
+  assert.equal(await ask(), 'ses 47% 2h 1m - wk 7% 7d 0h');
 });
 
 test('a state file that is not there leaves the route answering, so the page keeps working', async (t) => {
-  const write = aStateFile(t);
-  write(null);
+  aStateFile(t)(null);
   const base = await deckOnAPort(t);
 
   const answer = await fetch(usageOf(base, THE_DECK));
 
-  assert.equal(
-    answer.status,
-    200,
-    'a file the deck does not own being absent is not the deck failing',
-  );
-  assert.deepEqual(await answer.json(), { ctx: null, session: null, weekly: null });
+  assert.equal(answer.status, 200, 'a file the deck does not own being absent is not the deck failing');
+  assert.equal(lineText((await answer.json()).line), UNKNOWN);
 });
 
 test('the file is read again on every request and never cached across two of them', async (t) => {
   const write = aStateFile(t);
-  write({ ctx: null, session: null, weekly: null, decks: decksOf({ [THE_DECK]: anEntry(19) }) });
   const base = await deckOnAPort(t);
+  const ask = async (k) => {
+    write({ decks: decksOf({ [THE_DECK]: anEntry(k) }) });
+    return segmentOf((await (await fetch(usageOf(base, THE_DECK))).json()).line, 'ctx');
+  };
 
-  const first = await (await fetch(usageOf(base, THE_DECK))).json();
-  write({ ctx: null, session: null, weekly: null, decks: decksOf({ [THE_DECK]: anEntry(83) }) });
-  const second = await (await fetch(usageOf(base, THE_DECK))).json();
-
-  assert.equal(first.ctx.text, '19k');
-  assert.equal(
-    second.ctx.text,
-    '83k',
-    'a cached reading is a page that disagrees with the status line (D16)',
-  );
+  assert.equal(await ask(19), 'ctx 7% 19k tok');
+  assert.equal(await ask(83), 'ctx 31% 83k tok', 'a cached reading is a page that disagrees with the status line (D16)');
 });
 
 // --- the readout on the page ------------------------------------------------
@@ -439,37 +378,15 @@ for (const [name, page] of [
   ['every item the deck has held', () => renderDeckPage([], [aRun()])],
   ['a thread', () => renderThreadPage(aThread(), [], [aRun()])],
 ]) {
-  test(`${name} carries the readout, in the header and outside every region a change replaces`, () => {
+  test(`${name} carries the line, in the header and outside every region a change replaces`, () => {
     const header = headerOf(page());
     const readout = readoutOf(header);
-    // `session` and not `5 h` since walkthrough #2: the user reads the status
-    // line and the page together and asked for one name for the same limit.
-    const labels = { ctx: 'ctx', session: 'session', weekly: 'weekly' };
-    const resets = { ctx: false, session: true, weekly: true };
 
-    for (const key of ['ctx', 'session', 'weekly']) {
-      assert.ok(readout.includes(`data-usage="${key}"`), `${key} is not in the header's readout`);
-      assert.ok(
-        !stripOf(header).includes(`data-usage="${key}"`),
-        `${key} sits inside the header's one live region, so a change would replace it (D1)`,
-      );
-      assert.ok(
-        readout.includes(`${labels[key]} <b data-usage="${key}"`),
-        `${key}'s label is not "${labels[key]}"`,
-      );
-      assert.equal(
-        readout.includes(`data-resets="${key}"`),
-        resets[key],
-        `${key}'s reset line should ${resets[key] ? 'be present' : 'be absent'}`,
-      );
-    }
+    assert.deepEqual([...readout.matchAll(/data-usage="(\w+)"/g)].map(([, key]) => key), ['ctx', 'ses', 'wk']);
+    assert.ok(!stripOf(header).includes('data-usage'), 'inside the live region, a change would replace it (D1)');
     assert.ok(
       !readout.includes('data-live'),
       'the readout is not itself a live region: the swap must not be able to reach it (D1)',
-    );
-    assert.ok(
-      readout.includes('unknown'),
-      'a page whose script has not run says it does not know, rather than a figure it never read',
     );
     assert.equal(
       tokenOf(readout),
@@ -481,7 +398,7 @@ for (const [name, page] of [
 
 // --- whose readout it is (L32) ----------------------------------------------
 
-test('the overview carries no deck token and no context reading at all', () => {
+test('the overview carries no deck token and no ctx segment at all', () => {
   // Two live runs, so the deck opens on the overview rather than landing on the
   // sole one (D11 of run-tabs). The overview is every deck at once and has no
   // one session, so there is no context window it could honestly show.
@@ -489,87 +406,81 @@ test('the overview carries no deck token and no context reading at all', () => {
   const readout = readoutOf(headerOf(renderHomePage([], [aRun(), theirs], null)));
 
   assert.equal(tokenOf(readout), null, 'no deck, so no token');
-  assert.ok(!readout.includes('data-usage="ctx"'), 'and the span goes, rather than saying unknown');
-  assert.ok(readout.includes('data-usage="session"'), 'the account-wide two are still there');
-  assert.ok(readout.includes('data-usage="weekly"'), 'on the overview as on every other page');
+  assert.equal(nodesOf(readout).textContent, 'ses unknown - wk unknown', 'and no leading dash');
 });
 
-test('a thread whose repository no run has registered shows no context reading either', () => {
+test('a thread whose repository no run has registered shows no ctx segment either', () => {
   // The same answer `tabFor` gives everywhere else: no tab, so no deck, so no
   // figure — never the machine's last one (spec 31).
   const orphan = { ...aThread(), repo: path.join('D:', 'work', 'long-gone') };
   const readout = readoutOf(headerOf(renderThreadPage(orphan, [], [aRun()])));
 
   assert.equal(tokenOf(readout), null);
-  assert.ok(!readout.includes('data-usage="ctx"'));
-});
-
-test('a thread page carries its own deck, which its address does not name', () => {
-  // L32's whole point: a thread's URL has no `?run=`, but the server has already
-  // worked out which tab the thread belongs to, so the figure is not lost.
-  const readout = readoutOf(headerOf(renderThreadPage(aThread(), [], [aRun()])));
-
-  assert.equal(tokenOf(readout), A_REPO);
+  assert.equal(nodesOf(readout).textContent, 'ses unknown - wk unknown');
 });
 
 // --- the browser ------------------------------------------------------------
 
 /**
- * One figure, in the `<span>` that holds it and its label. The span is what goes
- * away when a deck has no context reading to show (spec 31), so the harness has
- * to hold that relationship the same way `aReset` holds the `<time>`'s.
+ * The least DOM the readout needs, built from the markup `renderUsage` really
+ * draws, so the page's script fills the server's own line and not a stand-in for it.
  */
-const aValue = (key) => {
-  const figure = { dataset: { usage: key }, textContent: 'unknown' };
-  figure.parentNode = { hidden: false };
-  return figure;
-};
-
-/** The readout block, carrying the deck this page is of (L32). */
-const aBlock = (repo) => ({ dataset: { run: repo } });
-
-const aTime = () => {
-  const attributes = {};
-  return {
-    textContent: '',
-    getAttribute: (name) => attributes[name] ?? null,
-    setAttribute: (name, value) => {
-      attributes[name] = value;
+function aNode(tag, attributes = '', parent = null) {
+  const held = Object.fromEntries([...attributes.matchAll(/([\w-]+)="([^"]*)"/g)].map(([, name, value]) => [name, value]));
+  const node = {
+    tag,
+    parent,
+    children: [],
+    className: held.class ?? '',
+    dataset: Object.fromEntries(
+      Object.entries(held).filter(([name]) => name.startsWith('data-')).map(([name, value]) => [name.slice(5), value]),
+    ),
+    get textContent() {
+      return node.children.map((child) => (typeof child === 'string' ? child : child.textContent)).join('');
     },
+    set textContent(text) {
+      node.children = [String(text)];
+    },
+    all: () => node.children.filter((child) => typeof child !== 'string').flatMap((child) => [child, ...child.all()]),
+    querySelector: (wanted) => node.all().find((child) => child.tag === wanted) ?? null,
   };
-};
+  return node;
+}
 
-const aReset = (key) => {
-  const time = aTime();
-  const line = { dataset: { resets: key }, hidden: false, time, querySelector: () => time };
-  // The clause is the `<time>`'s parent on a real page, and S10's minute tick
-  // reads every stamp on the page, this one included — so the harness has to
-  // hold that relationship or the tick cannot be tested at all.
-  time.parentNode = line;
-  return line;
-};
+function nodesOf(html) {
+  const root = aNode('root');
+  let at = root;
+  for (const [, close, tag, attributes, text] of html.matchAll(/<(\/?)(\w+)([^>]*)>|([^<]+)/g)) {
+    if (text !== undefined) at.children.push(text);
+    else if (close) at = at.parent;
+    else {
+      const node = aNode(tag, attributes, at);
+      at.children.push(node);
+      at = node;
+    }
+  }
+  return root.children[0];
+}
 
 /**
- * A page with the script running on it: the readout it fills, the answer the
- * deck gives it, and the timers it asks for — fired by hand here rather than
- * waited thirty seconds for.
+ * A page with the script running on it: the readout the server draws for `tab`,
+ * the answer the deck gives it, and the timers it asks for — fired by hand here
+ * rather than waited thirty seconds for. `null` is a page of no deck, and
+ * `undefined` one with no readout at all.
  */
-function aPage(shown = {}) {
-  let { values = [], resets = [], run } = shown;
+function aPage(tab) {
+  const drawn = (of) => (of === undefined ? null : nodesOf(renderUsage(of)));
+  let readout = drawn(tab);
   const timers = [];
   const waiting = [];
 
   const document = {
     activeElement: null,
     querySelectorAll(selector) {
-      if (selector === '[data-usage]') return [...values];
-      if (selector === '[data-resets]') return [...resets];
-      // The deck this page is of, which the server put on the readout. A page
-      // with no tab — the overview — carries none, and matches nothing here.
-      if (selector === '.usage[data-run]') return run === undefined ? [] : [aBlock(run)];
-      // S10's tick walks every stamp on the page; the reset clauses are the
-      // deck's only ones that point forwards, so they are the only ones here.
-      if (selector === 'time[datetime]') return resets.map((line) => line.time);
+      if (readout === null) return [];
+      if (selector === '[data-usage]') return readout.all().filter((node) => node.dataset.usage !== undefined);
+      // The deck this page is of, which the server put on the readout.
+      if (selector === '.usage[data-run]') return readout.dataset.run === undefined ? [] : [readout];
       return [];
     },
     addEventListener() {},
@@ -577,8 +488,6 @@ function aPage(shown = {}) {
 
   const sandbox = aSandbox({
     document,
-    // The timer this file is about: the poll is a `setInterval` the test fires by
-    // hand rather than waiting thirty seconds for.
     setInterval: (run, ms) => {
       timers.push({ run, ms });
       return timers.length;
@@ -606,314 +515,151 @@ function aPage(shown = {}) {
     asked: sandbox.asked,
     /** The timer the usage poll runs on. */
     poll: () => timers.find((timer) => timer.ms === 30_000),
-    /** S10's once-a-minute tick, which every page has and which reads every stamp. */
-    tick: () => timers.find((timer) => timer.ms === 60_000),
-    /** The deck answers the request in flight with this reading. */
-    async answer(usage) {
-      waiting.at(-1).resolve({ ok: true, json: () => Promise.resolve(usage) });
+    /** What the header reads, and each percentage with the class its colour comes from. */
+    text: () => readout.textContent,
+    bands: () => readout.all().filter((node) => node.tag === 'b').map((node) => [node.textContent, node.className]),
+    /** The deck answers the request in flight with this body. */
+    async answer(body) {
+      waiting.at(-1).resolve({ ok: true, json: () => Promise.resolve(body) });
       await settled();
-    },
-    /** A page-kind swap (handoff-failed-confirm S6) put a new header, and its readout, on the page. */
-    swap(next) {
-      ({ values = [], resets = [], run } = next);
     },
     /** The daemon went away mid-request. */
     async refuse() {
       waiting.at(-1).reject(new Error('the deck went away'));
       await settled();
     },
+    /** A move in place put another page's readout in the header. */
+    swap(next) {
+      readout = drawn(next);
+    },
   };
 }
 
-const aReading = (pct, resetsIn) => ({
-  pct,
-  resetsAt: new Date(Date.now() + resetsIn).toISOString(),
+const A_TAB = { repo: A_REPO };
+
+/** The route's answer for one reading: `tokens` null is a session with no figure, absent a page of no deck. */
+const anAnswer = ({ tokens, session = null, weekly = null } = {}) => ({
+  line: usageLine(
+    {
+      ctx: tokens === undefined ? undefined : tokens && { tokens, window: 1_000_000, at: Date.now() },
+      session,
+      weekly,
+    },
+    Date.now(),
+  ),
+});
+const aLimit = (pct, ms) => ({ pct, resetsAt: Date.now() / 1000 + ms / 1000 });
+const theTickets = () => ({
+  tokens: 245_000,
+  session: aLimit(5, 4 * HOUR_MS + 13 * MINUTE_MS),
+  weekly: aLimit(13, 67 * HOUR_MS),
 });
 
-/**
- * The reading and the page each read `Date.now()`, and a reset exactly on an
- * hour boundary floors to the hour below once one millisecond falls between
- * them: so both read one pinned clock, and only wall time passes.
- */
+/** The page and the reading share one pinned clock, so only `tick` passes time. */
 const pinTheClock = (t) => t.mock.timers.enable({ apis: ['Date'], now: Date.now() });
 
-/** Wall time passing between building a reading and the page rendering it, as a loaded suite makes it. */
-const aBeat = () => new Promise((resolve) => setTimeout(resolve, 5));
+test('before the first poll every segment is unknown, and none is coloured', () => {
+  const page = aPage(A_TAB);
 
-test('the readout is filled from the API the moment the page opens, and again every 30 s', async () => {
-  const ctx = aValue('ctx');
-  const session = aValue('session');
-  const weekly = aValue('weekly');
-  const page = aPage({ values: [ctx, session, weekly] });
-
-  assert.deepEqual(page.asked, ['/api/usage'], 'the page asks once on arrival, and asks the API (D16)');
-  await page.answer({ ctx: aCount(19000, '19k'), session: aReading(47, 2 * HOUR_MS), weekly: aReading(7, 0) });
-
-  assert.deepEqual(
-    [ctx.textContent, session.textContent, weekly.textContent],
-    ['19k', '47%', '7%'],
-    'the three numbers spec 11 asks for',
-  );
-
-  assert.equal(page.poll().ms, 30_000, 'polled, and not pushed: no `changed` event carries usage (D16)');
-  page.poll().run();
-  await page.answer({ ctx: aCount(91000, '91k'), session: null, weekly: null });
-  assert.equal(ctx.textContent, '91k', 'and the next poll patches the number');
-  assert.equal(session.textContent, 'unknown', 'a reading that has gone unknown says so again');
+  assert.equal(page.text(), UNKNOWN);
+  assert.deepEqual(page.bands(), [['', ''], ['', ''], ['', '']]);
+  assert.deepEqual(page.asked, [`/api/usage?run=${encodeURIComponent(A_REPO)}`], 'the tab the server named (L32), at once');
 });
 
-test('a reset time reads as how long there is until it, and carries its stamp for the tick', async () => {
-  const session = aReset('session');
-  const weekly = aReset('weekly');
-  const page = aPage({ values: [aValue('session')], resets: [session, weekly] });
-
-  const usage = {
-    ctx: null,
-    session: aReading(47, 2 * HOUR_MS + 90_000),
-    weekly: aReading(7, 3 * 24 * HOUR_MS + 90_000),
-  };
-  await page.answer(usage);
-
-  assert.equal(session.hidden, false);
-  assert.equal(session.time.textContent, 'in 2 hrs', 'floored, like every other reading on the page');
-  assert.equal(weekly.time.textContent, 'in 3 days');
-  assert.ok(
-    session.time.getAttribute('datetime'),
-    'the stamp is on the element, so the minute tick reads it again like any other (D11)',
-  );
-});
-
-test('a reading with no reset time shows no reset line at all', async () => {
-  const session = aReset('session');
-  const page = aPage({ values: [aValue('session')], resets: [session] });
-
-  await page.answer({ ctx: null, session: { pct: 47, resetsAt: null }, weekly: null });
-
-  assert.equal(session.hidden, true, 'the word "resets" with nothing after it is worse than nothing');
-});
-
-test('a reset time already behind us shows no reset line either, and comes back when one is ahead', async (t) => {
+test('the page draws the line the deck answers, each percentage in its band, and again every 30 s', async (t) => {
   pinTheClock(t);
-  const figure = aValue('session');
-  const session = aReset('session');
-  const page = aPage({ values: [figure], resets: [session] });
+  const page = aPage(A_TAB);
 
-  await page.answer({ ctx: null, session: aReading(89, -5 * HOUR_MS), weekly: null });
-
-  assert.equal(figure.textContent, '89%', 'the figure is still the figure: only the clause under it goes');
-  assert.equal(
-    session.hidden,
-    true,
-    '"session 89% resets 5 hrs ago" is a stale file talking, not a reading of an allowance (walkthrough #2)',
-  );
+  await page.answer(anAnswer(theTickets()));
+  assert.equal(page.text(), 'ctx 94% 245k tok - ses 5% 4h 13m - wk 13% 2d 19h');
+  assert.deepEqual(page.bands(), [['94%', 'usage-warm'], ['5%', 'usage-fine'], ['13%', 'usage-fine']]);
 
   page.poll().run();
-  const ahead = { ctx: null, session: aReading(89, 2 * HOUR_MS), weekly: null };
-  await aBeat();
-  await page.answer(ahead);
-
-  assert.equal(session.hidden, false, 'and a stamp ahead of now brings the line back');
-  assert.equal(session.time.textContent, 'in 2 hrs');
+  assert.deepEqual(page.asked, [page.asked[0], page.asked[0]], 'the same deck');
+  await page.answer(anAnswer({ tokens: 91_000, session: { pct: 47 } }));
+  assert.equal(page.text(), 'ctx 35% 91k tok - ses 47% - wk unknown', 'a figure gone unknown says so, a limit with no reset has no time');
+  assert.deepEqual(page.bands()[2], ['', ''], 'an unknown reading is not a green one');
 });
 
-/**
- * The poll is not the only thing that writes these lines: S10's once-a-minute
- * tick reads every stamp on the page, and a reset stamp is the only kind that
- * can lapse while the page sits there. If the deck goes away — which leaves the
- * readings where they are on purpose — the tick is the only loop still running,
- * so the rule has to hold in it too or "resets 3 hrs ago" comes back by itself.
- */
-test('the minute tick takes a lapsed reset clause away itself, without waiting for a poll', async () => {
-  const session = aReset('session');
-  const page = aPage({ values: [aValue('session')], resets: [session] });
+test('a tab whose session has no reading says ctx unknown, and its figure when it reports', async () => {
+  const page = aPage(A_TAB);
 
-  await page.answer({ ctx: null, session: aReading(89, 2 * HOUR_MS), weekly: null });
-  assert.equal(session.hidden, false, 'ahead of now, so it is on the page');
+  await page.answer(anAnswer({ tokens: null, session: { pct: 47 } }));
+  assert.equal(page.text(), 'ctx unknown - ses 47% - wk unknown');
 
-  // Time passing, as the page sees it: the stamp it is holding is now behind us.
-  session.time.setAttribute('datetime', new Date(Date.now() - 3 * HOUR_MS).toISOString());
-  page.tick().run();
+  page.poll().run();
+  await page.answer(anAnswer({ tokens: 27_000 }));
+  assert.equal(page.text(), 'ctx 10% 27k tok - ses unknown - wk unknown');
+});
 
-  assert.equal(session.hidden, true, 'the tick hides the clause rather than reading it out as "3 hrs ago"');
-  assert.doesNotMatch(session.time.textContent, /ago/, 'and never writes the past tense into it');
+test('a page of no deck asks the plain route and draws ses and wk only', async (t) => {
+  pinTheClock(t);
+  const page = aPage(null);
+
+  assert.deepEqual(page.asked, ['/api/usage']);
+  await page.answer(anAnswer({ ...theTickets(), tokens: undefined }));
+  assert.equal(page.text(), 'ses 5% 4h 13m - wk 13% 2d 19h');
+});
+
+test('a reset already past is unknown, with no time', async () => {
+  const page = aPage(A_TAB);
+
+  await page.answer(anAnswer({ tokens: null, session: aLimit(89, -HOUR_MS), weekly: aLimit(12, -1) }));
+
+  assert.equal(page.text(), UNKNOWN);
+});
+
+test('ctx past the mark is the plain red, a limit from 95% the red-backed one', async () => {
+  const page = aPage(A_TAB);
+
+  await page.answer(anAnswer({ tokens: 300_000, session: { pct: 94 }, weekly: { pct: 95 } }));
+
+  assert.deepEqual(page.bands(), [['115%', 'usage-high'], ['94%', 'usage-high'], ['95%', 'usage-critical']]);
+});
+
+test('a deck that stops answering leaves the last line, and each segment goes unknown at its own end', async (t) => {
+  pinTheClock(t);
+  const page = aPage(A_TAB);
+  await page.answer(anAnswer(theTickets()));
+  const last = page.text();
+
+  page.poll().run();
+  await page.refuse();
+  assert.equal(page.text(), last, 'a page that blanked itself on every failed request would say less than it knows');
+
+  page.poll().run();
+  await page.answer({ error: 'the store cannot be read' });
+  assert.equal(page.text(), last, 'nor is an error the deck words a reading');
+
+  t.mock.timers.tick(4 * HOUR_MS + 13 * MINUTE_MS);
+  page.poll().run();
+  assert.equal(page.text(), 'ctx 94% 245k tok - ses unknown - wk 13% 2d 19h', 'the session limit has reset');
+  assert.deepEqual(page.bands()[1], ['', '']);
+
+  t.mock.timers.tick(8 * HOUR_MS);
+  page.poll().run();
+  assert.equal(page.text(), 'ctx unknown - ses unknown - wk 13% 2d 19h', 'and the context is twelve hours old');
+});
+
+test('after a move to another tab the page asks for that tab, and never draws the old one`s answer', async () => {
+  const page = aPage(A_TAB);
+  const another = path.join('D:', 'work', 'kettle');
+
+  page.swap({ repo: another });
+  await page.answer(anAnswer({ tokens: 245_000 }));
+  assert.equal(page.text(), UNKNOWN, 'the answer was asked for the tab the user left');
+
+  page.poll().run();
+  assert.equal(page.asked.at(-1), `/api/usage?run=${encodeURIComponent(another)}`);
+  await page.answer(anAnswer({ tokens: 27_000 }));
+  assert.equal(page.text(), 'ctx 10% 27k tok - ses unknown - wk unknown');
 });
 
 test('a page with no readout on it asks the API for nothing', () => {
-  const page = aPage();
+  const page = aPage(undefined);
 
   assert.deepEqual(page.asked, [], 'nothing to fill is nothing to ask for');
   assert.equal(page.poll(), undefined, 'and no timer to ask on');
-  assert.deepEqual(
-    page.timers.map((timer) => timer.ms),
-    [60_000],
-    "only S10's once-a-minute tick, which every page has",
-  );
-});
-
-test('an answer the deck could not give leaves the last readings where they were', async () => {
-  const ctx = aValue('ctx');
-  ctx.textContent = '19%';
-  const page = aPage({ values: [ctx] });
-
-  await page.refuse();
-
-  assert.equal(
-    ctx.textContent,
-    '19%',
-    'a page that blanked itself on every failed request would say less than it knows',
-  );
-  assert.ok(page.poll(), 'and it keeps polling, so the next answer corrects it');
-});
-
-// --- the bands, which are the status line's own ----------------------------
-
-/**
- * The user asked at the walkthrough of 2026-09-19 for the figures to say what
- * the status line in their terminal says: "I was more talking about the CTX and
- * WEEKLY, the same way it turns to red in my console if it reaches past 95%".
- * That reverses S11's "no colour banding on the page" — the argument there was
- * that a terminal line has no room to say the number and the page does, and the
- * user has now said they want the same signal in both.
- *
- * The thresholds are the hook's (`hooks/context-usage-statusline.js:144-147`),
- * walked here one either side of each of them.
- */
-test('each figure takes its own band, on the status line\'s own thresholds', async () => {
-  const ctx = aValue('ctx');
-  const session = aValue('session');
-  const weekly = aValue('weekly');
-  const page = aPage({ values: [ctx, session, weekly] });
-
-  // One answer per request: the poll is fired by hand between them, the way
-  // every other test in this file asks for a second reading.
-  let first = true;
-  for (const [pct, band] of [
-    [0, 'usage-fine'],
-    [79, 'usage-fine'],
-    [80, 'usage-warm'],
-    [89, 'usage-warm'],
-    [90, 'usage-high'],
-    [94, 'usage-high'],
-    [95, 'usage-critical'],
-    [100, 'usage-critical'],
-  ]) {
-    if (!first) page.poll().run();
-    first = false;
-    await page.answer({ session: { pct } });
-    assert.equal(session.className, band, `${pct}% is ${band}`);
-  }
-});
-
-/** ctx is the line's count (ADR 0264): its three bands drawn in the existing classes, its bold red `usage-high`. */
-test('ctx takes the band the daemon read off the guard marks, in the classes the page already has', async () => {
-  const ctx = aValue('ctx');
-  const page = aPage({ values: [ctx] });
-
-  let first = true;
-  for (const [band, className] of [
-    ['fine', 'usage-fine'],
-    ['warm', 'usage-warm'],
-    ['critical', 'usage-high'],
-    ['nonsense', ''],
-  ]) {
-    if (!first) page.poll().run();
-    first = false;
-    await page.answer({ ctx: aCount(172620, '173k', band) });
-    assert.deepEqual([ctx.textContent, ctx.className], ['173k', className], band);
-  }
-});
-
-test('one figure over the line does not band the two beside it', async () => {
-  const ctx = aValue('ctx');
-  const session = aValue('session');
-  const weekly = aValue('weekly');
-  const page = aPage({ values: [ctx, session, weekly] });
-
-  await page.answer({ ctx: aCount(270000, '270k', 'critical'), session: { pct: 12 }, weekly: { pct: 85 } });
-
-  assert.equal(ctx.className, 'usage-high', 'the context is past the hard mark');
-  assert.equal(session.className, 'usage-fine', 'the five-hour limit is barely touched');
-  assert.equal(weekly.className, 'usage-warm', 'and the week is two thirds gone');
-});
-
-test('a reading the deck could not get carries no band at all', async () => {
-  const ctx = aValue('ctx');
-  const page = aPage({ values: [ctx] });
-
-  await page.answer({ ctx: aCount(270000, '270k', 'critical') });
-  page.poll().run();
-  await page.answer({});
-
-  assert.equal(ctx.textContent, 'unknown');
-  assert.equal(ctx.className, '', 'an unknown reading is not a green one');
-});
-
-// --- which deck the browser asks about (spec 31, L32) ------------------------
-
-test('the page asks for the deck the server told it it is of, and keeps asking for that one', async () => {
-  const page = aPage({ values: [aValue('ctx')], run: path.join('D:', 'work', 'pilot') });
-  const mine = `/api/usage?run=${encodeURIComponent(path.join('D:', 'work', 'pilot'))}`;
-
-  assert.deepEqual(page.asked, [mine], 'the token off the block, and not the address bar (L32)');
-
-  page.poll().run();
-  await page.answer({ ctx: aCount(19000, '19k') });
-  assert.deepEqual(page.asked, [mine, mine], 'and every poll after it asks about the same deck');
-});
-
-test('a page with no deck on its readout asks the plain route, for the two account-wide readings', () => {
-  const page = aPage({ values: [aValue('session'), aValue('weekly')] });
-
-  assert.deepEqual(page.asked, ['/api/usage'], 'the overview has no deck to name');
-});
-
-test('a deck with no reading loses the figure altogether, rather than saying it is unknown', async () => {
-  const ctx = aValue('ctx');
-  const session = aValue('session');
-  const page = aPage({ values: [ctx, session], run: path.join('D:', 'work', 'pilot') });
-
-  await page.answer({ ctx: null, session: null, weekly: null });
-
-  assert.equal(ctx.parentNode.hidden, true, 'a deck that has not reported shows nothing (spec 31)');
-  assert.equal(
-    session.parentNode.hidden,
-    false,
-    'the allowance is the account’s and is unknown, not absent — the two are different things',
-  );
-  assert.equal(session.textContent, 'unknown');
-});
-
-test('the figure comes back the moment its deck reports, and goes again if it stops', async () => {
-  const ctx = aValue('ctx');
-  const page = aPage({ values: [ctx], run: path.join('D:', 'work', 'pilot') });
-
-  await page.answer({ ctx: null });
-  assert.equal(ctx.parentNode.hidden, true);
-
-  page.poll().run();
-  await page.answer({ ctx: aCount(27000, '27k') });
-  assert.equal(ctx.parentNode.hidden, false, 'the session reported, so the figure is there');
-  assert.equal(ctx.textContent, '27k');
-
-  page.poll().run();
-  await page.answer({ ctx: null });
-  assert.equal(ctx.parentNode.hidden, true, 'and it goes away again rather than going stale');
-});
-
-test('the readout a page-kind swap puts in the header is the one the next poll fills, asked for its own deck', async () => {
-  const page = aPage({ values: [aValue('session')] });
-  await page.answer({ session: aReading(40, HOUR_MS) });
-
-  const ctx = aValue('ctx');
-  const session = aValue('session');
-  const resets = aReset('session');
-  page.swap({ values: [ctx, session], resets: [resets], run: A_REPO });
-  page.poll().run();
-
-  assert.equal(page.asked.at(-1), `/api/usage?run=${encodeURIComponent(A_REPO)}`, 'the deck the new page is of');
-  await page.answer({ ctx: aCount(12000, '12k'), session: aReading(41, HOUR_MS), weekly: null });
-  assert.deepEqual([ctx.textContent, session.textContent], ['12k', '41%'], 'the figures on the page, not the ones swapped out');
-  assert.equal(resets.hidden, false);
 });
 
 // --- an expired limit -------------------------------------------------------
@@ -925,8 +671,7 @@ test('an expired limit is gone from the deck', (t) => {
     session: { pct: 70, resetsAt: epoch(Date.now()) - 1 },
   });
 
-  assert.equal(readUsage(THE_DECK).session, null, 'the reading is gone');
-  assert.equal(readUsage(THE_DECK).weekly.pct, 7, 'the live one beside it stays');
+  assert.equal(lineOf(THE_DECK), 'ctx 7% 19k tok - ses unknown - wk 7% 7d 0h', 'the live one beside it stays');
   assert.equal(readSnapshot().snapshot.session, null, 'and the usage log is told the same');
 });
 
@@ -980,7 +725,7 @@ test('a dismissed sibling run\'s newer entry never shows on the owner\'s tab', a
     },
   });
 
-  assert.deepEqual(readUsage(THE_DECK).ctx, aCount(19000, '19k'), 'the owner\'s, though the dismissed sibling wrote later');
+  assert.equal(ctxOf(THE_DECK), 'ctx 7% 19k tok', 'the owner\'s, though the dismissed sibling wrote later');
 });
 
 test('the tab, the posted row and the chain read one entry through countFor (status-line-truth S5)', async (t) => {
@@ -1001,7 +746,7 @@ test('the tab, the posted row and the chain read one entry through countFor (sta
 
   const count = usageModule.countFor(THE_DECK);
   assert.equal(count.used, 19000, "the owner's entry, though the sibling's is newer and over the mark");
-  assert.deepEqual(readUsage(THE_DECK).ctx, aCount(19000, '19k'), 'the tab shows that entry');
+  assert.equal(ctxOf(THE_DECK), 'ctx 7% 19k tok', 'the tab shows that entry');
   assert.equal(usageModule.pastAdvisoryFor(THE_DECK), false, "the chain's mark reads that entry");
   postedStep({ kind: KIND_HANDOFF, id: 'itm_s5', repo: THE_DECK }, {}, Date.parse(count.at));
   const posted = fs.readFileSync(traceFile(), 'utf8').split('\n').filter(Boolean).map((line) => JSON.parse(line))

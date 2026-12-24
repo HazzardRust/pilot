@@ -6,8 +6,8 @@
  * a minute instead, which is the smallest unit it says.
  *
  * Moved unchanged out of `legacy.mjs` (S6 of deferred-ledger, ADR 0030, L12).
- * The arithmetic of a reading is exported, because `usage.mjs`'s poll reads
- * its reset times the same way. `install(env)` reads the page's globals off
+ * The arithmetic of a reading is exported, because `deck/view/agents.mjs` words
+ * its times the same way. `install(env)` reads the page's globals off
  * `env` and nothing else (L11), and hands back `stamp`, which a live update
  * runs again after every swap.
  */
@@ -37,8 +37,7 @@ var span = function (ms) {
 };
 
 /**
- * How long ago a moment was, or how long there is until it — the second being
- * spec 11's reset times, the only stamps on the page that are ahead of it.
+ * How long ago a moment was, or how long there is until it.
  *
  * "ago" on the past ones, at the user's asking on walkthrough #2: a bare
  * "6 mins" beside a title is as easily read as how long something took as how
@@ -55,21 +54,7 @@ var relative = function (ms) {
   return ms < 0 ? 'in ' + span(-ms) : span(ms) + ' ago';
 };
 
-/**
- * Whether a reset clause belongs on the page at all: a stamp the deck could
- * not give, or one already behind us. A reset that has happened is the state
- * file being old rather than an allowance that resets in the past, and every
- * loop here reads a stamp as a distance from now, so left alone one of them
- * says it out loud — "session 89% resets 5 hrs ago" (the user, walkthrough
- * #2). Both loops ask this — the tick in `install` and the poll in
- * `usage.mjs` — because either can be the one still running: the poll stops
- * when the deck goes away, and the tick does not.
- */
-var resetGone = function (at) {
-  return isNaN(at) || at <= Date.now();
-};
-
-export { relative, resetGone };
+export { relative };
 
 export function install(env) {
   var document = env.document;
@@ -122,11 +107,6 @@ export function install(env) {
       }
       var at = Date.parse(time.getAttribute('datetime'));
       if (isNaN(at)) return;
-      var line = time.parentNode;
-      if (line && line.dataset && typeof line.dataset.resets === 'string') {
-        line.hidden = resetGone(at);
-        if (line.hidden) return;
-      }
       time.textContent = relative(now - at);
     });
   };

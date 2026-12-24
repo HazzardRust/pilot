@@ -158,17 +158,21 @@ export function install(env, notices, sizes, stamp, resent, chat) {
   };
 
   /**
-   * The readings `usage.mjs` filled, carried onto a fetched header, which the server draws
-   * saying "unknown": the account's, never one deck's context window onto another's page.
+   * The usage line of a fetched page, which the server draws saying "unknown". `ses` and `wk` are
+   * the account's, so the ones `usage.mjs` filled are carried onto it; `ctx` never is, being one
+   * deck's. The line sits outside every region, and two tabs' pages are one kind, so a line of
+   * another deck is put on the page here rather than left to `swapKind`.
    */
-  var carryUsage = function (here, there) {
-    forEach(['data-usage', 'data-resets'], function (attr) {
-      forEach(there.querySelectorAll('[' + attr + ']'), function (reading) {
-        var key = reading.getAttribute(attr);
-        var shown = key === 'ctx' ? null : here.querySelector('[' + attr + '="' + key + '"]');
-        if (shown) reading.outerHTML = shown.outerHTML;
-      });
+  var carryUsage = function (fresh) {
+    var here = document.querySelector('.usage');
+    var there = fresh.querySelector('.usage');
+    if (!here || !there) return;
+    forEach(there.querySelectorAll('[data-usage]'), function (segment) {
+      var key = segment.getAttribute('data-usage');
+      var shown = key === 'ctx' ? null : here.querySelector('[data-usage="' + key + '"]');
+      if (shown) segment.outerHTML = shown.outerHTML;
     });
+    if (here.getAttribute('data-run') !== there.getAttribute('data-run')) here.outerHTML = there.outerHTML;
   };
 
   /**
@@ -180,7 +184,6 @@ export function install(env, notices, sizes, stamp, resent, chat) {
     forEach(['header', 'main'], function (tag) {
       var here = document.querySelector(tag);
       var there = fresh.querySelector(tag);
-      if (tag === 'header') carryUsage(here, there);
       here.outerHTML = there.outerHTML;
     });
     document.title = fresh.title;
@@ -213,6 +216,7 @@ export function install(env, notices, sizes, stamp, resent, chat) {
     // And the third: an option this browser has answered comes back marked and
     // unpressable, or the answer's own announcement would redraw the question.
     resent(fresh);
+    carryUsage(fresh);
     // A refusal or an error page has no `<main>`, and must move nothing, title and thread included.
     if (fresh.querySelector('main') && kindOf(fresh) !== kindOf(document)) swapKind(fresh);
     var next = regionsIn(fresh);
