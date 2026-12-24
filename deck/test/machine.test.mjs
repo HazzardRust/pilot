@@ -15,8 +15,9 @@ import path from 'node:path';
 
 import { isWindows, pathKey } from '../../hooks/lib/platform.js';
 import { readMachine } from '../machine.mjs';
-import { listItems, registerRun, storeFile } from '../store.mjs';
+import { listItems, registerRun, storeDir, storeFile } from '../store.mjs';
 import { readDeck, writeDeck } from '../store-core.mjs';
+import { storeText } from '../store-text.mjs';
 import { storedDeck, tempDeck } from '../testUtils.mjs';
 
 const AT = '2026-11-01T00:00:00.000Z';
@@ -113,14 +114,14 @@ test('an unreadable machine file is set aside, never overwritten', (t) => {
 test('a machine file that cannot be written leaves deck.json as it was', (t) => {
   const { dir } = seed(t);
   writeDeck(readDeck());
-  const before = fs.readFileSync(storeFile(), 'utf8');
+  const before = storeText(storeDir());
   fs.rmSync(path.join(dir, 'machine.json'));
   fs.mkdirSync(path.join(dir, 'machine.json')); // neither readable nor replaceable
 
   const deck = readDeck();
   deck.items = deck.items.slice(0, 1);
   assert.throws(() => writeDeck(deck));
-  assert.equal(fs.readFileSync(storeFile(), 'utf8'), before, 'the machine file is written first');
+  assert.equal(storeText(storeDir()), before, 'the machine file is written first');
 });
 
 test('machine.json wins over machine state an older deck.json still holds, entry by entry', (t) => {

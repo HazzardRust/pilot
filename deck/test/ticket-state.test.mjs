@@ -13,9 +13,10 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 import { KIND_GATE1, KIND_GATE2, KIND_REPORT, KIND_TICKET, NOT_YET, SIGN_OFF, TICKET_STATES, stateOf, ticketQueueOf } from '../items.mjs';
-import { DeckRefusal, addReply, dismissItem, listItems, moveTicket, postItem, reopenItem, resolveItem, storeFile } from '../store.mjs';
+import { DeckRefusal, addReply, dismissItem, listItems, moveTicket, postItem, reopenItem, resolveItem, storeDir, storeFile } from '../store.mjs';
 import { renderHomePage } from '../ui/render.mjs';
 import { ANSWER_PARTS } from '../gate2-answer.mjs';
+import { storeText } from '../store-text.mjs';
 import { postStored, shapedTicketBody, takeLive, tempDeck } from '../testUtils.mjs';
 
 const REPO = path.join('D:', 'work', 'pilot');
@@ -378,5 +379,5 @@ test('a stored ticket with estimate reads back without it, and a second read cha
   assert.deepEqual(listItems(), listItems(), 'a second read changes nothing');
   assert.equal(reread(ticket.id).title, 'Old', 'a ticket without one is untouched');
   postItem({ kind: KIND_TICKET, title: 'Write', body: shapedTicketBody(), repo: REPO });
-  assert.equal(fs.readFileSync(storeFile(), 'utf8').includes('"estimate"'), false, 'gone from the file after the next write');
+  assert.equal(storeText(storeDir()).includes('"estimate"'), false, 'gone from the file after the next write');
 });

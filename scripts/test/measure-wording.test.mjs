@@ -10,6 +10,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { storeText } from '../../deck/store-text.mjs';
 import { wordingCounts } from '../measure-wording.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -86,14 +87,14 @@ test('the script reads a store and prints counts, never the text', () => {
   try {
     const store = path.join(dir, 'deck.json');
     fs.writeFileSync(store, JSON.stringify({ items: items() }));
-    const before = fs.readFileSync(store, 'utf8');
+    const before = storeText(dir);
     const json = cli('--store', store, '--json');
     assert.equal(json.status, 0, json.stderr);
     assert.equal(JSON.parse(json.stdout).find((row) => row.kind === 'gate2').answerFirst, 1);
     const table = cli('--store', store);
     assert.equal(table.status, 0, table.stderr);
     assert.doesNotMatch(table.stdout, /Straight answer|itm_|deck\/foo/);
-    assert.equal(fs.readFileSync(store, 'utf8'), before);
+    assert.equal(storeText(dir), before);
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }

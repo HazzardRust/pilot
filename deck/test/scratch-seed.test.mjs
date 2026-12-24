@@ -17,6 +17,7 @@ import './no-open.mjs';
 import { bearer } from '../../hooks/lib/deck-secret.js';
 import { startScratch, stopScratch } from '../scratch.mjs';
 import { packBundle } from '../store-bundle.mjs';
+import { storeText, textKey } from '../store-text.mjs';
 
 const CLI = fileURLToPath(new URL('../../bin/pilot.mjs', import.meta.url));
 
@@ -174,14 +175,11 @@ async function pathsTouched(dir, run) {
   }
 }
 
-const sha256 = (file) => crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
-
 test('the live store is never read or written', async (t) => {
   const { store, file } = await exportedStore(t);
-  const live = path.join(store, 'deck.json');
-  const before = { sha: sha256(live), mtime: fs.statSync(live).mtimeMs };
+  const before = { text: storeText(store), key: textKey(store) };
   // The spy sees a read of the store when there is one.
-  assert.notDeepEqual((await pathsTouched(store, () => fs.readFileSync(live))).touched, []);
+  assert.notDeepEqual((await pathsTouched(store, () => storeText(store))).touched, []);
   const was = process.env.PILOT_DECK_DIR;
   process.env.PILOT_DECK_DIR = store;
   t.after(() => (was === undefined ? delete process.env.PILOT_DECK_DIR : (process.env.PILOT_DECK_DIR = was)));
@@ -190,7 +188,7 @@ test('the live store is never read or written', async (t) => {
   assert.notEqual(path.resolve(deck.dir), path.resolve(store));
   assert.deepEqual(touched, []);
   assert.ok(fs.existsSync(path.join(deck.dir, 'deck.json')));
-  assert.deepEqual({ sha: sha256(live), mtime: fs.statSync(live).mtimeMs }, before);
+  assert.deepEqual({ text: storeText(store), key: textKey(store) }, before);
 });
 
 /** `pilot deck --scratch --seed-store` on the bundle `bytes`, its temp dir its own so a deck it left shows there. */

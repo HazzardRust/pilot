@@ -28,6 +28,7 @@ import { readDeck, writeDeck } from '../store-core.mjs';
 import { takeTickets } from '../store-tickets.mjs';
 import { readLander, writeLander } from '../store-landers.mjs';
 import { deckSnapshot, snapshotParses } from '../store-snapshot.mjs';
+import { storeText } from '../store-text.mjs';
 import { seeThread } from '../view/thread.mjs';
 import { deckOnAPort, postStored, shapedTicketBody, takeLive, tempDeck, withTicket } from '../testUtils.mjs';
 import { writeTurn } from '../write-line.mjs';
@@ -282,20 +283,19 @@ test('a refused take changes nothing and stops no other', (t) => {
   assert.equal(refused.length, 1);
   const live = listItems().filter((item) => item.live).map(({ id }) => id);
   assert.deepEqual(live, [open.id]);
-  const before = fs.readFileSync(path.join(storeDir(), 'deck.json'), 'utf8');
+  const before = storeText(storeDir());
   assert.deepEqual(takeTickets(readDeck(), [closed.id]).taken, []);
-  assert.equal(fs.readFileSync(path.join(storeDir(), 'deck.json'), 'utf8'), before, 'nothing taken writes nothing');
+  assert.equal(storeText(storeDir()), before, 'nothing taken writes nothing');
 });
 
 test('a landing whose row note fails stores neither', (t) => {
   tempDeck(t);
   const gate = postStored({ kind: KIND_GATE2, title: 'Gate 2', body: 'Walk it.', repo: REPO });
-  const file = path.join(storeDir(), 'deck.json');
-  const before = fs.readFileSync(file, 'utf8');
+  const before = storeText(storeDir());
 
   assert.throws(() => beginLanding(gate.id, { worktree: 'w', within: () => { throw new Error('no note'); } }), /no note/);
 
-  assert.equal(fs.readFileSync(file, 'utf8'), before);
+  assert.equal(storeText(storeDir()), before);
 });
 
 /** `n` signed features of one repository, each gate2 with its run record and a worktree that is there, and a `land` child the test ends. */
@@ -533,12 +533,11 @@ test("a closing report posts its steps, itself, its line, its finish and its lan
 test('a closing report refused at the write stores nothing, and a retry posts it whole', async (t) => {
   tempDeck(t);
   const { gate, on, post } = reportable({});
-  const file = path.join(storeDir(), 'deck.json');
-  const before = fs.readFileSync(file, 'utf8');
+  const before = storeText(storeDir());
 
   await assert.rejects(post(), new RegExp(`once its gate2 is resolved, and ${gate.id} is open`));
 
-  assert.equal(fs.readFileSync(file, 'utf8'), before);
+  assert.equal(storeText(storeDir()), before);
   const deck = readDeck();
   Object.assign(deck.items.find((item) => item.id === gate.id), { resolution: 'landed at 1a2b3c4', resolvedAt: ago(0) });
   writeDeck(deck);

@@ -13,10 +13,11 @@ import path from 'node:path';
 import { SHARE_ENV, Worker } from 'node:worker_threads';
 
 import { bearer } from '../../hooks/lib/deck-secret.js';
+import { storeText, textKey } from '../store-text.mjs';
 import { deckOnAPort, tempDeck } from '../testUtils.mjs';
 
 const { heldWaits, listAgents } = await import('../agents.mjs');
-const { storeFile } = await import('../store-core.mjs');
+const { storeDir, storeFile } = await import('../store-core.mjs');
 const { createViewPool, useViewPool, viewJson, ViewUnavailable } = await import('../view-pool.mjs');
 
 const EXIT_ENTRY = new URL('./fixtures/view-worker-exit.mjs', import.meta.url);
@@ -152,21 +153,22 @@ test('the worker never writes the store', async (t) => {
     fs.writeFileSync(storeFile(), v3);
 
     assert.equal(await readOnlyRead(), 'StoreNeedsWriter');
-    assert.equal(fs.readFileSync(storeFile(), 'utf8'), v3, 'the store is byte-identical');
+    assert.equal(storeText(storeDir()), v3, 'the store is byte-identical');
     assert.deepEqual(fs.readdirSync(path.dirname(storeFile())).filter((name) => name.startsWith('deck.v3')), [], 'no backup was written');
 
     const view = JSON.parse(await viewJson(HOME));
     assert.equal(view.screen, 'home', 'the view answers once main has migrated');
-    assert.equal(JSON.parse(fs.readFileSync(storeFile(), 'utf8')).version, 4, 'main did the migration');
+    assert.equal(JSON.parse(storeText(storeDir())).version, 4, 'main did the migration');
   });
 
   await t.test('a corrupt store with a backup to recover from', async (inner) => {
     tempDeck(inner);
     fs.writeFileSync(`${storeFile()}.bak`, `${JSON.stringify({ version: 4, items: [], runs: [], seq: 0 })}\n`);
     fs.writeFileSync(storeFile(), '{ not json');
+    const key = textKey(storeDir());
 
     assert.equal(await readOnlyRead(), 'StoreNeedsWriter');
-    assert.equal(fs.readFileSync(storeFile(), 'utf8'), '{ not json', 'the store is byte-identical');
+    assert.equal(textKey(storeDir()), key, 'the store is untouched');
 
     const view = JSON.parse(await viewJson(HOME));
     assert.equal(view.screen, 'home', 'the view answers once main has recovered');

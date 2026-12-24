@@ -13,10 +13,11 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 import { repoKey } from '../items.mjs';
+import { readMachine } from '../machine.mjs';
 import { aTicket, deckOnAPort, page, rowsOf, storedDeck, takeLive, tempDeck } from '../testUtils.mjs';
 
 // Destructured from the namespaces, so a name a slice has yet to export fails only the tests that call it.
-const { DeckRefusal, cancelSwitch, registerRun, repliesSince, requestSwitch, storeFile, takeTicket } = await import('../store.mjs');
+const { DeckRefusal, cancelSwitch, registerRun, repliesSince, requestSwitch, storeDir, storeFile, takeTicket } = await import('../store.mjs');
 const { printed } = await import('../wait.mjs');
 
 const REPO = path.resolve('D:/work/pilot');
@@ -28,10 +29,9 @@ const itemOf = (id) => stored().items.find((item) => item.id === id);
  * (portable-store S2): completing or cancelling main must keep it.
  */
 const withCoPilotLane = () => {
-  const file = path.join(path.dirname(storeFile()), 'machine.json');
-  const machine = JSON.parse(fs.readFileSync(file, 'utf8'));
+  const machine = readMachine(storeDir());
   machine.switches[repoKey(REPO)].coPilot = { from: null, to: 'itm_0000000000ff', at: 'then' };
-  fs.writeFileSync(file, JSON.stringify(machine), 'utf8');
+  fs.writeFileSync(path.join(storeDir(), 'machine.json'), JSON.stringify(machine), 'utf8');
 };
 
 /** How many times `fn` replaced the store file. */

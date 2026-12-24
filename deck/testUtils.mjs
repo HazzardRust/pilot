@@ -17,12 +17,13 @@ import { ensureSecret } from '../hooks/lib/deck-secret.js';
 import { hostPlatform, isWindows } from '../hooks/lib/platform.js';
 import { createDeckHttpServer } from './server.mjs';
 import { liveTicketOf } from './items.mjs';
-import { deckLanes, listItems, parkTicket, postItem, registerRun, storeFile } from './store.mjs';
+import { deckLanes, listItems, parkTicket, postItem, registerRun, storeDir, storeFile } from './store.mjs';
 import { readMachine, rootsOf } from './machine.mjs';
 import { defaultRun, findRune } from './rune-bin.mjs';
 import { vouchFor } from './runs.mjs';
 import { PLUGIN_VERSION } from './version.mjs';
 import { fromStored } from './store-codec.mjs';
+import { storeText } from './store-text.mjs';
 import { install } from './ui/js/page.mjs';
 import { renderHomePage } from './ui/render.mjs';
 
@@ -185,7 +186,7 @@ export const takeLive = (id) => {
   if (live && live.id !== id) parkTicket(live.id);
   if (live?.id === id) return live;
   const file = storeFile();
-  const deck = JSON.parse(fs.readFileSync(file, 'utf8'));
+  const deck = JSON.parse(storeText(storeDir()));
   Object.assign(deck.items.find((item) => item.id === id), { live: true, takenAt: new Date().toISOString() });
   fs.writeFileSync(file, JSON.stringify(deck), 'utf8');
   return listItems().find((item) => item.id === id);
@@ -197,8 +198,8 @@ export const takeLive = (id) => {
  * as written.
  */
 export const storedDeck = () => {
-  const machine = readMachine(path.dirname(storeFile()));
-  return fromStored(JSON.parse(fs.readFileSync(storeFile(), 'utf8')), machine, rootsOf(machine, os.homedir(), hostPlatform()));
+  const machine = readMachine(storeDir());
+  return fromStored(JSON.parse(storeText(storeDir())), machine, rootsOf(machine, os.homedir(), hostPlatform()));
 };
 
 /**
@@ -209,7 +210,7 @@ export const storedDeck = () => {
 export function postStored(item) {
   const file = storeFile();
   const deck = fs.existsSync(file)
-    ? JSON.parse(fs.readFileSync(file, 'utf8'))
+    ? JSON.parse(storeText(storeDir()))
     : { version: 2, items: [], runs: [], seq: 0 };
   const id = `itm_${crypto.randomBytes(6).toString('hex')}`;
   deck.items.push({ id, owner: 'pilot', postedAt: new Date().toISOString(), replies: [], ...item });
