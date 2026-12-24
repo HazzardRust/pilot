@@ -1,11 +1,12 @@
 /**
  * The self-righter (self-right spec 1, 6, 7, 8, 10, 12; L4, L6, L7, L9): the deck's 60 s tick over the rights, which finds
- * each one's next move. A right being fixed or read gets its agent; one whose fix was passed gets a landing pass, a child;
- * one that ended gets its one report, a closing line or a case. The commands and children only append events; this tick
+ * each one's next move. A right being fixed or read gets its agent; one to land, to make fresh for
+ * its reader or to clear gets a pass, a child; one that ended gets its one report, a closing line or a case. The commands and children only append events; this tick
  * alone writes them to the store.
  */
 
 import { spawn as spawnChild } from 'node:child_process';
+import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 import { EVENT } from '../hooks/lib/deck-events.js';
@@ -14,8 +15,8 @@ import { KIND_REPORT, isOpen, messagesOf } from './items.mjs';
 import { landingSpawnOptions } from './landing.mjs';
 import { readTable } from './off-main.mjs';
 import { oneLine } from './one-line.mjs';
-import { ensureRightAgent } from './right-agents.mjs';
-import { ENDS, eventsOf, noteRight, rightsOf } from './rights.mjs';
+import { ensureRightAgent, liveAgent } from './right-agents.mjs';
+import { ENDS, eventsOf, needsPass, noteRight, rightsOf } from './rights.mjs';
 import { noteDeck } from './store-items.mjs';
 import { deckSnapshot } from './store-snapshot.mjs';
 import { DeckRefusal, listItems, postItem, resolveItem } from './store.mjs';
@@ -72,7 +73,7 @@ function endingOf({ cause: { kind, branch, check, text }, round }, events) {
 const markOf = (id) => `Self-right ${id}.`;
 
 /** What a right's report says under `title`: its `reason` too, unless the title already ends on the whole of it. */
-function bodyOf({ id, cause, head, worktree }, title, reason) {
+function bodyOf({ id, cause, head }, title, reason) {
   const events = eventsOf(id);
   const landed = events.find((event) => event.type === 'landed');
   // A feature branch takes a fix before its checks, so one that ended otherwise may have left it there.
@@ -81,7 +82,7 @@ function bodyOf({ id, cause, head, worktree }, title, reason) {
     ...(reason === undefined || title.endsWith(reason) ? [] : ['Why it is a case:', quoted(reason)]),
     `What broke on \`${cause.branch}\`, as it was reported:`,
     quoted(cause.text),
-    landed ? `The fix: commit ${short(head)}, on \`${cause.branch}\` as ${short(landed.sha)}.` : head === cause.base ? 'No fix was saved.' : `The fix: commit ${short(head)} on \`fix/self-right-${id}\`, made from ${short(cause.base)}, in \`${worktree}\`.${pushed ? ` It may have been pushed to \`${cause.branch}\` too.` : ''}`,
+    landed ? `The fix: commit ${short(head)}, on \`${cause.branch}\` as ${short(landed.sha)}.` : head === cause.base ? 'No fix was saved.' : `The fix: commit ${short(head)} on the local branch \`fix/self-right-${id}\`, made from ${short(cause.base)}.${pushed ? ` It may have been pushed to \`${cause.branch}\` too.` : ''}`,
     markOf(id),
   ].join('\n\n');
 }
@@ -125,35 +126,39 @@ function closeRight(right, { log, announce }) {
   announce('self-right');
 }
 
-/** The rights whose landing pass this deck started and has not heard end; a pass from before a restart holds its own lock. */
+/** The rights whose pass this deck started and has not heard end; a pass from before a restart holds its own lock. */
 const landing = new Set();
 
-/** Start one pass at landing `right`'s fix unless one runs: a child, so CI, git and the merge's tests never hold the deck (L6). */
-function land({ id, repo }, { log, deps: { spawn = spawnChild, env = process.env } }) {
-  // Any value at all, as `startLanding` reads it: the one reason to set it is to stop a push.
-  if (landing.has(id) || env.PILOT_DECK_NO_LAND) return;
+/** Start the one pass `right` needs unless one runs: a child, so CI, git and the merge's tests never hold the deck (L6). */
+function startPass({ id, repo, state }, { log, deps: { spawn = spawnChild, env = process.env } }) {
+  // Any value at all, as `startLanding` reads it: the one reason to set it is to stop a push, which a fresh tree makes none of.
+  if (landing.has(id) || (state !== 'reading' && env.PILOT_DECK_NO_LAND)) return;
   const child = spawn(process.execPath, [LAND, id], { ...landingSpawnOptions(repo, env), stdio: ['ignore', 'ignore', 'pipe'], timeout: LANDING_LIMIT_MS, windowsHide: true });
   landing.add(id);
   child.stderr?.on('data', (said) => log(`[deck] self-right ${id}: ${oneLine(said, MAX_SAID_CHARS)}`));
   child.once('error', (err) => {
     landing.delete(id);
-    log(`[deck] self-right ${id} could not be landed: ${err.message}`);
+    log(`[deck] self-right ${id} could not be moved on: ${err.message}`);
   });
   child.once('exit', () => landing.delete(id));
 }
 
 /**
- * `right`'s next move, if it has one. A paused deck (L7) starts no agent and no landing; one that runs is left to finish.
+ * `right`'s next move, if it has one. A paused deck (L7) starts no agent and no pass; one that runs is left to finish.
  * Answers whether the move waits on the process list, the one thing that can place its agent's pid.
  */
 function move(right, { paused, log, announce, deps }) {
   if (right.state === 'ended') {
     closeRight(right, { log, announce });
-    return false;
+    // A repository that is gone took its branches and worktrees' records with it.
+    if (!needsPass(right) || !fs.existsSync(right.repo)) return false;
   }
   if (paused) return false;
-  if (right.state === 'landing') {
-    land(right, { log, deps });
+  if (needsPass(right)) {
+    // An agent that has said its last word may still run, and write, in the worktree the pass is to replace or remove.
+    const live = right.state === 'landing' ? null : liveAgent(right, deps);
+    if (live) return live.unplaced === true;
+    startPass(right, { log, deps });
     return false;
   }
   const role = ROLE_OF[right.state];

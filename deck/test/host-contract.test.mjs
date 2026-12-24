@@ -468,6 +468,7 @@ test('a failed check carries the run it came from, and only an Actions run of th
   const rows = [
     run(),
     run({ conclusion: 'success' }),
+    run({ conclusion: 'skipped' }),
     run({ conclusion: 'cancelled', id: 12 }),
     run({ app: { slug: 'other-app' } }),
     run({ details_url: 'https://github.com/other/pilot/actions/runs/51416283233/job/158873106474' }),
@@ -477,7 +478,7 @@ test('a failed check carries the run it came from, and only an Actions run of th
   ];
   const host = githubHost((args) => JSON.stringify(args[1] === annotations(12) ? [] : { total_count: rows.length, check_runs: rows }));
   const bare = { name: 'gate (ubuntu-latest)', outcome: 'fail' };
-  assert.deepEqual(host.checks(SHA), [{ ...bare, runId: 51416283233 }, { ...bare, outcome: 'pass' }, { ...bare, runId: 51416283233, cancelled: true }, bare, bare, bare, bare, bare]);
+  assert.deepEqual(host.checks(SHA), [{ ...bare, runId: 51416283233 }, { ...bare, outcome: 'pass' }, { ...bare, outcome: 'pass', skipped: true }, { ...bare, runId: 51416283233, cancelled: true }, bare, bare, bare, bare, bare]);
 });
 
 test('a job that ran out of time is a break, though GitHub calls it cancelled', () => {

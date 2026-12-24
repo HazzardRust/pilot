@@ -19,6 +19,10 @@ const RIGHT_ID = /^[0-9a-f]{12}$/;
 const FULL_SHA = /^[0-9a-f]{40}(?:[0-9a-f]{24})?$/;
 
 const rightsDir = () => path.join(storeDir(), 'rights');
+/** The scan's files, one per re-run asked for. */
+export const rerunsDir = () => path.join(rightsDir(), 'reruns');
+/** How long a reported right and a re-run's file stay: they are what stops a second right on one commit. */
+const KEEP_MS = 30 * 24 * 3_600_000;
 
 /** `id`'s log; throws on anything but an id, so no caller's text walks out of the store. */
 function logOf(id) {
@@ -141,14 +145,36 @@ export function rightsOf(repo) {
       const [opened] = events;
       if (opened?.type !== 'opened' || (repo !== undefined && !sameRepo(opened.repo, repo))) return [];
       const head = events.findLast((event) => event.head !== undefined)?.head ?? opened.cause.base;
-      const passedAt = events.findLast(({ type }) => type === 'passed')?.at;
+      const { at: movedAt } = events.findLast(({ type }) => Object.hasOwn(MOVES, type));
+      // The last word on the head is the fresh tree's, so nothing was saved since it was made.
+      const fresh = events.findLast((event) => event.head !== undefined)?.type === 'fresh';
+      const cleared = events.some(({ type }) => type === 'cleared');
       const round = 1 + events.filter(({ type }) => type === 'red').length;
-      return [{ id, repo: opened.repo, cause: opened.cause, state: rightState(events), round, worktree: opened.worktree, head, passedAt }];
+      return [{ id, repo: opened.repo, cause: opened.cause, state: rightState(events), round, worktree: opened.worktree, head, movedAt, fresh, cleared }];
     } catch (err) {
       console.error(`[deck] self-right ${id} could not be read:`, err.message);
       return [];
     }
   });
+}
+
+/** Whether `right` waits on a pass of `self-right-land.mjs`: its landing, its reader's fresh tree, or the clearing after its end. */
+export const needsPass = ({ state, worktree, fresh, cleared }) => state === 'landing' || (state === 'reading' && !fresh) || (state === 'ended' && worktree !== undefined && !cleared);
+
+/** Remove each right reported over 30 days before `now` (ms), and each re-run's file as old. What will not go is logged, and left. */
+export function dropOldRights(now) {
+  const drop = (dir, sinceOf) => {
+    for (const name of fs.existsSync(dir) ? fs.readdirSync(dir) : []) {
+      try {
+        if (now - sinceOf(name) > KEEP_MS) fs.rmSync(path.join(dir, name), { recursive: true, force: true });
+      } catch (err) {
+        console.error(`[deck] ${path.join(dir, name)} could not be dropped:`, err.message);
+      }
+    }
+  };
+  // No report yet is no date, and nothing is older than that.
+  drop(rightsDir(), (name) => (RIGHT_ID.test(name) ? Date.parse(eventsOf(name).find(({ type }) => type === 'posted')?.at) : NaN));
+  drop(rerunsDir(), (name) => fs.statSync(path.join(rerunsDir(), name)).mtimeMs);
 }
 
 /** How many rights are running, on any repository: each keeps the deck up. A store that cannot be read counts none. */

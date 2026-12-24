@@ -15,7 +15,7 @@ import path from 'node:path';
 
 import { setPause } from '../../deck/deck-pause.mjs';
 import { isOpen } from '../../deck/items.mjs';
-import { noteRight, openRight, rightsOf } from '../../deck/rights.mjs';
+import { dropOldRights, noteRight, openRight, rightsOf } from '../../deck/rights.mjs';
 import { tickRights } from '../../deck/self-righter.mjs';
 import { listItems, registerRun, setSlices } from '../../deck/store.mjs';
 import { postStored, shapedTicketBody, tempDeck } from '../../deck/testUtils.mjs';
@@ -293,4 +293,27 @@ test('a scratch deck scans the one branch it is given', (t) => {
   const { host, git } = aRepo(t, { reviews: [{ head: FEAT, headSha: SHA, crossRepo: false }, { head: 'feat/other', headSha: SHA, crossRepo: false }] });
   host.checks = () => RED;
   assert.deepEqual(redBranches({ host, git, items: [], rights: [], only: FEAT }).map(({ branch }) => branch), [FEAT]);
+});
+
+test('old logs go', (t) => {
+  const { repo, pass } = aRepo(t);
+  const DAY = 24 * HOUR;
+  const at = new Date(NOW).toISOString();
+  const [posted, unposted, going] = ['feat/a', 'feat/b', 'feat/c'].map((branch) => openRight(repo, { kind: 'problem', branch, base: SHA, text: 'red' }, { addWorktree() {} }).id);
+  for (const id of [posted, unposted]) noteRight(id, { type: 'ended', line: 'Self-right stopped', at });
+  noteRight(posted, { type: 'posted', item: 'itm_1', at });
+  pass();
+  const reruns = path.join(process.env.PILOT_DECK_DIR, 'rights', 'reruns');
+  fs.utimesSync(path.join(reruns, '71.json'), NOW / 1000, NOW / 1000);
+  const left = () => [rightsOf(repo).map(({ id }) => id).sort(), fs.readdirSync(reruns)];
+
+  dropOldRights(NOW + 29 * DAY);
+  assert.deepEqual(left(), [[posted, unposted, going].sort(), ['71.json']]);
+  dropOldRights(NOW + 31 * DAY);
+  assert.deepEqual(left(), [[unposted, going].sort(), []]);
+});
+
+test('a store with no right yet has nothing to drop', (t) => {
+  tempDeck(t);
+  assert.doesNotThrow(() => dropOldRights(NOW));
 });

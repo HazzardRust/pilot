@@ -157,7 +157,7 @@ function checkOf(run, notesOn) {
   const outcome = run.status !== 'completed' ? 'pending' : FAILED.has(run.conclusion) ? 'fail' : PASSED.has(run.conclusion) ? 'pass' : null;
   if (outcome === null) throw new Error(`gh api check-runs: ${run.name} concluded ${JSON.stringify(run.conclusion)}`);
   const runId = outcome === 'fail' ? runIdOf(run) : undefined;
-  const row = { name: run.name, outcome, ...(runId === undefined ? {} : { runId }) };
+  const row = { name: run.name, outcome, ...(runId === undefined ? {} : { runId }), ...(run.conclusion === 'skipped' ? { skipped: true } : {}) };
   if (run.conclusion !== 'cancelled') return row;
   const late = runId === undefined ? undefined : notesOn(run).find((note) => OUT_OF_TIME.test(note?.message));
   return late === undefined ? { ...row, cancelled: true } : { ...row, timedOut: oneLine(late.message.replace(CONTROLS, ''), NOTE_CHARS) };

@@ -53,9 +53,10 @@ function aRight(t, { kind = 'problem', branch = 'ann-pilot', text = 'the total i
 
 const saved = { type: 'saved', head: HEAD };
 const done = { type: 'done', head: HEAD };
+const fresh = { type: 'fresh', head: HEAD };
 
 test('a fix that is done gets one reader, told what broke and nothing the fixer said', (t) => {
-  const { id, repo, spawned, tick } = aRight(t, { events: [{ type: 'started', role: 'fix', round: 1, pid: 1 }, saved, done] });
+  const { id, repo, spawned, tick } = aRight(t, { events: [{ type: 'started', role: 'fix', round: 1, pid: 1 }, saved, done, fresh] });
   tick();
   tick();
   assert.equal(spawned.length, 1);
@@ -70,7 +71,7 @@ test('a fix that is done gets one reader, told what broke and nothing the fixer 
 });
 
 test('a reader that ends with no verdict gets a successor, and three end the right as a case', (t) => {
-  const { repo, spawned, tick } = aRight(t, { events: [saved, done] });
+  const { repo, spawned, tick } = aRight(t, { events: [saved, done, fresh] });
   for (let start = 1; start <= 3; start += 1) {
     tick();
     assert.equal(spawned.length, start);
@@ -106,6 +107,7 @@ for (const [name, end, reason] of [
     assert.ok(isOpen(report));
     assert.equal(report.repo, repo);
     for (const said of ['Why is the total off?', HEAD.slice(0, 7)]) assert.ok(report.body.includes(said), said);
+    assert.ok(!report.body.includes('repo-right-'), 'and no worktree, which goes');
     assert.equal(`${report.title}\n${report.body}`.split(reason).length - 1, 1, 'the reason is said, and once');
     assert.deepEqual(repliesSince(0).replies.map(({ itemId, from, event }) => [itemId, from, event]), [[report.id, 'deck', 'self-right-case']]);
     assert.deepEqual(announced, [1], 'parked waits and open pages are told once, with the line already stored');
@@ -233,4 +235,40 @@ test('a paused deck starts nothing', (t) => {
   setPause(true, 'user');
   tick();
   assert.deepEqual(killed, [], 'a running agent is left to finish');
+});
+
+test('one child clears an ended right, once its agent is gone and while the deck may push', (t) => {
+  const { id, repo, spawned, tick } = aRight(t);
+  fs.mkdirSync(repo);
+  tick();
+  assert.equal(spawned.length, 1, 'its agent');
+  noteRight(id, { type: 'over', why: 'over the bar: 6 of 5 files' });
+  tick();
+  assert.equal(spawned.length, 1, 'which is still in the worktree');
+  assert.equal(listItems().length, 1, 'the report waits for nothing');
+  spawned[0].exit();
+  tick({ PILOT_DECK_NO_LAND: '1' });
+  setPause(true, 'user');
+  tick();
+  assert.equal(spawned.length, 1);
+  setPause(false, 'user');
+  tick();
+  tick();
+  assert.equal(spawned.length, 2);
+  assert.deepEqual([path.basename(spawned[1].args[0]), ...spawned[1].args.slice(1)], ['self-right-land.mjs', id]);
+  noteRight(id, { type: 'cleared' });
+  spawned[1].exit();
+  tick();
+  assert.equal(spawned.length, 2);
+});
+
+test('a fix that is done gets a fresh tree from a child before its reader', (t) => {
+  const { id, repo, spawned, tick } = aRight(t, { events: [saved, done] });
+  fs.mkdirSync(repo);
+  tick({ PILOT_DECK_NO_LAND: '1' });
+  assert.deepEqual(spawned.map(({ args }) => path.basename(args[0])), ['self-right-land.mjs'], 'it pushes nothing');
+  noteRight(id, fresh);
+  spawned[0].exit();
+  tick();
+  assert.ok(spawned[1].args.includes('pilot:pilot-self-right-reader'));
 });
