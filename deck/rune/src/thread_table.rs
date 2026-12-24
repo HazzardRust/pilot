@@ -19,8 +19,9 @@ const LINE_BREAK: &str = "\u{2028}";
 /// Where a long word may break: a zero-width space, taken out again on copy. rune-kit clips a word
 /// wider than its line, and has no setting that breaks one.
 const WRAP: &str = "\u{200B}";
-/// For a source that may hold its own: a word joiner after it tells the drawn one on copy.
-const WRAP_BESIDE_OWN: &str = "\u{200B}\u{2060}";
+/// For a source that may hold its own: a word joiner tells the drawn one on copy. It stands before
+/// the space, since the line breaks after it and a copy of one line must hold both or neither.
+const WRAP_BESIDE_OWN: &str = "\u{2060}\u{200B}";
 /// The most characters a cell's word keeps whole, and the most a longer one runs before it may break.
 const LONG_WORD: usize = 15;
 const RUN: usize = 8;

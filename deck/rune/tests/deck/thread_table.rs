@@ -382,9 +382,18 @@ fn a_part_of_a_wrapped_path_copies_without_break_marks() {
             "a\u{200B}b\n\nC:\\work\\a_made_up_folder_name\\another_made_up_folder_name\\last-one\\and_one_more_folder_name_here\\report.txt\n",
             "b1",
         ),
+        (
+            "R&amp;D\n\nC:\\work\\a_made_up_folder_name\\another_made_up_folder_name\\last-one\\and_one_more_folder_name_here\\report.txt\n",
+            "b1",
+        ),
     ] {
         let mut rt = deck(source);
         let (from, to, _) = ends(&rt, block);
+        // The whole first line, and the whole last one: a break mark stands at the end of a line.
+        for (a, b) in [(from, (to.0, from.1)), ((from.0, to.1), to)] {
+            let copied = copy(&mut rt, a, b);
+            assert!(PATH.contains(&copied), "{copied:?} from {a:?} to {b:?}");
+        }
         for step in 1..60 {
             let x = from.0 + 7.0 * step as f32;
             for (a, b) in [(from, (x, from.1)), ((x, from.1), to)] {
