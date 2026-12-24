@@ -111,19 +111,19 @@ const SWEEP_MS = 30000;
 
 /**
  * One pass over Git Bash's own process list, $1 the mark. Each program whose environment holds exactly that entry has its
- * /proc folder printed, and is ended with its tree if the mark, read again just before, is still there. It fails (no answer, never "none
- * left") when it cannot read its own environment or that of a program still there. LC_ALL=C fixes grep's wording.
+ * /proc folder printed and is ended with its tree right after that read. A grep per program, since one can die on what it
+ * reads (seen, cause unknown) and must not hide the rest. The pass fails, never "none left", when it cannot read its own
+ * environment or that of a program still there.
  */
 const SWEEP = [
   '/usr/bin/grep -qzxF PILOT_SWEEP=1 "/proc/$$/environ" || exit 3',
-  'found=$(/usr/bin/grep -lzxF -- "$1" /proc/[0-9]*/environ 2>&1); [ $? -le 2 ] || exit 4',
-  'while IFS= read -r line; do case $line in',
-  '  "" | *": No such file or directory") ;;',
-  '  /proc/*/environ) dir=${line%/environ}; echo "$dir"; read -r win < "$dir/winpid" || continue',
-  '    /usr/bin/grep -qzxF -- "$1" "$line" || continue',
-  '    "$SYSTEMROOT/System32/taskkill.exe" /PID "$win" /T /F > /dev/null ;;',
-  '  *) echo "$line" >&2; exit 4 ;;',
-  'esac; done <<< "$found"; exit 0',
+  'for dir in /proc/[0-9]*; do win=; read -r win < "$dir/winpid"',
+  '  said=$(/usr/bin/grep -qzxF -- "$1" "$dir/environ" 2>&1); case $?$said in',
+  '    0) echo "$dir"; "$SYSTEMROOT/System32/taskkill.exe" /PID "$win" /T /F > /dev/null ;;',
+  '    1) ;;',
+  '    *) [ ! -e "$dir" ] || { echo "$dir: $said" >&2; unread=1; } ;;',
+  '  esac',
+  'done; [ -z "$unread" ] || exit 4',
 ].join('\n');
 
 /** Every Git Bash the `claude` under `env` may have used: the one it is told of, the usual folder, the one beside `git`. */
@@ -148,7 +148,7 @@ function killStart(pid, mark, opts = {}) {
   const bashes = gitBashes(env);
   if (bashes.length === 0) throw new Error('Git Bash was not found, so what the start left cannot be looked for');
   const { [mark.split('=')[0]]: _, ...clean } = env;
-  const options = { env: { ...clean, PILOT_SWEEP: '1', LC_ALL: 'C', MSYS2_ARG_CONV_EXCL: '*' }, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] };
+  const options = { env: { ...clean, PILOT_SWEEP: '1', MSYS2_ARG_CONV_EXCL: '*' }, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] };
   const until = now() + SWEEP_MS;
   let left;
   let failed = 0;
@@ -159,7 +159,7 @@ function killStart(pid, mark, opts = {}) {
       left = bashes.map((bash) => exec(bash, ['-c', SWEEP, 'sweep', mark], { ...options, timeout, windowsHide: true })).join('').trim();
       failed = 0;
     } catch (err) {
-      // Git Bash's grep can die on the environment of a program only just starting, so a failed pass is made again.
+      // An unread program is often one just starting or ending, so a failed pass is made again.
       failed += 1;
       if (failed === 3) throw err;
       left = 'a list that could not be read';

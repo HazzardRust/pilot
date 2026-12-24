@@ -161,7 +161,7 @@ test('windows: a start that cannot be shown to be over is an error', () => {
   const unread = start([new Error('exit 4')]);
   assert.throws(unread.run, /exit 4/, 'a list that cannot be read is not an empty one');
   assert.deepEqual(unread.ran, ['50', 'pass', 'pass', 'pass'], 'and is given up on after three tries');
-  // Captured from Git Bash: grep dies on the environment of a program that is only just starting.
+  // Captured from Git Bash: grep dies on what it reads.
   const once = start([new Error('*** fatal error - cmalloc would have returned NULL'), '/proc/61\n', '']);
   once.run();
   assert.deepEqual(once.ran, ['50', 'pass', 'pass', 'pass'], 'one failed read is read again');
