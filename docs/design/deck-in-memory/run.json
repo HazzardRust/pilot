@@ -68,7 +68,7 @@
     },
     {
       "slice": "S9 Screens never answer unavailable while loading",
-      "state": "pushed f810b9a, reviewed; frozen 0 ms, press to view 91 ms, save 16 ms at low load, not measured under heavy load",
+      "state": "integrated at 8a83094d, 7096 pass, 0 fail; frozen 0 ms, press to view 91 ms, save 16 ms at low load, not measured under heavy load",
       "after": [
         "S1",
         "S5",
@@ -124,8 +124,8 @@
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-deck-in-memory-s13"
     }
   ],
-  "next": "S9 f810b9a is integrating; then S13 6b2b704. Read the CI job `floor` too. Then full CI wait, bug sweep, security (trigger hit), principles, QA on PR 297.",
-  "updatedAt": "2026-12-24T23:42:39.674Z",
+  "next": "S13 6b2b704 is integrating, the last slice. Then full CI wait (the Windows job was only ever cancelled by the next push, so read it), bug sweep, security (trigger hit), principles, QA on PR 297.",
+  "updatedAt": "2026-12-24T23:51:00.812Z",
   "friction": [
     {
       "agent": "pilot-architect",
@@ -890,6 +890,15 @@
       "exit": 0,
       "minutes": 1.19,
       "at": "2026-12-24T23:39:17.552Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/deck-in-memory",
+      "sha": "3353b868a26ff04bb6497194f68f6de3164b2dd3",
+      "scope": "full suite: scripts/gate.mjs changed",
+      "exit": 0,
+      "minutes": 15.85,
+      "at": "2026-12-24T23:50:40.601Z"
     }
   ]
 }
