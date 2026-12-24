@@ -57,7 +57,7 @@ const stripOf = (items) => tabLinkOf(renderHomePage(items, [aRun()], MINE));
 const saysNoPhase = (link, why) => {
   assert.doesNotMatch(link, /phase/, `${why}: no phase class or attribute`);
   assert.doesNotMatch(link, /planning|implementing|concluding|planned|awaiting sign-off/, `${why}: no state word`);
-  assert.match(link, /^<a [^>]*>pilot<span class="count">\d+<\/span><\/a>$/, `${why}: its name and count`);
+  assert.match(link, /^<a [^>]*><span class="name">pilot<\/span><span class="count">\d+<\/span><\/a>$/, `${why}: its name and count`);
 };
 
 test('with no live ticket livePhaseOf is null', () => {
@@ -81,7 +81,7 @@ test('the strip draws no phase word', () => {
 
 test('an ended tab still says ended', () => {
   const ended = tabLinkOf(renderHomePage([aRow('t5', { live: true, state: 'green' })], [aRun({ pid: exitedPid() })], MINE));
-  assert.match(ended, /^<a [^>]*>pilot<span class="ended">ended<\/span><span class="count">\d+<\/span><\/a>$/);
+  assert.match(ended, /^<a [^>]*><span class="name">pilot<\/span><span class="ended">ended<\/span><span class="count">\d+<\/span><\/a>$/);
 });
 
 test('taking a ticket makes the phase its state', (t) => {

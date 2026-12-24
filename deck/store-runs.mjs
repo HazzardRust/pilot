@@ -537,17 +537,14 @@ export function createThread({ name, repo }) {
  * goes with it on the next registration, exactly as its row on the page does. Items
  * are not runs and are never discarded (L14).
  *
- * `feature` is what the run is called on the deck, and it is the one part of the call
- * that is *not* replaced wholesale: a call that omits it keeps the name the run already
- * had (A2). The pilot names its run once and posts tables many times, and clearing the
- * name on every table would flicker the tab back to the directory it was started in —
- * which is the whole complaint this feature answers.
+ * `feature` is what the run is called in its record and status heading, and it is the one
+ * part of the call that is *not* replaced wholesale: a call that omits it keeps the name
+ * the run already had (A2). The pilot names its run once and posts tables many times.
  *
- * What comes back is the table and the number of the deck it was posted to, because
- * that is what the tool's answer tells the agent it is working in (spec 10). The
- * number is minted here as well as at registration, from the one counter: a session
- * that registered before this slice existed still has its run row, so this is where
- * its directory is first seen and there is nothing to fall back to.
+ * What comes back is the table and the record. The directory is numbered here as well as
+ * at registration, since the numbers' map is the folders Create offers (status-line-tabs
+ * A8): a session that registered before there were numbers still has its run row, so this
+ * is where its directory is first seen.
  */
 export function setSlices(runId, slices, feature, given = {}) {
   if (typeof runId !== 'string' || runId.trim() === '') {
@@ -597,10 +594,10 @@ export function setSlices(runId, slices, feature, given = {}) {
   // found above in the stored list rather than the served one, so a run that has
   // gone stale or been dismissed can still post one and come back (D12).
   touchRuns(deck, run.repo, run.id);
-  const number = mintDeckNumber(deck, run.repo);
+  mintDeckNumber(deck, run.repo);
   const record = fields === null ? null : upsertRecord(deck, run, table, fields, name);
   writeDeck(deck);
-  return { deckNumber: number, slices: table, record };
+  return { slices: table, record };
 }
 
 /** The most of land's line a feature row keeps: its last this many characters (clean-landing S8). */
@@ -610,11 +607,11 @@ const MAX_LANDING_NOTE = 300;
  * A landing's outcome on the ticket's feature row, the row named by its record's slug (clean-landing
  * spec 12): `landed: <line>` or `refused: <line>` (land's `NOT landed:` dropped), the line's tail, a credential withheld as the
  * gate2's thread withholds it. The record gains the row if it had none; every run in the directory
- * whose table holds it too, as the page draws that. A table the merge refuses keeps what it had; no record, no write.
+ * whose table holds it too, as the page draws that. A table the merge refuses keeps what it had; no record, no write. `unwritten` is a deck the caller writes.
  */
-export function noteLanding(repo, ticketId, { ok, line }) {
+export function noteLanding(repo, ticketId, { ok, line }, unwritten) {
   if (typeof repo !== 'string' || repo.trim() === '') return;
-  const deck = readDeck();
+  const deck = unwritten ?? readDeck();
   const record = recordsOf(deck).findLast((entry) => entry?.repo === repoKey(repo) && entry?.record?.ticket === ticketId)?.record;
   if (typeof record?.slug !== 'string') return;
   const said = String(line ?? '').replace(/\s+/g, ' ').trim().replace(/(^|\s)NOT landed: /, (_, space) => (space ? '; ' : ''));
@@ -637,7 +634,7 @@ export function noteLanding(repo, ticketId, { ok, line }) {
     const holds = Array.isArray(run.slices) && run.slices.some((cells) => String(cells?.slice ?? '').trim().toLowerCase() === row.slice.trim().toLowerCase());
     if (holds && sameRepo(run.repo, repo)) run.slices = noted(run.slices);
   }
-  writeDeck(deck);
+  if (!unwritten) writeDeck(deck);
 }
 
 /** The run records on a deck, tolerating one written before records existed. */

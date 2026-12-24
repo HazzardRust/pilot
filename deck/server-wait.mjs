@@ -14,6 +14,7 @@ import { fileURLToPath } from 'node:url';
 import { crewSeenAt, quietAt, watchAgents } from './agents.mjs';
 import { settleCrew } from './crew-settle.mjs';
 import { HANDOFF_ACK_MS, KIND_GATE2, KIND_HANDOFF, KIND_QUESTION, KIND_WALKTHROUGH, NOTE_SEPARATOR, SIGN_OFF, isOpen, sameRepo } from './items.mjs';
+import { held, mark } from './hold-log.mjs';
 import { passesTo } from './items-pass.mjs';
 import { CONFLICT_TITLE } from './landing-replies.mjs';
 import { noteNotice } from './notice-tally.mjs';
@@ -21,9 +22,9 @@ import { idleYellowOf } from './lanes.mjs';
 import { PICKED_UP_MS, WORKING_MS } from './pilot-state.mjs';
 import { fireStash, stashesDue } from './stash.mjs';
 import {
-  DeckRefusal, MAX_TEXT_BYTES, MAX_WAIT_REPLIES, deckLanes, fallBack, fallbackDue, listItems, listRuns, markDelivered, postItem,
-  deckSnapshot, repliesSince,
+  DeckRefusal, MAX_TEXT_BYTES, MAX_WAIT_REPLIES, deckLanes, deckSnapshot, fallBack, fallbackDue, listItems, listRuns, markDelivered, postItem, repliesSince,
 } from './store.mjs';
+import { tellPagesOf, writeTurn } from './write-line.mjs';
 import { CONFLICT_TURN_MS } from './store-items.mjs';
 import { crewWaitsDue, noteCrewWait, noteIdle } from './store-tickets.mjs';
 import { withLiveExplorers } from './explorer-summons.mjs';
@@ -162,9 +163,8 @@ function backPath(value) {
 }
 
 /**
- * A form post, bounded. `what` is what the refusal calls it, because two routes
- * read a form now and a dismissal told it was too long a *reply* is the deck
- * describing something the user did not do.
+ * A form post, bounded. `what` is what the refusal calls it, because two routes read a form now and a
+ * dismissal told it was too long a *reply* is the deck describing something the user did not do.
  */
 function readFormBody(request, what) {
   return new Promise((resolve, reject) => {
@@ -184,7 +184,7 @@ function readFormBody(request, what) {
         reject(new DeckRefusal(`${what} is longer than the deck accepts`));
       }
     });
-    request.on('end', () => resolve(new URLSearchParams(body)));
+    request.on('end', () => resolve(writeTurn(new URLSearchParams(body)))); // a posted body is a write: it takes its turn
     request.on('error', reject);
   });
 }
@@ -215,7 +215,7 @@ function readJsonBody(request) {
     request.on('end', () => {
       if (refused) return;
       try {
-        resolve(JSON.parse(body || '{}'));
+        resolve(writeTurn(JSON.parse(body || '{}'))); // a posted body takes its turn, a read's too
       } catch (err) {
         reject(new DeckRefusal(`the deck could not read that request as JSON (${err.message})`));
       }
@@ -339,8 +339,8 @@ const refuseWithoutSecret = (response, pathname, file) =>
 const CHANGED_FOR_BROWSER = 'deck-changed-browser';
 const CHANGED_FOR_WAITER = 'deck-changed-waiter';
 const changes = new EventEmitter();
-// One listener per parked `deck_wait`, and a machine may have several sessions waiting.
-changes.setMaxListeners(0);
+changes.setMaxListeners(0); // one listener per parked `deck_wait`, and a machine may have several sessions waiting
+const tellPages = tellPagesOf(() => changes.emit(CHANGED_FOR_BROWSER));
 
 /**
  * How many pages read `/events` and how many sessions are parked in `deck_wait`, each the event's own listener
@@ -360,13 +360,13 @@ export const parkedOn = (kind, itemId, repo) =>
 /**
  * Called after every write: the named writing tools below call it after every one of theirs, `handOff` calls it for `deck_read`, and every
  * `deck_wait`'s `take` calls it from inside `waitForReplies`, each only on the call that actually marked a reply delivered. Being called is the
- * only thing a waiter can be waiting for. Waiters and the arming hear it in the same pass; a press's once its answer is out (press-read-once S3).
+ * only thing a waiter can be waiting for. Waiters and the arming hear it in the same pass; a press's or a post's once its answer is out (press-read-once S3).
  */
 function announceChange(source) {
   noteNotice(source);
-  changes.emit(CHANGED_FOR_BROWSER);
-  if (source !== 'reply') return tellWaiters();
-  setImmediate(() => { try { tellWaiters(); } catch (err) { console.error('[deck] a press missed the waits:', err); } });
+  tellPages(); // once for a line of writes, not once each (deck-never-blocks S18)
+  if (source !== 'reply' && source !== 'tool:deck_post') return held(`change:${source}`, tellWaiters);
+  setImmediate(() => { mark(`change:${source}`); try { tellWaiters(); } catch (err) { console.error(`[deck] a ${source} missed the waits:`, err); } });
 }
 function tellWaiters() { try { changes.emit(CHANGED_FOR_WAITER); } finally { armHandoffs(); } }
 
@@ -473,7 +473,7 @@ function armOneShots(timers, due, fire, failed) {
       if (Date.now() < entry.at) return arm(id, entry);
       timers.delete(id);
       try {
-        fire(id, entry.key);
+        held('timer:one-shot', () => fire(id, entry.key));
       } catch (err) {
         failed(err, id, entry.key);
         return;

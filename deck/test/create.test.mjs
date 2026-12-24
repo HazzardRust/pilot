@@ -126,7 +126,7 @@ test('the user closes a user thread from its page, and a Close is drawn there', 
   const run = registerRun({ repo: ALPHA, pid: process.pid });
   const thread = createThread({ name: 'Close me', repo: ALPHA });
 
-  const page = renderThreadPage(thread, listItems(), [run], {}, listDeckNumbers());
+  const page = renderThreadPage(thread, listItems(), [run], {});
   assert.match(page, new RegExp(`<form id="close-${thread.id}" class="close" method="post" action="/close" data-in-place>`));
   assert.match(page, /form="close-[^"]+" data-confirm>Close</);
 
@@ -298,7 +298,7 @@ test('on the overview the confirm step asks which known repository (spec 3a)', (
   const strip = rightStrip(renderHomePage(listItems(), [run], '', false, listDeckNumbers()));
 
   assert.match(strip, /<select name="repo" required>/);
-  assert.match(strip, /<option value="[^"]*alpha">D1 /i);
+  assert.match(strip, /<option value="[^"]*alpha">alpha<\/option>/i);
   assert.ok(strip.indexOf('<select') > strip.indexOf('class="step sure"'), 'the pick is on the confirm step');
 });
 
@@ -320,7 +320,7 @@ test('a user thread is a "user generated" card on its tab and the overview while
     assert.match(queue, /Side question/);
   }
   assert.match(homeAt(run, ALPHA).rest, />Side question<\/a>/, 'and it is under Chat too');
-  assert.match(renderThreadPage(thread, listItems(), [run], {}, listDeckNumbers()), /class="kind"[^>]*>.*user generated/);
+  assert.match(renderThreadPage(thread, listItems(), [run], {}), /class="kind"[^>]*>.*user generated/);
 });
 
 test('the user closes a user thread with Close, and only then it leaves the queue', (t) => {

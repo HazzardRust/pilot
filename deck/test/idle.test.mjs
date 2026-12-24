@@ -19,6 +19,7 @@ import { KIND_GATE2 } from '../items.mjs';
 import { landingsRunning, startLanding } from '../landing.mjs';
 import { postItem, registerRun, setSlices } from '../store.mjs';
 import { freePort, tempDeck, withTicket } from '../testUtils.mjs';
+import { writeTurn } from '../write-line.mjs';
 
 const SESSION = { pid: 7, ppid: 1, name: 'claude.exe', command: 'claude', ageS: 60 };
 const NODE = { pid: 8, ppid: 1, name: 'node.exe', command: 'node x.mjs', ageS: 60 };
@@ -74,7 +75,7 @@ test('a table that throws keeps the deck', async (t) => {
   assert.equal(calls, 0);
 });
 
-test('a running land counts', (t) => {
+test('a running land counts', async (t) => {
   tempDeck(t);
   const dir = (name) => {
     const d = fs.mkdtempSync(path.join(os.tmpdir(), `pilot-idle-${name}-`));
@@ -101,6 +102,7 @@ test('a running land counts', (t) => {
   startLanding(gate.id, { spawn, env: {} });
   assert.equal(landingsRunning(), 1, 'while land runs');
   child.emit('close', 0);
+  await writeTurn(); // the gap before a queued landing would start counts too
   assert.equal(landingsRunning(), 0, 'after it exits');
 
   // An error and then a close for one child uncount it once, never below zero.
@@ -108,6 +110,7 @@ test('a running land counts', (t) => {
   assert.equal(landingsRunning(), 1);
   child.emit('error', new Error('spawn failed'));
   child.emit('close', null);
+  await writeTurn();
   assert.equal(landingsRunning(), 0, 'error then close');
 });
 

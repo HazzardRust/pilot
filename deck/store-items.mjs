@@ -55,7 +55,7 @@ import { isReviewWalkthrough, unfencedGaps, walkthroughShapeGaps } from './walkt
 import { placeSteps } from './step-shell.mjs';
 import { concludeOn, deckLine, enterStage } from './store-stage.mjs';
 import { resumeIn } from './stash.mjs';
-import { baseGate1Gaps, featureChangedNames, gate2EvidenceGaps, namedWalkthroughGaps, ownBranchGaps, planAt, qaRowGaps, recutGate1Gaps, surfaceGate1Gaps, walkthroughPlanGaps } from './gate2-evidence.mjs';
+import { baseGate1Gaps, featureChangedNames, gate2EvidenceGaps, namedWalkthroughGaps, namesOf, ownBranchGaps, planAt, qaRowGaps, recordNaming, recutGate1Gaps, surfaceGate1Gaps, walkthroughPlanGaps } from './gate2-evidence.mjs';
 import { MAX_QUESTION_CHARS, POSTABLE_KINDS, andList } from './tools.mjs';
 import {
   DeckRefusal,
@@ -87,8 +87,8 @@ export function refusePoster(kind, author) {
   if (posters && !posters.includes(writerKind(author))) throw new DeckRefusal(`a ${kind} is posted by ${andList(posters)}, not ${author}`);
 }
 
-/** Post one item to the deck. Returns the stored item. */
-export function postItem({ kind, title, body, author, longer, files = [], mediaOwner, ...given }) {
+/** Post one item to the deck. Returns the stored item. `reads` is what git already answered for a gate2 (`readGate`); what it lacks is read here. `within(deck, item)` runs just before the one write, on the deck it stores. `held` is a deck the caller just read, written here. */
+export function postItem({ kind, title, body, author, longer, files = [], mediaOwner, ...given }, reads, within, held) {
   requireText('kind', kind);
   if (!KIND_SHAPE.test(kind)) {
     throw new DeckRefusal(`kind must be a short name like question or walkthrough, not ${JSON.stringify(kind)}`);
@@ -168,14 +168,14 @@ export function postItem({ kind, title, body, author, longer, files = [], mediaO
     ...(kind === KIND_TICKET ? { state: 'red' } : {}),
   };
 
-  const deck = readDeck();
+  const deck = held ?? readDeck();
   refuseSecondAnalysis(deck.items, item);
   refuseOverOpenQuestions(deck, item);
   const ticket = ticketNamedBy(deck, item);
   if (kind === KIND_GATE1 && ticket) refuseUnmerged(deck.items, ticket);
   // QA's walkthrough on a plan marked with no surface is refused naming it (L3), on one with a surface without its Differences: line (ui-design-workflow L3); a walkthrough's ticket is optional. A re-cut's gate1 says what changed (never-stuck L5), a surface gate1 its look lines.
   const walked = kind === KIND_WALKTHROUGH ? deck.items.find((each) => each.id === item.ticket) : undefined;
-  const unproven = kind === KIND_GATE2 ? [...namedWalkthroughGaps(deck.items, item), ...qaRowGaps(ticket, item, planAt), ...gate2EvidenceGaps(ticket, item, () => featureChangedNames(item.repo, deck.records?.findLast((entry) => sameRepo(entry?.repo, item.repo) && entry?.record?.ticket === ticket?.id)?.record?.base, item.sha))] : kind === KIND_GATE1 ? [...recutGate1Gaps(ticket, body), ...surfaceGate1Gaps(item.surface, body), ...baseGate1Gaps(deck.records, ticket, body)] : walkthroughPlanGaps(walked, authorKind(author), body, deck.items);
+  const unproven = kind === KIND_GATE2 ? [...namedWalkthroughGaps(deck.items, item), ...qaRowGaps(ticket, item, reads?.plan === undefined ? planAt : () => reads.plan), ...gate2EvidenceGaps(ticket, item, () => namesOf(reads, () => featureChangedNames(item.repo, recordNaming(deck.records, item.repo, ticket?.id)?.base, item.sha)))] : kind === KIND_GATE1 ? [...recutGate1Gaps(ticket, body), ...surfaceGate1Gaps(item.surface, body), ...baseGate1Gaps(deck.records, ticket, body)] : walkthroughPlanGaps(walked, authorKind(author), body, deck.items);
   if (unproven.length > 0) throw new DeckRefusal(unproven.join('; ')); // every gap at once, so one retry can fix them all
   // Posting a gate2, or a concluding walkthrough on its open yellow ticket here (yellow-never-idle L2, L3; never refused for a lane, L8), turns its ticket green, and posting the closing report closes and resolves it, in this same write (ticket-states spec 1, L3, A1); signing the gate2 moves nothing.
   if (kind === KIND_GATE2) concludeOn(deck, ticket);
@@ -189,6 +189,7 @@ export function postItem({ kind, title, body, author, longer, files = [], mediaO
   for (const older of superseded) Object.assign(older, { resolution: `superseded by ${item.id}`, resolvedAt: item.postedAt });
   deck.items.push(item);
   touchRuns(deck, item.repo);
+  within?.(deck, item);
   writeDeck(deck);
   return item;
 }
@@ -278,18 +279,17 @@ function threadIn(deck, id) {
   return item;
 }
 
-/**
- * Read the deck, change the one thread named, write it back. Every message in a thread goes through here, so "a closed thread takes
- * nothing more" is one rule in one place rather than three copies that drift.
- */
-function writeToThread(id, change, deck = readDeck()) {
+/** Read the deck, change the one thread named, write it back: the one place "a closed thread takes nothing more" is a rule.
+ * `held` is a deck already read, written here; `unwritten` is one the caller writes. */
+function writeToThread(id, change, held, unwritten) {
+  const deck = unwritten ?? held ?? readDeck();
   const item = threadIn(deck, id);
   if (!isOpen(item)) {
     throw new DeckRefusal(`item ${id} is closed: ${item.resolution}. Post a new item to reopen the argument.`);
   }
 
   change(deck, item);
-  writeDeck(deck);
+  if (!unwritten) writeDeck(deck);
   return item;
 }
 
@@ -396,9 +396,10 @@ const NEEDS_ATTENTION = /^Needs attention:/;
  * sequence number, and that is the mechanism rather than an omission: a sequence number is what wakes a waiting session, and no session
  * may be woken by its own words. A pass does wake one — the new owner, with the user's words it carries. `promise: true` is stored on
  * the message: the thread is owed until the pilot's next reply (yellow-lane A2, `deck/owed.mjs`). The lander's `Needs attention:` on a
- * signed or landed gate2 is the other: a deck line under its byline, whoever owns the gate2, since it has no `SendMessage` (L8).
+ * signed or landed gate2 is the other: a deck line under its byline, whoever owns the gate2, since it has no `SendMessage` (L8). `rows`
+ * is the process list already read for a `Land again`.
  */
-export function addPilotMessage(id, text, author, to, promise, files = []) {
+export function addPilotMessage(id, text, author, to, promise, files = [], rows) {
   requireText('message', text);
   refuseCredentials('this message', text);
   if (promise !== undefined && promise !== true) throw new DeckRefusal('promise is true or left out');
@@ -408,7 +409,7 @@ export function addPilotMessage(id, text, author, to, promise, files = []) {
     if (refusal) throw new DeckRefusal(refusal);
     const repliedAt = new Date().toISOString();
     // The pilot's Resolving and Land again on a landing conflict are its whoever owns the gate2 (L7).
-    const landingWord = to === undefined && landingReply(item, text, writerKind(author), repliedAt);
+    const landingWord = to === undefined && landingReply(item, text, writerKind(author), repliedAt, rows);
     // The lander has no SendMessage (standing-lander L5, L8): its `Needs attention:` on a gate2 it lands is the deck line that wakes
     // the pilot. No `touchRuns`: the lander is not the run's writer, so its line neither refreshes nor undismisses the run.
     const landing = chosenOf(item) === SIGN_OFF || item.landing?.state === 'landed';
@@ -462,34 +463,35 @@ function landOn(deck, item, text, landing, short = false) {
  * Any other line is pilot-kind with the deck's byline and no `seq`, so it wakes no session. A closed
  * gate2 still takes it: a landing that settles after a Dismiss must not stay running for ever.
  */
-function writeLanding(gate2Id, text, landing, short) {
-  const deck = readDeck();
+function writeLanding(gate2Id, text, landing, { short = false, within, held } = {}) {
+  const deck = held ?? readDeck();
   const item = threadIn(deck, gate2Id);
   landOn(deck, item, text, landing, short);
+  within?.(deck);
   writeDeck(deck);
   return item;
 }
 
-/** A landing started: `running`, the worktree it runs in on the thread (gate2-frees-lane spec 2); `holdLanding` adds its child's pid (never-stuck spec 21). */
-export function beginLanding(gate2Id, { worktree }) {
-  return writeLanding(gate2Id, `landing started in ${worktree}`, (_, at) => ({ state: 'running', startedAt: at }));
+/** A landing started: `running`, the worktree it runs in on the thread (gate2-frees-lane spec 2), `within(deck)` in the same write, on `held` where the caller just read the deck; `holdLanding` adds its child's pid (never-stuck spec 21). */
+export function beginLanding(gate2Id, { worktree, within, held }) {
+  return writeLanding(gate2Id, `landing started in ${worktree}`, (_, at) => ({ state: 'running', startedAt: at }), { within, held });
 }
 
 /**
  * What the press took live (gate2-frees-lane spec 1): one `from: 'deck'` line with a `seq` on the gate2, naming each
  * ticket `fillLanes` took, which wakes the pilot once. The lander is the deck's to start, never the pilot's
- * (standing-lander L1, L11: `ensureLander` in `deck/lander.mjs`), so no line names it. An empty fill writes nothing.
+ * (standing-lander L1, L11: `ensureLander` in `deck/lander.mjs`), so no line names it. An empty fill writes nothing. `unwritten` is `noteDeck`'s.
  */
-export function noteLaneFilled(gate2Id, taken) {
-  return taken.length === 0 ? undefined : noteDeck(gate2Id, EVENT.laneFreed, `lane freed: ${taken.join(', ')} taken live at the press`);
+export function noteLaneFilled(gate2Id, taken, unwritten) {
+  return taken.length === 0 ? undefined : noteDeck(gate2Id, EVENT.laneFreed, `lane freed: ${taken.join(', ')} taken live at the press`, unwritten);
 }
 
-/** One `deckLine` on an item, naming its `event`, which says whether it wakes the pilot. It never reads as the user (L7). */
-export function noteDeck(id, event, text) {
-  const deck = readDeck();
+/** One `deckLine` on an item, naming its `event`, which says whether it wakes the pilot. It never reads as the user (L7). `unwritten` is a deck the caller writes. */
+export function noteDeck(id, event, text, unwritten) {
+  const deck = unwritten ?? readDeck();
   const item = threadIn(deck, id);
   item.replies.push(deckLine(deck, event, text, new Date().toISOString()));
-  writeDeck(deck);
+  if (!unwritten) writeDeck(deck);
   return item;
 }
 
@@ -511,8 +513,8 @@ const settled = (outcome) => (previous, at, gate2) => {
   return { state: ok ? 'landed' : 'refused', startedAt: previous?.startedAt ?? at, at, ...(ok && sha ? { sha } : {}), ...(dir ? { conflict: { dir, at } } : {}), ...held, line };
 };
 
-export function settleLanding(gate2Id, outcome) {
-  return writeLanding(gate2Id, outcome.line, settled(outcome), isShortLanding(outcome));
+export function settleLanding(gate2Id, outcome, { within, held } = {}) {
+  return writeLanding(gate2Id, outcome.line, settled(outcome), { short: isShortLanding(outcome), within, held });
 }
 
 /** What a landing the last daemon left running reads once this one starts (spec 7, A3). */
@@ -530,7 +532,7 @@ export function interruptLandings(spare) {
 }
 
 /** A press held behind `behindId`'s landing in its repository (gate2-frees-lane spec 7): a settle there starts it. */
-export const queueLanding = (gate2Id, behindId) => writeLanding(gate2Id, `landing queued behind ${behindId}`, (_, at) => ({ state: 'queued', pressedAt: at }));
+export const queueLanding = (gate2Id, behindId, held) => writeLanding(gate2Id, `landing queued behind ${behindId}`, (_, at) => ({ state: 'queued', pressedAt: at }), { held });
 
 /**
  * A gate2 lands at most once (spec 3, 6): any press is refused, from the stored state, while this gate2 is
@@ -570,7 +572,7 @@ function mayWrite(item, kind) {
  * user replying (§3 Thread): the user answering is what starts the argument,
  * not what ends it.
  */
-export function resolveItem(id, resolution, author) {
+export function resolveItem(id, resolution, author, unwritten) {
   requireText('resolution', resolution);
   refuseCredentials('this resolution', resolution);
 
@@ -614,7 +616,7 @@ export function resolveItem(id, resolution, author) {
     }
     // The pilot's close of the question that paused a ticket resumes it, in this same write (blocking-close spec 2; A3).
     if (pilotClose) resumeIn(deck, item);
-  });
+  }, undefined, unwritten); // as `noteDeck`'s: the caller writes it
 }
 
 /**
