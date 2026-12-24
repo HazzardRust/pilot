@@ -37,6 +37,7 @@ const NAMES_THE_STORE = {
   'deck/scratch.mjs': "reads a bundle's bytes, a run record and its own registry",
   'deck/store-bundle.mjs': 'reads the other files a bundle carries',
   'deck/store-move.mjs': 'reads the bundle it imports',
+  'scripts/bench-replay.mjs': 'copies the store it is given, grown, into a scratch deck; S1',
   'scripts/gate.mjs': 'stats the home store to prove the suite left it alone; it never reads what it holds',
   'scripts/media-bench.mjs': "writes its scratch copy's store, and copies the machine file and the month archives",
 };
