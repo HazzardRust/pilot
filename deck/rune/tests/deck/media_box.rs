@@ -92,11 +92,17 @@ fn a_video_has_its_box_from_the_start_and_says_why_inside_it() {
 #[test]
 fn a_narrow_pane_has_a_narrower_box_of_the_same_shape() {
     let (_deck, mut rt, files) = window_with(&[("clip.mp4", mp4())]);
-    rt.set_viewport((420.0, 800.0), 1.0);
+    // At 420 the panes leave the thread 15 px, too little for any box.
+    rt.set_viewport((600.0, 800.0), 1.0);
     rt.frame(1.0);
     rt.frame(1.0);
-    let [_, _, w, h] = rect(&rt, &format!("media-{}-video", files[0].id));
-    assert!(w < 420.0, "{w} wide");
+    let [x, _, w, h] = rect(&rt, &format!("media-{}-video", files[0].id));
+    let [left, _, pane, _] = rect(&rt, "thread");
+    assert!(w > 0.0 && w < 420.0, "{w} wide");
+    assert!(
+        x >= left && x + w <= left + pane,
+        "{x} + {w} in {left} + {pane}"
+    );
     assert!((w / h - 16.0 / 9.0).abs() < 0.02, "{w} by {h}");
 }
 
