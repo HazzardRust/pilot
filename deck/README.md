@@ -49,6 +49,7 @@ each Claude session spawns. Read the modules in this order, then the rest as the
 | `exported.mjs` | reads `exported.json`, never writes it: the deck start's one notice per export (remembered in `exported-noticed.json`) and `pilot doctor`'s `exported` row (portable-store spec 10) |
 | `gc.mjs` | `pilot gc`: stops each orphan `procs.mjs` names and nothing else, a test root as a tree; one line per stop, and `pilot land` runs it once landed (process-gc L11, L14) |
 | `gate-holds.mjs` | `gateHolds`: which open questions hold a gated kind's post and which its Sign-off press and signed close, read by both (gate1-over-plain-questions L4) |
+| `gate-reads.mjs` | the git a gate or a closing report waits on, and the list a `Land again` reads: run off main before the post, or in place for a caller that gives `callTool` none; a post whose ticket moved meanwhile is refused (deck-never-blocks L10, L11) |
 | `gate2-answer.mjs` | the gate2 plain answer: a planned gate2 opens with `ANSWER_PARTS` at line start, in order, before any table or `Security:` line, and the answer holds no jargon token (plain-words spec 1, 2) |
 | `gate2-base.mjs` | the gate2 base check: refuses a gate2 whose sha does not merge clean onto pilot, local git only |
 | `gate2-checks.mjs` | the gate2 checks field: where CI is configured at its sha, a gate2 carries `pilot checks <sha>`'s line, green at that sha, local git only (ci-gate spec 4) |
@@ -56,6 +57,7 @@ each Claude session spawns. Read the modules in this order, then the rest as the
 | `gate2-evidence.mjs` | the gate2 evidence check, the same for every slice count (self-right A2): a gate2 naming no walkthrough carries the checks table and, on a plan with a surface, a `surface planned, no walkthrough:` reason line; a named walkthrough is a real one on the gate2's ticket; `walkthroughPlanGaps` refuses QA's walkthrough on a plan marked with no surface (walkthrough-surface spec 3-6); `recutGate1Gaps` refuses a re-cut ticket's gate1 without a `Changed since <sha7>:` line (never-stuck spec 15) |
 | `health.mjs` | `GET /api/health`'s answer: pid, url, cursor, rss, and the plugin version and commit with when this daemon started (daemon-lifecycle spec 3, installed-commit spec 2) |
 | `headless-start.mjs` | `startHeadless`: the deck's one start for a headless agent, fixed argv, brief on stdin, key variables dropped, absolute `claude` only; the explorer and the lander call it (standing-lander S1) |
+| `hold-log.mjs` | `mark`, `held`, `tick`, `charged`: work that keeps the main thread over 200 ms says one line in `deck.log` naming its route, tool, timer, change or finished job (deck-never-blocks spec 3) |
 | `host-github.mjs` | the GitHub adapter: **Host** over `gh`, and the one `gh` process start, argv only, refusing any call off its argv allowlist before a process starts (other-host spec 2, L5) |
 | `host-gitlab.mjs` | the GitLab adapter: **Host** over `glab api` REST v4 on the current project's merge requests, and the one `glab` process start, argv only, refusing any call off its own allowlist before a process starts (other-host spec 4, 6, A3) |
 | `host.mjs` | the host: reads `pilot.host` (unset is `github`) and hands back its **Host** adapter, or null at `none` (other-host spec 1-3) |
@@ -75,6 +77,7 @@ each Claude session spawns. Read the modules in this order, then the rest as the
 | `leash.mjs` | the leash a daemon that is not the user's deck holds: its pid and paths from argv, the 2 s poll that ends it, and the session's `CLAUDE_PID` (process-gc L1-L4) |
 | `lineage.mjs` | the gate1 lineage check: refuses a design-docs-only post whose branch is not on pilot's lineage |
 | `listen-idle.mjs` | `listenIdleOf`, the one idle rule of a repository's listener: idle, since, and the let-go time `/api/record` serves as `idle` (idle-listen L2) |
+| `liveness.mjs` | whether a run's session is still there, by its pid and that process's start; in the daemon the list is read off main and the view worker is told the verdicts (deck-never-blocks L3-L5) |
 | `look.mjs` | `pilot look`: reads a surface's `surface.json` and captures a screen by route with one argv-started process; `apply` lays a playground export onto the token file |
 | `machine.mjs` | `machine.json`: the store's machine-bound state (sessions, leases, switches, live tickets, landing pids) and root overrides |
 | `media-attach.mjs` | `attachPaths`: an agent's `files` paths, realpath'd, allowed only under the repository's worktrees or a Claude scratchpad, secret names refused, copied in through `ingest` all or nothing; `withFiles` wraps `deck_post` and `deck_reply` in `runTool` (deck-media S3) |
@@ -85,6 +88,8 @@ each Claude session spawns. Read the modules in this order, then the rest as the
 | `media-store.mjs` | the media store: `ingest` into `<store>/media/<owner>/` through a `.part`, `openMedia` by fixed patterns, `descriptorsFor` a reply's ids, `mediaUrl` and `parseMediaUrl`, the layout's one owner (deck-media L2, L3) |
 | `memory.mjs` | each deck process's memory readings, one JSON line each |
 | `notice-tally.mjs` | `noteNotice`, `noticeTally`: each change notice counted by its source, sent and unwritten (no store write since the notice before), in memory and served on `/api/health` |
+| `off-main-worker.mjs` | `offMain`'s worker entry: one named function run once, its answer or refusal posted back |
+| `off-main.mjs` | `offMain` runs one synchronous function on a worker thread of its own, and `readTable` the process list, one read for all who ask at once (deck-never-blocks L1, L2) |
 | `one-line.mjs` | `oneLine`: text from a peer or caller made one printable line, for logs and stderr |
 | `open.mjs` | opens the deck page in a browser when a run registers |
 | `owed.mjs` | the threads the pilot still owes a directory: unanswered, or promised with `deck_reply`'s `promise`; served on `/api/record` |
@@ -109,7 +114,7 @@ each Claude session spawns. Read the modules in this order, then the rest as the
 | `right-agents.mjs` | `ensureRightAgent`: starts one restricted agent for a self-right in its own worktree: the fixer, or the second reader, which has nothing that writes (self-right L1); a dead one gets a successor on the saved commit, a live one is adopted, one past 3 hours is stopped, 3 starts that moved nothing on stop the right |
 | `rights.mjs` | the rights: each self-right's append-only event log under `<store>/rights/<id>/`, and its fold into one state (self-right L4) |
 | `rune-bin.mjs` | which Rune deck runs: the local build, else the pinned binary `pilot deck` downloads and verifies by sha256. On Windows it has no console window: its errors and panics go to `rune.log` in the store dir (`rune/src/log.rs`), begun afresh by a start that finds it over 1 MB; a caller's pipe or file is left alone |
-| `runs.mjs` | what a run is and whether its session is still there |
+| `runs.mjs` | what a run is |
 | `schedule.mjs` | the co-pilot's scheduler: which slices of a run's record may start now, and from which tip |
 | `scratch.mjs` | `pilot deck --scratch`: an agent's own deck on a free port, its store under the temp directory |
 | `self-righter.mjs` | `tickRights`: the deck's 60 s tick that finds each self-right's next move: an agent or a landing pass (`scripts/self-right-land.mjs`, a child), unless the deck is paused, or the closing line or case of one that ended; off on a scratch deck without `PILOT_SELF_RIGHT=1` (self-right L9) |
@@ -175,3 +180,4 @@ each Claude session spawns. Read the modules in this order, then the rest as the
 | `wait.mjs` | `pilot wait`: what wakes an idle agent |
 | `walkthrough-shape.mjs` | checks a QA walkthrough is a look, not a script |
 | `work.mjs` | the gates the pilot has signed in a directory since its last hand-off, for the guard's advice; served on `/api/record` |
+| `write-line.mjs` | `holdWrites`, `writeTurn`, `startTurns`: every request with a body waits, in order, for the start's encoder warm-up, `deck_read` and `deck_wait` included, and the start's own writes come behind them; after it each write, and each step of a landing, takes a pass of the loop of its own; pages go on (deck-never-blocks S15, S17) |

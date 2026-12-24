@@ -155,6 +155,9 @@ export function driftLine(drift, why) {
   return `Drift (${why}): ${what}; plan kept, ticket yellow`;
 }
 
+/** The pilot branch's name in `repoDir`, read by synchronous git: a job for `offMain`. */
+export const pilotNameIn = (repoDir) => pilotBranch((args) => gitSync(repoDir, ...args));
+
 async function driftOf(repoDir, plan) {
   const sha = plan?.sha;
   const branch = plan?.branch;
@@ -162,6 +165,8 @@ async function driftOf(repoDir, plan) {
   if (typeof sha !== 'string' || !SHA.test(sha)) return { state: 'unchecked', reason: 'the plan has no sha' };
   if (typeof branch !== 'string' || !BRANCH.test(branch)) return { state: 'unchecked', reason: 'the plan has no branch' };
   if (typeof artefact !== 'string' || artefact === '' || artefact.startsWith('-')) return { state: 'unchecked', reason: 'the plan has no artefact' };
+  // Imported here, not above: `off-main.mjs` loads the store, whose core loads this module.
+  const { offMain } = await import('./off-main.mjs');
   const git = gitIn(repoDir);
   const must = async (args) => {
     const run = await git(args);
@@ -177,7 +182,7 @@ async function driftOf(repoDir, plan) {
     // Origin's branches into its remote-tracking refs and nothing else, whatever `remote.origin.fetch` says; no submodule's remote.
     await must(['fetch', '--quiet', '--no-recurse-submodules', 'origin', '+refs/heads/*:refs/remotes/origin/*']);
     const remote = `refs/remotes/origin/${branch}`;
-    const pilot = `refs/remotes/origin/${pilotBranch((args) => gitSync(repoDir, ...args))}`;
+    const pilot = `refs/remotes/origin/${await offMain('./recut.mjs', 'pilotNameIn', repoDir)}`;
     // A branch deleted on origin, or a sha no object here names, leaves the plan nowhere on its branch.
     if ((await git(['show-ref', '--verify', '--quiet', remote])).code !== 0) return { state: 'gone', sha };
     if ((await git(['rev-parse', '--verify', '--quiet', `${sha}^{commit}`])).code !== 0) return { state: 'gone', sha };

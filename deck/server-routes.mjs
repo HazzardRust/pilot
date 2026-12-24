@@ -11,11 +11,10 @@
  * The API is held to two more, because it is the newer door — a JSON content type,
  * which a cross-site form cannot send, and a transport bound on the request body.
  *
- * `deck_wait` is the first layer of A1. It is a long poll: the request is parked on an
- * event and answered the moment a reply is written, or when its timeout elapses. There
- * is deliberately no loop and no interval — a poll that woke every second to look at
- * the store would cost a file read a second per waiting session, for a latency nobody
- * would notice the difference in.
+ * `deck_wait` is the first layer of A1. It is a long poll: the request is parked on an event and
+ * answered the moment a reply is written, or when its timeout elapses. There is deliberately no loop
+ * and no interval — a poll that woke every second to look at the store would cost a file read a
+ * second per waiting session, for a latency nobody would notice the difference in.
  *
  * Slice 3 took the HTML out: `deck/ui/render.mjs` decides what a page looks like and
  * this file decides which page answers a request. The same event the long poll is
@@ -32,8 +31,9 @@ import { AgentRefusal, holdCrewSeen, isAgentType, listAgents, noteAgent } from '
 import { fillLanes } from './chain.mjs';
 import { HANDOFF_FAILED, KIND_CREW_HANDOFF, KIND_GATE2, KIND_HANDOFF, KIND_STEPS, SIGN_OFF, chosenOf, isGate, ownerOf } from './items.mjs';
 import { summonExplorer } from './explorer-summons.mjs';
-import { ensureLander } from './lander.mjs';
+import { ensureLander, ensureLanderSoon } from './lander.mjs';
 import { startLanding } from './landing.mjs';
+import { markRequest } from './hold-log.mjs';
 import { recordAnswer } from './record-answer.mjs';
 import { answerOpen } from './launch.mjs';
 import { openDeck } from './open.mjs';
@@ -49,7 +49,7 @@ import { clearStarting, startSession } from './session.mjs';
 import {
   DeckRefusal, addDeck, addReply, archivedItem, coPilotFor, clearAllNotices, clearNotice, closeItem, createThread, currentSeq,
   dismissItem, dismissRun, listItems, listLiveRuns, listRuns, deckSnapshot,
-  moveTicket, noteLaneFilled, cancelSwitch, refuseLaneSwitch, requestSwitch,
+  moveTicket, cancelSwitch, refuseLaneSwitch, requestSwitch,
   recordsFor, registerRun, releaseCoPilot, removeDeck, reopenItem, setBudget, storedTabFor,
 } from './store.mjs';
 import { addedOf, decksOf } from './store-core.mjs';
@@ -68,6 +68,7 @@ import { logRefusal } from './refusal-log.mjs';
 import { exitRoute } from './exit-route.mjs';
 import { filesOfForm, mediaRoute } from './media-route.mjs';
 import { pauseRoute } from './pause-route.mjs';
+import { writeTurn } from './write-line.mjs';
 import { step } from '../hooks/lib/wrapper-log.js';
 import { failedReason, traceRows } from './trace.mjs';
 
@@ -85,12 +86,7 @@ export const OPEN_ROUTES = (request, pathname) => request.method === 'GET' && (p
 
 async function route(request, response, open, start, land, exit, guard, summon) {
   if (!isOwnHost(request)) {
-    return send(
-      response,
-      421,
-      'text/plain; charset=utf-8',
-      'the deck answers only to its own loopback address\n',
-    );
+    return send(response, 421, 'text/plain; charset=utf-8', 'the deck answers only to its own loopback address\n');
   }
 
   // A request target `URL` cannot parse is a 400, not a crash. Slice 1 could afford to
@@ -193,7 +189,10 @@ async function route(request, response, open, start, land, exit, guard, summon) 
     if (!SCREENS.has(screen)) return sendJson(response, 404, { error: `no screen ${screen}` });
     const asked = { screen, run: query.get('run'), all: query.get('all') === '1', ticket: query.get('ticket'), id: query.get('id'), archive: Object.fromEntries(query) };
     // Reading a thread is seeing it, as `GET /thread/<id>` below: its notice clears before the read (S8).
-    if (screen === 'thread') seeThread(asked.id, announceChange);
+    if (screen === 'thread') {
+      if (deckSnapshot().items.find((item) => item.id === asked.id)?.notice !== undefined) await writeTurn();
+      seeThread(asked.id, announceChange);
+    }
     return viewReply(response, asked);
   }
 
@@ -206,8 +205,8 @@ async function route(request, response, open, start, land, exit, guard, summon) 
     // The user at the thread has seen its close (spec 8, L6), its own refresh included; an archived one writes nothing.
     // The clear is a write, then one fresh snapshot draws the page: the frozen snapshot is never changed (L3).
     if (item.notice !== undefined && deck.items.includes(item)) {
-      clearNotice(item.id);
-      announceChange('thread-seen');
+      await writeTurn();
+      seeThread(item.id, announceChange);
       item = find((deck = deckSnapshot())) ?? item;
     }
     return send(
@@ -278,10 +277,10 @@ async function route(request, response, open, start, land, exit, guard, summon) 
     }
     // The page's stored Sign off on a gate2 fills each queued lane in place, never by chainNext (gate2-frees-lane L2), then lands (gate2-lands L1).
     if (answered?.kind === KIND_GATE2 && pressed) {
-      try { noteLaneFilled(id, fillLanes(answered.repo)); } catch (err) { console.error(`[deck] the press on ${id} filled no lane:`, err); }
+      try { fillLanes(answered.repo, id); } catch (err) { console.error(`[deck] the press on ${id} filled no lane:`, err); }
       land(id, { announce: announceChange });
-      // The deck starts the lander, never the pilot (standing-lander L1): one per repository, while a signed gate2 is due.
-      ensureLander(answered.repo);
+      // The deck starts the lander, never the pilot (standing-lander L1): one per repository, while a signed gate2 is due, after this answer.
+      ensureLanderSoon(answered.repo, announceChange);
     } else if (answered?.kind === KIND_GATE2) {
       // The user's answer on a gate2 wakes a lander that ended idle under its `Needs attention:` (QA-F2).
       ensureLander(answered.repo);
@@ -725,6 +724,7 @@ async function route(request, response, open, start, land, exit, guard, summon) 
 
   if (isWrite && pathname === '/api/tool') {
     const { name, arguments: args } = await readJsonBody(request);
+    if (response.destroyed && !WRITING_TOOLS.has(name)) return; // hung up before its turn: it would take replies nobody reads
     const result = await runTool(name, args, abortWhenHungUp(response));
     if (WRITING_TOOLS.has(name)) announceChange(`tool:${name}`); // a fixed tool name, never the request's text
     return sendJson(response, 200, result);
@@ -777,6 +777,7 @@ export function createDeckHttpServer({ secret, open = openDeck, start = startSes
   // A hand-off posted before the daemon started still crosses on a page that is open now.
   armHandoffs();
   return http.createServer((request, response) => {
+    markRequest(request, response);
     route(request, response, open, start, land, exit, guard, summon).catch((err) => {
       logRefusal(request, err);
       if (err instanceof UnsupportedMediaType) {
@@ -787,9 +788,8 @@ export function createDeckHttpServer({ secret, open = openDeck, start = startSes
           ? sendJson(response, 400, { error: err.message })
           : send(response, 400, 'text/plain; charset=utf-8', `${err.message}\n`);
       }
-      // The deck is loopback-only and single-user (A4, A6), so the error's own message
-      // is not a disclosure and is the only thing that tells the human what to do —
-      // "move the corrupt store aside" beats "the deck could not handle that".
+      // Loopback-only and single-user (A4, A6), so the error's own message is no disclosure, and it alone tells the
+      // human what to do: "move the corrupt store aside" beats "the deck could not handle that".
       const why = err?.message || 'the deck could not handle that';
       return isApi(request)
         ? sendJson(response, 500, { error: why })

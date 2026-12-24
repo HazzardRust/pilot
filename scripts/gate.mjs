@@ -163,6 +163,13 @@ const POLL_MS = 1_000;
  * 2026-12-23, deck-media QA on merge 6122fd98 (hazzardrust-pilot 77986198 merged in), this machine: one full run read `spawns 14878 (node 1143, git 13279, other 456)`, 6857 pass, 0 fail, over 14874; git stays under 13347.
  *   Cause: the feature's Rust media tests, one scratch deck per test (media_chat 12, media_players 9, media_viewer 7, media_box 5, media_drop 1, media_post 1), and its Node tests (media-attach and media-bench, node 5, git 16).
  *   SPAWN_CEILING is 14878+12+9 (A4, S7; QA of itm_779d90aedb4c); GIT_CEILING is unchanged.
+ * 2026-12-23, deck-never-blocks S3 at eb0322ef on feat 7be80b13, this machine: one full run read `spawns 15059 (node 1153, git 13437, other 469)`, 6904 pass, 1 fail
+ *   (daemon-rss.test.mjs, the idle memory limit, which S11 settles), over deck-media's 14878 above.
+ *   Cause: the feature's new test files: gate-reads (S3, the git), timers-off-main, off-main, liveness (S1, S2) and landing-off-main (S4).
+ *   The ceilings are 15059+12+9 / 13437+12+6 (A4, S7).
+ * 2026-12-24, deck-never-blocks S15 at bffedcb2 merged on feat 07f13f28, this machine: one full run read `spawns 15088 (node 1159, git 13456, other 473)`, 6937 pass, 0 fail, over 15080 / 13455.
+ *   Cause: S6's sync-calls-driven.test.mjs (35: git 24, node 6, other 5), not S15, whose tests start none; S6's integrate reused a selected run, so no full run had counted it.
+ *   The ceilings are 15088+12+9 / 13456+12+6 (A4, S7).
  * 2026-12-24, self-right S11 on 488c140e, this machine: the integrate gate's full run read `spawns 14913 (node 1145, git 13306, other 462)`, 6875 pass, 0 fail, over 14899; git stays under 13347.
  *   Cause: S1's self-right-start.test.mjs, 26 (node 2, git 24) under `node scripts/gate.mjs <file>`, of the +35 over 14878; the other 9 (git 3, other 6) are unattributed. S5's files add 0, measured per file.
  *   SPAWN_CEILING is 14913+12+9 (A4); GIT_CEILING is unchanged. Temporary: the feature's last slice re-pins to a full-run reading.
@@ -171,10 +178,12 @@ const POLL_MS = 1_000;
  * 2026-12-24, self-right S3 and S4 on S2's ceilings, this machine: +119 / +87. S3's self-right-land.test.mjs is 91 (node 0, git 87, other 4) under `node scripts/gate.mjs <file>`, its other changed test files 0;
  *   S4's host-contract.test.mjs is 28 (git 0), as its slice reported it. Not a full-suite measurement.
  *   The ceilings are 14996+91+28 / 13386+87+0. Temporary: the feature's last slice re-pins from a full run.
+ * 2026-12-24, deck-never-blocks merged into self-right (S13): the ceilings are deck-never-blocks' 15109 / 13474 plus self-right's own +216 / +126 over 14899 / 13347.
+ *   A sum, not a measurement. Temporary: S4 re-pins from one full run.
  */
-export const SPAWN_CEILING = 15115;
+export const SPAWN_CEILING = 15325;
 /** The most git processes a full suite may start (land-batching S7, S6, test-body-git S13, prune-worktrees, prune-run-trees, remote-run-branches); see the dated lines above. */
-export const GIT_CEILING = 13473;
+export const GIT_CEILING = 13600;
 /** The preload every node of the suite loads, so a grandchild's spawns count too. */
 const COUNTER = pathToFileURL(fileURLToPath(new URL('./count-spawns.mjs', import.meta.url))).href;
 

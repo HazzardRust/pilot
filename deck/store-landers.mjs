@@ -7,6 +7,7 @@
 
 import { repoKey } from './items.mjs';
 import { isMap, readDeck, writeDeck } from './store-core.mjs';
+import { deckSnapshot } from './store-snapshot.mjs';
 
 const optionalStamp = (value) => value === undefined || typeof value === 'string';
 
@@ -21,20 +22,20 @@ const fieldsOf = ({ pid, startedAt, lastMoveAt, moveless, toldAt, idleAt }) => (
   pid, startedAt, lastMoveAt, moveless, ...(toldAt === undefined ? {} : { toldAt }), ...(idleAt === undefined ? {} : { idleAt }),
 });
 
-/** `repo`'s lander record, or null when it has none or the stored one is malformed. */
-export function readLander(repo) {
-  const landers = readDeck().landers;
+/** `repo`'s lander record, a copy of its own, or null when it has none or the stored one is malformed. */
+export function readLander(repo, deck = deckSnapshot()) {
+  const { landers } = deck;
   const record = isMap(landers) ? landers[repoKey(repo)] : undefined;
   return isRecord(record) ? fieldsOf(record) : null;
 }
 
-/** Store `record` as `repo`'s lander, or drop it with null. A malformed record is refused, never stored. */
-export function writeLander(repo, record) {
+/** Store `record` as `repo`'s lander, or drop it with null. A malformed record is refused, never stored. `unwritten` is a deck the caller writes. */
+export function writeLander(repo, record, unwritten) {
   if (record !== null && !isRecord(record)) throw new TypeError(`a lander record for ${repo} needs pid, startedAt, lastMoveAt and moveless`);
-  const deck = readDeck();
+  const deck = unwritten ?? readDeck();
   const landers = isMap(deck.landers) ? { ...deck.landers } : {};
   if (record === null) delete landers[repoKey(repo)];
   else landers[repoKey(repo)] = fieldsOf(record);
   deck.landers = landers;
-  writeDeck(deck);
+  if (!unwritten) writeDeck(deck);
 }
