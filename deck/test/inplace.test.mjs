@@ -19,6 +19,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { KIND_QUESTION } from '../items.mjs';
+import { StaleSave } from '../stale-save.mjs';
 import { addDeck, closeItem, listItems, listRuns, postItem, registerRun, requestSwitch } from '../store.mjs';
 import { aSandbox, aTicket, deckOnAPort, freePort, page, postStored, rowsOf, takeLive, tempDeck } from '../testUtils.mjs';
 import { aDocument, aPage as aWholePage } from './confirm-sandbox.mjs';
@@ -206,6 +207,32 @@ test('a typed reply posts in place', async () => {
   assert.equal(box.value, '', 'the box is cleared');
   assert.equal(document.activeElement, null, 'Reply lets go of the focus');
   assert.deepEqual(settled, [true], 'and the redraw it held back is taken, drawing the reply above the box');
+});
+
+test('a reply refused because the deck was saved at the same moment keeps its words, and is not posted again', async () => {
+  const item = { id: 'itm_0123456789ab', kind: KIND_QUESTION, title: 'Which?', body: 'Pick.', repo: REPO, replies: [] };
+  const answers = [
+    { type: 'basic', ok: false, status: 400, text: async () => `${new StaleSave().message}\n` },
+    { type: 'opaqueredirect', ok: false, status: 0 },
+  ];
+  const { document, fetched } = aWholePage(formOf(renderThreadPage(item, [item]), '/reply', 'name="text"'), async () => answers.shift());
+  const box = document.root.querySelector('textarea');
+  box.value = 'go with 4325';
+  const reply = buttonWhere(document, (el) => el.getAttribute('name') === null && el.getAttribute('form') === null);
+
+  document.press(reply);
+  await turn();
+  const said = document.root.querySelector('form .refused');
+  assert.equal(said?.textContent, 'The deck refused that press: Not saved: the deck changed at the same moment. Try again.');
+  assert.equal(box.value, 'go with 4325');
+  assert.equal(fetched.length, 1);
+  assert.deepEqual(document.navigations, []);
+
+  document.press(reply);
+  await turn();
+  assert.equal(fetched.length, 2, 'the user pressed again');
+  assert.equal(said.hidden, true, 'and the refusal is gone once it is taken');
+  assert.equal(box.value, '');
 });
 
 test("Switch Confirm through S1's seam then posts in place", (t) => {
@@ -446,7 +473,7 @@ test('Remove lands on the overview in place; a 400 posts for real', async (t) =>
   assert.deepEqual(refreshed, [`${BASE}/`]);
   assert.deepEqual(document.navigations, []);
 
-  const live = aMovePage(form, () => Promise.resolve({ type: 'basic', ok: false, status: 400, redirected: false, url: `${BASE}/remove-deck` }));
+  const live = aMovePage(form, () => Promise.resolve({ type: 'basic', ok: false, status: 400, text: async () => 'no such deck\n', redirected: false, url: `${BASE}/remove-deck` }));
   live.document.press(buttonWhere(live.document, (el) => el.getAttribute('data-confirm') !== null));
   live.document.press(live.document.root.querySelector('.step.sure [type="submit"]'));
   await turn();

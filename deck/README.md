@@ -41,6 +41,7 @@ each Claude session spawns. Read the modules in this order, then the rest as the
 | `daemon.mjs` | the deck process: starts the server over the store; holds a leash, or the idle rule on the user's deck |
 | `deck-draft.mjs` | `draftOf` and `settle`: the editable view `readDeck()` gives over the shared tree, copied on the first edit, and the next frozen tree made of it (deck-in-memory L3) |
 | `deck-pause.mjs` | `pauseOf` and `setPause`: the user's one deck-wide pause in `deck.json`, while which no lane is refused (deck-message-events L9) |
+| `deck-refusal.mjs` | `DeckRefusal`, the refusal of something the caller asked for, which every deck module throws |
 | `digest.mjs` | the start's digests: each long or crew-owned open thread of a directory with a user message and nothing owed, as its header, the user's last words and a gist line; served on `/api/record` |
 | `doctor-automode.mjs` | the doctor's `auto mode defaults` row: fails when a user autoMode list drops `"$defaults"`, never a write (classifier-env spec 8) |
 | `doctor-bypass.mjs` | the doctor's `bypass opt-ins` row: names every repository `pilot bypass on` opted in, or `none`; always a pass, never a write (bypass-opt-in spec 7) |
@@ -133,6 +134,7 @@ each Claude session spawns. Read the modules in this order, then the rest as the
 | `stoppers.mjs` | `pilot stoppers --from <iso> --to <iso> [--blocking]`: the stopper ledger recounted read-only over `storeItems` (deck.json and the month archives), numbers and fixed labels only |
 | `stoppers-blocking.mjs` | `blockingReplay`: `--blocking`'s replay of answered blocking questions as if posted plain, under `store-defaults`' own `defaultable` and `DEFAULT_MS`, split `Blocked` and `decision` |
 | `sqlite.mjs` | the one import of `node:sqlite`: `openDatabase(file, { readOnly })`, with SQLite's own ExperimentalWarning on Node 22 held back (deck-in-memory S8) |
+| `stale-save.mjs` | `StaleSave`: the refusal of a save made from a deck that has been saved since (deck-in-memory L9) |
 | `stalled-waits.mjs` | the daemon's 5-minute scan: an unbounded wait shell past 50 minutes under a live run's `claude` is stopped through `gc`, and the run's repository told (wait-deadlines S3) |
 | `stash.mjs` | the stash seam: which held tickets the yield timers stash (`stashesDue`), the stash itself (`fireStash`), and the answer that resumes one and tells the pilot `Resumed <id>` (`resumeIn`) (stuck-stash S2) |
 | `status-command.mjs` | `pilot status`: the deck's url, pid, version against the plugin's, uptime, live agents, and deck.log's last 20 lines; reads only (daemon-lifecycle spec 8, 9) |

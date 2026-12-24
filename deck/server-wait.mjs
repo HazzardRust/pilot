@@ -475,8 +475,8 @@ function armOneShots(timers, due, fire, failed) {
       try {
         held('timer:one-shot', () => fire(id, entry.key));
       } catch (err) {
-        failed(err, id, entry.key);
-        return;
+        if (err.name === 'StaleSave') console.error(`[deck] a timer's write on ${id} was refused: ${err.message}`);
+        return failed(err, id, entry.key);
       }
       announceChange('one-shot');
     };
