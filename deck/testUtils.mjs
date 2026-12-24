@@ -260,14 +260,15 @@ export function savesFail({ after = 0 } = {}) {
   const { db } = openRows(storeDir());
   let rows = 0;
   let tries = 0;
+  // The function only answers and SQL raises: node:sqlite on 22.13.0 drops an error thrown inside it.
   db.function('disk_full', () => {
     rows += 1;
-    if (rows <= after) return null;
+    if (rows <= after) return 0;
     rows = 0;
     tries += 1;
-    throw new Error('disk full');
+    return 1;
   });
-  db.exec('CREATE TEMP TRIGGER disk_full BEFORE INSERT ON main.part BEGIN SELECT disk_full(); END');
+  db.exec("CREATE TEMP TRIGGER disk_full BEFORE INSERT ON main.part BEGIN SELECT CASE WHEN disk_full() THEN RAISE(ABORT, 'disk full') END; END");
   return { tries: () => tries, end: () => db.exec('DROP TRIGGER disk_full') };
 }
 
