@@ -342,8 +342,8 @@ test('the limit ends the tree and says so', async (t) => {
   assert.deepEqual([stopped, deckLines()], [[], []], 'nothing before the limit');
   t.mock.timers.tick(1);
   assert.deepEqual(stopped, [child.pid]);
-  assert.match(marks[0], /^PILOT_EXPLORER_START=[\da-f-]{36}$/);
-  assert.equal(marks[0], `PILOT_EXPLORER_START=${calls[0].options.env.PILOT_EXPLORER_START}`, 'the stop knows the start by what its commands inherit');
+  assert.match(marks[0], /^[\da-f-]{36}$/);
+  assert.equal(marks[0], calls[0].options.env.PILOT_EXPLORER_START, 'the stop knows the start by what its commands inherit');
   assert.deepEqual(deckLines(), [], 'nothing is said before the stop is over');
   await settled();
   assert.deepEqual(deckLines(), ['The explorer was stopped after 5 minutes. A command it started may be half done, and a program it left running separately may still be going: check before running it again.']);
