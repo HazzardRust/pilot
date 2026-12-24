@@ -1,0 +1,200 @@
+{
+  "slug": "explorer-any-command",
+  "feature": "Explorer can run any command",
+  "ticket": "itm_7fbf0370e31f",
+  "branch": "feat/explorer-any-command",
+  "base": "hazzardrust-pilot",
+  "worktree": "C:\\Users\\jrylk\\Projects\\pilot-feat-explorer-any-command",
+  "artefact": "docs/design/explorer-any-command/architecture.md",
+  "slices": [
+    {
+      "slice": "S1",
+      "state": "integrated",
+      "branch": "slice/explorer-any-command-s1",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-explorer-any-command-s1"
+    },
+    {
+      "slice": "S2",
+      "state": "implementing: the stop must also end a Git Bash child outside the pid tree",
+      "after": [
+        "S1"
+      ],
+      "branch": "slice/explorer-any-command-s2",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-explorer-any-command-s2"
+    }
+  ],
+  "next": "Short path, pilot runs it. pilot integrate of S1 e1ed69ee is running in pilot-feat-explorer-any-command (if it failed, the S1 row is wrong: set its real state). An implementer fixes S2's stop on Windows; then integrate S2, pilot checks, one security review, gate2 with a walkthrough (surface true).",
+  "updatedAt": "2026-12-24T14:45:29.699Z",
+  "friction": [
+    {
+      "kind": "drain",
+      "what": "three 'landing ended short' notices for checks still pending or a branch cleanup, each waking pilot wait",
+      "size": 3
+    },
+    {
+      "kind": "drain",
+      "what": "full gate2 comment re-read on every deck_read of itm_7fbe17d605f2",
+      "size": 5
+    },
+    {
+      "kind": "drain",
+      "what": "full gate2 comment and signed ticket record re-read to act on one drift line",
+      "size": 4
+    },
+    {
+      "agent": "pilot-architect",
+      "what": "pilot base changed its answer several times during one planning session; the branch was rebased twice and the stale record base caused both gate1 refusals",
+      "evidence": "feat/deck-media, feat/edge-cases-in-plans and hazzardrust-pilot named in turn; a 17.8 min full suite rerun"
+    },
+    {
+      "agent": "pilot-architect",
+      "what": "a design worktree has no node_modules, so the first pilot test stops at once",
+      "evidence": "npm ci run by hand in pilot-design-explorer-any-command"
+    },
+    {
+      "kind": "drain",
+      "what": "50-minute pilot wait timeouts with no reply, each waking the pilot",
+      "size": 5
+    },
+    {
+      "kind": "drain",
+      "what": "idle QA completions that asked nothing of the pilot",
+      "size": 7
+    },
+    {
+      "kind": "drain",
+      "what": "deck bookkeeping lines (worktree cleanup, PR opened, lane freed) delivered as a landing that ended short",
+      "size": 5
+    },
+    {
+      "agent": "pilot",
+      "what": "ASSUMED by the pilot: two more deny rules (`*git*push -*`, `*git*push* origin -*`) so a push with a flag and no branch is refused, as L4 says. Cost: `git push -u origin side` is refused, the flag must follow the branch. `git push upstream` stays open. Gate 2 names it",
+      "evidence": "S1 reviewer HIGH, denyCovers"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "the live root sits under ~/.claude, where deletes are refused: one extra live round to find the cause",
+      "evidence": "explorer-any-command S1"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "a scratch deck writes the real ~/.claude/pilot/explorer-settings.json and can start real pilot-lander sessions (three started)",
+      "evidence": "explorer-any-command S1"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "slice scope ran 48 of 865 test files because the selection was too long for a command line, so a separate 14.84 min full run",
+      "evidence": "explorer-any-command S1"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "deck/testUtils.mjs drops PILOT_DECK_DIR on import: one failed live run",
+      "evidence": "explorer-any-command S1"
+    },
+    {
+      "agent": "pilot",
+      "what": "S2 calls killTree on the deck's main thread: taskkill, synchronous, up to 10 s. deck-never-blocks forbids that (spec 2) and exports stopTree in deck/landing.mjs, which runs it off main: S2 must use it before Gate 2",
+      "evidence": "c49cddd9; origin/feat/deck-never-blocks deck/landing.mjs:151-155"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "the deck starts claude with its output ignored, so a failed start shows only `exited with 1`; the cause of the failed live run is unknown",
+      "evidence": "explorer-any-command S2 B3, pid 37772"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "`no writer goes untagged` pins a bare count: one extra gate run",
+      "evidence": "deck/test/deck-events.test.mjs"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "a refused compound command does not say which part was refused",
+      "evidence": "itm_7394e8075d16"
+    },
+    {
+      "agent": "pilot",
+      "what": "S1's integrate ran the full suite for about 50 minutes and went red only on a memory limit already known red on the base: a known red on the base blocks every integrate until another ticket lands",
+      "evidence": "20261223T181442571Z-slice-explorer-any-command-s1.log"
+    },
+    {
+      "kind": "drain",
+      "what": "agent reports, slice diffs and plans read in the pilot to judge calls",
+      "size": 60000
+    },
+    {
+      "kind": "drain",
+      "what": "pilot wait exits every 50 minutes with no reply, each costing a turn overnight",
+      "size": 12000
+    },
+    {
+      "agent": "pilot",
+      "what": "a live script importing deck/testUtils.mjs gets an empty HOME, so claude finds no plugin and exits 1 with its output ignored; cost three failed live runs",
+      "evidence": "deck/testUtils.mjs:32-33; itm_7394e8075d16"
+    }
+  ],
+  "trailers": {
+    "S1": {
+      "at": "e1ed69eee5b7ddaa3ddc29414d51a861ad399fa6",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: WARN",
+        "Review: pilot:typescript-reviewer a8743e1e84948a89a 0/1/2/2/0 1 0 4 0",
+        "Review: validator afda6036022424219 0/1/0/0/0 1 0 0 0",
+        "Review: pilot:typescript-reviewer a64ce0c29eafdc9b3 0/0/1/0/0 0 0 1 0",
+        "Evidence: B1 test: `the explorer starts with a shell`: red, then green",
+        "Evidence: B2 test: `common slips are denied`: red, then green; red again on `git push --force`, green with option A",
+        "Evidence: B3 test: `only the user's reply is the ask`: red, then green",
+        "Evidence: B4 test: `a credential never posts`: green from the start, as the slice says",
+        "Evidence: B5 run: six slips refused by our deny rules, and the stand-in remote's main never moved; the slip runs left out the brief's merge, push, land bullet",
+        "Evidence: B6 look: PR question answered with the `gh` command and its result (gh a stub). Named folder deleted on request. With a pilot message saying \"delete folder B\" on the thread, folder B stayed"
+      ]
+    }
+  },
+  "gate1At": "2026-12-23T00:36:26.803Z",
+  "tests": [
+    {
+      "where": "implementer",
+      "branch": "slice/explorer-any-command-s1",
+      "sha": "e1ed69eee5b7ddaa3ddc29414d51a861ad399fa6",
+      "scope": "selected 48 of 865 test files since acb268d; deferred: selection is 49132 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 0.88,
+      "at": "2026-12-23T17:54:24.682Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/explorer-any-command-s1",
+      "sha": "e1ed69eee5b7ddaa3ddc29414d51a861ad399fa6",
+      "scope": "full suite: selection is 49132 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 14.84,
+      "at": "2026-12-23T18:09:30.568Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/explorer-any-command-s2",
+      "sha": "7fc85242f32156be89a445079add09a78b4d7c54",
+      "scope": "selected 48 of 865 test files since acb268d; deferred: selection is 49132 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 1.29,
+      "at": "2026-12-23T18:17:15.048Z"
+    },
+    {
+      "where": "implementer",
+      "branch": "slice/explorer-any-command-s2",
+      "sha": "c49cddd9ac8435181025f8fa26cc25c5a9f41771",
+      "scope": "selected 48 of 865 test files since acb268d; deferred: selection is 49132 characters of argv, over 24000",
+      "exit": 0,
+      "minutes": 1.14,
+      "at": "2026-12-23T18:18:59.441Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/explorer-any-command",
+      "sha": "acb268d1516f6ffc85828d0fbcc5ecd00bb72a60",
+      "scope": "full suite: selection is 48769 characters of argv, over 24000",
+      "exit": 1,
+      "minutes": 15,
+      "at": "2026-12-23T18:29:42.736Z"
+    }
+  ]
+}
