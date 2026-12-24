@@ -8,6 +8,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
+import './no-open.mjs';
 import { bearer } from '../../hooks/lib/deck-secret.js';
 import { startScratch, stopScratch } from '../scratch.mjs';
 import { loopDelayMax, noteToolTime, startLoopSampler } from '../slow-read.mjs';
