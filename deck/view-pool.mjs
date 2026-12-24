@@ -3,15 +3,16 @@
  * `node:worker_threads` worker, so the main thread runs no `viewOf` and parses no store for a view, and a
  * health ping or a 401 never waits behind one.
  *
- * One worker (A1), started on the first view job; each job is posted to it as it comes and built in turn,
- * first in, first out, so the worker never waits on a busy main for its next one (S4). The
+ * One worker (A1), started when the first client opens `/events`, or by a view job before that: an idle deck nobody looks
+ * at has no room for it (deck-in-memory S9). It reads the whole store, then says `ready`, and a job's time begins only
+ * there. Each job is posted to it as it comes and built in turn, first in, first out, so the worker never waits on a busy main for its next one (S4). The
  * roster lives in main's memory (ADR 0024), so it is taken here, at request time, and travels with the
  * job (L3); so do main's verdicts on which runs are live, for the worker never reads the process list
  * (deck-never-blocks L5). The worker shares main's environment (L4), so it reads the store directory in use now, even
  * after a test swaps `PILOT_DECK_DIR`. It is ref'd only while a job is in flight, so an idle worker never
  * keeps a process alive.
  *
- * A worker that exits, or gives a job no answer within the timeout and is terminated, fails every pending
+ * A worker that exits, or is terminated because its load or a job took too long, fails every pending
  * job with `ViewUnavailable`, which the route answers 503, and the next job starts a fresh worker; there
  * is no in-process fallback (L7). The worker reads the store read-only (L6): a store that needs a
  * migration or a recovery comes back `needsWriter`, main's `deckSnapshot()` does the write once, and the job
@@ -32,27 +33,43 @@ export class ViewUnavailable extends Error {}
 
 /**
  * A pool of one worker building view jobs in order; `entry` is the worker's module, for a test's stand-in,
- * and `timeoutMs` how long one job may go unanswered before its worker is terminated (L7).
+ * `timeoutMs` how long one job may go unanswered by a ready worker before it is terminated (L7), and `loadMs` how long
+ * a worker may take to say it is ready.
  */
-export function createViewPool({ entry = WORKER_ENTRY, timeoutMs = 10_000 } = {}) {
+export function createViewPool({ entry = WORKER_ENTRY, timeoutMs = 10_000, loadMs = 60_000 } = {}) {
   // Every job is handed to the worker as it comes, so the worker never idles while main is busy elsewhere
   // (S4); it builds them in order, so the oldest job here is the one its next answer is for.
   const sent = [];
   let worker = null;
+  let ready = false;
+  // The load's until the worker is ready, then the oldest job's.
   let timer = null;
+
+  // Drops the worker in use in `ms`. A main held past that first reads the answers waiting for it: the turn after the
+  // timer does, and one of them moves or clears the limit.
+  const limit = (ms, why) => {
+    clearTimeout(timer);
+    const mine = setTimeout(() => setImmediate(() => timer === mine && hung(worker, why)), ms);
+    timer = mine;
+  };
+  const unlimit = () => {
+    clearTimeout(timer);
+    timer = null;
+  };
 
   // The oldest job has `timeoutMs` from when the worker could start it; an empty worker holds no process.
   const watch = () => {
-    clearTimeout(timer);
-    if (sent.length > 0) timer = setTimeout(hung, timeoutMs, worker);
-    else worker?.unref();
+    if (sent.length === 0) worker?.unref();
+    if (!ready) return;
+    if (sent.length > 0) limit(timeoutMs, `no answer in ${timeoutMs} ms`);
+    else unlimit();
   };
 
   // The worker in use is gone: every pending job answers, and the next job starts a fresh worker.
   const fail = (gone, reason) => {
     if (worker !== gone) return; // a dropped worker's last word: its jobs were answered when it was dropped
     worker = null;
-    clearTimeout(timer);
+    unlimit();
     for (const job of sent.splice(0)) job.reject(new ViewUnavailable(`the view worker stopped (${reason})`));
   };
 
@@ -67,10 +84,21 @@ export function createViewPool({ entry = WORKER_ENTRY, timeoutMs = 10_000 } = {}
   };
 
   const start = () => {
+    if (worker) return;
     const started = new Worker(entry, { env: SHARE_ENV });
     let failure = null;
-    started.on('message', ({ text, error, needsWriter }) => {
-      if (worker !== started || sent.length === 0) return; // only the worker in use answers, one answer per job
+    worker = started;
+    ready = false;
+    limit(loadMs, `not ready in ${loadMs} ms`);
+    timer.unref(); // a job waiting on the load holds the process by the worker
+    started.unref();
+    started.on('message', ({ ready: loaded, text, error, needsWriter }) => {
+      if (worker !== started) return;
+      if (loaded) {
+        ready = true;
+        return watch();
+      }
+      if (sent.length === 0) return; // only the worker in use answers, one answer per job
       const job = sent.shift();
       if (error === undefined) job.resolve(text);
       else if (needsWriter && !job.retried) retryAfterWrite(job);
@@ -81,16 +109,15 @@ export function createViewPool({ entry = WORKER_ENTRY, timeoutMs = 10_000 } = {}
     // An uncaught throw in the worker arrives here before its exit; unheard, it would throw on main.
     started.on('error', (err) => (failure = err));
     started.on('exit', (code) => fail(started, failure?.message ?? `exit code ${code}`));
-    return started;
   };
 
-  const hung = (stuck) => {
-    fail(stuck, `no answer in ${timeoutMs} ms`);
+  const hung = (stuck, why) => {
+    fail(stuck, why);
     stuck.terminate().catch((err) => console.error(`[deck] a hung view worker did not terminate: ${err.message}`));
   };
 
   const dispatch = (job) => {
-    worker ??= start();
+    start();
     worker.postMessage({ asked: job.asked, roster: job.roster, verdicts: verdictsNow() });
     sent.push(job);
     worker.ref();
@@ -98,6 +125,7 @@ export function createViewPool({ entry = WORKER_ENTRY, timeoutMs = 10_000 } = {}
   };
 
   return {
+    start,
     build: (asked, roster) => new Promise((resolve, reject) => dispatch({ asked, roster, resolve, reject })),
     close: async () => {
       await worker?.terminate();
@@ -112,6 +140,12 @@ export function useViewPool(stand) {
   const previous = pool;
   pool = stand;
   return previous;
+}
+
+/** Has the daemon's worker load its threads now, ahead of the view a client that just came will ask for; once it runs, nothing. */
+export function startViews() {
+  pool ??= createViewPool();
+  pool.start();
 }
 
 /** The view as JSON text, built on the daemon's pool, with the roster as main holds it now. */

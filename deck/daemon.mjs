@@ -54,6 +54,7 @@ import { startLoopSampler } from './slow-read.mjs';
 import { startCallLog } from './call-log.mjs';
 import { startUsageLog } from './telemetry.mjs';
 import { readUsageSwitch } from './usage-switch.mjs';
+import { startViews } from './view-pool.mjs';
 import { startTurns } from './write-line.mjs';
 import { storePid } from './store-restore.mjs';
 import { searchPathOnly } from '../scripts/pilot-branch.mjs';
@@ -226,6 +227,10 @@ export async function main() {
   } catch (err) {
     console.error('[deck] the store did not open:', err.message);
   }
+  // The view worker loads when a client comes to follow the deck, not here: even an empty one is 9 MB an idle deck has no room for.
+  server.on('request', ({ url }) => {
+    if (url.split('?', 1)[0] === '/events') startViews();
+  });
   // This start's own writes are one to a turn, behind the requests already in line, so they are no hold of their own (spec 4).
   const turn = startTurns(Promise.resolve());
 
