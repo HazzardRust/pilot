@@ -6,7 +6,7 @@
  * pages and other GETs never do, but for a thread whose notice opening it clears.
  */
 
-import { setImmediate as nextTurn } from 'node:timers/promises';
+import { setImmediate as nextTurn, setTimeout as sleep } from 'node:timers/promises';
 
 import { charged, mark } from './hold-log.mjs';
 
@@ -58,4 +58,32 @@ export function writeTurn(value) {
     mark(name);
     return value;
   });
+}
+
+/** The longest a page waits to hear of a change while others are still in line. */
+const PAGES_HEAR_MS = 250;
+
+/**
+ * `tell`, called once for the changes a line of writes makes, not once each: a turn apart, every notice would cost each
+ * page a refresh of its own (S18). The first is told at once, as is any with nobody in line; those after it are one
+ * notice, when the line empties or `boundMs` later, so writes that never stop still reach the pages.
+ */
+export function tellPagesOf(tell, { boundMs = PAGES_HEAR_MS } = {}) {
+  let toldAt = -Infinity;
+  let owed = false;
+  return function tellPages() {
+    if (last === null || performance.now() - toldAt >= boundMs) {
+      toldAt = performance.now();
+      owed = false;
+      return tell();
+    }
+    if (owed) return;
+    owed = true;
+    const leftMs = Math.ceil(toldAt + boundMs - performance.now());
+    void Promise.race([last, sleep(leftMs, null, { ref: false })]).then(() => {
+      if (!owed) return; // a later change told the pages meanwhile
+      owed = false;
+      tellPages();
+    });
+  };
 }

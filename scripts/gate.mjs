@@ -163,6 +163,9 @@ const POLL_MS = 1_000;
  * 2026-12-23, deck-media QA on merge 6122fd98 (hazzardrust-pilot 77986198 merged in), this machine: one full run read `spawns 14878 (node 1143, git 13279, other 456)`, 6857 pass, 0 fail, over 14874; git stays under 13347.
  *   Cause: the feature's Rust media tests, one scratch deck per test (media_chat 12, media_players 9, media_viewer 7, media_box 5, media_drop 1, media_post 1), and its Node tests (media-attach and media-bench, node 5, git 16).
  *   SPAWN_CEILING is 14878+12+9 (A4, S7; QA of itm_779d90aedb4c); GIT_CEILING is unchanged.
+ * 2026-12-24, main 58e89d9d merged on hazzardrust-pilot be5a89f8 (7448e6ee), this machine: one full run read `spawns 14922 (node 1143, git 13316, other 463)`, 6859 pass, 0 fail, over 14899; git stays under 13347.
+ *   Cause: main's install step (pilot.install, #292) and its integrate.test.mjs cases; the merge is the only change since the line above that starts more.
+ *   SPAWN_CEILING is 14922+12+9 (A4); GIT_CEILING is unchanged.
  * 2026-12-23, deck-never-blocks S3 at eb0322ef on feat 7be80b13, this machine: one full run read `spawns 15059 (node 1153, git 13437, other 469)`, 6904 pass, 1 fail
  *   (daemon-rss.test.mjs, the idle memory limit, which S11 settles), over deck-media's 14878 above.
  *   Cause: the feature's new test files: gate-reads (S3, the git), timers-off-main, off-main, liveness (S1, S2) and landing-off-main (S4).
@@ -180,10 +183,14 @@ const POLL_MS = 1_000;
  *   The ceilings are 14996+91+28 / 13386+87+0. Temporary: the feature's last slice re-pins from a full run.
  * 2026-12-24, deck-never-blocks merged into self-right (S13): the ceilings are deck-never-blocks' 15109 / 13474 plus self-right's own +216 / +126 over 14899 / 13347.
  *   A sum, not a measurement. Temporary: S4 re-pins from one full run.
+ * 2026-12-24, deck-never-blocks landing merge with hazzardrust-pilot d373484b: sums of the two sides' readings, not a measurement.
+ *   The feature's 15088 / 13456 plus main's growth over 14878 / 13279 (44 / 37).
+ *   The ceilings are 15088+44+12+9 / 13456+37+12+6.
+ * 2026-12-24, hazzardrust-pilot merged into self-right: the ceilings are the base's 15153 / 13511 plus self-right's own +216 / +126. A sum, not a measurement. Temporary: S4 re-pins from one full run.
  */
-export const SPAWN_CEILING = 15325;
+export const SPAWN_CEILING = 15369;
 /** The most git processes a full suite may start (land-batching S7, S6, test-body-git S13, prune-worktrees, prune-run-trees, remote-run-branches); see the dated lines above. */
-export const GIT_CEILING = 13600;
+export const GIT_CEILING = 13637;
 /** The preload every node of the suite loads, so a grandchild's spawns count too. */
 const COUNTER = pathToFileURL(fileURLToPath(new URL('./count-spawns.mjs', import.meta.url))).href;
 

@@ -180,4 +180,4 @@ each Claude session spawns. Read the modules in this order, then the rest as the
 | `wait.mjs` | `pilot wait`: what wakes an idle agent |
 | `walkthrough-shape.mjs` | checks a QA walkthrough is a look, not a script |
 | `work.mjs` | the gates the pilot has signed in a directory since its last hand-off, for the guard's advice; served on `/api/record` |
-| `write-line.mjs` | `holdWrites`, `writeTurn`, `startTurns`: every request with a body waits, in order, for the start's encoder warm-up, `deck_read` and `deck_wait` included, and the start's own writes come behind them; after it each write, and each step of a landing, takes a pass of the loop of its own; pages go on (deck-never-blocks S15, S17) |
+| `write-line.mjs` | `holdWrites`, `writeTurn`, `startTurns`, `tellPagesOf`: every request with a body waits, in order, for the start's encoder warm-up, `deck_read` and `deck_wait` included, and the start's own writes come behind them; after it each write, and each step of a landing, takes a pass of the loop of its own; pages go on, and are told once of what a line of writes changed, within 250 ms (deck-never-blocks S15, S17, S18) |
