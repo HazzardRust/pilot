@@ -157,18 +157,26 @@ export function install(env, notices, sizes, stamp, resent, chat) {
     return [root.body ? root.body.getAttribute('data-item') : null].concat(names.sort()).join(' ');
   };
 
+  var askUsage = function () {};
+
   /**
-   * The readings `usage.mjs` filled, carried onto a fetched header, which the server draws
-   * saying "unknown": the account's, never one deck's context window onto another's page.
+   * The usage line of a fetched page, which the server draws saying "unknown". `ses` and `wk` are
+   * the account's, so the ones `usage.mjs` filled are carried onto it; `ctx` never is, being one
+   * deck's. The line sits outside every region, and two tabs' pages are one kind, so a line of
+   * another deck is put on the page here rather than left to `swapKind`. Answers whether it was.
    */
-  var carryUsage = function (here, there) {
-    forEach(['data-usage', 'data-resets'], function (attr) {
-      forEach(there.querySelectorAll('[' + attr + ']'), function (reading) {
-        var key = reading.getAttribute(attr);
-        var shown = key === 'ctx' ? null : here.querySelector('[' + attr + '="' + key + '"]');
-        if (shown) reading.outerHTML = shown.outerHTML;
-      });
+  var carryUsage = function (fresh) {
+    var here = document.querySelector('.usage');
+    var there = fresh.querySelector('.usage');
+    if (!here || !there) return false;
+    forEach(there.querySelectorAll('[data-usage]'), function (segment) {
+      var key = segment.getAttribute('data-usage');
+      var shown = key === 'ctx' ? null : here.querySelector('[data-usage="' + key + '"]');
+      if (shown) segment.outerHTML = shown.outerHTML;
     });
+    if (here.getAttribute('data-run') === there.getAttribute('data-run')) return false;
+    here.outerHTML = there.outerHTML;
+    return true;
   };
 
   /**
@@ -180,7 +188,6 @@ export function install(env, notices, sizes, stamp, resent, chat) {
     forEach(['header', 'main'], function (tag) {
       var here = document.querySelector(tag);
       var there = fresh.querySelector(tag);
-      if (tag === 'header') carryUsage(here, there);
       here.outerHTML = there.outerHTML;
     });
     document.title = fresh.title;
@@ -213,8 +220,14 @@ export function install(env, notices, sizes, stamp, resent, chat) {
     // And the third: an option this browser has answered comes back marked and
     // unpressable, or the answer's own announcement would redraw the question.
     resent(fresh);
+    var usageMoved = carryUsage(fresh);
     // A refusal or an error page has no `<main>`, and must move nothing, title and thread included.
-    if (fresh.querySelector('main') && kindOf(fresh) !== kindOf(document)) swapKind(fresh);
+    if (fresh.querySelector('main') && kindOf(fresh) !== kindOf(document)) {
+      swapKind(fresh);
+      usageMoved = true;
+    }
+    // Either way the line's ctx is the server's "unknown", so its figure is asked for now.
+    if (usageMoved) askUsage();
     var next = regionsIn(fresh);
     var skipped = false;
     // Which live region's swap was left for `settle` to take later, by name —
@@ -394,7 +407,14 @@ export function install(env, notices, sizes, stamp, resent, chat) {
   stream.addEventListener('changed', refresh);
   stream.addEventListener('open', refresh);
 
-  return { settle: settle, refresh: refresh };
+  return {
+    settle: settle,
+    refresh: refresh,
+    /** `usage.mjs`'s ask, handed over once it is installed, after this. */
+    onUsageMoved: function (ask) {
+      askUsage = ask;
+    },
+  };
 }
 
 /**

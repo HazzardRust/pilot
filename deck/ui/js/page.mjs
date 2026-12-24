@@ -43,4 +43,5 @@ export const install = (env) => {
   installEscape(env);
   installConfirm(env);
   installGraphName(env);
+  return { onUsageMoved: live.onUsageMoved };
 };

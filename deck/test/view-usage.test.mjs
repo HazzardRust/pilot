@@ -1,7 +1,7 @@
 /**
- * rune-deck-ui S16 (spec 2): the header's usage readout as data. Its figures are the readings the
- * page's header draws (`renderUsage`) for the same deck, filled from the same state file the page's
- * poll reads. Every test owns its state file, pointed at by `PILOT_USAGE_FILE`.
+ * rune-deck-ui S16 (spec 2): the header's usage line as data. Its segments are the ones the page's
+ * header draws (`renderUsage`) for the same deck, read from the same state file the page's poll
+ * reads. Every test owns its state file, pointed at by `PILOT_USAGE_FILE`.
  */
 
 import './no-open.mjs';
@@ -18,6 +18,7 @@ const { readUsage } = await import('../usage.mjs');
 const { renderUsage } = await import('../ui/render-rail.mjs');
 const { tabFor, tabsOf } = await import('../tabs.mjs');
 const { repoKey } = await import('../runs.mjs');
+const { lineText } = (await import('../../hooks/lib/usage-line.js')).default;
 const { default: usageState } = await import('../../hooks/lib/usage-state.js');
 
 const HOUR_MS = 60 * 60 * 1000;
@@ -49,33 +50,15 @@ const aSnapshot = (count = { tokens: 172620, window: 1000000 }) => ({
   decks: decksWith(count),
 });
 
-test('a count with no percentage still shows', (t) => {
-  aStateFile(t, aSnapshot({ tokens: 172620, window: 1000000 }));
-
-  assert.deepEqual(readUsage(MINE).ctx, { band: 'fine', text: '173k' }, 'the text and band, and nothing no client reads');
-});
-
-test('an entry with no count shows no ctx, never a percentage', (t) => {
-  aStateFile(t, { decks: usageState.nextDecks({}, { sessionId: 'sess-mine', dir: repoKey(MINE), ctx: 19 }, Date.now()) });
-
-  assert.equal(readUsage(MINE).ctx, null);
-});
-
-// A 1M window, or none, takes the guard's flat marks; a 200k window its scaled ones, advisory 144k and hard 166.4k.
-// The flat marks are not written here: `chain.test.mjs` keeps every copy of them out of deck/.
-for (const [count, ctx, ctxBand] of [
-  [{ tokens: 172620, window: 1000000 }, '173k', 'fine'],
-  [{ tokens: 230000, window: 1000000 }, '230k', 'warm'],
-  [{ tokens: 260000 }, '260k', 'critical'],
-  [{ tokens: 172620, window: 200000 }, '173k', 'critical'],
-  [{ tokens: 1500000, window: 2000000 }, '1.5M', 'critical'],
+for (const [what, count, ctx] of [
+  ['a count with no percentage of the window', { tokens: 172620, window: 1000000 }, 'ctx 66% 173k tok'],
+  ['a small window, whose mark is scaled', { tokens: 172620, window: 200000 }, 'ctx 103% 173k tok'],
+  ['an entry with no count', { ctx: 19 }, 'ctx unknown'],
 ]) {
-  test(`the deck and the line say the same figure: ${JSON.stringify(count)} is ${ctx} ${ctxBand}`, (t) => {
+  test(`${what} reads ${ctx}`, (t) => {
     aStateFile(t, aSnapshot(count));
 
-    const view = usageView(reads(), { run: MINE });
-
-    assert.deepEqual([view.ctx, view.ctxBand], [ctx, ctxBand]);
+    assert.equal(lineText(usageView(reads(), { run: MINE }).line), `${ctx} - ses 47% 2h 29m - wk 91% 2d 23h`);
   });
 }
 
@@ -94,41 +77,37 @@ const reads = (runs = [aRun]) => ({
   alerts: {},
 });
 
-/** The readings the page's header draws for `run`: its `data-usage` spans, in order. */
-const pageReadings = (run) => {
+/** The segments the page's header draws for `run`, in order. */
+const pageKeys = (run) => {
   const r = reads();
   const tab = run === null ? null : tabFor(tabsOf(r.runs, r.items, r.numbers, r.agents, r.added, r.lanes), run);
   return [...renderUsage(tab).matchAll(/data-usage="(\w+)"/g)].map(([, key]) => key);
 };
+const keysOf = (view) => view.line.map((segment) => segment.key);
 
-test("a deck's figures are the page's readings for it, its own ctx among them", (t) => {
+test("the view carries the chosen tab's line, segment for segment what the route answers", (t) => {
   aStateFile(t, aSnapshot());
+  t.mock.timers.enable({ apis: ['Date'], now: Date.now() });
 
   const view = usageView(reads(), { run: MINE });
 
-  assert.deepEqual(view, { ctx: '173k', ctxBand: 'fine', session: 47, weekly: 91, resets: 'in 2 hrs' });
-  assert.deepEqual(pageReadings(MINE), ['ctx', 'session', 'weekly']);
+  assert.deepEqual(view, readUsage(MINE));
+  assert.deepEqual(keysOf(view), ['ctx', 'ses', 'wk']);
+  assert.deepEqual(pageKeys(MINE), keysOf(view));
+  assert.deepEqual(usageView(reads(), {}), view, 'no run named lands on the one live tab');
 });
 
-test('the overview has no ctx, as the page draws no ctx span there', (t) => {
+test('the overview has no ctx, as the page draws none there', (t) => {
   aStateFile(t, aSnapshot());
 
   const view = usageView(reads([]), { run: null });
 
-  assert.deepEqual(view, { session: 47, weekly: 91, resets: 'in 2 hrs' });
-  assert.deepEqual(pageReadings(null), ['session', 'weekly']);
+  assert.equal(lineText(view.line), 'ses 47% 2h 29m - wk 91% 2d 23h');
+  assert.deepEqual(pageKeys(null), keysOf(view));
 });
 
-test('a state file never written gives no figure, which the header draws as unknown', (t) => {
+test('a state file never written gives three unknown segments', (t) => {
   aStateFile(t, null);
 
-  assert.deepEqual(usageView(reads(), { run: MINE }), {});
-});
-
-test('a reset already behind us is no reset line', (t) => {
-  const old = aSnapshot();
-  old.session.resetsAt = Math.floor((Date.now() - HOUR_MS) / 1000);
-  aStateFile(t, old);
-
-  assert.equal(usageView(reads(), { run: MINE }).resets, undefined);
+  assert.equal(lineText(usageView(reads(), { run: MINE }).line), 'ctx unknown - ses unknown - wk unknown');
 });

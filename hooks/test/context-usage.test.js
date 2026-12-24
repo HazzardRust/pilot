@@ -640,8 +640,8 @@ const USAGE_URL = require('node:url').pathToFileURL(
   path.join(__dirname, '..', '..', 'deck', 'usage.mjs')
 ).href;
 
-/** That reader, pointed at one scratch home's state file for the length of a call. */
-async function readUsageIn(home, deckDir) {
+/** That reader's ctx detail (null is unknown), pointed at one scratch home's state file for the length of a call. */
+async function ctxDetailIn(home, deckDir) {
   // The home's own store too: the reader asks it whose runs are in the folder, and an unreadable
   // store (the real one, refused under `node --test`) is no reading (status-line-truth S2).
   const previous = { PILOT_USAGE_FILE: process.env.PILOT_USAGE_FILE, PILOT_DECK_DIR: process.env.PILOT_DECK_DIR };
@@ -649,7 +649,7 @@ async function readUsageIn(home, deckDir) {
   process.env.PILOT_DECK_DIR = path.join(home, '.claude', 'pilot');
   try {
     const { readUsage } = await import(USAGE_URL);
-    return readUsage(deckDir);
+    return readUsage(deckDir).line.find((segment) => segment.key === 'ctx').detail;
   } finally {
     for (const name of Object.keys(previous)) {
       if (previous[name] === undefined) delete process.env[name];
@@ -796,12 +796,12 @@ test('the window the writer prunes on is the window the reader hides on', async 
   seedState(home, snapshot);
 
   assert.strictEqual(
-    (await readUsageIn(home, inside)).ctx?.text,
-    '33k',
+    await ctxDetailIn(home, inside),
+    '33k tok',
     'eleven hours old is still a reading to the deck'
   );
   assert.strictEqual(
-    (await readUsageIn(home, outside)).ctx,
+    await ctxDetailIn(home, outside),
     null,
     'and thirteen hours old is not'
   );
@@ -851,10 +851,10 @@ test('two sessions in two directories each leave their own figure, and the deck 
   assert.strictEqual(written.ctx, 10, 'the top level is still the last writer’s, untouched');
   assert.strictEqual(written.session_id, 'sess-beta');
 
-  assert.strictEqual((await readUsageIn(home, one)).ctx?.text, '60k', 'alpha’s own figure');
-  assert.strictEqual((await readUsageIn(home, two)).ctx?.text, '20k', 'beta’s own figure');
+  assert.strictEqual(await ctxDetailIn(home, one), '60k tok', 'alpha’s own figure');
+  assert.strictEqual(await ctxDetailIn(home, two), '20k tok', 'beta’s own figure');
   assert.strictEqual(
-    (await readUsageIn(home, path.join(home, 'work', 'never-run'))).ctx,
+    await ctxDetailIn(home, path.join(home, 'work', 'never-run')),
     null,
     'and a deck whose session never reported gets nothing, never a neighbour’s number'
   );

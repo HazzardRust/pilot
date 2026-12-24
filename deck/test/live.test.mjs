@@ -1592,11 +1592,11 @@ test('every region of the page is a module of its own, and legacy.mjs is gone (L
  * part by, so a part's reads as a name for it and writing one puts the named part in its place.
  */
 const parts = new Map();
-const aPart = (tag, regions, { live = null, usage = [] } = {}) => {
+const aPart = (tag, regions, { live = null, readout = null } = {}) => {
   const part = {
     tag,
     regions,
-    usage,
+    readout,
     dataset: live ? { live } : {},
     innerHTML: `${tag} of ${regions.map((region) => region.dataset.live).join(',')}`,
     get outerHTML() {
@@ -1604,33 +1604,49 @@ const aPart = (tag, regions, { live = null, usage = [] } = {}) => {
       parts.set(name, part);
       return name;
     },
-    querySelectorAll: (selector) => {
-      if (selector === '[data-live]') return regions;
-      const attr = /^\[(data-usage|data-resets)\]$/.exec(selector)?.[1];
-      return attr ? usage.filter((figure) => figure.attr === attr) : [];
-    },
-    querySelector: (selector) => {
-      const [, attr, key] = /^\[(data-usage|data-resets)="([^"]+)"\]$/.exec(selector) ?? [];
-      return usage.find((figure) => figure.attr === attr && figure.key === key) ?? null;
-    },
+    querySelectorAll: (selector) => (selector === '[data-live]' ? regions : []),
   };
   return part;
 };
 
-/** A usage figure or reset line, `attr` naming which, saying `says`. */
-const aFigure = (attr, key, says) => {
-  const figure = {
-    attr,
+/** A usage segment saying `says`. */
+const aSegment = (key, says) => {
+  const segment = {
     key,
     says,
-    getAttribute: (name) => (name === attr ? key : null),
+    getAttribute: (name) => (name === 'data-usage' ? key : null),
     get outerHTML() {
-      const name = `<figure #${parts.size}>`;
-      parts.set(name, figure);
+      const name = `<segment #${parts.size}>`;
+      parts.set(name, segment);
       return name;
     },
   };
-  return figure;
+  return segment;
+};
+
+/** The usage line of the tab `run`, null for a page of no deck; a segment written into it takes the old one's place. */
+const aReadout = (run, figures) => {
+  const segments = Object.entries(figures).map(([key, says]) => aSegment(key, says));
+  const readout = {
+    run,
+    segments,
+    getAttribute: (name) => (name === 'data-run' ? run : null),
+    querySelectorAll: (selector) => (selector === '[data-usage]' ? [...segments] : []),
+    querySelector: (selector) => segments.find((segment) => selector === `[data-usage="${segment.key}"]`) ?? null,
+    says: () => segments.map((segment) => `${segment.key} ${segment.says}`),
+    get outerHTML() {
+      const name = `<readout #${parts.size}>`;
+      parts.set(name, readout);
+      return name;
+    },
+  };
+  for (const segment of [...segments]) {
+    Object.defineProperty(segment, 'outerHTML', {
+      get: Object.getOwnPropertyDescriptor(segment, 'outerHTML').get,
+      set: (name) => segments.splice(segments.indexOf(segment), 1, parts.get(name)),
+    });
+  }
+  return readout;
 };
 
 const aShell = ({ title, item = null, header, main, panels }) => {
@@ -1644,24 +1660,24 @@ const aShell = ({ title, item = null, header, main, panels }) => {
       setAttribute: (name, value) => (attrs[name] = value),
       removeAttribute: (name) => delete attrs[name],
     },
-    querySelector: (selector) => (selector === 'header' ? shell.header : selector === 'main' ? shell.main : null),
+    querySelector: (selector) => ({ header: shell.header, main: shell.main, '.usage': shell.header.readout })[selector] ?? null,
     querySelectorAll: (selector) =>
       selector === '[data-live]'
         ? [...shell.header.regions, ...(shell.main.dataset.live ? [shell.main] : []), ...shell.main.regions, ...panels]
         : [],
   };
-  // Writing a part's `outerHTML` is the one way the swap puts it on the page; a figure is written inside its part.
+  // Writing a part's `outerHTML` is the one way the swap puts it on the page; the usage line is written inside the header.
   for (const tag of ['header', 'main']) {
     Object.defineProperty(shell[tag], 'outerHTML', {
       get: Object.getOwnPropertyDescriptor(shell[tag], 'outerHTML').get,
       set: (name) => (shell[tag] = parts.get(name)),
     });
-    for (const figure of shell[tag].usage) {
-      Object.defineProperty(figure, 'outerHTML', {
-        get: Object.getOwnPropertyDescriptor(figure, 'outerHTML').get,
-        set: (name) => shell[tag].usage.splice(shell[tag].usage.indexOf(figure), 1, parts.get(name)),
-      });
-    }
+  }
+  if (header.readout) {
+    Object.defineProperty(header.readout, 'outerHTML', {
+      get: Object.getOwnPropertyDescriptor(header.readout, 'outerHTML').get,
+      set: (name) => (shell.header.readout = parts.get(name)),
+    });
   }
   return shell;
 };
@@ -1683,23 +1699,23 @@ const aKindPage = (shown, fresh, url) => {
     },
   });
   const notices = { rehide() {}, recount() {}, markThisThread() {} };
-  const { refresh } = installLive(sandbox, notices, { rescope() {} }, () => {}, () => {}, null);
-  return { sandbox, refresh };
+  const { refresh, onUsageMoved } = installLive(sandbox, notices, { rescope() {} }, () => {}, () => {}, null);
+  return { sandbox, refresh, onUsageMoved };
 };
 
-const anOverview = (usage = []) =>
+const anOverview = (readout = null) =>
   aShell({
     title: 'Pilot deck',
-    header: aPart('header', [aRegion('tabs', '<nav>D1</nav>')], { usage }),
+    header: aPart('header', [aRegion('tabs', '<nav>D1</nav>')], { readout }),
     main: aPart('main', [], { live: 'queue' }),
     panels: [aRegion('table', '<p>one run</p>')],
   });
 
-const aThreadShell = (usage = []) =>
+const aThreadShell = (readout = null) =>
   aShell({
     title: 'Plan · Pilot deck',
     item: 'itm_000000000009',
-    header: aPart('header', [aRegion('kind', 'question'), aRegion('nav', '<a>next</a>')], { usage }),
+    header: aPart('header', [aRegion('kind', 'question'), aRegion('nav', '<a>next</a>')], { readout }),
     main: aPart('main', [aRegion('thread', '<p>the argument</p>'), aRegion('reply', '<form></form>')]),
     panels: [aRegion('table', '<p>one run, one thread</p>')],
   });
@@ -1723,28 +1739,66 @@ test('refresh carries the overview to a thread page', async () => {
   assert.equal(panel.innerHTML, '<p>one run, one thread</p>');
 });
 
-test('a move across page kinds keeps the account-wide usage readings, never another deck`s context', async () => {
-  const shown = anOverview([
-    aFigure('data-usage', 'ctx', '63%'),
-    aFigure('data-usage', 'session', '41%'),
-    aFigure('data-resets', 'session', 'resets in 2 hrs'),
-  ]);
-  const fresh = aThreadShell([
-    aFigure('data-usage', 'ctx', 'unknown'),
-    aFigure('data-usage', 'session', 'unknown'),
-    aFigure('data-resets', 'session', ''),
-  ]);
-  const { sandbox, refresh } = aKindPage(shown, fresh, `http://127.0.0.1:${PORT}/`);
+const UNKNOWN_USAGE = { ctx: 'unknown', ses: 'unknown', wk: 'unknown' };
+const READ_USAGE = { ctx: '94%', ses: '5%', wk: '13%' };
 
-  sandbox.history.pushState(null, '', `http://127.0.0.1:${PORT}/thread/itm_000000000009`);
+/** The usage line `shown` holds once the page has read `fresh`. */
+const usageAfter = async (shown, fresh) => {
+  const { refresh } = aKindPage(shown, fresh, `http://127.0.0.1:${PORT}/`);
   refresh();
   await new Promise((resolve) => setImmediate(resolve));
+  return shown.header.readout;
+};
 
-  assert.deepEqual(shown.header.usage.map((figure) => `${figure.key} ${figure.says}`), [
-    'ctx unknown',
-    'session 41%',
-    'session resets in 2 hrs',
-  ]);
+test('a move across page kinds keeps ses and wk, never another page`s ctx', async () => {
+  const shown = anOverview(aReadout('/work/pilot', READ_USAGE));
+
+  const readout = await usageAfter(shown, aThreadShell(aReadout('/work/kettle', UNKNOWN_USAGE)));
+
+  assert.equal(shown.title, 'Plan · Pilot deck', 'the header was taken whole');
+  assert.deepEqual([readout.run, ...readout.says()], ['/work/kettle', 'ctx unknown', 'ses 5%', 'wk 13%']);
+});
+
+test('a move between two tabs, one kind of page, puts the new tab`s line up with ses and wk kept', async () => {
+  const shown = anOverview(aReadout('/work/pilot', READ_USAGE));
+
+  const readout = await usageAfter(shown, anOverview(aReadout('/work/kettle', UNKNOWN_USAGE)));
+
+  assert.deepEqual([readout.run, ...readout.says()], ['/work/kettle', 'ctx unknown', 'ses 5%', 'wk 13%']);
+});
+
+test('a move from a tab to the overview drops ctx', async () => {
+  const shown = anOverview(aReadout('/work/pilot', READ_USAGE));
+
+  const overview = await usageAfter(shown, anOverview(aReadout(null, { ses: 'unknown', wk: 'unknown' })));
+  assert.deepEqual([overview.run, ...overview.says()], [null, 'ses 5%', 'wk 13%']);
+});
+
+for (const [what, fresh, asks] of [
+  ['another tab', () => anOverview(aReadout('/work/kettle', UNKNOWN_USAGE)), ['/work/kettle']],
+  ['a thread of the same tab', () => aThreadShell(aReadout('/work/pilot', UNKNOWN_USAGE)), ['/work/pilot']],
+  ['a change on the page shown', () => anOverview(aReadout('/work/pilot', UNKNOWN_USAGE)), []],
+]) {
+  test(`${what} asks for its figures ${asks.length ? 'at once, the new line up' : 'at the next poll'}`, async () => {
+    const shown = anOverview(aReadout('/work/pilot', READ_USAGE));
+    const { refresh, onUsageMoved } = aKindPage(shown, fresh(), `http://127.0.0.1:${PORT}/`);
+    const asked = [];
+    onUsageMoved(() => asked.push(shown.header.readout.run));
+
+    refresh();
+    await new Promise((resolve) => setImmediate(resolve));
+
+    assert.deepEqual(asked, asks);
+  });
+}
+
+test('a change on the same tab leaves its line as the poll filled it', async () => {
+  const own = aReadout('/work/pilot', READ_USAGE);
+
+  const readout = await usageAfter(anOverview(own), anOverview(aReadout('/work/pilot', UNKNOWN_USAGE)));
+
+  assert.equal(readout, own);
+  assert.deepEqual(readout.says(), ['ctx 94%', 'ses 5%', 'wk 13%']);
 });
 
 test('Back from a thread page to the overview moves it in place, the thread let go', async () => {
