@@ -36,9 +36,10 @@
     },
     {
       "slice": "S4",
-      "state": "implementing: B8 live run",
+      "state": "pushed 0795241",
       "after": [
-        "S2"
+        "S2",
+        "S13"
       ],
       "branch": "slice/self-right-s4",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-self-right-s4"
@@ -103,42 +104,27 @@
     },
     {
       "slice": "S12",
-      "state": "pushed 6e3fa3c",
+      "state": "integrated",
       "after": [
         "S9"
       ],
       "branch": "slice/self-right-s12",
       "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-self-right-s12"
+    },
+    {
+      "slice": "S13",
+      "state": "pushed 7566344",
+      "after": [
+        "S3",
+        "S5"
+      ],
+      "branch": "slice/self-right-s13",
+      "worktree": "C:\\Users\\jrylk\\Projects\\pilot-slice-self-right-s13"
     }
   ],
-  "next": "Pausing at the advisory (227k). S3 in at 7fc38fc7 (6926 pass). Draining: integrate S12 (6e3fa3c6), wait for S4 (cancelled-job fix, then B8 live run), integrate it. Then a successor: spawn re-pin from a full run, full-leg CI wait, fundamentalist, bug finder, security reviewer, QA.",
-  "updatedAt": "2026-12-23T22:04:55.038Z",
+  "next": "feat/self-right holds the base at c4749c44; integrate S13 75663441, then S4 07952416, then CI over every leg, then the principles review, bug finder, security review and QA in one message.",
+  "updatedAt": "2026-12-24T11:20:00.066Z",
   "friction": [
-    {
-      "agent": "pilot-opportunity-analyst",
-      "what": "the problem analyst's two snapshots fill about 900 of its logbook's 1,114 lines, all of it read",
-      "evidence": "rune-ui-quality-logbook.md"
-    },
-    {
-      "agent": "pilot-opportunity-analyst",
-      "what": "pilot look snap refuses a running address, and saves a near-blank picture of the page file with exit 0",
-      "evidence": "itm_54f03933ff50 line 2"
-    },
-    {
-      "agent": "pilot-opportunity-analyst",
-      "what": "bin/pilot.mjs fails in a fresh worktree: @modelcontextprotocol/sdk is not installed",
-      "evidence": "rune-ui-opportunity-logbook.md 01:21:26Z"
-    },
-    {
-      "agent": "pilot-architect",
-      "what": "a docs-only plan waited over 45 minutes for a quiet machine to repeat a full run that had one known flaky failure",
-      "evidence": "itm_820462de450e, 11:43 to 12:31 local"
-    },
-    {
-      "agent": "pilot",
-      "what": "full suites from three sessions ran at once: two landings timed out at 30 min and two plan runs went red on three different timing tests; nothing queues full runs",
-      "evidence": "itm_5c51df81dc2b; logs 20261223T004321028Z, 010606273Z, 013506659Z, 013551521Z"
-    },
     {
       "agent": "pilot",
       "what": "the pilot's Land again on a landing that timed out is refused as 'no refused landing (it is refused)', and its plain reply does not wake a lander parked in deck_wait",
@@ -327,6 +313,34 @@
       "what": "reached the context advisory with 11 of 12 slices built; the largest reads were the plan with five slice files, full crew reports delivered twice each, and screenshots",
       "evidence": "227k tokens at 2026-12-23T22:05Z",
       "size": 227000
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "each live round of S4 waits for the slowest of 3 CI jobs, about 23 minutes on Windows, so one failed round used up an agent's context",
+      "evidence": "run 51449273256, PR #294; two faults found, second run handed on",
+      "size": 239227
+    },
+    {
+      "agent": "pilot",
+      "what": "the co-pilot lane was released while its co-pilot was live and nobody asked for it; re-granted by hand, cause not confirmed",
+      "evidence": "stop hook at about 23:52Z on 2026-12-23; suspect POST /api/started, deck/server-routes.mjs:699-705, though this session had not restarted"
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "a scratch deck's environment reaches the agent's tests, which cost a whole live run; the full gate then took over 30 minutes on the loaded machine",
+      "evidence": "S4 live run 2, PILOT_USAGE_FILE from deck/scratch.mjs:116; s4-full.log 11:09 to 11:43 local",
+      "size": 200335
+    },
+    {
+      "agent": "pilot-implementer",
+      "what": "sync-calls-driven.test.mjs run with plain node --test fails with 'no pilot branch name'; it cost the reviewer its B1 check and an extra run",
+      "evidence": "S13; only scripts/gate.mjs sets PILOT_BRANCH",
+      "size": 173121
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "what": "A clean text merge hid a renamed export, which showed only when the tests ran; every merge conflicts on gate.mjs's dated ceiling lines",
+      "evidence": "installWithNpm became installPackages in f1eaf935; fixed in c4749c44; scripts/gate.mjs conflicted in 2 of 3 merges"
     }
   ],
   "trailers": {
@@ -376,17 +390,26 @@
       ]
     },
     "S4": {
-      "at": "c1db83b2f92406a7d6a4544e13bd2cffb9030a78",
+      "at": "07952416874055a71837ae88bb524cf24d0f9093",
       "lines": [
-        "Reviewed-by: pilot:typescript-reviewer: WARN",
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE",
         "Review: pilot:typescript-reviewer ad3f65817a5042ac4 0/0/1/2/0 0 0 2 1",
-        "Evidence: B1 test: One re-run, then one right; nothing on later passes, whether the right is running or ended",
+        "Review: pilot:typescript-reviewer af1b838bba42af067 0/0/0/0/0 0 0 0 0",
+        "Review: pilot:typescript-reviewer ada0c624eadc8f158 0/0/0/2/0 0 0 1 1",
+        "Review: pilot:typescript-reviewer a255ec0a1dd764400 0/0/1/0/0 0 0 1 0",
+        "Review: pilot:typescript-reviewer aae9a839a34ebc369 0/0/0/2/0 0 0 0 2",
+        "Review: pilot:typescript-reviewer a9744dae456f708f2 0/0/0/0/0 0 0 0 0",
+        "Evidence: B1 test: One re-run, then one right; nothing on later passes, whether the right is running or ended. A timed-out job opens a right whose text says so: red, then green",
         "Evidence: B2 test: E1's line in Closing reports, 0 running rights",
-        "Evidence: B3 test: Held by a co-pilot, QA, a landing or a planning ticket. Not held when the ticket is signed but never started, paused or closed.",
+        "Evidence: B3 test: Held by a co-pilot, QA, a landing or a planning ticket. Not held when the ticket is signed but never started, paused or closed. A branch held only by a run record filed under a worktree is left alone; red when that line is reverted",
         "Evidence: B4 test: 23 hours: one case, 0 agents. 25 hours: a new right.",
         "Evidence: B5 test: `self-right: checks unread at <sha7>: <reason>`, 0 rights",
         "Evidence: B6 test: 0 children when paused or on a scratch deck; the first tick starts one per repository",
-        "Evidence: B7 test: Only the two run verbs pass; `run cancel`, `run delete` and ids that aren't digits are refused"
+        "Evidence: B7 test: Only the two run verbs pass; `run cancel`, `run delete` and ids that aren't digits are refused",
+        "Evidence: B8 run: run 3 on a7612595 green by itself, not repeated after the rebase onto S13: self-right commit b9443de9, three gate jobs red at 2dad3a79 (run 51449273256), green at b9443de9 (run 51466131184), 1 report posted, 0 user actions, hazzardrust-pilot cf8ba780 and main 58e89d9d unchanged; run 1's re-run record was copied in, so run 3 did not re-prove the re-run, run 1 did",
+        "Evidence: B8 run: run 2 on 8da2b22d red: 0 self-right commits, 1 report; the agent's tests inherited the scratch deck's PILOT_USAGE_FILE, fixed in a7612595",
+        "Evidence: main thread test: the driven daemon starts 2 scans, one at the start and one from the timer, and sync-calls-driven stays green",
+        "Review: pilot:typescript-reviewer a86fbae41b606de89 0/0/0/0/0 0 0 0 0"
       ]
     },
     "S5": {
@@ -481,6 +504,15 @@
         "Evidence: B1 test: a_long_report_title_is_shown_whole_at_the_default_side_width red (title 16.25 high, one line at 300) then green; title, open and x inside the row and window. Pressability is shown by geometry, not by a new press",
         "Evidence: B2 test: the same test asserts the short row's height equals size::row",
         "Evidence: B3 look: scratch deck, default width, light and dark; the landed line (3 lines, ends \"(48d9daa)\") and the Case line (4 lines) read whole, open and x on the row"
+      ]
+    },
+    "S13": {
+      "at": "756634413686015460e962d834a234b4503a38f6",
+      "lines": [
+        "Reviewed-by: pilot:typescript-reviewer: APPROVE",
+        "Review: pilot:typescript-reviewer afa322afeb8620e10 0/0/0/0/1 0 0 0 1",
+        "Evidence: B1 test: with a self-right in the driven daemon, `sync-calls-driven` was red on the merge's code (`processTable` < `ensureRightAgent` < `tickRights`, 2940 ms on main) and is green after. The graph test is green. No new list entry",
+        "Evidence: B2 test: right ended during the read, 0 agents; deck paused, 0; nothing happened, 1; two ticks at once, 1 read and 1 agent; a failed or over-60 s read, 0 and the next tick reads again. All red before, green after"
       ]
     }
   },
@@ -597,7 +629,26 @@
     {
       "agent": "pilot:pilot-implementer",
       "slice": "S4",
-      "start": "2026-12-23T21:50:30.000Z"
+      "start": "2026-12-23T21:50:30.000Z",
+      "end": "2026-12-23T23:04:35.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S4",
+      "start": "2026-12-23T23:05:30.000Z",
+      "end": "2026-12-24T00:51:00.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S13",
+      "start": "2026-12-24T01:02:00.000Z",
+      "end": "2026-12-24T01:28:30.000Z"
+    },
+    {
+      "agent": "pilot:pilot-implementer",
+      "slice": "S4",
+      "start": "2026-12-24T10:51:25.000Z",
+      "end": "2026-12-24T11:19:40.000Z"
     }
   ],
   "tests": [
@@ -825,6 +876,15 @@
       "exit": 0,
       "minutes": 16.29,
       "at": "2026-12-23T22:04:31.230Z"
+    },
+    {
+      "where": "integrate",
+      "branch": "feat/self-right",
+      "sha": "7fc38fc7631d69dd608f51e203773c6766ba3d54",
+      "scope": "selected 90 of 871 test files since 7fc38fc",
+      "exit": 0,
+      "minutes": 5.26,
+      "at": "2026-12-23T22:10:19.000Z"
     }
   ]
 }
