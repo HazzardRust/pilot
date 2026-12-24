@@ -300,10 +300,14 @@ fn face(key: String, label: &str, ink: Color, dark: bool) -> El {
 /// thread; a chip with no id is only set off. The caller gives the font, the ink and the key.
 fn chipped(words: String, refs: Vec<(Range<usize>, Option<String>)>, dark: bool) -> El {
     let tint = theme::roles(dark).hover;
-    let spans = refs
-        .iter()
-        .map(|(at, _)| Span::new(at.start, at.end).bg(tint, theme::radius::chip))
-        .collect();
+    let mut spans = Vec::new();
+    for (at, _) in &refs {
+        spans.push(Span::new(at.start, at.end).bg(tint, theme::radius::chip));
+        // The chip's tint reaches into the space after it, so that space is the mono's wider one.
+        if words[at.end..].starts_with(' ') {
+            spans.push(Span::new(at.end, at.end + 1).mono());
+        }
+    }
     let line = rich(words, spans).wrap();
     refs.into_iter()
         .filter_map(|(at, id)| Some(Link::new(at, id?)))
@@ -349,7 +353,8 @@ pub fn card_close(c: &Card, drafts: &Drafts, dark: bool) -> Option<El> {
                 text(ask)
                     .key(key("close-sure"))
                     .font(type_::CAPTION)
-                    .color(ui.text),
+                    .color(ui.text)
+                    .wrap(),
             )
             .child(yes)
             .modal_tx(true, |s: &mut State, tx: &mut Tx| {
@@ -387,18 +392,17 @@ fn kind_line(c: &Card, dark: bool) -> El {
     let said = |words: &str, ink: Color| text(words).font(type_::CAPTION).color(ink);
     let mut parts: Vec<El> = Vec::new();
     if let Some(tab) = &c.tab {
-        let all = 0..tab.code.len();
         let mut name = rich(
             tab.code.as_str(),
-            vec![Span::new(all.start, all.end).underline(t.quiet)],
+            vec![Span::new(0, tab.code.len()).underline(t.quiet)],
         )
         .key(key("tab"))
         .font(type_::CAPTION)
         .color(t.quiet);
-        if let Some(run) = &tab.run {
-            name = name.link(Link::new(all, run.clone())).on_link(
-                |s: &mut State, run: &str, _: &mut Tx| tabs::select(s, Some(run.to_string())),
-            );
+        if let Some(run) = tab.run.clone() {
+            name = theme::control(name, dark)
+                .role("link")
+                .on_press(move |s: &mut State| tabs::select(s, Some(run.clone())));
         }
         parts.push(name);
     }
@@ -410,7 +414,9 @@ fn kind_line(c: &Card, dark: bool) -> El {
             .child(tickets::badge(label, dark).key(key("blocking"))),
         None => kind,
     });
-    let when = said(&since(c.at.as_deref(), SystemTime::now()), t.quiet);
+    // A time is in the mono, as every other in the window (DESIGN.md section 6).
+    let when =
+        said(&since(c.at.as_deref(), SystemTime::now()), t.quiet).font(type_::CAPTION.mono());
     parts.push(match &c.at {
         Some(at) => when.help(at.as_str()),
         None => when,
@@ -433,7 +439,15 @@ fn kind_line(c: &Card, dark: bool) -> El {
     let first = said(&c.state, tone(&t, &c.tone)).key(key("state"));
     parts.into_iter().fold(
         row().gap(space::s2).flex_wrap().child(first),
-        |line, part| line.child(row().gap(space::s2).child(said("·", t.quiet)).child(part)),
+        |line, part| {
+            line.child(
+                row()
+                    .shrink()
+                    .gap(space::s2)
+                    .child(said("·", t.quiet))
+                    .child(part.shrink()),
+            )
+        },
     )
 }
 

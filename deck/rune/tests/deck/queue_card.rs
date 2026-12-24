@@ -159,11 +159,29 @@ thread_local! {
 
 /// `card` alone in a bare window, through `regions::queue::card`.
 fn alone(card: &Value) -> Vec<ElementInfo> {
+    alone_in(card, 900.0)
+}
+
+fn alone_in(card: &Value, width: f32) -> Vec<ElementInfo> {
     ONE.with(|one| *one.borrow_mut() = serde_json::from_value(card.clone()).expect("a card"));
     let env = Env::new(true, 1.0);
-    let mut rt = Runtime::new(State::default(), one_card, (900.0, 900.0), env);
+    let mut rt = Runtime::new(State::default(), one_card, (width, 900.0), env);
     rt.frame(0.0);
     rt.elements()
+}
+
+#[test]
+fn a_long_ticket_title_wraps_inside_a_narrow_card() {
+    let mut card = sent_cards(None)["blocking"].clone();
+    let title = "Show the tide times of every harbour on the chart, high water and low";
+    card["ticketRef"] = json!(title);
+    card["ticket"] = json!(format!("{title} in hand"));
+    for element in alone_in(&card, 320.0) {
+        let [x, _, w, _] = element.rect;
+        // The title's hover tint reaches past its words by design; the words may not.
+        let Some(said) = element.text else { continue };
+        assert!(x + w <= 320.5, "{said:?} runs to {}", x + w);
+    }
 }
 
 /// Every word of `value` the page's card shows, by its path: not its ids, addresses and colour names, nor
