@@ -17,6 +17,7 @@ import { hostPlatform, pathKey } from '../../hooks/lib/platform.js';
 import { directoryFor, legacyDirectoryFor } from '../audit.mjs';
 import { ticketQueueOf } from '../items.mjs';
 import { exportStore, importStore } from '../store-move.mjs';
+import { storeText } from '../store-text.mjs';
 import { listItems, postItem, registerRun, setSlices } from '../store.mjs';
 import { shapedTicketBody, storedDeck, tempDeck } from '../testUtils.mjs';
 
@@ -181,7 +182,7 @@ test('a non-empty store is kept', (t) => {
   const replaced = anImport([file, '--replace'], home);
   assert.equal(replaced.code, 0, replaced.said);
   const aside = path.join(dir, 'replaced-2026-11-28');
-  assert.equal(fs.readFileSync(path.join(aside, 'deck.json'), 'utf8'), Buffer.from(before['deck.json'], 'base64').toString('utf8'));
+  assert.equal(storeText(aside), Buffer.from(before['deck.json'], 'base64').toString('utf8'));
   assert.equal(listItems().some((item) => item.title === 'Only here?'), false, 'the bundle replaced the store');
   assert.equal(fs.readdirSync(dir).some((name) => name.startsWith('.import-')), false, 'no staging left behind');
 

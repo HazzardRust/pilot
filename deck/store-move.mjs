@@ -20,6 +20,7 @@ import { defaultRoots, fromStored } from './store-codec.mjs';
 import { refuseGateHomeWrite, storeDir } from './store-dir.mjs';
 import { IN_FLIGHT, markGone, openWorktrees, printable, rebuildLines } from './store-gone.mjs';
 import { localDay, setAside } from './store-recovery.mjs';
+import { storeText } from './store-text.mjs';
 
 const USAGE = 'usage: pilot store export [<file>] [--logs]';
 
@@ -61,7 +62,7 @@ function unpushedLines(deck, git) {
 /** The store's `deck.json` as memory holds it, stored paths decoded against this machine's roots. */
 function decodedDeck(dir) {
   const machine = readMachine(dir);
-  return fromStored(JSON.parse(fs.readFileSync(path.join(dir, 'deck.json'), 'utf8')), machine, rootsOf(machine, os.homedir(), hostPlatform()));
+  return fromStored(JSON.parse(storeText(dir)), machine, rootsOf(machine, os.homedir(), hostPlatform()));
 }
 
 /**

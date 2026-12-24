@@ -11,7 +11,7 @@ import { storeItems } from './archive.mjs';
 import { ledgerRows } from './stopper-kinds.mjs';
 import { readLogs, skippedLines } from './stopper-logs.mjs';
 import { blockingReplay, replayLines } from './stoppers-blocking.mjs';
-import { readDeckFile } from './store-recovery.mjs';
+import { storeText } from './store-text.mjs';
 
 const USAGE = 'usage: pilot stoppers --from <iso> --to <iso> [--blocking]   (ISO 8601 with a time and a zone, --from before --to)\n';
 
@@ -60,7 +60,7 @@ export function main(argv, { dir, out, err }) {
     err.write(USAGE);
     return 2;
   }
-  const raw = readDeckFile(path.join(dir, 'deck.json'));
+  const raw = storeText(dir);
   if (raw === null) {
     err.write(`${fs.existsSync(path.join(dir, 'deck.json')) ? 'unreadable' : 'missing'} deck.json in ${dir}\n`);
     return 1;

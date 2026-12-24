@@ -8,19 +8,19 @@ import './no-open.mjs';
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 
 import { KIND_QUESTION, KIND_STEPS, KIND_TICKET } from '../items.mjs';
-import { DeckRefusal, closeItem, listItems, postItem, postSteps, registerRun, storeFile, tickStep } from '../store.mjs';
+import { storeText } from '../store-text.mjs';
+import { DeckRefusal, closeItem, listItems, postItem, postSteps, registerRun, storeDir, tickStep } from '../store.mjs';
 import { deckOnAPort, postStored, shapedTicketBody, tempDeck } from '../testUtils.mjs';
 import { renderHomePage } from '../ui/render.mjs';
 import { renderHumanSteps } from '../ui/render-cards.mjs';
 
 const REPO = path.resolve('D:/work/pilot');
 const reread = (id) => listItems().find((item) => item.id === id);
-const stored = () => fs.readFileSync(storeFile(), 'utf8');
+const stored = () => storeText(storeDir());
 const refused = (...words) => (error) => error instanceof DeckRefusal && words.every((word) => error.message.includes(word));
 const THREE = [{ text: 'Merge the main PR #140 on GitHub.' }, { text: 'Set STRIPE_KEY in Vercel.' }, { text: 'Open the app.' }];
 

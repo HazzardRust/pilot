@@ -12,7 +12,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 import { upgradeStore } from '../store-core.mjs';
-import { listItems, storeFile } from '../store.mjs';
+import { storeText } from '../store-text.mjs';
+import { listItems, storeDir, storeFile } from '../store.mjs';
 import { tempDeck } from '../testUtils.mjs';
 
 const REPO = 'd:\\work\\pilot';
@@ -114,7 +115,7 @@ test('a backup that cannot be written refuses the v3 write and names the backup'
   const old = JSON.stringify(v2());
   fs.writeFileSync(storeFile(), old);
   assert.throws(() => listItems(), (err) => err.message.includes(backup) && err.message.includes(storeFile()));
-  assert.equal(fs.readFileSync(storeFile(), 'utf8'), old, 'the store is left as it was, v2');
+  assert.equal(storeText(storeDir()), old, 'the store is left as it was, v2');
   assert.deepEqual(fs.readdirSync(dir).filter((name) => name.endsWith('.tmp')), [], 'no temporary file is left behind');
 });
 
@@ -126,7 +127,7 @@ test('a v1 store spelling task reads as v3 tickets, with its backup', (t) => {
   const kinds = listItems().filter((item) => item.id !== 'itm_000000000009').map((item) => item.kind);
   assert.deepEqual(kinds, ['ticket', 'ticket', 'ticket']);
   assert.deepEqual(listing(listItems().filter((item) => item.kind === 'ticket')), [['itm_000000000003', 'yellow'], ['itm_000000000001', 'green'], ['itm_000000000002', 'red']], 'the v1 green/red swap is applied');
-  assert.equal(JSON.parse(fs.readFileSync(storeFile(), 'utf8')).version, 4, 'through v3 to v4 (portable-store S1)');
+  assert.equal(JSON.parse(storeText(storeDir())).version, 4, 'through v3 to v4 (portable-store S1)');
   assert.deepEqual(backups(dir), [`deck.v1-${day}.json`]);
   assert.equal(fs.readFileSync(path.join(dir, `deck.v1-${day}.json`), 'utf8'), old);
 });
@@ -135,7 +136,7 @@ test('the migration is one-way', (t) => {
   tempDeck(t);
   fs.writeFileSync(storeFile(), JSON.stringify(v2()));
   assert.deepEqual(listing(listItems().filter((item) => item.kind === 'ticket')), [['itm_000000000003', 'yellow'], ['itm_000000000001', 'red'], ['itm_000000000002', 'green']]);
-  const stored = JSON.parse(fs.readFileSync(storeFile(), 'utf8'));
+  const stored = JSON.parse(storeText(storeDir()));
   assert.equal(stored.version, 4, 'the file on disk is v4 after one read (portable-store S1)');
   // A release before portable-store reads versions 1 to 3 only, so it refuses this file (L6).
   assert.equal([1, 2, 3].includes(stored.version), false);

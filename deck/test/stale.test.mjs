@@ -33,6 +33,8 @@ import { spawn, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 
+import { readMachine } from '../machine.mjs';
+import { storeText } from '../store-text.mjs';
 import { deckOnAPort, loadPage, tempDeck } from '../testUtils.mjs';
 
 const { STALE_AFTER_MS } = await import('../runs.mjs');
@@ -85,7 +87,7 @@ const aQuestion = (over = {}) => ({
 // --- the store, with a run back-dated in it --------------------------------
 
 const storeIn = (dir) => path.join(dir, 'deck.json');
-const readStore = (dir) => JSON.parse(fs.readFileSync(storeIn(dir), 'utf8'));
+const readStore = (dir) => JSON.parse(storeText(dir));
 const writeStore = (dir, deck) =>
   fs.writeFileSync(storeIn(dir), `${JSON.stringify(deck, null, 2)}\n`);
 
@@ -99,7 +101,7 @@ const writeStore = (dir, deck) =>
 function quietFor(dir, hours, { stamped = true } = {}) {
   // `lastSeenAt` is machine state, kept in machine.json by run id (portable-store S2); `startedAt` stays in deck.json.
   const machineFile = path.join(dir, 'machine.json');
-  const machine = JSON.parse(fs.readFileSync(machineFile, 'utf8'));
+  const machine = readMachine(dir);
   const deck = readStore(dir);
   for (const run of deck.runs) {
     if (stamped) {
@@ -115,7 +117,7 @@ function quietFor(dir, hours, { stamped = true } = {}) {
 
 const ids = (runs) => runs.map((run) => run.id);
 const seenAt = (dir) => {
-  const { sessions } = JSON.parse(fs.readFileSync(path.join(dir, 'machine.json'), 'utf8'));
+  const { sessions } = readMachine(dir);
   return readStore(dir).runs.map((run) => sessions[run.id]?.lastSeenAt);
 };
 const justNow = (when) => Date.now() - Date.parse(when) < 60_000;

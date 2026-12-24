@@ -8,7 +8,6 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -17,7 +16,8 @@ import { healthOf } from '../health.mjs';
 import { probeDeck } from '../probe.mjs';
 import { isCheckout } from '../spawn-root.mjs';
 import { statusLines } from '../status-command.mjs';
-import { postItem, storeFile } from '../store.mjs';
+import { storeText } from '../store-text.mjs';
+import { postItem, storeDir } from '../store.mjs';
 import { tempDeck } from '../testUtils.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -54,10 +54,10 @@ test("health carries the store's size", (t) => {
   tempDeck(t);
   postItem({ kind: 'question', title: 'one', body: 'b', author: 'test' });
   postItem({ kind: 'question', title: 'two', body: 'b', author: 'test' });
-  const onDisk = fs.readFileSync(storeFile());
+  const onDisk = storeText(storeDir());
   const { store } = healthOf();
-  assert.equal(store.bytes, onDisk.length, "deck.json's size in bytes");
-  assert.equal(store.items, JSON.parse(onDisk.toString('utf8')).items.length, "deck.json's item count");
+  assert.equal(store.bytes, Buffer.byteLength(onDisk), "deck.json's size in bytes");
+  assert.equal(store.items, JSON.parse(onDisk).items.length, "deck.json's item count");
   assert.ok(store.items >= 2);
 });
 

@@ -7,11 +7,11 @@ import './no-open.mjs';
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
 import path from 'node:path';
 
 import { KIND_GATE1, KIND_TICKET, NOT_YET, SIGN_OFF } from '../items.mjs';
-import { DeckRefusal, addReply, listItems, postItem, resolveItem, storeFile } from '../store.mjs';
+import { storeText } from '../store-text.mjs';
+import { DeckRefusal, addReply, listItems, postItem, resolveItem, storeDir } from '../store.mjs';
 import { renderHomePage } from '../ui/render.mjs';
 import { postStored, shapedTicketBody, takeLive, tempDeck } from '../testUtils.mjs';
 
@@ -64,7 +64,7 @@ test('a stored plan with estimate reads back without it, idempotently', (t) => {
   assert.deepEqual(stored.plan, without);
   assert.deepEqual(reread(stored.id).plan, without, 'a second read changes nothing');
   aTicket();
-  assert.equal(fs.readFileSync(storeFile(), 'utf8').includes('"estimate"'), false, 'gone from the file after the next write');
+  assert.equal(storeText(storeDir()).includes('"estimate"'), false, 'gone from the file after the next write');
 });
 
 test('items.mjs exports no minutesPerSlice', async () => {

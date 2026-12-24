@@ -14,7 +14,8 @@ import { fileURLToPath } from 'node:url';
 
 import { KIND_QUESTION, KIND_TICKET, TICKET_STATES, nextTicketOf, stateOf } from '../items.mjs';
 import { upgradeStore } from '../store-core.mjs';
-import { listItems, storeFile } from '../store.mjs';
+import { storeText } from '../store-text.mjs';
+import { listItems, storeDir, storeFile } from '../store.mjs';
 import { shapedTicketBody, tempDeck } from '../testUtils.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -69,12 +70,12 @@ test('readDeck upgrades a v1 file and writes v4 before answering', (t) => {
   fs.writeFileSync(storeFile(), JSON.stringify(v1()));
   const read = Object.fromEntries(listItems().filter((item) => item.kind === KIND_TICKET && item.status !== 'resolved').map((item) => [item.id, item.state]));
   assert.deepEqual(read, { planning: 'red', implementing: 'yellow', concluding: 'green', stateless: undefined });
-  const stored = JSON.parse(fs.readFileSync(storeFile(), 'utf8'));
+  const stored = JSON.parse(storeText(storeDir()));
   assert.equal(stored.version, 4, 'the file on disk is v4 after one read (portable-store S1)');
   assert.equal(stateById(stored).planning, 'red');
   assert.equal(stateById(stored).concluding, 'green');
   listItems();
-  assert.equal(stateById(JSON.parse(fs.readFileSync(storeFile(), 'utf8'))).planning, 'red', 'a second read swaps nothing');
+  assert.equal(stateById(JSON.parse(storeText(storeDir()))).planning, 'red', 'a second read swaps nothing');
 });
 
 test('a store of another version is still refused', (t) => {

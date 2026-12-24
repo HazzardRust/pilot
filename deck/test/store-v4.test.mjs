@@ -13,7 +13,8 @@ import os from 'node:os';
 import path from 'node:path';
 
 import { pathKey } from '../../hooks/lib/platform.js';
-import { listItems, registerRun, storeFile } from '../store.mjs';
+import { storeText, textKey } from '../store-text.mjs';
+import { listItems, registerRun, storeDir, storeFile } from '../store.mjs';
 import { respelt, storedDeck, tempDeck } from '../testUtils.mjs';
 
 const AT = '2026-11-01T00:00:00.000Z';
@@ -79,7 +80,7 @@ test('a v3 store migrates with its backup first', (t) => {
   const read = listItems();
 
   assert.equal(fs.readFileSync(path.join(dir, `deck.v3-${day}.json`), 'utf8'), raw, 'the backup holds the v3 bytes');
-  const written = fs.readFileSync(storeFile(), 'utf8');
+  const written = storeText(storeDir());
   const stored = JSON.parse(written);
   assert.equal(stored.version, 4);
   assert.deepEqual([stored.items.length, stored.records.length, stored.runs.length], [before.items.length, before.records.length, before.runs.length]);
@@ -87,17 +88,17 @@ test('a v3 store migrates with its backup first', (t) => {
   assert.equal(stored.items[0].repo, stored.items[1].repo, 'two spellings of one repo are one stored path');
   assert.equal(stored.items[0].body, before.items[0].body, 'prose keeps its words (A1)');
 
-  const mtime = fs.statSync(storeFile()).mtimeMs;
+  const key = textKey(storeDir());
   listItems();
-  assert.equal(fs.readFileSync(storeFile(), 'utf8'), written, 'a second read changes no byte');
-  assert.equal(fs.statSync(storeFile()).mtimeMs, mtime, 'a second read writes nothing');
+  assert.equal(storeText(storeDir()), written, 'a second read changes no byte');
+  assert.equal(textKey(storeDir()), key, 'a second read writes nothing');
   assert.deepEqual(fs.readdirSync(dir).filter((name) => /^deck\.v\d/.test(name)), [`deck.v3-${day}.json`], 'one backup');
 });
 
 test('no structured field keeps an absolute path', (t) => {
   seed(t);
   listItems();
-  assert.deepEqual(absoluteFields(JSON.parse(fs.readFileSync(storeFile(), 'utf8'))), []);
+  assert.deepEqual(absoluteFields(JSON.parse(storeText(storeDir()))), []);
 
   // A path field the codec does not know fails the scan by its name.
   const store = tempDeck(t);
@@ -105,7 +106,7 @@ test('no structured field keeps an absolute path', (t) => {
   deck.items[0].elsewhere = path.join(os.homedir(), 'Projects', 'other');
   fs.writeFileSync(path.join(store, 'deck.json'), JSON.stringify(deck));
   listItems();
-  assert.deepEqual(absoluteFields(JSON.parse(fs.readFileSync(storeFile(), 'utf8'))), ['items[].elsewhere']);
+  assert.deepEqual(absoluteFields(JSON.parse(storeText(storeDir()))), ['items[].elsewhere']);
 });
 
 test('a v4 store naming a root this machine lacks is refused, never rolled back to its .bak', (t) => {
@@ -115,7 +116,7 @@ test('a v4 store naming a root this machine lacks is refused, never rolled back 
   fs.writeFileSync(path.join(dir, 'deck.json.bak'), JSON.stringify({ version: 4, items: [] }));
 
   assert.throws(() => listItems(), /cannot read/);
-  assert.equal(fs.readFileSync(storeFile(), 'utf8'), raw, 'the live store keeps its bytes');
+  assert.equal(storeText(storeDir()), raw, 'the live store keeps its bytes');
 });
 
 test('a session retrying under a respelt repo keeps its one row', (t) => {

@@ -25,7 +25,7 @@ import { archiveSource } from './archive-cache.mjs';
 import { shownRow } from './archive-withheld.mjs';
 import { archivedItems } from './store-archive.mjs';
 import { storeDir } from './store-dir.mjs';
-import { readDeckFile } from './store-recovery.mjs';
+import { storeText } from './store-text.mjs';
 
 /**
  * The store files the archive never opens (spec 8, L9): they hold the secret or raw test output, this machine's
@@ -61,7 +61,7 @@ const neverShown = (file) => NEVER.some((pattern) => pattern.test(path.posix.nor
 
 /** The live store as it stands on disk, or an empty one where it is missing or unreadable: never recovered here. */
 export function liveDeck(dir) {
-  const raw = readDeckFile(path.join(dir, 'deck.json'));
+  const raw = storeText(dir);
   return raw === null ? { items: [] } : JSON.parse(raw);
 }
 

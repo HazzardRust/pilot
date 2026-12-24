@@ -16,6 +16,7 @@ import { KIND_GATE2 } from '../items.mjs';
 import { markGone, rebuildLines } from '../store-gone.mjs';
 import { exportStore, importStore } from '../store-move.mjs';
 import { queueLanding } from '../store-items.mjs';
+import { storeText } from '../store-text.mjs';
 import { beginLanding, postItem, registerRun, setSlices, settleLanding } from '../store.mjs';
 import { storedDeck, tempDeck, withTicket } from '../testUtils.mjs';
 
@@ -144,7 +145,7 @@ test('an import marks the landing interrupted and prints the rebuild line', (t) 
   const code = importStore([file], { storePid: () => null, out: (line) => said.push(line), err: (line) => said.push(line) });
 
   assert.equal(code, 0, said.join('\n'));
-  const landing = JSON.parse(fs.readFileSync(path.join(target, 'deck.json'), 'utf8')).items.find((item) => item.id === gate.id).landing;
+  const landing = JSON.parse(storeText(target)).items.find((item) => item.id === gate.id).landing;
   assert.equal(landing.state, 'interrupted');
   assert.match(landing.line, /interrupted on source-host/);
   assert.equal(said.filter((line) => /^rebuild: git -C .* worktree add .* feat\/moved$/.test(line)).length, 1, said.join('\n'));

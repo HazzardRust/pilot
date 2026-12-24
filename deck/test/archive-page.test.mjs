@@ -14,6 +14,7 @@ import path from 'node:path';
 import { mock, test } from 'node:test';
 
 import { bearer } from '../../hooks/lib/deck-secret.js';
+import { storeText } from '../store-text.mjs';
 import { deckOnAPort, postStored, shapedTicketBody, tempDeck } from '../testUtils.mjs';
 
 const { archiveOld, listItems } = await import('../store.mjs');
@@ -113,13 +114,13 @@ test('the screen writes nothing', async (t) => {
   seed();
   const noticed = closed('a ticket with a notice', 2 * HOUR, { notice: true });
   listItems();
-  const files = [path.join(dir, 'deck.json'), ...monthFiles(dir).map((name) => path.join(dir, name))];
-  const before = files.map(sha);
+  const state = () => [storeText(dir), ...monthFiles(dir).map((name) => sha(path.join(dir, name)))];
+  const before = state();
 
   await view(base, 'screen=archive');
   await view(base, `screen=archive&id=${noticed.id}`);
 
-  assert.deepEqual(files.map(sha), before, 'no stored byte changed');
+  assert.deepEqual(state(), before, 'no stored byte changed');
   assert.equal(listItems().find((item) => item.id === noticed.id).notice, true, 'the notice is still there');
 });
 

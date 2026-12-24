@@ -15,9 +15,10 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 import { KIND_GATE1 } from '../items.mjs';
-import { storeFile } from '../store-core.mjs';
+import { storeDir, storeFile } from '../store-core.mjs';
 import { assertOnPilotTip } from '../lineage.mjs';
 import { RUN_BASE } from '../runs.mjs';
+import { storeText } from '../store-text.mjs';
 import { DeckRefusal, listItems, postItem, registerRun, resolveItem, setSlices } from '../store.mjs';
 import { tempDeck, withTicket } from '../testUtils.mjs';
 import { plan } from './lib/plan-fixture.mjs';
@@ -86,7 +87,7 @@ test("the deck accepts a gate1 cut from main when the ticket's record names base
   resolveItem(postItem({ kind: 'question', title: 'Merge?', body: 'None.', repo: work, ticket: evidence.ticket, author: 'pilot:pilot-architect' }).id, 'merged nothing', 'pilot:pilot-architect');
   setSlices(registerRun({ repo: work, pid: process.pid }).id, [{ slice: 'S1', state: 'planned' }], undefined, { slug: 'x', ticket: evidence.ticket, base: 'pilot' });
   // A main base is no longer written (landed-pr-closed spec 3), so a record from before holds it, seeded by file.
-  const deck = JSON.parse(fs.readFileSync(storeFile(), 'utf8'));
+  const deck = JSON.parse(storeText(storeDir()));
   deck.records.find((entry) => entry.record.slug === 'x').record.base = 'main';
   fs.writeFileSync(storeFile(), JSON.stringify(deck), 'utf8');
   callTool('deck_post', { kind: KIND_GATE1, title: 'Gate 1', body: 'The design.\nBase: main', repo: work, ...evidence, branch: 'design/x' }, { prWrite: () => {}, lineageTimeout: GIT_SLOW_MS });

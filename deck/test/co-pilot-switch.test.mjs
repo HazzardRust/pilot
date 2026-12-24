@@ -14,10 +14,11 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 import { repoKey } from '../items.mjs';
+import { storeText } from '../store-text.mjs';
 import { aTicket, deckOnAPort, page, rowsOf, storedDeck, takeLive, tempDeck } from '../testUtils.mjs';
 
 // Destructured from the namespaces, so a name a slice has yet to export fails only the tests that call it.
-const { DeckRefusal, requestSwitch, setCoPilot, storeFile } = await import('../store.mjs');
+const { DeckRefusal, requestSwitch, setCoPilot, storeDir, storeFile } = await import('../store.mjs');
 const { printed } = await import('../wait.mjs');
 
 const REPO = path.resolve('D:/work/pilot');
@@ -76,10 +77,10 @@ test('a second co-pilot request while one is pending is refused', (t) => {
   const other = aTicket('Other', 'yellow');
   assert.throws(() => requestSwitch(REPO, held.id), DeckRefusal, "the co-pilot's own ticket");
   requestSwitch(REPO, to.id);
-  const before = fs.readFileSync(storeFile(), 'utf8');
+  const before = storeText(storeDir());
 
   assert.throws(() => requestSwitch(REPO, other.id), (err) => err instanceof DeckRefusal && /pending/.test(err.message));
-  assert.equal(fs.readFileSync(storeFile(), 'utf8'), before, 'nothing written');
+  assert.equal(storeText(storeDir()), before, 'nothing written');
 });
 
 test('a co-pilot entry that is not live gives from null', (t) => {
