@@ -165,7 +165,7 @@ The 6 are S3, S4, S5, S6, S7 and S9. S1 and S8 start together, once deck-message
 | [S1](slices/S1.md) A reported break gets an agent and a tested fix commit | 1 | `deck/rights.mjs`, `deck/right-agents.mjs`, `deck/self-righter.mjs`, `scripts/self-right.mjs`, `agents/pilot-self-righter.md`, `bin/pilot.mjs`, `deck/daemon.mjs`, `deck/README.md`, `scripts/test/pilot-agents.test.mjs` | – | `pilot:typescript-reviewer` |
 | [S2](slices/S2.md) A fix past the bar, or refused by the second reader, becomes a case | 8, 10, 12 | `scripts/self-right-bar.mjs`, `scripts/self-right.mjs`, `deck/self-righter.mjs`, `agents/pilot-self-right-reader.md`, `hooks/lib/deck-events.js`, `scripts/test/pilot-agents.test.mjs` | S1 (`scripts/self-right.mjs`) | `pilot:typescript-reviewer` |
 | [S3](slices/S3.md) A green fix lands and leaves its line | 6, 7, 11 | `scripts/self-right-land.mjs`, `deck/self-righter.mjs` | S2 (`deck/self-righter.mjs`) | `pilot:typescript-reviewer` |
-| [S4](slices/S4.md) Red CI starts a fix by itself | 2, 11, 12 | `scripts/self-right-scan.mjs`, `deck/host-github.mjs`, `deck/daemon.mjs` | S2 (the `ended` event's line and case) | `pilot:typescript-reviewer` |
+| [S4](slices/S4.md) Red CI starts a fix by itself | 2, 11, 12 | `scripts/self-right-scan.mjs`, `deck/host-github.mjs`, `deck/daemon.mjs` | S2 (the `ended` event's line and case), S13 (`deck/daemon.mjs`) | `pilot:typescript-reviewer` |
 | [S5](slices/S5.md) A fix survives a full context and a deck restart | 3 | `deck/right-agents.mjs`, `deck/lander.mjs`, `hooks/context-size-guard.js`, `hooks/lib/guard-advice.js`, `hooks/stop-gate.js` | S1 (`deck/right-agents.mjs`) | `pilot:typescript-reviewer` |
 | [S6](slices/S6.md) Tickets shows a running fix and work with no signed plan | 9, 13 | `deck/view/ticket-marks.mjs`, `deck/view/tickets.mjs`, `deck/ui/render-rail.mjs`, `deck/ui/deck.css`, `deck/rune/src/regions/tickets.rs` | S1 (`rightsOf`), S8 (`deck/view/tickets.mjs`) | `pilot:typescript-reviewer`, `pilot:rust-reviewer` |
 | [S7](slices/S7.md) The problem analyst picks self-right or a case | 4, 8 | `agents/pilot-problem-analyst.md`, `agents/pilot-opportunity-analyst.md`, `skills/problem-analysis/SKILL.md`, `skills/pilot-problems/SKILL.md` | S2 (`BAR`) | `pilot:typescript-reviewer` |
@@ -174,6 +174,7 @@ The 6 are S3, S4, S5, S6, S7 and S9. S1 and S8 start together, once deck-message
 | [S10](slices/S10.md) Idle memory limit: 96 MB on CI, 104 MB elsewhere (added) | – | `deck/test/daemon-rss.test.mjs` | – | `pilot:typescript-reviewer` |
 | [S11](slices/S11.md) The new agent and its store files pass the whole-tree tests (added) | – | the archive's store file list, `scripts/test/shell-rules.test.mjs`, `scripts/test/agents-worktrees.test.mjs` | – | `pilot:typescript-reviewer` |
 | [S12](slices/S12.md) Rune shows a closing report's whole line (added) | 7 | `deck/rune/src/regions/reports.rs` | S9 | `pilot:rust-reviewer` |
+| [S13](slices/S13.md) The deck never waits on a self-right's git or process reads (added) | – | `deck/daemon.mjs`, `deck/server-routes.mjs`, `scripts/gate.mjs`, `deck/self-righter.mjs`, `deck/right-agents.mjs` | S12 (the merge with deck-never-blocks) | `pilot:typescript-reviewer` |
 
 New test files are in the slice files. Files shared with runs not yet landed:
 
@@ -199,7 +200,7 @@ New test files are in the slice files. Files shared with runs not yet landed:
 | S1 | planned | – | – | – | – | 1 |
 | S2 | planned | – | – | – | S1 | 8, 10, 12 |
 | S3 | planned | – | – | – | S2 | 6, 7, 11 |
-| S4 | planned | – | – | – | S2 | 2, 11, 12 |
+| S4 | planned | – | – | – | S2, S13 | 2, 11, 12 |
 | S5 | planned | – | – | – | S1 | 3 |
 | S6 | planned | – | – | – | S1, S8 | 9, 13 |
 | S7 | planned | – | – | – | S2 | 4, 8 |
@@ -208,4 +209,5 @@ New test files are in the slice files. Files shared with runs not yet landed:
 | S10 | planned (added) | – | – | – | – | – |
 | S11 | planned (added) | – | – | – | – | – |
 | S12 | planned (added) | – | – | – | S9 | 7 |
-| feature | planned | feat/self-right | – | – | S1-S12 | 1-13 |
+| S13 | planned (added) | – | – | – | S12 | – |
+| feature | planned | feat/self-right | – | – | S1-S13 | 1-13 |
