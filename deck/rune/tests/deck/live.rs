@@ -14,9 +14,9 @@ use pilot_deck::live::{self, Feed};
 use rune::{App, Env, Runtime, TextEdit};
 use support::Scratch;
 
-/// ADR 0121: one budget for the file, from the reader's own limit (its longest backoff, the most a
-/// returning daemon waits for the next try) plus a fixed margin for a request on a loaded machine.
-const BUDGET: Duration = Duration::from_millis(2000 + 1000);
+/// ADR 0121: one budget for the file, from the reader's own limits: its longest backoff (the most a
+/// returning daemon waits for the next try) plus one request at the client's own 5 s limit.
+const BUDGET: Duration = Duration::from_millis(2000 + 5000);
 
 /// The client reads its address from the environment, which every test in this binary shares.
 use crate::support::ENV;

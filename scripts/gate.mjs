@@ -163,10 +163,17 @@ const POLL_MS = 1_000;
  * 2026-12-23, deck-media QA on merge 6122fd98 (hazzardrust-pilot 77986198 merged in), this machine: one full run read `spawns 14878 (node 1143, git 13279, other 456)`, 6857 pass, 0 fail, over 14874; git stays under 13347.
  *   Cause: the feature's Rust media tests, one scratch deck per test (media_chat 12, media_players 9, media_viewer 7, media_box 5, media_drop 1, media_post 1), and its Node tests (media-attach and media-bench, node 5, git 16).
  *   SPAWN_CEILING is 14878+12+9 (A4, S7; QA of itm_779d90aedb4c); GIT_CEILING is unchanged.
+ * 2026-12-23, deck-never-blocks S3 at eb0322ef on feat 7be80b13, this machine: one full run read `spawns 15059 (node 1153, git 13437, other 469)`, 6904 pass, 1 fail
+ *   (daemon-rss.test.mjs, the idle memory limit, which S11 settles), over deck-media's 14878 above.
+ *   Cause: the feature's new test files: gate-reads (S3, the git), timers-off-main, off-main, liveness (S1, S2) and landing-off-main (S4).
+ *   The ceilings are 15059+12+9 / 13437+12+6 (A4, S7).
+ * 2026-12-24, deck-never-blocks S15 at bffedcb2 merged on feat 07f13f28, this machine: one full run read `spawns 15088 (node 1159, git 13456, other 473)`, 6937 pass, 0 fail, over 15080 / 13455.
+ *   Cause: S6's sync-calls-driven.test.mjs (35: git 24, node 6, other 5), not S15, whose tests start none; S6's integrate reused a selected run, so no full run had counted it.
+ *   The ceilings are 15088+12+9 / 13456+12+6 (A4, S7).
  */
-export const SPAWN_CEILING = 14899;
+export const SPAWN_CEILING = 15109;
 /** The most git processes a full suite may start (land-batching S7, S6, test-body-git S13, prune-worktrees, prune-run-trees, remote-run-branches); see the dated lines above. */
-export const GIT_CEILING = 13347;
+export const GIT_CEILING = 13474;
 /** The preload every node of the suite loads, so a grandchild's spawns count too. */
 const COUNTER = pathToFileURL(fileURLToPath(new URL('./count-spawns.mjs', import.meta.url))).href;
 
