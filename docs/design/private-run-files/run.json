@@ -1,0 +1,163 @@
+{
+  "slug": "private-run-files",
+  "feature": "Pilot's files stay out of your repos",
+  "ticket": "itm_2318753690b8",
+  "branch": "design/private-run-files",
+  "base": "hazzardrust-pilot",
+  "worktree": "C:\\Users\\jrylk\\Projects\\pilot-design-private-run-files",
+  "artefact": "docs/design/private-run-files/architecture.md",
+  "slices": [
+    {
+      "slice": "S1 A run's files are kept and saved in a private folder",
+      "state": "planned"
+    },
+    {
+      "slice": "S2 A Gate 1 is posted and signed on a private plan",
+      "state": "planned",
+      "after": [
+        "S1"
+      ]
+    },
+    {
+      "slice": "S3 A signed plan that changes is seen",
+      "state": "planned",
+      "after": [
+        "S2"
+      ]
+    },
+    {
+      "slice": "S4 A run integrates and lands with no plan in the repository",
+      "state": "planned",
+      "after": [
+        "S3"
+      ]
+    },
+    {
+      "slice": "S5 A pull request says only what others need",
+      "state": "planned",
+      "after": [
+        "S2"
+      ]
+    },
+    {
+      "slice": "S6 Personal text never leaves",
+      "state": "planned",
+      "after": [
+        "S4"
+      ]
+    },
+    {
+      "slice": "S7 Plans go to a second computer with the deck",
+      "state": "planned",
+      "after": [
+        "S1"
+      ]
+    },
+    {
+      "slice": "S8 One command clears old plans out of a repository",
+      "state": "planned",
+      "after": [
+        "S1"
+      ]
+    },
+    {
+      "slice": "S9 The crew works from the private folder",
+      "state": "planned",
+      "after": [
+        "S4",
+        "S5"
+      ]
+    },
+    {
+      "slice": "S10 A cleared session and the ticket page find the plan",
+      "state": "planned",
+      "after": [
+        "S2"
+      ]
+    }
+  ],
+  "next": "Spawn a fresh pilot-architect on the existing worktree and branch design/private-run-files at 3842a160 (the first is out of context) to finish the plan to Gate 1; its work list is the ARCHITECT rows in friction. Verdicts A1 to A6 are recorded on defaults, questions open. Then the LIVE row: co-pilot a211b79d29cace5ee.",
+  "updatedAt": "2026-12-24T06:29:37.679Z",
+  "friction": [
+    {
+      "agent": "pilot",
+      "what": "ARCHITECT 1: write the recorded Verdict lines under A1 to A6; docs/adr/NNNN-private-run-files.md from section 5, amending 0028 and 0037; section 4's six terms in GLOSSARY.md and GLOSSARY-LOG.md; brief.md; routine red; push; create feat/private-run-files; post the gate1",
+      "evidence": "the first architect's Not done list"
+    },
+    {
+      "agent": "pilot",
+      "what": "ARCHITECT 2: questions, all owned by the pilot: A1 itm_27cf4182b3f7, A2 itm_4a4e9b0256cc, A3 itm_68c96ab907e5, A4 itm_a1294679d527, A5 itm_6113cbf4e238, A6 itm_20727c235b28, level itm_86c644cd8e00, plugin list itm_d0af071b1fec. Forward each answer",
+      "evidence": "deck"
+    },
+    {
+      "agent": "pilot",
+      "what": "ARCHITECT 3: F8 and A4 are wrong: 0 decision records hold a clickable link into docs/design; about 210 name a plan as text, many in their `paths:` header. Correct F8, A4 and S8, and find whether any check reads `paths:` and fails on a file that is gone",
+      "evidence": "git grep at 3842a160; the user was told on itm_a1294679d527"
+    },
+    {
+      "agent": "pilot",
+      "what": "ARCHITECT 4: files naming docs/design that no slice holds: scripts/checks.mjs:112, test-ledger.mjs:16, merge-generated.mjs:8, worktree-remove.mjs:11, glossary-stale.mjs:17, glossary-diff.mjs, vocabulary.mjs, vocabulary-exempt.txt. Say per file: old runs only, or a change and its slice",
+      "evidence": "git grep at 3842a160; deck/runs.mjs and gate.mjs hold comments only"
+    },
+    {
+      "agent": "pilot",
+      "what": "ARCHITECT 5, brief.md: Remote: origin; live root line `C:\\Users\\jrylk\\.claude\\pilot\\live untrusted`; trailer Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>; the Claude Code PR footer; lines of 800: items 799, store-items 798, integrate 792, server-tools 787",
+      "evidence": "the pilot's brief, wc -l"
+    },
+    {
+      "agent": "pilot",
+      "what": "ARCHITECT 6, brief.md test facts: only the gate sets PILOT_BRANCH, so a bare node --test fails falsely on landing tests; run-look's 'a start with no deck reports in after the bound' failed once on ubuntu CI, cause not confirmed; eslint has no config",
+      "evidence": "deck-never-blocks and status-line-tabs records"
+    },
+    {
+      "agent": "pilot",
+      "what": "LIVE: co-pilot a211b79d29cace5ee holds itm_8514c4dbaa75 (status-line-tabs), told `landed` f1eaf935: integrates S1, S2, S5, S3, S4, then review and QA; no report since. S4-R1 and S5-R1 go to QA. If it did not survive the clear: release, then a successor from its record",
+      "evidence": "SendMessage 2026-12-24T05:44Z"
+    },
+    {
+      "agent": "pilot",
+      "what": "QUEUE, signed and level with f1eaf935: deck-in-memory 81f41c08, analyst-redesign a787fc1d, picture-first 9620c460. Self-right itm_820462de450e was to get the lane at a slice boundary. Explorer itm_7fbf0370e31f was held for the landing now done: sync it, then its record's next",
+      "evidence": "this session"
+    },
+    {
+      "agent": "pilot",
+      "what": "Planning after this: layers ticket itm_70fd73309b49; its test is answered: no real difference in looks, six agents wrote 2.3 times the tokens",
+      "evidence": "itm_e26b3ace22b1"
+    },
+    {
+      "agent": "pilot",
+      "what": "deck-in-memory: S5's implementer is told a refused save answers 400, not L9's 409",
+      "evidence": "deck/server-routes.mjs:786, its artefact section 3"
+    },
+    {
+      "agent": "pilot-architect",
+      "what": "the code spells the plan path three ways (string, path.join parts, glob), so one grep misses some",
+      "evidence": "architect's report"
+    },
+    {
+      "agent": "pilot-architect",
+      "what": "the deck refused two questions for a missing Research: or Bar: line that the tool's description does not mention; the pilot met the same on three",
+      "evidence": "architect's report; this session"
+    },
+    {
+      "agent": "pilot-architect",
+      "what": "a new worktree has no node_modules, so its first pilot test is red",
+      "evidence": "architect's report"
+    },
+    {
+      "agent": "pilot-problem-analyst",
+      "what": "the 2.5 minute wait limit took over 40 calls across a two-hour wait",
+      "evidence": "its report on itm_c73dbd700294"
+    },
+    {
+      "kind": "drain",
+      "what": "the gate2's 9 kB QA comment read four times with deck_read",
+      "size": 14000
+    },
+    {
+      "kind": "drain",
+      "what": "the drafted plan and the landing's diff of three files read whole in the pilot",
+      "size": 26000
+    }
+  ]
+}
