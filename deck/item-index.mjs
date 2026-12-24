@@ -13,10 +13,11 @@ import { KIND_TICKET } from './items-bounds.mjs';
 const tables = new WeakMap();
 
 function tableOf(items) {
-  const table = { byId: new Map(), byTicket: new Map(), tickets: [], live: [] };
+  const table = { byId: new Map(), byTicket: new Map(), tickets: [], live: [], repeated: new Set() };
   for (const item of items) {
     if (!item) continue;
     if (!table.byId.has(item.id)) table.byId.set(item.id, item); // the first of one id, as `find` has it
+    else table.repeated.add(item.id);
     const naming = table.byTicket.get(item.ticket);
     if (naming) naming.push(item);
     else table.byTicket.set(item.ticket, [item]);
@@ -52,6 +53,14 @@ export const namingIn = (items, ticketId) => {
 export const itemNamed = (items, id) => {
   const table = indexOf(items);
   return table ? table.byId.get(id) : items.find((each) => each?.id === id);
+};
+
+/** The first item with this id and `kind`; searched for only with no table, or behind a repeated id. */
+export const itemOfKind = (items, id, kind) => {
+  const table = indexOf(items);
+  if (!table || table.repeated.has(id)) return items.find((each) => each?.id === id && each.kind === kind);
+  const item = table.byId.get(id);
+  return item?.kind === kind ? item : undefined;
 };
 
 /** The first ticket with this id, which another kind of item may hold first. */
